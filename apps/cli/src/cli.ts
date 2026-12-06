@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import '@arbitrary-ui/shipped/install-core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
-import { reportOf } from '@arbitrary-ui/viewer/report';
+import { formulaTrialOf, reportOf } from '@arbitrary-ui/viewer/report';
+import { withFormulaFlags } from './formula-flags';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
@@ -28,6 +29,10 @@ const HELP = `Usage:
                                    What the page counts, as JSON: each table's rows, the rows
                                    the filters its options set keep, its totals, its groups and the
                                    chart's measure per group
+  arbitrary-ui expr <data file> <formula> [options]
+                                   What a formula gives on each table, as JSON: what it holds,
+                                   its first values, the items it fails for, and the columns it
+                                   can read with what each holds
   arbitrary-ui page <saved page.html> [options]
                                    What a web page says about itself, as JSON: its title,
                                    meta tags, canonical and hreflang links, its JSON-LD (and
@@ -67,8 +72,13 @@ diff options:
 
 report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --schema, --data-only, --root, --lang, --locale, --tz, --keys, --select
-                         As for export: the numbers are the page's export would write
+  --options, --schema, --data-only, --root, --lang, --locale, --tz, --keys, --select,
+  --compute              As for export: the numbers are the page's export would write
+
+expr options:
+  -o, --out <file>       Write it there and print its path (default: to stdout)
+  --options, --schema, --data-only, --root, --lang, --locale, --tz, --keys, --select,
+  --compute              As for export: the formula can read the columns those compute
 
 page options:
   --url <address>        The page's address, which its relative links resolve against
@@ -90,12 +100,14 @@ search options:
 
 add-fields options:
   -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
-  --options, --schema, --data-only    As for export
+  --options, --schema, --data-only, --compute    As for export
 
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
   --options <file|-|json>  Options laid over the ones beside the data; - reads stdin
   --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
+  --compute <name=formula>  A column worked out by a formula, on the document's table (or the
+                         one --select picks); repeat it for more. As the compute option
   --css <file|->         CSS after the data's own
   --theme <name|file>    slate (default), color-blind-safe, paper, nord, raw, terminal, or a .theme.css
   --data-only            Read the data file alone: no aui file, CSS or schema beside it
@@ -217,7 +229,11 @@ const SOURCE_FLAGS = {
 } as const;
 
 /** Holds the flags of every command that reads a data file with everything beside it. */
-const READ_FLAGS = { ...SOURCE_FLAGS, schema: { type: 'string' } } as const;
+const READ_FLAGS = {
+	...SOURCE_FLAGS,
+	schema: { type: 'string' },
+	compute: { type: 'string', multiple: true }
+} as const;
 
 /** Holds the flags of export and report: how the page reads and words its values. */
 const PAGE_FLAGS = {
@@ -256,8 +272,9 @@ const readOptions = (v: {
 	options?: string;
 	schema?: string;
 	'data-only'?: boolean;
+	compute?: string[];
 }) => ({
-	auiText: textArg(v.options, true),
+	auiText: withFormulaFlags(textArg(v.options, true), v.compute),
 	schema: schemaArg(v.schema),
 	sidecars: !v['data-only']
 });
@@ -335,6 +352,35 @@ async function reportCommand(args: string[]) {
 		doc.path
 	);
 	emit(`${stringify({ file: basename(path), tables }, 2)}\n`, values.out);
+}
+
+/**
+ * Tries a formula on the data's tables, as JSON: what it holds, its first values, the items it fails
+ * for, and every column it can read with what each holds. An agent iterates on a formula here before
+ * writing it into the aui file.
+ */
+async function exprCommand(args: string[]) {
+	const { values, positionals } = parse(args, PAGE_FLAGS);
+	if (positionals.length !== 2)
+		throw new Error(`expr takes a data file and a formula.\n\n${HELP}`);
+	const [file, formula] = positionals;
+	const path = resolve(file);
+	const options = pageOptions(values);
+	useLanguage(options.language);
+	const { doc, warnings } = await exportFile(path, options);
+	warn(warnings);
+	const tables = formulaTrialOf(
+		formula,
+		doc.value,
+		doc.auiOptions,
+		doc.format,
+		doc.schemaOptions,
+		doc.path
+	);
+	emit(
+		`${stringify({ file: basename(path), formula, tables }, 2)}\n`,
+		values.out
+	);
 }
 
 /**
@@ -502,6 +548,7 @@ const printVersion = async () =>
 const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	export: exportCommand,
 	report: reportCommand,
+	expr: exprCommand,
 	page: pageCommand,
 	select: selectCommand,
 	search: searchCommand,

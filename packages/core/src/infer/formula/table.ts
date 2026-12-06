@@ -19,6 +19,7 @@ import {
 	type FormulaError
 } from './compile';
 import { computeColumn, type ResultKind } from './run';
+import { tableShape } from './shapes';
 import type { FormulaFault } from './values';
 
 /** Describes what went wrong with one formula: unusable as a whole, or failing for some items. */
@@ -188,4 +189,76 @@ export function valueCounts(
 		counts.set(v, (counts.get(v) ?? 0) + 1);
 	}
 	return counts;
+}
+
+/** Describes a formula tried on a table: what it gives for the first items, where it fails, and what it can read. */
+export interface FormulaTrial {
+	/** Lists the columns the formula can read, with what each holds. */
+	columns: { name: string; kind: string }[];
+	/** Says why the formula can't run at all; absent when it ran. */
+	error?: FormulaError;
+	/** Says what the formula gives. */
+	kind?: ResultKind;
+	/** Lists the fields it reads. */
+	reads: string[];
+	/** Gives its value for the first items, as data holds it. */
+	values: { key: RowKey; value: unknown }[];
+	/** Counts the items it failed for. */
+	failed: number;
+	/** Gives the first items it failed for, and why. */
+	failures: { key: RowKey; code: string; detail: Record<string, string> }[];
+	stopped: boolean;
+}
+
+/**
+ * Tries a formula on a table without adding it anywhere: what it gives, for which items it fails,
+ * and the columns it can read. What an agent iterates with before writing the aui file.
+ */
+export function tryFormula(
+	rows: readonly Row[],
+	columns: readonly string[],
+	text: string,
+	optionsFor: OptionsFor,
+	o: FormulaOptions & { first?: number } = {}
+): FormulaTrial {
+	const shape = tableShape(rows.slice(0, 200), columns);
+	const listed = columns.map((name) => ({
+		name,
+		kind: shape.fields.get(name)?.kind ?? 'any'
+	}));
+	const f = compileFormula(text, o);
+	if ('error' in f)
+		return {
+			columns: listed,
+			error: f.error,
+			reads: [],
+			values: [],
+			failed: 0,
+			failures: [],
+			stopped: false
+		};
+	const money = moneyColumns(rows, columns, optionsFor);
+	const inputs = rows.map((r) => ({
+		key: r.key,
+		cells: formulaCells(r.cells, money)
+	}));
+	const first = o.first ?? 10;
+	const run = computeColumn(inputs, f, o.budgetMs);
+	const values: FormulaTrial['values'] = [];
+	for (let i = 0; i < rows.length && values.length < first; i++)
+		if (!run.errors.has(i))
+			values.push({ key: rows[i].key, value: run.values[i] });
+	return {
+		columns: listed,
+		kind: run.kind,
+		reads: f.reads,
+		values,
+		failed: run.errors.size,
+		failures: [...run.errors].slice(0, first).map(([i, fault]) => ({
+			key: rows[i].key,
+			code: fault.code,
+			detail: fault.detail
+		})),
+		stopped: run.stopped
+	};
 }

@@ -55,6 +55,8 @@ It reads the files beside the data, by the same names the app uses:
 
 A YAML file's comments describe its values. `--data-only` reads the data file alone, none of the files above.
 
+`--compute name=formula` is the `compute` option without writing JSON. It goes on `"$"`, the document's table, or the one `--select` picks, and may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [customizing.md](customizing.md).
+
 A file has no opened folder here, so by default only the `aui.json` beside the data is read (`diff` reads more, see [The differences between two files](#the-differences-between-two-files)). `--root <folder>` stands for the folder the app would have open:
 
 - The `aui.json` of every folder from the data's up to the root is read. The nearest one wins, and `orders.aui.json` wins over all of them.
@@ -145,6 +147,7 @@ Options can add columns that aren't in the file. The app marks them as calculate
 - a list's items joined, summed or counted (`lineItems[].total:sum`)
 - the time between two dates (`placedAt→deliveredAt`)
 - money converted (`convert`)
+- a formula (`compute`, or `--compute`)
 
 `arbitrary-ui add-fields` writes a copy of the data where these columns are real fields. This is for software that can't read the nesting, such as a spreadsheet, a database import or a script. The web app saves the same copy from **The data with the added columns** under Export, with the options it shows.
 
@@ -233,7 +236,7 @@ The app's comparisons copy the same two formats from **Copy differences…**.
 
 - its items
 - the items its filters keep
-- the totals its options ask for (`aggregate`)
+- the totals its options ask for (`aggregate`), a computed column's included
 - the notes on its items, by item key, in the aui file's form (`notes`)
 - with `groupBy`, each group's items, totals and the chart's measure
 
@@ -286,6 +289,25 @@ arbitrary-ui report sales.json --options sales.aui.json
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
 - **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.
+- **A formula that goes wrong** is listed under `formulaProblems`, by its column's name. One with a mistake has an `error` with its place in the formula, and adds no column. One that fails for some items says how many (`failed`), and the first one with why (`example`).
+
+## Trying a formula
+
+`arbitrary-ui expr <file> <formula>` runs a formula on each table, as the `compute` option would, without adding it anywhere. It prints, as JSON:
+
+- the table's columns, with what each holds: `number`, `money`, `day`, `moment` (a date and time), `text`, `boolean`, `list`, `record`, or `any`
+- what the formula gives (`kind`)
+- the fields it reads
+- its value for the first items, by item key
+- how many items it fails for, and why, for the first ones
+- or, for a formula with a mistake, what the mistake is and where: `start` and `end` count characters from 0
+
+```sh
+arbitrary-ui expr orders.json "deliveredAt - placedAt"
+arbitrary-ui expr orders.json "count(lineItems[quantity > 1])"
+```
+
+It takes the same options as report, `--compute` included, so a formula can read the columns other formulas compute. A duration is in milliseconds, as the table holds it.
 
 ## What a web page says about itself
 
@@ -388,6 +410,7 @@ It is the app's search, using the same code.
 - **Write options to a file** beside your work rather than inline. Shells quote JSON differently.
 - **Treat every `warning:` as a mistake to fix.** An ignored option does nothing on the page.
 - **Name the person's file in the title** with `--title` or a `heading` option, when the file's name says little.
+- **Need a column the file doesn't have**, such as a line's total or the time between two dates? Try the formula with `arbitrary-ui expr <file> '<formula>'` until it gives the kind and values you expect, then write it into the aui file's `compute`. Its output also lists every column with what it holds, which is a quick way to learn the file.
 - **Asked for a number**, such as a total, the biggest group or how many items match? Put it in the options (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
 - **Asked for the page in another language?**
   1. Word the field names in the aui file beside the data, `<name>.aui.json`, and the values where they read as words: `{ "amount": { "label": { "cs": "Částka" } }, "status": { "label": { "cs": "Stav" }, "values": { "paid": { "cs": "zaplaceno" } } } }`. See [customizing.md](customizing.md).

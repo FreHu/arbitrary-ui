@@ -5,6 +5,11 @@
 // report.svelte.spec.ts holds the two together.
 import { applyFilters } from '@arbitrary-ui/core/infer/filters';
 import {
+	tryFormula,
+	type FormulaProblem,
+	type FormulaTrial
+} from '@arbitrary-ui/core/infer/formula/table';
+import {
 	EACH,
 	measureParts,
 	writtenMeasure,
@@ -16,7 +21,11 @@ import {
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
 import { isDurationPath } from '@arbitrary-ui/core/infer/added-columns';
-import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+import {
+	columnKey,
+	type ColumnKey,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
 import {
 	innerPlaces,
 	mayHoldTables,
@@ -81,6 +90,8 @@ export interface ReportTable {
 	shown: number;
 	/** Lists the columns the options filter, and how (as the options write it). */
 	filters: { column: string; filter: unknown }[];
+	/** Lists what went wrong with the `compute` option's formulas: a mistake in one, or items it failed for. */
+	formulaProblems?: FormulaProblem[];
 	/** Holds the notes on the table's items, by each item's key, as the options write them. */
 	notes?: ItemNotes;
 	totals: ReportTotal[];
@@ -112,17 +123,83 @@ export function reportOf(
 	schemaOptions?: AuiOptions,
 	at: Path = []
 ): ReportTable[] {
+	return eachTable(
+		value,
+		auiOptions,
+		schemaOptions,
+		at,
+		(v, place, optionsAt) =>
+			tableReport(v, place.key, place.parent, place.path, optionsAt, format)
+	);
+}
+
+/**
+ * Calls `visit` on every place at the top of the document's nesting that may be a table, as the page
+ * shows them; a place it returns something for is a table, and its rows aren't walked further.
+ */
+function eachTable<T>(
+	value: unknown,
+	auiOptions: AuiOptions,
+	schemaOptions: AuiOptions | undefined,
+	at: Path,
+	visit: (v: unknown, place: TablePlace, optionsAt: OptionsAt) => T | undefined
+): T[] {
 	const { doc, optionsAt } = readAsShown(value, auiOptions, schemaOptions);
-	const out: ReportTable[] = [];
+	const out: T[] = [];
 	const walk = (v: unknown, place: TablePlace) => {
 		if (!mayHoldTables(v, place)) return;
-		const { key, parent, path } = place;
-		const table = tableReport(v, key, parent, path, optionsAt, format);
-		if (table) return void out.push(table);
+		const found = visit(v, place, optionsAt);
+		if (found !== undefined) return void out.push(found);
 		for (const [, x, inner] of innerPlaces(v, place)) walk(x, inner);
 	};
 	walk(doc, topPlace(at));
 	return out;
+}
+
+/** Holds a formula tried on one table: where the table sits, and what the formula gives there. */
+export type TableTrial = { path: string } & FormulaTrial;
+
+/**
+ * Tries a formula on every table the page shows at the top of the document's nesting, as the
+ * `compute` option would run it there: what it gives, its first values, the items it fails for, and
+ * the columns it can read. Arguments as for `reportOf`.
+ */
+export function formulaTrialOf(
+	formula: string,
+	value: unknown,
+	auiOptions: AuiOptions,
+	format: FormatOptions,
+	schemaOptions?: AuiOptions,
+	at: Path = []
+): TableTrial[] {
+	const clock = { timeZone: format.timeZone };
+	return eachTable(
+		value,
+		auiOptions,
+		schemaOptions,
+		at,
+		(v, place, optionsAt) => {
+			const drawn = shownTable(
+				v,
+				place.key,
+				place.parent,
+				place.path,
+				optionsAt,
+				clock
+			);
+			if (!drawn) return undefined;
+			return {
+				path: everyRowPattern(place.path),
+				...tryFormula(
+					drawn.rows,
+					drawn.columns,
+					formula,
+					(c) => optionsAt([...place.path, EACH, c]),
+					clock
+				)
+			};
+		}
+	);
 }
 
 function tableReport(
@@ -133,16 +210,18 @@ function tableReport(
 	optionsAt: OptionsAt,
 	format: FormatOptions
 ): ReportTable | undefined {
-	const drawn = shownTable(value, key, parent, path, optionsAt);
+	const drawn = shownTable(value, key, parent, path, optionsAt, {
+		timeZone: format.timeZone
+	});
 	if (!drawn) return undefined;
 	const { shape, fieldOptions, ordered, conversions, rows, columns } = drawn;
 	const resolve = (c: ColumnKey) => optionsAt([...path, EACH, c]);
 	const base = new Map<string, FieldOptions | undefined>(
-		ordered.map((c) => {
+		[...ordered, ...[...drawn.computed.keys()].map(columnKey)].map((c) => {
 			const h = resolve(c);
 			return [
 				c,
-				isDurationPath(c)
+				isDurationPath(c) || drawn.computed.get(c) === 'duration'
 					? {
 							format: 'duration' as const,
 							sourceUnit: 'ms' as const,
@@ -226,6 +305,9 @@ function tableReport(
 			filter: optionsOf.get(c)?.filter
 		})),
 		totals: totalsOver(shown),
+		...(drawn.formulaProblems.length && {
+			formulaProblems: drawn.formulaProblems
+		}),
 		...(fieldOptions?.notes && { notes: fieldOptions.notes })
 	};
 	const group = fieldOptions?.groupBy;
