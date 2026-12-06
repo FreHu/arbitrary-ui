@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readAui, type Wording } from '@arbitrary-ui/core/infer/aui';
 import { humanizeKey } from '@arbitrary-ui/core/infer/keys';
-import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { examples, loadExample } from './index';
 
 /** Holds the examples' shared aui files: every example's, and a category's. */
@@ -61,7 +61,7 @@ describe("the examples' shared aui files", () => {
 		const byId = (id: string) => examples().find((e) => e.id === id)!;
 		const wording = async (id: string, language: string) => {
 			const l = await loadExample(byId(id));
-			return sidecarOptions({
+			return documentOptions({
 				aui: l.auiText,
 				parts: l.parts,
 				folders: l.folderAui,

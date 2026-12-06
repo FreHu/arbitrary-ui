@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
-import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { comparisonFiles } from '@arbitrary-ui/core/input/work-files';
 import { exampleGroups, examples, loadExample } from './index';
 
@@ -15,7 +15,7 @@ describe('examples', () => {
 			'aui.json'
 		]);
 		const options = (language: string) =>
-			sidecarOptions({
+			documentOptions({
 				aui: loaded.auiText,
 				folders: loaded.folderAui,
 				language
@@ -34,7 +34,7 @@ describe('examples', () => {
 			invoices: { issued: '2026-10-01' }
 		});
 		const auiOptions = (language: string) => {
-			const read = sidecarOptions({
+			const read = documentOptions({
 				aui: loaded.auiText,
 				parts: loaded.parts,
 				folders: loaded.folderAui,

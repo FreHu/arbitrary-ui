@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { sidecarOptions } from './sidecar-options';
+import { documentOptions } from './sidecar-options';
 
-describe('sidecarOptions', () => {
+describe('documentOptions', () => {
 	const aui = '{ "status": { "label": { "en": "Status", "cs": "Stav" } } }';
 
 	it('words the options in the reader’s language, the nearest there is', () => {
 		expect(
-			sidecarOptions({ aui, language: 'cs-CZ' }).auiOptions.status.label
+			documentOptions({ aui, language: 'cs-CZ' }).auiOptions.status.label
 		).toBe('Stav');
 		expect(
-			sidecarOptions({ aui, language: 'de' }).auiOptions.status.label
+			documentOptions({ aui, language: 'de' }).auiOptions.status.label
 		).toBe('Status');
 	});
 
@@ -18,17 +18,17 @@ describe('sidecarOptions', () => {
 			type: 'object',
 			properties: { total: { type: 'number', title: 'Order total' } }
 		});
-		const read = sidecarOptions({ schema, language: 'en' });
+		const read = documentOptions({ schema, language: 'en' });
 		expect(Object.values(read.schemaOptions ?? {})).toContainEqual(
 			expect.objectContaining({ label: 'Order total' })
 		);
 		expect(
-			sidecarOptions({ schema: '{ nope', language: 'en' }).schemaOptions
+			documentOptions({ schema: '{ nope', language: 'en' }).schemaOptions
 		).toBeUndefined();
 	});
 
 	it('lays the data’s own file over its folders’, the nearest folder over the farther, option by option and culture by culture', () => {
-		const read = sidecarOptions({
+		const read = documentOptions({
 			aui: '{ "status": { "format": "chip", "label": { "en": "Order status" } } }',
 			folders: [
 				{
@@ -50,7 +50,7 @@ describe('sidecarOptions', () => {
 	});
 
 	it('names each file beside the data that says something wrong, the rest still read', () => {
-		const read = sidecarOptions({
+		const read = documentOptions({
 			aui: '{ "status": { "format": "nope" } }',
 			folders: [
 				{ path: 'aui.json', text: '{ "$.id": { "label": "Kód" } }' },
@@ -73,9 +73,34 @@ describe('sidecarOptions', () => {
 		);
 	});
 
+	it('lays what the file states under its comments, and both under its schema', () => {
+		const schema = JSON.stringify({
+			type: 'object',
+			properties: { total: { type: 'number', title: 'Order total' } }
+		});
+		const [key] = Object.keys(
+			documentOptions({ schema, language: 'en' }).schemaOptions ?? {}
+		);
+		const read = documentOptions({
+			schema,
+			language: 'en',
+			fileOptions: { [key]: { label: 'From the file' }, a: { format: 'text' } },
+			comments: { [key]: { label: 'From a comment' }, b: { format: 'text' } }
+		});
+		expect(read.schemaOptions?.[key].label).toBe('Order total');
+		const under = documentOptions({
+			language: 'en',
+			fileOptions: { total: { label: 'From the file' } },
+			comments: { total: { label: 'From a comment' } }
+		});
+		expect(under.schemaOptions?.total.label).toBe('From a comment');
+		expect(read.schemaOptions?.a).toEqual({ format: 'text' });
+		expect(read.schemaOptions?.b).toEqual({ format: 'text' });
+	});
+
 	it('says nothing of files that read cleanly', () => {
 		expect(
-			sidecarOptions({ aui, language: 'cs', names: { data: 'orders.json' } })
+			documentOptions({ aui, language: 'cs', names: { data: 'orders.json' } })
 				.problems
 		).toEqual([]);
 	});

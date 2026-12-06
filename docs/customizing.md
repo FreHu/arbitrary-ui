@@ -593,6 +593,8 @@ A JSON Schema for the data is read as options. The aui file's options win where 
 - `orders.schema.json` beside `orders.json`, opened or dropped with it
 - the data's own `"$schema"`, when that's a path within an opened folder. A `$schema` URL isn't fetched.
 
+A schema that isn't JSON is left out, and the note about it names the file it was read from, in every host and on the command line.
+
 The **Orders with schema** example shows a terse export made readable this way. For data without a schema, **Make from the data** in the web app's **Schema** tab writes one ([schema-inference.md](schema-inference.md)).
 
 ### One of several forms (`oneOf`)
@@ -649,6 +651,7 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 - A comment on a key inside list items explains that field in every item, so it shows on the table's column heading.
 - A comment set apart by a blank line, such as a file's header, belongs to no key.
 - In a comparison, comments that agree show once. Comments that differ each show, named by their file.
+- The schema wins over a comment where both say something, and your aui file wins over both.
 
 ## Number formats in a workbook
 

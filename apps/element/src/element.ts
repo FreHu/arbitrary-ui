@@ -3,7 +3,6 @@
 // viewer's reset and theme don't reach the page.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
-	inLanguage,
 	mergeAui,
 	readAui,
 	type AuiFile,
@@ -15,7 +14,7 @@ import {
 	type Combined,
 	type InputFile
 } from '@arbitrary-ui/core/input/combine';
-import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
+import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import {
 	brandUnder,
 	siteAllowed,
@@ -475,21 +474,25 @@ export class ArbitraryUiElement extends HTMLElement {
 			this.lang || document.documentElement.lang || navigator.language;
 		const missing = attr('missing')?.split(/\s+/).filter(Boolean);
 		const view = oneOf(this.getAttribute('view'), DOCUMENT_VIEWS);
+		// The `options` property lays over the files' own, as `--options` does on the command line.
+		const options = documentOptions({
+			aui: this.#files
+				? mergeAui([this.#files.aui, this.#auiFile])
+				: this.#auiFile,
+			schema: this.#schema,
+			schemaFiles: this.#schemaFiles,
+			language
+		});
 		return {
 			text: this.#files?.combined.text ?? this.#text,
 			value: this.#value,
 			name: this.#files ? undefined : this.#name,
 			document: `${this.#opens} ${this.#name ?? ''}`,
-			auiOptions: inLanguage(
-				this.#files
-					? mergeAui([this.#files.aui, this.#auiFile])
-					: this.#auiFile,
-				language
-			),
+			auiOptions: options.auiOptions,
 			...(this.#schema && {
 				schema: this.#schema,
 				schemaFiles: this.#schemaFiles,
-				schemaOptions: schemaOptionsOf(this.#schema, this.#schemaFiles)
+				schemaOptions: options.schemaOptions
 			}),
 			format: {
 				locale: attr('locale'),

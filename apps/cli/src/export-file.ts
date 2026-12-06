@@ -13,10 +13,7 @@ import {
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import {
-	exportedPart,
-	selectMatches
-} from '@arbitrary-ui/core/infer/as-shown';
+import { exportedPart, selectMatches } from '@arbitrary-ui/core/infer/as-shown';
 import { pointAt, type Match } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -39,9 +36,8 @@ import {
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
 import { sidecarNames, THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
-import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
-import { withComments } from '@arbitrary-ui/viewer/source';
 import {
 	builtInName,
 	builtInTheme,
@@ -304,7 +300,7 @@ export async function readDocument(
 				return Promise.resolve(t);
 			})
 		: beside.schemaFiles;
-	const fromSidecars = sidecarOptions({
+	const fromSidecars = documentOptions({
 		aui: auiText,
 		folders: o.sidecars
 			? await folderAuiOf([path], o.root ?? dir, warnings)
@@ -315,7 +311,9 @@ export async function readDocument(
 		names: {
 			data: name,
 			schema: o.schema ? '--schema' : schemaPath
-		}
+		},
+		comments: parsed.comments,
+		fileOptions
 	});
 	for (const p of fromSidecars.problems) warnings.push(`${p.name}: ${p.error}`);
 	const auiOptions = overFlagOptions(
@@ -324,11 +322,7 @@ export async function readDocument(
 		warnings,
 		o.language
 	);
-	const schemaOptions = withComments(
-		parsed.comments,
-		fromSidecars.schemaOptions,
-		fileOptions
-	);
+	const { schemaOptions } = fromSidecars;
 	return {
 		name,
 		dir,

@@ -11,7 +11,7 @@ import './install';
 import axe from 'axe-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { t as musicT } from '@arbitrary-ui/music/i18n/index';
 import { examples, loadExample, type Example } from '@arbitrary-ui/examples';
@@ -170,7 +170,7 @@ const all = examples(Object.values(shippedExamples).flat()).filter(
 async function showExample(e: Example, mode: 'light' | 'dark', theme: string) {
 	await page.viewport(1400, 1000);
 	const l = await loadExample(e);
-	const { auiOptions, schemaOptions } = sidecarOptions({
+	const { auiOptions, schemaOptions } = documentOptions({
 		aui: l.auiText,
 		folders: l.folderAui,
 		parts: l.parts,

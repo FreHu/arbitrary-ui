@@ -18,7 +18,7 @@ import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type { LinkAnswer, PanelState, ToHost, ToWebview } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
-import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { comparisonAuiName, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { flushSync, mount } from 'svelte';
@@ -29,6 +29,7 @@ import {
 	DisplaySettings
 } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { kept } from './kept';
+import { docOptions } from './doc-options';
 import Toolbar from './Toolbar.svelte';
 import './webview.css';
 import '@arbitrary-ui/shipped/install';
@@ -311,14 +312,7 @@ async function receive(m: ToWebview) {
 			if (fromBytes(m.name)) viewer?.reveal(path);
 			else if (range) host.postMessage({ type: 'showInSource', ...range });
 		};
-		const { problems, ...fromSidecars } = sidecarOptions({
-			aui: m.auiText,
-			folders: m.folderAui,
-			schema: m.schema,
-			schemaFiles: m.schemaFiles,
-			language: m.language,
-			names: { data: m.name }
-		});
+		const { problems, ...fromSidecars } = docOptions(m);
 		host.postMessage({ type: 'problems', files: problems });
 		show(
 			{
@@ -370,7 +364,7 @@ async function receive(m: ToWebview) {
 			data.length === 1
 				? m.files.find((f) => isAuiFile(f.name))?.name
 				: comparisonAuiName(m.files.map((f) => f.name));
-		const { problems, ...fromSidecars } = sidecarOptions({
+		const { problems, ...fromSidecars } = documentOptions({
 			aui: combined.auiText,
 			parts: combined.parts,
 			folders: m.folderAui,

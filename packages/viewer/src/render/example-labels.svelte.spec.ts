@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { examples, loadExample } from '@arbitrary-ui/examples';
 import { heading, show, text } from './table-testing';
 
@@ -8,7 +8,7 @@ describe('an example opened in Czech', () => {
 	it("shows the examples' shared labels as its headings and values", async () => {
 		const e = examples().find((x) => x.id === 'orders')!;
 		const l = await loadExample(e);
-		const { auiOptions } = sidecarOptions({
+		const { auiOptions } = documentOptions({
 			aui: l.auiText,
 			folders: l.folderAui,
 			language: 'cs'

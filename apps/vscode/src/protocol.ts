@@ -56,6 +56,8 @@ export interface DocMessage {
 	css?: string;
 	/** Holds its JSON Schema: where its `"$schema"` points beside it, else `name.schema.json`. */
 	schema?: string;
+	/** Names where the schema was read, by path from the data's folder: what its problems are named by. */
+	schemaPath?: string;
 	/** Holds the files the schema's `$ref`s reach, by path from its folder (core's schemaFiles). */
 	schemaFiles?: Record<string, string>;
 	/** Holds the `aui.json` of its folder and those above it in its workspace folder, nearest first. */
@@ -159,7 +161,7 @@ export type ToHost =
 	| { type: 'skipped'; files: SkippedFile[] }
 	/** The shown file, read from its bytes, couldn't be read, and why: the preview keeps what it showed. */
 	| { type: 'unreadable'; file: SkippedFile }
-	/** What the files beside the shown data say wrong (core's sidecarOptions), none included. */
+	/** What the files beside the shown data say wrong (core's documentOptions), none included. */
 	| { type: 'problems'; files: FileProblem[] }
 	/**
 	 * Save view: what the reader changed in the view, for the shown file's `.aui.json`;

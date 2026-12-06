@@ -83,7 +83,7 @@
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-	import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+	import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 	import { comparisonAuiName } from '@arbitrary-ui/core/input/sidecar';
 	import { countCompareRules } from '@arbitrary-ui/core/input/rules-files';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
@@ -95,7 +95,7 @@
 		type TextFormat,
 		type TextRange
 	} from '@arbitrary-ui/core/infer/locate';
-	import { altClickedValue, withComments } from '@arbitrary-ui/viewer/source';
+	import { altClickedValue } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
@@ -371,6 +371,8 @@
 	let arrivedOptions: string | undefined;
 	/** Holds the data's JSON Schema, from beside it (see schemaOptions). */
 	let schemaText = $state('');
+	/** Names where the schema was read, by path from the data's folder; unset, `name.schema.json`. */
+	let schemaPath = $state<string>();
 	/** Holds the files its `$ref`s reach, by path from its folder. */
 	let schemaRefFiles = $state.raw<Record<string, string>>({});
 	/**
@@ -400,6 +402,7 @@
 			...(c.parts && { parts: c.parts })
 		};
 		schemaText = c.schema ?? '';
+		schemaPath = c.schemaPath;
 		schemaRefFiles = c.schemaFiles ?? {};
 	}
 
@@ -1557,16 +1560,21 @@
 	const format = $derived(display.format);
 	/** Holds the reader's language: the picked locale, else the browser's. */
 	const language = $derived(display.language);
-	/** Combines the aui file with its folders' and parts', in the reader's language, and the schema's beneath. */
+	/**
+	 * Combines the aui file with its folders' and parts', in the reader's language; beneath them what the
+	 * file states, a YAML file's comments as descriptions, and the schema's.
+	 */
 	const fromSidecars = $derived(
-		sidecarOptions({
+		documentOptions({
 			aui: auiRead.file,
 			folders: auiAround.folderAui,
 			parts: auiAround.parts,
 			schema: schemaText,
 			schemaFiles: schemaRefFiles,
 			language,
-			names: { data: shown.currentName ?? 'data.json' }
+			names: { data: shown.currentName ?? 'data.json', schema: schemaPath },
+			comments: parsed.comments,
+			fileOptions: shown.documentOptions
 		})
 	);
 	/** Lists what the files beside the data say wrong; the aui file's own errors show apart. */
@@ -1575,14 +1583,7 @@
 		...fromSidecars.problems
 	]);
 	const shownOptions = $derived(fromSidecars.auiOptions);
-	/** Holds what goes under the reader's options: the schema's, and a YAML file's comments as descriptions. */
-	const underOptions = $derived(
-		withComments(
-			parsed.comments,
-			fromSidecars.schemaOptions,
-			shown.documentOptions
-		)
-	);
+	const underOptions = $derived(fromSidecars.schemaOptions);
 	/** Holds how the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
 		auiOptions: shownOptions,
@@ -1679,6 +1680,7 @@
 		}),
 		(schema) => {
 			schemaText = schema;
+			schemaPath = undefined;
 			schemaRefFiles = {};
 		}
 	);

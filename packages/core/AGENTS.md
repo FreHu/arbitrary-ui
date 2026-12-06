@@ -9,7 +9,7 @@
   - `input/file-name.ts` and `license/key.ts` import nothing (plain Node scripts load them directly).
 - `infer/sample.svelte.ts` holds how many items a guess reads, as `$state` the display settings set (`setSampleSize`). Read `sampleSize()` or `firstSample` inside a `$derived`, so a view follows the setting; a walk reads it once at its start.
 - `infer/file-names.ts` is the single source of truth for data file extensions, readers, and picker types (`readerKindOf`, `isDataName`, `pickerTypes`).
-- **A sidecar** (`input/sidecar.ts`, `sidecarNames`, `sidecarOptions`) is a file of ours beside the data that says how to show it: its aui file, its CSS, its schema, and the folder's `aui.json`.
+- **A sidecar** (`input/sidecar.ts`, `sidecarNames`, `documentOptions`) is a file of ours beside the data that says how to show it: its aui file, its CSS, its schema, and the folder's `aui.json`.
   - A **companion** is different: another data file joined to it by name (`song.lrc` beside `song.mp3`, `companionName`).
   - The word is for code only. Users read "the aui file, CSS and schema beside the data"; the CLI's `--data-only` skips them all.
 - **`infer/as-shown.ts` turns a parsed document into what the page shows**: markdown block names placed, the `select` query's matches taken on the values as written, masks at each part's place in the document (two texts compared masked as written, through `maskedText` and `masked-text.ts`), then wrappers unwrapped and `$ref`s resolved.

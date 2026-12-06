@@ -210,6 +210,7 @@ describe('a folder', () => {
 			'{ "$schema": "schemas/orders.json" }'
 		);
 		expect(read.schemaFiles).toEqual({ 'money.json': '{ "title": "Total" }' });
+		expect(read.schemaPath).toBe('schemas/orders.json');
 	});
 	it('clearing options that were never saved leaves no empty file', async () => {
 		await writeSidecar(root, 'orders.aui.json', '  ');

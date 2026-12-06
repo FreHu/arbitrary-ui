@@ -20,7 +20,7 @@
 	import DocumentViews from '@arbitrary-ui/viewer/document/DocumentViews.svelte';
 	import { spellingsOf } from '@arbitrary-ui/viewer/document/read';
 	import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
-	import { withComments } from '@arbitrary-ui/viewer/source';
+	import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
@@ -101,13 +101,18 @@
 	const current = $derived(captures.find((c) => c.id === chosen));
 	const summary = $derived(current && summaries.get(current.id));
 	const format = $derived(settings.formatOrBrowser);
-	/**
-	 * Holds how the picked response shows: the capture's own options over the text's comments, as
-	 * every host layers them (withComments), in the panel's display settings.
-	 */
+	/** Holds the picked response's options: the capture's own as its aui file, over the text's comments. */
+	const options = $derived(
+		documentOptions({
+			aui: summary?.auiOptions,
+			comments: summary?.read.comments,
+			language: settings.language
+		})
+	);
+	/** Holds how the picked response shows, in the panel's display settings. */
 	const documentSettings = $derived<ViewerSettings>({
-		auiOptions: summary?.auiOptions ?? {},
-		schemaOptions: withComments(summary?.read.comments, undefined),
+		auiOptions: options.auiOptions,
+		schemaOptions: options.schemaOptions,
 		format,
 		paging: settings.paging,
 		theme: settings.themeCss,

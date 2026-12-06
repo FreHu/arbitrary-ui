@@ -171,6 +171,8 @@ export interface Loaded {
 	parts?: AuiFile;
 	/** Holds the data's JSON Schema, read beside it or where its `$schema` points. */
 	schema?: string;
+	/** Names where the schema was read, by path from the data's folder: what its problems are named by. */
+	schemaPath?: string;
 	/** Holds the files the schema's `$ref`s reach, by path from its folder. */
 	schemaFiles?: Record<string, string>;
 	/** Lists files remembered beside it that couldn't be read (gone since), opened without, with why. */

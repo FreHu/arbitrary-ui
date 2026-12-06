@@ -1074,6 +1074,7 @@ class Following extends Panel {
 			auiText: beside.auiText,
 			css: beside.css,
 			schema: beside.schema,
+			schemaPath: beside.schemaPath,
 			schemaFiles: beside.schemaFiles,
 			folderAui,
 			companion,

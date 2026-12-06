@@ -62,22 +62,51 @@ export function mergedAui(
 	};
 }
 
-export function sidecarOptions(
-	beside: AuiLayers & {
-		schema?: string;
-		/** Holds the files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
-		schemaFiles?: Record<string, string>;
-		language: string;
-		/** Holds the data file's name, for naming what's beside it; `aui` names an aui file of another name (a comparison's). */
-		names?: { data: string; aui?: string; schema?: string };
-	}
-): {
+/**
+ * Layers what the file states itself under the schema's options, and the reader's go above them all:
+ * at the bottom, what a file read from its bytes says (ReadFile.auiOptions, a workbook's number formats),
+ * then what the text's comments say (Parsed.comments). Each key's option replaces the one below.
+ */
+export const withComments = (
+	comments: AuiOptions | undefined,
+	schemaOptions: AuiOptions | undefined,
+	fileOptions?: AuiOptions
+): AuiOptions | undefined =>
+	comments || fileOptions
+		? { ...fileOptions, ...comments, ...schemaOptions }
+		: schemaOptions;
+
+/** Holds what a document's options are made of, beside it and in it (documentOptions). */
+export interface DocumentLayers extends AuiLayers {
+	schema?: string;
+	/** Holds the files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
+	schemaFiles?: Record<string, string>;
+	language: string;
+	/** Holds the data file's name, for naming what's beside it; `aui` names an aui file of another name (a comparison's). */
+	names?: { data: string; aui?: string; schema?: string };
+	/**
+	 * Holds what the text's comments say (Parsed.comments). Unset where the host doesn't read the text
+	 * itself: the shared Viewer lays its own read's comments in with withComments.
+	 */
+	comments?: AuiOptions;
+	/** Holds what the file states about how it shows, read from its bytes (ReadFile.auiOptions). */
+	fileOptions?: AuiOptions;
+}
+
+/**
+ * Works out how a document shows from the files beside it and what it states itself, the same for
+ * every host and the CLI. `auiOptions`: the aui files, the folders' under the parts' under the data's
+ * own, in the reader's language; a host lays the reader's own options over them. `schemaOptions`
+ * goes beneath: what the file states, under its comments, under its JSON Schema. `problems` names
+ * what a file says wrong.
+ */
+export function documentOptions(layers: DocumentLayers): {
 	auiOptions: AuiOptions;
 	schemaOptions?: AuiOptions;
 	problems: FileProblem[];
 } {
-	const names = sidecarNames(beside.names?.data ?? 'data.json');
-	const { file, problems } = mergedAui(beside, beside.names?.aui ?? names.aui);
+	const names = sidecarNames(layers.names?.data ?? 'data.json');
+	const { file, problems } = mergedAui(layers, layers.names?.aui ?? names.aui);
 	const notJson = (name: string, text: string | undefined) => {
 		if (!text?.trim()) return;
 		try {
@@ -89,12 +118,16 @@ export function sidecarOptions(
 			});
 		}
 	};
-	notJson(beside.names?.schema ?? names.schema, beside.schema);
-	for (const [path, text] of Object.entries(beside.schemaFiles ?? {}))
+	notJson(layers.names?.schema ?? names.schema, layers.schema);
+	for (const [path, text] of Object.entries(layers.schemaFiles ?? {}))
 		notJson(path, text);
 	return {
-		auiOptions: inLanguage(file, beside.language),
-		schemaOptions: schemaOptionsOf(beside.schema, beside.schemaFiles),
+		auiOptions: inLanguage(file, layers.language),
+		schemaOptions: withComments(
+			layers.comments,
+			schemaOptionsOf(layers.schema, layers.schemaFiles),
+			layers.fileOptions
+		),
 		problems
 	};
 }

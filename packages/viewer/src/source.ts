@@ -100,20 +100,6 @@ export function readText(
 	};
 }
 
-/**
- * Layers what the file states itself under the schema's options, and the reader's go above them all:
- * at the bottom, what a file read from its bytes says (ReadFile.auiOptions, a workbook's number formats),
- * then what the text's comments say (Parsed.comments). Each key's option replaces the one below.
- */
-export const withComments = (
-	comments: AuiOptions | undefined,
-	schemaOptions: AuiOptions | undefined,
-	fileOptions?: AuiOptions
-): AuiOptions | undefined =>
-	comments || fileOptions
-		? { ...fileOptions, ...comments, ...schemaOptions }
-		: schemaOptions;
-
 /** Returns what a parse read the text as: the format `locate` and `pathAt` need to map values to text. */
 export function formatOf(r: Parsed): TextFormat {
 	if (r.markdown) return 'markdown';

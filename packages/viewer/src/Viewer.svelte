@@ -5,7 +5,7 @@
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
-	import { withComments } from './source';
+	import { withComments } from '@arbitrary-ui/core/input/sidecar-options';
 	import type { ViewerDoc, ViewerHost } from './types';
 	import ValueViewer from './ValueViewer.svelte';
 	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
@@ -77,6 +77,7 @@
 	// A CSV warning names a row of the CSV, also when the file is shown as its text.
 	const revealRow = $derived(revealer('csv'));
 
+	// The host works out the options without the text's comments (documentOptions); only this read has them.
 	const settings = $derived({
 		...doc,
 		schemaOptions: withComments(
