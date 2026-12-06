@@ -45,7 +45,14 @@ export default defineConfig({
 			// is written out at build time (the landing page, the app's shell), so no fallback page,
 			// which would be written over the landing page's index.html.
 			adapter: adapter(),
-			csp: { mode: 'hash', directives: CSP_DIRECTIVES }
+			csp: { mode: 'hash', directives: CSP_DIRECTIVES },
+			prerender: {
+				// /dev/ pages exist only on the dev server: nothing links them, so a build writes none.
+				handleUnseenRoutes: ({ routes, message }) => {
+					if (routes.some((r) => !r.startsWith('/dev/')))
+						throw new Error(message);
+				}
+			}
 		})
 	}),
 	// The packages ship as TypeScript source with extensionless imports: only Vite resolves them,

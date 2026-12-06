@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseFormula, treeText as show } from './syntax';
+import { colorTokens, fixOf, parseFormula, treeText as show } from './syntax';
 
 const tree = (text: string) => show(parseFormula(text).node);
 const problems = (text: string) =>
@@ -82,6 +82,49 @@ describe('parseFormula', () => {
 			'wordOperator ||'
 		]);
 		expect(problems('a | b')).toEqual(['singleBar ||']);
+	});
+
+	it('knows the fix for an operator another language writes, and only for those', () => {
+		const fixed = (text: string) => {
+			const { problems } = parseFormula(text);
+			const fix = problems.map((p) => fixOf(text, p)).find(Boolean);
+			return fix && text.slice(0, fix.start) + fix.insert + text.slice(fix.end);
+		};
+		expect(fixed('a and b')).toBe('a && b');
+		expect(fixed('a = 1')).toBe('a == 1');
+		expect(fixed('a <> 1')).toBe('a != 1');
+		expect(fixed('not  paid')).toBe('!paid');
+		expect(fixed('sum(a')).toBeUndefined();
+	});
+
+	it('colors a name before ( as a function, any other as a field, and the keywords as such', () => {
+		const text = "lines[].qty.sum() > 3d && `Unit price` in ['a'] || !null #";
+		const colored = colorTokens(text).map(
+			(t) => `${text.slice(t.start, t.end)}:${t.color}`
+		);
+		expect(colored).toEqual([
+			'lines:field',
+			'[:punctuation',
+			']:punctuation',
+			'.:punctuation',
+			'qty:field',
+			'.:punctuation',
+			'sum:function',
+			'(:punctuation',
+			'):punctuation',
+			'>:operator',
+			'3d:number',
+			'&&:operator',
+			'`Unit price`:field',
+			'in:keyword',
+			'[:punctuation',
+			"'a':text",
+			']:punctuation',
+			'||:operator',
+			'!:operator',
+			'null:boolean',
+			'#:bad'
+		]);
 	});
 
 	it('keeps a field named not, and a duration from a word starting with a unit', () => {

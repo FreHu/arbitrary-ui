@@ -16,6 +16,8 @@ npm run dev        # http://localhost:5317: the landing page, the app at /app
 
 While it runs, Svelte DevTools sit at http://localhost:5317/.svelte-devtools/: the mounted components, their state, renders, routes. The first visit asks for a code the dev server prints. Nothing of it goes into a build.
 
+Pages for developers sit under http://localhost:5317/dev/ on the dev server only. `/dev/formula` tries the formula box against an example: its suggestions, the tree the parser made, and what the formula holds. A build writes no page for `/dev/`.
+
 An agent reads the same data through the `svelte-devtools` MCP server and `scripts/svelte-trace.ts`. How to register the server, and what each is for: `.claude/skills/svelte-devtools/SKILL.md`.
 
 `npm run dev:phone` starts the same server on 127.0.0.1, where a phone plugged in over USB can reach it ([testing.md](testing.md#performance)).

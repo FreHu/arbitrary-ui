@@ -667,12 +667,92 @@ class Parser {
 	}
 }
 
+/** Names what a piece of a formula is, for coloring it. */
+export type TokenColor =
+	| 'number'
+	| 'text'
+	| 'boolean'
+	| 'keyword'
+	| 'function'
+	| 'field'
+	| 'operator'
+	| 'punctuation'
+	| 'bad';
+
+export interface ColoredToken extends At {
+	color: TokenColor;
+}
+
+const PUNCTUATION = new Set(['(', ')', '[', ']', ',', '.', '?', ':']);
+const KEYWORDS = new Set(['in', 'row', 'and', 'or', 'not']);
+
+/** Splits a formula into the pieces a box colors: a name before `(` is a function, any other a field. */
+export function colorTokens(text: string): ColoredToken[] {
+	const tokens = tokenize(text, []);
+	return tokens
+		.filter((t) => t.kind !== 'end')
+		.map((t, i) => ({
+			start: t.start,
+			end: t.end,
+			color: colorOf(t, tokens[i + 1])
+		}));
+}
+
+function colorOf(t: Token, next: Token): TokenColor {
+	switch (t.kind) {
+		case 'number':
+		case 'duration':
+			return 'number';
+		case 'text':
+			return 'text';
+		case 'quoted':
+			return 'field';
+		case 'bad':
+			return 'bad';
+		case 'op':
+			return PUNCTUATION.has(t.text) ? 'punctuation' : 'operator';
+		default:
+			if (t.text === 'true' || t.text === 'false' || t.text === 'null')
+				return 'boolean';
+			if (KEYWORDS.has(t.text)) return 'keyword';
+			return next.kind === 'op' && next.text === '(' ? 'function' : 'field';
+	}
+}
+
 /** Reads a formula into its syntax tree and the problems found in its text. */
 export function parseFormula(text: string): Parsed {
 	const problems: SyntaxProblem[] = [];
 	const parser = new Parser(tokenize(text, problems), problems);
 	const node = parser.formula();
 	return { node, problems };
+}
+
+/** Describes a change to a formula's text: `insert` in place of what's from `start` to `end`. */
+export interface TextFix {
+	start: number;
+	end: number;
+	insert: string;
+}
+
+/** Lists the mistakes whose fix is known: an operator another language writes, for ours. */
+const FIXABLE = new Set<SyntaxCode>([
+	'assign',
+	'strictEquals',
+	'notEquals',
+	'ampersand',
+	'singleBar',
+	'wordOperator'
+]);
+
+/**
+ * Gives the change that fixes a problem, where the parser knows it: `and` becomes `&&`. A `not`
+ * becomes `!` against what it negates (`not paid` is `!paid`).
+ */
+export function fixOf(text: string, p: SyntaxProblem): TextFix | undefined {
+	if (!FIXABLE.has(p.code) || !p.write) return undefined;
+	let end = p.end;
+	if (p.write === '!') while (/\s/.test(text[end] ?? '')) end++;
+	return { start: p.start, end, insert: p.write };
 }
 
 /** Lists a node's parts, in the order they're written. */

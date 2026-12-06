@@ -2806,3 +2806,29 @@ license:
   signature: "This key doesn't check out. Paste it whole; if it still fails, ask for a new one."
   # Under that box when the key comes from a file beside a self-hosted copy of the app.
   fromFile: 'Your organization set this key for this site.'
+
+formula:
+  # Screen-reader name of the box a formula is written in.
+  label: 'Formula'
+  # Screen-reader name of the list of names and functions offered while a formula is typed.
+  suggestions: 'Suggestions'
+  # What a field in that list holds, shown beside its name. "record" is a field with fields of its own.
+  kind: '{kind, select, number {number} text {text} boolean {true or false} day {day} moment {date and time} duration {duration} money {money} list {list} record {record} other {any}}'
+  # Mistakes in a formula. {found} is what was written, {write} what to write instead (code: ==, !=, +, ||, &&, !).
+  unexpected: 'Can’t read “{found}” here'
+  expected: 'Missing “{write}”'
+  expectedValue: 'A value is missing here'
+  expectedName: 'A field or function is missing after the dot'
+  unclosedText: 'The text has no closing quote'
+  unclosedName: 'The name has no closing backtick'
+  emptyName: 'Backticks need a name between them'
+  assign: 'Write == to compare'
+  strictEquals: 'Write {write}: it already compares exactly'
+  notEquals: 'Write != for “not equal”'
+  ampersand: 'Write + to join text'
+  singleBar: 'Write || for “or”'
+  wordOperator: 'Write {write} for “{found}”'
+  # Button beside such a mistake: writes the fix into the formula.
+  fix: 'Fix'
+  # Its tooltip. {write} is what it writes (code: ==, !=, +, ||, &&, !).
+  fixTitle: 'Write {write} instead (Ctrl+.)'
