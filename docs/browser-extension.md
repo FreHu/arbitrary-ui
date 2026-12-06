@@ -26,6 +26,8 @@ After a click, it lists what the page loads until you leave the page. It reads w
 
 The panel opens the newest item in the list. It follows new ones until you pick one.
 
+The item shows as every host shows a document ([viewer.md](viewer.md)): as the preview, its outline or its structure, with the same notes about its text. A CSV row wider than its header is named, a key written twice is marked, a file too complex to read shows as its text, and a line says when a guard such as `)]}'` came off its JSON.
+
 ## Showing a part of the page
 
 Some data is only on the page, not in anything it loaded: a table, a code block with JSON or CSV in it, a text box. To see it in the panel, right-click the page and choose **Show in Arbitrary UI…**. The panel opens.

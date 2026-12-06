@@ -15,9 +15,13 @@
 	} from '@arbitrary-ui/core/input/handoff';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
-	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
-	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-	import DocumentStructure from '@arbitrary-ui/viewer/render/diagram/DocumentStructure.svelte';
+	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
+	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
+	import DocumentViews from '@arbitrary-ui/viewer/document/DocumentViews.svelte';
+	import { spellingsOf } from '@arbitrary-ui/viewer/document/read';
+	import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
+	import { withComments } from '@arbitrary-ui/viewer/source';
+	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
@@ -64,10 +68,19 @@
 			parsed.clear();
 			parsedWith = settings.missingText;
 		}
-		for (const c of captures)
-			if (!parsed.has(c.id))
-				parsed.set(c.id, summarize(c, { missing: settings.missing }));
-		return new Map(parsed);
+		const verdict = (text: string, name?: string) =>
+			markdownCheck.verdict(text, name);
+		// A copy handed out, not state: the derived makes a new one each time.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const all = new Map(parsed);
+		for (const c of captures) {
+			if (parsed.has(c.id)) continue;
+			const s = summarize(c, { missing: settings.missing }, verdict);
+			all.set(c.id, s);
+			// A long markdown text still being timed is read again once the verdict is in.
+			if (!s.checking) parsed.set(c.id, s);
+		}
+		return all;
 	});
 	/** Holds the block picked on the page last: one picked after the user chose in the list opens. */
 	const lastPicked = $derived(lastPick(captures));
@@ -88,6 +101,19 @@
 	const current = $derived(captures.find((c) => c.id === chosen));
 	const summary = $derived(current && summaries.get(current.id));
 	const format = $derived(settings.formatOrBrowser);
+	/**
+	 * Holds how the picked response shows: the capture's own options over the text's comments, as
+	 * every host layers them (withComments), in the panel's display settings.
+	 */
+	const documentSettings = $derived<ViewerSettings>({
+		auiOptions: summary?.auiOptions ?? {},
+		schemaOptions: withComments(summary?.read.comments, undefined),
+		format,
+		paging: settings.paging,
+		theme: settings.themeCss,
+		css: '',
+		language: settings.language
+	});
 
 	/** Holds how the picked response is shown, as a pane of the web app shows a document. */
 	let view = $state(oneOf(loadSetting(VIEW_KEY), DOCUMENT_VIEWS, 'preview'));
@@ -255,40 +281,31 @@
 			</button>
 		</div>
 	{/if}
-	{#if summary?.error}
-		<p class="error">{summary.error}</p>
-	{:else if summary}
-		{#if summary.framing}
-			<p class="framing">
-				{t('extension.framing', { framing: summary.framing })}
-			</p>
-		{/if}
-		{#key current?.id}
-			{#if view === 'outline'}
-				<Outline
-					value={summary.value}
-					locale={format.locale}
-				/>
-			{:else if view === 'structure'}
-				<!-- Boxes laid out on a surface that pans: it fills a height, so it is given one. -->
-				<div class="structure">
-					<DocumentStructure
-						value={summary.value}
-						locale={format.locale}
-					/>
-				</div>
-			{:else}
-				<Preview
-					value={summary.value}
-					log={summary.log}
-					auiOptions={summary.auiOptions}
-					keyNotes={current?.notes}
-					{format}
+	{#if summary && !summary.checking && current}
+		<!-- The document layer every host shows a document through: its strips, then its views. -->
+		<DocumentBars
+			read={summary.read}
+			locale={format.locale}
+		/>
+		{#key current.id}
+			<DocumentBody
+				read={summary.read}
+				text={current.text}
+				class="captured-document"
+			>
+				<DocumentViews
+					value={summary.read.value}
+					settings={documentSettings}
+					{view}
+					log={summary.read.format === 'log'}
+					source={summary.read.source}
+					text={summary.read.text}
+					duplicates={summary.read.duplicates}
+					spellings={spellingsOf(summary.read)}
+					keyNotes={current.notes}
 					webMedia={settings.webMedia}
-					paging={settings.paging}
-					theme={settings.themeCss}
 				/>
-			{/if}
+			</DocumentBody>
 		{/key}
 	{/if}
 {:else}
@@ -352,8 +369,7 @@
 		.times {
 			color: var(--color-muted);
 		}
-		.status,
-		.error {
+		.status {
 			color: var(--color-bad);
 		}
 		.no-match {
@@ -385,14 +401,12 @@
 			width: 0.75rem;
 			height: 0.75rem;
 		}
-		.framing {
-			margin-top: -0.25rem;
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
+		/* The outline and the structure fill a height (DocumentViews): the structure's boxes are laid
+		   out on a surface that pans. */
+		:global(.captured-document) {
+			--au-viewer-height: 75vh;
 		}
-		.structure {
-			height: 75vh;
+		:global(.captured-document > .pane-root) {
 			min-height: 16rem;
 			overflow: hidden;
 			border: 1px solid var(--color-line);

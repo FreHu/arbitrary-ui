@@ -993,8 +993,8 @@ describe('summarize', () => {
 			at: 0,
 			count: 1
 		};
-		expect(summarize(xml)).toMatchObject({
-			value: { orders: { order: [{ '@id': 1 }, { '@id': 2 }] } }
+		expect(summarize(xml).read.value).toEqual({
+			orders: { order: [{ '@id': 1 }, { '@id': 2 }] }
 		});
 	});
 });
@@ -1115,7 +1115,7 @@ describe('relay.js, with blocks picked on the page', () => {
 			{ type: 'picking', on: true },
 			{ type: 'picking', on: false }
 		]);
-		expect(summarize(picked[0]).value).toEqual([{ a: 1, b: 2 }]);
+		expect(summarize(picked[0]).read.value).toEqual([{ a: 1, b: 2 }]);
 
 		const later = connect();
 		expect(later[0]).toMatchObject({ type: 'hello', picking: false });
@@ -1197,20 +1197,17 @@ describe('relay.js, with blocks picked on the page', () => {
 			count: 1
 		};
 		// Its lines as written: no format option, which would join them into one.
-		expect(summarize({ ...base, picked: true })).toEqual({
-			value: prose,
-			rows: 0,
-			text: true
-		});
+		const asText = summarize({ ...base, picked: true });
+		expect(asText).toMatchObject({ rows: 0, text: true });
+		expect(asText.read.value).toBe(prose);
+		expect(asText.read.comments).toBeUndefined();
 		// From a code block or text box: as code, its spacing kept.
-		expect(summarize({ ...base, picked: true, code: true }).auiOptions).toEqual(
-			{
-				$: { format: 'code' }
-			}
-		);
-		expect(summarize({ ...base, id: 0, method: 'GET' })).toMatchObject({
+		expect(
+			summarize({ ...base, picked: true, code: true }).read.comments
+		).toEqual({ $: { format: 'code' } });
+		expect(summarize({ ...base, id: 0, method: 'GET' }).read).toMatchObject({
 			value: prose,
-			auiOptions: { $: { format: 'text' } }
+			comments: { $: { format: 'text' } }
 		});
 		// Text that is data stays data, picked or not.
 		expect(
@@ -1219,10 +1216,14 @@ describe('relay.js, with blocks picked on the page', () => {
 				picked: true,
 				text: 'status,amount\nshipped,12.5\nopen,3'
 			})
-		).toMatchObject({ value: [{ status: 'shipped', amount: 12.5 }, {}] });
+		).toMatchObject({
+			read: { value: [{ status: 'shipped', amount: 12.5 }, {}] }
+		});
 		// YAML only by its name or content type: a block with neither that reads as YAML is still text.
 		const yaml = 'status: shipped\namount: 12.5';
-		expect(summarize({ ...base, picked: true, text: yaml }).value).toBe(yaml);
+		expect(summarize({ ...base, picked: true, text: yaml }).read.value).toBe(
+			yaml
+		);
 		expect(
 			summarize({
 				...base,
@@ -1231,7 +1232,7 @@ describe('relay.js, with blocks picked on the page', () => {
 				url: 'https://shop.test/api/order',
 				text: yaml,
 				type: 'application/yaml; charset=utf-8'
-			}).value
+			}).read.value
 		).toEqual({ status: 'shipped', amount: 12.5 });
 	});
 

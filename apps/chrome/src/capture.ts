@@ -3,7 +3,13 @@ import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 import { siteOf } from '@arbitrary-ui/core/infer/values/links';
-import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import {
+	NO_DOCUMENT,
+	readShown,
+	valueShown,
+	type DocumentRead
+} from '@arbitrary-ui/viewer/document/read';
+import type { MarkdownVerdict } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
 import type { ReadOptions } from '@arbitrary-ui/core/infer/formats/csv';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
@@ -378,19 +384,18 @@ export const siteName = (page?: string) => siteOf(page) ?? '';
 export const watchKey = (id: number) => `watch:${id}`;
 
 export interface Summary {
-	value: unknown;
+	/** Holds what the document layer shows of the response, read as every host reads a text (readShown). */
+	read: DocumentRead;
 	/** Counts the items in the response's list: the array itself, or its biggest array field. */
 	rows: number;
 	/** Marks fields given by position, with no names (see isPositional): never opened unasked. */
 	positional?: boolean;
-	/** Says how the JSON was wrapped (a guard, chunk lengths), when it wasn't bare. */
-	framing?: string;
-	/** Marks it as read as a log (NDJSON lines). */
-	log?: boolean;
 	/** Marks a picked block that isn't data, shown as the text it is. */
 	text?: boolean;
-	/** Holds the options the text states itself (parseResponse's `comments`): a CSV's headings as written, text shown as text. */
+	/** Holds the options the capture comes with (a JSON-LD block's), over the text's own. */
 	auiOptions?: AuiOptions;
+	/** Marks a long markdown text still being timed (markdownCheck): read once the verdict is in. */
+	checking?: boolean;
 	error?: string;
 }
 
@@ -399,48 +404,52 @@ export interface Summary {
  * code block or text box as code, its spacing kept; else with its lines as written.
  */
 const pickedText = (c: Capture): Summary => ({
-	value: c.text,
+	read: {
+		...valueShown(c.text),
+		...(c.code && { comments: { $: { format: 'code' } } })
+	},
 	rows: 0,
-	text: true,
-	...(c.code && { auiOptions: { $: { format: 'code' } } })
+	text: true
 });
 
-export function summarize(c: Capture, options: ReadOptions = {}): Summary {
+/** Says why a capture shows nothing: the strip the document layer shows, and the list's line. */
+const unreadable = (error: string): Summary => ({
+	read: { ...NO_DOCUMENT, error },
+	rows: 0,
+	error
+});
+
+/**
+ * Reads a capture as every host reads a text (readShown, through readDocument): a file too complex
+ * for its parser, and a long markdown text `verdict` finds slow, as their text. While `verdict` is
+ * still checking, nothing is read yet.
+ */
+export function summarize(
+	c: Capture,
+	options: ReadOptions = {},
+	verdict: (text: string, name?: string) => MarkdownVerdict = () => 'fine'
+): Summary {
 	// The app's reader would forgive what search engines don't: the strict parser's verdict stands.
 	if (c.invalidJson !== undefined)
-		return {
-			value: undefined,
-			rows: 0,
-			error: t('extension.invalidJsonLd', { message: c.invalidJson })
-		};
+		return unreadable(t('extension.invalidJsonLd', { message: c.invalidJson }));
+	const name = readName(c);
+	const slow = verdict(c.text, name);
+	if (slow === 'checking')
+		return { read: NO_DOCUMENT, rows: 0, checking: true };
 	try {
-		const { value, framing, log, comments } = parseResponse(
-			c.text,
-			readName(c),
-			options
-		);
+		const read = readShown(c.text, name, options, slow === 'slow');
+		const { value } = read;
 		if (c.picked && typeof value === 'string') return pickedText(c);
 		if (Array.isArray(value) && isPositional(value))
-			return {
-				value,
-				rows: 0,
-				positional: true,
-				framing
-			};
+			return { read, rows: 0, positional: true };
 		return {
-			value,
+			read,
 			rows: rowCount(value),
-			framing,
-			log: !!log,
-			auiOptions: c.options ? { ...comments, ...c.options } : comments
+			...(c.options && { auiOptions: c.options })
 		};
 	} catch (e) {
 		if (c.picked) return pickedText(c);
-		return {
-			value: undefined,
-			rows: 0,
-			error: messageOf(e)
-		};
+		return unreadable(messageOf(e));
 	}
 }
 
