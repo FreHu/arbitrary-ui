@@ -156,6 +156,8 @@ export interface ViewState {
 	panes: [Pane, Pane];
 	preview?: number;
 	editor?: EditorPlace;
+	/** Names files compared that showed, kept in the page's memory: Back shows them again, unsaved view choices included. */
+	comparison?: number;
 }
 
 /**

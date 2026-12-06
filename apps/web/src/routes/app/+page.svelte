@@ -47,7 +47,7 @@
 		problemMarks
 	} from './editor-help.ts';
 	import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
-	import { Exporting } from './exporting.svelte.ts';
+	import { Exporting, type Compared } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
@@ -70,7 +70,11 @@
 		sameAui,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import { editAui, withAuiEdits } from '@arbitrary-ui/core/infer/aui-edit';
+	import {
+		editAui,
+		withAuiEdits,
+		type AuiEdit
+	} from '@arbitrary-ui/core/infer/aui-edit';
 	import {
 		resolvedLanguage,
 		type PlainKey
@@ -415,6 +419,7 @@
 		shown.forget();
 		onDisk.forget();
 		parsed.opened();
+		carriedEdits = [];
 		showDocumentPane();
 		inFiles = false;
 	}
@@ -709,6 +714,15 @@
 	}
 
 	/** Shows files opened or dropped together, as filesToShow decides; where none reads, says why. */
+	/** Holds what showFiles showed last, for Back to show files compared again (keepComparison). */
+	let lastFilesShown:
+		| {
+				read: ReadFile[];
+				unreadable: SkippedFile[];
+				folder?: string;
+				folderAui?: FolderAui[];
+		  }
+		| undefined;
 	function showFiles(
 		read: ReadFile[],
 		unreadable: SkippedFile[] = [],
@@ -731,6 +745,7 @@
 		}
 		ws.current = undefined;
 		forgetShown();
+		lastFilesShown = { read, unreadable, folder, folderAui };
 		// One file read from its bytes shows as its value and keeps what it states; files compared
 		// together don't.
 		if (read.length === 1) shown.readFromBytes(read[0], s.content.text);
@@ -816,6 +831,11 @@
 	 */
 	async function showAddress(a: Address, view?: ViewState) {
 		await showPlace(a);
+		const kept =
+			view?.comparison === undefined
+				? undefined
+				: keptComparisons.get(view.comparison);
+		if (kept && shown.comparison !== kept.comparison) reopenComparison(kept);
 		at = a.at && { path: a.at, name: shown.shownName };
 		if (!view && !a.at) return;
 		if (view) panes = view.panes;
@@ -979,10 +999,18 @@
 		if (!hit) return false;
 		const remembered = shown.compared.find((at) => ws.nameOf(at) === hit.name);
 		const read = shown.opened.find((f) => f.name === hit.name);
-		if (remembered) await openDoc(remembered);
-		else if (read) showFiles([read]);
-		else return false;
-		jumped(hit.path, from);
+		if (!remembered && !read) return false;
+		// The comparison is the step Back returns to (keepComparison), the file it opens part of it.
+		// Kept before the file replaces it.
+		const opening = Promise.withResolvers<void>();
+		jumped(hit.path, from, opening.promise);
+		try {
+			if (remembered) await openDoc(remembered);
+			else showFiles([read!]);
+		} finally {
+			opening.resolve();
+		}
+		at = { path: hit.path, name: shown.shownName };
 		if (hit.range) await selectInEditor(hit.range, from);
 		return true;
 	}
@@ -1059,9 +1087,9 @@
 	 * Makes a jump to `path` from the pane `from` sits in a step Back returns from: the history entry
 	 * you are in keeps where you are now, and the address names the value.
 	 */
-	function jumped(path: Path, from: Element) {
+	function jumped(path: Path, from: Element, opening?: Promise<unknown>) {
 		const slot = slotOf(from);
-		jumps.jump(viewNow(), slot === undefined ? 'other' : panes[slot]);
+		jumps.jump(viewNow(), slot === undefined ? 'other' : panes[slot], opening);
 		at = { path, name: shown.shownName };
 	}
 
@@ -1076,8 +1104,57 @@
 		// A plain copy: a history entry holds only what the browser can clone.
 		panes: [panes[0], panes[1]],
 		preview: previewScroller()?.scrollTop,
-		editor: dataEditors().of.data?.place()
+		editor: dataEditors().of.data?.place(),
+		comparison: keepComparison()
 	});
+
+	/** Holds files compared that a jump left, by the number a history entry names them by (ViewState.comparison). */
+	// Not state: only Back reads it, nothing draws from it.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const keptComparisons = new Map<number, KeptComparison>();
+	interface KeptComparison {
+		/** Holds the comparison as it showed, to tell whether it still does. */
+		comparison: Compared;
+		files: NonNullable<typeof lastFilesShown>;
+		compared: Current[];
+		rulesName: string | undefined;
+		auiText: string;
+		arrivedOptions: string | undefined;
+		/** Holds the view choices not saved yet: they show again over the options. */
+		edits: AuiEdit[];
+	}
+	/**
+	 * Keeps the files compared that show, with their rules file, options and unsaved view choices, for
+	 * Back to show again: in memory, as files dropped can't go into a history entry. None where no
+	 * comparison shows.
+	 */
+	function keepComparison(): number | undefined {
+		const comparison = shown.comparison;
+		if (!comparison || !lastFilesShown) return undefined;
+		const id = keptComparisons.size + 1;
+		keptComparisons.set(id, {
+			comparison,
+			files: lastFilesShown,
+			compared: shown.compared,
+			rulesName: shown.rulesName,
+			auiText,
+			arrivedOptions,
+			edits: viewEdits.edits
+		});
+		return id;
+	}
+
+	/** Shows files compared that a jump left again, as they were: rules file, options and unsaved view choices. */
+	function reopenComparison(k: KeptComparison) {
+		const { read, unreadable, folder, folderAui } = k.files;
+		showFiles(read, unreadable, folder, folderAui);
+		shown.compared = k.compared;
+		shown.rulesName = k.rulesName;
+		auiText = k.auiText;
+		arrivedOptions = k.arrivedOptions;
+		applyOptions(auiText);
+		carriedEdits = k.edits;
+	}
 
 	/** Puts the preview's scroll and the data editor's selection back where `viewNow` found them. */
 	function restoreView(view: ViewState) {
@@ -1283,6 +1360,25 @@
 
 	/** Holds what the reader changed in the preview's tables against the options: Save view writes it. */
 	const viewEdits = new ViewEdits();
+	/**
+	 * Holds view choices not saved yet that came back with a comparison (reopenComparison): the
+	 * preview shows them over the options, and Save view writes them with the new ones.
+	 */
+	let carriedEdits = $state.raw<AuiEdit[]>([]);
+	// Discard drops them too; anything else opening does.
+	let discards = 0;
+	$effect(() => {
+		const run = viewEdits.run;
+		if (run === discards) return;
+		discards = run;
+		carriedEdits = [];
+	});
+	/** Holds the options the preview shows: the file's, with the carried view choices over them. */
+	const previewOptions = $derived.by(() =>
+		carriedEdits.length
+			? withAuiEdits(settings.auiOptions, carriedEdits)
+			: settings.auiOptions
+	);
 
 	// Options and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
 	let auiRead = $state.raw(readAui(untrack(() => auiText)));
@@ -1389,6 +1485,8 @@
 				untrack(() => auiText),
 				edits
 			);
+			// In the options now: the preview needn't lay them over any more.
+			carriedEdits = [];
 			if (how?.always) display.savesView = true;
 			else if (!how?.atOnce && comparing)
 				inBackground(saveComparisonRules(auiText, true));
@@ -1927,13 +2025,14 @@
 			<Preview
 				value={parsed.value}
 				maximizable={false}
-				onviewedits={viewEdits.take}
+				onviewedits={(e) =>
+					viewEdits.take(carriedEdits.length ? [...carriedEdits, ...e] : e)}
 				onschemaerrors={(e) => (schemaErrors = e)}
 				onscope={(scope) => (findScope = { of: parsed.value, scope })}
 				duplicates={parsed.duplicates}
 				openLink={(href) => followLink(ws, href, openLinked)}
 				atHeading={shown.linkedHeading}
-				auiOptions={settings.auiOptions}
+				auiOptions={previewOptions}
 				{rulesFrom}
 				format={settings.format}
 				paging={settings.paging}

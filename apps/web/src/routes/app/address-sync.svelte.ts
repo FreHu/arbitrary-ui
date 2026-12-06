@@ -1,5 +1,6 @@
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
+import { tick } from 'svelte';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
 	addressQuery,
@@ -40,6 +41,8 @@ export function syncAddress(host: AddressHost) {
 	let landed = false;
 	/** Names the pane the last jumps came from, while they come in a row: they share one entry. */
 	let jumpingFrom: string | undefined;
+	/** Marks a jump opening another document: the address it writes then corrects the jump's entry. */
+	let jumpOpening = false;
 
 	$effect(() => {
 		const went = () => {
@@ -68,7 +71,8 @@ export function syncAddress(host: AddressHost) {
 		const place = placeOf(search);
 		// What the visit opened on corrects the address it came with, as does what Back or Forward
 		// landed on; only moving on is a step.
-		const step = place !== placeNow && written && !settling;
+		// A jump that opens another document made its step already: the address it lands on corrects it.
+		const step = place !== placeNow && written && !settling && !jumpOpening;
 		if (step) jumpingFrom = undefined;
 		written = true;
 		placeNow = place;
@@ -113,11 +117,23 @@ export function syncAddress(host: AddressHost) {
 		/**
 		 * Keeps `from`, where you are, in the history entry you are in, and starts a new entry for what
 		 * the jump shows: Back returns from it. Jumps in a row from the same pane share that entry, so
-		 * Back returns to where the row began.
+		 * Back returns to where the row began. `opening`: the jump opens another document (a file of
+		 * files compared), which is part of the jump's step, not a step of its own.
 		 */
-		jump(from: ViewState, fromPane: string) {
-			if (jumpingFrom === fromPane) return;
-			jumpingFrom = fromPane;
+		jump(from: ViewState, fromPane: string, opening?: Promise<unknown>) {
+			if (opening) {
+				jumpOpening = true;
+				// Until it opened and the address named it.
+				inBackground(
+					opening
+						.then(() => tick())
+						.finally(() => {
+							jumpOpening = false;
+						})
+				);
+			} else if (jumpingFrom === fromPane) return;
+			// What opens is another document: the next jump starts a row of its own.
+			jumpingFrom = opening ? undefined : fromPane;
 			afterJump(() =>
 				gotoAddress(undefined, { ...page.state, view: from }, true)
 			);

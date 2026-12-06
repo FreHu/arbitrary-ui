@@ -265,6 +265,42 @@ describe('the data editor', { timeout: 60_000 }, () => {
 				.toBe('"owner": "Konec"');
 		});
 
+		it('from files compared to a file: Back shows them compared again, a view choice not saved kept', async () => {
+			await openApp({ layout: 'side', panes: 'preview,editor' });
+			openFiles({
+				'orders.json': '[{"id": 2, "name": "Bo"}, {"id": 1, "name": "Ann"}]',
+				'shop.json': '{"title": "Shop", "owner": "Konec"}'
+			});
+			await expect.poll(printedName).toMatch(/orders/);
+			const comparison = printedName();
+			const byName = () =>
+				[...document.querySelectorAll('thead th')].find((th) =>
+					th.textContent.trim().startsWith('Name')
+				);
+			await expect.poll(byName).toBeTruthy();
+			byName()!.querySelector('button')!.click();
+			await expect
+				.poll(() => byName()?.getAttribute('aria-sort'))
+				.toBe('ascending');
+			const saveView = () =>
+				page.getByRole('button', { name: t('app.saveView') }).query();
+			await expect.poll(saveView).toBeTruthy();
+
+			document
+				.querySelector('[data-path=\'["shop","owner"]\']')!
+				.dispatchEvent(
+					new MouseEvent('click', { altKey: true, bubbles: true })
+				);
+			await expect.poll(printedName).toBe('shop');
+
+			history.back();
+			await expect.poll(printedName).toBe(comparison);
+			await expect
+				.poll(() => byName()?.getAttribute('aria-sort'))
+				.toBe('ascending');
+			expect(saveView()).toBeTruthy();
+		});
+
 		it('are named in the address, so a copied link opens at the value', async () => {
 			await openApp({
 				example: 'orders',
