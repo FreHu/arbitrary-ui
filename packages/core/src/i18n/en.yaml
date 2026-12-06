@@ -2832,3 +2832,25 @@ formula:
   fix: 'Fix'
   # Its tooltip. {write} is what it writes (code: ==, !=, +, ||, &&, !).
   fixTitle: 'Write {write} instead (Ctrl+.)'
+  # Notes on a formula that would go wrong. {name} is a field or function as written, {suggestion} the one to write instead.
+  noField: 'No field is called “{name}”'
+  noFieldSuggest: 'No field is called “{name}”: write {suggestion}'
+  noFunction: 'No function is called “{name}”'
+  noFunctionSuggest: 'No function is called “{name}”: write {suggestion}'
+  # {name} is an Excel function (IF, AND), {write} what this language writes instead (? :, &&).
+  excelFunction: '{name} is written {write} here'
+  # {name} is the field read from each item of a list.
+  listNeedsBrackets: '“{name}” is in each item of a list: write [] before the dot'
+  notCondition: '{kind, select, number {A number isn’t true or false: compare it, as in > 0} text {A text isn’t true or false: compare it, as in == “…”} other {This isn’t true or false: compare it with something}}'
+  joinText: '{kind, select, number {Text and a number don’t join: write string() around the number} day {Text and a day don’t join: write string() around the day} moment {Text and a date don’t join: write string() around the date} money {Text and money don’t join: write string() around the amount} other {Text and this don’t join: write string() around it}}'
+  momentAndDay: 'A date with a time can’t be compared with a day: write date() around it'
+  # {op} is an operator: -, *, / or %.
+  textArithmetic: 'Text can’t be used with {op}'
+  # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
+  caseOnly: 'No item has “{written}”. {count, plural, one {{n} has} other {{n} have}} “{value}”'
+  # {name} is a function.
+  arity: 'Wrong number of values for {name}()'
+  allNeedsCondition: 'all() needs a condition in the brackets, as in all(lines[shipped])'
+  sinceInside: 'since() reads the item before, so it can’t be inside brackets'
+  patternNotWritten: 'Write the pattern in the formula, in quotes'
+  unsafePattern: 'This pattern could take too long on some values: avoid repeating a group that repeats'

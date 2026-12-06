@@ -12,12 +12,14 @@
 		parseFormula,
 		treeText
 	} from '@arbitrary-ui/core/infer/formula/syntax';
+	import { valueCounts } from './value-counts';
 	import FormulaInput from '@arbitrary-ui/viewer/render/formula/FormulaInput.svelte';
 	import { compileFormula } from '@arbitrary-ui/core/infer/formula/compile';
 	import { computeColumn } from '@arbitrary-ui/core/infer/formula/run';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 
 	const row = shapeOfValues(orders) as RecordShape;
+	const valuesOf = valueCounts(orders);
 	let formula = $state('sum(lineItems[quantity > 1].total)');
 	const parsed = $derived(parseFormula(formula));
 
@@ -60,6 +62,7 @@
 	<FormulaInput
 		bind:value={formula}
 		{row}
+		{valuesOf}
 	/>
 	<div class="starts">
 		{#each STARTS as s (s)}

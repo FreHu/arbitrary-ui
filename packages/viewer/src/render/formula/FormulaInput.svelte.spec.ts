@@ -130,6 +130,38 @@ describe('FormulaInput', () => {
 		expect((box().element() as HTMLTextAreaElement).selectionStart).toBe(6);
 	});
 
+	it('notes what would go wrong once the text reads, with the fix the checker knows', async () => {
+		const valuesOf = (field: string) =>
+			field === 'status'
+				? new Map<unknown, number>([['paid', 312]])
+				: undefined;
+		render(FormulaInput, { value: "statuss == 'Paid'", row, valuesOf });
+		await expect
+			.element(
+				page.getByText(
+					t('formula.noFieldSuggest', { name: 'statuss', suggestion: 'status' })
+				)
+			)
+			.toBeVisible();
+		await page.getByRole('button', { name: t('formula.fix') }).click();
+		await expect.element(box()).toHaveValue("status == 'Paid'");
+		await userEvent.tab();
+		await expect
+			.element(
+				page.getByText(
+					t('formula.caseOnly', {
+						written: 'Paid',
+						value: 'paid',
+						count: 312,
+						n: '312'
+					})
+				)
+			)
+			.toBeVisible();
+		await page.getByRole('button', { name: t('formula.fix') }).click();
+		await expect.element(box()).toHaveValue("status == 'paid'");
+	});
+
 	it('keeps quiet about what is still open at the end while typing there', async () => {
 		await start();
 		await userEvent.keyboard('price * ');

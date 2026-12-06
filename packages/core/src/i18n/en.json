@@ -1134,5 +1134,21 @@
 	"formula.singleBar": "Write || for “or”",
 	"formula.wordOperator": "Write {write} for “{found}”",
 	"formula.fix": "Fix",
-	"formula.fixTitle": "Write {write} instead (Ctrl+.)"
+	"formula.fixTitle": "Write {write} instead (Ctrl+.)",
+	"formula.noField": "No field is called “{name}”",
+	"formula.noFieldSuggest": "No field is called “{name}”: write {suggestion}",
+	"formula.noFunction": "No function is called “{name}”",
+	"formula.noFunctionSuggest": "No function is called “{name}”: write {suggestion}",
+	"formula.excelFunction": "{name} is written {write} here",
+	"formula.listNeedsBrackets": "“{name}” is in each item of a list: write [] before the dot",
+	"formula.notCondition": "{kind, select, number {A number isn’t true or false: compare it, as in > 0} text {A text isn’t true or false: compare it, as in == “…”} other {This isn’t true or false: compare it with something}}",
+	"formula.joinText": "{kind, select, number {Text and a number don’t join: write string() around the number} day {Text and a day don’t join: write string() around the day} moment {Text and a date don’t join: write string() around the date} money {Text and money don’t join: write string() around the amount} other {Text and this don’t join: write string() around it}}",
+	"formula.momentAndDay": "A date with a time can’t be compared with a day: write date() around it",
+	"formula.textArithmetic": "Text can’t be used with {op}",
+	"formula.caseOnly": "No item has “{written}”. {count, plural, one {{n} has} other {{n} have}} “{value}”",
+	"formula.arity": "Wrong number of values for {name}()",
+	"formula.allNeedsCondition": "all() needs a condition in the brackets, as in all(lines[shipped])",
+	"formula.sinceInside": "since() reads the item before, so it can’t be inside brackets",
+	"formula.patternNotWritten": "Write the pattern in the formula, in quotes",
+	"formula.unsafePattern": "This pattern could take too long on some values: avoid repeating a group that repeats"
 }

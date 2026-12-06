@@ -21,18 +21,28 @@
 		type TokenColor
 	} from '@arbitrary-ui/core/infer/formula/syntax';
 	import { inBackground } from '../in-background';
-	import { kindText, syntaxText } from './formula-words';
+	import {
+		checkFormula,
+		type CheckOptions
+	} from '@arbitrary-ui/core/infer/formula/check';
+	import { kindText, noteText, syntaxText } from './formula-words';
 
 	let {
 		value = $bindable(''),
 		row,
 		label = t('formula.label'),
+		valuesOf,
+		locale,
 		onsubmit
 	}: {
 		value?: string;
 		/** Describes the table's items: the fields offered, and what each holds. */
 		row: RecordShape;
 		label?: string;
+		/** Counts each value of a field, for the note on a text that differs from the values only in case. */
+		valuesOf?: CheckOptions['valuesOf'];
+		/** Formats the counts in the notes. */
+		locale?: string;
 		/** Takes the formula on Enter while no suggestion is shown. */
 		onsubmit?: (formula: string) => void;
 	} = $props();
@@ -44,11 +54,30 @@
 	let active = $state(0);
 	let focused = $state(false);
 
+	// What's wrong shows one at a time: the text's mistakes first, then what the checker notes once the
+	// text reads. While you type at the end, what ends there is the rest of the formula, not yet written.
 	const problems = $derived(parseFormula(value).problems);
-	const problem = $derived(
-		problems.find((p) => !focused || p.start < value.trimEnd().length)
+	const notes = $derived(
+		problems.length ? [] : checkFormula(value, row, { valuesOf })
 	);
-	const fix = $derived(problem && fixOf(value, problem));
+	const settled = (end: number) => !focused || end < value.trimEnd().length;
+	const problem = $derived.by(() => {
+		const p = problems.find(
+			(x) => !focused || x.start < value.trimEnd().length
+		);
+		if (p)
+			return {
+				start: p.start,
+				end: p.end,
+				text: syntaxText(p),
+				fix: fixOf(value, p)
+			};
+		const n = notes.find((x) => settled(x.end));
+		return (
+			n && { start: n.start, end: n.end, text: noteText(n, locale), fix: n.fix }
+		);
+	});
+	const fix = $derived(problem?.fix);
 
 	/** Names the theme's class for each kind of piece; operators keep the text's own color. */
 	const COLOR_CLASS: Record<TokenColor, string> = {
@@ -324,7 +353,7 @@
 			id="{id}-problem"
 			class="problem"
 		>
-			<span>{syntaxText(problem)}</span>
+			<span>{problem.text}</span>
 			{#if fix}
 				{@const write = fix}
 				<button

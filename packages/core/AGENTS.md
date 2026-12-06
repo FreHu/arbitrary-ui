@@ -25,6 +25,7 @@
   - `shapes.ts` guesses what each field holds from its values, nested records and lists included.
   - `compile.ts` turns the tree into nested closures once, so a run walks no tree and compiles no code. What can be refused before any item is refused there (an unknown function, a pattern that could freeze the page); what fails for one item throws a `FormulaFault`, caught per item by `run.ts`.
   - `values.ts` holds days, moments, durations and money. Data writes them as text and objects, so a value is read as one where an operation needs it (`typed`). An empty value spreads through arithmetic and comparisons, as in SQL.
+  - `check.ts` notes what would go wrong before a formula runs, from what the fields hold (`shapes.ts`): a name no field has, an Excel function, `lines.sku` without `[]`, a condition that isn't true or false, a text that matches a value only in case. A note carries its fix where one is clear. Notes guide; only `compile.ts` refuses.
   - `library.ts` does what each function in `functions.ts` does. A new function goes in both, and in the spec.
   - Keep the fast paths in `compile.ts` (two numbers compared on the spot, a written list built once): `filters-vs-formulas.bench.ts` holds a formula to about 1.5 times the column filter it means.
 - `infer/unicode/` is third-party reference data for specs only — nothing ships, and its notice stays beside it.
