@@ -6,6 +6,7 @@ import type { FieldOptions } from '../aui';
 import { isFiniteNumber } from '../guards';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
+import { namesMoment, toDate } from '../values/dates';
 import {
 	CENTS_LAST,
 	currencyIn,
@@ -49,6 +50,8 @@ export interface ComputedColumns {
 	columns: ColumnKey[];
 	/** Holds what each computed column holds, for its format: a duration is held in ms. */
 	kinds: Map<string, ResultKind>;
+	/** Holds the fields each computed column's formula reads, for placing it beside the first. */
+	reads: Map<string, string[]>;
 	/** Says what `today()` or `now()` stood for, where a formula reads the clock. */
 	asOf?: AsOf;
 	problems: FormulaProblem[];
@@ -95,13 +98,41 @@ function moneyColumns(
 	return out;
 }
 
-/** Gives the cells a formula reads: an amount whose currency sits beside it, as money. */
+/**
+ * Finds the number columns named as a moment (`time`, `createdAt`), which the table shows as dates
+ * from epoch seconds or milliseconds: a formula reads those as moments, `since(time)` among them.
+ */
+function momentColumns(
+	rows: readonly Row[],
+	columns: readonly string[]
+): string[] {
+	return columns.filter((column) => {
+		if (!namesMoment(keyWords(column))) return false;
+		let seen = 0;
+		for (const r of rows) {
+			const v = r.cells[column];
+			if (v === null || v === undefined) continue;
+			// Text in it (a typo, a note) stays text; every number must read as a date.
+			if (!isFiniteNumber(v)) continue;
+			if (!toDate(v)) return false;
+			if (++seen >= SAMPLE) break;
+		}
+		return seen > 0;
+	});
+}
+
+/** Gives the cells a formula reads: an amount whose currency sits beside it as money, a moment named so as an ISO moment. */
 function formulaCells(
 	cells: Record<string, unknown>,
-	money: readonly { column: string; options?: FieldOptions }[]
+	money: readonly { column: string; options?: FieldOptions }[],
+	moments: readonly string[] = []
 ): Record<string, unknown> {
-	if (!money.length) return cells;
+	if (!money.length && !moments.length) return cells;
 	const out = { ...cells };
+	for (const column of moments) {
+		const d = isFiniteNumber(cells[column]) ? toDate(cells[column]) : undefined;
+		if (d) out[column] = d.toISOString();
+	}
 	for (const { column, options } of money) {
 		const amount = cells[column];
 		const currency =
@@ -122,15 +153,17 @@ export function computeColumns(
 	const entries = Object.entries(compute);
 	const added: ColumnKey[] = [];
 	const kinds = new Map<string, ResultKind>();
+	const reads = new Map<string, string[]>();
 	const problems: FormulaProblem[] = [];
 	if (!entries.length)
-		return { rows: [...rows], columns: added, kinds, problems };
+		return { rows: [...rows], columns: added, kinds, reads, problems };
 	const out = rows.map((r) => ({ key: r.key, cells: { ...r.cells } }));
 	const money = moneyColumns(rows, columns, optionsFor);
-	// What the formulas read: the money columns as money, the computed columns as they come.
+	const moments = momentColumns(rows, columns);
+	// What the formulas read: the money columns as money, moments as moments, the computed columns as they come.
 	const inputs = out.map((r) => ({
 		key: r.key,
-		cells: formulaCells(r.cells, money)
+		cells: formulaCells(r.cells, money, moments)
 	}));
 	const known = new Set(columns);
 	let asOf: AsOf | undefined;
@@ -164,6 +197,7 @@ export function computeColumns(
 		});
 		added.push(columnKey(name));
 		kinds.set(name, run.kind);
+		reads.set(name, f.reads);
 		known.add(name);
 		const first = run.errors.entries().next().value;
 		if (run.errors.size || run.stopped)
@@ -175,7 +209,14 @@ export function computeColumns(
 				stopped: run.stopped
 			});
 	}
-	return { rows: out, columns: added, kinds, problems, ...(asOf && { asOf }) };
+	return {
+		rows: out,
+		columns: added,
+		kinds,
+		reads,
+		problems,
+		...(asOf && { asOf })
+	};
 }
 
 /** Counts each value of a column as written, for the formula box's note on a text that differs only in case. */
@@ -238,9 +279,10 @@ export function tryFormula(
 			stopped: false
 		};
 	const money = moneyColumns(rows, columns, optionsFor);
+	const moments = momentColumns(rows, columns);
 	const inputs = rows.map((r) => ({
 		key: r.key,
-		cells: formulaCells(r.cells, money)
+		cells: formulaCells(r.cells, money, moments)
 	}));
 	const first = o.first ?? 10;
 	const run = computeColumn(inputs, f, o.budgetMs);
@@ -261,4 +303,30 @@ export function tryFormula(
 		})),
 		stopped: run.stopped
 	};
+}
+
+/**
+ * Places each computed column right after the first column its formula reads, after any computed
+ * there before it: a list's total beside the list, a price's rounding beside the price. One that reads
+ * no column of the table goes last.
+ */
+export function placeComputed(
+	columns: readonly ColumnKey[],
+	computed: readonly ColumnKey[],
+	reads: ReadonlyMap<string, readonly string[]>
+): ColumnKey[] {
+	const out = [...columns];
+	const anchorOf = new Map<string, string>();
+	for (const c of computed) {
+		const anchor = reads.get(c)?.find((r) => out.includes(columnKey(r)));
+		if (anchor === undefined) {
+			out.push(c);
+			continue;
+		}
+		let at = out.indexOf(columnKey(anchor)) + 1;
+		while (at < out.length && anchorOf.get(out[at]) === anchor) at++;
+		out.splice(at, 0, c);
+		anchorOf.set(c, anchor);
+	}
+	return out;
 }

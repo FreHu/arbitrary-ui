@@ -25,13 +25,16 @@ import {
 import {
 	fillAddedColumns,
 	addedColumnsFromOptions,
-	isDurationPath,
 	listLabel,
 	listPathOf,
-	timeLabel,
-	timePathOf,
 	withAddedColumns as orderWithAddedColumns
 } from '@arbitrary-ui/core/infer/added-columns';
+import {
+	dateOffers,
+	listOffers,
+	offerFormula,
+	type FormulaOffer
+} from '@arbitrary-ui/core/infer/added-formulas';
 import {
 	columnKey,
 	isComparedColumn,
@@ -63,7 +66,10 @@ import {
 } from '@arbitrary-ui/core/infer/values';
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { own } from '@arbitrary-ui/core/infer/record';
-import { computeColumns } from '@arbitrary-ui/core/infer/formula/table';
+import {
+	computeColumns,
+	placeComputed
+} from '@arbitrary-ui/core/infer/formula/table';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	optionsAt,
@@ -239,20 +245,7 @@ export class ColumnModel {
 
 	readonly baseOptions = $derived(
 		new Map<string, FieldOptions | undefined>(
-			this.withAddedColumns.map((c) => {
-				const fieldOptions = this.resolveColumnOptions(c);
-				// Time between dates comes out in milliseconds: shown as a duration, "1.5 d".
-				return [
-					c,
-					isDurationPath(c)
-						? {
-								format: 'duration' as const,
-								sourceUnit: 'ms' as const,
-								...fieldOptions
-							}
-						: fieldOptions
-				];
-			})
+			this.withAddedColumns.map((c) => [c, this.resolveColumnOptions(c)])
 		)
 	);
 
@@ -405,10 +398,16 @@ export class ColumnModel {
 		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
 	);
 
-	readonly allColumns = $derived([
-		...this.#withConversions,
-		...(this.computed?.columns ?? [])
-	]);
+	// A computed column beside the first column its formula reads: a list's total beside the list.
+	readonly allColumns = $derived(
+		this.computed
+			? placeComputed(
+					this.#withConversions,
+					this.computed.columns,
+					this.computed.reads
+				)
+			: this.#withConversions
+	);
 
 	/** Holds the columns whose namespace prefix their heading keeps, as another column has the same name without it. */
 	readonly #keepPrefix = $derived(prefixNeeded(this.allColumns));
@@ -698,8 +697,6 @@ export class ColumnModel {
 			return undefined;
 		const list = listPathOf(c);
 		if (list) return listLabel(list, this.#fieldLabel);
-		const time = timePathOf(c);
-		if (time) return timeLabel(time, this.#fieldLabel);
 	}
 
 	/** Drops a column the menu added. */
@@ -711,42 +708,19 @@ export class ColumnModel {
 
 	/** Lists the fields `column` can lend the table, ticked while shown as columns. */
 	addableFields(column: ColumnKey) {
-		const paths = addablePaths(
-			this.#host.rows(),
-			this.#host.columns(),
-			column,
-			this.isDateColumn
-		);
-		return paths.map((p) => {
+		const paths = addablePaths(this.#host.rows(), this.#host.columns(), column);
+		const fields = paths.map((p) => {
 			const present = this.addedColumns.includes(p) && !this.isHidden(p);
 			const detail = present && this.isDetail(p);
 			const shown = present && !detail;
 			const list = listPathOf(p);
-			const time = timePathOf(p);
-			let groups: string[] = [];
+			let groups: string[];
 			let label: string;
 			if (list) {
-				groups = list.list.slice(1).map((k) => this.#fieldLabel(k));
-				const field = list.field.length
-					? this.#fieldLabel(list.field.at(-1)!)
-					: '';
-				if (list.of === 'list') {
-					groups = [
-						...groups,
-						...list.field.slice(0, -1).map((k) => this.#fieldLabel(k))
-					];
-					label = field;
-				} else if (list.of === 'sum')
-					label = t('table.sumOf', { column: field });
-				else if (list.of === 'span') label = t('table.fieldSpan', { field });
-				else label = t('table.countOfItems');
-			} else if (time) {
-				label =
-					time.of === 'since'
-						? t('table.timeSincePrevious')
-						: t('table.timeUntil', {
-								field: this.#fieldLabel(time.to)
-							});
+				groups = [...list.list.slice(1), ...list.field.slice(0, -1)].map((k) =>
+					this.#fieldLabel(k)
+				);
+				label = this.#fieldLabel(list.field.at(-1)!);
 			} else {
 				const parts = p.slice(column.length + 1).split('.');
 				groups = parts.slice(0, -1).map((k) => this.#fieldLabel(k));
@@ -762,7 +736,7 @@ export class ColumnModel {
 				groups,
 				shown,
 				detail,
-				calculated: !!list || !!time,
+				calculated: !!list,
 				toggle: () => {
 					if (detail) {
 						this.userDetails.set(p, false);
@@ -786,6 +760,85 @@ export class ColumnModel {
 				}
 			};
 		});
+		return [...fields, ...this.#formulaOffers(column)];
+	}
+
+	/**
+	 * Lists what a formula can add from `column`, ticked while its column shows: a list's totals,
+	 * spans and count, a date's time since the item before and until another date. Each is a formula
+	 * the reader can open and change, named as its heading reads.
+	 */
+	#formulaOffers(column: ColumnKey) {
+		const columns = this.#host.columns();
+		if (!columns.includes(column)) return [];
+		const offers = [
+			...listOffers(this.#host.rows(), column),
+			...(this.isDateColumn(column)
+				? dateOffers(column, columns.filter(this.isDateColumn))
+				: [])
+		];
+		return offers.map((o) => {
+			const name = this.#offerName(o);
+			const formula = offerFormula(o);
+			const shown =
+				this.compute?.[name] === formula && !this.isHidden(columnKey(name));
+			return {
+				label: this.#offerLabel(o),
+				groups: [] as string[],
+				shown,
+				detail: false,
+				calculated: true,
+				toggle: () => {
+					if (shown) this.removeFormula(name);
+					else {
+						this.userHidden.set(name, false);
+						this.setFormula(name, formula);
+					}
+				},
+				toggleDetail: () => {
+					if (!shown) this.setFormula(name, formula);
+					this.userDetails.set(name, !this.isDetail(columnKey(name)));
+				}
+			};
+		});
+	}
+
+	/** Names an offered formula's column as its heading reads: `Line Items · Σ Total`, `Time since previous Placed`. */
+	#offerName(o: FormulaOffer): string {
+		const name = this.#fieldLabel;
+		switch (o.of) {
+			case 'sum':
+				return `${name(o.list.at(-1)!)} · Σ ${o.field.map(name).join(' · ')}`;
+			case 'span':
+				return t('column.listSpan', {
+					list: name(o.list.at(-1)!),
+					field: o.field.map(name).join(' · ')
+				});
+			case 'count':
+				return t('column.listCount', { list: name(o.list.at(-1)!) });
+			case 'since':
+				return t('column.sincePrevious', { column: name(o.column) });
+			case 'between':
+				return `${name(o.from)} → ${name(o.to)}`;
+		}
+	}
+
+	/** Words an offered formula in the menu, under the column it comes from. */
+	#offerLabel(o: FormulaOffer): string {
+		switch (o.of) {
+			case 'sum':
+				return t('table.sumOf', { column: this.#fieldLabel(o.field.at(-1)!) });
+			case 'span':
+				return t('table.fieldSpan', {
+					field: this.#fieldLabel(o.field.at(-1)!)
+				});
+			case 'count':
+				return t('table.countOfItems');
+			case 'since':
+				return t('table.timeSincePrevious');
+			case 'between':
+				return t('table.timeUntil', { field: this.#fieldLabel(o.to) });
+		}
 	}
 
 	readonly headers = $derived(this.columns.map(this.labelOf));

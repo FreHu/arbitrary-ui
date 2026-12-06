@@ -161,6 +161,8 @@ export function same(a: unknown, b: unknown): boolean {
 	if (x instanceof Duration && y instanceof Duration) return x.ms === y.ms;
 	if (x instanceof Money && y instanceof Money)
 		return x.amount === y.amount && x.currency === y.currency;
+	if (x instanceof Money && typeof y === 'number') return x.amount === y;
+	if (typeof x === 'number' && y instanceof Money) return x === y.amount;
 	if (Array.isArray(x) && Array.isArray(y))
 		return x.length === y.length && x.every((v, i) => same(v, y[i]));
 	// Text that reads as a number compares as text with text, as a number with a number.
@@ -192,6 +194,9 @@ export function compare(a: unknown, b: unknown, op: string): number {
 		sameCurrency(x, y);
 		return x.amount - y.amount;
 	}
+	// An amount against a plain number compares the amounts: `price > 5`.
+	if (x instanceof Money && typeof y === 'number') return x.amount - y;
+	if (typeof x === 'number' && y instanceof Money) return x - y.amount;
 	throw new FormulaFault('wrong_kinds', {
 		op,
 		left: kindOf(a),

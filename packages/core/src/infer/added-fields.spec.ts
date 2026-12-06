@@ -39,10 +39,14 @@ const keys = (o: unknown) => Object.keys(o as object);
 const rows = (v: unknown) => v as Record<string, unknown>[];
 
 describe('fields the options add, written into the data', () => {
-	it('a nested field and a list total follow the field they come from; the rest stays', () => {
+	it('a nested field and a formula follow the field they come from; the rest stays', () => {
 		const { value, added } = addFields(orders, {
 			$: {
-				columns: ['...', 'customer.name', 'lines[].total:sum', 'lines[]:count']
+				columns: ['...', 'customer.name'],
+				compute: {
+					'lines total': 'sum(lines[].total)',
+					'lines count': 'count(lines[])'
+				}
 			}
 		});
 		expect(keys(rows(value)[0])).toEqual([
@@ -50,8 +54,8 @@ describe('fields the options add, written into the data', () => {
 			'customer',
 			'customer.name',
 			'lines',
-			'lines[].total:sum',
-			'lines[]:count',
+			'lines total',
+			'lines count',
 			'amount',
 			'currency',
 			'rate',
@@ -61,15 +65,16 @@ describe('fields the options add, written into the data', () => {
 		expect(rows(value)[0]).toMatchObject({
 			customer: orders[0].customer,
 			'customer.name': 'Ann',
-			'lines[].total:sum': 10.3,
-			'lines[]:count': 2
+			// The lines' totals in the order's currency: money, as the table shows them.
+			'lines total': { amount: 10.3, currency: orders[0].currency },
+			'lines count': 2
 		});
-		// An empty list sums to nothing: empty in the table, null here, so every row has the field.
-		expect(rows(value)[1]['lines[].total:sum']).toBe(null);
+		// An empty list sums to 0, as it counts 0.
+		expect(rows(value)[1]['lines total']).toBe(0);
 		expect(added).toEqual([
 			expect.objectContaining({
 				path: [],
-				fields: ['customer.name', 'lines[].total:sum', 'lines[]:count']
+				fields: ['customer.name', 'lines total', 'lines count']
 			})
 		]);
 	});
@@ -91,21 +96,18 @@ describe('fields the options add, written into the data', () => {
 	it('converted money and time between dates, as the table computes them', () => {
 		const { value } = addFields(orders, {
 			amount: { convert: { to: 'EUR', rate: 'rate' } },
-			$: { columns: ['...', 'placedAt→paidAt'] }
+			$: { compute: { 'paid after': 'paidAt - placedAt' } }
 		});
 		const [a, b] = rows(value);
 		expect(keys(a).slice(-4)).toEqual([
 			'rate',
 			'placedAt',
-			'placedAt→paidAt',
-			'paidAt'
+			'paidAt',
+			'paid after'
 		]);
 		expect(keys(a).indexOf('amount_EUR')).toBe(keys(a).indexOf('amount') + 1);
 		expect([a.amount_EUR, b.amount_EUR]).toEqual([4, 50]);
-		expect([a['placedAt→paidAt'], b['placedAt→paidAt']]).toEqual([
-			36 * 3600_000,
-			null
-		]);
+		expect([a['paid after'], b['paid after']]).toEqual([36 * 3600_000, null]);
 	});
 
 	it('tables inside rows and inside objects, each by its own path', () => {
@@ -114,12 +116,12 @@ describe('fields the options add, written into the data', () => {
 			orders: orders.map((o) => ({ id: o.id, lines: o.lines }))
 		};
 		const { value, added } = addFields(doc, {
-			'$.orders': { columns: ['...', 'lines[]:count'] },
+			'$.orders': { compute: { 'lines count': 'count(lines[])' } },
 			'$.orders[].lines': { columns: ['...', 'sku'] },
 			'$.orders[].lines[].total': { convert: { to: 'EUR', rates: {} } }
 		});
 		const out = value as { orders: Record<string, unknown>[] };
-		expect(out.orders[0]['lines[]:count']).toBe(2);
+		expect(out.orders[0]['lines count']).toBe(2);
 		// The inner table's conversion has no currency to go by: empty, but there.
 		expect(out.orders[0].lines).toEqual([
 			{

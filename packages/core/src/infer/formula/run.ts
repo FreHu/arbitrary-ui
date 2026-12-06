@@ -120,7 +120,11 @@ function fillWindow(
 	const at: unknown[] = rows.map((r, i) => {
 		try {
 			const v = typed(w.at(r.cells));
-			return isBlank(v) ? null : v;
+			if (isBlank(v)) return null;
+			// Only a day or a moment has a time order: anything else fails this item, not the table.
+			if (!(v instanceof Day) && !(v instanceof Moment))
+				throw new FormulaFault('wrong_kinds', { op: 'since', left: kindOf(v) });
+			return v;
 		} catch (e) {
 			if (!(e instanceof FormulaFault)) throw e;
 			errors.set(i, e);

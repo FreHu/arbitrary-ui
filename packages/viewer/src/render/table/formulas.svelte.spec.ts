@@ -87,3 +87,37 @@ describe('writing a formula on the page', () => {
 		await expect.element(chip).not.toBeInTheDocument();
 	});
 });
+
+describe('a column’s New column, by formula', () => {
+	it('adds a list’s total as a formula, beside the list, as money, and Save view writes it', async () => {
+		let edits: AuiEdit[] = [];
+		const withLines = [
+			{ id: 1, lines: [{ total: 2 }, { total: 3 }], currency: 'EUR' },
+			{ id: 2, lines: [{ total: 4 }], currency: 'EUR' }
+		];
+		await show(withLines, {}, undefined, { onviewedits: (e) => (edits = e) });
+		await openHeadingMenu('Lines');
+		await page
+			.getByRole('menuitem', { name: t('formula.newColumn'), exact: true })
+			.click();
+		await page
+			.getByRole('menuitemcheckbox', {
+				name: t('table.sumOf', { column: 'Total' })
+			})
+			.click();
+		await expect
+			.poll(() => cells('Lines · Σ Total'))
+			.toEqual(['€5.00', '€4.00']);
+		const headings = [...table().querySelectorAll('thead th')].map((th) =>
+			th.textContent?.trim()
+		);
+		expect(headings.indexOf('Lines · Σ Total')).toBe(
+			headings.findIndex((h) => h?.startsWith('Lines')) + 1
+		);
+		expect(edits).toContainEqual({
+			pattern: '$',
+			option: 'compute',
+			value: { 'Lines · Σ Total': 'sum(lines[].total)' }
+		});
+	});
+});

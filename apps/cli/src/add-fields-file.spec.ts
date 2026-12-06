@@ -28,7 +28,10 @@ describe('addFieldsFile', () => {
 		});
 		const { copy, warnings } = await addFieldsFile(
 			path,
-			o({ auiText: '{ "$": { "columns": ["...", "lines[].total:sum"] } }' })
+			o({
+				auiText:
+					'{ "$": { "columns": ["..."], "compute": { "lines total": "sum(lines[].total)" } } }'
+			})
 		);
 		expect(warnings).toEqual([]);
 		expect(copy.name).toBe('orders.with-fields.json');
@@ -37,16 +40,16 @@ describe('addFieldsFile', () => {
 				id: 1,
 				customer: { name: 'Ann' },
 				lines: [{ total: 2 }, { total: 3 }],
-				'lines[].total:sum': 5
+				'lines total': 5
 			},
 			{
 				id: 2,
 				customer: { name: 'Ben' },
 				lines: [{ total: 4 }],
-				'lines[].total:sum': 4
+				'lines total': 4
 			}
 		]);
-		expect(addedLines(copy)).toEqual(['$: lines[].total:sum']);
+		expect(addedLines(copy)).toEqual(['$: lines total']);
 	});
 
 	it('says what the copy leaves out, and when no option adds anything', async () => {
@@ -69,10 +72,11 @@ describe('addFieldsFile', () => {
 		const { copy } = await addFieldsFile(
 			path,
 			o({
-				auiText: '{ "$.orders[].lines": { "columns": ["...", "at:since"] } }'
+				auiText:
+					'{ "$.orders[].lines": { "compute": { "since previous": "since(at)" } } }'
 			})
 		);
-		expect(addedLines(copy)).toEqual(['$.orders[].lines: at:since']);
+		expect(addedLines(copy)).toEqual(['$.orders[].lines: since previous']);
 	});
 
 	it('refuses a file with no tables', async () => {

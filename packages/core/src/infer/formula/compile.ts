@@ -4,6 +4,14 @@
 // the text, an unknown function, a call with the wrong number of values, a pattern that could
 // freeze the page. What fails for one item fails for that item only (`FormulaFault`).
 import { own } from '../record';
+import { keyWords } from '../keys';
+import {
+	CENTS_LAST,
+	currencyIn,
+	MICROS_LAST,
+	namesAmount,
+	rowCurrency
+} from '../values/money';
 import { isPlainObject } from '../guards';
 import { formulaFunction, takesList, type FormulaFunction } from './functions';
 import { dayIn, LIBRARY, type Clock } from './library';
@@ -157,6 +165,37 @@ function field(v: unknown, name: string): unknown {
 	return null;
 }
 
+/** Remembers which names read as an amount, as formatting reads them: `total`, `price`, not `taxRate`. */
+const AMOUNT_NAMES = new Map<string, boolean>();
+const namesAnAmount = (name: string) => {
+	let known = AMOUNT_NAMES.get(name);
+	if (known === undefined) {
+		const words = keyWords(name);
+		const last = words.at(-1) ?? '';
+		known =
+			namesAmount(words) && !CENTS_LAST.has(last) && !MICROS_LAST.has(last);
+		AMOUNT_NAMES.set(name, known);
+	}
+	return known;
+};
+
+/**
+ * Reads a field of a nested record, where an amount is money in the currency beside it, else the
+ * row's (`payment.currency`): `lines[].total`, as the table formats it. The table's own columns get
+ * this from its options (`table.ts`).
+ */
+function nestedField(
+	v: unknown,
+	name: string,
+	row: Record<string, unknown>
+): unknown {
+	const x = field(v, name);
+	if (typeof x !== 'number' || !namesAnAmount(name)) return x;
+	const currency =
+		currencyIn(name, v as Record<string, unknown>) ?? rowCurrency(row);
+	return currency ? new Money(x, currency) : x;
+}
+
 class Compiler {
 	readonly reads = new Set<string>();
 	readonly windows: SinceWindow[] = [];
@@ -268,7 +307,7 @@ class Compiler {
 			this.reads.add(name);
 			return (env) => field(env.row, name);
 		}
-		return (env) => field(env.item, name);
+		return (env) => nestedField(env.item, name, env.row);
 	}
 
 	#field(node: NodeOf<'field'>, top: boolean): Run {
@@ -284,9 +323,9 @@ class Compiler {
 		const many = marksMany(node.object);
 		return (env) => {
 			const v = object(env);
-			if (!Array.isArray(v)) return field(v, name);
+			if (!Array.isArray(v)) return nestedField(v, name, env.row);
 			if (!many) throw new FormulaFault('list_needs_brackets', { name });
-			return v.map((x) => field(x, name));
+			return v.map((x) => nestedField(x, name, env.row));
 		};
 	}
 

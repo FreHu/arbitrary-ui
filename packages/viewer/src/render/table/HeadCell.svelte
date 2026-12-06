@@ -2,10 +2,7 @@
 	// Shows a column's heading: its name and marks, the sort button and arrow, the filter's funnel,
 	// the value distribution, how its values divide up, and the edge to drag its width by.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import {
-		listPathOf,
-		timePathOf
-	} from '@arbitrary-ui/core/infer/added-columns';
+	import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
 	import { isPrimitive, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { keyTooltip } from '@arbitrary-ui/core/infer/values';
 	import IconCalculator from '~icons/lucide/calculator';
@@ -141,7 +138,6 @@
 						|| cm.computed?.kinds.has(c)
 						|| calculated?.includes(c)
 						|| listPathOf(c)
-						|| timePathOf(c)
 							? IconCalculator
 							: IconCornerDownRight}
 					<Mark

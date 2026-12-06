@@ -1439,10 +1439,10 @@ describe('computed columns', () => {
 			copy.slice(0, names.length).map((r) => r['customer.name'])
 		);
 		// A column of prices takes the row's currency (`payment.currency` in this example).
-		const totals = column('Line Items · Σ Total');
+		const totals = column('Subtotal');
 		expect(totals).toEqual(
 			copy.slice(0, totals.length).map((r) =>
-				(r['lineItems[].total:sum'] as number).toLocaleString('en-US', {
+				(r.Subtotal as { amount: number }).amount.toLocaleString('en-US', {
 					style: 'currency',
 					currency: (r.payment as { currency: string }).currency
 				})

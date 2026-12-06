@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	fillAddedColumns,
-	isDurationPath,
 	leafPaths,
 	listLabel,
 	listPaths,
@@ -136,167 +135,42 @@ describe('list addedColumns', () => {
 		{ key: 1, cells: { id: 'ORD-2', lineItems: [] } },
 		{ key: 2, cells: { id: 'ORD-3', lineItems: null } }
 	];
-	it('parses paths, and refuses what they are not', () => {
-		expect(listPathOf('lineItems[].total:sum')).toEqual({
-			list: ['lineItems'],
-			field: ['total'],
-			of: 'sum'
-		});
-		expect(listPathOf('order.lines[].product.name')).toMatchObject({
+	it('parses a joined list’s path, and refuses what isn’t one: a total or a count is a formula', () => {
+		expect(listPathOf('order.lines[].product.name')).toEqual({
 			list: ['order', 'lines'],
-			field: ['product', 'name'],
-			of: 'list'
+			field: ['product', 'name']
 		});
-		expect(listPathOf('lineItems[]:count')?.of).toBe('count');
+		expect(listPathOf('lineItems[].total:sum')).toBeUndefined();
+		expect(listPathOf('lineItems[]:count')).toBeUndefined();
 		expect(listPathOf('lineItems[]')).toBeUndefined();
 		expect(listPathOf('customer.name')).toBeUndefined();
 		expect(addedColumnSource('lineItems[].name', ['id', 'lineItems'])).toBe(
 			'lineItems'
 		);
 	});
-	it('sums big integers with the rest, as a column total does', () => {
-		const { rows: out } = fillAddedColumns(
-			rowsOf([{ lines: [{ n: 5n }, { n: 2 }] }]),
-			['lines[].n:sum']
-		);
-		expect(out[0].cells['lines[].n:sum']).toBe(7);
-	});
-	it('joins, sums and counts the items', () => {
-		const { rows: out, parents } = fillAddedColumns(orders, [
-			'lineItems[].name',
-			'lineItems[].total:sum',
-			'lineItems[]:count'
-		]);
+	it('joins the items’ values, and keeps them for formatting one by one', () => {
+		const { rows: out, items } = fillAddedColumns(orders, ['lineItems[].name']);
 		expect(out[0].cells['lineItems[].name']).toBe('Desk Lamp, Water Bottle');
-		expect(out[0].cells['lineItems[].total:sum']).toBe(119.97);
-		expect(out[0].cells['lineItems[]:count']).toBe(2);
-		// Nothing to calculate from reads as missing, not as a null in the data.
-		expect(out[1].cells['lineItems[].name']).toBeUndefined();
-		expect(out[1].cells['lineItems[]:count']).toBe(0);
-		expect(out[2].cells['lineItems[]:count']).toBeUndefined();
-		// A summed price keeps its currency: the first item lends its siblings.
-		const sum = formatValue(
-			'lineItems[].total:sum',
-			119.97,
-			parents.get(0)!.get('lineItems[].total:sum')
-		);
-		expect(sum.kind).toBe('money');
-		expect(sum.text).toContain('€');
-
-		// When items carry no currency, a sum takes the row's (direct or nested like payment.currency),
-		// and mixed currencies across items stay a bare number.
-		const rowCurrencyRows = [
-			{
-				key: 0,
-				cells: {
-					payment: { currency: 'EUR' },
-					lineItems: [{ total: 10 }, { total: 20 }]
-				}
-			},
-			{
-				key: 1,
-				cells: {
-					payment: { currency: 'EUR' },
-					lineItems: [
-						{ total: 10, currency: 'USD' },
-						{ total: 20, currency: 'EUR' }
-					]
-				}
-			}
-		];
-		const withRowCurrency = fillAddedColumns(rowCurrencyRows, [
-			'lineItems[].total:sum'
+		expect(items.get(0)?.get('lineItems[].name')).toEqual([
+			'Desk Lamp',
+			'Water Bottle'
 		]);
-		const fromRow = formatValue(
-			'lineItems[].total:sum',
-			30,
-			withRowCurrency.parents.get(0)!.get('lineItems[].total:sum')
-		);
-		expect(fromRow.kind).toBe('money');
-		expect(fromRow.text).toContain('€');
-		const mixedItems = formatValue(
-			'lineItems[].total:sum',
-			30,
-			withRowCurrency.parents.get(1)!.get('lineItems[].total:sum')
-		);
-		expect(mixedItems.kind).toBe('number');
+		// Nothing to join reads as missing, not as a null in the data.
+		expect(out[1].cells['lineItems[].name']).toBeUndefined();
 	});
-	it('offers text fields as lists, numbers also as sums, and a count', () => {
+	it('offers each field of the items as a joined column', () => {
 		expect(listPaths(orders, 'lineItems')).toEqual([
 			'lineItems[].name',
 			'lineItems[].quantity',
-			'lineItems[].quantity:sum',
 			'lineItems[].total',
-			'lineItems[].total:sum',
-			'lineItems[].currency',
-			'lineItems[]:count'
+			'lineItems[].currency'
 		]);
 		expect(listPaths(orders, 'id')).toEqual([]);
 	});
-	it('time between dates: since the previous, between columns, across a list', () => {
-		const events = [
-			{ key: 0, cells: { status: 'paid', at: '2026-07-14T23:18:00Z' } },
-			{ key: 1, cells: { status: 'pending', at: '2026-07-13T11:18:00Z' } },
-			{ key: 2, cells: { status: 'shipped', at: '2026-07-16T11:18:00Z' } },
-			{ key: 3, cells: { status: 'lost', at: null } }
-		];
-		const hour = 3_600_000;
-		const since = fillAddedColumns(events, ['at:since']).rows;
-		// In time order, whatever order the rows come in; the earliest and the undated have none.
-		expect(since.map((r) => r.cells['at:since'])).toEqual([
-			36 * hour,
-			undefined,
-			36 * hour,
-			undefined
-		]);
-		const orders2 = [
-			{
-				key: 0,
-				cells: {
-					placedAt: '2026-07-13T11:18:00Z',
-					deliveredAt: '2026-07-17T23:18:00Z',
-					history: events.map((e) => e.cells)
-				}
-			}
-		];
-		const out = fillAddedColumns(orders2, [
-			'placedAt→deliveredAt',
-			'history[].at:span'
-		]).rows[0].cells;
-		expect(out['placedAt→deliveredAt']).toBe(108 * hour);
-		expect(out['history[].at:span']).toBe(72 * hour);
-		expect(listPaths(orders2, 'history')).toContain('history[].at:span');
-		expect(
-			addedColumnSource('placedAt→deliveredAt', ['placedAt', 'deliveredAt'])
-		).toBe('placedAt');
-		expect(addedColumnSource('placedAt→nope', ['placedAt'])).toBeUndefined();
-		expect(isDurationPath('at:since')).toBe(true);
-		expect(isDurationPath('lineItems[].total:sum')).toBe(false);
-		// A duration formats as one once the column's options say so; the tooltip is exact.
-		const gap = formatValue(
-			'at:since',
-			36 * hour,
-			undefined,
-			{ locale: 'en-US' },
-			{ format: 'duration', sourceUnit: 'ms' }
-		);
-		expect(gap.text).toBe('1.5 d');
-		expect(gap.title).toBe('1 d 12 h · 129,600,000 ms');
-		// A joined list keeps its items, so each can be formatted like its field.
-		const { items } = fillAddedColumns(orders2, ['history[].at']);
-		expect(items.get(0)?.get('history[].at')).toEqual([
-			'2026-07-14T23:18:00Z',
-			'2026-07-13T11:18:00Z',
-			'2026-07-16T11:18:00Z'
-		]);
-	});
 	it('labels say where the value comes from', () => {
 		const name = (k: string) => k[0].toUpperCase() + k.slice(1);
-		expect(listLabel(listPathOf('lineItems[].total:sum')!, name)).toBe(
-			'LineItems · Σ Total'
-		);
-		expect(listLabel(listPathOf('lineItems[]:count')!, name)).toBe(
-			'LineItems · Count'
+		expect(listLabel(listPathOf('lineItems[].name')!, name)).toBe(
+			'LineItems · Name'
 		);
 	});
 });

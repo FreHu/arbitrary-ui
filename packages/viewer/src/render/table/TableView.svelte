@@ -16,10 +16,7 @@
 	import { treeKey } from '../tab-keys';
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
-	import {
-		listPathOf,
-		timePathOf
-	} from '@arbitrary-ui/core/infer/added-columns';
+	import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
 
 	import {
 		isCutShort,
@@ -643,9 +640,7 @@
 			});
 		if (calculated?.includes(c)) return t('table.calculatedHere');
 		if (!cm.addedColumns.includes(c)) return undefined;
-		return listPathOf(c) || timePathOf(c)
-			? t('table.calculatedHere')
-			: t('table.addedHere');
+		return listPathOf(c) ? t('table.calculatedHere') : t('table.addedHere');
 	}
 
 	const layoutWidth = $derived.by(() => {

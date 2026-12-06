@@ -10,6 +10,7 @@ import type { AuiOptions } from './aui';
 import { parseJson, stringify } from './json';
 import { isMarkdownName } from './markdown';
 import { valueText } from './table';
+import { moneyOf } from './values/money';
 import { parseResponse, type Parsed } from './wire';
 import { stringifyYaml, yamlDocumentCount } from './formats/yaml';
 
@@ -139,7 +140,9 @@ function delimitedCopy(
 	const after = root?.after ?? new Map<string, string[]>();
 	const field = (s: string) => delimitedField(s, delimiter);
 	// An empty text as `""`, apart from a missing value, so the CSV reader tells them apart (quotedEmpties).
-	const valueField = (v: unknown) => (v === '' ? '""' : field(valueText(v)));
+	// Money a formula works out is its amount: a column of numbers, as a spreadsheet adds them up.
+	const valueField = (v: unknown) =>
+		v === '' ? '""' : field(valueText(moneyOf(v)?.amount ?? v));
 	const line = (cells: string[]) => cells.join(delimiter);
 	const header = names.flatMap((n, i) => [head[i], ...(after.get(n) ?? [])]);
 	const lines = [line(header.map((h) => field(h ?? '')))];

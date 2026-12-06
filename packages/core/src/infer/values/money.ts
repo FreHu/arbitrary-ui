@@ -395,3 +395,19 @@ export function formatMoney(
 		tone: n < 0 ? 'bad' : undefined
 	};
 }
+
+/** Finds a single unambiguous currency on the row itself or one of its direct object fields (`payment.currency`). */
+export function rowCurrency(
+	cells: Record<string, unknown>
+): string | undefined {
+	const direct = currencyOf(cells);
+	if (direct) return direct;
+	const found = new Set<string>();
+	for (const v of Object.values(cells)) {
+		if (!isPlainObject(v)) continue;
+		const c = currencyOf(v);
+		if (c) found.add(c);
+		if (found.size > 1) return undefined;
+	}
+	return found.size === 1 ? [...found][0] : undefined;
+}

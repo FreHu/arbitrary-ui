@@ -195,6 +195,29 @@ describe('money', () => {
 		).toBe('different_currencies');
 	});
 
+	it('reads an amount beside its currency in a list as money, which compares with a plain number', () => {
+		const lines = {
+			lines: [
+				{ total: 49.99, currency: 'EUR' },
+				{ total: 69.98, currency: 'EUR' }
+			]
+		};
+		expect(run('sum(lines[].total)', lines)).toEqual({
+			amount: 119.97,
+			currency: 'EUR'
+		});
+		expect(run('count(lines[total > 50])', lines)).toBe(1);
+		expect(run('lines[0].total == 49.99', lines)).toBe(true);
+		expect(
+			fault('sum(lines[].total)', {
+				lines: [
+					{ total: 1, currency: 'EUR' },
+					{ total: 2, currency: 'USD' }
+				]
+			})
+		).toBe('different_currencies');
+	});
+
 	it('totals a list of money, and reads its parts', () => {
 		expect(run('sum(fees)', { fees: [eur(0.1), eur(0.2)] })).toEqual({
 			amount: 0.3,

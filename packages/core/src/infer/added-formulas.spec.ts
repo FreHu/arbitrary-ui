@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { dateOffers, listOffers, offerFormula } from './added-formulas';
+import { computeColumns } from './formula/table';
+import type { Row } from './shape';
+
+const rows: Row[] = [
+	{
+		key: 0,
+		cells: {
+			placed: '2026-12-01T10:00:00Z',
+			delivered: '2026-12-03T10:00:00Z',
+			lineItems: [
+				{ sku: 'A', total: 10, at: '2026-12-01' },
+				{ sku: 'B', total: '2.50', at: '2026-12-04' }
+			]
+		}
+	},
+	{
+		key: 1,
+		cells: {
+			placed: '2026-12-02T10:00:00Z',
+			delivered: '2026-12-02T12:00:00Z',
+			lineItems: []
+		}
+	}
+];
+
+describe('formula offers', () => {
+	it('offers a list’s amount totals, date spans and count, as formulas that run', () => {
+		const offers = listOffers(rows, 'lineItems');
+		const formulas = Object.fromEntries(
+			offers.map((o) => [
+				o.of + (('field' in o && o.field[0]) || ''),
+				offerFormula(o)
+			])
+		);
+		expect(formulas).toEqual({
+			sumtotal: 'sum(lineItems[].total)',
+			spanat: 'max(lineItems[].at) - min(lineItems[].at)',
+			count: 'count(lineItems[])'
+		});
+		const run = computeColumns(
+			rows,
+			['lineItems'],
+			{ t: formulas.sumtotal, n: formulas.count, s: formulas.spanat },
+			() => undefined
+		);
+		expect(run.problems).toEqual([]);
+		expect(run.rows[0].cells).toMatchObject({
+			t: 12.5,
+			n: 2,
+			s: 3 * 86_400_000
+		});
+	});
+
+	it('offers a date’s time since the item before and until each other date', () => {
+		const [since, between] = dateOffers('placed', ['placed', 'delivered']).map(
+			offerFormula
+		);
+		expect([since, between]).toEqual(['since(placed)', 'delivered - placed']);
+		const run = computeColumns(
+			rows,
+			['placed', 'delivered'],
+			{ since, between },
+			() => undefined
+		);
+		expect(run.rows.map((r) => [r.cells.since, r.cells.between])).toEqual([
+			[null, 2 * 86_400_000],
+			[86_400_000, 2 * 3_600_000]
+		]);
+	});
+
+	it('writes a name that isn’t plain in backticks', () => {
+		expect(offerFormula({ of: 'count', list: ['line items'] })).toBe(
+			'count(`line items`[])'
+		);
+	});
+});

@@ -20,7 +20,6 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
-import { isDurationPath } from '@arbitrary-ui/core/infer/added-columns';
 import {
 	columnKey,
 	type ColumnKey,
@@ -221,7 +220,7 @@ function tableReport(
 			const h = resolve(c);
 			return [
 				c,
-				isDurationPath(c) || drawn.computed.get(c) === 'duration'
+				drawn.computed.get(c) === 'duration'
 					? {
 							format: 'duration' as const,
 							sourceUnit: 'ms' as const,

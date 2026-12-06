@@ -7,12 +7,7 @@
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-import {
-	betweenKey,
-	leafPaths,
-	listPaths,
-	sinceKey
-} from '@arbitrary-ui/core/infer/added-columns';
+import { leafPaths, listPaths } from '@arbitrary-ui/core/infer/added-columns';
 import {
 	columnKey,
 	isComparedColumn,
@@ -73,29 +68,17 @@ export function isDateColumn(
 }
 
 /**
- * Lists the fields a column can lend the table as columns of their own: an object's fields, a list's
- * items' fields joined or summed and their count, and for a date column the time since the
- * previous row's and until each other date column's. Returns none for a column the data doesn't have.
+ * Lists the fields a column can lend the table as columns of their own: an object's fields, and a
+ * list's items' fields joined. What a formula works out from it is ColumnModel's #formulaOffers.
+ * Returns none for a column the data doesn't have.
  */
 export function addablePaths(
 	rows: Row[],
 	columns: ColumnKey[],
-	column: ColumnKey,
-	isDate: (c: ColumnKey) => boolean
+	column: ColumnKey
 ): ColumnKey[] {
 	if (!columns.includes(column)) return [];
-	return [
-		...leafPaths(rows, column),
-		...listPaths(rows, column),
-		...(isDate(column)
-			? [
-					sinceKey(column),
-					...columns
-						.filter((o) => o !== column && isDate(o))
-						.map((o) => betweenKey(column, o))
-				]
-			: [])
-	];
+	return [...leafPaths(rows, column), ...listPaths(rows, column)];
 }
 
 /**

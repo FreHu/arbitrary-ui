@@ -144,10 +144,9 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 Options can add columns that aren't in the file. The app marks them as calculated. Examples:
 
 - a nested field added as a column (`"columns": ["...", "customer.name"]`)
-- a list's items joined, summed or counted (`lineItems[].total:sum`)
-- the time between two dates (`placedAt→deliveredAt`)
+- a list's items joined (`"columns": ["...", "lineItems[].sku"]`)
 - money converted (`convert`)
-- a formula (`compute`, or `--compute`)
+- a formula (`compute`, or `--compute`): a list's total, the time between two dates, `sum(lineItems[].total)`, `deliveredAt - placedAt`
 
 `arbitrary-ui add-fields` writes a copy of the data where these columns are real fields. This is for software that can't read the nesting, such as a spreadsheet, a database import or a script. The web app saves the same copy from **The data with the added columns** under Export, with the options it shows.
 
@@ -157,7 +156,7 @@ arbitrary-ui add-fields orders.csv --options view.aui.json -o flat.csv
 ```
 
 - **What it adds.** Each column the options add to a table, worked out by the code that fills the table. So the copy holds what the table shows.
-  - Each column goes right after the field it comes from, under the column's key (`customer.name`, `lineItems[].total:sum`, `amount_EUR`), in every row of the table.
+  - Each column goes right after the field it comes from, under the column's key (`customer.name`, `amount_EUR`), or a formula's name (`subtotal`), in every row of the table.
   - A cell the table shows empty is `null`. In CSV, it is an empty cell.
   - Tables inside rows (`"$.orders[].lineItems"`) get their columns too.
 - **What stays.** Every field the file had stays, in its order.
@@ -168,7 +167,7 @@ arbitrary-ui add-fields orders.csv --options view.aui.json -o flat.csv
   - A time between dates is in milliseconds.
   - A joined list is text (`Shoes, Coffee`).
 - **The same options as export.** It reads the aui files beside the data, `--options` over them, `--schema` in place of the schema beside it, and `--data-only` for none. Nothing is written beside the copy: no aui file, CSS or schema.
-- **What it prints.** The path of the copy, and to stderr each table's new fields (`added $: customer.name, lineItems[].total:sum`).
+- **What it prints.** The path of the copy, and to stderr each table's new fields (`added $: customer.name, subtotal`).
   - When no option adds a column, the copy holds the data as it is, and a warning says so.
   - It refuses to write over the file it reads.
 

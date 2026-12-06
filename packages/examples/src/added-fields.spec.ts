@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { copyWithAddedFields } from '@arbitrary-ui/core/infer/data-copy';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { cols } from '@arbitrary-ui/core/infer/infer-testing';
 import { parseYaml } from '@arbitrary-ui/core/infer/formats/yaml';
 import arranged from './blocks/shaping-a-table/arranged.json?raw';
 import arrangedOptions from './blocks/shaping-a-table/arranged.aui.json?raw';
@@ -47,7 +46,7 @@ describe('a copy with the added fields, of the examples', () => {
 		const text = arranged;
 		const before = JSON.parse(text) as Rec[];
 		const after = JSON.parse(copy.text) as Rec[];
-		const fields = ['customer.name', 'customer.email', 'lineItems[].total:sum'];
+		const fields = ['customer.name', 'customer.email', 'Subtotal'];
 		expectOriginalKept(before, after, fields);
 		after.forEach((row, i) => {
 			const o = before[i] as {
@@ -56,14 +55,12 @@ describe('a copy with the added fields, of the examples', () => {
 			};
 			expect(row['customer.name']).toBe(o.customer.name);
 			const sum = o.lineItems.reduce((n, l) => n + l.total, 0);
-			expect(row['lineItems[].total:sum']).toBeCloseTo(sum, 6);
+			expect((row.Subtotal as { amount: number }).amount).toBeCloseTo(sum, 6);
 		});
 		// Beside the field each comes from.
 		const keys = Object.keys(after[0]);
 		expect(keys.indexOf('customer.name')).toBe(keys.indexOf('customer') + 1);
-		expect(keys.indexOf('lineItems[].total:sum')).toBe(
-			keys.indexOf('lineItems') + 1
-		);
+		expect(keys.indexOf('Subtotal')).toBe(keys.indexOf('lineItems') + 1);
 	});
 
 	it('orders in several currencies: the amount converted to euros', async () => {
@@ -84,17 +81,17 @@ describe('a copy with the added fields, of the examples', () => {
 	it('a CSV export: its lines as written, a column of days between dates', async () => {
 		const { name, text } = await example('csv-export');
 		const copy = copyWithAddedFields(text, name, {
-			$: { columns: cols('...', 'Placed:since') }
+			$: { compute: { 'Since previous': 'since(Placed)' } }
 		})!;
 		const lines = text.trimEnd().split(/\r?\n/);
 		const out = copy.text.trimEnd().split(/\r?\n/);
 		expect(out).toHaveLength(lines.length);
-		expect(out[0]).toBe(lines[0].replace('Placed,', 'Placed,Placed:since,'));
+		expect(out[0]).toBe(lines[0].replace('Placed,', 'Placed,Since previous,'));
 		const before = parseResponse(text, name).value as Rec[];
 		const after = parseResponse(copy.text, copy.name).value as Rec[];
 		expectOriginalKept(before, after, []);
 		// The earliest order has none before it: an empty cell, which reads as no field.
-		const since = after.map((r) => r['Placed:since']);
+		const since = after.map((r) => r['Since previous']);
 		expect(since.filter((s) => s === undefined)).toHaveLength(1);
 		expect(since.every((s) => s === undefined || typeof s === 'number')).toBe(
 			true
@@ -104,13 +101,13 @@ describe('a copy with the added fields, of the examples', () => {
 	it('a JSON-lines log: each line as written, the time since the one before', async () => {
 		const { name, text } = await example('json-lines');
 		const copy = copyWithAddedFields(text, name, {
-			$: { columns: cols('...', 'time:since') }
+			$: { compute: { 'since previous': 'since(time)' } }
 		})!;
 		const lines = text.trimEnd().split('\n');
 		const out = copy.text.trimEnd().split('\n');
 		expect(out).toHaveLength(lines.length);
 		out.forEach((l, i) => {
-			const { 'time:since': since, ...rest } = JSON.parse(l) as Rec;
+			const { 'since previous': since, ...rest } = JSON.parse(l) as Rec;
 			expect(rest).toEqual(JSON.parse(lines[i]));
 			expect(since === null || typeof since === 'number').toBe(true);
 		});

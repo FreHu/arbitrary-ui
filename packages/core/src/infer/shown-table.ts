@@ -3,6 +3,7 @@
 // What reads a document the way the page does (the report, the data copy with added fields) starts here.
 import {
 	computeColumns,
+	placeComputed,
 	type FormulaOptions,
 	type FormulaProblem
 } from './formula/table';
@@ -182,7 +183,9 @@ export function shownTable(
 		conversions,
 		rows: computed?.rows ?? converted.rows,
 		converted: converted.columns,
-		columns: computed ? [...columns, ...computed.columns] : columns,
+		columns: computed
+			? placeComputed(columns, computed.columns, computed.reads)
+			: columns,
 		computed: computed?.kinds ?? new Map(),
 		formulaProblems: computed?.problems ?? []
 	};

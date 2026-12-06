@@ -236,12 +236,10 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `"..."` stands for the columns you don't name, in their own order. `["id", "..."]` puts `id` first and keeps the rest; `["...", "notes"]` moves `notes` to the end.
   - Without `"..."`, the list is the only columns the table has. The others aren't in its column list either.
   - Only the first `"..."` counts, and a column you name twice shows once, where you first named it. `"…"` counts as `"..."` too, as some editors turn three dots into it. A field the data itself names `...` or `…` can't be listed: it shows among the rest.
-  - A column can be worked out from others. One you list after `"..."` shows beside the column it comes from:
+  - A nested field can be a column of its own. One you list after `"..."` shows beside the column it comes from:
     - `"customer.name"`: a nested field, as **New column** in the right-click menu adds it.
-    - `"lineItems[].sku"`: every item's field, joined in one cell. `"lineItems[].total:sum"` adds them up, and `"lineItems[]:count"` counts the items.
-    - `"events[].at:span"`: the time from the earliest date in the list to the latest.
-    - `"placedAt→deliveredAt"`: the time from one date to the other.
-    - `"time:since"`: the time since the item before, in time order, such as the gaps in an event log.
+    - `"lineItems[].sku"`: every item's field, joined in one cell.
+  - What is worked out from other columns, such as a list's total or the time between two dates, is a formula: see `compute` below.
   - A currency conversion (`convert`) adds its own column, such as `amount_EUR`, which you can list too.
   - To start a column hidden but keep it in the column list, set `hidden` on it instead.
 - **`compute`**, on the table: columns worked out by a formula, named by the key: `{ "total": "price * qty" }`.
@@ -252,7 +250,8 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - A function goes before its first value or after it: `round(price, 2)` is `price.round(2)`.
   - An empty cell gives an empty result, as in SQL. `firstOf(discount, 0)` takes 0 where the cell is empty.
   - A formula with a mistake adds no column, and an item it fails for gets an empty cell.
-  - `columns` places the new columns like any other.
+  - A computed column shows right after the first column its formula reads; `columns` places it like any other.
+  - **New column** in a column's right-click menu writes the common ones for you: a list's total (`sum(lineItems[].total)`), its count (`count(lineItems[])`) and the span of its dates (`max(events[].at) - min(events[].at)`), the time from one date to another (`deliveredAt - placedAt`), and the time since the item before, in time order, such as the gaps in an event log (`since(time)`).
 - A list of one item usually reads as a list of fields. With `columns`, `cards` or `compute` set on its place it is a table, so it has the same columns as its siblings with more items.
 - **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one item per project of each department. Each item starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
 - Columns added from nested fields, or converted, aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).

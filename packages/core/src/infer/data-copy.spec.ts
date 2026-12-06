@@ -83,12 +83,27 @@ describe('a copy of a data file with the added fields', () => {
 		const text =
 			'﻿id;placed;tags;zip\r\n007;2026-04-01;"gift|x";01000\r\n8;2026-04-03;a|b|c;02000\r\n';
 		const copy = copyWithAddedFields(text, 'o.csv', {
-			$: { columns: cols('...', 'tags[]:count', 'placed:since') }
+			$: {
+				compute: {
+					'since placed': 'since(placed)',
+					'tag count': 'count(tags[])'
+				}
+			}
 		})!;
 		expect(copy.text).toBe(
-			'﻿id;placed;placed:since;tags;tags[]:count;zip\r\n007;2026-04-01;;gift|x;2;01000\r\n8;2026-04-03;172800000;a|b|c;3;02000\r\n'
+			'﻿id;placed;since placed;tags;tag count;zip\r\n007;2026-04-01;;gift|x;2;01000\r\n8;2026-04-03;172800000;a|b|c;3;02000\r\n'
 		);
 		expect(copy.format).toBe('csv');
+	});
+
+	it('CSV writes money a formula works out as its amount, a column of numbers', () => {
+		const text = 'item,total,currency\na,10,EUR\nb,2.5,EUR\n';
+		const copy = copyWithAddedFields(text, 'o.csv', {
+			$: { compute: { 'with VAT': 'round(total * 1.21, 2)' } }
+		})!;
+		expect(copy.text).toBe(
+			'item,total,with VAT,currency\na,10,12.1,EUR\nb,2.5,3.03,EUR\n'
+		);
 	});
 
 	it('CSV keeps an empty text as "" and a missing value as nothing, as PostgreSQL writes them', () => {
@@ -115,10 +130,13 @@ describe('a copy of a data file with the added fields', () => {
 		const text =
 			'{"level":30,"time":1793091701000,"req":{"url":"/a"}}\n{"level":50,"time":1793091704000,"req":{"url":"/b"}}\n';
 		const copy = copyWithAddedFields(text, 'app.log', {
-			$: { columns: cols('...', 'req.url', 'time:since') }
+			$: {
+				columns: cols('...', 'req.url'),
+				compute: { 'since previous': 'since(time)' }
+			}
 		})!;
 		expect(copy.text).toBe(
-			'{"level":30,"time":1793091701000,"time:since":null,"req":{"url":"/a"},"req.url":"/a"}\n{"level":50,"time":1793091704000,"time:since":3000,"req":{"url":"/b"},"req.url":"/b"}\n'
+			'{"level":30,"time":1793091701000,"since previous":null,"req":{"url":"/a"},"req.url":"/a"}\n{"level":50,"time":1793091704000,"since previous":3000,"req":{"url":"/b"},"req.url":"/b"}\n'
 		);
 		expect(copy).toMatchObject({ format: 'ndjson', lost: [] });
 	});

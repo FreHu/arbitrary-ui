@@ -500,7 +500,7 @@ The same orders, arranged with a few clicks, each saved to the aui file beside t
 
 - **The order number is pinned**: right-click its heading, **Pin left**. It stays at the edge while the table scrolls sideways.
 - **The customer's name and e-mail are columns**: right-click the Customer heading and pick them under **Show as columns**. They sit beside the customer, marked as pulled up; the customer still opens whole.
-- **The order's subtotal is a column**, Line Items · Σ Total: under the Line Items heading's **Show as columns**, the lines' totals summed, marked as calculated. Nothing in the file holds that number.
+- **The order's subtotal is a column**, Subtotal, worked out by the formula `sum(lineItems[].total)`: the lines' totals added up, marked as calculated. Under the Line Items heading's **New column**, **Σ Total** adds the same. Nothing in the file holds that number.
 - **The e-mail is masked**: the one step that is an option written by hand, `"mask": "ends"` on `customer.email`. It shows only its end, and so does everything made from this page: search, copies, exports.
 
 ```json #arranged

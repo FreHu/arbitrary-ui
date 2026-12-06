@@ -358,16 +358,12 @@ const OPTION_PROPERTIES = {
 		type: 'array',
 		items: { type: 'string' },
 		...listed(
-			'Lists the table\'s columns, in the order they show. Set it on the table. "..." stands for the columns you don\'t name, in their own order: ["id", "..."] puts id first and keeps the rest. "…" counts as "..." too. Without "...", the columns you leave out are gone, also from the column chooser. To start a column hidden, set "hidden" on it. A column can also be worked out from others:',
+			'Lists the table\'s columns, in the order they show. Set it on the table. "..." stands for the columns you don\'t name, in their own order: ["id", "..."] puts id first and keeps the rest. "…" counts as "..." too. Without "...", the columns you leave out are gone, also from the column chooser. To start a column hidden, set "hidden" on it. A nested field can be a column of its own:',
 			[
 				'"customer.name": a nested field.',
-				'"items[].sku": every item\'s field, joined in one cell.',
-				'"items[].price:sum" or "items[]:count": the items\' total or how many there are.',
-				'"events[].at:span": the time from the first item\'s date to the last.',
-				'"placedAt→deliveredAt": the time from one date to the other.',
-				'"time:since": the time since the item before, in time order.'
+				'"items[].sku": every item\'s field, joined in one cell.'
 			],
-			'A worked-out column you list after "..." shows beside the column it comes from. A currency conversion ("convert") makes its own, such as "amount_EUR", which you can list too.'
+			'One you list after "..." shows beside the column it comes from. A currency conversion ("convert") makes its own, such as "amount_EUR", and "compute" its formulas\' columns, which you can list too. A list\'s total or the time between two dates is a formula: see "compute".'
 		)
 	},
 	compute: {

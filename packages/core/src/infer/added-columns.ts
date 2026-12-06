@@ -1,4 +1,3 @@
-import { t } from '../i18n/language.svelte';
 import {
 	columnKey,
 	isPrimitive,
@@ -6,10 +5,8 @@ import {
 	type ColumnKey,
 	type Row
 } from './shape';
-import { amountOf, extent, isEmpty, isPlainObject, valueAt } from './guards';
-import { sumOfAmounts } from './exact-sum';
-import { toDate } from './values/dates';
-import { CURRENCY_KEYS, currencyOf } from './values/money';
+import { isEmpty, isPlainObject, valueAt } from './guards';
+import { CURRENCY_KEYS, currencyOf, rowCurrency } from './values/money';
 
 /**
  * Lists the dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,
@@ -61,148 +58,37 @@ export function addedColumnSource(
 		const root = list.list[0];
 		return columns.includes(root) ? root : undefined;
 	}
-	const span = timePathOf(path);
-	if (span) {
-		const from = span.of === 'since' ? span.column : span.from;
-		const to = span.of === 'since' ? span.column : span.to;
-		return columns.includes(from) && columns.includes(to) ? from : undefined;
-	}
 	const root = path.split('.')[0];
 	return path.includes('.') && columns.includes(root) ? root : undefined;
 }
 
 /**
- * Describes a addedColumn through a list: `lineItems[].name` joins the items' names, `lineItems[].total:sum`
- * adds up their totals, `lineItems[]:count` counts them. The list may sit deeper
- * (`order.lines[].sku`), and the field too (`lines[].product.name`).
+ * Describes a column of a list's items' field, joined: `lineItems[].name`. The list may sit deeper
+ * (`order.lines[].sku`), and the field too (`lines[].product.name`). What a formula works out from a
+ * list (its total, its count) is a formula's: added-formulas.ts.
  */
 export interface ListPath {
 	/** Gives the path to the list, from the row. */
 	list: string[];
-	/** Gives the path to the field in each item; empty for a count. */
+	/** Gives the path to the field in each item. */
 	field: string[];
-	/** Picks what to compute; `span` is from the earliest date in the items to the latest, in milliseconds. */
-	of: 'list' | 'sum' | 'count' | 'span';
 }
 
-const LIST_PATH = /^([^[\]:]+)\[\](?:\.([^[\]:]+))?(?::(sum|count|span))?$/;
+const LIST_PATH = /^([^[\]:]+)\[\]\.([^[\]:]+)$/;
 
 export function listPathOf(path: string): ListPath | undefined {
 	const m = LIST_PATH.exec(path);
 	if (!m) return undefined;
-	const [, list, field, agg] = m;
-	if (agg === 'count')
-		return field
-			? undefined
-			: {
-					list: list.split('.'),
-					field: [],
-					of: 'count'
-				};
-	if (!field) return undefined;
-	return {
-		list: list.split('.'),
-		field: field.split('.'),
-		of: agg === 'sum' || agg === 'span' ? agg : 'list'
-	};
+	return { list: m[1].split('.'), field: m[2].split('.') };
 }
 
-/**
- * Measures time between dates, in milliseconds: `at:since` is each row's time since the previous one in
- * time order (an event log's gaps, whatever the table is sorted by), `placedAt→deliveredAt`
- * the time from one column to another in the same row.
- */
-export type TimePath =
-	{ of: 'since'; column: string } | { of: 'between'; from: string; to: string };
-
-const ARROW = '→';
-
-export function timePathOf(path: string): TimePath | undefined {
-	if (path.endsWith(':since') && !path.includes('[]'))
-		return { of: 'since', column: path.slice(0, -':since'.length) };
-	const parts = path.split(ARROW);
-	if (parts.length === 2 && parts[0] && parts[1])
-		return {
-			of: 'between',
-			from: parts[0],
-			to: parts[1]
-		};
-}
-
-export const sinceKey = (column: string) => columnKey(`${column}:since`);
-export const betweenKey = (from: string, to: string) =>
-	columnKey(`${from}${ARROW}${to}`);
-
-/** Tells whether a derived column holds a time span in milliseconds, so it formats as a duration. */
-export function isDurationPath(path: string): boolean {
-	return !!timePathOf(path) || listPathOf(path)?.of === 'span';
-}
-
-export function timeLabel(
-	p: TimePath,
-	name: (key: string) => string
-): string {
-	return p.of === 'since'
-		? t('column.sincePrevious', { column: name(p.column) })
-		: `${name(p.from)} ${ARROW} ${name(p.to)}`;
-}
-
-const ms = (v: unknown) => toDate(v)?.getTime();
-
-/** Fills the time addedColumns into rows already copied for the other addedColumns. */
-function fillTimeColumns(
-	rows: Row[],
-	out: Row[],
-	paths: readonly (readonly [string, TimePath])[]
-) {
-	for (const [p, t] of paths) {
-		if (t.of === 'between') {
-			out.forEach((r, i) => {
-				const a = ms(rows[i].cells[t.from]);
-				const b = ms(rows[i].cells[t.to]);
-				r.cells[p] = a === undefined || b === undefined ? undefined : b - a;
-			});
-			continue;
-		}
-		// In time order, each row's gap to the one before; the earliest has none.
-		const order = rows
-			.map((r, i) => [i, ms(r.cells[t.column])] as const)
-			.filter((x): x is readonly [number, number] => x[1] !== undefined)
-			.sort((a, b) => a[1] - b[1]);
-		for (const r of out) r.cells[p] = undefined;
-		for (let k = 1; k < order.length; k++)
-			out[order[k][0]].cells[p] = order[k][1] - order[k - 1][1];
-	}
-}
-
-/** Builds a list addedColumn's heading: `Line Items · Name`, `Line Items · Σ Total`, `Line Items · Count`. */
-export function listLabel(
-	p: ListPath,
-	name: (key: string) => string
-): string {
-	const list = name(p.list.at(-1)!);
-	if (p.of === 'count') return t('column.listCount', { list });
-	const field = p.field.map(name).join(' · ');
-	if (p.of === 'span') return t('column.listSpan', { list, field });
-	return `${list} · ${p.of === 'sum' ? `Σ ${field}` : field}`;
+/** Builds a list addedColumn's heading: `Line Items · Name`. */
+export function listLabel(p: ListPath, name: (key: string) => string): string {
+	return [p.list.at(-1)!, ...p.field].map(name).join(' · ');
 }
 
 /** Separates a list addedColumn's values so they read as a list and split back on ", ". */
 const LIST_SEPARATOR = ', ';
-
-/** Finds a single unambiguous currency on the row itself or one of its direct object fields (`payment.currency`). */
-function rowCurrency(cells: Record<string, unknown>): string | undefined {
-	const direct = currencyOf(cells);
-	if (direct) return direct;
-	const found = new Set<string>();
-	for (const v of Object.values(cells)) {
-		if (!isPlainObject(v)) continue;
-		const c = currencyOf(v);
-		if (c) found.add(c);
-		if (found.size > 1) return undefined;
-	}
-	return found.size === 1 ? [...found][0] : undefined;
-}
 
 /**
  * Picks the parent object for a list addedColumn's formatting: the items' own currency when they share
@@ -242,19 +128,8 @@ function listCell(
 ): { value: unknown; parent: unknown; items?: unknown[] } {
 	const items = valueAt(cells, p.list);
 	if (!Array.isArray(items)) return { value: undefined, parent: undefined };
-	if (p.of === 'count') return { value: items.length, parent: undefined };
 	const values = items.map((it) => valueAt(it, p.field));
 	const parent = listParent(cells, items, p.field.slice(0, -1));
-	if (p.of === 'span') {
-		const times = values.map(ms).filter((t) => t !== undefined);
-		if (times.length < 2) return { value: undefined, parent: undefined };
-		const { min, max } = extent(times)!;
-		return { value: max - min, parent: undefined };
-	}
-	if (p.of === 'sum') {
-		// The decimals as written, amounts written as text too, as a column's total (exactSum).
-		return { value: sumOfAmounts(values), parent };
-	}
 	const shown = values.filter((v) => !isEmpty(v));
 	return {
 		value: shown.length ? shown.map(String).join(LIST_SEPARATOR) : undefined,
@@ -264,44 +139,26 @@ function listCell(
 }
 
 /**
- * Lists what a column of lists can lend the table: each primitive field of its items as a joined list,
- * numeric ones also as a sum, and the item count. Sampled from the first rows.
+ * Lists the fields a column of lists can lend the table, each a column of the items' values joined.
+ * Sampled from the first rows. Its totals, counts and spans are formulas (added-formulas.ts).
  */
 export function listPaths(
 	rows: Row[],
 	column: string,
 	limit = 30
 ): ColumnKey[] {
-	// Per field: whether every value seen is an amount (a number, or digits in a string), and whether every one is a date string.
-	const fields = new Map<string, { numeric: boolean; date: boolean }>();
-	let lists = 0;
+	const fields = new Set<string>();
 	for (const r of rows.slice(0, 200)) {
 		const items = r.cells[column];
 		if (!Array.isArray(items)) continue;
-		lists++;
 		for (const it of items.slice(0, 20)) {
 			if (!isPlainObject(it)) continue;
-			for (const [k, v] of Object.entries(it)) {
-				if (v !== null && typeof v === 'object') continue;
-				const seen = fields.get(k) ?? { numeric: true, date: true };
-				if (v !== null) {
-					seen.numeric &&= amountOf(v) !== undefined;
-					seen.date &&= typeof v === 'string' && !!toDate(v);
-				}
-				fields.set(k, seen);
-			}
+			for (const [k, v] of Object.entries(it))
+				if (v === null || typeof v !== 'object') fields.add(k);
 		}
 		if (fields.size >= limit) break;
 	}
-	if (!lists || !fields.size) return [];
-	const out: string[] = [];
-	for (const [k, { numeric, date }] of fields) {
-		out.push(`${column}[].${k}`);
-		if (numeric) out.push(`${column}[].${k}:sum`);
-		if (date) out.push(`${column}[].${k}:span`);
-	}
-	out.push(`${column}[]:count`);
-	return out.slice(0, limit).map(columnKey);
+	return [...fields].slice(0, limit).map((k) => columnKey(`${column}[].${k}`));
 }
 
 /**
@@ -330,14 +187,7 @@ export function fillAddedColumns(
 			parents,
 			items
 		};
-	// Time spans between rows need all of them at once, so they're filled in afterwards.
-	const times = missing.flatMap((p) => {
-		const t = timePathOf(p);
-		return t ? [[p, t] as const] : [];
-	});
-	const split = missing
-		.filter((p) => !timePathOf(p))
-		.map((p) => [p, p.split('.'), listPathOf(p)] as const);
+	const split = missing.map((p) => [p, p.split('.'), listPathOf(p)] as const);
 	const out = rows.map((r) => {
 		const cells = { ...r.cells };
 		const map = new Map<string, unknown>();
@@ -346,8 +196,7 @@ export function fillAddedColumns(
 			if (list) {
 				const listed = listCell(r.cells, list);
 				cells[p] = listed.value;
-				if (isPlainObject(listed.parent))
-					map.set(p, listed.parent);
+				if (isPlainObject(listed.parent)) map.set(p, listed.parent);
 				if (listed.items) lists.set(p, listed.items);
 				continue;
 			}
@@ -360,7 +209,6 @@ export function fillAddedColumns(
 		if (lists.size) items.set(r.key, lists);
 		return { key: r.key, cells };
 	});
-	fillTimeColumns(rows, out, times);
 	return {
 		rows: out,
 		parents,
@@ -379,7 +227,9 @@ export function addedColumnsFromOptions(
 ): ColumnKey[] {
 	return [...new Set([...(fieldOptions?.columns ?? []), ...extra])]
 		.map(columnKey)
-		.filter((p) => p !== REST && !base.includes(p) && addedColumnSource(p, base));
+		.filter(
+			(p) => p !== REST && !base.includes(p) && addedColumnSource(p, base)
+		);
 }
 
 /** Orders the source columns with each addedColumn right after its root column. */

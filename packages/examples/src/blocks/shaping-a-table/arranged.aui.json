@@ -3,9 +3,11 @@
 		"columns": [
 			"...",
 			"customer.name",
-			"customer.email",
-			"lineItems[].total:sum"
-		]
+			"customer.email"
+		],
+		"compute": {
+			"Subtotal": "sum(lineItems[].total)"
+		}
 	},
 	"$[].orderNumber": {
 		"pinned": "start"

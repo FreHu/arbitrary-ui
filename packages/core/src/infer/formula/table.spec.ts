@@ -84,6 +84,21 @@ describe('computeColumns', () => {
 		]);
 	});
 
+	it('reads epoch numbers named as a moment as moments, and fails only the items since() can’t order', () => {
+		const run = computeColumns(
+			rows(
+				{ time: 1_793_091_701_000 },
+				{ time: 1_793_091_704_000 },
+				{ time: 'soon' }
+			),
+			['time'],
+			{ gap: 'since(time)' },
+			none
+		);
+		expect(run.rows.map((r) => r.cells.gap)).toEqual([null, 3000, null]);
+		expect(run.problems).toMatchObject([{ name: 'gap', failed: 1 }]);
+	});
+
 	it('says which day today() stood for', () => {
 		const run = computeColumns(
 			rows({ due: '2026-12-01' }),
