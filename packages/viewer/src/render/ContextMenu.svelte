@@ -110,7 +110,7 @@
 			class="menu-item item"
 			style:--depth={depth}
 		>
-			{#if item.checked !== undefined}
+			{#if item.checked !== undefined || item.aligned}
 				<span
 					class="check"
 					aria-hidden="true"

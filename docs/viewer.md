@@ -31,9 +31,12 @@ A list of objects becomes a table you can sort, filter, search, group, total and
 
 - pin, resize, hide and reorder columns, from the side panel beside the table (below it where the window is narrow)
 - show nested fields as columns
+- add a column worked out by a formula
 - show items as cards or as the file's own text
 
 Large tables are split into pages.
+
+**New column** in a column's right-click menu lists what the column can add: its nested fields, and formulas to start from, such as a text's first word or a date's year. **Add a column with a formula…** in the table's **…** menu starts from nothing. The formula box suggests the table's fields and the functions that fit as you type, and says what's wrong with a fix where it knows one; under it, what the formula gives for the first items. A computed column's menu opens its formula again, to change or remove it. What went wrong with a formula shows as a chip above the table, which opens it. **Save view** writes the formulas as the aui file's `compute` option ([customizing.md](customizing.md)).
 
 A column's footer can total it, or say how its values spread: the median, the standard deviation, the range or a percentile. A money column whose items use different currencies gets one total per currency, in the footer and in each group's row. Its histogram and its grouped charts are split by currency too. A percentile with too few values shows none, and says how many it needs.
 

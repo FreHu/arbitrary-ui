@@ -8,6 +8,9 @@ import type {
 import type { MessageArgs } from '@arbitrary-ui/core/i18n/message-args';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import type { FormulaNote } from '@arbitrary-ui/core/infer/formula/check';
+import type { FormulaError } from '@arbitrary-ui/core/infer/formula/compile';
+import type { FormulaProblem } from '@arbitrary-ui/core/infer/formula/table';
+import type { FormulaFault } from '@arbitrary-ui/core/infer/formula/values';
 
 /** Names the message of each mistake that needs no values. */
 const PLAIN: Partial<Record<SyntaxCode, PlainKey>> = {
@@ -85,6 +88,68 @@ export function noteText(n: FormulaNote, locale?: string): string {
 		case 'unsafe_pattern':
 			return t('formula.unsafePattern');
 	}
+}
+
+/** Says why a formula failed for an item. */
+export function faultText(f: FormulaFault): string {
+	const d = f.detail;
+	switch (f.code) {
+		case 'different_currencies':
+			return t('formula.differentCurrencies', { left: d.left, right: d.right });
+		case 'not_whole_days':
+			return t('formula.wholeDays');
+		case 'too_large':
+			return t('formula.tooLarge');
+		case 'divide_by_zero':
+			return t('formula.divideByZero');
+		case 'not_a_list':
+			return t('formula.notAList');
+		case 'join_text':
+			return t('formula.joinText', { kind: d.found as JoinKind });
+		case 'list_needs_brackets':
+			return t('formula.listNeedsBrackets', { name: d.name ?? '' });
+		case 'not_a_condition':
+			return t('formula.notCondition', { kind: d.found as ConditionKind });
+		case 'moment_and_day':
+			return t('formula.momentAndDay');
+		case 'wrong_kinds':
+		case 'bad_date':
+			return t('formula.wrongKinds', { op: d.op ?? '' });
+	}
+}
+
+/** Says why a formula can't run at all: a mistake in its text, or what compiling refused. */
+export function errorText(
+	e: FormulaError | { code: 'column_exists' },
+	name: string
+): string {
+	switch (e.code) {
+		case 'syntax':
+			return 'problem' in e && e.problem ? syntaxText(e.problem) : '';
+		case 'column_exists':
+			return t('formula.columnExists', { name });
+		default:
+			return noteText({
+				code: e.code,
+				start: 0,
+				end: 0,
+				detail: 'name' in e && e.name ? { name: e.name } : {}
+			});
+	}
+}
+
+/** Words what went wrong with a column's formula, for its chip above the table; empty when nothing did. */
+export function problemText(p: FormulaProblem, what: string): string {
+	if (p.error)
+		return t('formula.problem', { what, message: errorText(p.error, p.name) });
+	if (p.stopped) return t('formula.stopped', { what });
+	if (!p.example) return '';
+	return t('formula.problemItems', {
+		what,
+		message: faultText(p.example.fault),
+		n: String(p.failed),
+		count: p.failed
+	});
 }
 
 type Kind = MessageArgs['formula.kind']['kind'];

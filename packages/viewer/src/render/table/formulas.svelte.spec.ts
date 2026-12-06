@@ -1,7 +1,10 @@
 // A table's `compute` option adds a column per formula, formatted by what the formula gives.
 import { describe, expect, it } from 'vitest';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
-import { heading, show, table } from '../table-testing';
+import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { heading, openHeadingMenu, show, table } from '../table-testing';
 
 const orders = [
 	{ id: 1, price: 2.5, qty: 4, placed: '2026-12-01', delivered: '2026-12-05' },
@@ -34,5 +37,53 @@ describe('computed columns', () => {
 		await show(orders, options({ broken: 'price *', fine: 'qty + 1' }));
 		await expect.poll(() => cells('fine')).toEqual(['5', '2']);
 		expect(cells('broken')).toEqual([]);
+	});
+});
+
+describe('writing a formula on the page', () => {
+	it('starts a new column from a column’s menu, and Save view writes it into the aui file', async () => {
+		let edits: AuiEdit[] = [];
+		await show(orders, {}, undefined, { onviewedits: (e) => (edits = e) });
+		await openHeadingMenu('Price');
+		await page
+			.getByRole('menuitem', { name: t('formula.newColumn'), exact: true })
+			.click();
+		await page.getByRole('menuitem', { name: t('formula.startTimes') }).click();
+		const dialog = page.getByRole('dialog', { name: t('formula.columnTitle') });
+		await expect.element(dialog).toBeVisible();
+		await expect.element(dialog.getByRole('combobox')).toHaveValue('price * ');
+		await userEvent.keyboard('qty');
+		await expect
+			.element(
+				dialog.getByText(t('formula.gives', { values: '10.00 · 10.00' }))
+			)
+			.toBeVisible();
+		// Esc closes the suggestions only; Enter then keeps the formula.
+		await userEvent.keyboard('{Escape}');
+		await expect.element(dialog).toBeVisible();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => cells('Price multiplied'))
+			.toEqual(['10.00', '10.00']);
+		expect(edits).toContainEqual({
+			pattern: '$',
+			option: 'compute',
+			value: { 'Price multiplied': 'price * qty' }
+		});
+	});
+
+	it('says what went wrong above the table, and its chip opens the formula to fix it', async () => {
+		await show(orders, options({ label: "id + '-' + qty" }));
+		const chip = page.getByRole('button', { name: new RegExp(`^Label: `) });
+		await expect.element(chip).toBeVisible();
+		await chip.click();
+		const dialog = page.getByRole('dialog', {
+			name: t('formula.editTitle', { name: 'Label' })
+		});
+		await expect
+			.element(dialog.getByRole('combobox'))
+			.toHaveValue("id + '-' + qty");
+		await dialog.getByRole('button', { name: t('formula.remove') }).click();
+		await expect.element(chip).not.toBeInTheDocument();
 	});
 });

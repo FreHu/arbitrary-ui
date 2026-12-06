@@ -4,6 +4,7 @@
  * and the callbacks that change it, and puts the sections of table-menu.ts together; nothing here
  * reads the table itself.
  */
+import IconSquareFunction from '~icons/lucide/square-function';
 import IconBraces from '~icons/lucide/braces';
 import IconChevronsDownUp from '~icons/lucide/chevrons-down-up';
 import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
@@ -34,7 +35,7 @@ import type { FieldKind } from '../field-kinds';
 import type { CellFilterLine } from './filters.svelte';
 import type { MenuItem } from '../menu';
 import {
-	addColumnItems,
+	newColumnItems,
 	colorItem,
 	columnHeaderActions,
 	columnItem,
@@ -105,6 +106,8 @@ export function columnSections(o: {
 	objectLists: () => boolean;
 	/** Removes the column, added from the menu; unset for the data's own. */
 	remove?: () => void;
+	/** Opens the formula of a computed column; unset for any other. */
+	formula?: () => void;
 	sort: {
 		dir: SortDir | undefined;
 		/** Names the column the rows are sorted by first, if any. */
@@ -145,6 +148,15 @@ export function columnSections(o: {
 		remove: o.remove
 	});
 	const items: MenuItem[] = [
+		...(o.formula
+			? [
+					{
+						label: t('formula.editColumn'),
+						icon: IconSquareFunction,
+						onclick: o.formula
+					}
+				]
+			: []),
 		...(columnActions ? [columnActions] : []),
 		sortItem({
 			dir: o.sort.dir,
@@ -204,7 +216,9 @@ export function columnMenuItems(o: {
 		sections: MenuItem[];
 		openSettings: () => void;
 		notes: MenuItem[];
-		addable: Parameters<typeof addColumnItems>[0];
+		addable: Parameters<typeof newColumnItems>[0];
+		/** Holds the formulas to start a new column from, and what opens one; unset where none can be added. */
+		formulas?: Parameters<typeof newColumnItems>[1];
 	};
 	/** Holds the right-clicked cell's value; undefined on a heading. */
 	cell: unknown;
@@ -216,6 +230,8 @@ export function columnMenuItems(o: {
 	};
 	code?: () => void;
 	toolbar: boolean;
+	/** Opens the formula box on a new column; unset where the table has no items of the data. Here only without a toolbar. */
+	formula?: () => void;
 	rows: Parameters<typeof rowsItem>[0];
 	columns: () => MenuItem[];
 }): MenuItem[] {
@@ -266,10 +282,11 @@ export function columnMenuItems(o: {
 		items.push(
 			...(o.code ? [{ label: t('menu.showAsCode'), onclick: o.code }] : []),
 			rowsItem(o.rows),
+			...(o.formula ? [formulaItem(o.formula)] : []),
 			{ separator: true },
 			...o.columns()
 		);
-	if (h) items.push(...addColumnItems(h.addable));
+	if (h) items.push(...newColumnItems(h.addable, h.formulas));
 	return items;
 }
 
@@ -326,6 +343,8 @@ export function moreItems(
 		toggleSummarizing: () => void;
 		maximized: boolean;
 		setMaximized: (on: boolean) => void;
+		/** Opens the formula box on a new column; unset where the table has no items of the data. */
+		formula?: () => void;
 	}
 ): MenuItem[] {
 	// Each item has the check slot, Select items' alone ever marked: their icons line up.
@@ -358,6 +377,7 @@ export function moreItems(
 				]
 			: []),
 		...code,
+		...(o.formula ? [formulaItem(o.formula)] : []),
 		{
 			label: o.maximized ? t('table.restoreSize') : t('common.maximize'),
 			icon: o.maximized ? IconMinimize : IconMaximize,
@@ -367,6 +387,14 @@ export function moreItems(
 		}
 	];
 }
+
+/** Builds the item that opens the formula box on a new column. */
+const formulaItem = (open: () => void): MenuItem => ({
+	label: t('formula.addColumn'),
+	icon: IconSquareFunction,
+	checked: false,
+	onclick: open
+});
 
 /** Lists a group line's menu: the host's commands on it, then opening or closing all below it. */
 export function groupItems(

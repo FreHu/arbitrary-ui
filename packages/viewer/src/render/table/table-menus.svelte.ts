@@ -58,6 +58,8 @@ import {
 	type SidePanel
 } from '../side-panel.svelte';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import { FormulaEditing } from './formula-editing.svelte';
+import { formulaStarts, type FormulaStart } from './formula-starts';
 import type { RowSelection } from './selection.svelte';
 import type { TableChartState } from './table-charts.svelte';
 import type { PinSide } from './table-columns';
@@ -108,6 +110,12 @@ export interface TableMenusHost {
 }
 
 /** Holds where a table's menu is open and what it was opened on. */
+/** Describes a chip above the table saying what went wrong with a formula: its words, and what a click opens. */
+export interface FormulaProblemChip {
+	text: string;
+	open: (e: MouseEvent) => void;
+}
+
 export interface TableMenu {
 	x: number;
 	y: number;
@@ -157,6 +165,8 @@ export class TableMenus {
 	/** Holds the column whose heading shows as a field to rename it. */
 	renaming = $state<ColumnKey>();
 
+	/** Holds the formula box: a new column's formula, or a computed column's. */
+	readonly formulas: FormulaEditing;
 	/** Holds the viewer's side panel, which this table shows its columns and settings in. */
 	readonly #panel: SidePanel;
 
@@ -165,6 +175,7 @@ export class TableMenus {
 
 	constructor(host: TableMenusHost) {
 		this.#host = host;
+		this.formulas = new FormulaEditing(host.columns, host.settings);
 		this.#panel = sidePanel();
 		const cm = host.columns;
 		this.panelSource = {
@@ -237,6 +248,36 @@ export class TableMenus {
 		else cm.userHidden.set(c, !cm.isHidden(c));
 	}
 
+	/** Gives what removes a column the reader added: one from inside a field, or a computed one. */
+	#removerOf(column: ColumnKey): (() => void) | undefined {
+		const cm = this.#host.columns;
+		if (cm.readerAddedColumns.includes(column))
+			return () => cm.removeAddedColumn(column);
+		if (cm.computed?.kinds.has(column)) return () => cm.removeFormula(column);
+		return undefined;
+	}
+
+	/** Opens the formula box where the menu was, on a new column's formula, or `name`'s. */
+	#openFormula(name?: string) {
+		const at = this.menu ?? { x: 0, y: 0 };
+		this.formulas.open({ x: at.x, y: at.y, name });
+	}
+
+	/**
+	 * Lists what went wrong with the table's formulas for the chips above it, each opening its formula
+	 * below the chip: a formula the data no longer fits may have no column left to open it from.
+	 */
+	formulaProblems(): FormulaProblemChip[] {
+		return this.#host.rows.formulaProblems.map((p) => ({
+			text: p.text,
+			open: (e: MouseEvent) =>
+				this.formulas.open({
+					...below(e.currentTarget as HTMLElement),
+					name: p.name
+				})
+		}));
+	}
+
 	/**
 	 * Names the field this table's items are told apart by, which notes on them are kept by: the one
 	 * comparing matches them by, else the best key the rows have. None in a pivot or a group's table,
@@ -279,7 +320,8 @@ export class TableMenus {
 				summarizing: h.summarizing(),
 				toggleSummarizing: h.toggleSummarizing,
 				maximized: h.maximized(),
-				setMaximized: h.setMaximized
+				setMaximized: h.setMaximized,
+				formula: h.groupable() ? () => this.#openFormula() : undefined
 			});
 		if (menu.copyAs) return h.copyAsItems();
 		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.
@@ -675,6 +717,7 @@ export class TableMenus {
 				maximized: h.maximized(),
 				onmaximized: () => h.setMaximized(!h.maximized())
 			},
+			formula: h.groupable() ? () => this.#openFormula() : undefined,
 			columns: () => this.#columnList()
 		});
 	}
@@ -711,7 +754,22 @@ export class TableMenus {
 			sections: this.#sectionsOf(column, facts),
 			openSettings: () => this.openPanel(column, row),
 			notes: this.#rowNotes(column, row),
-			addable: cm.addableFields(column)
+			addable: cm.addableFields(column),
+			// Only where the rows are the data's items: a group's or a summary's take no formulas.
+			formulas: h.groupable()
+				? {
+						starts: formulaStarts(
+							column,
+							cm.labelOf(column),
+							facts.kind,
+							cm.rows.find((r) => r.cells[column] != null)?.cells[column]
+						),
+						open: (start: FormulaStart) => {
+							const at = this.menu ?? { x: 0, y: 0 };
+							this.formulas.open({ x: at.x, y: at.y, start });
+						}
+					}
+				: undefined
 		};
 	}
 
@@ -755,8 +813,9 @@ export class TableMenus {
 			charts: h.charts,
 			split: split && (() => split(column)),
 			objectLists: () => this.#holdsObjectLists(column),
-			remove: cm.readerAddedColumns.includes(column)
-				? () => cm.removeAddedColumn(column)
+			remove: this.#removerOf(column),
+			formula: cm.computed?.kinds.has(column)
+				? () => this.#openFormula(column)
 				: undefined,
 			sort: {
 				dir: rv.sortKeys.find((k) => k.column === column)?.dir,

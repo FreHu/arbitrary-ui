@@ -134,10 +134,11 @@
 					.filter(Boolean)
 					.join('\n') || undefined}
 			>
-				{#if cm.addedColumns.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c)}
-					<!-- Not in the data as such: added from inside a field, calculated, or converted. -->
+				{#if cm.addedColumns.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c) || cm.computed?.kinds.has(c)}
+					<!-- Not in the data as such: added from inside a field, calculated, converted, or a formula's. -->
 					{@const Mark =
 						cm.convertedFrom.has(c)
+						|| cm.computed?.kinds.has(c)
 						|| calculated?.includes(c)
 						|| listPathOf(c)
 						|| timePathOf(c)

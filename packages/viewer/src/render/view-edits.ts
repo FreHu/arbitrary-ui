@@ -219,6 +219,13 @@ export function tableViewEdits(
 			columnsOption(cm, fieldOptions),
 			fieldOptions?.columns
 		),
+		// The formulas the table works out, once the reader wrote, changed or removed one.
+		...edit(
+			path,
+			'compute',
+			cm.userCompute.size ? (cm.compute ?? null) : undefined,
+			fieldOptions?.compute
+		),
 		...own.flatMap((c) => {
 			const at = [...path, EACH, c];
 			const h = cm.columnOptions.get(c);

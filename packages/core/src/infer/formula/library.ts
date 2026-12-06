@@ -206,6 +206,9 @@ export const LIBRARY: Record<string, Impl> = {
 	replace: onText('replace', (s, [find, by]) =>
 		s.replaceAll(textArg('replace', find), textArg('replace', by))
 	),
+	split: onText('split', (s, [separator]) =>
+		s.split(textArg('split', separator))
+	),
 	matches: onText('matches', (s, [p]) =>
 		pattern(textArg('matches', p)).test(s)
 	),

@@ -138,6 +138,10 @@ describe('text', () => {
 	});
 
 	it('tidies text and matches a pattern written in the formula', () => {
+		expect(run("split(email, '@')[1]", { email: 'ann@example.com' })).toBe(
+			'example.com'
+		);
+		expect(run("name.split(' ')[0]", { name: 'Ann Berg' })).toBe('Ann');
 		expect(run("name.trim().replace('a', 'o')", { name: ' banana ' })).toBe(
 			'bonono'
 		);

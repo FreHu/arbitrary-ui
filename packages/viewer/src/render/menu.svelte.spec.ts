@@ -357,8 +357,11 @@ describe('the column menu', () => {
 			}
 		]);
 		const lines = await openMenu('Data');
-		expect(lines.join('\n')).toContain(`» ${t('menu.showAsColumns')}`);
-		expect(lines).toContain('Message');
+		expect(lines.join('\n')).toContain(t('formula.newColumn'));
+		await page
+			.getByRole('menuitem', { name: t('formula.newColumn'), exact: true })
+			.click();
+		expect(menuLines()).toContain('Message');
 		await page.getByRole('menuitem', { name: 'Message', exact: true }).click();
 		expect(menuLines()).toContain('Content');
 		await page.getByRole('menuitem', { name: 'Content', exact: true }).click();

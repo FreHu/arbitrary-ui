@@ -268,6 +268,9 @@ describe('the view as edits to the options', () => {
 		await show(nested, {}, undefined, { onviewedits: (e) => (edits = e) });
 		const th = heading('Customer');
 		rightClick(th);
+		await page
+			.getByRole('menuitem', { name: t('formula.newColumn'), exact: true })
+			.click();
 		await page.getByRole('menuitemcheckbox', { name: 'Tier' }).click();
 		// The grip on Status's edge, dragged 80 px wider.
 		const grip = heading('Status').querySelector<HTMLElement>('.au-resize')!;

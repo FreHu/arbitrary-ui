@@ -494,6 +494,7 @@
 			|| sel.on
 			|| maximized
 			|| cm.hiddenCount > 0
+			|| rv.formulaProblems.length > 0
 	);
 
 	/**
@@ -627,6 +628,8 @@
 
 	/** Says why a column isn't in the data as such: converted, calculated, or added from inside a field. */
 	function derivedNote(c: ColumnKey): string | undefined {
+		const formula = cm.computed?.kinds.has(c) && cm.compute?.[c];
+		if (formula) return t('formula.computedHere', { formula });
 		if (cm.convertedFrom.has(c))
 			return t('table.convertedHere', {
 				source: labelOf(cm.convertedFrom.get(c) as ColumnKey)
@@ -1087,6 +1090,7 @@
 				describe={(c, f) => filters.describe(c, f)}
 				onopen={openFilterUnder}
 				onremove={removeFilter}
+				problems={menus.formulaProblems()}
 			/>
 		</GroupedTable>
 	{:else if summarizing}
@@ -1447,7 +1451,7 @@
 
 	<!-- Inside the block, so they move with it when it's maximized and open above the overlay. -->
 	<!-- Made only while one is open: a table nested in a cell pays nothing for its popups until then. -->
-	{#if menus.menu || menus.noteEditing || filters.popup}
+	{#if menus.menu || menus.noteEditing || menus.formulas.box || filters.popup}
 		<TablePopups
 			{menus}
 			{filters}
@@ -1455,6 +1459,7 @@
 			formatted={(c, v) => cm.formatted(c, v).text}
 			{mixedMoney}
 			edgeText={distributionEdge}
+			locale={s.format.locale}
 			onfilter={(c, f) => {
 				filters.set(c, f);
 				rv.page = 0;

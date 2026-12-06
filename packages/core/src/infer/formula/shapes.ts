@@ -174,6 +174,7 @@ function callShape(node: Extract<Node, { type: 'call' }>, scope: Scope): Shape {
 	const gives = (given: Shape): Shape => {
 		if (f.gives === 'same') return given;
 		if (f.gives === 'item') return itemOf(given);
+		if (f.gives === 'texts') return { kind: 'list', of: { kind: 'text' } };
 		return { kind: f.gives };
 	};
 	if (list) return gives(first);

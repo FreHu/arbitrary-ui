@@ -588,7 +588,6 @@
 	"menu.detailField": "Zobraziť {field} pod riadkom",
 	"menu.detailTitle": "Zobraziť celé na vlastnom riadku pod každým riadkom, cez celú tabuľku",
 	"menu.detailOffTitle": "Zobraziť znova ako stĺpec",
-	"menu.showAsColumns": "Zobraziť ako stĺpce",
 	"menu.remove": "Odobrať",
 	"menu.scatter": "Bodový graf",
 	"menu.scatterTitle": "Každá položka ako bod: tento stĺpec vodorovne, iný číselný stĺpec zvislo",

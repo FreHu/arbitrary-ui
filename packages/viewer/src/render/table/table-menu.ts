@@ -3,6 +3,8 @@
  * shows and does, so table-menus.svelte.ts strings them together and the sections can be read (and tested)
  * without the table around them.
  */
+import type { FormulaStart } from './formula-starts';
+import IconSquareFunction from '~icons/lucide/square-function';
 import IconArrowDownWideNarrow from '~icons/lucide/arrow-down-wide-narrow';
 import IconArrowLeftToLine from '~icons/lucide/arrow-left-to-line';
 import IconArrowRightToLine from '~icons/lucide/arrow-right-to-line';
@@ -731,8 +733,33 @@ export function maskItem(o: {
 	};
 }
 
+/**
+ * Builds a column's New column accordion: the fields it can lend the table as columns of their
+ * own, ticked while shown, then the formulas to start one from, each opening the formula box. One
+ * list: each line's mark tells them apart (calculated, from a nested field, a formula).
+ */
+export function newColumnItems(
+	fields: Parameters<typeof addColumnItems>[0],
+	formulas?: { starts: FormulaStart[]; open: (start: FormulaStart) => void }
+): MenuItem[] {
+	const items: MenuItem[] = [
+		...addColumnItems(fields),
+		...(formulas?.starts ?? []).map((s): MenuItem => ({
+			label: s.label,
+			aligned: true,
+			mark: { icon: IconSquareFunction, label: t('formula.formula') },
+			onclick: () => formulas!.open(s)
+		}))
+	];
+	if (!items.length) return [];
+	return [
+		{ separator: true },
+		{ group: t('formula.newColumn'), key: 'new-column', items }
+	];
+}
+
 /** Lists the fields a column can lend the table as columns of their own, ticked while shown. */
-export function addColumnItems(
+function addColumnItems(
 	fields: {
 		label: string;
 		/** Lists the groups to open first, outermost first: Message, Content, then Text. */
@@ -801,11 +828,7 @@ export function addColumnItems(
 				};
 			return leaf(child.field);
 		});
-	return [
-		{ separator: true },
-		{ heading: t('menu.showAsColumns') },
-		...render(root, [])
-	];
+	return render(root, []);
 }
 
 /** Converts a money column by the rows' rate field; the rate's direction is the user's call. */

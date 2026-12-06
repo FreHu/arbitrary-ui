@@ -314,7 +314,12 @@
 			aria-invalid={!!problem}
 			aria-describedby={problem ? `${id}-problem` : undefined}
 			oninput={typed}
-			{onkeydown}
+			{@attach (el) => {
+				// On the box itself, not delegated to the root as Svelte does: Esc closing the list
+				// must stop before a popup around the box takes it as closing the popup.
+				el.addEventListener('keydown', onkeydown);
+				return () => el.removeEventListener('keydown', onkeydown);
+			}}
 			onclick={close}
 			onfocus={() => (focused = true)}
 			onblur={() => {

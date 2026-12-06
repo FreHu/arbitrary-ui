@@ -237,7 +237,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - Without `"..."`, the list is the only columns the table has. The others aren't in its column list either.
   - Only the first `"..."` counts, and a column you name twice shows once, where you first named it. `"…"` counts as `"..."` too, as some editors turn three dots into it. A field the data itself names `...` or `…` can't be listed: it shows among the rest.
   - A column can be worked out from others. One you list after `"..."` shows beside the column it comes from:
-    - `"customer.name"`: a nested field, as **Show as columns** in the right-click menu adds it.
+    - `"customer.name"`: a nested field, as **New column** in the right-click menu adds it.
     - `"lineItems[].sku"`: every item's field, joined in one cell. `"lineItems[].total:sum"` adds them up, and `"lineItems[]:count"` counts the items.
     - `"events[].at:span"`: the time from the earliest date in the list to the latest.
     - `"placedAt→deliveredAt"`: the time from one date to the other.

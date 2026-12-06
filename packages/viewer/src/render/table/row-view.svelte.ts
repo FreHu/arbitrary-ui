@@ -6,6 +6,7 @@ import {
 } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
+	columnKey,
 	isComparedColumn,
 	type ColumnKey,
 	type PivotKind,
@@ -41,6 +42,7 @@ import { filtersFromOptions, totalText } from './table-figures';
 import { Paged } from './paged.svelte';
 import { EXPAND_LEVELS } from '../expand-levels';
 import { toggleIn, type Total } from './table-view';
+import { problemText } from '../formula/formula-words';
 
 export interface TreeSource {
 	column: ColumnKey;
@@ -327,6 +329,19 @@ export class RowView {
 	stopSearch() {
 		this.#search.halt();
 	}
+
+	/** Lists what went wrong with the table's formulas, worded for the chips above it, each with its column's name. */
+	readonly formulaProblems = $derived.by(
+		(): { text: string; name: string }[] => {
+			const cm = this.#host.columns;
+			return (cm.computed?.problems ?? [])
+				.map((p) => ({
+					name: p.name,
+					text: problemText(p, cm.labelOf(columnKey(p.name)))
+				}))
+				.filter((p) => p.text);
+		}
+	);
 
 	/** Holds the rows matching the search, the filters and the differences toggle. */
 	readonly filtered = $derived.by(() =>

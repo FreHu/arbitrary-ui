@@ -6,6 +6,5 @@ import { error } from '@sveltejs/kit';
 export const prerender = true;
 
 export function load({ params }: { params: { lab: string } }) {
-	if (!import.meta.env.DEV || params.lab !== 'formula')
-		error(404, 'Not found');
+	if (!import.meta.env.DEV || params.lab !== 'formula') error(404, 'Not found');
 }

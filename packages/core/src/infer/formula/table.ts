@@ -176,3 +176,16 @@ export function computeColumns(
 	}
 	return { rows: out, columns: added, kinds, problems, ...(asOf && { asOf }) };
 }
+
+/** Counts each value of a column as written, for the formula box's note on a text that differs only in case. */
+export function valueCounts(
+	rows: readonly Row[],
+	column: string
+): Map<unknown, number> {
+	const counts = new Map<unknown, number>();
+	for (const r of rows) {
+		const v = r.cells[column];
+		counts.set(v, (counts.get(v) ?? 0) + 1);
+	}
+	return counts;
+}

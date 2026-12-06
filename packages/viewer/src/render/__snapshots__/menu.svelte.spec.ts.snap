@@ -25,16 +25,7 @@ exports[`the column menu > a list column offers its items’ fields, sums and co
   "  CSV",
   "  Download",
   "—",
-  "» Show as columns",
-  "SKU [Show SKU below the row]",
-  "Name [Show Name below the row]",
-  "Quantity [Show Quantity below the row]",
-  "Σ Quantity [Show Σ Quantity below the row]",
-  "Unit Price [Show Unit Price below the row]",
-  "Σ Unit Price [Show Σ Unit Price below the row]",
-  "Total [Show Total below the row]",
-  "Σ Total [Show Σ Total below the row]",
-  "Count of items [Show Count of items below the row]",
+  "New column",
 ]
 `;
 
@@ -62,12 +53,7 @@ exports[`the column menu > an object column offers its fields as columns 1`] = `
   "  CSV",
   "  Download",
   "—",
-  "» Show as columns",
-  "ID [Show ID below the row]",
-  "Name [Show Name below the row]",
-  "Email [Show Email below the row]",
-  "Tier [Show Tier below the row]",
-  "Address",
+  "New column",
 ]
 `;
 
@@ -96,7 +82,6 @@ exports[`the orders table > the column menu > a date column: date styles, time s
   "  CSV",
   "  Download",
   "—",
-  "» Show as columns",
-  "Time since previous [Show Time since previous below the row]",
+  "New column",
 ]
 `;

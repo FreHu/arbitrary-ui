@@ -12,14 +12,15 @@
 		parseFormula,
 		treeText
 	} from '@arbitrary-ui/core/infer/formula/syntax';
-	import { valueCounts } from './value-counts';
+	import { valueCounts } from '@arbitrary-ui/core/infer/formula/table';
 	import FormulaInput from '@arbitrary-ui/viewer/render/formula/FormulaInput.svelte';
 	import { compileFormula } from '@arbitrary-ui/core/infer/formula/compile';
 	import { computeColumn } from '@arbitrary-ui/core/infer/formula/run';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 
 	const row = shapeOfValues(orders) as RecordShape;
-	const valuesOf = valueCounts(orders);
+	const items = orders.map((cells, key) => ({ key, cells }));
+	const valuesOf = (field: string) => valueCounts(items, field);
 	let formula = $state('sum(lineItems[quantity > 1].total)');
 	const parsed = $derived(parseFormula(formula));
 
@@ -27,8 +28,7 @@
 	const results = $derived.by(() => {
 		const f = compileFormula(formula);
 		if ('error' in f) return [`can't run: ${f.error.code}`];
-		const items = orders.slice(0, 5).map((cells, key) => ({ key, cells }));
-		const run = computeColumn(items, f);
+		const run = computeColumn(items.slice(0, 5), f);
 		return run.values.map((v, i) => {
 			const e = run.errors.get(i);
 			return e ? `fails: ${e.code} ${stringify(e.detail)}` : stringify(v);

@@ -1414,12 +1414,9 @@ menu:
   detailTitle: 'Show in full on a line under each row, across the table'
   # Tooltip of that button while the column shows under each row: makes it a column again.
   detailOffTitle: 'Show as a column again'
-  # Icon button at the end of a field's line under showAsColumns: shows that field in full on a line
+  # Icon button at the end of a field's line in the New column list: shows that field in full on a line
   # under each row instead of as a column. {field} is the field's name.
   detailField: 'Show {field} below the row'
-  # Section heading in a column's menu above a list of nested fields; ticking one shows it as a
-  # column, and the button at the end of its line shows it below the rows.
-  showAsColumns: 'Show as columns'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
   remove: 'Remove'
@@ -2854,3 +2851,80 @@ formula:
   sinceInside: 'since() reads the item before, so it can’t be inside brackets'
   patternNotWritten: 'Write the pattern in the formula, in quotes'
   unsafePattern: 'This pattern could take too long on some values: avoid repeating a group that repeats'
+  # What went wrong with a formula, after the column it's for: "Total: No field is called “pric”".
+  # {what} is the column's heading, {message} one of the messages of this section.
+  problem: '{what}: {message}'
+  # As above, for a formula that failed for some items only. {n} counts the items.
+  problemItems: '{what}: {message} ({n} {count, plural, one {item} other {items}})'
+  # A formula that ran so long it was stopped. {what} as above.
+  stopped: '{what}: stopped, it took too long'
+  # Tooltip of a chip above a table saying what went wrong with a formula: a click opens it.
+  problemOpen: 'Change or remove the formula'
+  # A computed column named like a column the data already has. {name} is the name.
+  columnExists: 'The table already has a column named “{name}”'
+  # Why a formula failed for an item. {left} and {right} are currency codes, e.g. EUR.
+  differentCurrencies: '{left} and {right} are different currencies'
+  wholeDays: 'Only whole days can be added to a day'
+  tooLarge: 'A number is too large to calculate with exactly'
+  divideByZero: 'Division by zero'
+  # {found} is what the value was instead: a word such as text or number, as written by the program.
+  notAList: 'A list was needed here'
+  wrongKinds: 'These values can’t go together with {op}'
+  # Item in a table's … menu: opens a box to write a formula for a new column.
+  addColumn: 'Add a column with a formula…'
+  # Accordion in a column's right-click menu: every way to add a column from this one, the fields
+  # worked out from it and the formulas to start from.
+  newColumn: 'New column'
+  # Items in that accordion, after the fields: each opens the formula box with a formula written out
+  # for this column, to change or keep. The ellipsis says the box opens first.
+  startDomain: 'Domain…'
+  startFirstWord: 'First word…'
+  startContains: 'Contains…'
+  startJoined: 'Joined with another column…'
+  startTimes: 'Multiplied by…'
+  startRounded: 'Rounded…'
+  startYear: 'Year…'
+  startMonth: 'Month…'
+  startDaysToToday: 'Time until today…'
+  startTimeSince: 'Time since…'
+  startCount: 'Number of items…'
+  startNot: 'Opposite…'
+  # Last item in that accordion: the formula box with this column's name written in. {column} is
+  # its heading.
+  startCustom: 'Formula with {column}…'
+  # The name the box suggests for the new column, from one of the items above. {column} is the
+  # heading of the column it starts from, e.g. Email domain.
+  nameDomain: '{column} domain'
+  nameFirstWord: '{column} first word'
+  nameContains: '{column} contains'
+  nameJoined: '{column} joined'
+  nameTimes: '{column} multiplied'
+  nameRounded: '{column} rounded'
+  nameYear: '{column} year'
+  nameMonth: '{column} month'
+  nameDaysToToday: 'Time since {column}'
+  nameTimeSince: 'Time since {column}'
+  nameCount: 'Number of {column}'
+  nameNot: 'Not {column}'
+  # Item in a computed column's menu: opens its formula to change it.
+  editColumn: 'Edit the formula…'
+  # Title of the box where a new column's formula is written.
+  columnTitle: 'A column worked out by a formula'
+  # Title of the box where a computed column's formula is changed. {name} is the column's name.
+  editTitle: 'The formula of {name}'
+  # Label of the field for the new column's name.
+  name: 'Name'
+  # Label of the field for the formula, and the mark of a formula among the New column items.
+  formula: 'Formula'
+  # What a column's formula gives, under the field: its first values as shown, separated by ·.
+  gives: 'Gives {values}'
+  # Under the field when the column has no name.
+  nameNeeded: 'Give the column a name'
+  # The name a new column's box opens with, selected so typing replaces it. {n} counts up from 1
+  # to the first one no column has.
+  defaultName: 'New column {n}'
+  # Buttons of the box.
+  done: 'Done'
+  remove: 'Remove'
+  # Tooltip on a computed column's heading. {formula} as written, e.g. price * qty.
+  computedHere: 'Worked out by the formula {formula}, not in the data as a column'

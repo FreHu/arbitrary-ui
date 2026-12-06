@@ -321,6 +321,7 @@
 			describe={(c, f) => filters.describe(c, f)}
 			onopen={onfilteropen}
 			onremove={onfilterremove}
+			problems={menus.formulaProblems()}
 		/>
 		{@render noteText()}
 	</div>

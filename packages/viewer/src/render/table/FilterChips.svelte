@@ -3,22 +3,46 @@
 	import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { FormulaProblemChip } from './table-menus.svelte';
+	import { tooltip } from '../tooltip';
 
-	/** Shows the active filters as chips: click one to change it, ✕ to drop it. */
+	/**
+	 * Shows the active filters as chips: click one to change it, ✕ to drop it. What went wrong with
+	 * the table's formulas gets a chip each, which opens the formula.
+	 */
 	let {
 		filters,
 		labelOf,
 		describe,
 		onopen,
-		onremove
+		onremove,
+		problems = []
 	}: {
 		filters: ReadonlyMap<ColumnKey, ColumnFilter>;
 		labelOf: (c: ColumnKey) => string;
 		describe: (c: ColumnKey, f: ColumnFilter) => string;
 		onopen: (e: MouseEvent, c: ColumnKey) => void;
 		onremove: (c: ColumnKey) => void;
+		/** Lists what went wrong with the table's formulas, worded, each with what opens its formula. */
+		problems?: FormulaProblemChip[];
 	} = $props();
 </script>
+
+{#each problems as problem (problem.text)}
+	<!-- Opens the formula it is about: one the data no longer fits may have no column left to open it from. -->
+	<span
+		class="chip problem"
+		role="status"
+	>
+		<button
+			class="open"
+			use:tooltip={t('formula.problemOpen')}
+			onclick={problem.open}
+		>
+			{problem.text}
+		</button>
+	</span>
+{/each}
 
 {#each filters as [c, f] (c)}
 	<span class="chip">
@@ -62,6 +86,14 @@
 			min-width: 0;
 			padding: 0.25rem 0.25rem 0.25rem 0.5rem;
 			text-align: start;
+		}
+		.problem {
+			border-color: var(--color-warn-line);
+			background-color: var(--color-warn-soft);
+			color: var(--color-warn-ink);
+			& .open {
+				padding-right: 0.5rem;
+			}
 		}
 		.remove {
 			padding: 0.25rem 0.375rem;

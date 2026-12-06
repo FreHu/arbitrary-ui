@@ -16,8 +16,8 @@ export type ScalarKind =
 /** Names what a function's first value may be: `date` is a day or a moment, `value` anything. */
 export type Takes = 'text' | 'number' | 'date' | 'money' | 'list' | 'value';
 
-/** Names what a function gives: a kind, the kind it was given (`same`), or a list's item kind (`item`). */
-export type Gives = ScalarKind | 'same' | 'item';
+/** Names what a function gives: a kind, the kind it was given (`same`), a list's item kind (`item`), or a list of texts (`texts`). */
+export type Gives = ScalarKind | 'same' | 'item' | 'texts';
 
 export interface FormulaFunction {
 	name: string;
@@ -56,6 +56,7 @@ export const FUNCTIONS: readonly FormulaFunction[] = [
 	fn('startsWith', 'text', TEXT, 'boolean', ['start']),
 	fn('endsWith', 'text', TEXT, 'boolean', ['end']),
 	fn('replace', 'text', TEXT, 'text', ['find', 'with']),
+	fn('split', 'text', TEXT, 'texts', ['separator']),
 	fn('matches', 'text', TEXT, 'boolean', ['pattern']),
 	fn('string', 'text', ['value'], 'text'),
 	fn('round', 'number', NUMBER, 'same', ['decimals'], { optional: 1 }),

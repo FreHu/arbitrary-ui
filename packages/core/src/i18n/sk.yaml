@@ -1421,16 +1421,13 @@ menu:
   # Icon button at the top of a column's menu, beside the pins: shows the column in full on a line under
   # each row instead of in a column. Its name, read by screen readers.
   detail: 'Zobraziť pod riadkom'
-  # Icon button at the end of a field's line under showAsColumns: shows that field in full on a line
+  # Icon button at the end of a field's line in the New column list: shows that field in full on a line
   # under each row instead of as a column. {field} is the field's name.
   detailField: 'Zobraziť {field} pod riadkom'
   # Tooltip of that button while the column is still a column.
   detailTitle: 'Zobraziť celé na vlastnom riadku pod každým riadkom, cez celú tabuľku'
   # Tooltip of that button while the column shows under each row: makes it a column again.
   detailOffTitle: 'Zobraziť znova ako stĺpec'
-  # Section heading in a column's menu above a list of nested fields; ticking one pulls it up as a
-  # column, and the button at the end of its line pulls it up below the rows.
-  showAsColumns: 'Zobraziť ako stĺpce'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
   remove: 'Odobrať'
