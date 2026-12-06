@@ -1,5 +1,9 @@
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { Combined, InputFile } from '@arbitrary-ui/core/input/combine';
+import {
+	documentPath,
+	sourceAt
+} from '@arbitrary-ui/core/input/combined-source';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 
 /**
@@ -16,19 +20,15 @@ export interface ShowInSourceDetail {
 
 /**
  * Says where a value of files compared is: the file a path of the document they make leads into,
- * and the path in it; else (a row of a comparison, in every file) the path alone. Never a range: the
- * text they make together is the tag's, not the page's.
+ * and the path in it (core's sourceAt); else (a row of a comparison, in every file) the path alone.
+ * Never a range: the text they make together is the tag's, not the page's.
  */
 export function inFile(
 	path: Path,
 	files: { input: readonly InputFile[]; combined: Combined }
 ): ShowInSourceDetail {
-	for (const s of files.combined.sources) {
-		const file = files.input[s.index].name;
-		if (s.key === undefined) return { path, file };
-		if (String(path[0]) === s.key) return { path: path.slice(1), file };
-	}
-	return { path };
+	const hit = sourceAt(files.combined, files.input, path);
+	return hit ? { path: hit.path, file: hit.name } : { path };
 }
 
 /**
@@ -36,14 +36,8 @@ export function inFile(
  * path in the document they make: inFile's way back. Without `file`, or one not among them, the path
  * is the document's already.
  */
-export function inDocument(
+export const inDocument = (
 	path: Path,
 	file: string | undefined,
 	files: { input: readonly InputFile[]; combined: Combined }
-): Path {
-	if (file === undefined) return path;
-	const s = files.combined.sources.find(
-		(s) => files.input[s.index].name === file
-	);
-	return s?.key === undefined ? path : [s.key, ...path];
-}
+): Path => documentPath(files.combined, files.input, file, path);

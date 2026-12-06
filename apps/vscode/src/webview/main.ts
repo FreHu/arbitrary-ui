@@ -14,7 +14,7 @@ import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type { LinkAnswer, PanelState, ToHost, ToWebview } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
-import { sourceAt } from './sources';
+import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
 import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { auiOwner, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
