@@ -1,0 +1,76 @@
+# What a file's own format says: YAML comments, workbook formats, XML
+
+Some formats carry more than their values. A YAML file's comments and a workbook's number formats are read as options, so a file shows the way its author set it up. Your [aui file](aui-file.md) wins over them. An XML file is read into the same kind of document as JSON, by the rules below.
+
+## Comments in YAML
+
+A YAML file's comments explain its keys the way a schema's `description` does, on hover over the name.
+
+- A comment above a key, or after its value on the same line, belongs to that key.
+- A comment on a key inside list items explains that field in every item, so it shows on the table's column heading.
+- A comment set apart by a blank line, such as a file's header, belongs to no key.
+- In a comparison, comments that agree show once. Comments that differ each show, named by their file.
+- The schema wins over a comment where both say something, and your aui file wins over both.
+
+## Number formats in a workbook
+
+An Excel workbook's number formats are read as options, so its columns show the way its author set them up. Each column takes the format most of its cells have:
+
+- money in a currency, from the currency sign the format shows
+- percentages
+- a number's decimals
+- dates with or without a time
+- text kept as written, such as codes with leading zeros
+
+The sheet's headings show as written, too. Your aui file wins over these, and so does the schema. They're never written into your aui file. Details: [spreadsheets](../packages/spreadsheets/README.md).
+
+## XML
+
+An XML file is read into the same kind of document as JSON, so options name its paths the same way ([keys](aui-file.md#keys)). The mapping follows Goessner's convention ("Converting Between XML and JSON", XML.com, 2006), which most XML-to-JSON libraries use:
+
+| XML                                    | Document                                           |
+| -------------------------------------- | -------------------------------------------------- |
+| `<rss>…</rss>`                         | `{ "rss": … }`: the root element is the key        |
+| `<ttl>60</ttl>`                        | `"ttl": 60`                                        |
+| `<skipped/>`                           | `"skipped": null`                                  |
+| `<guid isPermaLink="false">a1</guid>`  | `"guid": { "@isPermaLink": false, "#text": "a1" }` |
+| `<item>…</item><item>…</item>`         | `"item": [ … ]`                                    |
+| `<atom:link href="…"/>`                | `"atom:link": { "@href": "…" }`                    |
+| `<![CDATA[<b>bold</b>]]>`, `&lt;b&gt;` | text: `<b>bold</b>`                                |
+
+- **Lists and objects are decided for the whole file.**
+  - An element that repeats among its siblings anywhere is a list at every place with that path. So a test suite with one test case still has a list of them.
+  - An element with attributes or child elements anywhere is an object everywhere. Its text then goes under `#text`, and an empty one is `{}`.
+  - Items of a table come out with the same columns.
+  - In common formats, the elements the format always holds as lists are lists even when the file has one: a feed's items, a sitemap's addresses, a test report's tests, a POM's dependencies, a translation file's strings. The formats are RSS, Atom, sitemaps, JUnit, TRX, NUnit 3, JMeter results, DMARC reports, Maven POMs, XLIFF, Android resources and .NET `.resx`, each known by its root element and namespace.
+  - Elsewhere, an element that never repeats in the file reads as one object. Nothing in the file says it could be more.
+- **Text becomes numbers and yes/no a path at a time**, the way a CSV column does. `time="0.4"` is a number when every test case's `time` is one. `0123`, numbers past 15 digits and anything named `version` stay text.
+- **Namespace prefixes stay as written** (`atom:link`, `dc:creator`), and so do `xmlns` declarations, as attributes.
+- **Headings read the names as words.** `@time` is headed "Time", `#text` "Text", `dc:creator` "Creator", and OData's `d:CustomerID` "Customer ID".
+  - A namespace prefix is left out, unless a field beside it has the same name without one. RSS's `link` and `atom:link` read "Link" and "Atom Link".
+  - **Headings: Property names** in the display settings shows them as written.
+- **Mixed content** (`<p>Hello <b>you</b></p>`) keeps the text runs joined under `#text`, and the elements beside it. Their order between each other is lost.
+- **The root element costs no level** of what starts open. A feed's items open with the page, as a JSON feed's would.
+- **Comments** explain the element right below them, as YAML's explain a key. Inside list items, they explain that field in every item.
+- **Entities** other than XML's own five, and other than character references, stay as written (`&nbsp;` from a DTD). No DTD is read, so nothing is expanded and no outside file is fetched.
+
+Paths in an aui file, for a JUnit report and an RSS feed:
+
+```json
+{
+	"$.testsuites.testsuite[].testcase": {
+		"columns": ["@name", "@time", "failure"]
+	},
+	"$.testsuites.testsuite[].testcase[].@time": {
+		"label": "Seconds"
+	},
+	"$.rss.channel.atom:link": {
+		"hidden": true
+	},
+	"$.rss.channel.item[].guid[\"#text\"]": {
+		"format": "link"
+	}
+}
+```
+
+`#text` is quoted in brackets, as JSONPath needs. `@name` and prefixed names (`atom:link`) go as they are.

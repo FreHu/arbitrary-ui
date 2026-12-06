@@ -6,7 +6,7 @@ What the preview shows is in [viewer.md](viewer.md). This doc covers what the ap
 
 ## Opening data
 
-You can open files or a folder, drop them anywhere on the page, or paste data: pasted anywhere but into a text field, it opens as the document. **Ctrl+S** saves pasted data, or an example, as a new file where you pick, and keeps that file open, so the next Ctrl+S saves to it. In browsers other than Chrome or Edge on a computer, a dropped folder opens at most 200 files and 4 levels of folders, and says when it was cut short. Several files picked or dropped together are compared, each with its own aui file, and so are files selected together in an opened folder (**Compare** over its table, or on a selected file's right-click menu). Their rules are kept in an aui file you pick once ([customizing.md](customizing.md#comparison-rules)). If you install the app from the browser, it works offline and appears in the system's **Open with** menu for data files.
+You can open files or a folder, drop them anywhere on the page, or paste data: pasted anywhere but into a text field, it opens as the document. **Ctrl+S** saves pasted data, or an example, as a new file where you pick, and keeps that file open, so the next Ctrl+S saves to it. In browsers other than Chrome or Edge on a computer, a dropped folder opens at most 200 files and 4 levels of folders, and says when it was cut short. Several files picked or dropped together are compared, each with its own aui file, and so are files selected together in an opened folder (**Compare** over its table, or on a selected file's right-click menu). Their rules are kept in an aui file you pick once ([comparison-rules.md](comparison-rules.md)). If you install the app from the browser, it works offline and appears in the system's **Open with** menu for data files.
 
 Viewing works in any current browser. These need Chrome or Edge on a computer:
 
@@ -37,7 +37,7 @@ Click a field in the Structure pane to select it, then move with the keyboard:
 - On a field of references, such as OpenAPI's `$ref`, **Right** goes to the box they point to. An arrow → before the box's name says where they point, and a click on it goes there too. A field whose references point to other files says so; one whose references point to places the file doesn't have says they are missing.
 - **Enter** opens or closes what the field holds. **Alt+Enter** does what Alt+click does.
 
-With a schema, the Structure pane's **Schema** button lays the schema over the structure ([customizing.md](customizing.md#the-schema-over-the-structure)).
+With a schema, the Structure pane's **Schema** button lays the schema over the structure ([json-schema.md](json-schema.md#the-schema-over-the-structure)).
 
 The Structure pane draws an overview or the objects themselves, by its **Overview** and **Objects** buttons:
 

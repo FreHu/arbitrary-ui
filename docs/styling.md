@@ -8,7 +8,7 @@ The looks are plain CSS. There is no CSS framework and there are no utility clas
 - a reset of our own
 - each component's rules in its own `<style>` block
 
-What a reader or a data file can restyle (hook classes, themes, a file's own CSS) is in [customizing.md](customizing.md).
+What a reader or a data file can restyle (hook classes, themes, a file's own CSS) is in [css.md](css.md).
 
 ## Where the styles are
 
@@ -194,7 +194,7 @@ A shared rule with a modifier or a state (`.tool-button.compact`, `.icon-button:
 
 ## Global classes
 
-- The `au-*` classes are public hooks that a reader's CSS targets ([customizing.md](customizing.md#custom-css)). They stay global, their looks are in `hooks.css`, and they are never renamed. A component still puts the hook class on its element, beside its own scoped class.
+- The `au-*` classes are public hooks that a reader's CSS targets ([css.md](css.md#custom-css)). They stay global, their looks are in `hooks.css`, and they are never renamed. A component still puts the hook class on its element, beside its own scoped class.
 - `.sr-only` hides text from the eye and keeps it for screen readers (`layout.css`).
 - `.screen-only` hides an element on paper (`layout.css`), with `!important` so a component's own `display` doesn't bring it back.
 - `.viewer-page` is the body of a page that shows only the viewer: the exported page, the Chrome extension's panels.
@@ -224,8 +224,8 @@ What several components draw alike is one class each. The element takes the shar
 | `.check-label`              | A label holding its checkbox                                                                      | CompareMenu, FilterMenu, DisplaySettingsMenu, SidePanel                                                                                                               |
 | `.checkbox`                 | A checkbox in the accent                                                                          | CompareMenu, FilterMenu, DisplaySettingsMenu, TableView, HeadCell                                                                                                     |
 | `.search-field`             | A search box's frame, lit while typing; styles the magnifier and the input inside it              | FindBox, TableToolbar (always lit)                                                                                                                                    |
-| `.link`                     | A link, or a button that reads as one                                                             | FilterMenu, ListView, ObjectView, Primitive, SaveViewBar, ExampleChangedBar, DocumentStructure, Outline, RefLink, Demo, the landing and business pages                  |
-| `.url-link`                 | A link the data holds, underlined faintly                                                         | Primitive (`au-link`, `au-image-link`, linked text)                                                                                                                    |
+| `.link`                     | A link, or a button that reads as one                                                             | FilterMenu, ListView, ObjectView, Primitive, SaveViewBar, ExampleChangedBar, DocumentStructure, Outline, RefLink, Demo, the landing and business pages                |
+| `.url-link`                 | A link the data holds, underlined faintly                                                         | Primitive (`au-link`, `au-image-link`, linked text)                                                                                                                   |
 | `.chevron`, `.chevron.open` | The arrow of something that opens; turned while `.open` or while its `<details>` is open          | TableView (group rows), ObjectView, RefLink, PianoRoll, Outline (a text glyph). Sizes stay the component's                                                            |
 
 ### Boxes and labels (`blocks.css`, `layout.css`)

@@ -163,7 +163,7 @@ It runs on the graphics card. There it can read only the sound and draw only pix
 
 ## CSS hooks
 
-These work like the app's own hooks ([customizing.md](../../docs/customizing.md#custom-css)):
+These work like the app's own hooks ([css.md](../../docs/css.md#custom-css)):
 
 | Hook                                                     | What it is                                                                     |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------ |

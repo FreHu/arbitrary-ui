@@ -107,7 +107,7 @@ Without the sanitizer, in a host with no DOM, the text's HTML shows as written.
 
 ### Formulas
 
-An aui file's formulas (`compute`, [customizing.md](customizing.md)) are read and run by the viewer's own code ([`infer/formula/`](../packages/core/src/infer/formula)). An aui file may come with a file someone sent, so a formula is treated as untrusted:
+An aui file's formulas (`compute`, [aui-file.md](aui-file.md#tables)) are read and run by the viewer's own code ([`infer/formula/`](../packages/core/src/infer/formula)). An aui file may come with a file someone sent, so a formula is treated as untrusted:
 
 - **Nothing compiles to JavaScript.** A formula becomes a tree of the viewer's functions, which no host's policy needs `unsafe-eval` for. ESLint's `no-eval`, `no-implied-eval` and `no-new-func` keep the product's code from it.
 - **A formula reads the item's values and nothing else.** It has no loops, no functions of its own, no file or network access, and no way to call JavaScript. Keys such as `__proto__` and `constructor` read as missing fields.

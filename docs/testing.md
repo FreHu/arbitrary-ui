@@ -51,7 +51,11 @@ The lock lives in the git directory, so the checkout's worktrees wait for each o
 `npm run test:a11y` runs every spec whose file name contains `accessib` or `keyboard`. Name a new accessibility spec that way and the command finds it.
 
 - `packages/shipped/src/accessibility.svelte.spec.ts` runs axe over every example in the color-blind-safe theme, light and dark, holding it to color contrast too, and over what a reader opens. The dark pass checks contrast alone: only colors change. `npm run test:a11y:themes` runs every theme, their contrast reported, not held to (about four minutes). Violations left open on purpose are in its `KNOWN` list.
-- `packages/viewer/src/themes/accessible.svelte.spec.ts` checks that the color-blind-safe theme keeps its promise, light and dark. The promise is WCAG 2.2 AA contrast, with meanings kept apart for each common color-vision deficiency. `VITE_CONTRAST_ALL=1` also measures every other theme.
+- `packages/viewer/src/themes/accessible.svelte.spec.ts` checks that the color-blind-safe theme keeps its promise, light and dark. The promise is WCAG 2.2 AA contrast, with meanings kept apart for each common color-vision deficiency ([css.md](css.md#color-blind-safe)).
+  - It renders the examples in light and dark, and measures every text against what is behind it.
+  - It checks each pair of roles.
+  - It simulates the three color-vision deficiencies (Machado et al., 2009). It keeps each pair of meanings at least 0.1 apart in OKLab, five times a just-noticeable difference.
+  - `VITE_CONTRAST_ALL=1 npx vitest run --project browser packages/viewer/src/themes/accessible` runs the same over every built-in theme. It writes what fails in them to `.scratch/frederik/theme-contrast.txt`.
 - `packages/viewer/src/render/keyboard.svelte.spec.ts` checks the keyboard flows. Each one ends with focus back where it was.
 - `node scripts/check-contrast.ts` checks contrast in the running app, against the dev server. It takes screenshots of what fails.
 

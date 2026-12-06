@@ -55,7 +55,7 @@ It reads the files beside the data, by the same names the app uses:
 
 A YAML file's comments describe its values. `--data-only` reads the data file alone, none of the files above.
 
-`--compute name=formula` is the `compute` option without writing JSON. It goes on `"$"`, the document's table, or the one `--select` picks, and may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [customizing.md](customizing.md).
+`--compute name=formula` is the `compute` option without writing JSON. It goes on `"$"`, the document's table, or the one `--select` picks, and may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [aui-file.md](aui-file.md#tables).
 
 A file has no opened folder here, so by default only the `aui.json` beside the data is read (`diff` reads more, see [The differences between two files](#the-differences-between-two-files)). `--root <folder>` stands for the folder the app would have open:
 
@@ -65,7 +65,7 @@ A file has no opened folder here, so by default only the `aui.json` beside the d
 
 ### 3. `--schema`
 
-A JSON Schema of the data, used in place of the one beside it. It is used like the schema beside a file ([customizing.md](customizing.md#json-schema)): titles, descriptions, formats, enums and the order of columns.
+A JSON Schema of the data, used in place of the one beside it. It is used like the schema beside a file ([json-schema.md](json-schema.md)): titles, descriptions, formats, enums and the order of columns.
 
 - A schema the agent already has, such as one generated from a model or an OpenAPI response schema, says all this without writing options.
 - Its `$ref`s to other files resolve from its folder. For `-` or JSON written in place, they resolve from the current folder. A `$ref` it can't find is a warning.
@@ -83,7 +83,7 @@ This CSS comes after the CSS beside the data, so it wins. It takes a file or `-`
 
 ### 6. `--select`
 
-A JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), for when the page should show one part of a large file. Examples: `--select '$.data.products'`, `--select '$..orders[?@.total > 100]'`. When `--select` isn't given, a `select` option on `$` ([customizing.md](customizing.md#the-aui-file)) does the same.
+A JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), for when the page should show one part of a large file. Examples: `--select '$.data.products'`, `--select '$..orders[?@.total > 100]'`. When `--select` isn't given, a `select` option on `$` ([aui-file.md](aui-file.md)) does the same.
 
 - **One match** shows as that value, still at its place in the file. Options name it by its paths in the file (`$.data.products[].price`).
 - **Several matches** show as a list of them, a document of its own. Options name it as `$[*]`.
@@ -103,7 +103,7 @@ One of:
 
 ### The aui file's schema
 
-`arbitrary-ui schema` prints the JSON Schema of an aui file. Read it before writing options. [customizing.md](customizing.md) covers what each option does, the CSS hooks and how themes work.
+`arbitrary-ui schema` prints the JSON Schema of an aui file. Read it before writing options. [aui-file.md](aui-file.md) covers what each option does, and [css.md](css.md) the CSS hooks and how themes work.
 
 ## Inferring a schema from the data
 
@@ -212,7 +212,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`
 ```
 
-- **The rules.** An `.aui.json` given with the files that belongs to neither of them by name, and isn't a folder's `aui.json`, holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part. `--data-only` reads neither those nor the folders' `aui.json`.
+- **The rules.** An `.aui.json` given with the files that belongs to neither of them by name, and isn't a folder's `aui.json`, holds the comparison's rules, as in the app ([Comparison rules](comparison-rules.md)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part. `--data-only` reads neither those nor the folders' `aui.json`.
 - **Folders' `aui.json`.** These apply to both files:
   - Without `--root`, the `aui.json` of the deepest folder that holds both files, and of each folder below it down to each file.
   - With `--root`, the `aui.json` of every folder from each file's up to the root.
@@ -227,7 +227,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - **Two images, or two sounds,** compare what the app shows under them: format, size, colors, when each was taken, an animation's frames. The field naming each one's own file is left out, since it always differs.
 - **Two objects** are compared key by key. Lists of objects match by their id field (`id`, `key`, `name`…) or by the rules' `by`, wherever they sit.
 - **Two lists of rows**, such as two CSV exports, match rows by their key column. That is the rules' `by` when it names one. A column only one side has is mentioned once in the list, and the patch adds or removes it on every row.
-- **Expected changes** ([customizing.md](customizing.md#expected-changes)) aren't differences. The list names them apart, under **Expected changes**, each with its reason. The patch leaves them out.
+- **Expected changes** ([comparison-rules.md](comparison-rules.md#expected-changes)) aren't differences. The list names them apart, under **Expected changes**, each with its reason. The patch leaves them out.
 - **The patch** lists each value's change first. Then come removals, from the end of a list back. Then come additions at its end. So it applies in order. It doesn't reorder: a list matched by id or as a set comes out in the first file's order, with additions at the end.
 - **`--lang`** sets the list's language (`en`, `cs`, `sk`, `uk`).
 - **Output.** It prints the text, or with `-o` writes it and prints the path.
@@ -383,14 +383,14 @@ It is the app's search, using the same code.
 - **Paths** use the notation of the app's status bar and aui files: `$.orders[3].customer`. A key with dots or spaces is quoted: `$["count.added"]`.
 - **Paths in a markdown file** name the parts the app reads it into:
 
-  | Part                 | Path                                                                                                                                                 |
-  | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | a text block         | `$.blocks[2].text`                                                                                                                                   |
-  | a table's row        | `$.blocks[1].rows[4]`                                                                                                                                |
-  | a table's cell       | `$.blocks[1].rows[4].day`                                                                                                                            |
-  | the front matter     | `$.frontMatter`                                                                                                                                      |
-  | a code block of data | `$.blocks[3].value`. Options also reach it by the name on its fence (`$.blocks.sales`, see [customizing.md](customizing.md#keys-in-a-markdown-file)) |
-  | an embedded file     | `$.blocks[4]`: its `path` and `caption`. The command line doesn't read the file: query it on its own                                                 |
+  | Part                 | Path                                                                                                                                           |
+  | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+  | a text block         | `$.blocks[2].text`                                                                                                                             |
+  | a table's row        | `$.blocks[1].rows[4]`                                                                                                                          |
+  | a table's cell       | `$.blocks[1].rows[4].day`                                                                                                                      |
+  | the front matter     | `$.frontMatter`                                                                                                                                |
+  | a code block of data | `$.blocks[3].value`. Options also reach it by the name on its fence (`$.blocks.sales`, see [aui-file.md](aui-file.md#keys-in-a-markdown-file)) |
+  | an embedded file     | `$.blocks[4]`: its `path` and `caption`. The command line doesn't read the file: query it on its own                                           |
 
 - **`section`**, in a markdown file, is the headings a match sits under, outermost first, without the document's title. For example: `"section": "[3.4.2] - 2026-11-11 › Fixed"`.
   - A text block can hold the end of one section and the start of the next. So a search's match is named by where in the block it lies.
@@ -420,5 +420,5 @@ It is the app's search, using the same code.
 - **Need a column the file doesn't have**, such as a line's total or the time between two dates? Try the formula with `arbitrary-ui expr <file> '<formula>'` until it gives the kind and values you expect, then write it into the aui file's `compute`. Its output also lists every column with what it holds, which is a quick way to learn the file.
 - **Asked for a number**, such as a total, the biggest group or how many items match? Put it in the options (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
 - **Asked for the page in another language?**
-  1. Word the field names in the aui file beside the data, `<name>.aui.json`, and the values where they read as words: `{ "amount": { "label": { "cs": "Částka" } }, "status": { "label": { "cs": "Stav" }, "values": { "paid": { "cs": "zaplaceno" } } } }`. See [customizing.md](customizing.md).
+  1. Word the field names in the aui file beside the data, `<name>.aui.json`, and the values where they read as words: `{ "amount": { "label": { "cs": "Částka" } }, "status": { "label": { "cs": "Stav" }, "values": { "paid": { "cs": "zaplaceno" } } } }`. See [aui-file.md](aui-file.md#labels-in-other-languages).
   2. Export with `--lang <lang>`. The interface's own words come with the language.

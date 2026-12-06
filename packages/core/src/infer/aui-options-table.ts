@@ -1,4 +1,4 @@
-// Writes the aui file's options as a table, from the editor's schema: docs/aui-options.csv, which customizing.md embeds.
+// Writes the aui file's options as a table, from the editor's schema: docs/aui-options.csv, which aui-file.md embeds.
 import { csvField } from './formats/csv-field';
 import { isPlainObject } from './guards';
 import { stringify } from './json';

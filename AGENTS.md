@@ -7,10 +7,15 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 ## Where things are written down
 
 - [README.md](README.md): what it is, each part in a line, links to each part's doc. short: no feature lists.
-- what each part does for its users. name the kind of thing, not every case ("logs", not each log format; "external links in the data", not images and sounds). the cases belong in customizing.md, cli.md or the specs:
+- what each part does for its users. name the kind of thing, not every case ("logs", not each log format; "external links in the data", not images and sounds). the cases belong in aui-file.md and the other customizing docs, cli.md or the specs:
   - [docs/viewer.md](docs/viewer.md): what every host shows alike (formats, values, tables, search, comparing, charts).
   - [docs/web-app.md](docs/web-app.md), [apps/vscode/README.md](apps/vscode/README.md) (also the Marketplace page), [docs/browser-extension.md](docs/browser-extension.md), [docs/cli.md](docs/cli.md), [docs/embedding.md](docs/embedding.md): what each host adds.
-- [docs/customizing.md](docs/customizing.md): the aui file's options (labels among them), folders' `aui.json`, schema, CSS hooks, themes.
+- [docs/customizing.md](docs/customizing.md): index of the docs on the files beside the data, and the UI's language:
+  - [docs/aui-file.md](docs/aui-file.md): the aui file's options (labels among them), currency conversion, folders' `aui.json`.
+  - [docs/comparison-rules.md](docs/comparison-rules.md): `compare` rules, expected changes.
+  - [docs/json-schema.md](docs/json-schema.md): what a schema sets, checking the data against it.
+  - [docs/css.md](docs/css.md): CSS hooks, color scales, themes.
+  - [docs/reading-formats.md](docs/reading-formats.md): YAML comments, a workbook's number formats, how XML is read.
 - [docs/development.md](docs/development.md): running, building, loading each extension, deploying.
 - [docs/plugins.md](docs/plugins.md): what a plugin may do, how its package is laid out.
 - [docs/testing.md](docs/testing.md): kinds of spec, how to run them, helpers, tests that share a setup. read before writing or running specs.
@@ -20,7 +25,7 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 Keep in step with code:
 
 - new feature -> line in the doc of the part it's in (viewer.md when every host shows it). README only when a part's one-line summary changes.
-- option in the aui file / CSS hook -> line in customizing.md. a changed option -> `npm run aui-options` rewrites `docs/aui-options.csv`, which customizing.md embeds (`aui-options-table.spec.ts` fails while it is behind).
+- option in the aui file -> line in aui-file.md (`compare` in comparison-rules.md). CSS hook -> line in css.md. a changed option -> `npm run aui-options` rewrites `docs/aui-options.csv`, which aui-file.md embeds (`aui-options-table.spec.ts` fails while it is behind).
 - new permission, CSP source, network request -> changes security.md.
 - plugin's features -> its own README (`packages/music/README.md`), which README's **Media, formulas and diagrams** links (user-facing docs never say "plugin": the reader always has them all).
 - **A change leaves no doc stale**, even when that touches files it otherwise wouldn't.

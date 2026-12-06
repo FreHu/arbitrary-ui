@@ -436,7 +436,7 @@ zip,phone,version,joined,newsletter
 
 ## Using the schema
 
-Save it beside the data as `orders.schema.json`. The app and `arbitrary-ui export` then read it ([customizing.md](customizing.md#json-schema)):
+Save it beside the data as `orders.schema.json`. The app and `arbitrary-ui export` then read it ([json-schema.md](json-schema.md)):
 
 - Allowed values show as chips.
 - The values that look like mistakes carry a red flag that says what the schema expects.

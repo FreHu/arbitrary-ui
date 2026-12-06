@@ -39,18 +39,18 @@ The demo page beside it embeds the tag in a page with hostile styles.
 
 Set properties from script. The data never goes in an attribute, because 20 MB of markup is wrong.
 
-| Property      | What it takes                                                                                                                                                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `text`        | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. TOML or markdown when `name` ends in `.toml` or `.md`                                                                                                                                      |
-| `value`       | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                                                                                                                                         |
-| `name`        | The file's name, when there is one. `notes.md` reads as markdown                                                                                                                                                                                       |
-| `options`     | The options an aui file holds, as an object or its JSON text ([customizing.md](customizing.md#the-aui-file)). Labels may be worded per language, and the tag's `lang` picks one. A mistake is logged to the console                                    |
-| `css`         | CSS for the view, as a data file's own CSS: nested under `.au-root` ([customizing.md](customizing.md#custom-css)). A theme file of your own goes here too ([writing a theme](customizing.md#writing-a-theme)); it applies over the `theme` attribute's |
-| `brand`       | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                                                                                                                          |
-| `localFile`   | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                                                                                                                                       |
-| `schema`      | The data's JSON Schema, as an object or its JSON text. Values that break it are flagged, and its titles, descriptions and formats show as options would                                                                                                |
-| `schemaFiles` | The files the schema's `$ref`s reach: their JSON text by path from the schema, `{ "defs/money.json": "…" }`                                                                                                                                            |
-| `files`       | Several files to compare, `[{ name, text }]`, as the app compares files opened together: `en.json` and `cs.json` side by side. An aui file among them holds the comparison's options; `options` applies over it. Setting it clears `text` and `value`  |
+| Property      | What it takes                                                                                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`        | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. TOML or markdown when `name` ends in `.toml` or `.md`                                                                                                                                     |
+| `value`       | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                                                                                                                                        |
+| `name`        | The file's name, when there is one. `notes.md` reads as markdown                                                                                                                                                                                      |
+| `options`     | The options an aui file holds, as an object or its JSON text ([aui-file.md](aui-file.md)). Labels may be worded per language, and the tag's `lang` picks one. A mistake is logged to the console                                                      |
+| `css`         | CSS for the view, as a data file's own CSS: nested under `.au-root` ([css.md](css.md#custom-css)). A theme file of your own goes here too ([writing a theme](css.md#writing-a-theme)); it applies over the `theme` attribute's                        |
+| `brand`       | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                                                                                                                         |
+| `localFile`   | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                                                                                                                                      |
+| `schema`      | The data's JSON Schema, as an object or its JSON text. Values that break it are flagged, and its titles, descriptions and formats show as options would                                                                                               |
+| `schemaFiles` | The files the schema's `$ref`s reach: their JSON text by path from the schema, `{ "defs/money.json": "…" }`                                                                                                                                           |
+| `files`       | Several files to compare, `[{ name, text }]`, as the app compares files opened together: `en.json` and `cs.json` side by side. An aui file among them holds the comparison's options; `options` applies over it. Setting it clears `text` and `value` |
 
 Setting `text` again under the same `name` is an edit: text that doesn't read keeps the last document that did up, faded, with why above it. A new `name`, `value` or `files` is a new document, and text of it that doesn't read shows nothing of the one before.
 
@@ -173,7 +173,7 @@ mountViewer(element, {
 - Blank text shows no line, as `false` does.
 - The line isn't printed. Paper already carries the line naming the file and when it was printed, and a link on paper can't be followed.
 - It sits outside `.au-root`, so the data's CSS, which is nested under `.au-root`, can't hide it.
-- The host's own stylesheet restyles it with the `.au-brand` hook ([customizing.md](customizing.md#custom-css)). A page around the tag uses `arbitrary-ui::part(brand)`.
+- The host's own stylesheet restyles it with the `.au-brand` hook ([css.md](css.md#custom-css)). A page around the tag uses `arbitrary-ui::part(brand)`.
 
 ### A license key on the tag
 

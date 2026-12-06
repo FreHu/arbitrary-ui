@@ -15,7 +15,7 @@ It opens `.xlsx` files. Each sheet becomes a table under the sheet's name, in th
   - text kept as written, so postcodes and customer numbers keep their leading zeros
 - **A formula shows the result Excel saved** with the file, not the formula.
 
-Your own aui file wins over the workbook's formats, and so does a schema's ([customizing.md](../../docs/customizing.md#number-formats-in-a-workbook)).
+Your own aui file wins over the workbook's formats, and so does a schema's ([reading-formats.md](../../docs/reading-formats.md#number-formats-in-a-workbook)).
 
 The workbook is read on your machine; nothing is sent anywhere. Older `.xls` files and macro-enabled `.xlsm` files don't open.
 
