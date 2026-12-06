@@ -59,6 +59,32 @@ describe('maskValue', () => {
 		);
 	});
 
+	it('a masked markdown cell leaves no markup holding its text; an unmasked one keeps its own', () => {
+		const doc = parseMarkdown(
+			[
+				'| name | email |',
+				'| --- | --- |',
+				'| Ann | [ann@x.com](mailto:ann@x.com) |',
+				'| Bob | [bob@x.com](mailto:bob@x.com) |',
+				''
+			].join('\n')
+		);
+		const byName = maskValue(
+			doc,
+			auiOptions('{"email": {"mask": "redact"}}')
+		) as MarkdownDoc;
+		expect(JSON.stringify(byName)).not.toContain('ann@x.com');
+		expect(JSON.stringify(byName)).not.toContain('bob@x.com');
+		const oneRow = maskValue(
+			doc,
+			auiOptions('{"$.blocks[0].rows[0].email": {"mask": "redact"}}')
+		) as MarkdownDoc;
+		expect(JSON.stringify(oneRow)).not.toContain('ann@x.com');
+		expect(oneRow.blocks[0]).toMatchObject({
+			markup: { email: { 'bob@x.com': '[bob@x.com](mailto:bob@x.com)' } }
+		});
+	});
+
 	it('masks by path only where the path says', () => {
 		const doc = {
 			users: [{ email: 'ann@example.com' }],
@@ -161,6 +187,27 @@ describe('maskValue', () => {
 		expect(one('email', 'Ž@x.cz')).toBe('Ž•••@x.cz');
 		expect(one('email', 'not an email')).toBe(REDACTED);
 		expect(one('email', '@example.com')).toBe(REDACTED);
+	});
+
+	it('masking a masked value changes nothing, whatever the mask', () => {
+		const samples = [
+			'4242 4242 4242 4242',
+			'CZ65 0800 0000 1920 0014 5400',
+			'+420 777 123 456',
+			'123456',
+			'123',
+			'sk_live_51Hx9ZqA7bCdEfGh',
+			'xoxb-1234-5678-abcdefgh',
+			'abc',
+			'zofie.dvorakova@example.com',
+			'not an email',
+			4242424242424242
+		];
+		for (const mask of ['redact', 'ends', 'prefix', 'email'])
+			for (const sample of samples) {
+				const once = one(mask, sample);
+				expect(one(mask, once), `${mask} on ${sample}`).toBe(once);
+			}
 	});
 
 	it('a list or object is redacted whole, whatever the mask', () => {

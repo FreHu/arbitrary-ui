@@ -25,11 +25,12 @@ const shown = (n: number) => Math.min(4, Math.floor(n / 4));
 
 /**
  * Turns a value into `•••• •••• •••• 4242`: the last letters and digits kept (see shown), the rest bulleted, the
- * separators where they were, so the value is still recognizable by its end and its layout.
+ * separators where they were, so the value is still recognizable by its end and its layout. Bullets count
+ * as characters, so masking the result again changes nothing (an export masks what the app masked).
  */
 function keepEnd(s: string): string {
 	const chars = [...s];
-	let keep = shown(chars.filter((c) => ALNUM.test(c)).length);
+	let keep = shown(chars.filter((c) => c === '•' || ALNUM.test(c)).length);
 	for (let i = chars.length - 1; i >= 0; i--)
 		if (ALNUM.test(chars[i])) {
 			if (keep > 0) keep--;
@@ -43,9 +44,11 @@ const SECRET_KIND = /^(?:[A-Za-z]{1,12}[_-])+/;
 
 /**
  * Turns a secret into `sk_live_51Hx…`: the kind of secret and its first few characters (see shown), then a fixed
- * ending, so which key it is shows and how long it is doesn't. Without a kind, just the first few.
+ * ending, so which key it is shows and how long it is doesn't. Without a kind, just the first few. A value
+ * already ending so is one masked before, and stays as it is.
  */
 function keepPrefix(s: string): string {
+	if (s.endsWith('…')) return s;
 	const kind = SECRET_KIND.exec(s)?.[0] ?? '';
 	const body = [...s.slice(kind.length)];
 	return `${kind}${body.slice(0, shown(body.length)).join('')}…`;
@@ -56,6 +59,24 @@ function keepEmail(s: string): string {
 	const at = s.lastIndexOf('@');
 	if (at < 1 || at === s.length - 1) return REDACTED;
 	return `${[...s][0]}•••${s.slice(at)}`;
+}
+
+/**
+ * Keeps a markdown table's markup only for cells whose text is still in the rows. The markup is keyed
+ * by the cell's original text (`ann@x.com` → `[ann@x.com](mailto:…)`), so a masked cell's entry would
+ * carry the value its mask hides into exports and copies.
+ */
+function markupLeft(
+	markup: Record<string, Record<string, string>>,
+	rows: Record<string, unknown>[]
+): Record<string, Record<string, string>> {
+	const left: Record<string, Record<string, string>> = {};
+	for (const [column, cells] of Object.entries(markup)) {
+		const texts = new Set(rows.map((r) => String(r[column])));
+		const kept = Object.entries(cells).filter(([text]) => texts.has(text));
+		if (kept.length) left[column] = Object.fromEntries(kept);
+	}
+	return left;
 }
 
 /** Masks one value as its mask says; not for an empty one, which hides nothing. */
@@ -131,10 +152,10 @@ export function maskValue(
 				return { ...b, value };
 			}
 			if (b.kind === 'table') {
-				const rows = visit(b.rows, [...at, 'rows'], depth);
+				const rows = visit(b.rows, [...at, 'rows'], depth) as typeof b.rows;
 				if (rows === b.rows) return b;
 				changed = true;
-				return { ...b, rows: rows as typeof b.rows };
+				return { ...b, rows, markup: markupLeft(b.markup, rows) };
 			}
 			return b;
 		});
