@@ -1,0 +1,178 @@
+// Works a table's `compute` option out: a column per formula, named by its key, in the option's
+// order, each formula reading the table's columns and the computed ones before it. A formula that
+// can't run adds no column; an item it fails for gets an empty cell. Both are problems to report,
+// never a table that breaks.
+import type { FieldOptions } from '../aui';
+import { isFiniteNumber } from '../guards';
+import { keyWords } from '../keys';
+import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
+import {
+	CENTS_LAST,
+	currencyIn,
+	MICROS_LAST,
+	namesAmount
+} from '../values/money';
+import {
+	compileFormula,
+	type AsOf,
+	type CompileOptions,
+	type FormulaError
+} from './compile';
+import { computeColumn, type ResultKind } from './run';
+import type { FormulaFault } from './values';
+
+/** Describes what went wrong with one formula: unusable as a whole, or failing for some items. */
+export interface FormulaProblem {
+	/** Names the formula's column. */
+	name: string;
+	formula: string;
+	/** Says why the formula can't run at all; absent when it ran. */
+	error?: FormulaError | { code: 'column_exists'; start: number; end: number };
+	/** Counts the items it failed for. */
+	failed: number;
+	/** Gives the first item it failed for, and why. */
+	example?: { key: RowKey; fault: FormulaFault };
+	/** Says it ran past its time budget and stopped. */
+	stopped: boolean;
+}
+
+export interface FormulaOptions extends CompileOptions {
+	/** Holds how long each formula may run over the table, in ms. */
+	budgetMs?: number;
+}
+
+export interface ComputedColumns {
+	/** Holds the items with the computed columns' cells; the rows given when nothing was computed. */
+	rows: Row[];
+	/** Lists the computed columns, in the option's order. */
+	columns: ColumnKey[];
+	/** Holds what each computed column holds, for its format: a duration is held in ms. */
+	kinds: Map<string, ResultKind>;
+	/** Says what `today()` or `now()` stood for, where a formula reads the clock. */
+	asOf?: AsOf;
+	problems: FormulaProblem[];
+}
+
+type OptionsFor = (column: string) => FieldOptions | undefined;
+
+/** Holds how many filled values decide whether a number column is money with its currency beside it. */
+const SAMPLE = 50;
+
+/**
+ * Finds the number columns that are amounts whose currency sits in another field (`total` beside
+ * `currency`), as formatting reads them: a formula reads those as money.
+ */
+function moneyColumns(
+	rows: readonly Row[],
+	columns: readonly string[],
+	optionsFor: OptionsFor
+): { column: string; options?: FieldOptions }[] {
+	const out: { column: string; options?: FieldOptions }[] = [];
+	for (const column of columns) {
+		const options = optionsFor(column);
+		const words = keyWords(column);
+		const last = words.at(-1) ?? '';
+		if (
+			!namesAmount(words, options)
+			|| CENTS_LAST.has(last)
+			|| MICROS_LAST.has(last)
+		)
+			continue;
+		let seen = 0;
+		let money = true;
+		for (const r of rows) {
+			const v = r.cells[column];
+			if (v === null || v === undefined) continue;
+			if (!isFiniteNumber(v) || !currencyIn(column, r.cells, options)) {
+				money = false;
+				break;
+			}
+			if (++seen >= SAMPLE) break;
+		}
+		if (money && seen) out.push({ column, options });
+	}
+	return out;
+}
+
+/** Gives the cells a formula reads: an amount whose currency sits beside it, as money. */
+function formulaCells(
+	cells: Record<string, unknown>,
+	money: readonly { column: string; options?: FieldOptions }[]
+): Record<string, unknown> {
+	if (!money.length) return cells;
+	const out = { ...cells };
+	for (const { column, options } of money) {
+		const amount = cells[column];
+		const currency =
+			isFiniteNumber(amount) && currencyIn(column, cells, options);
+		if (currency) out[column] = { amount, currency };
+	}
+	return out;
+}
+
+/** Adds a column per formula of the `compute` option. */
+export function computeColumns(
+	rows: readonly Row[],
+	columns: readonly string[],
+	compute: Readonly<Record<string, string>>,
+	optionsFor: OptionsFor,
+	o: FormulaOptions = {}
+): ComputedColumns {
+	const entries = Object.entries(compute);
+	const added: ColumnKey[] = [];
+	const kinds = new Map<string, ResultKind>();
+	const problems: FormulaProblem[] = [];
+	if (!entries.length)
+		return { rows: [...rows], columns: added, kinds, problems };
+	const out = rows.map((r) => ({ key: r.key, cells: { ...r.cells } }));
+	const money = moneyColumns(rows, columns, optionsFor);
+	// What the formulas read: the money columns as money, the computed columns as they come.
+	const inputs = out.map((r) => ({
+		key: r.key,
+		cells: formulaCells(r.cells, money)
+	}));
+	const known = new Set(columns);
+	let asOf: AsOf | undefined;
+	for (const [name, text] of entries) {
+		if (known.has(name)) {
+			problems.push({
+				name,
+				formula: text,
+				error: { code: 'column_exists', start: 0, end: 0 },
+				failed: 0,
+				stopped: false
+			});
+			continue;
+		}
+		const f = compileFormula(text, o);
+		if ('error' in f) {
+			problems.push({
+				name,
+				formula: text,
+				error: f.error,
+				failed: 0,
+				stopped: false
+			});
+			continue;
+		}
+		asOf ??= f.asOf;
+		const run = computeColumn(inputs, f, o.budgetMs);
+		run.values.forEach((v, i) => {
+			out[i].cells[name] = v;
+			inputs[i].cells[name] = v;
+		});
+		added.push(columnKey(name));
+		kinds.set(name, run.kind);
+		known.add(name);
+		const first = run.errors.entries().next().value;
+		if (run.errors.size || run.stopped)
+			problems.push({
+				name,
+				formula: text,
+				failed: run.errors.size,
+				...(first && { example: { key: rows[first[0]].key, fault: first[1] } }),
+				stopped: run.stopped
+			});
+	}
+	return { rows: out, columns: added, kinds, problems, ...(asOf && { asOf }) };
+}

@@ -127,13 +127,17 @@ export function viewsOf(value: unknown, c: ViewContext): ValueView[] {
 }
 
 /**
- * Tells whether options only a table uses (`columns`, `cards`) are set on a list of objects: it
+ * Tells whether options only a table uses (`columns`, `cards`, `compute`) are set on a list of objects: it
  * shows as a table however few its items, so one with a single item gets the same columns as its
  * siblings with several, rather than a field list of every field.
  */
 function wantsTable(value: unknown, fieldOptions: FieldOptions | undefined) {
 	return (
-		!!(fieldOptions?.columns?.length || fieldOptions?.cards)
+		!!(
+			fieldOptions?.columns?.length
+			|| fieldOptions?.cards
+			|| fieldOptions?.compute
+		)
 		&& Array.isArray(value)
 		&& value.length > 0
 		&& value.every(isPlainObject)

@@ -276,6 +276,11 @@ export interface FieldOptions {
 	 */
 	columns?: ColumnKey[];
 	/**
+	 * Adds a table column per formula, by name: `{ "total": "price * qty" }`. The formulas are our own
+	 * (`infer/formula/`), checked when the table works them out, not when the aui file is read.
+	 */
+	compute?: Record<string, string>;
+	/**
 	 * Splits a table into the objects of its nested lists, one row each, beside what it sits under: the
 	 * lists named in turn, `["departments", "projects"]` for a row per project of each department.
 	 */
@@ -1229,6 +1234,22 @@ export function readAui(
 					if (Array.isArray(v) && v.every((c) => typeof c === 'string'))
 						fieldOptions.columns = v.map((c) =>
 							c === '…' ? REST : columnKey(c)
+						);
+					else bad();
+					break;
+				case 'compute':
+					if (
+						isPlainObject(v)
+						&& Object.entries(v).every(
+							([name, f]) =>
+								name !== '' && typeof f === 'string' && f.trim() !== ''
+						)
+					)
+						fieldOptions.compute = Object.fromEntries(
+							Object.entries(v as Record<string, string>).map(([name, f]) => [
+								name,
+								f.trim()
+							])
 						);
 					else bad();
 					break;

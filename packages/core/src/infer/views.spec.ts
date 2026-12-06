@@ -47,6 +47,7 @@ describe('viewsOf', () => {
 		expect(shape()).not.toBe('table');
 		expect(shape({ columns: [columnKey('qty'), REST] })).toBe('table');
 		expect(shape({ cards: true })).toBe('table');
+		expect(shape({ compute: { total: 'price * qty' } })).toBe('table');
 		// A view asked for wins, and values that aren't objects aren't a table.
 		expect(shape({ cards: true, view: 'object' })).toBe('object');
 		expect(shapeView(views([1], { cards: true })).shape.kind).not.toBe('table');

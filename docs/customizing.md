@@ -244,7 +244,15 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
     - `"time:since"`: the time since the item before, in time order, such as the gaps in an event log.
   - A currency conversion (`convert`) adds its own column, such as `amount_EUR`, which you can list too.
   - To start a column hidden but keep it in the column list, set `hidden` on it instead.
-- A list of one item usually reads as a list of fields. With `columns` or `cards` set on its place it is a table, so it has the same columns as its siblings with more items.
+- **`compute`**, on the table: columns worked out by a formula, named by the key: `{ "total": "price * qty" }`.
+  - A formula names a field as it is, or in backticks when the name has spaces: `` `Unit price` * qty ``. It can read the columns computed before it.
+  - `[ ]` marks a list: `sum(lines[].total)` adds up every line's total, `count(lines[refund])` counts the lines a condition keeps, `sum(lines[].(price * qty))` works a value out per line first.
+  - Dates subtract to a duration, which compares with one written as `3d`, `12h` or `30m`: `deliveredAt - placedAt > 3d`.
+  - A function goes before its first value or after it: `round(price, 2)` is `price.round(2)`.
+  - An empty cell gives an empty result, as in SQL. `firstOf(discount, 0)` takes 0 where the cell is empty.
+  - A formula with a mistake adds no column, and an item it fails for gets an empty cell.
+  - `columns` places the new columns like any other.
+- A list of one item usually reads as a list of fields. With `columns`, `cards` or `compute` set on its place it is a table, so it has the same columns as its siblings with more items.
 - **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one item per project of each department. Each item starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
 - Columns added from nested fields, or converted, aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.

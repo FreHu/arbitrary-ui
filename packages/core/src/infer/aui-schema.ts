@@ -370,6 +370,23 @@ const OPTION_PROPERTIES = {
 			'A worked-out column you list after "..." shows beside the column it comes from. A currency conversion ("convert") makes its own, such as "amount_EUR", which you can list too.'
 		)
 	},
+	compute: {
+		type: 'object',
+		propertyNames: { minLength: 1 },
+		additionalProperties: { type: 'string', minLength: 1 },
+		...listed(
+			'Adds a column per formula, named by its key. Set it on the table. A formula names a field as it is, or in backticks when the name has spaces (`Unit price`), and can read the columns computed before it. For example:',
+			[
+				'"total": "price * qty"',
+				'"name": "first + \' \' + last"',
+				'"lines total": "sum(lines[].(price * qty))": a value per item of a list, added up.',
+				'"refunds": "count(lines[refund])": the items a condition keeps.',
+				'"late": "deliveredAt - placedAt > 3d": the time between two dates, against 3 days.',
+				'"with VAT": "round(price * 1.21, 2)"'
+			],
+			'"columns" places the new columns like any other. A formula that has a mistake adds no column; an item it fails for gets an empty cell.'
+		)
+	},
 	unnest: {
 		type: 'array',
 		items: { type: 'string', minLength: 1 },

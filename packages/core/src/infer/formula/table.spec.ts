@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import type { Row } from '../shape';
+import { computeColumns } from './table';
+
+const rows = (...cells: Record<string, unknown>[]): Row[] =>
+	cells.map((c, key) => ({ key, cells: c }));
+const none = () => undefined;
+
+describe('computeColumns', () => {
+	it('adds a column per formula, in order, each reading the ones before it', () => {
+		const run = computeColumns(
+			rows({ price: 2, qty: 3 }, { price: 1.5, qty: 2 }),
+			['price', 'qty'],
+			{ total: 'price * qty', 'with VAT': 'round(total * 1.21, 2)' },
+			none
+		);
+		expect(run.columns).toEqual(['total', 'with VAT']);
+		expect(run.rows.map((r) => r.cells['with VAT'])).toEqual([7.26, 3.63]);
+		expect(run.kinds.get('total')).toBe('number');
+		expect(run.problems).toEqual([]);
+	});
+
+	it('says what a formula holds, a duration among them, though its cells hold ms', () => {
+		const run = computeColumns(
+			rows({ placed: '2026-12-01', delivered: '2026-12-05' }),
+			['placed', 'delivered'],
+			{ 'lead time': 'delivered - placed', due: 'placed + 14d' },
+			none
+		);
+		expect(run.rows[0].cells['lead time']).toBe(4 * 86_400_000);
+		expect(run.kinds.get('lead time')).toBe('duration');
+		expect(run.kinds.get('due')).toBe('day');
+		expect(run.rows[0].cells.due).toBe('2026-12-15');
+	});
+
+	it('reads an amount whose currency sits beside it as money', () => {
+		const run = computeColumns(
+			rows({ total: 10, currency: 'EUR' }, { total: 4, currency: 'USD' }),
+			['total', 'currency'],
+			{ 'with VAT': 'total * 1.21' },
+			none
+		);
+		expect(run.rows[0].cells['with VAT']).toEqual({
+			amount: 12.1,
+			currency: 'EUR'
+		});
+		expect(run.kinds.get('with VAT')).toBe('money');
+		// The data's own cell stays as written.
+		expect(run.rows[0].cells.total).toBe(10);
+	});
+
+	it('adds no column for a formula with a mistake, or named as a column the table has', () => {
+		const run = computeColumns(
+			rows({ price: 2 }),
+			['price'],
+			{ price: 'price * 2', broken: 'price *', fine: 'price + 1' },
+			none
+		);
+		expect(run.columns).toEqual(['fine']);
+		expect(run.problems.map((p) => [p.name, p.error?.code])).toEqual([
+			['price', 'column_exists'],
+			['broken', 'syntax']
+		]);
+	});
+
+	it('counts the items a formula fails for, an empty cell for each, and gives the first', () => {
+		const run = computeColumns(
+			rows(
+				{ name: 'a', qty: 1 },
+				{ name: 'b', qty: 2 },
+				{ name: 'c', qty: 'x' }
+			),
+			['name', 'qty'],
+			{ label: "name + '-' + qty" },
+			none
+		);
+		expect(run.rows.map((r) => r.cells.label)).toEqual([null, null, 'c-x']);
+		expect(run.problems).toMatchObject([
+			{
+				name: 'label',
+				failed: 2,
+				example: { key: 0, fault: { code: 'join_text' } }
+			}
+		]);
+	});
+
+	it('says which day today() stood for', () => {
+		const run = computeColumns(
+			rows({ due: '2026-12-01' }),
+			['due'],
+			{ late: 'due < today()' },
+			none,
+			{
+				today: '2026-12-05'
+			}
+		);
+		expect(run.asOf).toEqual({ day: '2026-12-05' });
+		expect(run.rows[0].cells.late).toBe(true);
+	});
+});

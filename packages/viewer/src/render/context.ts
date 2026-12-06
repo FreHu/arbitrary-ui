@@ -318,6 +318,8 @@ export interface TableLayout {
 	widths?: [string, number | null][];
 	/** Holds how many cards the reader set side by side. */
 	cardsPerRow?: number;
+	/** Holds the reader's formulas by column name, over the `compute` option's; `null` removes one of its. */
+	compute?: [string, string | null][];
 	/** Holds the order the reader dragged the columns into, by key (see inReaderOrder). */
 	order?: string[];
 }

@@ -62,6 +62,7 @@ import {
 } from '@arbitrary-ui/core/infer/values';
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { own } from '@arbitrary-ui/core/infer/record';
+import { computeColumns } from '@arbitrary-ui/core/infer/formula/table';
 import {
 	optionsAt,
 	missingColumnsTitle,
@@ -140,6 +141,8 @@ export class ColumnModel {
 	/** Holds color scales from the menu; `null` turns off one an option set. */
 	readonly userScales = new SvelteMap<string, ColorScale | null>();
 	/** Holds the order the reader dragged the columns into, by key; unset, the options' order holds. */
+	/** Holds the reader's formulas by column name, over the `compute` option's; `null` removes one of its. */
+	readonly userCompute: SvelteMap<string, string | null>;
 	userOrder = $state<string[]>();
 	/**
 	 * Holds the data's own columns hidden to start with (hiddenAtStart); added ones (conversions,
@@ -156,6 +159,7 @@ export class ColumnModel {
 		this.userDetails = new SvelteMap(saved?.details);
 		this.userWidths = new SvelteMap(saved?.widths);
 		this.userCardsPerRow = saved?.cardsPerRow;
+		this.userCompute = new SvelteMap(saved?.compute);
 		this.userOrder = saved?.order;
 		this.#atStart = untrack(() =>
 			hiddenAtStart(
@@ -173,6 +177,7 @@ export class ColumnModel {
 				details: [...this.userDetails],
 				widths: [...this.userWidths],
 				cardsPerRow: this.userCardsPerRow,
+				compute: [...this.userCompute],
 				order: this.userOrder
 			});
 		});
@@ -247,12 +252,7 @@ export class ColumnModel {
 
 	/** Tells whether a column's first values format as dates. */
 	isDateColumn = (c: ColumnKey): boolean =>
-		isDateColumn(
-			this.rows,
-			c,
-			this.#host.settings.format,
-			this.baseOptions.get(c)
-		);
+		isDateColumn(this.rows, c, this.#host.settings.format, this.#ownOptions(c));
 
 	conversionOf = (c: ColumnKey) =>
 		this.userConversions.has(c)
@@ -273,15 +273,89 @@ export class ColumnModel {
 		addConvertedColumns(this.filled.rows, this.conversions)
 	);
 
-	/** Holds every row, with its pulled-up fields and converted amounts. */
-	readonly rows = $derived(this.converted.rows);
+	readonly #withConversions = $derived(
+		withConversions(this.withAddedColumns, this.converted.columns)
+	);
+
+	/**
+	 * Holds the table's formulas by column name: the `compute` option's, with the reader's over them,
+	 * the reader's new ones last. Undefined when there are none.
+	 */
+	readonly compute = $derived.by(() => {
+		const out: Record<string, string> = {
+			...this.#host.fieldOptions()?.compute
+		};
+		for (const [name, formula] of this.userCompute)
+			if (formula === null) delete out[name];
+			else out[name] = formula;
+		return Object.keys(out).length ? out : undefined;
+	});
+
+	/** Tells whether a computed column's formula came from the reader, not the options. */
+	isReaderFormula = (name: string) =>
+		this.userCompute.get(name) != null
+		&& this.#host.fieldOptions()?.compute?.[name] === undefined;
+
+	/** Sets a column's formula, renaming the column when `from` names its old name. */
+	setFormula(name: string, formula: string, from?: string) {
+		if (from !== undefined && from !== name) this.removeFormula(from);
+		this.userCompute.set(name, formula);
+	}
+
+	/** Removes a computed column: the reader's is forgotten, the options' turned off. */
+	removeFormula(name: string) {
+		if (this.#host.fieldOptions()?.compute?.[name] === undefined)
+			this.userCompute.delete(name);
+		else this.userCompute.set(name, null);
+	}
+
+	/** Holds the columns the formulas work out, after the pulled-up and converted ones, which they can read. */
+	readonly computed = $derived.by(() => {
+		const compute = this.compute;
+		if (!compute) return undefined;
+		return computeColumns(
+			this.converted.rows,
+			this.#withConversions,
+			compute,
+			(c) => this.resolveColumnOptions(columnKey(c)),
+			{ timeZone: this.#host.settings.format.timeZone }
+		);
+	});
+
+	/** Holds each computed column's own options, a duration's format among them, as baseOptions does for the rest. */
+	readonly #computedOptions = $derived(
+		new Map(
+			[...(this.computed?.kinds ?? [])].map(([c, kind]) => {
+				const fieldOptions = this.resolveColumnOptions(columnKey(c));
+				return [
+					c,
+					kind === 'duration'
+						? {
+								format: 'duration' as const,
+								sourceUnit: 'ms' as const,
+								...fieldOptions
+							}
+						: fieldOptions
+				];
+			})
+		)
+	);
+
+	/** Gives a column's own options: the data's and pulled-up columns' from baseOptions, a computed one's from its kind. */
+	#ownOptions(c: string): FieldOptions | undefined {
+		return this.baseOptions.get(c) ?? this.#computedOptions.get(c);
+	}
+
+	/** Holds every row, with its pulled-up fields, converted amounts and computed columns. */
+	readonly rows = $derived(this.computed?.rows ?? this.converted.rows);
 	readonly convertedFrom = $derived(
 		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
 	);
 
-	readonly allColumns = $derived(
-		withConversions(this.withAddedColumns, this.converted.columns)
-	);
+	readonly allColumns = $derived([
+		...this.#withConversions,
+		...(this.computed?.columns ?? [])
+	]);
 
 	/** Holds the columns whose namespace prefix their heading keeps, as another column has the same name without it. */
 	readonly #keepPrefix = $derived(prefixNeeded(this.allColumns));
@@ -299,7 +373,7 @@ export class ColumnModel {
 		const o: OptionsContext = {
 			pivot: this.#host.pivot(),
 			format: this.#host.settings.format,
-			base: (c) => this.baseOptions.get(c),
+			base: (c) => this.#ownOptions(c),
 			resolve: this.resolveColumnOptions,
 			mixedChips: this.mixedChips,
 			dateStyle: (c) => this.userDateFormats.get(c),
@@ -558,7 +632,7 @@ export class ColumnModel {
 		?? keyLabel(
 			k,
 			this.#host.settings.format,
-			this.baseOptions.get(k)?.label,
+			this.#ownOptions(k)?.label,
 			this.#keepPrefix.has(k)
 		);
 
@@ -577,7 +651,9 @@ export class ColumnModel {
 
 	/** Drops a column the menu added. */
 	removeAddedColumn(column: ColumnKey) {
-		this.readerAddedColumns = this.readerAddedColumns.filter((p) => p !== column);
+		this.readerAddedColumns = this.readerAddedColumns.filter(
+			(p) => p !== column
+		);
 	}
 
 	/** Lists the fields `column` can lend the table, ticked while shown as columns. */

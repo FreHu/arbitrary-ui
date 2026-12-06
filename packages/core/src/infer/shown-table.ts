@@ -1,6 +1,12 @@
 // Reads a value as shown in the page's table: whether it shows as a table at all, and the columns its
-// options add (pulled-up fields, then converted money), as ColumnModel builds them. What reads a
-// document the way the page does (the report, the data copy with added fields) starts here.
+// options add (pulled-up fields, then converted money, then formulas), as ColumnModel builds them.
+// What reads a document the way the page does (the report, the data copy with added fields) starts here.
+import {
+	computeColumns,
+	type FormulaOptions,
+	type FormulaProblem
+} from './formula/table';
+import type { ResultKind } from './formula/run';
 import {
 	addConvertedColumns,
 	withConversions,
@@ -116,8 +122,12 @@ export interface ShownTable {
 	rows: Row[];
 	/** Holds each converted column, by the column it converts. */
 	converted: Map<string, ColumnKey>;
-	/** Lists every column, in the table's order. */
+	/** Lists every column, in the table's order; the `compute` option's last. */
 	columns: ColumnKey[];
+	/** Holds each column the `compute` option adds, with what its formula gives. */
+	computed: Map<string, ResultKind>;
+	/** Lists what went wrong with the `compute` option's formulas. */
+	formulaProblems: FormulaProblem[];
 }
 
 /**
@@ -129,7 +139,9 @@ export function shownTable(
 	key: string | undefined,
 	parent: unknown,
 	path: Path,
-	optionsAt: OptionsAt
+	optionsAt: OptionsAt,
+	/** Gives the formulas' clock: `today()`, `now()`, and the display time zone. */
+	clock?: FormulaOptions
 ): ShownTable | undefined {
 	const fieldOptions = optionsAt(path);
 	const views = viewsOf(value, {
@@ -153,13 +165,25 @@ export function shownTable(
 		if (convert) conversions.set(c, convert);
 	}
 	const converted = addConvertedColumns(filled.rows, conversions);
+	const columns = withConversions(ordered, converted.columns);
+	const computed = fieldOptions?.compute
+		? computeColumns(
+				converted.rows,
+				columns,
+				fieldOptions.compute,
+				(c) => optionsAt([...path, EACH, c]),
+				clock
+			)
+		: undefined;
 	return {
 		shape,
 		fieldOptions,
 		ordered,
 		conversions,
-		rows: converted.rows,
+		rows: computed?.rows ?? converted.rows,
 		converted: converted.columns,
-		columns: withConversions(ordered, converted.columns)
+		columns: computed ? [...columns, ...computed.columns] : columns,
+		computed: computed?.kinds ?? new Map(),
+		formulaProblems: computed?.problems ?? []
 	};
 }

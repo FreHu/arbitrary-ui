@@ -30,21 +30,43 @@ export interface FormulaRun {
 	stopped: boolean;
 }
 
-/** Works a formula out for every item: one value per item as data holds it, null where it failed. */
+/**
+ * Works a formula out for every item: one value per item as data holds it, null where it failed,
+ * and what the values are (a duration is held in ms, so only this says it's one): `any` where they differ.
+ */
 export function computeColumn(
 	rows: readonly Row[],
 	formula: Formula,
 	budgetMs = FORMULA_BUDGET_MS
-): FormulaRun & { values: unknown[] } {
+): FormulaRun & { values: unknown[]; kind: ResultKind } {
 	const values: unknown[] = new Array<unknown>(rows.length).fill(null);
-	const run = overRows(
-		rows,
-		formula,
-		budgetMs,
-		(i, v) => (values[i] = asData(v))
-	);
-	return { values, ...run };
+	let kind: ResultKind | undefined;
+	const run = overRows(rows, formula, budgetMs, (i, v) => {
+		values[i] = asData(v);
+		if (isBlank(v)) return;
+		const k = resultKind(v);
+		kind = kind === undefined || kind === k ? k : 'any';
+	});
+	return { values, kind: kind ?? 'any', ...run };
 }
+
+/** Names what a formula gives, for formatting its column. */
+export type ResultKind =
+	| 'number'
+	| 'text'
+	| 'boolean'
+	| 'day'
+	| 'moment'
+	| 'duration'
+	| 'money'
+	| 'list'
+	| 'record'
+	| 'any';
+
+const resultKind = (v: unknown): ResultKind => {
+	const k = kindOf(v);
+	return k === 'empty' ? 'any' : (k as ResultKind);
+};
 
 /**
  * Keeps the items a condition holds for. An empty answer keeps none; an item it fails for isn't
