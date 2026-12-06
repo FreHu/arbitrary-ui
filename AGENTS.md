@@ -20,7 +20,7 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 Keep in step with code:
 
 - new feature -> line in the doc of the part it's in (viewer.md when every host shows it). README only when a part's one-line summary changes.
-- option in the aui file / CSS hook -> line in customizing.md.
+- option in the aui file / CSS hook -> line in customizing.md. a changed option -> `npm run aui-options` rewrites `docs/aui-options.csv`, which customizing.md embeds (`aui-options-table.spec.ts` fails while it is behind).
 - new permission, CSP source, network request -> changes security.md.
 - plugin's features -> its own README (`packages/music/README.md`), which README's **Media, formulas and diagrams** links (user-facing docs never say "plugin": the reader always has them all).
 - **A change leaves no doc stale**, even when that touches files it otherwise wouldn't.
@@ -90,6 +90,7 @@ npm run build:cli                  # apps/cli/build/cli.mjs
 npm run build:element              # apps/element/build/arbitrary-ui.js, the <arbitrary-ui> tag
 npm run examples                   # rewrite generated examples, incl. the gitignored huge one
 npm run i18n                       # write the UI catalogs' JSON from their YAML
+npm run aui-options                # write docs/aui-options.csv, every option of the aui file, from their definitions
 ```
 
 ```sh

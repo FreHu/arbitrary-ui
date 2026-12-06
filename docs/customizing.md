@@ -30,6 +30,10 @@ The aui file is a JSON object. Each key says which field it applies to. Each val
 
 The editor checks and completes the options as you type. In the web app it also offers the data's own field names and paths where a key goes, and a field's values under its `values`, `tones` or `icons`. **Reference** beside it opens the options reference: what the option under the cursor does, with each of its values and what that value does. The **Aui file schema** example lists every option the same way.
 
+This table lists every option: the keys it applies to, what it takes, its limits and what it does. The sections below explain them with examples.
+
+[Every option](aui-options.csv 'embed')
+
 Most of what a table's menus set can also go into the aui file:
 
 - sort, filters and totals

@@ -1,0 +1,30 @@
+{
+	"$": {
+		"pager": "none",
+		"description": "Every option of the aui file, written by npm run aui-options from the options' definitions."
+	},
+	"option": {
+		"pinned": "start",
+		"format": "plain",
+		"description": "The option's name; a part of an object option after a dot, such as convert.rate."
+	},
+	"appliesTo": {
+		"label": "Applies to",
+		"format": "chip",
+		"description": "The keys the option may be set on: any key, or only \"$\", the whole document."
+	},
+	"kind": {
+		"format": "chip",
+		"description": "What the option takes."
+	},
+	"values": {
+		"description": "The fixed values it takes, if it takes only those."
+	},
+	"limits": {
+		"description": "What else a value must meet. The editor and the preview check these alike."
+	},
+	"description": {
+		"width": 640,
+		"description": "What the option does, as the editor's hover says it."
+	}
+}

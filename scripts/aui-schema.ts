@@ -1,5 +1,7 @@
 // Gives the options schema as defined in the code, with what the shipped plugins add, for a build that writes
-// it out (the command line's assets, the VS Code extension's jsonValidation file).
+// it out (the command line's assets, the VS Code extension's jsonValidation file), and the options table
+// docs/aui-options.csv made from it. Run directly, it writes that table.
+import { writeFileSync } from 'node:fs';
 import { runnerImport, type Plugin } from 'vite';
 import { componentPlugins } from './vite-common.ts';
 
@@ -12,15 +14,26 @@ const noStyles: Plugin = {
 };
 
 /**
- * Gives the schema as JSON text. Installing the plugins loads their components: Svelte and its icons
- * compile them, styles left out.
+ * Loads the shipped plugins' schema module. Installing the plugins loads their components: Svelte and its
+ * icons compile them, styles left out.
  */
-export async function auiSchemaJson(): Promise<string> {
+async function shippedSchema() {
 	const { module } = await runnerImport<
 		typeof import('@arbitrary-ui/shipped/aui-schema')
 	>('@arbitrary-ui/shipped/aui-schema', {
 		configFile: false,
 		plugins: [noStyles, ...componentPlugins()]
 	});
-	return `${JSON.stringify(module.auiSchema(), null, 2)}\n`;
+	return module;
+}
+
+/** Gives the schema as JSON text. */
+export async function auiSchemaJson(): Promise<string> {
+	return `${JSON.stringify((await shippedSchema()).auiSchema(), null, 2)}\n`;
+}
+
+if (import.meta.main) {
+	const table = new URL('../docs/aui-options.csv', import.meta.url);
+	writeFileSync(table, (await shippedSchema()).auiOptionsCsv());
+	console.log(`Wrote ${table.pathname}`);
 }
