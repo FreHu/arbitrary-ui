@@ -70,6 +70,11 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Status line above a document. {framing} is how the JSON was wrapped, e.g. "in HTTP chunks" or
+  # "after )]}'"; JSON stays as is.
+  framing: 'JSON {framing}'
+  # Line in place of a document whose text is empty: a file with nothing in it, or text the host set to nothing.
+  noDocument: 'Nothing to show: the text is empty.'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
   # is a file name, e.g. orders.json.
   openedWithMore: '{first} and {count, plural, one {{n} more file} other {{n} more files}}'
@@ -78,7 +83,7 @@ app:
   # Tips under the home page's icons, in the background: ways in that nothing else on the page shows.
   homeTipDrop: 'Drop files or a folder anywhere on the page to open them.'
   homeTipPaste: 'Paste data with Ctrl+V to read it.'
-  homeTipInstall: 'Install the app from your browser''s address bar to open files and folders from your file system.'
+  homeTipInstall: "Install the app from your browser's address bar to open files and folders from your file system."
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'S'
   # Tooltip of the S button over a folder.
@@ -873,9 +878,6 @@ extension:
   devtoolsEmpty: 'No data loaded since DevTools opened. Reload the page to see what it loads.'
   # Placeholder and screen-reader name of a text box that narrows the captured list by URL.
   filter: 'Filter by URL'
-  # Status line under a response. {framing} is how the body was wrapped, e.g. "in HTTP chunks"; JSON
-  # stays as is.
-  framing: 'JSON {framing}'
   # Tooltip on a captured response: how many times the page requested it. {count} is a number.
   loadedTimes: 'Loaded {count, plural, one {# time} other {# times}}'
   # Side panel note: data responses the page loaded while no panel watched it; their content wasn't

@@ -77,6 +77,7 @@ export interface MessageArgs {
 	'app.fontsTitle': never;
 	'app.format': never;
 	'app.formatTitle': never;
+	'app.framing': { framing: string | number };
 	'app.frozeNever': { action: string | number; time: string | number };
 	'app.frozeNoAction': never;
 	'app.frozeRecovered': { action: string | number; seconds: string | number; time: string | number };
@@ -111,6 +112,7 @@ export interface MessageArgs {
 	'app.makeSchema': never;
 	'app.misnamed': { names: string | number };
 	'app.moreErrors': { count: number };
+	'app.noDocument': never;
 	'app.openFiles': never;
 	'app.openedGone': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
@@ -402,7 +404,6 @@ export interface MessageArgs {
 	'extension.everySite': never;
 	'extension.everySiteTitle': never;
 	'extension.filter': never;
-	'extension.framing': { framing: string | number };
 	'extension.invalidJsonLd': { message: string | number };
 	'extension.items': { count: number };
 	'extension.keywordsNote': never;

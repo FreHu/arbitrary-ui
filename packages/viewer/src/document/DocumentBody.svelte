@@ -1,0 +1,81 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { altClickedValue } from '../source';
+	import type { DocumentRead } from './read';
+	import type { ViewEdits } from './view-edits.svelte';
+
+	/**
+	 * Holds a document's views, the same in every host: faded while its text doesn't read, made anew
+	 * on Discard, a line saying so when there is nothing to show, and an Alt+click on a value handed
+	 * to the host with where it sits in the text.
+	 */
+	let {
+		read,
+		text,
+		edits,
+		onaltclick,
+		class: cls = '',
+		empty,
+		children
+	}: {
+		read: DocumentRead;
+		/** Holds the text as the host has it now, where an Alt+clicked value is found. */
+		text: string;
+		edits?: ViewEdits;
+		/**
+		 * Receives an Alt+click on a value: its path in the document, where it sits in `text` (unset
+		 * for a value the text doesn't have), and the element the click was in. Unset, the click does
+		 * nothing.
+		 */
+		onaltclick?: (
+			hit: { path: Path; range: TextRange | undefined },
+			from: Element
+		) => void;
+		class?: string;
+		/** Renders while there is no document; unset, a line saying the text is empty, unless the strip above says why it doesn't read. */
+		empty?: Snippet;
+		children: Snippet;
+	} = $props();
+
+	function altClick(e: MouseEvent) {
+		if (!onaltclick) return;
+		const hit = altClickedValue(e, text, read.format, read.value);
+		if (!hit) return;
+		e.preventDefault();
+		e.stopPropagation();
+		onaltclick(hit, e.currentTarget as Element);
+	}
+</script>
+
+<div
+	class={cls}
+	class:stale={read.error}
+	onclickcapture={altClick}
+>
+	{#if read.hasValue}
+		{#key edits?.run}
+			{@render children()}
+		{/key}
+	{:else if empty}
+		{@render empty()}
+	{:else if !read.error}
+		<p class="au-empty">{t('app.noDocument')}</p>
+	{/if}
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* Shows the last good rendering, while the text doesn't read. */
+		.stale {
+			opacity: 0.5;
+		}
+		.au-empty {
+			padding: 1rem;
+			color: var(--color-muted);
+		}
+	}
+</style>

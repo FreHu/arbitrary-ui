@@ -2,6 +2,11 @@
 
 ## Rules & gotchas
 
+- **`document/` is the document layer every host shows a document through**: `Viewer.svelte` (VS Code, the tag), the web app's page and the Chrome extension.
+  - `read.ts`: reading the text, with the last good read kept until another document opens (`DocumentReader`, pure, so a `$derived` may call it; `DocumentState` wraps it as state for a host that reads when it chooses).
+  - `DocumentBars.svelte` (why it doesn't read, CSV warnings, the framing note, the host's notices, PartBar, Save view and saving at once), `DocumentBody.svelte` (faded while broken, Discard, empty, Alt+click), `DocumentViews.svelte` (preview, outline or structure).
+  - A host adds its own through their props and snippets; it doesn't copy them.
+
 - `HiddenText.svelte` exports a `hiddenText` snippet rather than a component (a component per table cell cost ~20 µs).
 - `lazy.ts` / `Lazy.svelte`: create once per file in `<script module>`, wait in specs with `expect.poll`, and never wrap a component that uses `bind:`.
 - `copyText`, `copyFormats`, and `copyImage` (`render/clipboard.ts`) are the only promise-returning calls ESLint exempts from `no-floating-promises`.

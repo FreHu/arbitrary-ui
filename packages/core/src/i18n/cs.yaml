@@ -66,6 +66,9 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Status line above a document. {framing} is how the JSON was wrapped, e.g. "in HTTP chunks" or
+  # "after )]}'"; JSON stays as is.
+  framing: 'JSON {framing}'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
   # is a file name, e.g. orders.json.
   openedWithMore: '{first} a {count, plural, one {{n} další soubor} few {{n} další soubory} other {{n} dalších souborů}}'
@@ -881,9 +884,6 @@ extension:
   devtoolsEmpty: 'Od otevření DevTools stránka nenačetla žádná data. Obnovte ji a uvidíte, co načítá.'
   # Placeholder and screen-reader name of a text box that narrows the captured list by URL.
   filter: 'Filtrovat podle URL'
-  # Status line under a response. {framing} is how the body was wrapped, e.g. "in HTTP chunks"; JSON
-  # stays as is.
-  framing: 'JSON {framing}'
   # Tooltip on a captured response: how many times the page requested it. {count} is a number.
   loadedTimes: |-
     {count, plural,

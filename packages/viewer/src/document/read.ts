@@ -1,0 +1,215 @@
+// Reads a document's text for the document layer every host shows (Viewer.svelte, the web app,
+// the Chrome extension): the value, how the text wrote it, and what the reader is told about it.
+// A text that fails to read keeps the last document that did, until the host opens another.
+import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+import type {
+	CsvProblems,
+	ReadOptions
+} from '@arbitrary-ui/core/infer/formats/csv';
+import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
+import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
+import type { DocSource } from '../render/doc-source';
+import type { DocumentText } from '../render/context';
+import { markdownCheck } from '../render/markdown/markdown-check.svelte';
+import { readDocument } from '../source';
+
+/** Holds a document already read (a file read from its bytes), shown while the text is still `text`. */
+export interface FromBytes {
+	text: string;
+	value: unknown;
+}
+
+/** Holds what the layer shows of a document, read once: every field the same object until it changes. */
+export interface DocumentRead {
+	value: unknown;
+	/** Says there is a document to show: false for empty text, or a new document that doesn't read. */
+	hasValue: boolean;
+	/** Holds the options the text states itself (Parsed.comments): comments, a table's headings. */
+	comments?: AuiOptions;
+	/** Holds the text itself, when the value is just that text read as JSON (see DocSource). */
+	source?: DocSource;
+	/** Holds the text `value` was read from, which places found in it (duplicate keys, rows) are offsets into. */
+	readFrom?: string;
+	/** Holds the text and how it was read, for what shows a value as written (Preview's `text`). */
+	text?: DocumentText;
+	/** Holds the text the outline reads numbers from as written (`1.50`); JSON and YAML only. */
+	spelledFrom?: { text: string; format: 'json' | 'yaml' };
+	/** Holds what the text was last read as; it stays while a half-typed text fails to read. */
+	format: TextFormat;
+	/** Marks tab-separated data. */
+	tabs: boolean;
+	/** Says why the text doesn't read; the last document that did stays, faded. */
+	error?: string;
+	duplicates?: DuplicateKey[];
+	csvProblems?: CsvProblems;
+	/** Marks a markdown file shown as its text: laying it out would take too long (markdownCheck). */
+	markdownAsText: boolean;
+	/** Says how a file too complex for its parser is, shown as its text (TooComplex). */
+	tooComplex?: Complexity;
+	/** Says how the JSON was wrapped when it wasn't bare (a `)]}'` guard removed, chunk lengths). */
+	framing?: string;
+	/** Marks `value` as the document the host read from bytes (FromBytes), not from the text. */
+	fromBytes: boolean;
+}
+
+/** Holds no document. */
+export const NO_DOCUMENT: DocumentRead = Object.freeze({
+	value: undefined,
+	hasValue: false,
+	format: 'json',
+	tabs: false,
+	markdownAsText: false,
+	fromBytes: false
+});
+
+/**
+ * Reads `text`, named `name`, as every host shows it (readDocument: a markdown text found `slow`, and
+ * a file too complex for its parser, as their text). Throws where the text doesn't read.
+ */
+export function readShown(
+	text: string,
+	name: string | undefined,
+	options: ReadOptions | undefined,
+	slow = false
+): DocumentRead {
+	const r = readDocument(text, name, options, slow);
+	const spelledAs = r.source ? 'json' : r.parsed.yaml && 'yaml';
+	return {
+		value: r.value,
+		hasValue: true,
+		comments: r.comments,
+		source: r.source,
+		readFrom: text,
+		text: r.text,
+		spelledFrom: spelledAs ? { text, format: spelledAs } : undefined,
+		format: r.textFormat,
+		tabs: r.parsed.csv === '\t',
+		duplicates: r.duplicates,
+		csvProblems: r.csvProblems,
+		markdownAsText: !!r.markdownAsText,
+		tooComplex: r.tooComplex,
+		framing: r.parsed.framing,
+		fromBytes: false
+	};
+}
+
+/** Shows `value` as the document, with nothing about how a text wrote it. */
+export const valueShown = (
+	value: unknown,
+	fromBytes = false
+): DocumentRead => ({
+	...NO_DOCUMENT,
+	value,
+	hasValue: true,
+	fromBytes
+});
+
+/** Reads a number as the text wrote it, for the outline; undefined where the text isn't JSON or YAML. */
+export function spellingsOf(read: DocumentRead) {
+	const from = read.spelledFrom;
+	return (
+		from
+		&& ((path: Path, limit: number) =>
+			numberSpellings(from.text, from.format, path, limit))
+	);
+}
+
+/** Holds what one read of the layer went by: reading the same again gives the same document. */
+export interface DocumentInput {
+	text: string;
+	name?: string;
+	/**
+	 * Names the document open: another one is a new document, whose text that doesn't read shows
+	 * nothing rather than the one before. Unset, the file's name names it.
+	 */
+	document?: string;
+	fromBytes?: FromBytes;
+	/** Says how a table's cells read (a CSV's words for a missing value). */
+	options?: ReadOptions;
+}
+
+const sameRead = (a: DocumentInput, b: DocumentInput) =>
+	a.text === b.text
+	&& a.name === b.name
+	&& a.fromBytes?.text === b.fromBytes?.text
+	&& a.fromBytes?.value === b.fromBytes?.value
+	&& a.options?.missing?.join('\n') === b.options?.missing?.join('\n');
+
+/**
+ * Reads a document's text again each time it changes and keeps what it showed: the same text read
+ * again gives the same document, so no view draws it again; a text that doesn't read keeps the last
+ * document that did, with the error, until another document opens (`opened`, or a new name). Holds
+ * no state of its own: a `$derived` may call it, and a host keeps what it returns as state.
+ */
+export class DocumentReader {
+	#shown: DocumentRead = NO_DOCUMENT;
+	/** Remembers what the document shown was read from, so the same read isn't done twice. */
+	#last: DocumentInput | undefined;
+	/** Names the document open, as DocumentInput.document does. */
+	#document: string | undefined;
+	/** Marks a document just opened: until its text reads, there is no last document of its own to keep. */
+	#opened = false;
+
+	/** Holds what the last read showed. */
+	get shown() {
+		return this.#shown;
+	}
+
+	/**
+	 * Says another document opens: a text of it that doesn't read then shows nothing, not the one
+	 * before, and the same text is read anew.
+	 */
+	opened() {
+		this.#opened = true;
+		this.#last = undefined;
+	}
+
+	/**
+	 * Reads `input`. A long markdown text is first timed in a worker: until then the last document
+	 * stays, and `again` runs once the verdict is in.
+	 */
+	read(input: DocumentInput, again?: () => void): DocumentRead {
+		const document = input.document ?? input.name;
+		if (document !== this.#document) {
+			this.opened();
+			this.#document = document;
+		}
+		if (this.#last && sameRead(this.#last, input)) {
+			// Back to the text it read after an edit that didn't read: what was wrong is gone.
+			if (this.#shown.error) this.#shown = { ...this.#shown, error: undefined };
+			return this.#shown;
+		}
+		const { text, name, fromBytes } = input;
+		if (fromBytes && text === fromBytes.text)
+			return this.#keep(valueShown(fromBytes.value, true), input);
+		if (!text.trim()) {
+			this.#last = undefined;
+			return (this.#shown = NO_DOCUMENT);
+		}
+		const verdict = markdownCheck.verdict(text, name, again);
+		if (verdict === 'checking') return this.#shown;
+		try {
+			return this.#keep(
+				readShown(text, name, input.options, verdict === 'slow'),
+				input
+			);
+		} catch (e) {
+			const error = messageOf(e);
+			// Kept for an edit that breaks the text, not for another document that doesn't read.
+			if (this.#opened) {
+				this.#last = undefined;
+				return (this.#shown = { ...NO_DOCUMENT, error });
+			}
+			return (this.#shown = { ...this.#shown, error });
+		}
+	}
+
+	#keep(shown: DocumentRead, input: DocumentInput) {
+		this.#opened = false;
+		this.#last = input;
+		return (this.#shown = shown);
+	}
+}

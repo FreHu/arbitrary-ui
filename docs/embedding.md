@@ -52,6 +52,8 @@ Set properties from script. The data never goes in an attribute, because 20 MB o
 | `schemaFiles` | The files the schema's `$ref`s reach: their JSON text by path from the schema, `{ "defs/money.json": "…" }`                                                                                                                                            |
 | `files`       | Several files to compare, `[{ name, text }]`, as the app compares files opened together: `en.json` and `cs.json` side by side. An aui file among them holds the comparison's options; `options` applies over it. Setting it clears `text` and `value`  |
 
+Setting `text` again under the same `name` is an edit: text that doesn't read keeps the last document that did up, faded, with why above it. A new `name`, `value` or `files` is a new document, and text of it that doesn't read shows nothing of the one before.
+
 `localFile` is for data and markdown that name sounds and images beside them, and for the files a markdown file embeds.
 
 - It gets the path as written, including `..` and a leading `/` (from the folder's root).

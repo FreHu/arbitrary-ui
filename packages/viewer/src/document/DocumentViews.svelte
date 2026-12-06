@@ -1,0 +1,169 @@
+<script
+	lang="ts"
+	module
+>
+	// Loads views only some documents need when one first shows (lazy.ts).
+	import { lazy } from '../render/lazy';
+	const DocumentStructure = lazy(
+		() => import('../render/diagram/DocumentStructure.svelte')
+	);
+	const Outline = lazy(() => import('../render/diagram/Outline.svelte'));
+</script>
+
+<script lang="ts">
+	import type {
+		DocumentText,
+		LocalFile,
+		Reveal,
+		WebMedia
+	} from '../render/context';
+	import type { OpenLink } from '../render/links';
+	import type { DocSource } from '../render/doc-source';
+	import Preview from '../render/Preview.svelte';
+	import type { DocumentView } from '../render/views';
+	import type { ViewerSettings } from '../types';
+	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+
+	/**
+	 * Shows a document as the view picked shows it: the preview, or the outline or structure as the
+	 * web app's panes show them, for a host without panes (ViewPicker). Each host that offers the
+	 * pick shows the same three.
+	 */
+	let {
+		value,
+		path,
+		settings,
+		reveal,
+		markPaths = false,
+		log = false,
+		localFile,
+		webMedia,
+		source,
+		text,
+		duplicates,
+		keyNotes,
+		spellings,
+		maximizable = true,
+		searchOpener = true,
+		openSearch,
+		onviewedits,
+		openLink,
+		atHeading,
+		ongo,
+		view = 'preview',
+		class: cls = ''
+	}: {
+		/**
+		 * Picks the preview, or the document as the web app's outline or structure pane shows it: those
+		 * read neither options nor theme, and `reveal` and `markPaths` reach only the outline.
+		 */
+		view?: DocumentView;
+		/** Opens a file a link names (see ViewerHost.openLink). */
+		openLink?: OpenLink;
+		/** Goes to a markdown heading picked in the outline, by its path (see MarkdownOutline). */
+		ongo?: (path: Path) => void;
+		/** Brings into view the heading a link named in the file it opened (see Preview). */
+		atHeading?: { fragment: string };
+		/** A button fills the window with the document (see Preview). */
+		maximizable?: boolean;
+		/** Shows the search's own button (see Preview). */
+		searchOpener?: boolean;
+		/** Each new one opens the search (see Preview). */
+		openSearch?: { seq: number };
+		value: unknown;
+		/** Says where `value` sits in the document it was selected from (see Preview). */
+		path?: Path;
+		settings: ViewerSettings;
+		/** The document was read as a log (see Preview). */
+		log?: boolean;
+		/** Names a path to bring into view and flash, e.g. the editor's cursor; needs `markPaths`. */
+		reveal?: Reveal;
+		/** Values carry their path, for a host with the text: Alt+click and `reveal` use them. */
+		markPaths?: boolean;
+		/** Reads files beside the document (see ViewerHost.localFile). */
+		localFile?: LocalFile;
+		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
+		webMedia?: WebMedia;
+		/** Holds text that parses to `value` (see DocSource): the schema check copies that, not the value. */
+		source?: DocSource;
+		/** Holds the text `value` was read from (see Preview): what a value shown as code shows. */
+		text?: DocumentText;
+		/** Lists the keys the text writes more than once in an object (see Preview). */
+		duplicates?: DuplicateKey[];
+		/** Holds notes on keys, shown as a repeated key's are (see Preview). */
+		keyNotes?: { path: Path; text: string }[];
+		/** Reads a number as the text wrote it, for the outline (see Outline). */
+		spellings?: (path: Path, limit: number) => Map<string, string> | undefined;
+		/** Receives what the reader changed in the view against the options, each time it changes (see Preview). */
+		onviewedits?: (edits: AuiEdit[]) => void;
+		/** Classes the preview's root, and the box the outline and structure fill. */
+		class?: string;
+	} = $props();
+</script>
+
+<!-- The outline and the structure fill a height and scroll inside it: the outline under its find
+     box, the structure on a surface that pans. -->
+{#if view === 'outline'}
+	<div class="au-root pane-root {cls}">
+		<Outline
+			{value}
+			{reveal}
+			{markPaths}
+			{spellings}
+			{ongo}
+			locale={settings.format.locale}
+		/>
+	</div>
+{:else if view === 'structure'}
+	<div class="au-root pane-root {cls}">
+		<DocumentStructure
+			{value}
+			locale={settings.format.locale}
+			schema={settings.schema}
+			schemaFiles={settings.schemaFiles}
+		/>
+	</div>
+{:else}<Preview
+		{value}
+		{path}
+		auiOptions={settings.auiOptions}
+		rulesFrom={settings.rulesFrom}
+		schemaOptions={settings.schemaOptions}
+		schema={settings.schema}
+		schemaFiles={settings.schemaFiles}
+		{source}
+		{text}
+		{duplicates}
+		{keyNotes}
+		format={settings.format}
+		paging={settings.paging}
+		theme={settings.theme}
+		css={settings.css}
+		{reveal}
+		{markPaths}
+		{log}
+		{localFile}
+		{webMedia}
+		{maximizable}
+		{searchOpener}
+		{openSearch}
+		{onviewedits}
+		{openLink}
+		{atHeading}
+		class={cls}
+	/>{/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* A host with something of its own above the document leaves it the rest of the window's
+		   height through --au-viewer-height. */
+		.pane-root {
+			display: flex;
+			height: var(--au-viewer-height, 100vh);
+			flex-direction: column;
+		}
+	}
+</style>

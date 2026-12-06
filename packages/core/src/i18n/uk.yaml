@@ -66,6 +66,9 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Status line above a document. {framing} is how the JSON was wrapped, e.g. "in HTTP chunks" or
+  # "after )]}'"; JSON stays as is.
+  framing: 'JSON {framing}'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
   # is a file name, e.g. orders.json.
   openedWithMore: '{first} і ще {count, plural, one {{n} файл} few {{n} файли} many {{n} файлів} other {{n} файлу}}'
@@ -886,9 +889,6 @@ extension:
   devtoolsEmpty: 'Відколи відкрито DevTools, сторінка не завантажила жодних даних. Перезавантажте її, щоб побачити, що вона завантажує.'
   # Placeholder and screen-reader name of a text box that narrows the captured list by URL.
   filter: 'Фільтрувати за URL'
-  # Status line under a response. {framing} is how the body was wrapped, e.g. "in HTTP chunks"; JSON
-  # stays as is.
-  framing: 'JSON {framing}'
   # Tooltip on a captured response: how many times the page requested it. {count} is a number.
   loadedTimes: 'Завантажено {count, plural, one {# раз} few {# рази} many {# разів} other {# разу}}'
   # Side panel note: data responses the page loaded while no panel watched it; their content wasn't

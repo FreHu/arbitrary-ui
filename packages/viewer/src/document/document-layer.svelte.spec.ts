@@ -1,0 +1,124 @@
+import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import '../render/layout.css';
+import { heading, tooltipOf } from '../render/table-testing';
+import type { ViewerDoc } from '../types';
+import Viewer from '../Viewer.svelte';
+
+// What the document layer does alike in every host, through Viewer.svelte (VS Code, the tag).
+
+const CSV = 'sku,price\nA-1,10\nB-2,20\nC-3,30\n';
+const ORDERS = '[{"id":1,"name":"a"},{"id":2,"name":"b"}]';
+
+const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
+	text,
+	auiOptions: {},
+	format: { locale: 'en-US', timeZone: 'UTC' },
+	theme: '',
+	css: '',
+	language: 'en',
+	...more
+});
+
+const rows = () => document.querySelectorAll('.au-table tbody tr').length;
+const partShown = 'Showing the first 5,000 of 3,000,000 items.';
+
+describe('the document layer', () => {
+	it('shows nothing of the document before when the host opens another under the same name that doesn’t read', async () => {
+		const props = $state({
+			doc: doc(ORDERS, { name: 'data.json', document: '1' })
+		});
+		await render(Viewer, props);
+		await expect.poll(rows).toBe(2);
+
+		props.doc = doc('{"a": ', { name: 'data.json', document: '2' });
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		expect(rows()).toBe(0);
+		// The strip says why: no line saying the text is empty besides.
+		expect(page.getByText(t('app.noDocument')).elements()).toHaveLength(0);
+	});
+
+	it('says the text is empty rather than why empty text doesn’t read, the document before gone', async () => {
+		const props = $state({ doc: doc(ORDERS, { name: 'data.json' }) });
+		await render(Viewer, props);
+		await expect.poll(rows).toBe(2);
+
+		props.doc = doc('', { name: 'data.json' });
+		await expect.element(page.getByText(t('app.noDocument'))).toBeVisible();
+		expect(rows()).toBe(0);
+		expect(document.querySelector('[role=alert]')).toBeNull();
+	});
+
+	it('keeps why the text doesn’t read off paper', async () => {
+		await render(Viewer, { doc: doc('{"a": ', { name: 'broken.json' }) });
+		await expect
+			.element(page.getByRole('alert'))
+			.toHaveClass(/(^|\s)screen-only(\s|$)/);
+	});
+
+	it('layers what the file states under the text’s own comments', async () => {
+		const yaml =
+			'shop:\n  # Shown on invoices\n  name: Northwind\n  currency: EUR\n';
+		await render(Viewer, {
+			doc: doc(yaml, {
+				name: 'shop.yaml',
+				fileOptions: {
+					'$.shop.name': { description: 'From the file' },
+					'$.shop.currency': { description: 'Currency from the file' }
+				}
+			})
+		});
+		await expect
+			.poll(() => tooltipOf('Currency'))
+			.toBe('Currency from the file');
+		expect(tooltipOf('Name')).toBe('Shown on invoices');
+	});
+
+	it('stops saying only part of the file shows once its text is edited', async () => {
+		const part = { shown: 5000, total: 3_000_000 };
+		const value = [{ sku: 'A-1' }];
+		const props = $state({ doc: doc('', { value, part }) });
+		await render(Viewer, props);
+		await expect.element(page.getByText(partShown)).toBeVisible();
+
+		props.doc = doc(CSV, { part });
+		await expect.poll(rows).toBe(3);
+		expect(page.getByText(partShown).elements()).toHaveLength(0);
+	});
+
+	it('neither saves nor offers Save into an aui file that isn’t JSON', async () => {
+		const saveView = vi.fn();
+		await render(Viewer, {
+			doc: doc(CSV, { saveView, savesView: true, auiInvalid: true })
+		});
+		await expect.poll(rows).toBe(3);
+		await userEvent.click(heading('Price').querySelector('button')!);
+		await expect
+			.element(page.getByRole('button', { name: t('app.saveView') }))
+			.toBeDisabled();
+		await new Promise((r) => setTimeout(r, 500));
+		expect(saveView).not.toHaveBeenCalled();
+	});
+
+	it('shows numbers in the outline as the text writes them', async () => {
+		await render(Viewer, {
+			doc: doc('{"price": 1.50, "count": 2}', { view: 'outline' })
+		});
+		await expect.element(page.getByText('1.50')).toBeVisible();
+	});
+
+	it('says when it took a guard off the JSON', async () => {
+		await render(Viewer, { doc: doc(`)]}'\n{"a": 1}`) });
+		await expect
+			.element(
+				page.getByText(
+					t('app.framing', {
+						framing: t('wire.afterGuard', { guard: ")]}'" })
+					})
+				)
+			)
+			.toBeVisible();
+	});
+});

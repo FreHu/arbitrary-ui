@@ -144,6 +144,8 @@ export class ArbitraryUiElement extends HTMLElement {
 		| { input: readonly InputFile[]; combined: Combined; aui: AuiFile }
 		| undefined;
 	#name: string | undefined;
+	/** Counts the documents set as `value` or `files`: each is a new one, as a new `name` is (ViewerDoc.document). */
+	#opens = 0;
 	#auiFile: AuiFile = {};
 	#css = '';
 	#schema = '';
@@ -217,6 +219,7 @@ export class ArbitraryUiElement extends HTMLElement {
 
 	set value(value: unknown) {
 		this.#value = value;
+		this.#opens++;
 		this.#text = '';
 		this.#files = undefined;
 		this.#changed();
@@ -236,6 +239,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#text = '';
 		this.#value = undefined;
 		this.#files = undefined;
+		this.#opens++;
 		if (files?.length) {
 			const combined = combineFiles([...files]);
 			for (const p of [...combined.skipped, ...combined.problems])
@@ -475,6 +479,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			text: this.#files?.combined.text ?? this.#text,
 			value: this.#value,
 			name: this.#files ? undefined : this.#name,
+			document: `${this.#opens} ${this.#name ?? ''}`,
 			auiOptions: inLanguage(
 				this.#files
 					? mergeAui([this.#files.aui, this.#auiFile])

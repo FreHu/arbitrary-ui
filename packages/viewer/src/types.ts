@@ -80,6 +80,19 @@ export interface ViewerDoc extends ViewerSettings {
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**
+	 * Names the document open, for a host that tells documents apart by more than `name`: another
+	 * one is a new document, whose text that doesn't read shows nothing, not the one before. Unset,
+	 * `name` names it.
+	 */
+	document?: string;
+	/**
+	 * Holds what the file states about how it shows, read from its bytes (a workbook's number formats):
+	 * under the text's own comments, the schema's options and the reader's.
+	 */
+	fileOptions?: AuiOptions;
+	/** Marks the aui file as not JSON: Save view can't write into it, and nothing saves at once. */
+	auiInvalid?: boolean;
+	/**
 	 * Writes what the reader changed in the view into this document's aui file, for a host that
 	 * can (Save view). `always`: the reader also chose to save such changes at once from now on, for
 	 * every file.

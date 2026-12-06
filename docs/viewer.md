@@ -17,6 +17,19 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 
 A file that other tools break on still opens. A broken quote or an unexpected encoding gets a warning that names the line. A key written twice in one object shows its last value, marked beside the key. A file too complex to read, such as one whose parts repeat each other into billions of entries or that nests thousands of levels deep, shows as its text and says why. Nothing in it runs.
 
+## While the text changes
+
+Every host shows a document the same way while its text changes:
+
+- Text that doesn't read, such as JSON half typed, leaves the last document that read up, faded, with why above it. That lasts until another file opens: a new file that doesn't read shows nothing of the one before. Why it doesn't read shows on screen only, not on paper.
+- Empty text shows a line saying so.
+- The same text again isn't read again, so nothing draws twice when only a setting changes.
+- JSON that came wrapped, such as behind a `)]}'` guard or in HTTP chunks, shows with a line saying how it was wrapped.
+- The strip saying only a file's first items show goes once you edit its text.
+- What the file states about how it shows, such as a workbook's number formats, sits under the text's own comments, which sit under the schema's options and yours.
+- **Save view** writes what you changed by clicking into the aui file. While the aui file isn't JSON, Save view is off and nothing saves at once.
+- The outline shows numbers as the text writes them, such as `1.50`.
+
 ## How values read
 
 Values are formatted as what they are, such as numbers, money, dates, sizes, durations, statuses and links. A number whose name ends in a unit, such as `distance_km`, `weightKg` or `tempC`, shows that unit after it, and **Auto** in its column's **Format** says the unit came from the name. A code written in digits, such as an HTTP status, is a category: it is counted, never summed. Encoded data, such as JSON in a string, base64 or tokens, is decoded. Embedded images show, and references open what they point to. A reference to another file in the opened folder opens what it points to there; a URL stays unread. External links stay links, and nothing is fetched.

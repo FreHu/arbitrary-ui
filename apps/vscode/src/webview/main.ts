@@ -1,8 +1,11 @@
 // Runs the preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
-import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
-import { withComments } from '@arbitrary-ui/viewer/source';
+import {
+	readAui,
+	type AuiOptions,
+	type Path
+} from '@arbitrary-ui/core/infer/aui';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
@@ -55,10 +58,7 @@ let showInSource: (range: TextRange | undefined, path: Path) => void = () => {};
 
 new MutationObserver(() =>
 	viewer?.update({ colorScheme: colorScheme() })
-).observe(
-	document.body,
-	{ attributes: true, attributeFilter: ['class'] }
-);
+).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 /**
  * Gives the reader's choice to load media from the web, which the extension keeps in its
@@ -324,11 +324,8 @@ async function receive(m: ToWebview) {
 			{
 				...settings(m),
 				...fromSidecars,
-				schemaOptions: withComments(
-					undefined,
-					fromSidecars.schemaOptions,
-					fileOptions
-				),
+				fileOptions,
+				auiInvalid: !!readAui(m.auiText ?? '').invalid,
 				schema: m.schema,
 				schemaFiles: m.schemaFiles,
 				text,
@@ -396,6 +393,7 @@ async function receive(m: ToWebview) {
 				saveView: (edits, always) =>
 					host.postMessage({ type: 'saveView', edits, always }),
 				savesView: m.savesView ?? false,
+				auiInvalid: !!readAui(combined.auiText ?? '').invalid,
 				auiName: m.auiName,
 				...(m.auiName
 					&& m.rulesCount && {
