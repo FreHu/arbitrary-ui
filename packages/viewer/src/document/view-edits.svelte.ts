@@ -1,4 +1,5 @@
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { ViewChoices, type Choice } from './view-choices.svelte';
 
 /** Describes how a host keeps what the reader changed in the view (Save view), for one that can. */
 export interface SaveView {
@@ -16,13 +17,19 @@ export interface SaveView {
 }
 
 /**
- * Holds what the reader changed in the view against the options, and counts Discards: each makes
- * the views anew, as the options describe them. One per document shown, shared by every pane that
- * shows it.
+ * Holds what the reader chose in the view (`choices`), those choices as edits to the options, and
+ * counts Discards: each forgets the choices and makes the views anew, as the options describe them.
+ * One per document shown, shared by every pane that shows it: a new document makes a new one.
  */
 export class ViewEdits {
+	readonly choices: ViewChoices;
 	edits = $state.raw<AuiEdit[]>([]);
 	run = $state(0);
+
+	/** Starts with `choices`: the ones Back to a comparison brings with it. */
+	constructor(choices: readonly Choice[] = []) {
+		this.choices = new ViewChoices(choices);
+	}
 
 	/** Takes the view's changes; a plain copy, since they may hold reactive state a host can't post. */
 	take = (edits: AuiEdit[]) => {
@@ -30,6 +37,7 @@ export class ViewEdits {
 	};
 
 	discard() {
+		this.choices.reset();
 		this.run++;
 	}
 }

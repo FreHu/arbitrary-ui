@@ -41,7 +41,7 @@ import {
 	type ValueNaming
 } from './column-menu';
 import type { ColumnModel } from './column-model.svelte';
-import { fieldChoiceKey, type RenderSettings } from '../context';
+import type { RenderSettings } from '../context';
 import { below } from '../floating';
 import type { MenuItem } from '../menu';
 import {
@@ -65,7 +65,6 @@ import type { TableChartState } from './table-charts.svelte';
 import type { PinSide } from './table-columns';
 import { columnsItems, uniqueAmong, type Uniqueness } from './table-menu';
 import { valueSettings } from './value-settings';
-import { everyRowPattern } from '../view-edits';
 
 /** Describes what a table hands its menus: its parts, its props, and what the menus do to it. */
 export interface TableMenusHost {
@@ -486,7 +485,7 @@ export class TableMenus {
 		const h = this.#host;
 		const cm = h.columns;
 		const owns = ownsFieldOptions(column, {
-			saves: !!h.settings.fieldChoices && !!h.settings.viewEdits,
+			saves: !!h.settings.choices && !!h.settings.savesView,
 			pivot: !!h.pivot(),
 			groupable: h.groupable(),
 			added: cm.addedColumns.includes(column),
@@ -498,16 +497,11 @@ export class TableMenus {
 
 	/** Makes the setter of options at `at` (a column of every row, or the table), kept until Save view writes them. */
 	#optionSetter(at: Path) {
-		const choices = this.#host.settings.fieldChoices!;
+		const choices = this.#host.settings.choices!;
 		return <O extends keyof FieldOptions>(
 			option: O,
 			value: FieldOptions[O] | undefined
-		) =>
-			choices.set(fieldChoiceKey(everyRowPattern(at), option), {
-				path: at,
-				option,
-				value: value ?? null
-			});
+		) => choices.set(at, option, value ?? null);
 	}
 
 	/** Lists the column's settings for how its values read (value-settings.ts), where #fieldSetter allows them. */

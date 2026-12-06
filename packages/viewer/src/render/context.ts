@@ -1,6 +1,7 @@
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { createContext, type Snippet } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
+import type { ViewChoices } from '../document/view-choices.svelte';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import {
 	layered,
@@ -106,15 +107,16 @@ export interface RenderSettings {
 	 * (nothing masked or selected): what `view: "code"` shows of a value.
 	 */
 	readonly text?: DocumentText;
-	/** Holds the values the reader switched to code (`code: true`) or back, by pathKey. Unset, nothing offers the switch. */
-	readonly codeViews?: SvelteMap<string, CodeView>;
-	/** Holds the lists the reader split each table along ("Split into rows"), by pathKey; none, back to the table as it was. Unset, nothing offers it. */
-	readonly splits?: SvelteMap<string, SplitChoice>;
 	/**
-	 * Holds the field options the reader set in a column's menu (a mask, a format), by fieldChoiceKey.
-	 * Unset, nothing offers them.
+	 * Holds what the reader chose in the view (see ViewChoices): `auiOptions` already shows them, so a
+	 * view reads its options there and sets a choice here. Unset, nothing offers a choice that needs it
+	 * (Show as code, Split into rows).
 	 */
-	readonly fieldChoices?: SvelteMap<string, FieldChoice>;
+	readonly choices?: ViewChoices;
+	/** Tells whether the host can write the choices into the aui file (Save view): the field menus are offered only then. */
+	readonly savesView?: boolean;
+	/** Holds the mode picked above a value shown as code (cards or not), by pathKey: its table opens in it once. */
+	readonly codeCards?: SvelteMap<string, boolean>;
 	/**
 	 * Opens the menu of a field that is no column (an object's), right-clicked at `at`: its settings for
 	 * every item of the list it is in. Unset where nothing can save them.
@@ -128,35 +130,6 @@ export interface RenderSettings {
 	readonly pickedCommands?: PickedCommands;
 	/** Holds the host's commands on a group line of a table shown as a tree, first in its menu. */
 	readonly groupCommands?: GroupCommands;
-}
-
-/** Names a field choice by its option and the pattern it is written at, for RenderSettings.fieldChoices. */
-export const fieldChoiceKey = (pattern: string, option: keyof FieldOptions) =>
-	`${option} ${pattern}`;
-
-export interface CodeView {
-	readonly path: Path;
-	readonly code: boolean;
-	/** Holds the mode picked above the code to come back in: cards, or rows; unset, as it was. */
-	readonly cards?: boolean;
-}
-
-/**
- * Holds an option the reader set on a field in a column's menu, at a path every row's value shares;
- * `null` turns it off.
- */
-export interface FieldChoice<
-	O extends keyof FieldOptions = keyof FieldOptions
-> {
-	readonly path: Path;
-	readonly option: O;
-	readonly value: FieldOptions[O] | null;
-}
-
-/** Holds the lists a table was split along, as an `unnest` option names them: none takes the option off. */
-export interface SplitChoice {
-	readonly path: Path;
-	readonly lists: readonly string[];
 }
 
 export interface DocumentText {

@@ -28,10 +28,7 @@
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { exampleOptionsKey, OpenDocument } from './open-document.svelte.ts';
 	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
-	import {
-		ViewEdits,
-		type SaveView
-	} from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
+	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
@@ -851,7 +848,7 @@
 		panes: [panes[0], panes[1]],
 		preview: previewScroller()?.scrollTop,
 		editor: dataEditors().of.data?.place(),
-		comparison: od.keepComparison(viewEdits.edits)
+		comparison: od.keepComparison(viewEdits.choices.list)
 	});
 
 	/** Puts the preview's scroll and the data editor's selection back where `viewNow` found them. */
@@ -1035,22 +1032,8 @@
 		untrack(() => parse(shown.text));
 	});
 
-	/** Holds what the reader changed in the preview's tables against the options: Save view writes it. */
-	const viewEdits = new ViewEdits();
-	// Discard drops the view choices that came back with a comparison too; anything else opening does.
-	let discards = 0;
-	$effect(() => {
-		const run = viewEdits.run;
-		if (run === discards) return;
-		discards = run;
-		untrack(() => (shown.carriedEdits = []));
-	});
-	/** Holds the options the preview shows: the file's, with the carried view choices over them. */
-	const previewOptions = $derived.by(() =>
-		shown.carriedEdits.length
-			? withAuiEdits(settings.auiOptions, shown.carriedEdits)
-			: settings.auiOptions
-	);
+	/** Holds what the reader chose in the preview, and those choices as edits: the document's own, so another starts with none. */
+	const viewEdits = $derived(shown.viewEdits);
 
 	// Options and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
 	// What arrives with a document applies at once (ShownDoc's constructor).
@@ -1143,8 +1126,6 @@
 		save: (edits, how) => {
 			const doc = untrack(() => shown);
 			doc.auiText = editAui(doc.auiText, edits);
-			// In the options now: the preview needn't lay them over any more.
-			doc.carriedEdits = [];
 			if (how?.always) display.savesView = true;
 			else if (!how?.atOnce && comparing)
 				inBackground(saveComparisonRules(doc.auiText, true));
@@ -1685,16 +1666,14 @@
 			<Preview
 				value={parsed.value}
 				maximizable={false}
-				onviewedits={(e) =>
-					viewEdits.take(
-						shown.carriedEdits.length ? [...shown.carriedEdits, ...e] : e
-					)}
+				onviewedits={viewEdits.take}
 				onschemaerrors={(e) => (shown.schemaErrors = e)}
 				onscope={(scope) => (shown.findScope = { of: parsed.value, scope })}
 				duplicates={parsed.duplicates}
 				openLink={(href) => followLink(ws, href, openLinked)}
 				atHeading={shown.linkedHeading}
-				auiOptions={previewOptions}
+				auiOptions={settings.auiOptions}
+				choices={viewEdits.choices}
 				{rulesFrom}
 				format={settings.format}
 				paging={settings.paging}

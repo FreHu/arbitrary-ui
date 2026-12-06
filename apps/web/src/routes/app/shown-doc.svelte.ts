@@ -4,7 +4,8 @@ import {
 	type AuiOptions,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
-import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
+import type { Choice } from '@arbitrary-ui/viewer/document/view-choices.svelte.ts';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
@@ -52,7 +53,6 @@ export type ShownInit = Partial<
 		| 'arrived'
 		| 'arrivedOptions'
 		| 'exampleOptions'
-		| 'carriedEdits'
 		| 'filesRead'
 		| 'opened'
 		| 'openedFolder'
@@ -73,7 +73,10 @@ export type ShownInit = Partial<
 		| 'partOf'
 		| 'jumpedTo'
 	>
->;
+> & {
+	/** Holds the reader's choices in the view to start with (see ShownDoc.viewEdits). */
+	choices?: readonly Choice[];
+};
 
 /** Holds what the editors take from `c`: its text and the files beside it, empty where it has none. */
 export const contentOf = (c: Content): ShownInit => ({
@@ -124,10 +127,11 @@ export class ShownDoc {
 	/** Holds the example's own options, to tell the reader's changes from them and to reset to. */
 	exampleOptions = $state<string>();
 	/**
-	 * Holds view choices not saved yet that came back with a comparison (OpenDocument.reopenComparison):
-	 * the preview shows them over the options, and Save view writes them with the new ones.
+	 * Holds what the reader chose in the view (a sort, a hidden column, a mask) and those choices as
+	 * edits for Save view. Starts with the choices it is given: those that came back with a comparison
+	 * (OpenDocument.reopenComparison), or the same document's read again in another encoding.
 	 */
-	carriedEdits = $state.raw<AuiEdit[]>([]);
+	readonly viewEdits: ViewEdits;
 	/** Holds the files opened or dropped together as read, for another encoding and for Back. */
 	filesRead = $state.raw<FilesRead>();
 
@@ -254,7 +258,9 @@ export class ShownDoc {
 		this.#ws = ctx.ws;
 		this.#examples = ctx.examples;
 		this.#parsed = ctx.parsed;
-		Object.assign(this, init);
+		const { choices, ...fields } = init;
+		this.viewEdits = new ViewEdits(choices);
+		Object.assign(this, fields);
 		this.#auiFrom = this.auiText;
 		this.auiRead = readAui(this.auiText);
 		this.appliedCss = this.css;

@@ -5,7 +5,7 @@ import {
 	type Example,
 	type LoadedExample
 } from '@arbitrary-ui/examples';
-import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import type { Choice } from '@arbitrary-ui/viewer/document/view-choices.svelte.ts';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import {
 	readAs,
@@ -56,8 +56,8 @@ export interface KeptComparison {
 	rulesName: string | undefined;
 	auiText: string;
 	arrivedOptions: string | undefined;
-	/** Holds the view choices not saved yet: they show again over the options. */
-	edits: AuiEdit[];
+	/** Holds the reader's choices in the view, not saved yet: they come back as they were. */
+	choices: Choice[];
 }
 
 /** Names where an example's options, as this browser changed them, are kept: they come back with it. */
@@ -358,7 +358,7 @@ export class OpenDocument {
 			{
 				compared: was.compared,
 				rulesName: was.rulesName,
-				carriedEdits: was.carriedEdits,
+				choices: was.viewEdits.choices.list,
 				css: was.css,
 				...(edited && {
 					auiText: was.auiText,
@@ -389,11 +389,11 @@ export class OpenDocument {
 	}
 
 	/**
-	 * Keeps the files compared that show, with their rules file, options and `edits` (the view choices
+	 * Keeps the files compared that show, with their rules file, options and `choices` (the view choices
 	 * not saved yet), for Back to show again: in memory, as files dropped can't go into a history entry.
 	 * Returns the number they are kept by; none where no files compared show.
 	 */
-	keepComparison(edits: AuiEdit[]): number | undefined {
+	keepComparison(choices: Choice[]): number | undefined {
 		const s = this.shown;
 		if (!s.comparison || !s.filesRead) return undefined;
 		const id = this.#kept.size + 1;
@@ -404,7 +404,7 @@ export class OpenDocument {
 			rulesName: s.rulesName,
 			auiText: s.auiText,
 			arrivedOptions: s.arrivedOptions,
-			edits
+			choices
 		});
 		return id;
 	}
@@ -419,7 +419,7 @@ export class OpenDocument {
 			rulesName: k.rulesName,
 			auiText: k.auiText,
 			arrivedOptions: k.arrivedOptions,
-			carriedEdits: k.edits
+			choices: k.choices
 		});
 	}
 }

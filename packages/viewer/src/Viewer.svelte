@@ -103,7 +103,13 @@
 		shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
 	});
 
-	const edits = new ViewEdits();
+	// A new name is another document (as DocumentReader takes it): it starts with none of the reader's choices.
+	// The same document read again keeps them.
+	const docName = $derived(doc.name);
+	const edits = $derived.by(() => {
+		void docName;
+		return new ViewEdits();
+	});
 	const saveView = $derived<SaveView | undefined>(
 		doc.saveView && {
 			save: (edits, how) => doc.saveView?.(edits, how?.always),
@@ -147,6 +153,7 @@
 		searchOpener={!host.opensSearch}
 		{openSearch}
 		onviewedits={doc.saveView ? edits.take : undefined}
+		choices={edits.choices}
 		openLink={host.openLink}
 		{atHeading}
 		ongo={revealPath}

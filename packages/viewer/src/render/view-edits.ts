@@ -80,28 +80,6 @@ export function auiEdit(
 		}));
 }
 
-/**
- * Compares a value the reader switched to code or back against the options' view there. Writes it on its
- * exact path, not every row's: a table opened in one row shows as code alone.
- */
-export function codeViewEdits(
-	auiOptions: AuiOptions,
-	path: Path,
-	code: boolean,
-	fromOptions: FieldOptions['view']
-): AuiEdit[] {
-	if (code === (fromOptions === 'code')) return [];
-	return code
-		? [
-				{
-					pattern: pathPattern(path),
-					option: 'view',
-					value: 'code'
-				}
-			]
-		: auiEdit(auiOptions, path, 'view', null, 'code');
-}
-
 /** Holds what a table's reader set: each `undefined` where they haven't touched it. */
 export interface TableChoices {
 	sort: { column: ColumnKey; dir: SortDir } | null | undefined;

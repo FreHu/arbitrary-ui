@@ -1,0 +1,160 @@
+import { SvelteMap } from 'svelte/reactivity';
+import { stringify } from '@arbitrary-ui/core/infer/json';
+import {
+	layered,
+	pathPattern,
+	resolveOptions,
+	type AuiOptions,
+	type FieldOptions,
+	type Path
+} from '@arbitrary-ui/core/infer/aui';
+import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { auiEdit, everyRowPattern } from '../render/view-edits';
+
+/**
+ * Holds an option the reader set in the view: `null` turns it off. Kept for every row's value
+ * (`$.orders[*].lines`), or for its exact path with `exact`.
+ */
+export interface Choice<O extends keyof FieldOptions = keyof FieldOptions> {
+	readonly path: Path;
+	readonly option: O;
+	readonly value: FieldOptions[O] | null;
+	readonly exact?: boolean;
+}
+
+/** Holds the options the reader's choices are laid over: the file's, and the schema's under them. */
+export interface ChoiceBase {
+	readonly auiOptions: AuiOptions;
+	readonly schemaOptions?: AuiOptions;
+}
+
+/**
+ * Says where a choice goes: `exact` for its own path only; `scope` for a table whose options
+ * aren't the file's to write (a grouped table, a comparison), kept apart and never saved.
+ */
+export interface ChoiceWhere {
+	exact?: boolean;
+	scope?: string;
+}
+
+const patternOf = (at: Path, exact?: boolean) =>
+	exact ? pathPattern(at) : everyRowPattern(at);
+const keyOf = (pattern: string, option: string) => `${option} ${pattern}`;
+const scopedKey = (scope: string, pattern: string) =>
+	`${scope}\u0000${pattern}`;
+
+/**
+ * Holds what the reader chose in the view of one document, by path and option: a sort, a hidden
+ * column, a mask, Show as code. Gives the options as shown (the choices over the file's) and the
+ * edits Save view writes, both from the same choices. One per document; Discard starts it again.
+ */
+export class ViewChoices {
+	readonly #saved = new SvelteMap<string, Choice>();
+	/** Holds the choices of tables Save view can't write, by scope and pattern. */
+	readonly #unsaved = new SvelteMap<string, Partial<FieldOptions>>();
+
+	/** Starts with `choices`: what Back to a comparison brings with it. */
+	constructor(choices: readonly Choice[] = []) {
+		this.reset(choices);
+	}
+
+	/** Sets an option as the reader chose it: `null` turns it off, `undefined` forgets the choice. */
+	set<O extends keyof FieldOptions>(
+		at: Path,
+		option: O,
+		value: FieldOptions[O] | null | undefined,
+		where: ChoiceWhere = {}
+	) {
+		const pattern = patternOf(at, where.exact);
+		if (where.scope !== undefined) {
+			const key = scopedKey(where.scope, pattern);
+			const next: Partial<FieldOptions> = { ...this.#unsaved.get(key) };
+			if (value === undefined) delete next[option];
+			else (next as Record<string, unknown>)[option] = value;
+			if (Object.keys(next).length) this.#unsaved.set(key, next);
+			else this.#unsaved.delete(key);
+			return;
+		}
+		const key = keyOf(pattern, option);
+		if (value === undefined) this.#saved.delete(key);
+		else
+			this.#saved.set(key, {
+				path: $state.snapshot<Path>(at),
+				option,
+				value: $state.snapshot<unknown>(value) as FieldOptions[O] | null,
+				exact: where.exact || undefined
+			});
+	}
+
+	/** Reads the reader's choice: undefined where they left it alone, `null` where they turned it off. */
+	chosen<O extends keyof FieldOptions>(
+		at: Path,
+		option: O,
+		where: ChoiceWhere = {}
+	): FieldOptions[O] | null | undefined {
+		const pattern = patternOf(at, where.exact);
+		if (where.scope !== undefined)
+			return this.#unsaved.get(scopedKey(where.scope, pattern))?.[option];
+		return this.#saved.get(keyOf(pattern, option))?.value as
+			FieldOptions[O] | null | undefined;
+	}
+
+	/** Lists the choices Save view can write, in the order they were first made. */
+	get list(): Choice[] {
+		return [...this.#saved.values()];
+	}
+
+	/** Forgets every choice, or starts again with `choices`. */
+	reset(choices: readonly Choice[] = []) {
+		this.#saved.clear();
+		this.#unsaved.clear();
+		for (const c of choices)
+			this.#saved.set(keyOf(patternOf(c.path, c.exact), c.option), c);
+	}
+
+	/**
+	 * Lays a scoped table's choices over its options at `at`: what the reader set in a grouped table
+	 * or a comparison, which isn't in the document's options.
+	 */
+	scopedOver(
+		scope: string,
+		at: Path,
+		options: FieldOptions | undefined
+	): FieldOptions | undefined {
+		const own = this.#unsaved.get(scopedKey(scope, everyRowPattern(at)));
+		if (!own) return options;
+		const out: Record<string, unknown> = { ...options };
+		for (const [k, v] of Object.entries(own))
+			if (v === null) delete out[k];
+			else out[k] = v;
+		return out;
+	}
+}
+
+/** Finds the option at `path` before any choice: the file's over the schema's. */
+const baseAt = (base: ChoiceBase, path: Path) =>
+	layered(
+		resolveOptions(base.schemaOptions, path),
+		resolveOptions(base.auiOptions, path)
+	);
+
+/** Lists the edits that make the file's options say what the choices show: what Save view writes. */
+export function choiceEdits(
+	choices: readonly Choice[],
+	base: ChoiceBase
+): AuiEdit[] {
+	return choices.flatMap(({ path, option, value, exact }) => {
+		const from = baseAt(base, path)?.[option];
+		if (!exact || value === null)
+			return auiEdit(base.auiOptions, path, option, value, from);
+		return stringify(value) === stringify(from)
+			? []
+			: [{ pattern: pathPattern(path), option, value }];
+	});
+}
+
+/** Lays the edits over the file's options: the options as shown. */
+export const shownOptions = (
+	auiOptions: AuiOptions,
+	edits: readonly AuiEdit[]
+): AuiOptions => (edits.length ? withAuiEdits(auiOptions, edits) : auiOptions);

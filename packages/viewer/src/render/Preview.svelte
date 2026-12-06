@@ -2,7 +2,6 @@
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { untrack, type Snippet } from 'svelte';
 	import {
-		resolveOptions,
 		selectQuery,
 		type AuiOptions,
 		type Path
@@ -13,7 +12,11 @@
 	} from '@arbitrary-ui/core/infer/aui-edit';
 	import { valueAt } from '@arbitrary-ui/core/infer/guards';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { codeViewEdits, auiEdit, everyRowPattern } from './view-edits';
+	import {
+		choiceEdits,
+		shownOptions as withChoices,
+		ViewChoices
+	} from '../document/view-choices.svelte';
 	import { styleParent } from './shadow';
 	import { cssForPage } from './web-css';
 	import { placedOptions, readied } from '@arbitrary-ui/core/infer/as-shown';
@@ -34,10 +37,6 @@
 		pathStartsWith,
 		optionsAt,
 		setSettings,
-		type CodeView,
-		type SplitChoice,
-		fieldChoiceKey,
-		type FieldChoice,
 		type DocumentText,
 		type RenderSettings,
 		type RulesFrom,
@@ -133,6 +132,7 @@
 		treeOpen,
 		actionTiles,
 		onviewedits,
+		choices: givenChoices,
 		onschemaerrors,
 		onscope,
 		duplicates,
@@ -208,6 +208,11 @@
 		 * to them, each time it changes: for a host that can write the options to save the view.
 		 */
 		onviewedits?: (edits: AuiEdit[]) => void;
+		/**
+		 * Holds what the reader chose in the view of this document (see ViewChoices). The host keeps one per
+		 * document, so a choice outlives the views showing it. Unset, the preview keeps its own.
+		 */
+		choices?: ViewChoices;
 		/** Reports where the value breaks its schema, each time a check finishes: for a host that marks them in its text. */
 		onschemaerrors?: (errors: SchemaErrors | undefined) => void;
 		/**
@@ -240,32 +245,20 @@
 	/** Holds the options with a markdown file's block names (`$.blocks.sales`) turned into the blocks' places. */
 	const auiOptions = $derived(placedOptions(value, givenOptions));
 
-	/** Holds the field options the reader set in a column's menu: a document's own, so another starts with none. */
-	const fieldChoices = $derived.by(() => {
-		void value;
-		return new SvelteMap<string, FieldChoice>();
-	});
-	const fieldEdits = $derived(
-		[...fieldChoices.values()].flatMap(({ path, option, value }) =>
-			auiEdit(
-				auiOptions,
-				path,
-				option,
-				value,
-				resolveOptions(auiOptions, path)?.[option]
-			)
-		)
+	const ownChoices = new ViewChoices();
+	const choices = $derived(givenChoices ?? ownChoices);
+	/** Lists the reader's choices as edits to the options: what Save view writes. */
+	const choiceChanges = $derived(
+		choiceEdits(choices.list, { auiOptions, schemaOptions })
 	);
 	/** Holds the options as the views read them: the reader's choices over the file's, before anything saves them. */
-	const shownOptions = $derived(
-		fieldEdits.length ? withAuiEdits(auiOptions, fieldEdits) : auiOptions
-	);
+	const shownOptions = $derived(withChoices(auiOptions, choiceChanges));
 	/**
 	 * Holds the mask edits as text, so masking (a walk over the whole document) runs again only when a
 	 * mask changes, not when another choice does.
 	 */
 	const maskEdits = $derived(
-		stringify(fieldEdits.filter((e) => e.option === 'mask'))
+		stringify(choiceChanges.filter((e) => e.option === 'mask'))
 	);
 	/** Holds the options masking reads: the file's with the reader's masks over them. */
 	const maskOptions = $derived.by(() => {
@@ -505,15 +498,14 @@
 		get text() {
 			return doc.value === value ? text : undefined;
 		},
-		get codeViews() {
-			return codeViews;
+		get choices() {
+			return choices;
 		},
-		get splits() {
-			return splits;
+		get savesView() {
+			return !!onviewedits;
 		},
-		// A choice made here is kept only where Save view can write it, as notes are.
-		get fieldChoices() {
-			return onviewedits && fieldChoices;
+		get codeCards() {
+			return codeCards;
 		},
 		get fieldMenu() {
 			return onviewedits ? openFieldMenu : undefined;
@@ -580,12 +572,7 @@
 	}
 	/** Makes the setter of the field's options, for every item of the list it is in, kept until Save view writes them. */
 	function fieldSetter(at: Path): OptionSetter {
-		return (option, value) =>
-			fieldChoices.set(fieldChoiceKey(everyRowPattern(at), option), {
-				path: at,
-				option,
-				value: value ?? null
-			});
+		return (option, value) => choices.set(at, option, value ?? null);
 	}
 	const fieldMenuItems = $derived.by((): MenuItem[] => {
 		const m = fieldMenuAt;
@@ -657,41 +644,12 @@
 
 	/** Holds each table's edits, for Save view; a document's own, so another starts with none. */
 	const viewEdits = new SvelteMap<object, readonly AuiEdit[]>();
-	/** Like layouts, the switches belong to one document. */
-	const codeViews = $derived.by(() => {
-		void asRead;
-		return new SvelteMap<string, CodeView>();
-	});
-	const codeEdits = $derived(
-		[...codeViews.values()].flatMap(({ path, code }) =>
-			codeViewEdits(auiOptions, path, code, optionsAt(rendering, path)?.view)
-		)
-	);
-	/** Holds the lists each table was split along, a document's own as the switches are. */
-	const splits = $derived.by(() => {
-		void asRead;
-		return new SvelteMap<string, SplitChoice>();
-	});
-	const splitEdits = $derived(
-		[...splits.values()].flatMap(({ path, lists }) =>
-			auiEdit(
-				auiOptions,
-				path,
-				'unnest',
-				lists.length ? [...lists] : null,
-				optionsAt(rendering, path)?.unnest
-			)
-		)
-	);
+	/** Holds the mode picked above a value shown as code, by pathKey, for its table to open in: never saved. */
+	const codeCards = new SvelteMap<string, boolean>();
 	// A markdown file's block is saved under the key its options already use, else by its name, which editing
 	// the text can't move.
 	$effect(() => {
-		const edits = [
-			...viewEdits.values(),
-			codeEdits,
-			splitEdits,
-			fieldEdits
-		].flat();
+		const edits = [...viewEdits.values(), choiceChanges].flat();
 		onviewedits?.(
 			value instanceof MarkdownDoc
 				? edits.map((e) => ({

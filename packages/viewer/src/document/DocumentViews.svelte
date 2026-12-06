@@ -23,6 +23,7 @@
 	import type { DocumentView } from '../render/views';
 	import type { ViewerSettings } from '../types';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+	import type { ViewChoices } from './view-choices.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 
@@ -49,6 +50,7 @@
 		searchOpener = true,
 		openSearch,
 		onviewedits,
+		choices,
 		openLink,
 		atHeading,
 		ongo,
@@ -98,6 +100,8 @@
 		spellings?: (path: Path, limit: number) => Map<string, string> | undefined;
 		/** Receives what the reader changed in the view against the options, each time it changes (see Preview). */
 		onviewedits?: (edits: AuiEdit[]) => void;
+		/** Holds what the reader chose in the view of this document (see Preview). */
+		choices?: ViewChoices;
 		/** Classes the preview's root, and the box the outline and structure fill. */
 		class?: string;
 	} = $props();
@@ -150,6 +154,7 @@
 		{searchOpener}
 		{openSearch}
 		{onviewedits}
+		{choices}
 		{openLink}
 		{atHeading}
 		class={cls}

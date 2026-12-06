@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import '../render/layout.css';
+import { bodyRows, rightClick } from '../render/table-testing';
+import { viewerDoc as doc } from './doc-testing';
+import Viewer from '../Viewer.svelte';
+
+// The reader's choices belong to one document, in every host: through Viewer.svelte (VS Code, the tag).
+
+const ORDERS = '[{"id":1,"city":"Brno"},{"id":2,"city":"Vienna"}]';
+const MORE =
+	'[{"id":1,"city":"Brno"},{"id":2,"city":"Vienna"},{"id":3,"city":"Linz"}]';
+
+const code = () => document.querySelector('.au-code-view pre');
+
+async function showAsCode() {
+	await expect.poll(() => bodyRows().length).toBeGreaterThan(0);
+	rightClick(bodyRows()[0].querySelector('td')!);
+	await page.getByRole('menuitem', { name: 'Show as code' }).click();
+	await expect.poll(code).toBeTruthy();
+}
+
+describe('the reader’s choices', () => {
+	it('outlive the same document read again, as its text changes', async () => {
+		const props = $state({ doc: doc(ORDERS, { name: 'orders.json' }) });
+		await render(Viewer, props);
+		await showAsCode();
+		props.doc = doc(MORE, { name: 'orders.json' });
+		await expect.poll(() => code()?.textContent).toContain('Linz');
+	});
+
+	it('start empty for another document', async () => {
+		const props = $state({ doc: doc(ORDERS, { name: 'orders.json' }) });
+		await render(Viewer, props);
+		await showAsCode();
+		props.doc = doc(MORE, { name: 'more-orders.json' });
+		await expect.poll(() => bodyRows().length).toBe(3);
+		expect(code()).toBeNull();
+	});
+});

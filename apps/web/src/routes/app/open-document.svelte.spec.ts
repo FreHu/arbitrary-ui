@@ -269,13 +269,13 @@ describe('files compared, read again', () => {
 		const compared = od.shown.compared;
 		od.shown.rulesName = 'calls.aui.json';
 		od.shown.auiText = '{"name": {"label": "Typed"}}';
-		od.shown.carriedEdits = [{ kind: 'hide', path: ['name'] }] as never;
+		od.shown.viewEdits.choices.set(['name'], 'hidden', true);
 		host.opened.mockClear();
 		od.readAs('c.json', 'windows-1252');
 		expect(od.shown.compared).toBe(compared);
 		expect(od.shown.rulesName).toBe('calls.aui.json');
 		expect(od.shown.auiText).toBe('{"name": {"label": "Typed"}}');
-		expect(od.shown.carriedEdits).toHaveLength(1);
+		expect(od.shown.viewEdits.choices.list).toHaveLength(1);
 		expect(od.shown.guessed.map((f) => f.name)).toContain('c.json');
 		expect(host.opened).not.toHaveBeenCalled();
 	});
@@ -296,12 +296,14 @@ describe('files compared, read again', () => {
 		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
 		od.shown.rulesName = 'calls.aui.json';
 		od.shown.auiText = '{"name": {"label": "Typed"}}';
-		const id = od.keepComparison([{ kind: 'hide' }] as never)!;
+		const id = od.keepComparison([
+			{ path: ['name'], option: 'hidden', value: true }
+		])!;
 		od.openText('{}');
 		od.reopenComparison(id);
 		expect(od.shown.compared).toEqual([{ id: 'a.json' }, { id: 'c.json' }]);
 		expect(od.shown.rulesName).toBe('calls.aui.json');
 		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
-		expect(od.shown.carriedEdits).toHaveLength(1);
+		expect(od.shown.viewEdits.choices.list).toHaveLength(1);
 	});
 });

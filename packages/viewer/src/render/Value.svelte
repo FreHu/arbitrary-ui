@@ -83,38 +83,22 @@
 	} = $props();
 
 	const s = settings();
-	const fromOptions = $derived(
+	/** Holds the options, the reader's choices among them (Show as code, Split into rows). */
+	const fieldOptions = $derived(
 		given ?? (path.length === 0 ? rootOptionsOf(s) : optionsAt(s, path))
 	);
-	/** Holds the reader's switch to code or back, over what the options say. */
-	const chosen = $derived(s.codeViews?.get(pathKey(path))?.code);
-	/** Holds the lists the reader split it along, over the `unnest` option: none takes the option off. */
-	const chosenSplit = $derived(s.splits?.get(pathKey(path))?.lists);
-	const fieldOptions = $derived.by(() => {
-		const viewed =
-			chosen === undefined || chosen === (fromOptions?.view === 'code')
-				? fromOptions
-				: {
-						...fromOptions,
-						view: chosen ? ('code' as const) : ('table' as const)
-					};
-		if (chosenSplit === undefined) return viewed;
-		return {
-			...viewed,
-			unnest: chosenSplit.length ? [...chosenSplit] : undefined
-		};
-	});
 	/** Splits it along these lists, or with none puts it back as it was. */
 	const splitAlong = (lists: string[]) =>
-		s.splits?.set(pathKey(path), { path, lists });
-	const showAsCode = (code: boolean, cards?: boolean) =>
-		s.codeViews?.set(pathKey(path), {
-			path,
-			code,
-			cards
-		});
+		s.choices?.set(path, 'unnest', lists.length ? [...lists] : null);
+	/** Shows it as code, on its own path alone, or back as a table, in the mode picked above the code. */
+	function showAsCode(code: boolean, cards?: boolean) {
+		const key = pathKey(path);
+		if (cards === undefined) s.codeCards?.delete(key);
+		else s.codeCards?.set(key, cards);
+		s.choices?.set(path, 'view', code ? 'code' : null, { exact: true });
+	}
 	/** Holds the mode picked above the code, for the table to open in once. */
-	const startCards = $derived(s.codeViews?.get(pathKey(path))?.cards);
+	const startCards = $derived(s.codeCards?.get(pathKey(path)));
 	const views = $derived(
 		viewsOf(value, {
 			key,
@@ -286,7 +270,7 @@
 			{value}
 			{path}
 			asWritten
-			ontable={s.codeViews && shapeFor(value, key, 'table').kind === 'table'
+			ontable={s.choices && shapeFor(value, key, 'table').kind === 'table'
 				? (cards) => showAsCode(false, cards)
 				: undefined}
 		/>
@@ -385,13 +369,13 @@
 					{path}
 					{fieldOptions}
 					{depth}
-					oncode={s.codeViews && !shape.pivot
+					oncode={s.choices && !shape.pivot
 						? () => showAsCode(true)
 						: undefined}
 					{startCards}
-					onstarted={() => showAsCode(false)}
+					onstarted={() => s.codeCards?.delete(pathKey(path))}
 					{placeOf}
-					onsplit={s.splits && !from && !shape.pivot
+					onsplit={s.choices && !from && !shape.pivot
 						? (c) => splitAlong([...(fieldOptions?.unnest ?? []), c])
 						: undefined}
 				/>
