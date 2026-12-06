@@ -11,7 +11,6 @@ import {
 	companionName,
 	dataStem,
 	folderAuiPaths,
-	folderAuiReadAbove,
 	isDataFile,
 	isAuiFile,
 	localSchemaPath,
@@ -46,10 +45,7 @@ import { LicenseBadge } from './license';
 import { webviewCsp } from './csp';
 import { exists, fileName } from './files';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
-import {
-	countCompareRules,
-	ruleEdits
-} from '@arbitrary-ui/core/input/rules-files';
+import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
 import { writeDataSchema } from './schema-command';
 import {
 	isPanelState,
@@ -1202,13 +1198,23 @@ class Comparison extends Panel {
 			readFolderAuiAt(this.folderAui),
 			readNamed(picked)
 		]);
-		// A file gone from disk, or locked, is left out and said, not compared as empty. An aui.json the
-		// folders' layers read applies there alone, said wrong once.
-		const above = readAboveOf(this.folderAui);
+		// A file gone from disk, or locked, is left out and said, not compared as empty. Each carries its
+		// path in the workspace folder: an aui.json the folders' layers read is left out of the files
+		// combined (core's openTogether).
 		const read = this.files.flatMap((uri, i) => {
 			const r = reads[i];
-			return 'text' in r && !above.has(uri.toString())
-				? [{ uri, name: this.names[i], text: r.text }]
+			const path = pathIn(this.folderAui.root, uri);
+			return 'text' in r
+				? [
+						{
+							uri,
+							file: {
+								name: this.names[i],
+								text: r.text,
+								...(path !== undefined && { path })
+							}
+						}
+					]
 				: [];
 		});
 		const unreadable = this.files.flatMap((uri, i) => {
@@ -1227,22 +1233,11 @@ class Comparison extends Panel {
 		this.sent = read.map((r) => r.uri);
 		return {
 			type: 'files',
-			files: [
-				...read.map((r) => ({ name: r.name, text: r.text })),
-				...rules,
-				...ownAui
-			],
+			files: [...read.map((r) => r.file), ...rules, ...ownAui],
 			...(this.inOrder && { inOrder: true }),
 			folderAui,
 			savesView: savesViewSetting() && !!this.rules,
-			...(this.rules && {
-				auiName: fileName(this.rules),
-				rulesCount: countCompareRules(
-					rules[0]?.text
-						?? read.find((r) => same(r.uri, this.rules!))?.text
-						?? ''
-				)
-			}),
+			...(this.rules && { auiName: fileName(this.rules) }),
 			theme: themeSetting(),
 			language: vscode.env.language,
 			webMedia: webMediaSetting(),
@@ -1474,14 +1469,7 @@ interface FolderAuiAt {
 function folderAuiOf(uris: vscode.Uri[]): FolderAuiAt {
 	const root = vscode.workspace.getWorkspaceFolder(uris[0])?.uri;
 	if (!root) return { paths: [], uris: [] };
-	const base = root.path.replace(/\/$/, '');
-	const paths = uris
-		.filter(
-			(u) =>
-				vscode.workspace.getWorkspaceFolder(u)?.uri.toString()
-				=== root.toString()
-		)
-		.map((u) => u.path.slice(base.length + 1));
+	const paths = uris.flatMap((u) => pathIn(root, u) ?? []);
 	const places = [...new Set(paths.flatMap(folderAuiPaths))];
 	return {
 		root,
@@ -1490,15 +1478,19 @@ function folderAuiOf(uris: vscode.Uri[]): FolderAuiAt {
 	};
 }
 
-/** Lists, as URIs, the folder `aui.json` files among the opened ones that `at`'s layers read (core's folderAuiReadAbove). */
-const readAboveOf = (at: FolderAuiAt): Set<string> =>
-	new Set(
-		at.root
-			? [...folderAuiReadAbove(at.paths)].map((p) =>
-					vscode.Uri.joinPath(at.root!, p).toString()
-				)
-			: []
-	);
+/** Gives `uri`'s path from workspace folder `root`, as FolderAui.path names its files; none outside it. */
+function pathIn(
+	root: vscode.Uri | undefined,
+	uri: vscode.Uri
+): string | undefined {
+	if (
+		!root
+		|| vscode.workspace.getWorkspaceFolder(uri)?.uri.toString()
+			!== root.toString()
+	)
+		return undefined;
+	return uri.path.slice(root.path.replace(/\/$/, '').length + 1);
+}
 
 /** Reads the folder `aui.json` files `at` finds, nearest first (core's readFolderAui). */
 const readFolderAuiAt = async (at: FolderAuiAt): Promise<FolderAui[]> =>

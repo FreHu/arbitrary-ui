@@ -1,9 +1,5 @@
 import type { Path } from '@arbitrary-ui/core/infer/aui';
-import type { Combined, InputFile } from '@arbitrary-ui/core/input/combine';
-import {
-	documentPath,
-	sourceAt
-} from '@arbitrary-ui/core/input/combined-source';
+import type { Together } from '@arbitrary-ui/core/input/open-together';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 
 /**
@@ -25,19 +21,8 @@ export interface ShowInSourceDetail {
  */
 export function inFile(
 	path: Path,
-	files: { input: readonly InputFile[]; combined: Combined }
+	together: Pick<Together, 'sourceAt'>
 ): ShowInSourceDetail {
-	const hit = sourceAt(files.combined, files.input, path);
+	const hit = together.sourceAt(path);
 	return hit ? { path: hit.path, file: hit.name } : { path };
 }
-
-/**
- * Turns a file's name and a path in it, as show-in-source names a value of files compared, into the
- * path in the document they make: inFile's way back. Without `file`, or one not among them, the path
- * is the document's already.
- */
-export const inDocument = (
-	path: Path,
-	file: string | undefined,
-	files: { input: readonly InputFile[]; combined: Combined }
-): Path => documentPath(files.combined, files.input, file, path);

@@ -11,7 +11,6 @@ import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import {
-	comparisonAuiName,
 	FOLDER_AUI,
 	isAuiFile,
 	sidecarNames
@@ -68,6 +67,8 @@ export type ShownInit = Partial<
 		| 'linkedHeading'
 		| 'skippedFiles'
 		| 'comparedProblems'
+		| 'openedAuiName'
+		| 'rulesFrom'
 		| 'fromBytes'
 		| 'documentOptions'
 		| 'partOf'
@@ -170,6 +171,10 @@ export class ShownDoc {
 	skippedFiles = $state.raw<SkippedFile[]>([]);
 	/** Lists what the own aui files of the files compared say wrong: their entries that do are left out. */
 	comparedProblems = $state.raw<SkippedFile[]>([]);
+	/** Names the aui file opened or dropped with the data whose text the options editor holds (core's openTogether). */
+	openedAuiName = $state<string>();
+	/** Names the rules file opened with the files compared and how many rules it sets; unset without any. */
+	rulesFrom = $state.raw<{ name: string; count: number }>();
 	/**
 	 * Holds a document that shows as a value rather than as the editor's text: a file read from its
 	 * bytes, while the editor holds its text unchanged (edited, the text is read instead), or a
@@ -219,12 +224,12 @@ export class ShownDoc {
 	);
 	/**
 	 * Names the aui file the options tab edits: the shown file's (`orders.aui.json`), the one opened
-	 * among files compared, else a folder's `aui.json`, as pasted data would keep it.
+	 * with the data, else a folder's `aui.json`, as pasted data would keep it.
 	 */
 	auiName = $derived.by(() => {
 		if (this.rulesName) return this.rulesName;
 		if (this.dataName) return sidecarNames(this.dataName).aui;
-		return comparisonAuiName(this.opened.map((f) => f.name)) ?? FOLDER_AUI;
+		return this.openedAuiName ?? FOLDER_AUI;
 	});
 	/** Gives the name the header shows: the open file, the example, the folder played, or the files dropped or picked. */
 	shownName = $derived.by(() => {

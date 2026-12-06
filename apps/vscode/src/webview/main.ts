@@ -7,7 +7,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
-import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { skipped } from '@arbitrary-ui/core/input/settle';
@@ -17,9 +17,6 @@ import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type { LinkAnswer, PanelState, ToHost, ToWebview } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
-import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
-import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
-import { comparisonAuiName, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { flushSync, mount } from 'svelte';
 import { oneOf } from '@arbitrary-ui/core/input/storage';
@@ -345,11 +342,14 @@ async function receive(m: ToWebview) {
 			m.state
 		);
 	} else if (m.type === 'files') {
-		const combined = combineFiles(m.files, { inOrder: m.inOrder });
-		if (combined.skipped.length)
-			host.postMessage({ type: 'skipped', files: combined.skipped });
+		const together = openTogether(m.files, {
+			folders: m.folderAui,
+			inOrder: m.inOrder
+		});
+		if (together.skipped.length)
+			host.postMessage({ type: 'skipped', files: together.skipped });
 		showInSource = (_, path) => {
-			const hit = sourceAt(combined, m.files, path);
+			const hit = together.sourceAt(path);
 			if (hit && fromBytes(m.files[hit.index].name)) viewer?.reveal(path);
 			else if (hit?.range)
 				host.postMessage({
@@ -358,42 +358,20 @@ async function receive(m: ToWebview) {
 					...hit.range
 				});
 		};
-		const data = combined.sources.map((s) => m.files[s.index].name);
-		// The comparison's own aui file; one data file's options are an aui file opened with it.
-		const auiName =
-			data.length === 1
-				? m.files.find((f) => isAuiFile(f.name))?.name
-				: comparisonAuiName(m.files.map((f) => f.name));
-		const { problems, ...fromSidecars } = documentOptions({
-			aui: combined.auiText,
-			parts: combined.parts,
-			folders: m.folderAui,
-			language: m.language,
-			names: { data: data[0] ?? 'data.json', aui: auiName }
-		});
-		host.postMessage({
-			type: 'problems',
-			files: [
-				...(combined.sources.length > 1 ? combined.problems : []),
-				...problems
-			]
-		});
+		host.postMessage({ type: 'problems', files: together.problems });
 		show(
 			{
 				...settings(m),
-				text: combined.text,
-				...fromSidecars,
+				text: together.text,
+				auiOptions: together.optionsIn(m.language),
 				css: '',
 				// The host writes into the rules file, or asks which one keeps them.
 				saveView: (edits, always) =>
 					host.postMessage({ type: 'saveView', edits, always }),
 				savesView: m.savesView ?? false,
-				auiInvalid: !!readAui(combined.auiText ?? '').invalid,
+				auiInvalid: together.auiInvalid,
 				auiName: m.auiName,
-				...(m.auiName
-					&& m.rulesCount && {
-						rulesFrom: { name: m.auiName, count: m.rulesCount }
-					})
+				...(together.rules && { rulesFrom: together.rules })
 			},
 			m.state
 		);

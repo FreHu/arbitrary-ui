@@ -43,6 +43,11 @@ export interface Combined {
 	/** Holds the aui text to apply, or undefined to leave the aui file's tab alone. */
 	auiText?: string;
 	/**
+	 * Names the aui file among the files whose text `auiText` holds: the comparison's own
+	 * (comparisonAuiName), or the one that applies to a data file alone (aloneAuiFile).
+	 */
+	auiName?: string;
+	/**
 	 * Holds what the own aui files of the files compared say, each under its file's key: a path moves
 	 * under the key, a field name becomes the paths it has in that file. A folder's `aui.json` opened
 	 * with them lies beneath, by field name.
@@ -162,16 +167,17 @@ export function combineFiles(
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
 	const alone = sources.length === 1 && sources[0].key === undefined;
 	const ownName = comparisonAuiName(files.map((f) => f.name));
-	const auiText = alone
-		? aloneAui(files, files[sources[0].index].name)
-		: files.find((f) => f.name === ownName)?.text;
+	const own = alone
+		? aloneAuiFile(files, files[sources[0].index].name)
+		: files.find((f) => f.name === ownName);
 	const parts = alone
 		? { problems: [] }
 		: withFolderAui(files, partsAui(files, sources));
 	return {
 		...c,
-		...(auiText !== undefined && {
-			auiText: withViewOf(auiText, c.auiText)
+		...(own && {
+			auiText: withViewOf(own.text, c.auiText),
+			auiName: own.name
 		}),
 		sources,
 		...('file' in parts && { parts: parts.file }),
@@ -201,16 +207,18 @@ function withFolderAui(
 }
 
 /**
- * Finds the text of the aui file that applies to data file `name` opened alone among `files`: its
- * own, or one that names no file there.
+ * Finds the aui file that applies to data file `name` opened alone among `files`: its own, else one
+ * that names no file there.
  */
-export function aloneAui(files: InputFile[], name: string): string | undefined {
+export function aloneAuiFile<F extends InputFile>(
+	files: readonly F[],
+	name: string
+): F | undefined {
 	const dataNames = files.flatMap((f) => (isAuiFile(f.name) ? [] : [f.name]));
-	return files.find(
-		(f) =>
-			isAuiFile(f.name)
-			&& (auiOwner(f.name, [name]) || !auiOwner(f.name, dataNames))
-	)?.text;
+	return (
+		files.find((f) => isAuiFile(f.name) && auiOwner(f.name, [name]))
+		?? files.find((f) => isAuiFile(f.name) && !auiOwner(f.name, dataNames))
+	);
 }
 
 /** Returns the aui file's text, with the view the files' combining asks for where its `$` names none. */

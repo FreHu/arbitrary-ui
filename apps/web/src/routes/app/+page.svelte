@@ -67,8 +67,6 @@
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
-	import { comparisonAuiName } from '@arbitrary-ui/core/input/sidecar';
-	import { countCompareRules } from '@arbitrary-ui/core/input/rules-files';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -1082,13 +1080,7 @@
 	/** Tells whether files picked together are compared: Save view writes into their rules file. */
 	const comparing = $derived(shown.compared.length > 1);
 	/** Holds the aui file read with the files compared that keeps their rules, and how many it holds. */
-	const rulesFrom = $derived.by(() => {
-		if (!comparing) return undefined;
-		const name = comparisonAuiName(shown.opened.map((f) => f.name));
-		const file = shown.opened.find((f) => f.name === name);
-		const count = file ? countCompareRules(file.decoded.text) : 0;
-		return file && count ? { name: file.name, count } : undefined;
-	});
+	const rulesFrom = $derived(comparing ? shown.rulesFrom : undefined);
 	/** Names the aui file that keeps the comparison's rules, none until one is picked. */
 	const comparisonRulesName = $derived(
 		comparing

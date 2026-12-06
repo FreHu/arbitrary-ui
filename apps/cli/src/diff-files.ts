@@ -1,9 +1,8 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
 // the rules of their aui files, and the differences written as Markdown or a JSON Patch.
-import { basename, dirname, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { masked, maskedText } from '@arbitrary-ui/core/infer/as-shown';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
-import { inLanguage, readAui } from '@arbitrary-ui/core/infer/aui';
 import {
 	comparisonOf,
 	jsonPatch,
@@ -12,14 +11,11 @@ import {
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { textPair } from '@arbitrary-ui/core/infer/diff';
 import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
-import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
 import {
-	comparisonAuiName,
-	folderAuiReadAbove,
-	isAuiFile,
-	sidecarNames
-} from '@arbitrary-ui/core/input/sidecar';
-import { mergedAui } from '@arbitrary-ui/core/input/sidecar-options';
+	openTogether,
+	type TogetherFile
+} from '@arbitrary-ui/core/input/open-together';
+import { isAuiFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
 	folderAuiOf,
 	fsReader,
@@ -56,19 +52,23 @@ export async function diffFiles(
 ): Promise<{ text: string; warnings: string[] }> {
 	const dataPaths = paths.filter((p) => !isAuiFile(basename(p)));
 	const root = o.root ?? sharedFolder(dataPaths.map((p) => dirname(p)));
-	// An aui.json the folders' layers read applies there alone, said wrong once.
-	const fromRoot = (p: string) => relative(root!, p).split(sep).join('/');
-	const readAbove =
-		o.sidecars && root !== undefined
-			? folderAuiReadAbove(paths.map(fromRoot))
-			: new Set<string>();
-	// Read as export reads data: a UTF-16 or Windows-1250 CSV decoded, not taken as UTF-8.
-	const files: InputFile[] = await Promise.all(
-		paths
-			.filter((p) => !readAbove.has(fromRoot(p)))
-			.map(async (p) => ({ name: basename(p), text: await readData(p) }))
-	);
 	const warnings: string[] = [];
+	const folders =
+		o.sidecars && root !== undefined
+			? await folderAuiOf(dataPaths, root, warnings)
+			: [];
+	// Each file's path is written as folderAuiOf writes the folders': an aui.json the folders' layers
+	// read is left out of the files combined (openTogether).
+	const placed = (p: string) =>
+		root === undefined ? {} : { path: join(root, relative(root, p)) };
+	// Read as export reads data: a UTF-16 or Windows-1250 CSV decoded, not taken as UTF-8.
+	const files: TogetherFile[] = await Promise.all(
+		paths.map(async (p) => ({
+			name: basename(p),
+			text: await readData(p),
+			...placed(p)
+		}))
+	);
 	if (o.sidecars)
 		for (const p of dataPaths) {
 			const name = sidecarNames(basename(p)).aui;
@@ -77,29 +77,21 @@ export async function diffFiles(
 			if (text !== undefined) files.push({ name, text });
 		}
 	// Files of one kind that open as a list together (images: a gallery) are compared here.
-	const c = combineFiles(files, { keyed: true });
+	const c = openTogether(files, { folders, keyed: true });
 	warnings.push(...c.skipped.map((s) => `${s.name}: ${s.error}`));
 	if (c.sources.length !== 2)
 		throw new Error(
 			`diff compares two data files; ${c.sources.length} could be read.`
 		);
+	if (c.auiInvalid) {
+		const said = c.problems.filter((p) => p.name === c.auiName);
+		throw new Error(
+			`${c.auiName}: not JSON. ${said.map((p) => p.error).join(' ')}`
+		);
+	}
 	for (const p of c.problems) warnings.push(`${p.name}: ${p.error}`);
-	const auiName =
-		comparisonAuiName(paths.map((p) => basename(p))) ?? 'the options';
-	const own = readAui(c.auiText ?? '');
-	if (own.invalid)
-		throw new Error(`${auiName}: not JSON. ${own.errors.join(' ')}`);
-	const folders =
-		o.sidecars && root !== undefined
-			? await folderAuiOf(dataPaths, root, warnings)
-			: [];
-	const merged = mergedAui(
-		{ folders, parts: c.parts, aui: c.auiText ?? '' },
-		auiName
-	);
-	for (const p of merged.problems) warnings.push(`${p.name}: ${p.error}`);
 	const auiOptions = overFlagOptions(
-		inLanguage(merged.file, o.language),
+		c.optionsIn(o.language),
 		o.auiText,
 		warnings,
 		o.language

@@ -9,11 +9,11 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import {
-	combineFiles,
-	type Combined,
-	type InputFile
-} from '@arbitrary-ui/core/input/combine';
+	openTogether,
+	type Together
+} from '@arbitrary-ui/core/input/open-together';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import {
 	brandUnder,
@@ -22,7 +22,7 @@ import {
 	licensedTo,
 	type LicenseCheck
 } from '@arbitrary-ui/core/license/key';
-import { inDocument, inFile, type ShowInSourceDetail } from './show-in-source';
+import { inFile, type ShowInSourceDetail } from './show-in-source';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import {
 	type LocalFile,
@@ -138,10 +138,8 @@ export class ArbitraryUiElement extends HTMLElement {
 
 	#text = '';
 	#value: unknown;
-	/** Holds the files set, the document they make together, and the options their aui files give. */
-	#files:
-		| { input: readonly InputFile[]; combined: Combined; aui: AuiFile }
-		| undefined;
+	/** Holds the files set, and the document and options they make together. */
+	#files: { input: readonly InputFile[]; together: Together } | undefined;
 	#name: string | undefined;
 	/** Counts the documents set as `value` or `files`: each is a new one, as a new `name` is (ViewerDoc.document). */
 	#opens = 0;
@@ -240,16 +238,10 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#files = undefined;
 		this.#opens++;
 		if (files?.length) {
-			const combined = combineFiles([...files]);
-			for (const p of [...combined.skipped, ...combined.problems])
+			const together = openTogether(files);
+			for (const p of [...together.skipped, ...together.problems])
 				console.warn(`<${TAG}> files: ${p.name}: ${p.error}`);
-			const own = readAui(combined.auiText ?? '{}');
-			for (const e of own.errors) console.warn(`<${TAG}> files: ${e}`);
-			this.#files = {
-				input: files,
-				combined,
-				aui: mergeAui([combined.parts ?? {}, own.file])
-			};
+			this.#files = { input: files, together };
 		}
 		this.#changed();
 	}
@@ -354,7 +346,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	reveal(path: Path, file?: string) {
 		const files = this.#files;
 		this.#whenShown((v) =>
-			v.reveal(files ? inDocument(path, file, files) : path)
+			v.reveal(files ? files.together.documentPath(file, path) : path)
 		);
 	}
 
@@ -425,7 +417,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			showInSource: (range, path) =>
 				this.dispatchEvent(
 					new CustomEvent<ShowInSourceDetail>('show-in-source', {
-						detail: (this.#files && inFile(path, this.#files)) ?? {
+						detail: (this.#files && inFile(path, this.#files.together)) ?? {
 							range,
 							path
 						},
@@ -475,16 +467,16 @@ export class ArbitraryUiElement extends HTMLElement {
 		const missing = attr('missing')?.split(/\s+/).filter(Boolean);
 		const view = oneOf(this.getAttribute('view'), DOCUMENT_VIEWS);
 		// The `options` property lays over the files' own, as `--options` does on the command line.
+		const layers = this.#files?.together.layers;
 		const options = documentOptions({
-			aui: this.#files
-				? mergeAui([this.#files.aui, this.#auiFile])
-				: this.#auiFile,
+			...layers,
+			aui: layers ? mergeAui([layers.aui, this.#auiFile]) : this.#auiFile,
 			schema: this.#schema,
 			schemaFiles: this.#schemaFiles,
 			language
 		});
 		return {
-			text: this.#files?.combined.text ?? this.#text,
+			text: this.#files?.together.text ?? this.#text,
 			value: this.#value,
 			name: this.#files ? undefined : this.#name,
 			document: `${this.#opens} ${this.#name ?? ''}`,

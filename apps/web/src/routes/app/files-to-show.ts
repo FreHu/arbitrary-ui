@@ -1,8 +1,8 @@
 import {
-	aloneAui,
-	combineFiles,
+	aloneAuiFile,
 	type SkippedFile
 } from '@arbitrary-ui/core/input/combine';
+import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -50,7 +50,12 @@ export type FilesShown = {
 			openedName: string;
 			guessed: ReadFile[];
 			skipped: SkippedFile[];
+			/** Lists what the aui files opened with them say wrong, the one the options editor holds aside: it shows its own. */
 			comparedProblems: SkippedFile[];
+			/** Names the aui file opened with them whose text the options editor holds. */
+			auiName?: string;
+			/** Names the comparison's rules file and how many rules it sets. */
+			rules?: { name: string; count: number };
 			comparison?: Compared;
 			aboutOpened?: string;
 	  }
@@ -91,12 +96,14 @@ export function filesToShow(
 	// One file read from its bytes shows its document as it is: no text for the editor, which a
 	// document made from files doesn't show, and none parsed back (combineFiles would do both).
 	const lone = files.length === 1 && read.find((f) => f.name === files[0].name);
-	if (lone && lone.value)
+	if (lone && lone.value) {
+		const loneAui = aloneAuiFile(all, lone.name);
 		return {
 			misnamed,
+			...(loneAui && { auiName: loneAui.name }),
 			content: {
 				text: '',
-				auiText: aloneAui(all, lone.name),
+				auiText: loneAui?.text,
 				...(folderAui.length && { folderAui }),
 				schema
 			},
@@ -108,8 +115,9 @@ export function filesToShow(
 			comparedProblems: [],
 			aboutOpened: ''
 		};
+	}
 	const inputs = [...files, ...all.filter((f) => isAuiFile(f.name))];
-	const c = combineFiles(inputs);
+	const c = openTogether(inputs);
 	const skipped = [...unreadable, ...c.skipped];
 	// One empty file opens as itself, to be written in; several make nothing to show.
 	const oneEmpty = files.length === 1 && files[0].text === '';
@@ -121,7 +129,7 @@ export function filesToShow(
 			text: c.text,
 			auiText: c.auiText,
 			...(folderAui.length && { folderAui }),
-			...(c.parts && { parts: c.parts }),
+			...(c.layers.parts && { parts: c.layers.parts }),
 			schema
 		},
 		opened: read,
@@ -129,7 +137,9 @@ export function filesToShow(
 		openedName: folder ?? namesTogether(files.map((f) => fileStem(f.name))),
 		guessed: read.filter((f) => uncertain(f.decoded)),
 		skipped,
-		comparedProblems: c.problems,
+		comparedProblems: c.problems.filter((p) => p.name !== c.auiName),
+		...(c.auiName && { auiName: c.auiName }),
+		...(c.rules && { rules: c.rules }),
 		comparison: compared
 			? {
 					files: read,

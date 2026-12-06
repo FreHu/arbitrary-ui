@@ -233,6 +233,8 @@ export class OpenDocument {
 			guessed: s.guessed,
 			skippedFiles: s.skipped,
 			comparedProblems: s.comparedProblems,
+			openedAuiName: s.auiName,
+			rulesFrom: s.rules,
 			comparison: s.comparison,
 			aboutOpened: s.aboutOpened,
 			...extra

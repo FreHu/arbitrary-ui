@@ -135,6 +135,24 @@ describe('filesToShow', () => {
 		expect(s.content.parts).toEqual({ '$.a.id': { label: 'A id' } });
 		expect(s.comparedProblems).toEqual([]);
 	});
+
+	it('names the aui file the options editor holds and the rules it brings, leaving its own problems to the editor', () => {
+		const s = filesToShow([
+			file('a.json', '{"id":1}'),
+			file('b.json', '{"id":2}'),
+			file('rules.aui.json', '{ "id": { "compare": false, "pinned": "x" } }')
+		]);
+		expect(s).toMatchObject({
+			auiName: 'rules.aui.json',
+			rules: { name: 'rules.aui.json', count: 1 },
+			comparedProblems: []
+		});
+		const alone = filesToShow([
+			file('a.json', '{"id":1}'),
+			file('a.aui.json', '{}')
+		]);
+		expect(alone).toMatchObject({ auiName: 'a.aui.json' });
+	});
 });
 
 describe('namesTogether', () => {

@@ -1,5 +1,6 @@
 // Describes what the extension host and the preview webview say to each other.
-import type { InputFile, SkippedFile } from '@arbitrary-ui/core/input/combine';
+import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
+import type { TogetherFile } from '@arbitrary-ui/core/input/open-together';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
@@ -76,11 +77,14 @@ export interface DocMessage {
 	state: PanelState;
 }
 
-/** Carries, host → webview, files to compare, combined there (see combineFiles), whenever one changes. */
+/** Carries, host → webview, files to compare, opened together there (see openTogether), whenever one changes. */
 export interface FilesMessage {
 	type: 'files';
-	/** Holds the files compared, then the data files' own aui files beside them (combineFiles sets those aside). */
-	files: InputFile[];
+	/**
+	 * Holds the files compared, then the rules file picked for them and the data files' own aui files
+	 * beside them, each with its path in the workspace folder where it has one.
+	 */
+	files: TogetherFile[];
 	/** Keeps the files in the order sent instead of by name: a diff's old side, then its new one. */
 	inOrder?: boolean;
 	/** Holds the `aui.json` of the folders above them, up to their workspace folder, nearest first. */
@@ -89,8 +93,6 @@ export interface FilesMessage {
 	savesView?: boolean;
 	/** Names the aui file that keeps the comparison's rules; unset, Save view asks for one. */
 	auiName?: string;
-	/** Holds how many `compare` options that file holds. */
-	rulesCount?: number;
 	theme: string;
 	language: string;
 	/** Tells whether media load from the web without asking (the setting); off, each asks. */

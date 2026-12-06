@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import { parseJson } from '../infer/json';
+import { openTogether, type TogetherFile } from './open-together';
+
+const json = (v: unknown) => JSON.stringify(v);
+
+const rules = json({
+	$: { compare: { trim: true } },
+	requestId: { compare: false },
+	total: { label: 'Total' }
+});
+
+const pair: TogetherFile[] = [
+	{ name: 'call.first.json', text: json({ requestId: 'a', total: 1 }) },
+	{ name: 'call.second.json', text: json({ requestId: 'b', total: 2 }) }
+];
+
+describe('openTogether', () => {
+	it('names the comparison’s own aui file, counts its rules and adds the view the files ask for', () => {
+		const t = openTogether([...pair, { name: 'api.aui.json', text: rules }]);
+		expect(t.auiName).toBe('api.aui.json');
+		expect(t.rules).toEqual({ name: 'api.aui.json', count: 2 });
+		expect(parseJson(t.auiText!)).toMatchObject({ $: { view: 'pivot' } });
+		expect(t.auiInvalid).toBe(false);
+		expect(t.problems).toEqual([]);
+	});
+
+	it('names no rules where the comparison’s aui file sets none, or there is no comparison', () => {
+		const labels = {
+			name: 'api.aui.json',
+			text: json({ total: { label: 'T' } })
+		};
+		expect(openTogether([...pair, labels]).rules).toBeUndefined();
+		expect(
+			openTogether([pair[0], { name: 'call.first.aui.json', text: rules }])
+				.rules
+		).toBeUndefined();
+	});
+
+	it('lays the folders’ aui.json under the parts’ own, under the comparison’s, in the reader’s language', () => {
+		const t = openTogether(
+			[
+				...pair,
+				{
+					name: 'call.first.aui.json',
+					text: json({ total: { label: 'First total', format: 'chip' } })
+				},
+				{
+					name: 'api.aui.json',
+					text: json({ total: { label: { en: 'Sum', cs: 'Součet' } } })
+				}
+			],
+			{
+				folders: [
+					{
+						path: 'aui.json',
+						text: json({ total: { label: 'Far', description: 'Far' } })
+					}
+				]
+			}
+		);
+		const options = t.optionsIn('cs');
+		expect(options.total).toMatchObject({
+			label: 'Součet',
+			description: 'Far'
+		});
+		expect(options['$.first.total']).toMatchObject({ format: 'chip' });
+	});
+
+	it('leaves out a folder’s aui.json the folders already read, so it is said wrong once', () => {
+		const folder = json({ $: { view: 'table' }, total: { label: 'Total' } });
+		const t = openTogether(
+			[
+				{ ...pair[0], path: 'calls/call.first.json' },
+				{ name: 'aui.json', text: folder, path: 'calls/aui.json' },
+				{ ...pair[1], path: 'calls/call.second.json' }
+			],
+			{ folders: [{ path: 'calls/aui.json', text: folder }] }
+		);
+		expect(t.problems).toHaveLength(1);
+		expect(t.problems[0].name).toBe('calls/aui.json');
+		// Indexes still count the files as given.
+		expect(t.sources.map((s) => s.index)).toEqual([0, 2]);
+	});
+
+	it('applies a folder’s aui.json opened with the files from elsewhere as the nearest folder’s, never as the comparison’s', () => {
+		const t = openTogether([
+			...pair,
+			{
+				name: 'aui.json',
+				text: json({ $: { view: 'table' }, total: { label: 'T' } })
+			}
+		]);
+		expect(t.auiName).toBeUndefined();
+		expect(t.optionsIn('en').total).toMatchObject({ label: 'T' });
+		expect(t.problems.map((p) => p.name)).toEqual(['aui.json']);
+	});
+
+	it('names the aui file a lone data file takes: its own before one naming no file', () => {
+		const t = openTogether([
+			{ name: 'orders.json', text: '[]' },
+			{ name: 'aui.json', text: json({ total: { label: 'Folder' } }) },
+			{ name: 'orders.aui.json', text: json({ total: { label: 'Own' } }) }
+		]);
+		expect(t.auiName).toBe('orders.aui.json');
+		expect(t.optionsIn('en').total).toMatchObject({ label: 'Own' });
+	});
+
+	it('names what the comparison’s aui file says wrong after it, and marks one that isn’t JSON', () => {
+		const wrong = openTogether([
+			...pair,
+			{ name: 'api.aui.json', text: json({ total: { pinned: 'sideways' } }) }
+		]);
+		expect(wrong.problems.map((p) => p.name)).toEqual(['api.aui.json']);
+		const broken = openTogether([...pair, { name: 'api.aui.json', text: '{' }]);
+		expect(broken.auiInvalid).toBe(true);
+	});
+
+	it('says each problem once, though two layers say it', () => {
+		const text = json({ $: { view: 'table' } });
+		const t = openTogether([...pair, { name: 'aui.json', text }], {
+			folders: [{ path: 'aui.json', text }]
+		});
+		expect(t.problems).toHaveLength(1);
+	});
+
+	it('maps a value back to the file it came from and back again', () => {
+		const t = openTogether([{ name: 'api.aui.json', text: rules }, ...pair]);
+		const hit = t.sourceAt(['second', 'total']);
+		expect(hit).toMatchObject({
+			index: 2,
+			name: 'call.second.json',
+			path: ['total']
+		});
+		expect(t.documentPath('call.second.json', ['total'])).toEqual([
+			'second',
+			'total'
+		]);
+		expect(t.sourceAt([])).toBeUndefined();
+	});
+
+	it('lists files that couldn’t be read apart from what the aui files say wrong', () => {
+		const t = openTogether([...pair, { name: 'broken.json', text: '{' }]);
+		expect(t.skipped.map((s) => s.name)).toEqual(['broken.json']);
+		expect(t.problems).toEqual([]);
+	});
+});
