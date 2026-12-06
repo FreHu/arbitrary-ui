@@ -578,6 +578,7 @@ export interface MessageArgs {
 	'formula.fixTitle': { write: string | number };
 	'formula.formula': never;
 	'formula.gives': { values: string | number };
+	'formula.inFirstFile': { problem: string | number };
 	'formula.joinText': { kind: 'day' | 'moment' | 'money' | 'number' };
 	'formula.kind': { kind: 'boolean' | 'day' | 'duration' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.label': never;

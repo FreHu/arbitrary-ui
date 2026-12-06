@@ -1198,5 +1198,6 @@
 	"formula.defaultName": "New column {n}",
 	"formula.done": "Done",
 	"formula.remove": "Remove",
-	"formula.computedHere": "Worked out by the formula {formula}, not in the data as a column"
+	"formula.computedHere": "Worked out by the formula {formula}, not in the data as a column",
+	"formula.inFirstFile": "{problem} · in the first file"
 }

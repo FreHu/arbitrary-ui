@@ -160,6 +160,7 @@
 		nested: nestedProp,
 		belowToolbar,
 		previous,
+		firstItems,
 		passed,
 		expected,
 		onlyIn,
@@ -205,6 +206,8 @@
 		belowToolbar?: Snippet;
 		/** Holds a diff's changed cells, by row: what each held before, shown struck through. */
 		previous?: Map<RowKey, Record<string, unknown>>;
+		/** Holds a diff's changed items as the first file has them, for computed columns to be worked out on. */
+		firstItems?: Map<RowKey, Record<string, unknown>>;
 		/**
 		 * Holds, per row, the cells whose values differ but that a comparison's rule lets pass, each with the
 		 * value it differs from: shown faintly, so a rule never hides a difference without a trace.
@@ -274,8 +277,12 @@
 		layout: layoutKey(
 			untrack(() => path),
 			untrack(() => groupable) ? '' : 'grouped'
-		)
+		),
+		previous: () => previous,
+		firstItems: () => firstItems
 	});
+	/** Holds a comparison's changed cells, computed columns' among them once their formulas ran on the first file. */
+	const changedCells = $derived(cm.computedBefore?.previous ?? previous);
 	const fmtCount = countFormatter();
 	/** Builds a pivot's keys as a tree, else the column a `tree` option names, split at its slashes. */
 	const treeSource = $derived.by((): TreeSource | undefined => {
@@ -314,7 +321,7 @@
 		tree: () => treeSource,
 		compareRules: () => compareRules,
 		expected: () => expected,
-		previous: () => previous,
+		previous: () => changedCells,
 		onlyIn: () => onlyIn,
 		settings: s,
 		treeOpen: () => depth === 0 && !nested && !!s.treeOpen,
@@ -739,7 +746,7 @@
 		path: () => path,
 		pivot: () => pivot,
 		placeOf: () => placeOf,
-		previous: () => previous,
+		previous: () => changedCells,
 		passed: () => passed,
 		expected: () => expected,
 		cellText: () => cellText,

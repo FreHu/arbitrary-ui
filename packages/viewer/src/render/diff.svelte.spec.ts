@@ -100,3 +100,31 @@ describe('two exports of a table', () => {
 		).toBe(true);
 	});
 });
+
+describe('a computed column in a comparison', () => {
+	it('is worked out on each side, and says what failed only in the first file', async () => {
+		const c = combineFiles([
+			{ name: 'stock.2026-11.csv', text: 'sku,price\nA,10\nB,ten\nC,7\n' },
+			{ name: 'stock.2026-12.csv', text: 'sku,price\nA,12\nB,5\nC,7\n' }
+		]);
+		const aui = JSON.parse(c.auiText!);
+		aui.$ = { ...aui.$, compute: { double: 'price * 2' } };
+		await render(Preview, {
+			value: parseJson(c.text),
+			auiOptions: parseAui(JSON.stringify(aui)).auiOptions
+		});
+		const cell = (sku: string, key: string) =>
+			[...document.querySelectorAll('.au-diff-view tbody tr')]
+				.find((tr) => tr.textContent?.includes(sku))
+				?.querySelector(`td[data-key="${key}"]`);
+		// Price 10 → 12: the doubled price moved with it, and shows what it was.
+		await expect
+			.poll(() => cell('A', 'double')?.querySelector('.au-was')?.textContent)
+			.toBe('20');
+		// The first file's price of B isn't a number: a chip says so, and the view stands.
+		await expect
+			.element(page.getByText(/^Double: .* in the first file$/))
+			.toBeVisible();
+		expect(cell('B', 'double')?.textContent).toContain('10');
+	});
+});

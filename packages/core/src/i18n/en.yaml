@@ -2928,3 +2928,6 @@ formula:
   remove: 'Remove'
   # Tooltip on a computed column's heading. {formula} as written, e.g. price * qty.
   computedHere: 'Worked out by the formula {formula}, not in the data as a column'
+  # A problem above, when it happened only on the first file's items in a comparison of two files:
+  # the files may differ in shape. {problem} is one of the problem messages above.
+  inFirstFile: '{problem} · in the first file'

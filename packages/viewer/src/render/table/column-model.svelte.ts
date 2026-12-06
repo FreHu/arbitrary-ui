@@ -41,7 +41,8 @@ import {
 	VALUE_COLUMN,
 	type ColumnKey,
 	type PivotKind,
-	type Row
+	type Row,
+	type RowKey
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	MEASURE_KINDS,
@@ -63,6 +64,7 @@ import {
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { own } from '@arbitrary-ui/core/infer/record';
 import { computeColumns } from '@arbitrary-ui/core/infer/formula/table';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	optionsAt,
 	missingColumnsTitle,
@@ -106,6 +108,10 @@ export interface ColumnModelHost {
 	settings: RenderSettings;
 	/** Holds this table's place in the document (see layoutKey): what the reader changed is kept under it. */
 	layout: string;
+	/** Gives a comparison's changed cells, by row: what each held in the first file. */
+	previous?: () => Map<RowKey, Record<string, unknown>> | undefined;
+	/** Gives a comparison's changed items as the first file has them. */
+	firstItems?: () => Map<RowKey, Record<string, unknown>> | undefined;
 }
 
 /**
@@ -320,6 +326,53 @@ export class ColumnModel {
 			(c) => this.resolveColumnOptions(columnKey(c)),
 			{ timeZone: this.#host.settings.format.timeZone }
 		);
+	});
+
+	/**
+	 * Works the formulas out again over the first file's version of each changed row, in a
+	 * comparison: a computed value that differs joins `previous`, so it shows as changed as any cell
+	 * does. Lists what failed only there: the files may differ in shape, and a formula that fits the
+	 * second may not fit the first. Undefined outside a comparison or without formulas.
+	 */
+	readonly computedBefore = $derived.by(() => {
+		const previous = this.#host.previous?.();
+		const first = this.#host.firstItems?.();
+		const computed = this.computed;
+		const compute = this.compute;
+		if (!previous || !first?.size || !computed?.columns.length || !compute)
+			return undefined;
+		// The second file's row with every data cell the first file's: a column only the second has
+		// is empty here, as it was there. Converted and pulled-up cells stay the second file's.
+		const own = this.#host.columns();
+		const before = this.converted.rows
+			.filter((r) => first.has(r.key))
+			.map((r) => {
+				const was = first.get(r.key)!;
+				const cells = { ...r.cells };
+				for (const c of own)
+					if (c in was) cells[c] = was[c];
+					else delete cells[c];
+				return { key: r.key, cells };
+			});
+		const run = computeColumns(
+			before,
+			this.#withConversions,
+			compute,
+			(c) => this.resolveColumnOptions(columnKey(c)),
+			{ timeZone: this.#host.settings.format.timeZone }
+		);
+		const after = new Map(computed.rows.map((r) => [r.key, r.cells]));
+		// Built once per run and never changed: the $derived is what's reactive, not the map.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const merged = new Map(previous);
+		for (const r of run.rows)
+			for (const c of computed.columns) {
+				const was = r.cells[c];
+				if (stringify(was) === stringify(after.get(r.key)?.[c])) continue;
+				merged.set(r.key, { ...merged.get(r.key), [c]: was });
+			}
+		// A mistake in a formula is the same on both sides, and already said: only failures count.
+		return { previous: merged, problems: run.problems.filter((p) => !p.error) };
 	});
 
 	/** Holds each computed column's own options, a duration's format among them, as baseOptions does for the rest. */

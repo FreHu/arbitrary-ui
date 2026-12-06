@@ -118,6 +118,14 @@
 				])
 		)
 	);
+	/** Holds each changed item as the first file has it, for computed columns to be worked out on. */
+	const firstItems = $derived(
+		new Map(
+			shown
+				.filter((r) => r.before && (r.changed.length || r.expected.length))
+				.map((r) => [r.key, r.before!])
+		)
+	);
 	/** Holds, per item, the cells that changed as expected, each with its note. */
 	const expectedCells = $derived(
 		new Map(
@@ -347,6 +355,7 @@
 			{depth}
 			{labels}
 			{previous}
+			{firstItems}
 			{onlyIn}
 			columnOverrides={{ [STATUS]: statusOptions }}
 			{compareItems}
@@ -354,6 +363,8 @@
 			expected={expectedCells}
 			fieldOptions={{
 				...(fieldOptions?.notes && { notes: fieldOptions.notes }),
+				// Worked out on each file's items, then compared as the rest are (ColumnModel.computedBefore).
+				...(fieldOptions?.compute && { compute: fieldOptions.compute }),
 				...(diff.key !== undefined && { compare: { by: diff.key } })
 			}}
 		/>

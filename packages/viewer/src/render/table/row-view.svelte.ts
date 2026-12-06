@@ -43,6 +43,7 @@ import { Paged } from './paged.svelte';
 import { EXPAND_LEVELS } from '../expand-levels';
 import { toggleIn, type Total } from './table-view';
 import { problemText } from '../formula/formula-words';
+import type { FormulaProblem } from '@arbitrary-ui/core/infer/formula/table';
 
 export interface TreeSource {
 	column: ColumnKey;
@@ -334,12 +335,20 @@ export class RowView {
 	readonly formulaProblems = $derived.by(
 		(): { text: string; name: string }[] => {
 			const cm = this.#host.columns;
-			return (cm.computed?.problems ?? [])
+			const worded = (p: FormulaProblem) => ({
+				name: p.name,
+				text: problemText(p, cm.labelOf(columnKey(p.name)))
+			});
+			// In a comparison, what failed only on the first file's rows: the files may differ in shape.
+			const before = (cm.computedBefore?.problems ?? [])
+				.map(worded)
 				.map((p) => ({
-					name: p.name,
-					text: problemText(p, cm.labelOf(columnKey(p.name)))
-				}))
-				.filter((p) => p.text);
+					...p,
+					text: p.text && t('formula.inFirstFile', { problem: p.text })
+				}));
+			return [...(cm.computed?.problems ?? []).map(worded), ...before].filter(
+				(p) => p.text
+			);
 		}
 	);
 
