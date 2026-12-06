@@ -19,7 +19,7 @@ import type { LinkAnswer, PanelState, ToHost, ToWebview } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
 import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
-import { auiOwner, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
+import { comparisonAuiName, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { flushSync, mount } from 'svelte';
 import { oneOf } from '@arbitrary-ui/core/input/storage';
@@ -365,10 +365,11 @@ async function receive(m: ToWebview) {
 				});
 		};
 		const data = combined.sources.map((s) => m.files[s.index].name);
-		// The comparison's options: an aui file picked among the files, else the one file's own.
-		const auiName = m.files.find(
-			(f) => isAuiFile(f.name) && (data.length === 1 || !auiOwner(f.name, data))
-		)?.name;
+		// The comparison's own aui file; one data file's options are an aui file opened with it.
+		const auiName =
+			data.length === 1
+				? m.files.find((f) => isAuiFile(f.name))?.name
+				: comparisonAuiName(m.files.map((f) => f.name));
 		const { problems, ...fromSidecars } = sidecarOptions({
 			aui: combined.auiText,
 			parts: combined.parts,

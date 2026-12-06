@@ -3,6 +3,7 @@ import {
 	asAuiName,
 	auiOwner,
 	catalogLanguage,
+	comparisonAuiName,
 	FOLDER_AUI,
 	folderAuiPaths,
 	isAuiFile,
@@ -76,6 +77,19 @@ describe('files beside the data', () => {
 			'aui.json'
 		]);
 		expect(folderAuiPaths('orders.json')).toEqual(['aui.json']);
+	});
+});
+
+describe('comparisonAuiName', () => {
+	it('names an aui file no data file opened with it owns, never a folder’s aui.json', () => {
+		expect(
+			comparisonAuiName(['a.json', 'b.json', 'a.aui.json', 'rules.aui.json'])
+		).toBe('rules.aui.json');
+		expect(comparisonAuiName(['a.json', 'b.json', 'aui.json'])).toBe(undefined);
+		expect(comparisonAuiName(['a.json', 'b.json', 'AUI.json'])).toBe(undefined);
+		expect(comparisonAuiName(['a.json', 'b.json', 'a.aui.json'])).toBe(
+			undefined
+		);
 	});
 });
 

@@ -18,6 +18,8 @@ import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
 import {
 	auiOwner,
+	comparisonAuiName,
+	isFolderAui,
 	isAuiFile,
 	companionName,
 	dataStem as stem
@@ -42,7 +44,8 @@ export interface Combined {
 	auiText?: string;
 	/**
 	 * Holds what the own aui files of the files compared say, each under its file's key: a path moves
-	 * under the key, a field name becomes the paths it has in that file.
+	 * under the key, a field name becomes the paths it has in that file. A folder's `aui.json` opened
+	 * with them lies beneath, by field name.
 	 */
 	parts?: AuiFile;
 	skipped: SkippedFile[];
@@ -157,13 +160,14 @@ export function combineFiles(
 	);
 	const c = combineData(data, inOrder, keyed);
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
-	const dataNames = data.map((f) => f.name);
 	const alone = sources.length === 1 && sources[0].key === undefined;
+	const ownName = comparisonAuiName(files.map((f) => f.name));
 	const auiText = alone
 		? aloneAui(files, files[sources[0].index].name)
-		: files.find((f) => isAuiFile(f.name) && !auiOwner(f.name, dataNames))
-				?.text;
-	const parts = alone ? { problems: [] } : partsAui(files, sources);
+		: files.find((f) => f.name === ownName)?.text;
+	const parts = alone
+		? { problems: [] }
+		: withFolderAui(files, partsAui(files, sources));
 	return {
 		...c,
 		...(auiText !== undefined && {
@@ -172,6 +176,27 @@ export function combineFiles(
 		sources,
 		...('file' in parts && { parts: parts.file }),
 		problems: parts.problems
+	};
+}
+
+/**
+ * Lays a folder's `aui.json` opened with the compared files under their parts' own aui files, as the
+ * nearest folder's: keyed by field name only, so a path or `"$"` in it is a problem. It is never the
+ * comparison's own aui file (comparisonAuiName).
+ */
+function withFolderAui(
+	files: InputFile[],
+	parts: { file?: AuiFile; problems: SkippedFile[] }
+): { file?: AuiFile; problems: SkippedFile[] } {
+	const folder = files.find((f) => isFolderAui(f.name));
+	if (!folder) return parts;
+	const read = readAui(folder.text, 'name');
+	return {
+		file: mergeAui([read.file, parts.file ?? {}]),
+		problems: [
+			...parts.problems,
+			...read.errors.map((error) => ({ name: folder.name, error }))
+		]
 	};
 }
 

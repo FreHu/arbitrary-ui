@@ -7,9 +7,8 @@
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
-	auiOwner,
+	comparisonAuiName,
 	companionName,
-	FOLDER_AUI,
 	dataStem,
 	folderAuiPaths,
 	isDataFile,
@@ -383,7 +382,9 @@ function readName(uri: vscode.Uri): string {
 
 /** Gives the built-in theme picked in the settings, by name: `paper`, `nord`…; empty for the plain look. */
 const themeSetting = () =>
-	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', 'slate');
+	vscode.workspace
+		.getConfiguration('arbitraryUi')
+		.get<string>('theme', 'slate');
 
 /** Tells whether what the reader changes in the preview's tables goes into the aui file without Save view. */
 const savesViewSetting = () =>
@@ -1127,13 +1128,8 @@ class Comparison extends Panel {
 		this.ownAui = ownAuiOf(files);
 		this.folderAui = folderAuiOf(files);
 		this.state = context.workspaceState;
-		const data = files.map(fileName).filter((n) => !isAuiFile(n));
-		this.rulesAmong = files.find(
-			(u) =>
-				isAuiFile(fileName(u))
-				&& fileName(u).toLowerCase() !== FOLDER_AUI
-				&& !auiOwner(fileName(u), data)
-		);
+		const rulesName = comparisonAuiName(files.map(fileName));
+		this.rulesAmong = files.find((u) => fileName(u) === rulesName);
 		this.rules = this.rulesAmong ?? rememberedRules(this.state, key);
 		this.watchAll();
 	}

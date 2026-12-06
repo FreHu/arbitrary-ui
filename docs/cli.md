@@ -212,7 +212,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`
 ```
 
-- **The rules.** An `.aui.json` given with the files that belongs to neither of them by name holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part. `--data-only` reads neither those nor the folders' `aui.json`.
+- **The rules.** An `.aui.json` given with the files that belongs to neither of them by name, and isn't a folder's `aui.json`, holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part. `--data-only` reads neither those nor the folders' `aui.json`.
 - **Folders' `aui.json`.** These apply to both files:
   - Without `--root`, the `aui.json` of the deepest folder that holds both files, and of each folder below it down to each file.
   - With `--root`, the `aui.json` of every folder from each file's up to the root.

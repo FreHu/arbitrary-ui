@@ -84,7 +84,7 @@
 	import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
-	import { auiOwner, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
+	import { comparisonAuiName } from '@arbitrary-ui/core/input/sidecar';
 	import { countCompareRules } from '@arbitrary-ui/core/input/rules-files';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
@@ -1440,10 +1440,8 @@
 	/** Holds the aui file read with the files compared that keeps their rules, and how many it holds. */
 	const rulesFrom = $derived.by(() => {
 		if (!comparing) return undefined;
-		const names = shown.opened.map((f) => f.name);
-		const file = shown.opened.find(
-			(f) => isAuiFile(f.name) && !auiOwner(f.name, names)
-		);
+		const name = comparisonAuiName(shown.opened.map((f) => f.name));
+		const file = shown.opened.find((f) => f.name === name);
 		const count = file ? countCompareRules(file.decoded.text) : 0;
 		return file && count ? { name: file.name, count } : undefined;
 	});

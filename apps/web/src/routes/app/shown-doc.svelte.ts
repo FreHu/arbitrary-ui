@@ -4,7 +4,7 @@ import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
-	auiOwner,
+	comparisonAuiName,
 	FOLDER_AUI,
 	isAuiFile,
 	sidecarNames
@@ -119,8 +119,7 @@ export class ShownDoc {
 	auiName = $derived.by(() => {
 		if (this.rulesName) return this.rulesName;
 		if (this.dataName) return sidecarNames(this.dataName).aui;
-		const names = this.opened.map((f) => f.name);
-		return names.find((n) => isAuiFile(n) && !auiOwner(n, names)) ?? FOLDER_AUI;
+		return comparisonAuiName(this.opened.map((f) => f.name)) ?? FOLDER_AUI;
 	});
 	/** Gives the name the header shows: the open file, the example, the folder played, or the files dropped or picked. */
 	shownName = $derived.by(() => {

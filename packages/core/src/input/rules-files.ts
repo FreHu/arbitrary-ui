@@ -2,7 +2,7 @@
 // file by name and hold `compare` options. Several comparisons can share one.
 import { readAui } from '../infer/aui';
 import { editAui, type AuiEdit } from '../infer/aui-edit';
-import { auiOwner, FOLDER_AUI, isAuiFile } from './sidecar';
+import { canBeComparisonAui, isAuiFile } from './sidecar';
 
 /** Counts the `compare` options an aui file's text sets: on fields, and on the whole document. */
 export const countCompareRules = (text: string) =>
@@ -22,9 +22,7 @@ export async function rulesFileNames(
 	read: (name: string) => Promise<string | undefined>
 ): Promise<string[]> {
 	const data = names.filter((n) => !isAuiFile(n));
-	const candidates = names.filter(
-		(n) => isAuiFile(n) && n.toLowerCase() !== FOLDER_AUI && !auiOwner(n, data)
-	);
+	const candidates = names.filter((n) => canBeComparisonAui(n, data));
 	const texts = await Promise.all(candidates.map(read));
 	return candidates.filter((_, i) => {
 		const t = texts[i];

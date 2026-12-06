@@ -267,6 +267,20 @@ describe('combineFiles', () => {
 		expect(c.auiText).toBe('{ "status": { "label": { "en": "State" } } }');
 		expect(c.parts).toBeUndefined();
 	});
+	it('a folder’s aui.json opened with two data files is not the comparison’s own aui file, but the nearest folder’s', () => {
+		const c = combineFiles([
+			{
+				name: 'aui.json',
+				text: '{ "$": { "heading": "Folder" }, "id": { "label": "ID" } }'
+			},
+			{ name: 'a.json', text: '{ "id": 1 }' },
+			{ name: 'b.json', text: '{ "id": 2 }' }
+		]);
+		expect(c.sources).toHaveLength(2);
+		expect(c.auiText ?? '').not.toContain('Folder');
+		expect(c.parts).toEqual({ id: { label: 'ID' } });
+		expect(c.problems.map((p) => p.name)).toEqual(['aui.json']);
+	});
 	it('in a comparison, a file’s own aui file applies to its part: paths under its key, field names where it has them', () => {
 		const files = [
 			{ name: 'shop.aui.json', text: '{ "$": { "heading": "Shop" } }' },

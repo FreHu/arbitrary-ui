@@ -14,7 +14,7 @@ import { textPair } from '@arbitrary-ui/core/infer/diff';
 import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
 import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
 import {
-	auiOwner,
+	comparisonAuiName,
 	isAuiFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
@@ -58,7 +58,6 @@ export async function diffFiles(
 		paths.map(async (p) => ({ name: basename(p), text: await readData(p) }))
 	);
 	const dataPaths = paths.filter((p) => !isAuiFile(basename(p)));
-	const dataNames = dataPaths.map((p) => basename(p));
 	const warnings: string[] = [];
 	if (o.sidecars)
 		for (const p of dataPaths) {
@@ -76,9 +75,7 @@ export async function diffFiles(
 		);
 	for (const p of c.problems) warnings.push(`${p.name}: ${p.error}`);
 	const auiName =
-		paths
-			.map((p) => basename(p))
-			.find((n) => isAuiFile(n) && !auiOwner(n, dataNames)) ?? 'the options';
+		comparisonAuiName(paths.map((p) => basename(p))) ?? 'the options';
 	const own = readAui(c.auiText ?? '');
 	if (own.invalid)
 		throw new Error(`${auiName}: not JSON. ${own.errors.join(' ')}`);

@@ -65,6 +65,7 @@ import type { AuiFile } from '@arbitrary-ui/core/infer/aui';
 import {
 	asAuiName,
 	auiOwner,
+	comparisonAuiName,
 	catalogLanguage,
 	isAuiFile,
 	isDataFile,
@@ -865,10 +866,7 @@ export class Workspace {
 	async addFiles(handles: FileSystemFileHandle[]): Promise<Current[]> {
 		const named = (name: string) => handles.find((h) => h.name === name);
 		const picked: Current[] = [];
-		const dataNames = handles.map((h) => h.name).filter(isDataFile);
-		const rules = handles.filter(
-			(h) => isAuiFile(h.name) && !auiOwner(h.name, dataNames)
-		);
+		const rules = named(comparisonAuiName(handles.map((h) => h.name)) ?? '');
 		for (const h of handles) {
 			if (!isDataFile(h.name)) continue;
 			const names = sidecarNames(h.name);
@@ -882,8 +880,7 @@ export class Workspace {
 			);
 			picked.push({ id: entry.id });
 		}
-		if (picked.length > 1 && rules.length === 1)
-			await this.#rememberRules(picked, rules[0]);
+		if (picked.length > 1 && rules) await this.#rememberRules(picked, rules);
 		return picked;
 	}
 

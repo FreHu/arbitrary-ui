@@ -101,6 +101,24 @@ export const auiOwner = (name: string, dataNames: readonly string[]) =>
 	);
 
 /**
+ * Tells whether aui file `name` can be a comparison's own among data files `dataNames`: it belongs to
+ * none of them by name. A folder's `aui.json` never can: it is keyed by field name only, while a
+ * comparison's rules sit on `"$"` and paths.
+ */
+export const canBeComparisonAui = (
+	name: string,
+	dataNames: readonly string[]
+) => isAuiFile(name) && !isFolderAui(name) && !auiOwner(name, dataNames);
+
+/** Names the comparison's own aui file among files opened together (`canBeComparisonAui`). */
+export function comparisonAuiName(
+	names: readonly string[]
+): string | undefined {
+	const data = names.filter((n) => !isAuiFile(n));
+	return names.find((n) => canBeComparisonAui(n, data));
+}
+
+/**
  * Tells whether `name` is the schema of another file among `names` (`orders.schema.json` beside
  * `orders.json`): opened together, it describes that one instead of being data itself.
  */
