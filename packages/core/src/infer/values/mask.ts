@@ -171,5 +171,12 @@ export function maskValue(
 			return v === null || v === undefined || v === '' ? v : maskOne(v, mask);
 		return walk(v, path, depth + 1);
 	};
+	// A part from inside a value masked whole (`$.users[0].card.number` under a mask on `card`)
+	// is redacted with it: selecting it mustn't show what the mask hides.
+	for (let i = 1; i < path.length; i++)
+		if (maskAt(path.slice(0, i)))
+			return value === null || value === undefined || value === ''
+				? value
+				: REDACTED;
 	return visit(value, [...path], 0);
 }

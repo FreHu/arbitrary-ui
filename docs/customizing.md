@@ -134,7 +134,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `"prefix"`: a secret's kind and its first few characters, then `…`: `sk_live_51Hx…`, `ghp_16C7…`. It shows which key it is, but not its length.
   - `"email"`: the first letter and the domain, `z•••@example.com`. A value that isn't an email is redacted.
 
-  A list or object is redacted whole, whatever the mask. An empty value stays empty.
+  A list or object is redacted whole, whatever the mask, and so is a part `select` picks from inside it. An empty value stays empty.
 
   The column's settings panel sets it too, under **Mask**. Picking one masks the whole document at once.
 

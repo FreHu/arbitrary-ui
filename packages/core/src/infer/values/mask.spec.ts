@@ -59,6 +59,19 @@ describe('maskValue', () => {
 		);
 	});
 
+	it('a part from inside a value masked whole is redacted with it', () => {
+		const options = auiOptions('{"$.users[].card": {"mask": "ends"}}');
+		const at = ['users', 0, 'card', 'number'];
+		expect(maskValue('4242 4242 4242 4242', options, at)).toBe(REDACTED);
+		expect(maskValue(null, options, at)).toBe(null);
+		// By its name too, and beside it nothing.
+		const byName = auiOptions('{"card": {"mask": "redact"}}');
+		expect(maskValue({ cvc: '123' }, byName, ['owner', 'card', 'x'])).toBe(
+			REDACTED
+		);
+		expect(maskValue('Ann', options, ['users', 0, 'name'])).toBe('Ann');
+	});
+
 	it('a masked markdown cell leaves no markup holding its text; an unmasked one keeps its own', () => {
 		const doc = parseMarkdown(
 			[
