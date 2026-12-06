@@ -486,9 +486,6 @@
 		get localFile() {
 			return localFile;
 		},
-		get viewEdits() {
-			return onviewedits && viewEdits;
-		},
 		get text() {
 			return doc.value === value ? text : undefined;
 		},
@@ -636,14 +633,12 @@
 	// Scrollbars show on the box under the pointer only, across the page (scrollbars.ts).
 	$effect(showScrollbarsOnHover);
 
-	/** Holds each table's edits, for Save view; a document's own, so another starts with none. */
-	const viewEdits = new SvelteMap<object, readonly AuiEdit[]>();
 	/** Holds the mode picked above a value shown as code, by pathKey, for its table to open in: never saved. */
 	const codeCards = new SvelteMap<string, boolean>();
 	// A markdown file's block is saved under the key its options already use, else by its name, which editing
 	// the text can't move.
 	$effect(() => {
-		const edits = [...viewEdits.values(), writtenEdits(choiceChanges)].flat();
+		const edits = writtenEdits(choiceChanges);
 		onviewedits?.(
 			value instanceof MarkdownDoc
 				? edits.map((e) => ({

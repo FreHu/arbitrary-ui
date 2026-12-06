@@ -2,7 +2,6 @@ import { stringify } from '@arbitrary-ui/core/infer/json';
 import { createContext, type Snippet } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
 import type { ViewChoices } from '../document/view-choices.svelte';
-import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import {
 	layered,
 	resolveOptions,
@@ -93,11 +92,6 @@ export interface RenderSettings {
 	 * folder, Open files…): shown on a line of their own after the items, never picked.
 	 */
 	readonly actionTiles?: (row: Record<string, unknown>) => boolean;
-	/**
-	 * Holds what the reader changed in each table against the options, as edits to them, by table: for a
-	 * host that can write the options (Save view). Unset, tables don't work it out.
-	 */
-	readonly viewEdits?: SvelteMap<object, readonly AuiEdit[]>;
 	/**
 	 * Holds the text the shown document was read from, while it shows the text's values unchanged
 	 * (nothing masked or selected): what `view: "code"` shows of a value.

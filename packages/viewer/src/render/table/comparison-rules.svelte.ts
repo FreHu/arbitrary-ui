@@ -13,9 +13,8 @@ import {
 	type Path,
 	type Tolerance
 } from '@arbitrary-ui/core/infer/aui';
-import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { ViewChoices } from '../../document/view-choices.svelte';
 import type { RenderSettings } from '../context';
-import { offerViewEdits } from '../view-edits-offer.svelte';
 
 /** Names the rules the reader can turn on and off from a comparison's menu. */
 export type Toggle = 'ignoreCase' | 'trim' | 'unordered';
@@ -31,66 +30,38 @@ export interface ComparisonHost {
 }
 
 /**
- * Holds a comparison's rules: the options' `compare` on it, with what the reader changed from its menu
- * over them until Save view writes it there.
+ * Holds a comparison's rules, as the options shown say them: the `compare` on it and on single fields,
+ * and its expected changes. What the reader changes from its menu is a choice in the document's
+ * ViewChoices, until Save view writes it.
  */
 export class ComparisonRules {
 	#o: ComparisonHost;
-	/** Holds what the reader changed, over the aui file's; `undefined` or `false` takes one out. */
-	changed = $state<Partial<Record<keyof CompareOption, unknown>>>({});
+	/** Holds the reader's choices: the document's, or the comparison's own where it shows outside one. */
+	readonly #choices: ViewChoices;
 
 	constructor(o: ComparisonHost) {
 		this.#o = o;
-		offerViewEdits(o.settings, () => this.edits);
+		this.#choices = o.settings.choices ?? new ViewChoices();
 	}
 
-	/** Holds the aui file's options on the comparison itself. */
-	readonly fromOptions = $derived.by((): CompareOption => {
+	/** Holds the rules on the comparison itself, as the options shown say. */
+	readonly current = $derived.by((): CompareOption => {
 		const c = this.#o.fieldOptions()?.compare;
 		return c ? c : {};
 	});
 
-	/** Works out the options in force: the options', with the reader's over them. */
-	readonly current = $derived.by((): CompareOption => {
-		const out: Record<string, unknown> = { ...this.fromOptions };
-		for (const [k, v] of Object.entries(this.changed))
-			if (v === undefined || v === false) delete out[k];
-			else out[k] = v;
-		return out;
-	});
-
-	/**
-	 * Holds the rules the reader set on single fields, by field name, over the aui file's: `false` leaves
-	 * the field out, `undefined` takes its rule away.
-	 */
-	fields = $state<Record<string, false | CompareOption | undefined>>({});
-
-	/** Works out the options in force: the aui file's, with the reader's field rules over them. */
-	readonly auiOptions = $derived.by((): AuiOptions => {
-		const own = this.#o.settings.auiOptions;
-		if (!Object.keys(this.fields).length) return own;
-		const out: AuiOptions = { ...own };
-		for (const [name, compare] of Object.entries(this.fields)) {
-			const rest: FieldOptions = { ...own[name] };
-			delete rest.compare;
-			out[name] = compare === undefined ? rest : { ...rest, compare };
-		}
-		return out;
-	});
-
-	/** Gives the rule in force on the field `name`, by its name: the reader's, else the aui file's. */
-	fieldRule(name: string): false | CompareOption | undefined {
-		return name in this.fields
-			? this.fields[name]
-			: this.#o.settings.auiOptions[name]?.compare;
+	/** Holds the options the rules are read from: the options shown, the reader's field rules among them. */
+	get auiOptions(): AuiOptions {
+		return this.#o.settings.auiOptions;
 	}
 
-	/** Holds the expected changes as the reader changed them here, over the aui file's; untouched, undefined. */
-	expectedHere = $state<ExpectedChanges>();
-	/** Holds the expected changes in force: the reader's, else the aui file's. */
-	readonly expected = $derived.by(
-		() => this.expectedHere ?? this.#o.fieldOptions()?.expected
-	);
+	/** Gives the rule in force on the field `name`, by the key it is set on (a field name or a path). */
+	fieldRule(name: string): false | CompareOption | undefined {
+		return this.auiOptions[name]?.compare;
+	}
+
+	/** Holds the expected changes, as the options shown say. */
+	readonly expected = $derived.by(() => this.#o.fieldOptions()?.expected);
 
 	/** Sets the change the item `key`'s `field` is expected to make; `undefined` takes it away. */
 	expect(key: string, field: string, change: ExpectedChange | undefined) {
@@ -100,7 +71,12 @@ export class ComparisonRules {
 		else delete fields[field];
 		if (Object.keys(fields).length) out[key] = fields;
 		else delete out[key];
-		this.expectedHere = out;
+		this.#choices.set(
+			this.#o.path(),
+			'expected',
+			Object.keys(out).length ? out : null,
+			{ exact: true }
+		);
 	}
 
 	/** Holds, per field name, whether its rules go on the name (anywhere) or on the path the reader is at. */
@@ -108,15 +84,19 @@ export class ComparisonRules {
 
 	/** Leaves each of `names` out of the comparison, by its name. */
 	leaveOut(names: readonly string[]) {
-		this.fields = {
-			...this.fields,
-			...Object.fromEntries(names.map((n) => [n, false]))
-		};
+		for (const n of names) this.setField(n, false);
 	}
 
-	/** Sets the rule on the field `name`, by its name; `undefined` takes it away. */
+	/** Sets the rule on the field `name`, by the key it goes on; `undefined` takes it away. */
 	setField(name: string, compare: false | CompareOption | undefined) {
-		this.fields = { ...this.fields, [name]: compare };
+		this.#choices.set(
+			[],
+			'compare',
+			compare === undefined ? null : sortedRule(compare),
+			{
+				key: name
+			}
+		);
 	}
 
 	readonly rules: CompareRules | undefined = $derived.by(() => {
@@ -138,7 +118,7 @@ export class ComparisonRules {
 	 */
 	readonly fieldRules = $derived.by(() => {
 		const own = pathPattern(this.#o.path());
-		const saved = this.#o.settings.auiOptions;
+		const saved = this.#o.settings.fileOptions ?? this.auiOptions;
 		return Object.entries(this.auiOptions)
 			.filter(
 				([key, o]) => key !== own && key !== '$' && o.compare !== undefined
@@ -146,9 +126,7 @@ export class ComparisonRules {
 			.map(([key, o]) => ({
 				key,
 				compare: o.compare!,
-				unsaved:
-					key in this.fields
-					&& written(this.fields[key]) !== written(saved[key]?.compare)
+				unsaved: written(o.compare) !== written(saved[key]?.compare)
 			}));
 	});
 
@@ -159,55 +137,24 @@ export class ComparisonRules {
 			+ this.fieldRules.length
 	);
 
+	/** Turns a rule of the whole comparison on or off (`undefined` or `false`), or sets its tolerance. */
 	set(option: Toggle | 'tolerance', value: boolean | Tolerance | undefined) {
-		this.changed = { ...this.changed, [option]: value };
-	}
-
-	/**
-	 * Turns the reader's changes into edits to the options: the comparison's `compare`, whole, and each
-	 * field's the reader changed, by its name.
-	 */
-	readonly edits = $derived.by((): AuiEdit[] => [
-		...this.#comparisonEdits(),
-		...(this.expectedHere === undefined
-		|| stringify(this.expectedHere)
-			=== stringify(this.#o.fieldOptions()?.expected ?? {})
-			? []
-			: [
-					{
-						pattern: pathPattern(this.#o.path()),
-						option: 'expected' as const,
-						value: Object.keys(this.expectedHere).length
-							? this.expectedHere
-							: undefined
-					}
-				]),
-		...Object.entries(this.fields)
-			.filter(
-				([name, compare]) =>
-					written(compare)
-					!== written(this.#o.settings.auiOptions[name]?.compare)
-			)
-			.map(([name, compare]) => ({
-				pattern: name,
-				option: 'compare' as const,
-				value: compare
-			}))
-	]);
-
-	#comparisonEdits(): AuiEdit[] {
-		if (this.#o.fieldOptions()?.compare === false) return [];
-		const now = sorted(this.current);
-		if (written(now) === written(this.fromOptions)) return [];
-		return [
-			{
-				pattern: pathPattern(this.#o.path()),
-				option: 'compare',
-				value: Object.keys(now).length ? now : undefined
-			}
-		];
+		if (this.#o.fieldOptions()?.compare === false) return;
+		const next: Record<string, unknown> = { ...this.current };
+		if (value === undefined || value === false) delete next[option];
+		else next[option] = value;
+		this.#choices.set(
+			this.#o.path(),
+			'compare',
+			Object.keys(next).length ? sortedRule(next) : null,
+			{ exact: true }
+		);
 	}
 }
+
+/** Puts a rule's options in one order, so the same rule written twice reads the same. */
+const sortedRule = <T extends false | CompareOption>(compare: T): T =>
+	compare === false ? compare : (sorted(compare) as T);
 
 const sorted = (o: CompareOption) =>
 	Object.fromEntries(

@@ -21,6 +21,8 @@ export interface Choice<O extends keyof FieldOptions = keyof FieldOptions> {
 	readonly option: O;
 	readonly value: FieldOptions[O] | null;
 	readonly exact?: boolean;
+	/** Names the aui file's key it goes on as written, a bare field name, in place of a pattern of `path`. */
+	readonly key?: string;
 }
 
 /** Holds the options the reader's choices are laid over: the file's, and the schema's under them. */
@@ -36,10 +38,14 @@ export interface ChoiceBase {
 export interface ChoiceWhere {
 	exact?: boolean;
 	scope?: string;
+	/** Names the aui file's key itself, a bare field name: a rule set by name, wherever the field is. */
+	key?: string;
 }
 
-const patternOf = (at: Path, exact?: boolean) =>
-	exact ? pathPattern(at) : everyRowPattern(at);
+const patternOf = (
+	at: Path,
+	{ exact, key }: Pick<ChoiceWhere, 'exact' | 'key'>
+) => key ?? (exact ? pathPattern(at) : everyRowPattern(at));
 const keyOf = (pattern: string, option: string) => `${option} ${pattern}`;
 const scopedKey = (scope: string, pattern: string) =>
 	`${scope}\u0000${pattern}`;
@@ -66,7 +72,7 @@ export class ViewChoices {
 		value: FieldOptions[O] | null | undefined,
 		where: ChoiceWhere = {}
 	) {
-		const pattern = patternOf(at, where.exact);
+		const pattern = patternOf(at, where);
 		if (where.scope !== undefined) {
 			const key = scopedKey(where.scope, pattern);
 			const next: Partial<FieldOptions> = { ...this.#unsaved.get(key) };
@@ -83,7 +89,8 @@ export class ViewChoices {
 				path: $state.snapshot<Path>(at),
 				option,
 				value: $state.snapshot<unknown>(value) as FieldOptions[O] | null,
-				exact: where.exact || undefined
+				exact: where.exact || undefined,
+				key: where.key
 			});
 	}
 
@@ -93,7 +100,7 @@ export class ViewChoices {
 		option: O,
 		where: ChoiceWhere = {}
 	): FieldOptions[O] | null | undefined {
-		const pattern = patternOf(at, where.exact);
+		const pattern = patternOf(at, where);
 		if (where.scope !== undefined)
 			return this.#unsaved.get(scopedKey(where.scope, pattern))?.[option];
 		return this.#saved.get(keyOf(pattern, option))?.value as
@@ -110,7 +117,7 @@ export class ViewChoices {
 		this.#saved.clear();
 		this.#unsaved.clear();
 		for (const c of choices)
-			this.#saved.set(keyOf(patternOf(c.path, c.exact), c.option), c);
+			this.#saved.set(keyOf(patternOf(c.path, c), c.option), c);
 	}
 
 	/**
@@ -146,7 +153,17 @@ export function choiceEdits(
 	choices: readonly Choice[],
 	base: ChoiceBase
 ): AuiEdit[] {
-	return choices.flatMap(({ path, option, value, exact }) => {
+	return choices.flatMap(({ path, option, value, exact, key }) => {
+		if (key !== undefined) {
+			const written = base.auiOptions[key]?.[option];
+			if (value === null)
+				return written === undefined
+					? []
+					: [{ pattern: key, option, value: undefined }];
+			return stringify(value) === stringify(written)
+				? []
+				: [{ pattern: key, option, value }];
+		}
 		const from = optionsBefore(base, path)?.[option];
 		if (!exact || value === null)
 			return auiEdit(base.auiOptions, path, option, value, from);

@@ -92,6 +92,22 @@ describe('the reader’s choices, as options shown and as edits', () => {
 		expect(trip(choices, { auiOptions: {} }).edits).toEqual([]);
 	});
 
+	it('a choice on a key as written (a field name) goes on that key alone, and back is no edit', () => {
+		const auiOptions: AuiOptions = { total: { compare: false } };
+		const choices = new ViewChoices();
+		choices.set([], 'compare', { ignoreCase: true }, { key: 'note' });
+		choices.set([], 'compare', null, { key: 'total' });
+		const { edits, options } = trip(choices, { auiOptions });
+		expect(edits).toEqual([
+			{ pattern: 'note', option: 'compare', value: { ignoreCase: true } },
+			{ pattern: 'total', option: 'compare', value: undefined }
+		]);
+		expect(options).toEqual({ note: { compare: { ignoreCase: true } } });
+		choices.set([], 'compare', false, { key: 'total' });
+		choices.set([], 'compare', null, { key: 'note' });
+		expect(trip(choices, { auiOptions }).edits).toEqual([]);
+	});
+
 	it('a scoped table’s choices are laid over its options but never written', () => {
 		const choices = new ViewChoices();
 		const at = ['orders', EACH, total];
