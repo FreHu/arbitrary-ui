@@ -60,8 +60,12 @@ export class FileOnDisk {
 		this.text = d.text;
 	}
 
+	/** Counts the documents opened, so a save finishing after another opened leaves it alone. */
+	#opens = 0;
+
 	/** Forgets the file before, once something else opens. */
 	forget() {
+		this.#opens++;
 		this.text = undefined;
 		this.savedAsUtf8 = undefined;
 		this.conflict = undefined;
@@ -73,7 +77,10 @@ export class FileOnDisk {
 	async save() {
 		if (!this.dirty) return;
 		const t = this.host.text();
+		const opens = this.#opens;
 		const saved = await this.ws.saveData(t);
+		// Another document opened meanwhile: what the save found is about the one before.
+		if (opens !== this.#opens) return;
 		// Writing was refused in the browser's question: the edits stay unsaved.
 		if (saved === 'refused') return;
 		this.text = t;

@@ -1,5 +1,9 @@
 import type { Example } from '@arbitrary-ui/examples';
-import { readAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import {
+	readAui,
+	type AuiOptions,
+	type Path
+} from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
@@ -16,6 +20,8 @@ import type { Compared } from './exporting.svelte.ts';
 import { namesTogether, type Content } from './files-to-show.ts';
 import type { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 import type { FromBytes } from '@arbitrary-ui/viewer/document/read';
+import type { FindScope } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
+import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
 
 /** Holds the files opened or dropped together as read, to show them again (another encoding, Back). */
 export interface FilesRead {
@@ -65,6 +71,7 @@ export type ShownInit = Partial<
 		| 'fromBytes'
 		| 'documentOptions'
 		| 'partOf'
+		| 'jumpedTo'
 	>
 >;
 
@@ -169,6 +176,18 @@ export class ShownDoc {
 	documentOptions = $state.raw<AuiOptions>();
 	/** Holds the shown file when it was read only in part (a big Parquet file), to read whole when asked. */
 	partOf = $state.raw<ReadFile>();
+
+	/**
+	 * Holds the value last jumped to, with the name the document had then: the address names it while
+	 * the document goes by that name (an example edited away has none).
+	 */
+	jumpedTo = $state.raw<{ path: Path; name: string | undefined }>();
+	/** Holds where the data editor's cursor rests, as a path into the data, for the header. */
+	cursorPath = $state.raw<Path>();
+	/** Holds the part of the document the preview shows (the select option), for the value it was found on. */
+	findScope = $state.raw<{ of: unknown; scope: FindScope | undefined }>();
+	/** Holds where the preview's last schema check found the data breaks its schema. */
+	schemaErrors = $state.raw<SchemaErrors>();
 
 	/** Holds the options as last read; half-typed JSON keeps the last that parsed, in this document only. */
 	auiRead = $state.raw(readAui(''));

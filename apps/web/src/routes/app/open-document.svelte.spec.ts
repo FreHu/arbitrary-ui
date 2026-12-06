@@ -146,7 +146,16 @@ describe('what opens', () => {
 			const { od, ws, host } = await start();
 			expect(await od.openFile({ id: 'f', path: 'a.json' })).toBe(true);
 			expect(FIELDS).toEqual(
-				expect.arrayContaining(['text', 'auiText', 'opened', 'auiRead'])
+				expect.arrayContaining([
+					'text',
+					'auiText',
+					'opened',
+					'auiRead',
+					'jumpedTo',
+					'cursorPath',
+					'findScope',
+					'schemaErrors'
+				])
 			);
 			const before = od.shown as unknown as Record<string, unknown>;
 			for (const f of FIELDS) before[f] = MARK;
@@ -200,6 +209,28 @@ describe('what opens', () => {
 		await late;
 		expect(od.shown.text).toBe('{"meanwhile": true}');
 		expect(od.shown.exampleId).toBe('');
+	});
+});
+
+describe('saving the open file', () => {
+	it('while another opens: the save leaves the new document alone', async () => {
+		const { od, ws } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		// The write waits until the other file has opened.
+		const opened = Promise.withResolvers<void>();
+		const saveData = ws.saveData.bind(ws);
+		ws.saveData = async (text) => {
+			await opened.promise;
+			return saveData(text);
+		};
+		od.shown.text = '{"name": "a, edited"}';
+		const saving = od.onDisk.save();
+		await od.openFile({ id: 'f', path: 'c.json' });
+		opened.resolve();
+		await saving;
+		expect(od.onDisk.text).toBe('{"name": "c"}');
+		expect(od.onDisk.dirty).toBe(false);
+		expect(od.shown.text).toBe('{"name": "c"}');
 	});
 });
 

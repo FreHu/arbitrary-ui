@@ -44,7 +44,6 @@
 		shapeOf,
 		problemMarks
 	} from './editor-help.ts';
-	import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
 	import { Exporting } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
@@ -111,10 +110,7 @@
 	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
 	import DocumentStructure from '@arbitrary-ui/viewer/render/diagram/DocumentStructure.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
-	import {
-		DocumentFind,
-		type FindScope
-	} from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
+	import { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
@@ -290,6 +286,7 @@
 			css: load(STORE.css) ?? '',
 			auiAround: loadJson(STORE.auiAround, isPlainObject, {}),
 			exampleId: start.example?.id ?? '',
+			jumpedTo: address.at && { path: address.at, name: undefined },
 			besideExample: start.example
 		}
 	);
@@ -587,7 +584,7 @@
 	async function showAddress(a: Address, view?: ViewState) {
 		await showPlace(a);
 		if (view?.comparison !== undefined) od.reopenComparison(view.comparison);
-		at = a.at && { path: a.at, name: shown.shownName };
+		shown.jumpedTo = a.at && { path: a.at, name: shown.shownName };
 		if (!view && !a.at) return;
 		if (view) panes = view.panes;
 		else if (a.panes) panes = a.panes;
@@ -763,7 +760,7 @@
 		} finally {
 			opening.resolve();
 		}
-		at = { path: hit.path, name: shown.shownName };
+		shown.jumpedTo = { path: hit.path, name: shown.shownName };
 		if (hit.range) await selectInEditor(hit.range, from);
 		return true;
 	}
@@ -820,10 +817,6 @@
 		} else selectPathInEditor(path, from);
 	}
 
-	/** Holds the value last jumped to, with the document it is in: the address names it while that shows. */
-	let at = $state.raw<{ path: Path; name: string | undefined } | undefined>(
-		address.at && { path: address.at, name: undefined }
-	);
 	/** Holds the value a link named (`at`), until its document shows: then the panes bring it into view. */
 	let linkedAt = address.at;
 	$effect(() => {
@@ -831,7 +824,7 @@
 		const path = linkedAt;
 		linkedAt = undefined;
 		untrack(() => {
-			at = { path, name: shown.shownName };
+			shown.jumpedTo = { path, name: shown.shownName };
 			revealAt(path);
 		});
 	});
@@ -843,7 +836,7 @@
 	function jumped(path: Path, from: Element, opening?: Promise<unknown>) {
 		const slot = slotOf(from);
 		jumps.jump(viewNow(), slot === undefined ? 'other' : panes[slot], opening);
-		at = { path, name: shown.shownName };
+		shown.jumpedTo = { path, name: shown.shownName };
 	}
 
 	/** Finds the preview's scrolling box, where one shows. */
@@ -898,11 +891,10 @@
 	 * structure mark its matches and follow the one gone to. The editor keeps its own Ctrl+F.
 	 */
 	const find = new DocumentFind();
-	/** Holds the part of the document the preview shows (the select option), for the document it is in. */
-	let findScope = $state.raw<{ of: unknown; scope: FindScope | undefined }>();
 	$effect(() => {
 		const v = parsed.value;
 		// The find covers what the preview shows: a match outside the selected part couldn't be shown.
+		const { findScope } = shown;
 		const scope = findScope && findScope.of === v ? findScope.scope : undefined;
 		untrack(() => find.setDocument(v, undefined, scope));
 	});
@@ -993,17 +985,11 @@
 	);
 	/** Holds the status bar's find box, for Ctrl+F to go to. */
 	let findInput = $state<HTMLInputElement>();
-	/** Holds where the data editor's cursor rests, as a path into the data, for the header. */
-	let cursorPath = $state<Path>();
 	/** Holds whether the options reference beside the aui file's editor is shown, as the reader last left it. */
 	let optionReference = $state(load(STORE.optionReference) === 'on');
 	$effect(() => {
 		if (optionReference) save(STORE.optionReference, 'on');
 		else remove(STORE.optionReference);
-	});
-	$effect(() => {
-		void shown.shownName;
-		cursorPath = undefined;
 	});
 	/** Jumps from the data editor `from` to the value at `offset`, in the preview beside it. */
 	function showInPreview(offset: number, from: Element) {
@@ -1206,8 +1192,8 @@
 				panes,
 				stacked,
 				at:
-					documentShown && at && at.name === shown.shownName
-						? at.path
+					documentShown && shown.jumpedTo?.name === shown.shownName
+						? shown.jumpedTo?.path
 						: undefined
 			};
 		},
@@ -1273,8 +1259,6 @@
 		fonts,
 		licensee: license.licensee
 	});
-	/** Holds where the preview's last schema check found the data breaks its schema. */
-	let schemaErrors = $state.raw<SchemaErrors>();
 	/** Marks in the data's text what the page found wrong there: keys written twice, CSV rows, schema errors. */
 	const dataMarks = $derived(
 		parsed.readFrom === undefined
@@ -1287,7 +1271,7 @@
 						{
 							duplicates: parsed.duplicates,
 							csvProblems: parsed.csvProblems,
-							schema: schemaErrors
+							schema: shown.schemaErrors
 						},
 						format.locale
 					)
@@ -1531,7 +1515,7 @@
 						explain={explainData}
 						onreveal={showInPreview}
 						oncursor={(offset) =>
-							(cursorPath = pathAt(shown.text, offset, parsed.format))}
+							(shown.cursorPath = pathAt(shown.text, offset, parsed.format))}
 					/>
 				{:else if id === 'aui'}
 					<AuiPane
@@ -1705,8 +1689,8 @@
 					viewEdits.take(
 						shown.carriedEdits.length ? [...shown.carriedEdits, ...e] : e
 					)}
-				onschemaerrors={(e) => (schemaErrors = e)}
-				onscope={(scope) => (findScope = { of: parsed.value, scope })}
+				onschemaerrors={(e) => (shown.schemaErrors = e)}
+				onscope={(scope) => (shown.findScope = { of: parsed.value, scope })}
 				duplicates={parsed.duplicates}
 				openLink={(href) => followLink(ws, href, openLinked)}
 				atHeading={shown.linkedHeading}
@@ -1848,9 +1832,9 @@
 			name={shown.shownName}
 			path={ws.current?.path}
 		/>
-		{#if dataShown && cursorPath?.length}
+		{#if dataShown && shown.cursorPath?.length}
 			<CursorPlace
-				path={cursorPath}
+				path={shown.cursorPath}
 				value={parsed.value}
 				locale={format.locale}
 			/>
