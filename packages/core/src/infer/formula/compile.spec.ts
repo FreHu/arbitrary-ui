@@ -337,6 +337,14 @@ describe('lists', () => {
 		expect(run("'gift' in tags", order)).toBe(true);
 	});
 
+	it('reads @ as the list item itself, which a list of plain values needs', () => {
+		expect(run("count(tags[@ == 'gift'])", order)).toBe(1);
+		expect(run('any(scores[@ > 90])', { scores: [70, 95] })).toBe(true);
+		expect(run('sum(prices[].(@ * 2))', { prices: [1, 2.5] })).toBe(7);
+		expect(run('count(lines[@.qty > 5])', order)).toBe(1);
+		expect(run("@type == 'Person'", { '@type': 'Person' })).toBe(true);
+	});
+
 	it('refuses a field of a list without [ ], which says where one becomes many', () => {
 		expect(fault('lines.sku', order)).toBe('list_needs_brackets');
 		expect(fault('count(lines[qty])', order)).toBe('not_a_condition');

@@ -72,6 +72,7 @@ export type Node = At
 		| { type: 'unary'; op: '!' | '-'; operand: Node }
 		| { type: 'binary'; op: BinaryOp; left: Node; right: Node }
 		| { type: 'ternary'; test: Node; then: Node; otherwise: Node }
+		| { type: 'self' }
 		| { type: 'missing' }
 	);
 
@@ -149,7 +150,8 @@ const OPS = [
 	'[',
 	']',
 	'&',
-	'|'
+	'|',
+	'@'
 ];
 
 const NAME_START = /[\p{L}_]/u;
@@ -247,6 +249,13 @@ function tokenize(text: string, problems: SyntaxProblem[]): Token[] {
 			if (close === -1) problems.push({ code: 'unclosedName', start, end: i });
 			else if (!name) problems.push({ code: 'emptyName', start, end: i });
 			out.push({ kind: 'quoted', text: name, start, end: i });
+			continue;
+		}
+		// `@id`, `@type`: a field JSON-LD names with an @, read as a name; `@` alone is the item.
+		if (c === '@' && NAME_START.test(text[i + 1] ?? '')) {
+			i++;
+			while (i < text.length && NAME_PART.test(text[i])) i++;
+			out.push({ kind: 'name', text: text.slice(start, i), start, end: i });
 			continue;
 		}
 		if (NAME_START.test(c)) {
@@ -488,6 +497,10 @@ class Parser {
 					this.#expect(')');
 					return inner;
 				}
+				if (t.text === '@') {
+					this.#next();
+					return { type: 'self', ...at };
+				}
 				if (t.text === '[') {
 					this.#next();
 					const items = this.#list(']');
@@ -687,7 +700,7 @@ export interface ColoredToken extends At {
 }
 
 const PUNCTUATION = new Set(['(', ')', '[', ']', ',', '.', '?', ':']);
-const KEYWORDS = new Set(['in', 'row', 'and', 'or', 'not']);
+const KEYWORDS = new Set(['in', 'row', 'and', 'or', 'not', '@']);
 
 /** Splits a formula into the pieces a box colors: a name before `(` is a function, any other a field. */
 export function colorTokens(text: string): ColoredToken[] {
@@ -713,6 +726,7 @@ function colorOf(t: Token, next: Token): TokenColor {
 		case 'bad':
 			return 'bad';
 		case 'op':
+			if (t.text === '@') return 'keyword';
 			return PUNCTUATION.has(t.text) ? 'punctuation' : 'operator';
 		default:
 			if (t.text === 'true' || t.text === 'false' || t.text === 'null')
@@ -840,6 +854,8 @@ export function treeText(n: Node): string {
 			return `(${n.op} ${treeText(n.left)} ${treeText(n.right)})`;
 		case 'ternary':
 			return `(? ${all([n.test, n.then, n.otherwise])})`;
+		case 'self':
+			return '@';
 		case 'missing':
 			return '_';
 	}

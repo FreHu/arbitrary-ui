@@ -180,6 +180,8 @@ class Compiler {
 			case 'null':
 			case 'missing':
 				return () => null;
+			case 'self':
+				return (env) => env.item;
 			case 'duration': {
 				const d = new Duration(node.value * UNIT_MS[node.unit]);
 				return () => d;

@@ -45,6 +45,14 @@ describe('parseFormula', () => {
 		);
 	});
 
+	it('reads @ as the item a bracket is about, and @ before a name as that field', () => {
+		expect(tree("tags[@ == 'gift']")).toBe("(where tags (== @ 'gift'))");
+		expect(tree('prices[].(@ * 2)')).toBe('(each (every prices) (* @ 2))');
+		expect(tree('lines[@.qty > 5]')).toBe('(where lines (> (. @ qty) 5))');
+		expect(tree("@type == 'Person'")).toBe("(== @type 'Person')");
+		expect(tree('item.@id')).toBe('(. item @id)');
+	});
+
 	it('reads a name in backticks, and any letters as a plain name', () => {
 		expect(tree('`Unit price` * množství')).toBe('(* `Unit price` množství)');
 		expect(tree('order.`@id`')).toBe('(. order @id)');

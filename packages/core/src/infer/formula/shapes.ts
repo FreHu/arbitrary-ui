@@ -128,6 +128,8 @@ export function shapeOf(node: Node, scope: Scope): Shape {
 				kind: 'list',
 				of: node.items[0] ? shapeOf(node.items[0], scope) : ANY
 			};
+		case 'self':
+			return scope.item;
 		case 'name':
 			if (node.name === 'row' && !node.quoted) return scope.row;
 			return fieldOf(scope.item, node.name);

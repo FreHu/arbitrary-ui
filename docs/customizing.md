@@ -247,6 +247,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`compute`**, on the table: columns worked out by a formula, named by the key: `{ "total": "price * qty" }`.
   - A formula names a field as it is, or in backticks when the name has spaces: `` `Unit price` * qty ``. It can read the columns computed before it.
   - `[ ]` marks a list: `sum(lines[].total)` adds up every line's total, `count(lines[refund])` counts the lines a condition keeps, `sum(lines[].(price * qty))` works a value out per line first.
+  - Inside the brackets, names are the list item's fields, and `@` is the item itself: `count(tags[@ == 'gift'])` on a list of texts. `row` is the table's item. A field whose name starts with `@`, as JSON-LD's `@id`, is written as it is.
   - Dates subtract to a duration, which compares with one written as `3d`, `12h` or `30m`: `deliveredAt - placedAt > 3d`.
   - A function goes before its first value or after it: `round(price, 2)` is `price.round(2)`.
   - An empty cell gives an empty result, as in SQL. `firstOf(discount, 0)` takes 0 where the cell is empty.

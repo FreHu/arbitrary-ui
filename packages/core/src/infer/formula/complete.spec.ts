@@ -111,6 +111,7 @@ describe('completeFormula', () => {
 		const inside = at('count(lines[|')!.labels;
 		expect(inside.slice(0, 4)).toEqual(['sku', 'qty', 'price', 'shipped']);
 		expect(inside).toContain('row');
+		expect(inside).toContain('@');
 		expect(at('lines[qty > row.|')!.labels).toContain('placedAt');
 		expect(at('lines[].(price * q|')!.labels).toEqual(['qty']);
 		expect(at('lines[shipped].|')!.labels).toContain('all');

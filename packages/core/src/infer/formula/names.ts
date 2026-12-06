@@ -13,8 +13,8 @@ export const RESERVED = new Set([
 	'not'
 ]);
 
-/** Matches a name a formula can write without backticks: letters, digits and `_`, not starting with a digit. */
-export const PLAIN_NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+/** Matches a name a formula can write without backticks: letters, digits and `_`, not starting with a digit; JSON-LD's `@id` too. */
+export const PLAIN_NAME = /^@?[\p{L}_][\p{L}\p{N}_]*$/u;
 
 /** Decides whether a field can be named on its own in a formula, without backticks. */
 export const isPlainName = (name: string) =>

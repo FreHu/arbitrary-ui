@@ -168,8 +168,15 @@ const KEYWORDS = ['true', 'false', 'null'];
 function valueItems(scope: Scope, inBrackets: boolean): Completion[] {
 	return [
 		...fieldItems(scope.item),
+		// Inside brackets: the list's item itself, which a list of plain values needs, and the table's item.
 		...(inBrackets
 			? [
+					{
+						label: '@',
+						insert: '@',
+						kind: 'keyword',
+						detail: kindWord(scope.item)
+					} as const,
 					{
 						label: 'row',
 						insert: 'row',
