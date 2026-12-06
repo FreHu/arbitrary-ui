@@ -51,6 +51,17 @@ describe('parseLog', () => {
 		expect(log.rows[0].dur).toBe('12ms');
 	});
 
+	it('logfmt: a quoted value JSON refuses keeps its backslashes as written', () => {
+		const log = parseLog(
+			'level=info msg="ok" status=200\n'
+				+ 'level=error msg="cannot open C:\\data\\x.csv" status=500\n'
+				+ 'level=warn msg="bad byte \\x00 in \\"name\\"" status=400\n'
+		)!;
+		expect(log.format).toBe('logfmt');
+		expect(log.rows[1].msg).toBe('cannot open C:\\data\\x.csv');
+		expect(log.rows[2].msg).toBe('bad byte \\x00 in "name"');
+	});
+
 	it('logfmt: a __proto__ key is a field like any other', () => {
 		const log = parseLog(
 			'level=info __proto__=x msg=a\nlevel=warn __proto__=y msg=b\n'

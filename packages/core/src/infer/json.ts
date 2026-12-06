@@ -278,6 +278,20 @@ export function compactJson(
 }
 
 /**
+ * Reads a JSON string literal, its quotes included, or returns undefined where JSON refuses it: an
+ * escape it doesn't know (`\q`, Go's `\x00`) or a raw control character. Callers that matched the
+ * literal with a looser regex decide what such text means instead of throwing.
+ */
+export function jsonString(quoted: string): string | undefined {
+	try {
+		const v: unknown = JSON.parse(quoted);
+		return typeof v === 'string' ? v : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
  * Returns the parsed value if `s` is a JSON object or array encoded as a string; a new value each call,
  * so the caller may change it.
  */

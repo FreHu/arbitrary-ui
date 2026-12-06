@@ -12,7 +12,7 @@ import {
 } from './guards';
 import { isLinkTemplate } from './values/links';
 import { MAX_DECIMALS } from './values/number-format';
-import { parseJson, stringify } from './json';
+import { jsonString, parseJson, stringify } from './json';
 import { queryError } from './jsonpath';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { fallbackChain, SOURCE } from '../i18n/index';
@@ -531,11 +531,12 @@ interface Rule {
 const SEGMENT =
 	/\[(['"])((?:\\.|(?!\1)[^\\])*)\1\]|\[(\d*|\*)\]|\.?([^.[\]]+)/y;
 
-/** Reads the key a SEGMENT match quotes: JSON's escapes in double quotes, a backslash before any character in single. */
+/**
+ * Reads the key a SEGMENT match quotes: JSON's escapes in double quotes, a backslash before any
+ * character in single. Undefined for double quotes JSON refuses (`["a\q"]`), so the pattern isn't a path.
+ */
 const quotedKey = (m: RegExpExecArray) =>
-	m[1] === '"'
-		? (JSON.parse(`"${m[2]}"`) as string)
-		: m[2].replace(/\\(.)/g, '$1');
+	m[1] === '"' ? jsonString(`"${m[2]}"`) : m[2].replace(/\\(.)/g, '$1');
 
 /**
  * Turns `$.orders[].amount`, `orders.*.amount` and `orders[2].id` into segments, and `amount` into a name rule.
@@ -552,7 +553,9 @@ export function parsePattern(pattern: string): string[] | undefined {
 		i = SEGMENT.lastIndex;
 		if (m[1]) {
 			bracketed = true;
-			segments.push(quotedKey(m));
+			const key = quotedKey(m);
+			if (key === undefined) return undefined;
+			segments.push(key);
 		} else if (m[3] !== undefined) segments.push(m[3] === '' ? '*' : m[3]);
 		else segments.push(m[4]);
 	}
@@ -587,8 +590,11 @@ export function patternPath(pattern: string): Path | undefined {
 		const m = SEGMENT.exec(pattern);
 		if (!m) return undefined;
 		i = SEGMENT.lastIndex;
-		if (m[1]) path.push(quotedKey(m));
-		else if (m[3] !== undefined) {
+		if (m[1]) {
+			const key = quotedKey(m);
+			if (key === undefined) return undefined;
+			path.push(key);
+		} else if (m[3] !== undefined) {
 			if (!/^\d+$/.test(m[3])) return undefined;
 			path.push(Number(m[3]));
 		} else path.push(m[4]);

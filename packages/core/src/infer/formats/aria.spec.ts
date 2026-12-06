@@ -59,6 +59,11 @@ describe('parseAriaSnapshot', () => {
 		expect(ariaCount(nodes)).toBe(17);
 	});
 
+	it('a name with an escape JSON refuses reads as written', () => {
+		const nodes = parseAriaSnapshot('- button "Save \\q"\n- link "Home"')!;
+		expect(nodes.map((n) => n.name)).toEqual(['Save \\q', 'Home']);
+	});
+
 	it('reads the AI mode’s refs as attributes', () => {
 		const [root] = parseAriaSnapshot(WITH_REFS)!;
 		expect(root.attrs).toEqual([['active'], ['ref', 'e1']]);

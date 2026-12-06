@@ -70,6 +70,13 @@ describe('parsePattern', () => {
 		]);
 		expect(parsePattern(`$["it's"]['say "hi"']`)).toEqual(["it's", 'say "hi"']);
 	});
+	it('a double-quoted key JSON refuses makes no path, and the other options still apply', () => {
+		expect(parsePattern('$["a\\q"].b')).toBeUndefined();
+		expect(parsePattern('$["a\tb"]')).toBeUndefined();
+		expect(patternPath('$["a\\q"]')).toBeUndefined();
+		const options = { '$["a\\q"]': { label: 'Q' }, total: { label: 'T' } };
+		expect(resolveOptions(options, ['total'])).toEqual({ label: 'T' });
+	});
 	it('pathPattern writes a path that parses back to itself', () => {
 		const paths = [
 			['orders', 0, 'amount'],

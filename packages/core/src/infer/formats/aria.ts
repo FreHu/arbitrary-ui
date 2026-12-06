@@ -1,4 +1,5 @@
 import { parse } from 'yaml';
+import { jsonString } from '../json';
 import { memoLong } from '../memo';
 
 /**
@@ -44,7 +45,9 @@ function header(s: string): Omit<AriaNode, 'text' | 'props' | 'children'> {
 	const m = HEADER.exec(s.trim());
 	const role = m?.[1] ?? '';
 	if (!m || (!ROLES.has(role) && !role.startsWith('doc-'))) throw new NotAria();
-	const name = m[2]?.startsWith('"') ? (JSON.parse(m[2]) as string) : m[2];
+	const name = m[2]?.startsWith('"')
+		? (jsonString(m[2]) ?? m[2].slice(1, -1))
+		: m[2];
 	const attrs = [...m[3].matchAll(ATTR)].map(([, k, v]): [string, string?] =>
 		v === undefined ? [k] : [k, v]
 	);

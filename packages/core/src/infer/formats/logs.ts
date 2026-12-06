@@ -14,7 +14,7 @@
 import { readerKindOf } from '../file-names';
 import { setOwn } from '../record';
 import { isPlainObject, NUMBER, twoDigits } from '../guards';
-import { parseJsonStringFresh, stringify } from '../json';
+import { jsonString, parseJsonStringFresh, stringify } from '../json';
 
 export type LogFormat =
 	'json' | 'logfmt' | 'access' | 'syslog' | 'plain' | 'clock';
@@ -102,6 +102,13 @@ const json: LineReader = (line) => {
 	return isPlainObject(v) ? v : undefined;
 };
 
+/**
+ * Reads a quoted logfmt value: JSON's escapes where JSON reads it whole, else the text as written with
+ * only `\"` and `\\` undone, so `"C:\data\x.csv"` keeps its backslashes.
+ */
+const quoted = (raw: string) =>
+	jsonString(raw) ?? raw.slice(1, -1).replace(/\\(["\\])/g, '$1');
+
 /** Matches `key=value`, `key="quoted \" value"`, or a bare `key`, between spaces. */
 const LOGFMT_PAIR = /([^\s=]+)(?:=("(?:[^"\\]|\\.)*"|\S*))?/g;
 const logfmt: LineReader = (line) => {
@@ -114,7 +121,7 @@ const logfmt: LineReader = (line) => {
 			continue;
 		}
 		pairs++;
-		setOwn(out, key, raw.startsWith('"') ? JSON.parse(raw) : scalar(raw));
+		setOwn(out, key, raw.startsWith('"') ? quoted(raw) : scalar(raw));
 	}
 	// Two pairs at least: one `a=b` in a sentence isn't a log line.
 	return pairs >= 2 && pairs * 2 >= Object.keys(out).length ? out : undefined;
