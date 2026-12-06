@@ -1,6 +1,6 @@
 import { type AuiOptions } from '../infer/aui';
 import { stringify } from '../infer/json';
-import { maskValue } from '../infer/values/mask';
+import { masked } from '../infer/as-shown';
 import type { FolderAui } from './read-beside';
 import { dataStem, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
@@ -55,15 +55,15 @@ function folderLayout(folders: readonly FolderAui[]): {
  * CSV or YAML file can't be masked as itself); otherwise as written.
  */
 export function workFiles(doc: WorkDoc): ZipFile[] {
-	const masked = maskValue(doc.value, doc.auiOptions);
-	const name = masked === doc.value ? doc.name : `${dataStem(doc.name)}.json`;
+	const data = masked(doc.value, doc.auiOptions);
+	const name = data === doc.value ? doc.name : `${dataStem(doc.name)}.json`;
 	const side = sidecarNames(name);
 	const folders = folderLayout(doc.folderAui ?? []);
 	const at = (n: string) => `${folders.dataFolder}${n}`;
 	const files: ZipFile[] = [
 		{
 			name: at(name),
-			data: masked === doc.value ? doc.text : `${stringify(masked, 2)}\n`
+			data: data === doc.value ? doc.text : `${stringify(data, 2)}\n`
 		},
 		{ name: at(side.aui), data: doc.auiText },
 		{ name: at(side.css), data: doc.css },
@@ -102,7 +102,7 @@ export function comparisonFiles(c: Comparison, doc: WorkDoc): ZipFile[] {
 		doc.text === c.text
 		&& doc.auiText === c.auiText
 		&& !doc.css.trim()
-		&& maskValue(doc.value, doc.auiOptions) === doc.value;
+		&& masked(doc.value, doc.auiOptions) === doc.value;
 	if (!asOpened) return workFiles(doc);
 	// Two files of one name from different folders: the second becomes `name (2).json`.
 	const seen = new Map<string, number>();

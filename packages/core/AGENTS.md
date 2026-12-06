@@ -12,6 +12,8 @@
 - **A sidecar** (`input/sidecar.ts`, `sidecarNames`, `sidecarOptions`) is a file of ours beside the data that says how to show it: its aui file, its CSS, its schema, and the folder's `aui.json`.
   - A **companion** is different: another data file joined to it by name (`song.lrc` beside `song.mp3`, `companionName`).
   - The word is for code only. Users read "the aui file, CSS and schema beside the data"; the CLI's `--data-only` skips them all.
+- **`infer/as-shown.ts` turns a parsed document into what the page shows**: markdown block names placed, the `select` query's matches taken on the values as written, masks at each part's place in the document, then wrappers unwrapped and `$ref`s resolved.
+  - Preview, exported pages, zipped files, markdown embeds and every command printing what the page shows go through it. A caller that needs more (Preview's values as written, the CLI's raw paths) builds on its steps; it doesn't copy them.
 - `infer/jsonpath.ts` runs user regexes on a backtracking engine — callers must run it in a stoppable worker.
 - `infer/formats/csv.ts` references `papaparse.d.ts` by comment instead of `@types/papaparse`, which would pull Node globals into every bundle.
 - **PapaParse is patched** (`patches/papaparse+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)):

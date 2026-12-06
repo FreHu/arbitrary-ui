@@ -16,19 +16,12 @@
 	import { codeViewEdits, auiEdit, everyRowPattern } from './view-edits';
 	import { styleParent } from './shadow';
 	import { cssForPage } from './web-css';
-	import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
-	import {
-		blockEditPattern,
-		placeBlockOptions
-	} from '@arbitrary-ui/core/infer/markdown/markdown-options';
-	import {
-		normalize,
-		shownPath as pathAsShown
-	} from '@arbitrary-ui/core/infer/formats/normalize';
+	import { placedOptions, readied } from '@arbitrary-ui/core/infer/as-shown';
+	import { blockEditPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
+	import { shownPath as pathAsShown } from '@arbitrary-ui/core/infer/formats/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { selectShown } from './table/select-shown';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { normalizeRefs } from '@arbitrary-ui/core/infer/schema/refs';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { isOpenApi } from '@arbitrary-ui/core/infer/formats/openapi';
 	import {
@@ -245,11 +238,7 @@
 	} = $props();
 
 	/** Holds the options with a markdown file's block names (`$.blocks.sales`) turned into the blocks' places. */
-	const auiOptions = $derived(
-		value instanceof MarkdownDoc
-			? placeBlockOptions(givenOptions, value)
-			: givenOptions
-	);
+	const auiOptions = $derived(placedOptions(value, givenOptions));
 
 	/** Holds the field options the reader set in a column's menu: a document's own, so another starts with none. */
 	const fieldChoices = $derived.by(() => {
@@ -293,17 +282,26 @@
 	$effect(() => querySelect.run(value, query, source));
 	$effect(() => () => querySelect.stop());
 
-	/** Holds what the select option leaves to show, and where it sits in the document. */
+	/** Holds what the select option leaves to show, masked, and where it sits in the document. */
 	const shown = $derived(
 		selectShown(
 			value,
 			path,
 			query,
 			query ? querySelect.result : undefined,
-			(v, at) => maskValue(v, maskOptions, at)
+			maskOptions
 		)
 	);
-	const shownValue = $derived('value' in shown ? shown.value : undefined);
+	/** Holds the same as read, for a mask's preview: made only once something asks. */
+	const shownAsRead = $derived(
+		selectShown(
+			value,
+			path,
+			query,
+			query ? querySelect.result : undefined,
+			undefined
+		)
+	);
 	const shownPath = $derived('value' in shown ? (shown.path ?? []) : []);
 	/** Tells whether there are several matches: their list has no place in the document to point back to. */
 	const listed = $derived('value' in shown && shown.path === undefined);
@@ -349,19 +347,14 @@
 	});
 
 	/** Holds the value with the masks applied: itself where nothing is masked. */
-	const masked = $derived(maskValue(shownValue, maskOptions, shownPath));
-	/** Makes a value what the views show: wrappers off, `$ref`s resolved. */
-	const readied = (v: unknown) =>
-		v instanceof MarkdownDoc
-			? { value: v, ids: new Map<string, unknown>() }
-			: normalizeRefs(normalize(v));
-	// GraphQL connections and .NET `$values` wrappers become plain lists; `$ref`s resolve against
-	// the result.
+	const masked = $derived('value' in shown ? shown.value : undefined);
+	const asRead = $derived(
+		'value' in shownAsRead ? shownAsRead.value : undefined
+	);
+	// Wrappers off, `$ref`s resolved, as every host reads a document (as-shown.ts).
 	const doc = $derived(readied(masked));
 	/** Holds the document as `doc` but unmasked, for a mask's preview: made only once something asks. */
-	const unmaskedDoc = $derived(
-		masked === shownValue ? doc : readied(shownValue)
-	);
+	const unmaskedDoc = $derived(masked === asRead ? doc : readied(asRead));
 	/** Learns from the markdown page whether the files it embeds give it an outline. */
 	const outlineFound = new OutlineFound();
 	setOutlineFound(outlineFound);
@@ -378,7 +371,7 @@
 	);
 	/** Column layouts belong to one document; another starts with none. A mask picked keeps them. */
 	const layouts = $derived.by(() => {
-		void shownValue;
+		void asRead;
 		return newLayouts();
 	});
 
@@ -666,7 +659,7 @@
 	const viewEdits = new SvelteMap<object, readonly AuiEdit[]>();
 	/** Like layouts, the switches belong to one document. */
 	const codeViews = $derived.by(() => {
-		void shownValue;
+		void asRead;
 		return new SvelteMap<string, CodeView>();
 	});
 	const codeEdits = $derived(
@@ -676,7 +669,7 @@
 	);
 	/** Holds the lists each table was split along, a document's own as the switches are. */
 	const splits = $derived.by(() => {
-		void shownValue;
+		void asRead;
 		return new SvelteMap<string, SplitChoice>();
 	});
 	const splitEdits = $derived(

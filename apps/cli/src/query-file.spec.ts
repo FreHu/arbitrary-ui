@@ -115,6 +115,49 @@ describe('selectFile', () => {
 			/^cut\.json: couldn't read it\. /
 		);
 	});
+
+	it('selects on the values as written, as the app does, and prints them masked', async () => {
+		const path = write({
+			'shop.json': SHOP,
+			'shop.aui.json': '{ "email": { "mask": "redact" } }'
+		});
+		expect(
+			await selectFile(path, "$.orders[?@.email=='petr@example.com']", o())
+		).toEqual([
+			expect.objectContaining({
+				path: '$.orders[1]',
+				value: expect.objectContaining({ email: REDACTED })
+			})
+		]);
+	});
+
+	it('masks a markdown file by its blocks’ names, and a table’s links with their cells', async () => {
+		const path = write({
+			'team.md': [
+				'```json #people',
+				'[{ "name": "Ann", "email": "ann@example.com" }]',
+				'```',
+				'',
+				'| email |',
+				'| --- |',
+				'| [bo@example.com](mailto:bo@example.com) |',
+				''
+			].join('\n'),
+			'team.aui.json':
+				'{ "$.blocks.people[].email": { "mask": "redact" }, "$.blocks[1].rows[].email": { "mask": "redact" } }'
+		});
+		const selected = await selectFile(path, '$.blocks[*]', o());
+		expect(selected[0].value).toMatchObject({
+			value: [{ name: 'Ann', email: REDACTED }]
+		});
+		expect(JSON.stringify(selected)).not.toMatch(/ann@|bo@/);
+		const { found } = await searchFile(
+			path,
+			{ text: 'example.com' },
+			s()
+		);
+		expect(found).toEqual([]);
+	});
 });
 
 describe('searchFile', () => {

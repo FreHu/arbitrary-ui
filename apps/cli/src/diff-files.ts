@@ -1,6 +1,7 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
 // the rules of their aui files, and the differences written as Markdown or a JSON Patch.
 import { basename, dirname, relative, sep } from 'node:path';
+import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { inLanguage, readAui } from '@arbitrary-ui/core/infer/aui';
 import {
 	comparisonOf,
@@ -106,7 +107,8 @@ export async function diffFiles(
 			warnings
 		};
 	}
-	const compared = comparisonOf(value, auiOptions);
+	// Masked as the app shows the comparison; not unwrapped, so a patch's paths stay the files'.
+	const compared = comparisonOf(masked(value, auiOptions), auiOptions);
 	if (!compared)
 		throw new Error(
 			'diff compares two objects, or two lists of rows; these files are neither.'

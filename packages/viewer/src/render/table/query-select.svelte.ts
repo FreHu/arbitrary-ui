@@ -12,6 +12,30 @@ import {
 import SelectWorker from './select.worker?worker&inline';
 import { WorkerChannel } from '../worker-channel';
 
+/**
+ * Runs `query` over `value` once, in a worker as QuerySelect does, for what needs its matches outside
+ * a page (an export). The worker ends with the answer.
+ */
+export function selectOnce(value: unknown, query: string): Promise<QueryResult> {
+	return new Promise((resolve) => {
+		const channel: WorkerChannel<SelectRequest, SelectResult> =
+			new WorkerChannel<SelectRequest, SelectResult>({
+				worker: () => new SelectWorker(),
+				handler: selectWork,
+				onReply: (r) => {
+					channel.destroy();
+					resolve(r.result);
+				},
+				onLost: () => {
+					channel.toPage();
+					channel.send(request);
+				}
+			});
+		const request: SelectRequest = { id: 1, query, value };
+		channel.send(request);
+	});
+}
+
 export class QuerySelect {
 	/** Holds the last finished query and what it found, kept while the next runs on a newer document. */
 	result = $state.raw<{ query: string; result: QueryResult }>();

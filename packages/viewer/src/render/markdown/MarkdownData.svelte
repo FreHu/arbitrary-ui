@@ -2,8 +2,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { MarkdownBlock } from '@arbitrary-ui/core/infer/markdown';
-	import { normalize } from '@arbitrary-ui/core/infer/formats/normalize';
-	import { normalizeRefs } from '@arbitrary-ui/core/infer/schema/refs';
+	import { readied } from '@arbitrary-ui/core/infer/as-shown';
 	import {
 		optionsAt,
 		setSettings,
@@ -27,7 +26,7 @@
 
 	const s = settings();
 	/** Holds the block read as a document of its own, as Preview reads a file. */
-	const doc = $derived(normalizeRefs(normalize(block.value)));
+	const doc = $derived(readied(block.value));
 	setSettings(withOwnDocument(s, () => doc));
 	/** Names what base64 was decoded to: it is read only as JSON or CSV. */
 	const decodedAs = $derived(block.lang === 'csv' ? 'csv' : 'json');

@@ -12,7 +12,12 @@ import {
 	markdownSection,
 	matchOffset
 } from '@arbitrary-ui/core/infer/markdown/markdown-sections';
-import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
+import {
+	masked,
+	maskedMatches,
+	queried
+} from '@arbitrary-ui/core/infer/as-shown';
+import type { Match } from '@arbitrary-ui/core/infer/jsonpath';
 import {
 	searchValues,
 	type ValueHit,
@@ -60,18 +65,28 @@ export interface SearchOptions extends ReadOptions {
 }
 
 /**
- * Reads the file as export reads it, masked by its options as the page carries it. A markdown file is
- * its parts as the app walks them (`$.blocks[2].rows[0].day`), a plain object a query can reach.
+ * Reads the file as export reads it. `parts` gives what a query finds in it, on the values as read,
+ * each masked by its path as the page carries it; no query, the whole file masked. A markdown
+ * file's paths are its parts as the app walks them (`$.blocks[2].rows[0].day`).
  */
 async function readValue(path: string, o: ReadOptions) {
 	const read = await readDocument(path, o);
 	const { value } = read.parsed;
 	const markdown = value instanceof MarkdownDoc;
+	const { auiOptions } = read;
 	return {
 		name: read.name,
-		auiOptions: read.auiOptions,
+		auiOptions,
 		markdown,
-		value: maskValue(markdown ? { ...value } : value, read.auiOptions),
+		parts: (query: string | undefined, from: string): Match[] =>
+			query === undefined
+				? [{ value: queried(masked(value, auiOptions)), path: [] }]
+				: maskedMatches(
+						value,
+						[],
+						queryMatches(value, query, read.name, from),
+						auiOptions
+					),
 		lineOf: lines(read.text, read.parsed, read.name),
 		sectionOf: (path: Path, hit?: ValueHit) => {
 			if (!markdown) return undefined;
@@ -128,7 +143,7 @@ export async function selectFile(
 	o: ReadOptions
 ): Promise<Selected[]> {
 	const read = await readValue(path, o);
-	return queryMatches(read.value, query, read.name, 'select').map((m) => ({
+	return read.parts(query, 'select').map((m) => ({
 		path: pathPattern(m.path),
 		...defined('line', read.lineOf(m.path)),
 		...defined('section', read.sectionOf(m.path)),
@@ -148,14 +163,10 @@ export async function searchFile(
 ): Promise<{ found: Found[]; total: number }> {
 	const read = await readValue(path, o);
 	const select = o.select ?? selectQuery(read.auiOptions, read.markdown);
-	const parts = select
-		? queryMatches(
-				read.value,
-				select,
-				read.name,
-				o.select === undefined ? '"$".select' : '--select'
-			)
-		: [{ value: read.value, path: [] as Path }];
+	const parts = read.parts(
+		select,
+		o.select === undefined ? '"$".select' : '--select'
+	);
 	const found: Found[] = [];
 	let total = 0;
 	for (const part of parts) {

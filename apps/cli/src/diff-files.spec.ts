@@ -69,6 +69,22 @@ describe('diffFiles', () => {
 		);
 	});
 
+	it('writes a masked field masked, as the app shows the comparison', async () => {
+		const [a, b] = write({
+			'a.json': '{ "user": { "token": "sk_live_aaaaaaaaaaaaaaaaaaaaaaaa" } }',
+			'b.json': '{ "user": { "token": "sk_live_bbbbbbbbbbbbbbbbbbbbbbbb" } }'
+		});
+		const { text } = await diffFiles([a, b], {
+			...o,
+			format: 'patch',
+			auiText: '{ "token": { "mask": "prefix" } }'
+		});
+		expect(JSON.parse(text)).toEqual([
+			{ op: 'replace', path: '/user/token', value: 'sk_live_bbbb…' }
+		]);
+		expect(text).not.toContain('bbbbbbbbbbbbbbbbbb');
+	});
+
 	it('without the aui file every difference counts; --options lays rules over', async () => {
 		const paths = calls;
 		const all = JSON.parse(

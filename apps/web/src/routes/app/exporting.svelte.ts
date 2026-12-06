@@ -4,7 +4,9 @@ import {
 	canCopyWithAddedFields,
 	copyWithAddedFields
 } from '@arbitrary-ui/core/infer/data-copy';
-import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { exportedPart } from '@arbitrary-ui/core/infer/as-shown';
+import { selectQuery, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import {
 	schemaFile,
@@ -22,6 +24,7 @@ import type { ZipFile } from '@arbitrary-ui/core/input/zip';
 import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
+import { selectOnce } from '@arbitrary-ui/viewer/render/table/query-select.svelte.ts';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import {
@@ -129,15 +132,30 @@ export class Exporting {
 		}
 	}
 
-	/** Downloads the page as one HTML file that shows the document as the preview does. */
+	/**
+	 * Downloads the page as one HTML file that shows the document as the preview does: what the select
+	 * option found, masked, and nothing else of it.
+	 */
 	async #page() {
 		const d = this.#doc();
 		const language = d.settings.language;
+		const { value, auiOptions } = d.work;
+		const query = selectQuery(auiOptions, value instanceof MarkdownDoc);
+		const found = query ? await selectOnce(value, query) : undefined;
+		const part = exportedPart(
+			value,
+			auiOptions,
+			[],
+			found && !('error' in found) ? found.matches : undefined
+		);
+		const selected = part.auiOptions !== auiOptions;
 		await downloadPage({
 			...d.settings,
+			// The schema describes the whole file: the page would flag the part against it.
+			...(selected && { schema: undefined, schemaFiles: undefined }),
 			title: d.title,
 			fileName: d.printedName,
-			value: d.work.value,
+			...part,
 			log: d.format === 'log',
 			catalogs: { [language]: resolvedCatalog(language, this.#ws.catalogs) }
 		});

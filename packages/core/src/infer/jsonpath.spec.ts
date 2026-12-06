@@ -6,7 +6,6 @@ import {
 	QUERY_LEVELS,
 	queryError,
 	runQuery,
-	selectedValue,
 	type Match
 } from './jsonpath';
 
@@ -168,34 +167,6 @@ describe('queryError', () => {
 		});
 		// count() takes nodes, not a value (RFC 9535, 2.4.3).
 		expect(queryError('$[?count(1) > 0]')?.position).toBeTypeOf('number');
-	});
-});
-
-describe('selectedValue', () => {
-	it('one match: that value, where it is', () => {
-		expect(selectedValue([{ value: 1, path: ['a', 0] }])).toEqual({
-			value: 1,
-			path: ['a', 0]
-		});
-	});
-
-	it('several, or none: a list of them', () => {
-		expect(
-			selectedValue([
-				{ value: 1, path: ['a'] },
-				{ value: 2, path: ['b'] }
-			])
-		).toEqual({ value: [1, 2] });
-		expect(selectedValue([])).toEqual({ value: [] });
-		expect(
-			selectedValue(
-				[
-					{ value: 1, path: ['a'] },
-					{ value: 2, path: ['b'] }
-				],
-				(m) => m.path[0]
-			)
-		).toEqual({ value: ['a', 'b'] });
 	});
 });
 

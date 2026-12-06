@@ -4,7 +4,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
-	import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
+	import { masked } from '@arbitrary-ui/core/infer/as-shown';
 	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import {
 		EMBED_MAX_BYTES,
@@ -94,11 +94,11 @@
 	);
 	/** Holds the file's value with the masks applied, as the document's own values are. */
 	const shown = $derived(
-		read.kind === 'data' ? maskValue(read.value, auiOptions, path) : undefined
+		read.kind === 'data' ? masked(read.value, auiOptions, path) : undefined
 	);
 	const shownDoc = $derived(
 		read.kind === 'markdown'
-			? (maskValue(read.doc, auiOptions, path) as MarkdownDoc)
+			? (masked(read.doc, auiOptions, path) as MarkdownDoc)
 			: undefined
 	);
 	const shift = $derived(shownDoc ? embedShift(above, shownDoc) : 0);

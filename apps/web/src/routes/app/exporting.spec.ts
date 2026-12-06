@@ -2,7 +2,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
+import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
+import type { ExportedDoc as PageDoc } from '@arbitrary-ui/viewer/export/page';
 import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
+
+const exported: PageDoc[] = [];
+vi.mock('../../export/download.ts', () => ({
+	downloadPage: (doc: PageDoc) => {
+		exported.push(doc);
+		return Promise.resolve();
+	},
+	downloadDataCopy: () => {},
+	downloadWorkFiles: () => Promise.resolve()
+}));
 
 /** Builds what the page hands an export: `orders.json` holding two orders. */
 function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
@@ -102,5 +114,29 @@ describe('Exporting', () => {
 			went: 'beside',
 			of: 'orders.json'
 		});
+	});
+
+	it('exports the part the select option finds, masked, with no query left to run again', async () => {
+		const value = [
+			{ id: 1, email: 'ann@example.com' },
+			{ id: 2, email: 'bo@example.com' }
+		];
+		const auiOptions = {
+			$: { select: '$[?@.id == 2]', heading: 'Orders' },
+			email: { mask: 'redact' as const }
+		};
+		const ex = new Exporting(
+			{ catalogs: {} } as unknown as Workspace,
+			() => doc({ work: { ...doc().work, value, auiOptions } }),
+			vi.fn()
+		);
+		ex.run('page');
+		await vi.waitFor(() => expect(exported).toHaveLength(1));
+		expect(exported[0]).toMatchObject({
+			value: { id: 2, email: REDACTED },
+			path: [1],
+			auiOptions: { $: { heading: 'Orders' } }
+		});
+		expect(JSON.stringify(exported[0].value)).not.toContain('bo@');
 	});
 });

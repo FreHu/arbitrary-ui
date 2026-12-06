@@ -3,6 +3,7 @@ import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
+import { isIdColumn } from '@arbitrary-ui/core/infer/shown-table';
 import {
 	addConvertedColumns,
 	detectRateField,
@@ -474,8 +475,7 @@ export class ColumnModel {
 		);
 		const kept = ordered.filter(
 			(c) =>
-				// A .NET `$id` only exists for `$ref`s to find; links name their target instead.
-				!(c === '$id' && this.#host.settings.ids.size)
+				!isIdColumn(c, this.#host.settings.ids)
 				&& !(c === '__typename' && this.#sameTypename)
 		);
 		return inReaderOrder(kept, this.userOrder);

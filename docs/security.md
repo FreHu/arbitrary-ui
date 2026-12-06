@@ -118,6 +118,7 @@ An aui file's formulas (`compute`, [customizing.md](customizing.md)) are read an
 **Export** saves one self-contained `.html` file. The data, the renderer and the fonts are inside it, and it fetches nothing to open.
 
 - Values the options mask (`"mask"`) are masked before the data is written into the file, so the file never carries them.
+- With a `select` option, the file carries only what its query finds. The rest of the document stays behind.
 - A field that is only hidden is still in the file.
 - An exported page has no CSP of its own. What keeps it local is that its code makes no requests. `scripts/check-export.ts` opens one with the network cut off.
 - Web images in it stay links, and web sounds ask first, as in the app. It has no setting to load them without asking.

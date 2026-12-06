@@ -6,13 +6,14 @@ import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
+import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { withoutFonts, withUsedFonts } from './fonts';
 
 /**
- * Describes what an exported page shows: the document as read, and how the app was showing it. The value
+ * Describes what an exported page shows: what the app showed of the document (exportedPart: the part the
+ * select option found, masked), and how the app was showing it. The value
  * rather than the text, so the page needs no parser for YAML, CSV or logs; integers beyond 2^53
  * stay exact (written bare, read back by parseJson). `catalogs` holds the one language shown.
  */
@@ -21,7 +22,7 @@ export interface ExportedDoc extends ViewerSettings {
 	/** Names the file the document was read from (`orders.csv`, `a + b` for a comparison), printed under it. */
 	fileName?: string;
 	value: unknown;
-	/** Says where `value` sits in the document it was selected from (`--select`); unset, it is the document. */
+	/** Says where `value` sits in the document it was selected from; unset, it is the document, or a list of matches. */
 	path?: Path;
 	/** Marks that the value was read from a log (see Preview's `log`). */
 	log?: boolean;
@@ -171,14 +172,17 @@ export async function exportHtml(
 	doc: ExportedDoc,
 	{ readable = false }: { readable?: boolean } = {}
 ): Promise<string> {
-	// Masked here, so no host can export a value its options mask: the page carries the document.
-	const masked = {
+	// Masked here too, so no host can export a value its options mask. A host hands over the part
+	// it selected, masked (exportedPart); masking that again changes nothing.
+	const carried = {
 		...doc,
-		value: maskValue(doc.value, doc.auiOptions, doc.path),
+		value: masked(doc.value, doc.auiOptions, doc.path),
 		...(doc.value instanceof MarkdownDoc && { markdown: true })
 	};
-	const nonFinite = nonFiniteOf(masked.value);
-	const json = scriptJson(nonFinite.length ? { ...masked, nonFinite } : masked);
+	const nonFinite = nonFiniteOf(carried.value);
+	const json = scriptJson(
+		nonFinite.length ? { ...carried, nonFinite } : carried
+	);
 	// An unset format locale is the reader's, unknown here: what it writes in another script falls
 	// back to a system font, as it does in the body font, which has no such subsets at all.
 	const locales = [doc.format.locale, doc.language].filter(

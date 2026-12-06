@@ -13,13 +13,11 @@ import {
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
 import {
-	pointAt,
-	runQuery,
-	selectedValue,
-	type Match
-} from '@arbitrary-ui/core/infer/jsonpath';
+	exportedPart,
+	selectMatches
+} from '@arbitrary-ui/core/infer/as-shown';
+import { pointAt, type Match } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	breakLines,
@@ -167,29 +165,10 @@ export const readData = async (path: string, locale?: string) =>
 	(await readDataFile(path, locale)).text;
 
 /**
- * Finds what `query` finds in `value`: one match where it sits, several as a list, each item masked
- * by its path in the file (the page masks the list by the list's own).
- */
-function selectPart(
-	value: unknown,
-	query: string,
-	name: string,
-	auiOptions: AuiOptions,
-	from: string
-) {
-	if (value instanceof MarkdownDoc)
-		throw new Error(
-			`${from}: ${name} is markdown, which has no parts to select.`
-		);
-	return selectedValue(queryMatches(value, query, name, from), (m) =>
-		maskValue(m.value, auiOptions, m.path)
-	);
-}
-
-/**
- * Lists every part of `value` that `query` finds, in the RFC's order. A query that isn't JSONPath stops
- * it with a caret under where it went wrong, and so does one that finds nothing. `from` names
- * where the query came from in errors.
+ * Lists every part of `value` that `query` finds, in the RFC's order, on the values as read (a
+ * markdown file's on its parts, see selectMatches). A query that isn't JSONPath stops it with a
+ * caret under where it went wrong, and so does one that finds nothing. `from` names where the
+ * query came from in errors.
  */
 export function queryMatches(
 	value: unknown,
@@ -197,7 +176,7 @@ export function queryMatches(
 	name: string,
 	from: string
 ): Match[] {
-	const r = runQuery(value, query);
+	const r = selectMatches(value, query);
 	if ('error' in r && r.error.deeperThan !== undefined)
 		throw new Error(
 			`${from}: ${query} goes more than ${r.error.deeperThan} levels deep into ${name}, further than a query can search. Name the path to what you want instead of searching every level with "..".`
@@ -209,15 +188,6 @@ export function queryMatches(
 	if (!r.matches.length)
 		throw new Error(`${from}: nothing in ${name} matches ${query}.`);
 	return r.matches;
-}
-
-/** Removes `select` on `$` from the options: the page shows what was selected, and mustn't select again. */
-function withoutSelect(auiOptions: AuiOptions): AuiOptions {
-	const root = auiOptions.$;
-	if (root?.select === undefined) return auiOptions;
-	const rest = { ...root };
-	delete rest.select;
-	return { ...auiOptions, $: rest };
 }
 
 function themeCss(
@@ -397,19 +367,26 @@ export async function exportFile(
 			);
 	}
 
-	// Takes --select, else the select option: the page carries only what it finds.
-	const query =
-		o.select ?? selectQuery(auiOptions, parsed.value instanceof MarkdownDoc);
-	const part =
+	// Takes --select, else the select option: the page carries only what it finds, masked.
+	const markdown = parsed.value instanceof MarkdownDoc;
+	const query = o.select ?? selectQuery(auiOptions, markdown);
+	if (query !== undefined && markdown)
+		throw new Error(
+			`--select: ${name} is markdown, which shows whole: select its parts with arbitrary-ui select.`
+		);
+	const part = exportedPart(
+		parsed.value,
+		auiOptions,
+		[],
 		query === undefined
-			? { value: parsed.value }
-			: selectPart(
+			? undefined
+			: queryMatches(
 					parsed.value,
 					query,
 					name,
-					auiOptions,
 					o.select === undefined ? '"$".select' : '--select'
-				);
+				)
+	);
 
 	return {
 		doc: {
@@ -417,7 +394,6 @@ export async function exportFile(
 			fileName: name,
 			...part,
 			log: !!parsed.log,
-			auiOptions: withoutSelect(auiOptions),
 			schemaOptions,
 			// The schema describes the whole file: the page would flag the part against it.
 			schema: query === undefined ? schema?.text : undefined,

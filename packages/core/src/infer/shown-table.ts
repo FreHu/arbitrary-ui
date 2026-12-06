@@ -22,16 +22,12 @@ import {
 	type AuiOptions,
 	type Path
 } from './aui';
-import { maskValue } from './values/mask';
-import { MarkdownDoc } from './markdown';
-import { placeBlockOptions } from './markdown/markdown-options';
-import { normalize } from './formats/normalize';
+import { asShown } from './as-shown';
 import {
 	fillAddedColumns,
 	addedColumnsFromOptions,
 	withAddedColumns
 } from './added-columns';
-import { normalizeRefs } from './schema/refs';
 import type { ColumnKey, Row, Shape } from './shape';
 import { shapeView, viewsOf } from './views';
 
@@ -92,25 +88,36 @@ export function innerPlaces(
 }
 
 /**
- * Reads `value` as the viewer does (masks applied, wrappers unwrapped), and gives the option at each
- * place. `under` is a schema's options and a YAML file's comments, which `options` override.
+ * Reads `value` as the viewer does (asShown: masks applied, wrappers unwrapped, `$ref`s resolved), and
+ * gives the option at each place. `under` is a schema's options and a YAML file's comments, which
+ * `options` override. `at` is where `value` sits in the document it was selected from, so masks and
+ * other options by path still apply. `ids` holds each `$id`'s target, as the page has it.
  */
 export function readAsShown(
 	value: unknown,
 	auiOptions: AuiOptions,
-	under?: AuiOptions
-): { doc: unknown; optionsAt: OptionsAt } {
+	under?: AuiOptions,
+	at: Path = []
+): { doc: unknown; ids: Map<string, unknown>; optionsAt: OptionsAt } {
+	const shown = asShown(value, auiOptions, { path: at });
 	// A markdown file's blocks named in the options (`$.blocks.sales`) are read at their places.
-	if (value instanceof MarkdownDoc)
-		auiOptions = placeBlockOptions(auiOptions, value);
+	const placed = shown.auiOptions;
 	return {
-		doc: normalizeRefs(normalize(maskValue(value, auiOptions))).value,
+		doc: shown.doc.value,
+		ids: shown.doc.ids,
 		optionsAt: (path) =>
 			path.length === 0
-				? layered(under?.['$'], auiOptions['$'])
-				: layered(resolveOptions(under, path), resolveOptions(auiOptions, path))
+				? layered(under?.['$'], placed['$'])
+				: layered(resolveOptions(under, path), resolveOptions(placed, path))
 	};
 }
+
+/**
+ * Tells whether a column is a .NET `$id` the page leaves out: it only exists for `$ref`s to find,
+ * and links name their target instead. `ids` holds the document's, from readAsShown or the page.
+ */
+export const isIdColumn = (column: string, ids: Map<string, unknown>) =>
+	column === '$id' && ids.size > 0;
 
 export interface ShownTable {
 	shape: Extract<Shape, { kind: 'table' }>;

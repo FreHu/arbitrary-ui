@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-import { reportOf } from './report';
+import { formulaTrialOf, reportOf } from './report';
 import {
 	euroGroupMeasures,
 	mixedCurrencyRows as mixed
@@ -161,5 +161,19 @@ describe('reportOf', () => {
 			{ $: { notes: { E1: 'Test record.' } } }
 		);
 		expect(table.notes).toEqual({ E1: 'Test record.' });
+	});
+});
+
+describe('formulaTrialOf', () => {
+	it('lists the columns a formula can read as the page lists them: no .NET $id where $refs find it', () => {
+		const dotnet = {
+			$id: '1',
+			$values: [
+				{ $id: '2', name: 'Ann', boss: null },
+				{ $id: '3', name: 'Bo', boss: { $ref: '2' } }
+			]
+		};
+		const [trial] = formulaTrialOf('name', dotnet, {}, FORMAT);
+		expect(trial.columns.map((c) => c.name)).toEqual(['name', 'boss']);
 	});
 });

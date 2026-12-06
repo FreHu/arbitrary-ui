@@ -115,10 +115,11 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - **One match** shows as that value, still at its place in the document. So the other options name it by its paths in the document (`$.data.products[].price`), and Alt+click still finds it in the editor.
   - **Several matches** show as a list of them, under a caption that counts them. The list is a document of its own, which other options name from `$` (`$[*].price`). Alt+click still finds a value in the editor. Schema flags don't show, because the schema describes the file, not the list.
   - Field names apply either way, and so do masks.
+  - The query reads the values as written, before the masks. So a filter on a masked field (`$.users[?@.email == 'ann@example.com']`) still finds the item, which shows masked.
   - Search covers what shows: a match outside what the query finds isn't listed.
   - When nothing is found, or the query isn't JSONPath, a message says so where the document would be.
   - The query runs in the background, so a slow one never freezes the page. An example is a filter's `match()` or `search()` with a pattern like `(a+)+$`. Change the option and it stops. The Chromium extension's pages can't start a background worker, so there it runs on the page.
-  - An export carries the whole document and selects again when it opens. The command line's `--select`, or this option read there, carries only what it finds.
+  - An export carries only what the query finds, masked, and doesn't run the query again when it opens. It leaves the schema out, which describes the whole file. When nothing is found, it carries none of the document and says so.
 - **`label`**: the name shown instead of the key. The column's settings panel, or F2 on its heading, sets it; an empty name gives the key's back.
   - Without it, a key reads as words: `orderTotal` → "Order Total", `priceCZK` → "Price CZK".
   - A heading a person wrote shows as written. That covers every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`).

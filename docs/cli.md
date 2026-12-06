@@ -87,7 +87,9 @@ A JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), for when 
 
 - **One match** shows as that value, still at its place in the file. Options name it by its paths in the file (`$.data.products[].price`).
 - **Several matches** show as a list of them, a document of its own. Options name it as `$[*]`.
-- **The page carries only what was selected.** It leaves the schema out, because the schema describes the whole file and would flag the part. The warnings still check the file against the schema.
+- **The page carries only what was selected**, masked as the app shows it. It leaves the schema out, because the schema describes the whole file and would flag the part. The warnings still check the file against the schema.
+- **The query reads the values as written**, before the masks, as in the app. A filter on a masked field still finds the item, which the page shows masked.
+- **A markdown file** shows whole, as in the app: `--select` on one stops it. `arbitrary-ui select` reaches its parts.
 - **A query that isn't JSONPath** stops it, with the message and a caret under where it went wrong. A query that finds nothing stops it too.
 - **A filter's `match()` and `search()`** take a regular expression and run it as JavaScript does, with no time limit. A pattern like `(a+)+$` can take forever on a long value. Stop it with Ctrl+C.
 
@@ -217,6 +219,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - **Which comes first.**
   - Two lists of items are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
+- **Masks.** A field with a `mask` option is compared and written masked, as the app shows the comparison. So two values that mask alike count as the same. Two texts (below) compare as written: a mask doesn't reach them.
 - **Two texts**, such as markdown files, notes or source code, compare as text. The output is their difference line by line, as `git diff` writes it, the earlier name first. `--format` doesn't change it.
 - **Two images, or two sounds,** compare what the app shows under them: format, size, colors, when each was taken, an animation's frames. The field naming each one's own file is left out, since it always differs.
 - **Two objects** are compared key by key. Lists of objects match by their id field (`id`, `key`, `name`…) or by the rules' `by`, wherever they sit.
@@ -392,6 +395,8 @@ It is the app's search, using the same code.
   - The path beside it stays as it is, so a path from `search` goes straight into `select`.
 - **`line`** counts from 1. It is the line of the file the value starts on, or the line of the match inside a long value. A value the file's text doesn't hold has no line. An example is a sound file's tags.
 - **The values are the page's.** A field with a `mask` option prints masked, and `search` doesn't find it by its value as written, as an exported page wouldn't.
+  - A query reads the values as written, before the masks, as the `select` option does in the app. So `select` with a filter on a masked field finds the item, and prints it masked.
+  - In a markdown file, masks reach a block by the name on its fence (`$.blocks.sales[].email`), as in the app.
 - **Options.** `--options` lays more options over the ones beside the data. `--data-only` reads none. `-o` writes the JSON to a file and prints its path.
 - **A file the app can't read**, such as JSON cut short, stops both commands with exit code 1. The message names the file and where it stopped. The app still reads JSON cut short _inside_ a value, such as a log's clipped body, and searches it as its text.
 - **Output is JSON** whether or not stdout is a terminal.

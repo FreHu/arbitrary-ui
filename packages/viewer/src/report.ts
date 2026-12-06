@@ -27,6 +27,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	innerPlaces,
+	isIdColumn,
 	mayHoldTables,
 	readAsShown,
 	shownTable,
@@ -141,13 +142,23 @@ function eachTable<T>(
 	auiOptions: AuiOptions,
 	schemaOptions: AuiOptions | undefined,
 	at: Path,
-	visit: (v: unknown, place: TablePlace, optionsAt: OptionsAt) => T | undefined
+	visit: (
+		v: unknown,
+		place: TablePlace,
+		optionsAt: OptionsAt,
+		ids: Map<string, unknown>
+	) => T | undefined
 ): T[] {
-	const { doc, optionsAt } = readAsShown(value, auiOptions, schemaOptions);
+	const { doc, ids, optionsAt } = readAsShown(
+		value,
+		auiOptions,
+		schemaOptions,
+		at
+	);
 	const out: T[] = [];
 	const walk = (v: unknown, place: TablePlace) => {
 		if (!mayHoldTables(v, place)) return;
-		const found = visit(v, place, optionsAt);
+		const found = visit(v, place, optionsAt, ids);
 		if (found !== undefined) return void out.push(found);
 		for (const [, x, inner] of innerPlaces(v, place)) walk(x, inner);
 	};
@@ -177,7 +188,7 @@ export function formulaTrialOf(
 		auiOptions,
 		schemaOptions,
 		at,
-		(v, place, optionsAt) => {
+		(v, place, optionsAt, ids) => {
 			const drawn = shownTable(
 				v,
 				place.key,
@@ -191,7 +202,7 @@ export function formulaTrialOf(
 				path: everyRowPattern(place.path),
 				...tryFormula(
 					drawn.rows,
-					drawn.columns,
+					drawn.columns.filter((c) => !isIdColumn(c, ids)),
 					formula,
 					(c) => optionsAt([...place.path, EACH, c]),
 					clock

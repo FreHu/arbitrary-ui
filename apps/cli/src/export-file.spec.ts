@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
+import { formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import { exportFile, type ExportOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
 // The command installs the shipped plugins (cli.ts); a workbook needs its file type.
@@ -322,6 +323,28 @@ describe('exportFile', () => {
 		await expect(
 			exportFile(path, o({ auiText: '{ "$": { "select": "$.orders" } }' }))
 		).rejects.toThrow('"$".select: nothing in shop.json matches $.orders.');
+	});
+
+	it('carries one match masked at its place, and report reads it masked there', async () => {
+		const path = write({
+			'shop.json':
+				'{ "users": [{ "name": "Ann", "email": "ann@example.com" }, { "name": "Bo", "email": "bo@example.com" }] }',
+			'shop.aui.json': '{ "$.users[].email": { "mask": "redact" } }'
+		});
+		const { doc } = await exportFile(path, o({ select: '$.users' }));
+		expect(doc.value).toEqual([
+			{ name: 'Ann', email: REDACTED },
+			{ name: 'Bo', email: REDACTED }
+		]);
+		const [trial] = formulaTrialOf(
+			'email',
+			doc.value,
+			doc.auiOptions,
+			doc.format,
+			doc.schemaOptions,
+			doc.path
+		);
+		expect(trial.values.map((v) => v.value)).toEqual([REDACTED, REDACTED]);
 	});
 
 	it('reads the select option as the app does: blank is none, and markdown shows whole', async () => {
