@@ -396,6 +396,14 @@ describe('formulas from a file someone sent', () => {
 		expect(run(text, { item: { a: 1 } })).toBeNull();
 	});
 
+	it('runs the longest chains the length limit lets through without running out of stack', () => {
+		expect(run(`${'!'.repeat(64)}true`)).toBe(true);
+		expect(run(`${'a ? 1 : '.repeat(64)}2`, { a: false })).toBe(2);
+		expect(run(`${'('.repeat(64)}1${')'.repeat(64)}`)).toBe(1);
+		expect(run(`1${'+1'.repeat(1999)}`)).toBe(2000);
+		expect(error(`${'!'.repeat(65)}true`).problem?.code).toBe('tooDeep');
+	});
+
 	it('stops a formula past its time budget', () => {
 		const many = rows(
 			...Array.from({ length: 5000 }, () => ({ item: [1, 2, 3] }))

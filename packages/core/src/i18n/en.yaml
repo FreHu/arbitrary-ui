@@ -2931,3 +2931,6 @@ formula:
   # A problem above, when it happened only on the first file's items in a comparison of two files:
   # the files may differ in shape. {problem} is one of the problem messages above.
   inFirstFile: '{problem} · in the first file'
+  # A formula longer than the limit, or with brackets nested deeper than it.
+  tooLong: 'The formula is too long'
+  tooDeep: 'The formula nests too deep: write it in steps, as columns that build on each other'

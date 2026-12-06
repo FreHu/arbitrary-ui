@@ -20,7 +20,9 @@ const PLAIN: Partial<Record<SyntaxCode, PlainKey>> = {
 	assign: 'formula.assign',
 	notEquals: 'formula.notEquals',
 	ampersand: 'formula.ampersand',
-	singleBar: 'formula.singleBar'
+	singleBar: 'formula.singleBar',
+	tooLong: 'formula.tooLong',
+	tooDeep: 'formula.tooDeep'
 };
 
 /** Says what's wrong in a formula's text, and what to write instead where the parser knows. */

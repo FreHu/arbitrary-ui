@@ -144,6 +144,14 @@ describe('parseFormula', () => {
 		expect(problems('`Unit pr')).toEqual(['unclosedName']);
 	});
 
+	it('refuses a formula too long, or nested too deep, before its recursion could run out of stack', () => {
+		expect(problems(`${'1+'.repeat(2500)}1`)).toEqual(['tooLong']);
+		expect(problems(`${'('.repeat(65)}1${')'.repeat(65)}`)).toEqual([
+			'tooDeep'
+		]);
+		expect(problems(`${'('.repeat(60)}1${')'.repeat(60)}`)).toEqual([]);
+	});
+
 	it('reports what follows a finished formula, and a character it can’t read', () => {
 		expect(problems('a b')).toEqual(['unexpected']);
 		expect(problems('a ) + 1')).toEqual(['unexpected']);

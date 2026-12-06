@@ -1199,5 +1199,7 @@
 	"formula.done": "Done",
 	"formula.remove": "Remove",
 	"formula.computedHere": "Worked out by the formula {formula}, not in the data as a column",
-	"formula.inFirstFile": "{problem} · in the first file"
+	"formula.inFirstFile": "{problem} · in the first file",
+	"formula.tooLong": "The formula is too long",
+	"formula.tooDeep": "The formula nests too deep: write it in steps, as columns that build on each other"
 }

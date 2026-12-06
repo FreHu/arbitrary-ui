@@ -105,6 +105,14 @@ A markdown file, or a markdown field, may hold HTML of its own, as READMEs do: `
 
 Without the sanitizer, in a host with no DOM, the text's HTML shows as written.
 
+### Formulas
+
+An aui file's formulas (`compute`, [customizing.md](customizing.md)) are read and run by the viewer's own code ([`infer/formula/`](../packages/core/src/infer/formula)). An aui file may come with a file someone sent, so a formula is treated as untrusted:
+
+- **Nothing compiles to JavaScript.** A formula becomes a tree of the viewer's functions, which no host's policy needs `unsafe-eval` for. ESLint's `no-eval`, `no-implied-eval` and `no-new-func` keep the product's code from it.
+- **A formula reads the item's values and nothing else.** It has no loops, no functions of its own, no file or network access, and no way to call JavaScript. Keys such as `__proto__` and `constructor` read as missing fields.
+- **Size and time are limited.** A formula past a length or a nesting limit isn't read, and one that runs past its time budget over a table stops. A `matches()` pattern must be written in the formula, and one shaped to backtrack for ever (a repeated group that repeats inside, or a backreference) isn't run: the browser can't stop a regular expression halfway, so a time budget can't catch it.
+
 ### Exported pages
 
 **Export** saves one self-contained `.html` file. The data, the renderer and the fonts are inside it, and it fetches nothing to open.

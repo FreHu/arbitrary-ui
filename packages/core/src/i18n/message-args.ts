@@ -630,7 +630,9 @@ export interface MessageArgs {
 	'formula.strictEquals': { write: string | number };
 	'formula.suggestions': never;
 	'formula.textArithmetic': { op: string | number };
+	'formula.tooDeep': never;
 	'formula.tooLarge': never;
+	'formula.tooLong': never;
 	'formula.unclosedName': never;
 	'formula.unclosedText': never;
 	'formula.unexpected': { found: string | number };

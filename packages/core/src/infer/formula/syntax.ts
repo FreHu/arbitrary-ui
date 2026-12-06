@@ -93,7 +93,9 @@ export type SyntaxCode =
 	| 'notEquals'
 	| 'ampersand'
 	| 'singleBar'
-	| 'wordOperator';
+	| 'wordOperator'
+	| 'tooLong'
+	| 'tooDeep';
 
 export interface SyntaxProblem extends At {
 	code: SyntaxCode;
@@ -721,9 +723,29 @@ function colorOf(t: Token, next: Token): TokenColor {
 }
 
 /** Reads a formula into its syntax tree and the problems found in its text. */
+/** Holds the longest formula read, and the deepest its brackets and parentheses may nest: past either, the parser's recursion could run out of stack. */
+export const MAX_FORMULA_LENGTH = 4000;
+export const MAX_NESTING = 64;
+
 export function parseFormula(text: string): Parsed {
 	const problems: SyntaxProblem[] = [];
-	const parser = new Parser(tokenize(text, problems), problems);
+	const refuse = (code: SyntaxCode): Parsed => ({
+		node: { type: 'missing', start: 0, end: 0 },
+		problems: [{ code, start: 0, end: text.length }]
+	});
+	if (text.length > MAX_FORMULA_LENGTH) return refuse('tooLong');
+	const tokens = tokenize(text, problems);
+	// What nests: brackets, a ternary's ? until its :, and a run of ! or - in front of a value.
+	let depth = 0;
+	let run = 0;
+	for (const t of tokens) {
+		const op = t.kind === 'op' ? t.text : '';
+		if (op === '(' || op === '[' || op === '?') depth++;
+		else if (op === ')' || op === ']' || op === ':') depth--;
+		run = op === '!' || op === '-' ? run + 1 : 0;
+		if (depth > MAX_NESTING || run > MAX_NESTING) return refuse('tooDeep');
+	}
+	const parser = new Parser(tokens, problems);
 	const node = parser.formula();
 	return { node, problems };
 }
