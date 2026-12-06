@@ -21,6 +21,7 @@ import { nestedJson, opensBelow } from '@arbitrary-ui/core/infer/values';
 import { SvelteMap } from 'svelte/reactivity';
 import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
 import type { ColumnModel } from './column-model.svelte';
+import type { Comparison } from './comparison';
 import {
 	invalidTitle,
 	keyMarkAt,
@@ -43,12 +44,8 @@ export interface TableCellsHost {
 	pivot: () => PivotKind | false | undefined;
 	/** Finds where a gathered row's cell sits in the document; unset, at the table's path. */
 	placeOf: () => ((row: RowKey, c: ColumnKey) => Path | undefined) | undefined;
-	/** Holds a diff's changed cells, by row: what each held before. */
-	previous: () => Map<RowKey, Record<string, unknown>> | undefined;
-	/** Holds, per row, the cells a comparison's rule lets pass, each with the value it differs from. */
-	passed: () => Map<RowKey, Record<string, unknown>> | undefined;
-	/** Holds, per row, the cells that changed as an expected change says, each with its note. */
-	expected: () => Map<RowKey, Record<string, string | undefined>> | undefined;
+	/** Gives what a diff or pivot says of each cell: changed from what, let pass by a rule, expected. */
+	comparison: () => Comparison | undefined;
 	/** Gives the text a cell shows in place of its value's, where the caller has one. */
 	cellText: () =>
 		| ((row: Row, c: ColumnKey) => { text: string; title?: string } | undefined)
@@ -109,13 +106,12 @@ export class TableCells {
 
 	/** Tells whether a diff's row has a changed cell: it has a value from before. */
 	wasIn(row: Row, c: ColumnKey): boolean {
-		const before = this.#host.previous()?.get(row.key);
-		return !!before && Object.hasOwn(before, c);
+		return !!this.#host.comparison()?.changed(row.key, c);
 	}
 
 	/** Writes the value from before, as the column shows values; a missing one as a dash. */
 	wasText(row: Row, c: ColumnKey): string {
-		const before = this.#host.previous()!.get(row.key)!;
+		const before = this.#host.comparison()?.before(row.key) ?? {};
 		return this.#otherText(c, before[c], before);
 	}
 
@@ -129,10 +125,10 @@ export class TableCells {
 
 	/** Says what a cell a rule let pass differs from; none for a cell no rule let pass. */
 	#passedTitle(row: Row, c: ColumnKey): string | undefined {
-		const other = this.#host.passed()?.get(row.key);
-		if (!other || !Object.hasOwn(other, c)) return undefined;
+		const passed = this.#host.comparison()?.passed(row.key, c);
+		if (!passed) return undefined;
 		return t('compare.passedTitle', {
-			other: this.#otherText(c, other[c], row.cells)
+			other: this.#otherText(c, passed.other, row.cells)
 		});
 	}
 
@@ -293,8 +289,9 @@ export class TableCells {
 		const pos = cm.colorPosition(v, i);
 		const at = pivot ? undefined : this.cellPath(row, c);
 		const was = this.wasIn(row, c);
-		const expectedHere = h.expected()?.get(row.key);
-		const isExpected = !!expectedHere && Object.hasOwn(expectedHere, c);
+		const comparison = h.comparison();
+		const expectedHere = comparison?.expected(row.key, c);
+		const isExpected = !!expectedHere;
 		const diff =
 			!isExpected
 			&& ((pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c)) || was);
@@ -320,14 +317,14 @@ export class TableCells {
 			was,
 			passed: diff ? undefined : this.#passedTitle(row, c),
 			note: h.noteText(row, c),
-			expected: isExpected ? expectedTitle(expectedHere?.[c]) : undefined,
+			expected: expectedHere && expectedTitle(expectedHere.note),
 			key: this.primitiveKey(row, c),
 			parent: cm.parentOf(row, c),
 			path: [...h.path(), row.key, c],
 			fieldOptions: cm.columnOptions.get(c),
 			delta: cm.signed(
 				c,
-				h.previous()?.get(row.key)?.[c],
+				comparison?.before(row.key)?.[c],
 				row.cells[c],
 				row.cells
 			),

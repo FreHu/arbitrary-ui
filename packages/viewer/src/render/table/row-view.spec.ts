@@ -48,14 +48,11 @@ function treeOf(
 		columns: cm as ColumnModel,
 		fieldOptions: () => fieldOptions,
 		pivot: () => (o.pivot ? 'differs' : false),
-		segments: () => undefined,
 		tree: () => ({
 			column: path,
 			segments: (r) => String(r.cells.path).split('/')
 		}),
-		compareRules: () => undefined,
-		previous: () => undefined,
-		onlyIn: () => undefined,
+		comparison: () => undefined,
 		settings: {
 			format: FORMAT
 		} as Partial<RenderSettings> as RenderSettings,

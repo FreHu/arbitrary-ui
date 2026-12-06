@@ -48,9 +48,7 @@ function cellsOf(
 		path: () => [],
 		pivot: () => o.pivot ?? false,
 		placeOf: () => undefined,
-		previous: () => undefined,
-		passed: () => undefined,
-		expected: () => undefined,
+		comparison: () => undefined,
 		cellText: () => undefined,
 		noteText: () => undefined
 	});

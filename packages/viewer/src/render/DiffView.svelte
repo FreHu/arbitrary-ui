@@ -32,7 +32,7 @@
 	import type { MenuItem } from './menu';
 	import { EACH } from '@arbitrary-ui/core/infer/aui';
 	import ComparisonNotes from './table/ComparisonNotes.svelte';
-	import { fieldsAlwaysDiffering } from './table/comparison';
+	import { diffComparison, fieldsAlwaysDiffering } from './table/comparison';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions } from '@arbitrary-ui/core/infer/compare';
 
@@ -105,43 +105,8 @@
 			cells: { [STATUS]: r.status, ...(r.after ?? r.before) }
 		}))
 	);
-	/** Holds what each changed cell held before, an expected change's too. */
-	const previous = $derived(
-		new Map(
-			shown
-				.filter((r) => r.changed.length || r.expected.length)
-				.map((r) => [
-					r.key,
-					Object.fromEntries(
-						[...r.changed, ...r.expected].map((c) => [c, r.before![c]])
-					)
-				])
-		)
-	);
-	/** Holds each changed item as the first file has it, for computed columns to be worked out on. */
-	const firstItems = $derived(
-		new Map(
-			shown
-				.filter((r) => r.before && (r.changed.length || r.expected.length))
-				.map((r) => [r.key, r.before!])
-		)
-	);
-	/** Holds, per item, the cells that changed as expected, each with its note. */
-	const expectedCells = $derived(
-		new Map(
-			shown
-				.filter((r) => r.expected.length)
-				.map((r) => [
-					r.key,
-					Object.fromEntries(
-						r.expected.map((c) => [
-							c,
-							rules.expected?.[String(r.key)]?.[c]?.note
-						])
-					)
-				])
-		)
-	);
+	/** Holds what the diff says of each item and cell, for the table to mark. */
+	const comparison = $derived(diffComparison(diff, rules.expected));
 
 	/** Remembers where the last menu opened, for the box an expected change is written in. */
 	let menuAt = $state({ x: 0, y: 0 });
@@ -162,28 +127,6 @@
 			(target) => (expecting = target)
 		);
 	}
-
-	/** Holds, per item, the cells a rule lets pass, each with what it held before. */
-	const passed = $derived(
-		new Map(
-			shown
-				.filter((r) => r.passed.length)
-				.map((r) => [
-					r.key,
-					Object.fromEntries(r.passed.map((c) => [c, r.before![c]]))
-				])
-		)
-	);
-	/** Counts the items, shown or not, with a difference a rule lets pass. */
-	const passedItems = $derived(diff.rows.filter((r) => r.passed.length).length);
-
-	const onlyIn = $derived(
-		new Map(
-			shown
-				.filter((r) => r.status === 'added' || r.status === 'removed')
-				.map((r) => [r.key, r.status === 'added' ? 'after' : 'before'] as const)
-		)
-	);
 
 	const STATUSES: RowStatus[] = [
 		'added',
@@ -342,8 +285,8 @@
 		/>
 	</div>
 	<ComparisonNotes
-		missed={diff.missed}
-		passed={passedItems}
+		missed={comparison.missed}
+		passed={comparison.passedCount}
 		fields={alwaysDiffer}
 		{rules}
 	/>
@@ -354,13 +297,9 @@
 			{path}
 			{depth}
 			{labels}
-			{previous}
-			{firstItems}
-			{onlyIn}
+			{comparison}
 			columnOverrides={{ [STATUS]: statusOptions }}
 			{compareItems}
-			{passed}
-			expected={expectedCells}
 			fieldOptions={{
 				...(fieldOptions?.notes && { notes: fieldOptions.notes }),
 				// Worked out on each file's items, then compared as the rest are (ColumnModel.computedBefore).

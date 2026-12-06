@@ -49,7 +49,6 @@
 		type TreeNode
 	} from '@arbitrary-ui/core/infer/shapes/tree';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
-	import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 	import {
 		measureParts,
 		type ChartKind,
@@ -131,7 +130,7 @@
 	import { candlesOf } from '@arbitrary-ui/core/infer/shapes/candles';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
-	import { segmentsOf } from './comparison';
+	import { segmentsOf, type Comparison } from './comparison';
 	import { RowView, type TreeSource } from './row-view.svelte';
 	import { RowWindow } from './row-window.svelte';
 	import { tableViewEdits } from '../view-edits';
@@ -151,16 +150,11 @@
 		columnOverrides,
 		pivot = false,
 		segments,
-		compareRules,
+		comparison,
 		comparisonMenu,
 		compareItems,
 		nested: nestedProp,
 		belowToolbar,
-		previous,
-		firstItems,
-		passed,
-		expected,
-		onlyIn,
 		calculated,
 		cellText,
 		onmatched,
@@ -185,8 +179,11 @@
 		pivot?: PivotKind | false;
 		/** Pivot only: holds each row key's path segments, for showing keys as a tree. */
 		segments?: Map<string, string[]>;
-		/** Pivot only: holds what the comparison lets pass as the same (the `compare` options). */
-		compareRules?: CompareRules;
+		/**
+		 * Says what a diff or pivot found in these rows (diffComparison, pivotComparison): changed from
+		 * what, let pass by a rule, expected, on one side only. Handed whole to the models that mark cells.
+		 */
+		comparison?: Comparison;
 		/** Pivot only: adds the comparison's own controls, beside its differences toggle. */
 		comparisonMenu?: Snippet;
 		/**
@@ -201,19 +198,6 @@
 		nested?: boolean;
 		/** Shows, between the toolbar and the table, a grouped view's grouping bar and chart. */
 		belowToolbar?: Snippet;
-		/** Holds a diff's changed cells, by row: what each held before, shown struck through. */
-		previous?: Map<RowKey, Record<string, unknown>>;
-		/** Holds a diff's changed items as the first file has them, for computed columns to be worked out on. */
-		firstItems?: Map<RowKey, Record<string, unknown>>;
-		/**
-		 * Holds, per row, the cells whose values differ but that a comparison's rule lets pass, each with the
-		 * value it differs from: shown faintly, so a rule never hides a difference without a trace.
-		 */
-		passed?: Map<RowKey, Record<string, unknown>>;
-		/** Holds, per row, the cells that changed as an expected change says, each with its note. */
-		expected?: Map<RowKey, Record<string, string | undefined>>;
-		/** Marks a diff's rows only one side has: totals count them on that side only. */
-		onlyIn?: Map<RowKey, 'before' | 'after'>;
 		/** Lists columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
 		calculated?: ColumnKey[];
 		/**
@@ -275,11 +259,8 @@
 			untrack(() => path),
 			untrack(() => groupable) ? '' : 'grouped'
 		),
-		previous: () => previous,
-		firstItems: () => firstItems
+		comparison: () => comparison
 	});
-	/** Holds a comparison's changed cells, computed columns' among them once their formulas ran on the first file. */
-	const changedCells = $derived(cm.computedBefore?.previous ?? previous);
 	const fmtCount = countFormatter();
 	/** Builds a pivot's keys as a tree, else the column a `tree` option names, split at its slashes. */
 	const treeSource = $derived.by((): TreeSource | undefined => {
@@ -314,12 +295,9 @@
 		columns: cm,
 		fieldOptions: () => fieldOptions,
 		pivot: () => pivot,
-		segments: () => segments,
 		tree: () => treeSource,
-		compareRules: () => compareRules,
-		expected: () => expected,
-		previous: () => changedCells,
-		onlyIn: () => onlyIn,
+		// The comparison with computed columns' changes in it, once their formulas ran on the first file.
+		comparison: () => cm.comparison,
 		settings: s,
 		treeOpen: () => depth === 0 && !nested && !!s.treeOpen,
 		count: fmtCount
@@ -741,9 +719,7 @@
 		path: () => path,
 		pivot: () => pivot,
 		placeOf: () => placeOf,
-		previous: () => changedCells,
-		passed: () => passed,
-		expected: () => expected,
+		comparison: () => cm.comparison,
 		cellText: () => cellText,
 		noteText: (row, c) => menus.noteText(row, c)
 	});
@@ -1870,7 +1846,7 @@
 						{d.text}
 					</span>
 				{/if}
-				{#if c === KEY_COLUMN && compareRules && rv.notCompared(row)}
+				{#if c === KEY_COLUMN && rv.notCompared(row)}
 					<span class="au-not-compared not-compared">
 						{t('compare.notCompared')}
 					</span>

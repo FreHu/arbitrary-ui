@@ -22,15 +22,10 @@
 	import ExpectedChangeEditor from './table/ExpectedChangeEditor.svelte';
 	import { expectItem, type ExpectTarget } from './table/expected-items';
 	import type { MenuItem } from './menu';
-	import {
-		placeOf,
-		sameCellValue,
-		type MissedChange
-	} from '@arbitrary-ui/core/infer/diff';
+	import { placeOf } from '@arbitrary-ui/core/infer/diff';
 	import {
 		fieldsAlwaysDiffering,
-		notCompared,
-		pivotDiffs,
+		pivotComparison,
 		segmentsOf
 	} from './table/comparison';
 	import ComparisonNotes from './table/ComparisonNotes.svelte';
@@ -160,60 +155,20 @@
 		return fieldsAlwaysDiffering(places, rules);
 	});
 
-	/** Holds, per line, the cells a rule lets pass, each with the value on the side it is set against. */
-	const passed = $derived.by(() => {
-		if (!rules.rules || shape.pivot !== 'differs' || sides.length < 2) return;
-		const [first, second] = sides;
-		const raw = pivotDiffs(shape.rows, sides, 'differs');
-		const ruled = pivotDiffs(
-			shape.rows,
-			sides,
-			'differs',
-			rules.rules,
-			shape.segments
-		);
-		const compared = rules.rules;
-		return new Map(
-			shape.rows.flatMap((line) => {
-				if (notCompared(line, compared, shape.segments)) return [];
-				const kept = ruled.get(line.key);
-				const cells = [...(raw.get(line.key) ?? [])].filter(
-					(c) => !kept?.has(c)
-				);
-				if (!cells.length) return [];
-				const against = (c: string) => line.cells[c === first ? second : first];
-				return [
-					[
-						line.key,
-						Object.fromEntries(cells.map((c) => [c, against(c)]))
-					] as const
-				];
-			})
-		);
-	});
-
 	/**
-	 * Holds, for two sides, the lines that changed as an expected change says (each with its reason on
-	 * both sides' cells), and the expected changes that didn't happen: kept by place, see placeOf.
+	 * Holds what the comparison says of each line under its rules: which it leaves out, which cells a
+	 * rule lets pass, which expected changes it met or missed.
 	 */
-	const expectedHere = $derived.by(() => {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a derived value, built whole and never changed in place
-		const met = new Map<Row['key'], Record<string, string | undefined>>();
-		const missed: MissedChange[] = [];
-		const expected = rules.expected;
-		if (!expected || sides.length !== 2) return { met, missed };
-		const [first, second] = sides;
-		for (const line of shape.rows) {
-			const at = segmentsOf(shape.segments, line.key);
-			const { key, field } = placeOf(at);
-			const e = expected[key]?.[field];
-			if (!e || !sameCellValue(line.cells[first], e.from)) continue;
-			if (sameCellValue(line.cells[second], e.to))
-				met.set(line.key, { [first]: e.note, [second]: e.note });
-			else missed.push({ ...e, key, field, now: line.cells[second] });
-		}
-		return { met, missed };
-	});
+	const comparison = $derived(
+		pivotComparison({
+			rows: shape.rows,
+			sides,
+			kind: shape.pivot || 'differs',
+			segments: shape.segments,
+			rules: rules.rules,
+			expected: rules.expected
+		})
+	);
 
 	/** Remembers where the last menu opened, for the box an expected change is written in. */
 	let menuAt = $state({ x: 0, y: 0 });
@@ -238,8 +193,8 @@
 	oncontextmenucapture={(e) => (menuAt = { x: e.clientX, y: e.clientY })}
 >
 	<ComparisonNotes
-		missed={expectedHere.missed}
-		passed={passed?.size ?? 0}
+		missed={comparison.missed}
+		passed={comparison.passedCount}
 		fields={alwaysDiffer}
 		{rules}
 	/>
@@ -249,13 +204,11 @@
 		pivot={shape.pivot}
 		segments={shape.segments}
 		labels={shape.labels}
-		compareRules={rules.rules}
+		{comparison}
 		{path}
 		{fieldOptions}
 		{depth}
 		{compareItems}
-		{passed}
-		expected={expectedHere.met}
 	>
 		{#snippet comparisonMenu()}
 			<CompareMenu {rules} />

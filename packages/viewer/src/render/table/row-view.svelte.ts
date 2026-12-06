@@ -10,8 +10,7 @@ import {
 	isComparedColumn,
 	type ColumnKey,
 	type PivotKind,
-	type Row,
-	type RowKey
+	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
@@ -33,8 +32,7 @@ import {
 import { currencyOf } from '@arbitrary-ui/core/infer/values/money';
 import { amountOf } from '@arbitrary-ui/core/infer/guards';
 import type { ColumnModel } from './column-model.svelte';
-import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
-import { flaggedCount, notCompared, pivotDiffs } from './comparison';
+import { flaggedCount, pivotDiffs, type Comparison } from './comparison';
 import type { RenderSettings } from '../context';
 import { ColumnFilters } from './filters.svelte';
 import { TableSearch } from './table-search.svelte';
@@ -94,21 +92,16 @@ export interface RowViewHost {
 	columns: ColumnModel;
 	fieldOptions: () => FieldOptions | undefined;
 	pivot: () => PivotKind | false;
-	/** Pivot only: gives each row key's path segments, for showing keys as a tree. */
-	segments: () => Map<string, string[]> | undefined;
 	/**
 	 * Describes rows as a tree: the column that names each row in it, and each row's path segments. A
 	 * pivot's keys, or the column a `tree` option names.
 	 */
 	tree: () => TreeSource | undefined;
-	/** Pivot only: says what the comparison lets pass as the same (the `compare` options). */
-	compareRules: () => CompareRules | undefined;
-	/** Pivot only: gives the cells that changed as an expected change says, by row: not differences. */
-	expected?: () => Map<RowKey, Record<string, string | undefined>> | undefined;
-	/** Gives a diff's changed cells, by row: what each held before. */
-	previous: () => Map<RowKey, Record<string, unknown>> | undefined;
-	/** Lists a diff's rows only one side has: totals count them on that side only. */
-	onlyIn: () => Map<RowKey, 'before' | 'after'> | undefined;
+	/**
+	 * Gives what a diff or pivot says of the rows: a pivot's rules and expected changes decide its
+	 * differences, a diff's sides its totals.
+	 */
+	comparison: () => Comparison | undefined;
 	settings: RenderSettings;
 	/** Tells whether the host asks this table's tree to start open (RenderSettings.treeOpen). */
 	treeOpen?: () => boolean;
@@ -263,32 +256,29 @@ export class RowView {
 		const pivot = this.#host.pivot();
 		const cm = this.#host.columns;
 		if (!pivot) return undefined;
+		const comparison = this.#host.comparison();
 		const diffs = pivotDiffs(
 			cm.rows,
 			cm.columns.filter(isComparedColumn),
 			pivot,
-			this.#host.compareRules(),
-			this.#host.segments()
+			comparison
 		);
-		const expected = this.#host.expected?.();
-		if (!expected?.size) return diffs;
+		if (!comparison) return diffs;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a derived value, built whole and never changed in place
 		return new Map(
-			[...diffs].map(([key, cells]) => {
-				const met = expected.get(key);
-				return [
-					key,
-					met
-						? // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a derived value, built whole and never changed in place
-							new Set([...cells].filter((c) => !Object.hasOwn(met, c)))
-						: cells
-				];
-			})
+			[...diffs].map(([key, cells]) => [
+				key,
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a derived value, built whole and never changed in place
+				new Set(
+					[...cells].filter((c) => !comparison.expected(key, columnKey(c)))
+				)
+			])
 		);
 	});
 
+	/** Tells whether the comparison's rules leave the row out: shown, never a difference. */
 	notCompared = (r: Row) =>
-		notCompared(r, this.#host.compareRules(), this.#host.segments());
+		!(this.#host.comparison()?.isCompared(r.key) ?? true);
 
 	readonly diffCount = $derived(this.diffs ? flaggedCount(this.diffs) : 0);
 	differs = (r: Row) => (this.diffs?.get(r.key)?.size ?? 0) > 0;
@@ -369,21 +359,17 @@ export class RowView {
 
 	/** Holds a diff's matching rows from each side, for totals that compare. */
 	readonly #sides = $derived.by(() => {
-		const previous = this.#host.previous();
-		const onlyIn = this.#host.onlyIn();
-		return (
-			previous
-			&& onlyIn && {
-				after: this.filtered.filter((r) => onlyIn.get(r.key) !== 'before'),
-				before: this.filtered
-					.filter((r) => onlyIn.get(r.key) !== 'after')
-					.map((r) =>
-						previous.has(r.key)
-							? { ...r, cells: { ...r.cells, ...previous.get(r.key) } }
-							: r
-					)
-			}
-		);
+		const comparison = this.#host.comparison();
+		if (comparison?.kind !== 'diff') return undefined;
+		return {
+			after: this.filtered.filter((r) => comparison.onlyIn(r.key) !== 'before'),
+			before: this.filtered
+				.filter((r) => comparison.onlyIn(r.key) !== 'after')
+				.map((r) => {
+					const was = comparison.before(r.key);
+					return was ? { ...r, cells: { ...r.cells, ...was } } : r;
+				})
+		};
 	});
 
 	/** Computes footer totals over every matching row, not just the visible page; a diff's over the rows after. */
