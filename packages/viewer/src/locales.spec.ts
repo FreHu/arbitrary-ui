@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUNDLED } from '@arbitrary-ui/core/i18n/index';
+import { LANGUAGES } from '@arbitrary-ui/core/i18n/index';
 import { DATA_LOCALES, UI_LANGUAGES } from './locales';
 
 describe('the two locale lists', () => {
@@ -11,7 +11,7 @@ describe('the two locale lists', () => {
 	});
 	it('names as UI languages only those the bundled catalogs word', () => {
 		for (const tag of UI_LANGUAGES)
-			expect(BUNDLED[tag.split('-')[0]], tag).toBeDefined();
+			expect(LANGUAGES, tag).toContain(tag.split('-')[0]);
 	});
 	it('formats every data locale, translated or not', () => {
 		for (const tag of DATA_LOCALES) {

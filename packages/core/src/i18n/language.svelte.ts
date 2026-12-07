@@ -1,12 +1,15 @@
 import { displayName, formatList, spokenDuration } from './intl';
 import {
 	catalogsByLanguage,
+	loadLanguage,
+	onCatalogsLoaded,
 	SOURCE,
 	translator,
 	type Catalog,
 	type Translate,
 	type TranslateFor
 } from './index';
+import type { Messages } from './messages';
 
 // Holds one language for the whole UI at a time, as state: whatever reads `t` while rendering or in a
 // derived re-renders when the language changes, plain .ts helpers included.
@@ -23,19 +26,32 @@ export const uiLanguage = () => locale;
 export const translateFor = <Args>() => t as unknown as TranslateFor<Args>;
 
 /**
- * Gives a plugin's words: its `t`, typed by its `message-args.ts`, and its catalogs, from its JSON as
- * `import.meta.glob('./*.json', { eager: true, import: 'default' })` gives them.
+ * Gives a plugin's words: its `t`, typed by its `message-args.ts`, and its catalogs: English loaded,
+ * the others loaded with the UI's language. From its JSON as
+ * `import.meta.glob('./en.json', { eager: true, import: 'default' })` and
+ * `import.meta.glob(['./*.json', '!./en.json'], { import: 'default' })` give them.
  */
 export const pluginWords = <Args>(
-	files: Record<string, Record<string, string>>
-) => ({ t: translateFor<Args>(), messages: catalogsByLanguage(files) });
+	english: Record<string, Record<string, string>>,
+	others: Record<string, () => Promise<Record<string, string>>>
+) => ({
+	t: translateFor<Args>(),
+	messages: catalogsByLanguage<Messages>({ ...english, ...others })
+});
 
 let currentExtra: Record<string, Catalog> = {};
+
+// A catalog that loads after the translator was made: make it again, so the words switch language.
+onCatalogsLoaded(() => {
+	current = translator(locale, currentExtra);
+});
 
 /**
  * Switches the UI to `next`, with the reader's own catalogs beside the bundled ones. The same
  * language and catalogs again change nothing: every text on the page reads `current`, so a new
  * translator re-renders all of them (a host passes its settings anew with each document).
+ * A language not loaded yet starts loading; the words show in English until it has (a host that
+ * can wait awaits loadLanguage before its first render).
  */
 export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {
 	const sameExtra =
@@ -46,6 +62,9 @@ export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {
 	current = translator(next, extra);
 	locale = next;
 	currentExtra = extra;
+	loadLanguage(next).catch((e: unknown) =>
+		console.warn(`Couldn't load the ${next} messages:`, e)
+	);
 }
 
 /**

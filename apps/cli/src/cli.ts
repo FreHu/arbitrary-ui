@@ -17,6 +17,7 @@ import { exportWithEmbeds } from './embedded-files';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
 import { searchFile, selectFile } from './query-file';
+import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
@@ -237,6 +238,7 @@ async function reportCommand(args: string[]) {
 	const { values, positionals } = parse(args, PAGE_FLAGS);
 	const path = oneFile('report', positionals);
 	const options = pageOptions(values);
+	await loadLanguage(options.language);
 	useLanguage(options.language);
 	const { doc, warnings } = await exportWithEmbeds(path, options);
 	warn(warnings);
@@ -265,6 +267,7 @@ async function exprCommand(args: string[]) {
 	const [file, formula] = positionals;
 	const path = resolve(file);
 	const options = pageOptions(values);
+	await loadLanguage(options.language);
 	useLanguage(options.language);
 	const { doc, warnings } = await exportWithEmbeds(path, options);
 	warn(warnings);
@@ -342,6 +345,7 @@ async function diffCommand(args: string[]) {
 	if (positionals.length < 2)
 		throw new Error(`diff takes two data files.\n\n${commandHelp('diff')}`);
 	const language = values.lang ?? systemLanguage();
+	await loadLanguage(language);
 	useLanguage(language);
 	const { text, warnings } = await diffFiles(
 		positionals.map((p) => resolve(p)),

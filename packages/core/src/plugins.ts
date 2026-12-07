@@ -1,5 +1,5 @@
 import type { Extension, HtmlExtension } from 'micromark-util-types';
-import { addMessages } from './i18n/messages';
+import { addMessages, type PluginMessages } from './i18n/messages';
 import { bomEncoding } from './input/bom';
 import { folderPrefix } from './infer/guards';
 import type { FieldOptions, AuiOptions } from './infer/aui';
@@ -214,9 +214,10 @@ export interface Plugin {
 	files?: FileType[];
 	/**
 	 * Holds its words, by language (`en`, `cs`…), each key starting with its name (`music.play`). English
-	 * has every one; another language's missing ones show in English.
+	 * has every one and is given whole; another language comes as a loader, run when the UI first
+	 * needs it, and its missing ones show in English.
 	 */
-	messages?: Record<string, Record<string, string>>;
+	messages?: PluginMessages;
 	// Each plugin's own model type: the viewer hands it back to the plugin's component unread.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	views?: PluginView<any>[];

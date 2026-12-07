@@ -173,6 +173,9 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 
 A plugin's catalogs live in its package, every key under its name (`music.play`). They are typed by its own generated `message-args.ts`. `npm run i18n` writes every package's.
 
+- **English is loaded with the plugin.** Every other language is a loader, run when the UI first needs that language: `pluginWords` in its `i18n/index.ts` takes both from `import.meta.glob`.
+- **A host that can wait loads the language first** (`loadLanguage`, `@arbitrary-ui/core/i18n/index`), so it doesn't draw in English and then switch. `useLanguage` starts the load too, and the words follow once it ends.
+
 ## Backlog
 
 These are what someone writing a plugin would still trip on, most likely first.

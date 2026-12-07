@@ -5,7 +5,7 @@ import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
-import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
+import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	parseAui,
 	readAui,
@@ -344,6 +344,8 @@ export async function exportFile(
 	path: string,
 	o: ExportOptions
 ): Promise<Exported> {
+	// The page carries its language's words alone: they must have loaded.
+	await loadLanguage(o.language);
 	const read = await readDocument(path, o, o.locale ?? o.language);
 	const { name, dir, parsed, auiOptions, schemaOptions, schema, schemaRefs } =
 		read;

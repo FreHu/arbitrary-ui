@@ -1,6 +1,7 @@
 // Runs "Make JSON Schema from the Data": writes `<name>.schema.json` beside a data file, the schema the
 // command line's `infer-schema` writes, and opens it. The preview reads it as the data's schema at
 // once and flags the values it leaves out; the message names the first of them.
+import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
@@ -55,6 +56,7 @@ export async function writeDataSchema(uri: vscode.Uri) {
 		if (answer !== replace) return;
 	}
 	// What the schema expects at a value is told in the reader's language.
+	await loadLanguage(vscode.env.language);
 	useLanguage(vscode.env.language);
 	let made: ReturnType<typeof schemaFile>;
 	// A data file deleted since the click, or one that doesn't read as its format.

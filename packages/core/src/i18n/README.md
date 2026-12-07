@@ -29,7 +29,7 @@ To ship German with the app, for example:
 
 1. Add `de.yaml` beside `cs.yaml`, here and beside each plugin's `cs.yaml`.
 2. Run `npm run i18n`. It writes a `de.json` beside each `de.yaml`.
-3. Import that `de.json` into `BUNDLED` in [index.ts](index.ts), and into each plugin's `messages` (its `i18n/index.ts`).
+3. Nothing to import: [index.ts](index.ts) and each plugin's `i18n/index.ts` find every JSON catalog beside them. A language other than English loads when a reader first picks it, so a reader downloads only theirs.
 4. For the VS Code extension, word its menus and settings in `apps/vscode/package.nls.de.json`, beside `package.nls.cs.json`.
 5. Word the extension's messages in `apps/vscode/l10n/bundle.l10n.de.json`.
 

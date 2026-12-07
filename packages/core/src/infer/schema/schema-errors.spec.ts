@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { loadLanguage } from '../../i18n/index';
 import { listOf, t, useLanguage } from '../../i18n/language.svelte';
 import { schemaErrorText } from './schema-errors';
 import { validate } from './validate';
@@ -75,7 +76,8 @@ describe('schemaErrorText', () => {
 		);
 	});
 
-	it('in Czech, with its plurals and quotation marks', () => {
+	it('in Czech, with its plurals and quotation marks', async () => {
+		await loadLanguage('cs');
 		useLanguage('cs');
 		expect(
 			textsOf(

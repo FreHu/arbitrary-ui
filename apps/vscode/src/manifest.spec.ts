@@ -3,7 +3,7 @@
 // says nothing when they part: a menu item does nothing, a setting is ignored.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUNDLED, SOURCE } from '@arbitrary-ui/core/i18n/index';
+import { LANGUAGES, SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
 import { isAuiFile, isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
@@ -171,7 +171,7 @@ describe('package.nls files', () => {
 
 		it("are one per language the viewer's words come in", () => {
 			expect(Object.keys(nls).sort()).toEqual(
-				Object.keys(BUNDLED)
+				[...LANGUAGES]
 					.map((l) =>
 						l === SOURCE ? 'package.nls.json' : `package.nls.${l}.json`
 					)
@@ -223,7 +223,7 @@ describe("the host's messages", () => {
 		it("are one bundle per language the viewer's words come in", () => {
 			expect(manifest.l10n).toBe('./l10n');
 			expect(Object.keys(bundles).sort()).toEqual(
-				Object.keys(BUNDLED)
+				[...LANGUAGES]
 					.map((l) =>
 						l === SOURCE ? 'bundle.l10n.json' : `bundle.l10n.${l}.json`
 					)

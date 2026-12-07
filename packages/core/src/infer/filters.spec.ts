@@ -16,6 +16,7 @@ import {
 	type ColumnFilter
 } from './filters';
 import { parseAui, type FilterOption } from './aui';
+import { loadLanguage } from '../i18n/index';
 import { useLanguage } from '../i18n/language.svelte';
 import { keysOf as keys, raws, rowsOf } from './infer-testing';
 import type { ColumnKind, ValueText } from './table';
@@ -409,13 +410,14 @@ describe('column filters', () => {
 			)
 		).toBe('all but 3 values');
 	});
-	it('joins names and terms the way the UI language does', () => {
+	it('joins names and terms the way the UI language does', async () => {
 		const contains = {
 			kind: 'match' as const,
 			terms: ['ann', 'bob'],
 			exact: false
 		};
 		expect(describeFilter(contains, n, d)).toBe('contains ann or bob');
+		await loadLanguage('cs');
 		useLanguage('cs');
 		try {
 			expect(

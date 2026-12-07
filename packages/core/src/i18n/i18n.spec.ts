@@ -1,12 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { catalogSpecs } from './catalog-testing';
 import { catalogFromYaml } from './catalog-yaml';
 import { argumentKinds } from './arguments';
 import {
 	BUNDLED,
 	fallbackChain,
+	loadLanguage,
 	resolvedCatalog,
 	resolvedLanguage,
+	addMessages,
 	SOURCE,
 	translator,
 	withSourceArguments,
@@ -57,6 +59,7 @@ describe('reading a catalog source', () => {
 });
 
 describe('translator', () => {
+	beforeAll(() => loadLanguage('cs'));
 	it('falls back from a region to its language, then to English', () => {
 		expect(fallbackChain('cs-CZ')).toEqual(['cs-CZ', 'cs', 'en']);
 		expect(fallbackChain('en-GB')).toEqual(['en-GB', 'en']);
@@ -138,6 +141,40 @@ const catalogMessage = (
 	fallbackChain(locale)
 		.flatMap((l) => [extra[l]?.[key], BUNDLED[l]?.[key]])
 		.find((m) => m !== undefined);
+
+describe('loading a language', () => {
+	const say = (locale: string, key: string) =>
+		(translator(locale) as (k: string) => string)(key);
+
+	it('shows English until the language has loaded, then its own words', async () => {
+		expect(say('uk', 'common.copy')).toBe('Copy');
+		await loadLanguage('uk-UA');
+		expect(say('uk', 'common.copy')).toBe('Копіювати');
+	});
+	it('loads a plugin’s words with the language, and those of a plugin added later at once', async () => {
+		addMessages('early', {
+			en: { 'early.hi': 'Hi' },
+			sk: () => Promise.resolve({ 'early.hi': 'Ahoj' })
+		});
+		expect(say('sk', 'early.hi')).toBe('Hi');
+		await loadLanguage('sk');
+		expect(say('sk', 'early.hi')).toBe('Ahoj');
+		expect(say('sk', 'common.copy')).toBe('Kopírovať');
+		addMessages('late', {
+			en: { 'late.hi': 'Hi' },
+			sk: () => Promise.resolve({ 'late.hi': 'Servus' })
+		});
+		await expect.poll(() => say('sk', 'late.hi')).toBe('Servus');
+	});
+	it('refuses a plugin’s loaded message that isn’t its own', async () => {
+		addMessages('sly', {
+			en: { 'sly.hi': 'Hi' },
+			cs: () => Promise.resolve({ 'table.range': 'Mine' })
+		});
+		await expect(loadLanguage('cs')).resolves.toBeUndefined();
+		expect(BUNDLED.cs?.['table.range']).not.toBe('Mine');
+	});
+});
 
 describe('the language the words are actually in', () => {
 	it('follows the fallback chain to a catalog, and English when none has one', () => {

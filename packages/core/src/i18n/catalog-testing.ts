@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { argumentKinds, messageArgsModule } from './arguments';
 import { catalogFromYaml } from './catalog-yaml';
 import { SOURCE } from './index';
+import type { PluginMessages } from './messages';
 
 const CHECK_TRANSLATIONS = import.meta.env.VITE_CHECK_TRANSLATIONS === '1';
 
@@ -59,14 +60,18 @@ export function catalogSpecs(files: Record<string, string>) {
 export function pluginCatalogSpecs(
 	name: string,
 	files: Record<string, string>,
-	messages: Record<string, Record<string, string>>
+	messages: PluginMessages
 ) {
 	catalogSpecs(files);
 	describe(`${name}'s catalogs`, () => {
-		it(`every key is under ${name}.`, () => {
-			for (const catalog of Object.values(messages))
+		it(`every key is under ${name}., in every language, loaded or not`, async () => {
+			expect(Object.keys(messages)).toContain(SOURCE);
+			for (const m of Object.values(messages)) {
+				const catalog = typeof m === 'function' ? await m() : m;
+				expect(Object.keys(catalog).length).toBeGreaterThan(0);
 				for (const key of Object.keys(catalog))
 					expect(key.startsWith(`${name}.`), key).toBe(true);
+			}
 		});
 	});
 }

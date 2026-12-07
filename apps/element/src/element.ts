@@ -1,6 +1,7 @@
 // Defines <arbitrary-ui>: the viewer as a tag for someone else's page (docs/embedding.md). A host like the
 // others, around mountViewer, in a shadow root: the page's styles don't reach the viewer, and the
 // viewer's reset and theme don't reach the page.
+import { languageReady, loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
 	mergeAui,
@@ -158,6 +159,8 @@ export class ArbitraryUiElement extends HTMLElement {
 	#page: HTMLDivElement;
 	#viewer: ReturnType<typeof mountViewer> | undefined;
 	#queued = false;
+	/** Remembers the language the first render waited for, so a failed load doesn't wait again. */
+	#waitedFor: string | undefined;
 
 	#localFile: LocalFile | undefined;
 
@@ -412,6 +415,17 @@ export class ArbitraryUiElement extends HTMLElement {
 			else this.#checked = { key, check: undefined };
 		}
 		const doc = this.#doc();
+		// The first render waits for the page's language once, so the tag doesn't show English first.
+		const { language } = doc;
+		if (
+			!this.#viewer
+			&& !languageReady(language)
+			&& this.#waitedFor !== language
+		) {
+			this.#waitedFor = language;
+			inBackground(loadLanguage(language).finally(() => this.#changed()));
+			return;
+		}
 		if (this.#viewer) return this.#viewer.update(doc);
 		this.#viewer = mountViewer(this.#page, doc, {
 			showInSource: (range, path) =>

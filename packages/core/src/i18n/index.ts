@@ -1,9 +1,6 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import { argumentsOf } from './arguments';
-import cs from './cs.json';
 import en from './en.json';
-import sk from './sk.json';
-import uk from './uk.json';
 import type { MessageArgs } from './message-args';
 import { joinMessages, SOURCE } from './messages';
 
@@ -16,12 +13,20 @@ export type MessageKey = keyof typeof en;
 export type Catalog = Partial<Record<MessageKey, string>>;
 
 export { addMessages, SOURCE } from './messages';
-export const BUNDLED: Record<string, Catalog> = {
-	en,
-	cs,
-	sk,
-	uk
-};
+
+/**
+ * Loads each other language's catalog when the UI first needs it (loadLanguage): a reader
+ * downloads only theirs. A build of one file (the VS Code preview, the command line) inlines them.
+ */
+const loaders = catalogsByLanguage(
+	import.meta.glob<Catalog>(['./*.json', '!./en.json'], { import: 'default' })
+);
+
+/** Lists the languages the UI ships in, loaded or not. */
+export const LANGUAGES: readonly string[] = [SOURCE, ...Object.keys(loaders)];
+
+/** Holds the catalogs loaded so far, the plugins' messages joined in: English from the start. */
+export const BUNDLED: Record<string, Catalog> = { en };
 
 /** Gives what a message of a catalog takes, by its `message-args.ts`: nothing, or each of its arguments. */
 export type ValuesIn<Args, K extends keyof Args> = [Args[K]] extends [never]
@@ -45,18 +50,19 @@ export type Translate = <K extends MessageKey>(
 ) => string;
 
 /**
- * Groups a plugin's catalogs by language, from its `i18n/` folder's JSON as
- * `import.meta.glob('./*.json', { eager: true, import: 'default' })` gives them: `./cs.json` is `cs`.
+ * Groups an `i18n/` folder's catalogs by language, as `import.meta.glob('./*.json', …)` gives them,
+ * loaded or as loaders: `./cs.json` is `cs`.
  */
-export const catalogsByLanguage = (
-	files: Record<string, Record<string, string>>
-): Record<string, Record<string, string>> =>
-	Object.fromEntries(
+export function catalogsByLanguage<T>(
+	files: Record<string, T>
+): Record<string, T> {
+	return Object.fromEntries(
 		Object.entries(files).map(([path, catalog]) => [
 			path.replace(/^.*\/|\.json$/g, ''),
 			catalog
 		])
 	);
+}
 
 /** Gives `t` for a plugin's messages, by its own `message-args.ts` (see translateFor). */
 export type TranslateFor<Args> = <K extends keyof Args & string>(
@@ -64,12 +70,98 @@ export type TranslateFor<Args> = <K extends keyof Args & string>(
 	...values: ValuesIn<Args, K>
 ) => string;
 
+/** Holds the plugins' loaders for each language, run along with its catalog's. */
+const pluginLoaders: Record<string, (() => Promise<Catalog>)[]> = {};
+
+/** Holds each language's load, once started: it runs once, and a plugin added later chains onto it. */
+const loads = new Map<string, Promise<void>>();
+
+const listeners = new Set<() => void>();
+
+/** Calls `listener` whenever catalogs finish loading, so a translator made before can be made again. */
+export function onCatalogsLoaded(listener: () => void): () => void {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+}
+
+/**
+ * Lays catalogs into `locale`'s, in place: translators made before read the same object. One that
+ * loaded later tells the listeners: a translator made before it fell back past this language.
+ */
+function joinLoaded(
+	locale: string,
+	catalogs: (Catalog | undefined)[],
+	late = true
+) {
+	const found = catalogs.filter((c) => c !== undefined);
+	if (found.length === 0) return;
+	Object.assign((BUNDLED[locale] ??= {}), ...found);
+	if (late) for (const listener of listeners) listener();
+}
+
+/** Loads one language's catalog and its plugins' messages, once. */
+function loadOne(locale: string): Promise<void> {
+	let load = loads.get(locale);
+	if (!load) {
+		const own = loaders[locale];
+		const plugins = pluginLoaders[locale] ?? [];
+		load =
+			own || plugins.length
+				? Promise.all([own?.(), ...plugins.map((l) => l())]).then(
+						(c) => joinLoaded(locale, c),
+						(e: unknown) => {
+							// Offline before the language was ever fetched, say: the next call tries again.
+							loads.delete(locale);
+							throw e;
+						}
+					)
+				: Promise.resolve();
+		loads.set(locale, load);
+	}
+	return load;
+}
+
+/** Holds the languages whose load has ended. */
+const ready = new Set<string>([SOURCE]);
+
+/**
+ * Loads the catalogs `locale` reads (`cs-CZ`: cs-CZ, cs; English is always there). A host waits for it
+ * before its first render in that language; useLanguage starts it too, and the words follow once it ends.
+ */
+export async function loadLanguage(locale: string): Promise<void> {
+	await Promise.all(
+		fallbackChain(locale).map((l) => loadOne(l).then(() => ready.add(l)))
+	);
+}
+
+/** Says whether `locale`'s words are there to show, so a host can render without waiting. */
+export const languageReady = (locale: string) =>
+	fallbackChain(locale).every((l) => ready.has(l) || !LANGUAGES.includes(l));
+
 // Joins the plugins' messages (i18n/messages.ts), by language, to the bundled catalogs: those installed
-// before this module loaded at once, each later one as it installs. In place: translators made
-// before read the same catalogs.
+// before this module loaded at once, each later one as it installs. English is given whole; another
+// language loads with its catalog, or at once when that has already loaded.
 joinMessages((messages) => {
-	for (const [locale, catalog] of Object.entries(messages))
-		Object.assign((BUNDLED[locale] ??= {}), catalog);
+	for (const [locale, m] of Object.entries(messages)) {
+		if (typeof m !== 'function') {
+			joinLoaded(locale, [m], false);
+			continue;
+		}
+		const load = m;
+		(pluginLoaders[locale] ??= []).push(load);
+		const started = loads.get(locale);
+		if (started)
+			loads.set(
+				locale,
+				started
+					.then(() => load())
+					.then((c) => joinLoaded(locale, [c]))
+					// Nothing waits on a plugin added after its language loaded: its words stay English.
+					.catch((e: unknown) =>
+						console.warn(`Couldn't load the ${locale} messages:`, e)
+					)
+			);
+	}
 });
 
 /**
@@ -127,7 +219,10 @@ const catalogsFor = (locale: string, extra: Record<string, Catalog>) =>
 const messageFrom = (catalogs: Catalog[], key: MessageKey): string =>
 	catalogs.find((c) => c[key] !== undefined)?.[key] ?? key;
 
-/** Gathers every message as `locale` reads it into one catalog: for a page that carries one language only. */
+/**
+ * Gathers every message as `locale` reads it into one catalog: for a page that carries one language
+ * only. Wait for loadLanguage(locale) first, or the messages come out English.
+ */
 export function resolvedCatalog(
 	locale: string,
 	extra: Record<string, Catalog> = {}
@@ -152,8 +247,12 @@ export function resolvedLanguage(
 ): string {
 	const chain = fallbackChain(locale);
 	return (
-		chain.find((l) => extra[l] !== undefined || BUNDLED[l] !== undefined)
-		?? SOURCE
+		chain.find(
+			(l) =>
+				extra[l] !== undefined
+				|| BUNDLED[l] !== undefined
+				|| LANGUAGES.includes(l)
+		) ?? SOURCE
 	);
 }
 

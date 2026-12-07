@@ -1,5 +1,5 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
+import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	canCopyWithAddedFields,
 	copyWithAddedFields
@@ -143,6 +143,8 @@ export class Exporting {
 	async #page() {
 		const d = this.#doc();
 		const language = d.settings.language;
+		// The page carries its language's words alone: they must have loaded.
+		await loadLanguage(language);
 		const { value, auiOptions } = d.work;
 		const query = selectQuery(auiOptions, value instanceof MarkdownDoc);
 		const found = query ? await selectOnce(value, query) : undefined;

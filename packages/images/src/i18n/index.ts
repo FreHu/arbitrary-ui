@@ -3,5 +3,11 @@ import type { MessageArgs } from './message-args';
 
 /** Provides images' words in the UI's language (`images.gallery.count`), and its catalogs, which installing it joins to the app's. */
 export const { t, messages } = pluginWords<MessageArgs>(
-	import.meta.glob('./*.json', { eager: true, import: 'default' })
+	import.meta.glob<Record<string, string>>('./en.json', {
+		eager: true,
+		import: 'default'
+	}),
+	import.meta.glob<Record<string, string>>(['./*.json', '!./en.json'], {
+		import: 'default'
+	})
 );
