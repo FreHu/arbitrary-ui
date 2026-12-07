@@ -6,7 +6,6 @@ import {
 	columnLetter,
 	columnNames,
 	dateParts,
-	groupedHeader,
 	jsonCell,
 	sheetTables
 } from './document';
@@ -39,53 +38,6 @@ describe('sheetTables', () => {
 				formats: { Customer: [null, null], Total: ['#,##0.00', '#,##0.00'] }
 			}
 		]);
-	});
-
-	it('reads a header two rows deep as one: each group before its own name', () => {
-		const [t] = sheetTables([
-			{
-				name: 'Revenue',
-				rows: [
-					[null, 2025, null, 2026, null],
-					['Region', 'H1', 'H2', 'H1', 'H2'],
-					['North', 62000, 65500, 74250, 81750]
-				],
-				formats: []
-			}
-		]);
-		expect(t.columns).toEqual([
-			'Region',
-			'2025 H1',
-			'2025 H2',
-			'2026 H1',
-			'2026 H2'
-		]);
-		expect(t.records).toEqual([
-			{
-				Region: 'North',
-				'2025 H1': 62000,
-				'2025 H2': 65500,
-				'2026 H1': 74250,
-				'2026 H2': 81750
-			}
-		]);
-	});
-});
-
-describe('groupedHeader', () => {
-	it('takes no title for a group, and no first row of data for names', () => {
-		// A title sits in the first cell.
-		expect(
-			groupedHeader(['Sales report', null, null], ['Region', 'Jan', 'Feb'])
-		).toBeUndefined();
-		// Below the groups, numbers: data, not names.
-		expect(
-			groupedHeader([null, 'Q1', null, 'Q2', null], ['North', 1, 2, 3, 4])
-		).toBeUndefined();
-		// A group over one column is no merged group.
-		expect(
-			groupedHeader([null, 'A', 'B'], ['Region', 'x', 'y'])
-		).toBeUndefined();
 	});
 });
 

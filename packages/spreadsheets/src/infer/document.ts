@@ -22,9 +22,8 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 			row.some((v) => v !== null) ? [i] : []
 		);
 		if (filled.length === 0) return [];
-		const twoRows = groupedHeader(sheet.rows[filled[0]], sheet.rows[filled[1]]);
-		const [header, ...body] = twoRows ? filled.slice(1) : filled;
-		const columns = columnNames(twoRows ?? sheet.rows[header]);
+		const [header, ...body] = filled;
+		const columns = columnNames(sheet.rows[header]);
 		const formats: SheetTable['formats'] = Object.fromEntries(
 			columns.map((c) => [c, []])
 		);
@@ -40,38 +39,6 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 		});
 		return [{ name: sheet.name, columns, records, formats }];
 	});
-}
-
-/**
- * Reads a header two rows deep, as a cross-tab or a pivot table writes it: groups on top, each over
- * its first column and merged across the rest (`2025` over B and C), and every column named below
- * (`Region`, `H1`, `H2`, `H1`, `H2`). Gives each column's heading, the group before its own name
- * (`2025 H1`, `2025 H2`); undefined for anything else. The top row starts empty, so a title above a
- * table (in its first cell) isn't taken for a group, and the row below is all text, so a first row
- * of data isn't either.
- */
-export function groupedHeader(
-	top: readonly CellValue[] | undefined,
-	below: readonly CellValue[] | undefined
-): CellValue[] | undefined {
-	if (!top || !below || top[0] != null) return undefined;
-	const groups = top.flatMap((v, i) => (v === null ? [] : [i]));
-	if (groups.length < 2) return undefined;
-	const width = Math.max(top.length, below.length);
-	const named = (i: number) => below[i] !== null && below[i] !== undefined;
-	if (!below.every((v) => v === null || typeof v === 'string'))
-		return undefined;
-	// Each group spans at least two named columns, as a merged cell over them does.
-	const spans = groups.map((g, k) => (groups[k + 1] ?? width) - g);
-	if (spans.some((s) => s < 2)) return undefined;
-	const out: CellValue[] = [];
-	let group: string | undefined;
-	for (let i = 0; i < width; i++) {
-		if (top[i] != null) group = String(cellText(top[i]!)).trim();
-		const own = named(i) ? String(below[i]).trim() : '';
-		out.push(group && own ? `${group} ${own}` : own || group || null);
-	}
-	return out;
 }
 
 /** Builds the document a workbook opens as: each sheet's records under its name, in the workbook's order. */
