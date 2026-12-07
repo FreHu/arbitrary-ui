@@ -160,18 +160,20 @@ export const pngItem = (
 	png: () => Promise<Blob>,
 	file: string,
 	near: HTMLElement | undefined
-): MenuItem =>
-	takeAlong(
+): MenuItem => {
+	const save = () =>
+		inBackground(
+			png().then((b) => downloadFile(`${file}.png`, b, 'image/png')),
+			near
+		);
+	return takeAlong(
 		t('chart.image'),
 		() => {
-			copyImage(png(), near);
+			copyImage(png(), near, save);
 		},
-		() =>
-			inBackground(
-				png().then((b) => downloadFile(`${file}.png`, b, 'image/png')),
-				near
-			)
+		save
 	);
+};
 
 /**
  * Builds the menu lines that take a chart along as an image, PNG and SVG; none for a chart drawn without

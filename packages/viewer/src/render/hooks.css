@@ -37,6 +37,10 @@
 		font-size: var(--text-sm);
 		line-height: var(--text-sm--line-height);
 		box-shadow: var(--shadow-lg);
+		/* The button that does what the message offers (toast.ts's action). */
+		.au-toast-action {
+			margin-inline-start: 0.5rem;
+		}
 		/* In the tone of what it says, as a banner is: a warning, a failure. The tint over the surface,
 		   which stays opaque over what the toast covers. */
 		&.warn {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { copyFormats, copyText, fillCopy } from './clipboard';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { copyFormats, copyImage, copyText, fillCopy } from './clipboard';
 import { watchCopies } from './clipboard-testing';
 import './layout.css';
 
@@ -69,5 +70,61 @@ describe('copying', () => {
 			.poll(() => root.querySelector('[role="status"]')?.textContent)
 			.toMatch(/^Couldn't copy/);
 		expect(toasts()[0].matches(':popover-open')).toBe(true);
+	});
+});
+
+describe('copying an image', () => {
+	const png = () => Promise.resolve(new Blob(['x'], { type: 'image/png' }));
+	const toastText = () => toasts()[0]?.querySelector('span')?.textContent;
+
+	/** Refuses every clipboard write as the browser does, with the page focused or not and the permission as given. */
+	function refuse(focused: boolean, permission: PermissionState = 'prompt') {
+		vi.spyOn(navigator.clipboard, 'write').mockRejectedValue(
+			new DOMException('Write permission denied.', 'NotAllowedError')
+		);
+		vi.spyOn(document, 'hasFocus').mockReturnValue(focused);
+		vi.spyOn(navigator.permissions, 'query').mockResolvedValue({
+			state: permission
+		} as PermissionStatus);
+	}
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+		for (const el of toasts()) el.remove();
+		delete (document as { permissionsPolicy?: unknown }).permissionsPolicy;
+	});
+
+	it('asks for a click into the page when it had lost focus', async () => {
+		refuse(false);
+		const save = vi.fn();
+		await copyImage(png(), undefined, save);
+		await expect.poll(toastText).toBe(t('common.copyFailed'));
+		expect(toasts()[0].querySelector('button')).toBeNull();
+	});
+
+	it('offers a download where the page refuses though focused, as a VS Code webview does', async () => {
+		refuse(true);
+		const save = vi.fn();
+		await copyImage(png(), undefined, save);
+		await expect.poll(toastText).toBe(t('common.copyImageRefused'));
+		await page.getByRole('button', { name: t('common.downloadImage') }).click();
+		expect(save).toHaveBeenCalledOnce();
+		expect(toasts()).toHaveLength(0);
+	});
+
+	it('offers a download where the permission is denied, focused or not', async () => {
+		refuse(false, 'denied');
+		await copyImage(png(), undefined, vi.fn());
+		await expect.poll(toastText).toBe(t('common.copyImageRefused'));
+	});
+
+	it('offers a download in a frame whose policy leaves clipboard writes out', async () => {
+		refuse(false);
+		Object.defineProperty(document, 'permissionsPolicy', {
+			configurable: true,
+			value: { allowsFeature: (f: string) => f !== 'clipboard-write' }
+		});
+		await copyImage(png(), undefined, vi.fn());
+		await expect.poll(toastText).toBe(t('common.copyImageRefused'));
 	});
 });

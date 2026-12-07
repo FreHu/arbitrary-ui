@@ -69,15 +69,58 @@ export async function copyFormats(copied: Copied, near?: Element | null) {
 export const copyText = (text: string, near?: Element | null) =>
 	copyFormats({ text }, near);
 
+/** Reads the page's permissions policy, under its current name or its old one; Chromium has it, Firefox and Safari don't. */
+type Policy = { allowsFeature(feature: string): boolean };
+const policyOf = (d: Document) =>
+	(d as { permissionsPolicy?: Policy; featurePolicy?: Policy })
+		.permissionsPolicy ?? (d as { featurePolicy?: Policy }).featurePolicy;
+
+/**
+ * Tells whether the page may never write to the clipboard, so trying again can't help: it has no
+ * clipboard API, a frame's policy leaves `clipboard-write` out, the permission is denied, or the
+ * browser refused (`e`) while the page had focus (a VS Code webview). False when the page had lost
+ * focus, which a click into it fixes, or when `e` isn't the browser's refusal (the image failed).
+ */
+export async function clipboardRefused(e: unknown): Promise<boolean> {
+	if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined')
+		return true;
+	if (policyOf(document)?.allowsFeature('clipboard-write') === false)
+		return true;
+	if (!(e instanceof DOMException)) return false;
+	// Not allowed is also what a page without focus gets; any other refusal (security, an image
+	// type the clipboard doesn't take) is the page's for good.
+	if (e.name !== 'NotAllowedError') return true;
+	try {
+		const p = await navigator.permissions?.query({
+			name: 'clipboard-write' as PermissionName
+		});
+		if (p?.state === 'denied') return true;
+	} catch {
+		// Firefox and Safari don't know the permission's name; focus decides.
+	}
+	return document.hasFocus();
+}
+
 /**
  * Copies a PNG, or says it couldn't. Only the clipboard API takes an image, and only it waits for one
  * still being drawn: the promise itself, so Safari keeps the click's permission while the image is made.
+ * Where the page never allows it (clipboardRefused), the message offers to download it instead (`save`).
  */
-export async function copyImage(png: Promise<Blob>, near?: Element | null) {
+export async function copyImage(
+	png: Promise<Blob>,
+	near: Element | null | undefined,
+	save: () => void
+) {
 	try {
 		if (!navigator.clipboard?.write) throw new Error('No clipboard API');
 		await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-	} catch {
-		toast(t('common.copyFailed'), near, { tone: 'error' });
+	} catch (e) {
+		if (await clipboardRefused(e))
+			toast(t('common.copyImageRefused'), near, {
+				tone: 'warn',
+				ms: 10000,
+				action: { label: t('common.downloadImage'), run: save }
+			});
+		else toast(t('common.copyFailed'), near, { tone: 'error' });
 	}
 }
