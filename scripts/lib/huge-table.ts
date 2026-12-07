@@ -20,10 +20,14 @@ export const repeatOrders = (base: Record<string, unknown>[], n: number) =>
 /** Holds the files the large-table scripts write: big tables, heap snapshots. */
 export const MILLION_DIR = join(tmpdir(), 'arbitrary-ui-million');
 
-/** Writes `n` orders as a JSON or CSV file in MILLION_DIR, returning its path. */
-export function writeOrdersFile(n: number, format: 'json' | 'csv' = 'json') {
-	mkdirSync(MILLION_DIR, { recursive: true });
-	const file = join(MILLION_DIR, `orders-${n}.${format}`);
+/** Writes `n` orders as a JSON or CSV file in `dir` (MILLION_DIR unless given), returning its path. */
+export function writeOrdersFile(
+	n: number,
+	format: 'json' | 'csv' = 'json',
+	dir = MILLION_DIR
+) {
+	mkdirSync(dir, { recursive: true });
+	const file = join(dir, `orders-${n}.${format}`);
 	const rows = repeatOrders(loadHugeOrders(), n);
 	writeFileSync(
 		file,

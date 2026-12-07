@@ -38,6 +38,7 @@
 		"audit": "node scripts/audit.ts",
 		"format": "prettier --write --cache .",
 		"examples": "node scripts/generate-examples.ts",
+		"big-orders": "node scripts/big-orders.ts",
 		"screenshots": "node --no-warnings scripts/screenshots.ts",
 		"i18n": "node scripts/i18n.ts",
 		"aui-options": "node scripts/aui-schema.ts",

@@ -37,6 +37,7 @@ An agent reads the same data through the `svelte-devtools` MCP server and `scrip
 | `npm run audit`            | npm audit, less the advisories `audit-reviewed.json` lists. See below                                                |
 | `npm run format`           | prettier --write over everything                                                                                     |
 | `npm run examples`         | Rewrites the generated examples                                                                                      |
+| `npm run big-orders`       | Writes a million orders (or `-- 300k`) as JSON and CSV into `.scratch/big-orders/`, with the link that opens each    |
 | `npm run i18n`             | Writes the UI catalogs' JSON from their YAML                                                                         |
 | `npm run build`            | The web app, into `apps/web/build/`                                                                                  |
 

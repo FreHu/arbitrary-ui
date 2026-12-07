@@ -94,6 +94,7 @@ npm run dev:phone                  # dev server on 127.0.0.1, for scripts/phone.
 npm run build:cli                  # apps/cli/build/cli.mjs
 npm run build:element              # apps/element/build/arbitrary-ui.js, the <arbitrary-ui> tag
 npm run examples                   # rewrite generated examples, incl. the gitignored huge one
+npm run big-orders                 # 1M orders (or `-- 300k`) as JSON + CSV in .scratch/big-orders/, with the link that opens each
 npm run i18n                       # write the UI catalogs' JSON from their YAML
 npm run aui-options                # write docs/aui-options.csv, every option of the aui file, from their definitions
 ```
