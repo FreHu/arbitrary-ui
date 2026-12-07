@@ -10,6 +10,7 @@ import {
 	writeFiles
 } from '#web/workspace/opfs-testing.ts';
 import { decks } from '#web/workspace/test-plugin.ts';
+import { handOver, takeHandedOver } from '#web/workspace/handover.ts';
 import { EditorView } from '@codemirror/view';
 import Page from './+page.svelte';
 import { deleteAsk } from './ask-delete.svelte';
@@ -426,6 +427,18 @@ describe('an empty file', { timeout: 60_000 }, () => {
 	});
 });
 
+/** Waits until `orders.json` (`Vienna` among its values) shows and the home page remembers `names`. */
+async function expectRemembered(names: string[], message: string) {
+	await expect.element(page.getByText('Vienna', { exact: true })).toBeVisible();
+	// Each wait shorter than the test, so a step that never happens names itself.
+	await expect
+		.poll(async () => (await listEntries()).map((e) => e.name), {
+			timeout: 5000,
+			message
+		})
+		.toEqual(names);
+}
+
 describe('files the system opens with the installed app', () => {
 	it('opens each launch’s file, the first and one sent later, remembered as a file picked is', async () => {
 		const dir = await freshFolder('launch-spec');
@@ -451,16 +464,10 @@ describe('files the system opens with the installed app', () => {
 			await expect.poll(() => consumer).toBeTruthy();
 			// A folder can't come this way from the system; one that did is left out.
 			consumer!({ files: [orders, dir] });
-			await expect
-				.element(page.getByText('Vienna', { exact: true }))
-				.toBeVisible();
-			// Each wait shorter than the test, so a step that never happens names itself.
-			await expect
-				.poll(async () => (await listEntries()).map((e) => e.name), {
-					timeout: 5000,
-					message: 'the launched file is remembered on the home page'
-				})
-				.toEqual(['orders.json']);
+			await expectRemembered(
+				['orders.json'],
+				'the launched file is remembered on the home page'
+			);
 			// Opened again while the app is open: the same window takes it.
 			consumer!({ files: [people] });
 			await expect
@@ -470,6 +477,38 @@ describe('files the system opens with the installed app', () => {
 		} finally {
 			Reflect.deleteProperty(window, 'launchQueue');
 		}
+	});
+});
+
+describe('files handed over from the landing page', () => {
+	it('opens a picked file, remembered as a file picked here is', async () => {
+		const dir = await freshFolder('handover-spec');
+		const orders = await writeFile(
+			dir,
+			'orders.json',
+			'[{"id":1,"city":"Brno"},{"id":2,"city":"Vienna"}]'
+		);
+		handOver({
+			kind: 'handles',
+			handles: [Promise.resolve(orders)],
+			files: [await orders.getFile()]
+		});
+		await openApp();
+		await expectRemembered(
+			['orders.json'],
+			'the handed-over file is remembered on the home page'
+		);
+		// Taken once: the app opened again starts on its home page.
+		expect(takeHandedOver()).toBeUndefined();
+	});
+
+	it('opens a file the browser only lets it read', async () => {
+		handOver({
+			kind: 'files',
+			files: [new File(['name,age\nAnn,41\n'], 'people.csv')]
+		});
+		await openApp();
+		await expect.element(page.getByText('Ann', { exact: true })).toBeVisible();
 	});
 });
 

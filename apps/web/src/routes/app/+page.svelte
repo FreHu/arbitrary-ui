@@ -114,7 +114,6 @@
 	import {
 		Workspace,
 		isCurrent,
-		supported,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
 	import {
@@ -124,6 +123,8 @@
 		takeDrop,
 		type Drop
 	} from '#web/workspace/drop.ts';
+	import { supported, takeHandedOver } from '#web/workspace/handover.ts';
+	import FileDropTarget from '#web/FileDropTarget.svelte';
 	import {
 		DEFAULT_ROWS,
 		DEFAULT_SPLIT,
@@ -439,6 +440,9 @@
 		inBackground(
 			(async () => {
 				await ws.init();
+				// Files picked or dropped on the landing page open as dropped here; the visit is on the home page.
+				const handed = takeHandedOver();
+				if (handed) await openDropped(handed);
 				// The reader may have opened something while the folders were listing: keep it.
 				const { linkedFile } = start;
 				const waiting =
@@ -489,7 +493,6 @@
 		if (e) await od.openExample(e);
 	}
 
-	let dropping = $state(false);
 	let fileInput: HTMLInputElement;
 
 	/**
@@ -617,8 +620,6 @@
 		}
 		if (!inFiles) folders.showHome();
 	}
-
-	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
 	/** Source code shows as its text: the editor neither colors it as data nor formats it as JSON. */
 	const codeFile = $derived(!!shown.dataName && isCodeFile(shown.dataName));
@@ -1741,31 +1742,12 @@
 	onfocus={startInBackground(() => onDisk.recheck())}
 />
 
-<!-- Dropping JSON files anywhere opens them; several at once are combined for comparison. -->
-<div
-	class="app"
-	role="presentation"
-	ondragover={(e) => {
-		if (!hasFiles(e)) return;
-		e.preventDefault();
-		dropping = true;
-	}}
-	ondragleave={(e) => {
-		if (!e.relatedTarget) dropping = false;
-	}}
-	ondrop={(e) => {
-		if (!hasFiles(e)) return;
-		e.preventDefault();
-		dropping = false;
-		if (e.dataTransfer)
-			inBackground(openDropped(takeDrop(e.dataTransfer, supported())));
-	}}
->
-	{#if dropping}
-		<div class="drop-target">
-			{t('app.dropFiles')}
-		</div>
-	{/if}
+<!-- Dropping files anywhere opens them; several at once are combined for comparison. -->
+<FileDropTarget
+	label={t('app.dropFiles')}
+	ondrop={(data) => inBackground(openDropped(takeDrop(data, supported())))}
+/>
+<div class="app">
 	<FreezeReport />
 	<LicenseNotice {license} />
 	{#if changesSince}
@@ -2036,27 +2018,6 @@
 				height: auto;
 			}
 		}
-		.drop-target {
-			pointer-events: none;
-			position: absolute;
-			inset: 0.75rem;
-			z-index: 50;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			border: 2px dashed var(--color-accent-solid);
-			border-radius: var(--radius-xl);
-			background-color: color-mix(
-				in oklab,
-				var(--color-accent-soft) 80%,
-				transparent
-			);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-			font-weight: 500;
-			color: var(--color-accent);
-		}
-
 		/* Put away while a pane fills the window. */
 		.header[hidden] {
 			display: none;

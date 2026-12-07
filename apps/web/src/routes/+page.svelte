@@ -1,7 +1,12 @@
 <script lang="ts">
 	import ContactLink from './ContactLink.svelte';
 	import { browser } from '$app/env';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import FileDropTarget from '#web/FileDropTarget.svelte';
+	import { takeDrop, type Drop } from '#web/workspace/drop.ts';
+	import { handOver, pickAsDrop, supported } from '#web/workspace/handover.ts';
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import IconCode from '~icons/lucide/code';
 	import IconGlobe from '~icons/lucide/globe';
 	import IconTerminal from '~icons/lucide/terminal';
@@ -84,6 +89,23 @@
 			text: 'An AI can drive it from the command line, a local model too if the data must stay in the building. To turn a bar chart into a pie, it needs to change one word in the aui file beside the data, not the whole page. The AI decides what to show; code does the counting and the drawing. Less for it to get wrong, less to pay for, and a mistake costs a wrong look, never a broken page.'
 		}
 	];
+
+	/** Opens `drop` in the app, which takes it over in this same page. */
+	async function openInApp(drop: Drop) {
+		handOver(drop);
+		await goto(APP);
+	}
+
+	let fileInput: HTMLInputElement;
+	/** Asks for files right here, so the app opens with them, not on its home page. */
+	async function openWorst(e: MouseEvent) {
+		// A new tab or window gets the app's home page: the files can't follow it there.
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+		e.preventDefault();
+		if (!supported()) return fileInput.click();
+		const drop = await pickAsDrop();
+		if (drop) await openInApp(drop);
+	}
 </script>
 
 <PageMeta
@@ -99,6 +121,12 @@
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- a constant, with `<` escaped -->
 	{@html STRUCTURED_TAG}
 </svelte:head>
+
+<!-- A file dropped anywhere opens in the app, as one dropped there does. -->
+<FileDropTarget
+	label="Drop it to open it in the app"
+	ondrop={(data) => inBackground(openInApp(takeDrop(data, supported())))}
+/>
 
 <div class="site-page house">
 	<SiteHeader
@@ -129,15 +157,33 @@
 					Think of the worst <span class="file-word">file</span> you’ve ever had to
 					deal with.
 				</h1>
-				<p class="house-voice">Still have it? Open it here.</p>
+				<p class="house-voice">
+					Still have it? Open it here, or drop it anywhere on this page.
+				</p>
 				<p class="site-intro"></p>
 				<div class="hero-actions">
+					<!-- The link is where the app is; a click asks for the file right here. -->
 					<a
 						href={APP}
 						class="primary-button"
+						onclick={(e) => inBackground(openWorst(e))}
 					>
 						Open your worst file
 					</a>
+					<!-- Where the browser has no file picker that keeps files: read once, as the app does. -->
+					<input
+						bind:this={fileInput}
+						type="file"
+						multiple
+						hidden
+						onchange={(e) => {
+							const input = e.currentTarget;
+							const files = Array.from(input.files ?? []);
+							input.value = '';
+							if (files.length)
+								inBackground(openInApp({ kind: 'files', files }));
+						}}
+					/>
 					<!-- Into the story below, the demo after it: not past it. -->
 					<a
 						href="#descent"

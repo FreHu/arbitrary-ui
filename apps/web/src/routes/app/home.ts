@@ -11,7 +11,8 @@ import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
 import type { RowCommand } from '@arbitrary-ui/viewer/render/table/row-commands';
 import { fileTableOptions, type FileRow } from '#web/workspace/listing.ts';
-import { supported, type Opened } from '#web/workspace/workspace.svelte.ts';
+import { supported } from '#web/workspace/handover.ts';
+import type { Opened } from '#web/workspace/workspace.svelte.ts';
 import { whyClosed, type FolderKind, type KindHost } from './folder-kinds';
 import { EXAMPLES_FOLDER, HOME_FOLDER, rowAt } from './folder-view';
 

@@ -6,7 +6,7 @@ What the preview shows is in [viewer.md](viewer.md). This doc covers what the ap
 
 ## Opening data
 
-Open files or a folder, drop them anywhere on the page, or paste data.
+Open files or a folder, drop them anywhere on the page, or paste data. The site's home page takes files too: Open your worst file asks for one, and a file dropped on the page opens in the app.
 
 - **Paste** anywhere but into a text field, and the data opens as the document.
 - **Ctrl+S** saves pasted data, or an example, as a new file where you pick. That file stays open, so the next Ctrl+S saves to it.

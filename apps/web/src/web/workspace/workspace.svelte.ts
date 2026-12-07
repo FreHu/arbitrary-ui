@@ -220,10 +220,6 @@ function pickerAccept(): Record<string, string[]> {
 	return accept;
 }
 
-/** Tells whether File System Access exists; it does in Chromium browsers only. */
-export const supported = () =>
-	typeof window !== 'undefined' && 'showOpenFilePicker' in window;
-
 /** Holds the file open in the page: its entry, its data, what it was last read as. */
 interface OpenFile {
 	entry: Entry;

@@ -1,9 +1,6 @@
 import { toast } from '@arbitrary-ui/viewer/render/toast';
-import {
-	supported,
-	type Current,
-	type Workspace
-} from '#web/workspace/workspace.svelte.ts';
+import { supported } from '#web/workspace/handover.ts';
+import type { Current, Workspace } from '#web/workspace/workspace.svelte.ts';
 import { findLinked, type FolderFile } from './address.ts';
 import { whyClosed } from './folder-kinds';
 
