@@ -1,21 +1,20 @@
 // Runs the preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
-import {
-	readAui,
-	type AuiOptions,
-	type Path
-} from '@arbitrary-ui/core/infer/aui';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
-import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
-import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
-import { skipped } from '@arbitrary-ui/core/input/settle';
-import { fileTypeOf, type DocumentPart } from '@arbitrary-ui/core/plugins';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
-import type { LinkAnswer, PanelState, ToHost, ToWebview } from '../protocol';
+import type {
+	DocMessage,
+	FilesMessage,
+	LinkAnswer,
+	PanelState,
+	ToHost,
+	ToWebview
+} from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { flushSync, mount } from 'svelte';
@@ -26,7 +25,7 @@ import {
 	DisplaySettings
 } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { kept } from './kept';
-import { docOptions } from './doc-options';
+import { docShown, filesShown, type Shown } from './message-shown';
 import Toolbar from './Toolbar.svelte';
 import './webview.css';
 import '@arbitrary-ui/shipped/install';
@@ -180,9 +179,6 @@ async function openLink(href: string): Promise<LinkOpened> {
 	};
 }
 
-/** Tells whether a file opens as what its bytes say (an image, a sound), not as its text. */
-const fromBytes = (name: string) => !!fileTypeOf(name)?.document;
-
 /** Holds the shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
 let shown: { name: string; bytes: Uint8Array<ArrayBuffer> } | undefined;
 let asked = 0;
@@ -201,46 +197,6 @@ function localFile(path: string): Promise<Blob | undefined> {
 			path
 		});
 	});
-}
-
-/**
- * Turns a file's bytes into the text they show as: a document of what they say (a sound file's tags, with the
- * `companion` beside it joined, its lyrics), or their text in the encoding they're in (a BOM,
- * UTF-8, else the likeliest), as every host reads a data file. A document comes with what its file
- * states about how it shows (a workbook's number formats). `whole` reads every item of a big file
- * (FileFacts.whole); without it, a document says when it holds only the first (`part`). A
- * document read from bytes comes as its `value`, with no text: nothing here shows or selects in it,
- * and writing it as JSON for the viewer to parse back cost seconds on a million rows.
- */
-async function textOf(
-	name: string,
-	bytes: Uint8Array<ArrayBuffer>,
-	modified: number,
-	companion?: string,
-	whole = false
-): Promise<Opened> {
-	if (!fromBytes(name))
-		return { text: decodeBytes(bytes, navigator.language).text };
-	const read = await readFile(
-		new File([bytes], name, { lastModified: modified }),
-		companion,
-		navigator.language,
-		{ whole }
-	);
-	return {
-		text: '',
-		value: read.value,
-		auiOptions: read.auiOptions,
-		part: read.part
-	};
-}
-
-/** Holds what a file opens as: its text, or a document read from its bytes with what its file states. */
-interface Opened {
-	text: string;
-	value?: unknown;
-	auiOptions?: AuiOptions;
-	part?: DocumentPart;
 }
 
 /** Names the file the reader chose Read all for: it reads whole from then on, as it changes too. */
@@ -288,94 +244,43 @@ async function receive(m: ToWebview) {
 		const doc = ++docs;
 		shown =
 			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
-		const opened: Opened | undefined =
-			typeof m.text === 'string'
-				? { text: m.text }
-				: await textOf(
-						m.name,
-						m.text,
-						m.modified,
-						m.companion,
-						readWhole === m.name
-					).catch((e: unknown) => {
-						// The host says why; the preview keeps what it showed.
-						host.postMessage({ type: 'unreadable', file: skipped(m.name, e) });
-						return undefined;
-					});
+		const s = await docShown(m, readWhole === m.name);
 		// A newer one came while this was read.
-		if (!opened || doc !== docs) return;
-		const { text, value, auiOptions: fileOptions, part } = opened;
-		showInSource = (range, path) => {
-			if (fromBytes(m.name)) viewer?.reveal(path);
-			else if (range) host.postMessage({ type: 'showInSource', ...range });
-		};
-		const { problems, ...fromSidecars } = docOptions(m);
-		host.postMessage({ type: 'problems', files: problems });
-		show(
-			{
-				...settings(m),
-				...fromSidecars,
-				fileOptions,
-				auiInvalid: !!readAui(m.auiText ?? '').invalid,
-				schema: m.schema,
-				schemaFiles: m.schemaFiles,
-				text,
-				// Always named: the viewer keeps what a change leaves out, and a text file after a
-				// image or a Parquet file would show the last one's value.
-				value,
-				name: m.name,
-				part,
-				// Reads the same message again, the file whole this time.
-				readWhole: () => {
-					readWhole = m.name;
-					inBackground(receive(m));
-				},
-				css: m.css ?? '',
-				saveView: (edits, always) =>
-					host.postMessage({
-						type: 'saveView',
-						edits,
-						always
-					}),
-				savesView: m.savesView
-			},
-			m.state
-		);
-	} else if (m.type === 'files') {
-		const together = openTogether(m.files, {
-			folders: m.folderAui,
-			inOrder: m.inOrder
+		if (doc !== docs) return;
+		showShown(s, m, () => {
+			readWhole = m.name;
+			inBackground(receive(m));
 		});
-		if (together.skipped.length)
-			host.postMessage({ type: 'skipped', files: together.skipped });
-		showInSource = (_, path) => {
-			const hit = together.sourceAt(path);
-			if (hit && fromBytes(m.files[hit.index].name)) viewer?.reveal(path);
-			else if (hit?.range)
-				host.postMessage({
-					type: 'showInSource',
-					file: hit.index,
-					...hit.range
-				});
-		};
-		host.postMessage({ type: 'problems', files: together.problems });
-		show(
-			{
-				...settings(m),
-				text: together.text,
-				auiOptions: together.optionsIn(m.language),
-				css: '',
-				// The host writes into the rules file, or asks which one keeps them.
-				saveView: (edits, always) =>
-					host.postMessage({ type: 'saveView', edits, always }),
-				savesView: m.savesView ?? false,
-				auiInvalid: together.auiInvalid,
-				auiName: m.auiName,
-				...(together.rules && { rulesFrom: together.rules })
-			},
-			m.state
-		);
-	}
+	} else if (m.type === 'files') showShown(filesShown(m), m);
+}
+
+/**
+ * Tells the host what `s` says and shows its document, if it has one. `readWhole` reads the same
+ * message again, the file whole this time.
+ */
+function showShown(
+	s: Shown,
+	m: DocMessage | FilesMessage,
+	readWhole?: () => void
+) {
+	for (const reply of s.replies) host.postMessage(reply);
+	if (!s.doc) return;
+	showInSource = (range, path) => {
+		const to = s.sourceOf(range, path);
+		if (to && 'reveal' in to) viewer?.reveal(to.reveal);
+		else if (to) host.postMessage(to);
+	};
+	show(
+		{
+			...settings(m),
+			...s.doc,
+			...(readWhole && { readWhole }),
+			// The host writes into the aui file or the rules file, or asks which one keeps them.
+			saveView: (edits, always) =>
+				host.postMessage({ type: 'saveView', edits, always })
+		},
+		m.state
+	);
 }
 
 host.postMessage({ type: 'ready' });
