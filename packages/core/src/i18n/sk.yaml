@@ -443,11 +443,6 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Preskočený súbor {name}: nepodarilo sa ho prečítať ({error}).'
-  # Warning line where the reason is already in the reader's words, e.g. "it looks damaged, so it
-  # can't be read." {name} is a file name, shown in bold; {why} is translated already.
-  skippedFileWhy: 'Preskočený súbor {name}: {why}'
-  # Tooltip on that line: the reader library's own message, in English, for a bug report.
-  skippedFileDetail: 'Podrobnosti: {detail}'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova.'
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
@@ -744,6 +739,7 @@ compare:
   # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
   # that lists them.
   rulesFrom: '{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súboru {file}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súboru {file}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súboru {file}. Nevšímať si… ich ukáže.}}'
+  rulesFromFiles: '{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súborov {files}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súborov {files}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súborov {files}. Nevšímať si… ich ukáže.}}'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} má v každej položke iný čas.} few {{fields} majú v každej položke iný čas.} other {{fields} majú v každej položke iný čas.}}'

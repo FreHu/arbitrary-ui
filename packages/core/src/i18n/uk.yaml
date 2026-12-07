@@ -439,11 +439,6 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Пропущено {name}: не вдалося прочитати ({error}).'
-  # Warning line where the reason is already in the reader's words, e.g. "it looks damaged, so it
-  # can't be read." {name} is a file name, shown in bold; {why} is translated already.
-  skippedFileWhy: 'Пропущено {name}: {why}'
-  # Tooltip on that line: the reader library's own message, in English, for a bug report.
-  skippedFileDetail: 'Подробиці: {detail}'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку.'
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
@@ -743,6 +738,7 @@ compare:
   # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
   # that lists them.
   rulesFrom: '{count, plural, one {До цих файлів застосовується {n} правило з {file}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {file}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {file}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {file}. «Не зважати на…» їх покаже.}}'
+  rulesFromFiles: '{count, plural, one {До цих файлів застосовується {n} правило з {files}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {files}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {files}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {files}. «Не зважати на…» їх покаже.}}'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} має в кожному елементі інший час.} few {{fields} мають в кожному елементі інший час.} many {{fields} мають в кожному елементі інший час.} other {{fields} мають в кожному елементі інший час.}}'

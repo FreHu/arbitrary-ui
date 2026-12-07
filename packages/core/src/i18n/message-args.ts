@@ -175,8 +175,6 @@ export interface MessageArgs {
 	'app.schemaReplaceTab': never;
 	'app.schemaWritten': { name: string | number };
 	'app.skippedFile': { error: string | number; name: string | number };
-	'app.skippedFileDetail': { detail: string | number };
-	'app.skippedFileWhy': { name: string | number; why: string | number };
 	'app.starterBold': never;
 	'app.starterBoldColumn': never;
 	'app.starterColumns': never;
@@ -326,6 +324,7 @@ export interface MessageArgs {
 	'compare.ruleWithin': { n: string | number };
 	'compare.ruleWithinShare': { share: string | number };
 	'compare.rulesFrom': { count: number; file: string | number; n: string | number };
+	'compare.rulesFromFiles': { count: number; files: string | number; n: string | number };
 	'compare.textsSame': never;
 	'compare.textsTooDifferent': never;
 	'compare.timesEveryItem': { count: number; fields: string | number };
