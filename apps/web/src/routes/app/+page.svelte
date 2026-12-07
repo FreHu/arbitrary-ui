@@ -1044,9 +1044,6 @@
 			save(STORE.auiText, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
 			if (!doc.auiRead.invalid) inBackground(onDisk.saveBeside('aui', src));
-			// Into the comparison's rules file, once there is one and the text changed since it arrived.
-			if (!doc.auiRead.invalid && src !== doc.arrivedOptions)
-				inBackground(saveComparisonRules(src, false));
 			const id = doc.exampleId;
 			const own = doc.exampleOptions;
 			if (id && own !== undefined) {
@@ -1108,8 +1105,8 @@
 
 	/**
 	 * Keeps what the reader changed in the view in the aui file's text, which its debounce writes
-	 * beside the file. The reader's Save in a comparison also writes its rules file, asking which
-	 * when there is none yet.
+	 * beside the file. In a comparison, only Save view writes its rules file: the reader's Save, asking
+	 * which when there is none yet, or each change while saving at once is on and the file is known.
 	 */
 	const saveView = $derived<SaveView>({
 		file: comparing ? comparisonRulesName : shown.auiName,
@@ -1119,8 +1116,8 @@
 			const doc = untrack(() => shown);
 			doc.auiText = editAui(doc.auiText, edits);
 			if (how?.always) display.savesView = true;
-			else if (!how?.atOnce && comparing)
-				inBackground(saveComparisonRules(doc.auiText, true));
+			if (comparing)
+				inBackground(saveComparisonRules(doc.auiText, !how?.atOnce));
 		}
 	});
 	const exampleChanged = $derived(
