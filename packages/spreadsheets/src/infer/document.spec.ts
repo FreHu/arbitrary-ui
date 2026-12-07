@@ -6,13 +6,14 @@ import {
 	columnLetter,
 	columnNames,
 	dateParts,
+	isTable,
 	jsonCell,
 	sheetTables
 } from './document';
 import { buildXlsx, numberCell, textCell } from './xlsx-build';
 
 describe('sheetTables', () => {
-	it('names columns from the first row with a value, and leaves out empty rows and sheets', () => {
+	it('names columns from the first row with a value, and leaves out empty sheets', () => {
 		const tables = sheetTables([
 			{
 				name: 'Orders',
@@ -20,10 +21,9 @@ describe('sheetTables', () => {
 					[null, null],
 					['Customer', 'Total'],
 					['Ada', 12],
-					[null, null],
 					['Grace', 7]
 				],
-				formats: [[], [], [null, '#,##0.00'], [], [null, '#,##0.00']]
+				formats: [[], [], [null, '#,##0.00'], [null, '#,##0.00']]
 			},
 			{ name: 'Empty', rows: [], formats: [] }
 		]);
@@ -38,6 +38,61 @@ describe('sheetTables', () => {
 				formats: { Customer: [null, null], Total: ['#,##0.00', '#,##0.00'] }
 			}
 		]);
+	});
+
+	it('shows a sheet that is no CSV in a sheet as its grid, rows numbered as Excel numbers them', () => {
+		const [form] = sheetTables([
+			{
+				name: 'Invoice',
+				rows: [
+					['INVOICE', null],
+					[null, null],
+					['Invoice no.', 'INV-1'],
+					['Total', 12]
+				],
+				formats: []
+			}
+		]);
+		expect(form).toEqual({
+			name: 'Invoice',
+			columns: ['Row', 'A', 'B'],
+			records: [
+				{ Row: 1, A: 'INVOICE' },
+				{ Row: 2 },
+				{ Row: 3, A: 'Invoice no.', B: 'INV-1' },
+				{ Row: 4, A: 'Total', B: 12 }
+			],
+			formats: {},
+			grid: true
+		});
+	});
+});
+
+describe('isTable', () => {
+	it('takes a header from column A with no gap, rows no wider, and no empty row inside', () => {
+		expect(isTable([['Customer', 'Total'], ['Ada', 12], ['Grace']])).toBe(true);
+		// Empty rows above the header are fine.
+		expect(isTable([[null], ['Customer', 'Total'], ['Ada', 12]])).toBe(true);
+		// A title above the table.
+		expect(
+			isTable([
+				['Report', null],
+				['Customer', 'Total']
+			])
+		).toBe(false);
+		// Tables side by side: an empty heading between.
+		expect(
+			isTable([
+				['Product', null, 'Warehouse'],
+				['Lamp', null, 'W1']
+			])
+		).toBe(false);
+		// Tables stacked, or a footnote after a gap.
+		expect(isTable([['Order'], ['SO-1'], [null], ['Return']])).toBe(false);
+		// A row wider than the header.
+		expect(isTable([['Customer'], ['Ada', 'note']])).toBe(false);
+		// A header starting past column A.
+		expect(isTable([[null, 'Region', '2025']])).toBe(false);
 	});
 });
 

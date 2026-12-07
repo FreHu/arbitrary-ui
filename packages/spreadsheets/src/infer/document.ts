@@ -8,13 +8,19 @@ export interface SheetTable {
 	records: Record<string, JsonCell>[];
 	/** Holds each column's cells' format codes, by row, lined up with `records`. */
 	formats: Record<string, (string | null)[]>;
+	/**
+	 * Marks a sheet that isn't one table, shown as its grid: a record per row, its cells under their
+	 * column letters, beside the row's number as Excel shows it.
+	 */
+	grid?: true;
 }
 
 export type JsonCell = string | number | boolean;
 
 /**
- * Reads each sheet as a table whose first non-empty row names its columns. Rows with no value are
- * left out, and so are sheets with none. An empty cell is a missing field, as in a CSV: no `null`.
+ * Reads each sheet that is a CSV in a sheet (isTable) as a table whose first row names its columns;
+ * any other sheet as its grid (sheetGrid). Sheets with no value are left out. An empty cell is a
+ * missing field, as in a CSV: no `null`.
  */
 export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 	return sheets.flatMap((sheet) => {
@@ -22,6 +28,7 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 			row.some((v) => v !== null) ? [i] : []
 		);
 		if (filled.length === 0) return [];
+		if (!isTable(sheet.rows)) return [sheetGrid(sheet)];
 		const [header, ...body] = filled;
 		const columns = columnNames(sheet.rows[header]);
 		const formats: SheetTable['formats'] = Object.fromEntries(
@@ -40,6 +47,59 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 		return [{ name: sheet.name, columns, records, formats }];
 	});
 }
+
+/**
+ * Tells whether a sheet is a CSV in a sheet, by where its cells are, nothing else: its header is its
+ * first row with a value, from column A, with no empty heading between its first and its last; no row is wider than
+ * the header; and no empty row comes between the header and the last row. A title above a table, tables side by side
+ * or stacked, a form and a report with a footnote after a gap each break one of those. A sheet that
+ * passes may still hold a pivot table pasted as values or a totals row: nothing in it states
+ * otherwise, and nothing is guessed.
+ */
+export function isTable(rows: readonly (readonly CellValue[])[]): boolean {
+	const first = rows.findIndex((row) => lastFilled(row) >= 0);
+	const header = rows[first];
+	if (!header || header[0] === null || header[0] === undefined) return false;
+	const width = lastFilled(header) + 1;
+	if (header.slice(0, width).some((v) => v === null)) return false;
+	const last = rows.findLastIndex((row) => lastFilled(row) >= 0);
+	for (let i = first + 1; i <= last; i++) {
+		const end = lastFilled(rows[i]);
+		if (end < 0 || end >= width) return false;
+	}
+	return true;
+}
+
+/** Finds the column of a row's last cell with a value, or -1 for an empty row. */
+const lastFilled = (row: readonly CellValue[] | undefined) =>
+	row ? row.findLastIndex((v) => v !== null && v !== undefined) : -1;
+
+/**
+ * Shows a sheet that isn't one table as its grid, as Excel lays it out: a record per row up to its
+ * last with a value, empty rows included so the numbers stay Excel's, its cells under their column
+ * letters. Format codes go with each cell's value only (dates as dates), not as a column's format:
+ * a grid's column mixes a form's labels, dates and amounts.
+ */
+function sheetGrid(sheet: Sheet): SheetTable {
+	const last = sheet.rows.findLastIndex((row) => lastFilled(row) >= 0);
+	const rows = sheet.rows.slice(0, last + 1);
+	const width = Math.max(...rows.map(lastFilled)) + 1;
+	const letters = Array.from({ length: width }, (_, i) => columnLetter(i));
+	const columns = [ROW, ...letters];
+	const records = rows.map((row, i) => {
+		const record: Record<string, JsonCell> = { [ROW]: i + 1 };
+		letters.forEach((letter, col) => {
+			const value = row[col] ?? null;
+			if (value !== null)
+				record[letter] = jsonCell(value, sheet.formats[i]?.[col] ?? null);
+		});
+		return record;
+	});
+	return { name: sheet.name, columns, records, formats: {}, grid: true };
+}
+
+/** Names the column of a grid's row numbers, as Excel numbers its rows. */
+const ROW = 'Row';
 
 /** Builds the document a workbook opens as: each sheet's records under its name, in the workbook's order. */
 export const workbookDocument = (tables: readonly SheetTable[]) =>

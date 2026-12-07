@@ -111,4 +111,20 @@ describe('optionsFromFormats', () => {
 			columns: ['Region', '2025', '2026']
 		});
 	});
+
+	it('orders a grid by its letters and gives its columns no format', () => {
+		const auiOptions = optionsFromFormats([
+			{
+				name: 'Form',
+				columns: ['Row', 'A', 'B'],
+				records: [
+					{ Row: 1, B: '2025' },
+					{ Row: 2, A: 'Region', B: 'H1' }
+				],
+				formats: {},
+				grid: true
+			}
+		]);
+		expect(auiOptions).toEqual({ '$.Form': { columns: ['Row', 'A', 'B'] } });
+	});
 });

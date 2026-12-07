@@ -21,12 +21,17 @@ export function optionsFromFormats(tables: readonly SheetTable[]): AuiOptions {
 	const written = (name: string) =>
 		humanizeKey(name) === name ? {} : { label: name };
 	for (const t of tables) {
-		// The sheet's column order, where its records wouldn't keep it: a heading such as `2025`.
+		// The sheet's column order, where its records wouldn't keep it: a heading such as `2025`, or a
+		// grid's letters, whose first row may name C before A.
 		const table = {
 			...written(t.name),
-			...(reordersAsKeys(t.columns) && { columns: t.columns.map(columnKey) })
+			...((t.grid || reordersAsKeys(t.columns)) && {
+				columns: t.columns.map(columnKey)
+			})
 		};
 		if (Object.keys(table).length) out[pathPattern([t.name])] = table;
+		// A grid's column mixes kinds: each cell keeps its own format in its value, none is the column's.
+		if (t.grid) continue;
 		for (const column of t.columns) {
 			const code = commonFormat(t, column);
 			const fieldOptions = {
