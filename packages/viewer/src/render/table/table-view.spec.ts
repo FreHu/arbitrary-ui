@@ -1,6 +1,7 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { describe, expect, it } from 'vitest';
 import { totalTitle } from './table-view';
+import type { ValueText } from '@arbitrary-ui/core/infer/table';
 
 describe('totalTitle', () => {
 	const count = (n: number) => `#${n}`;
@@ -28,10 +29,33 @@ describe('totalTitle', () => {
 		).toBe(t('table.mixedCurrenciesTotal'));
 	});
 
-	it('counts the cells left out', () => {
-		expect(
-			totalTitle({ fn: 'avg', text: '', leftOut: 2 }, 'Average', count)
-		).toBe(t('table.totalLeftOut', { count: 2, n: '#2' }));
+	const leftOut = (values: string[], n: number, more: number) =>
+		totalTitle(
+			{
+				fn: 'avg',
+				text: '',
+				leftOut: { count: n, values: values as ValueText[], more }
+			},
+			'Average',
+			count
+		);
+
+	it('counts the cells left out and names what they hold', () => {
+		expect(leftOut(['n/a'], 1, 0)).toBe(
+			"#1 value isn't a number and is left out: “n/a”."
+		);
+		expect(leftOut(['n/a', 'TBD'], 3, 0)).toBe(
+			"#3 values aren't numbers and are left out: “n/a” and “TBD”."
+		);
+	});
+
+	it('names the first few values left out and counts the others', () => {
+		expect(leftOut(['n/a', 'TBD', '-'], 9, 1)).toBe(
+			"#9 values aren't numbers and are left out: “n/a”, “TBD”, “-” and #1 other."
+		);
+		expect(leftOut(['n/a', 'TBD', '-'], 9, 4)).toBe(
+			"#9 values aren't numbers and are left out: “n/a”, “TBD”, “-” and #4 others."
+		);
 	});
 
 	it('says nothing of a plain total', () => {

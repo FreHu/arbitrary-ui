@@ -53,7 +53,7 @@ describe('how values spread', () => {
 		expect(of('p90')).toBe(18.1);
 		// 19.05, to one decimal.
 		expect(of('p95')).toBe(19.1);
-		expect(leftOutOf(rows, 'ms', 'stdev')).toBe(1);
+		expect(leftOutOf(rows, 'ms', 'stdev')?.count).toBe(1);
 	});
 
 	it('gives no percentile with too few values for it, and says how many it needs', () => {

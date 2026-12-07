@@ -1283,7 +1283,23 @@ describe('table ops', () => {
 		]);
 		expect(aggregate(prices, 'price', 'sum')).toBe(24.99);
 		expect(aggregate(prices, 'price', 'avg')).toBeCloseTo(12.495, 3);
-		expect(leftOutOf(prices, 'price', 'sum')).toBe(1);
+		expect(leftOutOf(prices, 'price', 'sum')).toEqual({
+			count: 1,
+			values: ['n/a'],
+			more: 0
+		});
+	});
+	it('names the first few distinct values a total leaves out, in row order, and counts the rest', () => {
+		const prices = rowsOf(
+			['n/a', 3, 'TBD', 'n/a', '-', true, '?', 'TBD'].map((price) => ({
+				price
+			}))
+		);
+		expect(leftOutOf(prices, 'price', 'avg')).toEqual({
+			count: 7,
+			values: ['n/a', 'TBD', '-'],
+			more: 2
+		});
 	});
 	it('the earliest, the latest and a count leave nothing out: dates and text are what they compare', () => {
 		const files = rowsOf([
@@ -1293,7 +1309,7 @@ describe('table ops', () => {
 		]);
 		expect(aggregate(files, 'modified', 'max')).toBe('2026-11-22T09:30:00Z');
 		for (const fn of ['min', 'max', 'count', 'distinct'] as const)
-			expect(leftOutOf(files, 'modified', fn)).toBe(0);
+			expect(leftOutOf(files, 'modified', fn)).toBeUndefined();
 	});
 	it('sums drop float noise, as a summed list does', () => {
 		const prices = rowsOf([{ p: 0.1 }, { p: 0.2 }]);

@@ -294,6 +294,25 @@ describe('sorting', () => {
 		expect(table().querySelectorAll('.au-sorted-by-currency')).toHaveLength(1);
 	});
 
+	it('a total that leaves values out names them on hover', async () => {
+		await show(
+			[
+				{ id: 'a', price: 10 },
+				{ id: 'b', price: 'n/a' },
+				{ id: 'c', price: 5 },
+				{ id: 'd', price: 'TBD' },
+				{ id: 'e', price: 'n/a' }
+			],
+			auiOf(JSON.stringify({ price: { aggregate: 'sum' } }))
+		);
+		const total = table().querySelector<HTMLElement>(
+			'tfoot td[data-key="price"]'
+		)!;
+		expect(total.dataset.tooltip).toBe(
+			"3 values aren't numbers and are left out: “n/a” and “TBD”."
+		);
+	});
+
 	it('a sum over amounts in several currencies gives one total per currency', async () => {
 		await show(
 			idsByCurrency,

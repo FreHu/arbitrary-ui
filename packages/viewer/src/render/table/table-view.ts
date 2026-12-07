@@ -1,10 +1,10 @@
 // Holds fixed text, choices and class names shared by TableView and its parts.
 import { internalKey } from '@arbitrary-ui/core/infer/guards';
 import { columnKey, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
-import type { Aggregate } from '@arbitrary-ui/core/infer/table';
+import type { Aggregate, LeftOut } from '@arbitrary-ui/core/infer/table';
 import type { DateFormat } from '@arbitrary-ui/core/infer/values';
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 /** The select and index columns stick before those pinned left (see PinOffsets). */
 export const PIN_SELECT = columnKey(internalKey('select'));
@@ -56,8 +56,8 @@ export interface Total {
 	text: string;
 	/** Marks a money total written once per currency: its rows' amounts are in several, which don't add up. */
 	perCurrency?: boolean;
-	/** Counts a sum's or average's filled cells it left out: they aren't amounts ("n/a", "TBD"). */
-	leftOut?: number;
+	/** Describes a sum's or average's filled cells it left out: they aren't amounts ("n/a", "TBD"). */
+	leftOut?: LeftOut;
 	/** Says a percentile has too few values to mean more than the extreme one: how many it needs, how many there are. */
 	needs?: { needed: number; count: number };
 	/** Holds, in a diff, how the total moved from the rows before. */
@@ -81,11 +81,19 @@ export function totalTitle(
 			count: total.needs.count
 		});
 	if (total.perCurrency) return t('table.mixedCurrenciesTotal');
-	if (total.leftOut)
-		return t('table.totalLeftOut', {
-			count: total.leftOut,
-			n: count(total.leftOut)
+	const out = total.leftOut;
+	if (out) {
+		const quoted = out.values.map((value) =>
+			t('table.leftOutValue', { value })
+		);
+		return t('table.totalLeftOutValues', {
+			values: listOf(quoted, out.more ? 'unit' : 'conjunction'),
+			count: out.count,
+			n: count(out.count),
+			more: out.more,
+			others: count(out.more)
 		});
+	}
 	return undefined;
 }
 

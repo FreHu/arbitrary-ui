@@ -555,19 +555,40 @@ const AMOUNT_TOTALS = new Set<Aggregate>([
 	'p99'
 ]);
 
+/** Caps how many distinct left-out values a total names (LeftOut.values). */
+export const LEFT_OUT_NAMED = 3;
+
+/** Describes the filled cells a total leaves out: how many, and which values they hold. */
+export interface LeftOut {
+	count: number;
+	/** Holds the first few distinct values left out, as written, in row order. */
+	values: ValueText[];
+	/** Counts the distinct values left out beyond `values`. */
+	more: number;
+}
+
 /**
- * Counts the column's filled cells `fn` leaves out (see aggregate): a sum, an average or a figure of
+ * Finds the column's filled cells `fn` leaves out (see aggregate): a sum, an average or a figure of
  * how they spread those that aren't amounts; a count, the earliest, the latest and a median none, since
- * they take dates too.
+ * they take dates too. Undefined when it leaves none out.
  */
-export function leftOutOf(rows: Row[], column: string, fn: Aggregate): number {
-	if (!AMOUNT_TOTALS.has(fn)) return 0;
-	let n = 0;
+export function leftOutOf(
+	rows: Row[],
+	column: string,
+	fn: Aggregate
+): LeftOut | undefined {
+	if (!AMOUNT_TOTALS.has(fn)) return undefined;
+	let count = 0;
+	const distinct = new Set<ValueText>();
 	for (const r of rows) {
 		const v = r.cells[column];
-		if (!isEmpty(v) && amountOf(v) === undefined) n++;
+		if (isEmpty(v) || amountOf(v) !== undefined) continue;
+		count++;
+		distinct.add(valueText(v));
 	}
-	return n;
+	if (!count) return undefined;
+	const values = [...distinct].slice(0, LEFT_OUT_NAMED);
+	return { count, values, more: distinct.size - values.length };
 }
 
 /** Finds a column's first number, in its row: what its totals and ticks are formatted like (formatDerived). */
