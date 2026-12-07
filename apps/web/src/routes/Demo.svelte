@@ -49,7 +49,7 @@
 		{ id: 'orders-with-nested-objects', label: 'Tables' },
 		{ id: 'charts', label: 'Charts' },
 		{ id: 'translations', label: 'Comparisons' },
-		{ id: 'what-tools-get-wrong', label: 'Values that mislead tools' },
+		{ id: 'what-tools-get-wrong', label: 'Misleading values' },
 		{ id: 'songs-and-notes', label: 'Music' },
 		{ id: LIVE, label: 'Live data' }
 	] as const;

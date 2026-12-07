@@ -19,6 +19,15 @@
 <div class="file-bar">
 	<IconFile class="file-icon" />
 	<span class="file-name">{name}</span>
+	<!-- Beside the name it acts on: one word, its full meaning in the name and tooltip. -->
+	<button
+		class="switch"
+		title={showText ? 'Show the page made of it' : 'Show the file as written'}
+		aria-label={showText ? 'Show the page' : 'Show the file'}
+		onclick={() => (showText = !showText)}
+	>
+		{showText ? 'Hide' : 'Show'}
+	</button>
 	{#if example}
 		<a
 			class="link open"
@@ -27,13 +36,6 @@
 			Open this in the app
 		</a>
 	{/if}
-	<button
-		class="switch"
-		aria-pressed={showText}
-		onclick={() => (showText = !showText)}
-	>
-		{showText ? 'Show the page' : 'Show the file'}
-	</button>
 </div>
 
 <style>
@@ -58,22 +60,19 @@
 		.file-name {
 			font-family: var(--font-mono);
 		}
-		/* At the bar's end, the link first, then the switch. */
+		/* At the bar's end. */
 		.open {
 			margin-left: auto;
 			padding: 0.125rem 0.5rem;
 		}
+		/* Small, after the file's name: a word that reads as a link. */
 		.switch {
-			margin-left: auto;
-			.open ~ & {
-				margin-left: 0;
-			}
-			padding: 0.125rem 0.5rem;
-			border-radius: var(--radius-md);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
 			color: var(--color-accent);
 			@media (hover: hover) {
 				&:hover {
-					background-color: var(--color-tint);
+					text-decoration: underline;
 				}
 			}
 		}
