@@ -630,9 +630,10 @@ export function clockReadingOf(
 }
 
 /**
- * Settles a percentage column on 0-100 by one value above 1, so a CPU percent of 0.4 beside 3
- * reads 0.4%, not 40%: an option for the whole column. Undefined when the option states a scale already
- * or no value tells.
+ * Settles a percentage column's scale by one value above 1, an option for the whole column. A percent
+ * key goes on 0-100, so a CPU percent of 0.4 beside 3 reads 0.4%, not 40%. A key read as a fraction of
+ * one (`probability`, `conversionRate`) isn't one, so the column shows as written: 0.8 beside 3.5 never
+ * reads 80% beside 3.5. Returns the options as given when they state a scale or format, or no value tells.
  */
 export function percentScaleOf(
 	rows: Row[],
@@ -640,17 +641,22 @@ export function percentScaleOf(
 	o: FormatOptions,
 	fieldOptions?: FieldOptions
 ): FieldOptions | undefined {
-	if (fieldOptions?.sourceUnit) return fieldOptions;
-	const r = rows.find((x) => {
-		const v = x.cells[column];
-		return typeof v === 'number' && Math.abs(v) > 1;
-	});
-	const scale =
+	if (fieldOptions?.sourceUnit || fieldOptions?.format) return fieldOptions;
+	const numberWhere = (test: (n: number) => boolean) =>
+		rows.find((x) => {
+			const v = x.cells[column];
+			return typeof v === 'number' && test(v);
+		});
+	const scaleOf = (r: Row | undefined) =>
 		r
 		&& formatValue(String(column), r.cells[column], r.cells, o, fieldOptions)
 			.scale;
-	return scale === 'percent'
-		? { ...fieldOptions, sourceUnit: scale }
+	const big = numberWhere((n) => Math.abs(n) > 1);
+	if (!big) return fieldOptions;
+	if (scaleOf(big) === 'percent')
+		return { ...fieldOptions, sourceUnit: 'percent' };
+	return scaleOf(numberWhere((n) => Math.abs(n) <= 1)) === 'fraction'
+		? { ...fieldOptions, format: 'number' }
 		: fieldOptions;
 }
 

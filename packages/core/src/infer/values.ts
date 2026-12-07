@@ -251,8 +251,11 @@ const PLAIN_LAST = new Set([
 ]);
 const COUNT_LAST = new Set(['count', 'qty', 'quantity', 'items', 'n']);
 const PERCENT_ANY = new Set(['percent', 'percentage', 'pct']);
-/** Lists the words that make a number a fraction of one by its name; a bare share or progress may be 0-100. */
-const FRACTION_LAST = new Set(['ratio', 'probability', 'confidence']);
+/**
+ * Lists the words that make a number a fraction of one by its name. A bare share or progress may be
+ * 0-100, and a ratio is mostly not a share at all: a Sharpe ratio, P/E, an aspect or compression ratio.
+ */
+const FRACTION_LAST = new Set(['probability', 'confidence']);
 /** Lists the rates that are fractions: conversionRate. A bare rate is interest, tax, a price or per second. */
 const RATE_OF = new Set([
 	'conversion',

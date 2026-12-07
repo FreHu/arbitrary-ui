@@ -279,6 +279,8 @@ describe('formatValue numbers', () => {
 		['progress', 0.85, '0.85'],
 		['marketShare', 0.3, '0.3'],
 		['probability', 0.7, '70%'],
+		['compressionRatio', 0.8, '0.8'],
+		['sharpeRatio', -0.3, '-0.3'],
 		['sizeBytes', 1536, '1.5 KB'],
 		// Decimal, as the unit names say: 1 GB, not 953.7 MB.
 		['sizeBytes', 1e9, '1 GB'],
@@ -480,6 +482,21 @@ describe('formatValue numbers', () => {
 		expect(
 			percentScaleOf(rows, cpu, EN_UTC, { sourceUnit: 'fraction' })
 		).toEqual({ sourceUnit: 'fraction' });
+	});
+	it('shows a column of fractions by name as written when one value is past 1', () => {
+		const odds = columnKey('winProbability');
+		const rows = rowsOf([{ winProbability: 0.8 }, { winProbability: 3.5 }]);
+		const fieldOptions = percentScaleOf(rows, odds, EN_UTC);
+		expect(fieldOptions).toEqual({ format: 'number' });
+		expect(
+			formatValue('winProbability', 0.8, undefined, EN_UTC, fieldOptions).text
+		).toBe('0.8');
+		// All within 0-1: each reads as a share.
+		expect(percentScaleOf(rows.slice(0, 1), odds, EN_UTC)).toBeUndefined();
+		// A stated format stands.
+		expect(percentScaleOf(rows, odds, EN_UTC, { format: 'percent' })).toEqual({
+			format: 'percent'
+		});
 	});
 	it('money: the key names its own currency, and a stated scale (cents, micros, Stripe) is applied', () => {
 		// Shopify's converted total beside the order's own currency.

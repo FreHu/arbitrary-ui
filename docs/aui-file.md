@@ -234,8 +234,8 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - Without it, a percentage of 1 or less shows as written, and its column heading is marked, because 0.5 may be half or half a percent.
   - One value above 1 puts its whole column on 0–100.
   - A `range` of `[0, 1]` or `[0, 100]` also says the scale.
-  - A ratio, probability or confidence is a fraction, and so is a rate the key qualifies (`conversionRate`, `errorRate`).
-  - A bare rate, share or progress shows as written.
+  - A probability or confidence is a fraction, and so is a rate the key qualifies (`conversionRate`, `errorRate`). One value above 1 shows its whole column as written.
+  - A ratio, a bare rate, share or progress shows as written: most ratios aren't shares (a Sharpe ratio, P/E, an aspect ratio).
 - **Bitrates.** A bare `bitrate` shows as written, and its column heading is marked. Subsonic's `bitRate` of 320 is kbps, while ffprobe's `bit_rate` is bits per second. A key that says its unit (`bitrateKbps`, `bitsPerSecond`) needs none.
 - **Basis points.** With `bp`, 30 reads `30 bp`, with `0.30%` on hover.
 
