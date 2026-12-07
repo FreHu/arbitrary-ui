@@ -997,6 +997,40 @@ describe('summarize', () => {
 			orders: { order: [{ '@id': 1 }, { '@id': 2 }] }
 		});
 	});
+
+	const response = (text: string): Capture => ({
+		id: 0,
+		method: 'GET',
+		url: 'https://example.com/api/orders.json',
+		status: 200,
+		text,
+		at: 0,
+		count: 1
+	});
+
+	it('shows a body that doesn’t read as its text, with why as a note', () => {
+		const text = '{"orders": [1, 2,, 3], "total": 6}';
+		const s = summarize(response(text));
+		expect(s).toMatchObject({ rows: 0, text: true, read: { value: text } });
+		expect(s.error).toBeUndefined();
+		expect(s.read.hasValue).toBe(true);
+		expect(s.note).toMatch(/doesn't read as data/);
+	});
+
+	it('closes a body cut off partway where it stops', () => {
+		const s = summarize(
+			response(
+				'[{"sku": "A-1", "qty": 2}, {"sku": "B-2", "qty": 5}, {"sku": "C'
+			)
+		);
+		expect(s.read.value).toEqual([
+			{ sku: 'A-1', qty: 2 },
+			{ sku: 'B-2', qty: 5 },
+			{ sku: 'C' }
+		]);
+		expect(s.rows).toBe(3);
+		expect(s.note).toMatch(/stops partway/);
+	});
 });
 
 describe('background.js', () => {

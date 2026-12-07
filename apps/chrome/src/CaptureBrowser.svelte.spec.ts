@@ -84,8 +84,25 @@ describe('a captured response', () => {
 		}
 	});
 
-	it('announces why it doesn’t read', async () => {
-		await show('{"a": ');
+	it('shows a body that doesn’t read as its text, saying why', async () => {
+		await show('{"a": 1,, "b": 2}');
+		await expect
+			.element(page.getByText(/doesn't read as data, so it shows as text/))
+			.toBeVisible();
+		await expect.element(page.getByText('{"a": 1,, "b": 2}')).toBeVisible();
+		expect(document.querySelector('[role=alert]')).toBeNull();
+	});
+
+	it('shows a body cut off partway as far as it goes', async () => {
+		await show(
+			'{"orders": [{"sku": "A-1", "qty": 2}, {"sku": "B-2", "qty": 5}, {"sku": "C'
+		);
+		await expect.element(page.getByText(t('extension.cutOff'))).toBeVisible();
+		await expect.element(page.getByText('B-2')).toBeVisible();
+	});
+
+	it('announces why a JSON-LD block search engines ignore doesn’t show', async () => {
+		await show('{"@type": "Broken",}', { invalidJson: 'trailing comma' });
 		await expect.element(page.getByRole('alert')).toBeVisible();
 	});
 });

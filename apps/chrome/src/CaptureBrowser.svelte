@@ -291,7 +291,18 @@
 		<DocumentBars
 			read={summary.read}
 			locale={format.locale}
-		/>
+		>
+			{#snippet notices()}
+				{#if summary?.note}
+					<p
+						class="banner note"
+						role="status"
+					>
+						{summary?.note}
+					</p>
+				{/if}
+			{/snippet}
+		</DocumentBars>
 		{#key current.id}
 			<DocumentBody
 				read={summary.read}

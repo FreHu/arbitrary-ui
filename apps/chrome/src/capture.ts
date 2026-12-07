@@ -15,6 +15,7 @@ import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
+import { repairCutJson } from '@arbitrary-ui/core/infer/formats/cut-json';
 import {
 	pageEntries,
 	SCRIPT_SELECTOR,
@@ -396,6 +397,8 @@ export interface Summary {
 	auiOptions?: AuiOptions;
 	/** Marks a long markdown text still being timed (markdownCheck): read once the verdict is in. */
 	checking?: boolean;
+	/** Says what the reader should know about how it shows: a body that doesn't read, shown as text. */
+	note?: string;
 	error?: string;
 }
 
@@ -411,6 +414,26 @@ const pickedText = (c: Capture): Summary => ({
 	rows: 0,
 	text: true
 });
+
+/**
+ * Shows a body that doesn't read as its format: JSON cut off partway closed where it stops
+ * (repairCutJson), anything else as its text, its spacing kept. The note says which, and why.
+ */
+function notRead(text: string, message: string): Summary {
+	const cut = repairCutJson(text);
+	if (cut)
+		return {
+			read: valueShown(cut.value),
+			rows: rowCount(cut.value),
+			note: t('extension.cutOff')
+		};
+	return {
+		read: { ...valueShown(text), comments: { $: { format: 'code' } } },
+		rows: 0,
+		text: true,
+		note: t('extension.shownAsText', { message })
+	};
+}
 
 /** Says why a capture shows nothing: the strip the document layer shows, and the list's line. */
 const unreadable = (error: string): Summary => ({
@@ -449,7 +472,7 @@ export function summarize(
 		};
 	} catch (e) {
 		if (c.picked) return pickedText(c);
-		return unreadable(messageOf(e));
+		return notRead(c.text, messageOf(e));
 	}
 }
 

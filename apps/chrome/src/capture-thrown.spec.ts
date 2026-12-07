@@ -9,7 +9,7 @@ vi.mock('@arbitrary-ui/core/infer/wire', async (original) => ({
 	}
 }));
 
-it('says what a reading that threw something other than an Error said', () => {
+it('notes what a reading that threw something other than an Error said', () => {
 	const c = {
 		id: 1,
 		method: 'GET',
@@ -19,5 +19,5 @@ it('says what a reading that threw something other than an Error said', () => {
 		at: 0,
 		count: 1
 	};
-	expect(summarize(c).error).toBe('the text stops at line 3');
+	expect(summarize(c).note).toContain('the text stops at line 3');
 });
