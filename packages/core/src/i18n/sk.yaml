@@ -11,6 +11,12 @@ common:
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: 'Nepodarilo sa skopírovať: prehliadač nepovolil schránku. Kliknite do stránky a skúste to znova.'
+  # Brief message at the bottom of the window when copying a chart as an image failed because the
+  # page is never allowed to put images on the clipboard (a frame or an editor's preview that
+  # withholds the permission), so trying again won't help. A button follows it: downloadImage.
+  copyImageRefused: 'Táto stránka nedovoľuje kopírovať obrázky. Stiahnite si obrázok ako súbor PNG.'
+  # Button after copyImageRefused: downloads the chart as a PNG file. PNG is the file format.
+  downloadImage: 'Stiahnuť PNG'
   # Name for a blank value: in a filter's list of values and its chips, and for the group of
   # rows with no value in the grouping column.
   empty: '(prázdne)'
@@ -924,6 +930,11 @@ extension:
   noMatch: 'Žiadna odpoveď so zodpovedajúcou URL.'
   # Short label on a captured response whose body could not be read as data.
   unreadable: 'nečitateľné'
+  # Note above a captured response that doesn't read as its format, shown as its text instead.
+  # {message} is the parser's own message (in English), such as where it stopped.
+  shownAsText: 'Túto odpoveď sa nedá prečítať ako dáta, a tak sa zobrazuje ako text: {message}'
+  # Note above a captured response whose JSON stops partway, shown closed where it stops.
+  cutOff: 'Táto odpoveď je neúplná. Zobrazuje sa po miesto, kde končí.'
   # Shown in place of a page's JSON-LD block that doesn't parse as strict JSON. {message} is the
   # parser's own message (in English), such as where it stopped.
   invalidJsonLd: 'Tento blok JSON-LD nie je platný JSON, takže ho vyhľadávače ignorujú: {message}'
@@ -1166,6 +1177,15 @@ group:
   # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Ostatné ({count})'
+  # Tooltip on that "Other" slice or legend entry, naming the groups it merges. {names} are the first
+  # few groups, biggest first, already joined into a list; {n} (count) how many more there are, 0
+  # when {names} has them all.
+  otherHolds: |-
+    {count, plural,
+      =0 {Obsahuje {names}}
+      one {Obsahuje {names} a {n} ďalšiu skupinu}
+      few {Obsahuje {names} a {n} ďalšie skupiny}
+      other {Obsahuje {names} a {n} ďalších skupín}}
   # Choice in the chart picker of a grouped table: a pie chart, each group a slice.
   pie: 'Koláčový'
   # Chart choice beside Pie: each group as a rectangle sized by its share, every group shown.
@@ -1190,10 +1210,10 @@ group:
 aui:
   # {pattern} is a field name or path, e.g. orders.total; its options must be a JSON object.
   errorEntryNotObject: '"{pattern}": očakáva sa objekt.'
-  # In the aui file of one of several files compared together. Rules for comparing (the compare
-  # option) belong in the comparison's own aui file or a folder's aui.json, so two files can't set
-  # different ones. {pattern} is a field name or path.
-  errorCompareInPart: '"{pattern}".compare: pri porovnaní súborov to patrí do aui súboru otvoreného spolu s nimi alebo do aui.json priečinka, nie do vlastného súboru jedného z nich.'
+  # In the aui file of one of several files compared together, when another of them sets a
+  # different compare rule (the compare option) for the same field, so neither applies. {pattern}
+  # is a field name or path.
+  errorCompareDisagrees: '"{pattern}".compare: porovnávané súbory pre toto pole nastavujú rôzne pravidlá, a tak neplatí ani jedno. Nastavte jedno v aui súbore otvorenom spolu s nimi alebo v aui.json priečinka.'
   # In a folder's aui.json, which applies to every file in the folder: its keys are field names.
   # {pattern} is a path.
   errorFolderFieldName: '"{pattern}": aui.json priečinka má kľúče podľa názvu poľa, nie podľa cesty.'
@@ -2141,13 +2161,27 @@ table:
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Sumy v rôznych menách sa nedajú sčítať, a tak má každá mena vlastný súčet.'
-  # Tooltip on a footer sum or average: some filled cells aren't numbers ("n/a", "TBD") and aren't
-  # counted. {n} is how many, formatted.
-  totalLeftOut: |-
-    {count, plural,
-      one {{n} hodnota nie je číslo a je vynechaná.}
-      few {{n} hodnoty nie sú čísla a sú vynechané.}
-      other {{n} hodnôt nie je číslami a je vynechaných.}}
+  # Tooltip on a footer sum or average: some filled cells aren't numbers and aren't counted.
+  # {values} are the first few distinct values they hold, each quoted with leftOutValue and joined
+  # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
+  # more distinct values there are, 0 when {values} has them all.
+  totalLeftOutValues: |-
+    {more, plural,
+      =0 {{count, plural,
+        one {Hodnota, ktorá nie je číslo, sa nepočíta: {values}.}
+        few {Nepočítajú sa {n} hodnoty, ktoré nie sú čísla: {values}.}
+        other {Nepočíta sa {n} hodnôt, ktoré nie sú čísla: {values}.}}}
+      one {{count, plural,
+        few {Nepočítajú sa {n} hodnoty, ktoré nie sú čísla: {values} a {others} ďalšia.}
+        other {Nepočíta sa {n} hodnôt, ktoré nie sú čísla: {values} a {others} ďalšia.}}}
+      few {{count, plural,
+        few {Nepočítajú sa {n} hodnoty, ktoré nie sú čísla: {values} a {others} ďalšie.}
+        other {Nepočíta sa {n} hodnôt, ktoré nie sú čísla: {values} a {others} ďalšie.}}}
+      other {{count, plural,
+        few {Nepočítajú sa {n} hodnoty, ktoré nie sú čísla: {values} a {others} ďalších.}
+        other {Nepočíta sa {n} hodnôt, ktoré nie sú čísla: {values} a {others} ďalších.}}}}
+  # One value in {values} of totalLeftOutValues, as written in the data, quoted.
+  leftOutValue: '„{value}“'
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} potrebuje {needed} hodnôt; {count, plural, one {tu je # hodnota} few {tu sú {n} hodnoty} many {tu je {n} hodnoty} other {tu je {n} hodnôt}}.'
@@ -2814,6 +2848,8 @@ link:
   notShown: '„{file}“ sa tu neotvorí: tento typ súboru nie je podporovaný.'
   # Under a link to a file that is there but couldn't be opened.
   failed: '„{file}“ sa nepodarilo otvoriť.'
+  # The same, when the host says why. {reason} is its own message, in English.
+  failedBecause: '„{file}“ sa nepodarilo otvoriť: {reason}.'
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part
   # of the link after # (`install`).
   noHeading: 'Nadpis „{heading}“ v tomto súbore nie je.'
@@ -2915,9 +2951,14 @@ formula:
   wholeDays: 'K dňu sa dajú pripočítať len celé dni'
   tooLarge: 'Číslo je príliš veľké na presný výpočet'
   divideByZero: 'Delenie nulou'
-  # {found} is what the value was instead: a word such as text or number, as written by the program.
-  notAList: 'Tu je potrebný zoznam'
-  wrongKinds: 'Tieto hodnoty sa s {op} nedajú použiť spolu'
+  # {found} is what the value was instead.
+  notAList: 'Tu má byť zoznam, nie {found, select, number {číslo} text {text} boolean {logická hodnota} day {deň} moment {dátum a čas} duration {čas trvania} money {suma} record {objekt} empty {prázdna hodnota} other {niečo iné}}'
+  # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
+  # takes, {found} what the value was instead: "startsWith needs text, not a list".
+  needsKind: '{op} potrebuje {needs, select, text {text} number {číslo} whole {celé číslo} day {dátum} money {sumu s menou} other {inú hodnotu}}, nie {found, select, number {číslo} text {text} boolean {logickú hodnotu} day {deň} moment {dátum a čas} duration {čas trvania} money {sumu} list {zoznam} record {objekt} empty {prázdnu hodnotu} other {niečo iné}}'
+  # {op} is an operator, as written in the formula: +, *, <. {left} and {right} are what the values on
+  # its two sides were: "Can’t use * on text and a number".
+  wrongKinds: '{op} sa nedá použiť na {left, select, number {číslo} text {text} boolean {logickú hodnotu} day {deň} moment {dátum a čas} duration {čas trvania} money {sumu} list {zoznam} record {objekt} empty {prázdnu hodnotu} other {niečo iné}} a {right, select, number {číslo} text {text} boolean {logickú hodnotu} day {deň} moment {dátum a čas} duration {čas trvania} money {sumu} list {zoznam} record {objekt} empty {prázdnu hodnotu} other {niečo iné}}'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Pridať stĺpec so vzorcom…'

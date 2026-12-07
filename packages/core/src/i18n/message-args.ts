@@ -198,7 +198,7 @@ export interface MessageArgs {
 	'app.timeZone': never;
 	'app.viewNotInOptions': never;
 	'aui.errorAddGone': { pattern: string | number };
-	'aui.errorCompareInPart': { pattern: string | number };
+	'aui.errorCompareDisagrees': { pattern: string | number };
 	'aui.errorEntryNotObject': { pattern: string | number };
 	'aui.errorFolderFieldName': { pattern: string | number };
 	'aui.errorNotObject': never;
@@ -282,6 +282,8 @@ export interface MessageArgs {
 	'common.aui': never;
 	'common.copy': never;
 	'common.copyFailed': never;
+	'common.copyImageRefused': never;
+	'common.downloadImage': never;
 	'common.empty': never;
 	'common.failed': { reason: string | number };
 	'common.items': never;
@@ -400,6 +402,7 @@ export interface MessageArgs {
 	'extension.canonicalElsewhere': never;
 	'extension.captureFromStartTitle': { site: string | number };
 	'extension.captured': never;
+	'extension.cutOff': never;
 	'extension.descriptionLengthNote': never;
 	'extension.devtoolsEmpty': never;
 	'extension.everySite': never;
@@ -433,6 +436,7 @@ export interface MessageArgs {
 	'extension.positional': never;
 	'extension.reloadToCapture': never;
 	'extension.reloadToCaptureTitle': never;
+	'extension.shownAsText': { message: string | number };
 	'extension.text': never;
 	'extension.thisTab': never;
 	'extension.titleLengthNote': never;
@@ -599,12 +603,13 @@ export interface MessageArgs {
 	'formula.nameTimeSince': { column: string | number };
 	'formula.nameTimes': { column: string | number };
 	'formula.nameYear': { column: string | number };
+	'formula.needsKind': { found: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; needs: 'day' | 'money' | 'number' | 'text' | 'whole'; op: string | number };
 	'formula.newColumn': never;
 	'formula.noField': { name: string | number };
 	'formula.noFieldSuggest': { name: string | number; suggestion: string | number };
 	'formula.noFunction': { name: string | number };
 	'formula.noFunctionSuggest': { name: string | number; suggestion: string | number };
-	'formula.notAList': never;
+	'formula.notAList': { found: 'boolean' | 'day' | 'duration' | 'empty' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.notCondition': { kind: 'number' | 'text' };
 	'formula.notEquals': never;
 	'formula.patternNotWritten': never;
@@ -641,7 +646,7 @@ export interface MessageArgs {
 	'formula.unsafePattern': never;
 	'formula.wholeDays': never;
 	'formula.wordOperator': { found: string | number; write: string | number };
-	'formula.wrongKinds': { op: string | number };
+	'formula.wrongKinds': { left: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; op: string | number; right: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };
 	'group.bar': never;
 	'group.boxPlot': never;
@@ -659,6 +664,7 @@ export interface MessageArgs {
 	'group.noChart': never;
 	'group.noStacking': never;
 	'group.other': { count: string | number };
+	'group.otherHolds': { count: number; n: string | number; names: string | number };
 	'group.pie': never;
 	'group.quarterOfYear': { quarter: string | number; year: string | number };
 	'group.stackBy': never;
@@ -684,6 +690,7 @@ export interface MessageArgs {
 	'link.createFailed': { reason: string | number };
 	'link.createRefused': never;
 	'link.failed': { file: string | number };
+	'link.failedBecause': { file: string | number; reason: string | number };
 	'link.folder': { file: string | number };
 	'link.missing': { file: string | number };
 	'link.noFolder': { file: string | number };
@@ -1039,6 +1046,7 @@ export interface MessageArgs {
 	'table.itemsPerPage': never;
 	'table.key': never;
 	'table.lastPage': never;
+	'table.leftOutValue': { value: string | number };
 	'table.missingCell': never;
 	'table.missingCellTitle': never;
 	'table.missingOnly': { n: string | number };
@@ -1092,7 +1100,7 @@ export interface MessageArgs {
 	'table.summaryOf': { columnCount: number; columns: string | number; rowCount: number; rows: string | number };
 	'table.timeSincePrevious': never;
 	'table.timeUntil': { field: string | number };
-	'table.totalLeftOut': { count: number; n: string | number };
+	'table.totalLeftOutValues': { count: number; more: number; n: string | number; others: string | number; values: string | number };
 	'table.totalNeedsValues': { count: number; figure: string | number; n: string | number; needed: string | number };
 	'table.tree': never;
 	'table.treeModeTitle': never;

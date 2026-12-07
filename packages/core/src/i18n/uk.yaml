@@ -11,6 +11,12 @@ common:
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: 'Не вдалося скопіювати: браузер заблокував буфер обміну. Клацніть на сторінці й спробуйте ще раз.'
+  # Brief message at the bottom of the window when copying a chart as an image failed because the
+  # page is never allowed to put images on the clipboard (a frame or an editor's preview that
+  # withholds the permission), so trying again won't help. A button follows it: downloadImage.
+  copyImageRefused: 'Ця сторінка не дозволяє копіювати зображення. Завантажте зображення як файл PNG.'
+  # Button after copyImageRefused: downloads the chart as a PNG file. PNG is the file format.
+  downloadImage: 'Завантажити PNG'
   # Name for a blank value: in a filter's list of values and its chips, and for the group of
   # rows with no value in the grouping column.
   empty: '(порожньо)'
@@ -927,6 +933,11 @@ extension:
   noMatch: 'Жодна URL-адреса відповіді не збігається.'
   # Short label on a captured response whose body could not be read as data.
   unreadable: 'не читається'
+  # Note above a captured response that doesn't read as its format, shown as its text instead.
+  # {message} is the parser's own message (in English), such as where it stopped.
+  shownAsText: 'Цю відповідь не вдається прочитати як дані, тож вона показана як текст: {message}'
+  # Note above a captured response whose JSON stops partway, shown closed where it stops.
+  cutOff: 'Ця відповідь неповна. Вона показана до місця, де обривається.'
   # Shown in place of a page's JSON-LD block that doesn't parse as strict JSON. {message} is the
   # parser's own message (in English), such as where it stopped.
   invalidJsonLd: 'Цей блок JSON-LD не є коректним JSON, тож пошукові системи його ігнорують: {message}'
@@ -1174,6 +1185,13 @@ group:
   # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Інше ({count})'
+  # Tooltip on that "Other" slice or legend entry, naming the groups it merges. {names} are the first
+  # few groups, biggest first, already joined into a list; {n} (count) how many more there are, 0
+  # when {names} has them all.
+  otherHolds: |-
+    {count, plural,
+      =0 {Містить {names}}
+      other {Містить {names} і ще {n}}}
   # Choice in the chart picker of a grouped table: a pie chart, each group a slice.
   pie: 'Кругова'
   # Chart choice beside Pie: each group as a rectangle sized by its share, every group shown.
@@ -1198,10 +1216,10 @@ group:
 aui:
   # {pattern} is a field name or path, e.g. orders.total; its options must be a JSON object.
   errorEntryNotObject: '"{pattern}": очікується об''єкт.'
-  # In the aui file of one of several files compared together. Rules for comparing (the compare
-  # option) belong in the comparison's own aui file or a folder's aui.json, so two files can't set
-  # different ones. {pattern} is a field name or path.
-  errorCompareInPart: '"{pattern}".compare: коли файли порівнюються, задайте це у файлі aui, відкритому разом із ними, або в aui.json теки, а не у власному файлі одного з них.'
+  # In the aui file of one of several files compared together, when another of them sets a
+  # different compare rule (the compare option) for the same field, so neither applies. {pattern}
+  # is a field name or path.
+  errorCompareDisagrees: '"{pattern}".compare: файли, що порівнюються, задають для цього поля різні правила, тож жодне не діє. Задайте одне у файлі aui, відкритому разом із ними, або в aui.json теки.'
   # In a folder's aui.json, which applies to every file in the folder: its keys are field names.
   # {pattern} is a path.
   errorFolderFieldName: '"{pattern}": ключі aui.json теки — назви полів, а не шляхи.'
@@ -2146,14 +2164,23 @@ table:
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Суми в різних валютах не додаються, тому кожна валюта має власну суму.'
-  # Tooltip on a footer sum or average: some filled cells aren't numbers ("n/a", "TBD") and aren't
-  # counted. {n} is how many, formatted.
-  totalLeftOut: |-
-    {count, plural,
-      one {{n} значення не є числом і пропущене.}
-      few {{n} значення не є числами і пропущені.}
-      many {{n} значень не є числами і пропущені.}
-      other {{n} значення не є числами і пропущені.}}
+  # Tooltip on a footer sum or average: some filled cells aren't numbers and aren't counted.
+  # {values} are the first few distinct values they hold, each quoted with leftOutValue and joined
+  # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
+  # more distinct values there are, 0 when {values} has them all.
+  totalLeftOutValues: |-
+    {more, plural,
+      =0 {{count, plural,
+        one {Значення, яке не є числом, не враховано: {values}.}
+        few {Не враховано {n} значення, які не є числами: {values}.}
+        many {Не враховано {n} значень, які не є числами: {values}.}
+        other {Не враховано {n} значення, які не є числами: {values}.}}}
+      other {{count, plural,
+        few {Не враховано {n} значення, які не є числами: {values} і ще {others}.}
+        many {Не враховано {n} значень, які не є числами: {values} і ще {others}.}
+        other {Не враховано {n} значення, які не є числами: {values} і ще {others}.}}}}
+  # One value in {values} of totalLeftOutValues, as written in the data, quoted.
+  leftOutValue: '«{value}»'
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} потребує {needed} значень; {count, plural, one {тут # значення} few {тут {n} значення} many {тут {n} значень} other {тут {n} значення}}.'
@@ -2825,6 +2852,8 @@ link:
   notShown: '«{file}» тут не відкривається: цей тип файлів не підтримується.'
   # Under a link to a file that is there but couldn't be opened.
   failed: 'Не вдалося відкрити «{file}».'
+  # The same, when the host says why. {reason} is its own message, in English.
+  failedBecause: 'Не вдалося відкрити «{file}»: {reason}.'
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part
   # of the link after # (`install`).
   noHeading: 'У цьому файлі немає заголовка «{heading}».'
@@ -2926,9 +2955,14 @@ formula:
   wholeDays: 'До дня можна додати лише цілі дні'
   tooLarge: 'Число завелике для точного обчислення'
   divideByZero: 'Ділення на нуль'
-  # {found} is what the value was instead: a word such as text or number, as written by the program.
-  notAList: 'Тут потрібен список'
-  wrongKinds: 'Ці значення не можна поєднати через {op}'
+  # {found} is what the value was instead.
+  notAList: 'Тут має бути список, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} record {об’єкт} empty {порожнє значення} other {щось інше}}'
+  # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
+  # takes, {found} what the value was instead: "startsWith needs text, not a list".
+  needsKind: 'Для {op} {needs, select, text {потрібен текст} number {потрібне число} whole {потрібне ціле число} day {потрібна дата} money {потрібна сума з валютою} other {потрібне інше значення}}, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}'
+  # {op} is an operator, as written in the formula: +, *, <. {left} and {right} are what the values on
+  # its two sides were: "Can’t use * on text and a number".
+  wrongKinds: '{op} не можна застосувати до {left, select, number {числа} text {тексту} boolean {логічного значення} day {дня} moment {дати й часу} duration {тривалості} money {суми} list {списку} record {об’єкта} empty {порожнього значення} other {чогось іншого}} і {right, select, number {числа} text {тексту} boolean {логічного значення} day {дня} moment {дати й часу} duration {тривалості} money {суми} list {списку} record {об’єкта} empty {порожнього значення} other {чогось іншого}}'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Додати стовпець з формулою…'

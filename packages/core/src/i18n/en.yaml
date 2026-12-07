@@ -15,6 +15,12 @@ common:
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
   copyFailed: "Couldn't copy: the browser blocked the clipboard. Click into the page and try again."
+  # Brief message at the bottom of the window when copying a chart as an image failed because the
+  # page is never allowed to put images on the clipboard (a frame or an editor's preview that
+  # withholds the permission), so trying again won't help. A button follows it: downloadImage.
+  copyImageRefused: "This page doesn't allow copying images. Download the image as a PNG file instead."
+  # Button after copyImageRefused: downloads the chart as a PNG file. PNG is the file format.
+  downloadImage: 'Download PNG'
   # Name for a blank value: in a filter's list of values and its chips, and for the group of
   # rows with no value in the grouping column.
   empty: '(empty)'
@@ -910,6 +916,11 @@ extension:
   noMatch: "No response's URL matches."
   # Short label on a captured response whose body could not be read as data.
   unreadable: 'unreadable'
+  # Note above a captured response that doesn't read as its format, shown as its text instead.
+  # {message} is the parser's own message (in English), such as where it stopped.
+  shownAsText: "This response doesn't read as data, so it shows as text: {message}"
+  # Note above a captured response whose JSON stops partway, shown closed where it stops.
+  cutOff: 'This response stops partway. It shows as far as it goes.'
   # Shown in place of a page's JSON-LD block that doesn't parse as strict JSON. {message} is the
   # parser's own message (in English), such as where it stopped.
   invalidJsonLd: "This JSON-LD block isn't valid JSON, so search engines ignore it: {message}"
@@ -1151,6 +1162,13 @@ group:
   # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Other ({count})'
+  # Tooltip on that "Other" slice or legend entry, naming the groups it merges. {names} are the first
+  # few groups, biggest first, already joined into a list; {n} (count) how many more there are, 0
+  # when {names} has them all.
+  otherHolds: |-
+    {count, plural,
+      =0 {Holds {names}}
+      other {Holds {names} and {n} more}}
   # Choice in the chart picker of a grouped table: a pie chart, each group a slice.
   pie: 'Pie'
   # Chart choice beside Pie: each group as a rectangle sized by its share, every group shown.
@@ -1175,10 +1193,10 @@ group:
 aui:
   # {pattern} is a field name or path, e.g. orders.total; its options must be a JSON object.
   errorEntryNotObject: '"{pattern}": expected an object.'
-  # In the aui file of one of several files compared together. Rules for comparing (the compare
-  # option) belong in the comparison's own aui file or a folder's aui.json, so two files can't set
-  # different ones. {pattern} is a field name or path.
-  errorCompareInPart: '"{pattern}".compare: files compared together take their rules from an aui file opened with them, or from a folder''s aui.json.'
+  # In the aui file of one of several files compared together, when another of them sets a
+  # different compare rule (the compare option) for the same field, so neither applies. {pattern}
+  # is a field name or path.
+  errorCompareDisagrees: '"{pattern}".compare: the files compared set different rules for it, so neither applies. Set one in an aui file opened with them, or in a folder''s aui.json.'
   # In a folder's aui.json, which applies to every file in the folder: its keys are field names.
   # {pattern} is a path.
   errorFolderFieldName: '"{pattern}": a folder''s aui.json is keyed by field name, not by path.'
@@ -2113,12 +2131,19 @@ table:
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: "Amounts in different currencies don't add up, so each currency has its own total."
-  # Tooltip on a footer sum or average: some filled cells aren't numbers ("n/a", "TBD") and aren't
-  # counted. {n} is how many, formatted.
-  totalLeftOut: |-
-    {count, plural,
-      one {{n} value isn't a number and is left out.}
-      other {{n} values aren't numbers and are left out.}}
+  # Tooltip on a footer sum or average: some filled cells aren't numbers and aren't counted.
+  # {values} are the first few distinct values they hold, each quoted with leftOutValue and joined
+  # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
+  # more distinct values there are, 0 when {values} has them all.
+  totalLeftOutValues: |-
+    {more, plural,
+      =0 {{count, plural,
+        one {{n} value isn't a number and is left out: {values}.}
+        other {{n} values aren't numbers and are left out: {values}.}}}
+      one {{n} values aren't numbers and are left out: {values} and {others} other.}
+      other {{n} values aren't numbers and are left out: {values} and {others} others.}}
+  # One value in {values} of totalLeftOutValues, as written in the data, quoted.
+  leftOutValue: '“{value}”'
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} needs {needed} values; {count, plural, one {there is # here} other {there are {n} here}}.'
@@ -2774,6 +2799,8 @@ link:
   notShown: "“{file}” doesn't open here: its file type isn't supported."
   # Under a link to a file that is there but couldn't be opened.
   failed: "Couldn't open “{file}”."
+  # The same, when the host says why. {reason} is its own message, in English.
+  failedBecause: "Couldn't open “{file}”: {reason}."
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part
   # of the link after # (`install`).
   noHeading: 'No heading “{heading}” in this file.'
@@ -2875,9 +2902,14 @@ formula:
   wholeDays: 'Only whole days can be added to a day'
   tooLarge: 'A number is too large to calculate with exactly'
   divideByZero: 'Division by zero'
-  # {found} is what the value was instead: a word such as text or number, as written by the program.
-  notAList: 'A list was needed here'
-  wrongKinds: 'These values can’t go together with {op}'
+  # {found} is what the value was instead.
+  notAList: 'A list was needed here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {a record} empty {an empty value} other {something else}}'
+  # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
+  # takes, {found} what the value was instead: "startsWith needs text, not a list".
+  needsKind: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
+  # {op} is an operator, as written in the formula: +, *, <. {left} and {right} are what the values on
+  # its two sides were: "Can’t use * on text and a number".
+  wrongKinds: 'Can’t use {op} on {left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}} and {right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Add a column with a formula…'
