@@ -310,6 +310,16 @@ export const markInTable = () => setInTable(true);
 export const inTable = (): boolean =>
 	contextOr(getInTable, hasInTable, () => false);
 
+const [getTableScope, setTableScope, hasTableScope] = createContext<string>();
+/**
+ * Marks what renders below as inside a table whose choices are kept apart (a group's items, a pivot's
+ * cells): a table opened in one of its cells isn't the document's to write either.
+ */
+export const markTableScope = (scope: string) => setTableScope(scope);
+/** Names the scope of the table this renders inside, where its choices are kept apart (see ViewChoices). */
+export const tableScope = (): string | undefined =>
+	contextOr<string | undefined>(getTableScope, hasTableScope, () => undefined);
+
 const [getOpenApi, setOpenApi, hasOpenApi] = createContext<() => boolean>();
 /**
  * Marks what renders below as one document, OpenAPI or not (see isOpenApi): the page's, and

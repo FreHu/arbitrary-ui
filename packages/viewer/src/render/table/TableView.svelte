@@ -121,9 +121,11 @@
 		keyNoteAt,
 		inTable,
 		markInTable,
+		markTableScope,
 		pathAttr,
 		revealBelow,
-		settings
+		settings,
+		tableScope
 	} from '../context';
 	import Primitive from '../Primitive.svelte';
 	import { candlesOf } from '@arbitrary-ui/core/infer/shapes/candles';
@@ -241,6 +243,13 @@
 	/** Marks a table inside another table's opened row: that table scrolls, this one just grows. */
 	const nested = untrack(() => nestedProp) ?? inTable();
 	markInTable();
+	// A pivot's or a group's options aren't the document's to write, nor those of a table opened in
+	// one of its cells: what the reader chooses in it is kept apart, never saved (see ViewChoices).
+	const scope = untrack(() => {
+		if (pivot) return 'pivot';
+		return groupable ? tableScope() : 'grouped';
+	});
+	if (scope !== undefined) markTableScope(scope);
 
 	const table = new TableState({
 		rows: () => inputRows,
@@ -248,12 +257,7 @@
 		options: () => givenOptions,
 		path: () => path,
 		settings: s,
-		// A pivot's or a group's options aren't the document's to write: what the reader chooses in
-		// it is kept apart, never saved (see ViewChoices).
-		scope: untrack(() => {
-			if (pivot) return 'pivot';
-			return groupable ? undefined : 'grouped';
-		}),
+		scope,
 		overrides: () => columnOverrides,
 		pivot: () => pivot,
 		labels: () => labels,
