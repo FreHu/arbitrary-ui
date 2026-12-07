@@ -82,6 +82,13 @@ describe('GraphQL', () => {
 			amount: 19.99,
 			currency: 'USD'
 		});
+		// JSON-LD names the type; another type is something else.
+		expect(
+			moneyOf({ '@type': 'MonetaryAmount', value: 120, currency: 'EUR' })
+		).toEqual({ amount: 120, currency: 'EUR' });
+		expect(
+			moneyOf({ '@type': 'Offer', value: 120, currency: 'EUR' })
+		).toBeUndefined();
 		// A quantity's value states no currency.
 		expect(moneyOf({ value: 5.4, unit: 'mmol/L' })).toBeUndefined();
 		expect(

@@ -239,6 +239,8 @@ const MONEY_FIELDS = new Set([
 	'currency',
 	'__typename'
 ]);
+/** Matches JSON-LD's type for money: `MonetaryAmount`, `schema:MonetaryAmount`, or its full address. */
+const MONETARY_AMOUNT = /(^|[/:])MonetaryAmount$/;
 
 /**
  * Reads an amount with its currency as one object, as GraphQL APIs send money (Shopify's MoneyV2:
@@ -248,7 +250,14 @@ const MONEY_FIELDS = new Set([
 export function moneyOf(
 	v: unknown
 ): { amount: number; currency: string } | undefined {
-	if (!isPlainObject(v) || !Object.keys(v).every((k) => MONEY_FIELDS.has(k)))
+	if (
+		!isPlainObject(v)
+		|| !Object.keys(v).every(
+			(k) =>
+				MONEY_FIELDS.has(k)
+				|| (k === '@type' && MONETARY_AMOUNT.test(String(v[k])))
+		)
+	)
 		return undefined;
 	const code = currencyCode(v.currencyCode ?? v.currency);
 	if (!code) return undefined;
