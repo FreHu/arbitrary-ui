@@ -16,10 +16,11 @@
 			'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia,
 			serif;
 
-		--color-canvas: oklch(96.5% 0.012 90);
+		/* Near-white and almost without hue: the bands mix in the ink's grey, which a tinted page would clash with. */
+		--color-canvas: oklch(98.5% 0.002 90);
 		--color-ink: oklch(22% 0.01 90);
 		--color-accent: var(--house-ink);
-		--color-surface: color-mix(in oklab, var(--color-canvas), white 55%);
+		--color-surface: white;
 	}
 	:root[data-color-scheme='dark'] .house {
 		--house-ink: oklch(78% 0.1 268);

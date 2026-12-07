@@ -37,12 +37,6 @@
 			d="M138 440v18M154 444v14M170 448v10"
 		/>
 	</g>
-	<text
-		x="272"
-		y="98"
-	>
-		facts.csv
-	</text>
 </svg>
 
 <style>
@@ -62,11 +56,6 @@
 		}
 		.beyond {
 			stroke-dasharray: 3 6;
-		}
-		text {
-			font-family: var(--font-sans);
-			font-size: 15px;
-			fill: var(--house-ink);
 		}
 	}
 </style>
