@@ -218,6 +218,28 @@ describe('money', () => {
 		).toBe('different_currencies');
 	});
 
+	it('totals no amounts as zero in the item’s currency, and averages them as empty', () => {
+		const order = {
+			lineItems: [{ quantity: 1, total: 387 }],
+			payment: { currency: 'EUR', amount: 387 }
+		};
+		expect(run('sum(lineItems[quantity > 1].total)', order)).toEqual({
+			amount: 0,
+			currency: 'EUR'
+		});
+		expect(run('lineItems[quantity > 1].total.sum()', order)).toEqual({
+			amount: 0,
+			currency: 'EUR'
+		});
+		expect(run('avg(lineItems[quantity > 1].total)', order)).toBeNull();
+		expect(run('max(lineItems[quantity > 1].total)', order)).toBeNull();
+		// A count, or an amount with no currency to keep, still totals as a plain zero.
+		expect(run('sum(lineItems[quantity > 1].quantity)', order)).toBe(0);
+		expect(run('sum(lineItems[quantity > 1].total)', { lineItems: [] })).toBe(
+			0
+		);
+	});
+
 	it('totals a list of money, and reads its parts', () => {
 		expect(run('sum(fees)', { fees: [eur(0.1), eur(0.2)] })).toEqual({
 			amount: 0.3,

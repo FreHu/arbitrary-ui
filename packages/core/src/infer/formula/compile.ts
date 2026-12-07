@@ -196,6 +196,14 @@ function nestedField(
 	return currency ? new Money(x, currency) : x;
 }
 
+/**
+ * Tells whether a node reads a field named as an amount from each item of a list: `lines[].total`.
+ * Its sum with no amount filled (`lines[qty > 1].total` keeping no line) is zero in the item's
+ * currency, as nestedField would have read each amount, so the column stays money.
+ */
+const listsAmounts = (node: Node | undefined) =>
+	node?.type === 'field' && marksMany(node.object) && namesAnAmount(node.name);
+
 class Compiler {
 	readonly reads = new Set<string>();
 	readonly windows: SinceWindow[] = [];
@@ -350,6 +358,13 @@ class Compiler {
 				const [first, ...rest] = args.map((a) => a(env));
 				if (!Array.isArray(first)) return impl([first, ...rest], clock);
 				return first.map((x) => impl([x, ...rest], clock));
+			};
+		if (f.name === 'sum' && listsAmounts(node.args[0]))
+			return (env) => {
+				const list = args[0](env);
+				const currency =
+					Array.isArray(list) && list.every(isBlank) && rowCurrency(env.row);
+				return currency ? new Money(0, currency) : impl([list], clock);
 			};
 		return (env) =>
 			impl(

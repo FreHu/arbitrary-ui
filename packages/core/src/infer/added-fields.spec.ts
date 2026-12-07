@@ -69,8 +69,11 @@ describe('fields the options add, written into the data', () => {
 			'lines total': { amount: 10.3, currency: orders[0].currency },
 			'lines count': 2
 		});
-		// An empty list sums to 0, as it counts 0.
-		expect(rows(value)[1]['lines total']).toBe(0);
+		// An empty list sums to 0 in the order's currency, as it counts 0: the column stays money.
+		expect(rows(value)[1]['lines total']).toEqual({
+			amount: 0,
+			currency: orders[1].currency
+		});
 		expect(added).toEqual([
 			expect.objectContaining({
 				path: [],
