@@ -218,12 +218,37 @@ describe('where a comparison’s rules come from', () => {
 			{ first: { a: 1 }, second: { a: 2 } },
 			auiOf('{ "$": { "view": "pivot" }, "a": { "compare": false } }'),
 			undefined,
-			{ rulesFrom: { name: 'api-rules.aui.json', count: 1 } }
+			{ rulesFrom: { names: ['api-rules.aui.json'], count: 1 } }
 		);
 		const note = () => document.querySelector('.au-rules-from');
 		await expect.poll(note).toBeTruthy();
 		expect(note()!.textContent.trim()).toBe(
 			t('compare.rulesFrom', { file: 'api-rules.aui.json', count: 1, n: '1' })
+		);
+	});
+
+	it('rules from several aui files name every one of them', async () => {
+		await show(
+			{ first: { a: 1, b: 1 }, second: { a: 2, b: 2 } },
+			auiOf(
+				'{ "$": { "view": "pivot" }, "a": { "compare": false }, "b": { "compare": false } }'
+			),
+			undefined,
+			{
+				rulesFrom: {
+					names: ['api-rules.aui.json', 'first.aui.json'],
+					count: 2
+				}
+			}
+		);
+		const note = () => document.querySelector('.au-rules-from');
+		await expect.poll(note).toBeTruthy();
+		expect(note()!.textContent.trim()).toBe(
+			t('compare.rulesFromFiles', {
+				files: 'api-rules.aui.json and first.aui.json',
+				count: 2,
+				n: '2'
+			})
 		);
 	});
 });

@@ -19,7 +19,7 @@ describe('openTogether', () => {
 	it('names the comparison’s own aui file, counts its rules and adds the view the files ask for', () => {
 		const t = openTogether([...pair, { name: 'api.aui.json', text: rules }]);
 		expect(t.auiName).toBe('api.aui.json');
-		expect(t.rules).toEqual({ name: 'api.aui.json', count: 2 });
+		expect(t.rules).toEqual({ names: ['api.aui.json'], count: 2 });
 		expect(parseJson(t.auiText!)).toMatchObject({ $: { view: 'pivot' } });
 		expect(t.auiInvalid).toBe(false);
 		expect(t.problems).toEqual([]);
@@ -35,6 +35,49 @@ describe('openTogether', () => {
 			openTogether([pair[0], { name: 'call.first.aui.json', text: rules }])
 				.rules
 		).toBeUndefined();
+	});
+
+	it('names a compared file’s own aui file and a folder’s aui.json opened with them where their rules apply', () => {
+		const own = { name: 'call.first.aui.json', text: rules };
+		expect(openTogether([...pair, own]).rules).toEqual({
+			names: ['call.first.aui.json'],
+			count: 2
+		});
+		const t = openTogether([
+			...pair,
+			own,
+			{ name: 'call.second.aui.json', text: rules },
+			{
+				name: 'api.aui.json',
+				text: json({ requestId: { compare: { trim: true } } })
+			},
+			{ name: 'aui.json', text: json({ total: { compare: false } }) }
+		]);
+		// `requestId` counts once, the comparison's own; both compared files set `$` alike, each named.
+		expect(t.rules).toEqual({
+			names: [
+				'api.aui.json',
+				'call.first.aui.json',
+				'call.second.aui.json',
+				'aui.json'
+			],
+			count: 3
+		});
+	});
+
+	it('names no file whose rules disagree, as none of them applies', () => {
+		const t = openTogether([
+			...pair,
+			{
+				name: 'call.first.aui.json',
+				text: json({ requestId: { compare: false } })
+			},
+			{
+				name: 'call.second.aui.json',
+				text: json({ requestId: { compare: { trim: true } } })
+			}
+		]);
+		expect(t.rules).toBeUndefined();
 	});
 
 	it('lays the folders’ aui.json under the parts’ own, under the comparison’s, in the reader’s language', () => {

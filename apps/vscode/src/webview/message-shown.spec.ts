@@ -96,7 +96,7 @@ describe('filesShown', () => {
 		);
 		expect(s.doc).toMatchObject({
 			auiName: 'rules.aui.json',
-			rulesFrom: { name: 'rules.aui.json', count: 1 },
+			rulesFrom: { names: ['rules.aui.json'], count: 1 },
 			css: ''
 		});
 		expect(s.replies.map((r) => r.type)).toEqual(['skipped', 'problems']);

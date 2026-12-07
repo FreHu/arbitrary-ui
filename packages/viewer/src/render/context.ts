@@ -1,6 +1,7 @@
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { createContext, type Snippet } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
+import type { RulesFrom } from '@arbitrary-ui/core/input/open-together';
 import type { ViewChoices } from '../document/view-choices.svelte';
 import {
 	layered,
@@ -40,13 +41,10 @@ export interface Paging {
 	readonly controls: PagerPlace;
 }
 
-/** Holds the settings every render component reads. Getters, so components react when they change. */
-/** Names the aui file a comparison's rules come from, and how many `compare` options it holds. */
-export interface RulesFrom {
-	name: string;
-	count: number;
-}
+/** Names the aui files a comparison's rules come from (openTogether). */
+export type { RulesFrom };
 
+/** Holds the settings every render component reads. Getters, so components react when they change. */
 export interface RenderSettings {
 	readonly auiOptions: AuiOptions;
 	/** Holds where a comparison's rules come from: they hide differences, so the comparison says so. */

@@ -144,7 +144,7 @@ describe('filesToShow', () => {
 		]);
 		expect(s).toMatchObject({
 			auiName: 'rules.aui.json',
-			rules: { name: 'rules.aui.json', count: 1 },
+			rules: { names: ['rules.aui.json'], count: 1 },
 			comparedProblems: []
 		});
 		const alone = filesToShow([

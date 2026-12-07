@@ -5,7 +5,7 @@ import { editAui, type AuiEdit } from '../infer/aui-edit';
 import { canBeComparisonAui, isAuiFile } from './sidecar';
 
 /** Counts the `compare` options an aui file's text sets: on fields, and on the whole document. */
-export const countCompareRules = (text: string) =>
+const countCompareRules = (text: string) =>
 	Object.values(readAui(text).file).filter(
 		(o) => o !== null && typeof o === 'object' && 'compare' in o
 	).length;

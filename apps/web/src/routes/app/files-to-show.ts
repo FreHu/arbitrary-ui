@@ -2,7 +2,10 @@ import {
 	aloneAuiFile,
 	type SkippedFile
 } from '@arbitrary-ui/core/input/combine';
-import { openTogether } from '@arbitrary-ui/core/input/open-together';
+import {
+	openTogether,
+	type RulesFrom
+} from '@arbitrary-ui/core/input/open-together';
 import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -54,8 +57,8 @@ export type FilesShown = {
 			comparedProblems: SkippedFile[];
 			/** Names the aui file opened with them whose text the options editor holds. */
 			auiName?: string;
-			/** Names the comparison's rules file and how many rules it sets. */
-			rules?: { name: string; count: number };
+			/** Names the aui files the comparison's rules come from, and counts them. */
+			rules?: RulesFrom;
 			comparison?: Compared;
 			aboutOpened?: string;
 	  }

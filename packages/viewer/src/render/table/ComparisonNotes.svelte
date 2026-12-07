@@ -58,11 +58,17 @@
 		class="au-rules-from banner note screen-only"
 		role="status"
 	>
-		{t('compare.rulesFrom', {
-			file: s.rulesFrom.name,
-			count: s.rulesFrom.count,
-			n: count(s.rulesFrom.count)
-		})}
+		{s.rulesFrom.names.length > 1
+			? t('compare.rulesFromFiles', {
+					files: formatList(s.format.locale, 'conjunction', s.rulesFrom.names),
+					count: s.rulesFrom.count,
+					n: count(s.rulesFrom.count)
+				})
+			: t('compare.rulesFrom', {
+					file: s.rulesFrom.names[0],
+					count: s.rulesFrom.count,
+					n: count(s.rulesFrom.count)
+				})}
 	</div>
 {/if}
 <AlwaysDifferBar

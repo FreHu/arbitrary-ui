@@ -10,13 +10,14 @@ import {
 } from '../infer/aui';
 import {
 	combineFiles,
+	compareRulesOf,
 	type Combined,
 	type InputFile,
+	type RuleSource,
 	type SkippedFile
 } from './combine';
 import { documentPath, sourceAt, type SourceHit } from './combined-source';
 import type { FolderAui } from './read-beside';
-import { countCompareRules } from './rules-files';
 import { isAuiFile, isFolderAui, sidecarNames } from './sidecar';
 import { mergedAui, type AuiLayers, type FileProblem } from './sidecar-options';
 
@@ -28,6 +29,15 @@ export interface TogetherFile extends InputFile {
 	 * wrong, once.
 	 */
 	path?: string;
+}
+
+/**
+ * Names the aui files a comparison's `compare` rules come from, nearest first, and counts the rules:
+ * they hide differences, so the comparison says so.
+ */
+export interface RulesFrom {
+	names: string[];
+	count: number;
 }
 
 /** Says how to open files together. */
@@ -50,8 +60,8 @@ export interface Together {
 	auiName?: string;
 	/** Tells whether that file isn't JSON. */
 	auiInvalid: boolean;
-	/** Names the comparison's rules file and how many `compare` options it sets; unset without any. */
-	rules?: { name: string; count: number };
+	/** Names the aui files the comparison's `compare` rules come from, and counts them; unset without any. */
+	rules?: RulesFrom;
 	/** Holds the aui files that apply, as documentOptions takes them: a host that edits the options lays its own text in. */
 	layers: AuiLayers & { aui: AuiFile };
 	/** Lists what the aui files say wrong, by file, each once. */
@@ -101,17 +111,20 @@ export function openTogether(
 			error
 		}))
 	]);
-	const count =
-		sources.length > 1 && c.auiName
-			? countCompareRules(kept.find((f) => f.name === c.auiName)!.text)
-			: 0;
+	const rules =
+		sources.length > 1
+			? rulesApplying([
+					c.auiName ? compareRulesOf(c.auiName, own.file) : [],
+					...(c.partRules ?? [])
+				])
+			: undefined;
 	const at = { sources };
 	return {
 		text: c.text,
 		...(c.auiText !== undefined && { auiText: c.auiText }),
 		...(c.auiName !== undefined && { auiName: c.auiName }),
 		auiInvalid: !!own.invalid,
-		...(count && { rules: { name: c.auiName!, count } }),
+		...(rules && { rules }),
 		layers,
 		problems,
 		skipped: c.skipped,
@@ -120,6 +133,26 @@ export function openTogether(
 		sourceAt: (path) => sourceAt(at, files, path),
 		documentPath: (name, path) => documentPath(at, files, name, path)
 	};
+}
+
+/**
+ * Counts the `compare` rules that apply to a comparison and names the files they come from, given a
+ * list per level, nearest first: a pattern counts once, named by the files of the nearest level that
+ * sets it (several compared files can set one alike). Gives nothing without a rule.
+ */
+function rulesApplying(
+	levels: readonly (readonly RuleSource[])[]
+): RulesFrom | undefined {
+	const seen = new Set<string>();
+	const names = new Set<string>();
+	for (const level of levels) {
+		const here = level.filter((r) => !seen.has(r.pattern));
+		for (const { name, pattern } of here) {
+			names.add(name);
+			seen.add(pattern);
+		}
+	}
+	return seen.size ? { names: [...names], count: seen.size } : undefined;
 }
 
 /** Keeps the first of problems that name the same file and say the same. */

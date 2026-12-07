@@ -56,6 +56,11 @@ export interface Combined {
 	 * with them lies beneath, by field name.
 	 */
 	parts?: AuiFile;
+	/**
+	 * Names the `compare` rules `parts` holds by the file that sets each, a list per level, nearest
+	 * first: the compared files' own aui files, then a folder's `aui.json` opened with them.
+	 */
+	partRules?: RuleSource[][];
 	skipped: SkippedFile[];
 	/** Lists what the compared files' own aui files say wrong, by file; their entries that do are left out. */
 	problems: SkippedFile[];
@@ -184,6 +189,7 @@ export function combineFiles(
 		}),
 		sources,
 		...('file' in parts && { parts: parts.file }),
+		...('rules' in parts && { partRules: parts.rules }),
 		problems: parts.problems
 	};
 }
@@ -193,15 +199,13 @@ export function combineFiles(
  * nearest folder's: keyed by field name only, so a path or `"$"` in it is a problem. It is never the
  * comparison's own aui file (comparisonAuiName).
  */
-function withFolderAui(
-	files: InputFile[],
-	parts: { file?: AuiFile; problems: SkippedFile[] }
-): { file?: AuiFile; problems: SkippedFile[] } {
+function withFolderAui(files: InputFile[], parts: PartsAui): PartsAui {
 	const folder = files.find((f) => isFolderAui(f.name));
 	if (!folder) return parts;
 	const read = readAui(folder.text, 'name');
 	return {
 		file: mergeAui([read.file, parts.file ?? {}]),
+		rules: [...parts.rules, compareRulesOf(folder.name, read.file)],
 		problems: [
 			...parts.problems,
 			...read.errors.map((error) => ({ name: folder.name, error }))
@@ -248,7 +252,7 @@ function withViewOf(text: string, generated: string | undefined): string {
 export function partsAui(
 	files: InputFile[],
 	sources: { index: number; key?: string }[]
-): { file?: AuiFile; problems: SkippedFile[] } {
+): PartsAui {
 	const problems: SkippedFile[] = [];
 	const rooted: AuiFile[] = [];
 	const rules: PartRule[] = [];
@@ -282,12 +286,33 @@ export function partsAui(
 		rooted.push(part);
 	}
 	const agreed = agreedRules(rules, problems);
-	if (agreed) rooted.push(agreed);
+	if (agreed.file) rooted.push(agreed.file);
 	return {
 		...(rooted.length && { file: mergeAui(rooted) }),
+		rules: [agreed.applied],
 		problems
 	};
 }
+
+/** Holds what the aui files of the files compared make of the comparison (partsAui). */
+interface PartsAui {
+	file?: AuiFile;
+	/** Names each `compare` rule `file` holds by the file that sets it, a list per level (Combined.partRules). */
+	rules: RuleSource[][];
+	problems: SkippedFile[];
+}
+
+/** Names an aui file whose `compare` rule applies to a comparison, and the pattern it applies at. */
+export interface RuleSource {
+	name: string;
+	pattern: string;
+}
+
+/** Lists the patterns an aui file sets a `compare` rule at, as RuleSources of `name`. */
+export const compareRulesOf = (name: string, file: AuiFile): RuleSource[] =>
+	Object.entries(file)
+		.filter(([, o]) => o.compare !== undefined)
+		.map(([pattern]) => ({ name, pattern }));
 
 /** Holds a `compare` one compared file's own aui file sets. */
 interface PartRule {
@@ -299,14 +324,16 @@ interface PartRule {
 /**
  * Builds the comparison's rules from the compared files' own aui files: a rule every file that sets
  * it sets alike applies, at each compared side (`$.status` → `$[].status`). Where two set different
- * rules for one pattern, neither applies, and each file that sets one is told.
+ * rules for one pattern, neither applies, and each file that sets one is told. `applied` names every
+ * file whose rule applies.
  */
 function agreedRules(
 	rules: PartRule[],
 	problems: SkippedFile[]
-): AuiFile | undefined {
+): { file?: AuiFile; applied: RuleSource[] } {
 	const byPattern = Map.groupBy(rules, (r) => r.pattern);
 	const out: AuiFile = {};
+	const applied: RuleSource[] = [];
 	for (const [pattern, set] of byPattern) {
 		const one = canonical(set[0].compare);
 		if (set.every((r) => canonical(r.compare) === one)) {
@@ -315,6 +342,7 @@ function agreedRules(
 					? pattern
 					: rootPattern(pattern, [EACH], () => undefined)[0];
 			setOwn(out, at, { compare: set[0].compare });
+			for (const { name } of set) applied.push({ name, pattern: at });
 		} else
 			for (const { name } of set)
 				problems.push({
@@ -322,7 +350,7 @@ function agreedRules(
 					error: t('aui.errorCompareDisagrees', { pattern })
 				});
 	}
-	return Object.keys(out).length ? out : undefined;
+	return { ...(Object.keys(out).length && { file: out }), applied };
 }
 /**
  * Names the language two texts share by their extension (`md`, `ts`), to color them as; none when
