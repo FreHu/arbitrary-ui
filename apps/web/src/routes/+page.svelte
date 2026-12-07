@@ -157,9 +157,11 @@
 					Think of the worst <span class="file-word">file</span> you’ve ever had to
 					deal with.
 				</h1>
-				<p class="house-voice">
+				<!-- Two whole sentences, one shown: a phone has nothing to drop. -->
+				<p class="house-voice can-drop">
 					Still have it? Open it here, or drop it anywhere on this page.
 				</p>
+				<p class="house-voice no-drop">Still have it? Open it here.</p>
 				<p class="site-intro"></p>
 				<div class="hero-actions">
 					<!-- The link is where the app is; a click asks for the file right here. -->
@@ -196,6 +198,32 @@
 			<FileHouse class="hero-house" />
 		</section>
 
+		<!-- What it opens, before the story: the first sight of the product, in the first screen. -->
+		<section
+			class="site-band formats-band"
+			aria-labelledby="formats-heading"
+		>
+			<div class="site-section formats">
+				<h2
+					id="formats-heading"
+					class="site-heading"
+				>
+					Works with
+				</h2>
+				<ul class="format-list">
+					{#each FORMATS as format (format)}
+						<li class="format">
+							{format}
+						</li>
+					{/each}
+				</ul>
+				<!-- Markdown holds the others: a line of its own, not one format among them. -->
+				<p class="markdown-row">
+					And all of it inside<span class="format wrapper">Markdown</span>
+				</p>
+			</div>
+		</section>
+
 		<Descent />
 
 		<section
@@ -213,21 +241,6 @@
 			{:else}
 				<div class="demo-placeholder"></div>
 			{/if}
-
-			<div class="formats">
-				<h2 class="site-heading formats-heading">Works with</h2>
-				<ul class="format-list">
-					{#each FORMATS as format (format)}
-						<li class="format">
-							{format}
-						</li>
-					{/each}
-				</ul>
-				<!-- Markdown holds the others: a line of its own, not one format among them. -->
-				<p class="markdown-row">
-					And all of it inside<span class="format wrapper">Markdown</span>
-				</p>
-			</div>
 		</section>
 
 		<section
@@ -469,6 +482,17 @@
 			gap: 1.25rem;
 			margin-top: 2rem;
 		}
+		/* Dropping is mentioned only where a mouse can drag a file here. */
+		.can-drop {
+			@media not (hover: hover) {
+				display: none;
+			}
+		}
+		.no-drop {
+			@media (hover: hover) {
+				display: none;
+			}
+		}
 		.hero :global(.hero-house) {
 			max-width: 32rem;
 			justify-self: center;
@@ -490,23 +514,19 @@
 			border-radius: var(--radius-xl);
 			background-color: var(--color-surface);
 		}
-		/* Centered, so the Markdown line under the formats reads as holding all of them. */
+		/* Three lines, centered: the heading, the formats, and Markdown under them, holding them all. */
 		.formats {
 			display: grid;
 			justify-items: center;
 			gap: 1rem;
-			margin-top: 2.5rem;
+			padding-block: 3rem;
 			text-align: center;
-		}
-		.formats-heading {
-			margin-top: 0.75rem;
 		}
 		.format-list {
 			display: flex;
 			flex-wrap: wrap;
 			justify-content: center;
 			gap: 0.5rem;
-			margin-top: 1rem;
 		}
 		.format {
 			padding: 0.25rem 0.75rem;
