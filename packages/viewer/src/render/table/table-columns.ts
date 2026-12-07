@@ -24,7 +24,12 @@ import {
 	languageLabel,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
-import { columnKind, type ColumnKind } from '@arbitrary-ui/core/infer/table';
+import {
+	clockReadingOf,
+	columnKind,
+	percentScaleOf,
+	type ColumnKind
+} from '@arbitrary-ui/core/infer/table';
 import { odataColumns } from '@arbitrary-ui/core/infer/formats/odata';
 
 /** Sets how many of the first rows a column's look is judged by. */
@@ -151,6 +156,40 @@ export function optionsForColumn(
 	return !base?.format && o.mixedChips.has(c)
 		? { ...base, format: 'text' as const }
 		: base;
+}
+
+/**
+ * Gives a computed column's own options: a duration (a span of two dates) reads as one, from
+ * milliseconds, under what the options set for the column.
+ */
+export const computedColumnOptions = (
+	kind: string | undefined,
+	fieldOptions: FieldOptions | undefined
+): FieldOptions | undefined =>
+	kind === 'duration'
+		? { format: 'duration', sourceUnit: 'ms', ...fieldOptions }
+		: fieldOptions;
+
+/**
+ * Works out the options each of `columns` shows with: its own (optionsForColumn), with the scale of a
+ * percent column and the reading of a column of clocks settled by the values in `sample`. The page's
+ * table and the report both take a column's options from here, so they format and total alike.
+ */
+export function shownColumnOptions(
+	columns: readonly ColumnKey[],
+	sample: Row[],
+	o: OptionsContext
+): Map<string, FieldOptions | undefined> {
+	return new Map(
+		columns.map((c) => [
+			c as string,
+			clockReadingOf(
+				sample,
+				c,
+				percentScaleOf(sample, c, o.format, optionsForColumn(c, o))
+			)
+		])
+	);
 }
 
 /** A converted column reads as money in the target currency, named after its source. */

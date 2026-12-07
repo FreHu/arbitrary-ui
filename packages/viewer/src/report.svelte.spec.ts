@@ -59,6 +59,20 @@ describe('the report counts what the page shows', () => {
 			.poll(() => shownTotals().get('amount'))
 			.toContain(table.totals[0].text);
 	});
+
+	it('a percent column with a value above 1 is on 0–100 for the whole column, its total too', async () => {
+		const rows = [
+			{ host: 'a', cpuPercent: 0.4 },
+			{ host: 'b', cpuPercent: 3 }
+		];
+		const auiOptions = { cpuPercent: { aggregate: 'min' as const } };
+		const table = await compare(rows, auiOptions);
+		expect(table.totals[0].text).toBe('0.4%');
+		// The total's figure, after the aggregate's name: "0.4" alone would be contained in "0.4%".
+		await expect
+			.poll(() => shownTotals().get('cpuPercent')?.split(' ').at(-1))
+			.toBe(table.totals[0].text);
+	});
 });
 
 describe('notes in the report', () => {

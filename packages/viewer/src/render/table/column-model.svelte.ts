@@ -58,8 +58,6 @@ import {
 	numericRange,
 	itemCount,
 	scaledAmount,
-	percentScaleOf,
-	clockReadingOf,
 	rangePosition,
 	type Aggregate,
 	type ColumnKind,
@@ -86,7 +84,8 @@ import { scaleFill, scaleLayer } from './scale';
 import { clamp01 } from '../clamp';
 import {
 	addablePaths,
-	optionsForColumn,
+	computedColumnOptions,
+	shownColumnOptions,
 	firstFilled,
 	orderFromOptions,
 	isDateColumn,
@@ -444,19 +443,10 @@ export class ColumnModel {
 	/** Holds each computed column's own options, a duration's format among them, as baseOptions does for the rest. */
 	readonly #computedOptions = $derived(
 		new Map(
-			[...(this.computed?.kinds ?? [])].map(([c, kind]) => {
-				const fieldOptions = this.resolveColumnOptions(columnKey(c));
-				return [
-					c,
-					kind === 'duration'
-						? {
-								format: 'duration' as const,
-								sourceUnit: 'ms' as const,
-								...fieldOptions
-							}
-						: fieldOptions
-				];
-			})
+			[...(this.computed?.kinds ?? [])].map(([c, kind]) => [
+				c,
+				computedColumnOptions(kind, this.resolveColumnOptions(columnKey(c)))
+			])
 		)
 	);
 
@@ -528,16 +518,10 @@ export class ColumnModel {
 			convertedFrom: this.convertedFrom,
 			conversions: this.conversions
 		};
-		const rows = firstSample(this.#host.rows());
-		return new Map(
-			this.allColumns.map((c) => [
-				c as string,
-				clockReadingOf(
-					rows,
-					c,
-					percentScaleOf(rows, c, o.format, optionsForColumn(c, o))
-				)
-			])
+		return shownColumnOptions(
+			this.allColumns,
+			firstSample(this.#host.rows()),
+			o
 		);
 	});
 

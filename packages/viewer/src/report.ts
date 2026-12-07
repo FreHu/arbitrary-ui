@@ -46,8 +46,10 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
+import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import {
-	optionsForColumn,
+	computedColumnOptions,
+	shownColumnOptions,
 	isDateColumn,
 	kindFromFirst,
 	mixedChipColumns,
@@ -227,19 +229,10 @@ function tableReport(
 	const { shape, fieldOptions, ordered, conversions, rows, columns } = drawn;
 	const resolve = (c: ColumnKey) => optionsAt([...path, EACH, c]);
 	const base = new Map<string, FieldOptions | undefined>(
-		[...ordered, ...[...drawn.computed.keys()].map(columnKey)].map((c) => {
-			const h = resolve(c);
-			return [
-				c,
-				drawn.computed.get(c) === 'duration'
-					? {
-							format: 'duration' as const,
-							sourceUnit: 'ms' as const,
-							...h
-						}
-					: h
-			];
-		})
+		[...ordered, ...[...drawn.computed.keys()].map(columnKey)].map((c) => [
+			c,
+			computedColumnOptions(drawn.computed.get(c), resolve(c))
+		])
 	);
 	const convertedFrom = new Map(
 		[...drawn.converted].map(([src, k]) => [k, src])
@@ -250,20 +243,15 @@ function tableReport(
 		(c) => base.get(c),
 		format
 	);
-	const optionsOf = new Map(
-		columns.map((c) => [
-			c as string,
-			optionsForColumn(c, {
-				pivot: false,
-				format,
-				base: (x) => base.get(x),
-				resolve,
-				mixedChips,
-				convertedFrom,
-				conversions
-			})
-		])
-	);
+	const optionsOf = shownColumnOptions(columns, firstSample(rows), {
+		pivot: false,
+		format,
+		base: (x) => base.get(x),
+		resolve,
+		mixedChips,
+		convertedFrom,
+		conversions
+	});
 	const labelOf = (c: string) => keyLabel(c, format, optionsOf.get(c)?.label);
 
 	const filters = filtersFromOptions(
