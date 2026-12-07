@@ -95,15 +95,27 @@ const keyWordsCache = new Map<string, readonly string[]>();
 /** Holds at most this many keys, then starts over: a document can have as many keys as values. */
 const KEY_WORDS_KEPT = 4096;
 
+/**
+ * Matches digits joined by dots that make a number (`1.2.3` in `v1.2.3`, `4.1` in `gpt 4.1`): they start
+ * the key or follow anything but a dot. After a dot they are a path's list positions (`rows.0.1`).
+ */
+const DOTTED_NUMBER = /(^|[^.\d])(\d+(?:\.\d+)+)/g;
+/** Stands in for a number's dot while the key splits at the others. */
+const KEPT_DOT = '\u0000';
+
 /** Splits a key like keyWords does, with the key's capitals kept; its namespace prefix too with `keepPrefix`. */
 const writtenWords = (key: string, keepPrefix = false) =>
 	(keepPrefix ? key : withoutPrefix(key))
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
 		// `HTTPStatus` splits before `St`; a plural acronym (`SKUs`, `URLs`) doesn't split before its `s`.
 		.replace(/([A-Z]+)([A-Z](?:s[a-z]|[a-rt-z]))/g, '$1 $2')
-		// A dot between digits is part of a number (`v1.2.3`, `gpt 4.1`), not a separator.
-		.split(/(?:[\s_\-:@#]|(?<!\d)\.|\.(?!\d))+/)
-		.filter(Boolean);
+		.replace(
+			DOTTED_NUMBER,
+			(_, before: string, n: string) => before + n.replaceAll('.', KEPT_DOT)
+		)
+		.split(/[\s_\-.:@#]+/)
+		.filter(Boolean)
+		.map((w) => w.replaceAll(KEPT_DOT, '.'));
 
 /** Matches two capitals or more and no lower case but a plural `s`: `CZK` in `priceCZK`, `SKU` in `SKU_code`, `URLs`. */
 const CAPITALS = /^[A-Z\d]*[A-Z][A-Z\d]*[A-Z][A-Z\d]*s?$/;

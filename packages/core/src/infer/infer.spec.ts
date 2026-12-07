@@ -114,9 +114,25 @@ describe('keys', () => {
 		['order.total', 'Order Total'],
 		['items.0', 'Items 0'],
 		['v2.', 'V2'],
-		['.5x', '5x']
+		['.5x', '5x'],
+		['5.5', '5.5'],
+		['app.v1.2', 'App V1.2']
 	])('keeps a dot between digits, only there: %s as %s', (key, label) => {
 		expect(humanizeKey(key)).toBe(label);
+	});
+	it.each([
+		['rows.0.1', 'Rows 0 1'],
+		['geometry.coordinates.10.2', 'Geometry Coordinates 10 2'],
+		['matrix.0.1.value', 'Matrix 0 1 Value']
+	])(
+		'splits list positions in a dotted path, which aren’t a number: %s as %s',
+		(key, label) => {
+			expect(humanizeKey(key)).toBe(label);
+		}
+	);
+	it('keeps a number whole among a key’s words', () => {
+		expect(keyWords('gpt 4.1')).toEqual(['gpt', '4.1']);
+		expect(keyWords('rows.0.1')).toEqual(['rows', '0', '1']);
 	});
 	it('lowercases a label mid-sentence, acronyms kept', () => {
 		expect(inSentence('Order Total (EUR)')).toBe('order total (EUR)');
