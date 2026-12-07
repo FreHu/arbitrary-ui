@@ -11,6 +11,8 @@
 	import IconGlobe from '~icons/lucide/globe';
 	import IconTerminal from '~icons/lucide/terminal';
 	import IconLock from '~icons/lucide/lock';
+	import IconBlocks from '~icons/lucide/blocks';
+	import IconPuzzle from '~icons/lucide/puzzle';
 	import Demo from './Demo.svelte';
 	import Descent from './Descent.svelte';
 	import FileHouse from './FileHouse.svelte';
@@ -28,6 +30,8 @@
 		'https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui';
 	const OPEN_VSX = 'https://open-vsx.org/extension/frehu/arbitrary-ui';
 	const NPM = 'https://www.npmjs.com/package/arbitrary-ui';
+	const CHROME_WEB_STORE =
+		'https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal';
 
 	const DESCRIPTION =
 		'Drop in JSON, YAML, CSV, XML or a log and read it like a page: tables that sort, charts, diffs. All in your browser. Your data never leaves it.';
@@ -274,8 +278,9 @@
 			<div class="site-section">
 				<h2 class="site-heading">Wherever you need it</h2>
 				<p class="site-lead">
-					Browser, phone, desktop: the web app runs on all of them. Your editor
-					and your terminal have one of their own.
+					Browser, phone, desktop: the web app runs on all of them. Your editor,
+					your terminal and your browser have one of their own, and so can your
+					own page.
 				</p>
 				<div class="hosts">
 					<article class="site-card surface">
@@ -350,18 +355,58 @@
 							</a>
 						</p>
 					</article>
+					<article class="site-card surface">
+						<div class="site-card-head">
+							<IconPuzzle />
+							<h3 class="card-title">Browser extension</h3>
+						</div>
+						<p class="site-card-text">
+							The data a website loads, as a page: an admin grid’s API response
+							becomes a table you can search and sort. In the side panel or a
+							DevTools tab.
+						</p>
+						<ul class="site-points points">
+							<li>Reads no site until you click it there</li>
+							<li>Shows what a page says about itself but doesn’t show</li>
+						</ul>
+						<p class="host-links">
+							<a
+								href={CHROME_WEB_STORE}
+								class="link surface-link"
+							>
+								Install from the Chrome Web Store
+							</a>
+						</p>
+					</article>
+					<article class="site-card surface">
+						<div class="site-card-head">
+							<IconBlocks />
+							<h3 class="card-title">In your own page</h3>
+						</div>
+						<p class="site-card-text">
+							One script and one tag put the viewer in your internal tools. You
+							have used it already: it runs the examples on this page.
+						</p>
+						<ul class="site-points points">
+							<li>Any framework, or plain HTML</li>
+							<li>Your page’s styles don’t reach into it</li>
+						</ul>
+						<p class="host-links">
+							<a
+								href="#demo"
+								class="link surface-link"
+							>
+								See it above
+							</a>
+							<a
+								href="{resolve('/business')}#embedding"
+								class="link surface-link"
+							>
+								What a company gets
+							</a>
+						</p>
+					</article>
 				</div>
-				<p class="coming">
-					Coming next: a browser extension, and a version you can embed in your
-					own product.
-					<br /><br />The embedded version already powers the
-					<a
-						href="#demo"
-						class="link"
-					>
-						examples above
-					</a>.
-				</p>
 			</div>
 		</section>
 
@@ -578,7 +623,6 @@
 
 		.surface {
 			max-width: 36rem;
-			margin-top: 2.5rem;
 		}
 		.card-title {
 			font-weight: 500;
@@ -600,13 +644,18 @@
 		.hosts {
 			display: grid;
 			gap: 1rem;
-			margin-top: 2rem;
+			margin-top: 4.5rem;
+			/* Three across, then the last two sharing the row's width. */
 			@media (width >= 56rem) {
-				grid-template-columns: repeat(3, minmax(0, 1fr));
+				grid-template-columns: repeat(6, minmax(0, 1fr));
 			}
 			& > .site-card {
 				display: flex;
 				flex-direction: column;
+				grid-column: span 2;
+				&:nth-child(n + 4) {
+					grid-column: span 3;
+				}
 			}
 		}
 		/* A card's links at its foot, in a row. */
@@ -615,11 +664,6 @@
 			flex-wrap: wrap;
 			gap: 0.5rem 1.25rem;
 			margin-top: auto;
-		}
-		.coming {
-			margin-top: 1.5rem;
-			max-width: 42rem;
-			color: var(--color-ink-soft);
 		}
 
 		.privacy {
