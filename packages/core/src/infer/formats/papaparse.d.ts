@@ -25,6 +25,11 @@ declare module 'papaparse' {
 		 * product's patch (`patches/papaparse+*.patch`).
 		 */
 		markQuoted?: boolean;
+		/**
+		 * Reads spaces before an opening quote (`1, "x,y"`) as the start of a quoted field, when the field
+		 * closes as a quoted one does; else as written. Added by the product's patch.
+		 */
+		quoteAfterSpaces?: boolean;
 		/** Receives each row in turn; the result then holds no rows. */
 		step?: (
 			row: { data: T; errors: ParseError[]; meta: Meta },

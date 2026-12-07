@@ -166,13 +166,21 @@ function pastComments(text: string, at: number, sep?: string): number {
 	const rest = text.slice(header, header + 64_000);
 	const delimiter = sep ?? delimiterOf(rest);
 	const fields = (line: string) =>
-		Papa.parse<string[]>(line, { delimiter, preview: 1 }).data[0]?.length ?? 0;
+		Papa.parse<string[]>(line, { ...READING, delimiter, preview: 1 }).data[0]
+			?.length ?? 0;
 	const width = fields(rest);
 	const named = comments.find(
 		(c) => fields(text.slice(c.start, c.end)) === width
 	);
 	return named?.start ?? header;
 }
+
+/**
+ * Sets how every reading here asks Papa to read: spaces after a delimiter, then a quote, open a quoted
+ * field (`1, "x,y"`), as Python's csv module reads it with `skipinitialspace`. A field that then
+ * doesn't close as a quoted one does is read as written. Added by the product's patch.
+ */
+const READING = { quoteAfterSpaces: true } as const;
 
 /** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops. */
 const isBlankRow = (row: string[]) => row.every((c) => !c.trim());
@@ -268,6 +276,7 @@ function strayQuote(
 		Math.min(sampleEnd, lineEnd + 1 + 64_000)
 	);
 	const r = Papa.parse<string[]>(sample, {
+		...READING,
 		delimiter,
 		skipEmptyLines: 'greedy'
 	});
@@ -323,7 +332,11 @@ function walkRows(
 		const text =
 			from === 0 && end === input.length ? input : input.slice(from, end);
 		if (visit.window) {
-			const r = Papa.parse<string[]>(text, { ...options, delimiter });
+			const r = Papa.parse<string[]>(text, {
+				...READING,
+				...options,
+				delimiter
+			});
 			delimiter = r.meta.delimiter;
 			if (!r.errors.some(isQuoteError)) {
 				width ??= r.data.find((row) => !isBlankRow(row))?.length;
@@ -339,6 +352,7 @@ function walkRows(
 		let stop = false;
 		let rowStart = from;
 		Papa.parse<string[]>(text, {
+			...READING,
 			...options,
 			delimiter,
 			step: (r, parser) => {

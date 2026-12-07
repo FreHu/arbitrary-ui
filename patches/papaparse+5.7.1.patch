@@ -1,5 +1,5 @@
 diff --git a/node_modules/papaparse/papaparse.js b/node_modules/papaparse/papaparse.js
-index 7a683d6..2c6535a 100644
+index 7a683d6..7026c61 100644
 --- a/node_modules/papaparse/papaparse.js
 +++ b/node_modules/papaparse/papaparse.js
 @@ -32,6 +32,15 @@ License: MIT
@@ -45,16 +45,20 @@ index 7a683d6..2c6535a 100644
  		}
  
  		function testFloat(s) {
-@@ -1363,6 +1372,8 @@ License: MIT
+@@ -1363,6 +1372,12 @@ License: MIT
  		var step = config.step;
  		var preview = config.preview;
  		var fastMode = config.fastMode;
 +		// Lists on each row the indexes of its quoted fields (row.quoted): `""` is then told from an empty field.
 +		var markQuoted = config.markQuoted === true;
++		// Reads spaces after a delimiter before an opening quote (`1, "x,y"`) as the start of a quoted
++		// field, when the field closes as a quoted one does; else the field is read as written, spaces
++		// and quotes kept.
++		var quoteAfterSpaces = config.quoteAfterSpaces === true;
  		var quoteChar;
  		var renamedHeaders = null;
  		var headerParsed = false;
-@@ -1422,13 +1433,17 @@ License: MIT
+@@ -1422,13 +1437,17 @@ License: MIT
  
  			if (fastMode || (fastMode !== false && input.indexOf(quoteChar) === -1))
  			{
@@ -76,7 +80,46 @@ index 7a683d6..2c6535a 100644
  						cursor += newline.length;
  					else if (ignoreLastRow)
  						return returnable();
-@@ -1488,6 +1503,7 @@ License: MIT
+@@ -1461,9 +1480,26 @@ License: MIT
+ 			// Parser loop
+ 			for (;;)
+ 			{
++				// A delimiter, spaces, then an opening quote: read from the quote on (quoteAfterSpaces).
++				var spacedFrom = -1;
++				if (quoteAfterSpaces && input[cursor] === ' ' && row.length > 0)
++				{
++					var spaceEnd = cursor + 1;
++					while (input[spaceEnd] === ' ')
++						spaceEnd++;
++					if (input[spaceEnd] === quoteChar)
++					{
++						spacedFrom = cursor;
++						cursor = spaceEnd;
++					}
++				}
++
+ 				// Field has opening quote
+ 				if (input[cursor] === quoteChar)
+ 				{
++					// Set when a field opened after spaces doesn't close as a quoted one: read it as written.
++					var asWritten = false;
++
+ 					// Start our search for the closing quote where the cursor is
+ 					quoteSearch = cursor;
+ 
+@@ -1478,6 +1514,11 @@ License: MIT
+ 						//No other quotes are found - no other delimiters
+ 						if (quoteSearch === -1)
+ 						{
++							if (spacedFrom !== -1)
++							{
++								asWritten = true;
++								break;
++							}
+ 							if (!ignoreLastRow) {
+ 								// No closing quote... what a pity
+ 								errors.push({
+@@ -1488,6 +1529,7 @@ License: MIT
  									index: cursor
  								});
  							}
@@ -84,7 +127,7 @@ index 7a683d6..2c6535a 100644
  							return finish();
  						}
  
-@@ -1495,6 +1511,7 @@ License: MIT
+@@ -1495,6 +1537,7 @@ License: MIT
  						if (quoteSearch === inputLen - 1)
  						{
  							var value = input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar);
@@ -92,7 +135,7 @@ index 7a683d6..2c6535a 100644
  							return finish(value);
  						}
  
-@@ -1525,6 +1542,7 @@ License: MIT
+@@ -1525,6 +1568,7 @@ License: MIT
  						// Closing quote followed by delimiter or 'unnecessary spaces + delimiter'
  						if (input.substr(quoteSearch + 1 + spacesBetweenQuoteAndDelimiter, delimLen) === delim)
  						{
@@ -100,7 +143,7 @@ index 7a683d6..2c6535a 100644
  							row.push(input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar));
  							cursor = quoteSearch + 1 + spacesBetweenQuoteAndDelimiter + delimLen;
  
-@@ -1545,6 +1563,7 @@ License: MIT
+@@ -1545,6 +1589,7 @@ License: MIT
  						// Closing quote followed by newline or 'unnecessary spaces + newLine'
  						if (input.substring(quoteSearch + 1 + spacesBetweenQuoteAndNewLine, quoteSearch + 1 + spacesBetweenQuoteAndNewLine + newlineLen) === newline)
  						{
@@ -108,7 +151,32 @@ index 7a683d6..2c6535a 100644
  							row.push(input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar));
  							saveRow(quoteSearch + 1 + spacesBetweenQuoteAndNewLine + newlineLen);
  							// Only search again if we skipped a delimiter in the quoted field.
-@@ -1630,6 +1649,13 @@ License: MIT
+@@ -1567,6 +1612,11 @@ License: MIT
+ 
+ 
+ 						// Checks for valid closing quotes are complete (escaped quotes or quote followed by EOF/delimiter/newline) -- assume these quotes are part of an invalid text string
++						if (spacedFrom !== -1)
++						{
++							asWritten = true;
++							break;
++						}
+ 						errors.push({
+ 							type: 'Quotes',
+ 							code: 'InvalidQuotes',
+@@ -1580,7 +1630,11 @@ License: MIT
+ 
+ 					}
+ 
+-					continue;
++					if (!asWritten)
++						continue;
++					cursor = spacedFrom;
++					nextDelim = input.indexOf(delim, cursor);
++					nextNewline = input.indexOf(newline, cursor);
+ 				}
+ 
+ 				// Comment found at start of new line
+@@ -1630,6 +1684,13 @@ License: MIT
  			return finish();
  
  

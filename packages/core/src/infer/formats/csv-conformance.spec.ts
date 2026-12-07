@@ -581,12 +581,83 @@ describe('what exporters write', () => {
 		]);
 	});
 
-	it.fails('a space before an opening quote still opens a quoted field', () => {
-		expect(cells('a,b\n1, "x,y"\n2,z\n')).toEqual([
-			['a', 'b'],
-			['1', 'x,y'],
-			['2', 'z']
-		]);
+	it.each(
+		eachEnding([
+			[
+				'a,b⏎1, "x,y"⏎2,z⏎',
+				[
+					['a', 'b'],
+					['1', 'x,y'],
+					['2', 'z']
+				]
+			],
+			[
+				'a,b⏎1,   "x,y"⏎',
+				[
+					['a', 'b'],
+					['1', 'x,y']
+				]
+			],
+			[
+				'a;b;c⏎1; "x;y" ;2⏎',
+				[
+					['a', 'b', 'c'],
+					['1', 'x;y', '2']
+				]
+			],
+			[
+				'a,b⏎1, "say ""hi"", ok"⏎',
+				[
+					['a', 'b'],
+					['1', 'say "hi", ok']
+				]
+			],
+			[
+				'a,b⏎1, "x⏎y"⏎2,z⏎',
+				[
+					['a', 'b'],
+					['1', 'x⏎y'],
+					['2', 'z']
+				]
+			]
+		])
+	)(
+		'a space after a delimiter, before an opening quote, still opens a quoted field: %s',
+		(_, text, rows) => {
+			expect(cells(text)).toEqual(rows);
+		}
+	);
+
+	it.each([
+		// Text after the closing quote: no quoted field, the field as written.
+		[
+			'a,b\n1, "x" y,2\n',
+			[
+				['a', 'b'],
+				['1', ' "x" y', '2']
+			]
+		],
+		// Never closed: the field as written, the rows after it left alone.
+		[
+			'a,b\n1, "x\n2,z\n3,w\n',
+			[
+				['a', 'b'],
+				['1', ' "x'],
+				['2', 'z'],
+				['3', 'w']
+			]
+		]
+	])(
+		'a field after spaces that doesn’t close as quoted stays as written: %j',
+		(text, rows) => {
+			expect(cells(text)).toEqual(rows);
+		}
+	);
+
+	it('a quoted field after spaces counts as quoted: `""` is an empty text', () => {
+		const { body } = delimitedCells('a,b\n1, ""\n2,\n');
+		expect(body[0].quoted).toEqual([1]);
+		expect(body[1].quoted).toBeUndefined();
 	});
 
 	it.fails('a file with no header keeps its first row', () => {
