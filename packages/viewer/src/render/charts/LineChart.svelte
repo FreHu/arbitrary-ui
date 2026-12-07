@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { PointerTip, percentScale, seriesFill } from './chart.svelte';
+	import {
+		otherHolds,
+		PointerTip,
+		percentScale,
+		seriesFill
+	} from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartLegend from './ChartLegend.svelte';
 	import { nearestAt } from '../clamp';
@@ -43,6 +48,7 @@
 
 	/** Tracks the period under the pointer, and where the pointer is in the plot. */
 	const tip = new PointerTip<number>();
+	const holds = otherHolds();
 	const periodAt = (e: PointerEvent) => {
 		const r = tip.box!.getBoundingClientRect();
 		return nearestAt(e.clientX - r.left, r.width, points.length);
@@ -78,7 +84,8 @@
 				items={stack.series.map((s, j) => ({
 					label: s.label,
 					color: color(j),
-					shape: 'line'
+					shape: 'line',
+					title: holds(s)
 				}))}
 			/>
 		{/if}
@@ -176,6 +183,9 @@
 							: format(p.values[j] ?? 0)}
 					</span>
 				</div>
+				{#if holds(s)}
+					<div class="tip-note">{holds(s)}</div>
+				{/if}
 			{/each}
 		</ChartTip>
 	{/if}

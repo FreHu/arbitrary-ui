@@ -75,6 +75,8 @@ describe('stackBars', () => {
 		const s = stackBars([{ label: 'all', members }], 'k', undefined, label);
 		expect(s.series).toHaveLength(MAX_SERIES);
 		expect(s.series.at(-1)!.label).toBe('Other (5)');
+		expect(s.series.at(-1)!.folded).toEqual(['v7', 'v8', 'v9', 'v10', 'v11']);
+		expect(s.series.slice(0, -1).every((x) => !x.folded)).toBe(true);
 		expect(s.bars[0].total).toBe(members.length);
 	});
 	it('sums each segment with its negatives, keeping the sign for lines and bars side by side', () => {

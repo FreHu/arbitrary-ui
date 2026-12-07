@@ -1,5 +1,28 @@
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { countFormatter } from '../context';
 import { seriesVar, tailStart } from './palette';
+
+/** Caps how many folded groups "Other"'s tooltip names before it says how many more. */
+export const OTHER_NAMED = 5;
+
+/**
+ * Builds what a slice or series says it holds: "Holds Brno, Ostrava and 4 more" for a folded "Other",
+ * the biggest first; nothing for any other. Call it while a component starts, for the page's number format.
+ */
+export function otherHolds() {
+	const count = countFormatter();
+	return ({ folded }: { folded?: string[] }) => {
+		if (!folded?.length) return undefined;
+		const named = folded.slice(0, OTHER_NAMED);
+		const more = folded.length - named.length;
+		return t('group.otherHolds', {
+			names: listOf(named, more ? 'unit' : 'conjunction'),
+			count: more,
+			n: count(more)
+		});
+	};
+}
 
 /** Turns `v` into a share of `of`: one decimal under 10%, none above; a dash when there is no total. */
 export const share = (v: number, of: number) =>

@@ -49,7 +49,8 @@ describe('foldSlices', () => {
 			label: t('group.other', { count: 3 }),
 			value: 6,
 			display: '#6',
-			other: true
+			other: true,
+			folded: ['s2', 's1', 's0']
 		});
 	});
 });

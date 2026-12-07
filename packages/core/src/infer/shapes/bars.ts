@@ -14,6 +14,8 @@ export const SPLIT_SAMPLE = 2000;
 export interface Series {
 	key: string;
 	label: string;
+	/** Names the series folded into this one when it is "Other", the biggest first. */
+	folded?: string[];
 }
 
 export interface Bar {
@@ -83,14 +85,14 @@ export function stackBars(
 	const ranked = [...totals].sort(([, a], [, b]) => b.total - a.total);
 	const fold = ranked.length > MAX_SERIES;
 	const kept = fold ? ranked.slice(0, MAX_SERIES - 1) : ranked;
-	const series: Series[] = kept.map(([key, { raw }]) => ({
-		key,
-		label: key === '' ? t('common.empty') : label(raw)
-	}));
+	const named = ([key, { raw }]: (typeof ranked)[number]) =>
+		key === '' ? t('common.empty') : label(raw);
+	const series: Series[] = kept.map((r) => ({ key: r[0], label: named(r) }));
 	if (fold)
 		series.push({
 			key: internalKey('other'),
-			label: t('group.other', { count: ranked.length - kept.length })
+			label: t('group.other', { count: ranked.length - kept.length }),
+			folded: ranked.slice(kept.length).map(named)
 		});
 	const keptKeys = new Set(kept.map(([k]) => k));
 	const bars = groups.map((g, i) => {

@@ -2,7 +2,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { OTHER_WARN, largestSlicesFirst, type Slice } from './pie-slices';
 	import { shareRows } from './csv-item';
-	import { PointerTip, seriesFill, share } from './chart.svelte';
+	import { PointerTip, otherHolds, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartMenu from './ChartMenu.svelte';
 	import type { MenuItem } from '../menu';
@@ -85,6 +85,7 @@
 	const pct = (v: number) => share(v, total);
 
 	const tip = new PointerTip<number>();
+	const holds = otherHolds();
 </script>
 
 {#if ontreemap && otherShare > OTHER_WARN}
@@ -154,6 +155,9 @@
 					<div class="tip-line">
 						{s.display} · {pct(s.value)}
 					</div>
+					{#if holds(s)}
+						<div class="tip-note">{holds(s)}</div>
+					{/if}
 				</ChartTip>
 			{/if}
 		</div>
@@ -165,6 +169,7 @@
 					<li
 						class="entry"
 						class:on={tip.active === i}
+						title={holds(s)}
 						{...tip.on(i, false)}
 					>
 						<span

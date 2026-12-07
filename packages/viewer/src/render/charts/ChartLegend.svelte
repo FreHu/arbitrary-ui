@@ -6,6 +6,8 @@
 		/** Draws the swatch as a square (default), a dot for points, or a stroke for lines. */
 		shape?: 'dot' | 'line';
 		count?: string;
+		/** Adds what the name can't say, as its tooltip: the groups "Other" holds. */
+		title?: string;
 	};
 
 	/**
@@ -22,7 +24,10 @@
 	class:below
 >
 	{#each items as item, i (i)}
-		<li class="legend-item">
+		<li
+			class="legend-item"
+			title={item.title}
+		>
 			<span
 				class={['swatch', item.shape]}
 				style:background={item.color}

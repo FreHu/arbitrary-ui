@@ -1,6 +1,9 @@
 import { watchCopies } from '../clipboard-testing';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
+import PieChart from './PieChart.svelte';
+import { foldSlices } from './pie-slices';
+import { renderView } from '../render-once.svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from '../Preview.svelte';
@@ -83,6 +86,41 @@ describe('pie chart', () => {
 				page.getByRole('menuitemradio', { name: t('common.copy') }).last()
 			)
 			.toBeVisible();
+	});
+
+	it('names the groups “Other” holds, the biggest first, and how many more past five', async () => {
+		// Fourteen cities: seven keep a slice, seven fold into "Other".
+		const cities = Array.from({ length: 14 }, (_, i) => ({
+			label: `City ${i}`,
+			value: 14 - i,
+			display: String(14 - i)
+		}));
+		await renderView(PieChart, {
+			slices: foldSlices(cities, String),
+			title: 'Items by city'
+		});
+		const holds = t('group.otherHolds', {
+			names: listOf(
+				['City 7', 'City 8', 'City 9', 'City 10', 'City 11'],
+				'unit'
+			),
+			count: 2,
+			n: '2'
+		});
+		const pie = () => document.querySelector<HTMLElement>('figure.au-pie')!;
+		await expect.poll(() => pie()?.querySelectorAll('.slice').length).toBe(8);
+		expect(
+			[...pie().querySelectorAll('.entry')].at(-1)!.getAttribute('title')
+		).toBe(holds);
+		pointer(
+			[...pie().querySelectorAll('.slice')].at(-1)!,
+			'pointermove',
+			'mouse'
+		);
+		await expect.poll(tooltip).toContain(holds);
+		// Any other slice names only itself.
+		pointer(pie().querySelector('.slice')!, 'pointermove', 'mouse');
+		await expect.poll(tooltip).not.toContain(holds);
 	});
 
 	it('sums the measured column without a total on it, and offers every number column', async () => {

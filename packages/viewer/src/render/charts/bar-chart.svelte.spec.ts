@@ -5,6 +5,8 @@ import type { ComponentProps } from 'svelte';
 import BarChart from './BarChart.svelte';
 import { chartSvg } from './chart-image';
 import { stackOf } from './stack-testing';
+import { stackBars } from '@arbitrary-ui/core/infer/shapes/bars';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { pointer, renderOnce, renderView, rightClick } from '../table-testing';
 
 const MONTHS = ['Jul', 'Aug', 'Sep'];
@@ -109,6 +111,33 @@ describe('bar chart', () => {
 		expect(figure.querySelectorAll('rect.seg')).toHaveLength(6);
 		pointer(figure.querySelectorAll('rect.hit')[2], 'pointermove', 'mouse');
 		await expect.poll(tipText).toBe('Sep Web · 300 Phone · 300');
+	});
+
+	it('names the groups “Other” holds, the biggest first, in its tooltip and legend', async () => {
+		// Ten channels: the seven biggest keep a color, the three smallest fold into "Other".
+		const members = Array.from({ length: 10 }, (_, i) =>
+			Array.from({ length: 10 - i }, () => ({ channel: `c${i}` }))
+		).flat();
+		const stack = stackBars(
+			[{ label: 'Jul', members }],
+			'channel',
+			undefined,
+			String
+		);
+		const figure = await drawn({ stack });
+		const holds = t('group.otherHolds', {
+			names: listOf(['c7', 'c8', 'c9'], 'conjunction'),
+			count: 0,
+			n: '0'
+		});
+		const other = [...figure.querySelectorAll('.legend-item')].at(-1)!;
+		expect(other.getAttribute('title')).toBe(holds);
+		pointer(
+			[...figure.querySelectorAll('rect.seg')].at(-1)!,
+			'pointermove',
+			'mouse'
+		);
+		await expect.poll(tipText).toContain(holds);
 	});
 
 	it('leaves a part below zero out of a stack, and says so', async () => {

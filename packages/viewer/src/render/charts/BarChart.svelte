@@ -23,7 +23,13 @@
 	} from './bar-layout';
 	import { ChartRows, ROW_GAP, textWidth } from './chart-rows.svelte';
 	import ChartRowText from './ChartRowText.svelte';
-	import { overlayFill, PointerTip, seriesFill, share } from './chart.svelte';
+	import {
+		otherHolds,
+		overlayFill,
+		PointerTip,
+		seriesFill,
+		share
+	} from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartLegend from './ChartLegend.svelte';
 	import '../palette.css';
@@ -134,6 +140,7 @@
 	const STROKE = 2;
 
 	const tip = new PointerTip<{ bar: number; series: number }>();
+	const holds = otherHolds();
 	const dim = (i: number, j: number) =>
 		tip.active !== undefined
 		&& (tip.active.bar !== i
@@ -171,7 +178,11 @@
 		{#if several || lines.length}
 			<ChartLegend
 				items={[
-					...stack.series.map((s, j) => ({ label: s.label, color: fill(j) })),
+					...stack.series.map((s, j) => ({
+						label: s.label,
+						color: fill(j),
+						title: holds(s)
+					})),
 					...lines.map((l, k) => ({
 						label: l.label,
 						color: lineColor(k),
@@ -441,6 +452,9 @@
 						></span>
 						{s.label} · {format(b.values[j])}
 					</div>
+					{#if holds(s)}
+						<div class="tip-note">{holds(s)}</div>
+					{/if}
 				{/each}
 				{#each lines as l, k (k)}
 					{#if l.values[active.bar] !== undefined}
@@ -470,6 +484,9 @@
 						b.total
 					)}
 				</div>
+				{#if holds(stack.series[active.series])}
+					<div class="tip-note">{holds(stack.series[active.series])}</div>
+				{/if}
 				<div class="tip-note">
 					{t('chart.total', { total: format(b.total) })}
 				</div>

@@ -8,6 +8,8 @@ export interface Slice {
 	display: string;
 	/** Marks the folded tail, drawn neutral. */
 	other?: boolean;
+	/** Names the slices folded into "Other", the biggest first. */
+	folded?: string[];
 }
 
 /** Above this share, "Other" swallows the answer and a pie that can offer a treemap says so. */
@@ -34,7 +36,8 @@ export function foldSlices(
 			label: t('group.other', { count: rest.length }),
 			value,
 			display: format(value),
-			other: true
+			other: true,
+			folded: rest.map((s) => s.label)
 		}
 	];
 }
