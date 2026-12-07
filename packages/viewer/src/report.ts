@@ -17,6 +17,7 @@ import {
 	type Path,
 	type ItemNotes
 } from '@arbitrary-ui/core/infer/aui';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
@@ -289,7 +290,7 @@ function tableReport(
 	// The page skips a groupBy on a column the table lacks, such as one the `columns` option leaves out.
 	if (group && !cm.available.includes(group))
 		table.warnings = [
-			`groupBy: no column ${JSON.stringify(group)} in this table, so it isn't grouped. The \`columns\` option may leave it out.`
+			`groupBy: no column ${stringify(group)} in this table, so it isn't grouped. The \`columns\` option may leave it out.`
 		];
 	else if (group)
 		table.groups = groupsOf(group, fieldOptions, shown, aggs, {
