@@ -92,7 +92,10 @@ describe('keys', () => {
 		['SKU_code', 'SKU Code'],
 		['isRLSEnabled', 'Is RLS Enabled'],
 		['getVSCodeAPI', 'Get VS Code API'],
-		['processingTimeMS', 'Processing Time MS']
+		['processingTimeMS', 'Processing Time MS'],
+		['SKUs', 'SKUs'],
+		['imageURLs', 'Image URLs'],
+		['HTTPSettings', 'HTTP Settings']
 	])('keeps the capitals of a word in %s: %s', (key, label) => {
 		expect(humanizeKey(key)).toBe(label);
 	});

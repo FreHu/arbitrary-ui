@@ -99,12 +99,13 @@ const KEY_WORDS_KEPT = 4096;
 const writtenWords = (key: string, keepPrefix = false) =>
 	(keepPrefix ? key : withoutPrefix(key))
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-		.replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+		// `HTTPStatus` splits before `St`; a plural acronym (`SKUs`, `URLs`) doesn't split before its `s`.
+		.replace(/([A-Z]+)([A-Z](?:s[a-z]|[a-rt-z]))/g, '$1 $2')
 		.split(/[\s_\-.:@#]+/)
 		.filter(Boolean);
 
-/** Matches two capitals or more and nothing lower case: `CZK` in `priceCZK`, `SKU` in `SKU_code`. */
-const CAPITALS = /^[A-Z\d]*[A-Z][A-Z\d]*[A-Z][A-Z\d]*$/;
+/** Matches two capitals or more and no lower case but a plural `s`: `CZK` in `priceCZK`, `SKU` in `SKU_code`, `URLs`. */
+const CAPITALS = /^[A-Z\d]*[A-Z][A-Z\d]*[A-Z][A-Z\d]*s?$/;
 
 /** Lists joiners that stay lowercase mid-label. `at` and `by` aren't: in keys they name the field. */
 const MINOR = new Set([
