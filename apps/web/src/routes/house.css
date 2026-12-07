@@ -39,7 +39,7 @@
 		--color-subtle: color-mix(
 			in oklab,
 			var(--color-surface),
-			var(--color-ink) 3%
+			var(--color-ink) 5%
 		);
 		--color-tint: color-mix(
 			in oklab,
