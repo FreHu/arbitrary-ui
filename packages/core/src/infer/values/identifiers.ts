@@ -78,6 +78,12 @@ export function shortIntegrity(s: string): string | undefined {
 }
 
 const PATH = /^[^\s]*[\\/][^\s\\/]+$/;
+/**
+ * Caps how much of a path's file name a cut keeps, with its separator: room for a dataset's
+ * `angular_leaf_spot_test.10.jpg` or a log's `orders-2026-11-30.ndjson` whole, while a name
+ * longer still loses its start.
+ */
+const FILE_NAME_KEPT = 40;
 const TOKEN = /^(?=.*\d)[\w.:+=~-]+$/;
 
 /**
@@ -90,7 +96,10 @@ const TOKEN = /^(?=.*\d)[\w.:+=~-]+$/;
 export function middleTail(s: string, always = false): number | undefined {
 	const path = PATH.test(s);
 	const tail = path
-		? Math.min(s.length - Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\')), 24)
+		? Math.min(
+				s.length - Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\')),
+				FILE_NAME_KEPT
+			)
 		: 6;
 	if (always) return s.length > tail + 1 ? tail : undefined;
 	if (s.length < 20) return undefined;

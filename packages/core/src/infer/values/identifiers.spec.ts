@@ -68,9 +68,17 @@ describe('values cut in the middle to fit', () => {
 	it('keeps a path’s file name and an ID’s last characters', () => {
 		expect(middleTail('/srv/exports/2026/orders-november.csv')).toBe(20);
 		expect(middleTail('C:\\Users\\jana\\Documents\\report.xlsx')).toBe(12);
+		// A dataset's file name stays whole; one longer still keeps its last 40 characters.
 		expect(
-			middleTail('/a/very-long-file-name-that-goes-on-and-on-and-on.json')
-		).toBe(24);
+			middleTail(
+				'/home/albert/.cache/huggingface/test/angular_leaf_spot/angular_leaf_spot_test.10.jpg'
+			)
+		).toBe(30);
+		expect(
+			middleTail(
+				'/a/a-very-long-file-name-that-goes-on-and-on-and-on-and-on-and-on.json'
+			)
+		).toBe(40);
 		expect(middleTail('3f2a8c4e-91b7-4d2e-a6f0-5c1d9e41ab07')).toBe(6);
 		expect(middleTail('01HZX3J9K7Q2M4N5P6R8S0T1V2')).toBe(6);
 	});
