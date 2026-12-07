@@ -38,6 +38,7 @@
 {/if}
 
 <style>
+	@layer reset, base, components;
 	@layer components {
 		.drop-target {
 			pointer-events: none;
