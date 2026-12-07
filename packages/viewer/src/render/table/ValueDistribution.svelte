@@ -5,6 +5,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter } from '../context';
 	import { slotVar } from '../charts/palette';
+	import { otherHolds } from '../charts/chart.svelte';
 	import {
 		binFigures,
 		binText,
@@ -41,11 +42,14 @@
 	const count = countFormatter();
 	const name = (v: ValueCount) =>
 		v.key === '' ? t('common.empty') : valueText(v);
+	const holds = otherHolds(name);
 	const tip = (label: string, n: number, kept: number, of: number) =>
 		shareText(label, n, kept, of, count);
 
 	const colors = $derived(
-		distribution.kind === 'shares' ? shareColors(distribution.shares, toneOf) : []
+		distribution.kind === 'shares'
+			? shareColors(distribution.shares, toneOf)
+			: []
 	);
 
 	const peak = $derived(
@@ -53,9 +57,13 @@
 	);
 
 	const figures = $derived(
-		distribution.kind === 'bins' ? binFigures(distribution, edgeText, count) : ''
+		distribution.kind === 'bins'
+			? binFigures(distribution, edgeText, count)
+			: ''
 	);
-	const ticks = $derived(distribution.kind === 'bins' ? quartileTicks(distribution) : []);
+	const ticks = $derived(
+		distribution.kind === 'bins' ? quartileTicks(distribution) : []
+	);
 </script>
 
 <!-- Pointer only: the filter menu holds every value, counted alike, for the keyboard and screen readers. -->
@@ -81,19 +89,20 @@
 		{#if distribution.rest}
 			{@const rest = distribution.rest}
 			{@const label = tip(
-				t('group.other', { count: rest.values }),
+				t('group.other', { count: rest.folded.length }),
 				rest.count,
 				rest.kept,
 				distribution.total
 			)}
+			{@const held = `${label}\n${holds(rest)}`}
 			<button
 				tabindex="-1"
 				class="segment"
 				class:dropped={!rest.kept}
 				style:flex-grow={rest.count}
 				style:background-color="var({slotVar('other')})"
-				aria-label={label}
-				use:tooltip={label}
+				aria-label={held}
+				use:tooltip={held}
 				onclick={() => onpick({ kind: 'rest' })}
 			></button>
 		{/if}

@@ -27,8 +27,8 @@ export type ValueDistribution =
 			kind: 'shares';
 			/** Lists the values with a color of their own, most common first. */
 			shares: DistributionShare[];
-			/** Holds the values folded into one neutral segment: how many, and their rows. */
-			rest?: { values: number; count: number; kept: number };
+			/** Holds the values folded into one neutral segment, most common first, and their rows. */
+			rest?: { folded: DistributionShare[]; count: number; kept: number };
 			total: number;
 	  }
 	| {
@@ -133,7 +133,7 @@ export function valueDistribution(
 		shares: shares.slice(0, own),
 		rest: folded.length
 			? {
-					values: folded.length,
+					folded,
 					count: folded.reduce((n, s) => n + s.count, 0),
 					kept: folded.reduce((n, s) => n + s.kept, 0)
 				}

@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { watchCopies } from '../clipboard-testing';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
@@ -997,6 +997,24 @@ describe('value distribution', () => {
 		for (const t of ['md', 'json', 'yaml'])
 			expect(segment(t)).toBe(`oklch(0.6 0.14 ${chipHue(t)})`);
 		expect(segment(t('common.empty'))).toBe('var(--color-muted)');
+	});
+
+	it('its “Other” segment names the values it holds, most common first, as a pie’s does', async () => {
+		const cities = Array.from({ length: 14 }, (_, i) => `City ${i}`);
+		await show(
+			cities.flatMap((city, i) =>
+				Array.from({ length: 20 - i }, (_, j) => ({ id: `${i}-${j}`, city }))
+			)
+		);
+		const other = labels('city').at(-1);
+		expect(other).toContain(t('group.other', { count: 7 }));
+		expect(other).toContain(
+			t('group.otherHolds', {
+				names: listOf(cities.slice(7, 12), 'unit'),
+				count: 2,
+				n: '2'
+			})
+		);
 	});
 
 	it('a small table has none: you read its rows', async () => {

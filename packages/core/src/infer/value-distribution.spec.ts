@@ -30,7 +30,11 @@ describe('valueDistribution', () => {
 	it('has no value distribution for lists of objects, whose cells read only how many', () => {
 		const list = (n: number) => Array.from({ length: n }, (_, i) => ({ i }));
 		expect(
-			valueDistribution(rows([list(2), list(2), list(3), list(1)]), 'c', 'other')
+			valueDistribution(
+				rows([list(2), list(2), list(3), list(1)]),
+				'c',
+				'other'
+			)
 		).toBeUndefined();
 	});
 
@@ -41,7 +45,12 @@ describe('valueDistribution', () => {
 		const s = valueDistribution(rows(values), 'c', 'other');
 		if (s?.kind !== 'shares') throw new Error('expected shares');
 		expect(s.shares).toHaveLength(MAX_SERIES - 1);
-		expect(s.rest?.values).toBe(4);
+		expect(s.rest?.folded.map((v) => v.key)).toEqual([
+			`v${MAX_SERIES - 1}`,
+			`v${MAX_SERIES}`,
+			`v${MAX_SERIES + 1}`,
+			`v${MAX_SERIES + 2}`
+		]);
 		expect(s.shares.reduce((n, v) => n + v.count, 0) + s.rest!.count).toBe(
 			values.length
 		);
@@ -54,7 +63,9 @@ describe('valueDistribution', () => {
 
 	it('judges identifiers by every row, not the few a filter leaves', () => {
 		const all = rows(Array.from({ length: 100 }, (_, i) => `id-${i}`));
-		expect(valueDistribution(all.slice(0, 5), 'c', 'other', { all })).toBeUndefined();
+		expect(
+			valueDistribution(all.slice(0, 5), 'c', 'other', { all })
+		).toBeUndefined();
 		const statuses = rows(Array.from({ length: 100 }, (_, i) => `s${i % 4}`));
 		const distribution = (n: number) =>
 			valueDistribution(statuses.slice(0, n), 'c', 'other', { all: statuses });

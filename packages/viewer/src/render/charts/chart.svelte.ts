@@ -8,13 +8,14 @@ export const OTHER_NAMED = 5;
 
 /**
  * Builds what a slice or series says it holds: "Holds Brno, Ostrava and 4 more" for a folded "Other",
- * the biggest first; nothing for any other. Call it while a component starts, for the page's number format.
+ * the biggest first; nothing for any other. `nameOf` names a folded value that isn't its own name yet,
+ * called only for those named. Call it while a component starts, for the page's number format.
  */
-export function otherHolds() {
+export function otherHolds<T = string>(nameOf: (v: T) => string = String) {
 	const count = countFormatter();
-	return ({ folded }: { folded?: string[] }) => {
+	return ({ folded }: { folded?: readonly T[] }) => {
 		if (!folded?.length) return undefined;
-		const named = folded.slice(0, OTHER_NAMED);
+		const named = folded.slice(0, OTHER_NAMED).map(nameOf);
 		const more = folded.length - named.length;
 		return t('group.otherHolds', {
 			names: listOf(named, more ? 'unit' : 'conjunction'),
