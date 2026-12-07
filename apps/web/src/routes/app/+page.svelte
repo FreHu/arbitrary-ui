@@ -1915,6 +1915,8 @@
 							find={filesFind}
 							ownPath={documentOpen && !folders.settingsOpen}
 							onkeydown={upAFolder}
+							openLink={(href) =>
+								followLink(ws, href, openLinked, folders.onShow)}
 						/>
 					</section>
 				{:else if pane === 'outline'}

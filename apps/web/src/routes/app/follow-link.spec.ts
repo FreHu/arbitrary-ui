@@ -40,6 +40,17 @@ describe('followLink', () => {
 		expect(f.opened).toEqual([['h', 'docs/setup.md', 'install']]);
 	});
 
+	it('opens a file from the folder Files shows, not the open document’s', async () => {
+		const f = folder(['reports/q1.csv', 'docs/q1.csv']);
+		expect(
+			await followLink(f.ws, 'q1.csv', f.open, { id: 'h', dir: 'reports' })
+		).toEqual({ opened: true });
+		expect(f.opened).toEqual([['h', 'reports/q1.csv', undefined]]);
+		expect(
+			await followLink(f.ws, 'q1.csv', f.open, { id: 'elsewhere', dir: '' })
+		).toEqual({ noFolder: true });
+	});
+
 	it("says why it can't: a folder, a file the app doesn't show, a path out of the folder", async () => {
 		const f = folder(['docs/img/', 'docs/manual.pdf']);
 		expect(await followLink(f.ws, 'img', f.open)).toEqual({ folder: true });

@@ -12,6 +12,7 @@
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import type { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import type { OpenLink } from '@arbitrary-ui/viewer/render/links';
 	import Banner from './Banner.svelte';
 	import FolderTools from './FolderTools.svelte';
 	import HeaderName from './HeaderName.svelte';
@@ -25,7 +26,8 @@
 		reveal,
 		find,
 		ownPath,
-		onkeydown
+		onkeydown,
+		openLink
 	}: {
 		folders: Folders;
 		/** Shows the folder's path over the table: the top bar names the document open beside it. */
@@ -38,6 +40,8 @@
 		find?: DocumentFind;
 		/** Takes the keys the table leaves: Backspace goes up a folder. */
 		onkeydown: (e: KeyboardEvent) => void;
+		/** Opens a file a link in the listing names, from the folder on show. */
+		openLink: OpenLink;
 	} = $props();
 
 	const listing = $derived(folders.listing);
@@ -98,7 +102,7 @@
 			{openRow}
 			treeOpen
 			onviewedits={(e) => (edits = e)}
-			openLink={() => ({ failed: true })}
+			{openLink}
 			rowCommands={folders.rowCommands}
 			pickedCommands={folders.pickedCommands}
 			groupCommands={folders.groupCommands}

@@ -4,6 +4,12 @@ import { isBinaryFile, isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import type { Created, LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
+/** Gives the folder the open document lies in, when it was opened from a folder. */
+function documentFolder(ws: Workspace): LinkFrom | undefined {
+	const at = ws.current;
+	return at?.path ? { id: at.id, dir: folderOf(at.path) } : undefined;
+}
+
 /** Opens the file `path` of the folder `id`, at the heading `fragment` names. */
 export type OpenInFolder = (
 	id: string,
@@ -11,21 +17,27 @@ export type OpenInFolder = (
 	fragment?: string
 ) => Promise<void>;
 
+/** Names a folder links start from: the opened folder `id`, and the folder `dir` in it ('' at its root). */
+export interface LinkFrom {
+	id: string;
+	dir: string;
+}
+
 /**
- * Follows a relative link in the open document: a file in its opened folder opens with `open`; else
- * says why not, offering to create a missing one the app would show.
+ * Follows a relative link from `from` (unset: the open document's folder, the link being in it): a
+ * file in the opened folder opens with `open`; else says why not, offering to create a missing one
+ * the app would show.
  */
 export async function followLink(
 	ws: Workspace,
 	href: string,
-	open: OpenInFolder
+	open: OpenInFolder,
+	from = documentFolder(ws)
 ): Promise<LinkOpened> {
-	const at = ws.current;
-	const o = ws.openedOf(at?.id);
-	if (!at?.path || !o?.files) return { noFolder: true };
-	const target = await linkInFolder(folderOf(at.path), href, (p) =>
-		ws.inFolder(at.id, p)
-	);
+	// A const, so the callbacks below keep it narrowed.
+	const at = from;
+	if (!at || !ws.openedOf(at.id)?.files) return { noFolder: true };
+	const target = await linkInFolder(at.dir, href, (p) => ws.inFolder(at.id, p));
 	if (!target) return { missing: true };
 	if ('outside' in target) return { outside: true };
 	if ('several' in target) return target;
