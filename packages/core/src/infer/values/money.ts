@@ -86,15 +86,42 @@ function pairedCurrency(
 	parent: unknown
 ): string | undefined {
 	if (!isPlainObject(parent)) return undefined;
+	const pairs = pairsOf(words);
 	for (const key in parent) {
-		if (!CURRENCY_FIELD.test(key)) continue;
+		let named = pairs.get(key);
+		if (named === undefined) {
+			named = namesCurrencyOf(words, key);
+			pairs.set(key, named);
+		}
+		if (!named) continue;
 		const code = currencyCode(parent[key]);
-		if (!code) continue;
-		const field = keyWords(key.replace(CURRENCY_FIELD, ''));
-		if (field.length === 0 || field.length > words.length) continue;
-		if (field.every((w, i) => words[i] === w)) return code;
+		if (code) return code;
 	}
 	return undefined;
+}
+
+/** Decides whether field `key` names the currency of the amount whose key has `words`. */
+function namesCurrencyOf(words: readonly string[], key: string): boolean {
+	if (!CURRENCY_FIELD.test(key)) return false;
+	const field = keyWords(key.replace(CURRENCY_FIELD, ''));
+	if (field.length === 0 || field.length > words.length) return false;
+	return field.every((w, i) => words[i] === w);
+}
+
+/**
+ * Remembers, per amount key's words, which fields name its currency: every row of a column asks
+ * about the same few fields, and a regex per field per row took most of splitting a million rows
+ * by currency. Keyed by keyWords' own arrays, so it lets go when keyWords' cache does.
+ */
+const pairsMade = new WeakMap<readonly string[], Map<string, boolean>>();
+
+function pairsOf(words: readonly string[]): Map<string, boolean> {
+	let pairs = pairsMade.get(words);
+	if (!pairs) {
+		pairs = new Map();
+		pairsMade.set(words, pairs);
+	}
+	return pairs;
 }
 
 /** Finds the key's own currency (`total_price_usd`) first: it names that amount's, over the row's. */
@@ -125,7 +152,10 @@ export function currencyIn(
 	return (
 		moneyOf(cells[key])?.currency
 		?? fieldOptions?.currency?.toUpperCase()
-		?? currencyFor(keyWords(key.replace(/:(sum|count)$/, '')), cells)
+		?? currencyFor(
+			keyWords(key.includes(':') ? key.replace(/:(sum|count)$/, '') : key),
+			cells
+		)
 	);
 }
 
