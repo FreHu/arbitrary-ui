@@ -130,9 +130,24 @@ describe('reportOf', () => {
 		]);
 	});
 
-	it('leaves out groups by a column the table lacks', () => {
+	it('leaves out groups by a column the table lacks, and says so', () => {
 		const [table] = report(mixed, { $: { groupBy: 'country' } });
 		expect(table.groups).toBeUndefined();
+		expect(table.warnings).toEqual([
+			'groupBy: no column "country" in this table, so it isn\'t grouped. The `columns` option may leave it out.'
+		]);
+	});
+
+	it('says why a groupBy on a column the `columns` option leaves out does nothing', () => {
+		const rows = [
+			{ when: 1, type: 'user' },
+			{ when: 2, type: 'assistant' }
+		];
+		const [table] = report(rows, {
+			$: { columns: ['when'], groupBy: 'type' }
+		});
+		expect(table.groups).toBeUndefined();
+		expect(table.warnings?.[0]).toMatch(/^groupBy: no column "type"/);
 	});
 
 	it('reports each table at the top of the nesting, by its path, not the tables inside its rows', () => {

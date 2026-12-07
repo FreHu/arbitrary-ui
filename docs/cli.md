@@ -302,6 +302,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
 - **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.
+- **A `groupBy` on a column the table doesn't have** groups nothing, as on the page. The table's `warnings` say so, and so does stderr. A column the `columns` option leaves out counts as missing, and so does one only an aui file beside the data leaves out.
 - **A formula that goes wrong** is listed under `formulaProblems`, by its column's name. One with a mistake has an `error` with its place in the formula, and adds no column. One that fails for some items says how many (`failed`), and the first one with why (`example`).
 
 ## Trying a formula

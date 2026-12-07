@@ -85,6 +85,8 @@ export interface ReportTable {
 	/** Holds the notes on the table's items, by each item's key, as the options write them. */
 	notes?: ItemNotes;
 	totals: ReportTotal[];
+	/** Says which options the page ignores on this table, and why. */
+	warnings?: string[];
 	groups?: {
 		by: string;
 		label: string;
@@ -284,7 +286,12 @@ function tableReport(
 		...(fieldOptions?.notes && { notes: fieldOptions.notes })
 	};
 	const group = fieldOptions?.groupBy;
-	if (group && cm.available.includes(group))
+	// The page skips a groupBy on a column the table lacks, such as one the `columns` option leaves out.
+	if (group && !cm.available.includes(group))
+		table.warnings = [
+			`groupBy: no column ${JSON.stringify(group)} in this table, so it isn't grouped. The \`columns\` option may leave it out.`
+		];
+	else if (group)
 		table.groups = groupsOf(group, fieldOptions, shown, aggs, {
 			optionsOf,
 			labelOf,

@@ -350,6 +350,7 @@ async function reportCommand(args: string[]) {
 		doc.schemaOptions,
 		doc.path
 	);
+	warn(tables.flatMap((t) => (t.warnings ?? []).map((w) => `${t.path}: ${w}`)));
 	emit(`${stringify({ file: basename(path), tables }, 2)}\n`, values.out);
 }
 
