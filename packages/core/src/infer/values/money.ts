@@ -152,10 +152,7 @@ export function currencyIn(
 	return (
 		moneyOf(cells[key])?.currency
 		?? fieldOptions?.currency?.toUpperCase()
-		?? currencyFor(
-			keyWords(key.includes(':') ? key.replace(/:(sum|count)$/, '') : key),
-			cells
-		)
+		?? currencyFor(keyWords(key), cells)
 	);
 }
 

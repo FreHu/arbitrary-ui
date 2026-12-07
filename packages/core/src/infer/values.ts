@@ -493,11 +493,7 @@ export function formatValue(
 	o: FormatOptions = {},
 	fieldOptions?: FieldOptions
 ): Formatted {
-	// A list addedColumn's sum formats like its field: `lineItems[].total:sum` reads as a total. Most
-	// keys have no colon: no new string per value for them (a search formats every cell).
-	const words = key
-		? keyWords(key.includes(':') ? key.replace(/:(sum|count)$/, '') : key)
-		: [];
+	const words = key ? keyWords(key) : [];
 	// A price or amount keeps the data's digits; a change is signed and colored; -0 is 0.
 	const zeroed = value === 0 ? 0 : value;
 	const digits = digitsFor(fieldOptions, words, parent, zeroed);
@@ -685,7 +681,7 @@ export function formatDerived(
 	fieldOptions?: FieldOptions
 ): Formatted {
 	const raw = String(n);
-	const words = keyWords(key.replace(/:(sum|count)$/, ''));
+	const words = keyWords(key);
 	const settled =
 		sample && typeof sample.value === 'number'
 			? formatValue(key, sample.value, sample.parent, o, fieldOptions)
@@ -721,15 +717,7 @@ export function formatDerived(
 			// A total of a money column stays money when the rows share no currency to name:
 			// formatMoney takes the column's kind, which the marker already told the reader.
 			return settled?.kind === 'money'
-				? formatMoney(
-						n,
-						keyWords(key.replace(/:(sum|count)$/, '')),
-						parent,
-						o,
-						raw,
-						fieldOptions,
-						true
-					)
+				? formatMoney(n, keyWords(key), parent, o, raw, fieldOptions, true)
 				: formatValue(key, n, parent, o, fieldOptions);
 	}
 }

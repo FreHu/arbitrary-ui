@@ -49,12 +49,11 @@ const SPELLED: Record<string, string> = {
 
 /**
  * Matches an XML or JSON-LD namespace prefix before a name: `d:` in OData's `d:CustomerID`, `dc:`
- * in `dc:creator`, `m:` in the attribute `@m:type`, `schema:` in `schema:name`. Not a key ending in
- * `:sum`, `:count` or `:span`, which reads as words (`total:sum`, Total Sum), nor `xmlns:` declaring a
- * prefix (`@xmlns:atom`).
+ * in `dc:creator`, `m:` in the attribute `@m:type`, `schema:` in `schema:name`. Not `xmlns:` declaring
+ * a prefix (`@xmlns:atom`).
  */
 const NAMESPACE_PREFIX =
-	/^(@?)(?!xmlns:)[A-Za-z][A-Za-z0-9]{0,9}:(?=[A-Za-z_])(?!(?:sum|count|span)$)/;
+	/^(@?)(?!xmlns:)[A-Za-z][A-Za-z0-9]{0,9}:(?=[A-Za-z_])/;
 
 /**
  * Tells whether an object would list these names out of the order given: JavaScript puts a key

@@ -738,8 +738,8 @@ export const OPTIONS = {
 	/** Forces how a structure is laid out. */
 	view: oneOf<View>(views),
 	/**
-	 * Lists the table columns to show, in this order: a column, or one worked out from others
-	 * (`customer.name`, `items[].price:sum`). `REST` stands for the columns it doesn't name, in their
+	 * Lists the table columns to show, in this order: a column, a field nested in one (`customer.name`)
+	 * or a list's items' field joined (`items[].sku`). `REST` stands for the columns it doesn't name, in their
 	 * own order; without it, they don't show.
 	 */
 	columns: custom(

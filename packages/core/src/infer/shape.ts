@@ -75,7 +75,7 @@ export interface Row {
 }
 
 /**
- * Holds a column's key: a field name, a derived column (`customer.name`, `lines[].total:sum`) or one
+ * Holds a column's key: a field name, a field from inside a column (`customer.name`, `lines[].sku`) or one
  * of ours (internalKey). Not its heading, which is a Label.
  */
 export type ColumnKey = Brand<string, 'ColumnKey'>;

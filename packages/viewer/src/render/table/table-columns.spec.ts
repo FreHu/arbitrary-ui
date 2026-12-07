@@ -108,7 +108,7 @@ describe('column order', () => {
 		expect(
 			withAddedColumns(
 				cols('id', 'customer', 'total'),
-				cols('customer.name', 'lines[]:count')
+				cols('customer.name', 'lines[].sku')
 			)
 		).toEqual(cols('id', 'customer', 'customer.name', 'total'));
 	});
