@@ -522,6 +522,24 @@ describe('how a column’s values spread', () => {
 		);
 	});
 
+	it('money objects total as amounts, one total per currency', async () => {
+		await show([
+			{ order: 'A', total: { amount: '24.90', currencyCode: 'EUR' } },
+			{ order: 'B', total: { amount: 10, currency: 'EUR' } },
+			{ order: 'C', total: { amount: 1000, currency: 'CZK' } }
+		]);
+		const lines = await openMenu('Total');
+		expect(lines).toContain(`  ${t('aggregate.sum')}`);
+		expect(lines).toContain(`  ${t('aggregate.median')}`);
+		await choose(t('aggregate.sum'));
+		const footer = () =>
+			document.querySelector<HTMLElement>('td.au-tf[data-key="total"]');
+		await expect.poll(() => footer()?.dataset.aggregate).toBe('sum');
+		expect(footer()?.textContent?.replace(/\s+/g, ' ')).toContain(
+			'CZK 1,000.00 · €34.90'
+		);
+	});
+
 	it('dates offer their median alone under Spread, where a number column’s median is', async () => {
 		await show(orders);
 		const lines = await openMenu('Created At');

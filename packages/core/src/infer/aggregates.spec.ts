@@ -79,6 +79,25 @@ describe('how values spread', () => {
 		);
 		expect(aggregate(money, 'price', 'median')).toBe(20);
 		expect(aggregate(money, 'price', 'range')).toBe(50);
+		expect(aggregate(money, 'price', 'sum')).toBe(90);
+		expect(aggregate(money, 'price', 'avg')).toBe(30);
+		expect(aggregate(money, 'price', 'min')).toEqual({
+			amount: 10,
+			currency: 'EUR'
+		});
+		expect(aggregate(money, 'price', 'max')).toEqual({
+			amount: 60,
+			currency: 'EUR'
+		});
+	});
+
+	it('adds money objects with their amounts as written, exactly', () => {
+		const money = rowsOf(
+			['0.1', '0.2'].map((amount) => ({
+				price: { amount, currencyCode: 'EUR', __typename: 'MoneyV2' }
+			}))
+		);
+		expect(aggregate(money, 'price', 'sum')).toBe(0.3);
 	});
 
 	it('totals integers past 2^53 and decimals together exactly', () => {

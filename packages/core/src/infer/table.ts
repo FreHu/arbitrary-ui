@@ -466,6 +466,13 @@ export const MEASURE_KINDS = new Set([
 	'duration'
 ]);
 
+/** Gives a money object's amount as written (`"24.90"` stays text, for an exact sum); else the value itself. */
+function writtenAmount(v: unknown): unknown {
+	if (moneyOf(v) === undefined) return v;
+	const o = v as Record<string, unknown>;
+	return o.amount ?? o.value;
+}
+
 /**
  * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
  * decimals they're written as (exactTotal): a sum past 2^53 is a bigint, or its text where it has
@@ -485,7 +492,9 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 				const sum = sumOfDecimalTexts(texts);
 				return fn === 'sum' ? sum : Number(sum) / texts.length;
 			}
-			const nums = values.map(exactAmountOf).filter((n) => n !== undefined);
+			const nums = values
+				.map((v) => exactAmountOf(writtenAmount(v)))
+				.filter((n) => n !== undefined);
 			if (nums.length === 0) return undefined;
 			// The decimals as written, integers past 2^53 exact, the two mixed too (exactTotal).
 			const sum = exactTotal(nums);
@@ -493,7 +502,9 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 		}
 		case 'min':
 		case 'max': {
-			const comparable = values.filter((v) => typeof v !== 'object');
+			const comparable = values.filter(
+				(v) => typeof v !== 'object' || moneyOf(v) !== undefined
+			);
 			if (comparable.length === 0) return undefined;
 			if (comparable.every((v) => typeof v === 'number')) {
 				let m = comparable[0];
