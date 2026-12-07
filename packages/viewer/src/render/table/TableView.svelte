@@ -128,11 +128,9 @@
 	import Primitive from '../Primitive.svelte';
 	import { candlesOf } from '@arbitrary-ui/core/infer/shapes/candles';
 	import { TableChartState } from './table-charts.svelte';
-	import { ColumnModel } from './column-model.svelte';
-	import { segmentsOf, type Comparison } from './comparison';
-	import { RowView, type TreeSource } from './row-view.svelte';
+	import type { Comparison } from './comparison';
+	import { TableState } from './table-state.svelte';
 	import { RowWindow } from './row-window.svelte';
-	import { ViewChoices } from '../../document/view-choices.svelte';
 	import Sparkline from '../charts/Sparkline.svelte';
 
 	import Value from '../Value.svelte';
@@ -240,80 +238,36 @@
 	});
 
 	const s = settings();
-	/** Holds the reader's choices: the document's, or this table's own where it is shown outside one. */
-	const choices = s.choices ?? new ViewChoices();
-	/**
-	 * Names the scope of a table whose options aren't the document's to write, a pivot's or a group's:
-	 * what the reader chooses in it is kept apart, never saved (see ViewChoices).
-	 */
-	const scope = untrack(() => {
-		if (pivot) return 'pivot';
-		return groupable ? undefined : 'grouped';
-	});
-	/** Holds the table's options as shown: a scoped table's choices laid over the ones it is given. */
-	const fieldOptions = $derived(
-		scope === undefined
-			? givenOptions
-			: choices.scopedOver(scope, path, givenOptions)
-	);
 	/** Marks a table inside another table's opened row: that table scrolls, this one just grows. */
 	const nested = untrack(() => nestedProp) ?? inTable();
 	markInTable();
 
-	const cm = new ColumnModel({
+	const table = new TableState({
 		rows: () => inputRows,
 		columns: () => baseColumns,
-		fieldOptions: () => fieldOptions,
+		options: () => givenOptions,
 		path: () => path,
+		settings: s,
+		// A pivot's or a group's options aren't the document's to write: what the reader chooses in
+		// it is kept apart, never saved (see ViewChoices).
+		scope: untrack(() => {
+			if (pivot) return 'pivot';
+			return groupable ? undefined : 'grouped';
+		}),
 		overrides: () => columnOverrides,
 		pivot: () => pivot,
 		labels: () => labels,
-		settings: s,
-		choices,
-		scope,
-		comparison: () => comparison
+		segments: () => segments,
+		comparison: () => comparison,
+		treeOpen: () => depth === 0 && !nested && !!s.treeOpen
 	});
+	const cm = table.columns;
+	const rv = table.rows;
+	$effect(() => () => rv.dispose());
+	/** Holds the table's options as shown (TableState.fieldOptions). */
+	const fieldOptions = $derived(table.fieldOptions);
+	const treeSource = $derived(table.treeSource);
 	const fmtCount = countFormatter();
-	/** Builds a pivot's keys as a tree, else the column a `tree` option names, split at its slashes. */
-	const treeSource = $derived.by((): TreeSource | undefined => {
-		if (pivot)
-			return segments
-				? {
-						column: KEY_COLUMN,
-						segments: (r) => segmentsOf(segments, r.key)
-					}
-				: undefined;
-		const column = fieldOptions?.tree;
-		return column
-			? {
-					column,
-					segments: (r) => {
-						const v = r.cells[column];
-						const parts =
-							typeof v === 'string' || typeof v === 'number'
-								? String(v).split('/').filter(Boolean)
-								: [];
-						return parts.length ? parts : [String(r.key)];
-					},
-					// A path ending in a slash names a folder, which shows as one even with nothing in it.
-					isBranch: (r) => {
-						const v = r.cells[column];
-						return typeof v === 'string' && v.length > 1 && v.endsWith('/');
-					}
-				}
-			: undefined;
-	});
-	const rv = new RowView({
-		columns: cm,
-		fieldOptions: () => fieldOptions,
-		pivot: () => pivot,
-		tree: () => treeSource,
-		// The comparison with computed columns' changes in it, once their formulas ran on the first file.
-		comparison: () => cm.comparison,
-		settings: s,
-		treeOpen: () => depth === 0 && !nested && !!s.treeOpen,
-		count: fmtCount
-	});
 	const { filters, differs, isOpen, toggleGroup, mixedMoney } = rv;
 	$effect(() => {
 		const matched = rv.filtered;

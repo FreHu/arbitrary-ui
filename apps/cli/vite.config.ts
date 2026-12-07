@@ -54,6 +54,9 @@ export default defineConfig({
 	plugins: appPlugins({
 		icons: false,
 		server: true,
+		// The command renders no component: its runes modules (a table's state for `report`) run as
+		// in a browser, each derived value worked out once.
+		asClient: true,
 		before: [cliAssets]
 	})
 });

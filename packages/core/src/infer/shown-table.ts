@@ -98,13 +98,19 @@ export function readAsShown(
 	auiOptions: AuiOptions,
 	under?: AuiOptions,
 	at: Path = []
-): { doc: unknown; ids: Map<string, unknown>; optionsAt: OptionsAt } {
+): {
+	doc: unknown;
+	ids: Map<string, unknown>;
+	/** Holds the options with a markdown file's blocks named in them (`$.blocks.sales`) at their places. */
+	auiOptions: AuiOptions;
+	optionsAt: OptionsAt;
+} {
 	const shown = asShown(value, auiOptions, { path: at });
-	// A markdown file's blocks named in the options (`$.blocks.sales`) are read at their places.
 	const placed = shown.auiOptions;
 	return {
 		doc: shown.doc.value,
 		ids: shown.doc.ids,
+		auiOptions: placed,
 		optionsAt: (path) =>
 			path.length === 0
 				? layered(under?.['$'], placed['$'])

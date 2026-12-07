@@ -199,7 +199,6 @@ export class RowView {
 			format: host.count,
 			choose: (size) => cm.setTableOption('pageSize', size)
 		});
-		$effect(() => () => this.#search.stop());
 		this.filters = new ColumnFilters({
 			available: () => cm.available,
 			rows: () => cm.rows,
@@ -335,6 +334,11 @@ export class RowView {
 	/** Stops the search still going through the rows; what it found so far stays. */
 	stopSearch() {
 		this.#search.halt();
+	}
+
+	/** Lets the search's worker go, with the table that drew these rows. */
+	dispose() {
+		this.#search.stop();
 	}
 
 	/** Lists what went wrong with the table's formulas, worded, each with its column's name: the one being written too. */

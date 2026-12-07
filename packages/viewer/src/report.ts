@@ -1,9 +1,8 @@
 // Reports what the page counts, as data: each table's items, the items the filters its options set keep, the totals
-// its options ask for and its groups with the chart's measure. Computed by the same steps a table
-// takes (see ColumnModel, RowView, GroupedTable) through the same functions (table-columns.ts,
-// table-figures.ts), so an agent that quotes these numbers quotes what the page shows.
+// its options ask for and its groups with the chart's measure. Each table is a TableState, the state the
+// page's TableView draws, read instead of drawn; the groups are GroupedTable's, through the same functions
+// (table-figures.ts). So an agent that quotes these numbers quotes what the page shows.
 // report.svelte.spec.ts holds the two together.
-import { applyFilters } from '@arbitrary-ui/core/infer/filters';
 import {
 	tryFormula,
 	type FormulaProblem,
@@ -20,11 +19,7 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
-import {
-	columnKey,
-	type ColumnKey,
-	type Row
-} from '@arbitrary-ui/core/infer/shape';
+import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	innerPlaces,
 	isIdColumn,
@@ -46,22 +41,15 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
-import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
-import {
-	computedColumnOptions,
-	shownColumnOptions,
-	isDateColumn,
-	kindFromFirst,
-	mixedChipColumns,
-	SAMPLE_ROWS
-} from './render/table/table-columns';
+import type { RenderSettings } from './render/context';
+import { isDateColumn } from './render/table/table-columns';
 import {
 	aggregatedColumns,
 	groupBucket,
 	groupedRows,
-	filtersFromOptions,
 	totalText
 } from './render/table/table-figures';
+import { settingsApart, TableState } from './render/table/table-state.svelte';
 import { everyRowPattern } from './render/view-edits';
 /** Holds a number twice: the plain number, and as shown. */
 export interface Figure {
@@ -130,8 +118,13 @@ export function reportOf(
 		auiOptions,
 		schemaOptions,
 		at,
-		(v, place, optionsAt) =>
-			tableReport(v, place.key, place.parent, place.path, optionsAt, format)
+		(v, place, optionsAt, shown) =>
+			tableReport(
+				v,
+				place,
+				optionsAt,
+				settingsApart({ ...shown, schemaOptions, format })
+			)
 	);
 }
 
@@ -148,23 +141,20 @@ function eachTable<T>(
 		v: unknown,
 		place: TablePlace,
 		optionsAt: OptionsAt,
-		ids: Map<string, unknown>
+		/** Holds the document as the page reads it: its value, its `$id`s, and the options placed in it. */
+		shown: { root: unknown; ids: Map<string, unknown>; auiOptions: AuiOptions }
 	) => T | undefined
 ): T[] {
-	const { doc, ids, optionsAt } = readAsShown(
-		value,
-		auiOptions,
-		schemaOptions,
-		at
-	);
+	const read = readAsShown(value, auiOptions, schemaOptions, at);
+	const shown = { root: read.doc, ids: read.ids, auiOptions: read.auiOptions };
 	const out: T[] = [];
 	const walk = (v: unknown, place: TablePlace) => {
 		if (!mayHoldTables(v, place)) return;
-		const found = visit(v, place, optionsAt, ids);
+		const found = visit(v, place, read.optionsAt, shown);
 		if (found !== undefined) return void out.push(found);
 		for (const [, x, inner] of innerPlaces(v, place)) walk(x, inner);
 	};
-	walk(doc, topPlace(at));
+	walk(read.doc, topPlace(at));
 	return out;
 }
 
@@ -190,7 +180,7 @@ export function formulaTrialOf(
 		auiOptions,
 		schemaOptions,
 		at,
-		(v, place, optionsAt, ids) => {
+		(v, place, optionsAt, { ids }) => {
 			const drawn = shownTable(
 				v,
 				place.key,
@@ -214,58 +204,45 @@ export function formulaTrialOf(
 	);
 }
 
+/**
+ * Reports one table as the page draws it: a TableState built from the same rows and options, read
+ * instead of drawn. Its filters, totals and formula problems are the page's own; the groups are
+ * GroupedTable's, from the rows it keeps.
+ */
 function tableReport(
 	value: unknown,
-	key: string | undefined,
-	parent: unknown,
-	path: Path,
+	place: TablePlace,
 	optionsAt: OptionsAt,
-	format: FormatOptions
+	settings: RenderSettings
 ): ReportTable | undefined {
-	const drawn = shownTable(value, key, parent, path, optionsAt, {
-		timeZone: format.timeZone
-	});
+	const { format } = settings;
+	const drawn = shownTable(
+		value,
+		place.key,
+		place.parent,
+		place.path,
+		optionsAt,
+		{
+			timeZone: format.timeZone
+		}
+	);
 	if (!drawn) return undefined;
-	const { shape, fieldOptions, ordered, conversions, rows, columns } = drawn;
-	const resolve = (c: ColumnKey) => optionsAt([...path, EACH, c]);
-	const base = new Map<string, FieldOptions | undefined>(
-		[...ordered, ...[...drawn.computed.keys()].map(columnKey)].map((c) => [
-			c,
-			computedColumnOptions(drawn.computed.get(c), resolve(c))
-		])
-	);
-	const convertedFrom = new Map(
-		[...drawn.converted].map(([src, k]) => [k, src])
-	);
-	const mixedChips = mixedChipColumns(
-		shape.rows.slice(0, SAMPLE_ROWS),
-		ordered,
-		(c) => base.get(c),
-		format
-	);
-	const optionsOf = shownColumnOptions(columns, firstSample(rows), {
-		pivot: false,
-		format,
-		base: (x) => base.get(x),
-		resolve,
-		mixedChips,
-		convertedFrom,
-		conversions
+	const state = new TableState({
+		rows: () => drawn.shape.rows,
+		columns: () => drawn.shape.columns,
+		options: () => drawn.fieldOptions,
+		path: () => place.path,
+		settings
 	});
-	const labelOf = (c: string) => keyLabel(c, format, optionsOf.get(c)?.label);
-
-	const filters = filtersFromOptions(
-		columns,
-		rows,
-		(c) => optionsOf.get(c),
-		(c) => kindFromFirst(rows, c, format, optionsOf.get(c))
-	);
-	const shown = applyFilters(rows, filters, format.timeZone);
-
-	// A total moves to the converted column: on the mixed source it means nothing.
-	const aggs = aggregatedColumns(columns, (c) =>
-		drawn.converted.has(c) ? undefined : optionsOf.get(c)?.aggregate
-	);
+	const cm = state.columns;
+	// Each read once: the command line compiles the state for the server, where a value derived
+	// outside a render is worked out again on every read.
+	const columnOptions = cm.columnOptions;
+	const optionsOf = (c: string) => columnOptions.get(c);
+	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
+	const shown = state.rows.filtered;
+	const aggs = aggregatedColumns(cm.columns, cm.aggregateOf);
+	const fieldOptions = state.fieldOptions;
 	const totalsOver = (of: Row[]) => {
 		const shared = commonFields(of);
 		return aggs.flatMap(([c, fn]): ReportTotal[] => {
@@ -278,7 +255,7 @@ function tableReport(
 				of,
 				shared,
 				format,
-				optionsOf.get(c)
+				optionsOf(c)
 			);
 			return [
 				{
@@ -293,24 +270,23 @@ function tableReport(
 		});
 	};
 
+	const formulaProblems = cm.computed?.problems ?? [];
 	const table: ReportTable = {
-		path: everyRowPattern(path),
-		items: rows.length,
+		path: everyRowPattern(place.path),
+		items: cm.rows.length,
 		shown: shown.length,
-		filters: [...filters.keys()].map((c) => ({
+		filters: [...state.rows.filters.active.keys()].map((c) => ({
 			column: c,
-			filter: optionsOf.get(c)?.filter
+			filter: optionsOf(c)?.filter
 		})),
 		totals: totalsOver(shown),
-		...(drawn.formulaProblems.length && {
-			formulaProblems: drawn.formulaProblems
-		}),
+		...(formulaProblems.length && { formulaProblems }),
 		...(fieldOptions?.notes && { notes: fieldOptions.notes })
 	};
 	const group = fieldOptions?.groupBy;
-	if (group && columns.includes(group))
+	if (group && cm.available.includes(group))
 		table.groups = groupsOf(group, fieldOptions, shown, aggs, {
-			optionsOf: (c) => optionsOf.get(c),
+			optionsOf,
 			labelOf,
 			totalsOver,
 			format

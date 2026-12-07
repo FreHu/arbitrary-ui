@@ -5,6 +5,7 @@ Single-file Node 22 CLI (`build/cli.mjs`). Usage: [docs/cli.md](../../docs/cli.m
 ## Rules here
 
 - **Single-file bundle** (`ssr.noExternal` in `vite.config.ts`): nothing may be read from the repo at runtime; runtime assets (export renderer, aui schema, notices) go through `virtual:cli-assets`.
+- **Runes modules compile as a browser's** (`asClient` in `vite.config.ts`): the command renders no component, and on the server a value derived outside a render is worked out again on every read. `report` reads a whole table's state, and ran four times slower.
 - Building requires the export renderer built first (`npm run build:export`, which `npm run build:cli` runs).
 - Pipeable output goes to `stdout`; warnings go to `stderr` (`warn`). `-o` prints the written path to `stdout`.
 - Throw errors with actionable messages; `main`'s catch prints them and exits `1`.

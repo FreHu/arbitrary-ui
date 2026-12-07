@@ -13,11 +13,18 @@ type SvelteCompilerOptions = NonNullable<
 /**
  * Compiles `.svelte` files in runes mode, `compilerOptions` added. The options are all here: no
  * `svelte.config.js` is looked for, which each vitest project would otherwise log the lack of.
+ * `asClient` compiles a Node bundle's runes modules as a browser's: on the server, a value derived
+ * outside a render is worked out again on every read, so a table's state read whole (the CLI's
+ * report) ran four times slower.
  */
-export const svelteRunes = (compilerOptions: SvelteCompilerOptions = {}) =>
+export const svelteRunes = (
+	compilerOptions: SvelteCompilerOptions = {},
+	asClient = false
+) =>
 	svelte({
 		configFile: false,
-		compilerOptions: { runes: true, ...compilerOptions }
+		compilerOptions: { runes: true, ...compilerOptions },
+		...(asClient && { dynamicCompileOptions: () => ({ generate: 'client' }) })
 	});
 
 /** Turns `import X from '~icons/lucide/<name>'` into one Svelte component per Lucide icon used. */
@@ -52,17 +59,20 @@ export const componentPlugins = (): PluginOption[] => [
  * Gives the plugins of a build that ships: the license check first (so no build skips it), then
  * the patched packages' sources, `before`, the icons unless `icons` is false, and Svelte, or
  * `framework` (SvelteKit) in its place.
- * `server` is for a Node bundle, whose packages ship too.
+ * `server` is for a Node bundle, whose packages ship too; `asClient` compiles its runes modules as a
+ * browser's (see svelteRunes), for one that renders no component.
  */
 export function appPlugins({
 	icons = true,
 	server = false,
+	asClient = false,
 	compilerOptions,
 	framework,
 	before = []
 }: {
 	icons?: boolean;
 	server?: boolean;
+	asClient?: boolean;
 	compilerOptions?: SvelteCompilerOptions;
 	framework?: PluginOption;
 	before?: PluginOption[];
@@ -72,7 +82,7 @@ export function appPlugins({
 		patchedSources(),
 		...before,
 		...(icons ? [svelteIcons()] : []),
-		framework ?? svelteRunes(compilerOptions)
+		framework ?? svelteRunes(compilerOptions, asClient)
 	];
 }
 

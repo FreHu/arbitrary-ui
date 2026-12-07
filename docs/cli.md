@@ -288,7 +288,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 }
 ```
 
-- **Every item, counted by the page's code.** The same functions the table uses count the totals and groups, over every item the filters keep. A spec renders the page and holds the report's numbers to the ones on screen.
+- **Every item, counted by the page's code.** The report builds each table as the page does, with the same columns, filters and totals, and reads it instead of drawing it. It counts over every item the filters keep. A spec renders the page and holds the report's numbers to the ones on screen.
 - **Each figure twice.** `value` is the plain number, such as `1234.5`. `text` is the figure as shown, in `--lang`, `--locale` and `--tz`.
 - **A money total, or a group's measure, over more than one currency** gives one total per currency. `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`, and `text` writes them as shown: `CZK 900.00 · €50.00`. A `measure` of one currency's amounts is named in the aui file's form, `{ "column": "amount", "currency": "EUR" }`, and each group's measure sums that currency's amounts alone.
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.

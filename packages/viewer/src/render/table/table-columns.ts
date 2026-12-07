@@ -172,8 +172,7 @@ export const computedColumnOptions = (
 
 /**
  * Works out the options each of `columns` shows with: its own (optionsForColumn), with the scale of a
- * percent column and the reading of a column of clocks settled by the values in `sample`. The page's
- * table and the report both take a column's options from here, so they format and total alike.
+ * percent column and the reading of a column of clocks settled by the values in `sample`.
  */
 export function shownColumnOptions(
 	columns: readonly ColumnKey[],

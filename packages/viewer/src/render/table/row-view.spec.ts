@@ -1,63 +1,46 @@
 // A tree's group lines: their subtotals, and the order a sort by a totaled column gives them.
 // tree-option.svelte.spec.ts shows them in a table.
 import { describe, expect, it } from 'vitest';
-import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import type { AuiOptions, FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
 	columnKey,
-	type ColumnKey,
+	KEY_COLUMN,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import type { Aggregate } from '@arbitrary-ui/core/infer/table';
 import type { TreeGroup, TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
-import {
-	formatValue,
-	type FormatOptions
-} from '@arbitrary-ui/core/infer/values';
-import type { ColumnModel } from './column-model.svelte';
-import type { RenderSettings } from '../context';
-import { RowView } from './row-view.svelte';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { settingsApart, TableState } from './table-state.svelte';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 
-const path = columnKey('path');
-
 /**
  * Holds the rows of `data` as a table that totals the columns `aggregates` names, as a tree by its
- * `path` column, split at the slashes. Gives the column model only what the rows and totals read.
+ * `path` column, split at the slashes: a comparison's by its keys, which are the same paths.
  */
 function treeOf(
 	data: Record<string, unknown>[],
 	aggregates: Record<string, Aggregate>,
 	o: { sort?: FieldOptions['sort']; pivot?: boolean } = {}
 ) {
-	const rows: Row[] = data.map((cells, key) => ({ key, cells }));
-	const columns = Object.keys(data[0]).map(columnKey);
-	const cm: Partial<ColumnModel> = {
-		rows,
-		columns,
-		available: columns,
-		columnOptions: new Map<ColumnKey, FieldOptions>(),
-		aggregateOf: (c: ColumnKey) => aggregates[c],
-		kindOf: () => 'other',
-		formatted: (c, v, cells) => formatValue(c, v, cells, FORMAT),
-		mixedMoney: () => false,
-		signed: () => undefined
-	};
-	const fieldOptions: FieldOptions = { tree: path, sort: o.sort };
-	return new RowView({
-		columns: cm as ColumnModel,
-		fieldOptions: () => fieldOptions,
+	// A comparison's rows carry their key, its tree's column.
+	const rows: Row[] = data.map((cells, key) => ({
+		key,
+		cells: o.pivot ? { [KEY_COLUMN]: cells.path, ...cells } : cells
+	}));
+	const auiOptions: AuiOptions = Object.fromEntries(
+		Object.entries(aggregates).map(([c, aggregate]) => [c, { aggregate }])
+	);
+	return new TableState({
+		rows: () => rows,
+		columns: () => Object.keys(rows[0].cells).map(columnKey),
+		options: () => ({ tree: columnKey('path'), sort: o.sort }),
+		path: () => [],
+		settings: settingsApart({ auiOptions, format: FORMAT, ids: new Map() }),
 		pivot: () => (o.pivot ? 'differs' : false),
-		tree: () => ({
-			column: path,
-			segments: (r) => String(r.cells.path).split('/')
-		}),
-		comparison: () => undefined,
-		settings: {
-			format: FORMAT
-		} as Partial<RenderSettings> as RenderSettings,
-		count: (n) => String(n)
-	});
+		segments: () =>
+			new Map(rows.map((r) => [String(r.key), String(r.cells.path).split('/')]))
+	}).rows;
 }
 
 const files = [
@@ -135,7 +118,7 @@ describe('the footer’s totals', () => {
 
 	it('show a dash alone where there is nothing to total', () => {
 		const rv = treeOf(
-			files.map((f) => ({ ...f, size: null })),
+			files.map((f) => ({ ...f, size: 'n/a' })),
 			{ size: 'median' }
 		);
 		expect(rv.totals?.[1]).toEqual({ fn: 'median', text: '—' });
