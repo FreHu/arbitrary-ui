@@ -227,6 +227,12 @@ function unparsedDocument(
 	};
 }
 
+/**
+ * Shows the name in an unparsedDocument as text: a plugin takes `clip.mp4` for a video in the opened
+ * folder, which would play the very file that couldn't be read.
+ */
+const UNPARSED_OPTIONS: AuiOptions = { '$.file': { format: 'plain' } };
+
 const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
 /**
@@ -267,6 +273,7 @@ export async function readFile(
 			const doc = unparsedDocument(file, type.extensions, e);
 			return {
 				...documentRead(file, doc),
+				auiOptions: UNPARSED_OPTIONS,
 				...(misnamed && { misnamed }),
 				error: String(doc.error)
 			};

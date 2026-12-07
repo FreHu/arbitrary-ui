@@ -264,6 +264,8 @@ describe("readFile: a file its type can't read", () => {
 			error: 'End of central directory not found'
 		});
 		expect(JSON.parse(read.decoded.text)).toEqual(read.value);
+		// Its name shows as text, not as the video or song it names: that file just failed to read.
+		expect(read.auiOptions).toEqual({ '$.file': { format: 'plain' } });
 	});
 
 	it("says a reason in the reader's words, the library's message kept as detail", async () => {

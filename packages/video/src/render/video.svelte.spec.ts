@@ -85,6 +85,23 @@ describe('an opened video file', () => {
 		expect(note()).toBeUndefined();
 	});
 
+	it('a file name the options mark as text shows as text, not a player', async () => {
+		// What readFile opens a file its type can't read as (decode.spec.ts holds the options to it).
+		const doc = {
+			file: 'clip.webm',
+			fileSize: 40,
+			format: 'WEBM',
+			error: 'It looks damaged.'
+		};
+		const files = { 'clip.webm': await recorded(200) };
+		const shown = await show(doc, files);
+		// Unmarked, the name is taken for a video in the opened folder.
+		await expect.poll(player).toBeTruthy();
+		await shown.rerender({ auiOptions: { '$.file': { format: 'plain' } } });
+		await expect.poll(player).toBeNull();
+		expect(document.body.textContent).toContain('clip.webm');
+	});
+
 	it('says why when the browser can’t decode its picture', async () => {
 		await show(
 			{
