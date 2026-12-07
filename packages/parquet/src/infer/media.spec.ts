@@ -59,6 +59,19 @@ describe('pictures and sounds held as bytes', () => {
 		expect(audio.every((r) => starts(headOf(r.audio), 'RIFF'))).toBe(true);
 	});
 
+	it('names the classes a dataset’s metadata gives a column, and only those', async () => {
+		const images = await readParquet(
+			await bytes(files['./media/hf-images.parquet'])
+		);
+		expect(Object.fromEntries(images.valueNames)).toEqual({
+			label: { 0: 'red', 1: 'green', 2: 'blue' }
+		});
+		const raw = await readParquet(
+			await bytes(files['./media/raw-bytes.parquet'])
+		);
+		expect(raw.valueNames.size).toBe(0);
+	});
+
 	it('shows a picture or sound in a plain binary column as its base64, other bytes as hex', async () => {
 		const [first] = await read('raw-bytes');
 		expect(starts(headOf(first.thumb), '\x89PNG')).toBe(true);

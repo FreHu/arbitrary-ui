@@ -4,6 +4,7 @@ import type { FileMetaData, ParquetParsers, SchemaElement } from 'hyparquet';
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
 import { fileTypes, SNIFF_BYTES } from '@arbitrary-ui/core/plugins';
 import { decompressor } from './dictionary';
+import { classNames } from './features';
 import { columnSummary, type ColumnSummary } from './summary';
 
 const MS_PER_DAY = 86_400_000;
@@ -20,6 +21,8 @@ export interface ParquetTable {
 	records: Record<string, unknown>[];
 	total: number;
 	summary: ColumnSummary[];
+	/** Names the values of a column whose file says what they stand for, by the value: class 0 is `healthy`. */
+	valueNames: Map<string, Record<string, string>>;
 }
 
 /** Writes timestamps and dates as ISO text, as the spreadsheets' do: the document stays plain JSON. */
@@ -148,7 +151,8 @@ export async function readParquet(
 				if (value !== null && value !== undefined) record[c] = value;
 			}
 			return record;
-		})
+		}),
+		valueNames: classNames(metadata)
 	};
 }
 

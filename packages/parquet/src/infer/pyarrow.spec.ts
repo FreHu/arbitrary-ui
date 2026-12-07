@@ -75,12 +75,13 @@ describe('the columns, from the footer', () => {
 			{ rowsFor: () => 0 }
 		);
 		const of = (c: string) => summary.find((s) => s.column === c);
+		// An ID's range reads as its rows read it, as written: 1272, never 1,272.
 		expect(of('id')).toEqual({
 			column: 'id',
 			type: 'INT64',
 			empty: 1,
-			min: 1,
-			max: 2
+			min: '1',
+			max: '2'
 		});
 		expect(of('city')).toMatchObject({
 			type: 'STRING',

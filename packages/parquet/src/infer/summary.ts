@@ -8,6 +8,7 @@ import type {
 	FileMetaData,
 	SchemaElement
 } from 'hyparquet';
+import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { dictionaryValues } from './dictionary';
 
 /** Sets how many distinct values a column lists by name; more, and it gives their count alone. */
@@ -55,7 +56,10 @@ export function columnSummary(
 		);
 		Object.assign(
 			s,
-			figures(chunks, (v) => plain(element.name, v))
+			asWrittenWhereRowsAre(
+				element.name,
+				figures(chunks, (v) => plain(element.name, v))
+			)
 		);
 		const values = valuesOrNone(() =>
 			dictionaryValues(bytes, metadata, element.name, decompress)
@@ -79,6 +83,27 @@ function valuesOrNone(read: () => Set<string> | undefined) {
 	} catch {
 		return undefined;
 	}
+}
+
+/**
+ * Writes a number column's lowest and highest as text where its rows show its numbers as written: an
+ * ID or a year reads `1272` in its rows, and the summary's own `min` and `max` columns would group
+ * its digits as an amount's (`1,272`).
+ */
+function asWrittenWhereRowsAre(
+	column: string,
+	f: Pick<ColumnSummary, 'empty' | 'min' | 'max'>
+): Pick<ColumnSummary, 'empty' | 'min' | 'max'> {
+	const asWritten = (v: unknown) =>
+		(typeof v === 'number' || typeof v === 'bigint')
+		&& formatValue(column, v).kind === 'plain'
+			? String(v)
+			: v;
+	return {
+		...f,
+		...('min' in f && { min: asWritten(f.min) }),
+		...('max' in f && { max: asWritten(f.max) })
+	};
 }
 
 /** Sums the empty values and finds the lowest and highest over every row group's statistics. */

@@ -3,7 +3,7 @@
 # shape most Parquet files with media come in; other writers put the file's bytes in a plain binary
 # column. The pictures and sounds are made here, so no one's data is checked in.
 # Run once by hand: python write.py <this folder>. Needs pyarrow and Pillow. Not part of the build.
-import io, math, struct, sys, wave
+import io, json, math, struct, sys, wave
 import pyarrow as pa, pyarrow.parquet as pq
 from PIL import Image
 
@@ -38,15 +38,19 @@ def tone(hz, seconds=0.25, rate=8000):
 
 media = pa.struct([('bytes', pa.binary()), ('path', pa.string())])
 
-# An image dataset as `datasets` writes it: the picture's bytes and the name it was loaded from.
-pq.write_table(pa.table({
+# An image dataset as `datasets` writes it: the picture's bytes and the name it was loaded from, and
+# in the schema's `huggingface` metadata each column's feature, the class names of `label` among them.
+features = {'image': {'_type': 'Image'}, 'label': {'names': ['red', 'green', 'blue'], '_type': 'ClassLabel'}}
+images = pa.table({
     'image': pa.array([
         {'bytes': picture((220, 60, 60)), 'path': 'red.png'},
         {'bytes': picture((60, 160, 60), fmt='JPEG'), 'path': 'green.jpg'},
         {'bytes': picture((60, 90, 220), fmt='GIF'), 'path': 'blue.gif'},
     ], media),
     'label': pa.array([0, 1, 2], pa.int64()),
-}), f'{out}/hf-images.parquet')
+})
+images = images.replace_schema_metadata({'huggingface': json.dumps({'info': {'features': features}})})
+pq.write_table(images, f'{out}/hf-images.parquet')
 
 # A speech dataset as `datasets` writes it: the sound's bytes, its name, and what it says.
 pq.write_table(pa.table({

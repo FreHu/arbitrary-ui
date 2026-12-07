@@ -1,4 +1,5 @@
-import { inPart, type Plugin } from '@arbitrary-ui/core/plugins';
+import { inPart, withOptions, type Plugin } from '@arbitrary-ui/core/plugins';
+import { EACH, pathPattern } from '@arbitrary-ui/core/infer/aui';
 import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 import { isParquet, readParquet } from './infer/table';
 import { messages } from './i18n/index';
@@ -37,9 +38,22 @@ export const parquetCore = {
 					[rows === 'columns' ? 'parquet columns' : 'columns']: t.summary,
 					[rows]: t.records
 				};
-				return t.records.length < t.total
-					? inPart(doc, { shown: t.records.length, total: t.total })
+				// What the file says its values stand for (a dataset's class names) labels them, under the
+				// reader's own options.
+				const opened = t.valueNames.size
+					? withOptions(
+							doc,
+							Object.fromEntries(
+								[...t.valueNames].map(([column, values]) => [
+									pathPattern([rows, EACH, column]),
+									{ values }
+								])
+							)
+						)
 					: doc;
+				return t.records.length < t.total
+					? inPart(opened, { shown: t.records.length, total: t.total })
+					: opened;
 			}
 		}
 	]
