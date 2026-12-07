@@ -17,6 +17,8 @@
 	html,
 	:host {
 		font-family: var(--font-sans);
+		/* Text shows as written: a font's contextual alternates draw `->` and `<=>` in data as → and ⇔. */
+		font-variant-ligatures: no-contextual;
 		line-height: 1.5;
 		tab-size: 4;
 		-webkit-text-size-adjust: 100%;
