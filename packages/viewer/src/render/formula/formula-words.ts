@@ -105,7 +105,7 @@ export function faultText(f: FormulaFault): string {
 		case 'divide_by_zero':
 			return t('formula.divideByZero');
 		case 'not_a_list':
-			return t('formula.notAList');
+			return t('formula.notAList', { found: d.found as NotListKind });
 		case 'join_text':
 			return t('formula.joinText', { kind: d.found as JoinKind });
 		case 'list_needs_brackets':
@@ -116,7 +116,17 @@ export function faultText(f: FormulaFault): string {
 			return t('formula.momentAndDay');
 		case 'wrong_kinds':
 		case 'bad_date':
-			return t('formula.wrongKinds', { op: d.op ?? '' });
+			return d.right
+				? t('formula.wrongKinds', {
+						op: d.op ?? '',
+						left: d.left as FoundKind,
+						right: d.right as FoundKind
+					})
+				: t('formula.needsKind', {
+						op: d.op ?? '',
+						needs: (d.needs ?? 'other') as NeededKind,
+						found: (d.left ?? 'other') as FoundKind
+					});
 	}
 }
 
@@ -157,6 +167,9 @@ export function problemText(p: FormulaProblem, what: string): string {
 type Kind = MessageArgs['formula.kind']['kind'];
 type JoinKind = MessageArgs['formula.joinText']['kind'];
 type ConditionKind = MessageArgs['formula.notCondition']['kind'];
+type FoundKind = MessageArgs['formula.needsKind']['found'];
+type NeededKind = MessageArgs['formula.needsKind']['needs'];
+type NotListKind = MessageArgs['formula.notAList']['found'];
 
 /** Names what a field holds, for the suggestions list; a kind the message doesn't know reads as "any". */
 export const kindText = (kind: string) =>

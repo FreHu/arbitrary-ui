@@ -535,7 +535,11 @@ function negate(v: unknown): unknown {
 	if (typeof t === 'number') return -t;
 	if (t instanceof Duration) return new Duration(-t.ms);
 	if (t instanceof Money) return new Money(-t.amount, t.currency);
-	throw new FormulaFault('wrong_kinds', { op: '-', left: kindOf(v) });
+	throw new FormulaFault('wrong_kinds', {
+		op: '-',
+		needs: 'number',
+		left: kindOf(v)
+	});
 }
 
 /** Works out `+ - * / %` on two values, by what they hold: numbers, money, dates and durations, text joined. */

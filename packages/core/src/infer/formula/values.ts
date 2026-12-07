@@ -67,10 +67,16 @@ export type FaultCode =
 	| 'moment_and_day'
 	| 'bad_date';
 
+/** Names what an operation of one value needed, for a `wrong_kinds` fault's `needs`. */
+export type Needs = 'text' | 'number' | 'whole' | 'day' | 'money';
+
 /** Describes why a formula failed for one item: thrown inside, caught per item. */
 export class FormulaFault extends Error {
 	readonly code: FaultCode;
-	/** Holds what the message names: an operator, the kinds met, the currencies. */
+	/**
+	 * Holds what the message names: an operator, the currencies, the kinds met (`left`, and `right`
+	 * for two values), and for one value what it `needs`.
+	 */
 	readonly detail: Record<string, string>;
 	constructor(code: FaultCode, detail: Record<string, string> = {}) {
 		super(code);

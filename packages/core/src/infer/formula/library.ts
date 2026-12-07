@@ -19,6 +19,7 @@ import {
 	Money,
 	sameCurrency,
 	textOf,
+	type Needs,
 	typed
 } from './values';
 
@@ -31,21 +32,21 @@ export interface Clock {
 
 type Impl = (args: unknown[], clock: Clock) => unknown;
 
-const wrong = (op: string, v: unknown) =>
-	new FormulaFault('wrong_kinds', { op, left: kindOf(v) });
+const wrong = (op: string, needs: Needs, v: unknown) =>
+	new FormulaFault('wrong_kinds', { op, needs, left: kindOf(v) });
 
 /** Wraps a function of one text: empty in, empty out; anything but text refused. */
 const onText =
 	(name: string, f: (s: string, rest: unknown[]) => unknown): Impl =>
 	([v, ...rest]) => {
 		if (v === null || v === undefined) return null;
-		if (typeof v !== 'string') throw wrong(name, v);
+		if (typeof v !== 'string') throw wrong(name, 'text', v);
 		return f(v, rest);
 	};
 
 const textArg = (name: string, v: unknown): string => {
 	if (typeof v === 'string') return v;
-	throw wrong(name, v);
+	throw wrong(name, 'text', v);
 };
 
 /** Wraps a function of one number, which money keeps its currency through. */
@@ -56,7 +57,7 @@ const onNumber =
 		const t = typed(v);
 		if (t instanceof Money) return new Money(f(t.amount, rest), t.currency);
 		if (typeof t === 'number') return f(t, rest);
-		throw wrong(name, v);
+		throw wrong(name, 'number', v);
 	};
 
 /** Rounds half away from zero to `places` decimals, on the decimal digits rather than the double. */
@@ -95,6 +96,7 @@ function total(items: unknown[]): unknown {
 		return new Duration(values.reduce((a, d) => a + d.ms, 0));
 	throw new FormulaFault('wrong_kinds', {
 		op: 'sum',
+		needs: 'number',
 		left: kindOf(values.find((v) => typeof v !== 'number'))
 	});
 }
@@ -150,7 +152,7 @@ function dayOf(name: string, v: unknown, clock: Clock): Day {
 	if (d) return d;
 	const m = asMoment(v);
 	if (m) return dayIn(m, clock.timeZone);
-	throw wrong(name, v);
+	throw wrong(name, 'day', v);
 }
 
 /** Wraps a function of a day; a moment is taken as its day in the clock's zone. */
@@ -174,7 +176,7 @@ const isoWeekday = (d: Day) => ((((d.n + 3) % 7) + 7) % 7) + 1;
 
 const count = (name: string, v: unknown): number => {
 	const n = asNumber(v);
-	if (n === undefined || !Number.isInteger(n)) throw wrong(name, v);
+	if (n === undefined || !Number.isInteger(n)) throw wrong(name, 'whole', v);
 	return n;
 };
 
@@ -261,13 +263,13 @@ export const LIBRARY: Record<string, Impl> = {
 	amount: ([v]) => {
 		if (isBlank(v)) return null;
 		const m = asMoney(v);
-		if (!m) throw wrong('amount', v);
+		if (!m) throw wrong('amount', 'money', v);
 		return m.amount;
 	},
 	currency: ([v]) => {
 		if (isBlank(v)) return null;
 		const m = asMoney(v);
-		if (!m) throw wrong('currency', v);
+		if (!m) throw wrong('currency', 'money', v);
 		return m.currency;
 	}
 };
