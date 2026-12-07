@@ -1,5 +1,28 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- Formulas: create derived columns like `price * qty`, `sum(lineItems[].total)` or `since(createdAt)`. Add one from the table's menu or a column's right-click menu (New column). New example: Formulas, under Getting started.
+- A plural acronym in a key reads as one word: `SKUs` used to show as "SK Us".
+- Table columns and column settings now live in one side panel: show, hide, pin and reorder columns (drag, or Alt+Up/Down), with the settings of the picked column below. It docks beside the document, or below it when there isn't room.
+- Table search refined and optimized - finds a number only whole ("4" no longer finds 14, 2024 and every date), finds values as they're shown (a status "S" relabelled to "Settled" is found as Settled), and builds several times faster on big tables.
+- A table keeps every choice made in it (sort, filters, hidden columns, grouping, date formats…) when it's closed and opened again in the aui file.
+- Field labels can be hidden in cards and details with the new `labelHidden` option, or Show label in the column settings.
+- A number whose unit was inferred by a name heuristic (`distance_km`) says so in its format: "Number in kilometers, from its name".
+- A list of one item with `columns` or `cards` set shows as a table, like its siblings.
+- Alt+click in files compared opens the file the value came from, and Back returns to the comparison. The key two tables are matched by is saved with the view.
+- Files opened together show the same options and problems in every host.
+- Log lines with Windows paths (`msg="C:\data\x.csv"`) open correctly, and one bad escape in an aui key no longer breaks every option.
+- Esc closes the search from its list of matches, and the list of matches takes up less space. 
+- A long filter wraps inside the table.
+
+### Command line
+
+- `--compute name=formula` adds a computed column on every command that reads a file, and `arbitrary-ui expr <file> <formula>` tries a formula out: what it gives, where it fails and why.
+- `arbitrary-ui report` totals and filters each table as the app does, and lists formula problems. `diff` masks markdown and text files too.
+
 ## [0.5.0] - 2026-12-04
 
 ### Everywhere
