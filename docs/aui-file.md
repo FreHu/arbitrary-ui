@@ -281,7 +281,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`cards`**, on the table: `true` shows every column below its row, so each item reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and **Save view** writes it so. A column's own `"detail": false` keeps it a column.
 - **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and **Save view** writes it. On a phone only one card fits, so the number isn't shown there.
 - **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25, or 100 in a table shown as a tree.
-- **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the item count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table.
+- **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the item count shows even on one page. Unset, it follows the reader's display settings, which put them below. Set, it wins over them for this table.
   - `"none"`: no pages. The table scrolls through every item, even many thousands.
 - **`valueDistribution`**: the small chart under each column heading. It shows the shares of the column's most common values, or how its numbers or dates spread.
   - Unset, tables of 20 to 5,000 items show it. Past 5,000, counting every item would slow opening.

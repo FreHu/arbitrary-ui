@@ -16,7 +16,7 @@ export interface PagerContext {
 
 /**
  * Places the page controls: where the table's `pager` option says, else where the reader wants them
- * (both by default). Without a toolbar, or with the search covering it, they sit below whatever the
+ * (below by default). Without a toolbar, or with the search covering it, they sit below whatever the
  * pick, so no table is left unpageable. Below, they show only past one page, unless they are below
  * alone: then a one-page table shows its rows and page size there too. An unpaged table has none.
  */
@@ -25,7 +25,7 @@ export function pagerPlaces(o: PagerContext): {
 	below: boolean;
 } {
 	if (o.option === 'none') return { above: false, below: false };
-	const at = o.option ?? o.pick ?? 'both';
+	const at = o.option ?? o.pick ?? 'bottom';
 	const below = at !== 'top' || !o.toolbar || o.searchOpen;
 	const always = at === 'bottom' && o.toolbar;
 	return {

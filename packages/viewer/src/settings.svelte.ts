@@ -75,11 +75,7 @@ export type SampleSizeChoice = (typeof SAMPLE_SIZE_CHOICES)[number];
 
 /** Names the settings a host may keep in a place of its own and leave out of the menu (VS Code). */
 export type HostSetting =
-	| 'colorScheme'
-	| 'theme'
-	| 'fonts'
-	| 'language'
-	| 'webMedia';
+	'colorScheme' | 'theme' | 'fonts' | 'language' | 'webMedia';
 
 /** Describes where a host keeps the settings: the page's own storage, or the host's (a VS Code webview's). */
 export interface SettingsStore {
@@ -129,7 +125,7 @@ export class DisplaySettings {
 	pageSize = $state<PageSizeChoice>('auto');
 
 	/** Holds where a table puts its page buttons and the rows-per-page pick. */
-	pager = $state<PagerPlace>('both');
+	pager = $state<PagerPlace>('bottom');
 
 	/** Holds how many items a guess about a table reads, and the most a table may have to show its value distribution. */
 	sampleSize = $state<SampleSizeChoice>('5000');
@@ -214,7 +210,7 @@ export class DisplaySettings {
 		this.webMediaOn = read(STORE.webMedia) === 'on';
 		this.savesView = read(STORE.savesView) === 'on';
 		this.pageSize = oneOf(read(STORE.pageSize), PAGE_SIZE_CHOICES, 'auto');
-		this.pager = oneOf(read(STORE.pager), PAGER_PLACES, 'both');
+		this.pager = oneOf(read(STORE.pager), PAGER_PLACES, 'bottom');
 		this.sampleSize = oneOf(
 			read(STORE.sampleSize),
 			SAMPLE_SIZE_CHOICES,
@@ -241,7 +237,9 @@ export class DisplaySettings {
 				return () => media.removeEventListener('change', on);
 			});
 		$effect(() => {
-			document.documentElement.dataset.colorScheme = this.dark ? 'dark' : 'light';
+			document.documentElement.dataset.colorScheme = this.dark
+				? 'dark'
+				: 'light';
 		});
 		$effect(lightWhilePrinting);
 		// The theme's colors on the whole page, so what the host draws around the preview matches.

@@ -12,8 +12,8 @@ const at = (o: Partial<PagerContext> = {}) =>
 	});
 
 describe('pagerPlaces', () => {
-	it('puts the controls above and below by default', () => {
-		expect(at()).toEqual({ above: true, below: true });
+	it('puts the controls below by default', () => {
+		expect(at()).toEqual({ above: false, below: true });
 	});
 
 	it('follows the reader’s pick', () => {
@@ -33,7 +33,10 @@ describe('pagerPlaces', () => {
 	});
 
 	it('below, shows them on one page only where they are below alone', () => {
-		expect(at({ pageCount: 1 })).toEqual({ above: true, below: false });
+		expect(at({ pick: 'both', pageCount: 1 })).toEqual({
+			above: true,
+			below: false
+		});
 		expect(at({ pick: 'bottom', pageCount: 1 })).toEqual({
 			above: false,
 			below: true
