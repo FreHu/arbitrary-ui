@@ -27,8 +27,8 @@ export type LinkOpened =
 	| { outside: true }
 	/** The document wasn't opened from a folder: nothing beside it to open. */
 	| { noFolder: true }
-	/** It is there but didn't open. */
-	| { failed: true };
+	/** It is there but didn't open: `reason` says why, in the host's words (English), where it knows. */
+	| { failed: true; reason?: string };
 
 /**
  * Says how making a missing file went: made and opened, the folder not letting the app write, or
@@ -70,7 +70,10 @@ export function shutBecause(r: LinkOpened, file: string): string | undefined {
 	if ('outside' in r) return t('link.outside', { file });
 	if ('noFolder' in r) return t('link.noFolder', { file });
 	if ('notShown' in r) return t('link.notShown', { file });
-	if ('failed' in r) return t('link.failed', { file });
+	if ('failed' in r)
+		return r.reason
+			? t('link.failedBecause', { file, reason: r.reason })
+			: t('link.failed', { file });
 	if ('folder' in r && !r.revealed) return t('link.folder', { file });
 	return undefined;
 }
