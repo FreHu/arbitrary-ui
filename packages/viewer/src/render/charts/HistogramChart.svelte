@@ -4,7 +4,7 @@
 	import { niceStep, type Histogram } from '@arbitrary-ui/core/infer/table';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { labelStride, PointerTip } from './chart.svelte';
-	import ValueAxis from './ValueAxis.svelte';
+	import ValueAxis, { axisRoom, LABEL_GAP } from './ValueAxis.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from '../context';
 	import ChartMenu from './ChartMenu.svelte';
@@ -28,13 +28,15 @@
 	const PAD = {
 		top: 8,
 		right: 8,
-		bottom: 28,
-		left: 44
+		bottom: 28
 	};
 	const GAP = 2;
 	let width = $state(0);
+	/** Holds the widest count on the axis, as drawn. */
+	let countRoom = $state(0);
+	const left = $derived(axisRoom(countRoom));
 
-	const plotW = $derived(Math.max(0, width - PAD.left - PAD.right));
+	const plotW = $derived(Math.max(0, width - left - PAD.right));
 	const plotH = H - PAD.top - PAD.bottom;
 	const max = $derived(Math.max(...data.counts, 1));
 	const total = $derived(data.counts.reduce((a, b) => a + b, 0));
@@ -69,7 +71,7 @@
 			for (let i = 0; i < data.counts.length; i += labelEvery)
 				out.push({
 					i,
-					x: PAD.left + (i + 0.5) * bw,
+					x: left + (i + 0.5) * bw,
 					value: data.edges[i],
 					anchor: 'middle'
 				});
@@ -80,14 +82,14 @@
 			if (i > 0 && last - i < labelEvery) break;
 			out.push({
 				i,
-				x: PAD.left + i * bw,
+				x: left + i * bw,
 				value: data.edges[i],
 				anchor: i === 0 ? 'start' : 'middle'
 			});
 		}
 		out.push({
 			i: last,
-			x: PAD.left + last * bw,
+			x: left + last * bw,
 			value: data.edges[last],
 			anchor: 'end'
 		});
@@ -96,7 +98,7 @@
 
 	/** Builds a bar path with a 4px rounded top, square at the baseline. */
 	function bar(i: number): string {
-		const x0 = PAD.left + i * bw + GAP / 2;
+		const x0 = left + i * bw + GAP / 2;
 		const w = Math.max(1, bw - GAP);
 		const top = y(data.counts[i]);
 		const base = PAD.top + plotH;
@@ -162,11 +164,12 @@
 				<ValueAxis
 					{ticks}
 					{y}
-					from={PAD.left}
-					to={PAD.left + plotW}
-					labelX={PAD.left - 6}
+					from={left}
+					to={left + plotW}
+					labelX={left - LABEL_GAP}
 					format={count}
 					size="11px"
+					bind:room={countRoom}
 				/>
 				{#each data.counts as c, i (i)}
 					{#if c > 0}
@@ -178,7 +181,7 @@
 					{/if}
 					<!-- Full-height hit target: easier to hover than a short bar. -->
 					<rect
-						x={PAD.left + i * bw}
+						x={left + i * bw}
 						y={PAD.top}
 						width={bw}
 						height={plotH}
@@ -188,8 +191,8 @@
 					/>
 				{/each}
 				<line
-					x1={PAD.left}
-					x2={PAD.left + plotW}
+					x1={left}
+					x2={left + plotW}
 					y1={PAD.top + plotH}
 					y2={PAD.top + plotH}
 					class="axis"
@@ -207,7 +210,7 @@
 			</svg>
 			{#if active !== undefined}
 				<ChartTip
-					left={Math.min(PAD.left + (active + 0.5) * bw, width - 160)}
+					left={Math.min(left + (active + 0.5) * bw, width - 160)}
 					top={Math.max(0, y(data.counts[active]) - 52)}
 				>
 					<div class="tip-line">

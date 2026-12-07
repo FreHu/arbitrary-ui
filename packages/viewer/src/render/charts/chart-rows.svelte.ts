@@ -22,6 +22,15 @@ export function textWidth(probe: Element | undefined): (s: string) => number {
 }
 
 /**
+ * Measures the widest `<text>` drawn in `group`, in the font and digits it's drawn in (tabular
+ * digits, which a canvas can't measure). It reads the page's layout: call it from an effect.
+ */
+export function widestText(group: Element | undefined): number {
+	const drawn = group?.querySelectorAll<SVGTextElement>('text') ?? [];
+	return Math.max(0, ...[...drawn].map((t) => t.getComputedTextLength()));
+}
+
+/**
  * Places a row chart's columns in `width`: the names as wide as the widest (cut to leave the
  * track `MIN_TRACK`), the figures as wide as the widest drawn, the track between.
  */
@@ -42,11 +51,7 @@ export class ChartRows {
 			void this.#names();
 			void this.width;
 			void fonts.loaded;
-			const drawn = this.values?.querySelectorAll<SVGTextElement>('text') ?? [];
-			this.#valueRoom = Math.max(
-				0,
-				...[...drawn].map((v) => v.getComputedTextLength())
-			);
+			this.#valueRoom = widestText(this.values);
 		});
 	}
 

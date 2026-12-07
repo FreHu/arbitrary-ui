@@ -19,7 +19,7 @@
 	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, seriesFill } from './chart.svelte';
-	import ValueAxis from './ValueAxis.svelte';
+	import ValueAxis, { axisRoom, LABEL_GAP } from './ValueAxis.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartLegend from './ChartLegend.svelte';
 	import { SELECT } from '../table/table-view';
@@ -96,16 +96,21 @@
 	const PAD = {
 		top: 8,
 		right: 12,
-		bottom: 28,
-		left: 52
+		bottom: 28
 	};
+	/** Holds the widest number on the vertical axis, as drawn. */
+	let yRoom = $state(0);
+	/** Holds the room left of the plot: the numbers, and the axis's ends beside them when there are any. */
+	const padLeft = $derived(
+		(numbered ? axisRoom(yRoom) : 12) + (ends?.y?.length ? 20 : 0)
+	);
 	let width = $state(0);
-	const room = $derived(Math.max(0, width - PAD.left - PAD.right));
+	const room = $derived(Math.max(0, width - padLeft - PAD.right));
 	/** Sets the plot: a quadrant chart's square, as wide as the pane allows up to 480px, centered. */
 	const plotW = $derived(quadrants ? Math.min(room, 480) : room);
 	const plotH = $derived(quadrants ? plotW : 260 - PAD.top - PAD.bottom);
 	/** Holds the plot's left edge: past the ticks, and centered where it's narrower than the pane. */
-	const left = $derived(PAD.left + (room - plotW) / 2);
+	const left = $derived(padLeft + (room - plotW) / 2);
 	/** Holds the room under the plot: the ticks, and the axis's ends under them when there are any. */
 	const bottom = $derived(PAD.bottom + (ends?.x?.length ? 16 : 0));
 	const H = $derived(PAD.top + plotH + bottom);
@@ -359,8 +364,9 @@
 						y={py}
 						from={left}
 						to={left + plotW}
-						labelX={left - 6}
+						labelX={left - LABEL_GAP}
 						format={formatY}
+						bind:room={yRoom}
 					/>
 				{/if}
 				{#each numbered ? xAxis.ticks : [] as v, i (v)}
@@ -388,7 +394,7 @@
 				{#each ends?.y ?? [] as end, i (i)}
 					{@const halves = ends!.y!.length}
 					{@const cy = PAD.top + plotH - (plotH * (2 * i + 1)) / (2 * halves)}
-					{@const cx = left - (numbered ? 40 : 10)}
+					{@const cx = left - (numbered ? LABEL_GAP + yRoom : 0) - 10}
 					<text
 						class="end"
 						x={cx}

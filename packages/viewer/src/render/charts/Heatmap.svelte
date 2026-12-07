@@ -5,7 +5,9 @@
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { scaleFill } from '../table/scale';
-	import { labelStride, PointerTip } from './chart.svelte';
+	import { fonts, labelStride, PointerTip } from './chart.svelte';
+	import { widestText } from './chart-rows.svelte';
+	import { axisRoom, LABEL_GAP } from './ValueAxis.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { slotAt } from '../clamp';
 	import { gridNumberFormat, settings } from '../context';
@@ -25,11 +27,20 @@
 	const PAD = {
 		top: 4,
 		right: 8,
-		bottom: 40,
-		left: 52
+		bottom: 40
 	};
 	let width = $state(0);
-	const plotW = $derived(Math.max(0, width - PAD.left - PAD.right));
+	/** Holds the rows' labels, to measure the widest as drawn. */
+	let rowTicks = $state<SVGGElement>();
+	let rowRoom = $state(0);
+	const left = $derived(axisRoom(rowRoom));
+	// The labels don't move with the plot: measured once drawn, the left edge settles.
+	$effect(() => {
+		void yTicks.map((r) => number.format(axes.rows.values[r]));
+		void fonts.loaded;
+		rowRoom = widestText(rowTicks);
+	});
+	const plotW = $derived(Math.max(0, width - left - PAD.right));
 	const plotH = $derived(Math.min(360, Math.max(120, grid.length * 4)));
 	const cw = $derived(plotW / grid[0].length);
 	const ch = $derived(plotH / grid.length);
@@ -115,7 +126,7 @@
 					{#each fills as row, r (r)}
 						{#each row as f, c (c)}
 							<rect
-								x={PAD.left + c * cw}
+								x={left + c * cw}
 								y={PAD.top + r * ch}
 								width={cw + 0.5}
 								height={ch + 0.5}
@@ -126,27 +137,29 @@
 				</g>
 				{#if active}
 					<rect
-						x={PAD.left + active.c * cw}
+						x={left + active.c * cw}
 						y={PAD.top + active.r * ch}
 						width={cw}
 						height={ch}
 						class="cursor"
 					/>
 				{/if}
-				{#each yTicks as r (r)}
-					<text
-						x={PAD.left - 6}
-						y={PAD.top + (r + 0.5) * ch}
-						dy="0.32em"
-						text-anchor="end"
-						class="tick"
-					>
-						{number.format(axes.rows.values[r])}
-					</text>
-				{/each}
+				<g bind:this={rowTicks}>
+					{#each yTicks as r (r)}
+						<text
+							x={left - LABEL_GAP}
+							y={PAD.top + (r + 0.5) * ch}
+							dy="0.32em"
+							text-anchor="end"
+							class="tick"
+						>
+							{number.format(axes.rows.values[r])}
+						</text>
+					{/each}
+				</g>
 				{#each xTicks as c (c)}
 					<text
-						x={PAD.left + (c + 0.5) * cw}
+						x={left + (c + 0.5) * cw}
 						y={PAD.top + plotH + 14}
 						text-anchor="middle"
 						class="tick"
@@ -155,7 +168,7 @@
 					</text>
 				{/each}
 				<text
-					x={PAD.left + plotW / 2}
+					x={left + plotW / 2}
 					y={PAD.top + plotH + 32}
 					text-anchor="middle"
 					class="tick title"
@@ -163,7 +176,7 @@
 					{columnLabel}
 				</text>
 				<rect
-					x={PAD.left}
+					x={left}
 					y={PAD.top}
 					width={plotW}
 					height={plotH}

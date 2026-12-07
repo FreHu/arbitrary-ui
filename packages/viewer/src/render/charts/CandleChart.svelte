@@ -11,7 +11,7 @@
 		type FormatOptions
 	} from '@arbitrary-ui/core/infer/values';
 	import { PointerTip } from './chart.svelte';
-	import ValueAxis from './ValueAxis.svelte';
+	import ValueAxis, { axisRoom, LABEL_GAP } from './ValueAxis.svelte';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import '../charts.css';
 	import ChartMenu from './ChartMenu.svelte';
@@ -40,9 +40,11 @@
 	const VOL_H = 56;
 	const GAP = 10;
 	const AXIS_H = 20;
-	const LEFT = 64;
 	const RIGHT = 10;
 	const TOP = 6;
+	/** Holds the widest price on the axis, as drawn. */
+	let priceRoom = $state(0);
+	const left = $derived(axisRoom(priceRoom));
 
 	const bars = $derived(candles.candles);
 	/** Lists round prices just outside the lowest and highest. */
@@ -56,10 +58,10 @@
 	const max = $derived(prices.max);
 	const volMax = $derived(Math.max(1, ...bars.map((c) => c.volume ?? 0)));
 	const hasVolume = $derived(bars.some((c) => c.volume !== undefined));
-	const plotW = $derived(Math.max(1, width - LEFT - RIGHT));
+	const plotW = $derived(Math.max(1, width - left - RIGHT));
 	const step = $derived(plotW / bars.length);
 	const body = $derived(Math.max(1, Math.min(step * 0.6, 12)));
-	const x = (i: number) => LEFT + step * (i + 0.5);
+	const x = (i: number) => left + step * (i + 0.5);
 	const y = (v: number) => TOP + PRICE_H - ((v - min) / (max - min)) * PRICE_H;
 	const volumeTop = $derived(hasVolume ? PRICE_H + GAP : PRICE_H);
 	const vy = (v: number) => volumeTop + VOL_H - (v / volMax) * VOL_H;
@@ -86,7 +88,7 @@
 	const tip = new PointerTip<number>();
 	const candleAt = (e: PointerEvent) => {
 		const r = tip.box!.getBoundingClientRect();
-		return slotAt(e.clientX - r.left - LEFT, step, bars.length);
+		return slotAt(e.clientX - r.left - left, step, bars.length);
 	};
 	const on = (e: PointerEvent) => tip.on(candleAt(e));
 	/** Builds the tooltip's lines: each price and the volume under the data's own column names. */
@@ -168,10 +170,11 @@
 				<ValueAxis
 					ticks={prices.ticks}
 					{y}
-					from={LEFT}
+					from={left}
 					to={width - RIGHT}
-					labelX={LEFT - 6}
+					labelX={left - LABEL_GAP}
 					format={tickText}
+					bind:room={priceRoom}
 				/>
 				{#each bars as c, i (i)}
 					<g>
@@ -208,7 +211,7 @@
 				{/each}
 				<line
 					class="grid"
-					x1={LEFT}
+					x1={left}
 					x2={width - RIGHT}
 					y1={volumeTop + (hasVolume ? VOL_H : 0)}
 					y2={volumeTop + (hasVolume ? VOL_H : 0)}
@@ -216,7 +219,7 @@
 				{#if hasVolume}
 					<text
 						class="axis"
-						x={LEFT}
+						x={left}
 						y={volumeTop + 10}
 					>
 						{labelOf(candles.columns.volume!)}
@@ -233,7 +236,7 @@
 				{#if candles.columns.time && bars.length}
 					<text
 						class="axis"
-						x={LEFT}
+						x={left}
 						y={volumeTop + (hasVolume ? VOL_H : 0) + 14}
 					>
 						{timeText(bars[0].time)}
