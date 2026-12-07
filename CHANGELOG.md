@@ -17,11 +17,25 @@
 - Log lines with Windows paths (`msg="C:\data\x.csv"`) open correctly, and one bad escape in an aui key no longer breaks every option.
 - Esc closes the search from its list of matches, and the list of matches takes up less space. 
 - A long filter wraps inside the table.
+- Page buttons now sit below the table by default (used to be above and below). Settings › Page controls brings the top ones back.
+- Formulas: an empty result shows as missing, a computed duration stays a duration in the next formula, the sum of an empty money list keeps its currency, and a computed column's heading shows its name as you wrote it.
+- Sorting, cards and hidden columns chosen in a table opened from a group's items now take effect.
+- Chart axis labels no longer get cut off at the left edge.
+- A playlist skips a song that can't be played instead of stopping.
+
+### Web app
+
+- An example that can't be loaded says why, instead of blaming the connection.
 
 ### Command line
 
 - `--compute name=formula` adds a computed column on every command that reads a file, and `arbitrary-ui expr <file> <formula>` tries a formula out: what it gives, where it fails and why.
-- `arbitrary-ui report` totals and filters each table as the app does, and lists formula problems. `diff` masks markdown and text files too.
+- `arbitrary-ui report` totals and filters each table as the app does, and lists formula problems. It warns when `groupBy` names a column the table doesn't have. `diff` masks markdown and text files too.
+
+### Site
+
+- Open your worst file on the home page opens it straight in the app, and so does a file dropped anywhere on the page.
+- The home page lists the browser extension and the embeddable tag, says up front what the product does, and the light theme is plain white.
 
 ## [0.5.0] - 2026-12-04
 
