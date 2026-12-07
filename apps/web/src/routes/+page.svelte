@@ -62,35 +62,36 @@
 		'CSV',
 		'TSV',
 		'JSON lines',
-		'Log files',
-		'Sound files'
+		'Logs',
+		'Audio files'
 	];
 
 	/** Holds the rebuttal to "an LLM reads the file for me", from the product strategy's comparison. */
 	const AI = [
 		{
-			title: 'Four clicks beat a prompt.',
-			text: 'Group by another column, chart it as something else: done before an AI has finished reading the request. And for a one-word change it often writes the whole page again.'
+			title:
+				'Is it not faster to make two clicks than wait for your agent to do it?',
+			text: 'Grouping by another column or switching to a pie chart takes a click or two. An AI will take a minute, and it may rewrite the whole page to change one thing.'
 		},
 		{
-			title: 'Every row, every time.',
-			text: 'On a big file an AI reads part of it, and sometimes says it read it all. Here code does the counting, over every row: the same file gives the same totals, every time.'
+			title: 'Did it count every row?',
+			text: 'On a big file, an AI sometimes reads only part of it and doesn’t always say so. Or it writes code to do it. Each time.'
 		},
 		{
-			title: 'You see the values, not a summary of them.',
-			text: 'A chat answer asks you to trust it. Here every total opens to the rows it was counted from, and every value stands as written in the file.'
+			title: 'Did you see the data, or a story about it?',
+			text: 'An AI tells you what is in the file. Here you see it yourself: every value as the file has it, and behind every total the rows it came from.'
 		},
 		{
-			title: 'Your file stays yours.',
-			text: 'Asking an AI sends the data to its vendor, and maybe your company doesn’t allow that. Here nothing leaves the browser, and no account is needed.'
+			title: 'Do you know where your data goes?',
+			text: 'Sending a file to an AI hands it to the AI’s vendor, with every name, address and number in it. You may not want that. Here nothing leaves your device, and you don’t need an account.'
 		},
 		{
-			title: 'Or use both.',
+			title: 'Why not both?',
 			// The answer to the section's question, and the longest: the grid's whole width.
 			wide: true,
 			// Shows the one-word change it describes, under it.
 			diff: true,
-			text: 'An AI can drive it from the command line, a local model too if the data must stay in the building. To turn a bar chart into a pie, it needs to change one word in the aui file beside the data, not the whole page. The AI decides what to show; code does the counting and the drawing. Less for it to get wrong, less to pay for, and a mistake costs a wrong look, never a broken page.'
+			text: 'Your agent can drive Arbitrary UI from the command line, a local model too if the data can’t leave the building. It has much less work to do - instead of a whole page, it writes a small file to describe the shape of the results you want. Arbitrary UI does the counting and generates the page. An additional request is a small change to that file, not a new page. Less to get wrong, less waiting and fewer tokens to pay for.'
 		}
 	];
 
@@ -116,7 +117,7 @@
 	title="Arbitrary UI: arbitrary input, reasonable output"
 	description={DESCRIPTION}
 	previewTitle="Arbitrary UI"
-	previewDescription="Arbitrary input, reasonable output. Any data file, read like a page, in your browser."
+	previewDescription="Arbitrary input, reasonable output. Makes any data file readable and interactive, in your browser."
 	path=""
 />
 
@@ -166,7 +167,10 @@
 					Still have it? Open it here, or drop it anywhere on this page.
 				</p>
 				<p class="house-voice no-drop">Still have it? Open it here.</p>
-				<p class="site-intro"></p>
+				<p class="site-intro">
+					Arbitrary UI turns any data file into an interactive page: tables that
+					sort, charts, comparisons. The file never leaves your device.
+				</p>
 				<div class="hero-actions">
 					<!-- The link is where the app is; a click asks for the file right here. -->
 					<a
@@ -254,8 +258,8 @@
 			<div class="site-section">
 				<h2 class="site-heading">Why not just ask an AI?</h2>
 				<p class="site-lead">
-					Do, for the one-off question. Then the second question comes, and the
-					third, and someone else needs to read the same file.
+					For a one-off question, do. But questions about a file rarely come
+					alone, and sooner or later someone else needs to read it too.
 				</p>
 				<dl class="answers">
 					{#each AI as a (a.title)}
@@ -418,7 +422,7 @@
 				<div>
 					<IconLock class="privacy-icon" />
 					<h2 class="site-heading privacy-heading">
-						Your data never leaves your machine.
+						Your data never leaves your device.
 					</h2>
 				</div>
 				<ul class="privacy-points">
@@ -452,7 +456,7 @@
 			<div class="site-section">
 				<h2 class="site-heading">Free for you. Free for small teams.</h2>
 				<p class="site-lead">
-					Everything ships. There are no paid features and no hobbled free
+					Everything ships. There are no paid features and no gutted free
 					version: what you get for free is the whole thing.
 				</p>
 				<div class="site-plans">

@@ -14,16 +14,16 @@
 	/** Lists what a company stops paying for, in the people who'd otherwise do it. */
 	const VALUE = [
 		{
-			title: 'Fewer “can you look at this JSON” tickets',
-			text: 'Support reads the webhook payload. Finance reads the CSV export. QA reads the test report. Nobody waits for an engineer to translate.'
+			title: 'Fewer tools to do the same thing with a different file',
+			text: 'Support reads the webhook payload. Finance reads the CSV export. QA reads the test report. Arbitrary UI handles them all equally.'
 		},
 		{
-			title: 'No dashboards to build',
-			text: 'Nobody writes a page to show a file, and nobody maintains it when the file changes. The view comes from the data, and a small aui file beside it when the defaults aren’t enough.'
+			title: 'Less to build',
+			text: 'Nobody writes a page to show a file, and nobody maintains it when the file changes. The view comes from the data, and a small file beside it when the defaults aren’t enough.'
 		},
 		{
 			title: 'Made for the security review',
-			text: 'No backend, no account, no upload. Your reviewer gets a document that names the file behind every claim.'
+			text: 'No backend, no account, no upload, no tracking. There’s no server holding your data to breach and no login to steal. Your reviewer gets a document that names the file behind every claim.'
 		},
 		{
 			title: 'Licensing without the hassle',
@@ -45,11 +45,11 @@
 			id: 'self-hosting',
 			icon: IconServer,
 			title: 'Self-hosting',
-			lead: 'Run it inside your own network. It’s static files.',
+			lead: 'Run it inside your own network.',
 			points: [
-				'One build writes the whole web app as plain files. Any web server will do: no database, no backend, no container to babysit.',
+				'Any web server will do: no database, no backend, no container to babysit.',
 				'Your hosting, your update schedule. Even the hosting provider drops out of the picture.',
-				'Installed from your address, it works offline.'
+				'It even works offline.'
 			]
 		},
 		{
@@ -58,9 +58,9 @@
 			title: 'Embedding',
 			lead: 'Put the viewer in your own internal tools.',
 			points: [
-				'One script and one tag, `<arbitrary-ui>`, in any page: React, Angular, Vue or plain HTML.',
+				'One script and one tag, `<arbitrary-ui>`, in any page: React, Angular, Vue, Svelte or plain HTML.',
 				'Your page’s styles don’t reach into it, and its styles don’t leak out.',
-				'Your name under it, or nothing.',
+				'Your name under it, or no name at all.',
 				'Building it into a product you sell or hand to your customers is a separate agreement. Ask.'
 			]
 		}
@@ -74,7 +74,7 @@
 			title: 'Localization',
 			lead: 'Each reader in their own language.',
 			points: [
-				'The interface already ships in English, Czech, Slovak and Ukrainian, and can be extended easily.',
+				'The interface already ships in multiple languages, and can be extended easily.',
 				'A localized UI is the easy thing. But you can localize the data too. The aui file beside the data can name its fields in any language, so a German reader sees German column names.',
 				'Numbers and dates are formatted the way the reader’s country writes them.',
 				'Exports keep their language.'
@@ -86,7 +86,7 @@
 			title: 'Accessibility',
 			lead: 'Checked by tests, not by hand once.',
 			points: [
-				'Every example, in light and dark, and every menu, dialog and search a reader opens, is checked against WCAG 2.2 A and AA with axe.',
+				'Automated checks against WCAG 2.2 A and AA with axe.',
 				'A color-blind safe theme meets WCAG 2.2 AA contrast for text and for every mark that carries meaning. Good and bad stay apart for readers who can’t tell red from green.',
 				'User-defined themes are easy to add to adapt to your company branding or a specific accessibility need. They can sit beside the data or be bundled in your self-hosted build.',
 				'Seamless keyboard navigation.',
@@ -97,12 +97,12 @@
 
 	/** Holds the short version of docs/security.md, each fact something the code does and a test holds. */
 	const SECURITY = [
-		'No backend, no account, no analytics. Files are read and shown in the browser.',
+		'No backend, no account, no analytics. Files are read and shown on your device.',
 		'The page’s Content Security Policy forbids sending data to any other site.',
 		'Opening a file fetches nothing. Media the data links to on the web loads only when the reader asks; loading it unasked is off by default, and a document can’t turn it on.',
 		'The VS Code extension reads only the file shown and the files beside it, and sends nothing. Its preview can’t fetch: web media follows the rule above.',
 		'The browser extension installs with access to no site. It reads a site only after a person grants it.',
-		'An exported page is one self-contained file that fetches nothing. Masked fields are removed before it’s written, not hidden.',
+		'An exported page is one self-contained file that fetches nothing. Masked fields are removed before the export is written, not hidden.',
 		'Every build ships a CycloneDX SBOM and third-party notices.',
 		'It can be self-hosted. Then your use reaches only your own servers, and the site of any web media a reader chooses to load.'
 	];
@@ -157,10 +157,10 @@
 				Every data file your company has, readable by everyone who needs it.
 			</h1>
 			<p class="site-intro">
-				API responses, exports, configs, logs, test reports. Opened by the
-				person who needs the answer, not the engineer who knows the format. On
-				your servers, in your tools, in their language, and the data stays on
-				the machine it’s on.
+				API responses, exports, configs, logs, test reports. Understandable by
+				the person who needs the answer, not the engineer who knows the format.
+				On your servers, in your tools, in your language, and the data never
+				leaves the reader’s device.
 			</p>
 			<div class="actions">
 				<ContactLink class="primary-button">
@@ -262,7 +262,7 @@
 		>
 			<h2 class="site-heading">Licensing</h2>
 			<p class="site-lead">
-				Everything ships to everyone: no paid features, no hobbled free version.
+				Everything ships to everyone: no paid features, no gutted free version.
 				What a company pays for is the right to use it at work.
 			</p>
 
