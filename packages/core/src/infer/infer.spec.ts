@@ -106,6 +106,18 @@ describe('keys', () => {
 	])('reads a key all in capitals, %s, as %s', (key, label) => {
 		expect(humanizeKey(key)).toBe(label);
 	});
+	it.each([
+		['opus 5.5', 'Opus 5.5'],
+		['gpt 4.1', 'Gpt 4.1'],
+		['v1.2.3', 'V1.2.3'],
+		['python3.12_path', 'Python3.12 Path'],
+		['order.total', 'Order Total'],
+		['items.0', 'Items 0'],
+		['v2.', 'V2'],
+		['.5x', '5x']
+	])('keeps a dot between digits, only there: %s as %s', (key, label) => {
+		expect(humanizeKey(key)).toBe(label);
+	});
 	it('lowercases a label mid-sentence, acronyms kept', () => {
 		expect(inSentence('Order Total (EUR)')).toBe('order total (EUR)');
 	});

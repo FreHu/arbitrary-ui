@@ -101,7 +101,8 @@ const writtenWords = (key: string, keepPrefix = false) =>
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
 		// `HTTPStatus` splits before `St`; a plural acronym (`SKUs`, `URLs`) doesn't split before its `s`.
 		.replace(/([A-Z]+)([A-Z](?:s[a-z]|[a-rt-z]))/g, '$1 $2')
-		.split(/[\s_\-.:@#]+/)
+		// A dot between digits is part of a number (`v1.2.3`, `gpt 4.1`), not a separator.
+		.split(/(?:[\s_\-:@#]|(?<!\d)\.|\.(?!\d))+/)
 		.filter(Boolean);
 
 /** Matches two capitals or more and no lower case but a plural `s`: `CZK` in `priceCZK`, `SKU` in `SKU_code`, `URLs`. */
