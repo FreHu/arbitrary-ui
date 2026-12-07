@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import '@arbitrary-ui/shipped/install-core';
+import { reportOf } from '@arbitrary-ui/viewer/report';
+import { exportWithEmbeds } from './embedded-files';
+import type { ExportOptions } from './export-file';
+import { options, TempFolder } from './files-testing';
+
+const folder = new TempFolder();
+
+/** Reports the markdown file as `report` does: its blocks, the files it embeds read in. */
+async function reportFile(files: Record<string, string>) {
+	const { doc, warnings } = await exportWithEmbeds(
+		folder.write(files),
+		options<ExportOptions>()
+	);
+	return {
+		tables: reportOf(doc.value, doc.auiOptions, doc.format, doc.schemaOptions),
+		warnings
+	};
+}
+
+const TIMINGS = 'step,ms\nload,120\nparse,80\ndraw,40\n';
+
+describe('exportWithEmbeds', () => {
+	it('reports an embedded file as a table by its name, with its own aui file', async () => {
+		const { tables, warnings } = await reportFile({
+			'notes.md': '# Notes\n\n[Timings](data/timings.csv "embed")\n',
+			'data/timings.csv': TIMINGS,
+			'data/timings.aui.json': '{ "$[].ms": { "aggregate": "sum" } }'
+		});
+		expect(warnings).toEqual([]);
+		expect(tables).toHaveLength(1);
+		expect(tables[0]).toMatchObject({ path: '$.blocks.timings', items: 3 });
+		expect(tables[0].totals.map((t) => t.value)).toEqual([240]);
+	});
+
+	it("lays the markdown file's options over the embedded file's", async () => {
+		const { tables } = await reportFile({
+			'notes.md': '[Timings](timings.csv "embed")\n',
+			'notes.aui.json':
+				'{ "$.blocks.timings[].ms": { "aggregate": "max" }, "$.blocks.timings": { "groupBy": "step" } }',
+			'timings.csv': TIMINGS,
+			'timings.aui.json': '{ "$[].ms": { "aggregate": "sum" } }'
+		});
+		expect(tables[0].totals.map((t) => [t.aggregate, t.value])).toEqual([
+			['max', 120]
+		]);
+		expect(tables[0].groups?.list).toHaveLength(3);
+	});
+
+	it("reports an embedded markdown file's blocks, its own embeds left links", async () => {
+		const { tables } = await reportFile({
+			'outer.md': '[Inner](inner.md "embed")\n',
+			'inner.md':
+				'```csv #sizes\nsize\nS\nM\n```\n\n[T](timings.csv "embed")\n',
+			'timings.csv': TIMINGS
+		});
+		expect(tables.map((t) => [t.path, t.items])).toEqual([
+			['$.blocks.inner.blocks.sizes', 2]
+		]);
+	});
+
+	it('says which embeds it couldn’t read, and reports the rest', async () => {
+		const { tables, warnings } = await reportFile({
+			'notes.md':
+				'[Gone](gone.csv "embed")\n\n[Timings](timings.csv "embed")\n',
+			'timings.csv': TIMINGS
+		});
+		expect(warnings).toEqual([
+			'Embedded gone.csv: not found, so it stays a link.'
+		]);
+		expect(tables.map((t) => t.path)).toEqual(['$.blocks.timings']);
+	});
+
+	it('leaves a file that embeds nothing as exportFile reads it', async () => {
+		const { tables } = await reportFile({ 'orders.csv': TIMINGS });
+		expect(tables.map((t) => t.path)).toEqual(['$']);
+	});
+});

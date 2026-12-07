@@ -6,7 +6,8 @@ export const HELP = `Usage:
   arbitrary-ui report <data file> [options]
                                    What the page counts, as JSON: each table's rows, the rows
                                    the filters its options set keep, its totals, its groups and the
-                                   chart's measure per group
+                                   chart's measure per group. In a markdown file, each table and
+                                   data block, and each file it embeds
   arbitrary-ui expr <data file> <formula> [options]
                                    What a formula gives on each table, as JSON: what it holds,
                                    its first values, the items it fails for, and the columns it

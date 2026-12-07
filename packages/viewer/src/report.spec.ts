@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { MarkdownDoc, parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { formulaTrialOf, reportOf } from './report';
 import {
 	euroGroupMeasures,
@@ -165,6 +166,65 @@ describe('reportOf', () => {
 			['$.orders', 2],
 			['$.customers', 2]
 		]);
+	});
+
+	describe('a markdown file', () => {
+		/** Holds blocks alike enough that the list of them would read as one table. */
+		const md = parseMarkdown(
+			[
+				'# Tools',
+				'',
+				'```csv #tools',
+				'name,kind,cost',
+				'a,saw,10',
+				'b,saw,5',
+				'c,drill,7',
+				'```',
+				'',
+				'```csv #people',
+				'name',
+				'Ann',
+				'```',
+				'',
+				'## Sizes',
+				'',
+				'| size | count |',
+				'|---|---|',
+				'| S | 1 |',
+				''
+			].join('\n')
+		);
+
+		it('reports each table and data block as a table, by its name, with the options its name sets', () => {
+			const tables = report(md, {
+				'$.blocks.tools': { groupBy: 'kind' },
+				'$.blocks.tools[].cost': { aggregate: 'sum' }
+			});
+			expect(tables.map((t) => [t.path, t.items])).toEqual([
+				['$.blocks.tools', 3],
+				['$.blocks.people', 1],
+				['$.blocks["#sizes"]', 1]
+			]);
+			const [tools] = tables;
+			expect(tools.totals.map((t) => t.value)).toEqual([22]);
+			expect(
+				tools.groups?.list.map((g) => [g.label, g.totals[0].value])
+			).toEqual([
+				['saw', 15],
+				['drill', 7]
+			]);
+		});
+
+		it('reports a block in a markdown file a block holds, by both names', () => {
+			const outer = new MarkdownDoc(undefined, [
+				{ kind: 'data', lang: 'md', name: 'notes', value: md }
+			]);
+			expect(report(outer).map((t) => t.path)).toEqual([
+				'$.blocks.notes.blocks.tools',
+				'$.blocks.notes.blocks.people',
+				'$.blocks.notes.blocks["#sizes"]'
+			]);
+		});
 	});
 
 	it("carries the table's notes by item key", () => {

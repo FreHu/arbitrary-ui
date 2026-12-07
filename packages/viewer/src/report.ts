@@ -11,12 +11,16 @@ import {
 import {
 	EACH,
 	measureParts,
+	pathPattern,
 	writtenMeasure,
 	type FieldOptions,
 	type AuiOptions,
 	type Path,
 	type ItemNotes
 } from '@arbitrary-ui/core/infer/aui';
+import { readied } from '@arbitrary-ui/core/infer/as-shown';
+import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import { nameBlockPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
@@ -74,7 +78,10 @@ export interface ReportGroup {
 }
 
 export interface ReportTable {
-	/** Says where the table sits: `$` for the document, `$.orders` for a list inside it. */
+	/**
+	 * Says where the table sits: `$` for the document, `$.orders` for a list inside it, `$.blocks.sales`
+	 * for a markdown file's block by its name (its place, `$.blocks[3].value`, when it has none).
+	 */
 	path: string;
 	items: number;
 	/** Counts the items the filters the options set keep; what the totals and groups count. */
@@ -105,7 +112,8 @@ export interface ReportTable {
 
 /**
  * Lists every table the page shows at the top of the document's nesting (a table inside a table's rows
- * is the reader's to open, one row at a time, and is not reported), with what it counts.
+ * is the reader's to open, one row at a time, and is not reported), with what it counts. A markdown
+ * file's tables are its front matter's, its tables and its data blocks', each by its name.
  * `value` is the document as read; `options` and `schemaOptions` as on the page; `at`, where
  * `value` sits in the document it was selected from (`--select`), so options by path still apply.
  */
@@ -121,12 +129,13 @@ export function reportOf(
 		auiOptions,
 		schemaOptions,
 		at,
-		(v, place, optionsAt, shown) =>
+		(v, place, optionsAt, { patternOf, ...shown }) =>
 			tableReport(
 				v,
 				place,
 				optionsAt,
-				settingsApart({ ...shown, schemaOptions, format })
+				settingsApart({ ...shown, schemaOptions, format }),
+				patternOf(place.path)
 			)
 	);
 }
@@ -145,19 +154,96 @@ function eachTable<T>(
 		place: TablePlace,
 		optionsAt: OptionsAt,
 		/** Holds the document as the page reads it: its value, its `$id`s, and the options placed in it. */
-		shown: { root: unknown; ids: Map<string, unknown>; auiOptions: AuiOptions }
+		shown: {
+			root: unknown;
+			ids: Map<string, unknown>;
+			auiOptions: AuiOptions;
+			/** Writes a table's place as a pattern, a markdown file's block by its name (`$.blocks.sales`). */
+			patternOf: (path: Path) => string;
+		}
 	) => T | undefined
 ): T[] {
 	const read = readAsShown(value, auiOptions, schemaOptions, at);
-	const shown = { root: read.doc, ids: read.ids, auiOptions: read.auiOptions };
+	const root = read.doc;
+	/** Holds the places of markdown tables and CSV blocks, which stay tables at any size. */
+	const tables = new Set<string>();
+	const optionsAt: OptionsAt = (path) => {
+		const given = read.optionsAt(path);
+		if (!tables.has(pathPattern(path))) return given;
+		return given?.view && given.view !== 'auto'
+			? given
+			: { ...given, view: 'table' };
+	};
+	const shown = {
+		root,
+		ids: read.ids,
+		auiOptions: read.auiOptions,
+		patternOf: (path: Path) => blockPattern(path, root)
+	};
 	const out: T[] = [];
 	const walk = (v: unknown, place: TablePlace) => {
+		if (v instanceof MarkdownDoc) {
+			for (const [x, inner, table] of blockPlaces(v, place)) {
+				if (table) tables.add(pathPattern(inner.path));
+				walk(x, inner);
+			}
+			return;
+		}
 		if (!mayHoldTables(v, place)) return;
-		const found = visit(v, place, read.optionsAt, shown);
+		const found = visit(v, place, optionsAt, shown);
 		if (found !== undefined) return void out.push(found);
 		for (const [, x, inner] of innerPlaces(v, place)) walk(x, inner);
 	};
-	walk(read.doc, topPlace(at));
+	walk(root, topPlace(at));
+	return out;
+}
+
+/**
+ * Writes a table's place as a pattern (everyRowPattern), each markdown block on the way by its name
+ * (`$.blocks.notes.blocks.sales`): a file embedded in a markdown file is a markdown file in turn.
+ */
+function blockPattern(path: Path, doc: unknown): string {
+	const [blocks, i, ...rest] = path;
+	if (
+		!(doc instanceof MarkdownDoc)
+		|| blocks !== 'blocks'
+		|| typeof i !== 'number'
+	)
+		return everyRowPattern(path);
+	const head = nameBlockPattern(pathPattern(path.slice(0, 3)), doc);
+	const block = doc.blocks[i];
+	const inner = block?.kind === 'data' ? block.value : undefined;
+	return head + blockPattern(rest.slice(1), inner).slice(1);
+}
+
+/**
+ * Lists a markdown file's parts that may hold tables, as the page shows them: its front matter, each
+ * table's rows and each data block's value (an embedded file's, once read in its place). `true`
+ * marks a table or a CSV block, which the page keeps a table at any size, one row included.
+ */
+function blockPlaces(
+	doc: MarkdownDoc,
+	place: TablePlace
+): [unknown, TablePlace, boolean][] {
+	const at = (path: Path, parent: unknown): TablePlace => ({
+		path: [...place.path, ...path],
+		key: String(path.at(-1)),
+		parent,
+		depth: place.depth + 1
+	});
+	const out: [unknown, TablePlace, boolean][] = [];
+	if (doc.frontMatter !== undefined && doc.frontMatter !== null)
+		out.push([doc.frontMatter, at(['frontMatter'], doc), false]);
+	doc.blocks.forEach((b, i) => {
+		if (b.kind === 'table')
+			out.push([b.rows, at(['blocks', i, 'rows'], b), true]);
+		else if (b.kind === 'data')
+			out.push([
+				readied(b.value).value,
+				at(['blocks', i, 'value'], b),
+				!!b.table
+			]);
+	});
 	return out;
 }
 
@@ -183,7 +269,7 @@ export function formulaTrialOf(
 		auiOptions,
 		schemaOptions,
 		at,
-		(v, place, optionsAt, { ids }) => {
+		(v, place, optionsAt, { ids, patternOf }) => {
 			const drawn = shownTable(
 				v,
 				place.key,
@@ -194,7 +280,7 @@ export function formulaTrialOf(
 			);
 			if (!drawn) return undefined;
 			return {
-				path: everyRowPattern(place.path),
+				path: patternOf(place.path),
 				...tryFormula(
 					drawn.rows,
 					drawn.columns.filter((c) => !isIdColumn(c, ids)),
@@ -216,7 +302,9 @@ function tableReport(
 	value: unknown,
 	place: TablePlace,
 	optionsAt: OptionsAt,
-	settings: RenderSettings
+	settings: RenderSettings,
+	/** Holds where the table sits, as ReportTable's `path` writes it. */
+	pattern: string
 ): ReportTable | undefined {
 	const { format } = settings;
 	const drawn = shownTable(
@@ -275,7 +363,7 @@ function tableReport(
 
 	const formulaProblems = cm.computed?.problems ?? [];
 	const table: ReportTable = {
-		path: everyRowPattern(place.path),
+		path: pattern,
 		items: cm.rows.length,
 		shown: shown.length,
 		filters: [...state.rows.filters.active.keys()].map((c) => ({

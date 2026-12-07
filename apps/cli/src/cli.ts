@@ -13,6 +13,7 @@ import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
 import { exportFile, type ExportOptions } from './export-file';
+import { exportWithEmbeds } from './embedded-files';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
 import { searchFile, selectFile } from './query-file';
@@ -237,7 +238,7 @@ async function reportCommand(args: string[]) {
 	const path = oneFile('report', positionals);
 	const options = pageOptions(values);
 	useLanguage(options.language);
-	const { doc, warnings } = await exportFile(path, options);
+	const { doc, warnings } = await exportWithEmbeds(path, options);
 	warn(warnings);
 	const tables = reportOf(
 		doc.value,
@@ -265,7 +266,7 @@ async function exprCommand(args: string[]) {
 	const path = resolve(file);
 	const options = pageOptions(values);
 	useLanguage(options.language);
-	const { doc, warnings } = await exportFile(path, options);
+	const { doc, warnings } = await exportWithEmbeds(path, options);
 	warn(warnings);
 	const tables = formulaTrialOf(
 		formula,

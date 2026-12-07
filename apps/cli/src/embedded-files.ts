@@ -1,0 +1,123 @@
+// Reads the files a markdown file embeds (`[Timings](timings.csv "embed")`) from disk, as the viewer
+// reads them through its host (loadEmbed): each with its own aui file, the options both state moved
+// under the embed's place. The command line reads the folder the file is in, so it shows what the
+// app shows where it reads that folder too.
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import {
+	MarkdownDoc,
+	type MarkdownBlock
+} from '@arbitrary-ui/core/infer/markdown';
+import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
+import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
+import {
+	loadEmbed,
+	type EmbedState
+} from '@arbitrary-ui/viewer/render/markdown/markdown-embed';
+import { exportFile, type Exported, type ExportOptions } from './export-file';
+
+export interface Embedded {
+	/** Holds the document with each embed read in as a data block of the same name, at the same place. */
+	value: unknown;
+	/** Holds the options the embedded files and their aui files state, at the embeds' places. */
+	auiOptions: AuiOptions;
+	/** Lists the embeds that stay links, and why. */
+	warnings: string[];
+}
+
+/** Reads a file from `dir` as the viewer's host would; undefined when there's no such file. */
+const fileIn = (dir: string) => (path: string) => {
+	const full = join(dir, path);
+	return Promise.resolve(
+		existsSync(full) && statSync(full).isFile()
+			? new Blob([readFileSync(full)])
+			: undefined
+	);
+};
+
+/**
+ * Reads the files a markdown file at `path` embeds, each into its embed's place as the data it holds
+ * (or the markdown it is, its own embeds left links). `value` and nothing else for any other document.
+ * The document's own options go over the returned ones, as the page lays them.
+ */
+export async function withEmbeds(
+	value: unknown,
+	path: string,
+	{ own, locale }: { own: string; locale?: string }
+): Promise<Embedded> {
+	if (!(value instanceof MarkdownDoc) || !value.blocks.some(isEmbed))
+		return { value, auiOptions: {}, warnings: [] };
+	const localFile = fileIn(dirname(path));
+	let auiOptions: AuiOptions = {};
+	const warnings: string[] = [];
+	const blocks = await Promise.all(
+		value.blocks.map(async (b, i): Promise<MarkdownBlock> => {
+			if (!isEmbed(b)) return b;
+			const read = await loadEmbed(localFile, b, ['blocks', i, 'value'], {
+				own,
+				locale
+			});
+			if (read.kind === 'data' || read.kind === 'markdown') {
+				auiOptions = { ...auiOptions, ...read.options };
+				return {
+					kind: 'data',
+					lang: b.path.split('.').at(-1) ?? '',
+					name: b.name,
+					value: read.kind === 'data' ? read.value : read.doc,
+					...(read.kind === 'data' && read.table && { table: true as const })
+				};
+			}
+			warnings.push(`Embedded ${b.path}: ${whyNot(read)}`);
+			return b;
+		})
+	);
+	return {
+		value: new MarkdownDoc(value.frontMatter, blocks),
+		auiOptions,
+		warnings
+	};
+}
+
+/**
+ * Reads the data file as exportFile does, a markdown file with the files it embeds read in (withEmbeds):
+ * what `report` and `expr` count.
+ */
+export async function exportWithEmbeds(
+	path: string,
+	o: ExportOptions
+): Promise<Exported> {
+	const { doc, warnings } = await exportFile(path, o);
+	const embedded = await withEmbeds(doc.value, path, {
+		own: readFileSync(path, 'utf8'),
+		locale: o.locale ?? o.language
+	});
+	return {
+		doc: {
+			...doc,
+			value: embedded.value,
+			auiOptions: { ...embedded.auiOptions, ...doc.auiOptions }
+		},
+		warnings: [...warnings, ...embedded.warnings]
+	};
+}
+
+/** Says why an embed stays a link, as the page says it. */
+function whyNot(
+	read: Exclude<EmbedState, { kind: 'loading' | 'data' | 'markdown' }>
+): string {
+	switch (read.kind) {
+		case 'missing':
+			return 'not found, so it stays a link.';
+		case 'self':
+			return 'the file embeds itself, so it stays a link.';
+		case 'large':
+			return `${formatBytes(read.size)}, larger than the page shows in place (${formatBytes(EMBED_MAX_BYTES)}), so it stays a link.`;
+		case 'failed':
+			return `couldn't read it, so it stays a link. ${read.reason}`;
+	}
+}
+
+const isEmbed = (
+	b: MarkdownBlock
+): b is Extract<MarkdownBlock, { kind: 'embed' }> => b.kind === 'embed';
