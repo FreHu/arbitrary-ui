@@ -69,6 +69,8 @@ app:
   # Status line above a document. {framing} is how the JSON was wrapped, e.g. "in HTTP chunks" or
   # "after )]}'"; JSON stays as is.
   framing: 'JSON {framing}'
+  # Line in place of a document whose text is empty: a file with nothing in it, or text the host set to nothing.
+  noDocument: 'Není co zobrazit: text je prázdný.'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
   # is a file name, e.g. orders.json.
   openedWithMore: '{first} a {count, plural, one {{n} další soubor} few {{n} další soubory} other {{n} dalších souborů}}'
@@ -369,7 +371,7 @@ app:
       one {…a # další}
       few {…a # další}
       other {…a # dalších}}
-  # Header button with a tooltip next to it. A verb: opens the file picker.
+  # Tile on the home page. A verb: opens the file picker.
   openFiles: 'Otevřít soubory…'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Dolní panel'
@@ -1314,6 +1316,9 @@ menu:
   format: 'Formát'
   formatAuto: 'Automaticky'
   formatAutoKind: 'Automaticky: {kind}'
+  # The kind, for numbers whose unit the column's name states (distance_km): Auto: Number in
+  # kilometers, from its name. {kind} as above, {unit} the unit's name in the reader's language.
+  formatKindInUnit: '{kind} ({unit}, podle názvu)'
   formatName: |-
     {format, select,
       text {Text}
@@ -1369,6 +1374,8 @@ menu:
   colorRange: 'Rozsah barev'
   colorRangeTitle: 'Hodnoty, mezi kterými barvy přecházejí, od nejnižší, například 1 – 5. Prázdné: nejnižší a nejvyšší hodnota sloupce.'
   namesItems: 'Pojmenovává položky'
+  # Switch in a column's settings, among cards or a row's details: shows the column's name beside its value. Off, the value takes the name's room.
+  showLabel: 'Zobrazit popisek'
   renameLabel: 'Nový název pro „{column}“'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Stáhnout'
@@ -1841,6 +1848,23 @@ fieldSettings:
   scope: 'V každé položce {list}'
   scopeAny: 'V každé položce seznamu'
 
+# The panel beside a table (below it in a narrow window): its columns, and the settings of the one picked.
+sidePanel:
+  # Screen-reader name of the panel. {name} is the table's or field's name, e.g. Orders.
+  title: 'Panel: {name}'
+  # Screen-reader name of the panel's ✕.
+  close: 'Zavřít panel'
+  # The panel's heading for a table that has no name of its own (the whole document is the table).
+  thisTable: 'Tato tabulka'
+  # Heading of the list of the table's columns in the panel.
+  columns: 'Sloupce'
+  # Screen-reader name of the checkbox beside a column in that list. {column} is its heading.
+  show: 'Zobrazit {column}'
+  # Screen-reader name of the pin beside a column pinned to the edge the table starts from.
+  pinnedStart: 'Připnutý na začátek'
+  # The same, pinned to the other edge.
+  pinnedEnd: 'Připnutý na konec'
+
 columnSettings:
   open: 'Nastavení sloupce…'
   title: 'Nastavení sloupce „{column}“'
@@ -2188,6 +2212,10 @@ table:
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Kód'
   modeCodeTitle: 'Položky tak, jak jsou zapsané v souboru, nebo jako JSON, když soubor není text'
+  # Note in the toolbar above the code, where the items show written out as JSON rather than as the
+  # file's text: a file that isn't text (Parquet, a spreadsheet), or items picked out of the file.
+  codeAsJson: 'Vypsáno jako JSON'
+  codeAsJsonTitle: 'Soubor tyto položky neobsahuje jako text, proto se zobrazují jako JSON.'
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Karet vedle sebe'
@@ -2819,3 +2847,143 @@ license:
   signature: 'Tento klíč neprošel ověřením. Vložte ho celý; pokud to stále nejde, požádejte o nový.'
   # Under that box when the key comes from a file beside a self-hosted copy of the app.
   fromFile: 'Tento klíč pro tento web nastavila vaše organizace.'
+
+formula:
+  # Screen-reader name of the box a formula is written in.
+  label: 'Vzorec'
+  # Screen-reader name of the list of names and functions offered while a formula is typed.
+  suggestions: 'Návrhy'
+  # What a field in that list holds, shown beside its name. "record" is a field with fields of its own.
+  kind: '{kind, select, number {číslo} text {text} boolean {ano nebo ne} day {den} moment {datum a čas} duration {doba trvání} money {peníze} list {seznam} record {objekt} other {cokoli}}'
+  # Mistakes in a formula. {found} is what was written, {write} what to write instead (code: ==, !=, +, ||, &&, !).
+  unexpected: '„{found}“ tady nelze přečíst'
+  expected: 'Chybí „{write}“'
+  expectedValue: 'Tady chybí hodnota'
+  expectedName: 'Za tečkou chybí pole nebo funkce'
+  unclosedText: 'Textu chybí koncová uvozovka'
+  unclosedName: 'Názvu chybí koncový znak `'
+  emptyName: 'Mezi znaky ` musí být název'
+  assign: 'Pro porovnání napište =='
+  strictEquals: 'Napište {write}: ten už porovnává přesně'
+  notEquals: '„Nerovná se“ se píše !='
+  ampersand: 'Pro spojení textu napište +'
+  singleBar: '„Nebo“ se píše ||'
+  wordOperator: 'Místo „{found}“ napište {write}'
+  # Button beside such a mistake: writes the fix into the formula.
+  fix: 'Opravit'
+  # Its tooltip. {write} is what it writes (code: ==, !=, +, ||, &&, !).
+  fixTitle: 'Napsat místo toho {write} (Ctrl+.)'
+  # Notes on a formula that would go wrong. {name} is a field or function as written, {suggestion} the one to write instead.
+  noField: 'Žádné pole se nejmenuje „{name}“'
+  noFieldSuggest: 'Žádné pole se nejmenuje „{name}“: napište {suggestion}'
+  noFunction: 'Žádná funkce se nejmenuje „{name}“'
+  noFunctionSuggest: 'Žádná funkce se nejmenuje „{name}“: napište {suggestion}'
+  # {name} is an Excel function (IF, AND), {write} what this language writes instead (? :, &&).
+  excelFunction: '{name} se tady píše {write}'
+  # {name} is the field read from each item of a list.
+  listNeedsBrackets: '„{name}“ je v každé položce seznamu: před tečku napište []'
+  notCondition: '{kind, select, number {Číslo není podmínka: porovnejte ho, například > 0} text {Text není podmínka: porovnejte ho, například == „…“} other {Tohle není podmínka: s něčím to porovnejte}}'
+  joinText: '{kind, select, number {Číslo nelze spojit s textem: dejte ho do string()} day {Den nelze spojit s textem: dejte ho do string()} moment {Datum nelze spojit s textem: dejte ho do string()} money {Částku nelze spojit s textem: dejte ji do string()} other {Tohle nelze spojit s textem: dejte to do string()}}'
+  momentAndDay: 'Datum s časem nelze porovnat se dnem: dejte ho do date()'
+  # {op} is an operator: -, *, / or %.
+  textArithmetic: 'Text nelze použít s {op}'
+  # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
+  caseOnly: 'Žádná položka nemá „{written}“. „{value}“ {count, plural, one {má {n} položka} few {mají {n} položky} other {má {n} položek}}'
+  # {name} is a function.
+  arity: 'Nesprávný počet hodnot pro {name}()'
+  allNeedsCondition: 'all() potřebuje v závorkách podmínku, například all(lines[shipped])'
+  sinceInside: 'since() čte předchozí položku, proto nemůže být v závorkách'
+  patternNotWritten: 'Vzor napište přímo do vzorce, v uvozovkách'
+  unsafePattern: 'Tento vzor by u některých hodnot mohl trvat příliš dlouho: neopakujte skupinu, která se sama opakuje'
+  # What went wrong with a formula, after the column it's for: "Total: No field is called “pric”".
+  # {what} is the column's heading, {message} one of the messages of this section.
+  problem: '{what}: {message}'
+  # As above, for a formula that failed for some items only. {n} counts the items.
+  problemItems: '{what}: {message} ({n} {count, plural, one {položka} few {položky} other {položek}})'
+  # A formula that ran so long it was stopped. {what} as above.
+  stopped: '{what}: zastaveno, trvalo to příliš dlouho'
+  # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
+  # into the formula, in the row under the column names.
+  problemOpen: 'Změnit nebo odstranit vzorec'
+  # A computed column named like a column the data already has. {name} is the name.
+  columnExists: 'Tabulka už má sloupec s názvem „{name}“'
+  # Why a formula failed for an item. {left} and {right} are currency codes, e.g. EUR.
+  differentCurrencies: '{left} a {right} jsou různé měny'
+  wholeDays: 'Ke dni lze přičíst jen celé dny'
+  tooLarge: 'Číslo je příliš velké pro přesný výpočet'
+  divideByZero: 'Dělení nulou'
+  # {found} is what the value was instead: a word such as text or number, as written by the program.
+  notAList: 'Tady je potřeba seznam'
+  wrongKinds: 'Tyto hodnoty nelze s {op} použít dohromady'
+  # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
+  # written in the row under the column names.
+  addColumn: 'Přidat sloupec se vzorcem…'
+  # Accordion in a column's right-click menu: every way to add a column from this one, the fields
+  # worked out from it and the formulas to start from. Also the screen-reader name and tooltip of
+  # the + button in the row under the column names that adds a column with a formula.
+  newColumn: 'Nový sloupec'
+  # Items in that accordion, after the fields: each adds a column with a formula written out for this
+  # column, to change or keep. The ellipsis says the formula is finished before it's kept.
+  startDomain: 'Doména…'
+  startFirstWord: 'První slovo…'
+  startContains: 'Obsahuje…'
+  startJoined: 'Spojený s jiným sloupcem…'
+  startTimes: 'Vynásobený…'
+  startRounded: 'Zaokrouhlený…'
+  startYear: 'Rok…'
+  startMonth: 'Měsíc…'
+  startDaysToToday: 'Čas do dneška…'
+  startTimeSince: 'Čas od…'
+  startCount: 'Počet položek…'
+  startNot: 'Opak…'
+  # Last item in that accordion: a new column whose formula starts with this column's name. {column}
+  # is its heading.
+  startCustom: 'Vzorec se sloupcem {column}…'
+  # The name a new column gets from one of the items above. {column} is the
+  # heading of the column it starts from, e.g. Email domain.
+  nameDomain: '{column}: doména'
+  nameFirstWord: '{column}: první slovo'
+  nameContains: '{column}: obsahuje'
+  nameJoined: '{column}: spojeno'
+  nameTimes: '{column}: vynásobeno'
+  nameRounded: '{column}: zaokrouhleno'
+  nameYear: '{column}: rok'
+  nameMonth: '{column}: měsíc'
+  nameDaysToToday: '{column}: uplynulý čas'
+  nameTimeSince: '{column}: uplynulý čas'
+  nameCount: '{column}: počet'
+  nameNot: '{column}: opak'
+  # Item in a computed column's menu: puts the cursor into its formula, in the row under the column names.
+  editColumn: 'Upravit vzorec…'
+  # Screen-reader name of the field under a computed column's name where its formula is changed.
+  # {name} is the column's name.
+  editTitle: 'Vzorec sloupce {name}'
+  # Screen-reader name of the field for a computed column's name, in the row under the column names,
+  # before its formula.
+  nameLabel: 'Název sloupce'
+  # Button and its tooltip at the end of the row under the column names that shows a formula.
+  closeRow: 'Zavřít řádek se vzorcem'
+  # Screen-reader name and tooltip of the button beside a computed column's name in that row, and
+  # of the list it opens: every computed column, to show another one's formula.
+  columns: 'Vypočtené sloupce'
+  # Toolbar button above a table: opens or closes the row under the column names where computed
+  # columns' formulas are written, on a new column when there is none. Its screen-reader name, then
+  # its tooltip.
+  toolbarButton: 'Vzorce'
+  toolbarTitle: 'Upravit vzorce vypočtených sloupců nebo přidat nový'
+  # Mark of a formula among the New column items.
+  formula: 'Vzorec'
+  # The name a new column gets, selected in its heading so typing replaces it. {n} counts up from 1
+  # to the first one no column has.
+  defaultName: 'Nový sloupec {n}'
+  # Tooltip on the mark before a computed column's name, which opens its formula in the row under the
+  # column names. {formula} as written, e.g. price * qty.
+  markTitle: '{formula}, kliknutím upravíte'
+  # Tooltip on a computed column's heading. {formula} as written, e.g. price * qty.
+  computedHere: 'Vypočteno vzorcem {formula}, v datech jako sloupec není'
+  # A problem above, when it happened only on the first file's items in a comparison of two files:
+  # the files may differ in shape. {problem} is one of the problem messages above.
+  inFirstFile: '{problem} · v prvním souboru'
+  # A formula longer than the limit, or with brackets nested deeper than it.
+  tooLong: 'Vzorec je příliš dlouhý'
+  tooDeep: 'Vzorec je vnořený příliš hluboko: napište ho po krocích, jako sloupce, které na sobě stavějí'

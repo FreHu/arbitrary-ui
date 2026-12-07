@@ -371,7 +371,7 @@ app:
   localTime: 'Local time'
   # Last line of an error list. # is how many errors are not shown.
   moreErrors: '{count, plural, other {…and # more}}'
-  # Header button with a tooltip next to it. A verb: opens the file picker.
+  # Tile on the home page. A verb: opens the file picker.
   openFiles: 'Open files…'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Bottom pane'

@@ -69,6 +69,8 @@ app:
   # Status line above a document. {framing} is how the JSON was wrapped, e.g. "in HTTP chunks" or
   # "after )]}'"; JSON stays as is.
   framing: 'JSON {framing}'
+  # Line in place of a document whose text is empty: a file with nothing in it, or text the host set to nothing.
+  noDocument: 'Нічого показати: текст порожній.'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
   # is a file name, e.g. orders.json.
   openedWithMore: '{first} і ще {count, plural, one {{n} файл} few {{n} файли} many {{n} файлів} other {{n} файлу}}'
@@ -365,7 +367,7 @@ app:
   localTime: 'Місцевий час'
   # Last line of an error list. # is how many errors are not shown.
   moreErrors: '{count, plural, other {…і ще #}}'
-  # Header button with a tooltip next to it. A verb: opens the file picker.
+  # Tile on the home page. A verb: opens the file picker.
   openFiles: 'Відкрити файли…'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Нижня панель'
@@ -1322,6 +1324,9 @@ menu:
   format: 'Формат'
   formatAuto: 'Автоматично'
   formatAutoKind: 'Автоматично: {kind}'
+  # The kind, for numbers whose unit the column's name states (distance_km): Auto: Number in
+  # kilometers, from its name. {kind} as above, {unit} the unit's name in the reader's language.
+  formatKindInUnit: '{kind} ({unit}, за назвою)'
   formatName: |-
     {format, select,
       text {Текст}
@@ -1377,6 +1382,8 @@ menu:
   colorRange: 'Діапазон кольорів'
   colorRangeTitle: 'Значення, між якими змінюються кольори, від меншого, наприклад 1 – 5. Порожньо: найменше й найбільше значення стовпця.'
   namesItems: 'Називає елементи'
+  # Switch in a column's settings, among cards or a row's details: shows the column's name beside its value. Off, the value takes the name's room.
+  showLabel: 'Показувати підпис'
   renameLabel: 'Нова назва для «{column}»'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Завантажити'
@@ -1847,6 +1854,23 @@ fieldSettings:
   scope: 'У кожному елементі {list}'
   scopeAny: 'У кожному елементі списку'
 
+# The panel beside a table (below it in a narrow window): its columns, and the settings of the one picked.
+sidePanel:
+  # Screen-reader name of the panel. {name} is the table's or field's name, e.g. Orders.
+  title: 'Панель: {name}'
+  # Screen-reader name of the panel's ✕.
+  close: 'Закрити панель'
+  # The panel's heading for a table that has no name of its own (the whole document is the table).
+  thisTable: 'Ця таблиця'
+  # Heading of the list of the table's columns in the panel.
+  columns: 'Стовпці'
+  # Screen-reader name of the checkbox beside a column in that list. {column} is its heading.
+  show: 'Показати {column}'
+  # Screen-reader name of the pin beside a column pinned to the edge the table starts from.
+  pinnedStart: 'Закріплений на початку'
+  # The same, pinned to the other edge.
+  pinnedEnd: 'Закріплений у кінці'
+
 columnSettings:
   open: 'Налаштування стовпця…'
   title: 'Налаштування стовпця «{column}»'
@@ -2194,6 +2218,10 @@ table:
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Код'
   modeCodeTitle: 'Елементи так, як їх записано у файлі, або як JSON, коли файл не текстовий'
+  # Note in the toolbar above the code, where the items show written out as JSON rather than as the
+  # file's text: a file that isn't text (Parquet, a spreadsheet), or items picked out of the file.
+  codeAsJson: 'Записано як JSON'
+  codeAsJsonTitle: 'Файл не містить цих елементів як текст, тому вони показані як JSON.'
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Карток поруч'
@@ -2830,3 +2858,143 @@ license:
   signature: 'Цей ключ не пройшов перевірку. Вставте його повністю; якщо не допоможе, попросіть новий.'
   # Under that box when the key comes from a file beside a self-hosted copy of the app.
   fromFile: 'Цей ключ для цього сайту встановила ваша організація.'
+
+formula:
+  # Screen-reader name of the box a formula is written in.
+  label: 'Формула'
+  # Screen-reader name of the list of names and functions offered while a formula is typed.
+  suggestions: 'Підказки'
+  # What a field in that list holds, shown beside its name. "record" is a field with fields of its own.
+  kind: '{kind, select, number {число} text {текст} boolean {так або ні} day {день} moment {дата й час} duration {тривалість} money {гроші} list {список} record {об’єкт} other {будь-що}}'
+  # Mistakes in a formula. {found} is what was written, {write} what to write instead (code: ==, !=, +, ||, &&, !).
+  unexpected: 'Тут не вдається прочитати «{found}»'
+  expected: 'Бракує «{write}»'
+  expectedValue: 'Тут бракує значення'
+  expectedName: 'Після крапки бракує поля або функції'
+  unclosedText: 'Текстові бракує закривної лапки'
+  unclosedName: 'Назві бракує закривного знака `'
+  emptyName: 'Між знаками ` має бути назва'
+  assign: 'Щоб порівняти, напишіть =='
+  strictEquals: 'Напишіть {write}: він уже порівнює точно'
+  notEquals: '«Не дорівнює» пишеться як !='
+  ampersand: 'Щоб з’єднати текст, напишіть +'
+  singleBar: '«Або» пишеться як ||'
+  wordOperator: 'Замість «{found}» напишіть {write}'
+  # Button beside such a mistake: writes the fix into the formula.
+  fix: 'Виправити'
+  # Its tooltip. {write} is what it writes (code: ==, !=, +, ||, &&, !).
+  fixTitle: 'Написати натомість {write} (Ctrl+.)'
+  # Notes on a formula that would go wrong. {name} is a field or function as written, {suggestion} the one to write instead.
+  noField: 'Немає поля з назвою «{name}»'
+  noFieldSuggest: 'Немає поля з назвою «{name}»: напишіть {suggestion}'
+  noFunction: 'Немає функції з назвою «{name}»'
+  noFunctionSuggest: 'Немає функції з назвою «{name}»: напишіть {suggestion}'
+  # {name} is an Excel function (IF, AND), {write} what this language writes instead (? :, &&).
+  excelFunction: '{name} тут пишеться як {write}'
+  # {name} is the field read from each item of a list.
+  listNeedsBrackets: '«{name}» є в кожному елементі списку: перед крапкою напишіть []'
+  notCondition: '{kind, select, number {Число не є умовою: порівняйте його, наприклад > 0} text {Текст не є умовою: порівняйте його, наприклад == «…»} other {Це не умова: порівняйте це з чимось}}'
+  joinText: '{kind, select, number {Число не можна з’єднати з текстом: обгорніть його в string()} day {День не можна з’єднати з текстом: обгорніть його в string()} moment {Дату не можна з’єднати з текстом: обгорніть її в string()} money {Суму не можна з’єднати з текстом: обгорніть її в string()} other {Це не можна з’єднати з текстом: обгорніть це в string()}}'
+  momentAndDay: 'Дату з часом не можна порівняти з днем: обгорніть її в date()'
+  # {op} is an operator: -, *, / or %.
+  textArithmetic: 'Текст не можна використати з {op}'
+  # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
+  caseOnly: 'Жоден елемент не має «{written}». «{value}» {count, plural, one {має {n} елемент} few {мають {n} елементи} many {мають {n} елементів} other {мають {n} елемента}}'
+  # {name} is a function.
+  arity: 'Неправильна кількість значень для {name}()'
+  allNeedsCondition: 'all() потребує умови в дужках, наприклад all(lines[shipped])'
+  sinceInside: 'since() читає попередній елемент, тому не може бути в дужках'
+  patternNotWritten: 'Напишіть шаблон у самій формулі, в лапках'
+  unsafePattern: 'Для деяких значень цей шаблон може працювати надто довго: не повторюйте групу, яка сама повторюється'
+  # What went wrong with a formula, after the column it's for: "Total: No field is called “pric”".
+  # {what} is the column's heading, {message} one of the messages of this section.
+  problem: '{what}: {message}'
+  # As above, for a formula that failed for some items only. {n} counts the items.
+  problemItems: '{what}: {message} ({n} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}})'
+  # A formula that ran so long it was stopped. {what} as above.
+  stopped: '{what}: зупинено, це тривало надто довго'
+  # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
+  # into the formula, in the row under the column names.
+  problemOpen: 'Змінити або видалити формулу'
+  # A computed column named like a column the data already has. {name} is the name.
+  columnExists: 'Таблиця вже має стовпець з назвою «{name}»'
+  # Why a formula failed for an item. {left} and {right} are currency codes, e.g. EUR.
+  differentCurrencies: '{left} і {right} — різні валюти'
+  wholeDays: 'До дня можна додати лише цілі дні'
+  tooLarge: 'Число завелике для точного обчислення'
+  divideByZero: 'Ділення на нуль'
+  # {found} is what the value was instead: a word such as text or number, as written by the program.
+  notAList: 'Тут потрібен список'
+  wrongKinds: 'Ці значення не можна поєднати через {op}'
+  # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
+  # written in the row under the column names.
+  addColumn: 'Додати стовпець з формулою…'
+  # Accordion in a column's right-click menu: every way to add a column from this one, the fields
+  # worked out from it and the formulas to start from. Also the screen-reader name and tooltip of
+  # the + button in the row under the column names that adds a column with a formula.
+  newColumn: 'Новий стовпець'
+  # Items in that accordion, after the fields: each adds a column with a formula written out for this
+  # column, to change or keep. The ellipsis says the formula is finished before it's kept.
+  startDomain: 'Домен…'
+  startFirstWord: 'Перше слово…'
+  startContains: 'Містить…'
+  startJoined: 'З’єднаний з іншим стовпцем…'
+  startTimes: 'Помножений на…'
+  startRounded: 'Округлений…'
+  startYear: 'Рік…'
+  startMonth: 'Місяць…'
+  startDaysToToday: 'Час до сьогодні…'
+  startTimeSince: 'Час від…'
+  startCount: 'Кількість елементів…'
+  startNot: 'Протилежне…'
+  # Last item in that accordion: a new column whose formula starts with this column's name. {column}
+  # is its heading.
+  startCustom: 'Формула зі стовпцем {column}…'
+  # The name a new column gets from one of the items above. {column} is the
+  # heading of the column it starts from, e.g. Email domain.
+  nameDomain: '{column}: домен'
+  nameFirstWord: '{column}: перше слово'
+  nameContains: '{column}: містить'
+  nameJoined: '{column}: з’єднано'
+  nameTimes: '{column}: помножено'
+  nameRounded: '{column}: округлено'
+  nameYear: '{column}: рік'
+  nameMonth: '{column}: місяць'
+  nameDaysToToday: '{column}: час, що минув'
+  nameTimeSince: '{column}: час, що минув'
+  nameCount: '{column}: кількість'
+  nameNot: '{column}: протилежне'
+  # Item in a computed column's menu: puts the cursor into its formula, in the row under the column names.
+  editColumn: 'Редагувати формулу…'
+  # Screen-reader name of the field under a computed column's name where its formula is changed.
+  # {name} is the column's name.
+  editTitle: 'Формула стовпця {name}'
+  # Screen-reader name of the field for a computed column's name, in the row under the column names,
+  # before its formula.
+  nameLabel: 'Назва стовпця'
+  # Button and its tooltip at the end of the row under the column names that shows a formula.
+  closeRow: 'Закрити рядок формули'
+  # Screen-reader name and tooltip of the button beside a computed column's name in that row, and
+  # of the list it opens: every computed column, to show another one's formula.
+  columns: 'Обчислювані стовпці'
+  # Toolbar button above a table: opens or closes the row under the column names where computed
+  # columns' formulas are written, on a new column when there is none. Its screen-reader name, then
+  # its tooltip.
+  toolbarButton: 'Формули'
+  toolbarTitle: 'Редагувати формули обчислюваних стовпців або додати новий'
+  # Mark of a formula among the New column items.
+  formula: 'Формула'
+  # The name a new column gets, selected in its heading so typing replaces it. {n} counts up from 1
+  # to the first one no column has.
+  defaultName: 'Новий стовпець {n}'
+  # Tooltip on the mark before a computed column's name, which opens its formula in the row under the
+  # column names. {formula} as written, e.g. price * qty.
+  markTitle: '{formula}, натисніть, щоб змінити'
+  # Tooltip on a computed column's heading. {formula} as written, e.g. price * qty.
+  computedHere: 'Обчислено за формулою {formula}, у даних такого стовпця немає'
+  # A problem above, when it happened only on the first file's items in a comparison of two files:
+  # the files may differ in shape. {problem} is one of the problem messages above.
+  inFirstFile: '{problem} · у першому файлі'
+  # A formula longer than the limit, or with brackets nested deeper than it.
+  tooLong: 'Формула задовга'
+  tooDeep: 'Формула вкладена надто глибоко: розбийте її на кроки — стовпці, що спираються один на одного'
