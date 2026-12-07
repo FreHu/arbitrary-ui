@@ -986,6 +986,11 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Data files'
+  # What a file opens as when its bytes are a kind no reader here takes (an Excel 97–2003 workbook,
+  # an OpenDocument spreadsheet, a Word document). {format} is its extension in capitals: XLS, ODS.
+  notRead: '{format} files aren''t read here.'
+  # The same for a spreadsheet saved in a format no reader here takes, with what to do instead.
+  notReadSheet: '{format} files aren''t read here. Save it as XLSX or CSV to open it.'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:

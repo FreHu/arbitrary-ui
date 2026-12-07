@@ -393,6 +393,8 @@
 	"extension.everySite": "On for every site",
 	"extension.everySiteTitle": "Show what any site loads, without asking for each. The browser asks once.",
 	"files.pickerData": "Data files",
+	"files.notRead": "{format} files aren't read here.",
+	"files.notReadSheet": "{format} files aren't read here. Save it as XLSX or CSV to open it.",
 	"filter.renameValue": "Rename “{value}”",
 	"filter.renameValueLabel": "New name for “{value}”",
 	"filter.toneOf": "Color of “{value}”",

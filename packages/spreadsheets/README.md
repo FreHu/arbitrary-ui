@@ -4,7 +4,7 @@ An Excel workbook opens as a table for each sheet.
 
 ## Excel workbooks
 
-It opens `.xlsx` files. Each sheet becomes a table under the sheet's name, in the workbook's order:
+It opens `.xlsx` and `.xlsm` files (macros aren't read). An `.xls`, `.xlsb` or `.ods` file opens as its name and size and says to save it as XLSX or CSV. Each sheet becomes a table under the sheet's name, in the workbook's order:
 
 - **The first row with a value names the columns**, and the headings show as written. A blank heading takes its column's letter (`C`), and a repeated one gets a number (`Amount 2`).
 - **Empty rows are left out**, and so are sheets with nothing in them.

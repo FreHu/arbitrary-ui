@@ -125,6 +125,31 @@ describe('sampleLine', () => {
 	});
 });
 
+describe('readFile', () => {
+	it('opens a container no reader takes as what it is, not its bytes as text', async () => {
+		const ole = new Uint8Array([
+			0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0
+		]);
+		const xls = await readFile(new File([ole], 'old.xls'));
+		expect(xls.value).toMatchObject({
+			file: 'old.xls',
+			format: 'XLS',
+			error: "XLS files aren't read here. Save it as XLSX or CSV to open it."
+		});
+		expect(xls.error).toBeDefined();
+		const docx = await readFile(
+			new File(
+				[new TextEncoder().encode('PK\u0003\u0004word/document.xml')],
+				'a.docx'
+			)
+		);
+		expect(docx.value).toMatchObject({
+			format: 'DOCX',
+			error: "DOCX files aren't read here."
+		});
+	});
+});
+
 describe('readFiles', () => {
 	it('skips a file the browser cannot read, with the reason, and reads the rest', async () => {
 		const gone = new File(['{}'], 'gone.json');

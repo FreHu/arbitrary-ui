@@ -445,6 +445,8 @@ export interface MessageArgs {
 	'fieldSettings.open': never;
 	'fieldSettings.scope': { list: string | number };
 	'fieldSettings.scopeAny': never;
+	'files.notRead': { format: string | number };
+	'files.notReadSheet': { format: string | number };
 	'files.pickerData': never;
 	'filter.allBut': { count: number };
 	'filter.allUnique': { count: number; n: string | number };

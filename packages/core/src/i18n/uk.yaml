@@ -995,6 +995,8 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Файли даних'
+  notRead: 'Файли {format} тут не читаються.'
+  notReadSheet: 'Файли {format} тут не читаються. Збережіть його як XLSX або CSV, щоб відкрити.'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:

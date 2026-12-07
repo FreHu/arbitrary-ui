@@ -991,6 +991,8 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Datové soubory'
+  notRead: 'Soubory {format} se tu nečtou.'
+  notReadSheet: 'Soubory {format} se tu nečtou. Uložte ho jako XLSX nebo CSV a otevře se.'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:

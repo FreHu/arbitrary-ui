@@ -393,6 +393,8 @@
 	"extension.everySite": "Увімкнено для всіх сайтів",
 	"extension.everySiteTitle": "Показувати, що завантажує будь-який сайт, не питаючи про кожен окремо. Браузер запитає один раз.",
 	"files.pickerData": "Файли даних",
+	"files.notRead": "Файли {format} тут не читаються.",
+	"files.notReadSheet": "Файли {format} тут не читаються. Збережіть його як XLSX або CSV, щоб відкрити.",
 	"filter.renameValue": "Перейменувати «{value}»",
 	"filter.renameValueLabel": "Нова назва для «{value}»",
 	"filter.toneOf": "Колір «{value}»",

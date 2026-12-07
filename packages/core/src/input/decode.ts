@@ -15,6 +15,7 @@ import { messageOf } from '../infer/guards';
 import { shorten } from '../infer/shorten';
 import { UnreadableFile } from './unreadable';
 import { extensionOf } from './file-name';
+import { t } from '../i18n/language.svelte';
 
 /** Holds a file's bytes as text, and how its encoding was decided. */
 export interface Decoded {
@@ -291,11 +292,53 @@ export async function readFile(
 			...(misnamed && { misnamed })
 		};
 	}
+	// A container no reader here takes would read as its bytes turned to text: say what it is instead.
+	const container = containerOf(head);
+	if (container) {
+		const doc = notReadDocument(file, container);
+		return {
+			...documentRead(file, doc),
+			auiOptions: UNPARSED_OPTIONS,
+			error: String(doc.error)
+		};
+	}
 	const bytes = await bytesOf(file);
 	return {
 		name: file.name,
 		bytes,
 		decoded: decodeBytes(bytes, locale)
+	};
+}
+
+/** Lists the extensions of spreadsheets saved in a format no reader here takes, which XLSX can replace. */
+const SHEETS = new Set(['xls', 'xlsb', 'ods', 'fods', 'numbers']);
+
+/**
+ * Names the container a file's first bytes state, as its signature has it: OLE's compound file
+ * (Office 97–2003: `.xls`, `.doc`, `.msg`) or a ZIP archive (`.ods`, `.xlsb`, `.docx`). Only types
+ * that don't claim the file reach here, so a workbook or a picture never does.
+ */
+function containerOf(head: Uint8Array): 'ole' | 'zip' | undefined {
+	const starts = (sig: number[]) => sig.every((b, i) => head[i] === b);
+	if (starts([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return 'ole';
+	if (starts([0x50, 0x4b, 0x03, 0x04])) return 'zip';
+	return undefined;
+}
+
+/** Builds the document of a file whose container no reader here takes: its name, size and type, and what to do. */
+function notReadDocument(
+	file: File,
+	container: 'ole' | 'zip'
+): Record<string, unknown> {
+	const extension = extensionOf(file.name);
+	const format = (extension || container).toUpperCase();
+	return {
+		file: file.name,
+		fileSize: file.size,
+		format,
+		error: SHEETS.has(extension)
+			? t('files.notReadSheet', { format })
+			: t('files.notRead', { format })
 	};
 }
 

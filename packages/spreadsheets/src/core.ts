@@ -4,14 +4,23 @@ import { optionsFromFormats } from './infer/format-options';
 import { readWorkbook } from './infer/workbook';
 
 const ZIP = [0x50, 0x4b, 0x03, 0x04];
-const XL_FOLDER = [0x78, 0x6c, 0x2f]; // "xl/", where a workbook's parts sit in the ZIP
+const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
+// "xl/", where a workbook's parts sit in the ZIP.
+const XL_FOLDER = ascii('xl/');
+// A binary workbook (`.xlsb`) keeps its parts in xl/ too, as `.bin` parts the reader can't take.
+const BINARY_WORKBOOK = ascii('xl/workbook.bin');
 
-/** Tells whether a file's first bytes are a ZIP holding a workbook's parts. */
+/** Finds whether `part` sits anywhere in `head`. */
+function holds(head: Uint8Array, part: number[]): boolean {
+	for (let i = 0; i + part.length <= head.length; i++)
+		if (part.every((b, j) => head[i + j] === b)) return true;
+	return false;
+}
+
+/** Tells whether a file's first bytes are a ZIP holding an XML workbook's parts, not a binary one's. */
 export function isWorkbook(head: Uint8Array): boolean {
 	if (!ZIP.every((b, i) => head[i] === b)) return false;
-	for (let i = 0; i + XL_FOLDER.length <= head.length; i++)
-		if (XL_FOLDER.every((b, j) => head[i + j] === b)) return true;
-	return false;
+	return holds(head, XL_FOLDER) && !holds(head, BINARY_WORKBOOK);
 }
 
 /** Holds spreadsheets' core half: what a host without the viewer needs, which is their file type. */

@@ -393,6 +393,8 @@
 	"extension.everySite": "Zapnuto pro všechny weby",
 	"extension.everySiteTitle": "Zobrazovat, co načítá kterýkoli web, bez ptaní u každého zvlášť. Prohlížeč se zeptá jednou.",
 	"files.pickerData": "Datové soubory",
+	"files.notRead": "Soubory {format} se tu nečtou.",
+	"files.notReadSheet": "Soubory {format} se tu nečtou. Uložte ho jako XLSX nebo CSV a otevře se.",
 	"filter.renameValue": "Přejmenovat „{value}“",
 	"filter.renameValueLabel": "Nový název pro „{value}“",
 	"filter.toneOf": "Barva „{value}“",

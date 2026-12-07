@@ -114,6 +114,12 @@ describe('a workbook file', () => {
 			isWorkbook(new TextEncoder().encode('PK\u0003\u0004word/document.xml'))
 		).toBe(false);
 		expect(isWorkbook(new TextEncoder().encode('{"xl/": 1}'))).toBe(false);
+		// A binary workbook keeps its parts in xl/ as .bin, which the reader can't take.
+		expect(
+			isWorkbook(
+				new TextEncoder().encode('PK\u0003\u0004xl/workbook.bin xl/_rels/')
+			)
+		).toBe(false);
 	});
 
 	it('comes with its number formats as options', async () => {
