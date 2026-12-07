@@ -369,7 +369,7 @@ describe('what a reader opens', () => {
 					.getByRole('button', { name: t('formula.editColumn') })
 					.click();
 				const field = page.getByRole('combobox', {
-					name: t('formula.editTitle', { name: 'Doubled' })
+					name: t('formula.editTitle', { name: 'doubled' })
 				});
 				await field.click();
 				await userEvent.keyboard('{Control>}a{/Control}itemz * 2');

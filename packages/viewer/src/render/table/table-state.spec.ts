@@ -70,6 +70,25 @@ describe('a table’s columns as shown', () => {
 		});
 	});
 
+	it('head a computed column with its name as written, a label over it winning', () => {
+		const t = tableOf([{ lineCount: 2 }, { lineCount: 5 }], {
+			$: {
+				compute: {
+					'Lines of several': 'lineCount * 2',
+					'items in total': 'lineCount + 1',
+					'not yet right': 'lineCount +'
+				}
+			},
+			'items in total': { label: 'Items' }
+		});
+		const label = (c: string) => t.columns.labelOf(columnKey(c));
+		expect(label('Lines of several')).toBe('Lines of several');
+		expect(label('items in total')).toBe('Items');
+		expect(label('not yet right')).toBe('not yet right');
+		// An ordinary key still reads as a name.
+		expect(label('lineCount')).toBe('Line Count');
+	});
+
 	it('start without a column empty in every item', () => {
 		const t = tableOf([
 			{ id: 1, note: null },

@@ -26,7 +26,7 @@ describe('computed columns', () => {
 			orders,
 			options({ total: 'price * qty', 'lead time': 'delivered - placed' })
 		);
-		expect(heading('Total')).toBeTruthy();
+		expect(heading('total')).toBeTruthy();
 		await expect.poll(() => cells('total')).toEqual(['10', '10']);
 		const lead = cells('lead time');
 		expect(lead[0]).toMatch(/4/);
@@ -38,7 +38,7 @@ describe('computed columns', () => {
 		await show(orders, options({ broken: 'price *', fine: 'qty + 1' }));
 		await expect.poll(() => cells('fine')).toEqual(['5', '2']);
 		expect(cells('broken')).toEqual(['·', '·']);
-		expect(heading('Broken').querySelector('.au-formula-broken')).toBeTruthy();
+		expect(heading('broken').querySelector('.au-formula-broken')).toBeTruthy();
 	});
 });
 
@@ -52,7 +52,7 @@ describe('writing a formula on the page', () => {
 			.click();
 		await page.getByRole('menuitem', { name: t('formula.startTimes') }).click();
 		const field = page.getByRole('combobox', {
-			name: t('formula.editTitle', { name: 'Price Multiplied' })
+			name: t('formula.editTitle', { name: 'Price multiplied' })
 		});
 		await expect.element(field).toHaveFocus();
 		await expect.element(field).toHaveValue('price * ');
@@ -76,11 +76,11 @@ describe('writing a formula on the page', () => {
 
 	it('says what went wrong above the table, and its chip puts the cursor into the formula', async () => {
 		await show(orders, options({ label: "id + '-' + qty" }));
-		const chip = page.getByRole('button', { name: /^Label: / });
+		const chip = page.getByRole('button', { name: /^label: / });
 		await expect.element(chip).toBeVisible();
 		await chip.click();
 		const field = page.getByRole('combobox', {
-			name: t('formula.editTitle', { name: 'Label' })
+			name: t('formula.editTitle', { name: 'label' })
 		});
 		await expect.element(field).toHaveFocus();
 		await expect.element(field).toHaveValue("id + '-' + qty");
@@ -175,16 +175,16 @@ describe('the formula row', () => {
 	it('opens on a formula’s mark, and closes by its button or by Esc with nothing to put back, the keys back on the mark', async () => {
 		await showOrders({ total: 'price * qty' });
 		expect(table().querySelector('.au-formula-row')).toBeNull();
-		await openFormula('Total');
-		await expect.element(fieldOf('Total')).toHaveFocus();
+		await openFormula('total');
+		await expect.element(fieldOf('total')).toHaveFocus();
 		const mark = () =>
-			heading('Total').querySelector<HTMLElement>('.au-formula-open');
+			heading('total').querySelector<HTMLElement>('.au-formula-open');
 		await userEvent.keyboard('{Escape}');
 		await expect
 			.poll(() => table().querySelector('.au-formula-row'))
 			.toBeNull();
 		await expect.poll(() => document.activeElement).toBe(mark());
-		await openFormula('Total');
+		await openFormula('total');
 		await page.getByRole('button', { name: t('formula.closeRow') }).click();
 		await expect
 			.poll(() => table().querySelector('.au-formula-row'))
@@ -193,11 +193,11 @@ describe('the formula row', () => {
 
 	it('shows a computed column’s name, then its formula, across the table', async () => {
 		await showOrders({ total: 'price * qty' });
-		await openFormula('Total');
+		await openFormula('total');
 		await expect
 			.poll(() => table().querySelector('.au-formula-row'))
 			.toBeTruthy();
-		await expect.element(fieldOf('Total')).toHaveValue('price * qty');
+		await expect.element(fieldOf('total')).toHaveValue('price * qty');
 		const row = table().querySelector('.au-formula-row')!;
 		await expect
 			.element(page.getByRole('combobox', { name: t('formula.nameLabel') }))
@@ -208,23 +208,23 @@ describe('the formula row', () => {
 
 	it('shows the formula a column’s menu opens, of several', async () => {
 		await showOrders({ total: 'price * qty', double: 'qty * 2' });
-		await openFormula('Total');
-		await expect.element(fieldOf('Total')).toHaveValue('price * qty');
-		await openHeadingMenu('Double');
+		await openFormula('total');
+		await expect.element(fieldOf('total')).toHaveValue('price * qty');
+		await openHeadingMenu('double');
 		await page.getByRole('menuitem', { name: t('formula.editColumn') }).click();
-		await expect.element(fieldOf('Double')).toHaveFocus();
-		await expect.element(fieldOf('Double')).toHaveValue('qty * 2');
+		await expect.element(fieldOf('double')).toHaveFocus();
+		await expect.element(fieldOf('double')).toHaveValue('qty * 2');
 	});
 
 	it('switches to another computed column from the list by its name, and New adds one', async () => {
 		await showOrders({ total: 'price * qty', double: 'qty * 2' });
-		await openFormula('Total');
+		await openFormula('total');
 		const name = page.getByRole('combobox', { name: t('formula.nameLabel') });
 		await name.click();
 		await userEvent.keyboard('{ArrowDown}');
-		await page.getByRole('option', { name: 'Double' }).click();
-		await expect.element(fieldOf('Double')).toHaveFocus();
-		await expect.element(fieldOf('Double')).toHaveValue('qty * 2');
+		await page.getByRole('option', { name: 'double' }).click();
+		await expect.element(fieldOf('double')).toHaveFocus();
+		await expect.element(fieldOf('double')).toHaveValue('qty * 2');
 		await page
 			.getByRole('button', { name: t('formula.newColumn'), exact: true })
 			.click();
@@ -234,7 +234,7 @@ describe('the formula row', () => {
 
 	it('works the column out as the formula is typed, and Enter keeps it', async () => {
 		const edits = await showOrders({ total: 'price * qty' });
-		await typeOver('Total', 'price * 2');
+		await typeOver('total', 'price * 2');
 		await expect.poll(() => cells('total')).toEqual(['5', '20']);
 		expect(edits()).toEqual([]);
 		await userEvent.keyboard('{Enter}');
@@ -243,29 +243,29 @@ describe('the formula row', () => {
 			option: 'compute',
 			value: { total: 'price * 2' }
 		});
-		await expect.element(fieldOf('Total')).toHaveFocus();
+		await expect.element(fieldOf('total')).toHaveFocus();
 	});
 
 	it('puts back what was there on Esc', async () => {
 		const edits = await showOrders({ total: 'price * qty' });
-		await typeOver('Total', 'price + 1');
+		await typeOver('total', 'price + 1');
 		await expect.poll(() => cells('total')).toEqual(['3.5', '11']);
 		await userEvent.keyboard('{Escape}');
-		await expect.element(fieldOf('Total')).toHaveValue('price * qty');
+		await expect.element(fieldOf('total')).toHaveValue('price * qty');
 		await expect.poll(() => cells('total')).toEqual(['10', '10']);
 		expect(edits()).toEqual([]);
 	});
 
 	it('says what is wrong under the field, and a formula that can’t run keeps an empty column', async () => {
 		await showOrders({ total: 'price * qty' });
-		await typeOver('Total', 'qtx * price');
-		const field = fieldOf('Total');
+		await typeOver('total', 'qtx * price');
+		const field = fieldOf('total');
 		await expect.element(field).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(field).toHaveAccessibleDescription(/qtx/);
-		await typeOver('Total', 'price *');
+		await typeOver('total', 'price *');
 		await userEvent.keyboard('{Tab}');
 		await expect.poll(() => cells('total')).toEqual(['·', '·']);
-		expect(heading('Total').querySelector('.au-formula-broken')).toBeTruthy();
+		expect(heading('total').querySelector('.au-formula-broken')).toBeTruthy();
 	});
 
 	it('adds a column: its name first, then its formula, in the formula row', async () => {
@@ -306,7 +306,7 @@ describe('the formula row', () => {
 
 	it('renames a computed column in the formula row: the formula’s name', async () => {
 		const edits = await showOrders({ total: 'price * qty' });
-		await openFormula('Total');
+		await openFormula('total');
 		const name = page.getByRole('combobox', { name: t('formula.nameLabel') });
 		await expect.element(name).toHaveValue('total');
 		await name.click();
@@ -321,7 +321,7 @@ describe('the formula row', () => {
 
 	it('says so where another column has the name', async () => {
 		await showOrders({ total: 'price * qty' });
-		await openFormula('Total');
+		await openFormula('total');
 		const name = page.getByRole('combobox', { name: t('formula.nameLabel') });
 		await name.click();
 		await userEvent.keyboard('{Control>}a{/Control}price{Enter}');

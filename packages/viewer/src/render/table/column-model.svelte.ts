@@ -440,12 +440,18 @@ export class ColumnModel {
 		() => this.computedBefore?.comparison ?? this.#host.comparison?.()
 	);
 
-	/** Holds each computed column's own options, a duration's format among them, as baseOptions does for the rest. */
+	/**
+	 * Holds each computed column's own options, its name as written and a duration's format among
+	 * them, as baseOptions does for the rest. A formula that can't run keeps its name too.
+	 */
 	readonly #computedOptions = $derived(
 		new Map(
-			[...(this.computed?.kinds ?? [])].map(([c, kind]) => [
+			[
+				...(this.computed?.kinds ?? []),
+				...[...this.brokenFormulas].map((c) => [c, undefined] as const)
+			].map(([c, kind]) => [
 				c,
-				computedColumnOptions(kind, this.resolveColumnOptions(columnKey(c)))
+				computedColumnOptions(c, kind, this.resolveColumnOptions(columnKey(c)))
 			])
 		)
 	);

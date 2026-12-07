@@ -158,7 +158,7 @@ describe('a computed column in a comparison', () => {
 			.toBe('20');
 		// The first file's price of B isn't a number: a chip says so, and the view stands.
 		await expect
-			.element(page.getByText(/^Double: .* in the first file$/))
+			.element(page.getByText(/^double: .* in the first file$/))
 			.toBeVisible();
 		expect(cell('B', 'double')?.textContent).toContain('10');
 	});

@@ -159,16 +159,19 @@ export function optionsForColumn(
 }
 
 /**
- * Gives a computed column's own options: a duration (a span of two dates) reads as one, from
- * milliseconds, under what the options set for the column.
+ * Gives a computed column's own options, under what the options set for the column: its name as
+ * written for a heading, as someone typed it ("Lines of several", never title-cased as a key), and a
+ * duration (a span of two dates) read as one, from milliseconds.
  */
 export const computedColumnOptions = (
+	name: string,
 	kind: string | undefined,
 	fieldOptions: FieldOptions | undefined
-): FieldOptions | undefined =>
-	kind === 'duration'
-		? { format: 'duration', sourceUnit: 'ms', ...fieldOptions }
-		: fieldOptions;
+): FieldOptions => ({
+	label: name,
+	...(kind === 'duration' && { format: 'duration', sourceUnit: 'ms' }),
+	...fieldOptions
+});
 
 /**
  * Works out the options each of `columns` shows with: its own (optionsForColumn), with the scale of a
