@@ -1,0 +1,16 @@
+{
+	"$": {
+		"columns": [
+			"orderNumber",
+			"lineItems",
+			"Lines",
+			"Lines of several",
+			"SKUs"
+		],
+		"compute": {
+			"Lines": "count(lineItems[])",
+			"Lines of several": "count(lineItems[quantity > 1])",
+			"SKUs": "join(lineItems[].sku, \" + \")"
+		}
+	}
+}

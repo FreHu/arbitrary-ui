@@ -1,0 +1,17 @@
+{
+	"$": {
+		"columns": [
+			"orderNumber",
+			"customer.name",
+			"payment.amount",
+			"Subtotal",
+			"VAT",
+			"Above 500"
+		],
+		"compute": {
+			"Subtotal": "sum(lineItems[].total)",
+			"VAT": "round(Subtotal * 0.21, 2)",
+			"Above 500": "payment.amount > 500"
+		}
+	}
+}

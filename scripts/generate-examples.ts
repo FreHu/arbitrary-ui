@@ -77,6 +77,7 @@ import {
 	formatsPage,
 	moreChartsTutorial,
 	shapingATable,
+	formulasTutorial,
 	valuesTutorial,
 	welcome,
 	whatToolsGetWrong
@@ -92,6 +93,7 @@ const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
 	welcome(),
 	shapingATable(),
+	formulasTutorial(),
 	chartsTutorial(),
 	whatToolsGetWrong(),
 	apiResponseTutorial(),

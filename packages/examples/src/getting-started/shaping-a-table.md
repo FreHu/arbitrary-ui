@@ -1,6 +1,6 @@
 # Shaping a table
 
-An online shop's export, eight orders. Each carries its customer, its lines and its payment as objects inside it, the way an API or a document database returns them. Most tools either show that as text or flatten it into dozens of columns. Here it is a table whose nested parts open where they are.
+This data represents an online shop's export, eight orders. Each carries its customer, its lines and its payment as objects inside it, the way an API or a document database returns them. Most tools either show that as text or flatten it into dozens of columns. Here it is a table whose nested parts open where they are.
 
 ## As it comes
 
@@ -496,12 +496,14 @@ Click a customer or a list of lines to open it in place. What you'd look for fir
 
 ## Arranged
 
-The same orders, arranged with a few clicks, each saved to the aui file beside this file:
+The same orders, arranged with a few clicks.
 
 - **The order number is pinned**: right-click its heading, **Pin left**. It stays at the edge while the table scrolls sideways.
 - **The customer's name and e-mail are columns**: right-click the Customer heading and pick them under **Show as columns**. They sit beside the customer, marked as pulled up; the customer still opens whole.
 - **The order's subtotal is a column**, Subtotal, worked out by the formula `sum(lineItems[].total)`: the lines' totals added up, marked as calculated. Under the Line Items heading's **New column**, **Σ Total** adds the same. Nothing in the file holds that number.
 - **The e-mail is masked**: the one step that is an option written by hand, `"mask": "ends"` on `customer.email`. It shows only its end, and so does everything made from this page: search, copies, exports.
+
+Your changes to the layout or formatting are saved to an aui file beside your data. Nothing changes in the source file, but when you come back, it shows the way you left it.
 
 ```json #arranged
 [
@@ -995,7 +997,7 @@ The same orders, arranged with a few clicks, each saved to the aui file beside t
 
 **Export**, at the top right, takes it out of the app in the shape you see:
 
-- **A page** (`.html`): this table as it is here, pinned, with columns added and masked, still sorting and filtering, for someone without the app. It opens offline; the e-mail is masked inside it too, not just hidden.
-- **A PDF**: the rows and totals shown, for paper or a message.
-- **The data with the added columns**: a copy of the file where the added name, e-mail and subtotal are real fields of each order, for a spreadsheet or a database import that can't read the nesting. In the file's own format, masks included. `arbitrary-ui add-fields` writes the same from a terminal.
+- **A page** (`.html`): the file as you see it, with the layout you chose, the extra columns, for someone without the app. It opens offline; the masked e-mail field is masked inside the export too. It holds the data and remains fully interactive for whoever opens it next.
+- **A PDF**: the page as it shows, to print out or send as an attachment. Data not visible on the screen and any interactivity is lost.
+- **The data with the added columns**: a copy of the file where all the computed fields are saved as if they were real fields. Good for a spreadsheet or a database import that would have problems with the nested form. In the file's own format, masks included.
 - **Data and settings, zipped**: the data with its aui file, CSS and schema, for someone who will open it here and keep arranging.

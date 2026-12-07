@@ -23,6 +23,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 	'getting-started': [
 		'welcome',
 		'shaping-a-table',
+		'formulas',
 		'charts',
 		'what-tools-get-wrong',
 		'reading-an-api-response',

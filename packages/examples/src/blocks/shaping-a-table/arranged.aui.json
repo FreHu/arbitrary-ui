@@ -1,10 +1,6 @@
 {
 	"$": {
-		"columns": [
-			"...",
-			"customer.name",
-			"customer.email"
-		],
+		"columns": ["...", "customer.name", "customer.email"],
 		"compute": {
 			"Subtotal": "sum(lineItems[].total)"
 		}
