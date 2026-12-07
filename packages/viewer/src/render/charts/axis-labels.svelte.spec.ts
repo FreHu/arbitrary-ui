@@ -50,7 +50,7 @@ describe('the labels left of a plot', () => {
 	});
 
 	it('show whole on a histogram of millions of items a bin', async () => {
-		render(HistogramChart, {
+		await render(HistogramChart, {
 			data: {
 				edges: [0, 10, 20, 30],
 				counts: [1_200_000, 3_400_000, 800_000],
@@ -63,7 +63,7 @@ describe('the labels left of a plot', () => {
 	});
 
 	it('show whole on a heatmap whose rows are named by large numbers', async () => {
-		render(Heatmap, {
+		await render(Heatmap, {
 			grid: [
 				[1, 2, 3],
 				[4, 5, 6],
