@@ -34,7 +34,7 @@ const ROWS = [
 		at_utc: '2026-01-02T03:04:05.000Z',
 		at_local: '2026-01-02T03:04:05.000',
 		tags: [],
-		blob: 'hi',
+		blob: '6869',
 		ratio: 'NaN'
 	},
 	{
@@ -95,7 +95,7 @@ describe('the columns, from the footer', () => {
 		expect(of('addr')).toEqual({ column: 'addr', type: 'STRUCT' });
 		// Bytes that aren't text list no values, and their lowest and highest read as the rows do.
 		expect(of('blob')).not.toHaveProperty('values');
-		expect(of('blob')).toMatchObject({ min: '00ff', max: 'hi' });
+		expect(of('blob')).toMatchObject({ min: '00ff', max: '6869' });
 	});
 
 	it('list no values where the writer gave up on the dictionary, and read none of it', async () => {

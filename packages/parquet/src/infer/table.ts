@@ -1,6 +1,8 @@
 // Reads a Parquet file into its rows, as plain JSON values the viewer's tables show. hyparquet and
 // the codecs load when a Parquet file is read: a page that shows none loads none of them.
 import type { FileMetaData, ParquetParsers, SchemaElement } from 'hyparquet';
+import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
+import { fileTypes, SNIFF_BYTES } from '@arbitrary-ui/core/plugins';
 import { decompressor } from './dictionary';
 import { columnSummary, type ColumnSummary } from './summary';
 
@@ -30,12 +32,12 @@ const parsers: Partial<ParquetParsers> = {
 };
 
 /**
- * Reads the footer's lowest and highest bytes as the rows read their cells: text when they are UTF-8,
- * hex when not. hyparquet decodes every byte statistic as text, so `00 ff` read as a NUL and a �.
+ * Keeps the footer's lowest and highest bytes as bytes, for the summary to read as their column's
+ * cells read. hyparquet decodes every byte statistic as text, so `00 ff` read as a NUL and a �.
  */
 const footerParsers: Partial<ParquetParsers> = {
 	...parsers,
-	stringFromBytes: (bytes) => bytes && (text(bytes) ?? hex(bytes))
+	stringFromBytes: (bytes) => bytes
 };
 
 /**
@@ -109,8 +111,26 @@ export async function readParquet(
 	const top = topColumns(metadata);
 	const columns = top.map((e) => e.name);
 	const formats = columnFormats(top);
+	for (const e of top)
+		if (
+			e.type === 'BYTE_ARRAY'
+			&& !e.num_children
+			&& !formats.has(e.name)
+			// The footer's lowest and highest count too: a file opened with few or no rows read.
+			&& readsAsHex([
+				...rows.map((r) => (r as Record<string, unknown>)[e.name]),
+				...footerBytes(metadata, e.name)
+			])
+		)
+			formats.set(e.name, hexOrPlain);
 	const shown = (c: string, v: unknown) =>
 		v === null || v === undefined ? v : (formats.get(c) ?? plain)(v);
+	// The footer's lowest and highest bytes read as their column's cells do, but a picture or sound
+	// there may be cut short, so it shows as hex rather than as a broken picture.
+	const footer = (c: string, v: unknown) => {
+		if (!(v instanceof Uint8Array)) return shown(c, v);
+		return formats.get(c) === hexOrPlain ? hex(v) : (text(v) ?? hex(v));
+	};
 	return {
 		columns,
 		total,
@@ -118,7 +138,7 @@ export async function readParquet(
 			metadata,
 			bytes,
 			top,
-			shown,
+			footer,
 			decompressor(snappyUncompress, codecs)
 		),
 		records: rows.map((row) => {
@@ -221,8 +241,9 @@ function duration(b: Uint8Array): string {
 
 /**
  * Turns a decoded value into plain JSON: an integer that fits a number becomes one (Parquet's
- * INT64 comes as a BigInt), bytes show as text when they are UTF-8 and as hex when not, structs and
- * lists keep their shape.
+ * INT64 comes as a BigInt), bytes show as text when they are UTF-8, as base64 when they are a picture
+ * or a sound (which the viewer then shows as one), and as hex when neither; structs and lists keep
+ * their shape, but a picture or sound in Hugging Face's struct of `bytes` and `path` is the picture.
  */
 export function plain(value: unknown): unknown {
 	if (typeof value === 'bigint')
@@ -230,11 +251,14 @@ export function plain(value: unknown): unknown {
 			&& value <= BigInt(Number.MAX_SAFE_INTEGER)
 			? Number(value)
 			: value;
-	if (value instanceof Uint8Array) return text(value) ?? hex(value);
+	if (value instanceof Uint8Array)
+		return text(value) ?? (isMedia(value) ? bytesToBase64(value) : hex(value));
 	if (value instanceof Date) return value.toISOString();
 	if (ArrayBuffer.isView(value))
 		return Array.from(value as unknown as ArrayLike<unknown>, plain);
 	if (Array.isArray(value)) return value.map(plain);
+	const media = mediaFeature(value);
+	if (media) return bytesToBase64(media);
 	if (value !== null && typeof value === 'object')
 		return Object.fromEntries(
 			Object.entries(value).map(([k, v]) => [k, plain(v)])
@@ -259,3 +283,56 @@ function text(bytes: Uint8Array): string | undefined {
 
 const hex = (bytes: Uint8Array) =>
 	Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Tells whether bytes are a picture or a sound, by asking the file types the build has that know
+ * one by its first bytes (the images and music plugins). Their base64 is what the viewer shows as
+ * a picture or a player; a workbook or a video in a cell stays hex.
+ */
+function isMedia(bytes: Uint8Array): boolean {
+	const head = bytes.subarray(0, SNIFF_BYTES);
+	return fileTypes().some(
+		(t) =>
+			(t.mime?.startsWith('image/') || t.mime?.startsWith('audio/'))
+			&& t.sniff?.(head)
+	);
+}
+
+/**
+ * Finds the picture or sound in the struct Hugging Face's `datasets` writes for an Image or Audio
+ * feature: `bytes` and `path`, nothing else. The path is the name the file was loaded from, often
+ * empty once the bytes are in the dataset; the cell shows the picture instead of a record of the two.
+ */
+function mediaFeature(value: unknown): Uint8Array | undefined {
+	if (value === null || typeof value !== 'object') return undefined;
+	const keys = Object.keys(value);
+	if (keys.length !== 2 || !keys.includes('bytes') || !keys.includes('path'))
+		return undefined;
+	const { bytes } = value as { bytes: unknown };
+	return bytes instanceof Uint8Array && isMedia(bytes) ? bytes : undefined;
+}
+
+/**
+ * Tells whether a column of bytes with no text annotation reads as hex in every cell, so a column of
+ * hashes doesn't show one cell as hex and the next as text because its bytes happen to be printable.
+ * It reads as text only when every cell is text, as pictures or sounds only when every cell is one.
+ */
+function readsAsHex(values: readonly unknown[]): boolean {
+	const bytes = values.filter((v) => v instanceof Uint8Array);
+	return !bytes.every((b) => text(b) !== undefined) && !bytes.every(isMedia);
+}
+
+/** Lists the lowest and highest bytes the footer records for a top-level column, in every row group. */
+function footerBytes(metadata: FileMetaData, column: string): unknown[] {
+	return metadata.row_groups.flatMap((g) =>
+		g.columns
+			.filter((c) => c.meta_data?.path_in_schema[0] === column)
+			.flatMap((c) => [
+				c.meta_data?.statistics?.min_value,
+				c.meta_data?.statistics?.max_value
+			])
+	);
+}
+
+const hexOrPlain = (v: unknown) =>
+	v instanceof Uint8Array ? hex(v) : plain(v);

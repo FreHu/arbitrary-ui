@@ -106,7 +106,14 @@ function dictionaryPage(bytes: Uint8Array, offset: number) {
 
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-/** Reads `count` PLAIN byte arrays (a 4-byte length, then the bytes) as UTF-8 text; undefined if one isn't. */
+/** Marks bytes that aren't text though they are UTF-8: control characters, as table.ts's text() does. */
+// eslint-disable-next-line no-control-regex -- control characters mark bytes that aren't text
+const CONTROL = /[\u0000-\u0008\u000e-\u001f]/;
+
+/**
+ * Reads `count` PLAIN byte arrays (a 4-byte length, then the bytes) as UTF-8 text; undefined if one
+ * isn't, or holds control characters, as a hash's bytes may.
+ */
 function byteArrays(b: Uint8Array, count: number): string[] | undefined {
 	const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
 	const out: string[] = [];
@@ -117,7 +124,9 @@ function byteArrays(b: Uint8Array, count: number): string[] | undefined {
 		at += 4;
 		if (at + n > b.length) return undefined;
 		try {
-			out.push(utf8.decode(b.subarray(at, at + n)));
+			const s = utf8.decode(b.subarray(at, at + n));
+			if (CONTROL.test(s)) return undefined;
+			out.push(s);
 		} catch {
 			return undefined;
 		}

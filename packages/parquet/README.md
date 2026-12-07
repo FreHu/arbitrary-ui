@@ -24,7 +24,8 @@ Then the rows, in a table named after the file (`orders.parquet` opens as `order
 - **Times of day** show as times (`13:45:30.123`), and **intervals** as durations.
 - **Large integers stay exact.** An integer past what a JavaScript number holds exactly (2^53) keeps all its digits.
 - **Structs, lists and maps** stay nested in their cells, as they would in JSON.
-- **Bytes** show as text when they are UTF-8 text, and as hex when they aren't. So does a BSON column, which no reader here decodes: the rest of the file still opens.
+- **Bytes** show as text when every cell of their column is UTF-8 text, and as hex when one isn't, so a column of hashes reads one way. So does a BSON column, which no reader here decodes: the rest of the file still opens.
+- **Pictures and sounds held as bytes** show as a picture or a player: in a column of bytes, or in the struct of `bytes` and `path` that Hugging Face datasets store an image or a recording in.
 - **A missing value is a missing field**, as an empty cell is in a CSV.
 
 ### Big files

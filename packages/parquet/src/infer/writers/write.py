@@ -48,6 +48,15 @@ def iso_duration(months, days, ms):
     return 'PT0S' if iso == 'P' else iso
 
 
+def as_text(v):
+    """Reads bytes as UTF-8 text, or returns None when they aren't text or hold control characters."""
+    try:
+        s = v.decode('utf-8')
+    except UnicodeDecodeError:
+        return None
+    return None if any(ord(c) < 9 or 13 < ord(c) < 32 for c in s) else s
+
+
 def plain(v, int96=False):
     """Writes a value as the plugin shows it: see table.ts's plain()."""
     if v is None:
@@ -76,13 +85,8 @@ def plain(v, int96=False):
             return 'Infinity' if v > 0 else '-Infinity'
         return v
     if isinstance(v, (bytes, bytearray)):
-        try:
-            s = v.decode('utf-8')
-            if not any(ord(c) < 9 or 13 < ord(c) < 32 for c in s):
-                return s
-        except UnicodeDecodeError:
-            pass
-        return v.hex()
+        s = as_text(v)
+        return v.hex() if s is None else s
     if isinstance(v, dict):
         return {k: plain(x, int96) for k, x in v.items() if x is not None}
     if isinstance(v, list):
@@ -100,15 +104,21 @@ def expect(path, int96=False):
     maps = {f.name for f in table.schema if pa.types.is_map(f.type)}
     # pyarrow reads Parquet's INTERVAL as its 12 bytes: months, days, milliseconds.
     intervals = {c.name for c in pq.ParquetFile(path).schema if c.converted_type == 'INTERVAL'}
+    pylist = table.to_pylist()
+    # A column of bytes reads one way: as text only when every cell is text, else every cell as hex.
+    binary = {f.name for f in table.schema if pa.types.is_binary(f.type) or pa.types.is_large_binary(f.type)}
+    hexed = {k for k in binary if any(r[k] is not None and as_text(r[k]) is None for r in pylist)}
 
     def cell(k, v):
         if k in maps and v == []:
             return {}  # An empty map is an object with no keys, not a list.
         if k in intervals:
             return iso_duration(*struct.unpack('<III', v))
+        if k in hexed and isinstance(v, (bytes, bytearray)):
+            return v.hex()
         return plain(v, int96)
 
-    rows = [{k: cell(k, v) for k, v in r.items() if v is not None} for r in table.to_pylist()]
+    rows = [{k: cell(k, v) for k, v in r.items() if v is not None} for r in pylist]
     with open(path + '.expected.json', 'w', encoding='utf-8') as f:
         json.dump(rows, f, ensure_ascii=False, indent='\t')
         f.write('\n')
