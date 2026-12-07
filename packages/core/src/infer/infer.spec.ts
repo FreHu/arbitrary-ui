@@ -1301,6 +1301,17 @@ describe('table ops', () => {
 			more: 2
 		});
 	});
+	it('names a long left-out value on one line, cut short', () => {
+		const notes = rowsOf([
+			{ p: 'pending review by the regional offices\nand the board' },
+			{ p: 4 }
+		]);
+		expect(leftOutOf(notes, 'p', 'sum')).toEqual({
+			count: 1,
+			values: ['pending review by the regional offices…'],
+			more: 0
+		});
+	});
 	it('the earliest, the latest and a count leave nothing out: dates and text are what they compare', () => {
 		const files = rowsOf([
 			{ modified: '2026-11-21T08:00:00Z' },

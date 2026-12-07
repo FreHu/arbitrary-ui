@@ -3,6 +3,7 @@
  * shows and does, so table-menus.svelte.ts strings them together and the sections can be read (and tested)
  * without the table around them.
  */
+import { oneLine, shorten } from '@arbitrary-ui/core/infer/shorten';
 import type { FormulaStart } from './formula-starts';
 import IconSquareFunction from '~icons/lucide/square-function';
 import IconArrowDownWideNarrow from '~icons/lucide/arrow-down-wide-narrow';
@@ -115,7 +116,7 @@ export function filterItem(o: {
 	const options: MenuOption[] = [];
 	if (o.cell) {
 		const v = o.cell.value;
-		const value = v.length > 80 ? `${v.slice(0, 79).trimEnd()}…` : v;
+		const value = shorten(v, 80);
 		options.push(
 			{
 				label: t('menu.filterOnly'),
@@ -417,8 +418,7 @@ export function datesItem(
 
 /** Cuts a preview to one short line, so a long text or a JSON value doesn't widen the menu. */
 function previewLine(text: string): string {
-	const line = text.replace(/\s+/g, ' ').trim();
-	return line.length > 40 ? `${line.slice(0, 39)}…` : line;
+	return shorten(oneLine(text), 40);
 }
 
 /** Names a format as the menu offers it: the built-in ones from the catalog, a plugin's by its own label. */

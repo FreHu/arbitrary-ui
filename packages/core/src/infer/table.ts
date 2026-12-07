@@ -14,6 +14,7 @@ import { exactAmountOf, exactTotal, sumOfDecimalTexts } from './exact-sum';
 import { anyWritten, writtenAt } from './values/written-digits';
 import { isTwoPartClock, parseClock, parseDuration } from './values/durations';
 import { stringify } from './json';
+import { oneLine, shorten } from './shorten';
 import { compareSemver, parseSemver, type Semver } from './values/semver';
 import {
 	columnKey,
@@ -558,11 +559,14 @@ const AMOUNT_TOTALS = new Set<Aggregate>([
 /** Caps how many distinct left-out values a total names (LeftOut.values). */
 export const LEFT_OUT_NAMED = 3;
 
+/** Caps how many characters of each left-out value a total names, so a long text doesn't stretch its tooltip. */
+export const LEFT_OUT_LENGTH = 40;
+
 /** Describes the filled cells a total leaves out: how many, and which values they hold. */
 export interface LeftOut {
 	count: number;
-	/** Holds the first few distinct values left out, as written, in row order. */
-	values: ValueText[];
+	/** Holds the first few distinct values left out, as written, in row order: on one line, a long one cut short. */
+	values: string[];
 	/** Counts the distinct values left out beyond `values`. */
 	more: number;
 }
@@ -587,7 +591,9 @@ export function leftOutOf(
 		distinct.add(valueText(v));
 	}
 	if (!count) return undefined;
-	const values = [...distinct].slice(0, LEFT_OUT_NAMED);
+	const values = [...distinct]
+		.slice(0, LEFT_OUT_NAMED)
+		.map((v) => shorten(oneLine(v), LEFT_OUT_LENGTH));
 	return { count, values, more: distinct.size - values.length };
 }
 

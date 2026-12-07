@@ -14,6 +14,7 @@ import {
 import { isPlainObject, pointerOf as pointer } from './guards';
 import type { AuiOptions, Path } from './aui';
 import { stringify } from './json';
+import { shorten } from './shorten';
 import type { ExpectedChanges } from './aui';
 import { identityField, uniqueIn } from './shape';
 
@@ -225,7 +226,7 @@ const SHOWN_LENGTH = 60;
 /** Writes a value for the list: text as it is, anything else as JSON, cut short. */
 function shown(v: unknown): string {
 	const s = typeof v === 'string' ? v : (stringify(v) ?? 'null');
-	return s.length > SHOWN_LENGTH ? `${s.slice(0, SHOWN_LENGTH - 1)}…` : s;
+	return shorten(s, SHOWN_LENGTH);
 }
 
 /** Wraps any text in a markdown code fence, using more backticks than the longest run inside it. */
