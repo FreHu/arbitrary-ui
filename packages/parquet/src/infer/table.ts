@@ -30,6 +30,15 @@ const parsers: Partial<ParquetParsers> = {
 };
 
 /**
+ * Reads the footer's lowest and highest bytes as the rows read their cells: text when they are UTF-8,
+ * hex when not. hyparquet decodes every byte statistic as text, so `00 ff` read as a NUL and a �.
+ */
+const footerParsers: Partial<ParquetParsers> = {
+	...parsers,
+	stringFromBytes: (bytes) => bytes && (text(bytes) ?? hex(bytes))
+};
+
+/**
  * Writes a timestamp counted in units of 1/`perMs` ms as ISO text. A count past what a date holds
  * (about 275,000 years either way) stays its number, as written: one cell, not the whole file, is odd.
  */
@@ -76,7 +85,7 @@ export async function readParquet(
 		bytes.byteOffset,
 		bytes.byteOffset + bytes.byteLength
 	) as ArrayBuffer;
-	const metadata = parquetMetadata(file, { parsers });
+	const metadata = parquetMetadata(file, { parsers: footerParsers });
 	const total = Number(metadata.num_rows);
 	const rowEnd = rowsFor?.(total);
 	const rows = await parquetReadObjects({
