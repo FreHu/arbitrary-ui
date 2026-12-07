@@ -47,7 +47,7 @@ It says why in plain words:
 - it's too big to read whole
 - it looks damaged
 
-The reading library's own message stays one step away, for a bug report: a tooltip in the web app, Details in VS Code.
+The reading library's own message stays one step away, for a bug report: the `detail` field of what the file opens as.
 
 The file is read on your machine; nothing is sent anywhere.
 
