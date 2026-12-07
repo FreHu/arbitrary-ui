@@ -25,7 +25,10 @@ import {
 	dataStem as stem
 } from './sidecar';
 import {
+	canonical,
+	EACH,
 	mergeAui,
+	parsePattern,
 	readAui,
 	rootPattern,
 	type AuiFile,
@@ -239,7 +242,8 @@ function withViewOf(text: string, generated: string | undefined): string {
 /**
  * Builds what the own aui files of the files compared say of the document: each file's options for its
  * part, a path moved under the file's key, a field name become the paths it has in that file. A
- * `compare` there is left out with an error: the comparison's own aui file and the folders' set it.
+ * `compare` there applies to every file compared (agreedRules): a path moves under each compared
+ * side, a field name stays one.
  */
 export function partsAui(
 	files: InputFile[],
@@ -247,6 +251,7 @@ export function partsAui(
 ): { file?: AuiFile; problems: SkippedFile[] } {
 	const problems: SkippedFile[] = [];
 	const rooted: AuiFile[] = [];
+	const rules: PartRule[] = [];
 	for (const { index, key } of sources) {
 		if (key === undefined) continue;
 		const data = files[index];
@@ -267,22 +272,57 @@ export function partsAui(
 		};
 		const part: AuiFile = {};
 		for (const [pattern, options] of Object.entries(read.file)) {
-			// Two files could each set different rules for one key: rules go where the comparison reads them.
 			const { compare, ...rest } = options;
 			if (compare !== undefined)
-				problems.push({
-					name: own.name,
-					error: t('aui.errorCompareInPart', { pattern })
-				});
+				rules.push({ name: own.name, pattern, compare });
+			if (Object.keys(rest).length === 0) continue;
 			for (const p of rootPattern(pattern, [key], valueOf))
 				setOwn(part, p, rest);
 		}
 		rooted.push(part);
 	}
+	const agreed = agreedRules(rules, problems);
+	if (agreed) rooted.push(agreed);
 	return {
 		...(rooted.length && { file: mergeAui(rooted) }),
 		problems
 	};
+}
+
+/** Holds a `compare` one compared file's own aui file sets. */
+interface PartRule {
+	name: string;
+	pattern: string;
+	compare: NonNullable<AuiFile[string]['compare']>;
+}
+
+/**
+ * Builds the comparison's rules from the compared files' own aui files: a rule every file that sets
+ * it sets alike applies, at each compared side (`$.status` → `$[].status`). Where two set different
+ * rules for one pattern, neither applies, and each file that sets one is told.
+ */
+function agreedRules(
+	rules: PartRule[],
+	problems: SkippedFile[]
+): AuiFile | undefined {
+	const byPattern = Map.groupBy(rules, (r) => r.pattern);
+	const out: AuiFile = {};
+	for (const [pattern, set] of byPattern) {
+		const one = canonical(set[0].compare);
+		if (set.every((r) => canonical(r.compare) === one)) {
+			const at =
+				parsePattern(pattern) === undefined
+					? pattern
+					: rootPattern(pattern, [EACH], () => undefined)[0];
+			setOwn(out, at, { compare: set[0].compare });
+		} else
+			for (const { name } of set)
+				problems.push({
+					name,
+					error: t('aui.errorCompareDisagrees', { pattern })
+				});
+	}
+	return Object.keys(out).length ? out : undefined;
 }
 /**
  * Names the language two texts share by their extension (`md`, `ts`), to color them as; none when

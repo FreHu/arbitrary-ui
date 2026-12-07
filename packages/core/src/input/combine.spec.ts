@@ -3,6 +3,8 @@ import { parseJson } from '../infer/json';
 import { columnKey, detectShape, joinNotes, shapeFor } from '../infer/shape';
 import { parseResponse } from '../infer/wire';
 import { combineFiles, fileKeys } from './combine';
+import { openTogether } from './open-together';
+import { compareRules } from '../infer/compare';
 import { t } from '../i18n/language.svelte';
 
 describe('fileKeys', () => {
@@ -333,21 +335,63 @@ describe('combineFiles', () => {
 		]);
 	});
 
-	it('a compared file’s own aui file sets no comparison rule: it says where the rule belongs, and its other options apply', () => {
-		const c = combineFiles([
-			{ name: 'prod.json', text: '{ "a": 1, "at": "x" }' },
-			{ name: 'test.json', text: '{ "a": 2, "at": "y" }' },
-			{
-				name: 'prod.aui.json',
-				text: '{ "at": { "compare": false, "label": "When" } }'
-			}
-		]);
-		expect(c.parts).toEqual({ '$.prod.at': { label: 'When' } });
-		expect(c.problems).toEqual([
-			{
-				name: 'prod.aui.json',
-				error: t('aui.errorCompareInPart', { pattern: 'at' })
-			}
-		]);
+	describe('a comparison rule in a compared file’s own aui file', () => {
+		const files = (prod: string, test?: string) => [
+			{ name: 'prod.json', text: '{ "a": 1, "at": "x", "meta": { "id": 1 } }' },
+			{ name: 'test.json', text: '{ "a": 2, "at": "y", "meta": { "id": 2 } }' },
+			{ name: 'prod.aui.json', text: prod },
+			...(test === undefined ? [] : [{ name: 'test.aui.json', text: test }])
+		];
+		/** Tells whether the comparison of `files` compares the field at `path` of each file. */
+		const compared = (f: ReturnType<typeof files>, path: string[]) => {
+			const o = openTogether(f).optionsIn('en');
+			return compareRules(o, [], o.$, 1)?.(path).compared ?? true;
+		};
+
+		it('set by one file alone applies to every file, and its other options to its own', () => {
+			const f = files('{ "at": { "compare": false, "label": "When" } }');
+			const c = combineFiles(f);
+			expect(c.parts).toEqual({
+				'$.prod.at': { label: 'When' },
+				at: { compare: false }
+			});
+			expect(c.problems).toEqual([]);
+			expect(compared(f, ['at'])).toBe(false);
+			expect(compared(f, ['a'])).toBe(true);
+		});
+
+		it('set alike by every file that sets it applies, written in any key order', () => {
+			const f = files(
+				'{ "$.meta": { "compare": { "trim": true, "ignoreCase": true } } }',
+				'{ "$.meta": { "compare": { "ignoreCase": true, "trim": true } } }'
+			);
+			const c = combineFiles(f);
+			expect(c.parts).toEqual({
+				'$[].meta': { compare: { trim: true, ignoreCase: true } }
+			});
+			expect(c.problems).toEqual([]);
+		});
+
+		it('on a path, applies at that path of each file', () => {
+			const f = files('{ "$.meta": { "compare": false } }');
+			expect(compared(f, ['meta', 'id'])).toBe(false);
+			expect(compared(f, ['at'])).toBe(true);
+		});
+
+		it('set differently by two files applies in neither, and each is told', () => {
+			const f = files(
+				'{ "at": { "compare": false } }',
+				'{ "at": { "compare": { "trim": true } } }'
+			);
+			const c = combineFiles(f);
+			expect(c.parts).toEqual({});
+			expect(c.problems).toEqual(
+				['prod.aui.json', 'test.aui.json'].map((name) => ({
+					name,
+					error: t('aui.errorCompareDisagrees', { pattern: 'at' })
+				}))
+			);
+			expect(compared(f, ['at'])).toBe(true);
+		});
 	});
 });

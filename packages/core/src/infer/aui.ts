@@ -322,7 +322,7 @@ export function sameAui(a: string, b: string): boolean {
 }
 
 /** Writes JSON with every object's keys sorted; a bigint (options are read as data is) as its digits. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
 	return stringify(value, undefined, (_, v: unknown) => {
 		if (typeof v === 'bigint') return String(v);
 		return isPlainObject(v)
