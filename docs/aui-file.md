@@ -258,7 +258,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - Dates subtract to a duration, which compares with one written as `3d`, `12h` or `30m`: `deliveredAt - placedAt > 3d`.
   - A function goes before its first value or after it: `round(price, 2)` is `price.round(2)`.
   - An empty cell gives an empty result, as in SQL. `firstOf(discount, 0)` takes 0 where the cell is empty.
-  - A formula with a mistake gets no values: the table shows its column empty, marked on its name, to fix it in place. An item a formula fails for gets an empty cell.
+  - A formula with a mistake gets no values: the table shows its column empty, marked on its name, to fix it in place. An item a formula fails for, or gives nothing for, has no value there: it shows as a field the item lacks, not as `null`.
   - A computed column shows right after the first column its formula reads; `columns` places it like any other.
   - **New column** in a column's right-click menu writes the common formulas for you:
     - a list's total (`sum(lineItems[].total)`) and count (`count(lineItems[])`)

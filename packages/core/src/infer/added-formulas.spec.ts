@@ -65,7 +65,7 @@ describe('formula offers', () => {
 			() => undefined
 		);
 		expect(run.rows.map((r) => [r.cells.since, r.cells.between])).toEqual([
-			[null, 2 * 86_400_000],
+			[undefined, 2 * 86_400_000],
 			[86_400_000, 2 * 3_600_000]
 		]);
 	});

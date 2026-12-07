@@ -88,7 +88,7 @@ describe('computeColumns', () => {
 			{ label: "name + '-' + qty" },
 			none
 		);
-		expect(run.rows.map((r) => r.cells.label)).toEqual([null, null, 'c-x']);
+		expect(run.rows.map((r) => r.cells.label)).toEqual([undefined, undefined, 'c-x']);
 		expect(run.problems).toMatchObject([
 			{
 				name: 'label',
@@ -109,7 +109,7 @@ describe('computeColumns', () => {
 			{ gap: 'since(time)' },
 			none
 		);
-		expect(run.rows.map((r) => r.cells.gap)).toEqual([null, 3000, null]);
+		expect(run.rows.map((r) => r.cells.gap)).toEqual([undefined, 3000, undefined]);
 		expect(run.problems).toMatchObject([{ name: 'gap', failed: 1 }]);
 	});
 
@@ -126,6 +126,18 @@ describe('computeColumns', () => {
 		expect(run.asOf).toEqual({ day: '2026-12-05' });
 		expect(run.rows[0].cells.late).toBe(true);
 	});
+});
+
+it('leaves an item without the field where the formula gives nothing, as a field it lacks', () => {
+	const run = computeColumns(
+		rows({ placed: '2026-12-01' }, { placed: '2026-12-03' }),
+		['placed'],
+		{ 'since previous': 'since(placed)', bad: 'placed * 2' },
+		none
+	);
+	expect('since previous' in run.rows[0].cells).toBe(false);
+	expect(run.rows[1].cells['since previous']).toBe(2 * 86_400_000);
+	expect('bad' in run.rows[0].cells).toBe(false);
 });
 
 describe('tryFormula', () => {

@@ -202,7 +202,8 @@ export function computeColumns(
 		asOf ??= f.asOf;
 		const run = computeColumn(inputs, f, o.budgetMs);
 		run.values.forEach((v, i) => {
-			out[i].cells[name] = v;
+			// An empty result, or a failure, leaves the item without the field: nothing wrote null there.
+			if (v !== null) out[i].cells[name] = v;
 			inputs[i].cells[name] = run.given[i];
 		});
 		added.push(columnKey(name));
