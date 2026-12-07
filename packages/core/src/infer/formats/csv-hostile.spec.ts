@@ -174,6 +174,28 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 	});
 
 	// Papa pairs the stray quote with the one that ends `5'3"` and says nothing: no error to go by.
+	it('a stray quote before a quote ending the last field: the rows between read, the stray one named', () => {
+		// Papa pairs the two quotes and reports nothing; the row it reads is narrower than the header.
+		const text =
+			'id,customer,height\n1,"Cara,160\n2,Dan,182\n3,Eve,5\'3"\n4,Finn,175\n';
+		expect(opened(text)?.map((r) => r.customer)).toEqual([
+			'"Cara',
+			'Dan',
+			'Eve',
+			'Finn'
+		]);
+		expect(parseDelimited(text).problems?.strayQuotes).toEqual([
+			{ row: 0, line: 2 }
+		]);
+	});
+
+	it('a row narrower than the header with a quoted line break that is no stray quote stays one cell', () => {
+		const text = 'id,note,amount\n1,"first line\nsecond line"\n2,plain,3\n';
+		const read = parseDelimited(text);
+		expect(read.rows[0]).toEqual({ id: 1, note: 'first line\nsecond line' });
+		expect(read.problems?.strayQuotes).toBeUndefined();
+	});
+
 	it.fails(
 		'a stray quote before a field ending in a quote: the rows between read',
 		() => {

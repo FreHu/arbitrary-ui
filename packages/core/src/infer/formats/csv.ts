@@ -293,6 +293,18 @@ function strayQuote(
 		: undefined;
 }
 
+/**
+ * Tells whether a row may hold a stray quote Papa reports nothing for: one it paired with a quote
+ * ending a field further down (`5'3"`), closing a field there. Such a row is narrower than the header
+ * `width`, the lines between in one of its cells. Rows narrower than the header are common (exporters
+ * leave off empty fields at a row's end), so strayQuote then decides, from the lines as written.
+ */
+const mayHaveSwallowed = (row: string[], width: number | undefined) =>
+	width !== undefined
+	&& row.length < width
+	&& row.length > 0
+	&& row.some((c) => c.includes('\n'));
+
 /** Marks a row read past a quote: a stray one (its row as written) or one never closed (the rest of the text in its field). */
 interface QuoteMark {
 	kind: 'stray' | 'open';
@@ -338,8 +350,12 @@ function walkRows(
 				delimiter
 			});
 			delimiter = r.meta.delimiter;
-			if (!r.errors.some(isQuoteError)) {
-				width ??= r.data.find((row) => !isBlankRow(row))?.length;
+			const w = width ?? r.data.find((row) => !isBlankRow(row))?.length;
+			if (
+				!r.errors.some(isQuoteError)
+				&& !r.data.some((row) => mayHaveSwallowed(row, w))
+			) {
+				width = w;
 				visit.window(r.data);
 				from = end;
 				size = Math.min(size * 2, WINDOW);
@@ -363,7 +379,9 @@ function walkRows(
 				const header = width === undefined && !isBlankRow(r.data);
 				if (header) width = r.data.length;
 				const stray =
-					odd && width !== undefined && !header
+					(odd || mayHaveSwallowed(r.data, width))
+					&& width !== undefined
+					&& !header
 						? strayQuote(input, rowStart, r.data, delimiter, width)
 						: undefined;
 				if (stray) {
