@@ -143,7 +143,7 @@ Given an element inside a shadow root, the viewer sets the color scheme on that 
 
 ## The line under the document
 
-A small line under the document names what shows it. By default it says **Arbitrary UI · Free** and links to the web app. Under a license key it names the licensee instead: **Arbitrary UI · Acme Inc.**. A licensee can put its own name and link there, or no line at all.
+A small line under the document names what shows it. By default it says **Arbitrary UI · Free** and links to the Arbitrary UI site. Under a license key it names the licensee instead: **Arbitrary UI · Acme Inc.**. A licensee can put its own name and link there, or no line at all.
 
 It is a setting of the host, the page or app that shows the view. It is never an option in the aui file, because the aui file lives beside the data, where anyone who has the data file can change them.
 

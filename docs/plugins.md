@@ -139,8 +139,8 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
     - A host that can read the file again offers Read all, which calls `document` with `FileFacts.whole`.
     - Hosts with no page to say it on always ask for `whole`: the command line, exports, comparisons and the schema command.
   - `document` may throw `UnreadableFile(why, detail)` (`packages/core/src/input/unreadable.ts`) for a file it can't read.
-    - `why`, in the reader's words, follows the file's name ("Skipped big.parquet: it looks damaged…").
-    - `detail` keeps the library's own message. The web app shows it as a tooltip, and VS Code behind Details.
+    - A file its `document` throws on still opens, as its name, size and format and the error. `ReadFile.error` holds it, and the command line and the schema command stop on it.
+    - `why`, in the reader's words, is that error. `detail` keeps the library's own message, as a field of the same document.
     - Any other error shows its message as it is.
   - `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`).
   - `together` gives the options (`rootOptions`) for several files opened at once (a playlist).

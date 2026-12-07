@@ -27,6 +27,7 @@
   - Preview / `delimiterOf` reads only the requested rows instead of splitting the whole text (upstream PR mholt/PapaParse#1196).
   - Greedy `skipEmptyLines` checks cells one by one instead of joining each row (upstream PR #1197).
   - `markQuoted` records quoted field indexes on `row.quoted` (`QuotedRow` in `papaparse.d.ts`) so `parseDelimited` distinguishes `""` from empty and `"NA"` from bare `NA`.
+  - `quoteAfterSpaces` reads spaces after a delimiter then a quote as a quoted field (`1, "x,y"`), when the field closes as a quoted one does; else as written.
   - Drop each part once upstream ships it.
 - **Formulas** (`infer/formula/`) are a language of our own: a cut-down JavaScript expression with paths into nested data (`lines[qty > 5].total`).
   - `syntax.ts` reads the text into a tree and never throws: a mistake is a problem with its place, a missing part a `missing` node, and what is left open at the end is closed. So a formula still being typed has a tree that completion reads (`complete.ts`).

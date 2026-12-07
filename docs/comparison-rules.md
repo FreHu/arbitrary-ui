@@ -64,7 +64,7 @@ Where the rules go:
       - An aui file picked with the files is theirs from the start.
   - A note above the comparison says how many rules the file brings, such as "2 rules from api-rules.aui.json apply to these files". Rules hide differences, so you see that they apply even when you didn't set them here.
   - Only the `compare` options are written into it, so it serves any comparison. Its other options stay as they are, and a rule you take away is taken out of it.
-  - A `compare` in one compared file's own aui file, such as `get-order.first-call.aui.json`, is reported as an error that says where it belongs. Two files could otherwise set different rules for one field.
+  - A `compare` in one compared file's own aui file, such as `get-order.first-call.aui.json`, applies to every file compared. If two of the files set different rules for one field, neither applies, and each is told.
 
 The comparison has two buttons:
 

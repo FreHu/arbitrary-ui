@@ -94,7 +94,7 @@ The **Files** pane browses folders: the home page, the examples and the folders 
 - **A file manager.** You can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it.
 - **Forgetting a folder** closes its open file.
 
-A file you click opens in the preview beside Files.
+A file you click opens in the preview beside Files. A link in that preview opens its file, from the folder Files shows.
 
 - **Shift-click** opens it in Files' place instead. A middle click does what a click does.
 - **On a phone** the file takes the screen, and Back returns to the folder.

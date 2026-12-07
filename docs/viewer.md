@@ -11,7 +11,7 @@ JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, an
 - **Words for no value** in a CSV, such as `NULL` and `NA`, are a display setting ([reading-formats.md](reading-formats.md#csv)).
 - **A Parquet file over 100,000 rows** opens with its first rows. **Read all** reads the rest.
 
-A file that other tools break on still opens, with a warning that names the line. A key written twice shows its last value, marked. A file too complex to read shows as its text and says why.
+A file that other tools break on still opens, with a warning that names the line. A key written twice shows its last value, marked. A file too complex to read shows as its text and says why. A file that can't be read as its format, such as a damaged workbook or a truncated video, opens as its name, size and format and what is wrong with it.
 
 ## Markdown
 
@@ -80,6 +80,7 @@ The column footer can total the column, or say how its values spread.
 - **Spread** is the median, the standard deviation, the range or a percentile.
 - **Money in several currencies** gets one total per currency, in the footer and in each group row. Its histogram and grouped charts split by currency too.
 - **A percentile with too few values** shows none, and says how many it needs.
+- **Values that aren't numbers**, such as "n/a" or "TBD", are left out of a sum or average. Point at the total to see which.
 
 The column right-click menu says what the values were read as, such as an identifier or a date.
 
@@ -197,5 +198,7 @@ Rules leave out differences that don't count ([comparison-rules.md](comparison-r
 - A grouped table charts its groups.
 - A number column charts its spread, or its relation to another column.
 - Color scales shade a column.
+- Past eight groups, a pie or split chart folds the smallest into “Other”. Point at it to see which groups it holds.
+- Where the page can't copy images, as in some frames and in VS Code, copying a chart offers to download it as a PNG instead.
 
 The **Charts** examples in the web app show each one.

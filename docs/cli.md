@@ -22,6 +22,8 @@ It prints the path of the page it wrote.
 - **Values that break the schema** go to stderr too, by path, for example `warning: $[3].amount: The schema expects at most 2,000`. It lists the first 20 and a count of the rest. The page flags them too.
 - **Data it can't read, or an aui file that isn't JSON,** stop it with exit code 1.
 
+`arbitrary-ui <command> --help`, `-h` or `arbitrary-ui help <command>` prints that command's usage and options alone.
+
 ## Installing
 
 Take the tarball from a release ([development.md](development.md#releasing)), or build it. `npm run pack:cli` writes `apps/cli/build/arbitrary-ui-<version>.tgz`; a release names it `arbitrary-ui-cli-<version>.tgz`.
@@ -252,6 +254,11 @@ The app's comparisons copy the same two formats from **Copy differences…**.
 
 It takes the same options as export, so the numbers are the ones the exported page would show.
 
+In a markdown file, each table, each code block of data and the front matter count as tables.
+
+- **Each is listed by the name options reach it by** (`$.blocks.sales`, `$.blocks["#over-time"]`), else by its place.
+- **Files the markdown file embeds** are read from beside it, each with its own aui file, under the embed's name (`$.blocks.timings`). An embed it can't read is a `warning:`.
+
 ```sh
 arbitrary-ui report sales.json --options sales.aui.json
 ```
@@ -307,7 +314,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 
 ## Trying a formula
 
-`arbitrary-ui expr <file> <formula>` runs a formula on each table, as the `compute` option would, without adding it anywhere. It prints, as JSON:
+`arbitrary-ui expr <file> <formula>` runs a formula on each table, as the `compute` option would, without adding it anywhere. On a markdown file it runs on the tables `report` lists, embedded files included. It prints, as JSON:
 
 - the table's columns, with what each holds: `number`, `money`, `day`, `moment` (a date and time), `text`, `boolean`, `list`, `record`, or `any`
 - what the formula gives (`kind`)
@@ -402,7 +409,7 @@ It is the app's search.
   | a table's cell       | `$.blocks[1].rows[4].day`                                                                                                                      |
   | the front matter     | `$.frontMatter`                                                                                                                                |
   | a code block of data | `$.blocks[3].value`. Options also reach it by the name on its fence (`$.blocks.sales`, see [aui-file.md](aui-file.md#keys-in-a-markdown-file)) |
-  | an embedded file     | `$.blocks[4]`: its `path` and `caption`. The command line doesn't read the file: query it on its own                                           |
+  | an embedded file     | `$.blocks[4]`: its `path` and `caption`. `select` and `search` don't read the file: query it on its own. `report` and `expr` do                |
 
 - **`section`**, in a markdown file, is the headings a match sits under, outermost first, without the document's title. For example: `"section": "[3.4.2] - 2026-11-11 › Fixed"`.
   - A text block can hold the end of one section and the start of the next. So a search's match is named by where in the block it lies.

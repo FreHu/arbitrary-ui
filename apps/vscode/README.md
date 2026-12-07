@@ -35,6 +35,7 @@ A JSON file opened beside its text:
 - **Save view** writes the layout of the preview into the aui file, such as a column you grouped, hid or made a chart from.
   - The aui file is a separate file beside yours: `orders.aui.json` beside `orders.json`. Arbitrary UI never changes your original file.
   - The aui file is created if there is none, and Undo takes the edit back.
+  - When the aui file or schema beside your data has a mistake, the warning's **Open** button opens it where it stops reading as JSON.
 - **Open With… → Arbitrary UI** opens a file in a tab of its own:
   - A markdown file opens as its page, listed beside VS Code's Markdown Preview.
   - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.

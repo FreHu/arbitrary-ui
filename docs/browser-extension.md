@@ -31,7 +31,7 @@ After a click, it lists what the page loads until you leave the page. It reads w
 
 The panel opens the newest item in the list. It follows new ones until you pick one.
 
-The item shows as every host shows a document ([viewer.md](viewer.md)), as the preview, its outline or its structure. It gets the same notes about its text, such as a key written twice. A line also says when a guard such as `)]}'` came off its JSON.
+The item shows as every host shows a document ([viewer.md](viewer.md)), as the preview, its outline or its structure. It gets the same notes about its text, such as a key written twice. A response that doesn't read shows as its text, with why in a note; JSON cut off partway shows as far as it goes. A line also says when a guard such as `)]}'` came off its JSON.
 
 ## Showing a part of the page
 

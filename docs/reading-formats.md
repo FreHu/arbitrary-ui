@@ -16,6 +16,7 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 
 - **Numbers and dates are recognized**, but ZIP codes, IDs and other codes stay exactly as written.
 - **Details written before the table**, as bank statements write the account and its balances, show as fields above it.
+- **Excel's `sep=;` line** sets the delimiter, and `#` comment lines before the header are skipped. A `#` line as wide as the header is the header.
 - **An empty cell is a missing value**, and so are words exporters write for one (`NULL`, `NA`, `\N`, `N/A`) among numbers, dates or true and false.
   - A column of text keeps them as written, unless it quotes its text and writes the word bare, as R does: there `NA` is missing and `"NA"` is text.
   - The words are a display setting, **Words for no value**.
