@@ -153,6 +153,9 @@ export async function readDataFile(
 		textOf(join(dirname(path), name)) || undefined;
 	// An exported page or report holds every item: it has no Read all.
 	const read = await readWithCompanion(file, beside, locale, { whole: true });
+	// A page or report of a file that couldn't be read would only say so: stop instead.
+	if (read.error !== undefined)
+		throw new Error(`${file.name}: couldn't read it. ${read.error}`);
 	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
 

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
 import { install, uninstall } from '../plugins';
+import { UnreadableFile } from './unreadable';
 
 /** Encodes text in a single-byte encoding, from that encoding's own decoding table. */
 function encode(text: string, encoding: string): Uint8Array {
@@ -226,5 +227,68 @@ describe('readFile: the bytes decide, the name proposes', () => {
 		expect((await readFile(new File([small], 'x.big'))).value).toMatchObject({
 			read: 3
 		});
+	});
+});
+
+describe("readFile: a file its type can't read", () => {
+	beforeAll(() =>
+		install({
+			name: 'broken',
+			files: [
+				{
+					extensions: ['.wkb', '.wkbx'],
+					mime: 'application/octet-stream',
+					document: (_name: string, bytes: Uint8Array) => {
+						if (bytes[0] === 1)
+							throw new UnreadableFile(
+								'It looks damaged.',
+								'Invalid typed array length: 28'
+							);
+						throw new Error('End of central directory not found');
+					}
+				}
+			]
+		})
+	);
+	afterAll(() => uninstall('broken'));
+
+	it("opens as its name, size, format and the parser's error", async () => {
+		const read = await readFile(
+			new File([Uint8Array.of(0, 1, 2)], 'budget.wkbx')
+		);
+		expect(read.error).toBe('End of central directory not found');
+		expect(read.value).toEqual({
+			file: 'budget.wkbx',
+			fileSize: 3,
+			format: 'WKBX',
+			error: 'End of central directory not found'
+		});
+		expect(JSON.parse(read.decoded.text)).toEqual(read.value);
+	});
+
+	it("says a reason in the reader's words, the library's message kept as detail", async () => {
+		const read = await readFile(new File([Uint8Array.of(1)], 'budget.wkb'));
+		expect(read.value).toMatchObject({
+			error: 'It looks damaged.',
+			detail: 'Invalid typed array length: 28'
+		});
+	});
+
+	it('is among the files read, not the skipped ones', async () => {
+		const { read, unreadable } = await readFiles([
+			new File([Uint8Array.of(0)], 'budget.wkb'),
+			new File(['{"a":1}'], 'a.json')
+		]);
+		expect(read.map((f) => f.name)).toEqual(['budget.wkb', 'a.json']);
+		expect(unreadable).toEqual([]);
+	});
+
+	it('is still skipped when the browser cannot read its bytes', async () => {
+		const gone = new File([Uint8Array.of(0)], 'gone.wkb');
+		gone.arrayBuffer = () =>
+			Promise.reject(new DOMException('Gone.', 'NotReadableError'));
+		const { read, unreadable } = await readFiles([gone]);
+		expect(read).toEqual([]);
+		expect(unreadable).toEqual([{ name: 'gone.wkb', error: 'Gone.' }]);
 	});
 });

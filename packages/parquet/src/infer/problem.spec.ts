@@ -59,7 +59,7 @@ describe('why a Parquet file can’t be read', () => {
 		expect(p.detail).toBe('Invalid typed array length: 28');
 	});
 
-	it('reaches the reader as a skipped file: the plain reason, and the detail behind it', async () => {
+	it('reaches the reader as a document of the file: the plain reason, and the detail behind it', async () => {
 		install(parquetCore);
 		const damaged = file();
 		// The column's data, between the 4 magic bytes and the footer, overwritten.
@@ -67,14 +67,14 @@ describe('why a Parquet file can’t be read', () => {
 		const { read, unreadable } = await readFiles([
 			new File([damaged], 'cities.parquet')
 		]);
-		expect(read).toEqual([]);
-		expect(unreadable).toEqual([
-			expect.objectContaining({
-				name: 'cities.parquet',
-				error: t('parquet.damaged'),
-				plain: true,
-				detail: expect.any(String)
-			})
-		]);
+		expect(unreadable).toEqual([]);
+		expect(read[0].error).toBe(t('parquet.damaged'));
+		expect(read[0].value).toEqual({
+			file: 'cities.parquet',
+			fileSize: damaged.length,
+			format: 'PARQUET',
+			error: t('parquet.damaged'),
+			detail: expect.any(String)
+		});
 	});
 });

@@ -29,9 +29,12 @@ async function readData(uri: vscode.Uri): Promise<string> {
 			: undefined;
 	};
 	// A schema made from part of a file would miss what the rest holds.
-	return (
-		await readWithCompanion(file, beside, vscode.env.language, { whole: true })
-	).decoded.text;
+	const read = await readWithCompanion(file, beside, vscode.env.language, {
+		whole: true
+	});
+	// A schema of the document that says the file couldn't be read would describe nothing.
+	if (read.error !== undefined) throw new Error(read.error);
+	return read.decoded.text;
 }
 
 /** Writes the schema of the saved data file at `uri` beside it, asking before replacing one. */

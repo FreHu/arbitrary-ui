@@ -11,6 +11,9 @@ import { bomEncoding } from './bom';
 import { settleAll } from './settle';
 import { companionName } from './sidecar';
 import { stringify } from '../infer/json';
+import { messageOf } from '../infer/guards';
+import { UnreadableFile } from './unreadable';
+import { extensionOf } from './file-name';
 
 /** Holds a file's bytes as text, and how its encoding was decided. */
 export interface Decoded {
@@ -173,6 +176,55 @@ export interface ReadFile {
 	part?: DocumentPart;
 	/** Marks a file whose bytes are another kind than its name says (`song.mp3` that is a PNG), opened as what they are. */
 	misnamed?: boolean;
+	/**
+	 * Holds why its type couldn't read the file (a broken workbook, a truncated video). Its document
+	 * then only names the file and says so (unparsedDocument). A host that makes something from the
+	 * data (an export, a schema) stops on it.
+	 */
+	error?: string;
+}
+
+/** Builds the ReadFile of a file read from its bytes, which shows `doc`. */
+function documentRead(file: File, doc: Record<string, unknown>): ReadFile {
+	// The document as JSON, written when first asked for: a host that shows `value` never needs it,
+	// and for a million rows it is hundreds of MB.
+	let text: string | undefined;
+	return {
+		name: file.name,
+		bytes: new Uint8Array(0),
+		file,
+		value: doc,
+		decoded: {
+			get text() {
+				return (text ??= `${stringify(doc, '\t')}\n`);
+			},
+			encoding: 'utf-8',
+			by: 'utf-8'
+		}
+	};
+}
+
+/**
+ * Builds the document of a file its type couldn't read: the file's name, size and type, and the
+ * parser's error, so the file still opens and says what is wrong with it. A UnreadableFile's error
+ * is in the reader's words, its library's message kept as `detail`.
+ */
+function unparsedDocument(
+	file: File,
+	extensions: readonly string[],
+	e: unknown
+): Record<string, unknown> {
+	const plain = e instanceof UnreadableFile;
+	// The type its bytes were taken for, by its name's extension when the type has it (`.m4v`, not `.mkv`).
+	const own = `.${extensionOf(file.name)}`;
+	const extension = extensions.includes(own) ? own : extensions[0];
+	return {
+		file: file.name,
+		fileSize: file.size,
+		format: extension.slice(1).toUpperCase(),
+		error: plain ? e.why : messageOf(e),
+		...(plain && e.detail !== undefined && { detail: e.detail })
+	};
 }
 
 const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
@@ -200,40 +252,35 @@ export async function readFile(
 			...(file.lastModified > 0 && { modified: file.lastModified }),
 			...(whole && { whole })
 		};
-		const opened = partly
-			? await type.document(
-					file.name,
-					await bytesOf(file.slice(0, reads.head)),
-					{
-						tail: await bytesOf(file.slice(file.size - reads.tail)),
-						size: file.size
-					},
-					facts
-				)
-			: await type.document(file.name, await bytesOf(file), undefined, facts);
+		// Read outside the try: a file the browser can't read (gone from disk) is skipped, not opened.
+		const bytes = await bytesOf(partly ? file.slice(0, reads.head) : file);
+		const end = partly
+			? {
+					tail: await bytesOf(file.slice(file.size - reads.tail)),
+					size: file.size
+				}
+			: undefined;
+		let opened: Awaited<ReturnType<typeof type.document>>;
+		try {
+			opened = await type.document(file.name, bytes, end, facts);
+		} catch (e) {
+			const doc = unparsedDocument(file, type.extensions, e);
+			return {
+				...documentRead(file, doc),
+				...(misnamed && { misnamed }),
+				error: String(doc.error)
+			};
+		}
 		const { document, auiOptions, part } = openedParts(opened);
 		const doc =
 			companion && type.companion
 				? type.companion.join(document, companion)
 				: document;
-		// The document as JSON, written when first asked for: a host that shows `value` never needs it,
-		// and for a million rows it is hundreds of MB.
-		let text: string | undefined;
 		return {
-			name: file.name,
-			bytes: new Uint8Array(0),
-			file,
-			value: doc,
+			...documentRead(file, doc),
 			...(auiOptions && { auiOptions }),
 			...(part && { part }),
-			...(misnamed && { misnamed }),
-			decoded: {
-				get text() {
-					return (text ??= `${stringify(doc, '\t')}\n`);
-				},
-				encoding: 'utf-8',
-				by: 'utf-8'
-			}
+			...(misnamed && { misnamed })
 		};
 	}
 	const bytes = await bytesOf(file);
