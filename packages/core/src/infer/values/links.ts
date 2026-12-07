@@ -9,6 +9,7 @@ import {
 	numberOfText
 } from '../guards';
 import { keyWords } from '../keys';
+import { shorten } from '../shorten';
 import { t } from '../../i18n/language.svelte';
 
 const LAT = new Set(['lat', 'latitude']);
@@ -207,7 +208,7 @@ export function shortUrl(s: string): string {
 		const u = new URL(s);
 		const path = u.pathname === '/' && !u.hash ? '' : u.pathname;
 		const out = u.host + path + (u.search ? '?…' : '') + u.hash;
-		return out.length > 60 ? `${out.slice(0, 57)}…` : out;
+		return shorten(out, 60);
 	} catch {
 		return s;
 	}

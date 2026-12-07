@@ -12,6 +12,7 @@ import { settleAll } from './settle';
 import { companionName } from './sidecar';
 import { stringify } from '../infer/json';
 import { messageOf } from '../infer/guards';
+import { shorten } from '../infer/shorten';
 import { UnreadableFile } from './unreadable';
 import { extensionOf } from './file-name';
 
@@ -154,7 +155,7 @@ export function sampleLine(
 		const n = beyondAscii(line);
 		if (n > most) [best, most] = [line, n];
 	}
-	return best && (best.length > max ? `${best.slice(0, max)}…` : best);
+	return best && shorten(best, max + 1);
 }
 
 /** Holds an opened file: its bytes, kept so it can be read again in another encoding. */
