@@ -88,20 +88,21 @@ Speed is checked in three ways, from cheapest to most realistic.
   - Repeat `devfile=` for several files.
   - The dev server serves it (`scripts/dev-files.ts`), so no file picker is needed.
   - It opens in the document's own panes. `&layout=` and `&panes=` pick others.
+- **`measure.ts`** runs a reader's visit to a large table in the web app, as steps (`open`, `visit`). For each step it reports the time, the longest freeze and the heap. It repeats the visit and prints `median (min–max)`. Every run is written as NDJSON under `.scratch/claude/measure/`; compare two runs with `aui diff`.
 - **`measure-*.ts`:** each script reports numbers for one question. Its arguments, such as a row count or a CPU slowdown, are listed at its top.
 - **Crashes:** if the page crashes, for example out of memory, the script ends at once and says so.
 
-| Question                                                      | Script                                                                         |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Opening a large CSV or JSON                                   | `measure-csv-load.ts`                                                          |
-| A million rows, core alone                                    | `measure-million.ts`                                                           |
-| A million rows in the app: time, freezes and memory per step  | `measure-million-app.ts` (`--snapshot` adds a heap snapshot and what holds it) |
-| Where opening a file spends its time, by package and function | `profile-open.ts` (`--paths` adds the calls that lead to a function)           |
-| Scrolling and sorting a wide table                            | `measure-wide-scroll.ts`, `measure-wide-sort.ts`                               |
-| A right-click menu                                            | `measure-menu-open.ts`                                                         |
-| Searching without an index                                    | `measure-search.ts`                                                            |
-| Exported pages                                                | `measure-export-size.ts`, `measure-export-open.ts`                             |
-| The Chrome extension's cost to a page                         | `measure-extension-cost.ts`                                                    |
+| Question                                                      | Script                                                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Opening a large CSV or JSON                                   | `measure-csv-load.ts`                                                                       |
+| A million rows, core alone                                    | `measure-million.ts`                                                                        |
+| A large table in the app: time, freezes and memory per step   | `measure.ts open`, `measure.ts visit` (`--snapshot` adds a heap snapshot and what holds it) |
+| Where opening a file spends its time, by package and function | `profile-open.ts` (`--paths` adds the calls that lead to a function)                        |
+| Scrolling and sorting a wide table                            | `measure-wide-scroll.ts`, `measure-wide-sort.ts`                                            |
+| A right-click menu                                            | `measure-menu-open.ts`                                                                      |
+| Searching without an index                                    | `measure-search.ts`                                                                         |
+| Exported pages                                                | `measure-export-size.ts`, `measure-export-open.ts`                                          |
+| The Chrome extension's cost to a page                         | `measure-extension-cost.ts`                                                                 |
 
 State the expected effect before measuring.
 
