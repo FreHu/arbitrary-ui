@@ -702,15 +702,51 @@ abstract class Panel {
 			const files = m.files.map((f) => `${f.name}: ${f.error}`).join('; ');
 			if (files === this.problems) return;
 			this.problems = files;
-			if (files)
-				vscode.window.showWarningMessage(
-					vscode.l10n.t(
-						'Arbitrary UI: what lies beside the data has problems: {files}',
-						{
-							files
-						}
+			if (!files) return;
+			const open = vscode.l10n.t('Open');
+			inBackground(
+				vscode.window
+					.showWarningMessage(
+						vscode.l10n.t(
+							'Arbitrary UI: what lies beside the data has problems: {files}',
+							{
+								files
+							}
+						),
+						open
 					)
-				);
+					.then((picked) =>
+						picked === open ? this.openBeside(m.files[0].name) : undefined
+					)
+			);
+		}
+	}
+
+	/** Gives the folders the names of the files beside the data start from, nearest first. */
+	protected besideFolders(): vscode.Uri[] {
+		const at = this.within();
+		return at ? [this.folder()!, at.root] : [];
+	}
+
+	/**
+	 * Opens the file beside the data that `name` names (FileProblem.name), where it stops reading as
+	 * JSON when it does. A name found in none of besideFolders opens nothing.
+	 */
+	private async openBeside(name: string) {
+		for (const dir of this.besideFolders()) {
+			const uri = vscode.Uri.joinPath(dir, name);
+			if (!(await exists(uri))) continue;
+			const doc = await vscode.workspace.openTextDocument(uri);
+			const why = auiUneditable(doc.getText());
+			const at =
+				why && 'parseErrorAt' in why
+					? doc.positionAt(why.parseErrorAt)
+					: undefined;
+			await vscode.window.showTextDocument(
+				doc,
+				at && { selection: new vscode.Range(at, at) }
+			);
+			return;
 		}
 	}
 
@@ -1157,6 +1193,15 @@ class Comparison extends Panel {
 
 	protected override namedFiles() {
 		return this.files.map((uri, i) => ({ name: this.names[i], uri }));
+	}
+
+	/** Names the compared files' folders, the rules file's, then the workspace folder's. */
+	protected override besideFolders() {
+		const dirs = [...this.files, ...(this.rules ? [this.rules] : [])].map((u) =>
+			vscode.Uri.joinPath(u, '..')
+		);
+		if (this.folderAui.root) dirs.push(this.folderAui.root);
+		return dirs.filter((d, i) => dirs.findIndex((e) => same(e, d)) === i);
 	}
 
 	protected fileAt(index: number | undefined) {
