@@ -21,113 +21,7 @@ import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { pageReport } from './page-file';
-
-const HELP = `Usage:
-  arbitrary-ui export <data file> [options]
-  arbitrary-ui report <data file> [options]
-                                   What the page counts, as JSON: each table's rows, the rows
-                                   the filters its options set keep, its totals, its groups and the
-                                   chart's measure per group
-  arbitrary-ui expr <data file> <formula> [options]
-                                   What a formula gives on each table, as JSON: what it holds,
-                                   its first values, the items it fails for, and the columns it
-                                   can read with what each holds
-  arbitrary-ui page <saved page.html> [options]
-                                   What a web page says about itself, as JSON: its title,
-                                   meta tags, canonical and hreflang links, its JSON-LD (and
-                                   blocks of it that aren't valid JSON), Next.js, Nuxt and SvelteKit data
-  arbitrary-ui select <data file> <jsonpath> [options]
-                                   What a JSONPath query (RFC 9535) selects, as JSON: each
-                                   match's path, line and value
-  arbitrary-ui search <data file> <text> [options]
-                                   Every key and value matching, as the app's search matches
-                                   them, as JSON: each match's path, line and text
-  arbitrary-ui add-fields <data file> [options]
-                                   A copy of the data with the columns its options add as real fields
-  arbitrary-ui diff <file> <file> [<name>.aui.json] [options]
-                                   The differences between two data files, under the
-                                   comparison rules of their aui files
-  arbitrary-ui schema              Print the JSON Schema of an aui file
-  arbitrary-ui infer-schema <data file> [-o <file>] [--comments <schema|stdout|none>]
-                                   Write a JSON Schema of the data, inferred from it: types,
-                                   formats, enums, required fields (default: to stdout)
-  arbitrary-ui --version           Print the version
-
-infer-schema options:
-  -o, --out <file>       Write the schema there and print its path (default: to stdout)
-  --comments <where>     What each rule rests on: schema, as $comment in it (default);
-                         stdout, listed by data path after the path, the schema without
-                         them (needs -o); none, left out
-
-diff options:
-  --format <markdown|patch>  A list for a ticket, or a JSON Patch (RFC 6902) from the first
-                         file to the second (default: markdown)
-  -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options <file|-|json>  Options laid over the aui files
-  --data-only            Read the data file alone: no aui file, CSS or schema beside it
-  --root <folder>        Read aui.json from the files' folders up to this one (default: the
-                         folder that holds both)
-  --lang <tag>           The list's language: en, cs, sk, uk (default: the system's)
-
-report options:
-  -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --schema, --data-only, --root, --lang, --locale, --tz, --keys, --select,
-  --compute              As for export: the numbers are the page's export would write
-
-expr options:
-  -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --schema, --data-only, --root, --lang, --locale, --tz, --keys, --select,
-  --compute              As for export: the formula can read the columns those compute
-
-page options:
-  --url <address>        The page's address, which its relative links resolve against
-                         (default: the file's own)
-  -o, --out <file>       Write it there and print its path (default: to stdout)
-
-select options:
-  --values               Print the values only, without paths and lines
-  --lines                One match a line (JSON Lines), for piping
-  -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --data-only  As for export: values the options mask stay masked
-
-search options:
-  --regex                Read <text> as a regular expression, in which case matters
-                         (default: every word, case and accents aside)
-  --select <jsonpath>    Search only what this query finds (default: the select option)
-  --max <n>              List the first n matches, count the rest (default: 1000)
-  --lines, -o, --options, --data-only    As for select
-
-add-fields options:
-  -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
-  --options, --schema, --data-only, --compute    As for export
-
-Export options:
-  -o, --out <file>       Where to write the page (default: <name>.html here)
-  --options <file|-|json>  Options laid over the ones beside the data; - reads stdin
-  --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
-  --compute <name=formula>  A column worked out by a formula, on the document's table (or the
-                         one --select picks); repeat it for more. As the compute option
-  --css <file|->         CSS after the data's own
-  --theme <name|file>    slate (default), color-blind-safe, paper, nord, raw, terminal, or a .theme.css
-  --data-only            Read the data file alone: no aui file, CSS or schema beside it
-  --root <folder>        Read aui.json from the data's folder up to this one (default: its own folder only)
-  --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)
-  --locale <tag>         Numbers and dates in this locale (default: --lang, else the reader's)
-  --tz <zone>            Times in this zone (default: the reader's)
-  --dates <absolute|relative>
-  --keys <labels|names>  Headings from the keys' labels or as written
-  --dark, --light        Default: as the reader's device is set
-  --fonts <app|system>   system: the reader's fonts, and the page carries none (smaller)
-  --title <text>         Default: the heading option, else the file's name
-  --brand <text>         The line under the page (default: Arbitrary UI, linking to its site)
-  --brand-link <url>     Where --brand links: an http or https address (default: no link)
-  --no-brand             No line under the page
-  --select <jsonpath>    Only what this JSONPath query (RFC 9535) finds: one match, or a list of them
-  --readable-data        The data as JSON a text editor can read (default: compressed, about 5x smaller)
-  --open                 Open the page in the default browser
-
-aui is the same command, shorter: aui export orders.json
-`;
+import { asksHelp, commandHelp, HELP } from './help';
 
 /** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */
 const writtenInPlace = (value: string) => value.trimStart().startsWith('{');
@@ -211,7 +105,9 @@ const parse = <O extends ParseArgsOptionsConfig>(args: string[], options: O) =>
 /** Resolves the one data file a command takes. */
 function oneFile(command: string, positionals: string[]) {
 	if (positionals.length !== 1)
-		throw new Error(`${command} takes one data file.\n\n${HELP}`);
+		throw new Error(
+			`${command} takes one data file.\n\n${commandHelp(command)}`
+		);
 	return resolve(positionals[0]);
 }
 
@@ -362,7 +258,9 @@ async function reportCommand(args: string[]) {
 async function exprCommand(args: string[]) {
 	const { values, positionals } = parse(args, PAGE_FLAGS);
 	if (positionals.length !== 2)
-		throw new Error(`expr takes a data file and a formula.\n\n${HELP}`);
+		throw new Error(
+			`expr takes a data file and a formula.\n\n${commandHelp('expr')}`
+		);
 	const [file, formula] = positionals;
 	const path = resolve(file);
 	const options = pageOptions(values);
@@ -441,7 +339,7 @@ async function diffCommand(args: string[]) {
 		lang: { type: 'string' }
 	});
 	if (positionals.length < 2)
-		throw new Error(`diff takes two data files.\n\n${HELP}`);
+		throw new Error(`diff takes two data files.\n\n${commandHelp('diff')}`);
 	const language = values.lang ?? systemLanguage();
 	useLanguage(language);
 	const { text, warnings } = await diffFiles(
@@ -475,7 +373,7 @@ async function selectCommand(args: string[]) {
 	});
 	if (positionals.length !== 2)
 		throw new Error(
-			`select takes a data file and a JSONPath query.\n\n${HELP}`
+			`select takes a data file and a JSONPath query.\n\n${commandHelp('select')}`
 		);
 	const matches = await selectFile(resolve(positionals[0]), positionals[1], {
 		...readOptions(values),
@@ -500,7 +398,7 @@ async function searchCommand(args: string[]) {
 	});
 	if (positionals.length !== 2)
 		throw new Error(
-			`search takes a data file and what to look for.\n\n${HELP}`
+			`search takes a data file and what to look for.\n\n${commandHelp('search')}`
 		);
 	const [file, text] = positionals;
 	if (!text.trim()) throw new Error('search: nothing to look for.');
@@ -541,7 +439,11 @@ async function searchCommand(args: string[]) {
 		);
 }
 
-const printHelp = async () => void process.stdout.write(HELP);
+/** Prints the whole help, or with a command's name after it (`help report`), that command's part. */
+const printHelp = async ([command]: string[]) =>
+	void process.stdout.write(
+		(command === undefined ? undefined : commandHelp(command)) ?? HELP
+	);
 const printVersion = async () =>
 	void process.stdout.write(`arbitrary-ui ${version}\n`);
 
@@ -566,6 +468,8 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 async function main(argv: string[]) {
 	const [command = 'help', ...rest] = argv;
 	const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
+	const own = asksHelp(rest) ? commandHelp(command) : undefined;
+	if (own) return void process.stdout.write(own);
 	if (run) return run(rest);
 	throw new Error(`Unknown command "${command}".\n\n${HELP}`);
 }
