@@ -172,7 +172,7 @@ async function openLink(href: string): Promise<LinkOpened> {
 					const made = await askLink(href, true);
 					if ('opened' in made) return { made: true };
 					return {
-						error: 'reason' in made ? made.reason : "the file didn't open"
+						error: ('reason' in made && made.reason) || "the file didn't open"
 					};
 				}
 			: undefined
