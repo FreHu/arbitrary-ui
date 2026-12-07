@@ -866,7 +866,7 @@
 		if (range) dataEditors().of.data?.select(range.start, range.end);
 	}
 
-	/** Holds what the preview should bring into view: the value at the editor's cursor, or the match found. */
+	/** Holds what the preview should bring into view: the value a jump from the editor, outline or a link names, or the match found. */
 	let reveal = $state<Reveal>();
 	/** Brings `path` into view in the preview, again if it is already the one shown. */
 	const revealPath = (path: Path, occurrence?: number) => {

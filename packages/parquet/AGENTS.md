@@ -7,7 +7,7 @@
   - `src/infer/hyparquet-compressors.d.ts` types those files: the package types only its index. `codecs.ts` names it in a reference comment, so every program that reaches `codecs.ts` reads it. Named after `codecs.ts`, TypeScript would take it for that file's own declaration and skip it.
 - **The document is `{ columns, <file name>: rows }`** (`src/core.ts`). `columns` comes from the footer (`src/infer/summary.ts`), so it covers every row even when the rows are a part.
 - **Past `WHOLE_UP_TO` rows, only the first `sampleSize()` are read**, and the document says so (`inPart`). `FileFacts.whole` reads them all: the hosts' Read all, and every host with no page to show a part on.
-- **Distinct values come from dictionary pages** (`src/infer/dictionary.ts`), read with a small Thrift reader of our own: hyparquet exports neither its page-header reader nor its dictionaries.
+- **Distinct values come from dictionary pages** (`src/infer/dictionary.ts`), read with a small Thrift reader of our own. hyparquet exports `parquetHeader` and `readPage` from its column module, which could replace it.
   - A dictionary is read only where the footer says it holds every value of its column chunk: no data page fell back to PLAIN (`encoding_stats`). Without that record, only a dictionary under 64 KB is read.
   - Only text columns. Numbers get min and max from the footer's statistics.
   - Measured on 3M rows: 0.2 KB of dictionaries for a column of 4 values, 36 KB for 5,000; a column of unique values reads none.

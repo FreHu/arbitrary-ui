@@ -1,7 +1,8 @@
 // Reads a text column's distinct values from the dictionaries its writer kept, one per row group,
 // without decoding its rows. A dictionary sits at the start of the column's chunk in each row
 // group: a page header (Thrift's compact protocol, as Parquet writes it), then the values, PLAIN.
-// hyparquet reads these pages too, but exports neither its page-header reader nor its dictionaries.
+// hyparquet's own `parquetHeader` and `readPage`, exported from its column module, could read them
+// instead; not tried yet.
 import type {
 	ColumnMetaData,
 	CompressionCodec,
