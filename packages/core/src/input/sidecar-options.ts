@@ -6,8 +6,10 @@ import {
 	mergeAui,
 	readAui,
 	type AuiFile,
-	type AuiOptions
+	type AuiOptions,
+	type ReadAui
 } from '../infer/aui';
+import { jsonErrorAt } from '../infer/aui-edit';
 import { messageOf } from '../infer/guards';
 import { parseJson } from '../infer/json';
 import { schemaOptionsOf } from '../infer/schema/schema';
@@ -20,7 +22,20 @@ export interface FileProblem {
 	name: string;
 	/** Says what's wrong, in English. */
 	error: string;
+	/** Holds where the file stops reading as JSON, an offset into its text, when that is what's wrong. */
+	at?: number;
 }
+
+/** Lists what an aui file read says wrong as problems of `name`, with where it stops reading as JSON. */
+export const auiProblems = (
+	name: string,
+	read: Pick<ReadAui, 'errors' | 'invalidAt'>
+): FileProblem[] =>
+	read.errors.map((error) => ({
+		name,
+		error,
+		...(read.invalidAt !== undefined && { at: read.invalidAt })
+	}));
 
 /** Holds the aui files that apply to a document, nearest last. */
 export interface AuiLayers {
@@ -42,18 +57,15 @@ export function mergedAui(
 	ownName = 'data.aui.json'
 ): { file: AuiFile; problems: FileProblem[] } {
 	const problems: FileProblem[] = [];
-	const add = (name: string, errors: string[]) => {
-		for (const error of errors) problems.push({ name, error });
-	};
 	const folders = [...(layers.folders ?? [])].reverse().map((f) => {
 		const read = readAui(f.text, 'name');
-		add(f.path || FOLDER_AUI, read.errors);
+		problems.push(...auiProblems(f.path || FOLDER_AUI, read));
 		return read.file;
 	});
 	let own: AuiFile = {};
 	if (typeof layers.aui === 'string') {
 		const read = readAui(layers.aui);
-		add(ownName, read.errors);
+		problems.push(...auiProblems(ownName, read));
 		own = read.file;
 	} else if (layers.aui) own = layers.aui;
 	return {
@@ -112,9 +124,11 @@ export function documentOptions(layers: DocumentLayers): {
 		try {
 			parseJson(text);
 		} catch (e) {
+			const at = jsonErrorAt(text);
 			problems.push({
 				name,
-				error: `isn't JSON, so it was left out: ${messageOf(e)}`
+				error: `isn't JSON, so it was left out: ${messageOf(e)}`,
+				...(at !== undefined && { at })
 			});
 		}
 	};

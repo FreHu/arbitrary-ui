@@ -73,6 +73,21 @@ describe('documentOptions', () => {
 		);
 	});
 
+	it('says where a file stops reading as JSON, and no place for what is wrong inside', () => {
+		const read = documentOptions({
+			aui: '{\n  "a": { "label": "A" }\n  "b": 2\n}',
+			folders: [{ path: 'aui.json', text: '{ "total": { "nope": 1 } }' }],
+			schema: '{ "type": ',
+			language: 'en',
+			names: { data: 'orders.json' }
+		});
+		expect(read.problems.map(({ name, at }) => ({ name, at }))).toEqual([
+			{ name: 'aui.json', at: undefined },
+			{ name: 'orders.aui.json', at: 28 },
+			{ name: 'orders.schema.json', at: 10 }
+		]);
+	});
+
 	it('lays what the file states under its comments, and both under its schema', () => {
 		const schema = JSON.stringify({
 			type: 'object',

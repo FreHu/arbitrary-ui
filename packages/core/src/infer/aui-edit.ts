@@ -57,6 +57,16 @@ export function auiUneditable(
 }
 
 /**
+ * Finds where JSON(C) text stops reading as JSON: an offset into it, for a cursor to land on. None
+ * where it reads (comments and trailing commas allowed).
+ */
+export function jsonErrorAt(text: string): number | undefined {
+	const errors: ParseError[] = [];
+	parse(text, errors, { allowTrailingComma: true });
+	return errors[0]?.offset;
+}
+
+/**
  * Makes the edits in parsed options, as editAui does in their text: what the options will say once
  * the edits are saved. A key left with no options goes. Returns new options; `auiOptions` stays as
  * it was.

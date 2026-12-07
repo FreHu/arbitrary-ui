@@ -1,6 +1,7 @@
 import { setOwn } from './record';
 import { internalKey, isPlainObject, messageOf, order } from './guards';
 import { jsonString, parseJson, stringify } from './json';
+import { jsonErrorAt } from './aui-edit';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { fallbackChain, SOURCE } from '../i18n/index';
 import { Refusal, type Option } from './aui-option';
@@ -337,15 +338,19 @@ export function canonical(value: unknown): string {
  */
 function objectIn(
 	text: string
-): { object: Record<string, unknown> } | { errors: string[]; invalid?: true } {
+):
+	| { object: Record<string, unknown> }
+	| { errors: string[]; invalid?: true; invalidAt?: number } {
 	if (!text.trim()) return { errors: [] };
 	let raw: unknown;
 	try {
 		raw = parseJson(text);
 	} catch (e) {
+		const at = jsonErrorAt(text);
 		return {
 			errors: [messageOf(e)],
-			invalid: true
+			invalid: true,
+			...(at !== undefined && { invalidAt: at })
 		};
 	}
 	return isPlainObject(raw)
@@ -375,6 +380,8 @@ export interface ReadAui {
 	errors: string[];
 	/** The text isn't JSON at all, so callers can keep the last good options while it's being typed. */
 	invalid?: boolean;
+	/** Holds where `invalid` text stops reading as JSON: an offset into it. */
+	invalidAt?: number;
 }
 
 /**

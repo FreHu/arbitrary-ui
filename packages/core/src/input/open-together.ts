@@ -19,7 +19,12 @@ import {
 import { documentPath, sourceAt, type SourceHit } from './combined-source';
 import type { FolderAui } from './read-beside';
 import { isAuiFile, isFolderAui, sidecarNames } from './sidecar';
-import { mergedAui, type AuiLayers, type FileProblem } from './sidecar-options';
+import {
+	auiProblems,
+	mergedAui,
+	type AuiLayers,
+	type FileProblem
+} from './sidecar-options';
 
 /** Holds a file opened with others, and where it sits when the host knows. */
 export interface TogetherFile extends InputFile {
@@ -106,10 +111,7 @@ export function openTogether(
 	const problems = dedupe([
 		...c.problems,
 		...merged.problems,
-		...own.errors.map((error) => ({
-			name: c.auiName ?? sidecarNames(dataName).aui,
-			error
-		}))
+		...auiProblems(c.auiName ?? sidecarNames(dataName).aui, own)
 	]);
 	const rules =
 		sources.length > 1

@@ -30,6 +30,7 @@ import {
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
+import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
@@ -702,7 +703,7 @@ abstract class Panel {
 						open
 					)
 					.then((picked) =>
-						picked === open ? this.openBeside(m.files[0].name) : undefined
+						picked === open ? this.openBeside(m.files[0]) : undefined
 					)
 			);
 		}
@@ -715,19 +716,15 @@ abstract class Panel {
 	}
 
 	/**
-	 * Opens the file beside the data that `name` names (FileProblem.name), where it stops reading as
-	 * JSON when it does. A name found in none of besideFolders opens nothing.
+	 * Opens the file beside the data a problem names, where it stops reading as JSON when it does
+	 * (FileProblem.at). A name found in none of besideFolders opens nothing.
 	 */
-	private async openBeside(name: string) {
+	private async openBeside({ name, at: offset }: FileProblem) {
 		for (const dir of this.besideFolders()) {
 			const uri = vscode.Uri.joinPath(dir, name);
 			if (!(await exists(uri))) continue;
 			const doc = await vscode.workspace.openTextDocument(uri);
-			const why = auiUneditable(doc.getText());
-			const at =
-				why && 'parseErrorAt' in why
-					? doc.positionAt(why.parseErrorAt)
-					: undefined;
+			const at = offset === undefined ? undefined : doc.positionAt(offset);
 			await vscode.window.showTextDocument(
 				doc,
 				at && { selection: new vscode.Range(at, at) }

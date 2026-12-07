@@ -34,6 +34,7 @@ import {
 	type AuiFile,
 	type AuiOptions
 } from '../infer/aui';
+import { auiProblems, type FileProblem } from './sidecar-options';
 
 export interface InputFile {
 	name: string;
@@ -63,7 +64,7 @@ export interface Combined {
 	partRules?: RuleSource[][];
 	skipped: SkippedFile[];
 	/** Lists what the compared files' own aui files say wrong, by file; their entries that do are left out. */
-	problems: SkippedFile[];
+	problems: FileProblem[];
 	/**
 	 * Says which input file (its index) is where in `text`: under its `key`, or, keyless, the whole
 	 * text, as is. Maps a path in the combined document back to a file.
@@ -201,10 +202,7 @@ function withFolderAui(files: InputFile[], parts: PartsAui): PartsAui {
 	return {
 		file: mergeAui([read.file, parts.file ?? {}]),
 		rules: [...parts.rules, compareRulesOf(folder.name, read.file)],
-		problems: [
-			...parts.problems,
-			...read.errors.map((error) => ({ name: folder.name, error }))
-		]
+		problems: [...parts.problems, ...auiProblems(folder.name, read)]
 	};
 }
 
@@ -248,7 +246,7 @@ export function partsAui(
 	files: InputFile[],
 	sources: { index: number; key?: string }[]
 ): PartsAui {
-	const problems: SkippedFile[] = [];
+	const problems: FileProblem[] = [];
 	const rooted: AuiFile[] = [];
 	const rules: PartRule[] = [];
 	for (const { index, key } of sources) {
@@ -259,7 +257,7 @@ export function partsAui(
 		);
 		if (!own) continue;
 		const read = readAui(own.text);
-		for (const error of read.errors) problems.push({ name: own.name, error });
+		problems.push(...auiProblems(own.name, read));
 		let value: unknown;
 		const valueOf = () => {
 			try {
@@ -294,7 +292,7 @@ interface PartsAui {
 	file?: AuiFile;
 	/** Names each `compare` rule `file` holds by the file that sets it, a list per level (Combined.partRules). */
 	rules: RuleSource[][];
-	problems: SkippedFile[];
+	problems: FileProblem[];
 }
 
 /** Names an aui file whose `compare` rule applies to a comparison, and the pattern it applies at. */
@@ -324,7 +322,7 @@ interface PartRule {
  */
 function agreedRules(
 	rules: PartRule[],
-	problems: SkippedFile[]
+	problems: FileProblem[]
 ): { file?: AuiFile; applied: RuleSource[] } {
 	const byPattern = Map.groupBy(rules, (r) => r.pattern);
 	const out: AuiFile = {};
