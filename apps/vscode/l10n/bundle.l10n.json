@@ -1,5 +1,5 @@
 {
-	"Arbitrary UI: no JSON, YAML, CSV or log files to compare.": "Arbitrary UI: no JSON, YAML, CSV or log files to compare.",
+	"Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.": "Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.",
 	"Preview": "Preview",
 	"Preview {name}": "Preview {name}",
 	"Compare {title}": "Compare {title}",

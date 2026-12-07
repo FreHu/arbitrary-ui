@@ -1,5 +1,5 @@
 {
-	"Arbitrary UI: no JSON, YAML, CSV or log files to compare.": "Arbitrary UI: nie je čo porovnať, žiadne súbory JSON, YAML, CSV ani logy.",
+	"Arbitrary UI: none of these files opens in the preview, so there's nothing to compare.": "Arbitrary UI: žiadny z týchto súborov sa v náhľade neotvorí, nie je čo porovnať.",
 	"Preview": "Náhľad",
 	"Preview {name}": "Náhľad {name}",
 	"Compare {title}": "Porovnanie {title}",

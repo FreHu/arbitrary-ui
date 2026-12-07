@@ -428,7 +428,9 @@ function compare(
 	if (!files.some((u) => isDataFile(fileName(u)))) {
 		restored?.dispose();
 		vscode.window.showInformationMessage(
-			vscode.l10n.t('Arbitrary UI: no JSON, YAML, CSV or log files to compare.')
+			vscode.l10n.t(
+				"Arbitrary UI: none of these files opens in the preview, so there's nothing to compare."
+			)
 		);
 		return;
 	}
