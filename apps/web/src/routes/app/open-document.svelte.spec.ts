@@ -210,6 +210,21 @@ describe('what opens', () => {
 		expect(od.shown.text).toBe('{"meanwhile": true}');
 		expect(od.shown.exampleId).toBe('');
 	});
+
+	it('an example whose file can’t be read says why, not that the network failed', async () => {
+		const { od } = await start();
+		const orders = allExamples.find((e) => e.id === 'orders')!;
+		const before = od.shown;
+		await od.openExample({
+			...orders,
+			load: () => Promise.reject(new Error('Bad header.'))
+		});
+		expect(od.shown).toBe(before);
+		await expect
+			.poll(() => document.querySelector('.au-toast')?.textContent)
+			.toBe("Couldn't read the example: Bad header. Pick another example.");
+		document.querySelectorAll('.au-toast').forEach((t) => t.remove());
+	});
 });
 
 describe('saving the open file', () => {
