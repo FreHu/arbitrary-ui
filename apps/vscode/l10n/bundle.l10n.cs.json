@@ -29,7 +29,5 @@
 	"Free for personal use and for companies under 100 people and $1M revenue. Click to enter a license key.": "Zdarma pro osobní použití a pro firmy s méně než 100 lidmi a obratem do 1 milionu USD. Kliknutím zadáte licenční klíč.",
 	"Licensed to {licensee} until {date}.": "Licencováno pro {licensee} do {date}.",
 	"The license key for {licensee} expired on {date}. Click to enter this year's key.": "Licenční klíč pro {licensee} vypršel {date}. Kliknutím zadáte klíč na letošní rok.",
-	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Licenční klíč v nastavení neprošel ověřením. Kliknutím ho vložíte znovu, celý.",
-	"Arbitrary UI: skipped {name}: {why}": "Arbitrary UI: soubor {name} byl přeskočen: {why}",
-	"Details": "Podrobnosti"
+	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Licenční klíč v nastavení neprošel ověřením. Kliknutím ho vložíte znovu, celý."
 }

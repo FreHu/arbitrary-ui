@@ -70,16 +70,11 @@ export interface Combined {
 	 */
 	sources: { index: number; key?: string }[];
 }
-/** Records a file left out of a combined document because it isn't JSON, with the reason. */
-/** Names a file that couldn't be read, and why. */
+/** Names a file that couldn't be read or was left out of a combined document, and why. */
 export interface SkippedFile {
 	name: string;
-	/** Says why, as the reader or the library that read it put it. */
+	/** Says why, as the library that read it put it. */
 	error: string;
-	/** Marks `error` as said in the reader's words (a UnreadableFile's `why`): it follows the name as it is. */
-	plain?: true;
-	/** Keeps the library's own message behind a plain `error`, for whoever reports it. */
-	detail?: string;
 }
 
 const tokens = (s: string) => s.split(/([.\-_ ])/);

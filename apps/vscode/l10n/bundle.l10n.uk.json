@@ -29,7 +29,5 @@
 	"Free for personal use and for companies under 100 people and $1M revenue. Click to enter a license key.": "Безкоштовно для особистого використання та для компаній, де менше ніж 100 людей і оборот до 1 млн доларів США. Натисніть, щоб ввести ліцензійний ключ.",
 	"Licensed to {licensee} until {date}.": "Ліцензовано для {licensee} до {date}.",
 	"The license key for {licensee} expired on {date}. Click to enter this year's key.": "Термін дії ліцензійного ключа для {licensee} сплив {date}. Натисніть, щоб ввести ключ на цей рік.",
-	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Ліцензійний ключ у налаштуваннях не пройшов перевірку. Натисніть, щоб вставити його знову, повністю.",
-	"Arbitrary UI: skipped {name}: {why}": "Arbitrary UI: пропущено {name}: {why}",
-	"Details": "Подробиці"
+	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Ліцензійний ключ у налаштуваннях не пройшов перевірку. Натисніть, щоб вставити його знову, повністю."
 }

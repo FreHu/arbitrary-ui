@@ -541,41 +541,25 @@ abstract class Panel {
 
 	/** Says the shown file can't be read (deleted, renamed, locked): the preview is no longer current. */
 	protected sayUnreadable(uri: vscode.Uri, reason: string) {
-		const said = `${uri.toString()} ${reason}`;
+		this.sayCouldntRead(fileName(uri), reason, uri.toString());
+	}
+
+	/** Says why the shown file, read from its bytes in the preview, couldn't be read. */
+	private saySkipped(f: SkippedFile) {
+		this.sayCouldntRead(f.name, f.error, f.name);
+	}
+
+	/** Says `name` couldn't be read and why; not twice running for the same file (`id`) and reason. */
+	private sayCouldntRead(name: string, reason: string, id: string) {
+		const said = `${id} ${reason}`;
 		if (said === this.unreadable) return;
 		this.unreadable = said;
 		vscode.window.showWarningMessage(
 			vscode.l10n.t(
 				"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.",
-				{ name: fileName(uri), reason }
+				{ name, reason }
 			)
 		);
-	}
-
-	/**
-	 * Says why the shown file, read from its bytes in the preview, couldn't be read: in the reader's
-	 * words where the reader gave them, with Details for the library's own message; not twice running.
-	 */
-	private async saySkipped(f: SkippedFile) {
-		const said = `${f.name} ${f.error}`;
-		if (said === this.unreadable) return;
-		this.unreadable = said;
-		const text = f.plain
-			? vscode.l10n.t('Arbitrary UI: skipped {name}: {why}', {
-					name: f.name,
-					why: f.error
-				})
-			: vscode.l10n.t(
-					"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.",
-					{ name: f.name, reason: f.error }
-				);
-		const details = vscode.l10n.t('Details');
-		const picked = await vscode.window.showWarningMessage(
-			text,
-			...(f.detail ? [details] : [])
-		);
-		if (picked === details && f.detail)
-			await vscode.window.showWarningMessage(f.detail, { modal: true });
 	}
 
 	private readonly context: vscode.ExtensionContext;
@@ -685,7 +669,7 @@ abstract class Panel {
 			inBackground(this.readBeside(m.id, m.path));
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
-		else if (m.type === 'unreadable') inBackground(this.saySkipped(m.file));
+		else if (m.type === 'unreadable') this.saySkipped(m.file);
 		else if (m.type === 'keep') {
 			const values = { ...keptOf(this.context), [m.key]: m.value };
 			inBackground(this.context.globalState.update(KEPT_STATE, values));
