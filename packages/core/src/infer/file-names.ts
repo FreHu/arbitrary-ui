@@ -48,6 +48,13 @@ const KIND_OF = new Map(FILES.map(([ext, kind]) => [ext, kind]));
 export const readerKindOf = (name: string): ReaderKind | undefined =>
 	KIND_OF.get(extensionOf(name));
 
+/** Lists extensions a writer saves as XML or as CSV: JMeter's `.jtl` is CSV unless configured as XML. */
+const XML_OR_CSV = new Set(['jtl']);
+
+/** Tells whether a name's file may be XML or CSV, so its text decides which reader it goes to. */
+export const isXmlOrCsvName = (name: string) =>
+	XML_OR_CSV.has(extensionOf(name));
+
 /** Tells whether a name says its file holds data the app reads by itself (a plugin's file types aren't counted). */
 export const isDataName = (name: string) => KIND_OF.has(extensionOf(name));
 

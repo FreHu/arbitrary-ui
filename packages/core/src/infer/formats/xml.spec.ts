@@ -306,6 +306,20 @@ describe('parseResponse', () => {
 		expect(parseResponse('<feed/>', 'news.atom').xml).toBe(true);
 	});
 
+	it('reads a JMeter .jtl as XML or CSV, whichever it is written as', () => {
+		const xml = parseResponse(
+			'<?xml version="1.0"?><testResults><httpSample t="12" lb="home"/></testResults>',
+			'run.jtl'
+		);
+		expect(xml.xml).toBe(true);
+		const csv = parseResponse(
+			'timeStamp,elapsed,label,success\n1551783627191,12,home,true\n1551783627300,40,cart,false\n',
+			'run.jtl'
+		);
+		expect(csv.xml).toBeUndefined();
+		expect(csv.value).toHaveLength(2);
+	});
+
 	it('reads XML by its declaration, whatever the name', () => {
 		expect(parseResponse(RSS).xml).toBe(true);
 		expect(parseResponse(RSS, 'feed').xml).toBe(true);

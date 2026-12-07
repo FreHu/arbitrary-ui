@@ -24,7 +24,7 @@ import { columnKey } from './shape';
 import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
-import { isDataName, readerKindOf } from './file-names';
+import { isDataName, isXmlOrCsvName, readerKindOf } from './file-names';
 import { complexityOf, TooComplexError } from './formats/too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
 import { readToml, tomlComments } from './formats/toml';
@@ -172,7 +172,9 @@ function parseAny(
 	name: string | undefined,
 	options: ReadOptions
 ): Parsed {
-	const kind = name ? readerKindOf(name) : undefined;
+	let kind = name ? readerKindOf(name) : undefined;
+	if (kind === 'xml' && name && isXmlOrCsvName(name) && !looksXml(text))
+		kind = 'delimited';
 	if (kind === 'markdown') return readMarkdown(text, options);
 	if (kind === 'xml') return readXml(text);
 	// TOML by its file's name alone: `a = 1` reads as text otherwise. Its errors are TOML's own; its
