@@ -33,6 +33,7 @@ import {
 import { currencyOf } from '@arbitrary-ui/core/infer/values/money';
 import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnModel } from './column-model.svelte';
+import { sameWhileEqual } from '../../document/view-choices.svelte';
 import { flaggedCount, pivotDiffs, type Comparison } from './comparison';
 import type { RenderSettings } from '../context';
 import { ColumnFilters } from './filters.svelte';
@@ -548,19 +549,34 @@ export class RowView {
 		];
 	});
 
+	/**
+	 * Holds what the sort needs to know of each sort key, the same value while it says the same: a
+	 * choice elsewhere (grouping) makes the options anew, and the rows shouldn't be sorted again for it.
+	 */
+	readonly #sortPlan = $derived.by(
+		sameWhileEqual(() =>
+			this.sortKeys.map(({ column, dir }) => ({
+				column,
+				dir,
+				mixed: this.mixedMoney(column),
+				title: this.#host.columns.columnOptions.get(column)?.title
+			}))
+		)
+	);
+
 	readonly sorted = $derived.by(() => {
-		const keys = this.sortKeys;
+		const keys = this.#sortPlan;
 		// The sort is stable: sorting by the last column first leaves each earlier one's ties in its order.
 		if (keys.length)
 			return keys.reduceRight(
-				(rows, { column, dir }) =>
+				(rows, { column, dir, mixed, title }) =>
 					sortRows(
 						rows,
 						column,
 						dir,
-						this.mixedMoney(column) ? (r) => currencyOf(r.cells) : undefined,
+						mixed ? (r) => currencyOf(r.cells) : undefined,
 						this.#host.settings.format.locale,
-						this.#host.columns.columnOptions.get(column)?.title
+						title
 					),
 				this.filtered
 			);
