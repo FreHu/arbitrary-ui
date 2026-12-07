@@ -67,17 +67,54 @@ export interface Measured {
 	shared: Record<string, unknown>;
 }
 
+/** Holds what the rows on show share, and each column's split by currency, once per inputs. */
+interface Splits {
+	shared: Record<string, unknown>;
+	byColumn: Map<
+		ColumnKey,
+		{ currency: string; shared: Record<string, unknown> }[] | undefined
+	>;
+}
+
+/**
+ * Remembers the splits per inputs: the number columns and the measures list the same columns, and
+ * each split goes over every row on show.
+ */
+const splitsMade = new WeakMap<GroupChartInputs, Splits>();
+
+function currencySplits(i: GroupChartInputs): Splits {
+	let s = splitsMade.get(i);
+	if (!s) {
+		s = { shared: commonFields(i.filtered), byColumn: new Map() };
+		splitsMade.set(i, s);
+	}
+	return s;
+}
+
+/** Splits column `c`'s rows on show by currency where it holds several, each part with its shared fields. */
+function splitOf(i: GroupChartInputs, c: ColumnKey) {
+	const s = currencySplits(i);
+	if (!s.byColumn.has(c))
+		s.byColumn.set(
+			c,
+			i.mixedMoney(c)
+				? byCurrency(i.filtered, c, i.optionsOf(c)).map((p) => ({
+						currency: p.currency,
+						shared: p.currency ? commonFields(p.rows) : s.shared
+					}))
+				: undefined
+		);
+	return { shared: s.shared, parts: s.byColumn.get(c) };
+}
+
 /** Lists a column as a measure, or one per currency where its amounts are in several. */
 function measuredOf(
 	i: GroupChartInputs,
 	c: ColumnKey,
 	label: (column: string) => string
 ): Measured[] {
-	const shared = commonFields(i.filtered);
+	const { shared, parts } = splitOf(i, c);
 	const plain = i.labelOf(c);
-	const parts = i.mixedMoney(c)
-		? byCurrency(i.filtered, c, i.optionsOf(c))
-		: undefined;
 	if (!parts) return [{ key: c, label: label(plain), column: c, shared }];
 	return parts.map((p): Measured =>
 		p.currency
@@ -89,7 +126,7 @@ function measuredOf(
 					}),
 					column: c,
 					currency: p.currency,
-					shared: commonFields(p.rows)
+					shared: p.shared
 				}
 			: { key: c, label: label(plain), column: c, shared }
 	);
@@ -122,7 +159,7 @@ export function measuresOf(
 			key: GROUP_COUNT,
 			label: t('aggregate.count'),
 			column: GROUP_COUNT,
-			shared: commonFields(i.filtered)
+			shared: currencySplits(i).shared
 		},
 		...i.columns
 			.filter(
