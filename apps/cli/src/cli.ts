@@ -10,7 +10,7 @@ import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import { formulaTrialOf, reportOf } from '@arbitrary-ui/viewer/report';
 import { withFormulaFlags } from './formula-flags';
 import type { Brand } from '@arbitrary-ui/viewer/types';
-import { auiSchema, runtime } from 'virtual:cli-assets';
+import { auiSchema, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
 import { exportFile, type ExportOptions } from './export-file';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
@@ -21,7 +21,6 @@ import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { pageReport } from './page-file';
-import pkg from '../package.json' with { type: 'json' };
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
@@ -543,7 +542,7 @@ async function searchCommand(args: string[]) {
 
 const printHelp = async () => void process.stdout.write(HELP);
 const printVersion = async () =>
-	void process.stdout.write(`arbitrary-ui ${pkg.version}\n`);
+	void process.stdout.write(`arbitrary-ui ${version}\n`);
 
 const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	export: exportCommand,

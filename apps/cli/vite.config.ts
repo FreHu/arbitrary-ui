@@ -1,19 +1,43 @@
 // Builds the command into build/cli.mjs: Node, one file, the workspace packages bundled in (they
 // ship as TypeScript source, and core's runes modules need Svelte's compiler). The export
 // renderer (`npm run build:export`) and the options schema go in as text, as they are at build.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { auiSchemaJson } from '../../scripts/aui-schema.ts';
 import { appPlugins, nodeBundle } from '../../scripts/vite-common.ts';
 import { RUNTIME_FILES } from '../web/src/export/runtime-files.ts';
+import pkg from './package.json' with { type: 'json' };
+import { buildVersion, type Checkout } from './src/build-version.ts';
 
 const RUNTIME_DIR = join(import.meta.dirname, '..', 'web', 'static', 'export');
 const ID = 'virtual:cli-assets';
 
+/** Asks git what is being built: the commit, its release tag, whether tracked files changed. */
+function checkout(): Checkout {
+	const git = (...args: string[]) => {
+		try {
+			return execFileSync('git', args, {
+				cwd: import.meta.dirname,
+				encoding: 'utf8',
+				stdio: ['ignore', 'pipe', 'ignore']
+			}).trim();
+		} catch {
+			return null;
+		}
+	};
+	return {
+		commit: git('rev-parse', '--short', 'HEAD'),
+		tag: git('describe', '--tags', '--exact-match', 'HEAD'),
+		dirty: !!git('status', '--porcelain', '--untracked-files=no')
+	};
+}
+
 /**
- * Provides `virtual:cli-assets`: the renderer an exported page inlines, and the options schema. The
- * renderer's own notices and SBOM go beside the command's, since its packages ship in it too.
+ * Provides `virtual:cli-assets`: the renderer an exported page inlines, the options schema, and the
+ * version `--version` prints (buildVersion). The renderer's own notices and SBOM go beside the
+ * command's, since its packages ship in it too.
  */
 const cliAssets: Plugin = {
 	name: 'cli-assets',
@@ -31,7 +55,8 @@ const cliAssets: Plugin = {
 			css: file(RUNTIME_FILES.css)
 		};
 		return `export const runtime = ${JSON.stringify(runtime)};
-export const auiSchema = ${JSON.stringify(await auiSchemaJson())};`;
+export const auiSchema = ${JSON.stringify(await auiSchemaJson())};
+export const version = ${JSON.stringify(buildVersion(pkg.version, checkout()))};`;
 	},
 	generateBundle() {
 		for (const f of ['THIRD-PARTY-NOTICES.txt', 'sbom.cdx.json'])
