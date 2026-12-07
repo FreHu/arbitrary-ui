@@ -584,11 +584,7 @@
 	}
 
 	/** Tells whether the header has its formula row: while it's open on a column the header shows, where the rows are the data's items. */
-	const formulaRow = $derived(
-		groupable
-			&& menus.formulas.open
-			&& cm.columns.some((c) => !cm.isDetail(c) && cm.isFormula(c))
-	);
+	const formulaRow = $derived(groupable && menus.formulas.showing);
 	/** Measures the names' row, which the formula row sticks under. */
 	let namesHeight = $state(0);
 

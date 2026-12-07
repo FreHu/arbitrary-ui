@@ -163,6 +163,11 @@ export class TableMenus {
 
 	/** Holds the formulas being written in the header's formula row. */
 	readonly formulas: FormulaEditing;
+
+	/** Tells whether the table takes formulas: only where its rows are the data's items. */
+	get formulable(): boolean {
+		return this.#host.groupable();
+	}
 	/** Holds the viewer's side panel, which this table shows its columns and settings in. */
 	readonly #panel: SidePanel;
 
@@ -309,8 +314,7 @@ export class TableMenus {
 				summarizing: h.summarizing(),
 				toggleSummarizing: h.toggleSummarizing,
 				maximized: h.maximized(),
-				setMaximized: h.setMaximized,
-				formula: h.groupable() ? () => this.#openFormula() : undefined
+				setMaximized: h.setMaximized
 			});
 		if (menu.copyAs) return h.copyAsItems();
 		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.

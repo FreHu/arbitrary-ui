@@ -52,11 +52,12 @@ Among cards, a column's settings offer **Show label**. Off, the column's value t
 
 Large tables are split into pages.
 
-**New column** in a column's right-click menu lists what the column can add: its nested fields, and formulas to start from, such as a text's first word or a date's year. **Add a column with a formula…** in the table's **…** menu starts from nothing.
+**New column** in a column's right-click menu lists what the column can add: its nested fields, and formulas to start from, such as a text's first word or a date's year. **Formulas** in the toolbar opens the formula row under the column names, on a new column when the table has no computed one. A computed column's mark on its heading, its menu's **Edit the formula…** and a chip open the row on that column.
 
-A computed column's mark on its heading, its menu's **Edit the formula…** and a chip open the formula row under the column names. It runs across the table, sticks with the names, and shows that column as `name = formula`. Both are fields:
+The row runs across the table, sticks with the names, and shows one column as `name = formula`:
 
-- The name renames the column.
+- **+** adds a column with a formula.
+- The name renames the column. Its list switches to another computed column.
 - The formula suggests the table's fields and the functions that fit as you type, and says what's wrong, with a fix where it knows one.
 - The column follows as you type. Enter or leaving a field keeps it; Esc puts back what was there.
 - The column's menu removes it.

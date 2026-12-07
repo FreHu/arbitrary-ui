@@ -293,10 +293,12 @@
 		return undefined;
 	}
 
-	// Under the word it completes, in the top layer, so a panel's scroll box doesn't cut the list
-	// off; kept inside the window.
+	// Under the word it completes, and under what's wrong when that shows, so the list doesn't cover
+	// it; in the top layer, so a panel's scroll box doesn't cut the list off; kept inside the window.
 	$effect(() => {
 		if (!list || !box || !offered) return;
+		// What's wrong coming or going moves the list.
+		void problem;
 		const r = box.getBoundingClientRect();
 		const at = placeBox(offered.from);
 		const width = Math.max(list.offsetWidth, 200);
@@ -304,9 +306,14 @@
 			0,
 			Math.min(at?.left ?? r.left, innerWidth - width - 8)
 		);
+		const said = box.closest('.formula-input')?.querySelector('.problem');
+		const bottom = Math.max(
+			at?.bottom ?? r.bottom,
+			said?.getBoundingClientRect().bottom ?? 0
+		);
 		Object.assign(list.style, {
 			left: `${left}px`,
-			top: `${(at?.bottom ?? r.bottom) + 2}px`
+			top: `${bottom + 2}px`
 		});
 		if (!list.matches(':popover-open')) list.showPopover();
 	});
@@ -370,7 +377,7 @@
 		<ul
 			bind:this={list}
 			id="{id}-list"
-			class="suggestions"
+			class="suggestions listbox"
 			role="listbox"
 			aria-label={t('formula.suggestions')}
 			popover="manual"
@@ -382,7 +389,7 @@
 					id="{id}-{i}"
 					role="option"
 					aria-selected={i === active}
-					class={item.kind}
+					class="kind-{item.kind}"
 					onclick={() => inBackground(take(item))}
 				>
 					<span class="label">{item.label}</span>
@@ -457,38 +464,19 @@
 			color: var(--color-bad);
 		}
 		.suggestions {
-			position: fixed;
 			min-width: 12rem;
-			inset: auto;
-			margin: 0;
-			padding: 0.25rem;
-			max-height: 16rem;
-			overflow-y: auto;
-			border: 1px solid var(--color-line);
-			border-radius: var(--radius-md);
-			background-color: var(--color-surface);
-			box-shadow: var(--shadow-md);
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			list-style: none;
 		}
 		li {
 			display: flex;
 			gap: 1rem;
 			justify-content: space-between;
-			padding: 0.125rem 0.5rem;
-			border-radius: var(--radius-sm);
-			cursor: pointer;
-			&[aria-selected='true'] {
-				background-color: var(--color-accent-soft);
-				color: var(--color-accent);
-			}
 		}
 		.label {
 			font-family: var(--font-mono);
 			font-variant-ligatures: none;
 		}
-		.function .label {
+		/* Prefixed: a kind's name (`field`) would take the box's own classes. */
+		.kind-function .label {
 			color: var(--color-accent);
 		}
 		.detail {

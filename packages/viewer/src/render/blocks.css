@@ -12,6 +12,33 @@
 		box-shadow: var(--shadow-lg);
 	}
 
+	/* A list of options under a field, in the top layer (popover), placed by its component: a
+	   combobox's suggestions. The option the keys are on is marked by aria-selected. */
+	.listbox {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		padding: 0.25rem;
+		max-height: 16rem;
+		overflow-y: auto;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-md);
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		list-style: none;
+		& > [role='option'] {
+			padding: 0.125rem 0.5rem;
+			border-radius: var(--radius-sm);
+			cursor: pointer;
+			&[aria-selected='true'] {
+				background-color: var(--color-accent-soft);
+				color: var(--color-accent);
+			}
+		}
+	}
+
 	/* A dialog opened with showModal(): in the top layer, over a dimmed page. Its width and padding are its own. */
 	.modal {
 		margin: auto;

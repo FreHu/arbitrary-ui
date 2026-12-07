@@ -35,6 +35,20 @@ export class FormulaEditing {
 		this.#cm = cm;
 	}
 
+	/** Lists the computed columns the header shows, in their order. */
+	readonly names = $derived.by(() => {
+		const cm = this.#cm;
+		return cm.columns.filter((c) => !cm.isDetail(c) && cm.isFormula(c));
+	});
+
+	/**
+	 * Tells whether the formula row shows: open, with a computed column the header shows. A column
+	 * dropped or hidden while it's open takes the row with it.
+	 */
+	get showing(): boolean {
+		return this.open && this.names.length > 0;
+	}
+
 	/** Picks the column the formula row shows among the computed columns `names` the header has. */
 	shownOf<K extends string>(names: readonly K[]): K | undefined {
 		return names.find((n) => n === this.active) ?? names[0];
@@ -89,6 +103,20 @@ export class FormulaEditing {
 		this.focusing = { name };
 	}
 
+	/**
+	 * Opens the formula row on the column it showed last, else the first computed column, else a new
+	 * column; closes it while open. `from` is in the table, whose mark gets the keys on closing.
+	 */
+	toggle(from?: Element) {
+		if (this.showing) {
+			this.close(from);
+			return;
+		}
+		const name = this.shownOf(this.names);
+		if (name === undefined) this.add();
+		else this.focus(name);
+	}
+
 	/** Leaves cards for rows, where the header and its formula row show. */
 	#revealAll() {
 		if (this.#cm.cards) this.#cm.setCards(false);
@@ -126,7 +154,9 @@ export class FormulaEditing {
 	 * column it showed, found in the table `from` is in.
 	 */
 	close(from?: Element, name = this.active) {
-		const table = from?.closest('table');
+		const table =
+			from?.closest('table')
+			?? from?.closest('.au-table-block')?.querySelector('table');
 		this.revert();
 		this.open = false;
 		if (!table || name === undefined) return;

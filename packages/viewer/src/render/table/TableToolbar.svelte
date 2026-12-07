@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Shows the line of tools above a table: the host's own, search, columns, rows or cards, the …
+	// Shows the line of tools above a table: the host's own, search, columns, formulas, rows or cards, the …
 	// menu, the pager when it sits here, a comparison's and a tree's controls, the filters as chips,
 	// and a note on what the table shows. A small table at the top of a document keeps only the way
 	// to cards and code (`full` unset).
@@ -12,6 +12,7 @@
 	import IconEllipsis from '~icons/lucide/ellipsis';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import IconSearch from '~icons/lucide/search';
+	import IconSquareFunction from '~icons/lucide/square-function';
 	import IconX from '~icons/lucide/x';
 	import type { ColumnModel } from './column-model.svelte';
 	import { countFormatter } from '../context';
@@ -245,6 +246,18 @@
 							{fmtCount(cm.hiddenCount)}
 						</span>
 					{/if}
+				</button>
+			{/if}
+			{#if menus.formulable}
+				<button
+					class="{ICON_BUTTON} tool formulas"
+					class:on={menus.formulas.showing}
+					aria-pressed={menus.formulas.showing}
+					aria-label={t('formula.toolbarButton')}
+					use:tooltip={t('formula.toolbarTitle')}
+					onclick={(e) => menus.formulas.toggle(e.currentTarget)}
+				>
+					<IconSquareFunction aria-hidden="true" />
 				</button>
 			{/if}
 			{#if hasModes}{@render modes()}{/if}

@@ -6,6 +6,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconX from '~icons/lucide/x';
 	import { tooltip } from '../tooltip';
+	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import type { ColumnModel } from './column-model.svelte';
 	import type { FormulaEditing } from './formula-editing.svelte';
 	import FormulaCell from './FormulaCell.svelte';
@@ -28,10 +29,7 @@
 		locale?: string;
 	} = $props();
 
-	/** Lists the computed columns the header shows, in their order. */
-	const names = $derived(
-		cm.columns.filter((c) => !cm.isDetail(c) && cm.isFormula(c))
-	);
+	const names = $derived(formulas.names);
 	const shown = $derived(formulas.shownOf(names));
 </script>
 
@@ -45,6 +43,8 @@
 				{#key shown}
 					<FormulaName
 						name={shown}
+						{names}
+						labelOf={(c) => cm.labelOf(c as ColumnKey)}
 						{formulas}
 					/>
 					<span
@@ -87,6 +87,7 @@
 			display: flex;
 			box-sizing: border-box;
 			align-items: start;
+			/* Each control a line high: the name's box, New, = and the formula's first line line up. */
 			gap: 0.5rem;
 			padding-inline: 0.75rem;
 		}

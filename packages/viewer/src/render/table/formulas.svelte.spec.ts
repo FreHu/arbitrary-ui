@@ -159,12 +159,11 @@ async function typeOver(name: string, text: string) {
 	await userEvent.keyboard(text);
 }
 
-/** Adds a column with a formula from the table's More menu. */
+/** Adds a column with a formula by the toolbar's Formulas button: the table has no computed column yet. */
 async function addColumn() {
 	await page
-		.getByRole('button', { name: t('table.more'), exact: true })
+		.getByRole('button', { name: t('formula.toolbarButton'), exact: true })
 		.click();
-	await page.getByRole('menu').getByText(t('formula.addColumn')).click();
 }
 
 describe('the formula row', () => {
@@ -201,9 +200,9 @@ describe('the formula row', () => {
 		await expect.element(fieldOf('Total')).toHaveValue('price * qty');
 		const row = table().querySelector('.au-formula-row')!;
 		await expect
-			.element(page.getByRole('textbox', { name: t('formula.nameLabel') }))
+			.element(page.getByRole('combobox', { name: t('formula.nameLabel') }))
 			.toHaveValue('total');
-		expect(row.textContent?.trim()).toMatch(/^= price \* qty/);
+		expect(row.textContent?.trim()).toMatch(/= price \* qty/);
 		expect(row.querySelectorAll('td')).toHaveLength(1);
 	});
 
@@ -215,6 +214,22 @@ describe('the formula row', () => {
 		await page.getByRole('menuitem', { name: t('formula.editColumn') }).click();
 		await expect.element(fieldOf('Double')).toHaveFocus();
 		await expect.element(fieldOf('Double')).toHaveValue('qty * 2');
+	});
+
+	it('switches to another computed column from the list by its name, and New adds one', async () => {
+		await showOrders({ total: 'price * qty', double: 'qty * 2' });
+		await openFormula('Total');
+		const name = page.getByRole('combobox', { name: t('formula.nameLabel') });
+		await name.click();
+		await userEvent.keyboard('{ArrowDown}');
+		await page.getByRole('option', { name: 'Double' }).click();
+		await expect.element(fieldOf('Double')).toHaveFocus();
+		await expect.element(fieldOf('Double')).toHaveValue('qty * 2');
+		await page
+			.getByRole('button', { name: t('formula.newColumn'), exact: true })
+			.click();
+		await expect.element(name).toHaveFocus();
+		await expect.element(name).toHaveValue('New column 1');
 	});
 
 	it('works the column out as the formula is typed, and Enter keeps it', async () => {
@@ -257,7 +272,7 @@ describe('the formula row', () => {
 		const edits = await showOrders(undefined, many);
 		await addColumn();
 		// The row's name field, "New column 1" selected for typing over.
-		const name = page.getByRole('textbox', { name: t('formula.nameLabel') });
+		const name = page.getByRole('combobox', { name: t('formula.nameLabel') });
 		await expect.element(name).toHaveFocus();
 		await expect.element(name).toHaveValue('New column 1');
 		await userEvent.keyboard('Doubled{Enter}');
@@ -292,7 +307,7 @@ describe('the formula row', () => {
 	it('renames a computed column in the formula row: the formula’s name', async () => {
 		const edits = await showOrders({ total: 'price * qty' });
 		await openFormula('Total');
-		const name = page.getByRole('textbox', { name: t('formula.nameLabel') });
+		const name = page.getByRole('combobox', { name: t('formula.nameLabel') });
 		await expect.element(name).toHaveValue('total');
 		await name.click();
 		await userEvent.keyboard('{Control>}a{/Control}Amount{Enter}');
@@ -307,7 +322,7 @@ describe('the formula row', () => {
 	it('says so where another column has the name', async () => {
 		await showOrders({ total: 'price * qty' });
 		await openFormula('Total');
-		const name = page.getByRole('textbox', { name: t('formula.nameLabel') });
+		const name = page.getByRole('combobox', { name: t('formula.nameLabel') });
 		await name.click();
 		await userEvent.keyboard('{Control>}a{/Control}price{Enter}');
 		await expect

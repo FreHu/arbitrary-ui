@@ -230,7 +230,7 @@ export function columnMenuItems(o: {
 	};
 	code?: () => void;
 	toolbar: boolean;
-	/** Opens the formula box on a new column; unset where the table has no items of the data. Here only without a toolbar. */
+	/** Adds a column with a formula; unset where the table has no items of the data. Here only without a toolbar, which has its own button. */
 	formula?: () => void;
 	rows: Parameters<typeof rowsItem>[0];
 	columns: () => MenuItem[];
@@ -343,8 +343,6 @@ export function moreItems(
 		toggleSummarizing: () => void;
 		maximized: boolean;
 		setMaximized: (on: boolean) => void;
-		/** Opens the formula box on a new column; unset where the table has no items of the data. */
-		formula?: () => void;
 	}
 ): MenuItem[] {
 	// Each item has the check slot, Select items' alone ever marked: their icons line up.
@@ -377,7 +375,6 @@ export function moreItems(
 				]
 			: []),
 		...code,
-		...(o.formula ? [formulaItem(o.formula)] : []),
 		{
 			label: o.maximized ? t('table.restoreSize') : t('common.maximize'),
 			icon: o.maximized ? IconMinimize : IconMaximize,
@@ -388,7 +385,7 @@ export function moreItems(
 	];
 }
 
-/** Builds the item that opens the formula box on a new column. */
+/** Builds the item that adds a column with a formula. */
 const formulaItem = (open: () => void): MenuItem => ({
 	label: t('formula.addColumn'),
 	icon: IconSquareFunction,

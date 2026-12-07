@@ -471,8 +471,12 @@ export class ColumnModel {
 		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
 	);
 
+	/** Remembers the column each computed column last sat after, for when its formula stops running. */
+	#placedAfter: Record<string, string> = {};
+
 	// A computed column beside the first column its formula reads: a list's total beside the list. One
-	// that can't run reads nothing: last, or a new one beside the column it was started from.
+	// that can't run reads nothing: where it last sat, a new one beside the column it was started
+	// from, else last.
 	readonly allColumns = $derived.by(() => {
 		if (!this.computed) return this.#withConversions;
 		const out = placeComputed(
@@ -481,15 +485,24 @@ export class ColumnModel {
 			this.computed.reads
 		);
 		const draft = this.formulaDraft;
+		const placed = this.#placedAfter;
 		for (const name of this.brokenFormulas) {
 			const c = columnKey(name);
-			const after =
-				draft?.name === name && draft.after !== undefined
-					? out.indexOf(draft.after)
-					: -1;
+			// Where it last ran, so a formula half typed stays put; a new one beside its start.
+			const anchor =
+				placed[name] ?? (draft?.name === name ? draft.after : undefined);
+			const after = anchor === undefined ? -1 : out.indexOf(columnKey(anchor));
 			if (after < 0) out.push(c);
 			else out.splice(after + 1, 0, c);
 		}
+		const next: Record<string, string> = {};
+		for (const c of this.computed.columns) {
+			const at = out.indexOf(c);
+			if (at > 0) next[c] = out[at - 1];
+		}
+		for (const name of this.brokenFormulas)
+			if (placed[name] !== undefined) next[name] = placed[name];
+		this.#placedAfter = next;
 		return out;
 	});
 
@@ -628,6 +641,8 @@ export class ColumnModel {
 
 	pinSide = (c: ColumnKey): PinSide | undefined => {
 		if (this.isDetail(c)) return undefined;
+		// The formula being written sticks at the end, in view while it's typed; back in its place once kept.
+		if (this.formulaDraft?.name === c) return 'end';
 		// Unpinned by the reader: the pivot's key column too.
 		if (this.#chosen(c, 'pinned') === null) return undefined;
 		const p =

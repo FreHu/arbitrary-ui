@@ -337,8 +337,8 @@ export class RowView {
 		this.#search.halt();
 	}
 
-	/** Lists what went wrong with the table's formulas, worded for the chips above it, each with its column's name. */
-	readonly formulaProblems = $derived.by(
+	/** Lists what went wrong with the table's formulas, worded, each with its column's name: the one being written too. */
+	readonly allFormulaProblems = $derived.by(
 		(): { text: string; name: string }[] => {
 			const cm = this.#host.columns;
 			const worded = (p: FormulaProblem) => ({
@@ -352,13 +352,20 @@ export class RowView {
 					...p,
 					text: p.text && t('formula.inFirstFile', { problem: p.text })
 				}));
-			// The formula being written says what's wrong in its own field.
-			const draft = cm.formulaDraft?.name;
 			return [...(cm.computed?.problems ?? []).map(worded), ...before].filter(
-				(p) => p.text && p.name !== draft
+				(p) => p.text
 			);
 		}
 	);
+
+	/**
+	 * Lists what went wrong with the table's formulas for the chips above it: not the one being written,
+	 * which says what's wrong in its own field.
+	 */
+	readonly formulaProblems = $derived.by(() => {
+		const draft = this.#host.columns.formulaDraft?.name;
+		return this.allFormulaProblems.filter((p) => p.name !== draft);
+	});
 
 	/** Holds the rows matching the search, the filters and the differences toggle. */
 	readonly filtered = $derived.by(() =>

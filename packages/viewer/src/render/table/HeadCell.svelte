@@ -74,7 +74,7 @@
 	/** Says what's wrong with the column's formula where it can't run. */
 	const broken = $derived(
 		cm.brokenFormulas.has(c)
-			? rv.formulaProblems.find((p) => p.name === c)?.text
+			? rv.allFormulaProblems.find((p) => p.name === c)?.text
 			: undefined
 	);
 </script>
@@ -91,6 +91,7 @@
 	class="au-th head-cell {pa.class}"
 	class:au-picked-column={sel.columns.has(c)}
 	class:au-th-num={cm.numeric[i]}
+	class:au-formula-invalid={!!broken}
 	dir={cm.numeric[i] ? undefined : 'auto'}
 	aria-sort={rv.activeSort?.column === c
 		? ARIA_SORT[rv.activeSort.dir]
@@ -128,7 +129,9 @@
 				<button
 					class="au-formula-open formula-open"
 					aria-label={t('formula.editColumn')}
-					use:tooltip={derivedNote(c)}
+					use:tooltip={t('formula.markTitle', {
+						formula: cm.compute?.[c] ?? ''
+					})}
 					onclick={() => menus.formulas.focus(c)}
 				>
 					<IconCalculator
@@ -293,6 +296,10 @@
 			top: calc(6.5px - 0.5cap);
 			margin-inline-end: 0.375rem;
 			font: inherit;
+		}
+		/* A formula that can't run: its name in the color of what's wrong, over its empty cells. */
+		.au-formula-invalid {
+			color: var(--color-bad-ink);
 		}
 		.formula-open {
 			/* WCAG 2.5.8's least target, beside the sort button; taken back from the heading's padding above and below. */

@@ -563,6 +563,7 @@ export interface MessageArgs {
 	'formula.caseOnly': { count: number; n: string | number; value: string | number; written: string | number };
 	'formula.closeRow': never;
 	'formula.columnExists': { name: string | number };
+	'formula.columns': never;
 	'formula.computedHere': { formula: string | number };
 	'formula.defaultName': { n: string | number };
 	'formula.differentCurrencies': { left: string | number; right: string | number };
@@ -582,6 +583,7 @@ export interface MessageArgs {
 	'formula.kind': { kind: 'boolean' | 'day' | 'duration' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.label': never;
 	'formula.listNeedsBrackets': { name: string | number };
+	'formula.markTitle': { formula: string | number };
 	'formula.momentAndDay': never;
 	'formula.nameContains': { column: string | number };
 	'formula.nameCount': { column: string | number };
@@ -630,6 +632,8 @@ export interface MessageArgs {
 	'formula.tooDeep': never;
 	'formula.tooLarge': never;
 	'formula.tooLong': never;
+	'formula.toolbarButton': never;
+	'formula.toolbarTitle': never;
 	'formula.unclosedName': never;
 	'formula.unclosedText': never;
 	'formula.unexpected': { found: string | number };

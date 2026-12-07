@@ -2875,10 +2875,12 @@ formula:
   # {found} is what the value was instead: a word such as text or number, as written by the program.
   notAList: 'A list was needed here'
   wrongKinds: 'These values can’t go together with {op}'
-  # Item in a table's … menu: adds a column whose formula is written in the row under the column names.
+  # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
+  # written in the row under the column names.
   addColumn: 'Add a column with a formula…'
   # Accordion in a column's right-click menu: every way to add a column from this one, the fields
-  # worked out from it and the formulas to start from.
+  # worked out from it and the formulas to start from. Also the screen-reader name and tooltip of
+  # the + button in the row under the column names that adds a column with a formula.
   newColumn: 'New column'
   # Items in that accordion, after the fields: each adds a column with a formula written out for this
   # column, to change or keep. The ellipsis says the formula is finished before it's kept.
@@ -2921,11 +2923,22 @@ formula:
   nameLabel: 'Column name'
   # Button and its tooltip at the end of the row under the column names that shows a formula.
   closeRow: 'Close the formula row'
+  # Screen-reader name and tooltip of the button beside a computed column's name in that row, and
+  # of the list it opens: every computed column, to show another one's formula.
+  columns: 'Computed columns'
+  # Toolbar button above a table: opens or closes the row under the column names where computed
+  # columns' formulas are written, on a new column when there is none. Its screen-reader name, then
+  # its tooltip.
+  toolbarButton: 'Formulas'
+  toolbarTitle: 'Write the formulas of computed columns, or add one'
   # Mark of a formula among the New column items.
   formula: 'Formula'
   # The name a new column gets, selected in its heading so typing replaces it. {n} counts up from 1
   # to the first one no column has.
   defaultName: 'New column {n}'
+  # Tooltip on the mark before a computed column's name, which opens its formula in the row under the
+  # column names. {formula} as written, e.g. price * qty.
+  markTitle: '{formula}, click to edit'
   # Tooltip on a computed column's heading. {formula} as written, e.g. price * qty.
   computedHere: 'Worked out by the formula {formula}, not in the data as a column'
   # A problem above, when it happened only on the first file's items in a comparison of two files:
