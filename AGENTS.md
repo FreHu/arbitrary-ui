@@ -201,7 +201,23 @@ Copy, the words themselves:
 
 ## Commits
 
-One commit per change, on main. Subject = what user now sees, short, one clause ("Several cells stay open at once"); the detail goes in the body. Body says why + what was measured.
+One commit per change, on main. Body says why + what was measured.
+
+Subject: what changed, in plain words, at most 60 characters.
+
+- user-facing change: the thing first, then what it does now ("Several cells stay open at once").
+- plain compound nouns: "table search", "column settings". not "a table's search", "a column's settings".
+- one clause. no ", which …", no colon chains: the rest goes in the body.
+- a fix may say what was wrong ("SKUs no longer show as SK Us").
+- internal change names the code: "report reads tables through TableState". UI copy rules (no implementation terms) are for the UI, not for commits.
+- older subjects in the log break these rules. don't copy them:
+
+| In the log | Instead |
+|---|---|
+| A table's search finds an amount only whole, and never true or false | Table search matches whole numbers only |
+| Esc closes the search from its list of matches, which shows five before it scrolls | Esc closes search from its match list |
+| arbitrary-ui report totals a percent column on the scale the page shows | report totals percent columns as the page does |
+| A mask, Show as code and a split outlive the document's text read again | Masks and splits survive a reload of the text |
 
 `CHANGELOG.md` is drafted from commit history before release using the `changelog` skill (`.claude/skills/changelog/SKILL.md`), not per commit (`changelog.spec.ts` enforces its structure).
 
