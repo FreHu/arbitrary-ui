@@ -56,7 +56,8 @@ const TIME_WORDS = new Set([
 ]);
 
 /** Decides whether a number's key says it is a moment (an epoch); see WEAK_MOMENT for the weak words. */
-export function namesMoment(words: readonly string[]): boolean {
+export function namesMoment(keyWords: readonly string[]): boolean {
+	const words = joinMomentWords(keyWords);
 	const last = words.at(-1) ?? '';
 	if (words.length === 1 && ALONE_MOMENT.has(last)) return true;
 	if (DATE_LAST.has(last) || words.some((w) => MOMENT_ANY.has(w))) return true;
@@ -91,6 +92,33 @@ const DATE_LAST = new Set([
 	'iat',
 	'nbf'
 ]);
+/**
+ * Lists the moment words a key may write as two (JMeter's `timeStamp`, `dead_line`). Short ones are
+ * left out: two words that join into `at` or `on` are letters, not a split word.
+ */
+const JOINABLE = new Set(
+	[...MOMENT_ANY, ...WEAK_MOMENT, ...TIME_WORDS, ...DATE_LAST].filter(
+		(w) => w.length > 4
+	)
+);
+
+/** Joins two neighboring words that make one moment word: `time`, `stamp` into `timestamp`. */
+function joinMomentWords(words: readonly string[]): readonly string[] {
+	// Asked once per cell: most keys join nothing, so they build no new list.
+	const first = words.findIndex(
+		(w, i) => i + 1 < words.length && JOINABLE.has(w + words[i + 1])
+	);
+	if (first < 0) return words;
+	const out = words.slice(0, first);
+	for (let i = first; i < words.length; i++) {
+		const pair = words[i] + (words[i + 1] ?? '');
+		if (i + 1 < words.length && JOINABLE.has(pair)) {
+			out.push(pair);
+			i++;
+		} else out.push(words[i]);
+	}
+	return out;
+}
 
 /** Matches a date-time without Z or an offset: Python's utcnow().isoformat(), a MySQL DATETIME. */
 const NAIVE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;

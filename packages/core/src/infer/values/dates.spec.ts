@@ -170,6 +170,13 @@ describe('epoch numbers', () => {
 			'date'
 		);
 	});
+	it('a moment word written as two words counts as one: JMeter’s timeStamp', () => {
+		for (const key of ['timeStamp', 'time_stamp', 'Time Stamp', 'deadLine'])
+			expect(formatValue(key, 1551783627191, undefined, o).kind).toBe('date');
+		expect(formatValue('timeStampMs', 1551783627191, undefined, o).kind).toBe(
+			'date'
+		);
+	});
 	it('spans and small numbers stay what they were', () => {
 		expect(
 			formatValue('meetingDurationMillis', 1200000, undefined, o).kind
