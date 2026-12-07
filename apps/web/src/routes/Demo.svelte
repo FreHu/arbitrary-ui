@@ -2,6 +2,7 @@
 	import { exampleFile } from '#web/example-files.ts';
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
+	import { shorten } from '@arbitrary-ui/core/infer/shorten';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { syntaxLanguage } from '@arbitrary-ui/core/infer/values/syntax';
 	import { examples, type Example } from '@arbitrary-ui/examples';
@@ -172,7 +173,7 @@
 		lastText = {
 			text: doc.text
 				.split('\n')
-				.map((l) => (l.length > LONG_LINE ? `${l.slice(0, LONG_LINE)}…` : l))
+				.map((l) => shorten(l, LONG_LINE + 1))
 				.join('\n'),
 			// The live log writes a JSON object a line, as pino does: JSON's grammar colors its keys.
 			lang:

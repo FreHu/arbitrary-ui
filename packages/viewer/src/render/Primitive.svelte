@@ -6,6 +6,7 @@
 	import { formatCode } from '@arbitrary-ui/core/infer/values/code';
 	import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
+	import { charsAfter, cutText } from '@arbitrary-ui/core/infer/shorten';
 	import { syntaxHtml } from '@arbitrary-ui/core/infer/values/highlight';
 	import { decodedToggles } from './markdown/decoded';
 	import { codeBlockTools } from './markdown/code-blocks';
@@ -609,14 +610,16 @@
 			}}
 			{@attach clamped((c) => (clampHides = c))}
 		>
-			{@render own(showFull ? f.text : f.text.slice(0, LONG * 2))}
+			{@render own(showFull ? f.text : cutText(f.text, LONG * 2))}
 		</button>
 	{:else if f.kind === 'multiline' || f.text.length > LONG}
+		{@const head = cutText(f.text, LONG)}
+		{@const rest = charsAfter(f.text, head.length)}
 		<span
 			class="au-text pre-wrap"
 			class:mono={f.kind === 'code'}
 		>
-			{@render own(showFull ? f.text : f.text.slice(0, LONG))}
+			{@render own(showFull ? f.text : head)}
 		</span>
 		{#if f.text.length > LONG}
 			<button
@@ -625,10 +628,7 @@
 			>
 				{showFull
 					? t('value.showLess')
-					: t('value.moreChars', {
-							count: f.text.length - LONG,
-							n: String(f.text.length - LONG)
-						})}
+					: t('value.moreChars', { count: rest, n: String(rest) })}
 			</button>
 		{/if}
 	{:else}

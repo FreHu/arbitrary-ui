@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { stringify } from '@arbitrary-ui/core/infer/json';
+	import { shorten } from '@arbitrary-ui/core/infer/shorten';
 
 	/**
 	 * Shows a value that threw while it rendered, as it is in the data. The error is a bug, so the
@@ -17,7 +18,7 @@
 			text = String(value);
 		}
 		text ??= String(value);
-		return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}…` : text;
+		return shorten(text, MAX_CHARS + 1);
 	});
 </script>
 

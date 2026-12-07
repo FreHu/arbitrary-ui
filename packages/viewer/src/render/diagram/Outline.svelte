@@ -4,6 +4,7 @@
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 	import { isBranch } from '@arbitrary-ui/core/infer/find';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
+	import { charsAfter, cutText } from '@arbitrary-ui/core/infer/shorten';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from '../in-background';
 	import { clampIndex } from '../clamp';
@@ -416,8 +417,10 @@
 									<!-- An empty object or list has nothing to open: a value of its own, `{}` or `[]`. -->
 									{@const text = line.spelled ?? shownText(line.value)}
 									{@const cut = text.length > LONG && !model.full.has(line.id)}
+									{@const head = cutText(text, LONG)}
+									{@const rest = charsAfter(text, head.length)}
 									<span class="au-outline-value value {leafClass(line.value)}">
-										{cut ? `${text.slice(0, LONG)}…` : text}
+										{cut ? `${head}…` : text}
 										{#if text.length > LONG}
 											<button
 												class="link chars"
@@ -426,8 +429,8 @@
 											>
 												{cut
 													? t('value.moreChars', {
-															count: text.length - LONG,
-															n: String(text.length - LONG)
+															count: rest,
+															n: String(rest)
 														})
 													: t('value.showLess')}
 											</button>

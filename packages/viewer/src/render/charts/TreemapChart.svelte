@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+	import { cutText } from '@arbitrary-ui/core/infer/shorten';
 	import { shareRows } from './csv-item';
 	import { cellsAt, tidyCells } from './treemap-cells';
 	import { hierarchy, treemap, treemapSquarify } from 'd3-hierarchy';
@@ -129,10 +130,10 @@
 		let hi = text.length;
 		while (lo < hi) {
 			const mid = Math.ceil((lo + hi) / 2);
-			if (measure(`${text.slice(0, mid)}…`) <= room) lo = mid;
+			if (measure(`${cutText(text, mid)}…`) <= room) lo = mid;
 			else hi = mid - 1;
 		}
-		return lo ? `${text.slice(0, lo)}…` : '';
+		return lo ? `${cutText(text, lo)}…` : '';
 	}
 	/** Sets the room a cell needs before it shows its name, and before it shows its amount under it. */
 	const NAME = { w: 36, h: 18 };

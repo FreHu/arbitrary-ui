@@ -1,4 +1,5 @@
 // Draws a chart as rows, in SVG: each row's name, its track, its figure (bars across, box plots).
+import { cutText } from '@arbitrary-ui/core/infer/shorten';
 import { fonts } from './chart.svelte';
 
 /** Sets a row's height and the room between rows. */
@@ -71,8 +72,8 @@ export class ChartRows {
 	fit(name: string): string {
 		if (this.#measure(name) <= this.nameRoom) return name;
 		let n = name.length;
-		while (n > 1 && this.#measure(`${name.slice(0, n)}…`) > this.nameRoom) n--;
-		return `${name.slice(0, n)}…`;
+		while (n > 1 && this.#measure(`${cutText(name, n)}…`) > this.nameRoom) n--;
+		return `${cutText(name, n)}…`;
 	}
 
 	/** Finds where `percent` of the track is. */
