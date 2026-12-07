@@ -492,8 +492,7 @@
 						class="link"
 					>
 						sponsor me on GitHub
-					</a>
-					, no strings attached.
+					</a>, no strings attached.
 				</p>
 			</div>
 		</section>
