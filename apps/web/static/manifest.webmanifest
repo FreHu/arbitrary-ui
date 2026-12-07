@@ -35,8 +35,12 @@
 					".xlf",
 					".xliff"
 				],
-				"text/plain": [".log"],
-				"text/markdown": [".md", ".markdown"]
+				"text/plain": [".log", ".lrc"],
+				"text/markdown": [".md", ".markdown"],
+				"application/vnd.apache.parquet": [".parquet"],
+				"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+					".xlsx"
+				]
 			}
 		},
 		{

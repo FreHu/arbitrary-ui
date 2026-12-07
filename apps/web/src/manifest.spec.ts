@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install';
 import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
+import { acceptedFiles } from '@arbitrary-ui/core/plugins';
 import manifestText from '../static/manifest.webmanifest?raw';
+
+/** Matches the kinds of file the system's own viewers and players open better. */
+const VISUAL = /^(image|video)\//;
+/** Lists sound extensions that mostly hold video, so they stay with the system's players. */
+const MOSTLY_VIDEO = ['.webm', '.mpeg'];
 
 type Manifest = {
 	file_handlers: { action: string; accept: Record<string, string[]> }[];
@@ -21,14 +27,20 @@ describe('the kinds of file the installed app offers to open from the system', (
 		);
 	});
 
-	it('include every kind of data the app reads by itself', () => {
-		const read = Object.values(pickerTypes()).flat();
-		expect(read.filter((ext) => !claimed.includes(ext))).toEqual([]);
+	it('include every kind of file the app opens, but images and video', () => {
+		const opened = [
+			...Object.entries(pickerTypes()),
+			...Object.entries(acceptedFiles())
+		]
+			.filter(([mime]) => !VISUAL.test(mime))
+			.flatMap(([, extensions]) => extensions)
+			.filter((ext) => !MOSTLY_VIDEO.includes(ext));
+		expect(opened.filter((ext) => !claimed.includes(ext))).toEqual([]);
 	});
 
 	it('leave images and video to the system’s own viewers and players', () => {
 		const types = manifest.file_handlers.flatMap((h) => Object.keys(h.accept));
-		expect(types.filter((t) => /^(image|video)\//.test(t))).toEqual([]);
-		expect(claimed).not.toContain('.webm');
+		expect(types.filter((t) => VISUAL.test(t))).toEqual([]);
+		for (const ext of MOSTLY_VIDEO) expect(claimed).not.toContain(ext);
 	});
 });
