@@ -15,9 +15,16 @@ Specs sit beside the code they check.
 
 - **Node specs** have one project per package or app, named after its folder: `core`, `viewer`, `music`, `web`, `vscode`, and so on. The `repo` project holds the checks on the repo's own files (`scripts/repo/`). A file path after the project narrows the run to that spec.
 - **Rendering specs** run in one project, `browser`, for every package. These are specs that render a component or need the page. The path picks the package (`packages/viewer`) or a single spec.
-- **What a component computes goes in a module beside it**, with a Node spec. Examples are which menu items show, chart geometry, and what a copy holds. The component keeps the DOM work: measuring, focus, events. A rendering spec then checks the wiring once, not every case of the computation. Fixtures both kinds of spec share go in a plain `*-testing.ts` module, which imports nothing from the browser.
+- **What a component computes goes in a module beside it**, with a Node spec.
+  - Examples are which menu items show, chart geometry, and what a copy holds.
+  - The component keeps the DOM work: measuring, focus, events.
+  - A rendering spec then checks the wiring once, not every case of the computation.
+  - Fixtures both kinds of spec share go in a plain `*-testing.ts` module, which imports nothing from the browser.
 - **Runes in Node specs:** Node compiles `*.svelte.ts` modules for the server. `$state` and `$derived` work, and `$derived` recomputes on every read. `$effect` is dropped, and `$effect.root(fn)` never calls `fn`. Keep effects in the component, or test what they do in a rendering spec.
-- **A click early in a spec file** could fail with "Frame was detached" while the whole suite runs, and pass alone. Vitest's Playwright provider found the test's frame by its name, which the previous file's frame still had. `patches/@vitest+browser-playwright+5.1.2.patch` finds it by the test file its address names ([vitest#11876](https://github.com/vitest-dev/vitest/issues/11876), [vitest#11928](https://github.com/vitest-dev/vitest/issues/11928)). Drop the patch once Vitest ships the fix.
+- **A click early in a spec file** could fail with "Frame was detached" in a full run, and pass alone.
+  - Vitest's Playwright provider finds the test's frame by its name, which the previous file's frame may still have.
+  - `patches/@vitest+browser-playwright+5.1.2.patch` finds it by the test file its address names instead ([vitest#11876](https://github.com/vitest-dev/vitest/issues/11876), [vitest#11928](https://github.com/vitest-dev/vitest/issues/11928)).
+  - Drop the patch once Vitest ships the fix.
 - **UI behavior** is tested by rendering `Preview` or `TableView` through `packages/viewer/src/render/table-testing.ts`, not by probing a running dev server. Only what a host alone shows gets a test against the real program: the VS Code UI tests in `apps/vscode/ui-tests/`.
 
 ### One browser run at a time
@@ -51,7 +58,10 @@ The lock lives in the git directory, so the checkout's worktrees wait for each o
 
 `npm run test:a11y` runs every spec whose file name contains `accessib` or `keyboard`. Name a new accessibility spec that way and the command finds it.
 
-- `packages/shipped/src/accessibility.svelte.spec.ts` runs axe over every example in the color-blind-safe theme, light and dark, holding it to color contrast too, and over what a reader opens. The dark pass checks contrast alone: only colors change. `npm run test:a11y:themes` runs every theme, their contrast reported, not held to (about four minutes). Violations left open on purpose are in its `KNOWN` list.
+- `packages/shipped/src/accessibility.svelte.spec.ts` runs axe over every example in the color-blind-safe theme, and over what a reader opens.
+  - It runs in light and dark, and holds the theme to color contrast too. The dark pass checks contrast alone, because only colors change.
+  - Violations left open on purpose are in its `KNOWN` list.
+  - `npm run test:a11y:themes` runs every theme. It reports their contrast without failing on it, and takes about four minutes.
 - `packages/viewer/src/themes/accessible.svelte.spec.ts` checks that the color-blind-safe theme keeps its promise, light and dark. The promise is WCAG 2.2 AA contrast, with meanings kept apart for each common color-vision deficiency ([css.md](css.md#color-blind-safe)).
   - It renders the examples in light and dark, and measures every text against what is behind it.
   - It checks each pair of roles.
@@ -72,7 +82,14 @@ Speed is checked in three ways, from cheapest to most realistic.
 
 **Benchmarks** time core's functions on large data. They are the `*.bench.ts` files. Run them all with `npm run bench`, or one file with `npx vitest bench --run <path>`. They never fail: compare their numbers before and after a change.
 
-**Scripts against the running app** live in `scripts/`. They use Playwright and the dev server on :5317. To open a particular file there, write it in `.scratch/claude/` and go to `/app?devfile=<path from the repo root>`, repeated for several files: the dev server serves it (`scripts/dev-files.ts`), so no file picker is needed. It opens in the document's own panes, not over the home page, and `&layout=` and `&panes=` beside it pick others. Each `measure-*.ts` script reports numbers for one question. Its arguments, such as a row count or a CPU slowdown, are listed at its top. If the page crashes, for example out of memory, the script ends at once and says so, instead of waiting out its timeouts.
+**Scripts against the running app** live in `scripts/`. They use Playwright and the dev server on :5317.
+
+- **Opening a file:** write it in `.scratch/claude/` and go to `/app?devfile=<path from the repo root>`.
+  - Repeat `devfile=` for several files.
+  - The dev server serves it (`scripts/dev-files.ts`), so no file picker is needed.
+  - It opens in the document's own panes. `&layout=` and `&panes=` pick others.
+- **`measure-*.ts`:** each script reports numbers for one question. Its arguments, such as a row count or a CPU slowdown, are listed at its top.
+- **Crashes:** if the page crashes, for example out of memory, the script ends at once and says so.
 
 | Question                                                      | Script                                                                         |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -88,9 +105,18 @@ Speed is checked in three ways, from cheapest to most realistic.
 
 State the expected effect before measuring.
 
-**Which components do the work** in a step is what `svelte-trace.ts` answers. The `measure-*` scripts time a step; this one reads Svelte DevTools on the dev server. It reports which components re-rendered and how often, which mounted, and how many `$state`, `$derived` and `$effect` the busiest ones hold. It runs each scenario a few times in its own Chromium and marks counts that differ between runs. When to use it and the DevTools MCP tools, and their pitfalls: `.claude/skills/svelte-devtools/SKILL.md`.
+**Which components do the work** in a step is what `svelte-trace.ts` answers. It reads Svelte DevTools on the dev server.
 
-**On an Android phone over USB**, `scripts/phone.ts` drives the phone's own Chrome. It reports load timings on the phone's CPU, layout overflow, small tap targets and console errors, and takes screenshots of the real screen. Start the dev server with `npm run dev:phone`: the USB tunnel reaches only 127.0.0.1. The dev server serves every module as its own file, so time loads against a production build. Setup and pitfalls: `.claude/skills/phone-testing/SKILL.md`.
+- **It reports** which components re-rendered and how often, which mounted, and how many `$state`, `$derived` and `$effect` the busiest ones hold.
+- **It repeats** each scenario a few times in its own Chromium, and marks counts that differ between runs.
+- **More:** when to use it and the DevTools MCP tools, and their pitfalls, are in `.claude/skills/svelte-devtools/SKILL.md`.
+
+**On an Android phone over USB**, `scripts/phone.ts` drives the phone's own Chrome.
+
+- **It reports** load timings on the phone's CPU, layout overflow, small tap targets and console errors. It takes screenshots of the real screen.
+- **Start the dev server** with `npm run dev:phone`. The USB tunnel reaches only 127.0.0.1.
+- **Time loads against a production build.** The dev server serves every module as its own file.
+- **Setup and pitfalls** are in `.claude/skills/phone-testing/SKILL.md`.
 
 Timings on a fast development machine are a best case. Run the measurement with the CPU slowed down too, and say which number is which. The `measure-*` scripts for menus, sorting, searching, exported pages and the extension slow the CPU themselves.
 

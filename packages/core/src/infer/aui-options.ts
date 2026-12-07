@@ -871,7 +871,7 @@ export const OPTIONS = {
 	 * `none`: no pages, every row in one, only those on screen drawn.
 	 */
 	pager: oneOf(PAGERS),
-	/** Leaves out, when false, the value distribution under each heading that shows how the column's values divide up. */
+	/** Shows or hides the small chart under each column heading: shares of its values, or how they spread. */
 	valueDistribution: flag(),
 	/** Starts a section closed when true, or open when false. */
 	collapsed: flag(),

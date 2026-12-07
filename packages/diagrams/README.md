@@ -18,7 +18,7 @@ A drawing that's wrong would be worse than the code.
 
 ## Mermaid flowcharts
 
-A ` ```mermaid ` block that starts with `flowchart` or `graph` is drawn. Flowcharts are most of the Mermaid that people and LLMs write.
+A ` ```mermaid ` block that starts with `flowchart` or `graph` is drawn.
 
 It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/flowchart.html) describes them:
 
@@ -43,7 +43,7 @@ These are read and left out, because the chart takes the viewer's colors:
 - `click`
 - `direction` inside a subgraph
 
-The layout comes from [dagre](https://github.com/dagrejs/dagre) (MIT). It places ranks along the direction and keeps crossings few. The text uses the page's font and wraps as Mermaid wraps it.
+The text uses the page's font and wraps as Mermaid wraps it.
 
 **Right-click** a chart to lay it out another way. The choices last until the page reloads.
 
@@ -54,7 +54,7 @@ The layout comes from [dagre](https://github.com/dagrejs/dagre) (MIT). It places
 
 ## Mermaid sequence diagrams
 
-A ` ```mermaid ` block that starts with `sequenceDiagram` is drawn. Each participant gets a lifeline, and the messages go down between them.
+A ` ```mermaid ` block that starts with `sequenceDiagram` is drawn.
 
 It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/sequenceDiagram.html) describes them:
 
@@ -110,7 +110,6 @@ A ` ```mermaid ` block that starts with `pie` shows as the viewer's own pie char
 
 A ` ```mermaid ` block that starts with `quadrantChart` shows as the viewer's own quadrant chart. It is laid out as Mermaid lays it out:
 
-- A square split into four quarters, each faintly tinted.
 - Each quarter is named in its corner, or in its middle while there are no points yet. `quadrant-1` is top right, `quadrant-2` top left, `quadrant-3` bottom left and `quadrant-4` bottom right.
 - Each axis's ends are named under (or beside) its halves, for example `x-axis Low Reach --> High Reach`. One end can stand alone.
 - There are no numbers on the axes.
@@ -145,11 +144,8 @@ It reads the following, as [Mermaid's documentation](https://mermaid.js.org/synt
 
 One block draws one chart:
 
-- Its bars stand as columns, or run across with `horizontal`.
 - Its lines are drawn over the bars on the same scale. Each point sits at the middle of its category. With `horizontal`, the lines run down the chart.
-- The axis titles run along their axes.
 - Hovering over a category shows every series' value there.
-- The legend names each series.
 - The image and the CSV include the lines.
 - An unnamed series takes the y axis' title when it's the only series. Otherwise it is named "Series 2" and so on.
 

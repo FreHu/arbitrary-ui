@@ -101,7 +101,10 @@ The site goes live with a release ([Releasing](#releasing)), not with a push to 
 
 - **Pages builds `production`**, its production branch. The release workflow moves that branch to the release's tag once you run it from the tag and the checks pass. Nobody pushes to it by hand.
 - **A push to `main` builds a preview**: Pages builds every other branch as a preview deployment, at `main.arbitrary-ui.pages.dev`. It doesn't wait for CI.
-- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, and reports. The release workflow runs it again as its gate. A push to `main` whose commit carries a `v*` tag skips the checks, because the tag's own run checks that commit.
+- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`.
+  - It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, and reports.
+  - The release workflow runs it again as its gate.
+  - A push to `main` whose commit carries a `v*` tag skips the checks, because the tag's own run checks that commit.
 - **Pages runs the build command** set in its project settings (`npm run build`). It serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
 - **Nothing uploads a build from this machine.** A local build would carry whatever sits in the examples folder, gitignored or not.
 - **Error-reporting headers:** Pages adds Cloudflare's `NEL` and `Report-To` headers to every response. A Response Header Transform Rule on the `arbitrary.one` zone removes them. `arbitrary-ui.pages.dev`, Cloudflare's own domain, still sends them, so link only the custom domain.
@@ -126,7 +129,12 @@ npm run ship               # pushes main and the tag, waits for the tag's checks
 2. **`npm run ship`** publishes what is tagged.
    - It pushes `main` and the tag. Pushing the tag runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.
    - It waits for those checks, and stops if they fail.
-   - It runs the workflow from the tag, which is the decision to release, and follows it. The workflow confirms the checks passed for that commit, without running them again. Then one job builds every artifact, attaches them to a GitHub Release of this repository, moves `production` to the tag, which puts the site live, and publishes the extensions to the stores. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
+   - It runs the workflow from the tag, which is the decision to release, and follows it.
+   - The workflow confirms the checks passed for that commit, without running them again.
+   - Then one job releases. It runs in the `release` environment (Settings → Environments), which only `v*` tags may use. It:
+     - builds every artifact and attaches them to a GitHub Release of this repository
+     - moves `production` to the tag, which puts the site live
+     - publishes the extensions to the stores
    - Options after `--` go to the workflow: `npm run ship -- -f ovsx-registration-code=<code>`.
 
 The steps it takes by hand, for a release that needs one of them alone:
@@ -141,7 +149,11 @@ gh workflow run release.yml --ref v0.2.0
 
 ### The changelog
 
-[CHANGELOG.md](../CHANGELOG.md) is one file for every part. A change you can see adds its line under `## [Unreleased]` at the top. `npm run release` turns that heading into `## [0.2.0] - <today>`, and refuses when nothing is under it. Read the lines before you run it: this is the moment to merge lines about one feature and drop what a later line undid.
+[CHANGELOG.md](../CHANGELOG.md) is one file for every part.
+
+- **New lines:** a change you can see adds its line under `## [Unreleased]` at the top.
+- **At release:** `npm run release` turns that heading into `## [0.2.0] - <today>`. It refuses when nothing is under it.
+- **Before you release:** read the lines. Merge lines about one feature, and drop what a later line undid.
 
 What reads it:
 
@@ -149,7 +161,12 @@ What reads it:
 - **The release notes** on GitHub are the version's lines (`node scripts/release.ts notes v0.2.0`).
 - **The VS Code Marketplace** shows the whole file on the extension's Changelog tab. `npm run package:vscode` puts it into the VSIX.
 
-Under each version, the lines sit under the part they change: `### Everywhere` for a change to more than one part, then `### Web app`, `### VS Code`, `### Browser extension`, `### Command line`, ``### `<arbitrary-ui>` tag`` and `### Site`, in that order. A part with no changes has no heading. `CHANGELOG_PARTS` in `apps/web/src/web/changelog/changelog.ts` lists them, and `changelog.spec.ts` holds the file to it. Versions before 0.2.0 are one list.
+Under each version, the lines sit under the part they change.
+
+- **Order:** `### Everywhere` for a change to more than one part, then `### Web app`, `### VS Code`, `### Browser extension`, `### Command line`, ``### `<arbitrary-ui>` tag`` and `### Site`.
+- **Empty parts:** a part with no changes has no heading.
+- **The list:** `CHANGELOG_PARTS` in `apps/web/src/web/changelog/changelog.ts` holds it, and `changelog.spec.ts` holds the file to it.
+- **Older versions:** versions before 0.2.0 are one list.
 
 ### The version
 
@@ -295,7 +312,11 @@ Load the folder once and run `npm run dev:extension`. It rebuilds on every chang
 
 ### Checking it
 
-`npm run try:extension` builds it and checks it end to end in Chromium against fake sites, one granted and one not. Playwright can't click the toolbar button, open the page's right-click menu or answer the browser's question. So the granted site is written into a copy of the build's manifest (`scripts/lib/extension.ts`), and those three steps are checked by hand. `apps/chrome/src/pick.svelte.spec.ts` runs the picker in a real page.
+`npm run try:extension` builds it and checks it end to end in Chromium against fake sites, one granted and one not.
+
+- **Checked by hand:** Playwright can't click the toolbar button, open the page's right-click menu or answer the browser's question. Check those three steps yourself.
+- **The granted site** is written into a copy of the build's manifest instead (`scripts/lib/extension.ts`).
+- **The picker** runs in a real page in `apps/chrome/src/pick.svelte.spec.ts`.
 
 `node scripts/measure-extension-cost.ts` measures what the extension adds to a page that fetches large JSON. It measures three cases:
 
@@ -318,7 +339,11 @@ npm run package:vscode             # builds, then writes apps/vscode/vsix/arbitr
 code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ```
 
-`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README with the images in `media/`, the root's changelog and license, and its icon. `scripts/package-vscode.ts` packs a staged copy whose `name` is `arbitrary-ui`, so the extension's ID is `frehu.arbitrary-ui`: the workspace package is `arbitrary-ui-vscode`, because the command line's npm package holds that name. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
+How the VSIX is packed:
+
+- **What it holds:** `apps/vscode/.vscodeignore` decides. It keeps the build, the manifest, the extension's own README with the images in `media/`, the root's changelog and license, and the icon.
+- **Its ID:** `scripts/package-vscode.ts` packs a staged copy whose `name` is `arbitrary-ui`, so the ID is `frehu.arbitrary-ui`. The workspace package is named `arbitrary-ui-vscode`, because the command line's npm package holds `arbitrary-ui`.
+- **No `node_modules`:** the workspace packages are bundled into the build, so it packs none (`--no-dependencies`).
 
 ### UI tests
 
@@ -363,7 +388,12 @@ A GIF's frames also land in `screenshots/media-frames/<scene>/`, since image vie
 
 Where a scene publishes:
 
-- **The extension's images** go to `apps/vscode/media/`, which the VSIX carries. Its README links them by relative path, so they show on GitHub and in your editor. The Marketplace shows a README's images only from an `https` address, not from the VSIX, and VS Code shows the Marketplace's copy. So the site serves the same files at `/vscode/media/` (`vscodeMedia` in `apps/web/vite.config.ts`), and `npm run package:vscode` rewrites the README's links to there (`--baseImagesUrl`, from core's `SITE`). The rewrite also has vsce refuse SVG images and images over `http`. `readme.spec.ts` checks each image is in `media/`, so the site has it.
+- **The extension's images** go to `apps/vscode/media/`, which the VSIX carries.
+  - The README links them by relative path, so they show on GitHub and in your editor.
+  - The Marketplace shows README images only from an `https` address, not from the VSIX. VS Code shows the Marketplace's copy.
+  - So the site serves the same files at `/vscode/media/` (`vscodeMedia` in `apps/web/vite.config.ts`).
+  - `npm run package:vscode` rewrites the README links to there (`--baseImagesUrl`, from core's `SITE`). With the rewrite, vsce also refuses SVG images and images over `http`.
+  - `readme.spec.ts` checks each image is in `media/`, so the site has it.
 - **The Web Store's screenshots** go to `apps/chrome/store/`, for uploading with the listing. The extension doesn't carry them.
 
 ## Checks against the running app

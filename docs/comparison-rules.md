@@ -42,17 +42,26 @@ Calling the same API twice gives two responses that differ in their `requestId` 
 - **`ignoreCase`**: `Shipped` and `SHIPPED` are the same.
 - **`trim`**: text that differs only in spaces, tabs or line breaks at its ends is the same.
 
-A value a rule lets pass doesn't count as a difference, but it doesn't disappear either. It shows faintly, and hovering it says what it differs from. A note above the comparison counts them: "The rules let 3 differences pass." In a diff of two lists, such an item counts as unchanged, so turn on **Show unchanged items** to see it.
+A value a rule lets pass doesn't count as a difference, but it doesn't disappear either.
+
+- **It shows faintly**, and hovering it says what it differs from.
+- **A note above the comparison** counts them: "The rules let 3 differences pass."
+- **In a diff of two lists**, such an item counts as unchanged. Turn on **Show unchanged items** to see it.
 
 Where the rules go:
 
 - **On the comparison itself**, a rule applies to every value. That is `"$"` for files opened together, or the path of a `pivot` or `diff`.
-- **On a field name, at any depth, or a path**, a rule applies to that field and to what it holds. Its options win over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every item: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
+- **On a field name, at any depth, or a path**, a rule applies to that field and to what it holds. Its options win over the comparison's.
+  - A path starts at the comparison, with `*` for the compared side and `[]` for every item.
+  - `"$.*.meta"` is a path in files opened together, `"$.*[].price"` one in a diff of two lists.
 - **Files opened together** read their rules from the comparison's own aui file: an `.aui.json` opened with them that belongs to none of them by name. For example, `get-order.aui.json` beside `get-order.first-call.json` and `get-order.second-call.json`. When its `"$"` names no view, the view the files ask for is added to it.
   - A folder's `aui.json` above the files can hold rules too, on field names. It is never the comparison's own aui file, so Save view never writes `"$"` or paths into it. Opened or dropped with the files, it applies as the nearest folder's.
   - **Save view** in a comparison without such a file asks which aui file keeps its rules, and remembers it for those files. From then on it is read with them, so one file can keep the rules of many comparisons, such as `api-rules.aui.json` for every pair of API responses.
     - In VS Code, it offers the aui files in the files' folders that already hold rules, or a new one.
-    - In the web app, for files picked or dropped together, the browser asks where to save it. A name without `.aui.json` gets it: `rules.json` becomes `rules.aui.json`. Outside a folder you opened, the browser asks again with that name. A compared file's own aui file is refused. An aui file picked with them is theirs from the start.
+    - In the web app, for files picked or dropped together, the browser asks where to save it.
+      - A name without `.aui.json` gets it: `rules.json` becomes `rules.aui.json`. Outside a folder you opened, the browser asks again with that name.
+      - A compared file's own aui file is refused.
+      - An aui file picked with the files is theirs from the start.
   - A note above the comparison says how many rules the file brings, such as "2 rules from api-rules.aui.json apply to these files". Rules hide differences, so you see that they apply even when you didn't set them here.
   - Only the `compare` options are written into it, so it serves any comparison. Its other options stay as they are, and a rule you take away is taken out of it.
   - A `compare` in one compared file's own aui file, such as `get-order.first-call.aui.json`, is reported as an error that says where it belongs. Two files could otherwise set different rules for one field.
@@ -75,13 +84,17 @@ A field's own rules are in its menu, under **Compare**. Right-click a line of fi
 - **Unchanged within** offers two tolerances sized to the values: the smallest round step that covers them, as a difference and as a share. Its field takes any other, such as `0.5` or `1 %`.
 - In a diff, each rule says how many of the changed items it lets pass ("38 of 40"). The tolerance is sized to the middle difference, so one outlier stays a change.
 - **Don't compare** leaves the field out.
-- A rule set there shows ticked, and clicking it again takes it away. **Save view** writes it on the field's name, so it applies wherever the field is.
+- **Save view** writes it on the field's name, so it applies wherever the field is.
 - When the field's name is at several places, such as `order.id` and `customer.id`, an **Applies** line asks where. **Only here**, the default, writes the rule on the path (`$.*.order.id`). **Every “id”** writes it on the name.
-- **Ignore…** lists every field's rules under **Rules on fields**, those not saved yet marked so. **×** takes a rule away.
+- **Ignore…** lists every field's rules under **Rules on fields**, those not saved yet marked so.
 
 ## Expected changes
 
-You compare this month's payroll with last month's, and a raise from 3,000 to 3,300 shows as a change. It's an expected one, so you mark it as expected and say why. Right-click the changed value in a diff of two lists, pick **This change is expected…**, type the reason, and press Enter. **Save view** writes it into the comparison's aui file:
+You compare this month's payroll with last month's, and a raise from 3,000 to 3,300 shows as a change. Mark it as expected and say why:
+
+- **Right-click the changed value** in a diff of two lists and pick **This change is expected…**.
+- **Type the reason** and press Enter.
+- **Save view** writes it into the comparison's aui file:
 
 ```json
 {

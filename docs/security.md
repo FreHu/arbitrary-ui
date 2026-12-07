@@ -1,13 +1,18 @@
 # Security and privacy
 
-This doc is for you if you want to know what Arbitrary UI can read, and what leaves your machine, before you trust it with your data. Everything here is what the code does. Each claim names the file that does it, and most are held by a test that fails the build if they stop being true.
+This doc says what Arbitrary UI can read, and what leaves your machine, before you trust it with your data.
+
+- **Everything here is what the code does.** Each claim names the file that does it.
+- **Tests hold most claims.** A test fails the build if a claim stops being true.
 
 Arbitrary UI turns data files into readable pages. It comes as a web app, a VS Code extension and a Chromium browser extension.
 
 ## In short
 
 - **The data never leaves your machine.** There is no backend and no account. The web app is static files. Once loaded, it reads files through the browser and renders them in the page. Its Content Security Policy forbids the page to fetch from, or post a form to, any other origin.
-- **Nothing is fetched because a file was opened.** Media the data links to on the web, and images the file's CSS names there, load only when you ask, or after you turn that on. It is off by default. Fonts never load from the web: the policy allows only the app's own fonts and `data:` ones.
+- **Nothing is fetched because a file was opened.**
+  - **Web media:** media the data links to on the web, and images the file's CSS names there, load only when you ask, or after you turn that on. It is off by default.
+  - **Fonts:** they never load from the web. The policy allows only the app's own fonts and `data:` ones.
 - **Each part asks for as little access as it can, and only when you do something:**
   - **Web app:** the files and folders you pick.
   - **VS Code:** the file open in the editor, and the files beside it that describe it.
@@ -69,7 +74,10 @@ Loading one tells its site that someone opened the file, with the IP address, br
 A request for web media carries no data from the file beyond the URL the file already contains. `connect-src` keeps scripts from reading the response.
 
 - **It never names the page.** The web app, the VS Code preview and exported pages set `no-referrer` for the whole page (`<meta name="referrer">`, and the hosted site's header). Audio and video have no setting of their own. In the `<arbitrary-ui>` tag, the page around it decides.
-- **A tracking pixel is an image.** With loading on, one in the data loads like any other. Its site learns your IP address, browser and the time, so that the file was opened. If your browser sends third-party cookies, it gets its own cookie back too. Leaving the setting off, and loading one image at a time, avoids this.
+- **A tracking pixel is an image.** With loading on, one in the data loads like any other.
+  - Its site learns your IP address, browser and the time, so it learns that the file was opened.
+  - If your browser sends third-party cookies, the site gets its own cookie back too.
+  - Leaving the setting off, and loading one image at a time, avoids this.
 
 #### CSS that comes with a file
 
@@ -111,7 +119,11 @@ An aui file's formulas (`compute`, [aui-file.md](aui-file.md#tables)) are read a
 
 - **Nothing compiles to JavaScript.** A formula becomes a tree of the viewer's functions, which no host's policy needs `unsafe-eval` for. ESLint's `no-eval`, `no-implied-eval` and `no-new-func` keep the product's code from it.
 - **A formula reads the item's values and nothing else.** It has no loops, no functions of its own, no file or network access, and no way to call JavaScript. Keys such as `__proto__` and `constructor` read as missing fields.
-- **Size and time are limited.** A formula past a length or a nesting limit isn't read, and one that runs past its time budget over a table stops. A `matches()` pattern must be written in the formula, and one shaped to backtrack for ever (a repeated group that repeats inside, or a backreference) isn't run: the browser can't stop a regular expression halfway, so a time budget can't catch it.
+- **Size and time are limited.**
+  - A formula past a length or a nesting limit isn't read.
+  - A formula that runs past its time budget over a table stops.
+  - A `matches()` pattern must be written in the formula itself.
+  - A pattern shaped to backtrack forever isn't run, such as a repeated group that repeats inside, or a backreference. The browser can't stop a regular expression halfway, so a time budget can't catch it.
 
 ### Exported pages
 
@@ -166,7 +178,12 @@ You open them with the browser's file picker, or by drag and drop.
 
 ### Installing it
 
-The browser's "Install app" gives the app a window of its own. It also lists the app in the operating system's **Open with** for data files and sounds ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest)). The data files are JSON, JSONC, NDJSON, YAML, CSV, TSV, XML, logs and Markdown. `manifest.spec.ts` holds the list to what the app opens. Images and video are left to the system's own apps.
+The browser's "Install app" gives the app a window of its own.
+
+- **Open with:** the operating system lists the app for data files and sounds ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest)).
+  - The data files are JSON, JSONC, NDJSON, YAML, CSV, TSV, XML, logs and Markdown.
+  - `manifest.spec.ts` holds the list to what the app opens.
+  - Images and video are left to the system's own apps.
 
 A file opened that way reaches the app the same way as a file you pick:
 
@@ -260,7 +277,10 @@ The browser shows no warning for `contextMenus` at install. The menu item is lis
 
 A page is read in only one of three ways, and each is your own doing:
 
-1. **A click on the toolbar button, or on Show in Arbitrary UI… in the page's right-click menu,** lends the extension that tab. Its scripts go in. The responses the page loads from then on are captured while the panel is open. The browser asks nothing, and nothing carries over once the tab leaves the site.
+1. **A click on the toolbar button, or on Show in Arbitrary UI…** in the page's right-click menu, lends the extension that tab.
+   - Its scripts go in.
+   - The responses the page loads from then on are captured while the panel is open.
+   - The browser asks nothing, and nothing carries over once the tab leaves the site.
 2. **Reload to capture**, in the panel, asks the browser for that one site, with the browser's own prompt. From then on the scripts run from the start of each of that site's pages. **Turn off** takes the grant back.
 3. **On for every site** asks the browser for every site, with the same effect everywhere.
 
@@ -307,7 +327,12 @@ Cloudflare Pages serves the hosted web app, from https://ui.arbitrary.one/app.
 
 Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser (User-Agent), the time and the path. Once the page has loaded, it requests nothing more from its host while files are opened and read. The installed app works offline. File contents are never sent.
 
-**No error reports go to Cloudflare.** Pages adds Network Error Logging headers (`NEL`, `Report-To`) to every response. They would have the browser report failed requests for the site to Cloudflare, with the URL, the IP address and the error. A rule on the domain removes both headers before they reach the browser. The same app at `arbitrary-ui.pages.dev`, Cloudflare's own domain, still carries them.
+**No error reports go to Cloudflare.**
+
+- **The headers:** Pages adds Network Error Logging headers (`NEL`, `Report-To`) to every response.
+- **What they would send:** the browser would report failed requests for the site to Cloudflare, with the URL, the IP address and the error.
+- **The fix:** a rule on the domain removes both headers before they reach the browser.
+- **The exception:** the same app at `arbitrary-ui.pages.dev`, Cloudflare's own domain, still carries them.
 
 **Self-hosting** takes the provider out of the picture. The license allows a company to host the web app inside its own network ([LICENSING.md](../LICENSING.md)).
 
@@ -323,7 +348,10 @@ Every build runs [`scripts/licenses.ts`](../scripts/licenses.ts). That covers th
 - `sbom.cdx.json`: a CycloneDX software bill of materials of exactly what that build ships.
 - `LICENSE.md`: the product's own license.
 
-The build fails on a shipped package whose license isn't on the allowlist in that script. The allowlist holds permissive licenses (MIT, ISC, BSD, Apache 2.0 and the like) that ask at most for their notice to come along. Copyleft and non-commercial licenses would bind what's shipped, so they fail the build until the maintainer decides.
+The build fails on a shipped package whose license isn't on the allowlist in that script.
+
+- **Allowed:** permissive licenses (MIT, ISC, BSD, Apache 2.0 and the like). They ask at most for their notice to come along.
+- **Refused:** copyleft and non-commercial licenses would bind what's shipped. They fail the build until the maintainer decides.
 
 The repository is private for now.
 

@@ -12,7 +12,7 @@ Each message sits in a section named after the part of the screen it belongs to 
 
 1. Copy `en.yaml` and name it after your language, for example `de.ui.yaml` or `pt-BR.ui.yaml`.
 2. Translate the messages. Keep the keys and the comments as they are.
-3. Put the file in a folder and open that folder in the app. Your language shows up in the language picker in the header.
+3. Put the file in a folder and open that folder in the app. Your language shows up under **Language** on the Settings page.
 
 You don't need to translate everything at once. A message your file leaves out shows from the nearest language that has it: `de-AT`, then `de`, then English.
 

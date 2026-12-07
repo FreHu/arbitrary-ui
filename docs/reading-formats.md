@@ -1,4 +1,4 @@
-# What a file's own format says: YAML comments, workbook formats, XML
+# What a file's own format says: YAML comments, CSV, workbook formats, XML
 
 Some formats carry more than their values. A YAML file's comments and a workbook's number formats are read as options, so a file shows the way its author set it up. Your [aui file](aui-file.md) wins over them. An XML file is read into the same kind of document as JSON, by the rules below.
 
@@ -11,6 +11,16 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 - A comment set apart by a blank line, such as a file's header, belongs to no key.
 - In a comparison, comments that agree show once. Comments that differ each show, named by their file.
 - The schema wins over a comment where both say something, and your aui file wins over both.
+
+## CSV
+
+- **Numbers and dates are recognized**, but ZIP codes, IDs and other codes stay exactly as written.
+- **Details written before the table**, as bank statements write the account and its balances, show as fields above it.
+- **An empty cell is a missing value**, and so are words exporters write for one (`NULL`, `NA`, `\N`, `N/A`) among numbers, dates or true and false.
+  - A column of text keeps them as written, unless it quotes its text and writes the word bare, as R does: there `NA` is missing and `"NA"` is text.
+  - The words are a display setting, **Words for no value**.
+  - In a file that also writes `""`, as PostgreSQL's export does, `""` is an empty text. Copying or downloading the table as CSV keeps the two apart.
+- **A row with more fields than the header** shows the extra ones in columns named by their place, such as Column 4, and a warning names the row. Rows with fewer fields read with the missing ones empty.
 
 ## Number formats in a workbook
 
@@ -42,7 +52,8 @@ An XML file is read into the same kind of document as JSON, so options name its 
   - An element that repeats among its siblings anywhere is a list at every place with that path. So a test suite with one test case still has a list of them.
   - An element with attributes or child elements anywhere is an object everywhere. Its text then goes under `#text`, and an empty one is `{}`.
   - Items of a table come out with the same columns.
-  - In common formats, the elements the format always holds as lists are lists even when the file has one: a feed's items, a sitemap's addresses, a test report's tests, a POM's dependencies, a translation file's strings. The formats are RSS, Atom, sitemaps, JUnit, TRX, NUnit 3, JMeter results, DMARC reports, Maven POMs, XLIFF, Android resources and .NET `.resx`, each known by its root element and namespace.
+  - **In common formats**, the elements the format always holds as lists are lists even when the file has one, such as a feed's items or a POM's dependencies.
+    - The formats are feeds, sitemaps, test and load-test results, mail reports, build files and translation files.
   - Elsewhere, an element that never repeats in the file reads as one object. Nothing in the file says it could be more.
 - **Text becomes numbers and yes/no a path at a time**, the way a CSV column does. `time="0.4"` is a number when every test case's `time` is one. `0123`, numbers past 15 digits and anything named `version` stay text.
 - **Namespace prefixes stay as written** (`atom:link`, `dc:creator`), and so do `xmlns` declarations, as attributes.

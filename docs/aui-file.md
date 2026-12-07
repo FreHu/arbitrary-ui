@@ -1,10 +1,18 @@
 # The aui file
 
-The aui file holds a data file's options, such as how each field shows, its label, sort and charts. For `orders.json` it is `orders.aui.json`, beside it, so it travels with the data. In the web app it has its own tab beside the Data tab, named after the file. A folder's `aui.json` sets options for every data file in that folder and below it ([Options for a whole folder](#options-for-a-whole-folder)).
+The aui file holds a data file's options, such as how each field shows, its label, sort and charts.
+
+- **Beside the data**: for `orders.json` it is `orders.aui.json`, so it travels with the data.
+- **In the web app** it has its own tab beside the Data tab, named after the file.
+- **A folder's `aui.json`** sets options for every data file in that folder and below it ([Options for a whole folder](#options-for-a-whole-folder)).
 
 The aui file is a JSON object. Each key says which field it applies to. Each value holds that field's options, which say how it shows.
 
-The editor checks and completes the options as you type. In the web app it also offers the data's own field names and paths where a key goes, and a field's values under its `values`, `tones` or `icons`. **Reference** beside it opens the options reference: what the option under the cursor does, with each of its values and what that value does. The **Aui file schema** example lists every option the same way.
+The editor checks and completes the options as you type.
+
+- **Suggestions**: in the web app it offers the data's field names and paths where a key goes, and a field's values under `values`, `tones` or `icons`.
+- **Reference** beside it opens the options reference: what the option under the cursor does, and what each of its values does.
+- **The Aui file schema example** lists every option the same way.
 
 This table lists every option: the keys it applies to, what it takes, its limits and what it does. The sections below explain them with examples.
 
@@ -23,9 +31,20 @@ Most of what a table's menus set can also go into the aui file:
 - what an unclear value means: its unit, its clock, or the time zone its times were written in, offered where the column's heading marks it unclear
 - the column that names the items (`title`)
 
-The side panel holds a table's columns and a column's settings. The columns button in the table's toolbar opens it, and **Column settings…** in a column's menu opens it on that column. It sits beside the table where the window, or the pane the preview is in, has room for both, and below the table where it hasn't, as on a phone; either way the table doesn't move. Below, it would cover a table near the bottom of the window, so opening it scrolls that table up into sight first. Its list shows or hides each column, shows one on a line below each row, and moves a column by dragging its grip, or with Alt+↑ and Alt+↓. Clicking a column there opens its settings under it, and clicking it again closes them: how its values read and its name, each choice showing the value you right-clicked as it would read. Options only the aui file keeps show where the view can be saved; an order you dragged is saved as the `columns` option, the columns in your order and then `"..."`.
+The side panel holds the table's columns and column settings.
 
-An object's field, in a card, a detail row or an object view, takes its own right-click: **Field settings…** opens the same settings in the side panel. What it sets applies to that field in every item of its list (`"$.orders[].customer.name"`), never to one item alone. Right-click the field's name for the field itself, or inside its value for the deepest field there.
+- **To open it**, use the columns button in the table toolbar, or **Column settings…** in a column's menu to open it on that column.
+- **It sits beside the table** where the pane has room for both, else below it, as on a phone.
+- **The column list** shows or hides each column, or shows it on a line below each row. Drag a column's grip to move it, or press Alt+↑ and Alt+↓.
+- **Click a column** to open its settings under it, and click again to close them. They set how its values read and its name. Each choice shows the value you right-clicked as it would read.
+- **Options only the aui file keeps** show where the view can be saved.
+- **An order you dragged** is saved as the `columns` option: the columns in your order, then `"..."`.
+
+An object's field takes its own right-click, in a card, a detail row or an object view.
+
+- **Field settings…** opens the same settings in the side panel.
+- **They apply to the field in every item of its list** (`"$.orders[].customer.name"`), never to one item alone.
+- **Right-click the field's name** for the field itself, or inside its value for the deepest field there.
 
 A column hidden or shown is written only where it differs from the default, which hides the columns that few items fill.
 
@@ -35,7 +54,6 @@ Until what you set is in the aui file, a strip above the preview says "Your chan
 
 - **Save view** writes it into the aui file, on the table's own path (`"$.orders"`, `"$.orders[].status"`). It leaves the rest of the file as it was.
 - **Always save** does the same, and from then on saves every file's view changes at once. The settings turn this off again: **Save view changes at once** in the web app, `arbitraryUi.saveViewAutomatically` in VS Code.
-- **Discard** throws the changes away.
 
 A table opened inside a list's item is written for every item (`"$.orders[].lineItems"`), because the items share one layout. A pivot's or a grouped table's settings aren't written.
 
@@ -98,27 +116,31 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - The query reads the values as written, before the masks. So a filter on a masked field (`$.users[?@.email == 'ann@example.com']`) still finds the item, which shows masked.
   - Search covers what shows: a match outside what the query finds isn't listed.
   - When nothing is found, or the query isn't JSONPath, a message says so where the document would be.
-  - The query runs in the background, so a slow one never freezes the page. An example is a filter's `match()` or `search()` with a pattern like `(a+)+$`. Change the option and it stops. The Chromium extension's pages can't start a background worker, so there it runs on the page.
+  - A slow query never freezes the page, except in the Chromium extension.
   - An export carries only what the query finds, masked, and doesn't run the query again when it opens. It leaves the schema out, which describes the whole file. When nothing is found, it carries none of the document and says so.
 - **`label`**: the name shown instead of the key. The column's settings panel, or F2 on its heading, sets it; an empty name gives the key's back.
   - Without it, a key reads as words: `orderTotal` → "Order Total", `priceCZK` → "Price CZK".
   - A heading a person wrote shows as written. That covers every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`).
   - A CSV header shaped like a key (`unit_price`) reads as a key does.
-- **`labelHidden`**: `true` hides the name where it sits beside its value: in cards, in a row's detail and among an object's fields. The value then takes the name's room. Screen readers still hear the name, in the reader's language when `label` gives one. A table column keeps its header, which holds sorting and the column menu. **Show label** in the column's settings, among cards or details, turns it off and on.
+- **`labelHidden`**: `true` hides the name beside its value, in cards, row details and object fields. The value takes the name's room.
+  - **Screen readers** still hear the name, in your language when `label` gives one.
+  - **A table column** keeps its header, which holds sorting and the column menu.
+  - **Show label** in column settings, among cards or details, turns it off and on.
 - **`description`**: what the field means, shown on hover over its name. The column's settings panel sets it.
 - **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. `false` shows a column that would otherwise start hidden. These start hidden on their own:
   - in a table of 50 items or more, a column that fewer than 1 in 20 items fill, except in a log
   - in a table of 2 items or more, a column that no item fills, except in a log
   - OData's own fields, in any table: `__metadata`, a column of `__deferred` links, and `@odata.*` and `odata.*` annotations. `__metadata` and `@odata.type` stay when the items' types differ.
-- **`mask`**: hide the value. Copies, charts, exported pages and the command line only ever get the mask, so the value never leaves your machine through them. Search in the app still finds the value as written: the file you opened still holds it, and the mask only keeps it off the screen. An exported page doesn't hold it, so its search can't find it. In a markdown file it reaches the data in its code blocks, its tables and its front matter (`"$.blocks[3].value[].email"`, or a field name), also when two markdown files are compared as text. By contrast, `hidden` only stops showing a field, and an exported page still carries it. The masks are:
+- **`mask`**: hide the value. Copies, charts, exported pages and the command line only get the mask, so the value never leaves your machine through them.
   - `"redact"`: a fixed-length `••••••••`, however long the value was.
-  - `"ends"`: the last letters and digits, a quarter of them and at most 4, with separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. You can recognize it by its end, but it shows the value's length and layout.
-  - `"prefix"`: a secret's kind and its first few characters, then `…`: `sk_live_51Hx…`, `ghp_16C7…`. It shows which key it is, but not its length.
+  - `"ends"`: the last letters and digits, a quarter of them and at most 4, with separators kept: `•••• •••• •••• 4242`. It shows the value's length and layout.
+  - `"prefix"`: a secret's kind and its first few characters, then `…`: `sk_live_51Hx…`. It shows which key it is, but not its length.
   - `"email"`: the first letter and the domain, `z•••@example.com`. A value that isn't an email is redacted.
-
-  A list or object is redacted whole, whatever the mask, and so is a part `select` picks from inside it. An empty value stays empty.
-
-  The column's settings panel sets it too, under **Mask**. Picking one masks the whole document at once.
+  - **A list or object** is redacted whole, whatever the mask, and so is a part `select` picks from inside it. An empty value stays empty.
+  - **Search in the app** still finds the value as written, because the opened file holds it. An exported page doesn't hold it, so its search can't.
+  - **In a markdown file** it reaches code blocks, tables and front matter (`"$.blocks[3].value[].email"`, or a field name), also when two markdown files are compared as text.
+  - **Unlike `hidden`**, which only stops showing a field: an exported page still carries a hidden field.
+  - **Column settings** set it too, under **Mask**. Picking one masks the whole document at once.
 
 - **`collapsed`**: start a section closed (`false` to start it open). Unset, the document's top two levels start open, and so does a section that is all its parent holds.
 - **`title`**: the field that names these objects in summaries, such as `"method"` for payments. Without it, the first of these wins:
@@ -189,7 +211,9 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`sourceZone`**: the IANA time zone that a date-time without an offset was written in. Examples: `"UTC"` for Python's `utcnow().isoformat()`, or `"Europe/Prague"` for a MySQL `DATETIME` written there.
   - Without it, such a time (`2024-03-05T14:30:00`) shows as written, whatever your time zone, and never as "in 5 hours". Its column heading is marked.
   - With it, the time is a moment, like one with an offset.
-- **`values`**: what a value reads as, such as `{ "P": "Paid" }`. The value as written shows on hover. `tones` and CSS keep using the value as written. A number counts by its value: `1.50` and `1.5` are the same value, and the key is written `"1.5"`. The same goes for `tones`, `icons`, `filter` and comparisons.
+- **`values`**: what a value reads as, such as `{ "P": "Paid" }`.
+  - **The value as written** shows on hover. `tones` and CSS keep matching it.
+  - **A number counts by its value**: `1.50` and `1.5` are the same, and the key is written `"1.5"`. The same goes for `tones`, `icons`, `filter` and comparisons.
 - **`tones`**: a chip's color per value: `good`, `bad`, `warn`, `neutral`. Only a value shown as a chip, or a yes/no mark, takes it. Give another value `"format": "chip"`. A column's filter sets both: each value in its list can be renamed, and on chips given a color.
 
 #### Units (`sourceUnit`)
@@ -236,20 +260,36 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - An empty cell gives an empty result, as in SQL. `firstOf(discount, 0)` takes 0 where the cell is empty.
   - A formula with a mistake gets no values: the table shows its column empty, marked on its name, to fix it in place. An item a formula fails for gets an empty cell.
   - A computed column shows right after the first column its formula reads; `columns` places it like any other.
-  - **New column** in a column's right-click menu writes the common ones for you: a list's total (`sum(lineItems[].total)`), its count (`count(lineItems[])`) and the span of its dates (`max(events[].at) - min(events[].at)`), the time from one date to another (`deliveredAt - placedAt`), and the time since the item before, in time order, such as the gaps in an event log (`since(time)`).
+  - **New column** in a column's right-click menu writes the common formulas for you:
+    - a list's total (`sum(lineItems[].total)`) and count (`count(lineItems[])`)
+    - the span of a list's dates (`max(events[].at) - min(events[].at)`)
+    - the time from one date to another (`deliveredAt - placedAt`)
+    - the time since the item before, in time order, such as the gaps in an event log (`since(time)`)
 - A list of one item usually reads as a list of fields. With `columns`, `cards` or `compute` set on its place it is a table, so it has the same columns as its siblings with more items.
-- **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one item per project of each department. Each item starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
+- **`unnest`**, on the table: lists of objects to split it along, named in turn.
+  - `["departments", "projects"]` on a table of companies gives one item per project of each department.
+  - Each item starts with a column per list it sits under: the company, then the department.
+  - **Split into rows** in a column's menu does the same, one list at a time. A line above the table goes back a step.
 - Columns added from nested fields, or converted, aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
-- **`pinned`**: keep a column at an edge while the table scrolls sideways. `"start"` pins it to the edge the table starts from, the left, and `"end"` to the other, for example a total or a status. Without the option a column scrolls with the rest. The one exception is a comparison's key column, which starts pinned at the start. You can also set it from the column's menu.
+- **`pinned`**: keep a column at an edge while the table scrolls sideways. The column menu sets it too.
+  - `"start"` pins it to the edge the table starts from, the left.
+  - `"end"` pins it to the other edge, for example a total or a status.
+  - **Unset**, a column scrolls with the rest. A comparison's key column is the exception: it starts pinned at the start.
 - **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.
 - **`cards`**, on the table: `true` shows every column below its row, so each item reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and **Save view** writes it so. A column's own `"detail": false` keeps it a column.
 - **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and **Save view** writes it. On a phone only one card fits, so the number isn't shown there.
 - **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25, or 100 in a table shown as a tree.
 - **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the item count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table.
-  - `"none"`: no pages. The table scrolls through every item, and only the items on screen are drawn, so even a table of many thousands opens at once. The web app's folder tables use it.
-- **`valueDistribution`**: `false` leaves out the value distribution under each heading, how the column's values divide up. Unset, a table of 20 items or more shows it, up to the reader's **Items read to judge columns** in the display settings (5,000 unless changed): past that, counting every item slows opening. `true` shows it on a bigger table too.
-- **`tree`**, on the table: the column of `/`-separated paths (`"docs/setup.md"`) to nest its items by. Each folder is a line that opens and closes, and each item is named by the last part of its path. A path ending in `/` (`"drafts/"`) is a folder of its own, shown even with nothing in it. A button switches between the tree and the flat table.
+  - `"none"`: no pages. The table scrolls through every item, even many thousands.
+- **`valueDistribution`**: the small chart under each column heading. It shows the shares of the column's most common values, or how its numbers or dates spread.
+  - Unset, tables of 20 to 5,000 items show it. Past 5,000, counting every item would slow opening.
+  - The 5,000 is the display setting **Items read to judge columns**.
+  - `true` shows it on bigger tables too. `false` hides it.
+- **`tree`**, on the table: the column of `/`-separated paths (`"docs/setup.md"`) to nest its items by.
+  - **Each folder** is a line that opens and closes. Each item is named by the last part of its path.
+  - **A path ending in `/`** (`"drafts/"`) is a folder of its own, shown even when empty.
+  - **A button** switches between the tree and the flat table.
 - **`sort`**, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by. Give `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
 - **`filter`**, on a column: what it opens filtered to. You can change or clear it, and once cleared, it stays cleared. The filters are:
   - `["paid", "shipped"]`: these values. `null` keeps empty cells.
@@ -261,9 +301,11 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `"empty"`: empty cells, on any kind of column. Empty means no such field (shown as —), `null` or `""`.
   - `"notEmpty"`: every other cell. `0`, `false` and `[]` are values.
   - `{ "empty": ["null", "emptyString"] }`: only these kinds of empty: `"missing"` (no such field), `"null"`, `"emptyString"` (`""`), each once. This is for an API where they mean different things: never sent, cleared, typed blank.
-- **`aggregate`**: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max` (numbers and dates; text has none), or how the values spread: `median`, `stdev` (sample standard deviation, as Excel's `STDEV.S`), `range`, `p90`, `p95`, `p99` (as Excel's `PERCENTILE.INC`). A percentile needs enough values to mean more than the extreme one: 10 for p90, 20 for p95, 100 for p99. Dates take `median` too. You can also set it from the column's menu. In a table shown as a tree:
-  - Each group's line carries its own items' total under the column too.
-  - Sorting by that column ranks each level's groups by their totals, beside its items. For example, a folder ranks by its size.
+- **`aggregate`**: a total in the footer row. The column menu sets it too.
+  - **Totals**: `count`, `distinct`, `sum`, `avg`, `min`, `max`. `min` and `max` take numbers and dates; text has none.
+  - **Spread**: `median`, `stdev` (sample standard deviation, as Excel's `STDEV.S`), `range`, `p90`, `p95`, `p99` (as Excel's `PERCENTILE.INC`). Dates take `median` too.
+  - **A percentile needs enough values** to mean more than the extreme one: 10 for p90, 20 for p95, 100 for p99.
+  - **In a table shown as a tree**, each group's line carries its own items' total. Sorting by the column ranks each level's groups by their totals, so a folder ranks by its size.
 - **`scale`**: a color scale behind a number column: `shade`, `bar`, `diverge`. A column of lists of objects is scaled by how many each holds. See [Color scales](css.md#color-scales).
 - **`range`**: the values that color scale runs between, low to high, such as `[1, 5]` for a rating out of 5. Unset, it runs between the column's own lowest and highest.
 - **`convert`**: convert money to one currency. See [Currency conversion](#currency-conversion).
@@ -314,11 +356,12 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
 
 - **`chart: "treemap"` with `tree`** (no `groupBy`): the tree as nested rectangles.
   - The rectangles are sized by a column the table sums (`aggregate: "sum"`). Where it sums several, `measure` picks one.
-  - A click on a group opens it, and a path above goes back up.
   - The toolbar's Treemap button opens and closes it too.
 - **`groupBy` with `chart`, `measure` and `split`**:
   - `chart` is `bar` (horizontal), `column` (vertical), `line`, `pie`, `treemap` or `boxPlot`.
-  - `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table. Unset, the chart counts items. For `boxPlot`, it is the column whose values it spreads. A column of amounts in several currencies gets a measure per currency. To pick one, write `"measure": { "column": "amount", "currency": "EUR" }`. Save view writes it that way. `"measure": "amount"` names the column, and its first currency stands for it.
+  - `measure` is the number column whose sum per group the chart shows. Unset, the chart counts items. For `boxPlot`, it is the column whose values it spreads.
+    - **Amounts in several currencies** get a measure per currency. `"measure": { "column": "amount", "currency": "EUR" }` picks one, and Save view writes it that way.
+    - `"measure": "amount"` names the column, and its first currency stands for it.
   - `split` is the column to stack by, one with 2 to 12 values among its first 2,000 items.
   - Without `groupBy`, they do nothing.
   - A `line` over groups that aren't dates draws bars.
@@ -465,6 +508,9 @@ A folder of many small files in many languages needs only one file with its labe
 
 ### Which wording shows
 
-- **Your language** is the one picked in the header, else the browser's.
-- **The closest language wins**, from region to language to English: `cs-CZ`, then `cs`, then `en`. A text written for every language comes before English. So a field your language leaves out reads in English when the file has it. With none of those, the field has no label, and its key reads as a heading.
+- **Your language** is the one picked in the settings, else the browser's. In VS Code it's VS Code's display language.
+- **The closest language wins**, from region to language to English: `cs-CZ`, then `cs`, then `en`.
+  - A text written for every language comes before English.
+  - A field your language leaves out reads in English when the file has it.
+  - With none of those, the field has no label, and its key reads as a heading.
 - **Labels and values merge language by language** across the files that apply. A nearer `{ "en": "Total" }` keeps a farther file's `cs`. A nearer text for every language replaces the farther one's whole.

@@ -59,7 +59,7 @@ A required field that has nowhere to show is named where it would be:
 - an object's missing fields, on its title, in red
 - the document's own missing fields, above its fields
 
-The check runs beside the page, so a large file shows first and its flags follow. Exported pages carry the schema and check it the same way.
+A large file's flags may show a moment after it. Exported pages carry the schema and check it the same way.
 
 ## The schema over the structure
 

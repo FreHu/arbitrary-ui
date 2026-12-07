@@ -406,7 +406,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	valueDistribution: {
 		description:
-			"Leaves out, when false, the value distribution under each heading, how the column's values divide up. Set it on the table. Without it, a table of 20 items or more shows it, up to the reader's Items read to judge columns (5,000 unless changed); true shows it on a bigger table too."
+			"Shows or hides the small chart under each column heading: the shares of the column's most common values, or how its numbers or dates spread. Set it on the table. Unset, tables of 20 to 5,000 items show it; the 5,000 is the reader's Items read to judge columns. true shows it on bigger tables too, false hides it."
 	},
 	collapsed: {
 		description:

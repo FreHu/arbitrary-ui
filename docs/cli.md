@@ -28,7 +28,7 @@ Take the tarball from a release ([development.md](development.md#releasing)), or
 
 The package holds `cli.mjs` with its license, notices and SBOM, and a README. It needs Node 22 or later and has no dependencies.
 
-Installing it gives you two commands that do the same: `arbitrary-ui` and `aui`, the shorter one for typing. This page writes `arbitrary-ui`. `arbitrary-ui --version` prints the version.
+Installing it gives you two commands that do the same: `arbitrary-ui` and `aui`, the shorter one for typing. This page writes `arbitrary-ui`. `arbitrary-ui --version` prints the version. A build that isn't a release adds the commit it was built from, and `-dirty` when files had changed: `0.5.0+07be39d2-dirty`.
 
 ```sh
 npm install -g path/or/url/to/arbitrary-ui-cli-<version>.tgz   # then: arbitrary-ui export …
@@ -157,7 +157,7 @@ arbitrary-ui add-fields orders.json                         # writes orders.with
 arbitrary-ui add-fields orders.csv --options view.aui.json -o flat.csv
 ```
 
-- **What it adds.** Each column the options add to a table, worked out by the code that fills the table. So the copy holds what the table shows.
+- **What it adds.** Each column the options add to a table, as the table shows it.
   - Each column goes right after the field it comes from, under the column's key (`customer.name`, `amount_EUR`), or a formula's name (`subtotal`), in every row of the table.
   - A cell the table shows empty is `null`. In CSV, it is an empty cell.
   - Tables inside rows (`"$.orders[].lineItems"`) get their columns too.
@@ -212,7 +212,11 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`
 ```
 
-- **The rules.** An `.aui.json` given with the files that belongs to neither of them by name, and isn't a folder's `aui.json`, holds the comparison's rules, as in the app ([Comparison rules](comparison-rules.md)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part. `--data-only` reads neither those nor the folders' `aui.json`.
+- **The rules.** An `.aui.json` given with the files holds the comparison's rules, as in the app ([Comparison rules](comparison-rules.md)). It belongs to neither file by name, and isn't a folder's `aui.json`.
+  - The rules cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text.
+  - `--options` lays more over it.
+  - Each data file's own `.aui.json` beside it applies to its part.
+  - `--data-only` reads neither those nor the folders' `aui.json`.
 - **Folders' `aui.json`.** These apply to both files:
   - Without `--root`, the `aui.json` of the deepest folder that holds both files, and of each folder below it down to each file.
   - With `--root`, the `aui.json` of every folder from each file's up to the root.
@@ -220,7 +224,8 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
   - Two lists of items are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
 - **Masks.** A field with a `mask` option is compared and written masked, as the app shows the comparison. So two values that mask alike count as the same.
-  - Two markdown files are masked where the app masks them: front matter, tables and code blocks of data, by name or by path (`$.blocks.sales[].email`). Each masked value is written over its place in the text, and the texts are then compared. Where a value has no exact place, such as in TOML front matter, its whole line is masked.
+  - Two markdown files are masked where the app masks them: front matter, tables and code blocks of data. A mask reaches them by name or by path (`$.blocks.sales[].email`).
+  - Each masked value is written over its place in the text, and the texts are then compared. A value with no exact place, such as in TOML front matter, masks its whole line.
   - Any other text is masked whole by a mask on `$`.
   - `--data-only` gives the difference as written, since it skips the aui files beside the data and the folders' `aui.json`.
 - **Two texts**, such as markdown files, notes or source code, compare as text. The output is their difference line by line, as `git diff` writes it, the earlier name first. `--format` doesn't change it.
@@ -288,9 +293,12 @@ arbitrary-ui report sales.json --options sales.aui.json
 }
 ```
 
-- **Every item, counted by the page's code.** The report builds each table as the page does, with the same columns, filters and totals, and reads it instead of drawing it. It counts over every item the filters keep. A spec renders the page and holds the report's numbers to the ones on screen.
+- **Every item, counted by the page's code.** It counts every item the filters keep, as the page does.
 - **Each figure twice.** `value` is the plain number, such as `1234.5`. `text` is the figure as shown, in `--lang`, `--locale` and `--tz`.
-- **A money total, or a group's measure, over more than one currency** gives one total per currency. `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`, and `text` writes them as shown: `CZK 900.00 · €50.00`. A `measure` of one currency's amounts is named in the aui file's form, `{ "column": "amount", "currency": "EUR" }`, and each group's measure sums that currency's amounts alone.
+- **A money total, or a group's measure, over more than one currency** gives one total per currency.
+  - `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`.
+  - `text` writes them as shown: `CZK 900.00 · €50.00`.
+  - A `measure` of one currency's amounts is named in the aui file's form, `{ "column": "amount", "currency": "EUR" }`. Each group's measure then sums that currency's amounts alone.
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
 - **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.
@@ -325,7 +333,7 @@ arbitrary-ui page mug.html --url https://shop.test/mug
 
 It prints JSON with what the page has of these, leaving out the rest:
 
-- **`page`**: what its markup says without showing it. That's its title and description with their length in characters, language, canonical link, robots and googlebot, hreflang alternates, Open Graph, Twitter cards, viewport, keywords and its other named meta tags. Two titles come out as a list.
+- **`page`**: what its markup says without showing it. That's the same as the browser extension's Page entry: title and description with their length, language, links to the page's other versions, instructions to search engines, cards for social sites, and the other named meta tags. Two titles come out as a list.
 - **`pageNotes`**: what the side panel marks beside the Page entry's fields, each as `field` and `note`: no title (a note with no field), two titles or descriptions, a canonical link to another address, hreflang alternates that leave out the page itself or an x-default.
 - **`jsonLd`**: its JSON-LD, the blocks joined into one `@graph` when there are several.
 - **`invalidJsonLd`**: each block that isn't valid JSON, as written, with the parser's error. Search engines ignore such a block.
@@ -342,7 +350,10 @@ Two commands print parts of a file as JSON:
 - `arbitrary-ui select` prints what a JSONPath query selects.
 - `arbitrary-ui search` prints every key and value that the app's search box would match.
 
-Both read any file `export` reads, with the options beside it. An agent can take the part of a file it needs, and its place in the file, without reading the rest. An image or a sound reads as what the app shows of it, so an animated GIF's frames, each with when it starts and how long it shows, are a query away.
+Both read any file `export` reads, with the options beside it.
+
+- **An agent** can take the part of a file it needs, and its place in the file, without reading the rest.
+- **An image or a sound** reads as what the app shows of it. So an animated GIF's frames, each with when it starts and how long it shows, are a query away.
 
 ```sh
 arbitrary-ui select shop.json '$.orders[?@.total > 100].customer'
@@ -366,7 +377,7 @@ arbitrary-ui search app.log 'timeout|refused' --regex --lines
 
 ### `search <file> <text>`
 
-It is the app's search, using the same code.
+It is the app's search.
 
 - It matches every word of the text, ignoring case and accents, in values and in field names. `novakova` finds `Nováková`, and `strasse` finds `Straße`.
 - `--regex` reads the text as a JavaScript regular expression in Unicode mode (the `u` flag), in which case matters. `\p{L}` is any letter, and `.` one whole character, an emoji too. This is what the search box's `.*` button does. Text that isn't a regular expression stops it.
@@ -417,8 +428,13 @@ It is the app's search, using the same code.
 - **Write options to a file** beside your work rather than inline. Shells quote JSON differently.
 - **Treat every `warning:` as a mistake to fix.** An ignored option does nothing on the page.
 - **Name the person's file in the title** with `--title` or a `heading` option, when the file's name says little.
-- **Need a column the file doesn't have**, such as a line's total or the time between two dates? Try the formula with `arbitrary-ui expr <file> '<formula>'` until it gives the kind and values you expect, then write it into the aui file's `compute`. Its output also lists every column with what it holds, which is a quick way to learn the file.
-- **Asked for a number**, such as a total, the biggest group or how many items match? Put it in the options (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
+- **Need a column the file doesn't have**, such as a line's total or the time between two dates?
+  - Try the formula with `arbitrary-ui expr <file> '<formula>'` until it gives the kind and values you expect.
+  - Then write it into the aui file's `compute`.
+  - The output of `expr` also lists every column with what it holds, a quick way to learn the file.
+- **Asked for a number**, such as a total, the biggest group or how many items match?
+  - Put it in the options (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures.
+  - Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
 - **Asked for the page in another language?**
   1. Word the field names in the aui file beside the data, `<name>.aui.json`, and the values where they read as words: `{ "amount": { "label": { "cs": "Částka" } }, "status": { "label": { "cs": "Stav" }, "values": { "paid": { "cs": "zaplaceno" } } } }`. See [aui-file.md](aui-file.md#labels-in-other-languages).
   2. Export with `--lang <lang>`. The interface's own words come with the language.

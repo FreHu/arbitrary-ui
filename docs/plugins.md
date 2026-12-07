@@ -31,10 +31,12 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 ## What a plugin can add
 
 - **Kinds of value.** A plugin recognizes a value and shows it with a component of its own. For example, a link to an MP3 becomes a player, a MIDI note number a note name, and lyrics with timestamps scroll. A `format` option can ask for the kind by name.
-- **Ways to draw a structure.** Examples: a list of notes drawn as a piano roll above the data, a list of waveform levels drawn as a waveform instead of numbers, or a list of songs played as a playlist when a `view` option asks for one. The aui file's editor offers the plugin's view names.
+- **Ways to draw a structure.** A list of notes can show as a piano roll above the data, or a list of songs as a playlist when a `view` option asks for one. The aui file's editor offers the plugin's view names.
 - **Layout of an object's fields.** A field can take its row whole, such as a page-wide player. Or it can move into a column beside the others, such as the lyrics next to the song.
 - **Kinds of file.** See [below](#kinds-of-file).
-- **Something in the status bar.** This is a component the web app shows under every document for as long as the page is open. Music's player uses it to play a playlist on while you open other files. Other hosts have no status bar, so a plugin must work without it. There, the songs stop with their page.
+- **Something in the status bar.** The web app shows it under every document for as long as the page is open.
+  - Music's player uses it to keep playing a playlist while you open other files.
+  - Other hosts have no status bar, so a plugin must work without it. There, the songs stop with their page.
 - **Words.** A plugin's own translations, in each language it has, joined to the app's.
 - **Styles.** A stylesheet for its global rules. Its components' own rules are in their `<style>`.
 - **Examples.** Its own, listed in the example library with the app's while it is installed.
@@ -64,7 +66,10 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 2. **Export the plugin twice.** Music's are `packages/music/src/core.ts` and `viewer.ts`.
    - its core half (`Plugin`): kinds of value, views, file types, messages
    - the whole of it (`ViewerPlugin`): the same, plus components, icons and object layout
-   - what only some documents need goes behind `import()` where it is used: images' EXIF reader (`exifr`), math's renderer (`temml`), a workbook's reader. A component goes through the viewer's `lazy` (`lazy(() => import('./Player.svelte'))`), as music's players, diagrams' drawing and video's player do. The web app and the `<arbitrary-ui>` tag then load it only when a document needs it. The registration itself stays small, because every page loads it.
+   - what only some documents need goes behind `import()` where it is used. The registration itself stays small, because every page loads it.
+     - **Libraries:** such as images' EXIF reader (`exifr`), math's renderer (`temml`) or a workbook reader.
+     - **Components:** through the viewer's `lazy` (`lazy(() => import('./Player.svelte'))`), as music's players do.
+     - **Effect:** the web app and the `<arbitrary-ui>` tag load it only when a document needs it.
 3. **Give it a README** for readers, and its examples in `src/examples/category/`. For the examples:
    - Core's `examplesFrom` lists them, in the order its `order` gives: each category's examples, and the app's category a new one of its own follows (`after`).
    - An example's name is its id and its link, so it can't be one the app or another plugin uses.
@@ -129,8 +134,14 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
   - A text type opens as its text, for the plugin's value kinds to recognize (lyrics).
   - A type with `document` opens as what its bytes say (a sound file), and is never saved back. It also gets when the file last changed, where the host knows (`FileFacts`). Browsers don't tell when a file was made.
   - `document` may return `withOptions(document, auiOptions)`: options its file states (a workbook's number formats). They reach `ReadFile.auiOptions`, and every host and the CLI lay them under the rest (`documentOptions` in `packages/core/src/input/sidecar-options.ts`).
-  - `document` may return `inPart(document, { shown, total })` for a big file read only in part (a Parquet file's first rows). It reaches `ReadFile.part`, and the page says how many of how many it holds. A host that can read the file again offers Read all, which calls `document` with `FileFacts.whole`. Hosts with no page to say it on (the command line, exports, comparisons, the schema command) always ask for `whole`.
-  - `document` may throw `UnreadableFile(why, detail)` (`packages/core/src/input/unreadable.ts`) for a file it can't read: `why` in the reader's words follows the file's name ("Skipped big.parquet: it looks damaged…"), and `detail` keeps the library's own message, which the web app shows as a tooltip and VS Code behind Details. Any other error shows its message as it is.
+  - `document` may return `inPart(document, { shown, total })` for a big file read only in part (a Parquet file's first rows).
+    - It reaches `ReadFile.part`, and the page says how many of how many it holds.
+    - A host that can read the file again offers Read all, which calls `document` with `FileFacts.whole`.
+    - Hosts with no page to say it on always ask for `whole`: the command line, exports, comparisons and the schema command.
+  - `document` may throw `UnreadableFile(why, detail)` (`packages/core/src/input/unreadable.ts`) for a file it can't read.
+    - `why`, in the reader's words, follows the file's name ("Skipped big.parquet: it looks damaged…").
+    - `detail` keeps the library's own message. The web app shows it as a tooltip, and VS Code behind Details.
+    - Any other error shows its message as it is.
   - `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`).
   - `together` gives the options (`rootOptions`) for several files opened at once (a playlist).
 - **`messages`**: its words.

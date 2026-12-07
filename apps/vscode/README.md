@@ -10,17 +10,31 @@ A JSON file opened beside its text:
 
 ## Use
 
-- **Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview. Rename the file, or a folder holding it, in VS Code and the preview follows it. You find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
-- The preview updates when you save. Changes you haven't saved yet don't show.
-- A new file you haven't saved (Ctrl+N) shows as you type. Its language mode says how it reads: pick YAML or Markdown with **Change Language Mode**. As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log. **Save view** on it asks where to save the file first, then writes the view beside it.
-- The value under the cursor scrolls into view in the preview. **Alt+click** a value in the preview to select it in the editor. An image, sound, workbook or Parquet file has no text to select in, so there the value is shown in the preview instead, and on an animation's frame, the frame.
+- **Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview.
+  - Find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
+  - Rename the file, or a folder holding it, in VS Code and the preview follows it.
+- **The preview updates when you save.** Changes you haven't saved yet don't show.
+- **A new file you haven't saved** (Ctrl+N) shows as you type.
+  - Its language mode says how it reads. Pick YAML or Markdown with **Change Language Mode**.
+  - As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log.
+  - **Save view** on it asks where to save the file first, then writes the view beside it.
+- **The editor and the preview follow each other.**
+  - The value under the cursor scrolls into view in the preview.
+  - **Alt+click** a value in the preview to select it in the editor.
+  - An image, sound, workbook or Parquet file has no text to select in. There the value is shown in the preview instead, and on an animation's frame, the frame.
 - **The preview's top line** holds the document's search (also Ctrl+F), **Show as** and the display settings. A markdown file's holds the display settings, the search and the button that shows its outline, and stays at the top as you scroll, however wide the pane.
 - **Show as** shows the document in one of three ways. The next preview opens the way you last picked.
   - as the preview
   - as an outline of its keys and values, which also follows the cursor and takes Alt+click
   - as its structure: an overview of its kinds of objects, or the objects one by one
-- **Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first. On a folder, **Open Folder in Arbitrary UI** opens its files together: data files compare, images show as a gallery. An `.aui.json` among them that belongs to none of the files by name says how they compare, for example which fields to leave out, lists in any order, or a tolerance for numbers. Without one, **Save view** asks which aui file in their folder keeps the rules, or makes a new one (a name without `.aui.json` gets it added), and remembers it for those files. One file can keep the rules of many comparisons. On two markdown files, it opens VS Code's own diff of their text.
-- **Save view** writes the layout of the preview (a column you grouped, hid or made a chart from) into the aui file, a separate file beside yours: `orders.aui.json` beside `orders.json`. Arbitrary UI never changes your original file. It shows everything from the data, and the aui file remembers how. The file is created if there is none, and Undo takes the edit back.
+- **Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first.
+  - **Open Folder in Arbitrary UI** opens a folder's files together. Data files compare, and images show as a gallery.
+  - **The rules** say how the files compare, such as fields to leave out, lists in any order, or a tolerance for numbers. They sit in an `.aui.json` among the files that belongs to none of them by name.
+  - Without one, **Save view** asks which aui file in their folder keeps the rules, or makes a new one. It remembers the choice for those files. One file can keep the rules of many comparisons.
+  - On two markdown files, it opens VS Code's own diff of their text.
+- **Save view** writes the layout of the preview into the aui file, such as a column you grouped, hid or made a chart from.
+  - The aui file is a separate file beside yours: `orders.aui.json` beside `orders.json`. Arbitrary UI never changes your original file.
+  - The aui file is created if there is none, and Undo takes the edit back.
 - **Open With… → Arbitrary UI** opens a file in a tab of its own:
   - A markdown file opens as its page, listed beside VS Code's Markdown Preview.
   - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
@@ -80,7 +94,11 @@ You can use it for free under the [PolyForm Noncommercial](https://polyformproje
 - noncommercial organizations
 - companies with fewer than 100 people and under $1 million in revenue
 
-Bigger companies need a license, and one license covers every part of Arbitrary UI: see [ui.arbitrary.one/business](https://ui.arbitrary.one/business). The status bar says which license the preview runs under: **Arbitrary UI · Free**, or your company's name once its license key is in the `arbitraryUi.licenseKey` setting. IT can deploy the key with your company's VS Code settings. The license is also in the extension's files (`build/LICENSE.md`).
+Bigger companies need a license. One license covers every part of Arbitrary UI: see [ui.arbitrary.one/business](https://ui.arbitrary.one/business).
+
+- **The status bar** says which license the preview runs under: **Arbitrary UI · Free**, or your company's name once its license key is in the `arbitraryUi.licenseKey` setting.
+- **IT can deploy the key** with your company's VS Code settings.
+- **The license text** is also in the extension's files (`build/LICENSE.md`).
 
 The open-source components it ships, and their licenses, are listed in two files:
 

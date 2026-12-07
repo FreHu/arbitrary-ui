@@ -32,7 +32,7 @@ Tags are read from MP3 (ID3), FLAC, Ogg Vorbis, Opus, M4A and WAV. A 150 MB FLAC
 
 ### Check quality
 
-**Check quality** tells you whether the file is the quality it claims. It reads and decodes the whole file, which takes seconds. A long MP3 is read a slice at a time, so a 66-minute one takes about 10 seconds.
+**Check quality** tells you whether the file is the quality it claims. It takes seconds: about 10 for a 66-minute MP3.
 
 It says what it found, for example:
 
@@ -57,15 +57,12 @@ Under the result, the whole track is drawn as evidence. Frequency is linear up t
 
 A folder's table in the web app can show **Artist**, **Album** and **Length** for its songs. These columns are hidden at first; you show them from the column list.
 
-They're read from each song's tags at its start and its last 64 KB, never from the audio between. So a folder of FLAC files lists as quickly as one of MP3s.
-
 ## Playlists
 
 To get a playlist, open several songs together. Or, in a folder that holds songs, pick **Playlist** among its modes, beside Tree, Flat and the icons. The songs are in file-name order.
 
 - The track playing fills the page.
 - The songs are listed beside it, under the playing song's cover when it has one.
-- Click a song to play it. The next one starts when one ends.
 - **Check the songs' quality**, under the list, checks the songs one after another. Use it, for example, to see whether a downloaded album is really lossless. It writes what each song turned out to be under its title. The song playing shows its full result.
 
 The songs play on while you open other files. In the web app, a small player in the status bar shows:
@@ -74,7 +71,7 @@ The songs play on while you open other files. In the web app, a small player in 
 - the lyric line being sung, where there's room
 - play and pause, the song before and after, and stop
 
-The keyboard's media keys work too. Only the song playing is read from disk, and only as it plays.
+The keyboard's media keys work too.
 
 The VS Code preview and the Chrome extension have no status bar. There, the songs stop when you leave their page.
 
@@ -150,11 +147,13 @@ It runs on the graphics card. There it can read only the sound and draw only pix
 ### What plays
 
 - Songs play from the opened folder, and from `https:` links to sound files.
-- A song on the web loads only once you agree. Until then the block says which sites its songs are on. Play asks first, as other sounds from the web do, and **Always load from the web** stops the asking. It is named by its file, gets no tags and no waveform, and streams from where it lives.
+- A song on the web loads only once you agree.
+  - Until then the block says which sites its songs are on.
+  - Play asks first, as other sounds from the web do. **Always load from the web** stops the asking.
+  - It is named by its file, gets no tags and no waveform, and streams from where it lives.
 - Anything else, such as a page link or a Windows path, is named over the player as not played.
 - A block of such links alone stays code.
 - A link to a song elsewhere in the text stays a link.
-- Its tags are read from the file's first 8 MB and last 128 bytes, not the whole file.
 
 ## Options
 

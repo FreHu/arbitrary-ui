@@ -90,8 +90,6 @@ Each field's `$comment` then says what its rules rest on: how many items have it
 
 ### Types
 
-A field's type is the one its values have.
-
 - Whole numbers are `integer`, and numbers with a fraction are `number`.
 - A field that is sometimes `null` takes both types.
 - A list's items get a schema of their own.
@@ -401,7 +399,7 @@ Some objects use names as keys, and each key holds the same kind of object. Exam
 
 ### CSV
 
-A CSV's types are the ones the app reads in it ([viewer.md](viewer.md#what-it-reads)). A column is read as numbers or yes/no only if all its values are. ZIP codes, phone numbers, long IDs and versions stay text.
+A CSV's types are the ones the app reads in it ([reading-formats.md](reading-formats.md#csv)). A column is read as numbers or yes/no only if all its values are. ZIP codes, phone numbers, long IDs and versions stay text.
 
 ```csv
 zip,phone,version,joined,newsletter

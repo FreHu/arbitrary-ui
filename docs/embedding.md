@@ -29,7 +29,7 @@ The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:elem
 
 - What only some data needs, such as the math renderer, loads from `chunks/` when a document needs it.
 - The fonts are files in `assets/`. The browser fetches only the alphabets a page uses, and none when you set fonts of your own ([below](#styles)).
-- Serve `chunks/` and `assets/` with `Cache-Control: public, max-age=31536000, immutable`. Their names change with every build, so a browser never needs to ask again. The first page with code on it downloads the code coloring (about 85 KB), and later pages get it from the cache.
+- Serve `chunks/` and `assets/` with `Cache-Control: public, max-age=31536000, immutable`. Their names change with every build, so a browser never needs to ask again.
 
 The tag takes the data you set before its script ran, so your own scripts can run first.
 
@@ -57,7 +57,7 @@ Setting `text` again under the same `name` is an edit: text that doesn't read ke
 `localFile` is for data and markdown that name sounds and images beside them, and for the files a markdown file embeds.
 
 - It gets the path as written, including `..` and a leading `/` (from the folder's root).
-- The path is resolved with core's `folderPath`, which refuses anything outside the folder.
+- A path outside the folder is refused.
 
 ### Attributes
 
@@ -104,7 +104,7 @@ An Alt+click on a value fires `show-in-source`, which bubbles out of the tag. It
 The tag draws in a **shadow root**: a private part of the page. The page's styles don't reach into it, and the viewer's styles don't leak out of it.
 
 - A page's `table { … }` rule or CSS reset can't break the view.
-- The viewer's own reset (`reset.css`, which restyles every element it reaches; see [styling.md](styling.md)) can't restyle the page.
+- The viewer's own styles can't restyle the page.
 - Properties that inherit, such as font, color and letter spacing, would cross into the shadow root through the tag. The view resets them and starts from its own.
 - Fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page. A family the page already declares (`Inter Variable`, `JetBrains Mono Variable`) is left to the page's own faces, so the browser fetches those files once.
 - Your own fonts: declare them in your page's stylesheet, then name them in the `css` property: `& { --font-sans: 'Acme Sans', sans-serif; --font-mono: 'Acme Mono', monospace; }`. The tag's own font files are then never fetched. `fonts="system"` uses the reader's system fonts.
@@ -189,7 +189,11 @@ On the tag, `brand`, `brand-link` and `no-brand` take effect only with a valid l
 - **Checked on the page.** The tag checks the key's signature itself. It makes no request.
 - **Ignored options say so.** When the key doesn't allow what the attributes ask, the console says why, once.
 - **An expired key** counts as no key. The view keeps working.
-- **A key names its sites.** Embedded and White-label keys list the hosts the tag may run on: `acme.example`, or `*.acme.example` for its subdomains. On any other host the key counts as none, and the console says so. Your own machine (`localhost`) and pages opened from disk always pass. The key sits in your page's source, so anyone can read it; on someone else's site it does nothing. Ask for a new key when you add a domain.
+- **A key names its sites.** Embedded and White-label keys list the hosts the tag may run on, such as `acme.example`, or `*.acme.example` for its subdomains.
+  - On any other host the key counts as none, and the console says so.
+  - Your own machine (`localhost`) and pages opened from disk always pass.
+  - Anyone can read the key in your page's source. On someone else's site it does nothing.
+  - Ask for a new key when you add a domain.
 
 ```html
 <arbitrary-ui

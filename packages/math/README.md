@@ -13,7 +13,7 @@ It reads formulas the way GitHub, GitLab, Obsidian, Jupyter and Pandoc write the
 
 A single `$` only starts a formula when it is followed by no space. The closing `$` must have no space before it and no digit after it. That way "it costs $5 and $10" stays text. This is Pandoc's rule, and GitHub follows it. `\$` is a plain dollar sign.
 
-[Temml](https://temml.org) (MIT) draws each formula as MathML:
+Each formula:
 
 - The browser lays it out, and screen readers read it.
 - The TeX stays in it as an annotation.

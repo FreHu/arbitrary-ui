@@ -15,7 +15,7 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
   - [docs/comparison-rules.md](docs/comparison-rules.md): `compare` rules, expected changes.
   - [docs/json-schema.md](docs/json-schema.md): what a schema sets, checking the data against it.
   - [docs/css.md](docs/css.md): CSS hooks, color scales, themes.
-  - [docs/reading-formats.md](docs/reading-formats.md): YAML comments, a workbook's number formats, how XML is read.
+  - [docs/reading-formats.md](docs/reading-formats.md): YAML comments, how CSV is read, a workbook's number formats, how XML is read.
 - [docs/development.md](docs/development.md): running, building, loading each extension, deploying.
 - [docs/plugins.md](docs/plugins.md): what a plugin may do, how its package is laid out.
 - [docs/testing.md](docs/testing.md): kinds of spec, how to run them, helpers, tests that share a setup. read before writing or running specs.

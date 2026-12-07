@@ -19,23 +19,32 @@ After a click, it lists what the page loads until you leave the page. It reads w
 
 ## What it lists
 
-- the data responses the page loads
-- what a page's markup says without showing it, as one Page entry: title, description and their length in characters, language, canonical, robots, hreflang alternates, Open Graph, Twitter cards and its other meta tags. A mark beside a field says what is plainly so about it, and a line above the fields says when the page has no title: two titles or descriptions, a canonical link to another address, hreflang alternates that leave out the page itself or an x-default
-- the data a server-rendered page writes into its HTML: its JSON-LD, Next.js and Nuxt state, an Apollo cache in either, and SvelteKit's fetched responses. A JSON-LD block that isn't valid JSON is listed too, with why, since search engines ignore it
-- a part of the page you pick yourself
+- **Data responses** the page loads.
+- **Page**, one entry for what the page's markup says without showing it.
+  - It holds the title and description with their length, the language, and links to the page's other versions.
+  - It also holds the instructions to search engines, the cards for social sites, and the other meta tags.
+  - A mark beside a field states a plain fact about it, such as two titles or descriptions, or a canonical link to another address.
+  - A mark beside the language versions says when they leave out the page itself or an x-default.
+  - A line above the fields says when the page has no title.
+- **Data a server-rendered page writes into its HTML**: its JSON-LD, Next.js and Nuxt state, an Apollo cache in either, and SvelteKit's fetched responses. A JSON-LD block that isn't valid JSON is listed too, with why, since search engines ignore it.
+- **A part of the page** you pick yourself.
 
 The panel opens the newest item in the list. It follows new ones until you pick one.
 
-The item shows as every host shows a document ([viewer.md](viewer.md)): as the preview, its outline or its structure, with the same notes about its text. A CSV row wider than its header is named, a key written twice is marked, a file too complex to read shows as its text, and a line says when a guard such as `)]}'` came off its JSON.
+The item shows as every host shows a document ([viewer.md](viewer.md)), as the preview, its outline or its structure. It gets the same notes about its text, such as a key written twice. A line also says when a guard such as `)]}'` came off its JSON.
 
 ## Showing a part of the page
 
-Some data is only on the page, not in anything it loaded: a table, a code block with JSON or CSV in it, a text box. To see it in the panel, right-click the page and choose **Show in Arbitrary UI…**. The panel opens.
+Some data is only on the page, not in anything it loaded: a table, a code block with JSON or CSV in it, a text box. To see it in the panel, right-click the page and choose **Show in Arbitrary UI…**.
 
 - If you had text selected, the panel shows that text.
 - Otherwise, move the pointer over the page. The block under it gets an outline: the code block, text box or table it is in. Click to show it in the panel. Esc stops without picking anything.
 
-A table comes over as its rows and cells. Text that isn't data shows as the text it is: from a code block or text box as code, with its spacing; otherwise with its lines as written. The block you picked last is the one the panel opens. It stays in the list until the page changes.
+What you pick comes over as follows:
+
+- **A code block or text box** shows as code, with its spacing.
+- **Other text** shows with its lines as written.
+- **The block you picked last** is the one the panel opens. It stays in the list until the page changes.
 
 ## The DevTools tab
 

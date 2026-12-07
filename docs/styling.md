@@ -59,7 +59,10 @@ Two specs hold this:
 - `scripts/repo/component-layers.spec.ts` fails on a `<style>` that uses a layer without the order statement.
 - `packages/viewer/src/render/layers.svelte.spec.ts` imports a component before the stylesheet. It checks that the component's rule beats the reset, and that a file's CSS beats the component.
 
-Hook classes and a component's scoped rules share the `components` layer, so between them the heavier selector wins. Some hook rules must win over a component's own rule, such as an invalid section's red title, or a colored cell's text keeping the cell's color. Such a hook rule has a selector heavier than a scoped class.
+Hook classes and component scoped rules share the `components` layer, so between them the heavier selector wins.
+
+- **Hook rules that must win** over a component's own rule get a selector heavier than a scoped class.
+- **Examples:** an invalid section's red title, or a colored cell's text keeping the cell's color.
 
 ## Tokens
 
@@ -186,7 +189,11 @@ Svelte only scopes what it sees in the component's own markup. Reach the rest th
 
 ### Shared patterns
 
-A pattern several components repeat, such as an icon button, a menu item or a popup panel, is one shared class. It lives in a stylesheet of `packages/viewer/src/render/`, in `@layer components`, rather than as a copy in each `<style>`. What only one app draws goes in that app's stylesheet. jscpd (`npm run lint`) fails on copied blocks. [Shared classes](#shared-classes) lists them.
+A pattern several components repeat, such as an icon button, a menu item or a popup panel, is one shared class. [Shared classes](#shared-classes) lists them.
+
+- **Where it lives:** a stylesheet of `packages/viewer/src/render/`, in `@layer components`, rather than as a copy in each `<style>`.
+- **One app only:** what only one app draws goes in that app's stylesheet.
+- **Copies fail lint:** jscpd (`npm run lint`) fails on copied blocks.
 
 A component puts the shared class on the element beside its own scoped class. The scoped class says only how this one differs (`class="popup menu"`, `.menu { width: 16rem; padding: 0.75rem }`). A scoped selector carries the component's hash, so it beats the shared rule in the same layer.
 
