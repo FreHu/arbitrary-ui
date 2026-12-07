@@ -144,11 +144,12 @@ export function totalText(
 ): { text: string; mixed?: Record<string, unknown> } {
 	if (fn === 'count' || fn === 'distinct')
 		return { text: formatValue('count', v, undefined, format).text };
-	// Money objects carry their currency, so a figure over them in one currency is in it.
+	// Money objects carry their currency, so a figure over them in one currency is in it; as their
+	// cells, it takes only the decimals from the options.
 	const objects = moneyCurrencies(rows, c);
 	const options =
 		objects.size === 1
-			? { ...fieldOptions, currency: [...objects][0] }
+			? { decimals: fieldOptions?.decimals, currency: [...objects][0] }
 			: fieldOptions;
 	// In the kind and scale its cells settled on, not guessed again from the total's size.
 	const f =

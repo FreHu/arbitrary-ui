@@ -72,6 +72,7 @@ import { httpStatusOf } from './values/http-status';
 import {
 	formatMoney,
 	MONEY_ANY,
+	moneyOf,
 	namesAmount,
 	namesRate,
 	tokenAmount
@@ -1305,6 +1306,18 @@ function guess(
 	if (isPlainObject(value)) {
 		const token = tokenAmount(value, o);
 		if (token) return token;
+		// Money that states its currency reads as that amount; only the decimals shown are a choice.
+		const money = moneyOf(value);
+		if (money)
+			return formatValue(
+				'amount',
+				money.amount,
+				{ currency: money.currency },
+				o,
+				fieldOptions?.decimals === undefined
+					? undefined
+					: { decimals: fieldOptions.decimals }
+			);
 	}
 	// An object or list as text, for a chart label or a copied column: what a table cell shows.
 	return {

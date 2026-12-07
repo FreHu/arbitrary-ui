@@ -9,6 +9,7 @@ import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/values/durations';
 import { unitOf } from '@arbitrary-ui/core/infer/values/units';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
+import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import {
 	formatValue,
 	type FormatOptions,
@@ -58,7 +59,11 @@ export function valueSettings(f: ValueField): MenuItem[] {
 	const { own, sample, set } = f;
 	const formatted = (options: FieldOptions) =>
 		formatValue(f.key, sample!.value, sample!.parent, f.format, options);
-	const structure = sample !== undefined && !isPrimitive(sample.value);
+	// Money that states its currency (`{ amount, currency }`) reads as an amount, not a structure,
+	// and takes no format, scale or currency but its own.
+	const stated = sample !== undefined && moneyOf(sample.value) !== undefined;
+	const structure =
+		sample !== undefined && !isPrimitive(sample.value) && !stated;
 	const items: MenuItem[] = [];
 	if (!structure || own?.format)
 		items.push(
@@ -69,7 +74,7 @@ export function valueSettings(f: ValueField): MenuItem[] {
 					&& ((format) => {
 						const shown = formatted({ ...own, format });
 						// A format that can't show the value leaves it as detected, of another kind.
-						return format === undefined || shown.kind === format
+						return format === undefined || (!stated && shown.kind === format)
 							? shown.text
 							: undefined;
 					}),
@@ -86,6 +91,7 @@ export function valueSettings(f: ValueField): MenuItem[] {
 			numberItem({
 				own,
 				money: f.money,
+				stated,
 				preview: sample && ((options) => formatted(options).text),
 				set
 			})

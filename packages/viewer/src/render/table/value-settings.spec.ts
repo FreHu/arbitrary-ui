@@ -68,3 +68,34 @@ describe('the Format group', () => {
 		expect(code.endsWith('…')).toBe(true);
 	});
 });
+
+describe('money that states its currency', () => {
+	const price = { amount: '24.90', currencyCode: 'EUR' };
+	const money = field({
+		key: 'price',
+		sample: { value: price, parent: { price } },
+		writtenSample: undefined,
+		money: true
+	});
+	const groupOf = (name: string) =>
+		valueSettings(money).find(
+			(i): i is Extract<MenuItem, { group: string }> =>
+				'group' in i && i.group === name
+		);
+
+	it('reads as Money under Auto, and offers no other format', () => {
+		expect(formatLines(money)).toEqual([
+			t('menu.formatAutoKind', {
+				kind: t('value.fieldKind', { kind: 'money' })
+			})
+		]);
+		expect(t('value.fieldKind', { kind: 'money' })).toBe(formatName('money'));
+	});
+
+	it('offers its decimals alone: the value states its currency and scale', () => {
+		const labels = groupOf(t('menu.number'))!.items.map(
+			(i) => 'label' in i && i.label
+		);
+		expect(labels).toEqual([t('menu.decimals')]);
+	});
+});

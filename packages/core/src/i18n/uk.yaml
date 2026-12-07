@@ -2511,7 +2511,7 @@ value:
       text {Текст}
       markdown {Markdown}
       number {Число}
-      money {Сума грошей}
+      money {Гроші}
       date {Дата й час}
       duration {Тривалість}
       boolean {Так або ні}

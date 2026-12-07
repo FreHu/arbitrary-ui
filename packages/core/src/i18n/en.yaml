@@ -2473,7 +2473,7 @@ value:
       text {Text}
       markdown {Markdown}
       number {Number}
-      money {Amount of money}
+      money {Money}
       date {Date and time}
       duration {Duration}
       boolean {Yes or no}

@@ -93,7 +93,7 @@ describe('the kind of each field, as an icon before its label', () => {
 				?.getAttribute('data-tooltip');
 		expect(named('placedAt')).toBe('Date and time');
 		expect(named('status')).toBe('Category');
-		expect(named('amount')).toBe('Amount of money');
+		expect(named('amount')).toBe('Money');
 		expect(named('notes')).toBeNull();
 	});
 });

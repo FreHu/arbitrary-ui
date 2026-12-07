@@ -18,7 +18,6 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import type { Conversion } from '@arbitrary-ui/core/infer/values/convert';
-import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import {
 	formatValue,
@@ -48,8 +47,6 @@ export function kindFromFirst(
 	fieldOptions: FieldOptions | undefined
 ): ColumnKind {
 	const r = firstFilled(rows, c);
-	// An amount with its currency, as one object, is money: it formats as no primitive does.
-	if (r && moneyOf(r.cells[c])) return 'measure';
 	return columnKind(
 		r && formatValue(c, r.cells[c], r.cells, format, fieldOptions).kind
 	);

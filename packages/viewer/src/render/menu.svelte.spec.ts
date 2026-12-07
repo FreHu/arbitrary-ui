@@ -540,6 +540,26 @@ describe('how a column’s values spread', () => {
 		);
 	});
 
+	it('money objects take the decimals the options set, in cells and totals', async () => {
+		await show(
+			[
+				{ order: 'A', total: { amount: '24.90', currencyCode: 'EUR' } },
+				{ order: 'B', total: { amount: 10.2, currency: 'EUR' } }
+			],
+			{ '$[].total': { decimals: 0, aggregate: 'sum' } }
+		);
+		const cells = [
+			...document.querySelectorAll<HTMLElement>(
+				'td[data-key="total"]:not(.au-tf)'
+			)
+		].map((td) => td.textContent?.trim());
+		expect(cells).toEqual(['€25', '€10']);
+		const footer = document.querySelector<HTMLElement>(
+			'td.au-tf[data-key="total"]'
+		);
+		expect(footer?.textContent).toContain('€35');
+	});
+
 	it('dates offer their median alone under Spread, where a number column’s median is', async () => {
 		await show(orders);
 		const lines = await openMenu('Created At');

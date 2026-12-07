@@ -2,7 +2,7 @@
 
 exports[`orders with exchange rates > a money column’s menu with a rate field: color, conversion, totals 1`] = `
 [
-  "» Amount Amount of money · All 60 values are unique [Pin left] [Pin right] [Show below the row] [Hide]",
+  "» Amount Money · All 60 values are unique [Pin left] [Pin right] [Show below the row] [Hide]",
   "Column:",
   "  Filter",
   "  Histogram",

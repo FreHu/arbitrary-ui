@@ -2510,7 +2510,7 @@ value:
       text {Text}
       markdown {Markdown}
       number {Číslo}
-      money {Částka}
+      money {Peníze}
       date {Datum a čas}
       duration {Doba trvání}
       boolean {Ano nebo ne}

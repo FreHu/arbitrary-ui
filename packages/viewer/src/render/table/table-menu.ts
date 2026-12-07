@@ -521,6 +521,8 @@ const WRITTEN_IN = [
 export function numberItem(o: {
 	own: FieldOptions | undefined;
 	money: boolean;
+	/** Tells whether the values state their own currency and scale (money objects): only decimals are a choice. */
+	stated?: boolean;
 	/** Gives the right-clicked number shown with these options over the column's; unset, no value to show. */
 	preview: ((options: FieldOptions) => string) | undefined;
 	set: <K extends 'decimals' | 'multiplier' | 'currency'>(
@@ -545,16 +547,20 @@ export function numberItem(o: {
 					onclick: () => o.set('decimals', d)
 				}))
 			},
-			{
-				label: t('menu.writtenIn'),
-				options: WRITTEN_IN.map(([m, label]) => ({
-					label: t(label),
-					title: tip({ multiplier: m }),
-					checked: o.own?.multiplier === m,
-					onclick: () => o.set('multiplier', m)
-				}))
-			},
-			...(o.money || o.own?.currency
+			...(o.stated
+				? []
+				: [
+						{
+							label: t('menu.writtenIn'),
+							options: WRITTEN_IN.map(([m, label]) => ({
+								label: t(label),
+								title: tip({ multiplier: m }),
+								checked: o.own?.multiplier === m,
+								onclick: () => o.set('multiplier', m)
+							}))
+						}
+					]),
+			...(!o.stated && (o.money || o.own?.currency)
 				? [
 						{
 							label: t('menu.currency'),

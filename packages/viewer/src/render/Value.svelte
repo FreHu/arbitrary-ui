@@ -24,12 +24,10 @@
 	import { placeOfCell, type Unnested } from '@arbitrary-ui/core/infer/unnest';
 	import SplitLine from './table/SplitLine.svelte';
 	import {
-		formatMoneyObject,
 		formatValue,
 		isChipListKey,
 		toneOf
 	} from '@arbitrary-ui/core/infer/values';
-	import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 	import { isSeries } from '@arbitrary-ui/core/infer/shape';
 	import Sparkline from './charts/Sparkline.svelte';
 	import RenderFailed from './RenderFailed.svelte';
@@ -301,7 +299,7 @@
 		{@render showMoreNumbers(list.length)}
 	{:else if shape.kind === 'money'}
 		<span class="au-money money">
-			{formatMoneyObject(moneyOf(value)!, s.format)}
+			{formatValue(key, value, parent, s.format, fieldOptions).text}
 		</span>
 	{:else if shape.kind === 'ref'}
 		<RefLink
