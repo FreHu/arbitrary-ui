@@ -106,9 +106,10 @@ export const delimiterOf = (text: string): string =>
 		.delimiter;
 
 /**
- * Holds the text from where its table (or the details before it) starts: past the byte-order mark and
- * Excel's `sep=` line. `skipped` says how many characters of the text come before `input`; `sep` is
- * the delimiter that line names, none, no field.
+ * Holds the text from where its table (or the details before it) starts: past the byte-order mark,
+ * Excel's `sep=` line and the `#` lines before the header (pastComments). `skipped` says how many
+ * characters of the text come before `input`; `sep` is the delimiter the `sep=` line names, none, no
+ * field.
  */
 interface TableText {
 	input: string;
@@ -116,17 +117,61 @@ interface TableText {
 	sep?: string;
 }
 
-/** Returns the text from where its table starts (TableText). */
-function tableText(text: string): TableText {
+/**
+ * Returns the text from where its table starts (TableText). `comments: false` keeps the `#` lines:
+ * in text nobody named as CSV, a `# heading` above lines with commas is no table's comment.
+ */
+function tableText(text: string, comments = true): TableText {
 	const whole = withoutBom(text);
 	const sep = SEP_LINE.exec(whole);
-	const at = sep ? sep[0].length : 0;
+	const afterSep = sep ? sep[0].length : 0;
+	const at = comments ? pastComments(whole, afterSep, sep?.[1]) : afterSep;
 	const input = at ? whole.slice(at) : whole;
 	return {
 		input,
 		skipped: text.length - whole.length + at,
 		...(sep ? { sep: sep[1] } : {})
 	};
+}
+
+/** Sets how many lines may come before a header as comments: more, and none is skipped. */
+const MOST_COMMENTS = 100;
+
+/** Matches a line break, of any kind, from where `lastIndex` sets. */
+const LINE_BREAK = /\r\n?|\n/g;
+
+/**
+ * Finds where the header starts past the `#` lines a CSV writes before it, as Google Analytics writes
+ * its report's name and dates. From `at`, lines that start with `#` and blank lines are skipped, unless
+ * a `#` line has as many fields as the first line that doesn't start with one: that `#` line is the
+ * header, as `#` alone is a common name for a row number (`#,name,qty`). Returns `at` when no `#` line
+ * comes first, or nothing but them follows. `sep` is the delimiter, when the text names one.
+ */
+function pastComments(text: string, at: number, sep?: string): number {
+	if (text[at] !== '#') return at;
+	const comments: { start: number; end: number }[] = [];
+	let header: number | undefined;
+	for (let pos = at; pos < text.length && comments.length <= MOST_COMMENTS;) {
+		LINE_BREAK.lastIndex = pos;
+		const br = LINE_BREAK.exec(text);
+		const end = br ? br.index : text.length;
+		if (text[pos] === '#') comments.push({ start: pos, end });
+		else if (text.slice(pos, end).trim()) {
+			header = pos;
+			break;
+		}
+		pos = br ? end + br[0].length : text.length;
+	}
+	if (header === undefined) return at;
+	const rest = text.slice(header, header + 64_000);
+	const delimiter = sep ?? delimiterOf(rest);
+	const fields = (line: string) =>
+		Papa.parse<string[]>(line, { delimiter, preview: 1 }).data[0]?.length ?? 0;
+	const width = fields(rest);
+	const named = comments.find(
+		(c) => fields(text.slice(c.start, c.end)) === width
+	);
+	return named?.start ?? header;
 }
 
 /** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops. */
@@ -1232,7 +1277,7 @@ export function fieldRanges(
  * least two, and not lines of `key: value` (YAML, which some CSV-like text also passes for).
  */
 export function looksDelimited(text: string): boolean {
-	const { input, sep } = tableText(text);
+	const { input, sep } = tableText(text, false);
 	const sample = input.slice(0, 64_000);
 	const lines = sample.split(/\r?\n/).filter((l) => l.trim());
 	if (lines.length < 2) return false;

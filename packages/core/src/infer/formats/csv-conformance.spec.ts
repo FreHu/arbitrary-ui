@@ -480,12 +480,97 @@ describe('what exporters write', () => {
 		expect(cells('a;b\nsep=;\n1;2\n')[1]).toEqual(['sep=', '']);
 	});
 
-	it.fails('# comment lines before the header are no rows', () => {
-		expect(cells('# exported 2024-01-01\na,b\n1,2\n3,4\n')).toEqual([
+	it.each(
+		eachEnding([
+			[
+				'# exported 2024-01-01⏎a,b⏎1,2⏎3,4⏎',
+				[
+					['a', 'b'],
+					['1', '2'],
+					['3', '4']
+				]
+			],
+			[
+				'#⏎# two⏎⏎a,b⏎1,2⏎',
+				[
+					['a', 'b'],
+					['1', '2']
+				]
+			],
+			// As wide as the header, a `#` line is the header: `#` names the row number.
+			[
+				'# notes⏎#,name⏎1,a⏎',
+				[
+					['#', 'name'],
+					['1', 'a']
+				]
+			],
+			[
+				'# a, b⏎x,y⏎1,2⏎',
+				[
+					['# a', ' b'],
+					['x', 'y'],
+					['1', '2']
+				]
+			],
+			// Past the header, a `#` line is a row.
+			[
+				'# notes⏎a,b⏎#1,2⏎',
+				[
+					['a', 'b'],
+					['#1', '2']
+				]
+			],
+			// Nothing but comments: no header to read past them to.
+			['# one⏎# two⏎', [['# one'], ['# two']]]
+		])
+	)('# comment lines before the header are no rows: %s', (_, text, rows) => {
+		expect(cells(text)).toEqual(rows);
+	});
+
+	it('a sep= line and comment lines before the header both go', () => {
+		expect(cells('sep=;\n# exported\na;b\n1,5;2\n')).toEqual([
 			['a', 'b'],
-			['1', '2'],
-			['3', '4']
+			['1,5', '2']
 		]);
+	});
+
+	// Made up in the shape of a Universal Analytics report export: a comment block, a blank line, the table.
+	const ANALYTICS = [
+		'# ----------------------------------------',
+		'# www.example.com',
+		'# All Traffic',
+		'# 20140301-20140310',
+		'# ----------------------------------------',
+		'',
+		'Source / Medium,Visits,% New Visits,Avg. Visit Duration',
+		'google / organic,702,81.77%,00:01:02',
+		'(direct) / (none),213,72.30%,00:00:46',
+		'bing / organic,71,54.93%,00:00:59',
+		''
+	].join('\n');
+
+	it('an analytics export with a comment block reads as a table, its rows where they are written', () => {
+		expect(readsAsDelimitedFile(ANALYTICS)).toBe(true);
+		const { value } = parseResponse(ANALYTICS, 'analytics.csv');
+		expect(value).toHaveLength(3);
+		expect((value as Record<string, unknown>[])[0]).toMatchObject({
+			'Source / Medium': 'google / organic',
+			Visits: 702
+		});
+		expect(
+			rowRanges(ANALYTICS).map(({ start, end }) => ANALYTICS.slice(start, end))
+		).toEqual([
+			'google / organic,702,81.77%,00:01:02',
+			'(direct) / (none),213,72.30%,00:00:46',
+			'bing / organic,71,54.93%,00:00:59'
+		]);
+	});
+
+	it('pasted text keeps a # heading: unnamed, it is no CSV comment', () => {
+		expect(
+			parseResponse('# Notes\nsome words, more\nother, text\n').value
+		).toBe('# Notes\nsome words, more\nother, text\n');
 	});
 
 	it('a header named # is a header, not a comment', () => {
