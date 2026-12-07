@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Row } from '../shape';
-import { computeColumns } from './table';
+import { computeColumns, tryFormula } from './table';
 
 const rows = (...cells: Record<string, unknown>[]): Row[] =>
 	cells.map((c, key) => ({ key, cells: c }));
@@ -125,5 +125,34 @@ describe('computeColumns', () => {
 		);
 		expect(run.asOf).toEqual({ day: '2026-12-05' });
 		expect(run.rows[0].cells.late).toBe(true);
+	});
+});
+
+describe('tryFormula', () => {
+	it('reads a computed duration as a duration, and lists it as one, though its cells hold ms', () => {
+		const columns = ['placed', 'delivered'];
+		const computed = computeColumns(
+			rows(
+				{ placed: '2026-12-01', delivered: '2026-12-05' },
+				{ placed: '2026-12-01', delivered: '2026-12-02' }
+			),
+			columns,
+			{ 'lead time': 'delivered - placed' },
+			none
+		);
+		const trial = tryFormula(
+			computed.rows,
+			[...columns, ...computed.columns],
+			'`lead time` > 3d',
+			none,
+			{ computed: computed.kinds }
+		);
+		expect(trial.failures).toEqual([]);
+		expect(trial.kind).toBe('boolean');
+		expect(trial.values.map((v) => v.value)).toEqual([true, false]);
+		expect(trial.columns).toContainEqual({
+			name: 'lead time',
+			kind: 'duration'
+		});
 	});
 });

@@ -176,4 +176,20 @@ describe('formulaTrialOf', () => {
 		const [trial] = formulaTrialOf('name', dotnet, {}, FORMAT);
 		expect(trial.columns.map((c) => c.name)).toEqual(['name', 'boss']);
 	});
+
+	it('reads a column the compute option worked out as its formula gave it: a duration stays one', () => {
+		const [trial] = formulaTrialOf(
+			'gap > 5m',
+			[
+				{ at: '2026-12-01T10:00:00Z' },
+				{ at: '2026-12-01T10:02:00Z' },
+				{ at: '2026-12-01T10:10:00Z' }
+			],
+			auiOf({ $: { compute: { gap: 'since(at)' } } }),
+			FORMAT
+		);
+		expect(trial.failures).toEqual([]);
+		expect(trial.values.map((v) => v.value)).toEqual([null, false, true]);
+		expect(trial.columns).toContainEqual({ name: 'gap', kind: 'duration' });
+	});
 });

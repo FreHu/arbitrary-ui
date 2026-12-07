@@ -21,7 +21,7 @@ import {
 } from './compile';
 import { computeColumn, type ResultKind } from './run';
 import { tableShape } from './shapes';
-import type { FormulaFault } from './values';
+import { Duration, type FormulaFault } from './values';
 
 /** Describes what went wrong with one formula: unusable as a whole, or failing for some items. */
 export interface FormulaProblem {
@@ -121,14 +121,22 @@ function momentColumns(
 	});
 }
 
-/** Gives the cells a formula reads: an amount whose currency sits beside it as money, a moment named so as an ISO moment. */
+/**
+ * Gives the cells a formula reads: an amount whose currency sits beside it as money, a moment named
+ * so as an ISO moment, a computed duration's ms as a duration.
+ */
 function formulaCells(
 	cells: Record<string, unknown>,
 	money: readonly { column: string; options?: FieldOptions }[],
-	moments: readonly string[] = []
+	moments: readonly string[] = [],
+	durations: readonly string[] = []
 ): Record<string, unknown> {
-	if (!money.length && !moments.length) return cells;
+	if (!money.length && !moments.length && !durations.length) return cells;
 	const out = { ...cells };
+	for (const column of durations) {
+		const ms = cells[column];
+		if (isFiniteNumber(ms)) out[column] = new Duration(ms);
+	}
 	for (const column of moments) {
 		const d = isFiniteNumber(cells[column]) ? toDate(cells[column]) : undefined;
 		if (d) out[column] = d.toISOString();
@@ -262,12 +270,17 @@ export function tryFormula(
 	columns: readonly string[],
 	text: string,
 	optionsFor: OptionsFor,
-	o: FormulaOptions & { first?: number } = {}
+	o: FormulaOptions & {
+		first?: number;
+		/** Holds what each computed column holds, as computeColumns says: a duration's cells hold ms. */
+		computed?: ReadonlyMap<string, ResultKind>;
+	} = {}
 ): FormulaTrial {
+	const computed = o.computed ?? new Map<string, ResultKind>();
 	const shape = tableShape(rows.slice(0, 200), columns);
 	const listed = columns.map((name) => ({
 		name,
-		kind: shape.fields.get(name)?.kind ?? 'any'
+		kind: computed.get(name) ?? shape.fields.get(name)?.kind ?? 'any'
 	}));
 	const f = compileFormula(text, o);
 	if ('error' in f)
@@ -280,11 +293,16 @@ export function tryFormula(
 			failures: [],
 			stopped: false
 		};
-	const money = moneyColumns(rows, columns, optionsFor);
-	const moments = momentColumns(rows, columns);
+	// A computed column reads as its formula gave it, not as its name or its cells suggest.
+	const plain = columns.filter((c) => !computed.has(c));
+	const money = moneyColumns(rows, plain, optionsFor);
+	const moments = momentColumns(rows, plain);
+	const durations = [...computed].flatMap(([c, k]) =>
+		k === 'duration' ? [c] : []
+	);
 	const inputs = rows.map((r) => ({
 		key: r.key,
-		cells: formulaCells(r.cells, money, moments)
+		cells: formulaCells(r.cells, money, moments, durations)
 	}));
 	const first = o.first ?? 10;
 	const run = computeColumn(inputs, f, o.budgetMs);

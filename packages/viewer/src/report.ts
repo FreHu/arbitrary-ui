@@ -197,7 +197,7 @@ export function formulaTrialOf(
 					drawn.columns.filter((c) => !isIdColumn(c, ids)),
 					formula,
 					(c) => optionsAt([...place.path, EACH, c]),
-					clock
+					{ ...clock, computed: drawn.computed }
 				)
 			};
 		}
