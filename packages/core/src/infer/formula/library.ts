@@ -256,6 +256,8 @@ export const LIBRARY: Record<string, Impl> = {
 	weekday: onDay('weekday', isoWeekday),
 	firstOf: (args) =>
 		typed(args.find((v) => !isBlank(v)) ?? args.at(-1) ?? null),
+	// Names the kind, so a field that holds text on some items and a list on others can be branched on.
+	kindOf: ([v]) => kindOf(typed(v)),
 	amount: ([v]) => {
 		if (isBlank(v)) return null;
 		const m = asMoney(v);

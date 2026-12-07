@@ -102,6 +102,27 @@ describe('empty cells', () => {
 		expect(run("firstOf(name, '', 'x')", {})).toBe('x');
 	});
 
+	it('names a value kind, so a field of mixed kinds can be branched on', () => {
+		const said =
+			"kindOf(content) == 'list' ? join(content[type == 'text'][].text, ' ') : content";
+		expect(run(said, { content: 'hi' })).toBe('hi');
+		expect(
+			run(said, {
+				content: [
+					{ type: 'text', text: 'a' },
+					{ type: 'image' },
+					{ type: 'text', text: 'b' }
+				]
+			})
+		).toBe('a b');
+		expect(run('kindOf(x)', { x: 'word' })).toBe('text');
+		expect(run('kindOf(x)', { x: '2026-12-01' })).toBe('day');
+		expect(run('kindOf(x)', { x: 3 })).toBe('number');
+		expect(run('kindOf(x)', { x: true })).toBe('boolean');
+		expect(run('kindOf(x)', { x: { a: 1 } })).toBe('record');
+		expect(run('kindOf(x)', {})).toBe('empty');
+	});
+
 	it('reads a missing field of a nested object as empty', () => {
 		expect(run('firstOf(item.discount, 0)', { item: {} })).toBe(0);
 		expect(run('item.discount', { item: { discount: 0.5 } })).toBe(0.5);
