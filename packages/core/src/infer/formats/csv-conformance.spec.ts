@@ -7,7 +7,12 @@
  * `it.fails` marks a gap still open: a fix makes it fail, and it becomes `it`.
  */
 import { describe, expect, it } from 'vitest';
-import { delimitedCells, parseDelimited, readsAsDelimitedFile } from './csv';
+import {
+	delimitedCells,
+	parseDelimited,
+	readsAsDelimitedFile,
+	rowRanges
+} from './csv';
 import { toCsv } from '../table';
 import { cols, labels } from '../infer-testing';
 import { parseResponse } from '../wire';
@@ -430,12 +435,49 @@ describe('what exporters write', () => {
 		});
 	});
 
-	it.fails('Excel’s sep= line names the delimiter and is no header', () => {
-		expect(cells('sep=;\na;b\n1;2\n3;4\n')).toEqual([
-			['a', 'b'],
-			['1', '2'],
-			['3', '4']
+	it.each([
+		['sep=;\na;b\n1;2\n3;4\n', ';'],
+		['sep=;\r\na;b\r\n1;2\r\n3;4\r\n', ';'],
+		['﻿sep=;\na;b\n1;2\n3;4\n', ';'],
+		['SEP=;\na;b\n1;2\n3;4\n', ';'],
+		['sep=,\na,b\n1,2\n3,4\n', ','],
+		['sep=\t\na\tb\n1\t2\n3\t4\n', '\t'],
+		['sep=|\na|b\n1|2\n3|4\n', '|'],
+		['sep=;;;\na;b\n1;2\n3;4\n', ';']
+	])(
+		'Excel’s sep= line names the delimiter and is no header: %j',
+		(text, d) => {
+			expect(delimitedCells(text).delimiter).toBe(d);
+			expect(cells(text)).toEqual([
+				['a', 'b'],
+				['1', '2'],
+				['3', '4']
+			]);
+		}
+	);
+
+	it('the delimiter a sep= line names wins over the one the rows suggest', () => {
+		expect(cells('sep=|\na,x|b,y\n1,5|2,5\n3,5|4,5\n')).toEqual([
+			['a,x', 'b,y'],
+			['1,5', '2,5'],
+			['3,5', '4,5']
 		]);
+	});
+
+	it('a file with a sep= line reads as a table, each row found where it is written', () => {
+		const text = 'sep=;\nname;qty\nfoo;1\nbar;2\n';
+		expect(readsAsDelimitedFile(text)).toBe(true);
+		expect(parseResponse(text, 'export.csv').value).toEqual([
+			{ name: 'foo', qty: 1 },
+			{ name: 'bar', qty: 2 }
+		]);
+		expect(
+			rowRanges(text).map(({ start, end }) => text.slice(start, end))
+		).toEqual(['foo;1', 'bar;2']);
+	});
+
+	it('a sep= line under the first line is a row', () => {
+		expect(cells('a;b\nsep=;\n1;2\n')[1]).toEqual(['sep=', '']);
 	});
 
 	it.fails('# comment lines before the header are no rows', () => {

@@ -90,13 +90,44 @@ const withoutBom = (text: string) =>
 	text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 
 /**
- * Returns the delimiter Papa guesses from the first ten rows. Guessed once for the whole text: it is
- * then read a window at a time, too little for Papa's own guess. Patched, Papa reads only those
- * rows to guess (`patches/papaparse+*.patch`).
+ * Matches the line Excel writes first to name the delimiter (`sep=;`, `sep=,`, `sep=|`, `sep=` and a
+ * tab), with its line break. The delimiter repeated after it (`sep=;;;`) still names one.
+ */
+const SEP_LINE = /^sep=([^\r\n])\1*[ \t]*(?:\r\n|\n|\r|$)/i;
+
+/**
+ * Returns the delimiter Excel's `sep=` line names, else the one Papa guesses from the first ten rows.
+ * Guessed once for the whole text: it is then read a window at a time, too little for Papa's own
+ * guess. Patched, Papa reads only those rows to guess (`patches/papaparse+*.patch`).
  */
 export const delimiterOf = (text: string): string =>
-	Papa.parse<string[]>(text, { skipEmptyLines: 'greedy', preview: 11 }).meta
+	SEP_LINE.exec(withoutBom(text))?.[1]
+	?? Papa.parse<string[]>(text, { skipEmptyLines: 'greedy', preview: 11 }).meta
 		.delimiter;
+
+/**
+ * Holds the text from where its table (or the details before it) starts: past the byte-order mark and
+ * Excel's `sep=` line. `skipped` says how many characters of the text come before `input`; `sep` is
+ * the delimiter that line names, none, no field.
+ */
+interface TableText {
+	input: string;
+	skipped: number;
+	sep?: string;
+}
+
+/** Returns the text from where its table starts (TableText). */
+function tableText(text: string): TableText {
+	const whole = withoutBom(text);
+	const sep = SEP_LINE.exec(whole);
+	const at = sep ? sep[0].length : 0;
+	const input = at ? whole.slice(at) : whole;
+	return {
+		input,
+		skipped: text.length - whole.length + at,
+		...(sep ? { sep: sep[1] } : {})
+	};
+}
 
 /** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops. */
 const isBlankRow = (row: string[]) => row.every((c) => !c.trim());
@@ -348,17 +379,17 @@ export function delimitedCells(text: string): {
 	/** Holds the details written before the table, when there are some (preambleOf). */
 	preamble?: Preamble;
 } {
-	const preamble = preambleOf(text);
-	const whole = withoutBom(text);
+	const lead = tableText(text);
+	const preamble = preambleIn(lead);
 	// The table alone, past the details; a quote's line still counts from the top of the file.
-	const from = preamble ? preamble.at - (text.length - whole.length) : 0;
-	const input = whole.slice(from);
+	const from = preamble ? preamble.at : lead.skipped;
+	const input = text.slice(from);
 	let rows: QuotedRow[] = [];
 	const marked = new Map<string[], { kind: QuoteMark['kind']; line: number }>();
-	const lines = lineCounter(whole);
+	const lines = lineCounter(text);
 	const delimiter = walkRows(
 		input,
-		{ delimiter: delimiterOf(input), markQuoted: true },
+		{ delimiter: lead.sep ?? delimiterOf(input), markQuoted: true },
 		{
 			// A file read in one window, nearly every one, keeps Papa's rows uncopied.
 			window: (data) => {
@@ -414,16 +445,19 @@ const MOST_DETAILS = 100;
  * least, a blank line comes before the table's header, and that header has more than two fields.
  * Returns undefined for anything else, a plain CSV first among them.
  */
-export function preambleOf(text: string): Preamble | undefined {
-	const input = withoutBom(text);
-	const bom = text.length - input.length;
+export const preambleOf = (text: string): Preamble | undefined =>
+	preambleIn(tableText(text));
+
+/** Finds the details written before a table (preambleOf) in the text from where its table starts. */
+function preambleIn({ input, skipped, sep }: TableText): Preamble | undefined {
 	const details: Preamble['details'] = [];
 	let start = 0;
 	let blank = false;
 	let at: number | undefined;
+	const delimiter = sep ?? delimiterOf(input);
 	walkRows(
 		input,
-		{ delimiter: delimiterOf(input) },
+		{ delimiter },
 		{
 			row: (cells, end) => {
 				const filled = withoutTrailingBlanks(cells);
@@ -437,8 +471,8 @@ export function preambleOf(text: string): Preamble | undefined {
 					details.push({
 						name: filled[0].trim(),
 						value: filled[1],
-						start: start + bom,
-						end: end + bom
+						start: start + skipped,
+						end: end + skipped
 					});
 					blank = false;
 				} else {
@@ -450,8 +484,8 @@ export function preambleOf(text: string): Preamble | undefined {
 		},
 		64_000
 	);
-	if (at === undefined || !readsAsTable(input.slice(at))) return;
-	return { details, at: at + bom };
+	if (at === undefined || !readsAsTable(input.slice(at), sep)) return;
+	return { details, at: at + skipped };
 }
 
 /** Returns a row's cells up to its last filled one: `key;value;` is two fields. */
@@ -1086,14 +1120,13 @@ export function delimitedLayout(
 	/** Names the field the rows are under when there are details (tableKey). */
 	table?: string;
 } {
-	const preamble = preambleOf(text);
-	const whole = withoutBom(text);
-	const bom = text.length - whole.length;
-	const from = preamble ? preamble.at - bom : 0;
+	const lead = tableText(text);
+	const preamble = preambleIn(lead);
+	const from = preamble ? preamble.at : lead.skipped;
 	const ends: { start: number; end: number }[] = [];
 	let head: string[] | undefined;
-	let previous = bom + from;
-	const input = whole.slice(from);
+	let previous = from;
+	const input = text.slice(from);
 	// Past its line break by at most two characters: the row reaches `offset`. A data row
 	// at least, which an offset in the header names.
 	const enough = (end: number) =>
@@ -1104,10 +1137,10 @@ export function delimitedLayout(
 	// header written again is no row.
 	const delimiter = walkRows(
 		input,
-		{ delimiter: delimiterOf(input), skipEmptyLines: 'greedy' },
+		{ delimiter: lead.sep ?? delimiterOf(input), skipEmptyLines: 'greedy' },
 		{
 			row: (cells, end) => {
-				const at = end + bom + from;
+				const at = end + from;
 				if (!head) head = cells;
 				else if (!repeatsHeader(cells, head))
 					ends.push({ start: previous, end: at });
@@ -1199,12 +1232,13 @@ export function fieldRanges(
  * least two, and not lines of `key: value` (YAML, which some CSV-like text also passes for).
  */
 export function looksDelimited(text: string): boolean {
-	const sample = withoutBom(text).slice(0, 64_000);
+	const { input, sep } = tableText(text);
+	const sample = input.slice(0, 64_000);
 	const lines = sample.split(/\r?\n/).filter((l) => l.trim());
 	if (lines.length < 2) return false;
 	if (lines.filter((l) => /^\s*[\w"'-]+:\s/.test(l)).length * 2 >= lines.length)
 		return false;
-	const rows = sampleRows(withoutBom(text));
+	const rows = sampleRows(input, sep);
 	const widths = new Set(rows.map((row) => row.length));
 	return widths.size === 1 && rows[0].length >= 2 && rows.length >= 2;
 }
@@ -1214,15 +1248,14 @@ export function looksDelimited(text: string): boolean {
  * that doesn't fit under it (fitsUnder), read row by row and stopped there.
  */
 export function asTextReason(text: string): AsText {
-	const input = withoutBom(text);
-	const bom = text.length - input.length;
+	const { input, skipped, sep } = tableText(text);
 	let header: number | undefined;
 	let start = 0;
 	let row = -1;
 	let found: { row: number; start: number } | undefined;
 	walkRows(
 		input,
-		{ delimiter: delimiterOf(input), skipEmptyLines: 'greedy' },
+		{ delimiter: sep ?? delimiterOf(input), skipEmptyLines: 'greedy' },
 		{
 			row: (cells, end) => {
 				if (header === undefined) header = cells.length;
@@ -1236,7 +1269,7 @@ export function asTextReason(text: string): AsText {
 	);
 	if (!found) return { header: header ?? 0 };
 	const lines = lineCounter(text);
-	lines.count(found.start + bom);
+	lines.count(found.start + skipped);
 	return {
 		header: header ?? 0,
 		row: found.row,
@@ -1252,20 +1285,22 @@ export function asTextReason(text: string): AsText {
  * (preambleOf) leave it a table too.
  */
 export function readsAsDelimitedFile(text: string): boolean {
+	const lead = tableText(text);
 	return (
-		readsAsTable(text)
-		|| preambleOf(text) !== undefined
-		|| readsAsOneColumn(text)
+		readsAsTable(lead.input, lead.sep)
+		|| preambleIn(lead) !== undefined
+		|| readsAsOneColumn(lead.input, lead.sep)
 	);
 }
 
 /**
  * Tells whether the text is one column: a header and rows of one field each, as RFC 4180 allows (a
  * list of e-mails exported with its heading). Only for a file named as CSV: in text nobody named,
- * a column of lines is no evidence of a table.
+ * a column of lines is no evidence of a table. `input` starts where the table does (TableText), `sep`
+ * is its delimiter when the text names one.
  */
-function readsAsOneColumn(text: string): boolean {
-	const [head, ...body] = sampleRows(withoutBom(text));
+function readsAsOneColumn(input: string, sep?: string): boolean {
+	const [head, ...body] = sampleRows(input, sep);
 	return (
 		head?.length === 1
 		&& body.length > 0
@@ -1275,10 +1310,11 @@ function readsAsOneColumn(text: string): boolean {
 
 /**
  * Tells whether the text, from its first row, is a header of two fields or more and rows that mostly
- * fit under it (fitsUnder); or that header alone, an empty table.
+ * fit under it (fitsUnder); or that header alone, an empty table. Takes the text as readsAsOneColumn
+ * does.
  */
-function readsAsTable(text: string): boolean {
-	const [head, ...body] = sampleRows(withoutBom(text));
+function readsAsTable(input: string, sep?: string): boolean {
+	const [head, ...body] = sampleRows(input, sep);
 	if (!head || head.length < 2) return false;
 	const fit = body.filter((row) => fitsUnder(row, head.length)).length;
 	return !body.length || fit * 2 > body.length;
@@ -1296,17 +1332,19 @@ const fitsUnder = (row: string[], width: number) =>
 /**
  * Reads the first 50 rows, whole, as parseDelimited reads them: a stray quote's row as written, a long
  * quoted JSON column whole however far it runs. Read row by row and stopped there: parsing the whole
- * text instead cost ~100x on the 100k-row example, preview or not.
+ * text instead cost ~100x on the 100k-row example, preview or not. The delimiter is `sep` when given.
  */
-function sampleRows(text: string): string[][] {
+function sampleRows(text: string, sep?: string): string[][] {
 	const rows: string[][] = [];
 	// Guessed from the sample, and read from a window its size: Papa guesses line endings from what it
 	// reads, and a megabyte cost 20 times the rest of this check.
 	const sample = 64_000;
-	const delimiter = Papa.parse<string[]>(text.slice(0, sample), {
-		skipEmptyLines: 'greedy',
-		preview: 50
-	}).meta.delimiter;
+	const delimiter =
+		sep
+		?? Papa.parse<string[]>(text.slice(0, sample), {
+			skipEmptyLines: 'greedy',
+			preview: 50
+		}).meta.delimiter;
 	walkRows(
 		text,
 		{ delimiter, skipEmptyLines: 'greedy' },
