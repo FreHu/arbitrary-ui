@@ -153,7 +153,8 @@ jobs:
           ovsx publish --trusted-publishing --skip-duplicate release/arbitrary-ui-vscode-*.vsix
       # npm has no token here: the package's trusted publisher on npmjs.com names this repository,
       # this workflow and the `release` environment. NPM_PUBLISH (a variable) turns the step on once
-      # that is set up. npm never takes a version twice, so a re-run skips one it has.
+      # that is set up. npm never takes a version twice, so a re-run skips one it has. The tarball's
+      # path starts with ./ because npm reads `release/x.tgz` as the GitHub repository release/x.
       - name: Publish the command line to npm
         if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.NPM_PUBLISH == 'true' }}
         env:
@@ -162,7 +163,7 @@ jobs:
           if [ "$(npm view "arbitrary-ui@${TAG#v}" version 2>/dev/null)" = "${TAG#v}" ]; then
             echo "npm already has arbitrary-ui ${TAG#v}"
           else
-            npm publish "release/arbitrary-ui-cli-${TAG#v}.tgz" --access public
+            npm publish "./release/arbitrary-ui-cli-${TAG#v}.tgz" --access public
           fi
       # No key for the Chrome Web Store either: the script trades this job's OIDC token for a
       # Google service account's through Workload Identity Federation, whose provider accepts only
