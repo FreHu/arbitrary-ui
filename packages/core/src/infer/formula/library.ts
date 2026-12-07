@@ -33,7 +33,7 @@ export interface Clock {
 type Impl = (args: unknown[], clock: Clock) => unknown;
 
 const wrong = (op: string, needs: Needs, v: unknown) =>
-	new FormulaFault('wrong_kinds', { op, needs, left: kindOf(v) });
+	new FormulaFault('wrong_kinds', { op, needs, left: kindOf(v) }, v);
 
 /** Wraps a function of one text: empty in, empty out; anything but text refused. */
 const onText =
@@ -73,7 +73,7 @@ const onList =
 	([v, ...rest]) => {
 		if (v === null || v === undefined) return null;
 		if (!Array.isArray(v))
-			throw new FormulaFault('not_a_list', { found: kindOf(v) });
+			throw new FormulaFault('not_a_list', { found: kindOf(v) }, v);
 		return f(v, rest);
 	};
 

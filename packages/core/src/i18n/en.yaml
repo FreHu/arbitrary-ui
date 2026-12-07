@@ -2889,6 +2889,9 @@ formula:
   problem: '{what}: {message}'
   # As above, for a formula that failed for some items only. {n} counts the items.
   problemItems: '{what}: {message} ({n} {count, plural, one {item} other {items}})'
+  # As problemItems, when other items failed another way: another reason, or another part of the formula. {others} counts those, {more} is the same
+  # number for the plural.
+  problemItemsMore: '{what}: {message} ({n} {count, plural, one {item} other {items}}; {others} more {more, plural, one {item fails} other {items fail}} another way)'
   # A formula that ran so long it was stopped. {what} as above.
   stopped: '{what}: stopped, it took too long'
   # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
@@ -2903,12 +2906,21 @@ formula:
   divideByZero: 'Division by zero'
   # {found} is what the value was instead.
   notAList: 'A list was needed here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {a record} empty {an empty value} other {something else}}'
+  # As notAList, naming the part of the formula that gave the value, as written: {field} is a name such as
+  # notice or lines[0].tags.
+  notAListIn: '“{field}” needs to be a list here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
   # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
   # takes, {found} what the value was instead: "startsWith needs text, not a list".
   needsKind: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
+  # As needsKind, naming the part of the formula that gave the value, as written: "startsWith needs
+  # text, but “notice” is a list".
+  needsKindIn: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, but “{field}” is {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
   # {op} is an operator, as written in the formula: +, *, <. {left} and {right} are what the values on
   # its two sides were: "Can’t use * on text and a number".
   wrongKinds: 'Can’t use {op} on {left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}} and {right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
+  # As wrongKinds, naming the two parts of the formula as written: "Can’t use * on “price” (text) and
+  # “qty” (a number)".
+  wrongKindsOf: 'Can’t use {op} on “{leftField}” ({left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}) and “{rightField}” ({right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}})'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Add a column with a formula…'

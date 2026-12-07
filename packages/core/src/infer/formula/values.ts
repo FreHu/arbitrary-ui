@@ -75,13 +75,21 @@ export class FormulaFault extends Error {
 	readonly code: FaultCode;
 	/**
 	 * Holds what the message names: an operator, the currencies, the kinds met (`left`, and `right`
-	 * for two values), and for one value what it `needs`.
+	 * for two values), for one value what it `needs`, and the parts of the formula that gave the
+	 * values, as written (`field`, or `leftField` and `rightField`).
 	 */
 	readonly detail: Record<string, string>;
-	constructor(code: FaultCode, detail: Record<string, string> = {}) {
+	/** Holds the value the fault is about, so the call it came from can name the part that gave it. */
+	readonly value?: unknown;
+	constructor(
+		code: FaultCode,
+		detail: Record<string, string> = {},
+		value?: unknown
+	) {
 		super(code);
 		this.code = code;
 		this.detail = detail;
+		this.value = value;
 	}
 }
 

@@ -34,6 +34,8 @@ export interface FormulaProblem {
 	failed: number;
 	/** Gives the first item it failed for, and why. */
 	example?: { key: RowKey; fault: FormulaFault };
+	/** Counts the items that failed for the same reason as the example, on the same part of the formula. */
+	alike: number;
 	/** Says it ran past its time budget and stopped. */
 	stopped: boolean;
 }
@@ -121,6 +123,19 @@ function momentColumns(
 	});
 }
 
+/** Counts the faults that say the same as `like`: the same code, about the same parts and kinds. */
+function countAlike(
+	faults: Iterable<FormulaFault>,
+	like: FormulaFault
+): number {
+	const said = (f: FormulaFault) =>
+		[f.code, ...Object.entries(f.detail).sort().flat()].join('\u0000');
+	const key = said(like);
+	let n = 0;
+	for (const f of faults) if (said(f) === key) n++;
+	return n;
+}
+
 /**
  * Gives the cells a formula reads: an amount whose currency sits beside it as money, a moment named
  * so as an ISO moment, a computed duration's ms as a duration.
@@ -184,6 +199,7 @@ export function computeColumns(
 				formula: text,
 				error: { code: 'column_exists', start: 0, end: 0 },
 				failed: 0,
+				alike: 0,
 				stopped: false
 			});
 			continue;
@@ -195,6 +211,7 @@ export function computeColumns(
 				formula: text,
 				error: f.error,
 				failed: 0,
+				alike: 0,
 				stopped: false
 			});
 			continue;
@@ -217,6 +234,7 @@ export function computeColumns(
 				formula: text,
 				failed: run.errors.size,
 				...(first && { example: { key: rows[first[0]].key, fault: first[1] } }),
+				alike: first ? countAlike(run.errors.values(), first[1]) : 0,
 				stopped: run.stopped
 			});
 	}

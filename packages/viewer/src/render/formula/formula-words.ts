@@ -105,7 +105,12 @@ export function faultText(f: FormulaFault): string {
 		case 'divide_by_zero':
 			return t('formula.divideByZero');
 		case 'not_a_list':
-			return t('formula.notAList', { found: d.found as NotListKind });
+			return d.field
+				? t('formula.notAListIn', {
+						field: d.field,
+						found: d.found as FoundKind
+					})
+				: t('formula.notAList', { found: d.found as NotListKind });
 		case 'join_text':
 			return t('formula.joinText', { kind: d.found as JoinKind });
 		case 'list_needs_brackets':
@@ -115,18 +120,30 @@ export function faultText(f: FormulaFault): string {
 		case 'moment_and_day':
 			return t('formula.momentAndDay');
 		case 'wrong_kinds':
-		case 'bad_date':
-			return d.right
-				? t('formula.wrongKinds', {
-						op: d.op ?? '',
-						left: d.left as FoundKind,
-						right: d.right as FoundKind
-					})
-				: t('formula.needsKind', {
-						op: d.op ?? '',
-						needs: (d.needs ?? 'other') as NeededKind,
-						found: (d.left ?? 'other') as FoundKind
-					});
+		case 'bad_date': {
+			if (d.right) {
+				const kinds = {
+					op: d.op ?? '',
+					left: d.left as FoundKind,
+					right: d.right as FoundKind
+				};
+				return d.leftField && d.rightField
+					? t('formula.wrongKindsOf', {
+							...kinds,
+							leftField: d.leftField,
+							rightField: d.rightField
+						})
+					: t('formula.wrongKinds', kinds);
+			}
+			const needs = {
+				op: d.op ?? '',
+				needs: (d.needs ?? 'other') as NeededKind,
+				found: (d.left ?? 'other') as FoundKind
+			};
+			return d.field
+				? t('formula.needsKindIn', { ...needs, field: d.field })
+				: t('formula.needsKind', needs);
+		}
 	}
 }
 
@@ -156,12 +173,21 @@ export function problemText(p: FormulaProblem, what: string): string {
 		return t('formula.problem', { what, message: errorText(p.error, p.name) });
 	if (p.stopped) return t('formula.stopped', { what });
 	if (!p.example) return '';
-	return t('formula.problemItems', {
+	// The example's message counts only the items that failed the same way; the rest are said apart.
+	const alike = {
 		what,
 		message: faultText(p.example.fault),
-		n: String(p.failed),
-		count: p.failed
-	});
+		n: String(p.alike),
+		count: p.alike
+	};
+	const others = p.failed - p.alike;
+	return others > 0
+		? t('formula.problemItemsMore', {
+				...alike,
+				others: String(others),
+				more: others
+			})
+		: t('formula.problemItems', alike);
 }
 
 type Kind = MessageArgs['formula.kind']['kind'];

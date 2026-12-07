@@ -88,12 +88,37 @@ describe('computeColumns', () => {
 			{ label: "name + '-' + qty" },
 			none
 		);
-		expect(run.rows.map((r) => r.cells.label)).toEqual([undefined, undefined, 'c-x']);
+		expect(run.rows.map((r) => r.cells.label)).toEqual([
+			undefined,
+			undefined,
+			'c-x'
+		]);
 		expect(run.problems).toMatchObject([
 			{
 				name: 'label',
 				failed: 2,
 				example: { key: 0, fault: { code: 'join_text' } }
+			}
+		]);
+	});
+
+	it('names the field a fault came from, and counts apart the items that failed on another', () => {
+		const run = computeColumns(
+			rows(
+				{ title: 'Login fails', notice: 'Urgent' },
+				{ title: 'Slow export', notice: ['Urgent'] },
+				{ title: ['Typo'], notice: 'Low' },
+				{ title: 'Hang', notice: ['Later'] }
+			),
+			['title', 'notice'],
+			{ flagged: 'title.startsWith("Crash") || notice.startsWith("Urgent")' },
+			none
+		);
+		expect(run.problems).toMatchObject([
+			{
+				failed: 3,
+				alike: 2,
+				example: { key: 1, fault: { detail: { field: 'notice' } } }
 			}
 		]);
 	});
@@ -109,7 +134,11 @@ describe('computeColumns', () => {
 			{ gap: 'since(time)' },
 			none
 		);
-		expect(run.rows.map((r) => r.cells.gap)).toEqual([undefined, 3000, undefined]);
+		expect(run.rows.map((r) => r.cells.gap)).toEqual([
+			undefined,
+			3000,
+			undefined
+		]);
 		expect(run.problems).toMatchObject([{ name: 'gap', failed: 1 }]);
 	});
 

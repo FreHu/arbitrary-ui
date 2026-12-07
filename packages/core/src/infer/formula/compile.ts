@@ -13,6 +13,7 @@ import {
 	rowCurrency
 } from '../values/money';
 import { isPlainObject } from '../guards';
+import { oneLine, shorten } from '../shorten';
 import { formulaFunction, takesList, type FormulaFunction } from './functions';
 import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
@@ -132,7 +133,7 @@ export function compileFormula(
 			|| dayIn(new Moment(now.getTime()), options.timeZone),
 		timeZone: options.timeZone
 	};
-	const c = new Compiler(clock);
+	const c = new Compiler(clock, text);
 	let run: Run;
 	try {
 		run = c.part(node, true);
@@ -204,15 +205,50 @@ function nestedField(
 const listsAmounts = (node: Node | undefined) =>
 	node?.type === 'field' && marksMany(node.object) && namesAnAmount(node.name);
 
+/** Caps how much of a formula's part a message quotes. */
+const PART_LENGTH = 40;
+
+/** Tells whether a fault is about one value of the wrong kind and doesn't say yet which part gave it. */
+const unnamed = (e: unknown): e is FormulaFault =>
+	e instanceof FormulaFault
+	&& (e.code === 'wrong_kinds' || e.code === 'not_a_list')
+	&& !e.detail.right
+	&& !e.detail.field;
+
+/** Adds to a fault the part of the formula, as written, that gave the value it is about. */
+const naming = (e: FormulaFault, field: string) =>
+	new FormulaFault(e.code, { ...e.detail, field }, e.value);
+
 class Compiler {
 	readonly reads = new Set<string>();
 	readonly windows: SinceWindow[] = [];
 	readsClock = false;
 	readsNow = false;
 	readonly #clock: Clock;
+	readonly #text: string;
 
-	constructor(clock: Clock) {
+	constructor(clock: Clock, text: string) {
 		this.#clock = clock;
+		this.#text = text;
+	}
+
+	/** Gives a part of the formula as written, cut short, for a message to name it. */
+	#written(node: Node): string {
+		return shorten(
+			oneLine(this.#text.slice(node.start, node.end)),
+			PART_LENGTH
+		);
+	}
+
+	/**
+	 * Says which argument gave the value a fault from a call is about: the one it holds, else the only
+	 * one; rethrows anything else as it is.
+	 */
+	#named(e: unknown, args: readonly Node[], values: readonly unknown[]): never {
+		if (!unnamed(e)) throw e;
+		let i = values.indexOf(e.value);
+		if (i < 0 && args.length === 1) i = 0;
+		throw i < 0 ? e : naming(e, this.#written(args[i]));
 	}
 
 	/** Compiles a part; `top` says names in it are the table's item's fields, not a list item's. */
@@ -250,19 +286,19 @@ class Compiler {
 				const object = this.part(node.object, top);
 				const i = node.index;
 				return (env) => {
-					const list = this.#list(object(env));
+					const list = this.#list(object(env), node.object);
 					return list && (list.at(i) ?? null);
 				};
 			}
 			case 'every': {
 				const object = this.#many(node.object, top);
-				return (env) => this.#list(object(env));
+				return (env) => this.#list(object(env), node.object);
 			}
 			case 'where': {
 				const object = this.#many(node.object, top);
 				const test = this.part(node.condition, false);
 				return (env) =>
-					this.#list(object(env))?.filter(
+					this.#list(object(env), node.object)?.filter(
 						(item) => condition(test({ ...env, item })) === true
 					) ?? null;
 			}
@@ -270,8 +306,9 @@ class Compiler {
 				const object = this.#many(node.object, top);
 				const body = this.part(node.body, false);
 				return (env) =>
-					this.#list(object(env))?.map((item) => body({ ...env, item }))
-					?? null;
+					this.#list(object(env), node.object)?.map((item) =>
+						body({ ...env, item })
+					) ?? null;
 			}
 			case 'call':
 				return this.#call(node, top);
@@ -289,10 +326,15 @@ class Compiler {
 		}
 	}
 
-	#list(v: unknown): unknown[] | null {
+	/** Reads `v`, which the part `node` gave, as a list, or fails naming that part. */
+	#list(v: unknown, node: Node): unknown[] | null {
 		if (isBlank(v)) return null;
 		if (!Array.isArray(v))
-			throw new FormulaFault('not_a_list', { found: kindOf(v) });
+			throw new FormulaFault(
+				'not_a_list',
+				{ found: kindOf(v), field: this.#written(node) },
+				v
+			);
 		return v;
 	}
 
@@ -350,27 +392,32 @@ class Compiler {
 			if (f.name === 'now') this.readsNow = true;
 		}
 		const args = node.args.map((n) => this.part(n, top));
-		const impl = LIBRARY[f.name];
+		const library = LIBRARY[f.name];
 		const clock = this.#clock;
+		// A fault about a value names the argument that gave it; the arguments run outside, so a
+		// fault of theirs keeps its own name.
+		const impl = (values: unknown[]) => {
+			try {
+				return library(values, clock);
+			} catch (e) {
+				return this.#named(e, node.args, values);
+			}
+		};
 		// A function made for one value, after a list marked with [ ], reads each item.
 		if (!takesList(f) && node.args[0] && marksMany(node.args[0]))
 			return (env) => {
 				const [first, ...rest] = args.map((a) => a(env));
-				if (!Array.isArray(first)) return impl([first, ...rest], clock);
-				return first.map((x) => impl([x, ...rest], clock));
+				if (!Array.isArray(first)) return impl([first, ...rest]);
+				return first.map((x) => impl([x, ...rest]));
 			};
 		if (f.name === 'sum' && listsAmounts(node.args[0]))
 			return (env) => {
 				const list = args[0](env);
 				const currency =
 					Array.isArray(list) && list.every(isBlank) && rowCurrency(env.row);
-				return currency ? new Money(0, currency) : impl([list], clock);
+				return currency ? new Money(0, currency) : impl([list]);
 			};
-		return (env) =>
-			impl(
-				args.map((a) => a(env)),
-				clock
-			);
+		return (env) => impl(args.map((a) => a(env)));
 	}
 
 	#arity(f: FormulaFunction, given: number, at: Omit<FormulaError, 'code'>) {
@@ -394,7 +441,7 @@ class Compiler {
 		const object = this.#many(arg.object, top);
 		const test = this.part(arg.condition, false);
 		return (env) => {
-			const list = this.#list(object(env));
+			const list = this.#list(object(env), arg.object);
 			return (
 				list && list.every((item) => condition(test({ ...env, item })) === true)
 			);
@@ -449,7 +496,30 @@ class Compiler {
 				const v = condition(operand(env));
 				return v === null ? null : !v;
 			};
-		return (env) => negate(operand(env));
+		const field = this.#written(node.operand);
+		return (env) => {
+			const v = operand(env);
+			try {
+				return negate(v);
+			} catch (e) {
+				throw unnamed(e) ? naming(e, field) : e;
+			}
+		};
+	}
+
+	/** Names both sides, as written, in a fault about the kinds an operator was given. */
+	#sides(node: NodeOf<'binary'>) {
+		const sides = {
+			leftField: this.#written(node.left),
+			rightField: this.#written(node.right)
+		};
+		return (e: unknown) =>
+			e instanceof FormulaFault
+			&& e.code === 'wrong_kinds'
+			&& e.detail.right
+			&& !e.detail.leftField
+				? new FormulaFault(e.code, { ...e.detail, ...sides }, e.value)
+				: e;
 	}
 
 	#binary(node: NodeOf<'binary'>, top: boolean): Run {
@@ -487,7 +557,7 @@ class Compiler {
 				return (env) => !same(left(env), right(env));
 			case 'in':
 				return (env) => {
-					const list = this.#list(right(env));
+					const list = this.#list(right(env), node.right);
 					if (!list) return null;
 					const v = left(env);
 					return list.some((x) => same(v, x));
@@ -497,6 +567,7 @@ class Compiler {
 			case '>':
 			case '>=': {
 				const order = ORDER[op];
+				const sides = this.#sides(node);
 				return (env) => {
 					const a = left(env);
 					const b = right(env);
@@ -504,11 +575,25 @@ class Compiler {
 					if (typeof a === 'number' && typeof b === 'number')
 						return order(a - b);
 					if (isBlank(a) || isBlank(b)) return null;
-					return order(compare(a, b, op));
+					try {
+						return order(compare(a, b, op));
+					} catch (e) {
+						throw sides(e);
+					}
 				};
 			}
-			default:
-				return (env) => arithmetic(op, left(env), right(env));
+			default: {
+				const sides = this.#sides(node);
+				return (env) => {
+					const a = left(env);
+					const b = right(env);
+					try {
+						return arithmetic(op, a, b);
+					} catch (e) {
+						throw sides(e);
+					}
+				};
+			}
 		}
 	}
 }

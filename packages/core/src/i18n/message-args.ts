@@ -603,17 +603,20 @@ export interface MessageArgs {
 	'formula.nameTimes': { column: string | number };
 	'formula.nameYear': { column: string | number };
 	'formula.needsKind': { found: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; needs: 'day' | 'money' | 'number' | 'text' | 'whole'; op: string | number };
+	'formula.needsKindIn': { field: string | number; found: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; needs: 'day' | 'money' | 'number' | 'text' | 'whole'; op: string | number };
 	'formula.newColumn': never;
 	'formula.noField': { name: string | number };
 	'formula.noFieldSuggest': { name: string | number; suggestion: string | number };
 	'formula.noFunction': { name: string | number };
 	'formula.noFunctionSuggest': { name: string | number; suggestion: string | number };
 	'formula.notAList': { found: 'boolean' | 'day' | 'duration' | 'empty' | 'moment' | 'money' | 'number' | 'record' | 'text' };
+	'formula.notAListIn': { field: string | number; found: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.notCondition': { kind: 'number' | 'text' };
 	'formula.notEquals': never;
 	'formula.patternNotWritten': never;
 	'formula.problem': { message: string | number; what: string | number };
 	'formula.problemItems': { count: number; message: string | number; n: string | number; what: string | number };
+	'formula.problemItemsMore': { count: number; message: string | number; more: number; n: string | number; others: string | number; what: string | number };
 	'formula.problemOpen': never;
 	'formula.sinceInside': never;
 	'formula.singleBar': never;
@@ -646,6 +649,7 @@ export interface MessageArgs {
 	'formula.wholeDays': never;
 	'formula.wordOperator': { found: string | number; write: string | number };
 	'formula.wrongKinds': { left: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; op: string | number; right: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
+	'formula.wrongKindsOf': { left: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; leftField: string | number; op: string | number; right: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; rightField: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };
 	'group.bar': never;
 	'group.boxPlot': never;

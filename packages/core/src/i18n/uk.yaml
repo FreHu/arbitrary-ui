@@ -2939,6 +2939,7 @@ formula:
   problem: '{what}: {message}'
   # As above, for a formula that failed for some items only. {n} counts the items.
   problemItems: '{what}: {message} ({n} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}})'
+  problemItemsMore: '{what}: {message} ({n} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}}; ще {others} {more, plural, one {елемент} few {елементи} many {елементів} other {елемента}} — інакше)'
   # A formula that ran so long it was stopped. {what} as above.
   stopped: '{what}: зупинено, це тривало надто довго'
   # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
@@ -2953,12 +2954,15 @@ formula:
   divideByZero: 'Ділення на нуль'
   # {found} is what the value was instead.
   notAList: 'Тут має бути список, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} record {об’єкт} empty {порожнє значення} other {щось інше}}'
+  notAListIn: 'Тут «{field}» має бути список, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}'
   # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
   # takes, {found} what the value was instead: "startsWith needs text, not a list".
   needsKind: 'Для {op} {needs, select, text {потрібен текст} number {потрібне число} whole {потрібне ціле число} day {потрібна дата} money {потрібна сума з валютою} other {потрібне інше значення}}, а не {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}'
+  needsKindIn: 'Для {op} {needs, select, text {потрібен текст} number {потрібне число} whole {потрібне ціле число} day {потрібна дата} money {потрібна сума з валютою} other {потрібне інше значення}}, а «{field}» — {found, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}'
   # {op} is an operator, as written in the formula: +, *, <. {left} and {right} are what the values on
   # its two sides were: "Can’t use * on text and a number".
   wrongKinds: '{op} не можна застосувати до {left, select, number {числа} text {тексту} boolean {логічного значення} day {дня} moment {дати й часу} duration {тривалості} money {суми} list {списку} record {об’єкта} empty {порожнього значення} other {чогось іншого}} і {right, select, number {числа} text {тексту} boolean {логічного значення} day {дня} moment {дати й часу} duration {тривалості} money {суми} list {списку} record {об’єкта} empty {порожнього значення} other {чогось іншого}}'
+  wrongKindsOf: '{op} не можна застосувати до «{leftField}» ({left, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}}) і «{rightField}» ({right, select, number {число} text {текст} boolean {логічне значення} day {день} moment {дата й час} duration {тривалість} money {сума} list {список} record {об’єкт} empty {порожнє значення} other {щось інше}})'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Додати стовпець з формулою…'

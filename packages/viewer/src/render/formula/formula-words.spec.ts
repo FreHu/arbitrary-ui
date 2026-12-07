@@ -23,15 +23,32 @@ function whyFailed(formula: string): string {
 
 describe('faultText', () => {
 	it.each([
-		['tags.startsWith("a")', 'startsWith needs text, not a list'],
-		['round(name)', 'round needs a number, not text'],
-		['-name', '- needs a number, not text'],
-		['year(qty)', 'year needs a date, not a number'],
-		['tags * qty', 'Can’t use * on a list and a number'],
-		['tags < qty', 'Can’t use < on a list and a number'],
-		['count(qty)', 'A list was needed here, not a number']
-	])('says what %s needed and what it found', (formula, text) => {
+		['tags.startsWith("a")', 'startsWith needs text, but “tags” is a list'],
+		['round(name)', 'round needs a number, but “name” is text'],
+		['-name', '- needs a number, but “name” is text'],
+		['year(qty)', 'year needs a date, but “qty” is a number'],
+		['tags * qty', 'Can’t use * on “tags” (a list) and “qty” (a number)'],
+		['tags < qty', 'Can’t use < on “tags” (a list) and “qty” (a number)'],
+		['count(qty)', '“qty” needs to be a list here, not a number'],
+		['qty[0]', '“qty” needs to be a list here, not a number']
+	])('says what %s needed, what it found and where', (formula, text) => {
 		expect(whyFailed(formula)).toBe(text);
+	});
+	it('names the part that failed, not the first one read', () => {
+		expect(whyFailed('name.startsWith("B") || tags.startsWith("a")')).toBe(
+			'startsWith needs text, but “tags” is a list'
+		);
+		expect(whyFailed('name.contains(tags)')).toBe(
+			'contains needs text, but “tags” is a list'
+		);
+	});
+	it('keeps the name an inner part gave, and names a part by what was written', () => {
+		expect(whyFailed('upper(tags).startsWith("A")')).toBe(
+			'upper needs text, but “tags” is a list'
+		);
+		expect(whyFailed('round(name + "x")')).toBe(
+			'round needs a number, but “name + "x"” is text'
+		);
 	});
 	it('reads a fault without the kinds as something else', () => {
 		expect(faultText(new FormulaFault('wrong_kinds', { op: 'since' }))).toBe(

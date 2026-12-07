@@ -2935,6 +2935,7 @@ formula:
   problem: '{what}: {message}'
   # As above, for a formula that failed for some items only. {n} counts the items.
   problemItems: '{what}: {message} ({n} {count, plural, one {položka} few {položky} other {položek}})'
+  problemItemsMore: '{what}: {message} ({n} {count, plural, one {položka} few {položky} other {položek}}; {more, plural, one {{others} další položka selhává jinak} few {{others} další položky selhávají jinak} other {{others} dalších položek selhává jinak}})'
   # A formula that ran so long it was stopped. {what} as above.
   stopped: '{what}: zastaveno, trvalo to příliš dlouho'
   # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
@@ -2949,12 +2950,15 @@ formula:
   divideByZero: 'Dělení nulou'
   # {found} is what the value was instead.
   notAList: 'Tady má být seznam, ne {found, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} record {objekt} empty {prázdná hodnota} other {něco jiného}}'
+  notAListIn: '„{field}“ tu má být seznam, ne {found, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} list {seznam} record {objekt} empty {prázdná hodnota} other {něco jiného}}'
   # {op} is a function or operator, as written in the formula: startsWith, sum, -. {needs} is what it
   # takes, {found} what the value was instead: "startsWith needs text, not a list".
   needsKind: '{op} potřebuje {needs, select, text {text} number {číslo} whole {celé číslo} day {datum} money {částku s měnou} other {jinou hodnotu}}, ne {found, select, number {číslo} text {text} boolean {logickou hodnotu} day {den} moment {datum a čas} duration {dobu trvání} money {částku} list {seznam} record {objekt} empty {prázdnou hodnotu} other {něco jiného}}'
+  needsKindIn: '{op} potřebuje {needs, select, text {text} number {číslo} whole {celé číslo} day {datum} money {částku s měnou} other {jinou hodnotu}}, ale „{field}“ je {found, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} list {seznam} record {objekt} empty {prázdná hodnota} other {něco jiného}}'
   # {op} is an operator, as written in the formula: +, *, <. {left} and {right} are what the values on
   # its two sides were: "Can’t use * on text and a number".
   wrongKinds: '{op} nelze použít na {left, select, number {číslo} text {text} boolean {logickou hodnotu} day {den} moment {datum a čas} duration {dobu trvání} money {částku} list {seznam} record {objekt} empty {prázdnou hodnotu} other {něco jiného}} a {right, select, number {číslo} text {text} boolean {logickou hodnotu} day {den} moment {datum a čas} duration {dobu trvání} money {částku} list {seznam} record {objekt} empty {prázdnou hodnotu} other {něco jiného}}'
+  wrongKindsOf: '{op} nelze použít na „{leftField}“ ({left, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} list {seznam} record {objekt} empty {prázdná hodnota} other {něco jiného}}) a „{rightField}“ ({right, select, number {číslo} text {text} boolean {logická hodnota} day {den} moment {datum a čas} duration {doba trvání} money {částka} list {seznam} record {objekt} empty {prázdná hodnota} other {něco jiného}})'
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Přidat sloupec se vzorcem…'
