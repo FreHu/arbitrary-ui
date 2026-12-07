@@ -67,6 +67,39 @@ describe('totalText', () => {
 		expect(text).toBe('€30.00');
 		expect(each).toBeUndefined();
 	});
+
+	describe('over money objects, which carry their currency', () => {
+		const money = (amount: number, currency: string) => ({
+			amount: { amount, currency }
+		});
+		const medianText = (rows: Row[]) =>
+			totalText(
+				amount,
+				'median',
+				20,
+				rows,
+				commonFields(rows),
+				FORMAT,
+				undefined
+			);
+
+		it('writes a median over several currencies once per currency', () => {
+			const rows = rowsOf([
+				money(10, 'EUR'),
+				money(20, 'EUR'),
+				money(30, 'EUR'),
+				money(1000, 'CZK')
+			]);
+			const { text, mixed: each } = medianText(rows);
+			expect(squash(text)).toBe('CZK 1,000.00 · €20.00');
+			expect(each).toEqual({ CZK: 1000, EUR: 20 });
+		});
+
+		it('writes a median over one currency in it', () => {
+			const rows = rowsOf([money(10, 'EUR'), money(30, 'EUR')]);
+			expect(medianText(rows)).toEqual({ text: '€20.00' });
+		});
+	});
 });
 
 describe('byCurrency', () => {

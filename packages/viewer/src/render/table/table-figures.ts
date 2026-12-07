@@ -17,7 +17,7 @@ import {
 } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { order } from '@arbitrary-ui/core/infer/guards';
-import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
+import { currencyIn, moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
@@ -73,11 +73,26 @@ export function mixesCurrencies(
 	fieldOptions: FieldOptions | undefined
 ): boolean {
 	if (of.length === 0) return false;
+	if (moneyCurrencies(of, c).size > 1) return true;
 	const probe = 1;
 	// Only rows state a currency the column as a whole doesn't share; the probe is no amount.
 	const shared = formatValue(c, probe, commonFields(of), format, fieldOptions);
 	const first = formatValue(c, probe, of[0].cells, format, fieldOptions);
 	return first.kind === 'money' && shared.kind !== 'money';
+}
+
+/**
+ * Collects the currencies of column `c`'s money objects (`{ amount, currency }`), stopping at the
+ * second: the cells carry their currency, which no field beside them states.
+ */
+function moneyCurrencies(rows: Row[], c: ColumnKey): Set<string> {
+	const out = new Set<string>();
+	for (const r of rows) {
+		const m = moneyOf(r.cells[c]);
+		if (m) out.add(m.currency);
+		if (out.size > 1) break;
+	}
+	return out;
 }
 
 /** Splits rows by currency where column `c` holds money in several; else gives none. */
@@ -129,16 +144,22 @@ export function totalText(
 ): { text: string; mixed?: Record<string, unknown> } {
 	if (fn === 'count' || fn === 'distinct')
 		return { text: formatValue('count', v, undefined, format).text };
+	// Money objects carry their currency, so a figure over them in one currency is in it.
+	const objects = moneyCurrencies(rows, c);
+	const options =
+		objects.size === 1
+			? { ...fieldOptions, currency: [...objects][0] }
+			: fieldOptions;
 	// In the kind and scale its cells settled on, not guessed again from the total's size.
 	const f =
 		typeof v === 'number'
-			? formatDerived(c, v, sampleOf(rows, c), shared, format, fieldOptions)
-			: formatValue(c, v, shared, format, fieldOptions);
+			? formatDerived(c, v, sampleOf(rows, c), shared, format, options)
+			: formatValue(c, v, shared, format, options);
 	// A money total formats differently with the first row's currency than with the shared
 	// fields only when rows disagree on currency.
-	const first =
-		rows[0] && formatValue(c, v, rows[0].cells, format, fieldOptions);
-	if (f.kind !== 'money' || first?.text === f.text) return { text: f.text };
+	const first = rows[0] && formatValue(c, v, rows[0].cells, format, options);
+	if (objects.size < 2 && (f.kind !== 'money' || first?.text === f.text))
+		return { text: f.text };
 	const parts = byCurrency(rows, c, fieldOptions);
 	if (parts.length < 2) return { text: f.text };
 	const value: Record<string, unknown> = {};
