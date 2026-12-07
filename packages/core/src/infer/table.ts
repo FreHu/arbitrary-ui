@@ -1,6 +1,5 @@
 import { setOwn } from './record';
 import {
-	amountOf,
 	extent,
 	internalKey,
 	order,
@@ -29,7 +28,7 @@ import type { Label } from './keys';
 import { formatValue, type FormatOptions } from './values';
 import { isoMoment, toDate } from './values/dates';
 import { isDateText, msDateMoment } from './values/date-text';
-import { moneyOf } from './values/money';
+import { amountIn, moneyOf } from './values/money';
 import {
 	summarize as summarizeNumbers,
 	valuesFor,
@@ -335,7 +334,7 @@ export function itemCount(v: unknown): number | undefined {
 }
 
 /** Reads the number a cell's color scale goes by: its amount, or how many objects its list holds. */
-export const scaledAmount = (v: unknown) => amountOf(v) ?? itemCount(v);
+export const scaledAmount = (v: unknown) => amountIn(v) ?? itemCount(v);
 
 /**
  * Finds the min and max of a column's numbers across all rows, or undefined when it has none.
@@ -344,7 +343,7 @@ export const scaledAmount = (v: unknown) => amountOf(v) ?? itemCount(v);
 export function numericRange(
 	rows: Row[],
 	column: string,
-	read: (v: unknown) => number | undefined = amountOf
+	read: (v: unknown) => number | undefined = amountIn
 ): Extent | undefined {
 	return extent(
 		rows.map((r) => read(r.cells[column])).filter((n) => n !== undefined)
@@ -425,10 +424,7 @@ export function aggregatesFor(kind: ColumnKind): Aggregate[] {
  * standard deviation, valuesFor for a percentile) or none.
  */
 function statistic(values: unknown[], fn: Aggregate): unknown {
-	const amounts = summarizeNumbers(
-		values,
-		(v) => moneyOf(v)?.amount ?? amountOf(v)
-	);
+	const amounts = summarizeNumbers(values, amountIn);
 	if (amounts) {
 		// A computed figure keeps one decimal more than the values have (summarize), not every digit
 		// a division leaves; the range is exact, as its ends are.
@@ -465,6 +461,23 @@ export const MEASURE_KINDS = new Set([
 	'bytes',
 	'duration'
 ]);
+
+/**
+ * Keeps a figure over money objects in their currency, as a money object, where every member's is
+ * the same one: a group's sum of €-amounts is €. Else the figure as it is, null for none.
+ */
+function inCurrencyOf(members: Row[], c: string, v: unknown): unknown {
+	if (typeof v !== 'number') return v ?? null;
+	let currency: string | undefined;
+	for (const m of members) {
+		const cell = m.cells[c];
+		if (isEmpty(cell)) continue;
+		const own = moneyOf(cell)?.currency;
+		if (!own || (currency && own !== currency)) return v;
+		currency = own;
+	}
+	return currency ? { amount: v, currency } : v;
+}
 
 /** Gives a money object's amount as written (`"24.90"` stays text, for an exact sum); else the value itself. */
 function writtenAmount(v: unknown): unknown {
@@ -597,7 +610,7 @@ export function leftOutOf(
 	const distinct = new Set<ValueText>();
 	for (const r of rows) {
 		const v = r.cells[column];
-		if (isEmpty(v) || amountOf(v) !== undefined) continue;
+		if (isEmpty(v) || amountIn(v) !== undefined) continue;
 		count++;
 		distinct.add(valueText(v));
 	}
@@ -852,7 +865,13 @@ export function groupRows(
 			[GROUP_COUNT]: members.length
 		};
 		for (const [c, fn, key] of aggColumns)
-			setOwn(cells, key, aggregate(members, c, fn) ?? null);
+			setOwn(
+				cells,
+				key,
+				key === c
+					? inCurrencyOf(members, c, aggregate(members, c, fn))
+					: (aggregate(members, c, fn) ?? null)
+			);
 		cells[GROUP_ROWS] = members.map((m) => m.cells);
 		// A period's label names it in headings; it's as unique as its key.
 		const name = by ? k && by.label(k) : valueText(members[0].cells[column]);

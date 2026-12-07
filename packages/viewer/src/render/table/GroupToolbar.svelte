@@ -52,7 +52,7 @@
 		overTime: boolean;
 		/** The rows have a number column, whose values each group's box plot can show. */
 		spreadable: boolean;
-		measures: { key: ColumnKey; label: string }[];
+		measures: { key: ColumnKey; label: string; column?: ColumnKey }[];
 		measure: ColumnKey;
 		splits: ColumnKey[];
 		split: ColumnKey | undefined;
@@ -122,8 +122,14 @@
 		<!-- What is added up and what splits it read as one phrase (Σ Revenue by channel): they wrap together. -->
 		<span class="wrap-together">
 			{#if chart && measures.length > 1}
+				<!-- A column in several currencies is measured per currency: its first stands for it. -->
 				<select
-					bind:value={measure}
+					value={(
+						measures.find((m) => m.key === measure)
+						?? measures.find((m) => m.column === measure)
+						?? measures[0]
+					).key}
+					onchange={(e) => (measure = e.currentTarget.value as ColumnKey)}
 					aria-label={t('group.chartMeasure')}
 					class={SELECT}
 				>

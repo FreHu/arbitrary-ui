@@ -11,7 +11,7 @@ import {
 	valueKey,
 	type ValueCount
 } from './filters';
-import { amountOf } from './guards';
+import { amountIn } from './values/money';
 import { summarize, type Summary } from './summary';
 import { firstSample } from './sample.svelte';
 import type { Row } from './shape';
@@ -80,7 +80,7 @@ export function valueDistribution(
 		const dates = kind === 'date';
 		const points = pool.flatMap((r) => {
 			const v = r.cells[c];
-			const n = dates ? dayOf(v, timeZone) : amountOf(v);
+			const n = dates ? dayOf(v, timeZone) : amountIn(v);
 			return n === undefined || !Number.isFinite(n)
 				? []
 				: [{ n, kept: kept(r) }];
@@ -91,7 +91,7 @@ export function valueDistribution(
 		);
 		const summary = summarize(
 			pool.map((r) => r.cells[c]),
-			dates ? (v) => toDate(v)?.getTime() : amountOf
+			dates ? (v) => toDate(v)?.getTime() : amountIn
 		);
 		if (!h || !summary) return undefined;
 		const keptCounts = new Array<number>(h.counts.length).fill(0);

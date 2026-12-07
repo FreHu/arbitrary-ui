@@ -1,5 +1,6 @@
 import { t } from '../../i18n/language.svelte';
-import { amountOf, internalKey } from '../guards';
+import { internalKey } from '../guards';
+import { amountIn } from '../values/money';
 import { exactSum } from '../exact-sum';
 import { valueText } from '../table';
 import { isPrimitive } from '../shape';
@@ -44,7 +45,7 @@ export interface Group {
 /** Returns a member's share of the measure: one for a count, else its amount in `measure`, if it has one. */
 function amount(m: Record<string, unknown>, measure: string | undefined) {
 	if (measure === undefined) return 1;
-	return amountOf(m[measure]);
+	return amountIn(m[measure]);
 }
 
 /**

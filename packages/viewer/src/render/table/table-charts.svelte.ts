@@ -7,7 +7,7 @@ import {
 	edgeTable,
 	pairedColumns
 } from '@arbitrary-ui/core/infer/shapes/graph';
-import { amountOf } from '@arbitrary-ui/core/infer/guards';
+import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
 import {
@@ -180,7 +180,7 @@ export class TableChartState {
 			? byCurrency(filtered, c, fieldOptions)
 			: [{ currency: '', rows: filtered }];
 		return parts.flatMap(({ currency, rows }) => {
-			const data = histogram(rows.flatMap((r) => amountOf(r.cells[c]) ?? []));
+			const data = histogram(rows.flatMap((r) => amountIn(r.cells[c]) ?? []));
 			if (!data) return [];
 			const shared = commonFields(rows);
 			return [

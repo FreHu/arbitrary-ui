@@ -2,7 +2,12 @@
 // objects and token amounts, and the amount in its currency's digits.
 import type { FieldOptions } from '../aui';
 import type { Formatted, FormatOptions } from '../values';
-import { isFiniteNumber, isPlainObject, NUMERIC_STRING } from '../guards';
+import {
+	amountOf,
+	isFiniteNumber,
+	isPlainObject,
+	NUMERIC_STRING
+} from '../guards';
 import { keyWords } from '../keys';
 import { decimalsOf, formatNumber, ownDecimals } from './number-format';
 import { decimalPlacesIn, type DecimalText } from './written-digits';
@@ -268,6 +273,13 @@ export function moneyOf(
 			: amount;
 	return isFiniteNumber(n) ? { amount: n, currency: code } : undefined;
 }
+
+/**
+ * Reads a cell as the number a chart, a strip or a filter measures: a money object's amount, else
+ * what amountOf reads (a number, digits in a string).
+ */
+export const amountIn = (v: unknown): number | undefined =>
+	moneyOf(v)?.amount ?? amountOf(v);
 
 /** Writes `906569258119962241` at 18 decimals exactly: 0.906569258119962241. */
 function tokenAmountText(

@@ -15,6 +15,7 @@ import {
 import {
 	aggregate,
 	compareValues,
+	GROUP_ROWS,
 	leftOutOf,
 	commonFields,
 	sortRows,
@@ -30,7 +31,7 @@ import {
 	type TreeNode
 } from '@arbitrary-ui/core/infer/shapes/tree';
 import { currencyOf } from '@arbitrary-ui/core/infer/values/money';
-import { amountOf } from '@arbitrary-ui/core/infer/guards';
+import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnModel } from './column-model.svelte';
 import { flaggedCount, pivotDiffs, type Comparison } from './comparison';
 import type { RenderSettings } from '../context';
@@ -52,6 +53,18 @@ export interface TreeSource {
 
 /** Sets how long typing in the search box pauses before the rows are searched. */
 const SEARCH_PAUSE_MS = 150;
+
+/** Lists the items under a grouped table's rows (each group's members); none where the rows are items. */
+function itemsUnder(rows: Row[]): Row[] | undefined {
+	if (!rows.length || !rows.every((r) => Array.isArray(r.cells[GROUP_ROWS])))
+		return undefined;
+	return rows.flatMap((r) =>
+		(r.cells[GROUP_ROWS] as Record<string, unknown>[]).map((cells, i): Row => ({
+			key: `${r.key}/${i}`,
+			cells
+		}))
+	);
+}
 
 /** Lists the rows under `n`: itself for a row, every row below for a group. */
 const leavesOf = (n: TreeNode): Row[] =>
@@ -408,16 +421,23 @@ export class RowView {
 		const filtered = this.filtered;
 		const sides = this.#sides;
 		if (!cm.columns.some((c) => cm.aggregateOf(c))) return undefined;
-		const shared = commonFields(filtered);
+		// A grouped table's figure is worked out from the items under its groups, not from the groups'
+		// own figures: a median of medians isn't the median, and sums in several currencies don't add.
+		const items = itemsUnder(sides?.after ?? filtered);
+		const itemsShared = items && commonFields(items);
+		const shownShared = commonFields(filtered);
 		return cm.columns.map((c) => {
 			const fn = cm.aggregateOf(c);
 			if (!fn) return undefined;
-			const v = aggregate(sides?.after ?? filtered, c, fn);
+			const fromItems = items?.some((r) => c in r.cells);
+			const over = fromItems ? items! : (sides?.after ?? filtered);
+			const shared = fromItems ? itemsShared! : shownShared;
+			const v = aggregate(over, c, fn);
 			if (v === undefined) {
 				// A percentile over too few values says how many it needs.
 				const needed = valuesNeeded(fn);
-				const count = (sides?.after ?? filtered).filter(
-					(r) => amountOf(r.cells[c]) !== undefined
+				const count = over.filter(
+					(r) => amountIn(r.cells[c]) !== undefined
 				).length;
 				return {
 					fn,
@@ -431,7 +451,7 @@ export class RowView {
 				c,
 				fn,
 				v,
-				sides?.after ?? filtered,
+				over,
 				shared,
 				format,
 				cm.columnOptions.get(c)
@@ -446,7 +466,7 @@ export class RowView {
 				mixed || cm.kindOf(c) === 'date'
 					? undefined
 					: cm.signed(c, old, v, shared);
-			const leftOut = leftOutOf(sides?.after ?? filtered, c, fn);
+			const leftOut = leftOutOf(over, c, fn);
 			return {
 				fn,
 				text,

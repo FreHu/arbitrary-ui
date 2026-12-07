@@ -5,7 +5,7 @@ import {
 	type Stack
 } from '@arbitrary-ui/core/infer/shapes/bars';
 import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
-import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
+import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { sumOfAmounts } from '@arbitrary-ui/core/infer/exact-sum';
 import {
 	currencyMeasure,
@@ -14,7 +14,11 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { inSentence } from '@arbitrary-ui/core/infer/keys';
-import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
+import {
+	amountIn,
+	currencyIn,
+	moneyOf
+} from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	commonFields,
@@ -168,8 +172,12 @@ export function measureOf(i: GroupChartInputs, r: Row, m: Measured): number {
 		key === GROUP_COUNT
 		|| (m.currency === undefined && i.aggregateOf(key) === 'sum')
 	)
-		return amountOf(r.cells[key]) ?? NaN;
-	return Number(sumOfAmounts(membersOf(i, r, m).map((x) => x[key])) ?? 0);
+		return amountIn(r.cells[key]) ?? NaN;
+	return Number(
+		sumOfAmounts(
+			membersOf(i, r, m).map((x) => moneyOf(x[key])?.amount ?? x[key])
+		) ?? 0
+	);
 }
 
 /**
@@ -189,8 +197,24 @@ export function measureText(
 				n,
 				m.currency === undefined ? cells : m.shared,
 				i.format,
-				i.optionsOf(m.column)
+				statedIn(i, m)
 			).text;
+}
+
+/**
+ * Gives a measure's options, with the currency its money objects state (`{ amount, currency }`):
+ * no field beside an amount says it, so its figures would read as bare numbers.
+ */
+function statedIn(i: GroupChartInputs, m: Measured): FieldOptions | undefined {
+	const options = i.optionsOf(m.column);
+	const stated = i.filtered
+		.map((r) => moneyOf(r.cells[m.column]))
+		.find(Boolean);
+	if (!stated) return options;
+	return {
+		decimals: options?.decimals,
+		currency: m.currency ?? stated.currency
+	};
 }
 
 /** Writes a group's name: its value as its column shows it. */
@@ -206,7 +230,7 @@ export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 	const c = column.column;
 	const groups = i.groups.flatMap((r) => {
 		const s = spread(
-			membersOf(i, r, column).flatMap((m) => amountOf(m[c]) ?? [])
+			membersOf(i, r, column).flatMap((m) => amountIn(m[c]) ?? [])
 		);
 		return s ? [{ label: groupLabel(i, r), spread: s }] : [];
 	});
@@ -218,7 +242,7 @@ export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 			group: inSentence(i.labelOf(i.group))
 		}),
 		format: (n: number) =>
-			formatValue(c, n, column.shared, i.format, i.optionsOf(c)).text
+			formatValue(c, n, column.shared, i.format, statedIn(i, column)).text
 	};
 }
 

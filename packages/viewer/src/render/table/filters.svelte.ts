@@ -17,13 +17,10 @@ import {
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import {
-	amountOf,
-	isEmpty,
-	type Extent
-} from '@arbitrary-ui/core/infer/guards';
+import { isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	isPrimitive,
 	type ColumnKey,
@@ -248,7 +245,7 @@ export class ColumnFilters {
 			};
 		// A bigint is matched as the exact value it is below: a range of doubles would take its neighbours too.
 		if (kind === 'measure' && typeof cell !== 'bigint') {
-			const n = amountOf(cell);
+			const n = amountIn(cell);
 			if (n === undefined) return line;
 			return {
 				...line,

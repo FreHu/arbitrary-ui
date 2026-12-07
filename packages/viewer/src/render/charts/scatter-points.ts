@@ -1,6 +1,6 @@
 // Turns a table's rows into a scatter's dots: what TableView hands ScatterChart.
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
-import { amountOf } from '@arbitrary-ui/core/infer/guards';
+import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 
 /** Counts the palette slots before they run out: past them, the rarer values share the neutral "Other". */
@@ -45,8 +45,8 @@ export function scatterPoints(
 		ranked.map((k, i) => [k, Math.min(i, series.length - 1)])
 	);
 	const points = rows.flatMap((r) => {
-		const px = amountOf(r.cells[x]);
-		const py = amountOf(r.cells[y]);
+		const px = amountIn(r.cells[x]);
+		const py = amountIn(r.cells[y]);
 		if (px === undefined || py === undefined) return [];
 		return [
 			{
