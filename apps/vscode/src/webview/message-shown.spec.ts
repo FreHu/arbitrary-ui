@@ -73,12 +73,12 @@ describe('docShown', () => {
 		expect(s.sourceOf(undefined, [0, 'id'])).toBeUndefined();
 	});
 
-	it('shows nothing new for a file that can’t be read, and tells the host why', async () => {
+	it('shows a file its format can’t read as what is wrong with it', async () => {
 		const s = await docShown(
 			docMessage({ name: 'book.xlsx', text: new Uint8Array([1, 2, 3]) })
 		);
-		expect(s.doc).toBeUndefined();
-		expect(s.replies.map((r) => r.type)).toEqual(['unreadable']);
+		expect(s.doc?.value).toMatchObject({ file: 'book.xlsx', format: 'XLSX' });
+		expect(s.replies.map((r) => r.type)).not.toContain('unreadable');
 	});
 });
 
