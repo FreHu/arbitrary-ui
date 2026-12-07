@@ -33,6 +33,19 @@
 	const fmt = (n: number) => formatCount(n, words.format.locale);
 	let list = $state<HTMLElement>();
 
+	/** Holds how many matches the list shows before it scrolls, so it covers little of the document. */
+	const SHOWN = 5;
+
+	// As tall as its first matches, under a box over the document; a list as wide as the window has its own room.
+	$effect(() => {
+		if (!list || rows || !find.found?.hits.length) return;
+		const hits = list.querySelectorAll<HTMLElement>(':scope > li');
+		const last = hits[Math.min(SHOWN, hits.length) - 1];
+		if (!last) return;
+		const pad = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+		list.style.maxHeight = `${last.offsetTop + last.offsetHeight + pad}px`;
+	});
+
 	// The match in view stays in view in the list too.
 	$effect(() => {
 		const at = find.at;
@@ -145,6 +158,8 @@
 	@layer reset, base, components;
 	@layer components {
 		.results {
+			/* What the matches' offsets are measured from (the height above). */
+			position: relative;
 			margin-top: 0.375rem;
 			min-height: 0;
 			overflow-y: auto;

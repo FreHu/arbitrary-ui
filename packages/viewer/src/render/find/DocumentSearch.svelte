@@ -146,9 +146,16 @@
 		class="au-find find screen-only"
 		class:below-corner={hasOpener || tools}
 	>
+		<!-- Esc closes it from anywhere in it, the list of matches too. -->
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<div
 			class="find-panel panel"
 			role="search"
+			onkeydown={(e) => {
+				if (e.key !== 'Escape' || e.defaultPrevented) return;
+				e.preventDefault();
+				inBackground(close());
+			}}
 		>
 			<div class="inner">
 				<DocumentFindBox
