@@ -160,10 +160,12 @@ export function computeColumns(
 	const out = rows.map((r) => ({ key: r.key, cells: { ...r.cells } }));
 	const money = moneyColumns(rows, columns, optionsFor);
 	const moments = momentColumns(rows, columns);
-	// What the formulas read: the money columns as money, moments as moments, the computed columns as they come.
+	// What the formulas read: the money columns as money, moments as moments, the computed columns as
+	// their formulas gave them, so a duration held in ms still reads as a duration.
 	const inputs = out.map((r) => ({
 		key: r.key,
-		cells: formulaCells(r.cells, money, moments)
+		// A copy of its own: it holds the computed values as given, `out` as data holds them.
+		cells: formulaCells({ ...r.cells }, money, moments)
 	}));
 	const known = new Set(columns);
 	let asOf: AsOf | undefined;
@@ -193,7 +195,7 @@ export function computeColumns(
 		const run = computeColumn(inputs, f, o.budgetMs);
 		run.values.forEach((v, i) => {
 			out[i].cells[name] = v;
-			inputs[i].cells[name] = v;
+			inputs[i].cells[name] = run.given[i];
 		});
 		added.push(columnKey(name));
 		kinds.set(name, run.kind);

@@ -20,6 +20,20 @@ describe('computeColumns', () => {
 		expect(run.problems).toEqual([]);
 	});
 
+	it('reads a computed duration as a duration in a later formula, though its cells hold ms', () => {
+		const run = computeColumns(
+			rows(
+				{ placed: '2026-12-01', delivered: '2026-12-05' },
+				{ placed: '2026-12-01', delivered: '2026-12-02' }
+			),
+			['placed', 'delivered'],
+			{ 'lead time': 'delivered - placed', slow: '`lead time` > 3d' },
+			none
+		);
+		expect(run.rows.map((r) => r.cells.slow)).toEqual([true, false]);
+		expect(run.problems).toEqual([]);
+	});
+
 	it('says what a formula holds, a duration among them, though its cells hold ms', () => {
 		const run = computeColumns(
 			rows({ placed: '2026-12-01', delivered: '2026-12-05' }),

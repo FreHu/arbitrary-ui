@@ -33,21 +33,24 @@ export interface FormulaRun {
 /**
  * Works a formula out for every item: one value per item as data holds it, null where it failed,
  * and what the values are (a duration is held in ms, so only this says it's one): `any` where they differ.
+ * `given` keeps each value as the formula gave it, for a later formula to read: a duration stays one.
  */
 export function computeColumn(
 	rows: readonly Row[],
 	formula: Formula,
 	budgetMs = FORMULA_BUDGET_MS
-): FormulaRun & { values: unknown[]; kind: ResultKind } {
+): FormulaRun & { values: unknown[]; given: unknown[]; kind: ResultKind } {
 	const values: unknown[] = new Array<unknown>(rows.length).fill(null);
+	const given: unknown[] = new Array<unknown>(rows.length).fill(null);
 	let kind: ResultKind | undefined;
 	const run = overRows(rows, formula, budgetMs, (i, v) => {
 		values[i] = asData(v);
+		given[i] = v ?? null;
 		if (isBlank(v)) return;
 		const k = resultKind(v);
 		kind = kind === undefined || kind === k ? k : 'any';
 	});
-	return { values, kind: kind ?? 'any', ...run };
+	return { values, given, kind: kind ?? 'any', ...run };
 }
 
 /** Names what a formula gives, for formatting its column. */
