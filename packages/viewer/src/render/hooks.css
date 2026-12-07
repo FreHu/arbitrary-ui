@@ -73,6 +73,9 @@
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
 		white-space: pre-line;
+		/* A long value with no spaces (a path, a hash) wraps: the tooltip goes when the pointer leaves, so
+		   a scrollbar in it could never be used. */
+		overflow-wrap: anywhere;
 		box-shadow: var(--shadow-md);
 		pointer-events: none;
 		transition-property: opacity, scale;
