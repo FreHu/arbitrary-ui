@@ -11,6 +11,7 @@
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';
 	import { provideQueue } from './playback.svelte';
 	import { player } from './player.svelte';
+	import { failureTitle } from './play-failure';
 	import {
 		PageSongs,
 		rowByline,
@@ -94,6 +95,12 @@
 	const coverOf = rowCover;
 	const lengthOf = (row: Record<string, unknown>) =>
 		typeof row.duration === 'number' ? row.duration : undefined;
+	/** Says why song `i` couldn't be read or played, once the player tried it; else undefined. */
+	function failureOf(i: number): string | undefined {
+		const f = page.mine ? player.failures[i] : undefined;
+		const song = sounds[i]?.song;
+		return f && song && failureTitle(f, song.src, song.onWeb);
+	}
 
 	const album = new AlbumCheck();
 	provideAlbumCheck(album);
@@ -197,6 +204,7 @@
 					{@const cover = coverOf(row)}
 					{@const byline = bylineOf(row)}
 					{@const length = lengthOf(row)}
+					{@const why = failureOf(i)}
 					<li>
 						<button
 							class={['au-track track', i === at && 'current']}
@@ -228,6 +236,15 @@
 								</span>
 								{#if byline}
 									<span class="byline small-note">{byline}</span>
+								{/if}
+								{#if why}
+									<!-- Stays on a song the playlist went past, its tooltip saying why. -->
+									<span
+										class="failed byline small-note"
+										use:tooltip={why}
+									>
+										{t('music.bar.couldNotPlay')}
+									</span>
 								{/if}
 								{#if album.results[i]}
 									{@const q = album.results[i]}

@@ -39,6 +39,13 @@ export interface Album {
 
 const MISSING: PlayFailure = { cause: 'missing' };
 
+/**
+ * Tells whether the playlist goes on past a song that failed so: not when the browser held it back
+ * or the reader said no, which the next song would meet too.
+ */
+const skipsPast = (f: PlayFailure) =>
+	f.cause !== 'blocked' && f.cause !== 'refused';
+
 /** Reads a song beside the data, or says why it can't: not in the folder, or the host's read error. */
 const fileOf = (album: Album, src: string): Promise<Blob | PlayFailure> =>
 	album.file(src).then(
@@ -70,6 +77,8 @@ export class Player {
 	get failed() {
 		return !!this.failure;
 	}
+	/** Holds why each song of the album couldn't be read or played, by its place; one that plays later loses its mark. */
+	failures = $state.raw<(PlayFailure | undefined)[]>([]);
 	/** Counts the status bars showing the player: with none, leaving the playlist stops it. */
 	shownIn = $state(0);
 	analyser = $state.raw<AnalyserNode>();
@@ -82,6 +91,10 @@ export class Player {
 	/** Holds the files beside the data, found when the album started: the page that knew the folder may go. */
 	#files: (Blob | PlayFailure)[] = [];
 	#loading = 0;
+	/** Holds the way the reader goes through the songs: on past one that fails, or back past it. */
+	#step: 1 | -1 = 1;
+	/** Holds the address the element was given for this song: an error from the one before is stale. */
+	#src: string | undefined;
 	readonly #claim = { stop: () => this.#el?.pause() };
 
 	constructor() {
@@ -94,12 +107,12 @@ export class Player {
 		const a = new Audio();
 		const p = this.playback;
 		a.preload = 'auto';
-		a.addEventListener('play', () => (p.playing = true));
+		a.addEventListener('play', () => (p.playing = !this.failed));
 		a.addEventListener('pause', () => (p.playing = false));
 		a.addEventListener('timeupdate', () => (p.time = a.currentTime));
 		a.addEventListener('loadedmetadata', () => (p.duration = a.duration));
 		a.addEventListener('error', () => {
-			if (a.getAttribute('src')) this.failure = mediaFailure(a);
+			if (this.#src && a.src === this.#src) this.#fail(mediaFailure(a));
 		});
 		a.addEventListener('ended', () => {
 			p.playing = false;
@@ -117,12 +130,16 @@ export class Player {
 				album.songs.map((s) => (s.local ? fileOf(album, s.src) : MISSING))
 			);
 			this.album = album;
+			this.failures = [];
 		}
 		await this.go(at);
 	}
 
-	/** Moves to song `at` and plays it. */
-	async go(at: number) {
+	/**
+	 * Moves to song `at` and plays it. One that can't be read or played is marked, and the songs after
+	 * it are tried in turn (before it, when `step` is -1) until one plays or none is left.
+	 */
+	async go(at: number, step: 1 | -1 = 1) {
 		const album = this.album;
 		const song = album?.songs[at];
 		if (!album || !song) return;
@@ -131,6 +148,8 @@ export class Player {
 		el.pause();
 		this.#revoke();
 		this.at = at;
+		this.#step = step;
+		this.#src = undefined;
 		this.failure = undefined;
 		// Loading another source drops the pause event still queued: it would stay playing.
 		this.playback.playing = false;
@@ -146,11 +165,12 @@ export class Player {
 			src = { cause: 'refused' };
 		if (run !== this.#loading) return;
 		if (typeof src !== 'string') {
-			this.failure = src;
 			el.removeAttribute('src');
+			this.#fail(src);
 			return;
 		}
 		el.src = src;
+		this.#src = el.src;
 		setMetadata(song);
 		await this.play();
 	}
@@ -160,15 +180,38 @@ export class Player {
 		claimPlayback(this.#claim);
 		// Heard through the analyser once a picture asked for it: the context must be running.
 		if (this.analyser) audioContext();
+		const run = this.#loading;
 		try {
 			await this.el.play();
+			if (run === this.#loading && this.failures[this.at])
+				this.failures = this.failures.with(this.at, undefined);
 		} catch (e) {
 			// Paused or moved on before it started is no failure.
-			if (!(e instanceof DOMException && e.name === 'AbortError')) {
-				this.failure = mediaFailure(this.el, e);
-				releasePlayback(this.#claim);
-			}
+			if (
+				run === this.#loading
+				&& !(e instanceof DOMException && e.name === 'AbortError')
+			)
+				this.#fail(mediaFailure(this.el, e));
 		}
+	}
+
+	/**
+	 * Marks the song playing as failed, then goes on to the next song the reader's way, or stops there
+	 * with the failure shown. The element's error and play()'s rejection count as one failure.
+	 */
+	#fail(f: PlayFailure) {
+		const album = this.album;
+		if (this.failure || !album) return;
+		this.failure = f;
+		// The element said "play" when asked, and says no "pause" after failing.
+		this.playback.playing = false;
+		const marks = [...this.failures];
+		marks[this.at] = f;
+		this.failures = marks;
+		const next = this.at + this.#step;
+		if (skipsPast(f) && next >= 0 && next < album.songs.length)
+			inBackground(this.go(next, this.#step));
+		else releasePlayback(this.#claim);
 	}
 
 	/** Pauses, or plays; a song that didn't start is tried again, so one on the web asks again after a no. */
@@ -185,7 +228,7 @@ export class Player {
 	/** Goes back to the start of the song, or to the previous song if this one has only just started, as players do. */
 	previous() {
 		if (this.playback.time > 3 || this.at === 0) this.seek(0);
-		else inBackground(this.go(this.at - 1));
+		else inBackground(this.go(this.at - 1, -1));
 	}
 
 	seek(seconds: number) {
@@ -223,6 +266,7 @@ export class Player {
 		this.album = undefined;
 		this.at = 0;
 		this.failure = undefined;
+		this.failures = [];
 		this.playback.playing = false;
 		this.playback.time = 0;
 		this.playback.duration = NaN;

@@ -79,19 +79,58 @@ describe('the status bar player', () => {
 		const why = () =>
 			document.querySelector<HTMLElement>('.au-now-playing .names')?.dataset
 				.tooltip;
+		// None plays: the playlist goes past each, and stops on the last with its reason.
 		await page.getByRole('button', { name: /Song 1/ }).click();
-		await expect
-			.poll(why)
-			.toBe(appT('value.localMissing', { path: 'gone.mp3' }));
-		await page.getByRole('button', { name: /Song 2/ }).click();
-		await expect.poll(why).toBe(
+		await expect.poll(why).toBe(t('music.cantDecodeTitle'));
+		expect(player.at).toBe(2);
+		expect(failedRows()).toEqual([
+			appT('value.localMissing', { path: 'gone.mp3' }),
 			appT('value.localUnreadable', {
 				path: 'locked.mp3',
 				reason: 'The folder was closed'
-			})
-		);
-		await page.getByRole('button', { name: /Song 3/ }).click();
-		await expect.poll(why).toBe(t('music.cantDecodeTitle'));
+			}),
+			t('music.cantDecodeTitle')
+		]);
+		player.stop();
+	});
+
+	it('goes past a song that can’t be read, marks it, and stops on a last one that can’t play', async () => {
+		await page.viewport(1400, 1000);
+		await render(NowPlaying);
+		await render(Preview, {
+			value: [
+				{ sound: 'gone.mp3', title: 'Song 1' },
+				{ sound: toneUri(0.4, 0.1), title: 'Song 2' },
+				{
+					sound: 'odd.wav',
+					title: 'Song 3'
+				}
+			],
+			auiOptions: { $: { view: 'playlist' } },
+			localFile: (path: string) =>
+				Promise.resolve(
+					path === 'odd.wav'
+						? new Blob(['RIFF not a wave '.repeat(30)], { type: 'audio/wav' })
+						: undefined
+				)
+		});
+		await page.getByRole('button', { name: /Song 1/ }).click();
+		await expect.poll(() => player.at).toBe(1);
+		await expect.poll(() => player.playback.playing).toBe(true);
+		expect(failedRows()).toEqual([
+			appT('value.localMissing', { path: 'gone.mp3' })
+		]);
+		// Song 2 ends on its own and hands over to Song 3, which can't play: it stops there.
+		await expect.poll(() => player.failure?.cause).toBe('unsupported');
+		expect(player.at).toBe(2);
+		expect(player.playback.playing).toBe(false);
+		expect(failedRows()).toHaveLength(2);
 		player.stop();
 	});
 });
+
+/** Reads each song row's note on why it couldn't play, by its tooltip. */
+const failedRows = () =>
+	[...document.querySelectorAll<HTMLElement>('.au-track .failed')].map(
+		(e) => e.dataset.tooltip
+	);
