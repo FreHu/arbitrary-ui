@@ -440,6 +440,9 @@ app:
   skippedFileDetail: 'Подробиці: {detail}'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку.'
+  # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
+  # reader's own message, in English, without its final period.
+  exampleReadFailed: 'Не вдалося прочитати приклад: {reason}. Виберіть інший приклад.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: 'Розширення браузера надіслало те, що ця версія застосунку не може прочитати. Оновіть розширення або натисніть у ньому «Відкрити текст» і вставте текст сюди.'

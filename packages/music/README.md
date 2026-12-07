@@ -63,6 +63,7 @@ To get a playlist, open several songs together. Or, in a folder that holds songs
 
 - The track playing fills the page.
 - The songs are listed beside it, under the playing song's cover when it has one.
+- **A song that can't be played** is marked "couldn't play", its tooltip says why, and the playlist goes on to the next one.
 - **Check the songs' quality**, under the list, checks the songs one after another. Use it, for example, to see whether a downloaded album is really lossless. It writes what each song turned out to be under its title. The song playing shows its full result.
 
 The songs play on while you open other files. In the web app, a small player in the status bar shows:

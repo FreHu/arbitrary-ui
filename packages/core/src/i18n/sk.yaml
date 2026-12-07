@@ -444,6 +444,9 @@ app:
   skippedFileDetail: 'Podrobnosti: {detail}'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova.'
+  # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
+  # reader's own message, in English, without its final period.
+  exampleReadFailed: 'Príklad sa nepodarilo prečítať: {reason}. Vyberte iný príklad.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: 'Rozšírenie prehliadača poslalo niečo, čo táto verzia aplikácie nevie prečítať. Aktualizujte rozšírenie, alebo v ňom použite „Otvoriť text“ a text sem vložte.'

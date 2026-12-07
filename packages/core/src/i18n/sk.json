@@ -194,6 +194,7 @@
 	"app.skippedFileWhy": "Preskočený súbor {name}: {why}",
 	"app.skippedFileDetail": "Podrobnosti: {detail}",
 	"app.exampleLoadFailed": "Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova.",
+	"app.exampleReadFailed": "Príklad sa nepodarilo prečítať: {reason}. Vyberte iný príklad.",
 	"app.handoffUnreadable": "Rozšírenie prehliadača poslalo niečo, čo táto verzia aplikácie nevie prečítať. Aktualizujte rozšírenie, alebo v ňom použite „Otvoriť text“ a text sem vložte.",
 	"app.misnamed": "{names}: názov súboru hovorí jeden typ, obsah iný. Otvorené podľa obsahu.",
 	"app.tabCss": "CSS",

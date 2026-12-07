@@ -444,6 +444,9 @@ app:
   skippedFileDetail: 'Details: {detail}'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again."
+  # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
+  # reader's own message, in English, without its final period.
+  exampleReadFailed: "Couldn't read the example: {reason}. Pick another example."
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open as text” and paste the text here."

@@ -47,6 +47,7 @@ export interface MessageArgs {
 	'app.exactDates': never;
 	'app.exampleChanged': never;
 	'app.exampleLoadFailed': never;
+	'app.exampleReadFailed': { reason: string | number };
 	'app.exportAsFields': never;
 	'app.exportAsFieldsHint': never;
 	'app.exportAsFiles': never;
