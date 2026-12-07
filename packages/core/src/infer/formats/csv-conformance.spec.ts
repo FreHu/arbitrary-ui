@@ -171,6 +171,16 @@ describe('RFC 4180 (csv-spectrum, csv-test-data)', () => {
 		});
 	});
 
+	it('keeps the header’s order where a heading such as 2025 would move to the front', () => {
+		expect(
+			parseResponse('Region,2025,2026\nNorth,1,2\n', 'years.csv').comments
+		).toMatchObject({ $: { columns: ['Region', '2025', '2026'] } });
+		// Headings records keep in order state nothing.
+		expect(
+			parseResponse('Region,Total\nNorth,1\n', 'plain.csv').comments?.$
+		).toBeUndefined();
+	});
+
 	// The RFC reads a blank line as a record of one empty field; the product drops it, as FastCSV and
 	// Python's csv do: a blank line in a table is never a row someone meant.
 	it.each([

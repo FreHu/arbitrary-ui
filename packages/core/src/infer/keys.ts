@@ -56,6 +56,17 @@ const SPELLED: Record<string, string> = {
 const NAMESPACE_PREFIX =
 	/^(@?)(?!xmlns:)[A-Za-z][A-Za-z0-9]{0,9}:(?=[A-Za-z_])(?!(?:sum|count|span)$)/;
 
+/**
+ * Tells whether an object would list these names out of the order given: JavaScript puts a key
+ * written as a whole number (`2025`, not `07` or `-1`) before every other, in ascending order. So a
+ * header `Region, 2025, 2026` makes records whose fields read `2025, 2026, Region`, and a reader that
+ * knows its header's order states it as the table's `columns`.
+ */
+export function reordersAsKeys(names: readonly string[]): boolean {
+	const listed = Object.keys(Object.fromEntries(names.map((n) => [n, 0])));
+	return listed.some((n, i) => n !== names[i]);
+}
+
 /** Returns a key without its namespace prefix: `d:CustomerID` → `CustomerID`, `@m:type` → `@type`. */
 export const withoutPrefix = (key: string) =>
 	key.replace(NAMESPACE_PREFIX, '$1');

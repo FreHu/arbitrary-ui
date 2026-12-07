@@ -6,7 +6,8 @@ import {
 	type FieldOptions,
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
-import { humanizeKey } from '@arbitrary-ui/core/infer/keys';
+import { humanizeKey, reordersAsKeys } from '@arbitrary-ui/core/infer/keys';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { dateParts, type SheetTable } from './document';
 
 /**
@@ -20,7 +21,12 @@ export function optionsFromFormats(tables: readonly SheetTable[]): AuiOptions {
 	const written = (name: string) =>
 		humanizeKey(name) === name ? {} : { label: name };
 	for (const t of tables) {
-		if (written(t.name).label) out[pathPattern([t.name])] = written(t.name);
+		// The sheet's column order, where its records wouldn't keep it: a heading such as `2025`.
+		const table = {
+			...written(t.name),
+			...(reordersAsKeys(t.columns) && { columns: t.columns.map(columnKey) })
+		};
+		if (Object.keys(table).length) out[pathPattern([t.name])] = table;
 		for (const column of t.columns) {
 			const code = commonFormat(t, column);
 			const fieldOptions = {

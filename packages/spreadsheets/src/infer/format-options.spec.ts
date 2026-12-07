@@ -97,4 +97,18 @@ describe('optionsFromFormats', () => {
 			}
 		});
 	});
+
+	it('states the column order where a heading such as 2025 would move to the front', () => {
+		const auiOptions = optionsFromFormats([
+			{
+				name: 'Revenue',
+				columns: ['Region', '2025', '2026'],
+				records: [{ Region: 'North', 2025: 1, 2026: 2 }],
+				formats: { Region: [null], 2025: [null], 2026: [null] }
+			}
+		]);
+		expect(auiOptions['$.Revenue']).toEqual({
+			columns: ['Region', '2025', '2026']
+		});
+	});
 });

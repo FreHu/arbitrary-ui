@@ -25,6 +25,7 @@ import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
 import { isDataName, isXmlOrCsvName, readerKindOf } from './file-names';
+import { reordersAsKeys } from './keys';
 import { complexityOf, TooComplexError } from './formats/too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
 import { readToml, tomlComments } from './formats/toml';
@@ -371,8 +372,12 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 	const { details, table } = read;
 	const rows = table ? [table] : [];
 	const stated = tableOptions(rows, read, readsAsProse);
-	if (!read.rows.length && read.names.length)
-		stated[pathPattern(rows)] = { columns: read.names.map(columnKey) };
+	// The header's order, where records alone wouldn't keep it: no rows, or a heading such as `2025`.
+	if ((!read.rows.length && read.names.length) || reordersAsKeys(read.names))
+		stated[pathPattern(rows)] = {
+			...stated[pathPattern(rows)],
+			columns: read.names.map(columnKey)
+		};
 	return withOptions(
 		{
 			value: details && table ? { ...details, [table]: read.rows } : read.rows,

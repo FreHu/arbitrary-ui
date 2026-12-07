@@ -1,5 +1,11 @@
 import { inPart, withOptions, type Plugin } from '@arbitrary-ui/core/plugins';
-import { EACH, pathPattern } from '@arbitrary-ui/core/infer/aui';
+import {
+	EACH,
+	pathPattern,
+	type AuiOptions
+} from '@arbitrary-ui/core/infer/aui';
+import { reordersAsKeys } from '@arbitrary-ui/core/infer/keys';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 import { isParquet, readParquet } from './infer/table';
 import { messages } from './i18n/index';
@@ -38,18 +44,18 @@ export const parquetCore = {
 					[rows === 'columns' ? 'parquet columns' : 'columns']: t.summary,
 					[rows]: t.records
 				};
-				// What the file says its values stand for (a dataset's class names) labels them, under the
-				// reader's own options.
-				const opened = t.valueNames.size
-					? withOptions(
-							doc,
-							Object.fromEntries(
-								[...t.valueNames].map(([column, values]) => [
-									pathPattern([rows, EACH, column]),
-									{ values }
-								])
-							)
-						)
+				// What the file says, under the reader's own options: what its values stand for (a dataset's
+				// class names), and its column order where records wouldn't keep it (a column named `2025`).
+				const stated: AuiOptions = Object.fromEntries(
+					[...t.valueNames].map(([column, values]) => [
+						pathPattern([rows, EACH, column]),
+						{ values }
+					])
+				);
+				if (reordersAsKeys(t.columns))
+					stated[pathPattern([rows])] = { columns: t.columns.map(columnKey) };
+				const opened = Object.keys(stated).length
+					? withOptions(doc, stated)
 					: doc;
 				return t.records.length < t.total
 					? inPart(opened, { shown: t.records.length, total: t.total })
