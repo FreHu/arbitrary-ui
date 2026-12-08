@@ -163,6 +163,11 @@
 			text-align: center;
 			color: var(--color-muted);
 		}
+		/* A folder's table is the pane's whole content: no frame of its own. The room goes to the files. */
+		.preview-scroll :global(.au-table-block .au-table-box) {
+			border: 0;
+			border-radius: 0;
+		}
 		/* The folder's path, over its table while the top bar names the document beside it. */
 		.files-path {
 			flex-shrink: 0;
