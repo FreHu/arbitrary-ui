@@ -768,8 +768,9 @@ export class TableMenus {
 			},
 			filter: h.rows.filters.menuLine(column, cell, cells),
 			compare: h.compareItems()?.(column, row) ?? [],
-			sections: this.#sectionsOf(column, facts),
-			openSettings: () => this.openPanel(column, row),
+			sections: this.#sectionsOf(column, facts, () =>
+				this.openPanel(column, row)
+			),
 			notes: this.#rowNotes(column, row),
 			addable: cm.addableFields(column),
 			// Only where the rows are the data's items: a group's or a summary's take no formulas.
@@ -805,14 +806,22 @@ export class TableMenus {
 		});
 	}
 
-	/** Lists the menu's sections about one column (columnSections), wired to this table. */
-	#sectionsOf(column: ColumnKey, facts: ColumnFacts): MenuItem[] {
+	/**
+	 * Lists the menu's sections about one column (columnSections), wired to this table; `settings`
+	 * opens the column's settings, the Column row's last button.
+	 */
+	#sectionsOf(
+		column: ColumnKey,
+		facts: ColumnFacts,
+		settings?: () => void
+	): MenuItem[] {
 		const h = this.#host;
 		const cm = h.columns;
 		const rv = h.rows;
 		const rate = cm.rateField;
 		const split = h.split();
 		return columnSections({
+			settings,
 			column,
 			facts,
 			groupable: h.groupable(),

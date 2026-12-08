@@ -1276,6 +1276,9 @@ menu:
   # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
   # 'Column' is a noun.
   column: 'Column'
+  # Last button on that Column row: opens the column's settings (its label, format, scale) beside the
+  # table. Its tooltip is columnSettings.open.
+  columnSettings: 'Settings'
   # Section heading in the column menu above the list of columns to show or hide.
   columns: 'Columns'
   # Section heading in a money column's menu: converting its amounts to another currency.

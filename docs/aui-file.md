@@ -33,7 +33,7 @@ Most of what a table's menus set can also go into the aui file:
 
 The side panel holds the table's columns and column settings.
 
-- **To open it**, use the columns button in the table toolbar, or **Column settings…** in a column's menu to open it on that column.
+- **To open it**, use the columns button in the table toolbar, or **Settings** in the Column row of a column's menu to open it on that column.
 - **It sits beside the table** where the pane has room for both, else below it, as on a phone.
 - **The column list** shows or hides each column, or shows it on a line below each row. Drag a column's grip to move it, or press Alt+↑ and Alt+↓.
 - **Click a column** to open its settings under it, and click again to close them. They set how its values read and its name. Each choice shows the value you right-clicked as it would read.

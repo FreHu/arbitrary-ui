@@ -11,7 +11,6 @@ import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
 import IconListChecks from '~icons/lucide/list-checks';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
-import IconSettings from '~icons/lucide/sliders-horizontal';
 import IconSigma from '~icons/lucide/sigma';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type {
@@ -106,6 +105,8 @@ export function columnSections(o: {
 	objectLists: () => boolean;
 	/** Removes the column, added from the menu; unset for the data's own. */
 	remove?: () => void;
+	/** Opens the column's settings beside the table: the Column row's last button. */
+	settings?: () => void;
 	/** Opens the formula of a computed column; unset for any other. */
 	formula?: () => void;
 	sort: {
@@ -145,7 +146,8 @@ export function columnSections(o: {
 		graph: o.pivot ? undefined : charts.graphMenu(column),
 		scatter: offers.charts ? charts.scatterMenu(column) : undefined,
 		split: o.split && !o.pivot && o.objectLists() ? o.split : undefined,
-		remove: o.remove
+		remove: o.remove,
+		settings: o.settings
 	});
 	const items: MenuItem[] = [
 		...(o.formula
@@ -198,7 +200,7 @@ export function uniqueSaid(
 
 /**
  * Lists a column's right-click menu: its heading, then the right-clicked value's filter, the
- * comparison's lines, the column's sections, its settings and notes; copying after; columns to
+ * comparison's lines, the column's sections (its settings among them) and notes; copying after; columns to
  * add from it last, as the list can run long. A small table has no toolbar, so showing it as code,
  * selecting, maximizing and the column list come here instead.
  */
@@ -213,8 +215,8 @@ export function columnMenuItems(o: {
 		header: Parameters<typeof columnHeaderActions>[0];
 		filter: CellFilterLine | undefined;
 		compare: MenuItem[];
+		/** Holds the column's sections (columnSections), its settings among the Column row's buttons. */
 		sections: MenuItem[];
-		openSettings: () => void;
 		notes: MenuItem[];
 		addable: Parameters<typeof newColumnItems>[0];
 		/** Holds the formulas to start a new column from, and what opens one; unset where none can be added. */
@@ -259,11 +261,6 @@ export function columnMenuItems(o: {
 			...(filterHere ? [filterHere] : []),
 			...h.compare,
 			...h.sections,
-			{
-				label: t('columnSettings.open'),
-				icon: IconSettings,
-				onclick: h.openSettings
-			},
 			...h.notes
 		);
 	}

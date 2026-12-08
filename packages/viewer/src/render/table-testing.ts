@@ -303,7 +303,9 @@ export async function openSettings(target: Element) {
 	rightClick(target);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	await userEvent.click(
-		page.getByRole('menuitem', { name: t('columnSettings.open') })
+		page
+			.getByRole('group', { name: t('menu.column'), exact: true })
+			.getByRole('menuitemradio', { name: t('menu.columnSettings') })
 	);
 	await expect.poll(settingsPanel).toBeTruthy();
 	await settled();

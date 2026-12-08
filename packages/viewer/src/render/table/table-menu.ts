@@ -29,6 +29,7 @@ import IconPanelBottom from '~icons/lucide/panel-bottom';
 import IconUnfold from '~icons/lucide/unfold-vertical';
 import IconWaypoints from '~icons/lucide/waypoints';
 import IconX from '~icons/lucide/x';
+import IconSettings from '~icons/lucide/sliders-horizontal';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import type { Conversion } from '@arbitrary-ui/core/infer/values/convert';
 import {
@@ -280,6 +281,8 @@ export function columnItem(o: {
 	/** For a column of lists of objects: makes a row of each object, beside what it sat in. */
 	split?: () => void;
 	remove?: () => void;
+	/** Opens the column's settings in the side panel: the row's last button. */
+	settings?: () => void;
 }): MenuItem | undefined {
 	const actions: MenuOption[] = o.filter
 		? [
@@ -338,6 +341,13 @@ export function columnItem(o: {
 		});
 	// A column added from the menu goes again from here.
 	if (o.remove) actions.push({ label: t('menu.remove'), onclick: o.remove });
+	if (o.settings)
+		actions.push({
+			label: t('menu.columnSettings'),
+			icon: IconSettings,
+			title: t('columnSettings.open'),
+			onclick: o.settings
+		});
 	return actions.length
 		? { label: t('menu.column'), options: actions }
 		: undefined;

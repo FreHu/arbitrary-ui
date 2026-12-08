@@ -64,10 +64,13 @@ describe('the column settings panel', () => {
 		rightClick(heading('Card'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		const lines = menuLines();
-		expect(lines).toContain(t('columnSettings.open'));
+		// The settings are the Column row's last button, not a line of their own.
+		expect(lines).not.toContain(t('columnSettings.open'));
 		expect(lines.some((l) => l.startsWith(t('menu.mask')))).toBe(false);
 		await userEvent.click(
-			page.getByRole('menuitem', { name: t('columnSettings.open') })
+			page
+				.getByRole('group', { name: t('menu.column'), exact: true })
+				.getByRole('menuitemradio', { name: t('menu.columnSettings') })
 		);
 		await expect
 			.element(

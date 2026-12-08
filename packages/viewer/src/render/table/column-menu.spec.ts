@@ -18,6 +18,7 @@ import {
 	type ColumnFacts
 } from './column-menu';
 import type { MenuItem } from '../menu';
+import { columnItem } from './table-menu';
 
 const PRICE = columnKey('price');
 const RATE = columnKey('rate');
@@ -206,19 +207,28 @@ describe('columnMenuItems', () => {
 		filter: undefined,
 		compare: [],
 		sections: [],
-		openSettings: nothing,
 		notes: [],
 		addable: []
 	};
 
-	it('names the column and what reading it found, then offers its settings', () => {
+	it('names the column and what reading it found', () => {
 		const items = menu({ heading });
 		expect(items[0]).toMatchObject({
 			title: 'Price',
 			subtitle: `${t('value.fieldKind', { kind: 'number' })} · ${t('filter.allUnique', { n: '12', count: 12 })}`
 		});
-		expect(lines(items)).toContain(t('columnSettings.open'));
-		expect(lines(menu())).not.toContain(t('columnSettings.open'));
+	});
+
+	it('offers the column’s settings as the Column row’s last button', () => {
+		const settings = vi.fn();
+		const row = columnItem({ filtered: false, filter: vi.fn(), settings });
+		const options = row && 'options' in row ? row.options : [];
+		expect(options.at(-1)).toMatchObject({
+			label: t('menu.columnSettings'),
+			title: t('columnSettings.open')
+		});
+		options.at(-1)?.onclick();
+		expect(settings).toHaveBeenCalled();
 	});
 
 	it('copies an object cell as JSON, and nothing off a heading', () => {

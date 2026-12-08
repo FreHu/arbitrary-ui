@@ -768,6 +768,7 @@ export interface MessageArgs {
 	'menu.colorShade': never;
 	'menu.colorShadeTitle': never;
 	'menu.column': never;
+	'menu.columnSettings': never;
 	'menu.columns': never;
 	'menu.convert': never;
 	'menu.convertTo': { currency: string | number };
