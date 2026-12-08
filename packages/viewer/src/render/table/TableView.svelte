@@ -67,7 +67,6 @@
 	import { bucketLabel } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-distribution';
 	import { distributionFilter } from './distribution-filter';
-	import { browseKey, type CursorLayout } from './cursor-keys';
 	import * as picking from './picked-copy';
 
 	/** Sets how many rows a table needs before its headings show their value distribution: fewer, and you read the rows. */
@@ -803,24 +802,21 @@
 		});
 	});
 
-	/** Marks that the table itself has focus, not picking: its arrows move a cursor row (browseKey). */
+	/** Marks that the table itself has focus, not picking: its arrows move a cursor cell (moveKey). */
 	let browsing = $state(false);
 	/** Tells whether a row is the cursor's: while picking rows, or while the table has focus. */
 	const cursorOn = $derived(sel.on || browsing);
 
-	/** Lays the rows out for the cursor's keys: Up and Down, the page keys, Home and End. */
-	const ROWS: CursorLayout = { perLine: 1, sideways: false, pages: true };
-
 	/**
 	 * Reads selection keys first (see RowSelection.handleKey), or, not picking, the cursor's keys on the
-	 * table itself (browseKey); then the table's own.
+	 * table itself (RowSelection.moveKey: Shift picks a block, as a drag does); then the table's own.
 	 */
 	function onBoxKey(e: KeyboardEvent) {
 		if ((e.target as Element).closest('input, select, textarea')) return;
 		if (!sel.on) {
 			// A key on a link or button in a row is that line's (treeKey).
 			if (e.target !== grid) return;
-			if (browseKey(e, ROWS, sel)) {
+			if (!(e.altKey || e.ctrlKey || e.metaKey) && sel.moveKey(e)) {
 				e.preventDefault();
 				return;
 			}
@@ -1633,7 +1629,7 @@
 				style={f.pins.style}
 				class="au-td {f.layout} {f.pins.class}"
 				class:au-picked-column={sel.columns.has(c)}
-				class:au-active-cell={sel.on
+				class:au-active-cell={cursorOn
 					&& sel.active === row.key
 					&& sel.activeColumn === c}
 				dir={f.layout === 'au-td-num' ? undefined : 'auto'}

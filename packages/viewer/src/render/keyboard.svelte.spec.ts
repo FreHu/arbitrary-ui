@@ -115,6 +115,26 @@ describe('a table from the keyboard', () => {
 			expect(stops()).toEqual([toggles()[2]]);
 		});
 
+		it('the arrows move a cell on the table, Shift picks a block as a drag does, without selection mode', async () => {
+			const grid = document.querySelector<HTMLElement>('table.au-table')!;
+			const activeCell = () =>
+				document.querySelector('.au-active-cell')?.getAttribute('data-key');
+			grid.focus();
+			await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowRight}');
+			expect(activeCell()).toBe('orderNumber');
+			await userEvent.keyboard('{Shift>}{ArrowRight}{ArrowDown}{/Shift}');
+			expect(activeCell()).toBe('customer');
+			expect(document.querySelectorAll('tbody .au-selected')).toHaveLength(2);
+			expect(
+				document.querySelectorAll('tbody .au-selected .au-picked-column')
+			).toHaveLength(4);
+			// No checkbox column: picking items stays selection mode's.
+			expect(grid.querySelector('input.checkbox')).toBeNull();
+			await userEvent.keyboard('{Escape}');
+			expect(document.querySelectorAll('tbody .au-selected')).toHaveLength(0);
+			expect(document.querySelectorAll('.au-picked-column')).toHaveLength(0);
+		});
+
 		// Sorts the table: last.
 		it('Tab reaches a heading, Shift+F10 opens its menu, Enter sorts, and focus is back on the heading', async () => {
 			await tabTo(() => sortButton('City'));

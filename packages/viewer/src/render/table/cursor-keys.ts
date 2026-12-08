@@ -39,8 +39,9 @@ export function cursorMove(
 }
 
 /**
- * Moves the cursor as a key held with no modifier says, without picking: a table's rows or tiles
- * read, not picked from. Returns whether the key moved it.
+ * Moves the cursor as a key held with no modifier says, without picking: tiles read, not picked
+ * from. A table's cursor moves by RowSelection.moveKey, which picks a block with Shift. Returns
+ * whether the key moved it.
  */
 export function browseKey(
 	e: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,

@@ -141,11 +141,11 @@ How it pastes depends on where you paste it.
 - **Excel and Google Sheets** paste it as cells holding numbers, dates and true or false, so they sum and sort there. A number keeps the decimals and currency it shows.
 - **Plain text** gets the values as written, tab-separated.
 - **Ctrl+Shift+C**, or **Copy as…** in the selection bar, copies in a format you pick: CSV, TSV, a Markdown table, JSON or HTML. The number beside a format picks it.
-- **From the keyboard**, while you select items, click a cell or move to it with the arrows. Then hold Shift and use the arrows.
+- **From the keyboard**, move to a cell with the arrows, then hold Shift and use the arrows, as a drag does. Esc lets go.
 
 The arrow keys work as in a file manager.
 
-- **In a table**, Up and Down move between rows, from a row link or from the table itself, which Tab reaches. While you select items, Left and Right move between cells too.
+- **In a table**, Up and Down move between rows, from a row link or from the table itself, which Tab reaches. On the table itself, Left and Right move between cells too.
 - **Tab passes the rows' links in one step**, however many rows show, and comes back to the one you moved to last. Tiles work the same way, with all four arrows.
 - **Expand all** opens 32 levels at most.
 

@@ -307,12 +307,11 @@ export class RowSelection {
 	}
 
 	/**
-	 * Moves and selects by key: arrows, page keys, Space, Ctrl+A, Escape. Returns whether it handled
-	 * the key; the table's own keys (opening a cell, copying, searching) are the caller's.
+	 * Moves the keyboard's cell by key, and with Shift picks the block from where it started, as a
+	 * drag across cells does: arrows, page keys, Home and End. In selection mode or not. Returns
+	 * whether it handled the key.
 	 */
-	handleKey(e: KeyboardEvent): boolean {
-		// On a focused button inside a cell, Space presses the button.
-		const onControl = e.target !== this.#host.box();
+	moveKey(e: KeyboardEvent): boolean {
 		const i = this.#activeIndex();
 		switch (e.key) {
 			case 'ArrowDown':
@@ -338,6 +337,20 @@ export class RowSelection {
 			case 'End':
 				this.jump(e.key, e.shiftKey);
 				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Moves and selects by key in selection mode: what moveKey moves, then Space, Ctrl+A, Escape.
+	 * Returns whether it handled the key; the table's own keys (opening a cell, copying, searching)
+	 * are the caller's.
+	 */
+	handleKey(e: KeyboardEvent): boolean {
+		if (this.moveKey(e)) return true;
+		// On a focused button inside a cell, Space presses the button.
+		const onControl = e.target !== this.#host.box();
+		switch (e.key) {
 			case ' ':
 				if (onControl || !this.activeRow) return false;
 				this.#toggle(this.activeRow.key);
