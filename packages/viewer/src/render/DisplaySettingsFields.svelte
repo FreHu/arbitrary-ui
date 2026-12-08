@@ -80,7 +80,9 @@
 
 <div class="settings-fields">
 	<fieldset class="section">
-		<legend class="section-title">{t('settings.sectionAppearance')}</legend>
+		<legend class="section-title caps-title">
+			{t('settings.sectionAppearance')}
+		</legend>
 		<!-- The theme, then light or dark, on one line: two short picks of how it looks. -->
 		<div class="pair">
 			{#if offered('theme')}
@@ -159,7 +161,9 @@
 	</fieldset>
 
 	<fieldset class="section">
-		<legend class="section-title">{t('settings.sectionLanguage')}</legend>
+		<legend class="section-title caps-title">
+			{t('settings.sectionLanguage')}
+		</legend>
 		{#if offered('language')}
 			<label class="field small-label">
 				{t('settings.language')}
@@ -212,7 +216,9 @@
 	</fieldset>
 
 	<fieldset class="section">
-		<legend class="section-title">{t('settings.sectionTables')}</legend>
+		<legend class="section-title caps-title">
+			{t('settings.sectionTables')}
+		</legend>
 		<label
 			class="field small-label"
 			use:tooltip={t('app.headingsTitle')}
@@ -298,7 +304,9 @@
 
 	{#if offered('webMedia')}
 		<fieldset class="section">
-			<legend class="section-title">{t('settings.sectionPrivacy')}</legend>
+			<legend class="section-title caps-title">
+				{t('settings.sectionPrivacy')}
+			</legend>
 			<label
 				class="check-label check"
 				use:tooltip={`${t('webMedia.privacy')} ${t('webMedia.settingTitle')}`}
@@ -336,12 +344,6 @@
 		.settings-fields :global(.section-title) {
 			padding: 0;
 			margin-bottom: 0.25rem;
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			font-weight: 600;
-			letter-spacing: 0.04em;
-			text-transform: uppercase;
-			color: var(--color-muted);
 		}
 		.settings-fields :global(.field) {
 			display: flex;

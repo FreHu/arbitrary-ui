@@ -63,6 +63,16 @@
 		width: min(26rem, calc(100vw - 2rem));
 		padding: 1rem;
 	}
+	/* A group's or section's name in small grey capitals over its lines: settings sections, the list of
+	   keys, a panel's strip. Its margins and layout are its own. */
+	.caps-title {
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--color-muted);
+	}
 	.question-title {
 		margin-bottom: 0.5rem;
 		font-size: var(--text-base);

@@ -55,7 +55,7 @@
 		>
 			<h3
 				id="{title}-{group.place}"
-				class="group-title"
+				class="group-title caps-title"
 			>
 				{group.title}
 				{#if group.place === here}<span class="here">
@@ -116,17 +116,11 @@
 				border-top: 1px solid var(--color-line);
 			}
 		}
-		/* A group's name: small capitals over its lines, as the settings name their sections. */
+		/* A group's name (caps-title), with "where you are" beside it. */
 		.group-title {
 			display: flex;
 			align-items: center;
 			gap: 0.5rem;
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			font-weight: 600;
-			letter-spacing: 0.04em;
-			text-transform: uppercase;
-			color: var(--color-muted);
 		}
 		.here {
 			padding: 0 0.375rem;

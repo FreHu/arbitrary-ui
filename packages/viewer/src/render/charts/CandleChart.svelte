@@ -121,6 +121,11 @@
 			...(volume ? [c.volume ?? ''] : [])
 		]);
 	};
+	/** Lets the keyboard walk the candles, the tooltip over each (PointerTip.keys). */
+	const candleKeys = tip.keys({
+		marks: () => bars.map((_, i) => i),
+		place: (i) => ({ x: x(i), y: (tip.box?.clientHeight ?? 0) / 3 })
+	});
 </script>
 
 <ChartMenu
@@ -131,10 +136,7 @@
 
 <figure
 	bind:this={figure}
-	{...tip.keys({
-		marks: () => bars.map((_, i) => i),
-		place: (i) => ({ x: x(i), y: (tip.box?.clientHeight ?? 0) / 3 })
-	})}
+	{...candleKeys}
 	class="chart au-candles"
 	aria-label={title}
 >

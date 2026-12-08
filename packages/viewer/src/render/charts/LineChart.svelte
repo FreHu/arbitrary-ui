@@ -59,6 +59,17 @@
 	let figure = $state<HTMLElement>();
 	/** Turns its values into CSV: a line a period, a column a series. */
 	const csvRows = () => stackRows(stack);
+	/** Lets the keyboard walk the periods, the tooltip over each (PointerTip.keys). */
+	const periodKeys = tip.keys({
+		marks: () => points.map((_, i) => i),
+		place: (i) => {
+			const w = tip.box?.clientWidth ?? 0;
+			return {
+				x: points.length > 1 ? (i / (points.length - 1)) * w : w / 2,
+				y: (tip.box?.clientHeight ?? 0) / 3
+			};
+		}
+	});
 </script>
 
 <ChartMenu
@@ -70,16 +81,7 @@
 
 <figure
 	bind:this={figure}
-	{...tip.keys({
-		marks: () => points.map((_, i) => i),
-		place: (i) => {
-			const w = tip.box?.clientWidth ?? 0;
-			return {
-				x: points.length > 1 ? (i / (points.length - 1)) * w : w / 2,
-				y: (tip.box?.clientHeight ?? 0) / 3
-			};
-		}
-	})}
+	{...periodKeys}
 	class="au-line chart"
 	aria-label={t('chart.lineLabel', {
 		title,

@@ -8,7 +8,7 @@
 </script>
 
 <div class="panel-strip">
-	<span class="name">{props.name}</span>
+	<span class="caps-title">{props.name}</span>
 	<PanelControls {...props} />
 </div>
 
@@ -23,14 +23,6 @@
 			padding: 0 0.25rem 0 0.75rem;
 			border-bottom: 1px solid var(--color-line);
 			flex: none;
-		}
-		.name {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			font-weight: 600;
-			letter-spacing: 0.04em;
-			text-transform: uppercase;
-			color: var(--color-muted);
 		}
 	}
 </style>

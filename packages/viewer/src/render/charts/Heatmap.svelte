@@ -88,6 +88,17 @@
 			grid,
 			(row, i) => [axes.rows.values[i], ...row]
 		);
+	/** Lets the keyboard walk the cells, a row at a time with Up and Down (PointerTip.keys). */
+	const cellKeys = $derived(
+		tip.keys({
+			marks: () => grid.flatMap((row, r) => row.map((_, c) => ({ r, c }))),
+			place: ({ r, c }) => ({
+				x: left + (c + 0.5) * cw,
+				y: PAD.top + (r + 0.5) * ch
+			}),
+			perLine: grid[0]?.length ?? 1
+		})
+	);
 </script>
 
 <ChartMenu
@@ -98,15 +109,7 @@
 
 <figure
 	bind:this={figure}
-	aria-label={title}
-	{...tip.keys({
-		marks: () => grid.flatMap((row, r) => row.map((_, c) => ({ r, c }))),
-		place: ({ r, c }) => ({
-			x: left + (c + 0.5) * cw,
-			y: PAD.top + (r + 0.5) * ch
-		}),
-		perLine: grid[0]?.length ?? 1
-	})}
+	{...cellKeys}
 	class="au-heatmap heat"
 >
 	<figcaption class="chart-header caption">
