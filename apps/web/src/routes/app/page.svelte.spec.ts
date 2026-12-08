@@ -296,6 +296,26 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		await expect.poll(panesParam).toBe('preview');
 	});
 
+	it('Alt+1–4 toggle the rail’s panels and give the keyboard to what shows', async () => {
+		await openApp({ example: 'orders', layout: 'one', panes: 'preview' });
+		const panesParam = () => new URLSearchParams(location.search).get('panes');
+		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+		await userEvent.keyboard('{Alt>}1{/Alt}');
+		await expect.poll(panesParam).toBe('files,preview');
+		await expect.poll(focusedPane).toBe(t('app.paneFiles'));
+		await userEvent.keyboard('{Alt>}1{/Alt}');
+		await expect.poll(panesParam).toBe('preview');
+		await expect.poll(focusedPane).toBe(t('app.preview'));
+		// The preview is a panel only beside the structure: Alt+4 does nothing here.
+		await userEvent.keyboard('{Alt>}4{/Alt}');
+		expect(panesParam()).toBe('preview');
+		// The editor gives the keyboard to its text, not its tabs.
+		await userEvent.keyboard('{Alt>}2{/Alt}');
+		await expect
+			.poll(() => !!document.activeElement?.closest('.cm-editor'))
+			.toBe(true);
+	});
+
 	it('? lists the keys, those of the place the keyboard is in first; in a field it types', async () => {
 		await openApp({
 			example: 'orders',

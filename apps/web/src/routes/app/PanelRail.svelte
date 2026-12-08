@@ -9,7 +9,8 @@
 	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
-	import type { PanelKind } from './panel-layout.ts';
+	import { chordText } from '@arbitrary-ui/viewer/render/key-list';
+	import { PANEL_KINDS, type PanelKind } from './panel-layout.ts';
 
 	let {
 		kinds,
@@ -50,7 +51,10 @@
 			class="toggle"
 			aria-pressed={open === kind}
 			aria-label={t(LABEL[kind])}
-			use:tooltip={t(LABEL[kind])}
+			use:tooltip={t('app.panelToggle', {
+				name: t(LABEL[kind]),
+				key: chordText(`Alt+${PANEL_KINDS.indexOf(kind) + 1}`)
+			})}
 			onclick={() => ontoggle(kind)}
 		>
 			<Icon aria-hidden="true" />

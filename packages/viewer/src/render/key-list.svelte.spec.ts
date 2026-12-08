@@ -5,16 +5,18 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import './layout.css';
 import { viewerDoc as doc } from '../document/doc-testing';
 import Viewer from '../Viewer.svelte';
-import { capsOf } from './key-list';
+import { capsOf, chordText } from './key-list';
 
 const ORDERS = '[{"id":1,"name":"a"},{"id":2,"name":"b"}]';
 const list = () => document.querySelector<HTMLDialogElement>('dialog.au-keys');
 const firstGroup = () => list()?.querySelector('section h3')?.textContent;
 
 describe('the list of keys', () => {
-	it('shows Ctrl as ⌘ on a Mac, and a chord as its keys', () => {
+	it('shows Ctrl as ⌘ and Alt as ⌥ on a Mac, and a chord as its keys', () => {
 		expect(capsOf('Ctrl+Shift+C', false)).toEqual(['Ctrl', 'Shift', 'C']);
 		expect(capsOf('Ctrl+C', true)).toEqual(['⌘', 'C']);
+		expect(chordText('Alt+1', false)).toBe('Alt+1');
+		expect(chordText('Alt+1', true)).toBe('⌥1');
 	});
 
 	it('opens on ? where the viewer fills the window, the table’s keys first; Esc puts focus back', async () => {

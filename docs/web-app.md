@@ -28,7 +28,7 @@ The page shows the document: **Preview** or **Structure**, picked at the top. Wi
 
 A rail of icons on the left opens one panel beside the page: **Files**, the editor, or an outline of the data as written. Beside the structure, the preview is a panel too, so Alt+click goes between a field and its first value.
 
-- **A click on the lit icon**, or the **×** on the panel, closes it.
+- **A click on the lit icon**, or the **×** on the panel, closes it. **Alt+1** to **Alt+4** (⌥1 to ⌥4 on a Mac) do what the icons do, in their order, and give the panel the keyboard.
 - **Each panel opens where you left it**: the editor below the page, the others beside it, until you move them. The button beside the × docks the panel below the page or back beside it.
 - **On a phone** the rail is a bar along the bottom, and a panel takes the screen until you close it.
 - **An empty file** opens in the editor, in place of the preview, since there is nothing to show yet.

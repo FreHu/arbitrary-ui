@@ -22,14 +22,16 @@ export function rememberFocus(
 
 /** Finds what Tab reaches. */
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
-/** Finds the bars over a table or tiles: their buttons are tools, not where the content starts. */
-const TOOLBARS = '.au-table-toolbar, .au-selection';
+/** Finds the bars over a table or tiles, a panel's strip and the editor's tabs: tools, not where the content starts. */
+const TOOLBARS =
+	'.au-table-toolbar, .au-selection, .panel-strip, .editor-tabs > .bar';
 
 /**
- * Gives `place` the keyboard: what had it there last, if it still shows; else the first thing Tab
- * reaches past its toolbars, where its content starts; else the first in a toolbar; else the place.
+ * Gives `place` the keyboard: what had it there last, if it still shows; else the text it edits (the
+ * editor's open tab); else the first thing Tab reaches past its toolbars, where its content starts;
+ * else the first in a toolbar; else the place.
  */
-function enter(place: HTMLElement) {
+export function enter(place: HTMLElement) {
 	const last = lastIn.get(place);
 	if (
 		last?.isConnected
@@ -41,6 +43,14 @@ function enter(place: HTMLElement) {
 	}
 	if (tabbable(place)) {
 		place.focus();
+		return;
+	}
+	// A code editor's text takes no Tab stop of its own (tabindex -1), yet it is what the pane is for.
+	const text = [
+		...place.querySelectorAll<HTMLElement>('[contenteditable=true]')
+	].find((el) => el.getClientRects().length > 0);
+	if (text) {
+		text.focus();
 		return;
 	}
 	const stops = [...place.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(

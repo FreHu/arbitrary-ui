@@ -387,6 +387,9 @@ app:
   closePane: 'Close {name}'
   # Screen-reader name of the rail of icons beside the main area: each shows or closes a panel.
   panels: 'Panels'
+  # Tooltip of a toggle on that rail: {name} is the panel (Files, Editor), {key} the shortcut that
+  # opens or closes it too (Alt+1, or ⌥1 on a Mac).
+  panelToggle: '{name} ({key})'
   # Screen-reader name of the two buttons in the top bar that pick what the page shows: Preview, Structure.
   pageShows: 'What the page shows'
   # Tooltip and screen-reader name of a panel's button that moves it below the page.
@@ -3036,6 +3039,7 @@ keys:
   back: 'Back'
   unfill: 'Show the other pane again, after Fill the window'
   thisList: 'This list'
+  panelKeys: 'Open or close a panel: Files, the editor, the outline, the preview beside the structure'
   files: 'Files'
   filesMove: 'Move between files'
   filesFolder: 'Open or close a folder in the tree'

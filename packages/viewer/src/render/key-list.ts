@@ -78,11 +78,18 @@ export function placeOf(el: Element | null): string | undefined {
 	return undefined;
 }
 
-/** Tells whether the keyboard is on a Mac, where Ctrl's shortcuts are ⌘'s. */
-const onMac = () =>
+/** Tells whether the keyboard is on a Mac, where Ctrl's shortcuts are ⌘'s and Alt is ⌥. */
+export const onMac = () =>
 	typeof navigator !== 'undefined'
 	&& /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** Splits a chord into the caps it shows, Ctrl as ⌘ on a Mac: `Ctrl+Shift+C` → Ctrl, Shift, C. */
+/** Names each modifier as a Mac's keyboard prints it. */
+const MAC_CAPS: Record<string, string> = { Ctrl: '⌘', Alt: '⌥' };
+
+/** Splits a chord into the caps it shows, as a Mac prints them there: `Ctrl+Shift+C` → Ctrl, Shift, C. */
 export const capsOf = (chord: string, mac = onMac()) =>
-	chord.split('+').map((cap) => (mac && cap === 'Ctrl' ? '⌘' : cap));
+	chord.split('+').map((cap) => (mac && MAC_CAPS[cap]) || cap);
+
+/** Writes a chord for a tooltip, as the list of keys shows it: Alt+1, or ⌥1 on a Mac. */
+export const chordText = (chord: string, mac = onMac()) =>
+	capsOf(chord, mac).join(mac ? '' : '+');

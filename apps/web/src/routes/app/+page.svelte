@@ -66,7 +66,9 @@
 	import { glider } from './glide.ts';
 	import { heldModifier } from './shortcuts.ts';
 	import { typingIn } from '@arbitrary-ui/viewer/render/typing';
+	import { onMac } from '@arbitrary-ui/viewer/render/key-list';
 	import {
+		enter,
 		refocusAfterRedraw,
 		rememberFocus,
 		stepPlaces,
@@ -433,6 +435,19 @@
 			return;
 		}
 		showView(togglePanel(view, kind, panelPlaces.docks[kind]));
+	}
+	/**
+	 * Shows or closes a panel from its key (Alt+1–4), and gives it the keyboard: the panel it opened,
+	 * or the page where it closed one.
+	 */
+	async function togglePanelByKey(kind: PanelKind) {
+		const closing = panelShown === kind;
+		togglePanelKind(kind);
+		await tick();
+		const i = shownPanes.indexOf(closing ? view.page : kind);
+		const pane =
+			i < 0 ? null : mainEl.querySelector<HTMLElement>(`:scope > .${SLOT[i]}`);
+		if (pane) enter(pane);
 	}
 	/** Shows the preview or the structure on the page. */
 	function pickPage(page: 'preview' | 'structure') {
@@ -1904,6 +1919,17 @@
 		const held = heldModifier(e);
 		if (held === 'alt' && e.code === 'KeyR' && focusSplitter()) {
 			e.preventDefault();
+			return;
+		}
+		// Alt+1–4: the rail's panels, by the digit's place too. On a Mac, ⌥ and a digit type a
+		// character, so a field keeps it there.
+		const digit = /^Digit([1-4])$/.exec(e.code);
+		if (held === 'alt' && digit && !(onMac() && typingIn(e.target))) {
+			const kind = PANEL_KINDS[Number(digit[1]) - 1];
+			if (!madeFromFiles && railKinds.includes(kind)) {
+				e.preventDefault();
+				inBackground(togglePanelByKey(kind));
+			}
 			return;
 		}
 		// F6, Shift+F6: the next or previous pane, then the status bar's search, as desktop apps step.

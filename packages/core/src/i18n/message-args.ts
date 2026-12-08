@@ -127,6 +127,7 @@ export interface MessageArgs {
 	'app.paneFiles': never;
 	'app.paneOutline': never;
 	'app.paneStructure': never;
+	'app.panelToggle': { key: string | number; name: string | number };
 	'app.panels': never;
 	'app.partShown': { count: number; n: string | number; total: string | number };
 	'app.preview': never;
@@ -699,6 +700,7 @@ export interface MessageArgs {
 	'keys.menuMove': never;
 	'keys.open': never;
 	'keys.paneNext': never;
+	'keys.panelKeys': never;
 	'keys.rename': never;
 	'keys.save': never;
 	'keys.search': never;

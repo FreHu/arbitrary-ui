@@ -14,6 +14,7 @@ export function appKeys(): KeyGroup[] {
 			title: t('keys.app'),
 			lines: [
 				{ keys: ['F6', 'Shift+F6'], does: t('keys.paneNext') },
+				{ keys: ['Alt+1–4'], does: t('keys.panelKeys') },
 				{ keys: ['Alt+R'], does: t('keys.splitter') },
 				{ keys: ['Ctrl+F'], does: t('keys.search') },
 				{ keys: ['Ctrl+S'], does: t('keys.save') },
