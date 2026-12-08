@@ -13,6 +13,9 @@
 	import { ViewEdits, type SaveView } from './document/view-edits.svelte';
 	import DocumentBars from './document/DocumentBars.svelte';
 	import DocumentBody from './document/DocumentBody.svelte';
+	import KeysDialog from './render/KeysDialog.svelte';
+	import { placeOf, viewerKeys } from './render/key-list';
+	import { typingIn } from './render/typing';
 
 	/**
 	 * Renders a document for any host: reads the text through the document layer every host shares,
@@ -118,7 +121,30 @@
 			invalid: doc.auiInvalid
 		}
 	);
+
+	/** Holds the place the keyboard was in when `?` opened the list of keys; unset while it's closed. */
+	let keysHere = $state<string>();
+	/**
+	 * Opens the list of keys on `?`, where the viewer is all the window shows (a VS Code panel): on
+	 * someone else's page, `?` stays the page's.
+	 */
+	function onWindowKey(e: KeyboardEvent) {
+		if (!host.fillsWindow || keysHere || e.key !== '?') return;
+		if (e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
+		e.preventDefault();
+		keysHere = placeOf(document.activeElement) ?? 'table';
+	}
 </script>
+
+<svelte:window onkeydown={onWindowKey} />
+
+{#if keysHere}
+	<KeysDialog
+		groups={viewerKeys(!!host.showInSource)}
+		here={keysHere}
+		onclose={() => (keysHere = undefined)}
+	/>
+{/if}
 
 <DocumentBars
 	{read}

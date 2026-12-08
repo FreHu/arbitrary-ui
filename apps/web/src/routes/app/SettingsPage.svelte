@@ -15,13 +15,16 @@
 	let {
 		display,
 		addedLanguages,
-		license
+		license,
+		onkeys
 	}: {
 		display: DisplaySettings;
 		/** Lists languages the reader's own catalogs add. */
 		addedLanguages: string[];
 		/** Holds the license key and what checking it found. */
 		license: License;
+		/** Opens the list of keys, as `?` does. */
+		onkeys: () => void;
 	} = $props();
 
 	const day = (date: string) =>
@@ -109,6 +112,24 @@
 		</section>
 		<section
 			class="part"
+			aria-labelledby="{keyId}-keys"
+		>
+			<h3
+				id="{keyId}-keys"
+				class="section-title"
+			>
+				{t('keys.settingsHeading')}
+			</h3>
+			<p class="hint">{t('keys.settingsHint')}</p>
+			<button
+				class="secondary-button own-width"
+				onclick={onkeys}
+			>
+				{t('keys.settingsButton')}
+			</button>
+		</section>
+		<section
+			class="part"
 			aria-labelledby="{keyId}-start-over"
 		>
 			<h3
@@ -119,7 +140,7 @@
 			</h3>
 			<p class="hint">{t('settings.startOverHint')}</p>
 			<button
-				class="secondary-button start-over"
+				class="secondary-button own-width"
 				onclick={() => {
 					if (!confirm(t('settings.startOverConfirm'))) return;
 					// Reloads without the address's query, so nothing it names opens again.
@@ -171,7 +192,7 @@
 			line-height: var(--text-sm--line-height);
 		}
 		/* The button keeps its own width, not the column's. */
-		.start-over {
+		.own-width {
 			align-self: flex-start;
 		}
 		.section-title {

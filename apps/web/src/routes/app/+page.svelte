@@ -46,7 +46,8 @@
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
-	import { heldModifier, typingIn } from './shortcuts.ts';
+	import { heldModifier } from './shortcuts.ts';
+	import { typingIn } from '@arbitrary-ui/viewer/render/typing';
 	import {
 		refocusAfterRedraw,
 		rememberFocus,
@@ -102,6 +103,8 @@
 	import { License } from '#web/license.svelte.ts';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
 	import ChangelogDialog from '#web/changelog/ChangelogDialog.svelte';
+	import KeysDialog from '@arbitrary-ui/viewer/render/KeysDialog.svelte';
+	import { appKeys, appPlaceOf } from './app-keys.ts';
 	import { parseChangelog } from '#web/changelog/changelog.ts';
 	import { ChangelogSeen } from '#web/changelog/changelog-seen.svelte.ts';
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
@@ -983,6 +986,8 @@
 		if (slot) workedIn = slot.classList.contains('slot-1') ? 0 : 1;
 	}
 	/** A pane shows the data or a folder, not only an editor: the status bar's find has something to find in. */
+	/** Holds the place the keyboard was in when `?` opened the list of keys; unset while it's closed. */
+	let keysHere = $state<string>();
 	const findable = $derived(
 		shownPanes.some(
 			(p) =>
@@ -1769,6 +1774,19 @@
 			e.preventDefault();
 			return;
 		}
+		// ?: the list of keys, starting with the place the keyboard is in. Not while typing.
+		if (
+			e.key === '?'
+			&& !e.ctrlKey
+			&& !e.metaKey
+			&& !e.altKey
+			&& !typingIn(e.target)
+			&& !keysHere
+		) {
+			e.preventDefault();
+			keysHere = appPlaceOf(document.activeElement);
+			return;
+		}
 		// Esc shows the rest again, once nothing it would close first is open: a menu, a field being
 		// typed in, a table or code block over the window.
 		if (
@@ -1819,6 +1837,13 @@
 			entries={changelog.entries}
 			since={changesSince.since}
 			onclose={() => (changesSince = undefined)}
+		/>
+	{/if}
+	{#if keysHere}
+		<KeysDialog
+			groups={appKeys()}
+			here={keysHere}
+			onclose={() => (keysHere = undefined)}
 		/>
 	{/if}
 	<header
@@ -1908,6 +1933,7 @@
 				{display}
 				addedLanguages={Object.keys(ws.catalogs)}
 				{license}
+				onkeys={() => (keysHere = 'app')}
 			/>
 		{/if}
 		<main

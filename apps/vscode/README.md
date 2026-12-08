@@ -22,6 +22,7 @@ A JSON file opened beside its text:
   - The value under the cursor scrolls into view in the preview.
   - **Alt+click** a value in the preview to select it in the editor, or press **Alt+Enter** on it from the keyboard.
   - An image, sound, workbook or Parquet file has no text to select in. There the value is shown in the preview instead, and on an animation's frame, the frame.
+- **?** in the preview lists its keys: tables, charts and menus.
 - **The preview's top line** holds the document's search (also Ctrl+F), **Show as** and the display settings. A markdown file's holds the display settings, the search and the button that shows its outline, and stays at the top as you scroll, however wide the pane.
 - **Show as** shows the document in one of three ways. The next preview opens the way you last picked.
   - as the preview

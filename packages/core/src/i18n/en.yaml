@@ -988,9 +988,9 @@ files:
   pickerData: 'Data files'
   # What a file opens as when its bytes are a kind no reader here takes (an Excel 97–2003 workbook,
   # an OpenDocument spreadsheet, a Word document). {format} is its extension in capitals: XLS, ODS.
-  notRead: '{format} files aren''t read here.'
+  notRead: "{format} files aren't read here."
   # The same for a spreadsheet saved in a format no reader here takes, with what to do instead.
-  notReadSheet: '{format} files aren''t read here. Save it as XLSX or CSV to open it.'
+  notReadSheet: "{format} files aren't read here. Save it as XLSX or CSV to open it."
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
@@ -3003,3 +3003,60 @@ formula:
   # A formula longer than the limit, or with brackets nested deeper than it.
   tooLong: 'The formula is too long'
   tooDeep: 'The formula nests too deep: write it in steps, as columns that build on each other'
+
+# The list of keys, which ? opens: a group for each place the keys work, a line for what each does.
+# The keys themselves (Ctrl, Shift, Esc, F2) stay as the keyboard prints them; only Space and the
+# menu key are words.
+keys:
+  title: 'Keyboard keys'
+  close: 'Close'
+  # Beside the group of the place the keyboard was in when the list opened.
+  here: 'where you are'
+  space: 'Space'
+  menuKey: 'Menu key'
+  table: 'Tables'
+  tableMove: 'Move between items and cells, once the table has the keyboard'
+  tablePick: 'Pick a block of cells'
+  tableCopy: 'Copy the picked cells, or the item'
+  tableCopyAs: 'Copy in a format you pick'
+  tableLetGo: 'Let go of the picked cells'
+  tableMenu: 'The cell’s menu'
+  showInText: 'Show the value in its text'
+  tableOpen: 'Open what the item holds'
+  tableSearch: 'Search the table'
+  columnMenu: 'The menu of the first to ninth column'
+  tableSelect: 'While you select items: pick one, or all'
+  chart: 'Charts'
+  chartMove: 'Show each bar, slice, point or cell’s figures'
+  chartEnds: 'The first or last of them'
+  chartHide: 'Hide the figures'
+  menu: 'Menus'
+  menuMove: 'Move through the menu'
+  menuChoose: 'Choose'
+  menuClose: 'Close it, back where you were'
+  app: 'Panes'
+  paneNext: 'Next or previous pane, then the search at the bottom'
+  splitter: 'The line between the panes: the arrows resize them or move a pane'
+  search: 'Search'
+  save: 'Save'
+  back: 'Back'
+  unfill: 'Show the other pane again, after Fill the window'
+  thisList: 'This list'
+  files: 'Files'
+  filesMove: 'Move between files'
+  filesFolder: 'Open or close a folder in the tree'
+  open: 'Open'
+  rename: 'Rename'
+  delete: 'Delete, after asking'
+  up: 'Up a folder'
+  editor: 'Editor'
+  editorLeave: 'Leave the editor: Tab alone indents'
+  editorSearch: 'Search the text'
+  structure: 'Structure'
+  structureMove: 'Move through a box'
+  structureFollow: 'Follow a field to the box it leads to, and back'
+  structureOpen: 'Open or close what the field holds'
+  structureShow: 'Show its first value in the preview'
+  settingsHeading: 'Keyboard keys'
+  settingsHint: 'Press ? anywhere outside a field to list the keys for where you are.'
+  settingsButton: 'List the keys'

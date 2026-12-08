@@ -33,6 +33,8 @@ The button beside the search at the bottom fills the window with the pane you la
 
 **F6** moves the keyboard to the next pane, then to the search at the bottom, and **Shift+F6** back. Each pane gets it back where you left it.
 
+**?** lists the keys, those of the place you are in first. **List the keys** in the settings opens the same list.
+
 **Alt+R** gives the keyboard to the line between the panes. The arrow keys along it resize them. The arrows across it move the pane you last clicked in to that side, so Right, Down, Left and Up take it round the window.
 
 **Alt+click** jumps between a value in the preview and its place in the text. The pane you jump from stays. **Alt+Enter** does the same from the keyboard, on the table's cursor cell or a value's link.

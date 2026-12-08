@@ -1,0 +1,88 @@
+// The keys the viewer takes, grouped by where they work, for the list `?` opens (KeysDialog). A host
+// adds groups of its own (its panes, its files) beside these.
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+
+/**
+ * Describes a line of the list: its keys and what they do. Each key is a chord (`Ctrl+Shift+C`), or
+ * presses one after another, apart by a comma (`Esc,Tab`); several keys are alternatives.
+ */
+export interface KeyLine {
+	keys: string[];
+	does: string;
+}
+
+/** Describes a group of lines: the keys of one place, as a table or a chart. */
+export interface KeyGroup {
+	/** Names the place, for a host to say where focus is (placeOf). */
+	place: string;
+	title: string;
+	lines: KeyLine[];
+}
+
+/**
+ * Lists the viewer's own keys: tables, charts, menus. `jumps`: the host shows a value in its text
+ * (Alt+click), so Alt+Enter does too.
+ */
+export function viewerKeys(jumps: boolean): KeyGroup[] {
+	return [
+		{
+			place: 'table',
+			title: t('keys.table'),
+			lines: [
+				{ keys: ['↑↓←→'], does: t('keys.tableMove') },
+				{ keys: ['Shift+↑↓←→'], does: t('keys.tablePick') },
+				{ keys: ['Ctrl+C'], does: t('keys.tableCopy') },
+				{ keys: ['Ctrl+Shift+C'], does: t('keys.tableCopyAs') },
+				{ keys: ['Esc'], does: t('keys.tableLetGo') },
+				{ keys: ['Shift+F10', t('keys.menuKey')], does: t('keys.tableMenu') },
+				...(jumps ? [{ keys: ['Alt+Enter'], does: t('keys.showInText') }] : []),
+				{ keys: ['Enter'], does: t('keys.tableOpen') },
+				{ keys: ['F'], does: t('keys.tableSearch') },
+				{ keys: ['1–9'], does: t('keys.columnMenu') },
+				{
+					keys: [t('keys.space'), 'Ctrl+A'],
+					does: t('keys.tableSelect')
+				}
+			]
+		},
+		{
+			place: 'chart',
+			title: t('keys.chart'),
+			lines: [
+				{ keys: ['←→', '↑↓'], does: t('keys.chartMove') },
+				{ keys: ['Home', 'End'], does: t('keys.chartEnds') },
+				{ keys: ['Esc'], does: t('keys.chartHide') }
+			]
+		},
+		{
+			place: 'menu',
+			title: t('keys.menu'),
+			lines: [
+				{ keys: ['↑↓'], does: t('keys.menuMove') },
+				{ keys: ['Enter'], does: t('keys.menuChoose') },
+				{ keys: ['Esc'], does: t('keys.menuClose') }
+			]
+		}
+	];
+}
+
+/**
+ * Names the viewer's place `el` is in, for the list to start with its keys: a table, a chart, a
+ * menu. Undefined anywhere else; a host names its own places.
+ */
+export function placeOf(el: Element | null): string | undefined {
+	if (!el) return undefined;
+	if (el.closest('[role=menu]')) return 'menu';
+	if (el.closest('.au-table')) return 'table';
+	if (el.closest('figure.chart, figure[tabindex]')) return 'chart';
+	return undefined;
+}
+
+/** Tells whether the keyboard is on a Mac, where Ctrl's shortcuts are ⌘'s. */
+const onMac = () =>
+	typeof navigator !== 'undefined'
+	&& /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** Splits a chord into the caps it shows, Ctrl as ⌘ on a Mac: `Ctrl+Shift+C` → Ctrl, Shift, C. */
+export const capsOf = (chord: string, mac = onMac()) =>
+	chord.split('+').map((cap) => (mac && cap === 'Ctrl' ? '⌘' : cap));

@@ -237,6 +237,40 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		expect(inSearch()).toBe(true);
 	});
 
+	it('? lists the keys, those of the place the keyboard is in first; in a field it types', async () => {
+		await openApp({
+			example: 'orders',
+			layout: 'side',
+			panes: 'files,preview'
+		});
+		const list = () => document.querySelector('dialog.au-keys');
+		const link = await expect
+			.poll(() =>
+				document.querySelector<HTMLElement>('.files-pane tbody a[href]')
+			)
+			.toBeTruthy();
+		void link;
+		const file = document.querySelector<HTMLElement>(
+			'.files-pane tbody a[href]'
+		)!;
+		file.focus();
+		await userEvent.keyboard('?');
+		await expect.poll(list).toBeTruthy();
+		expect(list()!.querySelector('section h3')?.textContent).toContain(
+			t('keys.files')
+		);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(list).toBeNull();
+		expect(document.activeElement).toBe(file);
+		const search = document.querySelector<HTMLInputElement>(
+			'.au-status-find input'
+		)!;
+		search.focus();
+		await userEvent.keyboard('?');
+		expect(search.value).toBe('?');
+		expect(list()).toBeNull();
+	});
+
 	it('a folder opened by Enter keeps the keyboard in Files; Backspace lands on the folder come from', async () => {
 		await openApp({}, { 'arbitrary-ui:text': '' });
 		const examples = page.getByRole('link', { name: t('folders.examples') });

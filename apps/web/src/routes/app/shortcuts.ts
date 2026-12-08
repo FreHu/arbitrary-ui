@@ -15,11 +15,3 @@ export function heldModifier(e: Press): 'alt' | 'mod' | 'none' | undefined {
 	if (mod) return 'mod';
 	return e.altKey ? 'alt' : 'none';
 }
-
-/** Tells whether a key pressed in `target` is typing: a field, a list to pick from, editable text. */
-export function typingIn(target: EventTarget | null): boolean {
-	return (
-		target instanceof HTMLElement
-		&& (target.isContentEditable || target.matches('input, textarea, select'))
-	);
-}
