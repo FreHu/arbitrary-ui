@@ -2556,18 +2556,72 @@
 		.pane :global(.preview-scroll .preview-fill:has(> .corner-tools)) {
 			padding-right: 2rem;
 		}
-		/* A folder's table in Files runs edge to edge (FilesPane pads its toolbar alone); the home
-		   page's tiles keep the padding above. */
-		/* Its table scrolls itself, filling the pane: the pane around it doesn't, or two scrollbars
-		   would stand side by side. */
-		.pane :global(.preview-scroll.listing) {
+		/* A document that is one table and nothing else (a data file's rows, a folder in Files) runs
+		   edge to edge: no padding, no frame, only its toolbar row padded so its buttons don't touch
+		   the edge. The table scrolls itself, filling the pane; the pane around it doesn't, or two
+		   scrollbars would stand side by side. */
+		.pane
+			:global(
+				.preview-scroll:has(
+					> .preview-fill > .au-doc > .au-table-block:only-child
+				)
+			) {
 			padding: 0;
 			overflow: hidden;
 		}
-		.pane :global(.preview-scroll.listing .preview-fill) {
+		.pane
+			:global(
+				.preview-scroll
+					> .preview-fill:has(> .au-doc > .au-table-block:only-child)
+			) {
 			min-height: 100%;
 			margin: 0;
 			padding: 0;
+		}
+		.pane
+			:global(
+				.preview-fill
+					> .au-doc
+					> .au-table-block:only-child
+					> .sized-to-table
+					> .au-table-box
+			) {
+			border: 0;
+			border-radius: 0;
+		}
+		.pane
+			:global(
+				.preview-fill
+					> .au-doc
+					> .au-table-block:only-child
+					> .sized-to-table
+					> .au-table-toolbar
+			) {
+			/* The block's own gap below makes the room under the buttons: 0.5rem on every side. */
+			padding: 0.5rem 0.5rem 0;
+		}
+		.pane
+			:global(
+				.preview-fill
+					> .au-doc
+					> .au-table-block:only-child
+					> .sized-to-table
+					> .pager-row
+			) {
+			/* With the 2px the table's height leaves, 0.5rem under the controls, as above them. */
+			padding: 0 0.5rem 0.375rem;
+		}
+		/* Cards have frames of their own: they keep a little room from the pane's edge, as the toolbar
+		   does, rather than touching it. */
+		.pane
+			:global(
+				.preview-fill
+					> .au-doc
+					> .au-table-block:only-child
+					> .sized-to-table
+					> .au-table-box:has(> .au-cards)
+			) {
+			padding: 0 0.5rem 0.5rem;
 		}
 	}
 </style>
