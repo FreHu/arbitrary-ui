@@ -47,6 +47,7 @@
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
 	import { heldModifier, typingIn } from './shortcuts.ts';
+	import { rememberFocus, stepPlaces } from './pane-cycle.ts';
 	import { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER } from './folder-view';
 	import DeleteDialog from './DeleteDialog.svelte';
@@ -1339,6 +1340,29 @@
 	/** A splitter is being dragged: no text gets selected meanwhile. */
 	let dragging = $state(false);
 	let mainEl: HTMLElement;
+	/** Lists where F6 steps, in the order they show: each pane shown, then the status bar's search. */
+	function places(): HTMLElement[] {
+		const shownSlots = [
+			...mainEl.querySelectorAll<HTMLElement>(
+				':scope > .slot-1, :scope > .slot-3'
+			)
+		]
+			.filter((p) => p.getClientRects().length > 0)
+			.sort(
+				(a, b) =>
+					Number(b.classList.contains('slot-1'))
+					- Number(a.classList.contains('slot-1'))
+			);
+		const find = findInput?.closest<HTMLElement>('.au-status-find');
+		return findable && find && findInput?.getClientRects().length
+			? [...shownSlots, find]
+			: shownSlots;
+	}
+	$effect(() => {
+		const remember = (e: FocusEvent) => rememberFocus(places(), e.target);
+		document.addEventListener('focusin', remember);
+		return () => document.removeEventListener('focusin', remember);
+	});
 	const round = (n: number) => String(Math.round(n * 10) / 10);
 	$effect(() => save(STORE.split, round(split)));
 	keepLayout(
@@ -1705,6 +1729,17 @@
 		// so it holds on every keyboard layout.
 		const held = heldModifier(e);
 		if (held === 'alt' && e.code === 'KeyR' && focusSplitter()) {
+			e.preventDefault();
+			return;
+		}
+		// F6, Shift+F6: the next or previous pane, then the status bar's search, as desktop apps step.
+		if (
+			e.key === 'F6'
+			&& !e.altKey
+			&& !e.ctrlKey
+			&& !e.metaKey
+			&& stepPlaces(places(), e.shiftKey)
+		) {
 			e.preventDefault();
 			return;
 		}

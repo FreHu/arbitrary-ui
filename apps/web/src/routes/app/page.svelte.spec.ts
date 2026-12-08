@@ -206,6 +206,36 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		await userEvent.keyboard('{Tab}');
 		expect(focusedPane()).toBe(t('app.preview'));
 	});
+
+	it('F6 steps through them, then the status bar’s search, and back to where it was in each', async () => {
+		await openApp({
+			example: 'orders',
+			layout: 'side',
+			panes: 'files,preview'
+		});
+		await expect
+			.poll(() => document.querySelector('.files-pane tbody a[href]'))
+			.toBeTruthy();
+		const inSearch = () => !!document.activeElement?.closest('.au-status-find');
+		await userEvent.keyboard('{F6}');
+		expect(focusedPane()).toBe(t('app.paneFiles'));
+		// In Files, a file the arrows reach is where F6 comes back to.
+		const files = [
+			...document.querySelectorAll<HTMLElement>('.files-pane tbody a[href]')
+		];
+		files[0].focus();
+		await userEvent.keyboard('{ArrowDown}');
+		const reached = document.activeElement;
+		expect(reached).toBe(files[1]);
+		await userEvent.keyboard('{F6}');
+		expect(focusedPane()).toBe(t('app.preview'));
+		await userEvent.keyboard('{F6}');
+		expect(inSearch()).toBe(true);
+		await userEvent.keyboard('{F6}');
+		expect(document.activeElement).toBe(reached);
+		await userEvent.keyboard('{Shift>}{F6}{/Shift}');
+		expect(inSearch()).toBe(true);
+	});
 });
 
 describe('the data editor', { timeout: 60_000 }, () => {
