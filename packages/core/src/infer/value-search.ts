@@ -28,6 +28,8 @@ const isMarkdownShaped = (v: unknown): boolean =>
 export interface ValueQuery {
 	text: string;
 	regex?: boolean;
+	/** Finds each word anywhere in a value, in any order, rather than the text as typed. */
+	words?: boolean;
 	/** Makes field names match too, not only values. */
 	keys?: boolean;
 }
@@ -295,7 +297,10 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 			}
 		};
 	}
-	const words = queryWords(q.text);
+	// As a find does elsewhere, the text as typed, spaces and all; with `words`, each word anywhere in the value.
+	const words = q.words
+		? queryWords(q.text)
+		: [fold(q.text.trim())].filter(Boolean);
 	if (!words.length) return undefined;
 	const [first] = words;
 	return {

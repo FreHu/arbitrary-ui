@@ -398,6 +398,7 @@ async function searchCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
 		...QUERY_FLAGS,
 		regex: { type: 'boolean' },
+		words: { type: 'boolean' },
 		select: { type: 'string' },
 		max: { type: 'string' }
 	});
@@ -417,6 +418,7 @@ async function searchCommand(args: string[]) {
 			{
 				text,
 				regex: values.regex,
+				words: values.words,
 				keys: true
 			},
 			{

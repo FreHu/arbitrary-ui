@@ -71,19 +71,25 @@ describe('searchValues', () => {
 		]);
 	});
 
-	it('needs every word in the same value, in any order', () => {
-		expect(paths(searchValues(doc, { text: 'novakova zofie' }).hits)).toEqual([
-			['customer', 'name']
-		]);
-		expect(searchValues(doc, { text: 'zofie brno' }).total).toBe(0);
+	it('finds the text as typed, spaces included, as a find does elsewhere', () => {
+		expect(
+			marked(searchValues(doc, { text: ' zofie novakova ' }).hits)
+		).toEqual(['[Žofie Nováková]']);
+		expect(searchValues(doc, { text: 'novakova zofie' }).total).toBe(0);
+	});
+
+	it('with words, needs every word in the same value, in any order', () => {
+		const words = (text: string) => searchValues(doc, { text, words: true });
+		expect(paths(words('novakova zofie').hits)).toEqual([['customer', 'name']]);
+		expect(words('zofie brno').total).toBe(0);
 	});
 
 	it('marks a match that folding made longer over the whole letter it came from', () => {
 		const { hits } = searchValues(doc, { text: 'strasse' });
 		expect(marked(hits)).toEqual(['Haupt[straße] 5']);
-		expect(marked(searchValues(['banana'], { text: 'an na' }).hits)).toEqual([
-			'b[anana]'
-		]);
+		expect(
+			marked(searchValues(['banana'], { text: 'an na', words: true }).hits)
+		).toEqual(['b[anana]']);
 	});
 
 	it('reads a regular expression as written: case matters, and every match is marked', () => {
@@ -177,8 +183,8 @@ describe('searchValues in files of other kinds', () => {
 			['blocks', 2, 'text']
 		]);
 		expect(marked(hits)).toEqual([
-			'[Nové] [sady]',
-			'\n\n[Nové] [sady] has no front light.\n'
+			'[Nové sady]',
+			'\n\n[Nové sady] has no front light.\n'
 		]);
 	});
 
@@ -249,7 +255,9 @@ describe('field names', () => {
 	});
 
 	it('match as values do: words, case and accents aside, or a regular expression', () => {
-		expect(searchValues(rows, { text: 'CITY code', keys: true }).total).toBe(1);
+		expect(
+			searchValues(rows, { text: 'CITY code', keys: true, words: true }).total
+		).toBe(1);
 		expect(
 			searchValues(rows, {
 				text: '^city$',
@@ -351,7 +359,7 @@ describe('occurrences', () => {
 	it('counts a value once for a query of several words, found anywhere in it', () => {
 		const found = searchValues(
 			{ a: 'Ana in Brno, Brno and Ana' },
-			{ text: 'brno ana' }
+			{ text: 'brno ana', words: true }
 		);
 		expect(found.hits[0].times).toBe(1);
 		expect(found.hits[0].ranges).toHaveLength(4);

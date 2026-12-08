@@ -668,6 +668,8 @@
 	"find.openTitle": "Every value in the document, in every table and list · Ctrl+F",
 	"find.placeholder": "Search keys and values…",
 	"find.placeholderIn": "Search {name}…",
+	"find.words": "Each word anywhere",
+	"find.wordsTitle": "Find values that hold every word, in any order, rather than the text as typed",
 	"find.regex": "Regular expression",
 	"find.regexTitle": "Read the search as a regular expression, in which case matters",
 	"find.close": "Close search",

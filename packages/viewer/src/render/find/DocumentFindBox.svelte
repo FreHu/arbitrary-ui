@@ -32,6 +32,7 @@
 		ComponentProps<typeof FindBox>,
 		| 'query'
 		| 'regex'
+		| 'words'
 		| 'status'
 		| 'busy'
 		| 'problem'
@@ -45,6 +46,7 @@
 <FindBox
 	bind:query={find.query}
 	bind:regex={find.regex}
+	bind:words={find.words}
 	bind:input
 	status={status ?? find.status(count)}
 	busy={find.searching}

@@ -405,7 +405,7 @@
 	/** Holds this view's own match in view, by its place in `tally.rows`. */
 	let at = $state<number>();
 	$effect(() => {
-		void [find.query, find.regex];
+		void [find.query, find.regex, find.words];
 		untrack(() => (at = undefined));
 	});
 	// Its own search goes to its first row as soon as it is found.
@@ -599,7 +599,9 @@
 							onclick: () => {
 								// A header keeps its own box: what hangs from it goes.
 								const under =
-									mode === 'objects' ? drawnUnder(box, row) : shapesUnder(shape);
+									mode === 'objects'
+										? drawnUnder(box, row)
+										: shapesUnder(shape);
 								for (const s of under) if (s !== box.shape) open.delete(s);
 								if (mode === 'objects')
 									for (const s of [box.shape, ...under]) usedByOpen.delete(s);
@@ -1473,7 +1475,9 @@
 					}}
 				>
 					{t(
-						m === 'overview' ? 'structure.modeOverview' : 'structure.modeObjects'
+						m === 'overview'
+							? 'structure.modeOverview'
+							: 'structure.modeObjects'
 					)}
 				</button>
 			{/each}

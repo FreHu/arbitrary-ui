@@ -1620,6 +1620,11 @@ find:
   # The same, naming what the box searches: the folder or file on show, or the file clicked beside
   # a folder's table, e.g. Search orders.json…
   placeholderIn: 'Search {name}…'
+  # Screen-reader name of the toggle that finds each word of the search on its own, rather than
+  # the text as typed.
+  words: 'Each word anywhere'
+  # Tooltip on that toggle: what changes when it is on.
+  wordsTitle: 'Find values that hold every word, in any order, rather than the text as typed'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regular expression'
   # Tooltip on that toggle: what changes when it is on.

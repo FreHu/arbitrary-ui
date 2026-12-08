@@ -387,7 +387,8 @@ arbitrary-ui search app.log 'timeout|refused' --regex --lines
 
 It is the app's search.
 
-- It matches every word of the text, ignoring case and accents, in values and in field names. `novakova` finds `Nováková`, and `strasse` finds `Straße`.
+- It matches the text as typed, ignoring case and accents, in values and in field names. `novakova` finds `Nováková`, and `strasse` finds `Straße`.
+- `--words` matches values that hold every word of the text, in any order, instead: `"novakova jana"` finds `Jana Nováková`. This is what the search box's spacebar button does.
 - `--regex` reads the text as a JavaScript regular expression in Unicode mode (the `u` flag), in which case matters. `\p{L}` is any letter, and `.` one whole character, an emoji too. This is what the search box's `.*` button does. Text that isn't a regular expression stops it.
 - Each match is `{ path, line, text, ranges }`:
   - `text` is the value. For a long value, it is the 160 characters around its first match, with `cutStart` or `cutEnd` when it is cut there.

@@ -528,6 +528,8 @@ export interface MessageArgs {
 	'find.stopTitle': never;
 	'find.stopped': { count: number; n: string | number };
 	'find.wholeDocument': never;
+	'find.words': never;
+	'find.wordsTitle': never;
 	'folders.changeFailed': { reason: string | number };
 	'folders.changedColumn': never;
 	'folders.compare': never;

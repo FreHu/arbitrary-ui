@@ -228,14 +228,23 @@ describe('Outline', () => {
 		await expect
 			.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
 			.toBeInTheDocument();
-		// Every word, wherever in the value: as the preview's document search reads a query.
-		await page.getByRole('searchbox').fill('brno ana');
+		// The text as typed, as the preview's document search reads a query; every word with its switch.
+		await page.getByRole('searchbox').fill('ana brno');
 		await expect
 			.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
 			.toBeInTheDocument();
 		expect(lineOf(['team', 2, 'manager', 'name'])?.classList).toContain(
 			'au-outline-current'
 		);
+		await page.getByRole('searchbox').fill('brno ana');
+		await expect
+			.element(page.getByText(t('find.noMatches')))
+			.toBeInTheDocument();
+		await userEvent.click(page.getByRole('button', { name: t('find.words') }));
+		await expect
+			.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
+			.toBeInTheDocument();
+		await userEvent.click(page.getByRole('button', { name: t('find.words') }));
 		// A field's name: once, at its first line, however many rows have it.
 		await page.getByRole('searchbox').fill('manager');
 		await expect

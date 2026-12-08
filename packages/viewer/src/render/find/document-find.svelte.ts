@@ -78,6 +78,8 @@ const inDocument = (hit: ValueHit, scope: FindScope | undefined): ValueHit =>
 export class DocumentFind {
 	query = $state('');
 	regex = $state(false);
+	/** Finds each word anywhere in a value, in any order, rather than the text as typed. */
+	words = $state(false);
 	/** Holds the match in view, by its place among every match: past `found.hits` once stepped beyond them. */
 	at = $state<number>();
 	/** Says a step waits for the matches past the listed ones: steps meanwhile are dropped. */
@@ -99,7 +101,8 @@ export class DocumentFind {
 	/** Holds what the search has found so far, for the query typed; undefined with nothing typed. */
 	readonly found: Found | undefined = $derived.by(() => {
 		const q = this.query.trim();
-		if (!q || this.#searched !== `${this.regex} ${q}`) return undefined;
+		if (!q || this.#searched !== `${this.regex} ${this.words} ${q}`)
+			return undefined;
 		const s = this.#search;
 		const scope = this.#scope;
 		const hits = scope ? s.hits.map((h) => inDocument(h, scope)) : s.hits;
@@ -133,17 +136,19 @@ export class DocumentFind {
 		$effect(() => {
 			const q = this.query.trim();
 			const re = this.regex;
+			const words = this.words;
 			this.at = undefined;
 			this.occurrence = 0;
 			this.stopped = false;
 			const timer = setTimeout(
 				() =>
 					untrack(() => {
-						this.#searched = `${re} ${q}`;
+						this.#searched = `${re} ${words} ${q}`;
 						if (q)
 							this.#search.search({
 								text: q,
 								regex: re,
+								words,
 								keys: true
 							});
 						else this.#search.stop();

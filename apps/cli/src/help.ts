@@ -72,8 +72,9 @@ select options:
   --options, --data-only  As for export: values the options mask stay masked
 
 search options:
+  --words                Match values that hold every word of <text>, in any order
   --regex                Read <text> as a regular expression, in which case matters
-                         (default: every word, case and accents aside)
+                         (default: <text> as typed, case and accents aside)
   --select <jsonpath>    Search only what this query finds (default: the select option)
   --max <n>              List the first n matches, count the rest (default: 1000)
   --lines, -o, --options, --data-only    As for select

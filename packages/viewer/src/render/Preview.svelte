@@ -861,7 +861,7 @@
 		const text = f?.query.trim();
 		return highlights.mark(
 			root,
-			text ? { text, regex: f!.regex } : undefined,
+			text ? { text, regex: f!.regex, words: f!.words } : undefined,
 			(f === find ? hostFound : f?.found?.paths) ?? [],
 			current
 		);
@@ -874,6 +874,7 @@
 		const f = marking;
 		void f?.query;
 		void f?.regex;
+		void f?.words;
 		void f?.found;
 		if (!f?.query.trim()) markedCurrent = undefined;
 		untrack(() => markFound());

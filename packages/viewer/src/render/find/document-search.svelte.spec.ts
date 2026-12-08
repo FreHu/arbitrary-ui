@@ -362,11 +362,15 @@ describe('searching the whole document', () => {
 		await userEvent.keyboard('{Control>}f{/Control}');
 		await expect.poll(() => document.activeElement === box()).toBe(true);
 		await typeQuery('ann berg');
-		await expect.poll(status).toBe(matchAt('1', '2'));
 		const current = () =>
 			[...(CSS.highlights.get('au-find-current') ?? [])].map((r) =>
 				(r as Range).toString()
 			);
+		// As typed, by default: one value, marked whole.
+		await expect.poll(status).toBe(matchAt('1', '1'));
+		await expect.poll(current).toEqual(['Ann Berg']);
+		await userEvent.click(page.getByRole('button', { name: t('find.words') }));
+		await expect.poll(status).toBe(matchAt('1', '2'));
 		await expect.poll(current).toEqual(['Ann', 'Berg']);
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(status).toBe(matchAt('2', '2'));
@@ -470,8 +474,8 @@ describe('ValueSearch', () => {
 		search.search({ text: 'row' });
 		search.search({ text: 'row 4999' });
 		await expect.poll(() => search.searching).toBe(false);
-		// Both words in one value: row 4999, 14999, 24999, 34999, 44999 and 49990 to 49999.
-		expect(search.total).toBe(15);
+		// The text as typed: row 4999, and row 49990 to 49999.
+		expect(search.total).toBe(11);
 		search.destroy();
 	});
 });

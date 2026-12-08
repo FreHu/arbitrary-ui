@@ -4,17 +4,19 @@
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconChevronUp from '~icons/lucide/chevron-up';
 	import IconSearch from '~icons/lucide/search';
+	import IconSpace from '~icons/lucide/space';
 	import IconX from '~icons/lucide/x';
 	import { tooltip } from '../tooltip';
 
 	/**
-	 * Offers the search box every view finds with: the query, the `.*` switch for a regular expression,
+	 * Offers the search box every view finds with: the query, the switches for each word anywhere and for a regular expression,
 	 * what was found, previous and next, and the same keys everywhere (Enter, Shift+Enter, Esc).
 	 * Where it sits and what a match is stays the view's.
 	 */
 	let {
 		query = $bindable(''),
 		regex = $bindable(false),
+		words = $bindable(false),
 		label,
 		status,
 		busy = false,
@@ -32,6 +34,8 @@
 	}: {
 		query?: string;
 		regex?: boolean;
+		/** Finds each word anywhere in a value, in any order, rather than the text as typed. */
+		words?: boolean;
 		/** Names what the box finds, as its placeholder and name. */
 		label: string;
 		/** Tells what was found so far, shown once something is typed: "3 of 12", "No matches". */
@@ -94,7 +98,20 @@
 				aria-controls={controls}
 			/>
 			<button
-				class="regex"
+				class="flag"
+				aria-pressed={words}
+				{disabled}
+				aria-label={t('find.words')}
+				use:tooltip={t('find.wordsTitle')}
+				onclick={() => {
+					words = !words;
+					input?.focus();
+				}}
+			>
+				<IconSpace aria-hidden="true" />
+			</button>
+			<button
+				class="flag regex"
 				aria-pressed={regex}
 				{disabled}
 				aria-label={t('find.regex')}
@@ -192,7 +209,9 @@
 		.search-field.disabled {
 			opacity: 0.5;
 		}
-		.regex {
+		.flag {
+			display: inline-flex;
+			align-items: center;
 			margin-right: 0.125rem;
 			padding: 0.125rem 0.375rem;
 			border-radius: var(--radius-sm);
