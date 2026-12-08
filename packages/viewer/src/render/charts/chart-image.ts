@@ -1,6 +1,7 @@
 // Turns a chart into one image: its title, its plot and its legend, which the page lays out as HTML
 // around the plot's SVG, drawn together as one SVG, or a PNG of it.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { canvasFont } from '../canvas-font';
 import { copyImage, copyText } from '../clipboard';
 import { inBackground } from '../in-background';
 import { downloadFile } from '../download';
@@ -38,7 +39,7 @@ export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
 	const style = getComputedStyle(figure);
 	const size = parseFloat(style.fontSize);
 	const ctx = document.createElement('canvas').getContext('2d')!;
-	ctx.font = `${style.fontSize} ${style.fontFamily}`;
+	ctx.font = canvasFont(style);
 	const width = (s: string) => ctx.measureText(s).width;
 
 	const drawn = plot.getBoundingClientRect();

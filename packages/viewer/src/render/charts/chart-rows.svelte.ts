@@ -1,5 +1,6 @@
 // Draws a chart as rows, in SVG: each row's name, its track, its figure (bars across, box plots).
 import { cutText } from '@arbitrary-ui/core/infer/shorten';
+import { canvasFont } from '../canvas-font';
 import { fonts } from './chart.svelte';
 
 /** Sets a row's height and the room between rows. */
@@ -18,7 +19,7 @@ export function textWidth(probe: Element | undefined): (s: string) => number {
 	void fonts.loaded;
 	const ctx = document.createElement('canvas').getContext('2d');
 	if (!probe || !ctx) return (s) => s.length * 7;
-	ctx.font = getComputedStyle(probe).font;
+	ctx.font = canvasFont(getComputedStyle(probe));
 	return (s) => ctx.measureText(s).width;
 }
 

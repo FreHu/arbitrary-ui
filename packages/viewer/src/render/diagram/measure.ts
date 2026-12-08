@@ -1,4 +1,5 @@
 // Measures a diagram's text as drawn on the page: its font, wrapped as Mermaid wraps it.
+import { canvasFont } from '../canvas-font';
 
 /** Sets how far apart lines of text are, as a multiple of the font size. */
 export const LINE = 1.3;
@@ -17,7 +18,7 @@ export interface Measured {
 export function measurer(el: Element, wrapAt = 220) {
 	const style = getComputedStyle(el);
 	const ctx = document.createElement('canvas').getContext('2d')!;
-	ctx.font = `${style.fontSize} ${style.fontFamily}`;
+	ctx.font = canvasFont(style);
 	const size = parseFloat(style.fontSize);
 	const width = (s: string) => ctx.measureText(s).width;
 	return (text: string): Measured => {

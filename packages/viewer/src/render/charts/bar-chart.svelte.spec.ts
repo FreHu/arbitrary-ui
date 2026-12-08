@@ -2,6 +2,7 @@ import { watchCopies } from '../clipboard-testing';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { ComponentProps } from 'svelte';
+import '../layout.css';
 import BarChart from './BarChart.svelte';
 import { chartSvg } from './chart-image';
 import { stackOf } from './stack-testing';
@@ -117,6 +118,19 @@ describe('bar chart', () => {
 			.toBe(tipText());
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(tipText).toBeUndefined();
+	});
+
+	it('ends each row’s name before its bar starts', async () => {
+		const figure = await drawn({
+			stack: stackOf(['Central Europe', 'Nordics', 'Iberia'], {
+				Online: [300, 200, 100],
+				Store: [100, 100, 50]
+			})
+		});
+		const names = boxes(figure, 'text.row-name:not(.probe)');
+		const barsStart = Math.min(...boxes(figure, 'rect.seg').map((b) => b.left));
+		expect(names.length).toBe(3);
+		for (const name of names) expect(name.right).toBeLessThanOrEqual(barsStart);
 	});
 
 	it('draws several series side by side when grouped', async () => {
