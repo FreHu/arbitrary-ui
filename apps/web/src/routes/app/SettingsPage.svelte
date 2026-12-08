@@ -71,7 +71,7 @@
 		>
 			<h3
 				id="{keyId}-heading"
-				class="section-title"
+				class="section-title caps-title"
 			>
 				{t('license.heading')}
 			</h3>
@@ -113,7 +113,7 @@
 		>
 			<h3
 				id="{keyId}-start-over"
-				class="section-title"
+				class="section-title caps-title"
 			>
 				{t('settings.startOver')}
 			</h3>
@@ -174,10 +174,11 @@
 		.own-width {
 			align-self: flex-start;
 		}
+		/* Named as the display settings' sections are (caps-title), a little room under. */
 		.section-title {
 			margin-bottom: 0.25rem;
-			font-weight: 600;
 		}
+
 		.key {
 			width: 100%;
 			font-family: var(--font-mono);
