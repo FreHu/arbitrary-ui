@@ -27,7 +27,8 @@
 		find,
 		ownPath,
 		onkeydown,
-		openLink
+		openLink,
+		toolsAbove = false
 	}: {
 		folders: Folders;
 		/** Shows the folder's path over the table: the top bar names the document open beside it. */
@@ -42,10 +43,23 @@
 		onkeydown: (e: KeyboardEvent) => void;
 		/** Opens a file a link in the listing names, from the folder on show. */
 		openLink: OpenLink;
+		/**
+		 * Says the panel's strip above shows the folder's tools (how it shows, New file): the table's
+		 * toolbar then keeps only its own, and none of Table, Cards and Code.
+		 */
+		toolsAbove?: boolean;
 	} = $props();
 
 	const listing = $derived(folders.listing);
 	const onShow = $derived(folders.onShow);
+	/**
+	 * Picks the table toolbar's host tools: none on the home page (its tiles have none), nothing where
+	 * the strip above has the folder's tools, else those tools.
+	 */
+	const tableTools = $derived.by(() => {
+		if (onShow?.id === HOME_FOLDER) return undefined;
+		return toolsAbove ? noTools : folderTools;
+	});
 	const auiOptions = $derived(parseAui(listing?.auiOptions ?? '{}').auiOptions);
 	/** Names the open document's row as the table keys it, by its place in the listing: the table marks it. */
 	const openRow = $derived.by(() => {
@@ -63,6 +77,7 @@
 	});
 </script>
 
+{#snippet noTools()}{/snippet}
 {#snippet folderTools()}
 	<FolderTools {folders} />
 {/snippet}
@@ -98,7 +113,7 @@
 			maximizable={false}
 			{auiOptions}
 			actionTiles={onShow.id === HOME_FOLDER ? isHomeTile : undefined}
-			tableTools={onShow.id === HOME_FOLDER ? undefined : folderTools}
+			{tableTools}
 			dataTools={false}
 			{openRow}
 			treeOpen

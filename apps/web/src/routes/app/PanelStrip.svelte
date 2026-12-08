@@ -1,15 +1,23 @@
-<!-- Shows a panel's strip above it: its name, then its buttons (PanelControls). The editor has a strip
-     of its own (its tabs), which takes the buttons at its end. -->
+<!-- Shows a panel's strip above it: its name, its own tools (Files: how the folder shows, New file),
+     then its buttons (PanelControls). The editor has a strip of its own (its tabs), which takes the
+     buttons at its end. -->
 <script lang="ts">
-	import type { ComponentProps } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import PanelControls from './PanelControls.svelte';
 
-	let props: ComponentProps<typeof PanelControls> = $props();
+	let {
+		tools,
+		...controls
+	}: ComponentProps<typeof PanelControls> & {
+		/** Holds the panel's own tools, after its name. */
+		tools?: Snippet;
+	} = $props();
 </script>
 
 <div class="panel-strip">
-	<span class="caps-title">{props.name}</span>
-	<PanelControls {...props} />
+	<span class="caps-title">{controls.name}</span>
+	{#if tools}<div class="tools">{@render tools()}</div>{/if}
+	<PanelControls {...controls} />
 </div>
 
 <style>
@@ -17,12 +25,19 @@
 	@layer components {
 		.panel-strip {
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
-			gap: 0.5rem;
+			gap: 0.375rem 0.5rem;
 			min-height: 2.25rem;
-			padding: 0 0.25rem 0 0.75rem;
+			padding: 0.25rem 0.25rem 0.25rem 0.75rem;
 			border-bottom: 1px solid var(--color-line);
 			flex: none;
+		}
+		.tools {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.375rem;
 		}
 	}
 </style>

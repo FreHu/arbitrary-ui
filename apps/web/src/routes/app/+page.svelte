@@ -15,6 +15,7 @@
 	import { devFiles } from './dev-files';
 	import StatusBar from './StatusBar.svelte';
 	import FilesPane from './FilesPane.svelte';
+	import FolderTools from './FolderTools.svelte';
 	import HeaderName from './HeaderName.svelte';
 	import CursorPlace from './CursorPlace.svelte';
 	import AuiPane from './AuiPane.svelte';
@@ -403,6 +404,16 @@
 			? one
 			: undefined;
 	});
+	/**
+	 * Says the folder's own tools (how it shows, New file) sit on the Files panel's strip: where Files is
+	 * a panel showing a folder. As the page (nothing open) it has no strip, and its table's toolbar keeps them.
+	 */
+	const folderToolsAbove = $derived.by(
+		() =>
+			panelShown === 'files'
+			&& !!folders.onShow
+			&& folders.onShow.id !== HOME_FOLDER
+	);
 	/** Offers the panels the rail toggles: the preview only beside the structure, where it isn't the page. */
 	const railKinds = $derived(
 		PANEL_KINDS.filter((k) => k !== 'preview' || view.page === 'structure')
@@ -1763,8 +1774,13 @@
 			dock={wide ? view.dock : undefined}
 			ondock={toggleDock}
 			onclose={closePanel}
+			tools={kind === 'files' && folderToolsAbove ? folderTools : undefined}
 		/>
 	{/if}
+{/snippet}
+<!-- How the folder shows and New file, on the Files panel's strip rather than its table's toolbar. -->
+{#snippet folderTools()}
+	<FolderTools {folders} />
 {/snippet}
 
 {#snippet previewPane(first: boolean, cls: string)}
@@ -2186,6 +2202,7 @@
 							onkeydown={upAFolder}
 							openLink={(href) =>
 								followLink(ws, href, openLinked, folders.onShow)}
+							toolsAbove={folderToolsAbove}
 						/>
 					</section>
 				{:else if pane === 'outline'}

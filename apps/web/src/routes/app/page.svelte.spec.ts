@@ -1204,6 +1204,18 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(items().join()).not.toContain(t('menu.showAsCode'));
 	});
 
+	it('shows its ways on the panel’s strip beside a file, in its table’s toolbar as the page', async () => {
+		await rememberFolder(FILES);
+		await openFolderApp({ folder: 'page-spec' });
+		const modesIn = (where: string) =>
+			!!document.querySelector(`.files-pane ${where} .folder-modes`);
+		await expect.poll(() => modesIn('.au-table-toolbar')).toBe(true);
+		expect(modesIn('.panel-strip')).toBe(false);
+		await page.getByRole('link', { name: 'cities.json' }).click();
+		await expect.poll(() => modesIn('.panel-strip')).toBe(true);
+		expect(modesIn('.au-table-toolbar')).toBe(false);
+	});
+
 	it('shows the way picked under it, kept in the address', async () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
