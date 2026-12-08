@@ -336,18 +336,40 @@ export function itemCount(v: unknown): number | undefined {
 /** Reads the number a cell's color scale goes by: its amount, or how many objects its list holds. */
 export const scaledAmount = (v: unknown) => amountIn(v) ?? itemCount(v);
 
+type ReadNumber = (v: unknown) => number | undefined;
+
+/** Holds each column's range per rows and way of reading, so a table that adds or hides a column reads only that one. */
+const ranges = new WeakMap<
+	readonly Row[],
+	Map<ReadNumber, Map<string, Extent | undefined>>
+>();
+
 /**
  * Finds the min and max of a column's numbers across all rows, or undefined when it has none.
- * `read` takes the number from a cell: its amount, unless the caller counts lists too.
+ * `read` takes the number from a cell: its amount, unless the caller counts lists too. Rows are
+ * never changed in place, so a range is read once per rows, column and `read`.
  */
 export function numericRange(
-	rows: Row[],
+	rows: readonly Row[],
 	column: string,
-	read: (v: unknown) => number | undefined = amountIn
+	read: ReadNumber = amountIn
 ): Extent | undefined {
-	return extent(
-		rows.map((r) => read(r.cells[column])).filter((n) => n !== undefined)
-	);
+	let byRead = ranges.get(rows);
+	if (!byRead) ranges.set(rows, (byRead = new Map()));
+	let byColumn = byRead.get(read);
+	if (!byColumn) byRead.set(read, (byColumn = new Map()));
+	if (byColumn.has(column)) return byColumn.get(column);
+	let min = Infinity;
+	let max = -Infinity;
+	for (const r of rows) {
+		const n = read(r.cells[column]);
+		if (n === undefined) continue;
+		if (n < min) min = n;
+		if (n > max) max = n;
+	}
+	const range = min <= max ? { min, max } : undefined;
+	byColumn.set(column, range);
+	return range;
 }
 
 /** Finds where `v` sits between the column's min (0) and max (1); 0.5 when every value is equal. */

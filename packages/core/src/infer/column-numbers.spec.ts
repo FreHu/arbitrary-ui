@@ -44,6 +44,26 @@ describe('the rest of the column sees what the total counts', () => {
 		expect(rangePosition('20', range)).toBe(0.5);
 	});
 
+	it('its range is read once per rows, column and way of reading', () => {
+		const given = rows([1, 5, 3]);
+		let reads = 0;
+		const read = (v: unknown) => {
+			reads++;
+			return typeof v === 'number' ? v : undefined;
+		};
+		expect(numericRange(given, 'v', read)).toEqual({ min: 1, max: 5 });
+		expect(numericRange(given, 'v', read)).toEqual({ min: 1, max: 5 });
+		expect(reads).toBe(3);
+		expect(numericRange(rows([1, 5, 3]), 'v', read)).toEqual({
+			min: 1,
+			max: 5
+		});
+		expect(reads).toBe(6);
+		expect(numericRange(given, 'w', read)).toBeUndefined();
+		expect(numericRange(given, 'w', read)).toBeUndefined();
+		expect(reads).toBe(9);
+	});
+
 	it('a range filter keeps an amount written as text', () => {
 		const f = {
 			kind: 'range' as const,
