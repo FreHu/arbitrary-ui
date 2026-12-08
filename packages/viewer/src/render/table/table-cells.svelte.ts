@@ -16,6 +16,7 @@ import {
 	type Row,
 	type RowKey
 } from '@arbitrary-ui/core/infer/shape';
+import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import { nestedJson, opensBelow } from '@arbitrary-ui/core/infer/values';
 import { SvelteMap } from 'svelte/reactivity';
@@ -208,22 +209,41 @@ export class TableCells {
 	/**
 	 * Opens every row's cell of a column of objects or lists at once or, when all are open,
 	 * closes them. Undefined for a column with nothing to open, and in a comparison, where a row
-	 * opens whole.
+	 * opens whole. A column's menu asks on every opening, so it reads up to sampleSize() rows, as
+	 * uniqueAmong does: only a read of every row may say there is nothing to open, and "all open" is
+	 * judged on the rows read. Toggling reads every row, checking each text once (a column of a few
+	 * statuses repeats them a million times).
 	 */
 	expandAll(column: ColumnKey) {
 		if (this.#host.pivot()) return undefined;
-		const openable = this.#host.columns.rows.filter((r) =>
-			this.isComplex(r.cells[column], column)
-		);
-		if (!openable.length) return undefined;
+		const { rows } = this.#host.columns;
+		const read = firstSample(rows);
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache for this call, nothing reads it reactively
+		const texts = new Map<string, boolean>();
+		const opens = (r: Row) => {
+			const v = r.cells[column];
+			if (typeof v !== 'string') return this.isComplex(v, column);
+			let complex = texts.get(v);
+			if (complex === undefined) {
+				complex = this.isComplex(v, column);
+				texts.set(v, complex);
+			}
+			return complex;
+		};
+		const someOpen = read.some(opens);
+		if (!someOpen && read.length === rows.length) return undefined;
 		const { expanded } = this;
-		const all = openable.every((r) => expanded.get(r.key) === column);
+		const all =
+			someOpen
+			&& read.every((r) => expanded.get(r.key) === column || !opens(r));
 		return {
 			all,
 			toggle: () => {
-				for (const r of openable)
+				for (const r of rows) {
+					if (!opens(r)) continue;
 					if (all) expanded.delete(r.key);
 					else expanded.set(r.key, column);
+				}
 			}
 		};
 	}

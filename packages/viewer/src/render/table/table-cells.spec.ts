@@ -9,6 +9,10 @@ import {
 	type PivotKind,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
+import {
+	DEFAULT_SAMPLE_SIZE,
+	setSampleSize
+} from '@arbitrary-ui/core/infer/sample.svelte';
 import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import {
 	formatValue,
@@ -23,14 +27,25 @@ import { TableCells } from './table-cells.svelte';
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 const value = columnKey('value');
 
-/** Makes the cells of a table whose one row holds `v` in its `value` column. */
+/** Makes the cells of a table whose first row holds `v` in its `value` column; `then` adds rows after it. */
 function cellsOf(
 	v: unknown,
-	o: { pivot?: PivotKind; treeOn?: boolean; listShown?: string } = {}
+	o: {
+		pivot?: PivotKind;
+		treeOn?: boolean;
+		listShown?: string;
+		then?: unknown[];
+	} = {}
 ) {
 	const row: Row = { key: 0, cells: v === undefined ? {} : { value: v } };
 	const cm: Partial<ColumnModel> = {
-		rows: [row],
+		rows: [
+			row,
+			...(o.then ?? []).map((x, i): Row => ({
+				key: i + 1,
+				cells: { value: x }
+			}))
+		],
 		columns: [value],
 		columnOptions: new Map<ColumnKey, FieldOptions>(),
 		formatted: (c, x, cells) => formatValue(c, x, cells, FORMAT),
@@ -135,5 +150,21 @@ describe('opening cells', () => {
 		expect(
 			cellsOf({ a: 1, b: 2, c: 3 }, { pivot: 'differs' }).cells.expandAll(value)
 		).toBeUndefined();
+	});
+
+	it('offers Expand all past the rows a guess reads, and says none only once it read them all', () => {
+		setSampleSize(3);
+		try {
+			expect(
+				cellsOf('paid', { then: ['paid', 'sent'] }).cells.expandAll(value)
+			).toBeUndefined();
+			const { cells } = cellsOf('paid', { then: ['paid', 'sent', { a: 1 }] });
+			const all = cells.expandAll(value)!;
+			expect(all.all).toBe(false);
+			all.toggle();
+			expect([...cells.expanded]).toEqual([[3, value]]);
+		} finally {
+			setSampleSize(DEFAULT_SAMPLE_SIZE);
+		}
 	});
 });
