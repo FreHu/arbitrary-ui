@@ -72,12 +72,14 @@ function occurrencesIn(el: Element, matcher: ValueMatcher): Range[] {
  */
 export class FindHighlights {
 	#all: Range[] = [];
-	#current: Range | undefined;
+	/** Holds the ranges marked as gone to: one occurrence, or every word of the value for a query of several words. */
+	#current: Range[] = [];
 
 	/**
 	 * Marks every occurrence of `query` in the elements under `root` that carry a matched path, and
-	 * `current`'s occurrence among them more strongly. Returns that occurrence, to scroll to; none
-	 * where the value shows it only as its raw form (a date shown formatted).
+	 * `current`'s occurrence among them more strongly. A query of several words steps a value at a
+	 * time (oneStep), so all its words in that value are marked so. Returns the first range marked
+	 * so, to scroll to; none where the value shows it only as its raw form (a date shown formatted).
 	 */
 	mark(
 		root: ParentNode,
@@ -115,10 +117,12 @@ export class FindHighlights {
 			if (match === now) inCurrent.push(...found);
 		}
 		if (inCurrent.length)
-			this.#current =
-				inCurrent[Math.min(current!.occurrence, inCurrent.length - 1)];
-		if (this.#current) shared(CURRENT)?.add(this.#current);
-		return this.#current;
+			this.#current = matcher.oneStep
+				? inCurrent
+				: [inCurrent[Math.min(current!.occurrence, inCurrent.length - 1)]];
+		const marked = shared(CURRENT);
+		for (const r of this.#current) marked?.add(r);
+		return this.#current[0];
 	}
 
 	/** Takes this view's marks off the page. */
@@ -126,7 +130,8 @@ export class FindHighlights {
 		const all = shared(ALL);
 		for (const r of this.#all) all?.delete(r);
 		this.#all = [];
-		if (this.#current) shared(CURRENT)?.delete(this.#current);
-		this.#current = undefined;
+		const marked = shared(CURRENT);
+		for (const r of this.#current) marked?.delete(r);
+		this.#current = [];
 	}
 }

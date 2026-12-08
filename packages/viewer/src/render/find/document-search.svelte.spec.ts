@@ -350,6 +350,29 @@ describe('searching the whole document', () => {
 		await expect.poll(marked).toBe(paragraph);
 	});
 
+	it('marks every word of a query of several in the value gone to, which is one step', async () => {
+		await page.viewport(1200, 800);
+		await render(Preview, {
+			value: [
+				{ customer: 'Ann Berg', city: 'Vienna' },
+				{ customer: 'Ann Silva', city: 'Brno' },
+				{ customer: 'Berg Ann', city: 'Brno' }
+			]
+		});
+		await userEvent.keyboard('{Control>}f{/Control}');
+		await expect.poll(() => document.activeElement === box()).toBe(true);
+		await typeQuery('ann berg');
+		await expect.poll(status).toBe(matchAt('1', '2'));
+		const current = () =>
+			[...(CSS.highlights.get('au-find-current') ?? [])].map((r) =>
+				(r as Range).toString()
+			);
+		await expect.poll(current).toEqual(['Ann', 'Berg']);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(status).toBe(matchAt('2', '2'));
+		await expect.poll(current).toEqual(['Berg', 'Ann']);
+	});
+
 	it('moves through the matches with the arrows, back to the box from the first', async () => {
 		await openSearch();
 		await typeQuery('zofie');
