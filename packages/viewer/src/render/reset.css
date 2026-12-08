@@ -140,9 +140,13 @@
 	:where(select:is([multiple], [size])) optgroup option {
 		padding-inline-start: 20px;
 	}
+	/* The theme's muted words, which it holds to readable contrast: half the text's colour fell under it. */
 	::placeholder {
 		opacity: 1;
-		color: color-mix(in oklab, currentcolor 50%, transparent);
+		color: var(
+			--color-muted,
+			color-mix(in oklab, currentcolor 50%, transparent)
+		);
 	}
 	textarea {
 		resize: vertical;
