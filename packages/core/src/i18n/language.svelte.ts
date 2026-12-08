@@ -27,16 +27,15 @@ export const translateFor = <Args>() => t as unknown as TranslateFor<Args>;
 
 /**
  * Gives a plugin's words: its `t`, typed by its `message-args.ts`, and its catalogs: English loaded,
- * the others loaded with the UI's language. From its JSON as
- * `import.meta.glob('./en.json', { eager: true, import: 'default' })` and
+ * the others loaded with the UI's language. From its JSON as `import en from './en.json'` and
  * `import.meta.glob(['./*.json', '!./en.json'], { import: 'default' })` give them.
  */
 export const pluginWords = <Args>(
-	english: Record<string, Record<string, string>>,
+	english: Record<string, string>,
 	others: Record<string, () => Promise<Record<string, string>>>
 ) => ({
 	t: translateFor<Args>(),
-	messages: catalogsByLanguage<Messages>({ ...english, ...others })
+	messages: catalogsByLanguage<Messages>({ en: english, ...others })
 });
 
 let currentExtra: Record<string, Catalog> = {};
