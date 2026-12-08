@@ -12,7 +12,7 @@ import { loadExample, newAppPage, painted, withBrowser } from './lib/app.ts';
 
 const examples = process.argv.slice(2).length
 	? process.argv.slice(2)
-	: ['large-table', 'wide-export', 'more-charts', 'orders-with-nested-objects'];
+	: ['2000-orders', 'wide-export', 'chart-types', 'orders-with-nested-objects'];
 const out = join(import.meta.dirname, '..', '.scratch/frederik/print');
 mkdirSync(out, { recursive: true });
 

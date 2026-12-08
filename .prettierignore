@@ -22,6 +22,7 @@ packages/*/src/i18n/message-args.ts
 .jscpd-baseline.json
 # Damaged on purpose: formatting would refuse them or repair what they show
 packages/examples/src/messy-data/
+packages/examples/src/fixtures/
 # Each syntax as its tools write it: formatting would rewrite the variants they show
 packages/examples/src/markdown/
 # A markdown folder as projects write it, for the VS Code UI tests: formatting would rewrite what it shows

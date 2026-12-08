@@ -1,81 +1,104 @@
 // Says in what order the app's examples show in the picker. A plugin's examples say their own
 // order, and which category theirs follows (examplesFrom's `order`).
 
-/** Lists the app's categories in the order they show. */
+/**
+ * Lists the app's categories in the order they show, each named for what the reader wants to do with
+ * a file. `fixtures` never shows (see exampleGroups): files specs and scripts open by name.
+ */
 export const CATEGORIES = [
 	'getting-started',
 	'tables',
-	'objects',
+	'options-and-schemas',
+	'api-responses',
 	'comparisons',
-	'database-exports',
-	'graphs',
-	'arbitrary-ui-files',
-	'logs',
-	'xml',
+	'charts-and-graphs',
+	'logs-and-formats',
+	'markdown',
 	'messy-data',
-	'markdown'
+	'arbitrary-ui-files',
+	'fixtures'
 ] as const;
 
 type Category = (typeof CATEGORIES)[number];
 
+/** Names the category the picker leaves out: its files stay reachable by link, for specs and scripts. */
+export const HIDDEN_CATEGORY: Category = 'fixtures';
+
 /** Lists each category's examples by id, in the order they show; one left out comes after them, alphabetically. */
 export const EXAMPLES: Record<Category, readonly string[]> = {
-	'getting-started': [
-		'welcome',
-		'shaping-a-table',
-		'formulas',
-		'charts',
-		'what-tools-get-wrong',
-		'reading-an-api-response',
-		'values-that-read-themselves',
-		'more-charts',
-		'more-formats'
-	],
+	'getting-started': ['welcome', 'shaping-a-table', 'formulas', 'charts'],
 	tables: [
 		'orders',
 		'orders-with-nested-objects',
-		'orders-with-exchange-rates',
-		'orders-with-options-and-css',
-		'large-table',
-		'huge-table',
-		'wide-export',
-		'pinned-columns',
-		'orders-with-schema',
+		'how-values-show',
+		'2000-orders',
+		'wide-table-with-pinned-columns',
 		'csv-export',
-		'invoices-with-shared-schema',
-		'orders-with-inferred-schema',
-		'payments-by-method',
 		'bank-statement',
-		'request-timings'
+		'mongodb-export'
 	],
-	objects: [
-		'ten-levels-deep',
-		'kubernetes-manifests',
-		'python-project',
+	'options-and-schemas': [
+		'orders-with-options-and-css',
+		'totals-across-currencies',
+		'labels-in-three-languages',
+		'codes-named-by-a-schema',
+		'invoices-with-shared-schema',
+		'a-schema-written-from-the-data',
+		'payments-by-method'
+	],
+	'api-responses': [
+		'reading-an-api-response',
+		'showing-one-part-of-a-response',
 		'api-response-with-components',
-		'one-part-of-a-response',
-		'webhook-deliveries'
+		'webhook-deliveries',
+		'ten-levels-deep'
 	],
 	comparisons: [
 		'translations',
-		'environment-config',
+		'config-per-environment',
 		'api-versions',
-		'appsettings',
-		'dependency-upgrade',
 		'price-list-changes',
-		'payroll-runs',
-		'pipeline-config-reordered',
-		'orders-and-invoices-in-three-languages',
-		'api-responses-without-rules',
-		'api-responses-with-comparison-rules'
+		'order-does-not-count',
+		'api-responses-and-their-noise',
+		'expected-changes'
 	],
-	'database-exports': ['mongodb-export'],
-	graphs: [
-		'character-network',
-		'volunteer-network',
+	'charts-and-graphs': [
+		'chart-types',
+		'request-timings',
+		'a-table-as-a-network',
+		'a-network',
 		'metro-map',
-		'research-network',
-		'flights'
+		'research-network'
+	],
+	'logs-and-formats': [
+		'more-formats',
+		'json-lines',
+		'access-log',
+		'rss-feed',
+		'junit-report',
+		'kubernetes-manifests',
+		'python-project'
+	],
+	markdown: [
+		'markdown-basics',
+		'a-markdown-table-as-data',
+		'github-extras',
+		'documentation-sites',
+		'obsidian-notes',
+		'math',
+		'mermaid',
+		'other-diagrams',
+		'a-report-made-of-embedded-files'
+	],
+	'messy-data': [
+		'csv-values-spreadsheets-damage',
+		'config-with-comments',
+		'csv-with-gaps',
+		'repeated-keys',
+		'log-with-stray-lines',
+		'database-exports-gone-wrong',
+		'guarded-api-response',
+		'chunked-response-body'
 	],
 	'arbitrary-ui-files': [
 		'arbitrary-ui-translations',
@@ -83,30 +106,5 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'npm-package-lock',
 		'aui-schema'
 	],
-	logs: ['json-lines', 'access-log'],
-	xml: ['rss-feed', 'junit-report'],
-	'messy-data': [
-		'problem-child',
-		'aliases-that-expand-to-billions',
-		'cut-short-query-results',
-		'base64-from-a-database',
-		'images-damaged-in-export',
-		'guarded-api-response',
-		'chunked-response-body',
-		'config-with-comments',
-		'repeated-keys',
-		'csv-with-gaps',
-		'log-with-stray-lines'
-	],
-	markdown: [
-		'commonmark-and-tables',
-		'github-extras',
-		'math',
-		'mermaid',
-		'other-diagrams',
-		'obsidian-notes',
-		'documentation-sites',
-		'stock-movements-table',
-		'release-check-report'
-	]
+	fixtures: []
 };

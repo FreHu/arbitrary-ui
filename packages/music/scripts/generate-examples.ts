@@ -1,5 +1,5 @@
 /**
- * Writes music's examples to packages/music/src/examples/audio/. Deterministic: re-running
+ * Writes music's examples to packages/music/src/examples/images-and-sound/. Deterministic: re-running
  * produces identical files. `npm run examples` runs it after the app's own.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -151,11 +151,11 @@ function midiSong() {
 
 const examples: { file: string; data: unknown }[] = [
 	// Holds a base64 WAV as a TTS response's audioContent, a data URI, and a table of clips: play, seek, spectrogram.
-	{ file: 'audio/audio', data: audioExample() },
+	{ file: 'images-and-sound/sound-inside-json', data: audioExample() },
 	// Draws BBC audiowaveform JSON rather than listing it.
-	{ file: 'audio/waveform-peaks', data: waveformPeaks() },
+	{ file: 'images-and-sound/waveform-peaks', data: waveformPeaks() },
 	// Shows Tone.js MIDI JSON as a piano roll that plays on a small synth.
-	{ file: 'audio/midi-song', data: midiSong() }
+	{ file: 'images-and-sound/midi-song', data: midiSong() }
 ];
 
 /**
@@ -243,25 +243,25 @@ function soundtrack() {
 }
 
 {
-	const dir = join(OUT, 'audio', 'claude-md');
+	const dir = join(OUT, 'images-and-sound', 'claude-md');
 	mkdirSync(dir, { recursive: true });
 	const { wav: song, lrc } = soundtrack();
 	writeFileSync(join(dir, 'read-me-first.wav'), song);
 	writeFileSync(join(dir, 'read-me-first.lrc'), lrc);
-	console.log('wrote music: audio/claude-md');
+	console.log('wrote music: images-and-sound/claude-md');
 }
 
 /**
  * Writes the music tour, songs-and-notes.md: the Spoken lyrics song as a WAV and its LRC beside
  * the page, in a music block, and the four-chord MIDI song as a JSON block that draws as a piano
- * roll. The song comes out of spoken-lyrics.json, written once by speak-lyrics.ts with Windows'
+ * roll. The song comes out of spoken-lyrics.json beside this script, written once by speak-lyrics.ts with Windows'
  * own speech engine, which a regenerate can't call.
  */
 {
-	const dir = join(OUT, 'audio', 'songs-and-notes');
+	const dir = join(OUT, 'images-and-sound', 'songs-and-notes');
 	mkdirSync(dir, { recursive: true });
 	const spoken = JSON.parse(
-		readFileSync(join(OUT, 'audio', 'spoken-lyrics.json'), 'utf8')
+		readFileSync(join(import.meta.dirname, 'spoken-lyrics.json'), 'utf8')
 	) as { sound: string; lyrics: string };
 	writeFileSync(
 		join(dir, 'spoken-lyrics.wav'),
@@ -307,10 +307,10 @@ ${fence}
 - A **Check quality** button that tries to determine if the file has the quality it claims to have. It's not audiophile grade but it can certainly point out accurately that the song you got from a free youtube downloader site has bad quality.
 - There is also a video player. It will serve you if you need to quickly watch a screen recording from a bug report without opening another program. I'd still recomend VLC for your TV shows, because the app will only play what your browser can decode, which can differ by browser and OS.
 `;
-	const path = join(OUT, 'audio', 'songs-and-notes.md');
+	const path = join(OUT, 'images-and-sound', 'songs-and-notes.md');
 	const options = await resolveConfig(path);
 	writeFileSync(path, await format(page, { ...options, filepath: path }));
-	console.log('wrote music: audio/songs-and-notes');
+	console.log('wrote music: images-and-sound/songs-and-notes');
 }
 
 for (const e of examples) {

@@ -87,7 +87,7 @@ import { messyData } from './examples/messy-data.ts';
 const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
 
 /** Lists examples too big for the repository; written locally and gitignored. */
-const HUGE = ['tables/huge-table.json'];
+const HUGE = ['fixtures/huge-table.json'];
 
 const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
@@ -121,7 +121,7 @@ const examples: Example[] = [
 		})
 	},
 	{
-		file: 'tables/orders-with-exchange-rates',
+		file: 'options-and-schemas/totals-across-currencies',
 		data: orders(60).map((o) => ({
 			...o,
 			exchangeRate: (
@@ -138,7 +138,7 @@ const examples: Example[] = [
 		}
 	},
 	{
-		file: 'tables/orders-with-options-and-css',
+		file: 'options-and-schemas/orders-with-options-and-css',
 		data: orders(40),
 		auiOptions: {
 			$: {
@@ -192,9 +192,9 @@ const examples: Example[] = [
 }
 `
 	},
-	{ file: 'tables/large-table', data: orders(2000) },
-	{ file: 'tables/huge-table', data: orders(100_000) },
-	{ file: 'messy-data/problem-child', text: problemText },
+	{ file: 'tables/2000-orders', data: orders(2000) },
+	{ file: 'fixtures/huge-table', data: orders(100_000) },
+	{ file: 'fixtures/problem-child', text: problemText },
 	{
 		// i18n bundle: en is complete, fr misses a few keys, de misses more and has one en lacks.
 		file: 'comparisons/translations',
@@ -278,7 +278,7 @@ const examples: Example[] = [
 	},
 	{
 		// Per-environment config: mostly shared, a few settings drift, one exists only in prod.
-		file: 'comparisons/environment-config',
+		file: 'fixtures/environment-config',
 		data: Object.fromEntries(
 			(['dev', 'staging', 'prod'] as const).map((env) => {
 				const prod = env === 'prod';
@@ -481,35 +481,35 @@ const examples: Example[] = [
 	},
 	{
 		// Two files sharing field names, worded in three languages by their folder's aui.json.
-		file: 'comparisons/orders-and-invoices-in-three-languages',
+		file: 'options-and-schemas/labels-in-three-languages',
 		files: ordersAndInvoices()
 	},
 	{
 		// One request made twice: the options beside the responses leave out what always differs,
 		// so only the changed delivery date counts.
-		file: 'comparisons/api-responses-with-comparison-rules',
+		file: 'comparisons/api-responses-and-their-noise',
 		files: apiResponsesCompared()
 	},
 	{
 		// The same request made twice, no rules yet: the comparison offers to leave out what always
 		// differs, and a field's menu the rules that would let its differences pass.
-		file: 'comparisons/api-responses-without-rules',
+		file: 'fixtures/api-responses-without-rules',
 		files: apiResponsesCompared(false)
 	},
 	{
 		// Two months of payroll: a raise marked as expected, one that didn't happen, a bonus nobody
 		// explained, a leaver and a new hire with notes.
-		file: 'comparisons/payroll-runs',
+		file: 'comparisons/expected-changes',
 		files: payrollRuns()
 	},
 	{
 		// A config whose keys moved: only the changed connection string is a difference.
-		file: 'comparisons/pipeline-config-reordered',
+		file: 'comparisons/order-does-not-count',
 		files: reorderedConfig()
 	},
 	{
 		// .NET layering: the base file holds defaults, each environment overrides a few keys.
-		file: 'comparisons/appsettings',
+		file: 'comparisons/config-per-environment',
 		files: {
 			'appsettings.json': {
 				Logging: {
@@ -544,30 +544,30 @@ const examples: Example[] = [
 		}
 	},
 	// 120 columns, wider than any screen; two order IDs repeat.
-	{ file: 'tables/wide-export', data: wideExport() },
+	{ file: 'fixtures/wide-export', data: wideExport() },
 	// Terse keys and one-letter codes, named by the JSON Schema beside them (`name.schema.json`).
 	{
-		file: 'tables/orders-with-schema',
+		file: 'options-and-schemas/codes-named-by-a-schema',
 		data: legacyOrders(),
 		schema: LEGACY_ORDERS_SCHEMA
 	},
 	// The schema beside it written from the data (`arbitrary-ui infer-schema`): enums, formats and
 	// required fields with what each rests on; its three mistakes stay outside it, flagged.
 	{
-		file: 'tables/orders-with-inferred-schema',
+		file: 'options-and-schemas/a-schema-written-from-the-data',
 		data: EXPORTED_ORDERS,
 		schema: schemaFromData(EXPORTED_ORDERS).schema
 	},
 	// Schemas split as generated ones are: two exports' schemas refer to one shared file of types.
 	{
-		file: 'tables/invoices-with-shared-schema',
+		file: 'options-and-schemas/invoices-with-shared-schema',
 		data: invoices(),
 		schema: INVOICES_SCHEMA,
 		schemaFiles: { 'common.schema.json': ACCOUNTING_COMMON_SCHEMA }
 	},
 	// An API response whose schema is one $ref into the API's definitions, kept OpenAPI's way.
 	{
-		file: 'objects/api-response-with-components',
+		file: 'api-responses/api-response-with-components',
 		data: shipmentPage(),
 		schema: {
 			$ref: 'shipping-api.schema.json#/components/schemas/ShipmentPage'
@@ -576,13 +576,13 @@ const examples: Example[] = [
 	},
 	// A payment's method is a card, a bank transfer or PayPal, each with its own fields: tabs show which.
 	{
-		file: 'tables/payments-by-method',
+		file: 'options-and-schemas/payments-by-method',
 		data: paymentsByMethod(),
 		schema: PAYMENTS_SCHEMA
 	},
 	// Each event type has its own fields; the sample event's tabs show without opening anything.
 	{
-		file: 'objects/webhook-deliveries',
+		file: 'api-responses/webhook-deliveries',
 		data: webhookDeliveries(),
 		schema: WEBHOOK_SCHEMA
 	},
@@ -722,7 +722,7 @@ const examples: Example[] = [
 	// Measurements pasted as they come, no options: request timings with a long tail, where the mean,
 	// median and p99 tell different stories, and timeouts that leave a duration empty.
 	{
-		file: 'tables/request-timings',
+		file: 'charts-and-graphs/request-timings',
 		raw: { ext: 'csv', text: requestTimingsCsv() },
 		labels: {
 			time: { cs: 'Čas', sk: 'Čas', uk: 'Час' },
@@ -745,16 +745,16 @@ const examples: Example[] = [
 	},
 	// Logs as they're written: a structured log and a web server's, rows with levels, times and messages.
 	{
-		file: 'logs/json-lines',
+		file: 'logs-and-formats/json-lines',
 		raw: { ext: 'log', text: jsonLinesLog() }
 	},
-	{ file: 'logs/access-log', raw: { ext: 'log', text: accessLog() } },
+	{ file: 'logs-and-formats/access-log', raw: { ext: 'log', text: accessLog() } },
 	// XML in the shapes it most often holds data: a feed, and a report with attributes and nesting.
-	{ file: 'xml/rss-feed', raw: { ext: 'xml', text: rssFeed() } },
-	{ file: 'xml/junit-report', raw: { ext: 'xml', text: junitReport() } },
+	{ file: 'logs-and-formats/rss-feed', raw: { ext: 'xml', text: rssFeed() } },
+	{ file: 'logs-and-formats/junit-report', raw: { ext: 'xml', text: junitReport() } },
 	// Wider than the screen: the product columns and the total stay put while the months scroll past.
 	{
-		file: 'tables/pinned-columns',
+		file: 'tables/wide-table-with-pinned-columns',
 		data: monthlyUnits(),
 		auiOptions: {
 			sku: { pinned: 'start' },
@@ -765,10 +765,10 @@ const examples: Example[] = [
 	},
 	// Database exports that tag each value with its type: read as the values, so dates format,
 	// totals sort as numbers and big integers stay exact.
-	{ file: 'database-exports/mongodb-export', data: mongoOrders() },
+	{ file: 'tables/mongodb-export', data: mongoOrders() },
 	// Tables in tables ten levels deep: a company down to the lines a commit changed.
 	{
-		file: 'objects/ten-levels-deep',
+		file: 'api-responses/ten-levels-deep',
 		data: deepNesting(),
 		labels: {
 			...THING_NAME,
@@ -931,25 +931,25 @@ const examples: Example[] = [
 		}
 	},
 	// Networks in the JSON shapes graph tools write: drawn, colored by group, placed where they say.
-	{ file: 'graphs/character-network', data: characterNetwork() },
-	{ file: 'graphs/volunteer-network', data: volunteerNetwork() },
-	{ file: 'graphs/metro-map', data: metroMap() },
-	{ file: 'graphs/research-network', data: researchNetwork() },
+	{ file: 'charts-and-graphs/a-network', data: characterNetwork() },
+	{ file: 'fixtures/volunteer-network', data: volunteerNetwork() },
+	{ file: 'charts-and-graphs/metro-map', data: metroMap() },
+	{ file: 'charts-and-graphs/research-network', data: researchNetwork() },
 	// A table that is a network: flights between airports.
-	{ file: 'graphs/flights', data: flights() },
+	{ file: 'charts-and-graphs/a-table-as-a-network', data: flights() },
 	{
-		file: 'objects/kubernetes-manifests',
+		file: 'logs-and-formats/kubernetes-manifests',
 		raw: { ext: 'yaml', text: KUBERNETES_MANIFESTS }
 	},
 	// A Python project's settings, as TOML: tables, arrays of tables, dates.
 	{
-		file: 'objects/python-project',
+		file: 'logs-and-formats/python-project',
 		raw: { ext: 'toml', text: PYTHON_PROJECT }
 	},
 	// The GraphQL response with only its products shown (`select`); other options keep the
 	// response's own paths.
 	{
-		file: 'objects/one-part-of-a-response',
+		file: 'api-responses/showing-one-part-of-a-response',
 		data: graphqlShop(),
 		auiOptions: {
 			$: { select: '$.data.search.nodes', heading: 'Products' },

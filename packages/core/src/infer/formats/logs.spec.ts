@@ -157,8 +157,8 @@ describe('parseLog', () => {
 	});
 
 	it.each([
-		['logs/json-lines.log', 'json', 160],
-		['logs/access-log.log', 'access', 220],
+		['logs-and-formats/json-lines.log', 'json', 160],
+		['logs-and-formats/access-log.log', 'access', 220],
 		['blocks/more-formats/syslog.log', 'syslog', 90],
 		['blocks/more-formats/java-app.log', 'plain', 70],
 		['blocks/more-formats/logfmt.log', 'logfmt', 120]

@@ -69,21 +69,22 @@ describe("the examples' shared aui files", () => {
 			}).auiOptions;
 		};
 		// Every example's file.
-		expect((await wording('more-charts', 'cs')).revenue?.label).toBe('Tržby');
-		expect((await wording('large-table', 'uk')).customer?.label).toBe('Клієнт');
+		expect((await wording('chart-types', 'cs')).revenue?.label).toBe('Tržby');
+		expect((await wording('2000-orders', 'uk')).customer?.label).toBe('Клієнт');
 		// The tables' own, nearer.
 		expect(
 			(await wording('orders-with-nested-objects', 'sk')).name?.label
 		).toBe('Meno');
 		// An example's own, over both.
-		expect((await wording('pinned-columns', 'sk')).name?.label).toBe('Názov');
+		expect(
+			(await wording('wide-table-with-pinned-columns', 'sk')).name?.label
+		).toBe('Názov');
 		const orders = await wording('orders', 'cs');
 		expect(orders.items?.label).toBe('Počet položek');
 		expect(orders.status?.values?.paid).toBe('zaplaceno');
 		// A folder example's own aui.json, over the shared one.
 		expect(
-			(await wording('orders-and-invoices-in-three-languages', 'cs'))
-				.orderNumber?.label
+			(await wording('labels-in-three-languages', 'cs')).orderNumber?.label
 		).toBe('Objednávka');
 	});
 });

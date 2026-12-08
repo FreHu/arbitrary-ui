@@ -46,11 +46,12 @@ describe('a markdown page’s blocks, as files of their own', () => {
 });
 
 describe('words for no value, on the page about what tools get wrong', () => {
-	const [, page] = pageOf('what-tools-get-wrong')!;
+	const [, page] = pageOf('csv-values-spreadsheets-damage')!;
 	/** Returns the block's rows, the page read with `missing` as the words for no value. */
 	const rows = (missing?: string[]) => {
-		const doc = parseResponse(page, 'what-tools-get-wrong.md', { missing })
-			.value as MarkdownDoc;
+		const doc = parseResponse(page, 'csv-values-spreadsheets-damage.md', {
+			missing
+		}).value as MarkdownDoc;
 		const block = doc.blocks.find(
 			(b) => b.kind === 'data' && b.name === 'words-for-no-value'
 		);

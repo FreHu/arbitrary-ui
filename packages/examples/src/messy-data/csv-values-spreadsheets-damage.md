@@ -1,4 +1,4 @@
-# What tools get wrong
+# CSV values spreadsheets damage
 
 A CSV is text. Every value in it is written the way the program that made it meant it: a ZIP code with its leading zeroes, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
 

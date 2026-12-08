@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import wide from '@arbitrary-ui/examples/tables/wide-export.json';
+import wide from '@arbitrary-ui/examples/fixtures/wide-export.json';
 import { renderOnce, show, table } from '../table-testing';
 
 const headings = () =>

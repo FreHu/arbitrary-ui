@@ -43,7 +43,7 @@ async function showTable(page: Page, example: string, rows: number) {
 }
 
 const HUGE = ['huge-table', 100_000] as const;
-const LARGE = ['large-table', 2_000] as const;
+const LARGE = ['2000-orders', 2_000] as const;
 
 const SCENARIOS: Record<string, Scenario> = {
 	'sort-huge': {
@@ -53,7 +53,7 @@ const SCENARIOS: Record<string, Scenario> = {
 			page.locator('th button:has-text("Order Number")').first().click()
 	},
 	'open-huge': {
-		about: 'Large table shown, then Huge table opened in its place',
+		about: '2000 orders shown, then Huge table opened in its place',
 		setUp: (page) => showTable(page, ...LARGE),
 		step: (page) => showTable(page, ...HUGE)
 	},

@@ -11,12 +11,12 @@ import { parseJson } from './json';
 const N = 1_000_000;
 const QUERIES = ['4', '2026', '100064', '1830.91', 'ann', 'vienna 4', 'mar'];
 
-it.runIf(hasExample('tables/huge-table.json'))(
+it.runIf(hasExample('fixtures/huge-table.json'))(
 	'table search over a million orders',
 	{ timeout: 600_000 },
 	async () => {
 		const base = parseJson(
-			await exampleText('tables/huge-table.json')
+			await exampleText('fixtures/huge-table.json')
 		) as Record<string, unknown>[];
 		const orders = Array.from({ length: N }, (_, i) => ({
 			...base[i % base.length],

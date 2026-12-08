@@ -3,8 +3,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
-import webhooks from '@arbitrary-ui/examples/objects/webhook-deliveries.json';
-import webhooksSchema from '@arbitrary-ui/examples/objects/webhook-deliveries.schema.json?raw';
+import webhooks from '@arbitrary-ui/examples/api-responses/webhook-deliveries.json';
+import webhooksSchema from '@arbitrary-ui/examples/api-responses/webhook-deliveries.schema.json?raw';
 import Preview from './Preview.svelte';
 import './layout.css';
 

@@ -22,7 +22,7 @@ import { screenshotDir } from './lib/screenshot-dir.ts';
 
 const EXAMPLES = [
 	'Orders with options and CSS',
-	'Large table',
+	'2000 orders',
 	'Translations',
 	'User profile',
 	'Strings with content',

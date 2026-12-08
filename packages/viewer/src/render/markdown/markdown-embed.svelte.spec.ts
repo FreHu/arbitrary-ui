@@ -111,8 +111,8 @@ describe('a markdown file embedding the files beside it', () => {
 	});
 });
 
-it('shows the release check example’s files, as the web app reads them beside it', async () => {
-	const e = examples().find((x) => x.id === 'release-check-report')!;
+it('shows the embedded-files report’s files, as the web app reads them beside it', async () => {
+	const e = examples().find((x) => x.id === 'a-report-made-of-embedded-files')!;
 	const l = await loadExample(e);
 	await renderView(Preview, {
 		value: parseResponse(l.text, e.file).value,

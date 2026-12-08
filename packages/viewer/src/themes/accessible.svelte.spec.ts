@@ -149,14 +149,14 @@ describe('the color-blind-safe theme', () => {
 	/** Lists the examples that show the most kinds of text: chips, flags, differences, badges, totals. */
 	const SHOWN = [
 		'Orders with options and CSS',
-		'Orders with schema',
+		'Codes named by a schema',
 		'Price list changes',
 		'Translations',
 		'API versions',
-		'API responses with comparison rules',
+		'API responses and their noise',
 		'Problem child',
-		'Values that read themselves',
-		'More charts'
+		'How values show',
+		'Chart types'
 	];
 
 	it('meets WCAG AA in every text the examples show, light and dark', async () => {

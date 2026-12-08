@@ -1,4 +1,4 @@
-# Values that read themselves
+# How values show
 
 Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or an image. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value for what the data holds.
 

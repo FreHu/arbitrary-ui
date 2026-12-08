@@ -12,11 +12,11 @@ export default {
 	record: () =>
 		inVSCode(
 			'compare-folder',
-			{ examples: [example('comparisons/appsettings')] },
+			{ examples: [example('comparisons/config-per-environment')] },
 			async (page) => {
 				await explorerMenu(
 					page,
-					'appsettings',
+					'config-per-environment',
 					'Open Folder in Arbitrary UI'
 				);
 				const view = preview(page);

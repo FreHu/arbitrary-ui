@@ -1,0 +1,56 @@
+{
+	"cutShortByAQueryTool": [
+		{
+			"id": 946,
+			"factCount": 5,
+			"sample": "[{\"at\":\"2026-11-10T08:15:00Z\",\"by\":\"customer\",\"type\":\"request\",\"fact\":\"The customer asks for printed assembly instructions, as none were in the parcel.\",\"quote\":\"There was no man",
+			"sampleBase64": "W3siYXQiOiIyMDI2LTExLTEwVDA4OjE1OjAwWiIsImJ5IjoiY3VzdG9tZXIiLCJ0eXBlIjoicmVx⏎dWVzdCIsImZhY3QiOiJUaGUgY3VzdG9tZXIgYXNrcyBmb3IgcHJpbnRlZCBhc3NlbWJseSBpbnN0⏎cnVjdGlvbnMsIGFzIG5vbmUgd2VyZSBpbiB0aGUgcGFyY2…"
+		},
+		{
+			"id": 926,
+			"factCount": 5,
+			"sample": "[{\"at\":\"2026-11-10T08:15:00Z\",\"by\":\"customer\",\"type\":\"request\",\"fact\":\"The customer asks for printed assembly instructions, as none were in the parcel.\",\"quote\":\"There was no manual in the box at all\"},{\"at\":\"2026-11-13T09:15:00Z\",\"by\":\"operator\",\"type\":\"information\",\"fact\":\"Order #40213 totals 1,274.50 EUR, is paid by card, and includes two backordered lamps.\",\"amount\":127",
+			"sampleBase64": "W3siYXQiOiIyMDI2LTExLTEwVDA4OjE1OjAwWiIsImJ5IjoiY3VzdG9tZXIiLCJ0eXBlIjoicmVx⏎dWVzdCIsImZhY3QiOiJUaGUgY3VzdG9tZXIgYXNrcyBmb3IgcHJpbnRlZCBhc3NlbWJseSBpbnN0⏎cnVjdGlvbnMsIGFzIG5vbmUgd2VyZSBpbiB0aGUgcGFyY2…"
+		},
+		{
+			"id": 1766,
+			"factCount": 5,
+			"sample": "[{\"at\":\"2026-11-10T08:15:00Z\",\"by\":\"customer\",\"type\":\"request\",\"fact\":\"The customer asks for printed assembly instructions, as none were in the parcel.\",\"quote\":\"There was no manual in the box at all\"},{\"at\":\"2026-11-13T09:15:00Z\",\"by\":\"operator\",\"type\":\"information\",\"fact\":\"Order #40213 totals 1,274.50 EUR, is paid by card, and includes two backordered lamps.\",\"amount\":1274.5,\"currency\":\"EUR\"},",
+			"sampleBase64": "W3siYXQiOiIyMDI2LTExLTEwVDA4OjE1OjAwWiIsImJ5IjoiY3VzdG9tZXIiLCJ0eXBlIjoicmVx⏎dWVzdCIsImZhY3QiOiJUaGUgY3VzdG9tZXIgYXNrcyBmb3IgcHJpbnRlZCBhc3NlbWJseSBpbnN0⏎cnVjdGlvbnMsIGFzIG5vbmUgd2VyZSBpbiB0aGUgcGFyY2…"
+		}
+	],
+	"base64WrappedOrCut": [
+		{
+			"user": "ana.horvat",
+			"exportedBy": "PostgreSQL encode(settings, 'base64')",
+			"settings": "eyJ0aGVtZSI6ImRhcmsiLCJwYWdlU2l6ZSI6NTAsIm5vdGlmaWNhdGlvbnMiOnsiZW1haWwiOnRy\ndWUsInNtcyI6ZmFsc2V9fQ=="
+		},
+		{
+			"user": "marek.novak",
+			"exportedBy": "openssl base64 (64 a line, Windows line ends)",
+			"settings": "eyJ0aGVtZSI6ImxpZ2h0IiwicGFnZVNpemUiOjI1LCJub3RpZmljYXRpb25zIjp7\r\nImVtYWlsIjp0cnVlLCJzbXMiOmZhbHNlfX0="
+		},
+		{
+			"user": "jana.kral",
+			"exportedBy": "a query tool that clips long cells",
+			"settings": "eyJ0aGVtZSI6InN5c3RlbSIsInBhZ2VTaXpl…"
+		}
+	],
+	"imagesExportedAsText": [
+		{
+			"product": "Desk lamp",
+			"exportedAs": "PostgreSQL bytea, hex",
+			"thumbnail": "\\x89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001449444154789c63f8cfc0f01f0c8134030303030043e203fd36d358db0000000049454e44ae426082"
+		},
+		{
+			"product": "Floor lamp",
+			"exportedAs": "one character per byte (Latin-1)",
+			"thumbnail": "PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0000\u0002\u0000\u0000\u0000\u0002\b\u0006\u0000\u0000\u0000r¶\r$\u0000\u0000\u0000\u0014IDATxcøÏÀð\u001f\f4\u0003\u0003\u0003\u0003\u0000Câ\u0003ý6ÓXÛ\u0000\u0000\u0000\u0000IEND®B`"
+		},
+		{
+			"product": "Lamp shade",
+			"exportedAs": "bytes read as UTF-8 text, which loses every byte that is not",
+			"thumbnail": "�PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0000\u0002\u0000\u0000\u0000\u0002\b\u0006\u0000\u0000\u0000r�\r$\u0000\u0000\u0000\u0014IDATx�c����\u001f\f�4\u0003\u0003\u0003\u0003\u0000C�\u0003�6�X�\u0000\u0000\u0000\u0000IEND�B`�"
+		}
+	]
+}

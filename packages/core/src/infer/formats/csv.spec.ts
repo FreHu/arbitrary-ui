@@ -187,7 +187,7 @@ describe('parseDelimited', () => {
 			...(await Promise.all(
 				[
 					'tables/csv-export.csv',
-					'blocks/values-that-read-themselves/register.csv',
+					'blocks/how-values-show/register.csv',
 					'comparisons/price-list-changes/price-list.2026-09.csv'
 				].map(exampleText)
 			)),

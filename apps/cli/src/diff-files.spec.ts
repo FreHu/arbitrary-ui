@@ -9,7 +9,7 @@ import { TempFolder } from './files-testing';
 
 const EXAMPLE = join(
 	import.meta.dirname,
-	'../../../packages/examples/src/comparisons/api-responses-with-comparison-rules'
+	'../../../packages/examples/src/comparisons/api-responses-and-their-noise'
 );
 const example = (...names: string[]) => names.map((n) => join(EXAMPLE, n));
 
@@ -418,7 +418,7 @@ describe('diffFiles', () => {
 	it("compares two images' details, as the app does under them; the field naming each file is no difference", async () => {
 		const pair = join(
 			import.meta.dirname,
-			'../../../packages/images/src/examples/images/landing-page-light-and-dark'
+			'../../../packages/images/src/examples/images-and-sound/landing-page-light-and-dark'
 		);
 		const files = ['1-light.png', '2-dark.png'].map((n) => join(pair, n));
 		const patch = JSON.parse(

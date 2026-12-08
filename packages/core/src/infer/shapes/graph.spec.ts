@@ -4,7 +4,7 @@ import { edgeTable, graphOf, idsIn, PAIR_ROWS, pairedColumns } from './graph';
 
 const example = async (name: string) =>
 	JSON.parse(await exampleText(`${name}.json`));
-const flights = await example('graphs/flights');
+const flights = await example('charts-and-graphs/a-table-as-a-network');
 /** Holds comments as a search API returns them: `objectID` as text, `parent_id` a number, the first ones answering the story. */
 const thread = {
 	hits: [4107, 4110, 4113, 4116, 4119].map((id, i) => ({
@@ -18,10 +18,10 @@ const thread = {
 describe('graphs as graph tools write them', () => {
 	it.each([
 		// file, where the graph is in it, nodes, edges, placed, colored by
-		['graphs/character-network', '', 52, 99, false, 'group'],
-		['graphs/volunteer-network', '', 30, 63, false, 'club'],
-		['graphs/metro-map', 'elements', 46, 45, true, undefined],
-		['graphs/research-network', '', 360, 1400, true, undefined]
+		['charts-and-graphs/a-network', '', 52, 99, false, 'group'],
+		['fixtures/volunteer-network', '', 30, 63, false, 'club'],
+		['charts-and-graphs/metro-map', 'elements', 46, 45, true, undefined],
+		['charts-and-graphs/research-network', '', 360, 1400, true, undefined]
 	])('%s', async (file, at, nodes, edges, placed, groupBy) => {
 		const doc = await example(file);
 		const g = graphOf(at ? doc[at] : doc);

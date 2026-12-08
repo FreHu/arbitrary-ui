@@ -5,8 +5,8 @@ import { watchCopies } from '../clipboard-testing';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { render } from 'vitest-browser-svelte';
-import legacy from '@arbitrary-ui/examples/tables/orders-with-schema.json';
-import legacySchema from '@arbitrary-ui/examples/tables/orders-with-schema.schema.json?raw';
+import legacy from '@arbitrary-ui/examples/options-and-schemas/codes-named-by-a-schema.json';
+import legacySchema from '@arbitrary-ui/examples/options-and-schemas/codes-named-by-a-schema.schema.json?raw';
 import { schemaOptions } from '@arbitrary-ui/core/infer/schema/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import shopCsv from '@arbitrary-ui/examples/tables/csv-export.csv?raw';
@@ -17,13 +17,13 @@ import addedOptions from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged
 import { withAddedFields } from '@arbitrary-ui/core/infer/added-fields';
 import { KEY_COLUMN } from '@arbitrary-ui/core/infer/shape';
 import translations from '@arbitrary-ui/examples/comparisons/translations.json';
-import environments from '@arbitrary-ui/examples/comparisons/environment-config.json';
-import rated from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.json';
-import ratedOptions from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.aui.json?raw';
-import large from '@arbitrary-ui/examples/tables/large-table.json';
-import customers from '@arbitrary-ui/examples/blocks/values-that-read-themselves/empty.json';
-import pinnedUnits from '@arbitrary-ui/examples/tables/pinned-columns.json';
-import pinnedOptions from '@arbitrary-ui/examples/tables/pinned-columns.aui.json?raw';
+import environments from '@arbitrary-ui/examples/fixtures/environment-config.json';
+import rated from '@arbitrary-ui/examples/options-and-schemas/totals-across-currencies.json';
+import ratedOptions from '@arbitrary-ui/examples/options-and-schemas/totals-across-currencies.aui.json?raw';
+import large from '@arbitrary-ui/examples/tables/2000-orders.json';
+import customers from '@arbitrary-ui/examples/blocks/how-values-show/empty.json';
+import pinnedUnits from '@arbitrary-ui/examples/tables/wide-table-with-pinned-columns.json';
+import pinnedOptions from '@arbitrary-ui/examples/tables/wide-table-with-pinned-columns.aui.json?raw';
 import {
 	fromMore,
 	bodyRows,

@@ -18,7 +18,7 @@ import { t as musicT } from '@arbitrary-ui/music/i18n/index';
 import { examples, loadExample, type Example } from '@arbitrary-ui/examples';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
-import problemChild from '@arbitrary-ui/examples/messy-data/problem-child.json';
+import problemChild from '@arbitrary-ui/examples/fixtures/problem-child.json';
 import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -494,11 +494,7 @@ describe('what a reader opens', () => {
 
 	describe('in a comparison', () => {
 		renderOnce(() =>
-			showExample(
-				example('api-responses-with-comparison-rules'),
-				'light',
-				'slate'
-			)
+			showExample(example('api-responses-and-their-noise'), 'light', 'slate')
 		);
 
 		inLightAndDark(

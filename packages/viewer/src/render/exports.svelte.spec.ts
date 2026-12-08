@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import mongo from '@arbitrary-ui/examples/database-exports/mongodb-export.json';
+import mongo from '@arbitrary-ui/examples/tables/mongodb-export.json';
 import dynamo from '@arbitrary-ui/examples/blocks/more-formats/dynamodb.json';
 import firestore from '@arbitrary-ui/examples/blocks/more-formats/firestore.json';
 import { show, table } from './table-testing';

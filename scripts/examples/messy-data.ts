@@ -9,16 +9,47 @@ import { type Example } from './example.ts';
  */
 export function messyData(): Example[] {
 	const dir = 'messy-data';
+	// Each defect on its own, for specs; out of the picker (see exampleGroups).
+	const fixtures = 'fixtures';
 	return [
 		{
-			file: `${dir}/aliases-that-expand-to-billions`,
+			file: `${fixtures}/aliases-that-expand-to-billions`,
 			raw: { ext: 'yaml', text: aliasBombYaml() }
 		},
-		{ file: `${dir}/cut-short-query-results`, data: cutShortQueryResults() },
-		{ file: `${dir}/base64-from-a-database`, data: base64FromADatabase() },
 		{
-			file: `${dir}/images-damaged-in-export`,
+			file: `${fixtures}/cut-short-query-results`,
+			data: cutShortQueryResults()
+		},
+		{ file: `${fixtures}/base64-from-a-database`, data: base64FromADatabase() },
+		{
+			file: `${fixtures}/images-damaged-in-export`,
 			data: imagesDamagedInExport()
+		},
+		// What a database's export tool leaves in an encoded cell, three ways, each under its heading.
+		{
+			file: `${dir}/database-exports-gone-wrong`,
+			data: {
+				cutShortByAQueryTool: cutShortQueryResults(),
+				base64WrappedOrCut: base64FromADatabase(),
+				imagesExportedAsText: imagesDamagedInExport()
+			},
+			labels: {
+				cutShortByAQueryTool: {
+					cs: 'Zkrácené nástrojem pro dotazy',
+					sk: 'Skrátené nástrojom na dotazy',
+					uk: 'Обрізане інструментом запитів'
+				},
+				base64WrappedOrCut: {
+					cs: 'Base64 zalomené nebo zkrácené',
+					sk: 'Base64 zalomené alebo skrátené',
+					uk: 'Base64, перенесене або обрізане'
+				},
+				imagesExportedAsText: {
+					cs: 'Obrázky exportované jako text',
+					sk: 'Obrázky exportované ako text',
+					uk: 'Зображення, експортовані як текст'
+				}
+			}
 		},
 		{
 			file: `${dir}/guarded-api-response`,

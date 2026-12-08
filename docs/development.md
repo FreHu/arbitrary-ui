@@ -95,6 +95,9 @@ No test drives the system's own menu. `page.svelte.spec.ts` hands the page files
 
 The examples in the picker live in category folders of `packages/examples/src/`. Each has its aui file, CSS and schema beside it.
 
+- **A category is what you want to do with a file**: shape a table, set options, read an API response, compare, chart, open another format. Each lesson has one example; a second one that teaches it again goes.
+- **`fixtures/` never shows in the picker.** It holds files specs and scripts open by name: stress files, the 100,000-row table, and the halves of examples merged into one.
+
 Most are written by `npm run examples` (`scripts/generate-examples.ts`). Edit the script, not the files, and run it again. [packages/examples/AGENTS.md](../packages/examples/AGENTS.md) says how a file becomes an example, and how to add one.
 
 ## Deploying

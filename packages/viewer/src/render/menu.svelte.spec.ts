@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
-import contacts from '@arbitrary-ui/examples/blocks/values-that-read-themselves/rare.json';
-import jsonLines from '@arbitrary-ui/examples/logs/json-lines.log?raw';
+import contacts from '@arbitrary-ui/examples/blocks/how-values-show/rare.json';
+import jsonLines from '@arbitrary-ui/examples/logs-and-formats/json-lines.log?raw';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import apiV1 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v1.json';
 import apiV2 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v2.json';
-import environments from '@arbitrary-ui/examples/comparisons/environment-config.json';
+import environments from '@arbitrary-ui/examples/fixtures/environment-config.json';
 import {
 	listOf,
 	t,

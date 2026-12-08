@@ -52,7 +52,7 @@ describe('the order examples show in', () => {
 				'./tables/orders.json': text('[]'),
 				'./tables/zebra.json': text('[]'),
 				'./tables/apples.json': text('[]'),
-				'./graphs/flights.json': text('[]'),
+				'./charts-and-graphs/a-table-as-a-network.json': text('[]'),
 				'./misc/notes.json': text('[]')
 			}
 		},
@@ -69,7 +69,7 @@ describe('the order examples show in', () => {
 			'tables/wide',
 			'tables/apples',
 			'tables/zebra',
-			'graphs/flights',
+			'charts-and-graphs/a-table-as-a-network',
 			'misc/notes'
 		]);
 	});
@@ -79,7 +79,11 @@ describe('the order examples show in', () => {
 			ids(sortExamples([...app, ...plugin], ['tables', 'graphs'])).filter(
 				(id) => !id.startsWith('tables/')
 			)
-		).toEqual(['audio/song', 'graphs/flights', 'misc/notes']);
+		).toEqual([
+			'audio/song',
+			'charts-and-graphs/a-table-as-a-network',
+			'misc/notes'
+		]);
 	});
 
 	it('finds an example a link names by its id', () => {

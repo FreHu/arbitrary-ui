@@ -316,7 +316,7 @@ export function whatToolsGetWrong(): Example {
 		`What Excel does to them, opened and saved back:\n\n${notes(names)}`
 	];
 	const page = markdownPage([
-		`# What tools get wrong
+		`# CSV values spreadsheets damage
 
 A CSV is text. Every value in it is written the way the program that made it meant it: a ZIP code with its leading zeroes, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
 
@@ -368,7 +368,7 @@ Programs write a missing value as a word: R writes NA, SQL Server Management Stu
 		`The words are a setting: **Settings**, **Words for no value**. Add the ones your files use (a dash, \`n.a.\`) and take out any your data means as itself.`
 	]);
 	return {
-		file: 'getting-started/what-tools-get-wrong',
+		file: 'messy-data/csv-values-spreadsheets-damage',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		labels: {
@@ -614,7 +614,7 @@ A report API may send each row as an array, the first one naming the columns. Th
 		json(ROWS_WITH_HEADER, 'arrays'),
 		`## GraphQL
 
-A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and names each object's type in \`__typename\`. The page unwraps the connections into plain lists and reads \`MoneyV2\` prices as money. The **One part of a response** example shows only the products, picked out with a \`select\` option.`,
+A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and names each object's type in \`__typename\`. The page unwraps the connections into plain lists and reads \`MoneyV2\` prices as money. The **Showing one part of a response** example shows only the products, picked out with a \`select\` option.`,
 		json(graphqlShop(), 'graphql'),
 		`## Objects that refer to each other
 
@@ -626,7 +626,7 @@ A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and
 		json(pageStructuredData(), 'json-ld')
 	]);
 	return {
-		file: 'getting-started/reading-an-api-response',
+		file: 'api-responses/reading-an-api-response',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		labels: {
@@ -648,7 +648,7 @@ A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and
  */
 export function valuesTutorial(): Example {
 	const page = markdownPage([
-		`# Values that read themselves
+		`# How values show
 
 Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or an image. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value for what the data holds.
 
@@ -699,7 +699,7 @@ Two rows that look the same. In the second, the login ends in a character of no 
 		json(LOOK_ALIKES, 'look-alikes')
 	]);
 	return {
-		file: 'getting-started/values-that-read-themselves',
+		file: 'tables/how-values-show',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		auiOptions: page.auiOptions,
@@ -728,9 +728,9 @@ export function moreChartsTutorial(): Example {
 	const sold = sales(120);
 	const money = (currency: string) => ({ format: 'money', currency });
 	const page = markdownPage([
-		`# More charts
+		`# Chart types
 
-The **Charts** page shows how a chart comes from a table: group it, pick what to add up, pick how to draw it. These are the other drawings, each a block with the options that draw it. Every one of them is also a click away in the toolbar over a grouped table.
+The **Charts** page in Getting started shows how a chart comes from a table: group it, pick what to add up, pick how to draw it. These are the drawings it has, each a block with the options that draw it. Every one of them is also a click away in the toolbar over a grouped table.
 
 ## Stacked bars
 
@@ -824,7 +824,7 @@ A stock's trading days: each day's first, highest, lowest and last price as one 
 		}
 	]);
 	return {
-		file: 'getting-started/more-charts',
+		file: 'charts-and-graphs/chart-types',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		auiOptions: page.auiOptions,
@@ -874,7 +874,7 @@ DynamoDB and Firestore tag each value with its type. The page reads the values, 
 		json(firestoreDocuments(), 'firestore')
 	]);
 	return {
-		file: 'getting-started/more-formats',
+		file: 'logs-and-formats/more-formats',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks
 	};

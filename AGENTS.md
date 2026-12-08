@@ -112,7 +112,7 @@ npm test
 
 - `--project browser` + `npm test` share one Chromium: one at a time, through `node scripts/browser-lock.ts -- <command>` when other agents may run them ([docs/testing.md](docs/testing.md)).
 - VS Code UI tests + builds = for changes to what they cover, not routine checks.
-- fresh clone: run `npm run examples` once - `tables/huge-table.json` (~20 MB) isn't committed.
+- fresh clone: run `npm run examples` once - `fixtures/huge-table.json` (~20 MB) isn't committed.
 - jscpd fails on copied block `.jscpd-baseline.json` doesn't list: move copy into one shared function, don't list it.
 - ESLint's cache keeps old verdicts on files a changed type affects until they change too. `npm run check` has no cache. CI keeps the cache between pushes, but a tag push (the release's checks) lints from scratch.
 - prettier only warns in `npm run lint`: formatting changes nothing that ships. `npm run format` fixes it.

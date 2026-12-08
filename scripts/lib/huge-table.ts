@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { csv } from './text-formats.ts';
 
 /** Names the 100k-row example, written by `npm run examples` and not committed. */
-export const HUGE_TABLE = 'packages/examples/src/tables/huge-table.json';
+export const HUGE_TABLE = 'packages/examples/src/fixtures/huge-table.json';
 
 export const loadHugeOrders = () =>
 	JSON.parse(readFileSync(HUGE_TABLE, 'utf8')) as Record<string, unknown>[];

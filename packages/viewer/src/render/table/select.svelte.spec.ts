@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import responseJson from '@arbitrary-ui/examples/objects/one-part-of-a-response.json?raw';
-import responseOptions from '@arbitrary-ui/examples/objects/one-part-of-a-response.aui.json?raw';
+import responseJson from '@arbitrary-ui/examples/api-responses/showing-one-part-of-a-response.json?raw';
+import responseOptions from '@arbitrary-ui/examples/api-responses/showing-one-part-of-a-response.aui.json?raw';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { QUERY_LEVELS } from '@arbitrary-ui/core/infer/jsonpath';
 import Preview from '../Preview.svelte';

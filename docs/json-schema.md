@@ -14,7 +14,7 @@ A JSON Schema for the data is read as options. The [aui file](aui-file.md)'s opt
   - A field one form describes takes its title and format wherever it appears.
   - A field several forms describe takes what they agree on. One form's "Amount" against another's "Refunded" gives neither.
 - A `$ref` can point into another file, by its path from the schema's folder (`"defs/money.json#/$defs/amount"`). Generated and OpenAPI schemas split theirs this way. This works when the data is in an opened folder. A file outside that folder, or a URL, is left out.
-  - The **Invoices with shared schema** and **Credit notes with shared schema** examples share one file of types.
+  - The **Invoices with shared schema** and **Invoices with shared schema** examples share one file of types.
   - **API response with components** points into an OpenAPI-style definitions file.
 
 ## Where the schema comes from
@@ -24,7 +24,7 @@ A JSON Schema for the data is read as options. The [aui file](aui-file.md)'s opt
 
 A schema that isn't JSON is left out, and the note about it names the file it was read from, in every host and on the command line.
 
-The **Orders with schema** example shows a terse export made readable this way. For data without a schema, **Make from the data** in the web app's **Schema** tab writes one ([schema-inference.md](schema-inference.md)).
+The **Codes named by a schema** example shows a terse export made readable this way. For data without a schema, **Make from the data** in the web app's **Schema** tab writes one ([schema-inference.md](schema-inference.md)).
 
 ## One of several forms (`oneOf`)
 

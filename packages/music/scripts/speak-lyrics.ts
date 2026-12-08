@@ -1,5 +1,5 @@
 /**
- * Writes packages/music/src/examples/audio/spoken-lyrics.json: lyrics read aloud by Windows' own
+ * Writes packages/music/scripts/spoken-lyrics.json: lyrics read aloud by Windows' own
  * speech engine (SAPI, offline), with enhanced LRC (a time per word) taken from where the engine
  * says each word starts, so the lyrics on screen match what plays. Windows only; run it again
  * only to change the words: `node packages/music/scripts/speak-lyrics.ts`.
@@ -81,14 +81,8 @@ $words | ConvertTo-Json -Compress
 	].join('\n');
 
 	const wav = shrink(readFileSync(wavPath));
-	const out = join(
-		import.meta.dirname,
-		'..',
-		'src',
-		'examples',
-		'audio',
-		'spoken-lyrics.json'
-	);
+	// Beside this script: the songs-and-notes example is made from it (generate-examples.ts).
+	const out = join(import.meta.dirname, 'spoken-lyrics.json');
 	writeFileSync(
 		out,
 		`${JSON.stringify(

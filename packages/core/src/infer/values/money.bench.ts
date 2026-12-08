@@ -7,7 +7,7 @@ import { currencyIn } from './money';
 // grouped table's charts and totals: once per row, on the 100k-row example (`npm run examples`
 // writes it). The rows name their currency in a `currency` field; the second case pairs it by name
 // (`priceCurrency` beside `price`), as schema.org writes an Offer.
-const HUGE = 'tables/huge-table.json';
+const HUGE = 'fixtures/huge-table.json';
 
 test.skipIf(!hasExample(HUGE))(
 	'the currency of every row',

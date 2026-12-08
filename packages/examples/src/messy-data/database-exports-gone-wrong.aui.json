@@ -1,0 +1,23 @@
+{
+	"cutShortByAQueryTool": {
+		"label": {
+			"cs": "Zkrácené nástrojem pro dotazy",
+			"sk": "Skrátené nástrojom na dotazy",
+			"uk": "Обрізане інструментом запитів"
+		}
+	},
+	"base64WrappedOrCut": {
+		"label": {
+			"cs": "Base64 zalomené nebo zkrácené",
+			"sk": "Base64 zalomené alebo skrátené",
+			"uk": "Base64, перенесене або обрізане"
+		}
+	},
+	"imagesExportedAsText": {
+		"label": {
+			"cs": "Obrázky exportované jako text",
+			"sk": "Obrázky exportované ako text",
+			"uk": "Зображення, експортовані як текст"
+		}
+	}
+}

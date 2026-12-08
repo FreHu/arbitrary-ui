@@ -25,9 +25,7 @@ describe('examples', () => {
 	});
 
 	it('a folder of files is worded by its aui.json, and a file’s own aui file words its part', async () => {
-		const e = examples().find(
-			(x) => x.id === 'orders-and-invoices-in-three-languages'
-		)!;
+		const e = examples().find((x) => x.id === 'labels-in-three-languages')!;
 		const loaded = await loadExample(e);
 		expect(parseResponse(loaded.text).value).toMatchObject({
 			orders: expect.any(Array),
@@ -72,17 +70,32 @@ describe('examples', () => {
 		expect(auiOptions['$.page.total']?.label).toBe('Shipments in all');
 	});
 
-	it('list the XML ones under "XML", each read as XML by its name', async () => {
-		const group = exampleGroups().find((g) => g.category === 'xml')!;
-		expect(group.name).toBe('XML');
-		expect(group.examples.map((e) => e.name)).toEqual([
-			'RSS feed',
-			'JUnit report'
+	it('read each XML one as XML by its name, under "Logs and formats"', async () => {
+		const xml = examples().filter((e) => e.file?.endsWith('.xml'));
+		expect(xml.map((e) => [e.name, e.category])).toEqual([
+			['RSS feed', 'logs-and-formats'],
+			['JUnit report', 'logs-and-formats']
 		]);
-		for (const e of group.examples) {
+		expect(
+			exampleGroups().find((g) => g.category === 'logs-and-formats')?.name
+		).toBe('Logs and formats');
+		for (const e of xml) {
 			const loaded = await loadExample(e);
 			expect(parseResponse(loaded.text, e.file).xml, e.id).toBe(true);
 		}
+	});
+
+	it('leave the fixtures out of the picker, while a link still opens one', () => {
+		expect(exampleGroups().map((g) => g.category)).not.toContain('fixtures');
+		expect(examples().find((e) => e.id === 'huge-table')?.category).toBe(
+			'fixtures'
+		);
+		// Every other example is listed, in the order order.ts gives.
+		const unlisted = exampleGroups()
+			.flatMap((g) => g.examples)
+			.filter((e) => e.rank === undefined)
+			.map((e) => e.id);
+		expect(unlisted).toEqual([]);
 	});
 
 	it('list the markdown ones under "Markdown", each read as markdown by its name', async () => {

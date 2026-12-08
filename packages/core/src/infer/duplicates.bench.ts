@@ -6,8 +6,8 @@ import { parseJson } from './json';
 // What looking for repeated keys adds to reading JSON, on the 100k-row example (`npm run
 // examples` writes it) and the wide one. The full scan is what text that fails the colon count
 // pays: a key repeated near the end makes the huge example do so.
-const HUGE = 'tables/huge-table.json';
-const WIDE = 'tables/wide-export.json';
+const HUGE = 'fixtures/huge-table.json';
+const WIDE = 'fixtures/wide-export.json';
 
 test.skipIf(!hasExample(HUGE))(
 	'repeated keys across a large document',

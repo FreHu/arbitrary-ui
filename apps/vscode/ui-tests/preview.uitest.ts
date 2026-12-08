@@ -71,7 +71,13 @@ const openWithPreview = async (page: Page, name: string) => {
 
 describe('the preview of a data file', () => {
 	const vs = session('preview', {
-		examples: [example('tables'), example('objects'), example('markdown')]
+		examples: [
+			example('tables'),
+			example('options-and-schemas'),
+			example('api-responses'),
+			example('logs-and-formats'),
+			example('markdown')
+		]
 	});
 
 	test('the editor title button opens a preview beside the file', () =>
@@ -100,7 +106,7 @@ describe('the preview of a data file', () => {
 				"with the preview's group active, open another file: it opens beside, not over the preview"
 			);
 			await page.locator('.tab', { hasText: /^Preview|Arbitrary UI/ }).click();
-			await openFile(page, 'orders-with-schema.json');
+			await openFile(page, 'codes-named-by-a-schema.json');
 			const groups = page.locator('.editor-group-container');
 			const previewGroup = groups.filter({
 				has: page.locator('.tab', { hasText: /^Preview|Arbitrary UI/ })
@@ -108,7 +114,7 @@ describe('the preview of a data file', () => {
 			assert.equal(await groups.count(), 2);
 			assert.equal(
 				await previewGroup
-					.locator('.tab', { hasText: 'orders-with-schema.json' })
+					.locator('.tab', { hasText: 'codes-named-by-a-schema.json' })
 					.count(),
 				0
 			);
@@ -116,7 +122,7 @@ describe('the preview of a data file', () => {
 				.filter({
 					hasNot: page.locator('.tab', { hasText: /^Preview|Arbitrary UI/ })
 				})
-				.locator('.tab.active', { hasText: 'orders-with-schema.json' })
+				.locator('.tab.active', { hasText: 'codes-named-by-a-schema.json' })
 				.waitFor();
 		}));
 
@@ -212,7 +218,7 @@ describe('the preview of a data file', () => {
 	test("the top line holds the document's search, level with Show as and the display settings", () =>
 		vs.run('top-line', async ({ page, step }) => {
 			await step('a markdown file and its preview');
-			await openFile(page, 'commonmark-and-tables.md');
+			await openFile(page, 'markdown-basics.md');
 			// Markdown's editor title has VS Code's own preview button, not this one.
 			await runCommand(page, 'Open Arbitrary UI to the Side');
 			let view = preview(page);
@@ -221,7 +227,7 @@ describe('the preview of a data file', () => {
 
 			await step('a JSON file and its preview');
 			await page
-				.locator('.tab[data-resource-name="commonmark-and-tables.md"]')
+				.locator('.tab[data-resource-name="markdown-basics.md"]')
 				.click();
 			await openFile(page, 'orders.json');
 			view = preview(page);
@@ -296,10 +302,10 @@ describe('the preview of a data file', () => {
 			await previewShows(view, 'ORD-202600001');
 
 			await step(
-				'open one-part-of-a-response.json: the preview switches to it'
+				'open showing-one-part-of-a-response.json: the preview switches to it'
 			);
 			await page.locator('.editor-group-container').first().click();
-			await openFile(page, 'one-part-of-a-response.json');
+			await openFile(page, 'showing-one-part-of-a-response.json');
 			await page.waitForTimeout(1000);
 			const text = await previewText(view);
 			assert.ok(!text.includes('ORD-202600001'), 'still shows the orders');
@@ -319,10 +325,10 @@ describe('the preview of a data file', () => {
 
 	test('the Explorer opens a preview of a YAML file', () =>
 		vs.run('open-from-explorer', async ({ page, step }) => {
-			await step('expand objects in the Explorer');
+			await step('expand logs-and-formats in the Explorer');
 			await page
 				.locator('.explorer-folders-view .monaco-list-row', {
-					hasText: 'objects'
+					hasText: 'logs-and-formats'
 				})
 				.click();
 
@@ -382,8 +388,8 @@ describe('the preview of a data file', () => {
 
 	test("a JSON Schema beside the data names its columns, as the schema's titles say", () =>
 		vs.run('schema-beside', async ({ page, step }) => {
-			await step('open orders-with-schema.json and its preview');
-			await openWithPreview(page, 'orders-with-schema.json');
+			await step('open codes-named-by-a-schema.json and its preview');
+			await openWithPreview(page, 'codes-named-by-a-schema.json');
 
 			await step('terse keys (ord_no, ts) read as the schema titles them');
 			const columns = await headings(preview(page));
@@ -394,14 +400,14 @@ describe('the preview of a data file', () => {
 	// Before display-settings: page 7 of the table is page 7 at the rows per page it starts with.
 	test('the value under the cursor comes into view in the preview', () =>
 		vs.run('cursor-follow', async ({ page, step }) => {
-			await step('open large-table.json and its preview');
-			await openWithPreview(page, 'large-table.json');
+			await step('open 2000-orders.json and its preview');
+			await openWithPreview(page, '2000-orders.json');
 			const view = preview(page);
 			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
 
 			// Go to Line only scrolls there: a cursor a command moved doesn't move the preview.
 			await step('scroll the editor to order 167, on page 7 of the table');
-			await page.locator('.tab', { hasText: 'large-table.json' }).click();
+			await page.locator('.tab', { hasText: '2000-orders.json' }).click();
 			await page.keyboard.press('Control+G');
 			await page.keyboard.type('1996');
 			await page.keyboard.press('Enter');
@@ -423,8 +429,8 @@ describe('the preview of a data file', () => {
 
 	test('the display settings: rows per page holds when the preview closes and opens again', () =>
 		vs.run('display-settings', async ({ page, step }) => {
-			await step('open large-table.json and its preview');
-			await openWithPreview(page, 'large-table.json');
+			await step('open 2000-orders.json and its preview');
+			await openWithPreview(page, '2000-orders.json');
 			let view = preview(page);
 			const rows = () =>
 				view
@@ -464,7 +470,7 @@ describe('the preview of a data file', () => {
 			await previewTab.waitFor({ state: 'detached' });
 
 			await step('open it again: 10 rows a page, and 10 in the menu');
-			await page.locator('.tab', { hasText: 'large-table.json' }).click();
+			await page.locator('.tab', { hasText: '2000-orders.json' }).click();
 			await clickOpenPreview(page);
 			view = preview(page);
 			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });

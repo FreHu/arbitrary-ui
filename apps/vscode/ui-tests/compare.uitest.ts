@@ -59,8 +59,8 @@ async function drawn(view: FrameLocator, selector: string, count: number) {
 describe('comparing files, and files saved as UTF-16', () => {
 	const vs = session('compare', {
 		examples: [
-			example('comparisons/dependency-upgrade'),
-			example('comparisons/appsettings')
+			example('fixtures/dependency-upgrade'),
+			example('comparisons/config-per-environment')
 		],
 		files: {
 			'notes/draft.md': '# Plan\n\nPack on Friday.\n',
@@ -229,7 +229,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 	test('Open Folder in Arbitrary UI combines the files of a folder', () =>
 		vs.run('compare-folder', async ({ page, step }) => {
 			await step('right-click appsettings → Open Folder in Arbitrary UI');
-			await explorerMenu(page, 'appsettings', 'Open Folder in Arbitrary UI');
+			await explorerMenu(page, 'config-per-environment', 'Open Folder in Arbitrary UI');
 
 			await step('one preview, a column per file');
 			const view = preview(page);

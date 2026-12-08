@@ -8,11 +8,11 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from '../Preview.svelte';
 import flatsCsv from '@arbitrary-ui/examples/blocks/charts/flats.csv?raw';
-import watch from '@arbitrary-ui/examples/blocks/values-that-read-themselves/series.json';
-import watchOptions from '@arbitrary-ui/examples/blocks/values-that-read-themselves/series.aui.json?raw';
+import watch from '@arbitrary-ui/examples/blocks/how-values-show/series.json';
+import watchOptions from '@arbitrary-ui/examples/blocks/how-values-show/series.aui.json?raw';
 import flatsOptions from '@arbitrary-ui/examples/blocks/charts/flats.aui.json?raw';
-import ideas from '@arbitrary-ui/examples/blocks/more-charts/quadrants.json';
-import ideasOptions from '@arbitrary-ui/examples/blocks/more-charts/quadrants.aui.json?raw';
+import ideas from '@arbitrary-ui/examples/blocks/chart-types/quadrants.json';
+import ideasOptions from '@arbitrary-ui/examples/blocks/chart-types/quadrants.aui.json?raw';
 import {
 	heading,
 	auiOf,

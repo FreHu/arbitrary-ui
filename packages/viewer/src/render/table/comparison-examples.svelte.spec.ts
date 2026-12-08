@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import payOctober from '@arbitrary-ui/examples/comparisons/payroll-runs/pay.2026-10.csv?raw';
-import payNovember from '@arbitrary-ui/examples/comparisons/payroll-runs/pay.2026-11.csv?raw';
-import payrollRules from '@arbitrary-ui/examples/comparisons/payroll-runs/payroll.aui.json?raw';
-import configBefore from '@arbitrary-ui/examples/comparisons/pipeline-config-reordered/pipeline.before.yaml?raw';
-import configAfter from '@arbitrary-ui/examples/comparisons/pipeline-config-reordered/pipeline.after.yaml?raw';
+import payOctober from '@arbitrary-ui/examples/comparisons/expected-changes/pay.2026-10.csv?raw';
+import payNovember from '@arbitrary-ui/examples/comparisons/expected-changes/pay.2026-11.csv?raw';
+import payrollRules from '@arbitrary-ui/examples/comparisons/expected-changes/payroll.aui.json?raw';
+import configBefore from '@arbitrary-ui/examples/comparisons/order-does-not-count/pipeline.before.yaml?raw';
+import configAfter from '@arbitrary-ui/examples/comparisons/order-does-not-count/pipeline.after.yaml?raw';
 import { auiOf, show, text } from '../table-testing';
 
 /** Opens files together, as the app does, and shows them. */

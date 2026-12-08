@@ -97,7 +97,7 @@ A report API may send each row as an array, the first one naming the columns. Th
 
 ## GraphQL
 
-A GraphQL response wraps every list in a connection, `edges` of `node`s, and names each object's type in `__typename`. The page unwraps the connections into plain lists and reads `MoneyV2` prices as money. The **One part of a response** example shows only the products, picked out with a `select` option.
+A GraphQL response wraps every list in a connection, `edges` of `node`s, and names each object's type in `__typename`. The page unwraps the connections into plain lists and reads `MoneyV2` prices as money. The **Showing one part of a response** example shows only the products, picked out with a `select` option.
 
 ```json #graphql
 {

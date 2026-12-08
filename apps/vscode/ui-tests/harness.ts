@@ -82,7 +82,7 @@ export interface VSCode {
 	replaceText(text: string): Promise<void>;
 }
 
-/** Resolves the app's examples, by their path under packages/examples/src: `tables`, `comparisons/appsettings`. */
+/** Resolves the app's examples, by their path under packages/examples/src: `tables`, `comparisons/config-per-environment`. */
 export const example = (path: string) =>
 	join(repoRoot, 'packages', 'examples', 'src', path);
 /** Resolves Music's examples, by their path under packages/music/src/examples. */

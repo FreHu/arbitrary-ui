@@ -10,7 +10,7 @@ const git = (...args: string[]) =>
 
 describe('the huge example', () => {
 	it('is gitignored and not committed: npm run examples writes it', () => {
-		const file = 'tables/huge-table.json';
+		const file = 'fixtures/huge-table.json';
 		expect(git('check-ignore', file).trim()).toBe(file);
 		expect(git('ls-files', file)).toBe('');
 	});

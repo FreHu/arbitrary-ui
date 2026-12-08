@@ -35,7 +35,7 @@ vite.config.ts.timestamp-*
 .playwright-mcp
 
 # Written by `npm run examples`; too big for the repository
-packages/examples/src/tables/huge-table.json
+packages/examples/src/fixtures/huge-table.json
 
 # Written by `npm run build:export`: the renderer an exported page carries
 /apps/web/static/export

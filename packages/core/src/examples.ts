@@ -21,7 +21,7 @@ export interface Example {
 	rank?: number;
 	/** Names the category its own comes after, for a category the app's order doesn't list (a plugin's). */
 	categoryAfter?: string;
-	/** Holds a single-file example's file name, e.g. `flights.json`. */
+	/** Holds a single-file example's file name, e.g. `orders.json`. */
 	file?: string;
 	/** Loads a single-file example's data. */
 	load?: Loader;

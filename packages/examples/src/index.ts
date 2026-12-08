@@ -13,7 +13,7 @@ import {
 	sortExamples,
 	type Example
 } from '@arbitrary-ui/core/examples';
-import { CATEGORIES, EXAMPLES } from './order';
+import { CATEGORIES, EXAMPLES, HIDDEN_CATEGORY } from './order';
 
 export type { Example };
 
@@ -45,7 +45,7 @@ export interface LoadedExample {
  * `aui.json` applies to every example in it, the one beside this file to every example, as a folder's
  * does to the files below it: the nearest wins, an example's own aui file over both.
  * `order.ts` says in what order categories and examples show. `scripts/generate-examples.ts` writes
- * most of them; `markdown/` and `comparisons/dependency-upgrade/` are checked in as they are.
+ * most of them; `markdown/` and `fixtures/dependency-upgrade/` are checked in as they are.
  */
 // Vite requires the glob options as literals. `globs.spec.ts` holds the patterns to sidecar.ts's names.
 const files = import.meta.glob<string>(
@@ -128,7 +128,7 @@ const own: Example[] = [
 			schemas: schemaGlob,
 			folders: folderFiles,
 			folderAui: folderAuiFiles,
-			// Holds the files a markdown page embeds, in a folder beside it: `release-check-report/`.
+			// Holds the files a markdown page embeds, in a folder beside it: `a-report-made-of-embedded-files/`.
 			beside: import.meta.glob<string>('./markdown/*/*', {
 				query: '?url',
 				import: 'default'
@@ -185,19 +185,24 @@ export type ExampleGroup = {
 	examples: Example[];
 };
 
-/** Groups the examples by category, in order, each named for display: "database-exports" → "Database exports". */
+/**
+ * Groups the examples by category, in order, each named for display: "api-responses" → "API responses".
+ * Leaves out the fixtures, which a link still opens (examples).
+ */
 export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
-	examples(extra).reduce<ExampleGroup[]>((groups, e) => {
-		const last = groups.at(-1);
-		if (last?.category === e.category) last.examples.push(e);
-		else
-			groups.push({
-				category: e.category,
-				name: displayName(e.category),
-				examples: [e]
-			});
-		return groups;
-	}, []);
+	examples(extra)
+		.filter((e) => e.category !== HIDDEN_CATEGORY)
+		.reduce<ExampleGroup[]>((groups, e) => {
+			const last = groups.at(-1);
+			if (last?.category === e.category) last.examples.push(e);
+			else
+				groups.push({
+					category: e.category,
+					name: displayName(e.category),
+					examples: [e]
+				});
+			return groups;
+		}, []);
 
 /**
  * Reads an example file from its bytes as an opened file is read (a workbook through its plugin): the

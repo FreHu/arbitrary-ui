@@ -17,7 +17,7 @@ export default {
 			{ examples: [example('tables')] },
 			async (page) => {
 				await runCommand(page, 'View: Close Primary Side Bar');
-				await openFile(page, 'large-table.json');
+				await openFile(page, '2000-orders.json');
 				await clickOpenPreview(page);
 				const view = preview(page);
 				await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
@@ -25,7 +25,7 @@ export default {
 				const before = await still(page);
 
 				// Go to Line only scrolls there; the click puts the cursor on the value.
-				await page.locator('.tab', { hasText: 'large-table.json' }).click();
+				await page.locator('.tab', { hasText: '2000-orders.json' }).click();
 				await page.keyboard.press('Control+G');
 				await page.keyboard.type('1996');
 				await page.keyboard.press('Enter');

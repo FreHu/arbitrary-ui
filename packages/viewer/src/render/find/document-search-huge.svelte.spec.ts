@@ -3,7 +3,7 @@
 // for. Prints the times; CPU at full speed (CDP's
 // throttling slows the page and not its workers). Skipped without `npm run examples`.
 import { expect, it } from 'vitest';
-import hugeUrl from '@arbitrary-ui/examples/tables/huge-table.json?url';
+import hugeUrl from '@arbitrary-ui/examples/fixtures/huge-table.json?url';
 import { KEEP, ValueSearch } from './value-search.svelte';
 
 it('shows the first hits of a search over 1.1 million items within a second', async (ctx) => {

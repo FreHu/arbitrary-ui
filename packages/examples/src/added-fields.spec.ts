@@ -65,7 +65,7 @@ describe('a copy with the added fields, of the examples', () => {
 
 	it('orders in several currencies: the amount converted to euros', async () => {
 		const { name, text, auiOptions } = await example(
-			'orders-with-exchange-rates'
+			'totals-across-currencies'
 		);
 		const before = JSON.parse(text) as Rec[];
 		const after = JSON.parse(
