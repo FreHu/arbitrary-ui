@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { medianMs } from '../../examples-testing';
 import type { Row } from '../shape';
 import { applyFilters, type ColumnFilter } from '../filters';
 import type { ValueText } from '../table';
@@ -62,14 +63,7 @@ test(
 		);
 		expect(results).toBeTruthy();
 		// Medians of plain timed runs, printed: what the comparison above measures, readable in the log.
-		const median = (run: () => unknown) => {
-			const times = Array.from({ length: 21 }, () => {
-				const t0 = performance.now();
-				run();
-				return performance.now() - t0;
-			}).sort((a, b) => a - b);
-			return times[10].toFixed(1);
-		};
+		const median = (run: () => unknown) => medianMs(run, 21).toFixed(1);
 		console.log(
 			`range: filter ${median(() => applyFilters(rows, range))} ms, formula ${median(() => keepRows(rows, rangeFormula))} ms; values: filter ${median(() => applyFilters(rows, values))} ms, formula ${median(() => keepRows(rows, valuesFormula))} ms`
 		);

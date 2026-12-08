@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { exampleText, hasExample } from '../../examples-testing';
+import { exampleText, hasExample, medianMs } from '../../examples-testing';
 import { parseJson } from '../json';
 import { currencyIn } from './money';
 
@@ -36,14 +36,7 @@ test.skipIf(!hasExample(HUGE))(
 		);
 		expect(results).toBeTruthy();
 		// Medians of plain timed runs, printed: what the comparison above measures, readable in the log.
-		const median = (run: () => unknown) => {
-			const times = Array.from({ length: 21 }, () => {
-				const t0 = performance.now();
-				run();
-				return performance.now() - t0;
-			}).sort((a, b) => a - b);
-			return times[10].toFixed(1);
-		};
+		const median = (run: () => unknown) => medianMs(run, 21).toFixed(1);
 		console.log(
 			`100k rows: amount beside currency ${median(beside)} ms, price beside priceCurrency ${median(byName)} ms`
 		);
