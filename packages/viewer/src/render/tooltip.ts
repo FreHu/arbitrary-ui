@@ -1,4 +1,5 @@
 import { onEscape } from './floating';
+import { focusedQuietly } from './quiet-focus';
 import { shadowOf } from './shadow';
 
 /** Sets how long a pointer rests on an element, and the page rests from scrolling, before its tooltip shows. */
@@ -228,7 +229,7 @@ export function tooltip(
 	// or select does count (Chrome shows its ring), so it opens above, clear of its list.
 	function onfocusin(e: FocusEvent) {
 		const t = e.target as Element;
-		if (t.matches(':focus-visible')) show();
+		if (!focusedQuietly(t) && t.matches(':focus-visible')) show();
 	}
 	function onfocusout(e: FocusEvent) {
 		const to = e.relatedTarget as Node | null;

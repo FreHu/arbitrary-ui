@@ -1,6 +1,7 @@
 import { tick } from 'svelte';
 import { inBackground } from './in-background';
 import { focusLost, keyboardAt } from './shadow';
+import { focusQuietly } from './quiet-focus';
 
 /** Returns a keydown listener that calls `f` on Esc. */
 export const onEscape = (f: () => void) => (e: KeyboardEvent) => {
@@ -63,12 +64,13 @@ export function floating(
 		const fromKeyboard =
 			lastInputWasKey() && !!opener?.matches(':focus-visible');
 		inBackground(
-			tick().then(() =>
-				(o.focusOnlyFromKeyboard && !fromKeyboard
-					? node
-					: node.querySelector<HTMLElement>(selector)
-				)?.focus()
-			)
+			tick().then(() => {
+				const to =
+					o.focusOnlyFromKeyboard && !fromKeyboard
+						? node
+						: node.querySelector<HTMLElement>(selector);
+				if (to) focusQuietly(to);
+			})
 		);
 	}
 	// The visual viewport: what is on screen, even when the page is zoomed or wider than it.
@@ -115,7 +117,7 @@ export function floating(
 			node.removeEventListener('keydown', escape);
 			// Only when focus was in the popup or lost with it: a click elsewhere keeps its own.
 			if (opener?.isConnected && focusLost(opener, node))
-				opener.focus({ preventScroll: true });
+				focusQuietly(opener, { preventScroll: true });
 		}
 	};
 }

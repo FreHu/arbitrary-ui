@@ -147,6 +147,17 @@ describe('a table from the keyboard', () => {
 			await menuByKeyboard();
 			// The cell's menu: it filters by the cell's value.
 			expect(menu()!.textContent).toContain(t('menu.filterOnly'));
+			// The item the menu focused as it opened shows no tooltip; a key moving back to it does.
+			const first = focused();
+			const tipShown = () =>
+				[...document.querySelectorAll('.au-tooltip')].some((tip) =>
+					tip.checkVisibility()
+				);
+			expect(first?.getAttribute('aria-description')).toBeTruthy();
+			expect(tipShown()).toBe(false);
+			await userEvent.keyboard('{ArrowDown}{ArrowUp}');
+			expect(focused()).toBe(first);
+			await expect.poll(tipShown).toBe(true);
 			await escapeMenuTo(grid);
 		});
 
