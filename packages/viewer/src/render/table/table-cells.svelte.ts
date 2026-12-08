@@ -32,7 +32,7 @@ import {
 } from '../context';
 import type { PinOffsets } from './pins.svelte';
 import type { RowView } from './row-view.svelte';
-import { cellLayout, LONG_TEXT } from './table-view';
+import { cellLayout, LONG_TEXT, treeIndent } from './table-view';
 import { branchNames, openBranch } from '../variants';
 
 /** Describes what a table hands its cells: its parts, and the props that mark or place a cell. */
@@ -326,9 +326,7 @@ export class TableCells {
 			scaled: !!cm.scaleOf(c) && pos !== undefined,
 			layout: cellLayout(cm.numeric[i], v),
 			treeIndent:
-				c === rv.treeColumn
-					? `${0.75 + line.depth * 1.25 + 1.125}rem`
-					: undefined,
+				c === rv.treeColumn ? treeIndent(line.depth, 1.125) : undefined,
 			shown:
 				c === rv.treeColumn
 					? { text: line.label.join(' › '), title: undefined }

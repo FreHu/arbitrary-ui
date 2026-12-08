@@ -34,6 +34,13 @@ export interface Strip {
 
 // The classes are in controls.css.
 /** Styles the table's toolbar and pager buttons; paper has nothing to press. */
+/**
+ * Indents a tree's line at `depth`, `extra` rem further (a leaf's name, past its group's toggle): a
+ * step per level, `--tree-step` where a host sets it (the web app's Files, tighter), else 1.25rem.
+ */
+export const treeIndent = (depth: number, extra = 0) =>
+	`calc(${0.75 + extra}rem + ${depth} * var(--tree-step, 1.25rem))`;
+
 export const BUTTON = 'tool-button';
 
 /** Styles a button led by an icon, as tall as the others. */

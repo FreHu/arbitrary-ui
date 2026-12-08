@@ -112,6 +112,7 @@
 	import {
 		PIN_INDEX,
 		PIN_SELECT,
+		treeIndent,
 		type Strip,
 		type TableMode,
 		type Total
@@ -1307,7 +1308,7 @@
 										<td
 											colspan={span}
 											class="group-cell"
-											style:padding-left="{0.75 + line.depth * 1.25}rem"
+											style:padding-left={treeIndent(line.depth)}
 										>
 											{@render groupToggle(line)}
 										</td>
@@ -1430,7 +1431,7 @@
 	<!-- Sticks at its indent, so scrolling sideways keeps the section named. -->
 	<button
 		class="group-toggle"
-		style:left="{0.75 + line.depth * 1.25}rem"
+		style:left={treeIndent(line.depth)}
 		aria-expanded={empty ? undefined : open}
 		onclick={() => {
 			if (!empty) toggleGroup(line);
@@ -1487,7 +1488,7 @@
 				class="group-cell group-name"
 				class:pinned={!!pinStart(c)}
 				style:left={pinStart(c)}
-				style:padding-left="{0.75 + line.depth * 1.25}rem"
+				style:padding-left={treeIndent(line.depth)}
 			>
 				{@render groupToggle(line)}
 			</td>
@@ -1881,7 +1882,7 @@
 				<td
 					colspan={span}
 					style:padding-left={rv.treeOn
-						? `${0.75 + line.depth * 1.25 + 1.125}rem`
+						? treeIndent(line.depth, 1.125)
 						: undefined}
 					oncontextmenu={(e) => {
 						// A table inside the detail has opened its own menu.

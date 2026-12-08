@@ -166,8 +166,10 @@
 		}
 		/* A folder's table is the pane's whole content: edge to edge, no frame of its own, the room going
 		   to the files. Only its toolbar keeps a little, so its buttons don't touch the edge. */
-		/* The scroll box's own padding is the page's to drop (+page.svelte, `.listing`). */
+		/* The scroll box's own padding is the page's to drop (+page.svelte, `.listing`). A folder's
+		   tree steps in less than a data tree: its lines are short names, the room is narrow. */
 		.preview-scroll.listing {
+			--tree-step: 0.75rem;
 			/* As wide as the pane, its scrollbar at the pane's edge, not where its names end. */
 			:global(.au-table-block .sized-to-table),
 			:global(.au-table-block .au-table) {

@@ -15,7 +15,9 @@
 </script>
 
 <div class="panel-strip">
-	<span class="caps-title">{controls.name}</span>
+	<!-- A panel with tools of its own (Files) is plain from them: its name would only take their room.
+	     Its pane keeps the name for screen readers. -->
+	{#if !tools}<span class="caps-title">{controls.name}</span>{/if}
 	{#if tools}<div class="tools">{@render tools()}</div>{/if}
 	<PanelControls {...controls} />
 </div>

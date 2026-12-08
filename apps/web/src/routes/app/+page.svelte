@@ -2558,8 +2558,11 @@
 		}
 		/* A folder's table in Files runs edge to edge (FilesPane pads its toolbar alone); the home
 		   page's tiles keep the padding above. */
+		/* Its table scrolls itself, filling the pane: the pane around it doesn't, or two scrollbars
+		   would stand side by side. */
 		.pane :global(.preview-scroll.listing) {
 			padding: 0;
+			overflow: hidden;
 		}
 		.pane :global(.preview-scroll.listing .preview-fill) {
 			min-height: 100%;
