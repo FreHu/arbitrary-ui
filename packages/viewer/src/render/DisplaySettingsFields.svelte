@@ -5,6 +5,7 @@
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { DATA_LOCALES, UI_LANGUAGES } from '../locales';
 	import {
+		DEFAULT_THEME,
 		PAGE_SIZE_CHOICES,
 		SAMPLE_SIZE_CHOICES,
 		type DisplaySettings,
@@ -85,8 +86,15 @@
 			{#if offered('theme')}
 				<label class="field small-label">
 					{t('app.theme')}
+					<!-- A folder's theme whose folder isn't open shows as Slate, which the page draws, and stays kept. -->
 					<select
-						bind:value={settings.theme}
+						bind:value={
+							() =>
+								settings.themes.some((th) => th.id === settings.theme)
+									? settings.theme
+									: DEFAULT_THEME,
+							(v) => (settings.theme = v)
+						}
 						class="form-control"
 					>
 						<!-- Grouped only when the reader has themes of their own: built in says nothing alone. -->

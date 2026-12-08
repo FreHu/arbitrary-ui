@@ -71,6 +71,15 @@ describe('display settings kept by the host', () => {
 		expect(sampleSize()).toBe(5000);
 	});
 
+	it('start on Slate from a theme no host offers, such as light or dark kept under the theme key, and keep a folder’s own', () => {
+		const { store, values } = hostStore({ 'arbitrary-ui:theme': 'system' });
+		const settings = new DisplaySettings(store);
+		expect(settings.theme).toBe('builtin:slate');
+		values['arbitrary-ui:theme'] = 'folder:abc:themes/mine.theme.css';
+		settings.load();
+		expect(settings.theme).toBe('folder:abc:themes/mine.theme.css');
+	});
+
 	it('keep the words for a missing value as typed: the usual ones until changed', () => {
 		const { store, values } = hostStore();
 		const settings = new DisplaySettings(store);

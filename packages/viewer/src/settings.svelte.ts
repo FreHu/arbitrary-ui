@@ -194,7 +194,13 @@ export class DisplaySettings {
 			COLOR_SCHEME_CHOICES,
 			'system'
 		);
-		this.theme = read(STORE.theme) || DEFAULT_THEME;
+		// Keeps only a theme's id: a built-in one, or a folder's own (offered once that folder opens).
+		// Anything else, such as light or dark kept under this key before it named the theme, starts Slate.
+		const theme = read(STORE.theme) ?? '';
+		this.theme =
+			builtInThemes.some((t) => t.id === theme) || theme.startsWith('folder:')
+				? theme
+				: DEFAULT_THEME;
 		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
 		this.textSize = oneOf(read(STORE.textSize), TEXT_SIZES, 'default');
 		this.pickedLanguage = read(STORE.pickedLanguage) ?? '';
