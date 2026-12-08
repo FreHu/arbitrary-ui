@@ -2556,5 +2556,15 @@
 		.pane :global(.preview-scroll .preview-fill:has(> .corner-tools)) {
 			padding-right: 2rem;
 		}
+		/* A folder's table in Files runs edge to edge (FilesPane pads its toolbar alone); the home
+		   page's tiles keep the padding above. */
+		.pane :global(.preview-scroll.listing) {
+			padding: 0;
+		}
+		.pane :global(.preview-scroll.listing .preview-fill) {
+			min-height: 100%;
+			margin: 0;
+			padding: 0;
+		}
 	}
 </style>

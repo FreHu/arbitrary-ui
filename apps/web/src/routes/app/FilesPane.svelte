@@ -103,6 +103,7 @@
 <div
 	class="preview-scroll"
 	class:home={onShow?.id === HOME_FOLDER}
+	class:listing={!!onShow && onShow.id !== HOME_FOLDER}
 	{onkeydown}
 >
 	{#if listing && onShow}
@@ -163,10 +164,23 @@
 			text-align: center;
 			color: var(--color-muted);
 		}
-		/* A folder's table is the pane's whole content: no frame of its own. The room goes to the files. */
-		.preview-scroll :global(.au-table-block .au-table-box) {
-			border: 0;
-			border-radius: 0;
+		/* A folder's table is the pane's whole content: edge to edge, no frame of its own, the room going
+		   to the files. Only its toolbar keeps a little, so its buttons don't touch the edge. */
+		/* The scroll box's own padding is the page's to drop (+page.svelte, `.listing`). */
+		.preview-scroll.listing {
+			/* As wide as the pane, its scrollbar at the pane's edge, not where its names end. */
+			:global(.au-table-block .sized-to-table),
+			:global(.au-table-block .au-table) {
+				width: 100%;
+				max-width: none;
+			}
+			:global(.au-table-block .au-table-box) {
+				border: 0;
+				border-radius: 0;
+			}
+			:global(.au-table-block .au-table-toolbar) {
+				padding: 0.375rem 0.5rem;
+			}
 		}
 		/* The folder's path, over its table while the top bar names the document beside it. */
 		.files-path {
