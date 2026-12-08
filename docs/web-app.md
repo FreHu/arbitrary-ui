@@ -37,7 +37,7 @@ The button beside the search at the bottom fills the window with the pane you la
 
 **F6** moves the keyboard to the page, the panel, then the search at the bottom, and **Shift+F6** back. Each gets it back where you left it.
 
-**?** lists the keys, those of the place you are in first. **List the keys** in the settings, or the keyboard icon at the foot of the rail, opens the same list.
+**?**, or the keyboard icon at the foot of the rail, lists the keys, those of the place you are in first. The settings are the icon above it.
 
 **Alt+R** gives the keyboard to the line beside the panel. The arrow keys along it resize the panel. The arrows across it move the panel to that side, so Right, Down, Left and Up take it round the window.
 
@@ -120,7 +120,7 @@ Tabs beside the data's editor hold its aui file, CSS and schema, each tab named 
 - **The aui file** holds the data's options, labels among them. **Reference** beside it opens the options reference. Pasted data's tab is `aui.json`.
 - **An empty Schema tab** makes one from the data.
 - **Save view** keeps what you set by clicking, such as sort and filters.
-- **The Settings page** opens from the home page or the sliders button at the top. It chooses the theme, fonts, text size, language, number formats and the words that mean no value in a table (`NULL`, `NA`).
+- **The Settings page** opens from the home page or the sliders icon at the foot of the rail. It chooses the theme, fonts, text size, language, number formats and the words that mean no value in a table (`NULL`, `NA`).
 
 ## Export
 

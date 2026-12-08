@@ -128,91 +128,100 @@
 				</label>
 			{/if}
 		</div>
-		{#if offered('fonts')}
+		<!-- The fonts, then their size, on one line. -->
+		<div class="pair">
+			{#if offered('fonts')}
+				<label
+					class="field small-label"
+					use:tooltip={t('app.fontsTitle')}
+				>
+					{t('app.fonts')}
+					<select
+						bind:value={settings.fonts}
+						class="form-control"
+					>
+						<option value="app">{t('app.fontsApp')}</option>
+						<option value="system">{t('app.fontsSystem')}</option>
+					</select>
+				</label>
+			{/if}
 			<label
 				class="field small-label"
-				use:tooltip={t('app.fontsTitle')}
+				use:tooltip={t('app.textSizeTitle')}
 			>
-				{t('app.fonts')}
+				{t('app.textSize')}
 				<select
-					bind:value={settings.fonts}
+					bind:value={settings.textSize}
 					class="form-control"
 				>
-					<option value="app">{t('app.fontsApp')}</option>
-					<option value="system">{t('app.fontsSystem')}</option>
+					<option value="small">{t('app.textSizeSmall')}</option>
+					<option value="default">{t('app.textSizeDefault')}</option>
+					<option value="large">{t('app.textSizeLarge')}</option>
+					<option value="larger">{t('app.textSizeLarger')}</option>
 				</select>
 			</label>
-		{/if}
-		<label
-			class="field small-label"
-			use:tooltip={t('app.textSizeTitle')}
-		>
-			{t('app.textSize')}
-			<select
-				bind:value={settings.textSize}
-				class="form-control"
-			>
-				<option value="small">{t('app.textSizeSmall')}</option>
-				<option value="default">{t('app.textSizeDefault')}</option>
-				<option value="large">{t('app.textSizeLarge')}</option>
-				<option value="larger">{t('app.textSizeLarger')}</option>
-			</select>
-		</label>
+		</div>
 	</fieldset>
 
 	<fieldset class="section">
 		<legend class="section-title caps-title">
 			{t('settings.sectionLanguage')}
 		</legend>
-		{#if offered('language')}
+		<!-- The UI's language, then the data's number and date format, on one line. -->
+		<div class="pair">
+			{#if offered('language')}
+				<label class="field small-label">
+					{t('settings.language')}
+					<select
+						bind:value={settings.pickedLanguage}
+						class="form-control"
+					>
+						<option value="">{t('settings.browserLanguage')}</option>
+						{#each languages as id (id)}<option value={id}>
+								{endonym(id)}
+							</option>{/each}
+					</select>
+				</label>
+			{/if}
 			<label class="field small-label">
-				{t('settings.language')}
+				{t('settings.dataFormat')}
 				<select
-					bind:value={settings.pickedLanguage}
+					bind:value={settings.pickedLocale}
 					class="form-control"
 				>
-					<option value="">{t('settings.browserLanguage')}</option>
-					{#each languages as id (id)}<option value={id}>
+					<option value="">{t('settings.formatsAsLanguage')}</option>
+					{#each locales as id (id)}<option value={id}>
 							{endonym(id)}
 						</option>{/each}
 				</select>
 			</label>
-		{/if}
-		<label class="field small-label">
-			{t('settings.dataFormat')}
-			<select
-				bind:value={settings.pickedLocale}
-				class="form-control"
+		</div>
+		<!-- How dates read: their time zone, then exact or relative, on one line. -->
+		<div class="pair">
+			<label class="field small-label">
+				{t('app.timeZone')}
+				<select
+					bind:value={settings.timeZone}
+					class="form-control"
+				>
+					<option value="">{t('app.localTime')}</option>
+					<option value="UTC">UTC</option>
+				</select>
+			</label>
+			<label
+				class="field small-label"
+				use:tooltip={t('app.dateStyleTitle')}
 			>
-				<option value="">{t('settings.formatsAsLanguage')}</option>
-				{#each locales as id (id)}<option value={id}>
-						{endonym(id)}
-					</option>{/each}
-			</select>
-		</label>
-		<label class="field small-label">
-			{t('app.timeZone')}
-			<select
-				bind:value={settings.timeZone}
-				class="form-control"
-			>
-				<option value="">{t('app.localTime')}</option>
-				<option value="UTC">UTC</option>
-			</select>
-		</label>
-		<label
-			class="field small-label"
-			use:tooltip={t('app.dateStyleTitle')}
-		>
-			{t('app.dateStyle')}
-			<select
-				bind:value={settings.dates}
-				class="form-control"
-			>
-				<option value="absolute">{t('app.exactDates')}</option>
-				<option value="relative">{t('app.relativeDates')}</option>
-			</select>
-		</label>
+				{t('app.dateStyle')}
+				<select
+					bind:value={settings.dates}
+					class="form-control"
+				>
+					<option value="absolute">{t('app.exactDates')}</option>
+					<option value="relative">{t('app.relativeDates')}</option>
+				</select>
+			</label>
+		</div>
 	</fieldset>
 
 	<fieldset class="section">
@@ -245,20 +254,37 @@
 				autocomplete="off"
 			/>
 		</label>
-		<label
-			class="field small-label"
-			use:tooltip={t('settings.pageSizeTitle')}
-		>
-			{t('settings.pageSize')}
-			<select
-				bind:value={settings.pageSize}
-				class="form-control"
+		<!-- Paging: how many items a page holds, then where its controls go, on one line. -->
+		<div class="pair">
+			<label
+				class="field small-label"
+				use:tooltip={t('settings.pageSizeTitle')}
 			>
-				{#each PAGE_SIZE_CHOICES as size (size)}<option value={size}>
-						{size === 'auto' ? t('settings.pageSizeAuto') : size}
-					</option>{/each}
-			</select>
-		</label>
+				{t('settings.pageSize')}
+				<select
+					bind:value={settings.pageSize}
+					class="form-control"
+				>
+					{#each PAGE_SIZE_CHOICES as size (size)}<option value={size}>
+							{size === 'auto' ? t('settings.pageSizeAuto') : size}
+						</option>{/each}
+				</select>
+			</label>
+			<label
+				class="field small-label"
+				use:tooltip={t('settings.pagerTitle')}
+			>
+				{t('settings.pager')}
+				<select
+					bind:value={settings.pager}
+					class="form-control"
+				>
+					<option value="both">{t('settings.pagerBoth')}</option>
+					<option value="top">{t('settings.pagerTop')}</option>
+					<option value="bottom">{t('settings.pagerBottom')}</option>
+				</select>
+			</label>
+		</div>
 		<label
 			class="field small-label"
 			use:tooltip={t('settings.sampleSizeTitle')}
@@ -271,20 +297,6 @@
 				{#each SAMPLE_SIZE_CHOICES as size (size)}<option value={size}>
 						{formatCount(Number(size), settings.language)}
 					</option>{/each}
-			</select>
-		</label>
-		<label
-			class="field small-label"
-			use:tooltip={t('settings.pagerTitle')}
-		>
-			{t('settings.pager')}
-			<select
-				bind:value={settings.pager}
-				class="form-control"
-			>
-				<option value="both">{t('settings.pagerBoth')}</option>
-				<option value="top">{t('settings.pagerTop')}</option>
-				<option value="bottom">{t('settings.pagerBottom')}</option>
 			</select>
 		</label>
 		{#if savesView}
@@ -356,10 +368,11 @@
 			}
 		}
 		/* Two fields side by side, each half; one alone takes the line. */
+		/* Two related picks side by side where there is room for both (a settings page), one above the
+		   other where there isn't (VS Code's popup). */
 		.pair {
 			display: grid;
-			grid-auto-flow: column;
-			grid-auto-columns: minmax(0, 1fr);
+			grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 			gap: 0.75rem;
 			&:empty {
 				display: none;

@@ -3055,6 +3055,3 @@ keys:
   structureFollow: 'Follow a field to the box it leads to, and back'
   structureOpen: 'Open or close what the field holds'
   structureShow: 'Show its first value in the preview'
-  settingsHeading: 'Keyboard keys'
-  settingsHint: 'Press ? anywhere outside a field to list the keys for where you are.'
-  settingsButton: 'List the keys'

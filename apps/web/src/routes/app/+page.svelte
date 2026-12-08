@@ -131,7 +131,6 @@
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import SettingsPage from './SettingsPage.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
 	import DocumentStructure from '@arbitrary-ui/viewer/render/diagram/DocumentStructure.svelte';
@@ -2080,20 +2079,6 @@
 			}}
 		/>
 		<div class="tools">
-			<!-- Opens the settings page, as the home page's Settings tile does. -->
-			<button
-				class="form-control header-button settings-button"
-				aria-pressed={folders.settingsOpen}
-				aria-label={t('settings.title')}
-				use:tooltip={t('app.displaySettingsTitle')}
-				onclick={() =>
-					folders.settingsOpen ? folders.showHome() : folders.showSettings()}
-			>
-				<IconSlidersHorizontal
-					class="icon"
-					aria-hidden="true"
-				/>
-			</button>
 			<ExportMenu
 				can={{ fields: exporting.canFields, schema: exporting.canSchema }}
 				disabled={!parsed.hasValue || exporting.busy}
@@ -2120,6 +2105,9 @@
 				open={railOpen}
 				ontoggle={togglePanelKind}
 				onkeys={() => (keysHere = appPlaceOf(document.activeElement))}
+				settingsOpen={folders.settingsOpen}
+				onsettings={() =>
+					folders.settingsOpen ? folders.showHome() : folders.showSettings()}
 			/>
 		{/if}
 		{#if folders.settingsOpen}
@@ -2127,7 +2115,6 @@
 				{display}
 				addedLanguages={Object.keys(ws.catalogs)}
 				{license}
-				onkeys={() => (keysHere = 'app')}
 			/>
 		{/if}
 		<main
@@ -2378,18 +2365,7 @@
 				gap: 0.5rem;
 			}
 		}
-		/* The settings, Export and its choices: drawn as the pane selects, in medium weight. */
-		.settings-button {
-			display: inline-flex;
-			align-items: center;
-			& :global(.icon) {
-				width: 0.875rem;
-				height: 0.875rem;
-			}
-			&[aria-pressed='true'] {
-				background-color: var(--color-subtle);
-			}
-		}
+		/* Export and its choices: in medium weight. */
 		.tools :global(.header-button) {
 			font-weight: 500;
 			@media (hover: hover) {

@@ -704,9 +704,6 @@ export interface MessageArgs {
 	'keys.rename': never;
 	'keys.save': never;
 	'keys.search': never;
-	'keys.settingsButton': never;
-	'keys.settingsHeading': never;
-	'keys.settingsHint': never;
 	'keys.showInText': never;
 	'keys.space': never;
 	'keys.splitter': never;

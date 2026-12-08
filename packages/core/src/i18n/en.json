@@ -1266,8 +1266,5 @@
 	"keys.structureMove": "Move through a box",
 	"keys.structureFollow": "Follow a field to the box it leads to, and back",
 	"keys.structureOpen": "Open or close what the field holds",
-	"keys.structureShow": "Show its first value in the preview",
-	"keys.settingsHeading": "Keyboard keys",
-	"keys.settingsHint": "Press ? anywhere outside a field to list the keys for where you are.",
-	"keys.settingsButton": "List the keys"
+	"keys.structureShow": "Show its first value in the preview"
 }

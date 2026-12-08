@@ -6,6 +6,7 @@
 	import IconListTree from '~icons/lucide/list-tree';
 	import IconFileText from '~icons/lucide/file-text';
 	import IconKeyboard from '~icons/lucide/keyboard';
+	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
@@ -16,7 +17,9 @@
 		kinds,
 		open,
 		ontoggle,
-		onkeys
+		onkeys,
+		settingsOpen,
+		onsettings
 	}: {
 		/** Lists the panels to offer, in order: the preview only beside the structure. */
 		kinds: PanelKind[];
@@ -25,6 +28,10 @@
 		ontoggle: (kind: PanelKind) => void;
 		/** Opens the list of keys, as `?` does. */
 		onkeys: () => void;
+		/** Says the settings page shows: its button is lit. */
+		settingsOpen: boolean;
+		/** Opens the settings page, or closes it where it shows. */
+		onsettings: () => void;
 	} = $props();
 
 	const LABEL: Record<PanelKind, PlainKey> = {
@@ -60,8 +67,18 @@
 			<Icon aria-hidden="true" />
 		</button>
 	{/each}
+	<!-- At the foot of the rail: the settings, then the list of keys. -->
 	<button
-		class="toggle keys"
+		class="toggle settings"
+		aria-pressed={settingsOpen}
+		aria-label={t('settings.title')}
+		use:tooltip={t('app.displaySettingsTitle')}
+		onclick={onsettings}
+	>
+		<IconSlidersHorizontal aria-hidden="true" />
+	</button>
+	<button
+		class="toggle"
 		aria-label={t('keys.title')}
 		use:tooltip={t('keys.title')}
 		onclick={onkeys}
@@ -135,7 +152,8 @@
 				}
 			}
 		}
-		.keys {
+		/* The settings and the keys sit at the foot, apart from the panels. */
+		.settings {
 			margin-top: auto;
 			@media (width < 48rem) {
 				margin-top: 0;
