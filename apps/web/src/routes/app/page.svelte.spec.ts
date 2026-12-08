@@ -181,6 +181,33 @@ describe('the splitter from the keyboard', () => {
 	});
 });
 
+describe('the panes from the keyboard', { timeout: 60_000 }, () => {
+	/** Names the pane that has the keyboard, by its label. */
+	const focusedPane = () =>
+		document.activeElement
+			?.closest('.main > .pane')
+			?.getAttribute('aria-label');
+
+	it('Tab takes them in the order they show, Files on the left before the preview on the right', async () => {
+		await openApp({
+			example: 'orders',
+			layout: 'side',
+			panes: 'files,preview'
+		});
+		await expect
+			.poll(() => document.querySelector('.files-pane table'))
+			.toBeTruthy();
+		// Files comes after the preview in the markup; the page still tabs into it first.
+		const header = [...document.querySelectorAll<HTMLElement>('header select')];
+		header.at(-1)!.focus();
+		await userEvent.keyboard('{Tab}');
+		expect(focusedPane()).toBe(t('app.paneFiles'));
+		document.querySelector<HTMLElement>('[role=separator]')!.focus();
+		await userEvent.keyboard('{Tab}');
+		expect(focusedPane()).toBe(t('app.preview'));
+	});
+});
+
 describe('the data editor', { timeout: 60_000 }, () => {
 	/** Finds the editor on show. */
 	const shownEditor = () => {

@@ -2135,6 +2135,9 @@
 
 		.main {
 			display: grid;
+			/* Tab and screen readers take the panes in the order they show (their slot), not as written:
+			   the editors and the preview come first in the markup to stay mounted while hidden. */
+			reading-flow: grid-order;
 			min-height: 0;
 			min-width: 0;
 			flex: 1;
