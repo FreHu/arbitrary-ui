@@ -40,6 +40,7 @@
 		onleave,
 		hasModes,
 		cardsPerRow,
+		fittedCards,
 		onmode,
 		moreOn,
 		code,
@@ -69,7 +70,10 @@
 		onleave: () => void;
 		/** Tells whether rows and cards are offered. */
 		hasModes: boolean;
-		cardsPerRow: number;
+		/** Counts the cards side by side at most; undefined: as many as fit. */
+		cardsPerRow: number | undefined;
+		/** Counts the cards a line holds as laid out, while no number is set. */
+		fittedCards: number | undefined;
 		onmode: (mode: TableMode) => void;
 		/** Marks the … button on: selecting, or maximized, both turned on from its menu. */
 		moreOn: boolean;
@@ -151,9 +155,10 @@
 	<TableModes
 		mode={cm.cards ? 'cards' : 'table'}
 		perRow={cardsPerRow}
+		fitted={fittedCards}
 		withCode={false}
 		{onmode}
-		onperrow={(n) => cm.setTableOption('cardsPerRow', n === 1 ? null : n)}
+		onperrow={(n) => cm.setTableOption('cardsPerRow', n ?? null)}
 	/>
 {/snippet}
 

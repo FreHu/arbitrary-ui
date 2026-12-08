@@ -2253,7 +2253,7 @@ table:
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Карток поруч'
-  cardsPerRowTitle: 'Скільки карток стоїть поруч; у вузькій панелі вміщується менше.'
+  cardsPerRowTitle: 'Скільки карток щонайбільше стоїть поруч; у вузькій панелі вміщується менше. Якщо порожньо — стільки, скільки вміститься.'
   # Item in the menu a right-click on a group line of a table shown as a tree opens: opens that
   # group and every group below it.
   expandAll: 'Розгорнути все'

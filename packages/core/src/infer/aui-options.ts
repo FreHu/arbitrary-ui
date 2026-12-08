@@ -642,7 +642,7 @@ export const OPTIONS = {
 	detail: flag(),
 	/** On the table, puts every column below its row, each row a card; a column's own `detail` wins. */
 	cards: flag(),
-	/** With `cards`: lays at most this many cards side by side; a narrow pane fits fewer. Unset, one. */
+	/** With `cards`: lays at most this many cards side by side; a narrow pane fits fewer. Unset, as many as fit. */
 	cardsPerRow: whole(1, MAX_CARDS_PER_ROW),
 	/** Forces how a value is formatted. */
 	format: oneOf<FormatKind>(formats),

@@ -920,7 +920,7 @@
 	"table.codeAsJson": "Vypísané ako JSON",
 	"table.codeAsJsonTitle": "Súbor tieto položky neobsahuje ako text, preto sa zobrazujú ako JSON.",
 	"table.cardsPerRow": "Kariet vedľa seba",
-	"table.cardsPerRowTitle": "Koľko kariet stojí vedľa seba; do úzkeho panela sa ich zmestí menej.",
+	"table.cardsPerRowTitle": "Koľko kariet najviac stojí vedľa seba; do úzkeho panela sa ich zmestí menej. Keď je prázdne, toľko, koľko sa zmestí.",
 	"table.expandAll": "Rozbaliť všetko",
 	"table.collapseAll": "Zbaliť všetko",
 	"table.treemap": "Stromová mapa",

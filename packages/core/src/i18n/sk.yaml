@@ -2254,7 +2254,7 @@ table:
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Kariet vedľa seba'
-  cardsPerRowTitle: 'Koľko kariet stojí vedľa seba; do úzkeho panela sa ich zmestí menej.'
+  cardsPerRowTitle: 'Koľko kariet najviac stojí vedľa seba; do úzkeho panela sa ich zmestí menej. Keď je prázdne, toľko, koľko sa zmestí.'
   # Item in the menu a right-click on a group line of a table shown as a tree opens: opens that
   # group and every group below it.
   expandAll: 'Rozbaliť všetko'

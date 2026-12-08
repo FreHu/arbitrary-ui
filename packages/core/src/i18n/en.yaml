@@ -2222,7 +2222,7 @@ table:
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Cards per row'
-  cardsPerRowTitle: 'Cards side by side; a narrow pane fits fewer.'
+  cardsPerRowTitle: 'Cards side by side, at most; a narrow pane fits fewer. Left empty, as many as fit.'
   # Item in the menu a right-click on a group line of a table shown as a tree opens: opens that
   # group and every group below it.
   expandAll: 'Expand all'

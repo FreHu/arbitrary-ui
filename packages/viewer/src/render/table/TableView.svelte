@@ -328,8 +328,28 @@
 	const showIndex = $derived(
 		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
 	);
-	/** Counts the cards side by side, as the `cardsPerRow` option says: one unless cards are on. */
-	const cardsPerRow = $derived(cm.cards ? (fieldOptions?.cardsPerRow ?? 1) : 1);
+	/**
+	 * Counts the cards side by side at most, as the `cardsPerRow` option says: one unless cards are on.
+	 * Undefined with cards on and no number set: as many as the width fits (see fittedCards).
+	 */
+	const cardsPerRow = $derived(cm.cards ? fieldOptions?.cardsPerRow : 1);
+	/** Lays cards out as a grid: several may share a line. */
+	const cardGrid = $derived(cm.cards && cardsPerRow !== 1);
+	let tableWidth = $state(0);
+	/** Counts the cards the grid puts on a line, read from its layout: the box shows it while no number is set. */
+	let fittedCards = $state<number>();
+	$effect(() => {
+		// Read again as the width changes, and as a page holds fewer cards than a line fits.
+		if (!cardGrid || !tableWidth || !grid || !drawn.length)
+			return (fittedCards = undefined);
+		const body = grid.querySelector(':scope > tbody');
+		// A line's empty places collapse to 0px (auto-fit): only those a card takes count.
+		fittedCards = body
+			? getComputedStyle(body)
+					.gridTemplateColumns.split(' ')
+					.filter((track) => track !== '0px').length
+			: undefined;
+	});
 	// Picked above its code: back in that mode.
 	untrack(() => {
 		if (startCards === undefined) return;
@@ -1068,6 +1088,7 @@
 					onleave={refocus}
 					{hasModes}
 					{cardsPerRow}
+					{fittedCards}
 					onmode={setMode}
 					moreOn={sel.on || maximized}
 					code={!!oncode}
@@ -1127,10 +1148,12 @@
 					class="au-table rows-table"
 					class:au-fixed={fixedWidths}
 					class:au-cards={cm.cards}
-					class:au-cards-grid={cardsPerRow > 1}
+					class:au-cards-grid={cardGrid}
+					class:au-cards-fit={cardGrid && cardsPerRow === undefined}
+					bind:clientWidth={tableWidth}
 					class:au-cell-block={!sel.on}
 					class:au-picking-cells={sel.dragging}
-					style:--cards-per-row={cardsPerRow > 1 ? cardsPerRow : undefined}
+					style:--cards-per-row={cardGrid ? cardsPerRow : undefined}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
 					style:--au-formula-row-top={formulaRow
 						? `${namesHeight}px`
@@ -1851,10 +1874,8 @@
 			<!-- Detail columns in full, across the table; held to the visible width as it scrolls. -->
 			<tr
 				class="au-detail"
-				class:au-selected={cardsPerRow > 1
-					&& sel.on
-					&& sel.selected.has(row.key)}
-				class:au-active={cardsPerRow > 1 && sel.on && sel.active === row.key}
+				class:au-selected={cardGrid && sel.on && sel.selected.has(row.key)}
+				class:au-active={cardGrid && sel.on && sel.active === row.key}
 				data-row={row.key}
 			>
 				<!-- A detail's column menu, as its heading would open it: the detail has no heading. -->
@@ -1879,7 +1900,7 @@
 							);
 					}}
 				>
-					{#if cardsPerRow > 1 && (sel.on || showIndex)}
+					{#if cardGrid && (sel.on || showIndex)}
 						<!-- Side by side, a card can't have the row above it: its checkbox and index go in its corner. -->
 						<div class="card-corner">
 							{#if sel.on}
@@ -2308,6 +2329,10 @@
 		/* Cards side by side: at most --cards-per-row on a line, fewer where each would be
 		   narrower than 16rem. The rows above the cards, and their own checkbox cells, don't show:
 		   a card carries its checkbox and index in its corner. */
+		/* No number set: as many on a line as fit, each at least 16rem; a page of fewer cards shares the width. */
+		.au-cards-grid.au-cards-fit > tbody {
+			grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+		}
 		.au-cards-grid {
 			--cards-gap: 0.75rem;
 			display: block;

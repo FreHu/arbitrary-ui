@@ -13,18 +13,22 @@
 
 	let {
 		mode,
-		perRow = 1,
+		perRow,
+		fitted,
 		withCode,
 		onmode,
 		onperrow
 	}: {
 		mode: TableMode;
-		/** Counts the cards side by side, for the number box shown beside Cards. */
+		/** Counts the cards side by side at most, for the number box beside Cards; undefined: as many as fit. */
 		perRow?: number;
+		/** Counts the cards a line holds as laid out: the box shows it greyed while no number is set. */
+		fitted?: number;
 		/** Offers Code: where the host can show the items as code. */
 		withCode: boolean;
 		onmode: (mode: TableMode) => void;
-		onperrow?: (n: number) => void;
+		/** Sets the number; undefined goes back to as many as fit. */
+		onperrow?: (n: number | undefined) => void;
 	} = $props();
 
 	// A table needs no more said than its name: its tooltip is the name.
@@ -59,7 +63,8 @@
 			min="1"
 			max={MAX_CARDS_PER_ROW}
 			class="form-control per-row"
-			value={perRow}
+			value={perRow ?? ''}
+			placeholder={perRow === undefined && fitted ? String(fitted) : undefined}
 			aria-label={t('table.cardsPerRow')}
 			use:tooltip={t('table.cardsPerRowTitle')}
 			oninput={(e) => {
@@ -68,10 +73,8 @@
 					onperrow(n);
 			}}
 			onchange={(e) => {
-				// Left empty, one: while typing, emptied on the way to another number, it waits.
-				if (e.currentTarget.value !== '') return;
-				e.currentTarget.value = '1';
-				onperrow(1);
+				// Left empty, as many as fit: while typing, emptied on the way to another number, it waits.
+				if (e.currentTarget.value === '') onperrow(undefined);
 			}}
 		/>
 	{/if}

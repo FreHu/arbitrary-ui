@@ -920,7 +920,7 @@
 	"table.codeAsJson": "Written out as JSON",
 	"table.codeAsJsonTitle": "The file doesn't hold these items as text, so they show as JSON.",
 	"table.cardsPerRow": "Cards per row",
-	"table.cardsPerRowTitle": "Cards side by side; a narrow pane fits fewer.",
+	"table.cardsPerRowTitle": "Cards side by side, at most; a narrow pane fits fewer. Left empty, as many as fit.",
 	"table.expandAll": "Expand all",
 	"table.collapseAll": "Collapse all",
 	"table.treemap": "Treemap",

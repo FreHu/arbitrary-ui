@@ -193,11 +193,17 @@ describe('cards', () => {
 			true
 		]);
 		expect(getComputedStyle(table().parentElement!).borderTopWidth).toBe('0px');
-		// Edge to edge with the table, lined up with its toolbar.
-		const card = table().querySelector('.details')!.getBoundingClientRect();
+		// The cards' line edge to edge with the table, lined up with its toolbar.
+		const cards = [...table().querySelectorAll('.details')].map((d) =>
+			d.getBoundingClientRect()
+		);
 		const box = table().getBoundingClientRect();
-		expect(Math.abs(card.left - box.left)).toBeLessThan(1);
-		expect(Math.abs(card.right - box.right)).toBeLessThan(1);
+		expect(
+			Math.abs(Math.min(...cards.map((c) => c.left)) - box.left)
+		).toBeLessThan(1);
+		expect(
+			Math.abs(Math.max(...cards.map((c) => c.right)) - box.right)
+		).toBeLessThan(1);
 	});
 
 	it('a table that is all its section holds keeps its cards off the sectionâ€™s border', async () => {
@@ -319,13 +325,34 @@ describe('cards', () => {
 				{
 					pattern: '$',
 					option: 'cardsPerRow',
-					value: undefined
+					value: 1
 				}
 			]);
 		});
 
-		it('the count box, emptied, waits for a number; left empty, it is one', async () => {
-			await showReporting(orders, perRow(3));
+		it('unset, as many on a line as fit, the box showing that count greyed', async () => {
+			await showReporting(orders, '{ "$": { "cards": true } }');
+			await expect.poll(() => cards().length).toBeGreaterThan(3);
+			const box = page.getByRole('spinbutton', {
+				name: t('table.cardsPerRow')
+			});
+			await expect.poll(onFirstLine).toBeGreaterThan(1);
+			await expect.element(box).toHaveValue(null);
+			await expect
+				.poll(() => box.element().getAttribute('placeholder'))
+				.toBe(String(onFirstLine()));
+			// It follows the width.
+			const wide = onFirstLine();
+			await page.viewport(700, 900);
+			await expect.poll(onFirstLine).toBeLessThan(wide);
+			await expect
+				.poll(() => box.element().getAttribute('placeholder'))
+				.toBe(String(onFirstLine()));
+			await page.viewport(1400, 1000);
+		});
+
+		it('the count box, emptied, waits for a number; left empty, as many as fit', async () => {
+			const edits = await showReporting(orders, perRow(3));
 			const box = page.getByRole('spinbutton', {
 				name: t('table.cardsPerRow')
 			});
@@ -335,14 +362,16 @@ describe('cards', () => {
 			expect(onFirstLine()).toBe(3);
 			await userEvent.keyboard('2');
 			await expect.poll(onFirstLine).toBe(2);
+			// The arrow keys step it, with no spin buttons on screen.
+			await userEvent.keyboard('{ArrowUp}');
+			await expect.poll(onFirstLine).toBe(3);
 			await box.fill('');
 			box.element().blur();
-			await expect.element(box).toHaveValue(1);
-			await expect.poll(onFirstLine).toBe(1);
-			// The arrow keys step it, with no spin buttons on screen.
-			box.element().focus();
-			await userEvent.keyboard('{ArrowUp}');
-			await expect.poll(onFirstLine).toBe(2);
+			await expect.element(box).toHaveValue(null);
+			await expect.poll(onFirstLine).toBeGreaterThan(3);
+			await expect
+				.poll(edits)
+				.toEqual([{ pattern: '$', option: 'cardsPerRow', value: undefined }]);
 		});
 
 		it('ignored without cards', async () => {

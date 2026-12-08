@@ -215,7 +215,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	cardsPerRow: {
 		description:
-			'Sets the most cards that show side by side. Set it on the table, with cards on. A narrow pane fits fewer. Without it, one card shows per row.'
+			'Sets the most cards that show side by side. Set it on the table, with cards on. A narrow pane fits fewer. Without it, as many show side by side as the width fits.'
 	},
 	format: {
 		intro:
