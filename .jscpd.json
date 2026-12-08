@@ -9,6 +9,7 @@
 		"**/vsix/**",
 		"**/.vscode-test/**",
 		"**/message-args.ts",
+		"packages/*/src/i18n/index.ts",
 		"scripts/screenshots/lib/**",
 		"packages/examples/src/**",
 		"packages/music/examples/**"

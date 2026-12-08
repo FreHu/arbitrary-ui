@@ -42,6 +42,7 @@ An agent reads the same data through the `svelte-devtools` MCP server and `scrip
 | `npm run build`            | The web app, into `apps/web/build/`                                                                                  |
 
 - **jscpd** fails on copied code that `.jscpd-baseline.json` doesn't list.
+  - `.jscpd.json` skips each plugin's `i18n/index.ts`. Vite reads `import.meta.glob` only where it is written, so every plugin has to write the same call itself.
 - **`npm run audit`** skips the advisories that `audit-reviewed.json` lists, each with the reason it doesn't apply here. It fails on any other advisory. Upgrade past a new one, or review it and add it to that file.
 
 ### Accessibility
