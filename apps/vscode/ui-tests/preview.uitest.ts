@@ -161,6 +161,27 @@ describe('the preview of a data file', () => {
 			);
 		}));
 
+	test('Alt+Enter on the table’s cursor cell selects the value in the editor', () =>
+		vs.run('alt-enter', async ({ page, step, folder }) => {
+			await step('open orders.json and its preview');
+			await openWithPreview(page, 'orders.json');
+			const view = preview(page);
+			await previewShows(view, 'ORD-202600002');
+
+			await step('the arrows put the table’s cursor on ORD-202600002');
+			await view.locator('table.au-table').first().focus();
+			for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight'])
+				await page.keyboard.press(key);
+
+			await step('Alt+Enter: the editor selects it, on its line');
+			await page.keyboard.press('Alt+Enter');
+			await selectsLineWith(
+				page,
+				join(folder, 'tables', 'orders.json'),
+				'ORD-202600002'
+			);
+		}));
+
 	test('Show as switches the preview to the outline and the structure, and back', () =>
 		vs.run('views', async ({ page, step, folder }) => {
 			await step('open orders.json and its preview');

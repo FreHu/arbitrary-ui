@@ -35,7 +35,7 @@ The button beside the search at the bottom fills the window with the pane you la
 
 **Alt+R** gives the keyboard to the line between the panes. The arrow keys along it resize them. The arrows across it move the pane you last clicked in to that side, so Right, Down, Left and Up take it round the window.
 
-**Alt+click** jumps between a value in the preview and its place in the text. The pane you jump from stays.
+**Alt+click** jumps between a value in the preview and its place in the text. The pane you jump from stays. **Alt+Enter** does the same from the keyboard, on the table's cursor cell or a value's link.
 
 - **Back** (Alt+←, or the back gesture on a phone) returns to where you were. Jumps in a row from one pane are one step back.
 - **The address** follows what you see and names the value you jumped to. A link you copy opens there.

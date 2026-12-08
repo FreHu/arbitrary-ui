@@ -315,6 +315,24 @@ describe('the data editor', { timeout: 60_000 }, () => {
 			await expect.poll(() => view.state.selection.main.anchor).toBe(5);
 		});
 
+		it('from the keyboard: Alt+Enter on the table’s cursor cell jumps as Alt+click does', async () => {
+			await openOrders('preview,editor');
+			const grid = await expect
+				.poll(() => document.querySelector<HTMLElement>('.au-table[tabindex]'))
+				.toBeTruthy();
+			void grid;
+			document.querySelector<HTMLElement>('.au-table[tabindex]')!.focus();
+			// The second item's third column: its customer.
+			await userEvent.keyboard(
+				'{ArrowDown}{ArrowDown}{ArrowRight}{ArrowRight}{ArrowRight}'
+			);
+			await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+			await expect.poll(() => param('at')).toBe('$[1].customer');
+			const view = shownEditor()!;
+			const { from, to } = view.state.selection.main;
+			expect(view.state.sliceDoc(from, to)).toContain('Jan Horvat');
+		});
+
 		it('from files compared open the file the value came from, the value selected, as VS Code does', async () => {
 			await openApp({ layout: 'side', panes: 'preview,editor' });
 			openFiles({

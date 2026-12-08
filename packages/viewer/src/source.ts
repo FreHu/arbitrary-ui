@@ -123,7 +123,20 @@ export function altClickedValue(
 	value: unknown
 ): { path: Path; range: TextRange | undefined } | undefined {
 	if (!e.altKey) return undefined;
-	const at = (e.target as Element).closest<HTMLElement>('[data-path]');
+	return valueAt(e.target as Element, text, format, value);
+}
+
+/**
+ * Reads the rendered value (`data-path`) `el` is in, as altClickedValue does for a click: Alt+Enter on
+ * a table's cursor cell or a value's link reads it this way.
+ */
+export function valueAt(
+	el: Element,
+	text: string,
+	format: TextFormat,
+	value: unknown
+): { path: Path; range: TextRange | undefined } | undefined {
+	const at = el.closest<HTMLElement>('[data-path]');
 	if (!at?.dataset.path) return undefined;
 	const shown = JSON.parse(at.dataset.path) as Path;
 	const path = readPath(value, listedPath(at, shown));

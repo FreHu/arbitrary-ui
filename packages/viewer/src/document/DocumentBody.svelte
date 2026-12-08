@@ -3,7 +3,8 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { altClickedValue } from '../source';
+	import { altClickedValue, valueAt } from '../source';
+	import { cursorCell } from '../render/table/cursor-cell';
 	import type { DocumentRead } from './read';
 	import type { ViewEdits } from './view-edits.svelte';
 
@@ -52,12 +53,31 @@
 		e.stopPropagation();
 		onaltclick(hit, e.currentTarget as Element, e.target as Element);
 	}
+
+	/**
+	 * Does from the keys what Alt+click does: Alt+Enter on a table's cursor cell, or on a value's link
+	 * or button. The Structure pane and the outline take their own keys.
+	 */
+	function altEnter(e: KeyboardEvent) {
+		if (!onaltclick || e.key !== 'Enter' || !e.altKey) return;
+		if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+		const from = e.target as Element;
+		if (from.closest('[role=application], [role=tree]')) return;
+		const at = from.matches('[role=grid]') ? cursorCell(from) : from;
+		if (!at) return;
+		const hit = valueAt(at, text, read.format, read.value);
+		if (!hit) return;
+		e.preventDefault();
+		e.stopPropagation();
+		onaltclick(hit, e.currentTarget as Element, at);
+	}
 </script>
 
 <div
 	class={cls}
 	class:stale={read.error}
 	onclickcapture={altClick}
+	onkeydowncapture={altEnter}
 >
 	{@render head?.()}
 	{#if read.hasValue}
