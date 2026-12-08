@@ -180,7 +180,7 @@ describe('formatValue with options', () => {
 	});
 	it('pageSizeOf holds options a host hands over unparsed to the range', () => {
 		expect([0, 5000, 2.5].map((n) => pageSizeOf({ pageSize: n }))).toEqual([
-			1, 1000, 2
+			1, 100, 2
 		]);
 	});
 	it('decimals stop at the 100 a number format takes', () => {

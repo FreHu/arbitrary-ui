@@ -166,8 +166,8 @@ export type GroupPeriod = DateBucket | 'exact';
 export type NamedTone = Exclude<Tone, number>;
 export const SORT_DIRS = ['asc', 'desc'] as const satisfies SortDir[];
 
-/** Sets the rows a table page may hold, by the `pageSize` option. */
-export const PAGE_SIZES = { min: 1, max: 1000 } as const;
+/** Sets the rows a table page may hold, by the `pageSize` option: 100 is more than any screen shows, and each item drawn costs time. */
+export const PAGE_SIZES = { min: 1, max: 100 } as const;
 /** Caps the width a column's `width` option may set, in px. */
 export const MAX_WIDTH = 4000;
 /** Caps the `cardsPerRow` option: past this a card is narrower than its labels on any screen. */

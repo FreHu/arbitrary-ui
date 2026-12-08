@@ -57,16 +57,11 @@ const STORE = {
 	missing: 'arbitrary-ui:missing'
 };
 
-/** Lists the rows per page the reader can start tables with; `auto` leaves each table its own. */
-export const PAGE_SIZE_CHOICES = [
-	'auto',
-	'10',
-	'25',
-	'50',
-	'100',
-	'250',
-	'500'
-] as const;
+/**
+ * Lists the rows per page the reader can start tables with; `auto` leaves each table its own. None past
+ * the `pageSize` option's 100 (PAGE_SIZES): a size stored before falls back to `auto`.
+ */
+export const PAGE_SIZE_CHOICES = ['auto', '10', '25', '50', '100'] as const;
 export type PageSizeChoice = (typeof PAGE_SIZE_CHOICES)[number];
 
 /** Lists how many items a guess about a table may read (see sampleSize); past it, no value distribution. */
