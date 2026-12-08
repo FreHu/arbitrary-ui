@@ -47,9 +47,14 @@
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
 	import { heldModifier, typingIn } from './shortcuts.ts';
-	import { rememberFocus, stepPlaces } from './pane-cycle.ts';
+	import {
+		refocusAfterRedraw,
+		rememberFocus,
+		stepPlaces,
+		watchInput
+	} from './pane-cycle.ts';
 	import { Folders } from './folders.svelte.ts';
-	import { HOME_FOLDER } from './folder-view';
+	import { HOME_FOLDER, type ShownFolder } from './folder-view';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import { examples, exampleGroups } from '@arbitrary-ui/examples';
@@ -1358,10 +1363,31 @@
 			? [...shownSlots, find]
 			: shownSlots;
 	}
+	/** Holds the folder Files showed before the one on show, to tell a step up from it. */
+	let shownBefore: ShownFolder | undefined;
+	// A folder opened from the keyboard takes the keyboard with it: the link pressed went with the
+	// listing it was in. Going up, it lands on the folder come from.
+	$effect(() => {
+		const now = folders.onShow;
+		const before = shownBefore;
+		shownBefore = now;
+		if (!now) return;
+		untrack(() => {
+			const pane = mainEl?.querySelector<HTMLElement>(':scope > .files-pane');
+			if (pane)
+				inBackground(
+					refocusAfterRedraw(pane, folders.nameLeftGoingUp(before, now))
+				);
+		});
+	});
 	$effect(() => {
 		const remember = (e: FocusEvent) => rememberFocus(places(), e.target);
 		document.addEventListener('focusin', remember);
-		return () => document.removeEventListener('focusin', remember);
+		const stopWatching = watchInput();
+		return () => {
+			document.removeEventListener('focusin', remember);
+			stopWatching();
+		};
 	});
 	const round = (n: number) => String(Math.round(n * 10) / 10);
 	$effect(() => save(STORE.split, round(split)));

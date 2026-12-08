@@ -236,6 +236,20 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		await userEvent.keyboard('{Shift>}{F6}{/Shift}');
 		expect(inSearch()).toBe(true);
 	});
+
+	it('a folder opened by Enter keeps the keyboard in Files; Backspace lands on the folder come from', async () => {
+		await openApp({}, { 'arbitrary-ui:text': '' });
+		const examples = page.getByRole('link', { name: t('folders.examples') });
+		await expect.element(examples).toBeVisible();
+		(examples.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(focusedPane).toBe(t('app.paneFiles'));
+		expect(document.activeElement?.closest('.au-table-toolbar')).toBeNull();
+		await userEvent.keyboard('{Backspace}');
+		await expect
+			.poll(() => document.activeElement?.textContent.trim())
+			.toBe(t('folders.examples'));
+	});
 });
 
 describe('the data editor', { timeout: 60_000 }, () => {

@@ -94,6 +94,8 @@ The **Files** pane browses folders: the home page, the examples and the folders 
 - **The examples**, opened with nothing beside them, open their first.
 - **An opened folder** stays on the home page.
 - **A file manager.** You can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it.
+  - **Its keys:** the arrows move between files, Enter opens one, F2 renames, Delete deletes after asking, Backspace goes up.
+  - **A folder opened from the keyboard** keeps the keyboard in Files. Going up lands on the folder you came from.
 - **Forgetting a folder** closes its open file.
 
 A file you click opens in the preview beside Files. A link in that preview opens its file, from the folder Files shows.

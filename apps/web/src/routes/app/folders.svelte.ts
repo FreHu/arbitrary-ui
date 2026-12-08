@@ -295,6 +295,21 @@ export class Folders implements KindHost {
 		return at && this.#kind?.groups?.(at);
 	});
 
+	/**
+	 * Names the folder left by going from `before` up to `now` (Backspace, the path above), as its row
+	 * or tile in `now` reads: the one under `now` on the way down to `before`. Undefined for any other move.
+	 */
+	nameLeftGoingUp(
+		before: ShownFolder | undefined,
+		now: ShownFolder
+	): string | undefined {
+		if (!before || before.id === HOME_FOLDER) return undefined;
+		if (now.id === HOME_FOLDER) return this.name(before.id);
+		if (now.id !== before.id || before.dir === now.dir) return undefined;
+		if (now.dir && !before.dir.startsWith(`${now.dir}/`)) return undefined;
+		return before.dir.slice(now.dir ? now.dir.length + 1 : 0).split('/')[0];
+	}
+
 	/** Goes up a folder from the one on show, to the home page from an opened folder or the examples (Backspace). */
 	up() {
 		const at = this.onShow;
