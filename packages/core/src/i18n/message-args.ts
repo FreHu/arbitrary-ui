@@ -16,10 +16,12 @@ export interface MessageArgs {
 	'aggregate.range': never;
 	'aggregate.stdev': never;
 	'aggregate.sum': never;
+	'app.addPane': never;
 	'app.auiIntro': never;
 	'app.auiIntroTitle': never;
 	'app.auiTabTitle': never;
 	'app.builtInThemes': never;
+	'app.closePane': { name: string | number };
 	'app.colorScheme': never;
 	'app.colorSchemeDark': never;
 	'app.colorSchemeLight': never;
@@ -126,7 +128,6 @@ export interface MessageArgs {
 	'app.paneEditor': never;
 	'app.paneFiles': never;
 	'app.paneLeft': never;
-	'app.paneNothing': never;
 	'app.paneOutline': never;
 	'app.paneRight': never;
 	'app.paneStructure': never;

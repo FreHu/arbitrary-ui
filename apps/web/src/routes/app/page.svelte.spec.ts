@@ -198,7 +198,10 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 			.poll(() => document.querySelector('.files-pane table'))
 			.toBeTruthy();
 		// Files comes after the preview in the markup; the page still tabs into it first.
-		const header = [...document.querySelectorAll<HTMLElement>('header select')];
+		// From the header's last control: the right pane's dropdown, or the × after it.
+		const header = [
+			...document.querySelectorAll<HTMLElement>('header select, header button')
+		].filter((el) => el.getClientRects().length);
 		header.at(-1)!.focus();
 		await userEvent.keyboard('{Tab}');
 		expect(focusedPane()).toBe(t('app.paneFiles'));
@@ -235,6 +238,25 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		expect(document.activeElement).toBe(reached);
 		await userEvent.keyboard('{Shift>}{F6}{/Shift}');
 		expect(inSearch()).toBe(true);
+	});
+
+	it('the × beside a pane’s dropdown closes it; Add pane… shows one again', async () => {
+		await openApp({
+			example: 'orders',
+			layout: 'stacked',
+			panes: 'preview,editor'
+		});
+		const panesParam = () => new URLSearchParams(location.search).get('panes');
+		const close = page.getByRole('button', {
+			name: t('app.closePane', { name: t('app.paneEditor') })
+		});
+		await close.click();
+		await expect.poll(panesParam).toBe('preview');
+		// The last pane has no ×, and nothing to arrange.
+		expect(document.querySelector('.layout .close')).toBeNull();
+		const add = page.getByRole('combobox', { name: t('app.addPane') });
+		await add.selectOptions(t('app.paneEditor'));
+		await expect.poll(panesParam).toBe('preview,editor');
 	});
 
 	it('? lists the keys, those of the place the keyboard is in first; in a field it types', async () => {
@@ -1090,7 +1112,8 @@ describe('a folder', { timeout: 60_000 }, () => {
 				o.textContent.trim()
 			);
 		await expect.element(select('pane-1')).toHaveValue('files');
-		expect(options('pane-1')).toEqual(options('pane-2'));
+		// The second pane is left out: its place adds one, from the same views.
+		expect(options('pane-2')).toEqual([t('app.addPane'), ...options('pane-1')]);
 		expect(options('pane-2')).toContain(t('app.paneFiles'));
 		await select('pane-1').selectOptions('outline');
 		await expect.poll(() => document.querySelector('.files-pane')).toBeNull();

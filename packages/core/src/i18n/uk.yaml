@@ -389,8 +389,6 @@ app:
   restorePaneTitle: 'Знову показати решту (Esc)'
   # Screen-reader name of the dropdown that picks what the left pane shows.
   paneLeft: 'Ліва панель'
-  # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
-  paneNothing: 'Нічого'
   # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
   # written, keys and values indented, each object and list opened with a click.
   paneOutline: 'Структура'

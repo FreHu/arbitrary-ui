@@ -26,6 +26,7 @@ Viewing works in any current browser. These need Chrome or Edge on a computer:
 
 The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or its **Structure**.
 
+- **The ×** beside a pane's picker closes it, and the other pane fills the window. **Add pane…** in its place opens one again.
 - **On a phone** the app shows one pane at a time.
 - **An empty file** opens in the editor, in place of the preview, since there is nothing to show yet. Your panes come back with the next file.
 

@@ -2,6 +2,7 @@
 <script lang="ts">
 	import IconColumns2 from '~icons/lucide/columns-2';
 	import IconRows2 from '~icons/lucide/rows-2';
+	import IconX from '~icons/lucide/x';
 	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
@@ -23,14 +24,15 @@
 		hidden: boolean;
 	} = $props();
 
-	const PANE_LABEL: Record<Pane, PlainKey> = {
+	const PANE_LABEL: Record<Exclude<Pane, 'none'>, PlainKey> = {
 		files: 'app.paneFiles',
 		editor: 'app.paneEditor',
 		preview: 'app.preview',
 		outline: 'app.paneOutline',
-		structure: 'app.paneStructure',
-		none: 'app.paneNothing'
+		structure: 'app.paneStructure'
 	};
+	/** Lists what a pane can show: a left-out pane is closed with its ×, not picked. */
+	const SHOWN = PANES.filter((p) => p !== 'none');
 	/** Names each select, by where its pane is. */
 	const PANE_NAME: Record<'side' | 'stacked', [PlainKey, PlainKey]> = {
 		side: ['app.paneLeft', 'app.paneRight'],
@@ -64,8 +66,12 @@
 	aria-label={t('app.layout')}
 	{hidden}
 >
-	<!-- A phone has no room side by side: there the panes are always one above the other. -->
-	<div class="arrangements">
+	<!-- A phone has no room side by side: there the panes are always one above the other. One pane has
+	     nothing to arrange. -->
+	<div
+		class="arrangements"
+		hidden={panes.includes('none')}
+	>
 		{#each ARRANGEMENTS as a (a.label)}
 			<button
 				id={a.stacked ? 'layout-stacked' : 'layout-side'}
@@ -84,23 +90,49 @@
 	</div>
 	{#each panes as pane, i (i)}
 		<span class="pane-picker">
-			<select
-				id="pane-{i + 1}"
-				class="form-control"
-				aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
-				value={pane}
-				onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
-			>
-				{#each PANES as p (p)}
-					<!-- One pane always shows something. -->
+			{#if pane === 'none'}
+				<!-- The left-out pane's place: picking a view shows it in a second pane. -->
+				<select
+					id="pane-{i + 1}"
+					class="form-control add"
+					aria-label={t('app.addPane')}
+					value=""
+					onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
+				>
 					<option
-						value={p}
-						disabled={p === 'none' && panes[1 - i] === 'none'}
+						value=""
+						disabled
 					>
-						{t(PANE_LABEL[p])}
+						{t('app.addPane')}
 					</option>
-				{/each}
-			</select>
+					{#each SHOWN as p (p)}
+						<option value={p}>{t(PANE_LABEL[p])}</option>
+					{/each}
+				</select>
+			{:else}
+				<select
+					id="pane-{i + 1}"
+					class="form-control"
+					aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
+					value={pane}
+					onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
+				>
+					{#each SHOWN as p (p)}
+						<option value={p}>{t(PANE_LABEL[p])}</option>
+					{/each}
+				</select>
+				<!-- One pane always shows something: the last one has no ×. -->
+				{#if panes[1 - i] !== 'none'}
+					<button
+						class="icon-button close"
+						aria-label={t('app.closePane', { name: t(PANE_LABEL[pane]) })}
+						use:tooltip={t('app.closePane', { name: t(PANE_LABEL[pane]) })}
+						onclick={() => setPane(i, 'none')}
+					>
+						<IconX aria-hidden="true" />
+					</button>
+				{/if}
+			{/if}
 		</span>
 	{/each}
 </div>
@@ -112,6 +144,24 @@
 			display: flex;
 			align-items: center;
 			gap: 0.375rem;
+		}
+		.pane-picker {
+			display: flex;
+			align-items: center;
+		}
+		/* The × belongs to the dropdown before it: small and quiet beside it. */
+		.close {
+			padding: 0.25rem;
+			color: var(--color-muted);
+			:global(svg) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink);
+				}
+			}
 		}
 		.arrangements {
 			display: none;
