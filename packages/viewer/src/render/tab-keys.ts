@@ -46,9 +46,56 @@ export function arrowsBetweenButtons(bar: HTMLElement) {
 	return { destroy: () => bar.removeEventListener('keydown', onkeydown) };
 }
 
+/**
+ * Leaves one Tab stop among the leads of a container's rows, found by `rows` and `lead`: the lead
+ * focused last, else the first. The arrows move between them (treeKey, tileKey), so Tab passes a
+ * table or a grid of tiles in one step, however many it shows. Rows drawn later (a page, a scroll,
+ * a group opened) join as they come. An attachment: `{@attach oneStopIn…}`.
+ */
+function oneStopAmong(
+	rows: string,
+	lead: (row: Element) => HTMLElement | null
+) {
+	return (container: HTMLElement) => {
+		let current: HTMLElement | null = null;
+		let queued = false;
+		const sync = () => {
+			queued = false;
+			const leads = [...container.querySelectorAll(`:scope > ${rows}`)]
+				.map(lead)
+				.filter((l) => l !== null);
+			if (!current || !leads.includes(current)) current = leads[0] ?? null;
+			for (const l of leads) l.tabIndex = l === current ? 0 : -1;
+		};
+		const queue = () => {
+			if (queued) return;
+			queued = true;
+			queueMicrotask(sync);
+		};
+		const onfocusin = (e: FocusEvent) => {
+			const row = (e.target as Element).closest(rows);
+			if (row?.parentElement === container && lead(row) === e.target) {
+				current = e.target as HTMLElement;
+				queue();
+			}
+		};
+		sync();
+		const watch = new MutationObserver(queue);
+		watch.observe(container, { childList: true, subtree: true });
+		container.addEventListener('focusin', onfocusin);
+		return () => {
+			watch.disconnect();
+			container.removeEventListener('focusin', onfocusin);
+		};
+	};
+}
+
 /** Finds what the keyboard lands on in a tile: its first link or button. */
 const tileLead = (tile: Element) =>
 	tile.querySelector<HTMLElement>('a[href], button');
+
+/** Leaves one Tab stop among a grid's tiles, the arrows moving between them (tileKey). */
+export const oneStopInTiles = oneStopAmong('[data-row]', tileLead);
 
 /**
  * Moves between a grid's tiles from a tile's link, as a file manager's icons do: Left and Right to
@@ -85,6 +132,9 @@ export function tileKey(
 /** Finds what the keyboard lands on in a tree's line: its group's toggle, else its first link or button. */
 const leadOf = (row: Element) =>
 	row.querySelector<HTMLElement>('.group-toggle, a[href], button');
+
+/** Leaves one Tab stop among a table body's lines, the arrows moving between them (treeKey). */
+export const oneStopInTree = oneStopAmong('tr[data-depth]', leadOf);
 
 /**
  * Moves through a table's lines as a file tree's keys do, from a line's toggle or first link: Up and

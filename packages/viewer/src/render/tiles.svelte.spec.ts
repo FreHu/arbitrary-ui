@@ -292,4 +292,18 @@ describe('the keyboard among tiles', () => {
 		await userEvent.keyboard('{ArrowLeft}{Home}');
 		expect(document.activeElement).toBe(link('docs').element());
 	});
+
+	it('Tab passes the tiles in one step, to the tile the arrows reached last', async () => {
+		await render(Preview, { value: files, auiOptions });
+		const link = (name: string) =>
+			page.getByRole('link', { name }).element() as HTMLElement;
+		const stops = () =>
+			[...document.querySelectorAll<HTMLElement>('.au-tile a[href]')].filter(
+				(a) => a.tabIndex >= 0
+			);
+		await expect.poll(stops).toEqual([link('docs')]);
+		link('docs').focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(stops).toEqual([link('orders.json')]);
+	});
 });

@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { inBackground, startInBackground } from '../in-background';
 	import { tooltip } from '../tooltip';
-	import { treeKey } from '../tab-keys';
+	import { oneStopInTree, treeKey } from '../tab-keys';
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
@@ -1280,6 +1280,7 @@
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 					<tbody
 						bind:this={body}
+						{@attach oneStopInTree}
 						onkeydown={(e) => {
 							if (!sel.on) treeKey(e, e.currentTarget);
 						}}

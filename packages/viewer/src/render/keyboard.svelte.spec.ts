@@ -95,6 +95,26 @@ describe('a table from the keyboard', () => {
 			expect(focused()).toBe(sortButton('City'));
 		});
 
+		it('Tab passes the rows in one step, to the line the arrows reached last', async () => {
+			const toggles = () => [
+				...document.querySelectorAll<HTMLElement>('tbody .au-expand')
+			];
+			const stops = () =>
+				[...document.querySelectorAll('tbody a[href], tbody button')].filter(
+					(e) => (e as HTMLElement).tabIndex >= 0
+				);
+			await expect.poll(() => toggles().length).toBeGreaterThan(3);
+			expect(stops()).toEqual([toggles()[0]]);
+			await tabTo(() => toggles()[0]);
+			await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+			expect(focused()).toBe(toggles()[2]);
+			await userEvent.keyboard('{Tab}');
+			expect(focused()?.closest('tbody')).toBeNull();
+			await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+			expect(focused()).toBe(toggles()[2]);
+			expect(stops()).toEqual([toggles()[2]]);
+		});
+
 		// Sorts the table: last.
 		it('Tab reaches a heading, Shift+F10 opens its menu, Enter sorts, and focus is back on the heading', async () => {
 			await tabTo(() => sortButton('City'));

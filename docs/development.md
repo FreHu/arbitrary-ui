@@ -57,6 +57,7 @@ The keyboard flows are in `packages/viewer/src/render/keyboard.svelte.spec.ts`. 
 - a table's menus and filter
 - the document search
 - the outline as a tree
+- a table's rows as one Tab stop
 
 `npm run test:a11y` runs these specs, together with the themes' contrast spec. To check contrast in the running app, run `node scripts/check-contrast.ts`.
 

@@ -51,7 +51,7 @@
 	import SelectionActions from './table/SelectionActions.svelte';
 	import SelectionCount from './table/SelectionCount.svelte';
 	import { tooltip } from './tooltip';
-	import { arrowsBetweenButtons, tileKey } from './tab-keys';
+	import { arrowsBetweenButtons, oneStopInTiles, tileKey } from './tab-keys';
 	import SelectItemsButton from './table/SelectItemsButton.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
@@ -210,9 +210,9 @@
 	/** Lists the host's commands on the picked tiles. */
 	const pickedOn = (picked: readonly Row[]) =>
 		hostPickedOn(s.pickedCommands, path, picked);
-	/** Counts the tiles on a line of the grid, for Up and Down to step a line. */
-	function perLine() {
-		const tiles = grid ? [...grid.children] : [];
+	/** Counts the tiles on a line of a grid (the items' unless told), for Up and Down to step a line. */
+	function perLine(of = grid) {
+		const tiles = of ? [...of.children] : [];
 		const top = (tiles[0] as HTMLElement | undefined)?.offsetTop;
 		const n = tiles.findIndex((t) => (t as HTMLElement).offsetTop !== top);
 		return n < 0 ? tiles.length || 1 : n;
@@ -319,6 +319,7 @@
 		}}
 		onblur={() => (browsing = false)}
 		onkeydown={onGridKey}
+		{@attach oneStopInTiles}
 	>
 		{#each itemTiles as { row, i } (i)}
 			{@render tile(row, i, false)}
@@ -326,7 +327,12 @@
 	</ul>
 	<!-- What the host offers beside the items (Open folder…): a line of its own, never picked. -->
 	{#if actions.length}
-		<ul class="grid actions {size}">
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<ul
+			class="grid actions {size}"
+			onkeydown={(e) => tileKey(e, e.currentTarget, perLine(e.currentTarget))}
+			{@attach oneStopInTiles}
+		>
 			{#each actions as { row, i } (i)}
 				{@render tile(row, i, true)}
 			{/each}
