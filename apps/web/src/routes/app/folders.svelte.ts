@@ -605,8 +605,11 @@ export class Folders implements KindHost {
 		this.failure = message;
 	}
 
-	/** Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode or its kind's own. */
-	show(id: string, dir: string, picked = this.mode) {
+	/**
+	 * Shows `dir` in the folder `id` as a table to open its files from, in the reader's mode or its
+	 * kind's own. `bring` brings Files into view, as opening a folder does.
+	 */
+	show(id: string, dir: string, picked = this.mode, bring = true) {
 		const kind = this.kindOf(id);
 		if (!kind.listed()) return;
 		this.#settings = false;
@@ -616,7 +619,7 @@ export class Folders implements KindHost {
 			inBackground(
 				this.ws.ensureLevel(id, dir).then(() => {
 					if (asked === this.#showAsked && this.ws.levelListed(id, dir))
-						this.show(id, dir, picked);
+						this.show(id, dir, picked, bring);
 				})
 			);
 			return;
@@ -641,7 +644,7 @@ export class Folders implements KindHost {
 			name: baseName(dir) || kind.name()
 		};
 		this.#shown = at;
-		this.host.showFilesPane();
+		if (bring) this.host.showFilesPane();
 		// The examples with nothing open beside them open their first, which the table has focused.
 		if (id === EXAMPLES_FOLDER && this.host.nothingOpen()) {
 			const first = rows.find((r) => r.type !== 'folder');
@@ -652,6 +655,16 @@ export class Folders implements KindHost {
 	/** Shows the home page: where the examples and everything the reader opened are a click away. */
 	showHome() {
 		this.show(HOME_FOLDER, '');
+	}
+
+	/** Shows the examples' folder holding the example `id` in Files, the panes left as laid out. */
+	showExampleFolder(id: string) {
+		this.show(
+			EXAMPLES_FOLDER,
+			this.#examples.whereIs(id)?.dir ?? '',
+			this.mode,
+			false
+		);
 	}
 
 	/** Shows a folder an address names, as it was shown; false where there's no such folder now. */

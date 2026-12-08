@@ -26,6 +26,8 @@ export interface VisitStart {
 	loadsExample: boolean;
 	/** Shows the folder the address names, once the folders are listed. */
 	showsPlace: boolean;
+	/** Shows the linked example's folder in Files: the address names the example and no folder. */
+	showsExampleFolder: boolean;
 	/** Opens the file open last time again, unless something else opened meanwhile. */
 	reopensLast: boolean;
 }
@@ -61,6 +63,8 @@ export function visitStart(
 		loadsExample: !!example && !home && !devFile,
 		// Files' folder, beside whatever document the address names.
 		showsPlace: !!address.place && !handedOff,
+		showsExampleFolder:
+			!!linkedExample && !address.place && !handedOff && !devFile,
 		reopensLast:
 			!home && !address.place && !handedOff && !linkedExample && !devFile
 	};

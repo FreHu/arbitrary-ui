@@ -431,6 +431,9 @@
 		document.addEventListener('paste', onPaste);
 		// The home page shows at once; the opened folders join it as they list.
 		if (start.home) folders.showHome();
+		// A link to an example alone shows the example's folder in Files, as opening it from there does.
+		else if (start.showsExampleFolder && start.example)
+			folders.showExampleFolder(start.example.id);
 		// A link to the settings opens them over it.
 		if (start.home && address.settings) folders.showSettings();
 		// The launch that opened the page waits in the queue until this takes it; later ones come here too.

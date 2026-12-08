@@ -40,8 +40,14 @@ describe('visitStart', () => {
 			text: null,
 			example: orders,
 			showsPlace: false,
+			showsExampleFolder: true,
 			reopensLast: false
 		});
+	});
+
+	it('shows the folder a link names, not the linked example’s own', () => {
+		const v = at('?example=orders&examples&dir=Tables');
+		expect(v).toMatchObject({ showsPlace: true, showsExampleFolder: false });
 	});
 
 	it('waits for the folders before opening a linked file, and reopens the last file meanwhile', () => {
@@ -72,11 +78,12 @@ describe('visitStart', () => {
 	});
 
 	it('lets what the browser extension hands over win over the rest', () => {
-		const v = at('?from=extension&folder=handbook');
+		const v = at('?from=extension&folder=handbook&example=orders');
 		expect(v).toMatchObject({
 			handedOff: true,
 			home: false,
 			showsPlace: false,
+			showsExampleFolder: false,
 			reopensLast: false
 		});
 	});
