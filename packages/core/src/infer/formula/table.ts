@@ -17,6 +17,7 @@ import {
 	compileFormula,
 	type AsOf,
 	type CompileOptions,
+	type Formula,
 	type FormulaError
 } from './compile';
 import { computeColumn, type ResultKind } from './run';
@@ -165,9 +166,30 @@ function formulaCells(
 	return out;
 }
 
-/** Adds a column per formula of the `compute` option. */
+/** Says why a formula didn't run: its name is a data column's (no formula given), or it didn't compile. */
+function compileProblem(
+	name: string,
+	text: string,
+	f: Formula | { error: FormulaError } | undefined
+): FormulaProblem {
+	return {
+		name,
+		formula: text,
+		error:
+			f && 'error' in f ? f.error : { code: 'column_exists', start: 0, end: 0 },
+		failed: 0,
+		alike: 0,
+		stopped: false
+	};
+}
+
+/**
+ * Adds a column per formula of the `compute` option. Each formula compiles before any row is read:
+ * when none can run (an empty one being written, a mistake), the rows come back as given, so what is
+ * worked out from them isn't worked out again.
+ */
 export function computeColumns(
-	rows: readonly Row[],
+	rows: Row[],
 	columns: readonly string[],
 	compute: Readonly<Record<string, string>>,
 	optionsFor: OptionsFor,
@@ -178,8 +200,16 @@ export function computeColumns(
 	const kinds = new Map<string, ResultKind>();
 	const reads = new Map<string, string[]>();
 	const problems: FormulaProblem[] = [];
-	if (!entries.length)
-		return { rows: [...rows], columns: added, kinds, reads, problems };
+	const known = new Set(columns);
+	const compiled = entries.map(([name, text]) =>
+		known.has(name) ? undefined : compileFormula(text, o)
+	);
+	if (!compiled.some((f) => f && !('error' in f))) {
+		entries.forEach(([name, text], i) =>
+			problems.push(compileProblem(name, text, compiled[i]))
+		);
+		return { rows, columns: added, kinds, reads, problems };
+	}
 	const out = rows.map((r) => ({ key: r.key, cells: { ...r.cells } }));
 	const money = moneyColumns(rows, columns, optionsFor);
 	const moments = momentColumns(rows, columns);
@@ -190,30 +220,11 @@ export function computeColumns(
 		// A copy of its own: it holds the computed values as given, `out` as data holds them.
 		cells: formulaCells({ ...r.cells }, money, moments)
 	}));
-	const known = new Set(columns);
 	let asOf: AsOf | undefined;
-	for (const [name, text] of entries) {
-		if (known.has(name)) {
-			problems.push({
-				name,
-				formula: text,
-				error: { code: 'column_exists', start: 0, end: 0 },
-				failed: 0,
-				alike: 0,
-				stopped: false
-			});
-			continue;
-		}
-		const f = compileFormula(text, o);
-		if ('error' in f) {
-			problems.push({
-				name,
-				formula: text,
-				error: f.error,
-				failed: 0,
-				alike: 0,
-				stopped: false
-			});
+	for (const [i, [name, text]] of entries.entries()) {
+		const f = compiled[i];
+		if (!f || 'error' in f) {
+			problems.push(compileProblem(name, text, f));
 			continue;
 		}
 		asOf ??= f.asOf;

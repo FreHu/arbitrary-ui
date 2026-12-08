@@ -77,6 +77,19 @@ describe('computeColumns', () => {
 		]);
 	});
 
+	it('gives the rows back as they came when no formula can run, as while a new one is still empty', () => {
+		const given = rows({ price: 2 });
+		const run = computeColumns(
+			given,
+			['price'],
+			{ price: 'price * 2', 'New column': '' },
+			none
+		);
+		expect(run.rows).toBe(given);
+		expect(run.columns).toEqual([]);
+		expect(run.problems.map((p) => p.name)).toEqual(['price', 'New column']);
+	});
+
 	it('counts the items a formula fails for, an empty cell for each, and gives the first', () => {
 		const run = computeColumns(
 			rows(
