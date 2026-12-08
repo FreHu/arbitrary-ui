@@ -128,6 +128,7 @@
 		webMedia,
 		paging,
 		tableTools,
+		dataTools = true,
 		openRow,
 		treeOpen,
 		actionTiles,
@@ -197,6 +198,8 @@
 		paging?: Paging;
 		/** Puts the host's own layout buttons in the top table's toolbar, in place of Table, Cards and Code. */
 		tableTools?: Snippet;
+		/** Offers the tools for reading data (formulas, Summarize columns, Show as code); false for a host's own listing. */
+		dataTools?: boolean;
 		/** Names the item the host has open beside the top table, by its key: the table marks it. */
 		openRow?: string;
 		/** Starts the top table with its tree open, when it is small. */
@@ -482,6 +485,9 @@
 		},
 		get tableTools() {
 			return tableTools;
+		},
+		get dataTools() {
+			return dataTools;
 		},
 		get openRow() {
 			return openRow;

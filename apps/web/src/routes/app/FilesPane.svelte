@@ -99,6 +99,7 @@
 			{auiOptions}
 			actionTiles={onShow.id === HOME_FOLDER ? isHomeTile : undefined}
 			tableTools={onShow.id === HOME_FOLDER ? undefined : folderTools}
+			dataTools={false}
 			{openRow}
 			treeOpen
 			onviewedits={(e) => (edits = e)}

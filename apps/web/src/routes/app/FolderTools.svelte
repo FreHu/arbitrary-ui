@@ -5,6 +5,9 @@
 	 */
 	import IconFilePlus from '~icons/lucide/file-plus';
 	import IconFolderPlus from '~icons/lucide/folder-plus';
+	import IconListTree from '~icons/lucide/list-tree';
+	import IconList from '~icons/lucide/list';
+	import type { Component } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
@@ -16,10 +19,16 @@
 
 	let { folders }: { folders: Folders } = $props();
 
-	/** Gives each mode's button its label, and a tooltip where the label is a letter. */
-	const LABELS: Record<FolderMode, () => { label: string; title?: string }> = {
-		tree: () => ({ label: t('table.tree') }),
-		flat: () => ({ label: t('app.folderFlat') }),
+	/**
+	 * Gives each mode's button its label, and a tooltip where the label is a letter; tree and flat show
+	 * an icon, their label the button's name and tooltip, to leave the toolbar room on one line.
+	 */
+	const LABELS: Record<
+		FolderMode,
+		() => { label: string; title?: string; icon?: Component }
+	> = {
+		tree: () => ({ label: t('table.tree'), icon: IconListTree }),
+		flat: () => ({ label: t('app.folderFlat'), icon: IconList }),
 		small: () => ({
 			label: t('app.iconsSmall'),
 			title: t('app.iconsSmallTitle')
@@ -44,16 +53,21 @@
 		aria-label={t('app.folderMode')}
 	>
 		{#each FOLDER_MODES as mode (mode)}
-			{@const { label, title } = LABELS[mode]()}
+			{@const { label, title, icon: Icon } = LABELS[mode]()}
 			<button
 				id="folder-mode-{mode}"
 				class="segment small-label"
 				aria-pressed={at.mode === mode}
-				aria-label={title}
-				use:tooltip={title}
+				aria-label={title ?? (Icon ? label : undefined)}
+				use:tooltip={title ?? (Icon ? label : undefined)}
 				onclick={() => folders.show(at.id, at.dir, mode)}
 			>
-				{label}
+				{#if Icon}<span
+						class="mode-icon"
+						aria-hidden="true"
+					>
+						<Icon />
+					</span>{:else}{label}{/if}
 			</button>
 		{/each}
 		<!-- What its files make together: a click opens it as the document, in the preview. -->

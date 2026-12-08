@@ -81,6 +81,11 @@ export interface RenderSettings {
 	 * place of Table, Cards and Code (the web app's folder: tree, flat, icon sizes). Unset, those.
 	 */
 	readonly tableTools?: Snippet;
+	/**
+	 * Offers a table's tools for reading data: formulas, Summarize columns, Show as code. False for a
+	 * host's own listing (the web app's folder), whose rows are files to open, not data to sum up.
+	 */
+	readonly dataTools?: boolean;
 	/** Names the item the host has open beside the document's top table, by its key: the table marks it (`.au-open`). */
 	readonly openRow?: string;
 	/** Starts the document's top table with its tree open, when it is small (a folder's listing). */

@@ -164,9 +164,16 @@ export class TableMenus {
 	/** Holds the formulas being written in the header's formula row. */
 	readonly formulas: FormulaEditing;
 
-	/** Tells whether the table takes formulas: only where its rows are the data's items. */
+	/**
+	 * Tells whether the table takes formulas: only where its rows are the data's items, and the host
+	 * offers the tools for reading data (not a folder's listing).
+	 */
 	get formulable(): boolean {
-		return this.#host.groupable();
+		return this.#host.groupable() && this.#dataTools;
+	}
+	/** Tells whether the host offers the tools for reading data: formulas, summaries, the code. */
+	get #dataTools(): boolean {
+		return this.#host.settings.dataTools !== false;
 	}
 	/** Holds the viewer's side panel, which this table shows its columns and settings in. */
 	readonly #panel: SidePanel;
@@ -307,10 +314,10 @@ export class TableMenus {
 		if (menu.columns) return this.#columnList();
 		if (menu.more)
 			return moreItems(menu.more, {
-				code: h.code(),
+				code: this.#dataTools ? h.code() : undefined,
 				selecting: h.selection.on,
 				setSelecting: (on) => h.selection.setOn(on),
-				summarizable: h.groupable(),
+				summarizable: h.groupable() && this.#dataTools,
 				summarizing: h.summarizing(),
 				toggleSummarizing: h.toggleSummarizing,
 				maximized: h.maximized(),

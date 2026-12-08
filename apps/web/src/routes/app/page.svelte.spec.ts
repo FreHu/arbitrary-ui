@@ -1183,6 +1183,27 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.toBeVisible();
 	});
 
+	it('offers no tools for reading data: no formulas, summaries or code, the ways it shows as icons', async () => {
+		await rememberFolder(FILES);
+		await openFolderApp({ folder: 'page-spec' });
+		const files = () => document.querySelector('.files-pane')!;
+		await expect
+			.element(page.getByRole('button', { name: t('table.tree'), exact: true }))
+			.toBeVisible();
+		expect(files().querySelector('.tool.formulas')).toBeNull();
+		await page
+			.elementLocator(files())
+			.getByRole('button', { name: t('table.more') })
+			.click();
+		const items = () =>
+			[...document.querySelectorAll('[role=menu] [role^=menuitem]')].map((i) =>
+				i.textContent.trim()
+			);
+		await expect.poll(items).toContain(t('table.selectItems'));
+		expect(items().join()).not.toContain(t('table.summarizeColumns'));
+		expect(items().join()).not.toContain(t('menu.showAsCode'));
+	});
+
 	it('shows the way picked under it, kept in the address', async () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
