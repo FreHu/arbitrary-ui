@@ -146,6 +146,7 @@ How it pastes depends on where you paste it.
 The arrow keys work as in a file manager.
 
 - **In a table**, Up and Down move between rows, from a row link or from the table itself, which Tab reaches. On the table itself, Left and Right move between cells too.
+- **Shift+F10 or the menu key** on the table opens the menu a right-click on the cell under its cursor opens.
 - **Tab passes the rows' links in one step**, however many rows show, and comes back to the one you moved to last. Tiles work the same way, with all four arrows.
 - **Expand all** opens 32 levels at most.
 

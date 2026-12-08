@@ -68,6 +68,7 @@
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-distribution';
 	import { distributionFilter } from './distribution-filter';
 	import * as picking from './picked-copy';
+	import { cellMenuFromKeys } from './cursor-cell';
 
 	/** Sets how many rows a table needs before its headings show their value distribution: fewer, and you read the rows. */
 	const STRIP_MIN_ROWS = 20;
@@ -1157,6 +1158,7 @@
 					tabindex={0}
 					onkeydown={onBoxKey}
 					oncopy={onTableCopy}
+					oncontextmenu={(e) => cellMenuFromKeys(e, e.currentTarget)}
 					onmousedown={(e) => sel.startDrag(e)}
 					onmouseover={(e) => sel.dragOver(e)}
 					role={cursorOn ? 'grid' : undefined}

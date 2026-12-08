@@ -135,6 +135,21 @@ describe('a table from the keyboard', () => {
 			expect(document.querySelectorAll('.au-picked-column')).toHaveLength(0);
 		});
 
+		it('Shift+F10 on the table opens the menu of the cell under its cursor; Esc puts focus back on the table', async () => {
+			const grid = document.querySelector<HTMLElement>('table.au-table')!;
+			grid.focus();
+			// From the first cell, whatever the tests before left: then the second item's customer.
+			await userEvent.keyboard(`{Home}${'{ArrowLeft}'.repeat(12)}`);
+			await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowRight}');
+			expect(
+				document.querySelector('.au-active-cell')?.textContent.trim()
+			).toBe('Jan Horvat');
+			await menuByKeyboard();
+			// The cell's menu: it filters by the cell's value.
+			expect(menu()!.textContent).toContain(t('menu.filterOnly'));
+			await escapeMenuTo(grid);
+		});
+
 		// Sorts the table: last.
 		it('Tab reaches a heading, Shift+F10 opens its menu, Enter sorts, and focus is back on the heading', async () => {
 			await tabTo(() => sortButton('City'));
