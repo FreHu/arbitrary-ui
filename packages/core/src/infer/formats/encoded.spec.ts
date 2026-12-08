@@ -204,6 +204,10 @@ describe('encoded strings', () => {
 		// With a byte-order mark or leading whitespace, as files saved on Windows come.
 		const bom = utf8('﻿  [1,2]').toBase64();
 		expect(parseBase64Json(bom)).toEqual([1, 2]);
+		for (const space of [' ', '\t', '\n', '\r\n', '\f'])
+			expect(parseBase64Json(utf8(`${space}{"a":1}`).toBase64())).toEqual({
+				a: 1
+			});
 		expect(parseBase64Json('QhDa1NXh3wh_J_n8dTd7pJJ2')).toBeUndefined();
 		expect(parseBase64Json('aGVsbG8gd29ybGQ=')).toBeUndefined();
 		expect(decodeBase64('aGVsbG8gd29ybGQ')).toBe('hello world');

@@ -35,10 +35,19 @@ export function decodeBase64(s: string): string | undefined {
 }
 
 /**
+ * Lists the base64 characters a first byte of `{`, `[`, whitespace or a UTF-8 byte-order mark
+ * encodes to: its top six bits (`{` 0x7B → `e`, `[` 0x5B → `W`, space → `I`, tab and line feed →
+ * `C`, carriage return → `D`, 0xEF → `7`).
+ */
+const JSON_START = new Set(['e', 'W', 'I', 'C', 'D', '7']);
+
+/**
  * Decides whether base64 starts with `{` or `[` (after whitespace) once decoded, from its first eight
- * characters. A long base64 file (a PDF, an image) fails here without decoding it all.
+ * characters. A long base64 file (a PDF, an image) fails here without decoding it all, and a word
+ * (most of which are valid base64) fails on its first letter without decoding at all.
  */
 function looksLikeJsonStart(s: string): boolean {
+	if (!JSON_START.has(s[0])) return false;
 	try {
 		const head = binaryOf(s.slice(0, 8));
 		// atob gives bytes: a UTF-8 byte-order mark arrives as EF BB BF.
