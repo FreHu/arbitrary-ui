@@ -130,6 +130,8 @@
 
 <figure
 	bind:this={figure}
+	aria-label={title}
+	{...tip.keys()}
 	class="au-histogram hist"
 >
 	<div class="chart-header header">

@@ -261,6 +261,8 @@
 
 <figure
 	bind:this={figure}
+	aria-label={title}
+	{...tip.keys()}
 	class="au-scatter chart scatter"
 >
 	<div class="chart-header">

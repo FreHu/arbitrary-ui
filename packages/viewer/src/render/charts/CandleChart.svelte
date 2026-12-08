@@ -131,6 +131,10 @@
 
 <figure
 	bind:this={figure}
+	{...tip.keys({
+		marks: () => bars.map((_, i) => i),
+		place: (i) => ({ x: x(i), y: (tip.box?.clientHeight ?? 0) / 3 })
+	})}
 	class="chart au-candles"
 	aria-label={title}
 >

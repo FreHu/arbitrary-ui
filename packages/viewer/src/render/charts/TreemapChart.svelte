@@ -149,12 +149,16 @@
 	/** Turns the cells on show into CSV: each one's name, amount and share of the whole. */
 	const csvRows = () => shareRows(t('chart.csvGroup'), shown, pct);
 
-	const tip = new PointerTip<Box>();
+	// A box holds its whole cell: its place and name tell it apart.
+	const tip = new PointerTip<Box>(
+		(b) => `${b.slot}:${b.inner ? 'in' : 'out'}:${b.cell.label}`
+	);
 </script>
 
 <figure
 	class="au-treemap treemap"
 	bind:this={figure}
+	{...tip.keys()}
 >
 	<figcaption class="chart-header header">
 		<span class="chart-title title">{title}</span>

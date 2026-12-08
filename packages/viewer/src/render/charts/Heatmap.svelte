@@ -98,6 +98,15 @@
 
 <figure
 	bind:this={figure}
+	aria-label={title}
+	{...tip.keys({
+		marks: () => grid.flatMap((row, r) => row.map((_, c) => ({ r, c }))),
+		place: ({ r, c }) => ({
+			x: left + (c + 0.5) * cw,
+			y: PAD.top + (r + 0.5) * ch
+		}),
+		perLine: grid[0]?.length ?? 1
+	})}
 	class="au-heatmap heat"
 >
 	<figcaption class="chart-header caption">

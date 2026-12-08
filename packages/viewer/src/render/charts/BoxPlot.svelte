@@ -91,6 +91,7 @@
 <figure
 	class="au-spread chart"
 	bind:this={tip.box}
+	{...tip.keys()}
 	aria-label="{title}: {shown
 		.map((g) => `${g.label} ${format(g.spread.median)}`)
 		.join(', ')}"

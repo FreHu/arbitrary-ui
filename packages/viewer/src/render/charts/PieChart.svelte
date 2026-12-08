@@ -106,6 +106,7 @@
 	<figure
 		class="au-pie pie"
 		bind:this={figure}
+		{...tip.keys()}
 	>
 		<div
 			class="plot"

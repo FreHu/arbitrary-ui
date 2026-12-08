@@ -169,6 +169,7 @@
 <figure
 	class="au-bars chart"
 	bind:this={tip.box}
+	{...tip.keys()}
 	aria-label={described?.title
 		|| `${title}: ${bars.map(spoken).join(byGroup ? '; ' : ', ')}`}
 	aria-describedby={described?.description ? descId : undefined}

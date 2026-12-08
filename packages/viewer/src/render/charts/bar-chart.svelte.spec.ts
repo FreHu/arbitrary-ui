@@ -1,6 +1,6 @@
 import { watchCopies } from '../clipboard-testing';
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type { ComponentProps } from 'svelte';
 import BarChart from './BarChart.svelte';
 import { chartSvg } from './chart-image';
@@ -96,6 +96,27 @@ describe('bar chart', () => {
 				);
 			copies.restore();
 		});
+	});
+
+	it('walks its bars from the keyboard: the arrows show each one’s tooltip, Esc hides it, a screen reader hears it', async () => {
+		const figure = await drawn({
+			vertical: true,
+			stack: stackOf(MONTHS, { Web: [100, 200, 300], Phone: [50, 100, 300] })
+		});
+		expect(figure.tabIndex).toBe(0);
+		figure.focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(tipText).toContain('Jul');
+		await expect.poll(tipText).toContain('Web · 100');
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(tipText).toContain('Phone · 50');
+		await userEvent.keyboard('{End}');
+		await expect.poll(tipText).toContain('Sep');
+		await expect
+			.poll(() => figure.querySelector('.au-chart-live')?.textContent)
+			.toBe(tipText());
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(tipText).toBeUndefined();
 	});
 
 	it('draws several series side by side when grouped', async () => {
