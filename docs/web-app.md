@@ -1,6 +1,6 @@
 # The web app
 
-The web app is at https://ui.arbitrary.one/app. It opens on your files: the home page has the files and folders you opened, the examples and the settings. A file you open shows its preview beside them, side by side. Its text is a pane you can add.
+The web app is at https://ui.arbitrary.one/app. It opens on your files: the home page has the files and folders you opened, the examples and the settings. A file you open fills the page, Files staying beside it as a panel. Its text is a panel you can open.
 
 What the preview shows is in [viewer.md](viewer.md). This doc covers what the app adds around it.
 
@@ -22,21 +22,24 @@ Viewing works in any current browser. These need Chrome or Edge on a computer:
 - opening folders
 - saving back to a file
 
-## Panes
+## The page and its panel
 
-The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or its **Structure**.
+The page shows the document: **Preview** or **Structure**, picked at the top. With nothing open, it shows **Files**.
 
-- **The ×** beside a pane's picker closes it, and the other pane fills the window. **Add pane…** in its place opens one again.
-- **On a phone** the app shows one pane at a time.
-- **An empty file** opens in the editor, in place of the preview, since there is nothing to show yet. Your panes come back with the next file.
+A rail of icons on the left opens one panel beside the page: **Files**, the editor, or an outline of the data as written. Beside the structure, the preview is a panel too, so Alt+click goes between a field and its first value.
+
+- **A click on the lit icon**, or the **×** on the panel, closes it.
+- **Each panel opens where you left it**: the editor below the page, the others beside it, until you move them. The button beside the × docks the panel below the page or back beside it.
+- **On a phone** the rail is a bar along the bottom, and a panel takes the screen until you close it.
+- **An empty file** opens in the editor, in place of the preview, since there is nothing to show yet.
 
 The button beside the search at the bottom fills the window with the pane you last clicked in, and Esc shows the rest again. A table or code block still fills the window from its own corner.
 
-**F6** moves the keyboard to the next pane, then to the search at the bottom, and **Shift+F6** back. Each pane gets it back where you left it.
+**F6** moves the keyboard to the page, the panel, then the search at the bottom, and **Shift+F6** back. Each gets it back where you left it.
 
-**?** lists the keys, those of the place you are in first. **List the keys** in the settings opens the same list.
+**?** lists the keys, those of the place you are in first. **List the keys** in the settings, or the keyboard icon at the foot of the rail, opens the same list.
 
-**Alt+R** gives the keyboard to the line between the panes. The arrow keys along it resize them. The arrows across it move the pane you last clicked in to that side, so Right, Down, Left and Up take it round the window.
+**Alt+R** gives the keyboard to the line beside the panel. The arrow keys along it resize the panel. The arrows across it move the panel to that side, so Right, Down, Left and Up take it round the window.
 
 **Alt+click** jumps between a value in the preview and its place in the text. The pane you jump from stays. **Alt+Enter** does the same from the keyboard, on the table's cursor cell or a value's link.
 

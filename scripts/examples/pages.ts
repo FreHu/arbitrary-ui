@@ -63,7 +63,7 @@ export function welcome(): Example {
 
 Arbitrary UI turns data into a page you can read: tables, formatted numbers and dates, charts. Open a file, drop one on the page or paste its text, and it lays itself out. Nothing to set up, no code to write.
 
-This page is a file too: a markdown file, its text written as text and its data in code blocks, each drawn as the file it holds would be. Its text is in the editor. The pane pickers in the header choose what each pane shows: this page, its text or its outline.
+This page is a file too: a markdown file, its text written as text and its data in code blocks, each drawn as the file it holds would be. The rail of icons on the left opens a panel beside this page: its text, its outline, your files. **Preview** and **Structure** at the top switch what the page shows.
 
 ## What it reads
 

@@ -359,13 +359,6 @@ app:
   # aui.json, the schema, a file its $refs reach. {file} is its name, e.g. shop/aui.json;
   # {error} is what's wrong, in English.
   fileProblem: '{file}: {error}'
-  # Screen-reader name of the header controls that choose what the two panes show and how they
-  # are arranged.
-  layout: 'Rozloženie'
-  # Tooltip and screen-reader name of an icon button: the two panes are shown next to each other.
-  layoutSide: 'Vedľa seba'
-  # Tooltip and screen-reader name of an icon button: one pane is shown above the other.
-  layoutStacked: 'Nad sebou'
   # Button in the file-conflict banner: replace the editor text with the file's new content from
   # disk.
   loadFromDisk: 'Načítať z disku'
@@ -379,11 +372,9 @@ app:
       other {…a # ďalších}}
   # Tile on the home page. A verb: opens the file picker.
   openFiles: 'Otvoriť súbory…'
-  # Screen-reader name of the dropdown that picks what the bottom pane shows.
-  paneBottom: 'Dolný panel'
-  # Option in each pane's dropdown: the pane shows the editors for the data, its aui file, CSS and schema.
+  # A panel beside the page, and its toggle on the rail: the editors for the data, its aui file, CSS and schema.
   paneEditor: 'Editor'
-  # Choice in the pane pickers in the top bar: the pane that browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
+  # A panel beside the page, and its toggle on the rail: browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
   paneFiles: 'Súbory'
   # Name of the status bar's button (an icon) that fills the window with one pane, hiding the top bar and the other pane.
   fillPane: 'Na celé okno'
@@ -391,20 +382,14 @@ app:
   fillPaneTitle: 'Roztiahne na celé okno panel, do ktorého ste klikli naposledy'
   # Tooltip of that button while a pane fills the window: shows the top bar and the other pane again; Esc does too.
   restorePaneTitle: 'Znova ukázať zvyšok (Esc)'
-  # Screen-reader name of the dropdown that picks what the left pane shows.
-  paneLeft: 'Ľavý panel'
-  # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
-  # written, keys and values indented, each object and list opened with a click.
+  # A panel beside the page, and its toggle on the rail: the data as it is written, keys and values
+  # indented, each object and list opened with a click.
   paneOutline: 'Osnova'
-  # Option in each pane's dropdown, and the screen-reader name of that pane: the document's
-  # structure as boxes and lines, a box per kind of object or per object with its references followed.
+  # What the page shows, picked beside Preview in the top bar: the document's structure as boxes
+  # and lines, a box per kind of object or per object with its references followed.
   paneStructure: 'Štruktúra'
-  # Screen-reader name of the dropdown that picks what the right pane shows.
-  paneRight: 'Pravý panel'
-  # Screen-reader name of the dropdown that picks what the top pane shows.
-  paneTop: 'Horný panel'
-  # Screen-reader name of the preview area, which shows the data as a readable page; also the
-  # option in each pane's dropdown that shows it.
+  # What the page shows, the data as a readable page, picked beside Structure in the top bar; beside
+  # the structure, also a panel and its toggle on the rail.
   preview: 'Náhľad'
   # Option in the date style dropdown: dates shown as time from now, e.g. "3 days ago".
   relativeDates: 'Relatívne dátumy'

@@ -16,7 +16,6 @@ export interface MessageArgs {
 	'aggregate.range': never;
 	'aggregate.stdev': never;
 	'aggregate.sum': never;
-	'app.addPane': never;
 	'app.auiIntro': never;
 	'app.auiIntroTitle': never;
 	'app.auiTabTitle': never;
@@ -40,6 +39,8 @@ export interface MessageArgs {
 	'app.dismiss': never;
 	'app.displaySettings': never;
 	'app.displaySettingsTitle': never;
+	'app.dockBottom': never;
+	'app.dockSide': never;
 	'app.dockSplitTitle': never;
 	'app.dropFiles': never;
 	'app.droppedFolderCut': { cut: 'both' | 'deep' | 'files'; depth: string | number; n: string | number; names: string | number };
@@ -101,9 +102,6 @@ export interface MessageArgs {
 	'app.iconsSmallTitle': never;
 	'app.keepMine': never;
 	'app.keepMineTitle': never;
-	'app.layout': never;
-	'app.layoutSide': never;
-	'app.layoutStacked': never;
 	'app.linkMissing': { file: string | number; folder: string | number };
 	'app.linkOpenFolder': never;
 	'app.linkReconnect': { file: string | number; folder: string | number };
@@ -124,14 +122,12 @@ export interface MessageArgs {
 	'app.optionReference': never;
 	'app.optionReferencePane': never;
 	'app.optionReferenceTitle': never;
-	'app.paneBottom': never;
+	'app.pageShows': never;
 	'app.paneEditor': never;
 	'app.paneFiles': never;
-	'app.paneLeft': never;
 	'app.paneOutline': never;
-	'app.paneRight': never;
 	'app.paneStructure': never;
-	'app.paneTop': never;
+	'app.panels': never;
 	'app.partShown': { count: number; n: string | number; total: string | number };
 	'app.preview': never;
 	'app.readAll': never;

@@ -25,7 +25,25 @@
 	import SkippedFiles from './SkippedFiles.svelte';
 	import SidecarProblems from './SidecarProblems.svelte';
 	import ExportMenu from './ExportMenu.svelte';
-	import LayoutMenu from './LayoutMenu.svelte';
+	import PageSwitch from './PageSwitch.svelte';
+	import PanelRail from './PanelRail.svelte';
+	import PanelStrip from './PanelStrip.svelte';
+	import PanelControls from './PanelControls.svelte';
+	import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+	import {
+		keepPlaces,
+		lineFor,
+		panelShare,
+		PANEL_KINDS,
+		panelView,
+		panesOf,
+		readPlaces,
+		togglePanel,
+		withPage,
+		type Dock,
+		type PanelKind,
+		type PanelView
+	} from './panel-layout.ts';
 	import { exampleOptionsKey, OpenDocument } from './open-document.svelte.ts';
 	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
@@ -222,13 +240,16 @@
 	let workedIn: 0 | 1 = 1;
 
 	/**
-	 * Docks the pane the reader last worked in at a side, from the arrow keys across the splitter: one
-	 * above the other become side by side, and the reverse, that pane `before` (left, or on top) or
-	 * `after`. It stays the one moved, so Right, Down, Left, Up take it round the window. The new
-	 * splitter keeps the keyboard. A narrow window has only one way.
+	 * Docks the panel at a side, from the arrow keys across the splitter (the pane last worked in where
+	 * nothing is a panel): one above the other become side by side, and the reverse, the panel `before`
+	 * (left, or on top) or `after`. It stays the one moved, so Right, Down, Left, Up take it round the
+	 * window, and keeps the dock it lands on. The new splitter keeps the keyboard. A narrow window has only one way.
 	 */
 	function dock(side: 'before' | 'after') {
 		if (!wide) return;
+		// The panel moves, never the page: the panel then keeps the dock it lands on.
+		const panelAt = view.panel ? panes.indexOf(view.panel) : -1;
+		if (panelAt === 0 || panelAt === 1) workedIn = panelAt;
 		const to = docked(panes, workedIn, side);
 		// The panes glide to their new places: each keeps its element, so a name on it carries over.
 		const at = (slot: number) =>
@@ -319,6 +340,8 @@
 	 * file, the editor. Neither is kept as the reader's layout.
 	 */
 	const arranged = $derived.by((): [Pane, Pane] => {
+		// A phone shows one at a time: the page, where a link or a wider window left two.
+		if (!wide && !panes.includes('none')) return [view.page, 'none'];
 		if (emptyFile) return withEditorForEmpty(panes);
 		if (!madeFromFiles) return panes;
 		if (!panes.includes('files')) return ['none', 'preview'];
@@ -350,6 +373,102 @@
 		showDocumentPane();
 		inFiles = false;
 	}
+	/** Names each panel, on its strip and its × (Close Files). */
+	const PANEL_LABEL: Record<PanelKind, PlainKey> = {
+		files: 'app.paneFiles',
+		editor: 'app.paneEditor',
+		outline: 'app.paneOutline',
+		preview: 'app.preview'
+	};
+	/** Reads the main area as the reader sees it: the page, the panel beside it and where it's docked. */
+	const view = $derived(panelView(panes, stackedChoice));
+	/** Holds each panel's dock and size, as the reader last left them. */
+	const panelPlaces = $state(readPlaces());
+	/** Remembers what the page showed last (the preview or the structure), for a phone's panel to give it back. */
+	let lastPage = $state<'preview' | 'structure'>('preview');
+	$effect(() => {
+		if (view.page === 'preview' || view.page === 'structure')
+			lastPage = view.page;
+	});
+	/**
+	 * Names the panel that shows: beside the page; on a phone, in its place. Unset where the page
+	 * shows alone.
+	 */
+	const panelShown = $derived.by((): PanelKind | undefined => {
+		if (wide) return view.panel;
+		const one = arranged.find((p) => p !== 'none');
+		return one && one !== lastPage && isOneOf(PANEL_KINDS, one)
+			? one
+			: undefined;
+	});
+	/** Offers the panels the rail toggles: the preview only beside the structure, where it isn't the page. */
+	const railKinds = $derived(
+		PANEL_KINDS.filter((k) => k !== 'preview' || view.page === 'structure')
+	);
+	/** Lights the rail's toggle for what shows: the panel, or Files where it is the page (nothing open). */
+	const railOpen = $derived(
+		panelShown ?? (view.page === 'files' ? 'files' : undefined)
+	);
+
+	/** Shows the main area as `v`: its panes and stacking, at the panel's own size. A phone shows one pane. */
+	function showView(v: PanelView) {
+		if (!wide) {
+			panes = [v.panel ?? v.page, 'none'];
+			return;
+		}
+		const out = panesOf(v);
+		panes = out.panes;
+		stackedChoice = out.stacked;
+		if (!v.panel) return;
+		const line = lineFor(v.dock, panelPlaces.sizes[v.panel]);
+		if ('rows' in line) rows = line.rows;
+		else split = line.split;
+	}
+	/** Shows or closes a panel from the rail, at its own dock. On a phone it takes the page's place, and gives it back. */
+	function togglePanelKind(kind: PanelKind) {
+		// Files with nothing open, or an empty file's text, is the page itself.
+		if (kind === view.page) return;
+		if (!wide) {
+			panes = [panelShown === kind ? lastPage : kind, 'none'];
+			return;
+		}
+		showView(togglePanel(view, kind, panelPlaces.docks[kind]));
+	}
+	/** Shows the preview or the structure on the page. */
+	function pickPage(page: 'preview' | 'structure') {
+		if (!wide) panes = [page, 'none'];
+		else showView(withPage(view, page));
+	}
+	/** Docks the panel below the page, or back beside it where it was. */
+	function toggleDock() {
+		const kind = view.panel;
+		if (!kind) return;
+		const dock: Dock = view.dock === 'bottom' ? 'left' : 'bottom';
+		showView({ ...view, dock });
+	}
+	/** Closes the panel: the page fills the main area. On a phone the page comes back in its place. */
+	function closePanel() {
+		if (!wide) panes = [lastPage, 'none'];
+		else showView({ ...view, panel: undefined });
+	}
+	// Each panel keeps where it was docked and how big, however it got there: the strip's button,
+	// Alt+R's arrows, a drag of the line between.
+	$effect(() => {
+		const { panel, dock } = view;
+		if (!wide || !panel || filled !== undefined) return;
+		const size = Math.round(panelShare(dock, split, rows));
+		untrack(() => {
+			if (
+				panelPlaces.docks[panel] === dock
+				&& panelPlaces.sizes[panel] === size
+			)
+				return;
+			panelPlaces.docks[panel] = dock;
+			panelPlaces.sizes[panel] = size;
+			keepPlaces($state.snapshot(panelPlaces));
+		});
+	});
+
 	const both = $derived(!shownPanes.includes('none'));
 	/** Lays out the main area's rows or columns: two panes with the splitter between, or one. */
 	const grid = $derived.by(() => {
@@ -1531,6 +1650,7 @@
 						{t('app.format')}
 					</button>
 				{/if}
+				{@render panelControls('editor')}
 			{/snippet}
 			{#snippet panel(id)}
 				{#if id === 'data'}
@@ -1610,6 +1730,28 @@
 	</section>
 {/snippet}
 
+<!-- A panel's buttons, where `kind` is the panel that shows: at the end of the editor's tabs, or on a strip of their own. -->
+{#snippet panelControls(kind: PanelKind)}
+	{#if panelShown === kind}
+		<PanelControls
+			name={t(PANEL_LABEL[kind])}
+			dock={wide ? view.dock : undefined}
+			ondock={toggleDock}
+			onclose={closePanel}
+		/>
+	{/if}
+{/snippet}
+{#snippet panelStrip(kind: PanelKind)}
+	{#if panelShown === kind}
+		<PanelStrip
+			name={t(PANEL_LABEL[kind])}
+			dock={wide ? view.dock : undefined}
+			ondock={toggleDock}
+			onclose={closePanel}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet previewPane(first: boolean, cls: string)}
 	<section
 		class="pane {cls}"
@@ -1617,6 +1759,7 @@
 		data-slot={first ? shownPanes.indexOf('preview') : 1}
 	>
 		{#if first}
+			{@render panelStrip('preview')}
 			{#if restoring}
 				<RestoringBanner
 					folder={Object.values(ws.listing)[0]}
@@ -1914,12 +2057,13 @@
 				disabled={!parsed.hasValue || exporting.busy}
 				onexport={(as) => exporting.run(as)}
 			/>
-			<!-- A document made from files shows only as a preview: no panes to arrange. -->
-			<LayoutMenu
-				bind:panes
-				bind:stackedChoice
-				{stacked}
-				hidden={madeFromFiles}
+			<!-- A document made from files shows only as a preview; nothing open, there is no page to switch. -->
+			<PageSwitch
+				page={view.page === 'preview' || view.page === 'structure'
+					? view.page
+					: undefined}
+				onpick={pickPage}
+				hidden={madeFromFiles || !documentOpen}
 			/>
 		</div>
 	</header>
@@ -1928,6 +2072,14 @@
 		class="body"
 		class:dragging
 	>
+		{#if filled === undefined && !madeFromFiles}
+			<PanelRail
+				kinds={railKinds}
+				open={railOpen}
+				ontoggle={togglePanelKind}
+				onkeys={() => (keysHere = appPlaceOf(document.activeElement))}
+			/>
+		{/if}
 		{#if folders.settingsOpen}
 			<SettingsPage
 				{display}
@@ -1998,6 +2150,7 @@
 						aria-label={t('app.paneFiles')}
 						data-slot={i}
 					>
+						{@render panelStrip('files')}
 						<FilesPane
 							{folders}
 							{settings}
@@ -2018,6 +2171,7 @@
 						data-slot={i}
 						onclickcapture={startInBackground(showInEditor)}
 					>
+						{@render panelStrip('outline')}
 						{#if parsed.hasValue}
 							<Outline
 								value={parsed.value}
@@ -2214,6 +2368,10 @@
 			flex: 1;
 			&.dragging {
 				user-select: none;
+			}
+			/* A phone: the rail is a bar along the bottom, the main area above it. */
+			@media (width < 48rem) {
+				flex-direction: column;
 			}
 			@media print {
 				display: block;
