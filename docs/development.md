@@ -129,7 +129,7 @@ npm run ship               # pushes main and the tag, waits for the tag's checks
 1. **`npm run release`** does everything on this machine and nothing else.
    - It writes the version into each manifest and turns CHANGELOG.md's Unreleased into it.
    - It commits those files alone as "Release 0.2.0".
-   - It runs what CI runs on the tag: `npm run audit`, `npm run examples`, `npm run check`, `npm run lint` and `npm test` (through the browser lock). Then it tags the commit.
+   - It runs what CI runs on the tag: `npm run audit`, `npm run examples`, `npm run check`, `npm run lint -- --fresh` (without ESLint's cache, as CI lints a tag) and `npm test` (through the browser lock). Then it tags the commit.
    - It refuses when CHANGELOG.md has nothing under Unreleased, or when the tag exists.
    - You can read the commit and the tag before anything is pushed.
 2. **`npm run ship`** publishes what is tagged.

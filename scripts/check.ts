@@ -3,6 +3,7 @@
  * own output shows only when it found something (an error, a warning, a file to format).
  *
  *   node scripts/check.ts types | lint | lint:fast
+ *   node scripts/check.ts lint --fresh   # ESLint without its cache, as the release runs it
  */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
@@ -11,6 +12,7 @@ const root = join(import.meta.dirname, '..');
 const bin = (path: string) => join(root, 'node_modules', path);
 const svelteCheck = bin('svelte-check/bin/svelte-check');
 const tsc = bin('typescript/bin/tsc');
+const fresh = process.argv.includes('--fresh');
 
 interface Step {
 	name: string;
@@ -97,11 +99,17 @@ function lintSteps(config: string, cache: string): Step[] {
 				bin('eslint/bin/eslint.js'),
 				'--config',
 				config,
-				'--cache',
-				'--cache-strategy',
-				'content',
-				'--cache-location',
-				`node_modules/.cache/${cache}/`,
+				// The cache keeps a file's verdict until the file changes, though a type it reads may have
+				// changed since: --fresh lints from scratch, as CI does on a tag.
+				...(fresh
+					? []
+					: [
+							'--cache',
+							'--cache-strategy',
+							'content',
+							'--cache-location',
+							`node_modules/.cache/${cache}/`
+						]),
 				'.'
 			]
 		},

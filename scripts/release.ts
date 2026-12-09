@@ -190,7 +190,7 @@ function tag() {
 	run('npm', ['run', 'audit']);
 	run('npm', ['run', 'examples']);
 	run('npm', ['run', 'check']);
-	run('npm', ['run', 'lint']);
+	run('npm', ['run', 'lint', '--', '--fresh']);
 	process.env.VITE_CHECK_TRANSLATIONS = '1';
 	run('node', ['scripts/browser-lock.ts', '--wait', '15', '--', 'npm', 'test']);
 	if (!git('tag', name).ok) fail([`git couldn't create ${name}`]);
