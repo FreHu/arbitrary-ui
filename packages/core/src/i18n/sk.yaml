@@ -82,6 +82,15 @@ app:
   # Status line above a document. {framing} is how the JSON was wrapped, e.g. "in HTTP chunks" or
   # "after )]}'"; JSON stays as is.
   framing: 'JSON {framing}'
+  # Status line above a document whose options come from more than one aui file (a folder's
+  # aui.json and the data file's own), so the reader knows which files to look in. {files} lists
+  # each file with how many of its options apply (auiFileUsed), joined as a list.
+  auiFilesUsed: 'Možnosti z {files}.'
+  # One file in that list. {file} is the aui file's name, e.g. aui.json or orders.aui.json; {n} the
+  # count, formatted.
+  auiFileUsed: '{file} ({count, plural, one {{n} možnosť} few {{n} možnosti} many {{n} možnosti} other {{n} možností}})'
+  # Tooltip on a file's name in that note, which opens the file. {file} is its name.
+  openAuiFile: 'Otvoriť {file}'
   # Line in place of a document whose text is empty: a file with nothing in it, or text the host set to nothing.
   noDocument: 'Nie je čo zobraziť: text je prázdny.'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
@@ -386,6 +395,20 @@ app:
   fillPaneTitle: 'Roztiahne na celé okno panel, do ktorého ste klikli naposledy'
   # Tooltip of that button while a pane fills the window: shows the top bar and the other pane again; Esc does too.
   restorePaneTitle: 'Znova ukázať zvyšok (Esc)'
+  # Tooltip and screen-reader name of the × on a panel's strip: closes the panel, so the page fills
+  # the space. {name} is the panel (Files, Editor).
+  closePane: 'Zavrieť panel {name}'
+  # Screen-reader name of the rail of icons beside the main area: each shows or closes a panel.
+  panels: 'Panely'
+  # Tooltip of a toggle on that rail: {name} is the panel (Files, Editor), {key} the shortcut that
+  # opens or closes it too (Alt+1, or ⌥1 on a Mac).
+  panelToggle: '{name} ({key})'
+  # Screen-reader name of the two buttons in the top bar that pick what the page shows: Preview, Structure.
+  pageShows: 'Čo stránka zobrazuje'
+  # Tooltip and screen-reader name of a panel's button that moves it below the page.
+  dockBottom: 'Ukotviť pod stránku'
+  # Tooltip and screen-reader name of a panel's button that moves it back beside the page.
+  dockSide: 'Ukotviť vedľa stránky'
   # A panel beside the page, and its toggle on the rail: the data as it is written, keys and values
   # indented, each object and list opened with a click.
   paneOutline: 'Osnova'
@@ -435,6 +458,9 @@ app:
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
   # reader's own message, in English, without its final period.
   exampleReadFailed: 'Príklad sa nepodarilo prečítať: {reason}. Vyberte iný príklad.'
+  # Brief message when Save view's changes belong in the folder's aui.json (they came from it) but
+  # the browser didn't let the app write the folder. {file} is the file's path, e.g. 2026/aui.json.
+  folderAuiNotSaved: 'Zobrazenie sa nepodarilo uložiť do {file}: prehliadač nepovolil zápis do jeho priečinka. Uložte zobrazenie znova a prehliadač sa opýta.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: 'Rozšírenie prehliadača poslalo niečo, čo táto verzia aplikácie nevie prečítať. Aktualizujte rozšírenie, alebo v ňom použite „Otvoriť text“ a text sem vložte.'
@@ -1199,6 +1225,15 @@ aui:
   # different compare rule (the compare option) for the same field, so neither applies. {pattern}
   # is a field name or path.
   errorCompareDisagrees: '"{pattern}".compare: porovnávané súbory pre toto pole nastavujú rôzne pravidlá, a tak neplatí ani jedno. Nastavte jedno v aui súbore otvorenom spolu s nimi alebo v aui.json priečinka.'
+  # In a folder's aui.json, when files compared come from two folders whose aui.json set the same
+  # option differently for the same field, so neither applies. {pattern} is a field name or path,
+  # {option} an option's name; both stay untranslated.
+  errorFoldersDisagree: '"{pattern}".{option}: priečinky porovnávaných súborov túto možnosť nastavujú rôzne, a tak neplatí ani jedno. Nastavte ju v aui súbore každého z nich alebo v aui súbore otvorenom spolu s nimi.'
+  # An entry of the "files" list, which holds options for the data files its "match" names. {entry}
+  # names the entry by its place, e.g. files[0]. "match" and "*" stay untranslated.
+  errorEntryMatch: '"{entry}".match: uveďte súbory, na ktoré sa vzťahuje, napríklad "statement-*.csv", alebo zoznam takých názvov. Názov neobsahuje priečinok.'
+  # An entry of the "files" list that holds a "files" list of its own. {entry} as above.
+  errorEntryNested: '"{entry}": položka nemôže obsahovať vlastný zoznam "files", a tak sa vynechal.'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Celý aui súbor musí byť objekt s kľúčmi podľa názvu alebo cesty poľa.'
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path
@@ -1274,6 +1309,9 @@ menu:
   # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
   # 'Column' is a noun.
   column: 'Stĺpec'
+  # Last button on that Column row: opens the column's settings (its label, format, scale) beside the
+  # table. Its tooltip is columnSettings.open.
+  columnSettings: 'Nastavenia'
   # Section heading in the column menu above the list of columns to show or hide.
   columns: 'Stĺpce'
   # Section heading in a money column's menu: converting its amounts to another currency.
@@ -1623,6 +1661,11 @@ find:
   # The same, naming what the box searches: the folder or file on show, or the file clicked beside
   # a folder's table, e.g. Search orders.json…
   placeholderIn: 'Hľadať v {name}…'
+  # Screen-reader name of the toggle that finds each word of the search on its own, rather than
+  # the text as typed.
+  words: 'Každé slovo kdekoľvek'
+  # Tooltip on that toggle: what changes when it is on.
+  wordsTitle: 'Nájsť všetky slová v ľubovoľnom poradí'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regulárny výraz'
   # Screen-reader name and tooltip of the icon button that closes the search.
@@ -2978,3 +3021,58 @@ formula:
   # A formula longer than the limit, or with brackets nested deeper than it.
   tooLong: 'Vzorec je príliš dlhý'
   tooDeep: 'Vzorec je vnorený príliš hlboko: napíšte ho po krokoch, ako stĺpce, ktoré stavajú jeden na druhom'
+
+# The list of keys, which ? opens: a group for each place the keys work, a line for what each does.
+# The keys themselves (Ctrl, Shift, Esc, F2) stay as the keyboard prints them; only Space and the
+# menu key are words.
+keys:
+  title: 'Klávesové skratky'
+  close: 'Zavrieť'
+  # Beside the group of the place the keyboard was in when the list opened.
+  here: 'tu ste'
+  space: 'Medzerník'
+  menuKey: 'Kláves Menu'
+  table: 'Tabuľky'
+  tableMove: 'Presúvať sa medzi položkami a bunkami, keď je klávesnica v tabuľke'
+  tablePick: 'Označiť blok buniek'
+  tableCopy: 'Skopírovať označené bunky alebo položku'
+  tableCopyAs: 'Skopírovať vo formáte, ktorý vyberiete'
+  tableLetGo: 'Zrušiť označenie buniek'
+  tableMenu: 'Menu bunky'
+  showInText: 'Ukázať hodnotu v texte'
+  tableOpen: 'Otvoriť, čo položka obsahuje'
+  tableSearch: 'Hľadať v tabuľke'
+  columnMenu: 'Menu prvého až deviateho stĺpca'
+  tableSelect: 'Pri výbere položiek: vybrať jednu alebo všetky'
+  chart: 'Grafy'
+  chartMove: 'Ukázať hodnoty každého pruhu, výseku, bodu alebo bunky'
+  chartEnds: 'Prvý alebo posledný z nich'
+  chartHide: 'Skryť hodnoty'
+  menu: 'Menu'
+  menuMove: 'Presúvať sa v menu'
+  menuChoose: 'Vybrať'
+  menuClose: 'Zavrieť ho a vrátiť sa, kde ste boli'
+  app: 'Panely'
+  paneNext: 'Ďalší alebo predchádzajúci panel, potom hľadanie dole'
+  splitter: 'Deliaca čiara vedľa panela: šípky menia jeho veľkosť alebo ho presunú na stranu'
+  search: 'Hľadať'
+  save: 'Uložiť'
+  back: 'Späť'
+  unfill: 'Znova ukázať druhý panel po „Na celé okno“'
+  thisList: 'Tento zoznam'
+  panelKeys: 'Otvoriť alebo zavrieť panel: Súbory, editor, osnovu, náhľad vedľa štruktúry'
+  files: 'Súbory'
+  filesMove: 'Presúvať sa medzi súbormi'
+  filesFolder: 'Otvoriť alebo zavrieť priečinok v strome'
+  open: 'Otvoriť'
+  rename: 'Premenovať'
+  delete: 'Zmazať, po potvrdení'
+  up: 'O priečinok vyššie'
+  editor: 'Editor'
+  editorLeave: 'Opustiť editor: samotný Tab odsadzuje'
+  editorSearch: 'Hľadať v texte'
+  structure: 'Štruktúra'
+  structureMove: 'Presúvať sa v rámčeku'
+  structureFollow: 'Prejsť po poli do rámčeka, kam vedie, a späť'
+  structureOpen: 'Otvoriť alebo zavrieť, čo pole obsahuje'
+  structureShow: 'Ukázať jeho prvú hodnotu v náhľade'

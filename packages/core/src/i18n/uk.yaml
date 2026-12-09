@@ -82,6 +82,15 @@ app:
   # Status line above a document. {framing} is how the JSON was wrapped, e.g. "in HTTP chunks" or
   # "after )]}'"; JSON stays as is.
   framing: 'JSON {framing}'
+  # Status line above a document whose options come from more than one aui file (a folder's
+  # aui.json and the data file's own), so the reader knows which files to look in. {files} lists
+  # each file with how many of its options apply (auiFileUsed), joined as a list.
+  auiFilesUsed: 'Параметри з {files}.'
+  # One file in that list. {file} is the aui file's name, e.g. aui.json or orders.aui.json; {n} the
+  # count, formatted.
+  auiFileUsed: '{file} ({count, plural, one {{n} параметр} few {{n} параметри} many {{n} параметрів} other {{n} параметра}})'
+  # Tooltip on a file's name in that note, which opens the file. {file} is its name.
+  openAuiFile: 'Відкрити {file}'
   # Line in place of a document whose text is empty: a file with nothing in it, or text the host set to nothing.
   noDocument: 'Нічого показати: текст порожній.'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
@@ -382,9 +391,23 @@ app:
   fillPaneTitle: 'Розгортає на все вікно панель, де ви клацнули останнім'
   # Tooltip of that button while a pane fills the window: shows the top bar and the other pane again; Esc does too.
   restorePaneTitle: 'Знову показати решту (Esc)'
+  # Tooltip and screen-reader name of the × on a panel's strip: closes the panel, so the page fills
+  # the space. {name} is the panel (Files, Editor).
+  closePane: 'Закрити «{name}»'
+  # Screen-reader name of the rail of icons beside the main area: each shows or closes a panel.
+  panels: 'Панелі'
+  # Tooltip of a toggle on that rail: {name} is the panel (Files, Editor), {key} the shortcut that
+  # opens or closes it too (Alt+1, or ⌥1 on a Mac).
+  panelToggle: '{name} ({key})'
+  # Screen-reader name of the two buttons in the top bar that pick what the page shows: Preview, Structure.
+  pageShows: 'Що показує сторінка'
+  # Tooltip and screen-reader name of a panel's button that moves it below the page.
+  dockBottom: 'Закріпити під сторінкою'
+  # Tooltip and screen-reader name of a panel's button that moves it back beside the page.
+  dockSide: 'Закріпити поруч зі сторінкою'
   # A panel beside the page, and its toggle on the rail: the data as it is written, keys and values
   # indented, each object and list opened with a click.
-  paneOutline: 'Структура'
+  paneOutline: 'Дерево'
   # What the page shows, picked beside Preview in the top bar: the document's structure as boxes
   # and lines, a box per kind of object or per object with its references followed.
   paneStructure: 'Структура'
@@ -431,6 +454,9 @@ app:
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
   # reader's own message, in English, without its final period.
   exampleReadFailed: 'Не вдалося прочитати приклад: {reason}. Виберіть інший приклад.'
+  # Brief message when Save view's changes belong in the folder's aui.json (they came from it) but
+  # the browser didn't let the app write the folder. {file} is the file's path, e.g. 2026/aui.json.
+  folderAuiNotSaved: 'Не вдалося зберегти вигляд у {file}: браузер не дозволив записувати в його теку. Збережіть вигляд ще раз, і браузер запитає дозвіл.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: 'Розширення браузера надіслало те, що ця версія застосунку не може прочитати. Оновіть розширення або натисніть у ньому «Відкрити текст» і вставте текст сюди.'
@@ -1205,6 +1231,15 @@ aui:
   # different compare rule (the compare option) for the same field, so neither applies. {pattern}
   # is a field name or path.
   errorCompareDisagrees: '"{pattern}".compare: файли, що порівнюються, задають для цього поля різні правила, тож жодне не діє. Задайте одне у файлі aui, відкритому разом із ними, або в aui.json теки.'
+  # In a folder's aui.json, when files compared come from two folders whose aui.json set the same
+  # option differently for the same field, so neither applies. {pattern} is a field name or path,
+  # {option} an option's name; both stay untranslated.
+  errorFoldersDisagree: '"{pattern}".{option}: теки файлів, що порівнюються, задають його по-різному, тож жодне значення не діє. Задайте його у власних файлах aui цих файлів або у файлі aui, відкритому разом із ними.'
+  # An entry of the "files" list, which holds options for the data files its "match" names. {entry}
+  # names the entry by its place, e.g. files[0]. "match" and "*" stay untranslated.
+  errorEntryMatch: '"{entry}".match: назвіть файли, до яких він застосовується, наприклад "statement-*.csv", або список таких назв. Назва не містить теки.'
+  # An entry of the "files" list that holds a "files" list of its own. {entry} as above.
+  errorEntryNested: '"{entry}": запис не може мати власного списку "files", тож цей список пропущено.'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: "Файл aui має бути об'єктом, ключі якого — назви полів або шляхи."
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path
@@ -1280,6 +1315,9 @@ menu:
   # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
   # 'Column' is a noun.
   column: 'Стовпець'
+  # Last button on that Column row: opens the column's settings (its label, format, scale) beside the
+  # table. Its tooltip is columnSettings.open.
+  columnSettings: 'Налаштування'
   # Section heading in the column menu above the list of columns to show or hide.
   columns: 'Стовпці'
   # Section heading in a money column's menu: converting its amounts to another currency.
@@ -1627,6 +1665,11 @@ find:
   # The same, naming what the box searches: the folder or file on show, or the file clicked beside
   # a folder's table, e.g. Search orders.json…
   placeholderIn: 'Шукати в {name}…'
+  # Screen-reader name of the toggle that finds each word of the search on its own, rather than
+  # the text as typed.
+  words: 'Кожне слово будь-де'
+  # Tooltip on that toggle: what changes when it is on.
+  wordsTitle: 'Знаходити всі слова в будь-якому порядку'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Регулярний вираз'
   # Screen-reader name and tooltip of the icon button that closes the search.
@@ -2982,3 +3025,58 @@ formula:
   # A formula longer than the limit, or with brackets nested deeper than it.
   tooLong: 'Формула задовга'
   tooDeep: 'Формула вкладена надто глибоко: розбийте її на кроки — стовпці, що спираються один на одного'
+
+# The list of keys, which ? opens: a group for each place the keys work, a line for what each does.
+# The keys themselves (Ctrl, Shift, Esc, F2) stay as the keyboard prints them; only Space and the
+# menu key are words.
+keys:
+  title: 'Клавіші'
+  close: 'Закрити'
+  # Beside the group of the place the keyboard was in when the list opened.
+  here: 'ви тут'
+  space: 'Пробіл'
+  menuKey: 'Клавіша меню'
+  table: 'Таблиці'
+  tableMove: 'Переходити між елементами й клітинками, коли таблиця має фокус'
+  tablePick: 'Виділити блок клітинок'
+  tableCopy: 'Копіювати виділені клітинки або елемент'
+  tableCopyAs: 'Копіювати у вибраному форматі'
+  tableLetGo: 'Зняти виділення клітинок'
+  tableMenu: 'Меню клітинки'
+  showInText: 'Показати значення в тексті'
+  tableOpen: 'Відкрити вміст елемента'
+  tableSearch: 'Шукати в таблиці'
+  columnMenu: 'Меню стовпців з першого по дев’ятий'
+  tableSelect: 'Під час вибору елементів: вибрати один або всі'
+  chart: 'Діаграми'
+  chartMove: 'Показати числа кожного стовпчика, сектора, точки чи клітинки'
+  chartEnds: 'Перший чи останній із них'
+  chartHide: 'Сховати числа'
+  menu: 'Меню'
+  menuMove: 'Рухатися по меню'
+  menuChoose: 'Вибрати'
+  menuClose: 'Закрити й повернутися, де ви були'
+  app: 'Панелі'
+  paneNext: 'Наступна чи попередня панель, а потім пошук унизу'
+  splitter: 'Лінія біля панелі: стрілки змінюють її розмір або переміщують її вбік'
+  search: 'Пошук'
+  save: 'Зберегти'
+  back: 'Назад'
+  unfill: 'Знову показати іншу панель після «На все вікно»'
+  thisList: 'Цей список'
+  panelKeys: 'Відкрити чи закрити панель: «Файли», редактор, дерево, перегляд поруч зі структурою'
+  files: 'Файли'
+  filesMove: 'Переходити між файлами'
+  filesFolder: 'Розгорнути чи згорнути теку в дереві'
+  open: 'Відкрити'
+  rename: 'Перейменувати'
+  delete: 'Видалити, після підтвердження'
+  up: 'На теку вище'
+  editor: 'Редактор'
+  editorLeave: 'Вийти з редактора: сам Tab робить відступ'
+  editorSearch: 'Шукати в тексті'
+  structure: 'Структура'
+  structureMove: 'Рухатися по блоку'
+  structureFollow: 'Перейти полем до блоку, на який воно вказує, і назад'
+  structureOpen: 'Розгорнути чи згорнути вміст поля'
+  structureShow: 'Показати його перше значення в перегляді'
