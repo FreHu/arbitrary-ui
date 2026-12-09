@@ -24,6 +24,7 @@ import {
 	browserFormat,
 	DisplaySettings
 } from '@arbitrary-ui/viewer/settings.svelte.ts';
+import { keepFocusAcrossVisits } from './keep-focus';
 import { kept } from './kept';
 import { docShown, filesShown, type Shown } from './message-shown';
 import Toolbar from './Toolbar.svelte';
@@ -36,6 +37,7 @@ declare function acquireVsCodeApi(): {
 };
 
 const host = acquireVsCodeApi();
+keepFocusAcrossVisits();
 
 /** Reads light or dark from the class VS Code's theme marks the body with: `vscode-light`, `vscode-dark`, `vscode-high-contrast`… */
 const colorScheme = (): 'light' | 'dark' =>
