@@ -8,6 +8,7 @@ import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { skipped } from '@arbitrary-ui/core/input/settle';
 import {
 	auiFilesUsed,
+	type AuiSources,
 	documentOptions
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { fileTypeOf, type DocumentPart } from '@arbitrary-ui/core/plugins';
@@ -24,6 +25,8 @@ export interface Shown {
 	doc?: Pick<ViewerDoc, 'text' | 'auiOptions' | 'css'> & Partial<ViewerDoc>;
 	/** Lists what to tell the host, in order. */
 	replies: ToHost[];
+	/** Says where each option comes from, for Save view to write an edit back into the folder entry that set it. */
+	sources?: AuiSources;
 	/** Says where an Alt+click on the value at `path` (at `range` in the shown text) goes. */
 	sourceOf(range: TextRange | undefined, path: Path): SourceTarget;
 }
@@ -124,6 +127,7 @@ export async function docShown(m: DocMessage, whole = false): Promise<Shown> {
 			savesView: m.savesView
 		},
 		replies: [{ type: 'problems', files: problems }],
+		sources,
 		sourceOf: (range, path) => {
 			if (fromBytes(m.name)) return { reveal: path };
 			return range && { type: 'showInSource', ...range };

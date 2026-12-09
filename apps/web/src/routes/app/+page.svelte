@@ -87,7 +87,12 @@
 		sameAui,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import { editAui, withAuiEdits } from '@arbitrary-ui/core/infer/aui-edit';
+	import {
+		editAui,
+		withAuiEdits,
+		entryOffset,
+		type AuiEdit
+	} from '@arbitrary-ui/core/infer/aui-edit';
 	import {
 		resolvedLanguage,
 		type PlainKey
@@ -97,8 +102,11 @@
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import {
 		auiFilesUsed,
+		routedEdits,
+		type AuiFileUsed,
 		documentOptions
 	} from '@arbitrary-ui/core/input/sidecar-options';
+	import { FOLDER_AUI } from '@arbitrary-ui/core/input/sidecar';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -954,6 +962,25 @@
 	}
 
 	/**
+	 * Opens an aui file the note above the document names: the data's own in its tab, at the `files`
+	 * entry when the note names one; the folder's `aui.json` as a file of the opened folder.
+	 */
+	async function openAui(f: AuiFileUsed) {
+		if (f.kind === 'folder') {
+			const at = ws.current;
+			if (at) await od.openRemembered([{ id: at.id, path: f.file }]);
+			return;
+		}
+		panes = withJumpTarget(panes, 'editor', undefined, !wide);
+		const pane = dataEditors();
+		pane.tab = 'aui';
+		await tick();
+		const start =
+			f.entry === undefined ? undefined : entryOffset(shown.auiText, f.entry);
+		if (start !== undefined) pane.of.aui?.select(start, start);
+	}
+
+	/**
 	 * Jumps to the value at `path` in the data editor, as selectInEditor shows it, where the text has it,
 	 * found as `format` lays the text out.
 	 */
@@ -1285,12 +1312,40 @@
 		atOnce: !!shown.exampleId || display.savesView,
 		save: (edits, how) => {
 			const doc = untrack(() => shown);
-			doc.auiText = editAui(doc.auiText, edits);
+			// An option a folder file's `files` entry set goes back into it; a comparison's go to its rules.
+			const routed = comparing
+				? { own: edits, folders: new Map<string, AuiEdit[]>() }
+				: routedEdits(
+						edits,
+						untrack(() => fromSidecars.sources)
+					);
+			doc.auiText = editAui(doc.auiText, routed.own);
+			for (const [file, into] of routed.folders)
+				saveFolderEdits(doc, file, into);
 			if (how?.always) display.savesView = true;
 			if (comparing)
 				inBackground(saveComparisonRules(doc.auiText, !how?.atOnce));
 		}
 	});
+	/** Writes Save view's edits into the folder's `aui.json` they came from, and shows it at once. */
+	function saveFolderEdits(doc: typeof shown, file: string, edits: AuiEdit[]) {
+		const folders = doc.auiAround.folderAui ?? [];
+		const at = folders.findIndex((f) => (f.path || FOLDER_AUI) === file);
+		if (at < 0) return;
+		const text = editAui(folders[at].text, edits);
+		doc.auiAround = {
+			...doc.auiAround,
+			folderAui: folders.map((f, i) => (i === at ? { ...f, text } : f))
+		};
+		inBackground(
+			ws.saveFolderAui(text).then((saved) => {
+				if (!saved)
+					toast(t('app.folderAuiNotSaved', { file }), undefined, {
+						tone: 'error'
+					});
+			})
+		);
+	}
 	const exampleChanged = $derived(
 		!!shown.exampleId
 			&& shown.exampleOptions !== undefined
@@ -1819,6 +1874,7 @@
 				edits={viewEdits}
 				{saveView}
 				auiFiles={auiFilesUsed(fromSidecars.sources)}
+				onopenaui={(f) => inBackground(openAui(f))}
 			>
 				{#snippet notices()}
 					{#if linkWait.waiting}

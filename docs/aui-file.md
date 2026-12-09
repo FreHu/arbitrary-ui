@@ -57,6 +57,9 @@ Until what you set is in the aui file, a strip above the preview says "Your chan
 
 A table opened inside a list's item is written for every item (`"$.orders[].lineItems"`), because the items share one layout. A pivot's or a grouped table's settings aren't written.
 
+- **An option a `files` entry set goes back into that entry**, in the folder's `aui.json`, so the next file it matches reads it too ([Options for some files only](#options-for-some-files-only)).
+- **Every other option goes into the data file's own aui file**, one the folder file's top level sets included: writing that into the folder file would change every other file there.
+
 ```json
 {
 	"$": {
@@ -480,7 +483,7 @@ A folder's `aui.json` applies to every data file in its folder. Subfolders don't
 
 - It takes the same keys and options as a data file's own aui file, `"$"` and paths included.
 - **The data file's own `orders.aui.json` wins** over the folder's, option by option.
-- **When options come from more than one aui file**, a note above the document names each, with how many of its options apply. `arbitrary-ui options` lists which file each option comes from ([cli.md](cli.md#where-each-option-comes-from)).
+- **When options come from more than one aui file**, a note above the document names each, with how many of its options apply. Click a name to open the file, at its entry when one entry set them all. `arbitrary-ui options` lists which file each option comes from ([cli.md](cli.md#where-each-option-comes-from)).
 - **Files opened or dropped together** are compared as one document. Each file's own `.aui.json` applies to its part. The `aui.json` of each file's folder applies to the whole comparison. When the files come from two folders whose `aui.json` set one option differently, neither applies, and the page says so.
 
 ### Options for some files only

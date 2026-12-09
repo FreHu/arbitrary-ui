@@ -46,8 +46,8 @@ describe('the document layer', () => {
 			doc: doc(ORDERS, {
 				name: 'orders.json',
 				auiFiles: [
-					{ file: 'aui.json', options: 12 },
-					{ file: 'orders.aui.json', options: 1 }
+					{ kind: 'folder', file: 'aui.json', options: 12 },
+					{ kind: 'own', file: 'orders.aui.json', options: 1 }
 				]
 			})
 		});
@@ -60,9 +60,36 @@ describe('the document layer', () => {
 
 		props.doc = doc(ORDERS, {
 			name: 'orders.json',
-			auiFiles: [{ file: 'orders.aui.json', options: 3 }]
+			auiFiles: [{ kind: 'own', file: 'orders.aui.json', options: 3 }]
 		});
 		await expect.poll(() => document.querySelector('.au-aui-files')).toBeNull();
+	});
+
+	it('opens an aui file the note names, for a host that can', async () => {
+		const openAui = vi.fn();
+		const folder = {
+			kind: 'folder' as const,
+			file: 'aui.json',
+			options: 2,
+			entry: 1
+		};
+		await render(Viewer, {
+			doc: doc(ORDERS, {
+				name: 'orders.json',
+				auiFiles: [
+					folder,
+					{ kind: 'own', file: 'orders.aui.json', options: 1 }
+				],
+				openAui
+			})
+		});
+		await page.getByRole('button', { name: 'aui.json', exact: true }).click();
+		expect(openAui).toHaveBeenCalledWith(folder);
+		await expect
+			.element(page.getByRole('status').filter({ hasText: 'Options from' }))
+			.toHaveTextContent(
+				'Options from aui.json (2 options) and orders.aui.json (1 option).'
+			);
 	});
 
 	it('keeps why the text doesn’t read off paper', async () => {

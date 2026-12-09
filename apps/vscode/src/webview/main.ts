@@ -3,6 +3,8 @@ import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
@@ -248,9 +250,24 @@ function showShown(
 			...settings(m),
 			...s.doc,
 			...(readWhole && { readWhole }),
-			// The host writes into the aui file or the rules file, or asks which one keeps them.
-			saveView: (edits, always) =>
-				host.postMessage({ type: 'saveView', edits, always })
+			openAui: (f) =>
+				host.postMessage({ type: 'openAui', file: f.file, entry: f.entry }),
+			// The host writes into the aui file or the rules file, or asks which one keeps them; an
+			// option a folder file's `files` entry set goes back into that entry.
+			saveView: (edits, always) => {
+				const routed = s.sources
+					? routedEdits(edits, s.sources)
+					: { own: edits, folders: new Map<string, AuiEdit[]>() };
+				host.postMessage({
+					type: 'saveView',
+					edits: routed.own,
+					always,
+					folders: [...routed.folders].map(([path, into]) => ({
+						path,
+						edits: into
+					}))
+				});
+			}
 		},
 		m.state
 	);

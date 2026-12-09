@@ -101,6 +101,8 @@ export interface ViewerDoc extends ViewerSettings {
 	 * every file.
 	 */
 	saveView?: (edits: AuiEdit[], always?: boolean) => void;
+	/** Opens one of `auiFiles` (the note names them), at its `files` entry when it names one; for a host that can. */
+	openAui?: (file: AuiFileUsed) => void;
 	/**
 	 * Names the aui file Save view writes into, where it isn't the one named after `name`: a
 	 * comparison's rules file. Unset for a comparison, the host asks which file keeps them.

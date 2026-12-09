@@ -74,6 +74,7 @@ export interface MessageArgs {
 	'app.filesHere': never;
 	'app.fillPane': never;
 	'app.fillPaneTitle': never;
+	'app.folderAuiNotSaved': { file: string | number };
 	'app.folderFlat': never;
 	'app.folderMode': never;
 	'app.folderPath': never;
@@ -116,6 +117,7 @@ export interface MessageArgs {
 	'app.misnamed': { names: string | number };
 	'app.moreErrors': { count: number };
 	'app.noDocument': never;
+	'app.openAuiFile': { file: string | number };
 	'app.openFiles': never;
 	'app.openedGone': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };

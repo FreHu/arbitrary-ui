@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
-import { auiFilesUsed, documentOptions, mergedAui } from './sidecar-options';
+import {
+	auiFilesUsed,
+	documentOptions,
+	mergedAui,
+	routedEdits
+} from './sidecar-options';
 
 describe('documentOptions', () => {
 	const aui = '{ "status": { "label": { "en": "Status", "cs": "Stav" } } }';
@@ -101,8 +106,9 @@ describe('documentOptions', () => {
 		});
 	});
 
-	it('lists the aui files options come from, each once with how many it sets, the folders’ first', () => {
-		const { sources } = mergedAui(
+	/** Merges a folder file with an entry for every CSV over `statement.csv`'s own aui file `aui`. */
+	const statementSources = (aui?: string) =>
+		mergedAui(
 			{
 				folders: [
 					{
@@ -114,15 +120,43 @@ describe('documentOptions', () => {
 					}
 				],
 				dataNames: ['statement.csv'],
-				aui: '{ "date": { "label": "Day" }, "amount": { "decimals": 0 } }'
+				aui
 			},
 			'statement.aui.json'
+		).sources;
+
+	it('lists the aui files options come from, each once with how many it sets, the folders’ first', () => {
+		const sources = statementSources(
+			'{ "date": { "label": "Day" }, "amount": { "decimals": 0 } }'
 		);
 		expect(auiFilesUsed(sources)).toEqual([
-			{ file: 'aui.json', options: 2 },
-			{ file: 'statement.aui.json', options: 2 }
+			{ kind: 'folder', file: 'aui.json', options: 2 },
+			{ kind: 'own', file: 'statement.aui.json', options: 2 }
 		]);
 		expect(auiFilesUsed({})).toEqual([]);
+		// Every option from one entry: that entry is where to open the file.
+		expect(
+			auiFilesUsed({
+				amount: { label: { kind: 'folder', file: 'aui.json', entry: 1 } },
+				id: { hidden: { kind: 'folder', file: 'aui.json', entry: 1 } }
+			})
+		).toEqual([{ kind: 'folder', file: 'aui.json', options: 2, entry: 1 }]);
+	});
+
+	it('sends an edit back into the folder entry its option came from, and every other into the data’s own file', () => {
+		const sources = statementSources();
+		const label = { pattern: 'amount', option: 'label', value: 'Due' } as const;
+		const format = {
+			pattern: 'amount',
+			option: 'format',
+			value: 'number'
+		} as const;
+		const hidden = { pattern: 'id', option: 'hidden', value: true } as const;
+		const routed = routedEdits([label, format, hidden], sources);
+		expect(routed.own).toEqual([format, hidden]);
+		expect([...routed.folders]).toEqual([
+			['aui.json', [{ ...label, entry: 0 }]]
+		]);
 	});
 
 	it('gives no source for an option two folders cancelled', () => {

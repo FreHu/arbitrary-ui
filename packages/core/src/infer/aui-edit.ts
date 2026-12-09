@@ -21,7 +21,19 @@ export interface AuiEdit {
 	pattern: string;
 	option: keyof FieldOptions;
 	value: unknown;
+	/** Holds the place in the file's `files` list of the entry to write into; unset, its top level. */
+	entry?: number;
 }
+
+/** Finds where an aui file's `files` entry at `entry` starts in its text; undefined where it has none. */
+export function entryOffset(text: string, entry: number): number | undefined {
+	const tree = parseTree(text, [], { allowTrailingComma: true });
+	return tree && findNodeAtLocation(tree, ['files', entry])?.offset;
+}
+
+/** Gives where an edit's keys sit in the file: its top level, or inside its `files` entry. */
+const keysAt = (e: Pick<AuiEdit, 'entry'>): (string | number)[] =>
+	e.entry === undefined ? [] : ['files', e.entry];
 
 /** Reads the file's own indentation from its first indented line; uses tabs for a new file. */
 function formattingOf(text: string): FormattingOptions {
@@ -114,14 +126,19 @@ export function editAui(
 	const formattingOptions = formattingOf(out);
 	const write = (path: (string | number)[], value: unknown) =>
 		(out = applyEdits(out, modify(out, path, value, { formattingOptions })));
-	const written = (path: string[]): unknown =>
+	const written = (path: (string | number)[]): unknown =>
 		path.reduce<unknown>(
 			(at, k) =>
-				isPlainObject(at) && Object.hasOwn(at, k) ? at[k] : undefined,
+				(isPlainObject(at) || Array.isArray(at)) && Object.hasOwn(at, k)
+					? (at as Record<string | number, unknown>)[k]
+					: undefined,
 			parse(out, [], { allowTrailingComma: true })
 		);
 	/** Writes one wording at `path`: in its language alone where the file gives it per language. */
-	const writeWording = (path: string[], value: string | undefined) => {
+	const writeWording = (
+		path: (string | number)[],
+		value: string | undefined
+	) => {
 		const was = written(path);
 		if (!isPlainObject(was)) return write(path, value);
 		const lang = languageKey(Object.keys(was), language);
@@ -131,50 +148,58 @@ export function editAui(
 			write(path, undefined);
 	};
 	for (const e of edits) {
+		const key = [...keysAt(e), e.pattern];
 		if (
 			e.option === 'label'
 			&& (typeof e.value === 'string' || e.value === undefined)
 		)
-			writeWording([e.pattern, 'label'], e.value);
+			writeWording([...key, 'label'], e.value);
 		else if (
 			e.option === 'values'
-			&& isPlainObject(written([e.pattern, 'values']))
+			&& isPlainObject(written([...key, 'values']))
 		) {
-			const was = written([e.pattern, 'values']) as Record<string, unknown>;
+			const was = written([...key, 'values']) as Record<string, unknown>;
 			const now = (e.value ?? {}) as Record<string, string>;
-			for (const key of Object.keys(was))
-				if (!Object.hasOwn(now, key))
-					write([e.pattern, 'values', key], undefined);
-			for (const [key, text] of Object.entries(now))
-				writeWording([e.pattern, 'values', key], text);
-			if (!Object.keys(now).length) write([e.pattern, 'values'], undefined);
-		} else write([e.pattern, e.option], e.value);
-		const entry: unknown = parse(out, [], { allowTrailingComma: true })[
-			e.pattern
-		];
-		if (isPlainObject(entry) && Object.keys(entry).length === 0)
-			write([e.pattern], undefined);
+			for (const value of Object.keys(was))
+				if (!Object.hasOwn(now, value))
+					write([...key, 'values', value], undefined);
+			for (const [value, text] of Object.entries(now))
+				writeWording([...key, 'values', value], text);
+			if (!Object.keys(now).length) write([...key, 'values'], undefined);
+		} else write([...key, e.option], e.value);
+		const options = written(key);
+		if (isPlainObject(options) && Object.keys(options).length === 0)
+			write(key, undefined);
 	}
 	const unit = formattingOptions.insertSpaces
 		? ' '.repeat(formattingOptions.tabSize ?? 2)
 		: '\t';
-	for (const pattern of new Set(edits.map((e) => e.pattern)))
-		out = laidOutAt(out, pattern, unit);
+	const laid = new Set<string>();
+	for (const e of edits) {
+		const key = [...keysAt(e), e.pattern];
+		if (laid.has(stringify(key))) continue;
+		laid.add(stringify(key));
+		out = laidOutAt(out, key, unit);
+	}
 	return out;
 }
 
-/** Lays out the key's value a property per line (see layOut), where it holds no comment to lose. */
-function laidOutAt(text: string, pattern: string, unit: string): string {
+/** Lays out the value at `key` a property per line (see layOut), where it holds no comment to lose. */
+function laidOutAt(
+	text: string,
+	key: (string | number)[],
+	unit: string
+): string {
 	const node = findNodeAtLocation(
 		parseTree(text, [], { allowTrailingComma: true })!,
-		[pattern]
+		key
 	);
 	if (!node) return text;
 	const { offset, length } = node;
 	if (hasComment(text.slice(offset, offset + length))) return text;
 	return (
 		text.slice(0, offset)
-		+ layOut(getNodeValue(node), unit, 1)
+		+ layOut(getNodeValue(node), unit, key.length)
 		+ text.slice(offset + length)
 	);
 }

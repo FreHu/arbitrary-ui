@@ -86,6 +86,8 @@ app:
   # One file in that list. {file} is the aui file's name, e.g. aui.json or orders.aui.json; {n} the
   # count, formatted.
   auiFileUsed: '{file} ({count, plural, one {{n} option} other {{n} options}})'
+  # Tooltip on a file's name in that note, which opens the file. {file} is its name.
+  openAuiFile: 'Open {file}'
   # Line in place of a document whose text is empty: a file with nothing in it, or text the host set to nothing.
   noDocument: 'Nothing to show: the text is empty.'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
@@ -452,6 +454,9 @@ app:
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
   # reader's own message, in English, without its final period.
   exampleReadFailed: "Couldn't read the example: {reason}. Pick another example."
+  # Brief message when Save view's changes belong in the folder's aui.json (they came from it) but
+  # the browser didn't let the app write the folder. {file} is the file's path, e.g. 2026/aui.json.
+  folderAuiNotSaved: "Couldn't save the view into {file}: the browser didn't allow writing its folder. Save the view again to be asked."
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open as text” and paste the text here."

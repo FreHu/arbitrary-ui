@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	editAui,
+	entryOffset,
 	editableAui,
 	auiUneditable,
 	formatAui,
@@ -8,7 +9,7 @@ import {
 	withAuiEdits,
 	type AuiEdit
 } from './aui-edit';
-import { parseAui } from './aui';
+import { parseAui, readAui } from './aui';
 
 describe('formatAui', () => {
 	it('writes a property per line, a list of plain values on one', () => {
@@ -35,6 +36,58 @@ describe('formatAui', () => {
 			].join('\n')
 		);
 		expect(formatAui({})).toBe('{}\n');
+	});
+});
+
+describe('editAui: into a files entry', () => {
+	const text = [
+		'{',
+		'\t"amount": { "format": "money" },',
+		'\t"files": [',
+		'\t\t{ "match": "orders.json" },',
+		'\t\t{ "match": "statement-*.csv", "amount": { "label": "Paid" } }',
+		'\t]',
+		'}',
+		''
+	].join('\n');
+
+	it('writes an option into the entry, laid out at its depth, the top level and the other entries as written', () => {
+		const out = editAui(text, [
+			{ pattern: '$', option: 'pageSize', value: 15, entry: 1 },
+			{ pattern: 'amount', option: 'decimals', value: 0, entry: 1 }
+		]);
+		expect(readAui(out).entries).toEqual([
+			{ at: 0, match: ['orders.json'], file: {} },
+			{
+				at: 1,
+				match: ['statement-*.csv'],
+				file: {
+					amount: { label: 'Paid', decimals: 0 },
+					$: { pageSize: 15 }
+				}
+			}
+		]);
+		expect(readAui(out).file).toEqual({ amount: { format: 'money' } });
+		expect(out).toContain('\t\t\t"amount": {\n\t\t\t\t"label": "Paid",');
+	});
+
+	it('finds where an entry starts, and nothing for one the file doesn’t have', () => {
+		expect(text.slice(entryOffset(text, 1))).toMatch(
+			/^\{ "match": "statement-\*\.csv"/
+		);
+		expect(entryOffset(text, 5)).toBeUndefined();
+		expect(entryOffset('{ nope', 0)).toBeUndefined();
+	});
+
+	it('removes a key the entry is left without, and keeps its match', () => {
+		const out = editAui(text, [
+			{ pattern: 'amount', option: 'label', value: undefined, entry: 1 }
+		]);
+		expect(readAui(out).entries?.[1]).toEqual({
+			at: 1,
+			match: ['statement-*.csv'],
+			file: {}
+		});
 	});
 });
 

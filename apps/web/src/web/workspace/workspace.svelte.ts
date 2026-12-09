@@ -69,6 +69,7 @@ import {
 	catalogLanguage,
 	isAuiFile,
 	isDataFile,
+	FOLDER_AUI,
 	isFolderAui,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
@@ -1358,6 +1359,17 @@ export class Workspace {
 		}
 		this.#wrote(open, kind, text);
 		return 'saved';
+	}
+
+	/**
+	 * Writes the `aui.json` of the open file's folder: Save view's edits into the `files` entry an option
+	 * came from. Only a file of an opened folder has one. False when the browser may not write the folder.
+	 */
+	async saveFolderAui(text: string): Promise<boolean> {
+		const open = this.#open;
+		if (!open?.dir || !(await writable(open.entry.handle))) return false;
+		await writeSidecar(open.dir, FOLDER_AUI, text);
+		return true;
 	}
 
 	/** Picks where a single file's aui file, CSS or schema go, beside it by default, and writes there. */

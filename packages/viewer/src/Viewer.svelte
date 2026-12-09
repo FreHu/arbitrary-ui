@@ -155,6 +155,7 @@
 	{edits}
 	{saveView}
 	auiFiles={doc.auiFiles}
+	onopenaui={doc.openAui}
 />
 <DocumentBody
 	{read}

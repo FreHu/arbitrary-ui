@@ -159,6 +159,8 @@ export type ToHost =
 	 * of the files (its index in the files sent).
 	 */
 	| { type: 'showInSource'; start: number; end: number; file?: number }
+	/** Opens an aui file the note above the document names: its name beside the data or path from the workspace folder, at its `files` entry. */
+	| { type: 'openAui'; file: string; entry?: number }
 	/** Files a comparison left out, and why. */
 	| { type: 'skipped'; files: SkippedFile[] }
 	/** The shown file, read from its bytes, couldn't be read, and why: the preview keeps what it showed. */
@@ -169,7 +171,13 @@ export type ToHost =
 	 * Save view: what the reader changed in the view, for the shown file's `.aui.json`;
 	 * `always`: and from now on at once, for every file (the setting).
 	 */
-	| { type: 'saveView'; edits: AuiEdit[]; always?: boolean }
+	| {
+			type: 'saveView';
+			edits: AuiEdit[];
+			always?: boolean;
+			/** Holds the edits into folder files' `files` entries, each by the file's path from the workspace folder. */
+			folders?: { path: string; edits: AuiEdit[] }[];
+	  }
 	/** The reader chose to always load media from the web: the setting goes on. */
 	| { type: 'loadWebMedia' }
 	/**

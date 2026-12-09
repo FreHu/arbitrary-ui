@@ -10,7 +10,7 @@ import {
 	type AuiOptions,
 	type ReadAui
 } from '../infer/aui';
-import { jsonErrorAt } from '../infer/aui-edit';
+import { jsonErrorAt, type AuiEdit } from '../infer/aui-edit';
 import { messageOf } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { t } from '../i18n/language.svelte';
@@ -72,10 +72,14 @@ export type AuiSources = Record<string, Record<string, OptionSource>>;
 
 /** Holds an aui file whose options apply, and how many of them do. */
 export interface AuiFileUsed {
+	/** Says whether it is a folder's `aui.json` or the data's own aui file. */
+	kind: 'folder' | 'own';
 	/** Names the file as problems name it: `aui.json`, `orders.aui.json`. */
 	file: string;
 	/** Counts the options it sets that apply, its `files` entries' included. */
 	options: number;
+	/** Holds the `files` entry every one of those options comes from, when one does: where to open it. */
+	entry?: number;
 }
 
 /**
@@ -84,20 +88,62 @@ export interface AuiFileUsed {
  * named here.
  */
 export function auiFilesUsed(sources: AuiSources): AuiFileUsed[] {
-	const counts = new Map<
+	const used = new Map<
 		string,
-		{ kind: OptionSource['kind']; options: number }
+		AuiFileUsed & { entries: Set<number | undefined> }
 	>();
 	for (const options of Object.values(sources))
-		for (const { kind, file } of Object.values(options)) {
-			if (file === undefined) continue;
-			const seen = counts.get(file) ?? { kind, options: 0 };
+		for (const { kind, file, entry } of Object.values(options)) {
+			if (file === undefined || kind === 'parts') continue;
+			const seen = used.get(file) ?? {
+				kind,
+				file,
+				options: 0,
+				entries: new Set()
+			};
 			seen.options++;
-			counts.set(file, seen);
+			seen.entries.add(entry);
+			used.set(file, seen);
 		}
-	return [...counts]
-		.sort(([, a], [, b]) => Number(a.kind === 'own') - Number(b.kind === 'own'))
-		.map(([file, { options }]) => ({ file, options }));
+	return [...used.values()]
+		.sort((a, b) => Number(a.kind === 'own') - Number(b.kind === 'own'))
+		.map(({ entries, ...f }) => {
+			const [only] = entries;
+			return entries.size === 1 && only !== undefined
+				? { ...f, entry: only }
+				: f;
+		});
+}
+
+/** Holds Save view's edits by the file they go into: the data's own aui file, or a folder's entries. */
+export interface RoutedEdits {
+	own: AuiEdit[];
+	/** Holds the edits into folders' `files` entries, by the folder file's name (OptionSource.file). */
+	folders: Map<string, AuiEdit[]>;
+}
+
+/**
+ * Sends each of Save view's edits back where its option comes from (`sources`): into the folder
+ * file's `files` entry that set it, so the next export that entry matches reads it too. Any other
+ * edit goes into the data's own aui file, an option a folder file's top level sets included:
+ * writing that there would change every other file in the folder.
+ */
+export function routedEdits(
+	edits: readonly AuiEdit[],
+	sources: AuiSources
+): RoutedEdits {
+	const routed: RoutedEdits = { own: [], folders: new Map() };
+	for (const e of edits) {
+		const from = sources[e.pattern]?.[e.option];
+		if (from?.kind !== 'folder' || from.entry === undefined || !from.file) {
+			routed.own.push(e);
+			continue;
+		}
+		const into = routed.folders.get(from.file) ?? [];
+		into.push({ ...e, entry: from.entry });
+		routed.folders.set(from.file, into);
+	}
+	return routed;
 }
 
 /** Holds one layer of options and where it comes from. */

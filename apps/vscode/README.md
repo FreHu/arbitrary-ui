@@ -35,6 +35,7 @@ A JSON file opened beside its text:
   - Without one, **Save view** asks which aui file in their folder keeps the rules, or makes a new one. It remembers the choice for those files. One file can keep the rules of many comparisons.
   - On two markdown files, it opens VS Code's own diff of their text.
 - **Save view** writes the layout of the preview into the aui file, such as a column you grouped, hid or made a chart from.
+  - An option a `files` entry of the folder's `aui.json` set goes back into that entry.
   - The aui file is a separate file beside yours: `orders.aui.json` beside `orders.json`. Arbitrary UI never changes your original file.
   - The aui file is created if there is none, and Undo takes the edit back.
   - When the aui file or schema beside your data has a mistake, the warning's **Open** button opens it where it stops reading as JSON.

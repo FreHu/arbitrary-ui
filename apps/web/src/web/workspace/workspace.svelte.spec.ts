@@ -544,6 +544,18 @@ describe('the workspace', () => {
 		]);
 		await opfs.removeEntry('aui.json');
 	});
+	it('writes the aui.json of the open file’s folder, for Save view’s edits into its entries', async () => {
+		const q3 = await root.getDirectoryHandle('q3', { create: true });
+		await file(q3, 'statement.csv', 'a\n1\n');
+		await file(q3, 'aui.json', '{"files":[]}');
+		const ws = await folderWorkspace();
+		await ws.ensureTree('f', '');
+		await ws.load({ id: 'f', path: 'q3/statement.csv' });
+		expect(await ws.saveFolderAui('{"files":[{"match":"*.csv"}]}')).toBe(true);
+		const written = await (await q3.getFileHandle('aui.json')).getFile();
+		expect(await written.text()).toBe('{"files":[{"match":"*.csv"}]}');
+	});
+
 	it('renames a data file’s own aui file with it, not its folder’s', async () => {
 		await file(root, 'orders.json', '[]');
 		await file(root, 'orders.aui.json', '{}');

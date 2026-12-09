@@ -19,6 +19,7 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import {
 	editAui,
+	entryOffset,
 	auiUneditable,
 	type AuiEdit
 } from '@arbitrary-ui/core/infer/aui-edit';
@@ -30,7 +31,6 @@ import {
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
-import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
@@ -671,6 +671,12 @@ abstract class Panel {
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
 		else if (m.type === 'unreadable') this.saySkipped(m.file);
+		else if (m.type === 'openAui')
+			inBackground(
+				this.openBeside(m.file, (text) =>
+					m.entry === undefined ? undefined : entryOffset(text, m.entry)
+				)
+			);
 		else if (m.type === 'keep') {
 			const values = { ...keptOf(this.context), [m.key]: m.value };
 			inBackground(this.context.globalState.update(KEPT_STATE, values));
@@ -703,7 +709,9 @@ abstract class Panel {
 						open
 					)
 					.then((picked) =>
-						picked === open ? this.openBeside(m.files[0]) : undefined
+						picked === open
+							? this.openBeside(m.files[0].name, () => m.files[0].at)
+							: undefined
 					)
 			);
 		}
@@ -716,14 +724,19 @@ abstract class Panel {
 	}
 
 	/**
-	 * Opens the file beside the data a problem names, where it stops reading as JSON when it does
-	 * (FileProblem.at). A name found in none of besideFolders opens nothing.
+	 * Opens the file beside the data named `name`, at the offset `offsetIn` finds in its text: where it
+	 * stops reading as JSON (FileProblem.at), or an aui file's `files` entry. A name found in none of
+	 * besideFolders opens nothing.
 	 */
-	private async openBeside({ name, at: offset }: FileProblem) {
+	private async openBeside(
+		name: string,
+		offsetIn: (text: string) => number | undefined = () => undefined
+	) {
 		for (const dir of this.besideFolders()) {
 			const uri = vscode.Uri.joinPath(dir, name);
 			if (!(await exists(uri))) continue;
 			const doc = await vscode.workspace.openTextDocument(uri);
+			const offset = offsetIn(doc.getText());
 			const at = offset === undefined ? undefined : doc.positionAt(offset);
 			await vscode.window.showTextDocument(
 				doc,
@@ -1039,7 +1052,11 @@ class Following extends Panel {
 			inBackground(this.saveFirst(this.uri, m.edits, m.always));
 		else {
 			if (m.always) saveViewFromNowOn();
-			this.writeView(this.sidecars.aui, m.edits);
+			if (m.edits.length) this.writeView(this.sidecars.aui, m.edits);
+			// An option a folder file's `files` entry set goes back into it, by its path from the workspace folder.
+			const root = this.sidecars.folderAui.root;
+			for (const f of m.folders ?? [])
+				if (root) this.writeView(vscode.Uri.joinPath(root, f.path), f.edits);
 		}
 	}
 
