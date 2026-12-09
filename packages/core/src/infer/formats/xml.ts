@@ -1,13 +1,5 @@
-// Reads XML as the app's document model, by Goessner's convention ("Converting Between XML and JSON",
-// XML.com, 2006), the one fast-xml-parser and xml2js follow too: the root element is the one key,
-// an attribute is `@name`, an element's text beside attributes or elements is `#text`, an element
-// holding text alone is that text, an empty one null. Two choices are the document's, not the
-// element's, so a table's rows come out alike: an element name repeated among its siblings
-// anywhere is a list wherever that path occurs, and an element that has attributes or elements
-// anywhere is an object everywhere. Text is typed as a CSV's columns are, a path at a time.
-//
-// The parser (saxes) reads no DTD: an entity the XML spec doesn't predefine stays as written
-// (`&nbsp;`), nothing is expanded and nothing outside the text is ever read.
+// XML reader following Goessner's convention (@attr, #text), with no DTD expansion.
+// Repeated sibling names become lists everywhere at that path; elements with attrs/children become objects.
 import { SaxesParser } from 'saxes';
 import { readerKindOf } from '../file-names';
 import { namesWrittenAsIs } from './csv';

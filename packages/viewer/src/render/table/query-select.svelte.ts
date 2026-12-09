@@ -16,7 +16,10 @@ import { WorkerChannel } from '../worker-channel';
  * Runs `query` over `value` once, in a worker as QuerySelect does, for what needs its matches outside
  * a page (an export). The worker ends with the answer.
  */
-export function selectOnce(value: unknown, query: string): Promise<QueryResult> {
+export function selectOnce(
+	value: unknown,
+	query: string
+): Promise<QueryResult> {
 	return new Promise((resolve) => {
 		const channel: WorkerChannel<SelectRequest, SelectResult> =
 			new WorkerChannel<SelectRequest, SelectResult>({

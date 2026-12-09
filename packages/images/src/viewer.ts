@@ -23,9 +23,7 @@ export const images: ViewerPlugin = {
 		// its own above its details; an image anywhere else in the data stays a thumbnail.
 		markShownLarge(
 			(key, parent, path) =>
-				path?.length === 1
-				&& key !== undefined
-				&& key === subjectImage(parent)
+				path?.length === 1 && key !== undefined && key === subjectImage(parent)
 		);
 		return ({ value, path }) => {
 			const key = path.length === 0 ? subjectImage(value) : undefined;

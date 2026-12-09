@@ -88,18 +88,18 @@
 			...(line.size
 				? [
 						{
-							label: t('outline.expandAll'),
+							label: t('common.expandAll'),
 							onclick: () => model.expandAll(line.value)
 						},
 						{
-							label: t('outline.collapseAll'),
+							label: t('common.collapseAll'),
 							onclick: () => model.collapseAll(line.value)
 						},
 						{ separator: true as const }
 					]
 				: []),
 			{
-				label: t('outline.copyPath'),
+				label: t('common.copyPath'),
 				onclick: () => {
 					copyText(at, el);
 				}
@@ -323,7 +323,7 @@
 			>
 				<DocumentFindBox
 					{find}
-					label={t('outline.search')}
+					label={t('find.placeholder')}
 					count={fmt}
 					ondown={() => focusLine(current ?? tabStop)}
 				/>

@@ -1,6 +1,6 @@
 // Defines the preview's security policy. It fetches nothing: no connect-src, and scripts only its own.
 // Media may come from the web over HTTPS, which the viewer loads only when the reader
-// agrees (WebMedia, kept in the arbitraryUi.loadWebMedia setting). csp.spec.ts holds it to that.
+// agrees (WebMedia, kept in the arbitraryUi.loadWebMedia setting).
 
 /** Builds the policy for a webview whose own files come from `cspSource`, its script carrying `nonce`. */
 export function webviewCsp(cspSource: string, nonce: string): string {

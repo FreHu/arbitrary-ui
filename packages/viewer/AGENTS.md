@@ -2,13 +2,13 @@
 
 ## Rules & gotchas
 
-- **`document/` is the document layer every host shows a document through**: `Viewer.svelte` (VS Code, the tag), the web app's page and the Chrome extension.
-  - `read.ts`: reading the text, with the last good read kept until another document opens (`DocumentReader`, pure, so a `$derived` may call it; `DocumentState` wraps it as state for a host that reads when it chooses).
-  - `DocumentBars.svelte` (why it doesn't read, CSV warnings, the framing note, the host's notices, PartBar, Save view and saving at once), `DocumentBody.svelte` (faded while broken, Discard, empty, Alt+click), `DocumentViews.svelte` (preview, outline or structure).
-  - `view-choices.svelte.ts`: what the reader chose in the view, by path and option (`ViewChoices`), one per document, held by `ViewEdits`. It gives the options as shown (Preview's `settings.auiOptions`) and the edits Save view writes. A view reads its options there and sets a choice through `settings.choices`; it keeps no choice of its own. A choice the files' options come to say (Save view wrote it) is forgotten, so the aui file is the source again. A grouped table's or a pivot's choices, and those of a table opened in one of its cells, go in a scope of their own, never saved.
-  - A host adds its own through their props and snippets; it doesn't copy them.
+- **`document/` is the shared document layer** used by `Viewer.svelte` (VS Code, `<arbitrary-ui>`), the web app, and the Chrome extension:
+  - `read.ts`: `DocumentReader` (pure, safe in `$derived`, keeps last good read until another document opens) and `DocumentState` (state wrapper).
+  - `DocumentBars.svelte` (read errors, CSV warnings, framing note, host notices, `PartBar`, Save view and auto-save), `DocumentBody.svelte` (faded while broken, Discard, empty, Alt+click), `DocumentViews.svelte` (preview, outline, structure).
+  - `view-choices.svelte.ts`: `ViewChoices` per document in `ViewEdits` drives `settings.auiOptions` and Save view edits. Views set choices via `settings.choices` (never local state); choices matching saved options are cleared. Grouped tables, pivots, and nested cell tables use isolated, unsaved scopes.
+  - Hosts extend via props and snippets rather than copying.
 
-- **A table's state is built apart from drawing it**: `render/table/table-state.svelte.ts` (`TableState`) makes its columns (`ColumnModel`) and the rows it shows (`RowView`) from its rows, options, format and the reader's choices. TableView draws one; `report.ts` reads one for the CLI's `report`; a Node spec builds one with `settingsApart` (`table-state.spec.ts`). It starts no effect: whatever draws it lets it go (`RowView.dispose`).
+- **`TableState` (`render/table/table-state.svelte.ts`)**: builds `ColumnModel` and `RowView` without rendering (used by `TableView`, CLI `report.ts`, and Node specs via `settingsApart` in `table-state.spec.ts`). Starts no effect; callers must call `RowView.dispose`.
 - `HiddenText.svelte` exports a `hiddenText` snippet rather than a component (a component per table cell cost ~20 µs).
 - `lazy.ts` / `Lazy.svelte`: create once per file in `<script module>`, wait in specs with `expect.poll`, and never wrap a component that uses `bind:`.
 - `copyText`, `copyFormats`, and `copyImage` (`render/clipboard.ts`) are the only promise-returning calls ESLint exempts from `no-floating-promises`.

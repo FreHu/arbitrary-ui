@@ -79,12 +79,12 @@ export interface RelayHandle {
 /** Starts the ids of picked blocks, counting down, far below the page's own entries. relay.js has the same. */
 export const PICKED_IDS = -1_000_000;
 
-/** Sets how many captures a panel keeps. relay.js keeps as many; capture.spec.ts checks it. */
+/** Sets how many captures a panel keeps (relay.js keeps as many). */
 export const KEEP = 40;
 
 /**
- * Sets the size above which a response body, or a page shown as text, isn't captured. hook.js and relay.js
- * have the same; capture.spec.ts checks both.
+ * Sets the size above which a response body, or a page shown as text, isn't captured (hook.js and relay.js
+ * have the same).
  */
 export const MAX_BYTES = 20 * 1024 * 1024;
 
@@ -97,7 +97,7 @@ export const MAX_STORED = 32 * 1024 * 1024;
 /**
  * Matches the content types whose responses are captured: JSON (`application/json`, `application/problem+json`)
  * and XML data (`application/xml`, `text/xml`, `application/rss+xml`), not a page's XHTML or an SVG
- * drawing. hook.js has the same; capture.spec.ts checks it.
+ * drawing (hook.js has the same).
  */
 export const CAPTURED_TYPE =
 	/\bjson\b|\+json|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
@@ -107,8 +107,7 @@ export const isCaptured = (type?: string | null) =>
 /**
  * Adds one more response to the list, newest last. A response the page loaded before, same
  * method, URL and body, moves to the end with its count raised instead of being listed twice:
- * pages poll. relay.js does the same in the page, in plain JavaScript; capture.spec.ts runs
- * both on the same responses.
+ * pages poll. relay.js does the same in the page, in plain JavaScript.
  */
 export function withCapture(
 	list: Capture[],
@@ -201,8 +200,7 @@ export interface PageDocument {
 
 /**
  * Matches the content types the browser shows as text and that may hold data: any `text/` but a page's own
- * (HTML, styles, scripts), and JSON, YAML and NDJSON under `application/`. relay.js has the same;
- * capture.spec.ts checks it.
+ * (HTML, styles, scripts), and JSON, YAML and NDJSON under `application/` (relay.js has the same).
  */
 export const TEXT_DOCUMENT =
 	/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|ndjson/i;
@@ -268,16 +266,12 @@ export interface PageScripts {
 
 export type { PageHead, PageScript };
 
-/** Holds the selector relay.js reads the blocks by; capture.spec.ts checks it has the same. */
+/** Holds the selector relay.js reads the blocks by. */
 export { SCRIPT_SELECTOR };
 
-/** Holds the id of the page's JSON-LD in a panel's list, beside DOCUMENT_ID. */
 export const STRUCTURED_ID = -2;
-/** Holds the id of Next.js' page state, `__NEXT_DATA__`. */
 export const NEXT_DATA_ID = -3;
-/** Holds the id of the page's own metadata, the `Page` entry. */
 export const PAGE_HEAD_ID = -4;
-/** Holds the id of Nuxt's page state, `__NUXT_DATA__`. */
 export const NUXT_DATA_ID = -5;
 /** Starts the ids, counting down, for a page's other entries, in the order it wrote them. */
 const PAGE_IDS = -10;
@@ -355,7 +349,7 @@ export type RelayMessage =
 
 /**
  * Describes what relay.js asks the extension's worker (background.js): whether a side panel watches its
- * tab, and to forget that it did. capture.spec.ts runs background.js on them.
+ * tab, and to forget that it did.
  */
 export type BackgroundMessage = { type: 'watched?' } | { type: 'unwatch' };
 

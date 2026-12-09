@@ -8,18 +8,11 @@ import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '../i18n/index';
 /** Loads exifr when an image's file is read: a page that only shows data loads none of it. */
 const exifr = async () => (await import('exifr/dist/full.esm.mjs')).default;
-import {
-	imageFormat,
-	type Animation,
-	type ImageFormat
-} from './image-format';
+import { imageFormat, type Animation, type ImageFormat } from './image-format';
 
 type Tags = Record<string, unknown>;
 
-const MEDIA_TYPES: Record<
-	Exclude<ImageFormat['format'], 'unknown'>,
-	string
-> = {
+const MEDIA_TYPES: Record<Exclude<ImageFormat['format'], 'unknown'>, string> = {
 	JPEG: 'image/jpeg',
 	PNG: 'image/png',
 	GIF: 'image/gif',

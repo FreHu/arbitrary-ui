@@ -110,7 +110,12 @@ One of:
 - `--options` means the flag, laid over them.
 
 ```json
-{ "key": "amount", "option": "label", "value": "Paid", "from": "aui.json files[1]" }
+{
+	"key": "amount",
+	"option": "label",
+	"value": "Paid",
+	"from": "aui.json files[1]"
+}
 ```
 
 An option the data's own aui file sets wins over the folder's. So check here before editing an option: changing it in the file it doesn't come from changes nothing on the page.

@@ -41,12 +41,15 @@
 	const strays = $derived(problems.strayQuotes ?? []);
 	const long = $derived(problems.longRows ?? []);
 	const repeats = $derived(problems.repeatedHeaders ?? []);
-	const more = (all: unknown[]) =>
-		all.length > SHOWN ? all.length - SHOWN : undefined;
+	const more = (all: unknown[]) => {
+		const rest = all.length - SHOWN;
+		return rest > 0
+			? t('document.andMore', { count: rest, n: count(rest) })
+			: undefined;
+	};
 </script>
 
 {#if strays.length}
-	{@const rest = more(strays)}
 	<PlacesStrip
 		kind="stray-quotes"
 		intro={t('document.strayQuotes', {
@@ -54,9 +57,7 @@
 			n: count(strays.length)
 		})}
 		places={strays.slice(0, SHOWN).map(quoteAt)}
-		more={rest
-			? t('document.strayQuotesMore', { count: rest, n: count(rest) })
-			: undefined}
+		more={more(strays)}
 		revealTitle={t('document.quoteLineTitle')}
 		{onreveal}
 	/>
@@ -88,7 +89,6 @@
 	/>
 {/if}
 {#if long.length}
-	{@const rest = more(long)}
 	<PlacesStrip
 		kind="long-rows"
 		intro={t('document.longRows', {
@@ -103,15 +103,12 @@
 				n: count(r.fields)
 			})
 		}))}
-		more={rest
-			? t('document.longRowsMore', { count: rest, n: count(rest) })
-			: undefined}
+		more={more(long)}
 		revealTitle={t('document.quoteLineTitle')}
 		{onreveal}
 	/>
 {/if}
 {#if repeats.length}
-	{@const rest = more(repeats)}
 	<PlacesStrip
 		kind="repeated-headers"
 		intro={t('document.repeatedHeaders', {
@@ -119,9 +116,7 @@
 			n: count(repeats.length)
 		})}
 		places={repeats.slice(0, SHOWN).map(quoteAt)}
-		more={rest
-			? t('document.repeatedHeadersMore', { count: rest, n: count(rest) })
-			: undefined}
+		more={more(repeats)}
 		revealTitle={t('document.quoteLineTitle')}
 		{onreveal}
 	/>

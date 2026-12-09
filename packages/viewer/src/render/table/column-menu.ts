@@ -399,12 +399,12 @@ export function groupItems(
 		...own,
 		...(own.length ? [{ separator: true } as const] : []),
 		{
-			label: t('table.expandAll'),
+			label: t('common.expandAll'),
 			icon: IconChevronsUpDown,
 			onclick: () => setOpenBelow(true)
 		},
 		{
-			label: t('table.collapseAll'),
+			label: t('common.collapseAll'),
 			icon: IconChevronsDownUp,
 			onclick: () => setOpenBelow(false)
 		}

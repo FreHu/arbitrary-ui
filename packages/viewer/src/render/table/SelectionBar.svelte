@@ -1,4 +1,4 @@
-<!-- Shows a table's bar while selecting: how much is picked, the ways to copy or download it, the host's commands on it, and the keys. -->
+<!-- Table selection action bar. -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconCopy from '~icons/lucide/copy';

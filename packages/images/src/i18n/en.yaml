@@ -6,7 +6,7 @@ images:
     # Screen-reader name of that button. {name} is the folder name.
     showFolder: 'Show the images in “{name}”'
     # Tooltip on that button.
-    showFolderTitle: 'All of them on one page as thumbnails, with when and with what each was taken in a table under them'
+    showFolderTitle: 'Show folder as image gallery'
   gallery:
     # Caption over the thumbnails. {n} is the number of images.
     count: '{count, plural, one {{n} image} other {{n} images}}'
@@ -22,7 +22,7 @@ images:
     byDateTitle: 'When each was taken, else when its file last changed; earliest first. Images without either come last.'
     # Tooltips on a thumbnail or the large image when it doesn't show, saying why.
     # The file isn't in the opened folder, or no folder is open.
-    missing: "This image isn't in the opened folder, or no folder is open: open the folder it's in to see it."
+    missing: "This image isn't in the opened folder: open the folder it's in to see it."
     # The file is there but couldn't be read. {reason} is the browser's, in English.
     readFailed: "Couldn't read this image: {reason}. Open its folder again to read it."
     # The file was read, but the browser couldn't draw it.
@@ -40,7 +40,7 @@ images:
     next: 'Next image'
     nextTitle: 'The right arrow key does the same.'
     close: 'Close'
-    closeTitle: 'Esc does the same.'
+    closeTitle: 'Close (Esc)'
     # The table of the images' details under the thumbnails: its column headings.
     name: 'Name'
     taken: 'Taken'

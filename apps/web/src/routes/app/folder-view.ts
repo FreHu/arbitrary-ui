@@ -168,7 +168,7 @@ function onDiskCommands(
 			})
 		},
 		{
-			label: t('folders.copyPath'),
+			label: t('common.copyPath'),
 			icon: IconClipboardCopy,
 			run: () => inBackground(copyText(path))
 		}

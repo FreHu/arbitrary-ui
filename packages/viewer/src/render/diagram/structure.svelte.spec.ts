@@ -189,22 +189,20 @@ describe('DocumentStructure', () => {
 				'» $.orders[].coupon',
 				`${t('structure.showInText')} Alt+click`,
 				'—',
-				t('structure.copyPath')
+				t('common.copyPath')
 			]);
 			await closeMenu();
 
 			rightClick(headEl('$')!);
 			await expect.element(page.getByRole('menu')).toBeVisible();
 			await page
-				.getByRole('menuitem', { name: t('structure.collapseAll') })
+				.getByRole('menuitem', { name: t('common.collapseAll') })
 				.click();
 			await expect.poll(boxKeys).toEqual(['$']);
 
 			rightClick(rowEl('$', 'customer')!);
 			await expect.element(page.getByRole('menu')).toBeVisible();
-			await page
-				.getByRole('menuitem', { name: t('structure.expandAll') })
-				.click();
+			await page.getByRole('menuitem', { name: t('common.expandAll') }).click();
 			await expect.poll(boxKeys).toEqual(['$', 'customer', 'address']);
 		});
 

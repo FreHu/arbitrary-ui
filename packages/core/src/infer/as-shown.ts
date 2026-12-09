@@ -1,18 +1,5 @@
-// Turns a parsed document into what the page shows of it, in the order every host and command
-// follows: markdown blocks named in the options placed (P), the select option's query run on the
-// values as read (S), the masks applied at each part's place in the document (M), then wrappers
-// unwrapped (N) and `$ref`s resolved, keeping their targets by id (R).
-//
-// Two texts compared (`"view": "diff"`) are masked as written (maskedText), so a markdown file's
-// front matter and tables mask in the text itself.
-//
-// Preview, an exported page, the zipped files, the markdown embeds and every command that prints
-// what the page shows go through here, so a mask can't apply in one and not another. Lint holds
-// maskValue, normalize and normalizeRefs to this module.
-//
-// Select runs before the masks: a query on a masked field (`[?@.email=='ann@x.com']`) finds what
-// it finds in the app, and an export carries the same part. Where a page runs it, the query runs
-// in a worker (a hostile regex in a filter), so this module takes its matches rather than running it.
+// Turns a parsed document into what the page shows: blocks -> select -> masks -> unwrap -> $ref.
+// Every host and command goes through here so masking is consistent; select runs in a worker when needed.
 import { type AuiOptions, type Path } from './aui';
 import { isPlainObject, valueAt } from './guards';
 import { runQuery, type Match, type QueryResult } from './jsonpath';

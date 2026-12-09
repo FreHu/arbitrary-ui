@@ -115,33 +115,35 @@
 		class="au-status-bar status-bar"
 	>
 		{#if !findHidden}
-		<div class="au-status-find find">
-			<DocumentFindBox
-				{find}
-				bind:input
-				label={name ? t('find.placeholderIn', { name }) : t('find.placeholder')}
-				count={(n) => formatCount(n, locale)}
-				stoppable
-				onstep={(by) => {
-					listOpen = true;
-					find.step(by);
-				}}
-				onescape={() => {
-					if (listShown) listOpen = false;
-					else find.query = '';
-				}}
-				ondown={() => {
-					listOpen = true;
-					// Into the list, as a menu's arrow does.
-					document
-						.getElementById(listId)
-						?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
-						?.focus();
-				}}
-				controls={listShown ? listId : undefined}
-				{disabled}
-			/>
-		</div>
+			<div class="au-status-find find">
+				<DocumentFindBox
+					{find}
+					bind:input
+					label={name
+						? t('find.placeholderIn', { name })
+						: t('find.placeholder')}
+					count={(n) => formatCount(n, locale)}
+					stoppable
+					onstep={(by) => {
+						listOpen = true;
+						find.step(by);
+					}}
+					onescape={() => {
+						if (listShown) listOpen = false;
+						else find.query = '';
+					}}
+					ondown={() => {
+						listOpen = true;
+						// Into the list, as a menu's arrow does.
+						document
+							.getElementById(listId)
+							?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
+							?.focus();
+					}}
+					controls={listShown ? listId : undefined}
+					{disabled}
+				/>
+			</div>
 		{/if}
 		<!-- Here rather than on each pane: one button, taking none of the panes' width. -->
 		<MaximizeButton

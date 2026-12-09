@@ -2,7 +2,6 @@
 // its options ask for and its groups with the chart's measure. Each table is a TableState, the state the
 // page's TableView draws, read instead of drawn; the groups are GroupedTable's, through the same functions
 // (table-figures.ts). So an agent that quotes these numbers quotes what the page shows.
-// report.svelte.spec.ts holds the two together.
 import {
 	tryFormula,
 	type FormulaProblem,

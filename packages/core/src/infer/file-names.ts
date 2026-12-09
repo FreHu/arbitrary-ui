@@ -1,6 +1,4 @@
-// Which file names are which kind of data: the one table every host and reader asks. Imports
-// nothing but the extension helper, so scripts load it in plain Node. Plugins add their own kinds
-// through `plugins.ts`, not here.
+// Built-in file name -> reader kind mapping. Plugins register their own via `plugins.ts`.
 import { extensionOf } from '../input/file-name';
 
 /** Names the reader a file's text goes to. */

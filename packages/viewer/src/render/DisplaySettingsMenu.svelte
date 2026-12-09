@@ -45,7 +45,7 @@
 	bind:this={button}
 	class={['toggle', buttonClass]}
 	aria-expanded={at !== undefined}
-	use:tooltip={t('app.displaySettingsTitle')}
+	use:tooltip={t('app.displaySettings')}
 	onclick={() => (at = at ? undefined : below(button!))}
 >
 	<IconSlidersHorizontal

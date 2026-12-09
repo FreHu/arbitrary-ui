@@ -1,8 +1,4 @@
-// Runs work that would hold the page (a scan, a decode's analysis, a hostile regex) in a worker,
-// or on the page when the host's CSP refuses workers from blob: URLs. The work is one handler,
-// written once: `serve` runs it in the worker file, `WorkerChannel` starts that worker and, when
-// it can't, runs the same handler on the page. Imports nothing, so a worker's inline bundle
-// stays small.
+// Runs a handler in a worker, falling back to the main thread if blob: workers are blocked.
 
 /** Sends a reply; `transfer` hands buffers over instead of copying them. */
 export type Reply<Out> = (message: Out, transfer?: Transferable[]) => void;

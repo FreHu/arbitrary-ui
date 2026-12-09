@@ -17,7 +17,6 @@ music:
   # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
   # exitFullScreen names the same button while the screen is filled.
   fullScreen: 'На весь екран'
-  fullScreenTitle: 'Розгорнути зображення на весь екран, із текстом пісні поверх нього; Esc повертає назад.'
   exitFullScreen: 'Вийти з повноекранного режиму'
   # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
   # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
@@ -45,15 +44,15 @@ music:
   couldNotPlayTitle: 'Браузер не зміг відтворити {src}: посилання, можливо, вже не працює, або браузер не читає формат звуку.'
   # Tooltip on that caption, and on the status bar's song, for a sound whose bytes are at hand
   # (in the data, or a file in the opened folder) in a format the browser doesn't decode.
-  cantDecodeTitle: 'Браузер не декодує формат цього звуку: відкрийте його в музичному плеєрі.'
+  cantDecodeTitle: 'Браузер не відтворює цей аудіоформат: відкрийте його в музичному плеєрі.'
   # The same, when the browser knows the format but the data in it is broken.
-  damagedTitle: 'Браузер не зміг відтворити його до кінця: дані звуку пошкоджено.'
+  damagedTitle: 'Не вдалося відтворити до кінця: аудіофайл пошкоджено або обрізано.'
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
-  fileLostTitle: 'Його файл перемістили або змінили під час відтворення: відкрийте його папку ще раз і запустіть його.'
+  fileLostTitle: 'Відтворення зупинилося: файл перемістили або змінили. Відкрийте його папку ще раз.'
   # The same for a sound on the web, when the link stopped answering while it played.
   linkLostTitle: 'Посилання перестало відповідати під час відтворення: запустіть його ще раз.'
   # On the status bar's song, for a song on the web the reader didn't agree to load.
-  refusedTitle: 'Ця пісня в інтернеті й завантажиться лише з вашої згоди: запустіть її ще раз, щоб відповісти на запит.'
+  refusedTitle: 'Пісня з вебмережі — запустіть ще раз, щоб завантажити.'
   # The same tooltips, when the browser didn't let it start: it plays only after a click on the page.
   blockedTitle: 'Браузер не дав йому запуститися самому: запустіть його ще раз.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
@@ -79,7 +78,7 @@ music:
   stop: 'Зупинити'
   # Tooltip on a toggle button that shows the frequencies of the played notes. Harmonics are the
   # overtones of a note.
-  synthSpectrumTitle: 'Спектр того, що грає синтезатор: кожна нота з її гармоніками'
+  synthSpectrumTitle: 'Спектр синтезатора'
   # Default name of a music track that has none. {n} is its number, e.g. 2.
   track: 'Доріжка {n}'
   value:
@@ -119,7 +118,7 @@ music:
     # Over a block that lists songs on the web, until the reader agrees to load them. Follows
     # webMedia.privacy. {hosts} is the sites as a list, e.g. example.com; {count} is how many songs.
     # Playing one opens the dialog that asks.
-    webWaits: '{count, plural, one {Пісня з {hosts} завантажиться лише після вашої згоди. Увімкніть її, і застосунок спитає.} other {Пісні з {hosts} завантажаться лише після вашої згоди. Увімкніть одну, і застосунок спитає.}}'
+    webWaits: '{count, plural, one {Пісня з {hosts} — увімкніть, щоб завантажити.} other {Пісні з {hosts} — увімкніть одну, щоб завантажити.}}'
   # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
   # over a playing song. {name} is its file's name without the extension, e.g. rings.
   shader:
@@ -144,7 +143,7 @@ music:
     # Button under a song's player. A verb.
     check: 'Перевірити якість'
     # Its tooltip.
-    checkTitle: 'Показує, чи файл має обіцяну якість: де закінчується його звук і чи не зроблений він із копії з втратами. Читає й декодує весь файл, це займає кілька секунд.'
+    checkTitle: 'Перевірити якість звуку'
     # Button over a list of songs.
     checkAll: 'Перевірити якість пісень'
     # Its tooltip.

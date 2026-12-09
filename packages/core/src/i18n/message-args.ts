@@ -40,7 +40,6 @@ export interface MessageArgs {
 	'app.discardViewTitle': { file: string | number };
 	'app.dismiss': never;
 	'app.displaySettings': never;
-	'app.displaySettingsTitle': never;
 	'app.dockBottom': never;
 	'app.dockSide': never;
 	'app.dockSplitTitle': never;
@@ -282,11 +281,14 @@ export interface MessageArgs {
 	'columnSettings.title': { column: string | number };
 	'columnSettings.unchanged': never;
 	'common.aui': never;
+	'common.collapseAll': never;
 	'common.copy': never;
 	'common.copyFailed': never;
 	'common.copyImageRefused': never;
+	'common.copyPath': never;
 	'common.downloadImage': never;
 	'common.empty': never;
+	'common.expandAll': never;
 	'common.failed': { reason: string | number };
 	'common.items': never;
 	'common.maximize': never;
@@ -359,6 +361,7 @@ export interface MessageArgs {
 	'diff.status': never;
 	'diff.swap': never;
 	'diff.swapTitle': never;
+	'document.andMore': { count: number; n: string | number };
 	'document.contents': never;
 	'document.csvAsText': { count: number; n: string | number };
 	'document.csvAsTextNoRows': never;
@@ -367,7 +370,6 @@ export interface MessageArgs {
 	'document.keyRepeated': { count: number; n: string | number };
 	'document.longRow': { count: number; line: string | number; n: string | number };
 	'document.longRows': { count: number; n: string | number };
-	'document.longRowsMore': { count: number; n: string | number };
 	'document.markdownAsText': never;
 	'document.noHeadingMatches': never;
 	'document.noHeadings': never;
@@ -378,10 +380,8 @@ export interface MessageArgs {
 	'document.quoteLine': { line: string | number };
 	'document.quoteLineTitle': never;
 	'document.repeatedHeaders': { count: number; n: string | number };
-	'document.repeatedHeadersMore': { count: number; n: string | number };
 	'document.showAs': never;
 	'document.strayQuotes': { count: number; n: string | number };
-	'document.strayQuotesMore': { count: number; n: string | number };
 	'document.tooComplex': never;
 	'document.tooComplexNests': never;
 	'document.tooComplexRepeats': never;
@@ -524,7 +524,6 @@ export interface MessageArgs {
 	'find.previousMatch': never;
 	'find.previousMatchTitle': never;
 	'find.regex': never;
-	'find.regexTitle': never;
 	'find.results': never;
 	'find.searching': { n: string | number };
 	'find.slow': never;
@@ -537,7 +536,6 @@ export interface MessageArgs {
 	'folders.changeFailed': { reason: string | number };
 	'folders.changedColumn': never;
 	'folders.compare': never;
-	'folders.copyPath': never;
 	'folders.delete': never;
 	'folders.deleteConfirm': { kind: 'file' | 'folder'; name: string | number };
 	'folders.deleteConfirmPicked': { count: number; n: string | number };
@@ -860,7 +858,7 @@ export interface MessageArgs {
 	'menu.sortDescending': never;
 	'menu.sortDescendingTitle': never;
 	'menu.sortThenBy': never;
-	'menu.sortThenByTitle': { column: string | number };
+	'menu.sortThenByTitle': never;
 	'menu.split': never;
 	'menu.splitTitle': never;
 	'menu.statistics': never;
@@ -896,11 +894,7 @@ export interface MessageArgs {
 	'notes.onThisValue': never;
 	'notes.onValue': { field: string | number; item: string | number };
 	'notes.remove': never;
-	'outline.collapseAll': never;
-	'outline.copyPath': never;
 	'outline.copyValue': never;
-	'outline.expandAll': never;
-	'outline.search': never;
 	'patch.added': { path: string | number; value: string | number };
 	'patch.asJsonPatch': never;
 	'patch.asMarkdown': never;
@@ -913,7 +907,6 @@ export interface MessageArgs {
 	'patch.expectedNoted': { after: string | number; before: string | number; note: string | number; path: string | number };
 	'patch.heading': { after: string | number; before: string | number };
 	'patch.menu': never;
-	'patch.none': never;
 	'patch.removed': { path: string | number; value: string | number };
 	'schemaError.anyOf': never;
 	'schemaError.enum': { allowed: string | number };
@@ -992,12 +985,9 @@ export interface MessageArgs {
 	'structure.breaks': { count: number; n: string | number };
 	'structure.chipStray': never;
 	'structure.chipUnused': never;
-	'structure.collapseAll': never;
-	'structure.copyPath': never;
 	'structure.dates': never;
 	'structure.distinct': { count: number; n: string | number };
 	'structure.drawing': never;
-	'structure.expandAll': never;
 	'structure.fields': { count: number; n: string | number };
 	'structure.fit': never;
 	'structure.formNotInData': { name: string | number };
@@ -1038,7 +1028,6 @@ export interface MessageArgs {
 	'structure.sameAs': { name: string | number };
 	'structure.schemaToggle': never;
 	'structure.schemaToggleTitle': never;
-	'structure.search': never;
 	'structure.showInText': never;
 	'structure.tableTitle': { count: number; n: string | number; name: string | number };
 	'structure.text': { max: string | number; min: string | number };
@@ -1062,10 +1051,8 @@ export interface MessageArgs {
 	'table.chooseColumnsWithHidden': { count: number; n: string | number };
 	'table.clearFiltersButton': never;
 	'table.clearSearchButton': never;
-	'table.closeSearch': never;
 	'table.codeAsJson': never;
 	'table.codeAsJsonTitle': never;
-	'table.collapseAll': never;
 	'table.collapseAllTitle': never;
 	'table.columnsPicked': { count: number; n: string | number };
 	'table.convertedColumn': { column: string | number; currency: string | number };
@@ -1088,7 +1075,6 @@ export interface MessageArgs {
 	'table.doneSelecting': never;
 	'table.downloadCsv': never;
 	'table.emptyCount': never;
-	'table.expandAll': never;
 	'table.expandAllTitle': never;
 	'table.fieldSpan': { field: string | number };
 	'table.figure': { figure: string | number; value: string | number };
@@ -1121,7 +1107,6 @@ export interface MessageArgs {
 	'table.nextPage': never;
 	'table.noDifferences': never;
 	'table.noItems': never;
-	'table.noMatches': never;
 	'table.note': never;
 	'table.nothingMissing': never;
 	'table.pageButtonKey': { action: string | number; key: string | number };
@@ -1145,7 +1130,6 @@ export interface MessageArgs {
 	'table.selectAllItems': never;
 	'table.selectItem': never;
 	'table.selectItems': never;
-	'table.selectItemsTitle': never;
 	'table.selectedOf': { selected: string | number; total: string | number };
 	'table.selectionKeys': never;
 	'table.showAs': never;

@@ -1,14 +1,4 @@
-// Searches a table, with an index built a step at a time so a million rows never hold the page. Built
-// by column, as a column store keeps it: each column holds its distinct values once, and each row a
-// number per column naming its value. A word is tested once per distinct value, so a city of eight
-// values costs eight tests, not a million; a row then looks up its values' answers.
-//
-// Two passes: first each value's raw text (cheap, and what most searches match: names, ids,
-// statuses), then the text it shows where that differs ("Jan 15, 2026", "€1,830.91"), which costs
-// most of the work: a value is formatted once, with its column's options, the first time a row
-// holds it. Text matches inside a value; an amount only whole, and a date by its words
-// (HOW_KIND_MATCHES), so "4" finds a 4, not 14 or 2024. A matcher per query tests only the rows
-// indexed since it last looked.
+// Incremental column-store table search (tests distinct values once, raw text before formatted text).
 import type { FieldOptions } from './aui';
 import { fold, queryWords } from './fold';
 import { isPrimitive, type Row } from './shape';

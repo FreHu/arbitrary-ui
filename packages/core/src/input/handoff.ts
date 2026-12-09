@@ -3,7 +3,7 @@
 // the extension posts the text. Messages between tabs, so the app's no-network policy allows it.
 
 // Keep this format as published: an extension built from an older commit opens the deployed site, which
-// moves on with every push. handoff.svelte.spec.ts pins these strings and the fields.
+// moves on with every push.
 import { SITE } from '../site';
 
 export const READY = 'arbitrary-ui:ready';

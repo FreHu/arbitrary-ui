@@ -16,7 +16,6 @@ interface HtmlNode {
 	namespaceURI?: string;
 	attrs?: { name: string; value: string }[];
 	childNodes?: HtmlNode[];
-	/** Holds a text node's text. */
 	value?: string;
 	/** Holds a `<template>`'s content, which isn't among its children. */
 	content?: HtmlNode;

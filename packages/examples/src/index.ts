@@ -47,7 +47,7 @@ export interface LoadedExample {
  * `order.ts` says in what order categories and examples show. `scripts/generate-examples.ts` writes
  * most of them; `markdown/` and `fixtures/dependency-upgrade/` are checked in as they are.
  */
-// Vite requires the glob options as literals. `globs.spec.ts` holds the patterns to sidecar.ts's names.
+// Vite requires the glob options as literals.
 const files = import.meta.glob<string>(
 	[
 		'./*/*.json',

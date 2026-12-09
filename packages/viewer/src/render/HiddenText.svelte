@@ -2,14 +2,7 @@
 	module
 	lang="ts"
 >
-	// Prints text with the characters that make it read differently from what it holds made visible:
-	// a badge for one that takes no space or turns the text's direction, a tint on an unusual space, a
-	// wavy line under a letter from another script. Each character stays in the page as it is, so
-	// copying the text copies what the data holds; the badge's name is drawn by CSS. HTML shown as it
-	// is (markdown, colored code) gets the same marks from hidden-marks.ts.
-	//
-	// A snippet, not a component: every cell, key and heading goes through it, and a component per
-	// cell cost about 20 µs each where clean text, nearly all of it, needs one regular-expression test.
+	// Marks invisible/look-alike characters without altering copied text. Snippet, not component, for cell perf.
 	import { markHidden } from '@arbitrary-ui/core/infer/values/hidden-chars';
 	import { badgeOf, tipOf } from './hidden-marks';
 	import { tooltip } from './tooltip';

@@ -1,6 +1,4 @@
-// Splits markdown into micromark's tokens with the syntax every host reads: CommonMark, GitHub's
-// additions, callout containers and note apps' [[links]], and a plugin's own syntax when given. Apart from markdown.ts so
-// that a worker timing the reading (the viewer's markdown check) carries no more than this.
+// Micromark tokenizer with CommonMark, GFM, callouts, and wiki-links.
 import { parse, postprocess, preprocess } from 'micromark';
 import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal';
 import { gfmFootnote } from 'micromark-extension-gfm-footnote';

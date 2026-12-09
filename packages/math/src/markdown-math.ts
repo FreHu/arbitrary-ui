@@ -1,15 +1,4 @@
-// Reads formulas in markdown, as GitHub, GitLab, Obsidian, Jupyter and Pandoc write them, in TeX:
-//
-//   $x^2$            inline: no space just inside the dollars, no digit right after the closing
-//                    one, so "it costs $5 and $10" stays text (Pandoc's rule, which GitHub follows)
-//   $`x^2`$          inline, GitLab's form, which GitHub also reads
-//   $$x^2$$          displayed, within a paragraph
-//   $$               displayed, as a block of its own: lines between two `$$` lines
-//   x^2
-//   $$
-//
-// Written as code the viewer's plugin draws: `<code class="language-math">` in a line,
-// `language-math-display` when displayed there, and a block as a fenced `math` block is.
+// Micromark extension for TeX math ($x^2$, $`x^2`$, $$x^2$$) -> <code class="language-math">.
 import {
 	markdownLineEnding,
 	markdownLineEndingOrSpace,

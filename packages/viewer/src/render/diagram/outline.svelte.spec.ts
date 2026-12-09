@@ -176,7 +176,7 @@ describe('Outline', () => {
 			.toBe('menu');
 		await userEvent.keyboard('{ArrowDown}');
 		await expect
-			.element(page.getByRole('menuitem', { name: t('outline.expandAll') }))
+			.element(page.getByRole('menuitem', { name: t('common.expandAll') }))
 			.toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		const deepest = () =>
@@ -266,20 +266,18 @@ describe('Outline', () => {
 		it('copies a line’s path from its menu', async () => {
 			const copies = watchCopies();
 			rightClick(['orders', 3]);
-			await page.getByRole('menuitem', { name: t('outline.copyPath') }).click();
+			await page.getByRole('menuitem', { name: t('common.copyPath') }).click();
 			await expect.poll(copies.lastText).toBe('$.orders[3]');
 			copies.restore();
 		});
 
 		it('expands and collapses everything below a line from its menu', async () => {
 			rightClick(['meta']);
-			await page
-				.getByRole('menuitem', { name: t('outline.expandAll') })
-				.click();
+			await page.getByRole('menuitem', { name: t('common.expandAll') }).click();
 			await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
 			rightClick(['meta']);
 			await page
-				.getByRole('menuitem', { name: t('outline.collapseAll') })
+				.getByRole('menuitem', { name: t('common.collapseAll') })
 				.click();
 			await expect.poll(() => lineOf(['meta', 'owner'])).toBeNull();
 			// Opened again, what was below stays closed.
@@ -352,7 +350,7 @@ describe('Outline', () => {
 			const at = document.activeElement;
 			await press('{Shift>}{F10}{/Shift}');
 			await expect
-				.element(page.getByRole('menuitem', { name: t('outline.copyPath') }))
+				.element(page.getByRole('menuitem', { name: t('common.copyPath') }))
 				.toBeInTheDocument();
 			await expect
 				.poll(() => document.activeElement?.getAttribute('role'))

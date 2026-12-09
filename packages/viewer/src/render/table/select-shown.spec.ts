@@ -28,19 +28,21 @@ describe('what the select option leaves to show', () => {
 	});
 
 	it('says nothing matched', () => {
-		expect(selectShown(shop, [], '$.orders', found('$.orders'), asRead)).toEqual({
+		expect(
+			selectShown(shop, [], '$.orders', found('$.orders'), asRead)
+		).toEqual({
 			none: true
 		});
 	});
 
 	it('shows one match where it sits in the document, below the path it is read at', () => {
-		expect(selectShown(shop, ['doc'], '$.data', found('$.data'), asRead)).toEqual(
-			{
-				value: shop.data,
-				path: ['doc', 'data'],
-				count: 1
-			}
-		);
+		expect(
+			selectShown(shop, ['doc'], '$.data', found('$.data'), asRead)
+		).toEqual({
+			value: shop.data,
+			path: ['doc', 'data'],
+			count: 1
+		});
 	});
 
 	it('says a query went deeper than the document can be searched', () => {

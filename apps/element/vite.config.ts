@@ -1,11 +1,4 @@
-// Builds <arbitrary-ui> into build/ as an ES module, arbitrary-ui.js (`<script type="module">`), its
-// stylesheet and workers inside it, nothing fetched from elsewhere:
-// - what only some documents need, such as the math renderer, loads when one does, from chunks/;
-// - its fonts are files in assets/, which the browser fetches by the alphabets a page uses (their
-//   `unicode-range`), and not at all for a page that sets fonts of its own.
-// An app build, not library mode, which inlines every asset; `base: './'` makes each file's address
-// relative to the script, wherever the folder is hosted. The demo page beside them (demo/) is copied
-// in as it is.
+// App build (not library mode) for <arbitrary-ui>: bundles styles/workers, lazy-loads chunks/ and unicode-range fonts.
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { appPlugins } from '../../scripts/vite-common.ts';

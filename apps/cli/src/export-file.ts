@@ -67,13 +67,10 @@ export interface ExportOptions extends ReadOptions {
 	css?: string;
 	/** Names a built-in theme (`paper`), a `.theme.css` beside the data by its name, or a path to one. */
 	theme?: string;
-	/** Formats numbers and dates in this locale; unset, the reader's. */
 	locale?: string;
-	/** Sets the time zone; unset, the reader's. */
 	timeZone?: string;
 	dates?: 'absolute' | 'relative';
 	keys?: 'labels' | 'names';
-	/** Picks light or dark; unset follows the reader's device. */
 	colorScheme?: 'light' | 'dark';
 	fonts?: Fonts;
 	title?: string;
@@ -160,7 +157,6 @@ export async function readDataFile(
 	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
 
-/** Reads the data file's text with readWithCompanion. */
 export const readData = async (path: string, locale?: string) =>
 	(await readDataFile(path, locale)).text;
 
@@ -222,7 +218,6 @@ export interface ReadDocument {
 	schemaOptions?: AuiOptions;
 	schema?: { text: string; dir: string };
 	schemaRefs: Record<string, string>;
-	/** Holds the CSS beside the data. */
 	css?: string;
 	/** Lists option errors and schema files not found. */
 	warnings: string[];

@@ -72,7 +72,7 @@
 		class="toggle settings"
 		aria-pressed={settingsOpen}
 		aria-label={t('settings.title')}
-		use:tooltip={t('app.displaySettingsTitle')}
+		use:tooltip={t('settings.title')}
 		onclick={onsettings}
 	>
 		<IconSlidersHorizontal aria-hidden="true" />

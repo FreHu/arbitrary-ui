@@ -1339,15 +1339,15 @@ describe('a folder', { timeout: 60_000 }, () => {
 			t('folders.newFolder'),
 			t('folders.rename'),
 			t('folders.delete'),
-			t('folders.copyPath'),
+			t('common.copyPath'),
 			'—',
-			t('table.expandAll'),
-			t('table.collapseAll')
+			t('common.expandAll'),
+			t('common.collapseAll')
 		]);
 		const copied = watchCopies();
 		const asked = vi.spyOn(window, 'prompt');
 		try {
-			await page.getByRole('menuitem', { name: t('folders.copyPath') }).click();
+			await page.getByRole('menuitem', { name: t('common.copyPath') }).click();
 			await expect.poll(copied.lastText).toBe('notes');
 
 			asked.mockReturnValueOnce('drafts');
@@ -1404,7 +1404,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			`${t('folders.rename')} F2`,
 			t('folders.duplicate'),
 			`${t('folders.delete')} Delete`,
-			t('folders.copyPath')
+			t('common.copyPath')
 		]);
 		expect(
 			document.querySelectorAll('[role=menu] [role^=menuitem] .item-icon')

@@ -100,7 +100,7 @@ export async function measureInWebApp(
 					...(await heap(cdp))
 				};
 				records.push(record);
-				appendFileSync(out, `${JSON.stringify(record)  }\n`);
+				appendFileSync(out, `${JSON.stringify(record)}\n`);
 				console.error(
 					`  cpu ${rate}× run ${run}: ${step.name} ${record.ms ?? '-'} ms, ${record.heapMb} MB`
 				);

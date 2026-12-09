@@ -301,10 +301,7 @@ export interface MarkdownHtmlOptions {
 	 * leave only what is safe in the page. Without it the text's HTML shows as written.
 	 */
 	sanitize?: (html: string) => string;
-	/**
-	 * A fenced block whose language this names (`mermaid`) goes in a figure, under a caption
-	 * saying what it is ("Mermaid diagram"), for a plugin to draw; the code stays in it.
-	 */
+	/** Wraps a fenced block of a recognized language in a figure with an optional caption; the code stays inside. */
 	fence?: (lang: string) => { caption?: string } | undefined;
 	/** Moves every heading this many levels deeper, down to h6: a file embedded under a section of another. */
 	headingShift?: number;

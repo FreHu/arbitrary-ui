@@ -115,7 +115,7 @@
 				aria-pressed={regex}
 				{disabled}
 				aria-label={t('find.regex')}
-				use:tooltip={t('find.regexTitle')}
+				use:tooltip={t('find.regex')}
 				onclick={() => {
 					regex = !regex;
 					input?.focus();

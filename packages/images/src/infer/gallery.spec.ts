@@ -63,9 +63,7 @@ describe('the gallery view', () => {
 		expect(
 			imageColumn([{ image: 'https://example.com/a.jpg' }])
 		).toBeUndefined();
-		expect(
-			imageColumn([{ image: 'a.jpg' }, { name: 'x' }])
-		).toBeUndefined();
+		expect(imageColumn([{ image: 'a.jpg' }, { name: 'x' }])).toBeUndefined();
 		expect(imageColumn([])).toBeUndefined();
 		const [view] = viewsOf([{ image: 'a.jpg' }], {
 			key: undefined,

@@ -6,7 +6,7 @@ images:
     # Screen-reader name of that button. {name} is the folder name.
     showFolder: 'Zobraziť obrázky z priečinka „{name}“'
     # Tooltip on that button.
-    showFolderTitle: 'Všetky na jednej stránke ako náhľady, pod nimi v tabuľke, kedy a čím bol ktorý odfotený'
+    showFolderTitle: 'Zobraziť priečinok ako galériu obrázkov'
   gallery:
     # Caption over the thumbnails. {n} is the number of images.
     count: '{count, plural, one {{n} obrázok} few {{n} obrázky} other {{n} obrázkov}}'
@@ -22,7 +22,7 @@ images:
     byDateTitle: 'Kedy bol ktorý odfotený, inak kedy sa naposledy zmenil jeho súbor; najstaršie prvé. Obrázky bez oboch nakoniec.'
     # Tooltips on a thumbnail or the large image when it doesn't show, saying why.
     # The file isn't in the opened folder, or no folder is open.
-    missing: 'Tento obrázok v otvorenom priečinku nie je, alebo nie je otvorený žiadny priečinok: otvorte priečinok, v ktorom je.'
+    missing: 'Tento obrázok nie je v otvorenom priečinku: otvorte priečinok, v ktorom je.'
     # The file is there but couldn't be read. {reason} is the browser's, in English.
     readFailed: 'Tento obrázok sa nepodarilo prečítať: {reason}. Otvorte jeho priečinok znova.'
     # The file was read, but the browser couldn't draw it.
@@ -40,7 +40,7 @@ images:
     next: 'Ďalší obrázok'
     nextTitle: 'To isté urobí šípka doprava.'
     close: 'Zavrieť'
-    closeTitle: 'To isté urobí Esc.'
+    closeTitle: 'Zavrieť (Esc)'
     # The table of the images' details under the thumbnails: its column headings.
     name: 'Názov'
     taken: 'Odfotené'

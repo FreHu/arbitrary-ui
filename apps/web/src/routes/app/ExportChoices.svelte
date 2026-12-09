@@ -1,4 +1,4 @@
-<!-- Shows the chevron beside Export and the ways to export it lists: picking one exports that way and makes it the button's. -->
+<!-- Export format picker. -->
 <script
 	lang="ts"
 	generics="Id extends string"

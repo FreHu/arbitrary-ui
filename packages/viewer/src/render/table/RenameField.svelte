@@ -1,4 +1,4 @@
-<!-- Shows a row's name as a field to change it in place, as a file manager renames: Enter saves, Escape cancels, a problem shows under it. -->
+<!-- Inline rename input. -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { inBackground } from '../in-background';

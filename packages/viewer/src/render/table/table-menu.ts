@@ -188,7 +188,7 @@ export function sortItem(o: {
 						{
 							label: t('menu.sortThenBy'),
 							icon: IconListOrdered,
-							title: t('menu.sortThenByTitle', { column: o.sortedBy }),
+							title: t('menu.sortThenByTitle'),
 							onclick: o.thenBy
 						}
 					]

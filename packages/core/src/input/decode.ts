@@ -172,16 +172,15 @@ export interface ReadFile {
 	 * document as JSON, written when first read: a host that shows the value never pays for it.
 	 */
 	value?: Record<string, unknown>;
-	/** Holds what that file states about how its document shows (a workbook's number formats), under the reader's options. */
+	/** Options stated by the file itself (under the reader's options). */
 	auiOptions?: AuiOptions;
 	/** Says the document holds only the first items of its file (DocumentPart): readFile with `whole` reads them all. */
 	part?: DocumentPart;
 	/** Marks a file whose bytes are another kind than its name says (`song.mp3` that is a PNG), opened as what they are. */
 	misnamed?: boolean;
 	/**
-	 * Holds why its type couldn't read the file (a broken workbook, a truncated video). Its document
-	 * then only names the file and says so (unparsedDocument). A host that makes something from the
-	 * data (an export, a schema) stops on it.
+	 * Holds why its type couldn't read the file. Its document then only names the file and says so
+	 * (unparsedDocument). A host that makes something from the data (an export, a schema) stops on it.
 	 */
 	error?: string;
 }
@@ -229,10 +228,7 @@ function unparsedDocument(
 	};
 }
 
-/**
- * Shows the name in an unparsedDocument as text: a plugin takes `clip.mp4` for a video in the opened
- * folder, which would play the very file that couldn't be read.
- */
+/** Shows `file` in an unparsedDocument as plain text so a plugin doesn't try to open the unreadable file. */
 const UNPARSED_OPTIONS: AuiOptions = { '$.file': { format: 'plain' } };
 
 const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
@@ -316,7 +312,7 @@ const SHEETS = new Set(['xls', 'xlsb', 'ods', 'fods', 'numbers']);
 /**
  * Names the container a file's first bytes state, as its signature has it: OLE's compound file
  * (Office 97–2003: `.xls`, `.doc`, `.msg`) or a ZIP archive (`.ods`, `.xlsb`, `.docx`). Only types
- * that don't claim the file reach here, so a workbook or a picture never does.
+ * that don't claim the file reach here.
  */
 function containerOf(head: Uint8Array): 'ole' | 'zip' | undefined {
 	const starts = (sig: number[]) => sig.every((b, i) => head[i] === b);

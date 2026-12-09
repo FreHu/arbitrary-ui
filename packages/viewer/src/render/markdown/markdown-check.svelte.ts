@@ -1,10 +1,4 @@
-// Says whether a markdown file can be read on the page without freezing it. Some texts take
-// micromark far longer than their length (unclosed emphasis, deep nesting: see the micromark
-// backlog), and reading happens on the page, where nothing can stop it. So a long markdown text is
-// first read in a worker (markdown-check.worker.ts), only for how long that takes: done within
-// LIMIT, the page reads it; not, the worker is stopped and the file is shown as its text. Inline,
-// so every host's single-file bundle carries it. Where no worker can start (a Chromium extension's
-// pages refuse blob: workers), the page reads every text as before.
+// Times markdown parsing in a worker so pathological inputs fall back to plain text instead of freezing.
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import CheckWorker from './markdown-check.worker?worker&inline';
 import { WorkerChannel } from '../worker-channel';

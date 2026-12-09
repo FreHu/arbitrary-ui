@@ -15,7 +15,7 @@
 - Alt+click in files compared opens the file the value came from, and Back returns to the comparison. The key two tables are matched by is saved with the view.
 - Files opened together show the same options and problems in every host.
 - Log lines with Windows paths (`msg="C:\data\x.csv"`) open correctly, and one bad escape in an aui key no longer breaks every option.
-- Esc closes the search from its list of matches, and the list of matches takes up less space. 
+- Esc closes the search from its list of matches, and the list of matches takes up less space.
 - A long filter wraps inside the table.
 - Page buttons now sit below the table by default (used to be above and below). Settings › Page controls brings the top ones back.
 - Formulas: an empty result shows as missing, a computed duration stays a duration in the next formula, the sum of an empty money list keeps its currency, and a computed column's heading shows its name as you wrote it.

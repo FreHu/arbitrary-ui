@@ -14,7 +14,10 @@ function patternRegex(pattern: string): RegExp {
 }
 
 /** Tells whether `name` matches any of `patterns`. */
-export function matchesName(patterns: readonly string[], name: string): boolean {
+export function matchesName(
+	patterns: readonly string[],
+	name: string
+): boolean {
 	return patterns.some((p) => patternRegex(p).test(name));
 }
 

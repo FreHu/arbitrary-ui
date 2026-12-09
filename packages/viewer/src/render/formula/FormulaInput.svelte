@@ -1,10 +1,5 @@
 <script lang="ts">
-	// A box to write a formula in, offering the table's fields and the functions that fit as you type
-	// (a combobox: the list follows the cursor's word, the arrows walk it, Enter or Tab takes one).
-	// Ctrl+Space opens the list anywhere. The text is colored by a copy under the box, and quotes and
-	// brackets close as they open. A mistake shows under the box, with Fix (Ctrl+.) where the parser
-	// knows what to write instead, except what is still open at the end of the text while you type
-	// there: that's the rest of the formula, not yet written.
+	// Formula editor with field/function autocomplete, syntax coloring, and inline error fixes.
 	import { tick } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {

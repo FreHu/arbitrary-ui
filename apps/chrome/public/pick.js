@@ -1,12 +1,4 @@
-// Put into a tab by background.js when the person chooses "Show in Arbitrary UI…" from the page's
-// right-click menu; never registered for any site. Runs in the extension's isolated world, after
-// relay.js, and hands it what the person chose:
-// - the text they had selected, if any;
-// - else, once they click one, a block of the page: hovering outlines the code block, text box or
-//   table under the pointer (any other element otherwise), a click takes it, Esc stops.
-// It changes nothing on the page but its own outline, and takes it out when done. capture.spec.ts and
-// pick.svelte.spec.ts run it.
-// Types are named inline: relay.js imports the same names, and plain scripts share one scope.
+// Injected on "Show in Arbitrary UI…" to hand relay.js the selected text or clicked page block.
 (() => {
 	const marks =
 		/** @type {{ arbitraryUiRelay?: import('../src/capture').RelayHandle, arbitraryUiPicker?: { stop(): void } }} */ (

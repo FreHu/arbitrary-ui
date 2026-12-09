@@ -17,7 +17,6 @@ music:
   # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
   # exitFullScreen names the same button while the screen is filled.
   fullScreen: 'Full screen'
-  fullScreenTitle: 'Fill the screen with the picture, the lyrics sung over it; Esc restores it.'
   exitFullScreen: 'Exit full screen'
   # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
   # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
@@ -45,15 +44,15 @@ music:
   couldNotPlayTitle: "The browser couldn't play {src}: the link may be gone, or it can't read the sound's format."
   # Tooltip on that caption, and on the status bar's song, for a sound whose bytes are at hand
   # (in the data, or a file in the opened folder) in a format the browser doesn't decode.
-  cantDecodeTitle: "The browser doesn't decode this sound's format: open it in a music player."
+  cantDecodeTitle: "The browser can't play this audio format: open it in a music player."
   # The same, when the browser knows the format but the data in it is broken.
-  damagedTitle: "The browser couldn't play it to the end: the sound's data is damaged."
+  damagedTitle: "Couldn't play to the end: the audio file is damaged or cut short."
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
-  fileLostTitle: 'Its file was moved or changed while it played: open its folder again and play it.'
+  fileLostTitle: 'Playback stopped: the file was moved or changed. Open its folder again.'
   # The same for a sound on the web, when the link stopped answering while it played.
   linkLostTitle: 'The link stopped answering while it played: play it again to try once more.'
   # On the status bar's song, for a song on the web the reader didn't agree to load.
-  refusedTitle: 'This song is on the web and loads only once you agree: play it again to be asked.'
+  refusedTitle: 'Song from the web — play again to load it.'
   # The same tooltips, when the browser didn't let it start: it plays only after a click on the page.
   blockedTitle: "The browser didn't let it start on its own: play it again."
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
@@ -79,7 +78,7 @@ music:
   stop: 'Stop'
   # Tooltip on a toggle button that shows the frequencies of the played notes. Harmonics are the
   # overtones of a note.
-  synthSpectrumTitle: 'The spectrum of what the synth plays: each note with its harmonics'
+  synthSpectrumTitle: 'Synth spectrum'
   # Default name of a music track that has none. {n} is its number, e.g. 2.
   track: 'Track {n}'
   value:
@@ -119,7 +118,7 @@ music:
     # Over a block that lists songs on the web, until the reader agrees to load them. Follows
     # webMedia.privacy. {hosts} is the sites as a list, e.g. example.com; {count} is how many songs.
     # Playing one opens the dialog that asks.
-    webWaits: '{count, plural, one {The song from {hosts} loads only once you agree. Play it to be asked.} other {The songs from {hosts} load only once you agree. Play one to be asked.}}'
+    webWaits: '{count, plural, one {Song from {hosts} — play to load it.} other {Songs from {hosts} — play one to load.}}'
   # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
   # over a playing song. {name} is its file's name without the extension, e.g. rings.
   shader:
@@ -144,7 +143,7 @@ music:
     # Button under a song's player. A verb.
     check: 'Check quality'
     # Its tooltip.
-    checkTitle: 'Tells whether the file is the quality it claims: where its sound stops, and whether it was made from a lossy copy. Reads and decodes the whole file, which takes a few seconds.'
+    checkTitle: 'Check audio quality'
     # Button over a list of songs.
     checkAll: "Check the songs' quality"
     # Its tooltip.

@@ -1,16 +1,5 @@
-// Reads the links note apps write between notes, as a micromark text construct:
-//
-//   [[Shelf plan]]               Obsidian, Foam, Logseq, Dendron: a link to the note `Shelf plan.md`,
-//   [[Shelf plan|the plan]]      shown as its name, or as the text after `|`; `#` names a heading in it
-//   [[Shelf plan#Zone C]]        (`[[#Zone C]]` one in this note), `#^` a block, which nothing here
-//   ![[floor.png]]               keeps. With `!` the file shows in place: an image as itself, a note
-//   ![[floor.png|300]]           or a data file as an embed when alone in its paragraph. An image's
-//                                `|300` or `|300x200` is its size.
-//   [[_TOC_]]  [[toc]]           Other tools' tables of contents name no note: read as one piece,
-//                                their underscores make nothing italic, and they show as written.
-//
-// Apart from wiki-links-html.ts, which turns them into HTML, so that a worker timing the reading
-// carries no more than this. In a table, a `|` splits the cell: note apps write `\|` there.
+// Micromark text construct for wiki-links ([[note]], ![[embed]], [[_TOC_]]).
+// Kept separate from wiki-links-html.ts so timing workers don't load HTML rendering.
 import { markdownLineEnding } from 'micromark-util-character';
 import type {
 	Code,

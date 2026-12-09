@@ -25,13 +25,13 @@ export interface Example {
 	file?: string;
 	/** Loads a single-file example's data. */
 	load?: Loader;
-	/** Loads the file of an example read from its bytes by a plugin's file type (a workbook), in place of `load`. */
+	/** Loads a binary example's file, in place of `load`. */
 	bytes?: () => Promise<Blob>;
 	/** Holds a folder example's files by name, combined as if opened together. */
 	files?: Record<string, Loader>;
 	/**
-	 * Holds a folder example's files read from their bytes by a plugin's file type (two images), by
-	 * name, combined as if opened together. `beside` holds them too, for the document naming them.
+	 * Holds a folder example's binary files by name, combined as if opened together.
+	 * `beside` holds them too, for the document naming them.
 	 */
 	openedFiles?: Record<string, () => Promise<Blob>>;
 	/** Loads its aui file: `name.aui.json`. */
@@ -46,9 +46,8 @@ export interface Example {
 	/** Holds the category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
 	schemaFiles?: Record<string, Loader>;
 	/**
-	 * Holds files in folders of its category that its data names by path (`claude-md/song.wav`, a music
-	 * block's), read as an opened folder's would be; for one read from its bytes, its own file, which
-	 * its document names (an image's).
+	 * Holds files in folders of its category that its data names by path, read as an opened folder's
+	 * would be; for a binary example, its own file.
 	 */
 	beside?: Record<string, () => Promise<Blob>>;
 }
@@ -159,9 +158,8 @@ function byFolder(
 /**
  * Builds examples from `import.meta.glob` results over a folder of categories, paths as `./category/…`:
  * every data file is an example, `name.aui.json`, `name.css` and `name.schema.json` beside it its
- * sidecars; a folder of data files inside a category is one example, its files opened together, and so
- * is a folder of files a plugin reads from their bytes (`openedFolders`, two images). An
- * `aui.json` in a category applies to its examples, one beside the categories (`./aui.json`) to every
+ * sidecars; a folder of data or binary files inside a category is one example, its files opened together.
+ * An `aui.json` in a category applies to its examples, one beside the categories (`./aui.json`) to every
  * example, as a folder's does to the files below it.
  */
 export function examplesFrom(
@@ -175,9 +173,9 @@ export function examplesFrom(
 		folderAui?: Record<string, Loader>;
 		/** Holds the files at `./category/folder/file` that the category's examples name by path, as URLs (`?url`). */
 		beside?: Record<string, Loader>;
-		/** Holds examples read from their bytes by a plugin's file type, as URLs (`?url`): `./tables/workbook.xlsx`. */
+		/** Holds binary examples as URLs (`?url`). */
 		opened?: Record<string, Loader>;
-		/** Holds folder examples of such files, as URLs (`?url`): `./images/two-screenshots/light.png`. */
+		/** Holds folder examples of binary files as URLs (`?url`). */
 		openedFolders?: Record<string, Loader>;
 	},
 	order: ExampleOrder = {}

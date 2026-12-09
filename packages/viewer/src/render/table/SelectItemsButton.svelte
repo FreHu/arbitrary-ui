@@ -15,7 +15,7 @@
 	aria-pressed={sel.on}
 	onclick={() => sel.setOn(!sel.on)}
 	aria-label={t('table.selectItems')}
-	use:tooltip={t('table.selectItemsTitle')}
+	use:tooltip={t('table.selectItems')}
 >
 	<IconListChecks aria-hidden="true" />
 </button>

@@ -200,7 +200,7 @@
 					class="close-search"
 					onmousedown={(e) => e.preventDefault()}
 					onclick={onclosesearch}
-					aria-label={t('table.closeSearch')}
+					aria-label={t('find.close')}
 				>
 					<IconX aria-hidden="true" />
 				</button>
@@ -303,7 +303,7 @@
 				<!-- The top level has no line to right-click: the whole tree opens and closes here. -->
 				<button
 					class="{ICON_BUTTON} tool"
-					aria-label={t('table.expandAll')}
+					aria-label={t('common.expandAll')}
 					use:tooltip={t('table.expandAllTitle')}
 					onclick={() => rv.setOpenAll(true)}
 				>
@@ -311,7 +311,7 @@
 				</button>
 				<button
 					class="{ICON_BUTTON} tool"
-					aria-label={t('table.collapseAll')}
+					aria-label={t('common.collapseAll')}
 					use:tooltip={t('table.collapseAllTitle')}
 					onclick={() => rv.setOpenAll(false)}
 				>

@@ -1,6 +1,4 @@
-// Builds a table's state from its rows, options, format and the reader's choices, apart from drawing
-// it: its columns (ColumnModel) and the rows it shows (RowView). TableView draws one; the report
-// (report.ts) reads one to count what the page shows; a spec builds one without rendering anything.
+// Table state (ColumnModel + RowView), decoupled from rendering.
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import {

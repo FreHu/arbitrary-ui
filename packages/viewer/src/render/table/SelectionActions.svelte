@@ -1,4 +1,4 @@
-<!-- Shows what a selection bar does with what is picked, a table's rows or tiles: the host's commands on them all, and Done. -->
+<!-- Host actions for selected items. -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { RowCommand } from './row-commands';

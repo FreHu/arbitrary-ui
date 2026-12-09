@@ -3,7 +3,8 @@ import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { QueryResult } from '@arbitrary-ui/core/infer/jsonpath';
 
 /** Says what the select option leaves to show: the document, a part of it, a note instead, or a wait. */
-export type Shown = ShownPart | { pending: true } | { deeperThan: number } | { none: true };
+export type Shown =
+	ShownPart | { pending: true } | { deeperThan: number } | { none: true };
 
 /**
  * Picks what shows, and where it sits in the document (shownPart). Several matches are a list with

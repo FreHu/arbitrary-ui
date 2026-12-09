@@ -167,7 +167,7 @@
 			class="screen"
 			aria-pressed={full}
 			aria-label={full ? t('music.exitFullScreen') : t('music.fullScreen')}
-			use:tooltip={full ? undefined : t('music.fullScreenTitle')}
+			use:tooltip={full ? undefined : t('music.fullScreen')}
 			onclick={toggleFull}
 		>
 			{#if full}

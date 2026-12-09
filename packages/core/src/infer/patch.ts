@@ -274,7 +274,7 @@ export function markdownOf(
 	const heading = `**${t('patch.heading', names)}**`;
 	const body = lines.length
 		? lines.map((l) => `- ${l}`).join('\n')
-		: t('patch.none');
+		: t('diff.noChanges');
 	return `${heading}\n\n${body}\n${expectedList(expected)}`;
 }
 

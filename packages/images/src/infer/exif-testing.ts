@@ -12,7 +12,6 @@ export interface ExifFacts {
 	model?: string;
 	/** Holds the time in EXIF's own form: "2024:05:01 14:22:10". */
 	taken?: string;
-	/** Holds the offset, "+02:00". */
 	offset?: string;
 	/** Adds exposure 1/250 s, f/2.8, ISO 400, 35 mm. */
 	exposure?: boolean;

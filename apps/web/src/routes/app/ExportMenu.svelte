@@ -1,4 +1,4 @@
-<!-- Shows Export and the ways to export beside it: the button does the way picked last, where this document allows it, else exports the page. -->
+<!-- Export button and format menu. -->
 <script lang="ts">
 	import IconDownload from '~icons/lucide/download';
 	import {

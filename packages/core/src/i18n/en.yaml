@@ -39,7 +39,13 @@ common:
   # Its tooltip; 'this part' is what it shows.
   maximizeTitle: 'Maximize this part (Shift+F11)'
 
-# Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
+  # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
+  # Menu item or button: opens every collapsed item, branch or group.
+  expandAll: 'Expand all'
+  # Menu item or button: closes every expanded item, branch or group.
+  collapseAll: 'Collapse all'
+  # Context-menu item: copies the path of the selected item or file.
+  copyPath: 'Copy path'
 aggregate:
   average: 'Average'
   # Calculation name in a menu: the number of different values in each group, not counting repeats.
@@ -130,10 +136,10 @@ app:
   restoringSkipTitle: 'Show the page now; what is still being listed joins it when it’s ready.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; in the aui file (the options beside the data) it names this value.
-  cursorPathTitle: 'Where the cursor is in the data. Click to copy it, then paste it as a key in the aui file to set options on this value.'
+  cursorPathTitle: 'Path at cursor — click to copy'
   # Tooltip on the same place in a Markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Where the cursor is in the document: {path}. Click to copy it, then paste it as a key in the aui file to set options on this part.'
+  cursorSectionTitle: '{path} — click to copy'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Built in'
@@ -196,7 +202,7 @@ app:
   # Button in that strip: writes them into the aui file.
   saveView: 'Save view'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.
-  saveViewTitle: 'Writes them into {file}, so the data opens this way again, here and in exports.'
+  saveViewTitle: 'Save view changes to {file}'
   # Tooltip of saveView while the aui file isn't valid JSON, so nothing can be written into it.
   # {file} is its name, e.g. orders.aui.json.
   saveViewInvalid: "{file} isn't valid JSON; fix it first."
@@ -214,11 +220,11 @@ app:
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
   # Tooltip of saveViewAlways.
-  saveViewAlwaysTitle: 'From now on what you change in the view is saved at once, for every file; the settings turn this off.'
+  saveViewAlwaysTitle: 'Save view changes automatically'
   # Checkbox in the settings: the same choice, to turn on or off.
-  saveViewSetting: 'Save view changes at once'
+  saveViewSetting: 'Save view changes automatically'
   # Tooltip on that checkbox. “Save view” is the button above (saveView).
-  saveViewSettingTitle: 'What you change in the view goes into its aui file at once; off, it waits for “Save view”.'
+  saveViewSettingTitle: 'Write view changes to the aui file automatically; when off, wait for “Save view”.'
   # Strip above an example whose aui file was changed in this browser: by clicks in its tables or in
   # its editor tab. The changes are kept and come back when the example is opened again.
   exampleChanged: 'This example is modified'
@@ -228,9 +234,6 @@ app:
   resetExampleTitle: 'Resets the example to its original state.'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Display settings'
-  # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
-  # language, time zone, date style, headings).
-  displaySettingsTitle: 'Light or dark, theme, fonts, language, time zone, dates and headings'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Drop files or folders to open them · several files are combined for comparison.'
   # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
@@ -243,7 +246,7 @@ app:
   # document as a standalone page.
   exportPage: 'Export'
   # Tooltip on the Export button.
-  exportPageTitle: 'Save as one HTML page that shows this document as it looks here: it sorts, filters and opens items without the app, offline.'
+  exportPageTitle: 'Export as a standalone interactive HTML page'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Export as…'
   # Export choice: the document as one HTML page that sorts and filters.
@@ -363,7 +366,7 @@ app:
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Headings as readable labels, or the property names as in the data'
   # Tooltip on the editor tab of the aui file, which the tab names (orders.aui.json): what it holds.
-  auiTabTitle: 'Options for how the data shows: labels, formats, columns, charts. Kept in this file beside the data.'
+  auiTabTitle: 'View options for this data'
   # Button in the file-conflict banner: keep the user's unsaved edits.
   keepMine: 'Keep mine'
   # Tooltip on the Keep mine button.
@@ -1502,7 +1505,7 @@ menu:
   # the sort, to order the rows the first one leaves tied.
   sortThenBy: 'Then by this column'
   # Tooltip of the Then by this column option. {column} is the heading the table is sorted by.
-  sortThenByTitle: 'Keeps the sort by “{column}” and orders the items it leaves tied by this column. Shift+click on a heading does the same.'
+  sortThenByTitle: 'Then sort by this column (Shift+click heading)'
   # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Stop selecting'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
@@ -1616,25 +1619,17 @@ schemaError:
 
 # The outline: the data as written, keys and values, each object and list opened with a click.
 outline:
-  # Item in the menu a right-click on a line opens: opens everything below that line.
-  expandAll: 'Expand all'
-  # Item in the same menu: closes that line and everything below it.
-  collapseAll: 'Collapse all'
-  # Item in the same menu: copies where the value is in the data, e.g. $.orders[3].customer.
-  copyPath: 'Copy path'
   # Item in the same menu: copies the value itself, as JSON for an object or list.
   copyValue: 'Copy value'
-  # Placeholder and screen-reader name of the search box above the outline.
-  search: 'Search keys and values…'
 
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
   # Screen-reader name of the icon button that opens the search.
   open: 'Search the document'
   # Tooltip on that button: what it searches, and its key.
-  openTitle: 'Every value in the document, in every table and list · Ctrl+F'
+  openTitle: 'Find in document (Ctrl+F)'
   # Placeholder and screen-reader name of the search box.
-  placeholder: 'Search keys and values…'
+  placeholder: 'Search fields and values…'
   # The same, naming what the box searches: the folder or file on show, or the file clicked beside
   # a folder's table, e.g. Search orders.json…
   placeholderIn: 'Search {name}…'
@@ -1642,17 +1637,15 @@ find:
   # the text as typed.
   words: 'Each word anywhere'
   # Tooltip on that toggle: what changes when it is on.
-  wordsTitle: 'Find values that hold every word, in any order, rather than the text as typed'
+  wordsTitle: 'Match all words in any order'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regular expression'
-  # Tooltip on that toggle: what changes when it is on.
-  regexTitle: 'Read the search as a regular expression, in which case matters'
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Close search'
   # Screen-reader name of the icon button that puts the list of matches away; the search stays.
   hideResults: 'Hide the list of matches'
   # Tooltip on that button, with its key.
-  hideResultsTitle: 'Hide the list of matches · Esc'
+  hideResultsTitle: 'Hide matches (Esc)'
   # Screen-reader name of the list of matches: values, and field names.
   results: 'Matches found'
   # Beside the search box while it is still searching: {n} matches found so far.
@@ -1683,7 +1676,7 @@ find:
   # Screen-reader name of the icon button that brings the previous match into view.
   previousMatch: 'Previous match'
   # Tooltip on that button, with its key.
-  previousMatchTitle: 'Previous match · Shift+Enter'
+  previousMatchTitle: 'Previous match (Shift+Enter)'
   # Screen-reader name of the icon button that brings the next match into view.
   nextMatch: 'Next match'
   # Tooltip on that button, with its key.
@@ -1701,8 +1694,6 @@ patch:
   columnAdded: 'Column {column} added'
   # A line of a diff's differences copied as Markdown: a column only the first file has.
   columnRemoved: 'Column {column} removed'
-  # The differences copied as Markdown when there are none.
-  none: 'No differences.'
   # Heading in the list of differences above the changes that happened as expected (the expected
   # option): listed apart, each with its reason.
   expectedHeading: 'Expected changes'
@@ -1766,7 +1757,7 @@ structure:
   # Beside the Structure pane's buttons when a long list was read only in part: its figures come from its first {n} items
   readInPart: '{count, plural, one {From the first item} other {From the first {n} items}}'
   # Tooltip of readInPart: what reading only the first {n} items of a list leaves out
-  readInPartTitle: '{count, plural, one {Lists are read only to their first item: ranges, unique values and how often a field is filled may leave the rest out.} other {Lists longer than {n} items are read only that far: ranges, unique values and how often a field is filled may leave the rest out.}}'
+  readInPartTitle: '{count, plural, one {Sampled from the first item only} other {Sampled from the first {n} items}}'
   # On a box of the data, an arrow and a count: how many places ({n}) refer to the object the box
   # draws. Its screen-reader name and tooltip; a click lists those places.
   usedByTitle: '{count, plural, one {{n} place refers to this; pick it to draw it beside this.} other {{n} places refer to this; pick one to draw it beside this.}}'
@@ -1785,9 +1776,6 @@ structure:
   refersMissing: 'refers to missing places'
   # Tooltip addition: how many of its references point to a place this file lacks.
   refersMissingTitle: "{count, plural, one {{n} points to a place this file doesn't have.} other {{n} point to places this file doesn't have.}}"
-  # Placeholder and screen-reader name of the search box over the structure: finds field names
-  # and the values fields hold, in boxes drawn or not.
-  search: 'Search fields and values…'
   # Screen-reader name of the drawing in the Structure pane, which a click on a field gives the keyboard:
   # up and down move through a box, right follows a line to the box it leads to, left comes back.
   drawing: 'Structure: the arrow keys move between fields and along the lines'
@@ -1799,12 +1787,6 @@ structure:
   moreFields: '{count, plural, one {Show {n} more field} other {Show {n} more fields}}'
   # A row's right-click menu: selects in the data's text the first place the row stands for (Alt+click does the same).
   showInText: 'Show the first one in the text'
-  # A row's or box's right-click menu: draws every box below it.
-  expandAll: 'Expand all'
-  # The same menu: puts every box below it away.
-  collapseAll: 'Collapse all'
-  # The same menu: copies the row's path in the aui file's notation, `$.orders[].status`: every item of a list as `[]`.
-  copyPath: 'Copy path'
   # The same menu, on a box that stands for several objects: shows them all as a table, with its charts and filters.
   openAsTable: 'Open as table'
   # Heading of that table: the box's name, and how many objects it holds.
@@ -1935,11 +1917,11 @@ settings:
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
   sampleSize: 'Items read to judge columns'
   # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no value distribution under its headings.
-  sampleSizeTitle: "A table's first items, up to this many, decide which columns hold identifiers, which start hidden, and what the structure shows. A table with more items shows no value distribution under its headings. More is slower on big files."
+  sampleSizeTitle: 'Rows sampled for column data type inference and value distributions. Larger values are slower on big files.'
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Words for no value'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
-  missingWordsTitle: 'Cells with one of these words count as empty in a column of numbers or dates, such as NULL or NA. Separate them with spaces. A column of text keeps them as written.'
+  missingWordsTitle: 'Space-separated words treated as empty in number and date columns (e.g. NULL, NA)'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Page controls'
   # Option in that dropdown: the page buttons sit above the table.
@@ -2031,9 +2013,6 @@ folders:
   open: 'Open'
   # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
   openHere: 'Open here'
-  # Menu item on a file or folder in a folder's table: copies its path from the opened folder
-  # (docs/setup.md); the browser can't tell the app where that folder is on disk.
-  copyPath: 'Copy path'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
   # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: "{count, plural, one {Delete the picked file or folder, and everything in it? It's deleted from disk, not moved to the recycle bin.} other {Delete the {n} picked files and folders, and everything in the folders? They're deleted from disk, not moved to the recycle bin.}}"
@@ -2059,7 +2038,7 @@ table:
   calculated: 'Calculated'
   # Tooltip on a computed column's heading: explains the column was computed by the viewer and is
   # not in the original data.
-  calculatedHere: 'Calculated here, not in the data as a column'
+  calculatedHere: 'Calculated column'
   # Screen-reader name of the toolbar icon button that opens a menu to show or hide columns.
   chooseColumns: 'Choose columns'
   # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
@@ -2071,8 +2050,6 @@ table:
   # Screen-reader name of the choose-columns button while some columns are hidden: the button
   # shows {n}, the count, beside its icon, and the name must contain what it shows.
   chooseColumnsWithHidden: '{count, plural, other {Choose columns, {n} hidden}}'
-  # Screen-reader name of the button that closes the table's search box.
-  closeSearch: 'Close search'
   # Heading of a column converted to another currency. {column} is the original heading, {currency}
   # the target code, e.g. Price (EUR).
   convertedColumn: '{column} ({currency})'
@@ -2081,11 +2058,11 @@ table:
   convertedColumnNoCurrency: '{column} (converted)'
   # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
   # from, e.g. Price.
-  convertedHere: 'Converted here from {source}, not in the data as a column'
+  convertedHere: 'Converted from {source}'
   # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
   copy: 'Copy'
   # Tooltip of the Copy button in the selection bar.
-  copyTableTitle: 'Copy as a table: email and documents paste it as one, spreadsheets and plain text get the values (Ctrl+C).'
+  copyTableTitle: 'Copy table (Ctrl+C)'
   # Button in the selection bar: opens the Copy as menu.
   copyAsButton: 'Copy as…'
   # Tooltip of the Copy as… button.
@@ -2182,8 +2159,6 @@ table:
   # Label of the differences-only toggle when nothing differs between the compared environments or
   # files.
   noDifferences: 'No differences'
-  # Message in the table body when the search or filters leave no rows.
-  noMatches: 'No matches'
   # Message in the table body when the table has no items at all, so no search or filter emptied it.
   noItems: 'No items'
   # Button under No matches in an empty table: empties the table’s search box.
@@ -2204,7 +2179,7 @@ table:
   previousPage: 'Previous page'
   # Tooltip on a column heading: the column shows a field from inside nested data and is not a
   # column of the data itself.
-  addedHere: 'Added from a nested field, not in the data as a column'
+  addedHere: 'Added from a nested field'
   # {first}–{last} of {total}: the rows shown on this page, e.g. 1–25 of 1,200.
   range: '{first}–{last} of {total}'
   # Tooltip on a cell that references another record; clicking closes the record shown below the
@@ -2246,11 +2221,6 @@ table:
   # side by side.
   cardsPerRow: 'Cards per row'
   cardsPerRowTitle: 'Cards side by side, at most; a narrow pane fits fewer. Left empty, as many as fit.'
-  # Item in the menu a right-click on a group line of a table shown as a tree opens: opens that
-  # group and every group below it.
-  expandAll: 'Expand all'
-  # Item in the same menu: closes that group and every group below it.
-  collapseAll: 'Collapse all'
   # Toolbar button shown while the table is a tree that totals a column: draws the tree as
   # rectangles sized by that total. Its tooltip names the column, e.g. Size.
   treemap: 'Treemap'
@@ -2316,9 +2286,6 @@ table:
   selectItems: 'Select items'
   # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
   more: 'More'
-  # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
-  # keyboard shortcuts (F, 1–9 are keys).
-  selectItemsTitle: "Select items (keyboard navigation: F searches, 1–9 open a column's menu)"
   # Tooltip of a bar of the value distribution under a number or date column's heading: the rows whose value
   # falls between {from} and {to}. {n} is their number, e.g. 100 – 200 · 1,204.
   distributionBin: '{from} – {to} · {n}'
@@ -2430,10 +2397,10 @@ value:
   hidePositions: 'Hide positions'
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
-  imageNotLoaded: 'An image online, not loaded: opening a file fetches nothing from the internet. A click opens {url} in your browser.'
+  imageNotLoaded: 'Image from the web, not loaded. Click to open {url} in your browser.'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'An image on the web, not loaded. To show such images here, turn on “Load media from URLs in opened files” in the settings. A click opens {url} in your browser.'
+  imageNotLoadedSetting: 'Image from the web, not loaded (enable “Load media from URLs in opened files” in settings to show it here). Click to open {url}.'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'A JSON string, shown as written'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
@@ -2446,7 +2413,7 @@ value:
   keyColumn: 'Key: {prefix}…'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as written, e.g. clips/intro.mp3.
-  localMissing: "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it."
+  localMissing: "{path} isn't in the opened folder: open the data's folder to see it."
   # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
   # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
   localUnreadable: "Couldn't read {path}: {reason}."
@@ -2633,9 +2600,9 @@ value:
   sparkline: '{count, plural, one {# value} other {# values}} from {first} to {last}, between {min} and {max}'
   'yes': 'Yes'
   # Tooltip on an ETag, a value a server sends to tell versions of a record apart. ETag stays as is.
-  versionTag: 'Version tag (ETag): it changes whenever this record does, so the server can tell whether a copy is still current.'
+  versionTag: 'ETag (version tag)'
   # The same for a weak ETag (W/"…"), which changes only when the content's meaning does.
-  versionTagWeak: 'Weak version tag (ETag): it changes when the content of this record does, not on every byte, so the server can tell whether a copy is still current.'
+  versionTagWeak: 'Weak ETag (version tag)'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.
   zoneNow: '{offset} · {time} there now'
@@ -2753,7 +2720,7 @@ document:
   # Tooltip on such a line where the editor can show it.
   quoteLineTitle: 'Show this line in the editor'
   # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
-  strayQuotesMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
+  andMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
   # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
   # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
   # inside a quoted field. The line of the quote follows it.
@@ -2768,8 +2735,6 @@ document:
   # One of those rows. {line} is the line it starts on, e.g. 502; {count} how many fields it has, {n}
   # the same number formatted.
   longRow: 'line {line} ({count, plural, one {{n} field} other {{n} fields}})'
-  # After the rows listed, when there are more. {count} is how many more, {n} the same number formatted.
-  longRowsMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
   # Warning above a CSV table: the header row appears again further down, as when two exports are
   # joined into one file. Those rows are left out, and the rows after each are read into the same
   # table. The lines where those rows start follow it. {count} is how many times, {n} the same
@@ -2778,8 +2743,6 @@ document:
     {count, plural,
       one {The header appears again further down, as when two files are joined. The rows after it are part of this table, from:}
       other {The header appears {n} more times, as when files are joined. The rows after each are part of this table, from:}}
-  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
-  repeatedHeadersMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
   # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
@@ -2818,7 +2781,7 @@ link:
   # Under a link whose path climbs out of the opened folder with `..`.
   outside: '“{file}” lies outside the opened folder, and only what is in it opens.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.
-  noFolder: '“{file}” opens from a folder: open the folder this file is in.'
+  noFolder: "“{file}” isn't in an opened folder: open the folder it's in."
   # Under a link to a folder, where folders don't open (the web app).
   folder: "“{file}” is a folder, and folders don't open here."
   # Under a link to a file that is there but that the app doesn't open: a binary file no view reads,
@@ -3014,7 +2977,7 @@ formula:
   # column names. {formula} as written, e.g. price * qty.
   markTitle: '{formula}, click to edit'
   # Tooltip on a computed column's heading. {formula} as written, e.g. price * qty.
-  computedHere: 'Worked out by the formula {formula}, not in the data as a column'
+  computedHere: 'Computed using formula {formula}'
   # A problem above, when it happened only on the first file's items in a comparison of two files:
   # the files may differ in shape. {problem} is one of the problem messages above.
   inFirstFile: '{problem} · in the first file'

@@ -262,8 +262,8 @@ function agreed(
 
 /**
  * Layers what the file states itself under the schema's options, and the reader's go above them all:
- * at the bottom, what a file read from its bytes says (ReadFile.auiOptions, a workbook's number formats),
- * then what the text's comments say (Parsed.comments). Each key's option replaces the one below.
+ * at the bottom, what the file itself says (ReadFile.auiOptions), then what the text's comments say
+ * (Parsed.comments). Each key's option replaces the one below.
  */
 export const withComments = (
 	comments: AuiOptions | undefined,

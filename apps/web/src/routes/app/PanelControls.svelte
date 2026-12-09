@@ -1,4 +1,4 @@
-<!-- Shows a panel's own buttons at the end of its strip: dock it below the page or beside it, and close it. -->
+<!-- Panel dock and close buttons. -->
 <script lang="ts">
 	import IconPanelBottom from '~icons/lucide/panel-bottom';
 	import IconPanelLeft from '~icons/lucide/panel-left';

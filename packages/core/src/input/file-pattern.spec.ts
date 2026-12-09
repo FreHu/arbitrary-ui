@@ -3,7 +3,9 @@ import { isNamePattern, matchesName } from './file-pattern';
 
 describe('matchesName', () => {
 	it('matches a whole name, * as any run and ? as one character', () => {
-		expect(matchesName(['statement-*.csv'], 'statement-2026-12.csv')).toBe(true);
+		expect(matchesName(['statement-*.csv'], 'statement-2026-12.csv')).toBe(
+			true
+		);
 		expect(matchesName(['statement-*.csv'], 'statement-.csv')).toBe(true);
 		expect(matchesName(['statement-*.csv'], 'old-statement-1.csv')).toBe(false);
 		expect(matchesName(['statement-*.csv'], 'statement-1.csv.bak')).toBe(false);
@@ -14,7 +16,9 @@ describe('matchesName', () => {
 	it('reads every other character as itself, dots and brackets included', () => {
 		expect(matchesName(['orders.json'], 'orders.json')).toBe(true);
 		expect(matchesName(['orders.json'], 'ordersXjson')).toBe(false);
-		expect(matchesName(['[draft] notes.json'], '[draft] notes.json')).toBe(true);
+		expect(matchesName(['[draft] notes.json'], '[draft] notes.json')).toBe(
+			true
+		);
 		expect(matchesName(['(a)+b.json'], '(a)+b.json')).toBe(true);
 	});
 

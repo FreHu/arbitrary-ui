@@ -35,7 +35,13 @@ common:
   # Its tooltip; 'this part' is what it shows.
   maximizeTitle: 'Розгорнути цю частину (Shift+F11)'
 
-# Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
+  # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
+  # Menu item or button: opens every collapsed item, branch or group.
+  expandAll: 'Розгорнути все'
+  # Menu item or button: closes every expanded item, branch or group.
+  collapseAll: 'Згорнути все'
+  # Context-menu item: copies the path of the selected item or file.
+  copyPath: 'Копіювати шлях'
 aggregate:
   average: 'Середнє'
   # Calculation name in a menu: the number of different values in each group, not counting repeats.
@@ -117,10 +123,10 @@ app:
   restoringSkipTitle: 'Показати сторінку зараз; те, що ще переглядається, додасться, коли буде готове.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; in the aui file (the options beside the data) it names this value.
-  cursorPathTitle: 'Де в даних курсор. Клацніть, щоб скопіювати; у файлі aui так можна назвати це значення.'
+  cursorPathTitle: 'Шлях під курсором — клацніть, щоб скопіювати'
   # Tooltip on the same place in a Markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Де в документі курсор: {path}. Клацніть, щоб скопіювати; у файлі aui так можна назвати цю частину.'
+  cursorSectionTitle: '{path} — клацніть, щоб скопіювати'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Вбудовані'
@@ -183,7 +189,7 @@ app:
   # Button in that strip: writes them into the aui file.
   saveView: 'Зберегти вигляд'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.
-  saveViewTitle: 'Записує їх у {file}, тож дані знову відкриватимуться так, тут і в експортах.'
+  saveViewTitle: 'Зберегти зміни вигляду в {file}'
   # Tooltip of saveView while the aui file isn't valid JSON, so nothing can be written into it.
   # {file} is its name, e.g. orders.aui.json.
   saveViewInvalid: '{file} не є коректним JSON; спершу виправте його.'
@@ -201,11 +207,11 @@ app:
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Зберігати завжди'
   # Tooltip of saveViewAlways.
-  saveViewAlwaysTitle: 'Відтепер зміни в таблицях зберігаються одразу, для всіх файлів; вимкнути це можна в налаштуваннях.'
+  saveViewAlwaysTitle: 'Зберігати зміни вигляду автоматично'
   # Checkbox in the settings: the same choice, to turn on or off.
-  saveViewSetting: 'Зберігати зміни макета одразу'
+  saveViewSetting: 'Зберігати зміни вигляду автоматично'
   # Tooltip on that checkbox. “Save view” is the button above (saveView).
-  saveViewSettingTitle: 'Зміни в таблиці одразу записуються в її файл aui; вимкнено — чекають на «Зберегти вигляд».'
+  saveViewSettingTitle: 'Автоматично записувати зміни вигляду до файлу aui; коли вимкнено — чекає на «Зберегти вигляд».'
   # Strip above an example whose aui file was changed in this browser: by clicks in its tables or in
   # its editor tab. The changes are kept and come back when the example is opened again.
   exampleChanged: 'Цей приклад змінено'
@@ -215,9 +221,6 @@ app:
   resetExampleTitle: 'Повертає приклад до початкового стану.'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Параметри відображення'
-  # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
-  # language, time zone, date style, headings).
-  displaySettingsTitle: 'Режим, тема, шрифт, мова, часовий пояс, дати й заголовки'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Перетягніть файли або теки сюди, щоб відкрити їх · кілька файлів відкриються для порівняння.'
   # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
@@ -230,7 +233,7 @@ app:
   # document as a standalone page.
   exportPage: 'Експортувати'
   # Tooltip on the Export button.
-  exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут: вона сортує, фільтрує й відкриває елементи без застосунку, офлайн.'
+  exportPageTitle: 'Експортувати як окрему інтерактивну HTML-сторінку'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Експортувати як…'
   # Export choice: the document as one HTML page that sorts and filters.
@@ -350,7 +353,7 @@ app:
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Заголовки як зрозумілі підписи або як назви властивостей у даних'
   # Tooltip on the editor tab of the aui file, which the tab names (orders.aui.json): what it holds.
-  auiTabTitle: 'Параметри показу даних: назви, формати, стовпці, графіки. Зберігаються в цьому файлі поруч із даними.'
+  auiTabTitle: 'Параметри показу цих даних'
   # Button in the file-conflict banner: keep the user's unsaved edits.
   keepMine: 'Залишити мою версію'
   # Tooltip on the Keep mine button.
@@ -1480,7 +1483,7 @@ menu:
   # the sort, to order the rows the first one leaves tied.
   sortThenBy: 'Потім за цим стовпцем'
   # Tooltip of the Then by this column option. {column} is the heading the table is sorted by.
-  sortThenByTitle: 'Залишає сортування за «{column}» і впорядковує однакові за ним рядки за цим стовпцем. Те саме робить Shift+клік на заголовку.'
+  sortThenByTitle: 'Далі сортувати за цим стовпцем (Shift+клік на заголовку)'
   # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Завершити вибір'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
@@ -1608,38 +1611,28 @@ schemaError:
 
 # The outline: the data as written, keys and values, each object and list opened with a click.
 outline:
-  # Item in the menu a right-click on a line opens: opens everything below that line.
-  expandAll: 'Розгорнути все'
-  # Item in the same menu: closes that line and everything below it.
-  collapseAll: 'Згорнути все'
-  # Item in the same menu: copies where the value is in the data, e.g. $.orders[3].customer.
-  copyPath: 'Копіювати шлях'
   # Item in the same menu: copies the value itself, as JSON for an object or list.
   copyValue: 'Копіювати значення'
-  # Placeholder and screen-reader name of the search box above the outline.
-  search: 'Шукати в ключах і значеннях…'
 
 # The search over the whole document: every value anywhere, listed with where it is.
 find:
   # Screen-reader name of the icon button that opens the search.
   open: 'Шукати в документі'
   # Tooltip on that button: what it searches, and its key.
-  openTitle: 'Усі значення в документі, у всіх таблицях і списках · Ctrl+F'
+  openTitle: 'Знайти в документі (Ctrl+F)'
   # Placeholder and screen-reader name of the search box.
-  placeholder: 'Шукати в ключах і значеннях…'
+  placeholder: 'Шукати в полях і значеннях…'
   # The same, naming what the box searches: the folder or file on show, or the file clicked beside
   # a folder's table, e.g. Search orders.json…
   placeholderIn: 'Шукати в {name}…'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Регулярний вираз'
-  # Tooltip on that toggle: what changes when it is on.
-  regexTitle: 'Читати пошук як регулярний вираз, у якому важливий регістр'
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Закрити пошук'
   # Screen-reader name of the icon button that puts the list of matches away; the search stays.
   hideResults: 'Сховати список збігів'
   # Tooltip on that button, with its key.
-  hideResultsTitle: 'Сховати список збігів · Esc'
+  hideResultsTitle: 'Сховати збіги (Esc)'
   # Screen-reader name of the list of matches: values, and field names.
   results: 'Знайдені збіги'
   # Beside the search box while it is still searching: {n} matches found so far.
@@ -1670,7 +1663,7 @@ find:
   # Screen-reader name of the icon button that brings the previous match into view.
   previousMatch: 'Попередній збіг'
   # Tooltip on that button, with its key.
-  previousMatchTitle: 'Попередній збіг · Shift+Enter'
+  previousMatchTitle: 'Попередній збіг (Shift+Enter)'
   # Screen-reader name of the icon button that brings the next match into view.
   nextMatch: 'Наступний збіг'
   # Tooltip on that button, with its key.
@@ -1688,8 +1681,6 @@ patch:
   columnAdded: 'Додано стовпець {column}'
   # A line of a diff's differences copied as Markdown: a column only the first file has.
   columnRemoved: 'Вилучено стовпець {column}'
-  # The differences copied as Markdown when there are none.
-  none: 'Відмінностей немає.'
   # Heading in the list of differences above the changes that happened as expected (the expected
   # option): listed apart, each with its reason.
   expectedHeading: 'Очікувані зміни'
@@ -1753,7 +1744,7 @@ structure:
   # Beside the Structure pane's buttons when a long list was read only in part: its figures come from its first {n} items
   readInPart: '{count, plural, one {З першого елемента} other {З перших {n} елементів}}'
   # Tooltip of readInPart: what reading only the first {n} items of a list leaves out
-  readInPartTitle: '{count, plural, one {Списки читаються лише до першого елемента: діапазони, унікальні значення й те, як часто поле заповнене, можуть не враховувати решту.} other {Списки, довші за {n} елементів, читаються лише до цієї межі: діапазони, унікальні значення й те, як часто поле заповнене, можуть не враховувати решту.}}'
+  readInPartTitle: '{count, plural, one {Вибірка лише з першого елемента} other {Вибірка з перших {n} елементів}}'
   # On a box of the data, an arrow and a count: how many places ({n}) refer to the object the box
   # draws. Its screen-reader name and tooltip; a click lists those places.
   usedByTitle: '{count, plural, one {Сюди посилається {n} місце; вибране з’явиться поруч.} few {Сюди посилаються {n} місця; вибране з’явиться поруч.} other {Сюди посилаються {n} місць; вибране з’явиться поруч.}}'
@@ -1772,9 +1763,6 @@ structure:
   refersMissing: 'посилається на відсутні місця'
   # Tooltip addition: how many of its references point to a place this file lacks.
   refersMissingTitle: '{count, plural, one {{n} посилання веде в місце, якого в цьому файлі немає.} few {{n} посилання ведуть в місця, яких у цьому файлі немає.} other {{n} посилань ведуть в місця, яких у цьому файлі немає.}}'
-  # Placeholder and screen-reader name of the search box over the structure: finds field names
-  # and the values fields hold, in boxes drawn or not.
-  search: 'Шукати поля й значення…'
   # Screen-reader name of the drawing in the Structure pane, which a click on a field gives the keyboard:
   # up and down move through a box, right follows a line to the box it leads to, left comes back.
   drawing: 'Структура: стрілками переходьте між полями й уздовж ліній'
@@ -1786,12 +1774,6 @@ structure:
   moreFields: '{count, plural, one {Показати ще {n} поле} few {Показати ще {n} поля} many {Показати ще {n} полів} other {Показати ще {n} поля}}'
   # A row's right-click menu: selects in the data's text the first place the row stands for (Alt+click does the same).
   showInText: 'Показати перше входження в тексті'
-  # A row's or box's right-click menu: draws every box below it.
-  expandAll: 'Розгорнути все'
-  # The same menu: puts every box below it away.
-  collapseAll: 'Згорнути все'
-  # The same menu: copies the row's path as the aui file writes it, `$.orders[].status`: every item of a list as `[]`.
-  copyPath: 'Копіювати шлях'
   # The same menu, on a box that stands for several objects: shows them all as a table, with its charts and filters.
   openAsTable: 'Відкрити як таблицю'
   # Heading of that table: the box's name, and how many objects it holds.
@@ -1910,11 +1892,11 @@ settings:
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
   sampleSize: 'Елементів для оцінки стовпців'
   # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no value distribution under its headings.
-  sampleSizeTitle: 'Стільки перших елементів таблиці визначають, які стовпці містять ідентифікатори, які спочатку приховані і що покаже структура. Таблиця з більшою кількістю елементів не показує під заголовками розподіл значень. Більше — повільніше на великих файлах.'
+  sampleSizeTitle: 'Рядки для визначення типів стовпців і розподілу значень. Більші значення повільніші на великих файлах.'
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Слова для відсутнього значення'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
-  missingWordsTitle: 'Комірка з одним із цих слів, як-от NULL чи NA, у стовпці чисел або дат вважається порожньою. Розділяйте слова пробілом. Стовпець тексту залишає їх як написано.'
+  missingWordsTitle: 'Слова через пробіл, які вважаються порожніми в стовпцях чисел і дат (напр., NULL, NA)'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Керування сторінками'
   # Option in that dropdown: the page buttons sit above the table.
@@ -2008,9 +1990,6 @@ folders:
   open: 'Відкрити'
   # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
   openHere: 'Відкрити тут'
-  # Menu item on a file or folder in a folder's table: copies its path from the opened folder
-  # (docs/setup.md); the browser can't tell the app where that folder is on disk.
-  copyPath: 'Копіювати шлях'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
   # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: '{count, plural, one {Видалити {n} вибраний файл чи теку з усім вмістом? Їх буде видалено з диска, а не переміщено в кошик.} few {Видалити {n} вибрані файли й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} many {Видалити {n} вибраних файлів і тек з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} other {Видалити {n} вибраного файлу й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.}}'
@@ -2036,7 +2015,7 @@ table:
   calculated: 'Обчислено'
   # Tooltip on a computed column's heading: explains the column was computed by the viewer and is
   # not in the original data.
-  calculatedHere: 'Обчислено тут, у даних такого стовпця немає'
+  calculatedHere: 'Обчислюваний стовпець'
   # Screen-reader name of the toolbar icon button that opens a menu to show or hide columns.
   chooseColumns: 'Вибрати стовпці'
   # Tooltip of the choose-columns toolbar button while some columns are hidden. {columns} lists
@@ -2053,8 +2032,6 @@ table:
       few {Вибрати стовпці, {n} приховані}
       many {Вибрати стовпці, {n} прихованих}
       other {Вибрати стовпці, {n} прихованого}}
-  # Screen-reader name of the button that closes the table's search box.
-  closeSearch: 'Закрити пошук'
   # Heading of a column converted to another currency. {column} is the original heading, {currency}
   # the target code, e.g. Price (EUR).
   convertedColumn: '{column} ({currency})'
@@ -2063,11 +2040,11 @@ table:
   convertedColumnNoCurrency: '{column} (конвертовано)'
   # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
   # from, e.g. Price.
-  convertedHere: 'Конвертовано тут зі стовпця {source}, у даних такого стовпця немає'
+  convertedHere: 'Конвертовано зі стовпця {source}'
   # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
   copy: 'Копіювати'
   # Tooltip of the Copy button in the selection bar.
-  copyTableTitle: 'Копіює як таблицю: пошта й документи вставлять її таблицею, електронні таблиці та звичайний текст отримають значення (Ctrl+C).'
+  copyTableTitle: 'Копіювати таблицю (Ctrl+C)'
   # Button in the selection bar: opens the Copy as menu.
   copyAsButton: 'Копіювати як…'
   # Tooltip of the Copy as… button.
@@ -2170,8 +2147,6 @@ table:
   # Label of the differences-only toggle when nothing differs between the compared environments or
   # files.
   noDifferences: 'Відмінностей немає'
-  # Message in the table body when the search or filters leave no rows.
-  noMatches: 'Нічого не знайдено'
   # Message in the table body when the table has no items at all, so no search or filter emptied it.
   noItems: 'Немає елементів'
   # Button under No matches in an empty table: empties the table’s search box.
@@ -2192,7 +2167,7 @@ table:
   previousPage: 'Попередня сторінка'
   # Tooltip on a column heading: the column shows a field from inside nested data and is not a
   # column of the data itself.
-  addedHere: 'Додано з вкладеного поля, у даних такого стовпця немає'
+  addedHere: 'Додано з вкладеного поля'
   # {first}–{last} of {total}: the rows shown on this page, e.g. 1–25 of 1,200.
   range: '{first}–{last} з {total}'
   # Tooltip on a cell that references another record; clicking closes the record shown below the
@@ -2234,11 +2209,6 @@ table:
   # side by side.
   cardsPerRow: 'Карток поруч'
   cardsPerRowTitle: 'Скільки карток щонайбільше стоїть поруч; у вузькій панелі вміщується менше. Якщо порожньо — стільки, скільки вміститься.'
-  # Item in the menu a right-click on a group line of a table shown as a tree opens: opens that
-  # group and every group below it.
-  expandAll: 'Розгорнути все'
-  # Item in the same menu: closes that group and every group below it.
-  collapseAll: 'Згорнути все'
   # Toolbar button shown while the table is a tree that totals a column: draws the tree as
   # rectangles sized by that total. Its tooltip names the column, e.g. Size.
   treemap: 'Деревоподібна карта'
@@ -2306,9 +2276,6 @@ table:
   selectItems: 'Вибрати елементи'
   # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
   more: 'Більше'
-  # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
-  # keyboard shortcuts (F, 1–9 are keys).
-  selectItemsTitle: 'Вибрати елементи (керування з клавіатури: F — пошук, 1–9 відкривають меню стовпця)'
   # Tooltip of a bar of the strip under a number or date column's heading: the rows whose value
   # falls between {from} and {to}. {n} is their number, e.g. 100 – 200 · 1,204.
   distributionBin: '{from} – {to} · {n}'
@@ -2422,10 +2389,10 @@ value:
   hidePositions: 'Сховати позиції'
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
-  imageNotLoaded: 'Зображення в інтернеті, не завантажене: відкриття файлу нічого не завантажує з інтернету. Відкривається у браузері: {url}.'
+  imageNotLoaded: 'Зображення з вебмережі, не завантажене. Клацніть, щоб відкрити {url} у браузері.'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене. Щоб такі зображення показувалися тут, увімкніть «Завантажувати медіа з URL-адрес у відкритих файлах» у налаштуваннях. Відкривається у браузері: {url}.'
+  imageNotLoadedSetting: 'Зображення з вебмережі, не завантажене (увімкніть «Завантажувати медіа з URL-адрес у відкритих файлах» у налаштуваннях, щоб показувати тут). Клацніть, щоб відкрити {url}.'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'Рядок JSON, показаний так, як записаний'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
@@ -2438,7 +2405,7 @@ value:
   keyColumn: 'Ключ: {prefix}…'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
-  localMissing: '{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку з даними, щоб побачити його.'
+  localMissing: '{path} немає у відкритій папці: відкрийте папку з даними, щоб побачити його.'
   # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
   # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
   localUnreadable: 'Не вдалося прочитати {path}: {reason}.'
@@ -2629,9 +2596,9 @@ value:
   sparkline: '{count, plural, one {# значення} few {# значення} many {# значень} other {# значення}} від {first} до {last}, у межах від {min} до {max}'
   'yes': 'Так'
   # Tooltip on an ETag, a value a server sends to tell versions of a record apart. ETag stays as is.
-  versionTag: 'Мітка версії (ETag): змінюється з кожною зміною цього запису, тож сервер знає, чи копія ще актуальна.'
+  versionTag: 'ETag (мітка версії)'
   # The same for a weak ETag (W/"…"), which changes only when the content's meaning does.
-  versionTagWeak: 'Слабка мітка версії (ETag): змінюється, коли змінюється зміст цього запису, а не кожен байт, тож сервер знає, чи копія ще актуальна.'
+  versionTagWeak: 'Слабкий ETag (мітка версії)'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.
   zoneNow: '{offset} · там зараз {time}'
@@ -2753,7 +2720,7 @@ document:
   # Tooltip on such a line where the editor can show it.
   quoteLineTitle: 'Показати цей рядок у редакторі'
   # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
-  strayQuotesMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
+  andMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
   # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
   # inside a quoted field. The line of the quote follows it.
@@ -2770,8 +2737,6 @@ document:
   # One of those rows. {line} is the line it starts on, e.g. 502; {count} how many fields it has, {n}
   # the same number formatted.
   longRow: 'рядок {line} ({count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}})'
-  # After the rows listed, when there are more. {count} is how many more, {n} the same number formatted.
-  longRowsMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   # Warning above a CSV table: the header row appears again further down, as when two exports are
   # joined into one file. Those rows are left out, and the rows after each are read into the same
   # table. The lines where those rows start follow it. {count} is how many times, {n} the same
@@ -2782,8 +2747,6 @@ document:
       few {Заголовок далі у файлі повторюється ще {n} рази, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}
       many {Заголовок далі у файлі повторюється ще {n} разів, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}
       other {Заголовок далі у файлі повторюється ще {n} разу, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}}
-  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
-  repeatedHeadersMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
@@ -2822,7 +2785,7 @@ link:
   # Under a link whose path climbs out of the opened folder with `..`.
   outside: '«{file}» лежить поза відкритою текою, а відкривається лише те, що в ній.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.
-  noFolder: '«{file}» відкривається з теки: відкрийте теку, у якій лежить цей файл.'
+  noFolder: '«{file}» немає у відкритій теці: відкрийте теку, у якій він лежить.'
   # Under a link to a folder, where folders don't open (the web app).
   folder: '«{file}» — це тека, а теки тут не відкриваються.'
   # Under a link to a file that is there but that the app doesn't open: a binary file no view reads,
@@ -3010,7 +2973,7 @@ formula:
   # column names. {formula} as written, e.g. price * qty.
   markTitle: '{formula}, натисніть, щоб змінити'
   # Tooltip on a computed column's heading. {formula} as written, e.g. price * qty.
-  computedHere: 'Обчислено за формулою {formula}, у даних такого стовпця немає'
+  computedHere: 'Обчислено за формулою {formula}'
   # A problem above, when it happened only on the first file's items in a comparison of two files:
   # the files may differ in shape. {problem} is one of the problem messages above.
   inFirstFile: '{problem} · у першому файлі'

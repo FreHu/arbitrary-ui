@@ -3,17 +3,17 @@ video:
   player:
     # Under the player when the file isn't in the opened folder, or no folder is open.
     # {path} is the path as the data writes it, e.g. clips/intro.mp4.
-    missing: '{path} v otvorenom priečinku nie je, alebo nie je otvorený žiadny priečinok: otvorte priečinok, v ktorom je.'
+    missing: '{path} nie je v otvorenom priečinku: otvorte priečinok, v ktorom je.'
     # Under the player when the file is there but couldn't be read. {path} as above; {reason}
     # the browser's, in English.
     readFailed: '{path} sa nepodarilo prečítať: {reason}. Otvorte jeho priečinok znova.'
     # Under the player when the browser has no decoder for the file's format.
-    cantPlay: 'Prehliadač formát tohto videa nevie prehrať: otvorte ho v prehrávači videa.'
+    cantPlay: 'Prehliadač tento formát videa neprehrá: otvorte ho v prehrávači videa.'
     # Under the player when the browser knows the format but the data in it is broken.
-    damaged: 'Prehliadač toto video nedokázal prehrať do konca: súbor je poškodený alebo odseknutý.'
+    damaged: 'Nepodarilo sa prehrať do konca: súbor videa je poškodený alebo neúplný.'
     # Under the player when reading the file failed while it played: it was moved, changed or
     # its folder closed.
-    readStopped: 'Video sa zastavilo: jeho súbor sa počas prehrávania presunul alebo zmenil. Otvorte ho znova.'
+    readStopped: 'Prehrávanie sa zastavilo: súbor bol presunutý alebo zmenený. Otvorte ho znova.'
     # Under the player when the browser has no decoder for the picture's format, which the file's
     # header names. {codec} is that format, e.g. MPEG-2.
     cantPlayPicture: 'Prehliadač toto video nevie prehrať: obraz je vo formáte {codec}, ktorý nedekóduje.'

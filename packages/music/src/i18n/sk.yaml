@@ -17,7 +17,6 @@ music:
   # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
   # exitFullScreen names the same button while the screen is filled.
   fullScreen: 'Celá obrazovka'
-  fullScreenTitle: 'Roztiahnuť obraz na celú obrazovku, s textom piesne; Esc ho vráti.'
   exitFullScreen: 'Ukončiť režim celej obrazovky'
   # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
   # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
@@ -45,15 +44,15 @@ music:
   couldNotPlayTitle: 'Prehliadač nedokázal prehrať {src}: odkaz už možno nikam nevedie, alebo formát zvuku nevie prečítať.'
   # Tooltip on that caption, and on the status bar's song, for a sound whose bytes are at hand
   # (in the data, or a file in the opened folder) in a format the browser doesn't decode.
-  cantDecodeTitle: 'Prehliadač formát tohto zvuku nedekóduje: otvorte ho v prehrávači hudby.'
+  cantDecodeTitle: 'Prehliadač tento zvukový formát neprehrá: otvorte ho v prehrávači hudby.'
   # The same, when the browser knows the format but the data in it is broken.
-  damagedTitle: 'Prehliadač ho nedokázal prehrať do konca: dáta zvuku sú poškodené.'
+  damagedTitle: 'Nepodarilo sa prehrať do konca: zvukový súbor je poškodený alebo neúplný.'
   # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
-  fileLostTitle: 'Jeho súbor sa počas prehrávania presunul alebo zmenil: otvorte jeho priečinok znova a pustite ho.'
+  fileLostTitle: 'Prehrávanie sa zastavilo: súbor bol presunutý alebo zmenený. Otvorte jeho priečinok znova.'
   # The same for a sound on the web, when the link stopped answering while it played.
   linkLostTitle: 'Odkaz počas prehrávania prestal odpovedať: pustite ho znova.'
   # On the status bar's song, for a song on the web the reader didn't agree to load.
-  refusedTitle: 'Táto skladba je na webe a načíta sa, až keď súhlasíte: pustite ju znova a aplikácia sa opýta.'
+  refusedTitle: 'Skladba z webu — pustite ju znova na načítanie.'
   # The same tooltips, when the browser didn't let it start: it plays only after a click on the page.
   blockedTitle: 'Prehliadač nedovolil, aby sa spustil sám: pustite ho znova.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
@@ -79,7 +78,7 @@ music:
   stop: 'Zastaviť'
   # Tooltip on a toggle button that shows the frequencies of the played notes. Harmonics are the
   # overtones of a note.
-  synthSpectrumTitle: 'Spektrum toho, čo hrá syntetizátor: každá nota so svojimi harmonickými'
+  synthSpectrumTitle: 'Spektrum syntetizátora'
   # Default name of a music track that has none. {n} is its number, e.g. 2.
   track: 'Stopa {n}'
   value:
@@ -119,7 +118,7 @@ music:
     # Over a block that lists songs on the web, until the reader agrees to load them. Follows
     # webMedia.privacy. {hosts} is the sites as a list, e.g. example.com; {count} is how many songs.
     # Playing one opens the dialog that asks.
-    webWaits: '{count, plural, one {Skladba z {hosts} sa načíta, až keď s tým budete súhlasiť. Spustite ju a aplikácia sa opýta.} other {Skladby z {hosts} sa načítajú, až keď s tým budete súhlasiť. Spustite jednu a aplikácia sa opýta.}}'
+    webWaits: '{count, plural, one {Skladba z {hosts} — spustite na načítanie.} other {Skladby z {hosts} — spustite jednu na načítanie.}}'
   # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
   # over a playing song. {name} is its file's name without the extension, e.g. rings.
   shader:
@@ -144,7 +143,7 @@ music:
     # Button under a song's player. A verb.
     check: 'Skontrolovať kvalitu'
     # Its tooltip.
-    checkTitle: 'Zistí, či má súbor kvalitu, ktorú sľubuje: kde končí jeho zvuk a či nevznikol zo stratovej kópie. Načíta a dekóduje celý súbor, čo trvá pár sekúnd.'
+    checkTitle: 'Skontrolovať kvalitu zvuku'
     # Button over a list of songs.
     checkAll: 'Skontrolovať kvalitu skladieb'
     # Its tooltip.

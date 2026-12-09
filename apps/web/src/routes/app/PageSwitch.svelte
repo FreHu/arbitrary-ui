@@ -1,4 +1,4 @@
-<!-- Shows what the page shows, the preview or the structure: both need the room, so neither is a panel. -->
+<!-- Preview / Structure switch (both need full room, so neither is a panel). -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import './segments.css';

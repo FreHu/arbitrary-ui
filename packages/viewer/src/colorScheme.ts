@@ -58,7 +58,8 @@ export function followColorScheme(
 		return printing;
 	}
 	const dark = matchMedia('(prefers-color-scheme: dark)');
-	const apply = () => (root.dataset.colorScheme = dark.matches ? 'dark' : 'light');
+	const apply = () =>
+		(root.dataset.colorScheme = dark.matches ? 'dark' : 'light');
 	apply();
 	dark.addEventListener('change', apply);
 	return () => {

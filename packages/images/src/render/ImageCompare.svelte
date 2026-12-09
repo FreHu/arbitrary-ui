@@ -6,11 +6,7 @@
 	import { SELECT } from '@arbitrary-ui/viewer/render/table/table-view';
 	import Value from '@arbitrary-ui/viewer/render/Value.svelte';
 	import { t } from '../i18n/index';
-	import {
-		comparedDetails,
-		imageNames,
-		imageSources
-	} from '../infer/gallery';
+	import { comparedDetails, imageNames, imageSources } from '../infer/gallery';
 	import IconGrip from '~icons/lucide/chevrons-left-right';
 	import ShownImage from './ShownImage.svelte';
 	import { highlight, pixelsOf, twoColors } from './image-diff';

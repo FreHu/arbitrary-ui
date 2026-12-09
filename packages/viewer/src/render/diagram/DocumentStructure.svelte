@@ -585,7 +585,7 @@
 			...(shape && mode === 'overview'
 				? [
 						{
-							label: t('structure.expandAll'),
+							label: t('common.expandAll'),
 							onclick: () => {
 								for (const s of shapesUnder(shape)) drawn.add(s);
 							}
@@ -595,7 +595,7 @@
 			...(shape
 				? [
 						{
-							label: t('structure.collapseAll'),
+							label: t('common.collapseAll'),
 							onclick: () => {
 								// A header keeps its own box: what hangs from it goes.
 								const under =
@@ -619,7 +619,7 @@
 				: []),
 			{ separator: true },
 			{
-				label: t('structure.copyPath'),
+				label: t('common.copyPath'),
 				onclick: () => {
 					copyText(pattern, el);
 				}
@@ -1033,7 +1033,7 @@
 	{/each}
 {/snippet}
 
-<!-- Where a reference points: an arrow and the name of what it leads to, and how many other places, if any; the control's label says it in words. -->
+<!-- Where a reference points. -->
 {#snippet pointsTo(name: string, more = 0)}
 	<IconRefersTo
 		class="icon ref-icon"
@@ -1279,7 +1279,7 @@
 									</button>
 								{:else if row.closed || row.child !== undefined}
 									{@const shape = row.closed ?? boxes[row.child!].shape}
-									<!-- Draws the box it leads to, or puts it and what hangs from it away; the handle on the box's edge does the same. -->
+									<!-- Toggles the target box. -->
 									<button
 										class="link jump"
 										aria-expanded={!row.closed}
@@ -1399,7 +1399,7 @@
 		>
 			<DocumentFindBox
 				{find}
-				label={t('structure.search')}
+				label={t('find.placeholder')}
 				{status}
 				canStep={tally.rows.length > 0}
 				onstep={(by) => inBackground(go((at ?? (by > 0 ? -1 : 0)) + by))}

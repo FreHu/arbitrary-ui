@@ -151,11 +151,7 @@ describe('selectFile', () => {
 			value: [{ name: 'Ann', email: REDACTED }]
 		});
 		expect(JSON.stringify(selected)).not.toMatch(/ann@|bo@/);
-		const { found } = await searchFile(
-			path,
-			{ text: 'example.com' },
-			s()
-		);
+		const { found } = await searchFile(path, { text: 'example.com' }, s());
 		expect(found).toEqual([]);
 	});
 });

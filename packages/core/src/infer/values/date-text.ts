@@ -1,5 +1,4 @@
-// Tells a date written as text from other text, apart from the code that formats it: imports nothing, so
-// the structure outline's single pass asks the same patterns the cells read with.
+// ISO 8601 date/time text matching.
 
 /** Matches an ISO 8601 date or date-time: `2024-03-05`, `2024-03-05T14:30:00Z`, `2024-03-05 14:30+01:00`. */
 export const ISO_DATE =

@@ -2,11 +2,8 @@
 
 /** Describes the checkout a build was made from, as git reports it; null fields where git couldn't say. */
 export interface Checkout {
-	/** Holds the tag on the commit built, if any (`v0.5.0`). */
 	tag: string | null;
-	/** Holds the commit built, abbreviated. */
 	commit: string | null;
-	/** Says whether tracked files differ from that commit. */
 	dirty: boolean;
 }
 

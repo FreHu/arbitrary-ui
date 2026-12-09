@@ -1,4 +1,4 @@
-// What DateField's keys do to its day, apart from the field itself.
+// Keyboard navigation for DateField.
 import { addDays } from '@arbitrary-ui/core/infer/values/typed-date';
 
 /**

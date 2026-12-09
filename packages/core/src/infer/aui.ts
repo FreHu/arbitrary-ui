@@ -463,7 +463,10 @@ export function readAui(text: string): ReadAui {
  * Lays an aui file's entries that match one of `names` over its top level, in the order written: the
  * options it holds for those data files.
  */
-export function auiFor(read: Pick<ReadAui, 'file' | 'entries'>, names: readonly string[]): AuiFile {
+export function auiFor(
+	read: Pick<ReadAui, 'file' | 'entries'>,
+	names: readonly string[]
+): AuiFile {
 	const matching = (read.entries ?? []).filter((e) =>
 		names.some((n) => matchesName(e.match, n))
 	);

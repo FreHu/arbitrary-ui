@@ -1,6 +1,3 @@
-// Names the languages twinkle.ts colors, apart from it: syntax.ts reads a language's name before
-// twinkleplop, which loads on first use, is there.
-
 /** Lists the languages twinkle.ts colors, by the names syntax.ts resolves them to. */
 export const TWINKLE_LANGUAGES = [
 	'bash',

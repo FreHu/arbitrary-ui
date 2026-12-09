@@ -143,7 +143,6 @@ const PAGE_FLAGS = {
 	select: { type: 'string' }
 } as const;
 
-/** Turns PAGE_FLAGS into what they ask of the page. */
 const pageOptions = (v: {
 	options?: string;
 	schema?: string;
@@ -162,7 +161,6 @@ const pageOptions = (v: {
 	select: v.select
 });
 
-/** Turns READ_FLAGS into what they ask of reading the file. */
 const readOptions = (v: {
 	options?: string;
 	schema?: string;

@@ -34,7 +34,7 @@ export interface ExportedDoc extends ViewerSettings {
 
 /**
  * Is `true` when every value of T survives JSON.stringify and JSON.parse as itself: no Map, Set,
- * Date, RegExp, function or BigInt anywhere in it. page.spec.ts holds ExportedDoc's settings to it.
+ * Date, RegExp, function or BigInt anywhere in it.
  */
 export type JsonSafe<T> = false extends JsonSafeEach<T> ? false : true;
 type JsonSafeEach<T> = T extends string | number | boolean | null | undefined
