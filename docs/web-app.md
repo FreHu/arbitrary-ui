@@ -13,6 +13,7 @@ Open files or a folder, drop them anywhere on the page, or paste data. The site'
 - **Several files** picked or dropped together are compared, each with its own aui file.
   - In an opened folder, select files and use **Compare** over its table or on a selected file's right-click menu.
   - The comparison rules are kept in an aui file you pick once ([comparison-rules.md](comparison-rules.md)).
+  - A folder's `aui.json` picked, dropped or opened with them through **Open with** applies as their folder's. They're read once then, not kept in Files.
 - **A dropped folder** in browsers other than Chrome or Edge on a computer opens at most 200 files and 4 levels of folders. The app says when it cut one short.
 - **Install the app** from the browser, and it works offline and appears in the system's **Open with** menu for data files.
 

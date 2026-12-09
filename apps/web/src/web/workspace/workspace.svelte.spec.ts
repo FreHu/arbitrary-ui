@@ -18,7 +18,7 @@ import {
 	putEntry,
 	type Entry
 } from './store';
-import { Workspace, type Current } from './workspace.svelte';
+import { pickedFolderAui, Workspace, type Current } from './workspace.svelte';
 import { install } from '@arbitrary-ui/core/plugins';
 import { decks } from './test-plugin';
 
@@ -739,8 +739,39 @@ async function withPickers(stubs: Partial<Pickers>, run: () => Promise<void>) {
 const cancelled = () =>
 	Promise.reject(new DOMException('The user aborted a request.', 'AbortError'));
 
+/** Picks `handles` in a new workspace's file picker, then checks what it gave with `check`. */
+async function picking(
+	handles: FileSystemFileHandle[],
+	check: (
+		ws: Workspace,
+		r: Awaited<ReturnType<Workspace['pickFiles']>>
+	) => Promise<void>
+) {
+	const ws = new Workspace();
+	await ws.init();
+	await withPickers({ showOpenFilePicker: async () => handles }, async () =>
+		check(ws, await ws.pickFiles())
+	);
+}
+
 describe('the pickers', () => {
 	beforeEach(fresh);
+
+	it('picking a folder’s aui.json with a data file remembers none, and gives them all to read once, as a drop', async () => {
+		const handles = [
+			await file(root, 'statement-2026-12.csv', 'a\n1\n'),
+			await file(root, 'aui.json', '{"a":{}}')
+		];
+		await picking(handles, async (ws, { picked, once }) => {
+			expect(picked).toEqual([]);
+			expect(once).toEqual(handles);
+			expect(ws.opened).toEqual([]);
+		});
+		expect(pickedFolderAui([{ name: 'aui.json' }])).toBe(false);
+		expect(pickedFolderAui([{ name: 'a.json' }, { name: 'a.aui.json' }])).toBe(
+			false
+		);
+	});
 
 	it('picking files remembers each data file with the aui file and CSS picked along with it', async () => {
 		const handles = [
@@ -750,10 +781,7 @@ describe('the pickers', () => {
 			await file(root, 'customers.json', '[2]'),
 			await file(root, 'logo.png', new Uint8Array([137, 80, 78, 71]))
 		];
-		const ws = new Workspace();
-		await ws.init();
-		await withPickers({ showOpenFilePicker: async () => handles }, async () => {
-			const picked = await ws.pickFiles();
+		await picking(handles, async (ws, { picked }) => {
 			// The data files, in the order picked; what goes with one isn't an entry of its own.
 			expect(ws.opened.map((o) => o.entry.name)).toEqual(
 				expect.arrayContaining(['orders.json', 'customers.json'])
@@ -781,7 +809,7 @@ describe('the pickers', () => {
 		const ws = new Workspace();
 		await ws.init();
 		await withPickers({ showOpenFilePicker: cancelled }, async () => {
-			expect(await ws.pickFiles()).toEqual([]);
+			expect(await ws.pickFiles()).toEqual({ picked: [] });
 			expect(await ws.pickFolder()).toBeUndefined();
 		});
 		expect(await listEntries()).toEqual([]);
@@ -903,10 +931,7 @@ describe('the pickers', () => {
 			await file(root, 'first.aui.json', '{"a":{"label":"A"}}'),
 			await file(root, 'api-rules.aui.json', '{"a":{"compare":false}}')
 		];
-		const ws = new Workspace();
-		await ws.init();
-		await withPickers({ showOpenFilePicker: async () => handles }, async () => {
-			const picked = await ws.pickFiles();
+		await picking(handles, async (ws, { picked }) => {
 			expect(picked).toHaveLength(2);
 			expect(ws.rulesFor(picked)?.name).toBe('api-rules.aui.json');
 			expect(ws.rulesFor([...picked].reverse())?.name).toBe(
@@ -940,7 +965,7 @@ describe('the pickers', () => {
 				}
 			},
 			async () => {
-				const picked = await ws.pickFiles();
+				const { picked } = await ws.pickFiles();
 				expect(
 					await ws.saveComparisonRules(picked, '{"a":{"compare":false}}', false)
 				).toBeUndefined();
@@ -990,7 +1015,7 @@ describe('the pickers', () => {
 					return root.getFileHandle(name ?? '', { create: true });
 				}
 			},
-			async () => run(ws, await ws.pickFiles(), suggested)
+			async () => run(ws, (await ws.pickFiles()).picked, suggested)
 		);
 	}
 

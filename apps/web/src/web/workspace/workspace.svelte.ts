@@ -69,6 +69,7 @@ import {
 	catalogLanguage,
 	isAuiFile,
 	isDataFile,
+	isFolderAui,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import {
@@ -145,6 +146,15 @@ export interface Current {
 	id: string;
 	path?: string;
 }
+
+/**
+ * Tells whether files picked or opened with the app ("Open with") hold a folder's `aui.json` beside
+ * data files. A remembered file keeps only its own aui file, so these are read once, as a drop is,
+ * and the `aui.json` applies as their folder's.
+ */
+export const pickedFolderAui = (files: readonly { name: string }[]) =>
+	files.some((f) => isFolderAui(f.name))
+	&& files.some((f) => isDataFile(f.name));
 
 export const isCurrent = (v: unknown): v is Current =>
 	typeof v === 'object'
@@ -819,9 +829,14 @@ export class Workspace {
 
 	/**
 	 * Picks data files one by one; a `.aui.json` or `.css` picked with its data file is
-	 * remembered as that file's. Returns each data file picked, to open or compare them.
+	 * remembered as that file's. Returns each data file picked, to open or compare them. With a
+	 * folder's `aui.json` among them (pickedFolderAui) it remembers none and returns them all to read
+	 * once, as a drop of them is: the `aui.json` applies as their folder's.
 	 */
-	async pickFiles(): Promise<Current[]> {
+	async pickFiles(): Promise<{
+		picked: Current[];
+		once?: FileSystemFileHandle[];
+	}> {
 		let handles: FileSystemFileHandle[];
 		try {
 			handles = await window.showOpenFilePicker({
@@ -835,9 +850,10 @@ export class Workspace {
 				]
 			});
 		} catch {
-			return []; // cancelled
+			return { picked: [] }; // cancelled
 		}
-		return this.addFiles(handles);
+		if (pickedFolderAui(handles)) return { picked: [], once: handles };
+		return { picked: await this.addFiles(handles) };
 	}
 
 	/**
@@ -866,7 +882,8 @@ export class Workspace {
 
 	/**
 	 * Remembers files picked or dropped, as pickFiles does. An aui file picked with several data files
-	 * that belongs to none of them by name keeps the rules of their comparison.
+	 * that belongs to none of them by name keeps the rules of their comparison. A folder's `aui.json`
+	 * is left out: it applies once its folder is opened.
 	 */
 	async addFiles(handles: FileSystemFileHandle[]): Promise<Current[]> {
 		const named = (name: string) => handles.find((h) => h.name === name);

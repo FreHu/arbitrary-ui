@@ -179,6 +179,23 @@ describe('openTogether', () => {
 		expect(t.problems).toEqual([]);
 	});
 
+	it('applies the entries of a folder’s aui.json opened with one data file that match it', () => {
+		const t = openTogether([
+			{ name: 'statement-2026-12.csv', text: 'amount\n3\n' },
+			{
+				name: 'aui.json',
+				text: json({
+					files: [
+						{ match: 'statement-*.csv', amount: { label: 'Paid' } },
+						{ match: 'orders.json', amount: { hidden: true } }
+					]
+				})
+			}
+		]);
+		expect(t.optionsIn('en').amount).toEqual({ label: 'Paid' });
+		expect(t.problems).toEqual([]);
+	});
+
 	it('says each problem once, though two layers say it', () => {
 		const text = json({ total: { nope: 1 } });
 		const t = openTogether([...pair, { name: 'aui.json', text }], {

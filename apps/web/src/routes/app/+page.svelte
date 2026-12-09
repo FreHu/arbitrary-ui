@@ -143,6 +143,7 @@
 	import {
 		Workspace,
 		isCurrent,
+		pickedFolderAui,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
 	import {
@@ -722,14 +723,21 @@
 	/** Asks for files: one opens, several compare; where the browser can't keep them, read once. */
 	async function pickFiles() {
 		if (!supported()) return fileInput.click();
-		await od.openRemembered(await ws.pickFiles());
+		const { picked, once } = await ws.pickFiles();
+		if (once) await openOnce(once);
+		else await od.openRemembered(picked);
 	}
 	/** Opens files the system opened with the installed app ("Open with"), as files picked here are. */
 	async function openLaunched(handles: readonly FileSystemHandle[]) {
 		const files = handles.filter(
 			(h): h is FileSystemFileHandle => h.kind === 'file'
 		);
-		if (files.length) await od.openRemembered(await ws.addFiles(files));
+		if (pickedFolderAui(files)) await openOnce(files);
+		else if (files.length) await od.openRemembered(await ws.addFiles(files));
+	}
+	/** Reads files with a folder's `aui.json` among them once, as a drop of them opens: it applies as their folder's. */
+	async function openOnce(handles: readonly FileSystemFileHandle[]) {
+		await od.openFiles(await Promise.all(handles.map((h) => h.getFile())));
 	}
 
 	/**
