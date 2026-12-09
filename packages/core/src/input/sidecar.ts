@@ -1,5 +1,5 @@
 // Options, labels and CSS live beside their data, by name: `orders.json` → `orders.aui.json`,
-// `orders.css`; a folder's `aui.json` applies to every data file below it. The examples, the hosts and
+// `orders.css`; a folder's `aui.json` applies to every data file in that folder. The examples, the hosts and
 // the export share this: a name rule written anywhere else checks against these.
 import { LANGUAGE_TAG, localPath } from '../infer/guards';
 import { isDataName } from '../infer/file-names';
@@ -8,7 +8,7 @@ import { fileStem } from './file-name';
 
 /** Ends the name of an aui file: a data file's own (`orders.aui.json`). */
 export const AUI_SUFFIX = '.aui.json';
-/** Names a folder's aui file: it applies to every data file in the folder and below it, keyed by field name. */
+/** Names a folder's aui file: it applies to every data file in that folder, not in its subfolders, keyed by field name. */
 export const FOLDER_AUI = 'aui.json';
 /** Matches an aui file, a data file's own or a folder's. */
 export const AUI_FILE = /(?:^|\.)aui\.json$/i;
@@ -38,14 +38,11 @@ export const asAuiName = (name: string) =>
 export const isFolderAui = (name: string) => name.toLowerCase() === FOLDER_AUI;
 
 /**
- * Lists where a data file's folder aui files can be, nearest first, by path from the opened folder:
- * `2026/q3/orders.json` → `2026/q3/aui.json`, `2026/aui.json`, `aui.json`. Never above it.
+ * Names where a data file's folder aui file can be, by path from the opened folder: the `aui.json` in
+ * its own folder, `2026/q3/orders.json` → `2026/q3/aui.json`. Folders above it never apply.
  */
-export function folderAuiPaths(dataPath: string): string[] {
-	const dirs = dataPath.split('/').slice(0, -1);
-	return dirs
-		.map((_, i) => [...dirs.slice(0, dirs.length - i), FOLDER_AUI].join('/'))
-		.concat(FOLDER_AUI);
+export function folderAuiPath(dataPath: string): string {
+	return [...dataPath.split('/').slice(0, -1), FOLDER_AUI].join('/');
 }
 
 /** Names the file that joins a data file's document, by its type: `song.lrc` for `song.mp3`. */

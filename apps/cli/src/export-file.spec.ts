@@ -90,53 +90,28 @@ describe('exportFile', () => {
 		]);
 	});
 
-	it('reads aui.json from the data’s folder up to --root, never above, the data’s own file winning', async () => {
-		const top = folder.dir;
-		writeFileSync(
-			join(top, 'aui.json'),
-			'{ "id": { "label": { "sk": "Kód" } } }'
-		);
-		folder.dir = join(top, 'shop');
+	it('reads the aui.json in the data’s own folder, never one above, the data’s own file winning', async () => {
 		mkdirSync(join(folder.dir, '2026'), { recursive: true });
 		write({
-			'aui.json':
-				'{ "id": { "label": { "sk": "Číslo" } }, "city": { "label": { "sk": "Mesto" }, "hidden": true }, "$.x": { "label": "X" } }',
+			'aui.json': '{ "id": { "label": { "sk": "Kód" } } }',
 			'2026/orders.json': '[{ "id": 1, "city": "Brno", "amount": 3 }]',
 			'2026/aui.json':
-				'{ "amount": { "label": { "sk": "Suma", "en": "Amount" } } }',
+				'{ "city": { "label": { "sk": "Mesto" }, "hidden": true }, "amount": { "label": { "sk": "Suma", "en": "Amount" } }, "$.x": { "label": "X" } }',
 			'2026/orders.aui.json':
 				'{ "amount": { "label": { "sk": "Suma na úhradu" } } }'
 		});
 		const path = join(folder.dir, '2026', 'orders.json');
-		const own = await exportFile(path, o({ language: 'sk' }));
-		expect(own.doc.auiOptions).toEqual({ amount: { label: 'Suma na úhradu' } });
-
-		const { doc, warnings } = await exportFile(
-			path,
-			o({ language: 'sk', root: folder.dir })
-		);
+		const { doc, warnings } = await exportFile(path, o({ language: 'sk' }));
 		expect(doc.auiOptions).toEqual({
-			id: { label: 'Číslo' },
 			city: { label: 'Mesto', hidden: true },
 			amount: { label: 'Suma na úhradu' }
 		});
 		expect(warnings).toEqual([
 			expect.stringMatching(/aui\.json: "\$\.x": .*field name/)
 		]);
-		// English is the farther file's: the data's own words Slovak only.
-		const english = await exportFile(
-			path,
-			o({ language: 'en', root: folder.dir })
-		);
+		// English is the folder file's: the data's own words Slovak only.
+		const english = await exportFile(path, o({ language: 'en' }));
 		expect(english.doc.auiOptions.amount).toEqual({ label: 'Amount' });
-
-		const outside = await exportFile(
-			path,
-			o({ language: 'sk', root: join(top, 'elsewhere') })
-		);
-		expect(outside.warnings[0]).toMatch(/^--root: /);
-		expect(outside.doc.auiOptions.amount).toEqual({ label: 'Suma na úhradu' });
-		expect(outside.doc.auiOptions.id).toBeUndefined();
 	});
 
 	describe('with options and CSS beside the data', () => {

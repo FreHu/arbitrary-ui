@@ -67,21 +67,22 @@ describe('readBeside', () => {
 });
 
 describe('readFolderAui', () => {
-	it('reads each aui.json from the data’s folder up, nearest first, skipping folders without one', async () => {
+	it('reads the aui.json in the data’s own folder only, never one above it', async () => {
 		const read = await readFolderAui(
 			folder({
 				'2026/q3/aui.json': 'q3',
+				'2026/aui.json': '2026',
 				'aui.json': 'root'
 			}),
 			'2026/q3/orders.json'
 		);
-		expect(read).toEqual([
-			{ path: '2026/q3/aui.json', text: 'q3' },
-			{ path: 'aui.json', text: 'root' }
-		]);
+		expect(read).toEqual([{ path: '2026/q3/aui.json', text: 'q3' }]);
+		expect(
+			await readFolderAui(folder({ 'aui.json': 'root' }), '2026/orders.json')
+		).toEqual([]);
 	});
 
-	it('for files opened together, reads those above any of them once, the deeper first', async () => {
+	it('for files opened together, reads each file’s folder once, in the files’ order', async () => {
 		const read = await readFolderAui(
 			folder({
 				'2026/q3/aui.json': 'q3',
@@ -93,9 +94,7 @@ describe('readFolderAui', () => {
 		);
 		expect(read.map((f) => f.path)).toEqual([
 			'2026/q3/aui.json',
-			'2026/aui.json',
-			'2025/aui.json',
-			'aui.json'
+			'2025/aui.json'
 		]);
 	});
 });

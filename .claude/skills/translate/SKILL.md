@@ -32,8 +32,9 @@ During normal development, new messages are written in English only (`en.yaml`, 
 3. **Translate VS Code extension strings**:
    - `apps/vscode/package.nls.{cs,sk,uk}.json`.
    - `apps/vscode/l10n/bundle.l10n.{cs,sk,uk}.json` (preserve `{placeholder}` names).
-4. **Translate example `aui.json` labels** (if any shared `packages/examples/src/aui.json` or `*/aui.json` changed):
+4. **Translate example labels** (if `scripts/examples/shared-labels.json` or an example's own words in `scripts/examples/` changed):
    - Add `cs`, `sk`, and `uk` entries for every field label and `values` entry.
+   - Run `npm run examples`: it writes each category's `aui.json` from `shared-labels.json`.
 5. **Verify**:
    ```sh
    VITE_CHECK_TRANSLATIONS=1 npm run test:node

@@ -4,7 +4,7 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	parseAui,
@@ -30,12 +30,15 @@ import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	readBeside,
-	readFolderAui,
 	type Beside,
 	type FolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
-import { sidecarNames, THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
+import {
+	FOLDER_AUI,
+	sidecarNames,
+	THEME_SUFFIX
+} from '@arbitrary-ui/core/input/sidecar';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import {
@@ -50,13 +53,8 @@ export interface ReadOptions {
 	auiText?: string;
 	/** Replaces the one beside the data with a JSON Schema of the data; `$ref`s resolve from `dir`. */
 	schema?: { text: string; dir: string };
-	/** Read the aui file, CSS and schema beside the data, and the folders' aui.json above it. */
+	/** Read the aui file, CSS and schema beside the data, and the aui.json in its folder. */
 	sidecars: boolean;
-	/**
-	 * Names the folder whose `aui.json`, and its subfolders' down to the data's, apply to the data, as an
-	 * opened folder's do in the app. Unset, the data's own folder only: nothing above it is read.
-	 */
-	root?: string;
 	/** Holds the UI's language, which the aui files' labels are read in. */
 	language: string;
 }
@@ -225,31 +223,14 @@ export interface ReadDocument {
 	warnings: string[];
 }
 
-/**
- * Reads the `aui.json` files from the folders of `paths` up to `root`, nearest first, by their paths.
- * When `root` doesn't hold them all, the data's own folder stands for it: nothing above is read.
- */
-export async function folderAuiOf(
-	paths: readonly string[],
-	root: string,
-	warnings: string[]
-): Promise<FolderAui[]> {
-	const outside = (p: string) => {
-		const within = relative(root, p);
-		return within.startsWith('..') || isAbsolute(within);
-	};
-	if (paths.some(outside)) {
-		warnings.push(
-			`--root: ${root} doesn't hold the data, so only the aui.json beside it is read.`
-		);
-		root = dirname(paths[0]);
-		if (paths.some(outside)) return [];
-	}
-	const files = await readFolderAui(
-		fsReader(root),
-		paths.map((p) => relative(root, p).split(sep).join('/'))
+/** Reads the `aui.json` in the folder of each of `paths`, each folder once, by its full path. */
+export function folderAuiOf(paths: readonly string[]): FolderAui[] {
+	return [...new Set(paths.map((p) => join(dirname(p), FOLDER_AUI)))].flatMap(
+		(path) => {
+			const text = textOf(path);
+			return text === undefined ? [] : [{ path, text }];
+		}
 	);
-	return files.map((f) => ({ text: f.text, path: join(root, f.path) }));
 }
 
 /** Reads a folder on disk. A `$ref` may reach anywhere the user can read: the command runs as them. */
@@ -305,9 +286,7 @@ export async function readDocument(
 		: beside.schemaFiles;
 	const fromSidecars = documentOptions({
 		aui: auiText,
-		folders: o.sidecars
-			? await folderAuiOf([path], o.root ?? dir, warnings)
-			: [],
+		folders: o.sidecars ? folderAuiOf([path]) : [],
 		schema: schema?.text,
 		schemaFiles: schemaRefs,
 		language: o.language,

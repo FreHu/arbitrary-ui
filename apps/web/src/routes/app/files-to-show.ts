@@ -68,8 +68,7 @@ export type FilesShown = {
  * Decides what files opened or dropped together show: one file as itself, several as one document to
  * compare (see combineFiles). Aui files apply to the data rather than being data; a schema
  * describes the data dropped with it, and is data to look at alone. `folder` names them when they
- * are a folder's (its songs, played together); `folderAui` holds the `aui.json` files above them in
- * the opened folder, nearest first. Where none reads, what shows stays.
+ * are a folder's (its songs, played together); `folderAui` holds the `aui.json` in their folders. Where none reads, what shows stays.
  */
 export function filesToShow(
 	read: ReadFile[],

@@ -22,7 +22,7 @@ export interface LoadedExample {
 	/** Holds its aui file's text. */
 	auiText: string;
 	css: string;
-	/** Lists the `aui.json` files that apply to it, nearest first: a folder example's own, its category's, every example's. */
+	/** Lists the `aui.json` that applies to it: a single file's category's. A folder example's own is among its files. */
 	folderAui: FolderAui[];
 	/** Holds what the own aui files of a folder example's files say, each under its file's key (Combined.parts). */
 	parts?: AuiFile;
@@ -81,13 +81,10 @@ const cssFiles = import.meta.glob<string>('./*/*.css', {
 	query: '?raw',
 	import: 'default'
 });
-const folderAuiFiles = import.meta.glob<string>(
-	['./aui.json', './*/aui.json'],
-	{
-		query: '?raw',
-		import: 'default'
-	}
-);
+const folderAuiFiles = import.meta.glob<string>('./*/aui.json', {
+	query: '?raw',
+	import: 'default'
+});
 // `blocks/` holds the files markdown pages' blocks are made from, for specs, and a folder in
 // `markdown/` the files a page beside it embeds: not examples.
 const folderFiles = import.meta.glob<string>(

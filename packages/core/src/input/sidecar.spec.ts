@@ -5,7 +5,7 @@ import {
 	catalogLanguage,
 	comparisonAuiName,
 	FOLDER_AUI,
-	folderAuiPaths,
+	folderAuiPath,
 	isAuiFile,
 	isBinaryFile,
 	isDataFile,
@@ -70,13 +70,9 @@ describe('files beside the data', () => {
 		expect(localSchemaPath('{"$schema":"../secret.json"}')).toBe(undefined);
 		expect(localSchemaPath('{"$schema":"/etc/x.json"}')).toBe(undefined);
 	});
-	it('a folder’s aui file is looked for from the data’s folder up to the opened one, never above', () => {
-		expect(folderAuiPaths('2026/q3/orders.json')).toEqual([
-			'2026/q3/aui.json',
-			'2026/aui.json',
-			'aui.json'
-		]);
-		expect(folderAuiPaths('orders.json')).toEqual(['aui.json']);
+	it('a folder’s aui file is looked for in the data’s own folder only', () => {
+		expect(folderAuiPath('2026/q3/orders.json')).toBe('2026/q3/aui.json');
+		expect(folderAuiPath('orders.json')).toBe('aui.json');
 	});
 });
 

@@ -1,4 +1,517 @@
 {
+	"orderNumber": {
+		"label": {
+			"cs": "Číslo objednávky",
+			"sk": "Číslo objednávky",
+			"uk": "Номер замовлення"
+		}
+	},
+	"customer": {
+		"label": {
+			"cs": "Zákazník",
+			"sk": "Zákazník",
+			"uk": "Клієнт"
+		}
+	},
+	"company": {
+		"label": {
+			"cs": "Firma",
+			"sk": "Firma",
+			"uk": "Компанія"
+		}
+	},
+	"email": {
+		"label": {
+			"cs": "E-mail",
+			"sk": "E-mail",
+			"uk": "Ел. пошта"
+		}
+	},
+	"phone": {
+		"label": {
+			"cs": "Telefon",
+			"sk": "Telefón",
+			"uk": "Телефон"
+		}
+	},
+	"fax": {
+		"label": {
+			"cs": "Fax",
+			"sk": "Fax",
+			"uk": "Факс"
+		}
+	},
+	"address": {
+		"label": {
+			"cs": "Adresa",
+			"sk": "Adresa",
+			"uk": "Адреса"
+		}
+	},
+	"street": {
+		"label": {
+			"cs": "Ulice",
+			"sk": "Ulica",
+			"uk": "Вулиця"
+		}
+	},
+	"city": {
+		"label": {
+			"cs": "Město",
+			"sk": "Mesto",
+			"uk": "Місто"
+		}
+	},
+	"zip": {
+		"label": {
+			"cs": "PSČ",
+			"sk": "PSČ",
+			"uk": "Індекс"
+		}
+	},
+	"country": {
+		"label": {
+			"cs": "Země",
+			"sk": "Krajina",
+			"uk": "Країна"
+		}
+	},
+	"status": {
+		"label": {
+			"cs": "Stav",
+			"sk": "Stav",
+			"uk": "Статус"
+		},
+		"values": {
+			"pending": {
+				"cs": "čeká",
+				"sk": "čaká",
+				"uk": "очікує"
+			},
+			"paid": {
+				"cs": "zaplaceno",
+				"sk": "zaplatené",
+				"uk": "оплачено"
+			},
+			"captured": {
+				"cs": "strženo",
+				"sk": "zúčtované",
+				"uk": "списано"
+			},
+			"shipped": {
+				"cs": "odesláno",
+				"sk": "odoslané",
+				"uk": "відправлено"
+			},
+			"delivered": {
+				"cs": "doručeno",
+				"sk": "doručené",
+				"uk": "доставлено"
+			},
+			"cancelled": {
+				"cs": "zrušeno",
+				"sk": "zrušené",
+				"uk": "скасовано"
+			},
+			"refunded": {
+				"cs": "peníze vráceny",
+				"sk": "peniaze vrátené",
+				"uk": "кошти повернено"
+			},
+			"due": {
+				"cs": "k úhradě",
+				"sk": "na úhradu",
+				"uk": "до сплати"
+			},
+			"overdue": {
+				"cs": "po splatnosti",
+				"sk": "po splatnosti",
+				"uk": "прострочено"
+			},
+			"active": {
+				"cs": "aktivní",
+				"sk": "aktívny",
+				"uk": "активний"
+			},
+			"todo": {
+				"cs": "k řešení",
+				"sk": "na riešenie",
+				"uk": "до виконання"
+			},
+			"in progress": {
+				"cs": "rozpracováno",
+				"sk": "rozpracované",
+				"uk": "у роботі"
+			},
+			"in review": {
+				"cs": "ke kontrole",
+				"sk": "na kontrolu",
+				"uk": "на перевірці"
+			},
+			"done": {
+				"cs": "hotovo",
+				"sk": "hotové",
+				"uk": "готово"
+			},
+			"success": {
+				"cs": "úspěch",
+				"sk": "úspech",
+				"uk": "успішно"
+			},
+			"failed": {
+				"cs": "selhalo",
+				"sk": "zlyhalo",
+				"uk": "помилка"
+			}
+		}
+	},
+	"items": {
+		"label": {
+			"cs": "Položky",
+			"sk": "Položky",
+			"uk": "Позиції"
+		}
+	},
+	"lineItems": {
+		"label": {
+			"cs": "Položky",
+			"sk": "Položky",
+			"uk": "Позиції"
+		}
+	},
+	"product": {
+		"label": {
+			"cs": "Produkt",
+			"sk": "Produkt",
+			"uk": "Товар"
+		}
+	},
+	"sku": {
+		"label": {
+			"cs": "Kód zboží",
+			"sk": "Kód tovaru",
+			"uk": "Артикул"
+		}
+	},
+	"quantity": {
+		"label": {
+			"cs": "Množství",
+			"sk": "Množstvo",
+			"uk": "Кількість"
+		}
+	},
+	"price": {
+		"label": {
+			"cs": "Cena",
+			"sk": "Cena",
+			"uk": "Ціна"
+		}
+	},
+	"unitPrice": {
+		"label": {
+			"cs": "Cena za kus",
+			"sk": "Cena za kus",
+			"uk": "Ціна за одиницю"
+		}
+	},
+	"amount": {
+		"label": {
+			"cs": "Částka",
+			"sk": "Suma",
+			"uk": "Сума"
+		}
+	},
+	"total": {
+		"label": {
+			"cs": "Celkem",
+			"sk": "Spolu",
+			"uk": "Разом"
+		}
+	},
+	"currency": {
+		"label": {
+			"cs": "Měna",
+			"sk": "Mena",
+			"uk": "Валюта"
+		}
+	},
+	"payment": {
+		"label": {
+			"cs": "Platba",
+			"sk": "Platba",
+			"uk": "Оплата"
+		}
+	},
+	"card": {
+		"label": {
+			"cs": "Karta",
+			"sk": "Karta",
+			"uk": "Картка"
+		}
+	},
+	"last4": {
+		"label": {
+			"en": "Last 4 digits",
+			"cs": "Poslední čtyřčíslí",
+			"sk": "Posledné štyri číslice",
+			"uk": "Останні 4 цифри"
+		}
+	},
+	"createdAt": {
+		"label": {
+			"cs": "Vytvořeno",
+			"sk": "Vytvorené",
+			"uk": "Створено"
+		}
+	},
+	"placedAt": {
+		"label": {
+			"cs": "Objednáno",
+			"sk": "Objednané",
+			"uk": "Замовлено"
+		}
+	},
+	"signedUp": {
+		"label": {
+			"cs": "Registrace",
+			"sk": "Registrácia",
+			"uk": "Реєстрація"
+		}
+	},
+	"at": {
+		"label": {
+			"en": "When",
+			"cs": "Kdy",
+			"sk": "Kedy",
+			"uk": "Коли"
+		}
+	},
+	"from": {
+		"label": {
+			"cs": "Od",
+			"sk": "Od",
+			"uk": "Від"
+		}
+	},
+	"to": {
+		"label": {
+			"cs": "Do",
+			"sk": "Do",
+			"uk": "До"
+		}
+	},
+	"history": {
+		"label": {
+			"cs": "Historie",
+			"sk": "História",
+			"uk": "Історія"
+		}
+	},
+	"tags": {
+		"label": {
+			"cs": "Štítky",
+			"sk": "Štítky",
+			"uk": "Теги"
+		}
+	},
+	"express": {
+		"label": {
+			"cs": "Expres",
+			"sk": "Expres",
+			"uk": "Експрес"
+		}
+	},
+	"shipping": {
+		"label": {
+			"cs": "Doprava",
+			"sk": "Doprava",
+			"uk": "Доставка"
+		}
+	},
+	"carrier": {
+		"label": {
+			"cs": "Dopravce",
+			"sk": "Prepravca",
+			"uk": "Перевізник"
+		}
+	},
+	"trackingUrl": {
+		"label": {
+			"cs": "Sledování zásilky",
+			"sk": "Sledovanie zásielky",
+			"uk": "Відстеження"
+		}
+	},
+	"symbol": {
+		"label": {
+			"cs": "Symbol",
+			"sk": "Symbol",
+			"uk": "Тікер"
+		}
+	},
+	"change": {
+		"label": {
+			"cs": "Změna",
+			"sk": "Zmena",
+			"uk": "Зміна"
+		}
+	},
+	"last30Days": {
+		"label": {
+			"cs": "Posledních 30 dní",
+			"sk": "Posledných 30 dní",
+			"uk": "Останні 30 днів"
+		}
+	},
+	"username": {
+		"label": {
+			"cs": "Uživatelské jméno",
+			"sk": "Používateľské meno",
+			"uk": "Ім'я користувача"
+		}
+	},
+	"displayName": {
+		"label": {
+			"cs": "Zobrazované jméno",
+			"sk": "Zobrazované meno",
+			"uk": "Відображуване ім'я"
+		}
+	},
+	"avatar": {
+		"label": {
+			"cs": "Avatar",
+			"sk": "Avatar",
+			"uk": "Аватар"
+		}
+	},
+	"homepage": {
+		"label": {
+			"cs": "Web",
+			"sk": "Web",
+			"uk": "Сайт"
+		}
+	},
+	"bio": {
+		"label": {
+			"cs": "O mně",
+			"sk": "O mne",
+			"uk": "Про себе"
+		}
+	},
+	"role": {
+		"label": {
+			"cs": "Role",
+			"sk": "Rola",
+			"uk": "Роль"
+		}
+	},
+	"roles": {
+		"label": {
+			"cs": "Role",
+			"sk": "Roly",
+			"uk": "Ролі"
+		}
+	},
+	"verified": {
+		"label": {
+			"cs": "Ověřeno",
+			"sk": "Overené",
+			"uk": "Підтверджено"
+		}
+	},
+	"lastLoginAt": {
+		"label": {
+			"cs": "Poslední přihlášení",
+			"sk": "Posledné prihlásenie",
+			"uk": "Останній вхід"
+		}
+	},
+	"favoriteColor": {
+		"label": {
+			"cs": "Oblíbená barva",
+			"sk": "Obľúbená farba",
+			"uk": "Улюблений колір"
+		}
+	},
+	"lat": {
+		"label": {
+			"en": "Latitude",
+			"cs": "Zeměpisná šířka",
+			"sk": "Zemepisná šírka",
+			"uk": "Широта"
+		}
+	},
+	"lng": {
+		"label": {
+			"en": "Longitude",
+			"cs": "Zeměpisná délka",
+			"sk": "Zemepisná dĺžka",
+			"uk": "Довгота"
+		}
+	},
+	"settings": {
+		"label": {
+			"cs": "Nastavení",
+			"sk": "Nastavenia",
+			"uk": "Налаштування"
+		}
+	},
+	"theme": {
+		"label": {
+			"cs": "Motiv",
+			"sk": "Motív",
+			"uk": "Тема"
+		}
+	},
+	"language": {
+		"label": {
+			"cs": "Jazyk",
+			"sk": "Jazyk",
+			"uk": "Мова"
+		}
+	},
+	"notifications": {
+		"label": {
+			"cs": "Oznámení",
+			"sk": "Upozornenia",
+			"uk": "Сповіщення"
+		}
+	},
+	"quietHours": {
+		"label": {
+			"cs": "Doba klidu",
+			"sk": "Čas pokoja",
+			"uk": "Тихі години"
+		}
+	},
+	"subscription": {
+		"label": {
+			"cs": "Předplatné",
+			"sk": "Predplatné",
+			"uk": "Підписка"
+		}
+	},
+	"plan": {
+		"label": {
+			"cs": "Tarif",
+			"sk": "Tarifa",
+			"uk": "Тариф"
+		}
+	},
+	"priceMonthly": {
+		"label": {
+			"cs": "Cena za měsíc",
+			"sk": "Cena za mesiac",
+			"uk": "Ціна за місяць"
+		}
+	},
+	"renewsOn": {
+		"label": {
+			"cs": "Obnovení",
+			"sk": "Obnovenie",
+			"uk": "Поновлення"
+		}
+	},
 	"name": {
 		"label": {
 			"cs": "Jméno",
@@ -22,35 +535,6 @@
 				"cs": "bankovní převod",
 				"sk": "bankový prevod",
 				"uk": "банківський переказ"
-			},
-			"paypal": {
-				"cs": "PayPal",
-				"sk": "PayPal",
-				"uk": "PayPal"
-			}
-		}
-	},
-	"type": {
-		"label": {
-			"cs": "Druh",
-			"sk": "Druh",
-			"uk": "Вид"
-		},
-		"values": {
-			"card": {
-				"cs": "karta",
-				"sk": "karta",
-				"uk": "картка"
-			},
-			"bank_transfer": {
-				"cs": "bankovní převod",
-				"sk": "bankový prevod",
-				"uk": "банківський переказ"
-			},
-			"cash": {
-				"cs": "hotově",
-				"sk": "v hotovosti",
-				"uk": "готівка"
 			},
 			"paypal": {
 				"cs": "PayPal",
@@ -88,27 +572,6 @@
 			"cs": "Typ karty",
 			"sk": "Typ karty",
 			"uk": "Платіжна система"
-		}
-	},
-	"payerId": {
-		"label": {
-			"cs": "ID plátce",
-			"sk": "ID platiteľa",
-			"uk": "ID платника"
-		}
-	},
-	"receivedBy": {
-		"label": {
-			"cs": "Místo platby",
-			"sk": "Miesto platby",
-			"uk": "Місце оплати"
-		}
-	},
-	"reference": {
-		"label": {
-			"cs": "Variabilní symbol",
-			"sk": "Variabilný symbol",
-			"uk": "Номер платежу"
 		}
 	}
 }

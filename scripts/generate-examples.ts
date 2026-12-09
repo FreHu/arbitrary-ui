@@ -13,6 +13,7 @@ import {
 	existsSync,
 	mkdirSync,
 	readdirSync,
+	readFileSync,
 	rmSync,
 	writeFileSync
 } from 'node:fs';
@@ -20,8 +21,11 @@ import { basename, dirname, join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { auiFile } from './examples/aui-file.ts';
 import {
+	FOLDER_AUI,
 	formatAui,
 	isAuiFile,
+	isDataFile,
+	parseResponse,
 	schemaFromData,
 	sidecarNames
 } from './examples/core.ts';
@@ -748,10 +752,16 @@ const examples: Example[] = [
 		file: 'logs-and-formats/json-lines',
 		raw: { ext: 'log', text: jsonLinesLog() }
 	},
-	{ file: 'logs-and-formats/access-log', raw: { ext: 'log', text: accessLog() } },
+	{
+		file: 'logs-and-formats/access-log',
+		raw: { ext: 'log', text: accessLog() }
+	},
 	// XML in the shapes it most often holds data: a feed, and a report with attributes and nesting.
 	{ file: 'logs-and-formats/rss-feed', raw: { ext: 'xml', text: rssFeed() } },
-	{ file: 'logs-and-formats/junit-report', raw: { ext: 'xml', text: junitReport() } },
+	{
+		file: 'logs-and-formats/junit-report',
+		raw: { ext: 'xml', text: junitReport() }
+	},
 	// Wider than the screen: the product columns and the total stay put while the months scroll past.
 	{
 		file: 'tables/wide-table-with-pinned-columns',
@@ -1020,6 +1030,70 @@ for (const e of examples) {
 	for (const [name, s] of Object.entries(e.schemaFiles ?? {}))
 		await write(join(dirname(base), name), JSON.stringify(s));
 	console.log(`wrote ${e.file}`);
+}
+
+/** Holds the fields' wording in other languages that every category may share, written by hand. */
+const SHARED_LABELS = JSON.parse(
+	readFileSync(
+		join(import.meta.dirname, 'examples', 'shared-labels.json'),
+		'utf8'
+	)
+) as AuiOptions;
+
+/** Collects every object key in `value`, at any depth. */
+function keysIn(value: unknown, into = new Set<string>()): Set<string> {
+	if (Array.isArray(value)) for (const v of value) keysIn(v, into);
+	else if (value && typeof value === 'object')
+		for (const [k, v] of Object.entries(value)) {
+			into.add(k);
+			keysIn(v, into);
+		}
+	return into;
+}
+
+const MARKDOWN = /\.(md|markdown)$/i;
+
+/** Lists the data files that hold `name`'s fields: itself, or for a markdown page its block files. */
+function filesWithFields(dir: string, name: string): string[] {
+	if (!isDataFile(name)) return [];
+	// Reading a markdown page would load code coloring; its data is in its block files.
+	if (!MARKDOWN.test(name)) return [join(dir, name)];
+	const blocks = join(BLOCKS, name.replace(/\.[^.]+$/, ''));
+	if (!existsSync(blocks)) return [];
+	return readdirSync(blocks)
+		.filter((b) => isDataFile(b) && !MARKDOWN.test(b))
+		.map((b) => join(blocks, b));
+}
+
+/** Reads a data file as the app does; messy data that doesn't read holds no fields to word. */
+function fieldsOf(path: string): unknown {
+	try {
+		return parseResponse(readFileSync(path, 'utf8'), basename(path)).value;
+	} catch {
+		return undefined;
+	}
+}
+
+// Each category's aui.json words the shared fields its own data files hold, and no others: a folder's
+// aui.json applies to its own folder only, so no file above the categories can word them all.
+for (const category of readdirSync(OUT, { withFileTypes: true })) {
+	if (!category.isDirectory() || category.name === 'blocks') continue;
+	const dir = join(OUT, category.name);
+	const fields = new Set<string>();
+	for (const f of readdirSync(dir, { withFileTypes: true }))
+		if (f.isFile() && !HUGE.includes(`${category.name}/${f.name}`))
+			for (const path of filesWithFields(dir, f.name))
+				keysIn(fieldsOf(path), fields);
+	const words = Object.fromEntries(
+		Object.entries(SHARED_LABELS).filter(([field]) => fields.has(field))
+	);
+	const path = join(dir, FOLDER_AUI);
+	if (!Object.keys(words).length) {
+		rmSync(path, { force: true });
+		continue;
+	}
+	await write(path, formatAui(words));
+	console.log(`wrote ${category.name}/${FOLDER_AUI}`);
 }
 
 // A plugin's examples, by its own generator.

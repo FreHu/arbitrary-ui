@@ -5,7 +5,7 @@ import { examples, loadExample } from '@arbitrary-ui/examples';
 import { heading, show, text } from './table-testing';
 
 describe('an example opened in Czech', () => {
-	it("shows the examples' shared labels as its headings and values", async () => {
+	it("shows its category's labels as its headings and values", async () => {
 		const e = examples().find((x) => x.id === 'orders')!;
 		const l = await loadExample(e);
 		const { auiOptions } = documentOptions({
@@ -19,7 +19,7 @@ describe('an example opened in Czech', () => {
 		});
 		expect(heading('Číslo objednávky')).toBeTruthy();
 		expect(heading('Zákazník')).toBeTruthy();
-		// Its own aui file's Czech label, over the shared one.
+		// Its own aui file's Czech label, over its category's.
 		expect(heading('Počet položek')).toBeTruthy();
 		expect(text()).toContain('zaplaceno');
 	});

@@ -39,7 +39,7 @@ export const auiProblems = (
 
 /** Holds the aui files that apply to a document, nearest last. */
 export interface AuiLayers {
-	/** Holds the folders' `aui.json` above the data, nearest first. */
+	/** Holds the `aui.json` in the data's folder, or in each folder of files opened together. */
 	folders?: readonly FolderAui[];
 	/** Holds what the own aui files of the files opened together say, each under its file's key (Combined.parts). */
 	parts?: AuiFile;

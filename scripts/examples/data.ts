@@ -137,8 +137,7 @@ export function apiResponsesCompared(withRules = true) {
 
 /**
  * Generates a shop's orders and the invoices made from them, sharing their fields' names, worded in English,
- * Czech and Slovak by one aui.json for the folder, over the examples' shared one (customer,
- * status, amount…); orders.aui.json labels the orders' status its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
+ * Czech and Slovak by one aui.json for the folder; orders.aui.json labels the orders' status its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
  */
 export function ordersAndInvoices() {
 	const r = random(66);
@@ -192,6 +191,33 @@ export function ordersAndInvoices() {
 					en: 'Issued',
 					cs: 'Vystaveno',
 					sk: 'Vystavené'
+				},
+				customer: { cs: 'Zákazník', sk: 'Zákazník' },
+				city: { cs: 'Město', sk: 'Mesto' },
+				amount: { cs: 'Částka', sk: 'Suma' },
+				status: {
+					cs: {
+						label: 'Stav',
+						values: {
+							delivered: 'doručeno',
+							shipped: 'odesláno',
+							paid: 'zaplaceno',
+							cancelled: 'zrušeno',
+							due: 'k úhradě',
+							overdue: 'po splatnosti'
+						}
+					},
+					sk: {
+						label: 'Stav',
+						values: {
+							delivered: 'doručené',
+							shipped: 'odoslané',
+							paid: 'zaplatené',
+							cancelled: 'zrušené',
+							due: 'na úhradu',
+							overdue: 'po splatnosti'
+						}
+					}
 				}
 			}
 		),

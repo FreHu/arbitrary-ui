@@ -46,18 +46,16 @@ diff options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options <file|-|json>  Options laid over the aui files
   --data-only            Read the data file alone: no aui file, CSS or schema beside it
-  --root <folder>        Read aui.json from the files' folders up to this one (default: the
-                         folder that holds both)
   --lang <tag>           The list's language: en, cs, sk, uk (default: the system's)
 
 report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --schema, --data-only, --root, --lang, --locale, --tz, --keys, --select,
+  --options, --schema, --data-only, --lang, --locale, --tz, --keys, --select,
   --compute              As for export: the numbers are the page's export would write
 
 expr options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --schema, --data-only, --root, --lang, --locale, --tz, --keys, --select,
+  --options, --schema, --data-only, --lang, --locale, --tz, --keys, --select,
   --compute              As for export: the formula can read the columns those compute
 
 page options:
@@ -92,7 +90,6 @@ Export options:
   --css <file|->         CSS after the data's own
   --theme <name|file>    slate (default), color-blind-safe, paper, nord, raw, terminal, or a .theme.css
   --data-only            Read the data file alone: no aui file, CSS or schema beside it
-  --root <folder>        Read aui.json from the data's folder up to this one (default: its own folder only)
   --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)
   --locale <tag>         Numbers and dates in this locale (default: --lang, else the reader's)
   --tz <zone>            Times in this zone (default: the reader's)

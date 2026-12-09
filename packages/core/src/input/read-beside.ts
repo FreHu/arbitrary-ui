@@ -1,7 +1,7 @@
 // Decides which files beside a data file are read, and in what order: every host reads the same ones, each
 // through its own file API.
 import { besideSchema, schemaFiles } from '../infer/schema/schema-refs';
-import { folderAuiPaths, localSchemaPath, sidecarNames } from './sidecar';
+import { folderAuiPath, localSchemaPath, sidecarNames } from './sidecar';
 
 /**
  * Reads a folder by `/`-separated paths from it. A file it doesn't have, or a path it won't
@@ -75,8 +75,8 @@ export interface FolderAui {
 }
 
 /**
- * Reads the `aui.json` files from the folders of `dataPaths` (by path from `root`) up to `root`, nearest
- * first. For several files opened together, those above any of them, each once, the deeper first.
+ * Reads the `aui.json` in the folder of each of `dataPaths` (by path from `root`), each folder once, in
+ * the order of the files. Folders above them never apply.
  */
 export async function readFolderAui(
 	root: FolderReader,
@@ -84,11 +84,11 @@ export async function readFolderAui(
 ): Promise<FolderAui[]> {
 	const paths = [
 		...new Set(
-			(typeof dataPaths === 'string' ? [dataPaths] : dataPaths).flatMap(
-				folderAuiPaths
+			(typeof dataPaths === 'string' ? [dataPaths] : dataPaths).map(
+				folderAuiPath
 			)
 		)
-	].sort((a, b) => b.split('/').length - a.split('/').length);
+	];
 	const files = await Promise.all(
 		paths.map(async (path) => {
 			const text = await root.read(path);

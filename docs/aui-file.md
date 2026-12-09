@@ -4,7 +4,7 @@ The aui file holds a data file's options, such as how each field shows, its labe
 
 - **Beside the data**: for `orders.json` it is `orders.aui.json`, so it travels with the data.
 - **In the web app** it has its own tab beside the Data tab, named after the file.
-- **A folder's `aui.json`** sets options for every data file in that folder and below it ([Options for a whole folder](#options-for-a-whole-folder)).
+- **A folder's `aui.json`** sets options for every data file in that folder ([Options for a whole folder](#options-for-a-whole-folder)).
 
 The aui file is a JSON object. Each key says which field it applies to. Each value holds that field's options, which say how it shows.
 
@@ -476,18 +476,12 @@ A money column whose items use different currencies can't be summed as it is. `c
 
 ## Options for a whole folder
 
-A folder's `aui.json` applies to every data file in its folder and in the folders below it.
+A folder's `aui.json` applies to every data file in its folder. Subfolders don't get it: each folder has its own.
 
 - It is keyed by field name only. A path, or `"$"`, in it is reported as an error.
 - It may hold every option, not only labels.
-- **The nearer file wins**, option by option. From farthest to nearest:
-  1. a folder's `aui.json`
-  2. a nearer folder's `aui.json`
-  3. the data file's own `orders.aui.json`
-- **The search stops** at the folder you opened and never reads above it.
-  - In VS Code, that is the file's workspace folder.
-  - On the command line, it is `--root`. Without `--root`, only the data's own folder is read, and for `diff` the folder that holds both files ([cli.md](cli.md)).
-- **Files opened or dropped together** are compared as one document. Each file's own `.aui.json` applies to its part. The `aui.json` files of the folders above them apply too, up to the opened folder.
+- **The data file's own `orders.aui.json` wins** over the folder's, option by option.
+- **Files opened or dropped together** are compared as one document. Each file's own `.aui.json` applies to its part. The `aui.json` of each file's folder applies too.
 
 ## Labels in other languages
 

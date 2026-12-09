@@ -15,7 +15,7 @@ export const { schemaFromData } = (
 ).module;
 
 // The names of the files beside a data file, the same for every host (sidecar.ts).
-export const { sidecarNames, isAuiFile } = (
+export const { sidecarNames, isAuiFile, isDataFile, FOLDER_AUI } = (
 	await runnerImport<typeof import('../../packages/core/src/input/sidecar.ts')>(
 		'./packages/core/src/input/sidecar.ts',
 		{
@@ -35,4 +35,16 @@ export const { formatAui } = (
 		logLevel: 'silent',
 		plugins: [svelte({ compilerOptions: { runes: true } })]
 	})
+).module;
+
+// Reads a data file as the app does (wire.ts), for the fields each category's examples hold.
+export const { parseResponse } = (
+	await runnerImport<typeof import('../../packages/core/src/infer/wire.ts')>(
+		'./packages/core/src/infer/wire.ts',
+		{
+			configFile: false,
+			logLevel: 'silent',
+			plugins: [svelte({ compilerOptions: { runes: true } })]
+		}
+	)
 ).module;

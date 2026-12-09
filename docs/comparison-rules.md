@@ -55,7 +55,7 @@ Where the rules go:
   - A path starts at the comparison, with `*` for the compared side and `[]` for every item.
   - `"$.*.meta"` is a path in files opened together, `"$.*[].price"` one in a diff of two lists.
 - **Files opened together** read their rules from the comparison's own aui file: an `.aui.json` opened with them that belongs to none of them by name. For example, `get-order.aui.json` beside `get-order.first-call.json` and `get-order.second-call.json`. When its `"$"` names no view, the view the files ask for is added to it.
-  - A folder's `aui.json` above the files can hold rules too, on field names. It is never the comparison's own aui file, so Save view never writes `"$"` or paths into it. Opened or dropped with the files, it applies as the nearest folder's.
+  - The `aui.json` in the files' folder can hold rules too, on field names. It is never the comparison's own aui file, so Save view never writes `"$"` or paths into it. Opened or dropped with the files, it applies as their folder's.
   - **Save view** in a comparison without such a file asks which aui file keeps its rules, and remembers it for those files. From then on it is read with them, so one file can keep the rules of many comparisons, such as `api-rules.aui.json` for every pair of API responses.
     - In VS Code, it offers the aui files in the files' folders that already hold rules, or a new one.
     - In the web app, for files picked or dropped together, the browser asks where to save it.

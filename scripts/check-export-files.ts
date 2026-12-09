@@ -80,23 +80,17 @@ await withBrowser(async (browser) => {
 		.find((c) =>
 			readdirSync(join(examples, c)).some((f) => f.startsWith(`${example}.`))
 		)!;
-	// The folders' aui.json go as on disk, the examples' at the top and the category's in its
-	// folder, with the example beside the nearest. Without them the example's files lie at the top.
-	const folderAui = [`${category}/${FOLDER_AUI}`, FOLDER_AUI].filter((p) =>
-		existsSync(join(examples, p))
-	);
-	const top = folderAui.at(-1)?.slice(0, -FOLDER_AUI.length) ?? `${category}/`;
-	const dataFolder = `${category}/`.slice(top.length);
+	// The category's aui.json goes beside the example's files, as on disk.
+	const categoryDir = join(examples, category);
 	for (const name of names) {
 		const unpacked = readFileSync(join(out, name), 'utf8');
-		const original = readFileSync(join(examples, top, name), 'utf8');
+		const original = readFileSync(join(categoryDir, name), 'utf8');
 		if (original !== unpacked)
 			throw new Error(`${name} differs from the examples' own file`);
 	}
-	const own = readdirSync(join(examples, category))
+	const own = readdirSync(categoryDir)
 		.filter((f) => f.startsWith(`${example}.`))
-		.map((f) => `${dataFolder}${f}`)
-		.concat(folderAui.map((p) => p.slice(top.length)))
+		.concat(existsSync(join(categoryDir, FOLDER_AUI)) ? [FOLDER_AUI] : [])
 		.sort();
 	if (own.join() !== names.join())
 		throw new Error(`the example has ${own.join(', ')}`);

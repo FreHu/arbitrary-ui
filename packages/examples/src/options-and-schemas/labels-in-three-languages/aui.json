@@ -33,5 +33,55 @@
 			"cs": "Vystaveno",
 			"sk": "Vystavené"
 		}
+	},
+	"customer": {
+		"label": {
+			"cs": "Zákazník",
+			"sk": "Zákazník"
+		}
+	},
+	"city": {
+		"label": {
+			"cs": "Město",
+			"sk": "Mesto"
+		}
+	},
+	"amount": {
+		"label": {
+			"cs": "Částka",
+			"sk": "Suma"
+		}
+	},
+	"status": {
+		"label": {
+			"cs": "Stav",
+			"sk": "Stav"
+		},
+		"values": {
+			"delivered": {
+				"cs": "doručeno",
+				"sk": "doručené"
+			},
+			"shipped": {
+				"cs": "odesláno",
+				"sk": "odoslané"
+			},
+			"paid": {
+				"cs": "zaplaceno",
+				"sk": "zaplatené"
+			},
+			"cancelled": {
+				"cs": "zrušeno",
+				"sk": "zrušené"
+			},
+			"due": {
+				"cs": "k úhradě",
+				"sk": "na úhradu"
+			},
+			"overdue": {
+				"cs": "po splatnosti",
+				"sk": "po splatnosti"
+			}
+		}
 	}
 }

@@ -2,7 +2,7 @@ import { type AuiOptions } from '../infer/aui';
 import { stringify } from '../infer/json';
 import { masked } from '../infer/as-shown';
 import type { FolderAui } from './read-beside';
-import { dataStem, sidecarNames } from './sidecar';
+import { dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
 import type { ZipFile } from './zip';
 
@@ -21,36 +21,13 @@ export interface WorkDoc {
 	schema: string;
 	/** Holds the files the schema's `$ref`s reach, by path from the data's folder. */
 	schemaFiles: Record<string, string>;
-	/** Holds the folders' `aui.json`, nearest first: handed over as one. */
+	/** Holds the `aui.json` of the data's folder, when it has one. */
 	folderAui?: readonly FolderAui[];
-}
-
-/** Cuts `path` to its folder, with the trailing slash: `tables/aui.json` → `tables/`. */
-const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
-
-/**
- * Lays folders' `aui.json` (nearest first) as they lie on disk, from the farthest one's folder down,
- * and says the folder the data goes in: the nearest's. Folders between hold none, so the data reads
- * the same options there as in its own folder.
- */
-function folderLayout(folders: readonly FolderAui[]): {
-	dataFolder: string;
-	files: ZipFile[];
-} {
-	if (!folders.length) return { dataFolder: '', files: [] };
-	const top = folderOf(folders[folders.length - 1].path);
-	const under = (path: string) => path.slice(top.length);
-	return {
-		dataFolder: under(folderOf(folders[0].path)),
-		files: [...folders]
-			.reverse()
-			.map((f) => ({ name: under(f.path), data: f.text }))
-	};
 }
 
 /**
  * Builds the files to hand over for someone to keep working on: the data and its aui file, CSS and
- * schema, under the names the app finds them by, and its folders' `aui.json` in their folders, each as
+ * schema, under the names the app finds them by, and its folder's `aui.json` beside them, each as
  * written, so no wording is lost to merging them. Data a `mask` option covers goes masked, as JSON (a
  * CSV or YAML file can't be masked as itself); otherwise as written.
  */
@@ -58,19 +35,18 @@ export function workFiles(doc: WorkDoc): ZipFile[] {
 	const data = masked(doc.value, doc.auiOptions);
 	const name = data === doc.value ? doc.name : `${dataStem(doc.name)}.json`;
 	const side = sidecarNames(name);
-	const folders = folderLayout(doc.folderAui ?? []);
-	const at = (n: string) => `${folders.dataFolder}${n}`;
+	const folder = doc.folderAui?.[0];
 	const files: ZipFile[] = [
 		{
-			name: at(name),
+			name,
 			data: data === doc.value ? doc.text : `${stringify(data, 2)}\n`
 		},
-		{ name: at(side.aui), data: doc.auiText },
-		{ name: at(side.css), data: doc.css },
-		{ name: at(side.schema), data: doc.schema },
-		...folders.files,
+		{ name: side.aui, data: doc.auiText },
+		{ name: side.css, data: doc.css },
+		{ name: side.schema, data: doc.schema },
+		...(folder ? [{ name: FOLDER_AUI, data: folder.text }] : []),
 		...Object.entries(doc.schemaFiles).map(([path, data]) => ({
-			name: at(path),
+			name: path,
 			data
 		}))
 	];

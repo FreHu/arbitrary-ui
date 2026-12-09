@@ -65,7 +65,7 @@ For `orders.json`, the preview also reads these files:
   - **Make JSON Schema from the Data with Arbitrary UI** writes one from the data and opens it, as `arbitrary-ui infer-schema` does. Find it in the Command Palette or the preview's **…** menu.
   - It asks before replacing an existing schema.
   - It names the values it left out as likely mistakes, and the preview flags them.
-- `aui.json` holds the same for every data file in its folder, by field name. It can sit in the data's folder or in any folder above it, up to the workspace folder. The nearest one wins, and the data's own `orders.aui.json` wins over all. A comparison uses those above any of its files.
+- `aui.json` holds the same for every data file in its folder, by field name. Subfolders don't get it. The data's own `orders.aui.json` wins over it. A comparison uses the one in each compared file's folder.
 - `orders.css` adds your own styles on top of the theme.
 
 ## Settings

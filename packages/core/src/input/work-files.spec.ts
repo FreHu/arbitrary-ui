@@ -39,32 +39,24 @@ describe('workFiles', () => {
 		]);
 	});
 
-	it('its folders’ aui files go in their folders as written, the data in the nearest one, so no label is lost to merging them', () => {
-		const near = '{ "card": { "label": { "en": "Card" } } }';
-		const far = '{ "card": { "label": "Karta", "hidden": true } }';
+	it('its folder’s aui file goes beside the data as written, so no label is lost to merging it', () => {
+		const folder = '{ "card": { "label": "Karta", "hidden": true } }';
 		const files = workFiles(
 			doc({
 				auiText: '{ "name": { "label": "Name" } }',
 				schemaFiles: { 'common.schema.json': '{}' },
-				folderAui: [
-					{ path: 'data/tables/aui.json', text: near },
-					{ path: 'data/aui.json', text: far }
-				]
+				folderAui: [{ path: 'data/tables/aui.json', text: folder }]
 			})
 		);
 		expect(files).toEqual([
-			{ name: 'tables/orders.csv', data: csv },
-			{
-				name: 'tables/orders.aui.json',
-				data: '{ "name": { "label": "Name" } }'
-			},
-			{ name: 'aui.json', data: far },
-			{ name: 'tables/aui.json', data: near },
-			{ name: 'tables/common.schema.json', data: '{}' }
+			{ name: 'orders.csv', data: csv },
+			{ name: 'orders.aui.json', data: '{ "name": { "label": "Name" } }' },
+			{ name: 'aui.json', data: folder },
+			{ name: 'common.schema.json', data: '{}' }
 		]);
 	});
 
-	it('one folder’s aui file goes beside the data', () => {
+	it('a folder’s aui file at the top goes beside the data too', () => {
 		expect(
 			names(doc({ folderAui: [{ path: 'tables/aui.json', text: '{}' }] }))
 		).toEqual(['orders.csv', 'aui.json']);

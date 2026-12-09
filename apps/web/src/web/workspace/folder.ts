@@ -210,10 +210,7 @@ export async function readSidecars(
 	return readBeside(reader(dir), dataName, dataText);
 }
 
-/**
- * Reads the `aui.json` files from the folders of data files (by path from the opened folder `root`)
- * up to it, nearest first.
- */
+/** Reads the `aui.json` in the folder of each data file, by path from the opened folder `root`. */
 export const readFolderAui = (
 	root: FileSystemDirectoryHandle,
 	dataPaths: string | readonly string[]

@@ -47,7 +47,7 @@ export interface RulesFrom {
 
 /** Says how to open files together. */
 export interface TogetherOptions {
-	/** Holds the `aui.json` of the folders above the files, nearest first (readFolderAui). */
+	/** Holds the `aui.json` of the files' folders (readFolderAui). */
 	folders?: readonly FolderAui[];
 	/** Keeps the files in the order given instead of by name: a diff's old side, then its new one. */
 	inOrder?: boolean;

@@ -4,7 +4,7 @@ import { humanizeKey, inSentence } from './infer/keys';
 import { baseName, fileStem } from './input/file-name';
 import {
 	dataStem,
-	folderAuiPaths,
+	folderAuiPath,
 	isDataFile,
 	sidecarNames
 } from './input/sidecar';
@@ -37,7 +37,7 @@ export interface Example {
 	/** Loads its aui file: `name.aui.json`. */
 	aui?: Loader;
 	css?: Loader;
-	/** Loads the `aui.json` of its category and of the folder of categories, nearest first. */
+	/** Loads the `aui.json` of its category, a single file's folder. */
 	folderAui?: Loader[];
 	/** Names where each of `folderAui` sits, in the same order: `tables/aui.json`. */
 	folderAuiPaths?: string[];
@@ -171,7 +171,7 @@ export function examplesFrom(
 		css?: Record<string, Loader>;
 		schemas?: Record<string, Loader>;
 		folders?: Record<string, Loader>;
-		/** Holds `./aui.json` and `./category/aui.json`. */
+		/** Holds `./category/aui.json`. */
 		folderAui?: Record<string, Loader>;
 		/** Holds the files at `./category/folder/file` that the category's examples name by path, as URLs (`?url`). */
 		beside?: Record<string, Loader>;
@@ -183,15 +183,11 @@ export function examplesFrom(
 	order: ExampleOrder = {}
 ): Example[] {
 	const { aui = {}, css = {}, schemas = {}, folderAui = {} } = globs;
-	// A folder example's own aui.json is among its files; these are the ones above it.
-	const foldersAbove = (category: string, name: string) => {
-		const paths = folderAuiPaths(`${category}/${name}`).filter(
-			(p) => folderAui[`./${p}`]
-		);
-		return {
-			folderAui: paths.map((p) => folderAui[`./${p}`]),
-			folderAuiPaths: paths
-		};
+	// A single file's folder is its category; a folder example's own aui.json is among its files.
+	const folderOf = (category: string, name: string) => {
+		const path = folderAuiPath(`${category}/${name}`);
+		const load = folderAui[`./${path}`];
+		return load ? { folderAui: [load], folderAuiPaths: [path] } : {};
 	};
 	const besideIn = (category: string) => {
 		const prefix = `./${category}/`;
@@ -226,7 +222,7 @@ export function examplesFrom(
 								: []
 						)
 					),
-					...foldersAbove(category, id),
+					...folderOf(category, id),
 					...besideIn(category)
 				}
 			];
@@ -243,7 +239,7 @@ export function examplesFrom(
 				category,
 				bytes,
 				beside: { [file]: bytes },
-				...foldersAbove(category, id)
+				...folderOf(category, id)
 			};
 		}),
 		...[...folders].map(([key, files]) => {
@@ -252,8 +248,7 @@ export function examplesFrom(
 				id,
 				name: displayName(id),
 				category,
-				files,
-				...foldersAbove(category, id)
+				files
 			};
 		}),
 		...[...openedFolders].map(([key, files]) => {
@@ -263,8 +258,7 @@ export function examplesFrom(
 				name: displayName(id),
 				category,
 				openedFiles: files,
-				beside: files,
-				...foldersAbove(category, id)
+				beside: files
 			};
 		})
 	].map((e) => placeExample(e, order));

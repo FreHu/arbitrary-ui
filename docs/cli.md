@@ -55,15 +55,9 @@ It reads the files beside the data, by the same names the app uses:
 - the `aui.json` of the data's folder, which applies to every data file in it
 - the schema: `orders.schema.json`, or the file the data's own `"$schema"` points to within its folder
 
-A YAML file's comments describe its values. `--data-only` reads the data file alone, none of the files above.
+A YAML file's comments describe its values. `--data-only` reads the data file alone, none of the files in this list.
 
 `--compute name=formula` is the `compute` option without writing JSON. It goes on `"$"`, the document's table, or the one `--select` picks, and may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [aui-file.md](aui-file.md#tables).
-
-A file has no opened folder here, so by default only the `aui.json` beside the data is read (`diff` reads more, see [The differences between two files](#the-differences-between-two-files)). `--root <folder>` stands for the folder the app would have open:
-
-- The `aui.json` of every folder from the data's up to the root is read. The nearest one wins, and `orders.aui.json` wins over all of them.
-- Nothing above the root is read.
-- A `--root` that doesn't hold the data is a warning. Then only the folder beside the data counts.
 
 ### 3. `--schema`
 
@@ -133,7 +127,6 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 | `--tz <zone>`                  | the reader's                                                     |
 | `--dates <absolute\|relative>` | `absolute`                                                       |
 | `--keys <labels\|names>`       | `labels`: headings from the keys' labels                         |
-| `--root <folder>`              | the data's folder: no `aui.json` above it is read                |
 | `--dark`, `--light`            | as the reader's device is set                                    |
 | `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts       |
 | `--title <text>`               | the `heading` option on `$`, else the file's name                |
@@ -219,9 +212,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
   - `--options` lays more over it.
   - Each data file's own `.aui.json` beside it applies to its part.
   - `--data-only` reads neither those nor the folders' `aui.json`.
-- **Folders' `aui.json`.** These apply to both files:
-  - Without `--root`, the `aui.json` of the deepest folder that holds both files, and of each folder below it down to each file.
-  - With `--root`, the `aui.json` of every folder from each file's up to the root.
+- **Folders' `aui.json`.** The `aui.json` in each file's folder applies to both files.
 - **Which comes first.**
   - Two lists of items are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).

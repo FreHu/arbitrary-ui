@@ -61,7 +61,7 @@ export interface DocMessage {
 	schemaPath?: string;
 	/** Holds the files the schema's `$ref`s reach, by path from its folder (core's schemaFiles). */
 	schemaFiles?: Record<string, string>;
-	/** Holds the `aui.json` of its folder and those above it in its workspace folder, nearest first. */
+	/** Holds the `aui.json` of its folder, in its workspace folder. */
 	folderAui?: FolderAui[];
 	/** Holds the file of its name that its type joins to its document, as text: `song.lrc` beside `song.mp3`. */
 	companion?: string;
@@ -87,7 +87,7 @@ export interface FilesMessage {
 	files: TogetherFile[];
 	/** Keeps the files in the order sent instead of by name: a diff's old side, then its new one. */
 	inOrder?: boolean;
-	/** Holds the `aui.json` of the folders above them, up to their workspace folder, nearest first. */
+	/** Holds the `aui.json` in the compared files' folders, in their workspace folder. */
 	folderAui?: FolderAui[];
 	/** Tells whether table changes go into the rules file at once: the setting, and a rules file known. */
 	savesView?: boolean;

@@ -35,7 +35,7 @@ describe("the examples' globs", () => {
 		}
 	});
 
-	it("give each example the aui file sidecar.ts names beside it, and the folders' aui.json above it", async () => {
+	it("give each example the aui file sidecar.ts names beside it, and its category's aui.json", async () => {
 		for (const e of examples().filter(
 			(x) => `./${x.category}/${x.file}` in all
 		)) {
@@ -47,9 +47,7 @@ describe("the examples' globs", () => {
 				e.id
 			).toBe(true);
 			expect(paths, e.id).toEqual(
-				[`${e.category}/${FOLDER_AUI}`, FOLDER_AUI].filter(
-					(p) => `./${p}` in all
-				)
+				[`${e.category}/${FOLDER_AUI}`].filter((p) => `./${p}` in all)
 			);
 		}
 		const orders = await loadExample(

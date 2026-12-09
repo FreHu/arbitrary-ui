@@ -135,7 +135,6 @@ const READ_FLAGS = {
 /** Holds the flags of export and report: how the page reads and words its values. */
 const PAGE_FLAGS = {
 	...READ_FLAGS,
-	root: { type: 'string' },
 	lang: { type: 'string' },
 	locale: { type: 'string' },
 	tz: { type: 'string' },
@@ -148,7 +147,6 @@ const pageOptions = (v: {
 	options?: string;
 	schema?: string;
 	'data-only'?: boolean;
-	root?: string;
 	lang?: string;
 	locale?: string;
 	tz?: string;
@@ -156,7 +154,6 @@ const pageOptions = (v: {
 	select?: string;
 }) => ({
 	...readOptions(v),
-	root: v.root === undefined ? undefined : resolve(v.root),
 	language: v.lang ?? systemLanguage(),
 	locale: v.locale ?? v.lang,
 	timeZone: v.tz,
@@ -339,7 +336,6 @@ async function diffCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
 		...SOURCE_FLAGS,
 		format: { type: 'string' },
-		root: { type: 'string' },
 		lang: { type: 'string' }
 	});
 	if (positionals.length < 2)
@@ -353,7 +349,6 @@ async function diffCommand(args: string[]) {
 			auiText: textArg(values.options, true),
 			format: oneOf('format', values.format, DIFF_FORMATS) ?? 'markdown',
 			sidecars: !values['data-only'],
-			root: values.root === undefined ? undefined : resolve(values.root),
 			language
 		}
 	);

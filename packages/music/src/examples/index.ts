@@ -26,7 +26,7 @@ export const musicExamples = examplesFrom(
 				import: 'default'
 			}
 		),
-		folderAui: import.meta.glob<string>(['./aui.json', './*/aui.json'], {
+		folderAui: import.meta.glob<string>('./*/aui.json', {
 			query: '?raw',
 			import: 'default'
 		})

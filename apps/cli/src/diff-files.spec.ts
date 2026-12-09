@@ -316,7 +316,7 @@ describe('diffFiles', () => {
 		).rejects.toThrow(/^rules\.aui\.json: not JSON\./);
 	});
 
-	it('reads the folder’s aui.json up to --root, and none with --data-only', async () => {
+	it('reads the folder’s aui.json, and none with --data-only', async () => {
 		const [a, b] = write({
 			'a.json': '{"id": 1, "at": "x"}',
 			'b.json': '{"id": 2, "at": "y"}',
@@ -346,7 +346,7 @@ describe('diffFiles', () => {
 		expect(warnings.filter((w) => w.includes('aui.json'))).toHaveLength(1);
 	});
 
-	it('without --root, reads the aui.json of the folder that holds both files, and those below it', async () => {
+	it('reads the aui.json in each file’s own folder, never the folder that holds both', async () => {
 		const [a, b] = write({
 			'prod/a.json': '{"id": 1, "at": "x", "by": "p"}',
 			'test/b.json': '{"id": 2, "at": "y", "by": "q"}',
@@ -354,7 +354,7 @@ describe('diffFiles', () => {
 			'prod/aui.json': '{ "by": { "compare": false } }'
 		});
 		const { text } = await diffFiles([a, b], { ...o, format: 'patch' });
-		expect(patchPaths(text)).toEqual(['/id']);
+		expect(patchPaths(text)).toEqual(['/id', '/at']);
 	});
 
 	it('reads each data file’s own aui file beside it, and names what it says wrong', async () => {

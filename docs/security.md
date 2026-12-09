@@ -214,7 +214,7 @@ It activates only when a preview opens (`onWebviewPanel:arbitraryUi.preview`). T
 ### Reads
 
 - **The data the preview shows:** the active file, or the files or folder picked for a comparison.
-- **The files beside it that describe it:** `orders.aui.json`, the `aui.json` of its folder and the folders above it up to the workspace folder, `orders.css`, schema, a song's `.lrc`. It reads them only from within the same workspace folder, or the same folder outside a workspace.
+- **The files beside it that describe it:** `orders.aui.json`, the `aui.json` of its folder, `orders.css`, schema, a song's `.lrc`. It reads them only from within the same workspace folder, or the same folder outside a workspace.
 - **A file the data names by a path**, when the preview asks for it to show or play it. Examples: `clips/intro.mp3`, `../assets/logo.png`, or `/img/a.png` from the workspace folder's root. Outside a workspace, the path is read in the file's own folder.
 - **A path out of that folder is refused**, such as `..` above it, a path on disk or a URL ([`folder-path.ts`](../packages/core/src/input/folder-path.ts)).
 - **A link in markdown** to a path in the same folder opens that file in a tab of its own when you click it, or selects a folder in the Explorer. The same rule refuses a link out of the folder.

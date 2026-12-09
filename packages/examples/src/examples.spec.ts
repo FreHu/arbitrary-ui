@@ -7,13 +7,10 @@ import { comparisonFiles } from '@arbitrary-ui/core/input/work-files';
 import { exampleGroups, examples, loadExample } from './index';
 
 describe('examples', () => {
-	it('load their aui file, its labels by language, and the folders’ above them', async () => {
+	it('load their aui file, its labels by language, and their category’s', async () => {
 		const orders = examples().find((e) => e.id === 'orders')!;
 		const loaded = await loadExample(orders);
-		expect(loaded.folderAui.map((f) => f.path)).toEqual([
-			'tables/aui.json',
-			'aui.json'
-		]);
+		expect(loaded.folderAui.map((f) => f.path)).toEqual(['tables/aui.json']);
 		const options = (language: string) =>
 			documentOptions({
 				aui: loaded.auiText,

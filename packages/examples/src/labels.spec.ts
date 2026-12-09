@@ -4,8 +4,8 @@ import { humanizeKey } from '@arbitrary-ui/core/infer/keys';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { examples, loadExample } from './index';
 
-/** Holds the examples' shared aui files: every example's, and a category's. */
-const shared = import.meta.glob<string>(['./aui.json', './*/aui.json'], {
+/** Holds the categories' aui files, which `npm run examples` writes from scripts/examples/shared-labels.json. */
+const shared = import.meta.glob<string>('./*/aui.json', {
 	query: '?raw',
 	import: 'default',
 	eager: true
@@ -13,9 +13,9 @@ const shared = import.meta.glob<string>(['./aui.json', './*/aui.json'], {
 const LANGUAGES = ['cs', 'sk', 'uk'];
 const CHECK_TRANSLATIONS = import.meta.env.VITE_CHECK_TRANSLATIONS === '1';
 
-describe("the examples' shared aui files", () => {
-	it('include the one beside the categories', () => {
-		expect(Object.keys(shared)).toContain('./aui.json');
+describe("the categories' aui files", () => {
+	it('word the tables', () => {
+		expect(Object.keys(shared)).toContain('./tables/aui.json');
 	});
 
 	for (const [path, text] of Object.entries(shared))
@@ -57,7 +57,7 @@ describe("the examples' shared aui files", () => {
 		).toEqual([]);
 	});
 
-	it("word an example in its reader's language: the nearest file wins, its own aui file over them", async () => {
+	it("word an example in its reader's language: its own aui file over its category's", async () => {
 		const byId = (id: string) => examples().find((e) => e.id === id)!;
 		const wording = async (id: string, language: string) => {
 			const l = await loadExample(byId(id));
@@ -68,21 +68,21 @@ describe("the examples' shared aui files", () => {
 				language
 			}).auiOptions;
 		};
-		// Every example's file.
+		// A category's file.
 		expect((await wording('chart-types', 'cs')).revenue?.label).toBe('Tržby');
 		expect((await wording('2000-orders', 'uk')).customer?.label).toBe('Клієнт');
-		// The tables' own, nearer.
+		// The tables' own.
 		expect(
 			(await wording('orders-with-nested-objects', 'sk')).name?.label
 		).toBe('Meno');
-		// An example's own, over both.
+		// An example's own, over its category's.
 		expect(
 			(await wording('wide-table-with-pinned-columns', 'sk')).name?.label
 		).toBe('Názov');
 		const orders = await wording('orders', 'cs');
 		expect(orders.items?.label).toBe('Počet položek');
 		expect(orders.status?.values?.paid).toBe('zaplaceno');
-		// A folder example's own aui.json, over the shared one.
+		// A folder example's own aui.json.
 		expect(
 			(await wording('labels-in-three-languages', 'cs')).orderNumber?.label
 		).toBe('Objednávka');

@@ -1,0 +1,107 @@
+{
+	"orderId": {
+		"label": {
+			"cs": "Číslo objednávky",
+			"sk": "Číslo objednávky",
+			"uk": "Номер замовлення"
+		}
+	},
+	"email": {
+		"label": {
+			"cs": "E-mail",
+			"sk": "E-mail",
+			"uk": "Ел. пошта"
+		}
+	},
+	"product": {
+		"label": {
+			"cs": "Produkt",
+			"sk": "Produkt",
+			"uk": "Товар"
+		}
+	},
+	"amount": {
+		"label": {
+			"cs": "Částka",
+			"sk": "Suma",
+			"uk": "Сума"
+		}
+	},
+	"createdAt": {
+		"label": {
+			"cs": "Vytvořeno",
+			"sk": "Vytvorené",
+			"uk": "Створено"
+		}
+	},
+	"from": {
+		"label": {
+			"cs": "Od",
+			"sk": "Od",
+			"uk": "Від"
+		}
+	},
+	"region": {
+		"label": {
+			"cs": "Oblast",
+			"sk": "Oblasť",
+			"uk": "Регіон"
+		},
+		"values": {
+			"Nordics": {
+				"cs": "Severské země",
+				"sk": "Severské krajiny",
+				"uk": "Скандинавія"
+			},
+			"Baltics": {
+				"cs": "Pobaltí",
+				"sk": "Pobaltie",
+				"uk": "Балтія"
+			},
+			"Central Europe": {
+				"cs": "Střední Evropa",
+				"sk": "Stredná Európa",
+				"uk": "Центральна Європа"
+			},
+			"Balkans": {
+				"cs": "Balkán",
+				"sk": "Balkán",
+				"uk": "Балкани"
+			},
+			"Iberia": {
+				"cs": "Pyrenejský poloostrov",
+				"sk": "Pyrenejský polostrov",
+				"uk": "Піренейський півострів"
+			},
+			"EU": {
+				"cs": "EU",
+				"sk": "EÚ",
+				"uk": "ЄС"
+			},
+			"US": {
+				"cs": "USA",
+				"sk": "USA",
+				"uk": "США"
+			},
+			"APAC": {
+				"cs": "Asie a Tichomoří",
+				"sk": "Ázia a Tichomorie",
+				"uk": "АТР"
+			}
+		}
+	},
+	"settings": {
+		"label": {
+			"cs": "Nastavení",
+			"sk": "Nastavenia",
+			"uk": "Налаштування"
+		}
+	},
+	"name": {
+		"label": {
+			"cs": "Jméno",
+			"sk": "Meno",
+			"uk": "Ім'я"
+		}
+	}
+}

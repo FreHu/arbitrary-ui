@@ -115,10 +115,9 @@ describe('filesToShow', () => {
 		});
 	});
 
-	it('applies the aui.json files above files opened together, and each file’s own to its part', () => {
+	it('applies the aui.json of the folder of files opened together, and each file’s own to its part', () => {
 		const above = [
-			{ path: '2026/aui.json', text: '{ "id": { "label": "No." } }' },
-			{ path: 'aui.json', text: '{ "id": { "hidden": true } }' }
+			{ path: '2026/aui.json', text: '{ "id": { "label": "No." } }' }
 		];
 		const s = filesToShow(
 			[

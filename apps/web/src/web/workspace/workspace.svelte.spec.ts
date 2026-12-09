@@ -518,7 +518,7 @@ describe('the workspace', () => {
 			'jméno\nŽofie\nŠárka\n日本\n'
 		);
 	});
-	it('reads a file’s own aui file, and the folders’ aui.json up to the opened folder, nearest first', async () => {
+	it('reads a file’s own aui file, and the aui.json in its folder only', async () => {
 		const opfs = await navigator.storage.getDirectory();
 		// Above the opened folder: never read.
 		await file(opfs, 'aui.json', '{"id":{"label":"Outside"}}');
@@ -540,8 +540,7 @@ describe('the workspace', () => {
 		const read = await ws.load({ id: 'f', path: '2026/q3/orders.json' });
 		expect(read?.auiText).toBe('{"$[].id":{"label":{"cs":"Číslo"}}}');
 		expect(read?.folderAui).toEqual([
-			{ path: '2026/q3/aui.json', text: '{"id":{"label":{"cs":"Kód"}}}' },
-			{ path: 'aui.json', text: '{"id":{"label":"Id"}}' }
+			{ path: '2026/q3/aui.json', text: '{"id":{"label":{"cs":"Kód"}}}' }
 		]);
 		await opfs.removeEntry('aui.json');
 	});
@@ -569,9 +568,10 @@ describe('the workspace', () => {
 		).rejects.toThrow();
 		expect(ws.opened[0].files).toEqual([]);
 	});
-	it('reads files picked in a folder to compare, each with its own aui file and the folders’ above them', async () => {
-		await file(root, 'aui.json', '{"total":{}}');
+	it('reads files picked in a folder to compare, each with its own aui file and their folder’s', async () => {
+		await file(root, 'aui.json', '{"above":{}}');
 		const sub = await root.getDirectoryHandle('exports', { create: true });
+		await file(sub, 'aui.json', '{"total":{}}');
 		await file(sub, 'a.json', '[1]');
 		await file(sub, 'a.aui.json', '{"id":{}}');
 		await file(sub, 'b.json', '[2]');

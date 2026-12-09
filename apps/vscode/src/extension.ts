@@ -10,7 +10,7 @@ import {
 	comparisonAuiName,
 	companionName,
 	dataStem,
-	folderAuiPaths,
+	folderAuiPath,
 	isDataFile,
 	isAuiFile,
 	localSchemaPath,
@@ -913,7 +913,7 @@ class Following extends Panel {
 		schema: vscode.Uri;
 		/** Holds where the data's own `"$schema"` points, when that's a file beside it. */
 		namedSchema?: vscode.Uri;
-		/** Holds where the `aui.json` of its folder and those above it, in its workspace folder, can be. */
+		/** Holds where the `aui.json` of its folder, in its workspace folder, can be. */
 		folderAui: FolderAuiAt;
 		/** Holds the file of its name that its type joins to its document: `song.lrc` beside `song.mp3`. */
 		companion?: vscode.Uri;
@@ -1168,7 +1168,7 @@ class Comparison extends Panel {
 
 	/** Holds where the compared data files' own aui files can be, those not picked among them. */
 	private readonly ownAui: vscode.Uri[];
-	/** Holds where the `aui.json` files above the compared ones can be, up to their workspace folder. */
+	/** Holds where the `aui.json` in the compared files' folders can be, in their workspace folder. */
 	private readonly folderAui: FolderAuiAt;
 
 	/** Holds the compared files that could be read, in the order sent: an Alt+click's index is into these. */
@@ -1490,15 +1490,14 @@ interface FolderAuiAt {
 }
 
 /**
- * Finds where the `aui.json` files for data files at `uris` can be: their folders and those above them,
- * up to their workspace folder and never above it, as the web app stops at the opened folder. Outside
- * a workspace folder, none.
+ * Finds where the `aui.json` files for data files at `uris` can be: each file's own folder, inside its
+ * workspace folder. Folders above never apply. Outside a workspace folder, none.
  */
 function folderAuiOf(uris: vscode.Uri[]): FolderAuiAt {
 	const root = vscode.workspace.getWorkspaceFolder(uris[0])?.uri;
 	if (!root) return { paths: [], uris: [] };
 	const paths = uris.flatMap((u) => pathIn(root, u) ?? []);
-	const places = [...new Set(paths.flatMap(folderAuiPaths))];
+	const places = [...new Set(paths.map(folderAuiPath))];
 	return {
 		root,
 		paths,
@@ -1520,7 +1519,7 @@ function pathIn(
 	return uri.path.slice(root.path.replace(/\/$/, '').length + 1);
 }
 
-/** Reads the folder `aui.json` files `at` finds, nearest first (core's readFolderAui). */
+/** Reads the folder `aui.json` files `at` finds (core's readFolderAui). */
 const readFolderAuiAt = async (at: FolderAuiAt): Promise<FolderAui[]> =>
 	at.root
 		? readFolderAui(

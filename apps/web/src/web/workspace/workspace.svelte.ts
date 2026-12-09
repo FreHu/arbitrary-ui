@@ -165,7 +165,7 @@ export interface Loaded {
 	/** Holds its aui file's text. */
 	auiText?: string;
 	css?: string;
-	/** Holds the `aui.json` of its folder and those above it in the opened folder, nearest first. */
+	/** Holds the `aui.json` of its folder. */
 	folderAui?: FolderAui[];
 	/** Holds what the own aui files of files opened together say, each under its file's key (Combined.parts). */
 	parts?: AuiFile;
@@ -1244,7 +1244,7 @@ export class Workspace {
 
 	/**
 	 * Reads a subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their
-	 * companions (togetherIn), and the `aui.json` files above them up to the opened folder, nearest first.
+	 * companions (togetherIn), and the `aui.json` in their folder.
 	 */
 	async togetherIn(id: string, dir: string, type: FileType) {
 		await this.ensureLevel(id, dir);
@@ -1255,7 +1255,7 @@ export class Workspace {
 
 	/**
 	 * Reads files of the opened folder `id` by their paths from its root, to compare: each with its own
-	 * aui file, and the `aui.json` files above them up to the opened folder, nearest first.
+	 * aui file, and the `aui.json` in each one's folder.
 	 */
 	readPaths(id: string, paths: readonly string[]) {
 		const want = paths.flatMap((p) => [
@@ -1268,7 +1268,7 @@ export class Workspace {
 		return this.#readInFolder(id, files);
 	}
 
-	/** Reads `files` of the opened folder `id`, with the `aui.json` files above them. */
+	/** Reads `files` of the opened folder `id`, with the `aui.json` in their folders. */
 	async #readInFolder(id: string, files: readonly FolderFile[]) {
 		const o = this.openedOf(id);
 		// eslint-disable-next-line no-restricted-syntax -- the files settle one by one inside; the folders' aui files read beside them

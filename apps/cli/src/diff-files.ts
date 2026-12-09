@@ -1,6 +1,6 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
 // the rules of their aui files, and the differences written as Markdown or a JSON Patch.
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { basename, dirname } from 'node:path';
 import { masked, maskedText } from '@arbitrary-ui/core/infer/as-shown';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -30,13 +30,8 @@ export interface DiffOptions {
 	/** Lays over the aui files, as `export --options` does. */
 	auiText?: string;
 	format: (typeof DIFF_FORMATS)[number];
-	/** Read each data file's own aui file beside it, and the folders' `aui.json` above them. */
+	/** Read each data file's own aui file beside it, and the `aui.json` in each file's folder. */
 	sidecars: boolean;
-	/**
-	 * Names the folder whose `aui.json`, and its subfolders' down to the data's, apply to the files.
-	 * Unset, the deepest folder that holds them all.
-	 */
-	root?: string;
 	/** Holds the language the aui files' labels are read in. */
 	language: string;
 }
@@ -51,22 +46,16 @@ export async function diffFiles(
 	o: DiffOptions
 ): Promise<{ text: string; warnings: string[] }> {
 	const dataPaths = paths.filter((p) => !isAuiFile(basename(p)));
-	const root = o.root ?? sharedFolder(dataPaths.map((p) => dirname(p)));
 	const warnings: string[] = [];
-	const folders =
-		o.sidecars && root !== undefined
-			? await folderAuiOf(dataPaths, root, warnings)
-			: [];
+	const folders = o.sidecars ? folderAuiOf(dataPaths) : [];
 	// Each file's path is written as folderAuiOf writes the folders': an aui.json the folders' layers
 	// read is left out of the files combined (openTogether).
-	const placed = (p: string) =>
-		root === undefined ? {} : { path: join(root, relative(root, p)) };
 	// Read as export reads data: a UTF-16 or Windows-1250 CSV decoded, not taken as UTF-8.
 	const files: TogetherFile[] = await Promise.all(
 		paths.map(async (p) => ({
 			name: basename(p),
 			text: await readData(p),
-			...placed(p)
+			path: p
 		}))
 	);
 	if (o.sidecars)
@@ -125,22 +114,4 @@ export async function diffFiles(
 					compared.expected
 				);
 	return { text, warnings };
-}
-
-/** Finds the deepest folder that holds every one of `dirs`; none when they sit on different drives. */
-function sharedFolder(dirs: string[]): string | undefined {
-	let shared = dirs[0];
-	const holds = (d: string) => {
-		const r = relative(shared, d);
-		return (
-			r === ''
-			|| (!r.startsWith('..') && !r.includes(':') && !r.startsWith(sep))
-		);
-	};
-	while (!dirs.every(holds)) {
-		const up = dirname(shared);
-		if (up === shared) return undefined;
-		shared = up;
-	}
-	return shared;
 }

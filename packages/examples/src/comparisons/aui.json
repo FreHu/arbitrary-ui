@@ -1,0 +1,98 @@
+{
+	"status": {
+		"label": {
+			"cs": "Stav",
+			"sk": "Stav",
+			"uk": "Статус"
+		},
+		"values": {
+			"pending": {
+				"cs": "čeká",
+				"sk": "čaká",
+				"uk": "очікує"
+			},
+			"paid": {
+				"cs": "zaplaceno",
+				"sk": "zaplatené",
+				"uk": "оплачено"
+			},
+			"captured": {
+				"cs": "strženo",
+				"sk": "zúčtované",
+				"uk": "списано"
+			},
+			"shipped": {
+				"cs": "odesláno",
+				"sk": "odoslané",
+				"uk": "відправлено"
+			},
+			"delivered": {
+				"cs": "doručeno",
+				"sk": "doručené",
+				"uk": "доставлено"
+			},
+			"cancelled": {
+				"cs": "zrušeno",
+				"sk": "zrušené",
+				"uk": "скасовано"
+			},
+			"refunded": {
+				"cs": "peníze vráceny",
+				"sk": "peniaze vrátené",
+				"uk": "кошти повернено"
+			},
+			"due": {
+				"cs": "k úhradě",
+				"sk": "na úhradu",
+				"uk": "до сплати"
+			},
+			"overdue": {
+				"cs": "po splatnosti",
+				"sk": "po splatnosti",
+				"uk": "прострочено"
+			},
+			"active": {
+				"cs": "aktivní",
+				"sk": "aktívny",
+				"uk": "активний"
+			},
+			"todo": {
+				"cs": "k řešení",
+				"sk": "na riešenie",
+				"uk": "до виконання"
+			},
+			"in progress": {
+				"cs": "rozpracováno",
+				"sk": "rozpracované",
+				"uk": "у роботі"
+			},
+			"in review": {
+				"cs": "ke kontrole",
+				"sk": "na kontrolu",
+				"uk": "на перевірці"
+			},
+			"done": {
+				"cs": "hotovo",
+				"sk": "hotové",
+				"uk": "готово"
+			},
+			"success": {
+				"cs": "úspěch",
+				"sk": "úspech",
+				"uk": "успішно"
+			},
+			"failed": {
+				"cs": "selhalo",
+				"sk": "zlyhalo",
+				"uk": "помилка"
+			}
+		}
+	},
+	"settings": {
+		"label": {
+			"cs": "Nastavení",
+			"sk": "Nastavenia",
+			"uk": "Налаштування"
+		}
+	}
+}

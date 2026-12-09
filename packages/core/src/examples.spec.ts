@@ -32,13 +32,13 @@ describe('examplesFrom', () => {
 		expect(list.map((e) => e.id).sort()).toEqual(['bars', 'orders', 'pair']);
 	});
 
-	it("applies its category's aui.json to an example, then the one beside the categories", async () => {
-		expect(await loaded('orders')).toEqual(['tables', 'every']);
-		expect(await loaded('bars')).toEqual(['every']);
+	it("applies its category's aui.json to an example, never one beside the categories", async () => {
+		expect(await loaded('orders')).toEqual(['tables']);
+		expect(await loaded('bars')).toEqual([]);
 	});
 
-	it('gives a folder example the aui files above its own, which stay among its files', async () => {
-		expect(await loaded('pair')).toEqual(['tables', 'every']);
+	it('gives a folder example only its own aui.json, among its files', async () => {
+		expect(await loaded('pair')).toEqual([]);
 		expect(Object.keys(byId('pair').files!)).toContain('aui.json');
 	});
 });

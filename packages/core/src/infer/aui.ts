@@ -462,8 +462,7 @@ function overWording(
 }
 
 /**
- * Merges aui files, the farthest first: a folder's `aui.json` above the data, then nearer folders', then
- * the data's own. A nearer file wins option by option; `label` and `values` merge culture by culture.
+ * Merges aui files, the farthest first: the `aui.json` in the data's folder, then the data's own. A nearer file wins option by option; `label` and `values` merge culture by culture.
  */
 export function mergeAui(files: readonly AuiFile[]): AuiFile {
 	const out: AuiFile = {};
