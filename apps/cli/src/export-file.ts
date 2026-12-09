@@ -39,7 +39,10 @@ import {
 	sidecarNames,
 	THEME_SUFFIX
 } from '@arbitrary-ui/core/input/sidecar';
-import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import {
+	documentOptions,
+	type AuiSources
+} from '@arbitrary-ui/core/input/sidecar-options';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import {
 	builtInName,
@@ -213,6 +216,8 @@ export interface ReadDocument {
 	text: string;
 	parsed: Parsed;
 	auiOptions: AuiOptions;
+	/** Says where each of the aui files' options comes from, before --options (mergedAui). */
+	sources: AuiSources;
 	/** Holds a schema's options and a YAML file's comments, beneath `options`. */
 	schemaOptions?: AuiOptions;
 	schema?: { text: string; dir: string };
@@ -311,6 +316,7 @@ export async function readDocument(
 		text,
 		parsed,
 		auiOptions,
+		sources: fromSidecars.sources,
 		schemaOptions,
 		schema,
 		schemaRefs,

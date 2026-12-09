@@ -1,0 +1,48 @@
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { ReadOptions } from './export-file';
+import { options, TempFolder } from './files-testing';
+import { optionsOf } from './options-file';
+
+const folder = new TempFolder();
+const o = options<ReadOptions>;
+
+describe('optionsOf', () => {
+	it('names the aui file and entry each option comes from, and --options over them', async () => {
+		const path = folder.write({
+			'statement-2026-12.csv': 'date,amount\n2026-12-01,3\n',
+			'aui.json': JSON.stringify({
+				amount: { format: 'money', label: 'Amount' },
+				files: [
+					{ match: 'orders.json', amount: { hidden: true } },
+					{ match: 'statement-*.csv', amount: { label: 'Paid' } }
+				]
+			}),
+			'statement-2026-12.aui.json': '{ "amount": { "decimals": 0 } }'
+		});
+		const { options: lines } = await optionsOf(
+			path,
+			o({ auiText: '{ "date": { "label": "Day" } }' })
+		);
+		const folderFile = relative(process.cwd(), join(folder.dir, 'aui.json'));
+		expect(lines).toEqual(
+			expect.arrayContaining([
+				{ key: 'amount', option: 'format', value: 'money', from: folderFile },
+				{
+					key: 'amount',
+					option: 'label',
+					value: 'Paid',
+					from: `${folderFile} files[1]`
+				},
+				{
+					key: 'amount',
+					option: 'decimals',
+					value: 0,
+					from: 'statement-2026-12.aui.json'
+				},
+				{ key: 'date', option: 'label', value: 'Day', from: '--options' }
+			])
+		);
+		expect(lines.some((l) => l.option === 'hidden')).toBe(false);
+	});
+});

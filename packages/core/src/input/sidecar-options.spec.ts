@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
-import { documentOptions } from './sidecar-options';
+import { documentOptions, mergedAui } from './sidecar-options';
 
 describe('documentOptions', () => {
 	const aui = '{ "status": { "label": { "en": "Status", "cs": "Stav" } } }';
@@ -72,6 +72,45 @@ describe('documentOptions', () => {
 		});
 	});
 
+	it('says where each option that applies comes from: the file, and the entry that set it', () => {
+		const { sources } = mergedAui(
+			{
+				folders: [
+					{
+						path: 'aui.json',
+						text: JSON.stringify({
+							amount: { format: 'money', label: 'Amount' },
+							files: [
+								{ match: 'other.csv', amount: { hidden: true } },
+								{ match: 'statement-*.csv', amount: { label: 'Paid' } }
+							]
+						})
+					}
+				],
+				dataNames: ['statement-1.csv'],
+				aui: '{ "amount": { "decimals": 0 } }'
+			},
+			'statement-1.aui.json'
+		);
+		expect(sources).toEqual({
+			amount: {
+				format: { kind: 'folder', file: 'aui.json' },
+				label: { kind: 'folder', file: 'aui.json', entry: 1 },
+				decimals: { kind: 'own', file: 'statement-1.aui.json' }
+			}
+		});
+	});
+
+	it('gives no source for an option two folders cancelled', () => {
+		const { sources } = mergedAui({
+			folders: [
+				{ path: 'a/aui.json', text: '{ "id": { "hidden": true } }' },
+				{ path: 'b/aui.json', text: '{ "id": { "hidden": false } }' }
+			]
+		});
+		expect(sources.id).toEqual({});
+	});
+
 	it('leaves out an option two folders set differently, says so in each, and keeps what they agree on', () => {
 		const read = documentOptions({
 			folders: [
@@ -92,7 +131,10 @@ describe('documentOptions', () => {
 			id: { label: 'No.' },
 			by: { hidden: true }
 		});
-		const said = t('aui.errorFoldersDisagree', { pattern: 'at', option: 'hidden' });
+		const said = t('aui.errorFoldersDisagree', {
+			pattern: 'at',
+			option: 'hidden'
+		});
 		expect(read.problems).toEqual([
 			{ name: 'prod/aui.json', error: said },
 			{ name: 'test/aui.json', error: said }

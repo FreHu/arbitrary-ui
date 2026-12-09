@@ -22,6 +22,10 @@ export const HELP = `Usage:
   arbitrary-ui search <data file> <text> [options]
                                    Every key and value matching, as the app's search matches
                                    them, as JSON: each match's path, line and text
+  arbitrary-ui options <data file> [options]
+                                   The options that apply to the data, as JSON: each with its
+                                   key, its value, and the aui file it comes from, with the
+                                   "files" entry when one set it
   arbitrary-ui add-fields <data file> [options]
                                    A copy of the data with the columns its options add as real fields
   arbitrary-ui diff <file> <file> [<name>.aui.json] [options]
@@ -68,6 +72,12 @@ select options:
   --lines                One match a line (JSON Lines), for piping
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options, --data-only  As for export: values the options mask stay masked
+
+options options:
+  -o, --out <file>       Write it there and print its path (default: to stdout)
+  --options <file|-|json>  Options laid over the aui files; each one it sets says --options
+  --data-only            Read the data file alone: no aui file beside it
+  --lang <tag>           The labels' language: en, cs, sk, uk (default: the system's)
 
 search options:
   --words                Match values that hold every word of <text>, in any order

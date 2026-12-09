@@ -395,6 +395,8 @@ export function parseAui(
 
 /** Holds one of an aui file's `files` entries: the file name patterns it matches, and its options. */
 export interface AuiEntry {
+	/** Holds its place in the `files` list as written, which names it in errors and where options come from. */
+	at: number;
 	match: string[];
 	file: AuiFile;
 }
@@ -448,6 +450,7 @@ export function readAui(text: string): ReadAui {
 		}
 		return [
 			{
+				at: index,
 				match: patterns as string[],
 				file: readPatterns(options, errors, `${at} `)
 			}

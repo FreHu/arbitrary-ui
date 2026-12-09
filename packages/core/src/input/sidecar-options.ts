@@ -2,7 +2,6 @@
 // folders' under the data's own, in the reader's language, and what the data's JSON Schema says beneath.
 // What they say wrong comes with them, by file, for every host to show.
 import {
-	auiFor,
 	underEach,
 	inLanguage,
 	mergeAui,
@@ -17,6 +16,7 @@ import { parseJson, stringify } from '../infer/json';
 import { t } from '../i18n/language.svelte';
 import { schemaOptionsOf } from '../infer/schema/schema';
 import type { FolderAui } from './read-beside';
+import { matchesName } from './file-pattern';
 import { FOLDER_AUI, sidecarNames } from './sidecar';
 
 /** Describes a file beside the data that says something wrong, or was left out for it. */
@@ -55,47 +55,112 @@ export interface AuiLayers {
 }
 
 /**
+ * Says where an option that applies comes from: a folder's `aui.json` or the data's own aui file, by the
+ * name the reader knows, and the `files` entry by its place in the list when one set it; or the own aui
+ * files of the files compared.
+ */
+export interface OptionSource {
+	kind: 'folder' | 'own' | 'parts';
+	/** Names the aui file, as problems name it: `aui.json`, `2026/aui.json`, `orders.aui.json`. */
+	file?: string;
+	/** Holds the place in the file's `files` list of the entry that set it. */
+	entry?: number;
+}
+
+/** Holds where each option that applies comes from, by key, then option (mergedAui). */
+export type AuiSources = Record<string, Record<string, OptionSource>>;
+
+/** Holds one layer of options and where it comes from. */
+interface Layer {
+	file: AuiFile;
+	source: OptionSource;
+}
+
+/**
+ * Lists an aui file's layers that apply to data files `names`: its top level, then its matching
+ * entries in the order written, each under every compared file's key when `compared`.
+ */
+function layersOf(
+	read: Pick<ReadAui, 'file' | 'entries'>,
+	source: OptionSource,
+	names: readonly string[],
+	compared: readonly string[] | undefined
+): Layer[] {
+	const layers: Layer[] = [
+		{ file: read.file, source },
+		...(read.entries ?? [])
+			.filter((e) => names.some((n) => matchesName(e.match, n)))
+			.map((e) => ({ file: e.file, source: { ...source, entry: e.at } }))
+	];
+	return compared
+		? layers.map((l) => ({ ...l, file: underEach(l.file, compared) }))
+		: layers;
+}
+
+/** Records, layer by layer, the source of each option a layer sets over those below it. */
+function recordSources(sources: AuiSources, layers: readonly Layer[]) {
+	for (const { file, source } of layers)
+		for (const [pattern, options] of Object.entries(file))
+			for (const option of Object.keys(options))
+				(sources[pattern] ??= {})[option] = source;
+}
+
+/**
  * Merges the aui files that apply to a document into one, the nearest winning: the folders' `aui.json`,
  * the parts' own, then the data's own, each with its entries that match the data's names. Folder files
  * that set one option differently (files compared from two folders) cancel each other. Gives what each
- * says wrong.
+ * says wrong, and where each option that applies comes from.
  */
 export function mergedAui(
 	layers: AuiLayers,
 	/** Names the data's own aui file in what it says wrong. */
 	ownName = 'data.aui.json'
-): { file: AuiFile; problems: FileProblem[] } {
+): { file: AuiFile; problems: FileProblem[]; sources: AuiSources } {
 	const problems: FileProblem[] = [];
+	const sources: AuiSources = {};
 	const names = layers.dataNames ?? [];
 	const folders = (layers.folders ?? []).map((f) => {
 		const read = readAui(f.text);
 		const name = f.path || FOLDER_AUI;
 		problems.push(...auiProblems(name, read));
-		const file = auiFor(read, names);
-		return {
-			name,
-			file: layers.compared ? underEach(file, layers.compared) : file
-		};
+		const own = layersOf(
+			read,
+			{ kind: 'folder', file: name },
+			names,
+			layers.compared
+		);
+		recordSources(sources, own);
+		return { name, file: mergeAui(own.map((l) => l.file)) };
 	});
-	let own: AuiFile = {};
+	const folderFile = agreed(folders, problems, sources);
+	let own: Layer[] = [];
+	const ownSource: OptionSource = { kind: 'own', file: ownName };
 	if (typeof layers.aui === 'string') {
 		const read = readAui(layers.aui);
 		problems.push(...auiProblems(ownName, read));
-		own = auiFor(read, names);
-	} else if (layers.aui) own = auiFor(layers.aui, names);
+		own = layersOf(read, ownSource, names, undefined);
+	} else if (layers.aui)
+		own = layersOf(layers.aui, ownSource, names, undefined);
+	const parts: Layer[] = layers.parts
+		? [{ file: layers.parts, source: { kind: 'parts' } }]
+		: [];
+	recordSources(sources, [...parts, ...own]);
 	return {
-		file: mergeAui([agreed(folders, problems), layers.parts ?? {}, own]),
-		problems
+		file: mergeAui([folderFile, ...[...parts, ...own].map((l) => l.file)]),
+		problems,
+		sources
 	};
 }
 
 /**
  * Lays several folders' aui files together, leaving out each option two of them set differently, and
- * says so in each of those files' problems: no folder wins by the order the files were picked in.
+ * says so in each of those files' problems: no folder wins by the order the files were picked in. An
+ * option left out has no source.
  */
 function agreed(
 	folders: readonly { name: string; file: AuiFile }[],
-	problems: FileProblem[]
+	problems: FileProblem[],
+	sources: AuiSources
 ): AuiFile {
 	if (folders.length < 2) return folders[0]?.file ?? {};
 	const out = mergeAui(folders.map((f) => f.file));
@@ -109,6 +174,7 @@ function agreed(
 			);
 			if (values.size < 2) continue;
 			delete options[option];
+			delete sources[pattern][option];
 			for (const f of setting)
 				problems.push({
 					name: f.name,
@@ -160,9 +226,11 @@ export function documentOptions(layers: DocumentLayers): {
 	auiOptions: AuiOptions;
 	schemaOptions?: AuiOptions;
 	problems: FileProblem[];
+	/** Says where each aui option comes from, by key, then option (mergedAui). */
+	sources: AuiSources;
 } {
 	const names = sidecarNames(layers.names?.data ?? 'data.json');
-	const { file, problems } = mergedAui(
+	const { file, problems, sources } = mergedAui(
 		{
 			...layers,
 			dataNames:
@@ -194,6 +262,7 @@ export function documentOptions(layers: DocumentLayers): {
 			schemaOptionsOf(layers.schema, layers.schemaFiles),
 			layers.fileOptions
 		),
-		problems
+		problems,
+		sources
 	};
 }

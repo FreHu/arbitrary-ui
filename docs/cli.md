@@ -101,6 +101,20 @@ One of:
 
 `arbitrary-ui schema` prints the JSON Schema of an aui file. Read it before writing options. [aui-file.md](aui-file.md) covers what each option does, and [css.md](css.md) the CSS hooks and how themes work.
 
+### Where each option comes from
+
+`arbitrary-ui options <file>` prints the options that apply to the data, as JSON. Each has its key, its value in the language of `--lang`, and `from`: the aui file it comes from.
+
+- `aui.json files[1]` means the folder's `aui.json`, its second entry of the `files` list.
+- `orders.aui.json` means the data file's own.
+- `--options` means the flag, laid over them.
+
+```json
+{ "key": "amount", "option": "label", "value": "Paid", "from": "aui.json files[1]" }
+```
+
+An option the data's own aui file sets wins over the folder's. So check here before editing an option: changing it in the file it doesn't come from changes nothing on the page.
+
 ## Inferring a schema from the data
 
 `arbitrary-ui infer-schema <file>` writes a JSON Schema (draft 2020-12) of a data file. It writes to stdout, or to the file `-o` names. The schema holds:
@@ -427,6 +441,8 @@ It is the app's search.
 - **Export first without options** and look at what the page does on its own. Add options only for what it gets wrong.
 - **Write options to a file** beside your work rather than inline. Shells quote JSON differently.
 - **Treat every `warning:` as a mistake to fix.** An ignored option does nothing on the page.
+- **Changing an option that's already set?** Run `arbitrary-ui options <file>` and edit the file its `from` names. The data's own aui file wins over the folder's `aui.json`.
+- **A recurring export under a new name each time?** Write its view as an entry of the folder's `aui.json`, `"files": [{ "match": "statement-*.csv", ... }]`, not as an aui file per export ([aui-file.md](aui-file.md#options-for-some-files-only)).
 - **Name the person's file in the title** with `--title` or a `heading` option, when the file's name says little.
 - **Need a column the file doesn't have**, such as a line's total or the time between two dates?
   - Try the formula with `arbitrary-ui expr <file> '<formula>'` until it gives the kind and values you expect.

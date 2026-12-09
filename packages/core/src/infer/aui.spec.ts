@@ -548,7 +548,10 @@ describe('readAui: files entries', () => {
 			JSON.stringify({
 				amount: { format: 'money' },
 				$: { heading: 'All' },
-				files: [statement, { match: ['a.json', 'b.json'], 'x[].y': { hidden: true } }]
+				files: [
+					statement,
+					{ match: ['a.json', 'b.json'], 'x[].y': { hidden: true } }
+				]
 			})
 		);
 		expect(read.errors).toEqual([]);
@@ -558,13 +561,18 @@ describe('readAui: files entries', () => {
 		});
 		expect(read.entries).toEqual([
 			{
+				at: 0,
 				match: ['statement-*.csv'],
 				file: {
 					$: { sort: { by: 'date', dir: 'asc' } },
 					category: { label: 'Category' }
 				}
 			},
-			{ match: ['a.json', 'b.json'], file: { 'x[].y': { hidden: true } } }
+			{
+				at: 1,
+				match: ['a.json', 'b.json'],
+				file: { 'x[].y': { hidden: true } }
+			}
 		]);
 	});
 
@@ -602,7 +610,10 @@ describe('readAui: files entries', () => {
 			'{ "files": [{ "match": "a.json", "amount": { "nope": 1 } }] }'
 		);
 		expect(read.errors).toEqual([
-			t('aui.errorUnknownOption', { pattern: 'files[0] amount', option: 'nope' })
+			t('aui.errorUnknownOption', {
+				pattern: 'files[0] amount',
+				option: 'nope'
+			})
 		]);
 	});
 });

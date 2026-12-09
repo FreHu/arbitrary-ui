@@ -16,6 +16,7 @@ import { exportFile, type ExportOptions } from './export-file';
 import { exportWithEmbeds } from './embedded-files';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
+import { optionsOf } from './options-file';
 import { searchFile, selectFile } from './query-file';
 import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -388,6 +389,27 @@ async function selectCommand(args: string[]) {
 	);
 }
 
+/**
+ * Lists the options that apply to a data file, each with the aui file and `files` entry it comes
+ * from: an agent checks here which file to edit.
+ */
+async function optionsCommand(args: string[]) {
+	const { values, positionals } = parse(args, {
+		...SOURCE_FLAGS,
+		lang: { type: 'string' }
+	});
+	const path = oneFile('options', positionals);
+	const language = values.lang ?? systemLanguage();
+	await loadLanguage(language);
+	useLanguage(language);
+	const { options, warnings } = await optionsOf(path, {
+		...readOptions(values),
+		language
+	});
+	warn(warnings);
+	emit(`${stringify({ file: basename(path), options }, 2)}\n`, values.out);
+}
+
 /** Finds every key and value matching, as the app's Find matches them, each with where it is. */
 async function searchCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
@@ -456,6 +478,7 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	page: pageCommand,
 	select: selectCommand,
 	search: searchCommand,
+	options: optionsCommand,
 	'add-fields': addFieldsCommand,
 	diff: diffCommand,
 	schema: async () => void process.stdout.write(auiSchema),
