@@ -1,4 +1,4 @@
-import { isPlainObject, messageOf } from '../infer/guards';
+import { isPlainObject, messageOf, NUMBER } from '../infer/guards';
 import { setOwn } from '../infer/record';
 import { parseJson, stringify } from '../infer/json';
 import { isYamlName, parseYaml } from '../infer/formats/yaml';
@@ -396,6 +396,33 @@ function compareTexts(
 	};
 }
 
+type Row = Record<string, unknown>;
+
+/**
+ * Reads a column that one of two CSV tables holds as numbers as numbers in the other too, cell by
+ * cell. A CSV's types are our guess, made per file: one `tbd` among the amounts, or `2.30` beside
+ * `1.5` (read as versions), keeps that file's whole column as text, and every equal amount would
+ * count as changed from the other file's number. A JSON file's text stays text: its types are the file's.
+ */
+function numbersAlike(a: Row[], b: Row[]) {
+	const keys = new Set([...a, ...b].flatMap((r) => Object.keys(r)));
+	for (const key of keys)
+		for (const [typed, text] of [
+			[a, b],
+			[b, a]
+		]) {
+			const filled = typed.filter(
+				(r) => r[key] !== undefined && r[key] !== null
+			);
+			if (!filled.length || !filled.every((r) => typeof r[key] === 'number'))
+				continue;
+			for (const r of text) {
+				const v = r[key];
+				if (typeof v === 'string' && NUMBER.test(v)) r[key] = Number(v);
+			}
+		}
+}
+
 function combineData(
 	files: InputFile[],
 	inOrder: boolean,
@@ -508,6 +535,8 @@ function combineData(
 		ok.sort((a, b) =>
 			a.name.localeCompare(b.name, undefined, { numeric: true })
 		);
+	if (twoTables && ok.every((f) => readerKindOf(f.name) === 'delimited'))
+		numbersAlike(ok[0].value as Row[], ok[1].value as Row[]);
 	// A base file (`appsettings.json` beside `appsettings.Production.json`) comes first.
 	const isBase = (f: InputFile) =>
 		ok.some((g) => g !== f && stem(g.name).startsWith(`${stem(f.name)}.`));

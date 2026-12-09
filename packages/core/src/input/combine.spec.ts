@@ -149,6 +149,43 @@ describe('combineFiles', () => {
 			keys(['prices.2026-10.json', 'prices.2026-09.json'], '[{ "a": 1 }]')
 		).toEqual(['prices.2026-10', 'prices.2026-09']);
 	});
+	it('two CSV tables read a column as numbers in both when one does: 2.30 beside 1.5 is no version there', () => {
+		const amounts = (old: string, now: string) =>
+			Object.values(
+				JSON.parse(
+					combineFiles([
+						{ name: 'old.csv', text: old },
+						{ name: 'new.csv', text: now }
+					]).text
+				) as Record<string, { amount: unknown }[]>
+			).map((rows) => rows.map((r) => r.amount));
+		expect(
+			amounts('id,amount\nA,1.5\nB,2.25\n', 'id,amount\nA,1.5\nB,2.30\n')
+		).toEqual([
+			[1.5, 2.3],
+			[1.5, 2.25]
+		]);
+		// One word among the amounts keeps that file's column text; its numbers still compare as numbers.
+		expect(
+			amounts('id,amount\nA,1.5\nB,3\n', 'id,amount\nA,1.5\nB,tbd\n')
+		).toEqual([
+			[1.5, 'tbd'],
+			[1.5, 3]
+		]);
+		// Versions in both files stay as written: 1.10 is not 1.1.
+		expect(
+			amounts('id,amount\nA,1.10\nB,2.0\n', 'id,amount\nA,1.10\nB,2.1\n')
+		).toEqual([
+			['1.10', '2.1'],
+			['1.10', '2.0']
+		]);
+		// JSON's text stays text: the file says so.
+		const json = combineFiles([
+			{ name: 'old.json', text: '[{ "id": "A", "amount": 1.5 }]' },
+			{ name: 'new.json', text: '[{ "id": "A", "amount": "1.5" }]' }
+		]).text;
+		expect(json).toContain('"amount": "1.5"');
+	});
 	it('non-JSON files are skipped and reported; arrays get no pivot option', () => {
 		const c = combineFiles([prod, { name: 'notes.txt', text: 'hello' }]);
 		expect(c.skipped.map((s) => s.name)).toEqual(['notes.txt']);

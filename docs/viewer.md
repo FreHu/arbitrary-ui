@@ -191,6 +191,7 @@ When you open several files together, they become one document:
 
 - **Configs and translations** show side by side, one item per key.
 - **Two tables** are compared item by item. What fails only in the first file shows as a chip above the table.
+  - In two CSV files, a column of numbers in one compares by value in the other, however each file writes them (`2.30`, `2.3`), even where a word among them keeps that file's column text.
 - **Two texts**, such as markdown or source code, are compared side by side and line by line.
   - **Changed words** are marked.
   - **Unchanged stretches** fold away, a click from showing.
