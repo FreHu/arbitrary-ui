@@ -17,17 +17,11 @@ import type {
 } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
-import { flushSync, mount } from 'svelte';
-import { oneOf } from '@arbitrary-ui/core/input/storage';
-import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
-import {
-	browserFormat,
-	DisplaySettings
-} from '@arbitrary-ui/viewer/settings.svelte.ts';
+import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { keepFocusAcrossVisits } from './keep-focus';
 import { kept } from './kept';
 import { docShown, filesShown, type Shown } from './message-shown';
-import Toolbar from './Toolbar.svelte';
+import { mountToolbar } from './toolbar';
 import './webview.css';
 import '@arbitrary-ui/shipped/install';
 
@@ -74,9 +68,6 @@ function webMedia(on: boolean): WebMedia {
 	};
 }
 
-/** Holds what the reader picked on the toolbar: every document shows with it. */
-let chosen: Partial<ViewerDoc> = {};
-
 const settings = (m: {
 	language: string;
 	theme: string;
@@ -89,31 +80,11 @@ const settings = (m: {
 	colorScheme: colorScheme(),
 	// The reader installed the extension by its name and opened this from its command.
 	brand: false as const,
-	...chosen
+	...toolbar.chosen
 });
 
 const store = kept((m) => host.postMessage(m));
-const display = new DisplaySettings(store);
-/** Tells whether the file shown is markdown: its page only, whatever view the reader keeps for the others. */
-let markdownShown = false;
-const toolbar = mount(Toolbar, {
-	target: document.body.insertBefore(
-		document.createElement('div'),
-		document.getElementById('app')
-	),
-	props: {
-		view: oneOf(store.load(VIEW_KEY), DOCUMENT_VIEWS, 'preview'),
-		settings: display,
-		kept: store,
-		onchange(changes: Partial<ViewerDoc>) {
-			chosen = { ...chosen, ...changes };
-			viewer?.update(markdownShown ? { ...changes, view: 'preview' } : changes);
-		},
-		onsearch: () => viewer?.search()
-	}
-});
-// Its picks are in before the first document shows.
-flushSync();
+const toolbar = mountToolbar(store, () => viewer);
 
 /** Holds the files the viewer shows, as named in the panel's state. */
 let showing = '';
@@ -123,7 +94,7 @@ let showing = '';
  * reader chose on the last one's page (Show them, a table's sort) stays with it.
  */
 function show(doc: ViewerDoc, of: PanelState) {
-	markdownShown = isMarkdownName(doc.name ?? '');
+	const markdownShown = isMarkdownName(doc.name ?? '');
 	toolbar.showsMarkdown(markdownShown);
 	if (markdownShown) doc = { ...doc, view: 'preview' };
 	// The document's language is VS Code's; the words may fall back to English when it has no catalog.
@@ -219,7 +190,7 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 async function receive(m: ToWebview) {
 	if (m.type === 'kept') {
 		store.replace(m.values);
-		display.load();
+		toolbar.reload();
 		return;
 	}
 	if (m.type === 'linkOpened') {
