@@ -1426,7 +1426,8 @@
 			schemaFiles: shown.schemaRefFiles,
 			language,
 			names: {
-				data: shown.currentName ?? 'data.json',
+				data: shown.dataName ?? 'data.json',
+				aui: shown.auiName,
 				schema: shown.schemaPath
 			},
 			comments: parsed.comments,
@@ -1873,7 +1874,9 @@
 				onreadall={() => inBackground(od.readWhole())}
 				edits={viewEdits}
 				{saveView}
-				auiFiles={auiFilesUsed(fromSidecars.sources)}
+				auiFiles={shown.exampleId
+					? undefined
+					: auiFilesUsed(fromSidecars.sources)}
 				onopenaui={(f) => inBackground(openAui(f))}
 			>
 				{#snippet notices()}

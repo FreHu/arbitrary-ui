@@ -487,6 +487,8 @@ export class ArbitraryUiElement extends HTMLElement {
 		const layers = this.#files?.together.layers;
 		const options = documentOptions({
 			...layers,
+			// A `files` entry matches the document by the name it was given.
+			...(!layers && this.#name ? { names: { data: this.#name } } : {}),
 			aui: layers
 				? { ...layers.aui, file: mergeAui([layers.aui.file, this.#auiFile]) }
 				: { file: this.#auiFile },
