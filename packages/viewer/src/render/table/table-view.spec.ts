@@ -1,7 +1,6 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { describe, expect, it } from 'vitest';
 import { totalTitle } from './table-view';
-import type { ValueText } from '@arbitrary-ui/core/infer/table';
 
 describe('totalTitle', () => {
 	const count = (n: number) => `#${n}`;
@@ -34,7 +33,7 @@ describe('totalTitle', () => {
 			{
 				fn: 'avg',
 				text: '',
-				leftOut: { count: n, values: values as ValueText[], more }
+				leftOut: { count: n, values, more }
 			},
 			'Average',
 			count
