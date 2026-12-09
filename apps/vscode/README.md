@@ -12,6 +12,7 @@ A JSON file opened beside its text:
 
 - **Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview.
   - Find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
+  - From the keyboard: **Ctrl+K A** in the file's editor (**⌘K A** on a Mac). Focus stays in the editor; **Ctrl+K Ctrl+→** goes into the preview, and back to where you were in it.
   - Rename the file, or a folder holding it, in VS Code and the preview follows it.
 - **The preview updates when you save.** Changes you haven't saved yet don't show.
 - **A new file you haven't saved** (Ctrl+N) shows as you type.

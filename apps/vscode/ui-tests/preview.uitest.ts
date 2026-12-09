@@ -80,6 +80,24 @@ describe('the preview of a data file', () => {
 		]
 	});
 
+	test('Ctrl+K A opens the preview, and focus stays in the editor', () =>
+		vs.run('open-by-key', async ({ page, step }) => {
+			await step('open orders.json');
+			await openFile(page, 'orders.json');
+
+			await step('Ctrl+K A');
+			await page.keyboard.press('Control+K');
+			await page.keyboard.press('KeyA');
+			await previewShows(preview(page), 'ORD-202600001');
+
+			await step('the editor keeps the keyboard');
+			assert.ok(
+				await page.evaluate(
+					() => !!document.activeElement?.closest('.monaco-editor')
+				)
+			);
+		}));
+
 	test('the editor title button opens a preview beside the file', () =>
 		vs.run('open-from-editor-title', async ({ page, step }) => {
 			await step('open orders.json');

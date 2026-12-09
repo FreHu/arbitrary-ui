@@ -120,6 +120,14 @@
 				"title": "%command.inferSchema%"
 			}
 		],
+		"keybindings": [
+			{
+				"command": "arbitraryUi.openPreview",
+				"key": "ctrl+k a",
+				"mac": "cmd+k a",
+				"when": "editorTextFocus && resourceFilename =~ /^(?!(.*\\.)?aui\\.json$)(?![a-z]{2,3}(-[a-z0-9]{2,8})*\\.ui\\.(json|ya?ml)$).*\\.(jsonc?|json5|geojson|har|ipynb|ya?ml|toml|csv|tsv|log|jsonl|ndjson|clef|xml|rss|atom|trx|jtl|resx|xlf|xliff|lrc|md|markdown)$/i"
+			}
+		],
 		"customEditors": [
 			{
 				"viewType": "arbitraryUi.file",

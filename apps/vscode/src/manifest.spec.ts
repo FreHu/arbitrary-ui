@@ -35,6 +35,7 @@ const manifest = JSON.parse(read('../package.json')) as {
 		configuration: { properties: Record<string, Setting> };
 		jsonValidation: { fileMatch: string[]; url: string }[];
 		commands: { command: string; title: string }[];
+		keybindings: (MenuItem & { key: string; mac?: string })[];
 		menus: Record<string, MenuItem[]>;
 		customEditors: {
 			viewType: string;
@@ -287,6 +288,17 @@ describe('Open Preview to the Side', () => {
 		expect(
 			names.filter((n) => re.test(n) !== (previewable(n) && !markdown.test(n)))
 		).toEqual([]);
+	});
+
+	// A key takes no room, so markdown gets it too, as in the Explorer.
+	it('opens on Ctrl+K A from an editor on what the preview shows', () => {
+		const [key] = manifest.contributes.keybindings.filter(
+			(k) => k.command === 'arbitraryUi.openPreview'
+		);
+		expect([key.key, key.mac]).toEqual(['ctrl+k a', 'cmd+k a']);
+		expect(key.when).toMatch(/^editorTextFocus && /);
+		const re = pattern(key);
+		expect(names.filter((n) => re.test(n) !== previewable(n))).toEqual([]);
 	});
 });
 
