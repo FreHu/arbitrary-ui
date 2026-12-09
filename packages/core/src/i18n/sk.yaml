@@ -1195,9 +1195,6 @@ aui:
   # different compare rule (the compare option) for the same field, so neither applies. {pattern}
   # is a field name or path.
   errorCompareDisagrees: '"{pattern}".compare: porovnávané súbory pre toto pole nastavujú rôzne pravidlá, a tak neplatí ani jedno. Nastavte jedno v aui súbore otvorenom spolu s nimi alebo v aui.json priečinka.'
-  # In a folder's aui.json, which applies to every file in the folder: its keys are field names.
-  # {pattern} is a path.
-  errorFolderFieldName: '"{pattern}": aui.json priečinka má kľúče podľa názvu poľa, nie podľa cesty.'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Celý aui súbor musí byť objekt s kľúčmi podľa názvu alebo cesty poľa.'
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path

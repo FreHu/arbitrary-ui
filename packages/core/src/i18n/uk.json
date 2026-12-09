@@ -468,7 +468,6 @@
 	"group.chartTitle": "{measure} за {group}",
 	"aui.errorEntryNotObject": "\"{pattern}\": очікується об'єкт.",
 	"aui.errorCompareDisagrees": "\"{pattern}\".compare: файли, що порівнюються, задають для цього поля різні правила, тож жодне не діє. Задайте одне у файлі aui, відкритому разом із ними, або в aui.json теки.",
-	"aui.errorFolderFieldName": "\"{pattern}\": ключі aui.json теки — назви полів, а не шляхи.",
 	"aui.errorNotObject": "Файл aui має бути об'єктом, ключі якого — назви полів або шляхи.",
 	"aui.errorRootOnly": "\"{pattern}\".{option}: лише в \"$\", для всього документа.",
 	"aui.errorSelect": "\"$\".select: це не запит JSONPath: {message} (символ {at}).",

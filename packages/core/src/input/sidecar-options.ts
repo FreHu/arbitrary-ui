@@ -2,6 +2,8 @@
 // folders' under the data's own, in the reader's language, and what the data's JSON Schema says beneath.
 // What they say wrong comes with them, by file, for every host to show.
 import {
+	auiFor,
+	underEach,
 	inLanguage,
 	mergeAui,
 	readAui,
@@ -11,7 +13,8 @@ import {
 } from '../infer/aui';
 import { jsonErrorAt } from '../infer/aui-edit';
 import { messageOf } from '../infer/guards';
-import { parseJson } from '../infer/json';
+import { parseJson, stringify } from '../infer/json';
+import { t } from '../i18n/language.svelte';
 import { schemaOptionsOf } from '../infer/schema/schema';
 import type { FolderAui } from './read-beside';
 import { FOLDER_AUI, sidecarNames } from './sidecar';
@@ -41,15 +44,21 @@ export const auiProblems = (
 export interface AuiLayers {
 	/** Holds the `aui.json` in the data's folder, or in each folder of files opened together. */
 	folders?: readonly FolderAui[];
+	/** Names the data files shown, which the aui files' `files` entries match: one, or each file compared. */
+	dataNames?: readonly string[];
+	/** Holds each compared file's key: a folder's `aui.json` applies to each, its `"$"` and paths under every key. */
+	compared?: readonly string[];
 	/** Holds what the own aui files of the files opened together say, each under its file's key (Combined.parts). */
 	parts?: AuiFile;
 	/** Holds the data's own aui file's text, or the file already read (the web app keeps the last that parsed). */
-	aui?: string | AuiFile;
+	aui?: string | Pick<ReadAui, 'file' | 'entries'>;
 }
 
 /**
- * Merges the aui files that apply to a document into one, the nearest winning: the farthest folder's
- * `aui.json`, nearer folders', the parts' own, then the data's own. Gives what each says wrong.
+ * Merges the aui files that apply to a document into one, the nearest winning: the folders' `aui.json`,
+ * the parts' own, then the data's own, each with its entries that match the data's names. Folder files
+ * that set one option differently (files compared from two folders) cancel each other. Gives what each
+ * says wrong.
  */
 export function mergedAui(
 	layers: AuiLayers,
@@ -57,21 +66,56 @@ export function mergedAui(
 	ownName = 'data.aui.json'
 ): { file: AuiFile; problems: FileProblem[] } {
 	const problems: FileProblem[] = [];
-	const folders = [...(layers.folders ?? [])].reverse().map((f) => {
-		const read = readAui(f.text, 'name');
-		problems.push(...auiProblems(f.path || FOLDER_AUI, read));
-		return read.file;
+	const names = layers.dataNames ?? [];
+	const folders = (layers.folders ?? []).map((f) => {
+		const read = readAui(f.text);
+		const name = f.path || FOLDER_AUI;
+		problems.push(...auiProblems(name, read));
+		const file = auiFor(read, names);
+		return {
+			name,
+			file: layers.compared ? underEach(file, layers.compared) : file
+		};
 	});
 	let own: AuiFile = {};
 	if (typeof layers.aui === 'string') {
 		const read = readAui(layers.aui);
 		problems.push(...auiProblems(ownName, read));
-		own = read.file;
-	} else if (layers.aui) own = layers.aui;
+		own = auiFor(read, names);
+	} else if (layers.aui) own = auiFor(layers.aui, names);
 	return {
-		file: mergeAui([...folders, layers.parts ?? {}, own]),
+		file: mergeAui([agreed(folders, problems), layers.parts ?? {}, own]),
 		problems
 	};
+}
+
+/**
+ * Lays several folders' aui files together, leaving out each option two of them set differently, and
+ * says so in each of those files' problems: no folder wins by the order the files were picked in.
+ */
+function agreed(
+	folders: readonly { name: string; file: AuiFile }[],
+	problems: FileProblem[]
+): AuiFile {
+	if (folders.length < 2) return folders[0]?.file ?? {};
+	const out = mergeAui(folders.map((f) => f.file));
+	for (const [pattern, options] of Object.entries(out))
+		for (const option of Object.keys(options) as (keyof typeof options)[]) {
+			const setting = folders.filter((f) =>
+				Object.hasOwn(f.file[pattern] ?? {}, option)
+			);
+			const values = new Set(
+				setting.map((f) => stringify(f.file[pattern][option]))
+			);
+			if (values.size < 2) continue;
+			delete options[option];
+			for (const f of setting)
+				problems.push({
+					name: f.name,
+					error: t('aui.errorFoldersDisagree', { pattern, option })
+				});
+		}
+	return out;
 }
 
 /**
@@ -118,7 +162,15 @@ export function documentOptions(layers: DocumentLayers): {
 	problems: FileProblem[];
 } {
 	const names = sidecarNames(layers.names?.data ?? 'data.json');
-	const { file, problems } = mergedAui(layers, layers.names?.aui ?? names.aui);
+	const { file, problems } = mergedAui(
+		{
+			...layers,
+			dataNames:
+				layers.dataNames
+				?? (layers.names?.data === undefined ? [] : [layers.names.data])
+		},
+		layers.names?.aui ?? names.aui
+	);
 	const notJson = (name: string, text: string | undefined) => {
 		if (!text?.trim()) return;
 		try {

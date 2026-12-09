@@ -478,10 +478,31 @@ A money column whose items use different currencies can't be summed as it is. `c
 
 A folder's `aui.json` applies to every data file in its folder. Subfolders don't get it: each folder has its own.
 
-- It is keyed by field name only. A path, or `"$"`, in it is reported as an error.
-- It may hold every option, not only labels.
+- It takes the same keys and options as a data file's own aui file, `"$"` and paths included.
 - **The data file's own `orders.aui.json` wins** over the folder's, option by option.
-- **Files opened or dropped together** are compared as one document. Each file's own `.aui.json` applies to its part. The `aui.json` of each file's folder applies too.
+- **Files opened or dropped together** are compared as one document. Each file's own `.aui.json` applies to its part. The `aui.json` of each file's folder applies to the whole comparison. When the files come from two folders whose `aui.json` set one option differently, neither applies, and the page says so.
+
+### Options for some files only
+
+A `files` list gives options to the data files its entries name. Each entry takes the same keys as the aui file, and `match` names the files. This keeps one view for an export that arrives under a new name every month:
+
+```json
+{
+	"amount": { "format": "money", "currency": "EUR" },
+	"files": [
+		{
+			"match": "statement-*.csv",
+			"$": { "sort": { "by": "date", "dir": "desc" }, "chart": "bar" },
+			"category": { "label": "Category" }
+		}
+	]
+}
+```
+
+- **`match`** is a file name or a list of them. `*` stands for any run of characters and `?` for one. Letter case doesn't count. A name has no folder in it: an entry names files in its own aui file's folder.
+- **An entry's options lay over the rest of the file** for the files it matches. When several entries match, the later ones win.
+- **A `files` key holding an object** is a field named `files`, like any other key.
+- A data file's own aui file may hold entries too, though they can only match that file.
 
 ## Labels in other languages
 

@@ -96,7 +96,7 @@ describe('exportFile', () => {
 			'aui.json': '{ "id": { "label": { "sk": "Kód" } } }',
 			'2026/orders.json': '[{ "id": 1, "city": "Brno", "amount": 3 }]',
 			'2026/aui.json':
-				'{ "city": { "label": { "sk": "Mesto" }, "hidden": true }, "amount": { "label": { "sk": "Suma", "en": "Amount" } }, "$.x": { "label": "X" } }',
+				'{ "city": { "label": { "sk": "Mesto" }, "hidden": true }, "amount": { "label": { "sk": "Suma", "en": "Amount" } }, "id": { "nope": 1 } }',
 			'2026/orders.aui.json':
 				'{ "amount": { "label": { "sk": "Suma na úhradu" } } }'
 		});
@@ -104,11 +104,10 @@ describe('exportFile', () => {
 		const { doc, warnings } = await exportFile(path, o({ language: 'sk' }));
 		expect(doc.auiOptions).toEqual({
 			city: { label: 'Mesto', hidden: true },
-			amount: { label: 'Suma na úhradu' }
+			amount: { label: 'Suma na úhradu' },
+			id: {}
 		});
-		expect(warnings).toEqual([
-			expect.stringMatching(/aui\.json: "\$\.x": .*field name/)
-		]);
+		expect(warnings).toEqual([expect.stringMatching(/aui\.json: .*nope/)]);
 		// English is the folder file's: the data's own words Slovak only.
 		const english = await exportFile(path, o({ language: 'en' }));
 		expect(english.doc.auiOptions.amount).toEqual({ label: 'Amount' });

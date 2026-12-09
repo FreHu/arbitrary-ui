@@ -104,7 +104,7 @@
 	/** Holds the picked response's options: the capture's own as its aui file, over the text's comments. */
 	const options = $derived(
 		documentOptions({
-			aui: summary?.auiOptions,
+			aui: summary?.auiOptions && { file: summary.auiOptions },
 			comments: summary?.read.comments,
 			language: settings.language
 		})

@@ -1353,7 +1353,7 @@
 	 */
 	const fromSidecars = $derived(
 		documentOptions({
-			aui: shown.auiRead.file,
+			aui: shown.auiRead,
 			folders: shown.auiAround.folderAui,
 			parts: shown.auiAround.parts,
 			schema: shown.schemaText,

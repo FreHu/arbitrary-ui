@@ -1198,9 +1198,15 @@ aui:
   # different compare rule (the compare option) for the same field, so neither applies. {pattern}
   # is a field name or path.
   errorCompareDisagrees: '"{pattern}".compare: the files compared set different rules for it, so neither applies. Set one in an aui file opened with them, or in a folder''s aui.json.'
-  # In a folder's aui.json, which applies to every file in the folder: its keys are field names.
-  # {pattern} is a path.
-  errorFolderFieldName: '"{pattern}": a folder''s aui.json is keyed by field name, not by path.'
+  # In a folder's aui.json, when files compared come from two folders whose aui.json set the same
+  # option differently for the same field, so neither applies. {pattern} is a field name or path,
+  # {option} an option's name; both stay untranslated.
+  errorFoldersDisagree: '"{pattern}".{option}: the folders of the files compared set it differently, so neither applies. Set it in the files'' own aui files, or in an aui file opened with them.'
+  # An entry of the "files" list, which holds options for the data files its "match" names. {entry}
+  # names the entry by its place, e.g. files[0]. "match" and "*" stay untranslated.
+  errorEntryMatch: '"{entry}".match: name the files it applies to, such as "statement-*.csv", or a list of such names. A name has no folder in it.'
+  # An entry of the "files" list that holds a "files" list of its own. {entry} as above.
+  errorEntryNested: '"{entry}": an entry can''t hold a "files" list of its own, so that one was left out.'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: 'An aui file is an object keyed by field name or path.'
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path

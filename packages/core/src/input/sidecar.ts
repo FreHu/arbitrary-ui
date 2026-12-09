@@ -8,7 +8,7 @@ import { fileStem } from './file-name';
 
 /** Ends the name of an aui file: a data file's own (`orders.aui.json`). */
 export const AUI_SUFFIX = '.aui.json';
-/** Names a folder's aui file: it applies to every data file in that folder, not in its subfolders, keyed by field name. */
+/** Names a folder's aui file: it applies to every data file in that folder, not in its subfolders. */
 export const FOLDER_AUI = 'aui.json';
 /** Matches an aui file, a data file's own or a folder's. */
 export const AUI_FILE = /(?:^|\.)aui\.json$/i;
@@ -99,8 +99,8 @@ export const auiOwner = (name: string, dataNames: readonly string[]) =>
 
 /**
  * Tells whether aui file `name` can be a comparison's own among data files `dataNames`: it belongs to
- * none of them by name. A folder's `aui.json` never can: it is keyed by field name only, while a
- * comparison's rules sit on `"$"` and paths.
+ * none of them by name. A folder's `aui.json` never can: it applies to every file in its folder, so a
+ * comparison's rules written into it would change how the folder's other files open.
  */
 export const canBeComparisonAui = (
 	name: string,

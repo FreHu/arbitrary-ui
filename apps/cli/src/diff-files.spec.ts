@@ -336,7 +336,7 @@ describe('diffFiles', () => {
 		const [a, b, aui] = write({
 			'a.json': '{"id": 1, "at": "x"}',
 			'b.json': '{"id": 2, "at": "y"}',
-			'aui.json': '{ "$": { "heading": "Runs" }, "at": { "compare": false } }'
+			'aui.json': '{ "at": { "compare": false, "nope": 1 } }'
 		});
 		const { text, warnings } = await diffFiles([a, b, aui], {
 			...o,

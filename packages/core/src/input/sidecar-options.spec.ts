@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../i18n/language.svelte';
 import { documentOptions } from './sidecar-options';
 
 describe('documentOptions', () => {
@@ -27,14 +28,10 @@ describe('documentOptions', () => {
 		).toBeUndefined();
 	});
 
-	it('lays the data’s own file over its folders’, the nearest folder over the farther, option by option and culture by culture', () => {
+	it('lays the data’s own file over its folder’s, option by option and culture by culture', () => {
 		const read = documentOptions({
 			aui: '{ "status": { "format": "chip", "label": { "en": "Order status" } } }',
 			folders: [
-				{
-					path: '2026/aui.json',
-					text: '{ "status": { "label": { "sk": "Stav objednávky" } }, "amount": { "currency": "CZK" } }'
-				},
 				{
 					path: 'aui.json',
 					text: '{ "status": { "label": { "sk": "Stav", "en": "Status" }, "hidden": true }, "amount": { "currency": "EUR", "label": { "sk": "Suma" } } }'
@@ -43,17 +40,70 @@ describe('documentOptions', () => {
 			language: 'sk'
 		});
 		expect(read.auiOptions).toEqual({
-			status: { format: 'chip', label: 'Stav objednávky', hidden: true },
-			amount: { currency: 'CZK', label: 'Suma' }
+			status: { format: 'chip', label: 'Stav', hidden: true },
+			amount: { currency: 'EUR', label: 'Suma' }
 		});
 		expect(read.problems).toEqual([]);
+	});
+
+	it('lays the entries that match the data’s name over each file’s top level', () => {
+		const folder = JSON.stringify({
+			amount: { currency: 'EUR' },
+			$: { heading: 'Any file' },
+			files: [
+				{ match: 'statement-*.csv', $: { heading: 'Statement' } },
+				{ match: 'orders.json', amount: { currency: 'CZK' } }
+			]
+		});
+		const options = (data: string) =>
+			documentOptions({
+				aui: '{ "files": [{ "match": "statement-*.csv", "amount": { "label": "Paid" } }] }',
+				folders: [{ path: 'aui.json', text: folder }],
+				language: 'en',
+				names: { data }
+			}).auiOptions;
+		expect(options('statement-2026-12.csv')).toEqual({
+			$: { heading: 'Statement' },
+			amount: { currency: 'EUR', label: 'Paid' }
+		});
+		expect(options('orders.json')).toEqual({
+			$: { heading: 'Any file' },
+			amount: { currency: 'CZK' }
+		});
+	});
+
+	it('leaves out an option two folders set differently, says so in each, and keeps what they agree on', () => {
+		const read = documentOptions({
+			folders: [
+				{
+					path: 'prod/aui.json',
+					text: '{ "at": { "compare": false, "hidden": true }, "id": { "label": "No." } }'
+				},
+				{
+					path: 'test/aui.json',
+					text: '{ "at": { "compare": false, "hidden": false }, "by": { "hidden": true } }'
+				}
+			],
+			dataNames: ['a.json', 'b.json'],
+			language: 'en'
+		});
+		expect(read.auiOptions).toEqual({
+			at: { compare: false },
+			id: { label: 'No.' },
+			by: { hidden: true }
+		});
+		const said = t('aui.errorFoldersDisagree', { pattern: 'at', option: 'hidden' });
+		expect(read.problems).toEqual([
+			{ name: 'prod/aui.json', error: said },
+			{ name: 'test/aui.json', error: said }
+		]);
 	});
 
 	it('names each file beside the data that says something wrong, the rest still read', () => {
 		const read = documentOptions({
 			aui: '{ "status": { "format": "nope" } }',
 			folders: [
-				{ path: 'aui.json', text: '{ "$.id": { "label": "Kód" } }' },
+				{ path: 'aui.json', text: '{ "$.id": { "nope": "Kód" } }' },
 				{ path: '../aui.json', text: '{ broken' }
 			],
 			schema: '{ "type": ',
@@ -62,8 +112,8 @@ describe('documentOptions', () => {
 			names: { data: 'orders.json' }
 		});
 		expect(read.problems.map((p) => p.name)).toEqual([
-			'../aui.json',
 			'aui.json',
+			'../aui.json',
 			'orders.aui.json',
 			'orders.schema.json',
 			'defs/money.json'

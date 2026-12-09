@@ -195,8 +195,10 @@ export interface MessageArgs {
 	'app.viewNotInOptions': never;
 	'aui.errorAddGone': { pattern: string | number };
 	'aui.errorCompareDisagrees': { pattern: string | number };
+	'aui.errorEntryMatch': { entry: string | number };
+	'aui.errorEntryNested': { entry: string | number };
 	'aui.errorEntryNotObject': { pattern: string | number };
-	'aui.errorFolderFieldName': { pattern: string | number };
+	'aui.errorFoldersDisagree': { option: string | number; pattern: string | number };
 	'aui.errorNotObject': never;
 	'aui.errorOrderGone': { pattern: string | number };
 	'aui.errorRootOnly': { option: string | number; pattern: string | number };

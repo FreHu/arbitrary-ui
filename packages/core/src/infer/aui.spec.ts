@@ -15,6 +15,8 @@ import {
 	resolveOptions,
 	sameAui,
 	readAui,
+	auiFor,
+	underEach,
 	mergeAui,
 	inLanguage,
 	writeAui,
@@ -532,16 +534,125 @@ describe('labels and values in an aui file', () => {
 			parseAui('{ "a": { "label": { "PT-br": "Valor" } } }', 'pt-BR')
 		).toMatchObject({ auiOptions: { a: { label: 'Valor' } } });
 	});
-	it('a folder’s file is keyed by field name: a path or "$" among them is reported', () => {
-		const { file, errors } = readAui(
-			'{ "amount": { "label": "Amount" }, "$.orders[].id": { "label": "Id" }, "$": { "view": "table" } }',
-			'name'
+});
+
+describe('readAui: files entries', () => {
+	const statement = {
+		match: 'statement-*.csv',
+		$: { sort: 'date' },
+		category: { label: 'Category' }
+	};
+
+	it('reads a "files" list as entries, each an aui file of its own, "$" and paths included', () => {
+		const read = readAui(
+			JSON.stringify({
+				amount: { format: 'money' },
+				$: { heading: 'All' },
+				files: [statement, { match: ['a.json', 'b.json'], 'x[].y': { hidden: true } }]
+			})
 		);
-		expect(file).toEqual({ amount: { label: 'Amount' } });
-		expect(errors).toEqual([
-			t('aui.errorFolderFieldName', { pattern: '$.orders[].id' }),
-			t('aui.errorFolderFieldName', { pattern: '$' })
+		expect(read.errors).toEqual([]);
+		expect(read.file).toEqual({
+			amount: { format: 'money' },
+			$: { heading: 'All' }
+		});
+		expect(read.entries).toEqual([
+			{
+				match: ['statement-*.csv'],
+				file: {
+					$: { sort: { by: 'date', dir: 'asc' } },
+					category: { label: 'Category' }
+				}
+			},
+			{ match: ['a.json', 'b.json'], file: { 'x[].y': { hidden: true } } }
 		]);
+	});
+
+	it('reads "files" holding an object as a field named files', () => {
+		const read = readAui('{ "files": { "label": "Attachments" } }');
+		expect(read.errors).toEqual([]);
+		expect(read.file).toEqual({ files: { label: 'Attachments' } });
+		expect(read.entries).toBeUndefined();
+	});
+
+	it('leaves out an entry without a usable match, and a "files" list nested in one', () => {
+		const read = readAui(
+			JSON.stringify({
+				files: [
+					{ amount: { hidden: true } },
+					{ match: 'x/*.csv' },
+					{ match: [] },
+					{ ...statement, files: [] },
+					'nope'
+				]
+			})
+		);
+		expect(read.entries?.map((e) => e.match)).toEqual([['statement-*.csv']]);
+		expect(read.errors).toEqual([
+			t('aui.errorEntryMatch', { entry: 'files[0]' }),
+			t('aui.errorEntryMatch', { entry: 'files[1]' }),
+			t('aui.errorEntryMatch', { entry: 'files[2]' }),
+			t('aui.errorEntryNested', { entry: 'files[3]' }),
+			t('aui.errorEntryNotObject', { pattern: 'files[4]' })
+		]);
+	});
+
+	it('names an entry’s mistakes by the entry', () => {
+		const read = readAui(
+			'{ "files": [{ "match": "a.json", "amount": { "nope": 1 } }] }'
+		);
+		expect(read.errors).toEqual([
+			t('aui.errorUnknownOption', { pattern: 'files[0] amount', option: 'nope' })
+		]);
+	});
+});
+
+describe('underEach', () => {
+	it('keeps a field name, and lays "$" and paths under each compared file’s key', () => {
+		expect(
+			underEach(
+				{
+					amount: { label: 'Amount' },
+					$: { pageSize: 10 },
+					'$.orders[].id': { hidden: true }
+				},
+				['a', 'b']
+			)
+		).toEqual({
+			amount: { label: 'Amount' },
+			'$.a': { pageSize: 10 },
+			'$.b': { pageSize: 10 },
+			'$.a.orders[].id': { hidden: true },
+			'$.b.orders[].id': { hidden: true }
+		});
+	});
+});
+
+describe('auiFor', () => {
+	const read = readAui(
+		JSON.stringify({
+			amount: { label: 'Amount', format: 'money' },
+			files: [
+				{ match: 'statement-*.csv', amount: { label: 'Paid' } },
+				{ match: '*.csv', amount: { label: 'Any CSV' }, id: { hidden: true } }
+			]
+		})
+	);
+
+	it('lays the entries that match a name over the top level, the later ones winning', () => {
+		expect(auiFor(read, ['statement-1.csv'])).toEqual({
+			amount: { label: 'Any CSV', format: 'money' },
+			id: { hidden: true }
+		});
+		expect(auiFor(read, ['orders.json'])).toEqual({
+			amount: { label: 'Amount', format: 'money' }
+		});
+	});
+
+	it('applies an entry that matches any of several files compared', () => {
+		expect(auiFor(read, ['orders.json', 'statement-2.csv']).id).toEqual({
+			hidden: true
+		});
 	});
 });
 

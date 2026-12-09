@@ -468,7 +468,6 @@
 	"group.chartTitle": "{measure} podle {group}",
 	"aui.errorEntryNotObject": "\"{pattern}\": očekáván objekt.",
 	"aui.errorCompareDisagrees": "\"{pattern}\".compare: porovnávané soubory pro toto pole nastavují různá pravidla, a tak neplatí žádné. Nastavte jedno v aui souboru otevřeném spolu s nimi nebo v aui.json složky.",
-	"aui.errorFolderFieldName": "\"{pattern}\": aui.json složky má klíče podle názvu pole, ne podle cesty.",
 	"aui.errorNotObject": "Celý aui soubor musí být objekt s klíči podle názvu nebo cesty pole.",
 	"aui.errorRootOnly": "\"{pattern}\".{option}: jen u \"$\", celého dokumentu.",
 	"aui.errorSelect": "\"$\".select: není dotaz JSONPath: {message} (znak {at}).",

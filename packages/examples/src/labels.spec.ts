@@ -21,11 +21,11 @@ describe("the categories' aui files", () => {
 	for (const [path, text] of Object.entries(shared))
 		describe(path, () => {
 			it('parse, keyed by field name', () => {
-				expect(readAui(text, 'name').errors).toEqual([]);
+				expect(readAui(text).errors).toEqual([]);
 			});
 
 			it("word every field in Czech, Slovak and Ukrainian, and in English only where the key's own words fall short", () => {
-				const { file } = readAui(text, 'name');
+				const { file } = readAui(text);
 				const check = (field: string, w: Wording | undefined) => {
 					if (w === undefined) return;
 					expect(typeof w, field).toBe('object');

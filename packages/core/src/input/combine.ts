@@ -27,6 +27,8 @@ import {
 import {
 	canonical,
 	EACH,
+	auiFor,
+	underEach,
 	mergeAui,
 	parsePattern,
 	readAui,
@@ -54,7 +56,7 @@ export interface Combined {
 	/**
 	 * Holds what the own aui files of the files compared say, each under its file's key: a path moves
 	 * under the key, a field name becomes the paths it has in that file. A folder's `aui.json` opened
-	 * with them lies beneath, by field name.
+	 * with them lies beneath, its `"$"` and paths under each file's key.
 	 */
 	parts?: AuiFile;
 	/**
@@ -176,7 +178,11 @@ export function combineFiles(
 		: files.find((f) => f.name === ownName);
 	const parts = alone
 		? { problems: [] }
-		: withFolderAui(files, partsAui(files, sources));
+		: withFolderAui(
+				files,
+				partsAui(files, sources),
+				sources.flatMap((s) => (s.key === undefined ? [] : [s.key]))
+			);
 	return {
 		...c,
 		...(own && {
@@ -191,17 +197,25 @@ export function combineFiles(
 }
 
 /**
- * Lays a folder's `aui.json` opened with the compared files under their parts' own aui files, as the
- * nearest folder's: keyed by field name only, so a path or `"$"` in it is a problem. It is never the
- * comparison's own aui file (comparisonAuiName).
+ * Lays a folder's `aui.json` opened with the compared files under their parts' own aui files, as their
+ * folder's, with its entries that match one of them, its `"$"` and paths under each file's `key`. It is
+ * never the comparison's own aui file (comparisonAuiName).
  */
-function withFolderAui(files: InputFile[], parts: PartsAui): PartsAui {
+function withFolderAui(
+	files: InputFile[],
+	parts: PartsAui,
+	keys: readonly string[]
+): PartsAui {
 	const folder = files.find((f) => isFolderAui(f.name));
 	if (!folder) return parts;
-	const read = readAui(folder.text, 'name');
+	const read = readAui(folder.text);
+	const file = underEach(
+		auiFor(read, files.flatMap((f) => (isAuiFile(f.name) ? [] : [f.name]))),
+		keys
+	);
 	return {
-		file: mergeAui([read.file, parts.file ?? {}]),
-		rules: [...parts.rules, compareRulesOf(folder.name, read.file)],
+		file: mergeAui([file, parts.file ?? {}]),
+		rules: [...parts.rules, compareRulesOf(folder.name, file)],
 		problems: [...parts.problems, ...auiProblems(folder.name, read)]
 	};
 }

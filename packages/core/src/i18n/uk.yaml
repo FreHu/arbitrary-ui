@@ -1201,9 +1201,6 @@ aui:
   # different compare rule (the compare option) for the same field, so neither applies. {pattern}
   # is a field name or path.
   errorCompareDisagrees: '"{pattern}".compare: файли, що порівнюються, задають для цього поля різні правила, тож жодне не діє. Задайте одне у файлі aui, відкритому разом із ними, або в aui.json теки.'
-  # In a folder's aui.json, which applies to every file in the folder: its keys are field names.
-  # {pattern} is a path.
-  errorFolderFieldName: '"{pattern}": ключі aui.json теки — назви полів, а не шляхи.'
   # The whole file must be a JSON object whose keys are field names or paths.
   errorNotObject: "Файл aui має бути об'єктом, ключі якого — назви полів або шляхи."
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path

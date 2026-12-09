@@ -111,7 +111,7 @@ describe('openTogether', () => {
 	});
 
 	it('leaves out a folder’s aui.json the folders already read, so it is said wrong once', () => {
-		const folder = json({ $: { view: 'table' }, total: { label: 'Total' } });
+		const folder = json({ total: { label: 'Total', nope: 1 } });
 		const t = openTogether(
 			[
 				{ ...pair[0], path: 'calls/call.first.json' },
@@ -126,12 +126,12 @@ describe('openTogether', () => {
 		expect(t.sources.map((s) => s.index)).toEqual([0, 2]);
 	});
 
-	it('applies a folder’s aui.json opened with the files from elsewhere as the nearest folder’s, never as the comparison’s', () => {
+	it('applies a folder’s aui.json opened with the files from elsewhere as their folder’s, never as the comparison’s', () => {
 		const t = openTogether([
 			...pair,
 			{
 				name: 'aui.json',
-				text: json({ $: { view: 'table' }, total: { label: 'T' } })
+				text: json({ total: { label: 'T', nope: 1 } })
 			}
 		]);
 		expect(t.auiName).toBeUndefined();
@@ -159,8 +159,28 @@ describe('openTogether', () => {
 		expect(broken.auiInvalid).toBe(true);
 	});
 
+	it('applies a folder’s aui.json to each file compared: its paths under each, its entries that match one', () => {
+		const t = openTogether(pair, {
+			folders: [
+				{
+					path: 'aui.json',
+					text: json({
+						'$.total': { label: 'T' },
+						files: [{ match: 'call.*.json', requestId: { hidden: true } }]
+					})
+				}
+			]
+		});
+		const options = t.optionsIn('en');
+		expect(options['$.first.total']).toEqual({ label: 'T' });
+		expect(options['$.second.total']).toEqual({ label: 'T' });
+		expect(options['$.total']).toBeUndefined();
+		expect(options.requestId).toEqual({ hidden: true });
+		expect(t.problems).toEqual([]);
+	});
+
 	it('says each problem once, though two layers say it', () => {
-		const text = json({ $: { view: 'table' } });
+		const text = json({ total: { nope: 1 } });
 		const t = openTogether([...pair, { name: 'aui.json', text }], {
 			folders: [{ path: 'aui.json', text }]
 		});

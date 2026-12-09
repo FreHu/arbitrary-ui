@@ -484,7 +484,9 @@ export class ArbitraryUiElement extends HTMLElement {
 		const layers = this.#files?.together.layers;
 		const options = documentOptions({
 			...layers,
-			aui: layers ? mergeAui([layers.aui, this.#auiFile]) : this.#auiFile,
+			aui: layers
+				? { ...layers.aui, file: mergeAui([layers.aui.file, this.#auiFile]) }
+				: { file: this.#auiFile },
 			schema: this.#schema,
 			schemaFiles: this.#schemaFiles,
 			language

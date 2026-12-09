@@ -4,9 +4,9 @@
 import {
 	inLanguage,
 	readAui,
-	type AuiFile,
 	type AuiOptions,
-	type Path
+	type Path,
+	type ReadAui
 } from '../infer/aui';
 import {
 	combineFiles,
@@ -68,7 +68,7 @@ export interface Together {
 	/** Names the aui files the comparison's `compare` rules come from, and counts them; unset without any. */
 	rules?: RulesFrom;
 	/** Holds the aui files that apply, as documentOptions takes them: a host that edits the options lays its own text in. */
-	layers: AuiLayers & { aui: AuiFile };
+	layers: Omit<AuiLayers, 'aui'> & { aui: Pick<ReadAui, 'file' | 'entries'> };
 	/** Lists what the aui files say wrong, by file, each once. */
 	problems: FileProblem[];
 	/** Lists the files left out because they couldn't be read as data. */
@@ -104,8 +104,12 @@ export function openTogether(
 	const dataName = files.find((f) => !isAuiFile(f.name))?.name ?? 'data.json';
 	const layers = {
 		...(o.folders?.length && { folders: o.folders }),
+		dataNames: files.flatMap((f) => (isAuiFile(f.name) ? [] : [f.name])),
+		...(sources.some((s) => s.key !== undefined) && {
+			compared: sources.flatMap((s) => (s.key === undefined ? [] : [s.key]))
+		}),
 		...(c.parts && { parts: c.parts }),
-		aui: own.file
+		aui: own
 	};
 	const merged = mergedAui(layers);
 	const problems = dedupe([

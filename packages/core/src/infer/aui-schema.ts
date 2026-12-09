@@ -803,6 +803,40 @@ function optionSchemas(root: boolean): Record<string, object> {
 const ENTRY_DESCRIPTION =
 	'Sets how to show what the key matches, such as a value, a field, a table or its columns.';
 
+/** Builds the schema of the options under one key: the root's, or any other's. */
+const keyOptions = (root: boolean) => ({
+	type: 'object',
+	description: root
+		? `${ENTRY_DESCRIPTION} Here, the whole document.`
+		: ENTRY_DESCRIPTION,
+	additionalProperties: false,
+	properties: optionSchemas(root)
+});
+
+/** Builds the schema of one `files` entry: the keys an aui file takes, and the files it is for. */
+const fileEntry = () => ({
+	type: 'object',
+	description:
+		'Holds options for the data files "match" names, laid over the rest of this aui file. It takes the same keys as the aui file itself.',
+	required: ['match'],
+	properties: {
+		match: {
+			description:
+				'Names the data files in this folder the entry applies to. * stands for any run of characters and ? for one, so "statement-*.csv" matches every month\'s statement. A list matches any of its names. Letter case doesn\'t count.',
+			oneOf: [
+				{ type: 'string', minLength: 1, pattern: '^[^/\\\\]+$' },
+				{
+					type: 'array',
+					minItems: 1,
+					items: { type: 'string', minLength: 1, pattern: '^[^/\\\\]+$' }
+				}
+			]
+		},
+		$: keyOptions(true)
+	},
+	additionalProperties: keyOptions(false)
+});
+
 /**
  * Builds the JSON Schema for the options editor, so it can check options and offer them as you type.
  * Options only the whole document takes (`heading`, `select`) are offered on `"$"` alone. It names
@@ -816,22 +850,26 @@ export const auiSchema = () =>
 			[
 				'A field name, such as "amount", matches that field at any depth.',
 				'A path from the root matches the places it names. For example: "$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, or "$.labels[\'app.kubernetes.io/name\']" for a key with dots.',
-				'"$" alone is the root, the whole document.'
+				'"$" alone is the root, the whole document.',
+				'"files" holding a list gives options to some data files only, each entry to the files its "match" names. Holding an object, it is a field named files.'
 			],
 			'Options you set on the table go on the list\'s own key. That is "$" when the document is the list, or "orders" or "$.orders" for { "orders": [...] }. Options you set on a column go on the field name, such as "amount", or on a path through every item, such as "$.orders[].amount". A path with an index is ignored inside a table. When several keys match, their options merge. Field names come first, then paths, with the most specific last.'
 		),
 		properties: {
-			$: {
-				type: 'object',
-				description: `${ENTRY_DESCRIPTION} Here, the whole document.`,
-				additionalProperties: false,
-				properties: optionSchemas(true)
+			$: keyOptions(true),
+			files: {
+				description:
+					'A list of entries, each with options for some data files only; or, holding an object, the options of a field named files.',
+				oneOf: [
+					{
+						type: 'array',
+						description:
+							'Gives options to some data files only. An entry\'s options lay over the rest of this aui file for the files its "match" names, the later entries winning. A folder\'s aui.json uses it for files that arrive under new names, such as a monthly export.',
+						items: fileEntry()
+					},
+					keyOptions(false)
+				]
 			}
 		},
-		additionalProperties: {
-			type: 'object',
-			description: ENTRY_DESCRIPTION,
-			additionalProperties: false,
-			properties: optionSchemas(false)
-		}
+		additionalProperties: keyOptions(false)
 	});

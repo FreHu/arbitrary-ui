@@ -277,7 +277,9 @@ export class ShownDoc {
 		if (src === this.#auiFrom) return;
 		this.#auiFrom = src;
 		const next = readAui(src);
-		this.auiRead = next.invalid ? { ...next, file: this.auiRead.file } : next;
+		this.auiRead = next.invalid
+			? { ...next, file: this.auiRead.file, entries: this.auiRead.entries }
+			: next;
 	}
 
 	/**

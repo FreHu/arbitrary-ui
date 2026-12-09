@@ -5,6 +5,7 @@ import { jsonErrorAt } from './aui-edit';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { fallbackChain, SOURCE } from '../i18n/index';
 import { Refusal, type Option } from './aui-option';
+import { isNamePattern, matchesName } from '../input/file-pattern';
 import {
 	BASIS_POINT_UNITS,
 	BITRATE_UNITS,
@@ -204,6 +205,24 @@ export function rootPattern(
 	return [...found];
 }
 
+/**
+ * Lays an aui file written for each of several documents over the comparison they make, each under its
+ * key: a field name matches at any depth and stays, `"$"` and paths go under every key.
+ */
+export function underEach(file: AuiFile, keys: readonly string[]): AuiFile {
+	const out: AuiFile = {};
+	for (const [pattern, options] of Object.entries(file)) {
+		if (parsePattern(pattern.trim()) === undefined) {
+			setOwn(out, pattern, options);
+			continue;
+		}
+		for (const key of keys)
+			for (const p of rootPattern(pattern, [key], () => null))
+				setOwn(out, p, options);
+	}
+	return out;
+}
+
 /** Stands for every item of a list as a path segment, `[*]` in an option key. */
 export const EVERY = Symbol('every item');
 export type EverySegment = string | number | typeof EVERY;
@@ -374,9 +393,17 @@ export function parseAui(
 	return { auiOptions: inLanguage(file, language), ...read };
 }
 
+/** Holds one of an aui file's `files` entries: the file name patterns it matches, and its options. */
+export interface AuiEntry {
+	match: string[];
+	file: AuiFile;
+}
+
 /** Holds an aui file as written: each `label` and value's wording in every language it gives. */
 export interface ReadAui {
 	file: AuiFile;
+	/** Holds its `files` entries, each for the data files its patterns match, in the order written. */
+	entries?: AuiEntry[];
 	errors: string[];
 	/** The text isn't JSON at all, so callers can keep the last good options while it's being typed. */
 	invalid?: boolean;
@@ -384,25 +411,73 @@ export interface ReadAui {
 	invalidAt?: number;
 }
 
+/** Names the key that holds an aui file's entries, when its value is a list (a field's options are an object). */
+export const FILES_KEY = 'files';
+
 /**
- * Reads an aui file's text as written, its wording in every language. A folder's `aui.json`
- * (`keys: 'name'`) words every data file below it, so it is keyed by field name: a path is an error.
+ * Reads an aui file's text as written, its wording in every language. A `files` key holding a list is
+ * its entries, each an aui file of its own for the data files its `match` names; holding an object, it
+ * is a field named `files`, as any other key.
  */
-export function readAui(
-	text: string,
-	keys: 'pattern' | 'name' = 'pattern'
-): ReadAui {
+export function readAui(text: string): ReadAui {
 	const read = objectIn(text);
 	if (!('object' in read)) return { file: {}, ...read };
-	const raw = read.object;
-
-	const file: AuiFile = {};
+	const { [FILES_KEY]: listed, ...raw } = read.object;
 	const errors: string[] = [];
-	for (const [pattern, h] of Object.entries(raw)) {
-		if (keys === 'name' && parsePattern(pattern) !== undefined) {
-			errors.push(t('aui.errorFolderFieldName', { pattern }));
-			continue;
+	if (!Array.isArray(listed)) {
+		if (listed !== undefined) raw[FILES_KEY] = listed;
+		return { file: readPatterns(raw, errors), errors };
+	}
+	const entries = listed.flatMap((e: unknown, index): AuiEntry[] => {
+		const at = `${FILES_KEY}[${index}]`;
+		if (!isPlainObject(e)) {
+			errors.push(t('aui.errorEntryNotObject', { pattern: at }));
+			return [];
 		}
+		const { match, [FILES_KEY]: nested, ...options } = e;
+		if (nested !== undefined)
+			errors.push(t('aui.errorEntryNested', { entry: at }));
+		const patterns = typeof match === 'string' ? [match] : match;
+		if (
+			!Array.isArray(patterns)
+			|| !patterns.length
+			|| !patterns.every((p) => typeof p === 'string' && isNamePattern(p))
+		) {
+			errors.push(t('aui.errorEntryMatch', { entry: at }));
+			return [];
+		}
+		return [
+			{
+				match: patterns as string[],
+				file: readPatterns(options, errors, `${at} `)
+			}
+		];
+	});
+	return { file: readPatterns(raw, errors), entries, errors };
+}
+
+/**
+ * Lays an aui file's entries that match one of `names` over its top level, in the order written: the
+ * options it holds for those data files.
+ */
+export function auiFor(read: Pick<ReadAui, 'file' | 'entries'>, names: readonly string[]): AuiFile {
+	const matching = (read.entries ?? []).filter((e) =>
+		names.some((n) => matchesName(e.match, n))
+	);
+	return matching.length
+		? mergeAui([read.file, ...matching.map((e) => e.file)])
+		: read.file;
+}
+
+/** Reads an aui file's keys and their options; what it says wrong goes into `errors`, each key after `at`. */
+function readPatterns(
+	raw: Record<string, unknown>,
+	errors: string[],
+	at = ''
+): AuiFile {
+	const file: AuiFile = {};
+	for (const [key, h] of Object.entries(raw)) {
+		const pattern = `${at}${key}`;
 		if (!isPlainObject(h)) {
 			errors.push(t('aui.errorEntryNotObject', { pattern }));
 			continue;
@@ -423,7 +498,7 @@ export function readAui(
 				continue;
 			}
 			const option: Option<unknown> = OPTIONS[name];
-			if (option.root && pattern !== '$') {
+			if (option.root && key !== '$') {
 				errors.push(t('aui.errorRootOnly', { pattern, option: name }));
 				continue;
 			}
@@ -440,9 +515,9 @@ export function readAui(
 			// The option's reader gives what WrittenOptions holds under its name: both come from OPTIONS.
 			else (fieldOptions as Record<OptionName, unknown>)[name] = value;
 		}
-		setOwn(file, pattern, fieldOptions);
+		setOwn(file, key, fieldOptions);
 	}
-	return { file, errors };
+	return file;
 }
 
 /** Stands, among a wording's cultures, for the text a file gave every language at once. */

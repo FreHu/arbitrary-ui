@@ -62,11 +62,7 @@ describe("the examples' globs", () => {
 			{ query: '?raw', import: 'default', eager: true }
 		);
 		expect(Object.keys(files).length).toBeGreaterThan(0);
-		for (const [path, text] of Object.entries(files)) {
-			const folder = isFolderAui(baseName(path)) && path.split('/').length <= 3;
-			expect(readAui(text, folder ? 'name' : 'pattern').errors, path).toEqual(
-				[]
-			);
-		}
+		for (const [path, text] of Object.entries(files))
+			expect(readAui(text).errors, path).toEqual([]);
 	});
 });
