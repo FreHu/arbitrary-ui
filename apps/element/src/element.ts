@@ -15,7 +15,10 @@ import {
 	openTogether,
 	type Together
 } from '@arbitrary-ui/core/input/open-together';
-import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import {
+	auiFilesUsed,
+	documentOptions
+} from '@arbitrary-ui/core/input/sidecar-options';
 import {
 	brandUnder,
 	siteAllowed,
@@ -497,6 +500,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			name: this.#files ? undefined : this.#name,
 			document: `${this.#opens} ${this.#name ?? ''}`,
 			auiOptions: options.auiOptions,
+			auiFiles: auiFilesUsed(options.sources),
 			...(this.#schema && {
 				schema: this.#schema,
 				schemaFiles: this.#schemaFiles,

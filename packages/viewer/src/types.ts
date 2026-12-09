@@ -1,6 +1,7 @@
 import type { Catalog } from '@arbitrary-ui/core/i18n/index';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
@@ -11,6 +12,8 @@ import type { DocumentView } from './render/views';
 /** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
 	auiOptions: AuiOptions;
+	/** Lists the aui files options come from, each with how many it sets (auiFilesUsed): named when more than one. */
+	auiFiles?: readonly AuiFileUsed[];
 	/** Holds the aui file a comparison's rules come from, and how many it holds. */
 	rulesFrom?: RulesFrom;
 	/** Holds what the document's JSON Schema says, under `options`. */

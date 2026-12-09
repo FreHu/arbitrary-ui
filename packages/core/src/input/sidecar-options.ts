@@ -70,6 +70,36 @@ export interface OptionSource {
 /** Holds where each option that applies comes from, by key, then option (mergedAui). */
 export type AuiSources = Record<string, Record<string, OptionSource>>;
 
+/** Holds an aui file whose options apply, and how many of them do. */
+export interface AuiFileUsed {
+	/** Names the file as problems name it: `aui.json`, `orders.aui.json`. */
+	file: string;
+	/** Counts the options it sets that apply, its `files` entries' included. */
+	options: number;
+}
+
+/**
+ * Lists the aui files options come from (`sources`), each once with how many it sets: the folders'
+ * first, then the data's own. The compared files' own aui files are each their part's, so none is
+ * named here.
+ */
+export function auiFilesUsed(sources: AuiSources): AuiFileUsed[] {
+	const counts = new Map<
+		string,
+		{ kind: OptionSource['kind']; options: number }
+	>();
+	for (const options of Object.values(sources))
+		for (const { kind, file } of Object.values(options)) {
+			if (file === undefined) continue;
+			const seen = counts.get(file) ?? { kind, options: 0 };
+			seen.options++;
+			counts.set(file, seen);
+		}
+	return [...counts]
+		.sort(([, a], [, b]) => Number(a.kind === 'own') - Number(b.kind === 'own'))
+		.map(([file, { options }]) => ({ file, options }));
+}
+
 /** Holds one layer of options and where it comes from. */
 interface Layer {
 	file: AuiFile;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
-import { documentOptions, mergedAui } from './sidecar-options';
+import { auiFilesUsed, documentOptions, mergedAui } from './sidecar-options';
 
 describe('documentOptions', () => {
 	const aui = '{ "status": { "label": { "en": "Status", "cs": "Stav" } } }';
@@ -99,6 +99,30 @@ describe('documentOptions', () => {
 				decimals: { kind: 'own', file: 'statement-1.aui.json' }
 			}
 		});
+	});
+
+	it('lists the aui files options come from, each once with how many it sets, the folders’ first', () => {
+		const { sources } = mergedAui(
+			{
+				folders: [
+					{
+						path: 'aui.json',
+						text: JSON.stringify({
+							amount: { format: 'money' },
+							files: [{ match: '*.csv', amount: { label: 'Paid' } }]
+						})
+					}
+				],
+				dataNames: ['statement.csv'],
+				aui: '{ "date": { "label": "Day" }, "amount": { "decimals": 0 } }'
+			},
+			'statement.aui.json'
+		);
+		expect(auiFilesUsed(sources)).toEqual([
+			{ file: 'aui.json', options: 2 },
+			{ file: 'statement.aui.json', options: 2 }
+		]);
+		expect(auiFilesUsed({})).toEqual([]);
 	});
 
 	it('gives no source for an option two folders cancelled', () => {

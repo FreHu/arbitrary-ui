@@ -480,6 +480,7 @@ A folder's `aui.json` applies to every data file in its folder. Subfolders don't
 
 - It takes the same keys and options as a data file's own aui file, `"$"` and paths included.
 - **The data file's own `orders.aui.json` wins** over the folder's, option by option.
+- **When options come from more than one aui file**, a note above the document names each, with how many of its options apply. `arbitrary-ui options` lists which file each option comes from ([cli.md](cli.md#where-each-option-comes-from)).
 - **Files opened or dropped together** are compared as one document. Each file's own `.aui.json` applies to its part. The `aui.json` of each file's folder applies to the whole comparison. When the files come from two folders whose `aui.json` set one option differently, neither applies, and the page says so.
 
 ### Options for some files only

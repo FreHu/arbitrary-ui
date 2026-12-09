@@ -154,6 +154,7 @@
 	onreadall={doc.readWhole}
 	{edits}
 	{saveView}
+	auiFiles={doc.auiFiles}
 />
 <DocumentBody
 	{read}

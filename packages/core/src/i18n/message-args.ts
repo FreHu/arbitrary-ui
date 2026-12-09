@@ -16,6 +16,8 @@ export interface MessageArgs {
 	'aggregate.range': never;
 	'aggregate.stdev': never;
 	'aggregate.sum': never;
+	'app.auiFileUsed': { count: number; file: string | number; n: string | number };
+	'app.auiFilesUsed': { files: string | number };
 	'app.auiIntro': never;
 	'app.auiIntroTitle': never;
 	'app.auiTabTitle': never;

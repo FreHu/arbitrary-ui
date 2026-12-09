@@ -41,6 +41,30 @@ describe('the document layer', () => {
 		expect(document.querySelector('[role=alert]')).toBeNull();
 	});
 
+	it('names the aui files options come from when more than one does, each with how many it sets', async () => {
+		const props = $state({
+			doc: doc(ORDERS, {
+				name: 'orders.json',
+				auiFiles: [
+					{ file: 'aui.json', options: 12 },
+					{ file: 'orders.aui.json', options: 1 }
+				]
+			})
+		});
+		await render(Viewer, props);
+		await expect
+			.element(page.getByRole('status').filter({ hasText: 'Options from' }))
+			.toHaveTextContent(
+				'Options from aui.json (12 options) and orders.aui.json (1 option).'
+			);
+
+		props.doc = doc(ORDERS, {
+			name: 'orders.json',
+			auiFiles: [{ file: 'orders.aui.json', options: 3 }]
+		});
+		await expect.poll(() => document.querySelector('.au-aui-files')).toBeNull();
+	});
+
 	it('keeps why the text doesn’t read off paper', async () => {
 		await render(Viewer, { doc: doc('{"a": ', { name: 'broken.json' }) });
 		await expect

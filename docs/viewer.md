@@ -13,6 +13,8 @@ JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, an
 
 A file that other tools break on still opens, with a warning that names the line. A key written twice shows its last value, marked. A file too complex to read shows as its text and says why. A file that can't be read as its format, such as a damaged workbook or a truncated video, opens as its name, size and format and what is wrong with it. So does an Office or OpenDocument file no reader here takes, such as an `.xls` workbook or a `.docx`: it says it isn't read, rather than showing its bytes as text.
 
+When options come from more than one aui file, such as a folder's `aui.json` and the data's own, a note above the document names each file ([aui-file.md](aui-file.md#options-for-a-whole-folder)).
+
 ## Markdown
 
 - **A code block in a data format** shows as that data.

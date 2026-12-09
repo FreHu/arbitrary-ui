@@ -6,7 +6,10 @@ import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { skipped } from '@arbitrary-ui/core/input/settle';
-import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import {
+	auiFilesUsed,
+	documentOptions
+} from '@arbitrary-ui/core/input/sidecar-options';
 import { fileTypeOf, type DocumentPart } from '@arbitrary-ui/core/plugins';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { DocMessage, FilesMessage, ToHost } from '../protocol';
@@ -102,10 +105,11 @@ export async function docShown(m: DocMessage, whole = false): Promise<Shown> {
 			sourceOf: () => undefined
 		};
 	}
-	const { problems, ...fromSidecars } = docOptions(m);
+	const { problems, sources, ...fromSidecars } = docOptions(m);
 	return {
 		doc: {
 			...fromSidecars,
+			auiFiles: auiFilesUsed(sources),
 			fileOptions: opened.auiOptions,
 			auiInvalid: !!readAui(m.auiText ?? '').invalid,
 			schema: m.schema,
@@ -141,6 +145,7 @@ export function filesShown(m: FilesMessage): Shown {
 			savesView: m.savesView ?? false,
 			auiInvalid: together.auiInvalid,
 			auiName: m.auiName,
+			auiFiles: auiFilesUsed(together.optionSources),
 			...(together.rules && { rulesFrom: together.rules })
 		},
 		replies: [

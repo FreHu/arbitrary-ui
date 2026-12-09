@@ -27,6 +27,8 @@
 	"aggregate.q1": "Q1",
 	"aggregate.q3": "Q3",
 	"app.framing": "JSON {framing}",
+	"app.auiFilesUsed": "Options from {files}.",
+	"app.auiFileUsed": "{file} ({count, plural, one {{n} option} other {{n} options}})",
 	"app.noDocument": "Nothing to show: the text is empty.",
 	"app.openedWithMore": "{first} and {count, plural, one {{n} more file} other {{n} more files}}",
 	"app.home": "Home",

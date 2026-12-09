@@ -4,6 +4,8 @@
 	import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
+	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
+	import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 	import CsvWarnings from '../render/CsvWarnings.svelte';
 	import MarkdownAsText from '../render/markdown/MarkdownAsText.svelte';
 	import TooComplex from '../render/TooComplex.svelte';
@@ -27,6 +29,7 @@
 		onreadall,
 		edits,
 		saveView,
+		auiFiles,
 		notices
 	}: {
 		read: DocumentRead;
@@ -43,6 +46,8 @@
 		edits?: ViewEdits;
 		/** Keeps what the reader changed in the view; unset, the host can't. */
 		saveView?: SaveView;
+		/** Lists the aui files options come from: named above the document when more than one does. */
+		auiFiles?: readonly AuiFileUsed[];
 		/** Renders the host's own strips, under the document's and above Save view. */
 		notices?: Snippet;
 	} = $props();
@@ -82,6 +87,26 @@
 		role="status"
 	>
 		{t('app.framing', { framing: read.framing })}
+	</p>
+{/if}
+{#if auiFiles && auiFiles.length > 1}
+	<p
+		class="au-aui-files banner note screen-only"
+		role="status"
+	>
+		{t('app.auiFilesUsed', {
+			files: formatList(
+				locale,
+				'conjunction',
+				auiFiles.map((f) =>
+					t('app.auiFileUsed', {
+						file: f.file,
+						n: formatCount(f.options, locale),
+						count: f.options
+					})
+				)
+			)
+		})}
 	</p>
 {/if}
 {@render notices?.()}

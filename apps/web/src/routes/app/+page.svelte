@@ -95,7 +95,10 @@
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-	import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
+	import {
+		auiFilesUsed,
+		documentOptions
+	} from '@arbitrary-ui/core/input/sidecar-options';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -1815,6 +1818,7 @@
 				onreadall={() => inBackground(od.readWhole())}
 				edits={viewEdits}
 				{saveView}
+				auiFiles={auiFilesUsed(fromSidecars.sources)}
 			>
 				{#snippet notices()}
 					{#if linkWait.waiting}

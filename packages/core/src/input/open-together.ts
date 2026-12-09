@@ -23,6 +23,7 @@ import {
 	auiProblems,
 	mergedAui,
 	type AuiLayers,
+	type AuiSources,
 	type FileProblem
 } from './sidecar-options';
 
@@ -69,6 +70,8 @@ export interface Together {
 	rules?: RulesFrom;
 	/** Holds the aui files that apply, as documentOptions takes them: a host that edits the options lays its own text in. */
 	layers: Omit<AuiLayers, 'aui'> & { aui: Pick<ReadAui, 'file' | 'entries'> };
+	/** Says where each option that applies comes from (mergedAui). */
+	optionSources: AuiSources;
 	/** Lists what the aui files say wrong, by file, each once. */
 	problems: FileProblem[];
 	/** Lists the files left out because they couldn't be read as data. */
@@ -132,6 +135,7 @@ export function openTogether(
 		auiInvalid: !!own.invalid,
 		...(rules && { rules }),
 		layers,
+		optionSources: merged.sources,
 		problems,
 		skipped: c.skipped,
 		sources,
