@@ -1,5 +1,71 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- To reduce confusion about where things are defined, a folder's `aui.json` now applies to its own folder only, not to subfolders in any depth.
+- An aui file can hold a `files` list. Each entry sets options for the data files its `match` names (`orders-*.csv`), so an export that arrives under a new name every month keeps its view.
+- When options come from more than one aui file, a note above the data names each file. Clicking a name opens that file, and Save view writes an option back to the file it came from.
+- Comparisons now apply the compare rules in each compared file's own aui file, as long as the files agree. The note above the comparison names every aui file the rules come from.
+- Improved numeric column comparisons - one "tbd" among the amounts no longer marks every CSV row as changed.
+- Find now matches the text as typed, like Ctrl+F does in other apps. A new switch in the search bar finds every word anywhere instead, which is how Find worked before.
+- New keyboard keys: ? lists every key, the ones for where you are first. Shift+F10 opens a cell's menu. Alt+Enter jumps from a value to its text. Each chart's figures can be focused with arrow keys.
+- Tables take arrow keys and Shift+arrows for cells without turning on selection mode, and Tab passes a table or a grid of tiles in one step.
+- Cards fit as many side by side as the width allows (used to be one per line).
+- Max page size consolidated to a max of 100 (500 was possible to set in settings, pager had 100). For one long scroll, use `"pager": "none"`.
+- Money written as `{ amount, currency }` shows as money, totals, charts and groups like any amount, with one figure per currency when they mix.
+- A grouped table's footer totals now come from the items: two currencies are no longer added into one sum, and a median is no longer a median of the group medians.
+- Damaged files (a workbook, video, song or Parquet file) open and say why, instead of disappearing. Old `.xls`, `.ods` and `.xlsb` files say they can't be read and suggest saving as XLSX or CSV.
+- Non-standard workbooks now show as a grid, trying anything else is just not reliable in general. A simple sheet (essentially the equivalent of a csv) still opens as a table with its header and rows, like the csv would.
+- CSV: Excel's `sep=;` first line sets the delimiter, `#` comment lines before the header are skipped, `1, "x,y"` keeps its quoted comma, and a stray quote that swallows rows is now flagged.
+- An amount like `1643.90` beside `1643.9` stays money (it used to be read as a version). The Version format still turns a column into versions, which compare and sort differently (1.10 as a version is not the same as 1.1).
+- Parquet: images and sounds stored as bytes show as images and sounds, label numbers show as their class names, and byte columns show as hex throughout.
+- A ratio shows as written: a compression ratio of 0.8 no longer shows as "80%".
+- Columns named 2025, 2026 keep their place in the header instead of jumping to the front.
+- JMeter `.jtl` files open as CSV or XML, and its `timeStamp` reads as a date.
+- Key headings: `opus 5.5` no longer shows as "Opus 5 5", and `rows.0.1` doesn't turn into a decimal.
+- A chart's "Other" slice and the "Other" in a column's value strip say which values they hold.
+- A footer total's tooltip names the values it leaves out ("n/a" and "TBD").
+- Formula errors say what was needed, what was found and where: "startsWith needs text, but “notice” is a list".
+- Grouping, opening a column's menu and opening the Formulas row are several times faster on big tables.
+- A file that is just one table fills the page edge to edge, without a frame around it.
+- Copying a chart as an image offers a PNG download where the clipboard refuses it.
+- A link that fails to open says why.
+- Only English is downloaded up front; other languages load when you pick them, so the first load is smaller.
+- Fixes: `->` in data no longer shows as an arrow ligature, cut text no longer breaks an emoji, tooltips wrap long values, shortened paths keep the file name, chart row names no longer run into their bars, and placeholder text is easier to read.
+- The column menu's Column settings… is now a Settings button in its Column row.
+
+### Web app
+
+- New layout: one page (preview or structure) with a rail of icons beside it. The rail opens Files, the editor, the outline or the preview as a panel, docked beside the page or below it. Alt+1–4 open and close them.
+- Settings moved to the bottom of the rail, and the settings page is more compact.
+- F6 steps between the page, the panel and the status bar search, and Tab follows the order the panes show in.
+- Files: opening a folder from the keyboard keeps focus in the list, the toolbar fits one line, and the list fills the panel.
+- Example library reorganized.
+- An `aui.json` picked along with data files now applies to them.
+- The installed app is offered for Parquet, Excel and `.lrc` files in your system's Open with.
+- Links in the Files listing open their file, and a link to an example shows its folder in Files.
+
+### VS Code
+
+- Ctrl+K A (Cmd+K A) opens the preview from the editor.
+- The preview keeps your place when you come back to it from another editor or the Command Palette.
+- The warning about a broken aui or schema file has an Open button that lands on the error.
+
+### Browser extension
+
+- A captured response that doesn't parse shows as its text, and JSON cut off partway shows as data, marked as cut off.
+
+### Command line
+
+- New `arbitrary-ui options` lists each option that applies and the aui file it comes from.
+- Every command takes `--help`.
+- `report` and `expr` on a markdown file cover each table, data block and embedded file.
+- `diff` treats the first file as the old one, as its help says.
+- `--root` is gone: a folder's `aui.json` applies to its own folder only.
+- `search` matches the text as typed; `--words` finds every word anywhere, as it did before.
+
 ## [0.6.0] - 2026-12-07
 
 ### Everywhere
