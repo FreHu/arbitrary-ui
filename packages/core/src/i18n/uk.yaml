@@ -35,13 +35,14 @@ common:
   # Its tooltip; 'this part' is what it shows.
   maximizeTitle: 'Розгорнути цю частину (Shift+F11)'
 
-  # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
   # Menu item or button: opens every collapsed item, branch or group.
   expandAll: 'Розгорнути все'
   # Menu item or button: closes every expanded item, branch or group.
   collapseAll: 'Згорнути все'
   # Context-menu item: copies the path of the selected item or file.
   copyPath: 'Копіювати шлях'
+
+# Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
   average: 'Середнє'
   # Calculation name in a menu: the number of different values in each group, not counting repeats.

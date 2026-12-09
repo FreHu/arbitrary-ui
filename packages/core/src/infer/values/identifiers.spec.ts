@@ -106,18 +106,16 @@ describe('version tags (ETags)', () => {
 			expect(formatValue(key, strong)).toEqual({
 				kind: 'plain',
 				text: strong,
-				title: expect.stringMatching(/^Version tag/)
+				title: expect.stringMatching(/^ETag/)
 			});
 		expect(formatValue('etag', weak)).toMatchObject({
 			kind: 'plain',
 			text: weak,
-			title: expect.stringMatching(/^Weak version tag/)
+			title: expect.stringMatching(/^Weak ETag/)
 		});
 	});
 	it('a weak one under any key, as written in a HAR header', () => {
-		expect(formatValue('value', 'W/"abc123"').title).toMatch(
-			/^Weak version tag/
-		);
+		expect(formatValue('value', 'W/"abc123"').title).toMatch(/^Weak ETag/);
 		expect(formatValue('value', strong).kind).not.toBe('plain');
 	});
 	it('a number is a version, not a quantity; unquoted hex is not cut like a hash', () => {

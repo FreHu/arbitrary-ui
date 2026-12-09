@@ -35,13 +35,14 @@ common:
   # Its tooltip; 'this part' is what it shows.
   maximizeTitle: 'Maximalizovať túto časť (Shift+F11)'
 
-  # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
   # Menu item or button: opens every collapsed item, branch or group.
   expandAll: 'Rozbaliť všetko'
   # Menu item or button: closes every expanded item, branch or group.
   collapseAll: 'Zbaliť všetko'
   # Context-menu item: copies the path of the selected item or file.
   copyPath: 'Kopírovať cestu'
+
+# Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
   average: 'Priemer'
   # Calculation name in a menu: the number of different values in each group, not counting repeats.

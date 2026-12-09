@@ -39,13 +39,14 @@ common:
   # Its tooltip; 'this part' is what it shows.
   maximizeTitle: 'Maximize this part (Shift+F11)'
 
-  # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
   # Menu item or button: opens every collapsed item, branch or group.
   expandAll: 'Expand all'
   # Menu item or button: closes every expanded item, branch or group.
   collapseAll: 'Collapse all'
   # Context-menu item: copies the path of the selected item or file.
   copyPath: 'Copy path'
+
+# Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
   average: 'Average'
   # Calculation name in a menu: the number of different values in each group, not counting repeats.
