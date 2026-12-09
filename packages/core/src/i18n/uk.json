@@ -529,7 +529,7 @@
 	"menu.formatAuto": "Автоматично",
 	"menu.formatAutoKind": "Автоматично: {kind}",
 	"menu.formatKindInUnit": "{kind} ({unit}, за назвою)",
-	"menu.formatName": "{format, select,\n  text {Текст}\n  plain {Як записано}\n  number {Число}\n  money {Гроші}\n  percent {Відсотки}\n  bytes {Байти}\n  duration {Тривалість}\n  date {Дата}\n  chip {Категорія}\n  link {Посилання}\n  image {Зображення}\n  email {Ел. пошта}\n  color {Колір}\n  boolean {Так чи ні}\n  json {JSON}\n  markdown {Markdown}\n  code {Код}\n  other {{format}}}",
+	"menu.formatName": "{format, select,\n  text {Текст}\n  plain {Як записано}\n  number {Число}\n  money {Гроші}\n  percent {Відсотки}\n  bytes {Байти}\n  duration {Тривалість}\n  date {Дата}\n  chip {Категорія}\n  link {Посилання}\n  image {Зображення}\n  email {Ел. пошта}\n  color {Колір}\n  boolean {Так чи ні}\n  json {JSON}\n  markdown {Markdown}\n  code {Код}\n  version {Версія}\n  other {{format}}}",
 	"menu.language": "Мова",
 	"menu.languageGuess": "Вгадати",
 	"menu.number": "Число",

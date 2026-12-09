@@ -15,6 +15,7 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 ## CSV
 
 - **Numbers and dates are recognized**, but ZIP codes, IDs and other codes stay exactly as written.
+- **Versions stay as written** in a column whose header ends in `version`, `ver`, `revision`, `rev` or `code`, so `1.10` is not `1.1`. Any other column of numbers reads as numbers, however many decimals each cell writes. `"format": "version"` in the aui file, or **Format** › **Version** in the column's settings, keeps another column, such as `release`, as versions.
 - **Details written before the table**, as bank statements write the account and its balances, show as fields above it.
 - **Excel's `sep=;` line** sets the delimiter, and `#` comment lines before the header are skipped. A `#` line as wide as the header is the header.
 - **An empty cell is a missing value**, and so are words exporters write for one (`NULL`, `NA`, `\N`, `N/A`) among numbers, dates or true and false.

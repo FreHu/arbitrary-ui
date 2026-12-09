@@ -172,10 +172,20 @@ describe('combineFiles', () => {
 			[1.5, 'tbd'],
 			[1.5, 3]
 		]);
-		// Versions in both files stay as written: 1.10 is not 1.1.
-		expect(
-			amounts('id,amount\nA,1.10\nB,2.0\n', 'id,amount\nA,1.10\nB,2.1\n')
-		).toEqual([
+		// A column an aui file among them reads as versions stays as written in both: 1.10 is not 1.1.
+		const releases = Object.values(
+			JSON.parse(
+				combineFiles([
+					{ name: 'old.csv', text: 'id,release\nA,1.10\nB,2.0\n' },
+					{ name: 'new.csv', text: 'id,release\nA,1.10\nB,2.1\n' },
+					{
+						name: 'releases.aui.json',
+						text: '{ "release": { "format": "version" } }'
+					}
+				]).text
+			) as Record<string, { release: unknown }[]>
+		).map((rows) => rows.map((r) => r.release));
+		expect(releases).toEqual([
 			['1.10', '2.1'],
 			['1.10', '2.0']
 		]);

@@ -85,6 +85,7 @@
 		fieldNamesOf,
 		parseAui,
 		sameAui,
+		versionColumns,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
 	import {
@@ -831,6 +832,8 @@
 		text: '',
 		name: undefined
 	};
+	/** Holds the columns the last read took as versions (versionColumns). */
+	let readVersions: string[] = [];
 	/** Reads `src` as the document; a long markdown text checked first reads the editor's text by then. */
 	function parse(src: string) {
 		readOf = { doc: shown, text: src, name: shown.dataName };
@@ -839,11 +842,22 @@
 				text: src,
 				name: shown.dataName,
 				fromBytes: shown.fromBytes,
-				options: { missing: display.missing }
+				options: {
+					missing: display.missing,
+					versions: readVersions
+				}
 			},
 			() => parse(shown.text)
 		);
 	}
+	// The columns the aui file reads as versions change what a CSV's cells read as: read the text
+	// again when that list changes, not on every edit of the aui file.
+	$effect(() => {
+		const versions = versionColumns(shownOptions);
+		if (versions.join('\n') === readVersions.join('\n')) return;
+		readVersions = versions;
+		untrack(() => parse(shown.text));
+	});
 	// The reader's words for a missing value change what a table's cells read as: read the text again
 	// when they change, not when the page starts (it has just read it).
 	let readWith = display.missingText;

@@ -101,7 +101,11 @@ export function openTogether(
 			? []
 			: [{ ...f, index }]
 	);
-	const c = combineFiles(kept, { inOrder: o.inOrder, keyed: o.keyed });
+	const c = combineFiles(kept, {
+		inOrder: o.inOrder,
+		keyed: o.keyed,
+		folderAui: o.folders?.map((f) => f.text)
+	});
 	const sources = c.sources.map((s) => ({ ...s, index: kept[s.index].index }));
 	const own = readAui(c.auiText ?? '');
 	const dataName = files.find((f) => !isAuiFile(f.name))?.name ?? 'data.json';

@@ -758,6 +758,9 @@ function formatAs(
 			return { kind: 'text', text: raw };
 		case 'plain':
 			return { kind: 'plain', text: raw };
+		// As written: a CSV column under this format is read as its text (versionColumns).
+		case 'version':
+			return { kind: 'plain', text: raw };
 		case 'code':
 			// The language the options name, as said; else one it knows (CSS, SQL…) as a block, and
 			// anything else, a shell command or an expression, as it is in the code font.

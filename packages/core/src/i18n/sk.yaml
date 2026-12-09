@@ -1342,6 +1342,7 @@ menu:
       json {JSON}
       markdown {Markdown}
       code {Kód}
+      version {Verzia}
       other {{format}}}
   language: 'Jazyk'
   languageGuess: 'Odhadnúť'

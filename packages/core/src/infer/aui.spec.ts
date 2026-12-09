@@ -21,11 +21,27 @@ import {
 	inLanguage,
 	writeAui,
 	rangeFromText,
-	unitsLike
+	unitsLike,
+	versionColumns
 } from './aui';
 import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
 import { EN_UTC } from './infer-testing';
 import { formatValue } from './values';
+
+describe('versionColumns', () => {
+	it('names the columns formatted as versions: by name, or a path by its last field, once each', () => {
+		expect(
+			versionColumns({
+				release: { format: 'version' },
+				'$[].sdk': { format: 'version' },
+				'$.builds[].sdk': { format: 'version' },
+				amount: { format: 'money' },
+				$: { format: 'version' },
+				title: { hidden: true }
+			})
+		).toEqual(['release', 'sdk']);
+	});
+});
 
 describe('sameAui', () => {
 	it('reads the texts: nothing and an empty object, keys in another order, spacing', () => {

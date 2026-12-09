@@ -718,6 +718,11 @@ export interface ReadOptions {
 	 * an empty one (MISSING_WORDS). A column of text keeps them as written.
 	 */
 	missing?: readonly string[];
+	/**
+	 * Names the columns read as versions, beside those a header names (namesWrittenAsIs): kept as
+	 * written, so `1.10` is not `1.1`. The aui file's `"format": "version"` (versionColumns).
+	 */
+	versions?: readonly string[];
 }
 
 /**
@@ -744,7 +749,8 @@ export function typedRows(
 		separators = LIST_SEPARATORS,
 		emptyText,
 		quoted,
-		missing = MISSING_WORDS
+		missing = MISSING_WORDS,
+		versions = []
 	}: TypingOptions = {}
 ): TypedRows {
 	const names = headerNames(head);
@@ -759,7 +765,7 @@ export function typedRows(
 			i,
 			delimiter,
 			lists,
-			namesWrittenAsIs(names[i]),
+			namesWrittenAsIs(names[i]) || versions.includes(names[i]),
 			words,
 			quoted && ((r) => quoted(r, i))
 		);
@@ -945,29 +951,6 @@ export function namesWrittenAsIs(header: string): boolean {
 	return WRITTEN_AS_IS.has(keyWords(header).at(-1) ?? '');
 }
 
-/**
- * Decides whether the cells are numbers with a trailing zero after two or more decimals, and not all with the same count of
- * decimals: `1.10`, `2.0`, `3.00` are versions, whatever the header says. A writer that pads
- * prices pads them all alike (`12.50`, `3.00`).
- */
-function versionsByValue(filled: string[]): boolean {
-	let decimals: number | undefined;
-	let varies = false;
-	let trailingZero = false;
-	for (const c of filled) {
-		// `1,234.50` beside `12,345,678` is a spreadsheet's amounts, not versions.
-		if (!NUMBER.test(c)) return false;
-		const point = c.indexOf('.');
-		const n = point < 0 ? 0 : c.length - point - 1;
-		// Not `12.0`: Python and pandas write every whole float that way, beside `13.5`.
-		if (n > 1 && c.endsWith('0')) trailingZero = true;
-		if (decimals === undefined) decimals = n;
-		else if (n !== decimals) varies = true;
-		if (trailingZero && varies) return true;
-	}
-	return false;
-}
-
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d{1,300}$/;
 
 /** Reads each filled cell of `trimmed` with `f`, in place; blanks stay missing. */
@@ -989,7 +972,7 @@ function typedColumn(
 	delimiter: string,
 	asWritten: boolean
 ): unknown[] | undefined {
-	if (!asWritten && !versionsByValue(filled)) {
+	if (!asWritten) {
 		const numbers = readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
 		if (numbers) return numbers;
 		// A comma decimal only where commas don't separate the fields.

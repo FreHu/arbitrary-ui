@@ -127,7 +127,7 @@ export interface DocumentInput {
 	 */
 	document?: string;
 	fromBytes?: FromBytes;
-	/** Says how a table's cells read (a CSV's words for a missing value). */
+	/** Says how a table's cells read (a CSV's words for a missing value, its columns of versions). */
 	options?: ReadOptions;
 }
 
@@ -136,7 +136,8 @@ const sameRead = (a: DocumentInput, b: DocumentInput) =>
 	&& a.name === b.name
 	&& a.fromBytes?.text === b.fromBytes?.text
 	&& a.fromBytes?.value === b.fromBytes?.value
-	&& a.options?.missing?.join('\n') === b.options?.missing?.join('\n');
+	&& a.options?.missing?.join('\n') === b.options?.missing?.join('\n')
+	&& a.options?.versions?.join('\n') === b.options?.versions?.join('\n');
 
 /**
  * Reads a document's text again each time it changes and keeps what it showed: the same text read

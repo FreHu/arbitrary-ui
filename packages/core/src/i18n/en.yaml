@@ -1370,6 +1370,7 @@ menu:
       json {JSON}
       markdown {Markdown}
       code {Code}
+      version {Version}
       other {{format}}}
   language: 'Language'
   languageGuess: 'Guess'

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
-	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { versionColumns, type Path } from '@arbitrary-ui/core/infer/aui';
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
@@ -63,7 +63,10 @@
 				doc.value === undefined
 					? undefined
 					: { text: doc.text, value: doc.value },
-			options: { missing: doc.missing }
+			options: {
+				missing: doc.missing,
+				versions: versionColumns(doc.auiOptions)
+			}
 		})
 	);
 	// The document is never mutated, and deep proxies made walking 100k rows ~100x slower: none here.

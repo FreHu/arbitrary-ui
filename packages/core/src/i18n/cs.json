@@ -529,7 +529,7 @@
 	"menu.formatAuto": "Automaticky",
 	"menu.formatAutoKind": "Automaticky: {kind}",
 	"menu.formatKindInUnit": "{kind} ({unit}, podle názvu)",
-	"menu.formatName": "{format, select,\n  text {Text}\n  plain {Jak je zapsáno}\n  number {Číslo}\n  money {Peníze}\n  percent {Procenta}\n  bytes {Bajty}\n  duration {Doba trvání}\n  date {Datum}\n  chip {Kategorie}\n  link {Odkaz}\n  image {Obrázek}\n  email {E-mail}\n  color {Barva}\n  boolean {Ano nebo ne}\n  json {JSON}\n  markdown {Markdown}\n  code {Kód}\n  other {{format}}}",
+	"menu.formatName": "{format, select,\n  text {Text}\n  plain {Jak je zapsáno}\n  number {Číslo}\n  money {Peníze}\n  percent {Procenta}\n  bytes {Bajty}\n  duration {Doba trvání}\n  date {Datum}\n  chip {Kategorie}\n  link {Odkaz}\n  image {Obrázek}\n  email {E-mail}\n  color {Barva}\n  boolean {Ano nebo ne}\n  json {JSON}\n  markdown {Markdown}\n  code {Kód}\n  version {Verze}\n  other {{format}}}",
 	"menu.language": "Jazyk",
 	"menu.languageGuess": "Odhadnout",
 	"menu.number": "Číslo",

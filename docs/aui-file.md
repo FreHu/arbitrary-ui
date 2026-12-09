@@ -161,6 +161,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`
   - `chip`, `boolean`, `link`, `image`, `email`, `color`, `json`, `markdown`
   - `code`: as written, in the code font, such as a shell command or an expression. CSS, HTML, XML and SQL show as a block, laid out.
+  - `version`: as written, so a CSV's `1.10` stays `1.10` and compares that way ([reading-formats.md](reading-formats.md#csv))
   - `audio`: a sound the value links to or carries, with a player
 
   How a number reads under some formats:

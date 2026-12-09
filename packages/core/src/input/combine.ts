@@ -30,9 +30,11 @@ import {
 	auiFor,
 	underEach,
 	mergeAui,
+	parseAui,
 	parsePattern,
 	readAui,
 	rootPattern,
+	versionColumns,
 	type AuiFile,
 	type AuiOptions
 } from '../infer/aui';
@@ -130,7 +132,10 @@ function isTextType(name: string) {
 }
 
 /** Parses a file into a value; `converted` marks one that isn't JSON, so it is written into a combined document as JSON rather than as is. */
-function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
+function parseFile(
+	f: InputFile,
+	versions: readonly string[] = []
+): { value: unknown; converted?: boolean } {
 	const kind = readerKindOf(f.name);
 	if (kind === 'markdown') throw new Error(t('wire.markdownAlone'));
 	if (isTextType(f.name)) return { value: f.text, converted: true };
@@ -138,7 +143,10 @@ function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
 		case 'yaml':
 			return { value: parseYaml(f.text), converted: true };
 		case 'delimited':
-			return { value: parseDelimited(f.text).rows, converted: true };
+			return {
+				value: parseDelimited(f.text, { versions }).rows,
+				converted: true
+			};
 		case 'xml':
 			return { value: parseXml(f.text).value, converted: true };
 		case 'log':
@@ -163,13 +171,28 @@ export function combineFiles(
 	files: InputFile[],
 	{
 		inOrder = false,
-		keyed = false
-	}: { inOrder?: boolean; keyed?: boolean } = {}
+		keyed = false,
+		folderAui = []
+	}: {
+		inOrder?: boolean;
+		keyed?: boolean;
+		/** Holds the texts of the files' folders' `aui.json`, whose `version` columns apply too. */
+		folderAui?: readonly string[];
+	} = {}
 ): Combined {
 	const data = files.flatMap((f, index) =>
 		isAuiFile(f.name) ? [] : [{ ...f, index }]
 	);
-	const c = combineData(data, inOrder, keyed);
+	// Columns any aui file among them reads as versions stay as written in every CSV.
+	const versions = [
+		...new Set(
+			[
+				...files.filter((f) => isAuiFile(f.name)).map((f) => f.text),
+				...folderAui
+			].flatMap((text) => versionColumns(parseAui(text).auiOptions))
+		)
+	];
+	const c = combineData(data, inOrder, keyed, versions);
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
 	const alone = sources.length === 1 && sources[0].key === undefined;
 	const ownName = comparisonAuiName(files.map((f) => f.name));
@@ -426,7 +449,8 @@ function numbersAlike(a: Row[], b: Row[]) {
 function combineData(
 	files: InputFile[],
 	inOrder: boolean,
-	keyed: boolean
+	keyed: boolean,
+	versions: readonly string[]
 ): Omit<Combined, 'parts' | 'problems'> {
 	// A lone CSV goes in as it is and the page parses it once, as a table or, when it doesn't read
 	// as one, as its text with why: a full parse here only to check it doubled the wait on a large file.
@@ -463,7 +487,7 @@ function combineData(
 		try {
 			ok.push({
 				...f,
-				...parseFile(f),
+				...parseFile(f, versions),
 				index
 			});
 		} catch (e) {

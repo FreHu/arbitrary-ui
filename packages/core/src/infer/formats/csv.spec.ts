@@ -69,15 +69,19 @@ describe('parseDelimited', () => {
 			}
 		]);
 	});
-	it('versions stay as written whatever the header: trailing zeros, and decimals that vary', () => {
-		const { rows } = parseDelimited(
-			'Datasheet,price,weight,reading\n1.10,12.50,1.5,12.0\n2.0,3.00,2,13.5\n1.2,7.10,0.25,14.25\n'
-		);
-		expect(rows.map((r) => r.Datasheet)).toEqual(['1.10', '2.0', '1.2']);
-		// Padded alike, not padded at all, or floats as pandas writes them: numbers.
+	it('numbers read as numbers however their decimals vary; versions by their header or the version option alone', () => {
+		const text =
+			'Datasheet,amount,price,reading\n1.10,1643.90,12.50,12.0\n2.0,1643.9,3.00,13.5\n1.2,12,7.10,14.25\n';
+		const { rows } = parseDelimited(text);
+		// Trailing zeros beside numbers without them, as a hand-kept sheet writes amounts: still numbers.
+		expect(rows.map((r) => r.Datasheet)).toEqual([1.1, 2, 1.2]);
+		expect(rows.map((r) => r.amount)).toEqual([1643.9, 1643.9, 12]);
 		expect(rows.map((r) => r.price)).toEqual([12.5, 3, 7.1]);
-		expect(rows.map((r) => r.weight)).toEqual([1.5, 2, 0.25]);
 		expect(rows.map((r) => r.reading)).toEqual([12, 13.5, 14.25]);
+		// Formatted as versions in the aui file, the column stays as written.
+		const named = parseDelimited(text, { versions: ['Datasheet'] }).rows;
+		expect(named.map((r) => r.Datasheet)).toEqual(['1.10', '2.0', '1.2']);
+		expect(named.map((r) => r.amount)).toEqual([1643.9, 1643.9, 12]);
 	});
 	it('a column named for a code or a revision keeps its digits: 7412.20 is a customs code', () => {
 		const { rows } = parseDelimited(

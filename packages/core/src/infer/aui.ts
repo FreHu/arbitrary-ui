@@ -314,6 +314,21 @@ export function matchingKeys(auiOptions: AuiOptions, path: Path): string[] {
 	});
 }
 
+/**
+ * Lists the columns `"format": "version"` reads as versions (the CSV reader's `versions`), sorted, so
+ * hosts read the text again only when the list changes. A path names its last field.
+ */
+export function versionColumns(auiOptions: AuiOptions): string[] {
+	const names = new Set<string>();
+	for (const [pattern, o] of Object.entries(auiOptions)) {
+		if (o.format !== 'version') continue;
+		const segments = parsePattern(pattern);
+		const last = segments ? segments.at(-1) : pattern.trim();
+		if (last && last !== '*') names.add(last);
+	}
+	return [...names].sort();
+}
+
 export interface ParsedAui {
 	auiOptions: AuiOptions;
 	errors: string[];

@@ -543,7 +543,7 @@
 	"menu.formatAuto": "Auto",
 	"menu.formatAutoKind": "Auto: {kind}",
 	"menu.formatKindInUnit": "{kind} in {unit}, from its name",
-	"menu.formatName": "{format, select,\n  text {Text}\n  plain {As written}\n  number {Number}\n  money {Money}\n  percent {Percent}\n  bytes {Bytes}\n  duration {Duration}\n  date {Date}\n  chip {Category}\n  link {Link}\n  image {Image}\n  email {Email}\n  color {Color}\n  boolean {Yes or no}\n  json {JSON}\n  markdown {Markdown}\n  code {Code}\n  other {{format}}}",
+	"menu.formatName": "{format, select,\n  text {Text}\n  plain {As written}\n  number {Number}\n  money {Money}\n  percent {Percent}\n  bytes {Bytes}\n  duration {Duration}\n  date {Date}\n  chip {Category}\n  link {Link}\n  image {Image}\n  email {Email}\n  color {Color}\n  boolean {Yes or no}\n  json {JSON}\n  markdown {Markdown}\n  code {Code}\n  version {Version}\n  other {{format}}}",
 	"menu.language": "Language",
 	"menu.languageGuess": "Guess",
 	"menu.number": "Number",

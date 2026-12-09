@@ -1348,6 +1348,7 @@ menu:
       json {JSON}
       markdown {Markdown}
       code {Код}
+      version {Версія}
       other {{format}}}
   language: 'Мова'
   languageGuess: 'Вгадати'
