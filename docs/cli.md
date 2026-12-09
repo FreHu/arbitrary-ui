@@ -232,15 +232,13 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
   - Each data file's own `.aui.json` beside it applies to its part.
   - `--data-only` reads neither those nor the folders' `aui.json`.
 - **Folders' `aui.json`.** The `aui.json` in each file's folder applies to both files.
-- **Which comes first.**
-  - Two lists of items are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
-  - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
+- **Which comes first.** The first file given is the old side, the second the new one, whatever their names. The app orders files by name instead, since a picker's order means nothing.
 - **Masks.** A field with a `mask` option is compared and written masked, as the app shows the comparison. So two values that mask alike count as the same.
   - Two markdown files are masked where the app masks them: front matter, tables and code blocks of data. A mask reaches them by name or by path (`$.blocks.sales[].email`).
   - Each masked value is written over its place in the text, and the texts are then compared. A value with no exact place, such as in TOML front matter, masks its whole line.
   - Any other text is masked whole by a mask on `$`.
   - `--data-only` gives the difference as written, since it skips the aui files beside the data and the folders' `aui.json`.
-- **Two texts**, such as markdown files, notes or source code, compare as text. The output is their difference line by line, as `git diff` writes it, the earlier name first. `--format` doesn't change it.
+- **Two texts**, such as markdown files, notes or source code, compare as text. The output is their difference line by line, as `git diff` writes it, the first file given first. `--format` doesn't change it.
 - **Two images, or two sounds,** compare what the app shows under them: format, size, colors, when each was taken, an animation's frames. The field naming each one's own file is left out, since it always differs.
 - **Two objects** are compared key by key. Lists of objects match by their id field (`id`, `key`, `name`…) or by the rules' `by`, wherever they sit.
 - **Two lists of rows**, such as two CSV exports, match rows by their key column. That is the rules' `by` when it names one. A column only one side has is mentioned once in the list, and the patch adds or removes it on every row.

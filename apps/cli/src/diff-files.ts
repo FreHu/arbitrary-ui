@@ -37,9 +37,9 @@ export interface DiffOptions {
 }
 
 /**
- * Finds the differences between the two data files among `paths`, from the first to the second (in
- * the order the app puts them: by name for two lists of rows, else as given). An aui file among the
- * paths is the comparison's; each data file's own beside it applies to its part.
+ * Finds the differences between the two data files among `paths`, from the first given to the second,
+ * whatever their names. An aui file among the paths is the comparison's; each data file's own beside
+ * it applies to its part.
  */
 export async function diffFiles(
 	paths: string[],
@@ -66,7 +66,7 @@ export async function diffFiles(
 			if (text !== undefined) files.push({ name, text });
 		}
 	// Files of one kind that open as a list together (images: a gallery) are compared here.
-	const c = openTogether(files, { folders, keyed: true });
+	const c = openTogether(files, { folders, keyed: true, inOrder: true });
 	warnings.push(...c.skipped.map((s) => `${s.name}: ${s.error}`));
 	if (c.sources.length !== 2)
 		throw new Error(

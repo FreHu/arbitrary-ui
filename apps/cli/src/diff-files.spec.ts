@@ -107,16 +107,17 @@ describe('diffFiles', () => {
 		expect(some.length).toBe(all.length - 2);
 	});
 
-	it('two markdown files: their difference line by line, as git diff writes it, in the order of their names', async () => {
+	it('two markdown files: their difference line by line, as git diff writes it, in the order given', async () => {
+		// The first given sorts last by name.
 		const paths = write({
-			'plan.final.md': '# Plan\n\nPack on Thursday.\n',
-			'plan.draft.md': '# Plan\n\nPack on Friday.\n'
+			'plan.draft.md': '# Plan\n\nPack on Friday.\n',
+			'final.md': '# Plan\n\nPack on Thursday.\n'
 		});
 		expect((await diffFiles(paths, { ...o, format: 'markdown' })).text).toBe(
 			[
 				'===================================================================',
 				'--- plan.draft.md',
-				'+++ plan.final.md',
+				'+++ final.md',
 				'@@ -1,3 +1,3 @@',
 				' # Plan',
 				' ',
@@ -265,14 +266,35 @@ describe('diffFiles', () => {
 		});
 	});
 
-	it('two CSV exports: rows by their key, in the order of their names', async () => {
+	it('two CSV exports: rows by their key, from the first given to the second, whatever their names', async () => {
 		const paths = write({
-			'prices.2026-10.csv': 'sku,price\nA,1\nB,3\n',
-			'prices.2026-09.csv': 'sku,price\nA,1\nB,2\n'
+			'x-old.csv': 'sku,price\nA,1\nB,2\n',
+			'a-new.csv': 'sku,price\nA,1\nB,3\n'
 		});
 		expect((await diffFiles(paths, { ...o, format: 'markdown' })).text).toBe(
-			changeText('prices.2026-09', 'prices.2026-10', 'sku B.price', '2', '3')
+			changeText('x-old', 'a-new', 'sku B.price', '2', '3')
 		);
+		const patch = await diffFiles(paths, { ...o, format: 'patch' });
+		expect(JSON.parse(patch.text)).toEqual([
+			{ op: 'replace', path: '/1/price', value: 3 }
+		]);
+	});
+
+	it('two CSV exports: a number counts by its value, however many decimals either file writes', async () => {
+		// `2.30` beside `1.5` alone reads as a version; beside the other file's numbers, as a number.
+		const paths = write({
+			'old.csv': 'id,amount\nA,1.5\nB,406.624\nC,1643.9\n',
+			'new.csv': 'id,amount\nA,1.5\nB,406.62\nC,1643.90\n'
+		});
+		expect((await diffFiles(paths, { ...o, format: 'markdown' })).text).toBe(
+			changeText('old', 'new', 'id B.amount', '406.624', '406.62')
+		);
+		const within = await diffFiles(paths, {
+			...o,
+			format: 'markdown',
+			auiText: '{ "amount": { "compare": { "tolerance": 0.01 } } }'
+		});
+		expect(within.text).not.toContain('amount');
 	});
 
 	it('reads files in their own encoding, as export does: UTF-16 CSV compares by its columns', async () => {
