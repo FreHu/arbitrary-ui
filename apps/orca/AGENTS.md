@@ -1,0 +1,22 @@
+# apps/orca
+
+Orca plugin: a sandboxed custom editor (`sandboxed-ui`) that shows a text data file with the viewer. [docs/orca.md](../../docs/orca.md) says what it does for the reader, [docs/development.md](../../docs/development.md#orca-plugin) how to build, load and screenshot it.
+
+## Where things are
+
+- `src/main.ts`: the editor page. Takes Orca's document, theme, locale and editor font; keeps the toolbar's picks in the plugin's storage.
+- `src/orca.css`: Orca's colors and font under the `--vscode-*` names the shared stylesheet reads.
+- `orca-plugin.json`: the source manifest. Its one editor lists `pages`; `src/plugin-files.ts` expands it at build time into one editor and one HTML page per type.
+- From `apps/vscode/src/webview/`, shared with the VS Code preview: `toolbar.ts`, `kept.ts`, `message-shown.ts`, `webview.css`. A change there shows in both hosts.
+
+## Rules here
+
+- **The page names the file's type, not Orca.** Orca gives a text editor no name and no `fileType`. A type the viewer reads by name (markdown, YAML, TOML, CSV, XML, a plugin's text file) needs its own entry in `pages`.
+- **Text documents only.** Orca 1.4.299 never shows an editor with `"contentKind": "bytes"`, its own template included. Media, workbooks and Parquet wait for that to work.
+- **Nothing beside the file.** The frame gets no path: no `readBeside`, no aui file, no embeds. `openLink` answers `noFolder`.
+- **New access needs a new approval** in Orca: a capability, or a new file type. Say so when adding one.
+
+## Testing
+
+- `plugin-files.spec.ts` (node, `--project orca`): Orca's limits on editors and suffixes, and each page naming a suffix of its editor.
+- The rendering is the viewer's specs' job. To see the editor in Orca: `orca plugin shot local.arbitrary-ui --editor <file>` after `orca plugin open`. The shot fails with "not on screen" when Orca shows the file in its own editor instead.

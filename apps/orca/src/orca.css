@@ -1,0 +1,12 @@
+/* Orca's colors and editor fonts under the names the VS Code preview's stylesheet reads: it lays
+   out the same toolbar and page here. main.ts sets the editor's font and size on the root from
+   Orca's typography, as it changes. */
+:root {
+	--vscode-editor-background: var(--orca-background, Canvas);
+	color: var(--orca-foreground, CanvasText);
+	background: var(--orca-background, Canvas);
+}
+
+body {
+	margin: 0;
+}

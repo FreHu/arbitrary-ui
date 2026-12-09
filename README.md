@@ -12,6 +12,7 @@ Every part shows the data the same way ([the viewer](docs/viewer.md)). Each one 
 | ------------------------ | ------------------------------------------------------------- | ------------------------------------------------------ |
 | **Web app**              | Open files and folders, export a page to send. Works offline. | [docs/web-app.md](docs/web-app.md)                     |
 | **VS Code extension**    | A preview beside the editor.                                  | [apps/vscode/README.md](apps/vscode/README.md)         |
+| **Orca plugin**          | A data file in an Orca editor tab.                            | [docs/orca.md](docs/orca.md)                           |
 | **Browser extension**    | The data a website loads, shown as the app shows a file.      | [docs/browser-extension.md](docs/browser-extension.md) |
 | **Command line**         | The same, for scripts and agents.                             | [docs/cli.md](docs/cli.md)                             |
 | **`<arbitrary-ui>` tag** | The view in your own web page.                                | [docs/embedding.md](docs/embedding.md)                 |

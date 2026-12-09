@@ -1,0 +1,41 @@
+{
+	"manifestVersion": 2,
+	"id": "arbitrary-ui",
+	"name": "Arbitrary UI",
+	"version": "0.6.0",
+	"description": "Shows data files as tables, charts and pages: JSON, YAML, CSV, XML, logs and markdown.",
+	"engines": {
+		"orca": ">=1.4.248"
+	},
+	"execution": "sandboxed-ui",
+	"pluginApi": 1,
+	"capabilities": [{ "kind": "storage:own" }],
+	"contributes": {
+		"customEditors": [
+			{
+				"id": "arbitrary-ui",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"pages": {
+					"md": [".md", ".markdown"],
+					"yaml": [".yaml", ".yml"],
+					"toml": [".toml"],
+					"json": [".json", ".jsonc", ".json5"],
+					"geojson": [".geojson"],
+					"har": [".har"],
+					"ipynb": [".ipynb"],
+					"ndjson": [".ndjson", ".jsonl"],
+					"clef": [".clef"],
+					"log": [".log"],
+					"csv": [".csv"],
+					"tsv": [".tsv"],
+					"xml": [".xml", ".rss", ".atom", ".trx", ".resx", ".xlf", ".xliff"],
+					"jtl": [".jtl"],
+					"lrc": [".lrc"]
+				}
+			}
+		]
+	}
+}

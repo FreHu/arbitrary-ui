@@ -2,14 +2,14 @@
 
 Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdown, image + sound files become tables, formatted values, charts, graphs, comparisons.
 
-- hosts: web app, VS Code preview, browser extension, command line, tag for someone else's page - all show same viewer.
+- hosts: web app, VS Code preview, Orca editor, browser extension, command line, tag for someone else's page - all show same viewer.
 
 ## Where things are written down
 
 - [README.md](README.md): what it is, each part in a line, links to each part's doc. short: no feature lists.
 - what each part does for its users. name the kind of thing, not every case ("logs", not each log format; "external links in the data", not images and sounds). the cases belong in aui-file.md and the other customizing docs, cli.md or the specs:
   - [docs/viewer.md](docs/viewer.md): what every host shows alike (formats, values, tables, search, comparing, charts).
-  - [docs/web-app.md](docs/web-app.md), [apps/vscode/README.md](apps/vscode/README.md) (also the Marketplace page), [docs/browser-extension.md](docs/browser-extension.md), [docs/cli.md](docs/cli.md), [docs/embedding.md](docs/embedding.md): what each host adds.
+  - [docs/web-app.md](docs/web-app.md), [apps/vscode/README.md](apps/vscode/README.md) (also the Marketplace page), [docs/orca.md](docs/orca.md), [docs/browser-extension.md](docs/browser-extension.md), [docs/cli.md](docs/cli.md), [docs/embedding.md](docs/embedding.md): what each host adds.
 - [docs/customizing.md](docs/customizing.md): index of the docs on the files beside the data, and the UI's language:
   - [docs/aui-file.md](docs/aui-file.md): the aui file's options (labels among them), currency conversion, folders' `aui.json`.
   - [docs/comparison-rules.md](docs/comparison-rules.md): `compare` rules, expected changes.
@@ -145,7 +145,7 @@ Each package + app has own `AGENTS.md`: where to start, where each thing lives, 
 - `packages/shipped/`: plugins a build ships, every host's stylesheet.
 - `packages/examples/`: app's examples, mostly written by `scripts/generate-examples.ts`.
   - data from other projects or people isn't checked in, whatever its license: generate an example of its shape instead.
-- `apps/web/` (app + landing page), `apps/vscode/` (extension), `apps/chrome/` (side panel + DevTools tab that capture a site's JSON), `apps/cli/` (`arbitrary-ui` command), `apps/element/` (the tag).
+- `apps/web/` (app + landing page), `apps/vscode/` (extension), `apps/orca/` (Orca editor, on the VS Code preview's page), `apps/chrome/` (side panel + DevTools tab that capture a site's JSON), `apps/cli/` (`arbitrary-ui` command), `apps/element/` (the tag).
 - `scripts/`: checks against running app + built extension, examples generator, license check, what every build config shares (`vite-common.ts`).
 
 Across packages:
@@ -213,12 +213,12 @@ Subject: what changed, in plain words, at most 60 characters.
 - internal change names the code: "report reads tables through TableState". UI copy rules (no implementation terms) are for the UI, not for commits.
 - older subjects in the log break these rules. don't copy them:
 
-| In the log | Instead |
-|---|---|
-| A table's search finds an amount only whole, and never true or false | Table search matches whole numbers only |
-| Esc closes the search from its list of matches, which shows five before it scrolls | Esc closes search from its match list |
-| arbitrary-ui report totals a percent column on the scale the page shows | report totals percent columns as the page does |
-| A mask, Show as code and a split outlive the document's text read again | Masks and splits survive a reload of the text |
+| In the log                                                                         | Instead                                        |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------- |
+| A table's search finds an amount only whole, and never true or false               | Table search matches whole numbers only        |
+| Esc closes the search from its list of matches, which shows five before it scrolls | Esc closes search from its match list          |
+| arbitrary-ui report totals a percent column on the scale the page shows            | report totals percent columns as the page does |
+| A mask, Show as code and a split outlive the document's text read again            | Masks and splits survive a reload of the text  |
 
 `CHANGELOG.md` is drafted from commit history before release using the `changelog` skill (`.claude/skills/changelog/SKILL.md`), not per commit (`changelog.spec.ts` enforces its structure).
 

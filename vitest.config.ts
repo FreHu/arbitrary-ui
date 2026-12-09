@@ -85,6 +85,7 @@ export default defineConfig({
 			node('examples', 'packages/examples'),
 			node('web', 'apps/web'),
 			node('vscode', 'apps/vscode'),
+			node('orca', 'apps/orca'),
 			node('chrome', 'apps/chrome'),
 			node('cli', 'apps/cli'),
 			node('element', 'apps/element'),

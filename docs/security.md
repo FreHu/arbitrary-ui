@@ -16,6 +16,7 @@ Arbitrary UI turns data files into readable pages. It comes as a web app, a VS C
 - **Each part asks for as little access as it can, and only when you do something:**
   - **Web app:** the files and folders you pick.
   - **VS Code:** the file open in the editor, and the files beside it that describe it.
+  - **Orca:** the text of the file you open with it, nothing else.
   - **Browser extension:** nothing at install. A tab when you click its button or its item in the page's right-click menu; a whole site only if you allow it.
 - **The hosting provider sees what any website's host sees:** requests for the app's files, with your IP address and browser. It never sees the data. A company that minds can host the static files itself.
 - **Every build lists what it ships:** third-party notices, a CycloneDX SBOM, and the license. A dependency under a license that isn't on the allowlist fails the build.
@@ -24,6 +25,7 @@ Arbitrary UI turns data files into readable pages. It comes as a web app, a VS C
 | ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
 | Web app             | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                                       | Its own files from its host; web media only when asked |
 | VS Code extension   | The data shown, and the files beside it that describe it                       | Nothing: VS Code has no extension permissions                                                    | Web media only when asked                              |
+| Orca plugin         | The text of the file opened with it                                            | Its own storage, for the toolbar's picks                                                         | None: Orca's frame forbids it                          |
 | Browser extension   | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, session storage, scripting, a right-click menu item, the clicked tab; sites optional | None of its own                                        |
 | DevTools-only build | DevTools' network log, while DevTools is open                                  | Nothing                                                                                          | None of its own                                        |
 
@@ -257,6 +259,15 @@ It also supplies the aui file's JSON Schema for `*.aui.json` and `aui.json` file
 ### Untrusted workspaces
 
 They are supported, because the extension runs nothing from the workspace. A workspace's CSS styles the preview. What the CSS names on the web loads only once you turn on `arbitraryUi.loadWebMedia` ([above](#why-media-may-come-from-https)).
+
+## The Orca plugin
+
+It is declared in [`apps/orca/orca-plugin.json`](../apps/orca/orca-plugin.json). It runs as a sandboxed editor (`sandboxed-ui`): only its own page, in a frame Orca isolates, with no worker and no Node process.
+
+- **Reads:** the text of the file you open with it. Orca never gives it the file's name, its path or anything beside it.
+- **Writes:** nothing to the file. Its own storage in Orca (`storage:own`) keeps the toolbar's picks: the view and the display settings.
+- **Network:** none. Orca's frame policy allows only the plugin's own files and local data (`data:`, `blob:`), so web media never loads, even when asked.
+- **Approval:** Orca shows this access and asks before it loads the plugin, and again when a new version asks for more.
 
 ## The browser extension
 

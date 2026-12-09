@@ -371,6 +371,29 @@ The first run downloads a pinned VS Code into `.vscode-test/`. Every session is 
 
 [apps/vscode/AGENTS.md](../apps/vscode/AGENTS.md) says how the harness works, how to run one test, and which timings each run keeps.
 
+## Orca plugin
+
+```sh
+npm run build:orca                 # apps/orca/build: the plugin folder Orca loads
+```
+
+Orca's command line ships with the app, in its `resources/bin` folder (`orca.cmd` on Windows). Load the build as a development plugin and approve the access it prints:
+
+```sh
+orca plugin dev load apps/orca/build                      # prints the access and an --approve fingerprint
+orca plugin dev load apps/orca/build --approve <fingerprint>
+orca plugin open local.arbitrary-ui --editor <file>       # opens a file with it
+orca plugin shot local.arbitrary-ui --editor <file> --out shot.png
+```
+
+Orca reloads it when the build changes. A new capability or file type asks for a new approval.
+
+How the plugin is laid out:
+
+- **The page:** the VS Code preview's toolbar, stylesheet and reading (`apps/vscode/src/webview/`), on Orca's colors and editor font (`apps/orca/src/orca.css`).
+- **The manifest:** `apps/orca/orca-plugin.json` lists the file types as pages, each with its suffixes. The build writes one editor a page into the plugin's manifest, with a page that names the type ([`plugin-files.ts`](../apps/orca/src/plugin-files.ts)). Orca never tells an editor the file's name, and the viewer reads markdown, YAML, TOML, CSV and XML by it.
+- **Orca's limits:** at most 16 editors a plugin and 32 suffixes an editor. [`plugin-files.spec.ts`](../apps/orca/src/plugin-files.spec.ts) fails past them.
+
 ## Plugins
 
 [plugins.md](plugins.md) covers why plugins exist, what a plugin may and may not do, the hooks, how to add or leave one out, and the backlog. Music (`packages/music`) is the worked example of each hook.

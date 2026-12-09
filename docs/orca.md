@@ -1,0 +1,24 @@
+# Orca plugin
+
+Shows a data file in an Orca editor tab, as the app shows it: tables, charts, formatted values, and markdown with its data blocks drawn.
+
+## Opening a file with it
+
+The plugin is offered for JSON, YAML, TOML, CSV, XML, logs and markdown files, among other data formats. It is never the default: Orca's own editor stays it, and you pick **Arbitrary UI** when you open a file.
+
+The toolbar picks the view and the display settings, as in VS Code. The plugin keeps them for the next file.
+
+## What it can't show
+
+Orca gives a plugin's editor the file's text and nothing else: not its name, not its path, not the folder it is in. So:
+
+- **No files beside it.** Its aui file, its CSS, its schema and the folder's `aui.json` don't apply.
+- **No embeds.** A link to a data file in markdown (`[Timings](timings.csv "embed")`) stays a link.
+- **No links to other files.** A click on one says the file wasn't opened from a folder.
+- **Text files only.** Images, sounds, workbooks and Parquet files don't open: Orca's editors for files read as bytes don't show.
+
+A file's own options still apply, such as a markdown file's front matter and its data blocks.
+
+## Installing it
+
+It isn't in a catalog yet. Build it and load the folder into Orca ([development.md](development.md#orca-plugin)).

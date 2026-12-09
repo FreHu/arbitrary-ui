@@ -1,0 +1,22 @@
+{
+	"name": "@arbitrary-ui/orca",
+	"private": true,
+	"version": "0.6.0",
+	"type": "module",
+	"license": "PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0",
+	"scripts": {
+		"build": "vite build",
+		"dev": "vite build --watch"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/shipped": "*",
+		"@arbitrary-ui/viewer": "*"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "7.3.3",
+		"svelte": "5.60.2",
+		"unplugin-icons": "24.0.0",
+		"vite": "8.4.1"
+	}
+}
