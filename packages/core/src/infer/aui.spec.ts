@@ -195,6 +195,16 @@ describe('formatValue with options', () => {
 		expect(shown('P').title).toBeUndefined();
 		expect(shown('O').text).toBe('Open');
 		expect(shown('O').title).toBe('O');
+		// A host's own ids, which no reader knows, stay out of it.
+		const alone = formatValue(
+			'status',
+			'PD',
+			undefined,
+			{ ...EN_UTC, namesAlone: true },
+			status
+		);
+		expect(alone.text).toBe('Paid');
+		expect(alone.title).toBe('PD');
 	});
 	it('format overrides the guess', () => {
 		expect(

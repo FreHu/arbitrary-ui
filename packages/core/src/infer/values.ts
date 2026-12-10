@@ -203,6 +203,11 @@ export interface FormatOptions {
 	now?: number;
 	/** Chooses headings as readable labels ("Order Number") or the property names ("orderNumber"). */
 	keys?: 'labels' | 'names';
+	/**
+	 * Shows a wording the `values` option gives several values alone, without the value after it: for a
+	 * host's view of its own things, whose values are ids no reader knows (two folders of one name).
+	 */
+	namesAlone?: boolean;
 }
 
 const PLAIN_LAST = new Set([
@@ -528,7 +533,9 @@ export function formatValue(
 	const named = raw !== undefined ? fieldOptions?.values?.[raw] : undefined;
 	// Two values named alike (`P` and `PD`, both "Paid") each say which they are.
 	const apart =
-		named !== undefined && sharedWording(fieldOptions?.values, named);
+		named !== undefined
+		&& !o.namesAlone
+		&& sharedWording(fieldOptions?.values, named);
 	const tone =
 		(raw !== undefined && fieldOptions?.tones?.[raw])
 		|| fieldOptions?.tones?.[f.text];

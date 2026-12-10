@@ -50,6 +50,9 @@
 		toolsAbove?: boolean;
 	} = $props();
 
+	// The listing names files and folders by ids of the app's own: two folders of one name show
+	// alike, as two tiles.
+	const format = $derived({ ...settings.format, namesAlone: true });
 	const listing = $derived(folders.listing);
 	const onShow = $derived(folders.onShow);
 	/**
@@ -123,7 +126,7 @@
 			rowCommands={folders.rowCommands}
 			pickedCommands={folders.pickedCommands}
 			groupCommands={folders.groupCommands}
-			format={settings.format}
+			{format}
 			paging={settings.paging}
 			theme={settings.theme}
 			{reveal}
