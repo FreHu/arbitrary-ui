@@ -2068,6 +2068,9 @@ table:
   editConverted: 'Converted from another column, not written in the file.'
   # A cell holding a list or a record, shown as chips or a summary.
   editSeveral: "Holds several values, which can't be changed here yet."
+  # Hint under such a field when it holds a date or a number the way the reader writes one, not the
+  # way the file does: the F2 key swaps the field to the text as the file writes it.
+  editAsWritten: 'F2 shows it as written in the file'
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: "Values in a file of this format can't be changed here yet."
   editPlace: "The file doesn't write this value by itself, so it can't be changed here."

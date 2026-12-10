@@ -75,6 +75,9 @@ describe('editing a table’s cell', () => {
 		cell(0, 'when').click();
 		await expect.element(field('When')).toBeVisible();
 		const when = field('When').element() as HTMLInputElement;
+		// A date starts as the reader writes one; F2 shows it as the file does, which is longer.
+		expect(when.value).toBe('7/12/2026');
+		await userEvent.keyboard('{F2}');
 		expect(when.value).toBe('2026-07-12T00:00:00Z');
 		expect(widths()).toEqual(before);
 		// Nothing of the value is cut off: the field is as wide as what it holds.
@@ -170,6 +173,60 @@ describe('editing a table’s cell', () => {
 		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
 		cell(0, 'sku').click();
 		await expect.element(field('SKU')).not.toBeInTheDocument();
+	});
+});
+
+describe('a date, a number and a yes or no', () => {
+	const ORDERS =
+		'id,placed,total,paid\n1,2026-07-12T08:00:00Z,10.50,true\n2,2026-07-08T03:29:00Z,7.00,false\n';
+
+	it('takes a day as the reader writes one and writes it as the file does, its time kept', async () => {
+		const { host } = editing(ORDERS, 'orders.csv');
+		await expect.poll(() => cell(0, 'placed')).toBeTruthy();
+		cell(0, 'placed').click();
+		await expect.element(field('Placed')).toHaveValue('7/12/2026');
+		await expect
+			.element(page.getByText(t('table.editAsWritten')))
+			.toBeVisible();
+		await userEvent.fill(field('Placed'), '7/20/2026');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => host.text)
+			.toBe(ORDERS.replace('2026-07-12T08', '2026-07-20T08'));
+	});
+
+	it('writes what isn’t a day as typed, and F2 changes the cell as the file writes it', async () => {
+		const { host } = editing(ORDERS, 'orders.csv');
+		await expect.poll(() => cell(1, 'placed')).toBeTruthy();
+		cell(1, 'placed').click();
+		await expect.element(field('Placed')).toHaveValue('7/8/2026');
+		await userEvent.keyboard('{F2}');
+		await expect.element(field('Placed')).toHaveValue('2026-07-08T03:29:00Z');
+		await userEvent.fill(field('Placed'), '2026-07-08T04:00:00Z');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => host.text)
+			.toBe(ORDERS.replace('T03:29:00Z', 'T04:00:00Z'));
+	});
+
+	it('keeps the digits a column of numbers writes', async () => {
+		const { host } = editing(ORDERS, 'orders.csv');
+		await expect.poll(() => cell(1, 'total')).toBeTruthy();
+		cell(1, 'total').click();
+		await expect.element(field('Total')).toHaveValue('7.00');
+		await userEvent.fill(field('Total'), '8.2');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => host.text).toBe(ORDERS.replace('7.00', '8.20'));
+	});
+
+	it('turns a yes into a no on a click, written as the file writes one', async () => {
+		const { host } = editing(ORDERS, 'orders.csv');
+		await expect.poll(() => cell(0, 'paid')).toBeTruthy();
+		cell(0, 'paid').click();
+		await expect
+			.poll(() => host.text)
+			.toBe(ORDERS.replace('10.50,true', '10.50,false'));
+		await expect.element(field('Paid')).not.toBeInTheDocument();
 	});
 });
 

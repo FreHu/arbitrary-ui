@@ -1,6 +1,7 @@
 <!-- Inline rename input. -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from '../in-background';
 	import type { RowEdit } from './row-commands';
 
@@ -17,6 +18,21 @@
 	const ed = untrack(() => edit);
 	// What it starts as; typing changes it from there.
 	let value = $state(ed.value);
+	/** The field holds the value as the file writes it (F2), not in the reader's spelling. */
+	let plain = $state(false);
+	/** Holds what the field started as, in the spelling it now holds: unchanged, nothing is saved. */
+	const started = $derived(
+		plain && ed.asWritten ? ed.asWritten.value : ed.value
+	);
+
+	/** Swaps the field to the value as the file writes it, selected whole. */
+	function showAsWritten() {
+		if (!ed.asWritten || plain) return;
+		plain = true;
+		value = ed.asWritten.value;
+		problem = undefined;
+		queueMicrotask(() => input?.select());
+	}
 	const problemId = $props.id();
 	let problem = $state<string>();
 	let saving = false;
@@ -39,9 +55,11 @@
 	/** Saves what was typed, unless it's what was there; a problem keeps the field open, said under it. */
 	async function save() {
 		if (saving || closed) return;
-		if (value.trim() === ed.value) return close();
+		if (value.trim() === started) return close();
 		saving = true;
-		problem = await ed.save(value.trim());
+		problem = await (plain && ed.asWritten ? ed.asWritten : ed).save(
+			value.trim()
+		);
 		saving = false;
 		if (problem === undefined) close();
 		else input?.focus();
@@ -71,11 +89,17 @@
 			} else if (e.key === 'Escape') {
 				e.preventDefault();
 				close();
+			} else if (e.key === 'F2' && ed.asWritten) {
+				e.preventDefault();
+				showAsWritten();
 			}
 		}}
 		onblur={() => inBackground(save())}
 		onclick={(e) => e.stopPropagation()}
 	/>
+	{#if ed.asWritten && !plain && !problem}
+		<span class="hint">{t('table.editAsWritten')}</span>
+	{/if}
 	{#if problem}
 		<span
 			id={problemId}
@@ -125,6 +149,13 @@
 		.over.end .field {
 			inset-inline: auto calc(-1 * var(--edge));
 		}
+		.hint {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			text-align: start;
+		}
+		.over .hint,
 		.over .problem {
 			position: absolute;
 			z-index: 1;

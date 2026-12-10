@@ -57,6 +57,14 @@
 	} from '@arbitrary-ui/core/infer/aui';
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
+	import { toDate } from '@arbitrary-ui/core/infer/values/dates';
+	import { booleanWrittenAs } from '@arbitrary-ui/core/infer/values/written-as';
+	import {
+		dayIn,
+		typedDay,
+		typedNumber,
+		type TypedEdit
+	} from '@arbitrary-ui/core/infer/values/typed-edit';
 	import {
 		treeCells,
 		treeMeasure as measureOf,
@@ -962,17 +970,62 @@
 		const at = cellModel.cellPath(row, c);
 		const value = edit.written(at);
 		if (value === undefined) return false;
+		const held = row.cells[c];
+		// Yes or no has nothing to type: a click turns it into the other, written as the cell writes it.
+		if (typeof held === 'boolean') {
+			const other = booleanWrittenAs(value, !held);
+			if (other !== undefined) {
+				change(edit.write(at, other));
+				return true;
+			}
+		}
+		// A date or a number starts in the reader's spelling, and is written back in the cell's.
+		const typed = typedCell(c, held, value, row.cells);
+		const asWritten = { value, save: (to: string) => edit.write(at, to) };
 		menus.editing = {
 			row: row.key,
 			edit: {
 				column: c,
-				value,
+				value: typed?.text ?? value,
 				label: t('table.editCell', { column: cm.labelOf(c) }),
 				over: cell ? overCell(cell) : undefined,
-				save: (to) => edit.write(at, to)
+				...(typed && { asWritten }),
+				save: (to) => edit.write(at, typed?.written(to) ?? to)
 			}
 		};
 		return true;
+	}
+
+	/**
+	 * Gives the way to change a cell as the reader writes such a value, where it shows as a date or
+	 * holds a number and its spelling in the file has a writer: `written` is the cell as the file
+	 * writes it. None for any other cell, which is changed as written.
+	 */
+	function typedCell(
+		c: ColumnKey,
+		held: unknown,
+		written: string,
+		cells: Row['cells']
+	): TypedEdit | undefined {
+		const { locale, timeZone } = s.format;
+		if (cm.formatted(c, held, cells).kind === 'date') {
+			const moment = toDate(held);
+			if (!moment) return undefined;
+			// A day written without a time is that day wherever it is read.
+			const day =
+				typeof held === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(held)
+					? held
+					: dayIn(moment, timeZone);
+			return typedDay(
+				typeof held === 'number' ? held : written,
+				day,
+				locale,
+				new Date().getFullYear()
+			);
+		}
+		return typeof held === 'number'
+			? typedNumber(written, held, locale)
+			: undefined;
 	}
 
 	/** Measures a cell for a field laid over it: the width its content has, and whether its text sits at its end. */

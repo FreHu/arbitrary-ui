@@ -40,6 +40,15 @@ export interface RowEdit {
 	 * its value, and reaches past the cell for a longer one. `end`: the cell's text is aligned to its end.
 	 */
 	over?: { width: number; end: boolean };
+	/**
+	 * Holds the value as the file writes it, where the field starts with it in the reader's spelling (a
+	 * day as `7/12/2026` for `2026-07-12T08:00:00Z`): F2 swaps the field to this, and what is typed is
+	 * then saved by its `save`, as typed.
+	 */
+	asWritten?: {
+		value: string;
+		save(value: string): Promise<string | undefined>;
+	};
 	/** Saves what was typed; resolves to what's wrong with it, shown under the field, or undefined once done. */
 	save(value: string): Promise<string | undefined>;
 }

@@ -1095,6 +1095,7 @@ export interface MessageArgs {
 	'table.distributionValue': { n: string | number; value: string | number };
 	'table.doneSelecting': never;
 	'table.downloadCsv': never;
+	'table.editAsWritten': never;
 	'table.editBroke': never;
 	'table.editCell': { column: string | number };
 	'table.editComputed': never;

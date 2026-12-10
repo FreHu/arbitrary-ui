@@ -200,6 +200,13 @@ Where the host can write the file, a table's cells can be changed in place. Toda
 
 - **Edit values** turns it on. A click on a cell, or F2 on the table's cursor cell, opens the cell as a field.
 - **The field holds the value as the file writes it**, such as `10.50` where the table shows `$10.50`.
+- **A date and a number open the way you write one**, and are written back the way the file does:
+  - **A date** opens as its day in your date format's order (`7/12/2026`). Type the new day; the month may be a word. The file keeps its own spelling (`20.03.2024`, `2026-07-20T08:00:00Z`) and the time it had. A date held as seconds or milliseconds moves by whole days.
+  - **A number** opens with your decimal mark and without grouping. The file keeps its decimal mark, its grouping and at least the digits it wrote after the point: `8.2` typed into a column of `7.00` is written `8.20`.
+  - **F2 in the field** shows the value as the file writes it, to change a time or anything else.
+  - **What isn't a date or a number is written as typed**, such as `TBD`.
+  - **A date or number whose spelling can't be written back** opens as the file writes it: a month written as a word, a number that could be read two ways (`1,234`), a day shown on another day than it is written on.
+- **True or false flips on a click.**
 - **Enter or leaving the field writes it.** Esc leaves the cell as it was.
 - **Only that value's characters change.** Comments, layout and line ends stay. A CSV field is quoted when it has to be, and a JSON string stays a string.
 - **An empty cell can be filled**, also where the file leaves the value out: a short CSV row, a key a JSON object lacks, a markdown table's missing cell.
