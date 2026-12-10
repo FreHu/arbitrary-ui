@@ -2,20 +2,26 @@
 // file, or one of those inside a markdown file's block of data. The text stays the document: only
 // the value's own characters change, in its format's spelling (a CSV field quoted where it must be),
 // and the text is read again to prove that nothing else in the document moved.
+import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import type { Path } from './aui';
-import { delimitedLayout } from './formats/csv';
+import { delimitedLayout, fieldIndex, fieldRanges } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { queried } from './as-shown';
 import { isPlainObject, valueAt } from './guards';
 import { stringify } from './json';
-import { valueRange, type TextFormat, type TextRange } from './locate';
-import { fenceCode, MarkdownDoc } from './markdown';
+import {
+	tableCells,
+	valueRange,
+	type TextFormat,
+	type TextRange
+} from './locate';
+import { fenceCode, markdownLayout, MarkdownDoc } from './markdown';
 import { parseResponse } from './wire';
 
 /**
  * Says why a value can't be changed in the text:
  * - `format`: values of this format aren't written yet (YAML, TOML, XML, a log);
- * - `place`: the text holds no such value by itself (a computed column, a row shorter than the header, JSON inside a string);
+ * - `place`: the text holds no such value by itself, and has no place to write one (a computed column, a column the header lacks, JSON inside a string);
  * - `broke`: with the change the text would read as another document (rows or fields gone or added).
  */
 export type EditRefusal = 'format' | 'place' | 'broke';
@@ -81,6 +87,91 @@ const spliced = (text: string, r: TextRange, by: string): TextEdit => ({
 	was: text.slice(r.start, r.end)
 });
 
+/**
+ * Writes a field a CSV's row leaves out, at the row's end: a row with fewer fields than its header
+ * reads the rest as missing. Refused for a column the header doesn't name, or a row the text lacks.
+ */
+function csvAdded(text: string, path: Path, to: string): TextEdit {
+	const first = delimitedLayout(text, { rows: 1 });
+	// Details written before the table: its rows sit under a field of their own.
+	const at =
+		first.table !== undefined && path[0] === first.table ? path.slice(1) : path;
+	if (at.length !== 2 || typeof at[0] !== 'number') return { refused: 'place' };
+	const { rows, names, delimiter } = delimitedLayout(text, { rows: at[0] + 1 });
+	const row = rows[at[0]];
+	const column = fieldIndex(names, String(at[1]));
+	if (!row || column < 0) return { refused: 'place' };
+	const written = fieldRanges(text, row, delimiter).length;
+	if (column < written) return { refused: 'place' };
+	return spliced(
+		text,
+		{ start: row.end, end: row.end },
+		delimiter.repeat(column - written + 1) + delimitedField(to, delimiter)
+	);
+}
+
+/**
+ * Writes a field an object of a JSON file lacks, as the file is laid out, after its other fields.
+ * Refused where what holds it isn't an object the text writes.
+ */
+function jsonAdded(text: string, path: Path, to: string): TextEdit {
+	const key = path.at(-1);
+	const root = parseTree(text, [], { allowTrailingComma: true });
+	const parent = root && findNodeAtLocation(root, path.slice(0, -1));
+	if (typeof key !== 'string' || parent?.type !== 'object')
+		return { refused: 'place' };
+	const value = JSON_BARE.test(to.trim()) ? to.trim() : stringify(to);
+	const field = `${stringify(key)}: ${value}`;
+	const last = parent.children?.at(-1);
+	// An object with no fields: the one field, a space each side of it.
+	if (!last)
+		return spliced(
+			text,
+			{ start: parent.offset + 1, end: parent.offset + parent.length - 1 },
+			` ${field} `
+		);
+	// As far from the field before it as that one is from its own: the file's line break and indent, or a space.
+	const gap = /\s*$/.exec(text.slice(0, last.offset))![0];
+	const end = last.offset + last.length;
+	// A comma after the last field, as JSONC allows: the new field goes after it and ends with one.
+	const trailing = /^\s*,/.exec(text.slice(end))?.[0].length ?? 0;
+	return spliced(
+		text,
+		{ start: end + trailing, end: end + trailing },
+		trailing ? `${gap}${field},` : `,${gap}${field}`
+	);
+}
+
+/**
+ * Writes a markdown table's cell: over what it holds, a space each side of it where it was empty, or
+ * after the row's last cell where the row leaves it out, the cells between written empty.
+ */
+function markdownCell(text: string, path: Path, to: string): TextEdit {
+	const value = markdownWrite(to);
+	const r = valueRange(text, path, 'markdown');
+	if (r && r.end > r.start) return spliced(text, r, value);
+	if (r) {
+		// An empty cell: the spaces between its pipes make room for the value.
+		let { start, end } = r;
+		while (text[start - 1] === ' ') start--;
+		while (text[end] === ' ') end++;
+		return spliced(text, { start, end }, ` ${value} `);
+	}
+	const block = markdownLayout(text).blocks[Number(path[1])];
+	const row = block?.rows?.[Number(path[3])];
+	const column = block?.columns?.indexOf(String(path[4])) ?? -1;
+	if (!row || column < 0) return { refused: 'place' };
+	const written = tableCells(text, row).length;
+	if (column < written) return { refused: 'place' };
+	const end = text.slice(row.start, row.end).trimEnd().length + row.start;
+	const closed = text[end - 1] === '|' && text[end - 2] !== '\\';
+	return spliced(
+		text,
+		{ start: end, end },
+		`${closed ? '' : ' |'}${'  |'.repeat(column - written)} ${value} |`
+	);
+}
+
 /** Changes the value at `path` in `text`, read as `format`, without proving the result (see editValue). */
 function written(
 	text: string,
@@ -113,12 +204,15 @@ function written(
 		// A table's cell, and nothing else of a markdown file: its text is edited as text.
 		if (path[0] !== 'blocks' || path[2] !== 'rows' || path.length !== 5)
 			return { refused: 'place' };
-		const r = valueRange(text, path, 'markdown');
-		return r ? spliced(text, r, markdownWrite(to)) : { refused: 'place' };
+		return markdownCell(text, path, to);
 	}
 	if (format !== 'json' && format !== 'csv') return { refused: 'format' };
 	const r = valueRange(text, path, format);
-	if (!r) return { refused: 'place' };
+	// Nothing written there: a field the row or the object leaves out is written anew.
+	if (!r)
+		return format === 'json'
+			? jsonAdded(text, path, to)
+			: csvAdded(text, path, to);
 	const [range, by] =
 		format === 'json'
 			? jsonWrite(text, r, to)
@@ -171,7 +265,9 @@ function sameLayout(a: unknown, b: unknown, at: Path | undefined): boolean {
 
 /**
  * Changes the value at `path` in a document's text to `to`, the value as written (`20.03.2024`, not
- * a date): the text with that value's characters replaced, the rest as it was. `name` is the file's,
+ * a date): the text with that value's characters replaced, the rest as it was. A value the file
+ * leaves out is written anew: a field at the end of a CSV's short row, a key an object lacks, a
+ * markdown table's missing cell. `name` is the file's,
  * as the text was read by (parseResponse). Refused where the text has no such value, its format
  * isn't written yet, or the result would read as another document: a quote that swallows the rest
  * of a CSV, a row gone. Other values may read differently after it, as they would had the file been
@@ -202,5 +298,10 @@ export function editValue(
 	} catch {
 		return { refused: 'broke' };
 	}
-	return sameLayout(before, after, path) ? edit : { refused: 'broke' };
+	if (!sameLayout(before, after, path)) return { refused: 'broke' };
+	// A field written anew must be where the reader looks for it: of a key an object writes twice, the last counts.
+	const added = held === undefined && format === 'json';
+	return added && valueAt(queried(after), path) === undefined
+		? { refused: 'broke' }
+		: edit;
 }

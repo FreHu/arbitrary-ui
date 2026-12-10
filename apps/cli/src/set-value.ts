@@ -2,6 +2,7 @@
 // file's comments, layout, line ends and encoding as they were.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { editValue, type EditRefusal } from '@arbitrary-ui/core/infer/edit';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -25,10 +26,43 @@ const WHY: Record<EditRefusal, string> = {
 	format:
 		"values of this format can't be changed yet. CSV, JSON and markdown tables can.",
 	place:
-		"the file doesn't write that value by itself: a computed column, a field its row leaves out, or text around a table.",
+		"the file doesn't write that value by itself, and has no place for it: a computed column, a column its header lacks, a whole row, or text around a table.",
 	broke:
 		'with that value the file would read differently: rows or fields would be gone or added.'
 };
+
+/** Matches one step of a query that names a place: `.total`, `[3]`, `['unit price']`. */
+const STEP =
+	/\.([A-Za-z_][\w-]*)|\[(\d+)\]|\['((?:[^'\\]|\\.)*)'\]|\["((?:[^"\\]|\\.)*)"\]/y;
+
+/**
+ * Reads a query that names one place (`$[1].total`, `$.blocks[0].rows[2]['Took (s)']`) as that
+ * place, whether the file writes a value there or not; undefined for a query that searches.
+ */
+export function placeNamed(query: string): Path | undefined {
+	const q = query.trim();
+	if (!q.startsWith('$')) return undefined;
+	const path: (string | number)[] = [];
+	STEP.lastIndex = 1;
+	while (STEP.lastIndex < q.length) {
+		const m = STEP.exec(q);
+		if (!m) return undefined;
+		const [, name, index, single, double] = m;
+		if (index !== undefined) path.push(Number(index));
+		else path.push(name ?? (single ?? double).replace(/\\(.)/g, '$1'));
+	}
+	return path;
+}
+
+/** Gives the place of the one value a searching query finds; several, or none, is an error. */
+function oneMatch(value: unknown, query: string, name: string): Path {
+	const matches = queryMatches(value, query, name, 'set');
+	if (matches.length !== 1)
+		throw new Error(
+			`set: ${query} finds ${matches.length} values in ${name}. Name one, such as ${stringify(matches[0].path)}.`
+		);
+	return matches[0].path;
+}
 
 /**
  * Sets the one value `query` finds in the file at `path` to `to`, the value as written, and writes
@@ -49,12 +83,7 @@ export function setValue(
 	} catch (e) {
 		throw new Error(`${name}: couldn't read it.`, { cause: e });
 	}
-	const matches = queryMatches(parsed.value, query, name, 'set');
-	if (matches.length !== 1)
-		throw new Error(
-			`set: ${query} finds ${matches.length} values in ${name}. Name one, such as ${stringify(matches[0].path)}.`
-		);
-	const [{ path: at }] = matches;
+	const at = placeNamed(query) ?? oneMatch(parsed.value, query, name);
 	const edit = editValue(text, at, to, formatOf(parsed), name);
 	if (edit.refused) throw new Error(`set: ${name}: ${WHY[edit.refused]}`);
 	const now = edit.text.slice(edit.range.start, edit.range.end);

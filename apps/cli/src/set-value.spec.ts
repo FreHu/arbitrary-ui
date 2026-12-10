@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TempFolder } from './files-testing';
-import { setValue } from './set-value';
+import { placeNamed, setValue } from './set-value';
 
 const folder = new TempFolder();
 
@@ -12,6 +12,23 @@ function file(name: string, text: string | Uint8Array): string {
 	writeFileSync(path, text);
 	return path;
 }
+
+describe('placeNamed', () => {
+	it('reads a query that names one place, and no query that searches', () => {
+		expect(placeNamed('$[1].total')).toEqual([1, 'total']);
+		expect(placeNamed("$.blocks[0].rows[2]['Took (s)']")).toEqual([
+			'blocks',
+			0,
+			'rows',
+			2,
+			'Took (s)'
+		]);
+		expect(placeNamed('$')).toEqual([]);
+		expect(placeNamed('$[*].total')).toBeUndefined();
+		expect(placeNamed('$..total')).toBeUndefined();
+		expect(placeNamed('$[?@.id == 2].total')).toBeUndefined();
+	});
+});
 
 describe('setValue', () => {
 	it('changes the one value in the file, the rest of its text as it was', () => {
@@ -33,6 +50,17 @@ describe('setValue', () => {
 		const path = file('report.md', md);
 		setValue(path, '$.blocks[0].rows[0].Took', '4 s');
 		expect(readFileSync(path, 'utf8')).toBe(md.replace('3 s', '4 s'));
+	});
+
+	it('writes a value the file leaves out: a key an object lacks', () => {
+		const path = file('a.json', '[{ "id": 1, "total": 5 }, { "id": 2 }]\n');
+		expect(setValue(path, '$[1].total', '7')).toMatchObject({
+			was: '',
+			unchanged: false
+		});
+		expect(readFileSync(path, 'utf8')).toBe(
+			'[{ "id": 1, "total": 5 }, { "id": 2, "total": 7 }]\n'
+		);
 	});
 
 	it('writes nothing where the file has the value already', () => {

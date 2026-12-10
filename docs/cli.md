@@ -218,12 +218,13 @@ arbitrary-ui set report.md '$.blocks[2].value[0].ms' 3100
 arbitrary-ui set config.json '$.server.port' 8080
 ```
 
-- **The query must find exactly one value.** `select` lists the paths to pick from. In a markdown file a block goes by its place, as `select` prints it.
+- **The query names one place** (`$[1].total`), or is a search that finds exactly one value (`$[?@.id == 1002].total`). `select` lists the paths to pick from. In a markdown file a block goes by its place, as `select` prints it.
 - **The value is given as the file writes it**: `20.03.2024` in a column of dates written so, not a date in another form.
 - **A CSV field is quoted when it has to be**, and a field that was quoted stays quoted. In a markdown table a `|` is escaped.
 - **In JSON**, a string stays a string. A number, `true`, `false` or `null` stays bare when the new value is one of those too, and anything else is written as a string.
 - **It works on** CSV and TSV files, JSON files, markdown tables, and blocks of CSV or JSON in a markdown file. YAML, TOML and XML aren't written yet.
-- **It refuses** a value the file doesn't write by itself, such as a computed column, a field its row leaves out, or the text around a table.
+- **A value the file leaves out is written anew**: a field at the end of a CSV row shorter than its header, a key a JSON object lacks (after its other fields), a markdown table's empty or missing cell. `select` doesn't list such a value, so name its place: `$[3].total`.
+- **It refuses** a value the file has no place for, such as a computed column, a column the header lacks, a whole row, or the text around a table.
 - **It reads the file again before writing.** If the change would add or lose rows or fields, nothing is written.
 - **It prints** the path, what the file held (`was`) and what it holds (`now`), as JSON.
 

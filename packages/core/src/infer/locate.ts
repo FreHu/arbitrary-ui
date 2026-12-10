@@ -171,7 +171,7 @@ function markdownValueRange(text: string, path: Path): TextRange | undefined {
 }
 
 /** Finds a table row's cells, between its unescaped pipes, trimmed. */
-function tableCells(text: string, row: TextRange): TextRange[] {
+export function tableCells(text: string, row: TextRange): TextRange[] {
 	const cells: TextRange[] = [];
 	let start = text[row.start] === '|' ? row.start + 1 : row.start;
 	for (let i = start; i <= row.end; i++) {

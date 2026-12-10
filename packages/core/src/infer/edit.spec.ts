@@ -58,10 +58,18 @@ describe('editValue in a CSV', () => {
 		expect(result(editValue(csv, [0], 'x', 'csv', 'a.csv'))).toBe('place');
 	});
 
-	it('refuses a field the row doesn’t write, and a column the text doesn’t have', () => {
-		expect(result(editValue('a,b\n1\n', [0, 'b'], 'x', 'csv', 'a.csv'))).toBe(
-			'place'
+	it('writes a field its row leaves out at the row’s end, the fields between empty', () => {
+		const rest = '4,5,6\r\n7,8,9\r\n1,2,3\r\n4,5,6\r\n';
+		const short = `a,b,c\r\n1\r\n${rest}`;
+		expect(result(editValue(short, [0, 'b'], 'x', 'csv', 'a.csv'))).toBe(
+			`a,b,c\r\n1,x\r\n${rest}`
 		);
+		expect(result(editValue(short, [0, 'c'], 'x, y', 'csv', 'a.csv'))).toBe(
+			`a,b,c\r\n1,,"x, y"\r\n${rest}`
+		);
+	});
+
+	it('refuses a column the text doesn’t have', () => {
 		expect(result(editValue(csv, [0, 'total'], 'x', 'csv', 'a.csv'))).toBe(
 			'place'
 		);
@@ -93,8 +101,30 @@ describe('editValue in JSON', () => {
 		);
 	});
 
-	it('refuses a path the text doesn’t have', () => {
-		expect(result(editValue(json, ['city'], 'x', 'json'))).toBe('place');
+	it('writes a field an object lacks after its others, laid out as the file is', () => {
+		expect(result(editValue(json, ['city'], 'Brno', 'json'))).toBe(
+			json.replace('"tags": ["a"]', '"tags": ["a"],\n\t"city": "Brno"')
+		);
+		const rows = '[{ "id": 1, "total": 5 }, { "id": 2 }]';
+		expect(result(editValue(rows, [1, 'total'], '7.5', 'json'))).toBe(
+			'[{ "id": 1, "total": 5 }, { "id": 2, "total": 7.5 }]'
+		);
+	});
+
+	it('writes it into an object with no fields, and after a comma the last field ends with', () => {
+		expect(result(editValue('[{}]', [0, 'a'], '1', 'json'))).toBe(
+			'[{ "a": 1 }]'
+		);
+		expect(result(editValue('{\n  "a": 1,\n}\n', ['b'], 'x', 'json'))).toBe(
+			'{\n  "a": 1,\n  "b": "x",\n}\n'
+		);
+	});
+
+	it('refuses a field of something the text doesn’t write, or of a list', () => {
+		expect(result(editValue(json, ['address', 'city'], 'x', 'json'))).toBe(
+			'place'
+		);
+		expect(result(editValue(json, ['tags', 3], 'x', 'json'))).toBe('place');
 	});
 });
 
@@ -125,6 +155,24 @@ describe('editValue in markdown', () => {
 				)
 			)
 		).toBe(md.replace('| build |', '| build \\| lint |'));
+	});
+
+	it('fills an empty cell with a space each side, and writes a cell its row leaves out', () => {
+		const gaps =
+			'| A | B | C |\n| --- | --- | --- |\n| 1 |  | 3 |\n| 4 |\n| 7 | 8\n';
+		const set = (row: number, column: string) =>
+			result(
+				editValue(
+					gaps,
+					['blocks', 0, 'rows', row, column],
+					'x',
+					'markdown',
+					'r.md'
+				)
+			);
+		expect(set(0, 'B')).toBe(gaps.replace('| 1 |  | 3 |', '| 1 | x | 3 |'));
+		expect(set(1, 'C')).toBe(gaps.replace('| 4 |\n', '| 4 |  | x |\n'));
+		expect(set(2, 'C')).toBe(gaps.replace('| 7 | 8\n', '| 7 | 8 | x |\n'));
 	});
 
 	it('changes a value inside a block of data, as a file of its language', () => {
