@@ -18,6 +18,7 @@ import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
 import { optionsOf } from './options-file';
 import { searchFile, selectFile } from './query-file';
+import { setValue } from './set-value';
 import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -331,6 +332,19 @@ async function addFieldsCommand(args: string[]) {
 	console.log(out);
 }
 
+/** Changes the one value a query finds, in the file itself, and says what it held. */
+async function setCommand(args: string[]) {
+	const { values, positionals } = parse(args, { locale: { type: 'string' } });
+	if (positionals.length !== 3)
+		throw new Error(
+			`set takes a data file, a JSONPath query and the value.\n\n${commandHelp('set')}`
+		);
+	const [file, query, to] = positionals;
+	const set = setValue(resolve(file), query, to, values.locale);
+	if (set.unchanged) console.error(`${basename(file)} has that value already.`);
+	console.log(stringify({ file: basename(file), ...set }, 2));
+}
+
 async function diffCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
 		...SOURCE_FLAGS,
@@ -478,6 +492,7 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	search: searchCommand,
 	options: optionsCommand,
 	'add-fields': addFieldsCommand,
+	set: setCommand,
 	diff: diffCommand,
 	schema: async () => void process.stdout.write(auiSchema),
 	'infer-schema': inferSchemaCommand,

@@ -1,0 +1,139 @@
+// Writes a value the way a cell beside it is written: a day as `20.03.2024` where the cell held
+// `15.03.2024`, a number as `1 004,40`, yes as `Y`. What an edit made as shown (a date picked, a number
+// typed) needs to put text into a file without changing how its column spells things. Each writer
+// goes by the one cell: where its spelling isn't one of these, or could be read two ways, it gives
+// nothing, and the edit is made on the text as written instead.
+
+const pad = (n: number, like: string) => String(n).padStart(like.length, '0');
+
+/** Reads `yyyy-mm-dd`; undefined for anything else. */
+function dayParts(iso: string): [number, number, number] | undefined {
+	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+	return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : undefined;
+}
+
+const utcDay = ([y, m, d]: [number, number, number]) => Date.UTC(y, m - 1, d);
+
+/** Matches a day written year first, whatever follows it (a time, a zone). */
+const YEAR_FIRST = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?!\d)/;
+/** Matches a day written with its year last: its two first numbers are the day and the month, in either order. */
+const YEAR_LAST = /^(\d{1,2})([-/.] ?)(\d{1,2})\2(\d{4})(?!\d)/;
+
+/**
+ * Writes the day `to` (`yyyy-mm-dd`) as `was` is written, a cell that reads as the day `wasDay`: the
+ * same order, separators and padding, and whatever follows the day (a time) kept. A number of
+ * seconds or milliseconds moves by whole days, its time of day kept. Undefined where `was` is written
+ * another way, or its day and month could be either (`03.03.2024`).
+ */
+export function dayWrittenAs(
+	was: string | number,
+	wasDay: string,
+	to: string
+): string | undefined {
+	const from = dayParts(wasDay);
+	const next = dayParts(to);
+	if (!from || !next) return undefined;
+	if (typeof was === 'number') return epochMovedTo(was, from, next);
+	const [y, m, d] = next;
+	const first = YEAR_FIRST.exec(was);
+	if (first) {
+		const [all, year, sep, month, day] = first;
+		if (Number(year) !== from[0]) return undefined;
+		if (Number(month) !== from[1] || Number(day) !== from[2]) return undefined;
+		return `${pad(y, year)}${sep}${pad(m, month)}${sep}${pad(d, day)}${was.slice(all.length)}`;
+	}
+	const last = YEAR_LAST.exec(was);
+	if (!last) return undefined;
+	const [all, a, sep, b, year] = last;
+	if (Number(year) !== from[0]) return undefined;
+	const dayFirst = Number(a) === from[2] && Number(b) === from[1];
+	const monthFirst = Number(a) === from[1] && Number(b) === from[2];
+	// Day and month alike (`03.03.`): the cell alone doesn't say which comes first.
+	if (dayFirst === monthFirst) return undefined;
+	const [p, q] = dayFirst ? [d, m] : [m, d];
+	return `${pad(p, a)}${sep}${pad(q, b)}${sep}${pad(y, year)}${was.slice(all.length)}`;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Moves a moment written as seconds or milliseconds from one day to another, its time of day kept. */
+function epochMovedTo(
+	was: number,
+	from: [number, number, number],
+	to: [number, number, number]
+): string | undefined {
+	if (!Number.isFinite(was)) return undefined;
+	const days = Math.round((utcDay(to) - utcDay(from)) / DAY_MS);
+	const sameDay = (ms: number) => {
+		const d = new Date(ms);
+		return (
+			d.getUTCFullYear() === from[0]
+			&& d.getUTCMonth() + 1 === from[1]
+			&& d.getUTCDate() === from[2]
+		);
+	};
+	// A day off at most, for a zone the page shows it in: the unit that lands near the day it read as.
+	const near = (ms: number) =>
+		sameDay(ms) || sameDay(ms - DAY_MS) || sameDay(ms + DAY_MS);
+	if (near(was)) return String(was + days * DAY_MS);
+	if (near(was * 1000)) return String(was + days * (DAY_MS / 1000));
+	return undefined;
+}
+
+/** Matches a number with digits grouped by a space, a narrow or no-break space, an apostrophe, a comma or a dot. */
+const GROUPED =
+	/^([-+]?)(\d{1,3}(?:([ \u00a0\u202f',.])\d{3})(?:\3\d{3})*)(?:([.,])(\d+))?$/;
+const UNGROUPED = /^([-+]?)(\d+)(?:([.,])(\d+))?$/;
+
+/**
+ * Writes the number `to` as `was` is written: its decimal mark, at least as many digits after it, and
+ * what groups its thousands. Undefined where `was` isn't a number written so, or its one mark could group
+ * or be the decimal mark (`1,234`, `1.234`).
+ */
+export function numberWrittenAs(was: string, to: number): string | undefined {
+	if (!Number.isFinite(to)) return undefined;
+	const text = was.trim();
+	const plain = UNGROUPED.exec(text);
+	const grouped = plain ? undefined : GROUPED.exec(text);
+	if (!plain && !grouped) return undefined;
+	const group = grouped?.[3] ?? '';
+	const mark = (plain ? plain[3] : grouped![4]) ?? '';
+	const written = ((plain ? plain[4] : grouped![5]) ?? '').length;
+	// `1,234` or `1.234` alone: a thousand and something, or one and a fraction.
+	if (plain && mark && written === 3 && plain[2].length <= 3) return undefined;
+	if (grouped && !mark && (group === ',' || group === '.')) return undefined;
+	if (group && group === mark) return undefined;
+	// Never fewer digits than the number has: what was typed isn't rounded away.
+	const own = String(Math.abs(to));
+	if (own.includes('e')) return undefined;
+	const decimals = Math.max(written, (own.split('.')[1] ?? '').length);
+	const [whole, fraction = ''] = Math.abs(to).toFixed(decimals).split('.');
+	const digits = group ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole;
+	const sign = to < 0 ? '-' : '';
+	return `${sign}${digits}${decimals ? (mark || '.') + fraction : ''}`;
+}
+
+/** Lists the words for true and false, each pair as written in small letters. */
+const PAIRS: readonly (readonly [string, string])[] = [
+	['true', 'false'],
+	['yes', 'no'],
+	['y', 'n'],
+	['t', 'f'],
+	['on', 'off'],
+	['1', '0']
+];
+
+/**
+ * Writes true or false as `was` is written: the other word of its pair, in its capitals (`Yes` gives
+ * `No`, `Y` gives `N`). Undefined where `was` is no such word.
+ */
+export function booleanWrittenAs(was: string, to: boolean): string | undefined {
+	const text = was.trim();
+	const small = text.toLowerCase();
+	const pair = PAIRS.find((p) => p.includes(small));
+	if (!pair) return undefined;
+	const word = pair[to ? 0 : 1];
+	if (text === small) return word;
+	if (text === text.toUpperCase()) return word.toUpperCase();
+	return word[0].toUpperCase() + word.slice(1);
+}

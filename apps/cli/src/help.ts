@@ -28,6 +28,9 @@ export const HELP = `Usage:
                                    "files" entry when one set it
   arbitrary-ui add-fields <data file> [options]
                                    A copy of the data with the columns its options add as real fields
+  arbitrary-ui set <data file> <jsonpath> <value>
+                                   Change the one value the query finds, in the file itself:
+                                   a cell of a CSV or a markdown table, a value of a JSON file
   arbitrary-ui diff <file> <file> [<name>.aui.json] [options]
                                    The differences between two data files, under the
                                    comparison rules of their aui files
@@ -90,6 +93,9 @@ search options:
 add-fields options:
   -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
   --options, --schema, --data-only, --compute    As for export
+
+set options:
+  --locale <tag>         As for export: how a file that isn't UTF-8 is read
 
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
