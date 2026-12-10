@@ -363,6 +363,48 @@ export class ColumnModel {
 		this.setTableOption('compute', Object.keys(next).length ? next : null);
 	}
 
+	/** Names the column a formula gets to show beside or in place of the data's column `name`: one the table doesn't have. */
+	#formulaName(name: string): string {
+		const taken = new Set<string>([
+			...this.#withConversions,
+			...Object.keys(this.#computeOption ?? {})
+		]);
+		const base = t('formula.insteadName', { name });
+		let free = base;
+		for (let n = 2; taken.has(free); n++) free = `${base} ${n}`;
+		return free;
+	}
+
+	/** Turns a formula named as a column the data has into a check on that column. */
+	checkWithFormula(name: string) {
+		const formula = this.#computeOption?.[name];
+		if (formula === undefined) return;
+		this.removeFormula(name);
+		this.setTableOption('check', { ...this.#checkOption, [name]: formula });
+	}
+
+	/** Shows a formula named as a column the data has under a name of its own, and hides that column. */
+	showFormulaInstead(name: string) {
+		const formula = this.#computeOption?.[name];
+		if (formula === undefined) return;
+		this.setFormula(this.#formulaName(name), formula, name);
+		this.setHidden(columnKey(name), true);
+	}
+
+	/** Adds a column holding what a check's formula gives, beside the column it checks. */
+	showCheckAsColumn(name: string) {
+		const formula = this.#checkOption?.[name];
+		if (formula !== undefined)
+			this.setFormula(this.#formulaName(name), formula);
+	}
+
+	/** Removes a column's check. */
+	removeCheck(name: string) {
+		const next = { ...this.#checkOption };
+		delete next[name];
+		this.setTableOption('check', Object.keys(next).length ? next : null);
+	}
+
 	/** Holds the columns the formulas work out, after the pulled-up and converted ones, which they can read. */
 	readonly computed = $derived.by(() => {
 		const compute = this.compute;

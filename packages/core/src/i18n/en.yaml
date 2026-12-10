@@ -2035,6 +2035,11 @@ table:
   # Tooltip on a struck-through old value shown beside the new one in a comparison; it is what the
   # cell held in the first file.
   before: 'Before'
+  # Tooltip of a flagged cell: the aui file's "check" option gives a formula for the column, and this
+  # cell holds something else. {value} is what the formula gives, as the column shows values.
+  checkDiffers: 'The formula gives {value}'
+  # Tooltip of a cell that is empty in the data and shows what the column's "check" formula gives.
+  checkFilled: 'Worked out by the formula. The data has no value here.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Calculated'
@@ -2894,6 +2899,26 @@ formula:
   columnExists: 'The table already has a column named “{name}”'
   # A check (the aui file's "check" option) on a column the table doesn't have. {name} is the name.
   noColumn: 'The table has no column named “{name}” to check'
+  # A chip above a table: a column's values were checked against a formula (the aui file's "check"
+  # option), and some items hold something else. {what} is the column's heading, {n} counts the items.
+  checkDiffers: '{what}: {n} {count, plural, one {item differs} other {items differ}} from the formula'
+  # Tooltip of the chip above a table for a formula named as a column the data already has: a click
+  # opens a menu of what the formula can do instead.
+  clashOpen: 'Choose what the formula does'
+  # Menu items of that chip. The formula stays and says what the column should hold: cells that hold
+  # something else get flagged.
+  clashCheck: 'Check the column against the formula'
+  # The formula's column shows and the data's column is hidden.
+  clashInstead: 'Show the formula, hide the column'
+  clashRemove: 'Remove the formula'
+  # The name the formula's column gets when it shows in place of the data's column. {name} is the
+  # data column's name. It is written into the aui file.
+  insteadName: '{name} (formula)'
+  # Tooltip of the chip that counts the items differing from a check's formula: a click opens a menu.
+  checkOpen: "Show the formula's values, or remove the check"
+  # Menu items of that chip. Adds a column holding what the formula gives, beside the checked one.
+  checkAsColumn: 'Show the formula as a column'
+  checkRemove: 'Remove the check'
   # Why a formula failed for an item. {left} and {right} are currency codes, e.g. EUR.
   differentCurrencies: '{left} and {right} are different currencies'
   wholeDays: 'Only whole days can be added to a day'

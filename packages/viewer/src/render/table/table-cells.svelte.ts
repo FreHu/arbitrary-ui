@@ -124,6 +124,25 @@ export class TableCells {
 			: summarize(v, undefined, this.#host.settings.format.locale);
 	}
 
+	/** Says what the column's check gives where the cell holds something else; none where it agrees or nothing checks it. */
+	#checkTitle(row: Row, c: ColumnKey): string | undefined {
+		const given = this.#host.columns.checked?.checks
+			.get(c)
+			?.differ.get(row.key);
+		return given === undefined
+			? undefined
+			: t('table.checkDiffers', {
+					value: this.#otherText(c, given, row.cells)
+				});
+	}
+
+	/** Says a cell empty in the data shows what its column's check gives; none for any other cell. */
+	#filledTitle(row: Row, c: ColumnKey): string | undefined {
+		return this.#host.columns.checked?.checks.get(c)?.filled.has(row.key)
+			? t('table.checkFilled')
+			: undefined;
+	}
+
 	/** Says what a cell a rule let pass differs from; none for a cell no rule let pass. */
 	#passedTitle(row: Row, c: ColumnKey): string | undefined {
 		const passed = this.#host.comparison()?.passed(row.key, c);
@@ -319,7 +338,11 @@ export class TableCells {
 			v,
 			pos,
 			pins: h.pins().attrs(c),
-			invalid: at && invalidTitle(s, at),
+			invalid:
+				[at && invalidTitle(s, at), this.#checkTitle(row, c)]
+					.filter(Boolean)
+					.join('\n') || undefined,
+			worked: this.#filledTitle(row, c),
 			keyMark: at ? keyMarkAt(s, at) : undefined,
 			dataPath: at && pathAttr(s, at),
 			scaleBg: cm.cellScale(c, v, pos, cm.colorRanges[i]),

@@ -571,6 +571,14 @@ export interface MessageArgs {
 	'formula.arity': { name: string | number };
 	'formula.assign': never;
 	'formula.caseOnly': { count: number; n: string | number; value: string | number; written: string | number };
+	'formula.checkAsColumn': never;
+	'formula.checkDiffers': { count: number; n: string | number; what: string | number };
+	'formula.checkOpen': never;
+	'formula.checkRemove': never;
+	'formula.clashCheck': never;
+	'formula.clashInstead': never;
+	'formula.clashOpen': never;
+	'formula.clashRemove': never;
 	'formula.closeRow': never;
 	'formula.columnExists': { name: string | number };
 	'formula.columns': never;
@@ -589,6 +597,7 @@ export interface MessageArgs {
 	'formula.fixTitle': { write: string | number };
 	'formula.formula': never;
 	'formula.inFirstFile': { problem: string | number };
+	'formula.insteadName': { name: string | number };
 	'formula.joinText': { kind: 'day' | 'moment' | 'money' | 'number' };
 	'formula.kind': { kind: 'boolean' | 'day' | 'duration' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.label': never;
@@ -1046,6 +1055,8 @@ export interface MessageArgs {
 	'table.calculatedHere': never;
 	'table.cardsPerRow': never;
 	'table.cardsPerRowTitle': never;
+	'table.checkDiffers': { value: string | number };
+	'table.checkFilled': never;
 	'table.chooseColumns': never;
 	'table.chooseColumnsHidden': { columns: string | number };
 	'table.chooseColumnsMore': { count: number; n: string | number };

@@ -1609,6 +1609,7 @@
 						? String(row.cells[NOTE_COLUMN])
 						: undefined,
 					f.invalid,
+					f.worked,
 					f.keyMark?.text,
 					f.passed,
 					f.expected,
@@ -1617,6 +1618,7 @@
 					.filter(Boolean)
 					.join('\n') || undefined}
 				class:au-invalid={!!f.invalid}
+				class:au-worked={!!f.worked}
 				class:au-repeated={f.keyMark?.kind === 'repeated'}
 				class:au-key-note={f.keyMark?.kind === 'note'}
 				oncontextmenu={(e) =>

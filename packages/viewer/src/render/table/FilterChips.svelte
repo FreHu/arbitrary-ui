@@ -36,7 +36,7 @@
 	>
 		<button
 			class="open"
-			use:tooltip={t('formula.problemOpen')}
+			use:tooltip={problem.title ?? t('formula.problemOpen')}
 			onclick={problem.open}
 		>
 			{problem.text}

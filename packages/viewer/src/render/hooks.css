@@ -1072,6 +1072,11 @@
 			center / contain no-repeat;
 		background-color: var(--color-bad-solid);
 	}
+	/* A cell empty in the data that shows what its column's check formula gives: not the file's value. */
+	.au-worked {
+		font-style: italic;
+		color: var(--color-muted);
+	}
 	/* A key the text writes more than once in its object, only the last value shown: two copies after
    its name (or in a table, after the cell's value), the counts in its tooltip. */
 	.au-repeated::after {

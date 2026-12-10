@@ -357,12 +357,29 @@ export class RowView {
 
 	/** Lists what went wrong with the table's formulas, worded, each with its column's name: the one being written too. */
 	readonly allFormulaProblems = $derived.by(
-		(): { text: string; name: string }[] => {
+		(): { text: string; name: string; offers?: 'clash' | 'check' }[] => {
 			const cm = this.#host.columns;
 			const worded = (p: FormulaProblem) => ({
 				name: p.name,
-				text: problemText(p, cm.labelOf(columnKey(p.name)))
+				text: problemText(p, cm.labelOf(columnKey(p.name))),
+				...(p.error?.code === 'column_exists' && { offers: 'clash' as const })
 			});
+			// A check that ran says how many items hold something else than its formula gives.
+			const differing = [...(cm.checked?.checks ?? [])].flatMap(([name, c]) =>
+				c.differ.size
+					? [
+							{
+								name,
+								offers: 'check' as const,
+								text: t('formula.checkDiffers', {
+									what: cm.labelOf(columnKey(name)),
+									n: String(c.differ.size),
+									count: c.differ.size
+								})
+							}
+						]
+					: []
+			);
 			// In a comparison, what failed only on the first file's rows: the files may differ in shape.
 			const before = (cm.computedBefore?.problems ?? [])
 				.map(worded)
@@ -370,9 +387,11 @@ export class RowView {
 					...p,
 					text: p.text && t('formula.inFirstFile', { problem: p.text })
 				}));
-			return [...cm.formulaProblems.map(worded), ...before].filter(
-				(p) => p.text
-			);
+			return [
+				...cm.formulaProblems.map(worded),
+				...before,
+				...differing
+			].filter((p) => p.text);
 		}
 	);
 

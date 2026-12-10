@@ -111,6 +111,8 @@ export interface TableMenusHost {
 /** Describes a chip above the table saying what went wrong with a formula: its words, and what a click opens. */
 export interface FormulaProblemChip {
 	text: string;
+	/** Says what a click does, where it isn't opening the formula. */
+	title?: string;
 	open: (e: MouseEvent) => void;
 }
 
@@ -123,6 +125,11 @@ export interface TableMenu {
 	cells?: Row['cells'];
 	/** Holds the right-clicked row, for the host's own actions on it. */
 	row?: Row['key'];
+	/**
+	 * Names the formula a chip's menu is about, and which: one named as a column the data has
+	 * (`clash`), or a check some items differ from (`check`).
+	 */
+	formula?: { name: string; offers: 'clash' | 'check' };
 	/** Marks a menu opened from the toolbar's columns button: the column list. */
 	columns?: true;
 	/** Holds the right-clicked group line of a tree, for the host's actions on it and opening all below. */
@@ -275,10 +282,58 @@ export class TableMenus {
 	 * its formula in the formula row.
 	 */
 	formulaProblems(): FormulaProblemChip[] {
-		return this.#host.rows.formulaProblems.map((p) => ({
-			text: p.text,
-			open: () => this.formulas.focus(p.name)
-		}));
+		return this.#host.rows.formulaProblems.map((p) => {
+			const { offers } = p;
+			if (!offers)
+				return { text: p.text, open: () => this.formulas.focus(p.name) };
+			return {
+				text: p.text,
+				title: t(
+					offers === 'clash' ? 'formula.clashOpen' : 'formula.checkOpen'
+				),
+				open: (e) => {
+					const r = (e.currentTarget as Element).getBoundingClientRect();
+					this.menu = {
+						x: r.left,
+						y: r.bottom,
+						formula: { name: p.name, offers }
+					};
+				}
+			};
+		});
+	}
+
+	/** Lists what a formula's chip offers: for one named as a column the data has, what it does instead; for a check, its values or its end. */
+	#formulaItems({
+		name,
+		offers
+	}: NonNullable<TableMenu['formula']>): MenuItem[] {
+		const cm = this.#host.columns;
+		return offers === 'clash'
+			? [
+					{
+						label: t('formula.clashCheck'),
+						onclick: () => cm.checkWithFormula(name)
+					},
+					{
+						label: t('formula.clashInstead'),
+						onclick: () => cm.showFormulaInstead(name)
+					},
+					{
+						label: t('formula.clashRemove'),
+						onclick: () => cm.removeFormula(name)
+					}
+				]
+			: [
+					{
+						label: t('formula.checkAsColumn'),
+						onclick: () => cm.showCheckAsColumn(name)
+					},
+					{
+						label: t('formula.checkRemove'),
+						onclick: () => cm.removeCheck(name)
+					}
+				];
 	}
 
 	/**
@@ -311,6 +366,7 @@ export class TableMenus {
 				),
 				(open) => h.rows.setOpenBelow(group, open)
 			);
+		if (menu.formula) return this.#formulaItems(menu.formula);
 		if (menu.columns) return this.#columnList();
 		if (menu.more)
 			return moreItems(menu.more, {

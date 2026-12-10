@@ -77,6 +77,18 @@ The row shows one column as `name = formula`:
 
 A formula that can't run keeps an empty column, marked on its name, so you can fix it in place. What went wrong with a formula also shows as a chip above the table, which puts the cursor into it. **Save view** writes the formulas as the aui file's `compute` option ([aui-file.md](aui-file.md#tables)).
 
+A formula named as a column the data already has adds no column: the data's values show. Its chip above the table offers what the formula does instead.
+
+- **Check the column against the formula** keeps the formula as the aui file's `check` option.
+- **Show the formula, hide the column** gives the formula's column a name of its own.
+- **Remove the formula** leaves the column as it was.
+
+A checked column flags each cell that holds something else than its formula gives, and the cell's tooltip says what the formula gives.
+
+- **An empty cell** shows what the formula gives, in italics.
+- **A chip above the table** counts the items that differ. It shows the formula's values as a column beside the checked one, or removes the check.
+- **Cards and an opened item** show the values without the flags.
+
 The column footer can total the column, or say how its values spread.
 
 - **Spread** is the median, the standard deviation, the range or a percentile.
