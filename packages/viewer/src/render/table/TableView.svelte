@@ -1190,7 +1190,7 @@
 					}}
 					onblur={() => (browsing = false)}
 					class="au-table rows-table"
-					class:au-editing={s.edit?.on}
+					class:au-editing={s.edit?.on && !pivot && !placeOf}
 					class:au-fixed={fixedWidths}
 					class:au-cards={cm.cards}
 					class:au-cards-grid={cardGrid}
@@ -1657,6 +1657,7 @@
 						: undefined,
 					f.invalid,
 					f.worked,
+					f.readonly,
 					f.keyMark?.text,
 					f.passed,
 					f.expected,
@@ -1673,6 +1674,7 @@
 					: undefined}
 				class:au-invalid={!!f.invalid}
 				class:au-worked={!!f.worked}
+				class:au-readonly={!!f.readonly}
 				class:au-repeated={f.keyMark?.kind === 'repeated'}
 				class:au-key-note={f.keyMark?.kind === 'note'}
 				oncontextmenu={(e) =>

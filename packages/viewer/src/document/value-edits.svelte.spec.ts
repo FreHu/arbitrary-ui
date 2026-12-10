@@ -138,6 +138,32 @@ describe('editing a table’s cell', () => {
 		await expect.element(field('Email')).toHaveValue('ann@example.com');
 	});
 
+	it('says why a computed column’s cell can’t be changed, and opens no field on it', async () => {
+		const target = document.createElement('div');
+		document.body.append(target);
+		const v = mountViewer(
+			target,
+			viewerDoc('qty,price\n2,10\n3,5\n', {
+				name: 'lines.csv',
+				editing: true,
+				writeText: () => Promise.resolve(undefined),
+				auiOptions: { $: { compute: { total: 'qty * price' } } }
+			})
+		);
+		onTestFinished(async () => {
+			await v.destroy();
+			target.remove();
+		});
+		await expect.poll(() => cell(0, 'total')).toBeTruthy();
+		const total = cell(0, 'total');
+		expect(total.classList.contains('au-readonly')).toBe(true);
+		expect(total.dataset.tooltip).toBe(t('table.editComputed'));
+		expect(getComputedStyle(total).cursor).toBe('not-allowed');
+		expect(getComputedStyle(cell(0, 'qty')).cursor).toBe('text');
+		total.click();
+		await expect.element(field('Total')).not.toBeInTheDocument();
+	});
+
 	it('opens no field while editing is off', async () => {
 		editing(CSV, 'stock.csv', false);
 		await expect.poll(() => cell(0, 'sku')).toBeTruthy();

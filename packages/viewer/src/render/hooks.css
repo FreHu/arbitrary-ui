@@ -1079,6 +1079,14 @@
 		color: inherit;
 		text-decoration: none;
 	}
+	/* While values are changed in place, a cell is a place to type; one that can't be changed (a
+	   computed column's, a list) says so, with why in its tooltip. */
+	.au-table.au-editing td.au-td {
+		cursor: text;
+	}
+	.au-table.au-editing td.au-td.au-readonly {
+		cursor: not-allowed;
+	}
 	/* A cell empty in the data that shows what its column's check formula gives: not the file's value. */
 	.au-worked {
 		font-style: italic;

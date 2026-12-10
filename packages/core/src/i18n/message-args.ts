@@ -1092,8 +1092,11 @@ export interface MessageArgs {
 	'table.downloadCsv': never;
 	'table.editBroke': never;
 	'table.editCell': { column: string | number };
+	'table.editComputed': never;
+	'table.editConverted': never;
 	'table.editFormat': never;
 	'table.editPlace': never;
+	'table.editSeveral': never;
 	'table.emptyCount': never;
 	'table.expandAllTitle': never;
 	'table.fieldSpan': { field: string | number };

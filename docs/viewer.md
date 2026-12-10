@@ -204,6 +204,7 @@ Where the host can write the file, a table's cells can be changed in place. Toda
 - **Only that value's characters change.** Comments, layout and line ends stay. A CSV field is quoted when it has to be, and a JSON string stays a string.
 - **An empty cell can be filled**, also where the file leaves the value out: a short CSV row, a key a JSON object lacks, a markdown table's missing cell.
 - **Ctrl+Z takes the last change back**, and Ctrl+Shift+Z or Ctrl+Y makes it again.
+- **A cell that can't be changed says so**: its cursor, and why in its tooltip. That is a computed or converted column's cell, and one holding a list or a record.
 - **A change that can't be written says why under the field.** That is a value the file doesn't write by itself, such as a computed column, or one that would make the file read as other rows.
 - **Not changed in place:** a pivot, a table split into rows, a document shown masked or through `select`, and anything outside a table.
 - **Another value in the column may read differently afterwards.** A word typed into a CSV column of numbers makes the column's values text.

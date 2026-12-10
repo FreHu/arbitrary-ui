@@ -2046,6 +2046,13 @@ table:
   # Screen-reader name of the field a table cell becomes while the reader edits values in place.
   # {column} is the column's heading. The field holds the value as the file writes it.
   editCell: '{column}, as written in the file'
+  # Tooltips of a cell that can't be changed while the reader edits values in place, saying why.
+  # A column worked out by a formula (the "compute" option).
+  editComputed: 'Worked out by a formula, not written in the file. Change the values it reads.'
+  # A column of amounts converted to another currency (the "convert" option).
+  editConverted: 'Converted from another column, not written in the file.'
+  # A cell holding a list or a record, shown as chips or a summary.
+  editSeveral: "Holds several values, which can't be changed here yet."
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: "Values in a file of this format can't be changed here yet."
   editPlace: "The file doesn't write this value by itself, so it can't be changed here."

@@ -143,6 +143,21 @@ export class TableCells {
 			: undefined;
 	}
 
+	/**
+	 * Says why a cell can't be changed while editing is on: its column is worked out or converted, or
+	 * it holds several values. None for a cell a click opens, or while editing is off.
+	 */
+	#readonlyTitle(c: ColumnKey, v: unknown): string | undefined {
+		const h = this.#host;
+		if (!h.settings.edit?.on) return undefined;
+		const cm = h.columns;
+		if (cm.isFormula(c)) return t('table.editComputed');
+		if (cm.convertedFrom.has(c)) return t('table.editConverted');
+		return typeof v === 'object' && v !== null
+			? t('table.editSeveral')
+			: undefined;
+	}
+
 	/** Says what a cell a rule let pass differs from; none for a cell no rule let pass. */
 	#passedTitle(row: Row, c: ColumnKey): string | undefined {
 		const passed = this.#host.comparison()?.passed(row.key, c);
@@ -343,6 +358,7 @@ export class TableCells {
 					.filter(Boolean)
 					.join('\n') || undefined,
 			worked: this.#filledTitle(row, c),
+			readonly: pivot ? undefined : this.#readonlyTitle(c, v),
 			keyMark: at ? keyMarkAt(s, at) : undefined,
 			dataPath: at && pathAttr(s, at),
 			scaleBg: cm.cellScale(c, v, pos, cm.colorRanges[i]),
