@@ -186,6 +186,16 @@ describe('resolveOptions', () => {
 });
 
 describe('formatValue with options', () => {
+	it('a wording two values share shows each with its value; one of its own shows alone, the value on hover', () => {
+		const status = { values: { P: 'Paid', PD: 'Paid', O: 'Open' } };
+		const shown = (v: string) =>
+			formatValue('status', v, undefined, EN_UTC, status);
+		expect(shown('P').text).toBe('Paid · P');
+		expect(shown('PD').text).toBe('Paid · PD');
+		expect(shown('P').title).toBeUndefined();
+		expect(shown('O').text).toBe('Open');
+		expect(shown('O').title).toBe('O');
+	});
 	it('format overrides the guess', () => {
 		expect(
 			formatValue('id', 1234567, undefined, EN_UTC, { format: 'number' }).text

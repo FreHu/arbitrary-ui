@@ -2,6 +2,7 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import { sharedWording, withValue } from '@arbitrary-ui/core/infer/values';
 import type { Branch } from '@arbitrary-ui/core/infer/schema/variants';
 import { optionsAt, type RenderSettings } from './context';
 import type { VariantAt } from './schema-index';
@@ -20,11 +21,14 @@ export function branchNames(
 		keyLabel(key, s.format, optionsAt(s, [...path, key])?.label);
 	return branches.map((b, i) => {
 		if (b.title) return b.title;
-		if (b.tag)
-			return (
-				optionsAt(s, [...path, b.tag.key])?.values?.[b.tag.value]
-				?? keyLabel(b.tag.value, s.format)
-			);
+		if (b.tag) {
+			const values = optionsAt(s, [...path, b.tag.key])?.values;
+			const named = values?.[b.tag.value];
+			if (named === undefined) return keyLabel(b.tag.value, s.format);
+			return sharedWording(values, named)
+				? withValue(named, b.tag.value)
+				: named;
+		}
 		if (b.ref) return keyLabel(b.ref, s.format);
 		const own = b.fields.find((f) =>
 			branches.every((o, j) => j === i || !o.fields.includes(f))

@@ -526,10 +526,14 @@ export function formatValue(
 			? String(zeroed)
 			: undefined;
 	const named = raw !== undefined ? fieldOptions?.values?.[raw] : undefined;
+	// Two values named alike (`P` and `PD`, both "Paid") each say which they are.
+	const apart =
+		named !== undefined && sharedWording(fieldOptions?.values, named);
 	const tone =
 		(raw !== undefined && fieldOptions?.tones?.[raw])
 		|| fieldOptions?.tones?.[f.text];
 	let text = named ?? f.text;
+	if (apart) text = withValue(text, f.text);
 	// A change says which way it went; a price level never does.
 	const numeric = numericOf(zeroed);
 	const change =
@@ -555,7 +559,8 @@ export function formatValue(
 			? linkFor(fieldOptions.linkTemplate, zeroed, named)
 			: undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
-	let title = named !== undefined ? f.text : f.title;
+	let title = named !== undefined && !apart ? f.text : f.title;
+	if (apart) title = undefined;
 	if (named === undefined && f.title === f.text) title = undefined;
 	// A scaled cell says what the data holds and the scale it was read at.
 	if (scaled !== zeroed) title = `${raw} × ${multiplier}`;
@@ -576,6 +581,34 @@ export function formatValue(
 				: (direction ?? f.tone)
 	};
 }
+
+/** Remembers, for each map the `values` option gives, the wordings more than one value reads as. */
+const SHARED = new WeakMap<object, ReadonlySet<string>>();
+
+/**
+ * Tells whether `values` gives `wording` to more than one value: `{ "P": "Paid", "PD": "Paid" }`.
+ * Shown alike, two groups or two choices of a filter couldn't be told apart.
+ */
+export function sharedWording(
+	values: Readonly<Record<string, string>> | undefined,
+	wording: string
+): boolean {
+	if (!values) return false;
+	let shared = SHARED.get(values);
+	if (!shared) {
+		const seen = new Set<string>();
+		const twice = new Set<string>();
+		for (const w of Object.values(values))
+			if (seen.has(w)) twice.add(w);
+			else seen.add(w);
+		SHARED.set(values, (shared = twice));
+	}
+	return shared.has(wording);
+}
+
+/** Writes a wording several values share with the value it stands for: `Paid · PD`. */
+export const withValue = (wording: string, value: string) =>
+	`${wording} · ${value}`;
 
 /**
  * Lists the words before an ISO 3166 country code. A bare `region` isn't one: it is a market (NA, LATAM),

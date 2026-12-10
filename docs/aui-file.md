@@ -221,6 +221,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - With it, the time is a moment, like one with an offset.
 - **`values`**: what a value reads as, such as `{ "P": "Paid" }`.
   - **The value as written** shows on hover. `tones` and CSS keep matching it.
+  - **Two values given the same text** each show the value after it, such as `Paid · P` and `Paid · PD`. They stay two values: they group, filter and compare apart.
   - **A number counts by its value**: `1.50` and `1.5` are the same, and the key is written `"1.5"`. The same goes for `tones`, `icons`, `filter` and comparisons.
 - **`tones`**: a chip's color per value: `good`, `bad`, `warn`, `neutral`. Only a value shown as a chip, or a yes/no mark, takes it. Give another value `"format": "chip"`. A column's filter sets both: each value in its list can be renamed, and on chips given a color.
 

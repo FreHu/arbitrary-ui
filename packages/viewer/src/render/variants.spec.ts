@@ -47,6 +47,20 @@ describe('branchNames', () => {
 		).toEqual(['Payment card', 'Bank Transfer']);
 	});
 
+	it('names two tags the options word alike each with its value', () => {
+		expect(
+			names(
+				[
+					branch({ tag: { key: 'type', value: 'card' } }),
+					branch({ tag: { key: 'type', value: 'debit' } })
+				],
+				JSON.stringify({
+					'$.method.type': { values: { card: 'Card', debit: 'Card' } }
+				})
+			)
+		).toEqual(['Card · card', 'Card · debit']);
+	});
+
 	it('names a branch by a field no other branch has, labeled as the options label it', () => {
 		expect(
 			names(

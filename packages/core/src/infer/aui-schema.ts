@@ -584,7 +584,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	values: {
 		additionalProperties: wording('The text the value shows as.'),
 		description:
-			'Shows a value as other text, for example { "P": "Paid" }. The text can be given per language: { "P": { "en": "Paid", "cs": "Zaplaceno" } }. The value as written shows on hover. "tones" and CSS still match the value as written, not the text. A number counts by its value: 1.50 and 1.5 are the same, and the key is written "1.5".'
+			'Shows a value as other text, for example { "P": "Paid" }. The text can be given per language: { "P": { "en": "Paid", "cs": "Zaplaceno" } }. The value as written shows on hover. Two values given the same text each show the value after it, such as "Paid · P", and stay two values. "tones" and CSS still match the value as written, not the text. A number counts by its value: 1.50 and 1.5 are the same, and the key is written "1.5".'
 	},
 	groupBy: {
 		description:
