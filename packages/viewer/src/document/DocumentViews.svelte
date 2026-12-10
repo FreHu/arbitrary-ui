@@ -13,6 +13,7 @@
 <script lang="ts">
 	import type {
 		DocumentText,
+		ValueEditing,
 		LocalFile,
 		Reveal,
 		WebMedia
@@ -43,6 +44,7 @@
 		webMedia,
 		source,
 		text,
+		edit,
 		duplicates,
 		keyNotes,
 		spellings,
@@ -92,6 +94,8 @@
 		source?: DocSource;
 		/** Holds the text `value` was read from (see Preview): what a value shown as code shows. */
 		text?: DocumentText;
+		/** Edits a value in place, for a host that writes the text (see Preview). */
+		edit?: ValueEditing;
 		/** Lists the keys the text writes more than once in an object (see Preview). */
 		duplicates?: DuplicateKey[];
 		/** Holds notes on keys, shown as a repeated key's are (see Preview). */
@@ -139,6 +143,7 @@
 		schemaFiles={settings.schemaFiles}
 		{source}
 		{text}
+		{edit}
 		{duplicates}
 		{keyNotes}
 		format={settings.format}

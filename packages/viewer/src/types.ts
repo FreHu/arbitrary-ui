@@ -68,6 +68,15 @@ export interface Brand {
 	link?: string;
 }
 
+/** Describes one change to the document's text: the characters from `start` to `end` become `text`. */
+export interface TextChange {
+	start: number;
+	end: number;
+	text: string;
+	/** Holds what the range holds now, for the host to check against its own text before it writes. */
+	was: string;
+}
+
 /** Describes what a viewer shows: the text as opened, and how to show it. */
 export interface ViewerDoc extends ViewerSettings {
 	text: string;
@@ -93,6 +102,14 @@ export interface ViewerDoc extends ViewerSettings {
 	 * under the text's own comments, the schema's options and the reader's.
 	 */
 	fileOptions?: AuiOptions;
+	/**
+	 * Changes the document's text, for a host that can write it: values are then edited in place while
+	 * `editing` is on. Resolves to what went wrong, said under the field, or undefined once the text is
+	 * written; the host then gives the viewer the new text.
+	 */
+	writeText?: (change: TextChange) => Promise<string | undefined>;
+	/** The reader turned editing on: a click on a table's cell opens it as a field. Needs `writeText`. */
+	editing?: boolean;
 	/** Marks the aui file as not JSON: Save view can't write into it, and nothing saves at once. */
 	auiInvalid?: boolean;
 	/**

@@ -815,6 +815,13 @@
 	 */
 	function onBoxKey(e: KeyboardEvent) {
 		if ((e.target as Element).closest('input, select, textarea')) return;
+		// F2 edits the cursor's cell, as in a spreadsheet.
+		if (e.key === 'F2' && s.edit?.on && sel.activeColumn !== undefined) {
+			const row = rv.sorted.find((r) => r.key === sel.active);
+			const cell = grid?.querySelector('.au-active-cell');
+			if (row && editCell(row, sel.activeColumn, cell)) e.preventDefault();
+			return;
+		}
 		if (!sel.on) {
 			// A key on a link or button in a row is that line's (treeKey).
 			if (e.target !== grid) return;
@@ -879,6 +886,45 @@
 	}
 
 	/** Returns focus to the rows after a popup or the search closes, so the keys keep working. */
+	/**
+	 * Opens a data cell as a field holding its value as the text writes it, while editing is on. Says
+	 * whether it did: not for a value the text doesn't write by itself, nor in a pivot or a table split
+	 * into rows, whose cells aren't the data's.
+	 */
+	function editCell(row: Row, c: ColumnKey, cell?: Element | null): boolean {
+		const edit = s.edit;
+		if (!edit?.on || pivot || placeOf) return false;
+		const at = cellModel.cellPath(row, c);
+		const value = edit.written(at);
+		if (value === undefined) return false;
+		menus.editing = {
+			row: row.key,
+			edit: {
+				column: c,
+				value,
+				label: t('table.editCell', { column: cm.labelOf(c) }),
+				over: cell ? overCell(cell) : undefined,
+				save: (to) => edit.write(at, to)
+			}
+		};
+		return true;
+	}
+
+	/** Measures a cell for a field laid over it: the width its content has, and whether its text sits at its end. */
+	function overCell(cell: Element) {
+		const style = getComputedStyle(cell);
+		// To the part of a pixel: a whole one off would move the column.
+		const around =
+			parseFloat(style.paddingInlineStart)
+			+ parseFloat(style.paddingInlineEnd)
+			+ parseFloat(style.borderInlineStartWidth)
+			+ parseFloat(style.borderInlineEndWidth);
+		return {
+			width: Math.max(0, cell.getBoundingClientRect().width - around),
+			end: style.textAlign === 'right' || style.textAlign === 'end'
+		};
+	}
+
 	function refocus() {
 		if (sel.on) sel.focus();
 	}
@@ -1144,6 +1190,7 @@
 					}}
 					onblur={() => (browsing = false)}
 					class="au-table rows-table"
+					class:au-editing={s.edit?.on}
 					class:au-fixed={fixedWidths}
 					class:au-cards={cm.cards}
 					class:au-cards-grid={cardGrid}
@@ -1617,6 +1664,13 @@
 				]
 					.filter(Boolean)
 					.join('\n') || undefined}
+				onclick={s.edit?.on
+					? (e) => {
+							// A button or a field in the cell keeps its click; a link is text meanwhile (.au-editing).
+							if ((e.target as Element).closest('button, input')) return;
+							if (editCell(row, c, e.currentTarget)) e.stopPropagation();
+						}
+					: undefined}
 				class:au-invalid={!!f.invalid}
 				class:au-worked={!!f.worked}
 				class:au-repeated={f.keyMark?.kind === 'repeated'}

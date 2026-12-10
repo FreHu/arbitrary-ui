@@ -10,6 +10,7 @@
 	} from '@arbitrary-ui/viewer/render/views';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
+	import IconPencil from '~icons/lucide/pencil';
 	import IconSearch from '~icons/lucide/search';
 	import type { Kept } from './kept';
 
@@ -41,6 +42,16 @@
 		markdown = on;
 	}
 	const shown = $derived(markdown ? 'preview' : view);
+
+	/** The file shown can be edited in place: a saved CSV, JSON or markdown file. */
+	let editable = $state(false);
+	/** The reader turned editing on; off again with each file that can't be edited. */
+	let editing = $state(false);
+	export function canEdit(on: boolean) {
+		editable = on;
+		if (!on) editing = false;
+	}
+	$effect(() => onchange({ editing: editable && editing }));
 
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
 	untrack(() => settings).keep();
@@ -74,6 +85,18 @@
 	class:markdown
 >
 	{#if markdown}{@render displaySettings()}{/if}
+	{#if editable && shown === 'preview'}
+		<button
+			class="form-control tool-icon-button top-button"
+			class:active={editing}
+			onclick={() => (editing = !editing)}
+			aria-label={t('document.edit')}
+			aria-pressed={editing}
+			use:tooltip={t('document.editTitle')}
+		>
+			<IconPencil aria-hidden="true" />
+		</button>
+	{/if}
 	<!-- The outline has its own find box, the structure nothing to search. -->
 	{#if shown === 'preview'}
 		<button
@@ -117,6 +140,11 @@
 			@media (width >= 48rem) {
 				padding-inline: 1rem;
 			}
+		}
+		/* Editing is on: the button stays lit, as a pressed one. */
+		.top-line :global(.top-button.active) {
+			color: var(--color-accent);
+			background-color: var(--color-subtle);
 		}
 		/* One height for the select and the icon buttons: the select's box, not the browser's. */
 		.top-line :global(.top-button) {

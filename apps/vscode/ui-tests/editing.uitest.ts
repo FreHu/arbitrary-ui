@@ -21,6 +21,19 @@ import {
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
+const STOCK = 'sku,price,note\r\nA-1,10.50,"big, red"\r\nB-2,20.00,\r\n';
+
+/** Waits until the file at `path` holds `text`, and fails saying what it holds instead. */
+async function fileHolds(path: string, text: string) {
+	let held = '';
+	for (let i = 0; i < 50; i++) {
+		held = readFileSync(path, 'utf8');
+		if (held === text) return;
+		await new Promise((r) => setTimeout(r, 100));
+	}
+	assert.equal(held, text);
+}
+
 describe('editing the data and its options', () => {
 	const vs = session('editing', {
 		files: {
@@ -34,6 +47,7 @@ describe('editing the data and its options', () => {
 				{ name: 'Jan Svoboda', city: 'Brno' }
 			]),
 			'crew.json': '[{"name":"Ann"}]',
+			'stock.csv': STOCK,
 			'crew.aui.json': '{}',
 			'review.md':
 				'# Review\n\n| Key | Current | Proposed |\n|---|---|---|\n| `app.a` | one | two |\n| `app.b` | three | four |\n'
@@ -68,6 +82,37 @@ describe('editing the data and its options', () => {
 				await view.locator('th', { hasText: 'Age' }).getAttribute('aria-sort'),
 				'ascending'
 			);
+		}));
+
+	test('a cell changed in the preview is written into the CSV file, and Ctrl+Z takes it back', () =>
+		vs.run('edit-cell', async ({ page, folder, step }) => {
+			await step('open stock.csv and its preview');
+			await openFile(page, 'stock.csv');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			await previewShows(view, 'A-1');
+
+			await step('turn editing on and click the first price');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.locator('td[data-key="price"]').first().click();
+			const field = view.getByRole('textbox', {
+				name: 'Price, as written in the file'
+			});
+			assert.equal(await field.inputValue(), '10.50');
+
+			await step(
+				'type a new price: the file holds it, its quotes and line ends as they were'
+			);
+			await field.fill('11.25');
+			await field.press('Enter');
+			const file = join(folder, 'stock.csv');
+			await fileHolds(file, STOCK.replace('10.50', '11.25'));
+			await previewShows(view, '11.25');
+
+			await step('Ctrl+Z in the preview puts the old price back');
+			await view.locator('td[data-key="sku"]').first().focus();
+			await view.locator('body').press('Control+z');
+			await fileHolds(file, STOCK);
 		}));
 
 	test('a note added in the view is saved into the aui file', () =>

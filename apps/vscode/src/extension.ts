@@ -1047,6 +1047,15 @@ class Following extends Panel {
 	}
 
 	protected override receive(m: ToHost) {
+		if (m.type === 'writeText') {
+			const { id } = m;
+			inBackground(
+				writeRange(this.uri, m)
+					.catch((e: unknown) => messageOf(e))
+					.then((problem) => this.post({ type: 'textWritten', id, problem }))
+			);
+			return;
+		}
 		if (m.type !== 'saveView') return super.receive(m);
 		if (isUntitled(this.uri))
 			inBackground(this.saveFirst(this.uri, m.edits, m.always));
@@ -1315,6 +1324,39 @@ async function select(uri: vscode.Uri, start: number, end: number) {
 		range,
 		vscode.TextEditorRevealType.InCenterIfOutsideViewport
 	);
+}
+
+/**
+ * Replaces the characters from `start` to `end` of a file's text and saves it: a value the reader
+ * changed in the preview. Nothing is written where the file has unsaved changes of its own, or no
+ * longer holds `was` there: the preview read the saved file, and its places would be another text's.
+ * Resolves to why nothing was written, or undefined once the file is saved.
+ */
+async function writeRange(
+	uri: vscode.Uri,
+	c: { start: number; end: number; text: string; was: string }
+): Promise<string | undefined> {
+	const name = fileName(uri);
+	const doc = await vscode.workspace.openTextDocument(uri);
+	if (doc.isDirty)
+		return vscode.l10n.t(
+			'{name} has unsaved changes. Save it, then change the value again.',
+			{ name }
+		);
+	if (doc.getText().slice(c.start, c.end) !== c.was)
+		return vscode.l10n.t(
+			'{name} changed since the preview read it. Change the value again.',
+			{ name }
+		);
+	const edit = new vscode.WorkspaceEdit();
+	edit.replace(
+		uri,
+		new vscode.Range(doc.positionAt(c.start), doc.positionAt(c.end)),
+		c.text
+	);
+	if (!(await vscode.workspace.applyEdit(edit)) || !(await doc.save()))
+		return vscode.l10n.t("Couldn't write {name}.", { name });
+	return undefined;
 }
 
 /**

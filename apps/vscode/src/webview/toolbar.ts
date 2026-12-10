@@ -15,6 +15,8 @@ export interface MountedToolbar {
 	readonly chosen: Partial<ViewerDoc>;
 	/** Tells the toolbar whether the file shown is markdown: its page only, whatever view the reader keeps for the others. */
 	showsMarkdown(on: boolean): void;
+	/** Tells the toolbar whether the file shown can be edited in place: its Edit button shows, and editing goes off where it can't. */
+	canEdit(on: boolean): void;
 	/** Reads the display settings again from the store, after another preview changed them. */
 	reload(): void;
 }
@@ -55,6 +57,7 @@ export function mountToolbar(
 			markdown = on;
 			toolbar.showsMarkdown(on);
 		},
+		canEdit: (on) => toolbar.canEdit(on),
 		reload: () => settings.load()
 	};
 }

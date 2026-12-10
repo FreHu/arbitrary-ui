@@ -1,0 +1,147 @@
+// A host that writes the document's text lets the reader edit a table's cell in place: the field
+// holds the value as the file writes it, and the host gets the one range to replace.
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import '../render/layout.css';
+import { mountViewer } from '../mount.svelte';
+import type { TextChange } from '../types';
+import { viewerDoc } from './doc-testing';
+
+const CSV = 'sku,price,note\nA-1,10.50,"big, red"\nB-2,20.00,\nC-3,30.00,x\n';
+
+/** Mounts a viewer over `text` whose host writes each change into it, as a host that saves at once does. */
+function editing(text: string, name = 'stock.csv', on = true) {
+	const target = document.createElement('div');
+	document.body.append(target);
+	const changes: TextChange[] = [];
+	const host = { text };
+	const v = mountViewer(
+		target,
+		viewerDoc(text, {
+			name,
+			editing: on,
+			writeText: (c) => {
+				changes.push(c);
+				host.text =
+					host.text.slice(0, c.start) + c.text + host.text.slice(c.end);
+				v.update({ text: host.text });
+				return Promise.resolve(undefined);
+			}
+		})
+	);
+	onTestFinished(async () => {
+		await v.destroy();
+		target.remove();
+	});
+	return { changes, host, viewer: v };
+}
+
+const cell = (row: number, key: string) =>
+	document.querySelectorAll<HTMLElement>(
+		`.au-table tbody td[data-key="${key}"]`
+	)[row];
+const field = (column: string) =>
+	page.getByRole('textbox', { name: t('table.editCell', { column }) });
+
+describe('editing a table’s cell', () => {
+	it('opens the cell as a field holding the value as the file writes it, and writes the one range', async () => {
+		const { changes, host } = editing(CSV);
+		await expect.poll(() => cell(0, 'price')).toBeTruthy();
+		cell(0, 'price').click();
+		await expect.element(field('Price')).toHaveValue('10.50');
+		await userEvent.fill(field('Price'), '11.25');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => host.text).toBe(CSV.replace('10.50', '11.25'));
+		expect(changes).toEqual([
+			{ start: 19, end: 24, text: '11.25', was: '10.50' }
+		]);
+		await expect.poll(() => cell(0, 'price').textContent?.trim()).toBe('11.25');
+	});
+
+	it('lays the field over the cell: the column keeps its width, and a long value shows whole', async () => {
+		editing('id,when\n1,2026-07-12T00:00:00Z\n2,2026-07-08T03:29:00Z\n');
+		await expect.poll(() => cell(0, 'when')).toBeTruthy();
+		const widths = () =>
+			[...document.querySelectorAll('.au-table thead th')].map(
+				(th) => th.getBoundingClientRect().width
+			);
+		const before = widths();
+		cell(0, 'id').click();
+		await expect.element(field('ID')).toHaveValue('1');
+		expect(widths()).toEqual(before);
+		await userEvent.keyboard('{Escape}');
+		cell(0, 'when').click();
+		await expect.element(field('When')).toBeVisible();
+		const when = field('When').element() as HTMLInputElement;
+		expect(when.value).toBe('2026-07-12T00:00:00Z');
+		expect(widths()).toEqual(before);
+		// Nothing of the value is cut off: the field is as wide as what it holds.
+		expect(when.scrollWidth).toBeLessThanOrEqual(when.clientWidth);
+	});
+
+	it('shows a quoted field without its quotes, and quotes what needs it', async () => {
+		const { host } = editing(CSV);
+		await expect.poll(() => cell(0, 'note')).toBeTruthy();
+		cell(0, 'note').click();
+		await expect.element(field('Note')).toHaveValue('big, red');
+		await userEvent.fill(field('Note'), 'big, "very" red');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => host.text)
+			.toBe(CSV.replace('"big, red"', '"big, ""very"" red"'));
+	});
+
+	it('fills a cell the file leaves empty', async () => {
+		const { host } = editing(CSV);
+		await expect.poll(() => cell(1, 'note')).toBeTruthy();
+		cell(1, 'note').click();
+		await expect.element(field('Note')).toHaveValue('');
+		await userEvent.fill(field('Note'), 'new');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => host.text)
+			.toBe(CSV.replace('20.00,\n', '20.00,new\n'));
+	});
+
+	it('leaves the cell as it was on Esc, and writes nothing', async () => {
+		const { changes } = editing(CSV);
+		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
+		cell(0, 'sku').click();
+		await userEvent.fill(field('SKU'), 'Z-9');
+		await userEvent.keyboard('{Escape}');
+		await expect.element(field('SKU')).not.toBeInTheDocument();
+		expect(changes).toEqual([]);
+		expect(cell(0, 'sku').textContent?.trim()).toBe('A-1');
+	});
+
+	it('takes the last change back on Ctrl+Z, and makes it again on Ctrl+Shift+Z', async () => {
+		const { host } = editing(CSV);
+		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
+		cell(0, 'sku').click();
+		await userEvent.fill(field('SKU'), 'Z-9');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => host.text).toBe(CSV.replace('A-1', 'Z-9'));
+		await expect.element(field('SKU')).not.toBeInTheDocument();
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => host.text).toBe(CSV);
+		await userEvent.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+		await expect.poll(() => host.text).toBe(CSV.replace('A-1', 'Z-9'));
+	});
+
+	it('takes a link in a cell as its text: a click on it opens the field', async () => {
+		editing('name,email\nAnn,ann@example.com\nBob,bob@example.com\n');
+		await expect.poll(() => cell(0, 'email')?.querySelector('a')).toBeTruthy();
+		const link = cell(0, 'email').querySelector('a')!;
+		expect(getComputedStyle(link).pointerEvents).toBe('none');
+		await userEvent.click(cell(0, 'email'));
+		await expect.element(field('Email')).toHaveValue('ann@example.com');
+	});
+
+	it('opens no field while editing is off', async () => {
+		editing(CSV, 'stock.csv', false);
+		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
+		cell(0, 'sku').click();
+		await expect.element(field('SKU')).not.toBeInTheDocument();
+	});
+});

@@ -7,7 +7,8 @@ import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
+import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
+import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type {
 	DocMessage,
@@ -119,6 +120,21 @@ function show(doc: ViewerDoc, of: PanelState) {
 		});
 }
 
+let writesAsked = 0;
+const writeAnswers = new Map<number, (problem: string | undefined) => void>();
+
+/** Asks the host to change the shown file's text (see ToHost's `writeText`) and waits for what became of it. */
+function writeText(change: TextChange): Promise<string | undefined> {
+	return new Promise((answer) => {
+		const id = ++writesAsked;
+		writeAnswers.set(id, answer);
+		host.postMessage({ type: 'writeText', id, ...change });
+	});
+}
+
+/** Lists the kinds of file whose values the preview changes in place. */
+const EDITED = new Set(['delimited', 'json', 'markdown']);
+
 let linksAsked = 0;
 const linkAnswers = new Map<number, (r: LinkAnswer) => void>();
 
@@ -195,6 +211,11 @@ async function receive(m: ToWebview) {
 		toolbar.reload();
 		return;
 	}
+	if (m.type === 'textWritten') {
+		writeAnswers.get(m.id)?.(m.problem);
+		writeAnswers.delete(m.id);
+		return;
+	}
 	if (m.type === 'linkOpened') {
 		linkAnswers.get(m.id)?.(m.result);
 		linkAnswers.delete(m.id);
@@ -240,6 +261,13 @@ function showShown(
 ) {
 	for (const reply of s.replies) host.postMessage(reply);
 	if (!s.doc) return;
+	// One saved file, shown from its text: an untitled one has no file to write, a comparison several.
+	const editable =
+		m.type === 'doc'
+		&& typeof m.text !== 'string'
+		&& s.doc.value === undefined
+		&& EDITED.has(readerKindOf(m.name) ?? '');
+	toolbar.canEdit(editable);
 	showInSource = (range, path) => {
 		const to = s.sourceOf(range, path);
 		if (to && 'reveal' in to) viewer?.reveal(to.reveal);
@@ -250,6 +278,7 @@ function showShown(
 			...settings(m),
 			...s.doc,
 			...(readWhole && { readWhole }),
+			...(editable && { writeText }),
 			openAui: (f) =>
 				host.postMessage({ type: 'openAui', file: f.file, entry: f.entry }),
 			// The host writes into the aui file or the rules file, or asks which one keeps them; an

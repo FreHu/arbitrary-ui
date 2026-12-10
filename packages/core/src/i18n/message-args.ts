@@ -365,6 +365,8 @@ export interface MessageArgs {
 	'document.contents': never;
 	'document.csvAsText': { count: number; n: string | number };
 	'document.csvAsTextNoRows': never;
+	'document.edit': never;
+	'document.editTitle': never;
 	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
 	'document.keyRepeated': { count: number; n: string | number };
@@ -1088,6 +1090,10 @@ export interface MessageArgs {
 	'table.distributionValue': { n: string | number; value: string | number };
 	'table.doneSelecting': never;
 	'table.downloadCsv': never;
+	'table.editBroke': never;
+	'table.editCell': { column: string | number };
+	'table.editFormat': never;
+	'table.editPlace': never;
 	'table.emptyCount': never;
 	'table.expandAllTitle': never;
 	'table.fieldSpan': { field: string | number };

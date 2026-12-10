@@ -1072,6 +1072,13 @@
 			center / contain no-repeat;
 		background-color: var(--color-bad-solid);
 	}
+	/* While values are changed in place, a link in a cell is its text: a click opens the cell's
+	   field instead of following it. */
+	.au-table.au-editing td.au-td a {
+		pointer-events: none;
+		color: inherit;
+		text-decoration: none;
+	}
 	/* A cell empty in the data that shows what its column's check formula gives: not the file's value. */
 	.au-worked {
 		font-style: italic;

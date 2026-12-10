@@ -11,6 +11,7 @@
 	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { DocumentReader, spellingsOf } from './document/read';
 	import { ViewEdits, type SaveView } from './document/view-edits.svelte';
+	import { ValueEdits } from './document/value-edits.svelte';
 	import DocumentBars from './document/DocumentBars.svelte';
 	import DocumentBody from './document/DocumentBody.svelte';
 	import KeysDialog from './render/KeysDialog.svelte';
@@ -127,6 +128,19 @@
 		}
 	);
 
+	// One per document: what was changed in another one isn't this one's to take back.
+	const valueEdits = $derived.by(() => {
+		void docName;
+		return new ValueEdits(() => ({
+			on: !!doc.editing,
+			text: doc.text,
+			format: textFormat,
+			value,
+			name: doc.name,
+			write: doc.writeText
+		}));
+	});
+
 	/** Holds the place the keyboard was in when `?` opened the list of keys; unset while it's closed. */
 	let keysHere = $state<string>();
 	/**
@@ -134,6 +148,7 @@
 	 * someone else's page, `?` stays the page's.
 	 */
 	function onWindowKey(e: KeyboardEvent) {
+		if (valueEdits.key(e)) return;
 		if (!host.fillsWindow || keysHere || e.key !== '?') return;
 		if (e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
 		e.preventDefault();
@@ -177,6 +192,7 @@
 		log={textFormat === 'log'}
 		source={read.source}
 		text={read.text}
+		edit={doc.writeText ? valueEdits : undefined}
 		duplicates={read.duplicates}
 		{spellings}
 		{scheme}

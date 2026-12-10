@@ -48,7 +48,12 @@
 	}
 </script>
 
-<span class="rename">
+<span
+	class="rename"
+	class:over={!!ed.over}
+	class:end={ed.over?.end}
+	style:width={ed.over ? `${ed.over.width}px` : undefined}
+>
 	<input
 		bind:this={input}
 		bind:value
@@ -97,6 +102,40 @@
 			padding: 0.125rem 0.375rem;
 			font: inherit;
 			text-align: inherit;
+		}
+		/* Laid over the cell: the cell keeps the width its value took, and the field, as wide as what
+		   it holds, starts where the value did and reaches over the cells beside it. */
+		.rename.over {
+			position: relative;
+			display: block;
+			height: 1lh;
+			--edge: calc(0.375rem + 1px);
+		}
+		.over .field {
+			position: absolute;
+			z-index: 1;
+			inset-block-start: 50%;
+			inset-inline-start: calc(-1 * var(--edge));
+			translate: 0 -50%;
+			width: auto;
+			min-width: calc(100% + 2 * var(--edge));
+			max-width: min(40rem, 80vw);
+			field-sizing: content;
+		}
+		.over.end .field {
+			inset-inline: auto calc(-1 * var(--edge));
+		}
+		.over .problem {
+			position: absolute;
+			z-index: 1;
+			inset-block-start: calc(100% + 0.375rem);
+			inset-inline-start: calc(-1 * var(--edge));
+			width: max-content;
+			max-width: 24rem;
+			padding: 0.125rem 0.375rem;
+			border-radius: var(--radius-sm, 0.25rem);
+			background-color: var(--color-canvas);
+			white-space: normal;
 		}
 		.problem {
 			font-size: var(--text-xs);

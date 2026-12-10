@@ -34,6 +34,12 @@ export interface RowEdit {
 	label: string;
 	/** Selects this much of the value as the field opens, [start, end]: a file's name without its extension. */
 	select?: [number, number];
+	/**
+	 * Lays the field over the cell instead of into it: `width` is what the cell's own content took,
+	 * in px, which the cell keeps, so its column neither widens nor narrows. The field is as wide as
+	 * its value, and reaches past the cell for a longer one. `end`: the cell's text is aligned to its end.
+	 */
+	over?: { width: number; end: boolean };
 	/** Saves what was typed; resolves to what's wrong with it, shown under the field, or undefined once done. */
 	save(value: string): Promise<string | undefined>;
 }

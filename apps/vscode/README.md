@@ -15,6 +15,9 @@ A JSON file opened beside its text:
   - From the keyboard: **Ctrl+K A** in the file's editor (**⌘K A** on a Mac). Focus stays in the editor; **Ctrl+K Ctrl+→** goes into the preview, and back to where you were in it.
   - Rename the file, or a folder holding it, in VS Code and the preview follows it.
 - **The preview updates when you save.** Changes you haven't saved yet don't show.
+- **Edit values**, the pencil on the preview's top line, lets you change a table's cells in place, in a saved CSV, TSV, JSON or markdown file.
+  - Each change is written into the file and saved at once. Ctrl+Z in the preview takes the last one back.
+  - A file with unsaved changes in its editor isn't written: save it first.
 - **A new file you haven't saved** (Ctrl+N) shows as you type.
   - Its language mode says how it reads. Pick YAML or Markdown with **Change Language Mode**.
   - As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log.

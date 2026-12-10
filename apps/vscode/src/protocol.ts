@@ -137,7 +137,16 @@ export interface HeadingMessage {
 	fragment: string;
 }
 
+/** Carries, host → webview, what became of a change to the shown file's text (`writeText`), answered by `id`. */
+export interface TextWrittenMessage {
+	type: 'textWritten';
+	id: number;
+	/** Says why nothing was written, in VS Code's language; unset once the file holds the change. */
+	problem?: string;
+}
+
 export type ToWebview =
+	| TextWrittenMessage
 	| DocMessage
 	| FilesMessage
 	| CursorMessage
@@ -177,6 +186,19 @@ export type ToHost =
 			always?: boolean;
 			/** Holds the edits into folder files' `files` entries, each by the file's path from the workspace folder. */
 			folders?: { path: string; edits: AuiEdit[] }[];
+	  }
+	/**
+	 * A value changed in place: the characters from `start` to `end` of the shown file's text become
+	 * `text`. `was` is what the preview read there, which the host checks before it writes and saves.
+	 * Answered by `id` (`textWritten`).
+	 */
+	| {
+			type: 'writeText';
+			id: number;
+			start: number;
+			end: number;
+			text: string;
+			was: string;
 	  }
 	/** The reader chose to always load media from the web: the setting goes on. */
 	| { type: 'loadWebMedia' }

@@ -38,6 +38,7 @@
 		optionsAt,
 		setSettings,
 		type DocumentText,
+		type ValueEditing,
 		type RenderSettings,
 		type RulesFrom,
 		type LocalFile,
@@ -117,6 +118,7 @@
 		schemaFiles,
 		source,
 		text,
+		edit,
 		markPaths = false,
 		log = false,
 		ownSearch = true,
@@ -170,6 +172,8 @@
 		source?: DocSource;
 		/** Holds the text `value` was read from, when the host has it: a value shown as code shows it as written. */
 		text?: DocumentText;
+		/** Edits a value in place, for a host that writes the text (see ValueEditing). */
+		edit?: ValueEditing;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
 		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
@@ -500,6 +504,10 @@
 		},
 		get text() {
 			return doc.value === value ? text : undefined;
+		},
+		// A masked or selected value isn't the text's: nothing of it is edited.
+		get edit() {
+			return doc.value === value ? edit : undefined;
 		},
 		get choices() {
 			return choices;

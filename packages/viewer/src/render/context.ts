@@ -45,6 +45,19 @@ export interface Paging {
 export type { RulesFrom };
 
 /** Holds the settings every render component reads. Getters, so components react when they change. */
+/** Describes how a view edits a value of the document in place, where its host can write the text. */
+export interface ValueEditing {
+	/** Says the reader turned editing on. */
+	readonly on: boolean;
+	/**
+	 * Gives the value at `path` (as the page shows it) as the text writes it, for a field to start
+	 * from; empty for a value the text leaves out. Undefined where it can't be changed.
+	 */
+	written(path: Path): string | undefined;
+	/** Writes `to` there; resolves to what went wrong, said under the field, or undefined once done. */
+	write(path: Path, to: string): Promise<string | undefined>;
+}
+
 export interface RenderSettings {
 	readonly auiOptions: AuiOptions;
 	/** Holds where a comparison's rules come from: they hide differences, so the comparison says so. */
@@ -100,6 +113,8 @@ export interface RenderSettings {
 	 * (nothing masked or selected): what `view: "code"` shows of a value.
 	 */
 	readonly text?: DocumentText;
+	/** Edits a value in place (ValueEditing), where the host writes the text and the page shows its values unchanged. */
+	readonly edit?: ValueEditing;
 	/**
 	 * Holds what the reader chose in the view (see ViewChoices): `auiOptions` already shows them, so a
 	 * view reads its options there and sets a choice here. Unset, nothing offers a choice that needs it

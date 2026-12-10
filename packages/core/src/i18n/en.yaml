@@ -2043,6 +2043,13 @@ table:
   checkFails: "Doesn't meet the check: {formula}"
   # Tooltip of a cell that is empty in the data and shows what the column's "check" formula gives.
   checkFilled: 'Worked out by the formula. The data has no value here.'
+  # Screen-reader name of the field a table cell becomes while the reader edits values in place.
+  # {column} is the column's heading. The field holds the value as the file writes it.
+  editCell: '{column}, as written in the file'
+  # Why a value typed into such a field wasn't written, said under the field.
+  editFormat: "Values in a file of this format can't be changed here yet."
+  editPlace: "The file doesn't write this value by itself, so it can't be changed here."
+  editBroke: 'With this value the file would read differently: rows or fields would be gone or added.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Calculated'
@@ -2692,6 +2699,11 @@ changelog:
 
 # The whole document, as shown in the preview.
 document:
+  # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
+  # table's cell opens it as a field, and what is typed is written into the file.
+  edit: 'Edit values'
+  # Its tooltip: what it does, and that each change is saved without asking.
+  editTitle: 'Change values in the tables. Each change is saved to the file at once; Ctrl+Z takes the last one back.'
   # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Show as'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
