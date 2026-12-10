@@ -119,7 +119,7 @@ export function writtenValue(
 }
 
 /** Gives the characters that write `written` as a markdown table's cell: a pipe escaped, a line break a space. */
-const markdownWrite = (written: string) =>
+export const markdownWrite = (written: string) =>
 	written.replace(/\r?\n/g, ' ').replace(/(?<!\\)\|/g, '\\|');
 
 /** Replaces `r` in `text`. */
@@ -214,6 +214,30 @@ function markdownCell(text: string, path: Path, to: string): TextEdit {
 	);
 }
 
+/**
+ * Runs an edit on the code of a markdown file's block of data, as on a file of its language, and
+ * gives it back as an edit of the whole text. Refused where block `block` holds no such code.
+ */
+export function inFence(
+	text: string,
+	block: number,
+	edit: (code: string, format: TextFormat) => TextEdit
+): TextEdit {
+	const fence = fenceCode(text, block);
+	if (!fence) return { refused: 'place' };
+	const { code, format } = fence;
+	const inner = edit(text.slice(code.start, code.end), format);
+	if (inner.refused) return inner;
+	return {
+		text: text.slice(0, code.start) + inner.text + text.slice(code.end),
+		range: {
+			start: inner.range.start + code.start,
+			end: inner.range.end + code.start
+		},
+		was: inner.was
+	};
+}
+
 /** Changes the value at `path` in `text`, read as `format`, without proving the result (see editValue). */
 function written(
 	text: string,
@@ -223,26 +247,10 @@ function written(
 ): TextEdit {
 	if (format === 'markdown') {
 		// A block of data: the value inside its code, changed as a file of its language is.
-		if (path[0] === 'blocks' && path[2] === 'value') {
-			const fence = fenceCode(text, Number(path[1]));
-			if (!fence) return { refused: 'place' };
-			const { code, format: inner } = fence;
-			const edit = written(
-				text.slice(code.start, code.end),
-				path.slice(3),
-				to,
-				inner
+		if (path[0] === 'blocks' && path[2] === 'value')
+			return inFence(text, Number(path[1]), (code, inner) =>
+				written(code, path.slice(3), to, inner)
 			);
-			if (edit.refused) return edit;
-			return {
-				text: text.slice(0, code.start) + edit.text + text.slice(code.end),
-				range: {
-					start: edit.range.start + code.start,
-					end: edit.range.end + code.start
-				},
-				was: edit.was
-			};
-		}
 		// A table's cell, and nothing else of a markdown file: its text is edited as text.
 		if (path[0] !== 'blocks' || path[2] !== 'rows' || path.length !== 5)
 			return { refused: 'place' };

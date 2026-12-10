@@ -1147,12 +1147,15 @@ export function delimitedLayout(
 	details?: { name: string; start: number; end: number }[];
 	/** Names the field the rows are under when there are details (tableKey). */
 	table?: string;
+	/** Says where the header's line is, without its line break; unset for a text with no line read. */
+	header?: { start: number; end: number };
 } {
 	const lead = tableText(text);
 	const preamble = preambleIn(lead);
 	const from = preamble ? preamble.at : lead.skipped;
 	const ends: { start: number; end: number }[] = [];
 	let head: string[] | undefined;
+	let header: { start: number; end: number } | undefined;
 	let previous = from;
 	const input = text.slice(from);
 	// Past its line break by at most two characters: the row reaches `offset`. A data row
@@ -1169,8 +1172,10 @@ export function delimitedLayout(
 		{
 			row: (cells, end) => {
 				const at = end + from;
-				if (!head) head = cells;
-				else if (!repeatsHeader(cells, head))
+				if (!head) {
+					head = cells;
+					header = { start: previous, end: at };
+				} else if (!repeatsHeader(cells, head))
 					ends.push({ start: previous, end: at });
 				previous = at;
 				return enough(at);
@@ -1185,6 +1190,9 @@ export function delimitedLayout(
 		rows: ends.map(({ start, end }) => ({ start, end: trimmed(end) })),
 		names: headerNames(head ?? []),
 		delimiter,
+		...(header && {
+			header: { start: header.start, end: trimmed(header.end) }
+		}),
 		...(preamble && {
 			details: preamble.details.map(({ name, start, end }) => ({
 				name,
