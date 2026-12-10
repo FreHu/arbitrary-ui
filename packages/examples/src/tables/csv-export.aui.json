@@ -1,4 +1,12 @@
 {
+	"Tags": {
+		"separator": ";",
+		"label": {
+			"cs": "Štítky",
+			"sk": "Štítky",
+			"uk": "Теги"
+		}
+	},
 	"Order": {
 		"label": {
 			"cs": "Objednávka",
@@ -53,13 +61,6 @@
 			"cs": "Zaplaceno",
 			"sk": "Zaplatené",
 			"uk": "Оплачено"
-		}
-	},
-	"Tags": {
-		"label": {
-			"cs": "Štítky",
-			"sk": "Štítky",
-			"uk": "Теги"
 		}
 	},
 	"Metadata": {

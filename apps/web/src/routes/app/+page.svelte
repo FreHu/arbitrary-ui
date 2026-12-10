@@ -85,7 +85,7 @@
 		fieldNamesOf,
 		parseAui,
 		sameAui,
-		versionColumns,
+		cellReading,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
 	import {
@@ -832,8 +832,8 @@
 		text: '',
 		name: undefined
 	};
-	/** Holds the columns the last read took as versions (versionColumns). */
-	let readVersions: string[] = [];
+	/** Holds the columns the last read took as versions and as lists (cellReading). */
+	let readCells = cellReading({});
 	/** Reads `src` as the document; a long markdown text checked first reads the editor's text by then. */
 	function parse(src: string) {
 		readOf = { doc: shown, text: src, name: shown.dataName };
@@ -844,18 +844,19 @@
 				fromBytes: shown.fromBytes,
 				options: {
 					missing: display.missing,
-					versions: readVersions
+					versions: readCells.versions,
+					lists: readCells.lists
 				}
 			},
 			() => parse(shown.text)
 		);
 	}
-	// The columns the aui file reads as versions change what a CSV's cells read as: read the text
-	// again when that list changes, not on every edit of the aui file.
+	// The columns the aui file reads as versions or as lists change what a CSV's cells read as: read
+	// the text again when they change, not on every edit of the aui file.
 	$effect(() => {
-		const versions = versionColumns(shownOptions);
-		if (versions.join('\n') === readVersions.join('\n')) return;
-		readVersions = versions;
+		const cells = cellReading(shownOptions);
+		if (cells.key === readCells.key) return;
+		readCells = cells;
 		untrack(() => parse(shown.text));
 	});
 	// The reader's words for a missing value change what a table's cells read as: read the text again

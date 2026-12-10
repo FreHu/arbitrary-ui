@@ -304,6 +304,10 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		description:
 			'States how many digits after the decimal point the numbers are written with, such as 2 for 1004.40. The numbers keep those digits, and so do their totals and chart labels. A column of a CSV file or markdown table states it by itself when all its numbers have the same digits after the point. Money and prices keep at least the digits they would show anyway, so a price of 12.5 still reads 12.50. Percentages, bytes and durations follow their own rules. "decimals" wins over it.'
 	},
+	separator: {
+		description:
+			'Reads each cell of a CSV or markdown table column as a list, split at this text. With `;`, `gift;priority` reads as the two items gift and priority. Spaces around an item are dropped, and so is an empty item. The items stay text. Nothing is split without it.'
+	},
 	multiplier: {
 		description:
 			"Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip shows the value as written. Totals scale with it. It can't be 0."

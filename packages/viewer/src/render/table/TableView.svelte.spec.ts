@@ -3,13 +3,14 @@ import { page, userEvent } from 'vitest/browser';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { watchCopies } from '../clipboard-testing';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
-import { parseAui } from '@arbitrary-ui/core/infer/aui';
+import { cellReading, parseAui } from '@arbitrary-ui/core/infer/aui';
 import { render } from 'vitest-browser-svelte';
 import legacy from '@arbitrary-ui/examples/options-and-schemas/codes-named-by-a-schema.json';
 import legacySchema from '@arbitrary-ui/examples/options-and-schemas/codes-named-by-a-schema.schema.json?raw';
 import { schemaOptions } from '@arbitrary-ui/core/infer/schema/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import shopCsv from '@arbitrary-ui/examples/tables/csv-export.csv?raw';
+import shopOptions from '@arbitrary-ui/examples/tables/csv-export.aui.json?raw';
 import Preview from '../Preview.svelte';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import addedText from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.json?raw';
@@ -1401,8 +1402,9 @@ describe('labels in an aui file', () => {
 });
 
 describe('a CSV export', () => {
-	it('reads as a table: typed columns, packed tags as chips, JSON cells to open, ZIP codes as written', async () => {
-		await show(parseResponse(shopCsv).value);
+	it('reads as a table: typed columns, tags split at its aui file’s separator as chips, JSON cells to open, ZIP codes as written', async () => {
+		const { lists } = cellReading(parseAui(shopOptions).auiOptions);
+		await show(parseResponse(shopCsv, undefined, { lists }).value);
 		expect(range()).toBe(rangeOf('1', '25', '60'));
 		const tags = [...table().querySelectorAll('td[data-key="Tags"]')].find(
 			(td) => td.querySelectorAll('.au-chip').length === 2

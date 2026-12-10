@@ -22,7 +22,9 @@ import {
 	writeAui,
 	rangeFromText,
 	unitsLike,
-	versionColumns
+	versionColumns,
+	cellReading,
+	listColumns
 } from './aui';
 import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
 import { EN_UTC } from './infer-testing';
@@ -40,6 +42,34 @@ describe('versionColumns', () => {
 				title: { hidden: true }
 			})
 		).toEqual(['release', 'sdk']);
+	});
+});
+
+describe('listColumns', () => {
+	it('gives each column its separator: by name, or a path by its last field; an empty one none', () => {
+		expect(
+			listColumns({
+				tags: { separator: ';' },
+				'$.orders[].sizes': { separator: '|' },
+				note: { separator: '' },
+				amount: { format: 'money' }
+			})
+		).toEqual({ sizes: '|', tags: ';' });
+	});
+});
+
+describe('cellReading', () => {
+	it('keys the same reading alike, whatever order the options come in', () => {
+		const a = cellReading({
+			tags: { separator: ';' },
+			sdk: { format: 'version' }
+		});
+		const b = cellReading({
+			sdk: { format: 'version', label: 'SDK' },
+			tags: { separator: ';' }
+		});
+		expect(a.key).toBe(b.key);
+		expect(cellReading({ tags: { separator: '|' } }).key).not.toBe(a.key);
 	});
 });
 

@@ -6,7 +6,7 @@ import { withAddedFields, withFields, type AddedFields } from './added-fields';
 import { delimitedCells, headerNames, widenedHead } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { isPlainObject } from './guards';
-import type { AuiOptions } from './aui';
+import { cellReading, type AuiOptions } from './aui';
 import { parseJson, stringify } from './json';
 import { isMarkdownName } from './markdown';
 import { valueText } from './table';
@@ -49,7 +49,11 @@ export function copyWithAddedFields(
 	under?: AuiOptions
 ): DataCopy | undefined {
 	if (!canCopyWithAddedFields(name)) return undefined;
-	const parsed = parseResponse(text, name);
+	const cells = [under ?? {}, auiOptions].map(cellReading);
+	const parsed = parseResponse(text, name, {
+		versions: cells.flatMap((c) => c.versions),
+		lists: Object.assign({}, ...cells.map((c) => c.lists))
+	});
 	const { value, added } = withAddedFields(parsed.value, auiOptions, under);
 	const ext = /\.[^.]+$/.exec(name)?.[0] ?? '';
 	const stem = ext ? name.slice(0, -ext.length) : name;

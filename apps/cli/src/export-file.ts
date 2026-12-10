@@ -10,7 +10,7 @@ import {
 	parseAui,
 	readAui,
 	selectQuery,
-	versionColumns,
+	cellReading,
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
@@ -306,9 +306,11 @@ export async function readDocument(
 		o.language
 	);
 	const { schemaOptions } = fromSidecars;
-	// Columns the aui files read as versions change what a CSV's cells read as: read it again with them.
-	const versions = versionColumns(auiOptions);
-	if (versions.length) parsed = parseResponse(text, name, { versions });
+	// Columns the aui files read as versions or as lists change what a CSV's cells read as: read it
+	// again with them.
+	const { versions, lists } = cellReading(auiOptions);
+	if (versions.length || Object.keys(lists).length)
+		parsed = parseResponse(text, name, { versions, lists });
 	return {
 		name,
 		dir,

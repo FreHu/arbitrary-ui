@@ -4,6 +4,7 @@ import Papa, { type QuotedRow } from 'papaparse';
 import { isDateText } from '../values/date-text';
 import { readerKindOf } from '../file-names';
 import { BOOLEAN, NUMBER } from '../guards';
+import { stringify } from '../json';
 import {
 	EACH,
 	pathPattern,
@@ -598,8 +599,6 @@ export function parseDelimited(
 	const { head, body, delimiter, strayQuotes, unclosedQuote, ...cells } =
 		delimitedCells(text);
 	const { preamble } = cells;
-	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
-	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
 	const longRows = longRowsOf(text, head, body);
 	const repeatedHeaders = linesOfRows(text, cells.repeatedHeaders);
 	const problems: CsvProblems = {
@@ -616,7 +615,6 @@ export function parseDelimited(
 	return {
 		...typedRows(widenedHead(head, body), body, delimiter, {
 			...options,
-			separators,
 			quoted,
 			emptyText: quoted && writesBothEmpties(body) ? quoted : undefined
 		}),
@@ -664,7 +662,8 @@ function detailsOf(
 		details.map((d) => d.name),
 		[details.map((d) => d.value)],
 		delimiter,
-		{ ...options, separators: [] }
+		// A detail is one value under its name: no column to pack lists in.
+		{ ...options, lists: undefined }
 	).rows[0];
 }
 
@@ -697,9 +696,6 @@ function linesOfRows(text: string, rows: number[]): QuoteLine[] {
 		});
 }
 
-/** Lists what a column may pack lists with (`gift;priority`, `a | b`). */
-const LIST_SEPARATORS = [';', '|'];
-
 export interface TypedRows {
 	rows: Record<string, unknown>[];
 	/** Holds the columns' names, as the rows key them (headerNames). */
@@ -723,15 +719,27 @@ export interface ReadOptions {
 	 * written, so `1.10` is not `1.1`. The aui file's `"format": "version"` (versionColumns).
 	 */
 	versions?: readonly string[];
+	/**
+	 * Gives, by column, what separates the items of a list packed into a cell (`gift;priority` with
+	 * `;`): the cell reads as a list of its items, as text. Nothing is guessed: a column not named
+	 * here keeps its cells whole. The aui file's `"separator"` (listColumns).
+	 */
+	lists?: Readonly<Record<string, string>>;
 }
 
 /**
- * Says how typedRows reads cells: `separators`, the list separators a column may use; `emptyText`, the
- * empty cells that hold an empty text rather than nothing (writesBothEmpties); `quoted`, the cells
- * written in quotes, which tell a text from a word for no value.
+ * Gives the same text for the same reading and another for any other: what a memo of a read is kept
+ * by, and what tells a host to read the text again.
+ */
+export const readingKey = (o: ReadOptions = {}): string =>
+	stringify([o.missing ?? MISSING_WORDS, o.versions ?? [], o.lists ?? {}]);
+
+/**
+ * Says how typedRows reads cells: `emptyText`, the empty cells that hold an empty text rather than
+ * nothing (writesBothEmpties); `quoted`, the cells written in quotes, which tell a text from a word
+ * for no value.
  */
 export interface TypingOptions extends ReadOptions {
-	separators?: readonly string[];
 	emptyText?: (row: number, column: number) => boolean;
 	/** Tells whether a cell was written in quotes; unset where none was, or nothing says (a markdown table). */
 	quoted?: (row: number, column: number) => boolean;
@@ -746,16 +754,15 @@ export function typedRows(
 	body: (string | undefined)[][],
 	delimiter: string,
 	{
-		separators = LIST_SEPARATORS,
 		emptyText,
 		quoted,
 		missing = MISSING_WORDS,
-		versions = []
+		versions = [],
+		lists = {}
 	}: TypingOptions = {}
 ): TypedRows {
 	const names = headerNames(head);
 	const cells = trimmedColumns(body, names.length, emptyText);
-	const lists = separators.filter((s) => s !== delimiter);
 	const words = new Set(missing);
 	const decimals: Record<string, number> = {};
 	const columns = cells.map((c, i) => {
@@ -764,7 +771,7 @@ export function typedRows(
 			body,
 			i,
 			delimiter,
-			lists,
+			Object.hasOwn(lists, names[i]) ? lists[names[i]] : undefined,
 			namesWrittenAsIs(names[i]) || versions.includes(names[i]),
 			words,
 			quoted && ((r) => quoted(r, i))
@@ -1003,19 +1010,30 @@ function typedColumn(
 /**
  * Types column `i` of `body` as a whole (see Delimited); overwrites `cells.trimmed`. A column that
  * reads as numbers, dates or true and false once the cells in `missing` are left out reads so, those
- * cells missing; one with nothing else stays text (`NA` is Namibia too). Returns the values, and the
- * filled cells they were read from.
+ * cells missing; one with nothing else stays text (`NA` is Namibia too). A column given a
+ * `separator` is lists of text, whatever its cells look like. Returns the values, and the filled
+ * cells they were read from.
  */
 function convert(
 	{ trimmed, filled, padded }: Cells,
 	body: (string | undefined)[][],
 	i: number,
 	delimiter: string,
-	separators: readonly string[],
+	separator: string | undefined,
 	asWritten: boolean,
 	missing: ReadonlySet<string>,
 	quotedAt?: (row: number) => boolean
 ): { values: unknown[]; filled: string[] } {
+	if (separator)
+		return {
+			values: eachFilled(trimmed, (c) =>
+				c
+					.split(separator)
+					.map((s) => s.trim())
+					.filter(Boolean)
+			),
+			filled
+		};
 	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
 	const typed = typedColumn({ trimmed, filled }, delimiter, asWritten);
 	if (typed) return { values: typed, filled };
@@ -1036,17 +1054,12 @@ function convert(
 		const words = quotedAt && unquotedWords(trimmed, missing, quotedAt);
 		if (words)
 			return {
-				values: textColumn(
-					{ trimmed: words, filled: known, padded },
-					body,
-					i,
-					separators
-				),
+				values: textColumn({ trimmed: words, padded }, body, i),
 				filled: known
 			};
 	}
 	return {
-		values: textColumn({ trimmed, filled, padded }, body, i, separators),
+		values: textColumn({ trimmed, padded }, body, i),
 		filled
 	};
 }
@@ -1077,24 +1090,14 @@ function unquotedWords(
 		: undefined;
 }
 
-/** Reads a column that is no numbers, dates or true and false: lists, else text. Overwrites `trimmed`. */
+/** Reads a column that is no numbers, dates or true and false: text. Overwrites `trimmed`. */
 function textColumn(
-	{ trimmed, filled, padded }: Cells,
+	{ trimmed, padded }: Pick<Cells, 'trimmed' | 'padded'>,
 	body: (string | undefined)[][],
-	i: number,
-	separators: readonly string[]
+	i: number
 ): unknown[] {
-	const each = (f: (c: string, r: number) => unknown) => eachFilled(trimmed, f);
-	const sep = listSeparator(filled, separators);
-	if (sep)
-		return each((c) =>
-			c
-				.split(sep)
-				.map((s) => s.trim())
-				.filter(Boolean)
-		);
 	// Text as written, its spaces kept: read again only where some cell had them.
-	return padded ? each((_, r) => body[r][i]) : trimmed;
+	return padded ? eachFilled(trimmed, (_, r) => body[r][i]) : trimmed;
 }
 
 /** Marks what a reader in readAll returns for a cell it doesn't read. */
@@ -1119,41 +1122,6 @@ function readAll(
 		any = true;
 	}
 	return any ? out : undefined;
-}
-
-/** Limits a list item's length: longer than this, a piece reads as prose a semicolon happens to split, not a list item. */
-const ITEM_MAX = 30;
-/** Matches any of LIST_SEPARATORS. */
-const ANY_SEPARATOR = /[;|]/;
-
-/**
- * Finds the one of `separators` a column packs lists with, when every cell splits on it into short
- * items and some hold more than one.
- */
-function listSeparator(
-	filled: string[],
-	separators: readonly string[]
-): string | undefined {
-	if (filled.length < 2 || !separators.length) return undefined;
-	// How many cells hold each, in one pass that stops once none can reach a fifth: most
-	// columns hold none, which one search per cell says.
-	const needed = filled.length / 5;
-	const several = separators.map(() => 0);
-	let most = 0;
-	for (let k = 0; k < filled.length; k++) {
-		if (most + filled.length - k < needed) break;
-		const c = filled[k];
-		if (!ANY_SEPARATOR.test(c)) continue;
-		for (let j = 0; j < separators.length; j++)
-			if (c.includes(separators[j])) most = Math.max(most, ++several[j]);
-	}
-	return separators.find(
-		(sep, j) =>
-			several[j] * 5 >= filled.length
-			&& filled.every((c) =>
-				c.split(sep).every((s) => s.trim() && s.trim().length <= ITEM_MAX)
-			)
-	);
 }
 
 /** Tells whether a name says CSV or TSV. */

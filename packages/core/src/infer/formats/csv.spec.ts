@@ -136,19 +136,26 @@ describe('parseDelimited', () => {
 			{ id: 2, sizes: '2,25' }
 		]);
 	});
-	it('a column packing lists into cells reads as lists; prose with semicolons doesn’t', () => {
-		const { rows } = parseDelimited(
+	it('a column given a separator reads as lists; nothing splits without one', () => {
+		const text =
 			'id,tags,note\n'
-				+ '1,gift;priority,"Call first; the bell is broken, use the side door"\n'
-				+ '2,wholesale,"Leave at the desk; ask for Jana at reception, ground floor"\n'
-				+ '3,,ok\n'
-		);
+			+ '1,gift;priority,"Call first; use the side door"\n'
+			+ '2,wholesale,Leave at the desk\n'
+			+ '3,,ok\n';
+		const { rows } = parseDelimited(text, { lists: { tags: ';' } });
 		expect(rows.map((r) => r.tags)).toEqual([
 			['gift', 'priority'],
 			['wholesale'],
 			undefined
 		]);
-		expect(typeof rows[0].note).toBe('string');
+		expect(rows[0].note).toBe('Call first; use the side door');
+		expect(parseDelimited(text).rows[0].tags).toBe('gift;priority');
+	});
+	it('a list’s items lose the spaces around them and an empty one; numbers in it stay text', () => {
+		const { rows } = parseDelimited('id,sizes\n1, 10 | 12 ||14 \n2,8\n', {
+			lists: { sizes: '|' }
+		});
+		expect(rows.map((r) => r.sizes)).toEqual([['10', '12', '14'], ['8']]);
 	});
 	it('text keeps the spaces around it; a cell of spaces is missing; numbers lose theirs', () => {
 		const { rows } = parseDelimited('name,n\n" Ann ", 1\nBob,2\n"  ",3\n');
@@ -158,22 +165,17 @@ describe('parseDelimited', () => {
 			{ n: 3 }
 		]);
 	});
-	it('a pipe only in prose packs no list, and one column’s list doesn’t make another’s', () => {
+	it('each column splits at its own separator, and a detail before the table never does', () => {
 		const { rows } = parseDelimited(
-			'tags,note,code\n'
-				+ 'a|b,"Ask Jana | reception is on the ground floor, by the lifts",x;y\n'
-				+ 'c,ok,z\n'
+			'tags,note,code\na|b,Ask Jana | reception,x;y\nc,ok,z\n',
+			{ lists: { tags: '|', code: ';' } }
 		);
 		expect(rows[0]).toEqual({
 			tags: ['a', 'b'],
-			note: 'Ask Jana | reception is on the ground floor, by the lifts',
+			note: 'Ask Jana | reception',
 			code: ['x', 'y']
 		});
-		expect(rows[1]).toEqual({
-			tags: ['c'],
-			note: 'ok',
-			code: ['z']
-		});
+		expect(rows[1]).toEqual({ tags: ['c'], note: 'ok', code: ['z'] });
 	});
 	it('blank and repeated headers get names', () => {
 		expect(Object.keys(parseDelimited('a,,a\n1,2,3\n').rows[0])).toEqual([

@@ -329,6 +329,37 @@ export function versionColumns(auiOptions: AuiOptions): string[] {
 	return [...names].sort();
 }
 
+/**
+ * Gives the columns `"separator"` reads as lists, each with its separator (the CSV reader's `lists`),
+ * in the columns' order by name. A path names its last field; an empty separator splits nothing.
+ */
+export function listColumns(auiOptions: AuiOptions): Record<string, string> {
+	const found = new Map<string, string>();
+	for (const [pattern, o] of Object.entries(auiOptions)) {
+		if (!o.separator) continue;
+		const segments = parsePattern(pattern);
+		const last = segments ? segments.at(-1) : pattern.trim();
+		if (typeof last === 'string' && last && last !== '*')
+			found.set(last, o.separator);
+	}
+	return Object.fromEntries([...found].sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/**
+ * Gives what the options say about how a table's text cells read: its columns of versions and of
+ * lists. `key` is the same text for the same reading, so a host reads the text again only when it
+ * changes.
+ */
+export function cellReading(auiOptions: AuiOptions): {
+	versions: string[];
+	lists: Record<string, string>;
+	key: string;
+} {
+	const versions = versionColumns(auiOptions);
+	const lists = listColumns(auiOptions);
+	return { versions, lists, key: stringify([versions, lists]) };
+}
+
 export interface ParsedAui {
 	auiOptions: AuiOptions;
 	errors: string[];

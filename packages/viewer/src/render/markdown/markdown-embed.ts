@@ -2,6 +2,7 @@
 // viewer would read it opened alone: its text, its own aui file beside it, the options both state
 // moved under the place it shows at. MarkdownEmbed.svelte shows what this finds.
 import {
+	cellReading,
 	parseAui,
 	type AuiOptions,
 	type Path
@@ -80,16 +81,16 @@ export async function loadEmbed(
 	).text;
 	const markdown = embedsMarkdown(embed);
 	if (markdown && own !== undefined && text === own) return { kind: 'self' };
+	// Its own aui file says which of its columns read as versions or as lists.
+	const beside = await auiBeside(localFile, embed.path);
+	const { versions, lists } = cellReading(beside ?? {});
 	let parsed;
 	try {
-		parsed = parseResponse(text, embed.path);
+		parsed = parseResponse(text, embed.path, { versions, lists });
 	} catch (e) {
 		return { kind: 'failed', reason: messageOf(e) };
 	}
-	const stated = {
-		...parsed.comments,
-		...(await auiBeside(localFile, embed.path))
-	};
+	const stated = { ...parsed.comments, ...beside };
 	if (markdown && parsed.value instanceof MarkdownDoc) {
 		const doc = parsed.value;
 		return {

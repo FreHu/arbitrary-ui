@@ -12,10 +12,10 @@ import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-c
 import {
 	headerNames,
 	looksDelimited,
+	readingKey,
 	typedRows,
 	type ReadOptions
 } from './formats/csv';
-import { MISSING_WORDS } from './missing-words';
 import { base64ToBytes } from './formats/base64';
 import { readerKindOf, type ReaderKind } from './file-names';
 import { decodeBase64 } from './formats/encoded';
@@ -604,10 +604,10 @@ export function fenceCode(
 /**
  * Reads a long text once for its document and its layout, as both are asked for when it opens:
  * tokenizing is the costly part, and some texts make it cost far more than their length.
- * Holds the last few texts read, for each set of words for a missing value they were read with.
+ * Holds the last few texts read, for each way their tables' cells were read (readingKey).
  */
 function readOnce(text: string, options: ReadOptions) {
-	const key = (options.missing ?? MISSING_WORDS).join('\n');
+	const key = readingKey(options);
 	let reader = READERS.get(key);
 	if (!reader) {
 		reader = memoLong((t) => read(t, options), 10_000, 4);
@@ -616,7 +616,7 @@ function readOnce(text: string, options: ReadOptions) {
 	return reader(text);
 }
 
-/** Holds a memo of `read` per set of words for a missing value: the reader changes them rarely. */
+/** Holds a memo of `read` per way of reading cells (readingKey): the reader changes it rarely. */
 const READERS = new Map<
 	string,
 	(text: string) => { doc: MarkdownDoc; layout: MarkdownLayout }

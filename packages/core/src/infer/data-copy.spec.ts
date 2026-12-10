@@ -88,7 +88,8 @@ describe('a copy of a data file with the added fields', () => {
 					'since placed': 'since(placed)',
 					'tag count': 'count(tags[])'
 				}
-			}
+			},
+			tags: { separator: '|' }
 		})!;
 		expect(copy.text).toBe(
 			'﻿id;placed;since placed;tags;tag count;zip\r\n007;2026-04-01;;gift|x;2;01000\r\n8;2026-04-03;172800000;a|b|c;3;02000\r\n'

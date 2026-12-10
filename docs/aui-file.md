@@ -200,6 +200,10 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`sourceDecimals`**: the digits after the decimal point that the numbers are written with. `1004.40` has 2. The numbers keep them, and so do the column's totals and chart labels.
   - A CSV or markdown table column sets it on its own when all its numbers are written with the same digits after the point (`1004.40`, `148.00`).
   - A column whose numbers differ (`12.5` beside `3.25`) shows each as precise as it is.
+- **`separator`**: the text that separates the items of a list written into one cell. With `"separator": ";"`, the cell `gift;priority` reads as a list of two items.
+  - It applies to the columns of a CSV file or a markdown table. Other formats write a list as a list.
+  - Spaces around an item are dropped, and so is an empty item. The items stay text.
+  - Nothing is split without it: a cell that holds a semicolon stays one text.
   - Money and prices keep at least the digits they would anyway. A price `12.5` still reads 12.50, and an amount in dollars has at least cents.
   - These go by their own rules: percentages, bytes, durations, a key with its own scale (`cost_micros`), and a column under a `multiplier`.
   - `decimals` wins over it.

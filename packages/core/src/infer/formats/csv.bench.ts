@@ -30,8 +30,6 @@ for (const n of [10_000, 100_000]) {
 	// As parseDelimited calls it: the delimiter given (guessed from the first megabyte), blank rows filtered after.
 	const papa = () => Papa.parse<string[]>(csv, { delimiter: ',' });
 	const [head, ...body] = papa().data;
-	// The list separators the text holds, as parseDelimited passes them.
-	const separators = [';', '|'].filter((s) => csv.includes(s));
 	test(
 		`${n} rows, ${(csv.length / 1e6).toFixed(1)} MB`,
 		{ timeout: 600_000 },
@@ -47,7 +45,7 @@ for (const n of [10_000, 100_000]) {
 					papa();
 				}),
 				bench('typedRows alone (ours: typing columns, building rows)', () => {
-					typedRows(head, body, ',', { separators });
+					typedRows(head, body, ',');
 				}),
 				bench('parseResponse (JSON tried first, then CSV)', () => {
 					parseResponse(csv);

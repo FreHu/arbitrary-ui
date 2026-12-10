@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
-	import { versionColumns, type Path } from '@arbitrary-ui/core/infer/aui';
+	import { cellReading, type Path } from '@arbitrary-ui/core/infer/aui';
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
@@ -54,6 +54,7 @@
 	// Derives it rather than writing state from an effect: an effect writing what the whole document reads
 	// makes Svelte walk every reader of it on each new text. The same text read again gives the same
 	// document, so nothing draws again when only a setting changed.
+	const reading = $derived(cellReading(doc.auiOptions));
 	const read = $derived(
 		reader.read({
 			text: doc.text,
@@ -65,7 +66,8 @@
 					: { text: doc.text, value: doc.value },
 			options: {
 				missing: doc.missing,
-				versions: versionColumns(doc.auiOptions)
+				versions: reading.versions,
+				lists: reading.lists
 			}
 		})
 	);

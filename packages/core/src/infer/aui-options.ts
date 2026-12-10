@@ -727,6 +727,11 @@ export const OPTIONS = {
 	 */
 	sourceDecimals: whole(0, MAX_DECIMALS),
 	/**
+	 * Gives what separates the items of a list packed into one cell of a CSV's or markdown table's
+	 * column (`gift;priority` with `;`): each cell reads as a list of its items (listColumns).
+	 */
+	separator: text(),
+	/**
 	 * Multiply every number by this before showing it, for a column written in thousands or 万元
 	 * (`10000` reads 1,234 as 12,340,000). The tooltip shows the value as written.
 	 */

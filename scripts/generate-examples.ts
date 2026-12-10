@@ -590,10 +590,12 @@ const examples: Example[] = [
 		data: webhookDeliveries(),
 		schema: WEBHOOK_SCHEMA
 	},
-	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
+	// A spreadsheet export read natively: types per column, JSON cells opened, and the tags packed
+	// into a cell read as a list at the separator its aui file names.
 	{
 		file: 'tables/csv-export',
 		raw: { ext: 'csv', text: shopExportCsv() },
+		auiOptions: { Tags: { separator: ';' } },
 		// A spreadsheet's headings, capitalized, aren't the shared labels' field names.
 		labels: {
 			Order: {

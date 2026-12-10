@@ -20,6 +20,7 @@
 		"description": "What the option takes."
 	},
 	"values": {
+		"separator": "|",
 		"description": "The fixed values it takes, if it takes only those."
 	},
 	"limits": {

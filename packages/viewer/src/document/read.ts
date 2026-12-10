@@ -3,9 +3,10 @@
 // A text that fails to read keeps the last document that did, until the host opens another.
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
-import type {
-	CsvProblems,
-	ReadOptions
+import {
+	readingKey,
+	type CsvProblems,
+	type ReadOptions
 } from '@arbitrary-ui/core/infer/formats/csv';
 import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -127,7 +128,7 @@ export interface DocumentInput {
 	 */
 	document?: string;
 	fromBytes?: FromBytes;
-	/** Says how a table's cells read (a CSV's words for a missing value, its columns of versions). */
+	/** Says how a table's cells read (a CSV's words for a missing value, its columns of versions and of lists). */
 	options?: ReadOptions;
 }
 
@@ -136,8 +137,7 @@ const sameRead = (a: DocumentInput, b: DocumentInput) =>
 	&& a.name === b.name
 	&& a.fromBytes?.text === b.fromBytes?.text
 	&& a.fromBytes?.value === b.fromBytes?.value
-	&& a.options?.missing?.join('\n') === b.options?.missing?.join('\n')
-	&& a.options?.versions?.join('\n') === b.options?.versions?.join('\n');
+	&& readingKey(a.options) === readingKey(b.options);
 
 /**
  * Reads a document's text again each time it changes and keeps what it showed: the same text read
