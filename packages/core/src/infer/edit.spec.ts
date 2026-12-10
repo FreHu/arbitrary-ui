@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editValue, type TextEdit } from './edit';
+import { editValue, writtenValue, type TextEdit } from './edit';
 
 /** Gives the text an edit leaves, or why it was refused. */
 const result = (e: TextEdit) => e.text ?? e.refused;
@@ -193,6 +193,43 @@ describe('editValue in markdown', () => {
 		expect(
 			result(editValue(md, ['blocks', 0, 'text', 0], 'x', 'markdown', 'r.md'))
 		).toBe('place');
+	});
+});
+
+describe('writtenValue', () => {
+	const csv =
+		'id,total,note\n1,10.50,"says ""hi"", twice"\n2,7\n3,8,x\n4,9,y\n5,1,z\n';
+
+	it('gives a CSV field as written: a number’s digits, a quoted field without its quotes', () => {
+		expect(writtenValue(csv, [0, 'total'], 'csv', 'a.csv')).toBe('10.50');
+		expect(writtenValue(csv, [0, 'note'], 'csv', 'a.csv')).toBe(
+			'says "hi", twice'
+		);
+	});
+
+	it('gives nothing written for a field its row leaves out, and no value for what can’t be written', () => {
+		expect(writtenValue(csv, [1, 'note'], 'csv', 'a.csv')).toBe('');
+		expect(writtenValue(csv, [1, 'sum'], 'csv', 'a.csv')).toBeUndefined();
+		expect(writtenValue(csv, [1], 'csv', 'a.csv')).toBeUndefined();
+	});
+
+	it('gives a JSON string without its escapes, and no value for a list', () => {
+		const json = '{ "a": "x \\"y\\"", "n": 1.50, "list": [1] }';
+		expect(writtenValue(json, ['a'], 'json')).toBe('x "y"');
+		expect(writtenValue(json, ['n'], 'json')).toBe('1.50');
+		expect(writtenValue(json, ['list'], 'json')).toBeUndefined();
+		expect(writtenValue(json, ['b'], 'json')).toBe('');
+	});
+
+	it('gives a markdown table’s cell with its pipes as typed, and a value inside a block of data', () => {
+		const md =
+			'| A | B |\n| --- | --- |\n| a \\| b | 2 |\n\n```csv\nx,y\n1,"p, q"\n```\n';
+		expect(
+			writtenValue(md, ['blocks', 0, 'rows', 0, 'A'], 'markdown', 'r.md')
+		).toBe('a | b');
+		expect(
+			writtenValue(md, ['blocks', 1, 'value', 0, 'y'], 'markdown', 'r.md')
+		).toBe('p, q');
 	});
 });
 

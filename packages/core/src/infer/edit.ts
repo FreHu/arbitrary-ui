@@ -76,6 +76,48 @@ function csvWrite(
 	return [r, delimitedField(written, delimiter)];
 }
 
+/**
+ * Reads the value at `path` as the text writes it, for a field that edits it to start from: a CSV
+ * field without its quotes, a JSON string without its escapes, a markdown table's cell with its
+ * pipes as typed; a number as its digits (`10.50`). Empty for a value the text leaves out that can be
+ * written. Undefined where editValue would refuse.
+ */
+export function writtenValue(
+	text: string,
+	path: Path,
+	format: TextFormat,
+	name?: string
+): string | undefined {
+	if (format === 'markdown' && path[0] === 'blocks' && path[2] === 'value') {
+		const fence = fenceCode(text, Number(path[1]));
+		return (
+			fence
+			&& writtenValue(
+				text.slice(fence.code.start, fence.code.end),
+				path.slice(3),
+				fence.format
+			)
+		);
+	}
+	const r =
+		format === 'json' || format === 'csv' || format === 'markdown'
+			? valueRange(text, path, format)
+			: undefined;
+	// Nothing written there: empty where a value can be written, as editValue finds out.
+	if (!r)
+		return editValue(text, path, '0', format, name).refused ? undefined : '';
+	const held = text.slice(r.start, r.end);
+	if (format === 'markdown')
+		return path.length === 5 ? held.replaceAll('\\|', '|') : undefined;
+	// A row, a list or an object is its values.
+	if (format === 'json' && /^[[{]/.test(held)) return undefined;
+	if (format === 'csv' && path.length < 2) return undefined;
+	if (!quoted(text, r)) return held;
+	return format === 'json'
+		? (JSON.parse(`"${held}"`) as string)
+		: held.replaceAll('""', '"');
+}
+
 /** Gives the characters that write `written` as a markdown table's cell: a pipe escaped, a line break a space. */
 const markdownWrite = (written: string) =>
 	written.replace(/\r?\n/g, ' ').replace(/(?<!\\)\|/g, '\\|');
