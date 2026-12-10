@@ -227,6 +227,7 @@ VS Code has no permission prompts for extensions. Like every extension, this one
 
 - **`workbench.editorAssociations`**, your setting, only when you answer **Always** to opening every file of a kind with it.
 - **`orders.aui.json` beside the data.** It writes when you click **Save view**, or as you change a table once you have turned on `arbitraryUi.saveViewAutomatically`. Each write is an editor edit that Undo takes back.
+- **`orders.aui.json` again, when you rename a column in the data** with **Edit values** on: the column's name is changed where the aui file writes it, and the file saved.
 - **The data file itself**, when you turn on **Edit values** and change a table's cell. The one value is written and the file saved, each time. Nothing is written while the file has unsaved changes, or no longer holds what the preview read.
 - **Your user settings:** **Always save** turns on `arbitraryUi.saveViewAutomatically`, and **Always load from the web** turns on `arbitraryUi.loadWebMedia`.
 - **A new, empty file**, when you click **Create it** under a link in markdown to a file that isn't there. It is written within the workspace folder, only on that click.

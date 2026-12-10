@@ -217,7 +217,9 @@ Where the host can write the file, a table's cells can be changed in place. Toda
   - **Add item**, under the table, asks for the new item's value in the first column and adds it as the last. Its other cells are filled in place.
   - **Delete item** is in an item's right-click menu.
   - **Add a column after this one…**, **Rename the column in the file…** and **Delete column** are in a column's right-click menu. The name is asked for under the table.
-  - **Renaming a column in the file is not the same as its label.** Options that name the column by its old name, in an aui file or a comparison's rules, no longer reach it.
+  - **Renaming a column in the file is not the same as its label**: the label is how the column reads, the name is what the file calls it.
+  - **A renamed column keeps its options.** The file's own aui file is changed with it: the key that names the column, what the table groups, sorts and charts by, and the formulas that read it. Ctrl+Z takes both back.
+  - **Not followed:** a folder's `aui.json`, a comparison's rules, and what you changed in the view and haven't saved. Those still name the column by its old name.
   - **A table's only column stays.**
 - **Not changed in place:** a pivot, a table split into rows, a document shown masked or through `select`, and anything outside a table.
 - **Another value in the column may read differently afterwards.** A word typed into a CSV column of numbers makes the column's values text.

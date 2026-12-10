@@ -34,6 +34,21 @@ export interface EditedDocument {
 	value: unknown;
 	name?: string;
 	write?: (change: TextChange) => Promise<string | undefined>;
+	/** Tells the host a column was renamed in the text, for it to follow through the aui file. */
+	renamed?: (table: Path, from: string, to: string) => void;
+}
+
+/** Holds a column's rename: where its table is, and its names. */
+interface Rename {
+	table: Path;
+	from: string;
+	to: string;
+}
+
+/** Holds a change made to the text, with the rename it made, which the host followed elsewhere. */
+interface Made {
+	change: TextChange;
+	rename?: Rename;
 }
 
 const REFUSED = {
@@ -53,9 +68,9 @@ const inverse = (c: TextChange): TextChange => ({
 export class ValueEdits implements ValueEditing {
 	readonly #doc: () => EditedDocument;
 	/** Holds the changes made, the last one last: what Undo takes back. */
-	#done: TextChange[] = [];
+	#done: Made[] = [];
 	/** Holds the changes taken back, for Redo; a new change empties it. */
-	#undone: TextChange[] = [];
+	#undone: Made[] = [];
 
 	constructor(doc: () => EditedDocument) {
 		this.#doc = doc;
@@ -90,11 +105,16 @@ export class ValueEdits implements ValueEditing {
 	deleteColumn = (table: Path, column: string) =>
 		this.#make((d) => deleteColumn(d.text, table, column, d.format));
 	renameColumn = (table: Path, column: string, to: string) =>
-		this.#make((d) => renameColumn(d.text, table, column, to, d.format));
+		this.#make((d) => renameColumn(d.text, table, column, to, d.format), {
+			table,
+			from: column,
+			to
+		});
 
 	/** Hands the host the change an edit makes to the text, and keeps it to take back; resolves to what went wrong. */
 	async #make(
-		work: (d: EditedDocument) => TextEdit
+		work: (d: EditedDocument) => TextEdit,
+		rename?: Rename
 	): Promise<string | undefined> {
 		const d = this.#doc();
 		if (!d.write) return t(REFUSED.place);
@@ -110,8 +130,9 @@ export class ValueEdits implements ValueEditing {
 		};
 		const problem = await d.write(change);
 		if (problem !== undefined) return problem;
-		this.#done.push(change);
+		this.#done.push({ change, ...(rename && { rename }) });
 		this.#undone = [];
+		if (rename) d.renamed?.(rename.table, rename.from, rename.to);
 		return undefined;
 	}
 
@@ -120,18 +141,25 @@ export class ValueEdits implements ValueEditing {
 	 * Text that no longer holds what the change left there was changed elsewhere since: nothing is
 	 * written, and what was kept is forgotten, as its places no longer hold.
 	 */
-	async #step(from: TextChange[], to: TextChange[], back: boolean) {
-		const change = from.pop();
+	async #step(from: Made[], to: Made[], back: boolean) {
+		const made = from.pop();
 		const d = this.#doc();
-		if (!change || !d.write) return;
+		if (!made || !d.write) return;
+		const { change, rename } = made;
 		const apply = back ? inverse(change) : change;
 		if (d.text.slice(apply.start, apply.end) !== apply.was) {
 			this.#done = [];
 			this.#undone = [];
 			return;
 		}
-		if ((await d.write(apply)) === undefined) to.push(change);
-		else from.push(change);
+		if ((await d.write(apply)) !== undefined) {
+			from.push(made);
+			return;
+		}
+		to.push(made);
+		// A rename taken back is one the other way, for the host to follow as it did the first.
+		if (rename && back) d.renamed?.(rename.table, rename.to, rename.from);
+		else if (rename) d.renamed?.(rename.table, rename.from, rename.to);
 	}
 
 	undo = () => this.#step(this.#done, this.#undone, true);

@@ -108,6 +108,11 @@ export interface ViewerDoc extends ViewerSettings {
 	 * written; the host then gives the viewer the new text.
 	 */
 	writeText?: (change: TextChange) => Promise<string | undefined>;
+	/**
+	 * Says a column of the table at `table` was renamed in the document's text, once that is written:
+	 * for the host to follow it through the document's aui file, whose options name the column.
+	 */
+	renamedColumn?: (table: Path, from: string, to: string) => void;
 	/** The reader turned editing on: a click on a table's cell opens it as a field. Needs `writeText`. */
 	editing?: boolean;
 	/** Marks the aui file as not JSON: Save view can't write into it, and nothing saves at once. */

@@ -23,6 +23,12 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 const STOCK = 'sku,price,note\r\nA-1,10.50,"big, red"\r\nB-2,20.00,\r\n';
 
+const PRICES_AUI = `{
+	"$": { "sort": { "by": "price", "dir": "desc" }, "compute": { "total": "price * qty" } },
+	"price": { "label": "Unit price" }
+}
+`;
+
 /** Waits until the file at `path` holds `text`, and fails saying what it holds instead. */
 async function fileHolds(path: string, text: string) {
 	let held = '';
@@ -48,6 +54,8 @@ describe('editing the data and its options', () => {
 			]),
 			'crew.json': '[{"name":"Ann"}]',
 			'stock.csv': STOCK,
+			'prices.csv': 'sku,price,qty\nA-1,10,2\nB-2,20,1\n',
+			'prices.aui.json': PRICES_AUI,
 			'crew.aui.json': '{}',
 			'review.md':
 				'# Review\n\n| Key | Current | Proposed |\n|---|---|---|\n| `app.a` | one | two |\n| `app.b` | three | four |\n'
@@ -129,6 +137,51 @@ describe('editing the data and its options', () => {
 				.getByRole('textbox', { name: 'SKU, as written in the file' })
 				.waitFor();
 			await page.keyboard.press('Escape');
+		}));
+
+	test('a column renamed in the preview keeps its options: the aui file names it by its new name', () =>
+		vs.run('rename-column', async ({ page, folder, step }) => {
+			await step(
+				'open prices.csv and its preview: the column reads Unit price, from the aui file'
+			);
+			await openFile(page, 'prices.csv');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			await previewShows(view, 'Unit price');
+
+			await step('turn editing on, rename the column in the file to cost');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view
+				.locator('th', { hasText: 'Unit price' })
+				.click({ button: 'right' });
+			await view
+				.getByRole('menuitem', { name: 'Rename the column in the file…' })
+				.click();
+			const name = view.getByRole('textbox', {
+				name: 'New name for “Unit price”'
+			});
+			await name.fill('cost');
+			await name.press('Enter');
+
+			await step(
+				'the CSV has the new heading, and the aui file follows: key, sort and formula'
+			);
+			await fileHolds(
+				join(folder, 'prices.csv'),
+				'sku,cost,qty\nA-1,10,2\nB-2,20,1\n'
+			);
+			await fileHolds(
+				join(folder, 'prices.aui.json'),
+				PRICES_AUI.replace('"by": "price"', '"by": "cost"')
+					.replace('price * qty', 'cost * qty')
+					.replace('"price": {', '"cost": {')
+			);
+
+			await step(
+				'the column still reads Unit price, and the total is still worked out'
+			);
+			await previewShows(view, 'Unit price');
+			await previewShows(view, 'Total');
 		}));
 
 	test('a note added in the view is saved into the aui file', () =>

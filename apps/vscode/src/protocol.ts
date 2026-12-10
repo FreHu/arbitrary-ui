@@ -202,6 +202,16 @@ export type ToHost =
 			text: string;
 			was: string;
 	  }
+	/**
+	 * A column of the table at `table` was renamed in the shown file, from `from` to `to`: the host
+	 * renames it in the file's own aui file too, where options name it.
+	 */
+	| {
+			type: 'renameColumn';
+			table: (string | number)[];
+			from: string;
+			to: string;
+	  }
 	/** The reader chose to always load media from the web: the setting goes on. */
 	| { type: 'loadWebMedia' }
 	/**

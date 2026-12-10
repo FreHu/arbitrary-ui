@@ -5,14 +5,19 @@ import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import '../render/layout.css';
 import { mountViewer } from '../mount.svelte';
-import type { TextChange } from '../types';
+import type { TextChange, ViewerDoc } from '../types';
 import { viewerDoc } from './doc-testing';
 import { heading, rightClick } from '../render/table-testing';
 
 const CSV = 'sku,price,note\nA-1,10.50,"big, red"\nB-2,20.00,\nC-3,30.00,x\n';
 
 /** Mounts a viewer over `text` whose host writes each change into it, as a host that saves at once does. */
-function editing(text: string, name = 'stock.csv', on = true) {
+function editing(
+	text: string,
+	name = 'stock.csv',
+	on = true,
+	more: Partial<ViewerDoc> = {}
+) {
 	const target = document.createElement('div');
 	document.body.append(target);
 	const changes: TextChange[] = [];
@@ -28,7 +33,8 @@ function editing(text: string, name = 'stock.csv', on = true) {
 					host.text.slice(0, c.start) + c.text + host.text.slice(c.end);
 				v.update({ text: host.text });
 				return Promise.resolve(undefined);
-			}
+			},
+			...more
 		})
 	);
 	onTestFinished(async () => {
@@ -285,6 +291,28 @@ describe('changing a table’s rows and columns', () => {
 		rightClick(heading('on hand'));
 		await menuItem(t('table.deleteColumn')).click();
 		await expect.poll(() => host.text).toBe(CSV);
+	});
+
+	it('tells the host of a column renamed, and of the rename taken back, to follow in the aui file', async () => {
+		const renames: string[] = [];
+		const { host } = editing(CSV, 'stock.csv', true, {
+			renamedColumn: (table, from, to) =>
+				renames.push(`${JSON.stringify(table)} ${from} → ${to}`)
+		});
+		await expect.poll(() => cell(0, 'price')).toBeTruthy();
+		rightClick(heading('Price'));
+		await menuItem(t('table.renameColumn')).click();
+		await userEvent.fill(
+			asked(t('table.columnNewName', { column: 'Price' })),
+			'unit'
+		);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => host.text).toBe(CSV.replace('price', 'unit'));
+		expect(renames).toEqual(['[] price → unit']);
+		await expect.poll(() => heading('Unit')).toBeTruthy();
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => host.text).toBe(CSV);
+		expect(renames).toEqual(['[] price → unit', '[] unit → price']);
 	});
 
 	it('offers none of it while editing is off', async () => {

@@ -137,7 +137,8 @@
 			format: textFormat,
 			value,
 			name: doc.name,
-			write: doc.writeText
+			write: doc.writeText,
+			renamed: doc.renamedColumn
 		}));
 	});
 

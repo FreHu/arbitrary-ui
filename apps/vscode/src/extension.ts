@@ -23,6 +23,7 @@ import {
 	auiUneditable,
 	type AuiEdit
 } from '@arbitrary-ui/core/infer/aui-edit';
+import { renameColumnInAui } from '@arbitrary-ui/core/infer/aui-rename';
 import {
 	inFolder,
 	linkInFolder,
@@ -1065,6 +1066,10 @@ class Following extends Panel {
 			);
 			return;
 		}
+		if (m.type === 'renameColumn') {
+			inBackground(renameInAui(this.sidecars.aui, m.table, m.from, m.to));
+			return;
+		}
 		if (m.type !== 'saveView') return super.receive(m);
 		if (isUntitled(this.uri))
 			inBackground(this.saveFirst(this.uri, m.edits, m.always));
@@ -1340,6 +1345,46 @@ async function select(uri: vscode.Uri, start: number, end: number) {
 		range,
 		vscode.TextEditorRevealType.InCenterIfOutsideViewport
 	);
+}
+
+/**
+ * Follows a column renamed in a data file through its own aui file (core's renameColumnInAui): the
+ * keys and options that name it, and the formulas that read it. Nothing where there is no aui file,
+ * or it names the column nowhere. An aui file with unsaved changes is left as it is, and said.
+ */
+async function renameInAui(
+	aui: vscode.Uri,
+	table: (string | number)[],
+	from: string,
+	to: string
+) {
+	if (!(await exists(aui))) return;
+	const doc = await vscode.workspace.openTextDocument(aui);
+	const before = doc.getText();
+	const after = renameColumnInAui(before, table, from, to);
+	if (after === before) return;
+	const name = fileName(aui);
+	if (doc.isDirty) {
+		vscode.window.showWarningMessage(
+			vscode.l10n.t(
+				'Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.',
+				{ name, from, to }
+			)
+		);
+		return;
+	}
+	const edit = new vscode.WorkspaceEdit();
+	edit.replace(
+		aui,
+		new vscode.Range(doc.positionAt(0), doc.positionAt(before.length)),
+		after
+	);
+	if (!(await vscode.workspace.applyEdit(edit)) || !(await doc.save()))
+		vscode.window.showWarningMessage(
+			vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
+				name
+			})
+		);
 }
 
 /**

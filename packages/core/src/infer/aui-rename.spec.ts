@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { renameColumnInAui, renameFieldInFormula } from './aui-rename';
+
+describe('renameFieldInFormula', () => {
+	it('renames the item’s field where the formula reads it, on its own or through row', () => {
+		expect(renameFieldInFormula('price * qty', 'price', 'unit')).toBe(
+			'unit * qty'
+		);
+		expect(renameFieldInFormula('round(row.price, 2)', 'price', 'unit')).toBe(
+			'round(row.unit, 2)'
+		);
+		expect(
+			renameFieldInFormula('price > 10 ? price : 0', 'price', 'unit')
+		).toBe('unit > 10 ? unit : 0');
+	});
+
+	it('writes a name with a space in backticks, and reads one written so', () => {
+		expect(renameFieldInFormula('price * qty', 'price', 'unit price')).toBe(
+			'`unit price` * qty'
+		);
+		expect(
+			renameFieldInFormula('`unit price` * qty', 'unit price', 'unit')
+		).toBe('unit * qty');
+	});
+
+	it('leaves a list item’s field of the same name, and text that only looks like it', () => {
+		expect(
+			renameFieldInFormula(
+				'sum(lines[price > 5].price) + price',
+				'price',
+				'unit'
+			)
+		).toBe('sum(lines[price > 5].price) + unit');
+		expect(renameFieldInFormula("note == 'price'", 'price', 'unit')).toBe(
+			"note == 'price'"
+		);
+		expect(renameFieldInFormula('prices + price_eur', 'price', 'unit')).toBe(
+			'prices + price_eur'
+		);
+	});
+});
+
+describe('renameColumnInAui', () => {
+	const aui = `{
+	// how the table opens
+	"$": {
+		"groupBy": "status",
+		"sort": { "by": "price", "dir": "desc" },
+		"columns": ["sku", "price", "..."],
+		"compute": { "total": "price * qty" },
+		"check": { "price": "price >= 0" }
+	},
+	"price": { "label": "Unit price", "format": "money", "aggregate": "sum" },
+	"$[].sku": { "pinned": "start" }
+}
+`;
+
+	it('renames the column’s key, the table’s options that name it and the formulas that read it', () => {
+		expect(renameColumnInAui(aui, [], 'price', 'unit')).toBe(`{
+	// how the table opens
+	"$": {
+		"groupBy": "status",
+		"sort": { "by": "unit", "dir": "desc" },
+		"columns": ["sku", "unit", "..."],
+		"compute": { "total": "unit * qty" },
+		"check": { "unit": "unit >= 0" }
+	},
+	"unit": { "label": "Unit price", "format": "money", "aggregate": "sum" },
+	"$[].sku": { "pinned": "start" }
+}
+`);
+	});
+
+	it('renames a key that names the column by a path, quoting a name that needs it', () => {
+		expect(renameColumnInAui(aui, [], 'sku', 'item no')).toContain(
+			'"$[][\\"item no\\"]": { "pinned": "start" }'
+		);
+		expect(renameColumnInAui(aui, [], 'sku', 'item no')).toContain(
+			'"columns": ["item no", "price", "..."]'
+		);
+		expect(
+			renameColumnInAui(
+				'{ "$[][\\"item no\\"]": { "hidden": true } }',
+				[],
+				'item no',
+				'sku'
+			)
+		).toBe('{ "$[].sku": { "hidden": true } }');
+	});
+
+	it('renames what a text option of the table names: what it groups by, a sort written short', () => {
+		expect(
+			renameColumnInAui(
+				'{ "$": { "groupBy": "status", "sort": "status" } }',
+				[],
+				'status',
+				'state'
+			)
+		).toBe('{ "$": { "groupBy": "state", "sort": "state" } }');
+	});
+
+	it('leaves another table’s options, and a key the new name already has', () => {
+		const two =
+			'{ "$.orders": { "groupBy": "status" }, "$.returns": { "groupBy": "status" } }';
+		expect(renameColumnInAui(two, ['orders'], 'status', 'state')).toBe(
+			'{ "$.orders": { "groupBy": "state" }, "$.returns": { "groupBy": "status" } }'
+		);
+		const taken = '{ "price": { "label": "A" }, "unit": { "label": "B" } }';
+		expect(renameColumnInAui(taken, [], 'price', 'unit')).toBe(taken);
+	});
+
+	it('gives text that isn’t a JSON object back as it was', () => {
+		expect(renameColumnInAui('', [], 'a', 'b')).toBe('');
+		expect(renameColumnInAui('[1]', [], 'a', 'b')).toBe('[1]');
+		expect(renameColumnInAui('{ "a": ', [], 'a', 'b')).toBe('{ "a": ');
+	});
+});

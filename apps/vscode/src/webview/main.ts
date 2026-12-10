@@ -279,7 +279,16 @@ function showShown(
 			...settings(m),
 			...s.doc,
 			...(readWhole && { readWhole }),
-			...(editable && { writeText }),
+			...(editable && {
+				writeText,
+				renamedColumn: (table, from, to) =>
+					host.postMessage({
+						type: 'renameColumn',
+						table: [...table],
+						from,
+						to
+					})
+			}),
 			openAui: (f) =>
 				host.postMessage({ type: 'openAui', file: f.file, entry: f.entry }),
 			// The host writes into the aui file or the rules file, or asks which one keeps them; an
