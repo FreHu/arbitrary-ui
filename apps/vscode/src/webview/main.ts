@@ -264,6 +264,7 @@ function showShown(
 	// One saved file, shown from its text: an untitled one has no file to write, a comparison several.
 	const editable =
 		m.type === 'doc'
+		&& !m.readOnly
 		&& typeof m.text !== 'string'
 		&& s.doc.value === undefined
 		&& EDITED.has(readerKindOf(m.name) ?? '');

@@ -997,14 +997,14 @@ class Following extends Panel {
 	follow(uri: vscode.Uri) {
 		if (this.uri && same(this.uri, uri)) return;
 		this.uri = uri;
-		const dir = vscode.Uri.joinPath(uri, '..');
+		const dir = vscode.Uri.joinPath(onDisk(uri), '..');
 		const name = fileName(uri);
 		const names = sidecarNames(name);
 		this.sidecars = {
 			aui: vscode.Uri.joinPath(dir, names.aui),
 			css: vscode.Uri.joinPath(dir, names.css),
 			schema: vscode.Uri.joinPath(dir, names.schema),
-			folderAui: folderAuiOf([uri])
+			folderAui: folderAuiOf([onDisk(uri)])
 		};
 		const companion = companionName(name);
 		if (companion)
@@ -1035,7 +1035,9 @@ class Following extends Panel {
 	/** Watches where the data's own `"$schema"` points, beside `name.schema.json`, as it changes. */
 	private watchNamedSchema(text: string) {
 		const local = localSchemaPath(text);
-		const at = local ? vscode.Uri.joinPath(this.uri, '..', local) : undefined;
+		const at = local
+			? vscode.Uri.joinPath(onDisk(this.uri), '..', local)
+			: undefined;
 		const was = this.sidecars.namedSchema;
 		if (at === was || (at && was && same(at, was))) return;
 		this.sidecars.namedSchema = at;
@@ -1102,7 +1104,7 @@ class Following extends Panel {
 		this.watchNamedSchema(head(text));
 		const { companion: companionUri } = this.sidecars;
 		const [beside, folderAui, companion, modified] = await Promise.all([
-			readBeside(folderOf(uri), fileName(uri), head(text)),
+			readBeside(folderOf(onDisk(uri)), fileName(uri), head(text)),
 			readFolderAuiAt(this.sidecars.folderAui),
 			companionUri && readText(companionUri),
 			isUntitled(uri) ? 0 : modifiedOf(uri)
@@ -1126,12 +1128,13 @@ class Following extends Panel {
 			// file first.
 			savesView: savesViewSetting() && !isUntitled(uri),
 			webMedia: webMediaSetting(),
+			...(onDisk(uri) !== uri && { readOnly: true as const }),
 			state: { kind: 'follow', uri: uri.toString() }
 		};
 	}
 
 	protected override folder() {
-		return vscode.Uri.joinPath(this.uri, '..');
+		return vscode.Uri.joinPath(onDisk(this.uri), '..');
 	}
 
 	override dispose() {
@@ -1324,6 +1327,21 @@ async function select(uri: vscode.Uri, start: number, end: number) {
 		range,
 		vscode.TextEditorRevealType.InCenterIfOutsideViewport
 	);
+}
+
+/**
+ * Gives the file on disk that a document shown from Git stands for (the old side of a diff). Git's
+ * address keeps the file's path in its query, so a path worked out beside it reads the same file
+ * again: its aui file and schema would be the data's own text. Any other address is its own.
+ */
+function onDisk(uri: vscode.Uri): vscode.Uri {
+	if (uri.scheme !== 'git') return uri;
+	try {
+		const { path } = JSON.parse(uri.query) as { path?: unknown };
+		return typeof path === 'string' ? vscode.Uri.file(path) : uri;
+	} catch {
+		return uri;
+	}
 }
 
 /**
