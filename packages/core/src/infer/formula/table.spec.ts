@@ -1,10 +1,88 @@
 import { describe, expect, it } from 'vitest';
 import type { Row } from '../shape';
-import { computeColumns, tryFormula } from './table';
+import { checkColumns, computeColumns, tryFormula } from './table';
 
 const rows = (...cells: Record<string, unknown>[]): Row[] =>
 	cells.map((c, key) => ({ key, cells: c }));
 const none = () => undefined;
+
+describe('checkColumns', () => {
+	const orders = rows(
+		{ qty: 2, price: 10, total: 999 },
+		{ qty: 3, price: 5, total: 15 },
+		{ qty: 1, price: 4 }
+	);
+	const columns = ['qty', 'price', 'total'];
+
+	it('finds the cells that hold something else, and fills the empty ones', () => {
+		const run = checkColumns(orders, columns, { total: 'qty * price' }, none);
+		const check = run.checks.get('total')!;
+		expect([...check.differ]).toEqual([[0, 20]]);
+		expect([...check.filled]).toEqual([2]);
+		expect(run.rows.map((r) => r.cells.total)).toEqual([999, 15, 4]);
+		expect(orders[2].cells.total).toBeUndefined();
+		expect(run.problems).toEqual([]);
+	});
+
+	it('gives the rows back as they came when no cell is filled', () => {
+		const full = orders.slice(0, 2);
+		expect(
+			checkColumns(full, columns, { total: 'qty * price' }, none).rows
+		).toBe(full);
+	});
+
+	it('takes numbers by their value: what binary fractions lose, and text written as a number', () => {
+		const run = checkColumns(
+			rows({ a: 0.1, b: 0.2, sum: 0.3 }, { a: 1, b: 2, sum: '3' }),
+			['a', 'b', 'sum'],
+			{ sum: 'a + b' },
+			none
+		);
+		expect(run.checks.get('sum')!.differ.size).toBe(0);
+	});
+
+	it('leaves an item the formula gives nothing for, and counts the ones it fails for', () => {
+		const run = checkColumns(
+			rows({ qty: 2, total: 5 }, { qty: 'two', price: 3, total: 6 }),
+			columns,
+			{ total: 'qty * price' },
+			none
+		);
+		expect(run.checks.get('total')!.differ.size).toBe(0);
+		expect(run.problems.map((p) => [p.name, p.failed])).toEqual([['total', 1]]);
+	});
+
+	it('checks nothing with a formula that has a mistake, or on a column the table lacks', () => {
+		const run = checkColumns(
+			orders,
+			columns,
+			{ total: 'qty *', margin: 'price - 1' },
+			none
+		);
+		expect(run.checks.size).toBe(0);
+		expect(run.problems.map((p) => [p.name, p.error?.code])).toEqual([
+			['total', 'syntax'],
+			['margin', 'no_column']
+		]);
+	});
+
+	it('reads a computed column as its formula gave it', () => {
+		const computed = computeColumns(
+			rows({ placed: '2026-12-01', delivered: '2026-12-05', late: false }),
+			['placed', 'delivered', 'late'],
+			{ 'lead time': 'delivered - placed' },
+			none
+		);
+		const run = checkColumns(
+			computed.rows,
+			['placed', 'delivered', 'late', 'lead time'],
+			{ late: '`lead time` > 3d' },
+			none,
+			{ computed: computed.kinds }
+		);
+		expect([...run.checks.get('late')!.differ]).toEqual([[0, true]]);
+	});
+});
 
 describe('computeColumns', () => {
 	it('adds a column per formula, in order, each reading the ones before it', () => {

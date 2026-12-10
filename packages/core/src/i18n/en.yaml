@@ -2892,6 +2892,8 @@ formula:
   problemOpen: 'Change or remove the formula'
   # A computed column named like a column the data already has. {name} is the name.
   columnExists: 'The table already has a column named “{name}”'
+  # A check (the aui file's "check" option) on a column the table doesn't have. {name} is the name.
+  noColumn: 'The table has no column named “{name}” to check'
   # Why a formula failed for an item. {left} and {right} are currency codes, e.g. EUR.
   differentCurrencies: '{left} and {right} are different currencies'
   wholeDays: 'Only whole days can be added to a day'

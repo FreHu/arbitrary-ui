@@ -340,6 +340,10 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		],
 		'One you list after "..." shows beside the column it comes from. A currency conversion ("convert") makes its own, such as "amount_EUR", and "compute" its formulas\' columns, which you can list too. A list\'s total or the time between two dates is a formula: see "compute".'
 	),
+	check: {
+		description:
+			'Checks a column against a formula, by the column\'s name: { "total": "price * qty" }. Set it on the table. A cell that holds something else than the formula gives is flagged, and says what the formula gives. An empty cell shows what the formula gives, marked as worked out. Numbers are compared by their value. The formulas are written as those of "compute" are, and can read its columns.'
+	},
 	compute: listed(
 		'Adds a column per formula, named by its key. Set it on the table. A formula names a field as it is, or in backticks when the name has spaces (`Unit price`), and can read the columns computed before it. For example:',
 		[

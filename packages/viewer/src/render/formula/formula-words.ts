@@ -149,7 +149,7 @@ export function faultText(f: FormulaFault): string {
 
 /** Says why a formula can't run at all: a mistake in its text, or what compiling refused. */
 export function errorText(
-	e: FormulaError | { code: 'column_exists' },
+	e: FormulaError | { code: 'column_exists' | 'no_column' },
 	name: string
 ): string {
 	switch (e.code) {
@@ -157,6 +157,8 @@ export function errorText(
 			return 'problem' in e && e.problem ? syntaxText(e.problem) : '';
 		case 'column_exists':
 			return t('formula.columnExists', { name });
+		case 'no_column':
+			return t('formula.noColumn', { name });
 		default:
 			return noteText({
 				code: e.code,

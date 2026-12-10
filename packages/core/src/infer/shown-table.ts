@@ -2,8 +2,10 @@
 // options add (pulled-up fields, then converted money, then formulas), as ColumnModel builds them.
 // What reads a document the way the page does (the report, the data copy with added fields) starts here.
 import {
+	checkColumns,
 	computeColumns,
 	placeComputed,
+	type ColumnCheck,
 	type FormulaOptions,
 	type FormulaProblem
 } from './formula/table';
@@ -140,7 +142,9 @@ export interface ShownTable {
 	columns: ColumnKey[];
 	/** Holds each column the `compute` option adds, with what its formula gives. */
 	computed: Map<string, ResultKind>;
-	/** Lists what went wrong with the `compute` option's formulas. */
+	/** Holds what the `check` option's formulas found, by the column each checks. */
+	checks: Map<string, ColumnCheck>;
+	/** Lists what went wrong with the `compute` and `check` options' formulas. */
 	formulaProblems: FormulaProblem[];
 }
 
@@ -189,17 +193,31 @@ export function shownTable(
 				clock
 			)
 		: undefined;
+	const all = computed
+		? placeComputed(columns, computed.columns, computed.reads)
+		: columns;
+	const checked = fieldOptions?.check
+		? checkColumns(
+				computed?.rows ?? converted.rows,
+				all,
+				fieldOptions.check,
+				(c) => optionsAt([...path, EACH, c]),
+				{ ...clock, computed: computed?.kinds }
+			)
+		: undefined;
 	return {
 		shape,
 		fieldOptions,
 		ordered,
 		conversions,
-		rows: computed?.rows ?? converted.rows,
+		rows: checked?.rows ?? computed?.rows ?? converted.rows,
 		converted: converted.columns,
-		columns: computed
-			? placeComputed(columns, computed.columns, computed.reads)
-			: columns,
+		columns: all,
 		computed: computed?.kinds ?? new Map(),
-		formulaProblems: computed?.problems ?? []
+		checks: checked?.checks ?? new Map(),
+		formulaProblems: [
+			...(computed?.problems ?? []),
+			...(checked?.problems ?? [])
+		]
 	};
 }

@@ -370,7 +370,7 @@ export class RowView {
 					...p,
 					text: p.text && t('formula.inFirstFile', { problem: p.text })
 				}));
-			return [...(cm.computed?.problems ?? []).map(worded), ...before].filter(
+			return [...cm.formulaProblems.map(worded), ...before].filter(
 				(p) => p.text
 			);
 		}

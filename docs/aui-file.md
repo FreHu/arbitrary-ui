@@ -260,6 +260,11 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - What is worked out from other columns, such as a list's total or the time between two dates, is a formula: see `compute` below.
   - A currency conversion (`convert`) adds its own column, such as `amount_EUR`, which you can list too.
   - To start a column hidden but keep it in the column list, set `hidden` on it instead.
+- **`check`**, on the table: a formula per column the table already has, saying what the column should hold: `{ "total": "price * qty" }`.
+  - A cell that holds something else is flagged, and says what the formula gives.
+  - An empty cell shows what the formula gives, marked as worked out.
+  - Numbers are compared by their value. A formula that rounds differently than the data flags every item.
+  - The formulas are written as `compute`'s are, and can read its columns.
 - **`compute`**, on the table: columns worked out by a formula, named by the key: `{ "total": "price * qty" }`. The heading shows the name as you wrote it, unless a `label` says otherwise.
   - A formula names a field as it is, or in backticks when the name has spaces: `` `Unit price` * qty ``. It can read the columns computed before it.
   - `[ ]` marks a list: `sum(lines[].total)` adds up every line's total, `count(lines[refund])` counts the lines a condition keeps, `sum(lines[].(price * qty))` works a value out per line first.

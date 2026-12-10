@@ -611,6 +611,7 @@ export interface MessageArgs {
 	'formula.needsKind': { found: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; needs: 'day' | 'money' | 'number' | 'text' | 'whole'; op: string | number };
 	'formula.needsKindIn': { field: string | number; found: 'boolean' | 'day' | 'duration' | 'empty' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text'; needs: 'day' | 'money' | 'number' | 'text' | 'whole'; op: string | number };
 	'formula.newColumn': never;
+	'formula.noColumn': { name: string | number };
 	'formula.noField': { name: string | number };
 	'formula.noFieldSuggest': { name: string | number; suggestion: string | number };
 	'formula.noFunction': { name: string | number };

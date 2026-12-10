@@ -1,9 +1,11 @@
 // Works a table's `compute` option out: a column per formula, named by its key, in the option's
 // order, each formula reading the table's columns and the computed ones before it. A formula that
 // can't run adds no column; an item it fails for gets an empty cell. Both are problems to report,
-// never a table that breaks.
+// never a table that breaks. Its `check` option holds a formula per column the table has: what
+// that column should hold (checkColumns).
 import type { FieldOptions } from '../aui';
-import { isFiniteNumber } from '../guards';
+import { isFiniteNumber, NUMBER } from '../guards';
+import { stringify } from '../json';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
 import { namesMoment, toDate } from '../values/dates';
@@ -30,7 +32,9 @@ export interface FormulaProblem {
 	name: string;
 	formula: string;
 	/** Says why the formula can't run at all; absent when it ran. */
-	error?: FormulaError | { code: 'column_exists'; start: number; end: number };
+	error?:
+		| FormulaError
+		| { code: 'column_exists' | 'no_column'; start: number; end: number };
 	/** Counts the items it failed for. */
 	failed: number;
 	/** Gives the first item it failed for, and why. */
@@ -166,21 +170,65 @@ function formulaCells(
 	return out;
 }
 
-/** Says why a formula didn't run: its name is a data column's (no formula given), or it didn't compile. */
+/**
+ * Says why a formula didn't run: it didn't compile, or (no formula given) its name is wrong for what
+ * it is, `unfit`: a computed column named as a column the table has, a check on one it lacks.
+ */
 function compileProblem(
 	name: string,
 	text: string,
-	f: Formula | { error: FormulaError } | undefined
+	f: Formula | { error: FormulaError } | undefined,
+	unfit: 'column_exists' | 'no_column' = 'column_exists'
 ): FormulaProblem {
 	return {
 		name,
 		formula: text,
-		error:
-			f && 'error' in f ? f.error : { code: 'column_exists', start: 0, end: 0 },
+		error: f && 'error' in f ? f.error : { code: unfit, start: 0, end: 0 },
 		failed: 0,
 		alike: 0,
 		stopped: false
 	};
+}
+
+/** Says for how many items a formula that ran failed, with the first of them; undefined when for none. */
+function runProblem(
+	name: string,
+	text: string,
+	rows: readonly Row[],
+	run: { errors: Map<number, FormulaFault>; stopped: boolean }
+): FormulaProblem | undefined {
+	if (!run.errors.size && !run.stopped) return undefined;
+	const first = run.errors.entries().next().value;
+	return {
+		name,
+		formula: text,
+		failed: run.errors.size,
+		...(first && { example: { key: rows[first[0]].key, fault: first[1] } }),
+		alike: first ? countAlike(run.errors.values(), first[1]) : 0,
+		stopped: run.stopped
+	};
+}
+
+/**
+ * Gives the rows as a formula reads them, in a table whose computed columns are worked out: a computed
+ * column as its formula gave it (`computed` says which hold a duration's ms), not as its name suggests.
+ */
+function formulaInputs(
+	rows: readonly Row[],
+	columns: readonly string[],
+	optionsFor: OptionsFor,
+	computed: ReadonlyMap<string, ResultKind>
+): Row[] {
+	const plain = columns.filter((c) => !computed.has(c));
+	const money = moneyColumns(rows, plain, optionsFor);
+	const moments = momentColumns(rows, plain);
+	const durations = [...computed].flatMap(([c, k]) =>
+		k === 'duration' ? [c] : []
+	);
+	return rows.map((r) => ({
+		key: r.key,
+		cells: formulaCells(r.cells, money, moments, durations)
+	}));
 }
 
 /**
@@ -238,16 +286,8 @@ export function computeColumns(
 		kinds.set(name, run.kind);
 		reads.set(name, f.reads);
 		known.add(name);
-		const first = run.errors.entries().next().value;
-		if (run.errors.size || run.stopped)
-			problems.push({
-				name,
-				formula: text,
-				failed: run.errors.size,
-				...(first && { example: { key: rows[first[0]].key, fault: first[1] } }),
-				alike: first ? countAlike(run.errors.values(), first[1]) : 0,
-				stopped: run.stopped
-			});
+		const problem = runProblem(name, text, rows, run);
+		if (problem) problems.push(problem);
 	}
 	return {
 		rows: out,
@@ -323,17 +363,7 @@ export function tryFormula(
 			failures: [],
 			stopped: false
 		};
-	// A computed column reads as its formula gave it, not as its name or its cells suggest.
-	const plain = columns.filter((c) => !computed.has(c));
-	const money = moneyColumns(rows, plain, optionsFor);
-	const moments = momentColumns(rows, plain);
-	const durations = [...computed].flatMap(([c, k]) =>
-		k === 'duration' ? [c] : []
-	);
-	const inputs = rows.map((r) => ({
-		key: r.key,
-		cells: formulaCells(r.cells, money, moments, durations)
-	}));
+	const inputs = formulaInputs(rows, columns, optionsFor, computed);
 	const first = o.first ?? 10;
 	const run = computeColumn(inputs, f, o.budgetMs);
 	const values: FormulaTrial['values'] = [];
@@ -353,6 +383,93 @@ export function tryFormula(
 		})),
 		stopped: run.stopped
 	};
+}
+
+/** Holds what checking one column against its formula found. */
+export interface ColumnCheck {
+	formula: string;
+	/** Holds, by item, what the formula gives where the cell holds something else. */
+	differ: Map<RowKey, unknown>;
+	/** Lists the items whose cell is empty in the data and shows what the formula gives. */
+	filled: Set<RowKey>;
+}
+
+export interface CheckedColumns {
+	/** Holds the items, an empty checked cell filled with what its formula gives; the rows given when none was. */
+	rows: Row[];
+	/** Holds each checked column's findings, by column; a formula that can't run has none. */
+	checks: Map<string, ColumnCheck>;
+	problems: FormulaProblem[];
+}
+
+/** Holds how far two numbers may be apart, as a share of the larger, and still be the same: what binary fractions lose (`0.1 + 0.2`). */
+const NOISE = 1e-9;
+
+/** Reads a cell as a number, where it is one or text written as one. */
+const numberOf = (v: unknown): number | undefined => {
+	if (typeof v === 'number') return v;
+	if (typeof v === 'bigint') return Number(v);
+	return typeof v === 'string' && NUMBER.test(v.trim()) ? Number(v) : undefined;
+};
+
+/** Tells whether a cell holds what its formula gives: numbers by their value, anything else as written. */
+function holds(written: unknown, given: unknown): boolean {
+	if (written === given) return true;
+	const a = numberOf(written);
+	const b = numberOf(given);
+	if (a !== undefined && b !== undefined)
+		return Math.abs(a - b) <= NOISE * Math.max(1, Math.abs(a), Math.abs(b));
+	return stringify(written) === stringify(given);
+}
+
+/**
+ * Checks each column the `check` option names against its formula, over a table whose computed
+ * columns are worked out (`computed`, as computeColumns says): the items whose cell holds something
+ * else than the formula gives, and the items whose empty cell shows what it gives. An item the
+ * formula gives nothing for, or fails for, is left as it is. A check on a column the table lacks, or
+ * a formula that can't run, is a problem and checks nothing.
+ */
+export function checkColumns(
+	rows: Row[],
+	columns: readonly string[],
+	check: Readonly<Record<string, string>>,
+	optionsFor: OptionsFor,
+	o: FormulaOptions & { computed?: ReadonlyMap<string, ResultKind> } = {}
+): CheckedColumns {
+	const checks = new Map<string, ColumnCheck>();
+	const problems: FormulaProblem[] = [];
+	const known = new Set(columns);
+	let inputs: Row[] | undefined;
+	let out: Row[] | undefined;
+	for (const [name, text] of Object.entries(check)) {
+		const f = known.has(name) ? compileFormula(text, o) : undefined;
+		if (!f || 'error' in f) {
+			problems.push(compileProblem(name, text, f, 'no_column'));
+			continue;
+		}
+		inputs ??= formulaInputs(
+			rows,
+			columns,
+			optionsFor,
+			o.computed ?? new Map()
+		);
+		const run = computeColumn(inputs, f, o.budgetMs);
+		const differ = new Map<RowKey, unknown>();
+		const filled = new Set<RowKey>();
+		run.values.forEach((given, i) => {
+			if (given === null || run.errors.has(i)) return;
+			const written = rows[i].cells[name];
+			if (written === undefined || written === null || written === '') {
+				out ??= rows.map((r) => ({ key: r.key, cells: { ...r.cells } }));
+				out[i].cells[name] = given;
+				filled.add(rows[i].key);
+			} else if (!holds(written, given)) differ.set(rows[i].key, given);
+		});
+		checks.set(name, { formula: text, differ, filled });
+		const problem = runProblem(name, text, rows, run);
+		if (problem) problems.push(problem);
+	}
+	return { rows: out ?? rows, checks, problems };
 }
 
 /**

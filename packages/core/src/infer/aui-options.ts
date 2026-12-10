@@ -598,6 +598,33 @@ const textListRules = {
 	minItems: 1
 } as const;
 
+/** Defines an option that holds a formula per column, by the column's name, each trimmed. */
+function formulasByColumn() {
+	return custom(
+		(v) =>
+			isPlainObject(v)
+			&& Object.entries(v).every(
+				([name, f]) => name !== '' && typeof f === 'string' && f.trim() !== ''
+			)
+				? Object.fromEntries(
+						Object.entries(v as Record<string, string>).map(([name, f]) => [
+							name,
+							f.trim()
+						])
+					)
+				: undefined,
+		() => ({
+			type: 'object',
+			propertyNames: { minLength: 1 },
+			additionalProperties: { type: 'string', pattern: '\\S' }
+		}),
+		{
+			valid: [{ total: 'price * qty' }],
+			invalid: [{ '': 'price' }, { total: '  ' }, { total: 5 }, ['price']]
+		}
+	);
+}
+
 /**
  * Defines each option of the aui file: what it holds (FieldOptions), how readAui reads it, and the JSON
  * Schema rules the editor checks it against. Their words are aui-schema.ts's `OPTION_TEXTS`. The order
@@ -764,29 +791,13 @@ export const OPTIONS = {
 	 * Adds a table column per formula, by name: `{ "total": "price * qty" }`. The formulas are our own
 	 * (`infer/formula/`), checked when the table works them out, not when the aui file is read.
 	 */
-	compute: custom(
-		(v) =>
-			isPlainObject(v)
-			&& Object.entries(v).every(
-				([name, f]) => name !== '' && typeof f === 'string' && f.trim() !== ''
-			)
-				? Object.fromEntries(
-						Object.entries(v as Record<string, string>).map(([name, f]) => [
-							name,
-							f.trim()
-						])
-					)
-				: undefined,
-		() => ({
-			type: 'object',
-			propertyNames: { minLength: 1 },
-			additionalProperties: { type: 'string', pattern: '\\S' }
-		}),
-		{
-			valid: [{ total: 'price * qty' }],
-			invalid: [{ '': 'price' }, { total: '  ' }, { total: 5 }, ['price']]
-		}
-	),
+	compute: formulasByColumn(),
+	/**
+	 * Gives, per column the table has, the formula that says what it should hold:
+	 * `{ "total": "price * qty" }`. A cell that holds something else is flagged; an empty one shows
+	 * what the formula gives (checkColumns).
+	 */
+	check: formulasByColumn(),
 	/**
 	 * Splits a table into the objects of its nested lists, one row each, beside what it sits under: the
 	 * lists named in turn, `["departments", "projects"]` for a row per project of each department.

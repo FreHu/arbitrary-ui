@@ -71,6 +71,7 @@ import {
 import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { own } from '@arbitrary-ui/core/infer/record';
 import {
+	checkColumns,
 	computeColumns,
 	placeComputed
 } from '@arbitrary-ui/core/infer/formula/table';
@@ -201,6 +202,9 @@ export class ColumnModel {
 	);
 	readonly #computeOption = $derived.by(
 		sameWhileEqual(() => this.#host.fieldOptions()?.compute)
+	);
+	readonly #checkOption = $derived.by(
+		sameWhileEqual(() => this.#host.fieldOptions()?.check)
 	);
 
 	/** Holds the table's options as the files write them, before the reader's choices. */
@@ -461,8 +465,37 @@ export class ColumnModel {
 		return this.baseOptions.get(c) ?? this.#computedOptions.get(c);
 	}
 
-	/** Holds every row, with its pulled-up fields, converted amounts and computed columns. */
-	readonly rows = $derived(this.computed?.rows ?? this.converted.rows);
+	/**
+	 * Holds what the `check` option's formulas found over the rows, computed columns among them: the
+	 * cells that hold something else than their formula gives, and the empty ones it fills. Undefined
+	 * without the option.
+	 */
+	readonly checked = $derived.by(() => {
+		const check = this.#checkOption;
+		if (!check || !Object.keys(check).length) return undefined;
+		const computed = this.computed;
+		return checkColumns(
+			computed?.rows ?? this.converted.rows,
+			[...this.#withConversions, ...(computed?.columns ?? [])],
+			check,
+			(c) => this.resolveColumnOptions(columnKey(c)),
+			{
+				timeZone: this.#host.settings.format.timeZone,
+				computed: computed?.kinds
+			}
+		);
+	});
+
+	/** Lists what went wrong with the table's formulas, the `compute` option's and the `check` option's. */
+	readonly formulaProblems = $derived([
+		...(this.computed?.problems ?? []),
+		...(this.checked?.problems ?? [])
+	]);
+
+	/** Holds every row, with its pulled-up fields, converted amounts and computed columns, and the empty cells a check fills. */
+	readonly rows = $derived(
+		this.checked?.rows ?? this.computed?.rows ?? this.converted.rows
+	);
 	readonly convertedFrom = $derived(
 		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
 	);

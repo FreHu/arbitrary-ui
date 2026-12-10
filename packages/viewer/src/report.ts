@@ -76,6 +76,17 @@ export interface ReportGroup {
 	totals: ReportTotal[];
 }
 
+export interface ReportCheck {
+	column: string;
+	formula: string;
+	/** Counts the items whose cell holds something else than the formula gives. */
+	differ: number;
+	/** Counts the items whose empty cell shows what the formula gives. */
+	filled: number;
+	/** Gives the first item that differs: what its cell holds, and what the formula gives. */
+	first?: { key: string | number; written: unknown; expected: unknown };
+}
+
 export interface ReportTable {
 	/**
 	 * Says where the table sits: `$` for the document, `$.orders` for a list inside it, `$.blocks.sales`
@@ -87,8 +98,10 @@ export interface ReportTable {
 	shown: number;
 	/** Lists the columns the options filter, and how (as the options write it). */
 	filters: { column: string; filter: unknown }[];
-	/** Lists what went wrong with the `compute` option's formulas: a mistake in one, or items it failed for. */
+	/** Lists what went wrong with the `compute` and `check` options' formulas: a mistake in one, or items it failed for. */
 	formulaProblems?: FormulaProblem[];
+	/** Lists what each formula of the `check` option found on its column. */
+	checks?: ReportCheck[];
 	/** Holds the notes on the table's items, by each item's key, as the options write them. */
 	notes?: ItemNotes;
 	totals: ReportTotal[];
@@ -360,7 +373,23 @@ function tableReport(
 		});
 	};
 
-	const formulaProblems = cm.computed?.problems ?? [];
+	const { formulaProblems } = cm;
+	const checks = [...(cm.checked?.checks ?? [])].map(
+		([column, c]): ReportCheck => {
+			const [key, expected] = c.differ.entries().next().value ?? [];
+			const row =
+				key === undefined ? undefined : cm.rows.find((r) => r.key === key);
+			return {
+				column,
+				formula: c.formula,
+				differ: c.differ.size,
+				filled: c.filled.size,
+				...(row && {
+					first: { key: row.key, written: row.cells[column], expected }
+				})
+			};
+		}
+	);
 	const table: ReportTable = {
 		path: pattern,
 		items: cm.rows.length,
@@ -371,6 +400,7 @@ function tableReport(
 		})),
 		totals: totalsOver(shown),
 		...(formulaProblems.length && { formulaProblems }),
+		...(checks.length && { checks }),
 		...(fieldOptions?.notes && { notes: fieldOptions.notes })
 	};
 	const group = fieldOptions?.groupBy;

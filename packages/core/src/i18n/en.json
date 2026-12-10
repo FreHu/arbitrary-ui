@@ -1158,6 +1158,7 @@
 	"formula.stopped": "{what}: stopped, it took too long",
 	"formula.problemOpen": "Change or remove the formula",
 	"formula.columnExists": "The table already has a column named “{name}”",
+	"formula.noColumn": "The table has no column named “{name}” to check",
 	"formula.differentCurrencies": "{left} and {right} are different currencies",
 	"formula.wholeDays": "Only whole days can be added to a day",
 	"formula.tooLarge": "A number is too large to calculate with exactly",
