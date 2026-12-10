@@ -1535,16 +1535,44 @@ const modifiedOf = (uri: vscode.Uri) =>
 	);
 
 /**
- * Names compared files by their names, two of one name numbered in order (`logo (1).png`,
- * `logo (2).png`): a changed file's diff in Source Control compares a file with its own old version.
+ * Names which version of a file an address stands for, where it says: the file on disk, or one Git
+ * keeps (the last commit, what is staged, a commit by the start of its hash). In a diff of unstaged
+ * changes Git's side is what is staged, or the last commit where nothing is: "Before" says either.
+ */
+function versionOf(uri: vscode.Uri): string | undefined {
+	if (uri.scheme === 'file') return vscode.l10n.t('Working tree');
+	if (uri.scheme !== 'git') return undefined;
+	let ref: unknown;
+	try {
+		({ ref } = JSON.parse(uri.query) as { ref?: unknown });
+	} catch {
+		return undefined;
+	}
+	if (ref === '~') return vscode.l10n.t('Before');
+	if (ref === '') return vscode.l10n.t('Staged');
+	if (ref === 'HEAD') return vscode.l10n.t('Last commit');
+	if (typeof ref !== 'string') return undefined;
+	return /^[0-9a-f]{40}$/.test(ref) ? ref.slice(0, 7) : ref;
+}
+
+/**
+ * Names compared files by their names, two of one name told apart: a changed file's diff in Source
+ * Control compares a file with its own old version, so each is named by its version
+ * (`logo (Last commit).png`, `logo (Working tree).png`). Where the versions don't tell them apart
+ * (two files of one name in two folders), they are numbered in order (`logo (1).png`).
  */
 function distinctNames(uris: vscode.Uri[]): string[] {
 	const names = uris.map(fileName);
 	return names.map((n, i) => {
 		const same = names.flatMap((m, j) => (m === n ? [j] : []));
 		if (same.length < 2) return n;
+		const versions = same.map((j) => versionOf(uris[j]));
+		const told =
+			versions.every((v) => v !== undefined)
+			&& new Set(versions).size === versions.length;
+		const mark = told ? versions[same.indexOf(i)] : same.indexOf(i) + 1;
 		const dot = extensionStart(n);
-		return `${n.slice(0, dot)} (${same.indexOf(i) + 1})${n.slice(dot)}`;
+		return `${n.slice(0, dot)} (${mark})${n.slice(dot)}`;
 	});
 }
 
