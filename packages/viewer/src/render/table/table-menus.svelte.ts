@@ -105,6 +105,15 @@ export interface TableMenusHost {
 	downloadCsv: () => void;
 	copyAsItems: () => MenuItem[];
 	revealColumn: (c: ColumnKey) => Promise<Element | undefined>;
+	/**
+	 * Lists the table's columns as the text names them, while its rows and columns can be changed in
+	 * place (editing on, a table the text writes as one); undefined otherwise.
+	 */
+	editable: () => string[] | undefined;
+	/** Asks for a name under the table: a new column's after `column`, or `column`'s new one. */
+	askName: (what: 'addColumn' | 'renameColumn', column: ColumnKey) => void;
+	/** Runs a change to the table and says what went wrong under it, if anything did. */
+	change: (made: Promise<string | undefined>) => void;
 }
 
 /** Holds where a table's menu is open and what it was opened on. */
@@ -384,8 +393,45 @@ export class TableMenus {
 		const host = this.#hostRowItems(menu.row);
 		return host.length
 			? host
-			: this.#buildMenu(menu.column, menu.cell, menu.cells, menu.row);
+			: [
+					...this.#buildMenu(menu.column, menu.cell, menu.cells, menu.row),
+					...this.#editItems(menu.column, menu.row)
+				];
 	});
+
+	/** Lists what changes the table's rows and columns in the file, while values are edited in place: on a row, on a column the text writes. */
+	#editItems(
+		column: ColumnKey | undefined,
+		row: Row['key'] | undefined
+	): MenuItem[] {
+		const h = this.#host;
+		const edit = h.settings.edit;
+		const names = h.editable();
+		if (!edit || !names) return [];
+		const items: MenuItem[] = [];
+		if (row !== undefined)
+			items.push({
+				label: t('table.deleteItem'),
+				onclick: () => h.change(edit.deleteRow([...h.path(), row]))
+			});
+		if (column !== undefined && names.includes(column))
+			items.push(
+				{
+					label: t('table.addColumnAfter'),
+					onclick: () => h.askName('addColumn', column)
+				},
+				{
+					label: t('table.renameColumn'),
+					onclick: () => h.askName('renameColumn', column)
+				},
+				{
+					label: t('table.deleteColumn'),
+					disabled: names.length < 2,
+					onclick: () => h.change(edit.deleteColumn(h.path(), column))
+				}
+			);
+		return items.length ? [{ separator: true }, ...items] : [];
+	}
 
 	readonly settingsPanel = $derived.by(() => {
 		if (!this.settingsOf) return undefined;

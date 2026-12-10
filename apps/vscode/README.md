@@ -17,6 +17,7 @@ A JSON file opened beside its text:
 - **The preview updates when you save.** Changes you haven't saved yet don't show.
 - **Edit values**, the pencil on the preview's top line, lets you change a table's cells in place, in a saved CSV, TSV, JSON or markdown file.
   - Each change is written into the file and saved at once. Ctrl+Z in the preview takes the last one back.
+  - A CSV file's or a markdown table's items and columns can be added, deleted and renamed too: **Add item** under the table, the rest in the right-click menus.
   - A file with unsaved changes in its editor isn't written: save it first.
 - **A new file you haven't saved** (Ctrl+N) shows as you type.
   - Its language mode says how it reads. Pick YAML or Markdown with **Change Language Mode**.

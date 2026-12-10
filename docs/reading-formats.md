@@ -25,6 +25,7 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
   - In a file that also writes `""`, as PostgreSQL's export does, `""` is an empty text. Copying or downloading the table as CSV keeps the two apart.
 - **A row with more fields than the header** shows the extra ones in columns named by their place, such as Column 4, and a warning names the row. Rows with fewer fields read with the missing ones empty.
 - **Columns keep the header's order**, a heading such as `2025` included.
+- **A column no row fills still shows**, empty, at its place in the header. The same goes for a markdown table.
 
 ## Number formats in a workbook
 

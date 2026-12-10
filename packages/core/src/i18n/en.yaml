@@ -2046,6 +2046,21 @@ table:
   # Screen-reader name of the field a table cell becomes while the reader edits values in place.
   # {column} is the column's heading. The field holds the value as the file writes it.
   editCell: '{column}, as written in the file'
+  # While the reader edits values in place: a button under a table that adds an item (a row) to the file.
+  addItem: 'Add item'
+  # Text before the field that button opens, and its screen-reader name. A new item needs one value
+  # to be written; {column} is the first column's heading.
+  newItemValue: '{column} of the new item'
+  # Items of a row's and a column's right-click menu while values are edited in place. Each changes the file.
+  deleteItem: 'Delete item'
+  addColumnAfter: 'Add a column after this one…'
+  renameColumn: 'Rename the column in the file…'
+  deleteColumn: 'Delete column'
+  # Text before the field that asks for a new column's name, and its screen-reader name. {column} is
+  # the heading of the column it goes after.
+  newColumnName: 'Name of the new column after “{column}”'
+  # The same for renaming: {column} is the column's heading now.
+  columnNewName: 'New name for “{column}”'
   # Tooltips of a cell that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Worked out by a formula, not written in the file. Change the values it reads.'

@@ -3,6 +3,7 @@ import { install, uninstall } from '../plugins';
 import type { FieldOptions } from './aui';
 import { HEATMAP_MAX_CELLS, shapeView, viewsOf } from './views';
 import { columnKey, REST } from './shape';
+import { parseResponse } from './wire';
 
 const views = (
 	value: unknown,
@@ -39,6 +40,19 @@ describe('viewsOf', () => {
 		]);
 		expect(rows.map((v) => v.kind)).toEqual(['shape']);
 		expect(shapeView(rows).shape.kind).toBe('table');
+	});
+
+	it('gives a CSV’s table the column its header names and no row fills, at its place', () => {
+		const rows = parseResponse('sku,stock,price\nA-1,,10\nB-2,,20\n').value;
+		const { shape } = shapeView(views(rows));
+		expect(shape.kind === 'table' && shape.columns).toEqual([
+			'sku',
+			'stock',
+			'price'
+		]);
+		const filled = parseResponse('sku,stock\nA-1,\nB-2,4\n').value;
+		const shown = shapeView(views(filled)).shape;
+		expect(shown.kind === 'table' && shown.columns).toEqual(['sku', 'stock']);
 	});
 
 	it('shows a list of one object as a table where options only a table uses are set on it', () => {

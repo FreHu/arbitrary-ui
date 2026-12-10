@@ -206,6 +206,12 @@ Where the host can write the file, a table's cells can be changed in place. Toda
 - **Ctrl+Z takes the last change back**, and Ctrl+Shift+Z or Ctrl+Y makes it again.
 - **A cell that can't be changed says so**: its cursor, and why in its tooltip. That is a computed or converted column's cell, and one holding a list or a record.
 - **A change that can't be written says why under the field.** That is a value the file doesn't write by itself, such as a computed column, or one that would make the file read as other rows.
+- **Items and columns** of a CSV file or a markdown table, a block of CSV in a markdown file among them:
+  - **Add item**, under the table, asks for the new item's value in the first column and adds it as the last. Its other cells are filled in place.
+  - **Delete item** is in an item's right-click menu.
+  - **Add a column after this one…**, **Rename the column in the file…** and **Delete column** are in a column's right-click menu. The name is asked for under the table.
+  - **Renaming a column in the file is not the same as its label.** Options that name the column by its old name, in an aui file or a comparison's rules, no longer reach it.
+  - **A table's only column stays.**
 - **Not changed in place:** a pivot, a table split into rows, a document shown masked or through `select`, and anything outside a table.
 - **Another value in the column may read differently afterwards.** A word typed into a CSV column of numbers makes the column's values text.
 

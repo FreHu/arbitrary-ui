@@ -17,6 +17,7 @@ import { numericDates } from '../values/numeric-dates';
 import { MISSING_WORDS } from '../missing-words';
 import { localNumbers } from '../values/numerals';
 import { recordOf } from '../record';
+import { rememberHeader } from '../header-columns';
 import { losesDigits, rememberWritten } from '../values/written-digits';
 
 /**
@@ -791,6 +792,8 @@ export function typedRows(
 				rememberWritten(rows[r], names[i], text);
 		}
 	});
+	// A column no row fills is still the table's: the rows alone wouldn't show it.
+	rememberHeader(rows, names);
 	return {
 		rows,
 		names,

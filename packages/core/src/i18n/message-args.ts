@@ -1052,6 +1052,8 @@ export interface MessageArgs {
 	'structure.usedByTitle': { count: number; n: string | number };
 	'structure.zoomIn': never;
 	'structure.zoomOut': never;
+	'table.addColumnAfter': never;
+	'table.addItem': never;
 	'table.addedHere': never;
 	'table.before': never;
 	'table.calculated': never;
@@ -1070,6 +1072,7 @@ export interface MessageArgs {
 	'table.codeAsJson': never;
 	'table.codeAsJsonTitle': never;
 	'table.collapseAllTitle': never;
+	'table.columnNewName': { column: string | number };
 	'table.columnsPicked': { count: number; n: string | number };
 	'table.convertedColumn': { column: string | number; currency: string | number };
 	'table.convertedColumnNoCurrency': { column: string | number };
@@ -1082,6 +1085,8 @@ export interface MessageArgs {
 	'table.copyTableTitle': never;
 	'table.countOfItems': never;
 	'table.csv': never;
+	'table.deleteColumn': never;
+	'table.deleteItem': never;
 	'table.differencesOnly': { n: string | number };
 	'table.distribution': { column: string | number };
 	'table.distributionBin': { from: string | number; n: string | number; to: string | number };
@@ -1127,6 +1132,8 @@ export interface MessageArgs {
 	'table.modeCodeTitle': never;
 	'table.modeTable': never;
 	'table.more': never;
+	'table.newColumnName': { column: string | number };
+	'table.newItemValue': { column: string | number };
 	'table.nextPage': never;
 	'table.noDifferences': never;
 	'table.noItems': never;
@@ -1141,6 +1148,7 @@ export interface MessageArgs {
 	'table.refCloseTitle': { ref: string | number };
 	'table.refOpenTitle': { ref: string | number };
 	'table.removeFilter': { column: string | number };
+	'table.renameColumn': never;
 	'table.resizeTitle': never;
 	'table.restoreSize': never;
 	'table.restoreSizeTitle': never;

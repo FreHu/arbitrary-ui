@@ -56,6 +56,31 @@ export interface ValueEditing {
 	written(path: Path): string | undefined;
 	/** Writes `to` there; resolves to what went wrong, said under the field, or undefined once done. */
 	write(path: Path, to: string): Promise<string | undefined>;
+	/**
+	 * Lists the columns of the table at `table` as the text names them, where its rows and columns can
+	 * be changed (a CSV's, a markdown table's). Undefined for any other table.
+	 */
+	table(table: Path): string[] | undefined;
+	/** Adds a row holding `cells` by column, as the table's last. Resolves as `write` does, and so do the rest. */
+	addRow(
+		table: Path,
+		cells: Record<string, string>
+	): Promise<string | undefined>;
+	/** Removes the row at `row`: the table's path, then the row's place in it. */
+	deleteRow(row: Path): Promise<string | undefined>;
+	/** Adds an empty column named `name` after column `after`. */
+	addColumn(
+		table: Path,
+		name: string,
+		after: string
+	): Promise<string | undefined>;
+	deleteColumn(table: Path, column: string): Promise<string | undefined>;
+	/** Renames a column: its heading in the text. Options that name it by its old name no longer reach it. */
+	renameColumn(
+		table: Path,
+		column: string,
+		to: string
+	): Promise<string | undefined>;
 }
 
 export interface RenderSettings {

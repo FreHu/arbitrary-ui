@@ -7,6 +7,7 @@ import '../render/layout.css';
 import { mountViewer } from '../mount.svelte';
 import type { TextChange } from '../types';
 import { viewerDoc } from './doc-testing';
+import { heading, rightClick } from '../render/table-testing';
 
 const CSV = 'sku,price,note\nA-1,10.50,"big, red"\nB-2,20.00,\nC-3,30.00,x\n';
 
@@ -169,5 +170,75 @@ describe('editing a table’s cell', () => {
 		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
 		cell(0, 'sku').click();
 		await expect.element(field('SKU')).not.toBeInTheDocument();
+	});
+});
+
+describe('changing a table’s rows and columns', () => {
+	const menuItem = (name: string) =>
+		page.getByRole('menuitem', { name, exact: true });
+	const asked = (name: string) => page.getByRole('textbox', { name });
+
+	it('adds an item from under the table, by its first column’s value', async () => {
+		const { host } = editing(CSV);
+		await page.getByRole('button', { name: t('table.addItem') }).click();
+		const value = asked(t('table.newItemValue', { column: 'SKU' }));
+		await userEvent.fill(value, 'D-4');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => host.text).toBe(`${CSV}D-4,,\n`);
+		await expect.poll(() => cell(3, 'sku')?.textContent?.trim()).toBe('D-4');
+	});
+
+	it('deletes an item from its row’s menu, and Ctrl+Z brings it back', async () => {
+		const { host } = editing(CSV);
+		await expect.poll(() => cell(1, 'sku')).toBeTruthy();
+		rightClick(cell(1, 'sku'));
+		await menuItem(t('table.deleteItem')).click();
+		await expect.poll(() => host.text).toBe(CSV.replace('B-2,20.00,\n', ''));
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => host.text).toBe(CSV);
+	});
+
+	it('adds, renames and deletes a column from its heading’s menu', async () => {
+		const { host } = editing(CSV);
+		await expect.poll(() => cell(0, 'price')).toBeTruthy();
+		rightClick(heading('Price'));
+		await menuItem(t('table.addColumnAfter')).click();
+		await userEvent.fill(
+			asked(t('table.newColumnName', { column: 'Price' })),
+			'stock'
+		);
+		await userEvent.keyboard('{Enter}');
+		const withStock =
+			'sku,price,stock,note\nA-1,10.50,,"big, red"\nB-2,20.00,,\nC-3,30.00,,x\n';
+		await expect.poll(() => host.text).toBe(withStock);
+
+		await expect.poll(() => heading('Stock')).toBeTruthy();
+		rightClick(heading('Stock'));
+		await menuItem(t('table.renameColumn')).click();
+		await userEvent.fill(
+			asked(t('table.columnNewName', { column: 'Stock' })),
+			'on hand'
+		);
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => host.text)
+			.toBe(withStock.replace('stock', 'on hand'));
+
+		await expect.poll(() => heading('on hand')).toBeTruthy();
+		rightClick(heading('on hand'));
+		await menuItem(t('table.deleteColumn')).click();
+		await expect.poll(() => host.text).toBe(CSV);
+	});
+
+	it('offers none of it while editing is off', async () => {
+		editing(CSV, 'stock.csv', false);
+		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
+		await expect
+			.element(page.getByRole('button', { name: t('table.addItem') }))
+			.not.toBeInTheDocument();
+		rightClick(cell(0, 'sku'));
+		await expect
+			.element(menuItem(t('table.deleteItem')))
+			.not.toBeInTheDocument();
 	});
 });

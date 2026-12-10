@@ -8,6 +8,15 @@ import {
 	writtenValue,
 	type EditRefusal
 } from '@arbitrary-ui/core/infer/edit';
+import {
+	addColumn,
+	addRow,
+	deleteColumn,
+	deleteRow,
+	renameColumn,
+	tableColumns
+} from '@arbitrary-ui/core/infer/edit-table';
+import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
 import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { ValueEditing } from '../render/context';
@@ -62,16 +71,34 @@ export class ValueEdits implements ValueEditing {
 		return writtenValue(d.text, readPath(d.value, shown), d.format, d.name);
 	}
 
-	async write(shown: Path, to: string): Promise<string | undefined> {
+	write(shown: Path, to: string): Promise<string | undefined> {
+		return this.#make((d) =>
+			editValue(d.text, readPath(d.value, shown), to, d.format, d.name)
+		);
+	}
+
+	table(table: Path): string[] | undefined {
+		const d = this.#doc();
+		return tableColumns(d.text, table, d.format);
+	}
+	addRow = (table: Path, cells: Record<string, string>) =>
+		this.#make((d) => addRow(d.text, table, cells, d.format));
+	deleteRow = (row: Path) =>
+		this.#make((d) => deleteRow(d.text, row, d.format));
+	addColumn = (table: Path, name: string, after: string) =>
+		this.#make((d) => addColumn(d.text, table, name, d.format, after));
+	deleteColumn = (table: Path, column: string) =>
+		this.#make((d) => deleteColumn(d.text, table, column, d.format));
+	renameColumn = (table: Path, column: string, to: string) =>
+		this.#make((d) => renameColumn(d.text, table, column, to, d.format));
+
+	/** Hands the host the change an edit makes to the text, and keeps it to take back; resolves to what went wrong. */
+	async #make(
+		work: (d: EditedDocument) => TextEdit
+	): Promise<string | undefined> {
 		const d = this.#doc();
 		if (!d.write) return t(REFUSED.place);
-		const edit = editValue(
-			d.text,
-			readPath(d.value, shown),
-			to,
-			d.format,
-			d.name
-		);
+		const edit = work(d);
 		if (edit.refused) return t(REFUSED[edit.refused]);
 		if (edit.text === d.text) return undefined;
 		const { start } = edit.range;

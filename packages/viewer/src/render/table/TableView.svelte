@@ -100,7 +100,7 @@
 	import { TableMenus } from './table-menus.svelte';
 	import OpenedRow from './OpenedRow.svelte';
 	import type { MenuItem } from '../menu';
-	import { runClick, runKey } from './row-commands';
+	import { runClick, runKey, type RowEdit } from './row-commands';
 	import RenameField from './RenameField.svelte';
 	import HeadCell from './HeadCell.svelte';
 	import IconCircleDashed from '~icons/lucide/circle-dashed';
@@ -504,7 +504,10 @@
 		csvText: () => csvText(),
 		downloadCsv: () => downloadCsv(),
 		copyAsItems: () => copyAsItems(),
-		revealColumn
+		revealColumn,
+		editable: () => editable,
+		askName,
+		change
 	});
 
 	/** OHLC bars get a chart above the table; the latest 2,000 are enough to read and to draw. */
@@ -886,6 +889,68 @@
 	}
 
 	/** Returns focus to the rows after a popup or the search closes, so the keys keep working. */
+	/**
+	 * Lists the table's columns as the text names them while its rows and columns can be changed in
+	 * place: editing on, and a table the text writes as one. Not a pivot or a table split into rows,
+	 * whose rows aren't the text's.
+	 */
+	const editable = $derived(
+		s.edit?.on && !pivot && !placeOf ? s.edit.table(path) : undefined
+	);
+	/** Holds the field under the table that asks for a name or a first value, with what it asks. */
+	let asking = $state<{ label: string; edit: RowEdit }>();
+	/** Holds what went wrong with the last change to the table's rows or columns. */
+	let changeProblem = $state<string>();
+
+	/** Runs a change to the table, and says what went wrong under it. */
+	function change(made: Promise<string | undefined>) {
+		changeProblem = undefined;
+		inBackground(made.then((problem) => void (changeProblem = problem)));
+	}
+
+	/** Asks under the table for a new column's name, or a column's new one. */
+	function askName(what: 'addColumn' | 'renameColumn', column: ColumnKey) {
+		const edit = s.edit;
+		if (!edit) return;
+		changeProblem = undefined;
+		const adding = what === 'addColumn';
+		const label = adding
+			? t('table.newColumnName', { column: cm.labelOf(column) })
+			: t('table.columnNewName', { column: cm.labelOf(column) });
+		asking = {
+			label,
+			edit: {
+				column,
+				value: adding ? '' : column,
+				label,
+				save: (name) =>
+					adding
+						? edit.addColumn(path, name, column)
+						: edit.renameColumn(path, column, name)
+			}
+		};
+	}
+
+	/** Asks under the table for the new item's value in the first column: a row of nothing is no row. */
+	function askItem() {
+		const edit = s.edit;
+		const first = editable?.[0];
+		if (!edit || first === undefined) return;
+		changeProblem = undefined;
+		const label = t('table.newItemValue', {
+			column: cm.labelOf(columnKey(first))
+		});
+		asking = {
+			label,
+			edit: {
+				column: first,
+				value: '',
+				label,
+				save: (value) => edit.addRow(path, { [first]: value })
+			}
+		};
+	}
+
 	/**
 	 * Opens a data cell as a field holding its value as the text writes it, while editing is on. Says
 	 * whether it did: not for a value the text doesn't write by itself, nor in a pivot or a table split
@@ -1412,6 +1477,36 @@
 					{/if}
 				</table>
 			</div>
+			{#if editable}
+				<!-- Under the table while its rows and columns can be changed: a new item, and the field
+				     that asks for its first value or a column's name. -->
+				<div class="au-table-edit table-edit screen-only">
+					{#if asking}
+						<span class="asked">{asking.label}</span>
+						{#key asking}
+							<RenameField
+								edit={asking.edit}
+								ondone={() => (asking = undefined)}
+							/>
+						{/key}
+					{:else}
+						<button
+							class="secondary-button"
+							onclick={askItem}
+						>
+							{t('table.addItem')}
+						</button>
+					{/if}
+					{#if changeProblem}
+						<span
+							class="problem"
+							role="alert"
+						>
+							{changeProblem}
+						</span>
+					{/if}
+				</div>
+			{/if}
 			{#if printed.cut}
 				<p class="print-cut">
 					{t('table.printedColumns', {
@@ -2223,6 +2318,22 @@
 			justify-content: center;
 			gap: 0.5rem;
 			margin-top: 0.75rem;
+		}
+		/* Under a table whose rows and columns can be changed: Add item, or the field that asks for a
+		   value or a name, with what went wrong beside it. */
+		.table-edit {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem;
+			margin-top: 0.5rem;
+			font-size: var(--text-sm);
+		}
+		.table-edit .asked {
+			color: var(--color-muted);
+		}
+		.table-edit .problem {
+			color: var(--color-bad-ink);
 		}
 		.print-cut {
 			display: none;

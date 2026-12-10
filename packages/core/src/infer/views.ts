@@ -11,7 +11,8 @@ import { graphOf, type Graph } from './shapes/graph';
 import { isBranch } from './find';
 import { isPlainObject } from './guards';
 import type { FieldOptions, Path } from './aui';
-import { shapeFor, type ViewShape } from './shape';
+import { columnKey, shapeFor, type ViewShape } from './shape';
+import { headerColumns } from './header-columns';
 import { splitTable, type Unnested } from './unnest';
 
 /** Limits a heatmap: past this many cells it costs more to draw than it shows. */
@@ -116,10 +117,13 @@ export function viewsOf(value: unknown, c: ViewContext): ValueView[] {
 		kind: 'shape',
 		shape:
 			emptyTable(value, fieldOptions)
-			?? shapeFor(
-				value,
-				key,
-				asIs && wantsTable(value, fieldOptions) ? 'table' : asked
+			?? withHeaderColumns(
+				shapeFor(
+					value,
+					key,
+					asIs && wantsTable(value, fieldOptions) ? 'table' : asked
+				),
+				value
 			),
 		axes
 	});
@@ -161,6 +165,19 @@ function emptyTable(
 	)
 		return undefined;
 	return { kind: 'table', columns: [...fieldOptions.columns], rows: [] };
+}
+
+/**
+ * Gives a table read from a table's text the columns its header names and no row fills
+ * (headerColumns), each at its place in the header: a column just added shows, empty.
+ */
+function withHeaderColumns(shape: ViewShape, value: unknown): ViewShape {
+	const names = headerColumns(value);
+	if (!names || shape.kind !== 'table' || shape.pivot) return shape;
+	const header = names.map(columnKey);
+	// Every column the rows show is one of the header's: the header's order is the table's.
+	if (!shape.columns.every((c) => header.includes(c))) return shape;
+	return { ...shape, columns: header };
 }
 
 /** Picks the shape view, which ends every list `viewsOf` returns. */

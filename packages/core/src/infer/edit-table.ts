@@ -99,6 +99,24 @@ function laid(text: string, table: Path, format: TextFormat): Laid | undefined {
 	};
 }
 
+/**
+ * Lists the columns of the table at `table` as the text names them, where its rows and columns can be
+ * changed: a CSV's, a markdown table's, a block of CSV in a markdown file. Undefined for anything else.
+ */
+export function tableColumns(
+	text: string,
+	table: Path,
+	format: TextFormat
+): string[] | undefined {
+	let names: string[] | undefined;
+	// Asked as a change that changes nothing: the one way through a block's code to its table.
+	onTable(text, table, format, (_, l) => {
+		names = l.names;
+		return undefined;
+	});
+	return names;
+}
+
 /** Reads the line break the table's lines end with: the one after its header, else a line feed. */
 const lineBreak = (text: string, l: Laid) =>
 	/^\r?\n/.exec(text.slice(l.header.end))?.[0] ?? '\n';
