@@ -66,6 +66,24 @@ describe('checkColumns', () => {
 		]);
 	});
 
+	it('takes a formula that gives true or false as a condition: the items it is false for, an empty cell among them', () => {
+		const run = checkColumns(
+			rows(
+				{ status: 'paid', paidAt: '2026-12-02' },
+				{ status: 'paid' },
+				{ status: 'open' }
+			),
+			['status', 'paidAt'],
+			{ paidAt: "status == 'paid' ? paidAt != null : true" },
+			none
+		);
+		const check = run.checks.get('paidAt')!;
+		expect(check.condition).toBe(true);
+		expect([...check.differ]).toEqual([[1, false]]);
+		expect(check.filled.size).toBe(0);
+		expect(run.rows[1].cells.paidAt).toBeUndefined();
+	});
+
 	it('reads a computed column as its formula gave it', () => {
 		const computed = computeColumns(
 			rows({ placed: '2026-12-01', delivered: '2026-12-05', late: false }),
@@ -80,6 +98,8 @@ describe('checkColumns', () => {
 			none,
 			{ computed: computed.kinds }
 		);
+		// A column of true and false: the formula says what it should hold, not a condition.
+		expect(run.checks.get('late')!.condition).toBe(false);
 		expect([...run.checks.get('late')!.differ]).toEqual([[0, true]]);
 	});
 });

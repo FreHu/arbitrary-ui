@@ -319,7 +319,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.
 - **A `groupBy` on a column the table doesn't have** groups nothing, as on the page. The table's `warnings` say so, and so does stderr. A column the `columns` option leaves out counts as missing, and so does one only an aui file beside the data leaves out.
 - **A formula that goes wrong** is listed under `formulaProblems`, by its column's name. One with a mistake has an `error` with its place in the formula, and adds no column. One that fails for some items says how many (`failed`), and the first one with why (`example`).
-- **What the `check` option found** is listed under `checks`, by column: how many items hold something else than the formula gives (`differ`), the first of them with both values (`first`), and how many empty cells the formula fills (`filled`).
+- **What the `check` option found** is listed under `checks`, by column: how many items hold something else than the formula gives (`differ`, for a `condition` those that don't meet it), the first of them with both values (`first`), and how many empty cells the formula fills (`filled`).
 
 ## Trying a formula
 

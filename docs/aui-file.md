@@ -264,6 +264,8 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - A cell that holds something else is flagged, and says what the formula gives.
   - An empty cell shows what the formula gives, marked as worked out.
   - Numbers are compared by their value. A formula that rounds differently than the data flags every item.
+  - **A formula that gives true or false is a condition** the item must meet: `{ "end": "end >= start" }` flags `end` where it comes before `start`. Put it on the column the flag should show on. An empty cell is flagged too when the condition is false, so `{ "paidAt": "status == 'paid' ? paidAt != null : true" }` asks for a date on every paid item. Nothing is filled.
+  - **On a column of true and false**, the formula says what the cell should hold, as on any other.
   - The formulas are written as `compute`'s are, and can read its columns.
 - **`compute`**, on the table: columns worked out by a formula, named by the key: `{ "total": "price * qty" }`. The heading shows the name as you wrote it, unless a `label` says otherwise.
   - A formula names a field as it is, or in backticks when the name has spaces: `` `Unit price` * qty ``. It can read the columns computed before it.

@@ -573,6 +573,7 @@ export interface MessageArgs {
 	'formula.caseOnly': { count: number; n: string | number; value: string | number; written: string | number };
 	'formula.checkAsColumn': never;
 	'formula.checkDiffers': { count: number; n: string | number; what: string | number };
+	'formula.checkFails': { count: number; n: string | number; what: string | number };
 	'formula.checkOpen': never;
 	'formula.checkRemove': never;
 	'formula.clashCheck': never;
@@ -1056,6 +1057,7 @@ export interface MessageArgs {
 	'table.cardsPerRow': never;
 	'table.cardsPerRowTitle': never;
 	'table.checkDiffers': { value: string | number };
+	'table.checkFails': { formula: string | number };
 	'table.checkFilled': never;
 	'table.chooseColumns': never;
 	'table.chooseColumnsHidden': { columns: string | number };

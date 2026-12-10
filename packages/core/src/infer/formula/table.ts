@@ -388,7 +388,15 @@ export function tryFormula(
 /** Holds what checking one column against its formula found. */
 export interface ColumnCheck {
 	formula: string;
-	/** Holds, by item, what the formula gives where the cell holds something else. */
+	/**
+	 * Says the formula is a condition the item must meet (`end >= start`), not what the cell should
+	 * hold: it gives true or false, and the column holds something else than those.
+	 */
+	condition: boolean;
+	/**
+	 * Holds, by item, what the formula gives where the cell holds something else; for a condition, the
+	 * items that don't meet it, each with `false`.
+	 */
 	differ: Map<RowKey, unknown>;
 	/** Lists the items whose cell is empty in the data and shows what the formula gives. */
 	filled: Set<RowKey>;
@@ -425,9 +433,11 @@ function holds(written: unknown, given: unknown): boolean {
 /**
  * Checks each column the `check` option names against its formula, over a table whose computed
  * columns are worked out (`computed`, as computeColumns says): the items whose cell holds something
- * else than the formula gives, and the items whose empty cell shows what it gives. An item the
- * formula gives nothing for, or fails for, is left as it is. A check on a column the table lacks, or
- * a formula that can't run, is a problem and checks nothing.
+ * else than the formula gives, and the items whose empty cell shows what it gives. A formula that
+ * gives true or false on a column holding something else is a condition: the items it is false for
+ * don't meet it, an empty cell among them, and nothing is filled. An item the formula gives nothing
+ * for, or fails for, is left as it is. A check on a column the table lacks, or a formula that can't
+ * run, is a problem and checks nothing.
  */
 export function checkColumns(
 	rows: Row[],
@@ -456,8 +466,16 @@ export function checkColumns(
 		const run = computeColumn(inputs, f, o.budgetMs);
 		const differ = new Map<RowKey, unknown>();
 		const filled = new Set<RowKey>();
+		// On a column of true and false, true or false is what the cell should hold.
+		const condition =
+			run.kind === 'boolean'
+			&& !rows.some((r) => typeof r.cells[name] === 'boolean');
 		run.values.forEach((given, i) => {
 			if (given === null || run.errors.has(i)) return;
+			if (condition) {
+				if (given === false) differ.set(rows[i].key, false);
+				return;
+			}
 			const written = rows[i].cells[name];
 			if (written === undefined || written === null || written === '') {
 				out ??= rows.map((r) => ({ key: r.key, cells: { ...r.cells } }));
@@ -465,7 +483,7 @@ export function checkColumns(
 				filled.add(rows[i].key);
 			} else if (!holds(written, given)) differ.set(rows[i].key, given);
 		});
-		checks.set(name, { formula: text, differ, filled });
+		checks.set(name, { formula: text, condition, differ, filled });
 		const problem = runProblem(name, text, rows, run);
 		if (problem) problems.push(problem);
 	}

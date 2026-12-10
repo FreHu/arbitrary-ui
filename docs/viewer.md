@@ -85,7 +85,8 @@ A formula named as a column the data already has adds no column: the data's valu
 
 A checked column flags each cell that holds something else than its formula gives, and the cell's tooltip says what the formula gives.
 
-- **An empty cell** shows what the formula gives, in italics.
+- **A formula that gives true or false** is a condition instead: the cell is flagged where the item doesn't meet it, and the tooltip shows the formula.
+- **An empty cell** shows what the formula gives, in italics. Under a condition it stays empty, flagged when the condition is false.
 - **A chip above the table** counts the items that differ. It shows the formula's values as a column beside the checked one, or removes the check.
 - **Cards and an opened item** show the values without the flags.
 

@@ -2038,6 +2038,9 @@ table:
   # Tooltip of a flagged cell: the aui file's "check" option gives a formula for the column, and this
   # cell holds something else. {value} is what the formula gives, as the column shows values.
   checkDiffers: 'The formula gives {value}'
+  # Tooltip of a flagged cell whose column's "check" formula is a condition this item doesn't meet.
+  # {formula} is the formula as written, such as end >= start.
+  checkFails: "Doesn't meet the check: {formula}"
   # Tooltip of a cell that is empty in the data and shows what the column's "check" formula gives.
   checkFilled: 'Worked out by the formula. The data has no value here.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
@@ -2902,6 +2905,8 @@ formula:
   # A chip above a table: a column's values were checked against a formula (the aui file's "check"
   # option), and some items hold something else. {what} is the column's heading, {n} counts the items.
   checkDiffers: '{what}: {n} {count, plural, one {item differs} other {items differ}} from the formula'
+  # As checkDiffers, for a check whose formula is a condition (true or false) the items must meet.
+  checkFails: "{what}: {n} {count, plural, one {item doesn't} other {items don't}} meet the check"
   # Tooltip of the chip above a table for a formula named as a column the data already has: a click
   # opens a menu of what the formula can do instead.
   clashOpen: 'Choose what the formula does'

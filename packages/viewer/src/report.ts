@@ -79,7 +79,9 @@ export interface ReportGroup {
 export interface ReportCheck {
 	column: string;
 	formula: string;
-	/** Counts the items whose cell holds something else than the formula gives. */
+	/** Says the formula is a condition the items must meet, not what the cell should hold. */
+	condition?: true;
+	/** Counts the items whose cell holds something else than the formula gives; for a condition, those that don't meet it. */
 	differ: number;
 	/** Counts the items whose empty cell shows what the formula gives. */
 	filled: number;
@@ -382,6 +384,7 @@ function tableReport(
 			return {
 				column,
 				formula: c.formula,
+				...(c.condition && { condition: true as const }),
 				differ: c.differ.size,
 				filled: c.filled.size,
 				...(row && {

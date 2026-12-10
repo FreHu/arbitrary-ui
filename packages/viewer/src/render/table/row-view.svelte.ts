@@ -371,11 +371,14 @@ export class RowView {
 							{
 								name,
 								offers: 'check' as const,
-								text: t('formula.checkDiffers', {
-									what: cm.labelOf(columnKey(name)),
-									n: String(c.differ.size),
-									count: c.differ.size
-								})
+								text: t(
+									c.condition ? 'formula.checkFails' : 'formula.checkDiffers',
+									{
+										what: cm.labelOf(columnKey(name)),
+										n: String(c.differ.size),
+										count: c.differ.size
+									}
+								)
 							}
 						]
 					: []

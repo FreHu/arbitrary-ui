@@ -342,7 +342,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	),
 	check: {
 		description:
-			'Checks a column against a formula, by the column\'s name: { "total": "price * qty" }. Set it on the table. A cell that holds something else than the formula gives is flagged, and says what the formula gives. An empty cell shows what the formula gives, marked as worked out. Numbers are compared by their value. The formulas are written as those of "compute" are, and can read its columns.'
+			'Checks a column against a formula, by the column\'s name: { "total": "price * qty" }. Set it on the table. A cell that holds something else than the formula gives is flagged, and says what the formula gives. An empty cell shows what the formula gives, marked as worked out. Numbers are compared by their value. A formula that gives true or false is a condition the item must meet, such as "end >= start": the cell is flagged where it is false, an empty cell too, and nothing is filled. On a column of true and false it says what the cell should hold, as on any other. The formulas are written as those of "compute" are, and can read its columns.'
 	},
 	compute: listed(
 		'Adds a column per formula, named by its key. Set it on the table. A formula names a field as it is, or in backticks when the name has spaces (`Unit price`), and can read the columns computed before it. For example:',

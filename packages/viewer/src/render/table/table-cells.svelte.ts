@@ -126,11 +126,11 @@ export class TableCells {
 
 	/** Says what the column's check gives where the cell holds something else; none where it agrees or nothing checks it. */
 	#checkTitle(row: Row, c: ColumnKey): string | undefined {
-		const given = this.#host.columns.checked?.checks
-			.get(c)
-			?.differ.get(row.key);
-		return given === undefined
-			? undefined
+		const check = this.#host.columns.checked?.checks.get(c);
+		const given = check?.differ.get(row.key);
+		if (!check || given === undefined) return undefined;
+		return check.condition
+			? t('table.checkFails', { formula: check.formula })
 			: t('table.checkDiffers', {
 					value: this.#otherText(c, given, row.cells)
 				});

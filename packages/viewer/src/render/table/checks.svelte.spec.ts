@@ -80,6 +80,27 @@ describe('a checked column', () => {
 	});
 });
 
+describe('a check that is a condition', () => {
+	it('flags the cell of an item that doesn’t meet it, an empty one too, and fills nothing', async () => {
+		const formula = 'total == null ? false : total < 100';
+		await shown({ check: { total: formula } });
+		await expect.poll(() => totals().length).toBe(3);
+		const [high, fine, empty] = totals();
+		const fails = t('table.checkFails', { formula });
+		expect(high.dataset.tooltip).toBe(fails);
+		expect(fine.classList.contains('au-invalid')).toBe(false);
+		expect(empty.dataset.tooltip).toBe(fails);
+		expect(empty.classList.contains('au-worked')).toBe(false);
+		await expect
+			.element(
+				page.getByRole('button', {
+					name: t('formula.checkFails', { what: 'Total', n: '2', count: 2 })
+				})
+			)
+			.toBeVisible();
+	});
+});
+
 describe('a formula named as a column the data has', () => {
 	const clash = { compute: { total: 'qty * price' } };
 	const chip = () =>
