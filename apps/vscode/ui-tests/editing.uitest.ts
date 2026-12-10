@@ -115,6 +115,22 @@ describe('editing the data and its options', () => {
 			await fileHolds(file, STOCK);
 		}));
 
+	test('Open With… opens a CSV file as its table in a tab of its own, with its cells to change', () =>
+		vs.run('open-with-csv', async ({ page, step }) => {
+			await step('Open With… → Arbitrary UI on stock.csv');
+			await openWithArbitraryUi(page, 'stock.csv');
+			const view = preview(page);
+			await previewShows(view, 'B-2');
+
+			await step('Edit values is there: a click on a cell opens its field');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.locator('td[data-key="sku"]').nth(1).click();
+			await view
+				.getByRole('textbox', { name: 'SKU, as written in the file' })
+				.waitFor();
+			await page.keyboard.press('Escape');
+		}));
+
 	test('a note added in the view is saved into the aui file', () =>
 		vs.run('save-note', async ({ page, folder, step }) => {
 			await step('open review.md with Arbitrary UI');

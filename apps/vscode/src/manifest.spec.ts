@@ -313,15 +313,19 @@ describe('the editor in Open With…', () => {
 		expect(editor.priority).toBe('option');
 	});
 
-	// Markdown sits beside VS Code's own preview in Open With…; other text data has no such list.
+	// Markdown sits beside VS Code's own preview in Open With…, and a CSV or TSV file beside the table
+	// editors other extensions add: a table is what such a file is opened to see, and its cells are
+	// changed in place. Other text data stays a text editor with the preview beside it.
 	// Not videos: the webview gets a file as one message, and a video is gigabytes.
-	it('opens markdown and each kind of file a shipped plugin reads from its bytes, but videos, and nothing else', () => {
+	it('opens markdown, CSV and TSV, and each kind of file a shipped plugin reads from its bytes, but videos, and nothing else', () => {
 		const byBytes = shippedCore
 			.flatMap((p) => p.files ?? [])
 			.filter((f) => f.document && !f.mime.startsWith('video/'))
 			.flatMap((f) => f.extensions);
 		expect(editor.selector.map((s) => s.filenamePattern).sort()).toEqual(
-			[...byBytes, '.md', '.markdown'].map((e) => `*${e}`).sort()
+			[...byBytes, '.md', '.markdown', '.csv', '.tsv']
+				.map((e) => `*${e}`)
+				.sort()
 		);
 	});
 });

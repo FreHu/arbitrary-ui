@@ -71,7 +71,7 @@ const CURSOR_DELAY_MS = 200;
 const VIEW_TYPE = 'arbitraryUi.preview';
 
 /**
- * Names the editor for files read from their bytes (a sound file) and for markdown: a choice in "Reopen
+ * Names the editor for files read from their bytes (a sound file), markdown, CSV and TSV: a choice in "Reopen
  * Editor With", never the default unless the reader makes it one. package.json's customEditors
  * names it.
  */

@@ -44,6 +44,7 @@ A JSON file opened beside its text:
   - When the aui file or schema beside your data has a mistake, the warning's **Open** button opens it where it stops reading as JSON.
 - **Open With… → Arbitrary UI** opens a file in a tab of its own:
   - A markdown file opens as its page, listed beside VS Code's Markdown Preview.
+  - A CSV or TSV file opens as its table, where **Edit values** changes its cells in place.
   - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
 
   VS Code keeps its own editor as the default. The first time, it asks whether to open every file of that kind this way.
