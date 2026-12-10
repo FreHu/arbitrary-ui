@@ -50,6 +50,7 @@ A JSON file opened beside its text:
   VS Code keeps its own editor as the default. The first time, it asks whether to open every file of that kind this way.
 
 - **Compare Selected** on two images, or a changed image in Source Control, opens one over the other with a handle to drag across, and their details compared below. VS Code's own diff would show them as two separate previews.
+- **A diff of two CSV or TSV files opened with Arbitrary UI** becomes one comparison in the same place: the items matched, the changed cells marked. That goes for **Compare Selected** and for a changed file in Source Control, where the picker on the diff's tab offers Arbitrary UI.
 
 - Sounds and images that the data names in its workspace folder play and show in the preview, for example `clips/intro.mp3` or `../assets/logo.png`.
 

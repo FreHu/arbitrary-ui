@@ -98,7 +98,7 @@ export function activate(context: vscode.ExtensionContext) {
 				resolveCustomEditor: (document, panel) => {
 					editors.add(new Following(context, document.uri, panel, true));
 					inBackground(offerAsDefault(context, document.uri));
-					if (fileTypeOf(fileName(document.uri))?.mime === 'image/*')
+					if (comparesAsOne(fileName(document.uri)))
 						diffSides.opened(context, document.uri);
 				}
 			} satisfies vscode.CustomReadonlyEditorProvider,
@@ -450,12 +450,19 @@ function compare(
 }
 
 /**
- * Turns VS Code's diff of two images (Compare Selected, a changed image in Source Control) into a
- * comparison in the same place: VS Code shows the two sides of a custom editor's diff as two
- * separate previews side by side, never one over the other.
+ * Tells whether a diff of two files of this name is better shown as one comparison than as its two
+ * sides: images, one over the other, and CSV or TSV files, item by item with the changed cells marked.
+ */
+const comparesAsOne = (name: string) =>
+	fileTypeOf(name)?.mime === 'image/*' || readerKindOf(name) === 'delimited';
+
+/**
+ * Turns VS Code's diff of two images or two CSV files (Compare Selected, a changed file in Source
+ * Control) into a comparison in the same place: VS Code shows the two sides of a custom editor's
+ * diff as two separate previews side by side, never as one.
  */
 const diffSides = new (class {
-	/** Holds the images whose editor just opened, for a moment: two at once may be a diff's sides. */
+	/** Holds the files whose editor just opened, for a moment: two at once may be a diff's sides. */
 	private recent: vscode.Uri[] = [];
 	private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -1171,8 +1178,12 @@ class Comparison extends Panel {
 		this.key = key;
 		this.inOrder = inOrder;
 		this.names = distinctNames(files);
-		this.ownAui = ownAuiOf(files);
-		this.folderAui = folderAuiOf(files);
+		// A side shown from Git (a changed file's old version) has its files beside it on disk.
+		this.places = files.map(onDisk);
+		this.ownAui = ownAuiOf(this.places).filter(
+			(u, i, all) => all.findIndex((v) => same(u, v)) === i
+		);
+		this.folderAui = folderAuiOf(this.places);
 		this.state = context.workspaceState;
 		const rulesName = comparisonAuiName(files.map(fileName));
 		this.rulesAmong = files.find((u) => fileName(u) === rulesName);
@@ -1181,6 +1192,8 @@ class Comparison extends Panel {
 	}
 
 	private readonly state: vscode.Memento;
+	/** Holds where each compared file is on disk (onDisk): what lies beside it is found from there. */
+	private readonly places: vscode.Uri[];
 	/** Holds the rules file opened among the compared files, which the comparison always reads. */
 	private readonly rulesAmong: vscode.Uri | undefined;
 	/** Holds the aui file that keeps the comparison's rules: the one among the files, else the one picked. */
@@ -1209,8 +1222,8 @@ class Comparison extends Panel {
 
 	/** Names the compared files' folders, the rules file's, then the workspace folder's. */
 	protected override besideFolders() {
-		const dirs = [...this.files, ...(this.rules ? [this.rules] : [])].map((u) =>
-			vscode.Uri.joinPath(u, '..')
+		const dirs = [...this.places, ...(this.rules ? [this.rules] : [])].map(
+			(u) => vscode.Uri.joinPath(u, '..')
 		);
 		if (this.folderAui.root) dirs.push(this.folderAui.root);
 		return dirs.filter((d, i) => dirs.findIndex((e) => same(e, d)) === i);
@@ -1237,7 +1250,7 @@ class Comparison extends Panel {
 	private async saveView(edits: AuiEdit[], always?: boolean) {
 		if (always) saveViewFromNowOn();
 		if (!this.rules) {
-			const picked = await pickRulesFile(this.files);
+			const picked = await pickRulesFile(this.places);
 			if (!picked) return;
 			this.rules = picked;
 			await rememberRules(this.state, this.key, picked);
