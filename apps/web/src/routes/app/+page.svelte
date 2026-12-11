@@ -26,6 +26,11 @@
 	import SkippedFiles from './SkippedFiles.svelte';
 	import SidecarProblems from './SidecarProblems.svelte';
 	import ExportMenu from './ExportMenu.svelte';
+	import ViewMenu from '@arbitrary-ui/viewer/render/ViewMenu.svelte';
+	import {
+		fillViewStatus,
+		ViewStatus
+	} from '@arbitrary-ui/viewer/document/view-status.svelte';
 	import PageSwitch from './PageSwitch.svelte';
 	import PanelRail from './PanelRail.svelte';
 	import PanelStrip from './PanelStrip.svelte';
@@ -1342,6 +1347,20 @@
 				inBackground(saveComparisonRules(doc.auiText, !how?.atOnce));
 		}
 	});
+	/** Lists the aui files the shown document's options come from; none for an example. */
+	const auiFilesShown = $derived(
+		shown.exampleId ? undefined : auiFilesUsed(fromSidecars.sources)
+	);
+	/** Holds what the header's Save view button shows, in place of the strips above the preview. */
+	const viewStatus = new ViewStatus();
+	$effect(() =>
+		fillViewStatus(viewStatus, {
+			saveView,
+			edits: viewEdits,
+			auiFiles: auiFilesShown,
+			openAui: (f) => inBackground(openAui(f))
+		})
+	);
 	/** Writes Save view's edits into the folder's `aui.json` they came from, and shows it at once. */
 	function saveFolderEdits(doc: typeof shown, file: string, edits: AuiEdit[]) {
 		const folders = doc.auiAround.folderAui ?? [];
@@ -1889,10 +1908,9 @@
 				onreadall={() => inBackground(od.readWhole())}
 				edits={viewEdits}
 				{saveView}
-				auiFiles={shown.exampleId
-					? undefined
-					: auiFilesUsed(fromSidecars.sources)}
+				auiFiles={auiFilesShown}
 				onopenaui={(f) => inBackground(openAui(f))}
+				inMenu
 			>
 				{#snippet notices()}
 					{#if linkWait.waiting}
@@ -2165,6 +2183,13 @@
 			}}
 		/>
 		<div class="tools">
+			{#if parsed.hasValue && (viewStatus.save || viewStatus.auiFiles.length)}
+				<ViewMenu
+					status={viewStatus}
+					locale={format.locale}
+					class="form-control header-button"
+				/>
+			{/if}
 			<ExportMenu
 				can={{ fields: exporting.canFields, schema: exporting.canSchema }}
 				disabled={!parsed.hasValue || exporting.busy}

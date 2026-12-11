@@ -486,7 +486,9 @@ describe('the data editor', { timeout: 60_000 }, () => {
 				.poll(() => byName()?.getAttribute('aria-sort'))
 				.toBe('ascending');
 			const saveView = () =>
-				page.getByRole('button', { name: t('app.saveView') }).query();
+				page
+					.getByRole('button', { name: t('app.saveViewUnsaved'), exact: true })
+					.query();
 			await expect.poll(saveView).toBeTruthy();
 
 			document

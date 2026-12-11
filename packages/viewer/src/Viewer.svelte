@@ -11,6 +11,7 @@
 	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { DocumentReader, spellingsOf } from './document/read';
 	import { ViewEdits, type SaveView } from './document/view-edits.svelte';
+	import { fillViewStatus } from './document/view-status.svelte';
 	import { ValueEdits } from './document/value-edits.svelte';
 	import DocumentBars from './document/DocumentBars.svelte';
 	import DocumentBody from './document/DocumentBody.svelte';
@@ -130,19 +131,13 @@
 
 	// The host's View button shows what the strips above the document would.
 	$effect(() => {
-		const status = host.viewStatus;
-		if (!status) return;
-		const view = saveView;
-		const changed = edits.edits;
-		status.unsaved =
-			!!view && changed.length > 0 && !(view.atOnce && !view.invalid);
-		status.file = view?.file;
-		status.invalid = !!view?.invalid;
-		status.auiFiles = doc.auiFiles ?? [];
-		status.save = view && (() => view.save(edits.edits));
-		status.always = view && (() => view.save(edits.edits, { always: true }));
-		status.discard = () => edits.discard();
-		status.openAui = doc.openAui;
+		if (host.viewStatus)
+			fillViewStatus(host.viewStatus, {
+				saveView,
+				edits,
+				auiFiles: doc.auiFiles,
+				openAui: doc.openAui
+			});
 	});
 
 	// One per document: what was changed in another one isn't this one's to take back.

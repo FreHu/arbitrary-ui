@@ -3,6 +3,7 @@
 // fills it; a host with a line of its own above the viewer (VS Code's toolbar) draws the button
 // from it, where the viewer would otherwise show strips above the document.
 import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
+import type { SaveView, ViewEdits } from './view-edits.svelte';
 
 export class ViewStatus {
 	/** Tells whether the reader changed the view and it isn't saved yet. */
@@ -21,4 +22,29 @@ export class ViewStatus {
 	discard = $state<() => void>();
 	/** Opens one of `auiFiles`; unset, they're only named. */
 	openAui = $state<(file: AuiFileUsed) => void>();
+}
+
+/**
+ * Fills `status` from what the document offers, as DocumentBars would show it: unsaved while the
+ * reader changed the view and it doesn't save at once. Call it in an effect, so it follows them.
+ */
+export function fillViewStatus(
+	status: ViewStatus,
+	from: {
+		saveView?: SaveView;
+		edits: ViewEdits;
+		auiFiles?: readonly AuiFileUsed[];
+		openAui?: (file: AuiFileUsed) => void;
+	}
+) {
+	const { saveView: view, edits } = from;
+	status.unsaved =
+		!!view && edits.edits.length > 0 && !(view.atOnce && !view.invalid);
+	status.file = view?.file;
+	status.invalid = !!view?.invalid;
+	status.auiFiles = from.auiFiles ?? [];
+	status.save = view && (() => view.save(edits.edits));
+	status.always = view && (() => view.save(edits.edits, { always: true }));
+	status.discard = () => edits.discard();
+	status.openAui = from.openAui;
 }
