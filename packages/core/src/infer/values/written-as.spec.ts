@@ -56,7 +56,7 @@ describe('dayWrittenAs', () => {
 });
 
 describe('numberWrittenAs', () => {
-	it('keeps the decimal mark and how many digits follow it', () => {
+	it('keeps the decimal separator and how many digits follow it', () => {
 		expect(numberWrittenAs('1004.40', 12.5)).toBe('12.50');
 		expect(numberWrittenAs('1004,40', 12.5)).toBe('12,50');
 		expect(numberWrittenAs('7', 12)).toBe('12');
@@ -72,7 +72,7 @@ describe('numberWrittenAs', () => {
 		expect(numberWrittenAs('12 000', 950)).toBe('950');
 	});
 
-	it('gives nothing where one mark could group or be the decimal mark, or the cell is no number', () => {
+	it('gives nothing where one character could group digits or be the decimal separator, or the cell is no number', () => {
 		expect(numberWrittenAs('1,234', 5)).toBeUndefined();
 		expect(numberWrittenAs('1.234', 5)).toBeUndefined();
 		expect(numberWrittenAs('about 12', 5)).toBeUndefined();

@@ -86,9 +86,9 @@ const GROUPED =
 const UNGROUPED = /^([-+]?)(\d+)(?:([.,])(\d+))?$/;
 
 /**
- * Writes the number `to` as `was` is written: its decimal mark, at least as many digits after it, and
- * what groups its thousands. Undefined where `was` isn't a number written so, or its one mark could group
- * or be the decimal mark (`1,234`, `1.234`).
+ * Writes the number `to` as `was` is written: its decimal separator, at least as many digits after
+ * it, and what groups its thousands. Undefined where `was` isn't a number written so, or its one
+ * separator could group digits or be the decimal separator (`1,234`, `1.234`).
  */
 export function numberWrittenAs(was: string, to: number): string | undefined {
 	if (!Number.isFinite(to)) return undefined;

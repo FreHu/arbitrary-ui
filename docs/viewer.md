@@ -202,7 +202,7 @@ Where the host can write the file, a table's cells can be changed in place. Toda
 - **The field holds the value as written in the file**, such as `10.50` where the table shows `$10.50`.
 - **A date and a number open the way you write one**, and are written back in the file's spelling:
   - **A date** opens as its day in your date format's order (`7/12/2026`). Type the new day; the month may be a word. Its spelling in the file is kept (`20.03.2024`, `2026-07-20T08:00:00Z`), and so is the time it had. A date held as seconds or milliseconds moves by whole days.
-  - **A number** opens with your decimal mark and without grouping. Its decimal mark and grouping in the file are kept, and at least as many digits after the point as were written: `8.2` typed into a column of `7.00` is written `8.20`.
+  - **A number** opens with your decimal separator and without grouping. Its decimal separator and grouping in the file are kept, and at least as many digits after the point as were written: `8.2` typed into a column of `7.00` is written `8.20`.
   - **F2 in the field** shows the value as written in the file, to change a time or anything else, and F2 again shows it the way you write it.
   - **What isn't a date or a number is written as typed**, such as `TBD`.
   - **A date or number whose spelling can't be written back** opens as written in the file: a month written as a word, a number that could be read two ways (`1,234`), a day shown on another day than it is written on.

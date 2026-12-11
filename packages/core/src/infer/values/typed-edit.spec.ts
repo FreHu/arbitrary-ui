@@ -69,7 +69,7 @@ describe('typedNumber', () => {
 });
 
 describe('readTypedNumber', () => {
-	it('reads the locale’s decimal mark or a dot, and no grouped number that could be either', () => {
+	it('reads the locale’s decimal separator or a dot, and no grouped number that could be either', () => {
 		expect(readTypedNumber('12,5', 'cs')).toBe(12.5);
 		expect(readTypedNumber('12.5', 'cs')).toBe(12.5);
 		expect(readTypedNumber('1 250', 'cs')).toBe(1250);

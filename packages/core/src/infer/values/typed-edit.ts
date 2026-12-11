@@ -64,8 +64,8 @@ export function typedDay(
 	};
 }
 
-/** Finds the mark a locale writes before a number's fraction. */
-function decimalMark(locale: string | undefined): string {
+/** Finds the decimal separator of a locale's numbers. */
+function decimalSeparator(locale: string | undefined): string {
 	return (
 		new Intl.NumberFormat(locale)
 			.formatToParts(1.5)
@@ -74,7 +74,7 @@ function decimalMark(locale: string | undefined): string {
 }
 
 /**
- * Reads a number the reader typed: digits, with the locale's decimal mark or a dot before its
+ * Reads a number the reader typed: digits, with the locale's decimal separator or a dot before its
  * fraction, spaces between digits left out. Undefined for anything else, a grouped `1,234` in a
  * locale that writes fractions with a dot among them: it could be either.
  */
@@ -83,13 +83,14 @@ export function readTypedNumber(
 	locale: string | undefined
 ): number | undefined {
 	let text = typed.trim().replace(/\s/g, '');
-	if (decimalMark(locale) === ',') text = text.replace(',', '.');
+	if (decimalSeparator(locale) === ',') text = text.replace(',', '.');
 	return /^[-+]?\d+(\.\d+)?$/.test(text) ? Number(text) : undefined;
 }
 
 /**
  * Lets a number be changed: `was` is the cell as written, `value` the number it holds. The field
- * holds it with the reader's decimal mark and the digits the cell writes after it, ungrouped.
+ * holds it with the reader's decimal separator and as many digits after it as the cell has,
+ * ungrouped.
  * Undefined where the cell's spelling has no writer.
  */
 export function typedNumber(
