@@ -1530,36 +1530,6 @@
 					{/if}
 				</table>
 			</div>
-			{#if editable}
-				<!-- Under the table while its rows and columns can be changed: a new item, and the field
-				     that asks for its first value or a column's name. -->
-				<div class="au-table-edit table-edit screen-only">
-					{#if asking}
-						<span class="asked">{asking.label}</span>
-						{#key asking}
-							<RenameField
-								edit={asking.edit}
-								ondone={() => (asking = undefined)}
-							/>
-						{/key}
-					{:else}
-						<button
-							class="secondary-button"
-							onclick={askItem}
-						>
-							{t('table.addItem')}
-						</button>
-					{/if}
-					{#if changeProblem}
-						<span
-							class="problem"
-							role="alert"
-						>
-							{changeProblem}
-						</span>
-					{/if}
-				</div>
-			{/if}
 			{#if printed.cut}
 				<p class="print-cut">
 					{t('table.printedColumns', {
@@ -1569,10 +1539,41 @@
 				</p>
 			{/if}
 
-			{#if pagerAt.below || pickFigures}<div
+			{#if pagerAt.below || pickFigures || editable}<div
 					class="screen-only pager-row"
 					bind:offsetHeight={pagerRowHeight}
 				>
+					{#if editable}
+						<!-- At the start of the row under the table while its rows and columns can be
+						     changed: a new item, and the field that asks for its first value or a
+						     column's name. -->
+						<div class="au-table-edit table-edit">
+							{#if asking}
+								<span class="asked">{asking.label}</span>
+								{#key asking}
+									<RenameField
+										edit={asking.edit}
+										ondone={() => (asking = undefined)}
+									/>
+								{/key}
+							{:else}
+								<button
+									class="secondary-button"
+									onclick={askItem}
+								>
+									{t('table.addItem')}
+								</button>
+							{/if}
+							{#if changeProblem}
+								<span
+									class="problem"
+									role="alert"
+								>
+									{changeProblem}
+								</span>
+							{/if}
+						</div>
+					{/if}
 					{#if pickFigures}
 						<!-- What the picked cells sum up to, as in a spreadsheet's status bar. -->
 						<p
@@ -2372,15 +2373,23 @@
 			gap: 0.5rem;
 			margin-top: 0.75rem;
 		}
-		/* Under a table whose rows and columns can be changed: Add item, or the field that asks for a
-		   value or a name, with what went wrong beside it. */
+		/* At the start of the row under a table whose rows and columns can be changed: Add item, or
+		   the field that asks for a value or a name, with what went wrong beside it. The pager keeps
+		   to the row's end; the picked cells' figures, when there, take the room between. */
+		.pager-row:has(> .table-edit) {
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem;
+		}
 		.table-edit {
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 0.5rem;
-			margin-top: 0.5rem;
 			font-size: var(--text-sm);
+			&:not(:has(+ .pick-figures)) {
+				margin-inline-end: auto;
+			}
 		}
 		.table-edit .asked {
 			color: var(--color-muted);
