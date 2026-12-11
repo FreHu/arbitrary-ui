@@ -17,6 +17,7 @@ import {
 	kindOf,
 	Moment,
 	Money,
+	workedOut,
 	sameCurrency,
 	textOf,
 	type Needs,
@@ -106,7 +107,12 @@ function average(items: unknown[]): unknown {
 	if (!filled.length) return null;
 	const sum = total(filled);
 	const n = filled.length;
-	if (sum instanceof Money) return new Money(sum.amount / n, sum.currency);
+	if (sum instanceof Money)
+		return workedOut(
+			sum.amount / n,
+			sum.currency,
+			...(filled.map(typed) as Money[])
+		);
 	if (sum instanceof Duration) return new Duration(sum.ms / n);
 	return (sum as number) / n;
 }

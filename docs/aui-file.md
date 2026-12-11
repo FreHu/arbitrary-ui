@@ -272,6 +272,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `[ ]` marks a list: `sum(lines[].total)` adds up every line's total, `count(lines[refund])` counts the lines a condition keeps, `sum(lines[].(price * qty))` works a value out per line first.
   - Inside the brackets, names are the list item's fields, and `@` is the item itself: `count(tags[@ == 'gift'])` on a list of texts. `row` is the table's item. A field whose name starts with `@`, as JSON-LD's `@id`, is written as it is.
   - Dates subtract to a duration, which compares with one written as `3d`, `12h` or `30m`: `deliveredAt - placedAt > 3d`.
+  - Money keeps its currency. `amount / items` is worked out to the currency's smallest unit, such as cents, or to more digits where an amount it comes from has more.
   - A function goes before its first value or after it: `round(price, 2)` is `price.round(2)`.
   - An empty cell gives an empty result, as in SQL. `firstOf(discount, 0)` takes 0 where the cell is empty.
   - A field that holds different kinds on different items, such as text on some and a list on others, is branched on with `kindOf`. It gives `text`, `number`, `boolean`, `day`, `moment`, `duration`, `money`, `list`, `record` or `empty`: `kindOf(content) == 'list' ? join(content[].text) : content`.

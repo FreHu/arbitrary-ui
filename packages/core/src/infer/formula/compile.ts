@@ -37,6 +37,7 @@ import {
 	kindOf,
 	Moment,
 	Money,
+	workedOut,
 	same,
 	sameCurrency,
 	typed
@@ -709,13 +710,13 @@ function money(op: BinaryOp, x: unknown, y: unknown): unknown {
 	if (x instanceof Money && y instanceof Money) {
 		sameCurrency(x, y);
 		if (op === '+' || op === '-')
-			return new Money(numbers(op, x.amount, y.amount), x.currency);
+			return workedOut(numbers(op, x.amount, y.amount), x.currency, x, y);
 		if (op === '/') return numbers('/', x.amount, y.amount);
 		return undefined;
 	}
 	if (x instanceof Money && typeof y === 'number' && op !== '+' && op !== '-')
-		return new Money(numbers(op, x.amount, y), x.currency);
+		return workedOut(numbers(op, x.amount, y), x.currency, x);
 	if (y instanceof Money && typeof x === 'number' && op === '*')
-		return new Money(x * y.amount, y.currency);
+		return workedOut(x * y.amount, y.currency, y);
 	return undefined;
 }

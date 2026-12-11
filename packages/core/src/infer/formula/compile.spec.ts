@@ -207,6 +207,34 @@ describe('money', () => {
 		});
 	});
 
+	it('works money out to its currency’s digits, or more where an amount has more', () => {
+		const czk = (amount: number) => ({ amount, currency: 'CZK' });
+		expect(run('total / items', { total: czk(915.17), items: 3 })).toEqual(
+			czk(305.06)
+		);
+		expect(run('a + b', { a: eur(0.1), b: eur(0.2) })).toEqual({
+			amount: 0.3,
+			currency: 'EUR'
+		});
+		expect(run('fee * 1.21', { fee: eur(20.61) })).toEqual({
+			amount: 24.94,
+			currency: 'EUR'
+		});
+		expect(run('fee * 3', { fee: eur(0.000135) })).toEqual({
+			amount: 0.000405,
+			currency: 'EUR'
+		});
+		expect(run('fee / 2', { fee: { amount: 1001, currency: 'JPY' } })).toEqual({
+			amount: 501,
+			currency: 'JPY'
+		});
+		expect(
+			run('avg(lines[].total)', {
+				lines: [{ total: czk(1) }, { total: czk(1) }, { total: czk(2) }]
+			})
+		).toEqual(czk(1.33));
+	});
+
 	it('refuses adding two currencies', () => {
 		expect(
 			fault('total + fee', {

@@ -4,7 +4,8 @@
 import { isPlainObject, NUMERIC_STRING, order } from '../guards';
 import { stringify } from '../json';
 import { isoMoment } from '../values/dates';
-import { moneyOf } from '../values/money';
+import { minorDigits, moneyOf } from '../values/money';
+import { ownDecimals } from '../values/number-format';
 
 export const DAY_MS = 86_400_000;
 
@@ -51,6 +52,26 @@ export class Money {
 		this.amount = amount;
 		this.currency = currency;
 	}
+}
+
+/**
+ * Makes the money an operation worked out, rounded half away from zero to the digits it can mean:
+ * its currency's minor unit, or more where an amount it came from has more ($0.000135). Without it
+ * the double's noise shows: CZK 915.17 / 3 as CZK 305.056666666667.
+ */
+export function workedOut(
+	amount: number,
+	currency: string,
+	...from: readonly Money[]
+): Money {
+	const places = Math.min(
+		100,
+		Math.max(minorDigits(currency), ...from.map((m) => ownDecimals(m.amount)))
+	);
+	if (!Number.isFinite(amount)) return new Money(amount, currency);
+	const sign = amount < 0 ? -1 : 1;
+	const scaled = Math.round(Number(`${Math.abs(amount)}e${places}`));
+	return new Money(sign * Number(`${scaled}e-${places}`), currency);
 }
 
 /** Names why a formula failed for an item, and what it was looking at. */
