@@ -46,7 +46,7 @@ A value a rule lets pass doesn't count as a difference, but it doesn't disappear
 
 - **It shows faintly**, and hovering it says what it differs from.
 - **A note above the comparison** counts them: "The rules let 3 differences pass."
-- **In a diff of two lists**, such an item counts as unchanged. Turn on **Show unchanged items** to see it.
+- **In a diff of two lists**, such an item counts as unchanged. Click **show** after the count of unchanged items to see it.
 
 Where the rules go:
 

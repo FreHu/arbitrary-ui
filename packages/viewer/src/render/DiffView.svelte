@@ -263,22 +263,26 @@
 			</select>
 		</label>
 		<span class="counts">
-			{STATUSES.filter((st) => st !== 'expected' || diff.counts.expected)
-				.map((st) =>
-					t(`diff.count.${st}` as const, {
+			{#each STATUSES.filter((st) => st !== 'expected' || diff.counts.expected) as st, i (st)}
+				{#if i}<span aria-hidden="true">·</span>{/if}
+				<span class="count {statusOptions.tones?.[st]}">
+					{t(`diff.count.${st}` as const, {
 						count: diff.counts[st],
 						n: count(diff.counts[st])
-					})
-				)
-				.join(' · ')}
+					})}
+				</span>
+			{/each}
+			{#if diff.counts.same}
+				<button
+					class="link"
+					aria-pressed={showSame}
+					aria-label={t('diff.showSame')}
+					onclick={() => (showSame = !showSame)}
+				>
+					{showSame ? t('diff.hide') : t('diff.show')}
+				</button>
+			{/if}
 		</span>
-		<label class="field">
-			<input
-				type="checkbox"
-				bind:checked={showSame}
-			/>
-			{t('diff.showSame')}
-		</label>
 		<CompareMenu {rules} />
 		<CopyDifferences
 			compared={() => ({
@@ -348,8 +352,26 @@
 			width: 0.875rem;
 			height: 0.875rem;
 		}
+		/* Each count in its status's color, as the Change column's chips, the dots between muted. */
 		.counts {
+			display: inline-flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0 0.375rem;
+			color: var(--color-muted);
 			font-variant-numeric: tabular-nums;
+		}
+		.count.good {
+			color: var(--color-good-ink);
+		}
+		.count.bad {
+			color: var(--color-bad-ink);
+		}
+		.count.warn {
+			color: var(--color-changed-ink);
+		}
+		.count.neutral {
+			color: var(--color-ink-soft);
 		}
 		.none {
 			font-size: var(--text-sm);

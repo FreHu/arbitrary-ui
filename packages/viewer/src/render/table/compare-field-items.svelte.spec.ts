@@ -294,7 +294,9 @@ describe('what the rules let pass', () => {
 		expect(note()!.textContent.trim()).toBe(
 			t('compare.passedCount', { count: 1, n: '1' })
 		);
-		await userEvent.click(page.getByLabelText(t('diff.showSame')));
+		await userEvent.click(
+			page.getByRole('button', { name: t('diff.showSame') })
+		);
 		await expect.poll(() => passedCells().length).toBe(1);
 	});
 });

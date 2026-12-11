@@ -825,6 +825,8 @@ diff:
     {count, plural,
       one {{n} unchanged}
       other {{n} unchanged}}
+  # Link after the count of unchanged items: takes them out of the table again.
+  hide: 'hide'
   # Label of a drop-down: the column used to pair items from the two files.
   matchedBy: 'Items matched by'
   # Message shown when the two files have no differing rows.
@@ -833,7 +835,9 @@ diff:
   removed: 'removed'
   # Status label of a row identical in both files.
   same: 'unchanged'
-  # Checkbox label: also list rows that did not change.
+  # Link after the count of unchanged items: lists them in the table too.
+  show: 'show'
+  # Name read out for the show/hide link after the unchanged count, which lists the rows that did not change too.
   showSame: 'Show unchanged items'
   # Column heading of the column holding each row's status (added, removed, changed, same).
   status: 'Change'

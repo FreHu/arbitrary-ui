@@ -50,7 +50,7 @@ describe('two exports of a table', () => {
 		});
 		await expect.poll(() => statuses().length).toBe(10);
 		expect(document.querySelector('.au-diff-view')?.textContent).toMatch(
-			/price-list\.2026-09 → price-list\.2026-10.*3 added · 2 removed · 5 changed · 11 unchanged/s
+			/price-list\.2026-09 → price-list\.2026-10.*3 added\s*·\s*2 removed\s*·\s*5 changed\s*·\s*11 unchanged/s
 		);
 		expect(new Set(statuses())).toEqual(
 			new Set(['added', 'removed', 'changed'])
@@ -71,7 +71,7 @@ describe('two exports of a table', () => {
 		).toBe(true);
 
 		await userEvent.click(
-			page.getByRole('checkbox', { name: t('diff.showSame') })
+			page.getByRole('button', { name: t('diff.showSame') })
 		);
 		await expect.poll(() => statuses().length).toBe(21);
 
@@ -88,7 +88,7 @@ describe('two exports of a table', () => {
 		await expect
 			.poll(() => document.querySelector('.au-diff-view')?.textContent)
 			.toMatch(
-				/price-list\.2026-10 → price-list\.2026-09.*2 added · 3 removed · 5 changed · 11 unchanged/s
+				/price-list\.2026-10 → price-list\.2026-09.*2 added\s*·\s*3 removed\s*·\s*5 changed\s*·\s*11 unchanged/s
 			);
 		expect(deskPrice().querySelector('.au-was')?.textContent).toBe('499.00');
 		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('+50.00');

@@ -353,10 +353,12 @@ export interface MessageArgs {
 	'diff.count.removed': { count: number; n: string | number };
 	'diff.count.same': { count: number; n: string | number };
 	'diff.expected': never;
+	'diff.hide': never;
 	'diff.matchedBy': never;
 	'diff.noChanges': never;
 	'diff.removed': never;
 	'diff.same': never;
+	'diff.show': never;
 	'diff.showSame': never;
 	'diff.status': never;
 	'diff.swap': never;

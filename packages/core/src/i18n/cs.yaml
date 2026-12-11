@@ -838,7 +838,7 @@ diff:
   removed: 'odebráno'
   # Status label of a row identical in both files.
   same: 'beze změny'
-  # Checkbox label: also list rows that did not change.
+  # Name read out for the show/hide link after the unchanged count, which lists the rows that did not change too.
   showSame: 'Zobrazit nezměněné položky'
   # Column heading of the column holding each row's status (added, removed, changed, same).
   status: 'Změna'
