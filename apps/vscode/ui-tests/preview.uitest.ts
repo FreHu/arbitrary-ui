@@ -254,7 +254,7 @@ describe('the preview of a data file', () => {
 			await shoot(page, 'views-5-preview-again');
 		}));
 
-	test("the top line holds the document's search, level with Show as and the display settings", () =>
+	test("the top line holds Edit values and the document's search, level with Show as and the display settings", () =>
 		vs.run('top-line', async ({ page, step }) => {
 			await step('a markdown file and its preview');
 			await openFile(page, 'markdown-basics.md');
@@ -280,7 +280,11 @@ describe('the preview of a data file', () => {
 			await search.waitFor();
 			assert.equal(await view.locator('.au-root .corner-tools').count(), 0);
 			const row = await controls(view);
-			assert.equal(row.length, 3, JSON.stringify(row));
+			assert.deepEqual(
+				row.map((c) => c.name),
+				['Edit values', 'Search the document', 'Show as', 'Display settings'],
+				JSON.stringify(row)
+			);
 			for (const c of row) {
 				assert.equal(c.height, row[0].height, JSON.stringify(row));
 				assert.ok(
@@ -291,7 +295,7 @@ describe('the preview of a data file', () => {
 
 			await step('click it: the search opens, the box focused');
 			await search.click();
-			const box = view.getByRole('searchbox', { name: /Search keys/ });
+			const box = view.getByRole('searchbox', { name: /Search fields and values/ });
 			await box.waitFor();
 			assert.equal(
 				await box.evaluate((e) => e === document.activeElement),

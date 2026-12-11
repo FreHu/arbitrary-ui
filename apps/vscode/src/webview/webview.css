@@ -44,13 +44,23 @@ body:has(.webview-top-line.markdown) {
 		--top-line-side: 1rem;
 		--doc-side: 0.625rem;
 	}
-	/* How far the contents' first row ends before the page's right edge: past the three buttons
-	   and a gap before them, less the 2rem gutter the viewer keeps at its right for its corner
-	   buttons and the page's own padding. */
+	/* How far the contents' first row ends before the page's right edge: past the buttons (three,
+	   four with Edit values) and a gap before them, less the 2rem gutter the viewer keeps at its
+	   right for its corner buttons and the page's own padding. */
+	--top-buttons: 3;
+	&:has(.webview-top-line .edit-values) {
+		--top-buttons: 4;
+	}
 	--before-buttons: calc(
-		var(--top-line-side) + 3 * (1.625rem + var(--top-line-gap)) - 2rem -
-			var(--doc-side)
+		var(--top-line-side) + var(--top-buttons) *
+			(1.625rem + var(--top-line-gap)) - 2rem - var(--doc-side)
 	);
+	/* The strips above the document (Save view, why the text doesn't read) start under the top
+	   line: it lies over the page's top, where they couldn't be seen or clicked. Its height is
+	   its padding and the buttons' 1.625rem. */
+	& .banner:not(.au-root *, .banner ~ .banner) {
+		margin-top: calc(1rem + 1.625rem + 0.5rem);
+	}
 	/* A strip across the top in the page's color, so the text scrolls under it, not between. */
 	& .webview-top-line {
 		--toolbar-height: 1.625rem;

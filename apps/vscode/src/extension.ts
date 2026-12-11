@@ -348,21 +348,30 @@ function movedTo(uri: vscode.Uri, from: vscode.Uri, to: vscode.Uri) {
 const isUntitled = (uri: vscode.Uri) => uri.scheme === 'untitled';
 
 /**
- * Finds the extension a language's files take (`.md` for `markdown`): the first one the extension
- * that adds the language lists. Plain text is VS Code's own, added by no extension.
+ * Finds the extension a language's files take (`.md` for `markdown`): the first one listed where
+ * the language is defined, the contribution that gives it names (`aliases`). Other extensions
+ * only add file types to it: VS Code's own configuration-editing adds `.code-profile` to `json`,
+ * ahead of `.json`. Plain text is VS Code's own, added by no extension.
  */
 function languageExtension(id: string): string | undefined {
 	if (id === 'plaintext') return '.txt';
-	for (const ext of vscode.extensions.all) {
-		const languages = (
-			ext.packageJSON as {
-				contributes?: { languages?: { id: string; extensions?: string[] }[] };
-			}
-		).contributes?.languages;
-		const found = languages?.find((l) => l.id === id && l.extensions?.length);
-		if (found) return found.extensions![0];
-	}
-	return undefined;
+	const found = vscode.extensions.all
+		.flatMap(
+			(ext) =>
+				(
+					ext.packageJSON as {
+						contributes?: {
+							languages?: {
+								id: string;
+								aliases?: string[];
+								extensions?: string[];
+							}[];
+						};
+					}
+				).contributes?.languages ?? []
+		)
+		.filter((l) => l.id === id && l.extensions?.length);
+	return (found.find((l) => l.aliases?.length) ?? found[0])?.extensions![0];
 }
 
 /**

@@ -87,7 +87,7 @@
 	{#if markdown}{@render displaySettings()}{/if}
 	{#if editable && shown === 'preview'}
 		<button
-			class="form-control tool-icon-button top-button"
+			class="form-control tool-icon-button top-button edit-values"
 			class:active={editing}
 			onclick={() => (editing = !editing)}
 			aria-label={t('document.edit')}

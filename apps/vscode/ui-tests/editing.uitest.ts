@@ -41,6 +41,10 @@ async function fileHolds(path: string, text: string) {
 
 describe('editing the data and its options', () => {
 	const vs = session('editing', {
+		// VS Code guesses a new editor's language a moment after text is pasted: JSON pasted as
+		// plain text turns JSON, the preview reads it again under another name, and a sort set
+		// before that is dropped. The tests pick the language where it matters.
+		settings: { 'workbench.editor.languageDetection': false },
 		files: {
 			'people.json': JSON.stringify([
 				{ name: 'Cleo', age: 41 },
