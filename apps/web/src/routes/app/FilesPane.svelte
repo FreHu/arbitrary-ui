@@ -133,7 +133,7 @@
 			{find}
 			ownSearch={false}
 			localFile={(path) => folders.inShownFolder(onShow, path)}
-			class={onShow.id === HOME_FOLDER ? undefined : 'preview-fill'}
+			class={onShow.id === HOME_FOLDER ? undefined : 'preview-fill fills'}
 		/>
 		{#if onShow.id === HOME_FOLDER}
 			<!-- Ways in that nothing else on the page shows: in the background, read once and passed over. -->
@@ -169,7 +169,7 @@
 		}
 		/* A folder's table is the pane's whole content: edge to edge, no frame of its own, the room going
 		   to the files. Only its toolbar keeps a little, so its buttons don't touch the edge. */
-		/* A folder's table runs edge to edge as any lone table does (+page.svelte). Beyond that, its
+		/* A folder's table runs edge to edge as any lone table does (Preview's `fills`). Beyond that, its
 		   tree steps in less than a data tree (short names, a narrow room), and it is as wide as the
 		   pane, its scrollbar at the pane's edge rather than where its names end. */
 		.preview-scroll.listing {

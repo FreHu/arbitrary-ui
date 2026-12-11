@@ -15,10 +15,13 @@
 	let {
 		printedName,
 		scheme,
+		fills = false,
 		...views
 	}: Omit<ComponentProps<typeof DocumentViews>, 'class'> & {
 		/** Holds the file's name, printed under the document with the date. */
 		printedName?: string;
+		/** Tells that the viewer is all the host's window shows: a lone table then runs edge to edge. */
+		fills?: boolean;
 		/** Points to the element carrying the color scheme and fonts (`data-color-scheme`); unset, the page's html. */
 		scheme?: HTMLElement;
 	} = $props();
@@ -40,7 +43,7 @@
 {/if}
 <DocumentViews
 	{...views}
-	class="viewer-root {printedName ? 'printed' : ''}"
+	class="viewer-root {printedName ? 'printed' : ''} {fills ? 'fills' : ''}"
 />
 <BrandLine
 	brand={settings.brand}

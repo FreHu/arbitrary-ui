@@ -1127,6 +1127,40 @@
 				padding-right: 2rem;
 			}
 		}
+		/* A document that is one table and nothing else, in a host it fills (`fills`: a VS Code
+		   panel, a pane of the web app), runs edge to edge: no padding, no frame. Only the toolbar
+		   and the pager keep 0.5rem round their controls, so they don't touch the edge; cards, framed
+		   each, keep it from the edge too. The closed search's box doesn't count as content. */
+		@media screen {
+			.au-root.root.fills:has(> .doc > :global(.au-table-block)):not(
+					:has(
+						> .doc > :global(:not(.au-table-block, .au-find-opener, .au-find))
+					)
+				) {
+				padding: 0;
+				& > .doc > :global(.au-table-block > .sized-to-table > .au-table-box) {
+					border: 0;
+					border-radius: 0;
+				}
+				/* The block's own gap below makes the room under the buttons: 0.5rem on every side. */
+				&
+					> .doc
+					> :global(.au-table-block > .sized-to-table > .au-table-toolbar) {
+					padding: 0.5rem 0.5rem 0;
+				}
+				/* With the 2px the table's height leaves, 0.5rem under the controls, as above them. */
+				& > .doc > :global(.au-table-block > .sized-to-table > .pager-row) {
+					padding: 0 0.5rem 0.375rem;
+				}
+				&
+					> .doc
+					> :global(
+						.au-table-block > .sized-to-table > .au-table-box:has(> .au-cards)
+					) {
+					padding: 0 0.5rem 0.5rem;
+				}
+			}
+		}
 		/* The side panel never moves the document's top-left corner: beside it on the right where the
 		   viewer has room for both, along the bottom where it hasn't. It stays in view as the document
 		   scrolls, as tall as the scrolling box at most (`cqh`: a host's sized container, else the

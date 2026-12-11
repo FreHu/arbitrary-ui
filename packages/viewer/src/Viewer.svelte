@@ -200,6 +200,7 @@
 		localFile={host.localFile}
 		webMedia={doc.webMedia}
 		maximizable={!host.fillsWindow}
+		fills={host.fillsWindow}
 		searchOpener={!host.opensSearch}
 		{openSearch}
 		onviewedits={doc.saveView ? edits.take : undefined}
