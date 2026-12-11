@@ -116,12 +116,24 @@ export class TableCells {
 		return this.#otherText(c, before[c], before);
 	}
 
-	/** Writes a value a cell is set against, as the column shows values; a missing one as a dash. */
+	/**
+	 * Writes a value a cell is set against, as the column shows values; a missing one as a dash. A list
+	 * the cell shows whole (chips, a few numbers) reads as its items; one that opens below, as its summary.
+	 */
 	#otherText(c: ColumnKey, v: unknown, cells: Row['cells']): string {
 		if (v === undefined || v === null) return '—';
-		return isPrimitive(v)
-			? this.#host.columns.formatted(c, v, cells).text
-			: summarize(v, undefined, this.#host.settings.format.locale);
+		if (isPrimitive(v)) return this.#host.columns.formatted(c, v, cells).text;
+		if (
+			Array.isArray(v)
+			&& v.length > 0
+			&& !isSeries(v)
+			&& !this.isComplex(v, c)
+			&& v.every(isPrimitive)
+		)
+			return v
+				.map((x) => this.#host.columns.formatted(c, x, cells).text)
+				.join(', ');
+		return summarize(v, undefined, this.#host.settings.format.locale);
 	}
 
 	/** Says what the column's check gives where the cell holds something else; none where it agrees or nothing checks it. */
