@@ -94,7 +94,7 @@ A few colors ignore the theme on purpose:
 
 - **A sound's moving pictures** (the spectrogram and the visualizations) draw on a fixed dark box with a light blue for guides (`SOUND_BG`, `SOUND_ACCENT` in `packages/music/src/render/sound-frame.ts`). They are artwork, and they read the same in every theme.
 - **`.au-chip-hue`** takes its color from the text's own hue (`--h`), so the same word always gets the same color.
-- **The web app's `theme-color` meta tag** (`apps/web/src/app.html`) is a fixed dark gray: a meta tag can't read CSS variables.
+- **The web app's `theme-color` meta tag** (`apps/web/src/app.html`) is a fixed dark navy: a meta tag can't read CSS variables.
 
 Spacing and sizes are plain `rem` values written in each rule, with no variables. They are mostly in steps of 0.25rem (`padding: 0.75rem`, `gap: 0.375rem`). Font weights and letter spacing are plain values too (`font-weight: 600`, `letter-spacing: -0.025em`).
 

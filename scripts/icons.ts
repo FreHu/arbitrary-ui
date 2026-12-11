@@ -2,6 +2,7 @@
 // node scripts/icons.ts
 //
 // - the installed web app: 192 and 512 px (the manifest and the favicon also take the SVG itself)
+// - the VS Code extension: 192 px
 // - the browser extension: 16, 32 and 48 px edge to edge for the toolbar and the extensions page,
 //   and 128 px with the artwork at 96 px inside 16 px of transparent space, as the Chrome Web Store
 //   asks of its store icon (developer.chrome.com/docs/webstore/images)
@@ -21,6 +22,7 @@ const PNGS = [
 		size,
 		padding: 0
 	})),
+	{ path: join(root, 'apps/vscode/icon.png'), size: 192, padding: 0 },
 	...[16, 32, 48].map((size) => ({
 		path: join(extensionIcons, `icon-${size}.png`),
 		size,
