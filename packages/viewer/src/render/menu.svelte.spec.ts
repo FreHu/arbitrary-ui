@@ -571,7 +571,7 @@ describe('how a column’s values spread', () => {
 });
 
 describe('on a phone', () => {
-	it('the menu is a sheet along the bottom edge, inside the screen', async () => {
+	it('the menu is a sheet along the bottom edge, from one side of the screen to the other', async () => {
 		await show(orders);
 		await page.viewport(400, 800);
 		// The resize closes an open menu: let it land before opening one.
@@ -579,9 +579,9 @@ describe('on a phone', () => {
 		await settled();
 		await openMenu('Customer');
 		const r = document.querySelector('.au-menu')!.getBoundingClientRect();
-		expect(r.left).toBe(8);
-		expect(Math.round(r.right)).toBe(400 - 8);
-		expect(Math.round(r.bottom)).toBe(800 - 8);
+		expect(r.left).toBe(0);
+		expect(Math.round(r.right)).toBe(400);
+		expect(Math.round(r.bottom)).toBe(800);
 	});
 });
 

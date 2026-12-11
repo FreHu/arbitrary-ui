@@ -76,14 +76,17 @@ export function floating(
 	// The visual viewport: what is on screen, even when the page is zoomed or wider than it.
 	const vw = visualViewport?.width ?? innerWidth;
 	const vh = visualViewport?.height ?? innerHeight;
+	// A sheet runs to the window's edges, rounded only where it meets the page above it.
 	if (vw < SHEET_BELOW) {
 		Object.assign(node.style, {
-			left: '8px',
-			right: '8px',
-			bottom: '8px',
+			left: '0',
+			right: '0',
+			bottom: '0',
 			top: 'auto',
 			width: 'auto',
-			maxWidth: 'none'
+			maxWidth: 'none',
+			borderBottomLeftRadius: '0',
+			borderBottomRightRadius: '0'
 		});
 	} else {
 		const r = node.getBoundingClientRect();
