@@ -417,12 +417,16 @@ export async function openWithArbitraryUi(page: Page, name: string) {
 	await page.locator('.tab.active', { hasText: name }).waitFor();
 }
 
-/** Opens a workspace file through Quick Open and waits for its editor. */
-export async function openFile(page: Page, fileName: string) {
+/**
+ * Opens a workspace file through Quick Open and waits for its editor. `path` may name its folders
+ * (`labeled/2026/aui.json`) where another file has the same name.
+ */
+export async function openFile(page: Page, path: string) {
+	const fileName = path.slice(path.lastIndexOf('/') + 1);
 	await page.keyboard.press('Control+P');
 	const input = page.locator('.quick-input-widget input');
 	await input.waitFor();
-	await input.fill(fileName);
+	await input.fill(path);
 	// By its exact name: `orders.json` also finds `orders.aui.json`, sometimes first.
 	// Arrow keys, not a click: the list re-sorts as results come in, under the pointer.
 	const exact = page.locator('.label-name', {
@@ -434,7 +438,7 @@ export async function openFile(page: Page, fileName: string) {
 		.first()
 		.waitFor();
 	for (let i = 0; !(await focused.filter({ has: exact }).count()); i++) {
-		if (i > 20) throw new Error(`Quick Open: no ${fileName}`);
+		if (i > 20) throw new Error(`Quick Open: no ${path}`);
 		await page.keyboard.press('ArrowDown');
 	}
 	await page.keyboard.press('Enter');

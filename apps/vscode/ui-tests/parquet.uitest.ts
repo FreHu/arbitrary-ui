@@ -80,16 +80,14 @@ describe('Parquet files', () => {
 				.waitFor({ state: 'detached' });
 		}));
 
-	test('a damaged Parquet file says so in plain words, with Details for the reader’s own message', () =>
+	test('a damaged Parquet file opens as what is wrong with it: plain words, the library’s message as Detail', () =>
 		vs.run('parquet-damaged', async ({ page, step }) => {
 			await step('open damaged.parquet with Arbitrary UI');
 			await openWithArbitraryUi(page, 'damaged.parquet');
+			const view = preview(page);
 
-			await step('a warning says it looks damaged, and offers Details');
-			const toast = page.locator('.notification-toast', {
-				hasText: 'Arbitrary UI: skipped damaged.parquet: it looks damaged'
-			});
-			await toast.waitFor({ timeout: 20_000 });
-			await toast.getByRole('button', { name: 'Details' }).waitFor();
+			await step('the preview says it looks damaged, with a Detail field');
+			await previewShows(view, "it looks damaged, so it can't be read.");
+			await view.getByText('Detail', { exact: true }).waitFor();
 		}));
 });
