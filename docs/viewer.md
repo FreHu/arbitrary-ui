@@ -156,6 +156,8 @@ How it pastes depends on where you paste it.
 - **Excel and Google Sheets** paste it as cells holding numbers, dates and true or false, so they sum and sort there. A number keeps the decimals and currency it shows.
 - **Plain text** gets the values as written, tab-separated.
 - **Ctrl+Shift+C**, or **Copy as…** in the selection bar, copies in a format you pick: CSV, TSV, a Markdown table, JSON or HTML. The number beside a format picks it.
+  - **CSV, TSV and JSON** copy the values as written. **Markdown** and **HTML** copy them as shown (`$10.50`), to read on GitHub or in a document.
+  - **Markdown as written** copies `10.50`, for a markdown file you read here, where the column's options show it again.
 - **Copy → Items as…** in the right-click menu does the same for every matching item, to turn a CSV file into a Markdown table or JSON, or the other way round.
 - **From the keyboard**, move to a cell with the arrows, then hold Shift and use the arrows, as a drag does. Esc lets go.
 

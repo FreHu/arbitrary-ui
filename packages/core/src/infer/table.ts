@@ -960,7 +960,9 @@ const line = (
  * Writes a cell for an exported file or a copy: its raw text, and `-0` as written (`String(-0)` is
  * `"0"`; valueText keeps that, so filters and groups take `-0` and `0` as one value).
  */
-const exportText = (v: unknown) => (Object.is(v, -0) ? '-0' : valueText(v));
+/** Writes a value as CSV and the other copies as written take it: nested values as JSON. */
+export const exportText = (v: unknown) =>
+	Object.is(v, -0) ? '-0' : valueText(v);
 
 /**
  * Writes one column's values for pasting elsewhere (a list of order IDs into a query or a ticket):

@@ -1097,6 +1097,7 @@ export interface MessageArgs {
 	'table.copyAs': never;
 	'table.copyAsButton': never;
 	'table.copyAsTitle': never;
+	'table.copyMarkdownAsWritten': never;
 	'table.copyTable': never;
 	'table.copyTableTitle': never;
 	'table.countOfItems': never;

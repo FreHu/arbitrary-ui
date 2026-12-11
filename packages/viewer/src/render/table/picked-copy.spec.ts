@@ -133,6 +133,7 @@ describe('copies', () => {
 			'CSV',
 			'TSV',
 			'Markdown',
+			t('table.copyMarkdownAsWritten'),
 			'JSON',
 			'HTML'
 		]);

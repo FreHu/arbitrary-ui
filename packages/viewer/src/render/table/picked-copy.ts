@@ -16,6 +16,7 @@ import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
 	commonFields,
+	exportText,
 	toCsv,
 	toTsv,
 	type Aggregate,
@@ -159,6 +160,21 @@ export function copied(
 	};
 }
 
+/** Lists the rows' cells in the columns as written, for a Markdown table of the values themselves. */
+const writtenCells = (
+	of: Row[],
+	columns: readonly ColumnKey[]
+): ShownCell[][] =>
+	of.map((r) =>
+		columns.map((c) => {
+			const v = r.cells[c];
+			return {
+				text: v === null || v === undefined ? '' : exportText(v),
+				numeric: typeof v === 'number' || typeof v === 'bigint'
+			};
+		})
+	);
+
 /**
  * Lists the Copy as… menu: the formats to copy the rows `of` in, each as plain text. `whole`: the
  * rows are the whole table's, which Ctrl+C doesn't copy.
@@ -188,6 +204,10 @@ export function copyAsItems(
 		{
 			label: 'Markdown',
 			onclick: copy(() => toMarkdownTable(headers, o.shown(of)))
+		},
+		{
+			label: t('table.copyMarkdownAsWritten'),
+			onclick: copy(() => toMarkdownTable(headers, writtenCells(of, columns)))
 		},
 		{
 			label: 'JSON',
