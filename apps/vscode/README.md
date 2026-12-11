@@ -4,9 +4,9 @@ Arbitrary UI shows a readable page beside the text of a data file: tables you ca
 
 Nothing you open leaves your machine. External links in the data load only when you agree, or when you turn on `arbitraryUi.loadWebMedia`.
 
-A CSV export changed since its last commit, compared in Source Control, while you keep editing the text beside it:
+A CSV export open as a table beside its text, with its changes since the last commit compared below:
 
-![Source Control's diff of orders.csv opens as one table of the changed orders, old values struck through; a total edited and saved in the text beside it shows up as changed at once](media/edit-beside-diff.gif)
+![orders.csv as a table top left and as text top right; below, Source Control's diff as one table of the changed orders, old values struck through. A total edited and saved in the text shows up in the table and as changed in the comparison at once](media/edit-beside-diff.gif)
 
 [See a file as a page](#see-a-file-as-a-page) · [Text and page in step](#the-text-and-the-page-follow-each-other) · [Compare versions and files](#compare-versions-and-files) · [Edit values](#edit-values-in-place) · [Keep the view](#keep-the-view-you-made) · [Files beside the data](#files-beside-the-data) · [Settings](#settings) · [License](#license)
 

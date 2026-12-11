@@ -1,13 +1,10 @@
-// A CSV export changed since its last commit: Source Control's diff opened with Arbitrary UI shows
-// the changes as one table, and an edit saved in the text beside it is marked there at once.
+// A CSV export as a table beside its text, Source Control's diff of it along the bottom, opened with
+// Arbitrary UI: an edit saved in the text shows in both tables at once.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-	openFile,
-	preview,
-	runCommand
-} from '../../../apps/vscode/ui-tests/harness.ts';
+import { openFile, runCommand } from '../../../apps/vscode/ui-tests/harness.ts';
+import type { FrameLocator, Page } from 'playwright';
 import { inVSCode, still, type Scene } from '../scene.ts';
 
 const NAME = 'edit-beside-diff';
@@ -66,6 +63,25 @@ function withHidden(aui: string, columns: string[]) {
 	return JSON.stringify(options, null, '\t');
 }
 
+/**
+ * Finds the viewer in the webview highest or lowest in the window: the editor opened with Arbitrary
+ * UI above, the comparison below.
+ */
+async function webview(
+	page: Page,
+	where: 'top' | 'bottom'
+): Promise<FrameLocator> {
+	const frames = page.locator('iframe.webview.ready').filter({ visible: true });
+	const tops = await frames.evaluateAll((els) =>
+		els.map((e) => e.getBoundingClientRect().top)
+	);
+	return frames
+		.nth(tops.indexOf((where === 'top' ? Math.min : Math.max)(...tops)))
+		.contentFrame()
+		.locator('iframe#active-frame')
+		.contentFrame();
+}
+
 const git = (...args: string[]) =>
 	execFileSync('git', args, { cwd: workspace, stdio: 'ignore' });
 
@@ -87,6 +103,8 @@ export default {
 				settings: {
 					// `#1201` reads as a color to VS Code, which would draw a swatch before every order.
 					'editor.colorDecorators': false,
+					// Small enough for an order's line to show up to its total beside the table.
+					'editor.fontSize': 12,
 					'git.enabled': true,
 					'git.openRepositoryInParentFolders': 'never',
 					'scm.diffDecorations': 'none',
@@ -119,35 +137,51 @@ export default {
 				);
 				writeFileSync(join(workspace, 'orders.csv'), now);
 
-				// The text first, split: the diff then opens in the right half. The comparison's group
-				// is locked for previews, so nothing opens beside it afterwards.
+				// The file as a table top left, its text top right, the comparison along the bottom.
+				// Split down first, so the lower group spans the window; then the upper one splits.
 				await openFile(page, 'orders.csv');
-				await runCommand(page, 'View: Split Editor Right');
+				await runCommand(page, 'View: Split Editor Down');
 				await page.keyboard.press('Control+Shift+G');
 				const changed = page
 					.locator('.scm-view .monaco-list-row', { hasText: 'orders.csv' })
 					.first();
 				await changed.waitFor({ timeout: 30_000 });
 				await changed.click();
-				const view = preview(page);
-				await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
-
-				await runCommand(page, 'View: Close Primary Side Bar');
-				await runCommand(page, 'View: Focus First Editor Group');
-				// The text takes about a third: the table needs the room. The divider is dragged.
-				const text = await page
-					.locator('.editor-group-container')
+				await (
+					await webview(page, 'bottom')
+				)
+					.getByText(/\d+ changed/)
 					.first()
-					.boundingBox();
-				if (text) {
-					const x = text.x + text.width;
-					const y = text.y + text.height / 2;
-					await page.mouse.move(x, y);
-					await page.mouse.down();
-					await page.mouse.move(x - 260, y, { steps: 10 });
-					await page.mouse.up();
-				}
+					.waitFor({ timeout: 20_000 });
+				await runCommand(page, 'View: Close Other Editors in Group');
+				await runCommand(page, 'View: Close Primary Side Bar');
+				await runCommand(page, 'View: Focus Editor Group Above');
+				await runCommand(page, 'View: Split Editor Right');
+				await runCommand(page, 'View: Focus Left Editor Group');
+				await runCommand(page, 'View: Reopen Editor With...');
+				await page
+					.locator('.quick-input-list .monaco-list-row', {
+						has: page.getByText('Arbitrary UI', { exact: true })
+					})
+					.first()
+					.click();
+				const table = await webview(page, 'top');
+				await table.locator('.au-table').first().waitFor({ timeout: 20_000 });
+				// The table's webview keeps the keyboard from the command palette: a click into the text.
 				await page.waitForTimeout(1500);
+				const texts = page
+					.locator('.monaco-editor .view-lines')
+					.filter({ visible: true });
+				const boxes = await texts.evaluateAll((els) =>
+					els.map((e) => e.getBoundingClientRect().top)
+				);
+				// Near its start: the lines are wider than the group, and a click in their middle scrolls sideways.
+				await texts
+					.nth(boxes.indexOf(Math.min(...boxes)))
+					.click({ position: { x: 40, y: 8 } });
+				await page.keyboard.press('Control+Home');
+				await page.waitForTimeout(500);
+				const view = await webview(page, 'bottom');
 				const summary = view.getByText(/\d+ changed/).first();
 				const before = await still(page, [
 					{
@@ -164,17 +198,29 @@ export default {
 				await page.keyboard.type('24.61');
 				await page.keyboard.press('Control+Alt+Enter');
 				await page.keyboard.press('Escape');
-				await page.keyboard.press('Home');
+				await page.keyboard.press('Control+Home');
+				await page.waitForTimeout(300);
 				const typed = await still(page);
 				await page.keyboard.press('Control+S');
 				const edited = view.locator('tr', { hasText: '#1201' }).first();
 				await edited.waitFor({ timeout: 10_000 });
+				const editor = await webview(page, 'top');
 				await page.waitForTimeout(800);
 				const after = await still(page, [
 					{
-						target: { locator: edited.locator('td').nth(1) },
+						target: { locator: edited.locator('td', { hasText: '24.61' }) },
 						text: 'saved in the text, compared at once',
-						below: 230
+						box: true
+					},
+					{
+						target: {
+							locator: editor
+								.locator('tr', { hasText: '#1201' })
+								.first()
+								.locator('td', { hasText: '24.61' })
+						},
+						text: 'the table too',
+						box: true
 					}
 				]);
 				return [
