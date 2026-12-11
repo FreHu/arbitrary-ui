@@ -295,6 +295,42 @@ function strayQuote(
 		: undefined;
 }
 
+/** Matches a field written in quotes as CSV writes one: closed where the field ends, quotes inside doubled. */
+const WELL_QUOTED = /^ *"(?:[^"]|"")*"$/;
+
+/**
+ * Reads a row on one line that Papa found a quote out of place in (`"Ultra" 65"`, which Papa reads as
+ * `Ultra" 65`): that field as written, quotes and all, so no character is lost. The row's other
+ * fields stay as Papa read them. Where the line split at the delimiter as written doesn't give Papa's
+ * fields (a quoted field holding the delimiter), every field stays as Papa read it. `start` and `end`
+ * are where the row is in `input`. Returns the cells and where the quote out of place is.
+ */
+function misquotedRow(
+	input: string,
+	start: number,
+	end: number,
+	cells: QuotedRow,
+	delimiter: string
+): { cells: QuotedRow; quote: number } {
+	const line = input.slice(start, end).replace(/\r?\n$/, '');
+	const parts = line.split(delimiter);
+	const bad = parts.findIndex((p) => p.includes('"') && !WELL_QUOTED.test(p));
+	const quote = start + Math.max(0, line.indexOf('"'));
+	if (parts.length !== cells.length || bad < 0) return { cells, quote };
+	const row: QuotedRow = cells.map((c, i) =>
+		parts[i].includes('"') && !WELL_QUOTED.test(parts[i]) ? parts[i] : c
+	);
+	const quoted = cells.quoted?.filter((i) => WELL_QUOTED.test(parts[i]));
+	if (quoted?.length) row.quoted = quoted;
+	return {
+		cells: row,
+		quote:
+			start
+			+ parts.slice(0, bad).join(delimiter).length
+			+ (bad ? delimiter.length : 0)
+	};
+}
+
 /**
  * Tells whether a row may hold a stray quote Papa reports nothing for: one it paired with a quote
  * ending a field further down (`5'3"`), closing a field there. Such a row is narrower than the header
@@ -403,15 +439,21 @@ function walkRows(
 					parser.abort();
 					return;
 				}
-				const mark: QuoteMark | undefined =
-					odd?.code === 'MissingQuotes'
-						? {
-								kind: 'open',
-								quote:
-									openingQuote(input, rowStart, r.data, delimiter) ?? rowStart
-							}
+				// A quote out of place within one line: that field as written, the row named.
+				const misquoted =
+					odd?.code === 'InvalidQuotes'
+					&& !header
+					&& !r.data.some((c) => c.includes('\n'))
+						? misquotedRow(input, rowStart, rowEnd, r.data, delimiter)
 						: undefined;
-				stop = !!visit.row(r.data, rowEnd, mark);
+				let mark: QuoteMark | undefined;
+				if (misquoted) mark = { kind: 'stray', quote: misquoted.quote };
+				else if (odd?.code === 'MissingQuotes')
+					mark = {
+						kind: 'open',
+						quote: openingQuote(input, rowStart, r.data, delimiter) ?? rowStart
+					};
+				stop = !!visit.row(misquoted?.cells ?? r.data, rowEnd, mark);
 				if (stop) parser.abort();
 				rowStart = rowEnd;
 			}

@@ -1075,7 +1075,7 @@
 	"document.noHeadingMatches": "Žádný nadpis neodpovídá",
 	"document.noHeadings": "Dokument nemá žádné nadpisy.",
 	"document.keyRepeated": "V tomto objektu zapsaný {count, plural, one {{n}krát} few {{n}krát} many {{n}krát} other {{n}krát}}; zobrazuje se jen poslední hodnota.",
-	"document.strayQuotes": "{count, plural,\n  one {Uvozovky otevřené v buňce se nikde nezavírají; řádek se zobrazuje tak, jak je zapsaný:}\n  few {Uvozovky otevřené ve {n} buňkách se nikde nezavírají; každý řádek se zobrazuje tak, jak je zapsaný:}\n  many {Uvozovky otevřené v {n} buňky se nikde nezavírají; každý řádek se zobrazuje tak, jak je zapsaný:}\n  other {Uvozovky otevřené v {n} buňkách se nikde nezavírají; každý řádek se zobrazuje tak, jak je zapsaný:}}",
+	"document.strayQuotes": "{count, plural,\n  one {Uvozovky v buňce se nezavírají tam, kde buňka končí; řádek se zobrazuje tak, jak je zapsaný:}\n  few {Uvozovky ve {n} buňkách se nezavírají tam, kde buňka končí; každý řádek se zobrazuje tak, jak je zapsaný:}\n  many {Uvozovky v {n} buňky se nezavírají tam, kde buňka končí; každý řádek se zobrazuje tak, jak je zapsaný:}\n  other {Uvozovky v {n} buňkách se nezavírají tam, kde buňka končí; každý řádek se zobrazuje tak, jak je zapsaný:}}",
 	"document.quoteLine": "řádek {line}",
 	"document.quoteLineTitle": "Ukázat tento řádek v editoru",
 	"document.andMore": "{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}",

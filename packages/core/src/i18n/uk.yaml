@@ -2746,16 +2746,16 @@ document:
   # it: only the last value is shown. {count} is how many times (2 or more), {n} the same number
   # formatted.
   keyRepeated: 'Записано в цьому об’єкті {count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}}; показано лише останнє значення.'
-  # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
-  # the rest of the file would end up in that one cell; instead the row is shown as written and the
-  # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same
-  # number formatted.
+  # Warning above a CSV table: a cell opens a quote (") that doesn't close where the cell ends: never,
+  # or with more text after it ("Ultra" 65"). Without care, the rows after it would end up in that one
+  # cell, or the cell would lose its quotes; instead the row is shown as written. The lines follow it.
+  # {count} is how many such rows, {n} the same number formatted.
   strayQuotes: |-
     {count, plural,
-      one {Лапки, відкриті в клітинці, ніде не закрито; рядок показано так, як його записано:}
-      few {Лапки, відкриті в {n} клітинках, ніде не закрито; кожен рядок показано так, як його записано:}
-      many {Лапки, відкриті в {n} клітинках, ніде не закрито; кожен рядок показано так, як його записано:}
-      other {Лапки, відкриті в {n} клітинки, ніде не закрито; кожен рядок показано так, як його записано:}}
+      one {Лапки в клітинці не закрито там, де клітинка закінчується; рядок показано так, як його записано:}
+      few {Лапки в {n} клітинках не закрито там, де клітинка закінчується; кожен рядок показано так, як його записано:}
+      many {Лапки в {n} клітинках не закрито там, де клітинка закінчується; кожен рядок показано так, як його записано:}
+      other {Лапки в {n} клітинки не закрито там, де клітинка закінчується; кожен рядок показано так, як його записано:}}
   # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
   quoteLine: 'рядок {line}'
   # Tooltip on such a line where the editor can show it.

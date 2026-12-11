@@ -1108,7 +1108,7 @@
 	"document.noHeadingMatches": "No heading matches",
 	"document.noHeadings": "This document has no headings.",
 	"document.keyRepeated": "Written {count, plural, one {{n} time} other {{n} times}} in this object; only the last value is shown.",
-	"document.strayQuotes": "{count, plural,\n  one {A quote opened in a cell is never closed; its row is shown as written:}\n  other {{n} quotes opened in cells are never closed; each row is shown as written:}}",
+	"document.strayQuotes": "{count, plural,\n  one {A quote in a cell doesn't close where the cell ends; its row is shown as written:}\n  other {{n} quotes in cells don't close where their cell ends; each row is shown as written:}}",
 	"document.quoteLine": "line {line}",
 	"document.quoteLineTitle": "Show this line in the editor",
 	"document.andMore": "{count, plural, one {…and {n} more} other {…and {n} more}}",

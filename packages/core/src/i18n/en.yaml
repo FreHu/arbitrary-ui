@@ -2776,14 +2776,14 @@ document:
   # it: only the last value is shown. {count} is how many times (2 or more), {n} the same number
   # formatted.
   keyRepeated: 'Written {count, plural, one {{n} time} other {{n} times}} in this object; only the last value is shown.'
-  # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
-  # the rest of the file would end up in that one cell; instead the row is shown as written and the
-  # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same
-  # number formatted.
+  # Warning above a CSV table: a cell opens a quote (") that doesn't close where the cell ends: never,
+  # or with more text after it ("Ultra" 65"). Without care, the rows after it would end up in that one
+  # cell, or the cell would lose its quotes; instead the row is shown as written. The lines follow it.
+  # {count} is how many such rows, {n} the same number formatted.
   strayQuotes: |-
     {count, plural,
-      one {A quote opened in a cell is never closed; its row is shown as written:}
-      other {{n} quotes opened in cells are never closed; each row is shown as written:}}
+      one {A quote in a cell doesn't close where the cell ends; its row is shown as written:}
+      other {{n} quotes in cells don't close where their cell ends; each row is shown as written:}}
   # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
   quoteLine: 'line {line}'
   # Tooltip on such a line where the editor can show it.

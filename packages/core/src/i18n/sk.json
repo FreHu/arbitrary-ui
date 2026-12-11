@@ -1075,7 +1075,7 @@
 	"document.noHeadingMatches": "Žiadny nadpis nezodpovedá",
 	"document.noHeadings": "Dokument nemá žiadne nadpisy.",
 	"document.keyRepeated": "V tomto objekte zapísaný {count, plural, one {{n}-krát} few {{n}-krát} many {{n}-krát} other {{n}-krát}}; zobrazuje sa len posledná hodnota.",
-	"document.strayQuotes": "{count, plural,\n  one {Úvodzovky otvorené v bunke sa nikde nezatvárajú; riadok sa zobrazuje tak, ako je zapísaný:}\n  few {Úvodzovky otvorené v {n} bunkách sa nikde nezatvárajú; každý riadok sa zobrazuje tak, ako je zapísaný:}\n  many {Úvodzovky otvorené v {n} bunky sa nikde nezatvárajú; každý riadok sa zobrazuje tak, ako je zapísaný:}\n  other {Úvodzovky otvorené v {n} bunkách sa nikde nezatvárajú; každý riadok sa zobrazuje tak, ako je zapísaný:}}",
+	"document.strayQuotes": "{count, plural,\n  one {Úvodzovky v bunke sa nezatvárajú tam, kde bunka končí; riadok sa zobrazuje tak, ako je zapísaný:}\n  few {Úvodzovky v {n} bunkách sa nezatvárajú tam, kde bunka končí; každý riadok sa zobrazuje tak, ako je zapísaný:}\n  many {Úvodzovky v {n} bunky sa nezatvárajú tam, kde bunka končí; každý riadok sa zobrazuje tak, ako je zapísaný:}\n  other {Úvodzovky v {n} bunkách sa nezatvárajú tam, kde bunka končí; každý riadok sa zobrazuje tak, ako je zapísaný:}}",
 	"document.quoteLine": "riadok {line}",
 	"document.quoteLineTitle": "Ukázať tento riadok v editore",
 	"document.andMore": "{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}",

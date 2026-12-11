@@ -189,6 +189,26 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		]);
 	});
 
+	it('a quote out of place within one line: that field as written, the row named', () => {
+		const text =
+			'item,size,price\nTV,55",499\nTV,"Ultra" 65",899\n"Poster, big",24" x 36",15\n';
+		expect(opened(text)?.map((r) => r.size)).toEqual([
+			'55"',
+			'"Ultra" 65"',
+			'24" x 36"'
+		]);
+		expect(parseDelimited(text).problems?.strayQuotes).toEqual([
+			{ row: 1, line: 3 }
+		]);
+	});
+
+	it('a quote out of place in a row whose quoted field holds the delimiter still names the row', () => {
+		const text = 'item,size,price\n"TV, big","Ultra" 65",899\n';
+		expect(parseDelimited(text).problems?.strayQuotes).toEqual([
+			{ row: 0, line: 2 }
+		]);
+	});
+
 	it('a row narrower than the header with a quoted line break that is no stray quote stays one cell', () => {
 		const text = 'id,note,amount\n1,"first line\nsecond line"\n2,plain,3\n';
 		const read = parseDelimited(text);
