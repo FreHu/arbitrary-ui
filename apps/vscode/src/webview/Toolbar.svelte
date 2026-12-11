@@ -5,7 +5,7 @@
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import ViewMenu from '@arbitrary-ui/viewer/render/ViewMenu.svelte';
-	import type { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte';
+	import type { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte.ts';
 	import {
 		VIEW_KEY,
 		type DocumentView

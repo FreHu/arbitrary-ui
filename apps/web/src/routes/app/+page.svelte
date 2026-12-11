@@ -30,7 +30,7 @@
 	import {
 		fillViewStatus,
 		ViewStatus
-	} from '@arbitrary-ui/viewer/document/view-status.svelte';
+	} from '@arbitrary-ui/viewer/document/view-status.svelte.ts';
 	import PageSwitch from './PageSwitch.svelte';
 	import PanelRail from './PanelRail.svelte';
 	import PanelStrip from './PanelStrip.svelte';
@@ -1348,7 +1348,7 @@
 		}
 	});
 	/** Lists the aui files the shown document's options come from; none for an example. */
-	const auiFilesShown = $derived(
+	const auiFilesShown = $derived.by(() =>
 		shown.exampleId ? undefined : auiFilesUsed(fromSidecars.sources)
 	);
 	/** Holds what the header's Save view button shows, in place of the strips above the preview. */

@@ -8,7 +8,7 @@ import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import { flushSync, mount } from 'svelte';
 import type { Kept } from './kept';
 import Toolbar from './Toolbar.svelte';
-import { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte';
+import { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte.ts';
 
 /** Holds what the toolbar keeps for the documents to come. */
 export interface MountedToolbar {
