@@ -1,67 +1,104 @@
 # Arbitrary UI
 
-Arbitrary UI shows a readable page beside the text of a data file. You get tables you can sort, filter and group, formatted values, charts and comparisons. It reads JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs and markdown. And all of that inside markdown too!
+Arbitrary UI shows a readable page beside the text of a data file: tables you can sort, filter and group, formatted values, charts and comparisons. It reads JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs and markdown, and the data blocks inside markdown too.
 
 Nothing you open leaves your machine. External links in the data load only when you agree, or when you turn on `arbitraryUi.loadWebMedia`.
+
+A CSV export changed since its last commit, compared in Source Control, while you keep editing the text beside it:
+
+![Source Control's diff of orders.csv opens as one table of the changed orders, old values struck through; a total edited and saved in the text beside it shows up as changed at once](media/edit-beside-diff.gif)
+
+[See a file as a page](#see-a-file-as-a-page) · [Text and page in step](#the-text-and-the-page-follow-each-other) · [Compare versions and files](#compare-versions-and-files) · [Edit values](#edit-values-in-place) · [Keep the view](#keep-the-view-you-made) · [Files beside the data](#files-beside-the-data) · [Settings](#settings) · [License](#license)
+
+## See a file as a page
+
+**Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview.
+
+- Find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
+- From the keyboard: **Ctrl+K A** in the file's editor (**⌘K A** on a Mac). Focus stays in the editor; **Ctrl+K Ctrl+→** goes into the preview, and back to where you were in it.
+- **The preview follows what you type** in the file's editor, saved or not.
+- Rename the file, or a folder holding it, in VS Code and the preview follows it.
+- **?** in the preview lists its keys: tables, charts and menus.
 
 A JSON file opened beside its text:
 
 ![The editor title's button opens a preview that shows the orders as a table](media/open-preview.gif)
 
-## Use
+**Open With… → Arbitrary UI** opens a file in a tab of its own:
 
-- **Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview.
-  - Find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
-  - From the keyboard: **Ctrl+K A** in the file's editor (**⌘K A** on a Mac). Focus stays in the editor; **Ctrl+K Ctrl+→** goes into the preview, and back to where you were in it.
-  - Rename the file, or a folder holding it, in VS Code and the preview follows it.
-- **The preview follows what you type** in the file's editor, saved or not.
-- **Edit values**, the pencil on the preview's top line, lets you change a table's cells in place, in a CSV, TSV, JSON or markdown file.
-  - Each change is written into the file and saved at once. Ctrl+Z in the preview takes the last one back.
-  - A CSV file's or a markdown table's items and columns can be added, deleted and renamed too: **Add item** under the table, the rest in the right-click menus.
-  - A file with unsaved changes in its editor takes the change among them, unsaved: save it as you would.
-- **A new file you haven't saved** (Ctrl+N) shows as you type.
-  - Its language mode says how it reads. Pick YAML or Markdown with **Change Language Mode**.
-  - As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log.
-  - **Save view** on it asks where to save the file first, then writes the view beside it.
-- **The editor and the preview follow each other.**
-  - The value under the cursor scrolls into view in the preview.
-  - **Alt+click** a value in the preview to select it in the editor, or press **Alt+Enter** on it from the keyboard.
-  - An image, sound, workbook or Parquet file has no text to select in. There the value is shown in the preview instead, and on an animation's frame, the frame.
-- **?** in the preview lists its keys: tables, charts and menus.
-- **The preview's top line** holds the document's search (also Ctrl+F), **Show as** and the display settings. A markdown file's holds the display settings, the search and the button that shows its outline, and stays at the top as you scroll, however wide the pane.
-- **Show as** shows the document in one of three ways. The next preview opens the way you last picked.
-  - as the preview
-  - as an outline of its keys and values, which also follows the cursor and takes Alt+click
-  - as its structure: an overview of its kinds of objects, or the objects one by one
-- **Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first.
-  - **Open Folder in Arbitrary UI** opens a folder's files together. Data files compare, and images show as a gallery.
-  - **The rules** say how the files compare, such as fields to leave out, lists in any order, or a tolerance for numbers. They sit in an `.aui.json` among the files that belongs to none of them by name.
-  - Without one, **Save view** asks which aui file in their folder keeps the rules, or makes a new one. It remembers the choice for those files. One file can keep the rules of many comparisons.
-  - On two markdown files, it opens VS Code's own diff of their text.
-- **Save view** writes the layout of the preview into the aui file, such as a column you grouped, hid or made a chart from.
-  - An option a `files` entry of the folder's `aui.json` set goes back into that entry.
-  - The aui file is a separate file beside yours: `orders.aui.json` beside `orders.json`. Arbitrary UI never changes your original file.
-  - The aui file is created if there is none, and Undo takes the edit back.
-  - When the aui file or schema beside your data has a mistake, the warning's **Open** button opens it where it stops reading as JSON.
-- **Open With… → Arbitrary UI** opens a file in a tab of its own:
-  - A markdown file opens as its page, listed beside VS Code's Markdown Preview.
-  - A CSV or TSV file opens as its table, where **Edit values** changes its cells in place.
-  - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
+- A CSV or TSV file opens as its table, where **Edit values** changes its cells in place.
+- A markdown file opens as its page, listed beside VS Code's Markdown Preview.
+- A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
 
-  VS Code keeps its own editor as the default. The first time, it asks whether to open every file of that kind this way.
+VS Code keeps its own editor as the default. The first time, Arbitrary UI asks whether to open every file of that kind this way.
 
-- **Compare Selected** on two images, or a changed image in Source Control, opens one over the other with a handle to drag across, and their details compared below. VS Code's own diff would show them as two separate previews.
-- **A diff of two CSV or TSV files opened with Arbitrary UI** becomes one comparison in the same place: the items matched, the changed cells marked. That goes for **Compare Selected** and for a changed file in Source Control, where the picker on the diff's tab offers Arbitrary UI.
+**A new file you haven't saved** (Ctrl+N) shows as you type.
 
-- Sounds and images that the data names in its workspace folder play and show in the preview, for example `clips/intro.mp3` or `../assets/logo.png`.
+- Its language mode says how it reads. Pick YAML or Markdown with **Change Language Mode**.
+- As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log.
 
-The editor and the preview point at each other:
+Sounds and images that the data names in its workspace folder play and show in the preview, for example `clips/intro.mp3` or `../assets/logo.png`.
+
+## The text and the page follow each other
+
+- The value under the cursor scrolls into view in the preview.
+- **Alt+click** a value in the preview to select it in the editor, or press **Alt+Enter** on it from the keyboard.
+- An image, sound, workbook or Parquet file has no text to select in. There the value is shown in the preview instead, and on an animation's frame, the frame.
+
+A click in the editor flashes the row in the preview; an Alt+click in the preview selects the value in the editor:
 
 ![A click in the editor flashes the row in the preview; an Alt+click in the preview selects the value in the editor](media/follow-cursor.gif)
+
+## Compare versions and files
+
+**A changed CSV or TSV file in Source Control** can open as one comparison: the items matched, the changed cells marked, the old value struck through.
+
+- The first time VS Code shows such a diff as text, Arbitrary UI asks whether to show these changes as a table from now on. **Always** writes `workbench.diffEditorAssociations` and opens the diff again.
+- The comparison updates when you save the file.
+- **Swap** turns the sides around.
+- **Compare Selected** on two CSV files is a diff too: the same question, the same comparison.
+
+**Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first.
+
+- **Open Folder in Arbitrary UI** opens a folder's files together. Data files compare, and images show as a gallery.
+- On two markdown files, it opens VS Code's own diff of their text.
+
+**The rules** say how the files compare, such as fields to leave out, lists in any order, or a tolerance for numbers.
+
+- They sit in an `.aui.json` among the files that belongs to none of them by name.
+- Without one, **Save view** asks which aui file in their folder keeps the rules, or makes a new one. It remembers the choice for those files. One file can keep the rules of many comparisons.
+
+**Compare Selected** on two images, or a changed image in Source Control, opens one over the other with a handle to drag across, and their details compared below.
 
 A folder of settings files, compared:
 
 ![Three appsettings files side by side, one column per file, with the keys a file doesn't set marked](media/compare-folder.png)
+
+## Edit values in place
+
+**Edit values**, the pencil on the preview's top line, changes a table's cells in place, in a CSV, TSV, JSON or markdown file.
+
+- Each change is written into the file and saved at once. Ctrl+Z in the preview takes the last one back.
+- A CSV file's or a markdown table's items and columns can be added, deleted and renamed too: **Add item** under the table, the rest in the right-click menus.
+- A file with unsaved changes in its editor takes the change among them, unsaved: save it as you would.
+
+## Keep the view you made
+
+**The preview's top line** holds the document's search (also Ctrl+F), **Show as** and the display settings. A markdown file's holds the display settings, the search and the button that shows its outline, and stays at the top as you scroll, however wide the pane.
+
+**Show as** shows the document in one of three ways. The next preview opens the way you last picked.
+
+- as the preview
+- as an outline of its keys and values, which also follows the cursor and takes Alt+click
+- as its structure: an overview of its kinds of objects, or the objects one by one
+
+**Save view** writes the layout of the preview into the aui file, such as a column you grouped, hid or made a chart from.
+
+- The aui file is a separate file beside yours: `orders.aui.json` beside `orders.json`. Arbitrary UI never changes your original file this way.
+- The aui file is created if there is none, and Undo takes the edit back.
+- An option a `files` entry of the folder's `aui.json` set goes back into that entry.
+- On a new file you haven't saved, it asks where to save the file first, then writes the view beside it.
+- When the aui file or schema beside your data has a mistake, the warning's **Open** button opens it where it stops reading as JSON.
 
 ## Files beside the data
 
