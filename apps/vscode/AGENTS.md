@@ -18,7 +18,7 @@ VS Code extension (`frehu.arbitrary-ui`; workspace package is `arbitrary-ui-vsco
 
 - No browser vitest specs here (webview rendering is covered by `packages/viewer`); `host-bundle.spec.ts` runs Vite and is the slowest Node spec.
 - **Real VS Code UI tests** (`ui-tests/*.uitest.ts`, `node:test` + Playwright, `--test-concurrency=1`):
-  - Single test after `npm run build:vscode` (from `apps/vscode`): `npm run test:ui:run -- --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"` (flags must precede file globs; use `test:ui:run`, not bare `node --test`, so `.vscode-test/ui-test-timings.jsonl` is recorded).
+  - Single test after `npm run build:vscode` (from `apps/vscode`): `npm run test:ui:run -- --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"` (flags must precede file globs; npm on Windows splits the pattern at spaces, so write each space as `.`: `--test-name-pattern="Save.view.on.a.new"`; use `test:ui:run`, not bare `node --test`, so `.vscode-test/ui-test-timings.jsonl` is recorded).
   - `session(name, opts)` shares one VS Code window per file (resets editors/notifications between tests, but files/settings/kept view state carry over — give new tests unique filenames). Use `withVSCode` for isolated profile settings or display language.
   - `web-media.uitest.ts` requires network access.
   - `ui-tests/markdown-links-walkthrough.ts` is a manual walkthrough script, not a test.
