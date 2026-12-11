@@ -118,8 +118,8 @@ export interface ColumnModelHost {
 	/** Gives header names to synthetic columns, e.g. a grouped view's counts. */
 	labels: () => Record<string, string> | undefined;
 	settings: RenderSettings;
-	/** Holds the reader's choices: the document's, or the table's own where it is shown outside one (a spec). */
-	choices: ViewChoices;
+	/** Gives the reader's choices: the document's shown now, or the table's own where it is shown outside one (a spec). */
+	choices: () => ViewChoices;
 	/**
 	 * Names the table's scope where its options aren't the document's to write (a grouped table, a
 	 * comparison): what the reader chooses in it is kept apart and never saved (see ViewChoices).
@@ -137,8 +137,10 @@ export interface ColumnModelHost {
  */
 export class ColumnModel {
 	#host: ColumnModelHost;
-	/** Holds the reader's choices (see ColumnModelHost.choices). */
-	readonly #choices: ViewChoices;
+	/** Gives the reader's choices, read each time: the host may show another document's (see ColumnModelHost.choices). */
+	get #choices(): ViewChoices {
+		return this.#host.choices();
+	}
 	/**
 	 * Holds the data's own columns hidden to start with (hiddenAtStart); added ones (conversions,
 	 * addedColumns) aren't in the rows yet.
@@ -147,7 +149,6 @@ export class ColumnModel {
 
 	constructor(host: ColumnModelHost) {
 		this.#host = host;
-		this.#choices = host.choices;
 		this.#atStart = untrack(() =>
 			hiddenAtStart(
 				firstSample(host.rows()),

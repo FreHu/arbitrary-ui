@@ -60,6 +60,14 @@ describe('the reader’s choices', () => {
 		await expect.poll(() => sortOf('City')).toBeNull();
 	});
 
+	it('of a table go to the document shown, when another of the same shape replaces it', async () => {
+		const props = await showSortedByCity();
+		props.doc = doc(MORE, { name: 'more-orders.json' });
+		await expect.poll(() => sortOf('City')).toBeNull();
+		await userEvent.click(heading('City').querySelector('button')!);
+		await expect.poll(() => sortOf('City')).toBe('ascending');
+	});
+
 	it('once saved are the aui file’s: an edit of it afterwards takes effect at once', async () => {
 		const props = await showSortedByCity();
 		// Save view wrote the sort into the aui file, which the host hands back.

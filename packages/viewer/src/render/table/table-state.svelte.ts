@@ -45,8 +45,16 @@ export interface TableInput {
 
 /** Holds a table's state: its options as shown, its columns and the rows it shows, with their totals. */
 export class TableState {
-	/** Holds the reader's choices: the document's, or this table's own where it is shown outside one. */
-	readonly choices: ViewChoices;
+	/** Holds this table's own choices, for a table shown outside a document. */
+	readonly #own = new ViewChoices();
+	/**
+	 * Gives the reader's choices: those of the document shown now, or this table's own where it is shown
+	 * outside one. Read each time: a host that shows another document keeps the table and hands it the
+	 * new document's choices.
+	 */
+	get choices(): ViewChoices {
+		return this.#input.settings.choices ?? this.#own;
+	}
 	readonly scope: string | undefined;
 	readonly #input: TableInput;
 
@@ -96,7 +104,6 @@ export class TableState {
 	constructor(input: TableInput) {
 		this.#input = input;
 		const s = input.settings;
-		this.choices = s.choices ?? new ViewChoices();
 		this.scope = input.scope;
 		const pivot = input.pivot ?? (() => false);
 		this.columns = new ColumnModel({
@@ -108,7 +115,7 @@ export class TableState {
 			pivot,
 			labels: input.labels ?? (() => undefined),
 			settings: s,
-			choices: this.choices,
+			choices: () => this.choices,
 			scope: input.scope,
 			comparison: input.comparison
 		});

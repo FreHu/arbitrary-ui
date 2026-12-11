@@ -36,12 +36,15 @@ export interface ComparisonHost {
  */
 export class ComparisonRules {
 	#o: ComparisonHost;
-	/** Holds the reader's choices: the document's, or the comparison's own where it shows outside one. */
-	readonly #choices: ViewChoices;
+	/** Holds the comparison's own choices, for one shown outside a document. */
+	readonly #own = new ViewChoices();
+	/** Gives the reader's choices: those of the document shown now, or the comparison's own where it shows outside one. */
+	get #choices(): ViewChoices {
+		return this.#o.settings.choices ?? this.#own;
+	}
 
 	constructor(o: ComparisonHost) {
 		this.#o = o;
-		this.#choices = o.settings.choices ?? new ViewChoices();
 	}
 
 	/** Holds the rules on the comparison itself, as the options shown say. */
