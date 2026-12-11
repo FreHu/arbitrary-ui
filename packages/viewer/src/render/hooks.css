@@ -167,6 +167,12 @@
 		text-align: right;
 		white-space: nowrap;
 	}
+	/* A number column's cells and total end where its heading does, short of the heading's menu
+	   (.au-th-menu): the button, its gap and the edge's 0.125rem. */
+	.au-td-num,
+	.au-tf-num {
+		padding-inline-end: calc(24px + 0.25rem);
+	}
 	.au-td-line {
 		white-space: nowrap;
 	}
@@ -225,62 +231,64 @@
 		align-items: baseline;
 		gap: 0.25rem;
 	}
-	/* An unsorted column's arrows: hidden, their room kept so the heading doesn't move, until the
-	   heading is hovered or its sort button has focus. The sorted column's arrow always shows. */
-	.au-th-sort-icon {
-		color: var(--color-faint);
-		opacity: 0;
-	}
-	.au-th-sort:focus-visible .au-th-sort-icon {
-		opacity: 1;
-	}
+	/* A sorted column shows its arrow; an unsorted one shows none, hovered or not. */
 	@media (hover: hover) {
 		.au-th-sort:hover {
 			color: var(--color-ink);
 		}
-		.au-th-sort:hover .au-th-sort-icon {
-			color: var(--color-muted);
-		}
-		.au-th:hover .au-th-filter,
-		.au-th:hover .au-th-sort-icon {
-			opacity: 1;
-		}
 	}
-	/* The funnel: faint until its heading is hovered or it has focus, accented while it filters. */
-	/* Moved onto the heading's capitals as a .line-icon is, the button with its funnel (0.875em), so
-	   the funnel stays inside what it's pressed by. */
-	/* The button is 24px square, as WCAG 2.5.8 asks of a target this close to the sort button: the
-	   room beyond the funnel reaches into the heading's own padding (0.75rem across, 0.5rem down),
-	   and margins as large take it back, so the heading lays out as for the funnel alone. */
+	/* The column's menu: its slot ends the heading's line, at its end whatever the heading's
+	   alignment, its button reaching into the heading's padding to 0.125rem from the edge. The slot
+	   keeps the button's room, so the button covers no name and a click on a name always sorts. A
+	   number column's cells keep the same room at their end (.au-td-num), so its heading still ends
+	   where its numbers do. Shown while the heading is hovered or the button focused, always while
+	   the column filters, and always where nothing hovers (a touch screen). */
+	.au-th-menu {
+		display: inline-flex;
+		flex: none;
+		width: calc(24px + 0.125rem);
+		justify-content: flex-end;
+		align-items: baseline;
+		margin-inline-start: auto;
+		margin-inline-end: calc(-0.75rem + 0.125rem);
+	}
+	.au-th-num .au-th-menu {
+		margin-inline-start: 0;
+	}
+	.au-th-num .heading {
+		justify-content: flex-end;
+	}
+	/* The button is 24px square, as WCAG 2.5.8 asks; on the heading's capitals as a .line-icon is,
+	   the room past its icon (0.875em) taken back by margins so the line lays out as for the icon. */
 	.au-th-filter {
 		--au-th-filter-room: max(0px, 24px - 0.875em);
 		position: relative;
 		top: calc(0.4375em - 0.5cap);
 		display: inline-flex;
-		margin-inline-start: 0.25rem;
-		padding-block: calc(var(--au-th-filter-room) / 2);
+		flex: none;
+		padding: calc(var(--au-th-filter-room) / 2);
 		margin-block: calc(var(--au-th-filter-room) / -2);
-		padding-inline-end: var(--au-th-filter-room);
-		margin-inline-end: calc(-1 * var(--au-th-filter-room));
-		color: var(--color-faint);
+		border-radius: var(--radius-sm, 4px);
+		background-color: var(--color-subtle);
+		color: var(--color-muted);
 		opacity: 0;
 		@media (hover: hover) {
 			&:hover {
-				color: var(--color-ink-soft);
+				color: var(--color-ink);
+				background-color: var(--color-tint);
 			}
 		}
 		&:focus-visible {
 			opacity: 1;
 		}
+		@media (hover: none) {
+			opacity: 1;
+		}
 	}
-	/* A number column's heading is right-aligned over its numbers: its funnel goes first, so
-	   the heading ends where they do rather than at a hidden button. */
-	.au-th-num .au-th-filter {
-		order: -9999;
-		padding-inline-end: 0;
-		margin-inline-end: 0.25rem;
-		padding-inline-start: var(--au-th-filter-room);
-		margin-inline-start: calc(-1 * var(--au-th-filter-room));
+	@media (hover: hover) {
+		.au-th:hover .au-th-filter {
+			opacity: 1;
+		}
 	}
 	.au-th-filter.au-th-filter-on {
 		color: var(--color-accent);
@@ -1440,9 +1448,8 @@
 		figure {
 			break-inside: avoid;
 		}
-		/* An unsorted column's arrows say it can be sorted: nothing paper can do. */
-		.au-resize,
-		.au-th-sort-icon {
+		/* A heading's grip sizes the column: nothing paper can do. */
+		.au-resize {
 			display: none;
 		}
 	}

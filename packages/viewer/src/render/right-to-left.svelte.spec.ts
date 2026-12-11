@@ -88,7 +88,7 @@ describe('text written right to left', () => {
 		expect(getComputedStyle(heading).direction).toBe('rtl');
 	});
 
-	it('puts a heading’s funnel after its sort arrows, as its text runs: in an Arabic one on their left, as far from them as in a Latin one, its button clear of them', async () => {
+	it('puts a heading’s menu in the corner its text ends at: a Latin one’s right, an Arabic one’s left, a number column’s right too', async () => {
 		await show([
 			{ الحالة: 'مدفوع', status: 'paid', id: 1 },
 			{ الحالة: 'معلق', status: 'pending', id: 2 }
@@ -97,22 +97,17 @@ describe('text written right to left', () => {
 			const th = [...document.querySelectorAll('.au-th')].find((h) =>
 				h.textContent.includes(name)
 			)!;
-			const box = (selector: string) =>
-				th.querySelector(selector)!.getBoundingClientRect();
 			return {
-				arrows: box('.au-th-sort-icon'),
-				funnel: box('.au-th-filter svg'),
-				button: box('.au-th-filter')
+				heading: th.getBoundingClientRect(),
+				button: th.querySelector('.au-th-filter')!.getBoundingClientRect()
 			};
 		};
 		const latin = parts('Status');
-		const latinGap = latin.funnel.left - latin.arrows.right;
-		expect(latinGap).toBeGreaterThan(0);
-		expect(latin.button.left).toBeGreaterThanOrEqual(latin.arrows.right);
+		expect(latin.heading.right - latin.button.right).toBeLessThan(4);
 		const arabic = parts('الحالة');
-		expect(arabic.arrows.left - arabic.funnel.right).toBeCloseTo(latinGap, 0);
-		// The button's room reaches into the heading's padding, not over the arrows a click sorts by.
-		expect(arabic.button.right).toBeLessThanOrEqual(arabic.arrows.left);
+		expect(arabic.button.left - arabic.heading.left).toBeLessThan(4);
+		const number = parts('ID');
+		expect(number.heading.right - number.button.right).toBeLessThan(4);
 	});
 
 	it('reads in markdown, a paragraph and a table cell each by its own first letter', async () => {

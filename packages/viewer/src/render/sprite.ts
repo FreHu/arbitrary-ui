@@ -1,4 +1,4 @@
-// Defines the icons a table repeats in every row or column (a boolean's mark, each heading's sort and filter,
+// Defines the icons a table repeats in every row or column (a boolean's mark, each heading's sort and menu,
 // the kind before each field's label) once per page in IconSprite, drawn by SpriteIcon
 // with <use>, instead of a copy of the same paths in each cell. A 25-row page carried 13 KB of them.
 import IconAtSign from '~icons/lucide/at-sign';
@@ -13,6 +13,7 @@ import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
 import IconCode from '~icons/lucide/code';
 import IconFileBraces from '~icons/lucide/file-braces';
 import IconFingerprint from '~icons/lucide/fingerprint-pattern';
+import IconEllipsisVertical from '~icons/lucide/ellipsis-vertical';
 import IconFunnel from '~icons/lucide/funnel';
 import IconImage from '~icons/lucide/image';
 import IconLink from '~icons/lucide/link';
@@ -31,6 +32,7 @@ export const SPRITE = {
 	x: IconX,
 	'chevrons-up-down': IconChevronsUpDown,
 	funnel: IconFunnel,
+	'ellipsis-vertical': IconEllipsisVertical,
 	'chevron-right': IconChevronRight,
 	'kind-text': IconText,
 	'kind-markdown': IconLetterText,

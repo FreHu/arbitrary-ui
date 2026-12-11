@@ -224,32 +224,33 @@
 							/>
 						</span>
 					{/if}
-				{:else}
-					<!-- Unsorted: both arrows, shown while the heading is hovered or focused. -->
-					<SpriteIcon
-						name="chevrons-up-down"
-						class="au-th-sort-icon line-icon"
-					/>
 				{/if}
 			</button>
 		{/if}
-		<!-- A funnel: faint until the header is hovered, blue while it filters. -->
-		<button
-			class="au-th-filter"
-			class:au-th-filter-on={filters.shown.has(c)}
-			use:tooltip={filters.shown.has(c)
-				? t('table.filteredBy', {
-						filter: filters.describe(c, filters.shown.get(c)!)
-					})
-				: t('filter.title', { column: cm.headers[i] })}
-			aria-label={t('filter.title', { column: cm.headers[i] })}
-			onclick={(e) => onfilter(e, c)}
+		<!-- The column's menu, at the heading's end whatever its alignment: ⋮ while the heading is
+		     hovered or focused, a funnel that stays while the column filters. Its slot takes no room
+		     until then: the button lies over the heading's end. -->
+		<span
+			class="au-th-menu"
+			class:au-th-menu-on={filters.shown.has(c)}
 		>
-			<SpriteIcon
-				name="funnel"
-				class="funnel"
-			/>
-		</button>
+			<button
+				class="au-th-filter"
+				class:au-th-filter-on={filters.shown.has(c)}
+				use:tooltip={filters.shown.has(c)
+					? t('table.filteredBy', {
+							filter: filters.describe(c, filters.shown.get(c)!)
+						})
+					: t('filter.title', { column: cm.headers[i] })}
+				aria-label={t('filter.title', { column: cm.headers[i] })}
+				onclick={(e) => onfilter(e, c)}
+			>
+				<SpriteIcon
+					name={filters.shown.has(c) ? 'funnel' : 'ellipsis-vertical'}
+					class="funnel"
+				/>
+			</button>
+		</span>
 	</span>
 	<!-- Amounts in several currencies get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
 	{#if distributions && !rv.mixedMoney(c)}
@@ -280,8 +281,9 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* As wide as the heading, so the menu's slot can sit at its end. */
 		.heading {
-			display: inline-flex;
+			display: flex;
 			align-items: baseline;
 		}
 		.head-cell :global(.derived) {

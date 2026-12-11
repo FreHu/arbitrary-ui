@@ -53,6 +53,7 @@
 		class="au-tf total {pa.class}"
 		style={pa.style}
 		class:right={alignRight(i, t)}
+		class:au-tf-num={numeric[i]}
 		use:tooltip={t && totalTitle(t, aggLabel(t.fn, c), count)}
 	>
 		{#if t}

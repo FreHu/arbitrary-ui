@@ -99,7 +99,7 @@ describe('scrolling sideways', () => {
 	 * Shows a table wide enough to draw a window of its columns, every column alike: a cell reused for
 	 * another column then keeps its kind of view, and only its value changes.
 	 */
-	const COLUMNS = 40;
+	const COLUMNS = 80;
 	function showWide(
 		value: (r: number, c: number) => unknown,
 		fieldOptions: object
