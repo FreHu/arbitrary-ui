@@ -94,6 +94,16 @@ A folder of settings files, compared:
 - as an outline of its keys and values, which also follows the cursor and takes Alt+click
 - as its structure: an overview of its kinds of objects, or the objects one by one
 
+**Formulas**, in a table's toolbar, adds a column worked out from the others, such as `amount / items`.
+
+- It suggests the table's fields and functions as you type, and the column follows at once.
+- Money keeps each item's currency.
+- Save view keeps the formula in the aui file.
+
+A column worked out by a formula:
+
+![The Formulas button opens a row under the column names: "Per item = amount / items" is typed with the fields suggested, and the new column shows each order's amount per item in its own currency](media/formulas.gif)
+
 **Save view**, the save icon on the preview's top line, writes the layout of the preview into the aui file, such as a column you grouped, hid or made a chart from.
 
 - While a change isn't saved, the icon is amber and filled. The arrow beside it holds Save view, Always save and Discard changes, and lists the aui files the options come from: click one to open it.
