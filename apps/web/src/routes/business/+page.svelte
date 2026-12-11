@@ -27,7 +27,7 @@
 		},
 		{
 			title: 'Licensing without the hassle',
-			text: 'Using it is free, at any size. When you build on it, there are no seats to count, no user list to keep, no audit of who opened what.'
+			text: 'The web app, the extensions and the command line are free at any size. When you build on it, there are no seats to count, no user list to keep, no audit of who opened what.'
 		}
 	];
 
@@ -266,8 +266,9 @@
 		>
 			<h2 class="site-heading">Licensing</h2>
 			<p class="site-lead">
-				Everything ships to everyone: no paid features, no gutted free version.
-				Using it at work is free. What a company pays for is building on it.
+				The builds below are free for everyone, at work too, and each is the
+				whole viewer: no paid features, no gutted free version. What a company
+				pays for is building on it.
 			</p>
 
 			<div class="site-plans">

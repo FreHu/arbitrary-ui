@@ -454,10 +454,12 @@
 			class="site-band"
 		>
 			<div class="site-section">
-				<h2 class="site-heading">Free to use. For everyone, at work too.</h2>
+				<h2 class="site-heading">
+					Free in your browser, your editor and the terminal. At work too.
+				</h2>
 				<p class="site-lead">
-					Everything ships. There are no paid features and no gutted free
-					version: what you get for free is the whole thing.
+					Each of these is the whole viewer. There are no paid features and no
+					gutted free version.
 				</p>
 				<div class="site-plans">
 					<article class="site-card">

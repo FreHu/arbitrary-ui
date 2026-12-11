@@ -371,7 +371,7 @@ The repository is private for now.
 
 ## License
 
-Arbitrary UI is source-available. Using the official builds is free for everyone, companies included. A company that builds on the code, hosting its own copy or building the viewer into its own tools, pays.
+Arbitrary UI is source-available. Using the builds LICENSE.md lists is free for everyone, companies included. A company that builds on the code, hosting its own copy or building the viewer into its own tools, pays.
 
 - The license texts are in [LICENSE.md](../LICENSE.md).
 - [The licensing page](https://ui.arbitrary.one/business#licensing) says who needs what, and what a commercial license covers. The license itself is Common Paper's standard [Software License Agreement](https://commonpaper.com/standards/software-license-agreement/), with what a company buys on its cover page.
