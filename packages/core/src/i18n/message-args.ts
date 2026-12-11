@@ -1113,6 +1113,7 @@ export interface MessageArgs {
 	'table.editFormat': never;
 	'table.editPlace': never;
 	'table.editSeveral': never;
+	'table.editYourWay': never;
 	'table.emptyCount': never;
 	'table.expandAllTitle': never;
 	'table.fieldSpan': { field: string | number };

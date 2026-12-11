@@ -18,18 +18,21 @@
 	const ed = untrack(() => edit);
 	// What it starts as; typing changes it from there.
 	let value = $state(ed.value);
-	/** The field holds the value as the file writes it (F2), not in the reader's spelling. */
+	/** The field holds the value as written in the file (F2), not in the reader's spelling. */
 	let plain = $state(false);
 	/** Holds what the field started as, in the spelling it now holds: unchanged, nothing is saved. */
 	const started = $derived(
 		plain && ed.asWritten ? ed.asWritten.value : ed.value
 	);
 
-	/** Swaps the field to the value as the file writes it, selected whole. */
-	function showAsWritten() {
-		if (!ed.asWritten || plain) return;
-		plain = true;
-		value = ed.asWritten.value;
+	/**
+	 * Swaps the field between the value the way the reader writes it and as written in the file, the
+	 * value it opened with in that spelling, selected whole.
+	 */
+	function swapSpelling() {
+		if (!ed.asWritten) return;
+		plain = !plain;
+		value = plain ? ed.asWritten.value : ed.value;
 		problem = undefined;
 		queueMicrotask(() => input?.select());
 	}
@@ -91,14 +94,16 @@
 				close();
 			} else if (e.key === 'F2' && ed.asWritten) {
 				e.preventDefault();
-				showAsWritten();
+				swapSpelling();
 			}
 		}}
 		onblur={() => inBackground(save())}
 		onclick={(e) => e.stopPropagation()}
 	/>
-	{#if ed.asWritten && !plain && !problem}
-		<span class="hint">{t('table.editAsWritten')}</span>
+	{#if ed.asWritten && !problem}
+		<span class="hint">
+			{plain ? t('table.editYourWay') : t('table.editAsWritten')}
+		</span>
 	{/if}
 	{#if problem}
 		<span

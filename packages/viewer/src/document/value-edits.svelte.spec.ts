@@ -88,6 +88,13 @@ describe('editing a table’s cell', () => {
 		expect(widths()).toEqual(before);
 		// Nothing of the value is cut off: the field is as wide as what it holds.
 		expect(when.scrollWidth).toBeLessThanOrEqual(when.clientWidth);
+		// F2 again swaps it back, and the hint says which way F2 goes next.
+		await expect.element(page.getByText(t('table.editYourWay'))).toBeVisible();
+		await userEvent.keyboard('{F2}');
+		expect(when.value).toBe('7/12/2026');
+		await expect
+			.element(page.getByText(t('table.editAsWritten')))
+			.toBeVisible();
 	});
 
 	it('shows a quoted field without its quotes, and quotes what needs it', async () => {

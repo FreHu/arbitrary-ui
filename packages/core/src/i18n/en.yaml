@@ -2073,8 +2073,10 @@ table:
   # A cell holding a list or a record, shown as chips or a summary.
   editSeveral: "Holds several values, which can't be changed here yet."
   # Hint under such a field when it holds a date or a number the way the reader writes one, not the
-  # way the file does: the F2 key swaps the field to the text as the file writes it.
+  # way the file does: the F2 key swaps the field to the text as written in the file.
   editAsWritten: 'F2 shows it as written in the file'
+  # The same hint once F2 has swapped it: F2 again swaps back to the way the reader writes one.
+  editYourWay: 'F2 shows it the way you write it'
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: "Values in a file of this format can't be changed here yet."
   editPlace: "The file doesn't write this value by itself, so it can't be changed here."
@@ -3097,7 +3099,7 @@ keys:
   editKeep: 'Write what you typed into the file'
   editDrop: 'Leave the cell as it was'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
-  editAsWritten: 'In a date or number: show it as the file writes it'
+  editAsWritten: 'In a date or number: switch between the way you write it and as written in the file'
   editUndo: 'Take the last change back'
   editRedo: 'Make it again'
   app: 'Panes'
