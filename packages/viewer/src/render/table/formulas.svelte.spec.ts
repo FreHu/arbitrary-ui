@@ -289,6 +289,23 @@ describe('the formula row', () => {
 		});
 	});
 
+	it('goes on to the formula from a new name by Tab and by a click, the row drawn again for the name', async () => {
+		await showOrders(undefined, many);
+		await addColumn();
+		await userEvent.keyboard('Doubled{Tab}');
+		await expect.element(fieldOf('Doubled')).toHaveFocus();
+		await addColumn();
+		await userEvent.keyboard('Tripled');
+		await page
+			.getByRole('combobox', {
+				name: t('formula.editTitle', { name: 'New column 1' })
+			})
+			.click();
+		await expect.element(fieldOf('Tripled')).toHaveFocus();
+		await userEvent.keyboard('qty * 3');
+		await expect.poll(() => cells('Tripled').slice(0, 2)).toEqual(['3', '6']);
+	});
+
 	it('drops a new column on Esc', async () => {
 		const edits = await showOrders(undefined, many);
 		await addColumn();

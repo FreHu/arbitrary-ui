@@ -149,7 +149,13 @@
 			onblur={(e) => {
 				const to = e.relatedTarget as Node | null;
 				if (to && e.currentTarget.parentElement?.contains(to)) return;
-				if (text.trim() !== name) keep();
+				if (text.trim() === name || !keep()) return;
+				// The new name draws the row again: the formula's field, where Tab or a click went, takes the keys anew.
+				if (
+					to instanceof HTMLTextAreaElement
+					&& to.closest('.au-formula-row') === input?.closest('.au-formula-row')
+				)
+					formulas.focusing = { name: text.trim() || name };
 			}}
 		/>
 		<button
