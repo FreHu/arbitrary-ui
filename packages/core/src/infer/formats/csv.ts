@@ -104,8 +104,43 @@ const SEP_LINE = /^sep=([^\r\n])\1*[ \t]*(?:\r\n|\n|\r|$)/i;
  */
 export const delimiterOf = (text: string): string =>
 	SEP_LINE.exec(withoutBom(text))?.[1]
-	?? Papa.parse<string[]>(text, { skipEmptyLines: 'greedy', preview: 11 }).meta
-		.delimiter;
+	?? Papa.parse<string[]>(text, {
+		skipEmptyLines: 'greedy',
+		preview: 11,
+		newline: lineEnding(text.slice(0, 64_000)).newline
+	}).meta.delimiter;
+
+/**
+ * Finds the line ending to read the text with: `\n`, `\r\n`, or `\n` for a text that ends some lines
+ * with `\r\n` and others with `\n` alone (`mixed`). Papa takes one line ending for the whole text:
+ * guessing `\r\n` there, it would read two lines ended by `\n` as one row. Read with `\n`, a line
+ * ended by `\r\n` leaves its `\r` on the row's last cell, which withoutCarriageReturn takes off.
+ * Lines ended by `\r` alone get no `newline`, for Papa to guess. Given one, Papa skips its own guess,
+ * which costs a millisecond a megabyte: this costs a tenth of that.
+ */
+function lineEnding(text: string): { newline?: '\n' | '\r\n'; mixed?: true } {
+	const cr = text.indexOf('\r');
+	if (cr < 0) return { newline: '\n' };
+	if (text.indexOf('\r\n', cr) < 0) return {};
+	for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1))
+		if (text.charCodeAt(i - 1) !== 13) return { newline: '\n', mixed: true };
+	return { newline: '\r\n' };
+}
+
+/**
+ * Takes the `\r` of a line ended by `\r\n` off the row's last cell, where Papa read the text with
+ * `\n` (lineEnding). A quoted last cell (`row.quoted`, markQuoted) keeps one: Papa reads past spaces
+ * and a `\r` after a closing quote, so one inside is the field's own.
+ */
+function withoutCarriageReturn(row: string[]) {
+	const last = row.length - 1;
+	if (
+		last >= 0
+		&& row[last].charCodeAt(row[last].length - 1) === 13
+		&& !(row as QuotedRow).quoted?.includes(last)
+	)
+		row[last] = row[last].slice(0, -1);
+}
 
 /**
  * Holds the text from where its table (or the details before it) starts: past the byte-order mark,
@@ -254,7 +289,8 @@ function strayQuote(
 	start: number,
 	cells: string[],
 	delimiter: string,
-	width: number
+	width: number,
+	newline: string | undefined
 ): { cells: string[]; quote: number; end: number } | undefined {
 	const quote = openingQuote(input, start, cells, delimiter);
 	if (quote === undefined) return undefined;
@@ -280,6 +316,7 @@ function strayQuote(
 	const r = Papa.parse<string[]>(sample, {
 		...READING,
 		delimiter,
+		newline,
 		skipEmptyLines: 'greedy'
 	});
 	// Rows up to one holding a line break: that one, and what it swallowed, may be another stray quote's.
@@ -381,13 +418,16 @@ function walkRows(
 		const end = windowEnd(input, from, size);
 		const text =
 			from === 0 && end === input.length ? input : input.slice(from, end);
+		const { newline, mixed } = lineEnding(text);
 		if (visit.window) {
 			const r = Papa.parse<string[]>(text, {
 				...READING,
 				...options,
-				delimiter
+				delimiter,
+				newline
 			});
 			delimiter = r.meta.delimiter;
+			if (mixed) for (const row of r.data) withoutCarriageReturn(row);
 			const w = width ?? r.data.find((row) => !isBlankRow(row))?.length;
 			if (
 				!r.errors.some(isQuoteError)
@@ -409,8 +449,10 @@ function walkRows(
 			...READING,
 			...options,
 			delimiter,
+			newline,
 			step: (r, parser) => {
 				delimiter = r.meta.delimiter;
+				if (mixed) withoutCarriageReturn(r.data);
 				const rowEnd = from + r.meta.cursor;
 				const odd = r.errors.find(isQuoteError);
 				// The header, the first row that isn't blank, sets how many fields a row has.
@@ -420,7 +462,7 @@ function walkRows(
 					(odd || mayHaveSwallowed(r.data, width))
 					&& width !== undefined
 					&& !header
-						? strayQuote(input, rowStart, r.data, delimiter, width)
+						? strayQuote(input, rowStart, r.data, delimiter, width, newline)
 						: undefined;
 				if (stray) {
 					stop = !!visit.row(stray.cells, stray.end, {
@@ -1435,7 +1477,8 @@ function sampleRows(text: string, sep?: string): string[][] {
 		sep
 		?? Papa.parse<string[]>(text.slice(0, sample), {
 			skipEmptyLines: 'greedy',
-			preview: 50
+			preview: 50,
+			newline: lineEnding(text.slice(0, sample)).newline
 		}).meta.delimiter;
 	walkRows(
 		text,

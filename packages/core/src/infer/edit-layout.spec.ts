@@ -44,12 +44,15 @@ describe('a cell edit changes that field alone', () => {
 		expect(set(text, 0, 'name', 'Anna')).toBe(only(text, 'Ann\n', 'Anna\n'));
 	});
 
-	// Papa takes one line ending for the whole file: a file starting with \r\n reads `1,Ann\n2,Bob` as one row.
-	it.fails(
-		'keeps each line’s own line ending in a file that mixes them',
-		() => {
-			const text = 'id,name\r\n1,Ann\n2,Bob\r\n3,Cy\n';
+	it.each([
+		['first line ended by \\r\\n', 'id,name\r\n1,Ann\n2,Bob\r\n3,Cy\n'],
+		['first line ended by \\n', 'id,name\n1,Ann\r\n2,Bob\n3,Cy\r\n']
+	])(
+		'keeps each line’s own line ending in a file that mixes them, %s',
+		(_, text) => {
 			expect(set(text, 1, 'name', 'Bea')).toBe(only(text, 'Bob', 'Bea'));
+			expect(set(text, 0, 'name', 'Anna')).toBe(only(text, 'Ann', 'Anna'));
+			expect(set(text, 2, 'id', '9')).toBe(only(text, '3,', '9,'));
 		}
 	);
 

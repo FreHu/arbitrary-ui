@@ -18,6 +18,8 @@ declare module 'papaparse' {
 		/** Sets the delimiter; unset, it is guessed from the input. */
 		delimiter?: string;
 		skipEmptyLines?: boolean | 'greedy';
+		/** Sets the line ending, `\n`, `\r\n` or `\r`; unset, it is guessed from the input's first megabyte. */
+		newline?: string;
 		/** Limits the rows to parse. */
 		preview?: number;
 		/**

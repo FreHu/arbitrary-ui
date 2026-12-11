@@ -28,16 +28,53 @@ function opened(text: string) {
 }
 
 describe('commonly hostile CSV shows as written', () => {
-	it('line endings mixed within a file: every row read', () => {
-		const text = file(1000).replace(/\n(?=5)/g, '\r\n');
-		const rows = opened(text);
-		expect(rows).toHaveLength(1000);
-		expect(rows?.[999]).toEqual({
-			id: 999,
-			name: 'row 999',
-			amount: 999.5
-		});
-	});
+	// Papa takes one line ending for the whole file: guessing \r\n, it reads two lines ended by \n as
+	// one row; guessing \n, it leaves a \r on the last cell of a line ended by \r\n.
+	it.each([
+		['\\r\\n', '\r\n', '\n'],
+		['\\n', '\n', '\r\n']
+	])(
+		'line endings mixed within a file, the first line ended by %s: every row read',
+		(_, first, other) => {
+			// Every other line ends the other way; the header's as the first. Text last, where a \r
+			// left on it would show; a number reads past one.
+			const ends = (i: number) => (i % 2 ? other : first);
+			const text = `id,amount,name${first}${Array.from(
+				{ length: 1000 },
+				(_, i) => `${i},${i}.5,row ${i}${ends(i)}`
+			).join('')}`;
+			expect(opened(text)).toEqual(
+				Array.from({ length: 1000 }, (_, i) => ({
+					id: i,
+					amount: i + 0.5,
+					name: `row ${i}`
+				}))
+			);
+		}
+	);
+
+	it.each([
+		[
+			'\\r\\n',
+			'id,name,amount\r\n1,"Ann",1.5\n2,"B\r\nb",2.5\r\n3,Cy,"3.5"\r\n4,"D""i",4.5\n5,"E\nf","5.5"\n'
+		],
+		[
+			'\\n',
+			'id,name,amount\n1,"Ann",1.5\r\n2,"B\r\nb",2.5\n3,Cy,"3.5"\n4,"D""i",4.5\r\n5,"E\nf","5.5"\r\n'
+		]
+	])(
+		'line endings mixed within a file of quoted fields, the first line ended by %s: every field read',
+		(_, text) => {
+			expect(opened(text)).toEqual([
+				{ id: 1, name: 'Ann', amount: 1.5 },
+				{ id: 2, name: 'B\r\nb', amount: 2.5 },
+				{ id: 3, name: 'Cy', amount: 3.5 },
+				{ id: 4, name: 'D"i', amount: 4.5 },
+				{ id: 5, name: 'E\nf', amount: 5.5 }
+			]);
+			expect(parseDelimited(text).problems?.strayQuotes).toBeUndefined();
+		}
+	);
 
 	it.each([
 		['a null byte', 'ro\u0000w'],
