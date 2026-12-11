@@ -1230,9 +1230,20 @@ export function delimitedLayout(
 	// The cursor stops past the line break that ends a row: its row goes up to the break.
 	const trimmed = (end: number) =>
 		end
-		- (/\r?\n$/.exec(text.slice(Math.max(0, end - 2), end))?.[0].length ?? 0);
+		- (/(?:\r\n|\r|\n)$/.exec(text.slice(Math.max(0, end - 2), end))?.[0].length
+			?? 0);
+	// A row starts past the blank lines before it: they are no row's.
+	const BLANK_LINES = /(?:[ \t]*(?:\r\n|\r|\n))*/y;
+	const started = (start: number) => {
+		BLANK_LINES.lastIndex = start;
+		BLANK_LINES.exec(text);
+		return BLANK_LINES.lastIndex;
+	};
 	return {
-		rows: ends.map(({ start, end }) => ({ start, end: trimmed(end) })),
+		rows: ends.map(({ start, end }) => ({
+			start: started(start),
+			end: trimmed(end)
+		})),
 		names: headerNames(head ?? []),
 		delimiter,
 		...(header && {
