@@ -11,9 +11,9 @@
 		$props();
 
 	const shown = $derived(shownBrand(brand));
-	/** Says whose license the product's own line credits: the licensee's name, or "Free". */
+	/** Says whose license the product's own line credits: the licensee's name, or no one's. */
 	const ownText = $derived(
-		licensee ? t('license.badgeLicensed', { licensee }) : t('license.badgeFree')
+		licensee ? t('license.badgeLicensed', { licensee }) : t('license.badge')
 	);
 	/** Unset is the product's own line, which carries its mark; a host's brand is text only. */
 	const ours = $derived(brand === undefined);

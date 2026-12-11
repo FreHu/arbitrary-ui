@@ -454,28 +454,28 @@
 			class="site-band"
 		>
 			<div class="site-section">
-				<h2 class="site-heading">Free for you. Free for small teams.</h2>
+				<h2 class="site-heading">Free to use. For everyone, at work too.</h2>
 				<p class="site-lead">
 					Everything ships. There are no paid features and no gutted free
 					version: what you get for free is the whole thing.
 				</p>
 				<div class="site-plans">
 					<article class="site-card">
-						<h3 class="card-title">Personal, nonprofit and small companies</h3>
+						<h3 class="card-title">Using it</h3>
 						<p class="site-price">Free</p>
 						<p class="site-card-text">
-							Side projects, study, tinkering. Charities, schools, research and
-							public institutions too, whatever their size. Companies under 100
-							people and under $1 million in revenue last year. That’s it.
+							The web app on this site, both extensions, the Orca plugin, the
+							command line tool and the pages they export. For anyone and any
+							purpose, companies included, in scripts and CI too. That’s it.
 						</p>
 					</article>
 					<article class="site-card featured">
-						<h3 class="card-title">Bigger companies</h3>
+						<h3 class="card-title">Building on it</h3>
 						<p class="site-price">Let’s talk</p>
 						<p class="site-card-text">
-							One license for the whole company and every part: the web app,
-							hosted or on your own servers, both extensions, exported pages,
-							the viewer in your internal tools. Try it free for 30 days. I’m
+							A company hosting its own copy, or putting the viewer in its
+							internal tools, needs a license. One covers the whole company.
+							Personal and noncommercial projects build on it for free. I’m
 							still setting prices, so write me and we’ll find one that works.
 						</p>
 						<div class="plan-links">

@@ -2864,18 +2864,17 @@ link:
   # of the link after # (`install`).
   noHeading: 'No heading “{heading}” in this file.'
 
-# The license: its badge, the notice for bigger companies, the key in the settings.
+# The license: its badge, the notice on a self-hosted copy, the key in the settings.
 license:
-  # The badge in the status bar, and the line under an exported page, without a license key. The
-  # product name stays as is.
-  badgeFree: 'Arbitrary UI · Free'
-  # The same with a license key. {licensee} is the company's name from the key.
+  # The line under an exported page or the tag, without a license key: the product name, as is.
+  badge: 'Arbitrary UI'
+  # The line and the status bar badge with a license key. {licensee} is the company's name from the key.
   badgeLicensed: 'Arbitrary UI · {licensee}'
   # Tooltip of that badge: it opens the settings, where the key goes.
   badgeTitle: 'License settings'
-  # Line shown once at the top of the app until dismissed: the free license's limits. A valid key
-  # hides it.
-  notice: 'Free for personal use and for companies under 100 people and $1M revenue. Using it at a bigger company? It needs a license.'
+  # Line shown once at the top of a copy of the app a company hosts itself, while it has no license
+  # key. Dismissed, it stays away. Never shown on the public site.
+  selfHostedNotice: 'This copy of Arbitrary UI runs without a license key. A company hosting its own copy needs a license.'
   # Link after that line, to the page with the terms and prices.
   noticeLink: 'Licenses'
   # Heading of the license part of the settings page.
@@ -2885,7 +2884,7 @@ license:
   # Under that box.
   keyHint: 'Paste the key your company received. It is checked on this device and never sent anywhere.'
   # Under that box while no key is set.
-  free: 'No license key. Free for personal use and small companies.'
+  noKey: 'No license key. A company hosting its own copy needs one.'
   # Under that box for a valid key. {date} is its last day, formatted.
   valid: 'Licensed to {licensee} until {date}.'
   # Under that box for a key past its last day.

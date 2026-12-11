@@ -4,6 +4,7 @@
 	"name": "Arbitrary UI",
 	"version": "0.6.0",
 	"description": "Shows data files as tables, charts and pages: JSON, YAML, CSV, XML, logs and markdown.",
+	"license": "PolyForm-Noncommercial-1.0.0",
 	"engines": {
 		"orca": ">=1.4.248"
 	},

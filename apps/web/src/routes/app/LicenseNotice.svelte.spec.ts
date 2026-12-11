@@ -27,10 +27,12 @@ async function shown(key = '') {
 	await render(LicenseNotice, { license });
 	return license;
 }
-const notice = () => page.getByText(/Using it at a bigger company/);
+const notice = () => page.getByText(/hosting its own copy needs a license/);
 
-describe('the license notice', () => {
-	it('says who the free license covers, links the terms, and stays away once dismissed', async () => {
+// Specs run off the public site, so the notice sees a self-hosted copy; license.spec.ts holds that
+// the public site counts as none.
+describe('the license notice on a self-hosted copy', () => {
+	it('says a company hosting its own copy needs a license, links the terms, and stays away once dismissed', async () => {
 		await shown();
 		await expect.element(notice()).toBeVisible();
 		await expect
@@ -57,7 +59,7 @@ describe('the license notice', () => {
 	});
 
 	it('comes back once a key has expired, even after it was dismissed before', async () => {
-		localStorage.setItem('arbitrary-ui:license-notice', 'free');
+		localStorage.setItem('arbitrary-ui:license-notice', 'no-key');
 		await shown(
 			await signedKey(
 				{ ...ACME, expires: '2020-01-31' },

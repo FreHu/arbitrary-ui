@@ -140,17 +140,9 @@ The extension speaks VS Code's display language where it has a translation: Engl
 
 ## License
 
-You can use it for free under the [PolyForm Noncommercial](https://polyformproject.org/licenses/noncommercial/1.0.0) or the [PolyForm Small Business License 1.0.0](https://polyformproject.org/licenses/small-business/1.0.0), whichever fits. That covers:
+The extension is free for everyone, companies included, for any purpose.
 
-- personal use
-- noncommercial organizations
-- companies with fewer than 100 people and under $1 million in revenue
-
-Bigger companies need a license. One license covers every part of Arbitrary UI: see [ui.arbitrary.one/business](https://ui.arbitrary.one/business).
-
-- **The status bar** says which license the preview runs under: **Arbitrary UI · Free**, or your company's name once its license key is in the `arbitraryUi.licenseKey` setting.
-- **IT can deploy the key** with your company's VS Code settings.
-- **The license text** is also in the extension's files (`build/LICENSE.md`).
+The code is under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0), with an added permission for the official builds. A company building on Arbitrary UI needs a license: see [ui.arbitrary.one/business](https://ui.arbitrary.one/business). The license text is also in the extension's files (`build/LICENSE.md`).
 
 The open-source components it ships, and their licenses, are listed in two files:
 

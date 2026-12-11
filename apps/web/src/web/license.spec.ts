@@ -13,6 +13,7 @@ import {
 	testSigner,
 	type TestSigner
 } from '@arbitrary-ui/core/license/key-testing';
+import { SITE } from '@arbitrary-ui/core/site';
 import { License } from './license.svelte.ts';
 
 let signer: TestSigner;
@@ -88,7 +89,30 @@ describe('the web app’s license', () => {
 		expect(license.check).toBeUndefined();
 	});
 
-	it('works as Free when the file can’t be fetched at all', async () => {
+	it('asks the public site for no key file, and counts as not self-hosted there', async () => {
+		vi.stubGlobal('location', { origin: SITE.replace(/\/$/, '') });
+		try {
+			let asked = 0;
+			const license = new License(signer.publicKey);
+			await license.start((input, init) => {
+				asked++;
+				return serving(acmeKey)(input, init);
+			});
+			expect(asked).toBe(0);
+			expect(license.selfHosted).toBe(false);
+			expect(license.licensee).toBeUndefined();
+		} finally {
+			vi.stubGlobal('location', { origin: 'http://localhost' });
+		}
+	});
+
+	it('counts any other host as a self-hosted copy', async () => {
+		const license = new License(signer.publicKey);
+		await license.start(nothing);
+		expect(license.selfHosted).toBe(true);
+	});
+
+	it('works without a key when the file can’t be fetched at all', async () => {
 		const license = new License(signer.publicKey);
 		await license.start(() => Promise.reject(new TypeError('offline')));
 		expect(license.checked).toBe(true);

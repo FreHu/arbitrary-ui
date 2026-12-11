@@ -1,8 +1,9 @@
 <script lang="ts">
 	/**
-	 * Says once, at the top of the app, who the free license covers, with a link to the terms. It never
-	 * blocks anything and stays away once dismissed. A valid key hides it; once a key expires it
-	 * comes back, once more, for that key.
+	 * Says once, at the top of a self-hosted copy without a valid key, that a company hosting its own
+	 * copy needs a license, with a link to the terms. Never on the public site, which is free for
+	 * everyone. It never blocks anything and stays away once dismissed; once a key expires it comes
+	 * back, once more, for that key.
 	 */
 	import { resolve } from '$app/paths';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -17,11 +18,14 @@
 	const marker = $derived(
 		license.check?.valid === false && license.check.reason === 'expired'
 			? `expired:${license.check.license?.id}`
-			: 'free'
+			: 'no-key'
 	);
 	let dismissed = $state(load(KEY));
 	const shown = $derived(
-		license.checked && !license.check?.valid && dismissed !== marker
+		license.selfHosted
+			&& license.checked
+			&& !license.check?.valid
+			&& dismissed !== marker
 	);
 </script>
 
@@ -31,7 +35,7 @@
 		centered
 		class="au-license-notice"
 	>
-		{t('license.notice')}
+		{t('license.selfHostedNotice')}
 		<a
 			href={resolve('/business')}
 			target="_blank"

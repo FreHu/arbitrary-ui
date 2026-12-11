@@ -9,7 +9,6 @@ import { describe, test } from 'node:test';
 import type { FrameLocator, Page } from 'playwright';
 import {
 	clickOpenPreview,
-	closeAllEditors,
 	example,
 	explorerMenu,
 	explorerRow,
@@ -142,20 +141,6 @@ describe('the preview of a data file', () => {
 				})
 				.locator('.tab.active', { hasText: 'codes-named-by-a-schema.json' })
 				.waitFor();
-		}));
-
-	test('the status bar names the license while a preview is open: Free without a key', () =>
-		vs.run('license-badge', async ({ page, step }) => {
-			const badge = page.locator('.statusbar-item', {
-				hasText: 'Arbitrary UI · Free'
-			});
-			await step('open a preview of orders.json');
-			await openWithPreview(page, 'orders.json');
-			await badge.waitFor({ timeout: 10_000 });
-
-			await step('close every editor: the badge goes with the last preview');
-			await closeAllEditors(page);
-			await badge.waitFor({ state: 'hidden', timeout: 10_000 });
 		}));
 
 	test('Alt+click in the preview selects the value in the editor', () =>

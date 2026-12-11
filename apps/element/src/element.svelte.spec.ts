@@ -342,11 +342,11 @@ describe('<arbitrary-ui>', () => {
 		await expect.poll(accent).toBe('#6fb0f0');
 	});
 
-	it('keeps its own line, Free, when brand attributes come without a license key, and says why', async () => {
+	it('keeps its own line when brand attributes come without a license key, and says why', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const { text } = brandLine({ brand: 'Acme Inspector', 'no-brand': '' });
-			await expect.poll(text).toBe('Arbitrary UI · Free');
+			await expect.poll(text).toBe('Arbitrary UI');
 			expect(warn).toHaveBeenCalledWith(
 				expect.stringContaining('need a valid license key')
 			);

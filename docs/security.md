@@ -175,7 +175,7 @@ You open them with the browser's file picker, or by drag and drop.
 - the files and folders opened, as browser file handles in IndexedDB. The browser asks for permission again on a later visit.
 - the last text typed or pasted, in `localStorage`, up to 2 million characters
 - display settings
-- a license key pasted into the settings, and whether the license notice was dismissed
+- on a self-hosted copy, a license key pasted into the settings, and whether the license notice was dismissed
 - a freeze recorder's short record of clicks and timings before a page freeze, in IndexedDB. It shows on the next load and is never sent anywhere.
 
 ### Installing it
@@ -256,7 +256,6 @@ Web media follows the web app's rule ([above](#why-media-may-come-from-https)). 
 - whether the preview follows the cursor
 - whether table changes save into the aui file without asking (off by default)
 - whether media loads from the web without asking (off by default)
-- a license key (`arbitraryUi.licenseKey`), checked on the machine, with no request. The status bar names the license while a preview is open: "Arbitrary UI · Free", or the licensee
 
 It also supplies the aui file's JSON Schema for `*.aui.json` and `aui.json` files, from its own folder.
 
@@ -349,7 +348,7 @@ Like the host of any website, Cloudflare sees each request for the app's files: 
 - **The fix:** a rule on the domain removes both headers before they reach the browser.
 - **The exception:** the same app at `arbitrary-ui.pages.dev`, Cloudflare's own domain, still carries them.
 
-**Self-hosting** takes the provider out of the picture. The license allows a company to host the web app inside its own network ([LICENSING.md](../LICENSING.md)).
+**Self-hosting** takes the provider out of the picture. A commercial license lets a company host the web app inside its own network ([LICENSING.md](../LICENSING.md)).
 
 - `npm run build` writes the whole app as static files to `apps/web/build/`. Any static file server will do.
 - The CSP is in the page itself.
@@ -372,7 +371,7 @@ The repository is private for now.
 
 ## License
 
-Arbitrary UI is source-available. It is free for individuals, noncommercial organizations and small companies, and paid for bigger companies.
+Arbitrary UI is source-available. Using the official builds is free for everyone, companies included. A company that builds on the code, hosting its own copy or building the viewer into its own tools, pays.
 
 - The license texts are in [LICENSE.md](../LICENSE.md).
 - [LICENSING.md](../LICENSING.md) says who needs what, and what a commercial license covers.

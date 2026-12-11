@@ -41,10 +41,6 @@ Images, sound files and video open with what their files say about them, the sou
 
 ## License
 
-You can use it for free under the [PolyForm Noncommercial or PolyForm Small Business License 1.0.0](LICENSE.md), whichever fits. That covers:
+Using it is free for everyone, companies included: the web app at its site, the extensions, the Orca plugin, the command line tool and the pages they export.
 
-- personal use
-- noncommercial organizations
-- companies with fewer than 100 people and under $1 million in revenue
-
-Bigger companies need a license, and one license covers every part. See [LICENSING.md](LICENSING.md).
+The code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). A company that builds on it, hosting its own copy or putting the viewer into its own tools, needs a license. See [LICENSING.md](LICENSING.md).

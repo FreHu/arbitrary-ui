@@ -1,7 +1,8 @@
 /**
- * Holds the web app's license key and what checking it found. A key comes from the settings' field,
- * kept in this browser, or from `license-key.txt` beside a self-hosted copy of the app, which a
- * company deploys once for everyone. The field wins: a person can enter their own.
+ * Holds the license key of a self-hosted copy of the web app and what checking it found. The public
+ * site is free for everyone and asks for none. A key comes from the settings' field, kept in this
+ * browser, or from `license-key.txt` beside the copy, which a company deploys once for everyone.
+ * The field wins: a person can enter their own.
  *
  * Checking is offline (core's `checkLicenseKey`). The only request is for that file, to the app's
  * own host, and never on the public site, which has none.
@@ -28,6 +29,11 @@ export class License {
 	check = $state.raw<LicenseCheck>();
 	/** Says the first check has finished: until then nothing is known, and the notice waits. */
 	checked = $state(false);
+	/**
+	 * Says the app runs off the public site: a copy someone hosts, which a company needs a license
+	 * for. Only there does the app ask for a key.
+	 */
+	selfHosted = $state(false);
 	#checking = 0;
 	#publicKeys: readonly string[] | undefined;
 
@@ -60,7 +66,8 @@ export class License {
 
 	/** Reads the file beside a self-hosted copy, then checks whichever key is in force. */
 	async start(fetchFile: typeof fetch = fetch) {
-		if (`${location.origin}/` !== SITE) {
+		this.selfHosted = `${location.origin}/` !== SITE;
+		if (this.selfHosted) {
 			try {
 				// Relative to the page, so a copy served under a path finds the file beside its pages.
 				const res = await fetchFile(KEY_FILE, {
@@ -71,7 +78,7 @@ export class License {
 				if (res.ok && !type.includes('html'))
 					this.#fromFile = (await res.text()).trim();
 			} catch {
-				/* no file, or no network: the app works the same, as Free */
+				/* no file, or no network: the app works the same, without a key */
 			}
 		}
 		await this.#recheck();

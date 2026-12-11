@@ -31,7 +31,7 @@
 	/** Says what the key in force is, under its field. */
 	const status = $derived.by(() => {
 		const c = license.check;
-		if (!c) return t('license.free');
+		if (!c) return t('license.noKey');
 		if (c.valid)
 			return t('license.valid', {
 				licensee: c.license.licensee,
@@ -65,48 +65,50 @@
 			{addedLanguages}
 			savesView
 		/>
-		<section
-			class="part"
-			aria-labelledby="{keyId}-heading"
-		>
-			<h3
-				id="{keyId}-heading"
-				class="section-title caps-title"
+		{#if license.selfHosted}
+			<section
+				class="part"
+				aria-labelledby="{keyId}-heading"
 			>
-				{t('license.heading')}
-			</h3>
-			<label
-				class="field"
-				for={keyId}
-			>
-				{t('license.keyLabel')}
-			</label>
-			<textarea
-				id={keyId}
-				class="form-control key"
-				rows="3"
-				spellcheck="false"
-				autocomplete="off"
-				aria-describedby="{keyId}-status {keyId}-hint"
-				value={license.typed}
-				oninput={(e) => inBackground(license.setTyped(e.currentTarget.value))}
-			></textarea>
-			<p
-				id="{keyId}-status"
-				class="status"
-				class:bad={license.check?.valid === false}
-				aria-live="polite"
-			>
-				{status}
-				{#if license.fromFile}{t('license.fromFile')}{/if}
-			</p>
-			<p
-				id="{keyId}-hint"
-				class="hint"
-			>
-				{t('license.keyHint')}
-			</p>
-		</section>
+				<h3
+					id="{keyId}-heading"
+					class="section-title caps-title"
+				>
+					{t('license.heading')}
+				</h3>
+				<label
+					class="field"
+					for={keyId}
+				>
+					{t('license.keyLabel')}
+				</label>
+				<textarea
+					id={keyId}
+					class="form-control key"
+					rows="3"
+					spellcheck="false"
+					autocomplete="off"
+					aria-describedby="{keyId}-status {keyId}-hint"
+					value={license.typed}
+					oninput={(e) => inBackground(license.setTyped(e.currentTarget.value))}
+				></textarea>
+				<p
+					id="{keyId}-status"
+					class="status"
+					class:bad={license.check?.valid === false}
+					aria-live="polite"
+				>
+					{status}
+					{#if license.fromFile}{t('license.fromFile')}{/if}
+				</p>
+				<p
+					id="{keyId}-hint"
+					class="hint"
+				>
+					{t('license.keyHint')}
+				</p>
+			</section>
+		{/if}
 		<section
 			class="part"
 			aria-labelledby="{keyId}-start-over"

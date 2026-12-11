@@ -27,7 +27,7 @@
 		},
 		{
 			title: 'Licensing without the hassle',
-			text: 'No seats to count, no user list to keep, no audit of who opened what. Whoever needs it uses it.'
+			text: 'Using it is free, at any size. When you build on it, there are no seats to count, no user list to keep, no audit of who opened what.'
 		}
 	];
 
@@ -108,7 +108,7 @@
 	];
 
 	const SIZES = [
-		'Fewer than 100 people, over the revenue limit',
+		'Fewer than 100 people',
 		'100–499 people',
 		'500–1,999 people',
 		'2,000 people and more'
@@ -263,34 +263,34 @@
 			<h2 class="site-heading">Licensing</h2>
 			<p class="site-lead">
 				Everything ships to everyone: no paid features, no gutted free version.
-				What a company pays for is the right to use it at work.
+				Using it at work is free. What a company pays for is building on it.
 			</p>
 
 			<div class="site-plans">
 				<article class="site-card">
-					<h3 class="plan-title">Personal and nonprofit</h3>
+					<h3 class="plan-title">Using it</h3>
 					<p class="site-price">Free</p>
 					<p class="site-card-text">
-						Personal use, study, hobby projects. Charities, schools, research
-						and public institutions, whatever their size.
+						For everyone, companies of any size included: the web app on this
+						site, both extensions, the Orca plugin, the command line tool, and
+						the pages they export, shared with anyone. Scripts and CI too.
 					</p>
 				</article>
 				<article class="site-card">
-					<h3 class="plan-title">Small companies</h3>
+					<h3 class="plan-title">Noncommercial building</h3>
 					<p class="site-price">Free</p>
 					<p class="site-card-text">
-						Fewer than 100 people and under $1 million in revenue last year.
-						Outgrow that and you have 128 days before you need a license.
+						Personal and hobby projects, study. Charities, schools, research and
+						public institutions, whatever their size.
 					</p>
 				</article>
 				<article class="site-card featured">
 					<h3 class="plan-title">Company license</h3>
 					<p class="site-price">By company size</p>
 					<p class="site-card-text">
-						Every other company that uses it at work. One license covers every
-						part: the web app, hosted or on your own servers, both extensions,
-						exported pages shared inside the company, and the viewer built into
-						your internal tools.
+						A company building on it. One license covers the whole company: the
+						web app on your own servers, the viewer built into your internal
+						tools, your name under it or none.
 					</p>
 				</article>
 			</div>
@@ -321,10 +321,6 @@
 					<li>
 						<strong>Yearly:</strong>
 						every version, new ones included, for as long as you renew.
-					</li>
-					<li>
-						<strong>Try it first:</strong>
-						any company may use it for 30 days before buying.
 					</li>
 					<li>
 						<strong>Prices aren’t set yet.</strong>

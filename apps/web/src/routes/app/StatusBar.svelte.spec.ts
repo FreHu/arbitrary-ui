@@ -66,19 +66,21 @@ describe('the status bar', () => {
 		expect(find.query).toBe('');
 	});
 
-	it('says whose license the app runs under, and opens the settings from there', async () => {
+	it('shows no license badge without a key', async () => {
+		await showBar();
+		await expect
+			.element(page.getByRole('button', { name: /^Arbitrary UI/ }))
+			.not.toBeInTheDocument();
+	});
+
+	it('names the licensee once a key is valid, and opens the settings from there', async () => {
 		let opened = 0;
-		await showBar({ onlicense: () => opened++ });
-		const badge = page.getByRole('button', { name: 'Arbitrary UI · Free' });
+		await showBar({ licensee: 'Acme Inc.', onlicense: () => opened++ });
+		const badge = page.getByRole('button', {
+			name: 'Arbitrary UI · Acme Inc.'
+		});
 		await expect.element(badge).toBeVisible();
 		await badge.click();
 		expect(opened).toBe(1);
-	});
-
-	it('names the licensee once a key is valid', async () => {
-		await showBar({ licensee: 'Acme Inc.' });
-		await expect
-			.element(page.getByRole('button', { name: 'Arbitrary UI · Acme Inc.' }))
-			.toBeVisible();
 	});
 });

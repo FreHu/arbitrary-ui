@@ -2836,18 +2836,14 @@ link:
   # of the link after # (`install`).
   noHeading: 'Nadpis „{heading}“ v tomto súbore nie je.'
 
-# The license: its badge, the notice for bigger companies, the key in the settings.
+# The license: its badge, the notice on a self-hosted copy, the key in the settings.
 license:
-  # The badge in the status bar, and the line under an exported page, without a license key. The
-  # product name stays as is.
-  badgeFree: 'Arbitrary UI · Zadarmo'
-  # The same with a license key. {licensee} is the company's name as the key gives it.
+  # The line under an exported page or the tag, without a license key: the product name, as is.
+  badge: 'Arbitrary UI'
+  # The line and the status bar badge with a license key. {licensee} is the company's name as the key gives it.
   badgeLicensed: 'Arbitrary UI · {licensee}'
   # Tooltip of that badge: it opens the settings, where the key goes.
   badgeTitle: 'Nastavenia licencie'
-  # Line shown once at the top of the app until dismissed: the free license's limits. A valid key
-  # hides it.
-  notice: 'Zadarmo na osobné použitie a pre firmy s menej ako 100 ľuďmi a obratom do 1 milióna USD. Používate ho vo väčšej firme? Vaša firma potom potrebuje licenciu.'
   # Link after that line, to the page with the terms and prices.
   noticeLink: 'Licencie'
   # Heading of the license part of the settings page.
@@ -2856,8 +2852,6 @@ license:
   keyLabel: 'Licenčný kľúč'
   # Under that box.
   keyHint: 'Vložte kľúč, ktorý dostala vaša firma. Overí sa na tomto zariadení a nikam sa neposiela.'
-  # Under that box while no key is set.
-  free: 'Bez licenčného kľúča. Zadarmo na osobné použitie a pre malé firmy.'
   # Under that box for a valid key. {date} is its last day, formatted.
   valid: 'Licencované pre {licensee} do {date}.'
   # Under that box for a key past its last day.

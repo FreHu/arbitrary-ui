@@ -136,11 +136,13 @@ The [command line](cli.md) does the same from a terminal.
 
 ## License
 
-The status bar names the license the app runs under: **Arbitrary UI · Free**, or the licensee's name under a license key. An exported page's line says the same. Clicking it opens the settings.
+The app at its site is free for everyone and asks for no key. A company hosting its own copy needs a license, and only a self-hosted copy asks for its key:
 
-- **The terms, once.** A line at the top of the app says who the free license covers, with a link to the terms. Dismiss it and it stays away. It comes back once when a key expires.
-- **A key per person:** paste it into **License key** on the Settings page. It is checked in the browser and kept there.
-- **A key for everyone, self-hosted:** put it in `license-key.txt` beside the app's pages. A key pasted in the settings wins over it.
+- **The terms, once.** Without a valid key, a line at the top says a company hosting its own copy needs a license, with a link to the terms. Dismiss it and it stays away. It comes back once when a key expires.
+- **A key for everyone:** put it in `license-key.txt` beside the app's pages.
+- **A key per person:** paste it into **License key** on the Settings page. It is checked in the browser and kept there, and wins over the file.
+
+Under a valid key, the status bar and an exported page's line name the licensee: **Arbitrary UI · Acme Inc.** Clicking the status bar's opens the settings.
 
 ## Starting over
 

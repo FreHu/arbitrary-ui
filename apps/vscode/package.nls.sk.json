@@ -9,6 +9,5 @@
 	"config.colorColumns.description": "Farebne odlíšiť stĺpce v texte súborov CSV a TSV v editore. Vypnuté, keď je nainštalované Rainbow CSV.",
 	"config.saveViewAutomatically.description": "Čo v náhľade zmeníte (zoradenie, skryté stĺpce, poznámky, pravidlá porovnania), sa hneď zapíše do aui súboru vedľa dát (name.aui.json). Keď je vypnuté, čaká sa na Uložiť zobrazenie.",
 	"config.loadWebMedia.description": "Načítavať médiá z webu v náhľade automaticky. Keď sa niektoré načíta, jeho web sa dozvie vašu IP adresu a že ste súbor otvorili. Ak je vypnuté, najprv sa vás opýta.",
-	"command.inferSchema": "Vytvoriť JSON Schema z dát pomocou Arbitrary UI",
-	"config.licenseKey.description": "Licenčný kľúč firmy: stavový riadok potom namiesto „Zadarmo“ uvádza firmu. IT ho môže nasadiť spolu s firemnými nastaveniami VS Code. Overí sa na tomto počítači; nič sa neposiela. [Licencie](https://ui.arbitrary.one/business)"
+	"command.inferSchema": "Vytvoriť JSON Schema z dát pomocou Arbitrary UI"
 }

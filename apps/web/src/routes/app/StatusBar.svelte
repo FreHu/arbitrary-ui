@@ -31,7 +31,7 @@
 		licensee,
 		onlicense
 	}: {
-		/** Names the company whose valid license key the app holds; unset, the badge says "Free". */
+		/** Names the company whose valid license key the app holds; unset, there is no badge. */
 		licensee?: string;
 		/** Opens the settings, where the key goes. */
 		onlicense: () => void;
@@ -155,16 +155,16 @@
 			class="icon-button"
 		/>
 		{#each statusBarItems() as Item, i (i)}<Item />{/each}
-		<!-- Always there: whoever sees the app sees whose license it runs under. -->
-		<button
-			class="au-license-badge license"
-			onclick={onlicense}
-			use:tooltip={t('license.badgeTitle')}
-		>
-			{licensee
-				? t('license.badgeLicensed', { licensee })
-				: t('license.badgeFree')}
-		</button>
+		<!-- Only under a key: whoever sees a self-hosted copy sees whose license it runs under. -->
+		{#if licensee}
+			<button
+				class="au-license-badge license"
+				onclick={onlicense}
+				use:tooltip={t('license.badgeTitle')}
+			>
+				{t('license.badgeLicensed', { licensee })}
+			</button>
+		{/if}
 	</footer>
 </div>
 

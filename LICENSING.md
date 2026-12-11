@@ -1,33 +1,25 @@
 # Licensing
 
-Arbitrary UI is free for people, noncommercial organizations and small companies, and paid for bigger companies.
+Using Arbitrary UI is free for everyone, companies included. A company pays when it builds on it: hosting its own copy, or putting the viewer into its own tools.
 
-- **Free:** personal use, hobby projects and study, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md#polyform-noncommercial-license-100). The same goes for charities, schools, research and public institutions, whatever their size.
-- **Free for small companies:** companies with fewer than 100 people and less than $1 million revenue last year, under the [PolyForm Small Business License 1.0.0](LICENSE.md#polyform-small-business-license-100). The dollar figure is 2019 US dollars, adjusted for inflation.
-- **Paid:** any other company that uses it at work needs a commercial license.
-
-You may use it under whichever of the two free licenses fits. People are counted the way the licenses count them: employees and independent contractors.
-
-## Beyond what the licenses say
-
-These add to both free licenses:
-
-- **Trying it out:** any company may evaluate Arbitrary UI for 30 days before buying.
-- **Growing out of the free license:** a company that grows past the small-company limits may keep using it for 128 days before buying.
-- **Independent contractors:** a freelancer or independent contractor using Arbitrary UI as their own tool on their own machine counts their own company's size, not their client's. If the client provides or deploys it for them, they count toward the client's headcount.
-- **Always for sale:** commercial licenses are always for sale. Once prices are listed, they sell at the listed prices. Until then, they sell at a price agreed case by case.
+- **Free for everyone:** the official builds, for any purpose, at work too. That is the web app at its site, the browser and VS Code extensions from their stores, the Orca plugin, the command line tool as released, and the pages they export. Running them from scripts and CI counts as use. This is an additional permission in [LICENSE.md](LICENSE.md).
+- **Free for noncommercial work:** everything else, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md#polyform-noncommercial-license-100). That covers personal projects, hobby projects and study, and charities, schools, research and public institutions, whatever their size.
+- **Paid:** a company that builds on Arbitrary UI needs a commercial license.
 
 ## What a commercial license covers
 
-One license covers the whole company, including parent companies, subsidiaries and sister companies. It covers every part of Arbitrary UI:
+One license covers the whole company, including parent companies, subsidiaries and sister companies. It covers:
 
-- the web app, used from its site or hosted inside the company
-- the Chrome extension
-- the VS Code extension
-- pages exported from the app, shared inside the company
-- the viewer packages, built into the company's own internal tools
+- hosting the web app inside the company
+- the `<arbitrary-ui>` tag and the viewer packages, built into the company's own internal tools
+- a build from source, changed for the company's needs
+- showing your own name under the embedded viewer, or no name
+
+A license key comes with it. The key lets the tag show your name or none, and a self-hosted copy carries it in `license-key.txt` beside its pages.
 
 Building Arbitrary UI into a product the company sells or hands to its customers needs a separate agreement. Ask.
+
+Commercial licenses are always for sale. Once prices are listed, they sell at the listed prices. Until then, they sell at a price agreed case by case.
 
 ## Prices
 

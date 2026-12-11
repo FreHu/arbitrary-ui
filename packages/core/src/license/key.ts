@@ -214,7 +214,7 @@ export async function checkLicenseKey(
  * Says what the brand options (`--brand`, the tag's `brand` attribute, `mountViewer`'s `brand`) may
  * do under a key:
  *
- * - `fixed`: nothing; the line stays the product's own, "Made with Arbitrary UI · Free".
+ * - `fixed`: nothing; the line stays the product's own, "Arbitrary UI".
  * - `own-or-none`: the licensee's own line, or none (`company`, `white-label`).
  * - `own-beside`: the licensee's line beside Arbitrary UI's, which stays (`embedded`: its end users
  *   see the product under this license).
