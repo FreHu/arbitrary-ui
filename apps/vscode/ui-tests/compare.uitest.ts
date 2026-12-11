@@ -20,6 +20,7 @@ import {
 	previewShows,
 	previewText,
 	session,
+	unsavedViewButton,
 	utf16
 } from './harness.ts';
 
@@ -54,6 +55,13 @@ async function drawn(view: FrameLocator, selector: string, count: number) {
 		)
 	);
 	assert.equal(await images.count(), count);
+}
+
+/** Ignores letter case in the comparison and waits until Save view offers to save it. */
+async function ignoreLetterCase(view: FrameLocator) {
+	await view.getByRole('button', { name: /^Ignore…/ }).click();
+	await view.getByLabel('Letter case').check();
+	await unsavedViewButton(view).waitFor();
 }
 
 describe('comparing files, and files saved as UTF-16', () => {
@@ -266,18 +274,12 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await previewShows(view, 'SHIPPED');
 
 			await step('Ignore… → Letter case: the strip offers to save it');
-			await view.getByRole('button', { name: /^Ignore…/ }).click();
-			await view.getByLabel('Letter case').check();
-			await view
-				.getByRole('button', { name: 'Save view, unsaved changes' })
-				.waitFor();
+			await ignoreLetterCase(view);
 
 			await step(
 				'Save view: the files in the folder holding rules are offered'
 			);
-			await view
-				.getByRole('button', { name: 'Save view, unsaved changes' })
-				.click();
+			await unsavedViewButton(view).click();
 			const offered = page.locator('.quick-input-widget .monaco-list-row');
 			await offered.filter({ hasText: 'api-rules.aui.json' }).click();
 
@@ -307,14 +309,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await previewShows(view, 'LATE');
 
 			await step('Ignore… → Letter case, Save view → New file…');
-			await view.getByRole('button', { name: /^Ignore…/ }).click();
-			await view.getByLabel('Letter case').check();
-			await view
-				.getByRole('button', { name: 'Save view, unsaved changes' })
-				.waitFor();
-			await view
-				.getByRole('button', { name: 'Save view, unsaved changes' })
-				.click();
+			await ignoreLetterCase(view);
+			await unsavedViewButton(view).click();
 			await page
 				.locator('.quick-input-widget .monaco-list-row', {
 					hasText: 'New file…'

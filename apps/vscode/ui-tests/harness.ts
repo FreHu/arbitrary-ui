@@ -529,6 +529,16 @@ export async function previewShows(view: FrameLocator, text: string) {
 		.waitFor({ timeout: 20_000 });
 }
 
+/** Finds the top line's Save view button while the view has changes not saved yet. */
+export const unsavedViewButton = (view: FrameLocator) =>
+	view.getByRole('button', { name: 'Save view, unsaved changes' });
+
+/** Clicks Save view and waits until the changes are saved. */
+export async function saveView(view: FrameLocator) {
+	await unsavedViewButton(view).click();
+	await unsavedViewButton(view).waitFor({ state: 'detached' });
+}
+
 /** Reads the status bar's cursor position: `Ln 4, Col 18 (13 selected)`. */
 export const cursorStatus = (page: Page) =>
 	page.locator('[id="status.editor.selection"]').innerText();
