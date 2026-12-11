@@ -26,11 +26,7 @@ test('in a Czech VS Code, the menus and the preview read in Czech', () =>
 		{ files: { 'orders.json': orders }, locale: 'cs' },
 		async ({ page, step }) => {
 			await step('right-click orders.json → Otevřít Arbitrary UI vedle');
-			await explorerMenu(
-				page,
-				'orders.json',
-				'Otevřít Arbitrary UI vedle'
-			);
+			await explorerMenu(page, 'orders.json', 'Otevřít Arbitrary UI vedle');
 
 			await step('the panel is “Náhled orders”, its words and numbers Czech');
 			await page.locator('.tab', { hasText: 'Náhled orders' }).waitFor();

@@ -2731,8 +2731,8 @@ document:
   # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
   # table's cell opens it as a field, and what is typed is written into the file.
   edit: 'Edit values'
-  # Its tooltip: what it does, and that each change is saved without asking.
-  editTitle: 'Change values in the tables. Each change is saved to the file at once; Ctrl+Z takes the last one back.'
+  # Its tooltip: what it does, its key, and that each change goes into the file without asking.
+  editTitle: 'Change values in the tables (E). Each change goes into the file at once; Ctrl+Z takes the last one back.'
   # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Show as'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
@@ -3090,6 +3090,16 @@ keys:
   menuMove: 'Move through the menu'
   menuChoose: 'Choose'
   menuClose: 'Close it, back where you were'
+  # Group of keys for changing a table's values in place, once Edit values is on.
+  edit: 'Changing values'
+  editToggle: 'Turn Edit values on or off'
+  editCell: 'Change the cursor’s cell; a click changes any cell'
+  editKeep: 'Write what you typed into the file'
+  editDrop: 'Leave the cell as it was'
+  # F2 a second time, inside the field of a date or a number that opened in your own spelling.
+  editAsWritten: 'In a date or number: show it as the file writes it'
+  editUndo: 'Take the last change back'
+  editRedo: 'Make it again'
   app: 'Panes'
   paneNext: 'Next or previous pane, then the search at the bottom'
   splitter: 'The line beside the panel: the arrows resize it or move it to a side'

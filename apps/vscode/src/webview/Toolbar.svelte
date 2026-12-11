@@ -9,6 +9,7 @@
 		type DocumentView
 	} from '@arbitrary-ui/viewer/render/views';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
+	import { typingIn } from '@arbitrary-ui/viewer/render/typing';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import IconPencil from '~icons/lucide/pencil';
 	import IconSearch from '~icons/lucide/search';
@@ -53,6 +54,18 @@
 	}
 	$effect(() => onchange({ editing: editable && editing }));
 
+	/** Turns editing on or off on E, where the button shows: not while typing, nor in a menu or a dialog. */
+	function onWindowKey(e: KeyboardEvent) {
+		if (e.key !== 'e' && e.key !== 'E') return;
+		if (!editable || shown !== 'preview' || e.defaultPrevented) return;
+		if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typingIn(e.target))
+			return;
+		if (e.target instanceof Element && e.target.closest('[role=menu], dialog'))
+			return;
+		e.preventDefault();
+		editing = !editing;
+	}
+
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
 	untrack(() => settings).keep();
 	$effect(() => kept.save(VIEW_KEY, view));
@@ -67,6 +80,8 @@
 		})
 	);
 </script>
+
+<svelte:window onkeydown={onWindowKey} />
 
 {#snippet displaySettings()}
 	<!-- VS Code has the rest: its color theme, fonts and display language, arbitraryUi.theme and

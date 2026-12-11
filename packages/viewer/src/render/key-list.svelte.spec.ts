@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import './layout.css';
 import { viewerDoc as doc } from '../document/doc-testing';
+import type { ViewerDoc } from '../types';
 import Viewer from '../Viewer.svelte';
 import { capsOf, chordText } from './key-list';
 
@@ -38,6 +39,37 @@ describe('the list of keys', () => {
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(list).toBeNull();
 		expect(document.activeElement).toBe(table);
+	});
+
+	/** Shows `d` filling the window, and opens the list of keys from its table. */
+	async function keysFrom(d: ViewerDoc) {
+		await render(Viewer, { doc: d, host: { fillsWindow: true } });
+		const table = await expect
+			.poll(() => document.querySelector<HTMLElement>('.au-table[tabindex]'))
+			.toBeTruthy();
+		void table;
+		document.querySelector<HTMLElement>('.au-table[tabindex]')!.focus();
+		await userEvent.keyboard('?');
+		await expect.poll(() => list()?.open).toBe(true);
+		onTestFinished(() => list()?.close());
+	}
+
+	it('lists the keys that change values where the host writes them, first in a table being changed', async () => {
+		await keysFrom(
+			doc('sku,price\nA-1,10\nB-2,20\n', {
+				name: 'stock.csv',
+				editing: true,
+				writeText: () => Promise.resolve(undefined)
+			})
+		);
+		expect(firstGroup()).toContain(t('keys.edit'));
+		expect(list()!.textContent).toContain(t('keys.editUndo'));
+	});
+
+	it('lists no keys that change values where the host doesn’t write them', async () => {
+		await keysFrom(doc(ORDERS, { name: 'data.json' }));
+		expect(firstGroup()).toContain(t('keys.table'));
+		expect(list()!.textContent).not.toContain(t('keys.edit'));
 	});
 
 	it('leaves ? to the page where the viewer is one part of it', async () => {

@@ -705,6 +705,14 @@ export interface MessageArgs {
 	'keys.close': never;
 	'keys.columnMenu': never;
 	'keys.delete': never;
+	'keys.edit': never;
+	'keys.editAsWritten': never;
+	'keys.editCell': never;
+	'keys.editDrop': never;
+	'keys.editKeep': never;
+	'keys.editRedo': never;
+	'keys.editToggle': never;
+	'keys.editUndo': never;
 	'keys.editor': never;
 	'keys.editorLeave': never;
 	'keys.editorSearch': never;

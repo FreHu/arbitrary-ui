@@ -295,7 +295,9 @@ describe('the preview of a data file', () => {
 
 			await step('click it: the search opens, the box focused');
 			await search.click();
-			const box = view.getByRole('searchbox', { name: /Search fields and values/ });
+			const box = view.getByRole('searchbox', {
+				name: /Search fields and values/
+			});
 			await box.waitFor();
 			assert.equal(
 				await box.evaluate((e) => e === document.activeElement),

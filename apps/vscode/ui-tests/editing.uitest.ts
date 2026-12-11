@@ -133,8 +133,15 @@ describe('editing the data and its options', () => {
 			const view = preview(page);
 			await previewShows(view, 'B-2');
 
-			await step('Edit values is there: a click on a cell opens its field');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await step('E turns Edit values on: a click on a cell opens its field');
+			await view
+				.getByRole('button', { name: 'Edit values', pressed: false })
+				.waitFor();
+			await view.locator('td[data-key="sku"]').first().focus();
+			await view.locator('body').press('e');
+			await view
+				.getByRole('button', { name: 'Edit values', pressed: true })
+				.waitFor();
 			await view.locator('td[data-key="sku"]').nth(1).click();
 			await view
 				.getByRole('textbox', { name: 'SKU, as written in the file' })

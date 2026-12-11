@@ -161,7 +161,7 @@
 
 {#if keysHere}
 	<KeysDialog
-		groups={viewerKeys(!!host.showInSource)}
+		groups={viewerKeys(!!host.showInSource, !!doc.writeText)}
 		here={keysHere}
 		onclose={() => (keysHere = undefined)}
 	/>

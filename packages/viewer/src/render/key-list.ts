@@ -21,9 +21,10 @@ export interface KeyGroup {
 
 /**
  * Lists the viewer's own keys: tables, charts, menus. `jumps`: the host shows a value in its text
- * (Alt+click), so Alt+Enter does too.
+ * (Alt+click), so Alt+Enter does too. `edits`: the host writes values changed in place, and turns
+ * that on and off with E as with its Edit values button.
  */
-export function viewerKeys(jumps: boolean): KeyGroup[] {
+export function viewerKeys(jumps: boolean, edits = false): KeyGroup[] {
 	return [
 		{
 			place: 'table',
@@ -45,6 +46,23 @@ export function viewerKeys(jumps: boolean): KeyGroup[] {
 				}
 			]
 		},
+		...(edits
+			? [
+					{
+						place: 'edit',
+						title: t('keys.edit'),
+						lines: [
+							{ keys: ['E'], does: t('keys.editToggle') },
+							{ keys: ['F2'], does: t('keys.editCell') },
+							{ keys: ['Enter'], does: t('keys.editKeep') },
+							{ keys: ['Esc'], does: t('keys.editDrop') },
+							{ keys: ['F2'], does: t('keys.editAsWritten') },
+							{ keys: ['Ctrl+Z'], does: t('keys.editUndo') },
+							{ keys: ['Ctrl+Shift+Z', 'Ctrl+Y'], does: t('keys.editRedo') }
+						]
+					}
+				]
+			: []),
 		{
 			place: 'chart',
 			title: t('keys.chart'),
@@ -67,12 +85,13 @@ export function viewerKeys(jumps: boolean): KeyGroup[] {
 }
 
 /**
- * Names the viewer's place `el` is in, for the list to start with its keys: a table, a chart, a
- * menu. Undefined anywhere else; a host names its own places.
+ * Names the viewer's place `el` is in, for the list to start with its keys: a table, a table whose
+ * values are being changed, a chart, a menu. Undefined anywhere else; a host names its own places.
  */
 export function placeOf(el: Element | null): string | undefined {
 	if (!el) return undefined;
 	if (el.closest('[role=menu]')) return 'menu';
+	if (el.closest('.au-editing')) return 'edit';
 	if (el.closest('.au-table')) return 'table';
 	if (el.closest('figure.chart, figure[tabindex]')) return 'chart';
 	return undefined;

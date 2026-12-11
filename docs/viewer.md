@@ -198,7 +198,7 @@ Matches:
 
 Where the host can write the file, a table's cells can be changed in place. Today that is the VS Code preview, for a saved CSV, TSV, JSON or markdown file.
 
-- **Edit values** turns it on. A click on a cell, or F2 on the table's cursor cell, opens the cell as a field.
+- **Edit values** turns it on, as does E. A click on a cell, or F2 on the table's cursor cell, opens the cell as a field. `?` lists these keys.
 - **The field holds the value as the file writes it**, such as `10.50` where the table shows `$10.50`.
 - **A date and a number open the way you write one**, and are written back the way the file does:
   - **A date** opens as its day in your date format's order (`7/12/2026`). Type the new day; the month may be a word. The file keeps its own spelling (`20.03.2024`, `2026-07-20T08:00:00Z`) and the time it had. A date held as seconds or milliseconds moves by whole days.
