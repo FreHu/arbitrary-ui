@@ -141,7 +141,7 @@ describe('a viewer', () => {
 		before.focus();
 		v.search();
 		await expect.element(box).toHaveFocus();
-		// Open at the preview's top, its right edge where the content's is.
+		// Open at the preview's top, inside its padding (none round a lone table), its right edge where the content's is.
 		const panel = target
 			.querySelector('[role=search]')!
 			.getBoundingClientRect();
@@ -149,7 +149,8 @@ describe('a viewer', () => {
 		const right =
 			content.right - parseFloat(getComputedStyle(root).paddingRight);
 		expect(Math.abs(panel.right - right)).toBeLessThanOrEqual(1);
-		expect(Math.abs(panel.top - content.top - 16)).toBeLessThanOrEqual(1);
+		const top = parseFloat(getComputedStyle(root).paddingTop);
+		expect(Math.abs(panel.top - content.top - top)).toBeLessThanOrEqual(1);
 		await userEvent.keyboard('{Escape}');
 		await expect.element(box).not.toBeInTheDocument();
 		// Back where the keyboard was: the host's button.
