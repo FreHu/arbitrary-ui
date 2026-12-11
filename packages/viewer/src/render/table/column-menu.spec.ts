@@ -179,7 +179,7 @@ describe('columnMenuItems', () => {
 	const menu = (over: Partial<Parameters<typeof columnMenuItems>[0]> = {}) =>
 		columnMenuItems({
 			cell: undefined,
-			copy: { text: nothing, csv: { copy: nothing, download: nothing } },
+			copy: { text: nothing, items: { copyAs: nothing, download: nothing } },
 			toolbar: true,
 			rows: {
 				selecting: false,
@@ -236,7 +236,7 @@ describe('columnMenuItems', () => {
 		const copyValue = (cell: unknown) => {
 			const items = menu({
 				cell,
-				copy: { text: copy, csv: { copy: nothing, download: nothing } }
+				copy: { text: copy, items: { copyAs: nothing, download: nothing } }
 			});
 			const copyLine = items.find(
 				(i) => 'label' in i && i.label === t('common.copy')

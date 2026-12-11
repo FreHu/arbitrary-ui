@@ -520,8 +520,6 @@
 	"menu.convertedByOptions": "Задано у файлі aui",
 	"menu.convertTo": "Конвертувати в {currency}",
 	"menu.copyCommaSeparated": "Через кому",
-	"menu.copyCsv": "CSV",
-	"menu.copyCsvTitle": "Копіювати відповідні елементи як CSV",
 	"menu.copyOnePerLine": "По одному в рядку",
 	"menu.copyValue": "Значення",
 	"menu.dateAuto": "Автоматично",

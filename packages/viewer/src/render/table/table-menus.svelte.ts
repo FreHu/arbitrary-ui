@@ -101,9 +101,10 @@ export interface TableMenusHost {
 	groupOn: (c: ColumnKey) => void;
 	expandAll: (c: ColumnKey) => { all: boolean; toggle: () => void } | undefined;
 	/** Turns every row matching the search into CSV, in the current sort. */
-	csvText: () => string;
+
 	downloadCsv: () => void;
-	copyAsItems: () => MenuItem[];
+	/** Lists the Copy as… menu: over the picked block, or `all` the matching items in every column. */
+	copyAsItems: (all: boolean) => MenuItem[];
 	revealColumn: (c: ColumnKey) => Promise<Element | undefined>;
 	/**
 	 * Lists the table's columns as the text names them, while its rows and columns can be changed in
@@ -145,8 +146,8 @@ export interface TableMenu {
 	group?: TreeGroup;
 	/** Marks a menu opened from the toolbar's … button: `all` its tools, `code` only the way to code (a small table's). */
 	more?: 'all' | 'code';
-	/** Marks the Copy as… menu: the formats to copy the picked block in. */
-	copyAs?: true;
+	/** Marks the Copy as… menu: the formats to copy the picked block in, or all the matching items. */
+	copyAs?: 'picked' | 'all';
 	/** Marks a heading menu opened from its filter's More: it leaves out Filter, open already. */
 	fromFilter?: true;
 }
@@ -388,7 +389,7 @@ export class TableMenus {
 				maximized: h.maximized(),
 				setMaximized: h.setMaximized
 			});
-		if (menu.copyAs) return h.copyAsItems();
+		if (menu.copyAs) return h.copyAsItems(menu.copyAs === 'all');
 		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.
 		const host = this.#hostRowItems(menu.row);
 		return host.length
@@ -504,7 +505,7 @@ export class TableMenus {
 			?? grid?.querySelector('.au-active')
 			?? grid;
 		const r = anchor?.getBoundingClientRect();
-		if (r) this.menu = { x: r.left, y: r.bottom, copyAs: true };
+		if (r) this.menu = { x: r.left, y: r.bottom, copyAs: 'picked' };
 	}
 
 	/** Gives the key a row's item is kept by in the notes; none where the table has no key field. */
@@ -821,9 +822,14 @@ export class TableMenus {
 					&& ((sep) => {
 						copyText(columnText(of, column, sep), h.box());
 					}),
-				csv: {
-					copy: () => {
-						copyText(h.csvText(), h.box());
+				items: {
+					// Once this menu has closed, Copy as… opens where it was.
+					copyAs: () => {
+						const at = this.menu;
+						if (!at) return;
+						setTimeout(() => {
+							this.menu = { x: at.x, y: at.y, copyAs: 'all' };
+						});
 					},
 					download: () => h.downloadCsv()
 				}

@@ -228,7 +228,7 @@ export function columnMenuItems(o: {
 		text: (text: string) => void;
 		/** Copies the column's values; unset without a column. */
 		column?: (separator: string) => void;
-		csv: { copy: () => void; download: () => void };
+		items: { copyAs: () => void; download: () => void };
 	};
 	code?: () => void;
 	toolbar: boolean;
@@ -272,7 +272,7 @@ export function columnMenuItems(o: {
 			value: cell === undefined ? undefined : cellText,
 			copy: o.copy.text,
 			column: o.copy.column,
-			csv: o.copy.csv
+			items: o.copy.items
 		})
 	);
 	if (!o.toolbar)

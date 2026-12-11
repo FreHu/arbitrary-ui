@@ -159,11 +159,15 @@ export function copied(
 	};
 }
 
-/** Lists the Copy as… menu: the formats to copy the rows `of` in, each as plain text. */
+/**
+ * Lists the Copy as… menu: the formats to copy the rows `of` in, each as plain text. `whole`: the
+ * rows are the whole table's, which Ctrl+C doesn't copy.
+ */
 export function copyAsItems(
 	of: Row[],
 	picked: PickedColumns,
 	o: {
+		whole?: boolean;
 		shown: (of: Row[]) => ShownCell[][];
 		copyTable: (copy: Copied) => void;
 		copyText: (text: string) => void;
@@ -175,7 +179,7 @@ export function copyAsItems(
 		{ heading: t('table.copyAs') },
 		{
 			label: t('table.copyTable'),
-			shortcut: 'Ctrl+C',
+			shortcut: o.whole ? undefined : 'Ctrl+C',
 			onclick: () => o.copyTable(copied(of, picked, o.shown))
 		},
 		{ separator: true },

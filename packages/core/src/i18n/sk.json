@@ -520,8 +520,6 @@
 	"menu.convertedByOptions": "Nastavené v aui súbore",
 	"menu.convertTo": "Previesť na {currency}",
 	"menu.copyCommaSeparated": "Oddelené čiarkou",
-	"menu.copyCsv": "CSV",
-	"menu.copyCsvTitle": "Skopírovať zodpovedajúce položky ako CSV",
 	"menu.copyOnePerLine": "Jedna na riadok",
 	"menu.copyValue": "Hodnota",
 	"menu.dateAuto": "Automaticky",

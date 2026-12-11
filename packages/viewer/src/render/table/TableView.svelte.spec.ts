@@ -656,13 +656,29 @@ describe('selecting rows', () => {
 		expect(active()).toBe(2);
 	});
 
+	it('Copy → Items as… copies every matching item in the format picked: a Markdown table of them all', async () => {
+		await show(twelveOrders);
+		const copies = watchCopies();
+		rightClick(bodyRows()[0].querySelector('td[data-key="city"]')!);
+		await page
+			.getByRole('menuitemradio', { name: t('menu.copyItemsAs') })
+			.click();
+		await page.getByRole('menuitem', { name: 'Markdown' }).click();
+		await expect.poll(() => copies.copies.length).toBe(1);
+		const lines = copies.copies[0].text.trim().split('\n');
+		// A heading line, the line under it, and one line per item.
+		expect(lines).toHaveLength(2 + twelveOrders.length);
+		expect(lines[0]).toContain('City');
+		expect(lines.at(-1)).toContain('Wien');
+	});
+
 	it('a heading’s checkbox picks its column: copying takes the picked rows’ cells in it, with headings', async () => {
 		const data = twelveOrders;
 		await show(data);
 		const copies = watchCopies();
 		const copied = async () => {
 			await page.getByRole('button', { name: t('table.copyAsButton') }).click();
-			await page.getByRole('menuitem', { name: t('menu.copyCsv') }).click();
+			await page.getByRole('menuitem', { name: 'CSV' }).click();
 			await expect.poll(() => copies.copies.length).toBe(1);
 			return copies.copies.pop()!.text;
 		};

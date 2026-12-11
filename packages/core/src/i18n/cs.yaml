@@ -1323,10 +1323,6 @@ menu:
   convertTo: 'Převést na {currency}'
   # Item in the Copy submenu: copies the column's values as one line separated by commas.
   copyCommaSeparated: 'Oddělené čárkou'
-  # Item in the Copy submenu: copies the matching rows as CSV; CSV is the file format.
-  copyCsv: 'CSV'
-  # Tooltip of the CSV item in the Copy submenu.
-  copyCsvTitle: 'Zkopírovat odpovídající položky jako CSV'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'Jedna na řádek'
   # Item in the Copy submenu: copies the value of the cell that was right-clicked.

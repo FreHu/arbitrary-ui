@@ -801,8 +801,8 @@ export interface MessageArgs {
 	'menu.convertTo': { currency: string | number };
 	'menu.convertedByOptions': never;
 	'menu.copyCommaSeparated': never;
-	'menu.copyCsv': never;
-	'menu.copyCsvTitle': never;
+	'menu.copyItemsAs': never;
+	'menu.copyItemsAsTitle': never;
 	'menu.copyOnePerLine': never;
 	'menu.copyValue': never;
 	'menu.currency': never;

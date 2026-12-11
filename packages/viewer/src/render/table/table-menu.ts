@@ -64,13 +64,13 @@ import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 
 /**
  * Builds the one line of everything copyable: the right-clicked cell's value, the column's values one per
- * line or comma separated, and the matching rows as CSV, copied or downloaded.
+ * line or comma separated, and the matching items in a format picked next, or downloaded as CSV.
  */
 export function copyItem(o: {
 	value?: string;
 	copy: (text: string) => void;
 	column?: (separator: string) => void;
-	csv: { copy: () => void; download: () => void };
+	items: { copyAs: () => void; download: () => void };
 }): MenuItem {
 	const options: MenuOption[] = [];
 	const { value, column } = o;
@@ -87,16 +87,16 @@ export function copyItem(o: {
 		);
 	options.push(
 		{
-			label: t('menu.copyCsv'),
+			label: t('menu.copyItemsAs'),
 			icon: IconCopy,
-			title: t('menu.copyCsvTitle'),
-			onclick: o.csv.copy
+			title: t('menu.copyItemsAsTitle'),
+			onclick: o.items.copyAs
 		},
 		{
 			label: t('menu.download'),
 			icon: IconDownload,
 			title: t('menu.downloadTitle'),
-			onclick: o.csv.download
+			onclick: o.items.download
 		}
 	);
 	return { label: t('common.copy'), options };

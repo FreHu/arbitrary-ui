@@ -1316,10 +1316,11 @@ menu:
   convertTo: 'Convert to {currency}'
   # Item in the Copy submenu: copies the column's values as one line separated by commas.
   copyCommaSeparated: 'Comma separated'
-  # Item in the Copy submenu: copies the matching rows as CSV; CSV is the file format.
-  copyCsv: 'CSV'
-  # Tooltip of the CSV item in the Copy submenu.
-  copyCsvTitle: 'Copy the matching items as CSV'
+  # Item in the Copy submenu: opens the list of formats (CSV, TSV, Markdown, JSON, HTML) to copy
+  # every matching item in.
+  copyItemsAs: 'Items as…'
+  # Tooltip of that item.
+  copyItemsAsTitle: 'Copy the matching items in a format you pick: CSV, Markdown, JSON…'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'One per line'
   # Item in the Copy submenu: copies the value of the cell that was right-clicked.

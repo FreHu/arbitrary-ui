@@ -509,9 +509,8 @@
 		toggleSummarizing: () => (summarizing = !summarizing),
 		groupOn,
 		expandAll: (c) => cellModel.expandAll(c),
-		csvText: () => csvText(),
 		downloadCsv: () => downloadCsv(),
-		copyAsItems: () => copyAsItems(),
+		copyAsItems: (all) => copyAsItems(all),
 		revealColumn,
 		editable: () => editable,
 		askName,
@@ -651,17 +650,22 @@
 		if (of.length) fillCopy(e, copied(of));
 	}
 
-	/** Lists the Copy as… menu: the formats to copy the picked block in. */
-	const copyAsItems = () =>
-		picking.copyAsItems(copyRows(), pickedColumns, {
-			shown: shownCells,
-			copyTable: (c) => {
-				copyFormats(c, box);
-			},
-			copyText: (text) => {
-				copyText(text, box);
+	/** Lists the Copy as… menu: the formats to copy the picked block in, or `all` the matching items. */
+	const copyAsItems = (all: boolean) =>
+		picking.copyAsItems(
+			all ? rv.sorted : copyRows(),
+			all ? { columns: cm.columns, headers: cm.headers } : pickedColumns,
+			{
+				whole: all,
+				shown: shownCells,
+				copyTable: (c) => {
+					copyFormats(c, box);
+				},
+				copyText: (text) => {
+					copyText(text, box);
+				}
 			}
-		});
+		);
 
 	const pins = new PinOffsets(
 		() => {

@@ -1329,10 +1329,6 @@ menu:
   convertTo: 'Конвертувати в {currency}'
   # Item in the Copy submenu: copies the column's values as one line separated by commas.
   copyCommaSeparated: 'Через кому'
-  # Item in the Copy submenu: copies the matching rows as CSV; CSV is the file format.
-  copyCsv: 'CSV'
-  # Tooltip of the CSV item in the Copy submenu.
-  copyCsvTitle: 'Копіювати відповідні елементи як CSV'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'По одному в рядку'
   # Item in the Copy submenu: copies the value of the cell that was right-clicked.
