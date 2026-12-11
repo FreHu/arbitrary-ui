@@ -348,7 +348,7 @@ Like the host of any website, Cloudflare sees each request for the app's files: 
 - **The fix:** a rule on the domain removes both headers before they reach the browser.
 - **The exception:** the same app at `arbitrary-ui.pages.dev`, Cloudflare's own domain, still carries them.
 
-**Self-hosting** takes the provider out of the picture. A commercial license lets a company host the web app inside its own network ([LICENSING.md](../LICENSING.md)).
+**Self-hosting** takes the provider out of the picture. A commercial license lets a company host the web app inside its own network ([licensing](https://ui.arbitrary.one/business#licensing)).
 
 - `npm run build` writes the whole app as static files to `apps/web/build/`. Any static file server will do.
 - The CSP is in the page itself.
@@ -374,6 +374,6 @@ The repository is private for now.
 Arbitrary UI is source-available. Using the official builds is free for everyone, companies included. A company that builds on the code, hosting its own copy or building the viewer into its own tools, pays.
 
 - The license texts are in [LICENSE.md](../LICENSE.md).
-- [LICENSING.md](../LICENSING.md) says who needs what, and what a commercial license covers.
+- [The licensing page](https://ui.arbitrary.one/business#licensing) says who needs what, and what a commercial license covers. The license itself is Common Paper's standard [Software License Agreement](https://commonpaper.com/standards/software-license-agreement/), with what a company buys on its cover page.
 
-**Price:** not listed yet. Each commercial license is priced case by case ([LICENSING.md](../LICENSING.md#prices)).
+**Price:** not listed yet. Each commercial license is priced case by case.

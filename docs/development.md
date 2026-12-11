@@ -458,4 +458,4 @@ Every build runs `scripts/licenses.ts`. It fails on a shipped package whose lice
 - `sbom.cdx.json`, a CycloneDX SBOM of what that build ships
 - `LICENSE.md`
 
-See [LICENSING.md](../LICENSING.md).
+Who needs a commercial license, and what it covers, is on [the licensing page](https://ui.arbitrary.one/business#licensing).

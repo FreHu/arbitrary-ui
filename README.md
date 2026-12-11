@@ -43,4 +43,4 @@ Images, sound files and video open with what their files say about them, the sou
 
 Using it is free for everyone, companies included: the web app at its site, the extensions, the Orca plugin, the command line tool and the pages they export.
 
-The code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). A company that builds on it, hosting its own copy or putting the viewer into its own tools, needs a license. See [LICENSING.md](LICENSING.md).
+The code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). A company that builds on it, hosting its own copy or putting the viewer into its own tools, needs a license: see [the licensing page](https://ui.arbitrary.one/business#licensing).

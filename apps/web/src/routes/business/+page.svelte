@@ -113,6 +113,10 @@
 		'500–1,999 people',
 		'2,000 people and more'
 	];
+
+	/** Links the standard contract a company license is sold under; what it buys goes on its cover page. */
+	const CONTRACT =
+		'https://commonpaper.com/standards/software-license-agreement/';
 </script>
 
 <PageMeta
@@ -281,7 +285,8 @@
 					<p class="site-price">Free</p>
 					<p class="site-card-text">
 						Personal and hobby projects, study. Charities, schools, research and
-						public institutions, whatever their size.
+						public institutions, whatever their size. Under the PolyForm
+						Noncommercial License.
 					</p>
 				</article>
 				<article class="site-card featured">
@@ -321,6 +326,16 @@
 					<li>
 						<strong>Yearly:</strong>
 						every version, new ones included, for as long as you renew.
+					</li>
+					<li>
+						<strong>The whole group:</strong>
+						one license covers parent, subsidiary and sister companies. Count the
+						people in the whole group on the day you buy or renew.
+					</li>
+					<li>
+						<strong>A standard contract:</strong>
+						Common Paper’s <a href={CONTRACT}>Software License Agreement</a>,
+						with what you buy on its cover page.
 					</li>
 					<li>
 						<strong>Prices aren’t set yet.</strong>
