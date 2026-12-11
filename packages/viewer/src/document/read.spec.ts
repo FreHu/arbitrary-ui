@@ -17,7 +17,7 @@ const read = (
 ) => p.readText({ text, name, fromBytes }, never);
 
 describe('DocumentState', () => {
-	it('reads JSON with what its text wrote', () => {
+	it('reads JSON with how it is written in its text', () => {
 		const p = new DocumentState();
 		read(p, '{"a": 1.50, "a": 2}');
 		expect(p.hasValue).toBe(true);

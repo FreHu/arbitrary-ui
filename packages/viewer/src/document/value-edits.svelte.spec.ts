@@ -1,5 +1,5 @@
 // A host that writes the document's text lets the reader edit a table's cell in place: the field
-// holds the value as the file writes it, and the host gets the one range to replace.
+// holds the value as written in the file, and the host gets the one range to replace.
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -52,7 +52,7 @@ const field = (column: string) =>
 	page.getByRole('textbox', { name: t('table.editCell', { column }) });
 
 describe('editing a table’s cell', () => {
-	it('opens the cell as a field holding the value as the file writes it, and writes the one range', async () => {
+	it('opens the cell as a field holding the value as written in the file, and writes the one range', async () => {
 		const { changes, host } = editing(CSV);
 		await expect.poll(() => cell(0, 'price')).toBeTruthy();
 		cell(0, 'price').click();
@@ -81,7 +81,7 @@ describe('editing a table’s cell', () => {
 		cell(0, 'when').click();
 		await expect.element(field('When')).toBeVisible();
 		const when = field('When').element() as HTMLInputElement;
-		// A date starts as the reader writes one; F2 shows it as the file does, which is longer.
+		// A date starts as the reader writes one; F2 shows it as written in the file, which is longer.
 		expect(when.value).toBe('7/12/2026');
 		await userEvent.keyboard('{F2}');
 		expect(when.value).toBe('2026-07-12T00:00:00Z');
@@ -193,7 +193,7 @@ describe('a date, a number and a yes or no', () => {
 	const ORDERS =
 		'id,placed,total,paid\n1,2026-07-12T08:00:00Z,10.50,true\n2,2026-07-08T03:29:00Z,7.00,false\n';
 
-	it('takes a day as the reader writes one and writes it as the file does, its time kept', async () => {
+	it('takes a day as the reader writes one and writes it in the file’s spelling, its time kept', async () => {
 		const { host } = editing(ORDERS, 'orders.csv');
 		await expect.poll(() => cell(0, 'placed')).toBeTruthy();
 		cell(0, 'placed').click();
@@ -208,7 +208,7 @@ describe('a date, a number and a yes or no', () => {
 			.toBe(ORDERS.replace('2026-07-12T08', '2026-07-20T08'));
 	});
 
-	it('writes what isn’t a day as typed, and F2 changes the cell as the file writes it', async () => {
+	it('writes what isn’t a day as typed, and F2 changes the cell as written in the file', async () => {
 		const { host } = editing(ORDERS, 'orders.csv');
 		await expect.poll(() => cell(1, 'placed')).toBeTruthy();
 		cell(1, 'placed').click();
@@ -232,7 +232,7 @@ describe('a date, a number and a yes or no', () => {
 		await expect.poll(() => host.text).toBe(ORDERS.replace('7.00', '8.20'));
 	});
 
-	it('turns a yes into a no on a click, written as the file writes one', async () => {
+	it('turns a yes into a no on a click, written in the file’s spelling', async () => {
 		const { host } = editing(ORDERS, 'orders.csv');
 		await expect.poll(() => cell(0, 'paid')).toBeTruthy();
 		cell(0, 'paid').click();

@@ -2048,7 +2048,7 @@ table:
   # Tooltip of a cell that is empty in the data and shows what the column's "check" formula gives.
   checkFilled: 'Worked out by the formula. The data has no value here.'
   # Screen-reader name of the field a table cell becomes while the reader edits values in place.
-  # {column} is the column's heading. The field holds the value as the file writes it.
+  # {column} is the column's heading. The field holds the value as written in the file.
   editCell: '{column}, as written in the file'
   # While the reader edits values in place: a button under a table that adds an item (a row) to the file.
   addItem: 'Add item'
@@ -2072,8 +2072,8 @@ table:
   editConverted: 'Converted from another column, not written in the file.'
   # A cell holding a list or a record, shown as chips or a summary.
   editSeveral: "Holds several values, which can't be changed here yet."
-  # Hint under such a field when it holds a date or a number the way the reader writes one, not the
-  # way the file does: the F2 key swaps the field to the text as written in the file.
+  # Hint under such a field when it holds a date or a number the way the reader writes one, not as
+  # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 shows it as written in the file'
   # The same hint once F2 has swapped it: F2 again swaps back to the way the reader writes one.
   editYourWay: 'F2 shows it the way you write it'
@@ -2756,7 +2756,7 @@ document:
   noHeadingMatches: 'No heading matches'
   # In the outline pane for a markdown document without headings.
   noHeadings: 'This document has no headings.'
-  # Tooltip on a key the file writes more than once in one object (JSON or YAML), marked beside
+  # Tooltip on a key written more than once in one object (JSON or YAML), marked beside
   # it: only the last value is shown. {count} is how many times (2 or more), {n} the same number
   # formatted.
   keyRepeated: 'Written {count, plural, one {{n} time} other {{n} times}} in this object; only the last value is shown.'

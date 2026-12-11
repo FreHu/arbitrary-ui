@@ -2746,7 +2746,7 @@ document:
   noHeadingMatches: 'Жоден заголовок не підходить'
   # In the outline pane for a markdown document without headings.
   noHeadings: 'У документі немає заголовків.'
-  # Tooltip on a key the file writes more than once in one object (JSON or YAML), marked beside
+  # Tooltip on a key written more than once in one object (JSON or YAML), marked beside
   # it: only the last value is shown. {count} is how many times (2 or more), {n} the same number
   # formatted.
   keyRepeated: 'Записано в цьому об’єкті {count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}}; показано лише останнє значення.'

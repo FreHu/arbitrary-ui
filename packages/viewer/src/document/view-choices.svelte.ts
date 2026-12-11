@@ -183,8 +183,8 @@ export function choiceEdits(
 }
 
 /**
- * Writes edits as the aui file spells them, for Save view: the choices hold options as read (a measure of
- * one currency's amounts is one key), the file writes some another way (`{ column, currency }`).
+ * Writes edits as they are spelled in the aui file, for Save view: the choices hold options as read (a measure of
+ * one currency's amounts is one key), some are written another way in the file (`{ column, currency }`).
  */
 export const writtenEdits = (edits: readonly AuiEdit[]): AuiEdit[] =>
 	edits.map((e) =>

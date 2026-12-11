@@ -1,4 +1,4 @@
-// Remembers the digits a file wrote a number with, where a double holds fewer: 0.123456789012345678 reads
+// Remembers the digits a number was written with in a file, where a double holds fewer: 0.123456789012345678 reads
 // as 0.12345678901234568. The number stays a number, so sorting, filters and charts work on it as on any
 // other; what shows it, totals it or writes it out asks here for what was written. Kept by the object
 // holding the number and its key, as the parsers that make those objects know them. A copy of the

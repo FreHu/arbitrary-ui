@@ -58,7 +58,7 @@ export interface Parsed {
 	markdown?: boolean;
 	/** Marks text read as XML (see parseXml); `comments` are its comments. */
 	xml?: boolean;
-	/** Lists the keys the JSON or YAML text writes twice or more in one object: `value` holds the last of each. */
+	/** Lists the keys written twice or more in one object of the JSON or YAML text: `value` holds the last of each. */
 	duplicates?: DuplicateKey[];
 	/** Holds what in a CSV's text a reader should be told about: stray quotes, rows wider than the header. */
 	csvProblems?: CsvProblems;

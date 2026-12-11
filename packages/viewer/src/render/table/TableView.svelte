@@ -899,7 +899,7 @@
 	/** Returns focus to the rows after a popup or the search closes, so the keys keep working. */
 	/**
 	 * Lists the table's columns as the text names them while its rows and columns can be changed in
-	 * place: editing on, and a table the text writes as one. Not a pivot or a table split into rows,
+	 * place: editing on, and a table written as one in the text. Not a pivot or a table split into rows,
 	 * whose rows aren't the text's.
 	 */
 	const editable = $derived(
@@ -960,7 +960,7 @@
 	}
 
 	/**
-	 * Opens a data cell as a field holding its value as the text writes it, while editing is on. Says
+	 * Opens a data cell as a field holding its value as written in the text, while editing is on. Says
 	 * whether it did: not for a value the text doesn't write by itself, nor in a pivot or a table split
 	 * into rows, whose cells aren't the data's.
 	 */

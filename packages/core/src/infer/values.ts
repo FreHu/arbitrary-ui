@@ -510,7 +510,7 @@ export function formatValue(
 		multiplier !== undefined && Number.isFinite(multiplier) && multiplier !== 1
 			? scaledBy(zeroed, multiplier)
 			: zeroed;
-	// The digits the file wrote, where a double holds fewer, unless a multiplier changed the value.
+	// The digits written in the file, where a double holds fewer, unless a multiplier changed the value.
 	const written =
 		key !== undefined && scaled === value ? writtenAt(parent, key) : undefined;
 	// Nothing to format: an empty string reads `""` whatever its option (an OpenAPI description's markdown).
@@ -947,7 +947,7 @@ function guess(
 
 	if (typeof value === 'number' || typeof value === 'bigint') {
 		const n = Number(value);
-		// The digits the file wrote, where the double holds fewer: shown, and formatted from.
+		// The digits written in the file, where the double holds fewer: shown, and formatted from.
 		const raw = written ?? String(value);
 		if (!Number.isFinite(n))
 			return {

@@ -629,10 +629,10 @@ export function parseDelimited(
 }
 
 /**
- * Tells whether the rows write an empty cell both as `""` and as nothing: such a file writes an
- * empty text as `""` and a missing value as nothing, as PostgreSQL's `COPY … CSV` and Python's
- * `QUOTE_NOTNULL` do. A file that writes only one kind means nothing by it (one that quotes every
- * field writes `""` for every empty cell). Read from Papa's marks (QuotedRow).
+ * Tells whether an empty cell is written both as `""` and as nothing in the rows: in such a file an
+ * empty text is `""` and a missing value nothing, as PostgreSQL's `COPY … CSV` and Python's
+ * `QUOTE_NOTNULL` write them. A file with only one kind means nothing by it (in one written with
+ * every field quoted, every empty cell is `""`). Read from Papa's marks (QuotedRow).
  */
 function writesBothEmpties(body: QuotedRow[]): boolean {
 	let quoted = false;

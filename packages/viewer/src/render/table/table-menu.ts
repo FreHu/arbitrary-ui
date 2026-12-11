@@ -715,8 +715,8 @@ export function textItem(o: {
 }
 
 /**
- * Builds the Mask group: no mask, then each, the current one ticked. Each shows `sample` (a value as the
- * file writes it) masked that way, so the reader picks by what they'll see; no sample, no preview.
+ * Builds the Mask group: no mask, then each, the current one ticked. Each shows `sample` (a value as
+ * written in the file) masked that way, so the reader picks by what they'll see; no sample, no preview.
  */
 export function maskItem(o: {
 	current: Mask | undefined;

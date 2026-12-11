@@ -107,7 +107,7 @@ export interface TableMenusHost {
 	revealColumn: (c: ColumnKey) => Promise<Element | undefined>;
 	/**
 	 * Lists the table's columns as the text names them, while its rows and columns can be changed in
-	 * place (editing on, a table the text writes as one); undefined otherwise.
+	 * place (editing on, a table written as one in the text); undefined otherwise.
 	 */
 	editable: () => string[] | undefined;
 	/** Asks for a name under the table: a new column's after `column`, or `column`'s new one. */
@@ -399,7 +399,7 @@ export class TableMenus {
 				];
 	});
 
-	/** Lists what changes the table's rows and columns in the file, while values are edited in place: on a row, on a column the text writes. */
+	/** Lists what changes the table's rows and columns in the file, while values are edited in place: on a row, on a column written in the text. */
 	#editItems(
 		column: ColumnKey | undefined,
 		row: Row['key'] | undefined

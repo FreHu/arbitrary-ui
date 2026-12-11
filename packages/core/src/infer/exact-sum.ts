@@ -117,7 +117,7 @@ export function sumOfDecimalTexts(texts: string[]): number | DecimalText {
 /**
  * Adds numbers as exactSum does, and a column mixing integers past 2^53 with decimals exactly too: as
  * their text (sumOfDecimalTexts), where exactSum would add the big integer as a double. A double's
- * shortest text (`String`) is the number as a file writes it.
+ * shortest text (`String`) is the number as written in a file.
  */
 export function exactTotal(
 	nums: (number | bigint)[]

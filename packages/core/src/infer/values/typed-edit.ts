@@ -1,4 +1,4 @@
-// Lets a reader change a date or a number the way they write one, whatever way the file writes it:
+// Lets a reader change a date or a number the way they write one, whatever way it is written in the file:
 // the field starts with the day or the number in the reader's own spelling (`12. 7. 2026`, `10,50`),
 // and what they type is written back in the cell's (`2026-07-12T08:00:00Z`, `10.50`), through
 // written-as.ts. Offered only for a cell whose spelling has a writer; any other is changed as written.

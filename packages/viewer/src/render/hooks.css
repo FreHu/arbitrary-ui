@@ -1100,7 +1100,7 @@
 		font-style: italic;
 		color: var(--color-muted);
 	}
-	/* A key the text writes more than once in its object, only the last value shown: two copies after
+	/* A key written more than once in its object, only the last value shown: two copies after
    its name (or in a table, after the cell's value), the counts in its tooltip. */
 	.au-repeated::after {
 		content: '';

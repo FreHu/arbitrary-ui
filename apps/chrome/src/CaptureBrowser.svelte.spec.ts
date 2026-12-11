@@ -74,7 +74,7 @@ describe('a captured response', () => {
 		await expect.poll(() => tooltipOf('Name')).toBe('From the options');
 	});
 
-	it('shows numbers in the outline as the text writes them', async () => {
+	it('shows numbers in the outline as written in the text', async () => {
 		localStorage.setItem(VIEW_KEY, 'outline');
 		try {
 			await show('{"price": 1.50, "count": 2}');

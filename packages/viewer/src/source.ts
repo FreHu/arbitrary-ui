@@ -32,7 +32,7 @@ export interface ReadText {
 	textFormat: TextFormat;
 	/** Holds the text itself, when the value is just that text read as JSON: the schema check copies it instead. */
 	source?: DocSource;
-	/** Lists the keys the text writes more than once in an object: the value holds the last of each. */
+	/** Lists the keys written more than once in an object of the text: the value holds the last of each. */
 	duplicates?: DuplicateKey[];
 	/** Holds what in a CSV's text a reader should be told about (Parsed.csvProblems). */
 	csvProblems?: CsvProblems;

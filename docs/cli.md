@@ -219,7 +219,7 @@ arbitrary-ui set config.json '$.server.port' 8080
 ```
 
 - **The query names one place** (`$[1].total`), or is a search that finds exactly one value (`$[?@.id == 1002].total`). `select` lists the paths to pick from. In a markdown file a block goes by its place, as `select` prints it.
-- **The value is given as the file writes it**: `20.03.2024` in a column of dates written so, not a date in another form.
+- **The value is given as written in the file**: `20.03.2024` in a column of dates written so, not a date in another form.
 - **A CSV field is quoted when it has to be**, and a field that was quoted stays quoted. In a markdown table a `|` is escaped.
 - **In JSON**, a string stays a string. A number, `true`, `false` or `null` stays bare when the new value is one of those too, and anything else is written as a string.
 - **It works on** CSV and TSV files, JSON files, markdown tables, and blocks of CSV or JSON in a markdown file. YAML, TOML and XML aren't written yet.

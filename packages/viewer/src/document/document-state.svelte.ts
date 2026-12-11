@@ -27,7 +27,7 @@ export class DocumentState {
 	error = $derived(this.#read.error);
 	duplicates = $derived(this.#read.duplicates);
 	csvProblems = $derived(this.#read.csvProblems);
-	/** Reads a number as the text wrote it, for the outline; undefined where the text isn't JSON or YAML. */
+	/** Reads a number as written in the text, for the outline; undefined where the text isn't JSON or YAML. */
 	spellings = $derived(spellingsOf(this.#read));
 
 	/** Reads `input` (see DocumentReader.read); `again` runs once a long markdown text's check is in. */

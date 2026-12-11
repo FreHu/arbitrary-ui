@@ -1,5 +1,5 @@
 // Reads a document's text for the document layer every host shows (Viewer.svelte, the web app,
-// the Chrome extension): the value, how the text wrote it, and what the reader is told about it.
+// the Chrome extension): the value, how it is written in the text, and what the reader is told about it.
 // A text that fails to read keeps the last document that did, until the host opens another.
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
@@ -97,7 +97,7 @@ export function readShown(
 	};
 }
 
-/** Shows `value` as the document, with nothing about how a text wrote it. */
+/** Shows `value` as the document, with nothing about how it was written in a text. */
 export const valueShown = (
 	value: unknown,
 	fromBytes = false
@@ -108,7 +108,7 @@ export const valueShown = (
 	fromBytes
 });
 
-/** Reads a number as the text wrote it, for the outline; undefined where the text isn't JSON or YAML. */
+/** Reads a number as written in the text, for the outline; undefined where the text isn't JSON or YAML. */
 export function spellingsOf(read: DocumentRead) {
 	const from = read.spelledFrom;
 	return (

@@ -41,7 +41,7 @@ export interface RowEdit {
 	 */
 	over?: { width: number; end: boolean };
 	/**
-	 * Holds the value as the file writes it, where the field starts with it in the reader's spelling (a
+	 * Holds the value as written in the file, where the field starts with it in the reader's spelling (a
 	 * day as `7/12/2026` for `2026-07-12T08:00:00Z`): F2 swaps the field to this, and what is typed is
 	 * then saved by its `save`, as typed.
 	 */

@@ -32,7 +32,7 @@ When options come from more than one aui file, such as a folder's `aui.json` and
 - What the file states about how it shows, such as a workbook's number formats, sits under the text's own comments, which sit under the schema's options and yours.
 - **Save view** writes what you changed by clicking into the aui file. While the aui file isn't JSON, Save view is off and nothing saves at once.
 - What you change by clicking stays with the document until you save it, discard it or open another document. It stays while the text changes, and in a table opened in a row after you close the row. A change there applies to every row's table, as Save view writes it.
-- The outline shows numbers as the text writes them, such as `1.50`.
+- The outline shows numbers as written in the text, such as `1.50`.
 
 ## How values read
 
@@ -199,13 +199,13 @@ Matches:
 Where the host can write the file, a table's cells can be changed in place. Today that is the VS Code preview, for a saved CSV, TSV, JSON or markdown file.
 
 - **Edit values** turns it on, as does E. A click on a cell, or F2 on the table's cursor cell, opens the cell as a field. `?` lists these keys.
-- **The field holds the value as the file writes it**, such as `10.50` where the table shows `$10.50`.
-- **A date and a number open the way you write one**, and are written back the way the file does:
-  - **A date** opens as its day in your date format's order (`7/12/2026`). Type the new day; the month may be a word. The file keeps its own spelling (`20.03.2024`, `2026-07-20T08:00:00Z`) and the time it had. A date held as seconds or milliseconds moves by whole days.
-  - **A number** opens with your decimal mark and without grouping. The file keeps its decimal mark, its grouping and at least the digits it wrote after the point: `8.2` typed into a column of `7.00` is written `8.20`.
+- **The field holds the value as written in the file**, such as `10.50` where the table shows `$10.50`.
+- **A date and a number open the way you write one**, and are written back in the file's spelling:
+  - **A date** opens as its day in your date format's order (`7/12/2026`). Type the new day; the month may be a word. Its spelling in the file is kept (`20.03.2024`, `2026-07-20T08:00:00Z`), and so is the time it had. A date held as seconds or milliseconds moves by whole days.
+  - **A number** opens with your decimal mark and without grouping. Its decimal mark and grouping in the file are kept, and at least as many digits after the point as were written: `8.2` typed into a column of `7.00` is written `8.20`.
   - **F2 in the field** shows the value as written in the file, to change a time or anything else, and F2 again shows it the way you write it.
   - **What isn't a date or a number is written as typed**, such as `TBD`.
-  - **A date or number whose spelling can't be written back** opens as the file writes it: a month written as a word, a number that could be read two ways (`1,234`), a day shown on another day than it is written on.
+  - **A date or number whose spelling can't be written back** opens as written in the file: a month written as a word, a number that could be read two ways (`1,234`), a day shown on another day than it is written on.
 - **True or false flips on a click.**
 - **Enter or leaving the field writes it.** Esc leaves the cell as it was.
 - **Only that value's characters change.** Comments, layout and line ends stay. A CSV field is quoted when it has to be, and a JSON string stays a string.
@@ -234,7 +234,7 @@ When you open several files together, they become one document:
 
 - **Configs and translations** show side by side, one item per key.
 - **Two tables** are compared item by item. What fails only in the first file shows as a chip above the table.
-  - In two CSV files, a column of numbers in one compares by value in the other, however each file writes them (`2.30`, `2.3`), even where a word among them keeps that file's column text.
+  - In two CSV files, a column of numbers in one compares by value in the other, however they are written in each file (`2.30`, `2.3`), even where a word among them keeps that file's column text.
 - **Two texts**, such as markdown or source code, are compared side by side and line by line.
   - **Changed words** are marked.
   - **Unchanged stretches** fold away, a click from showing.

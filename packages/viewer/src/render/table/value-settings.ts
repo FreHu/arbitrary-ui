@@ -39,7 +39,7 @@ export interface ValueField {
 	own: FieldOptions | undefined;
 	/** Holds a value of it as shown, with the object it sits in; none where no value is filled. */
 	sample: { value: unknown; parent: unknown } | undefined;
-	/** Holds a value of it as the file writes it, before any mask, for the masks' previews. */
+	/** Holds a value of it as written in the file, before any mask, for the masks' previews. */
 	writtenSample: string | number | undefined;
 	format: FormatOptions;
 	/** Tells whether its values are amounts: Number is offered. */

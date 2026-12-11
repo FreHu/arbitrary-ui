@@ -227,7 +227,7 @@
 		 * a host whose find searches what shows (FindScope), and undefined for all of it.
 		 */
 		onscope?: (scope: FindScope | undefined) => void;
-		/** Lists the keys the text writes more than once in an object: each is marked beside it. */
+		/** Lists the keys written more than once in an object of the text: each is marked beside it. */
 		duplicates?: DuplicateKey[];
 		/** Lists what the host points out about keys, such as a page's two titles: each is marked beside its key. */
 		keyNotes?: { path: Path; text: string }[];

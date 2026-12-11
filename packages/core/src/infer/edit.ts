@@ -46,7 +46,7 @@ export type TextEdit =
 const quoted = (text: string, r: TextRange) =>
 	text[r.start - 1] === '"' && text[r.end] === '"';
 
-/** Matches what a JSON file writes bare: a number, true, false or null. */
+/** Matches what is written bare in a JSON file: a number, true, false or null. */
 const JSON_BARE =
 	/^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?|true|false|null)$/;
 
@@ -77,7 +77,7 @@ function csvWrite(
 }
 
 /**
- * Reads the value at `path` as the text writes it, for a field that edits it to start from: a CSV
+ * Reads the value at `path` as written in the text, for a field that edits it to start from: a CSV
  * field without its quotes, a JSON string without its escapes, a markdown table's cell with its
  * pipes as typed; a number as its digits (`10.50`). Empty for a value the text leaves out that can be
  * written. Undefined where editValue would refuse.
@@ -154,7 +154,7 @@ function csvAdded(text: string, path: Path, to: string): TextEdit {
 
 /**
  * Writes a field an object of a JSON file lacks, as the file is laid out, after its other fields.
- * Refused where what holds it isn't an object the text writes.
+ * Refused where what holds it isn't an object written in the text.
  */
 function jsonAdded(text: string, path: Path, to: string): TextEdit {
 	const key = path.at(-1);

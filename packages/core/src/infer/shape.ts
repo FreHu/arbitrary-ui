@@ -45,7 +45,7 @@ export type Shape =
 	| { kind: 'tiles' }
 	/** Shows JSON text; `positional` when the data has no field names to show (see isPositional). */
 	| { kind: 'json'; positional?: boolean }
-	/** Writes it out as the file does (locate.ts sourceOf). */
+	/** Writes it out as written in the file (locate.ts sourceOf). */
 	| { kind: 'code' }
 	/** Marks a pivot: rows are leaf paths, columns the object's top-level keys (see pivotShape). */
 	| {

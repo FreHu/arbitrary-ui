@@ -280,7 +280,7 @@ describe('diffFiles', () => {
 		]);
 	});
 
-	it('two CSV exports: a number counts by its value, however many decimals either file writes', async () => {
+	it('two CSV exports: a number counts by its value, however many decimals are written in either file', async () => {
 		// `2.30` beside `1.5` alone reads as a version; beside the other file's numbers, as a number.
 		const paths = write({
 			'old.csv': 'id,amount\nA,1.5\nB,406.624\nC,1643.9\n',

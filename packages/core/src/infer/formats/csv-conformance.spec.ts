@@ -143,7 +143,7 @@ describe('RFC 4180 (csv-spectrum, csv-test-data)', () => {
 	});
 
 	// The suites write a line break inside quotes as \n; the RFC makes CR LF inside quotes part of the
-	// field, and the product keeps what the file wrote.
+	// field, and the product keeps what was written in the file.
 	it.each([
 		[
 			'CRLF in a CRLF file',

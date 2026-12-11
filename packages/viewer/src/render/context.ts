@@ -50,7 +50,7 @@ export interface ValueEditing {
 	/** Says the reader turned editing on. */
 	readonly on: boolean;
 	/**
-	 * Gives the value at `path` (as the page shows it) as the text writes it, for a field to start
+	 * Gives the value at `path` (as the page shows it) as written in the text, for a field to start
 	 * from; empty for a value the text leaves out. Undefined where it can't be changed.
 	 */
 	written(path: Path): string | undefined;
@@ -100,7 +100,7 @@ export interface RenderSettings {
 	readonly schemaOptions?: AuiOptions;
 	/** Holds where the document breaks its JSON Schema, by pathKey; unset until checked, or without a schema. */
 	readonly schemaErrors?: SchemaErrors;
-	/** Holds the marks beside keys, by their pathKey: that the text writes one more than once, or a host's note. */
+	/** Holds the marks beside keys, by their pathKey: that one is written more than once in the text, or a host's note. */
 	readonly keyMarks?: ReadonlyMap<string, KeyMark>;
 	/** Holds the values under a `oneOf`, with the branches they match, by pathKey; unset like schemaErrors. */
 	readonly schemaVariants?: SchemaVariants;
@@ -155,7 +155,7 @@ export interface RenderSettings {
 	 * every item of the list it is in. Unset where nothing can save them.
 	 */
 	readonly fieldMenu?: (at: { x: number; y: number }, path: Path) => void;
-	/** Reads a value as the file writes it, before any mask, by its path; undefined where that can't be told. */
+	/** Reads a value as written in the file, before any mask, by its path; undefined where that can't be told. */
 	readonly unmasked?: (path: Path) => unknown;
 	/** Holds the host's commands on a table's or tiles' row: first in its menu, on their keys, on its link (see row-commands.ts). */
 	readonly rowCommands?: RowCommands;
@@ -211,7 +211,7 @@ export function invalidTitle(
 }
 
 /**
- * Holds a mark beside a key, `text` shown on hover: `repeated` where the text writes the key more than
+ * Holds a mark beside a key, `text` shown on hover: `repeated` where the key is written more than
  * once in its object (class `au-repeated`), `note` for what a host points out about it, such as a
  * page's two titles (class `au-key-note`). hooks.css draws each.
  */

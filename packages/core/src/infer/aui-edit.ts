@@ -210,7 +210,7 @@ function hasComment(text: string): boolean {
 	return found;
 }
 
-/** Writes options as a file does, a property per line (see layOut). */
+/** Writes options laid out as in a file, a property per line (see layOut). */
 export function formatAui(
 	auiOptions: Readonly<Record<string, unknown>>
 ): string {

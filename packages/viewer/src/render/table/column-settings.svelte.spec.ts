@@ -248,7 +248,7 @@ describe('a mask the aui file sets', () => {
 		})
 	);
 
-	it('is ticked, its previews show the value as the file writes it, and turned off it leaves the file', async () => {
+	it('is ticked, its previews show the value as written in the file, and turned off it leaves the file', async () => {
 		await openSettings(firstCell('card'));
 		await openPanelGroup(t('menu.mask'));
 		expect(panelChoices()).toContain(`${t('menu.maskRedact')} •••••••• [x]`);

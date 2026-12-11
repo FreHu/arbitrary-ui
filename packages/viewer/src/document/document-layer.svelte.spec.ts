@@ -143,7 +143,7 @@ describe('the document layer', () => {
 		expect(saveView).not.toHaveBeenCalled();
 	});
 
-	it('shows numbers in the outline as the text writes them', async () => {
+	it('shows numbers in the outline as written in the text', async () => {
 		await render(Viewer, {
 			doc: doc('{"price": 1.50, "count": 2}', { view: 'outline' })
 		});

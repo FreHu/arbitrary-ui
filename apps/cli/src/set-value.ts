@@ -37,7 +37,7 @@ const STEP =
 
 /**
  * Reads a query that names one place (`$[1].total`, `$.blocks[0].rows[2]['Took (s)']`) as that
- * place, whether the file writes a value there or not; undefined for a query that searches.
+ * place, whether a value is written there or not; undefined for a query that searches.
  */
 export function placeNamed(query: string): Path | undefined {
 	const q = query.trim();

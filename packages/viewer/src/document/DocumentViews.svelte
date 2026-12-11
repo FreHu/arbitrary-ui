@@ -96,11 +96,11 @@
 		text?: DocumentText;
 		/** Edits a value in place, for a host that writes the text (see Preview). */
 		edit?: ValueEditing;
-		/** Lists the keys the text writes more than once in an object (see Preview). */
+		/** Lists the keys written more than once in an object of the text (see Preview). */
 		duplicates?: DuplicateKey[];
 		/** Holds notes on keys, shown as a repeated key's are (see Preview). */
 		keyNotes?: { path: Path; text: string }[];
-		/** Reads a number as the text wrote it, for the outline (see Outline). */
+		/** Reads a number as written in the text, for the outline (see Outline). */
 		spellings?: (path: Path, limit: number) => Map<string, string> | undefined;
 		/** Receives what the reader changed in the view against the options, each time it changes (see Preview). */
 		onviewedits?: (edits: AuiEdit[]) => void;
