@@ -12,7 +12,6 @@
 	"Before": "Before",
 	"Staged": "Staged",
 	"Last commit": "Last commit",
-	"{name} has unsaved changes. Save it, then change the value again.": "{name} has unsaved changes. Save it, then change the value again.",
 	"{name} changed since the preview read it. Change the value again.": "{name} changed since the preview read it. Change the value again.",
 	"Couldn't write {name}.": "Couldn't write {name}.",
 	"Arbitrary UI: couldn't write the view into {name}.": "Arbitrary UI: couldn't write the view into {name}.",

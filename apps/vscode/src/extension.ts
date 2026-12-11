@@ -957,10 +957,14 @@ class Following extends Panel {
 		this.follow(uri);
 		this.disposables.push(
 			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
-			// An untitled editor has no saved text to show: the preview follows what's typed in it.
+			// The preview shows what the editor holds, saved or not: it follows what's typed.
 			vscode.workspace.onDidChangeTextDocument((e) => {
-				if (isUntitled(e.document.uri) && same(e.document.uri, this.uri))
+				if (e.contentChanges.length && same(e.document.uri, this.uri))
 					this.sendSoon();
+			}),
+			// Closed without saving: the file on disk is the text again.
+			vscode.workspace.onDidCloseTextDocument((d) => {
+				if (same(d.uri, this.uri)) this.sendSoon();
 			}),
 			// Change Language Mode closes the document and opens it again in the new language.
 			vscode.workspace.onDidOpenTextDocument((d) => {
@@ -972,16 +976,14 @@ class Following extends Panel {
 	private cursorTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/**
-	 * Brings the value at the editor's cursor in the shown file into view. Not while the file has
-	 * unsaved edits (the preview shows the saved text, so offsets would point elsewhere; an
-	 * untitled one's is the text shown), nor for a selection made by a command, such as Alt+click
-	 * in the preview selecting the value.
+	 * Brings the value at the editor's cursor in the shown file into view: the preview shows the
+	 * editor's text, saved or not. Not for a selection made by a command, such as Alt+click in the
+	 * preview selecting the value.
 	 */
 	private cursorMoved(e: vscode.TextEditorSelectionChangeEvent) {
 		const doc = e.textEditor.document;
 		if (
 			!same(doc.uri, this.uri)
-			|| (doc.isDirty && !isUntitled(doc.uri))
 			|| e.kind === vscode.TextEditorSelectionChangeKind.Command
 			|| !vscode.workspace
 				.getConfiguration('arbitraryUi')
@@ -1104,7 +1106,7 @@ class Following extends Panel {
 
 	protected async message(): Promise<ToWebview | undefined> {
 		const uri = this.uri;
-		const read = await readSaved(uri);
+		const read = await readShown(uri);
 		// Another file was followed meanwhile: its send is due.
 		if (!same(uri, this.uri)) return undefined;
 		if ('error' in read) {
@@ -1403,10 +1405,11 @@ function onDisk(uri: vscode.Uri): vscode.Uri {
 }
 
 /**
- * Replaces the characters from `start` to `end` of a file's text and saves it: a value the reader
- * changed in the preview. Nothing is written where the file has unsaved changes of its own, or no
- * longer holds `was` there: the preview read the saved file, and its places would be another text's.
- * Resolves to why nothing was written, or undefined once the file is saved.
+ * Replaces the characters from `start` to `end` of a file's text: a value the reader changed in the
+ * preview. A file without unsaved changes is saved at once. One with unsaved changes takes the
+ * change among them and stays unsaved: saving would save the reader's other changes unasked (an
+ * untitled file, Save As). Nothing is written where the text no longer holds `was` there: it
+ * changed since the preview read it. Resolves to why nothing was written, or undefined once done.
  */
 async function writeRange(
 	uri: vscode.Uri,
@@ -1414,11 +1417,7 @@ async function writeRange(
 ): Promise<string | undefined> {
 	const name = fileName(uri);
 	const doc = await vscode.workspace.openTextDocument(uri);
-	if (doc.isDirty)
-		return vscode.l10n.t(
-			'{name} has unsaved changes. Save it, then change the value again.',
-			{ name }
-		);
+	const unsaved = doc.isDirty;
 	if (doc.getText().slice(c.start, c.end) !== c.was)
 		return vscode.l10n.t(
 			'{name} changed since the preview read it. Change the value again.',
@@ -1430,7 +1429,10 @@ async function writeRange(
 		new vscode.Range(doc.positionAt(c.start), doc.positionAt(c.end)),
 		c.text
 	);
-	if (!(await vscode.workspace.applyEdit(edit)) || !(await doc.save()))
+	if (
+		!(await vscode.workspace.applyEdit(edit))
+		|| (!unsaved && !(await doc.save()))
+	)
 		return vscode.l10n.t("Couldn't write {name}.", { name });
 	return undefined;
 }
@@ -1464,6 +1466,17 @@ async function readOrWhy<T>(
 
 /** Reads a saved file's bytes as they are (the webview decodes them), as readOrWhy reads. */
 const readSaved = (uri: vscode.Uri) => readOrWhy(uri, readBytes);
+
+/**
+ * Reads what the preview shows of a file: an open editor's text where it has unsaved changes, so
+ * the preview follows what's typed and its places are the editor's; else the file's bytes.
+ */
+async function readShown(
+	uri: vscode.Uri
+): Promise<{ text: Uint8Array<ArrayBuffer> | string } | { error: string }> {
+	const open = vscode.workspace.textDocuments.find((d) => same(d.uri, uri));
+	return open?.isDirty ? { text: open.getText() } : readSaved(uri);
+}
 
 /** Takes the start of a file, enough for its `"$schema"` (localSchemaPath reads 4096 characters). */
 const head = (text: string | Uint8Array) =>

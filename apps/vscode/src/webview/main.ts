@@ -261,11 +261,10 @@ function showShown(
 ) {
 	for (const reply of s.replies) host.postMessage(reply);
 	if (!s.doc) return;
-	// One saved file, shown from its text: an untitled one has no file to write, a comparison several.
+	// One file, shown from its text: a comparison has several, a file from Git none to write.
 	const editable =
 		m.type === 'doc'
 		&& !m.readOnly
-		&& typeof m.text !== 'string'
 		&& s.doc.value === undefined
 		&& EDITED.has(readerKindOf(m.name) ?? '');
 	toolbar.canEdit(editable);

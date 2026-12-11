@@ -44,7 +44,8 @@ export interface DocMessage {
 	type: 'doc';
 	/**
 	 * Holds the saved file's bytes, UTF-8, decoded in the webview: VS Code sends bytes as they are but
-	 * JSON-escapes a string, seconds for a 200 MB file. An untitled document's text is a string.
+	 * JSON-escapes a string, seconds for a 200 MB file. An open editor's text with unsaved changes,
+	 * an untitled one's among them, is a string.
 	 */
 	text: string | Uint8Array<ArrayBuffer>;
 	/** Holds the file's name: a `.md` file reads as markdown by it. */

@@ -14,7 +14,6 @@ import {
 	openWithArbitraryUi,
 	preview,
 	previewShows,
-	previewText,
 	runCommand,
 	session
 } from './harness.ts';
@@ -195,9 +194,7 @@ describe('editing the data and its options', () => {
 				.locator('td[data-key="Current"]')
 				.first()
 				.click({ button: 'right' });
-			await view
-				.getByRole('menuitem', { name: 'Add a note on this item…' })
-				.click();
+			await view.getByRole('menuitemradio', { name: 'This item…' }).click();
 			await view.getByRole('dialog').getByRole('textbox').fill('Keep it.');
 			await page.keyboard.press('Enter');
 			await view.locator('.au-save-view').waitFor();
@@ -213,8 +210,8 @@ describe('editing the data and its options', () => {
 			});
 		}));
 
-	test('the preview shows what is saved: an edit shows on save, not before', () =>
-		vs.run('updates-on-save', async ({ page, step, replaceText }) => {
+	test('the preview follows what is typed, saved or not, and a change in it joins the unsaved ones', () =>
+		vs.run('follows-unsaved', async ({ page, folder, step, replaceText }) => {
 			await step('open team.json and its preview');
 			await openFile(page, 'team.json');
 			await clickOpenPreview(page);
@@ -229,15 +226,40 @@ describe('editing the data and its options', () => {
 					{ name: 'Jan Svoboda', city: 'Brno' }
 				])
 			);
-			await page.waitForTimeout(1000);
-			assert.ok(
-				(await previewText(view)).includes('Ann Berg'),
-				'the preview shows unsaved text'
+			await step('the preview shows Anna before it is saved');
+			await previewShows(view, 'Anna Berg');
+
+			await step(
+				'change Brno to Praha in the preview: the editor holds both, still unsaved'
+			);
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.locator('td[data-key="city"]').nth(1).click();
+			const city = view.getByRole('textbox', {
+				name: 'City, as written in the file'
+			});
+			await city.fill('Praha');
+			await city.press('Enter');
+			await page.locator('.tab.dirty', { hasText: 'team.json' }).waitFor();
+			assert.equal(
+				readFileSync(join(folder, 'team.json'), 'utf8'),
+				json([
+					{ name: 'Ann Berg', city: 'Vienna' },
+					{ name: 'Jan Svoboda', city: 'Brno' }
+				]),
+				'the file on disk is as it was'
 			);
 
-			await step('save: the preview shows Anna');
+			await step('save: the file holds both changes');
+			await page.locator('.tab', { hasText: 'team.json' }).click();
 			await page.keyboard.press('Control+S');
-			await previewShows(view, 'Anna Berg');
+			await fileHolds(
+				join(folder, 'team.json'),
+				json([
+					{ name: 'Anna Berg', city: 'Vienna' },
+					{ name: 'Jan Svoboda', city: 'Praha' }
+				])
+			);
+			await view.getByRole('button', { name: 'Edit values' }).click();
 		}));
 
 	test('*.aui.json files get completion and checking', () =>
@@ -316,11 +338,8 @@ describe('editing the data and its options', () => {
 				await previewShows(view, 'B-2');
 
 				await step('sort by Price: the strip offers to save it');
-				await view
-					.locator('th', { hasText: 'Price' })
-					.locator('button')
-					.first()
-					.click();
+				// A number column's filter comes first in its heading: the sort is the heading's name.
+				await view.getByRole('button', { name: 'Price', exact: true }).click();
 				await view.locator('.au-save-view').waitFor();
 
 				await step('Save view, then cancel Save As: nothing is written');
