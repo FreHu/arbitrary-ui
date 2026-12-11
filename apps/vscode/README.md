@@ -39,6 +39,8 @@ VS Code keeps its own editor as the default. The first time, Arbitrary UI asks w
 
 Sounds and images that the data names in its workspace folder play and show in the preview, for example `clips/intro.mp3` or `../assets/logo.png`.
 
+**A CSV or TSV file's text** shows each column in its own color in VS Code's editor, the delimiters muted, as in the web app's editor. A quoted field keeps its color across line breaks. The colors come from your color theme.
+
 ## The text and the page follow each other
 
 - The value under the cursor scrolls into view in the preview.
@@ -116,6 +118,7 @@ For `orders.json`, the preview also reads these files:
 
 - `arbitraryUi.theme`: a built-in theme: Slate (the default), Color-blind safe, Paper, Nord, Raw or Terminal.
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
+- `arbitraryUi.colorColumns`: color a CSV or TSV file's text by column (on by default; off while Rainbow CSV is installed).
 - `arbitraryUi.saveViewAutomatically`: write every change to a table's view into its aui file at once. The preview's **Always save** turns it on.
 - `arbitraryUi.loadWebMedia`: load media from the web without asking. **Always load from the web** turns it on.
 

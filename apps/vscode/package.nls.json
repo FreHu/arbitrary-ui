@@ -6,6 +6,7 @@
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top.",
 	"config.followCursor.description": "Synchronize editor cursor position with the preview.",
+	"config.colorColumns.description": "Color a CSV or TSV file's text by column in the editor. Off while Rainbow CSV is installed.",
 	"config.saveViewAutomatically.description": "What you change in the preview (sorting, hidden columns, notes, comparison rules) goes into the aui file beside the data (name.aui.json) at once. When off, it waits for Save view.",
 	"config.loadWebMedia.description": "Load media from the web in the preview automatically. Loading one tells its site your IP address and that you opened the file. When off, you will be asked first.",
 	"command.inferSchema": "Make JSON Schema from the Data with Arbitrary UI",

@@ -49,6 +49,7 @@ import { exists, fileName } from './files';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
 import { writeDataSchema } from './schema-command';
+import { colorColumns } from './column-colors';
 import {
 	isPanelState,
 	KEPT_STATE,
@@ -91,6 +92,10 @@ export function activate(context: vscode.ExtensionContext) {
 	badge = new LicenseBadge();
 	context.subscriptions.push(badge);
 	inBackground(badge.recheck());
+	colorColumns(context);
+	// A CSV diff's text may be what started the extension: its tab opened before anything listened.
+	const active = vscode.window.tabGroups.activeTabGroup.activeTab;
+	if (active) inBackground(offerForDiffs(context, active));
 	context.subscriptions.push(
 		vscode.window.registerCustomEditorProvider(
 			EDITOR_TYPE,

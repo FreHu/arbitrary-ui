@@ -34,6 +34,7 @@ const manifest = JSON.parse(read('../package.json')) as {
 	contributes: {
 		configuration: { properties: Record<string, Setting> };
 		jsonValidation: { fileMatch: string[]; url: string }[];
+		languages: { id: string; aliases: string[]; extensions: string[] }[];
 		commands: { command: string; title: string }[];
 		keybindings: (MenuItem & { key: string; mac?: string })[];
 		menus: Record<string, MenuItem[]>;
@@ -375,12 +376,21 @@ describe('build output', () => {
 		).toEqual([]);
 	});
 
-	it('activates on the panels and the editor the extension opens', () => {
+	it('activates on the panels and the editor the extension opens, and on CSV and TSV text', () => {
 		const viewType = /const VIEW_TYPE = '([^']+)'/.exec(host)?.[1];
 		const editorType = /const EDITOR_TYPE = '([^']+)'/.exec(host)?.[1];
 		// A panel restored after a restart needs its event listed; VS Code (1.74 on) makes the
-		// editor's own from contributes.customEditors.
-		expect(manifest.activationEvents).toEqual([`onWebviewPanel:${viewType}`]);
+		// editor's own from contributes.customEditors. A CSV or TSV file's text starts it too: its
+		// columns are colored in VS Code's own editor (column-colors.ts), and the languages are ours.
+		expect(manifest.activationEvents).toEqual([
+			`onWebviewPanel:${viewType}`,
+			'onLanguage:csv',
+			'onLanguage:tsv'
+		]);
+		expect(manifest.contributes.languages.map((l) => l.id)).toEqual([
+			'csv',
+			'tsv'
+		]);
 		expect(
 			manifest.contributes.customEditors.map(
 				(e: { viewType: string }) => e.viewType

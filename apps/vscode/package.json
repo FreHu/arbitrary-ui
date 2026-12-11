@@ -18,7 +18,9 @@
 	"main": "./build/extension.cjs",
 	"l10n": "./l10n",
 	"activationEvents": [
-		"onWebviewPanel:arbitraryUi.preview"
+		"onWebviewPanel:arbitraryUi.preview",
+		"onLanguage:csv",
+		"onLanguage:tsv"
 	],
 	"capabilities": {
 		"untrustedWorkspaces": {
@@ -56,6 +58,11 @@
 					"default": true,
 					"description": "%config.followCursor.description%"
 				},
+				"arbitraryUi.colorColumns": {
+					"type": "boolean",
+					"default": true,
+					"description": "%config.colorColumns.description%"
+				},
 				"arbitraryUi.saveViewAutomatically": {
 					"type": "boolean",
 					"default": false,
@@ -92,6 +99,26 @@
 				"*.bmp": "arbitraryUi.file"
 			}
 		},
+		"languages": [
+			{
+				"id": "csv",
+				"aliases": [
+					"CSV"
+				],
+				"extensions": [
+					".csv"
+				]
+			},
+			{
+				"id": "tsv",
+				"aliases": [
+					"TSV"
+				],
+				"extensions": [
+					".tsv"
+				]
+			}
+		],
 		"jsonValidation": [
 			{
 				"fileMatch": [

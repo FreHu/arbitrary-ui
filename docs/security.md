@@ -205,11 +205,13 @@ It is declared in [`apps/vscode/package.json`](../apps/vscode/package.json).
 
 ### Activation
 
-It activates only when a preview opens (`onWebviewPanel:arbitraryUi.preview`). That happens from:
+It activates when a preview opens (`onWebviewPanel:arbitraryUi.preview`). That happens from:
 
 - **Open Arbitrary UI to the Side**
 - **Compare in Arbitrary UI** or **Open Folder in Arbitrary UI**
-- opening a markdown or sound file with it (`onCustomEditor:arbitraryUi.file`). It is offered in **Open With…**, and is never the default unless you make it one.
+- opening a file with it (`onCustomEditor:arbitraryUi.file`). It is offered in **Open With…**, and is never the default unless you make it one.
+
+It also activates when a CSV or TSV file's text opens (`onLanguage:csv`, `onLanguage:tsv`), to color its columns in VS Code's editor. That reads the text the editor already holds and nothing else.
 
 ### Reads
 
