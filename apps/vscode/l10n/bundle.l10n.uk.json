@@ -11,6 +11,7 @@
 	"Arbitrary UI: couldn't write the view into {name}: {reason}": "Arbitrary UI: не вдалося записати вигляд у файл {name}: {reason}",
 	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: вигляд записано у файл {name}, який має незбережені зміни; збережіть його, і перегляд це покаже.",
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: відкривати відтепер кожен файл {ext} в Arbitrary UI?",
+	"Arbitrary UI: show the changes to every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: показувати відтепер зміни кожного файлу {ext} в Arbitrary UI?",
 	"Always": "Завжди",
 	"Not now": "Не зараз",
 	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: у файлах поруч із даними є помилки: {files}",

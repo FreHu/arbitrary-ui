@@ -11,6 +11,7 @@
 	"Arbitrary UI: couldn't write the view into {name}: {reason}": "Arbitrary UI: zobrazení se nepodařilo zapsat do souboru {name}: {reason}",
 	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: zobrazení je zapsané v souboru {name}, který má neuložené změny; uložte ho a náhled změny ukáže.",
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: otevírat od teď každý soubor {ext} v Arbitrary UI?",
+	"Arbitrary UI: show the changes to every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: zobrazovat od teď změny každého souboru {ext} v Arbitrary UI?",
 	"Always": "Vždy",
 	"Not now": "Teď ne",
 	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: soubory vedle dat mají chyby: {files}",

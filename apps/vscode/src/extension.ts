@@ -214,6 +214,11 @@ export function activate(context: vscode.ExtensionContext) {
 			for (const e of editors) e.refresh();
 			for (const c of comparisons.values()) c.refresh();
 		}),
+		vscode.window.tabGroups.onDidChangeTabs((e) => {
+			// A diff that replaces a preview tab comes as a changed tab, not an opened one.
+			for (const tab of [...e.opened, ...e.changed])
+				inBackground(offerForDiffs(context, tab));
+		}),
 		vscode.window.onDidChangeActiveTextEditor((editor) => {
 			// Editing an options or CSS file keeps its data in the preview.
 			const uri = editor?.document.uri;
@@ -254,36 +259,85 @@ function inBackground(work: Thenable<unknown>) {
  * now on? Yes writes the reader's own `workbench.editorAssociations`, as VS Code's "Configure
  * default editor" would; not now isn't asked again.
  */
-async function offerAsDefault(
-	context: vscode.ExtensionContext,
-	uri: vscode.Uri
-) {
-	const ext = /\.[^./]+$/.exec(fileName(uri))?.[0].toLowerCase();
-	if (!ext) return;
-	const pattern = `*${ext}`;
-	const asked = `askedDefault${ext}`;
-	const workbench = vscode.workspace.getConfiguration('workbench');
-	const associations =
-		workbench.get<Record<string, string>>('editorAssociations') ?? {};
-	if (associations[pattern] || context.globalState.get(asked)) return;
-	const yes = vscode.l10n.t('Always');
-	const answer = await vscode.window.showInformationMessage(
+const offerAsDefault = (context: vscode.ExtensionContext, uri: vscode.Uri) =>
+	offerAssociation(context, uri, 'editorAssociations', (ext) =>
 		vscode.l10n.t(
 			'Arbitrary UI: open every {ext} file with Arbitrary UI from now on?',
-			{
-				ext
-			}
-		),
-		yes,
-		vscode.l10n.t('Not now')
+			{ ext }
+		)
 	);
+
+/**
+ * Asks, once per kind of file and the first time VS Code shows a diff of one as text: show such
+ * changes in Arbitrary UI from now on? Yes writes `workbench.diffEditorAssociations` and opens this
+ * diff again, now as one comparison. VS Code's editor picker on a diff's tab doesn't offer us.
+ */
+async function offerForDiffs(
+	context: vscode.ExtensionContext,
+	tab: vscode.Tab
+) {
+	if (!(tab.input instanceof vscode.TabInputTextDiff)) return;
+	const { original, modified } = tab.input;
+	if (readerKindOf(fileName(modified)) !== 'delimited') return;
+	const yes = await offerAssociation(
+		context,
+		modified,
+		'diffEditorAssociations',
+		(ext) =>
+			vscode.l10n.t(
+				'Arbitrary UI: show the changes to every {ext} file with Arbitrary UI from now on?',
+				{ ext }
+			)
+	);
+	if (!yes) return;
+	await vscode.window.tabGroups.close(tab);
+	await vscode.commands.executeCommand(
+		'vscode.diff',
+		original,
+		modified,
+		tab.label
+	);
+}
+
+/** Holds the questions on screen: a tab reported again meanwhile doesn't ask a second time. */
+const asking = new Set<string>();
+
+/**
+ * Asks once per kind of file whether `setting` should name our editor for it, unless it names
+ * one already. Tells whether the reader said yes.
+ */
+async function offerAssociation(
+	context: vscode.ExtensionContext,
+	uri: vscode.Uri,
+	setting: 'editorAssociations' | 'diffEditorAssociations',
+	question: (ext: string) => string
+) {
+	const ext = /\.[^./]+$/.exec(fileName(uri))?.[0].toLowerCase();
+	if (!ext) return false;
+	const pattern = `*${ext}`;
+	const asked = `${setting === 'editorAssociations' ? 'askedDefault' : 'askedDiff'}${ext}`;
+	const workbench = vscode.workspace.getConfiguration('workbench');
+	const associations = workbench.get<Record<string, string>>(setting) ?? {};
+	if (
+		associations[pattern]
+		|| context.globalState.get(asked)
+		|| asking.has(asked)
+	)
+		return false;
+	asking.add(asked);
+	const yes = vscode.l10n.t('Always');
+	const answer = await vscode.window
+		.showInformationMessage(question(ext), yes, vscode.l10n.t('Not now'))
+		.then(undefined, () => undefined);
+	asking.delete(asked);
 	await context.globalState.update(asked, true);
-	if (answer === yes)
-		await workbench.update(
-			'editorAssociations',
-			{ ...associations, [pattern]: EDITOR_TYPE },
-			vscode.ConfigurationTarget.Global
-		);
+	if (answer !== yes) return false;
+	await workbench.update(
+		setting,
+		{ ...associations, [pattern]: EDITOR_TYPE },
+		vscode.ConfigurationTarget.Global
+	);
+	return true;
 }
 
 /**

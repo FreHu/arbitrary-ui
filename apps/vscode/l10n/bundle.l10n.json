@@ -18,6 +18,7 @@
 	"Arbitrary UI: couldn't write the view into {name}: {reason}": "Arbitrary UI: couldn't write the view into {name}: {reason}",
 	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.",
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: open every {ext} file with Arbitrary UI from now on?",
+	"Arbitrary UI: show the changes to every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: show the changes to every {ext} file with Arbitrary UI from now on?",
 	"Always": "Always",
 	"Not now": "Not now",
 	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: what lies beside the data has problems: {files}",
