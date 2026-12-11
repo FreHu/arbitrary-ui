@@ -31,7 +31,8 @@
 		saveView,
 		auiFiles,
 		onopenaui,
-		notices
+		notices,
+		inMenu = false
 	}: {
 		read: DocumentRead;
 		/** Picks how counts read in the CSV warnings. */
@@ -53,6 +54,11 @@
 		onopenaui?: (file: AuiFileUsed) => void;
 		/** Renders the host's own strips, under the document's and above Save view. */
 		notices?: Snippet;
+		/**
+		 * Tells that the host's View button (ViewMenu) shows the aui files and Save view: neither
+		 * shows here as a strip. Saving at once still happens here.
+		 */
+		inMenu?: boolean;
 	} = $props();
 
 	/** Marks where a file's name sits in the note, so the name can be a button inside a translated sentence. */
@@ -121,7 +127,7 @@
 		{t('app.framing', { framing: read.framing })}
 	</p>
 {/if}
-{#if auiFiles && auiFiles.length > 1}
+{#if auiFiles && auiFiles.length > 1 && !inMenu}
 	<p
 		class="au-aui-files banner note screen-only"
 		role="status"
@@ -145,7 +151,7 @@
 		{onreadall}
 	/>
 {/if}
-{#if saveView && edits?.edits.length && !(saveView.atOnce && !saveView.invalid)}
+{#if !inMenu && saveView && edits?.edits.length && !(saveView.atOnce && !saveView.invalid)}
 	<SaveViewBar
 		file={saveView.file}
 		invalid={saveView.invalid}

@@ -94,7 +94,9 @@ A folder of settings files, compared:
 - as an outline of its keys and values, which also follows the cursor and takes Alt+click
 - as its structure: an overview of its kinds of objects, or the objects one by one
 
-**Save view** writes the layout of the preview into the aui file, such as a column you grouped, hid or made a chart from.
+**Save view**, the save icon on the preview's top line, writes the layout of the preview into the aui file, such as a column you grouped, hid or made a chart from.
+
+- While a change isn't saved, the icon is amber and filled. The arrow beside it holds Save view, Always save and Discard changes, and lists the aui files the options come from: click one to open it.
 
 - The aui file is a separate file beside yours: `orders.aui.json` beside `orders.json`. Arbitrary UI never changes your original file this way.
 - The aui file is created if there is none, and Undo takes the edit back.

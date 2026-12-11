@@ -78,11 +78,17 @@ describe('editing the data and its options', () => {
 				.locator('button')
 				.first()
 				.click();
-			await view.locator('.au-save-view').waitFor();
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.waitFor();
 
 			await step('Save view: people.aui.json is written');
-			await view.getByRole('button', { name: 'Save view' }).click();
-			await view.locator('.au-save-view').waitFor({ state: 'detached' });
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.click();
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.waitFor({ state: 'detached' });
 			const auiOptions = JSON.parse(
 				readFileSync(join(folder, 'people.aui.json'), 'utf8')
 			) as unknown;
@@ -208,11 +214,17 @@ describe('editing the data and its options', () => {
 			await view.getByRole('menuitemradio', { name: 'This item…' }).click();
 			await view.getByRole('dialog').getByRole('textbox').fill('Keep it.');
 			await page.keyboard.press('Enter');
-			await view.locator('.au-save-view').waitFor();
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.waitFor();
 
 			await step('Save view: review.aui.json holds the note');
-			await view.getByRole('button', { name: 'Save view' }).click();
-			await view.locator('.au-save-view').waitFor({ state: 'detached' });
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.click();
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.waitFor({ state: 'detached' });
 			const auiOptions = JSON.parse(
 				readFileSync(join(folder, 'review.aui.json'), 'utf8')
 			) as unknown;
@@ -351,17 +363,23 @@ describe('editing the data and its options', () => {
 				await step('sort by Price: the strip offers to save it');
 				// A number column's filter comes first in its heading: the sort is the heading's name.
 				await view.getByRole('button', { name: 'Price', exact: true }).click();
-				await view.locator('.au-save-view').waitFor();
+				await view
+					.getByRole('button', { name: 'Save view, unsaved changes' })
+					.waitFor();
 
 				await step('Save view, then cancel Save As: nothing is written');
-				await view.getByRole('button', { name: 'Save view' }).click();
+				await view
+					.getByRole('button', { name: 'Save view, unsaved changes' })
+					.click();
 				await answerSaveDialog(page);
 				assert.equal(existsSync(join(folder, 'stock.aui.json')), false);
 
 				await step(
 					'Save view, saved as stock.json: stock.aui.json is written beside it'
 				);
-				await view.getByRole('button', { name: 'Save view' }).click();
+				await view
+					.getByRole('button', { name: 'Save view, unsaved changes' })
+					.click();
 				await answerSaveDialog(page, join(folder, 'stock.json'));
 				assert.deepEqual(
 					await jsonOnceHolding(join(folder, 'stock.aui.json'), 'sort'),
@@ -372,7 +390,9 @@ describe('editing the data and its options', () => {
 				assert.ok(existsSync(join(folder, 'stock.json')));
 
 				await step('the preview shows stock.json, sorted from its aui file');
-				await view.locator('.au-save-view').waitFor({ state: 'detached' });
+				await view
+					.getByRole('button', { name: 'Save view, unsaved changes' })
+					.waitFor({ state: 'detached' });
 				assert.equal(
 					await view
 						.locator('th', { hasText: 'Price' })

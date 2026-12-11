@@ -8,6 +8,7 @@ import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import { flushSync, mount } from 'svelte';
 import type { Kept } from './kept';
 import Toolbar from './Toolbar.svelte';
+import { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte';
 
 /** Holds what the toolbar keeps for the documents to come. */
 export interface MountedToolbar {
@@ -19,6 +20,8 @@ export interface MountedToolbar {
 	canEdit(on: boolean): void;
 	/** Reads the display settings again from the store, after another preview changed them. */
 	reload(): void;
+	/** Holds what the View button shows, for the viewer to fill (ViewerHost's `viewStatus`). */
+	readonly status: ViewStatus;
 }
 
 /**
@@ -32,6 +35,7 @@ export function mountToolbar(
 	let chosen: Partial<ViewerDoc> = {};
 	let markdown = false;
 	const settings = new DisplaySettings(store);
+	const status = new ViewStatus();
 	const toolbar = mount(Toolbar, {
 		target: document.body.insertBefore(
 			document.createElement('div'),
@@ -45,7 +49,8 @@ export function mountToolbar(
 				chosen = { ...chosen, ...changes };
 				viewer()?.update(markdown ? { ...changes, view: 'preview' } : changes);
 			},
-			onsearch: () => viewer()?.search()
+			onsearch: () => viewer()?.search(),
+			status
 		}
 	});
 	flushSync();
@@ -58,6 +63,7 @@ export function mountToolbar(
 			toolbar.showsMarkdown(on);
 		},
 		canEdit: (on) => toolbar.canEdit(on),
-		reload: () => settings.load()
+		reload: () => settings.load(),
+		status
 	};
 }

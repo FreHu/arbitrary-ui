@@ -202,6 +202,18 @@ app:
   readAllTitle: 'Read all {total} items. A big file takes a while to open, and the page uses more memory.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Save view'
+  # Name read out for the Save view button while the reader's changes to the view aren't saved; its icon turns amber then.
+  saveViewUnsaved: 'Save view, unsaved changes'
+  # Tooltip of the Save view button when nothing waits to be saved and no aui file gives options.
+  viewNothingToSave: 'Nothing to save: the view is as it opened.'
+  # Menu item beside the Save view button: goes back to the view the aui file describes.
+  discardViewChanges: 'Discard changes'
+  # Heading in that menu, above the aui files the options come from.
+  optionsFrom: 'Options from'
+  # Note beside an aui file in that menu. {n} is the formatted number, e.g. 68 options.
+  optionsCount: '{count, plural, one {{n} option} other {{n} options}}'
+  # Name of the arrow beside the Save view button, which opens that menu.
+  viewMenu: 'Save view and options files'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.
   saveViewTitle: 'Save view changes to {file}'
   # Tooltip of saveView while the aui file isn't valid JSON, so nothing can be written into it.

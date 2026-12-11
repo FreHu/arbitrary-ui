@@ -8,6 +8,7 @@ import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import type { LocalFile, Paging, RulesFrom, WebMedia } from './render/context';
 import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
+import type { ViewStatus } from './document/view-status.svelte';
 
 /** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
@@ -175,4 +176,9 @@ export interface ViewerHost {
 	 * opens it). With `fillsWindow` too, the preview keeps no corner and no gutter for its buttons.
 	 */
 	opensSearch?: boolean;
+	/**
+	 * Receives what the host's View button shows (ViewMenu): whether the view is unsaved, the aui
+	 * files the options come from. Set, the viewer shows neither as a strip above the document.
+	 */
+	viewStatus?: ViewStatus;
 }

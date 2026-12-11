@@ -4,6 +4,8 @@
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
+	import ViewMenu from '@arbitrary-ui/viewer/render/ViewMenu.svelte';
+	import type { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte';
 	import {
 		VIEW_KEY,
 		type DocumentView
@@ -25,7 +27,8 @@
 		settings,
 		kept,
 		onchange,
-		onsearch
+		onsearch,
+		status
 	}: {
 		/** Holds the view it opens in, then the one picked. */
 		view: DocumentView;
@@ -35,6 +38,8 @@
 		onchange: (changes: Partial<ViewerDoc>) => void;
 		/** Opens the preview's search (the viewer's handle, `search()`). */
 		onsearch: () => void;
+		/** Holds what the View button shows: the viewer fills it (ViewerHost's `viewStatus`). */
+		status: ViewStatus;
 	} = $props();
 
 	/** A markdown file shows as its page only: no outline or structure to pick. */
@@ -122,6 +127,13 @@
 		>
 			<IconSearch aria-hidden="true" />
 		</button>
+	{/if}
+	{#if shown === 'preview' && (status.save || status.auiFiles.length)}
+		<ViewMenu
+			{status}
+			locale={settings.formatOrBrowser.locale}
+			class="form-control tool-icon-button top-button"
+		/>
 	{/if}
 	{#if !markdown}
 		<ViewPicker

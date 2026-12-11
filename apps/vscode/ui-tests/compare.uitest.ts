@@ -268,12 +268,16 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await step('Ignore… → Letter case: the strip offers to save it');
 			await view.getByRole('button', { name: /^Ignore…/ }).click();
 			await view.getByLabel('Letter case').check();
-			await view.locator('.au-save-view').waitFor();
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.waitFor();
 
 			await step(
 				'Save view: the files in the folder holding rules are offered'
 			);
-			await view.getByRole('button', { name: 'Save view' }).click();
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.click();
 			const offered = page.locator('.quick-input-widget .monaco-list-row');
 			await offered.filter({ hasText: 'api-rules.aui.json' }).click();
 
@@ -305,8 +309,12 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await step('Ignore… → Letter case, Save view → New file…');
 			await view.getByRole('button', { name: /^Ignore…/ }).click();
 			await view.getByLabel('Letter case').check();
-			await view.locator('.au-save-view').waitFor();
-			await view.getByRole('button', { name: 'Save view' }).click();
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.waitFor();
+			await view
+				.getByRole('button', { name: 'Save view, unsaved changes' })
+				.click();
 			await page
 				.locator('.quick-input-widget .monaco-list-row', {
 					hasText: 'New file…'

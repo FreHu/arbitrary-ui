@@ -37,6 +37,7 @@ export interface MessageArgs {
 	'app.dateStyleTitle': never;
 	'app.discardView': never;
 	'app.discardViewAsOpened': never;
+	'app.discardViewChanges': never;
 	'app.discardViewTitle': { file: string | number };
 	'app.dismiss': never;
 	'app.displaySettings': never;
@@ -125,6 +126,8 @@ export interface MessageArgs {
 	'app.optionReference': never;
 	'app.optionReferencePane': never;
 	'app.optionReferenceTitle': never;
+	'app.optionsCount': { count: number; n: string | number };
+	'app.optionsFrom': never;
 	'app.pageShows': never;
 	'app.paneEditor': never;
 	'app.paneFiles': never;
@@ -165,6 +168,7 @@ export interface MessageArgs {
 	'app.saveViewSetting': never;
 	'app.saveViewSettingTitle': never;
 	'app.saveViewTitle': { file: string | number };
+	'app.saveViewUnsaved': never;
 	'app.saved': never;
 	'app.savedTitle': never;
 	'app.schemaBreakTitle': never;
@@ -195,7 +199,9 @@ export interface MessageArgs {
 	'app.textSizeTitle': never;
 	'app.theme': never;
 	'app.timeZone': never;
+	'app.viewMenu': never;
 	'app.viewNotInOptions': never;
+	'app.viewNothingToSave': never;
 	'aui.errorAddGone': { pattern: string | number };
 	'aui.errorCompareDisagrees': { pattern: string | number };
 	'aui.errorEntryMatch': { entry: string | number };

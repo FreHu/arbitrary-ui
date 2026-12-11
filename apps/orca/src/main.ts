@@ -150,7 +150,8 @@ async function start() {
 				openLink: () => Promise.resolve({ noFolder: true }),
 				fillsWindow: true,
 				// On the toolbar.
-				opensSearch: true
+				opensSearch: true,
+				viewStatus: toolbar.status
 			});
 	}
 

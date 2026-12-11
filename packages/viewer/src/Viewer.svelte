@@ -128,6 +128,23 @@
 		}
 	);
 
+	// The host's View button shows what the strips above the document would.
+	$effect(() => {
+		const status = host.viewStatus;
+		if (!status) return;
+		const view = saveView;
+		const changed = edits.edits;
+		status.unsaved =
+			!!view && changed.length > 0 && !(view.atOnce && !view.invalid);
+		status.file = view?.file;
+		status.invalid = !!view?.invalid;
+		status.auiFiles = doc.auiFiles ?? [];
+		status.save = view && (() => view.save(edits.edits));
+		status.always = view && (() => view.save(edits.edits, { always: true }));
+		status.discard = () => edits.discard();
+		status.openAui = doc.openAui;
+	});
+
 	// One per document: what was changed in another one isn't this one's to take back.
 	const valueEdits = $derived.by(() => {
 		void docName;
@@ -177,6 +194,7 @@
 	{saveView}
 	auiFiles={doc.auiFiles}
 	onopenaui={doc.openAui}
+	inMenu={!!host.viewStatus}
 />
 <DocumentBody
 	{read}

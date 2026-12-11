@@ -116,7 +116,8 @@ function show(doc: ViewerDoc, of: PanelState) {
 			openLink,
 			fillsWindow: true,
 			// On the toolbar.
-			opensSearch: true
+			opensSearch: true,
+			viewStatus: toolbar.status
 		});
 }
 
