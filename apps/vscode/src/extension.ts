@@ -49,6 +49,7 @@ import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
 import { writeDataSchema } from './schema-command';
 import { colorColumns } from './column-colors';
+import { log, startLog } from './log';
 import {
 	isPanelState,
 	KEPT_STATE,
@@ -94,6 +95,7 @@ const comparisons = new Map<string, Comparison>();
 const editors = new Set<Following>();
 
 export function activate(context: vscode.ExtensionContext) {
+	startLog(context);
 	// The display settings travel with Settings Sync, as VS Code's own settings do.
 	context.globalState.setKeysForSync([KEPT_STATE]);
 	colorColumns(context);
@@ -616,6 +618,18 @@ abstract class Panel {
 	private problems = '';
 	/** Remembers the file last said to be unreadable, and why, said once until it reads again. */
 	protected unreadable = '';
+	/** Numbers the panels opened, for the log to tell their lines apart. */
+	private static opened = 0;
+	private readonly number = ++Panel.opened;
+	/** Marks the panel closed: VS Code throws on reading anything of it after. */
+	private closed = false;
+
+	/** Names the panel in the log: its number, and while it is open its tab's title. */
+	protected named() {
+		return this.closed
+			? `panel ${this.number}`
+			: `panel ${this.number} “${this.panel.title}”`;
+	}
 
 	/** Writes the reader's view edits into the aui file at `uri`, then sends the preview again. */
 	protected writeView(uri: vscode.Uri, edits: AuiEdit[]) {
@@ -685,6 +699,7 @@ abstract class Panel {
 		this.panel.webview.options = options;
 		if (title !== undefined) this.panel.title = title;
 		this.panel.webview.html = html(this.panel.webview, assets, keptOf(context));
+		log(`${this.named()} opened`, 'debug');
 
 		// Its group locks as it opens, or is moved into a split of its own: package.json defaults
 		// workbench.editor.autoLockGroups on for it, so files keep opening beside it.
@@ -700,7 +715,11 @@ abstract class Panel {
 					this.sendSoon();
 			}),
 			this.panel.webview.onDidReceiveMessage((m: ToHost) => this.receive(m)),
-			this.panel.onDidDispose(() => this.dispose())
+			this.panel.onDidDispose(() => {
+				this.closed = true;
+				log(`${this.named()} closed`, 'debug');
+				this.dispose();
+			})
 		);
 	}
 
@@ -748,7 +767,8 @@ abstract class Panel {
 	protected abstract message(): Promise<ToWebview | undefined>;
 
 	protected receive(m: ToHost) {
-		if (m.type === 'ready') {
+		if (m.type === 'log') log(`${this.named()}: ${m.message}`, m.level);
+		else if (m.type === 'ready') {
 			this.ready = true;
 			const early = this.early;
 			this.early = undefined;

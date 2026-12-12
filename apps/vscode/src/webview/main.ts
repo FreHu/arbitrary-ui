@@ -14,7 +14,6 @@ import type {
 	FilesMessage,
 	LinkAnswer,
 	PanelState,
-	ToHost,
 	ToWebview
 } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
@@ -24,15 +23,10 @@ import { keepFocusAcrossVisits } from './keep-focus';
 import { kept } from './kept';
 import { docShown, filesShown, type Shown } from './message-shown';
 import { mountToolbar } from './toolbar';
+import { host, logToHost } from './host';
 import './webview.css';
 import '@arbitrary-ui/shipped/install';
 
-declare function acquireVsCodeApi(): {
-	postMessage(message: ToHost): void;
-	setState(state: PanelState): void;
-};
-
-const host = acquireVsCodeApi();
 keepFocusAcrossVisits();
 
 /** Reads light or dark from the class VS Code's theme marks the body with: `vscode-light`, `vscode-dark`, `vscode-high-contrast`… */
@@ -103,6 +97,9 @@ function show(doc: ViewerDoc, of: PanelState) {
 	document.documentElement.lang = resolvedLanguage(doc.language, doc.catalogs);
 	const files = JSON.stringify(of);
 	if (files !== showing) {
+		logToHost(
+			`${viewer ? 'new viewer for' : 'viewer for'} ${doc.name ?? 'unnamed text'}`
+		);
 		if (viewer) inBackground(viewer.destroy());
 		viewer = undefined;
 		showing = files;
@@ -117,7 +114,10 @@ function show(doc: ViewerDoc, of: PanelState) {
 			// On the toolbar.
 			opensSearch: true,
 			viewStatus: toolbar.status,
-			canEdit: (on) => toolbar.canEdit(on)
+			canEdit: (on) => {
+				logToHost(`values can be changed: ${on}`);
+				toolbar.canEdit(on);
+			}
 		});
 }
 

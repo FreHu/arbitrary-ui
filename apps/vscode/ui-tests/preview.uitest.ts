@@ -172,7 +172,9 @@ describe('the preview of a data file', () => {
 			await previewShows(view, 'ORD-202600002');
 
 			await step('the arrows put the table’s cursor on ORD-202600002');
-			await view.locator('table.au-table').first().focus();
+			// A click, not focus(), puts the keyboard in the webview; it leaves no cursor cell, so the
+			// arrows start from the top as on a table just focused.
+			await view.locator('table.au-table td').first().click();
 			for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight'])
 				await page.keyboard.press(key);
 

@@ -21,4 +21,6 @@ VS Code extension (`frehu.arbitrary-ui`; workspace package is `arbitrary-ui-vsco
   - Single test after `npm run build:vscode` (from `apps/vscode`): `npm run test:ui:run -- --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"` (flags must precede file globs; npm on Windows splits the pattern at spaces, so write each space as `.`: `--test-name-pattern="Save.view.on.a.new"`; use `test:ui:run`, not bare `node --test`, so `.vscode-test/ui-test-timings.jsonl` is recorded).
   - `session(name, opts)` shares one VS Code window per file (resets editors/notifications between tests, but files/settings/kept view state carry over — give new tests unique filenames). Use `withVSCode` for isolated profile settings or display language.
   - `web-media.uitest.ts` requires network access.
+  - **A failed test prints the extension's log** since it started: Output → Arbitrary UI (`src/log.ts`), at debug level in UI tests. The webview writes to it through `logToHost` (`src/webview/host.ts`); each line names its panel.
+  - **Keys into a webview:** click into it first. `locator.focus()` loses the keyboard when VS Code takes it back as an editor opens.
   - `ui-tests/markdown-links-walkthrough.ts` is a manual walkthrough script, not a test.

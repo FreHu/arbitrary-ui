@@ -164,8 +164,13 @@ export interface KeptMessage {
 	values: Record<string, string>;
 }
 
+/** Names how much a line of the log matters, as VS Code's log levels do. */
+export type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error';
+
 export type ToHost =
 	| { type: 'ready' }
+	/** A line for the extension's log (log.ts), from the webview: what happened there, at `level`. */
+	| { type: 'log'; level: LogLevel; message: string }
 	/**
 	 * Alt+click on a value: its offsets in the text, to select there; in a comparison, in which
 	 * of the files (its index in the files sent).

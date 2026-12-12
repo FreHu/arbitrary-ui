@@ -3,12 +3,12 @@
 // editors, the webview. A test has a VS Code of its own (`withVSCode`) or shares one with the
 // tests of its `describe` (`session`). Every session is recorded; the videos land in
 // screenshots/vscode-ui-tests/.
-import assert from 'node:assert/strict';
 import {
 	copyFileSync,
 	cpSync,
 	existsSync,
 	mkdirSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync
@@ -30,6 +30,38 @@ const repoRoot = join(extensionRoot, '..', '..');
 const VSCODE_VERSION = process.env.UI_VSCODE_VERSION || '1.145.0';
 
 const WINDOW = { width: 1280, height: 800 };
+
+/** Names the extension as a development run loads it (apps/vscode/AGENTS.md). */
+const EXTENSION_ID = 'frehu.arbitrary-ui-vscode';
+
+/** Finds files named `name` anywhere under `dir`. */
+function filesNamed(dir: string, name: string): string[] {
+	if (!existsSync(dir)) return [];
+	return readdirSync(dir, { withFileTypes: true, recursive: true })
+		.filter((e) => e.isFile() && e.name === name)
+		.map((e) => join(e.parentPath, e.name));
+}
+
+/**
+ * Gives the extension's log lines (Output → Arbitrary UI) written at `since` or later, from its file
+ * in the profile's logs. A line starts with its local time, `2026-12-12 20:31:05.123`; the lines
+ * after it, up to the next, are its own.
+ */
+function extensionLogSince(userDataDir: string, since: number): string[] {
+	const out: string[] = [];
+	for (const file of filesNamed(
+		join(userDataDir, 'logs'),
+		'Arbitrary UI.log'
+	)) {
+		let keep = false;
+		for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+			const at = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}/.exec(line)?.[0];
+			if (at) keep = new Date(at.replace(' ', 'T')).getTime() >= since;
+			if (keep && line) out.push(line);
+		}
+	}
+	return out;
+}
 
 /** Gives a quiet, identical window every run; menus and dialogs drawn in the page, where Playwright sees them. */
 const USER_SETTINGS = {
@@ -113,8 +145,11 @@ interface Started {
 	forTest(name: string): VSCode;
 	/** Resets the window to a fresh start: no editors (unsaved ones dropped), no notifications, the Explorer folded. */
 	reset(): Promise<void>;
-	/** Screenshots the window as `name` failed it and prints the page's errors since `since`. */
-	failed(name: string, since: number): Promise<void>;
+	/**
+	 * Screenshots the window as `name` failed it, and prints the page's errors since `since` and the
+	 * extension's log since `startedAt`.
+	 */
+	failed(name: string, since: number, startedAt: number): Promise<void>;
 	/** Counts the errors the page has logged: `failed` prints those after it. */
 	errorCount(): number;
 	/** Closes VS Code; the video goes to `name`.webm, `.failed` in the name when `failed`. */
@@ -172,6 +207,8 @@ async function start(name: string, opts: Options): Promise<Started> {
 			'--disable-gpu-sandbox',
 			'--force-device-scale-factor=1',
 			'--new-window',
+			// The extension's own log at its finest: `failed` prints a test's part of it.
+			`--log=${EXTENSION_ID}:debug`,
 			...(opts.locale ? [`--locale=${opts.locale}`] : [])
 		]
 	});
@@ -240,6 +277,8 @@ async function start(name: string, opts: Options): Promise<Started> {
 	};
 
 	const reset = async () => {
+		// Whatever a failed test left open first: a find in the Explorer, the Command Palette, a menu.
+		for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
 		await closeAllEditors(page);
 		const dontSave = page
 			.locator('.monaco-dialog-box')
@@ -254,9 +293,12 @@ async function start(name: string, opts: Options): Promise<Started> {
 		await runCommand(page, 'Collapse Folders in Explorer');
 	};
 
-	const failed = async (test: string, since: number) => {
+	const failed = async (test: string, since: number, startedAt: number) => {
 		const own = errors.slice(since);
 		if (own.length) console.log(`[${test}] console errors:\n${own.join('\n')}`);
+		const logged = extensionLogSince(userDataDir, startedAt);
+		if (logged.length)
+			console.log(`[${test}] the extension's log:\n${logged.join('\n')}`);
 		await page
 			.screenshot({ path: join(outDir, `${test}.failed.png`) })
 			.catch(() => {});
@@ -298,7 +340,7 @@ export async function withVSCode(
 		await body(vs.forTest(name));
 	} catch (err) {
 		failed = true;
-		await vs.failed(name, 0);
+		await vs.failed(name, 0, 0);
 		throw err;
 	} finally {
 		await vs.close(name, failed);
@@ -326,13 +368,14 @@ export function session(name: string, opts: Options) {
 		async run(test: string, body: (vs: VSCode) => Promise<void>) {
 			if (!vs) throw new Error(`${name}: VS Code didn't start`);
 			const since = vs.errorCount();
+			const startedAt = Date.now();
 			try {
 				if (!first) await vs.reset();
 				first = false;
 				await body(vs.forTest(test));
 			} catch (err) {
 				failed = true;
-				await vs.failed(test, since);
+				await vs.failed(test, since, startedAt);
 				throw err;
 			}
 		}
@@ -539,18 +582,26 @@ export async function saveView(view: FrameLocator) {
 	await unsavedViewButton(view).waitFor({ state: 'detached' });
 }
 
-/** Reads the status bar's cursor position: `Ln 4, Col 18 (13 selected)`. */
-export const cursorStatus = (page: Page) =>
-	page.locator('[id="status.editor.selection"]').innerText();
-
-/** Waits until the editor has a selection on the line of `file` that holds `text`: an Alt+click's. */
+/**
+ * Waits until the editor showing `file` has a selection on the line that holds `text`: an Alt+click's.
+ * Reads the editor itself, its cursor's line number and its selection, which it draws focused or not;
+ * the status bar shows the position only while the editor has the keyboard, which a click in the
+ * preview may take back.
+ */
 export async function selectsLineWith(page: Page, file: string, text: string) {
 	const lines = readFileSync(file, 'utf8').split('\n');
 	const line = lines.findIndex((l) => l.includes(text)) + 1;
-	await page
-		.locator('[id="status.editor.selection"]', { hasText: `Ln ${line},` })
+	const editor = page
+		.locator('.editor-group-container')
+		.filter({ has: page.locator('.tab.active', { hasText: basename(file) }) })
+		.locator('.monaco-editor')
+		.first();
+	await editor
+		.locator('.line-numbers.active-line-number', {
+			hasText: new RegExp(`^${line}$`)
+		})
 		.waitFor({ timeout: 10_000 });
-	assert.match(await cursorStatus(page), /selected/);
+	await editor.locator('.selected-text').first().waitFor();
 }
 
 /** Reads the active editor tab's label. */

@@ -199,6 +199,8 @@ describe('editing a table’s cell', () => {
 			target.remove();
 		});
 		await expect.poll(() => told.at(-1)).toBe(true);
+		// From the first: a "can't" before it can would turn the host's Edit values off as it opens.
+		expect(told).not.toContain(false);
 		expect(document.querySelector('.au-table.au-editing')).not.toBeNull();
 		// Editing turned off and on, the text sent again, a value written: never a moment it can't,
 		// which would turn the host's Edit values off.

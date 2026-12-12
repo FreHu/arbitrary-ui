@@ -12,6 +12,7 @@
 	} from '@arbitrary-ui/viewer/render/views';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
+	import { logToHost } from './host';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import IconSearch from '~icons/lucide/search';
 	import type { Kept } from './kept';
@@ -56,7 +57,11 @@
 		editable = on;
 		if (!on) editing = false;
 	}
-	$effect(() => onchange({ editing: editable && editing }));
+	$effect(() => {
+		const on = editable && editing;
+		logToHost(`editing ${on ? 'on' : 'off'}`);
+		onchange({ editing: on });
+	});
 
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
 	untrack(() => settings).keep();

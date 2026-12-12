@@ -125,8 +125,8 @@ describe('editing the data and its options', () => {
 			await previewShows(view, '11.25');
 
 			await step('Ctrl+Z in the preview puts the old price back');
-			await view.locator('td[data-key="sku"]').first().focus();
-			await view.locator('body').press('Control+z');
+			// Enter left the keyboard on the table, in the webview: no focus() to lose it.
+			await page.keyboard.press('Control+z');
 			await fileHolds(file, STOCK);
 		}));
 
@@ -184,13 +184,12 @@ describe('editing the data and its options', () => {
 			assert.equal(readFileSync(file, 'utf8'), STOCK);
 
 			await step('Ctrl+Z takes back the second price only');
-			await view.locator('td[data-key="sku"]').first().focus();
-			await view.locator('body').press('Control+z');
+			await page.keyboard.press('Control+z');
 			await previewShows(view, '20.00');
 			await previewShows(view, '11.25');
 
 			await step('Ctrl+S writes the first price into the file');
-			await view.locator('body').press('Control+s');
+			await page.keyboard.press('Control+s');
 			await fileHolds(file, STOCK.replace('10.50', '11.25'));
 			await page
 				.locator('.tab.dirty', { hasText: 'goods.csv' })
