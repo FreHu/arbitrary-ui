@@ -203,6 +203,7 @@
 	"app.saveTitle": "Write the data to its file (Ctrl+S)",
 	"app.skippedFile": "Skipped {name}: couldn't read it ({error}).",
 	"app.exampleLoadFailed": "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again.",
+	"app.reload": "Reload",
 	"app.exampleReadFailed": "Couldn't read the example: {reason}. Pick another example.",
 	"app.folderAuiNotSaved": "Couldn't save the view into {file}: the browser didn't allow writing its folder. Save the view again to be asked.",
 	"app.handoffUnreadable": "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open as text” and paste the text here.",

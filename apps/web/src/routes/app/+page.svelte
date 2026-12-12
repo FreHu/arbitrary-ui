@@ -70,7 +70,7 @@
 		problemMarks
 	} from './editor-help.ts';
 	import { Exporting } from './exporting.svelte.ts';
-	import { exampleFailed } from './example-error.ts';
+	import { sayExampleFailed } from './example-error.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
@@ -543,7 +543,7 @@
 		).then(
 			// A first visit opens on Files alone: the example joins it, as one opened from there does.
 			(shows) => shows && showDocumentPane(),
-			(err) => toast(exampleFailed(err), undefined, { tone: 'error' })
+			sayExampleFailed
 		);
 
 	/** Names the extension a text saved as a new file takes, by what it reads as. */

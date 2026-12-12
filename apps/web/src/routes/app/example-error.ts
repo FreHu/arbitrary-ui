@@ -1,6 +1,8 @@
 // Tells why an example didn't show: its files didn't arrive, or arrived and couldn't be read.
+// A toast says it, with Reload where the site may have been updated since the page loaded.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { toast } from '@arbitrary-ui/viewer/render/toast';
 
 /**
  * Matches what browsers throw when a request never got an answer: a chunk's dynamic import (Chrome,
@@ -24,3 +26,16 @@ export const exampleFailed = (e: unknown) =>
 		: t('app.exampleReadFailed', {
 				reason: messageOf(e).trim().replace(/\.$/, '')
 			});
+
+/**
+ * Says in a toast why the example `e` was thrown for didn't show. Files that didn't arrive come with
+ * Reload: the page loads the site as it is now, the example's files among it.
+ */
+export function sayExampleFailed(e: unknown) {
+	toast(exampleFailed(e), undefined, {
+		tone: 'error',
+		...(notArrived(e) && {
+			action: { label: t('app.reload'), run: () => location.reload() }
+		})
+	});
+}

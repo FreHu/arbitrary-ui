@@ -467,6 +467,8 @@ app:
   skippedFile: "Skipped {name}: couldn't read it ({error})."
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again."
+  # Button in that message: reloads the page.
+  reload: 'Reload'
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
   # reader's own message, in English, without its final period.
   exampleReadFailed: "Couldn't read the example: {reason}. Pick another example."

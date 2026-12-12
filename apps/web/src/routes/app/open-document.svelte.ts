@@ -26,7 +26,7 @@ import type {
 	Workspace
 } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
-import { exampleFailed } from './example-error.ts';
+import { sayExampleFailed } from './example-error.ts';
 import { FileOnDisk } from './file-on-disk.svelte.ts';
 import { filesToShow } from './files-to-show.ts';
 import {
@@ -291,8 +291,7 @@ export class OpenDocument {
 		try {
 			l = await loadExample(e);
 		} catch (err) {
-			if (this.#examplePicked === e.id)
-				toast(exampleFailed(err), undefined, { tone: 'error' });
+			if (this.#examplePicked === e.id) sayExampleFailed(err);
 			return;
 		}
 		if (this.#examplePicked !== e.id) return;
