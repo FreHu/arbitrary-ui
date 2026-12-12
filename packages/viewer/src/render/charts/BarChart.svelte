@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import { stackable, type Stack } from '@arbitrary-ui/core/infer/shapes/bars';
+	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		barLayout,
@@ -38,7 +38,7 @@
 	import type { MenuItem } from '../menu';
 
 	let {
-		stack: given,
+		stack,
 		title,
 		format,
 		vertical = false,
@@ -50,7 +50,7 @@
 		menu,
 		described
 	}: {
-		/** Holds the bars: one series draws plain bars (negatives allowed); more stack, in series order (a part below zero left out, and said so), or stand side by side when `grouped`, negatives drawn. */
+		/** Holds the bars: one series draws plain bars; more stack, in series order, a part below zero under the zero line, or stand side by side when `grouped`. Negatives are drawn either way. */
 		stack: Stack;
 		title: string;
 		format: (n: number) => string;
@@ -76,10 +76,8 @@
 
 	/** Limits the bars drawn: beyond this they get too thin to point at; the table has the rest. */
 	const LIMIT = $derived(vertical ? 60 : 40);
-	const several = $derived(given.series.length > 1);
+	const several = $derived(stack.series.length > 1);
 	const stacked = $derived(several && !grouped);
-	/** Holds what's drawn: side by side as given, stacked with each segment below zero left out. */
-	const stack = $derived(stacked ? stackable(given) : given);
 	const bars = $derived(stack.bars.slice(0, LIMIT));
 	const more = $derived(stack.bars.length - bars.length);
 	/** Counts the bars side by side in each group: one per series when grouped, else one. */
@@ -267,13 +265,6 @@
 							{format(hi)}
 						</text>
 					{/if}
-					<line
-						class="baseline"
-						x1={plotX}
-						x2={width}
-						y1={TOP + PLOT}
-						y2={TOP + PLOT}
-					/>
 					<g class="labels">
 						{#each bars as b, i (i)}
 							{#if i % every === 0}
@@ -318,15 +309,6 @@
 						}))}
 						mid={(i) => bandY(i) + band / 2}
 					/>
-					{#if lo < 0}
-						<line
-							class="baseline"
-							x1={x(at(base))}
-							x2={x(at(base))}
-							y1={head}
-							y2={rowsEnd}
-						/>
-					{/if}
 					{#if foot}
 						<g class="scale">
 							<text
@@ -377,6 +359,25 @@
 						{/each}
 					</g>
 				{/each}
+				<!-- Where the bars start, over them: zero, between the parts above and below it. Bars
+				     across draw it only where some go below zero. -->
+				{#if vertical}
+					<line
+						class="baseline"
+						x1={plotX}
+						x2={width}
+						y1={TOP + PLOT * (1 - at(base) / 100)}
+						y2={TOP + PLOT * (1 - at(base) / 100)}
+					/>
+				{:else if lo < 0}
+					<line
+						class="baseline"
+						x1={x(at(base))}
+						x2={x(at(base))}
+						y1={head}
+						y2={rowsEnd}
+					/>
+				{/if}
 				{#if lines.length}
 					<g class="lines">
 						{#each lines as l, k (k)}
@@ -424,14 +425,13 @@
 		{/if}
 	</div>
 
-	{#if more > 0 || stack.clipped || stack.notAmounts}
+	{#if more > 0 || stack.notAmounts}
 		<p class="note small-note">
 			{#if more > 0}{t('chart.barsFirst', {
 					shown: bars.length,
 					count: bars.length,
 					total: stack.bars.length
 				})}{/if}
-			{#if stack.clipped}{t('chart.negativeLeftOut')}{/if}
 			{#if stack.notAmounts}{t('chart.notAmountsLeftOut')}{/if}
 		</p>
 	{/if}
@@ -480,10 +480,9 @@
 						class="swatch"
 						style:background={fill(active.series)}
 					></span>
-					{stack.series[active.series].label} · {format(v)} · {share(
-						v,
-						b.total
-					)}
+					{stack.series[active.series].label} · {format(v)}
+					<!-- A share of a total that negatives took from would read wrong (past 100%, or below 0). -->
+					{#if b.values.every((n) => n >= 0)}· {share(v, b.total)}{/if}
 				</div>
 				{#if holds(stack.series[active.series])}
 					<div class="tip-note">{holds(stack.series[active.series])}</div>
@@ -520,9 +519,11 @@
 			fill: var(--color-ink-soft);
 			font-size: var(--text-xs);
 		}
+		/* Over the bars: a pointer on it still reaches the segment under it. */
 		.baseline {
 			stroke: var(--color-line-strong);
 			stroke-width: 1;
+			pointer-events: none;
 		}
 		.seg {
 			transition: opacity 120ms;

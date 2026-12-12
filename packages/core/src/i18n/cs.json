@@ -226,7 +226,6 @@
 	"chart.heatmapLabel": "{title}: {rows} {rowLabel} × {columns} {columnLabel}",
 	"chart.histogramLabel": "{title}: {bins, plural, one {# interval} few {# intervaly} other {# intervalů}} od {from} do {to}",
 	"chart.lineLabel": "{title}: od {from} do {to}",
-	"chart.negativeLeftOut": "Záporné hodnoty nelze skládat, proto jsou vynechány.",
 	"chart.notAmountsLeftOut": "Hodnoty, které nejsou čísla, jsou vynechány.",
 	"chart.noColor": "Jedna barva",
 	"chart.outliers": "{count, plural,\n  one {# odlehlá hodnota}\n  few {# odlehlé hodnoty}\n  other {# odlehlých hodnot}}",

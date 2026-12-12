@@ -233,7 +233,6 @@
 	"chart.heatmapLabel": "{title}: {rows} {rowLabel} by {columns} {columnLabel}",
 	"chart.histogramLabel": "{title}: {bins, plural, one {# bin} other {# bins}} from {from} to {to}",
 	"chart.lineLabel": "{title}: from {from} to {to}",
-	"chart.negativeLeftOut": "Negative amounts can't stack and are left out.",
 	"chart.notAmountsLeftOut": "Values that aren't numbers are left out.",
 	"chart.noColor": "One color",
 	"chart.outliers": "{count, plural,\n  one {# outlier}\n  other {# outliers}}",

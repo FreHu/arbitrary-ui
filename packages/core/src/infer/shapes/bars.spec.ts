@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SERIES, splitCandidates, stackable, stackBars } from './bars';
+import { MAX_SERIES, splitCandidates, stackBars } from './bars';
 
 const label = (v: unknown) => String(v);
 
@@ -79,38 +79,12 @@ describe('stackBars', () => {
 		expect(s.series.slice(0, -1).every((x) => !x.folded)).toBe(true);
 		expect(s.bars[0].total).toBe(members.length);
 	});
-	it('sums each segment with its negatives, keeping the sign for lines and bars side by side', () => {
-		expect(signed.bars[0].values).toEqual([7, 4, -5]);
-		expect(signed.clipped).toBe(false);
+	it('sums each segment with its negatives, its sign kept, and the total is the net', () => {
+		expect(signed.bars[0].values).toEqual([7, -5, 4]);
+		expect(signed.bars[0].total).toBe(6);
 	});
-});
-
-describe('stackable', () => {
-	it('leaves out only a segment that sums below zero, and says so', () => {
-		const s = stackable(signed);
-		expect(s.bars[0].values).toEqual([7, 4, 0]);
-		expect(s.bars[0].total).toBe(11);
-		expect(s.clipped).toBe(true);
-	});
-	it('says nothing when every segment is zero or more', () => {
-		const s = stackable(
-			stackBars(
-				[
-					{
-						label: 'x',
-						members: [
-							{ k: 'a', n: 10 },
-							{ k: 'a', n: -3 }
-						]
-					}
-				],
-				'k',
-				'n',
-				label
-			)
-		);
-		expect(s.bars[0].values).toEqual([7]);
-		expect(s.clipped).toBe(false);
+	it('ranks series by size, one below zero by how far below it is', () => {
+		expect(signed.series.map((s) => s.key)).toEqual(['a', 'b', 'c']);
 	});
 });
 

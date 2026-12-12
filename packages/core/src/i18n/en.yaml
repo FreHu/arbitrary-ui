@@ -559,8 +559,6 @@ chart:
   # the first and last points on the horizontal axis, e.g. Revenue by month: from Jan 2025 to Dec
   # 2025.
   lineLabel: '{title}: from {from} to {to}'
-  # Note under a stacked bar chart: values below zero are not drawn.
-  negativeLeftOut: "Negative amounts can't stack and are left out."
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: "Values that aren't numbers are left out."
   # Option in the scatter chart's color drop-down: all dots get the same color.

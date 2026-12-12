@@ -254,7 +254,6 @@ export interface MessageArgs {
 	'chart.layoutOf': { layout: 'data' | 'force' | 'layered' | 'tree' };
 	'chart.layoutTitle': { layout: 'data' | 'force' | 'layered' | 'tree' };
 	'chart.lineLabel': { from: string | number; title: string | number; to: string | number };
-	'chart.negativeLeftOut': never;
 	'chart.noColor': never;
 	'chart.notAmountsLeftOut': never;
 	'chart.other': never;

@@ -17,7 +17,6 @@ export function stackOf(
 			};
 		}),
 		other: false,
-		clipped: false,
 		notAmounts: false
 	};
 }

@@ -70,6 +70,28 @@ describe('barLayout, columns', () => {
 		).toHaveLength(3);
 	});
 
+	it('stacks the parts above zero up from it and those below down from it, each the first nearest zero', () => {
+		const l = layout({
+			Web: [300, 300, 300],
+			Returns: [-100, -100, -100],
+			Fees: [-50, -50, -50]
+		});
+		// Each month: one box up to 300 and one down to −150; the axis reaches both, labeled at both ends.
+		expect(l.boxes.filter((b) => b.group === 0)).toHaveLength(2);
+		expect(l.lo).toBeLessThan(0);
+		expect(l.scaleRoom).toBeGreaterThan(0);
+		const zero = TOP + PLOT * (1 - l.at(0) / 100);
+		const [up, down] = l.boxes;
+		expect(up.y + up.h).toBeCloseTo(zero);
+		expect(down.y).toBeCloseTo(zero);
+		expect(down.h).toBeCloseTo(up.h / 2);
+		// Returns sits next to zero, Fees under it.
+		const [returns, fees] = down.parts;
+		expect([returns.j, fees.j]).toEqual([1, 2]);
+		expect(returns.y).toBeCloseTo(zero);
+		expect(fees.y).toBeGreaterThan(returns.y + returns.h);
+	});
+
 	it('draws several series side by side within a group', () => {
 		const { boxes } = layout(
 			{ Web: [100, 200, 300], Phone: [50, 100, 300] },

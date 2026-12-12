@@ -31,8 +31,6 @@ export interface Stack {
 	bars: Bar[];
 	/** Marks that the last series is "Other", drawn neutral. */
 	other: boolean;
-	/** Marks that segments summing below zero were left out, since they can't stack (`stackable`). */
-	clipped: boolean;
 	/** Marks that values of the measure that aren't amounts ("n/a", null) were left out. */
 	notAmounts: boolean;
 }
@@ -50,9 +48,10 @@ function amount(m: Record<string, unknown>, measure: string | undefined) {
 
 /**
  * Splits each group's members by `split` into one segment per value, the values ordered by their
- * total, largest first, so the biggest series sits on the baseline where it reads best. Each segment is
- * its rows' sum, negatives included: lines and bars side by side draw it as it is, a stack through
- * `stackable`.
+ * size, largest first, so the biggest series sits by the zero line where it reads best. Each segment
+ * is its rows' sum, negatives included: a stack draws it above zero or below. A series' size counts
+ * each of its segments as far from zero as it is, so a mostly negative one isn't ranked last (nor
+ * folded into "Other") for being negative.
  */
 export function stackBars(
 	groups: Group[],
@@ -60,6 +59,7 @@ export function stackBars(
 	measure: string | undefined,
 	label: (raw: unknown) => string
 ): Stack {
+	/** Holds each value's first raw form, for its label, and its size once the segments are summed. */
 	const totals = new Map<string, { raw: unknown; total: number }>();
 	let notAmounts = false;
 	const per = groups.map((g) => {
@@ -75,14 +75,14 @@ export function stackBars(
 			const list = amounts.get(k);
 			if (list) list.push(n);
 			else amounts.set(k, [n]);
-			const t = totals.get(k);
-			if (t) t.total += n;
-			else totals.set(k, { raw: m[split], total: n });
+			if (!totals.has(k)) totals.set(k, { raw: m[split], total: 0 });
 		}
 		return new Map(
 			[...amounts].map(([k, list]) => [k, Number(exactSum(list))])
 		);
 	});
+	for (const segments of per)
+		for (const [k, n] of segments) totals.get(k)!.total += Math.abs(n);
 	const ranked = [...totals].sort(([, a], [, b]) => b.total - a.total);
 	const fold = ranked.length > MAX_SERIES;
 	const kept = fold ? ranked.slice(0, MAX_SERIES - 1) : ranked;
@@ -113,24 +113,8 @@ export function stackBars(
 		series,
 		bars,
 		other: fold,
-		clipped: false,
 		notAmounts
 	};
-}
-
-/**
- * Draws each segment that sums below zero as zero, since a stack can't hold it, and marks the stack
- * `clipped` when one did. A segment whose positives outweigh its negatives keeps its net amount.
- */
-export function stackable(stack: Stack): Stack {
-	let clipped = stack.clipped;
-	const bars = stack.bars.map((b) => {
-		if (b.values.every((v) => v >= 0)) return b;
-		clipped = true;
-		const values = b.values.map((v) => Math.max(0, v));
-		return { ...b, values, total: Number(exactSum(values)) };
-	});
-	return { ...stack, bars, clipped };
 }
 
 /** Finds columns worth splitting bars by: a handful of distinct plain values. */

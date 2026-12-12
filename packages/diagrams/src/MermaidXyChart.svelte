@@ -41,7 +41,6 @@
 			};
 		}),
 		other: false,
-		clipped: false,
 		notAmounts: false
 	});
 </script>

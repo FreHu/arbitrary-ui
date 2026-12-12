@@ -1,6 +1,5 @@
 import {
 	splitCandidates,
-	stackable,
 	stackBars,
 	type Stack
 } from '@arbitrary-ui/core/infer/shapes/bars';
@@ -334,7 +333,7 @@ export function barsOf(
 	sp: ColumnKey | undefined,
 	drawn: ChartKind | undefined
 ) {
-	let stack: Stack = sp
+	const stack: Stack = sp
 		? stackBars(
 				i.groups.map((r) => ({
 					label: groupLabel(i, r),
@@ -352,11 +351,8 @@ export function barsOf(
 					return { label: groupLabel(i, r), values: [v], total: v };
 				}),
 				other: false,
-				clipped: false,
 				notAmounts: false
 			};
-	// Split bars stack: a segment below zero is left out here, so they rank by what's drawn. Lines keep it.
-	if (sp && (drawn === 'bar' || drawn === 'column')) stack = stackable(stack);
 	// Periods stay in time order; categories rank by what's measured, not by row count.
 	if (!i.bucket) stack.bars.sort((a, b) => b.total - a.total);
 	const names = { measure: m.label, group: inSentence(i.labelOf(i.group)) };

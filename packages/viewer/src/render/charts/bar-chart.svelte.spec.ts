@@ -175,15 +175,20 @@ describe('bar chart', () => {
 		await expect.poll(tipText).toContain(holds);
 	});
 
-	it('leaves a part below zero out of a stack, and says so', async () => {
+	it('stacks a part below zero under the zero line, leaving nothing out, and gives it no share', async () => {
 		const figure = await drawn({
 			vertical: true,
 			stack: stackOf(MONTHS, { Web: [100, 200, 300], Refunds: [-50, 0, 0] })
 		});
-		expect(figure.querySelectorAll('rect.seg')).toHaveLength(3);
-		expect(figure.querySelector('.note')?.textContent).toContain(
-			'Negative amounts'
-		);
+		const segs = [...figure.querySelectorAll<SVGRectElement>('rect.seg')];
+		expect(segs).toHaveLength(4);
+		expect(figure.querySelector('.note')).toBeNull();
+		// July's refund hangs from where July's web orders stand on the zero line.
+		const [web, refund] = segs.map((s) => s.getBoundingClientRect());
+		expect(refund.top).toBeCloseTo(web.bottom, 0);
+		pointer(segs[1], 'pointermove', 'mouse');
+		await expect.poll(tipText).toContain('Refunds · -50');
+		expect(tipText()).not.toContain('%');
 	});
 
 	it('shows axis titles and draws on the range it is given when every value fits', async () => {

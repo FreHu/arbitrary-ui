@@ -546,8 +546,6 @@ chart:
   # the first and last points on the horizontal axis, e.g. Revenue by month: from Jan 2025 to Dec
   # 2025.
   lineLabel: '{title}: od {from} do {to}'
-  # Note under a stacked bar chart: values below zero are not drawn.
-  negativeLeftOut: 'Záporné hodnoty sa nedajú skladať, preto sú vynechané.'
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: 'Hodnoty, ktoré nie sú čísla, sú vynechané.'
   # Option in the scatter chart's color drop-down: all dots get the same color.

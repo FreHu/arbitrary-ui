@@ -253,6 +253,7 @@ Rules leave out differences that don't count ([comparison-rules.md](comparison-r
 - A number column charts its spread, or its relation to another column.
 - Color scales shade a column.
 - Past eight groups, a pie or split chart folds the smallest into “Other”. Point at it to see which groups it holds.
+- **A split bar chart stacks amounts below zero under the zero line**, such as refunds under sales. The total beside a bar is what it nets to. The biggest series sits nearest the zero line, counted by how far from zero its amounts are.
 - **From the keyboard**, Tab reaches a chart and the arrows show each bar, slice, point or cell's tooltip in turn, as pointing at it does. Home and End go to the first and last, Esc hides it. Screen readers read the tooltip.
 - Where the page can't copy images, as in some frames and in VS Code, copying a chart offers to download it as a PNG instead.
 

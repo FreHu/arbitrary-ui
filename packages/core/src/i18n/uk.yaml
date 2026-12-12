@@ -543,8 +543,6 @@ chart:
   # the first and last points on the horizontal axis, e.g. Revenue by month: from Jan 2025 to Dec
   # 2025.
   lineLabel: '{title}: від {from} до {to}'
-  # Note under a stacked bar chart: values below zero are not drawn.
-  negativeLeftOut: "Від'ємні значення не можна показати частинами стовпця, тому їх не показано."
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: 'Значення, що не є числами, пропущено.'
   # Option in the scatter chart's color drop-down: all dots get the same color.

@@ -75,6 +75,20 @@ export function barParts(values: number[], length: number) {
 	});
 }
 
+/**
+ * Finds how far a stack of `values` reaches: its positive values stacked up from zero, its negative
+ * ones down from it, as d3's stackOffsetDiverging lays them out. `[up, down]`, each 0 without any.
+ */
+export function reach(values: readonly number[]): [number, number] {
+	let up = 0;
+	let down = 0;
+	for (const v of values) {
+		if (v > 0) up += v;
+		else down += v;
+	}
+	return [up, down];
+}
+
 /** Finds every position a bar chart draws at, from its values and its room. */
 export function barLayout(input: BarLayoutInput) {
 	const {
@@ -92,8 +106,13 @@ export function barLayout(input: BarLayoutInput) {
 		format
 	} = input;
 
+	// A stack's ends; its end below zero only where it has one, so a set range above zero still fits.
+	const ends = (values: number[]) => {
+		const [up, down] = reach(values);
+		return down < 0 ? [up, down] : [up];
+	};
 	const values = [
-		...bars.flatMap((b) => (of > 1 ? b.values : [b.total])),
+		...bars.flatMap((b) => (of > 1 ? b.values : ends(b.values))),
 		...lines.flatMap((l) => l.values.slice(0, bars.length))
 	];
 	const fixed =
@@ -108,10 +127,11 @@ export function barLayout(input: BarLayoutInput) {
 	/** Holds where bars start: zero, or the range's end nearest to it. */
 	const base = Math.min(hi, Math.max(lo, 0));
 
-	// Reserves room, for columns, for the value axis' title and, when a set range doesn't start at zero, both its ends at the left.
+	// Reserves room, for columns, for the value axis' title and, when the axis doesn't start at zero
+	// (a set range, or values below it), both its ends at the left.
 	const titleRoom = vertical && valueTitle ? TITLE_LINE : 0;
 	const scaleRoom =
-		vertical && fixed && lo !== 0
+		vertical && (fixed ? lo !== 0 : lo < 0)
 			? Math.max(measure(format(lo)), measure(format(hi))) + 6
 			: 0;
 	const plotX = titleRoom + scaleRoom;
@@ -139,8 +159,8 @@ export function barLayout(input: BarLayoutInput) {
 	const x = (percent: number) => trackX + (trackW * percent) / 100;
 
 	/**
-	 * Builds bar `k` of group `i`, from the base to `value`, its box and its parts (`values`, stacked);
-	 * `series` is the series a lone part stands for.
+	 * Builds bar `k` of group `i`, from the base to `value`, its box and its parts (`values`, stacked
+	 * outward from the base, the first nearest it); `series` is the series a lone part stands for.
 	 */
 	function barBox(
 		i: number,
@@ -168,7 +188,8 @@ export function barLayout(input: BarLayoutInput) {
 				parts: barParts(partValues, h).map((p) => ({
 					j: partOf(p.j),
 					x: bx,
-					y: y + h - p.offset - p.size,
+					// Above the base the stack grows up from its foot, below it down from its top.
+					y: below ? y + p.offset : y + h - p.offset - p.size,
 					w,
 					h: p.size
 				}))
@@ -186,7 +207,8 @@ export function barLayout(input: BarLayoutInput) {
 			clip: { x: below ? bx : bx - RADIUS, y, w: w + RADIUS, h },
 			parts: barParts(partValues, w).map((p) => ({
 				j: partOf(p.j),
-				x: bx + p.offset,
+				// Right of the base the stack grows right from its start, left of it leftward from its end.
+				x: below ? bx + w - p.offset - p.size : bx + p.offset,
 				y,
 				w: p.size,
 				h
@@ -194,16 +216,29 @@ export function barLayout(input: BarLayoutInput) {
 		};
 	}
 
-	/** Builds each group's bars: one with its stacked parts, or one a series side by side. */
-	const boxes = bars.flatMap((b, i) =>
-		of > 1
-			? b.values.map((v, k) => ({
-					key: `${i}-${k}`,
-					group: i,
-					...barBox(i, k, v, [v], k)
-				}))
-			: [{ key: `${i}`, group: i, ...barBox(i, 0, b.total, b.values) }]
-	);
+	/**
+	 * Builds each group's bars: one a series side by side, or a stack of its parts, the positive ones
+	 * above the base and the negative ones below it, each run in series order (`reach`).
+	 */
+	const boxes = bars.flatMap((b, i) => {
+		if (of > 1)
+			return b.values.map((v, k) => ({
+				key: `${i}-${k}`,
+				group: i,
+				...barBox(i, k, v, [v], k)
+			}));
+		const [up, down] = reach(b.values);
+		const above = b.values.map((v) => Math.max(0, v));
+		const beneath = b.values.map((v) => Math.min(0, v));
+		return [
+			...(up > 0 || down === 0
+				? [{ key: `${i}`, group: i, ...barBox(i, 0, up, above) }]
+				: []),
+			...(down < 0
+				? [{ key: `${i}-down`, group: i, ...barBox(i, 0, down, beneath) }]
+				: [])
+		];
+	});
 
 	/** Finds the middle of group `i` across the bars. */
 	const middle = (i: number) =>
