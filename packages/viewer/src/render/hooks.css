@@ -226,10 +226,20 @@
 	.au-th-num {
 		text-align: right;
 	}
+	/* At least 24px each way, as WCAG 2.5.8 asks of a target this close to the column's menu: the
+	   room past the line taken back by margins, so the heading lays out as for the name alone. A
+	   number column's name stays at the end, the button growing toward the start. */
 	.au-th-sort {
+		--au-th-sort-room: max(0px, (24px - 1lh) / 2);
 		display: inline-flex;
 		align-items: baseline;
 		gap: 0.25rem;
+		min-width: 24px;
+		padding-block: var(--au-th-sort-room);
+		margin-block: calc(-1 * var(--au-th-sort-room));
+	}
+	.au-th-num .au-th-sort {
+		justify-content: flex-end;
 	}
 	/* A sorted column shows its arrow; an unsorted one shows none, hovered or not. */
 	@media (hover: hover) {
@@ -340,13 +350,18 @@
 			transparent
 		);
 	}
-	/* A cell's { label } or [ count ] that opens it below, and a reference that opens what it names. */
+	/* A cell's { label } or [ count ] that opens it below, and a reference that opens what it names.
+	   At least 24px tall, as WCAG 2.5.8 asks of a target with others near, the room past the line
+	   taken back by margins, so the row stays as tall as its text. */
 	.au-expand {
+		--au-expand-room: max(0px, (24px - 1lh) / 2);
 		display: inline-flex;
 		align-items: baseline;
 		gap: 0.125rem;
 		margin-inline: -0.25rem;
 		padding-inline: 0.25rem;
+		padding-block: var(--au-expand-room);
+		margin-block: calc(-1 * var(--au-expand-room));
 		border-radius: 0.25rem;
 		white-space: nowrap;
 		@media (hover: hover) {
