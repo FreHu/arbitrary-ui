@@ -1,3 +1,5 @@
+import { activeElement, viewerRootOf } from './active-element';
+
 /** Names a toast's tone, as a banner's: something to know, a warning, a failure. */
 export type ToastTone = 'note' | 'warn' | 'error';
 
@@ -29,7 +31,7 @@ export function toast(
 	el.role = 'status';
 	// Its looks are in hooks.css.
 	el.className = tone === 'note' ? 'au-toast' : `au-toast ${tone}`;
-	(near?.closest('.au-root') ?? document.body).append(el);
+	viewerRootOf(near).append(el);
 	el.showPopover();
 	const text = el.appendChild(document.createElement('span'));
 	// Filled after it is in the page: a live region announces changes, not what it was created with.
@@ -75,11 +77,4 @@ export function toast(
 		action.run();
 	};
 	b.focus({ preventScroll: true });
-}
-
-/** Finds the focused element, inside a shadow root too, where the viewer may sit. */
-function activeElement(): HTMLElement | null {
-	let a = document.activeElement;
-	while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
-	return a instanceof HTMLElement ? a : null;
 }

@@ -1,0 +1,13 @@
+/** Finds the focused element, inside a shadow root too, where the viewer may sit. */
+export function activeElement(): HTMLElement | null {
+	let a = document.activeElement;
+	while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+	return a instanceof HTMLElement ? a : null;
+}
+
+/**
+ * Finds where something the viewer adds to the page goes so it takes the viewer's theme and styles:
+ * the viewer `near` sits in (its shadow root's, in the `<arbitrary-ui>` tag), else the page's body.
+ */
+export const viewerRootOf = (near: Element | null | undefined): Element =>
+	near?.closest('.au-root') ?? document.body;

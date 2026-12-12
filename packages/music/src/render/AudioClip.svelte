@@ -249,7 +249,7 @@
 			return;
 		}
 		if (onWeb && !webAllowed) {
-			if (!(await mayLoad(s, sound.src, 'sound'))) return;
+			if (!(await mayLoad(s, sound.src, 'sound', box))) return;
 			webAllowed = true;
 			await tick();
 		}
