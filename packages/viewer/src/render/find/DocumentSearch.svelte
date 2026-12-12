@@ -139,14 +139,11 @@
 		</button>
 	{/if}
 </div>
-<!-- Open, the search has no height of its own: it lies over the document's top corner below
-     the corner's buttons, and stays there as the document scrolls. A sibling of the document,
-     not inside the buttons' box, as sticky holds only within its parent. -->
+<!-- Open, the search has no height of its own: it lies over the line of buttons it opened from,
+     and stays at the top as the document scrolls. A sibling of the document, not inside the
+     buttons' box, as sticky holds only within its parent. -->
 {#if open}
-	<div
-		class="au-find find screen-only"
-		class:below-corner={hasOpener || tools}
-	>
+	<div class="au-find find screen-only">
 		<!-- Esc closes it from anywhere in it, the list of matches too. -->
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<div
@@ -201,28 +198,34 @@
 		.opener.open {
 			visibility: hidden;
 		}
-		/* No height of its own: the panel hangs over the document's top, below the first of the
-		   corner's buttons (filling the window) where it has them, which stays in reach. */
+		/* No height of its own: the bar lies over the line of buttons it opened from, as a table's
+		   search lies over its toolbar, until it closes. Over the corner's buttons where the
+		   document has them. A host with its own line of buttons says where: --au-find-over, how
+		   far that line reaches above the viewer, for the bar to move up over it; --au-find-row,
+		   how tall the line is, for the bar to sit in its middle; --au-find-top, where it stays as
+		   the page scrolls. About a row tall, so it stops short of what the document shows under
+		   its toolbar (a table's headings). */
 		.find {
 			position: sticky;
-			top: 0;
+			top: var(--au-find-top, 0px);
 			z-index: 40;
 			display: flex;
 			height: 0;
+			/* Up over the host's line, and the same back below, so what follows doesn't move. */
+			margin-top: calc(-1 * var(--au-find-over, 0px));
+			margin-bottom: var(--au-find-over, 0px);
 			align-items: flex-start;
 			justify-content: flex-end;
-			&.below-corner {
-				top: 1.25rem;
-			}
 		}
 		.panel {
 			width: min(32rem, 100%);
 		}
 		.inner {
 			display: flex;
-			min-height: 0;
+			min-height: var(--au-find-row, 0px);
 			flex-direction: column;
-			padding: 0.375rem;
+			justify-content: center;
+			padding: 0.125rem 0.25rem;
 		}
 	}
 </style>
