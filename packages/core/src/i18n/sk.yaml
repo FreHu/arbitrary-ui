@@ -198,6 +198,18 @@ app:
   readAllTitle: 'Načítať všetkých {total} položiek. Veľký súbor sa otvára dlhšie a stránka zaberie viac pamäte.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Uložiť zobrazenie'
+  # Name read out for the Save view button while the reader's changes to the view aren't saved; its icon turns amber then.
+  saveViewUnsaved: 'Uložiť zobrazenie, neuložené zmeny'
+  # Tooltip of the Save view button when nothing waits to be saved and no aui file gives options.
+  viewNothingToSave: 'Nie je čo uložiť: zobrazenie je také, ako sa otvorilo.'
+  # Menu item beside the Save view button: goes back to the view the aui file describes.
+  discardViewChanges: 'Zahodiť zmeny'
+  # Heading in that menu, above the aui files the options come from.
+  optionsFrom: 'Možnosti pochádzajú z'
+  # Note beside an aui file in that menu. {n} is the formatted number, e.g. 68 options.
+  optionsCount: '{count, plural, one {{n} možnosť} few {{n} možnosti} other {{n} možností}}'
+  # Name of the arrow beside the Save view button, which opens that menu.
+  viewMenu: 'Uloženie zobrazenia a súbory s možnosťami'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.
   saveViewTitle: 'Uložiť zmeny zobrazenia do {file}'
   # Tooltip of saveView while the aui file isn't valid JSON, so nothing can be written into it.
@@ -455,6 +467,8 @@ app:
   skippedFile: 'Preskočený súbor {name}: nepodarilo sa ho prečítať ({error}).'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova.'
+  # Button in that message: reloads the page.
+  reload: 'Načítať znova'
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
   # reader's own message, in English, without its final period.
   exampleReadFailed: 'Príklad sa nepodarilo prečítať: {reason}. Vyberte iný príklad.'
@@ -828,6 +842,8 @@ diff:
       one {{n} bez zmeny}
       few {{n} bez zmeny}
       other {{n} bez zmeny}}
+  # Link after the count of unchanged items: takes them out of the table again.
+  hide: 'skryť'
   # Label of a drop-down: the column used to pair items from the two files.
   matchedBy: 'Položky spárované podľa'
   # Message shown when the two files have no differing rows.
@@ -836,6 +852,8 @@ diff:
   removed: 'odobraté'
   # Status label of a row identical in both files.
   same: 'bez zmeny'
+  # Link after the count of unchanged items: lists them in the table too.
+  show: 'zobraziť'
   # Name read out for the show/hide link after the unchanged count, which lists the rows that did not change too.
   showSame: 'Zobraziť nezmenené položky'
   # Column heading of the column holding each row's status (added, removed, changed, same).
@@ -1321,6 +1339,11 @@ menu:
   convertTo: 'Previesť na {currency}'
   # Item in the Copy submenu: copies the column's values as one line separated by commas.
   copyCommaSeparated: 'Oddelené čiarkou'
+  # Item in the Copy submenu: opens the list of formats (CSV, TSV, Markdown, JSON, HTML) to copy
+  # every matching item in.
+  copyItemsAs: 'Položky ako…'
+  # Tooltip of that item.
+  copyItemsAsTitle: 'Skopírovať zodpovedajúce položky vo formáte, ktorý vyberiete: CSV, Markdown, JSON…'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'Jedna na riadok'
   # Item in the Copy submenu: copies the value of the cell that was right-clicked.
@@ -1664,6 +1687,11 @@ find:
   regex: 'Regulárny výraz'
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Zavrieť hľadanie'
+  # Screen-reader name of the toggle button in a document's search that shows the list of every
+  # match under the box (pressed) or hides it, the arrows then stepping through the matches alone.
+  list: 'Zoznam výskytov'
+  # Its tooltip.
+  listTitle: 'Vypísať pod poľom všetky výskyty aj s tým, kde sú'
   # Screen-reader name of the icon button that puts the list of matches away; the search stays.
   hideResults: 'Skryť zoznam zhôd'
   # Tooltip on that button, with its key.
@@ -2044,6 +2072,51 @@ table:
   # Tooltip on a struck-through old value shown beside the new one in a comparison; it is what the
   # cell held in the first file.
   before: 'Predtým'
+  # Tooltip of a flagged cell: the aui file's "check" option gives a formula for the column, and this
+  # cell holds something else. {value} is what the formula gives, as the column shows values.
+  checkDiffers: 'Vzorec dáva {value}'
+  # Tooltip of a flagged cell whose column's "check" formula is a condition this item doesn't meet.
+  # {formula} is the formula as written, such as end >= start.
+  checkFails: 'Nespĺňa kontrolu: {formula}'
+  # Tooltip of a cell that is empty in the data and shows what the column's "check" formula gives.
+  checkFilled: 'Vypočítané vzorcom. V dátach tu hodnota nie je.'
+  # Screen-reader name of the field a table cell becomes while the reader edits values in place.
+  # {column} is the column's heading. The field holds the value as written in the file.
+  editCell: '{column}, ako je zapísané v súbore'
+  # While the reader edits values in place: a button under a table that adds an item (a row) to the file.
+  addItem: 'Pridať položku'
+  # Text before the field that button opens, and its screen-reader name. A new item needs one value
+  # to be written; {column} is the first column's heading.
+  newItemValue: '{column} novej položky'
+  # Items of a row's and a column's right-click menu while values are edited in place. Each changes the file.
+  deleteItem: 'Odstrániť položku'
+  addColumnAfter: 'Pridať stĺpec za tento…'
+  renameColumn: 'Premenovať stĺpec v súbore…'
+  deleteColumn: 'Odstrániť stĺpec'
+  # Text before the field that asks for a new column's name, and its screen-reader name. {column} is
+  # the heading of the column it goes after.
+  newColumnName: 'Názov nového stĺpca za „{column}“'
+  # The same for renaming: {column} is the column's heading now.
+  columnNewName: 'Nový názov pre „{column}“'
+  # Tooltips of a cell that can't be changed while the reader edits values in place, saying why.
+  # A column worked out by a formula (the "compute" option).
+  editComputed: 'Vypočítané vzorcom, v súbore to zapísané nie je. Zmeňte hodnoty, z ktorých vychádza.'
+  # A column of amounts converted to another currency (the "convert" option).
+  editConverted: 'Prevedené z iného stĺpca, v súbore to zapísané nie je.'
+  # A cell holding a list or a record, shown as chips or a summary.
+  editSeveral: 'Obsahuje niekoľko hodnôt, ktoré sa tu zatiaľ nedajú upraviť.'
+  # Hint under such a field when it holds a date or a number the way the reader writes one, not as
+  # written in the file: the F2 key swaps the field to the text as written there.
+  editAsWritten: 'F2 ukáže, ako je to zapísané v súbore'
+  # The same hint once F2 has swapped it: F2 again swaps back to the way the reader writes one.
+  editYourWay: 'F2 ukáže, ako to píšete vy'
+  # Why a value typed into such a field wasn't written, said under the field.
+  editFormat: 'Hodnoty v súbore tohto formátu sa tu zatiaľ nedajú upraviť.'
+  editPlace: 'Táto hodnota nie je v súbore zapísaná sama osebe, a tak sa tu nedá upraviť.'
+  editBroke: 'S touto hodnotou by sa súbor čítal inak: riadky alebo polia by zmizli alebo pribudli.'
+  # The text was changed in the editor since the preview last read it, so the value's place there
+  # may have moved: nothing was written.
+  editStale: 'Text sa zmenil odvtedy, čo ho náhľad prečítal. Zmeňte hodnotu znova.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Vypočítané'
@@ -2090,6 +2163,9 @@ table:
   copyAs: 'Kopírovať ako'
   # Item in the Copy as menu: a table for email, documents and spreadsheets, as Ctrl+C copies.
   copyTable: 'Tabuľka'
+  # Item in the Copy as menu, after "Markdown" (a Markdown table of the values as shown, $10.50): a
+  # Markdown table of the values as written in the file (10.50).
+  copyMarkdownAsWritten: 'Markdown, ako je zapísané'
   # Name of a calculated column in a column's menu: how many items the list in each cell holds.
   countOfItems: 'Počet položiek'
   # Short text of the selection bar's Copy and Download buttons, beside their icons; CSV is the file format.
@@ -2715,6 +2791,11 @@ changelog:
 
 # The whole document, as the preview shows it.
 document:
+  # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
+  # table's cell opens it as a field, and what is typed is written into the file.
+  edit: 'Upraviť hodnoty'
+  # Its tooltip: what it does, its key, and that each change goes into the file without asking.
+  editTitle: 'Meniť hodnoty v tabuľkách (E). Každá zmena sa hneď zapíše do súboru; Ctrl+Z vráti tú poslednú.'
   # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Zobraziť ako'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
@@ -2842,6 +2923,9 @@ license:
   badgeLicensed: 'Arbitrary UI · {licensee}'
   # Tooltip of that badge: it opens the settings, where the key goes.
   badgeTitle: 'Nastavenia licencie'
+  # Line shown once at the top of a copy of the app a company hosts itself, while it has no license
+  # key. Dismissed, it stays away. Never shown on the public site.
+  selfHostedNotice: 'Táto kópia Arbitrary UI beží bez licenčného kľúča. Firma, ktorá prevádzkuje vlastnú kópiu, potrebuje licenciu.'
   # Link after that line, to the page with the terms and prices.
   noticeLink: 'Licencie'
   # Heading of the license part of the settings page.
@@ -2850,6 +2934,8 @@ license:
   keyLabel: 'Licenčný kľúč'
   # Under that box.
   keyHint: 'Vložte kľúč, ktorý dostala vaša firma. Overí sa na tomto zariadení a nikam sa neposiela.'
+  # Under that box while no key is set.
+  noKey: 'Bez licenčného kľúča. Firma, ktorá prevádzkuje vlastnú kópiu, ho potrebuje.'
   # Under that box for a valid key. {date} is its last day, formatted.
   valid: 'Licencované pre {licensee} do {date}.'
   # Under that box for a key past its last day.
@@ -2921,6 +3007,30 @@ formula:
   problemOpen: 'Zmeniť alebo odstrániť vzorec'
   # A computed column named like a column the data already has. {name} is the name.
   columnExists: 'Tabuľka už má stĺpec s názvom „{name}“'
+  # A check (the aui file's "check" option) on a column the table doesn't have. {name} is the name.
+  noColumn: 'Tabuľka nemá stĺpec „{name}“, ktorý by sa dal kontrolovať'
+  # A chip above a table: a column's values were checked against a formula (the aui file's "check"
+  # option), and some items hold something else. {what} is the column's heading, {n} counts the items.
+  checkDiffers: '{what}: {count, plural, one {{n} položka sa líši} few {{n} položky sa líšia} other {{n} položiek sa líši}} od vzorca'
+  # As checkDiffers, for a check whose formula is a condition (true or false) the items must meet.
+  checkFails: '{what}: {count, plural, one {{n} položka nespĺňa} few {{n} položky nespĺňajú} other {{n} položiek nespĺňa}} kontrolu'
+  # Tooltip of the chip above a table for a formula named as a column the data already has: a click
+  # opens a menu of what the formula can do instead.
+  clashOpen: 'Vyberte, čo má vzorec robiť'
+  # Menu items of that chip. The formula stays and says what the column should hold: cells that hold
+  # something else get flagged.
+  clashCheck: 'Kontrolovať stĺpec podľa vzorca'
+  # The formula's column shows and the data's column is hidden.
+  clashInstead: 'Zobraziť vzorec, skryť stĺpec'
+  clashRemove: 'Odstrániť vzorec'
+  # The name the formula's column gets when it shows in place of the data's column. {name} is the
+  # data column's name. It is written into the aui file.
+  insteadName: '{name} (vzorec)'
+  # Tooltip of the chip that counts the items differing from a check's formula: a click opens a menu.
+  checkOpen: 'Zobraziť hodnoty vzorca alebo kontrolu odstrániť'
+  # Menu items of that chip. Adds a column holding what the formula gives, beside the checked one.
+  checkAsColumn: 'Zobraziť vzorec ako stĺpec'
+  checkRemove: 'Odstrániť kontrolu'
   # Why a formula failed for an item. {left} and {right} are currency codes, e.g. EUR.
   differentCurrencies: '{left} a {right} sú rôzne meny'
   wholeDays: 'K dňu sa dajú pripočítať len celé dni'
@@ -3040,6 +3150,19 @@ keys:
   menuMove: 'Presúvať sa v menu'
   menuChoose: 'Vybrať'
   menuClose: 'Zavrieť ho a vrátiť sa, kde ste boli'
+  # Group of keys for changing a table's values in place, once Edit values is on.
+  edit: 'Úpravy hodnôt'
+  editToggle: 'Zapnúť alebo vypnúť úpravy hodnôt'
+  editCell: 'Upraviť bunku pod kurzorom; kliknutím upravíte ktorúkoľvek bunku'
+  # Enter and Shift+Enter inside a cell's field.
+  editKeep: 'Zapísať napísané do súboru a prejsť o riadok nižšie alebo vyššie'
+  # Tab and Shift+Tab inside a cell's field: the next cell is the next one that can be changed.
+  editNext: 'Zapísať napísané a upraviť ďalšiu bunku alebo tú predchádzajúcu'
+  editDrop: 'Nechať bunku, ako bola; šípky pokračujú odtiaľ'
+  # F2 a second time, inside the field of a date or a number that opened in your own spelling.
+  editAsWritten: 'Pri dátume alebo čísle: prepnúť medzi tým, ako ho píšete vy, a ako je zapísané v súbore'
+  editUndo: 'Vrátiť poslednú zmenu'
+  editRedo: 'Urobiť ju znova'
   app: 'Panely'
   paneNext: 'Ďalší alebo predchádzajúci panel, potom hľadanie dole'
   splitter: 'Deliaca čiara vedľa panela: šípky menia jeho veľkosť alebo ho presunú na stranu'
