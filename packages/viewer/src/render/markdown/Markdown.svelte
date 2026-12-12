@@ -131,21 +131,27 @@
 			const hash = raw.indexOf('#');
 			return hash < 0 ? url : url + raw.slice(hash);
 		};
+		/** Reads each file a `srcset` names, as `read` does, into one of blob: URLs; a candidate not found is left out. */
+		const readSrcset = async (raw: string) => {
+			const found = await Promise.all(
+				srcsetCandidates(raw).map(async (c) => {
+					const url = c.url.startsWith('data:')
+						? c.url
+						: await read(c.url).catch(() => undefined);
+					return url && [url, ...c.descriptors].join(' ');
+				})
+			);
+			return found.filter(Boolean).join(', ');
+		};
 		const show = async (box: HTMLElement, img: HTMLImageElement) => {
-			// A <picture>'s other sources first, so the image doesn't load one it won't keep.
+			// A <picture>'s other sources and the image's own srcset first, so the image doesn't load
+			// one it won't keep.
 			for (const source of box.querySelectorAll<HTMLSourceElement>(
 				'source[data-au-local-srcset]'
-			)) {
-				const found = await Promise.all(
-					srcsetCandidates(source.dataset.auLocalSrcset ?? '').map(
-						async (c) => {
-							const url = await read(c.url).catch(() => undefined);
-							return url && [url, ...c.descriptors].join(' ');
-						}
-					)
-				);
-				source.srcset = found.filter(Boolean).join(', ');
-			}
+			))
+				source.srcset = await readSrcset(source.dataset.auLocalSrcset ?? '');
+			const own = img.dataset.auLocalSrcset;
+			if (own) img.srcset = await readSrcset(own);
 			const url = await read(img.dataset.auLocal ?? '');
 			if (gone) return;
 			if (url) img.src = url;

@@ -217,6 +217,9 @@ export const countWebImages = (html: string) =>
 
 type Address = 'inside' | 'web' | 'folder' | 'none';
 
+/** Holds the addresses an image's `srcset` may hold to be read from the folder: the data's own and the folder's. */
+const INSIDE_OR_FOLDER: ReadonlySet<Address> = new Set(['inside', 'folder']);
+
 /** Tells where an image's address leads: into the data itself, the web, the data's folder, or nowhere it may. */
 function addressOf(url: string): Address {
 	const u = url.trim();
@@ -249,9 +252,16 @@ function sourceAddress(source: HTMLSourceElement, webImages: boolean) {
 function imageAddress(img: HTMLImageElement, webImages: boolean) {
 	const src = img.getAttribute('src') ?? '';
 	const srcset = img.getAttribute('srcset') ?? '';
-	if (srcsetUrls(srcset).some((u) => addressOf(u) !== 'inside'))
-		img.removeAttribute('srcset');
 	const at = addressOf(src);
+	const kinds = new Set(srcsetUrls(srcset).map(addressOf));
+	// Read from the folder as `src` is (Markdown.svelte), where every candidate is the folder's or the data's.
+	if (
+		at === 'folder'
+		&& kinds.has('folder')
+		&& [...kinds].every((k) => INSIDE_OR_FOLDER.has(k))
+	)
+		img.setAttribute('data-au-local-srcset', srcset);
+	if ([...kinds].some((k) => k !== 'inside')) img.removeAttribute('srcset');
 	if (at === 'none') img.removeAttribute('src');
 	else if (at === 'folder') {
 		img.setAttribute('data-au-local', src);

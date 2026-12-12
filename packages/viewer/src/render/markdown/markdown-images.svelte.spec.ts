@@ -82,6 +82,22 @@ describe('markdown images by a path in the folder', () => {
 		);
 	});
 
+	it('read an image’s srcset from the folder too, each candidate with its density', async () => {
+		const asked: string[] = [];
+		await showFile(
+			'<img src="beside.png" srcset="beside.png 1x, img/flow.png 2x" alt="Dense">\n',
+			{ asked }
+		);
+		await imagesShown('Dense');
+		expect(asked).toContain('img/flow.png');
+		await expect
+			.element(page.getByRole('img', { name: 'Dense' }))
+			.toHaveAttribute(
+				'srcset',
+				expect.stringMatching(/^blob:\S+ 1x, blob:\S+ 2x$/)
+			);
+	});
+
 	it('never asks the page’s own address for them', async () => {
 		const paths = ['beside.png', 'flow.png', 'logo.png', 'gone.png'];
 		// The browser keeps 250 entries by default and drops the rest, which would pass this vacuously.
