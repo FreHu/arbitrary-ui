@@ -10,6 +10,7 @@
 	import { countFormatter } from '../context';
 	import type { DocSource } from '../doc-source';
 	import { DocumentFind } from './document-find.svelte';
+	import { findList } from './find-list.svelte';
 	import { focusedNear, focusLost, keyboardAt, rootOf } from '../shadow';
 
 	/**
@@ -166,13 +167,21 @@
 					stoppable
 					onescape={() => inBackground(close())}
 					onclose={() => inBackground(close())}
-					ondown={() =>
-						// Into the list, as a menu's arrow does.
-						(input && rootOf(input))
-							?.getElementById(results)
-							?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
-							?.focus()}
-					controls={find.found?.hits.length ? results : undefined}
+					ondown={findList.shown
+						? () =>
+								// Into the list, as a menu's arrow does.
+								(input && rootOf(input))
+									?.getElementById(results)
+									?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
+									?.focus()
+						: undefined}
+					controls={findList.shown && find.found?.hits.length
+						? results
+						: undefined}
+					list={{
+						shown: findList.shown,
+						toggle: () => (findList.shown = !findList.shown)
+					}}
 				>
 					{#snippet below()}
 						<FindResults

@@ -291,10 +291,10 @@ describe('the preview of a data file', () => {
 				true
 			);
 			await box.fill('Jan Horvat');
+			// The bar counts what it found; its list stays hidden until asked for.
 			await view
 				.getByRole('search')
-				.getByText('Jan Horvat')
-				.first()
+				.locator('[aria-live]', { hasText: /^1 of / })
 				.waitFor({ timeout: 10_000 });
 			await shootTop(page, 'json-search-open');
 

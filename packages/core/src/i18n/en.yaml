@@ -1661,6 +1661,11 @@ find:
   regex: 'Regular expression'
   # Screen-reader name and tooltip of the icon button that closes the search.
   close: 'Close search'
+  # Screen-reader name of the toggle button in a document's search that shows the list of every
+  # match under the box (pressed) or hides it, the arrows then stepping through the matches alone.
+  list: 'List of matches'
+  # Its tooltip.
+  listTitle: 'List every match under the box, with where it is'
   # Screen-reader name of the icon button that puts the list of matches away; the search stays.
   hideResults: 'Hide the list of matches'
   # Tooltip on that button, with its key.

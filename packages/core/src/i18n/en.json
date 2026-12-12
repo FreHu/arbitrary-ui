@@ -683,6 +683,8 @@
 	"find.wordsTitle": "Match all words in any order",
 	"find.regex": "Regular expression",
 	"find.close": "Close search",
+	"find.list": "List of matches",
+	"find.listTitle": "List every match under the box, with where it is",
 	"find.hideResults": "Hide the list of matches",
 	"find.hideResultsTitle": "Hide matches (Esc)",
 	"find.results": "Matches found",

@@ -180,7 +180,8 @@ Other shapes get their own layout:
 One search covers every value and field name in the document, or what the `select` option finds of it.
 
 - **It finds the text as typed**, case and accents aside, as a find does in a browser. The button with a spacebar finds values that hold every word, in any order, instead. `.*` reads the text as a regular expression.
-- **The match list** shows where the first 1,000 matches are. Enter and Shift+Enter step through all of them.
+- **It opens as a bar**, as a find does elsewhere: the count, and the arrows, Enter and Shift+Enter to step through every match.
+- **The list button** shows where the first 1,000 matches are, under the box, and hides them again. The choice holds for every document on the page until it reloads.
 - **On a big file**, matches come in as they are found. **Stop** ends the search and keeps what it found.
 
 The table search box keeps the items that hold every word. It reads each cell as shown.

@@ -522,6 +522,8 @@ export interface MessageArgs {
 	'find.hideResultsTitle': never;
 	'find.invalid': never;
 	'find.item': { n: string | number };
+	'find.list': never;
+	'find.listTitle': never;
 	'find.listed': { listed: string | number; n: string | number };
 	'find.matchAt': { at: string | number; n: string | number };
 	'find.nextMatch': never;

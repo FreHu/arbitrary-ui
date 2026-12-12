@@ -3,6 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconChevronUp from '~icons/lucide/chevron-up';
+	import IconList from '~icons/lucide/list';
 	import IconSearch from '~icons/lucide/search';
 	import IconSpace from '~icons/lucide/space';
 	import IconX from '~icons/lucide/x';
@@ -30,7 +31,8 @@
 		onstop,
 		controls,
 		input = $bindable(),
-		below
+		below,
+		list
 	}: {
 		query?: string;
 		regex?: boolean;
@@ -62,6 +64,8 @@
 		input?: HTMLInputElement;
 		/** Shows a list of what was found, under the box. */
 		below?: Snippet;
+		/** Shows a button that shows or hides `below`, pressed while it shows; without it, `below` always shows. */
+		list?: { shown: boolean; toggle: () => void };
 	} = $props();
 
 	function onkeydown(e: KeyboardEvent) {
@@ -166,6 +170,23 @@
 				/>
 			</button>
 		{/if}
+		{#if list}
+			<button
+				class="icon-button"
+				aria-pressed={list.shown}
+				aria-label={t('find.list')}
+				use:tooltip={t('find.listTitle')}
+				onclick={() => {
+					list.toggle();
+					input?.focus();
+				}}
+			>
+				<IconList
+					class="icon"
+					aria-hidden="true"
+				/>
+			</button>
+		{/if}
 		{#if onclose}
 			<button
 				class="icon-button"
@@ -188,7 +209,7 @@
 			{problem}
 		</p>
 	{/if}
-	{@render below?.()}
+	{#if !list || list.shown}{@render below?.()}{/if}
 </div>
 
 <style>

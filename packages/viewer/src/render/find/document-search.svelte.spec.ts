@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { flushSync } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -9,6 +9,7 @@ import Preview from '../Preview.svelte';
 import { renderOnce, renderView } from '../table-testing';
 import { ValueSearch } from './value-search.svelte';
 import { DocumentFind } from './document-find.svelte';
+import { findList } from './find-list.svelte';
 import '../layout.css';
 
 /** Words the find's position, e.g. "2 of 4". */
@@ -59,7 +60,31 @@ async function openSearch(auiOptions: AuiOptions = {}) {
 	await expect.poll(() => document.activeElement === box()).toBe(true);
 }
 
+describe('the find bar as it opens', () => {
+	it('steps through the matches with no list, and its list button shows and hides them', async () => {
+		await openSearch();
+		await typeQuery('novak');
+		await expect.poll(status).toBe(matchAt('1', '4'));
+		expect(document.querySelector('.au-find-results')).toBeNull();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(status).toBe(matchAt('2', '4'));
+		const list = page.getByRole('button', { name: t('find.list') });
+		await expect.element(list).toHaveAttribute('aria-pressed', 'false');
+		await list.click();
+		await expect.poll(() => hits().length).toBe(4);
+		await expect.element(list).toHaveAttribute('aria-pressed', 'true');
+		await list.click();
+		await expect
+			.poll(() => document.querySelector('.au-find-results'))
+			.toBeNull();
+	});
+});
+
 describe('searching the whole document', () => {
+	// What these find is in the list of matches.
+	beforeEach(() => void (findList.shown = true));
+	afterEach(() => void (findList.shown = false));
+
 	describe('opened on a document with a label', () => {
 		renderOnce(() => openSearch({ customer: { label: 'Buyer' } }));
 

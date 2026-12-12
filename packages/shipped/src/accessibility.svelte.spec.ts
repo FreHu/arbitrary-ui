@@ -305,6 +305,10 @@ describe('what a reader opens', () => {
 			async () => {
 				await userEvent.keyboard('{Control>}f{/Control}');
 				await userEvent.keyboard('Vienna');
+				// The list of matches too: the bar opens without it, and its button stays as last left.
+				const list = page.getByRole('button', { name: t('find.list') });
+				if (list.element().getAttribute('aria-pressed') !== 'true')
+					await list.click();
 				await expect
 					.poll(() => document.querySelectorAll('.au-find-hit').length)
 					.toBeGreaterThan(0);
