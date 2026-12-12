@@ -91,6 +91,27 @@ it('text set after a big document without line breaks is the text given', async 
 		.toBe('{\n\t"a": 1\n}');
 });
 
+it('a change to the same document keeps the cursor; another document starts at its top', async () => {
+	const doc = {};
+	const text = 'sku,price\nA-1,10.50\nB-2,20.00\nC-3,30.00\n';
+	const { container, rerender } = await render(CodeEditor, {
+		value: text,
+		opened: doc,
+		language: 'csv'
+	});
+	const view = viewIn(container)!;
+	const near = text.indexOf('C-3');
+	view.dispatch({ selection: { anchor: near } });
+	// A value changed in the preview, ahead of the cursor: the cursor moves with its text.
+	const changed = text.replace('10.50', '11.255');
+	await rerender({ value: changed });
+	await expect.poll(() => view.state.doc.toString()).toBe(changed);
+	expect(view.state.selection.main.head).toBe(near + 1);
+	await rerender({ value: 'id\n1\n', opened: {} });
+	await expect.poll(() => view.state.doc.toString()).toBe('id\n1\n');
+	expect(view.state.selection.main.head).toBe(0);
+});
+
 it('editors sharing a key edit one text', async () => {
 	const one = await render(CodeEditor, { value: '[]', share: 'spec' });
 	const two = await render(CodeEditor, { value: '[]', share: 'spec' });

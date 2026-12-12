@@ -44,6 +44,28 @@
 
 	const wrapFor = (length: number) =>
 		length > LARGE ? [] : EditorView.lineWrapping;
+
+	/**
+	 * Finds the one range `now` differs from `was` in: from `start`, to `endWas` in `was` and to
+	 * `endNow` in `now`. Whatever lies before and after it is the same in both.
+	 */
+	function changedRange(was: string, now: string) {
+		const shorter = Math.min(was.length, now.length);
+		let start = 0;
+		while (start < shorter && was.charCodeAt(start) === now.charCodeAt(start))
+			start++;
+		let endWas = was.length;
+		let endNow = now.length;
+		while (
+			endWas > start
+			&& endNow > start
+			&& was.charCodeAt(endWas - 1) === now.charCodeAt(endNow - 1)
+		) {
+			endWas--;
+			endNow--;
+		}
+		return { start, endWas, endNow };
+	}
 </script>
 
 <script lang="ts">
@@ -72,9 +94,15 @@
 		oncursor,
 		suggest,
 		marks,
-		explain
+		explain,
+		opened
 	}: {
 		value?: string;
+		/**
+		 * Names the document `value` is the text of. Text of another one starts at its top; a change to
+		 * the same one keeps the cursor and the scroll. Unset, every new text starts at the top.
+		 */
+		opened?: unknown;
 		dark?: boolean;
 		/** Measures the text again whenever this changes: give it the theme and fonts. */
 		measureKey?: string;
@@ -113,6 +141,8 @@
 	let plain = false;
 	/** Remembers the last text the editor and `value` agreed on, so changes are checked against it instead of reading the whole text. */
 	let synced: string | undefined;
+	/** Remembers which document `synced` was text of (`opened`). */
+	let syncedOf: unknown;
 
 	/** Tells whether the text shows as plain text, with no colors or checks. */
 	function plainFor(doc: Text) {
@@ -294,6 +324,7 @@
 		const effects = languageEffects(view.state.doc);
 		if (effects.length) view.dispatch({ effects });
 		synced = view.state.doc.toString();
+		syncedOf = opened;
 		if (synced !== value) value = synced;
 		return () => {
 			clearTimeout(rest);
@@ -355,14 +386,36 @@
 		if (shown) syncText();
 	});
 
-	/** Puts `value` in the editor, unless it holds it already. */
+	/**
+	 * Puts `value` in the editor, unless it holds it already. Another document starts at its top, as
+	 * one undo step; a change to the same one (a value changed in the preview) replaces only the
+	 * characters that differ, keeping the cursor, the scroll and the undo history.
+	 */
 	function syncText() {
 		if (!view || value === synced) return;
 		const text = value;
+		const was = synced;
+		const same = syncedOf === opened && opened !== undefined;
 		synced = text;
+		syncedOf = opened;
 		const doc = view.state.doc;
 		// Another editor of the same text may have put it there already.
 		if (doc.length === text.length && doc.toString() === text) return;
+		if (same && was !== undefined && was.length === doc.length) {
+			const { start, endWas, endNow } = changedRange(was, text);
+			view.dispatch({
+				changes: {
+					from: start,
+					to: endWas,
+					insert: text.slice(start, endNow)
+				},
+				annotations: [
+					fromValue.of(text),
+					...(text.length > LARGE ? [Transaction.addToHistory.of(false)] : [])
+				]
+			});
+			return;
+		}
 		view.dispatch({
 			changes: { from: 0, to: doc.length, insert: text },
 			selection: { anchor: 0 },
