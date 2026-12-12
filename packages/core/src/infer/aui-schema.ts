@@ -612,23 +612,20 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		}
 	},
 	sort: {
-		anyOf: [
-			{},
-			{
-				properties: {
-					by: { description: 'The column to sort by.' },
-					dir: {
-						intro: 'Sets the direction, ascending unless `"desc"`.',
-						each: {
-							asc: 'Ascending, from A to Z, low to high, oldest first',
-							desc: 'Descending, from Z to A, high to low, newest first'
-						}
+		items: {
+			properties: {
+				by: { description: 'The column to sort by.' },
+				dir: {
+					intro: 'Sets the direction, ascending unless `"desc"`.',
+					each: {
+						asc: 'Ascending, from A to Z, low to high, oldest first',
+						desc: 'Descending, from Z to A, high to low, newest first'
 					}
 				}
 			}
-		],
+		},
 		description:
-			'Opens the table sorted by this column. Set it on the table. Give the column\'s name, such as "amount", to sort ascending. To set the direction, give an object such as { "by": "amount", "dir": "desc" }.'
+			'Opens the table sorted by these columns. Set it on the table. Give a list of objects such as { "by": "amount", "dir": "desc" }, the column that sorts first first: each next one orders the items the ones before leave tied. Without "dir", a column sorts ascending.'
 	},
 	filter: {
 		anyOf: [

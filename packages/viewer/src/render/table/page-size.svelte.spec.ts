@@ -39,7 +39,9 @@ describe('a page size option', () => {
 		pager.dispatchEvent(new Event('change', { bubbles: true }));
 		await expect.poll(() => bodyRows().length).toBe(50);
 		await rerender({
-			auiOptions: { $: { sort: { by: columnKey('orderNumber'), dir: 'desc' } } }
+			auiOptions: {
+				$: { sort: [{ by: columnKey('orderNumber'), dir: 'desc' }] }
+			}
 		});
 		await new Promise((r) => setTimeout(r, 100));
 		expect(bodyRows()).toHaveLength(50);

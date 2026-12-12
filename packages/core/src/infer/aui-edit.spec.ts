@@ -15,7 +15,7 @@ describe('formatAui', () => {
 	it('writes a property per line, a list of plain values on one', () => {
 		expect(
 			formatAui({
-				$: { columns: ['id', 'city'], sort: { by: 'id', dir: 'asc' } },
+				$: { columns: ['id', 'city'], sort: [{ by: 'id', dir: 'asc' }] },
 				city: { label: 'City' }
 			})
 		).toBe(
@@ -23,10 +23,7 @@ describe('formatAui', () => {
 				'{',
 				'\t"$": {',
 				'\t\t"columns": ["id", "city"],',
-				'\t\t"sort": {',
-				'\t\t\t"by": "id",',
-				'\t\t\t"dir": "asc"',
-				'\t\t}',
+				'\t\t"sort": [{ "by": "id", "dir": "asc" }]',
 				'\t},',
 				'\t"city": {',
 				'\t\t"label": "City"',
@@ -105,7 +102,7 @@ describe('editAui', () => {
 			{
 				pattern: '$',
 				option: 'sort',
-				value: { by: 'amount', dir: 'desc' }
+				value: [{ by: 'amount', dir: 'desc' }]
 			},
 			{
 				pattern: '$[].city',
@@ -120,10 +117,7 @@ describe('editAui', () => {
 				'  "amount": { "format": "money" },',
 				'  "$": {',
 				'    "pageSize": 15,',
-				'    "sort": {',
-				'      "by": "amount",',
-				'      "dir": "desc"',
-				'    }',
+				'    "sort": [{ "by": "amount", "dir": "desc" }]',
 				'  },',
 				'  "$[].city": {',
 				'    "filter": ["Prague", "Brno"]',
@@ -140,12 +134,12 @@ describe('editAui', () => {
 			{
 				pattern: '$',
 				option: 'sort',
-				value: 'id'
+				value: [{ by: 'id', dir: 'asc' }]
 			}
 		]);
 		expect(out).toContain('// first');
 		expect(out).toContain('"pageSize": 15,');
-		expect(out).toContain('"sort": "id"');
+		expect(out).toContain('"sort": [{ "by": "id", "dir": "asc" }]');
 	});
 
 	it('starts a file from nothing', () => {
@@ -153,18 +147,18 @@ describe('editAui', () => {
 			{
 				pattern: '$',
 				option: 'sort',
-				value: { by: 'id', dir: 'asc' }
+				value: [{ by: 'id', dir: 'asc' }]
 			}
 		]);
 		expect(parseAui(out)).toEqual({
-			auiOptions: { $: { sort: { by: 'id', dir: 'asc' } } },
+			auiOptions: { $: { sort: [{ by: 'id', dir: 'asc' }] } },
 			errors: []
 		});
 	});
 
 	it('removes an option, and a key left with none', () => {
 		const text =
-			'{ "$": { "sort": "id", "pageSize": 10 }, "$[].city": { "filter": ["Brno"] } }';
+			'{ "$": { "sort": [{ "by": "id" }], "pageSize": 10 }, "$[].city": { "filter": ["Brno"] } }';
 		const out = editAui(text, [
 			{
 				pattern: '$',
@@ -215,13 +209,15 @@ describe('optionAt', () => {
 describe('editableAui', () => {
 	it('takes empty text and a JSON object, trailing commas too; not an array or broken JSON', () => {
 		expect(editableAui('')).toBe(true);
-		expect(editableAui('{ "$": { "sort": "age" }, }')).toBe(true);
+		expect(editableAui('{ "$": { "sort": [{ "by": "age" }] }, }')).toBe(true);
 		expect(editableAui('[]')).toBe(false);
 		expect(editableAui('{ "$": ')).toBe(false);
 	});
 
 	it('says where text stops reading as JSON, apart from JSON that is no object', () => {
-		expect(auiUneditable('{ "$": { "sort": "age" }, }')).toBeUndefined();
+		expect(
+			auiUneditable('{ "$": { "sort": [{ "by": "age" }] }, }')
+		).toBeUndefined();
 		expect(auiUneditable('{\n  "a": 1\n  "b": 2\n}')).toEqual({
 			parseErrorAt: 13
 		});
@@ -268,7 +264,8 @@ describe('editAui on words given per language', () => {
 
 describe('withAuiEdits', () => {
 	it('says what the options will once the edits are saved, as editAui writes them', () => {
-		const text = '{ "card": { "mask": "redact" }, "$": { "sort": "id" } }';
+		const text =
+			'{ "card": { "mask": "redact" }, "$": { "sort": [{ "by": "id" }] } }';
 		const edits = [
 			{ pattern: 'card', option: 'mask', value: undefined },
 			{ pattern: '$[].email', option: 'mask', value: 'email' }
@@ -278,7 +275,7 @@ describe('withAuiEdits', () => {
 			parseAui(editAui(text, edits)).auiOptions
 		);
 		expect(withAuiEdits(before, edits)).toEqual({
-			$: { sort: { by: 'id', dir: 'asc' } },
+			$: { sort: [{ by: 'id', dir: 'asc' }] },
 			'$[].email': { mask: 'email' }
 		});
 		expect(before.card).toEqual({ mask: 'redact' });

@@ -26,7 +26,7 @@ describe('auiEdit', () => {
 	it('turning an option off takes it off every key that gives it here, and only those', () => {
 		const auiOptions = {
 			'$.orders': { pageSize: 50 },
-			'$.*': { pageSize: 10, sort: { by: c, dir: 'asc' as const } },
+			'$.*': { pageSize: 10, sort: [{ by: c, dir: 'asc' as const }] },
 			'$.other': { pageSize: 5 }
 		};
 		expect(

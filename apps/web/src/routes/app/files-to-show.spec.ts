@@ -46,7 +46,7 @@ describe('filesToShow', () => {
 				by: 'utf-8'
 			}
 		};
-		const aui = file('trips.aui.json', '{"$.trips": {"sort": "km"}}');
+		const aui = file('trips.aui.json', '{"$.trips": {"sort": [{"by": "km"}]}}');
 		const s = filesToShow([parquet, aui]);
 		expect(s).toMatchObject({
 			content: { text: '', auiText: aui.decoded.text },

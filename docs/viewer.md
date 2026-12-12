@@ -110,7 +110,7 @@ A column of lists of objects offers **Split into rows** in its menu.
 - **A line above the table** names the lists it was split along.
 - **Alt+click on a cell** still finds its place in the text.
 
-To order the items a sort leaves tied, Shift+click another heading, or pick **Then by this column** in that column's menu.
+To order the items a sort leaves tied, Shift+click another heading, or pick **Then by this column** in that column's menu. Save view keeps every column of the sort, in turn.
 
 A column filter takes effect when you close it.
 

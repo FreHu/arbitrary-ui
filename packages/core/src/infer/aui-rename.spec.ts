@@ -45,7 +45,7 @@ describe('renameColumnInAui', () => {
 	// how the table opens
 	"$": {
 		"groupBy": "status",
-		"sort": { "by": "price", "dir": "desc" },
+		"sort": [{ "by": "status" }, { "by": "price", "dir": "desc" }],
 		"columns": ["sku", "price", "..."],
 		"compute": { "total": "price * qty" },
 		"check": { "price": "price >= 0" }
@@ -60,7 +60,7 @@ describe('renameColumnInAui', () => {
 	// how the table opens
 	"$": {
 		"groupBy": "status",
-		"sort": { "by": "unit", "dir": "desc" },
+		"sort": [{ "by": "status" }, { "by": "unit", "dir": "desc" }],
 		"columns": ["sku", "unit", "..."],
 		"compute": { "total": "unit * qty" },
 		"check": { "unit": "unit >= 0" }
@@ -88,15 +88,28 @@ describe('renameColumnInAui', () => {
 		).toBe('{ "$[].sku": { "hidden": true } }');
 	});
 
-	it('renames what a text option of the table names: what it groups by, a sort written short', () => {
+	it('renames what a text option of the table names: what it groups by', () => {
 		expect(
 			renameColumnInAui(
-				'{ "$": { "groupBy": "status", "sort": "status" } }',
+				'{ "$": { "groupBy": "status" } }',
 				[],
 				'status',
 				'state'
 			)
-		).toBe('{ "$": { "groupBy": "state", "sort": "state" } }');
+		).toBe('{ "$": { "groupBy": "state" } }');
+	});
+
+	it('renames each column of a sort list', () => {
+		expect(
+			renameColumnInAui(
+				'{ "$": { "sort": [{ "by": "status" }, { "by": "qty" }, { "by": "status", "dir": "desc" }] } }',
+				[],
+				'status',
+				'state'
+			)
+		).toBe(
+			'{ "$": { "sort": [{ "by": "state" }, { "by": "qty" }, { "by": "state", "dir": "desc" }] } }'
+		);
 	});
 
 	it('leaves another table’s options, and a key the new name already has', () => {

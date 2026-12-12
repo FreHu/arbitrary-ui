@@ -25,7 +25,7 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 const STOCK = 'sku,price,note\r\nA-1,10.50,"big, red"\r\nB-2,20.00,\r\n';
 
 const PRICES_AUI = `{
-	"$": { "sort": { "by": "price", "dir": "desc" }, "compute": { "total": "price * qty" } },
+	"$": { "sort": [{ "by": "price", "dir": "desc" }], "compute": { "total": "price * qty" } },
 	"price": { "label": "Unit price" }
 }
 `;
@@ -88,7 +88,9 @@ describe('editing the data and its options', () => {
 			const auiOptions = JSON.parse(
 				readFileSync(join(folder, 'people.aui.json'), 'utf8')
 			) as unknown;
-			assert.deepEqual(auiOptions, { $: { sort: { by: 'age', dir: 'asc' } } });
+			assert.deepEqual(auiOptions, {
+				$: { sort: [{ by: 'age', dir: 'asc' }] }
+			});
 
 			await step('the preview keeps it sorted, now from the aui file');
 			assert.equal(
@@ -139,8 +141,10 @@ describe('editing the data and its options', () => {
 			await view
 				.getByRole('button', { name: 'Edit values', pressed: false })
 				.waitFor();
-			await view.locator('td[data-key="sku"]').first().focus();
-			await view.locator('body').press('e');
+			// A click, not focus(): VS Code takes the keyboard back to the workbench as the editor
+			// opens, and only a click puts it in the webview for good.
+			await view.locator('td[data-key="sku"]').first().click();
+			await page.keyboard.press('e');
 			await view
 				.getByRole('button', { name: 'Edit values', pressed: true })
 				.waitFor();
@@ -409,7 +413,7 @@ describe('editing the data and its options', () => {
 				assert.deepEqual(
 					await jsonOnceHolding(join(folder, 'stock.aui.json'), 'sort'),
 					{
-						$: { sort: { by: 'price', dir: 'asc' } }
+						$: { sort: [{ by: 'price', dir: 'asc' }] }
 					}
 				);
 				assert.ok(existsSync(join(folder, 'stock.json')));

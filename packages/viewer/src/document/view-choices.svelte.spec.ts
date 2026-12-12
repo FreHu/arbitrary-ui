@@ -72,7 +72,7 @@ describe('the reader’s choices', () => {
 		const props = await showSortedByCity();
 		// Save view wrote the sort into the aui file, which the host hands back.
 		const saved = {
-			$: { sort: { by: columnKey('city'), dir: 'asc' as const } }
+			$: { sort: [{ by: columnKey('city'), dir: 'asc' as const }] }
 		};
 		props.doc = doc(ORDERS, { name: 'orders.json', auiOptions: saved });
 		await expect.poll(() => sortOf('City')).toBe('ascending');

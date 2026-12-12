@@ -430,8 +430,8 @@ function parseScatter(v: unknown): ScatterOption | undefined {
 }
 
 /** Parses `"amount"` (ascending) or `{ "by": "amount", "dir": "desc" }`. */
-function parseSort(v: unknown): SortOption | undefined {
-	if (typeof v === 'string' && v) return { by: columnKey(v), dir: 'asc' };
+/** Reads one column of a sort: `{ by, dir }`, ascending without `dir`. */
+function parseSortKey(v: unknown): SortOption | undefined {
 	if (
 		!isPlainObject(v)
 		|| typeof v.by !== 'string'
@@ -441,6 +441,16 @@ function parseSort(v: unknown): SortOption | undefined {
 		return undefined;
 	if (v.dir !== undefined && !isOneOf(SORT_DIRS, v.dir)) return undefined;
 	return { by: columnKey(v.by), dir: v.dir ?? 'asc' };
+}
+
+/**
+ * Reads a sort: the columns in turn, each ordering the rows the ones before leave tied. One way to
+ * write it, so Save view writes it as read. Refused whole where any column is.
+ */
+function parseSort(v: unknown): SortOption[] | undefined {
+	if (!Array.isArray(v) || !v.length) return undefined;
+	const keys = v.map(parseSortKey);
+	return keys.every((k) => k !== undefined) ? keys : undefined;
 }
 
 /** Separates a measure's column from its currency in the measure's key: no field name holds it. */
@@ -1070,28 +1080,40 @@ export const OPTIONS = {
 	tree: column(),
 	/** Sets the period a date `groupBy` column's rows are grouped by; unset, one picked from the dates' span. */
 	period: oneOf(PERIODS),
-	/** Sorts the table when it opens. */
+	/** Sorts the table when it opens, by its columns in turn. */
 	sort: custom(
 		parseSort,
 		() => ({
-			anyOf: [
-				nonEmptyText,
-				{
-					type: 'object',
-					additionalProperties: false,
-					required: ['by'],
-					properties: { by: nonEmptyText, dir: { enum: [...SORT_DIRS] } }
+			type: 'array',
+			minItems: 1,
+			items: {
+				type: 'object',
+				additionalProperties: false,
+				required: ['by'],
+				properties: {
+					by: nonEmptyText,
+					dir: { enum: [...SORT_DIRS] }
 				}
-			]
+			}
 		}),
 		{
-			valid: ['amount', { by: 'amount', dir: 'desc' }, { by: 'amount' }],
+			valid: [
+				[{ by: 'amount', dir: 'desc' }],
+				[{ by: 'amount' }],
+				[
+					{ by: 'city', dir: 'asc' },
+					{ by: 'amount', dir: 'desc' }
+				]
+			],
 			invalid: [
-				'',
-				{ by: '' },
-				{ dir: 'desc' },
-				{ by: 'amount', dir: 'up' },
-				{ by: 'amount', x: 1 }
+				'amount',
+				[],
+				['amount'],
+				{ by: 'amount', dir: 'desc' },
+				[{ by: '' }],
+				[{ dir: 'desc' }],
+				[{ by: 'amount', dir: 'up' }],
+				[{ by: 'amount', x: 1 }]
 			]
 		}
 	),

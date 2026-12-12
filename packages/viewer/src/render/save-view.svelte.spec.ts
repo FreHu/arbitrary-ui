@@ -49,7 +49,7 @@ describe('the view as edits to the options', () => {
 			{
 				pattern: '$',
 				option: 'sort',
-				value: { by: 'items', dir: 'asc' }
+				value: [{ by: 'items', dir: 'asc' }]
 			},
 			{
 				pattern: '$[].city',
@@ -57,6 +57,27 @@ describe('the view as edits to the options', () => {
 				value: ['Vienna']
 			}
 		]);
+	});
+
+	it('a sort by several columns is written as their list, each with its direction', async () => {
+		const edits = await showReporting(orders);
+		await userEvent.click(heading('City').querySelector('button')!);
+		const items = heading('Items').querySelector('button')!;
+		/** Gives the edit Save view holds after Items was added to the sort `dir`. */
+		const sortedBy = (dir: 'asc' | 'desc') => [
+			{
+				pattern: '$',
+				option: 'sort',
+				value: [
+					{ by: 'city', dir: 'asc' },
+					{ by: 'items', dir }
+				]
+			}
+		];
+		await userEvent.click(items, { modifiers: ['Shift'] });
+		await expect.poll(edits).toEqual(sortedBy('asc'));
+		await userEvent.click(items, { modifiers: ['Shift'] });
+		await expect.poll(edits).toEqual(sortedBy('desc'));
 	});
 
 	it('a markdown file’s block is written by the name on its fence, and its named options apply', async () => {
@@ -82,7 +103,7 @@ describe('the view as edits to the options', () => {
 			{
 				pattern: '$.blocks.sales',
 				option: 'sort',
-				value: { by: 'items', dir: 'asc' }
+				value: [{ by: 'items', dir: 'asc' }]
 			}
 		]);
 	});
@@ -260,7 +281,7 @@ describe('the view as edits to the options', () => {
 				{
 					pattern: '$[].lineItems',
 					option: 'sort',
-					value: { by: 'quantity', dir: 'asc' }
+					value: [{ by: 'quantity', dir: 'asc' }]
 				}
 			]);
 	});
@@ -330,7 +351,7 @@ describe('the view as edits to the options', () => {
 	it('what the options already say is no edit; turning an option off takes it off its key', async () => {
 		const edits = await showReporting(
 			orders,
-			'{ "$": { "sort": "items" }, "city": { "filter": ["Vienna"] } }'
+			'{ "$": { "sort": [{ "by": "items" }] }, "city": { "filter": ["Vienna"] } }'
 		);
 		expect(edits()).toEqual([]);
 		// Ascending, the sort the options set: one click makes it descending.
@@ -344,7 +365,7 @@ describe('the view as edits to the options', () => {
 			{
 				pattern: '$',
 				option: 'sort',
-				value: { by: 'items', dir: 'desc' }
+				value: [{ by: 'items', dir: 'desc' }]
 			},
 			{
 				pattern: 'city',
@@ -372,7 +393,7 @@ describe('a table opened in a row', () => {
 	const sortedEdit = {
 		pattern: '$[].lineItems',
 		option: 'sort',
-		value: { by: 'quantity', dir: 'asc' }
+		value: [{ by: 'quantity', dir: 'asc' }]
 	};
 	const hiddenEdit = {
 		pattern: '$[].lineItems[].unitPrice',

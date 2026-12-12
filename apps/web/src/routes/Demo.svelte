@@ -61,7 +61,7 @@
 	 */
 	const LIVE_OPTIONS = {
 		$: {
-			sort: { by: 'time', dir: 'desc' },
+			sort: [{ by: 'time', dir: 'desc' }],
 			columns: [
 				'level',
 				'time',

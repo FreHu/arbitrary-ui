@@ -181,6 +181,9 @@ export function editAui(
 		laid.add(stringify(key));
 		out = laidOutAt(out, key, unit);
 	}
+	// A key holding a comment stays as written: its options edited are laid out each by itself.
+	for (const e of edits)
+		out = laidOutAt(out, [...keysAt(e), e.pattern, e.option], unit);
 	return out;
 }
 
@@ -217,16 +220,30 @@ export function formatAui(
 	return `${layOut(auiOptions, '\t', 0)}\n`;
 }
 
+/** Tells whether `v` is a plain value, or an object of plain values only: `{ "by": "amount", "dir": "desc" }`. */
+const flat = (v: unknown) =>
+	!Array.isArray(v)
+	&& (!isPlainObject(v)
+		|| Object.values(v).every((x) => !Array.isArray(x) && !isPlainObject(x)));
+
+/** Writes a plain value, or an object of plain values on one line, as `flat` takes them. */
+const inline = (v: unknown) =>
+	isPlainObject(v)
+		? `{ ${Object.entries(v)
+				.map(([k, x]) => `${stringify(k)}: ${stringify(x)}`)
+				.join(', ')} }`
+		: stringify(v);
+
 /**
  * Writes JSON as aui files do: an object a property per line, a list of plain values on one
- * (`["id", "city"]`), as Prettier leaves them. `depth`: the indentation the value starts at.
+ * (`["id", "city"]`), and so a list of small objects of plain values (a sort's columns), as
+ * Prettier leaves them. `depth`: the indentation the value starts at.
  */
 function layOut(value: unknown, unit: string, depth: number): string {
 	const inner = unit.repeat(depth + 1);
 	const close = unit.repeat(depth);
 	if (Array.isArray(value)) {
-		if (!value.some((v) => Array.isArray(v) || isPlainObject(v)))
-			return `[${value.map((v) => stringify(v)).join(', ')}]`;
+		if (value.every(flat)) return `[${value.map(inline).join(', ')}]`;
 		const items = value.map((v) => inner + layOut(v, unit, depth + 1));
 		return `[\n${items.join(',\n')}\n${close}]`;
 	}

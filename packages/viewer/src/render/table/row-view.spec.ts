@@ -130,7 +130,7 @@ describe('a tree sorted by a column it totals', () => {
 		const rv = treeOf(
 			files,
 			{ size: 'sum' },
-			{ sort: { by: columnKey('size'), dir: 'desc' } }
+			{ sort: [{ by: columnKey('size'), dir: 'desc' }] }
 		);
 		// docs (60) above README (40); in docs, notes.md (30) and guide (30) tie.
 		expect(lines(rv.tree!)).toEqual([
@@ -147,7 +147,7 @@ describe('a tree sorted by a column it totals', () => {
 		const rv = treeOf(
 			[...files, { path: 'docs/empty.md', size: null }],
 			{ size: 'sum' },
-			{ sort: { by: columnKey('size'), dir: 'asc' } }
+			{ sort: [{ by: columnKey('size'), dir: 'asc' }] }
 		);
 		expect(lines(rv.tree!)).toEqual([
 			'README.md',
@@ -164,7 +164,7 @@ describe('a tree sorted by a column it totals', () => {
 		const rv = treeOf(
 			files,
 			{},
-			{ sort: { by: columnKey('size'), dir: 'desc' } }
+			{ sort: [{ by: columnKey('size'), dir: 'desc' }] }
 		);
 		// Rows sorted by size: README 40 comes first, so its line leads.
 		expect(lines(rv.tree!)[0]).toBe('README.md');

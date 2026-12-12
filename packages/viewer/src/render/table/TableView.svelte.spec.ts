@@ -249,7 +249,7 @@ describe('sorting', () => {
 		await show(
 			orders,
 			auiOf(
-				'{ "$": { "sort": { "by": "items", "dir": "desc" } }, "city": { "filter": { "except": ["Vienna"] } } }'
+				'{ "$": { "sort": [{ "by": "items", "dir": "desc" }] }, "city": { "filter": { "except": ["Vienna"] } } }'
 			)
 		);
 		expect(heading('Items').getAttribute('aria-sort')).toBe('descending');
@@ -369,20 +369,34 @@ describe('sorting', () => {
 		});
 	});
 
+	/** Holds rows that tie by city, for a second column to order. */
+	const TIED = [
+		{ id: 'a', city: 'Brno', amount: 30 },
+		{ id: 'b', city: 'Praha', amount: 10 },
+		{ id: 'c', city: 'Brno', amount: 10 },
+		{ id: 'd', city: 'Praha', amount: 20 },
+		{ id: 'e', city: 'Brno', amount: 20 }
+	];
+	const ids = () =>
+		bodyRows().map((r) =>
+			r.querySelector('td[data-key="id"]')?.textContent?.trim()
+		);
+	const places = () =>
+		[...table().querySelectorAll('.au-sort-place')].map((p) => p.textContent);
+
+	it('a sort listing several columns in the options sorts by each in turn', async () => {
+		await show(
+			TIED,
+			parseAui(
+				'{ "$": { "sort": [{ "by": "city" }, { "by": "amount", "dir": "desc" }] } }'
+			).auiOptions
+		);
+		expect(ids()).toEqual(['a', 'e', 'c', 'd', 'b']);
+		expect(places()).toEqual(['1', '2']);
+	});
+
 	it('Shift+click orders the ties by another column: ascending, descending, then out', async () => {
-		await show([
-			{ id: 'a', city: 'Brno', amount: 30 },
-			{ id: 'b', city: 'Praha', amount: 10 },
-			{ id: 'c', city: 'Brno', amount: 10 },
-			{ id: 'd', city: 'Praha', amount: 20 },
-			{ id: 'e', city: 'Brno', amount: 20 }
-		]);
-		const ids = () =>
-			bodyRows().map((r) =>
-				r.querySelector('td[data-key="id"]')?.textContent?.trim()
-			);
-		const places = () =>
-			[...table().querySelectorAll('.au-sort-place')].map((p) => p.textContent);
+		await show(TIED);
 		const amount = heading('Amount').querySelector('button')!;
 		await userEvent.click(heading('City').querySelector('button')!);
 		await userEvent.click(amount, { modifiers: ['Shift'] });

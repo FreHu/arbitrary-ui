@@ -45,6 +45,12 @@ import { toggleIn, type Total } from './table-view';
 import { problemText } from '../formula/formula-words';
 import type { FormulaProblem } from '@arbitrary-ui/core/infer/formula/table';
 
+/** Names a column the rows are sorted by, and which way. */
+export interface SortKey {
+	column: ColumnKey;
+	dir: SortDir;
+}
+
 export interface TreeSource {
 	column: ColumnKey;
 	segments: (r: Row) => string[];
@@ -155,11 +161,11 @@ export class RowView {
 		clearTimeout(this.#pause);
 		this.#searchedFor = this.#typed;
 	}
-	/** Sorts by one column, or with `null` by none: the reader's choice of the `sort` option. */
-	#chooseSort(sort: { column: ColumnKey; dir: SortDir } | null) {
+	/** Sorts by `keys` in turn, or with none by nothing: the reader's choice of the `sort` option. */
+	#chooseSort(keys: SortKey[]) {
 		this.#host.columns.setTableOption(
 			'sort',
-			sort && { by: sort.column, dir: sort.dir }
+			keys.length ? keys.map((k) => ({ by: k.column, dir: k.dir })) : null
 		);
 	}
 	readonly #paged: Paged;
@@ -234,29 +240,26 @@ export class RowView {
 		);
 	}
 
-	/** Holds the columns that order rows the sort leaves tied, in turn. */
-	thenBy = $state<{ column: ColumnKey; dir: SortDir }[]>([]);
-
 	/**
 	 * Sorts by `column` alone, or by nothing; a column already in the sort keeps its place and takes
 	 * `dir`.
 	 */
 	setSort(column: ColumnKey | undefined, dir: SortDir = 'asc') {
-		const at = this.thenBy.findIndex((k) => k.column === column);
+		const keys = this.sortKeys;
+		const at = keys.findIndex((k) => k.column === column);
 		if (column && at >= 0)
-			this.thenBy = this.thenBy.map((k, i) => (i === at ? { column, dir } : k));
-		else {
-			if (!column || column !== this.activeSort?.column) this.thenBy = [];
-			this.#chooseSort(column ? { column, dir } : null);
-		}
+			this.#chooseSort(keys.map((k, i) => (i === at ? { column, dir } : k)));
+		else this.#chooseSort(column ? [{ column, dir }] : []);
 		this.page = 0;
 	}
 
+	/** Sorts by `column` alone, ascending, then descending, then by nothing: a click on its heading. */
 	toggleSort(column: ColumnKey) {
 		const on = this.activeSort;
-		this.thenBy = [];
-		if (on?.column !== column) this.setSort(column);
-		else this.setSort(on.dir === 'asc' ? column : undefined, 'desc');
+		if (on?.column !== column) this.#chooseSort([{ column, dir: 'asc' }]);
+		else if (on.dir === 'asc') this.#chooseSort([{ column, dir: 'desc' }]);
+		else this.#chooseSort([]);
+		this.page = 0;
 	}
 
 	/**
@@ -267,13 +270,12 @@ export class RowView {
 		const keys = this.sortKeys;
 		if (!keys.length) return this.toggleSort(column);
 		const at = keys.findIndex((k) => k.column === column);
-		let next: { column: ColumnKey; dir: SortDir }[];
+		let next: SortKey[];
 		if (at < 0) next = [...keys, { column, dir: 'asc' }];
 		else if (keys[at].dir === 'asc')
 			next = keys.map((k, i) => (i === at ? { column, dir: 'desc' } : k));
 		else next = keys.filter((_, i) => i !== at);
-		this.#chooseSort(next[0] ?? null);
-		this.thenBy = next.slice(1);
+		this.#chooseSort(next);
 		this.page = 0;
 	}
 
@@ -543,33 +545,29 @@ export class RowView {
 		return out;
 	};
 
-	// A sort naming a column the data doesn't have (options written for other data) is ignored
-	// rather than shown as an empty sort.
-	readonly activeSort = $derived.by(() => {
-		const sort = this.#host.fieldOptions()?.sort;
-		const on = sort && { column: sort.by, dir: sort.dir };
-		return on && this.#host.columns.columns.includes(on.column)
-			? on
-			: undefined;
+	/**
+	 * Lists the columns the rows are sorted by, the leading one first, then those ordering its ties.
+	 * A column the data doesn't have (options written for other data) is left out rather than shown
+	 * as an empty sort, and a column named twice counts where it comes first.
+	 */
+	readonly sortKeys = $derived.by((): SortKey[] => {
+		const columns = this.#host.columns.columns;
+		const sort = this.#host.fieldOptions()?.sort ?? [];
+		return sort
+			.filter(
+				({ by }, i) =>
+					columns.includes(by) && sort.findIndex((k) => k.by === by) === i
+			)
+			.map(({ by, dir }) => ({ column: by, dir }));
 	});
+
+	/** Finds the column that sorts the rows first, if any. */
+	readonly activeSort = $derived(this.sortKeys[0] as SortKey | undefined);
 
 	/** Finds the column whose filter shows only duplicates, if any. */
 	readonly #dupColumn = $derived.by(
 		() => [...this.filters.active].find(([, f]) => f.kind === 'duplicates')?.[0]
 	);
-
-	/** Lists the columns the rows are sorted by, the leading one first, then those ordering its ties. */
-	readonly sortKeys = $derived.by(() => {
-		const on = this.activeSort;
-		if (!on) return [];
-		const columns = this.#host.columns.columns;
-		return [
-			on,
-			...this.thenBy.filter(
-				(k) => k.column !== on.column && columns.includes(k.column)
-			)
-		];
-	});
 
 	/**
 	 * Holds what the sort needs to know of each sort key, the same value while it says the same: a

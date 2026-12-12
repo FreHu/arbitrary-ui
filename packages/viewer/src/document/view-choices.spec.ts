@@ -23,15 +23,18 @@ function trip(choices: ViewChoices, base: ChoiceBase) {
 describe('the reader’s choices, as options shown and as edits', () => {
 	it('a choice shows in the options and is what Save view writes', () => {
 		const choices = new ViewChoices();
-		choices.set(['orders'], 'sort', { by: total, dir: 'desc' });
+		choices.set(['orders'], 'sort', [{ by: total, dir: 'desc' }]);
 		const { edits, options } = trip(choices, { auiOptions: {} });
 		expect(edits).toEqual([
-			{ pattern: '$.orders', option: 'sort', value: { by: total, dir: 'desc' } }
+			{
+				pattern: '$.orders',
+				option: 'sort',
+				value: [{ by: total, dir: 'desc' }]
+			}
 		]);
-		expect(resolveOptions(options, ['orders'])?.sort).toEqual({
-			by: total,
-			dir: 'desc'
-		});
+		expect(resolveOptions(options, ['orders'])?.sort).toEqual([
+			{ by: total, dir: 'desc' }
+		]);
 	});
 
 	it('a choice in one row’s table is every row’s, in the options and in the edits', () => {

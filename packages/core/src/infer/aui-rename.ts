@@ -185,9 +185,13 @@ function renameInOption(
 	else if (name === 'compute' || name === 'check')
 		renameInFormulas(r, value, name === 'check');
 	else if (Object.hasOwn(NAMED_UNDER, name)) {
-		// Written short, the name itself; else under its field.
-		rename(r, value);
-		rename(r, under(value, NAMED_UNDER[name]));
+		// Written short, the name itself; else under its field. A list (a sort's columns in turn)
+		// holds either, each item.
+		const items = value.type === 'array' ? (value.children ?? []) : [value];
+		for (const item of items) {
+			rename(r, item);
+			rename(r, under(item, NAMED_UNDER[name]));
+		}
 	}
 }
 

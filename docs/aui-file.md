@@ -510,7 +510,7 @@ A `files` list gives options to the data files its entries name. Each entry take
 	"files": [
 		{
 			"match": "statement-*.csv",
-			"$": { "sort": { "by": "date", "dir": "desc" }, "chart": "bar" },
+			"$": { "sort": [{ "by": "date", "dir": "desc" }], "chart": "bar" },
 			"category": { "label": "Category" }
 		}
 	]

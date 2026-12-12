@@ -78,8 +78,8 @@ describe('sameAui', () => {
 		expect(sameAui('', '{\n}\n')).toBe(true);
 		expect(
 			sameAui(
-				'{ "$.orders": { "pageSize": 50, "sort": "amount" } }',
-				'{"$.orders":{"sort":"amount","pageSize":50}}'
+				'{ "$.orders": { "pageSize": 50, "sort": [{ "by": "amount" }] } }',
+				'{"$.orders":{"sort":[{"by":"amount"}],"pageSize":50}}'
 			)
 		).toBe(true);
 		expect(sameAui('', '{ "$.orders": { "pageSize": 50 } }')).toBe(false);
@@ -436,18 +436,24 @@ describe('sort and filter options', () => {
 	const one = (fieldOptions: string, value: unknown) =>
 		parseAui(JSON.stringify({ x: { [fieldOptions]: value } }));
 
-	it('a sort names a column, ascending unless "desc"', () => {
-		expect(one('sort', 'amount').auiOptions.x.sort).toEqual({
-			by: 'amount',
-			dir: 'asc'
-		});
+	it('a sort lists columns in turn, each ascending unless "desc", written one way only', () => {
 		expect(
-			one('sort', { by: 'amount', dir: 'desc' }).auiOptions.x.sort
-		).toEqual({
-			by: 'amount',
-			dir: 'desc'
-		});
-		for (const bad of ['', { by: 'amount', dir: 'down' }, { dir: 'asc' }, 3])
+			one('sort', [{ by: 'city' }, { by: 'amount', dir: 'desc' }]).auiOptions.x
+				.sort
+		).toEqual([
+			{ by: 'city', dir: 'asc' },
+			{ by: 'amount', dir: 'desc' }
+		]);
+		for (const bad of [
+			'amount',
+			['amount'],
+			[],
+			{ by: 'amount', dir: 'desc' },
+			[{ by: 'amount', dir: 'down' }],
+			[{ dir: 'asc' }],
+			[{ by: 'city' }, 3],
+			3
+		])
 			expect(one('sort', bad).errors, JSON.stringify(bad)).toHaveLength(1);
 	});
 
@@ -605,7 +611,7 @@ describe('labels and values in an aui file', () => {
 describe('readAui: files entries', () => {
 	const statement = {
 		match: 'statement-*.csv',
-		$: { sort: 'date' },
+		$: { sort: [{ by: 'date' }] },
 		category: { label: 'Category' }
 	};
 
@@ -630,7 +636,7 @@ describe('readAui: files entries', () => {
 				at: 0,
 				match: ['statement-*.csv'],
 				file: {
-					$: { sort: { by: 'date', dir: 'asc' } },
+					$: { sort: [{ by: 'date', dir: 'asc' }] },
 					category: { label: 'Category' }
 				}
 			},

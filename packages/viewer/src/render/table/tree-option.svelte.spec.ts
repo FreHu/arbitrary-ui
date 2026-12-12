@@ -83,7 +83,7 @@ describe('a tree option', () => {
 		await show(files, {
 			...tree,
 			size: { aggregate: 'sum' },
-			$: { ...tree.$, sort: { by: columnKey('size'), dir: 'desc' } }
+			$: { ...tree.$, sort: [{ by: columnKey('size'), dir: 'desc' }] }
 		});
 		// A small table has no toolbar: its folders open by a click.
 		await page.getByRole('button', { name: /docs/ }).click();
