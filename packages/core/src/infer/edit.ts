@@ -238,6 +238,16 @@ export function inFence(
 	};
 }
 
+/** Lists the formats whose values are changed in place: JSON, CSV, and markdown's tables and blocks of those. */
+const EDITED_FORMATS: ReadonlySet<TextFormat> = new Set([
+	'json',
+	'csv',
+	'markdown'
+]);
+
+/** Tells whether values of a text read as `format` can be changed in place: where a host offers Edit values. */
+export const editsInPlace = (format: TextFormat) => EDITED_FORMATS.has(format);
+
 /** Changes the value at `path` in `text`, read as `format`, without proving the result (see editValue). */
 function written(
 	text: string,
@@ -256,7 +266,7 @@ function written(
 			return { refused: 'place' };
 		return markdownCell(text, path, to);
 	}
-	if (format !== 'json' && format !== 'csv') return { refused: 'format' };
+	if (!editsInPlace(format)) return { refused: 'format' };
 	const r = valueRange(text, path, format);
 	// Nothing written there: a field the row or the object leaves out is written anew.
 	if (!r)

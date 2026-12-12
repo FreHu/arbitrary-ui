@@ -199,7 +199,7 @@ Matches:
 
 ## Changing values
 
-Where the host can write the file, a table's cells can be changed in place. Today that is the VS Code preview, for a saved CSV, TSV, JSON or markdown file.
+Where the host can write the document's text, a table's cells can be changed in place: in the web app ([web-app.md](web-app.md#changing-values)) and the VS Code preview, for a CSV, TSV, JSON or markdown document.
 
 - **Edit values** turns it on, as does E. A click on a cell, or F2 or Enter on the table's cursor cell, opens the cell as a field. `?` lists these keys.
 - **The field lies over the cell**, as wide as what it holds: the columns don't move.

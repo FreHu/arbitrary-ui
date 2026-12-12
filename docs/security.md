@@ -166,6 +166,7 @@ Some features use the File System Access API, so they need Chrome or Edge on a c
 You open them with the browser's file picker, or by drag and drop.
 
 - **A file opened alone** is read. The browser asks again before the first save writes it back.
+- **A value changed in the preview** with **Edit values** changes the text in the page only. The file is written when you save it. A column renamed in the file is renamed in its aui file too, which is saved beside it as an edit typed into it would be.
 - **A folder** is opened for reading and writing, because aui files and CSS are saved beside its files as you type them.
 - **Create it**, under a link in markdown to a file that isn't there, makes that file, empty, in the opened folder. It does so only on that click.
 - **Each grant** is the browser's own permission prompt, per file or folder. The browser can revoke it.

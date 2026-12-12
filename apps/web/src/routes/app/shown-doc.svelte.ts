@@ -283,6 +283,17 @@ export class ShownDoc {
 	}
 
 	/**
+	 * Tells whether the preview may change values in the text: the text is the document, a file's or
+	 * typed. Not a document about files (a comparison, a song), a file read from its bytes, or one read
+	 * only in part.
+	 */
+	get writesInPlace() {
+		const aboutFiles =
+			this.aboutOpened !== undefined && this.text === this.aboutOpened;
+		return !aboutFiles && !this.comparison && !this.fromBytes && !this.partOf;
+	}
+
+	/**
 	 * Keeps what a file read from its bytes states, and its value while the editor holds `text`: its
 	 * JSON for a file opened from a folder, whose Data tab shows; '' for one opened or dropped, whose
 	 * editor doesn't (a document made from files), so its JSON is never written for it.

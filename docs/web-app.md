@@ -114,6 +114,16 @@ A file you click opens in the preview beside Files. A link in that preview opens
 
 When another program is writing to a file, the view follows along.
 
+## Changing values
+
+**Edit values**, the pencil in the header (also E), changes a table's cells in place, in a CSV, JSON or markdown document you opened or pasted ([viewer.md](viewer.md#changing-values)). Not in files compared, nor a file read from its bytes.
+
+- **A change leaves the file unsaved**, as typing in the editor does. The editor, open or not, holds it, and keeps your cursor where it was.
+- **Save** in the header, or Ctrl+S, writes the file. The header has Save while the editor is closed; the editor has its own.
+- **Closing or reloading the tab** with unsaved changes asks first.
+- **Ctrl+Z** outside a field takes the last change back, the editor open or not.
+- **A column renamed in the file** is renamed in its aui file too, which is saved beside the file.
+
 ## Making it yours
 
 Tabs beside the data's editor hold its aui file, CSS and schema, each tab named after its file ([customizing.md](customizing.md)).

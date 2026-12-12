@@ -1611,3 +1611,55 @@ describe('docking a pane from the keyboard', () => {
 		expect(param('panes')).toBe('preview,editor');
 	});
 });
+
+describe('values changed in the preview', () => {
+	const STOCK = 'sku,price\nA-1,10.50\nB-2,20.00\n';
+	const onDisk = async () => {
+		const dir = await (
+			await navigator.storage.getDirectory()
+		).getDirectoryHandle('page-spec');
+		return (await (await dir.getFileHandle('stock.csv')).getFile()).text();
+	};
+	const price = (row: number) =>
+		document.querySelectorAll<HTMLElement>(
+			'.au-table tbody td[data-key="price"]'
+		)[row];
+
+	it('change the text, unsaved until Save writes the file; Ctrl+Z takes the last one back', async () => {
+		await rememberFolder({ 'stock.csv': STOCK });
+		await openApp({ folder: 'page-spec' }, { 'arbitrary-ui:text': '' });
+		await page.getByRole('link', { name: 'stock.csv' }).click();
+		await expect.element(page.getByText('B-2')).toBeVisible();
+		await page.getByRole('button', { name: t('document.edit') }).click();
+		price(0).click();
+		const field = page.getByRole('textbox', {
+			name: t('table.editCell', { column: 'Price' })
+		});
+		await userEvent.fill(field, '11.255');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.element(page.getByRole('button', { name: t('app.save'), exact: true }))
+			.toBeEnabled();
+		expect(await onDisk()).toBe(STOCK);
+		// The next change goes by the text as changed, one character longer: read at once, or it
+		// would be refused as typed over.
+		await userEvent.keyboard('{Enter}');
+		await userEvent.fill(field, '21.00');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => price(1)?.textContent?.trim()).toBe('21.00');
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => price(1)?.textContent?.trim()).toBe('20.00');
+		await userEvent.keyboard('{Control>}s{/Control}');
+		await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.255'));
+	});
+
+	it('aren’t offered for files compared, and are for one file', async () => {
+		await openApp({}, { 'arbitrary-ui:text': '' });
+		const edit = page.getByRole('button', { name: t('document.edit') });
+		openFiles({ 'a.json': '[{"x":1}]', 'b.json': '[{"x":2}]' });
+		await expect.poll(() => document.querySelector('.au-table')).not.toBeNull();
+		expect(edit.query()).toBeNull();
+		openFiles({ 'c.json': '[{"x":3}]' });
+		await expect.element(edit).toBeVisible();
+	});
+});

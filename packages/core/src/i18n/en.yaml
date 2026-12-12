@@ -2094,6 +2094,9 @@ table:
   editFormat: "Values in a file of this format can't be changed here yet."
   editPlace: "The file doesn't write this value by itself, so it can't be changed here."
   editBroke: 'With this value the file would read differently: rows or fields would be gone or added.'
+  # The text was changed in the editor since the preview last read it, so the value's place there
+  # may have moved: nothing was written.
+  editStale: 'The text changed since the preview read it. Change the value again.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Calculated'

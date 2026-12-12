@@ -7,7 +7,8 @@ import {
 } from '@arbitrary-ui/viewer/render/key-list';
 
 /** Lists every key the app takes: its panes, Files, the editor, Structure, then the viewer's. */
-export function appKeys(): KeyGroup[] {
+/** Lists the web app's keys; `edits`: the document's values can be changed in place, and how. */
+export function appKeys(edits = false): KeyGroup[] {
 	return [
 		{
 			place: 'app',
@@ -53,7 +54,7 @@ export function appKeys(): KeyGroup[] {
 				{ keys: ['Alt+Enter'], does: t('keys.structureShow') }
 			]
 		},
-		...viewerKeys(true)
+		...viewerKeys(true, edits)
 	];
 }
 

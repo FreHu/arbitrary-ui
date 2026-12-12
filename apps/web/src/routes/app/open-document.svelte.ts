@@ -19,6 +19,7 @@ import { load } from '@arbitrary-ui/core/input/storage';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
+import type { TextChange } from '@arbitrary-ui/viewer/types';
 import type {
 	Current,
 	Loaded,
@@ -333,6 +334,20 @@ export class OpenDocument {
 	}
 
 	/** Closes the document: nothing shows, and nothing of it is kept for the next visit. */
+	/**
+	 * Changes the characters from `start` to `end` of the shown text to `text`: a value changed in the
+	 * preview. The text is read again at once, not after the pause typing gets, so the next change
+	 * finds the places this one moved. Unsaved until the reader saves, as typing is. Says why nothing
+	 * changed: the text no longer holds `was` there, typed over since the preview read it.
+	 */
+	write(c: TextChange): string | undefined {
+		const s = this.shown;
+		if (s.text.slice(c.start, c.end) !== c.was) return t('table.editStale');
+		s.text = s.text.slice(0, c.start) + c.text + s.text.slice(c.end);
+		this.#host.read();
+		return undefined;
+	}
+
 	close() {
 		this.#replace(this.#make({}), { shows: false });
 		this.#host.closed();

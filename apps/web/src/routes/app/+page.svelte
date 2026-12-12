@@ -52,6 +52,10 @@
 	} from './panel-layout.ts';
 	import { exampleOptionsKey, OpenDocument } from './open-document.svelte.ts';
 	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
+	import { ValueEdits } from '@arbitrary-ui/viewer/document/value-edits.svelte.ts';
+	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
+	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
+	import { renameColumnInAui } from '@arbitrary-ui/core/infer/aui-rename';
 	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
@@ -1251,6 +1255,29 @@
 	/** Holds what the reader chose in the preview, and those choices as edits: the document's own, so another starts with none. */
 	const viewEdits = $derived(shown.viewEdits);
 
+	/** Says the reader turned Edit values on; it stays on from one document to the next. */
+	let editing = $state(false);
+	/** Tells whether the preview may change the document's values in its text (Edit values shows). */
+	const canEdit = $derived(
+		shown.writesInPlace && parsed.hasValue && editsInPlace(parsed.format)
+	);
+	// One per document: what was changed in another one isn't this one's to take back. It works on
+	// the text the value was read from, which typing may have left behind; `write` checks the text now.
+	const valueEdits = $derived.by(() => {
+		const doc = shown;
+		return new ValueEdits(() => ({
+			on: editing && canEdit,
+			text: parsed.readFrom ?? '',
+			format: parsed.format,
+			value: parsed.value,
+			name: doc.dataName,
+			write: (c) => Promise.resolve(od.write(c)),
+			// The options name the column: the aui file follows, and is written beside the file as edited.
+			renamed: (table, from, to) =>
+				(doc.auiText = renameColumnInAui(doc.auiText, table, from, to))
+		}));
+	});
+
 	// Options and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
 	// What arrives with a document applies at once (ShownDoc's constructor).
 	debounced(
@@ -1784,6 +1811,7 @@
 						bind:this={pane.of.data}
 						share="data"
 						bind:value={shown.text}
+						opened={shown}
 						{dark}
 						measureKey="{display.theme} {fonts}"
 						language={dataLanguage}
@@ -2011,6 +2039,7 @@
 				schemaFiles={settings.schemaFiles}
 				source={parsed.source}
 				text={parsed.text}
+				edit={canEdit ? valueEdits : undefined}
 				markPaths
 				log={parsed.format === 'log'}
 				ownSearch={false}
@@ -2033,6 +2062,8 @@
 
 <svelte:window
 	onkeydown={(e) => {
+		// Ctrl+Z and Ctrl+Y outside a field: a value changed in the preview, taken back or made again.
+		if (valueEdits.key(e)) return;
 		// Alt+R: the splitter, whose arrows size the panes or dock one at a side. By the key's place,
 		// so it holds on every keyboard layout.
 		const held = heldModifier(e);
@@ -2110,6 +2141,10 @@
 		}
 	}}
 	onfocus={startInBackground(() => onDisk.recheck())}
+	onbeforeunload={(e) => {
+		// Unsaved changes to a file: the browser asks before the tab closes or reloads.
+		if (onDisk.dirty) e.preventDefault();
+	}}
 />
 
 <!-- Dropping files anywhere opens them; several at once are combined for comparison. -->
@@ -2129,7 +2164,7 @@
 	{/if}
 	{#if keysHere}
 		<KeysDialog
-			groups={appKeys()}
+			groups={appKeys(canEdit)}
 			here={keysHere}
 			onclose={() => (keysHere = undefined)}
 		/>
@@ -2183,6 +2218,22 @@
 			}}
 		/>
 		<div class="tools">
+			<!-- Values changed in the preview with the editor closed: its Save isn't in view, this is. -->
+			{#if ws.current && onDisk.dirty && !shownPanes.includes('editor')}
+				<button
+					class="form-control header-button"
+					use:tooltip={t('app.saveTitle')}
+					onclick={startInBackground(() => onDisk.save())}
+				>
+					{t('app.save')}
+				</button>
+			{/if}
+			{#if canEdit && documentOpen && view.page === 'preview'}
+				<EditToggle
+					bind:editing
+					class="form-control header-button"
+				/>
+			{/if}
 			{#if parsed.hasValue && (viewStatus.save || viewStatus.auiFiles.length)}
 				<ViewMenu
 					status={viewStatus}
@@ -2475,6 +2526,19 @@
 			@media (width >= 40rem) {
 				gap: 0.5rem;
 			}
+		}
+		/* Edit values: an icon as wide as the header's others; lit while editing is on, as a pressed button. */
+		.tools :global(.edit-values) {
+			display: inline-flex;
+			align-items: center;
+			:global(svg) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+		}
+		.tools :global(.edit-values.active) {
+			color: var(--color-accent);
+			background-color: var(--color-subtle);
 		}
 		/* Export and its choices: in medium weight. */
 		.tools :global(.header-button) {
