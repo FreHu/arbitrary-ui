@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.8.0] - 2026-12-12
+
+### Licensing
+
+- Simplified licensing rules - I decided there will be no paid license for company use, at any size. The official builds are free to use (web, vscode, browser extension, CLI or any other integration I happen to publish, unless stated otherwise).
+- A paid license requirement remains for companies who want to self-host, build on top of the product, or embed it in their own tools.
+- Various banners telling you that you're using the free version are gone.
+- No features are gated behind a paid version, only rights.
+
+### Everywhere
+
+- Tables can be edited in place in CSV, JSON and markdown files: turn on Edit values (the pencil, or E) and click a cell. Dates and numbers are typed your way and written back in the file's own spelling, true or false flips on a click, and Ctrl+Z works.
+- While editing, Enter writes a value and moves down, Tab moves to the next cell, Esc cancels, and the arrows go on from the cell you changed. Columns stay put while a cell is open.
+- Items and columns of a CSV or markdown table can be added, deleted and renamed in the file. A renamed column is renamed in the aui file, so its settings are kept.
+- New `check` option: a formula per column for what it should hold. Cells that differ are flagged.
+- A CSV or markdown column reads as lists only where the new `separator` option says what separates the items. This isn't about a csv's own separator, but about the heuristic which splits a column into chips.
+- Two codes the `values` option gives the same text now include their original value "Paid · P" and "Paid · PD", so their groups and filter choices can be told apart.
+- `sort` in the aui file is now a list, so a sort by several columns is saved too: `[{ "by": "city" }, { "by": "amount", "dir": "desc" }]`.
+- Stacked bar charts draw negative amounts below the zero line instead of leaving them out, and the total beside a bar is what it nets to.
+- A changed list cell in a comparison shows its old items struck through (used to say "1 item").
+- The column menu is a ⋮ in the heading's corner, shown on hover, replacing the funnel icon which could have a different position in each column.
+- Search opens as a compact bar over the buttons it opened from, stepping through the matches as a find does elsewhere, and no longer covers the table. The list of every match is a button away.
+- Copy → Items as… copies the whole table as CSV, TSV, Markdown, JSON or HTML, and Copy as offers Markdown as written.
+- Money from a formula is rounded to its currency's digits (used to show CZK 305.056666666667).
+- CSV files that mix line endings read every row, and a stray quote inside a field shows as written and is flagged.
+- Markdown images with `srcset` now show from the file's folder.
+- Tab or a click now goes from a new computed column's name to its formula (only Enter did before).
+- New logo.
+
+### Web app
+
+- Values changed in a table leave the file unsaved, as does typing. Save in the header (while the editor is closed) or Ctrl+S writes it, and closing the tab with unsaved changes asks first.
+- The editor keeps your cursor and scroll when the file changes in the table or on disk.
+- Save view is now a button in the header instead of a banner message.
+
+### VS Code
+
+- Open With → Arbitrary UI opens CSV and TSV files as a custom editor
+- A diff of two CSV files can open as one comparison, its sides named Last commit, Staged or Working tree. The old side reads its options from disk.
+- The preview follows what you type in the editor, saved or not.
+- CSV columns get rainbow highlighting in VS Code's text editor.
+- Save view is a button on the preview's top line, and on a markdown file the strips above the page show again.
+- A file that is one table fills the preview edge to edge.
+- The extension writes a log to Output → Arbitrary UI.
+
 ## [0.7.0] - 2026-12-09
 
 ### Everywhere
