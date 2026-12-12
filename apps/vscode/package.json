@@ -229,7 +229,14 @@
 					},
 					{
 						"filenamePattern": "*.parquet"
-					},
+					}
+				]
+			},
+			{
+				"viewType": "arbitraryUi.text",
+				"displayName": "%customEditor.file%",
+				"priority": "option",
+				"selector": [
 					{
 						"filenamePattern": "*.md"
 					},

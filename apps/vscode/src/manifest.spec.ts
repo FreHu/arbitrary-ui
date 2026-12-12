@@ -303,31 +303,46 @@ describe('Open Preview to the Side', () => {
 	});
 });
 
-describe('the editor in Open With…', () => {
-	const [editor] = manifest.contributes.customEditors;
+describe('the editors in Open With…', () => {
+	const editors = manifest.contributes.customEditors;
+	const named = (constant: string) => {
+		const viewType = new RegExp(`const ${constant} = '([^']+)'`).exec(
+			host
+		)?.[1];
+		return editors.find((e) => e.viewType === viewType);
+	};
+	const patterns = (editor: { selector: { filenamePattern: string }[] }) =>
+		editor.selector.map((s) => s.filenamePattern).sort();
 
-	it('is the one the extension registers, offered and never the default', () => {
-		expect(manifest.contributes.customEditors).toHaveLength(1);
-		expect(editor.viewType).toBe(
-			/const EDITOR_TYPE = '([^']+)'/.exec(host)?.[1]
-		);
-		expect(editor.priority).toBe('option');
+	it('are the two the extension registers, offered and never the default', () => {
+		expect(editors).toHaveLength(2);
+		expect(named('EDITOR_TYPE')).toBeDefined();
+		expect(named('TEXT_EDITOR_TYPE')).toBeDefined();
+		for (const editor of editors) expect(editor.priority).toBe('option');
 	});
 
-	// Markdown sits beside VS Code's own preview in Open With…, and a CSV or TSV file beside the table
-	// editors other extensions add: a table is what such a file is opened to see, and its cells are
-	// changed in place. Other text data stays a text editor with the preview beside it.
 	// Not videos: the webview gets a file as one message, and a video is gigabytes.
-	it('opens markdown, CSV and TSV, and each kind of file a shipped plugin reads from its bytes, but videos, and nothing else', () => {
+	it('one opens each kind of file a shipped plugin reads from its bytes, but videos, and nothing else', () => {
 		const byBytes = shippedCore
 			.flatMap((p) => p.files ?? [])
 			.filter((f) => f.document && !f.mime.startsWith('video/'))
 			.flatMap((f) => f.extensions);
-		expect(editor.selector.map((s) => s.filenamePattern).sort()).toEqual(
-			[...byBytes, '.md', '.markdown', '.csv', '.tsv']
-				.map((e) => `*${e}`)
-				.sort()
+		expect(patterns(named('EDITOR_TYPE')!)).toEqual(
+			byBytes.map((e) => `*${e}`).sort()
 		);
+	});
+
+	// Markdown sits beside VS Code's own preview in Open With…, and a CSV or TSV file beside the table
+	// editors other extensions add: a table is what such a file is opened to see, and its cells are
+	// changed in place, unsaved until Ctrl+S, as in any text editor. Other text data stays a text
+	// editor with the preview beside it.
+	it('the other holds the text of markdown, CSV and TSV, and nothing else', () => {
+		expect(patterns(named('TEXT_EDITOR_TYPE')!)).toEqual([
+			'*.csv',
+			'*.markdown',
+			'*.md',
+			'*.tsv'
+		]);
 	});
 });
 

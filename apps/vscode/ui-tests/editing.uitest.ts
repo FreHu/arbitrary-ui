@@ -59,6 +59,7 @@ describe('editing the data and its options', () => {
 			]),
 			'crew.json': '[{"name":"Ann"}]',
 			'stock.csv': STOCK,
+			'goods.csv': STOCK,
 			'prices.csv': 'sku,price,qty\nA-1,10,2\nB-2,20,1\n',
 			'prices.aui.json': PRICES_AUI,
 			'crew.aui.json': '{}',
@@ -148,6 +149,48 @@ describe('editing the data and its options', () => {
 				.getByRole('textbox', { name: 'SKU, as written in the file' })
 				.waitFor();
 			await page.keyboard.press('Escape');
+		}));
+
+	test('a cell changed in a CSV file opened with Arbitrary UI leaves its tab unsaved until Ctrl+S', () =>
+		vs.run('open-with-unsaved', async ({ page, folder, step }) => {
+			await step('Open With… → Arbitrary UI on goods.csv, editing on');
+			await openWithArbitraryUi(page, 'goods.csv');
+			const view = preview(page);
+			await previewShows(view, 'B-2');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			const file = join(folder, 'goods.csv');
+
+			/** Changes the price of the item in row `row` to `to`. */
+			async function price(row: number, to: string) {
+				await view.locator('td[data-key="price"]').nth(row).click();
+				const field = view.getByRole('textbox', {
+					name: 'Price, as written in the file'
+				});
+				await field.fill(to);
+				await field.press('Enter');
+				await previewShows(view, to);
+			}
+
+			await step(
+				'change both prices: the tab shows unsaved changes, the file on disk is as it was'
+			);
+			await price(0, '11.25');
+			await price(1, '21.00');
+			await page.locator('.tab.dirty', { hasText: 'goods.csv' }).waitFor();
+			assert.equal(readFileSync(file, 'utf8'), STOCK);
+
+			await step('Ctrl+Z takes back the second price only');
+			await view.locator('td[data-key="sku"]').first().focus();
+			await view.locator('body').press('Control+z');
+			await previewShows(view, '20.00');
+			await previewShows(view, '11.25');
+
+			await step('Ctrl+S writes the first price into the file');
+			await view.locator('body').press('Control+s');
+			await fileHolds(file, STOCK.replace('10.50', '11.25'));
+			await page
+				.locator('.tab.dirty', { hasText: 'goods.csv' })
+				.waitFor({ state: 'detached' });
 		}));
 
 	test('a column renamed in the preview keeps its options: the aui file names it by its new name', () =>

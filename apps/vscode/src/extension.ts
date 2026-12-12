@@ -72,11 +72,21 @@ const CURSOR_DELAY_MS = 200;
 const VIEW_TYPE = 'arbitraryUi.preview';
 
 /**
- * Names the editor for files read from their bytes (a sound file), markdown, CSV and TSV: a choice in "Reopen
- * Editor With", never the default unless the reader makes it one. package.json's customEditors
- * names it.
+ * Names the editor for files read from their bytes (a sound file): a choice in "Reopen Editor With",
+ * never the default unless the reader makes it one. package.json's customEditors names it.
  */
 const EDITOR_TYPE = 'arbitraryUi.file';
+
+/**
+ * Names the editor for markdown, CSV and TSV, offered as EDITOR_TYPE is. It holds the file's text as
+ * VS Code's own editors do: a value changed in it leaves the tab unsaved, and Ctrl+S, Revert and
+ * undo are VS Code's. package.json's customEditors names it.
+ */
+const TEXT_EDITOR_TYPE = 'arbitraryUi.text';
+
+/** Picks the editor that opens `name` in a tab of its own: the one for its bytes, or the one for its text. */
+const editorTypeOf = (name: string) =>
+	fileTypeOf(name)?.document ? EDITOR_TYPE : TEXT_EDITOR_TYPE;
 
 let preview: Following | undefined;
 const comparisons = new Map<string, Comparison>();
@@ -90,22 +100,37 @@ export function activate(context: vscode.ExtensionContext) {
 	// A CSV diff's text may be what started the extension: its tab opened before anything listened.
 	const active = vscode.window.tabGroups.activeTabGroup.activeTab;
 	if (active) inBackground(offerForDiffs(context, active));
+	/** Shows `uri` in an editor tab of ours; `holdsText`: the tab is the file's text editor. */
+	const resolve = (
+		uri: vscode.Uri,
+		panel: vscode.WebviewPanel,
+		holdsText: boolean
+	) => {
+		editors.add(new Following(context, uri, panel, true, holdsText));
+		inBackground(offerAsDefault(context, uri));
+		if (comparesAsOne(fileName(uri))) diffSides.opened(context, uri);
+	};
+	const editorOptions = {
+		webviewOptions: { retainContextWhenHidden: true },
+		supportsMultipleEditorsPerDocument: true
+	};
 	context.subscriptions.push(
 		vscode.window.registerCustomEditorProvider(
 			EDITOR_TYPE,
 			{
 				openCustomDocument: (uri) => ({ uri, dispose: () => {} }),
-				resolveCustomEditor: (document, panel) => {
-					editors.add(new Following(context, document.uri, panel, true));
-					inBackground(offerAsDefault(context, document.uri));
-					if (comparesAsOne(fileName(document.uri)))
-						diffSides.opened(context, document.uri);
-				}
+				resolveCustomEditor: (document, panel) =>
+					resolve(document.uri, panel, false)
 			} satisfies vscode.CustomReadonlyEditorProvider,
+			editorOptions
+		),
+		vscode.window.registerCustomEditorProvider(
+			TEXT_EDITOR_TYPE,
 			{
-				webviewOptions: { retainContextWhenHidden: true },
-				supportsMultipleEditorsPerDocument: true
-			}
+				resolveCustomTextEditor: (document, panel) =>
+					resolve(document.uri, panel, true)
+			} satisfies vscode.CustomTextEditorProvider,
+			editorOptions
 		),
 		vscode.commands.registerCommand(
 			'arbitraryUi.openPreview',
@@ -331,7 +356,7 @@ async function offerAssociation(
 	if (answer !== yes) return false;
 	await workbench.update(
 		setting,
-		{ ...associations, [pattern]: EDITOR_TYPE },
+		{ ...associations, [pattern]: editorTypeOf(fileName(uri)) },
 		vscode.ConfigurationTarget.Global
 	);
 	return true;
@@ -361,7 +386,7 @@ async function openLinked(
 	await vscode.commands.executeCommand(
 		'vscode.openWith',
 		uri,
-		EDITOR_TYPE,
+		editorTypeOf(name),
 		column
 	);
 	if (!fragment) return;
@@ -998,6 +1023,8 @@ class Following extends Panel {
 	};
 
 	private readonly pinned: boolean;
+	/** Marks the tab as the file's text editor (TEXT_EDITOR_TYPE): a value changed in it is left unsaved. */
+	private readonly holdsText: boolean;
 
 	/**
 	 * Takes `pinned`: the file's own editor (a sound file opened with Arbitrary UI): it shows only that
@@ -1007,10 +1034,12 @@ class Following extends Panel {
 		context: vscode.ExtensionContext,
 		uri: vscode.Uri,
 		restored?: vscode.WebviewPanel,
-		pinned = false
+		pinned = false,
+		holdsText = false
 	) {
 		super(context, pinned ? undefined : vscode.l10n.t('Preview'), restored);
 		this.pinned = pinned;
+		this.holdsText = holdsText;
 		this.follow(uri);
 		this.disposables.push(
 			vscode.window.onDidChangeTextEditorSelection((e) => this.cursorMoved(e)),
@@ -1119,7 +1148,7 @@ class Following extends Panel {
 		if (m.type === 'writeText') {
 			const { id } = m;
 			inBackground(
-				writeRange(this.uri, m)
+				writeRange(this.uri, m, !this.holdsText)
 					.catch((e: unknown) => messageOf(e))
 					.then((problem) => this.post({ type: 'textWritten', id, problem }))
 			);
@@ -1463,14 +1492,17 @@ function onDisk(uri: vscode.Uri): vscode.Uri {
 
 /**
  * Replaces the characters from `start` to `end` of a file's text: a value the reader changed in the
- * preview. A file without unsaved changes is saved at once. One with unsaved changes takes the
- * change among them and stays unsaved: saving would save the reader's other changes unasked (an
- * untitled file, Save As). Nothing is written where the text no longer holds `was` there: it
+ * preview. With `save`, a file without unsaved changes is saved at once: the preview beside a text
+ * editor may be all that is in view, with no tab to show the change unsaved. One with unsaved
+ * changes takes the change among them and stays unsaved: saving would save the reader's other
+ * changes unasked (an untitled file, Save As). Without `save` (the file's own tab, which shows it
+ * unsaved), nothing is saved. Nothing is written where the text no longer holds `was` there: it
  * changed since the preview read it. Resolves to why nothing was written, or undefined once done.
  */
 async function writeRange(
 	uri: vscode.Uri,
-	c: { start: number; end: number; text: string; was: string }
+	c: { start: number; end: number; text: string; was: string },
+	save: boolean
 ): Promise<string | undefined> {
 	const name = fileName(uri);
 	const doc = await vscode.workspace.openTextDocument(uri);
@@ -1488,7 +1520,7 @@ async function writeRange(
 	);
 	if (
 		!(await vscode.workspace.applyEdit(edit))
-		|| (!unsaved && !(await doc.save()))
+		|| (save && !unsaved && !(await doc.save()))
 	)
 		return vscode.l10n.t("Couldn't write {name}.", { name });
 	return undefined;

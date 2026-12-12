@@ -26,7 +26,7 @@ A JSON file opened beside its text:
 
 **Open With… → Arbitrary UI** opens a file in a tab of its own:
 
-- A CSV or TSV file opens as its table, where **Edit values** changes its cells in place.
+- A CSV or TSV file opens as its table, where **Edit values** changes its cells in place. The tab holds the file's text as a text editor does: a change leaves it unsaved, and Ctrl+S saves it.
 - A markdown file opens as its page, listed beside VS Code's Markdown Preview.
 - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
 
@@ -80,9 +80,10 @@ A folder of settings files, compared:
 
 **Edit values**, the pencil on the preview's top line (also E), changes a table's cells in place, in a CSV, TSV, JSON or markdown file. `?` lists the keys that change them.
 
-- Each change is written into the file and saved at once. Ctrl+Z in the preview takes the last one back.
+- In a CSV, TSV or markdown file opened with **Open With… → Arbitrary UI**, a change leaves the tab unsaved, as typing does, and Ctrl+S saves it.
+- In the preview beside a text editor, each change is written into the file and saved at once. A file with unsaved changes in its editor takes the change among them, unsaved: save it as you would.
+- Ctrl+Z in the preview takes the last change back.
 - A CSV file's or a markdown table's items and columns can be added, deleted and renamed too: **Add item** under the table, the rest in the right-click menus.
-- A file with unsaved changes in its editor takes the change among them, unsaved: save it as you would.
 
 ## Keep the view you made
 
