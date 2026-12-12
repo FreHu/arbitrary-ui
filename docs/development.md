@@ -169,9 +169,9 @@ What reads it:
 
 Under each version, the lines sit under the part they change.
 
-- **Order:** `### Everywhere` for a change to more than one part, then `### Web app`, `### VS Code`, `### Browser extension`, `### Command line`, ``### `<arbitrary-ui>` tag`` and `### Site`.
+- **Order:** usually `### Everywhere` for a change to more than one part, then `### Web app`, `### VS Code`, `### Browser extension`, `### Command line`, ``### `<arbitrary-ui>` tag`` and `### Site`. Any other part may come too, such as `### Licensing`, where it reads best.
 - **Empty parts:** a part with no changes has no heading.
-- **The list:** `CHANGELOG_PARTS` in `apps/web/src/web/changelog/changelog.ts` holds it, and `changelog.spec.ts` holds the file to it.
+- **The list:** `CHANGELOG_PARTS` in `apps/web/src/web/changelog/changelog.ts` holds the usual parts, and `changelog.spec.ts` keeps them in that order.
 - **Older versions:** versions before 0.2.0 are one list.
 
 ### The version

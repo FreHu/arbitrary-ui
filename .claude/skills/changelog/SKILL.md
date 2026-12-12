@@ -23,7 +23,7 @@ description: >-
    - Combine multiple commits or small fixes to one thing into a single line; never write one line per commit or repeat the same change under multiple hosts.
    - If a change spans more than one host (the viewer, the aui file, comparisons), put one line under `### Everywhere`.
 5. **Write under `## [Unreleased]`** at the top of `CHANGELOG.md` (add `## [Unreleased]` if missing):
-   - Use part headings in the exact `CHANGELOG_PARTS` order (`apps/web/src/web/changelog/changelog.ts`):
+   - Use the usual part headings, in the `CHANGELOG_PARTS` order (`apps/web/src/web/changelog/changelog.ts`):
      1. `### Everywhere`
      2. `### Web app`
      3. `### VS Code`
@@ -31,6 +31,7 @@ description: >-
      5. `### Command line`
      6. ``### `<arbitrary-ui>` tag``
      7. `### Site`
+   - Any other part may come too, where it reads best (`### Licensing` at the top, say). Keep the maintainer's own parts in a draft.
    - Omit headings with no lines. Never name the part again inside its own bullet (`"In VS Code, …"`).
    - **Never write a version heading** — `npm run release -- <1.2.3>` turns `## [Unreleased]` into `## [1.2.3] - <date>`.
 6. **Verify**:

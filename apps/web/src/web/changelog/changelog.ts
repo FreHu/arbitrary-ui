@@ -4,8 +4,9 @@
 // `scripts/release.ts` cuts a release and reads its notes from here.
 
 /**
- * Lists the parts a version's changes go under, as `### ` headings, in this order. Everywhere is
- * a change to more than one part; the others are the parts that ship.
+ * Lists the usual parts a version's changes go under, as `### ` headings, in this order. Everywhere
+ * is a change to more than one part; the others are the parts that ship. Any other part may come
+ * too (Licensing), where it reads best.
  */
 export const CHANGELOG_PARTS = [
 	'Everywhere',

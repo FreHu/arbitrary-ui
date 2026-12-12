@@ -162,7 +162,7 @@ describe('CHANGELOG.md', () => {
 		expect(wrong).toEqual([]);
 	});
 
-	it('is plain markdown bullets, one change each, under the parts they change', () => {
+	it('is plain markdown bullets, one change each, under the parts they change, the usual ones in order', () => {
 		for (const markdown of [
 			...entries.map((e) => e.markdown),
 			unreleased(changelog) ?? ''
@@ -175,8 +175,9 @@ describe('CHANGELOG.md', () => {
 			// A version from before the parts has none; one with parts has no bullet above them.
 			if (!parts.length) continue;
 			expect(lines[0]).toMatch(/^### /);
-			expect(parts.filter((p) => !CHANGELOG_PARTS.includes(p))).toEqual([]);
-			expect(parts).toEqual(CHANGELOG_PARTS.filter((p) => parts.includes(p)));
+			// The usual parts keep their order; any other part may stand anywhere among them.
+			const usual = parts.filter((p) => CHANGELOG_PARTS.includes(p));
+			expect(usual).toEqual(CHANGELOG_PARTS.filter((p) => usual.includes(p)));
 			// No part left empty: a bullet follows each heading.
 			const empty = lines.filter(
 				(l, i) => l.startsWith('### ') && !lines[i + 1]?.startsWith('- ')
