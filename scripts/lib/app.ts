@@ -1,7 +1,10 @@
 import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 
 /** Points to the app on the running dev server. */
-export const APP_URL = process.env.URL ?? 'http://localhost:5317/app';
+export const DEV_APP_URL = 'http://localhost:5317/app';
+
+/** Points to the app the scripts measure: the dev server's, unless `URL=` names another (a build). */
+export const APP_URL = process.env.URL ?? DEV_APP_URL;
 
 /** Sizes the window a desktop reader has. */
 const DESKTOP = { width: 1400, height: 900 };

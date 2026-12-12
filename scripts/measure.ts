@@ -13,6 +13,7 @@
  */
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
+import { APP_URL, DEV_APP_URL } from './lib/app.ts';
 import { measureInWebApp, outputFile, table } from './lib/measure.ts';
 import { scenarios } from './lib/measure-scenarios.ts';
 
@@ -44,7 +45,11 @@ try {
 		cpu: values.cpu.split(',').map(Number),
 		out
 	});
-	console.log(`${scenario.name}, web, ${runs} runs\n`);
+	// The dev server runs dev-mode Svelte and the DevTools plugin on every node drawn: a number meant
+	// to stand alone needs a build (URL=), and the table says which it measured.
+	const target =
+		APP_URL === DEV_APP_URL ? `the dev server, ${APP_URL}` : APP_URL;
+	console.log(`${scenario.name}, web, ${runs} runs, on ${target}\n`);
 	console.log(table(records));
 	console.log(`\n${out}`);
 } finally {
