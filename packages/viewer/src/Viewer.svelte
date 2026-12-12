@@ -3,6 +3,7 @@
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import { cellReading, type Path } from '@arbitrary-ui/core/infer/aui';
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
+	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
 	import { withComments } from '@arbitrary-ui/core/input/sidecar-options';
@@ -77,6 +78,11 @@
 	const value = $derived(read.value);
 	const textFormat = $derived(read.format);
 	const spellings = $derived(spellingsOf(read));
+	/** Tells whether values can be changed in place: the host writes the text, read as a format that is written. */
+	const editable = $derived(
+		!!doc.writeText && read.hasValue && editsInPlace(textFormat)
+	);
+	$effect(() => host.canEdit?.(editable));
 	/** Shows the value at `path`, found in the text as `format` lays it out, in the host's editor; unset where the host has none to show. */
 	const revealer = (format: TextFormat) =>
 		host.showInSource
@@ -173,7 +179,7 @@
 
 {#if keysHere}
 	<KeysDialog
-		groups={viewerKeys(!!host.showInSource, !!doc.writeText)}
+		groups={viewerKeys(!!host.showInSource, editable)}
 		here={keysHere}
 		onclose={() => (keysHere = undefined)}
 	/>
@@ -206,7 +212,7 @@
 		log={textFormat === 'log'}
 		source={read.source}
 		text={read.text}
-		edit={doc.writeText ? valueEdits : undefined}
+		edit={editable ? valueEdits : undefined}
 		duplicates={read.duplicates}
 		{spellings}
 		{scheme}

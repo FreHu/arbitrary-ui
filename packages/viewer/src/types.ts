@@ -181,4 +181,10 @@ export interface ViewerHost {
 	 * files the options come from. Set, the viewer shows neither as a strip above the document.
 	 */
 	viewStatus?: ViewStatus;
+	/**
+	 * Is told whether the document's values can be changed in place: the host writes its text
+	 * (`writeText`), and it reads as a format whose values are written (core's editsInPlace). For a
+	 * host whose Edit values shows outside the viewer.
+	 */
+	canEdit?(on: boolean): void;
 }

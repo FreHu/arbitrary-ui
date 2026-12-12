@@ -8,7 +8,6 @@ import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
-import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type {
 	DocMessage,
@@ -117,7 +116,8 @@ function show(doc: ViewerDoc, of: PanelState) {
 			fillsWindow: true,
 			// On the toolbar.
 			opensSearch: true,
-			viewStatus: toolbar.status
+			viewStatus: toolbar.status,
+			canEdit: (on) => toolbar.canEdit(on)
 		});
 }
 
@@ -132,9 +132,6 @@ function writeText(change: TextChange): Promise<string | undefined> {
 		host.postMessage({ type: 'writeText', id, ...change });
 	});
 }
-
-/** Lists the kinds of file whose values the preview changes in place. */
-const EDITED = new Set(['delimited', 'json', 'markdown']);
 
 let linksAsked = 0;
 const linkAnswers = new Map<number, (r: LinkAnswer) => void>();
@@ -262,13 +259,9 @@ function showShown(
 ) {
 	for (const reply of s.replies) host.postMessage(reply);
 	if (!s.doc) return;
-	// One file, shown from its text: a comparison has several, a file from Git none to write.
-	const editable =
-		m.type === 'doc'
-		&& !m.readOnly
-		&& s.doc.value === undefined
-		&& EDITED.has(readerKindOf(m.name) ?? '');
-	toolbar.canEdit(editable);
+	// One file, shown from its text: a comparison has several, a file from Git none to write. The
+	// viewer says whether its values can be changed (ViewerHost's canEdit), by the format it reads.
+	const writable = m.type === 'doc' && !m.readOnly && s.doc.value === undefined;
 	showInSource = (range, path) => {
 		const to = s.sourceOf(range, path);
 		if (to && 'reveal' in to) viewer?.reveal(to.reveal);
@@ -279,16 +272,17 @@ function showShown(
 			...settings(m),
 			...s.doc,
 			...(readWhole && { readWhole }),
-			...(editable && {
-				writeText,
-				renamedColumn: (table, from, to) =>
-					host.postMessage({
-						type: 'renameColumn',
-						table: [...table],
-						from,
-						to
-					})
-			}),
+			// Set either way: the viewer keeps what an update leaves out, the document before's.
+			writeText: writable ? writeText : undefined,
+			renamedColumn: writable
+				? (table, from, to) =>
+						host.postMessage({
+							type: 'renameColumn',
+							table: [...table],
+							from,
+							to
+						})
+				: undefined,
 			openAui: (f) =>
 				host.postMessage({ type: 'openAui', file: f.file, entry: f.entry }),
 			// The host writes into the aui file or the rules file, or asks which one keeps them; an

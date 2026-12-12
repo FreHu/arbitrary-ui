@@ -48,7 +48,7 @@
 	}
 	const shown = $derived(markdown ? 'preview' : view);
 
-	/** The file shown can be edited in place: a saved CSV, JSON or markdown file. */
+	/** Says the document shown can have its values changed in place, as the viewer tells it (canEdit). */
 	let editable = $state(false);
 	/** The reader turned editing on; off again with each file that can't be edited. */
 	let editing = $state(false);

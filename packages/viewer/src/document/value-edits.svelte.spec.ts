@@ -181,6 +181,42 @@ describe('editing a table’s cell', () => {
 		await expect.element(field('Total')).not.toBeInTheDocument();
 	});
 
+	it('tells the host a CSV can be edited and YAML can’t, though it writes the text of both', async () => {
+		const told: boolean[] = [];
+		const target = document.createElement('div');
+		document.body.append(target);
+		const doc = (text: string, name: string) =>
+			viewerDoc(text, {
+				name,
+				editing: true,
+				writeText: () => Promise.resolve(undefined)
+			});
+		const v = mountViewer(target, doc(CSV, 'stock.csv'), {
+			canEdit: (on) => told.push(on)
+		});
+		onTestFinished(async () => {
+			await v.destroy();
+			target.remove();
+		});
+		await expect.poll(() => told.at(-1)).toBe(true);
+		expect(document.querySelector('.au-table.au-editing')).not.toBeNull();
+		// Editing turned off and on, the text sent again, a value written: never a moment it can't,
+		// which would turn the host's Edit values off.
+		const before = told.length;
+		v.update({ editing: false });
+		v.update({ editing: true, text: CSV });
+		v.update({ text: CSV.replace('10.50', '11.00') });
+		await new Promise((r) => setTimeout(r, 200));
+		expect(told.slice(before)).not.toContain(false);
+		v.update(
+			doc('- sku: Z-9\n  price: 1\n- sku: Y-8\n  price: 2\n', 'stock.yaml')
+		);
+		await expect.poll(() => told.at(-1)).toBe(false);
+		// Its table shows, as one whose cells don't open.
+		await expect.poll(() => cell(0, 'sku')?.textContent?.trim()).toBe('Z-9');
+		expect(document.querySelector('.au-table.au-editing')).toBeNull();
+	});
+
 	it('opens no field while editing is off', async () => {
 		editing(CSV, 'stock.csv', false);
 		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
