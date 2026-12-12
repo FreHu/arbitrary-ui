@@ -25,6 +25,13 @@ export interface RowCommand {
 	edit?: RowEdit;
 }
 
+/**
+ * Says how a field closed: `stay` (Esc, or Enter in a field not over a cell), `away` (focus went
+ * elsewhere), or, from a field over a table cell, where the keys asked to go next: a row `down` or
+ * `up` (Enter, Shift+Enter), the `next` or `previous` cell (Tab, Shift+Tab).
+ */
+export type FieldClose = 'stay' | 'away' | 'down' | 'up' | 'next' | 'previous';
+
 /** Describes a row's cell turned into a field: which, what it starts as, what saving does. */
 export interface RowEdit {
 	/** Names the column (a tile's: its title field) whose cell becomes the field. */
@@ -35,11 +42,11 @@ export interface RowEdit {
 	/** Selects this much of the value as the field opens, [start, end]: a file's name without its extension. */
 	select?: [number, number];
 	/**
-	 * Lays the field over the cell instead of into it: `width` is what the cell's own content took,
-	 * in px, which the cell keeps, so its column neither widens nor narrows. The field is as wide as
-	 * its value, and reaches past the cell for a longer one. `end`: the cell's text is aligned to its end.
+	 * Lays the field over the table cell it is in, whose content stays under it: the column neither
+	 * widens nor narrows. The field is as wide as its value, and reaches past the cell for a longer
+	 * one. Enter then moves down a row and Tab to the next cell (see FieldClose).
 	 */
-	over?: { width: number; end: boolean };
+	over?: boolean;
 	/**
 	 * Holds the value as written in the file, where the field starts with it in the reader's spelling (a
 	 * day as `7/12/2026` for `2026-07-12T08:00:00Z`): F2 swaps the field to this, and what is typed is

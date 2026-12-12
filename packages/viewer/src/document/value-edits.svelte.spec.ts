@@ -41,7 +41,7 @@ function editing(
 		await v.destroy();
 		target.remove();
 	});
-	return { changes, host, viewer: v };
+	return { changes, host, viewer: v, target };
 }
 
 const cell = (row: number, key: string) =>
@@ -186,6 +186,93 @@ describe('editing a table’s cell', () => {
 		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
 		cell(0, 'sku').click();
 		await expect.element(field('SKU')).not.toBeInTheDocument();
+	});
+
+	// Wider than its values need, the table shares the room out by what each column holds: a field
+	// that took its cell's place would claim that share for its column, and the others would shrink.
+	it('keeps every column’s width while a field is open, in a table wider than its values', async () => {
+		const ORDERS = [
+			'Order,Placed,Customer,Email,Zip,Total,Currency,Paid,Tags,Metadata',
+			'#1201,2026-07-01T18:28:00Z,Ann Novak,ann.novak@example.com,10115,20.61,USD,false,priority,"{""source"":""search""}"',
+			'#1202,2026-07-05T04:57:00Z,Cleo Müller,cleo.muller@example.com,00100,356.92,USD,true,,"{""source"":""social""}"',
+			'#1203,2026-07-05T15:48:00Z,Cleo Novak,cleo.novak@example.com,60601,102.21,EUR,true,gift,',
+			''
+		].join('\n');
+		const { target } = editing(ORDERS, 'orders.csv');
+		target.style.width = '1800px';
+		const widths = () =>
+			[...document.querySelectorAll('.au-table thead tr:first-child th')]
+				.map((th) => th.getBoundingClientRect().width.toFixed(2))
+				.join(' ');
+		let last = '';
+		await expect
+			.poll(
+				() => {
+					const now = widths();
+					const steady = now === last && cell(0, 'Order') !== undefined;
+					last = now;
+					return steady;
+				},
+				{ interval: 200 }
+			)
+			.toBe(true);
+		for (const column of ['Order', 'Email', 'Total', 'Tags', 'Metadata']) {
+			cell(1, column).click();
+			await expect.poll(() => document.activeElement?.tagName).toBe('INPUT');
+			expect(widths(), column).toBe(last);
+			await userEvent.keyboard('{Escape}');
+		}
+	});
+});
+
+describe('the keys while editing', () => {
+	const active = () => {
+		const td = document.querySelector<HTMLElement>('.au-table .au-active-cell');
+		return td && `${td.closest('tr')?.dataset.row} ${td.dataset.key}`;
+	};
+	const table = () => document.querySelector('.au-table');
+
+	it('Enter writes the value and moves down a row; Enter there opens its field', async () => {
+		const { host } = editing(CSV);
+		await expect.poll(() => cell(0, 'price')).toBeTruthy();
+		cell(0, 'price').click();
+		await userEvent.fill(field('Price'), '11.25');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => host.text).toBe(CSV.replace('10.50', '11.25'));
+		await expect.poll(() => document.activeElement).toBe(table());
+		expect(active()).toBe('1 price');
+		await userEvent.keyboard('{Enter}');
+		await expect.element(field('Price')).toHaveValue('20.00');
+	});
+
+	it('Esc goes back to the table, where the arrows move and F2 opens the cell they reach', async () => {
+		editing(CSV);
+		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
+		cell(0, 'sku').click();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => document.activeElement).toBe(table());
+		await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+		expect(active()).toBe('1 price');
+		await userEvent.keyboard('{F2}');
+		await expect.element(field('Price')).toHaveValue('20.00');
+	});
+
+	it('Tab writes the value and opens the next cell’s field, past yes or no, on into the next row', async () => {
+		const PAID = 'sku,paid,note\nA-1,true,x\nB-2,false,y\n';
+		const { host } = editing(PAID, 'paid.csv');
+		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
+		cell(0, 'sku').click();
+		await userEvent.fill(field('SKU'), 'A-9');
+		await userEvent.keyboard('{Tab}');
+		await expect.element(field('Note')).toHaveValue('x');
+		expect(host.text).toBe(PAID.replace('A-1', 'A-9'));
+		await userEvent.keyboard('{Tab}');
+		await expect.element(field('SKU')).toHaveValue('B-2');
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		await expect.element(field('Note')).toHaveValue('x');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => document.activeElement).toBe(table());
+		expect(active()).toBe('0 note');
 	});
 });
 

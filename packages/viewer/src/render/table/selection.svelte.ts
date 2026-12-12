@@ -251,6 +251,15 @@ export class RowSelection {
 		);
 	}
 
+	/** Puts the keyboard's cell on `row`'s `column`, brought into view: a cell whose field opened. */
+	moveToCell(row: RowKey, column: ColumnKey) {
+		const i = this.#index.get(row);
+		if (i === undefined) return;
+		this.#moveTo(i, false);
+		this.activeColumn = this.#columnAnchor = column;
+		this.#host.revealColumn?.(column);
+	}
+
 	/** Moves the active row `delta` rows on, extending the range with Shift: the tiles step by a line of them. */
 	step(delta: number, extend = false) {
 		const i = this.#activeIndex();

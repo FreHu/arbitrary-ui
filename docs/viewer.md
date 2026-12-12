@@ -201,7 +201,8 @@ Matches:
 
 Where the host can write the file, a table's cells can be changed in place. Today that is the VS Code preview, for a saved CSV, TSV, JSON or markdown file.
 
-- **Edit values** turns it on, as does E. A click on a cell, or F2 on the table's cursor cell, opens the cell as a field. `?` lists these keys.
+- **Edit values** turns it on, as does E. A click on a cell, or F2 or Enter on the table's cursor cell, opens the cell as a field. `?` lists these keys.
+- **The field lies over the cell**, as wide as what it holds: the columns don't move.
 - **The field holds the value as written in the file**, such as `10.50` where the table shows `$10.50`.
 - **A date and a number open the way you write one**, and are written back in the file's spelling:
   - **A date** opens as its day in your date format's order (`7/12/2026`). Type the new day; the month may be a word. Its spelling in the file is kept (`20.03.2024`, `2026-07-20T08:00:00Z`), and so is the time it had. A date held as seconds or milliseconds moves by whole days.
@@ -211,6 +212,7 @@ Where the host can write the file, a table's cells can be changed in place. Toda
   - **A date or number whose spelling can't be written back** opens as written in the file: a month written as a word, a number that could be read two ways (`1,234`), a day shown on another day than it is written on.
 - **True or false flips on a click.**
 - **Enter or leaving the field writes it.** Esc leaves the cell as it was.
+- **The keys go on as in a spreadsheet.** Enter moves down a row once the value is written, Shift+Enter up. Tab opens the next cell that can be changed, on into the next row, and Shift+Tab the one before. After Enter or Esc, the arrows move from the cell you changed.
 - **Only that value's characters change.** Comments, layout and line ends stay. A CSV field is quoted when it has to be, and a JSON string stays a string.
 - **An empty cell can be filled**, also where the file leaves the value out: a short CSV row, a key a JSON object lacks, a markdown table's missing cell.
 - **Ctrl+Z takes the last change back**, and Ctrl+Shift+Z or Ctrl+Y makes it again.

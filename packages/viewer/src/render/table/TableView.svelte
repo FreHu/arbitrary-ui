@@ -108,7 +108,12 @@
 	import { TableMenus } from './table-menus.svelte';
 	import OpenedRow from './OpenedRow.svelte';
 	import type { MenuItem } from '../menu';
-	import { runClick, runKey, type RowEdit } from './row-commands';
+	import {
+		runClick,
+		runKey,
+		type FieldClose,
+		type RowEdit
+	} from './row-commands';
 	import RenameField from './RenameField.svelte';
 	import HeadCell from './HeadCell.svelte';
 	import IconCircleDashed from '~icons/lucide/circle-dashed';
@@ -830,12 +835,20 @@
 	 */
 	function onBoxKey(e: KeyboardEvent) {
 		if ((e.target as Element).closest('input, select, textarea')) return;
-		// F2 edits the cursor's cell, as in a spreadsheet.
-		if (e.key === 'F2' && s.edit?.on && sel.activeColumn !== undefined) {
-			const row = rv.sorted.find((r) => r.key === sel.active);
-			const cell = grid?.querySelector('.au-active-cell');
-			if (row && editCell(row, sel.activeColumn, cell)) e.preventDefault();
-			return;
+		// F2 or Enter edits the cursor's cell, as in a spreadsheet. Enter on a cell that can't be
+		// changed does what it does outside editing.
+		const opens =
+			e.key === 'F2'
+			|| (e.key === 'Enter'
+				&& e.target === grid
+				&& !(e.shiftKey || e.ctrlKey || e.altKey || e.metaKey));
+		if (opens && s.edit?.on && sel.activeColumn !== undefined) {
+			const row = sel.activeRow;
+			if (row && editCell(row, sel.activeColumn)) {
+				e.preventDefault();
+				return;
+			}
+			if (e.key === 'F2') return;
 		}
 		if (!sel.on) {
 			// A key on a link or button in a row is that line's (treeKey).
@@ -966,14 +979,16 @@
 	/**
 	 * Opens a data cell as a field holding its value as written in the text, while editing is on. Says
 	 * whether it did: not for a value the text doesn't write by itself, nor in a pivot or a table split
-	 * into rows, whose cells aren't the data's.
+	 * into rows, whose cells aren't the data's. The keyboard's cell goes there, for the arrows to go on
+	 * from once the field closes.
 	 */
-	function editCell(row: Row, c: ColumnKey, cell?: Element | null): boolean {
+	function editCell(row: Row, c: ColumnKey): boolean {
 		const edit = s.edit;
 		if (!edit?.on || pivot || placeOf) return false;
 		const at = cellModel.cellPath(row, c);
 		const value = edit.written(at);
 		if (value === undefined) return false;
+		sel.moveToCell(row.key, c);
 		const held = row.cells[c];
 		// Yes or no has nothing to type: a click turns it into the other, written as the cell writes it.
 		if (typeof held === 'boolean') {
@@ -992,7 +1007,7 @@
 				column: c,
 				value: typed?.text ?? value,
 				label: t('table.editCell', { column: cm.labelOf(c) }),
-				over: cell ? overCell(cell) : undefined,
+				over: true,
 				...(typed && { asWritten }),
 				save: (to) => edit.write(at, typed?.written(to) ?? to)
 			}
@@ -1032,19 +1047,51 @@
 			: undefined;
 	}
 
-	/** Measures a cell for a field laid over it: the width its content has, and whether its text sits at its end. */
-	function overCell(cell: Element) {
-		const style = getComputedStyle(cell);
-		// To the part of a pixel: a whole one off would move the column.
-		const around =
-			parseFloat(style.paddingInlineStart)
-			+ parseFloat(style.paddingInlineEnd)
-			+ parseFloat(style.borderInlineStartWidth)
-			+ parseFloat(style.borderInlineEndWidth);
-		return {
-			width: Math.max(0, cell.getBoundingClientRect().width - around),
-			end: style.textAlign === 'right' || style.textAlign === 'end'
-		};
+	/**
+	 * Closes a cell's field, and goes where its keys asked: back to the table, its keyboard's cell on
+	 * the one edited, a row down or up from it, or into the next or previous cell's field.
+	 */
+	function cellFieldClosed(how: FieldClose) {
+		menus.editing = undefined;
+		if (how === 'away') return;
+		sel.focus();
+		if (how === 'down' || how === 'up') sel.step(how === 'down' ? 1 : -1);
+		else if (how === 'next' || how === 'previous')
+			editBeside(how === 'next' ? 1 : -1);
+	}
+
+	/** Tells whether Tab stops at a cell: one that opens a field, not a yes or no a click flips. */
+	function opensField(row: Row, c: ColumnKey) {
+		return (
+			typeof row.cells[c] !== 'boolean'
+			&& s.edit?.written(cellModel.cellPath(row, c)) !== undefined
+		);
+	}
+
+	/**
+	 * Opens the field of the next cell that opens one after the keyboard's cell (`delta` 1), or before
+	 * it (-1), going on into the row after or before. Looks no further than that row: a table whose
+	 * cells can't be changed would otherwise be read whole for nothing.
+	 */
+	function editBeside(delta: 1 | -1) {
+		const columns = cm.columns;
+		let r = navRows.findIndex((row) => row.key === sel.active);
+		let c =
+			sel.activeColumn === undefined ? -1 : columns.indexOf(sel.activeColumn);
+		if (r < 0 || !columns.length) return;
+		for (let left = 2 * columns.length; left > 0; left--) {
+			c += delta;
+			if (c >= columns.length || c < 0) {
+				r += delta;
+				c = delta > 0 ? 0 : columns.length - 1;
+			}
+			const row = navRows[r];
+			if (!row) return;
+			if (opensField(row, columns[c])) {
+				editCell(row, columns[c]);
+				return;
+			}
+		}
 	}
 
 	function refocus() {
@@ -1800,6 +1847,9 @@
 			{@const f = cellModel.cellFacts(line, c, i)}
 			{@const v = f.v}
 			{@const shows = f.shows}
+			{@const fieldHere =
+				menus.editing?.row === row.key
+				&& c === columnKey(menus.editing.edit.column)}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS color-code numbers. -->
 			<td
 				data-key={c}
@@ -1822,7 +1872,7 @@
 					? (e) => {
 							// A button or a field in the cell keeps its click; a link is text meanwhile (.au-editing).
 							if ((e.target as Element).closest('button, input')) return;
-							if (editCell(row, c, e.currentTarget)) e.stopPropagation();
+							if (editCell(row, c)) e.stopPropagation();
 						}
 					: undefined}
 				class:au-invalid={!!f.invalid}
@@ -1848,6 +1898,7 @@
 					&& sel.activeColumn === c}
 				dir={f.layout === 'au-td-num' ? undefined : 'auto'}
 				class:au-sized={!!widths.widthOf(c)}
+				class:au-editing-cell={fieldHere}
 			>
 				{#if f.was}
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->
@@ -1858,16 +1909,14 @@
 						{cellModel.wasText(row, c)}
 					</span>
 				{/if}
-				{#if menus.editing && menus.editing.row === row.key && c === columnKey(menus.editing.edit.column)}
-					{@const edit = menus.editing.edit}
+				<!-- Over the cell's content, which stays: the column keeps its width. -->
+				{#if fieldHere && menus.editing}
 					<RenameField
-						{edit}
-						ondone={() => {
-							menus.editing = undefined;
-							refocus();
-						}}
+						edit={menus.editing.edit}
+						ondone={cellFieldClosed}
 					/>
-				{:else if shows.as === 'treeKey'}
+				{/if}
+				{#if shows.as === 'treeKey'}
 					<!-- The group lines above carry the rest of the path. -->
 					<span
 						class="key-path"
@@ -2443,6 +2492,11 @@
 				var(--color-removed) 70%,
 				transparent
 			);
+		}
+		/* The cell whose field is open: the field lies over it (RenameField). A pinned cell sticks,
+		   which places it already. */
+		.au-editing-cell:not(.pinned) {
+			position: relative;
 		}
 		/* A compared value one side lacks: the cell tinted as a change, its icon in the change's ink. */
 		td:has(> .missing) {

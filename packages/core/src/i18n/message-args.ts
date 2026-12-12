@@ -716,6 +716,7 @@ export interface MessageArgs {
 	'keys.editCell': never;
 	'keys.editDrop': never;
 	'keys.editKeep': never;
+	'keys.editNext': never;
 	'keys.editRedo': never;
 	'keys.editToggle': never;
 	'keys.editUndo': never;

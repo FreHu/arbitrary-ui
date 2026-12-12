@@ -3111,8 +3111,11 @@ keys:
   edit: 'Changing values'
   editToggle: 'Turn Edit values on or off'
   editCell: 'Change the cursor’s cell; a click changes any cell'
-  editKeep: 'Write what you typed into the file'
-  editDrop: 'Leave the cell as it was'
+  # Enter and Shift+Enter inside a cell's field.
+  editKeep: 'Write what you typed into the file, then go a row down or up'
+  # Tab and Shift+Tab inside a cell's field: the next cell is the next one that can be changed.
+  editNext: 'Write what you typed, then change the next cell or the one before'
+  editDrop: 'Leave the cell as it was; the arrows go on from there'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'In a date or number: switch between the way you write it and as written in the file'
   editUndo: 'Take the last change back'
