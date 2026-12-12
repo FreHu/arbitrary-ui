@@ -11,9 +11,8 @@
 		type DocumentView
 	} from '@arbitrary-ui/viewer/render/views';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
-	import { typingIn } from '@arbitrary-ui/viewer/render/typing';
+	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
-	import IconPencil from '~icons/lucide/pencil';
 	import IconSearch from '~icons/lucide/search';
 	import type { Kept } from './kept';
 
@@ -59,18 +58,6 @@
 	}
 	$effect(() => onchange({ editing: editable && editing }));
 
-	/** Turns editing on or off on E, where the button shows: not while typing, nor in a menu or a dialog. */
-	function onWindowKey(e: KeyboardEvent) {
-		if (e.key !== 'e' && e.key !== 'E') return;
-		if (!editable || shown !== 'preview' || e.defaultPrevented) return;
-		if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typingIn(e.target))
-			return;
-		if (e.target instanceof Element && e.target.closest('[role=menu], dialog'))
-			return;
-		e.preventDefault();
-		editing = !editing;
-	}
-
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
 	untrack(() => settings).keep();
 	$effect(() => kept.save(VIEW_KEY, view));
@@ -85,8 +72,6 @@
 		})
 	);
 </script>
-
-<svelte:window onkeydown={onWindowKey} />
 
 {#snippet displaySettings()}
 	<!-- VS Code has the rest: its color theme, fonts and display language, arbitraryUi.theme and
@@ -106,16 +91,10 @@
 >
 	{#if markdown}{@render displaySettings()}{/if}
 	{#if editable && shown === 'preview'}
-		<button
-			class="form-control tool-icon-button top-button edit-values"
-			class:active={editing}
-			onclick={() => (editing = !editing)}
-			aria-label={t('document.edit')}
-			aria-pressed={editing}
-			use:tooltip={t('document.editTitle')}
-		>
-			<IconPencil aria-hidden="true" />
-		</button>
+		<EditToggle
+			bind:editing
+			class="form-control tool-icon-button top-button"
+		/>
 	{/if}
 	<!-- The outline has its own find box, the structure nothing to search. -->
 	{#if shown === 'preview'}
