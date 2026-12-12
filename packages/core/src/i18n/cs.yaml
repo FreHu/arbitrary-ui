@@ -2093,11 +2093,12 @@ table:
   addColumnAfter: 'Přidat sloupec za tento…'
   renameColumn: 'Přejmenovat sloupec v souboru…'
   deleteColumn: 'Odstranit sloupec'
-  # Text before the field that asks for a new column's name, and its screen-reader name. {column} is
-  # the heading of the column it goes after.
-  newColumnName: 'Název nového sloupce za „{column}“'
-  # The same for renaming: {column} is the column's heading now.
-  columnNewName: 'Nový název pro „{column}“'
+  # Text before the field addColumnAfter opens, asking for the new column's name, and its
+  # screen-reader name. {column} is the heading of the column it goes after.
+  addColumnAfterField: 'Název nového sloupce za „{column}“'
+  # Text before the field renameColumn opens, asking for the column's new name in the data file
+  # (not its label, menu.renameLabel), and its screen-reader name. {column} is the column's heading now.
+  renameColumnField: 'Nový název pro „{column}“ v souboru'
   # Tooltips of a cell that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Vypočteno vzorcem, v souboru to zapsané není. Změňte hodnoty, ze kterých vychází.'

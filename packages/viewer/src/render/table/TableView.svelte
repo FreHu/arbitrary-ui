@@ -940,8 +940,8 @@
 		changeProblem = undefined;
 		const adding = what === 'addColumn';
 		const label = adding
-			? t('table.newColumnName', { column: cm.labelOf(column) })
-			: t('table.columnNewName', { column: cm.labelOf(column) });
+			? t('table.addColumnAfterField', { column: cm.labelOf(column) })
+			: t('table.renameColumnField', { column: cm.labelOf(column) });
 		asking = {
 			label,
 			edit: {

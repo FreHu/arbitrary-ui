@@ -2098,11 +2098,12 @@ table:
   addColumnAfter: 'Додати стовпець після цього…'
   renameColumn: 'Перейменувати стовпець у файлі…'
   deleteColumn: 'Видалити стовпець'
-  # Text before the field that asks for a new column's name, and its screen-reader name. {column} is
-  # the heading of the column it goes after.
-  newColumnName: 'Назва нового стовпця після «{column}»'
-  # The same for renaming: {column} is the column's heading now.
-  columnNewName: 'Нова назва для «{column}»'
+  # Text before the field addColumnAfter opens, asking for the new column's name, and its
+  # screen-reader name. {column} is the heading of the column it goes after.
+  addColumnAfterField: 'Назва нового стовпця після «{column}»'
+  # Text before the field renameColumn opens, asking for the column's new name in the data file
+  # (not its label, menu.renameLabel), and its screen-reader name. {column} is the column's heading now.
+  renameColumnField: 'Нова назва для «{column}» у файлі'
   # Tooltips of a cell that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Обчислено за формулою, у файлі цього не записано. Змініть значення, з яких воно береться.'

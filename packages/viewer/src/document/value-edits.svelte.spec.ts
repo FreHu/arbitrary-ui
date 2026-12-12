@@ -399,7 +399,7 @@ describe('changing a table’s rows and columns', () => {
 		rightClick(heading('Price'));
 		await menuItem(t('table.addColumnAfter')).click();
 		await userEvent.fill(
-			asked(t('table.newColumnName', { column: 'Price' })),
+			asked(t('table.addColumnAfterField', { column: 'Price' })),
 			'stock'
 		);
 		await userEvent.keyboard('{Enter}');
@@ -411,7 +411,7 @@ describe('changing a table’s rows and columns', () => {
 		rightClick(heading('Stock'));
 		await menuItem(t('table.renameColumn')).click();
 		await userEvent.fill(
-			asked(t('table.columnNewName', { column: 'Stock' })),
+			asked(t('table.renameColumnField', { column: 'Stock' })),
 			'on hand'
 		);
 		await userEvent.keyboard('{Enter}');
@@ -435,7 +435,7 @@ describe('changing a table’s rows and columns', () => {
 		rightClick(heading('Price'));
 		await menuItem(t('table.renameColumn')).click();
 		await userEvent.fill(
-			asked(t('table.columnNewName', { column: 'Price' })),
+			asked(t('table.renameColumnField', { column: 'Price' })),
 			'unit'
 		);
 		await userEvent.keyboard('{Enter}');

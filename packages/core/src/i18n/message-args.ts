@@ -1072,6 +1072,7 @@ export interface MessageArgs {
 	'structure.zoomIn': never;
 	'structure.zoomOut': never;
 	'table.addColumnAfter': never;
+	'table.addColumnAfterField': { column: string | number };
 	'table.addItem': never;
 	'table.addedHere': never;
 	'table.before': never;
@@ -1091,7 +1092,6 @@ export interface MessageArgs {
 	'table.codeAsJson': never;
 	'table.codeAsJsonTitle': never;
 	'table.collapseAllTitle': never;
-	'table.columnNewName': { column: string | number };
 	'table.columnsPicked': { count: number; n: string | number };
 	'table.convertedColumn': { column: string | number; currency: string | number };
 	'table.convertedColumnNoCurrency': { column: string | number };
@@ -1155,7 +1155,6 @@ export interface MessageArgs {
 	'table.modeCodeTitle': never;
 	'table.modeTable': never;
 	'table.more': never;
-	'table.newColumnName': { column: string | number };
 	'table.newItemValue': { column: string | number };
 	'table.nextPage': never;
 	'table.noDifferences': never;
@@ -1172,6 +1171,7 @@ export interface MessageArgs {
 	'table.refOpenTitle': { ref: string | number };
 	'table.removeFilter': { column: string | number };
 	'table.renameColumn': never;
+	'table.renameColumnField': { column: string | number };
 	'table.resizeTitle': never;
 	'table.restoreSize': never;
 	'table.restoreSizeTitle': never;
