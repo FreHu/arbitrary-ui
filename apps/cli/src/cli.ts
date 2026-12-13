@@ -11,7 +11,7 @@ import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
-import { exportFile, type ExportOptions } from './export-file';
+import type { ExportOptions } from './export-file';
 import { exportWithEmbeds } from './embedded-files';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
@@ -216,7 +216,7 @@ async function exportCommand(args: string[]) {
 		title: values.title,
 		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])
 	};
-	const { doc, warnings } = await exportFile(path, o);
+	const { doc, warnings } = await exportWithEmbeds(path, o);
 	warn(warnings);
 	const out = resolve(values.out ?? `${fileStem(basename(path))}.html`);
 	writeFileSync(

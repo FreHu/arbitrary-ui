@@ -47,6 +47,8 @@ With a local tarball, give npx `--package`. If you give it a bare Windows path i
 
 It reads what the app reads: JSON, JSONC, YAML, TOML, CSV, Excel workbooks, Parquet, logs, NDJSON, markdown, and sound, image and video files.
 
+A markdown file takes the files it embeds into the page (`[Orders](orders.csv "embed")`), each with its own aui file and the markdown file's options over it. That makes a page for someone else: a heading and a few sentences that say what they're looking at, with the data as tables they can sort, filter and group. An embed it can't read is a `warning:`, and stays a link.
+
 ### 2. What lies beside it
 
 It reads the files beside the data, by the same names the app uses:
