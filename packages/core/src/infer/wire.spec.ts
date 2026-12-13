@@ -69,7 +69,7 @@ describe('logs', () => {
 			value: [{ message: 'booting' }, { msg: 'a' }, { msg: 'b' }]
 		});
 	});
-	it('pure JSON lines read as a log too: pino’s numeric levels named', () => {
+	it('pure JSON lines read as a log too: pino’s numeric levels as written, named under the reader’s options', () => {
 		const r = parseResponse(
 			'{"level":30,"msg":"up"}\n{"level":50,"msg":"down"}\n'
 		);
@@ -77,10 +77,25 @@ describe('logs', () => {
 			framing: t('wire.valuePerLine'),
 			log: 'json',
 			value: [
-				{ level: 'info', msg: 'up' },
-				{ level: 'error', msg: 'down' }
-			]
+				{ level: 30, msg: 'up' },
+				{ level: 50, msg: 'down' }
+			],
+			comments: {
+				'$[].level': {
+					format: 'chip',
+					values: { 30: 'info', 50: 'error' }
+				}
+			}
 		});
+		// After a banner line, through parseLog: the same options.
+		expect(
+			parseResponse(
+				'booting\n{"level":30,"msg":"up"}\n{"level":60,"msg":"x"}\n'
+			).comments
+		).toMatchObject({ '$[].level': { values: { 60: 'fatal' } } });
+		expect(
+			parseResponse('{"level":"info","msg":"up"}\n{"level":"warn","msg":"x"}\n')
+		).not.toHaveProperty('comments');
 	});
 });
 

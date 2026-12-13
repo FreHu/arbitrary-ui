@@ -3,7 +3,7 @@ import { exampleText } from '../../examples-testing';
 import { parseLog } from './logs';
 
 describe('parseLog', () => {
-	it('JSON lines with a banner line: rows for both, pino levels as names', () => {
+	it('JSON lines with a banner line: rows for both, pino levels as written and named by options', () => {
 		const text =
 			'Starting app v1.2.3...\n'
 			+ '{"level":30,"time":1761552000000,"msg":"listening","port":8080}\n'
@@ -13,27 +13,55 @@ describe('parseLog', () => {
 		expect(log.rows).toEqual([
 			{ message: 'Starting app v1.2.3...' },
 			{
-				level: 'info',
+				level: 30,
 				time: 1761552000000,
 				msg: 'listening',
 				port: 8080
 			},
 			{
-				level: 'error',
+				level: 50,
 				time: 1761552002000,
 				msg: 'db down'
 			}
 		]);
+		expect(log.options).toEqual({
+			'$[].level': {
+				format: 'chip',
+				values: {
+					10: 'trace',
+					20: 'debug',
+					30: 'info',
+					40: 'warn',
+					50: 'error',
+					60: 'fatal'
+				}
+			}
+		});
 		expect(text.slice(log.ranges[2].start, log.ranges[2].end)).toBe(
 			'{"level":50,"time":1761552002000,"msg":"db down"}'
 		);
 	});
 
-	it('a long JSON line parsed again still has its pino level named', () => {
+	it('levels that aren’t all pino’s state no names', () => {
+		expect(
+			parseLog('{"level":30,"msg":"a"}\n{"level":7,"msg":"b"}\n')!.options
+		).toEqual({});
+		expect(
+			parseLog('{"level":"info","msg":"a"}\n{"level":"warn","msg":"b"}\n')!
+				.options
+		).toEqual({});
+		expect(parseLog('level=info msg=a\nlevel=warn msg=b\n')!.options).toEqual(
+			{}
+		);
+	});
+
+	it('a long JSON line parsed again keeps its pino level as written, its name stated', () => {
 		const long = `{"level":30,"msg":"${'x'.repeat(20_000)}"}`;
 		const text = `${long}\n{"level":50,"msg":"db down"}\n`;
 		parseLog(text);
-		expect(parseLog(text)!.rows.map((r) => r.level)).toEqual(['info', 'error']);
+		const again = parseLog(text)!;
+		expect(again.rows.map((r) => r.level)).toEqual([30, 50]);
+		expect(again.options['$[].level']).toBeDefined();
 	});
 
 	it('logfmt: pairs, quoted values, numbers', () => {

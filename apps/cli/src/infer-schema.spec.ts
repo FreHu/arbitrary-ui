@@ -25,6 +25,21 @@ describe('dataSchemaFile', () => {
 		expect(warnings).toEqual([expect.stringMatching(/^\$\[7\]\.status: /)]);
 	});
 
+	it('describes a pino log’s levels as the numbers written, not their names', async () => {
+		const path = join(
+			mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-')),
+			'app.log'
+		);
+		writeFileSync(
+			path,
+			'{"level":30,"msg":"up"}\n{"level":50,"msg":"down"}\n{"level":40,"msg":"slow"}\n'
+		);
+		const { text } = await dataSchemaFile(path, 'none');
+		expect(JSON.parse(text).items.properties.level).toEqual({
+			type: 'integer'
+		});
+	});
+
 	it('puts what each rule rests on in the schema, lists it by data path, or leaves it out', async () => {
 		const dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
 		const path = join(dir, 'o.json');

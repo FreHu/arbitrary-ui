@@ -3,7 +3,8 @@
  * an entry that runs on (a stack trace under its error). Detection looks at the first lines; a
  * line the format doesn't fit still shows, as a message, rather than failing the file.
  *
- * - JSON lines: pino, bunyan, zap, Serilog, Docker, ECS. Numeric pino levels read as names.
+ * - JSON lines: pino, bunyan, zap, Serilog, Docker, ECS. Numeric pino levels stay numbers, shown by
+ *   their names through the options the log states (pinoLevelOptions).
  * - logfmt: `time=… level=info msg="request done" status=200` (Heroku, Go).
  * - Common and Combined Log Format: Apache and Nginx access logs.
  * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`).
@@ -15,6 +16,7 @@ import { readerKindOf } from '../file-names';
 import { setOwn } from '../record';
 import { isPlainObject, NUMBER, twoDigits } from '../guards';
 import { jsonString, parseJsonStringFresh, stringify } from '../json';
+import { EACH, pathPattern, type AuiOptions } from '../aui';
 
 export type LogFormat =
 	'json' | 'logfmt' | 'access' | 'syslog' | 'plain' | 'clock';
@@ -24,6 +26,8 @@ export interface ParsedLog {
 	rows: Record<string, unknown>[];
 	/** Holds where each row's lines sit in the text, for jumping between the two. */
 	ranges: { start: number; end: number }[];
+	/** Holds the options the log states about how its fields show (pinoLevelOptions); empty for none. */
+	options: AuiOptions;
 }
 
 type LineReader = (line: string) => Record<string, unknown> | undefined;
@@ -66,14 +70,12 @@ export function parseLog(text: string): ParsedLog | undefined {
 		rows.push({ message: l.text });
 		ranges.push({ start: l.start, end: l.end });
 	}
-	if (format === 'json') {
-		pinoLevels(rows);
-		clefEvents(rows);
-	}
+	if (format === 'json') clefEvents(rows);
 	return {
 		format,
 		rows,
-		ranges
+		ranges,
+		options: format === 'json' ? pinoLevelOptions(rows) : {}
 	};
 }
 
@@ -277,12 +279,18 @@ const PINO: Record<number, string> = {
 	50: 'error',
 	60: 'fatal'
 };
-export function pinoLevels(rows: Record<string, unknown>[]) {
+/**
+ * States how pino's and bunyan's numeric levels show, when every level is one of theirs: as chips
+ * named as the loggers name them, so 50 reads `error` and takes its tone. The numbers stay as
+ * written, for a schema, a filter or `select` to match. `rows` sit at the top of the document.
+ */
+export function pinoLevelOptions(rows: Record<string, unknown>[]): AuiOptions {
 	const levels = rows.map((r) => r.level).filter((l) => l !== undefined);
 	if (!levels.length || !levels.every((l) => typeof l === 'number' && PINO[l]))
-		return;
-	for (const r of rows)
-		if (typeof r.level === 'number') r.level = PINO[r.level];
+		return {};
+	return {
+		[pathPattern([EACH, 'level'])]: { format: 'chip', values: { ...PINO } }
+	};
 }
 
 /** Names the columns CLEF's own fields read as; the other `@` fields stay as written. */

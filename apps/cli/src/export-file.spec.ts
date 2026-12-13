@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
-import { formulaTrialOf } from '@arbitrary-ui/viewer/report';
+import { formulaTrialOf, reportOf } from '@arbitrary-ui/viewer/report';
 import { exportFile, type ExportOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
 // The command installs the shipped plugins (cli.ts); a workbook needs its file type.
@@ -186,6 +186,28 @@ describe('exportFile', () => {
 		expect(doc.schemaOptions?.['$.workers']?.description).toBe(
 			'How many at once'
 		);
+	});
+
+	it('keeps a pino log’s levels as written, named by the options the log states', async () => {
+		const path = write({
+			'app.log':
+				'{"level":30,"msg":"up"}\n{"level":50,"msg":"down"}\n{"level":30,"msg":"ok"}\n'
+		});
+		const report = async (auiText?: string) => {
+			const { doc } = await exportFile(path, o({ auiText }));
+			return reportOf(doc.value, doc.auiOptions, doc.format, doc.schemaOptions);
+		};
+		const { doc } = await exportFile(path, o());
+		expect((doc.value as { level: unknown }[]).map((r) => r.level)).toEqual([
+			30, 50, 30
+		]);
+		const [grouped] = await report('{ "$": { "groupBy": "level" } }');
+		expect(grouped.groups?.list.map((g) => [g.label, g.items])).toEqual([
+			['info', 2],
+			['error', 1]
+		]);
+		const [errors] = await report('{ "level": { "filter": [50] } }');
+		expect(errors.shown).toBe(1);
 	});
 
 	it('follows the schema’s $refs into files beside it, from where the data’s $schema points', async () => {

@@ -536,9 +536,17 @@ export function formatValue(
 		named !== undefined
 		&& !o.namesAlone
 		&& sharedWording(fieldOptions?.values, named);
+	// A chip named by `values` whose value as written says no good, bad or warn takes good, bad or
+	// warn from its name: a log's `50` named `error` reads bad, as `error` written would. Its hue
+	// otherwise stays the written value's, so the same data colors alike in every UI language.
+	const namedTone =
+		named !== undefined && f.kind === 'chip' && typeof f.tone === 'number'
+			? toneOf(named)
+			: undefined;
 	const tone =
 		(raw !== undefined && fieldOptions?.tones?.[raw])
-		|| fieldOptions?.tones?.[f.text];
+		|| fieldOptions?.tones?.[f.text]
+		|| (typeof namedTone === 'string' ? namedTone : undefined);
 	let text = named ?? f.text;
 	if (apart) text = withValue(text, f.text);
 	// A change says which way it went; a price level never does.

@@ -535,6 +535,20 @@ describe('labels and values in an aui file', () => {
 			formatValue('status', 'X', undefined, EN_UTC, auiOptions.status).text
 		).toBe('X');
 	});
+	it('a named chip takes good, bad or warn from its name, its hue from its value as written', () => {
+		const level = {
+			format: 'chip' as const,
+			values: { 30: 'info', 50: 'error', paid: 'Zaplaceno' }
+		};
+		const tone = (v: unknown) =>
+			formatValue('level', v, undefined, EN_UTC, level).tone;
+		expect(tone(50)).toBe('bad');
+		expect(tone('paid')).toBe('good');
+		// `info` says no good, bad or warn: the hue is the written value's, the same in every language.
+		expect(tone(30)).toBe(
+			formatValue('level', 30, undefined, EN_UTC, { format: 'chip' }).tone
+		);
+	});
 	it('a label is a text for every language, or one per culture; values likewise', () => {
 		const text = `{
 			"amount": { "currency": "EUR", "label": { "en": "Amount", "cs": "Částka" } },

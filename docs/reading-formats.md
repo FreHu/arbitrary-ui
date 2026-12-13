@@ -1,6 +1,6 @@
-# What a file's own format says: YAML comments, CSV, workbook formats, XML
+# What a file's own format says: YAML comments, CSV, workbook formats, log levels, XML
 
-Some formats carry more than their values. A YAML file's comments and a workbook's number formats are read as options, so a file shows the way its author set it up. Your [aui file](aui-file.md) wins over them. An XML file is read into the same kind of document as JSON, by the rules below.
+Some formats carry more than their values. A YAML file's comments, a workbook's number formats and a log's level numbers are read as options, so a file shows the way its author set it up. Your [aui file](aui-file.md) wins over them. An XML file is read into the same kind of document as JSON, by the rules below.
 
 ## Comments in YAML
 
@@ -38,6 +38,14 @@ An Excel workbook's number formats are read as options, so its columns show the 
 - text kept as written, such as codes with leading zeros
 
 The sheet's headings show as written, too. Your aui file wins over these, and so does the schema. They're never written into your aui file. Details: [spreadsheets](../packages/spreadsheets/README.md).
+
+## Levels in a JSON log
+
+pino and bunyan write a line's level as a number: `30` is info, `50` error. When every level in the log is one of theirs (10 trace, 20 debug, 30 info, 40 warn, 50 error, 60 fatal), the log states a `values` option for `level`, shown as a chip:
+
+- **The level shows by its name**, colored as the name is: `error` and `fatal` read bad, `warn` reads warn.
+- **The number stays as written.** A schema, `select` and a filter match it: `{ "level": { "filter": [50] } }` keeps the errors. The filter's list offers the names.
+- **Your aui file wins**, and so does the schema, as for a workbook's formats.
 
 ## XML
 

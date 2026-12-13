@@ -14,8 +14,9 @@ import { isPlainObject } from './guards';
 import {
 	clefEvents,
 	parseLog,
-	pinoLevels,
-	type LogFormat
+	pinoLevelOptions,
+	type LogFormat,
+	type ParsedLog
 } from './formats/logs';
 import { readYaml, yamlComments } from './formats/yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
@@ -47,7 +48,7 @@ export interface Parsed {
 	/**
 	 * Holds the options the text states itself, under the schema's and the reader's: a YAML or XML file's
 	 * comments as descriptions of the keys they sit above (see yamlComments, tomlComments); a CSV's or markdown
-	 * table's headings and decimals as written (tableOptions).
+	 * table's headings and decimals as written (tableOptions); a pino log's level names (pinoLevelOptions).
 	 */
 	comments?: AuiOptions;
 	/** Marks text read as CSV or TSV, split by this. */
@@ -112,7 +113,7 @@ function readText(text: string, options: ReadOptions): Parsed {
 		// Not JSON: the stricter readings below, else the text itself.
 	}
 	const log = parseLog(text);
-	if (log) return { value: log.rows, log: log.format };
+	if (log) return readLog(log);
 	if (looksXml(text))
 		try {
 			return readXml(text);
@@ -218,7 +219,7 @@ function parseAny(
 		// Before the JSON guard: JSON-lines logs open with `{`, and a half-typed document never
 		// has most of its lines whole JSON objects.
 		const log = parseLog(text);
-		if (log) return { value: log.rows, log: log.format };
+		if (log) return readLog(log);
 		if (JSON_START.test(text) || kind === 'json') throw e;
 		if (looksXml(text)) return readXml(text);
 		if (looksDelimited(text)) return readDelimited(text, options);
@@ -272,6 +273,10 @@ function readMarkdown(text: string, options: ReadOptions): Parsed {
 		Object.assign({}, ...auiOptions)
 	);
 }
+
+/** Reads a log as its rows, with the options it states (a pino log's levels' names). */
+const readLog = (log: ParsedLog): Parsed =>
+	withOptions({ value: log.rows, log: log.format }, log.options);
 
 /** Adds to `r` the options its text states, when it states any. */
 const withOptions = (r: Parsed, auiOptions: AuiOptions): Parsed =>
@@ -342,12 +347,15 @@ function parseFramed(text: string): Parsed {
 		const duplicates = found.flatMap((ds, i) =>
 			ds.map((d) => ({ ...d, path: [i, ...d.path] }))
 		);
-		// Objects one per line are what loggers write: read as a JSON-lines log, levels named.
+		// Objects one per line are what loggers write: read as a JSON-lines log, with the options
+		// its levels state.
 		if (!sized && values.every(isPlainObject)) {
-			pinoLevels(values);
 			clefEvents(values);
 			return noting(
-				{ ...done({ value: values }), log: 'json' as const },
+				withOptions(
+					{ ...done({ value: values }), log: 'json' as const },
+					pinoLevelOptions(values)
+				),
 				duplicates
 			);
 		}
