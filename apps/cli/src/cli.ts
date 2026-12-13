@@ -8,7 +8,6 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import '@arbitrary-ui/shipped/install-core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import { formulaTrialOf, reportOf } from '@arbitrary-ui/viewer/report';
-import { withFormulaFlags } from './formula-flags';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
@@ -168,7 +167,8 @@ const readOptions = (v: {
 	'data-only'?: boolean;
 	compute?: string[];
 }) => ({
-	auiText: withFormulaFlags(textArg(v.options, true), v.compute),
+	auiText: textArg(v.options, true),
+	compute: v.compute,
 	schema: schemaArg(v.schema),
 	sidecars: !v['data-only']
 });

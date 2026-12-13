@@ -159,6 +159,27 @@ export function reportOf(
 }
 
 /**
+ * Lists where the document's tables sit, as the page shows them and as an options key names them
+ * (`$.data.orders`): the places a formula can add a column to.
+ */
+export function tablePaths(
+	value: unknown,
+	auiOptions: AuiOptions,
+	schemaOptions?: AuiOptions
+): string[] {
+	return eachTable(
+		value,
+		auiOptions,
+		schemaOptions,
+		[],
+		(v, place, optionsAt, { patternOf }) =>
+			shownTable(v, place.key, place.parent, place.path, optionsAt)
+				? patternOf(place.path)
+				: undefined
+	);
+}
+
+/**
  * Calls `visit` on every place at the top of the document's nesting that may be a table, as the page
  * shows them; a place it returns something for is a table, and its rows aren't walked further.
  */

@@ -364,6 +364,48 @@ describe('exportFile', () => {
 		expect(Object.keys(doc.catalogs ?? {})).toEqual(['cs']);
 	});
 
+	it('adds --compute to the one table, where it sits, or to the one --select picks', async () => {
+		const path = write({
+			'orders.json':
+				'{ "data": { "orders": [{ "price": 10, "qty": 2 }, { "price": 5, "qty": 3 }] } }'
+		});
+		const totalOf = async (more: Partial<ExportOptions>) => {
+			const { doc, warnings } = await exportFile(
+				path,
+				o({
+					compute: ['total=price*qty'],
+					auiText: '{ "total": { "aggregate": "sum" } }',
+					...more
+				})
+			);
+			expect(warnings).toEqual([]);
+			const [table] = reportOf(
+				doc.value,
+				doc.auiOptions,
+				doc.format,
+				doc.schemaOptions,
+				doc.path
+			);
+			return table.totals?.[0]?.value;
+		};
+		expect(await totalOf({})).toBe(35);
+		expect(await totalOf({ select: '$.data.orders' })).toBe(35);
+	});
+
+	it('warns where --compute has several tables to choose from', async () => {
+		const path = write({
+			'shop.json':
+				'{ "orders": [{ "price": 10, "id": 1 }, { "price": 5, "id": 2 }, { "price": 7, "id": 3 }], "refunds": [{ "price": 1, "id": 4 }, { "price": 2, "id": 5 }, { "price": 3, "id": 6 }] }'
+		});
+		const { warnings } = await exportFile(
+			path,
+			o({ compute: ['double=price*2'] })
+		);
+		expect(warnings).toEqual([
+			'--compute: shop.json holds 2 tables ($.orders, $.refunds). Pick one with --select.'
+		]);
+	});
+
 	it('warns of a key in the options for this file that matches no field, with the closest one', async () => {
 		const path = write({
 			'statement.csv': 'Date;Amount\n01.07.2026;-59,21\n02.07.2026;10,00\n',

@@ -101,7 +101,7 @@ Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
   --options <file|-|json>  Options laid over the ones beside the data; - reads stdin
   --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
-  --compute <name=formula>  A column worked out by a formula, on the document's table (or the
+  --compute <name=formula>  A column worked out by a formula, on the data's one table (or the
                          one --select picks); repeat it for more. As the compute option
   --css <file|->         CSS after the data's own
   --theme <name|file>    slate (default), color-blind-safe, paper, nord, raw, terminal, or a .theme.css

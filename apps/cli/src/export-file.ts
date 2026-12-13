@@ -11,8 +11,11 @@ import {
 	readAui,
 	selectQuery,
 	cellReading,
+	pathPattern,
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
+import { tablePaths } from '@arbitrary-ui/viewer/report';
+import { withFormulaFlags } from './formula-flags';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
 import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
@@ -57,6 +60,10 @@ import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 export interface ReadOptions {
 	/** Holds the agent's options, as text: laid over the sidecar options, pattern by pattern. */
 	auiText?: string;
+	/** Lists --compute's `name=formula` flags: columns added to the data's one table, or to the one `select` picks. */
+	compute?: readonly string[];
+	/** Holds a JSONPath query (RFC 9535): the page shows and carries only what it finds. */
+	select?: string;
 	/** Replaces the one beside the data with a JSON Schema of the data; `$ref`s resolve from `dir`. */
 	schema?: { text: string; dir: string };
 	/** Read the aui file, CSS and schema beside the data, and the aui.json in its folder. */
@@ -77,8 +84,6 @@ export interface ExportOptions extends ReadOptions {
 	colorScheme?: 'light' | 'dark';
 	fonts?: Fonts;
 	title?: string;
-	/** Holds a JSONPath query (RFC 9535): the page shows and carries only what it finds. */
-	select?: string;
 	/** Sets the line under the page: unset, the product's name; `false`, none (see ViewerSettings.brand). */
 	brand?: Brand | false;
 }
@@ -212,6 +217,33 @@ export function queryMatches(
 	return r.matches;
 }
 
+/**
+ * Picks the table --compute adds its columns to, as an options key: the part `select` finds when it
+ * finds one, else the data's one table. With several tables and no `select`, warns with their paths
+ * and takes `$`, where a formula adds nothing unless the document is itself the table.
+ */
+function computeTarget(
+	value: unknown,
+	auiOptions: AuiOptions,
+	schemaOptions: AuiOptions | undefined,
+	select: string | undefined,
+	name: string,
+	warnings: string[]
+): string {
+	if (select !== undefined) {
+		const found = queryMatches(value, select, name, '--select');
+		return found.length === 1 ? pathPattern(found[0].path) : '$';
+	}
+	const tables = tablePaths(value, auiOptions, schemaOptions);
+	if (tables.length === 1) return tables[0];
+	warnings.push(
+		tables.length
+			? `--compute: ${name} holds ${tables.length} tables (${tables.join(', ')}). Pick one with --select.`
+			: `--compute: ${name} holds no table to add a column to.`
+	);
+	return '$';
+}
+
 function themeCss(
 	theme: string | undefined,
 	dir: string,
@@ -324,13 +356,27 @@ export async function readDocument(
 		fileOptions
 	});
 	for (const p of fromSidecars.problems) warnings.push(`${p.name}: ${p.error}`);
+	const { schemaOptions } = fromSidecars;
+	const flagText = o.compute?.length
+		? withFormulaFlags(
+				o.auiText,
+				o.compute,
+				computeTarget(
+					parsed.value,
+					fromSidecars.auiOptions,
+					schemaOptions,
+					o.select,
+					name,
+					warnings
+				)
+			)
+		: o.auiText;
 	const auiOptions = overFlagOptions(
 		fromSidecars.auiOptions,
-		o.auiText,
+		flagText,
 		warnings,
 		o.language
 	);
-	const { schemaOptions } = fromSidecars;
 	// Columns the aui files read as versions or as lists change what a CSV's cells read as: read it
 	// again with them.
 	const { versions, lists } = cellReading(auiOptions);
@@ -339,7 +385,7 @@ export async function readDocument(
 	warnings.push(
 		...unmatchedKeyWarnings(parsed.value, auiOptions, [
 			{ from: sidecarNames(name).aui, text: auiText },
-			{ from: '--options', text: o.auiText }
+			{ from: '--options', text: flagText }
 		])
 	);
 	return {

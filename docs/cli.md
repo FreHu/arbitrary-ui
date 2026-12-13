@@ -58,7 +58,7 @@ It reads the files beside the data, by the same names the app uses:
 
 A YAML file's comments describe its values. `--data-only` reads the data file alone, none of the files in this list.
 
-`--compute name=formula` is the `compute` option without writing JSON. It goes on `"$"`, the document's table, or the one `--select` picks, and may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [aui-file.md](aui-file.md#tables).
+`--compute name=formula` is the `compute` option without writing JSON. It goes on the table `--select` picks, else on the data's table wherever it sits (`$.data.orders` in an API response). Where the data holds several tables, it warns with their paths: pick one with `--select`. It may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [aui-file.md](aui-file.md#tables).
 
 ### 3. `--schema`
 
