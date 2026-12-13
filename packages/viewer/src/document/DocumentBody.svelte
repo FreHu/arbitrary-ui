@@ -84,6 +84,8 @@
 		{#key edits?.run}
 			{@render children()}
 		{/key}
+	{:else if read.checking}
+		<!-- A long markdown text is being timed: it shows in a moment, and it isn't empty. -->
 	{:else if empty}
 		{@render empty()}
 	{:else if !read.error}

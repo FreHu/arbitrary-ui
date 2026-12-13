@@ -162,4 +162,22 @@ describe('the document layer', () => {
 			)
 			.toBeVisible();
 	});
+
+	it('never says a long markdown text is empty while it times the text', async () => {
+		// Past markdownCheck's SHORT: timed in a worker before it reads.
+		const text = `# Long notes\n\n${'A paragraph of words.\n\n'.repeat(500)}`;
+		let saidEmpty = false;
+		const watch = new MutationObserver(() => {
+			saidEmpty ||= document.body.textContent.includes(t('app.noDocument'));
+		});
+		watch.observe(document.body, { subtree: true, childList: true });
+		await render(Viewer, {
+			doc: doc(text, { name: 'notes.md', view: 'preview' })
+		});
+		await expect
+			.element(page.getByRole('heading', { name: 'Long notes' }))
+			.toBeVisible();
+		watch.disconnect();
+		expect(saidEmpty).toBe(false);
+	});
 });

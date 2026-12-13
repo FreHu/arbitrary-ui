@@ -54,6 +54,8 @@ export interface DocumentRead {
 	framing?: string;
 	/** Marks `value` as the document the host read from bytes (FromBytes), not from the text. */
 	fromBytes: boolean;
+	/** Marks a long markdown text still being timed (markdownCheck), with no document before it to keep. */
+	checking?: boolean;
 }
 
 /** Holds no document. */
@@ -64,6 +66,12 @@ export const NO_DOCUMENT: DocumentRead = Object.freeze({
 	tabs: false,
 	markdownAsText: false,
 	fromBytes: false
+});
+
+/** Holds no document yet: a long markdown text is being timed before it reads (markdownCheck). */
+const CHECKING: DocumentRead = Object.freeze({
+	...NO_DOCUMENT,
+	checking: true
 });
 
 /**
@@ -191,7 +199,9 @@ export class DocumentReader {
 			return (this.#shown = NO_DOCUMENT);
 		}
 		const verdict = markdownCheck.verdict(text, name, again);
-		if (verdict === 'checking') return this.#shown;
+		if (verdict === 'checking')
+			// A document just opened has no view of its own yet: nothing shows, not "the text is empty".
+			return this.#shown.hasValue ? this.#shown : CHECKING;
 		try {
 			return this.#keep(
 				readShown(text, name, input.options, verdict === 'slow'),
