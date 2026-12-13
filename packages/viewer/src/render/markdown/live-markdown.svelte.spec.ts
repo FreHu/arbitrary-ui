@@ -3,6 +3,7 @@
 import { undo } from '@codemirror/commands';
 import { EditorSelection } from '@codemirror/state';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { emphasize, linkify, liveMarkdown } from './live-markdown';
 
 /** Opens a field on `text`, taken away after the test. */
@@ -100,7 +101,7 @@ describe('Ctrl+B and Ctrl+I', () => {
 		expect(at('[docs](https://x.org)', [0, 21])).toBe('«docs»');
 	});
 
-	it('draws a code block’s fences as its language, which a change writes back', () => {
+	it('draws a code block’s fences as its language, picked from a list narrowed by typing', async () => {
 		const code = '```sql\nSELECT 1\n```\n\nAfter.';
 		const view = open(code);
 		// The cursor in the code: its fences are out of sight.
@@ -110,27 +111,33 @@ describe('Ctrl+B and Ctrl+I', () => {
 				(l) => l.textContent
 			);
 		expect(lines()).toEqual(['SELECT 1', '', 'After.']);
-		const language = view.dom.querySelector<HTMLInputElement>(
-			'input.cm-lp-language'
-		)!;
-		expect(language.value).toBe('sql');
-		language.value = 'py';
-		language.dispatchEvent(new Event('change'));
+		const language = () =>
+			view.dom.querySelector<HTMLInputElement>('input.language')!;
+		const options = () =>
+			[...document.querySelectorAll('[role="option"]')].map((o) =>
+				o.textContent?.trim()
+			);
+		expect(language().value).toBe('sql');
+
+		// A click lists the languages; typing narrows them, those starting so first.
+		await userEvent.click(language());
+		expect(options()).toContain('sql');
+		await userEvent.fill(language(), 'p');
+		expect(options().slice(0, 3)).toEqual(['plain', 'powershell', 'py']);
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+		// Written once, though the row it was in goes as it is written; the keys back in the code.
 		expect(view.state.doc.toString()).toBe(code.replace('```sql', '```py'));
-		// Typed and Enter: written once, though the row it was in goes as it is written.
-		const typed = view.dom.querySelector<HTMLInputElement>(
-			'input.cm-lp-language'
-		)!;
-		typed.focus();
-		typed.value = 'js';
-		typed.dispatchEvent(
-			new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
-		);
-		expect(view.state.doc.toString()).toBe(code.replace('```sql', '```js'));
 		expect(view.hasFocus).toBe(true);
+
+		// Esc puts back the name it had.
+		await userEvent.click(language());
+		await userEvent.fill(language(), 'zzz');
+		await userEvent.keyboard('{Escape}{Escape}');
+		expect(view.state.doc.toString()).toBe(code.replace('```sql', '```py'));
+
 		// On the fence's line, it shows as written, to be typed.
 		view.dispatch({ selection: EditorSelection.cursor(0) });
-		expect(lines()[0]).toBe('```js');
+		expect(lines()[0]).toBe('```py');
 	});
 
 	it('tell bold from italic among three stars', () => {

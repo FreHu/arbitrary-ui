@@ -35,6 +35,9 @@ import {
 	syntaxTokens
 } from '@arbitrary-ui/core/infer/values/syntax';
 import { TWINKLE_LANGUAGES } from '@arbitrary-ui/core/infer/values/twinkle-languages';
+import { mount, unmount } from 'svelte';
+import { inBackground } from '../in-background';
+import CodeLanguagePicker from './CodeLanguage.svelte';
 
 /** Reads markdown as the files do: CommonMark with GFM's tables, strikethrough and tasks. */
 const MARKDOWN = new Language(
@@ -172,22 +175,12 @@ class CodeLanguage extends WidgetType {
 	toDOM(view: EditorView) {
 		const row = document.createElement('div');
 		row.className = 'cm-lp-fence';
-		const input = document.createElement('input');
-		const list = document.createElement('datalist');
-		list.id = `cm-lp-languages-${Math.random().toString(36).slice(2)}`;
-		for (const lang of LANGUAGES) list.append(new Option(lang));
-		input.setAttribute('list', list.id);
-		input.value = this.lang;
-		input.placeholder = this.names.language;
-		input.setAttribute('aria-label', this.names.language);
-		input.spellcheck = false;
-		input.className = 'cm-lp-language';
 		let written = false;
-		const write = () => {
-			// Once: the change replaces this row, and taking a changed input out of the page fires
-			// `change` again, inside that update.
+		const write = (typed: string) => {
+			// Once, and only while it is in the page: the change replaces this row, and taking the
+			// field out of the page blurs it, which writes again, inside that update.
 			if (written || !view.contentDOM.contains(row)) return;
-			const to = input.value.trim().replace(/[\s`]/g, '');
+			const to = typed.replace(/[\s`]/g, '');
 			const line = view.state.doc.lineAt(view.posAtDOM(row));
 			const m = FENCE_LINE.exec(line.text);
 			if (!m || m[3] === to) return;
@@ -199,23 +192,32 @@ class CodeLanguage extends WidgetType {
 				userEvent: 'input.format'
 			});
 		};
-		input.addEventListener('change', write);
-		input.addEventListener('keydown', (e) => {
-			if (e.key !== 'Enter' && e.key !== 'Escape') return;
-			// The key is the language's: back into the code, the field stays open.
-			e.preventDefault();
-			e.stopPropagation();
-			if (e.key === 'Enter') write();
-			else input.value = this.lang;
-			view.focus();
-		});
-		row.append(input, list);
+		pickers.set(
+			row,
+			mount(CodeLanguagePicker, {
+				target: row,
+				props: {
+					lang: this.lang,
+					label: this.names.language,
+					languages: LANGUAGES,
+					onwrite: write,
+					ondone: () => view.focus()
+				}
+			})
+		);
 		return row;
+	}
+	destroy(dom: HTMLElement) {
+		const picker = pickers.get(dom);
+		if (picker) inBackground(unmount(picker));
 	}
 	ignoreEvent() {
 		return true;
 	}
 }
+
+/** Keeps the language picker mounted in each fence's row, to unmount with it. */
+const pickers = new WeakMap<HTMLElement, Record<string, unknown>>();
 
 /**
  * Draws the markdown as it reads: its spans styled, its headings sized, a task's box drawn, a code
@@ -396,37 +398,9 @@ const reads = EditorView.theme({
 	'.cm-line.cm-lp-pre-top': { paddingTop: '0.75rem' },
 	'.cm-line.cm-lp-pre-bottom': { paddingBottom: '0.75rem' },
 	'.cm-lp-task': { margin: '0 0.25em 0 0', verticalAlign: 'middle' },
-	// A code block's language, where its opening fence was: no line of its own, over the code's top
-	// corner as the page's buttons are, as wide as the name, quiet until used.
+	// A code block's language (CodeLanguage.svelte), where its opening fence was: no line of its own.
+	// Its picker lies over the code's top corner.
 	'.cm-lp-fence': { position: 'relative', height: '0' },
-	'.cm-lp-language': {
-		position: 'absolute',
-		top: '0',
-		insetInlineEnd: '0.5rem',
-		zIndex: '1',
-		fieldSizing: 'content',
-		minWidth: '2ch',
-		padding: '0 0.25rem',
-		border: '1px solid transparent',
-		borderRadius: 'var(--radius-sm)',
-		background: 'var(--color-tint)',
-		color: 'var(--color-muted)',
-		fontFamily: 'var(--font-mono)',
-		fontSize: 'var(--text-xs)',
-		lineHeight: 'var(--text-xs--line-height)'
-	},
-	// The list opens as a name is typed, or on Alt+Down: no arrow drawn.
-	'.cm-lp-language::-webkit-calendar-picker-indicator': { display: 'none' },
-	'.cm-lp-language:hover, .cm-lp-language:focus': {
-		borderColor: 'var(--color-line)',
-		background: 'var(--color-canvas)',
-		color: 'var(--color-ink)',
-		outline: 'none'
-	},
-	// A block without a language says where one goes only while the field is pointed at.
-	'.cm-content:not(:hover) .cm-lp-language:placeholder-shown:not(:focus)': {
-		opacity: '0'
-	},
 	'.cm-lp-link': {
 		color: 'var(--color-accent)',
 		textDecoration: 'underline'

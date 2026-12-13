@@ -9,6 +9,7 @@
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconPlus from '~icons/lucide/plus';
 	import { inBackground } from '../in-background';
+	import Listbox from '../Listbox.svelte';
 	import { tooltip } from '../tooltip';
 	import type { FormulaEditing } from './formula-editing.svelte';
 
@@ -31,7 +32,6 @@
 	let text = $state(untrack(() => name));
 	let problem = $state<string>();
 	let input = $state<HTMLInputElement>();
-	let list = $state<HTMLElement>();
 	let open = $state(false);
 	let active = $state(0);
 
@@ -41,18 +41,6 @@
 		untrack(() => (formulas.naming = undefined));
 		input.focus();
 		input.select();
-	});
-
-	// Under the field, in the top layer, so the table's scroll box doesn't cut the list off.
-	$effect(() => {
-		if (!list || !input || !open) return;
-		const r = input.getBoundingClientRect();
-		Object.assign(list.style, {
-			left: `${r.left}px`,
-			top: `${r.bottom + 2}px`,
-			minWidth: `${r.width}px`
-		});
-		if (!list.matches(':popover-open')) list.showPopover();
 	});
 
 	/** Keeps the name typed; says what's wrong instead, and keeps the field, where it can't be. */
@@ -171,29 +159,14 @@
 		</button>
 	</span>
 	{#if open}
-		<!-- The arrows and Enter in the field choose; a pointer picks here, without taking the focus away. -->
-		<ul
-			bind:this={list}
-			id="{id}-list"
-			class="listbox"
-			role="listbox"
-			aria-label={t('formula.columns')}
-			popover="manual"
-			onpointerdown={(e) => e.preventDefault()}
-		>
-			{#each names as c, i (c)}
-				<!-- svelte-ignore a11y_click_events_have_key_events -->
-				<li
-					id="{id}-{i}"
-					role="option"
-					aria-selected={i === active}
-					class:current={c === name}
-					onclick={() => inBackground(pick(c))}
-				>
-					{labelOf(c)}
-				</li>
-			{/each}
-		</ul>
+		<Listbox
+			{id}
+			field={input}
+			label={t('formula.columns')}
+			options={names.map((c) => ({ text: labelOf(c), current: c === name }))}
+			{active}
+			onpick={(i) => inBackground(pick(names[i]))}
+		/>
 	{/if}
 	{#if problem}
 		<span
@@ -253,9 +226,6 @@
 		}
 		.new {
 			flex: none;
-		}
-		li.current {
-			font-weight: 500;
 		}
 		.problem {
 			font-size: var(--text-xs);
