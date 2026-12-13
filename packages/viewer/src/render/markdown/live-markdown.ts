@@ -19,22 +19,22 @@ import {
 	EditorState,
 	Facet,
 	RangeSetBuilder,
+	StateField,
 	type Extension
 } from '@codemirror/state';
 import {
 	Decoration,
 	EditorView,
 	keymap,
-	ViewPlugin,
 	WidgetType,
-	type DecorationSet,
-	type ViewUpdate
+	type DecorationSet
 } from '@codemirror/view';
 import { GFM, parser } from '@lezer/markdown';
 import {
 	MAX_COLORED,
 	syntaxTokens
 } from '@arbitrary-ui/core/infer/values/syntax';
+import { TWINKLE_LANGUAGES } from '@arbitrary-ui/core/infer/values/twinkle-languages';
 
 /** Reads markdown as the files do: CommonMark with GFM's tables, strikethrough and tasks. */
 const MARKDOWN = new Language(
@@ -86,15 +86,11 @@ const lines = {
 	quote: Decoration.line({ class: 'cm-lp-quote' })
 };
 
-/** Holds what a task's box is called to a screen reader, ticked and not, in the reader's language. */
-const taskNames = Facet.define<TaskNames, TaskNames>({
-	combine: (v) => v[0] ?? { done: 'Done', open: 'Not done' }
+/** Holds the field's words in the reader's language (FieldNames). */
+const fieldNames = Facet.define<FieldNames, FieldNames>({
+	combine: (v) =>
+		v[0] ?? { done: 'Done', open: 'Not done', language: 'Language' }
 });
-
-interface TaskNames {
-	done: string;
-	open: string;
-}
 
 /**
  * Draws a task's `[ ]` or `[x]` as the box the page shows: a click ticks it or clears it in the text,
@@ -104,8 +100,8 @@ class TaskBox extends WidgetType {
 	readonly done: boolean;
 	/** Holds where its `[` is. */
 	readonly at: number;
-	readonly names: TaskNames;
-	constructor(done: boolean, at: number, names: TaskNames) {
+	readonly names: FieldNames;
+	constructor(done: boolean, at: number, names: FieldNames) {
 		super();
 		this.done = done;
 		this.at = at;
@@ -142,12 +138,89 @@ class TaskBox extends WidgetType {
 	}
 }
 
+/** Matches a fence's opening line: its indent, its fence, and the language its info string starts with. */
+const FENCE_LINE = /^(\s*)(`{3,}|~{3,})([^\s`]*)/;
+
+/** Lists the languages the page colors, offered for a code block's language (any may be typed). */
+const LANGUAGES = [...TWINKLE_LANGUAGES].sort();
+
+/** Holds a field's words: a task's box ticked and not, a code block's language. */
+export interface FieldNames {
+	done: string;
+	open: string;
+	language: string;
+}
+
 /**
- * Draws the markdown as it reads: its spans styled, its headings sized, a task's box drawn, and
- * outside the lines the selection touches, the marks that say so hidden.
+ * Draws a code block's opening fence as its language, in a field that takes a name typed or picked
+ * from those the page colors: changed, it is written over the fence's language. The backticks stay
+ * in the text, out of sight.
  */
-function decorations(view: EditorView): DecorationSet {
-	const { state } = view;
+class CodeLanguage extends WidgetType {
+	readonly lang: string;
+	readonly names: FieldNames;
+	constructor(lang: string, names: FieldNames) {
+		super();
+		this.lang = lang;
+		this.names = names;
+	}
+	eq(other: CodeLanguage) {
+		return other.lang === this.lang;
+	}
+	toDOM(view: EditorView) {
+		const row = document.createElement('div');
+		row.className = 'cm-lp-fence';
+		const input = document.createElement('input');
+		const list = document.createElement('datalist');
+		list.id = `cm-lp-languages-${Math.random().toString(36).slice(2)}`;
+		for (const lang of LANGUAGES) list.append(new Option(lang));
+		input.setAttribute('list', list.id);
+		input.value = this.lang;
+		input.placeholder = this.names.language;
+		input.setAttribute('aria-label', this.names.language);
+		input.spellcheck = false;
+		input.className = 'cm-lp-language';
+		let written = false;
+		const write = () => {
+			// Once: the change replaces this row, and taking a changed input out of the page fires
+			// `change` again, inside that update.
+			if (written || !view.contentDOM.contains(row)) return;
+			const to = input.value.trim().replace(/[\s`]/g, '');
+			const line = view.state.doc.lineAt(view.posAtDOM(row));
+			const m = FENCE_LINE.exec(line.text);
+			if (!m || m[3] === to) return;
+			const from = line.from + m[1].length + m[2].length;
+			written = true;
+			view.dispatch({
+				changes: { from, to: from + m[3].length, insert: to },
+				annotations: isolateHistory.of('full'),
+				userEvent: 'input.format'
+			});
+		};
+		input.addEventListener('change', write);
+		input.addEventListener('keydown', (e) => {
+			if (e.key !== 'Enter' && e.key !== 'Escape') return;
+			// The key is the language's: back into the code, the field stays open.
+			e.preventDefault();
+			e.stopPropagation();
+			if (e.key === 'Enter') write();
+			else input.value = this.lang;
+			view.focus();
+		});
+		row.append(input, list);
+		return row;
+	}
+	ignoreEvent() {
+		return true;
+	}
+}
+
+/**
+ * Draws the markdown as it reads: its spans styled, its headings sized, a task's box drawn, a code
+ * block's fences as its language, and outside the lines the selection touches, the marks that say
+ * so hidden.
+ */
+function decorations(state: EditorState): DecorationSet {
 	const active = new Set<number>();
 	for (const r of state.selection.ranges) {
 		const first = state.doc.lineAt(r.from).number;
@@ -187,7 +260,39 @@ function decorations(view: EditorView): DecorationSet {
 			if (heading)
 				lineClass(node.from, node.to, lines.heading(Number(heading[1])));
 			else if (node.name === 'FencedCode' || node.name === 'CodeBlock') {
-				lineClass(node.from, node.to, lines.code);
+				const first = state.doc.lineAt(node.from);
+				const last = state.doc.lineAt(node.to);
+				const fences = node.node.getChildren('CodeMark');
+				// Its fences as its language, away from the cursor: out of reach of the arrows, they
+				// show as written only where typing just made them.
+				const opens =
+					node.name === 'FencedCode' && !onActive(first.from, first.to);
+				const closes =
+					opens
+					&& fences.length > 1
+					&& last.number > first.number
+					&& !onActive(last.from, last.to);
+				if (opens)
+					out.push({
+						from: first.from,
+						to: first.to,
+						deco: Decoration.replace({
+							block: true,
+							widget: new CodeLanguage(
+								FENCE_LINE.exec(first.text)?.[3] ?? '',
+								state.facet(fieldNames)
+							)
+						})
+					});
+				if (closes)
+					out.push({
+						from: last.from,
+						to: last.to,
+						deco: Decoration.replace({ block: true })
+					});
+				const from = opens ? first.to + 1 : node.from;
+				const to = closes ? last.from - 1 : node.to;
+				if (to >= from) lineClass(from, to, lines.code);
 				const info = node.node.getChild('CodeInfo');
 				const code = node.node.getChild('CodeText');
 				if (info && code)
@@ -207,7 +312,7 @@ function decorations(view: EditorView): DecorationSet {
 					from: node.from,
 					to: node.to,
 					deco: Decoration.replace({
-						widget: new TaskBox(done, node.from, state.facet(taskNames))
+						widget: new TaskBox(done, node.from, state.facet(fieldNames))
 					})
 				});
 				return undefined;
@@ -243,19 +348,13 @@ function decorations(view: EditorView): DecorationSet {
 	return builder.finish();
 }
 
-const livePreview = ViewPlugin.fromClass(
-	class {
-		decorations: DecorationSet;
-		constructor(view: EditorView) {
-			this.decorations = decorations(view);
-		}
-		update(u: ViewUpdate) {
-			if (u.docChanged || u.selectionSet || u.viewportChanged)
-				this.decorations = decorations(u.view);
-		}
-	},
-	{ decorations: (p) => p.decorations }
-);
+// A state field, not a view plugin: only it may hide whole lines (a code block's fences).
+const livePreview = StateField.define<DecorationSet>({
+	create: (state) => decorations(state),
+	update: (deco, tr) =>
+		tr.docChanged || tr.selection ? decorations(tr.state) : deco,
+	provide: (f) => EditorView.decorations.from(f)
+});
 
 /**
  * Makes the field read as the page does: its font and line height, the markup drawn. A theme, not
@@ -287,6 +386,31 @@ const reads = EditorView.theme({
 		lineHeight: 'var(--text-xs--line-height)'
 	},
 	'.cm-lp-task': { margin: '0 0.25em 0 0', verticalAlign: 'middle' },
+	// A code block's language, where its opening fence was: on the code's tint, quiet until used.
+	'.cm-lp-fence': {
+		display: 'flex',
+		justifyContent: 'flex-end',
+		padding: '0.25rem 0.75rem 0',
+		background: 'var(--color-tint)'
+	},
+	'.cm-lp-language': {
+		width: '8rem',
+		padding: '0 0.25rem',
+		border: '1px solid transparent',
+		borderRadius: 'var(--radius-sm)',
+		background: 'transparent',
+		color: 'var(--color-muted)',
+		font: 'inherit',
+		fontFamily: 'var(--font-mono)',
+		fontSize: 'var(--text-xs)',
+		textAlign: 'end'
+	},
+	'.cm-lp-language:hover, .cm-lp-language:focus': {
+		borderColor: 'var(--color-line)',
+		background: 'var(--color-canvas)',
+		color: 'var(--color-ink)',
+		outline: 'none'
+	},
 	'.cm-lp-link': {
 		color: 'var(--color-accent)',
 		textDecoration: 'underline'
@@ -415,15 +539,13 @@ export interface LiveMarkdownOptions {
 	/** Names the field for a screen reader, and says what its keys do. */
 	label: string;
 	hint: string;
-	/** Names a task's box, ticked and not. */
-	tasks: TaskNames;
+	/** Holds the field's words: a task's box, ticked and not, and a code block's language. */
+	names: FieldNames;
 	/** Hears each change, with where the caret is after it. */
 	onchange: (text: string, caret: number) => void;
 	/** Writes it (Ctrl+Enter), or puts it back (Esc). */
 	onsave: () => void;
 	onclose: () => void;
-	onfocus: () => void;
-	onblur: () => void;
 }
 
 /** Puts a field in `parent` that edits `text` as markdown that reads as it will show. */
@@ -437,7 +559,7 @@ export function liveMarkdown(
 		EditorView.lineWrapping,
 		livePreview,
 		reads,
-		taskNames.of(o.tasks),
+		fieldNames.of(o.names),
 		EditorView.contentAttributes.of({
 			'aria-label': o.label,
 			title: o.hint,
@@ -467,10 +589,6 @@ export function liveMarkdown(
 		EditorView.updateListener.of((u) => {
 			if (u.docChanged || u.selectionSet)
 				o.onchange(u.state.doc.toString(), u.state.selection.main.head);
-		}),
-		EditorView.domEventHandlers({
-			focus: () => o.onfocus(),
-			blur: () => o.onblur()
 		})
 	];
 	const caret = Math.min(o.caret, o.text.length);

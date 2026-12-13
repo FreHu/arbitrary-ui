@@ -14,12 +14,10 @@ function open(text: string) {
 		caret: 0,
 		label: 'Field',
 		hint: '',
-		tasks: { done: 'Done', open: 'Not done' },
+		names: { done: 'Done', open: 'Not done', language: 'Language' },
 		onchange: () => {},
 		onsave: () => {},
-		onclose: () => {},
-		onfocus: () => {},
-		onblur: () => {}
+		onclose: () => {}
 	});
 	onTestFinished(() => {
 		view.destroy();
@@ -100,6 +98,39 @@ describe('Ctrl+B and Ctrl+I', () => {
 		);
 		// A link selected whole goes back to its text.
 		expect(at('[docs](https://x.org)', [0, 21])).toBe('«docs»');
+	});
+
+	it('draws a code block’s fences as its language, which a change writes back', () => {
+		const code = '```sql\nSELECT 1\n```\n\nAfter.';
+		const view = open(code);
+		// The cursor in the code: its fences are out of sight.
+		view.dispatch({ selection: EditorSelection.cursor(8) });
+		const lines = () =>
+			[...view.contentDOM.querySelectorAll('.cm-line')].map(
+				(l) => l.textContent
+			);
+		expect(lines()).toEqual(['SELECT 1', '', 'After.']);
+		const language = view.dom.querySelector<HTMLInputElement>(
+			'input.cm-lp-language'
+		)!;
+		expect(language.value).toBe('sql');
+		language.value = 'py';
+		language.dispatchEvent(new Event('change'));
+		expect(view.state.doc.toString()).toBe(code.replace('```sql', '```py'));
+		// Typed and Enter: written once, though the row it was in goes as it is written.
+		const typed = view.dom.querySelector<HTMLInputElement>(
+			'input.cm-lp-language'
+		)!;
+		typed.focus();
+		typed.value = 'js';
+		typed.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+		);
+		expect(view.state.doc.toString()).toBe(code.replace('```sql', '```js'));
+		expect(view.hasFocus).toBe(true);
+		// On the fence's line, it shows as written, to be typed.
+		view.dispatch({ selection: EditorSelection.cursor(0) });
+		expect(lines()[0]).toBe('```js');
 	});
 
 	it('tell bold from italic among three stars', () => {

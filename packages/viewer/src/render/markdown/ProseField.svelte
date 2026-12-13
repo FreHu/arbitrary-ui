@@ -76,13 +76,15 @@
 	}
 
 	/**
-	 * Writes once the field is left, unless it left the page: the page rendered anew around it
-	 * (prose-editing.ts keeps the draft) takes it away, which blurs it too. `still` says whether the
-	 * keyboard came back to it meanwhile.
+	 * Writes once the keyboard leaves the field, all of it (the text, a code block's language), unless
+	 * the field left the page: the page rendered anew around it (prose-editing.ts keeps the draft)
+	 * takes it away, which blurs it too.
 	 */
-	function left(field: Element, still = () => false) {
+	function left(e: FocusEvent & { currentTarget: HTMLElement }) {
+		const box = e.currentTarget;
 		setTimeout(() => {
-			if (!field.isConnected || still()) return;
+			const root = box.getRootNode() as Document | ShadowRoot;
+			if (!box.isConnected || box.contains(root.activeElement)) return;
 			draft.focused = false;
 			inBackground(done());
 		});
@@ -125,9 +127,10 @@
 			caret: draft.caret,
 			label: t('value.markdownEditField'),
 			hint: t('value.markdownEditHint'),
-			tasks: {
+			names: {
 				done: t('value.markdownTaskDone'),
-				open: t('value.markdownTaskOpen')
+				open: t('value.markdownTaskOpen'),
+				language: t('value.markdownCodeLanguage')
 			},
 			onchange: (to, at) => {
 				text = to;
@@ -135,16 +138,18 @@
 				draft.caret = at;
 			},
 			onsave: () => inBackground(done()),
-			onclose: close,
-			onfocus: () => (draft.focused = true),
-			onblur: () => left(node, () => view.hasFocus)
+			onclose: close
 		});
 		if (focus && draft.focused) view.focus();
 		return () => view.destroy();
 	}
 </script>
 
-<div class="au-prose-field">
+<div
+	class="au-prose-field"
+	onfocusin={() => (draft.focused = true)}
+	onfocusout={left}
+>
 	{#if note}
 		<p
 			class="note"
@@ -165,9 +170,7 @@
 			title={t('value.markdownEditHint')}
 			spellcheck="true"
 			oninput={typed}
-			onfocus={() => (draft.focused = true)}
 			onkeydown={keydown}
-			onblur={(e) => left(e.currentTarget)}
 			{@attach fit}
 			{@attach start}></textarea>
 	{/if}

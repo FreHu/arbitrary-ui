@@ -2605,6 +2605,9 @@ value:
   # Screen-reader name of the front matter's fields while Edit values is on: a click or Enter opens
   # them as written in the file.
   frontMatterEdit: 'Front matter: Enter edits it as written in the file'
+  # Placeholder and screen-reader name of the field over a code block, in that Markdown field, that
+  # holds the code's language (`sql`, `py`): typed, or picked from the languages the page colors.
+  markdownCodeLanguage: 'Language'
   # Said under that field when the text typed would change how the rest of the file reads.
   markdownEditBroke: 'With this text the rest of the file would read differently, as after a code fence left open. Close it, or press Esc.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
