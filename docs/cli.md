@@ -26,7 +26,7 @@ It prints the path of the page it wrote.
 
 ## Installing
 
-Take the tarball from a release ([development.md](development.md#releasing)), or build it. `npm run pack:cli` writes `apps/cli/build/arbitrary-ui-<version>.tgz`; a release names it `arbitrary-ui-cli-<version>.tgz`.
+Install it from npm with `npm install -g arbitrary-ui`, or run it once with `npx arbitrary-ui`. Each release also attaches the package as `arbitrary-ui-cli-<version>.tgz` ([development.md](development.md#releasing)). To build it yourself, `npm run pack:cli` writes `apps/cli/build/arbitrary-ui-<version>.tgz`.
 
 The package holds `cli.mjs` with its license, notices and SBOM, and a README. It needs Node 22 or later and has no dependencies.
 
