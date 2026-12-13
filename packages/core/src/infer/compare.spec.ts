@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRules, sameUnder } from './compare';
+import { compareRules, sameUnder, unmatchedRules } from './compare';
 import { diffRows } from './diff';
 import { parseAui, toleranceFromText, type AuiOptions } from './aui';
 import { pivotShape } from './shape';
@@ -315,5 +315,38 @@ describe('every kind of comparison follows the rules', () => {
 			requestId: { compare: false },
 			$: { view: 'pivot' }
 		});
+	});
+});
+
+describe('unmatchedRules', () => {
+	const first = { requestId: 'a', lines: [{ sku: 'A', price: 10 }] };
+	const second = { requestId: 'b', lines: [{ sku: 'A', price: 10.001 }] };
+
+	it('names a path written from a file’s top, and the path from the comparison that matches', () => {
+		const o = auiOptions({
+			$: { compare: { trim: true } },
+			requestId: { compare: false },
+			'$.requestId': { compare: false },
+			'$.lines[*].price': { compare: { tolerance: 0.01 } },
+			'$.*.lines': { compare: { by: 'sku' } },
+			'$.*.nowhere': { compare: false },
+			'$.total': { label: 'Total' }
+		});
+		expect(unmatchedRules(o, [], [first, second], 1)).toEqual([
+			{ key: '$.requestId', hint: '$.*.requestId' },
+			{ key: '$.lines[*].price', hint: '$.*.lines[*].price' },
+			{ key: '$.*.nowhere' }
+		]);
+	});
+
+	it('reads a diff’s rows two levels below it, and its own path as the comparison', () => {
+		const o = auiOptions({
+			'$.rows': { view: 'diff', compare: { trim: true } },
+			'$.rows.*[].price': { compare: { tolerance: 0.01 } },
+			'$.price': { compare: { tolerance: 0.01 } }
+		});
+		expect(unmatchedRules(o, ['rows'], first.lines, 2)).toEqual([
+			{ key: '$.price', hint: '$.rows.*[].price' }
+		]);
 	});
 });

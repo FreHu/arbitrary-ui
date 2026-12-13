@@ -3,7 +3,13 @@
 // shows as differing: under the comparison's rules (compare.ts), lists of objects matched by their
 // id as a pivot lines them up, a diff's rows by its key.
 import { t } from '../i18n/language.svelte';
-import { compareRules, sameUnder, type CompareRules } from './compare';
+import {
+	compareRules,
+	sameUnder,
+	unmatchedRules,
+	type CompareRules,
+	type UnmatchedRule
+} from './compare';
 import {
 	diffRows,
 	rowLists,
@@ -303,6 +309,8 @@ export interface Compared {
 	columns?: TableDiff['columns'];
 	/** Lists the changes that happened as expected: not differences, listed apart with their reasons. */
 	expected?: SeenExpected[];
+	/** Lists the paths with a `compare` that match nothing compared, so leave nothing out (unmatchedRules). */
+	unmatched?: UnmatchedRule[];
 }
 
 /** Holds a change that happened as an expected change says: where, from what to what, and why. */
@@ -349,7 +357,8 @@ export function comparisonOf(
 			after,
 			changes: rowChanges(a, diff, rules),
 			columns: diff.columns,
-			expected: expectedSeen(diff, root.expected)
+			expected: expectedSeen(diff, root.expected),
+			unmatched: unmatchedRules(auiOptions, [], [...a, ...b], 2)
 		};
 	}
 	if (!isPlainObject(value)) return undefined;
@@ -361,7 +370,8 @@ export function comparisonOf(
 	return {
 		before,
 		after,
-		...splitExpected(valueChanges(a, b, rules), root?.expected)
+		...splitExpected(valueChanges(a, b, rules), root?.expected),
+		unmatched: unmatchedRules(auiOptions, [], [a, b], 1)
 	};
 }
 

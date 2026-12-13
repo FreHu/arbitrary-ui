@@ -104,6 +104,10 @@ export async function diffFiles(
 		throw new Error(
 			'diff compares two objects, or two lists of rows; these files are neither.'
 		);
+	for (const { key, hint } of compared.unmatched ?? [])
+		warnings.push(
+			`"${key}": its compare rule matches nothing in the files compared, so it leaves nothing out.${hint ? ` A path starts at the comparison: "${hint}".` : ''}`
+		);
 	const text =
 		o.format === 'patch'
 			? `${stringify(jsonPatch(compared.changes), 2)}\n`

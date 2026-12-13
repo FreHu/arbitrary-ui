@@ -207,7 +207,9 @@ export function rootPattern(
 
 /**
  * Lays an aui file written for each of several documents over the comparison they make, each under its
- * key: a field name matches at any depth and stays, `"$"` and paths go under every key.
+ * key: a field name matches at any depth and stays, `"$"` and paths go under every key. A `compare`
+ * on `"$"` or a path goes under every compared side at once (`$.total` → `$[].total`), as a
+ * comparison's rules match its sides (compareRules), never one side by its key.
  */
 export function underEach(file: AuiFile, keys: readonly string[]): AuiFile {
 	const out: AuiFile = {};
@@ -216,9 +218,14 @@ export function underEach(file: AuiFile, keys: readonly string[]): AuiFile {
 			setOwn(out, pattern, options);
 			continue;
 		}
+		const { compare, ...rest } = options;
+		if (compare !== undefined)
+			for (const p of rootPattern(pattern, [EACH], () => null))
+				setOwn(out, p, { compare });
+		if (Object.keys(rest).length === 0) continue;
 		for (const key of keys)
 			for (const p of rootPattern(pattern, [key], () => null))
-				setOwn(out, p, options);
+				setOwn(out, p, rest);
 	}
 	return out;
 }
@@ -257,7 +264,8 @@ function compile(auiOptions: AuiOptions) {
 	return c;
 }
 
-function matches(segments: string[], path: Path): boolean {
+/** Decides whether a path pattern's segments (parsePattern) match `path`: `*` any key or item. */
+export function matches(segments: string[], path: Path): boolean {
 	if (segments.length !== path.length) return false;
 	return segments.every((s, i) => {
 		const p = path[i];

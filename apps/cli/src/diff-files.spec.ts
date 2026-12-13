@@ -107,6 +107,24 @@ describe('diffFiles', () => {
 		expect(some.length).toBe(all.length - 2);
 	});
 
+	it('warns of a compare rule whose path matches nothing, with the path from the comparison', async () => {
+		const paths = write({
+			'r1.json': '{"requestId": "a", "total": 1}',
+			'r2.json': '{"requestId": "b", "total": 1}',
+			'r.aui.json':
+				'{"$.requestId": {"compare": false}, "$.*.gone": {"compare": false}}'
+		});
+		const { text, warnings } = await diffFiles(paths, {
+			...o,
+			format: 'patch'
+		});
+		expect(patchPaths(text)).toEqual(['/requestId']);
+		expect(warnings).toEqual([
+			'"$.requestId": its compare rule matches nothing in the files compared, so it leaves nothing out. A path starts at the comparison: "$.*.requestId".',
+			'"$.*.gone": its compare rule matches nothing in the files compared, so it leaves nothing out.'
+		]);
+	});
+
 	it('two markdown files: their difference line by line, as git diff writes it, in the order given', async () => {
 		// The first given sorts last by name.
 		const paths = write({

@@ -709,6 +709,23 @@ describe('underEach', () => {
 			'$.b.orders[].id': { hidden: true }
 		});
 	});
+
+	it('lays a `compare` on "$" or a path under every side at once, its other options under each key', () => {
+		expect(
+			underEach(
+				{
+					$: { compare: { trim: true } },
+					'$.requestId': { compare: false, label: 'Request' }
+				},
+				['a', 'b']
+			)
+		).toEqual({
+			'$[]': { compare: { trim: true } },
+			'$[].requestId': { compare: false },
+			'$.a.requestId': { label: 'Request' },
+			'$.b.requestId': { label: 'Request' }
+		});
+	});
 });
 
 describe('auiFor', () => {

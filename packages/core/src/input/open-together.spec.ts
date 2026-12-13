@@ -179,6 +179,20 @@ describe('openTogether', () => {
 		expect(t.problems).toEqual([]);
 	});
 
+	it('applies a `compare` on a path of a folder’s aui.json to every file compared', () => {
+		const folder = json({
+			'$.requestId': { compare: false, label: 'Request' }
+		});
+		const t = openTogether(pair, {
+			folders: [{ path: 'aui.json', text: folder }]
+		});
+		const options = t.optionsIn('en');
+		expect(options['$[].requestId']).toEqual({ compare: false });
+		expect(options['$.first.requestId']).toEqual({ label: 'Request' });
+		const opened = openTogether([...pair, { name: 'aui.json', text: folder }]);
+		expect(opened.rules).toEqual({ names: ['aui.json'], count: 1 });
+	});
+
 	it('applies the entries of a folder’s aui.json opened with one data file that match it', () => {
 		const t = openTogether([
 			{ name: 'statement-2026-12.csv', text: 'amount\n3\n' },

@@ -5,6 +5,9 @@
 import { isNumeric, isPlainObject } from './guards';
 import {
 	EACH,
+	matches,
+	parsePattern,
+	pathPattern,
 	resolveOptions,
 	toleranceBetween,
 	type CompareOption,
@@ -68,6 +71,61 @@ export function compareRules(
 		return r;
 	};
 	return rule;
+}
+
+/** Names a path that sets a `compare` and matches nothing compared, and the path meant, when it matches. */
+export interface UnmatchedRule {
+	key: string;
+	/** Holds `key` started at the comparison (`$.lines` → `$.*.lines`), when that matches. */
+	hint?: string;
+}
+
+/**
+ * Lists the paths among the options that set a `compare` and match no place in the comparison at `at`
+ * (compareRules), whose sides, `sides` levels below it, hold `values`: for a diff, every row of both
+ * lists. Such a rule leaves nothing out, so a path written from a compared file's top (`$.lines`
+ * instead of `$.*.lines`) would otherwise pass unseen. The comparison's own path (`"$"`) and field
+ * names are left alone.
+ */
+export function unmatchedRules(
+	auiOptions: AuiOptions,
+	at: Path,
+	values: readonly unknown[],
+	sides: 1 | 2
+): UnmatchedRule[] {
+	const keys = Object.keys(auiOptions).filter(
+		(k) =>
+			auiOptions[k].compare !== undefined
+			&& parsePattern(k) !== undefined
+			&& !matches(parsePattern(k)!, at)
+	);
+	if (!keys.length) return [];
+	const side = `${pathPattern(at)}.*${sides === 2 ? '[]' : ''}`;
+	const hintOf = (k: string) => {
+		const s = k.trim();
+		if (s.startsWith('$')) return side + s.slice(1);
+		if (s.startsWith('[')) return side + s;
+		return `${side}.${s}`;
+	};
+	const open = new Map<string, string[]>();
+	for (const k of keys)
+		for (const p of [k, hintOf(k)]) open.set(p, parsePattern(p)!);
+	const walk = (v: unknown, path: Path) => {
+		for (const [p, segments] of open)
+			if (matches(segments, path)) open.delete(p);
+		if (!open.size) return;
+		if (Array.isArray(v)) v.forEach((x, i) => walk(x, [...path, i]));
+		else if (isPlainObject(v))
+			for (const [k, x] of Object.entries(v)) walk(x, [...path, k]);
+	};
+	const base = [...at, ...Array<string>(sides).fill(EACH)];
+	for (const v of values) walk(v, base);
+	return keys
+		.filter((k) => open.has(k))
+		.map((key) => ({
+			key,
+			...(!open.has(hintOf(key)) && { hint: hintOf(key) })
+		}));
 }
 
 function layer(
