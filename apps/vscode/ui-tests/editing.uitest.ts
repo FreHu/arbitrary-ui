@@ -89,7 +89,10 @@ describe('editing the data and its options', () => {
 			const field = view.getByRole('textbox', {
 				name: 'Markdown of this part'
 			});
-			assert.equal(await field.inputValue(), 'Count every shelf **today**.');
+			assert.equal(
+				(await field.innerText()).trimEnd(),
+				'Count every shelf **today**.'
+			);
 
 			await step('Ctrl+Enter writes it into the file, saved');
 			await field.fill('Count every shelf **before noon**.');
@@ -122,7 +125,10 @@ describe('editing the data and its options', () => {
 			const field = view.getByRole('textbox', {
 				name: 'Markdown of this part'
 			});
-			assert.equal(await field.inputValue(), '- [ ] Shelf 1\n- [ ] Shelf 2');
+			assert.equal(
+				(await field.innerText()).trimEnd(),
+				'- [ ] Shelf 1\n- [ ] Shelf 2'
+			);
 
 			await step(
 				'add an item: the tab shows unsaved changes, the file on disk is as it was'

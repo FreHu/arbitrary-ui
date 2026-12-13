@@ -1,6 +1,7 @@
 // A host that writes the document's text lets the reader edit a table's cell in place: the field
 // holds the value as written in the file, and the host gets the one range to replace.
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { EditorView } from '@codemirror/view';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import '../render/layout.css';
@@ -465,6 +466,20 @@ describe('editing a markdown file’s text', () => {
 		'# Stock\n\nWhat is **left** in zone A.\n\n| Sku | Price |\n| --- | --- |\n| A-1 | 10 |\n\n- one\n- two\n';
 	const proseField = () =>
 		page.getByRole('textbox', { name: t('value.markdownEditField') });
+	/** Finds the open field's editor (live-markdown.ts). */
+	const view = () => {
+		const el = document.querySelector<HTMLElement>(
+			'.au-prose-field .cm-editor'
+		);
+		return el ? EditorView.findFromDOM(el) : null;
+	};
+	const fieldText = () => view()?.state.doc.toString();
+	/** Replaces what the open field holds, as typing over all of it would. */
+	const fillField = async (text: string) => {
+		await expect.poll(view).toBeTruthy();
+		const v = view()!;
+		v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: text } });
+	};
 	const part = (text: string) =>
 		[...document.querySelectorAll<HTMLElement>('.au-prose-editable')].find(
 			(el) => el.textContent?.includes(text)
@@ -474,10 +489,8 @@ describe('editing a markdown file’s text', () => {
 		const { changes, host } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();
 		part('zone A')!.click();
-		await expect
-			.element(proseField())
-			.toHaveValue('What is **left** in zone A.');
-		await userEvent.fill(proseField(), 'What is *still* left in zone A.');
+		await expect.poll(fieldText).toBe('What is **left** in zone A.');
+		await fillField('What is *still* left in zone A.');
 		(proseField().element() as HTMLElement).blur();
 		await expect
 			.poll(() => host.text)
@@ -494,8 +507,8 @@ describe('editing a markdown file’s text', () => {
 		const { host } = editing(MD, 'stock.md');
 		await expect.poll(() => part('Stock')).toBeTruthy();
 		part('Stock')!.click();
-		await expect.element(proseField()).toHaveValue('# Stock');
-		await userEvent.fill(proseField(), '## Stock');
+		await expect.poll(fieldText).toBe('# Stock');
+		await fillField('## Stock');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect.poll(() => host.text).toBe(MD.replace('# Stock', '## Stock'));
 		await expect
@@ -507,10 +520,11 @@ describe('editing a markdown file’s text', () => {
 			(li) => li.textContent === 'two'
 		)!;
 		await userEvent.click(two);
-		await expect.element(proseField()).toHaveValue('- one\n- two');
-		const field = proseField().element() as HTMLTextAreaElement;
-		expect(field.selectionStart).toBeGreaterThanOrEqual('- one\n- '.length);
-		await userEvent.fill(proseField(), '- one\n- two\n- three');
+		await expect.poll(fieldText).toBe('- one\n- two');
+		expect(view()?.state.selection.main.head).toBeGreaterThanOrEqual(
+			'- one\n- '.length
+		);
+		await fillField('- one\n- two\n- three');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
 			.poll(() => host.text)
@@ -521,11 +535,39 @@ describe('editing a markdown file’s text', () => {
 		expect(cell(0, 'Price')).toBeTruthy();
 	});
 
+	it('draws the markdown as it reads, its marks shown only on the line the cursor is on', async () => {
+		const { host } = editing(
+			'- **one** and [a link](https://example.com)\n- two\n',
+			'list.md'
+		);
+		await expect.poll(() => part('two')).toBeTruthy();
+		part('two')!.click();
+		await expect.poll(view).toBeTruthy();
+		const line = (n: number) =>
+			document.querySelectorAll('.au-prose-field .cm-line')[n]?.textContent;
+		// Typed for real: the cursor goes to the end, on the second line.
+		view()!.focus();
+		await userEvent.keyboard('{Control>}{End}{/Control} and three');
+		await expect.poll(() => line(0)).toBe('- one and a link');
+		expect(
+			document.querySelector('.au-prose-field .cm-lp-strong')?.textContent
+		).toBe('one');
+		expect(line(1)).toBe('- two and three');
+		await userEvent.keyboard('{Control>}{Home}{/Control}');
+		await expect
+			.poll(() => line(0))
+			.toBe('- **one** and [a link](https://example.com)');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect
+			.poll(() => host.text)
+			.toBe('- **one** and [a link](https://example.com)\n- two and three\n');
+	});
+
 	it('puts the element back on Esc, and writes nothing', async () => {
 		const { changes } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();
 		part('zone A')!.click();
-		await userEvent.fill(proseField(), 'Gone.');
+		await fillField('Gone.');
 		await userEvent.keyboard('{Escape}');
 		await expect.element(proseField()).not.toBeInTheDocument();
 		expect(part('zone A')?.hidden).toBe(false);
@@ -536,7 +578,7 @@ describe('editing a markdown file’s text', () => {
 		const { changes } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();
 		part('zone A')!.click();
-		await userEvent.fill(proseField(), '```\nopen');
+		await fillField('```\nopen');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
 			.element(page.getByText(t('value.markdownEditBroke')))
@@ -554,12 +596,12 @@ describe('editing a markdown file’s text', () => {
 		};
 		await expect.poll(() => part('zone A')).toBeTruthy();
 		part('zone A')!.click();
-		await userEvent.fill(proseField(), 'Half typed');
+		await fillField('Half typed');
 
 		// Another part changed: the field opens again with the text, nothing to say.
 		await outside(MD.replace('# Stock', '# Stock today'));
 		await expect.poll(() => part('Stock today')).toBeTruthy();
-		await expect.element(proseField()).toHaveValue('Half typed');
+		await expect.poll(fieldText).toBe('Half typed');
 		expect(
 			document.body.textContent?.includes(t('value.markdownEditChanged'))
 		).toBe(false);
@@ -573,7 +615,7 @@ describe('editing a markdown file’s text', () => {
 		await expect
 			.element(page.getByText(t('value.markdownEditChanged')))
 			.toBeVisible();
-		await expect.element(proseField()).toHaveValue('Half typed');
+		await expect.poll(fieldText).toBe('Half typed');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
 			.poll(() => host.text)
@@ -586,15 +628,13 @@ describe('editing a markdown file’s text', () => {
 		const box = () => document.querySelector<HTMLElement>('.front');
 		await expect.poll(() => box()).toBeTruthy();
 		box()!.click();
-		await expect
-			.element(proseField())
-			.toHaveValue('title: Stock\nstatus: open');
-		await userEvent.fill(proseField(), 'title: Stock\nstatus: [done');
+		await expect.poll(fieldText).toBe('title: Stock\nstatus: open');
+		await fillField('title: Stock\nstatus: [done');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
 			.element(page.getByText(t('value.frontMatterEditBroke')))
 			.toBeVisible();
-		await userEvent.fill(proseField(), 'title: Stock\nstatus: done');
+		await fillField('title: Stock\nstatus: done');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
 			.poll(() => host.text)
@@ -606,7 +646,7 @@ describe('editing a markdown file’s text', () => {
 		const { host } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();
 		part('zone A')!.click();
-		await userEvent.fill(proseField(), 'Nothing left.');
+		await fillField('Nothing left.');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
 			.poll(() => host.text)

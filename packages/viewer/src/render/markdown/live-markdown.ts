@@ -1,0 +1,262 @@
+// Edits a block of markdown as it reads: the text is the markdown, and its markup is drawn over it.
+// Away from the cursor, `**` and `#` and a link's address hide and what they mark shows bold, as a
+// heading, as a link; on the lines the cursor is on, they show to be changed. The text stays the
+// one written, character for character: what is saved is what is typed. Loaded only when a block
+// opens (ProseField), as CodeMirror is no small part of a page.
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import {
+	defineLanguageFacet,
+	Language,
+	syntaxTree
+} from '@codemirror/language';
+import {
+	EditorSelection,
+	EditorState,
+	RangeSetBuilder,
+	type Extension
+} from '@codemirror/state';
+import {
+	Decoration,
+	EditorView,
+	keymap,
+	ViewPlugin,
+	type DecorationSet,
+	type ViewUpdate
+} from '@codemirror/view';
+import { GFM, parser } from '@lezer/markdown';
+
+/** Reads markdown as the files do: CommonMark with GFM's tables, strikethrough and tasks. */
+const MARKDOWN = new Language(
+	defineLanguageFacet(),
+	parser.configure(GFM),
+	[],
+	'markdown'
+);
+
+/** Lists the marks that hide away from the cursor, what they mark showing as it reads instead. */
+const HIDDEN = new Set([
+	'EmphasisMark',
+	'StrikethroughMark',
+	'HeaderMark',
+	'LinkMark',
+	'URL',
+	'LinkTitle'
+]);
+
+/** Gives each kind of span the class that draws it as it reads. */
+const SPANS: Record<string, string> = {
+	Emphasis: 'cm-lp-em',
+	StrongEmphasis: 'cm-lp-strong',
+	Strikethrough: 'cm-lp-strike',
+	InlineCode: 'cm-lp-code',
+	Link: 'cm-lp-link',
+	Image: 'cm-lp-link'
+};
+
+const hide = Decoration.replace({});
+const marks = Object.fromEntries(
+	Object.entries(SPANS).map(([k, c]) => [k, Decoration.mark({ class: c })])
+);
+const lines = {
+	heading: (level: number) =>
+		Decoration.line({ class: `cm-lp-h cm-lp-h${level}` }),
+	code: Decoration.line({ class: 'cm-lp-pre' }),
+	quote: Decoration.line({ class: 'cm-lp-quote' })
+};
+
+/**
+ * Draws the markdown as it reads: its spans styled, its headings sized, and outside the lines the
+ * selection touches, the marks that say so hidden.
+ */
+function decorations(view: EditorView): DecorationSet {
+	const { state } = view;
+	const active = new Set<number>();
+	for (const r of state.selection.ranges) {
+		const first = state.doc.lineAt(r.from).number;
+		const last = state.doc.lineAt(r.to).number;
+		for (let n = first; n <= last; n++) active.add(n);
+	}
+	const onActive = (from: number, to: number) => {
+		const a = state.doc.lineAt(from).number;
+		const b = state.doc.lineAt(to).number;
+		for (let n = a; n <= b; n++) if (active.has(n)) return true;
+		return false;
+	};
+	// Collected first, then sorted: a builder takes ranges in order only.
+	const out: { from: number; to: number; deco: Decoration }[] = [];
+	const lineClass = (from: number, to: number, deco: Decoration) => {
+		for (let pos = from; pos <= to; pos = state.doc.lineAt(pos).to + 1) {
+			const line = state.doc.lineAt(pos);
+			out.push({ from: line.from, to: line.from, deco });
+		}
+	};
+	syntaxTree(state).iterate({
+		enter: (node) => {
+			const heading = /^(?:ATX|Setext)Heading(\d)$/.exec(node.name);
+			if (heading)
+				lineClass(node.from, node.to, lines.heading(Number(heading[1])));
+			else if (node.name === 'FencedCode' || node.name === 'CodeBlock') {
+				lineClass(node.from, node.to, lines.code);
+				// Code shows as written: nothing inside it is markup.
+				return false;
+			} else if (node.name === 'Blockquote')
+				lineClass(node.from, node.to, lines.quote);
+			const mark = marks[node.name];
+			if (mark && node.to > node.from)
+				out.push({ from: node.from, to: node.to, deco: mark });
+			if (!HIDDEN.has(node.name) || onActive(node.from, node.to)) return;
+			// A heading's `#` takes the space after it along.
+			const to =
+				node.name === 'HeaderMark'
+				&& state.doc.sliceString(node.to, node.to + 1) === ' '
+					? node.to + 1
+					: node.to;
+			if (to > node.from) out.push({ from: node.from, to, deco: hide });
+			return undefined;
+		}
+	});
+	out.sort(
+		(a, b) =>
+			a.from - b.from || a.deco.startSide - b.deco.startSide || a.to - b.to
+	);
+	const builder = new RangeSetBuilder<Decoration>();
+	let hiddenTo = -1;
+	for (const d of out) {
+		// Hidden ranges may not overlap: a link's address inside a hidden link mark.
+		if (d.deco === hide) {
+			if (d.from < hiddenTo) continue;
+			hiddenTo = d.to;
+		}
+		builder.add(d.from, d.to, d.deco);
+	}
+	return builder.finish();
+}
+
+const livePreview = ViewPlugin.fromClass(
+	class {
+		decorations: DecorationSet;
+		constructor(view: EditorView) {
+			this.decorations = decorations(view);
+		}
+		update(u: ViewUpdate) {
+			if (u.docChanged || u.selectionSet || u.viewportChanged)
+				this.decorations = decorations(u.view);
+		}
+	},
+	{ decorations: (p) => p.decorations }
+);
+
+/**
+ * Makes the field read as the page does: its font and line height, the markup drawn. A theme, not
+ * the viewer's CSS: CodeMirror's own styles sit outside the cascade layers, and would win over them.
+ */
+const reads = EditorView.theme({
+	'&': {
+		border: '1px solid var(--color-accent-line)',
+		borderRadius: 'var(--radius-sm)',
+		background: 'var(--color-canvas)',
+		color: 'var(--color-ink)'
+	},
+	'&.cm-focused': {
+		outline: '2px solid var(--color-accent)',
+		outlineOffset: '1px'
+	},
+	'.cm-scroller': { fontFamily: 'inherit', lineHeight: 'inherit' },
+	'.cm-content': { padding: '0.375rem 0', caretColor: 'var(--color-ink)' },
+	'.cm-line': { padding: '0 0.5rem' },
+	'.cm-lp-h': { fontWeight: '600', lineHeight: '1.25' },
+	'.cm-lp-h1': { fontSize: '1.6em' },
+	'.cm-lp-h2': { fontSize: '1.3em' },
+	'.cm-lp-h3': { fontSize: '1.1em' },
+	'.cm-lp-strong': { fontWeight: '600' },
+	'.cm-lp-em': { fontStyle: 'italic' },
+	'.cm-lp-strike': { textDecoration: 'line-through' },
+	'.cm-lp-code, .cm-lp-pre': {
+		fontFamily: 'var(--font-mono)',
+		fontSize: '0.9em',
+		background: 'var(--color-tint)'
+	},
+	'.cm-lp-code': { borderRadius: 'var(--radius-sm)' },
+	'.cm-lp-link': {
+		color: 'var(--color-accent)',
+		textDecoration: 'underline'
+	},
+	'.cm-lp-quote': {
+		borderInlineStart: '3px solid var(--color-line)',
+		color: 'var(--color-ink-soft)'
+	}
+});
+
+export interface LiveMarkdownOptions {
+	text: string;
+	caret: number;
+	/** Names the field for a screen reader, and says what its keys do. */
+	label: string;
+	hint: string;
+	/** Hears each change, with where the caret is after it. */
+	onchange: (text: string, caret: number) => void;
+	/** Writes it (Ctrl+Enter), or puts it back (Esc). */
+	onsave: () => void;
+	onclose: () => void;
+	onfocus: () => void;
+	onblur: () => void;
+}
+
+/** Puts a field in `parent` that edits `text` as markdown that reads as it will show. */
+export function liveMarkdown(
+	parent: HTMLElement,
+	o: LiveMarkdownOptions
+): EditorView {
+	const extensions: Extension[] = [
+		MARKDOWN,
+		history(),
+		EditorView.lineWrapping,
+		livePreview,
+		reads,
+		EditorView.contentAttributes.of({
+			'aria-label': o.label,
+			title: o.hint,
+			spellcheck: 'true'
+		}),
+		keymap.of([
+			{
+				key: 'Mod-Enter',
+				run: () => {
+					o.onsave();
+					return true;
+				}
+			},
+			{
+				key: 'Escape',
+				run: () => {
+					o.onclose();
+					return true;
+				}
+			},
+			...historyKeymap,
+			...defaultKeymap
+		]),
+		EditorView.updateListener.of((u) => {
+			if (u.docChanged || u.selectionSet)
+				o.onchange(u.state.doc.toString(), u.state.selection.main.head);
+		}),
+		EditorView.domEventHandlers({
+			focus: () => o.onfocus(),
+			blur: () => o.onblur(),
+			// Esc is the field's: the page around it (a table maximized) mustn't take it too.
+			keydown: (e) => {
+				if (e.key === 'Escape') e.stopPropagation();
+				return false;
+			}
+		})
+	];
+	const caret = Math.min(o.caret, o.text.length);
+	return new EditorView({
+		parent,
+		state: EditorState.create({
+			doc: o.text,
+			selection: EditorSelection.cursor(caret),
+			extensions
+		})
+	});
+}

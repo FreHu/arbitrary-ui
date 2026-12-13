@@ -1,14 +1,28 @@
+<script
+	lang="ts"
+	module
+>
+	/** Holds the field that draws markdown as it reads (live-markdown.ts) once its code has loaded. */
+	let live: typeof import('./live-markdown') | undefined;
+	let loading: Promise<unknown> | undefined;
+	const loadLive = () =>
+		(loading ??= import('./live-markdown').then((m) => (live = m)));
+</script>
+
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { EditorView } from '@codemirror/view';
 	import { inBackground } from '../in-background';
 	import type { Draft } from './prose-editing';
 
 	/**
 	 * Edits one element of a markdown file's text (a paragraph, a heading, a list) as its markdown, in
-	 * its place on the page: opened by a click on it while Edit values is on (prose-editing.ts). Leaving
-	 * the field or Ctrl+Enter writes the change; Esc puts the element back as it was. A change the file
-	 * refuses keeps the field open, saying why. What is typed is kept in `draft`, for the field to open
-	 * again with it when the page is rendered anew around it (the file changed elsewhere).
+	 * its place on the page: opened by a click on it while Edit values is on (prose-editing.ts). The
+	 * markdown reads as it will show, its markup hidden away from the cursor (live-markdown.ts); a plain
+	 * field stands in while that loads, or where it can't. Leaving the field or Ctrl+Enter writes the
+	 * change; Esc puts the element back as it was. A change the file refuses keeps the field open,
+	 * saying why. What is typed is kept in `draft`, for the field to open again with it when the page
+	 * is rendered anew around it (the file changed elsewhere).
 	 */
 	let {
 		source,
@@ -39,6 +53,13 @@
 	// svelte-ignore state_referenced_locally
 	let text = $state(draft.text);
 	let problem = $state<string>();
+	let ready = $state(!!live);
+	if (!live)
+		loadLive().then(
+			() => (ready = true),
+			// The plain field stays.
+			() => {}
+		);
 
 	async function done() {
 		// Closing it blurs it, which must not write again.
@@ -49,21 +70,27 @@
 		else draft.busy = false;
 	}
 
+	function close() {
+		draft.busy = true;
+		onclose();
+	}
+
 	/**
 	 * Writes once the field is left, unless it left the page: the page rendered anew around it
-	 * (prose-editing.ts keeps the draft) takes it away, which blurs it too.
+	 * (prose-editing.ts keeps the draft) takes it away, which blurs it too. `still` says whether the
+	 * keyboard came back to it meanwhile.
 	 */
-	function left(e: FocusEvent & { currentTarget: HTMLTextAreaElement }) {
-		const field = e.currentTarget;
+	function left(field: Element, still = () => false) {
 		setTimeout(() => {
-			if (!field.isConnected) return;
+			if (!field.isConnected || still()) return;
 			draft.focused = false;
 			inBackground(done());
 		});
 	}
 
 	function typed(e: Event & { currentTarget: HTMLTextAreaElement }) {
-		draft.text = e.currentTarget.value;
+		text = e.currentTarget.value;
+		draft.text = text;
 		draft.caret = e.currentTarget.selectionStart;
 	}
 
@@ -71,15 +98,14 @@
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();
-			draft.busy = true;
-			onclose();
+			close();
 		} else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
 			e.preventDefault();
 			inBackground(done());
 		}
 	}
 
-	/** Grows the field with its text, so the page around it doesn't scroll in a box. */
+	/** Grows the plain field with its text, so the page around it doesn't scroll in a box. */
 	function fit(node: HTMLTextAreaElement) {
 		void text;
 		node.style.height = 'auto';
@@ -89,6 +115,28 @@
 	function start(node: HTMLTextAreaElement) {
 		node.setSelectionRange(caret, caret);
 		if (focus) node.focus({ preventScroll: true });
+	}
+
+	/** Puts the field that reads as it shows in `node`, from what is typed so far. */
+	function editor(node: HTMLElement) {
+		if (!live) return;
+		const view: EditorView = live.liveMarkdown(node, {
+			text: draft.text,
+			caret: draft.caret,
+			label: t('value.markdownEditField'),
+			hint: t('value.markdownEditHint'),
+			onchange: (to, at) => {
+				text = to;
+				draft.text = to;
+				draft.caret = at;
+			},
+			onsave: () => inBackground(done()),
+			onclose: close,
+			onfocus: () => (draft.focused = true),
+			onblur: () => left(node, () => view.hasFocus)
+		});
+		if (focus && draft.focused) view.focus();
+		return () => view.destroy();
 	}
 </script>
 
@@ -101,17 +149,24 @@
 			{note}
 		</p>
 	{/if}
-	<textarea
-		bind:value={text}
-		aria-label={t('value.markdownEditField')}
-		title={t('value.markdownEditHint')}
-		spellcheck="true"
-		oninput={typed}
-		onfocus={() => (draft.focused = true)}
-		onkeydown={keydown}
-		onblur={left}
-		{@attach fit}
-		{@attach start}></textarea>
+	{#if ready}
+		<div
+			class="live"
+			{@attach editor}
+		></div>
+	{:else}
+		<textarea
+			value={text}
+			aria-label={t('value.markdownEditField')}
+			title={t('value.markdownEditHint')}
+			spellcheck="true"
+			oninput={typed}
+			onfocus={() => (draft.focused = true)}
+			onkeydown={keydown}
+			onblur={(e) => left(e.currentTarget)}
+			{@attach fit}
+			{@attach start}></textarea>
+	{/if}
 	{#if problem}
 		<p
 			class="problem"
@@ -129,16 +184,16 @@
 			margin-block: 0.5rem;
 		}
 		textarea {
-			display: block;
 			box-sizing: border-box;
 			width: 100%;
-			padding: 0.375rem 0.5rem;
-			overflow: hidden;
-			resize: none;
 			border: 1px solid var(--color-accent-line);
 			border-radius: var(--radius-sm);
 			background: var(--color-canvas);
 			color: var(--color-ink);
+			display: block;
+			padding: 0.375rem 0.5rem;
+			overflow: hidden;
+			resize: none;
 			font-family: var(--font-mono);
 			font-size: 0.9em;
 			line-height: 1.5;
