@@ -563,6 +563,27 @@ describe('editing a markdown file’s text', () => {
 			.toBe('- **one** and [a link](https://example.com)\n- two and three\n');
 	});
 
+	it('draws a task’s box in the field, which ticks on a click as typing the x would', async () => {
+		const { host } = editing('- [ ] zone A\n- [x] zone B\n', 'count.md');
+		await expect.poll(() => part('zone B')).toBeTruthy();
+		const zoneB = [...part('zone B')!.querySelectorAll('li')].find((li) =>
+			li.textContent?.includes('zone B')
+		)!;
+		await userEvent.click(zoneB);
+		await expect.poll(view).toBeTruthy();
+		const boxes = () =>
+			document.querySelectorAll<HTMLInputElement>(
+				'.au-prose-field input[type="checkbox"]'
+			);
+		await expect.poll(() => boxes().length).toBe(2);
+		expect([...boxes()].map((b) => b.checked)).toEqual([false, true]);
+		await userEvent.click(boxes()[0]);
+		await expect.poll(fieldText).toBe('- [x] zone A\n- [x] zone B');
+		// The keyboard stayed in the field: Ctrl+Enter writes it.
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect.poll(() => host.text).toBe('- [x] zone A\n- [x] zone B\n');
+	});
+
 	it('puts the element back on Esc, and writes nothing', async () => {
 		const { changes } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();

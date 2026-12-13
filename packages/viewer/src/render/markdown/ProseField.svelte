@@ -125,6 +125,10 @@
 			caret: draft.caret,
 			label: t('value.markdownEditField'),
 			hint: t('value.markdownEditHint'),
+			tasks: {
+				done: t('value.markdownTaskDone'),
+				open: t('value.markdownTaskOpen')
+			},
 			onchange: (to, at) => {
 				text = to;
 				draft.text = to;

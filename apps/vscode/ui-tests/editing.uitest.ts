@@ -125,9 +125,11 @@ describe('editing the data and its options', () => {
 			const field = view.getByRole('textbox', {
 				name: 'Markdown of this part'
 			});
+			// The tasks' boxes drawn in the field as on the page.
+			await field.waitFor();
 			assert.equal(
-				(await field.innerText()).trimEnd(),
-				'- [ ] Shelf 1\n- [ ] Shelf 2'
+				await view.locator('.au-prose-field input[type="checkbox"]').count(),
+				2
 			);
 
 			await step(

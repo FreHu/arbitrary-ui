@@ -12,6 +12,7 @@ import {
 import {
 	EditorSelection,
 	EditorState,
+	Facet,
 	RangeSetBuilder,
 	type Extension
 } from '@codemirror/state';
@@ -20,6 +21,7 @@ import {
 	EditorView,
 	keymap,
 	ViewPlugin,
+	WidgetType,
 	type DecorationSet,
 	type ViewUpdate
 } from '@codemirror/view';
@@ -64,9 +66,65 @@ const lines = {
 	quote: Decoration.line({ class: 'cm-lp-quote' })
 };
 
+/** Holds what a task's box is called to a screen reader, ticked and not, in the reader's language. */
+const taskNames = Facet.define<TaskNames, TaskNames>({
+	combine: (v) => v[0] ?? { done: 'Done', open: 'Not done' }
+});
+
+interface TaskNames {
+	done: string;
+	open: string;
+}
+
 /**
- * Draws the markdown as it reads: its spans styled, its headings sized, and outside the lines the
- * selection touches, the marks that say so hidden.
+ * Draws a task's `[ ]` or `[x]` as the box the page shows: a click ticks it or clears it in the text,
+ * as typing the `x` would.
+ */
+class TaskBox extends WidgetType {
+	readonly done: boolean;
+	/** Holds where its `[` is. */
+	readonly at: number;
+	readonly names: TaskNames;
+	constructor(done: boolean, at: number, names: TaskNames) {
+		super();
+		this.done = done;
+		this.at = at;
+		this.names = names;
+	}
+	eq(other: TaskBox) {
+		return other.done === this.done && other.at === this.at;
+	}
+	toDOM(view: EditorView) {
+		const box = document.createElement('input');
+		box.type = 'checkbox';
+		box.className = 'cm-lp-task';
+		box.checked = this.done;
+		box.setAttribute(
+			'aria-label',
+			this.done ? this.names.done : this.names.open
+		);
+		// The keyboard stays in the text, where the change is.
+		box.addEventListener('mousedown', (e) => e.preventDefault());
+		box.addEventListener('click', (e) => {
+			e.preventDefault();
+			view.dispatch({
+				changes: {
+					from: this.at + 1,
+					to: this.at + 2,
+					insert: this.done ? ' ' : 'x'
+				}
+			});
+		});
+		return box;
+	}
+	ignoreEvent() {
+		return true;
+	}
+}
+
+/**
+ * Draws the markdown as it reads: its spans styled, its headings sized, a task's box drawn, and
+ * outside the lines the selection touches, the marks that say so hidden.
  */
 function decorations(view: EditorView): DecorationSet {
 	const { state } = view;
@@ -82,6 +140,8 @@ function decorations(view: EditorView): DecorationSet {
 		for (let n = a; n <= b; n++) if (active.has(n)) return true;
 		return false;
 	};
+	const touched = (from: number, to: number) =>
+		state.selection.ranges.some((r) => r.from <= to && r.to >= from);
 	// Collected first, then sorted: a builder takes ranges in order only.
 	const out: { from: number; to: number; deco: Decoration }[] = [];
 	const lineClass = (from: number, to: number, deco: Decoration) => {
@@ -101,6 +161,18 @@ function decorations(view: EditorView): DecorationSet {
 				return false;
 			} else if (node.name === 'Blockquote')
 				lineClass(node.from, node.to, lines.quote);
+			// A task's box, as written only while the selection is on it.
+			if (node.name === 'TaskMarker' && !touched(node.from, node.to)) {
+				const done = /x/i.test(state.doc.sliceString(node.from, node.to));
+				out.push({
+					from: node.from,
+					to: node.to,
+					deco: Decoration.replace({
+						widget: new TaskBox(done, node.from, state.facet(taskNames))
+					})
+				});
+				return undefined;
+			}
 			const mark = marks[node.name];
 			if (mark && node.to > node.from)
 				out.push({ from: node.from, to: node.to, deco: mark });
@@ -122,8 +194,8 @@ function decorations(view: EditorView): DecorationSet {
 	const builder = new RangeSetBuilder<Decoration>();
 	let hiddenTo = -1;
 	for (const d of out) {
-		// Hidden ranges may not overlap: a link's address inside a hidden link mark.
-		if (d.deco === hide) {
+		// What replaces text may not overlap: a link's address inside a hidden link mark.
+		if (d.deco.spec.widget || d.deco === hide) {
 			if (d.from < hiddenTo) continue;
 			hiddenTo = d.to;
 		}
@@ -177,6 +249,7 @@ const reads = EditorView.theme({
 		background: 'var(--color-tint)'
 	},
 	'.cm-lp-code': { borderRadius: 'var(--radius-sm)' },
+	'.cm-lp-task': { margin: '0 0.25em 0 0', verticalAlign: 'middle' },
 	'.cm-lp-link': {
 		color: 'var(--color-accent)',
 		textDecoration: 'underline'
@@ -193,6 +266,8 @@ export interface LiveMarkdownOptions {
 	/** Names the field for a screen reader, and says what its keys do. */
 	label: string;
 	hint: string;
+	/** Names a task's box, ticked and not. */
+	tasks: TaskNames;
 	/** Hears each change, with where the caret is after it. */
 	onchange: (text: string, caret: number) => void;
 	/** Writes it (Ctrl+Enter), or puts it back (Esc). */
@@ -213,6 +288,7 @@ export function liveMarkdown(
 		EditorView.lineWrapping,
 		livePreview,
 		reads,
+		taskNames.of(o.tasks),
 		EditorView.contentAttributes.of({
 			'aria-label': o.label,
 			title: o.hint,
