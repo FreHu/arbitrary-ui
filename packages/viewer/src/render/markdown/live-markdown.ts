@@ -83,6 +83,8 @@ const lines = {
 	heading: (level: number) =>
 		Decoration.line({ class: `cm-lp-h cm-lp-h${level}` }),
 	code: Decoration.line({ class: 'cm-lp-pre' }),
+	codeTop: Decoration.line({ class: 'cm-lp-pre-top' }),
+	codeBottom: Decoration.line({ class: 'cm-lp-pre-bottom' }),
 	quote: Decoration.line({ class: 'cm-lp-quote' })
 };
 
@@ -292,7 +294,13 @@ function decorations(state: EditorState): DecorationSet {
 					});
 				const from = opens ? first.to + 1 : node.from;
 				const to = closes ? last.from - 1 : node.to;
-				if (to >= from) lineClass(from, to, lines.code);
+				if (to >= from) {
+					lineClass(from, to, lines.code);
+					// The page's code block's room above and below the code (blocks.css), so it stays
+					// where it was, the language over the room above.
+					lineClass(from, from, lines.codeTop);
+					lineClass(to, to, lines.codeBottom);
+				}
 				const info = node.node.getChild('CodeInfo');
 				const code = node.node.getChild('CodeText');
 				if (info && code)
@@ -385,31 +393,39 @@ const reads = EditorView.theme({
 		fontSize: 'var(--text-xs)',
 		lineHeight: 'var(--text-xs--line-height)'
 	},
+	'.cm-line.cm-lp-pre-top': { paddingTop: '0.75rem' },
+	'.cm-line.cm-lp-pre-bottom': { paddingBottom: '0.75rem' },
 	'.cm-lp-task': { margin: '0 0.25em 0 0', verticalAlign: 'middle' },
-	// A code block's language, where its opening fence was: on the code's tint, quiet until used.
-	'.cm-lp-fence': {
-		display: 'flex',
-		justifyContent: 'flex-end',
-		padding: '0.25rem 0.75rem 0',
-		background: 'var(--color-tint)'
-	},
+	// A code block's language, where its opening fence was: no line of its own, over the code's top
+	// corner as the page's buttons are, as wide as the name, quiet until used.
+	'.cm-lp-fence': { position: 'relative', height: '0' },
 	'.cm-lp-language': {
-		width: '8rem',
+		position: 'absolute',
+		top: '0',
+		insetInlineEnd: '0.5rem',
+		zIndex: '1',
+		fieldSizing: 'content',
+		minWidth: '2ch',
 		padding: '0 0.25rem',
 		border: '1px solid transparent',
 		borderRadius: 'var(--radius-sm)',
-		background: 'transparent',
+		background: 'var(--color-tint)',
 		color: 'var(--color-muted)',
-		font: 'inherit',
 		fontFamily: 'var(--font-mono)',
 		fontSize: 'var(--text-xs)',
-		textAlign: 'end'
+		lineHeight: 'var(--text-xs--line-height)'
 	},
+	// The list opens as a name is typed, or on Alt+Down: no arrow drawn.
+	'.cm-lp-language::-webkit-calendar-picker-indicator': { display: 'none' },
 	'.cm-lp-language:hover, .cm-lp-language:focus': {
 		borderColor: 'var(--color-line)',
 		background: 'var(--color-canvas)',
 		color: 'var(--color-ink)',
 		outline: 'none'
+	},
+	// A block without a language says where one goes only while the field is pointed at.
+	'.cm-content:not(:hover) .cm-lp-language:placeholder-shown:not(:focus)': {
+		opacity: '0'
 	},
 	'.cm-lp-link': {
 		color: 'var(--color-accent)',
