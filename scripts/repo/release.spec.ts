@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
@@ -51,6 +57,20 @@ describe('readVersions', () => {
 			readVersions(join(import.meta.dirname, '..', '..'))
 		);
 		expect(new Set(versions).size).toBe(1);
+	});
+
+	it('names the repository npm checks the command line package against', () => {
+		// A public repository's npm publish carries provenance, which npm refuses unless the
+		// package's repository matches the one that built it.
+		const cli = JSON.parse(
+			readFileSync(
+				join(import.meta.dirname, '..', '..', 'apps/cli/package.json'),
+				'utf8'
+			)
+		) as { repository?: { url?: string } };
+		expect(cli.repository?.url).toBe(
+			'git+https://github.com/FreHu/arbitrary-ui.git'
+		);
 	});
 });
 

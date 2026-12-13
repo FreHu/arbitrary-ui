@@ -213,6 +213,7 @@ The release job publishes the files it attached to the release, so each store ge
 
 - **The first Open VSX publish is made by hand** (`npx ovsx publish <vsix> -p <token>`, a token from open-vsx.org's settings, once the `frehu` namespace is claimed): its trusted publisher is set on an extension that exists.
 - **The first npm publish is made by hand** (`npm publish arbitrary-ui-cli-<version>.tgz --access public`, signed in with 2FA): a trusted publisher can only be set on a package that exists.
+- **npm checks where the package was built.** A public repository's publish carries provenance, and npm refuses it unless `repository.url` in `apps/cli/package.json` names this repository (`release.spec.ts` holds it to that).
 - **The first Chrome Web Store version is uploaded by hand** in its Developer Dashboard, with its listing and privacy answers. The API only updates an item that exists. `scripts/publish-chrome.ts` uploads the zip and submits it for review.
 - **Chrome reviews each version** before it goes live. A re-run of a tag skips a store that already has that version.
 

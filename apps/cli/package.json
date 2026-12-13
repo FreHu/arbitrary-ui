@@ -5,6 +5,11 @@
 	"version": "0.9.0",
 	"type": "module",
 	"homepage": "https://ui.arbitrary.one/",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/FreHu/arbitrary-ui.git",
+		"directory": "apps/cli"
+	},
 	"keywords": [
 		"json",
 		"yaml",
