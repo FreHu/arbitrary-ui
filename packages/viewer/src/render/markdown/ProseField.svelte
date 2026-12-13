@@ -1,49 +1,77 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from '../in-background';
+	import type { Draft } from './prose-editing';
 
 	/**
 	 * Edits one element of a markdown file's text (a paragraph, a heading, a list) as its markdown, in
 	 * its place on the page: opened by a click on it while Edit values is on (prose-editing.ts). Leaving
 	 * the field or Ctrl+Enter writes the change; Esc puts the element back as it was. A change the file
-	 * refuses keeps the field open, saying why.
+	 * refuses keeps the field open, saying why. What is typed is kept in `draft`, for the field to open
+	 * again with it when the page is rendered anew around it (the file changed elsewhere).
 	 */
 	let {
 		source,
 		caret,
+		draft,
+		note,
+		focus = true,
 		save,
 		onclose
 	}: {
 		/** Holds the element's markdown as written in the file. */
 		source: string;
-		/** Holds where in `source` the caret starts: where the element was clicked. */
+		/** Holds where in the text the caret starts: where the element was clicked. */
 		caret: number;
+		/** Holds what is typed and where the caret is, and whether the field is writing or done. */
+		draft: Draft;
+		/** Says something the reader should know before writing, above the field. */
+		note?: string;
+		/** Takes the keyboard as it opens: not where it opens again while the reader types elsewhere. */
+		focus?: boolean;
 		/** Writes the markdown; resolves to why it wasn't, or undefined once written. */
 		save: (to: string) => Promise<string | undefined>;
 		/** Puts the element back: nothing more to write. */
 		onclose: () => void;
 	} = $props();
 
-	// The field starts from what was clicked; the file's text later reaches it only by opening it again.
+	// The field starts from the draft; the file's text later reaches it only by opening it again.
 	// svelte-ignore state_referenced_locally
-	let text = $state(source);
+	let text = $state(draft.text);
 	let problem = $state<string>();
-	/** Says the field is writing, or is done: closing it blurs it, which must not write again. */
-	let busy = false;
 
 	async function done() {
-		if (busy) return;
-		busy = true;
+		// Closing it blurs it, which must not write again.
+		if (draft.busy) return;
+		draft.busy = true;
 		problem = text === source ? undefined : await save(text);
 		if (problem === undefined) onclose();
-		else busy = false;
+		else draft.busy = false;
+	}
+
+	/**
+	 * Writes once the field is left, unless it left the page: the page rendered anew around it
+	 * (prose-editing.ts keeps the draft) takes it away, which blurs it too.
+	 */
+	function left(e: FocusEvent & { currentTarget: HTMLTextAreaElement }) {
+		const field = e.currentTarget;
+		setTimeout(() => {
+			if (!field.isConnected) return;
+			draft.focused = false;
+			inBackground(done());
+		});
+	}
+
+	function typed(e: Event & { currentTarget: HTMLTextAreaElement }) {
+		draft.text = e.currentTarget.value;
+		draft.caret = e.currentTarget.selectionStart;
 	}
 
 	function keydown(e: KeyboardEvent) {
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();
-			busy = true;
+			draft.busy = true;
 			onclose();
 		} else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
 			e.preventDefault();
@@ -59,19 +87,29 @@
 	}
 
 	function start(node: HTMLTextAreaElement) {
-		node.focus({ preventScroll: true });
 		node.setSelectionRange(caret, caret);
+		if (focus) node.focus({ preventScroll: true });
 	}
 </script>
 
 <div class="au-prose-field">
+	{#if note}
+		<p
+			class="note"
+			role="status"
+		>
+			{note}
+		</p>
+	{/if}
 	<textarea
 		bind:value={text}
 		aria-label={t('value.markdownEditField')}
 		title={t('value.markdownEditHint')}
 		spellcheck="true"
+		oninput={typed}
+		onfocus={() => (draft.focused = true)}
 		onkeydown={keydown}
-		onblur={() => inBackground(done())}
+		onblur={left}
 		{@attach fit}
 		{@attach start}></textarea>
 	{#if problem}
@@ -112,6 +150,11 @@
 		.problem {
 			margin-block: 0.25rem 0;
 			color: var(--color-bad-ink);
+			font-size: var(--text-sm);
+		}
+		.note {
+			margin-block: 0 0.25rem;
+			color: var(--color-muted);
 			font-size: var(--text-sm);
 		}
 	}

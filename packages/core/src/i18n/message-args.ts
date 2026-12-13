@@ -1250,6 +1250,7 @@ export interface MessageArgs {
 	'value.markdownCallout': { kind: 'abstract' | 'bug' | 'caution' | 'danger' | 'example' | 'failure' | 'important' | 'info' | 'note' | 'question' | 'quote' | 'success' | 'tip' | 'todo' | 'warning' };
 	'value.markdownDataDecoded': { lang: 'csv' | 'json' | 'jsonc' | 'tsv' };
 	'value.markdownEditBroke': never;
+	'value.markdownEditChanged': never;
 	'value.markdownEditField': never;
 	'value.markdownEditHint': never;
 	'value.markdownEmbedMissing': { name: string | number };

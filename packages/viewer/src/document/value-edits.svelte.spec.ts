@@ -545,6 +545,41 @@ describe('editing a markdown file’s text', () => {
 		expect(changes).toEqual([]);
 	});
 
+	it('keeps what was typed when the file changes elsewhere, and says so when it changes the part itself', async () => {
+		const { host, viewer } = editing(MD, 'stock.md');
+		const outside = async (text: string) => {
+			host.text = text;
+			viewer.update({ text });
+			await expect.poll(() => document.body.textContent).toContain('Stock');
+		};
+		await expect.poll(() => part('zone A')).toBeTruthy();
+		part('zone A')!.click();
+		await userEvent.fill(proseField(), 'Half typed');
+
+		// Another part changed: the field opens again with the text, nothing to say.
+		await outside(MD.replace('# Stock', '# Stock today'));
+		await expect.poll(() => part('Stock today')).toBeTruthy();
+		await expect.element(proseField()).toHaveValue('Half typed');
+		expect(
+			document.body.textContent?.includes(t('value.markdownEditChanged'))
+		).toBe(false);
+
+		// The part itself changed: the text is kept, and the field says the file has another.
+		const theirs = MD.replace('# Stock', '# Stock today').replace(
+			'in zone A',
+			'in zone B'
+		);
+		await outside(theirs);
+		await expect
+			.element(page.getByText(t('value.markdownEditChanged')))
+			.toBeVisible();
+		await expect.element(proseField()).toHaveValue('Half typed');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect
+			.poll(() => host.text)
+			.toBe(theirs.replace('What is **left** in zone B.', 'Half typed'));
+	});
+
 	it('takes the change back on Ctrl+Z', async () => {
 		const { host } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();

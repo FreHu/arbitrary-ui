@@ -2,11 +2,35 @@
 // is on: a click (or Enter on one in focus) puts its markdown in a field where it was (ProseField),
 // the cursor where it was clicked; a list opens whole, the cursor in the item clicked. A task's box
 // takes a click, ticked or cleared in the text.
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { mount, unmount } from 'svelte';
 import type { ValueEditing } from '../context';
 import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
+
+/**
+ * Holds what is typed in a field (ProseField), where its caret is, whether it has the keyboard, and
+ * whether it is writing it or done with it.
+ */
+export interface Draft {
+	text: string;
+	caret: number;
+	focused: boolean;
+	busy: boolean;
+}
+
+/**
+ * Keeps what was typed in a field the page is rendering anew around, by the text block it is in:
+ * the block's element outlives its HTML, and the field opens again with it there.
+ */
+const drafts = new WeakMap<
+	HTMLElement,
+	{ at: Path; was: string; draft: Draft }
+>();
+
+const samePath = (a: Path, b: Path) =>
+	a.length === b.length && a.every((k, i) => k === b[i]);
 
 /** Lists a rendered text block's top-level elements, as the file's layout numbers them: footnotes aside. */
 export const textParts = (node: HTMLElement) =>
@@ -72,7 +96,16 @@ export function proseEditing(
 			boxes.push(box);
 		}
 	}
-	let open: { field: Record<string, unknown>; el: HTMLElement } | undefined;
+	let open:
+		| {
+				field: Record<string, unknown>;
+				el: HTMLElement;
+				at: Path;
+				/** Holds the element's markdown when the field first opened. */
+				was: string;
+				draft: Draft;
+		  }
+		| undefined;
 
 	const close = (focus: boolean) => {
 		if (!open) return;
@@ -132,20 +165,61 @@ export function proseEditing(
 						el.textContent ?? '',
 						click && shownOffset(el, click.x, click.y)
 					);
-		const field = mount(ProseField, {
+		const draft = { text: source, caret, busy: false, focused: true };
+		open = {
+			el,
+			at,
+			was: source,
+			draft,
+			field: mountField(el, at, source, caret, draft)
+		};
+	};
+
+	/** Puts the field in place of `el`, holding `draft` (what is typed) or the element's markdown. */
+	const mountField = (
+		el: HTMLElement,
+		at: Path,
+		source: string,
+		caret: number,
+		draft: Draft,
+		more: { note?: string; focus?: boolean } = {}
+	) => {
+		el.hidden = true;
+		return mount(ProseField, {
 			target: node,
 			anchor: el,
 			props: {
 				source,
 				caret,
+				draft,
+				...more,
 				save: (to: string) => edit.writeProse(at, to),
 				onclose: () => close(true)
 			},
 			context
 		});
-		el.hidden = true;
-		open = { field, el };
 	};
+
+	// The page rendered anew while a field was open (the file changed elsewhere): it opens again on
+	// the element at its place, with what was typed.
+	const kept = drafts.get(node);
+	drafts.delete(node);
+	const keptAt = kept && marked.find((m) => samePath(m.at, kept.at));
+	const keptSource = keptAt && edit.prose(keptAt.at);
+	if (kept && keptAt && keptSource !== undefined) {
+		const draft = { ...kept.draft, busy: false };
+		open = {
+			el: keptAt.el,
+			at: keptAt.at,
+			was: kept.was,
+			draft,
+			field: mountField(keptAt.el, keptAt.at, keptSource, draft.caret, draft, {
+				note:
+					keptSource === kept.was ? undefined : t('value.markdownEditChanged'),
+				focus: kept.draft.focused
+			})
+		};
+	}
 
 	/** Finds the element `target` is in. */
 	const markedAt = (target: Element) =>
@@ -188,6 +262,15 @@ export function proseEditing(
 	node.addEventListener('click', click);
 	node.addEventListener('keydown', keydown);
 	return () => {
+		// Typed and not yet written: kept for the field to open again once the page is rendered anew.
+		if (open && !open.draft.busy && open.draft.text !== open.was)
+			drafts.set(node, {
+				at: open.at,
+				was: open.was,
+				draft: open.draft
+			});
+		// Its unmounting blurs it: that mustn't write.
+		if (open) open.draft.busy = true;
 		close(false);
 		node.removeEventListener('click', click);
 		node.removeEventListener('keydown', keydown);
