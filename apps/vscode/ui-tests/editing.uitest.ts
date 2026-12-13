@@ -94,10 +94,27 @@ describe('editing the data and its options', () => {
 				'Count every shelf **today**.'
 			);
 
+			await step(
+				'Ctrl+I and Ctrl+B on the first word: the field takes them, not VS Code'
+			);
+			await field.fill('Count every shelf before noon.');
+			await field.press('Control+Home');
+			await field.press('Control+i');
+			await field.press('Control+b');
+			// One Ctrl+Z takes one step back: VS Code doesn't undo in the webview a second time.
+			await field.press('Control+z');
+			assert.equal(
+				(await field.innerText()).trimEnd(),
+				'*Count* every shelf before noon.'
+			);
+			await field.press('Control+b');
+
 			await step('Ctrl+Enter writes it into the file, saved');
-			await field.fill('Count every shelf **before noon**.');
 			await field.press('Control+Enter');
-			const counted = COUNT.replace('**today**', '**before noon**');
+			const counted = COUNT.replace(
+				'Count every shelf **today**.',
+				'***Count*** every shelf before noon.'
+			);
 			await fileHolds(file, counted);
 			await previewShows(view, 'before noon');
 

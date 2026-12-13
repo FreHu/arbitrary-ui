@@ -231,7 +231,7 @@ Where the host can write the document's text, a table's cells and a markdown fil
 - **A markdown file's text** is changed as its markdown, where it is on the page:
   - **A click on a paragraph, a heading or a list** opens its markdown in a field in its place, the cursor where you clicked. It reads as the page does: away from the cursor's line, `**`, `#` and a link's address hide and what they mark shows bold, as a heading, as a link, and a task's box ticks there too. A list opens whole, so its items can be reordered and renumbered. Enter on one in focus opens it too. Ctrl+click follows a link.
   - **A task's box ticks or clears on a click**, nested tasks too, written as `[x]` or `[ ]`.
-  - **Leaving the field or Ctrl+Enter writes it**, and Esc puts it back as it was. Enter in the field is a new line.
+  - **Leaving the field or Ctrl+Enter writes it**, and Esc puts it back as it was. Ctrl+B and Ctrl+I make the selection or the word at the cursor bold or italic, or plain again. Enter in the field is a new line.
   - **What you typed stays when the file changes elsewhere**, as when an agent or another editor writes it. If the part you edit changed too, the field says so: writing puts your text in place of it, and Esc keeps the file's.
   - **It may become something else**: a heading another level, a paragraph a list, two paragraphs where a blank line splits it, nothing where you cleared it.
   - **A change that would make the rest of the file read differently is refused**, and the field says why. That is a code fence left open, which would swallow what follows, or a line of `---` that would turn the paragraph above into a heading.

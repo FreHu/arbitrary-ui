@@ -3,7 +3,12 @@
 // heading, as a link; on the lines the cursor is on, they show to be changed. The text stays the
 // one written, character for character: what is saved is what is typed. Loaded only when a block
 // opens (ProseField), as CodeMirror is no small part of a page.
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import {
+	defaultKeymap,
+	history,
+	historyKeymap,
+	isolateHistory
+} from '@codemirror/commands';
 import {
 	defineLanguageFacet,
 	Language,
@@ -260,6 +265,72 @@ const reads = EditorView.theme({
 	}
 });
 
+/** Counts the `*` right before `at` (`dir` -1) or right after it (1), up to three. */
+function stars(text: string, at: number, dir: -1 | 1) {
+	let n = 0;
+	while (n < 3 && text[dir < 0 ? at - 1 - n : at + n] === '*') n++;
+	return n;
+}
+
+/**
+ * Makes each selection bold (`n` 2, `**`) or italic (`n` 1, `*`), or takes it off where the stars
+ * around it (or selected with it) say it is: one or three stars are italic, two or three bold. A
+ * cursor takes the word it is in; outside a word, it puts the stars down with the cursor between
+ * them, to type into.
+ */
+export function emphasize(view: EditorView, n: 1 | 2): boolean {
+	const { state } = view;
+	const text = state.doc.toString();
+	const marks = '*'.repeat(n);
+	const change = state.changeByRange((range) => {
+		let { from, to } = range;
+		if (from === to) {
+			const word = state.wordAt(from);
+			if (!word) {
+				return {
+					changes: { from, insert: marks + marks },
+					range: EditorSelection.cursor(from + n)
+				};
+			}
+			({ from, to } = word);
+		}
+		const has = (count: number) => (n === 1 ? count % 2 === 1 : count >= 2);
+		// The stars selected along with the text: `**bold**` taken whole.
+		const inside = Math.min(stars(text, from, 1), stars(text, to, -1));
+		if (to - from > 2 * inside && has(inside))
+			return {
+				changes: [
+					{ from, to: from + n },
+					{ from: to - n, to }
+				],
+				range: EditorSelection.range(range.from, range.to - 2 * n)
+			};
+		const around = Math.min(stars(text, from, -1), stars(text, to, 1));
+		if (has(around))
+			return {
+				changes: [
+					{ from: from - n, to: from },
+					{ from: to, to: to + n }
+				],
+				range: EditorSelection.range(range.from - n, range.to - n)
+			};
+		return {
+			changes: [
+				{ from, insert: marks },
+				{ from: to, insert: marks }
+			],
+			range: EditorSelection.range(range.from + n, range.to + n)
+		};
+	});
+	// Each its own step back on Ctrl+Z, however soon after the last change.
+	view.dispatch({
+		...change,
+		annotations: isolateHistory.of('full'),
+		userEvent: 'input.format'
+	});
+	return true;
+}
+
 export interface LiveMarkdownOptions {
 	text: string;
 	caret: number;
@@ -309,6 +380,8 @@ export function liveMarkdown(
 					return true;
 				}
 			},
+			{ key: 'Mod-b', run: (view) => emphasize(view, 2) },
+			{ key: 'Mod-i', run: (view) => emphasize(view, 1) },
 			...historyKeymap,
 			...defaultKeymap
 		]),
@@ -318,16 +391,11 @@ export function liveMarkdown(
 		}),
 		EditorView.domEventHandlers({
 			focus: () => o.onfocus(),
-			blur: () => o.onblur(),
-			// Esc is the field's: the page around it (a table maximized) mustn't take it too.
-			keydown: (e) => {
-				if (e.key === 'Escape') e.stopPropagation();
-				return false;
-			}
+			blur: () => o.onblur()
 		})
 	];
 	const caret = Math.min(o.caret, o.text.length);
-	return new EditorView({
+	const view = new EditorView({
 		parent,
 		state: EditorState.create({
 			doc: o.text,
@@ -335,4 +403,12 @@ export function liveMarkdown(
 			extensions
 		})
 	});
+	// A key the field took (Esc, Ctrl+B, Ctrl+Z) goes no further: listened after CodeMirror's own
+	// listener, which marks what it took. The page around it would take Esc too (a table maximized),
+	// and VS Code's webview hands every key that reaches its window to VS Code's own keys: Ctrl+B
+	// would hide the sidebar, Ctrl+Z undo a second time.
+	view.contentDOM.addEventListener('keydown', (e) => {
+		if (e.defaultPrevented) e.stopPropagation();
+	});
+	return view;
 }
