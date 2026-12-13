@@ -140,6 +140,16 @@ describe('Ctrl+B and Ctrl+I', () => {
 		expect(lines()[0]).toBe('```py');
 	});
 
+	it('leave code as it is: markup in it is written, not drawn', () => {
+		const block = '```sql\nFROM shelf\n```';
+		expect(run(block, [7, 11], 2).text).toBe(block);
+		expect(run('use `zone` here', [5, 9], 1).text).toBe('use `zone` here');
+		const view = open(block);
+		view.dispatch({ selection: EditorSelection.range(7, 11) });
+		linkify(view);
+		expect(view.state.doc.toString()).toBe(block);
+	});
+
 	it('tell bold from italic among three stars', () => {
 		expect(run('**big**', [2, 5], 1).text).toBe('***big***');
 		expect(run('***big***', [3, 6], 1).text).toBe('**big**');

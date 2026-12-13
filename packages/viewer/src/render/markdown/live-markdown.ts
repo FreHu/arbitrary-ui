@@ -18,6 +18,8 @@ import {
 	EditorSelection,
 	EditorState,
 	Facet,
+	type ChangeSpec,
+	type SelectionRange,
 	RangeSetBuilder,
 	StateField,
 	type Extension
@@ -418,6 +420,22 @@ function stars(text: string, at: number, dir: -1 | 1) {
 	return n;
 }
 
+/** Names what holds code: markup in it is written as it is, so nothing formats it. */
+const CODE = new Set(['FencedCode', 'CodeBlock', 'InlineCode']);
+
+/** Tells whether either end of `range` is in code. */
+function inCode(state: EditorState, range: SelectionRange) {
+	const tree = syntaxTree(state);
+	return [
+		tree.resolveInner(range.from, 1),
+		tree.resolveInner(range.to, -1)
+	].some((node) => {
+		for (let n: typeof node | null = node; n; n = n.parent)
+			if (CODE.has(n.name)) return true;
+		return false;
+	});
+}
+
 /**
  * Makes each selection bold (`n` 2, `**`) or italic (`n` 1, `*`), or takes it off where the stars
  * around it (or selected with it) say it is: one or three stars are italic, two or three bold. A
@@ -425,21 +443,14 @@ function stars(text: string, at: number, dir: -1 | 1) {
  * them, to type into.
  */
 export function emphasize(view: EditorView, n: 1 | 2): boolean {
-	const { state } = view;
-	const text = state.doc.toString();
+	const text = view.state.doc.toString();
 	const marks = '*'.repeat(n);
-	const change = state.changeByRange((range) => {
-		let { from, to } = range;
-		if (from === to) {
-			const word = state.wordAt(from);
-			if (!word) {
-				return {
-					changes: { from, insert: marks + marks },
-					range: EditorSelection.cursor(from + n)
-				};
-			}
-			({ from, to } = word);
-		}
+	return format(view, (range, from, to) => {
+		if (from === to)
+			return {
+				changes: { from, insert: marks + marks },
+				range: EditorSelection.cursor(from + n)
+			};
 		const has = (count: number) => (n === 1 ? count % 2 === 1 : count >= 2);
 		// The stars selected along with the text: `**bold**` taken whole.
 		const inside = Math.min(stars(text, from, 1), stars(text, to, -1));
@@ -468,7 +479,32 @@ export function emphasize(view: EditorView, n: 1 | 2): boolean {
 			range: EditorSelection.range(range.from + n, range.to + n)
 		};
 	});
-	// Each its own step back on Ctrl+Z, however soon after the last change.
+}
+
+/**
+ * Changes each selection as `each` says, given what it covers: the word a cursor is in, or the cursor
+ * where there is none. Code is left as it is: markup in it is written, not drawn. Each change is its
+ * own step back on Ctrl+Z, however soon after the last one. Takes the key whatever it changed, so it
+ * goes no further (VS Code's own keys).
+ */
+function format(
+	view: EditorView,
+	each: (
+		range: SelectionRange,
+		from: number,
+		to: number
+	) => { changes: ChangeSpec; range: SelectionRange }
+): boolean {
+	const { state } = view;
+	const change = state.changeByRange((range) => {
+		if (inCode(state, range)) return { range };
+		let { from, to } = range;
+		if (from === to) {
+			const word = state.wordAt(from);
+			if (word) ({ from, to } = word);
+		}
+		return each(range, from, to);
+	});
 	view.dispatch({
 		...change,
 		annotations: isolateHistory.of('full'),
@@ -488,14 +524,8 @@ const WHOLE_LINK = /^\[([^\]]*)\]\([^)]*\)$/;
  * back to its text. A cursor takes the word it is in, else puts `[]()` down to type into.
  */
 export function linkify(view: EditorView): boolean {
-	const { state } = view;
-	const change = state.changeByRange((range) => {
-		let { from, to } = range;
-		if (from === to) {
-			const word = state.wordAt(from);
-			if (word) ({ from, to } = word);
-		}
-		const selected = state.sliceDoc(from, to);
+	return format(view, (_, from, to) => {
+		const selected = view.state.sliceDoc(from, to);
 		const whole = WHOLE_LINK.exec(selected);
 		if (whole)
 			return {
@@ -515,12 +545,6 @@ export function linkify(view: EditorView): boolean {
 			)
 		};
 	});
-	view.dispatch({
-		...change,
-		annotations: isolateHistory.of('full'),
-		userEvent: 'input.format'
-	});
-	return true;
 }
 
 export interface LiveMarkdownOptions {
