@@ -580,6 +580,28 @@ describe('editing a markdown file’s text', () => {
 			.toBe(theirs.replace('What is **left** in zone B.', 'Half typed'));
 	});
 
+	it('opens the front matter as its YAML on a click, and writes it', async () => {
+		const FRONT = '---\ntitle: Stock\nstatus: open\n---\n# Stock\n';
+		const { host } = editing(FRONT, 'stock.md');
+		const box = () => document.querySelector<HTMLElement>('.front');
+		await expect.poll(() => box()).toBeTruthy();
+		box()!.click();
+		await expect
+			.element(proseField())
+			.toHaveValue('title: Stock\nstatus: open');
+		await userEvent.fill(proseField(), 'title: Stock\nstatus: [done');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect
+			.element(page.getByText(t('value.frontMatterEditBroke')))
+			.toBeVisible();
+		await userEvent.fill(proseField(), 'title: Stock\nstatus: done');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect
+			.poll(() => host.text)
+			.toBe(FRONT.replace('status: open', 'status: done'));
+		await expect.poll(() => box()?.textContent).toContain('done');
+	});
+
 	it('takes the change back on Ctrl+Z', async () => {
 		const { host } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();

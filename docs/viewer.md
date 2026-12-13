@@ -235,7 +235,8 @@ Where the host can write the document's text, a table's cells and a markdown fil
   - **What you typed stays when the file changes elsewhere**, as when an agent or another editor writes it. If the part you edit changed too, the field says so: writing puts your text in place of it, and Esc keeps the file's.
   - **It may become something else**: a heading another level, a paragraph a list, two paragraphs where a blank line splits it, nothing where you cleared it.
   - **A change that would make the rest of the file read differently is refused**, and the field says why. That is a code fence left open, which would swallow what follows, or a line of `---` that would turn the paragraph above into a heading.
-  - **Not changed this way:** the front matter, a file another embeds, and text written with its own HTML.
+  - **The front matter** opens as its YAML (or TOML) on a click, and is refused where it no longer reads as front matter. Its fields one by one are not changed yet.
+  - **Not changed this way:** a file another embeds, and text written with its own HTML.
 - **Not changed in place:** a pivot, a table split into rows, a document shown masked or through `select`, and anything outside a table but a markdown file's text.
 - **Another value in the column may read differently afterwards.** A word typed into a CSV column of numbers makes the column's values text.
 

@@ -91,13 +91,28 @@ const key = (r: TextRange) => `${r.start}:${r.end}`;
 export function editProse(text: string, at: ProsePlace, to: string): TextEdit {
 	const layout = markdownLayout(text);
 	const r = partRange(text, layout, at);
-	if (!r) return { refused: 'place' };
+	return r ? replaced(text, layout, r, to) : { refused: 'place' };
+}
+
+/**
+ * Replaces `r` with `to`, its line breaks at the end dropped, where every element, item and table
+ * outside it is still where it was after: refused (`broke`) where one isn't. Also refused where
+ * `still` says the new text has lost what `r` was part of.
+ */
+function replaced(
+	text: string,
+	layout: MarkdownLayout,
+	r: TextRange,
+	to: string,
+	still: (after: MarkdownLayout) => boolean = () => true
+): TextEdit {
 	const by = to.replace(/\s+$/, '');
 	const edit = spliced(text, r, by);
 	const next = text.slice(0, r.start) + by + text.slice(r.end);
 	if (next === text) return edit;
 	const shift = by.length - (r.end - r.start);
-	const after = new Set(places(next, markdownLayout(next)).map(key));
+	const nextLayout = markdownLayout(next);
+	const after = new Set(places(next, nextLayout).map(key));
 	const kept = places(text, layout).every(
 		(p) =>
 			// What holds the change (the list around an item) changes with it, and what it replaces goes.
@@ -109,7 +124,31 @@ export function editProse(text: string, at: ProsePlace, to: string): TextEdit {
 				)
 			)
 	);
-	return kept ? edit : { refused: 'broke' };
+	return kept && still(nextLayout) ? edit : { refused: 'broke' };
+}
+
+/** Gives a markdown file's front matter as written, its YAML or TOML without the lines around it; undefined where it has none. */
+export function frontMatterSource(text: string): string | undefined {
+	const r = markdownLayout(text).frontMatter;
+	return r && text.slice(r.start, r.end);
+}
+
+/**
+ * Replaces a markdown file's front matter (its YAML or TOML, the `---` or `+++` lines kept) with
+ * `to`. Refused where the file has none, or where `to` doesn't read as front matter written the same
+ * way: the file would show it as text.
+ */
+export function editFrontMatter(text: string, to: string): TextEdit {
+	const layout = markdownLayout(text);
+	const r = layout.frontMatter;
+	if (!r) return { refused: 'place' };
+	return replaced(
+		text,
+		layout,
+		r,
+		to,
+		(after) => after.frontMatterFormat === layout.frontMatterFormat
+	);
 }
 
 /** Matches what a task's box holds: a space when open, `x` when done. */

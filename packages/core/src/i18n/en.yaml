@@ -2599,6 +2599,12 @@ value:
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: 'This part changed in the file while you typed. Writing puts your text in place of what it holds now; Esc keeps the file’s.'
+  # Said under that field, opened on a Markdown file's front matter (its fields above the text),
+  # when what was typed doesn't read as YAML (or TOML, where the file wrote it so).
+  frontMatterEditBroke: "This doesn't read as front matter, so the file would show it as text. Fix it, or press Esc."
+  # Screen-reader name of the front matter's fields while Edit values is on: a click or Enter opens
+  # them as written in the file.
+  frontMatterEdit: 'Front matter: Enter edits it as written in the file'
   # Said under that field when the text typed would change how the rest of the file reads.
   markdownEditBroke: 'With this text the rest of the file would read differently, as after a code fence left open. Close it, or press Esc.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the

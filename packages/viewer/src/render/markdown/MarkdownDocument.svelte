@@ -27,6 +27,9 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { enclosingWebImages, pageWebImages } from '../web-images.svelte';
 	import WebImagesOffer from '../WebImagesOffer.svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import ProseField from './ProseField.svelte';
+	import { OWN_CLICK, type Draft } from './prose-editing';
 
 	/**
 	 * Renders a markdown file: its front matter as fields, then its text in order, each GFM table a table
@@ -108,6 +111,31 @@
 		};
 	});
 
+	/** Names the front matter where Edit values reads and writes it. */
+	const FRONT = ['frontMatter'];
+	/** Tells whether a click opens the front matter as written: editing on, the page's own file. */
+	const editsFront = $derived(
+		!embedded
+			&& path.length === 0
+			&& !!s.edit?.on
+			&& s.edit.prose(FRONT) !== undefined
+	);
+	/** Holds the front matter's open field: what it held when opened, and what is typed. */
+	// Raw: the field writes into its draft, which nothing here follows.
+	let front = $state.raw<{ was: string; draft: Draft }>();
+	/** Holds the front matter as written now, for its field. */
+	const frontSource = $derived(
+		editsFront || front ? s.edit?.prose(FRONT) : undefined
+	);
+	function openFront() {
+		const source = s.edit?.prose(FRONT);
+		if (source === undefined) return;
+		front = {
+			was: source,
+			draft: { text: source, caret: 0, focused: true, busy: false }
+		};
+	}
+
 	/** Sets the width at which the outline moves beside the text, in rem. */
 	const WIDE = 50;
 	let article = $state<HTMLElement>();
@@ -149,10 +177,46 @@
 	<div class="body">
 		{#if !enclosing}<WebImagesOffer {images} />{/if}
 		{#if doc.frontMatter !== undefined && doc.frontMatter !== null}
-			<Value
-				value={doc.frontMatter}
-				path={at('frontMatter')}
-			/>
+			{#if front && frontSource !== undefined}
+				<ProseField
+					source={frontSource}
+					caret={front.draft.caret}
+					draft={front.draft}
+					note={frontSource === front.was
+						? undefined
+						: t('value.markdownEditChanged')}
+					save={(to) => s.edit?.writeProse(FRONT, to) ?? Promise.resolve('')}
+					onclose={() => (front = undefined)}
+				/>
+			{:else if editsFront}
+				<!-- The fields keep their own clicks (a link, a menu); the rest of the box opens them as written. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div
+					class="front au-prose-editable"
+					tabindex="0"
+					role="group"
+					aria-label={t('value.frontMatterEdit')}
+					onclick={(e) => {
+						if (!(e.target as Element).closest(OWN_CLICK)) openFront();
+					}}
+					onkeydown={(e) => {
+						if (e.key === 'Enter' && e.target === e.currentTarget) {
+							e.preventDefault();
+							openFront();
+						}
+					}}
+				>
+					<Value
+						value={doc.frontMatter}
+						path={at('frontMatter')}
+					/>
+				</div>
+			{:else}
+				<Value
+					value={doc.frontMatter}
+					path={at('frontMatter')}
+				/>
+			{/if}
 		{/if}
 		{#each doc.blocks as block, i (i)}
 			{#if block.kind === 'text'}

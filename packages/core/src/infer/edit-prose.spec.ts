@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { TextEdit } from './edit';
-import { editProse, listItems, proseSource, toggleTask } from './edit-prose';
+import {
+	editFrontMatter,
+	editProse,
+	frontMatterSource,
+	listItems,
+	proseSource,
+	toggleTask
+} from './edit-prose';
 
 /** Gives the text an edit leaves, or why it was refused. */
 const result = (e: TextEdit) => e.text ?? e.refused;
@@ -119,6 +126,33 @@ describe('a list’s items', () => {
 
 	it('refuses an item that stops being one: it would join the item above', () => {
 		expect(result(editProse(MD, at(2, 0, 1), 'two'))).toBe('broke');
+	});
+});
+
+describe('the front matter', () => {
+	it('gives its YAML without the lines around it, and changes it there', () => {
+		expect(frontMatterSource(MD)).toBe('title: Stock');
+		expect(result(editFrontMatter(MD, 'title: Stock\nstatus: done\n'))).toBe(
+			MD.replace('title: Stock', 'title: Stock\nstatus: done')
+		);
+	});
+
+	it('refuses what doesn’t read as YAML: the file would show it as text', () => {
+		expect(result(editFrontMatter(MD, 'title: [Stock'))).toBe('broke');
+	});
+
+	it('refuses a file with none', () => {
+		expect(frontMatterSource('# Stock\n')).toBeUndefined();
+		expect(result(editFrontMatter('# Stock\n', 'a: 1'))).toBe('place');
+	});
+
+	it('takes TOML where it was TOML', () => {
+		const toml = '+++\ntitle = "Stock"\n+++\n# Stock\n';
+		expect(frontMatterSource(toml)).toBe('title = "Stock"');
+		expect(result(editFrontMatter(toml, 'title = "Count"'))).toBe(
+			toml.replace('"Stock"', '"Count"')
+		);
+		expect(result(editFrontMatter(toml, 'title: Count'))).toBe('broke');
 	});
 });
 

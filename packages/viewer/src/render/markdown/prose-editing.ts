@@ -40,7 +40,7 @@ export const textParts = (node: HTMLElement) =>
 	);
 
 /** Matches what a click works by itself inside an element: its buttons, a summary, a field. */
-const OWN_CLICK =
+export const OWN_CLICK =
 	'button, input, select, textarea, summary, label, audio, video';
 
 /** Gives how many characters of `el`'s text come before the point clicked, or undefined where it can't be told. */

@@ -18,7 +18,9 @@ import {
 } from '@arbitrary-ui/core/infer/edit-table';
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
 import {
+	editFrontMatter,
 	editProse,
+	frontMatterSource,
 	proseSource,
 	toggleTask,
 	type ProsePlace
@@ -69,6 +71,16 @@ const PROSE_REFUSED = {
 	...REFUSED,
 	broke: 'value.markdownEditBroke'
 } as const satisfies Record<EditRefusal, PlainKey>;
+
+/** Says why front matter can't be changed: it would no longer read as YAML (or TOML). */
+const FRONT_MATTER_REFUSED = {
+	...REFUSED,
+	broke: 'value.frontMatterEditBroke'
+} as const satisfies Record<EditRefusal, PlainKey>;
+
+/** Tells whether `part` names a markdown file's own front matter (`['frontMatter']`). */
+const isFrontMatter = (d: EditedDocument, part: Path) =>
+	d.format === 'markdown' && part.length === 1 && part[0] === 'frontMatter';
 
 /**
  * Gives the element (and the list's item) that `part` names in a markdown file's own text
@@ -144,18 +156,25 @@ export class ValueEdits implements ValueEditing {
 
 	prose(part: Path): string | undefined {
 		const d = this.#doc();
+		if (isFrontMatter(d, part)) return frontMatterSource(d.text);
 		const at = proseAt(d, part);
 		return at && proseSource(d.text, at);
 	}
 	writeProse = (part: Path, to: string) =>
-		this.#make(
-			(d) => {
-				const at = proseAt(d, part);
-				return at ? editProse(d.text, at, to) : { refused: 'place' };
-			},
-			undefined,
-			PROSE_REFUSED
-		);
+		isFrontMatter(this.#doc(), part)
+			? this.#make(
+					(d) => editFrontMatter(d.text, to),
+					undefined,
+					FRONT_MATTER_REFUSED
+				)
+			: this.#make(
+					(d) => {
+						const at = proseAt(d, part);
+						return at ? editProse(d.text, at, to) : { refused: 'place' };
+					},
+					undefined,
+					PROSE_REFUSED
+				);
 	toggleTask = (part: Path, n: number) =>
 		this.#make((d) => {
 			const at = proseAt(d, part);
