@@ -6,7 +6,7 @@
  *
  *   node scripts/release.ts release 0.2.0   # version, commit, then tag: nothing leaves the machine (npm run release -- 0.2.0)
  *   node scripts/release.ts ship            # pushes, waits for the tag's checks, runs the release workflow (npm run ship)
- *   node scripts/release.ts version 0.2.0   # stamps every manifest, turns CHANGELOG.md's Unreleased into 0.2.0
+ *   node scripts/release.ts version 0.2.0   # stamps every manifest and builds the committed Orca plugin, turns CHANGELOG.md's Unreleased into 0.2.0
  *   node scripts/release.ts tag             # runs CI's checks (audit, examples, check, lint, suite), then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
  *   node scripts/release.ts orca-check      # fails unless apps/orca/plugin is exactly what this commit builds
@@ -124,6 +124,10 @@ function setVersion(version: string) {
 			text.replace(/("version":\s*)"[^"]*"/, `$1"${version}"`)
 		);
 	}
+	// The committed Orca plugin carries the version in its built manifest: build it again.
+	buildOrca();
+	rmSync(join(root, ORCA_PLUGIN), { recursive: true, force: true });
+	cpSync(join(root, ORCA_BUILD), join(root, ORCA_PLUGIN), { recursive: true });
 	const problems = releaseProblems(`v${version}`);
 	if (problems.length) fail(problems);
 	console.log(
@@ -230,9 +234,6 @@ function tag() {
  */
 function release(version: string) {
 	setVersion(version);
-	buildOrca();
-	rmSync(join(root, ORCA_PLUGIN), { recursive: true, force: true });
-	cpSync(join(root, ORCA_BUILD), join(root, ORCA_PLUGIN), { recursive: true });
 	run('git', ['add', '--', ...RELEASE_FILES]);
 	run('git', ['commit', '-m', `Release ${version}`, '--', ...RELEASE_FILES]);
 	tag();
