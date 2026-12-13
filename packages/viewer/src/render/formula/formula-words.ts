@@ -174,6 +174,21 @@ export function problemText(p: FormulaProblem, what: string): string {
 	if (p.error)
 		return t('formula.problem', { what, message: errorText(p.error, p.name) });
 	if (p.stopped) return t('formula.stopped', { what });
+	// A field no column has is why it gives nothing: said before the items it failed for.
+	if (p.unknown?.length)
+		return t('formula.problem', {
+			what,
+			message: p.unknown
+				.map(({ name, suggestion }) =>
+					noteText({
+						code: 'unknown_field',
+						start: 0,
+						end: 0,
+						detail: suggestion ? { name, suggestion } : { name }
+					})
+				)
+				.join('; ')
+		});
 	if (!p.example) return '';
 	// The example's message counts only the items that failed the same way; the rest are said apart.
 	const alike = {

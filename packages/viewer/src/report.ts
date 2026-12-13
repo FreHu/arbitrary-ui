@@ -17,6 +17,10 @@ import {
 	type Path,
 	type ItemNotes
 } from '@arbitrary-ui/core/infer/aui';
+import {
+	unknownNameText,
+	type UnknownName
+} from '@arbitrary-ui/core/infer/closest-name';
 import { readied } from '@arbitrary-ui/core/infer/as-shown';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { nameBlockPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
@@ -107,7 +111,7 @@ export interface ReportTable {
 	/** Holds the notes on the table's items, by each item's key, as the options write them. */
 	notes?: ItemNotes;
 	totals: ReportTotal[];
-	/** Says which options the page ignores on this table, and why. */
+	/** Says which options the page ignores on this table, and which formulas read a column it lacks. */
 	warnings?: string[];
 	groups?: {
 		by: string;
@@ -261,8 +265,23 @@ function blockPlaces(
 	return out;
 }
 
-/** Holds a formula tried on one table: where the table sits, and what the formula gives there. */
-export type TableTrial = { path: string } & FormulaTrial;
+/**
+ * Holds a formula tried on one table: where the table sits, what the formula gives there, and what an
+ * agent should be told of it, as ReportTable's `warnings`.
+ */
+export type TableTrial = { path: string; warnings?: string[] } & FormulaTrial;
+
+/**
+ * Says a formula reads fields no column of the table has, with the closest column for each: `"x"
+ * reads no column "amount" (did you mean "Amount"?), so it gives nothing from it.`
+ */
+function unknownFieldsWarning(
+	formula: string,
+	unknown: readonly UnknownName[]
+): string {
+	const them = unknown.length > 1 ? 'them' : 'it';
+	return `${formula} reads no column ${unknown.map(unknownNameText).join(', ')}, so it gives nothing from ${them}.`;
+}
 
 /**
  * Tries a formula on every table the page shows at the top of the document's nesting, as the
@@ -293,15 +312,19 @@ export function formulaTrialOf(
 				clock
 			);
 			if (!drawn) return undefined;
+			const trial = tryFormula(
+				drawn.rows,
+				drawn.columns.filter((c) => !isIdColumn(c, ids)),
+				formula,
+				(c) => optionsAt([...place.path, EACH, c]),
+				{ ...clock, computed: drawn.computed }
+			);
 			return {
 				path: patternOf(place.path),
-				...tryFormula(
-					drawn.rows,
-					drawn.columns.filter((c) => !isIdColumn(c, ids)),
-					formula,
-					(c) => optionsAt([...place.path, EACH, c]),
-					{ ...clock, computed: drawn.computed }
-				)
+				...trial,
+				...(trial.unknown && {
+					warnings: [unknownFieldsWarning('The formula', trial.unknown)]
+				})
 			};
 		}
 	);
@@ -406,12 +429,17 @@ function tableReport(
 		...(checks.length && { checks }),
 		...(fieldOptions?.notes && { notes: fieldOptions.notes })
 	};
+	const warnings = formulaProblems.flatMap((p) =>
+		p.unknown
+			? [unknownFieldsWarning(`The formula of ${stringify(p.name)}`, p.unknown)]
+			: []
+	);
 	const group = fieldOptions?.groupBy;
 	// The page skips a groupBy on a column the table lacks, such as one the `columns` option leaves out.
 	if (group && !cm.available.includes(group))
-		table.warnings = [
+		warnings.push(
 			`groupBy: no column ${stringify(group)} in this table, so it isn't grouped. The \`columns\` option may leave it out.`
-		];
+		);
 	else if (group)
 		table.groups = groupsOf(group, fieldOptions, shown, aggs, {
 			optionsOf,
@@ -419,6 +447,7 @@ function tableReport(
 			totalsOver,
 			format
 		});
+	if (warnings.length) table.warnings = warnings;
 	return table;
 }
 

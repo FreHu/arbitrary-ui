@@ -1,8 +1,8 @@
 // Works a table's `compute` option out: a column per formula, named by its key, in the option's
 // order, each formula reading the table's columns and the computed ones before it. A formula that
-// can't run adds no column; an item it fails for gets an empty cell. Both are problems to report,
-// never a table that breaks. Its `check` option holds a formula per column the table has: what
-// that column should hold (checkColumns).
+// can't run adds no column; an item it fails for gets an empty cell; a field it reads that no column
+// has gives nothing. Each is a problem to report, never a table that breaks. Its `check` option
+// holds a formula per column the table has: what that column should hold (checkColumns).
 import type { FieldOptions } from '../aui';
 import { isFiniteNumber, NUMBER } from '../guards';
 import { stringify } from '../json';
@@ -25,6 +25,7 @@ import {
 import { computeColumn, type ResultKind } from './run';
 import { tableShape } from './shapes';
 import { Duration, type FormulaFault } from './values';
+import { unknownNames, type UnknownName } from '../closest-name';
 
 /** Describes what went wrong with one formula: unusable as a whole, or failing for some items. */
 export interface FormulaProblem {
@@ -43,6 +44,11 @@ export interface FormulaProblem {
 	alike: number;
 	/** Says it ran past its time budget and stopped. */
 	stopped: boolean;
+	/**
+	 * Lists the fields it reads that no column of the table has, each with the closest column: it ran,
+	 * but gives nothing from them. Absent when it reads none.
+	 */
+	unknown?: UnknownName[];
 }
 
 export interface FormulaOptions extends CompileOptions {
@@ -190,14 +196,20 @@ function compileProblem(
 	};
 }
 
-/** Says for how many items a formula that ran failed, with the first of them; undefined when for none. */
+/**
+ * Says for how many items a formula that ran failed, with the first of them, and the fields it reads
+ * that `known` lacks; undefined when it failed for none and reads only known fields.
+ */
 function runProblem(
 	name: string,
 	text: string,
 	rows: readonly Row[],
-	run: { errors: Map<number, FormulaFault>; stopped: boolean }
+	run: { errors: Map<number, FormulaFault>; stopped: boolean },
+	reads: readonly string[],
+	known: ReadonlySet<string>
 ): FormulaProblem | undefined {
-	if (!run.errors.size && !run.stopped) return undefined;
+	const unknown = unknownNames(reads, known);
+	if (!run.errors.size && !run.stopped && !unknown.length) return undefined;
 	const first = run.errors.entries().next().value;
 	return {
 		name,
@@ -205,7 +217,8 @@ function runProblem(
 		failed: run.errors.size,
 		...(first && { example: { key: rows[first[0]].key, fault: first[1] } }),
 		alike: first ? countAlike(run.errors.values(), first[1]) : 0,
-		stopped: run.stopped
+		stopped: run.stopped,
+		...(unknown.length && { unknown })
 	};
 }
 
@@ -285,9 +298,9 @@ export function computeColumns(
 		added.push(columnKey(name));
 		kinds.set(name, run.kind);
 		reads.set(name, f.reads);
-		known.add(name);
-		const problem = runProblem(name, text, rows, run);
+		const problem = runProblem(name, text, rows, run, f.reads, known);
 		if (problem) problems.push(problem);
+		known.add(name);
 	}
 	return {
 		rows: out,
@@ -322,6 +335,8 @@ export interface FormulaTrial {
 	kind?: ResultKind;
 	/** Lists the fields it reads. */
 	reads: string[];
+	/** Lists the fields it reads that no column has, each with the closest column; absent when none. */
+	unknown?: UnknownName[];
 	/** Gives its value for the first items, as data holds it. */
 	values: { key: RowKey; value: unknown }[];
 	/** Counts the items it failed for. */
@@ -370,10 +385,12 @@ export function tryFormula(
 	for (let i = 0; i < rows.length && values.length < first; i++)
 		if (!run.errors.has(i))
 			values.push({ key: rows[i].key, value: run.values[i] });
+	const unknown = unknownNames(f.reads, new Set(columns));
 	return {
 		columns: listed,
 		kind: run.kind,
 		reads: f.reads,
+		...(unknown.length && { unknown }),
 		values,
 		failed: run.errors.size,
 		failures: [...run.errors].slice(0, first).map(([i, fault]) => ({
@@ -484,7 +501,7 @@ export function checkColumns(
 			} else if (!holds(written, given)) differ.set(rows[i].key, given);
 		});
 		checks.set(name, { formula: text, condition, differ, filled });
-		const problem = runProblem(name, text, rows, run);
+		const problem = runProblem(name, text, rows, run, f.reads, known);
 		if (problem) problems.push(problem);
 	}
 	return { rows: out ?? rows, checks, problems };

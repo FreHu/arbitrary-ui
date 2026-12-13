@@ -19,6 +19,7 @@ arbitrary-ui schema > aui.schema.json
 It prints the path of the page it wrote.
 
 - **Problems it worked around**, such as an option it ignored or a theme it couldn't find, go to stderr as `warning: …`.
+- **A key that matches no field**, in `--options` or the data's own aui file, is a warning too, with the closest field: `"amount" (did you mean "Amount"?) matches no field`. A folder's `aui.json` isn't checked: its keys may be meant for other files.
 - **Values that break the schema** go to stderr too, by path, for example `warning: $[3].amount: The schema expects at most 2,000`. It lists the first 20 and a count of the rest. The page flags them too.
 - **Data it can't read, or an aui file that isn't JSON,** stop it with exit code 1.
 
@@ -340,6 +341,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 - **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.
 - **A `groupBy` on a column the table doesn't have** groups nothing, as on the page. The table's `warnings` say so, and so does stderr. A column the `columns` option leaves out counts as missing, and so does one only an aui file beside the data leaves out.
+- **A formula that reads a field no column has** gives nothing from it. Its problem lists the field under `unknown`, with the closest column, and stderr says so.
 - **A formula that goes wrong** is listed under `formulaProblems`, by its column's name. One with a mistake has an `error` with its place in the formula, and adds no column. One that fails for some items says how many (`failed`), and the first one with why (`example`).
 - **What the `check` option found** is listed under `checks`, by column: how many items hold something else than the formula gives (`differ`, for a `condition` those that don't meet it), the first of them with both values (`first`), and how many empty cells the formula fills (`filled`).
 

@@ -267,4 +267,31 @@ describe('formulaTrialOf', () => {
 		expect(trial.values.map((v) => v.value)).toEqual([null, false, true]);
 		expect(trial.columns).toContainEqual({ name: 'gap', kind: 'duration' });
 	});
+
+	it('warns of a field no column has, with the closest column', () => {
+		const [trial] = formulaTrialOf(
+			'amount',
+			[1, 2, 3, 4, 5, 6].map((Amount) => ({ Amount })),
+			{},
+			FORMAT
+		);
+		expect(trial.values.every((v) => v.value === null)).toBe(true);
+		expect(trial.warnings).toEqual([
+			'The formula reads no column "amount" (did you mean "Amount"?), so it gives nothing from it.'
+		]);
+	});
+});
+
+describe('reportOf on a formula that reads a field no column has', () => {
+	it('warns of it, with the closest column', () => {
+		const [table] = report(
+			[1, 2, 3, 4, 5, 6].map((Amount) => ({ Amount })),
+			{
+				$: { compute: { double: 'amount * 2' } }
+			}
+		);
+		expect(table.warnings).toEqual([
+			'The formula of "double" reads no column "amount" (did you mean "Amount"?), so it gives nothing from it.'
+		]);
+	});
 });

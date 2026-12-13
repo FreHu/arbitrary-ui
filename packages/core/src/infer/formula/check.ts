@@ -3,6 +3,7 @@
 // that isn't true or false, text joined to a number, a moment against a day, a text that matches a
 // value only in case. Each note has its place, and the change that fixes it where one is clear.
 // Notes guide; they never stop a formula from running (`compile.ts` refuses what can't run).
+import { closestName } from '../closest-name';
 import { fold } from '../fold';
 import { compileFormula } from './compile';
 import { formulaFunction, FUNCTIONS } from './functions';
@@ -98,37 +99,6 @@ export function checkFormula(
 	return notes.sort((a, b) => a.start - b.start);
 }
 
-/** Counts the edits that turn one name into another: Levenshtein's distance, on short names. */
-function distance(a: string, b: string): number {
-	let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
-	for (let i = 1; i <= a.length; i++) {
-		const current = [i];
-		for (let j = 1; j <= b.length; j++)
-			current[j] = Math.min(
-				previous[j] + 1,
-				current[j - 1] + 1,
-				previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-			);
-		previous = current;
-	}
-	return previous[b.length];
-}
-
-/** Finds the name closest to one typed: the same but for case first, else within two edits. */
-function closest(name: string, names: Iterable<string>): string | undefined {
-	let best: string | undefined;
-	let bestDistance = 3;
-	for (const n of names) {
-		if (n.toLowerCase() === name.toLowerCase()) return n;
-		const d = distance(name.toLowerCase(), n.toLowerCase());
-		if (d < bestDistance && d < Math.max(name.length, 2)) {
-			best = n;
-			bestDistance = d;
-		}
-	}
-	return best;
-}
-
 const isScalar = (s: Shape) =>
 	s.kind !== 'list' && s.kind !== 'record' && s.kind !== 'any';
 const isDate = (s: Shape) => s.kind === 'day' || s.kind === 'moment';
@@ -196,7 +166,7 @@ class Checker {
 
 	#known(name: string, s: Shape, place: { start: number; end: number }) {
 		if (s.kind !== 'record' || s.fields.has(name)) return;
-		const suggestion = closest(name, s.fields.keys());
+		const suggestion = closestName(name, s.fields.keys());
 		this.#note({
 			code: 'unknown_field',
 			...place,
@@ -253,7 +223,7 @@ class Checker {
 			});
 			return;
 		}
-		const suggestion = closest(
+		const suggestion = closestName(
 			node.name,
 			FUNCTIONS.map((f) => f.name)
 		);

@@ -14,6 +14,8 @@ import {
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
+import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
 import { exportedPart, selectMatches } from '@arbitrary-ui/core/infer/as-shown';
 import { pointAt, type Match } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
@@ -114,6 +116,29 @@ export function overFlagOptions(
 		throw new Error(`--options: not JSON. ${agent.errors.join(' ')}`);
 	for (const e of agent.errors) warnings.push(`--options: ${e}`);
 	return overOptions(auiOptions, agent.auiOptions);
+}
+
+/**
+ * Says which keys of the aui files written for this file alone match nothing in `value`, as warning
+ * lines: `--options: "amount" (did you mean "Amount"?) matches no field, so its options do nothing.`
+ * A folder's aui.json is left out: its keys may be meant for the folder's other files. A markdown
+ * file's keys name its blocks, which unmatchedKeys doesn't read.
+ */
+function unmatchedKeyWarnings(
+	value: unknown,
+	auiOptions: AuiOptions,
+	files: readonly { from: string; text: string | undefined }[]
+): string[] {
+	if (value instanceof MarkdownDoc) return [];
+	return files.flatMap(({ from, text }) => {
+		if (text === undefined) return [];
+		const read = readAui(text);
+		if (read.invalid) return [];
+		return unmatchedKeys(Object.keys(read.file), value, auiOptions).map(
+			(k) =>
+				`${from}: ${unknownNameText(k)} matches no field, so its options do nothing.`
+		);
+	});
 }
 
 /**
@@ -311,6 +336,12 @@ export async function readDocument(
 	const { versions, lists } = cellReading(auiOptions);
 	if (versions.length || Object.keys(lists).length)
 		parsed = parseResponse(text, name, { versions, lists });
+	warnings.push(
+		...unmatchedKeyWarnings(parsed.value, auiOptions, [
+			{ from: sidecarNames(name).aui, text: auiText },
+			{ from: '--options', text: o.auiText }
+		])
+	);
 	return {
 		name,
 		dir,
@@ -338,7 +369,8 @@ export async function exportFile(
 	const warnings = [...read.warnings];
 	const css = [read.css, o.css].filter((c) => c?.trim()).join('\n');
 
-	// Finds where the data breaks the schema: the page flags it, and the caller hears it here.
+	// Finds where the data as written breaks the schema: the page flags it, and the caller hears it
+	// here. A JSON-lines log's levels are numbers there, not the names the page shows.
 	if (schema) {
 		let parsedSchema: unknown;
 		try {

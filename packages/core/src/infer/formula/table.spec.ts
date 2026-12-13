@@ -280,6 +280,58 @@ it('leaves an item without the field where the formula gives nothing, as a field
 	expect('bad' in run.rows[0].cells).toBe(false);
 });
 
+describe('a formula that reads a field no column has', () => {
+	const statement = rows(
+		{ Date: '2026-07-01', Amount: -59.21 },
+		{ Date: '2026-07-02', Amount: 10 }
+	);
+	const columns = ['Date', 'Amount'];
+
+	it('is a problem of the compute option, with the closest column; the column is still added', () => {
+		const run = computeColumns(
+			statement,
+			columns,
+			{ double: 'amount * 2', triple: 'double * 1.5 + zzz' },
+			none
+		);
+		expect(run.columns).toEqual(['double', 'triple']);
+		expect(run.problems).toEqual([
+			{
+				name: 'double',
+				formula: 'amount * 2',
+				failed: 0,
+				alike: 0,
+				stopped: false,
+				unknown: [{ name: 'amount', suggestion: 'Amount' }]
+			},
+			{
+				name: 'triple',
+				formula: 'double * 1.5 + zzz',
+				failed: 0,
+				alike: 0,
+				stopped: false,
+				unknown: [{ name: 'zzz' }]
+			}
+		]);
+	});
+
+	it('is a problem of the check option too', () => {
+		const run = checkColumns(statement, columns, { Amount: 'ammount' }, none);
+		expect(run.problems[0].unknown).toEqual([
+			{ name: 'ammount', suggestion: 'Amount' }
+		]);
+	});
+
+	it('is named in a trial, and nothing is for one that reads the columns there are', () => {
+		expect(tryFormula(statement, columns, 'amount', none).unknown).toEqual([
+			{ name: 'amount', suggestion: 'Amount' }
+		]);
+		expect(
+			tryFormula(statement, columns, 'Amount < 0 ? row.Date : null', none)
+		).not.toHaveProperty('unknown');
+	});
+});
+
 describe('tryFormula', () => {
 	it('reads a computed duration as a duration, and lists it as one, though its cells hold ms', () => {
 		const columns = ['placed', 'delivered'];

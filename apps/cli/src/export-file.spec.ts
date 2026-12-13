@@ -363,4 +363,49 @@ describe('exportFile', () => {
 		const { doc } = await exportFile(path, o({ language: 'cs' }));
 		expect(Object.keys(doc.catalogs ?? {})).toEqual(['cs']);
 	});
+
+	it('warns of a key in the options for this file that matches no field, with the closest one', async () => {
+		const path = write({
+			'statement.csv': 'Date;Amount\n01.07.2026;-59,21\n02.07.2026;10,00\n',
+			'statement.aui.json': '{ "$.rows[].amont": { "label": "Sum" } }'
+		});
+		const { warnings } = await exportFile(
+			path,
+			o({
+				auiText:
+					'{ "amount": { "aggregate": "sum" }, "Date": { "label": "Day" } }'
+			})
+		);
+		expect(warnings).toEqual([
+			'statement.aui.json: "$.rows[].amont" matches no field, so its options do nothing.',
+			'--options: "amount" (did you mean "Amount"?) matches no field, so its options do nothing.'
+		]);
+	});
+
+	it("takes a column the options add as a field, and leaves a folder aui.json's keys alone", async () => {
+		const path = write({
+			'orders.json': '[{ "qty": 2, "price": 5 }, { "qty": 1, "price": 3 }]',
+			'aui.json': '{ "invoiceNo": { "label": "Invoice" } }'
+		});
+		const { warnings } = await exportFile(
+			path,
+			o({
+				auiText:
+					'{ "$": { "compute": { "total": "qty * price" } }, "total": { "aggregate": "sum" } }'
+			})
+		);
+		expect(warnings).toEqual([]);
+	});
+
+	it('checks a pino log against its schema with the levels as written', async () => {
+		const path = write({
+			'app.log':
+				'{"level":30,"time":1793091701794,"msg":"up"}\n{"level":50,"time":1793091702794,"msg":"down"}\n',
+			'app.schema.json':
+				'{ "type": "array", "items": { "properties": { "level": { "type": "integer" } } } }'
+		});
+		const { doc, warnings } = await exportFile(path, o());
+		expect(warnings).toEqual([]);
+		expect((doc.value as { level: number }[])[0].level).toBe(30);
+	});
 });

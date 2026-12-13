@@ -234,20 +234,29 @@ async function exportCommand(args: string[]) {
 async function reportCommand(args: string[]) {
 	const { values, positionals } = parse(args, PAGE_FLAGS);
 	const path = oneFile('report', positionals);
+	const tables = await tablesOf(path, values, (doc) =>
+		reportOf(doc.value, doc.auiOptions, doc.format, doc.schemaOptions, doc.path)
+	);
+	emit(`${stringify({ file: basename(path), tables }, 2)}\n`, values.out);
+}
+
+/**
+ * Reads the data file as its page would, warns of what the read and each table found, and returns
+ * the tables `make` builds from the document: what report and expr print.
+ */
+async function tablesOf<T extends { path: string; warnings?: string[] }>(
+	path: string,
+	values: Parameters<typeof pageOptions>[0],
+	make: (doc: Awaited<ReturnType<typeof exportWithEmbeds>>['doc']) => T[]
+): Promise<T[]> {
 	const options = pageOptions(values);
 	await loadLanguage(options.language);
 	useLanguage(options.language);
 	const { doc, warnings } = await exportWithEmbeds(path, options);
 	warn(warnings);
-	const tables = reportOf(
-		doc.value,
-		doc.auiOptions,
-		doc.format,
-		doc.schemaOptions,
-		doc.path
-	);
+	const tables = make(doc);
 	warn(tables.flatMap((t) => (t.warnings ?? []).map((w) => `${t.path}: ${w}`)));
-	emit(`${stringify({ file: basename(path), tables }, 2)}\n`, values.out);
+	return tables;
 }
 
 /**
@@ -263,18 +272,15 @@ async function exprCommand(args: string[]) {
 		);
 	const [file, formula] = positionals;
 	const path = resolve(file);
-	const options = pageOptions(values);
-	await loadLanguage(options.language);
-	useLanguage(options.language);
-	const { doc, warnings } = await exportWithEmbeds(path, options);
-	warn(warnings);
-	const tables = formulaTrialOf(
-		formula,
-		doc.value,
-		doc.auiOptions,
-		doc.format,
-		doc.schemaOptions,
-		doc.path
+	const tables = await tablesOf(path, values, (doc) =>
+		formulaTrialOf(
+			formula,
+			doc.value,
+			doc.auiOptions,
+			doc.format,
+			doc.schemaOptions,
+			doc.path
+		)
 	);
 	emit(
 		`${stringify({ file: basename(path), formula, tables }, 2)}\n`,
