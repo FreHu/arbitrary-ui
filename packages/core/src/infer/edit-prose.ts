@@ -1,65 +1,108 @@
 // Changes the prose of a markdown file as written: one of a text block's top-level elements (a
-// paragraph, a heading, a list, a quote, a code block) replaced by new markdown. As edit.ts changes
-// one value: only that element's characters change, and the text is read again to prove that every
-// other element and table is still where it was.
+// paragraph, a heading, a list, a quote, a code block), or one item of a list, replaced by new
+// markdown; a task's box ticked or cleared. As edit.ts changes one value: only those characters
+// change, and the text is read again to prove that every other element, item and table is still
+// where it was.
 import type { TextRange } from './locate';
 import { spliced, type TextEdit } from './edit';
 import { markdownLayout, type MarkdownLayout } from './markdown';
+import { markdownTokens } from './markdown/markdown-tokens';
+
+/** Matches the token a list is, ordered or not. */
+const LIST = new Set(['listOrdered', 'listUnordered']);
+
+/**
+ * Lists where each item of the list `source` holds starts and ends in it, nested items as part of
+ * theirs; none where `source` isn't a list. An item ends where its text does: the blank lines
+ * before the next item aren't its own.
+ */
+export function listItems(source: string): TextRange[] {
+	const starts: number[] = [];
+	let depth = 0;
+	let first = true;
+	for (const [kind, token] of markdownTokens(source)) {
+		if (kind === 'exit') {
+			depth--;
+			continue;
+		}
+		if (first && !LIST.has(token.type)) return [];
+		first = false;
+		if (depth === 1 && token.type === 'listItemPrefix')
+			starts.push(source.lastIndexOf('\n', token.start.offset - 1) + 1);
+		depth++;
+	}
+	return starts.map((start, i) => {
+		const next = starts[i + 1] ?? source.length;
+		return { start, end: start + source.slice(start, next).trimEnd().length };
+	});
+}
 
 /** Finds the range of element `part` of text block `block`; undefined where the layout has none (a table, the text's own HTML). */
 function partRange(
+	text: string,
 	layout: MarkdownLayout,
-	block: number,
-	part: number
+	at: ProsePlace
 ): TextRange | undefined {
-	return layout.blocks[block]?.parts?.[part];
+	const r = layout.blocks[at.block]?.parts?.[at.part];
+	if (!r || at.item === undefined) return r;
+	const item = listItems(text.slice(r.start, r.end))[at.item];
+	return item && { start: r.start + item.start, end: r.start + item.end };
+}
+
+/** Names an element of a markdown file's text: its block, its place there, and an item of it when it's a list. */
+export interface ProsePlace {
+	block: number;
+	part: number;
+	item?: number;
 }
 
 /**
- * Gives element `part` of text block `block` as written, its markdown: what a field opens on. Undefined
- * where the text has no such element.
+ * Gives an element of the text (or a list's item) as written, its markdown: what a field opens on.
+ * Undefined where the text has no such element.
  */
-export function proseSource(
-	text: string,
-	block: number,
-	part: number
-): string | undefined {
-	const r = partRange(markdownLayout(text), block, part);
+export function proseSource(text: string, at: ProsePlace): string | undefined {
+	const r = partRange(text, markdownLayout(text), at);
 	return r && text.slice(r.start, r.end);
 }
 
-/** Lists where each element and each table or data block is: a text block without elements (its own HTML) as a whole. */
-function places(layout: MarkdownLayout): TextRange[] {
-	return layout.blocks.flatMap((b) => b.parts ?? [b.range]);
+/** Lists where each element and each table or data block is, and each list's items: a text block without elements (its own HTML) as a whole. */
+function places(text: string, layout: MarkdownLayout): TextRange[] {
+	return layout.blocks.flatMap((b) =>
+		(b.parts ?? [b.range]).flatMap((p) => [
+			p,
+			...listItems(text.slice(p.start, p.end)).map((i) => ({
+				start: p.start + i.start,
+				end: p.start + i.end
+			}))
+		])
+	);
 }
 
 const key = (r: TextRange) => `${r.start}:${r.end}`;
 
 /**
- * Replaces element `part` of text block `block` with the markdown `to`, its line breaks at the end
- * dropped: the blank lines that part it from the next element stay as written. Empty `to` removes
- * the element. `to` may hold several elements (a blank line splits a paragraph in two). Refused
- * where the text has no such element, or where the rest of the file would read differently: a fence
- * left open swallows what follows, a line of `---` makes the paragraph above it a heading.
+ * Replaces an element of the text (or a list's item) with the markdown `to`, its line breaks at the
+ * end dropped: the blank lines that part it from the next element stay as written. Empty `to`
+ * removes it. `to` may hold several elements (a blank line splits a paragraph in two, a new line
+ * starting `- ` adds an item). Refused where the text has no such element, or where the rest of the
+ * file would read differently: a fence left open swallows what follows, a line of `---` makes the
+ * paragraph above it a heading, an item that stops being one joins the list's other items to it.
  */
-export function editProse(
-	text: string,
-	block: number,
-	part: number,
-	to: string
-): TextEdit {
+export function editProse(text: string, at: ProsePlace, to: string): TextEdit {
 	const layout = markdownLayout(text);
-	const r = partRange(layout, block, part);
+	const r = partRange(text, layout, at);
 	if (!r) return { refused: 'place' };
 	const by = to.replace(/\s+$/, '');
 	const edit = spliced(text, r, by);
 	const next = text.slice(0, r.start) + by + text.slice(r.end);
 	if (next === text) return edit;
 	const shift = by.length - (r.end - r.start);
-	const after = new Set(places(markdownLayout(next)).map(key));
-	const kept = places(layout).every(
+	const after = new Set(places(next, markdownLayout(next)).map(key));
+	const kept = places(text, layout).every(
 		(p) =>
-			(p.start === r.start && p.end === r.end)
+			// What holds the change (the list around an item) changes with it, and what it replaces goes.
+			(p.start <= r.start && p.end >= r.end)
+			|| (p.start < r.end && p.end > r.start)
 			|| after.has(
 				key(
 					p.start >= r.end ? { start: p.start + shift, end: p.end + shift } : p
@@ -67,4 +110,27 @@ export function editProse(
 			)
 	);
 	return kept ? edit : { refused: 'broke' };
+}
+
+/** Matches what a task's box holds: a space when open, `x` when done. */
+const TASK_VALUE = new Set([
+	'taskListCheckValueChecked',
+	'taskListCheckValueUnchecked'
+]);
+
+/**
+ * Ticks the `n`th task's box of a list (nested lists' tasks counted in order), or clears it: its
+ * `x` becomes a space, a space an `x`. Refused where the element holds no such task.
+ */
+export function toggleTask(text: string, at: ProsePlace, n: number): TextEdit {
+	const r = partRange(text, markdownLayout(text), at);
+	if (!r) return { refused: 'place' };
+	const boxes = markdownTokens(text.slice(r.start, r.end)).filter(
+		([kind, token]) => kind === 'enter' && TASK_VALUE.has(token.type)
+	);
+	const box = boxes[n]?.[1];
+	if (!box) return { refused: 'place' };
+	const start = r.start + box.start.offset;
+	const done = box.type === 'taskListCheckValueChecked';
+	return spliced(text, { start, end: start + 1 }, done ? ' ' : 'x');
 }

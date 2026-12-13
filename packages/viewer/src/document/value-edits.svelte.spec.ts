@@ -502,7 +502,14 @@ describe('editing a markdown file’s text', () => {
 			.poll(() => document.querySelector('.au-markdown h2'))
 			.toBeTruthy();
 		await expect.poll(() => part('two')).toBeTruthy();
-		part('two')!.click();
+		// A list opens whole, the cursor in the item clicked.
+		const two = [...part('two')!.querySelectorAll('li')].find(
+			(li) => li.textContent === 'two'
+		)!;
+		await userEvent.click(two);
+		await expect.element(proseField()).toHaveValue('- one\n- two');
+		const field = proseField().element() as HTMLTextAreaElement;
+		expect(field.selectionStart).toBeGreaterThanOrEqual('- one\n- '.length);
 		await userEvent.fill(proseField(), '- one\n- two\n- three');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
@@ -549,6 +556,46 @@ describe('editing a markdown file’s text', () => {
 			.toBe(MD.replace('What is **left** in zone A.', 'Nothing left.'));
 		await userEvent.keyboard('{Control>}z{/Control}');
 		await expect.poll(() => host.text).toBe(MD);
+	});
+
+	it('ticks a task’s box on a click, nested ones too, and Ctrl+Z clears it again', async () => {
+		const TASKS = '# Count\n\n- [ ] zone A\n- [x] zone B\n  - [ ] recount\n';
+		const { host } = editing(TASKS, 'count.md');
+		const box = (n: number) =>
+			document.querySelectorAll<HTMLInputElement>(
+				'.au-markdown input[type="checkbox"]'
+			)[n];
+		await expect.poll(() => box(0)?.disabled).toBe(false);
+		box(0).click();
+		await expect
+			.poll(() => host.text)
+			.toBe(TASKS.replace('[ ] zone A', '[x] zone A'));
+		await expect.poll(() => box(0)?.checked).toBe(true);
+		box(2).click();
+		await expect
+			.poll(() => host.text)
+			.toBe(
+				TASKS.replace('[ ] zone A', '[x] zone A').replace(
+					'[ ] recount',
+					'[x] recount'
+				)
+			);
+		// The click ticked the box and opened no field.
+		await expect.element(proseField()).not.toBeInTheDocument();
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect
+			.poll(() => host.text)
+			.toBe(TASKS.replace('[ ] zone A', '[x] zone A'));
+	});
+
+	it('leaves a task’s box disabled while editing is off', async () => {
+		editing('- [ ] zone A\n', 'count.md', false);
+		await expect
+			.poll(() => document.querySelector('.au-markdown input'))
+			.toBeTruthy();
+		expect(
+			document.querySelector<HTMLInputElement>('.au-markdown input')?.disabled
+		).toBe(true);
 	});
 
 	it('opens nothing while editing is off', async () => {

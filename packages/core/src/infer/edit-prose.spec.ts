@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TextEdit } from './edit';
-import { editProse, proseSource } from './edit-prose';
+import { editProse, listItems, proseSource, toggleTask } from './edit-prose';
 
 /** Gives the text an edit leaves, or why it was refused. */
 const result = (e: TextEdit) => e.text ?? e.refused;
@@ -24,21 +24,27 @@ const MD = [
 	''
 ].join('\n');
 
+const at = (block: number, part: number, item?: number) => ({
+	block,
+	part,
+	item
+});
+
 describe('prose of a markdown file', () => {
 	it('gives an element as written, by its block and its place in it', () => {
-		expect(proseSource(MD, 0, 0)).toBe('# Stock');
-		expect(proseSource(MD, 0, 1)).toBe('What is **left**.');
-		expect(proseSource(MD, 2, 0)).toBe('- one\n- two');
-		expect(proseSource(MD, 2, 1)).toBe('Done.');
+		expect(proseSource(MD, at(0, 0))).toBe('# Stock');
+		expect(proseSource(MD, at(0, 1))).toBe('What is **left**.');
+		expect(proseSource(MD, at(2, 0))).toBe('- one\n- two');
+		expect(proseSource(MD, at(2, 1))).toBe('Done.');
 	});
 
 	it('has no element in a table, nor past the last', () => {
-		expect(proseSource(MD, 1, 0)).toBeUndefined();
-		expect(proseSource(MD, 0, 5)).toBeUndefined();
+		expect(proseSource(MD, at(1, 0))).toBeUndefined();
+		expect(proseSource(MD, at(0, 5))).toBeUndefined();
 	});
 
 	it('replaces the element’s characters only, and says what they were', () => {
-		const edit = editProse(MD, 0, 1, 'What is *still* left.');
+		const edit = editProse(MD, at(0, 1), 'What is *still* left.');
 		expect(result(edit)).toBe(
 			MD.replace('What is **left**.', 'What is *still* left.')
 		);
@@ -49,35 +55,96 @@ describe('prose of a markdown file', () => {
 	});
 
 	it('keeps the blank line after it: trailing line breaks typed are dropped', () => {
-		expect(result(editProse(MD, 0, 0, '# Stock today\n\n'))).toBe(
+		expect(result(editProse(MD, at(0, 0), '# Stock today\n\n'))).toBe(
 			MD.replace('# Stock\n', '# Stock today\n')
 		);
 	});
 
 	it('turns one element into another, or into several', () => {
-		expect(result(editProse(MD, 2, 1, '## Done'))).toBe(
+		expect(result(editProse(MD, at(2, 1), '## Done'))).toBe(
 			MD.replace('Done.', '## Done')
 		);
-		expect(result(editProse(MD, 2, 1, 'Done.\n\nReally.'))).toBe(
+		expect(result(editProse(MD, at(2, 1), 'Done.\n\nReally.'))).toBe(
 			MD.replace('Done.', 'Done.\n\nReally.')
 		);
 	});
 
 	it('removes an element given nothing', () => {
-		expect(result(editProse(MD, 2, 1, ''))).toBe(MD.replace('Done.', ''));
+		expect(result(editProse(MD, at(2, 1), ''))).toBe(MD.replace('Done.', ''));
 	});
 
 	it('refuses a fence left open: it would swallow the table and what follows', () => {
-		expect(result(editProse(MD, 0, 1, '```\ncode'))).toBe('broke');
+		expect(result(editProse(MD, at(0, 1), '```\ncode'))).toBe('broke');
 	});
 
 	it('refuses a line that makes the element above it something else', () => {
 		const text = 'What is left.\n- one\n\nDone.\n';
-		expect(result(editProse(text, 0, 1, '---'))).toBe('broke');
+		expect(result(editProse(text, at(0, 1), '---'))).toBe('broke');
 	});
 
 	it('refuses where the text has no such element', () => {
-		expect(result(editProse(MD, 1, 0, 'x'))).toBe('place');
-		expect(result(editProse(MD, 9, 0, 'x'))).toBe('place');
+		expect(result(editProse(MD, at(1, 0), 'x'))).toBe('place');
+		expect(result(editProse(MD, at(9, 0), 'x'))).toBe('place');
+	});
+});
+
+describe('a list’s items', () => {
+	const LIST = '- one\n- two\n  - nested\n\n- three\n';
+
+	it('lists each item, a nested list as part of its item, without the blank lines after it', () => {
+		expect(listItems(LIST).map((r) => LIST.slice(r.start, r.end))).toEqual([
+			'- one',
+			'- two\n  - nested',
+			'- three'
+		]);
+		expect(listItems('1. a\n2. b')).toHaveLength(2);
+		expect(listItems('Not a list.')).toEqual([]);
+	});
+
+	it('gives and changes one item, the others as they were', () => {
+		expect(proseSource(MD, at(2, 0, 1))).toBe('- two');
+		expect(result(editProse(MD, at(2, 0, 1), '- two, **both**'))).toBe(
+			MD.replace('- two', '- two, **both**')
+		);
+	});
+
+	it('adds an item after it, or removes it', () => {
+		expect(result(editProse(MD, at(2, 0, 0), '- one\n- one and a half'))).toBe(
+			MD.replace('- one', '- one\n- one and a half')
+		);
+		expect(result(editProse(MD, at(2, 0, 0), ''))).toBe(
+			MD.replace('- one\n', '\n')
+		);
+	});
+
+	it('refuses an item that stops being one: it would join the item above', () => {
+		expect(result(editProse(MD, at(2, 0, 1), 'two'))).toBe('broke');
+	});
+});
+
+describe('a task’s box', () => {
+	const TASKS = '- [ ] count A\n- [x] count B\n  - [ ] recount\n';
+
+	it('ticks an open box and clears a done one, nested tasks counted in order', () => {
+		expect(result(toggleTask(TASKS, at(0, 0), 0))).toBe(
+			TASKS.replace('- [ ] count A', '- [x] count A')
+		);
+		expect(result(toggleTask(TASKS, at(0, 0), 1))).toBe(
+			TASKS.replace('[x] count B', '[ ] count B')
+		);
+		expect(result(toggleTask(TASKS, at(0, 0), 2))).toBe(
+			TASKS.replace('[ ] recount', '[x] recount')
+		);
+	});
+
+	it('counts the boxes inside one item when given it', () => {
+		expect(result(toggleTask(TASKS, at(0, 0, 1), 1))).toBe(
+			TASKS.replace('[ ] recount', '[x] recount')
+		);
+	});
+
+	it('refuses where there is no such box', () => {
+		expect(result(toggleTask(TASKS, at(0, 0), 3))).toBe('place');
+		expect(result(toggleTask(MD, at(0, 1), 0))).toBe('place');
 	});
 });

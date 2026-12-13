@@ -78,7 +78,7 @@ A folder of settings files, compared:
 
 ## Edit values in place
 
-**Edit values**, the pencil on the preview's top line (also E), changes a table's cells in place, in a CSV, TSV, JSON or markdown file. `?` lists the keys that change them. In a markdown file, a click on a paragraph, heading or list opens its markdown in its place, and leaving the field writes it.
+**Edit values**, the pencil on the preview's top line (also E), changes a table's cells in place, in a CSV, TSV, JSON or markdown file. `?` lists the keys that change them. In a markdown file, a click on a paragraph, heading or list opens its markdown in its place, and leaving the field writes it. A task's box ticks on a click.
 
 - In a CSV, TSV or markdown file opened with **Open With… → Arbitrary UI**, a change leaves the tab unsaved, as typing does, and Ctrl+S saves it.
 - In the preview beside a text editor, each change is written into the file and saved at once. A file with unsaved changes in its editor takes the change among them, unsaved: save it as you would.

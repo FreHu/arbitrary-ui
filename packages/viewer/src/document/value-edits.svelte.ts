@@ -17,7 +17,12 @@ import {
 	tableColumns
 } from '@arbitrary-ui/core/infer/edit-table';
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
-import { editProse, proseSource } from '@arbitrary-ui/core/infer/edit-prose';
+import {
+	editProse,
+	proseSource,
+	toggleTask,
+	type ProsePlace
+} from '@arbitrary-ui/core/infer/edit-prose';
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
@@ -66,17 +71,20 @@ const PROSE_REFUSED = {
 } as const satisfies Record<EditRefusal, PlainKey>;
 
 /**
- * Gives the block and the element in it that `part` names in a markdown file's own text
- * (`['blocks', 0, 'text', 2]`); undefined for any other path, a file another embeds among them.
+ * Gives the element (and the list's item) that `part` names in a markdown file's own text
+ * (`['blocks', 0, 'text', 2]`, `['blocks', 0, 'text', 2, 1]`); undefined for any other path, a file
+ * another embeds among them.
  */
-function proseAt(d: EditedDocument, part: Path): [number, number] | undefined {
-	if (d.format !== 'markdown' || part.length !== 4) return undefined;
-	const [blocks, block, text, at] = part;
+function proseAt(d: EditedDocument, part: Path): ProsePlace | undefined {
+	if (d.format !== 'markdown' || (part.length !== 4 && part.length !== 5))
+		return undefined;
+	const [blocks, block, text, at, item] = part;
 	return blocks === 'blocks'
 		&& text === 'text'
 		&& typeof block === 'number'
 		&& typeof at === 'number'
-		? [block, at]
+		&& (item === undefined || typeof item === 'number')
+		? { block, part: at, item }
 		: undefined;
 }
 
@@ -137,17 +145,22 @@ export class ValueEdits implements ValueEditing {
 	prose(part: Path): string | undefined {
 		const d = this.#doc();
 		const at = proseAt(d, part);
-		return at && proseSource(d.text, ...at);
+		return at && proseSource(d.text, at);
 	}
 	writeProse = (part: Path, to: string) =>
 		this.#make(
 			(d) => {
 				const at = proseAt(d, part);
-				return at ? editProse(d.text, ...at, to) : { refused: 'place' };
+				return at ? editProse(d.text, at, to) : { refused: 'place' };
 			},
 			undefined,
 			PROSE_REFUSED
 		);
+	toggleTask = (part: Path, n: number) =>
+		this.#make((d) => {
+			const at = proseAt(d, part);
+			return at ? toggleTask(d.text, at, n) : { refused: 'place' };
+		});
 
 	/** Hands the host the change an edit makes to the text, and keeps it to take back; resolves to what went wrong. */
 	async #make(

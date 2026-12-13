@@ -1,5 +1,7 @@
 // Opens a markdown file's paragraphs, headings and lists for editing in their place while Edit values
-// is on: a click (or Enter on one in focus) puts its markdown in a field where it was (ProseField).
+// is on: a click (or Enter on one in focus) puts its markdown in a field where it was (ProseField),
+// the cursor where it was clicked; a list opens whole, the cursor in the item clicked. A task's box
+// takes a click, ticked or cleared in the text.
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { mount, unmount } from 'svelte';
 import type { ValueEditing } from '../context';
@@ -53,17 +55,22 @@ export function proseEditing(
 	edit: ValueEditing,
 	context: Map<unknown, unknown>
 ) {
-	const partPath = (el: HTMLElement) => {
-		const i = textParts(node).indexOf(el);
-		return i < 0 ? undefined : [...path, i];
-	};
-	const marked: HTMLElement[] = [];
-	for (const el of textParts(node)) {
-		const at = partPath(el);
-		if (!at || edit.prose(at) === undefined) continue;
+	/** Holds what opens on a click, with the path that names it. */
+	const marked: { el: HTMLElement; at: Path }[] = [];
+	/** Holds the tasks' boxes made to take a click: the text renders them disabled. */
+	const boxes: HTMLInputElement[] = [];
+	for (const [i, el] of textParts(node).entries()) {
+		const at = [...path, i];
+		if (edit.prose(at) === undefined) continue;
 		el.classList.add('au-prose-editable');
 		if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-		marked.push(el);
+		marked.push({ el, at });
+		for (const box of el.querySelectorAll<HTMLInputElement>(
+			'input[type="checkbox"][disabled]'
+		)) {
+			box.disabled = false;
+			boxes.push(box);
+		}
 	}
 	let open: { field: Record<string, unknown>; el: HTMLElement } | undefined;
 
@@ -76,17 +83,61 @@ export function proseEditing(
 		if (focus) el.focus({ preventScroll: true });
 	};
 
-	const start = (el: HTMLElement, offset?: number) => {
-		const at = partPath(el);
-		const source = at && edit.prose(at);
-		if (!at || source === undefined) return;
+	/**
+	 * Finds where in a list's markdown the click at `x`, `y` was: in the item clicked, found after the
+	 * items before it, so a word that every item holds lands in the right one.
+	 */
+	const listCaret = (
+		list: HTMLElement,
+		at: Path,
+		source: string,
+		target: Element,
+		x: number,
+		y: number
+	) => {
+		const li = [...list.children].find(
+			(c) => c instanceof HTMLLIElement && c.contains(target)
+		);
+		if (!(li instanceof HTMLLIElement)) return undefined;
+		let from = 0;
+		for (let j = 0; ; j++) {
+			const item = edit.prose([...at, j]);
+			if (item === undefined) return undefined;
+			const start = source.indexOf(item, from);
+			if (start < 0) return undefined;
+			if (list.children[j] === li)
+				return (
+					start + caretIn(item, li.textContent ?? '', shownOffset(li, x, y))
+				);
+			from = start + item.length;
+		}
+	};
+
+	const start = (
+		{ el, at }: { el: HTMLElement; at: Path },
+		click?: { target: Element; x: number; y: number }
+	) => {
+		const source = edit.prose(at);
+		if (source === undefined) return;
 		close(false);
+		const inList =
+			click
+			&& el.matches('ul, ol')
+			&& listCaret(el, at, source, click.target, click.x, click.y);
+		const caret =
+			typeof inList === 'number'
+				? inList
+				: caretIn(
+						source,
+						el.textContent ?? '',
+						click && shownOffset(el, click.x, click.y)
+					);
 		const field = mount(ProseField, {
 			target: node,
 			anchor: el,
 			props: {
 				source,
-				caret: caretIn(source, el.textContent ?? '', offset),
+				caret,
 				save: (to: string) => edit.writeProse(at, to),
 				onclose: () => close(true)
 			},
@@ -96,27 +147,42 @@ export function proseEditing(
 		open = { field, el };
 	};
 
-	const editable = (target: EventTarget | null) => {
-		if (!(target instanceof Element)) return undefined;
-		const el = marked.find((m) => m.contains(target));
-		return el && !target.closest(OWN_CLICK) ? el : undefined;
+	/** Finds the element `target` is in. */
+	const markedAt = (target: Element) =>
+		marked.find((m) => m.el.contains(target));
+
+	/** Ticks a task's box or clears it in the text, counted among its element's boxes; the page shows it once written. */
+	const tick = (box: HTMLInputElement) => {
+		const m = markedAt(box);
+		if (!m) return;
+		const n = [
+			...m.el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+		].indexOf(box);
+		inBackground(edit.toggleTask(m.at, n));
 	};
 
 	const click = (e: MouseEvent) => {
+		const target = e.target;
+		if (!(target instanceof Element)) return;
+		if (target instanceof HTMLInputElement && boxes.includes(target)) {
+			e.preventDefault();
+			tick(target);
+			return;
+		}
 		// Ctrl+click follows a link, as an editor's does; a selection being made is reading.
 		if (e.ctrlKey || e.metaKey || e.button !== 0) return;
-		if (!getSelection()?.isCollapsed) return;
-		const el = editable(e.target);
-		if (!el) return;
+		if (!getSelection()?.isCollapsed || target.closest(OWN_CLICK)) return;
+		const m = markedAt(target);
+		if (!m) return;
 		e.preventDefault();
-		start(el, shownOffset(el, e.clientX, e.clientY));
+		start(m, { target, x: e.clientX, y: e.clientY });
 	};
 	const keydown = (e: KeyboardEvent) => {
 		if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey) return;
-		const el = marked.find((m) => m === e.target);
-		if (!el) return;
+		const m = marked.find((x) => x.el === e.target);
+		if (!m) return;
 		e.preventDefault();
-		start(el);
+		start(m);
 	};
 
 	node.addEventListener('click', click);
@@ -125,9 +191,10 @@ export function proseEditing(
 		close(false);
 		node.removeEventListener('click', click);
 		node.removeEventListener('keydown', keydown);
-		for (const el of marked) {
+		for (const { el } of marked) {
 			el.classList.remove('au-prose-editable');
 			if (el.tabIndex === 0) el.removeAttribute('tabindex');
 		}
+		for (const box of boxes) box.disabled = true;
 	};
 }

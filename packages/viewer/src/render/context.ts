@@ -83,11 +83,14 @@ export interface ValueEditing {
 	): Promise<string | undefined>;
 	/**
 	 * Gives a markdown file's element of text at `part` (`['blocks', 0, 'text', 2]`: a paragraph, a
-	 * heading, a list) as written, its markdown. Undefined where it can't be changed.
+	 * heading, a list), or a list's item (`['blocks', 0, 'text', 2, 1]`), as written, its markdown.
+	 * Undefined where it can't be changed.
 	 */
 	prose(part: Path): string | undefined;
 	/** Writes the markdown `to` in place of that element; resolves as `write` does. */
 	writeProse(part: Path, to: string): Promise<string | undefined>;
+	/** Ticks the `n`th task's box in that element, or clears it; resolves as `write` does. */
+	toggleTask(part: Path, n: number): Promise<string | undefined>;
 }
 
 export interface RenderSettings {

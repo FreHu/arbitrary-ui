@@ -229,7 +229,8 @@ Where the host can write the document's text, a table's cells and a markdown fil
   - **Not followed:** a folder's `aui.json`, a comparison's rules, and what you changed in the view and haven't saved. Those still name the column by its old name.
   - **A table's only column stays.**
 - **A markdown file's text** is changed as its markdown, where it is on the page:
-  - **A click on a paragraph, a heading or a list** opens its markdown in a field in its place, the cursor where you clicked. Enter on one in focus opens it too. Ctrl+click follows a link.
+  - **A click on a paragraph, a heading or a list** opens its markdown in a field in its place, the cursor where you clicked. A list opens whole, so its items can be reordered and renumbered. Enter on one in focus opens it too. Ctrl+click follows a link.
+  - **A task's box ticks or clears on a click**, nested tasks too, written as `[x]` or `[ ]`.
   - **Leaving the field or Ctrl+Enter writes it**, and Esc puts it back as it was. Enter in the field is a new line.
   - **It may become something else**: a heading another level, a paragraph a list, two paragraphs where a blank line splits it, nothing where you cleared it.
   - **A change that would make the rest of the file read differently is refused**, and the field says why. That is a code fence left open, which would swallow what follows, or a line of `---` that would turn the paragraph above into a heading.
