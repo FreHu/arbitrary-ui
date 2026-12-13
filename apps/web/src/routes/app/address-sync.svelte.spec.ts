@@ -11,8 +11,15 @@ beforeEach(() => {
 });
 afterEach(() => {
 	stop?.();
+	vi.restoreAllMocks();
 	history.replaceState(null, '', start);
 });
+
+/**
+ * Watches the entries written to history. history.length can't count them: Chromium keeps at most
+ * 50 entries per tab, and the browser specs share one tab, so a spec that runs late finds it full.
+ */
+const pushes = () => vi.spyOn(history, 'pushState');
 
 /** Starts following `shown` once `ready` says so; Back and Forward go to `show`. */
 function follow(shown: Shown, ready = { now: true }) {
@@ -36,24 +43,24 @@ const SIDE: Pick<Shown, 'panes' | 'stacked'> = {
 
 describe('syncAddress', () => {
 	it('corrects the address the visit came with in place, then steps for somewhere else', () => {
-		const entries = history.length;
+		const push = pushes();
 		const { state } = follow({ example: 'orders', ...SIDE });
 		expect(location.search).toContain('example=orders');
-		expect(history.length).toBe(entries);
+		expect(push).not.toHaveBeenCalled();
 
 		state.shown = { example: 'invoices', ...SIDE };
 		flushSync();
 		expect(location.search).toContain('example=invoices');
-		expect(history.length).toBe(entries + 1);
+		expect(push).toHaveBeenCalledOnce();
 	});
 
 	it('changes the layout in place', () => {
 		const { state } = follow({ example: 'orders', ...SIDE });
-		const entries = history.length;
+		const push = pushes();
 		state.shown = { example: 'orders', panes: SIDE.panes, stacked: true };
 		flushSync();
 		expect(location.search).toContain('layout=stacked');
-		expect(history.length).toBe(entries);
+		expect(push).not.toHaveBeenCalled();
 	});
 
 	it('writes nothing until what shows is ready to name', () => {
