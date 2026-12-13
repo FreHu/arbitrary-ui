@@ -183,9 +183,9 @@ A version is three numbers. The Chrome Web Store takes no suffix, and the VS Cod
 `version` writes it into:
 
 - the root `package.json`
-- the three apps' `package.json`
+- the four apps' `package.json`
 - `package-lock.json` (through `npm version`)
-- `apps/chrome/public/manifest.json`
+- `apps/chrome/public/manifest.json` and `apps/orca/orca-plugin.json`
 
 The workflow stops when the tag and any of them differ, or when CHANGELOG.md has no lines for the version (`node scripts/release.ts check v0.2.0`).
 

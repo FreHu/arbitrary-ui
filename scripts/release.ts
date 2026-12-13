@@ -94,14 +94,22 @@ function setVersion(version: string) {
 		'-w',
 		'@arbitrary-ui/chrome',
 		'-w',
-		'arbitrary-ui'
+		'arbitrary-ui',
+		'-w',
+		'@arbitrary-ui/orca'
 	]);
-	const manifest = join(root, 'apps/chrome/public/manifest.json');
-	const text = readFileSync(manifest, 'utf8');
-	writeFileSync(
-		manifest,
-		text.replace(/("version":\s*)"[^"]*"/, `$1"${version}"`)
-	);
+	// The manifests npm doesn't know: the Chrome extension's and the Orca plugin's.
+	for (const file of [
+		'apps/chrome/public/manifest.json',
+		'apps/orca/orca-plugin.json'
+	]) {
+		const manifest = join(root, file);
+		const text = readFileSync(manifest, 'utf8');
+		writeFileSync(
+			manifest,
+			text.replace(/("version":\s*)"[^"]*"/, `$1"${version}"`)
+		);
+	}
 	const problems = releaseProblems(`v${version}`);
 	if (problems.length) fail(problems);
 	console.log(

@@ -15,7 +15,9 @@ export const VERSION_FILES = [
 	'apps/vscode/package.json',
 	'apps/chrome/package.json',
 	'apps/chrome/public/manifest.json',
-	'apps/cli/package.json'
+	'apps/cli/package.json',
+	'apps/orca/package.json',
+	'apps/orca/orca-plugin.json'
 ] as const;
 
 /**
