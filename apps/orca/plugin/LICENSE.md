@@ -4,6 +4,8 @@ Arbitrary UI is licensed under the PolyForm Noncommercial License 1.0.0 below, w
 
 **Official builds.** Anyone, companies included, may use the official builds of Arbitrary UI for any purpose, unmodified: the web app at https://ui.arbitrary.one/, the browser and VS Code extensions from their stores, the Orca plugin, the command line tool as released, and the pages they export. Running them from scripts and CI is use.
 
+**Stores and plugin directories.** A store or plugin directory, such as Orca's, may copy and distribute the official builds, and the repository at the release they are built from, unmodified, to list, mirror and install them.
+
 Anything else a company does with Arbitrary UI, such as hosting its own copy or building the viewer into its own tools, needs a commercial license: see https://ui.arbitrary.one/business#licensing.
 
 # PolyForm Noncommercial License 1.0.0
