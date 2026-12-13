@@ -2595,7 +2595,7 @@ value:
   # Edit values is on: it holds that part's Markdown as written in the file.
   markdownEditField: 'Markdown of this part'
   # Tooltip of that field.
-  markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic. Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.'
+  markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: 'This part changed in the file while you typed. Writing puts your text in place of what it holds now; Esc keeps the file’s.'

@@ -1,9 +1,9 @@
-// Ctrl+B and Ctrl+I in the field a markdown block opens in: stars put around the selection or the
-// word at the cursor, or taken off where they already say so.
+// Ctrl+B, Ctrl+I and Ctrl+K in the field a markdown block opens in: stars or a link's brackets put
+// around the selection or the word at the cursor, or taken off where they already say so.
 import { undo } from '@codemirror/commands';
 import { EditorSelection } from '@codemirror/state';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { emphasize, liveMarkdown } from './live-markdown';
+import { emphasize, linkify, liveMarkdown } from './live-markdown';
 
 /** Opens a field on `text`, taken away after the test. */
 function open(text: string) {
@@ -77,6 +77,29 @@ describe('Ctrl+B and Ctrl+I', () => {
 		expect(view.state.doc.toString()).toBe('***big***');
 		undo(view);
 		expect(view.state.doc.toString()).toBe('*big*');
+	});
+
+	it('Ctrl+K makes a link, the cursor where its address goes', () => {
+		const at = (text: string, [from, to]: [number, number]) => {
+			const view = open(text);
+			view.dispatch({ selection: EditorSelection.range(from, to) });
+			linkify(view);
+			const r = view.state.selection.main;
+			const doc = view.state.doc.toString();
+			// The cursor as `|`, a selection between « and ».
+			return r.empty
+				? `${doc.slice(0, r.from)}|${doc.slice(r.to)}`
+				: `${doc.slice(0, r.from)}«${doc.slice(r.from, r.to)}»${doc.slice(r.to)}`;
+		};
+		expect(at('see the docs', [8, 12])).toBe('see the [docs](|)');
+		expect(at('see the docs', [9, 9])).toBe('see the [docs](|)');
+		expect(at('see  now', [4, 4])).toBe('see [|]() now');
+		// An address selected is the address; the text is typed.
+		expect(at('at https://example.com', [3, 22])).toBe(
+			'at [|](https://example.com)'
+		);
+		// A link selected whole goes back to its text.
+		expect(at('[docs](https://x.org)', [0, 21])).toBe('«docs»');
 	});
 
 	it('tell bold from italic among three stars', () => {

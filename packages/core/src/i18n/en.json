@@ -1040,7 +1040,7 @@
 	"value.markdownTaskDone": "Done",
 	"value.markdownTaskOpen": "Not done",
 	"value.markdownEditField": "Markdown of this part",
-	"value.markdownEditHint": "Ctrl+B and Ctrl+I make text bold and italic. Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.",
+	"value.markdownEditHint": "Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.",
 	"value.markdownEditChanged": "This part changed in the file while you typed. Writing puts your text in place of what it holds now; Esc keeps the file’s.",
 	"value.frontMatterEditBroke": "This doesn't read as front matter, so the file would show it as text. Fix it, or press Esc.",
 	"value.frontMatterEdit": "Front matter: Enter edits it as written in the file",

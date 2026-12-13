@@ -331,6 +331,52 @@ export function emphasize(view: EditorView, n: 1 | 2): boolean {
 	return true;
 }
 
+/** Matches a web address selected alone: it becomes the link's address, not its text. */
+const ADDRESS = /^(?:https?:\/\/|mailto:)\S+$/;
+/** Matches a link selected whole, `[text](address)`, to take back to its text. */
+const WHOLE_LINK = /^\[([^\]]*)\]\([^)]*\)$/;
+
+/**
+ * Makes each selection a link (Ctrl+K): `[text]()`, the cursor where the address goes. A web
+ * address selected becomes the address, the cursor where the text goes; a link selected whole goes
+ * back to its text. A cursor takes the word it is in, else puts `[]()` down to type into.
+ */
+export function linkify(view: EditorView): boolean {
+	const { state } = view;
+	const change = state.changeByRange((range) => {
+		let { from, to } = range;
+		if (from === to) {
+			const word = state.wordAt(from);
+			if (word) ({ from, to } = word);
+		}
+		const selected = state.sliceDoc(from, to);
+		const whole = WHOLE_LINK.exec(selected);
+		if (whole)
+			return {
+				changes: { from, to, insert: whole[1] },
+				range: EditorSelection.range(from, from + whole[1].length)
+			};
+		if (ADDRESS.test(selected))
+			return {
+				changes: { from, to, insert: `[](${selected})` },
+				range: EditorSelection.cursor(from + 1)
+			};
+		const link = `[${selected}]()`;
+		return {
+			changes: { from, to, insert: link },
+			range: EditorSelection.cursor(
+				from === to ? from + 1 : from + link.length - 1
+			)
+		};
+	});
+	view.dispatch({
+		...change,
+		annotations: isolateHistory.of('full'),
+		userEvent: 'input.format'
+	});
+	return true;
+}
+
 export interface LiveMarkdownOptions {
 	text: string;
 	caret: number;
@@ -382,6 +428,7 @@ export function liveMarkdown(
 			},
 			{ key: 'Mod-b', run: (view) => emphasize(view, 2) },
 			{ key: 'Mod-i', run: (view) => emphasize(view, 1) },
+			{ key: 'Mod-k', run: linkify },
 			...historyKeymap,
 			...defaultKeymap
 		]),

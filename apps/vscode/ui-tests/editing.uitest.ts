@@ -109,11 +109,19 @@ describe('editing the data and its options', () => {
 			);
 			await field.press('Control+b');
 
+			await step(
+				'Ctrl+K on the word "noon" makes it a link: VS Code takes no chord'
+			);
+			await field.press('Control+End');
+			await field.press('ArrowLeft');
+			await field.press('Control+k');
+			await page.keyboard.type('https://example.com');
+
 			await step('Ctrl+Enter writes it into the file, saved');
 			await field.press('Control+Enter');
 			const counted = COUNT.replace(
 				'Count every shelf **today**.',
-				'***Count*** every shelf before noon.'
+				'***Count*** every shelf before [noon](https://example.com).'
 			);
 			await fileHolds(file, counted);
 			await previewShows(view, 'before noon');
