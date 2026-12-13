@@ -63,6 +63,7 @@ export type ShownInit = Partial<
 		| 'rulesName'
 		| 'guessed'
 		| 'exampleId'
+		| 'editedFrom'
 		| 'besideExample'
 		| 'loadedText'
 		| 'linkedHeading'
@@ -160,6 +161,11 @@ export class ShownDoc {
 	/** Names the example the editor still matches; '' once the text is edited away from it. */
 	exampleId = $state('');
 	/**
+	 * Names the file of the example the text was edited away from (`welcome.md`): the text is still
+	 * read as a file of that name, so one value changed in a markdown example keeps it markdown.
+	 */
+	editedFrom = $state<string>();
+	/**
 	 * Holds the example last picked, edited or not, until something else opens: the files beside it
 	 * are what its data names by path (a music block's songs).
 	 */
@@ -222,6 +228,7 @@ export class ShownDoc {
 		this.currentName
 			?? this.exampleFileName
 			?? (this.opened.length === 1 ? this.opened[0].name : undefined)
+			?? this.editedFrom
 	);
 	/**
 	 * Names the aui file the options tab edits: the shown file's (`orders.aui.json`), the one opened

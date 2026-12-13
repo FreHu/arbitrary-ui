@@ -37,6 +37,14 @@ describe('ShownDoc', () => {
 		expect(shown.dataName).toBeUndefined();
 	});
 
+	it('reads an example edited away as its file still, under no name in the header', () => {
+		const { shown } = start(orders);
+		shown.editedFrom = 'orders.json';
+		shown.exampleId = '';
+		expect(shown.dataName).toBe('orders.json');
+		expect(shown.shownName).toBeUndefined();
+	});
+
 	it('names files opened together, or the folder they were played from', () => {
 		const { shown } = start();
 		shown.opened = [file('a.json'), file('b.json')];

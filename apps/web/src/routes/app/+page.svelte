@@ -223,6 +223,7 @@
 		css: 'arbitrary-ui:css',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
+		editedFrom: 'arbitrary-ui:edited-from',
 		split: 'arbitrary-ui:split',
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
@@ -342,6 +343,8 @@
 			css: load(STORE.css) ?? '',
 			auiAround: loadJson(STORE.auiAround, isPlainObject, {}),
 			exampleId: start.example?.id ?? '',
+			// The last visit's text, edited away from an example, is read as that example's file again.
+			editedFrom: (start.text !== null && load(STORE.editedFrom)) || undefined,
 			jumpedTo: address.at && { path: address.at, name: undefined },
 			besideExample: start.example
 		}
@@ -1235,8 +1238,10 @@
 		(src) => {
 			// A document that opened was read as it did (OpenDocument's host.read): not again.
 			if (readOf.doc !== shown || readOf.text !== src) parse(src);
-			if (shown.loadedText !== undefined && src !== shown.loadedText)
+			if (shown.loadedText !== undefined && src !== shown.loadedText) {
+				shown.editedFrom ??= shown.exampleFileName;
 				shown.exampleId = '';
+			}
 			// Not kept (too big, storage full, or about files the next visit won't have): the older
 			// text mustn't come back on the next visit.
 			if (
@@ -1462,6 +1467,7 @@
 		show: showAddress
 	});
 	$effect(() => save(STORE.example, shown.exampleId));
+	$effect(() => save(STORE.editedFrom, shown.editedFrom ?? ''));
 	$effect(() => save(STORE.tab, editors.tab));
 	$effect(() => save(STORE.tab2, editors2.tab));
 	/** A shown editor pane has the data open. */
