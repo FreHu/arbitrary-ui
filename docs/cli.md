@@ -275,13 +275,17 @@ The app's comparisons copy the same two formats from **Copy differences…**.
 
 ## What the page counts
 
-`arbitrary-ui report` prints, as JSON, the numbers the page shows. For each table, that is:
+`arbitrary-ui report` prints, as JSON, the numbers the page shows. It also describes the file: run it without options first, to learn the paths and names that options, formulas and `--select` take. For each table, that is:
 
+- its path, which options reach it by (`$.rows`, `$.data.orders`)
+- its columns, each with what it holds as a formula reads it (`number`, `day`, `money`, `text`…), and the heading the options give it
 - its items
 - the items its filters keep
 - the totals its options ask for (`aggregate`), a computed column's included
 - the notes on its items, by item key, in the aui file's form (`notes`)
 - with `groupBy`, each group's items, totals and the chart's measure
+
+Beside the tables, `fields` lists every value outside them by its path, such as a CSV file's `currency;EUR` line above its table (`$.currency`). Long text is cut at 80 characters. After 50 fields, `moreFields` counts the rest.
 
 It takes the same options as export, so the numbers are the ones the exported page would show.
 
@@ -302,6 +306,11 @@ arbitrary-ui report sales.json --options sales.aui.json
 			"path": "$",
 			"items": 400,
 			"shown": 400,
+			"columns": [
+				{ "name": "date", "kind": "day" },
+				{ "name": "channel", "kind": "text" },
+				{ "name": "revenue", "kind": "money" }
+			],
 			"filters": [],
 			"totals": [
 				{

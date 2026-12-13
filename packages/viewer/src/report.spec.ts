@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { MarkdownDoc, parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
-import { formulaTrialOf, reportOf } from './report';
+import { documentReport, formulaTrialOf, reportOf } from './report';
 import {
 	euroGroupMeasures,
 	mixedCurrencyRows as mixed
@@ -28,7 +28,55 @@ describe('reportOf', () => {
 				{ a: 1, b: 'x' },
 				{ a: 2, b: 'y' }
 			])
-		).toEqual([{ path: '$', items: 2, shown: 2, filters: [], totals: [] }]);
+		).toEqual([
+			{
+				path: '$',
+				items: 2,
+				shown: 2,
+				columns: [
+					{ name: 'a', kind: 'number' },
+					{ name: 'b', kind: 'text' }
+				],
+				filters: [],
+				totals: []
+			}
+		]);
+	});
+
+	it('names a column’s heading where the options give one', () => {
+		const [table] = report(
+			[
+				{ a: 1, b: 'x' },
+				{ a: 2, b: 'y' }
+			],
+			{ a: { label: 'Amount' } }
+		);
+		expect(table.columns).toEqual([
+			{ name: 'a', kind: 'number', label: 'Amount' },
+			{ name: 'b', kind: 'text' }
+		]);
+	});
+
+	it('lists the fields beside the tables, and none of a markdown file’s text', () => {
+		const rows = [1, 2, 3].map((id) => ({ id, price: id * 10 }));
+		const { tables, fields, moreFields } = documentReport(
+			{ currency: 'EUR', note: 'x'.repeat(100), meta: { page: 1 }, rows },
+			auiOf({}),
+			FORMAT
+		);
+		expect(tables.map((t) => t.path)).toEqual(['$.rows']);
+		expect(fields).toEqual([
+			{ path: '$.currency', value: 'EUR' },
+			{ path: '$.note', value: `${'x'.repeat(79)}…` },
+			{ path: '$.meta.page', value: 1 }
+		]);
+		expect(moreFields).toBe(0);
+		const many = Object.fromEntries(
+			Array.from({ length: 60 }, (_, i) => [`k${i}`, i])
+		);
+		expect(documentReport(many, auiOf({}), FORMAT).moreFields).toBe(10);
+		const md = parseMarkdown('# Title\n\nSome text.\n');
+		expect(documentReport(md, auiOf({}), FORMAT).fields).toEqual([]);
 	});
 
 	it('counts the rows a filter the options set keeps, and totals those alone', () => {

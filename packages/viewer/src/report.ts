@@ -3,6 +3,7 @@
 // page's TableView draws, read instead of drawn; the groups are GroupedTable's, through the same functions
 // (table-figures.ts). So an agent that quotes these numbers quotes what the page shows.
 import {
+	columnKinds,
 	tryFormula,
 	type FormulaProblem,
 	type FormulaTrial
@@ -25,6 +26,7 @@ import { readied } from '@arbitrary-ui/core/infer/as-shown';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { nameBlockPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
@@ -102,6 +104,11 @@ export interface ReportTable {
 	items: number;
 	/** Counts the items the filters the options set keep; what the totals and groups count. */
 	shown: number;
+	/**
+	 * Lists the table's columns as options and formulas name them, with what each holds as a formula
+	 * reads it, and the heading the options give it, if any.
+	 */
+	columns: { name: string; kind: string; label?: string }[];
 	/** Lists the columns the options filter, and how (as the options write it). */
 	filters: { column: string; filter: unknown }[];
 	/** Lists what went wrong with the `compute` and `check` options' formulas: a mistake in one, or items it failed for. */
@@ -142,7 +149,36 @@ export function reportOf(
 	schemaOptions?: AuiOptions,
 	at: Path = []
 ): ReportTable[] {
-	return eachTable(
+	return documentReport(value, auiOptions, format, schemaOptions, at).tables;
+}
+
+/** Holds a value outside the document's tables, by its path: a field beside them, as the document reads it. */
+export interface ReportField {
+	path: string;
+	value: unknown;
+}
+
+/** Caps the fields a report lists: a document with no table may hold thousands. */
+const FIELDS_LISTED = 50;
+/** Caps a field's text in a report; longer text ends in `…`. */
+const FIELD_TEXT = 80;
+
+/**
+ * Reports the whole document: its tables (reportOf), and the values outside them (`fields`), such
+ * as a CSV file's `key;value` lines above its table, the first FIELDS_LISTED of them, with how many
+ * more there are. A markdown file's text isn't listed: its blocks are what it holds.
+ */
+export function documentReport(
+	value: unknown,
+	auiOptions: AuiOptions,
+	format: FormatOptions,
+	schemaOptions?: AuiOptions,
+	at: Path = []
+): { tables: ReportTable[]; fields: ReportField[]; moreFields: number } {
+	const fields: ReportField[] = [];
+	let moreFields = 0;
+	const listsFields = !(value instanceof MarkdownDoc);
+	const tables = eachTable(
 		value,
 		auiOptions,
 		schemaOptions,
@@ -154,8 +190,21 @@ export function reportOf(
 				optionsAt,
 				settingsApart({ ...shown, schemaOptions, format }),
 				patternOf(place.path)
-			)
+			),
+		(v, place) => {
+			if (!listsFields) return;
+			if (fields.length >= FIELDS_LISTED) return void moreFields++;
+			fields.push({ path: pathPattern(place.path), value: shortValue(v) });
+		}
 	);
+	return { tables, fields, moreFields };
+}
+
+/** Cuts a long text, or a value written as JSON, to FIELD_TEXT characters. */
+function shortValue(v: unknown): unknown {
+	if (typeof v !== 'string' && !isPlainObject(v) && !Array.isArray(v)) return v;
+	const text = typeof v === 'string' ? v : stringify(v);
+	return text.length <= FIELD_TEXT ? text : `${text.slice(0, FIELD_TEXT - 1)}…`;
 }
 
 /**
@@ -200,7 +249,9 @@ function eachTable<T>(
 			/** Writes a table's place as a pattern, a markdown file's block by its name (`$.blocks.sales`). */
 			patternOf: (path: Path) => string;
 		}
-	) => T | undefined
+	) => T | undefined,
+	/** Gets every value outside the tables that holds none: a field beside them, such as a CSV's header lines. */
+	leaf?: (v: unknown, place: TablePlace) => void
 ): T[] {
 	const read = readAsShown(value, auiOptions, schemaOptions, at);
 	const root = read.doc;
@@ -228,10 +279,12 @@ function eachTable<T>(
 			}
 			return;
 		}
-		if (!mayHoldTables(v, place)) return;
+		if (!mayHoldTables(v, place)) return void leaf?.(v, place);
 		const found = visit(v, place, optionsAt, shown);
 		if (found !== undefined) return void out.push(found);
-		for (const [, x, inner] of innerPlaces(v, place)) walk(x, inner);
+		const inner = [...innerPlaces(v, place)];
+		if (!inner.length) return void leaf?.(v, place);
+		for (const [, x, p] of inner) walk(x, p);
 	};
 	walk(root, topPlace(at));
 	return out;
@@ -441,6 +494,11 @@ function tableReport(
 		path: pattern,
 		items: cm.rows.length,
 		shown: shown.length,
+		columns: columnKinds(drawn.rows, drawn.columns, drawn.computed).map((c) =>
+			optionsOf(c.name)?.label === undefined
+				? c
+				: { ...c, label: labelOf(c.name) }
+		),
 		filters: [...state.rows.filters.active.keys()].map((c) => ({
 			column: c,
 			filter: optionsOf(c)?.filter

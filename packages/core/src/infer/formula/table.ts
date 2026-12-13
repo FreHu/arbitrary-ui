@@ -347,6 +347,22 @@ export interface FormulaTrial {
 }
 
 /**
+ * Says what each column holds as a formula reads it (`number`, `day`, `money`, `text`…), from the
+ * first 200 rows: a computed column by what its formula gives.
+ */
+export function columnKinds(
+	rows: readonly Row[],
+	columns: readonly string[],
+	computed: ReadonlyMap<string, ResultKind> = new Map()
+): { name: string; kind: string }[] {
+	const shape = tableShape(rows.slice(0, 200), columns);
+	return columns.map((name) => ({
+		name,
+		kind: computed.get(name) ?? shape.fields.get(name)?.kind ?? 'any'
+	}));
+}
+
+/**
  * Tries a formula on a table without adding it anywhere: what it gives, for which items it fails,
  * and the columns it can read. What an agent iterates with before writing the aui file.
  */
@@ -362,11 +378,7 @@ export function tryFormula(
 	} = {}
 ): FormulaTrial {
 	const computed = o.computed ?? new Map<string, ResultKind>();
-	const shape = tableShape(rows.slice(0, 200), columns);
-	const listed = columns.map((name) => ({
-		name,
-		kind: computed.get(name) ?? shape.fields.get(name)?.kind ?? 'any'
-	}));
+	const listed = columnKinds(rows, columns, computed);
 	const f = compileFormula(text, o);
 	if ('error' in f)
 		return {

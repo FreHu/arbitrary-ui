@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import '@arbitrary-ui/shipped/install-core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
-import { formulaTrialOf, reportOf } from '@arbitrary-ui/viewer/report';
+import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
@@ -234,10 +234,26 @@ async function exportCommand(args: string[]) {
 async function reportCommand(args: string[]) {
 	const { values, positionals } = parse(args, PAGE_FLAGS);
 	const path = oneFile('report', positionals);
-	const tables = await tablesOf(path, values, (doc) =>
-		reportOf(doc.value, doc.auiOptions, doc.format, doc.schemaOptions, doc.path)
+	let beside: Omit<ReturnType<typeof documentReport>, 'tables'> = {
+		fields: [],
+		moreFields: 0
+	};
+	const tables = await tablesOf(path, values, (doc) => {
+		const { tables, ...rest } = documentReport(
+			doc.value,
+			doc.auiOptions,
+			doc.format,
+			doc.schemaOptions,
+			doc.path
+		);
+		beside = rest;
+		return tables;
+	});
+	const { fields, moreFields } = beside;
+	emit(
+		`${stringify({ file: basename(path), tables, ...(fields.length && { fields }), ...(moreFields && { moreFields }) }, 2)}\n`,
+		values.out
 	);
-	emit(`${stringify({ file: basename(path), tables }, 2)}\n`, values.out);
 }
 
 /**
