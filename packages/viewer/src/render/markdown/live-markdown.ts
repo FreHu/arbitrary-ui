@@ -228,19 +228,12 @@ const livePreview = ViewPlugin.fromClass(
  * the viewer's CSS: CodeMirror's own styles sit outside the cascade layers, and would win over them.
  */
 const reads = EditorView.theme({
-	'&': {
-		border: '1px solid var(--color-accent-line)',
-		borderRadius: 'var(--radius-sm)',
-		background: 'var(--color-canvas)',
-		color: 'var(--color-ink)'
-	},
-	'&.cm-focused': {
-		outline: '2px solid var(--color-accent)',
-		outlineOffset: '1px'
-	},
+	// No frame of its own: the text stays where the page had it (ProseField marks the field).
+	'&': { color: 'inherit', background: 'transparent' },
+	'&.cm-focused': { outline: 'none' },
 	'.cm-scroller': { fontFamily: 'inherit', lineHeight: 'inherit' },
-	'.cm-content': { padding: '0.375rem 0', caretColor: 'var(--color-ink)' },
-	'.cm-line': { padding: '0 0.5rem' },
+	'.cm-content': { padding: '0', caretColor: 'var(--color-ink)' },
+	'.cm-line': { padding: '0' },
 	'.cm-lp-h': { fontWeight: '600', lineHeight: '1.25' },
 	'.cm-lp-h1': { fontSize: '1.6em' },
 	'.cm-lp-h2': { fontSize: '1.3em' },

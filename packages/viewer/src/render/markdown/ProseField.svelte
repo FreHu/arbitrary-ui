@@ -184,26 +184,31 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* The text stays where the page had it; a bar in the margin and a faint tint say it's being
+		   edited, the bar in the accent while it has the keyboard. Its margins are the element's
+		   (prose-editing.ts), so nothing below moves. */
 		.au-prose-field {
-			margin-block: 0.5rem;
+			margin-inline: -0.625rem 0;
+			padding-inline-start: calc(0.625rem - 2px);
+			border-inline-start: 2px solid var(--color-line);
+			background: var(--color-tint);
+			&:focus-within {
+				border-inline-start-color: var(--color-accent);
+			}
 		}
 		textarea {
 			box-sizing: border-box;
-			width: 100%;
-			border: 1px solid var(--color-accent-line);
-			border-radius: var(--radius-sm);
-			background: var(--color-canvas);
-			color: var(--color-ink);
 			display: block;
-			padding: 0.375rem 0.5rem;
+			width: 100%;
+			padding: 0;
 			overflow: hidden;
 			resize: none;
-			font-family: var(--font-mono);
-			font-size: 0.9em;
-			line-height: 1.5;
+			border: none;
+			background: transparent;
+			color: inherit;
+			font: inherit;
 			&:focus-visible {
-				outline: 2px solid var(--color-accent);
-				outline-offset: 1px;
+				outline: none;
 			}
 		}
 		.problem {

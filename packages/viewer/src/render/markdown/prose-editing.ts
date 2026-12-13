@@ -184,8 +184,10 @@ export function proseEditing(
 		draft: Draft,
 		more: { note?: string; focus?: boolean } = {}
 	) => {
+		// The field takes the element's space, so nothing below it moves as it opens.
+		const { marginBlockStart, marginBlockEnd } = getComputedStyle(el);
 		el.hidden = true;
-		return mount(ProseField, {
+		const field = mount(ProseField, {
 			target: node,
 			anchor: el,
 			props: {
@@ -198,6 +200,10 @@ export function proseEditing(
 			},
 			context
 		});
+		const box = el.previousElementSibling;
+		if (box instanceof HTMLElement && box.matches('.au-prose-field'))
+			box.style.marginBlock = `${marginBlockStart} ${marginBlockEnd}`;
+		return field;
 	};
 
 	// The page rendered anew while a field was open (the file changed elsewhere): it opens again on
