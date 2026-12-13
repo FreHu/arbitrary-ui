@@ -9,6 +9,7 @@
  *   node scripts/release.ts version 0.2.0   # stamps every manifest, turns CHANGELOG.md's Unreleased into 0.2.0
  *   node scripts/release.ts tag             # runs CI's checks (audit, examples, check, lint, suite), then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
+ *   node scripts/release.ts orca-check      # fails unless apps/orca/plugin is exactly what this commit builds
  *   node scripts/release.ts pack            # builds each artifact into release/, with SHA256SUMS.txt
  *   node scripts/release.ts notes v0.2.0    # prints the notes: CHANGELOG.md's lines for 0.2.0
  */
@@ -19,6 +20,7 @@ import {
 import { createHash } from 'node:crypto';
 import {
 	copyFileSync,
+	cpSync,
 	mkdirSync,
 	readFileSync,
 	rmSync,
@@ -32,6 +34,7 @@ import {
 	tagProblems,
 	VERSION_FILES,
 	versionProblem,
+	folderDifferences,
 	zipFolder
 } from './lib/release.ts';
 
@@ -39,6 +42,17 @@ const root = join(import.meta.dirname, '..');
 const out = join(root, 'release');
 const changelogFile = join(root, 'CHANGELOG.md');
 const readChangelog = () => readFileSync(changelogFile, 'utf8');
+/** Names the folder the Orca plugin builds into, which git ignores. */
+const ORCA_BUILD = 'apps/orca/build';
+/** Names the built Orca plugin a release commits: Orca's directory installs it from the tag. */
+const ORCA_PLUGIN = 'apps/orca/plugin';
+/** Lists what a release commits: the version, its changelog, and the built Orca plugin. */
+const RELEASE_FILES = [
+	'CHANGELOG.md',
+	'package-lock.json',
+	...VERSION_FILES,
+	ORCA_PLUGIN
+];
 
 /** Returns what stops `tag` from being released: a manifest out of step, or no changelog entry. */
 function releaseProblems(tag: string): string[] {
@@ -101,7 +115,7 @@ function setVersion(version: string) {
 	// The manifests npm doesn't know: the Chrome extension's and the Orca plugin's.
 	for (const file of [
 		'apps/chrome/public/manifest.json',
-		'apps/orca/orca-plugin.json'
+		'apps/orca/plugin-source.json'
 	]) {
 		const manifest = join(root, file);
 		const text = readFileSync(manifest, 'utf8');
@@ -185,9 +199,9 @@ function tag() {
 	const name = `v${version}`;
 	const problems = releaseProblems(name);
 	// Other sessions' unfinished files may sit in the tree; only the release's own must be committed.
-	const releaseFiles = ['CHANGELOG.md', 'package-lock.json', ...VERSION_FILES];
-	const uncommitted = git('status', '--porcelain', '--', ...releaseFiles).out;
+	const uncommitted = git('status', '--porcelain', '--', ...RELEASE_FILES).out;
 	if (uncommitted) problems.push(`Commit the release first:\n${uncommitted}`);
+	else problems.push(...orcaProblems());
 	if (git('rev-parse', '-q', '--verify', `refs/tags/${name}`).ok)
 		problems.push(
 			`${name} exists already: run version with the next one, or delete the tag`
@@ -216,10 +230,35 @@ function tag() {
  */
 function release(version: string) {
 	setVersion(version);
-	const releaseFiles = ['CHANGELOG.md', 'package-lock.json', ...VERSION_FILES];
-	run('git', ['add', '--', ...releaseFiles]);
-	run('git', ['commit', '-m', `Release ${version}`, '--', ...releaseFiles]);
+	buildOrca();
+	rmSync(join(root, ORCA_PLUGIN), { recursive: true, force: true });
+	cpSync(join(root, ORCA_BUILD), join(root, ORCA_PLUGIN), { recursive: true });
+	run('git', ['add', '--', ...RELEASE_FILES]);
+	run('git', ['commit', '-m', `Release ${version}`, '--', ...RELEASE_FILES]);
 	tag();
+}
+
+/** Builds the Orca plugin into its gitignored build folder. */
+function buildOrca() {
+	run('npm', ['run', 'build:orca']);
+}
+
+/**
+ * Builds the Orca plugin and lists how the committed one differs from it. Orca installs the
+ * committed folder from the tag, so it must be exactly what this commit builds.
+ */
+function orcaProblems(): string[] {
+	buildOrca();
+	const differences = folderDifferences(
+		join(root, ORCA_PLUGIN),
+		join(root, ORCA_BUILD)
+	);
+	return differences.length
+		? [
+				`${ORCA_PLUGIN} isn't what this commit builds; npm run release copies the build there:`,
+				...differences.map((d) => `  ${d}`)
+			]
+		: [];
 }
 
 /** Waits `ms` without spinning: ship polls GitHub between runs. */
@@ -291,9 +330,13 @@ else if (command === 'check' && arg) {
 	console.log(
 		`${arg} matches every artifact's version, and CHANGELOG.md lists it.`
 	);
+} else if (command === 'orca-check') {
+	const problems = orcaProblems();
+	if (problems.length) fail(problems);
+	console.log(`${ORCA_PLUGIN} is what this commit builds.`);
 } else if (command === 'pack') pack();
 else if (command === 'notes' && arg) notes(arg);
 else
 	fail([
-		'Usage: node scripts/release.ts release <1.2.3> | ship [gh workflow run options] | version <1.2.3> | tag | check <v1.2.3> | pack | notes <v1.2.3>'
+		'Usage: node scripts/release.ts release <1.2.3> | ship [gh workflow run options] | version <1.2.3> | tag | check <v1.2.3> | orca-check | pack | notes <v1.2.3>'
 	]);

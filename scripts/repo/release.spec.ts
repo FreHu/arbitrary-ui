@@ -7,6 +7,7 @@ import {
 	readVersions,
 	releaseNotes,
 	tagProblems,
+	folderDifferences,
 	VERSION_FILES,
 	zipFolder
 } from '../lib/release.ts';
@@ -65,6 +66,39 @@ describe('zipFolder', () => {
 			'sub/a.js'
 		]);
 		expect(zipFolder(dir)).toEqual(zip);
+	});
+});
+
+describe('folderDifferences', () => {
+	/** Writes `files` into a new folder, each at its path. */
+	const folder = (files: Record<string, string>) => {
+		const dir = tempDir();
+		for (const [path, text] of Object.entries(files)) {
+			mkdirSync(join(dir, path, '..'), { recursive: true });
+			writeFileSync(join(dir, path), text);
+		}
+		return dir;
+	};
+
+	it('finds none between a folder and its copy', () => {
+		const files = { 'orca-plugin.json': '{}', 'editor/aui.js': 'x' };
+		expect(folderDifferences(folder(files), folder(files))).toEqual([]);
+	});
+
+	it('names each file changed, missing or extra', () => {
+		const committed = folder({ 'a.js': 'x', 'old.js': 'x', 'sub/b.js': 'x' });
+		const built = folder({ 'a.js': 'y', 'new.js': 'x', 'sub/b.js': 'x' });
+		expect(folderDifferences(committed, built)).toEqual([
+			'a.js differs from the build',
+			'new.js is built but not committed',
+			'old.js is committed but not built'
+		]);
+	});
+
+	it('reads a folder that is not there as empty', () => {
+		expect(
+			folderDifferences(join(tempDir(), 'none'), folder({ 'a.js': 'x' }))
+		).toEqual(['a.js is built but not committed']);
 	});
 });
 

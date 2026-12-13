@@ -6,7 +6,8 @@ Orca plugin: a sandboxed custom editor (`sandboxed-ui`) that shows a text data f
 
 - `src/main.ts`: the editor page. Takes Orca's document, theme, locale and editor font; keeps the toolbar's picks in the plugin's storage.
 - `src/orca.css`: Orca's colors and font under the `--vscode-*` names the shared stylesheet reads.
-- `orca-plugin.json`: the source manifest. Its one editor lists `pages`; `src/plugin-files.ts` expands it at build time into one editor and one HTML page per type.
+- `plugin-source.json`: the source manifest. Its one editor lists `pages`; `src/plugin-files.ts` expands it at build time into one editor and one HTML page per type, into `build/orca-plugin.json`. It isn't named `orca-plugin.json`, so Orca's directory finds only the built manifest.
+- `plugin/`: the built plugin each release commits (`npm run release`), which Orca installs from the tag. Never edit it: the tag's checks fail when it differs from what the commit builds (`node scripts/release.ts orca-check`).
 - From `apps/vscode/src/webview/`, shared with the VS Code preview: `toolbar.ts`, `kept.ts`, `message-shown.ts`, `webview.css`. A change there shows in both hosts.
 
 ## Rules here

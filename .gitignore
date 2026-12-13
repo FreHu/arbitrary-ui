@@ -1,6 +1,6 @@
 node_modules
 
-# Working files; ignored here too, so Tailwind's class scan from the repo root skips them
+# Working files; ignored here too, for tools that read only this file
 /.scratch
 
 # Output

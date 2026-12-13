@@ -7,11 +7,11 @@ import { defineConfig, type Plugin } from 'vite';
 import { appPlugins, iifeBundle } from '../../scripts/vite-common.ts';
 import { pluginFiles } from './src/plugin-files.ts';
 
-/** Adds the manifest and the editor's pages to the build, from orca-plugin.json. */
+/** Adds the manifest and the editor's pages to the build, from plugin-source.json. */
 const orcaPlugin = (): Plugin => ({
 	name: 'orca-plugin-files',
 	generateBundle() {
-		const source = join(import.meta.dirname, 'orca-plugin.json');
+		const source = join(import.meta.dirname, 'plugin-source.json');
 		this.addWatchFile(source);
 		const files = pluginFiles(JSON.parse(readFileSync(source, 'utf8')));
 		for (const [fileName, text] of Object.entries(files))

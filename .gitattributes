@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.png binary
 *.svg text eol=lf
+# The built Orca plugin a release commits, byte for byte as built (the tag's checks compare it with a
+# fresh build): collapsed in diffs, left out of the language stats
+apps/orca/plugin/** -text linguist-generated=true

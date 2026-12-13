@@ -4,7 +4,7 @@
  * format `apps/web/src/web/changelog/changelog.ts` reads and writes. `scripts/release.ts` runs
  * them; the release workflow (.github/workflows/release.yml) runs that.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { zipSync, type Zippable } from 'fflate';
 import { parseChangelog } from '../../apps/web/src/web/changelog/changelog.ts';
@@ -17,7 +17,9 @@ export const VERSION_FILES = [
 	'apps/chrome/public/manifest.json',
 	'apps/cli/package.json',
 	'apps/orca/package.json',
-	'apps/orca/orca-plugin.json'
+	'apps/orca/plugin-source.json',
+	// The built plugin Orca installs from a tag, committed by the release.
+	'apps/orca/plugin/orca-plugin.json'
 ] as const;
 
 /**
@@ -66,7 +68,13 @@ export function tagProblems(
  * extension. Each entry carries the same date, so the same files make the same zip.
  */
 export function zipFolder(dir: string): Uint8Array {
-	const files: Zippable = {};
+	const files: Zippable = filesIn(dir);
+	return zipSync(files, { level: 9, mtime: new Date('2020-01-01T00:00:00Z') });
+}
+
+/** Reads every file under `dir`, keyed by its path from there with `/` between folders. */
+function filesIn(dir: string): Record<string, Uint8Array> {
+	const files: Record<string, Uint8Array> = {};
 	const walk = (d: string) => {
 		for (const name of readdirSync(d).sort()) {
 			const path = join(d, name);
@@ -74,8 +82,26 @@ export function zipFolder(dir: string): Uint8Array {
 			else files[relative(dir, path).split(sep).join('/')] = readFileSync(path);
 		}
 	};
-	walk(dir);
-	return zipSync(files, { level: 9, mtime: new Date('2020-01-01T00:00:00Z') });
+	if (existsSync(dir)) walk(dir);
+	return files;
+}
+
+/**
+ * Lists how folder `committed` differs from `built`: each file missing, extra or changed. Empty
+ * when the committed Orca plugin is exactly what this commit builds.
+ */
+export function folderDifferences(committed: string, built: string): string[] {
+	const was = filesIn(committed);
+	const now = filesIn(built);
+	return [...new Set([...Object.keys(was), ...Object.keys(now)])]
+		.sort()
+		.flatMap((f) => {
+			if (!(f in was)) return [`${f} is built but not committed`];
+			if (!(f in now)) return [`${f} is committed but not built`];
+			return Buffer.compare(was[f], now[f])
+				? [`${f} differs from the build`]
+				: [];
+		});
 }
 
 /**

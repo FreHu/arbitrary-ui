@@ -267,7 +267,7 @@ They are supported, because the extension runs nothing from the workspace. A wor
 
 ## The Orca plugin
 
-It is declared in [`apps/orca/orca-plugin.json`](../apps/orca/orca-plugin.json). It runs as a sandboxed editor (`sandboxed-ui`): only its own page, in a frame Orca isolates, with no worker and no Node process.
+It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.json). It runs as a sandboxed editor (`sandboxed-ui`): only its own page, in a frame Orca isolates, with no worker and no Node process.
 
 - **Reads:** the text of the file you open with it. Orca never gives it the file's name, its path or anything beside it.
 - **Writes:** nothing to the file. Its own storage in Orca (`storage:own`) keeps the toolbar's picks: the view and the display settings.

@@ -4,6 +4,7 @@
 	"ignore": [
 		"**/node_modules/**",
 		"**/build/**",
+		"apps/orca/plugin/**",
 		"**/.svelte-kit/**",
 		"**/static/**",
 		"**/vsix/**",

@@ -54,8 +54,9 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	// Working files, ignored by the global git ignore rather than this repo's.
-	{ ignores: ['.scratch/', 'scripts/screenshots/lib/'] },
+	// Working files, ignored by the global git ignore rather than this repo's,
+	// and the built Orca plugin a release commits (scripts/release.ts), minified as built.
+	{ ignores: ['.scratch/', 'scripts/screenshots/lib/', 'apps/orca/plugin/'] },
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,

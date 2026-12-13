@@ -1,7 +1,7 @@
 // What every build config shares: the plugins a shipped bundle needs, and the options of the two
 // kinds of single-file bundle (a script for a page, a script for Node).
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import Icons from 'unplugin-icons/vite';
 import type { PluginOption, UserConfig } from 'vite';
 import { shippedLicenses } from './licenses.ts';
@@ -9,6 +9,24 @@ import { shippedLicenses } from './licenses.ts';
 type SvelteCompilerOptions = NonNullable<
 	NonNullable<Parameters<typeof svelte>[0]>['compilerOptions']
 >;
+
+const repoRoot = join(import.meta.dirname, '..');
+
+/**
+ * Names a component's scoped CSS class by its path in the repository. Svelte's own hashes the
+ * absolute path, so a checkout elsewhere built other class names: the Orca plugin a release
+ * commits is compared byte for byte with what CI builds.
+ */
+const cssHash: NonNullable<SvelteCompilerOptions['cssHash']> = ({
+	css,
+	filename,
+	hash
+}) =>
+	`svelte-${hash(
+		filename && filename !== '(unknown)'
+			? relative(repoRoot, filename).split(sep).join('/')
+			: css
+	)}`;
 
 /**
  * Compiles `.svelte` files in runes mode, `compilerOptions` added. The options are all here: no
@@ -23,7 +41,7 @@ export const svelteRunes = (
 ) =>
 	svelte({
 		configFile: false,
-		compilerOptions: { runes: true, ...compilerOptions },
+		compilerOptions: { runes: true, cssHash, ...compilerOptions },
 		...(asClient && { dynamicCompileOptions: () => ({ generate: 'client' }) })
 	});
 

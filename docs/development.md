@@ -130,8 +130,9 @@ npm run ship               # pushes main and the tag, waits for the tag's checks
 
 1. **`npm run release`** does everything on this machine and nothing else.
    - It writes the version into each manifest and turns CHANGELOG.md's Unreleased into it.
+   - It builds the Orca plugin into `apps/orca/plugin/`, the folder Orca installs from the tag.
    - It commits those files alone as "Release 0.2.0".
-   - It runs what CI runs on the tag: `npm run audit`, `npm run examples`, `npm run check`, `npm run lint -- --fresh` (without ESLint's cache, as CI lints a tag) and `npm test` (through the browser lock). Then it tags the commit.
+   - It runs what CI runs on the tag: `node scripts/release.ts orca-check` (the committed plugin is exactly what the commit builds), `npm run audit`, `npm run examples`, `npm run check`, `npm run lint -- --fresh` (without ESLint's cache, as CI lints a tag) and `npm test` (through the browser lock). Then it tags the commit.
    - It refuses when CHANGELOG.md has nothing under Unreleased, or when the tag exists.
    - You can read the commit and the tag before anything is pushed.
 2. **`npm run ship`** publishes what is tagged.
@@ -185,7 +186,7 @@ A version is three numbers. The Chrome Web Store takes no suffix, and the VS Cod
 - the root `package.json`
 - the four apps' `package.json`
 - `package-lock.json` (through `npm version`)
-- `apps/chrome/public/manifest.json` and `apps/orca/orca-plugin.json`
+- `apps/chrome/public/manifest.json` and `apps/orca/plugin-source.json`
 
 The workflow stops when the tag and any of them differ, or when CHANGELOG.md has no lines for the version (`node scripts/release.ts check v0.2.0`).
 
@@ -393,8 +394,10 @@ Orca reloads it when the build changes. A new capability or file type asks for a
 How the plugin is laid out:
 
 - **The page:** the VS Code preview's toolbar, stylesheet and reading (`apps/vscode/src/webview/`), on Orca's colors and editor font (`apps/orca/src/orca.css`).
-- **The manifest:** `apps/orca/orca-plugin.json` lists the file types as pages, each with its suffixes. The build writes one editor a page into the plugin's manifest, with a page that names the type ([`plugin-files.ts`](../apps/orca/src/plugin-files.ts)). Orca never tells an editor the file's name, and the viewer reads markdown, YAML, TOML, CSV and XML by it.
+- **The manifest:** `apps/orca/plugin-source.json` lists the file types as pages, each with its suffixes. The build writes one editor a page into the plugin's manifest, with a page that names the type ([`plugin-files.ts`](../apps/orca/src/plugin-files.ts)). Orca never tells an editor the file's name, and the viewer reads markdown, YAML, TOML, CSV and XML by it.
 - **Orca's limits:** at most 16 editors a plugin and 32 suffixes an editor. [`plugin-files.spec.ts`](../apps/orca/src/plugin-files.spec.ts) fails past them.
+
+Orca's directory lists a plugin from a version tag of a public repository. Each release commits the built plugin into `apps/orca/plugin/` for it, and the tag's checks rebuild the plugin and fail when the committed one differs. The source manifest is named `plugin-source.json`, so the directory finds only the built `orca-plugin.json`.
 
 ## Plugins
 

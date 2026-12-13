@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import source from '../orca-plugin.json';
+import source from '../plugin-source.json';
 import { pluginFiles } from './plugin-files';
 
 /** Orca refuses a plugin with more editors than this, or an editor with more suffixes. */

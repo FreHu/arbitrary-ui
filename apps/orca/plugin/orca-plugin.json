@@ -1,0 +1,198 @@
+{
+	"manifestVersion": 2,
+	"id": "arbitrary-ui",
+	"name": "Arbitrary UI",
+	"version": "0.8.0",
+	"description": "Shows data files as tables, charts and pages: JSON, YAML, CSV, XML, logs and markdown.",
+	"license": "PolyForm-Noncommercial-1.0.0",
+	"engines": {
+		"orca": ">=1.4.248"
+	},
+	"execution": "sandboxed-ui",
+	"pluginApi": 1,
+	"capabilities": [
+		{
+			"kind": "storage:own"
+		}
+	],
+	"contributes": {
+		"customEditors": [
+			{
+				"id": "arbitrary-ui-md",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".md",
+					".markdown"
+				],
+				"entry": "editor/md.html"
+			},
+			{
+				"id": "arbitrary-ui-yaml",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".yaml",
+					".yml"
+				],
+				"entry": "editor/yaml.html"
+			},
+			{
+				"id": "arbitrary-ui-toml",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".toml"
+				],
+				"entry": "editor/toml.html"
+			},
+			{
+				"id": "arbitrary-ui-json",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".json",
+					".jsonc",
+					".json5"
+				],
+				"entry": "editor/json.html"
+			},
+			{
+				"id": "arbitrary-ui-geojson",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".geojson"
+				],
+				"entry": "editor/geojson.html"
+			},
+			{
+				"id": "arbitrary-ui-har",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".har"
+				],
+				"entry": "editor/har.html"
+			},
+			{
+				"id": "arbitrary-ui-ipynb",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".ipynb"
+				],
+				"entry": "editor/ipynb.html"
+			},
+			{
+				"id": "arbitrary-ui-ndjson",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".ndjson",
+					".jsonl"
+				],
+				"entry": "editor/ndjson.html"
+			},
+			{
+				"id": "arbitrary-ui-clef",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".clef"
+				],
+				"entry": "editor/clef.html"
+			},
+			{
+				"id": "arbitrary-ui-log",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".log"
+				],
+				"entry": "editor/log.html"
+			},
+			{
+				"id": "arbitrary-ui-csv",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".csv"
+				],
+				"entry": "editor/csv.html"
+			},
+			{
+				"id": "arbitrary-ui-tsv",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".tsv"
+				],
+				"entry": "editor/tsv.html"
+			},
+			{
+				"id": "arbitrary-ui-xml",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".xml",
+					".rss",
+					".atom",
+					".trx",
+					".resx",
+					".xlf",
+					".xliff"
+				],
+				"entry": "editor/xml.html"
+			},
+			{
+				"id": "arbitrary-ui-jtl",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".jtl"
+				],
+				"entry": "editor/jtl.html"
+			},
+			{
+				"id": "arbitrary-ui-lrc",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "text",
+				"frame": "isolated",
+				"extensions": [
+					".lrc"
+				],
+				"entry": "editor/lrc.html"
+			}
+		]
+	}
+}

@@ -44,6 +44,11 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      # Orca installs the plugin committed in a release tag, which was built on the maintainer's
+      # machine: it has to be exactly what this commit builds.
+      - name: The committed Orca plugin is this commit's build
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        run: node scripts/release.ts orca-check
       # ESLint's, tsc's and prettier's caches from the last run (scripts/check.ts writes them under
       # node_modules/.cache, after npm ci empties it): most pushes change a few files. A type-aware
       # rule can keep an old verdict on a file whose types changed in another, so a tag, the
