@@ -170,5 +170,18 @@ describe('examples', () => {
 		expect(Object.keys(r.value as object)).toEqual(['en', 'cs', 'sk', 'uk']);
 		expect(loaded.auiText).toContain('pivot');
 		expect(r.comments?.['$.en.app.saveTitle']?.description).toMatch(/Ctrl\+S/);
+		// Every language holds the plugins' words and the VS Code extension's too, from where they live.
+		const words = r.value as Record<
+			string,
+			Record<string, Record<string, unknown>>
+		>;
+		for (const language of ['en', 'cs', 'sk', 'uk']) {
+			expect(words[language].music).toHaveProperty('playFrom');
+			expect(words[language].vscode.commandsAndSettings).toHaveProperty(
+				'command.openPreview'
+			);
+			expect(words[language].vscode.messages).toHaveProperty('Preview {name}');
+		}
+		expect(r.comments?.['$.en.music.playFrom']?.description).toMatch(/lyrics/);
 	});
 });

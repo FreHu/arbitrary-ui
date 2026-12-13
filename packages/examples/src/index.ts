@@ -100,19 +100,103 @@ const folderFiles = import.meta.glob<string>(
 		import: 'default'
 	}
 );
-/** Holds the app's own UI catalogs (`en.yaml`, `cs.yaml`…), read where they live; the source first. */
-const catalogFiles = Object.fromEntries(
-	Object.entries(
-		import.meta.glob<string>('../../core/src/i18n/*.yaml', {
+
+type Load = () => Promise<string>;
+
+/** Groups `loads` by the language their path names, with `languageOf`. */
+function byLanguage(
+	loads: Record<string, Load>,
+	languageOf: (path: string) => string
+): Map<string, Load[]> {
+	const found = new Map<string, Load[]>();
+	for (const path of Object.keys(loads).sort()) {
+		const language = languageOf(path);
+		found.set(language, [...(found.get(language) ?? []), loads[path]]);
+	}
+	return found;
+}
+
+/** Holds the UI catalogs: core's, then each plugin's, whose keys sit under the plugin's name. */
+const uiCatalogs = byLanguage(
+	{
+		...import.meta.glob<string>('../../core/src/i18n/*.yaml', {
+			query: '?raw',
+			import: 'default'
+		}),
+		...import.meta.glob<string>(['../../*/src/i18n/*.yaml', '!../../core/**'], {
 			query: '?raw',
 			import: 'default'
 		})
-	)
-		.map(([path, load]) => [baseName(path), load] as const)
-		.sort(
-			([a], [b]) =>
-				Number(b === `${SOURCE}.yaml`) - Number(a === `${SOURCE}.yaml`)
+	},
+	(path) => baseName(path).replace(/\.yaml$/, '')
+);
+/** Holds the VS Code extension's own words: its manifest's (`package.nls.cs.json`) and its messages'. */
+const vscodeLanguage = (path: string) =>
+	/\.([a-z]{2,3}(?:-[a-z0-9]+)*)\.json$/i.exec(
+		baseName(path).replace(/^(package\.nls|bundle\.l10n)/, '')
+	)?.[1] ?? SOURCE;
+const vscodeManifest = byLanguage(
+	import.meta.glob<string>('../../../apps/vscode/package.nls*.json', {
+		query: '?raw',
+		import: 'default'
+	}),
+	vscodeLanguage
+);
+const vscodeMessages = byLanguage(
+	import.meta.glob<string>('../../../apps/vscode/l10n/bundle.l10n*.json', {
+		query: '?raw',
+		import: 'default'
+	}),
+	vscodeLanguage
+);
+
+/** Writes a flat JSON object of words as a YAML section under `key`, its note above it. */
+const yamlSection = (key: string, note: string, json: string) =>
+	[
+		`  # ${note}`,
+		`  ${key}:`,
+		...Object.entries(JSON.parse(json) as Record<string, string>).map(
+			([k, v]) => `    ${stringify(k)}: ${stringify(v)}`
 		)
+	].join('\n');
+
+/** Reads one language's words from everywhere they live, as one YAML text. */
+async function catalogOf(language: string): Promise<string> {
+	const ui = await Promise.all(
+		(uiCatalogs.get(language) ?? []).map((l) => l())
+	);
+	const [manifest = '{}'] = await Promise.all(
+		(vscodeManifest.get(language) ?? []).map((l) => l())
+	);
+	const [messages = '{}'] = await Promise.all(
+		(vscodeMessages.get(language) ?? []).map((l) => l())
+	);
+	return [
+		...ui,
+		'# The VS Code extension, where it says something the viewer does not.',
+		'vscode:',
+		yamlSection(
+			'commandsAndSettings',
+			'Its Marketplace description, commands, settings and editor names.',
+			manifest
+		),
+		yamlSection(
+			'messages',
+			'What it says in notifications and dialogs.',
+			messages
+		),
+		''
+	].join('\n');
+}
+
+/**
+ * Holds the app's words in each language it ships (`en.yaml`, `cs.yaml`…), each built from the
+ * catalogs where they live; the source first.
+ */
+const catalogFiles = Object.fromEntries(
+	[...uiCatalogs.keys()]
+		.sort((a, b) => Number(b === SOURCE) - Number(a === SOURCE))
+		.map((language) => [`${language}.yaml`, () => catalogOf(language)] as const)
 );
 
 /** Holds the app's own examples: the folders beside this file, and the app's own files. */
