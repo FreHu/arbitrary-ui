@@ -304,7 +304,12 @@
 	const ws = new Workspace();
 	/** Holds the license key, from the settings or a file beside a self-hosted copy, and its check. */
 	const license = new License();
-	onMount(() => inBackground(license.start()));
+	/** Answers the dev server's ask for a key file: it holds none, and asking would only log a 404. */
+	const noKeyFile: typeof fetch = () =>
+		Promise.resolve(new Response(null, { status: 404 }));
+	onMount(() =>
+		inBackground(license.start(import.meta.env.DEV ? noKeyFile : undefined))
+	);
 	/** Holds what changed in each version, and which of it this browser has shown. */
 	const changelog = new ChangelogSeen(parseChangelog(changelogText));
 	/** Holds the version seen before the What's new dialog opened; unset while it is closed. */
@@ -2154,7 +2159,10 @@
 />
 <div class="app">
 	<FreezeReport />
-	<LicenseNotice {license} />
+	<!-- The dev server is the maintainer's own copy: no license notice there. -->
+	{#if !import.meta.env.DEV}
+		<LicenseNotice {license} />
+	{/if}
 	{#if changesSince}
 		<ChangelogDialog
 			entries={changelog.entries}

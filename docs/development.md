@@ -20,6 +20,8 @@ Pages for developers sit under http://localhost:5317/dev/ on the dev server only
 
 An agent reads the same data through the `svelte-devtools` MCP server and `scripts/svelte-trace.ts`. How to register the server, and what each is for: `.claude/skills/svelte-devtools/SKILL.md`.
 
+The dev server neither shows the license notice that a self-hosted copy without a key shows ([web-app.md](web-app.md#license)), nor asks for `license-key.txt`. A key pasted into the settings is still checked there. A build served from anywhere but the site does both.
+
 `npm run dev:phone` starts the same server on 127.0.0.1, where a phone plugged in over USB can reach it ([testing.md](testing.md#performance)).
 
 | Command                    | Does                                                                                                                 |
