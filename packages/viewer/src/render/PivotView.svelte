@@ -18,6 +18,7 @@
 	} from '@arbitrary-ui/core/infer/patch';
 	import { keyNoteAt, settings } from './context';
 	import TableView from './table/TableView.svelte';
+	import { placeInPivot } from './table/cells';
 	import { compareFieldItems, sidePattern } from './table/compare-field-items';
 	import ExpectedChangeEditor from './table/ExpectedChangeEditor.svelte';
 	import { expectItem, type ExpectTarget } from './table/expected-items';
@@ -203,6 +204,7 @@
 		rows={shape.rows}
 		pivot={shape.pivot}
 		segments={shape.segments}
+		placeOf={placeInPivot(shape.places, path)}
 		labels={shape.labels}
 		{comparison}
 		{path}

@@ -22,6 +22,7 @@
 		type RowKey
 	} from '@arbitrary-ui/core/infer/shape';
 	import { placeOfCell, type Unnested } from '@arbitrary-ui/core/infer/unnest';
+	import { placeInPivot } from './table/cells';
 	import SplitLine from './table/SplitLine.svelte';
 	import {
 		formatValue,
@@ -109,8 +110,10 @@
 	/** Holds the rows a split made, with where each came from; drawn in place of the value. */
 	const split = $derived(shapeView(views).split);
 	const data = $derived(split?.rows ?? value);
-	/** Finds where a cell of rows gathered from many places sits: the split's, or the caller's. */
+	/** Finds where a cell of rows gathered from many places sits: a pivot side's, the split's, or the caller's. */
 	const placeOf = $derived.by(() => {
+		if (shape.kind === 'table' && shape.pivot)
+			return placeInPivot(shape.places, path);
 		const source = split ?? from;
 		return (
 			source

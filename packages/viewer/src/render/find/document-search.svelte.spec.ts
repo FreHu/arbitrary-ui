@@ -5,6 +5,9 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { examples, loadExample } from '@arbitrary-ui/examples';
 import Preview from '../Preview.svelte';
 import { renderOnce, renderView } from '../table-testing';
 import { ValueSearch } from './value-search.svelte';
@@ -153,6 +156,87 @@ describe('searching the whole document', () => {
 
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(box).toBeNull();
+	});
+
+	it('opens the closed groups of a translation comparison above a match, and marks it', async () => {
+		await page.viewport(1200, 800);
+		const catalog = (lang: string, none: string) => ({
+			app: { open: `${lang} open`, save: `${lang} save` },
+			vscode: {
+				messages: {
+					...Object.fromEntries(
+						Array.from({ length: 30 }, (_, i) => [`m${i}`, `${lang} ${i}`])
+					),
+					noneOfThese: none
+				}
+			}
+		});
+		await render(Preview, {
+			value: {
+				en: catalog('en', 'Arbitrary UI: none of these'),
+				cs: catalog('cs', 'Arbitrary UI: žádné z nich')
+			}
+		});
+		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+		const line = () =>
+			document.querySelector<HTMLElement>(
+				'tr[data-row="vscode.messages.noneOfThese"]'
+			);
+		// No language lacks a key, so every group starts closed.
+		expect(line()).toBeNull();
+		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
+		await typeQuery('none of these');
+		await expect.poll(status).toBe(matchAt('1', '1'));
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(marked)
+			.toBe(JSON.stringify(['en', 'vscode', 'messages', 'noneOfThese']));
+		const { top, bottom } = line()!.getBoundingClientRect();
+		expect(top >= 0 && bottom <= window.innerHeight).toBe(true);
+	});
+
+	it('goes to a host’s match in the translations example, opened as the app opens it', async () => {
+		await page.viewport(1200, 800);
+		const e = examples().find((x) => x.id === 'arbitrary-ui-translations')!;
+		const loaded = await loadExample(e);
+		const { auiOptions } = documentOptions({
+			aui: loaded.auiText,
+			folders: loaded.folderAui,
+			language: 'en'
+		});
+		const value = parseResponse(loaded.text).value;
+		let find!: DocumentFind;
+		const stop = $effect.root(() => {
+			find = new DocumentFind();
+		});
+		find.setDocument(value);
+		const shown = await render(Preview, {
+			value,
+			auiOptions,
+			find,
+			markPaths: true,
+			ownSearch: false,
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+		const at = ['en', 'vscode', 'commandsAndSettings'];
+		const key = 'config.followCursor.description';
+		const line = () =>
+			document.querySelector(
+				`tr[data-row="${[...at.slice(1), key].join('.')}"]`
+			);
+		expect(line()).toBeNull();
+		find.query = 'Synchronize editor cursor';
+		flushSync();
+		await expect.poll(() => find.found?.total).toBe(1);
+		expect(find.found?.paths[0]).toEqual([...at, key]);
+		// The host goes to it as the app does: the find's path, as read.
+		await shown.rerender({
+			reveal: { path: find.found!.paths[0], occurrence: 0, seq: 1 }
+		});
+		await expect.poll(marked).toBe(JSON.stringify([...at, key]));
+		expect(line()).toBeTruthy();
+		stop();
 	});
 
 	it('brings a match in a markdown file’s text or tables into view', async () => {

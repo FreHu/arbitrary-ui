@@ -354,6 +354,8 @@ export class TableCells {
 		const v = row.cells[c];
 		const pos = cm.colorPosition(v, i);
 		const at = pivot ? undefined : this.cellPath(row, c);
+		// A pivot's cell names where its side holds the value, for the search to find and mark it.
+		const placed = pivot ? h.placeOf()?.(row.key, c) : at;
 		const was = this.wasIn(row, c);
 		const comparison = h.comparison();
 		const expectedHere = comparison?.expected(row.key, c);
@@ -372,7 +374,7 @@ export class TableCells {
 			worked: this.#filledTitle(row, c),
 			readonly: pivot ? undefined : this.#readonlyTitle(c, v),
 			keyMark: at ? keyMarkAt(s, at) : undefined,
-			dataPath: at && pathAttr(s, at),
+			dataPath: placed && pathAttr(s, placed),
 			scaleBg: cm.cellScale(c, v, pos, cm.colorRanges[i]),
 			scaled: !!cm.scaleOf(c) && pos !== undefined,
 			layout: cellLayout(cm.numeric[i], v),

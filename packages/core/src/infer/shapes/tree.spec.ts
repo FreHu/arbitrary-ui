@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { CompareRules } from '../compare';
 import { KEY_COLUMN, pivotShape, type Row } from '../shape';
 import { buildTree, visibleNodes, type TreeGroup, type TreeNode } from './tree';
 
@@ -79,6 +80,34 @@ describe('pivot lists', () => {
 	it('lists of values stay one value', () => {
 		const rows = rowsOf({ a: { l: [{ name: 'x' }] }, b: { l: [1, 2] } });
 		expect(Object.keys(rows)).toEqual(['l']);
+	});
+	it('says where each side holds a line’s value, by key, identity or position', () => {
+		const placesOf = (o: Record<string, unknown>, rules?: CompareRules) =>
+			Object.fromEntries(
+				(pivotShape(o, 'differs', rules) as { places: Map<string, unknown> })
+					.places
+			);
+		expect(
+			placesOf({
+				a: { k: { x: 1 }, roles: [{ name: 'p' }, { name: 'q', n: 1 }] },
+				b: { roles: [{ name: 'q', n: 2 }], s: [{ url: 'u' }] }
+			})
+		).toMatchObject({
+			'k.x': { a: ['a', 'k', 'x'] },
+			'roles.q.n': { a: ['a', 'roles', 1, 'n'], b: ['b', 'roles', 0, 'n'] },
+			's.0.url': { b: ['b', 's', 0, 'url'] }
+		});
+		// Lined up in order of their values, items keep the place they have in their own list.
+		const unordered: CompareRules = () =>
+			({ unordered: true }) as ReturnType<CompareRules>;
+		const sorted = placesOf(
+			{ a: { s: [{ url: 'z' }, { url: 'y' }] }, b: { s: [{ url: 'y' }] } },
+			unordered
+		);
+		expect(sorted['s.0.url']).toEqual({
+			a: ['a', 's', 1, 'url'],
+			b: ['b', 's', 0, 'url']
+		});
 	});
 });
 

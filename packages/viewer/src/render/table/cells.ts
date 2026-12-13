@@ -53,6 +53,20 @@ export function cellPath(table: Path, row: RowKey, c: ColumnKey): Path {
 	return [...table, row, c];
 }
 
+/**
+ * Makes the finder of where a pivot's cell sits in the document: under the pivot's path, the
+ * side's own place for that line (pivotShape's `places`). The key column has none.
+ */
+export function placeInPivot(
+	places: Map<string, Partial<Record<ColumnKey, Path>>> | undefined,
+	table: Path
+) {
+	return (row: RowKey, c: ColumnKey): Path | undefined => {
+		const at = places?.get(String(row))?.[c];
+		return at && [...table, ...at];
+	};
+}
+
 /** Finds the key a cell's value formats by: a pivot's row key names the field there. */
 export function formatKey(
 	pivot: PivotKind | false,

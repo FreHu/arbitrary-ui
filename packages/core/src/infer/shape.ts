@@ -16,7 +16,7 @@ import {
 import { displayName, formatCount } from '../i18n/intl';
 import { refLabel, refOf } from './schema/refs';
 import { isVersionSpec } from './values/semver';
-import type { View } from './aui';
+import type { Path, View } from './aui';
 import type { CompareRules } from './compare';
 import { stringify } from './json';
 import { keyWords } from './keys';
@@ -55,6 +55,11 @@ export type Shape =
 			pivot?: PivotKind;
 			/** Splits each row's key into its real segments, for grouping; pivot only. */
 			segments?: Map<string, string[]>;
+			/**
+			 * Holds where each row's value sits under the pivoted object, per column that has it: the
+			 * column, then the keys and list positions down to it; pivot only.
+			 */
+			places?: Map<string, Partial<Record<ColumnKey, Path>>>;
 			/** Holds column headings the data itself suggests, e.g. a key column's shared path. */
 			labels?: Record<string, string>;
 	  };
@@ -485,6 +490,16 @@ export function identityField(lists: unknown[][]): string | undefined {
 
 const ABSENT = Symbol('absent');
 
+/** Holds a child of an object or list a pivot opens: its value, and the key or position it sits at. */
+type Child = readonly [unknown, string | number];
+
+/** Holds what a pivot's walk finds at one key path: each column's value there, and where it sits. */
+interface Walked {
+	segments: string[];
+	values: unknown[];
+	places: (Path | undefined)[];
+}
+
 /**
  * Walks all columns' values at one path together. Objects open into their keys; lists of
  * objects open into their items by identity field (so `clients › shop-web` matches whatever
@@ -494,8 +509,9 @@ const ABSENT = Symbol('absent');
  */
 function walkTogether(
 	values: unknown[],
+	places: (Path | undefined)[],
 	segments: string[],
-	out: Map<string, { segments: string[]; values: unknown[] }>,
+	out: Map<string, Walked>,
 	rules?: CompareRules
 ) {
 	const lists = values.filter(Array.isArray);
@@ -506,23 +522,29 @@ function walkTogether(
 	// Objects without an identity line up by position: `servers › 0 › url` beats a "1 item" button.
 	const objectLists =
 		lists.some((l) => l.length) && lists.every((l) => l.every(isPlainObject));
-	const inOrder = (l: unknown[]) =>
-		rule?.unordered
-			? l
-					.map((item) => [stringify(item), item] as const)
+	// Keeps each item's position in its list, for where it sits once sorted.
+	const inOrder = (l: unknown[]): Child[] => {
+		const items = l.map((item, i) => [item, i] as const);
+		return rule?.unordered
+			? items
+					.map(([item, i]) => [stringify(item), item, i] as const)
 					.sort(([a], [b]) => order(a, b))
-					.map(([, item]) => item)
-			: l;
-	const children = values.map((v): Map<string, unknown> | undefined => {
+					.map(([, item, i]) => [item, i] as const)
+			: items;
+	};
+	const children = values.map((v): Map<string, Child> | undefined => {
 		if (isPlainObject(v) && Object.keys(v).length)
-			return new Map(Object.entries(v));
+			return new Map(Object.entries(v).map(([k, x]) => [k, [x, k]]));
 		if (!Array.isArray(v) || !v.length) return;
 		if (id)
 			return new Map(
-				v.map((item) => [String((item as Record<string, unknown>)[id]), item])
+				v.map((item, i) => [
+					String((item as Record<string, unknown>)[id]),
+					[item, i]
+				])
 			);
 		if (objectLists)
-			return new Map(inOrder(v).map((item, i) => [String(i), item]));
+			return new Map(inOrder(v).map((child, n) => [String(n), child]));
 	});
 	// An empty object or list beside a filled one adds nothing: its keys show as missing there.
 	const empty = (v: unknown) =>
@@ -537,16 +559,22 @@ function walkTogether(
 	)
 		out.set(segments.join('.'), {
 			segments,
-			values: values.map((v, i) => (children[i] ? ABSENT : v))
+			values: values.map((v, i) => (children[i] ? ABSENT : v)),
+			places: values.map((v, i) =>
+				children[i] || v === ABSENT ? undefined : places[i]
+			)
 		});
 	const names = new Set(children.flatMap((c) => (c ? [...c.keys()] : [])));
-	for (const k of names)
+	for (const k of names) {
+		const here = children.map((c) => c?.get(k));
 		walkTogether(
-			children.map((c) => (c?.has(k) ? c.get(k) : ABSENT)),
+			here.map((child) => (child ? child[0] : ABSENT)),
+			here.map((child, i) => child && [...places[i]!, child[1]]),
 			[...segments, k],
 			out,
 			rules
 		);
+	}
 }
 
 /**
@@ -588,18 +616,28 @@ export function pivotShape(
 	rules?: CompareRules
 ): Shape {
 	const columns = Object.keys(o).map(columnKey);
-	const entries = new Map<string, { segments: string[]; values: unknown[] }>();
+	const entries = new Map<string, Walked>();
 	walkTogether(
 		columns.map((c) => o[c]),
+		columns.map((c) => [c]),
 		[],
 		entries,
 		rules
 	);
 	const segments = new Map([...entries].map(([p, e]) => [p, e.segments]));
+	const places = new Map(
+		[...entries].map(([p, e]) => [
+			p,
+			Object.fromEntries(
+				columns.flatMap((c, i) => (e.places[i] ? [[c, e.places[i]]] : []))
+			) as Partial<Record<ColumnKey, Path>>
+		])
+	);
 	return {
 		kind: 'table',
 		pivot: kind,
 		segments,
+		places,
 		columns: [KEY_COLUMN, ...columns],
 		rows: [...entries].map(([p, e]) => {
 			const cells: Record<string, unknown> = { [KEY_COLUMN]: p };

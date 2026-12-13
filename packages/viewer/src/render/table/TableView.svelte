@@ -137,6 +137,7 @@
 		markInTable,
 		markTableScope,
 		pathAttr,
+		pathStartsWith,
 		revealBelow,
 		settings,
 		tableScope
@@ -803,17 +804,35 @@
 		)
 	);
 
+	/** Finds a pivot's line that holds `at`, or a value above it, in the side `at` runs through. */
+	function pivotRowAt(at: Path): Row | undefined {
+		const side = columnKey(String(at[path.length]));
+		let found: Row | undefined;
+		let depth = -1;
+		for (const r of cm.rows) {
+			const place = placeOf?.(r.key, side);
+			if (place && place.length > depth && pathStartsWith(at, place))
+				[found, depth] = [r, place.length];
+		}
+		return found;
+	}
+
 	// A path to reveal through one of these rows: open the tree's groups above it, page to it, and open
-	// the cell it goes into.
+	// the cell it goes into. A pivot's lines are the sides' keys, not the document's: its line is the
+	// one holding the value.
 	$effect(() => {
-		const rest = revealBelow(s.reveal, path);
-		if (!rest?.length || pivot) return;
+		const reveal = s.reveal;
+		const rest = revealBelow(reveal, path);
+		if (!rest?.length) return;
 		untrack(() => {
-			const row = cm.rows.find((r) => String(r.key) === String(rest[0]));
+			const row = pivot
+				? pivotRowAt(reveal!.path)
+				: cm.rows.find((r) => String(r.key) === String(rest[0]));
 			if (row && !lineIndex.has(row.key)) rv.openTo(row.key);
 			const line = row && lineIndex.get(row.key);
 			if (!row || line === undefined) return;
 			showLine(line);
+			if (pivot) return;
 			const c = cm.columns.find((c) => String(c) === String(rest[1]));
 			if (
 				c !== undefined
