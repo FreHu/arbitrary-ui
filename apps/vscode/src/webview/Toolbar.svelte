@@ -12,7 +12,6 @@
 	} from '@arbitrary-ui/viewer/render/views';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
-	import { logToHost } from './host';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import IconSearch from '~icons/lucide/search';
 	import type { Kept } from './kept';
@@ -28,6 +27,7 @@
 		kept,
 		onchange,
 		onsearch,
+		onlog,
 		status
 	}: {
 		/** Holds the view it opens in, then the one picked. */
@@ -38,6 +38,8 @@
 		onchange: (changes: Partial<ViewerDoc>) => void;
 		/** Opens the preview's search (the viewer's handle, `search()`). */
 		onsearch: () => void;
+		/** Writes what the toolbar does to the host's log, where the host has one (VS Code's Output). */
+		onlog?: (message: string) => void;
 		/** Holds what the View button shows: the viewer fills it (ViewerHost's `viewStatus`). */
 		status: ViewStatus;
 	} = $props();
@@ -59,7 +61,7 @@
 	}
 	$effect(() => {
 		const on = editable && editing;
-		logToHost(`editing ${on ? 'on' : 'off'}`);
+		onlog?.(`editing ${on ? 'on' : 'off'}`);
 		onchange({ editing: on });
 	});
 

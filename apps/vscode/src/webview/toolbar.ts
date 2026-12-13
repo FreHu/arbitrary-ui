@@ -26,11 +26,12 @@ export interface MountedToolbar {
 
 /**
  * Mounts the toolbar before `#app`, with what `store` kept; its picks reach the viewer `viewer`
- * gives, and are in before the first document shows.
+ * gives, and are in before the first document shows. `log` writes what it does to the host's log, where it has one.
  */
 export function mountToolbar(
 	store: Kept,
-	viewer: () => ReturnType<typeof mountViewer> | undefined
+	viewer: () => ReturnType<typeof mountViewer> | undefined,
+	log?: (message: string) => void
 ): MountedToolbar {
 	let chosen: Partial<ViewerDoc> = {};
 	let markdown = false;
@@ -50,6 +51,7 @@ export function mountToolbar(
 				viewer()?.update(markdown ? { ...changes, view: 'preview' } : changes);
 			},
 			onsearch: () => viewer()?.search(),
+			onlog: log,
 			status
 		}
 	});

@@ -80,7 +80,7 @@ const settings = (m: {
 });
 
 const store = kept((m) => host.postMessage(m));
-const toolbar = mountToolbar(store, () => viewer);
+const toolbar = mountToolbar(store, () => viewer, logToHost);
 
 /** Holds the files the viewer shows, as named in the panel's state. */
 let showing = '';
