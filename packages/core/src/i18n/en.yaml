@@ -2591,6 +2591,13 @@ value:
   markdownTaskDone: 'Done'
   # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
   markdownTaskOpen: 'Not done'
+  # Screen-reader name of the field that opens on a paragraph, heading or list of a Markdown file while
+  # Edit values is on: it holds that part's Markdown as written in the file.
+  markdownEditField: 'Markdown of this part'
+  # Tooltip of that field.
+  markdownEditHint: 'Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.'
+  # Said under that field when the text typed would change how the rest of the file reads.
+  markdownEditBroke: 'With this text the rest of the file would read differently, as after a code fence left open. Close it, or press Esc.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

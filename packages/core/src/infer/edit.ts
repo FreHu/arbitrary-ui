@@ -123,7 +123,7 @@ export const markdownWrite = (written: string) =>
 	written.replace(/\r?\n/g, ' ').replace(/(?<!\\)\|/g, '\\|');
 
 /** Replaces `r` in `text`. */
-const spliced = (text: string, r: TextRange, by: string): TextEdit => ({
+export const spliced = (text: string, r: TextRange, by: string): TextEdit => ({
 	text: text.slice(0, r.start) + by + text.slice(r.end),
 	range: { start: r.start, end: r.start + by.length },
 	was: text.slice(r.start, r.end)

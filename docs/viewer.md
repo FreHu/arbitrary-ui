@@ -201,7 +201,7 @@ Matches:
 
 ## Changing values
 
-Where the host can write the document's text, a table's cells can be changed in place: in the web app ([web-app.md](web-app.md#changing-values)) and the VS Code preview, for a CSV, TSV, JSON or markdown document.
+Where the host can write the document's text, a table's cells and a markdown file's text can be changed in place: in the web app ([web-app.md](web-app.md#changing-values)) and the VS Code preview, for a CSV, TSV, JSON or markdown document.
 
 - **Edit values** turns it on, as does E. A click on a cell, or F2 or Enter on the table's cursor cell, opens the cell as a field. `?` lists these keys.
 - **The field lies over the cell**, as wide as what it holds: the columns don't move.
@@ -228,7 +228,13 @@ Where the host can write the document's text, a table's cells can be changed in 
   - **A renamed column keeps its options.** The file's own aui file is changed with it: the key that names the column, what the table groups, sorts and charts by, and the formulas that read it. Ctrl+Z takes both back.
   - **Not followed:** a folder's `aui.json`, a comparison's rules, and what you changed in the view and haven't saved. Those still name the column by its old name.
   - **A table's only column stays.**
-- **Not changed in place:** a pivot, a table split into rows, a document shown masked or through `select`, and anything outside a table.
+- **A markdown file's text** is changed as its markdown, where it is on the page:
+  - **A click on a paragraph, a heading or a list** opens its markdown in a field in its place, the cursor where you clicked. Enter on one in focus opens it too. Ctrl+click follows a link.
+  - **Leaving the field or Ctrl+Enter writes it**, and Esc puts it back as it was. Enter in the field is a new line.
+  - **It may become something else**: a heading another level, a paragraph a list, two paragraphs where a blank line splits it, nothing where you cleared it.
+  - **A change that would make the rest of the file read differently is refused**, and the field says why. That is a code fence left open, which would swallow what follows, or a line of `---` that would turn the paragraph above into a heading.
+  - **Not changed this way:** the front matter, a file another embeds, and text written with its own HTML.
+- **Not changed in place:** a pivot, a table split into rows, a document shown masked or through `select`, and anything outside a table but a markdown file's text.
 - **Another value in the column may read differently afterwards.** A word typed into a CSV column of numbers makes the column's values text.
 
 ## Maximizing

@@ -459,3 +459,103 @@ describe('changing a table’s rows and columns', () => {
 			.not.toBeInTheDocument();
 	});
 });
+
+describe('editing a markdown file’s text', () => {
+	const MD =
+		'# Stock\n\nWhat is **left** in zone A.\n\n| Sku | Price |\n| --- | --- |\n| A-1 | 10 |\n\n- one\n- two\n';
+	const proseField = () =>
+		page.getByRole('textbox', { name: t('value.markdownEditField') });
+	const part = (text: string) =>
+		[...document.querySelectorAll<HTMLElement>('.au-prose-editable')].find(
+			(el) => el.textContent?.includes(text)
+		);
+
+	it('opens a paragraph as its markdown where it was clicked, and writes it on leaving the field', async () => {
+		const { changes, host } = editing(MD, 'stock.md');
+		await expect.poll(() => part('zone A')).toBeTruthy();
+		part('zone A')!.click();
+		await expect
+			.element(proseField())
+			.toHaveValue('What is **left** in zone A.');
+		await userEvent.fill(proseField(), 'What is *still* left in zone A.');
+		(proseField().element() as HTMLElement).blur();
+		await expect
+			.poll(() => host.text)
+			.toBe(MD.replace('**left**', '*still* left'));
+		expect(changes).toHaveLength(1);
+		expect(changes[0].was).toBe('What is **left** in zone A.');
+		await expect
+			.poll(() => document.querySelector('.au-markdown em')?.textContent)
+			.toBe('still');
+		await expect.element(proseField()).not.toBeInTheDocument();
+	});
+
+	it('turns a heading into another level, and a list into more items, on Ctrl+Enter', async () => {
+		const { host } = editing(MD, 'stock.md');
+		await expect.poll(() => part('Stock')).toBeTruthy();
+		part('Stock')!.click();
+		await expect.element(proseField()).toHaveValue('# Stock');
+		await userEvent.fill(proseField(), '## Stock');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect.poll(() => host.text).toBe(MD.replace('# Stock', '## Stock'));
+		await expect
+			.poll(() => document.querySelector('.au-markdown h2'))
+			.toBeTruthy();
+		await expect.poll(() => part('two')).toBeTruthy();
+		part('two')!.click();
+		await userEvent.fill(proseField(), '- one\n- two\n- three');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect
+			.poll(() => host.text)
+			.toBe(
+				MD.replace('# Stock', '## Stock').replace('- two', '- two\n- three')
+			);
+		// The table between them is still a table.
+		expect(cell(0, 'Price')).toBeTruthy();
+	});
+
+	it('puts the element back on Esc, and writes nothing', async () => {
+		const { changes } = editing(MD, 'stock.md');
+		await expect.poll(() => part('zone A')).toBeTruthy();
+		part('zone A')!.click();
+		await userEvent.fill(proseField(), 'Gone.');
+		await userEvent.keyboard('{Escape}');
+		await expect.element(proseField()).not.toBeInTheDocument();
+		expect(part('zone A')?.hidden).toBe(false);
+		expect(changes).toEqual([]);
+	});
+
+	it('keeps the field open, saying why, on a fence that would swallow the table', async () => {
+		const { changes } = editing(MD, 'stock.md');
+		await expect.poll(() => part('zone A')).toBeTruthy();
+		part('zone A')!.click();
+		await userEvent.fill(proseField(), '```\nopen');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect
+			.element(page.getByText(t('value.markdownEditBroke')))
+			.toBeVisible();
+		await expect.element(proseField()).toBeVisible();
+		expect(changes).toEqual([]);
+	});
+
+	it('takes the change back on Ctrl+Z', async () => {
+		const { host } = editing(MD, 'stock.md');
+		await expect.poll(() => part('zone A')).toBeTruthy();
+		part('zone A')!.click();
+		await userEvent.fill(proseField(), 'Nothing left.');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect
+			.poll(() => host.text)
+			.toBe(MD.replace('What is **left** in zone A.', 'Nothing left.'));
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => host.text).toBe(MD);
+	});
+
+	it('opens nothing while editing is off', async () => {
+		editing(MD, 'stock.md', false);
+		await expect
+			.poll(() => document.querySelector('.au-markdown p'))
+			.toBeTruthy();
+		expect(document.querySelector('.au-prose-editable')).toBeNull();
+	});
+});

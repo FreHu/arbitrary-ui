@@ -81,6 +81,13 @@ export interface ValueEditing {
 		column: string,
 		to: string
 	): Promise<string | undefined>;
+	/**
+	 * Gives a markdown file's element of text at `part` (`['blocks', 0, 'text', 2]`: a paragraph, a
+	 * heading, a list) as written, its markdown. Undefined where it can't be changed.
+	 */
+	prose(part: Path): string | undefined;
+	/** Writes the markdown `to` in place of that element; resolves as `write` does. */
+	writeProse(part: Path, to: string): Promise<string | undefined>;
 }
 
 export interface RenderSettings {

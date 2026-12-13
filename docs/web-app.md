@@ -116,7 +116,7 @@ When another program is writing to a file, the view follows along.
 
 ## Changing values
 
-**Edit values**, the pencil in the header (also E), changes a table's cells in place, in a CSV, JSON or markdown document you opened or pasted ([viewer.md](viewer.md#changing-values)). Not in files compared, nor a file read from its bytes.
+**Edit values**, the pencil in the header (also E), changes a table's cells in place, and a markdown file's paragraphs, headings and lists, in a CSV, JSON or markdown document you opened or pasted ([viewer.md](viewer.md#changing-values)). Not in files compared, nor a file read from its bytes.
 
 - **A change leaves the file unsaved**, as typing in the editor does. The editor, open or not, holds it, and keeps your cursor where it was.
 - **Save** in the header, or Ctrl+S, writes the file. The header has Save while the editor is closed; the editor has its own.

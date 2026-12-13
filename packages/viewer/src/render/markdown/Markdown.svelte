@@ -73,6 +73,7 @@
 	import { pathAttr, settings } from '../context';
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
+	import { proseEditing, textParts } from './prose-editing';
 	import { countWebImages, srcsetCandidates } from './safe-html';
 	import { markHiddenHtml, markTips } from '../hidden-marks';
 	import { enclosingWebImages, WebImages } from '../web-images.svelte';
@@ -259,13 +260,18 @@
 		const marked = path && pathAttr(s, path) !== undefined;
 		// Footnotes come after the text's own elements, which the layout numbers; definitions
 		// from elsewhere in the file show nothing.
-		const parts = [...node.children].filter(
-			(el) => !el.matches('section[data-footnotes]')
-		);
-		parts.forEach((el, i) => {
-			if (marked) (el as HTMLElement).dataset.path = stringify([...path, i]);
-			else delete (el as HTMLElement).dataset.path;
+		textParts(node).forEach((el, i) => {
+			if (marked) el.dataset.path = stringify([...path, i]);
+			else delete el.dataset.path;
 		});
+	}
+
+	/** Opens each element for editing as its markdown while Edit values is on (prose-editing.ts). */
+	function editable(node: HTMLElement) {
+		void html;
+		const edit = s.edit;
+		if (!path || !edit?.on) return;
+		return proseEditing(node, path, edit, contexts);
 	}
 </script>
 
@@ -276,6 +282,7 @@
 	{@attach linksAndToggles}
 	{@attach partPaths}
 	{@attach drawnFences}
+	{@attach editable}
 	{@attach (node) => {
 		void html;
 		return markTips(node);

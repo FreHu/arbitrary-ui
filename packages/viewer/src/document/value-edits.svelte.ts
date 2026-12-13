@@ -17,6 +17,8 @@ import {
 	tableColumns
 } from '@arbitrary-ui/core/infer/edit-table';
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
+import { editProse, proseSource } from '@arbitrary-ui/core/infer/edit-prose';
+import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { ValueEditing } from '../render/context';
@@ -55,7 +57,28 @@ const REFUSED = {
 	format: 'table.editFormat',
 	place: 'table.editPlace',
 	broke: 'table.editBroke'
-} as const satisfies Record<EditRefusal, string>;
+} as const satisfies Record<EditRefusal, PlainKey>;
+
+/** Says why prose can't be changed: only its own text can break the rest of the file. */
+const PROSE_REFUSED = {
+	...REFUSED,
+	broke: 'value.markdownEditBroke'
+} as const satisfies Record<EditRefusal, PlainKey>;
+
+/**
+ * Gives the block and the element in it that `part` names in a markdown file's own text
+ * (`['blocks', 0, 'text', 2]`); undefined for any other path, a file another embeds among them.
+ */
+function proseAt(d: EditedDocument, part: Path): [number, number] | undefined {
+	if (d.format !== 'markdown' || part.length !== 4) return undefined;
+	const [blocks, block, text, at] = part;
+	return blocks === 'blocks'
+		&& text === 'text'
+		&& typeof block === 'number'
+		&& typeof at === 'number'
+		? [block, at]
+		: undefined;
+}
 
 /** Gives the change that puts back what `c` replaced. */
 const inverse = (c: TextChange): TextChange => ({
@@ -111,15 +134,31 @@ export class ValueEdits implements ValueEditing {
 			to
 		});
 
+	prose(part: Path): string | undefined {
+		const d = this.#doc();
+		const at = proseAt(d, part);
+		return at && proseSource(d.text, ...at);
+	}
+	writeProse = (part: Path, to: string) =>
+		this.#make(
+			(d) => {
+				const at = proseAt(d, part);
+				return at ? editProse(d.text, ...at, to) : { refused: 'place' };
+			},
+			undefined,
+			PROSE_REFUSED
+		);
+
 	/** Hands the host the change an edit makes to the text, and keeps it to take back; resolves to what went wrong. */
 	async #make(
 		work: (d: EditedDocument) => TextEdit,
-		rename?: Rename
+		rename?: Rename,
+		refused: Record<EditRefusal, PlainKey> = REFUSED
 	): Promise<string | undefined> {
 		const d = this.#doc();
 		if (!d.write) return t(REFUSED.place);
 		const edit = work(d);
-		if (edit.refused) return t(REFUSED[edit.refused]);
+		if (edit.refused) return t(refused[edit.refused]);
 		if (edit.text === d.text) return undefined;
 		const { start } = edit.range;
 		const change: TextChange = {
