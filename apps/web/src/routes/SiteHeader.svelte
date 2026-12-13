@@ -1,7 +1,9 @@
 <script lang="ts">
-	// Shows the site's pages' header: the name home, their sections, and the way into the app.
+	// Shows the site's pages' header: the name home, their sections, the source on GitHub, and the way
+	// into the app.
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
+	import IconGithub from '~icons/lucide/github';
 	import ColorSchemeToggle from './ColorSchemeToggle.svelte';
 
 	export interface SiteLink {
@@ -36,6 +38,14 @@
 			{/each}
 		</div>
 		<div class="end">
+			<a
+				class="source"
+				href="https://github.com/FreHu/arbitrary-ui"
+				aria-label="Source on GitHub"
+				title="Source on GitHub"
+			>
+				<IconGithub class="icon" />
+			</a>
 			<ColorSchemeToggle />
 			<a
 				href={resolve('/app')}
@@ -111,6 +121,25 @@
 			align-items: center;
 			gap: 0.5rem;
 			margin-left: auto;
+		}
+		/* Sized and colored as the color scheme toggle beside it. */
+		.source {
+			display: grid;
+			place-items: center;
+			width: 2.25rem;
+			height: 2.25rem;
+			border-radius: var(--radius-md);
+			color: var(--color-muted);
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-tint);
+					color: var(--color-ink);
+				}
+			}
+		}
+		.source :global(.icon) {
+			width: 1.25rem;
+			height: 1.25rem;
 		}
 		.open {
 			font-size: var(--text-sm);

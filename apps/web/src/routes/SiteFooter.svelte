@@ -18,6 +18,12 @@
 		>
 			For companies
 		</a>
+		<a
+			class="footer-link"
+			href="https://github.com/FreHu/arbitrary-ui"
+		>
+			GitHub
+		</a>
 		<ContactLink class="footer-link">Contact</ContactLink>
 		<a
 			class="footer-link"
