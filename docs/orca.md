@@ -8,6 +8,8 @@ The plugin is offered for JSON, YAML, TOML, CSV, XML, logs and markdown files, a
 
 The toolbar picks the view and the display settings, as in VS Code. The plugin keeps them for the next file.
 
+A web or mail link in the data opens in your browser. Orca asks first for a site you haven't allowed for the plugin.
+
 ## What it can't show
 
 Orca gives a plugin's editor the file's text and nothing else: not its name, not its path, not the folder it is in. So:

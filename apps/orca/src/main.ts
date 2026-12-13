@@ -42,6 +42,10 @@ interface OrcaFrame {
 	document?: {
 		onDidChange(handler: (d: OrcaDocument) => void): { dispose(): void };
 	};
+	shell: {
+		/** Opens an `http:`, `https:` or `mailto:` URL in the system's browser; needs a click or key press. */
+		openExternal(url: string): Promise<unknown>;
+	};
 }
 
 declare const orca: OrcaFrame;
@@ -86,7 +90,30 @@ async function keptInStorage() {
 	});
 }
 
+/**
+ * Opens the web and mail links the page shows through Orca. The frame may navigate only within the
+ * plugin's own folder, so a link's own click would do nothing; Orca's `shell.openExternal` opens it
+ * in the browser, asking first for a host the reader hasn't allowed. The click is found through
+ * shadow roots (composedPath), where the viewer may draw.
+ */
+function opensLinksThroughOrca() {
+	addEventListener(
+		'click',
+		(e) => {
+			if (e.defaultPrevented || e.button !== 0) return;
+			const link = e
+				.composedPath()
+				.find((t): t is HTMLAnchorElement => t instanceof HTMLAnchorElement);
+			if (!link?.href || !/^(https?|mailto):/i.test(link.href)) return;
+			e.preventDefault();
+			inBackground(orca.shell.openExternal(link.href));
+		},
+		true
+	);
+}
+
 async function start() {
+	opensLinksThroughOrca();
 	const language = orca.locale.toLowerCase();
 	const name = fileName();
 	const markdown = isMarkdownName(name);

@@ -272,6 +272,7 @@ It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.js
 - **Reads:** the text of the file you open with it. Orca never gives it the file's name, its path or anything beside it.
 - **Writes:** nothing to the file. Its own storage in Orca (`storage:own`) keeps the toolbar's picks: the view and the display settings.
 - **Network:** none. Orca's frame policy allows only the plugin's own files and local data (`data:`, `blob:`), so web media never loads, even when asked.
+- **Links:** a web or mail link you click opens in your browser through Orca (`shell.openExternal`), which asks first for a site you haven't allowed for the plugin. The page itself never follows it.
 - **Approval:** Orca shows this access and asks before it loads the plugin, and again when a new version asks for more.
 
 ## The browser extension
