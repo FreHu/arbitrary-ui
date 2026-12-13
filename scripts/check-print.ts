@@ -1,7 +1,7 @@
 /**
  * Prints examples to PDF as Chromium's print dialog would, from the running dev server, in a dark
  * color scheme (print should come out light anyway), and writes each to
- * .scratch/frederik/print/<example>.pdf with its page count. For looking at, not a pass/fail:
+ * screenshots/print/<example>.pdf with its page count. For looking at, not a pass/fail:
  * what a printout leaves out or cuts is a judgment.
  *
  *   node scripts/check-print.ts [example id…]
@@ -9,11 +9,12 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadExample, newAppPage, painted, withBrowser } from './lib/app.ts';
+import { screenshotDir } from './lib/screenshot-dir.ts';
 
 const examples = process.argv.slice(2).length
 	? process.argv.slice(2)
 	: ['2000-orders', 'wide-export', 'chart-types', 'orders-with-nested-objects'];
-const out = join(import.meta.dirname, '..', '.scratch/frederik/print');
+const out = screenshotDir('print');
 mkdirSync(out, { recursive: true });
 
 await withBrowser(async (browser) => {

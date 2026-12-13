@@ -1,7 +1,7 @@
 // Holds the color-blind-safe theme to what it promises: WCAG 2.2 AA contrast for every text and
 // every mark that carries meaning, in light and dark, and its meanings apart as readers with each
 // common color-vision deficiency see them. `VITE_CONTRAST_ALL=1` measures every built-in theme
-// (Slate among them), and writes what fails in them to .scratch/frederik/theme-contrast.txt;
+// (Slate among them), and writes what fails in them to screenshots/theme-contrast.txt;
 // only this theme has to pass.
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -37,7 +37,7 @@ const written: string[] = [];
 afterAll(async () => {
 	if (ALL)
 		await commands.writeFile(
-			'.scratch/frederik/theme-contrast.txt',
+			'screenshots/theme-contrast.txt',
 			written.join('\n')
 		);
 });

@@ -1,4 +1,4 @@
-// Reads a formula's text into a syntax tree (research: features/formula-language.md). The parser
+// Reads a formula's text into a syntax tree. The parser
 // never throws: a mistake becomes a problem with its place, and a missing part a `missing` node, so
 // a formula still being typed has a tree that completion and checking can read. Brackets and
 // parentheses left open at the end are closed as if typed.

@@ -66,7 +66,7 @@ The lock lives in the git directory, so the checkout's worktrees wait for each o
   - It renders the examples in light and dark, and measures every text against what is behind it.
   - It checks each pair of roles.
   - It simulates the three color-vision deficiencies (Machado et al., 2009). It keeps each pair of meanings at least 0.1 apart in OKLab, five times a just-noticeable difference.
-  - `VITE_CONTRAST_ALL=1 npx vitest run --project browser packages/viewer/src/themes/accessible` runs the same over every built-in theme. It writes what fails in them to `.scratch/frederik/theme-contrast.txt`.
+  - `VITE_CONTRAST_ALL=1 npx vitest run --project browser packages/viewer/src/themes/accessible` runs the same over every built-in theme. It writes what fails in them to `screenshots/theme-contrast.txt`.
 - `packages/viewer/src/render/keyboard.svelte.spec.ts` checks the keyboard flows. Each one ends with focus back where it was.
 - `node scripts/check-contrast.ts` checks contrast in the running app, against the dev server. It takes screenshots of what fails.
 
