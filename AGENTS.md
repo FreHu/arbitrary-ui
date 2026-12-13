@@ -6,7 +6,7 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 
 ## Where things are written down
 
-- [README.md](README.md): what it is, each part in a line, links to each part's doc. short: no feature lists.
+- [README.md](README.md): what it is and what it's for, in a few cases a reader recognizes, each part in a line, links to each part's doc. short: no list of features.
 - what each part does for its users. name the kind of thing, not every case ("logs", not each log format; "external links in the data", not images and sounds). the cases belong in aui-file.md and the other customizing docs, cli.md or the specs:
   - [docs/viewer.md](docs/viewer.md): what every host shows alike (formats, values, tables, search, comparing, charts).
   - [docs/web-app.md](docs/web-app.md), [apps/vscode/README.md](apps/vscode/README.md) (also the Marketplace page), [docs/orca.md](docs/orca.md), [docs/browser-extension.md](docs/browser-extension.md), [docs/cli.md](docs/cli.md), [docs/embedding.md](docs/embedding.md): what each host adds.

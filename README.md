@@ -1,39 +1,81 @@
 # Arbitrary UI
 
-Open a data file and read it as a page. You get tables you can sort, filter and group, values formatted as what they are, charts, and comparisons between files.
+Open a data file and read it as a page. Arbitrary UI works out what the data is and shows it that way: lists as tables you can sort and filter, money as money, dates as dates, charts, and two versions side by side. There's nothing to set up, and the file never leaves your machine.
 
-It runs on your machine. Nothing you open is uploaded, and external links in the data load only when you ask. [docs/security.md](docs/security.md) says what each part reads and what leaves your machine.
+[Open it in your browser](https://ui.arbitrary.one/app) · [Browse the examples](https://ui.arbitrary.one/app?examples) · [VS Code](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui) · [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) · [Chrome](https://chromewebstore.google.com/detail/kdodmbhblhhlmfemnnealelcagfpmlal) · [`npx arbitrary-ui`](https://www.npmjs.com/package/arbitrary-ui)
 
-## The parts
+It reads JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs and markdown, and opens images, sound and video with what their files say about them. Each picture below is one of [the examples on the site](https://ui.arbitrary.one/app?examples): open it there and try it.
+
+## An API response too big to read
+
+Hundreds of orders nested three levels deep become one table you can sort, filter, group and total. Each order's nested parts open in place.
+
+![Orders as a table: order number, date, a colored status, the customer, line items, payment and history. One order's three line items are open under it as a small table of SKU, name, quantity, unit price and total](docs/media/api-response.png)
+
+## Markdown with data in it
+
+A markdown file reads as a page with its contents beside it. A fenced data block in it (` ```csv `, ` ```json `, ` ```yaml `) shows as that data: a table you can sort, filter and chart, not code. A link titled `embed` shows the file it points at in its place, so a report can be made of the data files themselves. Formulas and diagrams render. On GitHub the same file still reads as plain markdown.
+
+A report whose build steps come from a CSV file beside it:
+
+![A release check report: headings, prose, and a Build steps table with times, a cached column of ticks and crosses, and ok and warning chips, with the report's contents in the margin](docs/media/markdown-report.png)
+
+A Mermaid flowchart and sequence diagram, drawn:
+
+![The Mermaid example: a flowchart of an order being placed, paid, picked and shipped, then a sequence diagram of customer, shop and payments](docs/media/markdown-diagrams.png)
+
+## Two versions of the same thing
+
+Configs per environment, translations per language, yesterday's export against today's: one table, with the differences and the missing keys marked.
+
+![Three appsettings files side by side, grouped by section. Each section says how many keys differ, and a dashed circle marks a key a file doesn't set](docs/media/compare-environments.png)
+
+## An export that other tools mangle
+
+Codes with leading zeros, long ids and dates in another style stay as written. A file too broken to parse still opens, with what's wrong marked.
+
+![CSV values that spreadsheets damage: ZIP codes with leading zeros, nineteen-digit order ids, card and phone numbers, each shown exactly as written](docs/media/messy-csv.png)
+
+## Charts from a table
+
+Group a table by a column, pick what to add up, and pick how to draw it. The chart and the table stay in step.
+
+![Revenue by product as stacked bars split by sales channel, over the grouped table with sums of units and revenue](docs/media/charts.png)
+
+## Logs
+
+A log becomes a table of events you can sort and filter by time, status, path and text.
+
+![A web server's access log as a table: time, client, method, path, protocol, status as a chip, size in KB, user agent and referrer](docs/media/access-log.png)
+
+[docs/viewer.md](docs/viewer.md) has the details of everything it shows.
+
+## Where it runs
 
 Every part shows the data the same way ([the viewer](docs/viewer.md)). Each one adds what only it can do.
 
 | Part                     | What it is for                                                | Its doc                                                |
 | ------------------------ | ------------------------------------------------------------- | ------------------------------------------------------ |
 | **Web app**              | Open files and folders, export a page to send. Works offline. | [docs/web-app.md](docs/web-app.md)                     |
-| **VS Code extension**    | A preview beside the editor.                                  | [apps/vscode/README.md](apps/vscode/README.md)         |
-| **Orca plugin**          | A data file in an Orca editor tab.                            | [docs/orca.md](docs/orca.md)                           |
+| **VS Code extension**    | A preview beside the editor, and comparisons of versions.     | [apps/vscode/README.md](apps/vscode/README.md)         |
 | **Browser extension**    | The data a website loads, shown as the app shows a file.      | [docs/browser-extension.md](docs/browser-extension.md) |
-| **Command line**         | The same, for scripts and agents.                             | [docs/cli.md](docs/cli.md)                             |
+| **Command line**         | A file as one offline page, for scripts and agents.           | [docs/cli.md](docs/cli.md)                             |
+| **Orca plugin**          | A data file in an Orca editor tab.                            | [docs/orca.md](docs/orca.md)                           |
 | **`<arbitrary-ui>` tag** | The view in your own web page.                                | [docs/embedding.md](docs/embedding.md)                 |
 
-## What it does
+In VS Code, a CSV export as a table beside its text, and its changes since the last commit compared below:
 
-- **Reads** JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs and markdown, including files other tools break on.
-- **Formats values** as what they are, such as money, dates, sizes, durations, statuses and encoded data.
-- **Shows lists as tables** you can sort, filter, search, group, total and chart.
-- **Compares files.** Configs and translations show side by side, two exports item by item.
-- **Exports** what you see as one offline page, a PDF, or the data with its settings.
+![orders.csv as a table top left and as text top right; below, the changed orders as one table, old values struck through. A total edited in the text shows up in the table and as changed in the comparison at once](apps/vscode/media/edit-beside-diff.gif)
 
-[docs/viewer.md](docs/viewer.md) has the details.
+## Your data stays yours
+
+Nothing you open is uploaded, and there's no account. External links in the data load only when you ask. [docs/security.md](docs/security.md) says what each part reads and what leaves your machine.
 
 ## Making it yours
 
-You decide how a file shows with files you keep beside it, such as an aui file of options (how each field shows, its labels in other languages, sort and charts), CSS or a JSON Schema. They travel with the data. See [docs/customizing.md](docs/customizing.md).
+You decide how a file shows with files you keep beside it: an aui file of options (how each field shows, its labels in other languages, sort and charts), CSS or a JSON Schema. They travel with the data. See [docs/customizing.md](docs/customizing.md).
 
-## Media, formulas and diagrams
-
-Images, sound files and video open with what their files say about them, the sound and video in a player. Excel workbooks open as a table per sheet, Parquet files as their table. Formulas and diagrams in markdown are drawn. Details: [sound and music](packages/music/README.md), [images](packages/images/README.md), [video](packages/video/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
+The formats beyond text have their own pages: [sound and music](packages/music/README.md), [images](packages/images/README.md), [video](packages/video/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
 
 ## Problems and ideas
 
