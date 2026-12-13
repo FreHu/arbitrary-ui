@@ -31,6 +31,10 @@ import {
 	type ViewUpdate
 } from '@codemirror/view';
 import { GFM, parser } from '@lezer/markdown';
+import {
+	MAX_COLORED,
+	syntaxTokens
+} from '@arbitrary-ui/core/infer/values/syntax';
 
 /** Reads markdown as the files do: CommonMark with GFM's tables, strikethrough and tasks. */
 const MARKDOWN = new Language(
@@ -64,6 +68,17 @@ const hide = Decoration.replace({});
 const marks = Object.fromEntries(
 	Object.entries(SPANS).map(([k, c]) => [k, Decoration.mark({ class: c })])
 );
+/** Keeps a mark per kind of colored piece of code: the page's own classes, so its colors. */
+const syntaxMarks = new Map<string, Decoration>();
+const syntaxMark = (kind: string) => {
+	let mark = syntaxMarks.get(kind);
+	if (!mark) {
+		mark = Decoration.mark({ class: `au-syntax-${kind}` });
+		syntaxMarks.set(kind, mark);
+	}
+	return mark;
+};
+
 const lines = {
 	heading: (level: number) =>
 		Decoration.line({ class: `cm-lp-h cm-lp-h${level}` }),
@@ -145,6 +160,17 @@ function decorations(view: EditorView): DecorationSet {
 		for (let n = a; n <= b; n++) if (active.has(n)) return true;
 		return false;
 	};
+	/** Colors a fenced block's code as the page does (core's syntax.ts), where its language has a grammar. */
+	const colored = (lang: string, at: number, code: string) => {
+		if (code.length > MAX_COLORED) return;
+		let pos = at;
+		for (const token of syntaxTokens(code, lang) ?? []) {
+			const end = pos + token.text.length;
+			if (token.kind && end > pos)
+				out.push({ from: pos, to: end, deco: syntaxMark(token.kind) });
+			pos = end;
+		}
+	};
 	const touched = (from: number, to: number) =>
 		state.selection.ranges.some((r) => r.from <= to && r.to >= from);
 	// Collected first, then sorted: a builder takes ranges in order only.
@@ -162,6 +188,14 @@ function decorations(view: EditorView): DecorationSet {
 				lineClass(node.from, node.to, lines.heading(Number(heading[1])));
 			else if (node.name === 'FencedCode' || node.name === 'CodeBlock') {
 				lineClass(node.from, node.to, lines.code);
+				const info = node.node.getChild('CodeInfo');
+				const code = node.node.getChild('CodeText');
+				if (info && code)
+					colored(
+						state.sliceDoc(info.from, info.to),
+						code.from,
+						state.sliceDoc(code.from, code.to)
+					);
 				// Code shows as written: nothing inside it is markup.
 				return false;
 			} else if (node.name === 'Blockquote')
@@ -243,10 +277,15 @@ const reads = EditorView.theme({
 	'.cm-lp-strike': { textDecoration: 'line-through' },
 	'.cm-lp-code, .cm-lp-pre': {
 		fontFamily: 'var(--font-mono)',
-		fontSize: '0.9em',
 		background: 'var(--color-tint)'
 	},
-	'.cm-lp-code': { borderRadius: 'var(--radius-sm)' },
+	'.cm-lp-code': { fontSize: '0.9em', borderRadius: 'var(--radius-sm)' },
+	// A code block's lines in the page's code block's type and inset (blocks.css, `.code-block`).
+	'.cm-line.cm-lp-pre': {
+		paddingInline: '0.75rem',
+		fontSize: 'var(--text-xs)',
+		lineHeight: 'var(--text-xs--line-height)'
+	},
 	'.cm-lp-task': { margin: '0 0.25em 0 0', verticalAlign: 'middle' },
 	'.cm-lp-link': {
 		color: 'var(--color-accent)',
