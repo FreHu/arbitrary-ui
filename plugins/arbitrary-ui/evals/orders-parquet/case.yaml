@@ -1,0 +1,6 @@
+schema_version: '1.1'
+name: orders-parquet
+description: 'The same 5,000 orders as orders.csv, as a Parquet file, typed and compressed, as a warehouse writes it.'
+expected_outcome: Delivered revenue is EUR 534,450.37 and USD 96,472.49, kept apart. AT has the most delivered orders, 372. Numbers from fixtures/generate.mjs.
+context:
+  scaffold_script: scaffold.sh

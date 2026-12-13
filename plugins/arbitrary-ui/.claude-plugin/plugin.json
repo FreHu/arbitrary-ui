@@ -1,0 +1,7 @@
+{
+	"name": "arbitrary-ui",
+	"description": "Read, search, count, compare and show data files with the Arbitrary UI command line.",
+	"homepage": "https://ui.arbitrary.one/",
+	"repository": "https://github.com/FreHu/arbitrary-ui",
+	"license": "SEE LICENSE IN LICENSE.md"
+}

@@ -148,6 +148,7 @@ Each package + app has own `AGENTS.md`: where to start, where each thing lives, 
 - `packages/examples/`: app's examples, mostly written by `scripts/generate-examples.ts`.
   - data from other projects or people isn't checked in, whatever its license: generate an example of its shape instead.
 - `apps/web/` (app + landing page), `apps/vscode/` (extension), `apps/orca/` (Orca editor, on the VS Code preview's page), `apps/chrome/` (side panel + DevTools tab that capture a site's JSON), `apps/cli/` (`arbitrary-ui` command), `apps/element/` (the tag).
+- `plugins/arbitrary-ui/`: the agent skill for the CLI, as a Claude Code plugin (listed by `.claude-plugin/marketplace.json`), with its evals ([docs/testing.md](docs/testing.md#evals-of-the-agent-skill)).
 - `scripts/`: checks against running app + built extension, examples generator, license check, what every build config shares (`vite-common.ts`).
 
 Across packages:

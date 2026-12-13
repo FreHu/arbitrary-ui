@@ -1,0 +1,6 @@
+schema_version: '1.1'
+name: api-diff
+description: Two responses of one API call whose real difference is hidden among a new request id and reordered lists.
+expected_outcome: Only line B's quantity changed, 2 to 3 (its price 5 to 5.001 at most as a rounding note). Not the request id, not the order of lines or tags.
+context:
+  scaffold_script: scaffold.sh

@@ -163,3 +163,23 @@ Many specs read the built-in examples (`packages/examples`).
 - The 100,000-row example is not committed. On a fresh clone, run `npm run examples` once. A spec that needs it checks `hasExample` first.
 - After an example is added, renamed or removed, Vitest's cache still lists the old set. Delete `node_modules/.vitest-cache/`.
 - Before renaming or removing an example, search for its id. Specs in other packages name examples by path.
+
+## Evals of the agent skill
+
+The agent skill in `plugins/arbitrary-ui` has evals in its `evals/` folder: realistic requests on small data files, graded on the answer and on whether the agent used the CLI. Each case runs with the skill and without it, and the report shows the difference.
+
+```sh
+cd plugins/arbitrary-ui
+claude plugin eval . --scaffold --allow-tools Bash Write --no-publish
+```
+
+- The `arbitrary-ui` command must be on `PATH`: the released one (`npm install -g arbitrary-ui`) or the build from `npm run build:cli`.
+- Cases that run commands need a sandbox for the shell, which native Windows lacks. Run them on Linux or macOS, or under WSL2 with `bubblewrap` and `socat` installed.
+- Under WSL2, two things stop the sandbox:
+  - Docker Desktop links `~/.docker/contexts` to the Windows side, and the runner refuses a Docker config holding a link. Run with `HOME` set to an empty folder that holds only `.claude/.credentials.json`.
+  - With `TMPDIR` under `/tmp`, shell commands can't write to the run's folder. Set `TMPDIR` to a folder in your home.
+- The sandbox hides your home folder from the agent's commands. A `node` and an `arbitrary-ui` installed under it can't run there: install both outside it, for example in `/usr/local`, and put that first on `PATH`. Otherwise the agent with the skill falls back to its own scripts, and the comparison measures nothing.
+- Every run is a real model call on your account. `--runs 1 --model haiku` makes a cheap first pass; `--max-cost-usd` sets a ceiling.
+- To see what an agent does where it may run no code of its own, as in a locked-down company setup, grant the shell for the CLI alone: `--allow-tools "Bash(arbitrary-ui:*)" "Bash(aui:*)" Write`. Without the skill, the agent then has to read the data itself.
+- Changing a file in `evals/fixtures/` changes the answers the cases expect. Each case states its answer in `expected_outcome` and checks it in its graders: update both. The large CSV files come from `fixtures/generate.mjs`, which prints their answers, worked out without the CLI.
+- The summary table shows each case's total cost only. `node plugins/arbitrary-ui/evals/arms.mjs <run>/aggregate-result.json` prints each case's score, cost, turns and seconds per run, with the skill and without it.

@@ -1,0 +1,11 @@
+{
+	"name": "arbitrary-ui",
+	"owner": { "name": "Frederik Hud\u00e1k" },
+	"plugins": [
+		{
+			"name": "arbitrary-ui",
+			"source": "./plugins/arbitrary-ui",
+			"description": "Read, search, count, compare and show data files with the Arbitrary UI command line."
+		}
+	]
+}

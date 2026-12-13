@@ -1,0 +1,8 @@
+{
+	"requestId": "a1",
+	"lines": [
+		{ "sku": "A", "qty": 1, "price": 10 },
+		{ "sku": "B", "qty": 2, "price": 5 }
+	],
+	"tags": ["x", "y"]
+}

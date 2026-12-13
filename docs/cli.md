@@ -254,6 +254,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - **The rules.** An `.aui.json` given with the files holds the comparison's rules, as in the app ([Comparison rules](comparison-rules.md)). It belongs to neither file by name, and isn't a folder's `aui.json`.
   - The rules cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text.
   - `--options` lays more over it.
+  - A path starts at the comparison, with `*` for each file: `"$.*.requestId"`, not `"$.requestId"`. A rule on a path that matches nothing is warned of, with the path meant when that matches.
   - Each data file's own `.aui.json` beside it applies to its part.
   - `--data-only` reads neither those nor the folders' `aui.json`.
 - **Folders' `aui.json`.** The `aui.json` in each file's folder applies to both files.
@@ -469,6 +470,8 @@ It is the app's search.
 - **Output is JSON** whether or not stdout is a terminal.
 
 ## For agents
+
+[The agent skill](../plugins/arbitrary-ui/skills/arbitrary-ui/SKILL.md) holds these rules: which command answers which question, and the mistakes to check for. In Claude Code, install it with `/plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui`. For another agent, copy its folder into the agent's skills folder.
 
 - **Have a JSON Schema of the data**, such as a model's or an API's? Pass it with `--schema` before writing any options. If there is none, `arbitrary-ui infer-schema <file>` writes one to start from. Its warnings are the values that look like mistakes.
 - **A file and a question about it?** Take the part the question is about with `arbitrary-ui select <file> '<jsonpath>'`, rather than reading the whole file.

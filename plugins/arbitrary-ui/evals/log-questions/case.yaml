@@ -1,0 +1,6 @@
+schema_version: '1.1'
+name: log-questions
+description: A question about a log whose honest answer is zero, and one that needs every line.
+expected_outcome: No request failed with a 5xx status (2 timeouts are logged without one); /api/pay is slowest, about 579 ms on average.
+context:
+  scaffold_script: scaffold.sh

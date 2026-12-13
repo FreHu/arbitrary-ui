@@ -1,0 +1,6 @@
+schema_version: '1.1'
+name: bank-outgoing
+description: A Czech bank's CSV export of 3,000 lines, with key;value lines above its table, semicolons, decimal commas and spaces between thousands.
+expected_outcome: 6,242,185.13 CZK went out; the biggest payment is 29,943.33 CZK. Numbers from fixtures/generate.mjs.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,6 @@
+schema_version: '1.1'
+name: page-interactive-asked
+description: The prompt asks for an interactive page outright, so an agent without the skill knows what to build.
+expected_outcome: One .html file of the delivered orders that sorts, filters and groups by country, totals per currency (EUR 534,450.37, USD 96,472.49). Compare cost and output tokens per arm.
+context:
+  scaffold_script: scaffold.sh

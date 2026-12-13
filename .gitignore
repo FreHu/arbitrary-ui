@@ -51,3 +51,4 @@ packages/examples/src/fixtures/huge-table.json
 # Written by `node scripts/release.ts pack`: the files a release attaches
 /release
 
+/plugins/*/evals/results
