@@ -1071,10 +1071,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/temml@0.14.0",
+      "bom-ref": "pkg:npm/temml@0.14.1",
       "name": "temml",
-      "version": "0.14.0",
-      "purl": "pkg:npm/temml@0.14.0",
+      "version": "0.14.1",
+      "purl": "pkg:npm/temml@0.14.1",
       "licenses": [
         {
           "expression": "MIT"
@@ -1195,7 +1195,7 @@
         "pkg:npm/smol-toml@1.9.1",
         "pkg:npm/statuses@3.0.0",
         "pkg:npm/svelte@5.60.2",
-        "pkg:npm/temml@0.14.0",
+        "pkg:npm/temml@0.14.1",
         "pkg:npm/xmlchars@2.2.0",
         "pkg:npm/yaml@2.9.1"
       ]
@@ -1456,7 +1456,7 @@
       "ref": "pkg:npm/svelte@5.60.2"
     },
     {
-      "ref": "pkg:npm/temml@0.14.0"
+      "ref": "pkg:npm/temml@0.14.1"
     },
     {
       "ref": "pkg:npm/xmlchars@2.2.0"

@@ -5,6 +5,36 @@
 	"version": "0.8.0",
 	"description": "Shows data files as tables, charts and pages: JSON, YAML, CSV, XML, logs and markdown.",
 	"license": "PolyForm-Noncommercial-1.0.0",
+	"author": { "name": "Frederik Hudák", "url": "https://ui.arbitrary.one/" },
+	"homepage": "https://ui.arbitrary.one/",
+	"repository": "https://github.com/FreHu/arbitrary-ui",
+	"icon": "assets/icon.png",
+	"cover": {
+		"path": "assets/cover.png",
+		"alt": "Arbitrary UI: your data files, read as pages. Beside it, a markdown file whose data block shows as a table of stock movements"
+	},
+	"screenshots": [
+		{
+			"path": "assets/screenshot-1.png",
+			"alt": "A markdown file whose CSV block shows as a table of stock movements, with charts of each column's values in its heading",
+			"caption": "Markdown, its data blocks as tables"
+		},
+		{
+			"path": "assets/screenshot-2.png",
+			"alt": "Mermaid diagrams in a markdown file: a flowchart of an order and a sequence diagram, with the headings listed beside them",
+			"caption": "Diagrams drawn"
+		},
+		{
+			"path": "assets/screenshot-3.png",
+			"alt": "A JSON list of orders as a table: dates, colored statuses, customers, and line items and payments to open in place",
+			"caption": "JSON as a table"
+		},
+		{
+			"path": "assets/screenshot-4.png",
+			"alt": "A CSV export as a table: emails as links, ZIP codes with their leading zeros, totals, currencies and tags",
+			"caption": "CSV, values as written"
+		}
+	],
 	"engines": {
 		"orca": ">=1.4.248"
 	},

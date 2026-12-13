@@ -1,13 +1,16 @@
 // Builds the Orca plugin into build/: the editor's one script and stylesheet into build/editor,
 // beside the manifest and a page per suffix (src/plugin-files.ts). The bundled fonts are left out:
 // the editor reads in Orca's.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { appPlugins, iifeBundle } from '../../scripts/vite-common.ts';
 import { pluginFiles } from './src/plugin-files.ts';
 
-/** Adds the manifest and the editor's pages to the build, from plugin-source.json. */
+/**
+ * Adds the manifest and the editor's pages to the build, from plugin-source.json, and the plugin's
+ * README and the images its listing shows (assets/), as they are.
+ */
 const orcaPlugin = (): Plugin => ({
 	name: 'orca-plugin-files',
 	generateBundle() {
@@ -16,6 +19,17 @@ const orcaPlugin = (): Plugin => ({
 		const files = pluginFiles(JSON.parse(readFileSync(source, 'utf8')));
 		for (const [fileName, text] of Object.entries(files))
 			this.emitFile({ type: 'asset', fileName, source: text });
+		const copied = [
+			'README.md',
+			...readdirSync(join(import.meta.dirname, 'assets')).map(
+				(name) => `assets/${name}`
+			)
+		];
+		for (const fileName of copied) {
+			const path = join(import.meta.dirname, fileName);
+			this.addWatchFile(path);
+			this.emitFile({ type: 'asset', fileName, source: readFileSync(path) });
+		}
 	}
 });
 
