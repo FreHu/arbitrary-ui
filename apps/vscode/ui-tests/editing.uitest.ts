@@ -24,6 +24,9 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 const STOCK = 'sku,price,note\r\nA-1,10.50,"big, red"\r\nB-2,20.00,\r\n';
 
+const COUNT =
+	'# Count\n\nCount every shelf **today**.\n\n- [ ] Shelf 1\n- [ ] Shelf 2\n';
+
 const PRICES_AUI = `{
 	"$": { "sort": [{ "by": "price", "dir": "desc" }], "compute": { "total": "price * qty" } },
 	"price": { "label": "Unit price" }
@@ -64,9 +67,79 @@ describe('editing the data and its options', () => {
 			'prices.aui.json': PRICES_AUI,
 			'crew.aui.json': '{}',
 			'review.md':
-				'# Review\n\n| Key | Current | Proposed |\n|---|---|---|\n| `app.a` | one | two |\n| `app.b` | three | four |\n'
+				'# Review\n\n| Key | Current | Proposed |\n|---|---|---|\n| `app.a` | one | two |\n| `app.b` | three | four |\n',
+			'count.md': COUNT,
+			'notes.md': COUNT
 		}
 	});
+
+	test('a paragraph and a task changed in the preview are written into the markdown file at once', () =>
+		vs.run('edit-prose', async ({ page, folder, step }) => {
+			await step('open count.md and its preview, editing on');
+			await openFile(page, 'count.md');
+			// Markdown's editor title has VS Code's own preview button, not this one.
+			await runCommand(page, 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+			await previewShows(view, 'Count every shelf');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			const file = join(folder, 'count.md');
+
+			await step('click the paragraph: its markdown opens in its place');
+			await view.locator('p', { hasText: 'Count every shelf' }).click();
+			const field = view.getByRole('textbox', {
+				name: 'Markdown of this part'
+			});
+			assert.equal(await field.inputValue(), 'Count every shelf **today**.');
+
+			await step('Ctrl+Enter writes it into the file, saved');
+			await field.fill('Count every shelf **before noon**.');
+			await field.press('Control+Enter');
+			const counted = COUNT.replace('**today**', '**before noon**');
+			await fileHolds(file, counted);
+			await previewShows(view, 'before noon');
+
+			await step('tick the first task: the file holds [x]');
+			await view.locator('input[type="checkbox"]').first().click();
+			const ticked = counted.replace('- [ ] Shelf 1', '- [x] Shelf 1');
+			await fileHolds(file, ticked);
+
+			await step('Ctrl+Z in the preview clears it again');
+			await page.keyboard.press('Control+z');
+			await fileHolds(file, counted);
+		}));
+
+	test('a list changed in a markdown file opened with Arbitrary UI leaves its tab unsaved until Ctrl+S', () =>
+		vs.run('edit-prose-unsaved', async ({ page, folder, step }) => {
+			await step('Open With… → Arbitrary UI on notes.md, editing on');
+			await openWithArbitraryUi(page, 'notes.md');
+			const view = preview(page);
+			await previewShows(view, 'Shelf 2');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			const file = join(folder, 'notes.md');
+
+			await step('click an item: the whole list opens');
+			await view.locator('li', { hasText: 'Shelf 2' }).click();
+			const field = view.getByRole('textbox', {
+				name: 'Markdown of this part'
+			});
+			assert.equal(await field.inputValue(), '- [ ] Shelf 1\n- [ ] Shelf 2');
+
+			await step(
+				'add an item: the tab shows unsaved changes, the file on disk is as it was'
+			);
+			await field.fill('- [ ] Shelf 1\n- [ ] Shelf 2\n- [ ] Shelf 3');
+			await field.press('Control+Enter');
+			await previewShows(view, 'Shelf 3');
+			await page.locator('.tab.dirty', { hasText: 'notes.md' }).waitFor();
+			assert.equal(readFileSync(file, 'utf8'), COUNT);
+
+			await step('Ctrl+S writes it');
+			await page.keyboard.press('Control+s');
+			await fileHolds(
+				file,
+				COUNT.replace('- [ ] Shelf 2', '- [ ] Shelf 2\n- [ ] Shelf 3')
+			);
+		}));
 
 	test('a sort set in the preview is saved into the aui file, which then opens sorted', () =>
 		vs.run('save-view', async ({ page, folder, step }) => {
