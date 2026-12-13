@@ -209,22 +209,30 @@ function shortValue(v: unknown): unknown {
 
 /**
  * Lists where the document's tables sit, as the page shows them and as an options key names them
- * (`$.data.orders`): the places a formula can add a column to.
+ * (`$.data.orders`), each with its columns: the places a formula or a grouping can go.
  */
 export function tablePaths(
 	value: unknown,
 	auiOptions: AuiOptions,
 	schemaOptions?: AuiOptions
-): string[] {
+): { path: string; columns: string[] }[] {
 	return eachTable(
 		value,
 		auiOptions,
 		schemaOptions,
 		[],
-		(v, place, optionsAt, { patternOf }) =>
-			shownTable(v, place.key, place.parent, place.path, optionsAt)
-				? patternOf(place.path)
-				: undefined
+		(v, place, optionsAt, { patternOf }) => {
+			const drawn = shownTable(
+				v,
+				place.key,
+				place.parent,
+				place.path,
+				optionsAt
+			);
+			return (
+				drawn && { path: patternOf(place.path), columns: [...drawn.columns] }
+			);
+		}
 	);
 }
 
@@ -495,7 +503,7 @@ function tableReport(
 		items: cm.rows.length,
 		shown: shown.length,
 		columns: columnKinds(drawn.rows, drawn.columns, drawn.computed).map((c) =>
-			optionsOf(c.name)?.label === undefined
+			optionsOf(c.name)?.label === undefined || labelOf(c.name) === c.name
 				? c
 				: { ...c, label: labelOf(c.name) }
 		),

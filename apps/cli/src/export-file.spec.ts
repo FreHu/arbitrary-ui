@@ -392,6 +392,33 @@ describe('exportFile', () => {
 		expect(await totalOf({ select: '$.data.orders' })).toBe(35);
 	});
 
+	it('warns of table options on a path that isn’t a table, naming the table they fit', async () => {
+		const path = write({
+			'shop.json':
+				'{ "currency": "EUR", "orders": [{ "id": 1, "country": "AT" }, { "id": 2, "country": "DE" }, { "id": 3, "country": "AT" }], "refunds": [{ "id": 4, "reason": "late" }, { "id": 5, "reason": "broken" }, { "id": 6, "reason": "late" }] }'
+		});
+		const { warnings } = await exportFile(
+			path,
+			o({ auiText: '{ "$": { "groupBy": "country" } }' })
+		);
+		expect(warnings).toEqual([
+			'--options: "$" isn\'t a table, so groupBy there does nothing. Put it under "$.orders", the table whose columns they name.'
+		]);
+	});
+
+	it('picks the table a --compute formula reads, among several', async () => {
+		const path = write({
+			'shop.json':
+				'{ "orders": [{ "id": 1, "price": 10 }, { "id": 2, "price": 5 }, { "id": 3, "price": 7 }], "refunds": [{ "id": 4, "reason": "late" }, { "id": 5, "reason": "broken" }, { "id": 6, "reason": "late" }] }'
+		});
+		const { doc, warnings } = await exportFile(
+			path,
+			o({ compute: ['double=price*2'] })
+		);
+		expect(warnings).toEqual([]);
+		expect(doc.auiOptions['$.orders']?.compute).toBeDefined();
+	});
+
 	it('warns where --compute has several tables to choose from', async () => {
 		const path = write({
 			'shop.json':

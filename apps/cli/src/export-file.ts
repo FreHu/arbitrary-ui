@@ -1,7 +1,7 @@
 // Turns a data file on disk, with what lies beside it, into the page the web app's Export button saves:
 // the same parsing, the same sidecars, laid together the same way. An agent's own options and CSS
 // go over the sidecars'.
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -16,7 +16,7 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { tablePaths } from '@arbitrary-ui/viewer/report';
 import { withFormulaFlags } from './formula-flags';
-import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
 import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
 import { exportedPart, selectMatches } from '@arbitrary-ui/core/infer/as-shown';
@@ -132,18 +132,84 @@ export function overFlagOptions(
 function unmatchedKeyWarnings(
 	value: unknown,
 	auiOptions: AuiOptions,
-	files: readonly { from: string; text: string | undefined }[]
+	schemaOptions: AuiOptions | undefined,
+	files: readonly {
+		from: string;
+		text: string | undefined;
+		/** Holds the options as their writer wrote them, without what flags add: the table check reads these. */
+		written?: string;
+	}[]
 ): string[] {
 	if (value instanceof MarkdownDoc) return [];
-	return files.flatMap(({ from, text }) => {
+	let tables: TablePlace[] | undefined;
+	return files.flatMap((file) => {
+		const { from, text } = file;
+		const written = 'written' in file ? file.written : text;
 		if (text === undefined) return [];
 		const read = readAui(text);
 		if (read.invalid) return [];
-		return unmatchedKeys(Object.keys(read.file), value, auiOptions).map(
+		const unmatched = unmatchedKeys(
+			Object.keys(read.file),
+			value,
+			auiOptions
+		).map(
 			(k) =>
 				`${from}: ${unknownNameText(k)} matches no field, so its options do nothing.`
 		);
+		const own = written === undefined ? undefined : readAui(written);
+		const offTable = Object.entries(
+			own?.invalid ? {} : (own?.file ?? {})
+		).flatMap(([key, options]) => {
+			const set = TABLE_OPTIONS.filter(
+				(o) => isPlainObject(options) && o in options
+			);
+			if (!set.length || !key.startsWith('$') || /[*[\]]/.test(key)) return [];
+			tables ??= tablePaths(value, auiOptions, schemaOptions);
+			if (tables.some((t) => t.path === key)) return [];
+			const fits = tablesNaming(tables, stringify(options));
+			const where = tableHint(tables, fits, set.length);
+			return [
+				`${from}: ${stringify(key)} isn't a table, so ${set.join(', ')} there ${set.length === 1 ? 'does' : 'do'} nothing. ${where}`
+			];
+		});
+		return [...unmatched, ...offTable];
 	});
+}
+
+/** Holds a table's place as an options key names it, and its columns. */
+type TablePlace = { path: string; columns: string[] };
+
+/** Lists the options that work on a table alone: set on a path that isn't one, they do nothing. */
+const TABLE_OPTIONS = [
+	'groupBy',
+	'period',
+	'chart',
+	'measure',
+	'split',
+	'compute'
+] as const;
+
+/**
+ * Picks the tables whose columns `text` names as whole words (a formula, a groupBy's column), or all
+ * of them when it names none: what a column's name settles when there are several tables.
+ */
+function tablesNaming(tables: TablePlace[], text: string): TablePlace[] {
+	const words = new Set(text.match(/[\p{L}\p{N}_]+/gu) ?? []);
+	const named = tables.filter((t) => t.columns.some((c) => words.has(c)));
+	return named.length ? named : tables;
+}
+
+/** Says where options meant for a table should go: the one table that fits, or every table there is. */
+function tableHint(
+	tables: TablePlace[],
+	fits: TablePlace[],
+	count: number
+): string {
+	if (fits.length === 1)
+		return `Put ${count === 1 ? 'it' : 'them'} under ${stringify(fits[0].path)}, the table whose columns they name.`;
+	if (tables.length)
+		return `The tables are at ${tables.map((t) => t.path).join(', ')}.`;
+	return 'The file holds no table.';
 }
 
 /**
@@ -228,17 +294,20 @@ function computeTarget(
 	schemaOptions: AuiOptions | undefined,
 	select: string | undefined,
 	name: string,
-	warnings: string[]
+	warnings: string[],
+	/** Holds the formulas --compute gives, whose column names pick the table among several. */
+	formulas: readonly string[] = []
 ): string {
 	if (select !== undefined) {
 		const found = queryMatches(value, select, name, '--select');
 		return found.length === 1 ? pathPattern(found[0].path) : '$';
 	}
 	const tables = tablePaths(value, auiOptions, schemaOptions);
-	if (tables.length === 1) return tables[0];
+	const reading = tablesNaming(tables, formulas.join(' '));
+	if (reading.length === 1) return reading[0].path;
 	warnings.push(
 		tables.length
-			? `--compute: ${name} holds ${tables.length} tables (${tables.join(', ')}). Pick one with --select.`
+			? `--compute: ${name} holds ${tables.length} tables (${tables.map((t) => t.path).join(', ')}). Pick one with --select.`
 			: `--compute: ${name} holds no table to add a column to.`
 	);
 	return '$';
@@ -367,7 +436,8 @@ export async function readDocument(
 					schemaOptions,
 					o.select,
 					name,
-					warnings
+					warnings,
+					o.compute
 				)
 			)
 		: o.auiText;
@@ -383,9 +453,9 @@ export async function readDocument(
 	if (versions.length || Object.keys(lists).length)
 		parsed = parseResponse(text, name, { versions, lists });
 	warnings.push(
-		...unmatchedKeyWarnings(parsed.value, auiOptions, [
+		...unmatchedKeyWarnings(parsed.value, auiOptions, schemaOptions, [
 			{ from: sidecarNames(name).aui, text: auiText },
-			{ from: '--options', text: flagText }
+			{ from: '--options', text: flagText, written: o.auiText }
 		])
 	);
 	return {

@@ -20,6 +20,7 @@ It prints the path of the page it wrote.
 
 - **Problems it worked around**, such as an option it ignored or a theme it couldn't find, go to stderr as `warning: …`.
 - **A key that matches no field**, in `--options` or the data's own aui file, is a warning too, with the closest field: `"amount" (did you mean "Amount"?) matches no field`. A folder's `aui.json` isn't checked: its keys may be meant for other files.
+- **Options that work on a table alone**, such as `groupBy`, `chart` or `compute`, set on a path that isn't a table, are a warning that names the table whose columns they name: `"$" isn't a table, so groupBy there does nothing. Put it under "$.orders"`.
 - **Values that break the schema** go to stderr too, by path, for example `warning: $[3].amount: The schema expects at most 2,000`. It lists the first 20 and a count of the rest. The page flags them too.
 - **Data it can't read, or an aui file that isn't JSON,** stop it with exit code 1.
 
@@ -60,7 +61,7 @@ It reads the files beside the data, by the same names the app uses:
 
 A YAML file's comments describe its values. `--data-only` reads the data file alone, none of the files in this list.
 
-`--compute name=formula` is the `compute` option without writing JSON. It goes on the table `--select` picks, else on the data's table wherever it sits (`$.data.orders` in an API response). Where the data holds several tables, it warns with their paths: pick one with `--select`. It may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [aui-file.md](aui-file.md#tables).
+`--compute name=formula` is the `compute` option without writing JSON. It goes on the table `--select` picks, else on the data's table wherever it sits (`$.data.orders` in an API response). Where the data holds several tables, it takes the one whose columns the formulas read; when that doesn't settle it, it warns with their paths: pick one with `--select`. It may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [aui-file.md](aui-file.md#tables).
 
 ### 3. `--schema`
 
