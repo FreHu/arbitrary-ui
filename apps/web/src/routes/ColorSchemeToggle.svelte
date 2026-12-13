@@ -14,7 +14,7 @@
 
 <button
 	type="button"
-	class="toggle"
+	class="site-icon-button"
 	aria-label="Dark theme"
 	aria-pressed={dark}
 	onclick={() => {
@@ -28,27 +28,3 @@
 		<IconMoon class="icon" />
 	{/if}
 </button>
-
-<style>
-	@layer reset, base, components;
-	@layer components {
-		.toggle {
-			display: grid;
-			place-items: center;
-			width: 2.25rem;
-			height: 2.25rem;
-			border-radius: var(--radius-md);
-			color: var(--color-muted);
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-tint);
-					color: var(--color-ink);
-				}
-			}
-		}
-		.toggle :global(.icon) {
-			width: 1.25rem;
-			height: 1.25rem;
-		}
-	}
-</style>

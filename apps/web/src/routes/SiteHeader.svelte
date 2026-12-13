@@ -39,7 +39,7 @@
 		</div>
 		<div class="end">
 			<a
-				class="source"
+				class="site-icon-button"
 				href="https://github.com/FreHu/arbitrary-ui"
 				aria-label="Source on GitHub"
 				title="Source on GitHub"
@@ -121,25 +121,6 @@
 			align-items: center;
 			gap: 0.5rem;
 			margin-left: auto;
-		}
-		/* Sized and colored as the color scheme toggle beside it. */
-		.source {
-			display: grid;
-			place-items: center;
-			width: 2.25rem;
-			height: 2.25rem;
-			border-radius: var(--radius-md);
-			color: var(--color-muted);
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-tint);
-					color: var(--color-ink);
-				}
-			}
-		}
-		.source :global(.icon) {
-			width: 1.25rem;
-			height: 1.25rem;
 		}
 		.open {
 			font-size: var(--text-sm);

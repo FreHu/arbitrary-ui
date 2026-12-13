@@ -288,6 +288,7 @@ What several components draw alike is one class each. The element takes the shar
 | Class                                                | What it is                                                | Used by                             |
 | ---------------------------------------------------- | --------------------------------------------------------- | ----------------------------------- |
 | `.site-page` (`site.css`)                            | The whole page under the header and the footer            | the landing page, the business page |
+| `.site-icon-button`                                  | A square header button or link holding one icon           | the site header                     |
 | `.site-title`, `.site-intro`                         | The page's heading and the paragraph under it             | the landing page, the business page |
 | `.site-section`, `.site-band`                        | A section's column; the band behind one that stands apart | the landing page, the business page |
 | `.site-heading`, `.site-lead`                        | A section's heading and the paragraph under it            | the landing page, the business page |
