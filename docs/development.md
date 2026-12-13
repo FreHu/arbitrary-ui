@@ -241,7 +241,7 @@ The project number is on the project's dashboard, not its ID. A wrong condition 
 
 ### Installing from a release
 
-The repository is private, so install through `gh`, signed in:
+Download the files from the [releases page](https://github.com/FreHu/arbitrary-ui/releases), or with `gh`:
 
 ```sh
 gh release download -R FreHu/arbitrary-ui -p '*.vsix' -p '*.tgz' -p 'arbitrary-ui-chrome-[0-9]*.zip' -D arbitrary-ui-release

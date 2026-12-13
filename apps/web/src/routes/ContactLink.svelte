@@ -7,8 +7,7 @@
 		children
 	}: { class?: string; children: Snippet } = $props();
 
-	const CONTACT =
-		'mailto:frederik.hudak@gmail.com?subject=Arbitrary%20UI%20license';
+	const CONTACT = 'mailto:hello@arbitrary.one?subject=Arbitrary%20UI%20license';
 </script>
 
 <a

@@ -4,6 +4,7 @@ This doc says what Arbitrary UI can read, and what leaves your machine, before y
 
 - **Everything here is what the code does.** Each claim names the file that does it.
 - **Tests hold most claims.** A test fails the build if a claim stops being true.
+- **Found a way around one?** [SECURITY.md](../SECURITY.md) says how to report it.
 
 Arbitrary UI turns data files into readable pages. It comes as a web app, a VS Code extension and a Chromium browser extension.
 
@@ -367,8 +368,6 @@ The build fails on a shipped package whose license isn't on the allowlist in tha
 
 - **Allowed:** permissive licenses (MIT, ISC, BSD, Apache 2.0 and the like). They ask at most for their notice to come along.
 - **Refused:** copyleft and non-commercial licenses would bind what's shipped. They fail the build until the maintainer decides.
-
-The repository is private for now.
 
 ## License
 

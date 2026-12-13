@@ -20,6 +20,8 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 - [docs/plugins.md](docs/plugins.md): what a plugin may do, how its package is laid out.
 - [docs/testing.md](docs/testing.md): kinds of spec, how to run them, helpers, tests that share a setup. read before writing or running specs.
 - [docs/security.md](docs/security.md): what each host asks for, what leaves the machine.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability, and what counts as one.
+- [CONTRIBUTING.md](CONTRIBUTING.md): issues welcome, what a bug report needs; no pull requests.
 - [docs/schema-inference.md](docs/schema-inference.md), [docs/styling.md](docs/styling.md): `infer-schema`, the styling.
 
 Keep in step with code:

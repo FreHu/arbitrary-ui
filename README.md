@@ -35,6 +35,10 @@ You decide how a file shows with files you keep beside it, such as an aui file o
 
 Images, sound files and video open with what their files say about them, the sound and video in a player. Excel workbooks open as a table per sheet, Parquet files as their table. Formulas and diagrams in markdown are drawn. Details: [sound and music](packages/music/README.md), [images](packages/images/README.md), [video](packages/video/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
 
+## Problems and ideas
+
+Open an issue. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps, and [SECURITY.md](SECURITY.md) where a vulnerability goes instead.
+
 ## Running it yourself
 
 [docs/development.md](docs/development.md) explains how to run, build and release it.

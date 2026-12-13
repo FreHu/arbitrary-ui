@@ -1,4 +1,4 @@
-Required Notice: Copyright Frederik Hudák (frederik.hudak@gmail.com)
+Required Notice: Copyright Frederik Hudák (hello@arbitrary.one)
 
 Arbitrary UI is licensed under the PolyForm Noncommercial License 1.0.0 below, with one additional permission:
 

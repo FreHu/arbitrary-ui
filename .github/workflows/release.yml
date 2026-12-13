@@ -48,8 +48,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Lets only v* tags release (Settings → Environments). A required reviewer, as
-    # fresh-file-explorer has, needs a paid plan while this repository is private.
+    # Lets only v* tags release (Settings → Environments)
     environment: release
     permissions:
       contents: write
