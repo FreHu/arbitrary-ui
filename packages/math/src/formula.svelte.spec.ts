@@ -36,7 +36,7 @@ describe('formulas', () => {
 		).toBe(false);
 	});
 
-	it('take the whole of what \\pdv differentiates (Temml patched, ronkok/Temml#157)', async () => {
+	it('take the whole of what \\pdv differentiates (ronkok/Temml#157, in 0.14.1)', async () => {
 		const tex = String.raw`\pdv{xy}{t} + \pdv{\mathbf{B}}{t}`;
 		const host = document.body.appendChild(document.createElement('div'));
 		const { default: temml } = await import('temml');

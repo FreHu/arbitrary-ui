@@ -14,6 +14,6 @@
 		"@arbitrary-ui/viewer": "*",
 		"micromark-util-character": "2.1.1",
 		"micromark-util-types": "2.0.3",
-		"temml": "0.14.0"
+		"temml": "0.14.1"
 	}
 }
