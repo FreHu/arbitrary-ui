@@ -1,5 +1,31 @@
 # Changelog
 
+## [Unreleased]
+
+### Licensing
+
+- The source is public on GitHub, under the same license. Issues are welcome, pull requests are not taken: CONTRIBUTING.md says what helps.
+- Stores and plugin directories may copy and distribute the official builds unmodified, to list and install them.
+- Write to hello@arbitrary.one, and report a vulnerability to security@arbitrary.one.
+
+### Everywhere
+
+- Stepping through search matches in a comparison (translations, a config per environment) opens the group that holds the match and shows it (used to stay hidden in a closed group).
+- A long markdown file no longer says "the text is empty" for a split second while it opens.
+
+### Web app
+
+- The Arbitrary UI translations example shows every message, the players', formulas' and diagrams' included, and the VS Code extension's own.
+
+### Orca
+
+- The plugin can be installed from Orca's plugin directory, with a page of its own.
+- Web and mail links in the page open in your browser, after Orca asks (used to do nothing).
+
+### Site
+
+- Links to the source on GitHub, in the header and the footer.
+
 ## [0.8.0] - 2026-12-12
 
 ### Licensing
