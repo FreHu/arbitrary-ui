@@ -1871,7 +1871,7 @@ function html(
 	</head>
 	<body data-kept="${escapeHtml(JSON.stringify(kept))}">
 		<div id="app"></div>
-		<script nonce="${nonce}" src="${asset('webview.js')}"></script>
+		<script type="module" nonce="${nonce}" src="${asset('webview.js')}"></script>
 	</body>
 </html>`;
 }

@@ -16,9 +16,9 @@ const directives = new Map(
 const remote = (s: string) => s !== OWN && /^(https?:|wss?:|\*)/.test(s);
 
 describe("the preview's security policy", () => {
-	it('falls back to nothing, and runs only its own script', () => {
+	it('falls back to nothing, and runs only its own scripts', () => {
 		expect(directives.get('default-src')).toEqual(["'none'"]);
-		expect(directives.get('script-src')).toEqual(["'nonce-n0nce'"]);
+		expect(directives.get('script-src')).toEqual(["'nonce-n0nce'", OWN]);
 	});
 
 	it('fetches nothing', () => {

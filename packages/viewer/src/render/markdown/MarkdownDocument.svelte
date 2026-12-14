@@ -28,7 +28,7 @@
 	import { enclosingWebImages, pageWebImages } from '../web-images.svelte';
 	import WebImagesOffer from '../WebImagesOffer.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import ProseField from './ProseField.svelte';
+	import ProseField, { preloadLive } from './ProseField.svelte';
 	import { OWN_CLICK, type Draft } from './prose-editing';
 
 	/**
@@ -109,6 +109,10 @@
 		return () => {
 			found.has = false;
 		};
+	});
+
+	$effect(() => {
+		if (s.edit?.on) preloadLive();
 	});
 
 	/** Names the front matter where Edit values reads and writes it. */

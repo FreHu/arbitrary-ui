@@ -242,7 +242,7 @@ VS Code has no permission prompts for extensions. Like every extension, this one
 The preview is a webview with a CSP of its own:
 
 - `default-src 'none'`
-- scripts only with a per-load nonce
+- scripts only from the extension: the page's one script tag carries a per-load nonce, and the code it loads later (markdown's live editing) comes from the extension's own files
 - images from the extension, local data (`data:`, `blob:`) and `https:`
 - media from local data and `https:`
 

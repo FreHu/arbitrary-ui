@@ -6,7 +6,8 @@
 export function webviewCsp(cspSource: string, nonce: string): string {
 	return [
 		"default-src 'none'",
-		`script-src 'nonce-${nonce}'`,
+		// The nonce lets the page's one script tag run; cspSource lets it import its own chunks.
+		`script-src 'nonce-${nonce}' ${cspSource}`,
 		// Inline styles: Svelte's style attributes and the file's own CSS.
 		`style-src ${cspSource} 'unsafe-inline'`,
 		`font-src ${cspSource} data:`,

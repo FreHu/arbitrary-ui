@@ -7,6 +7,15 @@
 	let loading: Promise<unknown> | undefined;
 	const loadLive = () =>
 		(loading ??= import('./live-markdown').then((m) => (live = m)));
+
+	/**
+	 * Starts loading the field's code before a field opens (Edit values turned on), so the first click
+	 * opens the live field, not the plain one. Where the code loads from a file of its own (the VS Code
+	 * preview), loading takes long enough to see. A failure leaves the plain field, as when a field opens.
+	 */
+	export function preloadLive() {
+		loadLive().catch(() => {});
+	}
 </script>
 
 <script lang="ts">
