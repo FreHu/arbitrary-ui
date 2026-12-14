@@ -516,20 +516,27 @@ describe('editing a markdown file’s text', () => {
 		const adds = () =>
 			page.getByRole('button', { name: t('value.markdownInsert') }).all();
 
-		it('puts a new element down after an element or a table, a blank line apart', async () => {
-			const { host } = editing(MD, 'stock.md');
-			// After the heading, the paragraph, the table and the list.
-			await expect.poll(() => adds().length).toBe(4);
+		it('puts a new element down before the first, after an element or a table, a blank line apart', async () => {
+			const { host, viewer } = editing(MD, 'stock.md');
+			// Before the heading, and after it, the paragraph, the table and the list.
+			await expect.poll(() => adds().length).toBe(5);
 			await adds()[0].click();
+			await fillField('Counted on Monday.');
+			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			await expect.poll(() => host.text).toBe(`Counted on Monday.\n\n${MD}`);
+			host.text = MD;
+			viewer.update({ text: MD });
+			await expect.poll(() => adds().length).toBe(5);
+			await adds()[1].click();
 			await fillField('In zone B: *nothing*.');
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
 			await expect
 				.poll(() => host.text)
 				.toBe(MD.replace('\n\nWhat', '\n\nIn zone B: *nothing*.\n\nWhat'));
 
-			// The new paragraph has a place after it too: the list's is now the fifth, the last.
-			await expect.poll(() => adds().length).toBe(5);
-			await adds()[4].click();
+			// The new paragraph has a place after it too: the list's is now the last.
+			await expect.poll(() => adds().length).toBe(6);
+			await adds()[5].click();
 			await fillField('Counted.');
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
 			await expect
@@ -539,8 +546,9 @@ describe('editing a markdown file’s text', () => {
 
 		it('opens a table written there at its first cell, to type on into', async () => {
 			const { host } = editing('# Stock\n', 'stock.md');
-			await expect.poll(() => adds().length).toBe(1);
-			await adds()[0].click();
+			// Before the heading, and after it.
+			await expect.poll(() => adds().length).toBe(2);
+			await adds()[1].click();
 			// Two empty rows, as `/table 2x2` writes: no column is filled yet, and none hides for it.
 			await fillField('| Sku | Qty |\n| --- | --- |\n|  |  |\n|  |  |');
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
@@ -552,6 +560,27 @@ describe('editing a markdown file’s text', () => {
 			await expect
 				.poll(() => host.text)
 				.toBe('# Stock\n\n| Sku | Qty |\n| --- | --- |\n| A-1 |  |\n|  |  |\n');
+		});
+
+		it('keeps what was typed in a new field while the file changes elsewhere, writing nothing meanwhile', async () => {
+			const { host, viewer, changes } = editing(MD, 'stock.md');
+			await expect.poll(() => adds().length).toBe(5);
+			await adds()[1].click();
+			await fillField('Half typed');
+			// An agent writes the file: the page renders anew around the field.
+			host.text = MD.replace('- two', '- two\n- three');
+			viewer.update({ text: host.text });
+			await expect.poll(fieldText).toBe('Half typed');
+			expect(changes).toEqual([]);
+			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			await expect
+				.poll(() => host.text)
+				.toBe(
+					MD.replace('- two', '- two\n- three').replace(
+						'\n\nWhat',
+						'\n\nHalf typed\n\nWhat'
+					)
+				);
 		});
 
 		it('writes nothing for a field left empty, and starts an empty file', async () => {

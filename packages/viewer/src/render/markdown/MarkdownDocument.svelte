@@ -226,6 +226,13 @@
 				/>
 			{/if}
 		{/if}
+		<!-- Before the first block, after the front matter: the others go after each block. -->
+		{#if inserts && s.edit && doc.blocks.length > 0}
+			<InsertGap
+				after={[]}
+				edit={s.edit}
+			/>
+		{/if}
 		{#each doc.blocks as block, i (i)}
 			{#if block.kind === 'text'}
 				<!-- The outline finds a heading's block by its number, among its own file's blocks. -->

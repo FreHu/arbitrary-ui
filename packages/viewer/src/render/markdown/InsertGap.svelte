@@ -1,11 +1,33 @@
+<script
+	lang="ts"
+	module
+>
+	import type { ValueEditing as Editing } from '../context';
+	import type { Draft as KeptDraft } from './prose-editing';
+
+	/**
+	 * Keeps what was typed in a field whose page rendered anew around it (the file changed elsewhere),
+	 * by the document's edits (one per document, so another file never gets it) and the field's place:
+	 * the place's field opens again with it, as prose-editing.ts keeps an element's.
+	 */
+	const kept = new WeakMap<Editing, Map<string, KeptDraft>>();
+	const keptFor = (edit: Editing) => {
+		let mine = kept.get(edit);
+		if (!mine) kept.set(edit, (mine = new Map()));
+		return mine;
+	};
+</script>
+
 <script lang="ts">
 	// Puts a new element down in a markdown file while Edit values is on: a line between two elements
 	// that shows a + under the pointer or the keyboard, and a click there opens an empty field in its
 	// place (ProseField), `/` listing the blocks. Leaving the field writes what was typed after
 	// `after` (ValueEditing.insertProse); nothing is written for an empty field. MarkdownDocument puts
-	// one after each block, prose-editing.ts after each element of text.
+	// one after each block and before the first, prose-editing.ts after each element of text.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { stringify } from '@arbitrary-ui/core/infer/json';
+	import { untrack } from 'svelte';
 	import IconPlus from '~icons/lucide/plus';
 	import type { ValueEditing } from '../context';
 	import ProseField from './ProseField.svelte';
@@ -26,8 +48,23 @@
 	 * Holds what is typed while the field is open; none while it's closed. Raw, as prose-editing.ts
 	 * hands a field its draft: the field writes into it, which nothing here follows.
 	 */
-	let draft = $state.raw<Draft>();
+	let draft = $state.raw<Draft | undefined>(
+		untrack(() => {
+			const mine = keptFor(edit);
+			const was = mine.get(stringify(after));
+			mine.delete(stringify(after));
+			return was && { ...was, busy: false };
+		})
+	);
 	let button = $state<HTMLButtonElement>();
+
+	// Typed and not yet written as the page renders anew: kept for the field at this place, and marked
+	// busy, as the field's blur on leaving the page mustn't write it.
+	$effect(() => () => {
+		if (!draft || draft.busy || !draft.text.trim()) return;
+		keptFor(edit).set(stringify(after), { ...draft });
+		draft.busy = true;
+	});
 </script>
 
 {#if draft}
@@ -35,6 +72,7 @@
 		source=""
 		caret={0}
 		{draft}
+		focus={draft.focused}
 		placeholder={t('value.markdownInsertPlaceholder')}
 		save={(to) => edit.insertProse(after, to)}
 		onclose={() => {
