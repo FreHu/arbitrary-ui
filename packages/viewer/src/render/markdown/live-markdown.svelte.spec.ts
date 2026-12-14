@@ -15,7 +15,13 @@ function open(text: string) {
 		caret: 0,
 		label: 'Field',
 		hint: '',
-		names: { done: 'Done', open: 'Not done', language: 'Language' },
+		names: {
+			done: 'Done',
+			open: 'Not done',
+			language: 'Language',
+			calloutKind: 'Callout kind',
+			calloutTitle: (kind) => kind.charAt(0).toUpperCase() + kind.slice(1)
+		},
 		onchange: () => {},
 		onsave: () => {},
 		onclose: () => {}
@@ -138,6 +144,74 @@ describe('Ctrl+B and Ctrl+I', () => {
 		// On the fence's line, it shows as written, to be typed.
 		view.dispatch({ selection: EditorSelection.cursor(0) });
 		expect(lines()[0]).toBe('```py');
+	});
+
+	it('draws a callout as its box, its kind a list of GitHub’s kinds written in the type’s letter case', async () => {
+		const text = '> [!WARNING]\n> Zone C is **full**.\n\nAfter.';
+		const view = open(text);
+		// The cursor after the callout: its `>` and `[!WARNING]` are out of sight.
+		view.dispatch({ selection: EditorSelection.cursor(text.length) });
+		// A line as it reads: the kind's list as the kind picked.
+		const shown = (l: Element) => {
+			const copy = l.cloneNode(true) as Element;
+			for (const s of copy.querySelectorAll('select'))
+				s.replaceWith(l.querySelector('select')!.selectedOptions[0].text);
+			return copy.textContent;
+		};
+		const lines = () =>
+			[...view.contentDOM.querySelectorAll('.cm-line')].map((l) => ({
+				text: shown(l),
+				kind: l.getAttribute('data-callout')
+			}));
+		const kind = () =>
+			view.dom.querySelector<HTMLSelectElement>(
+				'select[aria-label="Callout kind"]'
+			)!;
+		expect(lines()).toEqual([
+			{ text: 'Warning', kind: 'warning' },
+			{ text: 'Zone C is full.', kind: 'warning' },
+			{ text: '', kind: null },
+			{ text: 'After.', kind: null }
+		]);
+		expect([...kind().options].map((o) => o.text)).toEqual([
+			'Note',
+			'Tip',
+			'Important',
+			'Warning',
+			'Caution'
+		]);
+
+		await userEvent.selectOptions(kind(), 'tip');
+		expect(view.state.doc.toString()).toBe(text.replace('WARNING', 'TIP'));
+		expect(view.hasFocus).toBe(true);
+
+		// On its first line, it shows as written, to be typed.
+		view.dispatch({ selection: EditorSelection.cursor(2) });
+		expect(lines()[0]).toEqual({ text: '> [!TIP]', kind: 'tip' });
+	});
+
+	it('keeps a callout type GitHub doesn’t draw, offered as written, its title after it', async () => {
+		const text = '> [!todo] Count the shelves\n> Before noon.';
+		const view = open(text);
+		view.dispatch({ selection: EditorSelection.cursor(text.length) });
+		const first = view.contentDOM.querySelector('.cm-line')!;
+		expect(first.getAttribute('data-callout')).toBe('todo');
+		expect(first.querySelector('.cm-lp-callout-title')?.textContent).toBe(
+			'Count the shelves'
+		);
+		const kind = view.dom.querySelector<HTMLSelectElement>('select')!;
+		expect([...kind.options].map((o) => o.value)).toEqual([
+			'todo',
+			'note',
+			'tip',
+			'important',
+			'warning',
+			'caution'
+		]);
+		expect(kind.value).toBe('todo');
+		await userEvent.selectOptions(kind, 'caution');
+		// Lower case, as it was written.
+		expect(view.state.doc.toString()).toBe(text.replace('todo', 'caution'));
 	});
 
 	it('leave code as it is: markup in it is written, not drawn', () => {

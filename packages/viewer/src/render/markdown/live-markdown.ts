@@ -37,6 +37,10 @@ import {
 	syntaxTokens
 } from '@arbitrary-ui/core/infer/values/syntax';
 import { TWINKLE_LANGUAGES } from '@arbitrary-ui/core/infer/values/twinkle-languages';
+import {
+	calloutKind,
+	type CalloutKind as CalloutKindName
+} from '@arbitrary-ui/core/infer/markdown/callouts';
 import { mount, unmount } from 'svelte';
 import { inBackground } from '../in-background';
 import CodeLanguagePicker from './CodeLanguage.svelte';
@@ -90,14 +94,104 @@ const lines = {
 	code: Decoration.line({ class: 'cm-lp-pre' }),
 	codeTop: Decoration.line({ class: 'cm-lp-pre-top' }),
 	codeBottom: Decoration.line({ class: 'cm-lp-pre-bottom' }),
-	quote: Decoration.line({ class: 'cm-lp-quote' })
+	quote: Decoration.line({ class: 'cm-lp-quote' }),
+	/** Draws a callout's line in the page's box of its kind (hooks.css, `.au-callout`). */
+	callout: (kind: string, edge: string) =>
+		Decoration.line({
+			class: `au-callout cm-lp-callout${edge}`,
+			attributes: { 'data-callout': kind }
+		})
 };
+const calloutTitle = Decoration.mark({ class: 'cm-lp-callout-title' });
 
 /** Holds the field's words in the reader's language (FieldNames). */
 const fieldNames = Facet.define<FieldNames, FieldNames>({
 	combine: (v) =>
-		v[0] ?? { done: 'Done', open: 'Not done', language: 'Language' }
+		v[0] ?? {
+			done: 'Done',
+			open: 'Not done',
+			language: 'Language',
+			calloutKind: 'Callout',
+			calloutTitle: (kind) => kind
+		}
 });
+
+/** Matches a callout's opening on a quote's first line: its `>`, its `[!type]` and its fold marker. */
+const CALLOUT_LINE = /^>[ \t]?(\[!([a-z][\w-]*)\]([+-]?))/i;
+
+/** Lists the kinds GitHub draws (its alerts), offered for a callout's kind. */
+const GITHUB_KINDS = ['note', 'tip', 'important', 'warning', 'caution'];
+
+/** Writes `kind` in the letter case `like` is written in: `WARNING`, `warning` or `Warning`. */
+function inCaseOf(like: string, kind: string) {
+	if (like === like.toUpperCase()) return kind.toUpperCase();
+	if (like === like.toLowerCase()) return kind;
+	return kind.charAt(0).toUpperCase() + kind.slice(1);
+}
+
+/**
+ * Draws a callout's `[!type]` as the page draws its title: the kind's icon and name, in a list that
+ * changes the kind. It offers GitHub's kinds; a type written otherwise (Obsidian's, the author's
+ * own) stays offered as written. A kind picked is written over the type, in its letter case.
+ */
+class CalloutKind extends WidgetType {
+	readonly type: string;
+	/** Holds where the type starts, after `[!`. */
+	readonly at: number;
+	readonly names: FieldNames;
+	constructor(type: string, at: number, names: FieldNames) {
+		super();
+		this.type = type;
+		this.at = at;
+		this.names = names;
+	}
+	eq(other: CalloutKind) {
+		return other.type === this.type && other.at === this.at;
+	}
+	toDOM(view: EditorView) {
+		const box = document.createElement('span');
+		box.className = 'au-callout-title cm-lp-callout-kind';
+		const pick = document.createElement('select');
+		pick.setAttribute('aria-label', this.names.calloutKind);
+		const lower = this.type.toLowerCase();
+		const kinds = GITHUB_KINDS.includes(lower)
+			? GITHUB_KINDS
+			: [this.type, ...GITHUB_KINDS];
+		for (const kind of kinds) {
+			const known = calloutKind(kind).known;
+			pick.append(
+				new Option(
+					known
+						? this.names.calloutTitle(calloutKind(kind).kind)
+						: kind.charAt(0).toUpperCase() + kind.slice(1),
+					kind,
+					false,
+					kind.toLowerCase() === lower
+				)
+			);
+		}
+		// The keyboard stays with the list while it is open; picked, it goes back to the text.
+		pick.addEventListener('change', () => {
+			const to = inCaseOf(this.type, pick.value);
+			if (to.toLowerCase() !== lower)
+				view.dispatch({
+					changes: {
+						from: this.at,
+						to: this.at + this.type.length,
+						insert: to
+					},
+					annotations: isolateHistory.of('full'),
+					userEvent: 'input.format'
+				});
+			view.focus();
+		});
+		box.append(pick);
+		return box;
+	}
+	ignoreEvent() {
+		return true;
+	}
+}
 
 /**
  * Draws a task's `[ ]` or `[x]` as the box the page shows: a click ticks it or clears it in the text,
@@ -151,11 +245,15 @@ const FENCE_LINE = /^(\s*)(`{3,}|~{3,})([^\s`]*)/;
 /** Lists the languages the page colors, offered for a code block's language (any may be typed). */
 const LANGUAGES = [...TWINKLE_LANGUAGES].sort();
 
-/** Holds a field's words: a task's box ticked and not, a code block's language. */
+/** Holds a field's words: a task's box ticked and not, a code block's language, a callout's kind. */
 export interface FieldNames {
 	done: string;
 	open: string;
 	language: string;
+	/** Names the list that changes a callout's kind, for a screen reader. */
+	calloutKind: string;
+	/** Words a callout's kind as the page titles it. */
+	calloutTitle: (kind: CalloutKindName) => string;
 }
 
 /**
@@ -260,6 +358,56 @@ function decorations(state: EditorState): DecorationSet {
 			out.push({ from: line.from, to: line.from, deco });
 		}
 	};
+	/** Holds each callout's `[!type]` drawn as its kind, where nothing else is drawn. */
+	const claimed: { from: number; to: number }[] = [];
+	/** Holds where each callout is, for its `>` to hide. */
+	const callouts: { from: number; to: number }[] = [];
+	const inCallout = (pos: number) =>
+		callouts.some((c) => pos >= c.from && pos <= c.to);
+	/**
+	 * Draws the quote at `from`…`to` as a callout's box when its first line opens with `[!type]`, its
+	 * type as the list of kinds away from the cursor, a title after it as the box's title. Tells
+	 * whether it did.
+	 */
+	const callout = (from: number, to: number) => {
+		const first = state.doc.lineAt(from);
+		const m = CALLOUT_LINE.exec(state.sliceDoc(from, first.to));
+		if (!m) return false;
+		const { kind } = calloutKind(m[2]);
+		const last = state.doc.lineAt(to);
+		for (let n = first.number; n <= last.number; n++) {
+			const line = state.doc.line(n);
+			const edge =
+				(n === first.number ? ' cm-lp-callout-top' : '')
+				+ (n === last.number ? ' cm-lp-callout-bottom' : '');
+			out.push({
+				from: line.from,
+				to: line.from,
+				deco: lines.callout(kind, edge)
+			});
+		}
+		callouts.push({ from, to });
+		const markerFrom = from + m[0].length - m[1].length;
+		const markerTo = from + m[0].length;
+		const title = { from: markerTo, to: first.to };
+		if (title.to > title.from) out.push({ ...title, deco: calloutTitle });
+		if (!onActive(first.from, first.to)) {
+			// The space after the marker goes with it: the title follows the kind's name.
+			const to =
+				state.doc.sliceString(markerTo, markerTo + 1) === ' '
+					? markerTo + 1
+					: markerTo;
+			claimed.push({ from: markerFrom, to });
+			out.push({
+				from: markerFrom,
+				to,
+				deco: Decoration.replace({
+					widget: new CalloutKind(m[2], markerFrom + 2, state.facet(fieldNames))
+				})
+			});
+		}
+		return true;
+	};
 	syntaxTree(state).iterate({
 		enter: (node) => {
 			const heading = /^(?:ATX|Setext)Heading(\d)$/.exec(node.name);
@@ -315,8 +463,26 @@ function decorations(state: EditorState): DecorationSet {
 					);
 				// Code shows as written: nothing inside it is markup.
 				return false;
-			} else if (node.name === 'Blockquote')
+			} else if (node.name === 'Blockquote') {
+				if (callout(node.from, node.to)) return undefined;
 				lineClass(node.from, node.to, lines.quote);
+			}
+			// A callout's `[!type]` is the widget's: its brackets aren't a link's.
+			if (claimed.some((c) => node.from >= c.from && node.to <= c.to))
+				return false;
+			// A callout's `>` hides away from the cursor, as its box says the same.
+			if (
+				node.name === 'QuoteMark'
+				&& inCallout(node.from)
+				&& !onActive(node.from, node.to)
+			) {
+				const to =
+					state.doc.sliceString(node.to, node.to + 1) === ' '
+						? node.to + 1
+						: node.to;
+				out.push({ from: node.from, to, deco: hide });
+				return undefined;
+			}
 			// A task's box, as written only while the selection is on it.
 			if (node.name === 'TaskMarker' && !touched(node.from, node.to)) {
 				const done = /x/i.test(state.doc.sliceString(node.from, node.to));
@@ -410,7 +576,46 @@ const reads = EditorView.theme({
 	'.cm-lp-quote': {
 		borderInlineStart: '3px solid var(--color-line)',
 		color: 'var(--color-ink-soft)'
-	}
+	},
+	// A callout's lines as one box: the page's box (hooks.css) gives each its color and border, and
+	// only the first and last take its room above and below and its rounded corners.
+	'.cm-line.cm-lp-callout': {
+		paddingBlock: '0',
+		paddingInline: '0.75rem',
+		borderRadius: '0',
+		margin: '0',
+		color: 'var(--color-ink)'
+	},
+	'.cm-line.cm-lp-callout-top': {
+		paddingTop: '0.5rem',
+		borderStartEndRadius: 'var(--radius-lg)'
+	},
+	'.cm-line.cm-lp-callout-bottom': {
+		paddingBottom: '0.5rem',
+		borderEndEndRadius: 'var(--radius-lg)'
+	},
+	'.cm-lp-callout-title': { color: 'var(--callout)', fontWeight: '600' },
+	// The kind's icon and name, a list that looks like the title it stands for.
+	'.cm-lp-callout-kind': {
+		display: 'inline-flex',
+		marginInlineEnd: '0.4em',
+		verticalAlign: 'baseline'
+	},
+	'.cm-lp-callout-kind select': {
+		appearance: 'none',
+		padding: '0',
+		border: 'none',
+		borderRadius: 'var(--radius-sm)',
+		background: 'transparent',
+		color: 'inherit',
+		font: 'inherit',
+		cursor: 'pointer'
+	},
+	'.cm-lp-callout-kind select:hover, .cm-lp-callout-kind select:focus-visible':
+		{
+			background: 'color-mix(in oklab, var(--callout) 12%, transparent)',
+			outline: 'none'
+		}
 });
 
 /** Counts the `*` right before `at` (`dir` -1) or right after it (1), up to three. */

@@ -139,7 +139,9 @@
 			names: {
 				done: t('value.markdownTaskDone'),
 				open: t('value.markdownTaskOpen'),
-				language: t('value.markdownCodeLanguage')
+				language: t('value.markdownCodeLanguage'),
+				calloutKind: t('value.markdownCalloutKind'),
+				calloutTitle: (kind) => t('value.markdownCallout', { kind })
 			},
 			onchange: (to, at) => {
 				text = to;
