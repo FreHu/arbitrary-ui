@@ -37,7 +37,10 @@ const browser = {
 			'papaparse/papaparse.js',
 			// The markdown field's lists and its language, loaded with the field (live-markdown.ts) on first open.
 			'@codemirror/autocomplete',
-			'@codemirror/lang-markdown'
+			'@codemirror/lang-markdown',
+			// Found only once a spec reaches them (an image's tags, a value sent to a worker).
+			'devalue',
+			'exifr/dist/full.esm.mjs'
 		]
 	},
 	// SvelteKit's modules, for the app page's spec: stand-ins that use the browser's history.
