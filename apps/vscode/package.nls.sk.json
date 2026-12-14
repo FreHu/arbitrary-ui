@@ -4,6 +4,7 @@
 	"command.compare": "Porovnať v Arbitrary UI",
 	"command.openFolder": "Otvoriť priečinok v Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
+	"customEditor.largeText": "Arbitrary UI (veľké súbory, každú zmenu hneď uloží)",
 	"config.theme.description": "Vstavaný vzhľad náhľadu. Vlastné CSS súboru (name.css vedľa neho) platí ďalej.",
 	"config.followCursor.description": "Synchronizovať pozíciu kurzora v editore s náhľadom.",
 	"config.colorColumns.description": "Farebne odlíšiť stĺpce v texte súborov CSV a TSV v editore. Vypnuté, keď je nainštalované Rainbow CSV.",

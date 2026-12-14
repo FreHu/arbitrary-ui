@@ -40,6 +40,7 @@ const manifest = JSON.parse(read('../package.json')) as {
 		menus: Record<string, MenuItem[]>;
 		customEditors: {
 			viewType: string;
+			displayName: string;
 			priority: string;
 			selector: { filenamePattern: string }[];
 		}[];
@@ -314,10 +315,11 @@ describe('the editors in Open With…', () => {
 	const patterns = (editor: { selector: { filenamePattern: string }[] }) =>
 		editor.selector.map((s) => s.filenamePattern).sort();
 
-	it('are the two the extension registers, offered and never the default', () => {
-		expect(editors).toHaveLength(2);
+	it('are the three the extension registers, offered and never the default', () => {
+		expect(editors).toHaveLength(3);
 		expect(named('EDITOR_TYPE')).toBeDefined();
 		expect(named('TEXT_EDITOR_TYPE')).toBeDefined();
+		expect(named('LARGE_TEXT_EDITOR_TYPE')).toBeDefined();
 		for (const editor of editors) expect(editor.priority).toBe('option');
 	});
 
@@ -336,13 +338,21 @@ describe('the editors in Open With…', () => {
 	// editors other extensions add: a table is what such a file is opened to see, and its cells are
 	// changed in place, unsaved until Ctrl+S, as in any text editor. Other text data stays a text
 	// editor with the preview beside it.
-	it('the other holds the text of markdown, CSV and TSV, and nothing else', () => {
+	it('another holds the text of markdown, CSV and TSV, and nothing else', () => {
 		expect(patterns(named('TEXT_EDITOR_TYPE')!)).toEqual([
 			'*.csv',
 			'*.markdown',
 			'*.md',
 			'*.tsv'
 		]);
+	});
+
+	// VS Code gives no extension the text of a file past 50 MB, so the text editor can't open one:
+	// the same files open from their bytes too, under a name of their own.
+	it('the third opens those same files from their bytes, named apart', () => {
+		const large = named('LARGE_TEXT_EDITOR_TYPE')!;
+		expect(patterns(large)).toEqual(patterns(named('TEXT_EDITOR_TYPE')!));
+		expect(large.displayName).not.toBe(named('TEXT_EDITOR_TYPE')!.displayName);
 	});
 });
 

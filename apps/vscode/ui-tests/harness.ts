@@ -448,12 +448,19 @@ export async function closeAllEditors(page: Page) {
 	await runCommand(page, 'View: Close All Editor Groups');
 }
 
-/** Opens `name` (in the Explorer's visible rows) with Arbitrary UI's editor, from Open With…. */
-export async function openWithArbitraryUi(page: Page, name: string) {
+/**
+ * Opens `name` (in the Explorer's visible rows) with Arbitrary UI's editor, from Open With…; `editor`
+ * picks another of ours by its name in that list.
+ */
+export async function openWithArbitraryUi(
+	page: Page,
+	name: string,
+	editor = 'Arbitrary UI'
+) {
 	await explorerMenu(page, name, 'Open With...');
 	await page
 		.locator('.quick-input-list .monaco-list-row', {
-			has: page.getByText('Arbitrary UI', { exact: true })
+			has: page.getByText(editor, { exact: true })
 		})
 		.first()
 		.click();

@@ -29,6 +29,7 @@ A JSON file opened beside its text:
 - A CSV or TSV file opens as its table, where **Edit values** changes its cells in place. The tab holds the file's text as a text editor does: a change leaves it unsaved, and Ctrl+S saves it.
 - A markdown file opens as its page, listed beside VS Code's Markdown Preview.
 - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
+- A CSV, TSV or markdown file over 50 MB opens with **Arbitrary UI (large files, saves each change at once)**. VS Code gives no extension the text of a file that large, so the tab doesn't hold it: each change is written into the file at once.
 
 VS Code keeps its own editor as the default. The first time, Arbitrary UI asks whether to open every file of that kind this way.
 
@@ -82,6 +83,7 @@ A folder of settings files, compared:
 
 - In a CSV, TSV or markdown file opened with **Open With… → Arbitrary UI**, a change leaves the tab unsaved, as typing does, and Ctrl+S saves it.
 - In the preview beside a text editor, each change is written into the file and saved at once. A file with unsaved changes in its editor takes the change among them, unsaved: save it as you would.
+- In a file over 50 MB, each change is written into the file at once, wherever you make it.
 - Ctrl+Z in the preview takes the last change back.
 - A CSV file's or a markdown table's items and columns can be added, deleted and renamed too: **Add item** under the table, the rest in the right-click menus.
 

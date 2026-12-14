@@ -1,5 +1,8 @@
 // A CSV file past VS Code's 50 MB limit, which hides a text document that big from extensions: the
-// preview reads the file's bytes itself, so it still opens.
+// text editor can't open it, so Open With… offers the editor that reads the file's bytes itself.
+import assert from 'node:assert/strict';
+import { open, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import {
 	openWithArbitraryUi,
@@ -20,14 +23,63 @@ function orders(mb: number) {
 	return `${lines.join('\n')}\n`;
 }
 
+/** Reads the first `n` bytes of `file`, as text. */
+async function head(file: string, n: number) {
+	const handle = await open(file);
+	try {
+		const { buffer, bytesRead } = await handle.read(Buffer.alloc(n), 0, n, 0);
+		return buffer.subarray(0, bytesRead).toString('utf8');
+	} finally {
+		await handle.close();
+	}
+}
+
+/** Waits until `file` starts with `text`. */
+async function startsWith(file: string, text: string) {
+	const until = Date.now() + 20_000;
+	while (Date.now() < until) {
+		if ((await head(file, text.length)) === text) return;
+		await new Promise((r) => setTimeout(r, 200));
+	}
+	assert.equal(await head(file, text.length), text);
+}
+
+const LARGE = 'Arbitrary UI (large files, saves each change at once)';
+
 describe('A file past VS Code’s 50 MB limit', () => {
 	const vs = session('big-file', { files: { 'orders-60mb.csv': orders(60) } });
 
-	test('a 60 MB CSV opens with Arbitrary UI', () =>
-		vs.run('big-csv', async ({ page, step }) => {
-			await step('open orders-60mb.csv with Arbitrary UI');
-			await openWithArbitraryUi(page, 'orders-60mb.csv');
+	test('a 60 MB CSV opens from Open With… in the editor for large files, and a cell changed there is saved at once', () =>
+		vs.run('big-csv', async ({ page, folder, step }) => {
+			await step('open orders-60mb.csv with Arbitrary UI for large files');
+			await openWithArbitraryUi(page, 'orders-60mb.csv', LARGE);
 			const view = preview(page);
 			await previewShows(view, 'note, with comma 1');
+
+			await step('turn editing on and change the first amount');
+			const file = join(folder, 'orders-60mb.csv');
+			const size = (await stat(file)).size;
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.locator('td[data-key="amount"]').first().click();
+			const field = view.getByRole('textbox', {
+				name: 'Amount, as written in the file'
+			});
+			assert.equal(await field.inputValue(), '0.01');
+			await field.fill('9.99');
+			await field.press('Enter');
+
+			await step(
+				'the file holds it at once, every other row as it was: no tab left unsaved'
+			);
+			await startsWith(
+				file,
+				'order_id,customer,city,amount,note\n1,Customer 1,Brno,9.99,"note, with comma 1"\n2,'
+			);
+			assert.equal((await stat(file)).size, size);
+			const tab = page.locator('.tab.active', { hasText: 'orders-60mb.csv' });
+			assert.equal(
+				await tab.evaluate((t) => t.classList.contains('dirty')),
+				false
+			);
 		}));
 });

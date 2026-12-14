@@ -31,6 +31,7 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import { encodeAs } from '@arbitrary-ui/core/input/encode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
@@ -85,6 +86,14 @@ const EDITOR_TYPE = 'arbitraryUi.file';
  */
 const TEXT_EDITOR_TYPE = 'arbitraryUi.text';
 
+/**
+ * Names the editor that opens markdown, CSV and TSV from their bytes, as EDITOR_TYPE does a sound
+ * file: a change is saved at once, as there is no text document to leave unsaved. It is there for a
+ * file past VS Code's 50 MB limit, whose text VS Code gives no extension, so TEXT_EDITOR_TYPE can't
+ * open it. package.json's customEditors names it.
+ */
+const LARGE_TEXT_EDITOR_TYPE = 'arbitraryUi.largeText';
+
 /** Picks the editor that opens `name` in a tab of its own: the one for its bytes, or the one for its text. */
 const editorTypeOf = (name: string) =>
 	fileTypeOf(name)?.document ? EDITOR_TYPE : TEXT_EDITOR_TYPE;
@@ -116,14 +125,21 @@ export function activate(context: vscode.ExtensionContext) {
 		webviewOptions: { retainContextWhenHidden: true },
 		supportsMultipleEditorsPerDocument: true
 	};
+	/** Opens a file from its bytes: a change is saved at once, nothing left unsaved. */
+	const byBytes = {
+		openCustomDocument: (uri) => ({ uri, dispose: () => {} }),
+		resolveCustomEditor: (document, panel) =>
+			resolve(document.uri, panel, false)
+	} satisfies vscode.CustomReadonlyEditorProvider;
 	context.subscriptions.push(
 		vscode.window.registerCustomEditorProvider(
 			EDITOR_TYPE,
-			{
-				openCustomDocument: (uri) => ({ uri, dispose: () => {} }),
-				resolveCustomEditor: (document, panel) =>
-					resolve(document.uri, panel, false)
-			} satisfies vscode.CustomReadonlyEditorProvider,
+			byBytes,
+			editorOptions
+		),
+		vscode.window.registerCustomEditorProvider(
+			LARGE_TEXT_EDITOR_TYPE,
+			byBytes,
 			editorOptions
 		),
 		vscode.window.registerCustomEditorProvider(
@@ -1517,7 +1533,8 @@ function onDisk(uri: vscode.Uri): vscode.Uri {
  * changes takes the change among them and stays unsaved: saving would save the reader's other
  * changes unasked (an untitled file, Save As). Without `save` (the file's own tab, which shows it
  * unsaved), nothing is saved. Nothing is written where the text no longer holds `was` there: it
- * changed since the preview read it. Resolves to why nothing was written, or undefined once done.
+ * changed since the preview read it. A file past SYNC_LIMIT has no text document: it is written as
+ * its bytes, at once (writeBytesRange). Resolves to why nothing was written, or undefined once done.
  */
 async function writeRange(
 	uri: vscode.Uri,
@@ -1525,6 +1542,12 @@ async function writeRange(
 	save: boolean
 ): Promise<string | undefined> {
 	const name = fileName(uri);
+	// An untitled file has no size on disk, and is never past the limit.
+	if (
+		!isUntitled(uri)
+		&& (await vscode.workspace.fs.stat(uri)).size > SYNC_LIMIT
+	)
+		return writeBytesRange(uri, c);
 	const doc = await vscode.workspace.openTextDocument(uri);
 	const unsaved = doc.isDirty;
 	if (doc.getText().slice(c.start, c.end) !== c.was)
@@ -1543,6 +1566,38 @@ async function writeRange(
 		|| (save && !unsaved && !(await doc.save()))
 	)
 		return vscode.l10n.t("Couldn't write {name}.", { name });
+	return undefined;
+}
+
+/**
+ * Holds the size past which VS Code gives no extension a file's text document (its "Files above
+ * 50MB cannot be synchronized with extensions").
+ */
+const SYNC_LIMIT = 50 * 1024 * 1024;
+
+/**
+ * Writes a change into a file too large for a text document, as its bytes: read as the viewer reads
+ * them, changed, and written back in the encoding they were read as, at once. Nothing is written
+ * where the text no longer holds `was` there. Resolves to why nothing was written, or undefined once done.
+ */
+async function writeBytesRange(
+	uri: vscode.Uri,
+	c: { start: number; end: number; text: string; was: string }
+): Promise<string | undefined> {
+	const name = fileName(uri);
+	const decoded = decodeBytes(await readBytes(uri), vscode.env.language);
+	const { text } = decoded;
+	if (text.slice(c.start, c.end) !== c.was)
+		return vscode.l10n.t(
+			'{name} changed since the preview read it. Change the value again.',
+			{ name }
+		);
+	const encoded = encodeAs(
+		text.slice(0, c.start) + c.text + text.slice(c.end),
+		decoded
+	);
+	if (!encoded.bytes) return vscode.l10n.t("Couldn't write {name}.", { name });
+	await vscode.workspace.fs.writeFile(uri, encoded.bytes);
 	return undefined;
 }
 

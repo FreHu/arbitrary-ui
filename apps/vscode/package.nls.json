@@ -4,6 +4,7 @@
 	"command.compare": "Compare in Arbitrary UI",
 	"command.openFolder": "Open Folder in Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
+	"customEditor.largeText": "Arbitrary UI (large files, saves each change at once)",
 	"config.theme.description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top.",
 	"config.followCursor.description": "Synchronize editor cursor position with the preview.",
 	"config.colorColumns.description": "Color a CSV or TSV file's text by column in the editor. Off while Rainbow CSV is installed.",

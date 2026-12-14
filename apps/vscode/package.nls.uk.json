@@ -4,6 +4,7 @@
 	"command.compare": "Порівняти в Arbitrary UI",
 	"command.openFolder": "Відкрити теку в Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
+	"customEditor.largeText": "Arbitrary UI (великі файли, кожну зміну зберігає одразу)",
 	"config.theme.description": "Вбудований вигляд перегляду. Власний CSS файлу (name.css поруч із ним) і далі діє поверх нього.",
 	"config.followCursor.description": "Синхронізувати позицію курсора в редакторі з переглядом.",
 	"config.colorColumns.description": "Розфарбовувати стовпці тексту файлів CSV і TSV в редакторі. Вимкнено, коли встановлено Rainbow CSV.",

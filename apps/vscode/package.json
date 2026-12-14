@@ -250,6 +250,25 @@
 						"filenamePattern": "*.tsv"
 					}
 				]
+			},
+			{
+				"viewType": "arbitraryUi.largeText",
+				"displayName": "%customEditor.largeText%",
+				"priority": "option",
+				"selector": [
+					{
+						"filenamePattern": "*.md"
+					},
+					{
+						"filenamePattern": "*.markdown"
+					},
+					{
+						"filenamePattern": "*.csv"
+					},
+					{
+						"filenamePattern": "*.tsv"
+					}
+				]
 			}
 		],
 		"menus": {
