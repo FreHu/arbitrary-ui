@@ -36,6 +36,7 @@
 	},
 	"devDependencies": {
 		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/node": "*",
 		"@arbitrary-ui/shipped": "*",
 		"@arbitrary-ui/viewer": "*",
 		"parse5": "8.1.1"

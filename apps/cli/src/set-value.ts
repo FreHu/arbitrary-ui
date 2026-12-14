@@ -8,6 +8,7 @@ import { editValue, type EditRefusal } from '@arbitrary-ui/core/infer/edit';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import { formatOf } from '@arbitrary-ui/viewer/source';
 import { queryMatches } from './export-file';
 
@@ -68,12 +69,12 @@ function oneMatch(value: unknown, query: string, name: string): Path {
  * Sets the one value `query` finds in the file at `path` to `to`, the value as written, and writes
  * the file. A query that finds several values, or none, changes nothing.
  */
-export function setValue(
+export async function setValue(
 	path: string,
 	query: string,
 	to: string,
 	locale?: string
-): ValueSet {
+): Promise<ValueSet> {
 	const name = basename(path);
 	const decoded = decodeBytes(new Uint8Array(readFileSync(path)), locale);
 	const { text } = decoded;
@@ -89,6 +90,19 @@ export function setValue(
 	const now = edit.text.slice(edit.range.start, edit.range.end);
 	const shown = { path: query, was: edit.was, now };
 	if (edit.text === text) return { ...shown, unchanged: true };
+	// UTF-8 changes where it is on disk: an agent setting value after value in a large file would
+	// otherwise write the whole file each time.
+	if (decoded.encoding === 'utf-8') {
+		const done = await writeInPlace(path, {
+			start: edit.range.start,
+			end: edit.range.start + edit.was.length,
+			text: now,
+			was: edit.was
+		});
+		if (done === 'written') return { ...shown, unchanged: false };
+		if (done === 'changed')
+			throw new Error(`set: ${name} changed while it was read. Run set again.`);
+	}
 	const encoded = encodeAs(edit.text, decoded);
 	if (!encoded.bytes)
 		throw new Error(

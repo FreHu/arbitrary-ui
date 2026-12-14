@@ -80,7 +80,12 @@ describe('lint keeps dependencies running one way', () => {
 		[viewer, '@arbitrary-ui/math/viewer'],
 		[math, '@arbitrary-ui/shipped/plugins'],
 		[viewer, '@arbitrary-ui/diagrams/viewer'],
-		[diagrams, '@arbitrary-ui/shipped/plugins']
+		[diagrams, '@arbitrary-ui/shipped/plugins'],
+		// What runs in a page has no Node.
+		[core, '@arbitrary-ui/node/write-in-place'],
+		[core, '../../../node/src/write-in-place'],
+		[viewer, '@arbitrary-ui/node/write-in-place'],
+		[music, '@arbitrary-ui/node/write-in-place']
 	])('%s may not import %s', async (file, specifier) => {
 		expect(await restricted(file, specifier)).toBe(true);
 	});

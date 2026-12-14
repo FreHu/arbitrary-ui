@@ -1,7 +1,8 @@
 // Changes a few characters of a large UTF-8 file where they are on disk, without reading the file
 // into memory: the bytes from the change to the end move by the length the change adds or takes, a
-// chunk at a time, and a change of the same length writes only its own bytes. For a file past VS
-// Code's 50 MB limit, which has no text document (extension.ts, writeRange).
+// chunk at a time, and a change of the same length writes only its own bytes. A large file changed
+// value by value (VS Code's editor for large files, `arbitrary-ui set` in a loop) then writes what
+// changed, not the whole file each time.
 import { open, type FileHandle } from 'node:fs/promises';
 
 /** Holds what a change replaces: characters `start` to `end` of the text, which held `was`. */

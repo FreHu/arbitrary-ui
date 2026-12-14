@@ -44,9 +44,12 @@ const aboveCore = [
 			'arbitrary-ui-vscode',
 			'**/viewer/src/**',
 			'**/examples/src/**',
-			'**/apps/**'
+			'**/apps/**',
+			'@arbitrary-ui/node',
+			'**/node/src/**'
 		],
-		message: 'core depends on nothing above it.'
+		message:
+			'core depends on nothing above it, and runs in a page: not on Node.'
 	}
 ];
 
@@ -302,7 +305,9 @@ export default defineConfig(
 								'@arbitrary-ui/element',
 								'arbitrary-ui-vscode',
 								'**/examples/src/**',
-								'**/apps/**'
+								'**/apps/**',
+								'@arbitrary-ui/node',
+								'**/node/src/**'
 							],
 							message: 'viewer depends on core alone (examples only in specs).'
 						}
@@ -363,7 +368,9 @@ export default defineConfig(
 								'arbitrary-ui-vscode',
 								'**/shipped/src/**',
 								'**/examples/src/**',
-								'**/apps/**'
+								'**/apps/**',
+								'@arbitrary-ui/node',
+								'**/node/src/**'
 							],
 							message: 'a plugin depends on core and the viewer alone.'
 						}

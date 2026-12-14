@@ -230,6 +230,7 @@ arbitrary-ui set config.json '$.server.port' 8080
 - **A value the file leaves out is written anew**: a field at the end of a CSV row shorter than its header, a key a JSON object lacks (after its other fields), a markdown table's empty or missing cell. `select` doesn't list such a value, so name its place: `$[3].total`.
 - **It refuses** a value the file has no place for, such as a computed column, a column the header lacks, a whole row, or the text around a table.
 - **It reads the file again before writing.** If the change would add or lose rows or fields, nothing is written.
+- **A UTF-8 file is changed where the value is on disk**: a value of the same length writes only its own bytes, and one of another length moves only what follows it. Setting value after value in a large file doesn't write the whole file each time. A file in another encoding is written whole.
 - **It prints** the path, what the file held (`was`) and what it holds (`now`), as JSON.
 
 The aui file's options beside the data aren't read: a column the options split into a list is set as its whole cell.

@@ -75,6 +75,7 @@ const STEPS: Record<string, Step[]> = {
 			'apps/chrome',
 			'packages/core',
 			'packages/examples',
+			'packages/node',
 			'apps/web/src/service-worker',
 			// The scripts, the repository's checks and the tools' configs.
 			'.'

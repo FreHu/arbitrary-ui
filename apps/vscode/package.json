@@ -327,6 +327,7 @@
 	},
 	"devDependencies": {
 		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/node": "*",
 		"@arbitrary-ui/shipped": "*",
 		"@arbitrary-ui/viewer": "*",
 		"@sveltejs/vite-plugin-svelte": "7.3.3",

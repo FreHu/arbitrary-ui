@@ -32,7 +32,7 @@ import {
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
-import { writeInPlace } from './write-in-place';
+import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
@@ -1591,7 +1591,7 @@ async function writeBytesRange(
 		'{name} changed since the preview read it. Change the value again.',
 		{ name }
 	);
-	// A file on this machine in UTF-8 changes where it is, never read whole (write-in-place.ts).
+	// A file on this machine in UTF-8 changes where it is, never read whole (writeInPlace).
 	if (uri.scheme === 'file') {
 		const done = await writeInPlace(uri.fsPath, c);
 		if (done === 'written') return undefined;

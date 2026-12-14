@@ -362,7 +362,7 @@ async function setCommand(args: string[]) {
 			`set takes a data file, a JSONPath query and the value.\n\n${commandHelp('set')}`
 		);
 	const [file, query, to] = positionals;
-	const set = setValue(resolve(file), query, to, values.locale);
+	const set = await setValue(resolve(file), query, to, values.locale);
 	if (set.unchanged) console.error(`${basename(file)} has that value already.`);
 	console.log(stringify({ file: basename(file), ...set }, 2));
 }

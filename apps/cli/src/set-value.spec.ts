@@ -31,9 +31,9 @@ describe('placeNamed', () => {
 });
 
 describe('setValue', () => {
-	it('changes the one value in the file, the rest of its text as it was', () => {
+	it('changes the one value in the file, the rest of its text as it was', async () => {
 		const path = file('orders.csv', 'id,total\r\n1,10.50\r\n2,7.00\r\n');
-		const set = setValue(path, '$[1].total', '8.25');
+		const set = await setValue(path, '$[1].total', '8.25');
 		expect(set).toEqual({
 			path: '$[1].total',
 			was: '7.00',
@@ -45,16 +45,16 @@ describe('setValue', () => {
 		);
 	});
 
-	it('changes a cell of a markdown file’s table', () => {
+	it('changes a cell of a markdown file’s table', async () => {
 		const md = '| Step | Took |\n| --- | --- |\n| build | 3 s |\n';
 		const path = file('report.md', md);
-		setValue(path, '$.blocks[0].rows[0].Took', '4 s');
+		await setValue(path, '$.blocks[0].rows[0].Took', '4 s');
 		expect(readFileSync(path, 'utf8')).toBe(md.replace('3 s', '4 s'));
 	});
 
-	it('writes a value the file leaves out: a key an object lacks', () => {
+	it('writes a value the file leaves out: a key an object lacks', async () => {
 		const path = file('a.json', '[{ "id": 1, "total": 5 }, { "id": 2 }]\n');
-		expect(setValue(path, '$[1].total', '7')).toMatchObject({
+		expect(await setValue(path, '$[1].total', '7')).toMatchObject({
 			was: '',
 			unchanged: false
 		});
@@ -63,30 +63,58 @@ describe('setValue', () => {
 		);
 	});
 
-	it('writes nothing where the file has the value already', () => {
+	it('writes nothing where the file has the value already', async () => {
 		const path = file('a.json', '{ "a": 1 }\n');
-		expect(setValue(path, '$.a', '1').unchanged).toBe(true);
+		expect((await setValue(path, '$.a', '1')).unchanged).toBe(true);
 	});
 
-	it('keeps the file’s encoding and its byte-order mark', () => {
+	it('keeps the file’s encoding and its byte-order mark', async () => {
 		const bom = [0xef, 0xbb, 0xbf];
 		const path = file(
 			'a.csv',
 			new Uint8Array([...bom, ...new TextEncoder().encode('n\nčaj\n')])
 		);
-		setValue(path, '$[0].n', 'káva');
+		await setValue(path, '$[0].n', 'káva');
 		const bytes = readFileSync(path);
 		expect([...bytes.subarray(0, 3)]).toEqual(bom);
 		expect(new TextDecoder().decode(bytes.subarray(3))).toBe('n\nkáva\n');
 	});
 
-	it('changes nothing for a query that finds several values, or a value the file doesn’t write', () => {
+	it('changes nothing for a query that finds several values, or a value the file doesn’t write', async () => {
 		const text = 'id,total\n1,10\n2,7\n';
 		const path = file('orders.csv', text);
-		expect(() => setValue(path, '$[*].total', '1')).toThrow(/finds 2 values/);
-		expect(() => setValue(path, '$[0]', '1')).toThrow(
+		await expect(setValue(path, '$[*].total', '1')).rejects.toThrow(
+			/finds 2 values/
+		);
+		await expect(setValue(path, '$[0]', '1')).rejects.toThrow(
 			/doesn't write that value/
 		);
 		expect(readFileSync(path, 'utf8')).toBe(text);
+	});
+
+	it('changes a UTF-8 file where the value is, a longer value moving what follows it', async () => {
+		const rows = Array.from({ length: 2000 }, (_, i) => `${i},Zoë ${i},${i}`);
+		const text = `id,name,total\n${rows.join('\n')}\n`;
+		const path = file('people.csv', text);
+		await setValue(path, '$[1].name', 'Žofia Nováková');
+		expect(readFileSync(path, 'utf8')).toBe(
+			text.replace('1,Zoë 1,', '1,Žofia Nováková,')
+		);
+	});
+
+	it('writes a file in another encoding whole, in that encoding', async () => {
+		/** Writes `text` as UTF-16 little-endian, after its byte-order mark. */
+		const utf16 = (text: string) =>
+			new Uint8Array([
+				0xff,
+				0xfe,
+				...[...text].flatMap((c) => [
+					c.charCodeAt(0) & 0xff,
+					c.charCodeAt(0) >> 8
+				])
+			]);
+		const path = file('tea.csv', utf16('n\nčaj\n'));
+		await setValue(path, '$[0].n', 'čaj!');
+		expect([...readFileSync(path)]).toEqual([...utf16('n\nčaj!\n')]);
 	});
 });

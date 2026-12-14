@@ -83,6 +83,7 @@ export default defineConfig({
 			node('parquet', 'packages/parquet'),
 			node('shipped', 'packages/shipped'),
 			node('examples', 'packages/examples'),
+			node('node', 'packages/node'),
 			node('web', 'apps/web'),
 			node('vscode', 'apps/vscode'),
 			node('orca', 'apps/orca'),
