@@ -44,10 +44,11 @@ async function startsWith(file: string, text: string) {
 	assert.equal(await head(file, text.length), text);
 }
 
+const CSV = orders(60);
 const LARGE = 'Arbitrary UI (large files, saves each change at once)';
 
 describe('A file past VS Code’s 50 MB limit', () => {
-	const vs = session('big-file', { files: { 'orders-60mb.csv': orders(60) } });
+	const vs = session('big-file', { files: { 'orders-60mb.csv': CSV } });
 
 	test('a 60 MB CSV opens from Open With… in the editor for large files, and a cell changed there is saved at once', () =>
 		vs.run('big-csv', async ({ page, folder, step }) => {
@@ -81,5 +82,26 @@ describe('A file past VS Code’s 50 MB limit', () => {
 				await tab.evaluate((t) => t.classList.contains('dirty')),
 				false
 			);
+
+			await step(
+				'a longer amount: the 60 MB after it move on by two bytes, its last row as it was'
+			);
+			await view.locator('td[data-key="amount"]').first().click();
+			await field.fill('123.45');
+			await field.press('Enter');
+			await startsWith(
+				file,
+				'order_id,customer,city,amount,note\n1,Customer 1,Brno,123.45,"note, with comma 1"\n2,'
+			);
+			assert.equal((await stat(file)).size, size + 2);
+			const end = CSV.slice(-200);
+			const last = await open(file);
+			try {
+				const buf = Buffer.alloc(200);
+				await last.read(buf, 0, 200, size + 2 - 200);
+				assert.equal(buf.toString('utf8'), end);
+			} finally {
+				await last.close();
+			}
 		}));
 });

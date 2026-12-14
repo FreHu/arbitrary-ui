@@ -32,6 +32,7 @@ import {
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import { writeInPlace } from './write-in-place';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
@@ -1576,22 +1577,29 @@ async function writeRange(
 const SYNC_LIMIT = 50 * 1024 * 1024;
 
 /**
- * Writes a change into a file too large for a text document, as its bytes: read as the viewer reads
- * them, changed, and written back in the encoding they were read as, at once. Nothing is written
- * where the text no longer holds `was` there. Resolves to why nothing was written, or undefined once done.
+ * Writes a change into a file too large for a text document, at once. A UTF-8 file on this machine
+ * changes where it is (writeInPlace). Any other is read as the viewer reads it, changed, and written
+ * back whole in the encoding it was read as. Nothing is written where the text no longer holds `was`
+ * there. Resolves to why nothing was written, or undefined once done.
  */
 async function writeBytesRange(
 	uri: vscode.Uri,
 	c: { start: number; end: number; text: string; was: string }
 ): Promise<string | undefined> {
 	const name = fileName(uri);
+	const changed = vscode.l10n.t(
+		'{name} changed since the preview read it. Change the value again.',
+		{ name }
+	);
+	// A file on this machine in UTF-8 changes where it is, never read whole (write-in-place.ts).
+	if (uri.scheme === 'file') {
+		const done = await writeInPlace(uri.fsPath, c);
+		if (done === 'written') return undefined;
+		if (done === 'changed') return changed;
+	}
 	const decoded = decodeBytes(await readBytes(uri), vscode.env.language);
 	const { text } = decoded;
-	if (text.slice(c.start, c.end) !== c.was)
-		return vscode.l10n.t(
-			'{name} changed since the preview read it. Change the value again.',
-			{ name }
-		);
+	if (text.slice(c.start, c.end) !== c.was) return changed;
 	const encoded = encodeAs(
 		text.slice(0, c.start) + c.text + text.slice(c.end),
 		decoded
