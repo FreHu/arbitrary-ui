@@ -52,16 +52,18 @@ async function shootTop(page: Page, name: string) {
 
 /** Lists each of the top line's controls: its height and its middle. */
 const controls = (view: FrameLocator) =>
-	view.locator('.top-line > .buttons > :is(button, select)').evaluateAll((els) =>
-		els.map((e) => {
-			const r = e.getBoundingClientRect();
-			return {
-				name: e.getAttribute('aria-label') ?? e.textContent?.trim(),
-				height: r.height,
-				middle: r.top + r.height / 2
-			};
-		})
-	);
+	view
+		.locator('.top-line > .buttons > :is(button, select)')
+		.evaluateAll((els) =>
+			els.map((e) => {
+				const r = e.getBoundingClientRect();
+				return {
+					name: e.getAttribute('aria-label') ?? e.textContent?.trim(),
+					height: r.height,
+					middle: r.top + r.height / 2
+				};
+			})
+		);
 
 const openWithPreview = async (page: Page, name: string) => {
 	await openFile(page, name);
