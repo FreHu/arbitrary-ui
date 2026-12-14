@@ -1269,7 +1269,10 @@ export interface MessageArgs {
 	'value.markdownFootnotes': never;
 	'value.markdownImageMissing': { name: string | number };
 	'value.markdownImageUnreadable': { name: string | number };
+	'value.markdownInsert': never;
 	'value.markdownInsertCodeBlock': never;
+	'value.markdownInsertHint': never;
+	'value.markdownInsertPlaceholder': never;
 	'value.markdownInsertTable': never;
 	'value.markdownInsertTaskList': never;
 	'value.markdownTable': { count: number; n: string | number };

@@ -29,6 +29,7 @@ import {
 	Decoration,
 	EditorView,
 	keymap,
+	placeholder,
 	WidgetType,
 	type DecorationSet
 } from '@codemirror/view';
@@ -784,6 +785,8 @@ export interface LiveMarkdownOptions {
 	/** Names the field for a screen reader, and says what its keys do. */
 	label: string;
 	hint: string;
+	/** Says what to type while the field is empty: a new element's. */
+	placeholder?: string;
 	/** Holds the field's words: a task's box, ticked and not, and a code block's language. */
 	names: FieldNames;
 	/** Hears each change, with where the caret is after it. */
@@ -806,6 +809,7 @@ export function liveMarkdown(
 		reads,
 		fieldNames.of(o.names),
 		markdownInsert(o.names),
+		...(o.placeholder ? [placeholder(o.placeholder)] : []),
 		EditorView.contentAttributes.of({
 			'aria-label': o.label,
 			title: o.hint,

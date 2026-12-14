@@ -38,6 +38,7 @@
 		caret,
 		draft,
 		note,
+		placeholder,
 		focus = true,
 		save,
 		onclose
@@ -50,6 +51,8 @@
 		draft: Draft;
 		/** Says something the reader should know before writing, above the field. */
 		note?: string;
+		/** Says what to type while the field is empty: a new element's. */
+		placeholder?: string;
 		/** Takes the keyboard as it opens: not where it opens again while the reader types elsewhere. */
 		focus?: boolean;
 		/** Writes the markdown; resolves to why it wasn't, or undefined once written. */
@@ -136,6 +139,7 @@
 			caret: draft.caret,
 			label: t('value.markdownEditField'),
 			hint: t('value.markdownEditHint'),
+			placeholder,
 			names: {
 				done: t('value.markdownTaskDone'),
 				open: t('value.markdownTaskOpen'),
@@ -182,6 +186,7 @@
 			value={text}
 			aria-label={t('value.markdownEditField')}
 			title={t('value.markdownEditHint')}
+			{placeholder}
 			spellcheck="true"
 			oninput={typed}
 			onkeydown={keydown}

@@ -111,7 +111,71 @@ function replaced(
 	to: string,
 	still: (after: MarkdownLayout) => boolean = () => true
 ): TextEdit {
-	const by = to.replace(/\s+$/, '');
+	return checked(text, layout, r, to.replace(/\s+$/, ''), still);
+}
+
+/**
+ * Names a place to put a new element down in a markdown file: after element `part` of text block
+ * `block`, after block `block` (a table, a block of data) where `part` is absent, or at the text's
+ * start where `block` is.
+ */
+export interface ProseInsert {
+	block?: number;
+	part?: number;
+}
+
+/**
+ * Puts the markdown `to` down as new elements at `at`, a blank line before and after it, so it
+ * joins nothing around it. Nothing where `to` is blank. Refused where there is no such place, or
+ * where the rest of the file would read differently, as editProse refuses.
+ */
+export function insertProse(
+	text: string,
+	at: ProseInsert,
+	to: string
+): TextEdit {
+	const layout = markdownLayout(text);
+	const { blocks } = layout;
+	let offset: number | undefined;
+	if (at.block === undefined)
+		offset = blocks[0]?.range.start ?? text.replace(/\s+$/, '').length;
+	else {
+		const b = blocks[at.block];
+		offset = at.part === undefined ? b?.range.end : b?.parts?.[at.part]?.end;
+	}
+	if (offset === undefined) return { refused: 'place' };
+	const by = to.replace(/\s+$/, '').replace(/^\s*\n/, '');
+	if (!by.trim()) return spliced(text, { start: offset, end: offset }, '');
+	const written =
+		gapBefore(text.slice(0, offset)) + by + gapAfter(text.slice(offset));
+	return checked(text, layout, { start: offset, end: offset }, written);
+}
+
+/** Gives the line breaks a new element needs after `before` to stand apart: a blank line, none at the text's start. */
+function gapBefore(before: string) {
+	if (!before.trim() || before.endsWith('\n\n')) return '';
+	return before.endsWith('\n') ? '\n' : '\n\n';
+}
+
+/** Gives the line breaks a new element needs before `after`: a blank line, one where the text ends there. */
+function gapAfter(after: string) {
+	if (!after) return '\n';
+	// What follows keeps its own line breaks.
+	if (!after.trim() || after.startsWith('\n\n')) return '';
+	return after.startsWith('\n') ? '\n' : '\n\n';
+}
+
+/**
+ * Replaces `r` with `by` as given, where every element, item and table outside it is still where it
+ * was after: refused (`broke`) where one isn't, or where `still` says the new text lost what `r` was part of.
+ */
+function checked(
+	text: string,
+	layout: MarkdownLayout,
+	r: TextRange,
+	by: string,
+	still: (after: MarkdownLayout) => boolean = () => true
+): TextEdit {
 	const edit = spliced(text, r, by);
 	const next = text.slice(0, r.start) + by + text.slice(r.end);
 	if (next === text) return edit;

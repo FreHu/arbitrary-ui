@@ -23,6 +23,8 @@ import {
 	editFrontMatter,
 	editProse,
 	frontMatterSource,
+	insertProse as insertProseAt,
+	type ProseInsert,
 	proseSource,
 	toggleTask,
 	nameBlock as nameFencedBlock,
@@ -93,6 +95,21 @@ function proseAt(d: EditedDocument, part: Path): ProsePlace | undefined {
 		&& typeof at === 'number'
 		&& (item === undefined || typeof item === 'number')
 		? { block, part: at, item }
+		: undefined;
+}
+
+/**
+ * Reads where a new element goes in a markdown file: after an element of text
+ * (`['blocks', 0, 'text', 2]`), after a block (`['blocks', 3, …]`), or at the start (`[]`).
+ */
+function insertAt(d: EditedDocument, after: Path): ProseInsert | undefined {
+	if (d.format !== 'markdown') return undefined;
+	if (after.length === 0) return {};
+	const [blocks, block, text, part] = after;
+	if (blocks !== 'blocks' || typeof block !== 'number') return undefined;
+	if (text !== 'text') return { block };
+	return typeof part === 'number' && after.length === 4
+		? { block, part }
 		: undefined;
 }
 
@@ -186,6 +203,16 @@ export class ValueEdits implements ValueEditing {
 					this.#blockRenamed(part, to),
 					PROSE_REFUSED
 				);
+
+	insertProse = (after: Path, to: string) =>
+		this.#make(
+			(d) => {
+				const at = insertAt(d, after);
+				return at ? insertProseAt(d.text, at, to) : { refused: 'place' };
+			},
+			undefined,
+			PROSE_REFUSED
+		);
 
 	/**
 	 * Tells a data block's new name where writing `to` over the element at `part` changes the name its

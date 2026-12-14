@@ -94,6 +94,12 @@ export interface ValueEditing {
 	prose(part: Path): string | undefined;
 	/** Writes the markdown `to` in place of that element; resolves as `write` does. */
 	writeProse(part: Path, to: string): Promise<string | undefined>;
+	/**
+	 * Puts the markdown `to` down as new elements after `after`: an element of text
+	 * (`['blocks', 0, 'text', 2]`), a block (`['blocks', 3, 'value']`), or the start of an empty file
+	 * (`[]`). Resolves as `write` does.
+	 */
+	insertProse(after: Path, to: string): Promise<string | undefined>;
 	/** Ticks the `n`th task's box in that element, or clears it; resolves as `write` does. */
 	toggleTask(part: Path, n: number): Promise<string | undefined>;
 }

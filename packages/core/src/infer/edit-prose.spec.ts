@@ -4,6 +4,7 @@ import {
 	editFrontMatter,
 	editProse,
 	frontMatterSource,
+	insertProse,
 	listItems,
 	nameBlock,
 	proseSource,
@@ -182,6 +183,42 @@ describe('a task’s box', () => {
 	it('refuses where there is no such box', () => {
 		expect(result(toggleTask(TASKS, at(0, 0), 3))).toBe('place');
 		expect(result(toggleTask(MD, at(0, 1), 0))).toBe('place');
+	});
+});
+
+describe('a new element put down', () => {
+	it('goes after an element, a blank line apart from what is around it', () => {
+		const text = '# Stock\n\nWhat is left.\n\nDone.\n';
+		expect(result(insertProse(text, { block: 0, part: 0 }, 'New.'))).toBe(
+			'# Stock\n\nNew.\n\nWhat is left.\n\nDone.\n'
+		);
+		expect(
+			result(insertProse(text, { block: 0, part: 2 }, '- [ ] Count\n'))
+		).toBe('# Stock\n\nWhat is left.\n\nDone.\n\n- [ ] Count\n');
+	});
+
+	it('goes after a table or a block of data, and into an empty file', () => {
+		const md = '| a |\n| - |\n| 1 |\n\nAfter.\n';
+		const table = markdownLayout(md).blocks.findIndex(
+			(b) => b.parts === undefined
+		);
+		expect(result(insertProse(md, { block: table }, 'Note.'))).toBe(
+			'| a |\n| - |\n| 1 |\n\nNote.\n\nAfter.\n'
+		);
+		expect(result(insertProse('', {}, '# Title'))).toBe('# Title\n');
+		expect(result(insertProse('---\nt: 1\n---\n', {}, 'Hi.'))).toBe(
+			'---\nt: 1\n---\n\nHi.\n'
+		);
+	});
+
+	it('writes nothing for blank text, and refuses what would change the rest', () => {
+		const text = 'One.\n\nTwo.\n';
+		expect(result(insertProse(text, { block: 0, part: 0 }, '  \n'))).toBe(text);
+		// A fence left open swallows what follows.
+		expect(result(insertProse(text, { block: 0, part: 0 }, '```'))).toBe(
+			'broke'
+		);
+		expect(result(insertProse(text, { block: 5 }, 'x'))).toBe('place');
 	});
 });
 

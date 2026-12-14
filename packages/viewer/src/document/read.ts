@@ -10,6 +10,7 @@ import {
 } from '@arbitrary-ui/core/infer/formats/csv';
 import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import type { DocSource } from '../render/doc-source';
@@ -194,7 +195,8 @@ export class DocumentReader {
 		const { text, name, fromBytes } = input;
 		if (fromBytes && text === fromBytes.text)
 			return this.#keep(valueShown(fromBytes.value, true), input);
-		if (!text.trim()) {
+		// An empty markdown file is a document with nothing in it yet, to write into (Edit values).
+		if (!text.trim() && !(name && readerKindOf(name) === 'markdown')) {
 			this.#last = undefined;
 			return (this.#shown = NO_DOCUMENT);
 		}

@@ -512,6 +512,47 @@ describe('editing a markdown file’s text', () => {
 			(el) => el.textContent?.includes(text)
 		);
 
+	describe('adding text', () => {
+		const adds = () =>
+			page.getByRole('button', { name: t('value.markdownInsert') }).all();
+
+		it('puts a new element down after an element or a table, a blank line apart', async () => {
+			const { host } = editing(MD, 'stock.md');
+			// After the heading, the paragraph, the table and the list.
+			await expect.poll(() => adds().length).toBe(4);
+			await adds()[0].click();
+			await fillField('In zone B: *nothing*.');
+			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			await expect
+				.poll(() => host.text)
+				.toBe(MD.replace('\n\nWhat', '\n\nIn zone B: *nothing*.\n\nWhat'));
+
+			// The new paragraph has a place after it too: the list's is now the fifth, the last.
+			await expect.poll(() => adds().length).toBe(5);
+			await adds()[4].click();
+			await fillField('Counted.');
+			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			await expect
+				.poll(() => host.text.endsWith('- two\n\nCounted.\n'))
+				.toBe(true);
+		});
+
+		it('writes nothing for a field left empty, and starts an empty file', async () => {
+			const { host, changes } = editing('', 'notes.md');
+			const add = page.getByRole('button', { name: t('value.markdownInsert') });
+			await add.click();
+			await expect.poll(view).toBeTruthy();
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(view).toBeNull();
+			expect(changes).toEqual([]);
+
+			await add.click();
+			await fillField('# Notes');
+			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			await expect.poll(() => host.text).toBe('# Notes\n');
+		});
+	});
+
 	it('opens a paragraph as its markdown where it was clicked, and writes it on leaving the field', async () => {
 		const { changes, host } = editing(MD, 'stock.md');
 		await expect.poll(() => part('zone A')).toBeTruthy();

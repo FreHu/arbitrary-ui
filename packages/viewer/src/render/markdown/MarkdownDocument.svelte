@@ -29,6 +29,7 @@
 	import WebImagesOffer from '../WebImagesOffer.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ProseField, { preloadLive } from './ProseField.svelte';
+	import InsertGap from './InsertGap.svelte';
 	import { OWN_CLICK, type Draft } from './prose-editing';
 
 	/**
@@ -114,6 +115,9 @@
 	$effect(() => {
 		if (s.edit?.on) preloadLive();
 	});
+
+	/** Tells whether new elements can be put down: editing on, the page's own file, not one it embeds. */
+	const inserts = $derived(!embedded && path.length === 0 && !!s.edit?.on);
 
 	/** Names the front matter where Edit values reads and writes it. */
 	const FRONT = ['frontMatter'];
@@ -265,7 +269,32 @@
 					path={at('blocks', i, 'value')}
 				/>
 			{/if}
+			<!-- After an element of text, prose-editing.ts puts its own. -->
+			{#if inserts && s.edit && block.kind !== 'text'}
+				<InsertGap
+					after={['blocks', i]}
+					edit={s.edit}
+				/>
+			{/if}
 		{/each}
+		{#if doc.blocks.length === 0 && !doc.frontMatter}
+			{#if inserts && s.edit}
+				<InsertGap
+					after={[]}
+					edit={s.edit}
+					shown
+				/>
+			{:else if !embedded}
+				<!-- An empty file, read as a document to write into: said, as an empty text is. -->
+				<p class="empty">{t('app.noDocument')}</p>
+			{/if}
+		{:else if inserts && s.edit && doc.blocks.length === 0}
+			<InsertGap
+				after={[]}
+				edit={s.edit}
+				shown
+			/>
+		{/if}
 		{#if html.footnotes}
 			<div class="text">
 				<Markdown text={{ html: html.footnotes }} />
@@ -310,6 +339,14 @@
 		}
 		.text {
 			max-width: 80ch;
+		}
+		.empty {
+			color: var(--color-muted);
+		}
+		/* A place to add text between blocks (InsertGap) sits in the middle of the gap and takes none of
+		   it: the column's gap counts even an empty item. */
+		.body > :global(.au-prose-insert) {
+			margin-block: -0.5rem;
 		}
 		/* Maximized, the document is a column in the middle of the window, as previews set one, and
 		   its tables keep to the column's left edge with the text rather than centring themselves. */

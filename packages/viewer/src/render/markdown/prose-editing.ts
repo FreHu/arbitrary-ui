@@ -1,13 +1,14 @@
 // Opens a markdown file's paragraphs, headings and lists for editing in their place while Edit values
 // is on: a click (or Enter on one in focus) puts its markdown in a field where it was (ProseField),
 // the cursor where it was clicked; a list opens whole, the cursor in the item clicked. A task's box
-// takes a click, ticked or cleared in the text.
+// takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { mount, unmount } from 'svelte';
 import type { ValueEditing } from '../context';
 import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
+import InsertGap from './InsertGap.svelte';
 
 /**
  * Holds what is typed in a field (ProseField), where its caret is, whether it has the keyboard, and
@@ -32,11 +33,17 @@ const drafts = new WeakMap<
 const samePath = (a: Path, b: Path) =>
 	a.length === b.length && a.every((k, i) => k === b[i]);
 
-/** Lists a rendered text block's top-level elements, as the file's layout numbers them: footnotes aside. */
+/**
+ * Lists a rendered text block's top-level elements, as the file's layout numbers them: footnotes
+ * aside, and what editing puts among them (an open field, the places to add text).
+ */
 export const textParts = (node: HTMLElement) =>
 	[...node.children].filter(
 		(el): el is HTMLElement =>
-			el instanceof HTMLElement && !el.matches('section[data-footnotes]')
+			el instanceof HTMLElement
+			&& !el.matches(
+				'section[data-footnotes], .au-prose-field, .au-prose-insert'
+			)
 	);
 
 /** Matches what a click works by itself inside an element: its buttons, a summary, a field. */
@@ -96,6 +103,15 @@ export function proseEditing(
 			boxes.push(box);
 		}
 	}
+	/** Holds the places to add text, one after each element that opens (InsertGap). */
+	const gaps = marked.map(({ el, at }) =>
+		mount(InsertGap, {
+			target: node,
+			anchor: el.nextSibling ?? undefined,
+			props: { after: at, edit },
+			context
+		})
+	);
 	let open:
 		| {
 				field: Record<string, unknown>;
@@ -285,5 +301,6 @@ export function proseEditing(
 			if (el.tabIndex === 0) el.removeAttribute('tabindex');
 		}
 		for (const box of boxes) box.disabled = true;
+		for (const gap of gaps) inBackground(unmount(gap));
 	};
 }

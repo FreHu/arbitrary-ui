@@ -242,6 +242,7 @@ Where the host can write the document's text, a table's cells and a markdown fil
   - **What you typed stays when the file changes elsewhere**, as when an agent or another editor writes it. If the part you edit changed too, the field says so: writing puts your text in place of it, and Esc keeps the file's.
   - **It may become something else**: a heading another level, a paragraph a list, two paragraphs where a blank line splits it, nothing where you cleared it.
   - **A change that would make the rest of the file read differently is refused**, and the field says why. That is a code fence left open, which would swallow what follows, or a line of `---` that would turn the paragraph above into a heading.
+  - **New text goes between two parts** of the file: a + shows on a line between them under the pointer or the keyboard, and a click opens an empty field there. It is written a blank line apart from what is around it; an empty field writes nothing. An empty markdown file offers **Add text here** instead.
   - **A block of data's name** (` ```csv #sales `) is a field above it. Renaming it renames the aui file's keys that name the block, as renaming a column does.
   - **The front matter** opens as its YAML (or TOML) on a click, and is refused where it no longer reads as front matter. Its fields one by one are not changed yet.
   - **Not changed this way:** a file another embeds, and text written with its own HTML.
