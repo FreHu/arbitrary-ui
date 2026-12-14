@@ -2064,6 +2064,7 @@
 					shown.opened.find((f) => f.name === path)?.file
 					?? (await ws.fileBeside(path))
 					?? (await exampleFile(shown.besideExample, path))}
+				filesBeside={() => ws.filesBeside()}
 				class="preview-fill fills"
 			/>
 			{#snippet empty()}

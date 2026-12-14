@@ -221,6 +221,7 @@ It also activates when a CSV or TSV file's text opens (`onLanguage:csv`, `onLang
 - **The files beside it that describe it:** `orders.aui.json`, the `aui.json` of its folder, `orders.css`, schema, a song's `.lrc`. It reads them only from within the same workspace folder, or the same folder outside a workspace.
 - **A file the data names by a path**, when the preview asks for it to show or play it. Examples: `clips/intro.mp3`, `../assets/logo.png`, or `/img/a.png` from the workspace folder's root. Outside a workspace, the path is read in the file's own folder.
 - **A path out of that folder is refused**, such as `..` above it, a path on disk or a URL ([`folder-path.ts`](../packages/core/src/input/folder-path.ts)).
+- **The names of the files at and below the file's folder** that the preview can show, when you type `/embed` while editing a markdown file. Only their names and paths, no contents, and a few hundred at most ([`files-below.ts`](../packages/core/src/input/files-below.ts)).
 - **A link in markdown** to a path in the same folder opens that file in a tab of its own when you click it, or selects a folder in the Explorer. The same rule refuses a link out of the folder.
 
 ### Rights

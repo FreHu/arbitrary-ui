@@ -118,6 +118,13 @@ export interface BesideMessage {
 	bytes?: Uint8Array<ArrayBuffer>;
 }
 
+/** Carries, host → webview, the files beside the shown one the webview asked for (`listBeside`), by their paths from its folder. */
+export interface FilesBesideMessage {
+	type: 'filesBeside';
+	id: number;
+	files: string[];
+}
+
 /**
  * Describes what became of a link to a path (the viewer's LinkOpened): `canCreate`, the file is missing and
  * the host can make it, which the webview asks for with `openLink`'s `create`.
@@ -155,6 +162,7 @@ export type ToWebview =
 	| FilesMessage
 	| CursorMessage
 	| BesideMessage
+	| FilesBesideMessage
 	| LinkOpenedMessage
 	| HeadingMessage
 	| KeptMessage;
@@ -221,6 +229,11 @@ export type ToHost =
 	 * bytes, answered by `id`. The webview's policy fetches nothing, so the host reads it.
 	 */
 	| { type: 'readBeside'; id: number; path: string }
+	/**
+	 * The files at and below the shown file's folder the viewer reads, for `/embed` to offer: the
+	 * host lists them (core's filesBelow) and answers by `id` (`filesBeside`).
+	 */
+	| { type: 'listBeside'; id: number }
 	/**
 	 * A link in the shown file to a path, as written (`setup.md#install`): the host opens what it
 	 * names and answers by `id` (`linkOpened`). `create`: the reader asked to make the missing file.

@@ -137,6 +137,8 @@ export interface RenderSettings {
 	readonly log?: boolean;
 	/** Reads a file in the data's opened folder by its path from the data (see ViewerHost.localFile). */
 	readonly localFile?: LocalFile;
+	/** Lists the files beside the data a markdown file can show in place (see ViewerHost.filesBeside). */
+	readonly filesBeside?: FilesBeside;
 	/** Tells whether media load from the web unasked (see WebMedia); unset, each asks. */
 	readonly webMedia?: WebMedia;
 	/** Holds how the reader wants tables paged (see Paging); unset, each starts with its own default and both controls. */
@@ -199,6 +201,9 @@ export interface DocumentText {
 
 /** Reads a file beside the data: undefined when there's no folder or no such file. */
 export type LocalFile = (path: string) => Promise<Blob | undefined>;
+
+/** Lists the files at and below the data's folder the viewer reads, by their paths from it (core's filesBelow). */
+export type FilesBeside = () => Promise<string[]>;
 
 /**
  * Holds the reader's choice to load media from the web, which the host keeps. Loading one

@@ -272,6 +272,21 @@ describe('the workspace', () => {
 		expect(await (await ws.fileBeside('/assets/logo.png'))?.text()).toBe('PNG');
 		expect(await ws.fileBeside('../../assets/logo.png')).toBeUndefined();
 	});
+	it('lists the files at and below the open file’s folder a markdown file can show in place', async () => {
+		const docs = await root.getDirectoryHandle('docs', { create: true });
+		await file(docs, 'report.md', '# Report\n');
+		await file(docs, 'timings.csv', 'ms\n1\n');
+		const data = await docs.getDirectoryHandle('data', { create: true });
+		await file(data, 'orders.json', '[]');
+		await file(root, 'far.csv', 'a\n1\n');
+		const ws = await folderWorkspace();
+		await ws.load({ id: 'f', path: 'docs/report.md' });
+		expect(await ws.filesBeside()).toEqual([
+			'report.md',
+			'timings.csv',
+			'data/orders.json'
+		]);
+	});
 	it("reads what a folder table's data names as an open file's links read, without opening a file", async () => {
 		const docs = await root.getDirectoryHandle('docs', { create: true });
 		const notes = await docs.getDirectoryHandle('notes', { create: true });

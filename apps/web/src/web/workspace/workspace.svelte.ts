@@ -34,6 +34,7 @@ import {
 	type FolderMatch
 } from '@arbitrary-ui/core/input/folder-path';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
+import { filesBelow } from '@arbitrary-ui/core/input/files-below';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { themeOf, type Theme } from '@arbitrary-ui/viewer/themes/index';
 import {
@@ -1312,6 +1313,18 @@ export class Workspace {
 	 * from the opened folder's root), within the opened folder (folderPath): what the data's links
 	 * to sounds and images read. Undefined for a single file, which has no folder.
 	 */
+	/**
+	 * Lists the files at and below the open file's folder the viewer reads, by their paths from it
+	 * (core's filesBelow): none for a file opened on its own, outside a folder.
+	 */
+	async filesBeside(): Promise<string[]> {
+		const open = this.#open;
+		const at = this.current?.path;
+		if (!open?.dir || open.entry.kind !== 'folder' || at === undefined)
+			return [];
+		return filesBelow(folderOf(at), namesIn(open.entry.handle));
+	}
+
 	async fileBeside(path: string): Promise<File | undefined> {
 		const open = this.#open;
 		// A sound file's document names the file itself (see readFile).

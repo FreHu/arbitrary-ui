@@ -36,6 +36,7 @@ import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
 import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
+import { filesBelow } from '@arbitrary-ui/core/input/files-below';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
@@ -800,6 +801,7 @@ abstract class Panel {
 				inBackground(select(uri, m.start, m.end));
 		} else if (m.type === 'readBeside')
 			inBackground(this.readBeside(m.id, m.path));
+		else if (m.type === 'listBeside') inBackground(this.listBeside(m.id));
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
 		else if (m.type === 'unreadable') this.saySkipped(m.file);
@@ -902,6 +904,15 @@ abstract class Panel {
 	/** Lists the shown files the data may name by their names alone (a compared image's own document); none by default. */
 	protected namedFiles(): { name: string; uri: vscode.Uri }[] {
 		return [];
+	}
+
+	/** Lists the files at and below the shown file's folder the viewer reads (core's filesBelow): none outside a folder. */
+	private async listBeside(id: number) {
+		const at = this.within();
+		const files = at
+			? await filesBelow(at.fileDir, namesIn(at.root)).catch(() => [])
+			: [];
+		this.post({ type: 'filesBeside', id, files });
 	}
 
 	/** Reads a file by the data's path to it (folderPath): a shown file it names, else one within `within()`. */

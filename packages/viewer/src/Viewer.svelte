@@ -217,6 +217,7 @@
 		{spellings}
 		{scheme}
 		localFile={host.localFile}
+		filesBeside={host.filesBeside}
 		webMedia={doc.webMedia}
 		maximizable={!host.fillsWindow}
 		fills={host.fillsWindow}

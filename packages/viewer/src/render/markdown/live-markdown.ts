@@ -41,6 +41,7 @@ import { TWINKLE_LANGUAGES } from '@arbitrary-ui/core/infer/values/twinkle-langu
 import { calloutKind } from '@arbitrary-ui/core/infer/markdown/callouts';
 import { GITHUB_KINDS } from './block-templates';
 import { markdownInsert, type InsertNames } from './markdown-insert';
+import type { FilesBeside } from '../context';
 import { mount, unmount } from 'svelte';
 import { inBackground } from '../in-background';
 import CodeLanguagePicker from './CodeLanguage.svelte';
@@ -789,6 +790,8 @@ export interface LiveMarkdownOptions {
 	hint: string;
 	/** Says what to type while the field is empty: a new element's. */
 	placeholder?: string;
+	/** Lists the files beside the document, which `/embed` offers (RenderSettings.filesBeside). */
+	files?: FilesBeside;
 	/** Holds the field's words: a task's box, ticked and not, and a code block's language. */
 	names: FieldNames;
 	/** Hears each change, with where the caret is after it. */
@@ -810,7 +813,7 @@ export function liveMarkdown(
 		livePreview,
 		reads,
 		fieldNames.of(o.names),
-		markdownInsert(o.names),
+		markdownInsert(o.names, o.files),
 		...(o.placeholder ? [placeholder(o.placeholder)] : []),
 		EditorView.contentAttributes.of({
 			'aria-label': o.label,

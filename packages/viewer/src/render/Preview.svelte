@@ -42,6 +42,7 @@
 		type RenderSettings,
 		type RulesFrom,
 		type LocalFile,
+		type FilesBeside,
 		type Paging,
 		type WebMedia,
 		type Reveal,
@@ -127,6 +128,7 @@
 		searchOpener = true,
 		openSearch,
 		localFile,
+		filesBeside,
 		webMedia,
 		paging,
 		tableTools,
@@ -196,6 +198,8 @@
 		openSearch?: { seq: number };
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
+		/** Lists the files beside the data, for `/embed` to offer. */
+		filesBeside?: FilesBeside;
 		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
 		/** Sets how the reader wants tables paged; unset, each starts with its own default and both controls. */
@@ -501,6 +505,9 @@
 		},
 		get localFile() {
 			return localFile;
+		},
+		get filesBeside() {
+			return filesBeside;
 		},
 		get text() {
 			return doc.value === value ? text : undefined;

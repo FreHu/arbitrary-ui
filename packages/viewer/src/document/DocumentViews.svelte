@@ -15,6 +15,7 @@
 		DocumentText,
 		ValueEditing,
 		LocalFile,
+		FilesBeside,
 		Reveal,
 		WebMedia
 	} from '../render/context';
@@ -41,6 +42,7 @@
 		markPaths = false,
 		log = false,
 		localFile,
+		filesBeside,
 		webMedia,
 		source,
 		text,
@@ -88,6 +90,8 @@
 		markPaths?: boolean;
 		/** Reads files beside the document (see ViewerHost.localFile). */
 		localFile?: LocalFile;
+		/** Lists files beside the document (see ViewerHost.filesBeside). */
+		filesBeside?: FilesBeside;
 		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
 		/** Holds text that parses to `value` (see DocSource): the schema check copies that, not the value. */
@@ -154,6 +158,7 @@
 		{markPaths}
 		{log}
 		{localFile}
+		{filesBeside}
 		{webMedia}
 		{maximizable}
 		{searchOpener}

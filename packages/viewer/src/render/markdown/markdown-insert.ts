@@ -12,6 +12,7 @@ import {
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { CalloutKind } from '@arbitrary-ui/core/infer/markdown/callouts';
+import type { FilesBeside } from '../context';
 import {
 	BLOCKS,
 	blockMarkdown,
@@ -125,9 +126,51 @@ function blocks(names: InsertNames) {
 	};
 }
 
-/** Offers callouts after `[!` and blocks after `/`, each at a line's start, as the field is typed in. */
-export const markdownInsert = (names: InsertNames): Extension =>
+/** Caps the files listed at once: typing narrows them. */
+const MAX_LISTED = 50;
+
+/**
+ * Lists the files beside the document after `/embed ` (the keyword whole), those whose path holds
+ * what is typed: a pick writes the link that shows it in place. The folder is read once per field.
+ */
+function embedFiles(names: InsertNames, files: FilesBeside) {
+	let listed: Promise<string[]> | undefined;
+	return async (ctx: CompletionContext): Promise<CompletionResult | null> => {
+		const line = ctx.state.doc.lineAt(ctx.pos);
+		const m = SLASH.exec(ctx.state.sliceDoc(line.from, ctx.pos));
+		if (!m || m[1].toLowerCase() !== 'embed' || m[2] === undefined) return null;
+		listed ??= files().catch(() => []);
+		const typed = m[2].trim().toLowerCase();
+		const paths = (await listed)
+			.filter((p) => p.toLowerCase().includes(typed))
+			.slice(0, MAX_LISTED);
+		if (!paths.length) return null;
+		return {
+			from: line.from + 1,
+			options: paths.map((path, i) => ({
+				label: path,
+				detail: names.embed,
+				apply: writes(blockMarkdown('embed', path)!, 1),
+				boost: paths.length - i
+			})),
+			filter: false
+		};
+	};
+}
+
+/**
+ * Offers callouts after `[!` and blocks after `/`, each at a line's start, as the field is typed in;
+ * after `/embed `, the files beside the document where the host lists them (`files`).
+ */
+export const markdownInsert = (
+	names: InsertNames,
+	files?: FilesBeside
+): Extension =>
 	autocompletion({
-		override: [calloutKinds(names), blocks(names)],
+		override: [
+			calloutKinds(names),
+			...(files ? [embedFiles(names, files)] : []),
+			blocks(names)
+		],
 		icons: false
 	});

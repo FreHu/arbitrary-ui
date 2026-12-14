@@ -6,7 +6,13 @@ import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
-import type { LocalFile, Paging, RulesFrom, WebMedia } from './render/context';
+import type {
+	FilesBeside,
+	LocalFile,
+	Paging,
+	RulesFrom,
+	WebMedia
+} from './render/context';
 import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
 import type { ViewStatus } from './document/view-status.svelte';
@@ -162,6 +168,12 @@ export interface ViewerHost {
 	 * that folder. The data's links to sounds and images then show them. Without it they stay paths.
 	 */
 	localFile?: LocalFile;
+	/**
+	 * Lists the files at and below the document's folder the viewer reads, by their paths from it,
+	 * for a host with the document's folder (core's filesBelow): `/embed` in the markdown field offers
+	 * them. Without it, the path is typed.
+	 */
+	filesBeside?: FilesBeside;
 	/**
 	 * Opens a file a link in the document names by its path (`setup.md#install`), for a host with
 	 * the document's folder; the host resolves it with core's `linkTarget` and says what it did,

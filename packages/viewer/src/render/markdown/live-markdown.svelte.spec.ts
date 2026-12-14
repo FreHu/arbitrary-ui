@@ -7,8 +7,12 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { emphasize, linkify, liveMarkdown } from './live-markdown';
 
-/** Opens a field on `text`, taken away after the test; `onclose` hears Esc. */
-function open(text: string, onclose = () => {}) {
+/** Opens a field on `text`, taken away after the test; `onclose` hears Esc, `files` lists the files beside. */
+function open(
+	text: string,
+	onclose = () => {},
+	files?: () => Promise<string[]>
+) {
 	const parent = document.createElement('div');
 	document.body.append(parent);
 	const view = liveMarkdown(parent, {
@@ -16,6 +20,7 @@ function open(text: string, onclose = () => {}) {
 		caret: 0,
 		label: 'Field',
 		hint: '',
+		files,
 		names: {
 			done: 'Done',
 			open: 'Not done',
@@ -222,8 +227,8 @@ describe('Ctrl+B and Ctrl+I', () => {
 
 	describe('writing a block from a list', () => {
 		/** Opens an empty field with the keyboard in it. */
-		async function typing(onclose = () => {}) {
-			const view = open('', onclose);
+		async function typing(onclose = () => {}, files?: () => Promise<string[]>) {
+			const view = open('', onclose, files);
 			view.focus();
 			return view;
 		}
@@ -319,6 +324,26 @@ describe('Ctrl+B and Ctrl+I', () => {
 			await pick('/warning Full', ['Warning']);
 			await userEvent.keyboard('{Enter}Move it.');
 			expect(after(view)).toBe('> [!WARNING]\n> Full\n> Move it.|');
+		});
+
+		it('lists the files beside after /embed, narrowed by what is typed, a pick writing the link', async () => {
+			let listed = 0;
+			const view = await typing(undefined, () => {
+				listed++;
+				return Promise.resolve([
+					'timings.csv',
+					'data/orders.json',
+					'data/raw/2026 timings.csv'
+				]);
+			});
+			await pick('/embed tim', [
+				'timings.csv',
+				'data/raw/2026 timings.csv',
+				'File shown in place'
+			]);
+			expect(after(view)).toBe('[timings](timings.csv "embed")|');
+			// The folder was read once for the field, however much was typed.
+			expect(listed).toBe(1);
 		});
 
 		it('Esc closes the list, not the field; a slash inside a line lists nothing', async () => {

@@ -136,6 +136,37 @@ describe('editing the data and its options', () => {
 			await fileHolds(file, counted);
 		}));
 
+	test('/embed in a new field offers the files beside the markdown file, and writes the link to one', () =>
+		vs.run('embed-files', async ({ page, folder, step }) => {
+			await step('open notes.md and its preview, editing on');
+			await openFile(page, 'notes.md');
+			await runCommand(page, 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+			await previewShows(view, 'Count every shelf');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+
+			await step('a new field after the list: /embed st lists stock.csv');
+			await view.getByRole('button', { name: 'Add text here' }).last().click();
+			const field = view.getByRole('textbox', {
+				name: 'Markdown of this part'
+			});
+			await field.pressSequentially('/embed st');
+			const option = view.locator('.cm-tooltip-autocomplete li', {
+				hasText: 'stock.csv'
+			});
+			await option.first().waitFor();
+
+			await step('picked, and written: the file shows in place of the link');
+			// CodeMirror takes Enter as a pick only a moment after its list opens.
+			await page.waitForTimeout(150);
+			await field.press('Enter');
+			await field.press('Control+Enter');
+			await fileHolds(
+				join(folder, 'notes.md'),
+				`${COUNT}\n[stock](stock.csv "embed")\n`
+			);
+		}));
+
 	test('a list changed in a markdown file opened with Arbitrary UI leaves its tab unsaved until Ctrl+S', () =>
 		vs.run('edit-prose-unsaved', async ({ page, folder, step }) => {
 			await step('Open With… → Arbitrary UI on notes.md, editing on');

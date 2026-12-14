@@ -109,6 +109,7 @@ function show(doc: ViewerDoc, of: PanelState) {
 		viewer = mountViewer(document.getElementById('app')!, doc, {
 			showInSource: (range, path) => showInSource(range, path),
 			localFile,
+			filesBeside,
 			openLink,
 			fillsWindow: true,
 			// On the toolbar.
@@ -188,6 +189,17 @@ function localFile(path: string): Promise<Blob | undefined> {
 	});
 }
 
+const listings = new Map<number, (files: string[]) => void>();
+
+/** Lists, through the host, the files beside the shown one the viewer reads: `/embed` offers them. */
+function filesBeside(): Promise<string[]> {
+	return new Promise((answer) => {
+		const id = ++asked;
+		listings.set(id, answer);
+		host.postMessage({ type: 'listBeside', id });
+	});
+}
+
 /** Names the file the reader chose Read all for: it reads whole from then on, as it changes too. */
 let readWhole: string | undefined;
 
@@ -231,6 +243,11 @@ async function receive(m: ToWebview) {
 	if (m.type === 'beside') {
 		answers.get(m.id)?.(m.bytes && new Blob([m.bytes]));
 		answers.delete(m.id);
+		return;
+	}
+	if (m.type === 'filesBeside') {
+		listings.get(m.id)?.(m.files);
+		listings.delete(m.id);
 		return;
 	}
 	host.setState(m.state);

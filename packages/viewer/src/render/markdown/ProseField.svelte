@@ -22,6 +22,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { EditorView } from '@codemirror/view';
 	import { inBackground } from '../in-background';
+	import { settings } from '../context';
 	import type { Draft } from './prose-editing';
 
 	/**
@@ -60,6 +61,8 @@
 		/** Puts the element back: nothing more to write. */
 		onclose: () => void;
 	} = $props();
+
+	const s = settings();
 
 	// The field starts from the draft; the file's text later reaches it only by opening it again.
 	// svelte-ignore state_referenced_locally
@@ -140,6 +143,7 @@
 			label: t('value.markdownEditField'),
 			hint: t('value.markdownEditHint'),
 			placeholder,
+			files: s.filesBeside,
 			names: {
 				done: t('value.markdownTaskDone'),
 				open: t('value.markdownTaskOpen'),
