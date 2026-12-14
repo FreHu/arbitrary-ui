@@ -7,6 +7,7 @@
 	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: не вдалося зберегти вигляд: файл {name} не є об'єктом JSON. Виправте його й збережіть знову.",
 	"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.": "Arbitrary UI: не вдалося зберегти вигляд: файл {name} перестає бути коректним JSON у рядку {line}. Виправте його й збережіть ще раз.",
 	"Open": "Відкрити",
+	"Arbitrary UI: {name} has unsaved changes, so it still names the block “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} має незбережені зміни, тож у ньому блок досі має назву «{from}». Збережіть його, а потім перейменуйте в ньому «{from}» на «{to}».",
 	"Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.": "Arbitrary UI: {name} має незбережені зміни, тож у ньому стовпець досі має назву «{from}». Збережіть його, а потім перейменуйте в ньому «{from}» на «{to}».",
 	"Working tree": "Робоче дерево",
 	"Before": "До змін",

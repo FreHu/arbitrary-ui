@@ -2,6 +2,7 @@
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { TogetherFile } from '@arbitrary-ui/core/input/open-together';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
@@ -209,15 +210,10 @@ export type ToHost =
 			was: string;
 	  }
 	/**
-	 * A column of the table at `table` was renamed in the shown file, from `from` to `to`: the host
-	 * renames it in the file's own aui file too, where options name it.
+	 * A column or a markdown block was renamed in the shown file: the host renames it in the file's
+	 * own aui file too, where options name it.
 	 */
-	| {
-			type: 'renameColumn';
-			table: (string | number)[];
-			from: string;
-			to: string;
-	  }
+	| { type: 'renamed'; renamed: Renamed }
 	/** The reader chose to always load media from the web: the setting goes on. */
 	| { type: 'loadWebMedia' }
 	/**

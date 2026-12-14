@@ -76,7 +76,7 @@
 <input
 	bind:this={input}
 	bind:value={text}
-	class="language"
+	class="quiet-field language"
 	spellcheck="false"
 	placeholder={label}
 	role="combobox"
@@ -122,20 +122,10 @@
 			z-index: 1;
 			field-sizing: content;
 			min-width: 2ch;
-			padding: 0 0.25rem;
-			border: 1px solid transparent;
-			border-radius: var(--radius-sm);
 			background: var(--color-tint);
-			color: var(--color-muted);
-			font-family: var(--font-mono);
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
 			&:hover,
 			&:focus {
-				border-color: var(--color-line);
 				background: var(--color-canvas);
-				color: var(--color-ink);
-				outline: none;
 			}
 			/* A block without a language says where one goes only while the field is pointed at. */
 			&:placeholder-shown:not(:focus) {

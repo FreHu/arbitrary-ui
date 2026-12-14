@@ -1049,6 +1049,8 @@
 	"value.markdownInsertCodeBlock": "Code block",
 	"value.markdownInsertTable": "Table",
 	"value.markdownInsertTaskList": "Task list",
+	"value.markdownBlockName": "Name",
+	"value.markdownBlockNameHint": "Options in the aui file reach this block by its name, as $.blocks.name. Renaming it renames them too.",
 	"value.markdownEditBroke": "With this text the rest of the file would read differently, as after a code fence left open. Close it, or press Esc.",
 	"value.markdownTable": "{count, plural,\n  one {[Table · {n} row]}\n  other {[Table · {n} rows]}}",
 	"value.hiddenDirection": "{name} ({code}): invisible, it reverses the text after it, so elsewhere what shows may not be what is written. Here the text shows as written.",

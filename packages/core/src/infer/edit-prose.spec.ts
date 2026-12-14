@@ -5,9 +5,11 @@ import {
 	editProse,
 	frontMatterSource,
 	listItems,
+	nameBlock,
 	proseSource,
 	toggleTask
 } from './edit-prose';
+import { markdownLayout } from './markdown';
 
 /** Gives the text an edit leaves, or why it was refused. */
 const result = (e: TextEdit) => e.text ?? e.refused;
@@ -180,5 +182,32 @@ describe('a task’s box', () => {
 	it('refuses where there is no such box', () => {
 		expect(result(toggleTask(TASKS, at(0, 0), 3))).toBe('place');
 		expect(result(toggleTask(MD, at(0, 1), 0))).toBe('place');
+	});
+});
+
+describe('a data block’s name', () => {
+	const DATA =
+		'# Sales\n\n```csv #sales\nmonth,total\nJan,10\n```\n\n```sql\nSELECT 1\n```\n';
+	/** Finds the block that starts with `opening`. */
+	const block = (opening: string) =>
+		markdownLayout(DATA).blocks.findIndex((b) =>
+			DATA.slice(b.range.start).startsWith(opening)
+		);
+
+	it('is written over the fence’s name, after its language, or taken off', () => {
+		const sales = block('```csv');
+		expect(result(nameBlock(DATA, sales, 'by-month'))).toBe(
+			DATA.replace('#sales', '#by-month')
+		);
+		expect(result(nameBlock(DATA, sales, ''))).toBe(
+			DATA.replace(' #sales', '')
+		);
+		const unnamed = DATA.replace(' #sales', '');
+		expect(result(nameBlock(unnamed, sales, 'sales'))).toBe(DATA);
+	});
+
+	it('is refused for a block that isn’t data, or a name a fence can’t give', () => {
+		expect(result(nameBlock(DATA, block('```sql'), 'q'))).toBe('place');
+		expect(result(nameBlock(DATA, block('```csv'), 'two words'))).toBe('place');
 	});
 });

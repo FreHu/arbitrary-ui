@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { renameColumnInAui, renameFieldInFormula } from './aui-rename';
+import {
+	renameBlockInAui,
+	renameColumnInAui,
+	renameFieldInFormula
+} from './aui-rename';
 
 describe('renameFieldInFormula', () => {
 	it('renames the item’s field where the formula reads it, on its own or through row', () => {
@@ -126,5 +130,33 @@ describe('renameColumnInAui', () => {
 		expect(renameColumnInAui('', [], 'a', 'b')).toBe('');
 		expect(renameColumnInAui('[1]', [], 'a', 'b')).toBe('[1]');
 		expect(renameColumnInAui('{ "a": ', [], 'a', 'b')).toBe('{ "a": ');
+	});
+});
+
+describe('renameBlockInAui', () => {
+	it('renames the keys that name the block, however they write it, and nothing else', () => {
+		const text = `{
+	// Sales by month.
+	"$.blocks.sales": { "chart": "bar" },
+	"$.blocks.sales.amount": { "format": "money" },
+	"$.blocks['sales'][*].city": { "label": "City" },
+	"$.blocks.salesmen": { "sort": "name" },
+	"$.blocks[2].value": {},
+	"$.sales": {}
+}`;
+		expect(renameBlockInAui(text, 'sales', 'orders')).toBe(
+			text
+				.replace('"$.blocks.sales"', '"$.blocks.orders"')
+				.replace('"$.blocks.sales.amount"', '"$.blocks.orders.amount"')
+				.replace(`"$.blocks['sales'][*].city"`, '"$.blocks.orders[*].city"')
+		);
+	});
+
+	it('writes a name a dot can’t take in brackets, and keeps a key the new name already has', () => {
+		expect(
+			renameBlockInAui('{ "$.blocks.sales.amount": {} }', 'sales', 'by-month')
+		).toBe('{ "$.blocks[\\"by-month\\"].amount": {} }');
+		const both = '{ "$.blocks.a": { "chart": "bar" }, "$.blocks.b": {} }';
+		expect(renameBlockInAui(both, 'a', 'b')).toBe(both);
 	});
 });

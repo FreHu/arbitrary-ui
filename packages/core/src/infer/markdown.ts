@@ -142,6 +142,45 @@ const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})[ \t]*([^\s`{]*)([^\n]*)(?:\n|$)/;
  */
 const FENCE_NAME = /(?:^|[\s{])#([\p{L}\p{N}_-]+)/u;
 
+/**
+ * Reads a fence's opening line (` ```csv #sales `): its language, the name it gives its block, and
+ * whether the block is data, which the options reach by that name. Undefined for a line that opens no fence.
+ */
+export function fenceOpening(
+	line: string
+): { lang: string; name?: string; data: boolean } | undefined {
+	const open = FENCE_OPEN.exec(line);
+	if (!open) return undefined;
+	const name = FENCE_NAME.exec(open[4])?.[1];
+	return {
+		lang: open[3],
+		...(name && { name }),
+		data: !!fenceFile(open[3].toLowerCase())
+	};
+}
+
+/** Matches what a block's name may be written with: letters, digits, `_` and `-` (FENCE_NAME). */
+export const BLOCK_NAME = /^[\p{L}\p{N}_-]+$/u;
+
+/**
+ * Gives a fence's opening line with its block named `name` (` ```csv #sales `): its name written
+ * over, or added after what the line has; an empty `name` takes the name off. Undefined for a line
+ * that opens no fence, or a name a fence can't give.
+ */
+export function fenceNamed(line: string, name: string): string | undefined {
+	const open = FENCE_OPEN.exec(line);
+	if (!open || (name && !BLOCK_NAME.test(name))) return undefined;
+	const rest = open[0].replace(/\n$/, '').length - open[4].length;
+	const m = FENCE_NAME.exec(open[4]);
+	if (!m) return name ? `${line.trimEnd()} #${name}` : line;
+	const hash = rest + m.index + m[0].indexOf('#');
+	const end = hash + 1 + m[1].length;
+	if (name) return line.slice(0, hash + 1) + name + line.slice(end);
+	// Taken off with the space before it.
+	const from = /[ \t]/.test(line[hash - 1] ?? '') ? hash - 1 : hash;
+	return line.slice(0, from) + line.slice(end);
+}
+
 /** Lists the fence languages that say nothing of what a block holds: one of base64 alone may be data. */
 const PLAIN_FENCES = new Set(['', 'text', 'txt', 'plaintext', 'base64', 'b64']);
 /** Matches base64, standard or URL-safe, its line breaks taken out. */

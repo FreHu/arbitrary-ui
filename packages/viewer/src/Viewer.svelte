@@ -156,7 +156,7 @@
 			value,
 			name: doc.name,
 			write: doc.writeText,
-			renamed: doc.renamedColumn
+			renamed: doc.renamed
 		}));
 	});
 

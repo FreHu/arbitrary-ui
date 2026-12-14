@@ -82,6 +82,11 @@ export interface ValueEditing {
 		to: string
 	): Promise<string | undefined>;
 	/**
+	 * Names a markdown file's fenced block of data at `block` (`['blocks', 3, 'value']`): its fence's
+	 * name (` ```csv #sales `), which options reach it by; empty takes the name off.
+	 */
+	nameBlock(block: Path, name: string): Promise<string | undefined>;
+	/**
 	 * Gives a markdown file's element of text at `part` (`['blocks', 0, 'text', 2]`: a paragraph, a
 	 * heading, a list), or a list's item (`['blocks', 0, 'text', 2, 1]`), as written, its markdown.
 	 * Undefined where it can't be changed.

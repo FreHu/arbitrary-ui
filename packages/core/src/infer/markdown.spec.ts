@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { combineFiles } from '../input/combine';
 import {
+	fenceNamed,
+	fenceOpening,
 	MarkdownDoc,
 	markdownDocHtml,
 	markdownGlimpse,
@@ -359,6 +361,35 @@ describe('parseMarkdown', () => {
 			{ name: 'README.md', text: DOC }
 		]);
 		expect(two.skipped.map((s) => s.name)).toEqual(['README.md']);
+	});
+});
+
+describe('fenceOpening', () => {
+	it('reads a fence’s language, its block’s name, and whether the block is data', () => {
+		expect(fenceOpening('```csv #sales')).toEqual({
+			lang: 'csv',
+			name: 'sales',
+			data: true
+		});
+		expect(fenceOpening('~~~ JSON {#by-month}')).toEqual({
+			lang: 'JSON',
+			name: 'by-month',
+			data: true
+		});
+		expect(fenceOpening('```sql')).toEqual({ lang: 'sql', data: false });
+		expect(fenceOpening('```md #notes')).toMatchObject({ data: false });
+		expect(fenceOpening('Some text')).toBeUndefined();
+	});
+
+	it('names a fence’s block: over its name, after the language, or the name taken off', () => {
+		expect(fenceNamed('```csv #sales', 'orders')).toBe('```csv #orders');
+		expect(fenceNamed('```csv', 'sales')).toBe('```csv #sales');
+		expect(fenceNamed('```json {#sales .wide}', 'by-month')).toBe(
+			'```json {#by-month .wide}'
+		);
+		expect(fenceNamed('```csv #sales', '')).toBe('```csv');
+		expect(fenceNamed('```csv', 'two words')).toBeUndefined();
+		expect(fenceNamed('Some text', 'sales')).toBeUndefined();
 	});
 });
 

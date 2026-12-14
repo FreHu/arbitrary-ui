@@ -1,6 +1,7 @@
 import type { Catalog } from '@arbitrary-ui/core/i18n/index';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -110,10 +111,10 @@ export interface ViewerDoc extends ViewerSettings {
 	 */
 	writeText?: (change: TextChange) => Promise<string | undefined>;
 	/**
-	 * Says a column of the table at `table` was renamed in the document's text, once that is written:
-	 * for the host to follow it through the document's aui file, whose options name the column.
+	 * Says a column or a markdown block was renamed in the document's text, once that is written: for
+	 * the host to follow it through the document's aui file, whose options name it (core's renamedInAui).
 	 */
-	renamedColumn?: (table: Path, from: string, to: string) => void;
+	renamed?: (r: Renamed) => void;
 	/** The reader turned editing on: a click on a table's cell opens it as a field. Needs `writeText`. */
 	editing?: boolean;
 	/** Marks the aui file as not JSON: Save view can't write into it, and nothing saves at once. */

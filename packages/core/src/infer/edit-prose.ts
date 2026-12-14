@@ -5,7 +5,12 @@
 // where it was.
 import type { TextRange } from './locate';
 import { spliced, type TextEdit } from './edit';
-import { markdownLayout, type MarkdownLayout } from './markdown';
+import {
+	fenceNamed,
+	fenceOpening,
+	markdownLayout,
+	type MarkdownLayout
+} from './markdown';
 import { markdownTokens } from './markdown/markdown-tokens';
 
 /** Matches the token a list is, ordered or not. */
@@ -172,4 +177,20 @@ export function toggleTask(text: string, at: ProsePlace, n: number): TextEdit {
 	const start = r.start + box.start.offset;
 	const done = box.type === 'taskListCheckValueChecked';
 	return spliced(text, { start, end: start + 1 }, done ? ' ' : 'x');
+}
+
+/**
+ * Names the fenced block of data that is block `block` of the text (` ```csv #sales `), which options
+ * reach by its name: written over its fence's name, or after its language; an empty `name` takes the
+ * name off. Refused where that block opens no fence of data, or for a name a fence can't give.
+ */
+export function nameBlock(text: string, block: number, name: string): TextEdit {
+	const r = markdownLayout(text).blocks[block]?.range;
+	if (!r) return { refused: 'place' };
+	const end = text.indexOf('\n', r.start);
+	const line = text.slice(r.start, end < 0 || end > r.end ? r.end : end);
+	if (!fenceOpening(line)?.data) return { refused: 'place' };
+	const to = fenceNamed(line, name);
+	if (to === undefined) return { refused: 'place' };
+	return spliced(text, { start: r.start, end: r.start + line.length }, to);
 }

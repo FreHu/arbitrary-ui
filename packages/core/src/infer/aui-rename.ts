@@ -1,7 +1,8 @@
 // Follows a column renamed in the data through its aui file: the keys that name the column, the
 // table's options that name it (what it groups by, sorts by, charts), and the formulas that read it.
 // Without it a rename in the file leaves the column's label, format and totals on a name no column
-// has. The file's text is kept: only the names change, where they are written.
+// has. A markdown block renamed in its fence (` ```csv #sales `) is followed the same way, through the
+// keys that name it. The file's text is kept: only the names change, where they are written.
 import { parseTree, type Node as JsonNode } from 'jsonc-parser';
 import { matchingKeys, parsePattern, type AuiOptions, type Path } from './aui';
 import { nameInFormula } from './formula/names';
@@ -134,6 +135,82 @@ function renamedPattern(
 		: undefined;
 }
 
+/**
+ * Lists the aui file's keys, each with its options, for a rename from `from` to `to`; undefined where
+ * there is nothing to rename: text that isn't a JSON object, or a name that stays.
+ */
+function renamable(text: string, from: string, to: string) {
+	const root = parseTree(text, [], { allowTrailingComma: true });
+	return root?.type === 'object' && from !== to ? properties(root) : undefined;
+}
+
+/** Writes `name` as a pattern's next segment: `.sales`, or `["by-month"]` where a dot can't take it. */
+const segment = (name: string) =>
+	/^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) ? `.${name}` : `[${stringify(name)}]`;
+
+/**
+ * Gives `pattern` with the markdown block it names by `from` (`$.blocks.sales.city`) named `to`
+ * instead, the rest as written; undefined where it names no block by `from`.
+ */
+function renamedBlockPattern(
+	pattern: string,
+	from: string,
+	to: string
+): string | undefined {
+	const segments = parsePattern(pattern);
+	if (segments?.[0] !== 'blocks' || segments[1] !== from) return undefined;
+	const written = pattern.trim();
+	const head = /^\$\s*(?:\.blocks|\[\s*(["'])blocks\1\s*\])/.exec(written);
+	if (!head) return undefined;
+	const after = written.slice(head[0].length);
+	const name = [`.${from}`, `[${stringify(from)}]`, `['${from}']`].find((n) =>
+		after.startsWith(n)
+	);
+	if (!name) return undefined;
+	const renamed = head[0] + segment(to) + after.slice(name.length);
+	// As the reader takes it: the same place, under the new name.
+	const read = parsePattern(renamed);
+	return read?.length === segments.length && read[1] === to
+		? renamed
+		: undefined;
+}
+
+/**
+ * Follows a markdown block renamed in its fence (` ```csv #sales ` → `#orders`) through the aui file:
+ * each key that names it (`$.blocks.sales`, `$.blocks.sales.city`) names it by the new name. A key
+ * under the new name already there is left as it is, the old one too. Text that isn't a JSON object
+ * comes back as it was.
+ */
+export function renameBlockInAui(
+	text: string,
+	from: string,
+	to: string
+): string {
+	const all = renamable(text, from, to);
+	if (!all) return text;
+	const keys = new Set(all.map((p) => String(p.key.value)));
+	const r: Renaming = { from, to, changes: [] };
+	for (const { key } of all) {
+		const renamed = renamedBlockPattern(String(key.value), from, to);
+		if (renamed !== undefined && !keys.has(renamed)) replace(r, key, renamed);
+	}
+	return applied(text, r.changes);
+}
+
+/**
+ * Holds a name changed in a data file that the aui file's keys and options may give: a table's
+ * column, or a markdown file's block by its fence's name.
+ */
+export type Renamed =
+	| { kind: 'column'; table: Path; from: string; to: string }
+	| { kind: 'block'; from: string; to: string };
+
+/** Follows a rename through the aui file `text`: renameColumnInAui or renameBlockInAui. */
+export const renamedInAui = (text: string, r: Renamed): string =>
+	r.kind === 'column'
+		? renameColumnInAui(text, r.table, r.from, r.to)
+		: renameBlockInAui(text, r.from, r.to);
+
 /** Holds what a rename goes by, and where its changes to the text are gathered. */
 interface Renaming {
 	from: string;
@@ -209,9 +286,8 @@ export function renameColumnInAui(
 	from: string,
 	to: string
 ): string {
-	const root = parseTree(text, [], { allowTrailingComma: true });
-	if (root?.type !== 'object' || from === to) return text;
-	const all = properties(root);
+	const all = renamable(text, from, to);
+	if (!all) return text;
 	const keyed: AuiOptions = {};
 	for (const p of all) keyed[String(p.key.value)] = {};
 	const tableKeys = new Set(matchingKeys(keyed, table));

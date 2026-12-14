@@ -11,6 +11,7 @@
 	} from '../context';
 	import { markToolbarNote, ToolbarNote } from '../toolbar-note.svelte';
 	import Value from '../Value.svelte';
+	import BlockName from './BlockName.svelte';
 
 	/**
 	 * Renders a markdown file's fenced block of data (```json, ```yaml, ```csv…) as the data it
@@ -35,6 +36,13 @@
 		block.decoded ? t('value.markdownDataDecoded', { lang: decodedAs }) : ''
 	);
 	markToolbarNote(note);
+	/**
+	 * Tells whether the block's fence takes a name here: editing on, a block of the page's own file
+	 * (not one it embeds), whose fence names its language (base64 decoded names none to name it by).
+	 */
+	const nameable = $derived(
+		!!s.edit?.on && path[0] === 'blocks' && !block.decoded
+	);
 	/** Keeps a CSV a table at any size, one row included, as a markdown table stays one; an option's `view` still wins. */
 	const fieldOptions = $derived.by(() => {
 		const given = optionsAt(s, path);
@@ -44,6 +52,13 @@
 </script>
 
 <div class="au-markdown-data data">
+	{#if nameable && s.edit}
+		<BlockName
+			name={block.name}
+			block={path}
+			edit={s.edit}
+		/>
+	{/if}
 	{#if block.decoded && !note.placed}
 		<span class="decoded">
 			{t('value.markdownDataDecoded', { lang: decodedAs })}

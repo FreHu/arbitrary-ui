@@ -55,7 +55,7 @@
 	import { ValueEdits } from '@arbitrary-ui/viewer/document/value-edits.svelte.ts';
 	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
 	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
-	import { renameColumnInAui } from '@arbitrary-ui/core/infer/aui-rename';
+	import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
 	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
@@ -1282,9 +1282,8 @@
 			value: parsed.value,
 			name: doc.dataName,
 			write: (c) => Promise.resolve(od.write(c)),
-			// The options name the column: the aui file follows, and is written beside the file as edited.
-			renamed: (table, from, to) =>
-				(doc.auiText = renameColumnInAui(doc.auiText, table, from, to))
+			// The options name the column or block: the aui file follows, and is written beside the file as edited.
+			renamed: (r) => (doc.auiText = renamedInAui(doc.auiText, r))
 		}));
 	});
 

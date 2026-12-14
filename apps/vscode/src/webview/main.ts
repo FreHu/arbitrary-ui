@@ -274,13 +274,13 @@ function showShown(
 			...(readWhole && { readWhole }),
 			// Set either way: the viewer keeps what an update leaves out, the document before's.
 			writeText: writable ? writeText : undefined,
-			renamedColumn: writable
-				? (table, from, to) =>
+			renamed: writable
+				? (r) =>
 						host.postMessage({
-							type: 'renameColumn',
-							table: [...table],
-							from,
-							to
+							type: 'renamed',
+							// A plain copy: a table's path may be a proxy, which a message can't carry.
+							renamed:
+								r.kind === 'column' ? { ...r, table: [...r.table] } : { ...r }
 						})
 				: undefined,
 			openAui: (f) =>

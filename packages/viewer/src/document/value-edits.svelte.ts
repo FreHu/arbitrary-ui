@@ -17,12 +17,15 @@ import {
 	tableColumns
 } from '@arbitrary-ui/core/infer/edit-table';
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
+import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
+import { fenceOpening } from '@arbitrary-ui/core/infer/markdown';
 import {
 	editFrontMatter,
 	editProse,
 	frontMatterSource,
 	proseSource,
 	toggleTask,
+	nameBlock as nameFencedBlock,
 	type ProsePlace
 } from '@arbitrary-ui/core/infer/edit-prose';
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
@@ -43,21 +46,14 @@ export interface EditedDocument {
 	value: unknown;
 	name?: string;
 	write?: (change: TextChange) => Promise<string | undefined>;
-	/** Tells the host a column was renamed in the text, for it to follow through the aui file. */
-	renamed?: (table: Path, from: string, to: string) => void;
-}
-
-/** Holds a column's rename: where its table is, and its names. */
-interface Rename {
-	table: Path;
-	from: string;
-	to: string;
+	/** Tells the host a column or a block was renamed in the text, for it to follow through the aui file. */
+	renamed?: (r: Renamed) => void;
 }
 
 /** Holds a change made to the text, with the rename it made, which the host followed elsewhere. */
 interface Made {
 	change: TextChange;
-	rename?: Rename;
+	rename?: Renamed;
 }
 
 const REFUSED = {
@@ -98,6 +94,20 @@ function proseAt(d: EditedDocument, part: Path): ProsePlace | undefined {
 		&& (item === undefined || typeof item === 'number')
 		? { block, part: at, item }
 		: undefined;
+}
+
+/**
+ * Tells the rename of a block of data where markdown `was` and `now` open with its fence and name it
+ * apart (` ```csv #sales ` → `#orders`); a name added or taken off is none.
+ */
+function fenceRenamed(was: string, now: string): Renamed | undefined {
+	const before = fenceOpening(was.split('\n', 1)[0]);
+	const after = fenceOpening(now.split('\n', 1)[0]);
+	if (!before?.data || !before.name || !after?.data || !after.name)
+		return undefined;
+	return before.name === after.name
+		? undefined
+		: { kind: 'block', from: before.name, to: after.name };
 }
 
 /** Gives the change that puts back what `c` replaced. */
@@ -149,6 +159,7 @@ export class ValueEdits implements ValueEditing {
 		this.#make((d) => deleteColumn(d.text, table, column, d.format));
 	renameColumn = (table: Path, column: string, to: string) =>
 		this.#make((d) => renameColumn(d.text, table, column, to, d.format), {
+			kind: 'column',
 			table,
 			from: column,
 			to
@@ -172,9 +183,39 @@ export class ValueEdits implements ValueEditing {
 						const at = proseAt(d, part);
 						return at ? editProse(d.text, at, to) : { refused: 'place' };
 					},
-					undefined,
+					this.#blockRenamed(part, to),
 					PROSE_REFUSED
 				);
+
+	/**
+	 * Tells a data block's new name where writing `to` over the element at `part` changes the name its
+	 * fence gives it (` ```csv #sales ` → `#orders`): the options that name it follow.
+	 */
+	#blockRenamed(part: Path, to: string): Renamed | undefined {
+		const d = this.#doc();
+		const at = proseAt(d, part);
+		const was = at && proseSource(d.text, at);
+		return was ? fenceRenamed(was, to) : undefined;
+	}
+	/**
+	 * Names the fenced block of data at `block` (`['blocks', 3, 'value']`): its fence's name written
+	 * over, added, or taken off where `name` is empty. A name changed is followed through the options.
+	 */
+	nameBlock = (block: Path, name: string) => {
+		const d = this.#doc();
+		const i = block[0] === 'blocks' ? block[1] : undefined;
+		if (d.format !== 'markdown' || typeof i !== 'number')
+			return Promise.resolve(t(REFUSED.place));
+		const edit = nameFencedBlock(d.text, i, name);
+		const rename =
+			edit.refused === undefined
+				? fenceRenamed(
+						edit.was,
+						edit.text.slice(edit.range.start, edit.range.end)
+					)
+				: undefined;
+		return this.#make(() => edit, rename);
+	};
 	toggleTask = (part: Path, n: number) =>
 		this.#make((d) => {
 			const at = proseAt(d, part);
@@ -184,7 +225,7 @@ export class ValueEdits implements ValueEditing {
 	/** Hands the host the change an edit makes to the text, and keeps it to take back; resolves to what went wrong. */
 	async #make(
 		work: (d: EditedDocument) => TextEdit,
-		rename?: Rename,
+		rename?: Renamed,
 		refused: Record<EditRefusal, PlainKey> = REFUSED
 	): Promise<string | undefined> {
 		const d = this.#doc();
@@ -203,7 +244,7 @@ export class ValueEdits implements ValueEditing {
 		if (problem !== undefined) return problem;
 		this.#done.push({ change, ...(rename && { rename }) });
 		this.#undone = [];
-		if (rename) d.renamed?.(rename.table, rename.from, rename.to);
+		if (rename) d.renamed?.(rename);
 		return undefined;
 	}
 
@@ -229,8 +270,9 @@ export class ValueEdits implements ValueEditing {
 		}
 		to.push(made);
 		// A rename taken back is one the other way, for the host to follow as it did the first.
-		if (rename && back) d.renamed?.(rename.table, rename.to, rename.from);
-		else if (rename) d.renamed?.(rename.table, rename.from, rename.to);
+		if (rename && back)
+			d.renamed?.({ ...rename, from: rename.to, to: rename.from });
+		else if (rename) d.renamed?.(rename);
 	}
 
 	undo = () => this.#step(this.#done, this.#undone, true);

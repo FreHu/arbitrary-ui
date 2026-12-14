@@ -23,7 +23,10 @@ import {
 	auiUneditable,
 	type AuiEdit
 } from '@arbitrary-ui/core/infer/aui-edit';
-import { renameColumnInAui } from '@arbitrary-ui/core/infer/aui-rename';
+import {
+	renamedInAui,
+	type Renamed
+} from '@arbitrary-ui/core/infer/aui-rename';
 import {
 	inFolder,
 	linkInFolder,
@@ -1191,8 +1194,8 @@ class Following extends Panel {
 			);
 			return;
 		}
-		if (m.type === 'renameColumn') {
-			inBackground(renameInAui(this.sidecars.aui, m.table, m.from, m.to));
+		if (m.type === 'renamed') {
+			inBackground(renameInAui(this.sidecars.aui, m.renamed));
 			return;
 		}
 		if (m.type !== 'saveView') return super.receive(m);
@@ -1473,28 +1476,30 @@ async function select(uri: vscode.Uri, start: number, end: number) {
 }
 
 /**
- * Follows a column renamed in a data file through its own aui file (core's renameColumnInAui): the
- * keys and options that name it, and the formulas that read it. Nothing where there is no aui file,
- * or it names the column nowhere. An aui file with unsaved changes is left as it is, and said.
+ * Follows a column or a markdown block renamed in a data file through its own aui file (core's
+ * renamedInAui): the keys and options that name it, and the formulas that read a column. Nothing
+ * where there is no aui file, or it names it nowhere. An aui file with unsaved changes is left as it
+ * is, and said.
  */
-async function renameInAui(
-	aui: vscode.Uri,
-	table: (string | number)[],
-	from: string,
-	to: string
-) {
+async function renameInAui(aui: vscode.Uri, r: Renamed) {
 	if (!(await exists(aui))) return;
 	const doc = await vscode.workspace.openTextDocument(aui);
 	const before = doc.getText();
-	const after = renameColumnInAui(before, table, from, to);
+	const after = renamedInAui(before, r);
 	if (after === before) return;
 	const name = fileName(aui);
 	if (doc.isDirty) {
+		const { from, to } = r;
 		vscode.window.showWarningMessage(
-			vscode.l10n.t(
-				'Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.',
-				{ name, from, to }
-			)
+			r.kind === 'column'
+				? vscode.l10n.t(
+						'Arbitrary UI: {name} has unsaved changes, so it still names the column “{from}”. Save it, then rename “{from}” to “{to}” in it.',
+						{ name, from, to }
+					)
+				: vscode.l10n.t(
+						'Arbitrary UI: {name} has unsaved changes, so it still names the block “{from}”. Save it, then rename “{from}” to “{to}” in it.',
+						{ name, from, to }
+					)
 		);
 		return;
 	}

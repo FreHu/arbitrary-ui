@@ -429,8 +429,10 @@ describe('changing a table’s rows and columns', () => {
 	it('tells the host of a column renamed, and of the rename taken back, to follow in the aui file', async () => {
 		const renames: string[] = [];
 		const { host } = editing(CSV, 'stock.csv', true, {
-			renamedColumn: (table, from, to) =>
-				renames.push(`${JSON.stringify(table)} ${from} → ${to}`)
+			renamed: (r) =>
+				renames.push(
+					`${r.kind === 'column' ? JSON.stringify(r.table) : r.kind} ${r.from} → ${r.to}`
+				)
 		});
 		await expect.poll(() => cell(0, 'price')).toBeTruthy();
 		rightClick(heading('Price'));
@@ -446,6 +448,31 @@ describe('changing a table’s rows and columns', () => {
 		await userEvent.keyboard('{Control>}z{/Control}');
 		await expect.poll(() => host.text).toBe(CSV);
 		expect(renames).toEqual(['[] price → unit', '[] unit → price']);
+	});
+
+	it('names a markdown file’s block of data, the options following the rename and its undo', async () => {
+		const md = '# Sales\n\n```csv #sales\nmonth,total\nJan,10\n```\n';
+		const renames: string[] = [];
+		const { host } = editing(md, 'report.md', true, {
+			renamed: (r) => renames.push(`${r.kind} ${r.from} → ${r.to}`)
+		});
+		const field = page.getByRole('textbox', {
+			name: t('value.markdownBlockName')
+		});
+		await expect.element(field).toHaveValue('sales');
+		// Only what a name may hold is taken: the space goes.
+		await userEvent.fill(field, 'by month');
+		await expect.element(field).toHaveValue('bymonth');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => host.text).toBe(md.replace('#sales', '#bymonth'));
+		expect(renames).toEqual(['block sales → bymonth']);
+		await expect.element(field).toHaveValue('bymonth');
+
+		await userEvent.click(document.body);
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => host.text).toBe(md);
+		expect(renames).toEqual(['block sales → bymonth', 'block bymonth → sales']);
+		await expect.element(field).toHaveValue('sales');
 	});
 
 	it('offers none of it while editing is off', async () => {
