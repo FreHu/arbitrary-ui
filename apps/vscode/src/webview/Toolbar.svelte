@@ -65,6 +65,14 @@
 		onchange({ editing: on });
 	});
 
+	/** Holds how wide the line's buttons are together, which the buttons shown and their kind decide. */
+	let buttonsWidth = $state(0);
+	// webview.css ends the markdown page's first row (the Contents box, the outline's filter) a gap
+	// before the buttons: their width as laid out, not a count of them, since a split button is wider.
+	$effect(() => {
+		document.body.style.setProperty('--top-line-buttons', `${buttonsWidth}px`);
+	});
+
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
 	untrack(() => settings).keep();
 	$effect(() => kept.save(VIEW_KEY, view));
@@ -96,6 +104,15 @@
 	class="top-line webview-top-line"
 	class:markdown
 >
+	<div
+		class="buttons"
+		bind:offsetWidth={buttonsWidth}
+	>
+		{@render buttons()}
+	</div>
+</div>
+
+{#snippet buttons()}
 	{#if markdown}{@render displaySettings()}{/if}
 	{#if editable && shown === 'preview'}
 		<EditToggle
@@ -128,7 +145,7 @@
 		/>
 		{@render displaySettings()}
 	{/if}
-</div>
+{/snippet}
 
 <style>
 	@layer reset, base, components;
@@ -145,13 +162,17 @@
 			background-color: var(--vscode-editor-background, var(--color-canvas));
 			align-items: center;
 			justify-content: flex-end;
-			gap: 0.375rem;
 			padding-inline: 0.625rem;
-			@media (width >= 40rem) {
-				gap: 0.5rem;
-			}
 			@media (width >= 48rem) {
 				padding-inline: 1rem;
+			}
+		}
+		.buttons {
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
+			@media (width >= 40rem) {
+				gap: 0.5rem;
 			}
 		}
 		/* Editing is on: the button stays lit, as a pressed one. */

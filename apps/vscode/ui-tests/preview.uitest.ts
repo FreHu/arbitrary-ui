@@ -52,7 +52,7 @@ async function shootTop(page: Page, name: string) {
 
 /** Lists each of the top line's controls: its height and its middle. */
 const controls = (view: FrameLocator) =>
-	view.locator('.top-line > :is(button, select)').evaluateAll((els) =>
+	view.locator('.top-line > .buttons > :is(button, select)').evaluateAll((els) =>
 		els.map((e) => {
 			const r = e.getBoundingClientRect();
 			return {

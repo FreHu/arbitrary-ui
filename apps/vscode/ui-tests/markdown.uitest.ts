@@ -14,6 +14,7 @@ import {
 	explorerMenu,
 	explorerRow,
 	headings,
+	openFile,
 	openWithArbitraryUi,
 	preview,
 	previewShows,
@@ -74,6 +75,8 @@ describe('markdown files', () => {
 	const vs = session('markdown', {
 		files: {
 			'notes.md': notes,
+			'contents.md': `# First part\n\n${filler}# Second part\n\nThe end.\n\n# Third part\n\nMore.\n`,
+			'contents.aui.json': '{}',
 			'docs/guide.md':
 				'# Guide\n\n![Beside](img/flow.svg) ![Up](../assets/logo.svg) ![Root](/assets/my%20logo.svg) ![Gone](none.svg)\n',
 			'docs/img/flow.svg': square('green'),
@@ -123,6 +126,32 @@ describe('markdown files', () => {
 					.getByRole('img', { name, exact: true })
 					.and(view.locator('[src^="blob:"]'))
 					.waitFor({ timeout: 20_000 });
+		}));
+
+	test("the contents' first row ends before the top line's buttons, Save view's split button among them", () =>
+		vs.run('markdown-contents-row', async ({ page, step }) => {
+			await step(
+				'beside notes.md, open contents.md, with an aui file beside it: a page too narrow for the outline beside it'
+			);
+			await openFile(page, 'notes.md');
+			await explorerMenu(page, 'contents.md', 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+			await previewShows(view, 'Second part');
+			await view.locator('.view-menu').waitFor({ timeout: 20_000 });
+
+			await step('the folded Contents box ends left of every button');
+			const row = await view
+				.locator('.au-markdown-doc > details.au-contents')
+				.evaluate((el) => el.getBoundingClientRect().right);
+			const buttons = await view
+				.locator('.webview-top-line button, .au-doc-tools button')
+				.evaluateAll((els) =>
+					Math.min(...els.map((e) => e.getBoundingClientRect().left))
+				);
+			assert.ok(
+				row < buttons,
+				`the first row ends at ${row}px, the buttons start at ${buttons}px`
+			);
 		}));
 
 	// Last: it makes docs/nowhere.md.
