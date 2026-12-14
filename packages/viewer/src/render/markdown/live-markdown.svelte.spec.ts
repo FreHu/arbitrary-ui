@@ -300,6 +300,21 @@ describe('Ctrl+B and Ctrl+I', () => {
 			expect(options()).toEqual([]);
 		});
 
+		it('Enter continues a task list and a callout; on an empty item it ends the list', async () => {
+			const view = await typing();
+			await pick('/task Count', ['Task list']);
+			await userEvent.keyboard('{Enter}Label{Enter}');
+			expect(after(view)).toBe('- [ ] Count\n- [ ] Label\n- [ ] |');
+			// On the item left empty, the markup goes: the list has ended.
+			await userEvent.keyboard('{Enter}');
+			expect(after(view)).toBe('- [ ] Count\n- [ ] Label\n|');
+
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
+			await pick('/warning Full', ['Warning']);
+			await userEvent.keyboard('{Enter}Move it.');
+			expect(after(view)).toBe('> [!WARNING]\n> Full\n> Move it.|');
+		});
+
 		it('Esc closes the list, not the field; a slash inside a line lists nothing', async () => {
 			let closed = 0;
 			const view = await typing(() => closed++);

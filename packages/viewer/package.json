@@ -14,6 +14,7 @@
 		"@arbitrary-ui/core": "*",
 		"@codemirror/autocomplete": "6.20.4",
 		"@codemirror/commands": "6.11.2",
+		"@codemirror/lang-markdown": "6.5.3",
 		"@codemirror/language": "6.13.1",
 		"@codemirror/state": "6.7.6",
 		"@codemirror/view": "6.44.2",
@@ -21,7 +22,6 @@
 		"@fontsource-variable/inter": "5.3.0",
 		"@fontsource-variable/jetbrains-mono": "5.3.0",
 		"@iconify-json/lucide": "1.2.164",
-		"@lezer/markdown": "1.8.2",
 		"d3-force": "3.0.1",
 		"d3-hierarchy": "3.1.3",
 		"dompurify": "3.5.1"

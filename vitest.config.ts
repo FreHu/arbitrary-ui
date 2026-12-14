@@ -35,8 +35,9 @@ const browser = {
 			'@cfworker/json-schema',
 			'temml',
 			'papaparse/papaparse.js',
-			// The markdown field's lists, loaded with the field (live-markdown.ts) on first open.
-			'@codemirror/autocomplete'
+			// The markdown field's lists and its language, loaded with the field (live-markdown.ts) on first open.
+			'@codemirror/autocomplete',
+			'@codemirror/lang-markdown'
 		]
 	},
 	// SvelteKit's modules, for the app page's spec: stand-ins that use the browser's history.

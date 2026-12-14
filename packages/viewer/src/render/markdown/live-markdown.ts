@@ -9,11 +9,12 @@ import {
 	historyKeymap,
 	isolateHistory
 } from '@codemirror/commands';
+import { syntaxTree } from '@codemirror/language';
 import {
-	defineLanguageFacet,
-	Language,
-	syntaxTree
-} from '@codemirror/language';
+	deleteMarkupBackward,
+	insertNewlineContinueMarkup,
+	markdownLanguage
+} from '@codemirror/lang-markdown';
 import {
 	EditorSelection,
 	EditorState,
@@ -31,7 +32,6 @@ import {
 	WidgetType,
 	type DecorationSet
 } from '@codemirror/view';
-import { GFM, parser } from '@lezer/markdown';
 import {
 	MAX_COLORED,
 	syntaxTokens
@@ -44,13 +44,12 @@ import { mount, unmount } from 'svelte';
 import { inBackground } from '../in-background';
 import CodeLanguagePicker from './CodeLanguage.svelte';
 
-/** Reads markdown as the files do: CommonMark with GFM's tables, strikethrough and tasks. */
-const MARKDOWN = new Language(
-	defineLanguageFacet(),
-	parser.configure(GFM),
-	[],
-	'markdown'
-);
+/**
+ * Reads markdown as the files do: CommonMark with GFM's tables, strikethrough and tasks (and
+ * subscript, superscript and emoji, which nothing here draws). CodeMirror's own markdown language,
+ * so its Enter and Backspace, which continue and take off a list's or a quote's markup, act on it.
+ */
+const MARKDOWN = markdownLanguage;
 
 /** Lists the marks that hide away from the cursor, what they mark showing as it reads instead. */
 const HIDDEN = new Set([
@@ -830,6 +829,10 @@ export function liveMarkdown(
 			{ key: 'Mod-b', run: (view) => emphasize(view, 2) },
 			{ key: 'Mod-i', run: (view) => emphasize(view, 1) },
 			{ key: 'Mod-k', run: linkify },
+			// A new line in a list or a quote starts the next item (a task's box unticked) or quoted line;
+			// on an item left empty it ends the list. Backspace after the markup takes it off.
+			{ key: 'Enter', run: insertNewlineContinueMarkup },
+			{ key: 'Backspace', run: deleteMarkupBackward },
 			...historyKeymap,
 			...defaultKeymap
 		]),
