@@ -131,9 +131,11 @@ describe('markdown files', () => {
 	test("the contents' first row ends before the top line's buttons, Save view's split button among them", () =>
 		vs.run('markdown-contents-row', async ({ page, step }) => {
 			await step(
-				'beside notes.md, open contents.md, with an aui file beside it: a page too narrow for the outline beside it'
+				'beside data.json, open contents.md, with an aui file beside it: a page too narrow for the outline beside it'
 			);
-			await openFile(page, 'notes.md');
+			// Not notes.md: an earlier test opened it with Arbitrary UI, and VS Code opens it so again,
+			// a second webview that preview(page) would pick first.
+			await openFile(page, 'data.json');
 			await explorerMenu(page, 'contents.md', 'Open Arbitrary UI to the Side');
 			const view = preview(page);
 			await previewShows(view, 'Second part');
