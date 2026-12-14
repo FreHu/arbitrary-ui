@@ -132,7 +132,8 @@ npm run ship               # pushes main and the tag, waits for the tag's checks
    - It writes the version into each manifest and turns CHANGELOG.md's Unreleased into it.
    - It builds the Orca plugin into `apps/orca/plugin/`, the folder Orca installs from the tag.
    - It commits those files alone as "Release 0.2.0".
-   - It runs what CI runs on the tag: `node scripts/release.ts orca-check` (the committed plugin is exactly what the commit builds), `npm run audit`, `npm run examples`, `npm run check`, `npm run lint -- --fresh` (without ESLint's cache, as CI lints a tag) and `npm test` (through the browser lock). Then it tags the commit.
+   - It lists that commit's plugin as the newest release in `orca-catalog.json` and commits it as "Orca catalog lists 0.2.0". This step needs the `orca` command on your PATH.
+   - It runs what CI runs on the tag: `node scripts/release.ts orca-check` (the committed plugin is exactly what the commit builds, and the catalog lists its version), `npm run audit`, `npm run examples`, `npm run check`, `npm run lint -- --fresh` (without ESLint's cache, as CI lints a tag) and `npm test` (through the browser lock). Then it tags the commit.
    - It refuses when CHANGELOG.md has nothing under Unreleased, or when the tag exists.
    - You can read the commit and the tag before anything is pushed.
 2. **`npm run ship`** publishes what is tagged.
@@ -399,6 +400,8 @@ How the plugin is laid out:
 - **Orca's limits:** at most 16 editors a plugin and 32 suffixes an editor. [`plugin-files.spec.ts`](../apps/orca/src/plugin-files.spec.ts) fails past them.
 
 Orca's directory lists a plugin from a version tag of a public repository. Each release commits the built plugin into `apps/orca/plugin/` for it, and the tag's checks rebuild the plugin and fail when the committed one differs. The source manifest is named `plugin-source.json`, so the directory finds only the built `orca-plugin.json`.
+
+The directory looks for `orca-plugin.json` only at the root or one folder down. `orca-catalog.json` at the repository's root points it to `apps/orca/plugin/` through `source.path`. The directory then checks only that folder, so the Parquet and sound files the specs read don't count as binary files the plugin bundles. `node scripts/release.ts orca-catalog` rewrites the catalog from HEAD's plugin; `npm run release` runs it.
 
 ## Plugins
 

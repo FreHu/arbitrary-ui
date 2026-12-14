@@ -9,7 +9,8 @@
  *   node scripts/release.ts version 0.2.0   # stamps every manifest and builds the committed Orca plugin, turns CHANGELOG.md's Unreleased into 0.2.0
  *   node scripts/release.ts tag             # runs CI's checks (audit, examples, check, lint, suite), then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
- *   node scripts/release.ts orca-check      # fails unless apps/orca/plugin is exactly what this commit builds
+ *   node scripts/release.ts orca-check      # fails unless apps/orca/plugin is exactly what this commit builds and orca-catalog.json lists its version
+ *   node scripts/release.ts orca-catalog    # lists HEAD's committed Orca plugin as the newest release in orca-catalog.json (needs the orca CLI)
  *   node scripts/release.ts pack            # builds each artifact into release/, with SHA256SUMS.txt
  *   node scripts/release.ts notes v0.2.0    # prints the notes: CHANGELOG.md's lines for 0.2.0
  */
@@ -64,16 +65,16 @@ function releaseProblems(tag: string): string[] {
 
 /** Runs a command from the repository's root, or exits with its status when it fails. */
 function run(command: string, args: string[]) {
-	// `npm` is a .cmd file on Windows, which only a shell runs. The shell gets one command line, not
-	// arguments it would join unescaped: none of npm's here holds a space. git and gh run without one,
-	// so a commit message keeps its spaces.
+	// `npm` and `orca` are .cmd files on Windows, which only a shell runs. The shell gets one command
+	// line, not arguments it would join unescaped: none of theirs here holds a space. git and gh run
+	// without one, so a commit message keeps its spaces.
 	const options: SpawnSyncOptionsWithStringEncoding = {
 		cwd: root,
 		stdio: 'inherit',
 		encoding: 'utf8'
 	};
 	const done =
-		process.platform === 'win32' && command === 'npm'
+		process.platform === 'win32' && (command === 'npm' || command === 'orca')
 			? spawnSync([command, ...args].join(' '), { ...options, shell: true })
 			: spawnSync(command, args, options);
 	if (done.status !== 0) process.exit(done.status ?? 1);
@@ -203,7 +204,13 @@ function tag() {
 	const name = `v${version}`;
 	const problems = releaseProblems(name);
 	// Other sessions' unfinished files may sit in the tree; only the release's own must be committed.
-	const uncommitted = git('status', '--porcelain', '--', ...RELEASE_FILES).out;
+	const uncommitted = git(
+		'status',
+		'--porcelain',
+		'--',
+		...RELEASE_FILES,
+		ORCA_CATALOG
+	).out;
 	if (uncommitted) problems.push(`Commit the release first:\n${uncommitted}`);
 	else problems.push(...orcaProblems());
 	if (git('rev-parse', '-q', '--verify', `refs/tags/${name}`).ok)
@@ -236,6 +243,16 @@ function release(version: string) {
 	setVersion(version);
 	run('git', ['add', '--', ...RELEASE_FILES]);
 	run('git', ['commit', '-m', `Release ${version}`, '--', ...RELEASE_FILES]);
+	// A release entry pins a commit that holds the plugin, so the catalog follows in a commit of its own.
+	writeOrcaCatalog();
+	run('git', ['add', '--', ORCA_CATALOG]);
+	run('git', [
+		'commit',
+		'-m',
+		`Orca catalog lists ${version}`,
+		'--',
+		ORCA_CATALOG
+	]);
 	tag();
 }
 
@@ -254,12 +271,104 @@ function orcaProblems(): string[] {
 		join(root, ORCA_PLUGIN),
 		join(root, ORCA_BUILD)
 	);
-	return differences.length
+	const problems = differences.length
 		? [
 				`${ORCA_PLUGIN} isn't what this commit builds; npm run release copies the build there:`,
 				...differences.map((d) => `  ${d}`)
 			]
 		: [];
+	const version = readVersions(root)['package.json'];
+	const listed = (
+		JSON.parse(readFileSync(join(root, ORCA_CATALOG), 'utf8')) as {
+			plugins: { releases: { version: string }[] }[];
+		}
+	).plugins[0]?.releases[0]?.version;
+	if (listed !== version)
+		problems.push(
+			`${ORCA_CATALOG} lists ${listed ?? 'no release'} first, not ${version}: npm run release writes it`
+		);
+	return problems;
+}
+
+/** Names the catalog at the repository's root, through which Orca's directory finds the plugin in its folder. */
+const ORCA_CATALOG = 'orca-catalog.json';
+/** Holds Orca's limit on the releases one catalog entry lists. */
+const ORCA_CATALOG_RELEASES = 32;
+
+/**
+ * Lists the committed Orca plugin as the newest release in orca-catalog.json, keeping the earlier ones,
+ * as `orca plugin release-entry` describes HEAD's plugin folder: its commit and the hash of its files.
+ * The Orca CLI must be on PATH.
+ */
+function writeOrcaCatalog() {
+	// One command line through a shell, as `run` gives npm: orca is a .cmd file on Windows.
+	const done = spawnSync(`orca plugin release-entry ${ORCA_PLUGIN} --json`, {
+		cwd: root,
+		encoding: 'utf8',
+		shell: true
+	});
+	const answer = JSON.parse(done.stdout || '{}') as {
+		ok?: boolean;
+		result?: { entry?: Record<string, unknown>; note?: string };
+	};
+	const entry = answer.result?.entry;
+	if (!answer.ok || !entry)
+		fail([
+			`orca plugin release-entry ${ORCA_PLUGIN} gave no release entry:`,
+			answer.result?.note ?? (done.stderr || done.stdout || 'no output')
+		]);
+	if (answer.result?.note) fail([answer.result.note]);
+	const manifest = JSON.parse(
+		readFileSync(join(root, ORCA_PLUGIN, 'orca-plugin.json'), 'utf8')
+	) as {
+		id: string;
+		description: string;
+		license: string;
+		repository: string;
+		homepage: string;
+	};
+	const release = {
+		...entry,
+		license: manifest.license,
+		repository: manifest.repository,
+		homepage: manifest.homepage
+	};
+	const file = join(root, ORCA_CATALOG);
+	const earlier = (() => {
+		try {
+			const catalog = JSON.parse(readFileSync(file, 'utf8')) as {
+				plugins: { releases: { version: string }[] }[];
+			};
+			return catalog.plugins[0].releases;
+		} catch {
+			return [];
+		}
+	})().filter((r) => r.version !== entry.version);
+	const owner = 'frehu';
+	const catalog = {
+		$schema:
+			'https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-catalog.v2.schema.json',
+		catalogVersion: 2,
+		name: 'Arbitrary UI',
+		owner,
+		plugins: [
+			{
+				id: `${owner}.${manifest.id}`,
+				source: {
+					kind: 'git',
+					url: `${manifest.repository}.git`,
+					ref: 'main',
+					path: ORCA_PLUGIN
+				},
+				description: manifest.description,
+				categories: ['editors'],
+				releases: [release, ...earlier].slice(0, ORCA_CATALOG_RELEASES)
+			}
+		]
+	};
+	writeFileSync(file, `${JSON.stringify(catalog, null, '\t')}\n`);
+	run('npm', ['exec', '--', 'prettier', '--write', ORCA_CATALOG]);
+	run('orca', ['plugin', 'validate', ORCA_CATALOG]);
 }
 
 /** Waits `ms` without spinning: ship polls GitHub between runs. */
@@ -334,10 +443,13 @@ else if (command === 'check' && arg) {
 } else if (command === 'orca-check') {
 	const problems = orcaProblems();
 	if (problems.length) fail(problems);
-	console.log(`${ORCA_PLUGIN} is what this commit builds.`);
-} else if (command === 'pack') pack();
+	console.log(
+		`${ORCA_PLUGIN} is what this commit builds, and ${ORCA_CATALOG} lists it.`
+	);
+} else if (command === 'orca-catalog') writeOrcaCatalog();
+else if (command === 'pack') pack();
 else if (command === 'notes' && arg) notes(arg);
 else
 	fail([
-		'Usage: node scripts/release.ts release <1.2.3> | ship [gh workflow run options] | version <1.2.3> | tag | check <v1.2.3> | orca-check | pack | notes <v1.2.3>'
+		'Usage: node scripts/release.ts release <1.2.3> | ship [gh workflow run options] | version <1.2.3> | tag | check <v1.2.3> | orca-check | orca-catalog | pack | notes <v1.2.3>'
 	]);
