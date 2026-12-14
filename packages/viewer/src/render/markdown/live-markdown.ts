@@ -114,7 +114,8 @@ const fieldNames = Facet.define<FieldNames, FieldNames>({
 			calloutTitle: (kind) => kind,
 			codeBlock: 'Code block',
 			table: 'Table',
-			taskList: 'Task list'
+			taskList: 'Task list',
+			column: (n) => `Column ${n}`
 		}
 });
 

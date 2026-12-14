@@ -537,6 +537,23 @@ describe('editing a markdown file’s text', () => {
 				.toBe(true);
 		});
 
+		it('opens a table written there at its first cell, to type on into', async () => {
+			const { host } = editing('# Stock\n', 'stock.md');
+			await expect.poll(() => adds().length).toBe(1);
+			await adds()[0].click();
+			// Two empty rows, as `/table 2x2` writes: no column is filled yet, and none hides for it.
+			await fillField('| Sku | Qty |\n| --- | --- |\n|  |  |\n|  |  |');
+			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			const cell = page.getByRole('textbox', {
+				name: t('table.editCell', { column: 'Sku' })
+			});
+			await expect.element(cell).toHaveFocus();
+			await userEvent.keyboard('A-1{Enter}');
+			await expect
+				.poll(() => host.text)
+				.toBe('# Stock\n\n| Sku | Qty |\n| --- | --- |\n| A-1 |  |\n|  |  |\n');
+		});
+
 		it('writes nothing for a field left empty, and starts an empty file', async () => {
 			const { host, changes } = editing('', 'notes.md');
 			const add = page.getByRole('button', { name: t('value.markdownInsert') });

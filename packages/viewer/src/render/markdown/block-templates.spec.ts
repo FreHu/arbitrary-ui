@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { blockMarkdown, type BlockKeyword } from './block-templates';
 
-/** Gives the block's markdown with the cursor in it, as `|`. */
+/** Gives the block's markdown with the cursor in it, as `|`, or what it selects, as `«…»`. */
 function written(keyword: BlockKeyword, arg?: string) {
-	const w = blockMarkdown(keyword, arg);
-	return w && `${w.text.slice(0, w.cursor)}|${w.text.slice(w.cursor)}`;
+	const w = blockMarkdown(keyword, arg, (n) => `Col ${n}`);
+	if (!w) return undefined;
+	const { text, cursor, selectTo } = w;
+	return selectTo === undefined
+		? `${text.slice(0, cursor)}|${text.slice(cursor)}`
+		: `${text.slice(0, cursor)}«${text.slice(cursor, selectTo)}»${text.slice(selectTo)}`;
 }
 
 describe('a table from /table', () => {
@@ -14,11 +18,13 @@ describe('a table from /table', () => {
 		);
 	});
 
-	it('takes a size as columns × rows, or a number of columns', () => {
+	it('takes a size as columns × rows, or a number of columns, naming them, the first selected to type over', () => {
 		expect(written('table', '3x2')).toBe(
-			'| | |  |  |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |'
+			'| «Col 1» | Col 2 | Col 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |'
 		);
-		expect(written('table', '2 × 1')).toBe('| | |  |\n| --- | --- |\n|  |  |');
+		expect(written('table', '2 × 1')).toBe(
+			'| «Col 1» | Col 2 |\n| --- | --- |\n|  |  |'
+		);
 		expect(written('table', '4')?.split('\n')).toHaveLength(3);
 		expect(written('table')).toBe(written('table', '2x1'));
 	});

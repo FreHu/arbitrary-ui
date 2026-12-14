@@ -148,7 +148,8 @@
 				calloutTitle: (kind) => t('value.markdownCallout', { kind }),
 				codeBlock: t('value.markdownInsertCodeBlock'),
 				table: t('value.markdownInsertTable'),
-				taskList: t('value.markdownInsertTaskList')
+				taskList: t('value.markdownInsertTaskList'),
+				column: (n) => t('value.markdownInsertColumn', { n })
 			},
 			onchange: (to, at) => {
 				text = to;

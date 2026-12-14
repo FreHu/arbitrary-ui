@@ -2616,6 +2616,9 @@ value:
   markdownInsertCodeBlock: 'Code block'
   markdownInsertTable: 'Table'
   markdownInsertTaskList: 'Task list'
+  # Heading written for each column of a table put down by `/table 3x2`, which names none: written
+  # into the file, selected to type over. {n} counts from 1.
+  markdownInsertColumn: 'Column {n}'
   # Button between two parts of a Markdown file's text while Edit values is on (a + under the
   # pointer); in an empty file, its words show beside the +.
   markdownInsert: 'Add text here'

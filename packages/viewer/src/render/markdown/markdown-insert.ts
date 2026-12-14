@@ -16,7 +16,9 @@ import {
 	BLOCKS,
 	blockMarkdown,
 	GITHUB_KINDS,
-	type BlockKeyword
+	type BlockKeyword,
+	type ColumnName,
+	type Written
 } from './block-templates';
 
 /** Holds the words the lists show: a callout's kind as the page titles it, and each block's name. */
@@ -25,24 +27,30 @@ export interface InsertNames {
 	codeBlock: string;
 	table: string;
 	taskList: string;
+	/** Names a new table's `n`th column where none was typed: `Column 1`. */
+	column: ColumnName;
 }
 
 /**
- * Writes `text` over what was typed from `from` (the trigger included), the cursor `cursor`
- * characters into it.
+ * Writes `text` over what was typed from `from` (the trigger included, `back` characters before
+ * it), the cursor `cursor` characters into it, or selecting from there to `selectTo`.
  */
 const writes =
-	(text: string, cursor: number, back = 0): Completion['apply'] =>
+	({ text, cursor, selectTo }: Written, back = 0): Completion['apply'] =>
 	(view: EditorView, _c: Completion, from: number, to: number) => {
+		const at = from - back;
 		view.dispatch({
-			changes: { from: from - back, to, insert: text },
-			selection: { anchor: from - back + cursor },
+			changes: { from: at, to, insert: text },
+			selection: { anchor: at + cursor, head: at + (selectTo ?? cursor) },
 			userEvent: 'input.complete'
 		});
 	};
 
 /** Writes a callout of `kind`, without its first `> ` where `quoted` (one is typed), the cursor on its first line of text. */
-const callout = (kind: (typeof GITHUB_KINDS)[number], quoted: boolean) => {
+const callout = (
+	kind: (typeof GITHUB_KINDS)[number],
+	quoted: boolean
+): Written => {
 	const { text } = blockMarkdown(kind)!;
 	const written = quoted ? text.slice(2) : text;
 	return { text: written, cursor: written.length };
@@ -60,14 +68,11 @@ function calloutKinds(names: InsertNames) {
 		const quoted = !!m[1];
 		return {
 			from: line.from + (m[1]?.length ?? 0),
-			options: GITHUB_KINDS.map((kind) => {
-				const { text, cursor } = callout(kind, quoted);
-				return {
-					label: `[!${kind.toUpperCase()}]`,
-					displayLabel: names.calloutTitle(kind),
-					apply: writes(text, cursor)
-				};
-			}),
+			options: GITHUB_KINDS.map((kind) => ({
+				label: `[!${kind.toUpperCase()}]`,
+				displayLabel: names.calloutTitle(kind),
+				apply: writes(callout(kind, quoted))
+			})),
 			validFor: /^\[!\w*$/
 		};
 	};
@@ -99,14 +104,14 @@ function blocks(names: InsertNames) {
 			const label = named(keyword);
 			if (!keyword.startsWith(typed) && !label.toLowerCase().startsWith(typed))
 				return [];
-			const block = blockMarkdown(keyword, m[2]);
+			const block = blockMarkdown(keyword, m[2], names.column);
 			if (!block) return [];
 			return [
 				{
 					label,
 					// What it writes first, the argument in it: `| id | name |`, ```` ```sql ````.
 					detail: block.text.split('\n', 1)[0].trimEnd(),
-					apply: writes(block.text, block.cursor, 1),
+					apply: writes(block, 1),
 					// In the order listed, not by name.
 					boost: BLOCKS.length - i
 				}

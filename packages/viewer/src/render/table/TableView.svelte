@@ -995,6 +995,21 @@
 		};
 	}
 
+	// A table just written in a markdown field (ValueEditing.landing) takes the keyboard where the
+	// field had it: its first cell opens, once.
+	$effect(() => {
+		const landing = s.edit?.landing;
+		const row = navRows[0];
+		const column = cm.columns[0];
+		if (!landing || !row || column === undefined) return;
+		if (landing.length !== path.length || landing.some((k, i) => k !== path[i]))
+			return;
+		untrack(() => {
+			s.edit?.landed();
+			editCell(row, column);
+		});
+	});
+
 	/**
 	 * Opens a data cell as a field holding its value as written in the text, while editing is on. Says
 	 * whether it did: not for a value the text doesn't write by itself, nor in a pivot or a table split

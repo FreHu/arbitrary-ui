@@ -18,7 +18,11 @@ import {
 } from '@arbitrary-ui/core/infer/edit-table';
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
-import { fenceOpening } from '@arbitrary-ui/core/infer/markdown';
+import {
+	fenceOpening,
+	markdownLayout
+} from '@arbitrary-ui/core/infer/markdown';
+import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import {
 	editFrontMatter,
 	editProse,
@@ -96,6 +100,23 @@ function proseAt(d: EditedDocument, part: Path): ProsePlace | undefined {
 		&& (item === undefined || typeof item === 'number')
 		? { block, part: at, item }
 		: undefined;
+}
+
+/** Matches a GFM table's second line, the rule under its headings: `| --- | :---: |`. */
+const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+
+/** Finds the table the text written at `r` in markdown `text` starts, as its path (`['blocks', 3, 'rows']`). */
+function tableWritten(text: string, r: TextRange): Path | undefined {
+	const i = markdownLayout(text).blocks.findIndex(
+		({ range, parts }) =>
+			!parts
+			&& range.start >= r.start
+			&& range.start < r.end
+			&& TABLE_RULE.test(
+				text.slice(range.start, range.end).split('\n')[1] ?? ''
+			)
+	);
+	return i < 0 ? undefined : ['blocks', i, 'rows'];
 }
 
 /**
@@ -201,7 +222,8 @@ export class ValueEdits implements ValueEditing {
 						return at ? editProse(d.text, at, to) : { refused: 'place' };
 					},
 					this.#blockRenamed(part, to),
-					PROSE_REFUSED
+					PROSE_REFUSED,
+					true
 				);
 
 	insertProse = (after: Path, to: string) =>
@@ -211,7 +233,8 @@ export class ValueEdits implements ValueEditing {
 				return at ? insertProseAt(d.text, at, to) : { refused: 'place' };
 			},
 			undefined,
-			PROSE_REFUSED
+			PROSE_REFUSED,
+			true
 		);
 
 	/**
@@ -253,7 +276,9 @@ export class ValueEdits implements ValueEditing {
 	async #make(
 		work: (d: EditedDocument) => TextEdit,
 		rename?: Renamed,
-		refused: Record<EditRefusal, PlainKey> = REFUSED
+		refused: Record<EditRefusal, PlainKey> = REFUSED,
+		/** Has a table the change writes take the keyboard once it shows (`landing`). */
+		land = false
 	): Promise<string | undefined> {
 		const d = this.#doc();
 		if (!d.write) return t(REFUSED.place);
@@ -272,8 +297,18 @@ export class ValueEdits implements ValueEditing {
 		this.#done.push({ change, ...(rename && { rename }) });
 		this.#undone = [];
 		if (rename) d.renamed?.(rename);
+		if (land) this.landing = tableWritten(edit.text, edit.range);
 		return undefined;
 	}
+
+	/**
+	 * Holds the table a change to the text just wrote (`['blocks', 3, 'rows']`): its first cell opens
+	 * once it shows, as the field it was typed in had the keyboard. Cleared by `landed`.
+	 */
+	landing = $state.raw<Path>();
+	landed = () => {
+		this.landing = undefined;
+	};
 
 	/**
 	 * Takes the last change back (`from` the changes made), or makes the last one taken back again.

@@ -15,11 +15,16 @@ export const GITHUB_KINDS = [
 export const BLOCKS = [...GITHUB_KINDS, 'code', 'table', 'task'] as const;
 export type BlockKeyword = (typeof BLOCKS)[number];
 
-/** Holds a block's markdown and where in it the cursor goes. */
+/** Holds a block's markdown and where in it the cursor goes, or what it selects, to type over. */
 export interface Written {
 	text: string;
 	cursor: number;
+	/** Holds where the selection ends, from `cursor`: a word written to be replaced. */
+	selectTo?: number;
 }
+
+/** Names a table's `n`th column (from 1) where what was typed names none: `Column 1`, in the reader's words. */
+export type ColumnName = (n: number) => string;
 
 /** Caps a table's size: what is typed by mistake (`/table 300`) mustn't fill the field. */
 const MAX_COLUMNS = 20;
@@ -30,27 +35,28 @@ const cell = (text: string) => text.replaceAll('|', '\\|');
 
 /**
  * Writes a table from what follows `/table`: column names split by commas, a size as columns ×
- * rows (`3x2`), a number of columns, or nothing for two. The cursor goes in the first cell to fill:
- * the first row's where the columns are named, else the first heading's.
+ * rows (`3x2`), a number of columns, or nothing for two. Columns no name was given for are named
+ * by `column` (a table's view needs its headings), the first name selected to type over; named,
+ * the cursor goes in the first row's first cell.
  */
-function table(arg: string): Written | undefined {
+function table(arg: string, column: ColumnName): Written | undefined {
 	const size = /^(\d+)(?:\s*[x×*]\s*(\d+))?$/i.exec(arg);
-	const names = size || !arg ? undefined : arg.split(',').map((n) => n.trim());
-	if (names?.some((n) => !n)) return undefined;
+	const given = size || !arg ? undefined : arg.split(',').map((n) => n.trim());
+	if (given?.some((n) => !n)) return undefined;
 	const columns = Math.min(
-		names?.length ?? (size ? Number(size[1]) : 2),
+		given?.length ?? (size ? Number(size[1]) : 2),
 		MAX_COLUMNS
 	);
 	const rows = Math.min(size?.[2] ? Number(size[2]) : 1, MAX_ROWS);
 	if (columns < 1 || rows < 1) return undefined;
+	const names =
+		given ?? Array.from({ length: columns }, (_, i) => column(i + 1));
 	const empty = `|${'  |'.repeat(columns)}`;
-	const head = names ? `| ${names.map(cell).join(' | ')} |` : empty;
+	const head = `| ${names.map(cell).join(' | ')} |`;
 	const rule = `|${' --- |'.repeat(columns)}`;
 	const text = [head, rule, ...Array<string>(rows).fill(empty)].join('\n');
-	return {
-		text,
-		cursor: names ? head.length + rule.length + 4 : 2
-	};
+	if (given) return { text, cursor: head.length + rule.length + 4 };
+	return { text, cursor: 2, selectTo: 2 + cell(names[0]).length };
 }
 
 /**
@@ -59,10 +65,11 @@ function table(arg: string): Written | undefined {
  */
 export function blockMarkdown(
 	keyword: BlockKeyword,
-	arg = ''
+	arg = '',
+	column: ColumnName = (n) => `Column ${n}`
 ): Written | undefined {
 	const given = arg.trim();
-	if (keyword === 'table') return table(given);
+	if (keyword === 'table') return table(given, column);
 	if (keyword === 'code') {
 		// The language only: a fence's first word.
 		const lang = given.split(/\s/, 1)[0];

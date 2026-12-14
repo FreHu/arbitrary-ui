@@ -237,8 +237,9 @@ Where the host can write the document's text, a table's cells and a markdown fil
     - **Enter** starts a new line. In a list or a quote, it starts the next item (a task unticked) or quoted line. On an item left empty, it ends the list.
     - **A code block's backticks** are out of sight: its language is a field over it, typed or picked from the ones the page colors.
     - **A callout** (`> [!WARNING]`) reads as its box. Its kind is a list over its title: GitHub's five kinds, plus a type written otherwise, which stays as written.
-    - **`/` at the start of a line** lists blocks to put down: a callout, a code block, a table, a task list. What follows the block's name makes it: `/table id,name,total` names a table's columns, `/table 3x2` gives it 3 columns and 2 rows, `/code sql` a code block's language, `/warning Zone C is full` a callout's first line. The names work in English in every language.
+    - **`/` at the start of a line** lists blocks to put down: a callout, a code block, a table, a task list. What follows the block's name makes it: `/table id,name,total` names a table's columns, `/table 3x2` gives it 3 columns (named Column 1 to 3, the first selected to type over) and 2 rows, `/code sql` a code block's language, `/warning Zone C is full` a callout's first line. The names work in English in every language.
     - **`[!` at the start of a line** lists the callout kinds.
+  - **A table written in the field** shows as a table once the field closes, its first cell open to type into.
   - **What you typed stays when the file changes elsewhere**, as when an agent or another editor writes it. If the part you edit changed too, the field says so: writing puts your text in place of it, and Esc keeps the file's.
   - **It may become something else**: a heading another level, a paragraph a list, two paragraphs where a blank line splits it, nothing where you cleared it.
   - **A change that would make the rest of the file read differently is refused**, and the field says why. That is a code fence left open, which would swallow what follows, or a line of `---` that would turn the paragraph above into a heading.

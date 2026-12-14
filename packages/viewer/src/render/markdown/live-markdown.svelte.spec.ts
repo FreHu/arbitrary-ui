@@ -24,7 +24,8 @@ function open(text: string, onclose = () => {}) {
 			calloutTitle: (kind) => kind.charAt(0).toUpperCase() + kind.slice(1),
 			codeBlock: 'Code block',
 			table: 'Table',
-			taskList: 'Task list'
+			taskList: 'Task list',
+			column: (n) => `Column ${n}`
 		},
 		onchange: () => {},
 		onsave: () => {},
@@ -288,6 +289,9 @@ describe('Ctrl+B and Ctrl+I', () => {
 			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
 			await pick('/table 3x2', ['Table']);
 			expect(view.state.doc.toString().split('\n')).toHaveLength(4);
+			// Its columns are named, the first selected: typing names it.
+			await userEvent.keyboard('Sku');
+			expect(view.state.doc.line(1).text).toBe('| Sku | Column 2 | Column 3 |');
 
 			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
 			await pick('/co sql', ['Code block']);

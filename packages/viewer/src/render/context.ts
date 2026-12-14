@@ -100,6 +100,12 @@ export interface ValueEditing {
 	 * (`[]`). Resolves as `write` does.
 	 */
 	insertProse(after: Path, to: string): Promise<string | undefined>;
+	/**
+	 * Holds the table writing markdown just put down (`['blocks', 3, 'rows']`): its first cell opens
+	 * once it shows, then `landed` clears it.
+	 */
+	readonly landing: Path | undefined;
+	landed(): void;
 	/** Ticks the `n`th task's box in that element, or clears it; resolves as `write` does. */
 	toggleTask(part: Path, n: number): Promise<string | undefined>;
 }
