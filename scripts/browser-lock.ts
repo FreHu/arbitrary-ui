@@ -11,7 +11,7 @@
  * it waits that long, saying each minute who still holds it. A lock whose holder has died is taken
  * over. The command's own exit code is passed on.
  */
-import { spawn } from 'node:child_process';
+import spawn from 'cross-spawn';
 import { existsSync } from 'node:fs';
 import { describe, lockDir, release, take } from './lib/browser-lock.ts';
 
@@ -64,10 +64,10 @@ while (!take(dir, holder)) {
 	await new Promise((r) => setTimeout(r, 2000));
 }
 
-const child = spawn(command.join(' '), {
-	stdio: 'inherit',
-	shell: true
-});
+// Each argument reaches the command as given, spaces and quotes in it too (`-t "a name"`): no shell
+// joins and splits them again. cross-spawn finds `npx` and `npm` on Windows as a shell would.
+const [program, ...programArgs] = command;
+const child = spawn(program, programArgs, { stdio: 'inherit' });
 const stop = (signal: NodeJS.Signals) => {
 	child.kill(signal);
 };
