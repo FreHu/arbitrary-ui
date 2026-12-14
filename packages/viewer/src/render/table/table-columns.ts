@@ -315,11 +315,12 @@ const RARE_SHARE = 0.05;
 export function rareColumns(rows: Row[], columns: ColumnKey[]): ColumnKey[] {
 	if (rows.length < 2) return [];
 	const limit = rows.length < RARE_MIN_ROWS ? 1 : rows.length * RARE_SHARE;
-	return columns.filter(
-		(c) =>
-			isComparedColumn(c)
-			&& rows.filter((r) => !isEmpty(r.cells[c])).length < limit
+	const compared = columns.filter(isComparedColumn);
+	const rare = compared.filter(
+		(c) => rows.filter((r) => !isEmpty(r.cells[c])).length < limit
 	);
+	// Rare beside the others only: where every column would go (a table not filled in yet), none does.
+	return rare.length === compared.length ? [] : rare;
 }
 
 /**

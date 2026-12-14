@@ -29,6 +29,13 @@ describe('rare columns', () => {
 		expect(rareColumns(rows, columns)).toEqual(['cpu']);
 		expect(rareColumns(rows.slice(0, 20), columns)).toEqual([]);
 	});
+	it('none is rare where every column would be: a table not filled in yet shows its columns', () => {
+		const rows = rowsOf([
+			{ sku: '', qty: '' },
+			{ sku: '', qty: '' }
+		]);
+		expect(rareColumns(rows, cols('sku', 'qty'))).toEqual([]);
+	});
 	it('a column no row fills starts hidden in any table of two rows or more', () => {
 		const rows = rowsOf([
 			{ name: 'a.png', camera: '' },
