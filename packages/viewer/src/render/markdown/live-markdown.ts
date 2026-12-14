@@ -38,11 +38,8 @@ import {
 } from '@arbitrary-ui/core/infer/values/syntax';
 import { TWINKLE_LANGUAGES } from '@arbitrary-ui/core/infer/values/twinkle-languages';
 import { calloutKind } from '@arbitrary-ui/core/infer/markdown/callouts';
-import {
-	GITHUB_KINDS,
-	markdownInsert,
-	type InsertNames
-} from './markdown-insert';
+import { GITHUB_KINDS } from './block-templates';
+import { markdownInsert, type InsertNames } from './markdown-insert';
 import { mount, unmount } from 'svelte';
 import { inBackground } from '../in-background';
 import CodeLanguagePicker from './CodeLanguage.svelte';

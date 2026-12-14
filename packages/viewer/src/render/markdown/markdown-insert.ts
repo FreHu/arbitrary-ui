@@ -1,7 +1,8 @@
 // Offers markdown's blocks as they are written, in the field a markdown block opens in
 // (live-markdown.ts): `[!` at a line's start lists GitHub's callout kinds, `/` at a line's start
-// lists blocks to put down (a callout, a code block, a table, a task list). A pick writes the
-// block's markdown, the cursor where its text goes: what is saved is still what is in the field.
+// lists blocks to put down (a callout, a code block, a table, a task list), made from what follows
+// the keyword (`/table id,name`, block-templates.ts). A pick writes the block's markdown, the
+// cursor where its text goes: what is saved is still what is in the field.
 import {
 	autocompletion,
 	type Completion,
@@ -11,15 +12,12 @@ import {
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { CalloutKind } from '@arbitrary-ui/core/infer/markdown/callouts';
-
-/** Lists the callout kinds GitHub draws (its alerts), in the order it lists them. */
-export const GITHUB_KINDS = [
-	'note',
-	'tip',
-	'important',
-	'warning',
-	'caution'
-] as const;
+import {
+	BLOCKS,
+	blockMarkdown,
+	GITHUB_KINDS,
+	type BlockKeyword
+} from './block-templates';
 
 /** Holds the words the lists show: a callout's kind as the page titles it, and each block's name. */
 export interface InsertNames {
@@ -43,10 +41,11 @@ const writes =
 		});
 	};
 
-/** Writes a callout of `kind` (`> ` before it where `quoted` is false), the cursor on its first line of text. */
-const callout = (kind: string, quoted: boolean) => {
-	const text = `${quoted ? '' : '> '}[!${kind.toUpperCase()}]\n> `;
-	return { text, cursor: text.length };
+/** Writes a callout of `kind`, without its first `> ` where `quoted` (one is typed), the cursor on its first line of text. */
+const callout = (kind: (typeof GITHUB_KINDS)[number], quoted: boolean) => {
+	const { text } = blockMarkdown(kind)!;
+	const written = quoted ? text.slice(2) : text;
+	return { text: written, cursor: written.length };
 };
 
 /** Matches `[!` at a line's start, in a quote or not, and the kind typed after it. */
@@ -74,42 +73,47 @@ function calloutKinds(names: InsertNames) {
 	};
 }
 
-/** Lists blocks to put down after `/` at a line's start: the slash goes, the block's markdown takes its place. */
+/** Matches `/` at a line's start, the keyword typed after it, and what follows the keyword. */
+const SLASH = /^\/(\p{L}*)(?:[ \t]+(.*))?$/u;
+
+/**
+ * Lists blocks to put down after `/` at a line's start, those whose keyword or name starts with
+ * what is typed: the slash goes, the block's markdown takes its place. What follows the keyword
+ * makes the block (block-templates.ts): `/table id,name`, `/code sql`.
+ */
 function blocks(names: InsertNames) {
-	const table = '|  |  |\n| --- | --- |\n|  |  |';
-	const listed: Completion[] = [
-		...GITHUB_KINDS.map((kind) => {
-			const { text, cursor } = callout(kind, false);
-			return {
-				label: names.calloutTitle(kind),
-				detail: `> [!${kind.toUpperCase()}]`,
-				apply: writes(text, cursor, 1)
-			};
-		}),
-		{
-			label: names.codeBlock,
-			detail: '```',
-			// The cursor on the code's line: the fence's language is a field over it (CodeLanguage).
-			apply: writes('```\n\n```', 4, 1)
-		},
-		{
-			label: names.table,
-			detail: '| --- |',
-			apply: writes(table, 2, 1)
-		},
-		{
-			label: names.taskList,
-			detail: '- [ ]',
-			apply: writes('- [ ] ', 6, 1)
-		}
-	];
-	// In the order listed, not by name: CodeMirror sorts what scores the same by its label.
-	const options = listed.map((o, i) => ({ ...o, boost: listed.length - i }));
+	const own: Partial<Record<BlockKeyword, string>> = {
+		code: names.codeBlock,
+		table: names.table,
+		task: names.taskList
+	};
+	const named = (keyword: BlockKeyword) =>
+		own[keyword]
+		?? names.calloutTitle(keyword as (typeof GITHUB_KINDS)[number]);
 	return (ctx: CompletionContext): CompletionResult | null => {
 		const line = ctx.state.doc.lineAt(ctx.pos);
-		const m = /^\/(\w*)$/.exec(ctx.state.sliceDoc(line.from, ctx.pos));
+		const m = SLASH.exec(ctx.state.sliceDoc(line.from, ctx.pos));
 		if (!m) return null;
-		return { from: line.from + 1, options, validFor: /^\w*$/ };
+		const typed = m[1].toLowerCase();
+		const options = BLOCKS.flatMap((keyword, i): Completion[] => {
+			const label = named(keyword);
+			if (!keyword.startsWith(typed) && !label.toLowerCase().startsWith(typed))
+				return [];
+			const block = blockMarkdown(keyword, m[2]);
+			if (!block) return [];
+			return [
+				{
+					label,
+					// What it writes first, the argument in it: `| id | name |`, ```` ```sql ````.
+					detail: block.text.split('\n', 1)[0].trimEnd(),
+					apply: writes(block.text, block.cursor, 1),
+					// In the order listed, not by name.
+					boost: BLOCKS.length - i
+				}
+			];
+		});
+		// Filtered here: CodeMirror's filter stops at the space before an argument, and knows no keyword.
+		return { from: line.from + 1, options, filter: false };
 	};
 }
 

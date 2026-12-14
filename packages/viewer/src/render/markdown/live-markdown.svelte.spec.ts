@@ -278,6 +278,28 @@ describe('Ctrl+B and Ctrl+I', () => {
 			expect(after(view)).toBe('- [ ] |');
 		});
 
+		it('makes the block from what follows its keyword: a table’s columns or size, a fence’s language', async () => {
+			const view = await typing();
+			await pick('/table id,name,whatever', ['Table']);
+			expect(after(view)).toBe(
+				'| id | name | whatever |\n| --- | --- | --- |\n| | |  |  |'
+			);
+
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
+			await pick('/table 3x2', ['Table']);
+			expect(view.state.doc.toString().split('\n')).toHaveLength(4);
+
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
+			await pick('/co sql', ['Code block']);
+			expect(after(view)).toBe('```sql\n|\n```');
+
+			// A keyword nothing starts with lists nothing: the line stays as typed.
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
+			await userEvent.keyboard('/usr/bin');
+			await new Promise((r) => setTimeout(r, 300));
+			expect(options()).toEqual([]);
+		});
+
 		it('Esc closes the list, not the field; a slash inside a line lists nothing', async () => {
 			let closed = 0;
 			const view = await typing(() => closed++);
