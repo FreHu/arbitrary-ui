@@ -27,6 +27,8 @@ export interface InsertNames {
 	codeBlock: string;
 	table: string;
 	taskList: string;
+	/** Names the link that shows a file in its place (`/embed`). */
+	embed: string;
 	/** Names a new table's `n`th column where none was typed: `Column 1`. */
 	column: ColumnName;
 }
@@ -90,7 +92,8 @@ function blocks(names: InsertNames) {
 	const own: Partial<Record<BlockKeyword, string>> = {
 		code: names.codeBlock,
 		table: names.table,
-		task: names.taskList
+		task: names.taskList,
+		embed: names.embed
 	};
 	const named = (keyword: BlockKeyword) =>
 		own[keyword]

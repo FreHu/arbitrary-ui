@@ -149,6 +149,7 @@
 				codeBlock: t('value.markdownInsertCodeBlock'),
 				table: t('value.markdownInsertTable'),
 				taskList: t('value.markdownInsertTaskList'),
+				embed: t('value.markdownInsertEmbed'),
 				column: (n) => t('value.markdownInsertColumn', { n })
 			},
 			onchange: (to, at) => {

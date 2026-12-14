@@ -1,6 +1,8 @@
 // Writes the markdown of a block the `/` list puts down (markdown-insert.ts), from what was typed
 // after its keyword: `/table id,name` names a table's columns, `/table 3x2` sizes it, `/code sql`
-// gives a fence its language, `/warning Zone C is full` and `/task Call` give the first line.
+// gives a fence its language, `/warning Zone C is full` and `/task Call` give the first line,
+// `/embed data/timings.csv` shows that file in place.
+import { fileStem } from '@arbitrary-ui/core/input/file-name';
 
 /** Lists the callout kinds GitHub draws (its alerts), in the order it lists them. */
 export const GITHUB_KINDS = [
@@ -12,7 +14,13 @@ export const GITHUB_KINDS = [
 ] as const;
 
 /** Lists each block's keyword, typed after `/` in any language: GitHub's callouts, then the rest. */
-export const BLOCKS = [...GITHUB_KINDS, 'code', 'table', 'task'] as const;
+export const BLOCKS = [
+	...GITHUB_KINDS,
+	'code',
+	'table',
+	'task',
+	'embed'
+] as const;
 export type BlockKeyword = (typeof BLOCKS)[number];
 
 /** Holds a block's markdown and where in it the cursor goes, or what it selects, to type over. */
@@ -60,6 +68,20 @@ function table(arg: string, column: ColumnName): Written | undefined {
 }
 
 /**
+ * Writes a link that shows the file `path` names in its place (core's markdown-embeds.ts: titled
+ * `embed`, alone in its paragraph), its text the file's name without its extension. A path with a
+ * space goes in `<…>`, as a link's address can't hold one bare. Without a path, the cursor goes
+ * where one is typed.
+ */
+function embed(path: string): Written {
+	if (!path) return { text: '[]( "embed")', cursor: 3 };
+	const name = fileStem(path.slice(path.lastIndexOf('/') + 1));
+	const address = /\s/.test(path) ? `<${path}>` : path;
+	const text = `[${name.replace(/[[\]]/g, '\\$&')}](${address} "embed")`;
+	return { text, cursor: text.length };
+}
+
+/**
  * Writes the block `keyword` names, `arg` what was typed after it; undefined where `arg` can't
  * make one (a table's column left without a name).
  */
@@ -70,6 +92,7 @@ export function blockMarkdown(
 ): Written | undefined {
 	const given = arg.trim();
 	if (keyword === 'table') return table(given, column);
+	if (keyword === 'embed') return embed(given);
 	if (keyword === 'code') {
 		// The language only: a fence's first word.
 		const lang = given.split(/\s/, 1)[0];

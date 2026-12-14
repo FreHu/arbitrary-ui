@@ -2616,6 +2616,9 @@ value:
   markdownInsertCodeBlock: 'Code block'
   markdownInsertTable: 'Table'
   markdownInsertTaskList: 'Task list'
+  # The same for a link that shows a data file beside the Markdown file in its place
+  # (`[Timings](timings.csv "embed")`); `/embed timings.csv` names the file.
+  markdownInsertEmbed: 'File shown in place'
   # Heading written for each column of a table put down by `/table 3x2`, which names none: written
   # into the file, selected to type over. {n} counts from 1.
   markdownInsertColumn: 'Column {n}'

@@ -115,6 +115,7 @@ const fieldNames = Facet.define<FieldNames, FieldNames>({
 			codeBlock: 'Code block',
 			table: 'Table',
 			taskList: 'Task list',
+			embed: 'File shown in place',
 			column: (n) => `Column ${n}`
 		}
 });

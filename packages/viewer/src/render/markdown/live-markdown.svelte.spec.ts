@@ -25,6 +25,7 @@ function open(text: string, onclose = () => {}) {
 			codeBlock: 'Code block',
 			table: 'Table',
 			taskList: 'Task list',
+			embed: 'File shown in place',
 			column: (n) => `Column ${n}`
 		},
 		onchange: () => {},
@@ -269,7 +270,8 @@ describe('Ctrl+B and Ctrl+I', () => {
 					'Caution',
 					'Code block',
 					'Table',
-					'Task list'
+					'Task list',
+					'File shown in place'
 				]);
 			await pick('code');
 			expect(after(view)).toBe('```\n|\n```');
@@ -323,7 +325,7 @@ describe('Ctrl+B and Ctrl+I', () => {
 			let closed = 0;
 			const view = await typing(() => closed++);
 			await userEvent.keyboard('/');
-			await expect.poll(options).toHaveLength(8);
+			await expect.poll(options).toHaveLength(9);
 			await userEvent.keyboard('{Escape}');
 			await expect.poll(options).toEqual([]);
 			expect(closed).toBe(0);

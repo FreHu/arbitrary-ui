@@ -39,6 +39,18 @@ describe('a table from /table', () => {
 	});
 });
 
+describe('a file shown in place from /embed', () => {
+	it('links the file titled embed, named by its name without its extension', () => {
+		expect(written('embed', 'data/timings.csv')).toBe(
+			'[timings](data/timings.csv "embed")|'
+		);
+		expect(written('embed', 'Q1 sales.json')).toBe(
+			'[Q1 sales](<Q1 sales.json> "embed")|'
+		);
+		expect(written('embed')).toBe('[](| "embed")');
+	});
+});
+
 describe('the other blocks', () => {
 	it('give a code block its language, the cursor on its first line', () => {
 		expect(written('code', 'sql')).toBe('```sql\n|\n```');

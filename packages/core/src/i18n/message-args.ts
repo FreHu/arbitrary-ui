@@ -1273,6 +1273,7 @@ export interface MessageArgs {
 	'value.markdownInsert': never;
 	'value.markdownInsertCodeBlock': never;
 	'value.markdownInsertColumn': { n: string | number };
+	'value.markdownInsertEmbed': never;
 	'value.markdownInsertHint': never;
 	'value.markdownInsertPlaceholder': never;
 	'value.markdownInsertTable': never;
