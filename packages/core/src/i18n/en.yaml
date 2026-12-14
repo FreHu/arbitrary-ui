@@ -2621,6 +2621,9 @@ value:
   markdownInsert: 'Add text here'
   # Tooltip on that button.
   markdownInsertHint: 'Write a paragraph, a list or a heading here, or type / for a table, a callout or a code block.'
+  # Shown in place of an empty Markdown file while Edit values is off: the pencil button on the
+  # preview's top line, also the E key, turns it on.
+  markdownEmpty: 'This file is empty. Turn on Edit values (E) to write in it.'
   # Placeholder of the empty field it opens.
   markdownInsertPlaceholder: 'Type, or / for a block'
   # Placeholder and screen-reader name of the field over a block of data in Markdown text

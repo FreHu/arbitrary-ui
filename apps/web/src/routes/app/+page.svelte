@@ -56,6 +56,7 @@
 	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
 	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
 	import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
+	import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
@@ -360,11 +361,15 @@
 	const madeFromFiles = $derived(
 		shown.aboutOpened !== undefined && shown.text === shown.aboutOpened
 	);
-	/** Says a file is open and empty: there is nothing to show but its text, and nothing to do but write it. */
+	/**
+	 * Says a file is open and empty: there is nothing to show but its text, and nothing to do but write
+	 * it. Not a markdown file: its preview takes the writing (Edit values, Add text here).
+	 */
 	const emptyFile = $derived(
 		(!!ws.current || shown.opened.length > 0)
 			&& !shown.fromBytes
 			&& !shown.text.trim()
+			&& readerKindOf(shown.dataName ?? '') !== 'markdown'
 	);
 	/**
 	 * Picks the panes as arranged: the reader's; for a document made from files, whose text means

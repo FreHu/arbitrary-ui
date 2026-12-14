@@ -1051,6 +1051,7 @@
 	"value.markdownInsertTaskList": "Task list",
 	"value.markdownInsert": "Add text here",
 	"value.markdownInsertHint": "Write a paragraph, a list or a heading here, or type / for a table, a callout or a code block.",
+	"value.markdownEmpty": "This file is empty. Turn on Edit values (E) to write in it.",
 	"value.markdownInsertPlaceholder": "Type, or / for a block",
 	"value.markdownBlockName": "Name",
 	"value.markdownBlockNameHint": "Options in the aui file reach this block by its name, as $.blocks.name. Renaming it renames them too.",

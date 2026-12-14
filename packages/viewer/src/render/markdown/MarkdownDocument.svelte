@@ -285,8 +285,10 @@
 					shown
 				/>
 			{:else if !embedded}
-				<!-- An empty file, read as a document to write into: said, as an empty text is. -->
-				<p class="empty">{t('app.noDocument')}</p>
+				<!-- An empty file, read as a document to write into: said, and how to start where the host writes. -->
+				<p class="empty">
+					{s.edit ? t('value.markdownEmpty') : t('app.noDocument')}
+				</p>
 			{/if}
 		{:else if inserts && s.edit && doc.blocks.length === 0}
 			<InsertGap

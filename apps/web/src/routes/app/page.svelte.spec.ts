@@ -628,6 +628,13 @@ describe('an empty file', { timeout: 60_000 }, () => {
 		openFiles({ 'b.json': '{"x":2}' });
 		await expect.poll(printedName).toBe('b');
 		await expect.poll(document_).toEqual([t('app.preview')]);
+		// An empty markdown file is written in the preview: it stays, saying how to start.
+		openFiles({ 'notes.md': '' });
+		await expect.poll(printedName).toBe('notes');
+		await expect.poll(document_).toEqual([t('app.preview')]);
+		await expect
+			.element(page.getByText(t('value.markdownEmpty')))
+			.toBeVisible();
 	});
 });
 
