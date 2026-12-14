@@ -2611,6 +2611,11 @@ value:
   # Screen-reader name of the list over a callout (`> [!WARNING]`), in that Markdown field, that
   # changes its kind: Note, Tip, Important, Warning, Caution.
   markdownCalloutKind: 'Callout kind'
+  # Blocks listed when `/` starts a line in that Markdown field, beside the callouts (titled as
+  # markdownCallout): a pick puts the block's Markdown down in place of the slash.
+  markdownInsertCodeBlock: 'Code block'
+  markdownInsertTable: 'Table'
+  markdownInsertTaskList: 'Task list'
   # Said under that field when the text typed would change how the rest of the file reads.
   markdownEditBroke: 'With this text the rest of the file would read differently, as after a code fence left open. Close it, or press Esc.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the

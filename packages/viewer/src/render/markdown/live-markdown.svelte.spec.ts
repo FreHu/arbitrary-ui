@@ -2,12 +2,13 @@
 // around the selection or the word at the cursor, or taken off where they already say so.
 import { undo } from '@codemirror/commands';
 import { EditorSelection } from '@codemirror/state';
+import type { EditorView } from '@codemirror/view';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { emphasize, linkify, liveMarkdown } from './live-markdown';
 
-/** Opens a field on `text`, taken away after the test. */
-function open(text: string) {
+/** Opens a field on `text`, taken away after the test; `onclose` hears Esc. */
+function open(text: string, onclose = () => {}) {
 	const parent = document.createElement('div');
 	document.body.append(parent);
 	const view = liveMarkdown(parent, {
@@ -20,11 +21,14 @@ function open(text: string) {
 			open: 'Not done',
 			language: 'Language',
 			calloutKind: 'Callout kind',
-			calloutTitle: (kind) => kind.charAt(0).toUpperCase() + kind.slice(1)
+			calloutTitle: (kind) => kind.charAt(0).toUpperCase() + kind.slice(1),
+			codeBlock: 'Code block',
+			table: 'Table',
+			taskList: 'Task list'
 		},
 		onchange: () => {},
 		onsave: () => {},
-		onclose: () => {}
+		onclose
 	});
 	onTestFinished(() => {
 		view.destroy();
@@ -212,6 +216,82 @@ describe('Ctrl+B and Ctrl+I', () => {
 		await userEvent.selectOptions(kind, 'caution');
 		// Lower case, as it was written.
 		expect(view.state.doc.toString()).toBe(text.replace('todo', 'caution'));
+	});
+
+	describe('writing a block from a list', () => {
+		/** Opens an empty field with the keyboard in it. */
+		async function typing(onclose = () => {}) {
+			const view = open('', onclose);
+			view.focus();
+			return view;
+		}
+		const options = () =>
+			[...document.querySelectorAll('.cm-tooltip-autocomplete li')].map(
+				(li) => li.querySelector('.cm-completionLabel')?.textContent
+			);
+		/**
+		 * Types `keys`, waits for the list (`listed`, where given), and picks its first with Enter: after
+		 * CodeMirror's 75 ms in which Enter doesn't pick yet, so a hand typing fast doesn't pick by accident.
+		 */
+		async function pick(keys: string, listed?: string[]) {
+			await userEvent.keyboard(keys);
+			if (listed) await expect.poll(options).toEqual(listed);
+			else await expect.poll(options).not.toEqual([]);
+			await new Promise((r) => setTimeout(r, 150));
+			await userEvent.keyboard('{Enter}');
+		}
+		/** Gives the text with the cursor in it, as `|`. */
+		const after = (view: EditorView) => {
+			const at = view.state.selection.main.head;
+			const text = view.state.doc.toString();
+			return `${text.slice(0, at)}|${text.slice(at)}`;
+		};
+
+		it('lists GitHub’s callout kinds after [!, a pick writing the callout with the cursor in it', async () => {
+			const view = await typing();
+			await pick('[[!wa', ['Warning']);
+			expect(after(view)).toBe('> [!WARNING]\n> |');
+			await userEvent.keyboard('Zone C is full.');
+			expect(view.state.doc.toString()).toBe('> [!WARNING]\n> Zone C is full.');
+		});
+
+		it('lists blocks after / at a line’s start, a pick writing the block in place of the slash', async () => {
+			const view = await typing();
+			await userEvent.keyboard('/');
+			await expect
+				.poll(options)
+				.toEqual([
+					'Note',
+					'Tip',
+					'Important',
+					'Warning',
+					'Caution',
+					'Code block',
+					'Table',
+					'Task list'
+				]);
+			await pick('code');
+			expect(after(view)).toBe('```\n|\n```');
+
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
+			await pick('/task');
+			expect(after(view)).toBe('- [ ] |');
+		});
+
+		it('Esc closes the list, not the field; a slash inside a line lists nothing', async () => {
+			let closed = 0;
+			const view = await typing(() => closed++);
+			await userEvent.keyboard('/');
+			await expect.poll(options).toHaveLength(8);
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(options).toEqual([]);
+			expect(closed).toBe(0);
+			expect(view.state.doc.toString()).toBe('/');
+
+			await userEvent.keyboard('{Backspace}and/or');
+			await new Promise((r) => setTimeout(r, 300));
+			expect(options()).toEqual([]);
+		});
 	});
 
 	it('leave code as it is: markup in it is written, not drawn', () => {

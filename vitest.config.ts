@@ -31,7 +31,13 @@ const browser = {
 	// scan misses them, finds them mid-run and reloads every spec's page: on a cold cache (CI) a spec
 	// file then never starts.
 	optimizeDeps: {
-		include: ['@cfworker/json-schema', 'temml', 'papaparse/papaparse.js']
+		include: [
+			'@cfworker/json-schema',
+			'temml',
+			'papaparse/papaparse.js',
+			// The markdown field's lists, loaded with the field (live-markdown.ts) on first open.
+			'@codemirror/autocomplete'
+		]
 	},
 	// SvelteKit's modules, for the app page's spec: stand-ins that use the browser's history.
 	resolve: {

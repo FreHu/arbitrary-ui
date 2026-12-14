@@ -141,7 +141,10 @@
 				open: t('value.markdownTaskOpen'),
 				language: t('value.markdownCodeLanguage'),
 				calloutKind: t('value.markdownCalloutKind'),
-				calloutTitle: (kind) => t('value.markdownCallout', { kind })
+				calloutTitle: (kind) => t('value.markdownCallout', { kind }),
+				codeBlock: t('value.markdownInsertCodeBlock'),
+				table: t('value.markdownInsertTable'),
+				taskList: t('value.markdownInsertTaskList')
 			},
 			onchange: (to, at) => {
 				text = to;

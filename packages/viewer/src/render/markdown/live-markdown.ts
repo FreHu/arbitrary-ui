@@ -37,10 +37,12 @@ import {
 	syntaxTokens
 } from '@arbitrary-ui/core/infer/values/syntax';
 import { TWINKLE_LANGUAGES } from '@arbitrary-ui/core/infer/values/twinkle-languages';
+import { calloutKind } from '@arbitrary-ui/core/infer/markdown/callouts';
 import {
-	calloutKind,
-	type CalloutKind as CalloutKindName
-} from '@arbitrary-ui/core/infer/markdown/callouts';
+	GITHUB_KINDS,
+	markdownInsert,
+	type InsertNames
+} from './markdown-insert';
 import { mount, unmount } from 'svelte';
 import { inBackground } from '../in-background';
 import CodeLanguagePicker from './CodeLanguage.svelte';
@@ -112,15 +114,15 @@ const fieldNames = Facet.define<FieldNames, FieldNames>({
 			open: 'Not done',
 			language: 'Language',
 			calloutKind: 'Callout',
-			calloutTitle: (kind) => kind
+			calloutTitle: (kind) => kind,
+			codeBlock: 'Code block',
+			table: 'Table',
+			taskList: 'Task list'
 		}
 });
 
 /** Matches a callout's opening on a quote's first line: its `>`, its `[!type]` and its fold marker. */
 const CALLOUT_LINE = /^>[ \t]?(\[!([a-z][\w-]*)\]([+-]?))/i;
-
-/** Lists the kinds GitHub draws (its alerts), offered for a callout's kind. */
-const GITHUB_KINDS = ['note', 'tip', 'important', 'warning', 'caution'];
 
 /** Writes `kind` in the letter case `like` is written in: `WARNING`, `warning` or `Warning`. */
 function inCaseOf(like: string, kind: string) {
@@ -154,8 +156,8 @@ class CalloutKind extends WidgetType {
 		const pick = document.createElement('select');
 		pick.setAttribute('aria-label', this.names.calloutKind);
 		const lower = this.type.toLowerCase();
-		const kinds = GITHUB_KINDS.includes(lower)
-			? GITHUB_KINDS
+		const kinds: string[] = (GITHUB_KINDS as readonly string[]).includes(lower)
+			? [...GITHUB_KINDS]
 			: [this.type, ...GITHUB_KINDS];
 		for (const kind of kinds) {
 			const known = calloutKind(kind).known;
@@ -245,15 +247,16 @@ const FENCE_LINE = /^(\s*)(`{3,}|~{3,})([^\s`]*)/;
 /** Lists the languages the page colors, offered for a code block's language (any may be typed). */
 const LANGUAGES = [...TWINKLE_LANGUAGES].sort();
 
-/** Holds a field's words: a task's box ticked and not, a code block's language, a callout's kind. */
-export interface FieldNames {
+/**
+ * Holds a field's words: a task's box ticked and not, a code block's language, a callout's kind, and
+ * the blocks the `/` list puts down (InsertNames).
+ */
+export interface FieldNames extends InsertNames {
 	done: string;
 	open: string;
 	language: string;
 	/** Names the list that changes a callout's kind, for a screen reader. */
 	calloutKind: string;
-	/** Words a callout's kind as the page titles it. */
-	calloutTitle: (kind: CalloutKindName) => string;
 }
 
 /**
@@ -611,6 +614,33 @@ const reads = EditorView.theme({
 		font: 'inherit',
 		cursor: 'pointer'
 	},
+	// The `[!` and `/` lists (markdown-insert.ts) in the page's colors, each block's markdown beside its name.
+	'.cm-tooltip.cm-tooltip-autocomplete': {
+		border: '1px solid var(--color-line)',
+		borderRadius: 'var(--radius-md)',
+		background: 'var(--color-canvas)',
+		color: 'var(--color-ink)',
+		boxShadow: 'var(--shadow-md)',
+		overflow: 'hidden'
+	},
+	// As specific as CodeMirror's own rule, which sets a monospace font.
+	'.cm-tooltip.cm-tooltip-autocomplete > ul': {
+		fontFamily: 'var(--font-sans)',
+		maxHeight: '20em'
+	},
+	'.cm-tooltip-autocomplete > ul > li': { padding: '0.2em 0.6em' },
+	'.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+		background: 'var(--color-accent)',
+		color: 'var(--color-on-accent)'
+	},
+	'.cm-completionDetail': {
+		marginInlineStart: '1em',
+		fontFamily: 'var(--font-mono)',
+		fontSize: '0.85em',
+		fontStyle: 'normal',
+		opacity: '0.7'
+	},
+	'.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '600' },
 	'.cm-lp-callout-kind select:hover, .cm-lp-callout-kind select:focus-visible':
 		{
 			background: 'color-mix(in oklab, var(--callout) 12%, transparent)',
@@ -779,6 +809,7 @@ export function liveMarkdown(
 		livePreview,
 		reads,
 		fieldNames.of(o.names),
+		markdownInsert(o.names),
 		EditorView.contentAttributes.of({
 			'aria-label': o.label,
 			title: o.hint,
