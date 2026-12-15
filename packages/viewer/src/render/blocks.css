@@ -13,7 +13,8 @@
 	}
 
 	/* A list of options under a field, in the top layer (popover), placed by its component: a
-	   combobox's suggestions. The option the keys are on is marked by aria-selected. */
+	   combobox's suggestions. The option the keys are on is marked by aria-selected. The options may
+	   sit in a list inside it: CodeMirror's (live-markdown.ts) puts its class on the list's box. */
 	.listbox {
 		position: fixed;
 		inset: auto;
@@ -28,7 +29,7 @@
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
 		list-style: none;
-		& > [role='option'] {
+		& [role='option'] {
 			padding: 0.125rem 0.5rem;
 			border-radius: var(--radius-sm);
 			cursor: pointer;

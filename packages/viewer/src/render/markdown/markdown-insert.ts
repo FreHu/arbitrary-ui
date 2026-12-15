@@ -172,5 +172,7 @@ export const markdownInsert = (
 			...(files ? [embedFiles(names, files)] : []),
 			blocks(names)
 		],
-		icons: false
+		icons: false,
+		// Drawn as the page's other suggestion lists (blocks.css); live-markdown.ts' theme lets it.
+		tooltipClass: () => 'listbox'
 	});

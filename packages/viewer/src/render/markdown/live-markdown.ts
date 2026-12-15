@@ -615,35 +615,33 @@ const reads = EditorView.theme({
 		font: 'inherit',
 		cursor: 'pointer'
 	},
-	// The `[!` and `/` lists (markdown-insert.ts) drawn as the page's other suggestion lists (blocks.css'
-	// `.listbox`, which CodeMirror's own list can't take: its class goes on the list's box, not on the
-	// list), each block's markdown at the row's end.
+	// The `[!` and `/` lists (markdown-insert.ts) take the page's suggestion list, blocks.css' `.listbox`,
+	// as their box's class. CodeMirror's own rules sit outside any cascade layer, so they beat it: each
+	// it sets is reverted here to the layers', the `.listbox` rule's.
 	'.cm-tooltip.cm-tooltip-autocomplete': {
-		padding: '0.25rem',
-		border: '1px solid var(--color-line)',
-		borderRadius: 'var(--radius-md)',
-		background: 'var(--color-surface)',
-		color: 'var(--color-ink)',
-		boxShadow: 'var(--shadow-md)'
+		border: 'revert-layer',
+		backgroundColor: 'revert-layer',
+		// The list inside scrolls, not the box.
+		maxHeight: 'none',
+		overflow: 'visible'
 	},
 	// As specific as CodeMirror's own rule, which sets a monospace font.
 	'.cm-tooltip.cm-tooltip-autocomplete > ul': {
 		minWidth: '12rem',
 		maxHeight: '16rem',
-		fontFamily: 'var(--font-sans)',
-		fontSize: 'var(--text-xs)',
-		lineHeight: 'var(--text-xs--line-height)'
+		fontFamily: 'revert-layer'
 	},
+	// Each block's markdown at the row's end.
 	'.cm-tooltip.cm-tooltip-autocomplete > ul > li': {
 		display: 'flex',
 		gap: '1rem',
 		justifyContent: 'space-between',
-		padding: '0.125rem 0.5rem',
-		borderRadius: 'var(--radius-sm)'
+		padding: 'revert-layer',
+		lineHeight: 'revert-layer'
 	},
 	'.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
-		background: 'var(--color-accent-soft)',
-		color: 'var(--color-accent)'
+		background: 'revert-layer',
+		color: 'revert-layer'
 	},
 	'.cm-completionDetail': {
 		fontFamily: 'var(--font-mono)',
