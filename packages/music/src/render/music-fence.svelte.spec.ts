@@ -59,17 +59,18 @@ async function show(markdown: string, webMedia?: WebMedia) {
 const block = (...lines: string[]) =>
 	`# Notes\n\n\`\`\`music\n${lines.join('\n')}\n\`\`\`\n`;
 
+/** Counts how often a song's whole bytes are read. At the top level: Svelte compiles this file, and warns of a class declared inside a function. */
+class Counted extends Blob {
+	reads = 0;
+	override arrayBuffer() {
+		this.reads++;
+		return super.arrayBuffer();
+	}
+}
+
 describe('a music block in markdown', () => {
 	it('draws its waveform again, as the markdown is edited, without reading the song again', async () => {
 		await page.viewport(1200, 900);
-		/** Counts how often a song's whole bytes are read. */
-		class Counted extends Blob {
-			reads = 0;
-			override arrayBuffer() {
-				this.reads++;
-				return super.arrayBuffer();
-			}
-		}
 		const song = new Counted([await tone(1).arrayBuffer()]);
 		const localFile = (path: string) =>
 			Promise.resolve(path === 'night.wav' ? song : undefined);
