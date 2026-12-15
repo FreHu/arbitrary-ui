@@ -12,7 +12,6 @@ import {
 	headingRows,
 	levelAbove,
 	opensWithHeading,
-	textPlaces,
 	placedHeadings,
 	topLevel
 } from './markdown-contents';
@@ -78,25 +77,6 @@ describe('the dashes on an outline’s rail', () => {
 			'Two',
 			'Three'
 		]);
-	});
-
-	it('sit where the text before their heading puts them, a table by its rows', () => {
-		const doc = read(
-			[
-				'# T',
-				'x'.repeat(100),
-				'## A',
-				`| a |\n| - |\n${'| 1 |\n'.repeat(50)}`,
-				'## B'
-			].join('\n\n')
-		);
-		const places = textPlaces(doc, markdownHeadings(doc));
-		expect(places[0]).toBe(0);
-		expect(places[1]).toBeGreaterThan(0);
-		expect(places[1]).toBeLessThan(0.2);
-		// The table's rows push B close to the end.
-		expect(places[2]).toBeGreaterThan(0.8);
-		expect(places[2]).toBeLessThanOrEqual(1);
 	});
 });
 

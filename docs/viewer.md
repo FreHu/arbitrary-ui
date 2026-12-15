@@ -25,7 +25,7 @@ When options come from more than one aui file, such as a folder's `aui.json` and
   - An embedded markdown file reads as a section: its headings sit under the heading above the link, and the outline lists them.
   - Where the file can't be read, such as in the browser extension or an exported page, the link stays and says why.
 - **Links between notes**, as Obsidian writes them: `[[Shelf plan]]`, `[[Shelf plan#Zone C|the plan]]`, `![[floor.png|300]]`. `![[stock.csv]]` on a line of its own embeds the file. A note is found beside the note or by its path, not anywhere in the vault.
-- **A long file gets an outline** of its headings: a rail at the text's end, with a dash where each top-level heading sits in the file and the section you read marked. Point at it, click or tap it, and it lists every heading, each level indented. Once they don't fit, a box over them filters them by their words. The Outline pane shows the same rail. A table of contents marker on its own line (`[[_TOC_]]`, `[TOC]`, `[[toc]]`) lists them in place.
+- **A long file gets an outline** of its headings: a rail at the text's end, with a dash where each top-level heading sits in the file and the section you read marked. Point at it, click or tap it, and it lists every heading, each level indented. Once they don't fit, a box over them filters them by their words. A table of contents marker on its own line (`[[_TOC_]]`, `[TOC]`, `[[toc]]`) lists them in place.
 
 ## While the text changes
 

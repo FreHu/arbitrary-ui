@@ -139,35 +139,6 @@ export function dashHeadings(
 	return title >= 0 ? [title, ...tops] : tops;
 }
 
-/** Sets how many characters a block of data counts for, a line of a table for each row. */
-const DATA_BLOCK = 400;
-const TABLE_ROW = 40;
-
-/**
- * Guesses where each of `doc`'s headings sits, from 0 (the file's start) to 1, by the text before
- * it: for a pane apart from the page, which can't measure where the page draws them. A table counts
- * a line for each row, any other block of data as a few lines.
- */
-export function textPlaces(
-	doc: MarkdownDoc,
-	headings: MarkdownHeading[]
-): number[] {
-	const sizeOf = (b: MarkdownDoc['blocks'][number]) => {
-		if (b.kind === 'text') return b.text.length;
-		if (b.kind === 'table') return (b.rows.length + 1) * TABLE_ROW;
-		return DATA_BLOCK;
-	};
-	const starts: number[] = [];
-	let total = 0;
-	for (const size of doc.blocks.map(sizeOf)) {
-		starts.push(total);
-		total += size;
-	}
-	return headings.map((h) =>
-		total ? Math.min(1, (starts[h.block] + h.start) / total) : 0
-	);
-}
-
 /**
  * Picks the headings a list shows for what is typed in its filter box: those out of `all` whose
  * text holds the query, case and accents aside; with nothing typed, `listed`.
