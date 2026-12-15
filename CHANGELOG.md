@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### VS Code
+
+- Needs VS Code 1.107 or later, or an editor built on it (Cursor, Antigravity, Kiro and the other VS Code-based editors all are).
+
+### Command line
+
+- Needs Node 24 or later.
+
 ## [0.10.1] - 2026-12-15
 
 ### Everywhere

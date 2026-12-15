@@ -170,6 +170,8 @@ export function nodeBundle({
 			outDir: join(dir, 'build'),
 			emptyOutDir,
 			ssr: join(dir, entry),
+			// The command line needs Node 24, but the VS Code extension host shares this build, and
+			// VS Code forks on an older base still run it on Node 22.
 			target: 'node22',
 			rollupOptions: {
 				...(external && { external }),

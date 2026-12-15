@@ -21,7 +21,7 @@
 		"data"
 	],
 	"engines": {
-		"node": ">=22"
+		"node": ">=24"
 	},
 	"bin": {
 		"arbitrary-ui": "build/cli.mjs",

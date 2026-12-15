@@ -97,7 +97,11 @@ export function decodeAs(bytes: Uint8Array, encoding: string): string {
 	return new TextDecoder(encoding).decode(bytes);
 }
 
-/** Lists every encoding a browser's TextDecoder reads (the WHATWG Encoding Standard's), for picking by hand. */
+/**
+ * Lists every encoding a browser's TextDecoder reads (the WHATWG Encoding Standard's), for picking by hand.
+ * Leaves out the ones this runtime can't decode: a VS Code fork's extension host on Node 22 has no
+ * iso-8859-16.
+ */
 export const ENCODINGS = [
 	'utf-8',
 	'utf-16le',
@@ -136,7 +140,7 @@ export const ENCODINGS = [
 	'gbk',
 	'gb18030',
 	'big5'
-];
+].filter((e) => decoderName(e) !== undefined);
 
 const beyondAscii = (line: string) =>
 	[...line].filter((c) => c.charCodeAt(0) > 0x7f).length;

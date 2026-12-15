@@ -8,6 +8,6 @@ npx arbitrary-ui report orders.json            # the numbers the page shows, as 
 npx arbitrary-ui --help                        # every command
 ```
 
-Installed globally (`npm install -g arbitrary-ui`), it is `arbitrary-ui`, or `aui` for short. It needs Node 22 or later, has no dependencies and makes no network requests.
+Installed globally (`npm install -g arbitrary-ui`), it is `arbitrary-ui`, or `aui` for short. It needs Node 24 or later, has no dependencies and makes no network requests.
 
 **License:** free for everyone, companies included, in scripts and CI too. Building on Arbitrary UI's code at a company needs a license: [ui.arbitrary.one/business](https://ui.arbitrary.one/business). The license text is in `LICENSE.md`.

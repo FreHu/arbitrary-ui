@@ -6,7 +6,7 @@ description: >-
 
 # Data files with Arbitrary UI
 
-`arbitrary-ui` (also `aui`) is the command line of [Arbitrary UI](https://ui.arbitrary.one/), a viewer for data files. It reads a file as the viewer shows it: column types, dates, money, totals. Run each `arbitrary-ui` command on its own, not chained with other commands: a locked-down agent may be allowed that command alone. Only when it is missing, `npx -y arbitrary-ui …` (Node 22+). `arbitrary-ui <command> --help` lists a command's flags.
+`arbitrary-ui` (also `aui`) is the command line of [Arbitrary UI](https://ui.arbitrary.one/), a viewer for data files. It reads a file as the viewer shows it: column types, dates, money, totals. Run each `arbitrary-ui` command on its own, not chained with other commands: a locked-down agent may be allowed that command alone. Only when it is missing, `npx -y arbitrary-ui …` (Node 24+). `arbitrary-ui <command> --help` lists a command's flags.
 
 ## 1. Describe the file
 

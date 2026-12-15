@@ -1,6 +1,6 @@
 # apps/cli
 
-Single-file Node 22 CLI (`build/cli.mjs`). Usage: [docs/cli.md](../../docs/cli.md).
+Single-file Node 24 CLI (`build/cli.mjs`). Usage: [docs/cli.md](../../docs/cli.md).
 
 ## Rules here
 

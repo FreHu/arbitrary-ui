@@ -30,7 +30,7 @@ It prints the path of the page it wrote.
 
 Install it from npm with `npm install -g arbitrary-ui`, or run it once with `npx arbitrary-ui`. Each release also attaches the package as `arbitrary-ui-cli-<version>.tgz` ([development.md](development.md#releasing)). To build it yourself, `npm run pack:cli` writes `apps/cli/build/arbitrary-ui-<version>.tgz`.
 
-The package holds `cli.mjs` with its license, notices and SBOM, and a README. It needs Node 22 or later and has no dependencies.
+The package holds `cli.mjs` with its license, notices and SBOM, and a README. It needs Node 24 or later and has no dependencies.
 
 Installing it gives you two commands that do the same: `arbitrary-ui` and `aui`, the shorter one for typing. This page writes `arbitrary-ui`. `arbitrary-ui --version` prints the version. A build that isn't a release adds the commit it was built from, and `-dirty` when files had changed: `0.5.0+07be39d2-dirty`.
 
