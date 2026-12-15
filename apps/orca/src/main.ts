@@ -6,7 +6,8 @@ import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
+import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import type { DocMessage } from '../../vscode/src/protocol';
 import { kept } from '../../vscode/src/webview/kept';
@@ -18,6 +19,9 @@ import '@arbitrary-ui/shipped/install';
 
 /** Describes what Orca sends a text editor, as its frame API types it (`orca/frame`). */
 interface OrcaDocument {
+	/** Rises with each document Orca sends, not with the editor's own edits. */
+	version: number;
+	readOnly: boolean;
 	content: { kind: 'text'; text: string } | { kind: 'bytes' };
 }
 
@@ -35,12 +39,22 @@ interface OrcaFrame {
 		event: 'editor.typography.changed',
 		handler: (t: Typography) => unknown
 	): unknown;
+	/** Asks for pending edits before Orca saves; Orca waits for a returned promise. */
+	on(event: 'editor.flush', handler: () => unknown): unknown;
 	host: {
 		call(method: string, params?: unknown): Promise<unknown>;
 		has(method: string): boolean;
 	};
 	document?: {
 		onDidChange(handler: (d: OrcaDocument) => void): { dispose(): void };
+		/**
+		 * Replaces the whole text, made against document `baseVersion`. Rejects with `conflict`,
+		 * `too_large` or `not_permitted` (read-only).
+		 */
+		applyEdit(edit: {
+			baseVersion: number;
+			content: { kind: 'text'; text: string };
+		}): Promise<null>;
 	};
 	shell: {
 		/** Opens an `http:`, `https:` or `mailto:` URL in the system's browser; needs a click or key press. */
@@ -132,9 +146,46 @@ async function start() {
 	/** Tells whether the reader chose Read all: the file reads whole from then on, as it changes too. */
 	let readWhole = false;
 	let docs = 0;
+	/** Holds the document Orca sent last, with the text the editor's accepted edits made of it. */
+	let current: OrcaDocument | undefined;
+	/** Holds the write in flight, which a save waits for. */
+	let writing: Promise<unknown> = Promise.resolve();
+
+	/**
+	 * Writes a value changed in the preview into Orca's document, as the whole new text against the
+	 * version Orca sent last. Orca never sends an accepted edit back, so the preview is shown the
+	 * new text here.
+	 */
+	async function writeText(c: TextChange): Promise<string | undefined> {
+		const d = current;
+		const api = orca.document;
+		if (!d || !api || d.content.kind !== 'text') return t('table.editRefused');
+		const was = d.content.text;
+		if (was.slice(c.start, c.end) !== c.was) return t('table.editStale');
+		const text = was.slice(0, c.start) + c.text + was.slice(c.end);
+		const edit = api.applyEdit({
+			baseVersion: d.version,
+			content: { kind: 'text', text }
+		});
+		writing = edit.catch(() => undefined);
+		try {
+			await edit;
+		} catch (e) {
+			const code = (e as { code?: unknown } | undefined)?.code ?? e;
+			return code === 'conflict' || String(code).includes('conflict')
+				? t('table.editStale')
+				: t('table.editRefused');
+		}
+		const next: OrcaDocument = { ...d, content: { kind: 'text', text } };
+		current = next;
+		await show(next);
+		return undefined;
+	}
+	orca.on('editor.flush', () => writing);
 
 	async function show(d: OrcaDocument) {
 		if (d.content.kind !== 'text') return;
+		current = d;
 		const doc = ++docs;
 		const m: DocMessage = {
 			type: 'doc',
@@ -160,6 +211,8 @@ async function start() {
 			brand: false,
 			...toolbar.chosen,
 			...s.doc,
+			// Set either way: the viewer keeps what an update leaves out.
+			writeText: d.readOnly || !orca.document ? undefined : writeText,
 			readWhole: () => {
 				readWhole = true;
 				inBackground(show(d));
@@ -178,7 +231,8 @@ async function start() {
 				fillsWindow: true,
 				// On the toolbar.
 				opensSearch: true,
-				viewStatus: toolbar.status
+				viewStatus: toolbar.status,
+				canEdit: (on) => toolbar.canEdit(on)
 			});
 	}
 

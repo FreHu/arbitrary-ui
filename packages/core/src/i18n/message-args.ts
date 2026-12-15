@@ -1122,6 +1122,7 @@ export interface MessageArgs {
 	'table.editConverted': never;
 	'table.editFormat': never;
 	'table.editPlace': never;
+	'table.editRefused': never;
 	'table.editSeveral': never;
 	'table.editStale': never;
 	'table.editYourWay': never;

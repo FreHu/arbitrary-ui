@@ -876,6 +876,7 @@
 	"table.editPlace": "The file doesn't write this value by itself, so it can't be changed here.",
 	"table.editBroke": "With this value the file would read differently: rows or fields would be gone or added.",
 	"table.editStale": "The text changed since the preview read it. Change the value again.",
+	"table.editRefused": "The editor didn't take the change: the file is read-only or too large here.",
 	"table.calculated": "Calculated",
 	"table.calculatedHere": "Calculated column",
 	"table.chooseColumns": "Choose columns",

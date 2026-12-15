@@ -2103,6 +2103,9 @@ table:
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'The text changed since the preview read it. Change the value again.'
+  # The editor the preview runs in refused the change: the file is read-only there, or too large for
+  # it to take. Nothing was written.
+  editRefused: "The editor didn't take the change: the file is read-only or too large here."
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Calculated'

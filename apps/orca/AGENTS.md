@@ -4,7 +4,7 @@ Orca plugin: a sandboxed custom editor (`sandboxed-ui`) that shows a text data f
 
 ## Where things are
 
-- `src/main.ts`: the editor page. Takes Orca's document, theme, locale and editor font; keeps the toolbar's picks in the plugin's storage.
+- `src/main.ts`: the editor page. Takes Orca's document, theme, locale and editor font; keeps the toolbar's picks in the plugin's storage. Writes a value changed with Edit on as the whole new text (`orca.document.applyEdit`), then shows that text itself: Orca never sends an accepted edit back.
 - `src/orca.css`: Orca's colors and font under the `--vscode-*` names the shared stylesheet reads.
 - `plugin-source.json`: the source manifest. Its one editor lists `pages`; `src/plugin-files.ts` expands it at build time into one editor and one HTML page per type, into `build/orca-plugin.json`. It isn't named `orca-plugin.json`, so Orca's directory finds only the built manifest.
 - `README.md` and `assets/`: what Orca's directory shows for the plugin (its page's text, icon, cover and screenshots), copied into the build as they are. The manifest's `icon`, `cover` and `screenshots` name the images; `orca plugin validate` checks their sizes. Screenshots come from `orca plugin shot --width 1280 --height 800` on the examples.
