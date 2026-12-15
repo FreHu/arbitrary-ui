@@ -1,5 +1,38 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- Markdown files are now editable (trigger with `E` or the pencil icon in the header): click a paragraph, heading, list or the front matter and type, and it reads as the page shows it while you type (bold, links, ticking task boxes, code, callouts). `Ctrl+B`, `Ctrl+I` for bold/italic, and `Ctrl+K` for a link, and Enter continues a list or a quote.
+- New text goes between any two parts of a markdown file, or into an empty one.
+- Type `/` for a table (you can use shorthand `/table id,name`, `/table 3x2`), a callout, a code block, a task list or a file shown in place, picked from the files beside it.
+- A markdown file's outline changed to a slim rail of dashes beside the text, one where each section sits: point at it to list every heading, click it to go there. Jumps smooth scroll.
+- New setting for centered or wide markdown layout.
+- More improvements to come for markdown editing soon.
+
+### Web app
+
+- An empty markdown file opens in its preview, ready to write in.
+
+### VS Code
+
+- Open With offers an editor for files over 50 MB, which writes each change into the file in place. This is less efficient and has no undo, but vscode will normally not allow a custom editor for a file over 50MB at all.
+- The preview loads less code up front: what only editing needs loads when you start.
+
+### Orca
+
+- Values and markdown change in place with Edit on, as in VS Code.
+- Fixed problems with the plugin listing, hopefully it actually gets listed this time.
+
+### Command line
+
+- `set` writes only what changed into a UTF-8 file, rather than rewriting a large file whole.
+- `report` lists each table's columns and the values beside the tables, such as a currency line above a bank export's table.
+- `export` takes the files a markdown file embeds into the page (used to show "Missing file").
+- `--compute` adds its column to the data's table wherever it sits (used to work only on a table at the top).
+- An option that matches nothing warns, with the name meant: a key naming no field, table options on a path that isn't a table, a compare rule on a path that matches nothing.
+
 ## [0.9.0] - 2026-12-13
 
 ### Licensing
