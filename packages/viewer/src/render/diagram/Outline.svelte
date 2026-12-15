@@ -344,15 +344,15 @@
 				onpointerleave={() => (model.hover = undefined)}
 			>
 				{#each model.lines as line, i (line.id)}
-					{@const lit = model.lit}
-					{@const lights = lit && i >= lit.from && i < lit.to}
+					{const lit = $derived(model.lit)}
+					{const lights = $derived(lit && i >= lit.from && i < lit.to)}
 					<li
 						role="none"
 						class="au-outline-guides"
 						class:au-outline-lit={lights}
 						data-i={i}
 						style:--depth={Math.min(line.depth, MAX_INDENT)}
-						style:--lit={lights ? lit.column : undefined}
+						style:--lit={lights ? lit?.column : undefined}
 					>
 						{#if 'more' in line}
 							<div
@@ -415,10 +415,12 @@
 										</span>
 									{/if}
 									<!-- An empty object or list has nothing to open: a value of its own, `{}` or `[]`. -->
-									{@const text = line.spelled ?? shownText(line.value)}
-									{@const cut = text.length > LONG && !model.full.has(line.id)}
-									{@const head = cutText(text, LONG)}
-									{@const rest = charsAfter(text, head.length)}
+									{const text = $derived(line.spelled ?? shownText(line.value))}
+									{const cut = $derived(
+										text.length > LONG && !model.full.has(line.id)
+									)}
+									{const head = $derived(cutText(text, LONG))}
+									{const rest = $derived(charsAfter(text, head.length))}
 									<span class="au-outline-value value {leafClass(line.value)}">
 										{cut ? `${head}…` : text}
 										{#if text.length > LONG}

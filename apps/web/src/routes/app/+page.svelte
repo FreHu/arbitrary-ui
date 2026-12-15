@@ -1755,7 +1755,7 @@
 			bind:value={() => tabOf(pane), (v) => (pane.tab = v)}
 		>
 			{#snippet actions()}
-				{@const tab = tabOf(pane)}
+				{const tab = $derived(tabOf(pane))}
 				{#if ws.current && tab !== 'data' && onDisk.needsPick[sidecarOf(tab)]}
 					<button
 						class="file-action small-label"

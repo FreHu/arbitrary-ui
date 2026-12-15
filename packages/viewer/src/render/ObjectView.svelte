@@ -344,10 +344,11 @@
 			-->
 			<dl class="au-fields">
 				{#each inline as f (f.key)}
-					{@const whole = layout.wholeRow.includes(f.key)}
-					{@const heading =
-						!!headingLevel(f.fieldOptions) || !!f.fieldOptions?.labelHidden}
-					{@const invalid = invalidTitle(s, [...path, f.key])}
+					{const whole = $derived(layout.wholeRow.includes(f.key))}
+					{const heading = $derived(
+						!!headingLevel(f.fieldOptions) || !!f.fieldOptions?.labelHidden
+					)}
+					{const invalid = $derived(invalidTitle(s, [...path, f.key]))}
 					<!-- A value the `text` option makes a heading is its own label, as is one whose label
 					     is off: it takes the row, its label left to screen readers. -->
 					<div
@@ -398,11 +399,12 @@
 	{/snippet}
 
 	{#each nested as f (f.id)}
-		{@const sectionInvalid = objectInvalidTitle(s, f.path)}
+		{const sectionInvalid = $derived(objectInvalidTitle(s, f.path))}
 		<!-- A section over text that holds JSON says so by the icon a field of it would have. -->
-		{@const asText =
+		{const asText = $derived(
 			typeof f.value === 'string'
-			&& fieldKind(f.key, f.value, value, s.format, f.fieldOptions)}
+				&& fieldKind(f.key, f.value, value, s.format, f.fieldOptions)
+		)}
 		<details
 			open={isOpen(f)}
 			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
@@ -443,10 +445,8 @@
 				</span>
 				<!-- An open section shows its content; the summary only helps while it's collapsed. -->
 				{#if !isOpen(f)}
-					{@const summary = summarize(
-						f.value,
-						f.fieldOptions?.title,
-						s.format.locale
+					{const summary = $derived(
+						summarize(f.value, f.fieldOptions?.title, s.format.locale)
 					)}
 					{#if summary !== UNSUMMARIZED}
 						<!-- Keys with their values read as the object they are: `{type: string}`. -->

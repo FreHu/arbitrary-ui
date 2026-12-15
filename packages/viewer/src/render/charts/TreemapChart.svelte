@@ -223,17 +223,17 @@
 				M
 			</text>
 			{#each boxes as b, i (i)}
-				{@const group = !b.inner && !!b.cell.children?.length}
-				{@const pad = b.inner ? PAD - 2 : PAD}
-				{@const name =
-					b.w >= NAME.w && b.h >= NAME.h
-						? fit(b.cell.label, b.w - pad * 2)
-						: ''}
+				{const group = $derived(!b.inner && !!b.cell.children?.length)}
+				{const pad = $derived(b.inner ? PAD - 2 : PAD)}
+				{const name = $derived(
+					b.w >= NAME.w && b.h >= NAME.h ? fit(b.cell.label, b.w - pad * 2) : ''
+				)}
 				<!-- A group's strip names it and, where there's room, says its amount after the name. -->
-				{@const stripAmount =
+				{const stripAmount = $derived(
 					group
-					&& name === b.cell.label
-					&& measure(`${name} · ${b.cell.display}`) <= b.w - pad * 2}
+						&& name === b.cell.label
+						&& measure(`${name} · ${b.cell.display}`) <= b.w - pad * 2
+				)}
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<g
 					class="cell"
@@ -288,8 +288,10 @@
 			{/each}
 		</svg>
 		{#if tip.active !== undefined && tip.at}
-			{@const c = tip.active.cell}
-			{@const of = tip.active.inner ? shown[tip.active.slot] : undefined}
+			{const c = $derived(tip.active.cell)}
+			{const of = $derived(
+				tip.active.inner ? shown[tip.active.slot] : undefined
+			)}
 			<ChartTip
 				left={tip.at.x + 12}
 				top={tip.at.y + 12}

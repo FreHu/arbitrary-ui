@@ -340,8 +340,8 @@
 					<!-- A quadrant chart's quarters as areas: a frame, the diagonal pairs tinted alike. -->
 					{#each [0, 1] as row (row)}
 						{#each [0, 1] as col (col)}
-							{@const x0 = col ? px(at.x) : left}
-							{@const y0 = row ? py(at.y) : PAD.top}
+							{const x0 = $derived(col ? px(at.x) : left)}
+							{const y0 = $derived(row ? py(at.y) : PAD.top)}
 							<rect
 								x={x0}
 								y={y0}
@@ -383,7 +383,7 @@
 				{/each}
 				<!-- Each axis's ends as words, under (beside) its two halves: Slow, Fast; Expensive, Cheap. -->
 				{#each ends?.x ?? [] as end, i (i)}
-					{@const halves = ends!.x!.length}
+					{const halves = $derived(ends!.x!.length)}
 					<text
 						class="end"
 						x={left + (plotW * (2 * i + 1)) / (2 * halves)}
@@ -394,9 +394,11 @@
 					</text>
 				{/each}
 				{#each ends?.y ?? [] as end, i (i)}
-					{@const halves = ends!.y!.length}
-					{@const cy = PAD.top + plotH - (plotH * (2 * i + 1)) / (2 * halves)}
-					{@const cx = left - (numbered ? LABEL_GAP + yRoom : 0) - 10}
+					{const halves = $derived(ends!.y!.length)}
+					{const cy = $derived(
+						PAD.top + plotH - (plotH * (2 * i + 1)) / (2 * halves)
+					)}
+					{const cx = $derived(left - (numbered ? LABEL_GAP + yRoom : 0) - 10)}
 					<text
 						class="end"
 						x={cx}
@@ -494,7 +496,7 @@
 		{/if}
 	</div>
 	{#if tip.active !== undefined && tip.at}
-		{@const p = shown[tip.active]}
+		{const p = $derived(shown[tip.active])}
 		<ChartTip
 			left={tip.at.x + 12}
 			top={tip.at.y + 40}

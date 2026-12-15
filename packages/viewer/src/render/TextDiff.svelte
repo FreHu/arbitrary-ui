@@ -107,7 +107,7 @@
 						})}
 					</button>
 				{:else}
-					{@const row = diff.rows[item.row]}
+					{const row = $derived(diff.rows[item.row])}
 					<span class="num">{row.left === undefined ? '' : row.left + 1}</span>
 					<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
 					<span

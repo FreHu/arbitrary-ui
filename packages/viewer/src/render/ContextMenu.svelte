@@ -252,7 +252,7 @@
 						</button>
 					{/each}
 					{#if item.input}
-						{@const input = item.input}
+						{const input = $derived(item.input)}
 						<!-- Keys typed here are the field's: none picks a menu item or moves through the menu.
 						     Enter takes the value and closes the menu, as picking a choice does. -->
 						<input

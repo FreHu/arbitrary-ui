@@ -14,7 +14,7 @@
 <header class="printed">
 	<h1 class="name">{name}</h1>
 	{#if shown}
-		{@const from = t('document.exportedFrom', { brand: shown.text })}
+		{const from = $derived(t('document.exportedFrom', { brand: shown.text }))}
 		{#if shown.href}
 			<a
 				href={shown.href}

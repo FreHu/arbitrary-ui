@@ -72,7 +72,7 @@
 	/>
 {/if}
 {#if problems.asText}
-	{@const asText = problems.asText}
+	{const asText = $derived(problems.asText)}
 	<PlacesStrip
 		kind="csv-as-text"
 		intro={asText.line === undefined

@@ -1441,9 +1441,10 @@
 							<!-- The checkbox column exists only while selecting; the toolbar and the
 							     right-click menu turn it on. -->
 							{#if sel.on}
-								{@const all =
-									navRows.length > 0 && sel.rows.length === navRows.length}
-								{@const pa = pins.attrs(PIN_SELECT)}
+								{const all = $derived(
+									navRows.length > 0 && sel.rows.length === navRows.length
+								)}
+								{const pa = $derived(pins.attrs(PIN_SELECT))}
 								<th
 									class="au-select select-head {pa.class}"
 									data-pin-start={cm.pinnedStartCount ? PIN_SELECT : undefined}
@@ -1463,7 +1464,7 @@
 								</th>
 							{/if}
 							{#if showIndex}
-								{@const pa = pins.attrs(PIN_INDEX)}
+								{const pa = $derived(pins.attrs(PIN_INDEX))}
 								<th
 									class="index-head {pa.class}"
 									data-pin-start={cm.pinnedStartCount ? PIN_INDEX : undefined}
@@ -1545,7 +1546,7 @@
 						{/if}
 						{#each drawn as line, slot (windowed ? lineKey(line) : slot)}
 							{#if line.kind === 'group'}
-								{@const subtotals = rv.groupTotals(line)}
+								{const subtotals = $derived(rv.groupTotals(line))}
 								<tr
 									class="au-group"
 									data-depth={line.depth}
@@ -1706,9 +1707,9 @@
 </div>
 
 {#snippet groupToggle(line: TreeGroup)}
-	{@const open = isOpen(line)}
+	{const open = $derived(isOpen(line))}
 	<!-- An empty group (a folder with nothing in it) has nothing to open: no chevron, its place kept. -->
-	{@const empty = line.children.length === 0}
+	{const empty = $derived(line.children.length === 0)}
 	<!-- Sticks at its indent, so scrolling sideways keeps the section named. -->
 	<button
 		class="group-toggle"
@@ -1741,7 +1742,7 @@
 			})}
 		</span>
 		{#if line.flagged}
-			{@const flagged = { n: fmtCount(line.flagged) }}
+			{const flagged = $derived({ n: fmtCount(line.flagged) })}
 			<span class="badge changed group-flagged">
 				{pivot === 'missing'
 					? t('table.groupMissing', flagged)
@@ -1774,7 +1775,7 @@
 				{@render groupToggle(line)}
 			</td>
 		{:else}
-			{@const sub = subtotals[i]}
+			{const sub = $derived(subtotals[i])}
 			<td
 				data-key={c}
 				data-aggregate={sub?.fn}
@@ -1835,8 +1836,8 @@
 {/snippet}
 
 {#snippet dataRow(line: TreeNode & { kind: 'leaf' })}
-	{@const row = line.row}
-	{@const detailed = cm.details.filter((c) => !isEmpty(row.cells[c]))}
+	{const row = $derived(line.row)}
+	{const detailed = $derived(cm.details.filter((c) => !isEmpty(row.cells[c])))}
 	<tr
 		class="au-row"
 		data-depth={line.depth}
@@ -1878,12 +1879,13 @@
 		<!-- One cell; the loops below render the pinned columns and the window's, without a block
 		     per cell to tell a column from a spacer (thousands of them, in nested tables). -->
 		{#snippet dataCell(c: ColumnKey, i: number)}
-			{@const f = cellModel.cellFacts(line, c, i)}
-			{@const v = f.v}
-			{@const shows = f.shows}
-			{@const fieldHere =
+			{const f = $derived(cellModel.cellFacts(line, c, i))}
+			{const v = $derived(f.v)}
+			{const shows = $derived(f.shows)}
+			{const fieldHere = $derived(
 				menus.editing?.row === row.key
-				&& c === columnKey(menus.editing.edit.column)}
+					&& c === columnKey(menus.editing.edit.column)
+			)}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS color-code numbers. -->
 			<td
 				data-key={c}
@@ -1983,7 +1985,7 @@
 						format={(n) => cm.formatted(c, n, row.cells).text}
 					/>
 				{:else if shows.as === 'ref'}
-					{@const open = cellModel.cellOpen(row, c)}
+					{const open = $derived(cellModel.cellOpen(row, c))}
 					<!-- A reference reads as a link to what it names, and opens it in the row below. -->
 					<button
 						class="au-expand au-ref"
@@ -2003,7 +2005,7 @@
 						{shows.ref.name}
 					</button>
 				{:else if shows.as === 'long'}
-					{@const open = cellModel.cellOpen(row, c)}
+					{const open = $derived(cellModel.cellOpen(row, c))}
 					<!-- Too much for a column: a glimpse here, all of it in the row below. -->
 					<button
 						class="au-expand au-long"
@@ -2024,8 +2026,8 @@
 						/>
 					</button>
 				{:else if shows.as === 'image'}
-					{@const open = cellModel.cellOpen(row, c)}
-					{@const o = v as Record<string, unknown>}
+					{const open = $derived(cellModel.cellOpen(row, c))}
+					{const o = $derived(v as Record<string, unknown>)}
 					<!-- An object that wraps an image ({ url, width, height }) shows as the image; the rest
 					     opens below. -->
 					<span class="au-image-object">
@@ -2048,13 +2050,16 @@
 						</button>
 					</span>
 				{:else if shows.as === 'complex'}
-					{@const open = cellModel.cellOpen(row, c)}
-					{@const list = Array.isArray(unwrap(v))}
-					{@const summary =
+					{const open = $derived(cellModel.cellOpen(row, c))}
+					{const list = $derived(Array.isArray(unwrap(v)))}
+					{const summary = $derived(
 						c === GROUP_ROWS && Array.isArray(v)
 							? t('count.items', { count: v.length, n: fmtCount(v.length) })
-							: summarize(v, cm.columnOptions.get(c)?.title, s.format.locale)}
-					{@const form = list ? undefined : cellModel.formOf(row, c, summary)}
+							: summarize(v, cm.columnOptions.get(c)?.title, s.format.locale)
+					)}
+					{const form = $derived(
+						list ? undefined : cellModel.formOf(row, c, summary)
+					)}
 					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. -->
 					<button
 						class="au-expand"
@@ -2108,7 +2113,7 @@
 					{/key}
 				{/if}
 				{#if f.delta}
-					{@const d = f.delta}
+					{const d = $derived(f.delta)}
 					<!-- How far a changed number moved: up green, down red. -->
 					<span
 						class="au-delta delta"
@@ -2161,7 +2166,7 @@
 			{@render dataCell(c, strip.trailStart + j)}
 		{/each}
 	</tr>
-	{@const openCol = cellModel.openColumn(row)}
+	{const openCol = $derived(cellModel.openColumn(row))}
 	<!-- Made again for each row, as its cells' views are: what opens below belongs to its row. -->
 	{#key row.key}
 		{#if detailed.length}
@@ -2212,7 +2217,9 @@
 						{#each detailed as c (c)}
 							<!-- A column whose label is off gives its value the label's room; screen readers
 							     still hear the label. -->
-							{@const unlabeled = !!cm.columnOptions.get(c)?.labelHidden}
+							{const unlabeled = $derived(
+								!!cm.columnOptions.get(c)?.labelHidden
+							)}
 							<div
 								data-key={c}
 								class:structured={cellModel.isStructure(row.cells[c], c)}
@@ -2262,7 +2269,7 @@
 				compared={{ strip, selecting: sel.on, pins }}
 			/>
 		{:else if openCol !== undefined}
-			{@const ref = cellModel.refTarget(row.cells[openCol], openCol)}
+			{const ref = $derived(cellModel.refTarget(row.cells[openCol], openCol))}
 			<OpenedRow
 				{row}
 				{path}

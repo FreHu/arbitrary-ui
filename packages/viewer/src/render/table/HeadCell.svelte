@@ -156,10 +156,11 @@
 			>
 				{#if !cm.isFormula(c) && (cm.addedColumns.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c))}
 					<!-- Not in the data as such: added from inside a field, calculated, or converted. -->
-					{@const Mark =
+					{const Mark = $derived(
 						cm.convertedFrom.has(c) || calculated?.includes(c) || listPathOf(c)
 							? IconCalculator
-							: IconCornerDownRight}
+							: IconCornerDownRight
+					)}
 					<Mark
 						class="au-derived derived line-icon"
 						aria-label={Mark === IconCalculator
@@ -196,8 +197,9 @@
 					</span>
 				{/if}
 				{#if sortAt >= 0}
-					{@const Arrow =
-						rv.sortKeys[sortAt].dir === 'asc' ? IconChevronUp : IconChevronDown}
+					{const Arrow = $derived(
+						rv.sortKeys[sortAt].dir === 'asc' ? IconChevronUp : IconChevronDown
+					)}
 					<Arrow
 						class="sort-arrow line-icon"
 						aria-hidden="true"
@@ -254,7 +256,7 @@
 	</span>
 	<!-- Amounts in several currencies get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
 	{#if distributions && !rv.mixedMoney(c)}
-		{@const counted = filters.distributionOf(c)}
+		{const counted = $derived(filters.distributionOf(c))}
 		{#if counted}
 			<ValueDistribution
 				distribution={counted}

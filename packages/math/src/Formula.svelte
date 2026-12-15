@@ -36,7 +36,7 @@
 {#await loadTemml()}
 	<code>{code}</code>
 {:then temml}
-	{@const drawn = mathml(temml)}
+	{const drawn = $derived(mathml(temml))}
 	{#if drawn !== undefined}
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- Temml's MathML: it escapes the TeX, and leaves \href and the like out (trust is off) -->
 		{@html drawn}

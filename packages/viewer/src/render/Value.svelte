@@ -162,8 +162,8 @@
 
 {#snippet content()}
 	{#if shown.kind === 'plugin'}
-		{@const Plugged = viewComponentFor(shown.view.name)!}
-		{@const model = shown.model}
+		{const Plugged = $derived(viewComponentFor(shown.view.name)!)}
+		{const model = $derived(shown.model)}
 		{#if shown.data === 'below'}
 			<div class="stack">
 				{@render view()}
@@ -278,7 +278,7 @@
 	{:else if shape.kind === 'empty'}
 		<EmptyValue list={shape.of === 'array'} />
 	{:else if shape.kind === 'numbers'}
-		{@const list = data as unknown[]}
+		{const list = $derived(data as unknown[])}
 		{#if isSeries(list)}
 			<Sparkline
 				values={list}
@@ -311,7 +311,7 @@
 			{depth}
 		/>
 	{:else if shape.kind === 'tuples'}
-		{@const list = data as unknown[][]}
+		{const list = $derived(data as unknown[][])}
 		<div class="au-tuples tuples">
 			{#each list.slice(0, numbersShown) as t, i (i)}
 				<span class="one-line">[{t.map(String).join(', ')}]</span>
@@ -321,7 +321,7 @@
 	{:else if shape.kind === 'chips'}
 		<div class="au-chips chips">
 			{#each data as unknown[] as item, i (i)}
-				{@const text = String(item)}
+				{const text = $derived(String(item))}
 				<Chip
 					{text}
 					tone={fieldOptions?.tones?.[text]
@@ -330,8 +330,10 @@
 			{/each}
 		</div>
 	{:else if shape.kind === 'table' && axes && !shape.pivot}
-		{@const t = axisTable(value as number[][], axes, (n) =>
-			gridNumberFormat(s.format.locale).format(n)
+		{const t = $derived(
+			axisTable(value as number[][], axes, (n) =>
+				gridNumberFormat(s.format.locale).format(n)
+			)
 		)}
 		<TableView
 			columns={t.columns}

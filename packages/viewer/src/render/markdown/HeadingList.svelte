@@ -107,7 +107,7 @@
 	aria-label={label}
 >
 	{#each rows as i (i)}
-		{@const h = headings[i]}
+		{const h = $derived(headings[i])}
 		<li style:--depth={i === title ? 0 : h.level - top}>
 			<button
 				class="au-heading-entry entry"

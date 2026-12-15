@@ -78,7 +78,7 @@
 		class="au-list list"
 	>
 		{#each visible as item, i (i)}
-			{@const invalid = objectInvalidTitle(s, [...path, i])}
+			{const invalid = $derived(objectInvalidTitle(s, [...path, i]))}
 			<!-- Baseline-aligned: the marker sits on the first line of its item's text. -->
 			<li
 				class="au-item"

@@ -1134,10 +1134,10 @@
 				{/each}
 			</svg>
 			{#each boxes as box (box.id)}
-				{@const headHits = hitsAt(box, '')}
-				{@const forms = formsNote(kinds.get(box.shape), n)}
-				{@const headBreaks = breaksAt(box, '')}
-				{@const referrers = referrersOf(box)}
+				{const headHits = $derived(hitsAt(box, ''))}
+				{const forms = $derived(formsNote(kinds.get(box.shape), n))}
+				{const headBreaks = $derived(breaksAt(box, ''))}
+				{const referrers = $derived(referrersOf(box))}
 				<div
 					class:form={box.form !== undefined}
 					class="au-structure-box box"
@@ -1176,10 +1176,12 @@
 						</span>
 						{#if referrers.length}
 							<!-- What refers to this object: a menu of those places, each drawn beside it when picked. -->
-							{@const said = t('structure.usedByTitle', {
-								count: referrers.length,
-								n: n(referrers.length)
-							})}
+							{const said = $derived(
+								t('structure.usedByTitle', {
+									count: referrers.length,
+									n: n(referrers.length)
+								})
+							)}
 							<button
 								class="link aside used-by"
 								aria-label={said}
@@ -1205,21 +1207,16 @@
 						{/if}
 					</div>
 					{#each box.rows as row, r (r)}
-						{@const share = row.absent
-							? undefined
-							: fill(row.field, box.over, percent)}
-						{@const hits = hitsAt(box, row.key)}
-						{@const rowBreaks = breaksAt(box, row.key)}
-						{@const note = schemaNote(
-							schemaPlace,
-							boxes,
-							box,
-							row,
-							n,
-							numbersIn
+						{const share = $derived(
+							row.absent ? undefined : fill(row.field, box.over, percent)
 						)}
-						{@const gap = requiredGap(schemaPlace, boxes, box, row, n)}
-						{@const refs = refsOf(row)}
+						{const hits = $derived(hitsAt(box, row.key))}
+						{const rowBreaks = $derived(breaksAt(box, row.key))}
+						{const note = $derived(
+							schemaNote(schemaPlace, boxes, box, row, n, numbersIn)
+						)}
+						{const gap = $derived(requiredGap(schemaPlace, boxes, box, row, n))}
+						{const refs = $derived(refsOf(row))}
 						<div
 							class="row {tint(box, row.key, '')}"
 							class:absent={row.absent}
@@ -1263,7 +1260,7 @@
 										{refText(refs)}
 									</span>
 								{:else if row.back !== undefined}
-									{@const target = boxes[row.back]}
+									{const target = $derived(boxes[row.back])}
 									<!-- Recursion: points to the box it repeats, and brings it into view. -->
 									<button
 										class="link jump"
@@ -1278,7 +1275,9 @@
 										{/if}
 									</button>
 								{:else if row.closed || row.child !== undefined}
-									{@const shape = row.closed ?? boxes[row.child!].shape}
+									{const shape = $derived(
+										row.closed ?? boxes[row.child!].shape
+									)}
 									<!-- Toggles the target box. -->
 									<button
 										class="link jump"
@@ -1375,7 +1374,7 @@
 			{#each boxes as box (box.id)}
 				{#each box.rows as row, r (r)}
 					{#if row.back === undefined && (row.closed || row.child !== undefined)}
-						{@const shape = row.closed ?? boxes[row.child!].shape}
+						{const shape = $derived(row.closed ?? boxes[row.child!].shape)}
 						<button
 							class="handle"
 							class:closed={!!row.closed}

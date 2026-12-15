@@ -462,7 +462,7 @@
 		</div>
 		<ul class="values">
 			{#each matching.slice(0, SHOWN) as v (v.key)}
-				{@const shown = v.key === '' ? t('common.empty') : format(v)}
+				{const shown = $derived(v.key === '' ? t('common.empty') : format(v))}
 				<li>
 					{#if renamingKey === v.key}
 						<!-- Enter keeps the name, Esc leaves it as it was; the popup stays open either way. -->

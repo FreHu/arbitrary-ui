@@ -96,7 +96,7 @@
 		<IconX aria-hidden="true" />
 	</button>
 	{#if groupCount >= 2}
-		{@const kinds = [
+		{const kinds = $derived([
 			['bar', t('group.bar')],
 			['column', t('group.column')],
 			// A line runs over time: only when the groups are periods.
@@ -104,7 +104,7 @@
 			['pie', t('group.pie')],
 			['treemap', t('group.treemap')],
 			...(spreadable ? ([['boxPlot', t('group.boxPlot')]] as const) : [])
-		] as const}
+		] as const)}
 		<!-- One drop-down, not a button per kind: the row stays short enough for a phone. -->
 		<select
 			class={SELECT}

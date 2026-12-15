@@ -29,8 +29,10 @@
 </script>
 
 {#if frozeLast}
-	{@const time = frozeLast.at.slice(11, 19)}
-	{@const action = frozeLast.crumbs.at(-1)?.what ?? t('app.frozeNoAction')}
+	{const time = $derived(frozeLast.at.slice(11, 19))}
+	{const action = $derived(
+		frozeLast.crumbs.at(-1)?.what ?? t('app.frozeNoAction')
+	)}
 	<div
 		class="au-freeze-report banner warn screen-only freeze"
 		role="alert"

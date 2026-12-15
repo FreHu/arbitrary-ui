@@ -39,7 +39,7 @@
 			{#each trail as step, i (i)}
 				<li>
 					{#if step.folder}
-						{@const to = step.folder}
+						{const to = $derived(step.folder)}
 						<button
 							class="link"
 							class:here={step.here}

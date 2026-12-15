@@ -74,7 +74,9 @@
 >
 	{#if distribution.kind === 'shares'}
 		{#each distribution.shares as v, i (v.key)}
-			{@const label = tip(name(v), v.count, v.kept, distribution.total)}
+			{const label = $derived(
+				tip(name(v), v.count, v.kept, distribution.total)
+			)}
 			<button
 				tabindex="-1"
 				class="segment"
@@ -87,14 +89,16 @@
 			></button>
 		{/each}
 		{#if distribution.rest}
-			{@const rest = distribution.rest}
-			{@const label = tip(
-				t('group.other', { count: rest.folded.length }),
-				rest.count,
-				rest.kept,
-				distribution.total
+			{const rest = $derived(distribution.rest)}
+			{const label = $derived(
+				tip(
+					t('group.other', { count: rest.folded.length }),
+					rest.count,
+					rest.kept,
+					distribution.total
+				)
 			)}
-			{@const held = `${label}\n${holds(rest)}`}
+			{const held = $derived(`${label}\n${holds(rest)}`)}
 			<button
 				tabindex="-1"
 				class="segment"
@@ -108,9 +112,9 @@
 		{/if}
 	{:else}
 		{#each distribution.counts as n, i (i)}
-			{@const from = distribution.edges[i]}
-			{@const to = distribution.edges[i + 1]}
-			{@const label = binText(distribution, i, edgeText, count)}
+			{const from = $derived(distribution.edges[i])}
+			{const to = $derived(distribution.edges[i + 1])}
+			{const label = $derived(binText(distribution, i, edgeText, count))}
 			<button
 				tabindex="-1"
 				class="bin"

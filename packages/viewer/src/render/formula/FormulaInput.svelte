@@ -400,7 +400,7 @@
 		>
 			<span>{problem.text}</span>
 			{#if fix}
-				{@const write = fix}
+				{const write = $derived(fix)}
 				<button
 					class="tool-button compact fix"
 					title={t('formula.fixTitle', { write: write.insert })}

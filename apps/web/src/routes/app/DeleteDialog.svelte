@@ -12,7 +12,7 @@
 </script>
 
 {#if deleteAsk.current}
-	{@const ask = deleteAsk.current}
+	{const ask = $derived(deleteAsk.current)}
 	<dialog
 		use:modal
 		class="modal question"

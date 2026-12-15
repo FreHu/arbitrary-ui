@@ -364,7 +364,7 @@
 					</summary>
 					<ul class="missed-list">
 						{#each missed as m (`${m.method} ${m.url}`)}
-							{@const u = urlParts(m.url, page)}
+							{const u = $derived(urlParts(m.url, page))}
 							<li
 								class="missed-item"
 								use:tooltip={m.url}

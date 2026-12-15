@@ -56,7 +56,7 @@
 </script>
 
 {#if compared}
-	{@const { strip, pins } = compared}
+	{const { strip, pins } = $derived(compared)}
 	<tr>
 		{#if compared.selecting}
 			<td
@@ -65,8 +65,8 @@
 			></td>
 		{/if}
 		{#snippet comparedCell(c: ColumnKey)}
-			{@const v = row.cells[c]}
-			{@const pa = pins.attrs(c)}
+			{const v = $derived(row.cells[c])}
+			{const pa = $derived(pins.attrs(c))}
 			<td
 				class="opened compared-cell {pa.class}"
 				style={pa.style}
@@ -115,8 +115,8 @@
 		{/each}
 	</tr>
 {:else if open}
-	{@const { column, ref, at } = open}
-	{@const v = row.cells[column]}
+	{const { column, ref, at } = $derived(open)}
+	{const v = $derived(row.cells[column])}
 	<tr>
 		<td
 			colspan={open.span}

@@ -124,7 +124,7 @@
 	{#if panel.label || panel.description}
 		<section>
 			{#if panel.label}
-				{@const label = panel.label}
+				{const label = $derived(panel.label)}
 				<label class="row">
 					<span class="row-label">{t('columnSettings.label')}</span>
 					{#key panel.column}
@@ -141,7 +141,7 @@
 				</label>
 			{/if}
 			{#if panel.description}
-				{@const description = panel.description}
+				{const description = $derived(panel.description)}
 				<label class="row column">
 					<span class="row-label">{t('columnSettings.description')}</span>
 					{#key panel.column}
@@ -177,8 +177,8 @@
 
 {#snippet line(item: MenuItem, inGroup: boolean)}
 	{#if 'group' in item}
-		{@const s = summary(item.items)}
-		{@const open = openGroups.has(item.key)}
+		{const s = $derived(summary(item.items))}
+		{const open = $derived(openGroups.has(item.key))}
 		<div class="field">
 			<button
 				class="summary"
@@ -221,7 +221,7 @@
 					{@render pick(o)}
 				{/each}
 				{#if item.input}
-					{@const input = item.input}
+					{const input = $derived(item.input)}
 					<input
 						class="form-control number"
 						inputmode="decimal"

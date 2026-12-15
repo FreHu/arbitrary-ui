@@ -120,8 +120,8 @@
 					}))}
 				/>
 				{#each shown as g, i (i)}
-					{@const s = g.spread}
-					{@const y = mid(i)}
+					{const s = $derived(g.spread)}
+					{const y = $derived(mid(i))}
 					<g
 						class="row"
 						class:dim={tip.active !== undefined && tip.active !== i}
@@ -219,8 +219,8 @@
 		</p>
 	{/if}
 	{#if tip.active !== undefined && tip.at}
-		{@const g = shown[tip.active]}
-		{@const s = g.spread}
+		{const g = $derived(shown[tip.active])}
+		{const s = $derived(g.spread)}
 		<ChartTip
 			left={tip.at.x + 12}
 			top={tip.at.y + 12}

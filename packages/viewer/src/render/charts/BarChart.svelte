@@ -391,10 +391,10 @@
 							/>
 						{/each}
 						{#if tip.active}
-							{@const i = tip.active.bar}
+							{const i = $derived(tip.active.bar)}
 							{#each lines as l, k (k)}
 								{#if l.values[i] !== undefined}
-									{@const p = point(i, l.values[i])}
+									{const p = $derived(point(i, l.values[i]))}
 									<circle
 										class="point"
 										cx={p.x}
@@ -437,8 +437,8 @@
 	{/if}
 
 	{#if tip.active && tip.at}
-		{@const active = tip.active}
-		{@const b = bars[active.bar]}
+		{const active = $derived(tip.active)}
+		{const b = $derived(bars[active.bar])}
 		<ChartTip
 			left={tip.at.x + 12}
 			top={tip.at.y + 12}
@@ -474,7 +474,7 @@
 					</div>
 				{/if}
 			{:else if stacked}
-				{@const v = b.values[active.series]}
+				{const v = $derived(b.values[active.series])}
 				<div class="tip-line tip-key">
 					<span
 						class="swatch"

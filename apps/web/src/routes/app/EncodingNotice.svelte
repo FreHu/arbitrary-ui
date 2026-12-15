@@ -32,9 +32,9 @@
 	class="encoding-notice"
 >
 	{#each files as f (f.name)}
-		{@const d = f.decoded}
-		{@const likely = d.candidates ?? []}
-		{@const sample = sampleLine(d.text)}
+		{const d = $derived(f.decoded)}
+		{const likely = $derived(d.candidates ?? [])}
+		{const sample = $derived(sampleLine(d.text))}
 		<div class="file">
 			<label class="pick">
 				{t(d.by === 'chosen' ? 'encoding.chosen' : 'encoding.guessed', {

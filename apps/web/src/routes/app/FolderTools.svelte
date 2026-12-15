@@ -45,15 +45,15 @@
 </script>
 
 {#if folders.onShow}
-	{@const at = folders.onShow}
-	{@const tg = folders.togetherOn}
+	{const at = $derived(folders.onShow)}
+	{const tg = $derived(folders.togetherOn)}
 	<div
 		class="folder-modes"
 		role="group"
 		aria-label={t('app.folderMode')}
 	>
 		{#each FOLDER_MODES as mode (mode)}
-			{@const { label, title, icon: Icon } = LABELS[mode]()}
+			{const { label, title, icon: Icon } = $derived(LABELS[mode]())}
 			<button
 				id="folder-mode-{mode}"
 				class="segment small-label"
@@ -72,8 +72,8 @@
 		{/each}
 		<!-- What its files make together: a click opens it as the document, in the preview. -->
 		{#each folders.togetherTypes as type (type)}
-			{@const together = type.together!}
-			{@const Icon = iconFor(together.icon)}
+			{const together = $derived(type.together!)}
+			{const Icon = $derived(iconFor(together.icon))}
 			<button
 				class="segment small-label together-mode"
 				aria-pressed={tg?.type === type && tg.id === at.id && tg.dir === at.dir}

@@ -259,7 +259,7 @@
 			</svg>
 		{/if}
 		{#if tip.active !== undefined && tip.at}
-			{@const c = bars[tip.active]}
+			{const c = $derived(bars[tip.active])}
 			<ChartTip
 				left={tip.at.x + 12}
 				top={tip.at.y + 12}

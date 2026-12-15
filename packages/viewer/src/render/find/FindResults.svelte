@@ -113,7 +113,7 @@
 </script>
 
 {#if find.found?.hits.length}
-	{@const found = find.found}
+	{const found = $derived(find.found)}
 	<ul
 		{id}
 		bind:this={list}

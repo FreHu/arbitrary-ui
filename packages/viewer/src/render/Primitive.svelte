@@ -322,7 +322,7 @@
 	{:else if f.kind === 'null'}
 		<span class="au-null">{f.text}</span>
 	{:else if f.kind === 'boolean'}
-		{@const yes = !!f.yes}
+		{const yes = $derived(!!f.yes)}
 		<!-- A mark reads faster down a column than words; the words stay for copying and screen readers. -->
 		<span
 			class="au-boolean"
@@ -385,7 +385,7 @@
 	{:else if f.kind === 'image' && (f.inline || beside.url || webImage)}
 		<!-- An image in the data itself, read from beside it, or from the web once the reader
 	     allowed that: it grows in place. -->
-		{@const still = large && !reduced && !showFull}
+		{const still = $derived(large && !reduced && !showFull)}
 		<!-- Large and already at its own size, a click has nothing more to show. -->
 		<button
 			class={['au-image au-inline-image image-box', large && 'au-image-large']}
@@ -593,8 +593,10 @@
 	{:else if clamp && (f.kind === 'text' || f.kind === 'multiline') && f.text.length > LONG_TEXT}
 		<!-- In a table cell: two lines, so one long column doesn't make every row tall. Click for all
 		     of it, when the two lines don't already show it. -->
-		{@const opens = showFull || clampHides || f.text.length > LONG * 2}
-		{@const tip = showFull ? t('value.clickToShorten') : f.text.slice(0, 2000)}
+		{const opens = $derived(showFull || clampHides || f.text.length > LONG * 2)}
+		{const tip = $derived(
+			showFull ? t('value.clickToShorten') : f.text.slice(0, 2000)
+		)}
 		<button
 			class={[
 				'au-text',
@@ -613,8 +615,8 @@
 			{@render own(showFull ? f.text : cutText(f.text, LONG * 2))}
 		</button>
 	{:else if f.kind === 'multiline' || f.text.length > LONG}
-		{@const head = cutText(f.text, LONG)}
-		{@const rest = charsAfter(f.text, head.length)}
+		{const head = $derived(cutText(f.text, LONG))}
+		{const rest = $derived(charsAfter(f.text, head.length))}
 		<span
 			class="au-text pre-wrap"
 			class:mono={f.kind === 'code'}

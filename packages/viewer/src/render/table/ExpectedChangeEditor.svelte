@@ -25,7 +25,7 @@
 </script>
 
 {#if target}
-	{@const { key, field, from, to } = target}
+	{const { key, field, from, to } = $derived(target)}
 	<NoteEditor
 		x={at.x}
 		y={at.y}

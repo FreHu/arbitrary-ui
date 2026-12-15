@@ -183,13 +183,15 @@
 		aria-label={t('extension.captured')}
 	>
 		{#each listed as c (c.id)}
-			{@const u = c.label
-				? {
-						lead: '',
-						name: c.label,
-						query: ''
-					}
-				: urlParts(c.url, page)}
+			{const u = $derived(
+				c.label
+					? {
+							lead: '',
+							name: c.label,
+							query: ''
+						}
+					: urlParts(c.url, page)
+			)}
 			<li>
 				<button
 					class="capture"

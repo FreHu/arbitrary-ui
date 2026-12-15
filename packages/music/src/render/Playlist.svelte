@@ -201,10 +201,10 @@
 				bind:this={trackList}
 			>
 				{#each tracks as row, i (i)}
-					{@const cover = coverOf(row)}
-					{@const byline = bylineOf(row)}
-					{@const length = lengthOf(row)}
-					{@const why = failureOf(i)}
+					{const cover = $derived(coverOf(row))}
+					{const byline = $derived(bylineOf(row))}
+					{const length = $derived(lengthOf(row))}
+					{const why = $derived(failureOf(i))}
 					<li>
 						<button
 							class={['au-track track', i === at && 'current']}
@@ -247,7 +247,7 @@
 									</span>
 								{/if}
 								{#if album.results[i]}
-									{@const q = album.results[i]}
+									{const q = $derived(album.results[i])}
 									<span class="quality">
 										{#if q.phase === 'done'}
 											<QualityBadge level={q.result.verdict.level} />

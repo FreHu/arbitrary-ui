@@ -44,8 +44,8 @@
 </script>
 
 {#snippet total(c: ColumnKey, i: number)}
-	{@const t = totals[i]}
-	{@const pa = pins.attrs(c)}
+	{const t = $derived(totals[i])}
+	{const pa = $derived(pins.attrs(c))}
 	<td
 		data-key={c}
 		data-aggregate={t?.fn}

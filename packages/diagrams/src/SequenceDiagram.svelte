@@ -227,7 +227,7 @@
 			</g>
 		{/each}
 		{#each placed.messages as m, i (i)}
-			{@const [lx, ly] = labelAt(m)}
+			{const [lx, ly] = $derived(labelAt(m))}
 			<g class="message">
 				<path
 					class="line {m.line}"

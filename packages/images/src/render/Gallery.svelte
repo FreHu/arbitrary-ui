@@ -150,7 +150,7 @@
 	</div>
 	<ul class="au-gallery-grid grid">
 		{#each shown as i (i)}
-			{@const source = sources[i]}
+			{const source = $derived(sources[i])}
 			<li>
 				<button
 					class="au-gallery-thumb thumb-button thumb"
@@ -203,7 +203,7 @@
 		{/if}
 	{/snippet}
 	{#snippet children(i)}
-		{@const source = sources[i]}
+		{const source = $derived(sources[i])}
 		{#key i}
 			<div class="body">
 				<div class="frame">

@@ -145,7 +145,7 @@
 				{/each}
 			</svg>
 			{#if tip.active !== undefined && tip.at}
-				{@const s = slices[tip.active]}
+				{const s = $derived(slices[tip.active])}
 				<ChartTip
 					left={tip.at.x + 12}
 					top={tip.at.y + 12}

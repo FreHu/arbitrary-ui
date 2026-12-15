@@ -342,9 +342,9 @@
 </div>
 
 {#snippet tile(row: Record<string, unknown>, i: number, action: boolean)}
-	{@const image = imageOf(row)}
-	{@const iconName = iconOf(row)}
-	{@const badge = badgeOf(row)}
+	{const image = $derived(imageOf(row))}
+	{const iconName = $derived(iconOf(row))}
+	{const badge = $derived(badgeOf(row))}
 	<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->
 	<li
 		class="au-tile tile"
@@ -413,7 +413,7 @@
 		{#if titleKey}
 			<div class="name">
 				{#if editing?.i === i && editing.edit.column === titleKey}
-					{@const edit = editing.edit}
+					{const edit = $derived(editing.edit)}
 					<RenameField
 						{edit}
 						ondone={() => (editing = undefined)}

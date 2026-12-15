@@ -143,7 +143,7 @@
 				{/each}
 			</svg>
 			{#if active !== undefined}
-				{@const p = points[active]}
+				{const p = $derived(points[active])}
 				<span
 					class="cursor"
 					style:left="{x(active)}%"
@@ -175,7 +175,7 @@
 	</div>
 
 	{#if active !== undefined && tip.at}
-		{@const p = points[active]}
+		{const p = $derived(points[active])}
 		<ChartTip
 			left={tip.at.x + 12}
 			top={tip.at.y + 24}

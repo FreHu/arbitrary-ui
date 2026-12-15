@@ -19,12 +19,13 @@
 	/>
 	<span class="readout">
 		{#if peaks.duration}
-			{@const timed = (duration: string) =>
+			{const timed = $derived((duration: string) =>
 				t('music.value.waveformTimed', {
 					count: peaks.min.length,
 					n: peaks.min.length.toLocaleString(s.format.locale),
 					duration
-				})}
+				})
+			)}
 			<span aria-hidden="true">{timed(clock(peaks.duration))}</span>
 			<span class="sr-only">
 				{timed(spokenLength(peaks.duration, peaks.duration < 10))}

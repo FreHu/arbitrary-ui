@@ -53,7 +53,7 @@
 	aria-label={t('app.panels')}
 >
 	{#each kinds as kind (kind)}
-		{@const Icon = ICON[kind]}
+		{const Icon = $derived(ICON[kind])}
 		<button
 			class="toggle"
 			aria-pressed={open === kind}

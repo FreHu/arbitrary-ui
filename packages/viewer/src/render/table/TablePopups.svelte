@@ -47,7 +47,7 @@
 {/if}
 
 {#if menus.noteEditing && menus.noteKeyField !== undefined}
-	{@const ne = menus.noteEditing}
+	{const ne = $derived(menus.noteEditing)}
 	<NoteEditor
 		x={ne.x}
 		y={ne.y}
@@ -65,8 +65,8 @@
 {/if}
 
 {#if filters.popup && filters.choices}
-	{@const c = filters.popup.column}
-	{@const spread = filters.distributionOf(c)}
+	{const c = $derived(filters.popup.column)}
+	{const spread = $derived(filters.distributionOf(c))}
 	<FilterMenu
 		x={filters.popup.x}
 		y={filters.popup.y}
