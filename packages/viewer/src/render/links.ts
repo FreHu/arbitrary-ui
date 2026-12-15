@@ -111,17 +111,36 @@ export function goTo(el: HTMLElement) {
 	el.setAttribute('tabindex', '-1');
 	el.focus({ preventScroll: true });
 	const box = scrollerOf(el);
-	if (!box) {
-		el.scrollIntoView({ block: 'start' });
+	const page = box ?? document.scrollingElement ?? document.documentElement;
+	const top =
+		page.scrollTop
+		+ el.getBoundingClientRect().top
+		- (box ? box.getBoundingClientRect().top : 0)
+		- parseFloat(getComputedStyle(el).scrollMarginTop || '0');
+	glide(box ?? window, page.scrollTop, top, page.clientHeight);
+}
+
+/**
+ * Scrolls `scroller` from `from` to `to`, gliding so the reader sees which way it went: a long way
+ * jumps to a screen (`screen`) short of `to` first, as a glide over the whole of it would take a
+ * second. At once where the system asks for less motion.
+ */
+function glide(
+	scroller: HTMLElement | Window,
+	from: number,
+	to: number,
+	screen: number
+) {
+	if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		scroller.scrollTo({ top: to, behavior: 'instant' });
 		return;
 	}
-	box.scrollTo({
-		top:
-			box.scrollTop
-			+ el.getBoundingClientRect().top
-			- box.getBoundingClientRect().top
-			- parseFloat(getComputedStyle(el).scrollMarginTop || '0')
-	});
+	if (Math.abs(to - from) > screen)
+		scroller.scrollTo({
+			top: to - Math.sign(to - from) * screen,
+			behavior: 'instant'
+		});
+	scroller.scrollTo({ top: to, behavior: 'smooth' });
 }
 
 /** Finds the nearest box `el` scrolls in, across a shadow root's edge; undefined when it's the window. */
