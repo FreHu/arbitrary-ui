@@ -16,9 +16,9 @@
 			"categories": ["editors"],
 			"releases": [
 				{
-					"version": "0.10.1",
-					"commit": "bdb93f3862811d2bde644dc9c76c1c5979b866e4",
-					"contentHash": "87cb056258a6be2a73cf32f1b4b693501d12034c7223c6ed5b105d64e8aa1ccc",
+					"version": "0.11.0",
+					"commit": "bff9fd3e96be8c43326e1a248df7bcf6ac75547a",
+					"contentHash": "e9dbf87e0eb4215a042c3a41fed0bafb2961235b0c1e233ff97a901776ad63be",
 					"execution": "sandboxed-ui",
 					"minimumOrca": "1.4.248",
 					"name": "Arbitrary UI",
@@ -167,7 +167,7 @@
 						"cover": {
 							"path": "apps/orca/plugin/assets/cover.png",
 							"alt": "Arbitrary UI: your data files, read as pages. Beside it, a markdown file whose data block shows as a table of stock movements",
-							"sha256": "392a214312bd73305e025d36b3190079950c6f060ec98d22ea6c64293c27476b",
+							"sha256": "5af73663a5e64550e56aa89786cdd936090e8ae1c2b187641f59f0b87011c254",
 							"width": 1600,
 							"height": 1000
 						},
@@ -175,33 +175,178 @@
 							{
 								"path": "apps/orca/plugin/assets/screenshot-1.png",
 								"alt": "A markdown file whose CSV block shows as a table of stock movements, with charts of each column's values in its heading",
-								"sha256": "d29c0ed3ba2e54755d0d020f44759397dfa8c800bcca71e2967f4b093119a7c8",
+								"sha256": "e832ce52bfec7885cbb819f07c316db20327d3fe80d40145bb864bd48db6614c",
 								"width": 1280,
 								"height": 800
 							},
 							{
 								"path": "apps/orca/plugin/assets/screenshot-2.png",
 								"alt": "Mermaid diagrams in a markdown file: a flowchart of an order and a sequence diagram, with the headings listed beside them",
-								"sha256": "910c257526e2166f2a0bf4fd140cba6e512e899a4a57e09467c267d9d3c450c7",
+								"sha256": "3953877dae82f6b5cac7defa1774ae94d05ef214af260c4ba9428e10507136c2",
 								"width": 1280,
 								"height": 800
 							},
 							{
 								"path": "apps/orca/plugin/assets/screenshot-3.png",
 								"alt": "A JSON list of orders as a table: dates, colored statuses, customers, and line items and payments to open in place",
-								"sha256": "bd81c008a7cfdfae048676fe390f3bca079ce124757bfe698f9c15124aac90ab",
+								"sha256": "3e686ec46fecc8974cf550f8590b8b3e826aa0e9faa5fd729cc9957c53f63de6",
 								"width": 1280,
 								"height": 800
 							},
 							{
 								"path": "apps/orca/plugin/assets/screenshot-4.png",
 								"alt": "A CSV export as a table: emails as links, ZIP codes with their leading zeros, totals, currencies and tags",
-								"sha256": "486c4ecc0b8d72abd73d4d9b55149f0d60f13f6d41ac7819a7fb4a37488dad3c",
+								"sha256": "e94de79352f8d144446422f8500cc03411276a71ba6c19f32713515d5ae93faa",
 								"width": 1280,
 								"height": 800
 							}
 						]
 					},
+					"license": "PolyForm-Noncommercial-1.0.0",
+					"repository": "https://github.com/FreHu/arbitrary-ui",
+					"homepage": "https://ui.arbitrary.one/"
+				},
+				{
+					"version": "0.10.1",
+					"commit": "bdb93f3862811d2bde644dc9c76c1c5979b866e4",
+					"contentHash": "87cb056258a6be2a73cf32f1b4b693501d12034c7223c6ed5b105d64e8aa1ccc",
+					"execution": "sandboxed-ui",
+					"minimumOrca": "1.4.248",
+					"name": "Arbitrary UI",
+					"contributes": [
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".md, .markdown"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".yaml, .yml"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".toml"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".json, .jsonc, .json5"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".geojson"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".har"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".ipynb"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".ndjson, .jsonl"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".clef"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".log"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".csv"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".tsv"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".xml, .rss, .atom, .trx, .resx, .xlf, .xliff"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".jtl"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".lrc"
+						}
+					],
+					"capabilities": ["storage:own"],
+					"fileTypes": [
+						"md",
+						"markdown",
+						"yaml",
+						"yml",
+						"toml",
+						"json",
+						"jsonc",
+						"json5",
+						"geojson",
+						"har",
+						"ipynb",
+						"ndjson",
+						"jsonl",
+						"clef",
+						"log",
+						"csv",
+						"tsv",
+						"xml",
+						"rss",
+						"atom",
+						"trx",
+						"resx",
+						"xlf",
+						"xliff",
+						"jtl",
+						"lrc"
+					],
+					"editorFileTypes": [
+						"md",
+						"markdown",
+						"yaml",
+						"yml",
+						"toml",
+						"json",
+						"jsonc",
+						"json5",
+						"geojson",
+						"har",
+						"ipynb",
+						"ndjson",
+						"jsonl",
+						"clef",
+						"log",
+						"csv",
+						"tsv",
+						"xml",
+						"rss",
+						"atom",
+						"trx",
+						"resx",
+						"xlf",
+						"xliff",
+						"jtl",
+						"lrc"
+					],
 					"license": "PolyForm-Noncommercial-1.0.0",
 					"repository": "https://github.com/FreHu/arbitrary-ui",
 					"homepage": "https://ui.arbitrary.one/"
@@ -347,52 +492,6 @@
 						"jtl",
 						"lrc"
 					],
-					"images": {
-						"icon": {
-							"path": "apps/orca/plugin/assets/icon.png",
-							"alt": "Arbitrary UI",
-							"sha256": "cd4f217d42f1f83b60954e634e43a0b8b8e72481d8e1d4ef6cd5e5cbbad731ea",
-							"width": 256,
-							"height": 256
-						},
-						"cover": {
-							"path": "apps/orca/plugin/assets/cover.png",
-							"alt": "Arbitrary UI: your data files, read as pages. Beside it, a markdown file whose data block shows as a table of stock movements",
-							"sha256": "392a214312bd73305e025d36b3190079950c6f060ec98d22ea6c64293c27476b",
-							"width": 1600,
-							"height": 1000
-						},
-						"screenshots": [
-							{
-								"path": "apps/orca/plugin/assets/screenshot-1.png",
-								"alt": "A markdown file whose CSV block shows as a table of stock movements, with charts of each column's values in its heading",
-								"sha256": "d29c0ed3ba2e54755d0d020f44759397dfa8c800bcca71e2967f4b093119a7c8",
-								"width": 1280,
-								"height": 800
-							},
-							{
-								"path": "apps/orca/plugin/assets/screenshot-2.png",
-								"alt": "Mermaid diagrams in a markdown file: a flowchart of an order and a sequence diagram, with the headings listed beside them",
-								"sha256": "910c257526e2166f2a0bf4fd140cba6e512e899a4a57e09467c267d9d3c450c7",
-								"width": 1280,
-								"height": 800
-							},
-							{
-								"path": "apps/orca/plugin/assets/screenshot-3.png",
-								"alt": "A JSON list of orders as a table: dates, colored statuses, customers, and line items and payments to open in place",
-								"sha256": "bd81c008a7cfdfae048676fe390f3bca079ce124757bfe698f9c15124aac90ab",
-								"width": 1280,
-								"height": 800
-							},
-							{
-								"path": "apps/orca/plugin/assets/screenshot-4.png",
-								"alt": "A CSV export as a table: emails as links, ZIP codes with their leading zeros, totals, currencies and tags",
-								"sha256": "486c4ecc0b8d72abd73d4d9b55149f0d60f13f6d41ac7819a7fb4a37488dad3c",
-								"width": 1280,
-								"height": 800
-							}
-						]
-					},
 					"license": "PolyForm-Noncommercial-1.0.0",
 					"repository": "https://github.com/FreHu/arbitrary-ui",
 					"homepage": "https://ui.arbitrary.one/"
@@ -538,52 +637,6 @@
 						"jtl",
 						"lrc"
 					],
-					"images": {
-						"icon": {
-							"path": "apps/orca/plugin/assets/icon.png",
-							"alt": "Arbitrary UI",
-							"sha256": "cd4f217d42f1f83b60954e634e43a0b8b8e72481d8e1d4ef6cd5e5cbbad731ea",
-							"width": 256,
-							"height": 256
-						},
-						"cover": {
-							"path": "apps/orca/plugin/assets/cover.png",
-							"alt": "Arbitrary UI: your data files, read as pages. Beside it, a markdown file whose data block shows as a table of stock movements",
-							"sha256": "392a214312bd73305e025d36b3190079950c6f060ec98d22ea6c64293c27476b",
-							"width": 1600,
-							"height": 1000
-						},
-						"screenshots": [
-							{
-								"path": "apps/orca/plugin/assets/screenshot-1.png",
-								"alt": "A markdown file whose CSV block shows as a table of stock movements, with charts of each column's values in its heading",
-								"sha256": "d29c0ed3ba2e54755d0d020f44759397dfa8c800bcca71e2967f4b093119a7c8",
-								"width": 1280,
-								"height": 800
-							},
-							{
-								"path": "apps/orca/plugin/assets/screenshot-2.png",
-								"alt": "Mermaid diagrams in a markdown file: a flowchart of an order and a sequence diagram, with the headings listed beside them",
-								"sha256": "910c257526e2166f2a0bf4fd140cba6e512e899a4a57e09467c267d9d3c450c7",
-								"width": 1280,
-								"height": 800
-							},
-							{
-								"path": "apps/orca/plugin/assets/screenshot-3.png",
-								"alt": "A JSON list of orders as a table: dates, colored statuses, customers, and line items and payments to open in place",
-								"sha256": "bd81c008a7cfdfae048676fe390f3bca079ce124757bfe698f9c15124aac90ab",
-								"width": 1280,
-								"height": 800
-							},
-							{
-								"path": "apps/orca/plugin/assets/screenshot-4.png",
-								"alt": "A CSV export as a table: emails as links, ZIP codes with their leading zeros, totals, currencies and tags",
-								"sha256": "486c4ecc0b8d72abd73d4d9b55149f0d60f13f6d41ac7819a7fb4a37488dad3c",
-								"width": 1280,
-								"height": 800
-							}
-						]
-					},
 					"license": "PolyForm-Noncommercial-1.0.0",
 					"repository": "https://github.com/FreHu/arbitrary-ui",
 					"homepage": "https://ui.arbitrary.one/"
