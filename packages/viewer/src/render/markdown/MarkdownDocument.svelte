@@ -353,8 +353,9 @@
 			color: var(--color-muted);
 		}
 		/* A place to add text between blocks (InsertGap) sits in the middle of the gap and takes none of
-		   it: the column's gap counts even an empty item. */
-		.body > :global(.au-prose-insert) {
+		   it: the column's gap counts even an empty item. An empty file's buttons (`.shown`) take their
+		   room, as the margin would pull them above the page's top. */
+		.body > :global(.au-prose-insert:not(.shown)) {
 			margin-block: -0.5rem;
 		}
 		/* Maximized, the document is a column in the middle of the window, as previews set one, and

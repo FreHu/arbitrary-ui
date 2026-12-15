@@ -28,6 +28,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { untrack } from 'svelte';
+	import IconBlocks from '~icons/lucide/layout-grid';
 	import IconPlus from '~icons/lucide/plus';
 	import type { ValueEditing } from '../context';
 	import ProseField from './ProseField.svelte';
@@ -96,6 +97,17 @@
 			<IconPlus aria-hidden="true" />
 			{#if shown}{t('value.markdownInsert')}{/if}
 		</button>
+		{#if shown}
+			<!-- The blocks `/` lists, there to see where nothing else is: the field opens on a `/`. -->
+			<button
+				type="button"
+				onclick={() =>
+					(draft = { text: '/', caret: 1, busy: false, focused: true })}
+			>
+				<IconBlocks aria-hidden="true" />
+				{t('value.markdownInsertBlock')}
+			</button>
+		{/if}
 	</div>
 {/if}
 
@@ -144,6 +156,9 @@
 		/* In an empty file: a button in the flow, its words beside the +, no line. */
 		.shown {
 			height: auto;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 1rem;
 			button {
 				position: static;
 				height: auto;

@@ -9,6 +9,7 @@ import {
 	historyKeymap,
 	isolateHistory
 } from '@codemirror/commands';
+import { startCompletion } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import {
 	deleteMarkupBackward,
@@ -866,5 +867,7 @@ export function liveMarkdown(
 	view.contentDOM.addEventListener('keydown', (e) => {
 		if (e.defaultPrevented) e.stopPropagation();
 	});
+	// Opened on a `/` alone (InsertGap's Add a block): the blocks are listed at once, as typing it would.
+	if (o.text === '/') startCompletion(view);
 	return view;
 }

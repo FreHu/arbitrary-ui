@@ -597,6 +597,35 @@ describe('editing a markdown file’s text', () => {
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
 			await expect.poll(() => host.text).toBe('# Notes\n');
 		});
+
+		it('lists the blocks at once from Add a block in an empty file', async () => {
+			const { host } = editing('', 'notes.md');
+			await page
+				.getByRole('button', { name: t('value.markdownInsertBlock') })
+				.click();
+			await expect.poll(fieldText).toBe('/');
+			// Listed before anything is typed.
+			await expect
+				.poll(
+					() => document.querySelectorAll('.cm-tooltip-autocomplete li').length
+				)
+				.toBeGreaterThan(0);
+			await userEvent.keyboard('tab');
+			await expect
+				.poll(() =>
+					[...document.querySelectorAll('.cm-tooltip-autocomplete li')].map(
+						(li) => li.querySelector('.cm-completionLabel')?.textContent
+					)
+				)
+				.toEqual([t('value.markdownInsertTable')]);
+			// After CodeMirror's 75 ms in which Enter doesn't pick yet.
+			await new Promise((r) => setTimeout(r, 150));
+			await userEvent.keyboard('{Enter}');
+			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			await expect
+				.poll(() => host.text.split('\n')[0])
+				.toBe('| Column 1 | Column 2 |');
+		});
 	});
 
 	it('opens a paragraph as its markdown where it was clicked, and writes it on leaving the field', async () => {

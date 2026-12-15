@@ -2628,6 +2628,9 @@ value:
   # Button between two parts of a Markdown file's text while Edit values is on (a + under the
   # pointer); in an empty file, its words show beside the +.
   markdownInsert: 'Add text here'
+  # Button beside it in an empty Markdown file: opens the field with the list of blocks to put down
+  # (a table, a callout, a code block, a task list, a file shown in place).
+  markdownInsertBlock: 'Add a block…'
   # Tooltip on that button.
   markdownInsertHint: 'Write a paragraph, a list or a heading here, or type / for a table, a callout or a code block.'
   # Shown in place of an empty Markdown file while Edit values is off: the pencil button on the

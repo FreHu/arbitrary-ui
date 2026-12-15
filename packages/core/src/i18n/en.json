@@ -1053,6 +1053,7 @@
 	"value.markdownInsertEmbed": "File shown in place",
 	"value.markdownInsertColumn": "Column {n}",
 	"value.markdownInsert": "Add text here",
+	"value.markdownInsertBlock": "Add a block…",
 	"value.markdownInsertHint": "Write a paragraph, a list or a heading here, or type / for a table, a callout or a code block.",
 	"value.markdownEmpty": "This file is empty. Turn on Edit values (E) to write in it.",
 	"value.markdownInsertPlaceholder": "Type, or / for a block",

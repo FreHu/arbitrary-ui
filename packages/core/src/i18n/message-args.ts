@@ -1272,6 +1272,7 @@ export interface MessageArgs {
 	'value.markdownImageMissing': { name: string | number };
 	'value.markdownImageUnreadable': { name: string | number };
 	'value.markdownInsert': never;
+	'value.markdownInsertBlock': never;
 	'value.markdownInsertCodeBlock': never;
 	'value.markdownInsertColumn': { n: string | number };
 	'value.markdownInsertEmbed': never;
