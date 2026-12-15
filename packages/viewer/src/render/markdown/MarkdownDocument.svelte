@@ -167,8 +167,10 @@
 					onclose={() => (front = undefined)}
 				/>
 			{:else if editsFront}
-				<!-- The fields keep their own clicks (a link, a menu); the rest of the box opens them as written. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<!-- The fields keep their own clicks (a link, a menu); the rest of the box opens them as written.
+				     A group, not a button: a button can't hold the fields' own buttons and links. Enter on it
+				     opens them as the click does, so the keyboard reaches it as the pointer does. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 				<div
 					class="front au-prose-editable"
 					tabindex="0"
