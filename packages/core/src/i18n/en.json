@@ -1124,7 +1124,7 @@
 	"document.editTitle": "Change values in the tables (E). Each change goes into the file at once; Ctrl+Z takes the last one back.",
 	"document.showAs": "Show as",
 	"document.onThisPage": "On this page",
-	"document.railHint": "Headings: point here or click to list them",
+	"document.railHint": "Headings: point here to list them, click to go to one",
 	"document.outline": "Outline",
 	"document.outlineShow": "Show the outline of headings",
 	"document.outlineHide": "Hide the outline of headings",

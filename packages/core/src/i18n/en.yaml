@@ -2820,8 +2820,9 @@ document:
   # one a click away.
   onThisPage: 'On this page'
   # Tooltip of the narrow rail of dashes beside a markdown document's text, one dash for each
-  # top-level heading where it sits in the file: pointing at it or clicking it lists the headings.
-  railHint: 'Headings: point here or click to list them'
+  # top-level heading where it sits in the file: pointing at it lists the headings around that place,
+  # and a click goes to the heading of the dash pointed at.
+  railHint: 'Headings: point here to list them, click to go to one'
   # Icon button in a markdown document's corner: shows or hides its outline, the list of its
   # headings. Pressed while the outline shows.
   outline: 'Outline'

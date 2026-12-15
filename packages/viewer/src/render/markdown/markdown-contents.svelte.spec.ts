@@ -146,6 +146,47 @@ describe("a markdown document's outline", () => {
 			await userEvent.keyboard('{Escape}');
 		});
 
+		it('goes to the heading of the dash a mouse clicks, its entry in the list’s middle before', async () => {
+			// On the rail at the dash's height: the dash itself is a line too thin to point at alone.
+			const railEl = document.querySelector<HTMLElement>('.au-heading-rail')!;
+			const position = {
+				x: railEl.offsetWidth / 2,
+				y:
+					document
+						.querySelectorAll('.au-heading-dash')[6]
+						.getBoundingClientRect().top - railEl.getBoundingClientRect().top
+			};
+			const dash = {
+				hover: () => page.elementLocator(railEl).hover({ position }),
+				// The mouse's own click, where it points: the provider's click with a position lands elsewhere on the rail.
+				click: () =>
+					railEl.dispatchEvent(
+						new PointerEvent('click', { bubbles: true, pointerType: 'mouse' })
+					)
+			};
+			await dash.hover();
+			await expect
+				.poll(
+					() => document.querySelector('.au-heading-entry.pointed')?.textContent
+				)
+				.toBe('Version 6');
+			// Off the middle by less than an entry's height, once the list has scrolled.
+			await expect
+				.poll(() => {
+					const list = document.querySelector('.au-heading-popup ol')!;
+					const entry = list.querySelector('.pointed')!.getBoundingClientRect();
+					const box = list.getBoundingClientRect();
+					const off = entry.top + entry.height / 2 - (box.top + box.height / 2);
+					return Math.abs(off) < entry.height;
+				})
+				.toBe(true);
+			dash.click();
+			await expect
+				.poll(() => Math.abs(headingTop('Version 6')))
+				.toBeLessThan(1);
+			expect(document.querySelector('.au-heading-popup')).toBeNull();
+		});
+
 		it('opens the list on a mouse pointing at the rail', async () => {
 			await page
 				.elementLocator(document.querySelector('.au-heading-rail')!)

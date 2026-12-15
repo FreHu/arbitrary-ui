@@ -15,6 +15,7 @@
 		listed,
 		all = listed,
 		current = -1,
+		pointed,
 		title = -1,
 		pathOf,
 		onpick,
@@ -29,6 +30,8 @@
 		title?: number;
 		/** Holds the one marked as being read, by its place in `headings`. */
 		current?: number;
+		/** Holds the one pointed at from elsewhere (a dash on HeadingRail): marked, and kept in the list's middle. */
+		pointed?: number;
 		/** Gives its `data-path`, for Alt+click to find it in the text. */
 		pathOf?: (i: number) => string | undefined;
 		onpick: (i: number) => void;
@@ -61,23 +64,30 @@
 		inBackground(tick().then(measure));
 	});
 	// The entry being read stays in view in the list, which scrolls on its own: scrollIntoView
-	// would scroll the page too.
+	// would scroll the page too. One pointed at from elsewhere sits in the list's middle instead.
 	$effect(() => {
-		const at = current;
+		const at = pointed ?? current;
+		const middle = pointed !== undefined;
 		void rows;
 		inBackground(
-			tick().then(() => {
-				if (!list) return;
-				const el = list.querySelector<HTMLElement>(`[data-heading="${at}"]`);
-				if (!el) {
-					list.scrollTop = 0;
-					return;
-				}
-				const box = list.getBoundingClientRect();
-				const r = el.getBoundingClientRect();
-				if (r.top < box.top) list.scrollTop -= box.top - r.top;
-				else if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom;
-			})
+			// A frame after the update: a list just opened in a popup is laid out only then.
+			tick()
+				.then(() => new Promise(requestAnimationFrame))
+				.then(() => {
+					if (!list) return;
+					const el = list.querySelector<HTMLElement>(`[data-heading="${at}"]`);
+					if (!el) {
+						list.scrollTop = 0;
+						return;
+					}
+					const box = list.getBoundingClientRect();
+					const r = el.getBoundingClientRect();
+					if (middle)
+						list.scrollTop += r.top + r.height / 2 - (box.top + box.height / 2);
+					else if (r.top < box.top) list.scrollTop -= box.top - r.top;
+					else if (r.bottom > box.bottom)
+						list.scrollTop += r.bottom - box.bottom;
+				})
 		);
 	});
 </script>
@@ -102,6 +112,7 @@
 			<button
 				class="au-heading-entry entry"
 				class:current={i === current}
+				class:pointed={i === pointed}
 				aria-current={i === current ? 'location' : undefined}
 				data-heading={i}
 				data-path={pathOf?.(i)}
@@ -150,6 +161,11 @@
 			&.current {
 				border-left-color: var(--color-accent-solid);
 				font-weight: 600;
+				color: var(--color-ink);
+			}
+			/* Pointed at on the rail: where a click there goes. */
+			&.pointed {
+				background-color: var(--color-subtle);
 				color: var(--color-ink);
 			}
 			@media (hover: hover) {

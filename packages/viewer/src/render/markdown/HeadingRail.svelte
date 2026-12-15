@@ -45,19 +45,42 @@
 	let rail = $state<HTMLButtonElement>();
 	/** Holds where the popup opens, while it is open. */
 	let open = $state<{ x: number; y: number }>();
+	/** Holds the heading of the dash nearest the mouse on the rail, by its place in `headings`. */
+	let pointed = $state<number>();
 	let timer = 0;
+
+	const rem = () =>
+		parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+	/** Finds the heading of the dash nearest the height `y` on the screen, as the rail lays them out. */
+	function dashAt(y: number) {
+		if (!rail || !dashes.length) return undefined;
+		const r = rail.getBoundingClientRect();
+		// Inside 0.5rem at either end, as the dashes' `top` places them.
+		const inset = 0.5 * rem();
+		const at = (y - r.top - inset) / Math.max(1, r.height - 2 * inset);
+		let near = dashes[0];
+		for (const d of dashes)
+			if (Math.abs(d.at - at) < Math.abs(near.at - at)) near = d;
+		return near.heading;
+	}
 
 	/** Sets the popup's width, in rem: the list's entries wrap within it. */
 	const WIDTH = 18;
-	function show() {
+	/** Sets the popup's tallest, in rem, which it opens around the pointer by. */
+	const HEIGHT = 32;
+	/** Opens the list beside the rail, its middle at the height `y`, or from the rail's top. */
+	function show(y?: number) {
 		clearTimeout(timer);
 		if (open || !rail) return;
 		const r = rail.getBoundingClientRect();
-		const rem =
-			parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 		// Beside the rail, on the side with room: the rail sits at the page's end.
-		const x = r.left - WIDTH * rem - 4;
-		open = { x: x < 8 ? r.right + 4 : x, y: r.top };
+		const x = r.left - WIDTH * rem() - 4;
+		const tall = Math.min(innerHeight * 0.7, HEIGHT * rem());
+		open = {
+			x: x < 8 ? r.right + 4 : x,
+			y: y === undefined ? r.top : Math.max(8, y - tall / 2)
+		};
 	}
 	/** Closes the popup a moment after the pointer leaves: it may be on its way into it. */
 	function leave() {
@@ -78,18 +101,35 @@
 	aria-label={label}
 	aria-expanded={!!open}
 	title={t('document.railHint')}
-	onclick={() => (open ? close() : show())}
-	onpointerenter={(e) => {
-		if (e.pointerType === 'mouse') show();
+	onclick={(e) => {
+		// The mouse goes to the heading of the dash it points at, as a mark on a scroll bar does; a
+		// key or a finger, which point at none, opens the list.
+		if (
+			e instanceof PointerEvent
+			&& e.pointerType === 'mouse'
+			&& pointed !== undefined
+		) {
+			close();
+			onpick(pointed);
+		} else if (open) close();
+		else show();
+	}}
+	onpointermove={(e) => {
+		if (e.pointerType !== 'mouse') return;
+		pointed = dashAt(e.clientY);
+		show(e.clientY);
 	}}
 	onpointerleave={(e) => {
-		if (e.pointerType === 'mouse') leave();
+		if (e.pointerType !== 'mouse') return;
+		pointed = undefined;
+		leave();
 	}}
 >
 	{#each dashes as d (d.heading)}
 		<span
 			class="au-heading-dash dash"
 			class:current={d.heading === marked}
+			class:pointed={d.heading === pointed}
 			style:--at={d.at}
 		></span>
 	{/each}
@@ -119,6 +159,7 @@
 			{listed}
 			{all}
 			{current}
+			{pointed}
 			{title}
 			{pathOf}
 			onpick={(i) => {
@@ -167,6 +208,12 @@
 			}
 		}
 		.rail:hover .dash:not(.current) {
+			opacity: 1;
+		}
+		/* The one a click goes to. */
+		.dash.pointed {
+			width: 1rem;
+			background: var(--color-ink);
 			opacity: 1;
 		}
 		.popup {
