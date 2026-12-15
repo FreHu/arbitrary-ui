@@ -83,6 +83,7 @@
 			paging: settings.paging,
 			fonts: settings.fonts,
 			textSize: settings.textSize,
+			pageWidth: settings.pageWidth,
 			missing: settings.missing
 		})
 	);

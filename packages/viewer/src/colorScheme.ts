@@ -1,4 +1,4 @@
-import type { Fonts, TextSize } from './types';
+import type { Fonts, PageWidth, TextSize } from './types';
 
 // `root` carries the scheme: the page's html, or a viewer's own element in a shadow root.
 
@@ -16,6 +16,14 @@ export function useTextSize(
 	root: HTMLElement = document.documentElement
 ) {
 	root.dataset.textSize = size;
+}
+
+/** Sets how wide a markdown page runs (`data-page-width`, which MarkdownDocument reads). */
+export function usePageWidth(
+	width: PageWidth = 'column',
+	root: HTMLElement = document.documentElement
+) {
+	root.dataset.pageWidth = width;
 }
 
 /**

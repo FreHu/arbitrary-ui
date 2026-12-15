@@ -129,6 +129,10 @@ export interface MessageArgs {
 	'app.optionsCount': { count: number; n: string | number };
 	'app.optionsFrom': never;
 	'app.pageShows': never;
+	'app.pageWidth': never;
+	'app.pageWidthColumn': never;
+	'app.pageWidthFull': never;
+	'app.pageWidthTitle': never;
 	'app.paneEditor': never;
 	'app.paneFiles': never;
 	'app.paneOutline': never;

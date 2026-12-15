@@ -131,7 +131,7 @@ Tabs beside the data's editor hold its aui file, CSS and schema, each tab named 
 - **The aui file** holds the data's options, labels among them. **Reference** beside it opens the options reference. Pasted data's tab is `aui.json`.
 - **An empty Schema tab** makes one from the data.
 - **Save view**, the save icon in the header, keeps what you set by clicking, such as sort and filters. It turns amber and filled while a change isn't saved; the arrow beside it lists the aui files the options come from.
-- **The Settings page** opens from the home page or the sliders icon at the foot of the rail. It chooses the theme, fonts, text size, language, number formats and the words that mean no value in a table (`NULL`, `NA`).
+- **The Settings page** opens from the home page or the sliders icon at the foot of the rail. It chooses the theme, fonts, text size, page width, language, number formats and the words that mean no value in a table (`NULL`, `NA`).
 
 ## Export
 

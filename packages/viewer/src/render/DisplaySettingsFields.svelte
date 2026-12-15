@@ -160,6 +160,19 @@
 					<option value="larger">{t('app.textSizeLarger')}</option>
 				</select>
 			</label>
+			<label
+				class="field small-label"
+				use:tooltip={t('app.pageWidthTitle')}
+			>
+				{t('app.pageWidth')}
+				<select
+					bind:value={settings.pageWidth}
+					class="form-control"
+				>
+					<option value="column">{t('app.pageWidthColumn')}</option>
+					<option value="full">{t('app.pageWidthFull')}</option>
+				</select>
+			</label>
 		</div>
 	</fieldset>
 

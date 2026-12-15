@@ -39,6 +39,7 @@ import {
 	builtInThemes
 } from '@arbitrary-ui/viewer/themes/index';
 import {
+	PAGE_WIDTHS,
 	TEXT_SIZES,
 	type Brand,
 	type ViewerDoc
@@ -131,6 +132,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		'keys',
 		'fonts',
 		'text-size',
+		'page-width',
 		'view',
 		'missing',
 		'web-media',
@@ -523,6 +525,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			),
 			fonts: oneOf(this.getAttribute('fonts'), ['app', 'system']),
 			textSize: oneOf(this.getAttribute('text-size'), TEXT_SIZES),
+			pageWidth: oneOf(this.getAttribute('page-width'), PAGE_WIDTHS),
 			webMedia: this.#webMedia(),
 			...(view && { view }),
 			...this.#brandShown()

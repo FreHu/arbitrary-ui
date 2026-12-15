@@ -310,25 +310,21 @@
 			grid-template-columns: minmax(0, 1fr) max-content;
 			gap: 1rem;
 		}
-		/* The text in a column of a readable width, in the middle of the page. Everything else (a table,
-		   a chart, a file shown in place) is centered on the same middle, at least the column's width so
-		   a narrow one keeps to the text's edge, and as wide as it needs up to the page's. */
+		/* The page in a column of a readable width in the middle, its tables too: one wider scrolls
+		   sideways in it. The display settings' Page width (`data-page-width`, colorScheme.ts) can run it
+		   across the whole page instead, where a wide table has the room; the text keeps its width. */
 		.body {
-			display: grid;
+			display: flex;
+			width: 100%;
+			max-width: 80ch;
 			min-width: 0;
-			grid-template-columns: minmax(0, 1fr) min(80ch, 100%) minmax(0, 1fr);
-			row-gap: 1rem;
-			> :global(*) {
-				grid-column: 2;
-				min-width: 0;
-			}
-			> :global(:not(.text, .au-prose-insert, .au-prose-field, .empty)) {
-				grid-column: 1 / -1;
-				justify-self: center;
-				width: fit-content;
-				min-width: min(80ch, 100%);
-				max-width: 100%;
-			}
+			flex-direction: column;
+			gap: 1rem;
+			margin-inline: auto;
+		}
+		:global([data-page-width='full']) .body {
+			max-width: none;
+			margin-inline: 0;
 		}
 		.text {
 			max-width: 80ch;

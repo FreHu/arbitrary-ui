@@ -400,3 +400,45 @@ describe('a block of data in a markdown page reads as its file would on its own'
 		expect(document.body.textContent).not.toContain('$values');
 	});
 });
+
+describe("a markdown page's width", () => {
+	const md = [
+		'# Wide',
+		'Words. '.repeat(40),
+		'| File | Holds |',
+		'| --- | --- |',
+		`| ${'packages/viewer/src/render/layout.css'} | ${'A long cell of words. '.repeat(8)} |`
+	].join('\n');
+
+	it('keeps text and tables to a column in the middle, or runs across the page when picked', async () => {
+		await page.viewport(1400, 800);
+		await showMarkdown(md);
+		const body = () => document.querySelector('.au-markdown-doc .body')!;
+		const doc = () => document.querySelector('.au-markdown-doc')!;
+		await expect
+			.poll(() => document.querySelector('.au-markdown-doc table'))
+			.toBeTruthy();
+		const column = body().getBoundingClientRect();
+		// Narrower than the page, and as far from its left edge as from its right.
+		expect(column.width).toBeLessThan(
+			doc().getBoundingClientRect().width * 0.8
+		);
+		const left = column.left - doc().getBoundingClientRect().left;
+		const right = doc().getBoundingClientRect().right - column.right;
+		expect(Math.abs(left - right)).toBeLessThan(40);
+		// The table keeps to it, wrapping its cells.
+		expect(
+			document.querySelector('.au-markdown-doc table')!.getBoundingClientRect()
+				.right
+		).toBeLessThanOrEqual(column.right + 1);
+
+		document.documentElement.dataset.pageWidth = 'full';
+		try {
+			await expect
+				.poll(() => body().getBoundingClientRect().width)
+				.toBeGreaterThan(column.width * 1.2);
+		} finally {
+			delete document.documentElement.dataset.pageWidth;
+		}
+	});
+});

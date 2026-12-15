@@ -50,6 +50,8 @@ export interface ViewerSettings {
 	fonts?: Fonts;
 	/** Picks the text size. Unset: the page's own size. */
 	textSize?: TextSize;
+	/** Picks how wide a markdown page runs. Unset: a column in the middle. */
+	pageWidth?: PageWidth;
 	/**
 	 * Sets the small line under the document: unset, the product's name linking to the web app; `false`,
 	 * none. The host's to set, never the document's: an option lives beside the data, where anyone can
@@ -69,6 +71,13 @@ export type Fonts = 'app' | 'system';
 /** Lists the text's sizes against the page's own (the browser's, or VS Code's editor's): every size scales with it. */
 export const TEXT_SIZES = ['small', 'default', 'large', 'larger'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
+
+/**
+ * Lists how wide a markdown page runs: its text and tables in a column of a readable width in the
+ * middle, or across the whole page, where a wide table has the room.
+ */
+export const PAGE_WIDTHS = ['column', 'full'] as const;
+export type PageWidth = (typeof PAGE_WIDTHS)[number];
 
 /** Credits who made what shows the document: a name, and where it links (http or https only). */
 export interface Brand {

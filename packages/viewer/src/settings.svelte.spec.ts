@@ -107,7 +107,7 @@ describe('display settings kept by the host', () => {
 		await expect
 			.element(menu.getByRole('combobox', { name: t('settings.pageSize') }))
 			.toBeVisible();
-		expect(menu.getByRole('combobox').elements()).toHaveLength(8);
+		expect(menu.getByRole('combobox').elements()).toHaveLength(9);
 		expect(menu.getByRole('checkbox').elements()).toHaveLength(0);
 	});
 });

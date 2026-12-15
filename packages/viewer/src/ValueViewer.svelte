@@ -4,7 +4,12 @@
 	import DocumentViews from './document/DocumentViews.svelte';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
-	import { followColorScheme, useFonts, useTextSize } from './colorScheme';
+	import {
+		followColorScheme,
+		useFonts,
+		usePageWidth,
+		useTextSize
+	} from './colorScheme';
 
 	/**
 	 * Shows a document already read, as the app shows it, on a page of its own: its language, colors,
@@ -31,6 +36,7 @@
 	$effect(() => followColorScheme(settings.colorScheme, scheme));
 	$effect(() => useFonts(settings.fonts, scheme));
 	$effect(() => useTextSize(settings.textSize, scheme));
+	$effect(() => usePageWidth(settings.pageWidth, scheme));
 </script>
 
 {#if printedName}

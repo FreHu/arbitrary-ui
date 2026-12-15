@@ -4,7 +4,12 @@
 import { MISSING_WORDS } from '@arbitrary-ui/core/infer/missing-words';
 import { setSampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
-import { lightWhilePrinting, useFonts, useTextSize } from './colorScheme';
+import {
+	lightWhilePrinting,
+	useFonts,
+	usePageWidth,
+	useTextSize
+} from './colorScheme';
 import {
 	PAGER_PLACES,
 	type PagerPlace,
@@ -14,7 +19,13 @@ import {
 import { builtInThemes, type Theme } from './themes/index';
 import { pageVariables } from './themes/page-variables';
 import { cssForPage } from './render/web-css';
-import { TEXT_SIZES, type Fonts, type TextSize } from './types';
+import {
+	PAGE_WIDTHS,
+	TEXT_SIZES,
+	type Fonts,
+	type PageWidth,
+	type TextSize
+} from './types';
 
 /** Returns the browser's language and time zone, the format a host shows until the reader picks. */
 export const browserFormat = () => ({
@@ -44,6 +55,7 @@ const STORE = {
 	theme: 'arbitrary-ui:theme',
 	fonts: 'arbitrary-ui:fonts',
 	textSize: 'arbitrary-ui:text-size',
+	pageWidth: 'arbitrary-ui:page-width',
 	pickedLanguage: 'arbitrary-ui:language',
 	pickedLocale: 'arbitrary-ui:locale',
 	timeZone: 'arbitrary-ui:tz',
@@ -101,6 +113,7 @@ export class DisplaySettings {
 
 	fonts = $state<Fonts>('app');
 	textSize = $state<TextSize>('default');
+	pageWidth = $state<PageWidth>('column');
 	/** Holds the reader's language; empty follows the browser's. */
 	pickedLanguage = $state('');
 	/** Holds the locale numbers and dates are formatted in; empty follows the language. */
@@ -203,6 +216,7 @@ export class DisplaySettings {
 				: DEFAULT_THEME;
 		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
 		this.textSize = oneOf(read(STORE.textSize), TEXT_SIZES, 'default');
+		this.pageWidth = oneOf(read(STORE.pageWidth), PAGE_WIDTHS, 'column');
 		this.pickedLanguage = read(STORE.pickedLanguage) ?? '';
 		this.pickedLocale = read(STORE.pickedLocale) ?? '';
 		this.timeZone = read(STORE.timeZone) ?? '';
@@ -256,6 +270,7 @@ export class DisplaySettings {
 		});
 		$effect(() => useFonts(this.fonts));
 		$effect(() => useTextSize(this.textSize));
+		$effect(() => usePageWidth(this.pageWidth));
 		this.keep();
 	}
 
@@ -269,6 +284,7 @@ export class DisplaySettings {
 		$effect(() => save(STORE.theme, this.theme));
 		$effect(() => save(STORE.fonts, this.fonts));
 		$effect(() => save(STORE.textSize, this.textSize));
+		$effect(() => save(STORE.pageWidth, this.pageWidth));
 		$effect(() => save(STORE.pickedLanguage, this.pickedLanguage));
 		$effect(() => save(STORE.pickedLocale, this.pickedLocale));
 		$effect(() => save(STORE.timeZone, this.timeZone));
