@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- 0.10.0 was never published, so this release is the first to bring its changes: markdown editing, the outline rail, and the rest listed under [0.10.0](https://github.com/FreHu/arbitrary-ui/blob/main/CHANGELOG.md#0100---2026-12-15).
+
 ## [0.10.0] - 2026-12-15
 
 ### Everywhere
