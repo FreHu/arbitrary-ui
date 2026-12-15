@@ -6,6 +6,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { untrack } from 'svelte';
 	import type { ValueEditing } from '../context';
+	import { inBackground } from '../in-background';
 	import { toast } from '../toast';
 
 	let {
@@ -61,7 +62,7 @@
 				field?.blur();
 			}
 		}}
-		onblur={write}
+		onblur={() => inBackground(write())}
 	/>
 </label>
 
