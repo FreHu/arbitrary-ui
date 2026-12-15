@@ -160,6 +160,12 @@ async function check(
 beforeAll(() => {
 	document.body.style.background = 'var(--color-canvas)';
 	document.body.style.color = 'var(--color-ink)';
+	// Audits each page as it settles, not partway through a fade: a tooltip opening as axe runs
+	// showed its background half blended into the page, a contrast no reader ever sees.
+	const still = document.createElement('style');
+	still.textContent =
+		'*, *::before, *::after { transition: none !important; animation: none !important; }';
+	document.head.append(still);
 });
 
 /** Lists every example but the 20 MB one, which tests how large data behaves, not how it reads. */
