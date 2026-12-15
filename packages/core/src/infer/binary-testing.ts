@@ -29,6 +29,24 @@ export const u32be = (n: number) => [
 export const u32le = (n: number) => u32be(n).reverse();
 export const zeros = (n: number) => new Array<number>(n).fill(0);
 
+// Uint8Array's own toHex and toBase64 need Node 25, and the command line runs on Node 22.
+
+/** Writes bytes as lowercase hex, two digits each. */
+export const toHex = (b: Uint8Array) =>
+	Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+
+/** Writes bytes as base64. */
+export const toBase64 = (b: Uint8Array) =>
+	btoa(Array.from(b, (x) => String.fromCharCode(x)).join(''));
+
+/** Reads base64 back into bytes. */
+export const fromBase64 = (s: string) =>
+	Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/** Writes bytes as base64url without padding, as a JWT's parts are. */
+export const toBase64Url = (b: Uint8Array) =>
+	toBase64(b).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+
 /** Builds an MP4 box (ISO base media file format): its size, its four-letter type, then its contents. */
 export const box = (
 	type: string,

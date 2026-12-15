@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { decodeAs, decodeBytes, ENCODINGS } from './decode';
 import { encodeAs } from './encode';
+import { toHex } from '../infer/binary-testing';
 
 const as = (encoding: string) => ({ encoding, by: 'chosen' as const });
 const REPLACEMENT = String.fromCodePoint(0xfffd);
-const hex = (b?: Uint8Array) => b?.toHex();
+const hex = (b?: Uint8Array) => b && toHex(b);
 
 const SAMPLES: Record<string, string> = {
 	czech: 'Žluťoučký kůň úpěl ďábelské ódy.',

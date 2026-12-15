@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../i18n/language.svelte';
-import { bytes, u16le, u32le } from '../binary-testing';
+import {
+	bytes,
+	fromBase64,
+	toBase64,
+	toBase64Url,
+	toHex,
+	u16le,
+	u32le
+} from '../binary-testing';
 import {
 	carriedImageOf,
 	decodeBase64,
@@ -13,11 +21,7 @@ import { detectShape, summarize } from '../shape';
 import { formatValue } from '../values';
 
 const utf8 = (s: string) => new TextEncoder().encode(s);
-const b64url = (o: unknown) =>
-	utf8(JSON.stringify(o)).toBase64({
-		alphabet: 'base64url',
-		omitPadding: true
-	});
+const b64url = (o: unknown) => toBase64Url(utf8(JSON.stringify(o)));
 const token = [
 	b64url({
 		alg: 'RS256',
@@ -43,7 +47,7 @@ describe('compact cells', () => {
 	});
 	it('tokens summarize by what they are, not their text', () => {
 		expect(summarize(token)).toBe(t('value.encodedJwt'));
-		expect(summarize(utf8('[1,2]').toBase64())).toBe(
+		expect(summarize(toBase64(utf8('[1,2]')))).toBe(
 			t('value.encodedBase64Json')
 		);
 	});
@@ -61,7 +65,7 @@ describe('inline images', () => {
 		).toBe('SVG');
 		const bare = imageOf(png)!;
 		expect(bare.src).toBe(`data:image/png;base64,${png}`);
-		expect(bare.bytes).toBe(Uint8Array.fromBase64(png).length);
+		expect(bare.bytes).toBe(fromBase64(png).length);
 	});
 	it('ordinary text and other base64 are not images', () => {
 		expect(
@@ -69,13 +73,13 @@ describe('inline images', () => {
 				'iVBORw0KGgo but a sentence with spaces in it, long enough to count here'
 			)
 		).toBeUndefined();
-		expect(imageOf(utf8('%PDF-1.7 '.repeat(20)).toBase64())).toBeUndefined();
+		expect(imageOf(toBase64(utf8('%PDF-1.7 '.repeat(20))))).toBeUndefined();
 		// Starts like RIFF but holds URL-safe characters, which atob can't read: not an image.
 		expect(imageOf(`UklGR-_${'A'.repeat(80)}`)).toBeUndefined();
 	});
 	it('reads an image written as its bytes: PostgreSQL hex, or a character per byte', () => {
-		const bytes = Uint8Array.fromBase64(png);
-		for (const s of [`\\x${bytes.toHex()}`, String.fromCharCode(...bytes)])
+		const bytes = fromBase64(png);
+		for (const s of [`\\x${toHex(bytes)}`, String.fromCharCode(...bytes)])
 			expect(imageOf(s)).toEqual({
 				src: `data:image/png;base64,${png}`,
 				format: 'PNG',
@@ -84,7 +88,7 @@ describe('inline images', () => {
 	});
 	it('knows an image decoded as UTF-8 for damaged: its bytes that aren’t text are gone', () => {
 		// A database export of a bytea column: every byte ≥ 0x80 not part of valid UTF-8 became U+FFFD.
-		const pngText = new TextDecoder().decode(Uint8Array.fromBase64(png));
+		const pngText = new TextDecoder().decode(fromBase64(png));
 		expect(imageOf(pngText)).toBeUndefined();
 		expect(carriedImageOf(pngText)).toEqual({ damaged: 'PNG' });
 		expect(formatValue('screenshot', pngText)).toMatchObject({
@@ -158,32 +162,32 @@ describe('bitmaps, and images in an Access OLE Object field', () => {
 		]);
 	};
 	const shown = {
-		src: `data:image/bmp;base64,${bmp.toBase64()}`,
+		src: `data:image/bmp;base64,${toBase64(bmp)}`,
 		format: 'BMP',
 		bytes: bmp.length
 	};
 
 	it('reads a BMP as base64, by its signature and its DIB header', () => {
-		expect(imageOf(bmp.toBase64())).toEqual(shown);
+		expect(imageOf(toBase64(bmp))).toEqual(shown);
 		expect(
 			imageOf(
-				utf8(`BM${' is a bitmap, said in a sentence.'.repeat(3)}`).toBase64()
+				toBase64(utf8(`BM${' is a bitmap, said in a sentence.'.repeat(3)}`))
 			)
 		).toBeUndefined();
 	});
 	it('takes the image out of the wrapper Access puts around it, as base64, PostgreSQL hex or bytes', () => {
 		const ole = inAccessOle(bmp);
-		expect(imageOf(ole.toBase64())).toEqual(shown);
-		expect(imageOf(`\\x${ole.toHex()}`)).toEqual(shown);
+		expect(imageOf(toBase64(ole))).toEqual(shown);
+		expect(imageOf(`\\x${toHex(ole)}`)).toEqual(shown);
 		expect(imageOf(String.fromCharCode(...ole))).toEqual(shown);
-		expect(formatValue('Photo', ole.toBase64())).toMatchObject({
+		expect(formatValue('Photo', toBase64(ole))).toMatchObject({
 			kind: 'image',
 			text: expect.stringMatching(/^BMP · /)
 		});
 	});
 	it('a wrapper holding something other than an image stays as it was', () => {
 		const document = utf8(`%PDF-1.7 ${'a page of a document '.repeat(8)}`);
-		expect(imageOf(inAccessOle(document).toBase64())).toBeUndefined();
+		expect(imageOf(toBase64(inAccessOle(document)))).toBeUndefined();
 	});
 });
 
@@ -200,12 +204,12 @@ describe('encoded strings', () => {
 		expect(parseJwt('www.example.com')).toBeUndefined();
 	});
 	it('base64 counts only when it decodes to JSON', () => {
-		expect(parseBase64Json(utf8('{"page":2}').toBase64())).toEqual({ page: 2 });
+		expect(parseBase64Json(toBase64(utf8('{"page":2}')))).toEqual({ page: 2 });
 		// With a byte-order mark or leading whitespace, as files saved on Windows come.
-		const bom = utf8('﻿  [1,2]').toBase64();
+		const bom = toBase64(utf8('﻿  [1,2]'));
 		expect(parseBase64Json(bom)).toEqual([1, 2]);
 		for (const space of [' ', '\t', '\n', '\r\n', '\f'])
-			expect(parseBase64Json(utf8(`${space}{"a":1}`).toBase64())).toEqual({
+			expect(parseBase64Json(toBase64(utf8(`${space}{"a":1}`)))).toEqual({
 				a: 1
 			});
 		expect(parseBase64Json('QhDa1NXh3wh_J_n8dTd7pJJ2')).toBeUndefined();
@@ -219,7 +223,7 @@ describe('encoded strings', () => {
 				fact: 'Order #131453 (2026.10.08.) totals 127,400 Ft, is to be paid cash on delivery, and includes two backordered mini spruce trees.'
 			}
 		];
-		const flat = utf8(JSON.stringify(facts)).toBase64();
+		const flat = toBase64(utf8(JSON.stringify(facts)));
 		// PostgreSQL's encode() and MySQL's TO_BASE64(): 76 a line; GNU base64 ends with one more.
 		const wrapped = flat.match(/.{1,76}/g)!.join('\n');
 		expect(parseBase64Json(wrapped)).toEqual(facts);
@@ -250,14 +254,14 @@ describe('encoded strings', () => {
 			}
 		});
 		// An ellipsis after the whole of it: nothing is missing.
-		const short = utf8('{"ClientId": 275, "CountryId": 23}').toBase64();
+		const short = toBase64(utf8('{"ClientId": 275, "CountryId": 23}'));
 		expect(formatValue('b', `${short}…`)).toMatchObject({
 			kind: 'json',
 			parsed: { ClientId: 275, CountryId: 23 },
 			encoded: { as: 'base64' }
 		});
 		// Too little of it to close up: the start as text, with a warning.
-		const stub = `${utf8('[{"note":"just a few words').toBase64().slice(0, 32)}…`;
+		const stub = `${toBase64(utf8('[{"note":"just a few words')).slice(0, 32)}…`;
 		expect(formatValue('b', stub)).toMatchObject({
 			kind: 'plain',
 			warning: t('value.base64CutShort')
@@ -265,7 +269,7 @@ describe('encoded strings', () => {
 		// Not without the ellipsis, nor when the start isn't JSON: most IDs decode too.
 		expect(cutShortBase64Json(wrapped.slice(0, 200))).toBeUndefined();
 		expect(
-			cutShortBase64Json(`${utf8('order-1234567890 and on').toBase64()}…`)
+			cutShortBase64Json(`${toBase64(utf8('order-1234567890 and on'))}…`)
 		).toBeUndefined();
 		// Prose with line breaks isn't base64.
 		expect(parseBase64Json('Hello\nworld and more')).toBeUndefined();
