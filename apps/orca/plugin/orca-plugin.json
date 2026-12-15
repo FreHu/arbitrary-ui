@@ -2,7 +2,7 @@
 	"manifestVersion": 2,
 	"id": "arbitrary-ui",
 	"name": "Arbitrary UI",
-	"version": "0.10.0",
+	"version": "0.10.1",
 	"description": "Shows data files as tables, charts and pages: JSON, YAML, CSV, XML, logs and markdown.",
 	"license": "PolyForm-Noncommercial-1.0.0",
 	"author": {
