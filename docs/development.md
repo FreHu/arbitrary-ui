@@ -401,7 +401,7 @@ How the plugin is laid out:
 
 Orca's directory lists a plugin from a version tag of a public repository. Each release commits the built plugin into `apps/orca/plugin/` for it, and the tag's checks rebuild the plugin and fail when the committed one differs. The source manifest is named `plugin-source.json`, so the directory finds only the built `orca-plugin.json`.
 
-The directory looks for `orca-plugin.json` only at the root or one folder down. `orca-catalog.json` at the repository's root points it to `apps/orca/plugin/` through `source.path`. The directory then checks only that folder, so the Parquet and sound files the specs read don't count as binary files the plugin bundles. `node scripts/release.ts orca-catalog` rewrites the catalog from HEAD's plugin; `npm run release` runs it.
+The directory looks for `orca-plugin.json` only at the root or one folder down. `orca-catalog.json` at the repository's root points it to `apps/orca/plugin/` through `source.path`. The directory then checks only that folder, so the Parquet and sound files the specs read don't count as binary files the plugin bundles. `node scripts/release.ts orca-catalog` rewrites the catalog from HEAD's plugin; `npm run release` runs it. Only the newest release lists the listing images: Orca checks each release's image hashes against the files in the working tree, so an earlier release listing them would fail once the images change.
 
 ## Plugins
 

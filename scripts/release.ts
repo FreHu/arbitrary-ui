@@ -334,16 +334,24 @@ function writeOrcaCatalog() {
 		homepage: manifest.homepage
 	};
 	const file = join(root, ORCA_CATALOG);
+	// Orca checks each release's images against the files in the working tree, so an earlier release
+	// still listing them fails validation once the images change. Only the newest keeps them.
 	const earlier = (() => {
 		try {
 			const catalog = JSON.parse(readFileSync(file, 'utf8')) as {
-				plugins: { releases: { version: string }[] }[];
+				plugins: { releases: { version: string; images?: unknown }[] }[];
 			};
 			return catalog.plugins[0].releases;
 		} catch {
 			return [];
 		}
-	})().filter((r) => r.version !== entry.version);
+	})()
+		.filter((r) => r.version !== entry.version)
+		.map((r) => {
+			const kept = { ...r };
+			delete kept.images;
+			return kept;
+		});
 	const owner = 'frehu';
 	const catalog = {
 		$schema:
