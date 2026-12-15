@@ -100,26 +100,9 @@ describe('the entries an outline lists', () => {
 		]);
 	});
 
-	it('has a filter box past ten entries, searching every heading; below it only what it lists', () => {
+	it('filters every heading, the ones it doesn’t list too', () => {
 		const lists = contentsLists(headings, all, -1);
-		expect(lists.filterable).toBe(true);
 		expect(lists.searched).toEqual([0, ...all]);
-		const short = long(3);
-		const few = contentsLists(
-			headingsOf(short),
-			contentsOf(headingsOf(short)),
-			-1
-		);
-		expect(few.filterable).toBe(false);
-		expect(few.searched.map((i) => headingsOf(short)[i].text)).toEqual([
-			'Release notes',
-			'Version 1',
-			'Fixed in 1',
-			'Version 2',
-			'Fixed in 2',
-			'Version 3',
-			'Fixed in 3'
-		]);
 	});
 
 	it('has no title entry for a document without one', () => {

@@ -89,8 +89,14 @@ describe("a markdown document's outline", () => {
 			).toBeGreaterThanOrEqual(0);
 		});
 
-		it('filters a long list by its words, deeper headings too', async () => {
+		it('has a filter box only once the list doesn’t fit, which filters by words, deeper headings too', async () => {
+			// Thirteen entries fit beside the text in a window this tall.
+			expect(
+				document.querySelector('.au-contents input[type="search"]')
+			).toBeNull();
+			await page.viewport(1400, 300);
 			const search = page.getByRole('searchbox');
+			await expect.element(search).toBeVisible();
 			await userEvent.fill(search, 'fixed in 1');
 			await expect
 				.poll(entries)
@@ -101,6 +107,8 @@ describe("a markdown document's outline", () => {
 				.element(page.getByText(t('document.noHeadingMatches')))
 				.toBeVisible();
 			await userEvent.fill(search, '');
+			await page.viewport(1400, 800);
+			await expect.element(search).not.toBeInTheDocument();
 		});
 
 		it('shows the headings alone beside the text, with no caption over them', () => {

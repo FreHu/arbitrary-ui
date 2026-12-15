@@ -8,8 +8,6 @@ import { fold } from '@arbitrary-ui/core/infer/fold';
 
 /** Sets how many headings past the title a document needs before it gets an outline: two read at a glance. */
 const AT_LEAST = 3;
-/** Sets the entry count past which the outline has a box to filter them. */
-const FILTER_FROM = 10;
 
 /** Picks the headings under the title, by their place in `headings`: the title is listed apart, first. */
 export function contentsOf(headings: MarkdownHeading[]): number[] {
@@ -134,16 +132,14 @@ export interface ContentsLists {
 	marked: number;
 	/** Lists the entries shown with nothing typed in the filter box. */
 	listed: number[];
-	/** Lists the entries the filter box searches. */
+	/** Lists the entries the filter box searches: every heading. */
 	searched: number[];
-	/** Tells whether the list has a filter box. */
-	filterable: boolean;
 }
 
 /**
  * Picks the entries an outline lists: the title, then the top level under it, and the level below it
  * only inside the section being read (`reading`, the place of the last heading above the reader's line).
- * A long outline has a filter box searching every heading; a short one only what it lists.
+ * Its filter box (HeadingList, once the list doesn't fit) searches every heading.
  */
 export function contentsLists(
 	headings: MarkdownHeading[],
@@ -175,7 +171,6 @@ export function contentsLists(
 			break;
 		}
 
-	const filterable = candidates.length >= FILTER_FROM;
 	return {
 		title,
 		marked,
@@ -186,8 +181,7 @@ export function contentsLists(
 					|| (marked >= 0 && marked !== title && topOf[i] === topOf[marked])
 			)
 		),
-		searched: withTitle(filterable ? all : candidates),
-		filterable
+		searched: withTitle(all)
 	};
 }
 

@@ -2829,7 +2829,7 @@ document:
   # The same list where there is no room beside the text: a heading that opens it above the text.
   contents: 'Contents'
   # Placeholder and screen-reader name of the box above that list that narrows it to the headings
-  # holding the words typed.
+  # holding the words typed. Shown only while the list is too long for its room.
   filterHeadings: 'Filter headings…'
   # In that list when no heading holds the words typed.
   noHeadingMatches: 'No heading matches'

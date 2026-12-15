@@ -8,7 +8,7 @@
 
 	/**
 	 * Shows a markdown file's headings as a list to go to, indented by level, the one being read marked,
-	 * with a box that filters them by their words for a long document.
+	 * with a box that filters them by their words once they don't fit.
 	 */
 	let {
 		headings,
@@ -16,7 +16,6 @@
 		all = listed,
 		current = -1,
 		title = -1,
-		filterable = false,
 		pathOf,
 		onpick,
 		label
@@ -30,7 +29,6 @@
 		title?: number;
 		/** Holds the one marked as being read, by its place in `headings`. */
 		current?: number;
-		filterable?: boolean;
 		/** Gives its `data-path`, for Alt+click to find it in the text. */
 		pathOf?: (i: number) => string | undefined;
 		onpick: (i: number) => void;
@@ -43,6 +41,25 @@
 	const top = $derived(topLevel(headings, all, title));
 
 	let list = $state<HTMLElement>();
+	/**
+	 * Tells whether the list, nothing typed, is longer than its room, so it scrolls: only then is the
+	 * filter box there. Kept while something is typed, as what it filters to fits.
+	 */
+	let overflows = $state(false);
+	const measure = () => {
+		if (list && !query) overflows = list.scrollHeight > list.clientHeight + 1;
+	};
+	// Measured as the room changes (a pane resized, the folded list opened) and as the entries do.
+	$effect(() => {
+		if (!list) return;
+		const seen = new ResizeObserver(measure);
+		seen.observe(list);
+		return () => seen.disconnect();
+	});
+	$effect(() => {
+		void rows;
+		inBackground(tick().then(measure));
+	});
 	// The entry being read stays in view in the list, which scrolls on its own: scrollIntoView
 	// would scroll the page too.
 	$effect(() => {
@@ -65,7 +82,7 @@
 	});
 </script>
 
-{#if filterable}
+{#if overflows || query}
 	<input
 		type="search"
 		class="form-control filter"

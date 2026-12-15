@@ -48,7 +48,6 @@
 			{headings}
 			listed={every}
 			{current}
-			filterable
 			pathOf={markPaths ? (i) => stringify(pathOf(i)) : undefined}
 			onpick={(i) => {
 				current = i;

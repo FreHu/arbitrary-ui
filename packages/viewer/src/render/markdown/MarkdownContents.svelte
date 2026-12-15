@@ -129,7 +129,6 @@
 		all={lists.searched}
 		current={lists.marked}
 		title={lists.title}
-		filterable={lists.filterable}
 		{pathOf}
 		onpick={pick}
 		{label}
