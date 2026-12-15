@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import {
+	currentDash,
 	currentHeading,
 	headingEntries,
+	openHeadings,
 	renderOnce,
 	showMarkdown
 } from '../table-testing';
@@ -26,12 +28,27 @@ const nav = () =>
 	page.getByRole('navigation', { name: t('document.onThisPage') });
 const entries = headingEntries;
 const current = currentHeading;
+/** Gives the list's filter box once it shows, opening the list again where a late scroll closed it. */
+async function searchbox() {
+	await expect
+		.poll(() => {
+			openHeadings();
+			return document.querySelector('.au-heading-popup input');
+		})
+		.not.toBeNull();
+	return page.getByRole('searchbox');
+}
 const headingTop = (text: string) =>
 	[...document.querySelectorAll('h2, h3')]
 		.find((h) => h.textContent === text)!
 		.getBoundingClientRect().top;
 
-afterEach(() => window.scrollTo(0, 0));
+// Waits out the scroll's event too: it would close the next test's list of headings.
+afterEach(async () => {
+	window.scrollTo(0, 0);
+	await new Promise(requestAnimationFrame);
+	await new Promise(requestAnimationFrame);
+});
 
 describe("a markdown document's outline", () => {
 	describe('of a long document', () => {
@@ -41,7 +58,21 @@ describe("a markdown document's outline", () => {
 			await expect.element(nav()).toBeVisible();
 		});
 
-		it('lists the title, then the sections beside the text, the title at their indent', () => {
+		it('draws a dash for the title and each section, in order down the rail as in the page', () => {
+			const dashes = [
+				...document.querySelectorAll<HTMLElement>('.au-heading-dash')
+			];
+			expect(dashes).toHaveLength(13);
+			const at = dashes.map((d) => Number(d.style.getPropertyValue('--at')));
+			expect(at[0]).toBeLessThan(0.02);
+			expect(at).toEqual([...at].sort((a, b) => a - b));
+			// Each section is as long as the next: the dashes are evenly apart.
+			expect(at[7] - at[6]).toBeCloseTo(at[2] - at[1], 2);
+			expect(currentDash()).toBe(1);
+		});
+
+		it('lists every heading from the rail, the title at the sections’ indent', async () => {
+			await expect.poll(() => entries().length).toBe(25);
 			expect(entries().slice(0, 3)).toEqual([
 				'Release notes',
 				'Version 1',
@@ -49,10 +80,15 @@ describe("a markdown document's outline", () => {
 			]);
 			expect(current()).toBe('Version 1');
 			const depth = (text: string) =>
-				[...document.querySelectorAll<HTMLElement>('.au-contents li')]
+				[...document.querySelectorAll<HTMLElement>('.au-heading-popup li')]
 					.find((li) => li.textContent?.trim() === text)
 					?.style.getPropertyValue('--depth');
 			expect(depth('Release notes')).toBe(depth('Version 1'));
+			expect(depth('Fixed in 1')).not.toBe(depth('Version 1'));
+			await userEvent.keyboard('{Escape}');
+			await expect
+				.poll(() => document.querySelector('.au-heading-popup'))
+				.toBeNull();
 		});
 
 		it('goes back to the top from the title', async () => {
@@ -64,38 +100,38 @@ describe("a markdown document's outline", () => {
 			await expect.poll(() => window.scrollY).toBeLessThan(20);
 		});
 
-		it('marks the section being read as the text scrolls', async () => {
+		it('marks the section being read as the text scrolls, on the rail and in the list', async () => {
 			const y = headingTop('Version 5') + window.scrollY;
 			window.scrollTo(0, y - 10);
+			await expect.poll(currentDash).toBe(5);
 			await expect.poll(current).toBe('Version 5');
-			// The section's subsection is listed while it is read.
-			expect(entries()).toContain('Fixed in 5');
-			expect(entries()).not.toContain('Fixed in 1');
 			window.scrollTo(0, headingTop('Fixed in 5') + window.scrollY - 10);
 			await expect.poll(current).toBe('Fixed in 5');
+			// A subsection's dash is its section's.
+			expect(currentDash()).toBe(5);
 		});
 
-		it('goes to a heading on a click', async () => {
+		it('goes to a heading on a click, and closes the list', async () => {
+			await expect.poll(() => entries().length).toBe(25);
+			// Found through the filter: further down, it's out of the list's view.
+			await userEvent.fill(await searchbox(), 'version 9');
 			await nav()
 				.getByRole('button', { name: 'Version 9', exact: true })
 				.click();
 			await expect
 				.poll(() => Math.abs(headingTop('Version 9')))
 				.toBeLessThan(1);
+			expect(document.querySelector('.au-heading-popup')).toBeNull();
 			await expect.poll(current).toBe('Version 9');
-			// The outline stays on screen beside the text.
+			// The rail stays on screen beside the text.
 			expect(
 				document.querySelector('.au-contents')!.getBoundingClientRect().top
 			).toBeGreaterThanOrEqual(0);
 		});
 
-		it('has a filter box only once the list doesn’t fit, which filters by words, deeper headings too', async () => {
-			// Thirteen entries fit beside the text in a window this tall.
-			expect(
-				document.querySelector('.au-contents input[type="search"]')
-			).toBeNull();
-			await page.viewport(1400, 300);
-			const search = page.getByRole('searchbox');
+		it('filters the list by its words when it doesn’t fit', async () => {
+			await expect.poll(() => entries().length).toBe(25);
+			const search = await searchbox();
 			await expect.element(search).toBeVisible();
 			await userEvent.fill(search, 'fixed in 1');
 			await expect
@@ -107,14 +143,20 @@ describe("a markdown document's outline", () => {
 				.element(page.getByText(t('document.noHeadingMatches')))
 				.toBeVisible();
 			await userEvent.fill(search, '');
-			await page.viewport(1400, 800);
-			await expect.element(search).not.toBeInTheDocument();
+			await userEvent.keyboard('{Escape}');
 		});
 
-		it('shows the headings alone beside the text, with no caption over them', () => {
-			const nav = document.querySelector('nav.au-contents')!;
-			expect(nav.querySelector('[aria-expanded]')).toBeNull();
-			expect(nav.textContent).not.toContain(t('document.onThisPage'));
+		it('opens the list on a mouse pointing at the rail', async () => {
+			await page
+				.elementLocator(document.querySelector('.au-heading-rail')!)
+				.hover();
+			await expect
+				.poll(() => document.querySelector('.au-heading-popup'))
+				.not.toBeNull();
+			await page.elementLocator(document.querySelector('h1')!).hover();
+			await expect
+				.poll(() => document.querySelector('.au-heading-popup'))
+				.toBeNull();
 		});
 
 		it('hides and shows again from the button in the document’s corner', async () => {
@@ -140,31 +182,24 @@ describe("a markdown document's outline", () => {
 		expect(document.querySelector('.au-contents')).toBeNull();
 	});
 
-	it('opens above the text when there is no room beside it', async () => {
+	it('has no filter box over a list that fits', async () => {
+		await page.viewport(1400, 800);
+		await showMarkdown(
+			'# Notes\n\n## One\n\nText.\n\n## Two\n\nText.\n\n## Three\n\nText.\n'
+		);
+		await expect.poll(headingEntries).toEqual(['Notes', 'One', 'Two', 'Three']);
+		expect(document.querySelector('.au-heading-popup input')).toBeNull();
+	});
+
+	it('keeps the rail beside the text in a narrow window', async () => {
 		await page.viewport(600, 800);
 		await showMarkdown(LONG);
-		const summary = page.getByText(/Contents/);
-		await expect.element(summary).toBeVisible();
-		expect(document.querySelector('nav.au-contents')).toBeNull();
-		const details = document.querySelector<HTMLDetailsElement>(
-			'details.au-contents'
-		)!;
-		expect(details.open).toBe(false);
-		expect(
-			details.compareDocumentPosition(document.querySelector('h2')!)
-				& Node.DOCUMENT_POSITION_FOLLOWING
-		).toBeTruthy();
-		await summary.click();
-		await page.getByRole('button', { name: 'Version 3', exact: true }).click();
-		// It folds, stays at the top as the page scrolls, and the heading lands just under it.
-		await expect.poll(() => details.open).toBe(false);
-		await expect
-			.poll(() => {
-				const box = details.getBoundingClientRect().bottom;
-				const gap = headingTop('Version 3') - box;
-				return gap >= 0 && gap < 24;
-			})
-			.toBe(true);
+		await expect.element(nav()).toBeVisible();
+		const rail = document.querySelector('.au-heading-rail')!;
+		expect(rail.getBoundingClientRect().left).toBeGreaterThan(
+			document.querySelector('h2')!.getBoundingClientRect().left
+		);
+		await expect.poll(() => entries().length).toBe(25);
 	});
 });
 

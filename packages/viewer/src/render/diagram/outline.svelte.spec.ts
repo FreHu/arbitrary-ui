@@ -415,10 +415,18 @@ describe('Outline of a markdown file', () => {
 		await expect.poll(current).toBe('3.4.1');
 	});
 
-	it('filters its headings', async () => {
+	it('draws a dash for the title and each release, by where the text puts them', async () => {
 		await render(Outline, { value: md });
-		await userEvent.fill(page.getByRole('searchbox'), '3.4');
-		await expect.poll(entries).toEqual(['3.4.2', '3.4.1']);
+		const at = () =>
+			[...document.querySelectorAll<HTMLElement>('.au-heading-dash')].map((d) =>
+				Number(d.style.getPropertyValue('--at'))
+			);
+		await expect.poll(() => at().length).toBe(3);
+		const [title, first, second] = at();
+		expect(title).toBe(0);
+		expect(first).toBeGreaterThan(title);
+		// The release before it holds a list and a code block: its dash sits well down the rail.
+		expect(second).toBeGreaterThan(0.5);
 	});
 
 	it('says when there are none', async () => {

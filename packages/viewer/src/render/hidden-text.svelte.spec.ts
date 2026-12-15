@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import Preview from './Preview.svelte';
-import { renderView, show, showMarkdown } from './table-testing';
+import { openHeadings, renderView, show, showMarkdown } from './table-testing';
 
 /** Builds a string from code points, so the spec holds no character a reader can't see. */
 const u = (...codes: number[]) => String.fromCodePoint(...codes);
@@ -97,7 +97,10 @@ describe('characters a reader cannot see, in markdown and code', () => {
 			.toBe(1);
 		expect(article()!.querySelector('h2 .au-lookalike')).not.toBeNull();
 		await expect
-			.poll(() => document.querySelector('.au-heading-entry .au-lookalike'))
+			.poll(() => {
+				openHeadings();
+				return document.querySelector('.au-heading-entry .au-lookalike');
+			})
 			.not.toBeNull();
 
 		const pre = article()!.querySelector('pre')!;

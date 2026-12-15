@@ -144,44 +144,14 @@
 		};
 	}
 
-	/** Sets the width at which the outline moves beside the text, in rem. */
-	const WIDE = 50;
 	let article = $state<HTMLElement>();
-	let wide = $state(false);
-	function measure(node: HTMLElement) {
-		const rem = () =>
-			parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-		let frame = 0;
-		// Changed a frame later: the outline moving changes the document's height, which the
-		// observer would otherwise be told of in the same frame.
-		const observer = new ResizeObserver(([e]) => {
-			const width = e.contentRect.width;
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => (wide = width >= WIDE * rem()));
-		});
-		observer.observe(node);
-		return () => {
-			cancelAnimationFrame(frame);
-			observer.disconnect();
-		};
-	}
 </script>
 
 <article
 	bind:this={article}
 	class="au-markdown-doc doc"
-	class:wide={contents && wide && outline.shown}
-	{@attach measure}
+	class:railed={contents && outline.shown}
 >
-	{#if contents && article && !wide && outline.shown}
-		<MarkdownContents
-			{headings}
-			root={article}
-			{rootOf}
-			pathOf={headingPath}
-			wide={false}
-		/>
-	{/if}
 	<div class="body">
 		{#if !enclosing}<WebImagesOffer {images} />{/if}
 		{#if doc.frontMatter !== undefined && doc.frontMatter !== null}
@@ -310,13 +280,12 @@
 			</div>
 		{/if}
 	</div>
-	{#if contents && article && wide && outline.shown}
+	{#if contents && article && outline.shown}
 		<MarkdownContents
 			{headings}
 			root={article}
 			{rootOf}
 			pathOf={headingPath}
-			wide
 		/>
 	{/if}
 </article>
@@ -335,10 +304,11 @@
 				padding-inline: 0.625rem;
 			}
 		}
-		.wide {
+		/* The outline's rail at the text's end. */
+		.railed {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
-			gap: 2rem;
+			grid-template-columns: minmax(0, 1fr) max-content;
+			gap: 1rem;
 		}
 		.body {
 			display: flex;
@@ -367,11 +337,8 @@
 		:global(.au-maximized) .doc :global(.sized-to-table.centered) {
 			margin-inline: 0;
 		}
-		.wide > :global(.au-contents:has(.au-heading-list)) {
-			width: 16rem;
-		}
 		@media print {
-			.wide {
+			.railed {
 				display: flex;
 			}
 		}

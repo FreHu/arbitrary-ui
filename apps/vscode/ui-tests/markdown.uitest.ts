@@ -128,10 +128,10 @@ describe('markdown files', () => {
 					.waitFor({ timeout: 20_000 });
 		}));
 
-	test("the contents' first row ends before the top line's buttons, Save view's split button among them", () =>
+	test("the outline's rail runs under none of the top line's buttons, Save view's split button among them", () =>
 		vs.run('markdown-contents-row', async ({ page, step }) => {
 			await step(
-				'beside data.json, open contents.md, with an aui file beside it: a page too narrow for the outline beside it'
+				'beside data.json, open contents.md, with an aui file beside it: a narrow page'
 			);
 			// Not notes.md: an earlier test opened it with Arbitrary UI, and VS Code opens it so again,
 			// a second webview that preview(page) would pick first.
@@ -141,18 +141,31 @@ describe('markdown files', () => {
 			await previewShows(view, 'Second part');
 			await view.locator('.view-menu').waitFor({ timeout: 20_000 });
 
-			await step('the folded Contents box ends left of every button');
-			const row = await view
-				.locator('.au-markdown-doc > details.au-contents')
-				.evaluate((el) => el.getBoundingClientRect().right);
-			const buttons = await view
+			await step('the rail overlaps no button');
+			const rail = await view.locator('.au-heading-rail').evaluate((el) => {
+				const r = el.getBoundingClientRect();
+				return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+			});
+			const hits = await view
 				.locator('.webview-top-line button, .au-doc-tools button')
-				.evaluateAll((els) =>
-					Math.min(...els.map((e) => e.getBoundingClientRect().left))
+				.evaluateAll(
+					(els, r) =>
+						els
+							.map((e) => e.getBoundingClientRect())
+							.filter(
+								(b) =>
+									b.width
+									&& b.left < r.right
+									&& b.right > r.left
+									&& b.top < r.bottom
+									&& b.bottom > r.top
+							).length,
+					rail
 				);
-			assert.ok(
-				row < buttons,
-				`the first row ends at ${row}px, the buttons start at ${buttons}px`
+			assert.equal(
+				hits,
+				0,
+				`the rail at ${JSON.stringify(rail)} lies under ${hits} buttons`
 			);
 		}));
 

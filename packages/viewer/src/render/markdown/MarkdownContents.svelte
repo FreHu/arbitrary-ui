@@ -1,30 +1,28 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import IconChevronRight from '~icons/lucide/chevron-right';
+	import { titleIndex } from '@arbitrary-ui/core/infer/markdown/markdown-sections';
 	import {
-		contentsLists,
 		contentsOf,
+		dashHeadings,
 		headingElement,
 		type PlacedHeading
 	} from './markdown-contents';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import HeadingList from './HeadingList.svelte';
+	import HeadingRail from './HeadingRail.svelte';
 	import { pathAttr, settings } from '../context';
 	import { goTo, scrollerOf } from '../links';
 
 	/**
-	 * Shows a markdown document's outline, part of the document: "On this page" beside the text when
-	 * there is room, a "Contents" that opens above it when there isn't. It marks the section being
-	 * read as the text scrolls and goes to a heading on a click. It lists the title, then the two
-	 * levels under it, the second only in the section being read, and every heading once filtered.
-	 * The headings of the markdown files it embeds are listed in their places.
+	 * Shows a markdown document's outline, part of the document: a rail of dashes at the page's end,
+	 * one for each top-level heading where the page draws it, which lists every heading when pointed
+	 * at or pressed (HeadingRail). It marks the section being read as the text scrolls and goes to a
+	 * heading on a click. The headings of the markdown files it embeds are listed in their places.
 	 */
 	let {
 		headings,
 		root,
 		rootOf,
-		pathOf: placeOf,
-		wide
+		pathOf: placeOf
 	}: {
 		headings: PlacedHeading[];
 		/** Points at the rendered document, holding the headings. */
@@ -33,26 +31,34 @@
 		rootOf: (embed: number) => HTMLElement | undefined;
 		/** Gives where a heading's element is in the document. */
 		pathOf: (h: PlacedHeading) => Path;
-		/** Puts the outline beside the text, else above it. */
-		wide: boolean;
 	} = $props();
 
 	const s = settings();
 	const all = $derived(contentsOf(headings));
+	const title = $derived(titleIndex(headings));
+	const listed = $derived(title >= 0 ? [title, ...all] : all);
+	const dashed = $derived(dashHeadings(headings, all));
 
 	/** Holds the heading whose section is being read, by its place in `headings`. */
 	let reading = $state(-1);
-	const lists = $derived(contentsLists(headings, all, reading));
+	/** Holds where each dash's heading sits in the page, from 0 to 1, by its place in `dashed`. */
+	let places = $state<number[]>([]);
+	const dashes = $derived(
+		dashed.map((heading, i) => ({ heading, at: places[i] ?? 0 }))
+	);
 
 	const elementOf = (i: number) => headingElement(headings, i, root, rootOf);
 
 	let height = $state<number>();
 
 	// Tracks the section being read: the last heading above a line a quarter down the visible text, or
-	// the last on screen once the text is scrolled to its end.
+	// the last on screen once the text is scrolled to its end. Places the dashes as the page lays out.
 	$effect(() => {
 		void headings;
+		const marks = dashed;
 		const scroller = scrollerOf(root);
+		// Compared with what was placed last without reading the state: the effect would run again on it.
+		let placed: number[] = [];
 		let elements: (HTMLElement | undefined)[] = [];
 		const elementAt = (i: number) => {
 			if (!elements[i]?.isConnected) elements[i] = elementOf(i);
@@ -84,6 +90,14 @@
 					if (top !== undefined && top < box.bottom) at = i;
 				}
 			reading = at;
+			const doc = root.getBoundingClientRect();
+			const next = marks.map((i) => {
+				const el = elementAt(i);
+				if (!el || !doc.height) return 0;
+				const y = el.getBoundingClientRect().top - doc.top;
+				return Math.max(0, Math.min(1, y / doc.height));
+			});
+			if (next.some((p, i) => p !== placed[i])) places = placed = next;
 		};
 		const onscroll = () => {
 			if (!frame) frame = requestAnimationFrame(update);
@@ -91,146 +105,58 @@
 		const target = scroller ?? window;
 		target.addEventListener('scroll', onscroll, { passive: true });
 		window.addEventListener('resize', onscroll);
+		// The page grows as images load and blocks draw: the dashes move with their headings.
+		const grows = new ResizeObserver(onscroll);
+		grows.observe(root);
 		elements = [];
 		update();
 		return () => {
 			cancelAnimationFrame(frame);
+			grows.disconnect();
 			target.removeEventListener('scroll', onscroll);
 			window.removeEventListener('resize', onscroll);
 		};
 	});
 
-	/** Holds the narrow layout's folding box, which stays at the top while the page scrolls. */
-	let folding = $state<HTMLDetailsElement>();
-
 	function pick(i: number) {
 		const el = elementOf(i);
 		if (!el) return;
-		// Folded again, the box takes one line; the page then moves back by what it covers.
-		if (folding) folding.open = false;
 		goTo(el);
-		if (folding) {
-			const covered =
-				folding.getBoundingClientRect().bottom
-				+ 8
-				- el.getBoundingClientRect().top;
-			if (covered > 0) (scrollerOf(el) ?? window).scrollBy({ top: -covered });
-		}
 		reading = i;
 	}
 
 	const pathOf = (i: number) => pathAttr(s, placeOf(headings[i]));
 </script>
 
-{#snippet list(label: string)}
-	<HeadingList
+<nav
+	class="au-contents contents"
+	aria-label={t('document.onThisPage')}
+	style:--contents-height={height ? `${height}px` : undefined}
+>
+	<HeadingRail
 		{headings}
-		listed={lists.listed}
-		all={lists.searched}
-		current={lists.marked}
-		title={lists.title}
+		{dashes}
+		{listed}
+		current={reading}
+		{title}
 		{pathOf}
 		onpick={pick}
-		{label}
+		label={t('document.onThisPage')}
 	/>
-{/snippet}
-
-{#if wide}
-	<nav
-		class="au-contents contents wide"
-		aria-label={t('document.onThisPage')}
-		style:--contents-height={height ? `${height}px` : undefined}
-	>
-		<!-- The headings alone: beside the text they need no caption to say what they are. -->
-		{@render list(t('document.onThisPage'))}
-	</nav>
-{:else}
-	<details
-		bind:this={folding}
-		class="au-contents contents narrow"
-	>
-		<summary class="toggle">
-			<IconChevronRight
-				class="chevron line-icon"
-				aria-hidden="true"
-			/>
-			{t('document.contents')}
-		</summary>
-		{@render list(t('document.contents'))}
-	</details>
-{/if}
+</nav>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* At the page's end, as tall as what shows of it, staying there while the text scrolls; below
+		   the document's buttons in the top corner (.corner-tools: a 1.625rem button 0.25rem down). */
 		.contents {
-			font-size: var(--text-sm);
-		}
-		.wide {
 			position: sticky;
 			top: 0;
-			display: flex;
-			max-height: var(--contents-height, 100vh);
-			min-width: 0;
-			flex-direction: column;
+			box-sizing: border-box;
+			height: var(--contents-height, 100vh);
+			padding-top: 2.25rem;
 			align-self: start;
-			padding-block: 0.25rem;
-			:global(.au-heading-list) {
-				max-height: none;
-				flex: 1 1 auto;
-			}
-		}
-		/* Its line centered in the 24px it's pressed by; the chevron on the line's capitals. */
-		.toggle {
-			display: flex;
-			min-height: 1.5rem;
-			flex-wrap: wrap;
-			align-content: center;
-			align-items: baseline;
-			gap: 0.375rem;
-			margin-bottom: 0.375rem;
-			font-weight: 600;
-			color: var(--color-ink);
-			cursor: pointer;
-		}
-		.toggle :global(.chevron) {
-			color: var(--color-ink-soft);
-			transition: rotate 0.15s;
-		}
-		/* Folded, as tall as a tool button (1.625rem, border included), so it sits in a row of them.
-		   At the top while the page scrolls, as the outline beside a wider page does, on the page's
-		   own color so the text under it doesn't show through; under the corner tools. */
-		.narrow {
-			position: sticky;
-			top: 0;
-			z-index: 4;
-			background-color: var(--color-canvas);
-			/* The scroller's own padding above it, where the text would show through. */
-			box-shadow: 0 -0.75rem 0 var(--color-canvas);
-			max-width: 80ch;
-			border: 1px solid var(--color-line);
-			border-radius: 0.375rem;
-			padding: 0 0.625rem;
-			.toggle {
-				min-height: calc(1.625rem - 2px);
-				margin-bottom: 0;
-				list-style: none;
-				&::-webkit-details-marker {
-					display: none;
-				}
-			}
-			&[open] {
-				padding-bottom: 0.375rem;
-			}
-			&[open] .toggle {
-				margin-bottom: 0.375rem;
-			}
-			&[open] :global(.chevron) {
-				rotate: 90deg;
-			}
-			:global(.au-heading-list) {
-				max-height: 50vh;
-			}
 		}
 		@media print {
 			.contents {

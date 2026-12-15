@@ -125,64 +125,47 @@ export function opensWithHeading(doc: MarkdownDoc): boolean {
 	return first?.block === 0 && first.part === 0;
 }
 
-export interface ContentsLists {
-	/** Holds the document's title, by its place in `headings`, or -1. */
-	title: number;
-	/** Holds the heading whose section is being read and which the list marks, or -1. */
-	marked: number;
-	/** Lists the entries shown with nothing typed in the filter box. */
-	listed: number[];
-	/** Lists the entries the filter box searches: every heading. */
-	searched: number[];
+/**
+ * Picks the headings an outline's rail draws a dash for, by their place in `headings`: the title,
+ * then the top level under it out of `all`. Deeper ones show only in its list.
+ */
+export function dashHeadings(
+	headings: MarkdownHeading[],
+	all: number[]
+): number[] {
+	const title = titleIndex(headings);
+	const top = Math.min(...all.map((i) => headings[i].level));
+	const tops = all.filter((i) => headings[i].level === top);
+	return title >= 0 ? [title, ...tops] : tops;
 }
 
+/** Sets how many characters a block of data counts for, a line of a table for each row. */
+const DATA_BLOCK = 400;
+const TABLE_ROW = 40;
+
 /**
- * Picks the entries an outline lists: the title, then the top level under it, and the level below it
- * only inside the section being read (`reading`, the place of the last heading above the reader's line).
- * Its filter box (HeadingList, once the list doesn't fit) searches every heading.
+ * Guesses where each of `doc`'s headings sits, from 0 (the file's start) to 1, by the text before
+ * it: for a pane apart from the page, which can't measure where the page draws them. A table counts
+ * a line for each row, any other block of data as a few lines.
  */
-export function contentsLists(
-	headings: MarkdownHeading[],
-	all: number[],
-	reading: number
-): ContentsLists {
-	const top = Math.min(...all.map((i) => headings[i].level));
-	const candidates = all.filter((i) => headings[i].level <= top + 1);
-	const title = titleIndex(headings);
-	const withTitle = (entries: number[]) =>
-		title >= 0 ? [title, ...entries] : entries;
-
-	// Each heading's section at the top level: the nearest top-level heading up to it.
-	const topOf: number[] = [];
-	let last = -1;
-	const inContents = new Set(all);
-	headings.forEach((h, i) => {
-		if (inContents.has(i) && h.level === top) last = i;
-		topOf.push(last);
-	});
-
-	// The listed entry for the place being read: itself, or the heading it sits under; the title
-	// while its text is read.
-	const shownEntries = new Set(withTitle(candidates));
-	let marked = -1;
-	for (let i = reading; i >= 0; i--)
-		if (shownEntries.has(i)) {
-			marked = i;
-			break;
-		}
-
-	return {
-		title,
-		marked,
-		listed: withTitle(
-			candidates.filter(
-				(i) =>
-					headings[i].level === top
-					|| (marked >= 0 && marked !== title && topOf[i] === topOf[marked])
-			)
-		),
-		searched: withTitle(all)
+export function textPlaces(
+	doc: MarkdownDoc,
+	headings: MarkdownHeading[]
+): number[] {
+	const sizeOf = (b: MarkdownDoc['blocks'][number]) => {
+		if (b.kind === 'text') return b.text.length;
+		if (b.kind === 'table') return (b.rows.length + 1) * TABLE_ROW;
+		return DATA_BLOCK;
 	};
+	const starts: number[] = [];
+	let total = 0;
+	for (const size of doc.blocks.map(sizeOf)) {
+		starts.push(total);
+		total += size;
+	}
+	return headings.map((h) =>
+		total ? Math.min(1, (starts[h.block] + h.start) / total) : 0
+	);
 }
 
 /**

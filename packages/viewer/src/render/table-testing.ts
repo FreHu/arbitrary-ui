@@ -78,17 +78,38 @@ export const csvRows = (text: string) =>
 
 export { renderOnce, renderView } from './render-once.svelte';
 
-/** Lists the entries of a markdown document's list of headings, as they read. */
-export const headingEntries = () =>
-	[...document.querySelectorAll('.au-heading-entry')].map((e) =>
+/**
+ * Opens the list of a markdown document's headings from its rail (HeadingRail) where it is closed:
+ * it shows a moment later, so call it inside `expect.poll`.
+ */
+export function openHeadings() {
+	const rail = document.querySelector<HTMLElement>(
+		'.au-heading-rail[aria-expanded="false"]'
+	);
+	if (rail && !document.querySelector('.au-heading-popup')) rail.click();
+}
+
+/** Lists the entries of a markdown document's list of headings, as they read, opening it first. */
+export const headingEntries = () => {
+	openHeadings();
+	return [...document.querySelectorAll('.au-heading-entry')].map((e) =>
 		e.textContent?.trim()
 	);
+};
 
-/** Finds the entry marked as the section being read. */
-export const currentHeading = () =>
-	document
+/** Finds the entry marked as the section being read, opening the list first. */
+export const currentHeading = () => {
+	openHeadings();
+	return document
 		.querySelector('.au-heading-entry[aria-current]')
 		?.textContent?.trim();
+};
+
+/** Finds the dash marked as the section being read, by its heading's place among the dashes. */
+export const currentDash = () =>
+	[...document.querySelectorAll('.au-heading-dash')].findIndex((d) =>
+		d.classList.contains('current')
+	);
 
 /** Turns a plugin on for the spec file that calls this, and off after it. */
 export function withPlugin(plugin: ViewerPlugin) {

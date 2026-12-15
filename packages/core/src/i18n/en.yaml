@@ -2819,6 +2819,9 @@ document:
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'On this page'
+  # Tooltip of the narrow rail of dashes beside a markdown document's text, one dash for each
+  # top-level heading where it sits in the file: pointing at it or clicking it lists the headings.
+  railHint: 'Headings: point here or click to list them'
   # Icon button in a markdown document's corner: shows or hides its outline, the list of its
   # headings. Pressed while the outline shows.
   outline: 'Outline'

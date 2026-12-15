@@ -192,13 +192,20 @@ it("reads an embedded markdown file as a section: its title the link, its headin
 		document.querySelectorAll('figure.au-markdown-embed figcaption')
 	).toHaveLength(0);
 
-	// Narrow here: the outline opens above the text.
-	await page.getByText(t('document.contents'), { exact: true }).click();
-	await page.getByRole('button', { name: 'Tracks', exact: true }).click();
-	await page.getByText(t('document.contents'), { exact: true }).click();
-	expect(headingEntries()).toEqual(['Backlog', 'Tracks', 'Decisions', 'Views']);
+	// The embedded files' headings are listed in their places, under the embeds' own.
+	await expect
+		.poll(headingEntries)
+		.toEqual([
+			'Backlog',
+			'Tracks',
+			'Decisions',
+			'Decided',
+			'Open',
+			'Views',
+			'Tables'
+		]);
 	await page.getByRole('button', { name: 'Views', exact: true }).click();
-	expect(currentHeading()).toBe('Views');
+	await expect.poll(currentHeading).toBe('Views');
 	await expect
 		.element(page.getByRole('heading', { name: 'Views', level: 3 }))
 		.toBeInViewport();

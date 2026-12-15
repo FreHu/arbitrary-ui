@@ -1,0 +1,183 @@
+<script lang="ts">
+	// Shows a markdown file's headings as a narrow rail of dashes, one for each heading of the top
+	// level, each at its heading's place in the file, the one being read marked. Pointed at, pressed or
+	// tapped, it lists every heading (HeadingList) in a popup beside it, to go to one.
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { MarkdownHeading } from '@arbitrary-ui/core/infer/markdown';
+	import { floating } from '../floating';
+	import HeadingList from './HeadingList.svelte';
+
+	let {
+		headings,
+		dashes,
+		listed,
+		all = listed,
+		current = -1,
+		title = -1,
+		pathOf,
+		onpick,
+		label
+	}: {
+		headings: MarkdownHeading[];
+		/** Lists the dashes: a heading, by its place in `headings`, and where it sits, from 0 (the file's start) to 1. */
+		dashes: { heading: number; at: number }[];
+		/** Picks which the popup lists, by their place in `headings`, with nothing typed in its filter. */
+		listed: number[];
+		/** Picks which its filter searches. */
+		all?: number[];
+		/** Holds the heading being read, by its place in `headings`. */
+		current?: number;
+		/** Holds the document's title, listed first. */
+		title?: number;
+		pathOf?: (i: number) => string | undefined;
+		onpick: (i: number) => void;
+		/** Says what the list is, for a screen reader. */
+		label: string;
+	} = $props();
+
+	/** Marks the dash of the section being read: the last at or above the heading being read. */
+	const marked = $derived.by(() => {
+		let at = -1;
+		for (const d of dashes) if (d.heading <= current) at = d.heading;
+		return at;
+	});
+
+	let rail = $state<HTMLButtonElement>();
+	/** Holds where the popup opens, while it is open. */
+	let open = $state<{ x: number; y: number }>();
+	let timer = 0;
+
+	/** Sets the popup's width, in rem: the list's entries wrap within it. */
+	const WIDTH = 18;
+	function show() {
+		clearTimeout(timer);
+		if (open || !rail) return;
+		const r = rail.getBoundingClientRect();
+		const rem =
+			parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		// Beside the rail, on the side with room: the rail sits at the page's end.
+		const x = r.left - WIDTH * rem - 4;
+		open = { x: x < 8 ? r.right + 4 : x, y: r.top };
+	}
+	/** Closes the popup a moment after the pointer leaves: it may be on its way into it. */
+	function leave() {
+		clearTimeout(timer);
+		timer = window.setTimeout(() => (open = undefined), 300);
+	}
+	const close = () => {
+		clearTimeout(timer);
+		open = undefined;
+	};
+	$effect(() => () => clearTimeout(timer));
+</script>
+
+<button
+	bind:this={rail}
+	type="button"
+	class="au-heading-rail rail"
+	aria-label={label}
+	aria-expanded={!!open}
+	title={t('document.railHint')}
+	onclick={() => (open ? close() : show())}
+	onpointerenter={(e) => {
+		if (e.pointerType === 'mouse') show();
+	}}
+	onpointerleave={(e) => {
+		if (e.pointerType === 'mouse') leave();
+	}}
+>
+	{#each dashes as d (d.heading)}
+		<span
+			class="au-heading-dash dash"
+			class:current={d.heading === marked}
+			style:--at={d.at}
+		></span>
+	{/each}
+</button>
+{#if open}
+	<div
+		class="au-heading-popup popup"
+		role="dialog"
+		aria-label={label}
+		tabindex="-1"
+		style:width="{WIDTH}rem"
+		use:floating={{
+			x: open.x,
+			y: open.y,
+			onclose: close,
+			anchor: rail,
+			focus: '.au-heading-entry.current, .au-heading-entry',
+			focusOnlyFromKeyboard: true
+		}}
+		onpointerenter={() => clearTimeout(timer)}
+		onpointerleave={(e) => {
+			if (e.pointerType === 'mouse') leave();
+		}}
+	>
+		<HeadingList
+			{headings}
+			{listed}
+			{all}
+			{current}
+			{title}
+			{pathOf}
+			onpick={(i) => {
+				close();
+				onpick(i);
+			}}
+			{label}
+		/>
+	</div>
+{/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* As tall as what holds it. */
+		.rail {
+			position: relative;
+			display: block;
+			width: 1.5rem;
+			height: 100%;
+			min-height: 4rem;
+			padding: 0;
+			border: none;
+			background: none;
+			cursor: pointer;
+			&:focus-visible {
+				outline: 2px solid var(--color-focus);
+				outline-offset: -2px;
+				border-radius: var(--radius-sm);
+			}
+		}
+		.dash {
+			position: absolute;
+			right: 0.25rem;
+			width: 0.75rem;
+			height: 2px;
+			/* Inside 0.5rem at either end, so the first and last show whole. */
+			top: calc(0.5rem - 1px + (100% - 1rem) * var(--at));
+			border-radius: 1px;
+			background: var(--color-ink-soft);
+			opacity: 0.6;
+			&.current {
+				width: 1rem;
+				background: var(--color-accent-solid);
+				opacity: 1;
+			}
+		}
+		.rail:hover .dash:not(.current) {
+			opacity: 1;
+		}
+		.popup {
+			display: flex;
+			max-height: min(70vh, 32rem);
+			flex-direction: column;
+			padding: 0.5rem;
+			/* Opened with the mouse it takes the keyboard itself (floating.ts), which needs no ring. */
+			&:focus {
+				outline: none;
+			}
+		}
+	}
+</style>

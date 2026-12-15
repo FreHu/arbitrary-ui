@@ -118,7 +118,7 @@ An icon, a mark or a badge in a line of text centers on the middle of that text'
 `packages/viewer/src/render/alignment.svelte.spec.ts` holds the viewer to this. It checks Slate, Paper's serif and Terminal's monospace, with the system's fonts and at two page font sizes, in:
 
 - a field list, a table, section titles and cell openers
-- a task list, the outline and the contents
+- a task list and the outline
 - the display settings' checkboxes
 
 Every icon, mark and chip must be within 0.2px of the capitals' middle, and every row of fields equally tall.

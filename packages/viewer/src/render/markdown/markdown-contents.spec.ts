@@ -4,7 +4,7 @@ import {
 	parseMarkdown
 } from '@arbitrary-ui/core/infer/markdown';
 import {
-	contentsLists,
+	dashHeadings,
 	contentsOf,
 	contentsTree,
 	embedShift,
@@ -12,6 +12,7 @@ import {
 	headingRows,
 	levelAbove,
 	opensWithHeading,
+	textPlaces,
 	placedHeadings,
 	topLevel
 } from './markdown-contents';
@@ -57,60 +58,45 @@ describe('which headings a markdown document has contents for', () => {
 	});
 });
 
-describe('the entries an outline lists', () => {
-	const md = long(12);
-	const headings = headingsOf(md);
-	const all = contentsOf(headingsOf(md));
-	const at = (text: string) => headings.findIndex((h) => h.text === text);
-
-	it('lists the title, then the top level, the level below it only in the section being read', () => {
-		const lists = contentsLists(headings, all, at('Version 1'));
-		expect(lists.title).toBe(0);
-		expect(lists.listed.map((i) => headings[i].text)).toEqual([
+describe('the dashes on an outline’s rail', () => {
+	it('are the title and the top level under it, not the deeper ones', () => {
+		const md = long(3);
+		const headings = headingsOf(md);
+		expect(textsOf(md, dashHeadings(headings, contentsOf(headings)))).toEqual([
 			'Release notes',
 			'Version 1',
-			'Fixed in 1',
-			...Array.from({ length: 11 }, (_, i) => `Version ${i + 2}`)
+			'Version 2',
+			'Version 3'
 		]);
 	});
 
-	it('marks the heading read, or the one it sits under, or the title before any listed', () => {
-		expect(contentsLists(headings, all, at('Fixed in 5')).marked).toBe(
-			at('Fixed in 5')
+	it('are the top level alone in a document without a title', () => {
+		const md = '## One\n\n### A\n\n## Two\n\n## Three\n';
+		const headings = headingsOf(md);
+		expect(textsOf(md, dashHeadings(headings, contentsOf(headings)))).toEqual([
+			'One',
+			'Two',
+			'Three'
+		]);
+	});
+
+	it('sit where the text before their heading puts them, a table by its rows', () => {
+		const doc = read(
+			[
+				'# T',
+				'x'.repeat(100),
+				'## A',
+				`| a |\n| - |\n${'| 1 |\n'.repeat(50)}`,
+				'## B'
+			].join('\n\n')
 		);
-		// Beyond the levels listed: the section it is under.
-		const deep = headingsOf('# T\n\n## A\n\n### B\n\n#### C\n\n## D\n\n## E\n');
-		const deepAll = contentsOf(deep);
-		expect(
-			contentsLists(
-				deep,
-				deepAll,
-				deep.findIndex((h) => h.text === 'C')
-			).marked
-		).toBe(deep.findIndex((h) => h.text === 'B'));
-		expect(contentsLists(headings, all, 0).marked).toBe(0);
-		expect(contentsLists(headings, all, -1).marked).toBe(-1);
-	});
-
-	it('lists only the top level with nothing read', () => {
-		const lists = contentsLists(headings, all, -1);
-		expect(lists.listed.map((i) => headings[i].text)).toEqual([
-			'Release notes',
-			...Array.from({ length: 12 }, (_, i) => `Version ${i + 1}`)
-		]);
-	});
-
-	it('filters every heading, the ones it doesn’t list too', () => {
-		const lists = contentsLists(headings, all, -1);
-		expect(lists.searched).toEqual([0, ...all]);
-	});
-
-	it('has no title entry for a document without one', () => {
-		const md2 = '## One\n\n## Two\n\n## Three\n';
-		const h = headingsOf(md2);
-		const lists = contentsLists(h, contentsOf(headingsOf(md2)), -1);
-		expect(lists.title).toBe(-1);
-		expect(lists.listed).toEqual([0, 1, 2]);
+		const places = textPlaces(doc, markdownHeadings(doc));
+		expect(places[0]).toBe(0);
+		expect(places[1]).toBeGreaterThan(0);
+		expect(places[1]).toBeLessThan(0.2);
+		// The table's rows push B close to the end.
+		expect(places[2]).toBeGreaterThan(0.8);
+		expect(places[2]).toBeLessThanOrEqual(1);
 	});
 });
 

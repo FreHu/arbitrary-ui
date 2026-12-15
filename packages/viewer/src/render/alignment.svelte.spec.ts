@@ -234,13 +234,7 @@ describe('the display settings line up', () => {
 	}
 });
 
-describe('the outline and the contents line up', () => {
-	const long = [
-		'# Notes',
-		...Array.from({ length: 4 }, (_, i) =>
-			[`## Part ${i + 1}`, 'Words. '.repeat(80)].join('\n\n')
-		)
-	].join('\n\n');
+describe('the outline lines up', () => {
 	for (const c of CASES.filter((c) => !c.theme)) {
 		it(`in ${c.name}: each chevron on its line's capitals, turned while open`, async () => {
 			await page.viewport(1400, 1000);
@@ -258,12 +252,6 @@ describe('the outline and the contents line up', () => {
 			);
 			expect(turned).toContain('90deg');
 			await outline.unmount();
-			await render(Preview, { value: parseMarkdown(long) });
-			await expect
-				.poll(() => document.querySelector('.au-contents'))
-				.toBeTruthy();
-			const toggle = document.querySelector('.au-contents .toggle')!;
-			off.push(...offLine(toggle, toggle.querySelectorAll('svg')));
 			expect(off).toEqual([]);
 		});
 	}
