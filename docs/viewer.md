@@ -18,6 +18,7 @@ When options come from more than one aui file, such as a folder's `aui.json` and
 
 ## Markdown
 
+- **The text reads in a column** of a readable width, in the middle of the page. A table, a chart or a file shown in place keeps to the column's left edge, and one wider than the column spreads past it on both sides.
 - **A code block in a data format** shows as that data.
 - **A link titled `embed`** on a line of its own, such as `[Timings](timings.csv "embed")`, shows that file in its place, with its own aui file.
   - The file must be beside the document or below it, and up to 10 MB.
