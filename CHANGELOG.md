@@ -6,6 +6,10 @@
 
 - Needs VS Code 1.107 or later, or an editor built on it (Cursor, Antigravity, Kiro and the other VS Code-based editors all are).
 
+### Orca
+
+- The plugin is about a third smaller to download (6.0 MB to 4.3 MB): it leaves out the readers for files Orca can't open in it yet, and its listing images are smaller.
+
 ### Command line
 
 - Needs Node 24 or later.
