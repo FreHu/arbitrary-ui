@@ -450,6 +450,18 @@ describe('lists', () => {
 		};
 		expect(run('sum(orders[].lines[].qty)', orders)).toBe(6);
 	});
+
+	it('goes through a record’s values in brackets, as a table keyed by id', () => {
+		const scored = {
+			checks: { '2.1': { score: 1 }, '2.2': { score: 0 }, '2.3': { score: 1 } }
+		};
+		expect(run('sum(checks[].score)', scored)).toBe(2);
+		expect(run('count(checks[score > 0])', scored)).toBe(2);
+		expect(run('checks[].(score * 10)', scored)).toEqual([10, 0, 10]);
+		expect(run('count(checks[])', { checks: {} })).toBe(0);
+		expect(fault('checks[0]', scored)).toBe('not_a_list');
+		expect(fault('sum(checks)', scored)).toBe('not_a_list');
+	});
 });
 
 describe('conditions over a table', () => {

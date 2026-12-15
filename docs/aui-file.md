@@ -271,6 +271,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`compute`**, on the table: columns worked out by a formula, named by the key: `{ "total": "price * qty" }`. The heading shows the name as you wrote it, unless a `label` says otherwise.
   - A formula names a field as it is, or in backticks when the name has spaces: `` `Unit price` * qty ``. It can read the columns computed before it.
   - `[ ]` marks a list: `sum(lines[].total)` adds up every line's total, `count(lines[refund])` counts the lines a condition keeps, `sum(lines[].(price * qty))` works a value out per line first.
+  - On a record, `[ ]` goes through its values in the order written. A table keyed by id, such as `{ "2.1": { "score": 1 }, "2.2": { "score": 0 } }`, totals with `sum(checks[].score)`.
   - Inside the brackets, names are the list item's fields, and `@` is the item itself: `count(tags[@ == 'gift'])` on a list of texts. `row` is the table's item. A field whose name starts with `@`, as JSON-LD's `@id`, is written as it is.
   - Dates subtract to a duration, which compares with one written as `3d`, `12h` or `30m`: `deliveredAt - placedAt > 3d`.
   - Money keeps its currency. `amount / items` is worked out to the currency's smallest unit, such as cents, or to more digits where an amount it comes from has more.

@@ -70,6 +70,28 @@ describe('formula offers', () => {
 		]);
 	});
 
+	it('offers a record of records keyed by id as a list, but not one item’s fields', () => {
+		const keyed: Row[] = [
+			{
+				key: 0,
+				cells: {
+					checks: { '2.1': { score: 1 }, '2.2': { score: 0 } },
+					customer: { name: 'Ann', tier: 2 }
+				}
+			}
+		];
+		const offers = listOffers(keyed, 'checks').map(offerFormula);
+		expect(offers).toEqual(['sum(checks[].score)', 'count(checks[])']);
+		const run = computeColumns(
+			keyed,
+			['checks'],
+			{ total: offers[0] },
+			() => undefined
+		);
+		expect(run.rows[0].cells.total).toBe(1);
+		expect(listOffers(keyed, 'customer')).toEqual([]);
+	});
+
 	it('writes a name that isn’t plain in backticks', () => {
 		expect(offerFormula({ of: 'count', list: ['line items'] })).toBe(
 			'count(`line items`[])'

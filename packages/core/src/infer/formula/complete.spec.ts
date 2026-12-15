@@ -67,6 +67,17 @@ describe('completeFormula', () => {
 		expect(at('`Unit p|`')!.replaced).toBe('`Unit p`');
 	});
 
+	it('offers the fields a record’s values share after its brackets', () => {
+		const keyed = shapeOfValues([
+			{ checks: { '2.1': { score: 1 }, '2.2': { score: 0, quote: 'b' } } }
+		]) as RecordShape;
+		const c = completeFormula('sum(checks[].)', 13, keyed)!;
+		expect(c.items.map((i) => i.label)).toEqual(
+			expect.arrayContaining(['score', 'quote'])
+		);
+		expect(c.items.map((i) => i.label)).not.toContain('2.1');
+	});
+
 	it('offers a record’s fields after a dot', () => {
 		expect(at('customer.|')!.labels).toEqual(
 			expect.arrayContaining(['name', 'tier'])

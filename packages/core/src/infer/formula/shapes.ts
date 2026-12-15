@@ -105,6 +105,25 @@ export interface Scope {
 /** Gives a list's item shape, or `any` for something that isn't a list. */
 export const itemOf = (s: Shape): Shape => (s.kind === 'list' ? s.of : ANY);
 
+/** Gives the shape of what brackets go through: a list's item, or what a record's values share. */
+export function itemsOf(s: Shape): Shape {
+	if (s.kind !== 'record') return itemOf(s);
+	return (
+		[...s.fields.values()].reduce<Shape | undefined>(
+			(shared, v) => (shared ? sharedShape(shared, v) : v),
+			undefined
+		) ?? ANY
+	);
+}
+
+/** Finds what two shapes share: records keep every field either has, other kinds must match. */
+function sharedShape(a: Shape, b: Shape): Shape {
+	if (a.kind === 'record' && b.kind === 'record')
+		return { kind: 'record', fields: new Map([...b.fields, ...a.fields]) };
+	if (a.kind === 'list' && b.kind === 'list') return a;
+	return a.kind === b.kind ? a : ANY;
+}
+
 /** Finds a field of a record; `any` where the record doesn't have it or isn't one. */
 export const fieldOf = (s: Shape, name: string): Shape =>
 	s.kind === 'record' ? (s.fields.get(name) ?? ANY) : ANY;
@@ -138,15 +157,19 @@ export function shapeOf(node: Node, scope: Scope): Shape {
 			return mapped(object, (s) => fieldOf(s, node.name));
 		}
 		case 'every':
-		case 'where':
-			return shapeOf(node.object, scope);
+		case 'where': {
+			const object = shapeOf(node.object, scope);
+			return object.kind === 'record'
+				? { kind: 'list', of: itemsOf(object) }
+				: object;
+		}
 		case 'index':
 			return itemOf(shapeOf(node.object, scope));
 		case 'each': {
 			const object = shapeOf(node.object, scope);
 			return {
 				kind: 'list',
-				of: shapeOf(node.body, { ...scope, item: itemOf(object) })
+				of: shapeOf(node.body, { ...scope, item: itemsOf(object) })
 			};
 		}
 		case 'call':

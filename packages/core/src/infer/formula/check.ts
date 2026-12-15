@@ -9,7 +9,7 @@ import { compileFormula } from './compile';
 import { formulaFunction, FUNCTIONS } from './functions';
 import { nameInFormula } from './names';
 import {
-	itemOf,
+	itemsOf,
 	marksMany,
 	shapeOf,
 	type RecordShape,
@@ -131,7 +131,7 @@ class Checker {
 			case 'where':
 			case 'each': {
 				this.visit(node.object, scope, top);
-				const inner = { ...scope, item: itemOf(shapeOf(node.object, scope)) };
+				const inner = { ...scope, item: itemsOf(shapeOf(node.object, scope)) };
 				const body = node.type === 'where' ? node.condition : node.body;
 				this.visit(body, inner, false);
 				if (node.type === 'where') this.#condition(body, inner);

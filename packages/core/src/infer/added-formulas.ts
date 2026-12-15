@@ -36,8 +36,20 @@ export function offerFormula(o: FormulaOffer): string {
 }
 
 /**
- * Lists what a formula can work out from a column of lists: each amount field's total, each date
- * field's span from the earliest to the latest, and the items' count. Sampled from the first rows.
+ * Reads a cell as the items brackets go through: a list, or a record of records keyed by id
+ * (`{ "2.1": { … }, "2.2": { … } }`). A record of plain values is one item's fields, not items.
+ */
+function itemsIn(cell: unknown): unknown[] | undefined {
+	if (Array.isArray(cell)) return cell;
+	if (!isPlainObject(cell)) return undefined;
+	const values = Object.values(cell);
+	return values.length && values.every(isPlainObject) ? values : undefined;
+}
+
+/**
+ * Lists what a formula can work out from a column of lists, or of records keyed by id: each amount
+ * field's total, each date field's span from the earliest to the latest, and the items' count.
+ * Sampled from the first rows.
  */
 export function listOffers(
 	rows: readonly Row[],
@@ -47,8 +59,8 @@ export function listOffers(
 	const fields = new Map<string, { numeric: boolean; date: boolean }>();
 	let lists = 0;
 	for (const r of rows.slice(0, 200)) {
-		const items = r.cells[column];
-		if (!Array.isArray(items)) continue;
+		const items = itemsIn(r.cells[column]);
+		if (!items) continue;
 		lists++;
 		for (const it of items.slice(0, 20)) {
 			if (!isPlainObject(it)) continue;

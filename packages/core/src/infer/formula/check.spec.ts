@@ -66,6 +66,17 @@ describe('checkFormula', () => {
 		expect(check('lowr(name)')[0].fixed).toBe('lower(name)');
 	});
 
+	it('reads the fields a record’s values share inside its brackets', () => {
+		const keyed = shapeOfValues([
+			{ checks: { '2.1': { score: 1, quote: 'a' }, '2.2': { score: 0 } } }
+		]) as RecordShape;
+		expect(checkFormula('sum(checks[score > 0].score)', keyed)).toEqual([]);
+		expect(checkFormula('sum(checks[].scor)', keyed)[0]).toMatchObject({
+			code: 'unknown_field',
+			detail: { name: 'scor', suggestion: 'score' }
+		});
+	});
+
 	it('notes a field of a list without [ ], fixed by adding them', () => {
 		expect(check('lines.sku')).toEqual([
 			{

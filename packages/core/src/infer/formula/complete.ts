@@ -12,7 +12,7 @@ import {
 } from './functions';
 import { nameInFormula } from './names';
 import {
-	itemOf,
+	itemsOf,
 	marksMany,
 	shapeOf,
 	type RecordShape,
@@ -190,10 +190,10 @@ function placeAt(
 	}
 }
 
-/** Gives the scope inside a list's brackets: its item's fields. */
+/** Gives the scope inside a list's or record's brackets: its item's fields. */
 const inside = (object: Node, scope: Scope): Scope => ({
 	...scope,
-	item: itemOf(shapeOf(object, scope))
+	item: itemsOf(shapeOf(object, scope))
 });
 
 /** Ends the replaced text past the rest of the word, or the backtick name, the cursor is in. */

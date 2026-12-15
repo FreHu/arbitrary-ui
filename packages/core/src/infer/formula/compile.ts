@@ -293,13 +293,13 @@ class Compiler {
 			}
 			case 'every': {
 				const object = this.#many(node.object, top);
-				return (env) => this.#list(object(env), node.object);
+				return (env) => this.#items(object(env), node.object);
 			}
 			case 'where': {
 				const object = this.#many(node.object, top);
 				const test = this.part(node.condition, false);
 				return (env) =>
-					this.#list(object(env), node.object)?.filter(
+					this.#items(object(env), node.object)?.filter(
 						(item) => condition(test({ ...env, item })) === true
 					) ?? null;
 			}
@@ -307,7 +307,7 @@ class Compiler {
 				const object = this.#many(node.object, top);
 				const body = this.part(node.body, false);
 				return (env) =>
-					this.#list(object(env), node.object)?.map((item) =>
+					this.#items(object(env), node.object)?.map((item) =>
 						body({ ...env, item })
 					) ?? null;
 			}
@@ -337,6 +337,11 @@ class Compiler {
 				v
 			);
 		return v;
+	}
+
+	/** Reads what brackets go through: a list's items, or a record's values in the order written. */
+	#items(v: unknown, node: Node): unknown[] | null {
+		return isPlainObject(v) ? Object.values(v) : this.#list(v, node);
 	}
 
 	/** Compiles a list a bracket follows; a list of lists from a path through a list flattens one level. */
