@@ -615,31 +615,42 @@ const reads = EditorView.theme({
 		font: 'inherit',
 		cursor: 'pointer'
 	},
-	// The `[!` and `/` lists (markdown-insert.ts) in the page's colors, each block's markdown beside its name.
+	// The `[!` and `/` lists (markdown-insert.ts) drawn as the page's other suggestion lists (blocks.css'
+	// `.listbox`, which CodeMirror's own list can't take: its class goes on the list's box, not on the
+	// list), each block's markdown at the row's end.
 	'.cm-tooltip.cm-tooltip-autocomplete': {
+		padding: '0.25rem',
 		border: '1px solid var(--color-line)',
 		borderRadius: 'var(--radius-md)',
-		background: 'var(--color-canvas)',
+		background: 'var(--color-surface)',
 		color: 'var(--color-ink)',
-		boxShadow: 'var(--shadow-md)',
-		overflow: 'hidden'
+		boxShadow: 'var(--shadow-md)'
 	},
 	// As specific as CodeMirror's own rule, which sets a monospace font.
 	'.cm-tooltip.cm-tooltip-autocomplete > ul': {
+		minWidth: '12rem',
+		maxHeight: '16rem',
 		fontFamily: 'var(--font-sans)',
-		maxHeight: '20em'
+		fontSize: 'var(--text-xs)',
+		lineHeight: 'var(--text-xs--line-height)'
 	},
-	'.cm-tooltip-autocomplete > ul > li': { padding: '0.2em 0.6em' },
-	'.cm-tooltip-autocomplete > ul > li[aria-selected]': {
-		background: 'var(--color-accent)',
-		color: 'var(--color-on-accent)'
+	'.cm-tooltip.cm-tooltip-autocomplete > ul > li': {
+		display: 'flex',
+		gap: '1rem',
+		justifyContent: 'space-between',
+		padding: '0.125rem 0.5rem',
+		borderRadius: 'var(--radius-sm)'
+	},
+	'.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+		background: 'var(--color-accent-soft)',
+		color: 'var(--color-accent)'
 	},
 	'.cm-completionDetail': {
-		marginInlineStart: '1em',
 		fontFamily: 'var(--font-mono)',
-		fontSize: '0.85em',
+		fontVariantLigatures: 'none',
 		fontStyle: 'normal',
-		opacity: '0.7'
+		color: 'var(--color-ink-soft)',
+		whiteSpace: 'nowrap'
 	},
 	'.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '600' },
 	'.cm-lp-callout-kind select:hover, .cm-lp-callout-kind select:focus-visible':
