@@ -1,6 +1,6 @@
 // Builds the Orca plugin into build/: the editor's one script and stylesheet into build/editor,
 // beside the manifest and a page per suffix (src/plugin-files.ts). The bundled fonts are left out:
-// the editor reads in Orca's.
+// the editor reads in Orca's. So is exifr, which reads image files: Orca gives the editor text only.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -69,6 +69,10 @@ export default defineConfig({
 					'webview',
 					'no-fonts.css'
 				)
+			},
+			{
+				find: /^exifr\/dist\/full\.esm\.mjs$/,
+				replacement: join(import.meta.dirname, 'src', 'no-exif.ts')
 			}
 		]
 	}

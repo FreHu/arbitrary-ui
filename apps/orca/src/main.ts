@@ -15,7 +15,7 @@ import { docShown } from '../../vscode/src/webview/message-shown';
 import { mountToolbar } from '../../vscode/src/webview/toolbar';
 import '../../vscode/src/webview/webview.css';
 import './orca.css';
-import '@arbitrary-ui/shipped/install';
+import '@arbitrary-ui/shipped/install-text';
 
 /** Describes what Orca sends a text editor, as its frame API types it (`orca/frame`). */
 interface OrcaDocument {

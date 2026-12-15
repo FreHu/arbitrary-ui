@@ -80,12 +80,12 @@ If a team wrote its feature straight into those, it would sit in the same lines 
    - A folder of such files, opened together as one example (two images compared), goes to `examplesFrom` as `openedFolders` (`?url`).
    - Files an example names by path go in a folder of its category, such as music's `audio/claude-md/`. Give that folder to `examplesFrom` as `beside` (`?url`). The web app reads them as an opened folder's files.
 4. **List it in `packages/shipped`:**
-   - the whole plugin in `plugins.ts`
+   - the whole plugin in `plugins.ts`, through `text-plugins.ts` when it has anything to show in text (a value, a view, a fenced block). A plugin that only opens binary files goes in `plugins.ts` alone.
    - its core half in `core.ts`
    - its stylesheet in `layout.css`
    - its examples in `examples.ts`
 
-   Every host installs the plugin list: the web page, the exported page, the Chrome extension and the VS Code extension. Only the web app imports the examples, because it has the example library. Lint holds the single-file builds to that. The README's **Built-in plugins** gets a line linking the plugin's README. Nothing else changes.
+   Every host installs the plugin list: the web page, the exported page, the Chrome extension and the VS Code extension. The Orca editor is only ever given text, so it installs `text-plugins.ts` alone. Only the web app imports the examples, because it has the example library. Lint holds the single-file builds to that. The README's **Built-in plugins** gets a line linking the plugin's README. Nothing else changes.
 
 5. **Its specs install it themselves** (`install(plugin)`). Where it matters, they also check the app without it (`uninstall`).
 
