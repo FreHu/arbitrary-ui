@@ -323,6 +323,10 @@ app:
   textSizeDefault: 'Výchozí'
   textSizeLarge: 'Velká'
   textSizeLarger: 'Větší'
+  pageWidth: 'Šířka stránky'
+  pageWidthTitle: 'Jak široce se zobrazí stránka v Markdownu: text a tabulky ve sloupci uprostřed, nebo přes celou šířku, kde mají široké tabulky místo.'
+  pageWidthColumn: 'Sloupec'
+  pageWidthFull: 'Celá šířka'
   # Button label above the editor. A verb: reformats the text.
   format: 'Formátovat'
   # Tooltip on the Format button.
@@ -2118,6 +2122,7 @@ table:
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'Text se změnil od chvíle, kdy ho náhled přečetl. Změňte hodnotu znovu.'
+  editRefused: 'Editor změnu nepřijal: soubor je tu jen pro čtení nebo je příliš velký.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Vypočteno'
@@ -2625,6 +2630,26 @@ value:
   markdownTaskDone: 'Hotovo'
   # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
   markdownTaskOpen: 'Nehotovo'
+  markdownEditField: 'Markdown této části'
+  markdownEditHint: 'Ctrl+B a Ctrl+I udělají text tučným a kurzívou, Ctrl+K odkazem. Když pole opustíte nebo stisknete Ctrl+Enter, změna se zapíše do souboru; Esc ji vrátí.'
+  markdownEditChanged: 'Zatímco jste psali, tato část se v souboru změnila. Zápis dá váš text místo toho, co v ní je teď; Esc ponechá verzi ze souboru.'
+  frontMatterEditBroke: 'Tohle nejde přečíst jako úvodní pole (front matter), takže by to soubor zobrazil jako text. Opravte to, nebo stiskněte Esc.'
+  frontMatterEdit: 'Úvodní pole (front matter): Enter je otevře tak, jak jsou zapsaná v souboru'
+  markdownCodeLanguage: 'Jazyk'
+  markdownCalloutKind: 'Druh upozornění'
+  markdownInsertCodeBlock: 'Blok kódu'
+  markdownInsertTable: 'Tabulka'
+  markdownInsertTaskList: 'Seznam úkolů'
+  markdownInsertEmbed: 'Soubor zobrazený na místě'
+  markdownInsertColumn: 'Sloupec {n}'
+  markdownInsert: 'Přidat text sem'
+  markdownInsertBlock: 'Přidat blok…'
+  markdownInsertHint: 'Napište sem odstavec, seznam nebo nadpis, nebo napište / pro tabulku, upozornění či blok kódu.'
+  markdownEmpty: 'Tento soubor je prázdný. Zapněte Upravit hodnoty (E) a můžete do něj psát.'
+  markdownInsertPlaceholder: 'Pište, nebo / pro blok'
+  markdownBlockName: 'Název'
+  markdownBlockNameHint: 'Možnosti v souboru aui dosáhnou na tento blok podle názvu, jako $.blocks.název. Přejmenování přejmenuje i je.'
+  markdownEditBroke: 'S tímto textem by se zbytek souboru četl jinak, jako po neuzavřeném bloku kódu. Uzavřete ho, nebo stiskněte Esc.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -2802,6 +2827,7 @@ document:
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'Na této stránce'
+  railHint: 'Nadpisy: ukažte sem a zobrazí se, kliknutím přejdete na jeden'
   # Icon button in a markdown document's corner: shows or hides its outline, the list of its
   # headings. Pressed while the outline shows.
   outline: 'Osnova'

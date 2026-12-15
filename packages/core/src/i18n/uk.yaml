@@ -323,6 +323,10 @@ app:
   textSizeDefault: 'Типовий'
   textSizeLarge: 'Великий'
   textSizeLarger: 'Більший'
+  pageWidth: 'Ширина сторінки'
+  pageWidthTitle: 'Наскільки широко показано сторінку Markdown: текст і таблиці в стовпці посередині або на всю ширину, де широким таблицям є місце.'
+  pageWidthColumn: 'Стовпець'
+  pageWidthFull: 'На всю ширину'
   # Button label above the editor. A verb: reformats the text.
   format: 'Форматувати'
   # Tooltip on the Format button.
@@ -2123,6 +2127,7 @@ table:
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'Текст змінився відтоді, як попередній перегляд його прочитав. Змініть значення ще раз.'
+  editRefused: 'Редактор не прийняв зміну: файл тут лише для читання або завеликий.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Обчислено'
@@ -2626,6 +2631,26 @@ value:
   markdownTaskDone: 'Виконано'
   # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
   markdownTaskOpen: 'Не виконано'
+  markdownEditField: 'Markdown цієї частини'
+  markdownEditHint: 'Ctrl+B і Ctrl+I роблять текст жирним і курсивом, Ctrl+K — посиланням. Коли ви залишаєте поле або натискаєте Ctrl+Enter, зміна записується у файл; Esc повертає її.'
+  markdownEditChanged: 'Поки ви писали, ця частина змінилася у файлі. Запис поставить ваш текст замість того, що в ній зараз; Esc залишить версію з файлу.'
+  frontMatterEditBroke: 'Це не читається як поля на початку файлу (front matter), тож файл показав би це як текст. Виправте це або натисніть Esc.'
+  frontMatterEdit: 'Поля на початку файлу (front matter): Enter відкриває їх так, як вони записані у файлі'
+  markdownCodeLanguage: 'Мова'
+  markdownCalloutKind: 'Вид попередження'
+  markdownInsertCodeBlock: 'Блок коду'
+  markdownInsertTable: 'Таблиця'
+  markdownInsertTaskList: 'Список завдань'
+  markdownInsertEmbed: 'Файл, показаний на місці'
+  markdownInsertColumn: 'Стовпець {n}'
+  markdownInsert: 'Додати текст сюди'
+  markdownInsertBlock: 'Додати блок…'
+  markdownInsertHint: 'Напишіть тут абзац, список або заголовок чи введіть / для таблиці, попередження або блоку коду.'
+  markdownEmpty: 'Цей файл порожній. Увімкніть «Редагувати значення» (E), щоб писати в нього.'
+  markdownInsertPlaceholder: 'Пишіть або введіть / для блоку'
+  markdownBlockName: 'Назва'
+  markdownBlockNameHint: 'Можливості у файлі aui звертаються до цього блоку за назвою, як $.blocks.назва. Перейменування перейменовує і їх.'
+  markdownEditBroke: 'З цим текстом решта файлу читалася б інакше, як після незакритого блоку коду. Закрийте його або натисніть Esc.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -2806,6 +2831,7 @@ document:
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'На цій сторінці'
+  railHint: 'Заголовки: наведіть сюди, щоб побачити їх, клацніть, щоб перейти до одного'
   # Icon button in a markdown document's corner: shows or hides its outline, the list of its
   # headings. Pressed while the outline shows.
   outline: 'Зміст'
