@@ -15,7 +15,7 @@ Orca plugin: a sandboxed custom editor (`sandboxed-ui`) that shows a text data f
 ## Rules here
 
 - **The page names the file's type, not Orca.** Orca gives a text editor no name and no `fileType`. A type the viewer reads by name (markdown, YAML, TOML, CSV, XML, a plugin's text file) needs its own entry in `pages`.
-- **Text documents only.** Orca 1.4.299 never shows an editor with `"contentKind": "bytes"`, its own template included. Media, workbooks and Parquet wait for that to work. So the editor installs only the plugins that show text (`@arbitrary-ui/shipped/install-text`), and `vite.config.ts` swaps exifr, which reads image files, for `src/no-exif.ts`. When bytes work, go back to `@arbitrary-ui/shipped/install` and drop the swap.
+- **Text documents only.** Orca 1.4.299 never shows an editor with `"contentKind": "bytes"`, its own template included. Media, workbooks and Parquet wait for that to work. So the editor installs only the plugins that show text (`@arbitrary-ui/shipped/install-text`), and `vite.config.ts` swaps exifr, which reads image files, for `src/no-exif.ts`, and chardet, which guesses the encoding of bytes, for `src/no-chardet.ts`. When bytes work, go back to `@arbitrary-ui/shipped/install` and drop the swaps. A lazy `import()` keeps nothing out: the editor is one IIFE file, which inlines it.
 - **Nothing beside the file.** The frame gets no path: no `readBeside`, no aui file, no embeds. `openLink` answers `noFolder`.
 - **New access needs a new approval** in Orca: a capability, or a new file type. Say so when adding one.
 
