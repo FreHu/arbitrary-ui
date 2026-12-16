@@ -45,6 +45,19 @@ describe('code in strings', () => {
 			)
 		).toBe('css');
 	});
+	it('leaves TypeScript errors alone, their quoted object types reading like rules', () => {
+		for (const message of [
+			"Object literal may only specify known properties, and 'name' does not exist in type '{ intlKey: string; route?: undefined; } | { intlKey: string; route: Route; }'.",
+			"Argument of type '{ intlKey: string; }' is not assignable to parameter of type '{ intlKey: string; route: Route; }'.",
+			"Type '{ id: number; name: string; tags: string[]; }' is missing the following properties from type 'Order': total, currency"
+		])
+			expect(detectCode(message)).toBeUndefined();
+		expect(
+			detectCode(
+				'@keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}} a[href="x"]{color:red}'
+			)
+		).toBe('css');
+	});
 	it('recognizes one rule too long to close within what is read', () => {
 		// A WordPress theme's custom properties: one `html body` rule, thousands of characters.
 		const props = Array.from(

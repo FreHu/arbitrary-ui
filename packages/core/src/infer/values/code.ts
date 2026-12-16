@@ -16,7 +16,12 @@ const MIN_LENGTH = 80;
  * Matches a selector and its body, both bounded: unbounded, a long run without a brace makes the regex
  * retry from every position, and two million characters take minutes.
  */
-const CSS_RULE = /[^{};]{1,300}\{([^{}]{0,2000})\}/g;
+const CSS_RULE = /([^{};]{1,300})\{([^{}]{0,2000})\}/g;
+/**
+ * Matches the end of a selector or an at-rule's prelude: a name, `*`, `]`, `)` or a keyframe's `%`.
+ * A type quoted in prose (`type '{ id: string; }'`) or a union (`| { … }`) ends otherwise.
+ */
+const SELECTOR_END = /[\p{L}\p{N}_*\])%-]\s*$/u;
 /**
  * Matches a declaration's property where one starts: the body's start or after a `;`, comments
  * allowed before it. Prose in braces has a colon too, but mid-sentence ("…columns:").
@@ -26,7 +31,7 @@ const DECLARATION = /(?:^|;)\s*(?:\/\*[^*]{0,500}\*\/\s*)*[a-z-]+\s*:/i;
  * Matches a rule opening the string with three declarations: one rule can run past what is read
  * (a theme's thousands of custom properties), so its closing brace is never seen.
  */
-const OPENING_RULE = /^[^{};]{1,300}\{(?:\s*[\w-]+\s*:[^;{}]{1,500};){3}/;
+const OPENING_RULE = /^([^{};]{1,300})\{(?:\s*[\w-]+\s*:[^;{}]{1,500};){3}/;
 /** Limits how much is read to recognize code by; the checks never read further. */
 const HEAD = 4000;
 const SQL_START =
@@ -48,14 +53,15 @@ export const detectCode = memoLong((s: string): CodeLang | undefined => {
 	}
 	if (SQL_START.test(t)) return 'sql';
 	if (!t.includes('{') || !t.includes(':')) return undefined;
-	if (OPENING_RULE.test(t)) return 'css';
+	const opening = OPENING_RULE.exec(t);
+	if (opening && SELECTOR_END.test(opening[1])) return 'css';
 	// Two rules with declarations, or one with several: prose with a brace in it has neither.
 	let rules = 0;
 	let several = false;
-	for (const m of t.matchAll(CSS_RULE)) {
-		if (!DECLARATION.test(m[1])) continue;
+	for (const [, selector, body] of t.matchAll(CSS_RULE)) {
+		if (!SELECTOR_END.test(selector) || !DECLARATION.test(body)) continue;
 		rules++;
-		if (m[1].includes(';')) several = true;
+		if (body.includes(';')) several = true;
 		if (rules >= 2) return 'css';
 	}
 	return rules === 1 && several ? 'css' : undefined;
