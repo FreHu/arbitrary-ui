@@ -25,4 +25,4 @@ A file's own options still apply, such as a markdown file's front matter and its
 
 ## Installing it
 
-It isn't in a catalog yet. Build it and load the folder into Orca ([development.md](development.md#orca-plugin)).
+Install **Arbitrary UI** (`frehu.arbitrary-ui`) from Orca's plugin catalog, or add `https://raw.githubusercontent.com/FreHu/arbitrary-ui/main/orca-catalog.json` as a catalog source. To build and load it from source instead, see [development.md](development.md#orca-plugin).

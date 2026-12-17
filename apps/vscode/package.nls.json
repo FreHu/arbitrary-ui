@@ -1,5 +1,5 @@
 {
-	"description": "Arbitrary input -> Reasonable output. Turns any data file you throw at it - JSON, JSONC, YAML, CSV, XML, log - standalone or inside markdown - into an interactive preview with tables, charts, diagrams and comparisons.",
+	"description": "Turn JSON, CSV, Parquet, logs, markdown, and Excel workbooks into interactive tables, charts, and diffs beside your editor—no conversion, no code, and nothing uploaded.",
 	"command.openPreview": "Open Arbitrary UI to the Side",
 	"command.compare": "Compare in Arbitrary UI",
 	"command.openFolder": "Open Folder in Arbitrary UI",

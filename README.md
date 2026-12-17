@@ -1,10 +1,16 @@
 # Arbitrary UI
 
-Open a data file and read it as a page. Arbitrary UI works out what the data is and shows it that way: lists as tables you can sort and filter, money as money, dates as dates, charts, and two versions side by side. There's nothing to set up, and the file never leaves your machine.
+Share interactive data reports without writing code or uploading files.
+
+Open JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown, or an Excel workbook in your browser, editor, or terminal. Export one offline page where readers sort, filter, group, and chart without asking you.
+
+- **Zero-prep, any shape:** Flat tables, nested API responses, logs, and workbooks open directly—no conversion, no import wizard, no code, and no waiting for Excel to open a table export.
+- **Shows what's written, flags what's off:** Leading zeros, 19-digit IDs, and date-like codes stay as written; mixed currencies, guessed encodings, and broken lines are flagged.
+- **Nothing leaves your machine:** No server, no account, and a Content Security Policy that forbids uploads.
 
 [Open it in your browser](https://ui.arbitrary.one/app) · [Browse the examples](https://ui.arbitrary.one/app?examples) · [VS Code](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui) · [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) · [Chrome](https://chromewebstore.google.com/detail/kdodmbhblhhlmfemnnealelcagfpmlal) · [`npx arbitrary-ui`](https://www.npmjs.com/package/arbitrary-ui)
 
-It reads JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs and markdown, and opens images, sound and video with what their files say about them. Each picture below is one of [the examples on the site](https://ui.arbitrary.one/app?examples): open it there and try it.
+It also opens images, sound and video with what their files say about them. Each picture below is one of [the examples on the site](https://ui.arbitrary.one/app?examples): open it there and try it.
 
 ## An API response too big to read
 

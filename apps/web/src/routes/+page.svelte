@@ -12,6 +12,7 @@
 	import IconTerminal from '~icons/lucide/terminal';
 	import IconLock from '~icons/lucide/lock';
 	import IconBlocks from '~icons/lucide/blocks';
+	import IconPanelLeft from '~icons/lucide/panel-left';
 	import IconPuzzle from '~icons/lucide/puzzle';
 	import Demo from './Demo.svelte';
 	import Descent from './Descent.svelte';
@@ -32,6 +33,8 @@
 	const NPM = 'https://www.npmjs.com/package/arbitrary-ui';
 	const CHROME_WEB_STORE =
 		'https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal';
+	const ORCA_DOC =
+		'https://github.com/FreHu/arbitrary-ui/blob/main/docs/orca.md';
 
 	const DESCRIPTION =
 		'Drop in JSON, YAML, CSV, XML or a log and read it like a page: tables that sort, charts, diffs. All in your browser. Your data never leaves it.';
@@ -92,6 +95,31 @@
 			// Shows the one-word change it describes, under it.
 			diff: true,
 			text: 'Your agent can drive Arbitrary UI from the command line, a local model too if the data can’t leave the building. It has much less work to do - instead of a whole page, it writes a small file to describe the shape of the results you want. Arbitrary UI does the counting and generates the page. An additional request is a small change to that file, not a new page. Less to get wrong, less waiting and fewer tokens to pay for.'
+		}
+	];
+
+	/** Verifiable capabilities that separate Arbitrary UI from spreadsheets, single-format viewers and generated pages. */
+	const DIFFERENCES = [
+		{
+			title: 'Zero-prep, any shape',
+			text: 'Opens flat tables, nested JSON, YAML, XML, Excel workbooks, Parquet, logs and markdown directly. No format conversion, no import wizard and no code.'
+		},
+		{
+			title: 'Offline exports that stay interactive',
+			text: 'Export a single HTML file with the data compressed inside. Whoever opens it can sort, filter, group, total and chart any column—no account, no server and no follow-up trip back to you.'
+		},
+		{
+			title: 'Shows what’s written, flags what’s off',
+			text: 'Keeps leading zeros, 19-digit IDs and date-like codes as written. Totals every row in its own code, warns on mixed currencies, guessed encodings and broken lines, and strips masked fields from every export and copy.'
+		},
+		{
+			title: 'The view travels beside the data',
+			text: 'Save sorts, filters, totals, labels and charts to a small `.aui.json` file next to your data. Next week’s export—or a teammate’s language—picks up the same view without rebuilding it.'
+		},
+		{
+			title: 'One viewer everywhere, zero backend',
+			wide: true,
+			text: 'The same viewer in the web app, VS Code, Chrome, the terminal, Orca and the `<arbitrary-ui>` tag. No server, no login and a Content Security Policy that forbids uploads.'
 		}
 	];
 
@@ -229,6 +257,29 @@
 				<p class="markdown-row">
 					And all of it inside<span class="format wrapper">Markdown</span>
 				</p>
+			</div>
+		</section>
+
+		<section
+			id="different"
+			class="ai"
+		>
+			<div class="site-section">
+				<h2 class="site-heading">What sets it apart</h2>
+				<p class="site-lead">
+					Open any file locally and hand someone a report they can question on
+					their own.
+				</p>
+				<dl class="answers">
+					{#each DIFFERENCES as item (item.title)}
+						<div class:wide={'wide' in item}>
+							<dt class="answer-title">{item.title}</dt>
+							<dd class="answer">
+								<Prose text={item.text} />
+							</dd>
+						</div>
+					{/each}
+				</dl>
 			</div>
 		</section>
 
@@ -407,6 +458,28 @@
 								class="link surface-link"
 							>
 								What a company gets
+							</a>
+						</p>
+					</article>
+					<article class="site-card surface">
+						<div class="site-card-head">
+							<IconPanelLeft />
+							<h3 class="card-title">Orca</h3>
+						</div>
+						<p class="site-card-text">
+							Open JSON, CSV, YAML, XML, logs and markdown as interactive tables
+							and charts inside an Orca editor tab.
+						</p>
+						<ul class="site-points points">
+							<li>Edit table cells and markdown blocks in place</li>
+							<li>Runs in Orca’s sandbox, nothing leaves your machine</li>
+						</ul>
+						<p class="host-links">
+							<a
+								href={ORCA_DOC}
+								class="link surface-link"
+							>
+								Install in Orca
 							</a>
 						</p>
 					</article>
@@ -645,22 +718,17 @@
 			line-height: var(--text-sm--line-height);
 			font-weight: 500;
 		}
-		/* The web app, VS Code and the command line side by side; one under another where narrow. */
+		/* The six hosts in two rows of three; one under another where narrow. */
 		.hosts {
 			display: grid;
 			gap: 1rem;
 			margin-top: 4.5rem;
-			/* Three across, then the last two sharing the row's width. */
 			@media (width >= 56rem) {
-				grid-template-columns: repeat(6, minmax(0, 1fr));
+				grid-template-columns: repeat(3, minmax(0, 1fr));
 			}
 			& > .site-card {
 				display: flex;
 				flex-direction: column;
-				grid-column: span 2;
-				&:nth-child(n + 4) {
-					grid-column: span 3;
-				}
 			}
 		}
 		/* A card's links at its foot, in a row. */

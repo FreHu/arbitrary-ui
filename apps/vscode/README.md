@@ -1,8 +1,10 @@
 # Arbitrary UI
 
-Arbitrary UI shows a readable page beside the text of a data file: tables you can sort, filter and group, formatted values, charts and comparisons. It reads JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs and markdown, and the data blocks inside markdown too.
+Read, query, and diff any data file beside your editor—without leaving VS Code or uploading a byte.
 
-Nothing you open leaves your machine. External links in the data load only when you agree, or when you turn on `arbitraryUi.loadWebMedia`.
+Open a live preview beside JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown (and the data blocks inside it), or an Excel workbook without having to open Excel. Sort, filter, group, chart, edit cells in place, and compare versions in Source Control—while keeping leading zeros, 19-digit IDs, and date-like codes intact. Save your layout to `.aui.json` beside the file so the view travels with the data.
+
+External links in the data load only when you agree, or when you turn on `arbitraryUi.loadWebMedia`.
 
 A CSV export open as a table beside its text, with its changes since the last commit compared below:
 
