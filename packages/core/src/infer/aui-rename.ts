@@ -88,8 +88,6 @@ export function renameFieldInFormula(
 
 /** Lists the options of a table whose value is a column's name. */
 const NAMES_COLUMN = new Set(['groupBy', 'tree', 'split', 'title', 'badge']);
-/** Lists the options of a column that name another column of its item. */
-const NAMES_SIBLING = new Set(['linkUnless']);
 /** Lists the options that hold a column's name under a field: `{ "by": "amount" }`. */
 const NAMED_UNDER: Record<string, string> = {
 	sort: 'by',
@@ -235,14 +233,19 @@ const rename = (r: Renaming, node: JsonNode | undefined) => {
 const under = (object: JsonNode, field: string) =>
 	properties(object).find((p) => p.key.value === field)?.value;
 
+/** Renames the column in a formula written as a JSON string; anything else stays. */
+function renameInFormula(r: Renaming, formula: JsonNode) {
+	if (formula.type !== 'string') return;
+	const was = String(formula.value);
+	const now = renameFieldInFormula(was, r.from, r.to);
+	if (now !== was) replace(r, formula, now);
+}
+
 /** Renames the column in the formulas of a table's `compute` or `check`, and in a check's own key: it sits on the column it checks. */
 function renameInFormulas(r: Renaming, formulas: JsonNode, checks: boolean) {
 	for (const formula of properties(formulas)) {
 		if (checks) rename(r, formula.key);
-		if (formula.value.type !== 'string') continue;
-		const was = String(formula.value.value);
-		const now = renameFieldInFormula(was, r.from, r.to);
-		if (now !== was) replace(r, formula.value, now);
+		renameInFormula(r, formula.value);
 	}
 }
 
@@ -253,7 +256,7 @@ function renameInOption(
 	value: JsonNode,
 	ofTable: boolean
 ) {
-	if (NAMES_SIBLING.has(name)) rename(r, value);
+	if (name === 'link') renameInFormula(r, value);
 	if (name === 'convert') rename(r, under(value, 'rate'));
 	if (!ofTable) return;
 	if (NAMES_COLUMN.has(name)) rename(r, value);
@@ -276,7 +279,7 @@ function renameInOption(
  * Renames column `from` of the table at `table` to `to` in an aui file's text, and returns the text:
  * - the keys that name the column, by its name or by a path that ends in it;
  * - the table's options that name it: `groupBy`, `sort`, `columns`, `measure` and the like;
- * - the formulas of `compute` and `check` that read it, and a check on it.
+ * - the formulas of `compute`, `check` and `link` that read it, and a check on it.
  * A key under the new name already there is left as it is, the old one too. Text that isn't a JSON
  * object comes back as it was.
  */

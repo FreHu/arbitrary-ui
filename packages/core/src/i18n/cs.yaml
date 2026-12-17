@@ -2694,7 +2694,7 @@ value:
   # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
   # map.
   openOnMap: '{lat}, {lng} · otevřít na mapě'
-  # Tooltip on a value a "linkTemplate" option made a link. {host} is the site, e.g.
+  # Tooltip on a value a "link" option made a link. {host} is the site, e.g.
   # store.steampowered.com.
   openLink: '{host} · otevřít v prohlížeči'
   # Tooltip on a value that links to a file in the opened folder. {file} is its path, e.g. docs/setup.md.

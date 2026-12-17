@@ -75,6 +75,17 @@ describe('renameColumnInAui', () => {
 `);
 	});
 
+	it('renames the column in a link formula of another column', () => {
+		expect(
+			renameColumnInAui(
+				`{ "file": { "link": "'/src/' + file + '#L' + line" } }`,
+				[],
+				'line',
+				'lineNo'
+			)
+		).toBe(`{ "file": { "link": "'/src/' + file + '#L' + lineNo" } }`);
+	});
+
 	it('renames a key that names the column by a path, quoting a name that needs it', () => {
 		expect(renameColumnInAui(aui, [], 'sku', 'item no')).toContain(
 			'"$[][\\"item no\\"]": { "pinned": "start" }'

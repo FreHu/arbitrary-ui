@@ -772,22 +772,15 @@ describe('formatValue strings', () => {
 			href: 'mailto:ann@example.com'
 		});
 	});
-	it('a masked email or a masked value with a link template links nowhere', () => {
+	it('a masked email or a link that reads a masked value links nowhere', () => {
 		expect(fmt('email', 'j•••@example.com')).toMatchObject({
 			text: 'j•••@example.com',
 			href: undefined
 		});
-		expect(
-			formatValue(
-				'id',
-				'••••1234',
-				undefined,
-				{},
-				{
-					linkTemplate: 'https://example.com/users/{value}'
-				}
-			).href
-		).toBeUndefined();
+		const user = { name: 'Ann', id: '••••1234' };
+		const link = { link: "'https://example.com/users/' + id" };
+		expect(formatValue('id', user.id, user, {}, link).href).toBeUndefined();
+		expect(formatValue('name', user.name, user, {}, link).href).toBeUndefined();
 	});
 	it('chips for status-like keys with semantic tone', () => {
 		const f = fmt('status', 'shipped');

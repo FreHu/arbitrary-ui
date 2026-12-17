@@ -18,7 +18,7 @@ const many = [
 const opened = [] as string[];
 const tree = {
 	$: { tree: columnKey('path') },
-	path: { linkTemplate: '{value}' }
+	path: { link: 'path' }
 };
 
 /** Lists the group lines' labels, in order. */
@@ -304,7 +304,7 @@ describe('the keyboard in a tree', () => {
 
 describe('the keyboard in a flat table', () => {
 	it('Up and Down move between the rows’ links', async () => {
-		await show(files, { path: { linkTemplate: '{value}' } });
+		await show(files, { path: { link: 'path' } });
 		const link = (name: string) => page.getByRole('link', { name });
 		await expect.element(link('docs/guide/setup.md')).toBeVisible();
 		(link('docs/guide/setup.md').element() as HTMLElement).focus();

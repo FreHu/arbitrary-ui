@@ -33,7 +33,7 @@ async function showWithCommands(ran: string[]) {
 			key,
 			run: () => ran.push(`${label} ${String(path[0])}`)
 		}) satisfies RowCommand;
-	await show(files, { path: { linkTemplate: '{value}' } }, undefined, {
+	await show(files, { path: { link: 'path' } }, undefined, {
 		rowCommands: (path) =>
 			[
 				command('Open', 'Enter'),
@@ -165,7 +165,7 @@ describe("a host's commands on a row", () => {
 
 	it('an edit command turns the row’s cell into a field: its part picked, a problem said under it, Escape leaving it', async () => {
 		const saved: string[] = [];
-		await show(files, { path: { linkTemplate: '{value}' } }, undefined, {
+		await show(files, { path: { link: 'path' } }, undefined, {
 			rowCommands: (path) => [
 				{
 					label: 'Rename…',

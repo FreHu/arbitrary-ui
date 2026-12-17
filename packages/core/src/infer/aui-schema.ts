@@ -249,17 +249,13 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 				'Shows a version as written: in a CSV file or a markdown table, `1.10` stays `1.10`, not `1.1`, and compares that way. A column whose header ends in version, ver, revision, rev or code reads so without it; any other column of numbers reads as numbers. On a path, it applies to every column of that name.'
 		}
 	},
-	linkTemplate: {
+	link: {
 		description:
-			'Makes each value this key matches a link, for example "https://store.steampowered.com/app/{value}". {value} is replaced by the value as written, not as shown: 1234, not 1,234. A number counts by its value, so 1.50 goes in as 1.5. The app encodes it for the link, so a space becomes %20. In a web address, a slash in the value is encoded too. A path without a scheme, such as "{value}" or "docs/{value}.md", links to a file beside the data, which the app opens. There, slashes in the value stay folders. The value still shows as it would without the link. Null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL or a path counts. A path that climbs out with .. gets no link. A template without {value} is ignored. Nothing is fetched until you click the link.'
+			"Makes each value this key matches a link, to the address a formula gives, for example \"'https://store.steampowered.com/app/' + appId\". The formula reads the item's fields as written, as compute's formulas do, so \"'/src/' + file + '#L' + line\" links a file to its line. Text in quotes stays as written. Values from the data arrive in the link as written, whatever characters they hold: the app encodes them for where they land. An address is an http(s) URL, or a path to a file in the opened folder: from the data file's folder, or from the folder's root when it starts with /. #L12 names a line. A formula that gives nothing, such as \"binary ? null : path\", gives no link. The value still shows as it would without the link. Nothing is fetched until you click the link."
 	},
 	language: {
 		description:
 			'Names the code\'s language by its file extension, for example "ts" or "css". Use it with "format": "code". The language is taken as given instead of guessed from the text, and the code is colored as that language.'
-	},
-	linkUnless: {
-		description:
-			'Names the column that turns off the link for an item. Use it with "linkTemplate". Where that column\'s value is true, the item gets no link, for example for a file the app can\'t open.'
 	},
 	text: {
 		anyOf: [TEXT_STYLE_TEXTS, { items: TEXT_STYLE_TEXTS }],

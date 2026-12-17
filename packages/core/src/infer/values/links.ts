@@ -1,11 +1,11 @@
 // Links values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
-// phone numbers to a call, a value to the page a `linkTemplate` option names; addresses shortened
+// phone numbers to a call, a value to the address a `link` option's formula gives; addresses shortened
 // for a cell.
+import { compileLink } from '../formula/link';
 import {
 	finiteNumber,
 	hasScheme,
 	isPlainObject,
-	localPath,
 	numberOfText
 } from '../guards';
 import { keyWords } from '../keys';
@@ -120,73 +120,75 @@ export function telLink(
 	return { href: `tel:${s.trim().startsWith('+') ? '+' : ''}${digits}` };
 }
 
-/** Marks the token a `linkTemplate` option replaces with the value. */
-const LINK_VALUE = '{value}';
-/** Matches a template's own scheme, before the value goes in, so a value can't choose one. */
-const LINK_SCHEME = /^https?:\/\//i;
+/** Caps a path a link may name, as localPath does. */
+const MAX_PATH = 1024;
 
 /**
- * Decides whether a template is for a path beside the data (`{value}`, `docs/{value}.md`): no scheme, not from the
- * root. The host opens it as it opens a markdown link to a file.
+ * Checks the address a link formula gave: an http(s) address, or a path in the opened folder, from the
+ * data file's folder or from the folder's root (`/src/app.ts`), with `#L12` to name a line. Any other
+ * scheme (`javascript:`, `file:`), a `//host` or a Windows path gets no link.
  */
-const isPathTemplate = (template: string) =>
-	!hasScheme(template) && !/^[/\\]/.test(template);
-
-/**
- * Decides whether a template can make a link of a value: an http(s) address or a path beside the data,
- * naming `{value}`, that parses. Options reach the viewer from hosts that skip parseAui, so
- * formatValue asks too.
- */
-export function isLinkTemplate(template: unknown): template is string {
-	if (typeof template !== 'string' || !template.includes(LINK_VALUE))
-		return false;
-	if (isPathTemplate(template))
-		return localPath(template.replaceAll(LINK_VALUE, 'x')) !== undefined;
-	if (!LINK_SCHEME.test(template)) return false;
-	try {
-		new URL(template.replaceAll(LINK_VALUE, 'x'));
-		return true;
-	} catch {
-		return false;
+export function linkTo(
+	address: string | undefined
+): { href: string; title: string } | undefined {
+	if (!address) return undefined;
+	if (hasScheme(address)) {
+		let u: URL;
+		try {
+			u = new URL(address);
+		} catch {
+			return undefined;
+		}
+		if (u.protocol !== 'http:' && u.protocol !== 'https:') return undefined;
+		return { href: u.href, title: t('value.openLink', { host: u.host }) };
 	}
+	if (address.length > MAX_PATH || /^\/\/|[\n\\]/.test(address))
+		return undefined;
+	const path = address.replace(/^\.\//, '');
+	let file: string;
+	try {
+		file = decodeURIComponent(path.replace(/^\//, ''));
+	} catch {
+		return undefined;
+	}
+	return file
+		? { href: path, title: t('value.openFile', { file }) }
+		: undefined;
 }
 
 /**
- * Builds the link a `linkTemplate` option makes of a value: `{value}` is the value as written,
- * not as shown (1234, not 1,234), a number by its value (1.50 as 1.5), URL-encoded here. In an address it stays one path segment; in a path its slashes stay folders, and one that climbs
- * out with `..` gets no link. `shown` is what the value reads as (a `values` option's name), which a
- * path's tooltip names instead. Undefined for an empty value, a number that isn't finite, a
- * structure or a template that isn't one.
+ * Gives the fields a link formula reads for a value: its item's, or, for a value in a list or alone,
+ * the value under its own key.
+ */
+export function linkItem(
+	parent: unknown,
+	key: string | undefined,
+	value: unknown
+): Record<string, unknown> {
+	if (isPlainObject(parent)) return parent;
+	return key === undefined ? {} : { [key]: value };
+}
+
+/**
+ * Builds the link a `link` option's formula makes for an item (linkItem): the formula reads its fields
+ * as written. Undefined when the formula can't run, a value it needs is empty, or it gives no address
+ * linkTo takes.
  */
 export function linkFor(
-	template: string,
-	value: unknown,
-	shown?: string
+	formula: string,
+	item: Record<string, unknown>
 ): { href: string; title: string } | undefined {
-	const simple =
-		typeof value === 'string'
-		|| typeof value === 'bigint'
-		|| (typeof value === 'number' && Number.isFinite(value));
-	if (!simple || !isLinkTemplate(template)) return undefined;
-	const raw = String(value);
-	if (!raw) return undefined;
-	if (isPathTemplate(template)) {
-		const encoded = raw.split('/').map(encodeURIComponent).join('/');
-		const href = localPath(template.replaceAll(LINK_VALUE, encoded));
-		if (!href) return undefined;
-		return {
-			href,
-			title: t('value.openFile', {
-				file: template.replaceAll(LINK_VALUE, shown ?? raw)
-			})
-		};
-	}
-	const u = new URL(template.replaceAll(LINK_VALUE, encodeURIComponent(raw)));
-	if (u.protocol !== 'http:' && u.protocol !== 'https:') return undefined;
-	return {
-		href: u.href,
-		title: t('value.openLink', { host: u.host })
-	};
+	const f = compileLink(formula);
+	if ('error' in f) return undefined;
+	// A field the `mask` option bulleted would only lead to a wrong address.
+	if (
+		f.reads.some((r) => {
+			const v = item[r];
+			return typeof v === 'string' && v.includes('•');
+		})
+	)
+		return undefined;
+	return linkTo(f.run(item));
 }
 
 /** Returns the site a link is on by its host and port, `shop.test:8080`; undefined for what isn't a URL with a host. */

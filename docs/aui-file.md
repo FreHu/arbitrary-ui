@@ -175,13 +175,14 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 
   The column's settings panel sets it too, under **Format**. The formats that can show the value you right-clicked come first.
 
-- **`linkTemplate`**: make every value the key matches a link, for example `"https://store.steampowered.com/app/{value}"`.
-  - `{value}` is the value as written, not as shown: `1234`, not `1,234`. A number counts by its value, so `1.50` goes in as `1.5`. The app URL-encodes it, so a space becomes `%20` and a slash stays inside one path segment. The value itself still reads as it did.
-  - A template without a scheme is a path to a file beside the data (`"{value}"`, `"docs/{value}.md"`). It opens the way a markdown link to that file does. There, a slash in the value stays a folder. A path that climbs out with `..` or starts at `/` gets no link.
-  - Only `http` and `https` templates and paths count. A template without `{value}` is ignored.
-  - `null`, an empty string, a structure, a chip or an image gets no link.
+- **`link`**: make every value the key matches a link, to the address a formula gives, for example `"'https://store.steampowered.com/app/' + appId"`.
+  - The formula is written as `compute`'s are, and reads the fields of the value's item as written: `1234`, not `1,234`. So `"'/src/' + file + '#L' + line"` links a file to its line, and a coordinate can link both its fields.
+  - Text in quotes stays as written. A value from the data arrives in the link as written, whatever characters it holds: `Tom & Jerry` in a query stays one value, and a slash in a path stays a folder. A value that starts the link and is a whole address (`https://…`) is the link.
+  - The value itself still reads as it did.
+  - An address is an `http` or `https` URL, or a path to a file in the opened folder. A path is read from the data file's folder, or from the folder's root when it starts with `/`. It opens the way a markdown link to that file does, and can't leave the folder. `#L12` or `#L12-L20` opens a code file at those lines in VS Code.
+  - A formula that gives nothing gets no link: an empty value it reads, or `null`, as in `"binary ? null : path"`. So does an image.
+  - A formula with a mistake gives no link.
   - The option belongs to whoever wrote it: nothing is fetched until you click the link.
-  - A link that needs two fields, such as a coordinate, can't be expressed.
 - **`text`**: a simple value styled as markdown would style it: `h1`–`h6`, `bold`, `italic`, `underline`. Give one, or a list (`["h2", "bold"]`) of different styles with one heading level at most.
   - In an object, a heading takes the field's row, without its name.
   - In a table cell it only looks like a heading.

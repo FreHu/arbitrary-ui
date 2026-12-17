@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { columnKey } from '../shape';
 import { formatValue } from '../values';
 
 describe('websites without a scheme', () => {
@@ -52,148 +51,103 @@ describe('phone numbers', () => {
 	});
 });
 
-describe('a link template option', () => {
-	const apps = { linkTemplate: 'https://store.example.com/app/{value}' };
+describe('a link option', () => {
+	const apps = { link: "'https://store.example.com/app/' + appId" };
+	const at = (key: string, item: Record<string, unknown>, link: string) =>
+		formatValue(key, item[key], item, {}, { link });
 
-	it('links a simple value without changing how it reads', () => {
-		const f = formatValue('appId', 730, undefined, {}, apps);
+	it('links a value without changing how it reads', () => {
+		const f = formatValue('appId', 730, { appId: 730 }, {}, apps);
 		expect(f).toMatchObject({
 			kind: 'plain',
 			text: '730',
 			href: 'https://store.example.com/app/730'
 		});
 		expect(f.title).toContain('store.example.com');
-		expect(formatValue('app', 730, undefined, {}, apps)).toMatchObject({
-			kind: 'number',
-			text: '730',
-			href: 'https://store.example.com/app/730'
+	});
+	it('reads the other fields of the item', () => {
+		const item = { file: 'src/lib/a.js', line: 93 };
+		expect(at('file', item, "'/ui/' + file + '#L' + line")).toMatchObject({
+			text: 'src/lib/a.js',
+			href: '/ui/src/lib/a.js#L93',
+			title: 'Open ui/src/lib/a.js#L93'
 		});
 	});
-	it('encodes the value, so it stays one path segment', () => {
-		expect(formatValue('id', 'a/b?c#d', undefined, {}, apps).href).toBe(
-			'https://store.example.com/app/a%2Fb%3Fc%23d'
+	it('reads a value in a list or alone under its own key', () => {
+		expect(formatValue('appId', 730, [730], {}, apps).href).toBe(
+			'https://store.example.com/app/730'
 		);
+	});
+	it('encodes each value for where it lands: path, query, fragment', () => {
+		const item = { repo: 'owner/my repo', q: 'Tom & Jerry #1', h: 'a b' };
+		expect(
+			at('repo', item, "'https://example.com/' + repo + '?q=' + q + '#' + h")
+				.href
+		).toBe(
+			'https://example.com/owner/my%20repo?q=Tom%20%26%20Jerry%20%231#a%20b'
+		);
+		expect(at('id', { id: 'a?b#c' }, "'https://example.com/' + id").href).toBe(
+			'https://example.com/a%3Fb%23c'
+		);
+	});
+	it('keeps an address the data holds whole, when it starts the link', () => {
+		const item = { url: 'https://example.com/a?b=1', page: 'x y' };
+		expect(at('url', item, "url + '&p=' + page").href).toBe(
+			'https://example.com/a?b=1&p=x%20y'
+		);
+	});
+	it('adds numbers inside a part, and joins them to text without string()', () => {
+		expect(
+			at('a', { a: 1, b: 2 }, "'https://example.com/' + (a + b)").href
+		).toBe('https://example.com/3');
+	});
+	it('none where a value it needs is empty, or the formula gives null', () => {
+		for (const id of ['', null, undefined])
+			expect(
+				at('id', { id }, "'https://example.com/' + id").href
+			).toBeUndefined();
+		const files = 'binary ? null : path';
+		expect(
+			at('path', { path: 'a.zip', binary: true }, files).href
+		).toBeUndefined();
+		expect(at('path', { path: 'a.json' }, files).href).toBe('a.json');
+	});
+	it('none for a formula with a mistake, or a scheme other than http(s)', () => {
+		expect(at('id', { id: 1 }, "'https://x/' +").href).toBeUndefined();
+		expect(at('id', { id: 1 }, 'nope(id)').href).toBeUndefined();
+		expect(at('id', { id: 1 }, "'javascript:alert(' + id + ')'").href).toBe(
+			undefined
+		);
+		expect(
+			at('url', { url: 'javascript:alert(1)' }, 'url').href
+		).toBeUndefined();
+		expect(at('id', { id: 1 }, "'//evil.example/' + id").href).toBeUndefined();
+	});
+	it('links a path beside the data or from the root, its slashes kept as folders', () => {
+		expect(
+			at('path', { path: 'exports/my orders#1.json' }, 'path')
+		).toMatchObject({
+			href: 'exports/my%20orders%231.json',
+			title: 'Open exports/my orders#1.json'
+		});
+		expect(at('id', { id: 'setup' }, "'docs/' + id + '.md'").href).toBe(
+			'docs/setup.md'
+		);
+		expect(at('path', { path: 'a.json' }, "'/' + path").href).toBe('/a.json');
 	});
 	it('wins over a link the value already had', () => {
 		expect(
-			formatValue(
+			at(
 				'website',
-				'example.com',
-				undefined,
-				{},
-				{
-					linkTemplate: 'https://archive.example/save/{value}'
-				}
+				{ website: 'example.com' },
+				"'https://archive.example/save/' + website"
 			).href
 		).toBe('https://archive.example/save/example.com');
-	});
-	it('names a path link by what the value reads as, linking the value itself', () => {
-		const f = formatValue(
-			'path',
-			'a1',
-			undefined,
-			{},
-			{
-				linkTemplate: '{value}',
-				values: { a1: 'docs' }
-			}
-		);
-		expect(f).toMatchObject({ text: 'docs', href: 'a1' });
-		expect(f.title).toContain('docs');
-		expect(f.title).not.toContain('a1');
-	});
-	it('none for an empty value, a structure, a non-http template or one without the token', () => {
-		expect(formatValue('x', '', undefined, {}, apps).href).toBeUndefined();
-		expect(formatValue('x', null, undefined, {}, apps).href).toBeUndefined();
-		expect(
-			formatValue('x', { id: 1 }, undefined, {}, apps).href
-		).toBeUndefined();
-		expect(
-			formatValue(
-				'x',
-				1,
-				undefined,
-				{},
-				{
-					linkTemplate: 'javascript:alert({value})'
-				}
-			).href
-		).toBeUndefined();
-		expect(
-			formatValue(
-				'x',
-				1,
-				undefined,
-				{},
-				{
-					linkTemplate: 'https://example.com/fixed'
-				}
-			).href
-		).toBeUndefined();
-		expect(
-			formatValue(
-				'x',
-				'https',
-				undefined,
-				{},
-				{
-					linkTemplate: '{value}://example.com'
-				}
-			).href
-		).toBeUndefined();
-	});
-	it('links to a path beside the data, its slashes kept as folders', () => {
-		const files = { linkTemplate: '{value}' };
-		expect(
-			formatValue('path', 'exports/my orders.json', undefined, {}, files)
-		).toMatchObject({
-			href: 'exports/my%20orders.json',
-			title: 'Open exports/my orders.json'
-		});
-		expect(
-			formatValue(
-				'id',
-				'setup',
-				undefined,
-				{},
-				{ linkTemplate: 'docs/{value}.md' }
-			).href
-		).toBe('docs/setup.md');
-	});
-	it('no path link out of the folder, from the root, or to a scheme', () => {
-		const files = { linkTemplate: '{value}' };
-		for (const v of ['../secret.json', 'a/../../b', '/etc/passwd'])
-			expect(formatValue('path', v, undefined, {}, files).href).toBeUndefined();
-		expect(
-			formatValue('path', 'javascript:alert(1)', undefined, {}, files).href
-		).toBe('javascript%3Aalert(1)');
-		for (const linkTemplate of ['/{value}', '../{value}', '//{value}'])
-			expect(
-				formatValue('path', 'a.json', undefined, {}, { linkTemplate }).href
-			).toBeUndefined();
-	});
-	it('none in a row its linkUnless column marks', () => {
-		const fieldOptions = {
-			linkTemplate: '{value}',
-			linkUnless: columnKey('binary')
-		};
-		expect(
-			formatValue(
-				'path',
-				'a.zip',
-				{ path: 'a.zip', binary: true },
-				{},
-				fieldOptions
-			).href
-		).toBeUndefined();
-		expect(
-			formatValue('path', 'a.json', { path: 'a.json' }, {}, fieldOptions).href
-		).toBe('a.json');
 	});
 	it("leaves an image's own address alone", () => {
 		const png =
 			'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-		const f = formatValue('logo', png, undefined, {}, apps);
+		const f = formatValue('logo', png, { logo: png }, {}, { link: 'logo' });
 		expect(f.kind).toBe('image');
 		expect(f.href).toBe(png);
 	});

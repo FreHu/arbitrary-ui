@@ -31,13 +31,13 @@ describe('values that link somewhere', () => {
 		expect(prague?.target).toBe('_blank');
 		expect(links('City').every((a) => a === null)).toBe(true);
 	});
-	it('a link template links a value, which still reads as it did', async () => {
+	it('a link option links a value, which still reads as it did', async () => {
 		await show(
 			[
 				{ appId: 730, title: 'Dota 2' },
 				{ appId: 570, title: 'Dota 2 Workshop Tools' }
 			],
-			{ appId: { linkTemplate: 'https://store.example.com/app/{value}' } }
+			{ appId: { link: "'https://store.example.com/app/' + appId" } }
 		);
 		const [dota] = links('App ID');
 		expect(dota?.textContent?.trim()).toBe('730');

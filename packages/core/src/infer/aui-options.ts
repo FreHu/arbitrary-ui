@@ -4,7 +4,6 @@ import { setOwn } from './record';
 import type { Conversion } from './values/convert';
 import { CLOCK_READINGS } from './values/durations';
 import { isOneOf, isPlainObject, LANGUAGE_TAG } from './guards';
-import { isLinkTemplate } from './values/links';
 import { MAX_DECIMALS } from './values/number-format';
 import { queryError } from './jsonpath';
 import { t } from '../i18n/language.svelte';
@@ -598,6 +597,8 @@ const recordOf =
 	};
 
 const isText = (v: unknown) => (typeof v === 'string' ? v : undefined);
+const isNonEmptyText = (v: unknown) =>
+	typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined;
 const nonEmptyText = { type: 'string', minLength: 1 } as const;
 const filterValueRules = {
 	type: ['string', 'number', 'boolean', 'null']
@@ -685,44 +686,17 @@ export const OPTIONS = {
 	/** Forces how a value is formatted. */
 	format: oneOf<FormatKind>(formats),
 	/**
-	 * Makes each value a link: `{value}` is the value as written, not as shown, URL-encoded, in an http(s) template,
-	 * e.g. "https://store.steampowered.com/app/{value}", or in a path beside the data ("{value}"),
-	 * which the host opens. A template without the token is ignored.
+	 * Makes each value a link to the address a formula gives for its item, e.g.
+	 * `"'https://store.steampowered.com/app/' + appId"` or `"'/src/' + file + '#L' + line"`. Quoted text
+	 * stays as written; values are encoded for where they land (formula/link.ts). Checked when it runs,
+	 * as `compute`'s formulas are.
 	 */
-	linkTemplate: custom(
-		(v) => (isLinkTemplate(v) ? v : undefined),
-		() => ({
-			type: 'string',
-			pattern:
-				'^(?:[hH][tT][tT][pP][sS]?://|(?![a-zA-Z][a-zA-Z0-9+.-]*:|[/\\\\])).*[{]value[}]'
-		}),
-		{
-			valid: [
-				'https://store.steampowered.com/app/{value}',
-				'HTTPS://example.com/{value}',
-				'{value}',
-				'docs/{value}.md'
-			],
-			invalid: [
-				'https://example.com/no-token',
-				'javascript:alert({value})',
-				'ftp://example.com/{value}',
-				'/etc/{value}',
-				5
-			],
-			// The reader checks the link with a value put in: "x" makes the last one a scheme.
-			readerOnly: [
-				'../{value}',
-				'docs\\{value}',
-				'https://a b/{value}',
-				'{value}://example.com'
-			]
-		}
-	),
+	link: custom(isNonEmptyText, () => ({ type: 'string', pattern: '\\S' }), {
+		valid: ["'https://store.steampowered.com/app/' + appId", 'path'],
+		invalid: ['', '  ', 5]
+	}),
 	/** With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
 	language: text(),
-	/** With `linkTemplate`: leaves out the link in a row whose value in this column is true (a file that doesn't open). */
-	linkUnless: column(),
 	/**
 	 * Sets a simple value as markdown would: `h1`–`h6` a heading (in an object, without its
 	 * field's name), `bold`, `italic`, `underline`; several at once, one heading level at most.

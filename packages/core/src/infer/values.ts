@@ -57,6 +57,7 @@ import { keyWords } from './keys';
 import {
 	coordinateDivisor,
 	linkFor,
+	linkItem,
 	mapLink,
 	shortUrl,
 	siteLink,
@@ -561,17 +562,11 @@ export function formatValue(
 		if (numeric > 0) direction = 'good';
 		else if (numeric < 0) direction = 'bad';
 	}
-	// A "linkTemplate" option makes the cell a link wherever the value is simple enough. An image's
+	// A "link" option makes the cell a link to the address its formula gives for the item. An image's
 	// href is its source, so a link would replace the image.
 	const link =
-		fieldOptions?.linkTemplate
-		&& f.kind !== 'image'
-		&& !(
-			fieldOptions.linkUnless
-			&& isPlainObject(parent)
-			&& parent[fieldOptions.linkUnless] === true
-		)
-			? linkFor(fieldOptions.linkTemplate, zeroed, named)
+		typeof fieldOptions?.link === 'string' && f.kind !== 'image'
+			? linkFor(fieldOptions.link, linkItem(parent, key, value))
 			: undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
 	let title = named !== undefined && !apart ? f.text : f.title;

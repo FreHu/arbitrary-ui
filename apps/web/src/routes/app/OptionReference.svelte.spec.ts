@@ -28,6 +28,6 @@ describe('the options reference', () => {
 		await expect
 			.poll(() => reference().querySelector('h1')?.textContent?.trim())
 			.toBe('Aui file schema');
-		expect(reference().textContent).toContain('linkTemplate');
+		expect(reference().textContent).toContain('cardsPerRow');
 	});
 });

@@ -12,7 +12,7 @@ const files = [
 ];
 const auiOptions = {
 	$: { view: 'tiles' as const, title: 'path' },
-	path: { format: 'text' as const, linkTemplate: '{value}' },
+	path: { format: 'text' as const, link: 'path' },
 	type: { icons: { folder: 'folder' as const, json: 'file-json' as const } }
 };
 
