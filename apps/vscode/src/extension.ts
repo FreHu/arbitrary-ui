@@ -386,9 +386,20 @@ async function offerAssociation(
 }
 
 /**
+ * Reads the lines a link's fragment names, as GitHub writes them: `L12`, `L12-L20`; zero-based. Undefined
+ * for any other fragment.
+ */
+function linesOf(fragment: string): { from: number; to: number } | undefined {
+	const m = /^L(\d+)(?:-L?(\d+))?$/.exec(fragment);
+	if (!m) return undefined;
+	const from = Math.max(0, Number(m[1]) - 1);
+	return { from, to: m[2] ? Math.max(from, Number(m[2]) - 1) : from };
+}
+
+/**
  * Opens a file a link names, in `column`: a file Arbitrary UI reads in its editor, as Open With…
- * opens it, at `fragment`'s heading; anything else (an image, a license) in VS Code's own editor
- * for it.
+ * opens it, at `fragment`'s heading; anything else (an image, a license, code) in VS Code's own editor
+ * for it, at the lines a `#L12` fragment names.
  */
 async function openLinked(
 	uri: vscode.Uri,
@@ -403,7 +414,17 @@ async function openLinked(
 		|| mime?.startsWith('image/')
 		|| mime?.startsWith('video/')
 	) {
-		await vscode.commands.executeCommand('vscode.open', uri, column);
+		const lines = fragment ? linesOf(fragment) : undefined;
+		await vscode.commands.executeCommand(
+			'vscode.open',
+			uri,
+			lines
+				? {
+						viewColumn: column,
+						selection: new vscode.Range(lines.from, 0, lines.to, 0)
+					}
+				: column
+		);
 		return;
 	}
 	await vscode.commands.executeCommand(
