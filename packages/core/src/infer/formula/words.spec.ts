@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Row } from '@arbitrary-ui/core/infer/shape';
-import { tryFormula } from '@arbitrary-ui/core/infer/formula/table';
-import { FormulaFault } from '@arbitrary-ui/core/infer/formula/values';
-import { faultText } from './formula-words';
+import type { Row } from '../shape';
+import { tryFormula } from './table';
+import { FormulaFault } from './values';
+import { faultText } from './words';
 
 const cells = {
 	name: 'Ann',

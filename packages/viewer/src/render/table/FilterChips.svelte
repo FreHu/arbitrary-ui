@@ -34,13 +34,17 @@
 		class="chip problem"
 		role="status"
 	>
-		<button
-			class="open"
-			use:tooltip={problem.title ?? t('formula.problemOpen')}
-			onclick={problem.open}
-		>
-			{problem.text}
-		</button>
+		{#if problem.open}
+			<button
+				class="open"
+				use:tooltip={problem.title ?? t('formula.problemOpen')}
+				onclick={problem.open}
+			>
+				{problem.text}
+			</button>
+		{:else}
+			<span class="open">{problem.text}</span>
+		{/if}
 	</span>
 {/each}
 

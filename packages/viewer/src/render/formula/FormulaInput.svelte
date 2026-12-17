@@ -21,7 +21,11 @@
 		checkFormula,
 		type CheckOptions
 	} from '@arbitrary-ui/core/infer/formula/check';
-	import { kindText, noteText, syntaxText } from './formula-words';
+	import {
+		kindText,
+		noteText,
+		syntaxText
+	} from '@arbitrary-ui/core/infer/formula/words';
 
 	let {
 		value = $bindable(''),

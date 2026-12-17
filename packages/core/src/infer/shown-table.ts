@@ -4,6 +4,7 @@
 import {
 	checkColumns,
 	computeColumns,
+	linkProblems,
 	placeComputed,
 	type ColumnCheck,
 	type FormulaOptions,
@@ -217,7 +218,8 @@ export function shownTable(
 		checks: checked?.checks ?? new Map(),
 		formulaProblems: [
 			...(computed?.problems ?? []),
-			...(checked?.problems ?? [])
+			...(checked?.problems ?? []),
+			...linkProblems(all, (c) => optionsAt([...path, EACH, c]))
 		]
 	};
 }

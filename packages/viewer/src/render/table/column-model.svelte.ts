@@ -73,6 +73,7 @@ import { own } from '@arbitrary-ui/core/infer/record';
 import {
 	checkColumns,
 	computeColumns,
+	linkProblems,
 	placeComputed
 } from '@arbitrary-ui/core/infer/formula/table';
 import { stringify } from '@arbitrary-ui/core/infer/json';
@@ -529,10 +530,14 @@ export class ColumnModel {
 		);
 	});
 
-	/** Lists what went wrong with the table's formulas, the `compute` option's and the `check` option's. */
+	/** Lists what went wrong with the table's formulas: the `compute` option's, the `check` option's and the columns' `link`. */
 	readonly formulaProblems = $derived([
 		...(this.computed?.problems ?? []),
-		...(this.checked?.problems ?? [])
+		...(this.checked?.problems ?? []),
+		...linkProblems(
+			[...this.#withConversions, ...(this.computed?.columns ?? [])],
+			(c) => this.resolveColumnOptions(columnKey(c))
+		)
 	]);
 
 	/** Holds every row, with its pulled-up fields, converted amounts and computed columns, and the empty cells a check fills. */

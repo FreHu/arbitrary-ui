@@ -5,11 +5,14 @@ import { columnKey, type ColumnKey } from './shape';
 /** Holds a JSON Schema, or a part of one. */
 export type JsonSchema = Record<string, unknown>;
 
-/** Holds why a value was refused, where the aui file's "unsupported value" error would say too little. */
+/**
+ * Holds why a value was refused, where the aui file's "unsupported value" error would say too little:
+ * worded for the key it sits under (`"$.orders"`).
+ */
 export class Refusal {
-	readonly message: string;
-	constructor(message: string) {
-		this.message = message;
+	readonly messageFor: (pattern: string) => string;
+	constructor(messageFor: (pattern: string) => string) {
+		this.messageFor = messageFor;
 	}
 }
 

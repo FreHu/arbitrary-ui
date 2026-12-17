@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { show, table } from './table-testing';
 
 /** Reads the links in a column's cells, by heading. */
@@ -43,5 +44,26 @@ describe('values that link somewhere', () => {
 		expect(dota?.textContent?.trim()).toBe('730');
 		expect(dota?.href).toBe('https://store.example.com/app/730');
 		expect(dota?.target).toBe('_blank');
+	});
+	it('a link formula that reads a field no column has says so above the table', async () => {
+		await show(
+			[
+				{ file: 'src/a.js', line: 93 },
+				{ file: 'src/b.js', line: 12 }
+			],
+			{ file: { link: "'/src/' + file + '#L' + lin" } }
+		);
+		expect(links('File').every((a) => a === null)).toBe(true);
+		const chip = document.querySelector('.chip.problem');
+		if (import.meta.env.VITE_SHOT)
+			await page.screenshot({
+				path: import.meta.env.VITE_SHOT,
+				element: chip?.closest('.au-table-toolbar')?.parentElement ?? table()
+			});
+		expect(chip?.textContent).toContain('File link:');
+		expect(chip?.textContent).toContain('lin');
+		expect(chip?.textContent).toContain('line');
+		// Its formula is in the aui file, not the formula row: nothing to click.
+		expect(chip?.querySelector('button')).toBeNull();
 	});
 });

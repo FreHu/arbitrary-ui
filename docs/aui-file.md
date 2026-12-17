@@ -181,7 +181,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - The value itself still reads as it did.
   - An address is an `http` or `https` URL, or a path to a file in the opened folder. A path is read from the data file's folder, or from the folder's root when it starts with `/`. It opens the way a markdown link to that file does, and can't leave the folder. `#L12` or `#L12-L20` opens a code file at those lines in VS Code.
   - A formula that gives nothing gets no link: an empty value it reads, or `null`, as in `"binary ? null : path"`. So does an image.
-  - A formula with a mistake gives no link.
+  - A formula with a mistake gives no link, and is listed with the aui file's other problems, saying what is wrong and where. In a table, a formula that reads a field no column has says so above the table, with the closest column's name.
   - The option belongs to whoever wrote it: nothing is fetched until you click the link.
 - **`text`**: a simple value styled as markdown would style it: `h1`–`h6`, `bold`, `italic`, `underline`. Give one, or a list (`["h2", "bold"]`) of different styles with one heading level at most.
   - In an object, a heading takes the field's row, without its name.

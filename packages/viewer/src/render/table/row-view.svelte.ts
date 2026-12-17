@@ -42,7 +42,7 @@ import { filtersFromOptions, totalText } from './table-figures';
 import { Paged } from './paged.svelte';
 import { EXPAND_LEVELS } from '../expand-levels';
 import { toggleIn, type Total } from './table-view';
-import { problemText } from '../formula/formula-words';
+import { problemText } from '@arbitrary-ui/core/infer/formula/words';
 import type { FormulaProblem } from '@arbitrary-ui/core/infer/formula/table';
 
 /** Names a column the rows are sorted by, and which way. */
@@ -359,13 +359,26 @@ export class RowView {
 
 	/** Lists what went wrong with the table's formulas, worded, each with its column's name: the one being written too. */
 	readonly allFormulaProblems = $derived.by(
-		(): { text: string; name: string; offers?: 'clash' | 'check' }[] => {
+		(): {
+			text: string;
+			name: string;
+			offers?: 'clash' | 'check' | 'link';
+		}[] => {
 			const cm = this.#host.columns;
-			const worded = (p: FormulaProblem) => ({
-				name: p.name,
-				text: problemText(p, cm.labelOf(columnKey(p.name))),
-				...(p.error?.code === 'column_exists' && { offers: 'clash' as const })
-			});
+			const worded = (p: FormulaProblem) => {
+				const label = cm.labelOf(columnKey(p.name));
+				return {
+					name: p.name,
+					text: problemText(
+						p,
+						p.link ? t('formula.linkOf', { column: label }) : label
+					),
+					...(p.error?.code === 'column_exists' && {
+						offers: 'clash' as const
+					}),
+					...(p.link && { offers: 'link' as const })
+				};
+			};
 			// A check that ran says how many items hold something else than its formula gives.
 			const differing = [...(cm.checked?.checks ?? [])].flatMap(([name, c]) =>
 				c.differ.size

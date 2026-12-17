@@ -6,6 +6,8 @@ import { CLOCK_READINGS } from './values/durations';
 import { isOneOf, isPlainObject, LANGUAGE_TAG } from './guards';
 import { MAX_DECIMALS } from './values/number-format';
 import { queryError } from './jsonpath';
+import { compileLink } from './formula/link';
+import { errorText } from './formula/words';
 import { t } from '../i18n/language.svelte';
 import { pluginViews, valueKinds } from '../plugins';
 import { columnKey, REST, type ColumnKey } from './shape';
@@ -573,13 +575,29 @@ function parseSelect(v: unknown): string | Refusal | undefined {
 	if (typeof v !== 'string' || !v.trim()) return undefined;
 	const e = queryError(v.trim());
 	return e
-		? new Refusal(
+		? new Refusal(() =>
 				t('aui.errorSelect', {
 					message: e.message,
 					at: e.position === undefined ? '?' : String(e.position + 1)
 				})
 			)
 		: v.trim();
+}
+
+/** Reads a `link` option's formula; refuses one that can't run, saying why and where, as the formula box does. */
+function parseLink(v: unknown): string | Refusal | undefined {
+	if (typeof v !== 'string' || !v.trim()) return undefined;
+	const formula = v.trim();
+	const f = compileLink(formula);
+	if (!('error' in f)) return formula;
+	const { error } = f;
+	return new Refusal((pattern) =>
+		t('aui.errorLink', {
+			pattern,
+			message: errorText(error, ''),
+			at: String(error.start + 1)
+		})
+	);
 }
 
 /** Reads a record whose every value `read` takes; undefined when one isn't. */
@@ -597,8 +615,6 @@ const recordOf =
 	};
 
 const isText = (v: unknown) => (typeof v === 'string' ? v : undefined);
-const isNonEmptyText = (v: unknown) =>
-	typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined;
 const nonEmptyText = { type: 'string', minLength: 1 } as const;
 const filterValueRules = {
 	type: ['string', 'number', 'boolean', 'null']
@@ -691,9 +707,10 @@ export const OPTIONS = {
 	 * stays as written; values are encoded for where they land (formula/link.ts). Checked when it runs,
 	 * as `compute`'s formulas are.
 	 */
-	link: custom(isNonEmptyText, () => ({ type: 'string', pattern: '\\S' }), {
+	link: custom(parseLink, () => ({ type: 'string', pattern: '\\S' }), {
 		valid: ["'https://store.steampowered.com/app/' + appId", 'path'],
-		invalid: ['', '  ', 5]
+		invalid: ['', '  ', 5],
+		readerOnly: ["'https://x/' +", 'nope(id)']
 	}),
 	/** With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
 	language: text(),

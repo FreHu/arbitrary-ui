@@ -22,6 +22,7 @@ import {
 	type Formula,
 	type FormulaError
 } from './compile';
+import { compileLink } from './link';
 import { computeColumn, type ResultKind } from './run';
 import { tableShape } from './shapes';
 import { Duration, type FormulaFault } from './values';
@@ -31,6 +32,8 @@ import { unknownNames, type UnknownName } from '../closest-name';
 export interface FormulaProblem {
 	/** Names the formula's column. */
 	name: string;
+	/** Marks a column's `link` formula, which the aui file holds, not the formula row. */
+	link?: true;
 	formula: string;
 	/** Says why the formula can't run at all; absent when it ran. */
 	error?:
@@ -310,6 +313,37 @@ export function computeColumns(
 		problems,
 		...(asOf && { asOf })
 	};
+}
+
+/**
+ * Finds the columns whose `link` formula reads a field no column has: it gives no link for any item.
+ * A formula that doesn't compile is left out, as reading the aui file already says why.
+ */
+export function linkProblems(
+	columns: readonly string[],
+	optionsFor: OptionsFor
+): FormulaProblem[] {
+	const known = new Set(columns);
+	return columns.flatMap((name) => {
+		const formula = optionsFor(name)?.link;
+		if (typeof formula !== 'string') return [];
+		const f = compileLink(formula);
+		if ('error' in f) return [];
+		const unknown = unknownNames(f.reads, known);
+		return unknown.length
+			? [
+					{
+						name,
+						link: true as const,
+						formula,
+						failed: 0,
+						alike: 0,
+						stopped: false,
+						unknown
+					}
+				]
+			: [];
+	});
 }
 
 /** Counts each value of a column as written, for the formula box's note on a text that differs only in case. */

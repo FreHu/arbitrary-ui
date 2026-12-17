@@ -1254,6 +1254,10 @@ aui:
   # The select option on "$" is not a JSONPath query (RFC 9535). {message} is the
   # parser's message, in English; {at} the character it stopped at, counted from 1.
   errorSelect: '"$".select: not a JSONPath query: {message} (character {at}).'
+  # A "link" option's formula has a mistake, so no value under the key links anywhere. {pattern} is the
+  # key, e.g. file; {message} says what is wrong in the formula's own words; {at} the character it starts
+  # at, counted from 1.
+  errorLink: '"{pattern}".link: the formula gives no links: {message} (character {at}).'
   # {pattern} is a field name or path, e.g. orders.total; {option} is the option name the user typed.
   errorUnknownOption: '"{pattern}": unknown option "{option}".'
   # The aui file uses "order", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
@@ -3020,6 +3024,9 @@ formula:
   # What went wrong with a formula, after the column it's for: "Total: No field is called “pric”".
   # {what} is the column's heading, {message} one of the messages of this section.
   problem: '{what}: {message}'
+  # Names a column's "link" option, the formula that makes its values links, as {what} in problem:
+  # "File link: No field is called “lin”". {column} is the column's heading.
+  linkOf: '{column} link'
   # As above, for a formula that failed for some items only. {n} counts the items.
   problemItems: '{what}: {message} ({n} {count, plural, one {item} other {items}})'
   # As problemItems, when other items failed another way: another reason, or another part of the formula. {others} counts those, {more} is the same

@@ -123,7 +123,8 @@ export interface FormulaProblemChip {
 	text: string;
 	/** Says what a click does, where it isn't opening the formula. */
 	title?: string;
-	open: (e: MouseEvent) => void;
+	/** Opens the formula, or a menu of what to do; absent where the formula is only in the aui file. */
+	open?: (e: MouseEvent) => void;
 }
 
 export interface TableMenu {
@@ -289,11 +290,12 @@ export class TableMenus {
 
 	/**
 	 * Lists what went wrong with the table's formulas for the chips above it, each putting the keys into
-	 * its formula in the formula row.
+	 * its formula in the formula row. A column's link formula is in the aui file, so its chip only tells.
 	 */
 	formulaProblems(): FormulaProblemChip[] {
 		return this.#host.rows.formulaProblems.map((p) => {
 			const { offers } = p;
+			if (offers === 'link') return { text: p.text };
 			if (!offers)
 				return { text: p.text, open: () => this.formulas.focus(p.name) };
 			return {

@@ -518,7 +518,12 @@ function tableReport(
 	};
 	const warnings = formulaProblems.flatMap((p) =>
 		p.unknown
-			? [unknownFieldsWarning(`The formula of ${stringify(p.name)}`, p.unknown)]
+			? [
+					unknownFieldsWarning(
+						`The ${p.link ? 'link formula' : 'formula'} of ${stringify(p.name)}`,
+						p.unknown
+					)
+				]
 			: []
 	);
 	const group = fieldOptions?.groupBy;

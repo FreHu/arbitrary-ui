@@ -213,6 +213,7 @@ export interface MessageArgs {
 	'aui.errorEntryNested': { entry: string | number };
 	'aui.errorEntryNotObject': { pattern: string | number };
 	'aui.errorFoldersDisagree': { option: string | number; pattern: string | number };
+	'aui.errorLink': { at: string | number; message: string | number; pattern: string | number };
 	'aui.errorNotObject': never;
 	'aui.errorOrderGone': { pattern: string | number };
 	'aui.errorRootOnly': { option: string | number; pattern: string | number };
@@ -619,6 +620,7 @@ export interface MessageArgs {
 	'formula.joinText': { kind: 'day' | 'moment' | 'money' | 'number' };
 	'formula.kind': { kind: 'boolean' | 'day' | 'duration' | 'list' | 'moment' | 'money' | 'number' | 'record' | 'text' };
 	'formula.label': never;
+	'formula.linkOf': { column: string | number };
 	'formula.listNeedsBrackets': { name: string | number };
 	'formula.markTitle': { formula: string | number };
 	'formula.momentAndDay': never;

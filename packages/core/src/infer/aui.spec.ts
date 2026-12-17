@@ -363,6 +363,18 @@ describe('parseAui', () => {
 			t('aui.errorSelect', { message: 'unexpected end of query', at: 8 })
 		]);
 	});
+	it('a link formula with a mistake is refused, saying what is wrong and where', () => {
+		const { auiOptions, errors } = parseAui(
+			String.raw`{"file": {"link": "'/src/' + file + '#L' + line"}, "id": {"link": "'https://x/' + nope(id)"}, "sku": {"link": "'https://x/' +"}}`
+		);
+		expect(auiOptions.file).toEqual({ link: "'/src/' + file + '#L' + line" });
+		expect(auiOptions.id).toEqual({});
+		expect(errors).toHaveLength(2);
+		expect(errors[0]).toContain('"id".link');
+		expect(errors[0]).toContain('nope');
+		expect(errors[0]).toContain('(character 16)');
+		expect(errors[1]).toContain('"sku".link');
+	});
 	it('text styles as markdown names them, one or several, one heading level at most', () => {
 		const { auiOptions, errors } = parseAui(
 			'{"a": {"text": "h2"}, "b": {"text": ["h3", "bold", "italic"]}, "c": {"text": ["h1", "h2"]}, "d": {"text": "strike"}, "e": {"text": []}}'

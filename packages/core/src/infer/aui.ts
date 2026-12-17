@@ -563,7 +563,7 @@ function readPatterns(
 				continue;
 			}
 			const value = option.read(v);
-			if (value instanceof Refusal) errors.push(value.message);
+			if (value instanceof Refusal) errors.push(value.messageFor(pattern));
 			else if (value === undefined)
 				errors.push(
 					t('aui.errorUnsupportedValue', {

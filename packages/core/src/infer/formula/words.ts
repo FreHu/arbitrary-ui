@@ -1,16 +1,13 @@
 // Words for what the formula parser and checker report: a mistake, said with what to write instead.
-import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type {
-	SyntaxCode,
-	SyntaxProblem
-} from '@arbitrary-ui/core/infer/formula/syntax';
-import type { MessageArgs } from '@arbitrary-ui/core/i18n/message-args';
-import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-import type { FormulaNote } from '@arbitrary-ui/core/infer/formula/check';
-import type { FormulaError } from '@arbitrary-ui/core/infer/formula/compile';
-import type { FormulaProblem } from '@arbitrary-ui/core/infer/formula/table';
-import type { FormulaFault } from '@arbitrary-ui/core/infer/formula/values';
+import type { PlainKey } from '../../i18n/index';
+import { t } from '../../i18n/language.svelte';
+import type { SyntaxCode, SyntaxProblem } from './syntax';
+import type { MessageArgs } from '../../i18n/message-args';
+import { formatCount } from '../../i18n/intl';
+import type { FormulaNote } from './check';
+import type { FormulaError } from './compile';
+import type { FormulaProblem } from './table';
+import type { FormulaFault } from './values';
 
 /** Names the message of each mistake that needs no values. */
 const PLAIN: Partial<Record<SyntaxCode, PlainKey>> = {
