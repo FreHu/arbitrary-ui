@@ -105,8 +105,12 @@ const GUESSED = [
 	String.fromCharCode(30),
 	String.fromCharCode(31)
 ];
-/** Limits the text the delimiter is guessed from, in characters. */
-const GUESS_SAMPLE = 1024 * 1024;
+/**
+ * Limits the text the delimiter is guessed from, in characters: ten rows of up to 25 KB each, a
+ * thousand columns or so. Each delimiter tried that isn't the file's may read all of it
+ * (guessDelimiter).
+ */
+const GUESS_SAMPLE = 256 * 1024;
 /** Gives the delimiter used when none could be guessed. */
 const DEFAULT_DELIMITER = ',';
 /** Matches a doubled quote inside a quoted field. */
@@ -153,8 +157,8 @@ function guessDelimiter(
 	let bestDelim: string | undefined;
 	let bestDelta: number | undefined;
 	let maxFieldCount = 0;
-	// The ten rows come from the first megabyte, cut after a line. With a delimiter that isn't the
-	// file's, a quoted field's closing quote is followed by neither the delimiter nor a line break, so
+	// The ten rows come from the text's start (GUESS_SAMPLE), cut after a line. With a delimiter
+	// that isn't the file's, a quoted field's closing quote is followed by neither it nor a line break, so
 	// the search for a valid one would run to the end of the text, an error per quote on the way.
 	const cut =
 		input.length > GUESS_SAMPLE ? input.lastIndexOf(newline, GUESS_SAMPLE) : -1;
