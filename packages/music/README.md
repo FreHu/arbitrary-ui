@@ -103,6 +103,8 @@ Two examples show this:
 
 A ` ```music ` block lists songs by their paths in the opened folder, or by their `https:` links on the web, one per line. Paths start from the markdown file's own folder (`songs/intro.mp3`, `../music/intro.flac`). A path that starts with `/` starts from the folder's root (`/music/intro.mp3`).
 
+An exported page carries the songs, lyrics and shader the block names, so it plays without the folder. A song in a folder above the markdown file's (`../music/intro.flac`) isn't carried.
+
 ````md
 ```music
 songs/02 Afternoon.mp3

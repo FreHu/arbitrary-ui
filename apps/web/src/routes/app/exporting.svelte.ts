@@ -26,6 +26,7 @@ import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 import { selectOnce } from '@arbitrary-ui/viewer/render/table/query-select.svelte.ts';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+import type { PageOptions } from '@arbitrary-ui/viewer/export/page';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import {
 	downloadDataCopy,
@@ -62,6 +63,8 @@ export interface ExportedDoc {
 	/** Holds what goes under the reader's options: the schema's, a YAML file's comments. */
 	underOptions?: AuiOptions;
 	comparison?: Compared;
+	/** Gives the folder the document was read from, whose files it names an exported page carries. */
+	folder?: () => Promise<PageOptions['folder']>;
 }
 
 /** Holds the made schema, where it went, and which data file it describes. */
@@ -155,16 +158,19 @@ export class Exporting {
 			found && !('error' in found) ? found.matches : undefined
 		);
 		const selected = part.auiOptions !== auiOptions;
-		await downloadPage({
-			...d.settings,
-			// The schema describes the whole file: the page would flag the part against it.
-			...(selected && { schema: undefined, schemaFiles: undefined }),
-			title: d.title,
-			fileName: d.printedName,
-			...part,
-			log: d.format === 'log',
-			catalogs: { [language]: resolvedCatalog(language, this.#ws.catalogs) }
-		});
+		await downloadPage(
+			{
+				...d.settings,
+				// The schema describes the whole file: the page would flag the part against it.
+				...(selected && { schema: undefined, schemaFiles: undefined }),
+				title: d.title,
+				fileName: d.printedName,
+				...part,
+				log: d.format === 'log',
+				catalogs: { [language]: resolvedCatalog(language, this.#ws.catalogs) }
+			},
+			await d.folder?.()
+		);
 	}
 
 	/** Zips the data and what lies beside it, as they are in the app now. */

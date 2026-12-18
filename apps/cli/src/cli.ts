@@ -1,12 +1,19 @@
 // Runs the `arbitrary-ui` command: data files as pages, reports, queries, diffs and schemas. HELP lists
 // what each command does.
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import {
+	closeSync,
+	openSync,
+	readFileSync,
+	writeFileSync,
+	writeSync
+} from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import '@arbitrary-ui/shipped/install-core';
-import { exportHtml } from '@arbitrary-ui/viewer/export/page';
+import { exportParts } from '@arbitrary-ui/viewer/export/page';
+import { folderOf } from './folder-files';
 import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
@@ -219,10 +226,17 @@ async function exportCommand(args: string[]) {
 	const { doc, warnings } = await exportWithEmbeds(path, o);
 	warn(warnings);
 	const out = resolve(values.out ?? `${fileStem(basename(path))}.html`);
-	writeFileSync(
-		out,
-		await exportHtml(runtime, doc, { readable: values['readable-data'] })
-	);
+	const parts = await exportParts(runtime, doc, {
+		readable: values['readable-data'],
+		folder: await folderOf(dirname(resolve(path)))
+	});
+	// Part by part: the files a page carries can be more text than one string holds.
+	const fd = openSync(out, 'w');
+	try {
+		for (const part of parts) writeSync(fd, part);
+	} finally {
+		closeSync(fd);
+	}
 	console.log(out);
 	if (values.open) open(out);
 }

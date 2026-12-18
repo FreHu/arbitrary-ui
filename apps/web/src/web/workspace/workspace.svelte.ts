@@ -1318,11 +1318,23 @@ export class Workspace {
 	 * (core's filesBelow): none for a file opened on its own, outside a folder.
 	 */
 	async filesBeside(): Promise<string[]> {
+		return this.#filesBelow({});
+	}
+
+	/**
+	 * Lists every file at and below the open file's folder, whatever reads it (a song, a shader), by
+	 * its path from it: those an exported page may carry.
+	 */
+	async everyFileBeside(): Promise<string[]> {
+		return this.#filesBelow({ every: true, max: 5000 });
+	}
+
+	#filesBelow(o: Parameters<typeof filesBelow>[2]): Promise<string[]> {
 		const open = this.#open;
 		const at = this.current?.path;
 		if (!open?.dir || open.entry.kind !== 'folder' || at === undefined)
-			return [];
-		return filesBelow(folderOf(at), namesIn(open.entry.handle));
+			return Promise.resolve([]);
+		return filesBelow(folderOf(at), namesIn(open.entry.handle), o);
 	}
 
 	async fileBeside(path: string): Promise<File | undefined> {

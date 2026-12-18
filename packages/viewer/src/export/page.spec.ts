@@ -10,9 +10,12 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
 	CODE_ID,
 	DOC_ID,
+	carriedFile,
 	docText,
 	exportedValue,
 	exportHtml,
+	FILE_PATH,
+	FILE_TYPE,
 	PACKED_TYPE,
 	nonFiniteOf,
 	pageTitle,
@@ -211,5 +214,114 @@ describe('exportHtml', () => {
 		// `npm run check` holds the types; this, one document as it comes back.
 		const d = doc(null);
 		expect(JSON.parse(JSON.stringify(d))).toEqual(d);
+	});
+});
+
+describe('files an exported page carries', () => {
+	const enc = new TextEncoder();
+	const folder: Record<string, Uint8Array> = {
+		'song.flac': new Uint8Array([102, 76, 97, 67, 0, 255, 1]),
+		'shader.frag': enc.encode('void mainImage() {}'),
+		'secret.csv': enc.encode('a\n1'),
+		'other.csv': enc.encode('b\n2')
+	};
+	const fromFolder = {
+		files: Object.keys(folder),
+		read: (p: string) => Promise.resolve(folder[p])
+	};
+	const md = (text: string) => parseMarkdown(text);
+
+	/** Lists the files a page carries, by the path each element holds. */
+	const pathsIn = (html: string) =>
+		[...html.matchAll(new RegExp(`${FILE_PATH}="([^"]+)"`, 'g'))].map(
+			(m) => m[1]
+		);
+
+	/**
+	 * Stands in for the page a browser reads `html` into: each carried file's element, the next one
+	 * after it, and whether the page is still being read.
+	 */
+	function pageOf(html: string, readyState: DocumentReadyState = 'complete') {
+		const scripts = [
+			...html.matchAll(
+				new RegExp(`<script type="([^"]+)" ${FILE_PATH}="([^"]+)">([^<]*)`, 'g')
+			)
+		].map(([, type, path, text]) => {
+			const attributes: Record<string, string> = { type, [FILE_PATH]: path };
+			return {
+				textContent: text,
+				nextElementSibling: null as object | null,
+				getAttribute: (n: string) => attributes[n] ?? null
+			};
+		});
+		scripts.forEach((s, i) => (s.nextElementSibling = scripts[i + 1] ?? null));
+		const listeners: (() => void)[] = [];
+		const page = {
+			readyState,
+			querySelectorAll: () => scripts,
+			addEventListener: (_: string, f: () => void) => listeners.push(f)
+		};
+		const loaded = () => {
+			page.readyState = 'complete';
+			listeners.forEach((f) => f());
+		};
+		return { page: page as unknown as Document, scripts, loaded };
+	}
+
+	it('carries the files the shown document names, and no other', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			doc(md('```music\nsong.flac\nshader.frag\n```\n')),
+			{ folder: fromFolder }
+		);
+		expect(pathsIn(html).sort()).toEqual(['shader.frag', 'song.flac']);
+		expect(html).toContain(`type="${FILE_TYPE}" ${FILE_PATH}="song.flac"`);
+		expect(html).toContain(`type="${PACKED_TYPE}" ${FILE_PATH}="shader.frag"`);
+	});
+
+	it('carries no file whose name a mask covers', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			{
+				...doc([{ name: 'a', file: 'secret.csv' }]),
+				auiOptions: { file: { mask: 'redact' } }
+			},
+			{ folder: fromFolder }
+		);
+		expect(pathsIn(html)).toEqual([]);
+	});
+
+	it('gives the page each file as it was read', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			doc(md('```music\nsong.flac\nshader.frag\n```\n')),
+			{ folder: fromFolder }
+		);
+		const read = carriedFile(pageOf(html).page);
+		const bytes = async (p: string) =>
+			new Uint8Array(await (await read(p))!.arrayBuffer());
+		expect(await bytes('song.flac')).toEqual(folder['song.flac']);
+		expect(await bytes('shader.frag')).toEqual(folder['shader.frag']);
+		expect(await read('other.csv')).toBeUndefined();
+	});
+
+	it('waits for a file the page is still reading', async () => {
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			doc(md('```music\nsong.flac\nshader.frag\n```\n')),
+			{ folder: fromFolder }
+		);
+		const { page, scripts, loaded } = pageOf(html, 'loading');
+		const last = scripts.at(-1)!;
+		const whole = last.textContent;
+		// The last element has no element after it yet: only part of its text is there.
+		last.textContent = whole.slice(0, 4);
+		const reading = carriedFile(page)(last.getAttribute(FILE_PATH));
+		last.textContent = whole;
+		loaded();
+		const expected = folder[last.getAttribute(FILE_PATH)];
+		expect(new Uint8Array(await (await reading)!.arrayBuffer())).toEqual(
+			expected
+		);
 	});
 });

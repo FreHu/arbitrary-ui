@@ -8,6 +8,11 @@ import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
+import {
+	carriedFiles,
+	stringsIn,
+	type CarriedFile
+} from '@arbitrary-ui/core/input/carried-files';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { withoutFonts, withUsedFonts } from './fonts';
 
@@ -136,10 +141,61 @@ const through = async (
 	stream: CompressionStream | DecompressionStream
 ) => new Response(new Blob([bytes]).stream().pipeThrough(stream));
 
-/** Gzips `text`, as base64. */
-export async function pack(text: string): Promise<string> {
+/** Gzips `text` or bytes, as base64. */
+export async function pack(text: BlobPart): Promise<string> {
 	const r = await through(text, new CompressionStream('gzip'));
 	return toBase64(new Uint8Array(await r.arrayBuffer()));
+}
+
+/** Holds the script type of a file the page carries as base64 of its bytes, unpacked: a song, an image. */
+export const FILE_TYPE = 'application/base64';
+/** Names the attribute that holds a carried file's path from the document's folder. */
+export const FILE_PATH = 'data-path';
+
+/** Writes a file the page carries: text gzipped, other bytes as they are, which gzip wouldn't shrink. */
+async function fileScript(path: string, file: CarriedFile): Promise<string> {
+	const [type, body] = file.text
+		? [PACKED_TYPE, await pack(file.bytes as Uint8Array<ArrayBuffer>)]
+		: [FILE_TYPE, toBase64(file.bytes)];
+	return `<script type="${type}" ${FILE_PATH}="${escapeHtml(path)}">${body}</script>\n`;
+}
+
+/**
+ * Reads the files an exported page carries, as the folder its document was in would give them.
+ * They come after the page's code, so the page shows before a large one has arrived: a file asked
+ * for before the page has read it is looked for again once the whole page has.
+ */
+export function carriedFile(
+	page: Document
+): (path: string) => Promise<Blob | undefined> {
+	const loaded =
+		page.readyState === 'loading'
+			? new Promise((done) =>
+					page.addEventListener('DOMContentLoaded', done, { once: true })
+				)
+			: Promise.resolve();
+	const read = new Map<string, Promise<Blob | undefined>>();
+	// While the page is read, a file's element holds only the part of its text read so far: it is
+	// whole once the element after it has begun.
+	const find = (path: string) =>
+		[...page.querySelectorAll(`script[${FILE_PATH}]`)].find(
+			(s) =>
+				s.getAttribute(FILE_PATH) === path
+				&& (page.readyState !== 'loading' || !!s.nextElementSibling)
+		);
+	return (path) => {
+		const known = read.get(path);
+		if (known) return known;
+		const blob = (async () => {
+			const script = find(path) ?? (await loaded, find(path));
+			if (!script) return undefined;
+			if (script.getAttribute('type') === PACKED_TYPE)
+				return new Blob([await docText(script)]);
+			return new Blob([fromBase64((script.textContent ?? '').trim())]);
+		})();
+		read.set(path, blob);
+		return blob;
+	};
 }
 
 /**
@@ -162,16 +218,38 @@ export async function docText(
 	return (await through(bytes, new DecompressionStream('gzip'))).text();
 }
 
+/** Says how to build an exported page. */
+export interface PageOptions {
+	/** Leaves the document as JSON a text editor can read, not gzipped. */
+	readable?: boolean;
+	/**
+	 * Gives the folder the document was read from: its files, by their paths from the document's
+	 * folder, and a way to read each. The page carries those the shown document names (carriedFiles).
+	 */
+	folder?: {
+		files: readonly string[];
+		read: (path: string) => Promise<Uint8Array | undefined>;
+	};
+}
+
+/** Builds one self-contained page as one text: see exportParts. */
+export const exportHtml = async (
+	runtime: { js: string; css: string },
+	doc: ExportedDoc,
+	o: PageOptions = {}
+): Promise<string> => (await exportParts(runtime, doc, o)).join('');
+
 /**
  * Builds one self-contained page: the renderer's styles inline, its code gzipped, the document beside
  * them, gzipped too (a fifth of the size, and no slower to open: measured on 100k and 1M rows)
- * unless `readable`, which leaves it as JSON a text editor can read.
+ * unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one
+ * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
  */
-export async function exportHtml(
+export async function exportParts(
 	runtime: { js: string; css: string },
 	doc: ExportedDoc,
-	{ readable = false }: { readable?: boolean } = {}
-): Promise<string> {
+	{ readable = false, folder }: PageOptions = {}
+): Promise<string[]> {
 	// Masked here too, so no host can export a value its options mask. A host hands over the part
 	// it selected, masked (exportedPart); masking that again changes nothing.
 	const carried = {
@@ -196,7 +274,23 @@ export async function exportHtml(
 		? `<script type="application/json" id="${DOC_ID}">${json}</script>`
 		: `<script type="${PACKED_TYPE}" id="${DOC_ID}">${await pack(json)}</script>`;
 	const lang = resolvedLanguage(doc.language, doc.catalogs);
-	return `<!doctype html>
+	// Found in what the page shows, masked: a file a mask hides the name of stays behind.
+	const files = folder?.files.length
+		? await carriedFiles(
+				[
+					...stringsIn(carried.value),
+					...stringsIn(doc.auiOptions),
+					doc.css ?? ''
+				],
+				folder.files,
+				folder.read
+			)
+		: new Map<string, CarriedFile>();
+	const fileParts: string[] = [];
+	for (const [path, file] of files)
+		fileParts.push(await fileScript(path, file));
+	return [
+		`<!doctype html>
 <html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
@@ -210,7 +304,10 @@ export async function exportHtml(
 ${docScript}
 <script type="${PACKED_TYPE}" id="${CODE_ID}">${await pack(runtime.js)}</script>
 <script>${LOADER}</script>
-</body>
+`,
+		...fileParts,
+		`</body>
 </html>
-`;
+`
+	];
 }

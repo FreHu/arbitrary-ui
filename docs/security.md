@@ -137,7 +137,9 @@ An aui file's formulas (`compute`, [aui-file.md](aui-file.md#tables)) are read a
 - A field that is only hidden is still in the file.
 - An exported page has no CSP of its own. What keeps it local is that its code makes no requests. `scripts/check-export.ts` opens one with the network cut off.
 - Web images in it stay links, and web sounds ask first, as in the app. It has no setting to load them without asking.
-- It carries no files from beside the data: a markdown file's images by a path and its embedded files show as missing.
+- It carries every file at or below the data's folder that the shown document names by its path: embedded files and their aui files, images, songs, lyrics, shaders. Sending the page sends those files too.
+  - A file is carried only when the document names it. A name that a mask covers or that `select` leaves out doesn't count.
+  - A file in a folder above the data's isn't carried, and shows as missing.
 
 The command line ([cli.md](cli.md)) writes the same page from a terminal. It reads the data file and the files beside it, and writes one file. It makes no network requests.
 

@@ -1,4 +1,8 @@
-import { exportHtml, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
+import {
+	exportParts,
+	type ExportedDoc,
+	type PageOptions
+} from '@arbitrary-ui/viewer/export/page';
 import { RUNTIME_FILES } from './runtime-files';
 import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 import { zip, type ZipFile } from '@arbitrary-ui/core/input/zip';
@@ -16,9 +20,16 @@ async function runtime(): Promise<{ js: string; css: string }> {
 	return { js, css };
 }
 
-/** Saves the document as one page that shows it as the app does, without the app. */
-export async function downloadPage(doc: ExportedDoc) {
-	const html = await exportHtml(await runtime(), doc);
+/**
+ * Saves the document as one page that shows it as the app does, without the app, carrying the files
+ * of `folder` it names.
+ */
+export async function downloadPage(
+	doc: ExportedDoc,
+	folder?: PageOptions['folder']
+) {
+	// A Blob of the parts: the files a page carries can be more text than one string holds.
+	const html = new Blob(await exportParts(await runtime(), doc, { folder }));
 	downloadFile(`${doc.title}.html`, html, 'text/html;charset=utf-8');
 }
 

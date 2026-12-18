@@ -4,6 +4,7 @@ import { parseJson } from '@arbitrary-ui/core/infer/json';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import { mount } from 'svelte';
 import {
+	carriedFile,
 	DOC_ID,
 	docText,
 	exportedValue,
@@ -27,6 +28,8 @@ inBackground(
 				path,
 				settings,
 				printedName: fileName,
+				// The files beside the document it carries, read as its folder would give them.
+				localFile: carriedFile(document),
 				log,
 				// The schema check parses the page's own JSON for the value, a far cheaper copy than the
 				// value; not where non-finite numbers were put back after parsing.

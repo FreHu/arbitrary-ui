@@ -1581,6 +1581,11 @@
 			? withAuiEdits(shownOptions, viewEdits.edits)
 			: shownOptions
 	);
+	/** Reads a file beside the document: one opened with it, one in its folder, or an example's. */
+	const readBeside = async (path: string) =>
+		shown.opened.find((f) => f.name === path)?.file
+		?? (await ws.fileBeside(path))
+		?? (await exampleFile(shown.besideExample, path));
 	/** Exports what shows, as it is when an export starts. */
 	const exporting = new Exporting(
 		ws,
@@ -1609,7 +1614,20 @@
 			format: parsed.format,
 			error: parsed.error,
 			underOptions,
-			comparison: shown.comparison
+			comparison: shown.comparison,
+			folder: async () => ({
+				files: [
+					...new Set([
+						...(await ws.everyFileBeside()),
+						...shown.opened.map((f) => f.name),
+						...Object.keys(shown.besideExample?.beside ?? {})
+					])
+				],
+				read: async (path) => {
+					const blob = await readBeside(path);
+					return blob && new Uint8Array(await blob.arrayBuffer());
+				}
+			})
 		}),
 		(schema) => {
 			shown.schemaText = schema;
@@ -2060,10 +2078,7 @@
 				ownSearch={false}
 				{find}
 				{webMedia}
-				localFile={async (path) =>
-					shown.opened.find((f) => f.name === path)?.file
-					?? (await ws.fileBeside(path))
-					?? (await exampleFile(shown.besideExample, path))}
+				localFile={readBeside}
 				filesBeside={() => ws.filesBeside()}
 				class="preview-fill fills"
 			/>

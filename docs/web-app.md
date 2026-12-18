@@ -135,7 +135,7 @@ Tabs beside the data's editor hold its aui file, CSS and schema, each tab named 
 
 ## Export
 
-**Export** saves what you see as one page that opens offline and can still sort and filter. The other choices are:
+**Export** saves what you see as one page that opens offline and can still sort and filter. It carries the files beside the data that the document names, such as embedded files, images, songs and shaders, so they show and play in the page. The other choices are:
 
 - a PDF
 - **Data and settings, zipped**: the data with its aui file, CSS and schema, and each folder's `aui.json` in its own folder, as on disk
