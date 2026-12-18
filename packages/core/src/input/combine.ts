@@ -454,26 +454,19 @@ function combineData(
 	keyed: boolean,
 	reading: ReadOptions
 ): Omit<Combined, 'parts' | 'problems'> {
-	// A lone CSV goes in as it is and the page parses it once, as a table or, when it doesn't read
-	// as one, as its text with why: a full parse here only to check it doubled the wait on a large file.
-	if (files.length === 1 && isDelimitedName(files[0].name))
-		return {
-			text: files[0].text,
-			skipped: [],
-			sources: [{ index: 0 }]
-		};
-	// A lone log too: the page reads it, and says so if it can't.
-	// A lone markdown file or plugin text file too: the page reads it by its name.
+	// A lone file the page reads by itself goes in as it is:
+	// - a CSV: the page parses it once, as a table or, when it doesn't read as one, as its text with
+	//   why. A full parse here only to check it doubled the wait on a large file.
+	// - a log: the page reads it, and says so if it can't.
+	// - a markdown file or a plugin's text file: the page reads it by its name.
+	const lone = files.length === 1 ? files[0].name : undefined;
 	if (
-		files.length === 1
-		&& (isMarkdownName(files[0].name) || isTextType(files[0].name))
+		lone !== undefined
+		&& (isDelimitedName(lone)
+			|| isLogName(lone)
+			|| isMarkdownName(lone)
+			|| isTextType(lone))
 	)
-		return {
-			text: files[0].text,
-			skipped: [],
-			sources: [{ index: 0 }]
-		};
-	if (files.length === 1 && isLogName(files[0].name))
 		return {
 			text: files[0].text,
 			skipped: [],
