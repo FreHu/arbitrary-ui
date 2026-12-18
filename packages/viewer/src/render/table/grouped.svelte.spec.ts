@@ -19,6 +19,7 @@ import { chartSvg, svgPng } from '../charts/chart-image';
 import { reportOf } from '../../report';
 import {
 	closeMenu,
+	downloadChoices,
 	auiOf,
 	pointer,
 	renderOnce,
@@ -265,14 +266,7 @@ describe('the pie chart example', () => {
 	it('draws a pie with its title and legend into one SVG, and a PNG of it', async () => {
 		rightClick(pieFigure());
 		// Image, SVG and CSV.
-		await expect
-			.poll(
-				() =>
-					page
-						.getByRole('menuitemradio', { name: t('menu.download') })
-						.elements().length
-			)
-			.toBe(3);
+		await expect.poll(() => downloadChoices().elements().length).toBe(3);
 		await closeMenu();
 		const svg = chartSvg(pieFigure())!;
 		const words = [...svg.querySelectorAll(':scope > text')].map(
@@ -426,14 +420,7 @@ describe('the treemap example', () => {
 
 	it('copies as an image, an SVG or CSV, like the other charts', async () => {
 		rightClick(figure());
-		await expect
-			.poll(
-				() =>
-					page
-						.getByRole('menuitemradio', { name: t('menu.download') })
-						.elements().length
-			)
-			.toBe(3);
+		await expect.poll(() => downloadChoices().elements().length).toBe(3);
 		await userEvent.keyboard('{Escape}');
 		const svg = chartSvg(figure())!;
 		expect(svg.querySelectorAll('rect').length).toBeGreaterThanOrEqual(

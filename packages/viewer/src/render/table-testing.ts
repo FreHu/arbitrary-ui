@@ -146,6 +146,10 @@ export function heading(text: string): HTMLTableCellElement {
 	return th;
 }
 
+/** Finds the Download choices of the open menu (image, SVG, CSV), as many as it offers. */
+export const downloadChoices = () =>
+	page.getByRole('menuitemradio', { name: t('menu.download') });
+
 /** Right-clicks `el` just inside its top left corner: a menu opens where the pointer is. */
 export function rightClick(el: Element) {
 	const r = el.getBoundingClientRect();

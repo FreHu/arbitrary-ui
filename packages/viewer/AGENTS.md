@@ -18,7 +18,7 @@
 ## Testing
 
 - Key helpers:
-  - `render/table-testing.ts`: `show(value, auiOptions, format, more?)` (1400×1000 window, polls for `.au-table`), `showMarkdown`, `withPlugin`, `openHeadingMenu`, `closeMenu`, `settled`, `fromMore`.
+  - `render/table-testing.ts`: `show(value, auiOptions, format, more?)` (1400×1000 window, polls for `.au-table`), `showMarkdown`, `withPlugin`, `openHeadingMenu`, `rightClick`, `closeMenu`, `downloadChoices`, `settled`, `fromMore`.
   - `render/render-once.svelte.ts` (`renderOnce` + `renderView` so per-test cleanup preserves the shared render).
   - `render/keyboard-testing.ts` (`tabTo`, `focused`), `render/clipboard-testing.ts`, `render/schema-check-testing.svelte.ts` (`proxied`), and `render/*Testing.svelte`.
 - Snapshots live in `render/__snapshots__/`.

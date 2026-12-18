@@ -18,6 +18,7 @@ import {
 	auiOf,
 	pointer,
 	renderOnce,
+	downloadChoices,
 	rightClick,
 	show,
 	csvRows
@@ -472,10 +473,7 @@ describe('a bar chart’s values as CSV', () => {
 		};
 		try {
 			rightClick(chart());
-			await page
-				.getByRole('menuitemradio', { name: t('menu.download') })
-				.last()
-				.click();
+			await downloadChoices().last().click();
 			await expect.poll(() => saved).toBeTruthy();
 		} finally {
 			URL.createObjectURL = create;
@@ -509,14 +507,7 @@ describe('graph', () => {
 			.element(page.getByRole('menuitemradio', { name: 'In layers' }))
 			.toHaveAttribute('aria-checked', 'true');
 		// Its image and its links as CSV.
-		await expect
-			.poll(
-				() =>
-					page
-						.getByRole('menuitemradio', { name: t('menu.download') })
-						.elements().length
-			)
-			.toBe(2);
+		await expect.poll(() => downloadChoices().elements().length).toBe(2);
 	});
 
 	it('an option shows the rows as links between two columns', async () => {
