@@ -1,20 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
 import {
-	closeMenu,
-	renderOnce,
-	showMarkdown,
-	withPlugin
-} from '@arbitrary-ui/viewer/render/table-testing';
-import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
-import { diagrams } from './viewer';
-import { t } from './i18n/index';
+	diagramName,
+	drawnDiagram,
+	expectLeftAsCode,
+	showHiddenCodeOf,
+	showMermaid,
+	svgFileOf
+} from './diagram-page-testing';
 
-withPlugin(diagrams);
-
-const fence = (code: string) => `\`\`\`mermaid\n${code}\n\`\`\`\n`;
-
-const label = (n: number) => t('diagrams.gantt', { count: n, n: String(n) });
+const label = (n: number) => diagramName('diagrams.gantt', n);
 
 /** Lists the classes a task's group has, less its own and Svelte's. */
 const looks = (svg: Element) =>
@@ -25,24 +19,14 @@ const looks = (svg: Element) =>
 	);
 
 describe('Mermaid Gantt charts', () => {
-	renderOnce(() =>
-		showMarkdown(
-			[
-				fence(
-					'gantt\n  title Shop relaunch\n  dateFormat YYYY-MM-DD\n  axisFormat %e %b\n  excludes weekends\n  section Design\n    Wireframes :done, w, 2026-11-02, 4d\n    Review     :crit, done, after w, 1d\n  section Build\n    Checkout   :active, c, after w, 6d\n    Payments   :crit, 3d\n  section Launch\n    Go live    :milestone, crit, after c, 0d\n    Freeze     :vert, 2026-11-13, 0d'
-				),
-				fence(
-					'gantt\n  dateFormat HH:mm\n  axisFormat %H:%M\n  todayMarker off\n  Doors :18:30, 30m\n  Show  :90m'
-				),
-				fence('gantt\n  A :a, after nowhere, 1d')
-			].join('\n')
-		)
+	showMermaid(
+		'gantt\n  title Shop relaunch\n  dateFormat YYYY-MM-DD\n  axisFormat %e %b\n  excludes weekends\n  section Design\n    Wireframes :done, w, 2026-11-02, 4d\n    Review     :crit, done, after w, 1d\n  section Build\n    Checkout   :active, c, after w, 6d\n    Payments   :crit, 3d\n  section Launch\n    Go live    :milestone, crit, after c, 0d\n    Freeze     :vert, 2026-11-13, 0d',
+		'gantt\n  dateFormat HH:mm\n  axisFormat %H:%M\n  todayMarker off\n  Doors :18:30, 30m\n  Show  :90m',
+		'gantt\n  A :a, after nowhere, 1d'
 	);
 
 	it('draw a bar per task on the time axis, sections in bands, tags in their looks', async () => {
-		const chart = page.getByRole('img', { name: label(5) });
-		await expect.element(chart).toBeVisible();
-		const svg = chart.element() as SVGSVGElement;
+		const svg = await drawnDiagram(label(5));
 		expect(looks(svg)).toEqual(['done', 'done crit', 'active', 'crit', 'crit']);
 		expect(svg.querySelectorAll('.bar')).toHaveLength(4);
 		expect(svg.querySelectorAll('.milestone')).toHaveLength(1);
@@ -83,25 +67,13 @@ describe('Mermaid Gantt charts', () => {
 		expect(stroke(3)).not.toBe(stroke(2));
 		expect(stroke(1)).toBe(stroke(3));
 
-		const pre = svg.closest('figure')!.querySelector('pre')!;
-		expect(pre.checkVisibility()).toBe(false);
-		svg.dispatchEvent(
-			new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-		);
-		await page
-			.getByRole('menuitemcheckbox', { name: t('diagrams.showCode') })
-			.click();
-		await expect.poll(() => pre.checkVisibility()).toBe(true);
-		await closeMenu();
-		const file = svgFile(svg);
-		expect(file).toContain('xmlns="http://www.w3.org/2000/svg"');
+		await showHiddenCodeOf(svg);
+		const file = svgFileOf(svg);
 		expect(file).toContain('Checkout');
 	});
 
 	it('draw times of day on the axis, and no line at today when the code turns it off', async () => {
-		const chart = page.getByRole('img', { name: label(2) });
-		await expect.element(chart).toBeVisible();
-		const svg = chart.element();
+		const svg = await drawnDiagram(label(2));
 		const ticks = [...svg.querySelectorAll('.tick')].map((s) =>
 			s.textContent?.trim()
 		);
@@ -110,10 +82,6 @@ describe('Mermaid Gantt charts', () => {
 	});
 
 	it('leave a task after a task that isn’t there as code', async () => {
-		const code = page.getByText(/after nowhere/);
-		await expect.element(code).toBeVisible();
-		expect(code.element().closest('figure')!.hasAttribute('data-drawn')).toBe(
-			false
-		);
+		await expectLeftAsCode(/after nowhere/);
 	});
 });

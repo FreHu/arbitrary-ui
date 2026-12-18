@@ -141,7 +141,7 @@ Examples:
 
 The package's `AGENTS.md` lists its own.
 
-A plugin's specs install the plugin themselves: `install(plugin)`, or `withPlugin(plugin)` in rendering specs. Where it matters, they also check the app without it (`uninstall`).
+A plugin's specs install the plugin themselves: `install(plugin)`, or `withPlugin(plugin)` in rendering specs. Where it matters, they also check the app without it (`uninstall`). The diagrams' specs do it through `showMermaid` in `diagram-page-testing.ts`, which also renders their blocks once.
 
 Find elements by role and name, for example `getByRole('button', { name: 'Export', exact: true })`. This also checks that a screen reader can name them.
 

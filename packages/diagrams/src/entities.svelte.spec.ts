@@ -1,47 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
 import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
 import {
+	diagramName,
 	drawnDiagram,
-	fence,
+	expectLeftAsCode,
 	overlapping,
-	showCodeOf
+	showCodeOf,
+	showMermaid
 } from './diagram-page-testing';
-import {
-	renderOnce,
-	showMarkdown,
-	withPlugin
-} from '@arbitrary-ui/viewer/render/table-testing';
-import { diagrams } from './viewer';
-import { t } from './i18n/index';
 
-withPlugin(diagrams);
-
-const label = (n: number) => t('diagrams.entities', { count: n, n: String(n) });
+const label = (n: number) => diagramName('diagrams.entities', n);
 
 describe('Mermaid entity relationship diagrams', () => {
-	renderOnce(() =>
-		showMarkdown(
-			[
-				fence(
-					[
-						'erDiagram',
-						'  CUSTOMER ||--o{ ORDER : places',
-						'  CUSTOMER {',
-						'    string id PK',
-						'    string name "as on the invoice"',
-						'  }',
-						'  ORDER ||--|{ LINE : contains',
-						'  ORDER {',
-						'    int number PK',
-						'    string customer FK',
-						'  }',
-						'  p[Product] |o..o{ LINE : "is in"'
-					].join('\n')
-				),
-				fence('erDiagram\n  A ||-o{ B : broken')
-			].join('\n')
-		)
+	showMermaid(
+		[
+			'erDiagram',
+			'  CUSTOMER ||--o{ ORDER : places',
+			'  CUSTOMER {',
+			'    string id PK',
+			'    string name "as on the invoice"',
+			'  }',
+			'  ORDER ||--|{ LINE : contains',
+			'  ORDER {',
+			'    int number PK',
+			'    string customer FK',
+			'  }',
+			'  p[Product] |o..o{ LINE : "is in"'
+		].join('\n'),
+		'erDiagram\n  A ||-o{ B : broken'
 	);
 
 	it('draw each entity with its attributes, and crow’s feet at each end', async () => {
@@ -108,10 +94,6 @@ describe('Mermaid entity relationship diagrams', () => {
 	});
 
 	it('leave a relationship it can’t read as code', async () => {
-		const code = page.getByText(/A \|\|-o\{ B/);
-		await expect.element(code).toBeVisible();
-		expect(code.element().closest('figure')!.hasAttribute('data-drawn')).toBe(
-			false
-		);
+		await expectLeftAsCode(/A \|\|-o\{ B/);
 	});
 });

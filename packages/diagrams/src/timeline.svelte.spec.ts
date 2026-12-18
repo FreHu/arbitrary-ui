@@ -1,34 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
 import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
 import {
-	renderOnce,
-	showMarkdown,
-	withPlugin
-} from '@arbitrary-ui/viewer/render/table-testing';
-import { drawnDiagram, fence, showCodeOf } from './diagram-page-testing';
-import { t } from './i18n/index';
-import { diagrams } from './viewer';
+	diagramName,
+	drawnDiagram,
+	expectLeftAsCode,
+	showCodeOf,
+	showMermaid
+} from './diagram-page-testing';
 
-withPlugin(diagrams);
-
-const label = (n: number) => t('diagrams.timeline', { count: n, n: String(n) });
+const label = (n: number) => diagramName('diagrams.timeline', n);
 
 /** Returns a drawn box's text, its lines one space apart. */
 const linesOf = (el: Element) =>
 	[...el.querySelectorAll('tspan')].map((s) => s.textContent?.trim()).join(' ');
 
 describe('Mermaid timelines', () => {
-	renderOnce(() =>
-		showMarkdown(
-			[
-				fence(
-					'timeline\n  title Warehouse moves\n  section Lease\n    2024 : Lease signed : Keys handed over\n  section Build-out\n    2025 : Zone C added<br>for returns\n         : Racking bought for the new zone, delivered in three parts\n    2026 : Scanners replaced'
-				),
-				fence('timeline\n  2024 : Lease signed\n  2025 : Zone C added'),
-				fence('timeline\n  10:30 : Standup')
-			].join('\n')
-		)
+	showMermaid(
+		'timeline\n  title Warehouse moves\n  section Lease\n    2024 : Lease signed : Keys handed over\n  section Build-out\n    2025 : Zone C added<br>for returns\n         : Racking bought for the new zone, delivered in three parts\n    2026 : Scanners replaced',
+		'timeline\n  2024 : Lease signed\n  2025 : Zone C added',
+		'timeline\n  10:30 : Standup'
 	);
 
 	it('draw periods left to right, events under each, sections banded in their colors', async () => {
@@ -89,10 +79,6 @@ describe('Mermaid timelines', () => {
 	});
 
 	it('leave a period with a colon in it as code, as Mermaid can’t read it', async () => {
-		const code = page.getByText(/10:30 : Standup/);
-		await expect.element(code).toBeVisible();
-		expect(code.element().closest('figure')!.hasAttribute('data-drawn')).toBe(
-			false
-		);
+		await expectLeftAsCode(/10:30 : Standup/);
 	});
 });

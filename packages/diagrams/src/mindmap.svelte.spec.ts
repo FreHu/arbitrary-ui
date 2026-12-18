@@ -1,38 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import {
-	renderOnce,
-	showMarkdown,
-	withPlugin
-} from '@arbitrary-ui/viewer/render/table-testing';
 import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
 import {
+	diagramName,
 	drawnDiagram,
-	fence,
+	expectLeftAsCode,
 	overlapping,
-	showCodeOf
+	showCodeOf,
+	showMermaid
 } from './diagram-page-testing';
-import { t } from './i18n/index';
-import { diagrams } from './viewer';
-
-withPlugin(diagrams);
 
 describe('Mermaid mind maps', () => {
-	renderOnce(() =>
-		showMarkdown(
-			[
-				fence(
-					'mindmap\n  root((Warehouse))\n    Receiving\n      Count\n      Book in\n    Storage[Storage]\n      ::icon(fa fa-box)\n      Zones{{Zones}}\n      Racks)Racks(\n    Shipping(Shipping)\n      Carriers\n      Labels))Labels((\n    Returns\n      :::urgent\n      Refunds'
-				),
-				fence('mindmap\n  A\n    B\n  C')
-			].join('\n')
-		)
+	showMermaid(
+		'mindmap\n  root((Warehouse))\n    Receiving\n      Count\n      Book in\n    Storage[Storage]\n      ::icon(fa fa-box)\n      Zones{{Zones}}\n      Racks)Racks(\n    Shipping(Shipping)\n      Carriers\n      Labels))Labels((\n    Returns\n      :::urgent\n      Refunds',
+		'mindmap\n  A\n    B\n  C'
 	);
 
 	it('draw the root in the middle, branches either side in their own colors, each shape as written', async () => {
-		const svg = await drawnDiagram(
-			t('diagrams.mindmap', { count: 12, n: '12' })
-		);
+		const svg = await drawnDiagram(diagramName('diagrams.mindmap', 12));
 		const topics = [...svg.querySelectorAll<SVGGElement>('.node')];
 		expect(topics).toHaveLength(12);
 		const topic = (text: string) =>
@@ -97,10 +82,6 @@ describe('Mermaid mind maps', () => {
 	});
 
 	it('leave a map with two roots as its code', async () => {
-		const code = page.getByText(/mindmap\s+A\s+B\s+C/);
-		await expect.element(code).toBeVisible();
-		expect(code.element().closest('figure')!.hasAttribute('data-drawn')).toBe(
-			false
-		);
+		await expectLeftAsCode(/mindmap\s+A\s+B\s+C/);
 	});
 });

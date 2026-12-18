@@ -1,37 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
 import {
-	closeMenu,
-	renderOnce,
-	showMarkdown,
-	withPlugin
-} from '@arbitrary-ui/viewer/render/table-testing';
-import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
-import { diagrams } from './viewer';
-import { t } from './i18n/index';
-
-withPlugin(diagrams);
-
-const fence = (code: string) => `\`\`\`mermaid\n${code}\n\`\`\`\n`;
+	diagramName,
+	drawnDiagram,
+	expectLeftAsCode,
+	showHiddenCodeOf,
+	showMermaid,
+	svgFileOf
+} from './diagram-page-testing';
 
 describe('Mermaid user journeys', () => {
-	renderOnce(() =>
-		showMarkdown(
-			[
-				fence(
-					'journey\n  title Returning a parcel\n  section Online\n    Find the returns page: 3: Customer\n    Print the label: 2: Customer, Shop\n  section At the post office\n    Drop it off: 5: Customer\n    Scan it: 4: Courier'
-				),
-				fence('journey\n  Make tea: 7: Me')
-			].join('\n')
-		)
+	showMermaid(
+		'journey\n  title Returning a parcel\n  section Online\n    Find the returns page: 3: Customer\n    Print the label: 2: Customer, Shop\n  section At the post office\n    Drop it off: 5: Customer\n    Scan it: 4: Courier',
+		'journey\n  Make tea: 7: Me'
 	);
 
 	it('draw tasks under their sections, faces by score, a dot per actor', async () => {
-		const chart = page.getByRole('img', {
-			name: t('diagrams.journey', { count: 4, n: '4' })
-		});
-		await expect.element(chart).toBeVisible();
-		const svg = chart.element() as SVGSVGElement;
+		const svg = await drawnDiagram(diagramName('diagrams.journey', 4));
 		const tasks = [...svg.querySelectorAll('.task')];
 		/** Reads a task's name, its wrapped lines joined. */
 		const name = (g: Element) =>
@@ -77,28 +61,13 @@ describe('Mermaid user journeys', () => {
 		expect(fill(tasks[3].querySelector('.actor')!)).not.toBe(fill(customer));
 
 		// The code stays, hidden, for search and copying; the menu shows it.
-		const figure = svg.closest('figure')!;
-		const pre = figure.querySelector('pre')!;
-		expect(pre.checkVisibility()).toBe(false);
-		svg.dispatchEvent(
-			new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-		);
-		await page
-			.getByRole('menuitemcheckbox', { name: t('diagrams.showCode') })
-			.click();
-		await expect.poll(() => pre.checkVisibility()).toBe(true);
-		await closeMenu();
+		await showHiddenCodeOf(svg);
 
-		const file = svgFile(svg);
-		expect(file).toContain('xmlns="http://www.w3.org/2000/svg"');
+		const file = svgFileOf(svg);
 		expect(file).toContain('Drop it off');
 	});
 
 	it('leave a score past 5 as code', async () => {
-		const code = page.getByText(/Make tea: 7/);
-		await expect.element(code).toBeVisible();
-		expect(code.element().closest('figure')!.hasAttribute('data-drawn')).toBe(
-			false
-		);
+		await expectLeftAsCode(/Make tea: 7/);
 	});
 });

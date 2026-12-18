@@ -1,54 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import {
-	closeMenu,
-	renderOnce,
-	showMarkdown,
-	withPlugin
-} from '@arbitrary-ui/viewer/render/table-testing';
-import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
-import { diagrams } from './viewer';
+	diagramName,
+	drawnDiagram,
+	expectLeftAsCode,
+	showHiddenCodeOf,
+	showMermaid,
+	svgFileOf
+} from './diagram-page-testing';
 import { t } from './i18n/index';
 
-withPlugin(diagrams);
-
-const fence = (code: string) => `\`\`\`mermaid\n${code}\n\`\`\`\n`;
-
 describe('Mermaid class diagrams', () => {
-	renderOnce(() =>
-		showMarkdown(
-			[
-				fence(
-					[
-						'classDiagram',
-						'  class Shipment {',
-						'    <<abstract>>',
-						'    +String number',
-						'    -List~Parcel~ parcels',
-						'    +weight() Decimal',
-						'    +track()*',
-						'    +count()$ int',
-						'  }',
-						'  class Parcel',
-						'  Parcel : +String sku',
-						'  Shipment <|-- Express',
-						'  Shipment "1" *-- "many" Parcel : holds',
-						'  Courier o-- Shipment',
-						'  Express ..> Courier',
-						'  note for Courier "Picked each morning"'
-					].join('\n')
-				),
-				fence('classDiagram\n  A <|-- B\n  A ~~> B')
-			].join('\n')
-		)
+	showMermaid(
+		[
+			'classDiagram',
+			'  class Shipment {',
+			'    <<abstract>>',
+			'    +String number',
+			'    -List~Parcel~ parcels',
+			'    +weight() Decimal',
+			'    +track()*',
+			'    +count()$ int',
+			'  }',
+			'  class Parcel',
+			'  Parcel : +String sku',
+			'  Shipment <|-- Express',
+			'  Shipment "1" *-- "many" Parcel : holds',
+			'  Courier o-- Shipment',
+			'  Express ..> Courier',
+			'  note for Courier "Picked each morning"'
+		].join('\n'),
+		'classDiagram\n  A <|-- B\n  A ~~> B'
 	);
 
 	it('draw boxes of three compartments, relations with UML ends, cardinalities, a note', async () => {
-		const chart = page.getByRole('img', {
-			name: t('diagrams.classes', { count: 4, n: '4' })
-		});
-		await expect.element(chart).toBeVisible();
-		const svg = chart.element() as SVGSVGElement;
+		const svg = await drawnDiagram(diagramName('diagrams.classes', 4));
 		const boxes = [...svg.querySelectorAll('.class-box')];
 		expect(
 			boxes.map((b) => b.querySelector('.name')?.textContent?.trim())
@@ -109,35 +95,21 @@ describe('Mermaid class diagrams', () => {
 		}
 
 		// The code stays, hidden, for search and copying; the menu shows it.
-		const figure = svg.closest('figure')!;
-		const pre = figure.querySelector('pre')!;
-		expect(pre.checkVisibility()).toBe(false);
-		svg.dispatchEvent(
-			new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+		await showHiddenCodeOf(svg, (menu) =>
+			expect
+				.element(
+					menu.getByRole('menuitemradio', {
+						name: t('diagrams.towards', { direction: 'LR' })
+					})
+				)
+				.toBeVisible()
 		);
-		await expect
-			.element(
-				page.getByRole('menuitemradio', {
-					name: t('diagrams.towards', { direction: 'LR' })
-				})
-			)
-			.toBeVisible();
-		await page
-			.getByRole('menuitemcheckbox', { name: t('diagrams.showCode') })
-			.click();
-		await expect.poll(() => pre.checkVisibility()).toBe(true);
-		await closeMenu();
 
-		const file = svgFile(svg);
-		expect(file).toContain('xmlns="http://www.w3.org/2000/svg"');
+		const file = svgFileOf(svg);
 		expect(file).toContain('Shipment');
 	});
 
 	it('leave a diagram with a line it can’t read as code', async () => {
-		const code = page.getByText(/A ~~> B/);
-		await expect.element(code).toBeVisible();
-		expect(code.element().closest('figure')!.hasAttribute('data-drawn')).toBe(
-			false
-		);
+		await expectLeftAsCode(/A ~~> B/);
 	});
 });

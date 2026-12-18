@@ -1,107 +1,55 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
+import { closeMenu } from '@arbitrary-ui/viewer/render/table-testing';
 import {
-	closeMenu,
-	renderOnce,
-	showMarkdown,
-	withPlugin
-} from '@arbitrary-ui/viewer/render/table-testing';
-import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
-import { diagrams } from './viewer';
+	codeOf,
+	diagramName,
+	drawnDiagram,
+	showCodeOf,
+	showMermaid,
+	svgFileOf
+} from './diagram-page-testing';
 import { t } from './i18n/index';
 import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
-withPlugin(diagrams);
-
 const series1 = t('diagrams.series', { n: 1 });
-
-const fence = (code: string) => `\`\`\`mermaid\n${code}\n\`\`\`\n`;
-
-/** Right-click a drawn chart, look at its menu, and show the block's code under it. */
-async function showCodeFrom(
-	figure: HTMLElement,
-	look: (menu: Element) => void = () => {}
-) {
-	figure.dispatchEvent(
-		new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-	);
-	const menu = page.getByRole('menu').first();
-	await expect.element(menu).toBeVisible();
-	look(menu.element());
-	await page
-		.getByRole('menuitemcheckbox', { name: t('diagrams.showCode') })
-		.click();
-	const pre = figure.closest('figure.au-fence')!.querySelector('pre')!;
-	await expect.poll(() => pre.checkVisibility()).toBe(true);
-	await closeMenu();
-}
 
 describe('Mermaid diagrams', () => {
 	// Every block in one document, drawn once. Read-only tests first; each after them changes
 	// only its own figure (a menu, the code shown).
-	renderOnce(() =>
-		showMarkdown(
-			[
-				fence(
-					'flowchart LR\n  A[Order placed] --> B{Paid?}\n  B -- yes --> C[Pick]\n  B -- no --> D[Remind]\n  D --> B\n  subgraph Warehouse\n    C --> E[(Stock)]\n  end'
-				),
-				fence('flowchart TB\n  A[One] -->|first| B[Two]\n  B --> C[Three]'),
-				fence(
-					'sequenceDiagram\n  actor Customer\n  participant Shop\n  Customer->>+Shop: Place order\n  loop until paid\n    Shop-->>Customer: Reminder\n  end\n  Note over Shop: Retries three times\n  Shop-->>-Customer: Confirmation'
-				),
-				fence(
-					'stateDiagram-v2\n  [*] --> Pending\n  Pending --> Split\n  state Split <<fork>>\n  Split --> Packing\n  Split --> Billing\n  state Packing {\n    [*] --> Pick\n    Pick --> [*]\n  }\n  Packing --> [*]\n  Billing --> [*]'
-				),
-				fence(
-					'pie title Orders by channel\n  "Web" : 612\n  "Phone" : 140\n  "Marketplace" : 248'
-				),
-				fence(
-					'quadrantChart\n  title Reach and engagement of campaigns\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n  Campaign A: [0.3, 0.6]\n  Campaign B: [0.45, 0.23]\n  Campaign C: [0.57, 0.69] radius: 12'
-				),
-				fence(
-					'xychart-beta\n  title Orders per month\n  x-axis Month [Jul, Aug, Sep]\n  y-axis "Orders" 0 --> 1200\n  bar [740, 810, 905]\n  line "Web" [500, 520, 610]\n  line "Phone" [240, 290, 295]'
-				),
-				fence(
-					'xychart horizontal\n  x-axis [North, South]\n  bar "Web" [3, 5]\n  bar "Phone" [2, 4]\n  line "Target" [4, 4]'
-				),
-				fence(
-					'quadrantChart\n  title Ideas to sort\n  quadrant-1 Build now\n  quadrant-2 Toys\n  quadrant-3 Drop\n  quadrant-4 Chores'
-				),
-				fence(
-					'flowchart LR\n  accTitle: Returns route\n  accDescr {\n    A return is checked,\n    then refunded.\n  }\n  R[Return] --> F[Refund]'
-				),
-				fence(
-					'pie\n  accTitle: Payment methods\n  accDescr: Cards take most orders.\n  "Card" : 8\n  "Cash" : 2'
-				),
-				fence(
-					`pie title Visits by city\n${[
-						'Oslo',
-						'Bergen',
-						'Turku',
-						'Espoo',
-						'Malmö',
-						'Lund',
-						'Aarhus',
-						'Odense',
-						'Tartu',
-						'Riga',
-						'Kaunas',
-						'Vilnius'
-					]
-						.map((city) => `  "${city}" : 1`)
-						.join('\n')}`
-				),
-				fence('classDiagram\n  A <|-- B')
-			].join('\n')
-		)
+	showMermaid(
+		'flowchart LR\n  A[Order placed] --> B{Paid?}\n  B -- yes --> C[Pick]\n  B -- no --> D[Remind]\n  D --> B\n  subgraph Warehouse\n    C --> E[(Stock)]\n  end',
+		'flowchart TB\n  A[One] -->|first| B[Two]\n  B --> C[Three]',
+		'sequenceDiagram\n  actor Customer\n  participant Shop\n  Customer->>+Shop: Place order\n  loop until paid\n    Shop-->>Customer: Reminder\n  end\n  Note over Shop: Retries three times\n  Shop-->>-Customer: Confirmation',
+		'stateDiagram-v2\n  [*] --> Pending\n  Pending --> Split\n  state Split <<fork>>\n  Split --> Packing\n  Split --> Billing\n  state Packing {\n    [*] --> Pick\n    Pick --> [*]\n  }\n  Packing --> [*]\n  Billing --> [*]',
+		'pie title Orders by channel\n  "Web" : 612\n  "Phone" : 140\n  "Marketplace" : 248',
+		'quadrantChart\n  title Reach and engagement of campaigns\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n  Campaign A: [0.3, 0.6]\n  Campaign B: [0.45, 0.23]\n  Campaign C: [0.57, 0.69] radius: 12',
+		'xychart-beta\n  title Orders per month\n  x-axis Month [Jul, Aug, Sep]\n  y-axis "Orders" 0 --> 1200\n  bar [740, 810, 905]\n  line "Web" [500, 520, 610]\n  line "Phone" [240, 290, 295]',
+		'xychart horizontal\n  x-axis [North, South]\n  bar "Web" [3, 5]\n  bar "Phone" [2, 4]\n  line "Target" [4, 4]',
+		'quadrantChart\n  title Ideas to sort\n  quadrant-1 Build now\n  quadrant-2 Toys\n  quadrant-3 Drop\n  quadrant-4 Chores',
+		'flowchart LR\n  accTitle: Returns route\n  accDescr {\n    A return is checked,\n    then refunded.\n  }\n  R[Return] --> F[Refund]',
+		'pie\n  accTitle: Payment methods\n  accDescr: Cards take most orders.\n  "Card" : 8\n  "Cash" : 2',
+		`pie title Visits by city\n${[
+			'Oslo',
+			'Bergen',
+			'Turku',
+			'Espoo',
+			'Malmö',
+			'Lund',
+			'Aarhus',
+			'Odense',
+			'Tartu',
+			'Riga',
+			'Kaunas',
+			'Vilnius'
+		]
+			.map((city) => `  "${city}" : 1`)
+			.join('\n')}`,
+		'requirementDiagram\n  requirement stock {\n    id: 1\n  }'
 	);
 
 	it('draw: each node’s text in its shape, edges with their labels, none overlapping', async () => {
-		const chart = page.getByRole('img', {
-			name: t('diagrams.flowchart', { count: 5, n: '5' })
-		});
-		await expect.element(chart).toBeVisible();
-		const svg = chart.element() as SVGSVGElement;
+		const svg = await drawnDiagram(diagramName('diagrams.flowchart', 5));
 		const nodes = [...svg.querySelectorAll<SVGGElement>('.node')];
 		expect(nodes.map((n) => n.textContent?.trim())).toEqual([
 			'Order placed',
@@ -128,16 +76,12 @@ describe('Mermaid diagrams', () => {
 						|| b.bottom <= a.top
 				).toBe(true);
 		// The code stays, hidden, for search and copying.
-		const pre = svg.closest('figure')!.querySelector('pre')!;
+		const pre = codeOf(svg);
 		expect(pre.checkVisibility()).toBe(false);
 	});
 
 	it('draw a state diagram: start and end dots, a fork’s bar, a composite state framed', async () => {
-		const chart = page.getByRole('img', {
-			name: t('diagrams.states', { count: 4, n: '4' })
-		});
-		await expect.element(chart).toBeVisible();
-		const svg = chart.element() as SVGSVGElement;
+		const svg = await drawnDiagram(diagramName('diagrams.states', 4));
 		expect(svg.querySelectorAll('.node.start')).toHaveLength(2);
 		expect(svg.querySelectorAll('.node.end')).toHaveLength(2);
 		expect(svg.querySelectorAll('.node.fork')).toHaveLength(1);
@@ -169,7 +113,7 @@ describe('Mermaid diagrams', () => {
 	});
 
 	it('leave a diagram it doesn’t draw as its code, under its caption', async () => {
-		const code = page.getByText(/classDiagram/);
+		const code = page.getByText(/requirementDiagram/);
 		await expect.element(code).toBeVisible();
 		const figure = code.element().closest('figure')!;
 		expect(figure.textContent).toContain(
@@ -179,11 +123,7 @@ describe('Mermaid diagrams', () => {
 	});
 
 	it('draw a sequence diagram: lifelines, messages in order, a note, a block, numbers on request', async () => {
-		const chart = page.getByRole('img', {
-			name: t('diagrams.sequence', { count: 2, n: '2' })
-		});
-		await expect.element(chart).toBeVisible();
-		const svg = chart.element() as SVGSVGElement;
+		const svg = await drawnDiagram(diagramName('diagrams.sequence', 2));
 		const messages = [...svg.querySelectorAll('.message')];
 		expect(messages.map((m) => m.textContent?.trim())).toEqual([
 			'Place order',
@@ -214,11 +154,7 @@ describe('Mermaid diagrams', () => {
 	});
 
 	it('lay out again from the right-click menu: the other way, without labels, with the code', async () => {
-		const chart = page.getByRole('img', {
-			name: t('diagrams.flowchart', { count: 3, n: '3' })
-		});
-		await expect.element(chart).toBeVisible();
-		const svg = chart.element() as SVGSVGElement;
+		const svg = await drawnDiagram(diagramName('diagrams.flowchart', 3));
 		const size = () => [svg.width.baseVal.value, svg.height.baseVal.value];
 		const [w, h] = size();
 		expect(h).toBeGreaterThan(w);
@@ -250,13 +186,12 @@ describe('Mermaid diagrams', () => {
 		await page
 			.getByRole('menuitemcheckbox', { name: t('diagrams.showCode') })
 			.click();
-		const pre = svg.closest('figure')!.querySelector('pre')!;
+		const pre = codeOf(svg);
 		await expect.poll(() => pre.checkVisibility()).toBe(true);
 		await closeMenu();
 
 		// As a file, it keeps the look the page's stylesheet gave it.
-		const file = svgFile(svg);
-		expect(file).toContain('xmlns="http://www.w3.org/2000/svg"');
+		const file = svgFileOf(svg);
 		expect(file).not.toContain('class=');
 		expect(file).toMatch(/<rect[^>]*style="fill:rgb/);
 	});
@@ -271,7 +206,7 @@ describe('Mermaid diagrams', () => {
 		expect(
 			[...figure.querySelectorAll('.value')].map((v) => v.textContent)
 		).toEqual(['612', '140', '248']);
-		await showCodeFrom(figure);
+		await showCodeOf(figure);
 	});
 
 	it('draw a pie with more slices than colors, the smallest folded into “Other”', async () => {
@@ -315,7 +250,7 @@ describe('Mermaid diagrams', () => {
 		expect(figure.textContent).not.toContain('correlation');
 		// No column to plot against: the scatter's choice of one isn't offered.
 		expect(figure.querySelector('select')).toBeNull();
-		await showCodeFrom(figure);
+		await showCodeOf(figure);
 	});
 
 	it('draw a quadrant chart with no points yet as Mermaid does: each quarter’s name in its middle', async () => {
@@ -389,8 +324,8 @@ describe('Mermaid diagrams', () => {
 		).toEqual(['Orders', 'Month']);
 
 		// Its menu: the code added to the image and the CSV.
-		await showCodeFrom(figure, (menu) =>
-			expect(menu.textContent).toMatch(/Image.*CSV/)
+		await showCodeOf(figure, (menu) =>
+			expect(menu.element().textContent).toMatch(/Image.*CSV/)
 		);
 	});
 });
