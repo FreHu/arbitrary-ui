@@ -1352,7 +1352,12 @@ function dropRepeatedHeaders(head: string[], body: string[][]): number[] {
 	return at;
 }
 
-/** Finds where a row's fields sit, quotes included: a delimiter or line break inside quotes is the field's. */
+/**
+ * Finds where a row's fields sit, quotes included: a delimiter or line break inside quotes is the
+ * field's. A quote opens a quoted field only where the field starts, after spaces at most (READING's
+ * quoteAfterSpaces), and `""` inside one is a quote; elsewhere a quote is text, as in `5'3"`. So the
+ * fields are the ones Papa reads.
+ */
 export function fieldRanges(
 	text: string,
 	row: { start: number; end: number },
@@ -1360,14 +1365,23 @@ export function fieldRanges(
 ): { start: number; end: number }[] {
 	const fields = [];
 	let start = row.start;
-	let quoted = false;
-	for (let i = row.start; i < row.end; i++) {
-		if (text[i] === '"') quoted = !quoted;
-		else if (!quoted && text.startsWith(delimiter, i)) {
-			fields.push({ start, end: i });
-			start = i + delimiter.length;
-			i = start - 1;
+	let i = row.start;
+	while (true) {
+		let j = i;
+		while (j < row.end && text[j] === ' ') j++;
+		if (text[j] === '"' && j < row.end) {
+			// Inside quotes up to the quote that isn't doubled; the field runs on to the delimiter.
+			for (j++; j < row.end; j++) {
+				if (text[j] !== '"') continue;
+				if (text[j + 1] === '"') j++;
+				else break;
+			}
+			i = Math.min(j + 1, row.end);
 		}
+		const next = text.indexOf(delimiter, i);
+		if (next < 0 || next >= row.end) break;
+		fields.push({ start, end: next });
+		start = i = next + delimiter.length;
 	}
 	fields.push({ start, end: row.end });
 	return fields;

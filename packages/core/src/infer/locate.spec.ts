@@ -65,6 +65,14 @@ describe('locate', () => {
 		expect(pathAt('a,b\n1,2,3\n', 8, 'csv')).toEqual([0, 'column 3']);
 		expect(at('a,b\n1,2,3\n', [0, 'column 3'], 'csv')).toBe('3');
 	});
+	it('CSV with a quote inside a field (an inch mark) finds the fields the table shows', () => {
+		const csv = 'id,height,city\n1,5\'3",Lleida\n2, "6\'1""",Brno\n';
+		expect(at(csv, [0, 'height'], 'csv')).toBe('5\'3"');
+		expect(at(csv, [0, 'city'], 'csv')).toBe('Lleida');
+		expect(at(csv, [1, 'height'], 'csv')).toBe(' "6\'1"""');
+		expect(at(csv, [1, 'city'], 'csv')).toBe('Brno');
+		expect(pathAt(csv, csv.indexOf('Lleida'), 'csv')).toEqual([0, 'city']);
+	});
 	it('CSV read only up to the cursor or the row finds what reading it all does', () => {
 		const texts = [
 			'﻿id,note,n\r\n1,"two\r\nlines, quoted",3\r\n2,plain,4\r\n\r\n3,"a ""b""",5',
