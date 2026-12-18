@@ -2621,6 +2621,9 @@ value:
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: 'This part changed in the file while you typed. Writing puts your text in place of what it holds now; Esc keeps the file’s.'
+  # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
+  # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
+  markdownDrawingStale: "This doesn't draw yet. The drawing is from the last version that did."
   # Said under that field, opened on a Markdown file's front matter (its fields above the text),
   # when what was typed doesn't read as YAML (or TOML, where the file wrote it so).
   frontMatterEditBroke: "This doesn't read as front matter, so the file would show it as text. Fix it, or press Esc."

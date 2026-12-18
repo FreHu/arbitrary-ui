@@ -1266,6 +1266,7 @@ export interface MessageArgs {
 	'value.markdownCalloutKind': never;
 	'value.markdownCodeLanguage': never;
 	'value.markdownDataDecoded': { lang: 'csv' | 'json' | 'jsonc' | 'tsv' };
+	'value.markdownDrawingStale': never;
 	'value.markdownEditBroke': never;
 	'value.markdownEditChanged': never;
 	'value.markdownEditField': never;
