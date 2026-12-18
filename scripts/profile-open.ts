@@ -13,6 +13,7 @@
 import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { openApp, painted, tableShown } from './lib/app.ts';
+import { parentsOf, stopProfile, type ProfileNode } from './lib/cpu-profile.ts';
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -32,21 +33,7 @@ if (!file || !rows) {
 	process.exit(2);
 }
 
-interface Frame {
-	functionName: string;
-	url: string;
-	lineNumber: number;
-}
-interface Node {
-	id: number;
-	callFrame: Frame;
-	children?: number[];
-}
-interface Profile {
-	nodes: Node[];
-	samples: number[];
-	timeDeltas: number[];
-}
+type Frame = ProfileNode['callFrame'];
 
 const SPECIAL = ['(idle)', '(program)', '(garbage collector)'];
 
@@ -87,15 +74,11 @@ try {
 	await tableShown(page, rows, 600_000);
 	await painted(page);
 	const wall = Date.now() - t;
-	const { profile } = (await cdp.send('Profiler.stop')) as unknown as {
-		profile: Profile;
-	};
+	const profile = await stopProfile(cdp);
 	writeFileSync(`${file}.cpuprofile`, JSON.stringify(profile));
 
 	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-	const parent = new Map<number, number>();
-	for (const n of profile.nodes)
-		for (const c of n.children ?? []) parent.set(c, n.id);
+	const parent = parentsOf(profile);
 	const self = new Map<number, number>();
 	profile.samples.forEach((id, i) =>
 		self.set(id, (self.get(id) ?? 0) + profile.timeDeltas[i] / 1000)

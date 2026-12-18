@@ -36,6 +36,14 @@ export async function stopProfile(cdp: CDPSession): Promise<CpuProfile> {
 	return profile;
 }
 
+/** Maps each node of the call tree to the node that called it. */
+export function parentsOf(profile: CpuProfile): Map<number, number> {
+	const parent = new Map<number, number>();
+	for (const n of profile.nodes)
+		for (const c of n.children ?? []) parent.set(c, n.id);
+	return parent;
+}
+
 /** Sums the time in ms each function spent running itself, callees left out, by `frameLabel`. */
 export function selfTimes(profile: CpuProfile): Map<string, number> {
 	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
@@ -50,9 +58,7 @@ export function selfTimes(profile: CpuProfile): Map<string, number> {
 /** Sums the time in ms each function was on the stack, callees included, by `frameLabel`: once per sample, however deep it recurses. */
 export function totalTimes(profile: CpuProfile): Map<string, number> {
 	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-	const parent = new Map<number, number>();
-	for (const n of profile.nodes)
-		for (const c of n.children ?? []) parent.set(c, n.id);
+	const parent = parentsOf(profile);
 	const total = new Map<string, number>();
 	profile.samples.forEach((id, i) => {
 		const dt = profile.timeDeltas[i] / 1000;
