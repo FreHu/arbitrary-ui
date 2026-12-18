@@ -102,6 +102,78 @@ describe('a CSV with notes after its table', () => {
 	});
 });
 
+// Google Analytics' traffic export: a total under the sources, its key left empty.
+const TRAFFIC = [
+	'Source / Medium,Visits,% New Visits,New Visits,Bounce Rate,Pages / Visit',
+	'google / organic,702,81.77%,574,84.19%,1.25',
+	'(direct) / (none),213,72.30%,154,82.63%,1.32',
+	'news.example.org / referral,96,97.92%,94,1.04%,2.06',
+	'bing / organic,71,54.93%,39,81.69%,1.32',
+	',"1,082",79.83%,861,80.40%,1.31',
+	''
+].join('\n');
+
+describe('a CSV with totals after its table', () => {
+	it('reads a row that adds up the items above as totals, not an item', () => {
+		const doc = parseResponse(TRAFFIC, 'traffic.csv').value as Record<
+			string,
+			Record<string, unknown>[]
+		>;
+		expect(doc.rows).toHaveLength(4);
+		// Visits and New Visits add up; the rates are averages, and needn't.
+		expect(doc.totals).toEqual([
+			expect.objectContaining({ Visits: 1082, 'New Visits': 861 })
+		]);
+	});
+
+	it('finds a total’s cell and the way back', () => {
+		const at = TRAFFIC.indexOf('861');
+		expect(pathAt(TRAFFIC, at, 'csv')).toEqual(['totals', 0, 'New Visits']);
+		const r = locate(TRAFFIC, ['totals', 0, 'New Visits'], 'csv')!;
+		expect(TRAFFIC.slice(r.start, r.end)).toBe('861');
+		expect(pathAt(TRAFFIC, TRAFFIC.indexOf('bing'), 'csv')).toEqual([
+			'rows',
+			3,
+			'Source / Medium'
+		]);
+	});
+
+	it('reads a subtotal and a total that both add up the items', () => {
+		const text =
+			'item,amount,qty\na,10,1\nb,20,2\nc,5,3\nSubtotal,35,\nTotal,35,\n';
+		const doc = parseResponse(text, 'a.csv').value as Record<string, unknown[]>;
+		expect(doc.rows).toHaveLength(3);
+		expect(doc.totals).toHaveLength(2);
+	});
+
+	it('adds up amounts written with their currency’s sign, as a broker writes its total', () => {
+		const text =
+			'"Date","Action","Amount"\n"03/10/2025","Sell","$2000.00"\n'
+			+ '"02/09/2025","Buy","-$4960.00"\n"02/02/2025","Wire","$5000.00"\n'
+			+ '"Transactions Total","","$2040.00",\n';
+		const doc = parseResponse(text, 'a.csv').value as Record<string, unknown[]>;
+		expect(doc.rows).toHaveLength(3);
+		expect(doc.totals).toHaveLength(1);
+	});
+
+	it.each([
+		[
+			'a last row that doesn’t add up',
+			'item,amount,qty\na,10,1\nb,20,2\nc,5,3\nd,7,\n'
+		],
+		[
+			'a last row as full as the items, which happens to add up',
+			'item,amount\na,1\nb,2\nc,3\nd,6\n'
+		],
+		[
+			'two items over it, as an id column of 1 and 2 over a 3',
+			'id,name\n1,Ann\n2,Bob\n3,\n'
+		]
+	])('keeps the last row an item: %s', (_, text) => {
+		expect(Array.isArray(parseResponse(text, 'a.csv').value)).toBe(true);
+	});
+});
+
 describe('a CSV with details before its table', () => {
 	it('reads a plate reader’s details as they come, every line kept, and its plate as the table', () => {
 		const doc = parseResponse(PLATE, 'plate.csv').value as Record<

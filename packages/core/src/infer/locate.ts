@@ -284,8 +284,14 @@ function delimitedPlace(
 		const found = sectionRow(sections, path);
 		return found && fieldPlace(found.row, found.names, found.rest);
 	}
-	const { details, table, notes, notesKey } = delimitedRows(text, 1, header);
+	const { details, table, notes, notesKey, totals, totalsKey, ...first } =
+		delimitedRows(text, 1, header);
 	if (table !== undefined) {
+		// A totals row: its line, or its field.
+		if (totals && path[0] === totalsKey) {
+			const row = totals[Number(path[1])];
+			return row && fieldPlace(row, first.names, path.slice(2));
+		}
 		// A note after the table: its line; the notes whole, from the first to the last.
 		if (notes?.length && path[0] === notesKey) {
 			const note = path.length > 1 ? notes[Number(path[1])] : undefined;
@@ -343,11 +349,16 @@ function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
 		return name === undefined ? path : [...path, name];
 	}
 	const layout = delimitedLayout(text, { offset }, header);
-	const { rows, details, table, notes, notesKey } = layout;
+	const { rows, details, table, notes, notesKey, totals, totalsKey } = layout;
 	const detail = details?.find((d) => offset >= d.start && offset <= d.end);
 	if (detail) return [detail.name];
 	const note = notes?.findIndex((n) => offset >= n.start && offset <= n.end);
 	if (note !== undefined && note >= 0 && notesKey) return [notesKey, note];
+	const total = totals?.findIndex((r) => offset >= r.start && offset <= r.end);
+	if (total !== undefined && total >= 0 && totalsKey) {
+		const name = fieldNameAt(layout.names, totals![total], offset);
+		return name === undefined ? [totalsKey, total] : [totalsKey, total, name];
+	}
 	const row = rows.findIndex((r) => offset <= r.end);
 	if (row < 0 || (table !== undefined && offset < rows[0].start)) return [];
 	const path = [...(table === undefined ? [] : [table]), row];

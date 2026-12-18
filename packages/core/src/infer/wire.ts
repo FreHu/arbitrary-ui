@@ -386,9 +386,9 @@ function json(text: string): Parsed {
 
 /**
  * Reads CSV or TSV text: its rows, with the options its header and decimals state and what is out of
- * place. Details written before the table (a bank statement's account and balances), or notes after
- * it (a broker's disclaimers), make it a record: the details by name, the rows under one field and
- * the notes under another. A header with no rows names its columns, so the empty table shows its
+ * place. Details written before the table (a bank statement's account and balances), or totals or
+ * notes after it (a broker's disclaimers), make it a record: the details by name, the rows, the
+ * totals and the notes each under a field. A header with no rows names its columns, so the empty table shows its
  * headings. A statement keyed by section reads as its tables, each under its title (readSections).
  */
 function readDelimited(text: string, options: ReadOptions): Parsed {
@@ -399,9 +399,13 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 			sections.options
 		);
 	const read = parseDelimited(text, options);
-	const { details, table, notes, notesKey } = read;
+	const { details, table, notes, notesKey, totals, totalsKey } = read;
 	const rows = table ? [table] : [];
-	const stated = tableOptions(rows, read, readsAsProse);
+	const stated = {
+		...tableOptions(rows, read, readsAsProse),
+		// The totals' columns show as the rows' do.
+		...(totals && totalsKey && tableOptions([totalsKey], read, readsAsProse))
+	};
 	// The header's order, where records alone wouldn't keep it: no rows, or a heading such as `2025`.
 	if ((!read.rows.length && read.names.length) || reordersAsKeys(read.names))
 		stated[pathPattern(rows)] = {
@@ -414,6 +418,7 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 				? {
 						...details,
 						[table]: read.rows,
+						...(totals && totalsKey && { [totalsKey]: totals }),
 						...(notes && notesKey && { [notesKey]: notes })
 					}
 				: read.rows,
