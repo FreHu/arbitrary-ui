@@ -17,6 +17,8 @@ A diagram stays as its code, under the caption "Mermaid diagram", when:
 
 A drawing that's wrong would be worse than the code.
 
+Mermaid code is colored wherever it shows: under a drawing, in place of one, and in a block named `mmd`. Each kind's first word, the words statements start with, labels, arrows and comments each take their own color.
+
 ## Mermaid flowcharts
 
 A ` ```mermaid ` block that starts with `flowchart` or `graph` is drawn.

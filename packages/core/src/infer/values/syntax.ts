@@ -68,6 +68,7 @@ const ALIASES: Record<string, TwinkleLanguage> = {
 	properties: 'ini',
 	editorconfig: 'ini',
 	markdown: 'md',
+	mmd: 'mermaid',
 	golang: 'go',
 	rust: 'rs',
 	h: 'c',

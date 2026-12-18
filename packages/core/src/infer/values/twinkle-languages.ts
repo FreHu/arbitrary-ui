@@ -18,6 +18,7 @@ export const TWINKLE_LANGUAGES = [
 	'json',
 	'jsonc',
 	'md',
+	'mermaid',
 	'plain',
 	'powershell',
 	'py',

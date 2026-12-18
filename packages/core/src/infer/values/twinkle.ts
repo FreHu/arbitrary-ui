@@ -42,6 +42,7 @@ import { tokenize as tsx } from '@twinkleplop/tsx';
 import { tokenize as typescript } from '@twinkleplop/typescript';
 import { tokenize as yaml } from '@twinkleplop/yaml';
 import type { SyntaxKind, SyntaxToken } from './syntax';
+import { mermaidGrammar } from './twinkle-mermaid';
 import type { TwinkleLanguage } from './twinkle-languages';
 
 /** Reads code into twinkleplop's tokens: [type, start, end] triplets, and the type names they index. */
@@ -50,7 +51,7 @@ type Factory = (options?: LanguageOptions) => Tokenizer;
 
 /** Lists twinkleplop's languages by the names syntax.ts gives them; CSV's grammar is ours. */
 const FACTORIES: Record<
-	Exclude<TwinkleLanguage, 'csv' | 'tsv' | 'plain'>,
+	Exclude<TwinkleLanguage, 'csv' | 'tsv' | 'mermaid' | 'plain'>,
 	Factory
 > = {
 	bash,
@@ -194,6 +195,16 @@ function plainTokenizer(): Tokenizer {
 	return made_;
 }
 
+/** Makes, once, the tokenizer for Mermaid, whose grammar is ours (twinkle-mermaid.ts). */
+function mermaidTokenizer(): Tokenizer {
+	let made_ = made.get('mermaid');
+	if (!made_) {
+		made_ = create_language(compile(mermaidGrammar()), [])();
+		made.set('mermaid', made_);
+	}
+	return made_;
+}
+
 /** Makes a CSV tokenizer for `delimiter`, once per delimiter. */
 function csvTokenizer(delimiter: string): Tokenizer {
 	const key = `csv:${delimiter}`;
@@ -214,6 +225,7 @@ function tokenizerOf(
 	if (lang === 'csv' || lang === 'tsv')
 		return csvTokenizer(lang === 'tsv' ? '\t' : delimiter || ',');
 	if (lang === 'plain') return plainTokenizer();
+	if (lang === 'mermaid') return mermaidTokenizer();
 	if (!Object.hasOwn(FACTORIES, lang)) return undefined;
 	const key = notation ? `${lang}:notation` : lang;
 	let tokenize = made.get(key);
