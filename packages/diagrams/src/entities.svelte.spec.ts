@@ -39,12 +39,17 @@ describe('Mermaid entity relationship diagrams', () => {
 		expect(
 			entities.map((e) => e.querySelector('.title')?.textContent?.trim())
 		).toEqual(['CUSTOMER', 'ORDER', 'LINE', 'Product']);
-		/** Reads an entity's cells by row, each as written. */
+		/**
+		 * Reads an entity's cells by row, each as written. Groups by the row's place the drawing sets, not
+		 * the text's box: a cell with descenders (`string`) centers a pixel off from one without on Linux fonts.
+		 */
 		const rows = (e: Element) => {
-			const out = new Map<number, string[]>();
+			const out = new Map<string, string[]>();
 			for (const cell of e.querySelectorAll('text.cell')) {
-				const r = cell.getBoundingClientRect();
-				const y = Math.round(r.top + r.height / 2);
+				const y =
+					/,\s*([-\d.e]+)\)/.exec(
+						cell.closest('g')?.getAttribute('transform') ?? ''
+					)?.[1] ?? '';
 				out.set(y, [...(out.get(y) ?? []), cell.textContent.trim()]);
 			}
 			return [...out.values()];
