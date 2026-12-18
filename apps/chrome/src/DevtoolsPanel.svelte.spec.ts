@@ -12,6 +12,7 @@ import { page, userEvent } from 'vitest/browser';
 import { flushSync, mount, unmount } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import DevtoolsPanel from './DevtoolsPanel.svelte';
 import './panel.css';
 
@@ -136,7 +137,7 @@ describe('the DevTools panel', () => {
 		);
 		await page
 			.getByRole('combobox', { name: t('app.theme') })
-			.selectOptions('Color-blind safe');
+			.selectOptions(builtInTheme('color-blind-safe')!.id);
 		// The theme's CSS reaches the page re-serialized (cssForPage), so its comments are gone:
 		// look for a color only Color-blind safe uses.
 		const themed = () =>
