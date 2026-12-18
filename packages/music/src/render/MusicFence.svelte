@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { FenceProps } from '@arbitrary-ui/viewer/plugins';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
+	import WebMediaAlways from '@arbitrary-ui/viewer/render/WebMediaAlways.svelte';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { songFile, webSong, webSongTitle } from '../infer/sounds';
@@ -164,15 +165,7 @@
 					count: web.length
 				})}
 			</p>
-			{#if s.webMedia}
-				<button
-					class="secondary-button"
-					title={appT('webMedia.alwaysNote')}
-					onclick={() => s.webMedia?.turnOn()}
-				>
-					{appT('webMedia.always')}
-				</button>
-			{/if}
+			<WebMediaAlways />
 		</div>
 	{/if}
 	{#if sound && song}

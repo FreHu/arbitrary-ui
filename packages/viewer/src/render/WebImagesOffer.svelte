@@ -2,6 +2,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter, settings } from './context';
 	import type { WebImages } from './web-images.svelte';
+	import WebMediaAlways from './WebMediaAlways.svelte';
 
 	/**
 	 * Appears over markdown whose images from the web don't show (WebMedia off): how many, what loading
@@ -28,15 +29,7 @@
 			>
 				{t('webMedia.imagesShow', { count })}
 			</button>
-			{#if s.webMedia}
-				<button
-					class="secondary-button"
-					title={t('webMedia.alwaysNote')}
-					onclick={() => s.webMedia?.turnOn()}
-				>
-					{t('webMedia.always')}
-				</button>
-			{/if}
+			<WebMediaAlways />
 		</div>
 	</div>
 {/if}
