@@ -227,6 +227,20 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		]);
 	});
 
+	it('a quoted last field followed by spaces or a stray carriage return at the end of the file reads whole', () => {
+		for (const text of [
+			'id,name\n1,"Cara"   ',
+			'id,name\n1,"Cara"\r',
+			'id,name\r\n1,"Cara"\r\n2,"Dan"\r'
+		]) {
+			const read = parseDelimited(text);
+			expect(read.rows.at(-1)?.name, JSON.stringify(text)).toMatch(
+				/^(Cara|Dan)$/
+			);
+			expect(read, JSON.stringify(text)).not.toHaveProperty('problems');
+		}
+	});
+
 	it('a quote out of place within one line: that field as written, the row named', () => {
 		const text =
 			'item,size,price\nTV,55",499\nTV,"Ultra" 65",899\n"Poster, big",24" x 36",15\n';

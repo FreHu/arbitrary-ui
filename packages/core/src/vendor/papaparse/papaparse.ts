@@ -486,6 +486,16 @@ class CoreParser {
 						break;
 					}
 
+					// Closing quote followed by spaces up to the end of the text, a stray `\r` at the end among them
+					// (from upstream PR mholt/PapaParse#1178)
+					if (extraSpaces(inputLen)) {
+						const value = input
+							.substring(cursor, quoteSearch)
+							.replace(DOUBLED_QUOTE, QUOTE);
+						quoted();
+						return finish(value);
+					}
+
 					// Checks for valid closing quotes are complete (escaped quotes or quote followed by
 					// EOF/delimiter/newline) -- assume these quotes are part of an invalid text string
 					if (spacedFrom !== -1) {
