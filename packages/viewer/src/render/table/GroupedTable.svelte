@@ -13,7 +13,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { setOwn } from '@arbitrary-ui/core/infer/record';
-	import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
+	import {
+		bucketDateRange,
+		type DateBucket
+	} from '@arbitrary-ui/core/infer/shapes/buckets';
+	import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 	import type {
 		ChartKind,
 		FieldOptions,
@@ -24,7 +28,8 @@
 	import {
 		GROUP_ROWS,
 		groupAggKey,
-		type Aggregate
+		type Aggregate,
+		type ValueText
 	} from '@arbitrary-ui/core/infer/table';
 	import { calendarUnit, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter, settings } from '../context';
@@ -78,6 +83,7 @@
 		measure = $bindable(),
 		onungroup,
 		ongroup,
+		onfiltergroup,
 		children
 	}: {
 		group: ColumnKey;
@@ -108,6 +114,8 @@
 		onungroup: () => void;
 		/** Groups by another column instead. */
 		ongroup: (c: ColumnKey) => void;
+		/** Filters the source table to the clicked chart item's rows and returns to it. */
+		onfiltergroup?: (filters: [ColumnKey, ColumnFilter][]) => void;
 		/** Adds more of the toolbar's row: maximizing, the filters. */
 		children: Snippet;
 	} = $props();
@@ -236,6 +244,46 @@
 				.map((m) => [m.key, { scale: 'bar' as const, ...overrides[m.key] }])
 		)
 	});
+
+	function groupFilterFor(
+		key: string | undefined,
+		foldedKeys?: string[]
+	): ColumnFilter | undefined {
+		if (foldedKeys?.length) {
+			if (bucket) return undefined;
+			return { kind: 'values', keep: new Set(foldedKeys as ValueText[]) };
+		}
+		if (key === undefined) return undefined;
+		if (key === '') return { kind: 'empty' };
+		if (bucket) {
+			const r = bucketDateRange(key, bucket);
+			return r ? { kind: 'dates', from: r.from, to: r.to } : undefined;
+		}
+		return { kind: 'values', keep: new Set([key as ValueText]) };
+	}
+
+	function pickChartGroup(
+		key: string | undefined,
+		foldedKeys?: string[],
+		seriesIndex = -1
+	) {
+		if (!onfiltergroup) return;
+		const gf = groupFilterFor(key, foldedKeys);
+		if (!gf) return;
+		const next: [ColumnKey, ColumnFilter][] = [[group, gf]];
+		if (activeSplit && bars && seriesIndex >= 0) {
+			const s = bars.stack.series[seriesIndex];
+			if (s && !s.folded) {
+				next.push([
+					activeSplit,
+					s.key === ''
+						? { kind: 'empty' }
+						: { kind: 'values', keep: new Set([s.key as ValueText]) }
+				]);
+			}
+		}
+		onfiltergroup(next);
+	}
 </script>
 
 <!-- Under the groups' search and paging: what they are grouped by, and their chart. -->
@@ -266,6 +314,9 @@
 			stack={bars.stack}
 			title={bars.title}
 			format={bars.format}
+			onpick={onfiltergroup
+				? (i) => pickChartGroup(bars.stack.bars[i]?.key)
+				: undefined}
 		/>
 	{:else if bars}
 		<BarChart
@@ -273,6 +324,10 @@
 			title={bars.title}
 			format={bars.format}
 			vertical={bars.vertical}
+			onpick={onfiltergroup
+				? ({ bar, series }) =>
+						pickChartGroup(bars.stack.bars[bar]?.key, undefined, series)
+				: undefined}
 		/>
 	{/if}
 	{#if boxPlotChart}
@@ -280,6 +335,9 @@
 			groups={boxPlotChart.groups}
 			title={boxPlotChart.title}
 			format={boxPlotChart.format}
+			onpick={onfiltergroup
+				? (i) => pickChartGroup(boxPlotChart.groups[i]?.key)
+				: undefined}
 		/>
 	{/if}
 	{#if drawn === 'pie'}
@@ -287,11 +345,15 @@
 			slices={pie.slices}
 			title={pie.title}
 			ontreemap={() => (chart = 'treemap')}
+			onpick={onfiltergroup
+				? (s) => pickChartGroup(s.key, s.foldedKeys)
+				: undefined}
 		/>
 	{:else if drawn === 'treemap'}
 		<TreemapChart
 			cells={shares.slices}
 			title={shares.title}
+			onpick={onfiltergroup ? (c) => pickChartGroup(c.key) : undefined}
 		/>
 	{/if}
 {/snippet}

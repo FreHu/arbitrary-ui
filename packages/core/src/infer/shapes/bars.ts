@@ -21,6 +21,8 @@ export interface Series {
 
 export interface Bar {
 	label: string;
+	/** Holds the source group key when built from grouped rows, for filtering back to those rows. */
+	key?: string;
 	/** Holds one per series, in series order. */
 	values: number[];
 	total: number;
@@ -37,6 +39,7 @@ export interface Stack {
 
 export interface Group {
 	label: string;
+	key?: string;
 	members: Record<string, unknown>[];
 }
 
@@ -105,6 +108,7 @@ export function stackBars(
 		}
 		return {
 			label: g.label,
+			...(g.key !== undefined ? { key: g.key } : {}),
 			values,
 			total: Number(exactSum(values))
 		};

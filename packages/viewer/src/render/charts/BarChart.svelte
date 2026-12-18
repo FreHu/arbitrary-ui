@@ -48,7 +48,8 @@
 		valueTitle = '',
 		range,
 		menu,
-		described
+		described,
+		onpick
 	}: {
 		/** Holds the bars: one series draws plain bars; more stack, in series order, a part below zero under the zero line, or stand side by side when `grouped`. Negatives are drawn either way. */
 		stack: Stack;
@@ -69,6 +70,8 @@
 		menu?: () => MenuItem[];
 		/** Names and describes it for screen readers in the author's words (a diagram's `accTitle`, `accDescr`). */
 		described?: { title?: string; description?: string };
+		/** Filters the table to the rows behind the clicked bar or segment. */
+		onpick?: (hit: { bar: number; series: number }) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -348,12 +351,15 @@
 							<rect
 								class="seg"
 								class:dim={dim(box.group, p.j)}
+								class:clickable={!byGroup && !!onpick}
 								x={p.x}
 								y={p.y}
 								width={Math.max(0, p.w)}
 								height={Math.max(0, p.h)}
 								fill={fill(p.j)}
 								role="presentation"
+								onclick={() =>
+									!byGroup && onpick?.({ bar: box.group, series: p.j })}
 								{...byGroup ? {} : tip.on({ bar: box.group, series: p.j })}
 							/>
 						{/each}
@@ -411,12 +417,14 @@
 					{#each bars, i (i)}
 						<rect
 							class="hit"
+							class:clickable={!!onpick}
 							x={vertical ? plotX + i * slot - PART_GAP / 2 : rows.trackX}
 							y={vertical ? TOP : bandY(i) - ROW_GAP / 2}
 							width={vertical ? slot : rows.trackW}
 							height={vertical ? PLOT : band + ROW_GAP}
 							fill="transparent"
 							role="presentation"
+							onclick={() => onpick?.({ bar: i, series: -1 })}
 							{...tip.on({ bar: i, series: -1 })}
 						/>
 					{/each}
@@ -530,6 +538,9 @@
 		}
 		.seg.dim {
 			opacity: 0.35;
+		}
+		.clickable {
+			cursor: pointer;
 		}
 		.lines {
 			pointer-events: none;

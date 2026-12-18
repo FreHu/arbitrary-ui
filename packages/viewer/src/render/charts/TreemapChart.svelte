@@ -35,13 +35,16 @@
 		cells: given,
 		title,
 		menu: extra,
-		onclose
+		onclose,
+		onpick
 	}: {
 		cells: TreemapNode[];
 		title: string;
 		menu?: () => MenuItem[];
 		/** Closes it, where the table opened it: a close button in its header. */
 		onclose?: () => void;
+		/** Filters the table to the rows behind the clicked leaf cell. */
+		onpick?: (cell: TreemapNode) => void;
 	} = $props();
 
 	let figure = $state<HTMLElement>();
@@ -141,9 +144,10 @@
 	const PAD = 6;
 
 	const pct = (v: number) => share(v, total);
-	/** Opens a group on show: its cells take the whole plot. */
+	/** Opens a group on show: its cells take the whole plot; a leaf filters when `onpick` is set. */
 	const open = (cell: TreemapNode) => {
 		if (cell.children?.length) path = [...path, cell.label];
+		else onpick?.(cell);
 	};
 
 	/** Turns the cells on show into CSV: each one's name, amount and share of the whole. */
@@ -239,6 +243,7 @@
 					class="cell"
 					class:inner={b.inner}
 					class:group
+					class:clickable={!group && !!onpick}
 					class:dim={tip.active !== undefined && tip.active.slot !== b.slot}
 					role={group ? 'button' : 'presentation'}
 					tabindex={group ? 0 : undefined}
@@ -399,6 +404,9 @@
 		}
 		.amount {
 			font-variant-numeric: tabular-nums;
+		}
+		.clickable {
+			cursor: pointer;
 		}
 	}
 </style>

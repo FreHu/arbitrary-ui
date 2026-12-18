@@ -19,7 +19,8 @@
 		stack,
 		title,
 		format,
-		menu
+		menu,
+		onpick
 	}: {
 		/** Holds periods in time order; a line per series, not stacked. */
 		stack: Stack;
@@ -27,6 +28,8 @@
 		format: (n: number) => string;
 		/** Adds the caller's own lines above the right-click menu's image and CSV. */
 		menu?: () => MenuItem[];
+		/** Filters the table to the rows in the clicked period. */
+		onpick?: (period: number) => void;
 	} = $props();
 
 	const points = $derived(stack.bars);
@@ -49,7 +52,7 @@
 	/** Tracks the period under the pointer, and where the pointer is in the plot. */
 	const tip = new PointerTip<number>();
 	const holds = otherHolds();
-	const periodAt = (e: PointerEvent) => {
+	const periodAt = (e: { clientX: number }) => {
 		const r = tip.box!.getBoundingClientRect();
 		return nearestAt(e.clientX - r.left, r.width, points.length);
 	};
@@ -108,7 +111,9 @@
 		<div
 			bind:this={tip.box}
 			class="plot"
+			class:clickable={!!onpick}
 			role="presentation"
+			onclick={(e) => points.length && onpick?.(periodAt(e))}
 			onpointermove={(e) => points.length && on(e).onpointermove(e)}
 			onpointerdown={(e) => points.length && on(e).onpointerdown(e)}
 			onpointerleave={(e) => points.length && on(e).onpointerleave(e)}
@@ -262,6 +267,9 @@
 			&.centered {
 				translate: -50%;
 			}
+		}
+		.clickable {
+			cursor: pointer;
 		}
 	}
 </style>

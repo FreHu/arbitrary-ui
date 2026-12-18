@@ -18,6 +18,7 @@
 		title,
 		menu: extra,
 		ontreemap,
+		onpick,
 		described
 	}: {
 		slices: Slice[];
@@ -28,6 +29,8 @@
 		 * more than `OTHER_WARN`. Without it the pie is always drawn.
 		 */
 		ontreemap?: () => void;
+		/** Filters the table to the rows behind the clicked slice. */
+		onpick?: (slice: Slice) => void;
 		/** Names and describes it for screen readers in the author's words (a diagram's `accTitle`, `accDescr`). */
 		described?: { title?: string; description?: string };
 	} = $props();
@@ -120,26 +123,25 @@
 			>
 				{#if described?.description}<desc>{described.description}</desc>{/if}
 				{#each slices as s, i (s.label)}
+					{const common = $derived({
+						fill: fill(i),
+						class: `slice${tip.active !== undefined && tip.active !== i ? ' dim' : ''}${onpick ? ' clickable' : ''}`,
+						role: 'presentation' as const,
+						onclick: () => onpick?.(s),
+						...tip.on(i)
+					})}
 					{#if arcs[i].full}
 						<circle
 							cx={C}
 							cy={C}
 							r={R}
-							fill={fill(i)}
-							class="slice"
-							class:dim={tip.active !== undefined && tip.active !== i}
-							role="presentation"
-							{...tip.on(i)}
+							{...common}
 						/>
 					{:else}
 						<!-- The surface-colored stroke is the 2px gap that separates neighbouring slices. -->
 						<path
 							d={arcs[i].d}
-							fill={fill(i)}
-							class="slice"
-							class:dim={tip.active !== undefined && tip.active !== i}
-							role="presentation"
-							{...tip.on(i)}
+							{...common}
 						/>
 					{/if}
 				{/each}
@@ -170,7 +172,9 @@
 					<li
 						class="entry"
 						class:on={tip.active === i}
+						class:clickable={!!onpick}
 						title={holds(s)}
+						onclick={() => onpick?.(s)}
 						{...tip.on(i, false)}
 					>
 						<span
@@ -274,6 +278,9 @@
 			width: 3rem;
 			text-align: right;
 			color: var(--color-muted);
+		}
+		.clickable {
+			cursor: pointer;
 		}
 	}
 </style>

@@ -271,8 +271,8 @@ Rules leave out differences that don't count ([comparison-rules.md](comparison-r
 
 ## Charts
 
-- A grouped table charts its groups.
-- A number column charts its spread, or its relation to another column.
+- A grouped table charts its groups. Clicking a bar, slice, box, treemap cell or period filters the table to those rows and returns to it.
+- A number column charts its spread, or its relation to another column. Clicking a histogram bar filters the table to that bin; clicking it again clears the filter.
 - Color scales shade a column.
 - Past eight groups, a pie or split chart folds the smallest into “Other”. Point at it to see which groups it holds.
 - **A split bar chart stacks amounts below zero under the zero line**, such as refunds under sales. The total beside a bar is what it nets to. The biggest series sits nearest the zero line, counted by how far from zero its amounts are.

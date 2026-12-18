@@ -1263,6 +1263,11 @@
 			bind:measure={() => pieMeasure, setMeasure}
 			onungroup={() => groupOn(undefined)}
 			ongroup={groupOn}
+			onfiltergroup={(picked) => {
+				for (const [c, f] of picked) filters.set(c, f);
+				rv.page = 0;
+				groupOn(undefined);
+			}}
 		>
 			<MaximizeButton
 				{maximized}
@@ -1303,6 +1308,13 @@
 		<TableCharts
 			{charts}
 			{labelOf}
+			onpickhist={(c, bin) => {
+				filters.set(
+					c,
+					distributionFilter(filters.active.get(c), { kind: 'bin', ...bin })
+				);
+				rv.page = 0;
+			}}
 		/>
 		{#if treemap && treeMeasure}
 			<TreemapChart

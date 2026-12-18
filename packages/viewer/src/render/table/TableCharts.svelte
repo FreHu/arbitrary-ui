@@ -13,14 +13,18 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
+	import type { BarSpan } from './distribution-filter';
 	import type { TableChartState } from './table-charts.svelte';
 
 	let {
 		charts,
-		labelOf
+		labelOf,
+		onpickhist
 	}: {
 		charts: TableChartState;
 		labelOf: (c: ColumnKey) => Label;
+		/** Filters the table to the rows in a clicked histogram bin. */
+		onpickhist?: (column: ColumnKey, bin: BarSpan) => void;
 	} = $props();
 
 	const hist = $derived(charts.hist);
@@ -34,6 +38,15 @@
 		title={h.title}
 		format={h.format}
 		onclose={() => (charts.histColumn = undefined)}
+		onpick={onpickhist && charts.histColumn
+			? (i) =>
+					onpickhist(charts.histColumn!, {
+						from: h.data.edges[i],
+						to: h.data.edges[i + 1],
+						dates: false,
+						discrete: h.data.discrete
+					})
+			: undefined}
 	/>
 {/each}
 {#if scatter && charts.scatterOf}

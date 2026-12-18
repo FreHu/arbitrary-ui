@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	bucketDateRange,
 	bucketKey,
 	bucketLabel,
 	calendar,
@@ -115,5 +116,19 @@ describe('labels in a locale with another default calendar', () => {
 		expect(bucketLabel('2024-03', 'month', 'th-TH')).toContain('2024');
 		expect(bucketLabel('2024-03-01', 'day', 'th-TH')).toContain('2024');
 		expect(bucketLabel('2024-03', 'month', 'fa-IR')).toMatch(/2024|۲۰۲۴/);
+	});
+});
+
+describe('bucketDateRange', () => {
+	it.each([
+		['2026-03-15', 'day', { from: '2026-03-15', to: '2026-03-15' }],
+		['2026-W01', 'week', { from: '2025-12-29', to: '2026-01-04' }],
+		['2026-W53', 'week', { from: '2026-12-28', to: '2027-01-03' }],
+		['2024-02', 'month', { from: '2024-02-01', to: '2024-02-29' }],
+		['2026-Q2', 'quarter', { from: '2026-04-01', to: '2026-06-30' }],
+		['2026', 'year', { from: '2026-01-01', to: '2026-12-31' }],
+		['', 'month', undefined]
+	] as const)('%s (%s) → %o', (key, bucket, expected) => {
+		expect(bucketDateRange(key, bucket)).toEqual(expected);
 	});
 });

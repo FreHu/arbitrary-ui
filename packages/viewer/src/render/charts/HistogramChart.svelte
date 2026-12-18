@@ -13,13 +13,16 @@
 		data,
 		title,
 		format,
-		onclose
+		onclose,
+		onpick
 	}: {
 		data: Histogram;
 		title: string;
 		/** Formats a bin edge like the column's values. */
 		format: (n: number) => string;
 		onclose?: () => void;
+		/** Filters the table to the rows in the clicked bin. */
+		onpick?: (bin: number) => void;
 	} = $props();
 
 	const count = countFormatter();
@@ -188,7 +191,9 @@
 						width={bw}
 						height={plotH}
 						fill="transparent"
+						class:clickable={!!onpick}
 						role="presentation"
+						onclick={() => onpick?.(i)}
 						{...tip.on(i, false)}
 					/>
 				{/each}
@@ -250,6 +255,9 @@
 		}
 		.bar.dim {
 			opacity: 0.4;
+		}
+		.clickable {
+			cursor: pointer;
 		}
 		.grid {
 			stroke: var(--hist-grid);

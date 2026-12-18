@@ -3,7 +3,11 @@ import {
 	stackBars,
 	type Stack
 } from '@arbitrary-ui/core/infer/shapes/bars';
-import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
+import {
+	bucketKey,
+	type DateBucket
+} from '@arbitrary-ui/core/infer/shapes/buckets';
+import { toDate } from '@arbitrary-ui/core/infer/values/dates';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { sumOfAmounts } from '@arbitrary-ui/core/infer/exact-sum';
 import {
@@ -261,6 +265,17 @@ export function groupLabel(i: GroupChartInputs, r: Row): string {
 		: formatValue(i.group, raw, r.cells, i.format, i.optionsOf(i.group)).text;
 }
 
+/** Gives the raw value key (or date bucket key) for filtering back to a group's rows. */
+function groupFilterKey(i: GroupChartInputs, r: Row): string {
+	if (isEmpty(r.cells[i.group])) return '';
+	if (i.bucket) {
+		const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
+		const d = toDate(members[0]?.[i.group]);
+		return d ? bucketKey(d, i.bucket, i.format.timeZone) : '';
+	}
+	return String(r.key);
+}
+
 /** Draws each group's spread of one number column: periods in time order, categories by median. */
 export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 	const c = column.column;
@@ -268,7 +283,9 @@ export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 		const s = spread(
 			membersOf(i, r, column).flatMap((m) => amountIn(m[c]) ?? [])
 		);
-		return s ? [{ label: groupLabel(i, r), spread: s }] : [];
+		return s
+			? [{ label: groupLabel(i, r), key: groupFilterKey(i, r), spread: s }]
+			: [];
 	});
 	if (!i.bucket) groups.sort((a, b) => b.spread.median - a.spread.median);
 	return {
@@ -292,6 +309,7 @@ export function sharesOf(
 			const n = measureOf(i, r, m);
 			return {
 				label: groupLabel(i, r),
+				key: groupFilterKey(i, r),
 				value: n,
 				display: measureText(i, m, n, r.cells)
 			};
@@ -337,6 +355,7 @@ export function barsOf(
 		? stackBars(
 				i.groups.map((r) => ({
 					label: groupLabel(i, r),
+					key: groupFilterKey(i, r),
 					members: membersOf(i, r, m)
 				})),
 				sp,
@@ -348,7 +367,12 @@ export function barsOf(
 				bars: i.groups.map((r) => {
 					const n = measureOf(i, r, m);
 					const v = Number.isFinite(n) ? n : 0;
-					return { label: groupLabel(i, r), values: [v], total: v };
+					return {
+						label: groupLabel(i, r),
+						key: groupFilterKey(i, r),
+						values: [v],
+						total: v
+					};
 				}),
 				other: false,
 				notAmounts: false

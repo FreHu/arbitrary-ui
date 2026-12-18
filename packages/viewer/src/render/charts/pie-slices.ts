@@ -3,6 +3,8 @@ import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 
 export interface Slice {
 	label: string;
+	/** Holds the source group key when built from grouped rows, for filtering back to those rows. */
+	key?: string;
 	value: number;
 	/** Holds the value formatted for the legend and tooltip. */
 	display: string;
@@ -10,6 +12,8 @@ export interface Slice {
 	other?: boolean;
 	/** Names the slices folded into "Other", the biggest first. */
 	folded?: string[];
+	/** Holds the source group keys folded into "Other", when known. */
+	foldedKeys?: string[];
 }
 
 /** Above this share, "Other" swallows the answer and a pie that can offer a treemap says so. */
@@ -37,7 +41,10 @@ export function foldSlices(
 			value,
 			display: format(value),
 			other: true,
-			folded: rest.map((s) => s.label)
+			folded: rest.map((s) => s.label),
+			...(rest.every((s) => s.key !== undefined) && {
+				foldedKeys: rest.map((s) => s.key!)
+			})
 		}
 	];
 }

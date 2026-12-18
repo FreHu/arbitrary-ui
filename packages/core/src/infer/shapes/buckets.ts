@@ -136,3 +136,45 @@ export function bucketLabel(
 			return y;
 	}
 }
+
+const isoDay = (d: Date) =>
+	`${d.getUTCFullYear()}-${twoDigits(d.getUTCMonth() + 1)}-${twoDigits(d.getUTCDate())}`;
+
+/** Returns the inclusive `yyyy-mm-dd` range for a key from `bucketKey`, or `undefined` when empty. */
+export function bucketDateRange(
+	key: string,
+	bucket: DateBucket
+): { from: string; to: string } | undefined {
+	if (!key) return undefined;
+	const [yText, rest] = key.split('-');
+	const y = Number(yText);
+	switch (bucket) {
+		case 'day':
+			return { from: key, to: key };
+		case 'week': {
+			const w = Number(rest.slice(1));
+			const jan4 = new Date(Date.UTC(y, 0, 4));
+			const weekday = jan4.getUTCDay() || 7;
+			const start = new Date(Date.UTC(y, 0, 4 - (weekday - 1) + (w - 1) * 7));
+			const end = new Date(start.getTime() + 6 * DAY_MS);
+			return { from: isoDay(start), to: isoDay(end) };
+		}
+		case 'month': {
+			const m = Number(rest);
+			const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+			return { from: `${key}-01`, to: `${key}-${twoDigits(last)}` };
+		}
+		case 'quarter': {
+			const q = Number(rest.slice(1));
+			const m0 = (q - 1) * 3 + 1;
+			const m1 = q * 3;
+			const last = new Date(Date.UTC(y, m1, 0)).getUTCDate();
+			return {
+				from: `${yText}-${twoDigits(m0)}-01`,
+				to: `${yText}-${twoDigits(m1)}-${twoDigits(last)}`
+			};
+		}
+		case 'year':
+			return { from: `${yText}-01-01`, to: `${yText}-12-31` };
+	}
+}

@@ -15,11 +15,14 @@
 	let {
 		groups,
 		title,
-		format
+		format,
+		onpick
 	}: {
-		groups: { label: string; spread: Spread }[];
+		groups: { label: string; key?: string; spread: Spread }[];
 		title: string;
 		format: (n: number) => string;
+		/** Filters the table to the rows behind the clicked group. */
+		onpick?: (group: number) => void;
 	} = $props();
 
 	const count = countFormatter();
@@ -181,11 +184,13 @@
 						{/if}
 						<rect
 							class="hit"
+							class:clickable={!!onpick}
 							x={rows.trackX}
 							y={rowY(i)}
 							width={rows.trackW}
 							height={ROW}
 							role="presentation"
+							onclick={() => onpick?.(i)}
 							{...tip.on(i)}
 						/>
 					</g>
@@ -293,6 +298,9 @@
 		}
 		.hit {
 			fill: transparent;
+		}
+		.clickable {
+			cursor: pointer;
 		}
 	}
 </style>

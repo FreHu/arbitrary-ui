@@ -501,3 +501,93 @@ describe('a line chart split by a column', () => {
 		await userEvent.unhover(plot());
 	});
 });
+
+describe('clicking a grouped chart filters the table to its rows', () => {
+	const orders = [
+		{ id: 1, channel: 'Online', region: 'EU', amount: 10 },
+		{ id: 2, channel: 'Online', region: 'US', amount: 20 },
+		{ id: 3, channel: 'Store', region: 'EU', amount: 5 }
+	];
+
+	async function clickOrderChart(
+		options: Record<string, unknown>,
+		figureSelector: string,
+		itemSelector: string,
+		index: number,
+		expectedCount: number
+	) {
+		await show(orders, auiOf(JSON.stringify({ $: options })));
+		await expect
+			.poll(() => document.querySelectorAll(itemSelector).length)
+			.toBe(expectedCount);
+		document
+			.querySelectorAll<Element>(itemSelector)
+			[index].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		await expect.poll(() => document.querySelector(figureSelector)).toBeNull();
+		await expect
+			.poll(() => document.querySelectorAll('tbody tr').length)
+			.toBe(1);
+	}
+
+	it.each([
+		['bar', 'figure.au-bars', 'figure.au-bars .seg', 1, 2, 'Store'],
+		['pie', 'figure.au-pie', 'figure.au-pie svg .slice', 1, 2, 'Store'],
+		['treemap', 'figure.au-treemap', 'figure.au-treemap .cell', 1, 2, 'Store']
+	])(
+		'a click on a %s item filters to that group and ungroups',
+		async (chart, fig, item, idx, count, text) => {
+			await clickOrderChart(
+				{ groupBy: 'channel', chart },
+				fig,
+				item,
+				idx,
+				count
+			);
+			expect(document.querySelector('tbody tr')?.textContent).toContain(text);
+		}
+	);
+
+	it('a click on a split bar segment filters by both group and split', async () => {
+		await clickOrderChart(
+			{ groupBy: 'channel', chart: 'bar', split: 'region' },
+			'figure.au-bars',
+			'figure.au-bars .seg',
+			0,
+			3
+		);
+		const row = document.querySelector('tbody tr')?.textContent ?? '';
+		expect(row).toContain('Online');
+		expect(row).toContain('EU');
+	});
+
+	it('a click on a date-bucketed line chart filters to that period and ungroups', async () => {
+		const refundsLine = {
+			groupBy: 'date',
+			period: 'month',
+			chart: 'line',
+			measure: 'amount',
+			split: 'channel'
+		};
+		await show(salesWithRefunds, auiOf(JSON.stringify({ $: refundsLine })));
+		const plot = () =>
+			document.querySelector<HTMLElement>(
+				'figure.au-line [role=presentation]'
+			)!;
+		await expect.poll(plot).toBeTruthy();
+		const r = plot().getBoundingClientRect();
+		// Click the right edge (March, the 3rd of 3 periods: 2 rows).
+		plot().dispatchEvent(
+			new MouseEvent('click', {
+				bubbles: true,
+				clientX: r.right - 2,
+				clientY: r.top + r.height / 2
+			})
+		);
+		await expect
+			.poll(() => document.querySelector('figure.au-line'))
+			.toBeNull();
+		await expect
+			.poll(() => document.querySelectorAll('tbody tr').length)
+			.toBe(2);
+	});
+});
