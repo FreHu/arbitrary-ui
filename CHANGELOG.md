@@ -32,6 +32,10 @@
 
 - Opens Parquet files, Excel workbooks and sound files (registers as default editor - Orca has nothing better built in), and GIFs as an optional editor. No longer offered for `.geojson` and `.ipynb` files.
 
+### Command line
+
+- The npm package's license field points at its LICENSE.md, so dependency scanners no longer block the free command line as non-commercial.
+
 ### Site
 
 - The landing page presents the Orca plugin beside the other parts.
