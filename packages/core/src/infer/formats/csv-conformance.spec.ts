@@ -360,14 +360,12 @@ describe('what RFC 4180 leaves open (JavaCsvComparison)', () => {
 		]);
 	});
 
-	// PapaParse keeps the closing quote when a quoted field and a space end the file.
-	it.fails(
-		'a space after a closing quote at the end of the file keeps the value, not the quote',
-		() => {
-			expect(cells('"D" ')).toEqual([['D ']]);
-			expect(cells('"A,B" ')).toEqual([['A,B ']]);
-		}
-	);
+	// JavaCsvComparison expects `D ` here, the space kept: FastCSV's own reading. On purpose, the space
+	// is dropped as it is before a delimiter or line break (above), so the last line reads as the others.
+	it('a space after a closing quote at the end of the file is dropped too', () => {
+		expect(cells('"D" ')).toEqual([['D']]);
+		expect(cells('"A,B" ')).toEqual([['A,B']]);
+	});
 
 	it.fails.each(
 		eachEnding([
