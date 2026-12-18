@@ -736,22 +736,38 @@ function preambleIn({ input, skipped, sep }: TableText): Preamble | undefined {
 		{
 			row: (cells, end) => {
 				const filled = withoutTrailingBlanks(cells);
+				// A detail is a name and its value; a name alone (`Procedure Details`, a heading or a
+				// flag); or a value with no name (`,Full Plate`), which continues the detail above it
+				// and takes its name, numbered (headerNames), as a lab instrument's export writes them.
+				const named = !!filled[0]?.trim();
+				const detail = filled.length === 2 || (filled.length === 1 && named);
+				const continues = filled.length === 2 && !named && details.length > 0;
 				if (!filled.length) {
 					blank = true;
 				} else if (
-					filled.length === 2
-					&& filled[0].trim()
+					detail
+					&& (named || continues)
 					&& details.length < MOST_DETAILS
 				) {
 					details.push({
-						name: filled[0].trim(),
-						value: filled[1],
+						name: named ? filled[0].trim() : details.at(-1)!.name,
+						value: filled[1] ?? '',
 						start: start + skipped,
 						end: end + skipped
 					});
 					blank = false;
 				} else {
-					if (filled.length > 2 && blank && details.length >= 2) at = start;
+					// The table's header names most of its columns: a line naming two of seven is one
+					// row of a header several rows deep (a statistics office's spanning cells), which
+					// read as the header would turn the rest of it into items.
+					const named = cells.filter((c) => c.trim()).length;
+					if (
+						filled.length > 2
+						&& blank
+						&& details.length >= 2
+						&& named * 2 >= cells.length
+					)
+						at = start;
 					return true;
 				}
 				start = end;
@@ -864,8 +880,9 @@ function detailsOf(
 		details.map((d) => d.name),
 		[details.map((d) => d.value)],
 		delimiter,
-		// A detail is one value under its name: no column to pack lists in.
-		{ ...options, lists: undefined }
+		// A detail is one value under its name: no column to pack lists in. A name with no value (a
+		// heading, a flag) keeps its line as an empty text, not a value missing.
+		{ ...options, lists: undefined, emptyText: () => true }
 	).rows[0];
 }
 

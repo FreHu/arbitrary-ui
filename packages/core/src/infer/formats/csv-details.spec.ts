@@ -31,7 +31,66 @@ const DKB = [
 	''
 ].join('\n');
 
+// A plate reader's export, in the shape BioTek's Gen5 writes it: lines padded with commas, a heading
+// with no value, a flag, values that continue the line above with no name, a name written three
+// times, then the plate: wells A to H down the side, columns 1 to 12, a wavelength at the end.
+const PLATE = [
+	'Software Version,3.05.11,,,,',
+	',,,,,',
+	'Plate Number,Plate 1,,,,',
+	'Procedure Details,,,,,',
+	'Eject plate on completion,,,,,',
+	'Read,Absorbance Endpoint,,,,',
+	',Full Plate,,,,',
+	'Actual Temperature:,22.7,,,,',
+	'Actual Temperature:,22.8,,,,',
+	',,,,,',
+	',,1,2,3,',
+	',A,0.03,0.032,0.047,630',
+	',,0.028,0.031,0.093,663',
+	',B,0.039,0.032,0.051,630',
+	''
+].join('\n');
+
 describe('a CSV with details before its table', () => {
+	it('reads a plate reader’s details as they come, every line kept, and its plate as the table', () => {
+		const doc = parseResponse(PLATE, 'plate.csv').value as Record<
+			string,
+			unknown
+		>;
+		expect(doc).toMatchObject({
+			'Software Version': '3.05.11',
+			'Procedure Details': '',
+			'Eject plate on completion': '',
+			Read: 'Absorbance Endpoint',
+			'Read (2)': 'Full Plate',
+			'Actual Temperature:': 22.7,
+			'Actual Temperature: (2)': 22.8
+		});
+		const rows = doc.rows as Record<string, unknown>[];
+		expect(rows).toHaveLength(3);
+		expect(rows[0]).toMatchObject({
+			'column 2': 'A',
+			'1': 0.03,
+			'column 6': 630
+		});
+	});
+
+	it('keeps a header several rows deep as text, rather than read one of its rows as the header', () => {
+		// A statistics office's table: title lines, then a header whose first row names two of seven columns.
+		const text = [
+			'"Weekly death counts"',
+			'"Frequency: Weekly"',
+			'',
+			',"Sex","Both sexes",,,,',
+			',"Characteristics","Number of deaths",,,,',
+			'"Geography","Age","May 7","May 14","May 21","May 28","June 4"',
+			'"Newfoundland","0 to 44","0","5","0","0",".."',
+			''
+		].join('\n');
+		expect(preambleOf(text)).toBeUndefined();
+	});
+
 	it('reads as a record of the details, typed as a column would be, the rows under one field', () => {
 		const { value } = parseResponse(FIO, 'statement.csv');
 		const doc = value as Record<string, unknown>;
