@@ -61,3 +61,55 @@ diagrams:
   # Name of a series of bars or a line in a Mermaid XY chart written without one, in the legend
   # and the CSV's header. {n} is its place among the chart's series, from 1.
   series: 'Řada {n}'
+  # Note under a Mermaid XY chart with more points than it draws. {shown} and {total} are counts;
+  # "Show the code" is the menu line (diagrams.showCode) that shows them all, as does its CSV.
+  xyFirst: '{count, plural, one {První {shown} z {total}. Všechny body uvidíte přes Zobrazit kód nebo ve staženém CSV.} few {První {shown} z {total}. Všechny body uvidíte přes Zobrazit kód nebo ve staženém CSV.} other {Prvních {shown} z {total}. Všechny body uvidíte přes Zobrazit kód nebo ve staženém CSV.}}'
+  # Read by screen readers for a drawn user journey (the steps someone takes, each scored by how it
+  # feels). {n} is how many steps it has.
+  journey: |-
+    {count, plural,
+      one {Cesta uživatele · {n} krok}
+      few {Cesta uživatele · {n} kroky}
+      other {Cesta uživatele · {n} kroků}}
+  # Read by screen readers for a drawn timeline (events grouped by the time they happened). {n} is
+  # how many periods (the times: years, months, phases) it has.
+  timeline: |-
+    {count, plural,
+      one {Časová osa · {n} období}
+      few {Časová osa · {n} období}
+      other {Časová osa · {n} období}}
+  # Read by screen readers for a drawn git graph (a project's history: branches and the commits,
+  # saved changes, on them). {n} is how many commits it has.
+  gitGraph: |-
+    {count, plural,
+      one {Git graf · {n} commit}
+      few {Git graf · {n} commity}
+      other {Git graf · {n} commitů}}
+  # Read by screen readers for a drawn mind map (a topic in the middle, ideas branching from it).
+  # {n} is how many topics it has, the one in the middle among them.
+  mindmap: |-
+    {count, plural,
+      one {Myšlenková mapa · {n} téma}
+      few {Myšlenková mapa · {n} témata}
+      other {Myšlenková mapa · {n} témat}}
+  # Read by screen readers for a drawn class diagram (the classes of a program, as boxes listing
+  # their fields and methods, and how they relate). {n} is how many classes it has.
+  classes: |-
+    {count, plural,
+      one {Diagram tříd · {n} třída}
+      few {Diagram tříd · {n} třídy}
+      other {Diagram tříd · {n} tříd}}
+  # Read by screen readers for a drawn entity relationship diagram (the things a database stores,
+  # their attributes, and how many of each relate to how many of another). {n} is how many entities it has.
+  entities: |-
+    {count, plural,
+      one {ER diagram · {n} entita}
+      few {ER diagram · {n} entity}
+      other {ER diagram · {n} entit}}
+  # Read by screen readers for a drawn Gantt chart (a project's tasks as bars on a calendar).
+  # {n} is how many tasks it has.
+  gantt: |-
+    {count, plural,
+      one {Ganttův diagram · {n} úkol}
+      few {Ganttův diagram · {n} úkoly}
+      other {Ganttův diagram · {n} úkolů}}

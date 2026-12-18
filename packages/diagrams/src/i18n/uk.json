@@ -16,5 +16,13 @@
 	"diagrams.pie": "Кругова діаграма",
 	"diagrams.quadrantChart": "Квадрантна діаграма",
 	"diagrams.xyChart": "Діаграма",
-	"diagrams.series": "Ряд {n}"
+	"diagrams.series": "Ряд {n}",
+	"diagrams.xyFirst": "{count, plural, other {Перші {shown} з {total}. Усі точки покаже «Показати код» або завантажений CSV.}}",
+	"diagrams.journey": "{count, plural,\n  one {Шлях користувача · {n} крок}\n  few {Шлях користувача · {n} кроки}\n  many {Шлях користувача · {n} кроків}\n  other {Шлях користувача · {n} кроку}}",
+	"diagrams.timeline": "{count, plural,\n  one {Хронологія · {n} період}\n  few {Хронологія · {n} періоди}\n  many {Хронологія · {n} періодів}\n  other {Хронологія · {n} періоду}}",
+	"diagrams.gitGraph": "{count, plural,\n  one {Граф Git · {n} коміт}\n  few {Граф Git · {n} коміти}\n  many {Граф Git · {n} комітів}\n  other {Граф Git · {n} коміту}}",
+	"diagrams.mindmap": "{count, plural,\n  one {Карта думок · {n} тема}\n  few {Карта думок · {n} теми}\n  many {Карта думок · {n} тем}\n  other {Карта думок · {n} теми}}",
+	"diagrams.classes": "{count, plural,\n  one {Діаграма класів · {n} клас}\n  few {Діаграма класів · {n} класи}\n  many {Діаграма класів · {n} класів}\n  other {Діаграма класів · {n} класу}}",
+	"diagrams.entities": "{count, plural,\n  one {ER-діаграма · {n} сутність}\n  few {ER-діаграма · {n} сутності}\n  many {ER-діаграма · {n} сутностей}\n  other {ER-діаграма · {n} сутності}}",
+	"diagrams.gantt": "{count, plural,\n  one {Діаграма Ганта · {n} завдання}\n  few {Діаграма Ганта · {n} завдання}\n  many {Діаграма Ганта · {n} завдань}\n  other {Діаграма Ганта · {n} завдання}}"
 }

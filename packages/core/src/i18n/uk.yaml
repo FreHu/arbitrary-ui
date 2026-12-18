@@ -306,6 +306,12 @@ app:
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
   theme: 'Тема'
+  # Shown after a theme's name in the theme dropdown ("Slate · AA contrast"): its text and the marks
+  # that carry meaning reach WCAG 2.2 AA contrast. "AA" is the WCAG level and stays as is.
+  themeAaContrast: 'Контраст AA'
+  # Shown after a theme's name in the theme dropdown: good and bad, added and removed, a warning and
+  # a note stay apart for readers who can't tell some colors apart (color blindness).
+  themeColorVision: 'Зручна для дальтоніків'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
   fonts: 'Шрифт'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
@@ -661,6 +667,12 @@ chart:
   # The smaller groups merged into one: a pie slice, a legend entry. A number of groups may
   # follow it.
   other: 'Інше'
+  # Screen-reader name of the pane a diagram too wide for the page is shown in, said when it takes
+  # the keyboard: how to move and zoom it with keys.
+  diagramPane: 'Діаграма: стрілки її переміщують, + і - змінюють масштаб, 0 показує її повністю'
+  # Short note over that pane until the reader first zooms: the plain wheel scrolls the page, Ctrl
+  # with the wheel zooms the diagram. {key} is that key as the keyboard prints it: Ctrl, or ⌘ on a Mac.
+  zoomHint: 'Масштаб: {key}+коліщатко'
 
 # Headings of columns the app calculates from nested lists and from time values.
 column:
@@ -1268,6 +1280,10 @@ aui:
   # The select option on "$" is not a JSONPath query (RFC 9535). {message} is the
   # parser's message, in English; {at} the character it stopped at, counted from 1.
   errorSelect: '"$".select: це не запит JSONPath: {message} (символ {at}).'
+  # A "link" option's formula has a mistake, so no value under the key links anywhere. {pattern} is the
+  # key, e.g. file; {message} says what is wrong in the formula's own words; {at} the character it starts
+  # at, counted from 1.
+  errorLink: '"{pattern}".link: формула не дає посилань: {message} (символ {at}).'
   # {pattern} is a field name or path, e.g. orders.total; {option} is the option name the user typed.
   errorUnknownOption: '"{pattern}": невідомий параметр "{option}".'
   # The aui file uses "order", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
@@ -1526,6 +1542,8 @@ menu:
   showAllColumns: 'Показати всі стовпці'
   # Item in a table toolbar's … menu: shows the table's items as the file's text instead of a table.
   showAsCode: 'Показати як код'
+  # Toggle in a column's menu and settings: draws lists of numbers in this column as inline sparklines.
+  showAsSparkline: 'Показати як спарклайн'
   # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
   sort: 'Сортувати'
   # Option in the Sort submenu: smallest or A first. Short, an abbreviation where the word is long.
@@ -2634,6 +2652,9 @@ value:
   markdownEditField: 'Markdown цієї частини'
   markdownEditHint: 'Ctrl+B і Ctrl+I роблять текст жирним і курсивом, Ctrl+K — посиланням. Коли ви залишаєте поле або натискаєте Ctrl+Enter, зміна записується у файл; Esc повертає її.'
   markdownEditChanged: 'Поки ви писали, ця частина змінилася у файлі. Запис поставить ваш текст замість того, що в ній зараз; Esc залишить версію з файлу.'
+  # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
+  # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
+  markdownDrawingStale: 'Це поки не вдається намалювати. Показано останню версію, яка намалювалася.'
   frontMatterEditBroke: 'Це не читається як поля на початку файлу (front matter), тож файл показав би це як текст. Виправте це або натисніть Esc.'
   frontMatterEdit: 'Поля на початку файлу (front matter): Enter відкриває їх так, як вони записані у файлі'
   markdownCodeLanguage: 'Мова'
@@ -3028,6 +3049,9 @@ formula:
   # What went wrong with a formula, after the column it's for: "Total: No field is called “pric”".
   # {what} is the column's heading, {message} one of the messages of this section.
   problem: '{what}: {message}'
+  # Names a column's "link" option, the formula that makes its values links, as {what} in problem:
+  # "File link: No field is called “lin”". {column} is the column's heading.
+  linkOf: 'Посилання «{column}»'
   # As above, for a formula that failed for some items only. {n} counts the items.
   problemItems: '{what}: {message} ({n} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}})'
   problemItemsMore: '{what}: {message} ({n} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}}; ще {others} {more, plural, one {елемент} few {елементи} many {елементів} other {елемента}} — інакше)'

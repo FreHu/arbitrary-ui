@@ -306,6 +306,12 @@ app:
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
   theme: 'Motiv'
+  # Shown after a theme's name in the theme dropdown ("Slate · AA contrast"): its text and the marks
+  # that carry meaning reach WCAG 2.2 AA contrast. "AA" is the WCAG level and stays as is.
+  themeAaContrast: 'Kontrast AA'
+  # Shown after a theme's name in the theme dropdown: good and bad, added and removed, a warning and
+  # a note stay apart for readers who can't tell some colors apart (color blindness).
+  themeColorVision: 'Vhodný pro barvoslepé'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
   fonts: 'Písmo'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
@@ -662,6 +668,12 @@ chart:
   # The smaller groups merged into one: a pie slice, a legend entry. A number of groups may
   # follow it.
   other: 'Ostatní'
+  # Screen-reader name of the pane a diagram too wide for the page is shown in, said when it takes
+  # the keyboard: how to move and zoom it with keys.
+  diagramPane: 'Diagram: šipkami ho posunete, + a - ho přiblíží a oddálí, 0 ho zobrazí celý'
+  # Short note over that pane until the reader first zooms: the plain wheel scrolls the page, Ctrl
+  # with the wheel zooms the diagram. {key} is that key as the keyboard prints it: Ctrl, or ⌘ on a Mac.
+  zoomHint: 'Přiblížení: {key}+kolečko'
 
 # Headings of columns the app calculates from nested lists and from time values.
 column:
@@ -1262,6 +1274,10 @@ aui:
   # The select option on "$" is not a JSONPath query (RFC 9535). {message} is the
   # parser's message, in English; {at} the character it stopped at, counted from 1.
   errorSelect: '"$".select: není dotaz JSONPath: {message} (znak {at}).'
+  # A "link" option's formula has a mistake, so no value under the key links anywhere. {pattern} is the
+  # key, e.g. file; {message} says what is wrong in the formula's own words; {at} the character it starts
+  # at, counted from 1.
+  errorLink: '"{pattern}".link: ze vzorce nevzniknou žádné odkazy: {message} (znak {at}).'
   # {pattern} is a field name or path, e.g. orders.total; {option} is the option name the user typed.
   errorUnknownOption: '"{pattern}": neznámá možnost "{option}".'
   # The aui file uses "order", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
@@ -1520,6 +1536,8 @@ menu:
   showAllColumns: 'Zobrazit všechny sloupce'
   # Item in a table toolbar's … menu: shows the table's items as the file's text instead of a table.
   showAsCode: 'Zobrazit jako kód'
+  # Toggle in a column's menu and settings: draws lists of numbers in this column as inline sparklines.
+  showAsSparkline: 'Zobrazit jako minigraf'
   # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
   sort: 'Seřadit'
   # Option in the Sort submenu: smallest or A first. Short, an abbreviation where the word is long.
@@ -2633,6 +2651,9 @@ value:
   markdownEditField: 'Markdown této části'
   markdownEditHint: 'Ctrl+B a Ctrl+I udělají text tučným a kurzívou, Ctrl+K odkazem. Když pole opustíte nebo stisknete Ctrl+Enter, změna se zapíše do souboru; Esc ji vrátí.'
   markdownEditChanged: 'Zatímco jste psali, tato část se v souboru změnila. Zápis dá váš text místo toho, co v ní je teď; Esc ponechá verzi ze souboru.'
+  # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
+  # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
+  markdownDrawingStale: 'Tohle zatím nejde vykreslit. Zobrazuje se poslední verze, která se vykreslila.'
   frontMatterEditBroke: 'Tohle nejde přečíst jako úvodní pole (front matter), takže by to soubor zobrazil jako text. Opravte to, nebo stiskněte Esc.'
   frontMatterEdit: 'Úvodní pole (front matter): Enter je otevře tak, jak jsou zapsaná v souboru'
   markdownCodeLanguage: 'Jazyk'
@@ -3024,6 +3045,9 @@ formula:
   # What went wrong with a formula, after the column it's for: "Total: No field is called “pric”".
   # {what} is the column's heading, {message} one of the messages of this section.
   problem: '{what}: {message}'
+  # Names a column's "link" option, the formula that makes its values links, as {what} in problem:
+  # "File link: No field is called “lin”". {column} is the column's heading.
+  linkOf: 'Odkaz „{column}“'
   # As above, for a formula that failed for some items only. {n} counts the items.
   problemItems: '{what}: {message} ({n} {count, plural, one {položka} few {položky} other {položek}})'
   problemItemsMore: '{what}: {message} ({n} {count, plural, one {položka} few {položky} other {položek}}; {more, plural, one {{others} další položka selhává jinak} few {{others} další položky selhávají jinak} other {{others} dalších položek selhává jinak}})'

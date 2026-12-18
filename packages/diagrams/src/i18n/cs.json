@@ -16,5 +16,13 @@
 	"diagrams.pie": "Koláčový graf",
 	"diagrams.quadrantChart": "Kvadrantový graf",
 	"diagrams.xyChart": "Graf",
-	"diagrams.series": "Řada {n}"
+	"diagrams.series": "Řada {n}",
+	"diagrams.xyFirst": "{count, plural, one {První {shown} z {total}. Všechny body uvidíte přes Zobrazit kód nebo ve staženém CSV.} few {První {shown} z {total}. Všechny body uvidíte přes Zobrazit kód nebo ve staženém CSV.} other {Prvních {shown} z {total}. Všechny body uvidíte přes Zobrazit kód nebo ve staženém CSV.}}",
+	"diagrams.journey": "{count, plural,\n  one {Cesta uživatele · {n} krok}\n  few {Cesta uživatele · {n} kroky}\n  other {Cesta uživatele · {n} kroků}}",
+	"diagrams.timeline": "{count, plural,\n  one {Časová osa · {n} období}\n  few {Časová osa · {n} období}\n  other {Časová osa · {n} období}}",
+	"diagrams.gitGraph": "{count, plural,\n  one {Git graf · {n} commit}\n  few {Git graf · {n} commity}\n  other {Git graf · {n} commitů}}",
+	"diagrams.mindmap": "{count, plural,\n  one {Myšlenková mapa · {n} téma}\n  few {Myšlenková mapa · {n} témata}\n  other {Myšlenková mapa · {n} témat}}",
+	"diagrams.classes": "{count, plural,\n  one {Diagram tříd · {n} třída}\n  few {Diagram tříd · {n} třídy}\n  other {Diagram tříd · {n} tříd}}",
+	"diagrams.entities": "{count, plural,\n  one {ER diagram · {n} entita}\n  few {ER diagram · {n} entity}\n  other {ER diagram · {n} entit}}",
+	"diagrams.gantt": "{count, plural,\n  one {Ganttův diagram · {n} úkol}\n  few {Ganttův diagram · {n} úkoly}\n  other {Ganttův diagram · {n} úkolů}}"
 }
