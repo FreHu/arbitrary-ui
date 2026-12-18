@@ -1,8 +1,9 @@
 /**
  * Where CSV parsing time goes, at any size: the library (Papa.parse) against our part (typedRows),
- * and our part per column. ROWS repeats the huge example's orders up to that many rows.
+ * and our part per column. ROWS repeats the huge example's orders up to that many rows; it reaches
+ * the Node run only, the Chromium run stays at 100,000.
  *
- *   ROWS=1000000 NODE_OPTIONS=--max-old-space-size=12000 npx vitest bench --run --reporter=verbose packages/core/src/infer/csv-scaling.bench.ts
+ *   ROWS=1000000 NODE_OPTIONS=--max-old-space-size=12000 npx vitest bench --run --reporter=verbose packages/core/src/infer/formats/csv-scaling.bench.ts
  */
 import Papa from 'papaparse';
 import { expect, test } from 'vitest';

@@ -1,5 +1,5 @@
 diff --git a/node_modules/papaparse/papaparse.js b/node_modules/papaparse/papaparse.js
-index 7a683d6..7026c61 100644
+index 6e8f826..955f24b 100644
 --- a/node_modules/papaparse/papaparse.js
 +++ b/node_modules/papaparse/papaparse.js
 @@ -32,6 +32,15 @@ License: MIT
@@ -58,7 +58,7 @@ index 7a683d6..7026c61 100644
  		var quoteChar;
  		var renamedHeaders = null;
  		var headerParsed = false;
-@@ -1422,13 +1437,17 @@ License: MIT
+@@ -1423,13 +1438,17 @@ License: MIT
  
  			if (fastMode || (fastMode !== false && input.indexOf(quoteChar) === -1))
  			{
@@ -80,7 +80,7 @@ index 7a683d6..7026c61 100644
  						cursor += newline.length;
  					else if (ignoreLastRow)
  						return returnable();
-@@ -1461,9 +1480,26 @@ License: MIT
+@@ -1462,9 +1481,26 @@ License: MIT
  			// Parser loop
  			for (;;)
  			{
@@ -107,7 +107,7 @@ index 7a683d6..7026c61 100644
  					// Start our search for the closing quote where the cursor is
  					quoteSearch = cursor;
  
-@@ -1478,6 +1514,11 @@ License: MIT
+@@ -1479,6 +1515,11 @@ License: MIT
  						//No other quotes are found - no other delimiters
  						if (quoteSearch === -1)
  						{
@@ -119,7 +119,7 @@ index 7a683d6..7026c61 100644
  							if (!ignoreLastRow) {
  								// No closing quote... what a pity
  								errors.push({
-@@ -1488,6 +1529,7 @@ License: MIT
+@@ -1489,6 +1530,7 @@ License: MIT
  									index: cursor
  								});
  							}
@@ -127,7 +127,7 @@ index 7a683d6..7026c61 100644
  							return finish();
  						}
  
-@@ -1495,6 +1537,7 @@ License: MIT
+@@ -1496,6 +1538,7 @@ License: MIT
  						if (quoteSearch === inputLen - 1)
  						{
  							var value = input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar);
@@ -135,7 +135,7 @@ index 7a683d6..7026c61 100644
  							return finish(value);
  						}
  
-@@ -1525,6 +1568,7 @@ License: MIT
+@@ -1526,6 +1569,7 @@ License: MIT
  						// Closing quote followed by delimiter or 'unnecessary spaces + delimiter'
  						if (input.substr(quoteSearch + 1 + spacesBetweenQuoteAndDelimiter, delimLen) === delim)
  						{
@@ -143,7 +143,7 @@ index 7a683d6..7026c61 100644
  							row.push(input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar));
  							cursor = quoteSearch + 1 + spacesBetweenQuoteAndDelimiter + delimLen;
  
-@@ -1545,6 +1589,7 @@ License: MIT
+@@ -1546,6 +1590,7 @@ License: MIT
  						// Closing quote followed by newline or 'unnecessary spaces + newLine'
  						if (input.substring(quoteSearch + 1 + spacesBetweenQuoteAndNewLine, quoteSearch + 1 + spacesBetweenQuoteAndNewLine + newlineLen) === newline)
  						{
@@ -151,7 +151,7 @@ index 7a683d6..7026c61 100644
  							row.push(input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar));
  							saveRow(quoteSearch + 1 + spacesBetweenQuoteAndNewLine + newlineLen);
  							// Only search again if we skipped a delimiter in the quoted field.
-@@ -1567,6 +1612,11 @@ License: MIT
+@@ -1568,6 +1613,11 @@ License: MIT
  
  
  						// Checks for valid closing quotes are complete (escaped quotes or quote followed by EOF/delimiter/newline) -- assume these quotes are part of an invalid text string
@@ -163,7 +163,7 @@ index 7a683d6..7026c61 100644
  						errors.push({
  							type: 'Quotes',
  							code: 'InvalidQuotes',
-@@ -1580,7 +1630,11 @@ License: MIT
+@@ -1581,7 +1631,11 @@ License: MIT
  
  					}
  
@@ -176,7 +176,7 @@ index 7a683d6..7026c61 100644
  				}
  
  				// Comment found at start of new line
-@@ -1630,6 +1684,13 @@ License: MIT
+@@ -1631,6 +1685,13 @@ License: MIT
  			return finish();
  
  
