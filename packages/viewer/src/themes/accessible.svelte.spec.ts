@@ -38,6 +38,8 @@ import '../render/layout.css';
 
 const accessible = builtInTheme('color-blind-safe')!;
 const ALL = import.meta.env.VITE_CONTRAST_ALL === '1';
+/** Saves every example in every theme and mode, not only those with a failure: to review how a theme looks. */
+const EVERY_SHOT = import.meta.env.VITE_CONTRAST_SHOTS === '1';
 const themes: Theme[] = ALL ? builtInThemes : [accessible];
 const MODES = ['light', 'dark'] as const;
 
@@ -129,8 +131,6 @@ interface Background {
 	rgb: Rgb;
 	/** Limits the text checked on it: a scaled cell's text inherits the cell's color. */
 	textOnly?: string[];
-	/** Marks a background that shows only while the pointer is on it. */
-	transient?: boolean;
 }
 
 /** Lists every background in the grid, in the theme and mode now shown. */
@@ -142,11 +142,7 @@ function backgrounds(): Background[] {
 	const [hover, hoverAlpha] = resolve(HOVER);
 	const andHovered = (name: string, rgb: Rgb): Background[] => [
 		{ name, rgb },
-		{
-			name: `${name}, hovered`,
-			rgb: over(hover, hoverAlpha, rgb),
-			transient: true
-		}
+		{ name: `${name}, hovered`, rgb: over(hover, hoverAlpha, rgb) }
 	];
 	for (const under of UNDER_WASH) {
 		out.push(...andHovered(under, solid(under)).slice(1));
@@ -196,8 +192,6 @@ interface Failure {
 	need: number;
 	/** Names the screenshot that shows it. */
 	shot?: string;
-	/** Marks one that shows only while the pointer is on it: reported, not yet held to AA. */
-	transient?: boolean;
 }
 
 const hex = (c: Rgb) =>
@@ -243,16 +237,28 @@ function annotate(found: { el: Element; ratio: number }[]): () => void {
 	return () => layer.remove();
 }
 
-/** Saves a screenshot of the preview with each failing element boxed. */
+/**
+ * Saves a screenshot of the preview with each failing element boxed. The window grows to the
+ * preview's height for it: the browser paints only what is in the window, so a failure further
+ * down would show on a blank.
+ */
 async function shootMarked(
 	name: string,
 	found: { el: Element; ratio: number }[]
 ): Promise<string> {
+	const root = document.querySelector('.au-root')!;
+	await page.viewport(
+		1400,
+		Math.ceil(root.getBoundingClientRect().height) + 50
+	);
+	await frame();
 	const clear = annotate(found);
 	try {
-		return await shoot(name, document.querySelector('.au-root')!);
+		return await shoot(name, root);
 	} finally {
 		clear();
+		await page.viewport(1400, 1000);
+		await frame();
 	}
 }
 
@@ -291,12 +297,10 @@ async function shootSheet(
 	}
 }
 
-/** Writes down every theme's failures and returns the accessible theme's lasting ones, for the assertion. */
+/** Writes down every theme's failures and returns the accessible theme's, for the assertion. */
 function report(title: string, failures: Failure[]): string[] {
 	written.push(`${title}\n${failures.map(line).join('\n') || 'none'}\n`);
-	return failures
-		.filter((f) => f.theme === accessible.name && !f.transient)
-		.map(line);
+	return failures.filter((f) => f.theme === accessible.name).map(line);
 }
 
 const orders = [
@@ -372,9 +376,10 @@ describe('the color-blind-safe theme', () => {
 					await frame();
 					if (menu) await openColumnMenu();
 					const found = measureText();
-					const shot = found.length
-						? await shootMarked(slug(theme.name, mode, name), found)
-						: undefined;
+					const shot =
+						found.length || EVERY_SHOT
+							? await shootMarked(slug(theme.name, mode, name), found)
+							: undefined;
 					for (const f of found)
 						failures.push({
 							theme: theme.name,
@@ -493,8 +498,7 @@ describe('the color-blind-safe theme', () => {
 									mode,
 									what: `${fg} on ${bg.name} (${hex(color)} on ${hex(bg.rgb)})`,
 									ratio,
-									need,
-									transient: bg.transient
+									need
 								},
 								fg: color,
 								bg: bg.rgb
@@ -545,7 +549,7 @@ async function openColumnMenu() {
 	await expect.element(page.getByRole('menu')).toBeVisible();
 }
 
-/** Measures every element with text of its own against what is behind it (translucent layers and a differing cell's wash composited). */
+/** Measures every element with text of its own, HTML or SVG, against what is behind it (translucent layers and a differing cell's wash composited). */
 function measureText() {
 	const out: {
 		el: Element;
@@ -574,6 +578,30 @@ function measureText() {
 		}
 		return bg;
 	};
+	/** Finds what SVG text is drawn on: the topmost filled shape under its middle, else the page behind the drawing. */
+	const svgBackdrop = (el: SVGGraphicsElement): Rgb => {
+		const svg = el.ownerSVGElement!;
+		const under = backdrop(svg);
+		const r = el.getBoundingClientRect();
+		const middle = new DOMPoint(r.x + r.width / 2, r.y + r.height / 2);
+		const shapes = [
+			...svg.querySelectorAll<SVGGeometryElement>(
+				'rect, path, circle, ellipse, polygon'
+			)
+		].filter(
+			(s) => s.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING
+		);
+		for (const shape of shapes.reverse()) {
+			const s = getComputedStyle(shape);
+			if (s.fill === 'none' || s.fill.startsWith('url')) continue;
+			const local = middle.matrixTransform(shape.getScreenCTM()!.inverse());
+			if (!shape.isPointInFill(local)) continue;
+			const [c, a] = paint(s.fill);
+			const alpha = a * +s.fillOpacity * +s.opacity;
+			if (alpha > 0) return over(c, alpha, under);
+		}
+		return under;
+	};
 	for (const el of document.querySelectorAll('.au-root, .au-root *')) {
 		if (
 			![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())
@@ -587,9 +615,11 @@ function measureText() {
 			continue;
 		const r = el.getBoundingClientRect();
 		if (!r.width || !r.height) continue;
-		const bg = backdrop(el);
-		const [c, a] = paint(s.color);
-		const fg = over(c, a, bg);
+		// SVG text takes its color from fill and sits on whatever shape is drawn under it.
+		const svg = el instanceof SVGTextContentElement;
+		const bg = svg ? svgBackdrop(el) : backdrop(el);
+		const [c, a] = paint(svg ? s.fill : s.color);
+		const fg = over(c, svg ? a * +s.fillOpacity : a, bg);
 		const px = parseFloat(s.fontSize);
 		const need = px >= 24 || (+s.fontWeight >= 700 && px >= 18.66) ? 3 : 4.5;
 		const ratio = contrast(fg, bg);
@@ -600,10 +630,7 @@ function measureText() {
 				bg: hex(bg),
 				ratio,
 				need,
-				cls: String((el as HTMLElement).className)
-					.split(' ')
-					.slice(0, 4)
-					.join('.'),
+				cls: (el.getAttribute('class') ?? '').split(' ').slice(0, 4).join('.'),
 				text: el.textContent.trim().slice(0, 30)
 			});
 	}
