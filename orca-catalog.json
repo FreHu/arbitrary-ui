@@ -17,8 +17,8 @@
 			"releases": [
 				{
 					"version": "0.12.0",
-					"commit": "3d93dd717bc238fa041ce58aa61270797d4f700a",
-					"contentHash": "82d836e775f1532fda9476e2c861558f6db620529fbb1fc0c14b31b527edbd58",
+					"commit": "660cdcfdf9492091dc2d2d9a39fd1f5ad617ca6b",
+					"contentHash": "b64878d95686c13678432015e22fe1696582f14d89f3280f882e6daaa0276f6b",
 					"execution": "sandboxed-ui",
 					"minimumOrca": "1.4.248",
 					"name": "Arbitrary UI",
