@@ -1,5 +1,41 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- Exported pages now carry all files the document embeds or names: embedded files, images, songs with lyrics, custom shaders.
+- Seven more Mermaid kinds are drawn: class and entity relationship diagrams, Gantt charts, timelines, user journeys, git graphs and mind maps.
+- A diagram too wide for the page gets a pane you can drag and zoom, with a small map.
+- Improved performance of big Mermaid diagrams.
+- Editing a diagram's code keeps the drawing under it, redrawn as you type.
+- Mermaid code blocks now have syntax highlighting.
+- Clicking a chart's bar, slice, cell or period filters the table to those rows.
+- The `linkTemplate` option is now `link`, which takes a formula: `'https://store.steampowered.com/app/' + appId`. Unlike the old option, a link can combine several fields and start at the opened folder's root, and a mistake in it is reported instead of quietly giving no links.
+- Sparklines show only where you ask for them: `view: "sparkline"`, or **Show as sparkline** in the column menu. A list of numbers no longer randomly shows as a sparkline.
+
+- Formula brackets go through a table keyed by id, so `sum(checks[].score)` totals it.
+- The theme picker shows what each theme meets (AA contrast, safe for color-blind readers). Slate, Paper, Raw and Terminal now meet AA contrast, in selected and hovered rows and on treemap labels too.
+
+- Fixed TypeScript errors sometimes identified as CSS.
+
+### Web app
+
+- A file you double-click to open with the installed app opens again (it used to open nothing once the app had remembered it).
+- A single file in no data format the app reads, such as an SVG, a text file or a LICENSE, opens instead of being skipped with a JSON error.
+
+### VS Code
+
+- Links with a line, as GitHub writes them (`#L12`, `#L12-L20`), open the file at those lines.
+
+### Orca
+
+- Opens Parquet files, Excel workbooks and sound files (registers as default editor - Orca has nothing better built in), and GIFs as an optional editor. No longer offered for `.geojson` and `.ipynb` files.
+
+### Site
+
+- The landing page presents the Orca plugin beside the other parts.
+
 ## [0.11.0] - 2026-12-15
 
 ### VS Code
@@ -59,7 +95,7 @@
 
 - The source is public on GitHub, under the same license. Issues are welcome, pull requests are not taken: CONTRIBUTING.md says what helps.
 - Stores and plugin directories may copy and distribute the official builds unmodified, to list and install them.
-- Write to hello@arbitrary.one, and report a vulnerability to security@arbitrary.one.
+- Write to [hello@arbitrary.one](mailto:hello@arbitrary.one), and report a vulnerability to [security@arbitrary.one](mailto:security@arbitrary.one).
 
 ### Everywhere
 
