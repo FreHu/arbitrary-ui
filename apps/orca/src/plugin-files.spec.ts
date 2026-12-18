@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import source from '../plugin-source.json';
+import sourceText from '../plugin-source.json?raw';
 import { pluginFiles } from './plugin-files';
+
+// Read as the build reads it (vite.config.ts): a JSON import types each editor's pages as a union
+// with the others' suffixes undefined, which the manifest's type rightly refuses.
+const source = JSON.parse(sourceText);
 
 /** Orca refuses a plugin with more editors than this, or an editor with more suffixes. */
 const MAX_EDITORS = 16;
