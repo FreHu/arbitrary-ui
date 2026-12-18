@@ -458,7 +458,25 @@ class CoreParser {
 					// If this quote is escaped, it's part of the data; skip it
 					if (input[quoteSearch + 1] === QUOTE) {
 						quoteSearch++;
-						continue;
+						// Ours: a quote the writer didn't double at the value's end, then the closing quote
+						// (`"Smart Tv 43"";"4201"`). Read as an escaped quote, it would take the next field
+						// or row into this one. A writer that doubles quotes writes `""`, the delimiter or a
+						// line break, and a lone quote only where that quote closes the field (`""","` for
+						// the value `",`): the delimiter, a line break or the end follows it. Where text
+						// follows instead, that quote opens the next field: the second quote here closes
+						// this one, and the first is the value's own.
+						const after = quoteSearch + 1;
+						let next = -1;
+						if (input.startsWith(delim, after)) next = after + delimLen;
+						else if (input.startsWith(newline, after))
+							next = after + newlineLen;
+						const opensText =
+							next >= 0
+							&& input[next] === QUOTE
+							&& next + 1 < inputLen
+							&& !'" \r\n'.includes(input[next + 1])
+							&& !input.startsWith(delim, next + 1);
+						if (!opensText) continue;
 					}
 
 					if (nextDelim !== -1 && nextDelim < quoteSearch + 1)

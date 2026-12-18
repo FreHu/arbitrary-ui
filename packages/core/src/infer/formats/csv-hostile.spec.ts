@@ -241,6 +241,21 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		}
 	});
 
+	it('a quote not doubled at the end of a quoted value keeps the fields apart', () => {
+		// As a Brazilian state's procurement data writes `43"` (inches): `"…Smart Tv 43"";"4201…"`.
+		const fields = parseDelimited(
+			'item;ref;qty\n"Smart Tv 43"";"4201";"2"\n"Radio";"4202";"1"\n'
+		);
+		expect(fields.rows).toEqual([
+			{ item: 'Smart Tv 43"', ref: 4201, qty: 2 },
+			{ item: 'Radio', ref: 4202, qty: 1 }
+		]);
+		expect(fields).not.toHaveProperty('problems');
+		// At a row's end, the next row stays a row of its own.
+		const rows = parseDelimited('item,qty\n"TV 43""\n"Radio",1\n');
+		expect(rows.rows.map((r) => r.item)).toEqual(['TV 43"', 'Radio']);
+	});
+
 	it('lines ended by \\r\\r\\n, as Python writes them on Windows, leave no \\r in a cell', () => {
 		const read = parseDelimited(
 			'id,name,note\r\r\n1,Cara,"a, b"\r\r\n2,Dan,plain\r\r\n'

@@ -17,6 +17,11 @@ const intended: [string, (input: string) => boolean][] = [
 		// (upstream PR #1178, ported). JavaScript's whitespace, U+FEFF included.
 		'closing quote, then whitespace to the end',
 		(input) => /"\s+$/.test(input)
+	],
+	[
+		// A quote not doubled at a value's end, then the closing quote: `"43"";"next"` closes after `43"`.
+		'two quotes, a delimiter or line break, a quote opening text',
+		(input) => /""(?:[,;|\t]|\r?\n|\r)"[^"\s,;|\t]/.test(input)
 	]
 ];
 
