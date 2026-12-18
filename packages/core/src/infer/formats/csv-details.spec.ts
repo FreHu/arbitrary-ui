@@ -52,6 +52,56 @@ const PLATE = [
 	''
 ].join('\n');
 
+// A broker's positions in the shape Fidelity writes them: the table, then its disclaimers and the
+// date it was downloaded, each a quoted sentence alone on its line, blank lines between.
+const POSITIONS = [
+	'Account Number,Symbol,Quantity,Current Value',
+	'Z1234567,ABC,41.28,$1428.42',
+	'Z1234567,DEF,48.208,$1091.11',
+	'',
+	'"The data and information in this spreadsheet is provided to you solely for your use."',
+	'',
+	'"Date downloaded 04/12/2024 9:10 PM ET"',
+	''
+].join('\n');
+
+describe('a CSV with notes after its table', () => {
+	it('reads the notes apart from the rows, each as written', () => {
+		const doc = parseResponse(POSITIONS, 'positions.csv').value as {
+			rows: unknown[];
+			notes: string[];
+		};
+		expect(doc.rows).toHaveLength(2);
+		expect(doc.notes).toEqual([
+			'The data and information in this spreadsheet is provided to you solely for your use.',
+			'Date downloaded 04/12/2024 9:10 PM ET'
+		]);
+	});
+
+	it('finds a note’s line and a row’s, and the way back', () => {
+		const at = (s: string) => POSITIONS.indexOf(s);
+		const note = locate(POSITIONS, ['notes', 1], 'csv')!;
+		expect(POSITIONS.slice(note.start, note.end)).toBe(
+			'"Date downloaded 04/12/2024 9:10 PM ET"'
+		);
+		expect(pathAt(POSITIONS, at('downloaded'), 'csv')).toEqual(['notes', 1]);
+		expect(pathAt(POSITIONS, at('DEF'), 'csv')).toEqual(['rows', 1, 'Symbol']);
+	});
+
+	it.each([
+		[
+			'a last row of one cell with no space, an id',
+			'id,name\n1,Ann\n2,Bob\n3,Cara\n4,Dan\n\nZ1234\n'
+		],
+		[
+			'a sentence with no blank line before it',
+			'id,name\n1,Ann\n2,Bob\n3,Cara\n4,Dan\n"A sentence here"\n'
+		]
+	])('keeps rows as rows: %s', (_, text) => {
+		expect(parseResponse(text, 'a.csv').value).toHaveLength(5);
+	});
+});
+
 describe('a CSV with details before its table', () => {
 	it('reads a plate reader’s details as they come, every line kept, and its plate as the table', () => {
 		const doc = parseResponse(PLATE, 'plate.csv').value as Record<

@@ -385,13 +385,14 @@ function json(text: string): Parsed {
 
 /**
  * Reads CSV or TSV text: its rows, with the options its header and decimals state and what is out of
- * place. Details written before the table (a bank statement's account and balances) make it a record
- * of them, the rows under one field of it. A header with no rows names its columns, so the empty
- * table shows its headings.
+ * place. Details written before the table (a bank statement's account and balances), or notes after
+ * it (a broker's disclaimers), make it a record: the details by name, the rows under one field and
+ * the notes under another. A header with no rows names its columns, so the empty table shows its
+ * headings.
  */
 function readDelimited(text: string, options: ReadOptions): Parsed {
 	const read = parseDelimited(text, options);
-	const { details, table } = read;
+	const { details, table, notes, notesKey } = read;
 	const rows = table ? [table] : [];
 	const stated = tableOptions(rows, read, readsAsProse);
 	// The header's order, where records alone wouldn't keep it: no rows, or a heading such as `2025`.
@@ -402,7 +403,13 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 		};
 	return withOptions(
 		{
-			value: details && table ? { ...details, [table]: read.rows } : read.rows,
+			value: table
+				? {
+						...details,
+						[table]: read.rows,
+						...(notes && notesKey && { [notesKey]: notes })
+					}
+				: read.rows,
 			csv: read.delimiter,
 			...(read.problems ? { csvProblems: read.problems } : {})
 		},

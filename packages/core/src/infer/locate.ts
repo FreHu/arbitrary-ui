@@ -277,8 +277,17 @@ function delimitedPlace(
 	path: Path,
 	header?: boolean
 ): { range: TextRange; exact: boolean } | undefined {
-	const { details, table } = delimitedRows(text, 1, header);
+	const { details, table, notes, notesKey } = delimitedRows(text, 1, header);
 	if (table !== undefined) {
+		// A note after the table: its line; the notes whole, from the first to the last.
+		if (notes?.length && path[0] === notesKey) {
+			const note = path.length > 1 ? notes[Number(path[1])] : undefined;
+			if (path.length > 1 && !note) return undefined;
+			return {
+				range: note ?? { start: notes[0].start, end: notes.at(-1)!.end },
+				exact: path.length === 2
+			};
+		}
 		if (path[0] !== table) {
 			const detail = details?.find((d) => d.name === String(path[0]));
 			return (
@@ -309,9 +318,11 @@ function delimitedPlace(
  */
 function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
 	const layout = delimitedLayout(text, { offset }, header);
-	const { rows, details, table } = layout;
+	const { rows, details, table, notes, notesKey } = layout;
 	const detail = details?.find((d) => offset >= d.start && offset <= d.end);
 	if (detail) return [detail.name];
+	const note = notes?.findIndex((n) => offset >= n.start && offset <= n.end);
+	if (note !== undefined && note >= 0 && notesKey) return [notesKey, note];
 	const row = rows.findIndex((r) => offset <= r.end);
 	if (row < 0 || (table !== undefined && offset < rows[0].start)) return [];
 	const path = [...(table === undefined ? [] : [table]), row];

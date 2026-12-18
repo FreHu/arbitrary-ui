@@ -31,8 +31,12 @@ export interface Delimited extends TypedRows {
 	problems?: CsvProblems;
 	/** Holds the details written before the table (preambleOf), by name; none, no field. */
 	details?: Record<string, unknown>;
-	/** Names the field the rows go under beside the details (tableKey); no details, no field. */
+	/** Names the field the rows go under beside the details or the notes (recordKeys); neither, no field. */
 	table?: string;
+	/** Holds the notes written after the table (notesAtEnd), each as written; none, no field. */
+	notes?: string[];
+	/** Names the field the notes go under (recordKeys); no notes, no field. */
+	notesKey?: string;
 }
 
 /** Holds what in a CSV's text is out of place, each by the rows it touches; a kind with none, no field. */
@@ -196,6 +200,21 @@ interface TableText {
  * Returns the text from where its table starts (TableText). `comments: false` keeps the `#` lines:
  * in text nobody named as CSV, a `# heading` above lines with commas is no table's comment.
  */
+/**
+ * Cuts the table out of `text` from `from` on: up to the notes after it (notesAtEnd), with the
+ * delimiter it is read by (the `sep=` line's, else guessed). `tail.at` counts from `from`.
+ */
+function tableInput(
+	text: string,
+	lead: TableText,
+	from: number
+): { input: string; guessed: string; tail?: TableNotes } {
+	const written = text.slice(from);
+	const guessed = lead.sep ?? delimiterOf(written);
+	const tail = notesAtEnd(written, guessed);
+	return { input: tail ? written.slice(0, tail.at) : written, guessed, tail };
+}
+
 function tableText(text: string, comments = true): TableText {
 	const whole = withoutBom(text);
 	const sep = SEP_LINE.exec(whole);
@@ -594,18 +613,21 @@ export function delimitedCells(
 	unclosedQuote?: QuoteLine;
 	/** Holds the details written before the table, when there are some (preambleOf). */
 	preamble?: Preamble;
+	/** Holds the notes written after the table (notesAtEnd), where each line is in `text`. */
+	notes?: TableNotes['notes'];
 } {
 	const lead = tableText(text);
 	const preamble = preambleIn(lead);
-	// The table alone, past the details; a quote's line still counts from the top of the file.
+	// The table alone, past the details and before the notes; a quote's line still counts from the
+	// top of the file.
 	const from = preamble ? preamble.at : lead.skipped;
-	const input = text.slice(from);
+	const { input, guessed, tail } = tableInput(text, lead, from);
 	let rows: QuotedRow[] = [];
 	const marked = new Map<string[], { kind: QuoteMark['kind']; line: number }>();
 	const lines = lineCounter(text);
 	const delimiter = walkRows(
 		input,
-		{ delimiter: lead.sep ?? delimiterOf(input), markQuoted: true },
+		{ delimiter: guessed, markQuoted: true },
 		{
 			// A file read in one window, nearly every one, keeps Papa's rows uncopied.
 			window: (data) => {
@@ -649,8 +671,85 @@ export function delimitedCells(
 			.filter((f) => f.kind === 'stray')
 			.map(({ row, line }) => ({ row, line })),
 		...unclosed(found),
-		...(preamble ? { preamble } : {})
+		...(preamble ? { preamble } : {}),
+		...(tail
+			? {
+					notes: tail.notes.map((n) => ({
+						...n,
+						start: n.start + from,
+						end: n.end + from
+					}))
+				}
+			: {})
 	};
+}
+
+/** Sets how many lines of notes a CSV may write after its table: more, and none is read as notes. */
+const MOST_NOTES = 20;
+
+/** Holds the notes a CSV writes after its table (notesAtEnd), each with where its line is. */
+export interface TableNotes {
+	/** Says where the notes start: the text before it holds the table. */
+	at: number;
+	notes: { text: string; start: number; end: number }[];
+}
+
+/**
+ * Finds the notes a CSV writes after its table, as a broker's export writes its disclaimers and the
+ * date it was downloaded: after a blank line, lines of one filled cell each, a sentence (it holds a
+ * space). Above them, a line of the table, two cells filled at least. Read from the end, line by line,
+ * so it costs a few lines whatever the file's size; the reading and the layout both cut the text at
+ * `at`, so they agree on which lines are rows. Undefined where the text ends otherwise.
+ */
+export function notesAtEnd(
+	input: string,
+	delimiter: string
+): TableNotes | undefined {
+	const notes: TableNotes['notes'] = [];
+	let pos = input.length;
+	let afterBlank = false;
+	/** Holds where the line after the one being read starts: where the notes start, if this is the table's. */
+	let following = input.length;
+	for (let n = 0; pos > 0 && n < MOST_NOTES * 3; n++) {
+		let end = pos;
+		if (input[end - 1] === '\n') end--;
+		if (input[end - 1] === '\r') end--;
+		const start = input.lastIndexOf('\n', end - 1) + 1;
+		const line = input.slice(start, end);
+		pos = start;
+		if (!line.replaceAll(delimiter, '').trim()) {
+			afterBlank = true;
+			following = start;
+			continue;
+		}
+		const r = Papa.parse<string[]>(line, { delimiter, newline: '\n' });
+		const cells = r.data[0] ?? [];
+		const filled = cells.filter((c) => c.trim());
+		if (
+			!r.errors.length
+			&& filled.length === 1
+			&& cells[0].trim()
+			&& /\s/.test(cells[0].trim())
+			&& notes.length < MOST_NOTES
+		) {
+			notes.unshift({ text: cells[0].trim(), start, end });
+			afterBlank = false;
+			following = start;
+			continue;
+		}
+		// The table's last line: notes only where a blank line parts them from it.
+		return notes.length && afterBlank && filled.length >= 2
+			? { at: following, notes }
+			: undefined;
+	}
+	return undefined;
+}
+
+/** Gives a field name for the record a CSV reads as, `base` unless a detail already has it: `notes 2`. */
+function freeKey(taken: ReadonlySet<string>, base: string): string {
+	let key = base;
+	for (let n = 2; taken.has(key); n++) key = `${base} ${n}`;
+	return key;
 }
 
 /** Matches a whole number a header may name a column by, as a year: `2023`. */
@@ -825,7 +924,9 @@ export function parseDelimited(
 		...(repeatedHeaders.length ? { repeatedHeaders } : {}),
 		...(cells.noHeader ? { noHeader: true as const } : {})
 	};
-	const table = preamble && tableKey(preamble);
+	// Details before the table or notes after it make the file a record, the rows under one field.
+	const keys = (preamble || cells.notes) && recordKeys(preamble);
+	const table = keys && keys.table;
 	if (table && Object.keys(problems).length) problems.table = table;
 	const quoted = body.some((cells) => cells.quoted)
 		? (r: number, c: number) => !!body[r].quoted?.includes(c)
@@ -838,9 +939,13 @@ export function parseDelimited(
 		}),
 		delimiter,
 		...(Object.keys(problems).length ? { problems } : {}),
-		...(preamble && {
-			details: detailsOf(preamble, delimiter, options),
-			table
+		...(keys && {
+			...(preamble && { details: detailsOf(preamble, delimiter, options) }),
+			table: keys.table,
+			...(cells.notes && {
+				notes: cells.notes.map((n) => n.text),
+				notesKey: keys.notes
+			})
 		})
 	};
 }
@@ -1488,8 +1593,11 @@ export function delimitedLayout(
 	delimiter: string;
 	/** Holds the details written before the table, each by its name and line (preambleOf). */
 	details?: { name: string; start: number; end: number }[];
-	/** Names the field the rows are under when there are details (tableKey). */
+	/** Names the field the rows are under when there are details or notes (recordKeys). */
 	table?: string;
+	/** Holds the notes written after the table (notesAtEnd), each by its line, under `notesKey`. */
+	notes?: { start: number; end: number }[];
+	notesKey?: string;
 	/** Says where the header's line is, without its line break; unset for a text with no line read. */
 	header?: LaidRow;
 } {
@@ -1502,7 +1610,8 @@ export function delimitedLayout(
 	let head: string[] | undefined;
 	let header: Read | undefined;
 	let previous = from;
-	const input = text.slice(from);
+	// Cut where delimitedCells cuts it: the notes after the table are no rows.
+	const { input, guessed, tail } = tableInput(text, lead, from);
 	// Past its line break by at most two characters: the row reaches `offset`. A data row
 	// at least, which an offset in the header names.
 	const enough = (end: number) =>
@@ -1511,7 +1620,6 @@ export function delimitedLayout(
 			|| (until.rows !== undefined && ends.length >= until.rows));
 	// Row by row, as delimitedCells reads them: a stray quote's row ends at its own line, and the
 	// header written again is no row.
-	const guessed = lead.sep ?? delimiterOf(input);
 	// Decided as delimitedCells decides it, from the same first rows: the two must agree on which
 	// line is row 0, or a click and an edit land a row off.
 	const noHeader =
@@ -1561,21 +1669,30 @@ export function delimitedLayout(
 				name,
 				start,
 				end: trimmed(end)
+			}))
+		}),
+		...((preamble || tail) && { table: recordKeys(preamble).table }),
+		...(tail && {
+			notes: tail.notes.map(({ start, end }) => ({
+				start: start + from,
+				end: end + from
 			})),
-			table: tableKey(preamble)
+			notesKey: recordKeys(preamble).notes
 		})
 	};
 }
 
 /**
- * Names the field a CSV's rows go under when details come before them (preambleOf): `rows`, unless
- * a detail is named that.
+ * Names the fields a CSV reads into when details come before its table (preambleOf) or notes after it
+ * (notesAtEnd): `rows` for the rows and `notes` for the notes, unless a detail is named so.
  */
-export function tableKey(preamble: Preamble): string {
-	const taken = new Set(preamble.details.map((d) => d.name));
-	let key = 'rows';
-	for (let n = 2; taken.has(key); n++) key = `rows ${n}`;
-	return key;
+export function recordKeys(preamble: Preamble | undefined): {
+	table: string;
+	notes: string;
+} {
+	const taken = new Set(preamble?.details.map((d) => d.name));
+	const table = freeKey(taken, 'rows');
+	return { table, notes: freeKey(taken.add(table), 'notes') };
 }
 
 /**
@@ -1664,8 +1781,12 @@ export function asTextReason(text: string): AsText {
  */
 export function readsAsDelimitedFile(text: string): boolean {
 	const lead = tableText(text);
+	// Judged without the notes after the table (notesAtEnd), as they are read: lines of one sentence
+	// each would otherwise outnumber a short table's rows.
+	const tail = notesAtEnd(lead.input, lead.sep ?? delimiterOf(lead.input));
+	const table = tail ? lead.input.slice(0, tail.at) : lead.input;
 	return (
-		readsAsTable(lead.input, lead.sep)
+		readsAsTable(table, lead.sep)
 		|| preambleIn(lead) !== undefined
 		|| readsAsOneColumn(lead.input, lead.sep)
 	);
