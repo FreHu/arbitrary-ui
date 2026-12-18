@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import Preview from './Preview.svelte';
+import { withPlugin } from './table-testing';
 import './layout.css';
 
 const flagged = () =>
@@ -78,6 +79,23 @@ describe('values that break the schema', () => {
 		await expect
 			.poll(() => flagged())
 			.toEqual([['rating', t('schemaError.maximum', { limit: 5 })]]);
+	});
+
+	describe('in an object, on a field a plugin puts aside', () => {
+		withPlugin({
+			name: 'aside-for-specs',
+			objectLayout: () => () => ({ aside: 'notes' })
+		});
+		it('as on the others', async () => {
+			await render(Preview, {
+				value: { name: 'Shop', notes: 'Open late' },
+				schema: JSON.stringify({ properties: { notes: { maxLength: 3 } } })
+			});
+			await expect.poll(() => document.querySelector('.au-aside')).toBeTruthy();
+			await expect
+				.poll(() => flagged())
+				.toEqual([['notes', t('schemaError.maxLength', { count: 3 })]]);
+		});
 	});
 
 	it('a required column no row holds is named on the table’s header, with how many rows lack it', async () => {

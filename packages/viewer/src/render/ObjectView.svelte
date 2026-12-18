@@ -304,6 +304,7 @@
 		</p>
 	{/if}
 	{#if aside}
+		{const asideInvalid = $derived(invalidTitle(s, [...path, aside.key]))}
 		<div class="au-beside">
 			{@render fieldList()}
 			<section
@@ -322,14 +323,21 @@
 				>
 					{@render hiddenText(aside.label)}
 				</h3>
-				<Value
-					value={aside.value}
-					key={aside.key}
-					parent={value}
-					path={[...path, aside.key]}
-					fieldOptions={aside.fieldOptions}
-					{depth}
-				/>
+				<!-- Flagged as an inline field's value is, when it breaks the schema. -->
+				<div
+					class:au-invalid={!!asideInvalid}
+					use:tooltip={asideInvalid}
+					data-key={aside.key}
+				>
+					<Value
+						value={aside.value}
+						key={aside.key}
+						parent={value}
+						path={[...path, aside.key]}
+						fieldOptions={aside.fieldOptions}
+						{depth}
+					/>
+				</div>
 			</section>
 		</div>
 	{:else}
