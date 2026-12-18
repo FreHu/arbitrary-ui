@@ -504,7 +504,7 @@ describe('adversarial CSV stays within a time budget', () => {
 		(_, run, make) => {
 			const small = best(run, make(5_000));
 			const large = best(run, make(20_000));
-			expect(large / small).toBeLessThan(8);
+			expectWithin(large / small, 8);
 		}
 	);
 	it.each([
