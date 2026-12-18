@@ -77,4 +77,23 @@ describe('the labels left of a plot', () => {
 		});
 		await expectWhole('figure.au-heatmap');
 	});
+
+	it('show whole on a heatmap with string row labels', async () => {
+		await render(Heatmap, {
+			grid: [
+				[1, 2, 3, 4],
+				[5, 6, 7, 8],
+				[9, 10, 11, 12]
+			],
+			axes: {
+				rows: { key: 'days', values: ['Mon', 'Tue', 'Wed'] },
+				columns: { key: 'hours', values: [0, 1, 2, 3] }
+			},
+			title: 'Errors'
+		});
+		await expectWhole('figure.au-heatmap');
+		expect(document.querySelector('figure.au-heatmap')?.textContent).toContain(
+			'Mon'
+		);
+	});
 });

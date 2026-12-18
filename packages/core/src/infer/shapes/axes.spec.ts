@@ -73,4 +73,32 @@ describe('grid axes', () => {
 			})
 		).toBe(undefined);
 	});
+	it('accepts ordered unique string labels on an axis, rejecting duplicates or blanks', () => {
+		const doc = {
+			days: ['Mon', 'Tue', 'Wed'],
+			hours: [0, 1, 2, 3],
+			errors: grid(3, 4)
+		};
+		const axes = gridAxes(doc.errors, 'errors', doc);
+		expect(axes).toEqual({
+			rows: { key: 'days', values: ['Mon', 'Tue', 'Wed'] },
+			columns: { key: 'hours', values: [0, 1, 2, 3] }
+		});
+		expect(
+			gridAxes(doc.errors, 'errors', {
+				days: ['Mon', 'Mon', 'Wed'],
+				hours: doc.hours,
+				errors: doc.errors
+			})
+		).toBe(undefined);
+		expect(
+			gridAxes(doc.errors, 'errors', {
+				days: ['Mon', '', 'Wed'],
+				hours: doc.hours,
+				errors: doc.errors
+			})
+		).toBe(undefined);
+		const t = axisTable(doc.errors, axes!, String);
+		expect(t.rows[0].cells.days).toBe('Mon');
+	});
 });

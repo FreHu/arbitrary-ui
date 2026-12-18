@@ -21,6 +21,8 @@
 
 	const s = settings();
 	const number = $derived(gridNumberFormat(s.format.locale));
+	const axisText = (v: number | string) =>
+		typeof v === 'string' ? v : number.format(v);
 	const rowLabel = $derived(keyLabel(axes.rows.key, s.format));
 	const columnLabel = $derived(keyLabel(axes.columns.key, s.format));
 
@@ -36,7 +38,7 @@
 	const left = $derived(axisRoom(rowRoom));
 	// The labels don't move with the plot: measured once drawn, the left edge settles.
 	$effect(() => {
-		void yTicks.map((r) => number.format(axes.rows.values[r]));
+		void yTicks.map((r) => axisText(axes.rows.values[r]));
 		void fonts.loaded;
 		rowRoom = widestText(rowTicks);
 	});
@@ -165,7 +167,7 @@
 							text-anchor="end"
 							class="tick"
 						>
-							{number.format(axes.rows.values[r])}
+							{axisText(axes.rows.values[r])}
 						</text>
 					{/each}
 				</g>
@@ -176,7 +178,7 @@
 						text-anchor="middle"
 						class="tick"
 					>
-						{number.format(axes.columns.values[c])}
+						{axisText(axes.columns.values[c])}
 					</text>
 				{/each}
 				<text
@@ -206,8 +208,8 @@
 				>
 					<div class="tip-line">
 						{rowLabel}
-						{number.format(axes.rows.values[active.r])} · {columnLabel}
-						{number.format(axes.columns.values[active.c])}
+						{axisText(axes.rows.values[active.r])} · {columnLabel}
+						{axisText(axes.columns.values[active.c])}
 					</div>
 					<div class="tip-head">
 						{number.format(grid[active.r][active.c])}

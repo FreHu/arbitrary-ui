@@ -5,7 +5,7 @@ import { columnKey, type ColumnKey, type Row } from '../shape';
 
 export interface Axis {
 	key: string;
-	values: number[];
+	values: (number | string)[];
 }
 
 export interface GridAxes {
@@ -33,6 +33,16 @@ const isMonotonic = (v: unknown): v is number[] => {
 	return v.every((n, i) => i === 0 || (up ? n > v[i - 1] : n < v[i - 1]));
 };
 
+/** Tells whether the array is unique, non-empty short labels in order. */
+const isLabels = (v: unknown): v is string[] =>
+	Array.isArray(v)
+	&& v.length >= 2
+	&& v.every((s) => typeof s === 'string' && s.length > 0 && s.length <= 40)
+	&& new Set(v).size === v.length;
+
+const isAxis = (v: unknown): v is (number | string)[] =>
+	isMonotonic(v) || isLabels(v);
+
 /**
  * Finds the sibling arrays that label a number grid's rows and columns: each a scale whose length is the
  * grid's height or width, and the only one of that length. Square grids are left alone, since a
@@ -53,15 +63,15 @@ export function gridAxes(
 	return rows && columns ? { rows, columns } : undefined;
 }
 
-/** Finds the only sibling of `key` that is a scale `length` long. */
+/** Finds the only sibling of `key` that is a scale or label list `length` long. */
 function siblingScale(
 	parent: Record<string, unknown>,
 	key: string,
 	length: number
 ): Axis | undefined {
 	const found = Object.entries(parent).filter(
-		([k, v]) => k !== key && isMonotonic(v) && v.length === length
-	) as [string, number[]][];
+		([k, v]) => k !== key && isAxis(v) && v.length === length
+	) as [string, (number | string)[]][];
 	return found.length === 1
 		? { key: found[0][0], values: found[0][1] }
 		: undefined;
@@ -86,7 +96,10 @@ export function axisTable(
 			cells: recordOf(columns, (j) => (j ? r[j - 1] : axes.rows.values[i]))
 		})),
 		labels: Object.fromEntries(
-			cols.map((c, j) => [c, format(axes.columns.values[j])])
+			cols.map((c, j) => {
+				const v = axes.columns.values[j];
+				return [c, typeof v === 'string' ? v : format(v)];
+			})
 		)
 	};
 }
