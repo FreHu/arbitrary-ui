@@ -1535,18 +1535,26 @@ async function renameInAui(aui: vscode.Uri, r: Renamed) {
 		);
 		return;
 	}
-	const edit = new vscode.WorkspaceEdit();
-	edit.replace(
-		aui,
-		new vscode.Range(doc.positionAt(0), doc.positionAt(before.length)),
-		after
-	);
-	if (!(await vscode.workspace.applyEdit(edit)) || !(await doc.save()))
+	if (!(await replaceText(doc, after)) || !(await doc.save()))
 		vscode.window.showWarningMessage(
 			vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
 				name
 			})
 		);
+}
+
+/** Replaces the whole text of `doc` with `text`, as one undoable edit; says whether VS Code took it. */
+function replaceText(
+	doc: vscode.TextDocument,
+	text: string
+): Thenable<boolean> {
+	const edit = new vscode.WorkspaceEdit();
+	edit.replace(
+		doc.uri,
+		new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
+		text
+	);
+	return vscode.workspace.applyEdit(edit);
 }
 
 /**
@@ -1740,13 +1748,7 @@ async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
 	}
 	// The file already says what the edits would write.
 	if (after === before) return true;
-	const edit = new vscode.WorkspaceEdit();
-	edit.replace(
-		uri,
-		new vscode.Range(doc.positionAt(0), doc.positionAt(before.length)),
-		after
-	);
-	if (!(await vscode.workspace.applyEdit(edit))) {
+	if (!(await replaceText(doc, after))) {
 		vscode.window.showWarningMessage(
 			vscode.l10n.t("Arbitrary UI: couldn't write the view into {name}.", {
 				name
