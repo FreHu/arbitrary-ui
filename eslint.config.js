@@ -60,7 +60,13 @@ export default defineConfig(
 	// Working files, ignored by the global git ignore rather than this repo's,
 	// and the built Orca plugin a release commits (scripts/release.ts), minified as built.
 	{
-		ignores: ['.scratch/', 'scripts/screenshots/lib/', 'apps/orca/plugin/']
+		ignores: [
+			'.scratch/',
+			'scripts/screenshots/lib/',
+			'apps/orca/plugin/',
+			// PapaParse as the product used it, the oracle papaparse-oracle.spec.ts compares with
+			'packages/core/src/vendor/papaparse/oracle-5.7.2.js'
+		]
 	},
 	js.configs.recommended,
 	ts.configs.recommended,

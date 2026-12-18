@@ -469,6 +469,7 @@ Code copied from another project into ours lives in a package's `src/vendor/<nam
 - The folder holds the project's `LICENSE` and a `package.json` naming the project, the version it was copied from and its license. `scripts/licenses.ts` reads it as it reads an installed package's, so the notices and the SBOM name it.
 - Upstream's fixes don't arrive by themselves. Before a release, check the project's changelog for fixes to the part we copied.
 - PapaParse's own test cases for the options we keep run as `vendor/papaparse/papaparse.spec.ts`. `node scripts/papaparse-cases.ts <tag>` fetches them again from a release: run it when upstream fixes the parse path, then port the fix until the new cases pass.
+- `vendor/papaparse/papaparse-oracle.spec.ts` parses random CSV-like text with the vendored parser and with `oracle-5.7.2.js`, PapaParse as the product used it before vendoring, and fails where they read differently. A change made on purpose adds an entry to its `intended` list, as narrow as the change: each entry is a place a regression could hide.
 
 ## Licenses
 
