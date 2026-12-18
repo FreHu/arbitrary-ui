@@ -4,7 +4,7 @@
 // and the text is read again to prove that nothing else in the document moved.
 import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import type { Path } from './aui';
-import { delimitedLayout, fieldIndex, fieldRanges } from './formats/csv';
+import { delimitedLayout, fieldIndex } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { queried } from './as-shown';
 import { isPlainObject, valueAt } from './guards';
@@ -143,7 +143,7 @@ function csvAdded(text: string, path: Path, to: string): TextEdit {
 	const row = rows[at[0]];
 	const column = fieldIndex(names, String(at[1]));
 	if (!row || column < 0) return { refused: 'place' };
-	const written = fieldRanges(text, row, delimiter).length;
+	const written = row.fields.length;
 	if (column < written) return { refused: 'place' };
 	return spliced(
 		text,

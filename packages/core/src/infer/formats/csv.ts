@@ -144,14 +144,38 @@ function lineEnding(text: string): {
  * (`row.quoted`, markQuoted) keeps one: Papa reads past spaces and a `\r` after a closing quote, so
  * one inside is the field's own.
  */
-function withoutCarriageReturn(row: string[]) {
+function withoutCarriageReturn(row: QuotedRow) {
 	const last = row.length - 1;
 	if (
 		last >= 0
 		&& row[last].charCodeAt(row[last].length - 1) === 13
-		&& !(row as QuotedRow).quoted?.includes(last)
-	)
+		&& !row.quoted?.includes(last)
+	) {
 		row[last] = row[last].slice(0, -1);
+		// The field ends before the `\r` too, so its place stops where the cell does.
+		if (row.ranges) row.ranges[row.ranges.length - 1]--;
+	}
+}
+
+/** Moves a row's field places (`ranges`) by `by` characters, from its window into the whole text. */
+function shifted(row: QuotedRow, by: number) {
+	if (row.ranges && by)
+		for (let i = 0; i < row.ranges.length; i++) row.ranges[i] += by;
+}
+
+/** Places fields split at the delimiter as written, the first starting at `start` (QuotedRow's `ranges`). */
+function splitPlaces(
+	parts: string[],
+	start: number,
+	delimiter: string
+): number[] {
+	const ranges: number[] = [];
+	let at = start;
+	for (const part of parts) {
+		ranges.push(at, at + part.length);
+		at += part.length + delimiter.length;
+	}
+	return ranges;
 }
 
 /**
@@ -270,20 +294,13 @@ const isQuoteError = (e: { code: string }) =>
 	e.code === 'MissingQuotes' || e.code === 'InvalidQuotes';
 
 /**
- * Finds the opening quote of the first field of a row that holds a line break, on the row's first line,
- * where the row starts at `start`: the quote that took the lines after it into its field.
+ * Finds the opening quote of the first field of a row that holds a line break, from where the parser
+ * placed it (`ranges`): the quote that took the lines after it into its field.
  */
-function openingQuote(
-	input: string,
-	start: number,
-	cells: string[],
-	delimiter: string
-): number | undefined {
+function openingQuote(input: string, cells: QuotedRow): number | undefined {
 	const k = cells.findIndex((c) => c.includes('\n'));
-	const lineEnd = input.indexOf('\n', start);
-	if (k < 0 || lineEnd < 0) return undefined;
-	const field = fieldRanges(input, { start, end: lineEnd }, delimiter)[k];
-	return field && input[field.start] === '"' ? field.start : undefined;
+	const start = k < 0 ? undefined : cells.ranges?.[2 * k];
+	return start !== undefined && input[start] === '"' ? start : undefined;
 }
 
 /**
@@ -298,23 +315,23 @@ function openingQuote(
  */
 function strayQuote(
 	input: string,
-	start: number,
-	cells: string[],
+	cells: QuotedRow,
 	delimiter: string,
 	width: number,
 	newline: string | undefined
-): { cells: string[]; quote: number; end: number } | undefined {
-	const quote = openingQuote(input, start, cells, delimiter);
+): { cells: QuotedRow; quote: number; end: number } | undefined {
+	const quote = openingQuote(input, cells);
 	if (quote === undefined) return undefined;
 	const lineEnd = input.indexOf('\n', quote);
-	const written = [
-		...cells.slice(
-			0,
-			cells.findIndex((c) => c.includes('\n'))
-		),
-		...input.slice(quote, lineEnd).replace(/\r$/, '').split(delimiter)
-	];
+	const k = cells.findIndex((c) => c.includes('\n'));
+	const rest = input.slice(quote, lineEnd).replace(/\r$/, '').split(delimiter);
+	const written: QuotedRow = [...cells.slice(0, k), ...rest];
 	if (written.length !== width) return undefined;
+	if (cells.ranges)
+		written.ranges = [
+			...cells.ranges.slice(0, 2 * k),
+			...splitPlaces(rest, quote, delimiter)
+		];
 	// The next 50 lines, 64 KB at most: another stray quote among them swallows only that far.
 	let sampleEnd = lineEnd + 1;
 	for (let n = 0; n < 50 && sampleEnd < input.length; n++) {
@@ -371,6 +388,8 @@ function misquotedRow(
 	);
 	const quoted = cells.quoted?.filter((i) => WELL_QUOTED.test(parts[i]));
 	if (quoted?.length) row.quoted = quoted;
+	// The line splits into the parser's fields, so they sit where the parser placed them.
+	if (cells.ranges) row.ranges = cells.ranges;
 	return {
 		cells: row,
 		quote:
@@ -428,7 +447,7 @@ function walkRows(
 	},
 	visit: {
 		window?: (rows: string[][]) => void;
-		row: (cells: string[], end: number, mark?: QuoteMark) => boolean | void;
+		row: (cells: QuotedRow, end: number, mark?: QuoteMark) => boolean | void;
 	},
 	first = WINDOW
 ): string {
@@ -469,14 +488,17 @@ function walkRows(
 		let strayed = false;
 		let stop = false;
 		let rowStart = from;
-		Papa.parse<string[]>(text, {
+		Papa.parse<QuotedRow>(text, {
 			...READING,
 			...options,
 			delimiter,
 			newline,
+			// Where each field sits: openingQuote and strayQuote read them, and delimitedLayout hands them on.
+			fieldPositions: true,
 			step: (r, parser) => {
 				delimiter = r.meta.delimiter;
 				if (strayReturn) withoutCarriageReturn(r.data);
+				shifted(r.data, from);
 				const rowEnd = from + r.meta.cursor;
 				const odd = r.errors.find(isQuoteError);
 				// The header, the first row that isn't blank, sets how many fields a row has.
@@ -486,7 +508,7 @@ function walkRows(
 					(odd || mayHaveSwallowed(r.data, width))
 					&& width !== undefined
 					&& !header
-						? strayQuote(input, rowStart, r.data, delimiter, width, newline)
+						? strayQuote(input, r.data, delimiter, width, newline)
 						: undefined;
 				if (stray) {
 					stop = !!visit.row(stray.cells, stray.end, {
@@ -517,7 +539,7 @@ function walkRows(
 				else if (odd?.code === 'MissingQuotes')
 					mark = {
 						kind: 'open',
-						quote: openingQuote(input, rowStart, r.data, delimiter) ?? rowStart
+						quote: openingQuote(input, r.data) ?? rowStart
 					};
 				stop = !!visit.row(misquoted?.cells ?? r.data, rowEnd, mark);
 				if (stop) parser.abort();
@@ -1239,6 +1261,31 @@ function readAll(
 export const isDelimitedName = (name: string) =>
 	readerKindOf(name) === 'delimited';
 
+/** Says where a row sits in the text, its line break left out, and where each of its fields does. */
+export interface LaidRow {
+	start: number;
+	end: number;
+	/**
+	 * Lists where each field sits, as the parser read it: from where the field starts, spaces and
+	 * quotes included, to the delimiter or line break after it.
+	 */
+	fields: { start: number; end: number }[];
+}
+
+/** Builds a LaidRow from the places the parser found for its fields (`ranges`, moved `by` characters into the text). */
+function laidRow(
+	start: number,
+	end: number,
+	ranges: number[] | undefined,
+	by: number
+): LaidRow {
+	const fields: LaidRow['fields'] = [];
+	const r = ranges ?? [];
+	for (let i = 0; i < r.length; i += 2)
+		fields.push({ start: r[i] + by, end: r[i + 1] + by });
+	return { start, end, fields };
+}
+
 /** Finds where each data row sits in the text, header left out; a quoted line break stays in its row. */
 export const rowRanges = (text: string) => delimitedLayout(text).rows;
 
@@ -1251,7 +1298,7 @@ export function delimitedLayout(
 	text: string,
 	until: { offset?: number; rows?: number } = {}
 ): {
-	rows: { start: number; end: number }[];
+	rows: LaidRow[];
 	names: string[];
 	delimiter: string;
 	/** Holds the details written before the table, each by its name and line (preambleOf). */
@@ -1259,14 +1306,16 @@ export function delimitedLayout(
 	/** Names the field the rows are under when there are details (tableKey). */
 	table?: string;
 	/** Says where the header's line is, without its line break; unset for a text with no line read. */
-	header?: { start: number; end: number };
+	header?: LaidRow;
 } {
 	const lead = tableText(text);
 	const preamble = preambleIn(lead);
 	const from = preamble ? preamble.at : lead.skipped;
-	const ends: { start: number; end: number }[] = [];
+	/** Holds each row as read: where it starts and ends past its line break, and its fields' places. */
+	type Read = { start: number; end: number; ranges?: number[] };
+	const ends: Read[] = [];
 	let head: string[] | undefined;
-	let header: { start: number; end: number } | undefined;
+	let header: Read | undefined;
 	let previous = from;
 	const input = text.slice(from);
 	// Past its line break by at most two characters: the row reaches `offset`. A data row
@@ -1283,11 +1332,12 @@ export function delimitedLayout(
 		{
 			row: (cells, end) => {
 				const at = end + from;
+				const { ranges } = cells;
 				if (!head) {
 					head = cells;
-					header = { start: previous, end: at };
+					header = { start: previous, end: at, ranges };
 				} else if (!repeatsHeader(cells, head))
-					ends.push({ start: previous, end: at });
+					ends.push({ start: previous, end: at, ranges });
 				previous = at;
 				return enough(at);
 			}
@@ -1306,14 +1356,13 @@ export function delimitedLayout(
 		return BLANK_LINES.lastIndex;
 	};
 	return {
-		rows: ends.map(({ start, end }) => ({
-			start: started(start),
-			end: trimmed(end)
-		})),
+		rows: ends.map(({ start, end, ranges }) =>
+			laidRow(started(start), trimmed(end), ranges, from)
+		),
 		names: headerNames(head ?? []),
 		delimiter,
 		...(header && {
-			header: { start: header.start, end: trimmed(header.end) }
+			header: laidRow(header.start, trimmed(header.end), header.ranges, from)
 		}),
 		...(preamble && {
 			details: preamble.details.map(({ name, start, end }) => ({
@@ -1362,41 +1411,6 @@ function dropRepeatedHeaders(head: string[], body: string[][]): number[] {
 	}
 	body.length = kept;
 	return at;
-}
-
-/**
- * Finds where a row's fields sit, quotes included: a delimiter or line break inside quotes is the
- * field's. A quote opens a quoted field only where the field starts, after spaces at most (READING's
- * quoteAfterSpaces), and `""` inside one is a quote; elsewhere a quote is text, as in `5'3"`. So the
- * fields are the ones Papa reads.
- */
-export function fieldRanges(
-	text: string,
-	row: { start: number; end: number },
-	delimiter: string
-): { start: number; end: number }[] {
-	const fields = [];
-	let start = row.start;
-	let i = row.start;
-	while (true) {
-		let j = i;
-		while (j < row.end && text[j] === ' ') j++;
-		if (text[j] === '"' && j < row.end) {
-			// Inside quotes up to the quote that isn't doubled; the field runs on to the delimiter.
-			for (j++; j < row.end; j++) {
-				if (text[j] !== '"') continue;
-				if (text[j + 1] === '"') j++;
-				else break;
-			}
-			i = Math.min(j + 1, row.end);
-		}
-		const next = text.indexOf(delimiter, i);
-		if (next < 0 || next >= row.end) break;
-		fields.push({ start, end: next });
-		start = i = next + delimiter.length;
-	}
-	fields.push({ start, end: row.end });
-	return fields;
 }
 
 /**

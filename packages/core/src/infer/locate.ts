@@ -4,7 +4,7 @@ import {
 	delimitedLayout,
 	fieldIndex,
 	fieldName,
-	fieldRanges
+	type LaidRow
 } from './formats/csv';
 import { parseLog } from './formats/logs';
 import { fenceCode, markdownLayout } from './markdown';
@@ -276,14 +276,16 @@ function delimitedPlace(
 		path = path.slice(1);
 	}
 	const index = Number(path[0]);
-	const { rows, names, delimiter } = delimitedRows(text, index + 1);
+	const { rows, names } = delimitedRows(text, index + 1);
 	const row = rows[index];
 	if (!row) return undefined;
 	const column = path.length > 1 ? fieldIndex(names, String(path[1])) : -1;
-	const field =
-		column < 0 ? undefined : fieldRanges(text, row, delimiter)[column];
+	const field = column < 0 ? undefined : row.fields[column];
 	if (field) return { range: field, exact: path.length === 2 };
-	return { range: row, exact: path.length === 1 };
+	return {
+		range: { start: row.start, end: row.end },
+		exact: path.length === 1
+	};
 }
 
 /**
@@ -298,7 +300,7 @@ function delimitedPathAt(text: string, offset: number): Path {
 	const row = rows.findIndex((r) => offset <= r.end);
 	if (row < 0 || (table !== undefined && offset < rows[0].start)) return [];
 	const path = [...(table === undefined ? [] : [table]), row];
-	const name = fieldNameAt(text, layout, rows[row], offset);
+	const name = fieldNameAt(layout.names, rows[row], offset);
 	return name === undefined ? path : [...path, name];
 }
 
@@ -308,13 +310,12 @@ function delimitedPathAt(text: string, offset: number): Path {
  * before the row starts (the header, a blank line).
  */
 function fieldNameAt(
-	text: string,
-	{ names, delimiter }: { names: string[]; delimiter: string },
-	row: TextRange,
+	names: string[],
+	row: LaidRow,
 	offset: number
 ): string | undefined {
 	if (offset < row.start) return undefined;
-	const field = fieldRanges(text, row, delimiter).findIndex(
+	const field = row.fields.findIndex(
 		(f) => offset >= f.start && offset <= f.end
 	);
 	return field < 0 ? undefined : fieldName(names, field);

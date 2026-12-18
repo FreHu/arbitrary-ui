@@ -7,8 +7,8 @@ import { inFence, markdownWrite, type TextEdit } from './edit';
 import {
 	delimitedLayout,
 	fieldIndex,
-	fieldRanges,
-	headerNames
+	headerNames,
+	type LaidRow
 } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { tableCells, type TextFormat, type TextRange } from './locate';
@@ -72,11 +72,15 @@ function laid(text: string, table: Path, format: TextFormat): Laid | undefined {
 			return undefined;
 		if (!l.header) return undefined;
 		const { delimiter } = l;
+		// Every line asked about is one of the layout's own: its fields, as the parser placed them.
+		const laid = new Map<TextRange, LaidRow>(
+			[...l.rows, l.header].map((line) => [line, line])
+		);
 		return {
 			names: l.names,
 			rows: l.rows,
 			header: l.header,
-			cells: (line) => fieldRanges(text, line, delimiter),
+			cells: (line) => laid.get(line)?.fields ?? [],
 			delimiter
 		};
 	}

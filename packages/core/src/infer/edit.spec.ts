@@ -46,12 +46,13 @@ describe('editValue in a CSV', () => {
 		).toBe('id,name,note\r\n1,Ann,"says ""hi"""\r\n2,"Bob\nJr.",\r\n');
 	});
 
-	it('refuses an edit that would make the text read as other rows: a field after a stray quote, a whole row', () => {
+	it('writes a cell opened by a stray quote where it is written, the quote gone if the edit drops it; refuses a whole row', () => {
 		const stray =
 			'id,customer,amount\n1,Ann,120.50\n3,"Cara,45.10\n4,Dan,300.00\n';
+		// The cell shows `"Cara` as written, on its line alone: the edit replaces that, not the line's rest.
 		expect(
 			result(editValue(stray, [1, 'customer'], 'Cara', 'csv', 'a.csv'))
-		).toBe('broke');
+		).toBe(stray.replace('"Cara', 'Cara'));
 		expect(
 			result(editValue(stray, [0, 'customer'], 'Anna', 'csv', 'a.csv'))
 		).toBe(stray.replace('Ann', 'Anna'));

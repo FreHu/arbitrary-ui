@@ -27,6 +27,7 @@
   - Greedy `skipEmptyLines` checks cells one by one instead of joining each row (proposed upstream, #1197).
   - `markQuoted` records quoted field indexes on `row.quoted` (`QuotedRow` in `vendor/papaparse/papaparse.ts`) so `parseDelimited` distinguishes `""` from empty and `"NA"` from bare `NA`.
   - `quoteAfterSpaces` reads spaces after a delimiter then a quote as a quoted field (`1, "x,y"`), when the field closes as a quoted one does; else as written.
+  - `fieldPositions` gives each row where its fields sit (`ranges`). `delimitedLayout` hands them on as each row's `fields`, which editing a cell and Alt+click use: core keeps no second tokenizer to find fields in the text.
   - The delimiter guess reads the first 256 KB only; a closing quote followed by spaces up to the end of the text closes the field (upstream PR #1178).
   - Upstream's fixes don't reach it by themselves: check PapaParse's `CHANGELOG.md` ("Security Fixes") before a release. Its own test cases for the options kept run in `papaparse.spec.ts` (`upstream-cases.json`, written by `scripts/papaparse-cases.ts`).
   - `papaparse-oracle.spec.ts` compares it with PapaParse as it was before vendoring (`oracle-5.7.2.js`, specs only) on random text. A change on purpose goes in its `intended` list.

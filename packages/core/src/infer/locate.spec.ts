@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delimitedLayout, fieldRanges } from './formats/csv';
+import { delimitedLayout } from './formats/csv';
 import {
 	locate,
 	pathAt,
@@ -87,7 +87,7 @@ describe('locate', () => {
 				const i = all.findIndex((r) => offset <= r.end);
 				if (i < 0) return [];
 				if (offset < all[i].start) return [i];
-				const field = fieldRanges(text, all[i], layout.delimiter).findIndex(
+				const field = all[i].fields.findIndex(
 					(f) => offset >= f.start && offset <= f.end
 				);
 				const name = layout.names[field];
@@ -99,7 +99,7 @@ describe('locate', () => {
 				);
 			for (let row = 0; row <= all.length; row++)
 				expect(locate(text, [row], 'csv'), `${text} row ${row}`).toEqual(
-					all[row]
+					all[row] && { start: all[row].start, end: all[row].end }
 				);
 		}
 	});
