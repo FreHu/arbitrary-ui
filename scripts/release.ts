@@ -240,20 +240,43 @@ function tag() {
  * release's files, then tags once CI's checks pass here. Nothing leaves the machine.
  */
 function release(version: string) {
+	// Before anything is written: an older version run again would write its number back into the
+	// manifests. A tag on this commit is a release that finished; ship is what's left.
+	const name = `v${version}`;
+	const tagged = git(
+		'rev-parse',
+		'-q',
+		'--verify',
+		`refs/tags/${name}^{commit}`
+	);
+	if (tagged.ok) {
+		if (tagged.out === git('rev-parse', 'HEAD').out) {
+			console.log(
+				`${name} is tagged on this commit already. Publish it:   npm run ship`
+			);
+			return;
+		}
+		fail([
+			`${name} exists already: release the next version, or delete the tag`
+		]);
+	}
+	// Each step that is done already is skipped, so a release stopped halfway runs again.
 	setVersion(version);
-	run('git', ['add', '--', ...RELEASE_FILES]);
-	run('git', ['commit', '-m', `Release ${version}`, '--', ...RELEASE_FILES]);
+	commitIfChanged(`Release ${version}`, RELEASE_FILES);
 	// A release entry pins a commit that holds the plugin, so the catalog follows in a commit of its own.
 	writeOrcaCatalog();
-	run('git', ['add', '--', ORCA_CATALOG]);
-	run('git', [
-		'commit',
-		'-m',
-		`Orca catalog lists ${version}`,
-		'--',
-		ORCA_CATALOG
-	]);
+	commitIfChanged(`Orca catalog lists ${version}`, [ORCA_CATALOG]);
 	tag();
+}
+
+/** Commits `files` as `message` when they changed; says so and goes on when they didn't. */
+function commitIfChanged(message: string, files: string[]) {
+	run('git', ['add', '--', ...files]);
+	if (git('diff', '--cached', '--quiet', '--', ...files).ok) {
+		console.log(`Nothing new for "${message}": committed already.`);
+		return;
+	}
+	run('git', ['commit', '-m', message, '--', ...files]);
 }
 
 /** Builds the Orca plugin into its gitignored build folder. */

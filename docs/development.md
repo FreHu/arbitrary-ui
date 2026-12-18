@@ -136,7 +136,8 @@ npm run ship               # pushes main and the tag, waits for the tag's checks
    - It commits those files alone as "Release 0.2.0".
    - It lists that commit's plugin as the newest release in `orca-catalog.json` and commits it as "Orca catalog lists 0.2.0". This step needs the `orca` command on your PATH.
    - It runs what CI runs on the tag: `node scripts/release.ts orca-check` (the committed plugin is exactly what the commit builds, and the catalog lists its version), `npm run audit`, `npm run examples`, `npm run check`, `npm run lint -- --fresh` (without ESLint's cache, as CI lints a tag) and `npm test` (through the browser lock). Then it tags the commit.
-   - It refuses when CHANGELOG.md has nothing under Unreleased, or when the tag exists.
+   - It refuses when CHANGELOG.md has nothing under Unreleased, or when the tag exists on another commit.
+   - Run it again after stopping it halfway: a step already done is skipped, such as a changelog already cut for the version or a commit already made.
    - You can read the commit and the tag before anything is pushed.
 2. **`npm run ship`** publishes what is tagged.
    - It pushes `main` and the tag. Pushing the tag runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.

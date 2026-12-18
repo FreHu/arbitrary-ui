@@ -71,15 +71,24 @@ export function unreleased(text: string): string | undefined {
 
 /**
  * Turns `## [Unreleased]` into the heading of release `version` on `date`, which the next change
- * after it opens again. Throws when there is nothing to release or the version is taken.
+ * after it opens again. A changelog already cut for `version` (its newest entry, nothing under
+ * Unreleased) comes back as it is, so a release stopped halfway runs again. Throws when there is
+ * nothing to release, or the version is taken by an older entry or by one with lines after it.
  */
 export function cutRelease(
 	text: string,
 	version: string,
 	date: string
 ): string {
-	if (parseChangelog(text).some((e) => e.version === version))
-		throw new Error(`CHANGELOG.md already has ${version}`);
+	const entries = parseChangelog(text);
+	if (entries.some((e) => e.version === version)) {
+		if (entries[0].version === version && !unreleased(text)) return text;
+		throw new Error(
+			entries[0].version === version
+				? `CHANGELOG.md has ${version} already, and lines under ## [Unreleased] since: move them into ${version}, or release them as the next version`
+				: `CHANGELOG.md already has ${version}, and newer versions`
+		);
+	}
 	if (!unreleased(text))
 		throw new Error(
 			'CHANGELOG.md has nothing under ## [Unreleased] to release'

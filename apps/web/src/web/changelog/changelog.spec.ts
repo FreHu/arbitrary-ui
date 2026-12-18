@@ -94,6 +94,25 @@ describe('cutRelease', () => {
 		);
 		expect(() => cutRelease(TEXT, '0.9.1', '2026-11-20')).toThrow(/already/);
 	});
+
+	it('leaves a changelog already cut for the version, so a stopped release runs again', () => {
+		const cut = cutRelease(TEXT, '0.11.0', '2026-11-20');
+		expect(cutRelease(cut, '0.11.0', '2026-11-21')).toBe(cut);
+	});
+
+	it('refuses a cut version with lines under Unreleased since, or an older version', () => {
+		const cut = cutRelease(TEXT, '0.11.0', '2026-11-20');
+		const more = cut.replace(
+			'# Changelog\n',
+			'# Changelog\n\n## [Unreleased]\n\n- More.\n'
+		);
+		expect(() => cutRelease(more, '0.11.0', '2026-11-21')).toThrow(
+			/Unreleased/
+		);
+		expect(() => cutRelease(cut, '0.10.0', '2026-11-21')).toThrow(
+			/newer versions/
+		);
+	});
 });
 
 describe('entriesAfter', () => {
