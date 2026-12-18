@@ -243,13 +243,16 @@
 	role="presentation"
 	oncontextmenu={(e) => (menu = openAt(e))}
 >
+	<!-- Paned, it takes the arrow keys to move the diagram, as the structure view's drawing does: an
+	     application, which Svelte doesn't count as interactive. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		bind:this={view.pane}
 		bind:clientWidth={view.paneWidth}
 		bind:clientHeight={view.paneHeight}
 		class="pane"
 		style:height={paned && !maximized ? `${paneHeight}px` : undefined}
-		role={paned ? 'group' : undefined}
+		role={paned ? 'application' : undefined}
 		tabindex={paned ? 0 : undefined}
 		aria-label={paned ? t('chart.diagramPane') : undefined}
 		{onwheel}

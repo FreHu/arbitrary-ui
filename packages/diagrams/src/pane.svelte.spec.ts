@@ -35,7 +35,7 @@ describe('Diagram pane', () => {
 	it('a diagram too wide for the column gets a pane, its text at a size that can be read', async () => {
 		const svg = await wide();
 		expect(svg.closest('.au-diagram')!.classList).toContain('paned');
-		expect(paneOf(svg).getAttribute('role')).toBe('group');
+		expect(paneOf(svg).getAttribute('role')).toBe('application');
 		await expect.poll(() => scaleOf(svg)).toBeCloseTo(0.6, 2);
 	});
 
