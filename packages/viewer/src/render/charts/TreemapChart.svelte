@@ -241,6 +241,7 @@
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<g
 					class="cell"
+					style:--tile={fill(b.slot)}
 					class:inner={b.inner}
 					class:group
 					class:clickable={!group && !!onpick}
@@ -380,13 +381,11 @@
 				stroke-width: 2px;
 			}
 		}
-		/* White on the palette's colors, a faint dark edge so it reads on the light ones too. */
+		/* White on a dark cell, black on a light one, by the cell's own color in whatever theme:
+		   the one of the two that reaches 4.5:1. */
 		.name,
 		.amount {
-			fill: #fff;
-			paint-order: stroke;
-			stroke: rgb(0 0 0 / 0.25);
-			stroke-width: 2px;
+			fill: oklch(from var(--tile) clamp(0, (0.57 - l) * 1000, 1) 0 0);
 			font-size: 11px;
 			pointer-events: none;
 		}
