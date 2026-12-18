@@ -2,7 +2,7 @@
 	"manifestVersion": 2,
 	"id": "arbitrary-ui",
 	"name": "Arbitrary UI",
-	"version": "0.11.0",
+	"version": "0.12.0",
 	"description": "Shows data files as tables, charts and pages: JSON, YAML, CSV, XML, logs and markdown.",
 	"license": "PolyForm-Noncommercial-1.0.0",
 	"author": {
@@ -94,42 +94,10 @@
 				"extensions": [
 					".json",
 					".jsonc",
-					".json5"
-				],
-				"entry": "editor/json.html"
-			},
-			{
-				"id": "arbitrary-ui-geojson",
-				"title": "Arbitrary UI",
-				"priority": "option",
-				"contentKind": "text",
-				"frame": "isolated",
-				"extensions": [
-					".geojson"
-				],
-				"entry": "editor/geojson.html"
-			},
-			{
-				"id": "arbitrary-ui-har",
-				"title": "Arbitrary UI",
-				"priority": "option",
-				"contentKind": "text",
-				"frame": "isolated",
-				"extensions": [
+					".json5",
 					".har"
 				],
-				"entry": "editor/har.html"
-			},
-			{
-				"id": "arbitrary-ui-ipynb",
-				"title": "Arbitrary UI",
-				"priority": "option",
-				"contentKind": "text",
-				"frame": "isolated",
-				"extensions": [
-					".ipynb"
-				],
-				"entry": "editor/ipynb.html"
+				"entry": "editor/json.html"
 			},
 			{
 				"id": "arbitrary-ui-ndjson",
@@ -139,20 +107,10 @@
 				"frame": "isolated",
 				"extensions": [
 					".ndjson",
-					".jsonl"
-				],
-				"entry": "editor/ndjson.html"
-			},
-			{
-				"id": "arbitrary-ui-clef",
-				"title": "Arbitrary UI",
-				"priority": "option",
-				"contentKind": "text",
-				"frame": "isolated",
-				"extensions": [
+					".jsonl",
 					".clef"
 				],
-				"entry": "editor/clef.html"
+				"entry": "editor/ndjson.html"
 			},
 			{
 				"id": "arbitrary-ui-log",
@@ -225,6 +183,59 @@
 					".lrc"
 				],
 				"entry": "editor/lrc.html"
+			},
+			{
+				"id": "arbitrary-ui-bytes-parquet",
+				"title": "Arbitrary UI",
+				"priority": "default",
+				"contentKind": "bytes",
+				"frame": "isolated",
+				"extensions": [
+					".parquet"
+				],
+				"entry": "editor/parquet.html"
+			},
+			{
+				"id": "arbitrary-ui-bytes-xlsx",
+				"title": "Arbitrary UI",
+				"priority": "default",
+				"contentKind": "bytes",
+				"frame": "isolated",
+				"extensions": [
+					".xlsx"
+				],
+				"entry": "editor/xlsx.html"
+			},
+			{
+				"id": "arbitrary-ui-bytes-mp3",
+				"title": "Arbitrary UI",
+				"priority": "default",
+				"contentKind": "bytes",
+				"frame": "isolated",
+				"extensions": [
+					".mp3",
+					".mpga",
+					".wav",
+					".ogg",
+					".oga",
+					".opus",
+					".flac",
+					".aac",
+					".m4a",
+					".weba"
+				],
+				"entry": "editor/mp3.html"
+			},
+			{
+				"id": "arbitrary-ui-bytes-option-gif",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "bytes",
+				"frame": "isolated",
+				"extensions": [
+					".gif"
+				],
+				"entry": "editor/gif.html"
 			}
 		]
 	}

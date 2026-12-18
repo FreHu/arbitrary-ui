@@ -1,6 +1,6 @@
 # Arbitrary UI for Orca
 
-Opens a data file in an Orca editor tab as a page: tables you can sort and filter, values formatted as what they are, charts, and markdown whose data blocks show as tables and whose diagrams and formulas are drawn.
+Open JSON, CSV, YAML, XML, logs, and markdown as interactive tables and charts inside an Orca tab—with nothing uploaded. Sort, filter, group, and chart directly on the file without converting formats, writing queries, or mangling leading zeros and long IDs.
 
 It reads JSON, YAML, TOML, CSV, XML, logs and markdown, among other text formats. Orca's own editor stays the default: pick **Arbitrary UI** when you open a file.
 
