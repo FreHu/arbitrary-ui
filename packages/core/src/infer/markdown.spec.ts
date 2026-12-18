@@ -8,7 +8,8 @@ import {
 	markdownGlimpse,
 	markdownHtml,
 	markdownLayout,
-	parseMarkdown
+	parseMarkdown,
+	soleFence
 } from './markdown';
 import { parseResponse } from './wire';
 
@@ -390,6 +391,36 @@ describe('fenceOpening', () => {
 		expect(fenceNamed('```csv #sales', '')).toBe('```csv');
 		expect(fenceNamed('```csv', 'two words')).toBeUndefined();
 		expect(fenceNamed('Some text', 'sales')).toBeUndefined();
+	});
+});
+
+describe('soleFence', () => {
+	it('reads a text that is one fenced block: its language and its code, between the fences', () => {
+		expect(soleFence('```mermaid\nflowchart LR\n  A --> B\n```')).toEqual({
+			lang: 'mermaid',
+			code: 'flowchart LR\n  A --> B'
+		});
+		expect(soleFence('~~~~math\nx^2\n~~~~\n')).toEqual({
+			lang: 'math',
+			code: 'x^2'
+		});
+	});
+
+	it('reads a block not yet closed to its end, and an empty one as empty', () => {
+		expect(soleFence('```mermaid\ngraph TD\n  A')).toEqual({
+			lang: 'mermaid',
+			code: 'graph TD\n  A'
+		});
+		expect(soleFence('```mermaid\n```')).toEqual({
+			lang: 'mermaid',
+			code: ''
+		});
+	});
+
+	it('reads nothing from text with more than the block, or no block', () => {
+		expect(soleFence('```mermaid\nA\n```\n\nMore text')).toBeUndefined();
+		expect(soleFence('```a\nA\n```\n```b\nB\n```')).toBeUndefined();
+		expect(soleFence('Some text')).toBeUndefined();
 	});
 });
 

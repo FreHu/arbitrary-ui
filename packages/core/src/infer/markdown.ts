@@ -628,16 +628,44 @@ export function fenceCode(
 	const format = FENCE_FORMATS[readerKindOf(`block.${block.lang}`)!];
 	if (!format) return undefined;
 	const start = range.start + open[0].length;
-	// The closing fence, when there is one, is the last line: the code ends before its line break.
+	const end = range.start + codeEnd(written, open);
+	return { code: { start, end: Math.max(start, end) }, format };
+}
+
+/**
+ * Finds where the code of the fenced block `written` ends, `open` being its opening line read by
+ * FENCE_OPEN: before the closing fence's line break when the block has one, else at its text's end.
+ */
+function codeEnd(written: string, open: RegExpExecArray) {
+	// The closing fence, when there is one, is the last line.
 	const body = written.trimEnd();
 	const lastBreak = body.lastIndexOf('\n');
 	const last = body.slice(lastBreak + 1).trim();
 	const closed =
-		lastBreak >= open[0].length
+		lastBreak >= open[0].length - 1
 		&& last.length >= open[2].length
 		&& [...last].every((c) => c === open[2][0]);
-	const end = range.start + (closed ? lastBreak : body.length);
-	return { code: { start, end: Math.max(start, end) }, format };
+	return closed ? lastBreak : body.length;
+}
+
+/**
+ * Reads `text` as one fenced block and nothing else (a code block's markdown, as a field edits it):
+ * the language its fence names and its code, between the fences, unclosed too. Undefined for any
+ * other text, and for a block with more beside it (a paragraph, a second block).
+ */
+export function soleFence(
+	text: string
+): { lang: string; code: string } | undefined {
+	const open = FENCE_OPEN.exec(text);
+	if (!open) return undefined;
+	const { blocks } = readOnce(text, {}).layout;
+	if (blocks.length !== 1 || (blocks[0].parts?.length ?? 1) !== 1)
+		return undefined;
+	const end = codeEnd(text, open);
+	return {
+		lang: open[3],
+		code: text.slice(open[0].length, Math.max(open[0].length, end))
+	};
 }
 
 /**

@@ -8,7 +8,8 @@ import '../render/layout.css';
 import { mountViewer } from '../mount.svelte';
 import type { TextChange, ViewerDoc } from '../types';
 import { viewerDoc } from './doc-testing';
-import { heading, rightClick } from '../render/table-testing';
+import { heading, rightClick, withPlugin } from '../render/table-testing';
+import FenceTesting from '../render/FenceTesting.svelte';
 
 const CSV = 'sku,price,note\nA-1,10.50,"big, red"\nB-2,20.00,\nC-3,30.00,x\n';
 
@@ -865,5 +866,67 @@ describe('editing a markdown file’s text', () => {
 			.poll(() => document.querySelector('.au-markdown p'))
 			.toBeTruthy();
 		expect(document.querySelector('.au-prose-editable')).toBeNull();
+	});
+
+	describe('a code block the page draws', () => {
+		// Draws `mermaid` blocks that start with `graph`; the rest stay code.
+		withPlugin({
+			name: 'live-drawing',
+			fences: {
+				mermaid: {
+					component: FenceTesting,
+					draws: (code) => code.startsWith('graph')
+				}
+			}
+		});
+		const FLOW = '# Flow\n\n```mermaid\ngraph TD; A-->B\n```\n';
+		const drawing = () =>
+			document.querySelector<HTMLElement>('.au-prose-field .au-prose-drawing');
+
+		it('draws it under the field from what is typed, the last drawing kept while it doesn’t draw', async () => {
+			editing(FLOW, 'flow.md');
+			await expect.poll(() => part('A-->B')).toBeTruthy();
+			part('A-->B')!.click();
+			await expect
+				.poll(() => drawing()?.textContent?.trim())
+				.toBe('mermaid: graph TD; A-->B');
+
+			await fillField('```mermaid\ngraph TD; A-->C\n```');
+			await expect
+				.poll(() => drawing()?.textContent?.trim())
+				.toBe('mermaid: graph TD; A-->C');
+			expect(drawing()?.classList.contains('stale')).toBe(false);
+
+			await fillField('```mermaid\ngra');
+			await expect
+				.element(page.getByText(t('value.markdownDrawingStale')))
+				.toBeVisible();
+			expect(drawing()?.textContent?.trim()).toBe('mermaid: graph TD; A-->C');
+			expect(drawing()?.classList.contains('stale')).toBe(true);
+
+			// Unclosed is fine: it draws as typed so far.
+			await fillField('```mermaid\ngraph LR; A-->D');
+			await expect
+				.poll(() => drawing()?.textContent?.trim())
+				.toBe('mermaid: graph LR; A-->D');
+			expect(
+				document.querySelector('.au-prose-field .note')
+			).not.toBeInTheDocument();
+		});
+
+		it('draws nothing under a field holding more than the block, or prose', async () => {
+			editing(FLOW, 'flow.md');
+			await expect.poll(() => part('A-->B')).toBeTruthy();
+			part('A-->B')!.click();
+			await expect.poll(drawing).toBeTruthy();
+			await fillField('Before.\n\n```mermaid\ngraph TD; A-->B\n```');
+			await expect.poll(drawing).toBeNull();
+
+			await userEvent.keyboard('{Escape}');
+			part('Flow')!.click();
+			await expect.poll(view).toBeTruthy();
+			await new Promise((r) => setTimeout(r, 300));
+			expect(drawing()).toBeNull();
+		});
 	});
 });

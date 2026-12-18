@@ -20,7 +20,10 @@
 
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { soleFence } from '@arbitrary-ui/core/infer/markdown';
 	import type { EditorView } from '@codemirror/view';
+	import type { Component } from 'svelte';
+	import { fenceComponentFor, type FenceProps } from '../../plugins';
 	import { inBackground } from '../in-background';
 	import { settings } from '../context';
 	import type { Draft } from './prose-editing';
@@ -75,6 +78,42 @@
 			// The plain field stays.
 			() => {}
 		);
+
+	/** Holds how long typing pauses before the drawing under the field follows the text. */
+	const REDRAW_AFTER = 150;
+
+	// The text the drawing was last made from: what is typed, once typing pauses.
+	// svelte-ignore state_referenced_locally
+	let settled = $state(text);
+	$effect(() => {
+		const to = text;
+		if (to === settled) return;
+		const timer = setTimeout(() => (settled = to), REDRAW_AFTER);
+		return () => clearTimeout(timer);
+	});
+
+	/** Remembers the last drawing the text made, shown dimmed while what is typed doesn't draw. */
+	let lastDrawn:
+		| { component: Component<FenceProps>; code: string; lang: string }
+		| undefined;
+
+	/**
+	 * Draws a code block the page draws (a diagram, a formula) under the field, from what is typed:
+	 * only where the field holds that one block. Where the text doesn't draw, the last drawing it
+	 * made stays, `stale`; none where its language is one nothing draws.
+	 */
+	const drawing = $derived.by(() => {
+		const fence = soleFence(settled);
+		const lang = fence?.lang.toLowerCase();
+		if (!fence || !lang || !fenceComponentFor(lang))
+			return (lastDrawn = undefined);
+		const component = fenceComponentFor(lang, { code: fence.code });
+		if (component) {
+			lastDrawn = { component, code: fence.code, lang };
+			return { ...lastDrawn, stale: false };
+		}
+		return { ...lastDrawn, stale: true };
+	});
 
 	async function done() {
 		// Closing it blurs it, which must not write again.
@@ -199,6 +238,27 @@
 			{@attach fit}
 			{@attach start}></textarea>
 	{/if}
+	{#if drawing}
+		{#if drawing.stale}
+			<p
+				class="note stale-note"
+				role="status"
+			>
+				{t('value.markdownDrawingStale')}
+			</p>
+		{/if}
+		{#if drawing.component}
+			<div
+				class="au-prose-drawing"
+				class:stale={drawing.stale}
+			>
+				<drawing.component
+					code={drawing.code}
+					lang={drawing.lang}
+				/>
+			</div>
+		{/if}
+	{/if}
 	{#if problem}
 		<p
 			class="problem"
@@ -244,10 +304,22 @@
 			color: var(--color-bad-ink);
 			font-size: var(--text-sm);
 		}
+		/* The drawing of the code being typed, under it; dimmed while the code doesn't draw. */
+		.au-prose-drawing {
+			margin-block-start: 0.5rem;
+			line-height: 1.5;
+			transition: opacity 0.15s;
+			&.stale {
+				opacity: 0.45;
+			}
+		}
 		.note {
 			margin-block: 0 0.25rem;
 			color: var(--color-muted);
 			font-size: var(--text-sm);
+		}
+		.stale-note {
+			margin-block-start: 0.5rem;
 		}
 	}
 </style>
