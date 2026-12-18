@@ -18,6 +18,7 @@
 - The theme picker shows what each theme meets (AA contrast, safe for color-blind readers). Slate, Paper, Raw and Terminal now meet AA contrast, in selected and hovered rows and on treemap labels too.
 
 - Fixed TypeScript errors sometimes identified as CSS.
+- Fixed a CSV cell opening with a quote that never closes, which could take the rows after it into one cell without a warning. The row now shows as written, and the warning names it.
 
 ### Web app
 
