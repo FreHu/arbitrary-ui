@@ -4,7 +4,8 @@
 // and the text is read again to prove that nothing else in the document moved.
 import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import type { Path } from './aui';
-import { delimitedLayout, fieldIndex } from './formats/csv';
+import { delimitedLayout, fieldIndex, type LaidRow } from './formats/csv';
+import { blockPath, blocksOf, shiftedRow } from './formats/csv-blocks';
 import { sectionRow, sectionsOf } from './formats/csv-sections';
 import { delimitedField } from './formats/csv-field';
 import { queried } from './as-shown';
@@ -136,13 +137,28 @@ export const spliced = (text: string, r: TextRange, by: string): TextEdit => ({
 
 /**
  * Finds the CSV row `path` names, with its columns' names and the path past it: a row of a
- * statement's table (sectionsOf), of the table under details, or of the file.
+ * statement's table (sectionsOf), of one of several tables (blocksOf), of the table under details, or
+ * of the file.
  */
-function addedRow(text: string, path: Path, header?: boolean) {
+function addedRow(
+	text: string,
+	path: Path,
+	header?: boolean
+):
+	{ row: LaidRow; names: string[]; delimiter: string; rest: Path } | undefined {
 	const sections = sectionsOf(text);
 	if (sections) {
 		const found = sectionRow(sections, path);
 		return found && { ...found, delimiter: sections.delimiter };
+	}
+	const blocks = blocksOf(text);
+	if (blocks) {
+		// A table's text read as a CSV of its own, its row moved to its place in the file.
+		const at = blockPath(text, blocks, path);
+		if (!at || 'title' in at) return undefined;
+		const { block, inner } = at;
+		const found = addedRow(text.slice(block.start, block.end), inner, header);
+		return found && { ...found, row: shiftedRow(found.row, block.start) };
 	}
 	const first = delimitedLayout(text, { rows: 1 }, header);
 	// Details written before the table: its rows sit under a field of their own.

@@ -7,6 +7,7 @@ import {
 	type LaidRow
 } from './formats/csv';
 import { sectionPathAt, sectionRow, sectionsOf } from './formats/csv-sections';
+import { blockAt, blockPath, blocksOf, outerPath } from './formats/csv-blocks';
 import { parseLog } from './formats/logs';
 import { fenceCode, markdownLayout } from './markdown';
 import { memoLong } from './memo';
@@ -284,6 +285,20 @@ function delimitedPlace(
 		const found = sectionRow(sections, path);
 		return found && fieldPlace(found.row, found.names, found.rest);
 	}
+	const blocks = blocksOf(text);
+	if (blocks) {
+		// A table's text read as a CSV of its own, its places moved to the file's.
+		const at = blockPath(text, blocks, path);
+		if (!at) return undefined;
+		if ('title' in at) return { range: at.title, exact: true };
+		const { block, inner } = at;
+		const found = delimitedPlace(
+			text.slice(block.start, block.end),
+			inner,
+			header
+		);
+		return found && { ...found, range: shifted(found.range, block.start) };
+	}
 	const { details, table, notes, notesKey, totals, totalsKey, ...first } =
 		delimitedRows(text, 1, header);
 	if (table !== undefined) {
@@ -347,6 +362,19 @@ function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
 		const found = path.length ? sectionRow(sections, path) : undefined;
 		const name = found && fieldNameAt(found.names, found.row, offset);
 		return name === undefined ? path : [...path, name];
+	}
+	const blocks = blocksOf(text);
+	if (blocks) {
+		const block = blockAt(blocks, offset);
+		if (!block) return [];
+		if (offset < block.start)
+			return blocks.length === 1 ? ['title'] : ['tables', block.key];
+		const inner = delimitedPathAt(
+			text.slice(block.start, block.end),
+			offset - block.start,
+			header
+		);
+		return outerPath(text, blocks, block, inner);
 	}
 	const layout = delimitedLayout(text, { offset }, header);
 	const { rows, details, table, notes, notesKey, totals, totalsKey } = layout;

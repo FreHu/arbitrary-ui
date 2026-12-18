@@ -999,7 +999,11 @@ export const preambleOf = (text: string): Preamble | undefined =>
 	preambleIn(tableText(text));
 
 /** Finds the details written before a table (preambleOf) in the text from where its table starts. */
-function preambleIn({ input, skipped, sep }: TableText): Preamble | undefined {
+export function preambleIn({
+	input,
+	skipped,
+	sep
+}: TableText): Preamble | undefined {
 	const details: Preamble['details'] = [];
 	let start = 0;
 	let blank = false;

@@ -11,6 +11,7 @@ import {
 	type ReadOptions
 } from './formats/csv';
 import { readSections } from './formats/csv-sections';
+import { blocksOf, type Block } from './formats/csv-blocks';
 import { isPlainObject } from './guards';
 import {
 	clefEvents,
@@ -21,7 +22,7 @@ import {
 } from './formats/logs';
 import { readYaml, yamlComments } from './formats/yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
-import { pathPattern, rootPattern, type AuiOptions } from './aui';
+import { pathPattern, rootPattern, type AuiOptions, type Path } from './aui';
 import { columnKey } from './shape';
 import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
@@ -201,10 +202,11 @@ function parseAny(
 			{ value: readToml(text), toml: true },
 			text.includes('#') ? tomlComments(text) : {}
 		);
-	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile); else its
-	// text as it is, with why it isn't a table.
+	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile), or as
+	// several tables (blocksOf); else its text as it is, with why it isn't a table.
 	if (kind === 'delimited') {
-		if (readsAsDelimitedFile(text)) return readDelimited(text, options);
+		if (readsAsDelimitedFile(text) || blocksOf(text))
+			return readDelimited(text, options);
 		return {
 			value: text,
 			comments: { $: { format: 'text' } },
@@ -398,6 +400,8 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 			{ value: sections.value, csv: sections.delimiter },
 			sections.options
 		);
+	const blocks = blocksOf(text);
+	if (blocks) return readBlocks(text, blocks, options);
 	const read = parseDelimited(text, options);
 	const { details, table, notes, notesKey, totals, totalsKey } = read;
 	const rows = table ? [table] : [];
@@ -424,6 +428,45 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 				: read.rows,
 			csv: read.delimiter,
 			...(read.problems ? { csvProblems: read.problems } : {})
+		},
+		stated
+	);
+}
+
+/**
+ * Reads a CSV of several tables, or one under a title (blocksOf), each table's text as a CSV of its
+ * own: `{ tables: { Body: { rows }, Activities: { rows, totals } } }`, or `{ title, rows }` for
+ * one. What a table's text states (labels, decimals) moves under the table's path.
+ */
+function readBlocks(
+	text: string,
+	blocks: Block[],
+	options: ReadOptions
+): Parsed {
+	const stated: AuiOptions = {};
+	const tableOf = (block: Block, under: Path) => {
+		const read = readDelimited(text.slice(block.start, block.end), options);
+		const rows = Array.isArray(read.value);
+		const at = pathPattern(rows ? [...under, 'rows'] : under);
+		for (const [pattern, fieldOptions] of Object.entries(read.comments ?? {}))
+			stated[at + pattern.slice(1)] = fieldOptions;
+		return { value: rows ? { rows: read.value } : read.value, csv: read.csv };
+	};
+	if (blocks.length === 1) {
+		const [block] = blocks;
+		const { value, csv } = tableOf(block, []);
+		return withOptions(
+			{ value: { title: block.title, ...(value as object) }, csv },
+			stated
+		);
+	}
+	const read = blocks.map((b) => tableOf(b, ['tables', b.key]));
+	return withOptions(
+		{
+			value: {
+				tables: Object.fromEntries(blocks.map((b, i) => [b.key, read[i].value]))
+			},
+			csv: read[0].csv
 		},
 		stated
 	);

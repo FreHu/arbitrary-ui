@@ -1,0 +1,223 @@
+import Papa from '../../vendor/papaparse/papaparse';
+import type { Path } from '../aui';
+import { NUMBER } from '../guards';
+import { memoLong } from '../memo';
+import {
+	delimitedLayout,
+	delimiterOf,
+	preambleIn,
+	tableText,
+	type LaidRow
+} from './csv';
+
+/** Holds one table of a CSV that writes several, or one under a title line (blocksOf). */
+export interface Block {
+	/** Names the table: its title, else `table 1`, `table 2`…; a title written again is numbered. */
+	key: string;
+	/** Holds the title line's text, when one is written right above the header. */
+	title?: string;
+	/** Says where the title line is, without its line break. */
+	titleRange?: { start: number; end: number };
+	/** Says where the table's text starts (its header line) and ends (its last row), in the file's text. */
+	start: number;
+	end: number;
+}
+
+/** Matches a run of blank lines and the line break before it. */
+const BLANK_RUN = /(?:\r\n|\n|\r(?!\n))(?:[ \t]*(?:\r\n|\n|\r(?!\n)))+/g;
+
+/** Holds a piece of the text between blank lines: where it starts and ends, and its first two lines' cells. */
+interface Chunk {
+	start: number;
+	end: number;
+	lines: { cells: string[]; start: number; end: number }[];
+}
+
+/**
+ * Finds the tables of a CSV that writes several one after another, or one under a title, as Fitbit,
+ * Vanguard and Google Analytics export them, and Schwab titles its transactions:
+ *
+ * - After blank lines, a header of another width starts a table. So does one under a title line.
+ *   Rows after blank lines that aren't a header (data, notes, the same header again) go on the
+ *   table before.
+ * - A title is a line of one filled cell, words, right above a header.
+ * - A header is a line of two cells or more, every one filled, none a number.
+ *
+ * Undefined for a file of one table with no title, and for one with details before its table: those
+ * preambleOf reads, and lines of two cells over a wider table, a bank's account above its
+ * transactions. Then the text reads as before. Blank lines inside a quoted field split nothing.
+ */
+export const blocksOf = memoLong((text: string): Block[] | undefined => {
+	const lead = tableText(text);
+	const { input, skipped } = lead;
+	const delimiter = lead.sep ?? delimiterOf(input);
+	const chunks = chunksOf(input, delimiter);
+	const first = chunks[0];
+	if (!first || (chunks.length < 2 && !titleOf(first))) return undefined;
+	if (preambleIn(lead)) return undefined;
+	const blocks: Omit<Block, 'key'>[] = [];
+	let width = 0;
+	const widths: number[] = [];
+	for (const chunk of chunks) {
+		const title = titleOf(chunk);
+		const head = chunk.lines[title ? 1 : 0];
+		const starts =
+			!!head
+			&& isHeader(head.cells)
+			&& (!blocks.length || !!title || head.cells.length !== width);
+		if (!starts) {
+			if (!blocks.length) return undefined;
+			blocks[blocks.length - 1].end = chunk.end + skipped;
+			continue;
+		}
+		width = head.cells.length;
+		widths.push(width);
+		blocks.push({
+			...(title && {
+				title: title.cells.find((c) => c.trim())!.trim(),
+				titleRange: { start: title.start + skipped, end: title.end + skipped }
+			}),
+			start: head.start + skipped,
+			end: chunk.end + skipped
+		});
+	}
+	if (blocks.length < 2 && !blocks[0]?.title) return undefined;
+	// Lines of a name and a value over a wider table are its details, as a bank writes its account: no table.
+	if (widths[0] === 2 && !blocks[0].title && widths[1] > 2) return undefined;
+	const seen = new Map<string, number>();
+	return blocks.map((b, i) => {
+		const base = b.title ?? `table ${i + 1}`;
+		const n = (seen.get(base) ?? 0) + 1;
+		seen.set(base, n);
+		return { ...b, key: n > 1 ? `${base} ${n}` : base };
+	});
+});
+
+/**
+ * Splits the text at its blank lines, outside quotes: an even count of quotes before a blank line
+ * puts it outside every field. Each piece with its first two lines read. A text with no blank line
+ * and no title on its first line isn't read further: most files.
+ */
+function chunksOf(input: string, delimiter: string): Chunk[] {
+	const chunks: Chunk[] = [];
+	let from = 0;
+	let quotes = 0;
+	let counted = 0;
+	const add = (end: number) => {
+		const text = input.slice(from, end);
+		if (text.trim())
+			chunks.push({
+				start: from,
+				end,
+				lines: firstLines(input, from, end, delimiter)
+			});
+	};
+	const one = firstLines(input, 0, input.length, delimiter);
+	const titled = titleOf({ start: 0, end: input.length, lines: one });
+	BLANK_RUN.lastIndex = 0;
+	for (let m = BLANK_RUN.exec(input); m; m = BLANK_RUN.exec(input)) {
+		let q = input.indexOf('"', counted);
+		while (q >= 0 && q < m.index) {
+			quotes++;
+			q = input.indexOf('"', q + 1);
+		}
+		counted = m.index;
+		if (quotes % 2) continue;
+		add(m.index);
+		from = m.index + m[0].length;
+	}
+	if (!chunks.length && !titled) return [];
+	add(input.length);
+	return chunks;
+}
+
+/** Reads the first two lines of `input` from `start` to `end`: each line's cells and place. */
+function firstLines(
+	input: string,
+	start: number,
+	end: number,
+	delimiter: string
+) {
+	const lines: Chunk['lines'] = [];
+	let at = start;
+	while (lines.length < 2 && at < end) {
+		let eol = input.indexOf('\n', at);
+		if (eol < 0 || eol > end) eol = end;
+		const lineEnd = input[eol - 1] === '\r' ? eol - 1 : eol;
+		const cells =
+			Papa.parse<string[]>(input.slice(at, lineEnd), {
+				delimiter,
+				newline: '\n'
+			}).data[0] ?? [];
+		lines.push({ cells, start: at, end: lineEnd });
+		at = eol + 1;
+	}
+	return lines;
+}
+
+/** Finds a chunk's title line: one filled cell of words, over a line of two cells or more. */
+function titleOf(chunk: Chunk): Chunk['lines'][number] | undefined {
+	const [line, next] = chunk.lines;
+	if (!line || !next || next.cells.length < 2) return undefined;
+	const filled = line.cells.map((c) => c.trim()).filter(Boolean);
+	return filled.length === 1
+		&& !NUMBER.test(filled[0])
+		&& /\p{L}/u.test(filled[0])
+		? line
+		: undefined;
+}
+
+/** Tells whether a line reads as a header: two cells or more, each filled, none a number. */
+const isHeader = (cells: string[]) =>
+	cells.length >= 2 && cells.every((c) => !!c.trim() && !NUMBER.test(c.trim()));
+
+/** Finds where a path leads in a CSV of blocks: a title line, or a block and the path inside its text. */
+export function blockPath(
+	text: string,
+	blocks: Block[],
+	path: Path
+):
+	| { title: { start: number; end: number } }
+	| { block: Block; inner: Path }
+	| undefined {
+	const single = blocks.length === 1;
+	const block = single
+		? blocks[0]
+		: blocks.find((b) => path[0] === 'tables' && b.key === path[1]);
+	if (!block) return undefined;
+	const rest = single ? path : path.slice(2);
+	if (single ? rest[0] === 'title' : !rest.length)
+		return block.titleRange && { title: block.titleRange };
+	if (readsAsRecord(text, block)) return { block, inner: rest };
+	return rest[0] === 'rows' ? { block, inner: rest.slice(1) } : undefined;
+}
+
+/** Gives the path in the whole file of a path inside a block's text (blockPath the other way). */
+export function outerPath(
+	text: string,
+	blocks: Block[],
+	block: Block,
+	inner: Path
+): Path {
+	const under = blocks.length === 1 ? [] : ['tables', block.key];
+	if (readsAsRecord(text, block) || !inner.length) return [...under, ...inner];
+	return [...under, 'rows', ...inner];
+}
+
+/** Finds the block an offset is in, its title line counting as its own. */
+export const blockAt = (blocks: Block[], offset: number) =>
+	blocks.find(
+		(b) => offset >= (b.titleRange?.start ?? b.start) && offset <= b.end
+	);
+
+/** Tells whether a block's text reads as a record (its rows under `rows`, beside totals or notes). */
+const readsAsRecord = (text: string, block: Block) =>
+	delimitedLayout(text.slice(block.start, block.end), { rows: 1 }).table
+	!== undefined;
+
+/** Moves a row laid out in a block's text to its place in the file's text. */
+export const shiftedRow = (row: LaidRow, by: number): LaidRow => ({
+	start: row.start + by,
+	end: row.end + by,
+	fields: row.fields.map((f) => ({ start: f.start + by, end: f.end + by }))
+});
