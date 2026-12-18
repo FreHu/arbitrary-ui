@@ -43,11 +43,16 @@ export function scaleFill(
 	};
 }
 
+/** Caps a shade's strength, in percent of the scale color: the cell's text keeps 4.5:1 on it (themes/accessible.svelte.spec.ts). */
+export const SHADE_MAX = 55;
+/** Sets a bar's strength, in percent: lighter than the strongest shade. */
+export const BAR_SHADE = 30;
+
 /** Turns the fill into a background layer, under the rows' selection and difference washes. */
 export function scaleLayer(fill: ScaleFill): string {
 	const color = `var(--scale-${fill.tone})`;
 	if (fill.bar)
-		return `linear-gradient(to right, color-mix(in oklab, ${color} 30%, transparent) ${(fill.share * 100).toFixed(1)}%, transparent 0)`;
-	const m = `color-mix(in oklab, ${color} ${(fill.share * 55).toFixed(1)}%, transparent)`;
+		return `linear-gradient(to right, color-mix(in oklab, ${color} ${BAR_SHADE}%, transparent) ${(fill.share * 100).toFixed(1)}%, transparent 0)`;
+	const m = `color-mix(in oklab, ${color} ${(fill.share * SHADE_MAX).toFixed(1)}%, transparent)`;
 	return `linear-gradient(${m}, ${m})`;
 }

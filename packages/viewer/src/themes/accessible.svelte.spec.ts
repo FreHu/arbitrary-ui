@@ -14,6 +14,17 @@ import { examples, loadExample } from '@arbitrary-ui/examples';
 import Preview from '../render/Preview.svelte';
 import { renderOnce, renderView, rightClick } from '../render/table-testing';
 import type { Rendered } from '../render/render-once.svelte';
+import { SHADE_MAX } from '../render/table/scale';
+import {
+	HOVER,
+	MARK_ROLES,
+	never,
+	OWN_PAIRS,
+	PLAIN_BACKGROUNDS,
+	TEXT_ROLES,
+	UNDER_WASH,
+	WASHES
+} from './contrast-grid';
 import { builtInTheme, builtInThemes, type Theme } from './index';
 import {
 	contrast,
@@ -80,60 +91,102 @@ const paint = (() => {
 	};
 })();
 
-/** Resolves a role's color as the preview does, e.g. `good` for `--color-good`. */
-function role(name: string): Rgb {
+/** Resolves any CSS color as the preview does, keeping its alpha. */
+function resolve(css: string): [Rgb, number] {
 	const probe = document.createElement('span');
-	probe.style.color = `var(--color-${name}, var(--${name}))`;
+	probe.style.color = css;
 	document.querySelector('.au-root')!.append(probe);
-	const c = paint(getComputedStyle(probe).color)[0];
+	const c = paint(getComputedStyle(probe).color);
 	probe.remove();
 	return c;
 }
 
+const roleCss = (name: string) => `var(--color-${name}, var(--${name}))`;
+
+/** Resolves a role's color as the preview does, e.g. `good` for `--color-good`. */
+const role = (name: string): Rgb => resolve(roleCss(name))[0];
+
+/** Resolves a background role as it shows: a translucent one over the surface. */
+function solid(name: string): Rgb {
+	const [c, a] = resolve(roleCss(name));
+	return a >= 1 ? c : over(c, a, role('surface'));
+}
+
+/** Reads the wash a cell with these classes carries, as the theme sets it. */
+function washOf(w: (typeof WASHES)[number]): [Rgb, number] {
+	const table = document.createElement('table');
+	table.innerHTML = `<tbody><tr class="au-row ${w.row}"><td class="au-td ${w.cell}"></td></tr></tbody>`;
+	document.querySelector('.au-root')!.append(table);
+	const c = paint(
+		getComputedStyle(table.querySelector('td')!).getPropertyValue('--wash')
+	);
+	table.remove();
+	return c;
+}
+
+interface Background {
+	name: string;
+	rgb: Rgb;
+	/** Limits the text checked on it: a scaled cell's text inherits the cell's color. */
+	textOnly?: string[];
+	/** Marks a background that shows only while the pointer is on it. */
+	transient?: boolean;
+}
+
+/** Lists every background in the grid, in the theme and mode now shown. */
+function backgrounds(): Background[] {
+	const out: Background[] = PLAIN_BACKGROUNDS.map((name) => ({
+		name,
+		rgb: solid(name)
+	}));
+	const [hover, hoverAlpha] = resolve(HOVER);
+	const andHovered = (name: string, rgb: Rgb): Background[] => [
+		{ name, rgb },
+		{
+			name: `${name}, hovered`,
+			rgb: over(hover, hoverAlpha, rgb),
+			transient: true
+		}
+	];
+	for (const under of UNDER_WASH) {
+		out.push(...andHovered(under, solid(under)).slice(1));
+		for (const w of WASHES) {
+			const [c, a] = washOf(w);
+			out.push(
+				...andHovered(`${w.name} on ${under}`, over(c, a, solid(under)))
+			);
+		}
+	}
+	for (const tone of ['pos', 'neg']) {
+		const [c, a] = resolve(
+			`color-mix(in oklab, var(--scale-${tone}) ${SHADE_MAX}%, transparent)`
+		);
+		out.push(
+			...andHovered(
+				`strongest ${tone} scale shade`,
+				over(c, a, solid('surface'))
+			).map((b) => ({ ...b, textOnly: ['ink'] }))
+		);
+	}
+	return out;
+}
+
 const TEXT = 4.5;
 const MARK = 3;
-/** Lists what sits on what: text at 4.5:1, marks that carry meaning (icons, a flag, focus) at 3:1. */
-const PAIRS: [string, string, number][] = [
-	...['canvas', 'surface', 'subtle', 'tint'].flatMap((bg) =>
-		['ink', 'ink-soft', 'muted'].map(
-			(fg) => [fg, bg, TEXT] as [string, string, number]
-		)
-	),
-	['accent', 'surface', TEXT],
-	['accent', 'canvas', TEXT],
-	['accent', 'accent-soft', TEXT],
-	['ink', 'accent-soft', TEXT],
-	['on-accent', 'accent-solid', TEXT],
-	...[
-		'good',
-		'bad',
-		'warn',
-		'info',
-		'added',
-		'removed',
-		'syntax-string',
-		'syntax-number',
-		'syntax-boolean'
-	].flatMap((fg) =>
-		['surface', 'subtle'].map(
-			(bg) => [fg, bg, TEXT] as [string, string, number]
-		)
-	),
-	['good-ink', 'good-tint', TEXT],
-	['bad-ink', 'bad-tint', TEXT],
-	['bad-ink', 'bad-soft', TEXT],
-	['warn-ink', 'warn-tint', TEXT],
-	['warn-ink', 'warn-soft', TEXT],
-	['info-ink', 'info-tint', TEXT],
-	['changed-ink', 'changed-tint', TEXT],
-	['changed-ink', 'changed-soft', TEXT],
-	['faint', 'surface', MARK],
-	['faint', 'subtle', MARK],
-	['faint', 'canvas', MARK],
-	['accent-solid', 'surface', MARK],
-	['bad-solid', 'surface', MARK],
-	['changed', 'surface', MARK]
-];
+
+/** Lists every text role on every background at 4.5:1 and every mark at 3:1, less the pairs that never meet. */
+function grid(): [string, Background, number][] {
+	return backgrounds().flatMap((bg) =>
+		[
+			...(bg.textOnly ?? TEXT_ROLES).map(
+				(fg) => [fg, bg, TEXT] as [string, Background, number]
+			),
+			...(bg.textOnly ? [] : MARK_ROLES).map(
+				(fg) => [fg, bg, MARK] as [string, Background, number]
+			)
+		].filter(([fg]) => !never(fg, bg.name))
+	);
+}
 
 interface Failure {
 	theme: string;
@@ -143,7 +196,12 @@ interface Failure {
 	need: number;
 	/** Names the screenshot that shows it. */
 	shot?: string;
+	/** Marks one that shows only while the pointer is on it: reported, not yet held to AA. */
+	transient?: boolean;
 }
+
+const hex = (c: Rgb) =>
+	`#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
 const line = (f: Failure) =>
 	`${f.theme} (${f.mode}): ${f.what} ${f.ratio.toFixed(2)}:1, needs ${f.need}${f.shot ? ` → ${f.shot}` : ''}`;
@@ -233,10 +291,12 @@ async function shootSheet(
 	}
 }
 
-/** Writes down every theme's failures and returns the accessible theme's, for the assertion. */
+/** Writes down every theme's failures and returns the accessible theme's lasting ones, for the assertion. */
 function report(title: string, failures: Failure[]): string[] {
 	written.push(`${title}\n${failures.map(line).join('\n') || 'none'}\n`);
-	return failures.filter((f) => f.theme === accessible.name).map(line);
+	return failures
+		.filter((f) => f.theme === accessible.name && !f.transient)
+		.map(line);
 }
 
 const orders = [
@@ -414,49 +474,57 @@ describe('the color-blind-safe theme', () => {
 			);
 		});
 
-		it('meets WCAG AA in every role pair, light and dark', async () => {
+		it('meets WCAG AA in every text and mark on every background, light and dark', async () => {
 			const failures: Failure[] = [];
+			const css = (c: Rgb) => `rgb(${c.map(Math.round).join(' ')})`;
 			for (const theme of themes) {
 				await rerender({ theme: theme.css });
 				for (const mode of MODES) {
 					document.documentElement.dataset.colorScheme = mode;
 					await frame();
-					const here: { failure: Failure; fg: string; bg: string }[] = [];
-					const check = (fg: string, bg: string, need: number) => {
-						const ratio = contrast(role(fg), role(bg));
+					const here: { failure: Failure; fg: Rgb; bg: Rgb }[] = [];
+					const check = (fg: string, bg: Background, need: number) => {
+						const color = role(fg);
+						const ratio = contrast(color, bg.rgb);
 						if (ratio < need)
 							here.push({
 								failure: {
 									theme: theme.name,
 									mode,
-									what: `${fg} on ${bg}`,
+									what: `${fg} on ${bg.name} (${hex(color)} on ${hex(bg.rgb)})`,
 									ratio,
-									need
+									need,
+									transient: bg.transient
 								},
-								fg,
-								bg
+								fg: color,
+								bg: bg.rgb
 							});
 					};
-					for (const [fg, bg, need] of PAIRS) check(fg, bg, need);
+					for (const [fg, bg, need] of grid()) check(fg, bg, need);
+					for (const [fg, bg] of OWN_PAIRS)
+						check(fg, { name: bg, rgb: solid(bg) }, TEXT);
 					// Chart colors are marks on the chart's surface. On light, Okabe–Ito's sky blue
 					// and yellow can't reach 3:1; the theme puts them last.
 					const charts = mode === 'light' ? 6 : 8;
+					const chartSurface = {
+						name: 'cat-surface',
+						rgb: solid('cat-surface')
+					};
 					for (let i = 1; i <= charts; i++)
-						check(`cat-${i}`, 'cat-surface', MARK);
+						check(`cat-${i}`, chartSurface, MARK);
 					if (!here.length) continue;
-					const v = (name: string) => `var(--color-${name}, var(--${name}))`;
 					const shot = await shootSheet(
 						slug(theme.name, mode, 'role-pairs'),
-						`${theme.name} (${mode}): role pairs under WCAG AA`,
+						`${theme.name} (${mode}): roles under WCAG AA`,
 						here.map(({ failure: f, fg, bg }) => ({
 							label: `${f.what} ${f.ratio.toFixed(2)}:1, needs ${f.need}`,
-							html: pairSwatch(v(fg), v(bg))
+							html: pairSwatch(css(fg), css(bg))
 						}))
 					);
 					for (const { failure } of here) failures.push({ ...failure, shot });
 				}
 			}
-			expect(report('Role pairs under WCAG AA', failures)).toEqual([]);
+			expect(report('Roles under WCAG AA', failures)).toEqual([]);
 		});
 
 		it('keeps good from bad, added from removed, warnings from notes, a change from none, in every kind of color vision', async () => {
@@ -488,8 +556,6 @@ function measureText() {
 		cls: string;
 		text: string;
 	}[] = [];
-	const hex = (c: Rgb) =>
-		`#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 	const backdrop = (el: Element): Rgb => {
 		const layers: [Rgb, number][] = [];
 		let wash: Element | null = null;
