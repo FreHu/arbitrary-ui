@@ -5,33 +5,30 @@
  * set ("Color Universal Design: how to make figures and presentations that are friendly to
  * colorblind people", Masataka Okabe and Kei Ito, 2002): good is their blue, bad their
  * vermillion, a warning their orange, a note their bluish green, the accent their reddish purple;
- * the charts take all eight. Each is darkened (light) or lightened (dark) to the same contrast
- * against the page. Where two meanings' hues look alike to a reader (a warning's orange and a
- * note's green, without red or green cones), they sit apart in lightness too.
+ * the charts take all eight. Each is darkened (light) or lightened (dark) until it keeps its
+ * contrast under a table's darkest lasting wash. Where two meanings' hues look alike to a reader
+ * (a warning's orange and a note's green, without red or green cones), they sit apart in
+ * lightness too, which leaves the warning a dark brown in light mode.
  * themes/accessible.svelte.spec.ts holds it to WCAG 2.2 AA in light and dark (4.5:1 for text,
- * 3:1 for large text and for marks that carry meaning) and keeps the meanings apart as
- * protanopia, deuteranopia and tritanopia see them.
+ * 3:1 for large text and for marks that carry meaning) on every background, washes included,
+ * and keeps the meanings apart as protanopia, deuteranopia and tritanopia see them.
  */
 
 & {
 	background: var(--color-canvas);
 	--color-canvas: #f8fafe;
 	--color-ink: #17181b;
-	--color-accent: #903f6f;
-	--color-good: #02669f;
-	--color-bad: #9b4201;
+	/* Text colors keep 4.5:1 under a table's darkest lasting wash (a selected row's picked
+	   column), not only on the bare surface. */
+	--color-accent: #8c3b6b;
+	--color-good: #005c94;
+	--color-bad: #953d00;
 	/* A warning and a note, apart in lightness as well as hue: a reader without red or green
 	   cones sees these two hues alike. */
-	--color-warn: #684501;
-	--color-info: #037b59;
+	--color-warn: #502e00;
+	--color-info: #006545;
 	/* The mark on a row that differs is a part that carries meaning: 3:1 against the table. */
-	--color-changed: #9e6c00;
-	/* Icons that must be seen: 3:1 on every surface. */
-	--color-faint: color-mix(
-		in oklab,
-		var(--color-ink) 50%,
-		var(--color-surface)
-	);
+	--color-changed: #9b6900;
 	--cat-surface: #f8fafe;
 	/* Okabe–Ito, darkened where the original is under 3:1 on a light surface. Their sky blue and
 	   yellow come last: on light they are below 3:1. */

@@ -44,7 +44,9 @@
 	--color-canvas: #16120e;
 	--color-surface: #1c1813;
 	--color-ink: #f3eee2;
-	--color-accent: #db7a4a;
+	--color-accent: #f59262;
+	--color-bad: #ff8a88;
+	--color-info: #bb9aff;
 	--color-on-accent: #16120e;
 	--cat-surface: #16120e;
 	--cat-1: #db7a4a;

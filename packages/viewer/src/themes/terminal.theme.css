@@ -11,10 +11,12 @@
 	--color-canvas: #0c120c;
 	--color-surface: #0c120c;
 	--color-ink: #dcf8dc;
+	--color-muted: #a2b6a2;
+	--color-faint: #839583;
 	--color-accent: #8ff08f;
 	--color-on-accent: #0c120c;
-	--color-good: #6fd36f;
-	--color-bad: #f07a7a;
+	--color-good: #a8f0a8;
+	--color-bad: #ff9291;
 	--color-warn: #e8d06a;
 	--color-info: #7ad8e8;
 	--cat-surface: #0c120c;
