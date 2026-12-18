@@ -877,6 +877,68 @@ export interface TypingOptions extends ReadOptions {
 }
 
 /**
+ * Finds the columns a writer that quotes by type wrote as text, which read as written: `"60601"`,
+ * a ZIP code, stays text, not the number 60,601. R's `write.csv` and pandas' `QUOTE_NONNUMERIC`
+ * quote text columns whole and leave numbers bare. Such a writer shows in two ways: it quotes cells
+ * that need no quotes (no delimiter, quote or line break in them), and each column is quoted always
+ * or never. Empty cells and the words for no value (`missing`; R writes `NA` bare in a text column)
+ * don't count. Undefined for other writers: one quoting only where needed (Excel, Google Sheets),
+ * whose quoted `"1,234.50"` is an amount, or one quoting everything, which says nothing.
+ *
+ * Every row counts, as in typing: a column bare in one row of a million is quoted by need. It is
+ * tallied cell by cell while trimmedColumns reads them: a pass of its own over a million rows cost
+ * 160 ms, the rows no longer in the processor's cache.
+ */
+class QuotingTally {
+	private static readonly QUOTED = 1;
+	private static readonly BARE = 2;
+	private readonly seen: number[];
+	private readonly missing: ReadonlySet<string>;
+	private readonly delimiter: string;
+	private needless = false;
+	private mixed = false;
+
+	constructor(width: number, missing: ReadonlySet<string>, delimiter: string) {
+		this.seen = new Array<number>(width).fill(0);
+		this.missing = missing;
+		this.delimiter = delimiter;
+	}
+
+	/** Counts a filled cell of column `c`, trimmed, quoted or not. */
+	count(c: number, cell: string, quoted: boolean) {
+		if (this.mixed) return;
+		let s = this.seen[c];
+		if (quoted) {
+			// A quoted word for no value is text (R quotes the string "NA"), so it counts.
+			s |= QuotingTally.QUOTED;
+			this.needless ||= !(
+				cell.includes(this.delimiter)
+				|| cell.includes('"')
+				|| cell.includes('\n')
+				|| cell.includes('\r')
+			);
+		} else if (s & QuotingTally.QUOTED) {
+			// A bare word for no value in a quoted column is no sign: R writes `NA` bare there. Asked
+			// only here: a column bare so far stays so, and hashing every bare number cost 250 ms a million.
+			if (this.missing.has(cell)) return;
+			s |= QuotingTally.BARE;
+		} else s |= QuotingTally.BARE;
+		this.seen[c] = s;
+		if (s === (QuotingTally.QUOTED | QuotingTally.BARE)) this.mixed = true;
+	}
+
+	/** Gives the columns read as text, once every cell is counted; undefined for a writer quoting otherwise. */
+	asText(): Set<number> | undefined {
+		const { seen } = this;
+		if (this.mixed || !this.needless || !seen.includes(QuotingTally.BARE))
+			return undefined;
+		const text = new Set<number>();
+		seen.forEach((s, c) => s === QuotingTally.QUOTED && text.add(c));
+		return text;
+	}
+}
+
+/**
  * Turns text cells under a header into rows of objects, each column typed as a whole (see Delimited):
  * a CSV's, a markdown table's. `delimiter` is what separated the cells, never a list separator.
  */
@@ -893,9 +955,12 @@ export function typedRows(
 	}: TypingOptions = {}
 ): TypedRows {
 	const names = headerNames(head);
-	const cells = trimmedColumns(body, names.length, emptyText);
 	const words = new Set(missing);
+	// `quoted` is set only for a CSV's rows, which the parser marked (QuotedRow).
+	const tally = quoted && new QuotingTally(names.length, words, delimiter);
+	const cells = trimmedColumns(body, names.length, emptyText, tally);
 	const decimals: Record<string, number> = {};
+	const text = tally && tally.asText();
 	const columns = cells.map((c, i) => {
 		const { values, filled } = convert(
 			c,
@@ -903,7 +968,9 @@ export function typedRows(
 			i,
 			delimiter,
 			Object.hasOwn(lists, names[i]) ? lists[names[i]] : undefined,
-			namesWrittenAsIs(names[i]) || versions.includes(names[i]),
+			namesWrittenAsIs(names[i])
+				|| versions.includes(names[i])
+				|| !!text?.has(i),
 			words,
 			quoted && ((r) => quoted(r, i))
 		);
@@ -1008,12 +1075,15 @@ interface Cells {
 
 /**
  * Reads the cells of `width` columns, each read once, row by row: column by column read every row ten
- * times. An empty cell `emptyText` names is an empty text, filled, not missing.
+ * times. An empty cell `emptyText` names is an empty text, filled, not missing. `tally`, when given,
+ * counts each filled cell and whether it was quoted, from the row's marks (QuotedRow's `quoted`, in
+ * order, walked beside the cells).
  */
 function trimmedColumns(
 	body: (string | undefined)[][],
 	width: number,
-	emptyText?: (row: number, column: number) => boolean
+	emptyText?: (row: number, column: number) => boolean,
+	tally?: QuotingTally
 ): Cells[] {
 	const columns: Cells[] = Array.from({ length: width }, () => ({
 		trimmed: new Array<unknown>(body.length),
@@ -1022,7 +1092,11 @@ function trimmedColumns(
 	}));
 	for (let r = 0; r < body.length; r++) {
 		const row = body[r];
+		const marks = tally && (row as QuotedRow).quoted;
+		let next = 0;
 		for (let i = 0; i < width; i++) {
+			const quoted = marks !== undefined && marks[next] === i;
+			if (quoted) next++;
 			const c = row[i];
 			const t = c?.trim() || (c === '' && emptyText?.(r, i) ? '' : undefined);
 			const col = columns[i];
@@ -1030,6 +1104,7 @@ function trimmedColumns(
 			if (t === undefined) continue;
 			col.filled.push(t);
 			if (t !== c) col.padded = true;
+			if (tally && t) tally.count(i, t, quoted);
 		}
 	}
 	return columns;

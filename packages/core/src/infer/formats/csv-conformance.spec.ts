@@ -724,6 +724,58 @@ describe('missing values', () => {
 		]);
 	});
 
+	it('digits quoted by a writer that quotes text and not numbers stay text: a ZIP code, an ID', () => {
+		// As R's write.csv and pandas' QUOTE_NONNUMERIC write: text columns quoted, numbers and NA bare.
+		const text =
+			'"id","zip","customer","amount","since"\n'
+			+ '"10023","60601","Ann",12.5,"2024-03-04"\n'
+			+ '"10024","10001","Bob",7,NA\n'
+			+ '"10031",NA,"Cara",3.25,"2024-05-06"\n';
+		expect(parseDelimited(text).rows).toEqual([
+			{
+				id: '10023',
+				zip: '60601',
+				customer: 'Ann',
+				amount: 12.5,
+				since: '2024-03-04'
+			},
+			{ id: '10024', zip: '10001', customer: 'Bob', amount: 7 },
+			{ id: '10031', customer: 'Cara', amount: 3.25, since: '2024-05-06' }
+		]);
+	});
+
+	it('quotes only where needed, or around everything, say nothing of type: the numbers read', () => {
+		// Excel and Google Sheets quote a cell holding the delimiter: a column of grouped amounts, all quoted.
+		expect(
+			parseDelimited('item,price\nTV,"1,234.50"\nRadio,"2,000.00"\n').rows
+		).toEqual([
+			{ item: 'TV', price: 1234.5 },
+			{ item: 'Radio', price: 2000 }
+		]);
+		expect(
+			parseDelimited('"item","qty"\n"TV","2"\n"Radio","5"\n').rows
+		).toEqual([
+			{ item: 'TV', qty: 2 },
+			{ item: 'Radio', qty: 5 }
+		]);
+	});
+
+	it('every row counts: digits bare in one row of 1,500 say the column is quoted by need', () => {
+		const rows = Array.from(
+			{ length: 1500 },
+			(_, i) => `"N${i}",${i === 1400 ? '60601' : '"60601"'}`
+		);
+		const read = parseDelimited(`"name","zip"\n${rows.join('\n')}\n`);
+		expect(read.rows[0]).toEqual({ name: 'N0', zip: 60601 });
+	});
+
+	it('a column quoted in some rows and bare in others says the writer quotes by need: digits read', () => {
+		expect(parseDelimited('"name","n"\n"Ann",1\nBob,"2"\n').rows).toEqual([
+			{ name: 'Ann', n: 1 },
+			{ name: 'Bob', n: 2 }
+		]);
+	});
+
 	it('a word in a column of text not all quoted stays: nothing tells it from text', () => {
 		expect(parseDelimited('code,n\nNA,1\n"NO",2\nNP,3\n').rows[0]).toEqual({
 			code: 'NA',

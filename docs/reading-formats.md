@@ -15,6 +15,7 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 ## CSV
 
 - **Numbers and dates are recognized**, but ZIP codes, IDs and other codes stay exactly as written.
+  - In a file that quotes its text and leaves its numbers bare, as R and pandas can write it, a column whose every cell is quoted stays text, even when it holds only digits: `"60601"` is a ZIP code, not 60,601. A file that quotes only where it must, as Excel does, or quotes everything, says nothing by its quotes.
 - **Versions stay as written** in a column whose header ends in `version`, `ver`, `revision`, `rev` or `code`, so `1.10` is not `1.1`. Any other column of numbers reads as numbers, however many decimals each cell writes. `"format": "version"` in the aui file, or **Format** › **Version** in the column's settings, keeps another column, such as `release`, as versions.
 - **A cell stays one value**, whatever it holds. A column that packs a list into each cell, such as `gift;priority`, reads as lists once its `"separator"` option names what separates the items ([aui-file.md](aui-file.md#how-a-value-shows)).
 - **Details written before the table**, as bank statements write the account and its balances, show as fields above it.
