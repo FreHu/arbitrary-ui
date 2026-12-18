@@ -370,15 +370,25 @@ function misquotedRow(
 
 /**
  * Tells whether a row may hold a stray quote Papa reports nothing for: one it paired with a quote
- * ending a field further down (`5'3"`), closing a field there. Such a row is narrower than the header
- * `width`, the lines between in one of its cells. Rows narrower than the header are common (exporters
- * leave off empty fields at a row's end), so strayQuote then decides, from the lines as written.
+ * ending a field further down (`5'3"`), closing a field there, the lines between in one of its cells.
+ * Such a row is narrower than the header `width`, or as wide when the closing quote's line had a field
+ * more after it (`3,5'3",80`). Narrower rows are common (exporters leave off empty fields at a row's
+ * end), and so is a quoted field over two lines in a row as wide, so the row as wide must hold at least
+ * one whole line between the quotes, in a header of three fields or more: a note whose every line
+ * splits into the header's width is unlikely there. strayQuote then decides, from the lines as written.
  */
 const mayHaveSwallowed = (row: string[], width: number | undefined) =>
 	width !== undefined
-	&& row.length < width
 	&& row.length > 0
-	&& row.some((c) => c.includes('\n'));
+	&& (row.length < width
+		? row.some((c) => c.includes('\n'))
+		: row.length === width && width >= 3 && row.some(holdsTwoLineBreaks));
+
+/** Tells whether `text` holds two line breaks or more. */
+function holdsTwoLineBreaks(text: string): boolean {
+	const first = text.indexOf('\n');
+	return first >= 0 && text.includes('\n', first + 1);
+}
 
 /** Marks a row read past a quote: a stray one (its row as written) or one never closed (the rest of the text in its field). */
 interface QuoteMark {
@@ -431,7 +441,9 @@ function walkRows(
 			const w = width ?? r.data.find((row) => !isBlankRow(row))?.length;
 			if (
 				!r.errors.some(isQuoteError)
-				&& !r.data.some((row) => mayHaveSwallowed(row, w))
+				// A cell holds a line break only inside quotes: a window without one skips the walk.
+				&& (!text.includes('"')
+					|| !r.data.some((row) => mayHaveSwallowed(row, w)))
 			) {
 				width = w;
 				visit.window(r.data);

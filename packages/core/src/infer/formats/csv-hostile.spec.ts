@@ -253,15 +253,28 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		expect(read.problems?.strayQuotes).toBeUndefined();
 	});
 
-	it.fails(
-		'a stray quote before a field ending in a quote: the rows between read',
-		() => {
-			const rows = opened(
-				'id,name,amount\n1,"Cara,45\n2,Dan,300\n3,5\'3",80\n4,Eve,12\n'
-			);
-			expect(rows).toHaveLength(4);
-		}
-	);
+	it('a stray quote before a field ending in a quote, the row as wide as the header: the rows between read, the stray one named', () => {
+		const text =
+			'id,name,amount\n1,"Cara,45\n2,Dan,300\n3,5\'3",80\n4,Eve,12\n';
+		expect(opened(text)?.map((r) => r.name)).toEqual([
+			'"Cara',
+			'Dan',
+			'5\'3"',
+			'Eve'
+		]);
+		expect(parseDelimited(text).problems?.strayQuotes).toEqual([
+			{ row: 0, line: 2 }
+		]);
+	});
+
+	it('a quoted note over three lines, each with the delimiter, in a row as wide as the header stays one cell', () => {
+		const note =
+			'Leave at door, not porch\nRing twice, then wait\nGate code 4, 5';
+		const text = `id,note,amount\n1,"${note}",9\n2,plain,3\n`;
+		const read = parseDelimited(text);
+		expect(read.rows[0]).toEqual({ id: 1, note, amount: 9 });
+		expect(read.problems?.strayQuotes).toBeUndefined();
+	});
 
 	it('a quoted field over several lines stays one cell, also across the end of what is read at once', () => {
 		// Rows up to just short of a megabyte, then a quoted field whose first line runs past it: the first
