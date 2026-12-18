@@ -53,6 +53,8 @@ The text uses the page's font and wraps as Mermaid wraps it.
 - lines curved or straight
 - the labels on lines shown or left out
 
+A big diagram is laid out without holding up the page. Until it is drawn, it shows a frame with its name. After a layout choice, the drawing before it stays, dimmed. Switching back to a choice made before draws at once.
+
 ## Mermaid sequence diagrams
 
 A ` ```mermaid ` block that starts with `sequenceDiagram` is drawn.

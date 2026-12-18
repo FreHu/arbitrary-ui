@@ -233,9 +233,8 @@
 	}}
 />
 
-<!-- Paned, the pane takes the keyboard to move and zoom the diagram: Svelte doesn't count a group
-     as interactive. Unpaned, these are plain boxes around the SVG, so it shows as it always did. -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<!-- Paned, the pane takes the keyboard to move and zoom the diagram. Unpaned, these are plain boxes
+     around the SVG, so it shows as it always did. -->
 <div
 	bind:this={frame}
 	bind:clientWidth={column}

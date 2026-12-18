@@ -49,7 +49,7 @@ The page carries a Content Security Policy (CSP): the browser's list of where a 
 | `object-src`           | `'none'`                                   | No `<object>` or `<embed>` content                                                                                 |
 | `style-src`            | `'self'`, `'unsafe-inline'`                | The framework, the editor and your own CSS write inline styles                                                     |
 | `font-src`             | `'self'`, `data:`                          | Fonts ship with the app                                                                                            |
-| `worker-src`           | `'self'`, `blob:`                          | Background work (search, schema checks, a song's quality check, timing a markdown file's reading) in local workers |
+| `worker-src`           | `'self'`, `blob:`                          | Background work (search, schema checks, a song's quality check, timing a markdown file's reading, laying out big diagrams) in local workers |
 | `img-src`, `media-src` | `'self'`, `data:`, `blob:`, `https:`       | See below                                                                                                          |
 
 [`csp.spec.ts`](../apps/web/src/csp.spec.ts) fails the build in two cases:
@@ -268,7 +268,7 @@ They are supported, because the extension runs nothing from the workspace. A wor
 
 ## The Orca plugin
 
-It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.json). It runs as a sandboxed editor (`sandboxed-ui`): only its own page, in a frame Orca isolates, with no worker and no Node process.
+It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.json). It runs as a sandboxed editor (`sandboxed-ui`): only its own page, in a frame Orca isolates, with no worker and no Node process. Big diagrams are laid out on the page there, which holds it up while they are.
 
 - **Reads:** the text of the file you open with it. Orca never gives it the file's name, its path or anything beside it.
 - **Writes:** a value you change with Edit on, into the open tab's text (`document.applyEdit`). Orca saves it to the file when you save the tab, and refuses it for a read-only tab. Its own storage in Orca (`storage:own`) keeps the toolbar's picks: the view and the display settings.
