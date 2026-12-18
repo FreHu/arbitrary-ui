@@ -120,6 +120,10 @@ export function placeJourney(
 	const tasks: PlacedTask[] = [];
 	const taskTop = top + headerHeight + (headerHeight ? 6 : 0);
 	const scoreTop = taskTop + taskHeight + PAD + FACE;
+	// A journey that scores a step 0 gets a sixth level under the usual five.
+	const lowest = journey.sections.some((s) => s.tasks.some((t) => t.score < 1))
+		? 0
+		: 1;
 	let x = left;
 	journey.sections.forEach((s, i) => {
 		const start = x;
@@ -163,7 +167,7 @@ export function placeJourney(
 	const right = x - 2 * GAP;
 	const width = right + PAD;
 	if (title) title.x = width / 2;
-	const bottom = scoreTop + 4 * LEVEL + FACE + PAD;
+	const bottom = scoreTop + (5 - lowest) * LEVEL + FACE + PAD;
 	return {
 		width,
 		height: Math.max(bottom, top + journey.actors.length * LEGEND_ROW + PAD),
@@ -171,10 +175,12 @@ export function placeJourney(
 		legend,
 		sections,
 		tasks,
-		levels: [5, 4, 3, 2, 1].map((score) => ({
-			score,
-			y: scoreTop + (5 - score) * LEVEL
-		})),
+		levels: [5, 4, 3, 2, 1, 0]
+			.filter((s) => s >= lowest)
+			.map((score) => ({
+				score,
+				y: scoreTop + (5 - score) * LEVEL
+			})),
 		scoreX: [left, right]
 	};
 }

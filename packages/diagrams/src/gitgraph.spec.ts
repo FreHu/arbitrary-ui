@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseGitGraph, type GitGraph } from './gitgraph';
 import { placeGitGraph } from './gitgraph-layout';
+import { readMermaid } from './mermaid';
 
 const read = (body: string, head = 'gitGraph') =>
 	parseGitGraph(`${head}\n${body}`);
@@ -92,6 +93,16 @@ describe('git graphs', () => {
 			"%%{init: { 'gitGraph': {'mainBranchName': 'trunk'}} }%%\ngitGraph\ncommit\nbranch x\ncommit\ncheckout trunk\nmerge x"
 		)!;
 		expect(g.branches).toEqual(['trunk', 'x']);
+	});
+
+	it('take the main branch’s name from the front matter’s configuration', () => {
+		const found = readMermaid(
+			'---\ntitle: Releases\nconfig:\n  gitGraph:\n    mainBranchName: "trunk"\n---\ngitGraph\ncommit\nbranch x\ncommit\ncheckout trunk\nmerge x'
+		);
+		expect(found?.kind === 'gitgraph' && found.graph.branches).toEqual([
+			'trunk',
+			'x'
+		]);
 	});
 
 	it('leave as code what Mermaid stops at', () => {

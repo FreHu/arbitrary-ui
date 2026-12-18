@@ -58,3 +58,45 @@ diagrams:
   # Name of a series of bars or a line in a Mermaid XY chart written without one, in the legend
   # and the CSV's header. {n} is its place among the chart's series, from 1.
   series: 'Series {n}'
+  # Read by screen readers for a drawn user journey (the steps someone takes, each scored by how it
+  # feels). {n} is how many steps it has.
+  journey: |-
+    {count, plural,
+      one {User journey · {n} step}
+      other {User journey · {n} steps}}
+  # Read by screen readers for a drawn timeline (events grouped by the time they happened). {n} is
+  # how many periods (the times: years, months, phases) it has.
+  timeline: |-
+    {count, plural,
+      one {Timeline · {n} period}
+      other {Timeline · {n} periods}}
+  # Read by screen readers for a drawn git graph (a project's history: branches and the commits,
+  # saved changes, on them). {n} is how many commits it has.
+  gitGraph: |-
+    {count, plural,
+      one {Git graph · {n} commit}
+      other {Git graph · {n} commits}}
+  # Read by screen readers for a drawn mind map (a topic in the middle, ideas branching from it).
+  # {n} is how many topics it has, the one in the middle among them.
+  mindmap: |-
+    {count, plural,
+      one {Mind map · {n} topic}
+      other {Mind map · {n} topics}}
+  # Read by screen readers for a drawn class diagram (the classes of a program, as boxes listing
+  # their fields and methods, and how they relate). {n} is how many classes it has.
+  classes: |-
+    {count, plural,
+      one {Class diagram · {n} class}
+      other {Class diagram · {n} classes}}
+  # Read by screen readers for a drawn entity relationship diagram (the things a database stores,
+  # their attributes, and how many of each relate to how many of another). {n} is how many entities it has.
+  entities: |-
+    {count, plural,
+      one {Entity relationship diagram · {n} entity}
+      other {Entity relationship diagram · {n} entities}}
+  # Read by screen readers for a drawn Gantt chart (a project's tasks as bars on a calendar).
+  # {n} is how many tasks it has.
+  gantt: |-
+    {count, plural,
+      one {Gantt chart · {n} task}
+      other {Gantt chart · {n} tasks}}

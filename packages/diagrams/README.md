@@ -1,6 +1,6 @@
 # Diagrams
 
-Mermaid diagrams in markdown are drawn: flowcharts, sequence and state diagrams, and pie, quadrant and XY charts. They take the page's colors, light and dark, in every theme.
+Mermaid diagrams in markdown are drawn: flowcharts, sequence, state, class and entity relationship diagrams, Gantt charts, timelines, user journeys, git graphs, mind maps, and pie, quadrant and XY charts. They take the page's colors, light and dark, in every theme.
 
 ## Every diagram
 
@@ -95,6 +95,42 @@ These are read and left out:
 - `hide empty description`
 - the `--` between concurrent regions
 
+## Mermaid class diagrams
+
+A ` ```mermaid ` block that starts with `classDiagram` is drawn. Each class is a box of three compartments: its name, its attributes, its methods. It is laid out as a flowchart is, with the same right-click menu.
+
+It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/classDiagram.html) describes them:
+
+- Classes: `class A`, `class A { … }`, `class A["Label"]`, and members one by one (`A : +int count`).
+- Members with their visibility (`+ - # ~`). A method's return type is shown after a colon (`+total() : Decimal`).
+- `$` static members, underlined; `*` abstract methods, in italics.
+- Generics `~T~`, nested too, shown as `<T>`.
+- Annotations (`<<interface>>`), in the box or on their own line.
+- Relations `<|--`, `*--`, `o--`, `-->`, `--`, `..>`, `..|>`, `..`:
+  - either way round
+  - two-way (`<|--|>`)
+  - with cardinalities (`"1" --> "*"`)
+  - labeled (`: label`)
+- Namespaces, drawn as frames.
+- Notes, on the diagram or for a class (`note for A "…"`).
+- The direction.
+
+These are read and left out, because the diagram takes the viewer's colors: styling (`classDef`, `style`, `cssClass`, `:::name`), `click`, `callback` and `link`. A lollipop interface (`()--`) keeps the diagram as its code.
+
+## Mermaid entity relationship diagrams
+
+A ` ```mermaid ` block that starts with `erDiagram` is drawn. Each entity is a box with its name and a table of its attributes: type, name, keys, comment. Each relationship is a line whose ends show how many take part, in crow's-foot notation. A relationship that doesn't identify is dashed. It is laid out as a flowchart is, with the same right-click menu.
+
+It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/entityRelationshipDiagram.html) describes them:
+
+- Entities, plain or quoted, with an alias (`p[Person]`).
+- Attributes: `PK`, `FK` and `UK` keys, `*name` as a primary key, a quoted comment, types such as `string(99)` and `decimal(10,2)`.
+- The cardinality symbols on either side, and their word forms (`only one`, `zero or more`, `1+`).
+- `to` and `optionally to`, as `--` and `..`.
+- Labels, quoted or empty, and the direction.
+
+Styling (`style`, `classDef`, `class`, `:::name`) is read and left out. A block with subgraphs stays as its code.
+
 ## Mermaid pie charts
 
 A ` ```mermaid ` block that starts with `pie` shows as the viewer's own pie chart. Examples are `pie showData` and `pie title Orders`.
@@ -165,3 +201,89 @@ A block stays as its code when:
 - a value list has fewer values than there are categories (Mermaid leaves gaps there)
 - series over a range have different lengths (their points would sit apart)
 - a statement doesn't read, such as unquoted text in brackets, unquoted letters outside ASCII, or an empty value
+
+## Mermaid Gantt charts
+
+A ` ```mermaid ` block that starts with `gantt` is drawn.
+
+It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/gantt.html) describes them:
+
+- `title` and `section`.
+- Tasks, `Name : [tags,] [id,] start, end`:
+  - tags `done`, `active`, `crit`, `milestone`, `vert`
+  - a start by date, `after` one or more tasks, or none (it follows the task before)
+  - an end by date, `until` a task, or a duration in `ms`, `s`, `m`, `h`, `d`, `w`, `M`, `y`
+- `dateFormat` with `YYYY`, `YY`, `M`, `MM`, `D`, `DD`, `H`, `HH`, `m`, `mm`, `s`, `ss`, `SSS` and `[text]`.
+- `axisFormat` in d3's time format, `tickInterval`, `weekday`, `topAxis`.
+- `excludes` (`weekends`, weekday names, dates), `weekend friday`, `includes`, `inclusiveEndDates`.
+- `todayMarker off`.
+
+`click` and the today line's own styling are read and left out.
+
+Done tasks are muted, critical ones take the danger color, and milestones are diamonds. Skipped days are shaded, and a task that runs over them grows by as many days, as in Mermaid. The line at today is the real today, shown when it falls inside the chart.
+
+### Where it differs from Mermaid, on purpose
+
+- Dates are counted as written, the same in every time zone.
+- A chart of times alone (`dateFormat HH:mm`) shows its axis as times, not dates.
+- An end set by `until` stays where it is when days are skipped.
+- A date in a format it can't read, or a task `after` one that isn't there, leaves the block as code. Mermaid would put it at today.
+
+## Mermaid timelines
+
+A ` ```mermaid ` block that starts with `timeline` is drawn. Its periods run left to right along a line, and each period's events are stacked under it.
+
+It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/timeline.html) and its grammar describe them:
+
+- `title`.
+- Periods with their events: `2024 : Lease signed : Keys handed over`. A line starting with `:` adds events to the period before it.
+- An event starts at a colon with a blank after it, so `10:30` stays inside one event.
+- `section`, which groups the periods after it. Each section is a tinted band behind its periods, in a color of its own. Periods before the first section have no band.
+- Without sections, each period has a color of its own.
+- `<br>` as a line break. Long text wraps to its column.
+- `#` after a period, and `%%`, which start comments.
+
+Styling and themes are read and left out.
+
+### Where it differs from Mermaid, on purpose
+
+- **`timeline TD` runs left to right too.** The periods and events are the same; only the direction differs.
+
+## Mermaid user journeys
+
+A ` ```mermaid ` block that starts with `journey` is drawn. Its tasks run left to right under their sections. Under each task is a face, higher the better its score: a smile above 3, a straight mouth at 3, a frown below. Each actor has a colored dot in the legend and on every task they take part in.
+
+It reads `title`, `section`, and tasks as `Name: score: Actor, Actor`, as [Mermaid's documentation](https://mermaid.js.org/syntax/userJourney.html) describes them. Actors are optional. Scores run from 0 to 5, as Mermaid's grammar reads them. Any other score, or a line it can't read, leaves the block as code. Section colors and theme settings are left out.
+
+## Mermaid git graphs
+
+A ` ```mermaid ` block that starts with `gitGraph` is drawn, left to right, or down or up with `gitGraph TB:` and `gitGraph BT:`.
+
+- Each branch is a lane in a color of its own, its name at the start.
+- Commits are dots on their branch's lane: a cross for `REVERSE`, a square for `HIGHLIGHT`, a ring for a merge.
+- Lines bend where a branch leaves and where it merges back.
+- Ids and tags written in the code show beside the dots. Mermaid makes up a random id for a commit written without one; none is shown here.
+- A cherry-pick is tagged with the commit it copies.
+
+It reads `commit`, `branch` (with `order`), `checkout` and `switch`, `merge` and `cherry-pick`, as [Mermaid's documentation](https://mermaid.js.org/syntax/gitgraph.html) describes them, and a main branch renamed in the configuration.
+
+A checkout of a branch never made, a merge of an unknown branch, or a cherry-pick of an id never written leaves the block as code, as Mermaid stops at them. These are read and left out: `msg`, colors, `showBranches`, `showCommitLabel`, `rotateCommitLabel`, `parallelCommits`.
+
+## Mermaid mind maps
+
+A ` ```mermaid ` block that starts with `mindmap` is drawn.
+
+It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/mindmap.html) describes them:
+
+- The tree, by indentation. A line's parent is the nearest line above it that is indented less, so only how far lines are indented compared with each other counts.
+- Every node shape: `[square]`, `(rounded)`, `((circle))`, `))bang((`, `)cloud(`, `{{hexagon}}`, and plain text, drawn as text over a line. A node can have an id before its shape (`id[text]`) or not.
+- Quoted labels and markdown strings (``"`**bold** text`"``), shown plain, over several lines when written so. `<br>` breaks a line.
+
+Icons (`::icon(…)`) and classes (`:::urgent`) are read and left out. A map with more than one root stays as its code, as Mermaid refuses it.
+
+Each branch from the root takes a color of its own, and its lines get thinner further out.
+
+### Where it differs from Mermaid, on purpose
+
+Mermaid spreads a mind map's branches in a circle around the root. Here they grow to the right and the left of it, as a tree. Each side reads from top to bottom in the order they're written, and the two sides end in about as many topics. A root written as plain text is drawn as a rounded box.
+

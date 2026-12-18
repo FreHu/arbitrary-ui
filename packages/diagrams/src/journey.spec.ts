@@ -54,7 +54,6 @@ describe('user journeys', () => {
 
 	it('leave a journey it can’t read whole unread', () => {
 		expect(parseJourney('journey\n  Make tea: 6: Me')).toBeUndefined();
-		expect(parseJourney('journey\n  Make tea: 0: Me')).toBeUndefined();
 		expect(parseJourney('journey\n  Make tea: high: Me')).toBeUndefined();
 		expect(parseJourney('journey\n  Make tea')).toBeUndefined();
 		expect(parseJourney('journey\n  section A: 3')).toBeUndefined();
@@ -91,6 +90,18 @@ describe('user journey layout', () => {
 		expect(placed.width).toBeGreaterThan(
 			placed.tasks.at(-1)!.x + placed.tasks.at(-1)!.width
 		);
+	});
+
+	it('give a step scored 0 a level under 1, and only then', () => {
+		const levels = (code: string) =>
+			placeJourney(parseJourney(code)!, measure).levels.map((l) => l.score);
+		expect(levels('journey\n  A: 1: Me')).toEqual([5, 4, 3, 2, 1]);
+		const zero = placeJourney(
+			parseJourney('journey\n  A: 1: Me\n  B: 0: Me')!,
+			measure
+		);
+		expect(zero.levels.map((l) => l.score)).toEqual([5, 4, 3, 2, 1, 0]);
+		expect(zero.tasks[1].face.y).toBeGreaterThan(zero.tasks[0].face.y);
 	});
 
 	it('widen a section’s tasks to fit its name', () => {

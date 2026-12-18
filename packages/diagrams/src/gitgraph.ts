@@ -45,11 +45,18 @@ const NAME = /^(?:"([^"]+)"|(\w(?:[-./\w]*[-\w])?))(?=\s|$)/;
 /** Matches one attribute: `id: "abc"`, `type: REVERSE`, `order: 2`. */
 const ATTRIBUTE = /^(\w+)\s*:\s*(?:"([^"]*)"|([^\s"]+))\s*/;
 
-/** Reads the main branch's name from an `%%{init: …}%%` directive, as Mermaid's `mainBranchName`. */
-const mainBranchOf = (source: string) =>
+/**
+ * Reads the main branch's name, as Mermaid's `mainBranchName`: from an `%%{init: …}%%` directive,
+ * else from the front matter's configuration (`config: gitGraph: mainBranchName: trunk`).
+ */
+const mainBranchOf = (source: string, front: string) =>
 	/%%\{[\s\S]*?['"]?mainBranchName['"]?\s*:\s*['"]([^'"]+)['"][\s\S]*?\}%%/.exec(
 		source
-	)?.[1];
+	)?.[1]
+	?? /^\s*mainBranchName\s*:\s*(?:"([^"]+)"|'([^']+)'|([^\s#'"]+))/m
+		.exec(front)
+		?.slice(1)
+		.find(Boolean);
 
 interface Statement {
 	keyword: string;
@@ -97,11 +104,14 @@ function typeOf(st: Statement): CommitType | undefined {
 }
 
 /** Returns the graph `source` holds, or undefined when it isn't a git graph this reads whole. */
-export function parseGitGraph(source: string): GitGraph | undefined {
+export function parseGitGraph(
+	source: string,
+	front = ''
+): GitGraph | undefined {
 	const read = sourceLines(source, /^gitGraph(?:\s+(LR|TB|BT))?\s*:?$/);
 	if (!read) return undefined;
 	const direction = (read.head[1] ?? 'LR') as GitGraph['direction'];
-	const main = mainBranchOf(source) ?? 'main';
+	const main = mainBranchOf(source, front) ?? 'main';
 
 	/** Holds each branch's head (a commit's index, none before its first), order and place made. */
 	const branches = new Map<

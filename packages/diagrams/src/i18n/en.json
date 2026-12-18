@@ -16,5 +16,12 @@
 	"diagrams.pie": "Pie chart",
 	"diagrams.quadrantChart": "Quadrant chart",
 	"diagrams.xyChart": "Chart",
-	"diagrams.series": "Series {n}"
+	"diagrams.series": "Series {n}",
+	"diagrams.journey": "{count, plural,\n  one {User journey · {n} step}\n  other {User journey · {n} steps}}",
+	"diagrams.timeline": "{count, plural,\n  one {Timeline · {n} period}\n  other {Timeline · {n} periods}}",
+	"diagrams.gitGraph": "{count, plural,\n  one {Git graph · {n} commit}\n  other {Git graph · {n} commits}}",
+	"diagrams.mindmap": "{count, plural,\n  one {Mind map · {n} topic}\n  other {Mind map · {n} topics}}",
+	"diagrams.classes": "{count, plural,\n  one {Class diagram · {n} class}\n  other {Class diagram · {n} classes}}",
+	"diagrams.entities": "{count, plural,\n  one {Entity relationship diagram · {n} entity}\n  other {Entity relationship diagram · {n} entities}}",
+	"diagrams.gantt": "{count, plural,\n  one {Gantt chart · {n} task}\n  other {Gantt chart · {n} tasks}}"
 }

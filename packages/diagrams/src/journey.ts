@@ -1,11 +1,11 @@
 // Reads Mermaid's user journeys (```mermaid with `journey`) into sections of scored tasks and the
 // actors in them: by Mermaid's documentation (https://mermaid.js.org/syntax/userJourney.html). A
-// line it can't read, or a score that isn't 1 to 5, leaves the block as its code.
+// line it can't read, or a score past 5, leaves the block as its code.
 import { mermaidText, sourceLines, titleOf } from './source-lines';
 
 export interface JourneyTask {
 	name: string;
-	/** Holds how the step feels, 1 (worst) to 5 (best). */
+	/** Holds how the step feels, 0 (worst) to 5 (best). */
 	score: number;
 	actors: string[];
 }
@@ -54,7 +54,7 @@ export function parseJourney(source: string): Journey | undefined {
 			const score = m[2].trim();
 			if (!/^\d+(?:\.\d+)?$/.test(score)) return undefined;
 			const value = Number(score);
-			if (value < 1 || value > 5) return undefined;
+			if (value > 5) return undefined;
 			const people = (m[3] ?? '')
 				.split(',')
 				.map((p) => mermaidText(p))
