@@ -37,6 +37,8 @@ export interface Delimited extends TypedRows {
 	notes?: string[];
 	/** Names the field the notes go under (recordKeys); no notes, no field. */
 	notesKey?: string;
+	/** Holds what the row under the header says of each column (secondRowLabels), by name; none, no field. */
+	descriptions?: Record<string, string>;
 }
 
 /** Holds what in a CSV's text is out of place, each by the rows it touches; a kind with none, no field. */
@@ -607,6 +609,8 @@ export function delimitedCells(
 	delimiter: string;
 	/** Says the first row is data, not a header (firstRowIsData): `head` is then blank, one per column. */
 	noHeader?: true;
+	/** Holds the row under the header that describes its columns (secondRowLabels): no row of `body`. */
+	labels?: string[];
 	/** Lists, for each time the header is written again, the index of the row after it. */
 	repeatedHeaders: number[];
 	strayQuotes: QuoteLine[];
@@ -659,6 +663,11 @@ export function delimitedCells(
 	const head = noHeader
 		? new Array<string>(body[0]?.length ?? 0).fill('')
 		: (body.shift() ?? []);
+	// Decided as delimitedLayout decides it, so both take the same row for labels.
+	const labels =
+		!noHeader && !preamble && labelsIn(input, delimiter)
+			? body.shift()
+			: undefined;
 	const repeatedHeaders = noHeader ? [] : dropRepeatedHeaders(head, body);
 	const found = marked.size ? markedRows(body, marked) : [];
 	return {
@@ -666,6 +675,7 @@ export function delimitedCells(
 		body,
 		delimiter,
 		...(noHeader ? { noHeader } : {}),
+		...(labels ? { labels } : {}),
 		repeatedHeaders,
 		strayQuotes: found
 			.filter((f) => f.kind === 'stray')
@@ -755,6 +765,10 @@ function freeKey(taken: ReadonlySet<string>, base: string): string {
 /** Matches a whole number a header may name a column by, as a year: `2023`. */
 const YEAR = /^(19|20)\d\d$|^2100$/;
 
+/** Tells whether a cell is a number; `1,5` too where the delimiter isn't a comma. */
+const isNumber = (c: string, delimiter: string) =>
+	NUMBER.test(c) || (delimiter !== ',' && COMMA_DECIMAL.test(c));
+
 /**
  * Tells whether a CSV's first row is data, not a header, from `rows`: the first row and some after
  * it. Domain lists (`1,google.com`) and datasets such as UCI's iris (`5.1,3.5,1.4,0.2,Iris-setosa`)
@@ -772,24 +786,23 @@ export function firstRowIsData(
 ): boolean {
 	const [first, ...below] = rows;
 	if (!first || !below.length) return false;
-	const isNumber = (c: string) =>
-		NUMBER.test(c) || (delimiter !== ',' && COMMA_DECIMAL.test(c));
 	const numeric: number[] = [];
 	for (let c = 0; c < first.length; c++) {
 		const filled = below
 			.map((r) => r[c]?.trim())
 			.filter((t): t is string => !!t && !missing.has(t));
-		if (filled.length && filled.every(isNumber)) numeric.push(c);
+		if (filled.length && filled.every((t) => isNumber(t, delimiter)))
+			numeric.push(c);
 	}
 	if (!numeric.length) return false;
 	const heads = numeric.map((c) => first[c]?.trim() ?? '');
-	if (!heads.every(isNumber)) return false;
+	if (!heads.every((h) => isNumber(h, delimiter))) return false;
 	const yearsOverOthers =
 		heads.every((h) => YEAR.test(h))
 		&& numeric.some((c) =>
 			below.some((r) => {
 				const t = r[c]?.trim();
-				return !!t && isNumber(t) && !YEAR.test(t);
+				return !!t && isNumber(t, delimiter) && !YEAR.test(t);
 			})
 		);
 	return !yearsOverOthers;
@@ -798,6 +811,47 @@ export function firstRowIsData(
 /** Tells whether the table in `input` starts with data, judged from its first rows (firstRowIsData). */
 const headerlessIn = (input: string, delimiter: string) =>
 	firstRowIsData(sampleRows(input, delimiter), delimiter);
+
+/**
+ * Tells whether the row under the header describes its columns, from `rows`: the header, that row and
+ * some after it. data.census.gov writes codes as the header (`B01003_001E`) and their labels under it
+ * (`Estimate!!Total`); read as data, the labels are the first item and a column of numbers reads as text.
+ *
+ * The row describes the columns when every cell of it holds words, none the header's own nor written
+ * again below, and some column holds only numbers in the five rows or more below it. A line of dashes,
+ * as SQL tools write under the header, holds no words.
+ */
+export function secondRowLabels(
+	rows: string[][],
+	delimiter: string,
+	missing: ReadonlySet<string> = new Set(MISSING_WORDS)
+): boolean {
+	const [head, second, ...below] = rows;
+	if (!head || !second || below.length < 5 || second.length !== head.length)
+		return false;
+	const labels = second.map((c) => c.trim());
+	if (
+		labels.some(
+			(l, c) =>
+				!/\p{L}/u.test(l)
+				|| isNumber(l, delimiter)
+				|| missing.has(l)
+				|| l === head[c]?.trim()
+				|| below.some((r) => r[c]?.trim() === l)
+		)
+	)
+		return false;
+	return head.some((_, c) => {
+		const filled = below
+			.map((r) => r[c]?.trim())
+			.filter((t): t is string => !!t && !missing.has(t));
+		return filled.length >= 5 && filled.every((t) => isNumber(t, delimiter));
+	});
+}
+
+/** Tells whether the table in `input` writes its columns' labels under the header (secondRowLabels). */
+const labelsIn = (input: string, delimiter: string) =>
+	secondRowLabels(sampleRows(input, delimiter), delimiter);
 
 /**
  * Holds the details a CSV writes before its table, as a bank statement writes its account and
@@ -931,11 +985,18 @@ export function parseDelimited(
 	const quoted = body.some((cells) => cells.quoted)
 		? (r: number, c: number) => !!body[r].quoted?.includes(c)
 		: undefined;
+	const typed = typedRows(widenedHead(head, body), body, delimiter, {
+		...options,
+		quoted,
+		emptyText: quoted && writesBothEmpties(body) ? quoted : undefined
+	});
+	const { labels } = cells;
 	return {
-		...typedRows(widenedHead(head, body), body, delimiter, {
-			...options,
-			quoted,
-			emptyText: quoted && writesBothEmpties(body) ? quoted : undefined
+		...typed,
+		...(labels && {
+			descriptions: Object.fromEntries(
+				labels.map((l, i) => [typed.names[i], l.trim()])
+			)
 		}),
 		delimiter,
 		...(Object.keys(problems).length ? { problems } : {}),
@@ -1258,7 +1319,11 @@ export const readsAsProse = (header: string) => /[^\w.:@#$-]/.test(header);
  */
 export function tableOptions(
 	rows: Path,
-	{ names, decimals }: Pick<TypedRows, 'names' | 'decimals'>,
+	{
+		names,
+		decimals,
+		descriptions
+	}: Pick<TypedRows, 'names' | 'decimals'> & Pick<Delimited, 'descriptions'>,
 	asWritten: (name: string) => boolean
 ): AuiOptions {
 	const out: AuiOptions = {};
@@ -1268,10 +1333,8 @@ export function tableOptions(
 			fieldOptions.label = name;
 		if (decimals[name] !== undefined)
 			fieldOptions.sourceDecimals = decimals[name];
-		if (
-			fieldOptions.label !== undefined
-			|| fieldOptions.sourceDecimals !== undefined
-		)
+		if (descriptions?.[name]) fieldOptions.description = descriptions[name];
+		if (Object.keys(fieldOptions).length)
 			out[pathPattern([...rows, EACH, name])] = fieldOptions;
 	}
 	return out;
@@ -1625,6 +1688,8 @@ export function delimitedLayout(
 	const noHeader =
 		hasHeader === false
 		|| (hasHeader === undefined && !preamble && headerlessIn(input, guessed));
+	// The row of labels under the header (secondRowLabels) is no row either; cleared once passed.
+	let labels = !noHeader && !preamble && labelsIn(input, guessed);
 	const delimiter = walkRows(
 		input,
 		{ delimiter: guessed, skipEmptyLines: 'greedy' },
@@ -1636,7 +1701,8 @@ export function delimitedLayout(
 				if (!head) {
 					head = cells;
 					header = { start: previous, end: at, ranges };
-				} else if (noHeader || !repeatsHeader(cells, head))
+				} else if (labels) labels = false;
+				else if (noHeader || !repeatsHeader(cells, head))
 					ends.push({ start: previous, end: at, ranges });
 				previous = at;
 				return enough(at);

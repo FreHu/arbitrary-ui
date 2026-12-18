@@ -761,6 +761,57 @@ describe('what exporters write', () => {
 		]);
 		expect(layout.names).toEqual(['column 1', 'column 2']);
 	});
+
+	// data.census.gov: codes as the header, their labels in the row under it.
+	const CENSUS =
+		'"GEO_ID","NAME","B01003_001E","B01003_001M"\n'
+		+ '"id","Geographic Area Name","Estimate!!Total","Margin of Error!!Total"\n'
+		+ '"0400000US08","Colorado","5695564","*****"\n'
+		+ '"0400000US18","Indiana","6691878","*****"\n'
+		+ '"0400000US21","Kentucky","4468402","*****"\n'
+		+ '"0400000US22","Louisiana","4659978","*****"\n'
+		+ '"0400000US23","Maine","1338404","*****"\n';
+
+	it('a row of labels under the header describes the columns and is no item', () => {
+		const read = parseResponse(CENSUS, 'state_pop.csv');
+		const rows = read.value as Record<string, unknown>[];
+		expect(rows).toHaveLength(5);
+		expect(rows[0]).toMatchObject({ NAME: 'Colorado', B01003_001E: 5695564 });
+		expect(read.comments?.['$[].B01003_001E']).toMatchObject({
+			description: 'Estimate!!Total'
+		});
+	});
+
+	it('finds the rows under a row of labels as the table shows them', () => {
+		const layout = delimitedLayout(CENSUS);
+		expect(CENSUS.slice(layout.rows[0].start, layout.rows[0].end)).toMatch(
+			/^"0400000US08"/
+		);
+		expect(layout.rows).toHaveLength(5);
+	});
+
+	const five = '1,2\n2,3\n3,4\n4,5\n5,6\n';
+	it.each([
+		['a number in the column of numbers', `id,amount\nx,12.5\n${five}`],
+		['a missing value in the column of numbers', `id,amount\nx,NA\n${five}`],
+		[
+			'an empty cell',
+			`id,amount,note\nx,y,\n1,2,a\n2,3,b\n3,4,c\n4,5,d\n5,6,e\n`
+		],
+		[
+			'a cell written again below',
+			`id,amount\n1x,y\n1x,2\n2,3\n3,4\n4,5\n5,6\n`
+		],
+		[
+			'text alone',
+			'name,city\nid,place\nAnn,Brno\nBob,Lleida\nCara,Kyiv\nDan,Rome\nEva,Oslo\n'
+		],
+		['too few rows to tell', 'id,amount\nkey,value\n1,12.5\n2,7\n'],
+		// A SQL tool's export: a line of dashes under the header.
+		['a line of dashes', `id,amount\n-----,-----\n${five}`]
+	])('keeps the row under the header an item: %s', (_, text) => {
+		expect(parseDelimited(text).descriptions).toBeUndefined();
+	});
 });
 
 describe('missing values', () => {
