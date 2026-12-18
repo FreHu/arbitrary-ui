@@ -288,6 +288,10 @@ export class Workspace {
 			const entries = await listEntries();
 			const ids = entries.map((e) => e.id);
 			const views: (Opened | undefined)[] = entries.map(() => undefined);
+			// Opened again since listing began (picked, dropped, launched): its view is newer than the one listed.
+			const reopened = (o: Opened) =>
+				o.entry.openedAt
+				> (entries.find((e) => e.id === o.entry.id)?.openedAt ?? Infinity);
 			// Each joins the list as it's ready, in the order they were opened: one slow folder
 			// doesn't hold the others back. What the reader opened meanwhile stays, first.
 			// #view doesn't throw: a folder that can't be listed comes back `failed`.
@@ -295,9 +299,15 @@ export class Workspace {
 			await Promise.all(
 				entries.map(async (e, i) => {
 					views[i] = await this.#view(e, false, true);
+					const kept = this.opened.filter(
+						(o) => !ids.includes(o.entry.id) || reopened(o)
+					);
 					this.opened = [
-						...this.opened.filter((o) => !ids.includes(o.entry.id)),
-						...views.filter((v): v is Opened => v !== undefined)
+						...kept,
+						...views.filter(
+							(v): v is Opened =>
+								v !== undefined && !kept.some((o) => o.entry.id === v.entry.id)
+						)
 					];
 				})
 			);
@@ -818,9 +828,10 @@ export class Workspace {
 		const entry: Entry = {
 			...(known ?? {
 				id: crypto.randomUUID(),
-				name: at.handle.name,
-				...at
+				name: at.handle.name
 			}),
+			// The handle just picked, dropped or launched carries the browser's permission; the one kept may not.
+			...at,
 			...extra,
 			openedAt: Date.now()
 		};
@@ -1174,9 +1185,14 @@ export class Workspace {
 		};
 	}
 
+	/** Counts loads begun, so one overtaken by a later one is dropped; not state. */
+	#loads = 0;
+
+	/** Reads `at` and makes it the open file; undefined when it can't be read or a later load began meanwhile. */
 	async load(at: Current): Promise<Loaded | undefined> {
+		const n = ++this.#loads;
 		const read = await this.#read(at);
-		if (!read) return undefined;
+		if (!read || n !== this.#loads) return undefined;
 		this.#open = read;
 		this.current = at;
 		return read.disk;

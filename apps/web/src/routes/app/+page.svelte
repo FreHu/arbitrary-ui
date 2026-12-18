@@ -766,8 +766,12 @@
 		const files = handles.filter(
 			(h): h is FileSystemFileHandle => h.kind === 'file'
 		);
-		if (pickedFolderAui(files)) await openOnce(files);
-		else if (files.length) await od.openRemembered(await ws.addFiles(files));
+		if (!files.length) return;
+		if (pickedFolderAui(files)) return openOnce(files);
+		const picked = await ws.addFiles(files);
+		if (picked.length > 1) return od.openRemembered(picked);
+		// One the page may not keep, or not open as kept, it reads once rather than show nothing.
+		if (!picked[0] || !(await od.openFile(picked[0]))) await openOnce(files);
 	}
 	/** Reads files with a folder's `aui.json` among them once, as a drop of them opens: it applies as their folder's. */
 	async function openOnce(handles: readonly FileSystemFileHandle[]) {

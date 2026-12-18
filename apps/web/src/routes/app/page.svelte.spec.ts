@@ -651,6 +651,23 @@ async function expectRemembered(names: string[], message: string) {
 }
 
 describe('files the system opens with the installed app', () => {
+	/** Opens the app under a fake launch queue; returns what hands it the files the system opens it with. */
+	async function openAppToLaunch() {
+		let consumer: ((p: LaunchParams) => void) | undefined;
+		// Chromium's own is a getter on the prototype: this one, on the window, stands over it.
+		const queue: LaunchQueue = { setConsumer: (c) => (consumer = c) };
+		Object.defineProperty(window, 'launchQueue', {
+			value: queue,
+			configurable: true
+		});
+		onTestFinished(() => {
+			Reflect.deleteProperty(window, 'launchQueue');
+		});
+		await openApp();
+		await expect.poll(() => consumer).toBeTruthy();
+		return (files: FileSystemHandle[]) => consumer!({ files });
+	}
+
 	it('opens each launch’s file, the first and one sent later, remembered as a file picked is', async () => {
 		const dir = await freshFolder('launch-spec');
 		const orders = await writeFile(
@@ -663,31 +680,53 @@ describe('files the system opens with the installed app', () => {
 			'people.csv',
 			'name,age\nAnn,41\nBob,37\n'
 		);
-		let consumer: ((p: LaunchParams) => void) | undefined;
-		// Chromium's own is a getter on the prototype: this one, on the window, stands over it.
-		const queue: LaunchQueue = { setConsumer: (c) => (consumer = c) };
-		Object.defineProperty(window, 'launchQueue', {
-			value: queue,
-			configurable: true
+		const launch = await openAppToLaunch();
+		// A folder can't come this way from the system; one that did is left out.
+		launch([orders, dir]);
+		await expectRemembered(
+			['orders.json'],
+			'the launched file is remembered on the home page'
+		);
+		// Opened again while the app is open: the same window takes it.
+		launch([people]);
+		await expect
+			.element(page.getByText('Ann', { exact: true }), { timeout: 5000 })
+			.toBeVisible();
+		expect(page.getByText('Vienna', { exact: true }).query()).toBeNull();
+	});
+
+	it('opens a launched file kept before whose kept handle lost its permission, kept again', async () => {
+		const dir = await freshFolder('launch-kept-spec');
+		const kept = await writeFile(dir, 'people.csv', 'name,age\nAnn,41\n');
+		await putEntry({
+			id: 'kept',
+			kind: 'file',
+			name: 'people.csv',
+			handle: kept,
+			openedAt: 1
 		});
-		try {
-			await openApp();
-			await expect.poll(() => consumer).toBeTruthy();
-			// A folder can't come this way from the system; one that did is left out.
-			consumer!({ files: [orders, dir] });
-			await expectRemembered(
-				['orders.json'],
-				'the launched file is remembered on the home page'
-			);
-			// Opened again while the app is open: the same window takes it.
-			consumer!({ files: [people] });
-			await expect
-				.element(page.getByText('Ann', { exact: true }), { timeout: 5000 })
-				.toBeVisible();
-			expect(page.getByText('Vienna', { exact: true }).query()).toBeNull();
-		} finally {
-			Reflect.deleteProperty(window, 'launchQueue');
-		}
+		// The browser lets the page read the handle the system launched it with, not the one it kept.
+		const launched = await dir.getFileHandle('people.csv');
+		const query = FileSystemHandle.prototype.queryPermission;
+		vi.spyOn(FileSystemHandle.prototype, 'queryPermission').mockImplementation(
+			function (this: FileSystemHandle, d) {
+				return this === launched
+					? query.call(this, d)
+					: Promise.resolve('prompt');
+			}
+		);
+		onTestFinished(() => {
+			vi.restoreAllMocks();
+		});
+		const launch = await openAppToLaunch();
+		launch([launched]);
+		await expect
+			.element(page.getByText('Ann', { exact: true }), { timeout: 5000 })
+			.toBeVisible();
+		// Opened as the kept file, so saving writes back to it; not only read once.
+		await expect
+			.poll(() => localStorage.getItem('arbitrary-ui:current'))
+			.toBe('{"id":"kept"}');
 	});
 });
 
