@@ -94,22 +94,94 @@ export class PanZoom {
 		this.zoomAt(factor, r.width / 2, r.height / 2);
 	};
 
-	/** Starts dragging the drawing with the pointer pressed on the pane. */
+	/**
+	 * Starts dragging the drawing with the pointer pressed on the pane; a second one pressed with it
+	 * starts a pinch instead, which zooms between the two.
+	 */
 	grab(e: PointerEvent) {
-		this.#drag = { x: e.clientX - this.dx, y: e.clientY - this.dy };
+		this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 		(e.currentTarget as Element).setPointerCapture(e.pointerId);
+		this.#restart();
 	}
-	/** Moves the drawing with the pointer, while it is dragged. */
+	/** Moves the drawing with the pointer while it is dragged; with two, pinches. */
 	follow(e: PointerEvent) {
+		if (!this.#pointers.has(e.pointerId)) return;
+		this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		if (this.#pinch) {
+			const [a, b] = [...this.#pointers.values()];
+			const at = this.#between(a, b);
+			this.zoomAt(at.apart / this.#pinch.apart, at.x, at.y);
+			this.dx += at.x - this.#pinch.x;
+			this.dy += at.y - this.#pinch.y;
+			this.#pinch = at;
+			return;
+		}
 		if (!this.#drag) return;
 		this.moved = true;
 		this.dx = e.clientX - this.#drag.x;
 		this.dy = e.clientY - this.#drag.y;
 	}
-	/** Ends a drag. */
-	release = () => {
-		this.#drag = undefined;
+	/** Ends a drag, or the pinch of the pointer lifted: one still pressed drags on. */
+	release = (e?: PointerEvent) => {
+		if (e) this.#pointers.delete(e.pointerId);
+		else this.#pointers.clear();
+		this.#restart();
 	};
+	/** Tells whether two pointers pinch the drawing. */
+	get pinching(): boolean {
+		return !!this.#pinch;
+	}
+
+	/** Holds the pointers pressed on the pane, where each is now: nothing draws from it, so not state. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	readonly #pointers = new Map<number, { x: number; y: number }>();
+	/** Holds the middle between two pinching pointers, in the pane, and how far apart they are. */
+	#pinch: { x: number; y: number; apart: number } | undefined;
+	/** Starts what the pointers pressed now do: one drags, two pinch, none do nothing. */
+	#restart() {
+		const [a, b] = [...this.#pointers.values()];
+		this.#drag = undefined;
+		this.#pinch = undefined;
+		if (a && b) this.#pinch = this.#between(a, b);
+		else if (a) this.#drag = { x: a.x - this.dx, y: a.y - this.dy };
+	}
+	#between(a: { x: number; y: number }, b: { x: number; y: number }) {
+		const r = this.pane!.getBoundingClientRect();
+		return {
+			x: (a.x + b.x) / 2 - r.left,
+			y: (a.y + b.y) / 2 - r.top,
+			apart: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
+		};
+	}
+
+	/**
+	 * Moves or zooms the drawing by a key: the arrows pan, + and - zoom at the middle, 0 fits it.
+	 * Tells whether the key did something.
+	 */
+	key(e: KeyboardEvent): boolean {
+		if (e.ctrlKey || e.metaKey || e.altKey) return false;
+		const step = e.shiftKey ? 160 : 40;
+		const pan = (x: number, y: number) => () => {
+			this.moved = true;
+			this.dx += x;
+			this.dy += y;
+		};
+		const keys: Record<string, (() => void) | undefined> = {
+			ArrowLeft: pan(step, 0),
+			ArrowRight: pan(-step, 0),
+			ArrowUp: pan(0, step),
+			ArrowDown: pan(0, -step),
+			'+': () => this.center(1.25),
+			'=': () => this.center(1.25),
+			'-': () => this.center(1 / 1.25),
+			'0': this.fit
+		};
+		const act = keys[e.key];
+		if (!act) return false;
+		e.preventDefault();
+		act();
+		return true;
+	}
 
 	/** Moves the drawing so its point at `x`, `y` is in the middle of the pane. */
 	centerOn(x: number, y: number) {

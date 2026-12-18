@@ -41,26 +41,34 @@
 </script>
 
 <!-- A pointer's shortcut over the drawing; the pane's keys and buttons do it by keyboard. -->
-<svg
+<div
 	class="map {className}"
-	width={width * mapScale + 8}
-	height={height * mapScale + 8}
 	aria-hidden="true"
 	onpointerdown={onpointer}
 	onpointermove={onpointer}
 >
-	<g transform="translate(4 4)">
-		{@render children(mapScale)}
+	<!-- The drawing and the part in view on layers of their own: panning moves the part in view
+	     and leaves the drawing as painted, however much it holds. -->
+	<svg
+		class="drawn"
+		width={width * mapScale + 8}
+		height={height * mapScale + 8}
+	>
+		<g transform="translate(4 4)">
+			{@render children(mapScale)}
+		</g>
+	</svg>
+	<svg class="over">
 		<rect
-			x={(-view.dx / view.scale) * mapScale}
-			y={(-view.dy / view.scale) * mapScale}
+			x={4 + (-view.dx / view.scale) * mapScale}
+			y={4 + (-view.dy / view.scale) * mapScale}
 			width={(view.paneWidth / view.scale) * mapScale}
 			height={(view.paneHeight / view.scale) * mapScale}
 			class="view"
 			stroke-width="1"
 		/>
-	</g>
-</svg>
+	</svg>
+</div>
 
 <style>
 	@layer reset, base, components;
@@ -78,6 +86,16 @@
 			);
 			box-shadow: var(--shadow-sm);
 			cursor: pointer;
+		}
+		.drawn {
+			will-change: transform;
+		}
+		.over {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
 		}
 		.view {
 			fill: color-mix(in oklab, var(--color-accent-solid) 10%, transparent);

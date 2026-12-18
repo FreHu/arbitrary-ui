@@ -70,8 +70,11 @@ export function standaloneSvg(svg: SVGSVGElement): SVGSVGElement {
 	});
 	copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 	copy.removeAttribute('role');
-	// Sized by CSS on the page, which doesn't go along: its drawn size, in its own attributes.
-	const { width, height } = svg.getBoundingClientRect();
+	// Sized by CSS on the page, which doesn't go along: its laid-out size, in its own attributes. Not
+	// its box on screen, which a zoomed diagram's pane scales.
+	const style = getComputedStyle(svg);
+	const width = parseFloat(style.width);
+	const height = parseFloat(style.height);
 	if (width && height) {
 		copy.setAttribute('width', String(width));
 		copy.setAttribute('height', String(height));

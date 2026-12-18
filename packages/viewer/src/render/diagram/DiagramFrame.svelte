@@ -1,16 +1,44 @@
+<script
+	module
+	lang="ts"
+>
+	import {
+		load as loadSetting,
+		save as saveSetting
+	} from '@arbitrary-ui/core/input/storage';
+
+	const HINT_KEY = 'arbitrary-ui:diagram-zoom-hint';
+	/** Remembers that the reader zoomed a diagram's pane once: the hint that says how goes for good. */
+	const hint = $state({ seen: loadSetting(HINT_KEY) === 'seen' });
+	function hintSeen() {
+		if (hint.seen) return;
+		hint.seen = true;
+		saveSetting(HINT_KEY, 'seen');
+	}
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { copyText } from '../clipboard';
 	import { downloadFile } from '../download';
 	import { openAt, takeAlong, type MenuItem } from '../menu';
 	import PointerMenu from '../PointerMenu.svelte';
+	import MaximizeButton from '../MaximizeButton.svelte';
+	import { maximize, restoreOnEscape, toggleOnShortcut } from '../maximize';
 	import { svgFile } from '../charts/svg-file';
+	import Minimap from './Minimap.svelte';
+	import { MIN_FIT, PanZoom } from './pan-zoom.svelte';
+	import ZoomBar from './ZoomBar.svelte';
 
 	/**
 	 * Frames a drawn diagram (a flow from data, a Mermaid chart): its SVG, the ends its lines can have
 	 * (`url(#{uid}-arrow-end)`), the look every diagram shares, and the right-click menu, the
 	 * diagram's own lines above taking it along as SVG. The diagram draws inside; until `svg` is bound
 	 * there's nothing to measure its text against, so it draws nothing.
+	 *
+	 * One too wide for its column to be read there gets a pane in the page instead of shrinking: it
+	 * pans and zooms (pan-zoom.svelte.ts), and can fill the window.
 	 */
 	let {
 		svg = $bindable(),
@@ -85,13 +113,207 @@
 		if (end === 'diamond' || end === 'diamond-open') return 11;
 		return end === 'triangle' ? 9 : 7;
 	}
+
+	// A diagram the column shows at a size that can be read stays in it, shrunk if need be. A wider
+	// one is shown in a pane at that size, moved and zoomed as a whole.
+	let column = $state(0);
+	let innerHeight = $state(0);
+	let maximized = $state(false);
+	// Filling the window, the frame is as wide as the window: it keeps its pane there.
+	const paned = $derived(maximized || (column > 0 && width * MIN_FIT > column));
+	/** Keeps this much room above and below the diagram in its pane: the buttons sit there. */
+	const BAND = 44;
+	// Starts at its left, and at its top unless it's shorter than the pane: then in the middle.
+	const view = new PanZoom(
+		() => ({ width, height }),
+		(scale, r) => ({
+			dx: 16,
+			dy: Math.max(16, (r.height - height * scale) / 2)
+		})
+	);
+	/** Holds what fills the window: the pane, its buttons and minimap. */
+	let frame = $state<HTMLElement>();
+	let shown: ReturnType<typeof maximize> | undefined;
+	$effect(() => {
+		if (!paned || !frame) return;
+		const m = maximize(frame, false);
+		shown = m;
+		return () => {
+			m.update(false);
+			m.destroy();
+			shown = undefined;
+			maximized = false;
+		};
+	});
+	function setMaximized(on: boolean) {
+		maximized = on;
+		shown?.update(on);
+		view.moved = false;
+		frame?.querySelector<HTMLElement>('.fill')?.focus();
+	}
+	/**
+	 * Sets the pane's height: most of the window at most, less where the diagram is shorter at the
+	 * floor, with room for the buttons below it.
+	 */
+	const paneHeight = $derived(
+		Math.min(
+			Math.round(innerHeight * 0.7),
+			Math.ceil(height * MIN_FIT + 2 * BAND)
+		)
+	);
+	// Fits it when it gets a pane, and again while the reader hasn't moved it: the pane resized
+	// (the column, the window, filling the window).
+	$effect(() => {
+		if (!paned) return;
+		void [view.paneWidth, view.paneHeight, width, height];
+		if (!view.moved) requestAnimationFrame(view.fit);
+	});
+
+	/** Zooms at the pointer with Ctrl or ⌘ held, which a trackpad's pinch sends too; the plain wheel scrolls the page. */
+	function onwheel(e: WheelEvent) {
+		if (!paned || !(e.ctrlKey || e.metaKey)) return;
+		view.wheel(e);
+		hintSeen();
+	}
+	function onpointerdown(e: PointerEvent) {
+		if (!paned || e.button !== 0 || e.altKey) return;
+		if ((e.target as Element).closest('button, a')) return;
+		view.grab(e);
+	}
+	function onpointermove(e: PointerEvent) {
+		view.follow(e);
+		if (view.pinching) hintSeen();
+	}
+	function onkeydown(e: KeyboardEvent) {
+		if (paned) view.key(e);
+	}
+
+	/**
+	 * Fills the minimap with a copy of the drawing, and copies it again when the drawing changes. A
+	 * copy, not a `<use>` of it: the page's styles don't reach what a `<use>` shows, which then
+	 * draws black. Its text is left out: too small to read there, and the browser's search would
+	 * find each word twice.
+	 */
+	function copyDrawing(into: SVGGElement) {
+		const from = svg?.querySelector<SVGGElement>(':scope > g.look');
+		if (!from) return;
+		let queued = 0;
+		const copy = () => {
+			queued = 0;
+			const c = from.cloneNode(true) as SVGGElement;
+			for (const el of c.querySelectorAll('text, foreignObject')) el.remove();
+			for (const el of [c, ...c.querySelectorAll('[id]')])
+				el.removeAttribute('id');
+			into.replaceChildren(c);
+		};
+		copy();
+		const changed = new MutationObserver(() => {
+			queued ||= requestAnimationFrame(copy);
+		});
+		changed.observe(from, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			characterData: true
+		});
+		return () => {
+			changed.disconnect();
+			cancelAnimationFrame(queued);
+		};
+	}
 </script>
 
+<svelte:window
+	bind:innerHeight
+	onkeydown={(e) => {
+		if (!paned) return;
+		if (maximized) restoreOnEscape(e, frame, () => setMaximized(false));
+		toggleOnShortcut(e, frame, () => setMaximized(!maximized));
+	}}
+/>
+
+<!-- Paned, the pane takes the keyboard to move and zoom the diagram: Svelte doesn't count a group
+     as interactive. Unpaned, these are plain boxes around the SVG, so it shows as it always did. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
+	bind:this={frame}
+	bind:clientWidth={column}
 	class="au-diagram diagram"
+	class:paned
 	role="presentation"
 	oncontextmenu={(e) => (menu = openAt(e))}
 >
+	<div
+		bind:this={view.pane}
+		bind:clientWidth={view.paneWidth}
+		bind:clientHeight={view.paneHeight}
+		class="pane"
+		style:height={paned && !maximized ? `${paneHeight}px` : undefined}
+		role={paned ? 'group' : undefined}
+		tabindex={paned ? 0 : undefined}
+		aria-label={paned ? t('chart.diagramPane') : undefined}
+		{onwheel}
+		{onpointerdown}
+		{onpointermove}
+		onpointerup={view.release}
+		onpointercancel={view.release}
+		{onkeydown}
+	>
+		<div
+			class="drawing"
+			style:transform={paned
+				? `translate(${view.dx}px, ${view.dy}px) scale(${view.scale})`
+				: undefined}
+			style:width={paned ? `${width}px` : undefined}
+			style:height={paned ? `${height}px` : undefined}
+		>
+			{@render drawing()}
+		</div>
+	</div>
+	{#if paned}
+		{#if view.overflowing}
+			<!-- The pane's keys and buttons do it by keyboard. -->
+			<Minimap
+				{view}
+				{width}
+				{height}
+				class="au-diagram-map"
+			>
+				{#snippet children(mapScale)}
+					<g
+						transform="scale({mapScale})"
+						{@attach copyDrawing}
+					/>
+				{/snippet}
+			</Minimap>
+		{/if}
+		<ZoomBar {view}>
+			{#snippet before()}
+				{#if !hint.seen}
+					<span
+						class="hint"
+						aria-hidden="true"
+					>
+						{t('chart.zoomHint')}
+					</span>
+				{/if}
+			{/snippet}
+			{#snippet after()}
+				<MaximizeButton
+					class="zoom-button fill"
+					{maximized}
+					onclick={() => setMaximized(!maximized)}
+				/>
+			{/snippet}
+		</ZoomBar>
+	{/if}
+</div>
+<PointerMenu
+	bind:at={menu}
+	items={menuItems}
+/>
+
+{#snippet drawing()}
 	<svg
 		bind:this={svg}
 		role="img"
@@ -150,13 +372,9 @@
 				{/each}
 			{/each}
 		</defs>
-		{@render children()}
+		<g class="look">{@render children()}</g>
 	</svg>
-</div>
-<PointerMenu
-	bind:at={menu}
-	items={menuItems}
-/>
+{/snippet}
 
 <style>
 	@layer reset, base, components;
@@ -171,8 +389,66 @@
 			margin-inline: auto;
 			font-size: var(--text-sm);
 		}
-		/* Styles alike what each diagram draws inside: its own components' elements. */
-		svg :global {
+		/* Too wide for the column: a pane the diagram moves in at its own size. */
+		.paned {
+			position: relative;
+			overflow: hidden;
+			& .pane {
+				position: relative;
+				overflow: hidden;
+				border: 1px solid var(--color-line);
+				border-radius: var(--radius-md);
+				cursor: grab;
+				user-select: none;
+				/* A finger's swipe up or down scrolls the page; across, or two fingers, move the diagram. */
+				touch-action: pan-y;
+				&:active {
+					cursor: grabbing;
+				}
+				&:focus-visible {
+					outline: 2px solid var(--color-accent);
+					outline-offset: -2px;
+				}
+			}
+			& .drawing {
+				position: absolute;
+				top: 0;
+				left: 0;
+				transform-origin: top left;
+			}
+			& svg {
+				max-width: none;
+				margin: 0;
+			}
+		}
+		:global(.au-maximized) > .paned {
+			height: 100%;
+			& .pane {
+				height: 100%;
+			}
+		}
+		/* Before the buttons, until the reader first zooms. */
+		.hint {
+			align-self: center;
+			margin-right: 0.25rem;
+			padding: 0.125rem 0.5rem;
+			border-radius: var(--radius-md);
+			background-color: color-mix(
+				in oklab,
+				var(--color-surface) 90%,
+				transparent
+			);
+			font-size: var(--text-xs);
+			color: var(--color-muted);
+			pointer-events: none;
+			/* A phone has no wheel: two fingers zoom there. */
+			@media (hover: none) {
+				display: none;
+			}
+		}
+		/* Styles alike what each diagram draws inside: its own components' elements. On the group that
+		   holds them, which the minimap copies with them. */
+		.look :global {
 			text {
 				fill: var(--color-ink);
 				text-anchor: middle;
