@@ -220,7 +220,9 @@ describe('before dagre runs', () => {
 			const guess = estimateSize(job.request);
 			const drawn = job.finish(runLayout(job.request));
 			const [long, short] =
-				direction === 'TB' ? ['height', 'width'] : ['width', 'height'];
+				direction === 'TB'
+					? (['height', 'width'] as const)
+					: (['width', 'height'] as const);
 			expect(guess[long] / drawn[long]).toBeCloseTo(1, 1);
 			expect(guess[short]).toBeLessThan(guess[long] / 3);
 		}

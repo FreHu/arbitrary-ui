@@ -50,7 +50,7 @@
 		menu,
 		described,
 		onpick,
-		rest
+		unshown
 	}: {
 		/** Holds the bars: one series draws plain bars; more stack, in series order, a part below zero under the zero line, or stand side by side when `grouped`. Negatives are drawn either way. */
 		stack: Stack;
@@ -77,7 +77,7 @@
 		 * Says where the bars past the first ones drawn are, given how many are drawn and how many there
 		 * are. Without it the note points to the table below, which a chart drawn from text doesn't have.
 		 */
-		rest?: (shown: number, total: number) => string;
+		unshown?: (shown: number, total: number) => string;
 	} = $props();
 
 	const uid = $props.id();
@@ -441,8 +441,8 @@
 
 	{#if more > 0 || stack.notAmounts}
 		<p class="note small-note">
-			{#if more > 0}{rest
-					? rest(bars.length, stack.bars.length)
+			{#if more > 0}{unshown
+					? unshown(bars.length, stack.bars.length)
 					: t('chart.barsFirst', {
 							shown: bars.length,
 							count: bars.length,
