@@ -17,7 +17,7 @@
 			"releases": [
 				{
 					"version": "0.12.0",
-					"commit": "3fd30271d62100c7b05ed1a63aaa91a7071682e7",
+					"commit": "9b6e865d86d60bf2beeb9d99b421dcf94666ab5c",
 					"contentHash": "54c8e8ea1ba22cbcb820b2dcdad7a5dc7c4d2232f86e6c916592f21b9d018e92",
 					"execution": "sandboxed-ui",
 					"minimumOrca": "1.4.248",
