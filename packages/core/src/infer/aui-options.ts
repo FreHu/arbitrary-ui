@@ -615,6 +615,20 @@ const recordOf =
 		return out;
 	};
 
+/** Builds an option that maps any key to one of `values`: `{ "paid": "good" }`. */
+const recordOfOneOf = <V extends string>(
+	values: readonly V[],
+	examples: Parameters<typeof custom>[2]
+) =>
+	custom(
+		recordOf((v) => (isOneOf(values, v) ? v : undefined)),
+		() => ({
+			type: 'object',
+			additionalProperties: { enum: [...values] }
+		}),
+		examples
+	);
+
 const isText = (v: unknown) => (typeof v === 'string' ? v : undefined);
 const nonEmptyText = { type: 'string', minLength: 1 } as const;
 const filterValueRules = {
@@ -981,29 +995,15 @@ export const OPTIONS = {
 	/** With `view: "tiles"`: names the field whose value, where a row has one, marks its tile with that value's icon (its `icons` option) and name (its `values` option) on hover: a folder that isn't there. */
 	badge: text(),
 	/** With `view: "tiles"`: picks the icon a row's tile shows for this column's value, e.g. { "folder": "folder" }. */
-	icons: custom(
-		recordOf((i) => (isOneOf(TILE_ICONS, i) ? i : undefined)),
-		() => ({
-			type: 'object',
-			additionalProperties: { enum: [...TILE_ICONS] }
-		}),
-		{
-			valid: [{ folder: 'folder', json: 'file-json' }],
-			invalid: [{ folder: 'rocket' }, 'folder']
-		}
-	),
+	icons: recordOfOneOf(TILE_ICONS, {
+		valid: [{ folder: 'folder', json: 'file-json' }],
+		invalid: [{ folder: 'rocket' }, 'folder']
+	}),
 	/** Gives a chip color per value, e.g. { "on hold": "warn" }. */
-	tones: custom(
-		recordOf((x) => (isOneOf(NAMED_TONES, x) ? x : undefined)),
-		() => ({
-			type: 'object',
-			additionalProperties: { enum: [...NAMED_TONES] }
-		}),
-		{
-			valid: [{ 'on hold': 'warn', paid: 'good' }],
-			invalid: [{ paid: 'green' }, { paid: 3 }]
-		}
-	),
+	tones: recordOfOneOf(NAMED_TONES, {
+		valid: [{ 'on hold': 'warn', paid: 'good' }],
+		invalid: [{ paid: 'green' }, { paid: 3 }]
+	}),
 	/**
 	 * Draws a table's rows as dots: one number column across, another up, optionally colored by a
 	 * third. With `quadrants`, split into four at the middle of each axis's scale (or at `split`),
