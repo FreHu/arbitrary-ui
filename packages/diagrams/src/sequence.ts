@@ -70,8 +70,10 @@ const ARROWS: [
 	['->', 'solid', 'none', false]
 ];
 
+/** Matches a word of a participant's id; a hyphen inside it stays, as long as it doesn't start an arrow. */
+const PART = '[^\\s:;,+\\-<>()]+(?:-(?![-<>x)])[^\\s:;,+\\-<>()]+)*';
 /** Matches a participant's id: anything up to the arrow or the colon, as Mermaid reads it. */
-const NAME = '[^\\s:;,+\\-<>()]+(?:[ \\t]+[^\\s:;,+\\-<>()]+)*?';
+const NAME = `${PART}(?:[ \\t]+${PART})*?`;
 
 const BLOCKS: Record<string, BlockKind> = {
 	loop: 'loop',
@@ -94,7 +96,7 @@ const text = (raw: string) => mermaidText(raw, { quotes: false });
 
 /** Returns the diagram `source` holds, or undefined when it isn't a sequence diagram this reads whole. */
 export function parseSequence(source: string): Sequence | undefined {
-	const lines = sourceLines(source, /^sequenceDiagram\b\s*$/)?.lines;
+	const lines = sourceLines(source, /^sequenceDiagram\b\s*;?\s*$/)?.lines;
 	if (!lines) return undefined;
 	const participants = new Map<string, Participant>();
 	const steps: Step[] = [];
@@ -118,14 +120,16 @@ export function parseSequence(source: string): Sequence | undefined {
 			continue;
 		}
 		if (
-			(m = /^(participant|actor)[ \t]+(.+?)(?:[ \t]+as[ \t]+(.+))?$/.exec(line))
+			(m = /^(participant|actor)[ \t]+(.+?)(?:[ \t]+as[ \t]+(.+))?$/i.exec(
+				line
+			))
 		) {
 			const id = m[2].replace(/@\{.*\}$/, '').trim();
 			const known = participants.get(id);
 			const p: Participant = {
 				id,
 				label: text(m[3] ?? known?.label ?? id),
-				kind: m[1] as Participant['kind']
+				kind: m[1].toLowerCase() as Participant['kind']
 			};
 			participants.set(id, p);
 			continue;

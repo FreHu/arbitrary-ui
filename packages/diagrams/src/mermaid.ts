@@ -48,9 +48,13 @@ export function readMermaid(code: string): MermaidDiagram | undefined {
 	// configuration a reader needs to read the diagram (a git graph's main branch).
 	// The lines for screen readers come out first, the same in every kind: no reader meets them.
 	const front = /^\s*---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(code);
-	const { text, described } = takeDescribed(
-		front ? code.slice(front[0].length) : code
+	// A `%%{init: …}%%` directive written over several lines is put on one: every reader skips a
+	// `%%` line, and the git graph reads its main branch from it.
+	const body = (front ? code.slice(front[0].length) : code).replace(
+		/%%\{[\s\S]*?\}%%/g,
+		(d) => d.replace(/\s*\r?\n\s*/g, ' ')
 	);
+	const { text, described } = takeDescribed(body);
 	if (read.size > 200) read.clear();
 	const found = readText(text, front?.[1] ?? '');
 	const diagram = found && { ...found, described };

@@ -225,4 +225,63 @@ describe('flowcharts', () => {
 		expect(parseFlowchart('flowchart LR\nsubgraph S\nA')).toBeUndefined();
 		expect(parseFlowchart('flowchart LR\nA[unclosed --> B')).toBeUndefined();
 	});
+
+	it('take an edge to or from a subgraph to its first or last node, nested frames too', () => {
+		const chart = parseFlowchart(
+			[
+				'flowchart LR',
+				'Client --> Back',
+				'subgraph Back',
+				'  subgraph Api',
+				'    A1 --> A2',
+				'  end',
+				'  DB',
+				'end',
+				'Back:::slow --> Out'
+			].join('\n')
+		)!;
+		expect(chart.edges.map((e) => `${e.from}>${e.to}`)).toEqual([
+			'Client>A1',
+			'A1>A2',
+			'DB>Out'
+		]);
+		// The id an edge named first is the subgraph's, not a node of its own.
+		expect(chart.nodes.map((n) => n.id)).toEqual([
+			'Client',
+			'A1',
+			'A2',
+			'DB',
+			'Out'
+		]);
+		// A node with its own shape keeps its id from a subgraph, as before.
+		expect(
+			parseFlowchart('flowchart LR\nB[Box] --> C\nsubgraph B\nD\nend')
+		).toBeUndefined();
+	});
+
+	it('read an edge label written against its dashes, and a class right before an edge', () => {
+		expect(edges('A--yes-->B')).toMatchObject([
+			{ from: 'A', to: 'B', label: 'yes' }
+		]);
+		expect(edges('C -.tooling.-> D')).toMatchObject([
+			{ from: 'C', to: 'D', line: 'dotted', label: 'tooling' }
+		]);
+		expect(edges('a:::optional-->b')).toMatchObject([{ from: 'a', to: 'b' }]);
+	});
+
+	it('read ids with `/` and `::`, as generated dependency graphs write them', () => {
+		expect(edges('framework/examples --> JE::WorldMap')).toMatchObject([
+			{ from: 'framework/examples', to: 'JE::WorldMap' }
+		]);
+	});
+
+	it('read a label written over lines, each break kept', () => {
+		const chart = parseFlowchart(
+			'flowchart LR\nA["first\nsecond"] --> B(one\ntwo)'
+		)!;
+		expect(chart.nodes.map((n) => n.label)).toEqual([
+			'first\nsecond',
+			'one\ntwo'
+		]);
+	});
 });

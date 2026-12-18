@@ -133,4 +133,15 @@ describe('sequence diagrams', () => {
 		expect(read('A->>B hi without a colon')).toBeUndefined();
 		expect(parseSequence('flowchart LR\nA-->B')).toBeUndefined();
 	});
+
+	it('read a hyphen inside a name, `participant … AS …` in any case, and a `;` after the header', () => {
+		const s = parseSequence(
+			'sequenceDiagram;\nParticipant api-gw AS Gateway\nweb-app->>api-gw: call'
+		)!;
+		expect(s.participants.map((p) => `${p.id} ${p.label} ${p.kind}`)).toEqual([
+			'api-gw Gateway participant',
+			'web-app web-app participant'
+		]);
+		expect(s.steps.map(brief)).toEqual(['msg web-app>api-gw call']);
+	});
 });

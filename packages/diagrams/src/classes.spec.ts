@@ -47,6 +47,15 @@ describe('class diagrams', () => {
 		});
 		expect(shape.annotations).toEqual(['abstract']);
 		expect(square.label).toBe('Square<Shape>');
+		// A body on the class's line, and an annotation before the brace.
+		const one = read(
+			'class IClock { <<interface>> }\nclass Shape2 <<abstract>>\nclass Point { +int x; +int y }'
+		).classes;
+		expect(one.map((c) => [c.id, c.annotations, c.attributes.length])).toEqual([
+			['IClock', ['interface'], 0],
+			['Shape2', ['abstract'], 0],
+			['Point', [], 2]
+		]);
 		expect(duck.label).toBe('Mallard duck');
 		expect(empty.attributes).toEqual([]);
 	});

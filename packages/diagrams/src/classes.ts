@@ -91,7 +91,7 @@ const RELATION = new RegExp(
 
 /** Matches `class Name~T~["Label"]:::style {`, each part but the name left out as it may be. */
 const CLASS = new RegExp(
-	`^class\\s+(${NAME})(~.*?~)?(?:\\["([^"]*)"\\])?(?::::[\\w-]+)?\\s*(\\{\\s*\\}?)?$`,
+	`^class\\s+(${NAME})(~.*?~)?(?:\\["([^"]*)"\\])?(?::::[\\w-]+)?(?:\\s*<<([^>]+)>>)?\\s*(\\{.*)?$`,
 	'u'
 );
 
@@ -199,11 +199,20 @@ export function parseClasses(source: string): ClassDiagram | undefined {
 			continue;
 		}
 		if ((m = CLASS.exec(line))) {
-			const [, name, generic, label, body] = m;
+			const [, name, generic, label, annotation, body] = m;
 			const c = classOf(name);
 			if (label !== undefined) c.label = text(label);
 			else if (generic) c.label = generics(`${c.id}${generic}`);
+			if (annotation) c.annotations.push(annotation.trim());
+			// A body on the class's own line, `{ <<interface>> }`: what it holds, each `;` a line.
+			const inline = (body && /^\{(.*)\}$/.exec(body)?.[1]) ?? '';
+			for (const part of inline
+				.split(';')
+				.map((p) => p.trim())
+				.filter(Boolean))
+				add(c, part);
 			if (body && !body.endsWith('}')) {
+				if (body.slice(1).trim()) return undefined;
 				while (++i < lines.length && lines[i] !== '}') add(c, lines[i]);
 				if (i >= lines.length) return undefined;
 			}

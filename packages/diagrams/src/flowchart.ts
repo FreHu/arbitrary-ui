@@ -83,17 +83,55 @@ export function parseFlowchart(text: string): Flowchart | undefined {
 
 /** Splits the text into statements: one a line, or several split by `;`, comments and blank lines left out. */
 function statements(text: string): string[] {
-	return text
-		.replace(/\r\n?/g, '\n')
-		.split('\n')
-		.map((l) => l.trim())
-		.filter((l) => l && !l.startsWith('%%'))
+	return joinOpenLabels(
+		text
+			.replace(/\r\n?/g, '\n')
+			.split('\n')
+			.map((l) => l.trim())
+			.filter((l) => l && !l.startsWith('%%'))
+	)
 		.flatMap(statementsOf)
 		.filter((s) => !s.startsWith('%%'));
 }
 
-/** Matches an id: letters and digits in any script, `_`, and `-` or `.` that don't start an edge. */
-const ID = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_]|-(?![-.>])|\.(?![-.]))*/u;
+/**
+ * Joins a line whose label is still open (a quote, or a `[`, `(` or `{` not yet closed) with the
+ * lines after it, each break kept in the label, as Mermaid reads a label written over lines.
+ */
+function joinOpenLabels(lines: string[]): string[] {
+	const out: string[] = [];
+	let open: string | undefined;
+	for (const line of lines) {
+		open = open === undefined ? line : `${open}\n${line}`;
+		if (!opensLabel(open)) {
+			out.push(open);
+			open = undefined;
+		}
+	}
+	// A label never closed stays as written, line by line: the reader then shows the code.
+	if (open !== undefined) out.push(...open.split('\n'));
+	return out;
+}
+
+/** Tells whether a statement leaves a quote or a bracket open at its end. */
+function opensLabel(s: string): boolean {
+	let quoted = false;
+	let depth = 0;
+	for (const c of s) {
+		if (c === '"') quoted = !quoted;
+		else if (quoted) continue;
+		else if (c === '[' || c === '(' || c === '{') depth++;
+		else if (c === ']' || c === ')' || c === '}') depth--;
+	}
+	return quoted || depth > 0;
+}
+
+/**
+ * Matches an id: letters and digits in any script, `_`, `/`, `::` between names (`JE::WorldMap`, as
+ * generated dependency graphs write), and `-` or `.` that don't start an edge.
+ */
+const ID =
+	/^[\p{L}\p{N}_](?:[\p{L}\p{N}_/]|-(?![-.>])|\.(?![-.])|::(?=[\p{L}\p{N}_]))*/u;
 
 /** Lists a shape's brackets, longest first so `((` isn't read as `(`. */
 const SHAPES: [open: string, close: string, shape: Shape][] = [
@@ -245,7 +283,7 @@ function plainEdge(s: string): Edge | undefined {
 /** Reads an edge with its label inside: `-- text -->`, `-. text .->`, `== text ==>`. */
 function labeledEdge(s: string): Edge | undefined {
 	const m =
-		/^([<ox])?(--|-\.|==)[ \t]+([^\s\-=.>][^]*?)[ \t]+(?:(-{2,})|\.(-+)|(={2,}))([>ox])?(?=[\s\p{L}\p{N}_"&]|$)/u.exec(
+		/^([<ox])?(--|-\.|==)[ \t]*([^\s\-=.>][^]*?)[ \t]*(?:(-{2,})|\.(-+)|(={2,}))([>ox])?(?=[\s\p{L}\p{N}_"&]|$)/u.exec(
 			s
 		);
 	if (!m) return undefined;
@@ -300,8 +338,12 @@ class Builder {
 			title = labelText(rest);
 			id = title || `subgraph-${this.clusters.length + 1}`;
 		}
-		if (this.nodes.has(id) || this.clusters.some((c) => c.id === id))
-			return false;
+		if (this.clusters.some((c) => c.id === id)) return false;
+		// An id an edge named first, as a bare node, becomes this subgraph, as in Mermaid. One with a
+		// shape or text of its own is a node, and a subgraph can't take its id.
+		const known = this.nodes.get(id);
+		if (known && (known.label !== id || known.shape !== 'rect')) return false;
+		this.nodes.delete(id);
 		this.clusters.push({
 			id,
 			title,
@@ -342,7 +384,15 @@ class Builder {
 	/** Reads a node at the start of `s`: its id, a shape and text, a `:::class`; declared the first time. */
 	private node(s: string): { id: string; size: number } | undefined {
 		const id = ID.exec(s)?.[0];
-		if (!id || this.clusters.some((c) => c.id === id)) return undefined;
+		if (!id) return undefined;
+		if (this.clusters.some((c) => c.id === id)) {
+			// A subgraph as an edge's end, with its own `@{ … }` or `:::class` read and left out: it
+			// adds no node, and done() takes the edge to a node inside the frame.
+			const rest = /^(?:@\{[^}]*\}|:::\w+(?:-(?![-.=>])\w+)*)?/.exec(
+				s.slice(id.length)
+			)![0];
+			return { id, size: id.length + rest.length };
+		}
 		let size = id.length;
 		let label: string | undefined;
 		let shape: Shape | undefined;
@@ -368,7 +418,8 @@ class Builder {
 				size += found.size;
 				break;
 			}
-		const cls = /^:::[\w-]+/.exec(s.slice(size));
+		// A class name may hold a hyphen, but not the `--` of an edge written right after it.
+		const cls = /^:::\w+(?:-(?![-.=>])\w+)*/.exec(s.slice(size));
 		if (cls) size += cls[0].length;
 		const known = this.nodes.get(id);
 		if (!known)
@@ -398,10 +449,35 @@ class Builder {
 
 	done(): Flowchart | undefined {
 		if (this.open.length || !this.nodes.size) return undefined;
+		const nodes = [...this.nodes.values()];
+		const parentOf = new Map(this.clusters.map((c) => [c.id, c.parent]));
+		/** Tells whether `frame` holds the node, nested frames between them or not. */
+		const inside = (n: FlowNode, frame: string) => {
+			for (let p = n.parent; p !== undefined; p = parentOf.get(p))
+				if (p === frame) return true;
+			return false;
+		};
+		/**
+		 * Finds the node an edge to (`in`) or from (`out`) `id` meets: the node itself, or the first or
+		 * last node written inside the subgraph, nested frames included, as a state diagram's composite
+		 * states do.
+		 */
+		const end = (id: string, side: 'in' | 'out'): string | undefined => {
+			if (this.nodes.has(id)) return id;
+			const held = nodes.filter((n) => inside(n, id));
+			return (side === 'in' ? held[0] : held.at(-1))?.id;
+		};
+		const edges: FlowEdge[] = [];
+		for (const e of this.edges) {
+			const from = end(e.from, 'out');
+			const to = end(e.to, 'in');
+			if (!from || !to) return undefined;
+			edges.push({ ...e, from, to });
+		}
 		return {
 			direction: this.direction,
-			nodes: [...this.nodes.values()],
-			edges: this.edges,
+			nodes,
+			edges,
 			clusters: this.clusters
 		};
 	}

@@ -32,13 +32,15 @@ It reads the following, as [Mermaid's documentation](https://mermaid.js.org/synt
   - with `<br>` breaks
   - with Mermaid's `#quot;` codes
   - markdown strings (``"`**bold**`"``), shown plain
+  - written over several lines, each break kept
 - Edges `-->`, `---`, `-.->`, `==>`, `~~~`:
   - with `o` and `x` ends
   - both ways (`<-->`)
   - longer (`--->`)
-  - labeled (`-->|yes|`, `-- yes -->`)
+  - labeled (`-->|yes|`, `-- yes -->`, `--yes-->`)
 - Chains (`A --> B --> C`) and groups (`A & B --> C`).
-- Subgraphs, nested, with titles.
+- Ids with `/` and `::` in them (`app/api`, `JE::WorldMap`), as generated dependency graphs write them.
+- Subgraphs, nested, with titles. An edge to a subgraph goes to the first node written inside it, and one from it leaves from the last, as a state diagram's composite states do.
 
 These are read and left out, because the chart takes the viewer's colors:
 
@@ -63,7 +65,7 @@ A ` ```mermaid ` block that starts with `sequenceDiagram` is drawn.
 
 It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/sequenceDiagram.html) describes them:
 
-- Participants and actors, in the order they come. They can be declared (`participant A as Alice`, `actor B`) or first appear in a message.
+- Participants and actors, in the order they come. They can be declared (`participant A as Alice`, `actor B`) or first appear in a message. A name may hold a hyphen (`api-gw`).
 - Messages with every arrow (`->`, `-->`, `->>`, `-->>`, `-x`, `--x`, `-)`, `--)`, `<<->>`, `<<-->>`). A message can go to another participant or back to the same one.
 - Activations, by `activate`/`deactivate` or a message's `+`/`-`. Each draws a bar on the lifeline, and the arrows meet its edge.
 - Notes left of, right of or over one participant, or over two.
@@ -106,11 +108,11 @@ A ` ```mermaid ` block that starts with `classDiagram` is drawn. Each class is a
 
 It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/classDiagram.html) describes them:
 
-- Classes: `class A`, `class A { … }`, `class A["Label"]`, and members one by one (`A : +int count`).
+- Classes: `class A`, `class A { … }` (its body on the same line too, `;` between members), `class A["Label"]`, and members one by one (`A : +int count`).
 - Members with their visibility (`+ - # ~`). A method's return type is shown after a colon (`+total() : Decimal`).
 - `$` static members, underlined; `*` abstract methods, in italics.
 - Generics `~T~`, nested too, shown as `<T>`.
-- Annotations (`<<interface>>`), in the box or on their own line.
+- Annotations (`<<interface>>`), in the box, after the class's name or on their own line.
 - Relations `<|--`, `*--`, `o--`, `-->`, `--`, `..>`, `..|>`, `..`:
   - either way round
   - two-way (`<|--|>`)

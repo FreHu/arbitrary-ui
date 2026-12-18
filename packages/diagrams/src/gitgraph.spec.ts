@@ -95,6 +95,16 @@ describe('git graphs', () => {
 		expect(g.branches).toEqual(['trunk', 'x']);
 	});
 
+	it('take it from an init directive written over several lines too', () => {
+		const found = readMermaid(
+			"%%{init: {\n  'gitGraph': {'mainBranchName': 'trunk'}\n}}%%\ngitGraph\ncommit\nbranch x\ncommit\ncheckout trunk\nmerge x"
+		);
+		expect(found?.kind === 'gitgraph' && found.graph.branches).toEqual([
+			'trunk',
+			'x'
+		]);
+	});
+
 	it('take the main branch’s name from the front matter’s configuration', () => {
 		const found = readMermaid(
 			'---\ntitle: Releases\nconfig:\n  gitGraph:\n    mainBranchName: "trunk"\n---\ngitGraph\ncommit\nbranch x\ncommit\ncheckout trunk\nmerge x'
