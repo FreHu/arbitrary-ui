@@ -45,7 +45,7 @@ describe('Mermaid entity relationship diagrams', () => {
 			for (const cell of e.querySelectorAll('text.cell')) {
 				const r = cell.getBoundingClientRect();
 				const y = Math.round(r.top + r.height / 2);
-				out.set(y, [...(out.get(y) ?? []), cell.textContent!.trim()]);
+				out.set(y, [...(out.get(y) ?? []), cell.textContent.trim()]);
 			}
 			return [...out.values()];
 		};

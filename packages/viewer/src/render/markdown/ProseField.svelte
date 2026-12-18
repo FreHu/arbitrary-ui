@@ -112,7 +112,9 @@
 			lastDrawn = { component, code: fence.code, lang };
 			return { ...lastDrawn, stale: false };
 		}
-		return { ...lastDrawn, stale: true };
+		return lastDrawn
+			? { ...lastDrawn, stale: true }
+			: { component: undefined, stale: true };
 	});
 
 	async function done() {

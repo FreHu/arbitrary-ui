@@ -141,6 +141,7 @@
 </Diagram>
 
 <style>
+	@layer reset, base, components;
 	@layer components {
 		.member :global(text) {
 			text-anchor: start;

@@ -144,6 +144,7 @@ describe('shares and the pie', () => {
 		expect(shares.slices).toHaveLength(12);
 		expect(shares.slices[0]).toEqual({
 			label: 'Team 1',
+			key: 'Team 1',
 			value: 100,
 			display: '100'
 		});
