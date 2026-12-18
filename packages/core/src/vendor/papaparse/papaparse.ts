@@ -47,6 +47,11 @@ export interface ParseConfig<T> {
 	 * closes as a quoted one does; else as written. Ours: not in upstream PapaParse.
 	 */
 	quoteAfterSpaces?: boolean;
+	/**
+	 * Gives each row where its fields sit in the input, as `ranges` (QuotedRow). Ours: not in upstream
+	 * PapaParse.
+	 */
+	fieldPositions?: boolean;
 	/** Receives each row in turn; the result then holds no rows. */
 	step?: (
 		row: { data: T; errors: ParseError[]; meta: Meta },
@@ -65,8 +70,14 @@ export interface ParseError {
 	index?: number;
 }
 
-/** Holds a row's cells, and the indexes of those written in quotes when `markQuoted` asked; none, no field. */
-export type QuotedRow = string[] & { quoted?: number[] };
+/**
+ * Holds a row's cells, and what was asked for besides:
+ * - `quoted`, the indexes of the cells written in quotes (`markQuoted`); none, no field;
+ * - `ranges`, where each field sits in the input as written, a start and an end per field
+ *   (`fieldPositions`). A field runs from where it starts, spaces and quotes included, to the
+ *   delimiter or line break after it. Positions count from after a byte order mark, as `meta.cursor`.
+ */
+export type QuotedRow = string[] & { quoted?: number[]; ranges?: number[] };
 
 export interface ParseResult<T> {
 	data: T[];
@@ -201,6 +212,7 @@ interface CoreConfig {
 	preview?: number;
 	markQuoted?: boolean;
 	quoteAfterSpaces?: boolean;
+	fieldPositions?: boolean;
 	step?: (results: Parsed) => void;
 }
 
@@ -242,6 +254,7 @@ class CoreParser {
 		// field, when the field closes as a quoted one does; else the field is read as written, spaces
 		// and quotes kept.
 		const quoteAfterSpaces = this.config.quoteAfterSpaces === true;
+		const positions = this.config.fieldPositions === true;
 		const inputLen = input.length;
 		const delimLen = delim.length;
 		const newlineLen = newline.length;
@@ -260,9 +273,31 @@ class CoreParser {
 			if (markQuoted) (row.quoted ??= []).push(row.length);
 		};
 
+		/** Holds where the field being read starts, spaces before an opening quote included. */
+		let fieldStart = 0;
+		/** Records where the field about to be pushed sits, up to `end`, when asked to (fieldPositions). */
+		const place = (end: number) => {
+			if (positions) (row.ranges ??= []).push(fieldStart, end);
+		};
+
 		const pushRow = (r: QuotedRow) => {
 			data.push(r);
 			lastCursor = cursor;
+		};
+
+		/** Splits a line without quotes at the delimiter, its fields placed from `start` when asked to. */
+		const split = (line: string, start: number): QuotedRow => {
+			const cells: QuotedRow = line.split(delim);
+			if (positions) {
+				const ranges: number[] = [];
+				let at = start;
+				for (const cell of cells) {
+					ranges.push(at, at + cell.length);
+					at += cell.length + delimLen;
+				}
+				cells.ranges = ranges;
+			}
+			return cells;
 		};
 
 		/** Returns an object with the results, errors, and meta. */
@@ -297,15 +332,16 @@ class CoreParser {
 					lineStart,
 					isLastRow ? input.length : lineEnd
 				);
+				const start = lineStart;
 				lineStart = isLastRow ? input.length + 1 : lineEnd + newline.length;
 				cursor += line.length;
 				if (!isLastRow) cursor += newline.length;
 				if (step) {
 					data = [];
-					pushRow(line.split(delim));
+					pushRow(split(line, start));
 					doStep();
 					if (this.aborted) return returnable();
-				} else pushRow(line.split(delim));
+				} else pushRow(split(line, start));
 				if (preview && i >= preview) {
 					data = data.slice(0, preview);
 					return returnable(true);
@@ -345,6 +381,7 @@ class CoreParser {
 
 		/** Appends the remaining input from cursor to the end into row, saves the row, calls step, and returns the results. */
 		const finish = (value?: string) => {
+			place(inputLen);
 			row.push(value ?? input.substring(cursor));
 			cursor = inputLen; // important in case parsing is paused
 			pushRow(row);
@@ -354,6 +391,7 @@ class CoreParser {
 
 		// Parser loop
 		for (;;) {
+			fieldStart = cursor;
 			// A delimiter, spaces, then an opening quote: read from the quote on (quoteAfterSpaces).
 			let spacedFrom = -1;
 			// Keep the next delimiter and line break found before the spaces, for a field read as written:
@@ -436,6 +474,7 @@ class CoreParser {
 						)
 					) {
 						quoted();
+						place(quoteSearch + 1 + spacesBetweenQuoteAndDelimiter);
 						row.push(
 							input.substring(cursor, quoteSearch).replace(DOUBLED_QUOTE, QUOTE)
 						);
@@ -465,6 +504,7 @@ class CoreParser {
 						) === newline
 					) {
 						quoted();
+						place(quoteSearch + 1 + spacesBetweenQuoteAndNewLine);
 						row.push(
 							input.substring(cursor, quoteSearch).replace(DOUBLED_QUOTE, QUOTE)
 						);
@@ -522,6 +562,7 @@ class CoreParser {
 
 			// Next delimiter comes before next newline, so we've reached end of field
 			if (nextDelim !== -1 && (nextDelim < nextNewline || nextNewline === -1)) {
+				place(nextDelim);
 				row.push(input.substring(cursor, nextDelim));
 				cursor = nextDelim + delimLen;
 				// we look for next delimiter char
@@ -531,6 +572,7 @@ class CoreParser {
 
 			// End of row
 			if (nextNewline !== -1) {
+				place(nextNewline);
 				row.push(input.substring(cursor, nextNewline));
 				saveRow(nextNewline + newlineLen);
 
@@ -598,6 +640,7 @@ function parse<T = QuotedRow>(
 		preview,
 		markQuoted: config.markQuoted,
 		quoteAfterSpaces: config.quoteAfterSpaces,
+		fieldPositions: config.fieldPositions,
 		step:
 			step
 			&& ((results) => {

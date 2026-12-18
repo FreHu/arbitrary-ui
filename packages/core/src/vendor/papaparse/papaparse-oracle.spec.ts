@@ -30,7 +30,9 @@ const CONFIGS: ParseConfig<QuotedRow>[] = [
 	{ quoteAfterSpaces: true, markQuoted: true, delimiter: ',' },
 	{ quoteAfterSpaces: true, markQuoted: true, delimiter: ';', newline: '\r\n' },
 	{ quoteAfterSpaces: true, delimiter: ',', preview: 1 },
-	{ delimiter: ',', newline: '\n', skipEmptyLines: 'greedy', markQuoted: true }
+	{ delimiter: ',', newline: '\n', skipEmptyLines: 'greedy', markQuoted: true },
+	// Where each field sits changes nothing read (the oracle has no fieldPositions: it ignores it).
+	{ quoteAfterSpaces: true, markQuoted: true, fieldPositions: true }
 ];
 
 /** Lists the characters the random text is made of: delimiters, quotes and line breaks weigh more. */
