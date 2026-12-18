@@ -25,7 +25,7 @@
 - **PapaParse is vendored** (`src/vendor/papaparse/`, from 5.7.2, MIT; [docs/development.md](../../docs/development.md#vendored-code)): only its string parser is used, and our changes are ours to make, not patches waiting on upstream. What differs from upstream:
   - Preview / `delimiterOf` reads only the requested rows instead of splitting the whole text (also proposed upstream, mholt/PapaParse#1196).
   - Greedy `skipEmptyLines` checks cells one by one instead of joining each row (proposed upstream, #1197).
-  - `markQuoted` records quoted field indexes on `row.quoted` (`QuotedRow` in `papaparse.d.ts`) so `parseDelimited` distinguishes `""` from empty and `"NA"` from bare `NA`.
+  - `markQuoted` records quoted field indexes on `row.quoted` (`QuotedRow` in `vendor/papaparse/papaparse.ts`) so `parseDelimited` distinguishes `""` from empty and `"NA"` from bare `NA`.
   - `quoteAfterSpaces` reads spaces after a delimiter then a quote as a quoted field (`1, "x,y"`), when the field closes as a quoted one does; else as written.
   - Upstream's fixes don't reach it by themselves: check PapaParse's `CHANGELOG.md` ("Security Fixes") before a release.
 - **Formulas** (`infer/formula/`): see [infer/formula/AGENTS.md](src/infer/formula/AGENTS.md).

@@ -29,5 +29,3 @@ packages/examples/src/markdown/
 apps/vscode/ui-tests/fixtures/
 # The built Orca plugin a release commits (scripts/release.ts), minified as built
 apps/orca/plugin/
-# PapaParse as published, until the next step trims and types it
-packages/core/src/vendor/papaparse/papaparse.js
