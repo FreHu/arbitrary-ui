@@ -73,7 +73,10 @@ describe('visitStart', () => {
 		expect(v).toMatchObject({
 			home: false,
 			loadsExample: false,
-			reopensLast: false
+			reopensLast: false,
+			// The last visit's text, kept without its name, would read as plain text under a file that can't be read.
+			text: null,
+			example: undefined
 		});
 	});
 

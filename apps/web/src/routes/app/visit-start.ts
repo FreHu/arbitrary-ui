@@ -42,16 +42,18 @@ export function visitStart(
 	const linkedExample = address.example
 		? exampleFromLink(examples, address.example)
 		: undefined;
-	const linkedFile = linkedExample ? undefined : address.inFolder;
-	const text = linkedExample ? null : kept.text;
-	const keptExample = examples.find((e) => e.id === kept.exampleId);
-	const example =
-		linkedExample
-		?? (text === null ? (keptExample ?? examples[0]) : keptExample);
 	const query = new URLSearchParams(search);
 	const handedOff = query.get('from') === 'extension';
-	// Dev only (dev-files.ts): the files it names open over everything, in the document's own panes.
+	// Dev only (dev-files.ts): the files it names open over everything, in the document's own panes,
+	// with nothing under them: one that can't be read leaves the pane empty, not the last visit's text.
 	const devFile = query.has('devfile');
+	const linkedFile = linkedExample ? undefined : address.inFolder;
+	const text = linkedExample || devFile ? null : kept.text;
+	const keptExample = examples.find((e) => e.id === kept.exampleId);
+	const example = devFile
+		? undefined
+		: (linkedExample
+			?? (text === null ? (keptExample ?? examples[0]) : keptExample));
 	const home =
 		!linkedExample && !linkedFile && !address.place && !handedOff && !devFile;
 	return {
