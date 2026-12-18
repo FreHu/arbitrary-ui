@@ -492,6 +492,16 @@ describe('a viewer', () => {
 		).toBe(t('table.noItems'));
 	});
 
+	it('shows a file with no header with its first line as a row, and says so', async () => {
+		await render(Viewer, {
+			doc: doc('1,google.com\n2,cloudflare.com\n3,microsoft.com\n', {
+				name: 'top.csv'
+			})
+		});
+		await expect.poll(rows).toBe(3);
+		expect(warningLines('no-header')).toEqual([t('document.noHeader')]);
+	});
+
 	it('reads two exports joined, the header written again, as one table, and names where the second starts', async () => {
 		const text = 'id,amount\n1,10\n2,20\nid,amount\n3,30\n4,40\n';
 		const shown = await renderShowingSource(text, 'joined.csv');

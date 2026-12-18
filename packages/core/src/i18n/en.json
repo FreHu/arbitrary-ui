@@ -1152,6 +1152,7 @@
 	"document.longRows": "{count, plural,\n  one {A row has more fields than the header; those past the last column show in extra columns, and the rest may be in the wrong columns:}\n  other {{n} rows have more fields than the header; those past the last column show in extra columns, and the rest may be in the wrong columns:}}",
 	"document.longRow": "line {line} ({count, plural, one {{n} field} other {{n} fields}})",
 	"document.repeatedHeaders": "{count, plural,\n  one {The header appears again further down, as when two files are joined. The rows after it are part of this table, from:}\n  other {The header appears {n} more times, as when files are joined. The rows after each are part of this table, from:}}",
+	"document.noHeader": "Read without a header: the first line looks like data, so it shows as the first row and the columns are numbered.",
 	"document.csvAsText": "Shown as text, not as a table: the header has {count, plural, one {{n} field} other {{n} fields}}, and most rows have more, or only one. The first of them:",
 	"document.csvAsTextNoRows": "Shown as text, not as a table: there are no rows, and the header has fewer than two fields.",
 	"document.markdownAsText": "Shown as text: laying out this Markdown takes too long, and would freeze the page.",

@@ -70,6 +70,13 @@ describe('editValue in a CSV', () => {
 		);
 	});
 
+	it('edits the first row of a file with no header, which the table shows as row 0', () => {
+		const list = '1,google.com\n2,cloudflare.com\n3,microsoft.com\n';
+		expect(
+			result(editValue(list, [0, 'column 2'], 'example.com', 'csv', 'a.csv'))
+		).toBe(list.replace('google.com', 'example.com'));
+	});
+
 	it('refuses a column the text doesn’t have', () => {
 		expect(result(editValue(csv, [0, 'total'], 'x', 'csv', 'a.csv'))).toBe(
 			'place'

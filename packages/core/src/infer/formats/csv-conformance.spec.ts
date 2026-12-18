@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	delimitedCells,
+	delimitedLayout,
 	parseDelimited,
 	readsAsDelimitedFile,
 	rowRanges
@@ -670,8 +671,75 @@ describe('what exporters write', () => {
 		expect(body[1].quoted).toBeUndefined();
 	});
 
-	it.fails('a file with no header keeps its first row', () => {
-		expect(parseDelimited('1,2,3\n4,5,6\n7,8,9\n').rows).toHaveLength(3);
+	it('a file with no header keeps its first row, the columns numbered, and says so', () => {
+		const read = parseDelimited('1,2,3\n4,5,6\n7,8,9\n');
+		expect(read.rows).toHaveLength(3);
+		expect(read.rows[0]).toEqual({
+			'column 1': 1,
+			'column 2': 2,
+			'column 3': 3
+		});
+		expect(read.problems?.noHeader).toBe(true);
+	});
+
+	it.each([
+		// The Tranco and Cisco Umbrella top-million lists: a rank and a domain.
+		[
+			'a ranked list',
+			'1,google.com\n2,cloudflare.com\n3,microsoft.com\n',
+			{ 'column 1': 1, 'column 2': 'google.com' }
+		],
+		// UCI's iris: measurements and a class.
+		[
+			'measurements and a class',
+			'5.1,3.5,1.4,0.2,Iris-setosa\n4.9,3.0,1.4,0.2,Iris-setosa\n',
+			{
+				'column 1': 5.1,
+				'column 2': 3.5,
+				'column 3': 1.4,
+				'column 4': 0.2,
+				'column 5': 'Iris-setosa'
+			}
+		],
+		// UCI's adult: a space after each comma.
+		[
+			'spaces after the commas',
+			'39, State-gov, 77516\n50, Self-emp-not-inc, 83311\n',
+			{ 'column 1': 39, 'column 2': ' State-gov', 'column 3': 77516 }
+		]
+	])('headerless as published, %s: the first row is data', (_, text, first) => {
+		expect(parseDelimited(text).rows[0]).toEqual(first);
+	});
+
+	it.each([
+		['a word over each column of numbers', 'id,amount\n1,12.5\n2,7\n'],
+		[
+			'years over amounts',
+			'region,2022,2023\nNorth,1200,1350\nSouth,800,950\n'
+		],
+		[
+			'text alone, where nothing tells a header from data',
+			'name,city\nAnn,Brno\nBob,Lleida\n'
+		],
+		['one row', '1,2,3\n']
+	])('keeps the first row as the header: %s', (_, text) => {
+		expect(parseDelimited(text).problems?.noHeader).toBeUndefined();
+	});
+
+	it('a table under details keeps its header: the details name what comes below', () => {
+		const text = 'Account;CZ123\nBalance;100,00\n\n1;2\n3;4\n';
+		expect(parseDelimited(text).problems?.noHeader).toBeUndefined();
+	});
+
+	it('finds rows and cells of a file with no header as the table shows them', () => {
+		const text = '1,google.com\n2,cloudflare.com\n';
+		const layout = delimitedLayout(text);
+		expect(layout.header).toBeUndefined();
+		expect(layout.rows.map((r) => text.slice(r.start, r.end))).toEqual([
+			'1,google.com',
+			'2,cloudflare.com'
+		]);
+		expect(layout.names).toEqual(['column 1', 'column 2']);
 	});
 });
 

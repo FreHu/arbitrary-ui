@@ -65,6 +65,15 @@ describe('locate', () => {
 		expect(pathAt('a,b\n1,2,3\n', 8, 'csv')).toEqual([0, 'column 3']);
 		expect(at('a,b\n1,2,3\n', [0, 'column 3'], 'csv')).toBe('3');
 	});
+	it('CSV with no header finds the first row as row 0, as the table shows it', () => {
+		const csv = '1,google.com\n2,cloudflare.com\n';
+		expect(at(csv, [0, 'column 2'], 'csv')).toBe('google.com');
+		expect(pathAt(csv, csv.indexOf('cloudflare'), 'csv')).toEqual([
+			1,
+			'column 2'
+		]);
+	});
+
 	it('CSV with a quote inside a field (an inch mark) finds the fields the table shows', () => {
 		const csv = 'id,height,city\n1,5\'3",Lleida\n2, "6\'1""",Brno\n';
 		expect(at(csv, [0, 'height'], 'csv')).toBe('5\'3"');

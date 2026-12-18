@@ -390,6 +390,7 @@ export interface MessageArgs {
 	'document.longRow': { count: number; line: string | number; n: string | number };
 	'document.longRows': { count: number; n: string | number };
 	'document.markdownAsText': never;
+	'document.noHeader': never;
 	'document.noHeadingMatches': never;
 	'document.noHeadings': never;
 	'document.onThisPage': never;

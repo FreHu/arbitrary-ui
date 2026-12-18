@@ -24,6 +24,7 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
   - A column of text keeps them as written, unless it quotes its text and writes the word bare, as R does: there `NA` is missing and `"NA"` is text.
   - The words are a display setting, **Words for no value**.
   - In a file that also writes `""`, as PostgreSQL's export does, `""` is an empty text. Copying or downloading the table as CSV keeps the two apart.
+- **A file with no header keeps its first row.** When every column of numbers also holds a number in the first line, as in a ranked list of domains (`1,google.com`), the first line is data: the columns are numbered (Column 1, Column 2), and a warning says so. A file of text alone always reads its first line as the header, and so does a first line of years over other numbers (`region,2022,2023`).
 - **A row with more fields than the header** shows the extra ones in columns named by their place, such as Column 4, and a warning names the row. Rows with fewer fields read with the missing ones empty.
 - **Columns keep the header's order**, a heading such as `2025` included.
 - **A column no row fills still shows**, empty, at its place in the header. The same goes for a markdown table.

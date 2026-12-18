@@ -2907,6 +2907,10 @@ document:
     {count, plural,
       one {The header appears again further down, as when two files are joined. The rows after it are part of this table, from:}
       other {The header appears {n} more times, as when files are joined. The rows after each are part of this table, from:}}
+  # Warning above a CSV table whose first line looks like data, not column names: its columns of numbers
+  # hold numbers in the first line too (a list of ranked websites, `1,google.com`). The first line is
+  # shown as the first row, and the columns are named by their place (Column 1, Column 2).
+  noHeader: 'Read without a header: the first line looks like data, so it shows as the first row and the columns are numbered.'
   # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.

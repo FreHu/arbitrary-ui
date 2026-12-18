@@ -11,8 +11,8 @@
 	/**
 	 * Shows strips above a CSV table about what in its text is out of place: rows shown as written past a
 	 * stray quote, the row whose quote is never closed (its last cell holding the rest of the file), rows
-	 * with more fields than the header, rows after the header written again; or why a file named as CSV
-	 * is shown as its text. Each names the
+	 * with more fields than the header, rows after the header written again, a first line read as data
+	 * for want of a header; or why a file named as CSV is shown as its text. Each names the
 	 * lines. A line's path is a row of the CSV, whatever the document is shown as: `onreveal` finds it as
 	 * one.
 	 */
@@ -106,6 +106,14 @@
 		more={more(long)}
 		revealTitle={t('document.quoteLineTitle')}
 		{onreveal}
+	/>
+{/if}
+{#if problems.noHeader}
+	<PlacesStrip
+		kind="no-header"
+		intro={t('document.noHeader')}
+		places={[]}
+		revealTitle={t('document.quoteLineTitle')}
 	/>
 {/if}
 {#if repeats.length}

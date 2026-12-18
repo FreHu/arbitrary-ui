@@ -60,6 +60,8 @@ export interface CsvProblems {
 	table?: string;
 	/** Says the file is shown as its text, not as a table: it doesn't read as one (readsAsDelimitedFile). */
 	asText?: AsText;
+	/** Says the first row was read as data, not as a header (firstRowIsData): the columns are numbered. */
+	noHeader?: true;
 }
 
 /**
@@ -581,6 +583,8 @@ export function delimitedCells(text: string): {
 	head: string[];
 	body: QuotedRow[];
 	delimiter: string;
+	/** Says the first row is data, not a header (firstRowIsData): `head` is then blank, one per column. */
+	noHeader?: true;
 	/** Lists, for each time the header is written again, the index of the row after it. */
 	repeatedHeaders: number[];
 	strayQuotes: QuoteLine[];
@@ -618,13 +622,20 @@ export function delimitedCells(text: string): {
 	const body = rows.some(isBlankRow)
 		? rows.filter((r) => !isBlankRow(r))
 		: rows;
-	const head = body.shift() ?? [];
-	const repeatedHeaders = dropRepeatedHeaders(head, body);
+	// A table under details has a header: the details name what comes below.
+	const noHeader =
+		!preamble && body.length > 1 && headerlessIn(input, delimiter);
+	// Without a header, every column is named by its place (headerNames names a blank heading so).
+	const head = noHeader
+		? new Array<string>(body[0].length).fill('')
+		: (body.shift() ?? []);
+	const repeatedHeaders = noHeader ? [] : dropRepeatedHeaders(head, body);
 	const found = marked.size ? markedRows(body, marked) : [];
 	return {
 		head,
 		body,
 		delimiter,
+		...(noHeader ? { noHeader } : {}),
 		repeatedHeaders,
 		strayQuotes: found
 			.filter((f) => f.kind === 'stray')
@@ -633,6 +644,53 @@ export function delimitedCells(text: string): {
 		...(preamble ? { preamble } : {})
 	};
 }
+
+/** Matches a whole number a header may name a column by, as a year: `2023`. */
+const YEAR = /^(19|20)\d\d$|^2100$/;
+
+/**
+ * Tells whether a CSV's first row is data, not a header, from `rows`: the first row and some after
+ * it. Domain lists (`1,google.com`) and datasets such as UCI's iris (`5.1,3.5,1.4,0.2,Iris-setosa`)
+ * come without one, and read with one they lose their first row to column names.
+ *
+ * The first row is data when some column holds numbers below it, and every such column holds a
+ * number in the first row too: a header names a column of numbers with a word. Never in a file of
+ * text alone, where nothing tells a header from data. A first row whose numbers all read as years,
+ * over columns holding other numbers, stays a header (`region,2022,2023` over amounts).
+ */
+export function firstRowIsData(
+	rows: string[][],
+	delimiter: string,
+	missing: ReadonlySet<string> = new Set(MISSING_WORDS)
+): boolean {
+	const [first, ...below] = rows;
+	if (!first || !below.length) return false;
+	const isNumber = (c: string) =>
+		NUMBER.test(c) || (delimiter !== ',' && COMMA_DECIMAL.test(c));
+	const numeric: number[] = [];
+	for (let c = 0; c < first.length; c++) {
+		const filled = below
+			.map((r) => r[c]?.trim())
+			.filter((t): t is string => !!t && !missing.has(t));
+		if (filled.length && filled.every(isNumber)) numeric.push(c);
+	}
+	if (!numeric.length) return false;
+	const heads = numeric.map((c) => first[c]?.trim() ?? '');
+	if (!heads.every(isNumber)) return false;
+	const yearsOverOthers =
+		heads.every((h) => YEAR.test(h))
+		&& numeric.some((c) =>
+			below.some((r) => {
+				const t = r[c]?.trim();
+				return !!t && isNumber(t) && !YEAR.test(t);
+			})
+		);
+	return !yearsOverOthers;
+}
+
+/** Tells whether the table in `input` starts with data, judged from its first rows (firstRowIsData). */
+const headerlessIn = (input: string, delimiter: string) =>
+	firstRowIsData(sampleRows(input, delimiter), delimiter);
 
 /**
  * Holds the details a CSV writes before its table, as a bank statement writes its account and
@@ -736,7 +794,8 @@ export function parseDelimited(
 		...(strayQuotes.length ? { strayQuotes } : {}),
 		...(unclosedQuote ? { unclosedQuote } : {}),
 		...(longRows.length ? { longRows } : {}),
-		...(repeatedHeaders.length ? { repeatedHeaders } : {})
+		...(repeatedHeaders.length ? { repeatedHeaders } : {}),
+		...(cells.noHeader ? { noHeader: true as const } : {})
 	};
 	const table = preamble && tableKey(preamble);
 	if (table && Object.keys(problems).length) problems.table = table;
@@ -1401,17 +1460,22 @@ export function delimitedLayout(
 			|| (until.rows !== undefined && ends.length >= until.rows));
 	// Row by row, as delimitedCells reads them: a stray quote's row ends at its own line, and the
 	// header written again is no row.
+	const guessed = lead.sep ?? delimiterOf(input);
+	// Decided as delimitedCells decides it, from the same first rows: the two must agree on which
+	// line is row 0, or a click and an edit land a row off.
+	const noHeader = !preamble && headerlessIn(input, guessed);
 	const delimiter = walkRows(
 		input,
-		{ delimiter: lead.sep ?? delimiterOf(input), skipEmptyLines: 'greedy' },
+		{ delimiter: guessed, skipEmptyLines: 'greedy' },
 		{
 			row: (cells, end) => {
 				const at = end + from;
 				const { ranges } = cells;
+				if (!head && noHeader) head = new Array<string>(cells.length).fill('');
 				if (!head) {
 					head = cells;
 					header = { start: previous, end: at, ranges };
-				} else if (!repeatsHeader(cells, head))
+				} else if (noHeader || !repeatsHeader(cells, head))
 					ends.push({ start: previous, end: at, ranges });
 				previous = at;
 				return enough(at);
