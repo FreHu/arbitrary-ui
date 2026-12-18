@@ -1,0 +1,87 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { PanZoom } from './pan-zoom.svelte';
+
+	/**
+	 * Shows a drawing small, and the part of it its pane shows: pressing or dragging on it brings
+	 * that point to the pane's middle. What it draws comes from `children`, at the scale it's given.
+	 */
+	let {
+		view,
+		width,
+		height,
+		class: className = '',
+		children
+	}: {
+		view: PanZoom;
+		/** Holds the drawing's size at scale 1. */
+		width: number;
+		height: number;
+		class?: string;
+		/** Draws the drawing at the minimap's scale. */
+		children: Snippet<[number]>;
+	} = $props();
+
+	const MAP_WIDTH = 180;
+	const MAP_HEIGHT = 120;
+	const mapScale = $derived(
+		width && height ? Math.min(MAP_WIDTH / width, MAP_HEIGHT / height) : 0
+	);
+
+	function onpointer(e: PointerEvent) {
+		if (e.type === 'pointermove' && !e.buttons) return;
+		if (e.type === 'pointerdown')
+			(e.currentTarget as Element).setPointerCapture(e.pointerId);
+		const r = (e.currentTarget as Element).getBoundingClientRect();
+		view.centerOn(
+			(e.clientX - r.left) / mapScale,
+			(e.clientY - r.top) / mapScale
+		);
+	}
+</script>
+
+<!-- A pointer's shortcut over the drawing; the pane's keys and buttons do it by keyboard. -->
+<svg
+	class="map {className}"
+	width={width * mapScale + 8}
+	height={height * mapScale + 8}
+	aria-hidden="true"
+	onpointerdown={onpointer}
+	onpointermove={onpointer}
+>
+	<g transform="translate(4 4)">
+		{@render children(mapScale)}
+		<rect
+			x={(-view.dx / view.scale) * mapScale}
+			y={(-view.dy / view.scale) * mapScale}
+			width={(view.paneWidth / view.scale) * mapScale}
+			height={(view.paneHeight / view.scale) * mapScale}
+			class="view"
+			stroke-width="1"
+		/>
+	</g>
+</svg>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.map {
+			position: absolute;
+			bottom: 0.5rem;
+			left: 0.5rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+			background-color: color-mix(
+				in oklab,
+				var(--color-surface) 90%,
+				transparent
+			);
+			box-shadow: var(--shadow-sm);
+			cursor: pointer;
+		}
+		.view {
+			fill: color-mix(in oklab, var(--color-accent-solid) 10%, transparent);
+			stroke: var(--color-accent-solid);
+		}
+	}
+</style>

@@ -49,9 +49,9 @@
 		schemaNote,
 		unusedForms
 	} from './diagram-schema';
-	import IconFit from '~icons/lucide/shrink';
-	import IconMinus from '~icons/lucide/minus';
-	import IconPlus from '~icons/lucide/plus';
+	import Minimap from './Minimap.svelte';
+	import { PanZoom } from './pan-zoom.svelte';
+	import ZoomBar from './ZoomBar.svelte';
 	import IconRefersTo from '~icons/lucide/arrow-right';
 	import IconUsedBy from '~icons/lucide/arrow-left';
 	import {
@@ -175,11 +175,11 @@
 		startAt(model, place);
 		selected = undefined;
 		trail = [];
-		moved = false;
+		view.moved = false;
 		await tick();
-		fit();
+		view.fit();
 		if (boxes[0]) selectAt(boxes[0], -1);
-		pane?.focus({ preventScroll: true });
+		view.pane?.focus({ preventScroll: true });
 	}
 	// The schema laid over the structure, while the reader has it on: what it names, requires and
 	// allows at each box and row, and what its check finds in the data. Off, nothing of it runs.
@@ -292,64 +292,37 @@
 	}
 
 	// Lets the drawing pan and zoom: it is moved and scaled as a whole.
-	let pane = $state<HTMLElement>();
-	let scale = $state(1);
-	let dx = $state(16);
-	let dy = $state(16);
 	const width = $derived(Math.max(0, ...boxes.map((b) => b.x + BOX_WIDTH)));
 	const height = $derived(Math.max(0, ...boxes.map((b) => b.y + b.height)));
-
-	/** Smaller than this, a box's text can't be read: the drawing then starts at the top box. */
-	const MIN_FIT = 0.6;
 	/**
-	 * Fits the whole drawing in the pane, where it fits at a size that can be read; else at the
-	 * smallest such size, from its top left where the top box is in view so, else with the top box in the middle.
+	 * Moves the drawing. Where it doesn't fit at a size that can be read, it starts from its top left
+	 * where the top box is in view so (stairs run down from it); else with the top box in the middle,
+	 * its children above and below it.
 	 */
-	function fit() {
-		if (!pane || !width) return;
-		const r = pane.getBoundingClientRect();
-		const whole = Math.min(1, (r.width - 32) / width, (r.height - 32) / height);
-		scale = Math.max(MIN_FIT, whole);
-		if (whole >= MIN_FIT) {
-			dx = (r.width - width * scale) / 2;
-			dy = Math.max(16, (r.height - height * scale) / 2);
-			return;
+	const view = new PanZoom(
+		() => ({ width, height }),
+		(scale, r) => {
+			const top = boxes[0];
+			const below = 16 + (top.y + top.height) * scale <= r.height - 16;
+			return {
+				dx: 16,
+				dy: below ? 16 : r.height / 2 - (top.y + top.height / 2) * scale
+			};
 		}
-		const top = boxes[0];
-		dx = 16;
-		// The drawing's top at the pane's, where the top box is in view so (stairs run down from it);
-		// else the top box in the middle, its children above and below it.
-		const below = 16 + (top.y + top.height) * scale <= r.height - 16;
-		dy = below ? 16 : r.height / 2 - (top.y + top.height / 2) * scale;
-	}
-	/** Marks that the reader moved the drawing (panned, zoomed, or brought a box into view): it stays put then. */
-	let moved = false;
+	);
 	// Fits the drawing to the pane when a document is shown.
 	$effect(() => {
 		void [structure, mode];
-		moved = false;
-		requestAnimationFrame(fit);
+		view.moved = false;
+		requestAnimationFrame(view.fit);
 	});
 	// Fits it again while the reader hasn't moved it: the pane resized (a pane opened beside it),
 	// or the schema laid over it changed its boxes' heights.
 	$effect(() => {
-		void [paneWidth, paneHeight, overlay];
-		if (!moved) requestAnimationFrame(fit);
+		void [view.paneWidth, view.paneHeight, overlay];
+		if (!view.moved) requestAnimationFrame(view.fit);
 	});
 
-	function zoomAt(factor: number, x: number, y: number) {
-		moved = true;
-		const next = Math.min(3, Math.max(0.1, scale * factor));
-		dx = x - ((x - dx) * next) / scale;
-		dy = y - ((y - dy) * next) / scale;
-		scale = next;
-	}
-	function onwheel(e: WheelEvent) {
-		e.preventDefault();
-		const r = pane!.getBoundingClientRect();
-		zoomAt(Math.exp(-e.deltaY / 500), e.clientX - r.left, e.clientY - r.top);
-	}
-	let drag: { x: number; y: number } | undefined;
 	function onpointerdown(e: PointerEvent) {
 		if (e.button === 0) selectUnder(e.target as Element);
 		if ((e.target as Element).closest('button')) return;
@@ -361,28 +334,14 @@
 			if (markPaths) markPlace(e.target as Element);
 			return;
 		}
-		drag = { x: e.clientX - dx, y: e.clientY - dy };
-		(e.currentTarget as Element).setPointerCapture(e.pointerId);
+		view.grab(e);
 	}
-	function onpointermove(e: PointerEvent) {
-		if (!drag) return;
-		moved = true;
-		dx = e.clientX - drag.x;
-		dy = e.clientY - drag.y;
-	}
-	const center = (factor: number) => {
-		const r = pane!.getBoundingClientRect();
-		zoomAt(factor, r.width / 2, r.height / 2);
-	};
 
 	/** Holds the box just brought into view, flashed. */
 	let flashed = $state<number>();
 	/** Moves the drawing so `box` is in the middle of the pane, and flashes it. */
 	function show(box: Box) {
-		moved = true;
-		const r = pane!.getBoundingClientRect();
-		dx = r.width / 2 - (box.x + BOX_WIDTH / 2) * scale;
-		dy = r.height / 2 - (box.y + box.height / 2) * scale;
+		view.centerOn(box.x + BOX_WIDTH / 2, box.y + box.height / 2);
 		flashed = undefined;
 		requestAnimationFrame(() => (flashed = box.id));
 	}
@@ -467,31 +426,8 @@
 		});
 	});
 
-	// Shows the minimap: every box drawn, small, and the part of the drawing the pane shows.
-	let paneWidth = $state(0);
-	let paneHeight = $state(0);
-	const MAP_WIDTH = 180;
-	const MAP_HEIGHT = 120;
-	const mapScale = $derived(
-		width && height ? Math.min(MAP_WIDTH / width, MAP_HEIGHT / height) : 0
-	);
 	/** Tells whether the minimap shows: only when the drawing doesn't fit the pane, else there is nothing to find on it. */
-	const mapShown = $derived(
-		boxes.length > 1
-			&& (width * scale > paneWidth || height * scale > paneHeight)
-	);
-	/** Moves the drawing so the minimap's point under the pointer is in the middle of the pane. */
-	function onmappointer(e: PointerEvent) {
-		if (e.type === 'pointermove' && !e.buttons) return;
-		if (e.type === 'pointerdown')
-			(e.currentTarget as Element).setPointerCapture(e.pointerId);
-		const r = (e.currentTarget as Element).getBoundingClientRect();
-		const x = (e.clientX - r.left) / mapScale;
-		const y = (e.clientY - r.top) / mapScale;
-		moved = true;
-		dx = paneWidth / 2 - x * scale;
-		dy = paneHeight / 2 - y * scale;
-	}
+	const mapShown = $derived(boxes.length > 1 && view.overflowing);
 
 	/** Counts the values that break the schema, by the shape of the box that lists them and its row ('' for the box's own). */
 	const breaks = $derived(
@@ -784,17 +720,7 @@
 		selected = { shape: box.shape, form: box.form, row };
 		const top = row < 0 ? 0 : box.rows[row].top;
 		const tall = row < 0 ? HEADER_HEIGHT : box.rows[row].height;
-		const margin = 24;
-		const nudge = (at: number, size: number, room: number) =>
-			at < margin
-				? margin - at
-				: Math.min(0, Math.max(room - margin - (at + size), margin - at));
-		const x = nudge(dx + box.x * scale, BOX_WIDTH * scale, paneWidth);
-		const y = nudge(dy + (box.y + top) * scale, tall * scale, paneHeight);
-		if (!x && !y) return;
-		moved = true;
-		dx += x;
-		dy += y;
+		view.reveal(box.x, box.y + top, BOX_WIDTH, tall);
 	}
 	/** Selects what a click lands on: a row or header, else nothing. */
 	function selectUnder(target: Element) {
@@ -922,7 +848,7 @@
 		}
 		const r = selected!.row;
 		const row = r < 0 ? undefined : box.rows[r];
-		const el = pane?.querySelector<HTMLElement>(
+		const el = view.pane?.querySelector<HTMLElement>(
 			`#${CSS.escape(placeId(box, r))}`
 		);
 		const keys: Record<string, (() => unknown) | undefined> = {
@@ -943,7 +869,8 @@
 		e.preventDefault();
 		e.stopPropagation();
 		// A row's button had the keyboard: the drawing takes it, the selection showing where it is.
-		if (document.activeElement !== pane) pane?.focus({ preventScroll: true });
+		if (document.activeElement !== view.pane)
+			view.pane?.focus({ preventScroll: true });
 		act();
 	}
 	/** Makes the Alt+click the host shows in its text, on a row or header. */
@@ -1094,24 +1021,24 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div
-		bind:this={pane}
-		bind:clientWidth={paneWidth}
-		bind:clientHeight={paneHeight}
+		bind:this={view.pane}
+		bind:clientWidth={view.paneWidth}
+		bind:clientHeight={view.paneHeight}
 		class="pane"
 		role="application"
 		tabindex="0"
 		aria-label={t('structure.drawing')}
 		aria-activedescendant={selectedBox && placeId(selectedBox, selected!.row)}
 		{onkeydown}
-		{onwheel}
+		onwheel={(e) => view.wheel(e)}
 		{onpointerdown}
-		{onpointermove}
+		onpointermove={(e) => view.follow(e)}
 		{oncontextmenu}
-		onpointerup={() => (drag = undefined)}
+		onpointerup={view.release}
 	>
 		<div
 			class="drawing"
-			style:transform="translate({dx}px, {dy}px) scale({scale})"
+			style:transform="translate({view.dx}px, {view.dy}px) scale({view.scale})"
 			style:width="{width}px"
 			style:height="{height}px"
 		>
@@ -1406,16 +1333,14 @@
 		</div>{/if}
 
 	{#if mapShown}
-		<!-- A pointer's shortcut over the drawing; search and the buttons do it by keyboard. -->
-		<svg
-			class="au-structure-map map"
-			width={width * mapScale + 8}
-			height={height * mapScale + 8}
-			aria-hidden="true"
-			onpointerdown={onmappointer}
-			onpointermove={onmappointer}
+		<!-- Search does it by keyboard. -->
+		<Minimap
+			{view}
+			{width}
+			{height}
+			class="au-structure-map"
 		>
-			<g transform="translate(4 4)">
+			{#snippet children(mapScale)}
 				{#each boxes as box (box.id)}
 					<rect
 						x={box.x * mapScale}
@@ -1426,118 +1351,84 @@
 						class:hit={tally.byBox.has(box.shape)}
 					/>
 				{/each}
-				<rect
-					x={(-dx / scale) * mapScale}
-					y={(-dy / scale) * mapScale}
-					width={(paneWidth / scale) * mapScale}
-					height={(paneHeight / scale) * mapScale}
-					class="view"
-					stroke-width="1"
-				/>
-			</g>
-		</svg>
+			{/snippet}
+		</Minimap>
 	{/if}
-	<div class="zoom">
-		{#if mode === 'overview' && readInPart(structure)}
-			<!-- Focusable, so a keyboard reaches the tooltip that says what reading in part leaves out. -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<span
-				class="read-in-part"
-				tabindex="0"
-				use:tooltip={t('structure.readInPartTitle', {
-					n: n(sampleSize()),
-					count: sampleSize()
-				})}
+	<ZoomBar {view}>
+		{#snippet before()}
+			{#if mode === 'overview' && readInPart(structure)}
+				<!-- Focusable, so a keyboard reaches the tooltip that says what reading in part leaves out. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<span
+					class="read-in-part"
+					tabindex="0"
+					use:tooltip={t('structure.readInPartTitle', {
+						n: n(sampleSize()),
+						count: sampleSize()
+					})}
+				>
+					{t('structure.readInPart', {
+						n: n(sampleSize()),
+						count: sampleSize()
+					})}
+				</span>
+			{/if}
+			<!-- Which view: the overview, one box per kind of object, or the objects themselves. -->
+			<div
+				class="modes"
+				role="group"
+				aria-label={t('structure.modes')}
 			>
-				{t('structure.readInPart', { n: n(sampleSize()), count: sampleSize() })}
-			</span>
-		{/if}
-		<!-- Which view: the overview, one box per kind of object, or the objects themselves. -->
-		<div
-			class="modes"
-			role="group"
-			aria-label={t('structure.modes')}
-		>
-			{#each ['overview', 'objects'] as const as m (m)}
+				{#each ['overview', 'objects'] as const as m (m)}
+					<button
+						class="zoom-button mode"
+						aria-pressed={mode === m}
+						use:tooltip={t(
+							m === 'overview'
+								? 'structure.modeOverviewTitle'
+								: 'structure.modeObjectsTitle'
+						)}
+						onclick={() => {
+							mode = m;
+							selected = undefined;
+							trail = [];
+						}}
+					>
+						{t(
+							m === 'overview'
+								? 'structure.modeOverview'
+								: 'structure.modeObjects'
+						)}
+					</button>
+				{/each}
+			</div>
+			{#if targets.length}
+				<!-- Starts the Objects view at an object something refers to, picked by name. -->
 				<button
-					class="zoom-button mode"
-					aria-pressed={mode === m}
-					use:tooltip={t(
-						m === 'overview'
-							? 'structure.modeOverviewTitle'
-							: 'structure.modeObjectsTitle'
-					)}
-					onclick={() => {
-						mode = m;
-						selected = undefined;
-						trail = [];
+					class="zoom-button go-to"
+					aria-haspopup="dialog"
+					aria-expanded={!!goToAt}
+					use:tooltip={t('structure.goToTitle')}
+					onclick={(e) => {
+						const r = e.currentTarget.getBoundingClientRect();
+						goToAt = goToAt ? undefined : { x: r.left, y: r.top };
 					}}
 				>
-					{t(
-						m === 'overview'
-							? 'structure.modeOverview'
-							: 'structure.modeObjects'
-					)}
+					{t('structure.goTo')}
 				</button>
-			{/each}
-		</div>
-		{#if targets.length}
-			<!-- Starts the Objects view at an object something refers to, picked by name. -->
-			<button
-				class="zoom-button go-to"
-				aria-haspopup="dialog"
-				aria-expanded={!!goToAt}
-				use:tooltip={t('structure.goToTitle')}
-				onclick={(e) => {
-					const r = e.currentTarget.getBoundingClientRect();
-					goToAt = goToAt ? undefined : { x: r.left, y: r.top };
-				}}
-			>
-				{t('structure.goTo')}
-			</button>
-		{/if}
-		{#if hasSchema && mode === 'overview'}
-			<button
-				class="zoom-button schema-toggle"
-				aria-pressed={overlay}
-				use:tooltip={t('structure.schemaToggleTitle')}
-				onclick={() => (overlay = !overlay)}
-			>
-				{t('structure.schemaToggle')}
-			</button>
-		{/if}
-		<button
-			class="zoom-button"
-			aria-label={t('structure.zoomOut')}
-			onclick={() => center(1 / 1.25)}
-		>
-			<IconMinus
-				class="icon"
-				aria-hidden="true"
-			/>
-		</button>
-		<button
-			class="zoom-button"
-			aria-label={t('structure.zoomIn')}
-			onclick={() => center(1.25)}
-		>
-			<IconPlus
-				class="icon"
-				aria-hidden="true"
-			/>
-		</button>
-		<button
-			class="zoom-button"
-			aria-label={t('structure.fit')}
-			use:tooltip={t('structure.fit')}
-			onclick={fit}
-		>
-			<IconFit
-				class="icon"
-				aria-hidden="true"
-			/>
-		</button>
-	</div>
+			{/if}
+			{#if hasSchema && mode === 'overview'}
+				<button
+					class="zoom-button schema-toggle"
+					aria-pressed={overlay}
+					use:tooltip={t('structure.schemaToggleTitle')}
+					onclick={() => (overlay = !overlay)}
+				>
+					{t('structure.schemaToggle')}
+				</button>
+			{/if}
+		{/snippet}
+	</ZoomBar>
 </div>
 
 <style>
@@ -1587,10 +1478,9 @@
 			border-style: dashed;
 			opacity: 0.6;
 		}
-		/* What floats over the drawing: the boxes, the search, the overview map. */
+		/* What floats over the drawing: the boxes, the search. */
 		.box,
-		.search,
-		.map {
+		.search {
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-md);
 			background-color: var(--color-surface);
@@ -1827,56 +1717,18 @@
 			max-width: calc(100% - 1rem);
 			padding: 0.25rem;
 		}
-		.map {
-			position: absolute;
-			bottom: 0.5rem;
-			left: 0.5rem;
-			background-color: color-mix(
-				in oklab,
-				var(--color-surface) 90%,
-				transparent
-			);
-			cursor: pointer;
-		}
 		.spot {
 			fill: var(--color-line-strong);
 			&.hit {
 				fill: var(--color-accent-solid);
 			}
 		}
-		.view {
-			fill: color-mix(in oklab, var(--color-accent-solid) 10%, transparent);
-			stroke: var(--color-accent-solid);
-		}
-		.zoom {
-			position: absolute;
-			right: 0.5rem;
-			bottom: 0.5rem;
-			display: flex;
-			gap: 0.25rem;
-		}
-		/* The buttons over the diagram, and the tag among them, in one frame. */
-		.zoom-button,
+		/* Says the figures come from the first items of long lists, framed as the buttons beside it. */
 		.read-in-part {
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-md);
 			background-color: var(--color-surface);
 			color: var(--color-ink-soft);
-		}
-		.zoom-button {
-			padding: 0.375rem;
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-subtle);
-				}
-			}
-		}
-		.zoom-button :global(.icon) {
-			width: 0.875rem;
-			height: 0.875rem;
-		}
-		/* Says the figures come from the first items of long lists. */
-		.read-in-part {
 			align-self: center;
 			margin-right: 0.25rem;
 			padding: 0.125rem 0.5rem;
