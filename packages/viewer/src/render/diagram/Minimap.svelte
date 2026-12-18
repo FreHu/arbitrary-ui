@@ -79,11 +79,8 @@
 			left: 0.5rem;
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-md);
-			background-color: color-mix(
-				in oklab,
-				var(--color-surface) 90%,
-				transparent
-			);
+			/* Opaque: the drawing's text under it would read through the map's shapes. */
+			background-color: var(--color-surface);
 			box-shadow: var(--shadow-sm);
 			cursor: pointer;
 		}

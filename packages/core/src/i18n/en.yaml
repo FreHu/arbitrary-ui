@@ -668,6 +668,12 @@ chart:
   # The smaller groups merged into one: a pie slice, a legend entry. A number of groups may
   # follow it.
   other: 'Other'
+  # Screen-reader name of the pane a diagram too wide for the page is shown in, said when it takes
+  # the keyboard: how to move and zoom it with keys.
+  diagramPane: 'Diagram: the arrow keys move it, + and - zoom, 0 fits it'
+  # Short note over that pane until the reader first zooms: the plain wheel scrolls the page, Ctrl
+  # with the wheel zooms the diagram. {key} is that key as the keyboard prints it: Ctrl, or ⌘ on a Mac.
+  zoomHint: '{key}+wheel to zoom'
 
 # Headings of columns the app calculates from nested lists and from time values.
 column:

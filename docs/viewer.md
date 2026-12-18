@@ -19,6 +19,7 @@ When options come from more than one aui file, such as a folder's `aui.json` and
 ## Markdown
 
 - **The page reads in a column** of a readable width, in the middle, its tables and charts too: a table wider than the column scrolls sideways in it. **Page width** in the display settings runs it across the whole page instead, where wide tables have the room.
+- **A diagram too wide for the column to read** shows in a pane at a size its text can be read, with a small map of where you are. Drag it to move it; Ctrl+wheel or a pinch zooms it, and the plain wheel scrolls the page. With the pane focused, the arrows move it, + and - zoom, and 0 fits it again.
 - **A code block in a data format** shows as that data.
 - **A link titled `embed`** on a line of its own, such as `[Timings](timings.csv "embed")`, shows that file in its place, with its own aui file.
   - The file must be beside the document or below it, and up to 10 MB.
@@ -254,7 +255,7 @@ Where the host can write the document's text, a table's cells and a markdown fil
 
 ## Maximizing
 
-The document or a code block can fill the window from the button in its corner, and a table from its toolbar's **…** menu. Shift+F11 does the same for the one you last clicked, and Esc or Shift+F11 again restores it.
+The document, a code block or a diagram's pane can fill the window from the button in its corner, and a table from its toolbar's **…** menu. Shift+F11 does the same for the one you last clicked, and Esc or Shift+F11 again restores it.
 
 ## Comparing files
 

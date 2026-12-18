@@ -278,6 +278,8 @@
 	"chart.total": "Total {total}",
 	"chart.values": "{count, plural,\n  one {{n} value}\n  other {{n} values}}",
 	"chart.other": "Other",
+	"chart.diagramPane": "Diagram: the arrow keys move it, + and - zoom, 0 fits it",
+	"chart.zoomHint": "{key}+wheel to zoom",
 	"column.listCount": "{list} · Count",
 	"column.listSpan": "{list} · {field} span",
 	"column.sincePrevious": "{column} · since previous",

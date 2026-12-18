@@ -5,6 +5,7 @@ Mermaid diagrams in markdown are drawn: flowcharts, sequence, state, class and e
 ## Every diagram
 
 - Every drawn diagram stays text in the page, so you can search it and copy from it.
+- A diagram too wide for the page shows in a pane instead of shrinking until it can't be read. Drag it to move it, Ctrl+wheel or a pinch zooms it, and it can fill the window. **SVG** still takes the whole diagram at its own size.
 - **Right-click** a diagram to show its code under it.
 - **Right-click** also offers **SVG**: copy the diagram, or download it as a file, in the colors it has on the page.
 - A diagram's `accTitle` names it to a screen reader, and its `accDescr` describes it, as in Mermaid. `accDescr` can be one line or a `{ … }` block. This works whatever the kind of diagram.

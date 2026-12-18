@@ -252,6 +252,7 @@ export interface MessageArgs {
 	'chart.csvTo': never;
 	'chart.csvTotal': never;
 	'chart.csvUpperQuartile': never;
+	'chart.diagramPane': never;
 	'chart.graphLayout': never;
 	'chart.graphSummary': { colored: 'no' | 'yes'; edgeCount: number; edges: string | number; group: string | number; nodeCount: number; nodes: string | number };
 	'chart.graphTooLarge': { n: string | number };
@@ -281,6 +282,7 @@ export interface MessageArgs {
 	'chart.treemapPath': never;
 	'chart.treemapTop': never;
 	'chart.values': { count: number; n: string | number };
+	'chart.zoomHint': { key: string | number };
 	'column.listCount': { list: string | number };
 	'column.listSpan': { field: string | number; list: string | number };
 	'column.sincePrevious': { column: string | number };

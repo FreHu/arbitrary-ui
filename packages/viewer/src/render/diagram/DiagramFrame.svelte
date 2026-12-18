@@ -30,6 +30,7 @@
 	import Minimap from './Minimap.svelte';
 	import { MIN_FIT, PanZoom } from './pan-zoom.svelte';
 	import ZoomBar from './ZoomBar.svelte';
+	import { chordText } from '../key-list';
 
 	/**
 	 * Frames a drawn diagram (a flow from data, a Mermaid chart): its SVG, the ends its lines can have
@@ -294,7 +295,7 @@
 						class="hint"
 						aria-hidden="true"
 					>
-						{t('chart.zoomHint')}
+						{t('chart.zoomHint', { key: chordText('Ctrl') })}
 					</span>
 				{/if}
 			{/snippet}
