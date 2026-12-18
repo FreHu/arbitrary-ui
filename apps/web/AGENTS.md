@@ -16,6 +16,7 @@ Static SvelteKit app (`adapter-static`): site pages (`/`, `/business`, `/privacy
 ## Testing
 
 - `web/workspace/workspace.svelte.spec.ts` runs against OPFS via `web/workspace/opfs-testing.ts` (`freshFolder`, `writeFile`, `writeFiles`) and a fake `decks` plugin (`web/workspace/test-plugin.ts`).
+- A spec that exports mocks `export/download.ts` with `export/download-testing.ts` (`vi.mock('…/download.ts', () => import('…/download-testing'))`), which saves nothing and keeps each page in `exported`.
 - `routes/app/open-document.svelte.spec.ts` opens every way in after a document that set every field, against OPFS: a new way to open a document adds a row to its `WAYS`.
 - Browser specs run without SvelteKit; `src/kit-testing/` stubs `$app/navigation`, `$app/paths`, and `$app/state` (aliased in `vitest.config.ts`).
 - `export/bundle.spec.ts` shells out to `git check-ignore` to verify `static/export/` stays gitignored.

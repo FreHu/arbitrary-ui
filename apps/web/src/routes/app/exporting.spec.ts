@@ -3,18 +3,13 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
-import type { ExportedDoc as PageDoc } from '@arbitrary-ui/viewer/export/page';
+import { exported } from '../../export/download-testing';
 import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
 
-const exported: PageDoc[] = [];
-vi.mock('../../export/download.ts', () => ({
-	downloadPage: (doc: PageDoc) => {
-		exported.push(doc);
-		return Promise.resolve();
-	},
-	downloadDataCopy: () => {},
-	downloadWorkFiles: () => Promise.resolve()
-}));
+vi.mock(
+	'../../export/download.ts',
+	() => import('../../export/download-testing')
+);
 
 /** Builds what the page hands an export: `orders.json` holding two orders. */
 function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {

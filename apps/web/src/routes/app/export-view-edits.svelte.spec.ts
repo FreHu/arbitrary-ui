@@ -4,23 +4,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { exportHtml, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
+import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import {
 	openPanelGroup,
 	openSettings,
 	panelClick
 } from '@arbitrary-ui/viewer/render/table-testing';
+import { exported } from '../../export/download-testing';
 import Page from './+page.svelte';
 
-const exported: ExportedDoc[] = [];
-vi.mock('../../export/download.ts', () => ({
-	downloadPage: (doc: ExportedDoc) => {
-		exported.push(doc);
-		return Promise.resolve();
-	},
-	downloadDataCopy: () => {},
-	downloadWorkFiles: () => Promise.resolve()
-}));
+vi.mock(
+	'../../export/download.ts',
+	() => import('../../export/download-testing')
+);
 
 describe('exporting a view changed and not saved', () => {
 	it('masks the page by a mask picked in the column settings', async () => {
