@@ -58,6 +58,9 @@ diagrams:
   # Name of a series of bars or a line in a Mermaid XY chart written without one, in the legend
   # and the CSV's header. {n} is its place among the chart's series, from 1.
   series: 'Series {n}'
+  # Note under a Mermaid XY chart with more points than it draws. {shown} and {total} are counts;
+  # "Show the code" is the menu line (diagrams.showCode) that shows them all, as does its CSV.
+  xyFirst: '{count, plural, other {The first {shown} of {total}. Show the code or download the CSV for every point.}}'
   # Read by screen readers for a drawn user journey (the steps someone takes, each scored by how it
   # feels). {n} is how many steps it has.
   journey: |-

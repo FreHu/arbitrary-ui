@@ -49,7 +49,8 @@
 		range,
 		menu,
 		described,
-		onpick
+		onpick,
+		rest
 	}: {
 		/** Holds the bars: one series draws plain bars; more stack, in series order, a part below zero under the zero line, or stand side by side when `grouped`. Negatives are drawn either way. */
 		stack: Stack;
@@ -72,6 +73,11 @@
 		described?: { title?: string; description?: string };
 		/** Filters the table to the rows behind the clicked bar or segment. */
 		onpick?: (hit: { bar: number; series: number }) => void;
+		/**
+		 * Says where the bars past the first ones drawn are, given how many are drawn and how many there
+		 * are. Without it the note points to the table below, which a chart drawn from text doesn't have.
+		 */
+		rest?: (shown: number, total: number) => string;
 	} = $props();
 
 	const uid = $props.id();
@@ -435,11 +441,13 @@
 
 	{#if more > 0 || stack.notAmounts}
 		<p class="note small-note">
-			{#if more > 0}{t('chart.barsFirst', {
-					shown: bars.length,
-					count: bars.length,
-					total: stack.bars.length
-				})}{/if}
+			{#if more > 0}{rest
+					? rest(bars.length, stack.bars.length)
+					: t('chart.barsFirst', {
+							shown: bars.length,
+							count: bars.length,
+							total: stack.bars.length
+						})}{/if}
 			{#if stack.notAmounts}{t('chart.notAmountsLeftOut')}{/if}
 		</p>
 	{/if}

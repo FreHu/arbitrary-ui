@@ -61,5 +61,11 @@
 		range={chart.y.range}
 		{menu}
 		{described}
+		rest={(shown, total) =>
+			t('diagrams.xyFirst', {
+				count: shown,
+				shown: format(shown),
+				total: format(total)
+			})}
 	/>
 </div>

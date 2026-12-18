@@ -17,6 +17,7 @@
 	"diagrams.quadrantChart": "Quadrant chart",
 	"diagrams.xyChart": "Chart",
 	"diagrams.series": "Series {n}",
+	"diagrams.xyFirst": "{count, plural, other {The first {shown} of {total}. Show the code or download the CSV for every point.}}",
 	"diagrams.journey": "{count, plural,\n  one {User journey · {n} step}\n  other {User journey · {n} steps}}",
 	"diagrams.timeline": "{count, plural,\n  one {Timeline · {n} period}\n  other {Timeline · {n} periods}}",
 	"diagrams.gitGraph": "{count, plural,\n  one {Git graph · {n} commit}\n  other {Git graph · {n} commits}}",

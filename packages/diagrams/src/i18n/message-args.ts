@@ -25,4 +25,5 @@ export interface MessageArgs {
 	'diagrams.timeline': { count: number; n: string | number };
 	'diagrams.towards': { direction: 'BT' | 'LR' | 'RL' | 'TB' };
 	'diagrams.xyChart': never;
+	'diagrams.xyFirst': { count: number; shown: string | number; total: string | number };
 }
