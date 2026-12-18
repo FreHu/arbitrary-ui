@@ -238,4 +238,18 @@ describe('openTogether', () => {
 		expect(t.skipped.map((s) => s.name)).toEqual(['broken.json']);
 		expect(t.problems).toEqual([]);
 	});
+
+	it('hands a lone file no reader claims to the page as it is, as the Files pane does, not to JSON', () => {
+		for (const [name, text] of [
+			['diagram.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'],
+			['notes.txt', 'hello'],
+			['LICENSE', 'MIT License'],
+			['app.ts', 'const a = 1;'],
+			['page.html', '<p>hi</p>']
+		] as const) {
+			const t = openTogether([{ name, text }]);
+			expect(t.skipped, name).toEqual([]);
+			expect(t.text, name).toBe(text);
+		}
+	});
 });

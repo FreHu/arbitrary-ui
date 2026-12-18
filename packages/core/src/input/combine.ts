@@ -14,7 +14,7 @@ import { editAui } from '../infer/aui-edit';
 import { parseResponse, readsAsText } from '../infer/wire';
 import { extensionOf } from './file-name';
 import { parseXml } from '../infer/formats/xml';
-import { readerKindOf } from '../infer/file-names';
+import { isDataName, readerKindOf } from '../infer/file-names';
 import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
 import {
@@ -458,14 +458,16 @@ function combineData(
 	// - a CSV: the page parses it once, as a table or, when it doesn't read as one, as its text with
 	//   why. A full parse here only to check it doubled the wait on a large file.
 	// - a log: the page reads it, and says so if it can't.
-	// - a markdown file or a plugin's text file: the page reads it by its name.
+	// - a markdown file, a plugin's text file, or one whose name says no data the app reads by
+	//   itself (`notes.txt`, `app.ts`, `formula.svg`): the page reads it by its name.
 	const lone = files.length === 1 ? files[0].name : undefined;
 	if (
 		lone !== undefined
 		&& (isDelimitedName(lone)
 			|| isLogName(lone)
 			|| isMarkdownName(lone)
-			|| isTextType(lone))
+			|| isTextType(lone)
+			|| (!isDataName(lone) && !fileTypeOf(lone)))
 	)
 		return {
 			text: files[0].text,
