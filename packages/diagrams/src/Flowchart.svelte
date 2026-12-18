@@ -38,13 +38,7 @@
 	const layout = new LayoutMenu(() => chart.direction);
 
 	const laidOut = new DagreLayout(
-		() =>
-			svg
-			&& flowchartJob(chart, measurer(svg), {
-				direction: layout.direction,
-				spacing: layout.spacing,
-				labels: layout.labels
-			})
+		() => svg && flowchartJob(chart, measurer(svg), layout)
 	);
 	const placed = $derived(laidOut.shown.placed);
 

@@ -134,29 +134,24 @@ function table(e: Entity, measure: (text: string) => Measured) {
 export function placeEntities(
 	d: EntityDiagram,
 	measure: (text: string) => Measured,
-	choices: Omit<LayoutChoices, 'size'> = {}
+	choices: LayoutChoices = {}
 ): Placed {
 	return runJob(entitiesJob(d, measure, choices));
 }
 
 /**
  * Measures `d` and builds what dagre needs to place it, as placeEntities does, without running dagre yet.
- * `choices` may be the menu's state: its fields are read one by one, as a spread misses getters.
+ * `choices` may be the menu's state: it goes to flowchartJob whole.
  */
 export function entitiesJob(
 	d: EntityDiagram,
 	measure: (text: string) => Measured,
-	{ direction, spacing, labels }: Omit<LayoutChoices, 'size'> = {}
+	choices: LayoutChoices = {}
 ): LayoutJob<Placed> {
 	const tables = new Map(d.entities.map((e) => [e.id, table(e, measure)]));
-	const job = flowchartJob(asFlowchart(d), measure, {
-		direction,
-		spacing,
-		labels,
-		size: (n) => {
-			const t = tables.get(n.id)!;
-			return [t.width, t.height];
-		}
+	const job = flowchartJob(asFlowchart(d), measure, choices, (n) => {
+		const t = tables.get(n.id)!;
+		return [t.width, t.height];
 	});
 	return thenJob(job, (placed) => ({
 		entities: d.entities.map((e, i) => {

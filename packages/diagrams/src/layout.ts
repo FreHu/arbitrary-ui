@@ -106,9 +106,12 @@ export interface LayoutChoices {
 	spacing?: Spacing;
 	/** Shows the edges' labels: without them, ranks close up. */
 	labels?: boolean;
-	/** Sizes a node of its own, over the box its shape puts around its text: a class with its members. */
-	size?: (node: FlowNode) => [width: number, height: number] | undefined;
 }
+
+/** Sizes a node of its own, over the box its shape puts around its text: a class with its members. */
+export type NodeSize = (
+	node: FlowNode
+) => [width: number, height: number] | undefined;
 
 /**
  * Holds a measured graph for dagre, and how to turn where dagre put it into what is drawn. The
@@ -146,7 +149,8 @@ export function placeFlowchart(
 
 /**
  * Measures `chart`'s text and builds what dagre needs to place it, as placeFlowchart does, without
- * running dagre yet.
+ * running dagre yet. `choices` may be the layout menu's state: only this function reads its fields,
+ * one by one, as a spread misses its getters; every caller passes it whole.
  */
 export function flowchartJob(
 	chart: Flowchart,
@@ -154,9 +158,9 @@ export function flowchartJob(
 	{
 		direction,
 		spacing = 'normal',
-		labels: withLabels = true,
-		size
-	}: LayoutChoices = {}
+		labels: withLabels = true
+	}: LayoutChoices = {},
+	size?: NodeSize
 ): LayoutJob<Placed> {
 	const rankdir = direction ?? chart.direction;
 	const texts = chart.nodes.map((n) => measure(n.label));

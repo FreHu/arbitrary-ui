@@ -159,29 +159,24 @@ function countAt(points: { x: number; y: number }[], side: 'from' | 'to') {
 export function placeClasses(
 	d: ClassDiagram,
 	measure: (text: string) => Measured,
-	choices: Omit<LayoutChoices, 'size'> = {}
+	choices: LayoutChoices = {}
 ): Placed {
 	return runJob(classesJob(d, measure, choices));
 }
 
 /**
  * Measures `d` and builds what dagre needs to place it, as placeClasses does, without running dagre yet.
- * `choices` may be the menu's state: its fields are read one by one, as a spread misses getters.
+ * `choices` may be the menu's state: it goes to flowchartJob whole.
  */
 export function classesJob(
 	d: ClassDiagram,
 	measure: (text: string) => Measured,
-	{ direction, spacing, labels }: Omit<LayoutChoices, 'size'> = {}
+	choices: LayoutChoices = {}
 ): LayoutJob<Placed> {
 	const boxes = new Map(d.classes.map((c) => [c.id, compartments(c, measure)]));
-	const job = flowchartJob(asFlowchart(d), measure, {
-		direction,
-		spacing,
-		labels,
-		size: (n) => {
-			const b = boxes.get(n.id);
-			return b && n.shape !== 'note' ? [b.width, b.height] : undefined;
-		}
+	const job = flowchartJob(asFlowchart(d), measure, choices, (n) => {
+		const b = boxes.get(n.id);
+		return b && n.shape !== 'note' ? [b.width, b.height] : undefined;
 	});
 	return thenJob(job, (placed) => classesOf(d, boxes, placed));
 }
