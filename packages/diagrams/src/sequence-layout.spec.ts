@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Measured } from '@arbitrary-ui/viewer/render/diagram/measure';
+import { fakeMeasure as measure } from './diagram-testing';
 import { parseSequence } from './sequence';
 import { placeSequence } from './sequence-layout';
-
-/** Measures text as a page would: 7 px a character, 16 px a line. */
-const measure = (text: string): Measured => {
-	const lines = text.split('\n');
-	return {
-		lines,
-		width: Math.max(...lines.map((l) => l.length * 7)),
-		height: lines.length * 16
-	};
-};
 const place = (body: string) =>
 	placeSequence(parseSequence(`sequenceDiagram\n${body}`)!, measure);
 
