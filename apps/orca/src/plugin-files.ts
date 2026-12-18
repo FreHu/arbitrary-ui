@@ -35,24 +35,29 @@ export const editorPage = (type: string) => `<!doctype html>
  * gives the manifest and those pages by their path in the plugin.
  */
 export function pluginFiles(source: Manifest): Record<string, string> {
-	const [{ pages, ...template }] = source.contributes.customEditors;
-	const types = Object.keys(pages);
+	const editors = source.contributes.customEditors.flatMap(
+		({ pages, ...template }) =>
+			Object.keys(pages).map((type) => ({
+				type,
+				entry: {
+					...template,
+					id: `${template.id}-${type}`,
+					extensions: pages[type],
+					entry: `editor/${type}.html`
+				}
+			}))
+	);
 	const manifest = {
 		...source,
 		contributes: {
 			...source.contributes,
-			customEditors: types.map((type) => ({
-				...template,
-				id: `${template.id}-${type}`,
-				extensions: pages[type],
-				entry: `editor/${type}.html`
-			}))
+			customEditors: editors.map((e) => e.entry)
 		}
 	};
 	return {
 		'orca-plugin.json': `${JSON.stringify(manifest, null, '\t')}\n`,
 		...Object.fromEntries(
-			types.map((type) => [`editor/${type}.html`, editorPage(type)])
+			editors.map((e) => [e.entry.entry, editorPage(e.type)])
 		)
 	};
 }

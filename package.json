@@ -26,6 +26,7 @@
 		"pack:cli": "npm run pack -w arbitrary-ui",
 		"package:vscode": "npm run package -w arbitrary-ui-vscode",
 		"install:vscode": "node scripts/install-vscode.ts",
+		"install:orca": "node scripts/install-orca.ts",
 		"tag": "node scripts/release.ts tag",
 		"release": "node scripts/release.ts release",
 		"ship": "node scripts/release.ts ship",

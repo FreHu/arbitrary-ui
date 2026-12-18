@@ -27,9 +27,27 @@ export type AudioFormatted = Formatted & { kind: 'audio'; data: Sound };
 /** Describes `kind: 'lyrics'`: synchronized lyrics, from LRC; `text` is their caption. */
 export type LyricsFormatted = Formatted & { kind: 'lyrics'; data: Lyrics };
 
+/**
+ * When a host (Orca) cannot name the opened file and passes synthetic `file.<ext>`, uses the
+ * song's `artist` / `title` tags for the player caption instead of `file.<ext>`.
+ */
+function syntheticTagCaption(src: string, parent: unknown): string | undefined {
+	if (
+		!/^file\.[a-z0-9]+$/i.test(src)
+		|| typeof parent !== 'object'
+		|| parent === null
+	)
+		return undefined;
+	const p = parent as Record<string, unknown>;
+	const title = typeof p.title === 'string' ? p.title.trim() : '';
+	const artist = typeof p.artist === 'string' ? p.artist.trim() : '';
+	return [artist, title].filter(Boolean).join(' — ') || undefined;
+}
+
 function audioFormatted(
 	a: Sound | undefined,
-	o: FormatOptions
+	o: FormatOptions,
+	parent?: unknown
 ): AudioFormatted | undefined {
 	if (!a) return undefined;
 	const size =
@@ -38,7 +56,7 @@ function audioFormatted(
 		kind: 'audio',
 		// Names a file beside the data by its path: which clip it is says more than "MP3".
 		text: a.local
-			? a.src
+			? (syntheticTagCaption(a.src, parent) ?? a.src)
 			: [a.format, size].filter(Boolean).join(' · ') || t('music.value.audio'),
 		title: a.inline ? undefined : a.src,
 		href: a.src,
@@ -100,7 +118,8 @@ export const musicCore = {
 		{
 			kind: 'audio',
 			label: () => t('music.formatAudio'),
-			string: (s, c) => audioFormatted(audioOf(s, c.words, c.parent), c.o),
+			string: (s, c) =>
+				audioFormatted(audioOf(s, c.words, c.parent), c.o, c.parent),
 			// Plays any link when the options ask for sound, as well as what's recognized anyway.
 			fromOptions: (value, c) =>
 				typeof value === 'string'
@@ -109,7 +128,8 @@ export const musicCore = {
 								?? (HTTP_URL.test(value)
 									? { src: value, inline: false }
 									: undefined),
-							c.o
+							c.o,
+							c.parent
 						)
 					: undefined,
 			description:

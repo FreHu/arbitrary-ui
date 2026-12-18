@@ -53,18 +53,47 @@
 					"md": [".md", ".markdown"],
 					"yaml": [".yaml", ".yml"],
 					"toml": [".toml"],
-					"json": [".json", ".jsonc", ".json5"],
-					"geojson": [".geojson"],
-					"har": [".har"],
-					"ipynb": [".ipynb"],
-					"ndjson": [".ndjson", ".jsonl"],
-					"clef": [".clef"],
+					"json": [".json", ".jsonc", ".json5", ".har"],
+					"ndjson": [".ndjson", ".jsonl", ".clef"],
 					"log": [".log"],
 					"csv": [".csv"],
 					"tsv": [".tsv"],
 					"xml": [".xml", ".rss", ".atom", ".trx", ".resx", ".xlf", ".xliff"],
 					"jtl": [".jtl"],
 					"lrc": [".lrc"]
+				}
+			},
+			{
+				"id": "arbitrary-ui-bytes",
+				"title": "Arbitrary UI",
+				"priority": "default",
+				"contentKind": "bytes",
+				"frame": "isolated",
+				"pages": {
+					"parquet": [".parquet"],
+					"xlsx": [".xlsx"],
+					"mp3": [
+						".mp3",
+						".mpga",
+						".wav",
+						".ogg",
+						".oga",
+						".opus",
+						".flac",
+						".aac",
+						".m4a",
+						".weba"
+					]
+				}
+			},
+			{
+				"id": "arbitrary-ui-bytes-option",
+				"title": "Arbitrary UI",
+				"priority": "option",
+				"contentKind": "bytes",
+				"frame": "isolated",
+				"pages": {
+					"gif": [".gif"]
 				}
 			}
 		]

@@ -15,14 +15,17 @@ import { docShown } from '../../vscode/src/webview/message-shown';
 import { mountToolbar } from '../../vscode/src/webview/toolbar';
 import '../../vscode/src/webview/webview.css';
 import './orca.css';
-import '@arbitrary-ui/shipped/install-text';
+import '@arbitrary-ui/shipped/install';
 
-/** Describes what Orca sends a text editor, as its frame API types it (`orca/frame`). */
+/** Describes what Orca sends an editor, as its frame API types it (`orca/frame`). */
 interface OrcaDocument {
 	/** Rises with each document Orca sends, not with the editor's own edits. */
 	version: number;
 	readOnly: boolean;
-	content: { kind: 'text'; text: string } | { kind: 'bytes' };
+	/** Matched suffix Orca sends for `bytes` documents (e.g. `.mp3`). */
+	fileType?: string;
+	content:
+		{ kind: 'text'; text: string } | { kind: 'bytes'; bytes: ArrayBuffer };
 }
 
 /** Describes the editor font Orca uses (`editor.readTypography`). */
@@ -183,20 +186,27 @@ async function start() {
 	}
 	orca.on('editor.flush', () => writing);
 
+	/** Names the currently shown document (`fileType` on `bytes` editors beats the page's fallback). */
+	let shownName = name;
+
 	async function show(d: OrcaDocument) {
-		if (d.content.kind !== 'text') return;
 		current = d;
+		const suffix = d.fileType?.replace(/^\./, '');
+		shownName = suffix ? `file.${suffix}` : name;
 		const doc = ++docs;
 		const m: DocMessage = {
 			type: 'doc',
-			text: d.content.text,
-			name,
+			text:
+				d.content.kind === 'bytes'
+					? new Uint8Array(d.content.bytes)
+					: d.content.text,
+			name: shownName,
 			modified: 0,
 			theme: '',
 			language,
 			savesView: false,
 			webMedia: false,
-			state: { kind: 'follow', uri: name }
+			state: { kind: 'follow', uri: shownName }
 		};
 		const s = await docShown(m, readWhole);
 		// A newer one came while this was read.
@@ -227,6 +237,12 @@ async function start() {
 		else
 			viewer = mountViewer(document.getElementById('app')!, next, {
 				showInSource: (_, path) => viewer?.reveal(path),
+				localFile: (path) =>
+					Promise.resolve(
+						path === shownName && current?.content.kind === 'bytes'
+							? new Blob([current.content.bytes])
+							: undefined
+					),
 				openLink: () => Promise.resolve({ noFolder: true }),
 				fillsWindow: true,
 				// On the toolbar.
