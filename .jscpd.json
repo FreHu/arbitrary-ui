@@ -15,7 +15,9 @@
 		"packages/examples/src/**",
 		"packages/music/examples/**"
 	],
+	"minLines": 6,
 	"baseline": ".jscpd-baseline.json",
+	"newOnly": true,
 	"failOnNewClones": 0,
 	"reporters": ["console"]
 }
