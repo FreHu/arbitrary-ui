@@ -79,6 +79,7 @@
 				"arbitraryUi.loadWebMedia": {
 					"type": "boolean",
 					"default": false,
+					"scope": "application",
 					"description": "%config.loadWebMedia.description%"
 				}
 			}

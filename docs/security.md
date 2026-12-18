@@ -71,7 +71,7 @@ Loading one tells its site that someone opened the file, with the IP address, br
 
 - **By default, a web image shows as its link.** A web sound asks in a dialog before it plays, naming the site. A music block with songs on the web says which sites they're on until you agree. You answer "once", "always" or "no".
 - **Markdown says how many images from the web it holds.** It offers to show them on that page, or always. Until then, an image inside a link shows as its alt text in that link.
-- **Load media from URLs in opened files**, in the display settings, loads them without asking. In VS Code this is the `arbitraryUi.loadWebMedia` setting. It is off by default. It is your own setting, and a document can't turn it on ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
+- **Load media from URLs in opened files**, in the display settings, loads them without asking. In VS Code this is the `arbitraryUi.loadWebMedia` setting. It is off by default. It is your own setting: a document can't turn it on, and neither can a workspace's settings, since it is read only from your user settings ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
 - **Images inside the data** (base64, `data:` URIs) and files the data names within the folder you opened are read locally. They always show. A markdown file's embedded files are read the same way, and only from beside the file or below it. An embed that names a URL stays a link and fetches nothing.
 
 A request for web media carries no data from the file beyond the URL the file already contains. `connect-src` keeps scripts from reading the response.
