@@ -13,6 +13,7 @@ import {
 	tableCells,
 	valueRange,
 	type TextFormat,
+	type TextReading,
 	type TextRange
 } from './locate';
 import { fenceCode, markdownLayout, MarkdownDoc } from './markdown';
@@ -86,7 +87,8 @@ export function writtenValue(
 	text: string,
 	path: Path,
 	format: TextFormat,
-	name?: string
+	name?: string,
+	reading: TextReading = {}
 ): string | undefined {
 	if (format === 'markdown' && path[0] === 'blocks' && path[2] === 'value') {
 		const fence = fenceCode(text, Number(path[1]));
@@ -101,11 +103,13 @@ export function writtenValue(
 	}
 	const r =
 		format === 'json' || format === 'csv' || format === 'markdown'
-			? valueRange(text, path, format)
+			? valueRange(text, path, format, reading)
 			: undefined;
 	// Nothing written there: empty where a value can be written, as editValue finds out.
 	if (!r)
-		return editValue(text, path, '0', format, name).refused ? undefined : '';
+		return editValue(text, path, '0', format, name, reading).refused
+			? undefined
+			: '';
 	const held = text.slice(r.start, r.end);
 	if (format === 'markdown')
 		return path.length === 5 ? held.replaceAll('\\|', '|') : undefined;
@@ -133,13 +137,22 @@ export const spliced = (text: string, r: TextRange, by: string): TextEdit => ({
  * Writes a field a CSV's row leaves out, at the row's end: a row with fewer fields than its header
  * reads the rest as missing. Refused for a column the header doesn't name, or a row the text lacks.
  */
-function csvAdded(text: string, path: Path, to: string): TextEdit {
-	const first = delimitedLayout(text, { rows: 1 });
+function csvAdded(
+	text: string,
+	path: Path,
+	to: string,
+	header?: boolean
+): TextEdit {
+	const first = delimitedLayout(text, { rows: 1 }, header);
 	// Details written before the table: its rows sit under a field of their own.
 	const at =
 		first.table !== undefined && path[0] === first.table ? path.slice(1) : path;
 	if (at.length !== 2 || typeof at[0] !== 'number') return { refused: 'place' };
-	const { rows, names, delimiter } = delimitedLayout(text, { rows: at[0] + 1 });
+	const { rows, names, delimiter } = delimitedLayout(
+		text,
+		{ rows: at[0] + 1 },
+		header
+	);
 	const row = rows[at[0]];
 	const column = fieldIndex(names, String(at[1]));
 	if (!row || column < 0) return { refused: 'place' };
@@ -253,7 +266,8 @@ function written(
 	text: string,
 	path: Path,
 	to: string,
-	format: TextFormat
+	format: TextFormat,
+	reading: TextReading = {}
 ): TextEdit {
 	if (format === 'markdown') {
 		// A block of data: the value inside its code, changed as a file of its language is.
@@ -267,16 +281,21 @@ function written(
 		return markdownCell(text, path, to);
 	}
 	if (!editsInPlace(format)) return { refused: 'format' };
-	const r = valueRange(text, path, format);
+	const r = valueRange(text, path, format, reading);
 	// Nothing written there: a field the row or the object leaves out is written anew.
 	if (!r)
 		return format === 'json'
 			? jsonAdded(text, path, to)
-			: csvAdded(text, path, to);
+			: csvAdded(text, path, to, reading.header);
 	const [range, by] =
 		format === 'json'
 			? jsonWrite(text, r, to)
-			: csvWrite(text, r, to, delimitedLayout(text, { rows: 1 }).delimiter);
+			: csvWrite(
+					text,
+					r,
+					to,
+					delimitedLayout(text, { rows: 1 }, reading.header).delimiter
+				);
 	return spliced(text, range, by);
 }
 
@@ -338,13 +357,14 @@ export function editValue(
 	path: Path,
 	to: string,
 	format: TextFormat,
-	name?: string
+	name?: string,
+	reading: TextReading = {}
 ): TextEdit {
-	const edit = written(text, path, to, format);
+	const edit = written(text, path, to, format, reading);
 	if (edit.refused) return edit;
 	let before: unknown;
 	try {
-		before = parseResponse(text, name).value;
+		before = parseResponse(text, name, { header: reading.header }).value;
 	} catch {
 		return { refused: 'place' };
 	}
@@ -354,7 +374,7 @@ export function editValue(
 	if (edit.text === text) return edit;
 	let after: unknown;
 	try {
-		after = parseResponse(edit.text, name).value;
+		after = parseResponse(edit.text, name, { header: reading.header }).value;
 	} catch {
 		return { refused: 'broke' };
 	}

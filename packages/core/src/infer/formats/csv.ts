@@ -579,7 +579,10 @@ function lineCounter(text: string) {
  * Returns the cells as written, the header apart and blank rows left out: one row each of `rows`. The
  * header written again further down is no row either: `repeatedHeaders` says where each stood.
  */
-export function delimitedCells(text: string): {
+export function delimitedCells(
+	text: string,
+	header?: boolean
+): {
 	head: string[];
 	body: QuotedRow[];
 	delimiter: string;
@@ -622,12 +625,17 @@ export function delimitedCells(text: string): {
 	const body = rows.some(isBlankRow)
 		? rows.filter((r) => !isBlankRow(r))
 		: rows;
-	// A table under details has a header: the details name what comes below.
+	// The aui file's `header` settles it; else it is guessed. A table under details has a header: the
+	// details name what comes below.
 	const noHeader =
-		!preamble && body.length > 1 && headerlessIn(input, delimiter);
+		header === false
+		|| (header === undefined
+			&& !preamble
+			&& body.length > 1
+			&& headerlessIn(input, delimiter));
 	// Without a header, every column is named by its place (headerNames names a blank heading so).
 	const head = noHeader
-		? new Array<string>(body[0].length).fill('')
+		? new Array<string>(body[0]?.length ?? 0).fill('')
 		: (body.shift() ?? []);
 	const repeatedHeaders = noHeader ? [] : dropRepeatedHeaders(head, body);
 	const found = marked.size ? markedRows(body, marked) : [];
@@ -786,10 +794,14 @@ export function parseDelimited(
 	options: ReadOptions = {}
 ): Delimited {
 	const { head, body, delimiter, strayQuotes, unclosedQuote, ...cells } =
-		delimitedCells(text);
+		delimitedCells(text, options.header);
 	const { preamble } = cells;
-	const longRows = longRowsOf(text, head, body);
-	const repeatedHeaders = linesOfRows(text, cells.repeatedHeaders);
+	const longRows = longRowsOf(text, head, body, options.header);
+	const repeatedHeaders = linesOfRows(
+		text,
+		cells.repeatedHeaders,
+		options.header
+	);
 	const problems: CsvProblems = {
 		...(strayQuotes.length ? { strayQuotes } : {}),
 		...(unclosedQuote ? { unclosedQuote } : {}),
@@ -858,12 +870,17 @@ function detailsOf(
 }
 
 /** Finds the rows with more fields than the header, with the lines they start on. */
-function longRowsOf(text: string, head: string[], body: string[][]): LongRow[] {
+function longRowsOf(
+	text: string,
+	head: string[],
+	body: string[][],
+	header?: boolean
+): LongRow[] {
 	const long: number[] = [];
 	body.forEach((cells, row) => {
 		if (cells.length > head.length) long.push(row);
 	});
-	return linesOfRows(text, long).map((r) => ({
+	return linesOfRows(text, long, header).map((r) => ({
 		...r,
 		fields: body[r.row].length
 	}));
@@ -874,9 +891,13 @@ function longRowsOf(text: string, head: string[], body: string[][]): LongRow[] {
  * a header written at the end stood, has none and is left out. Where each row starts is read only when
  * there are rows to name: most files have none.
  */
-function linesOfRows(text: string, rows: number[]): QuoteLine[] {
+function linesOfRows(
+	text: string,
+	rows: number[],
+	header?: boolean
+): QuoteLine[] {
 	if (!rows.length) return [];
-	const ranges = rowRanges(text);
+	const ranges = rowRanges(text, header);
 	const lines = lineCounter(text);
 	return rows
 		.filter((row) => row < ranges.length)
@@ -915,6 +936,11 @@ export interface ReadOptions {
 	 * here keeps its cells whole. The aui file's `"separator"` (listColumns).
 	 */
 	lists?: Readonly<Record<string, string>>;
+	/**
+	 * Says whether the first line is the header: `false` reads it as data, `true` as column names;
+	 * unset, it is guessed (firstRowIsData). The aui file's `"header"` on `$` (cellReading).
+	 */
+	header?: boolean;
 }
 
 /**
@@ -922,7 +948,12 @@ export interface ReadOptions {
  * by, and what tells a host to read the text again.
  */
 export const readingKey = (o: ReadOptions = {}): string =>
-	stringify([o.missing ?? MISSING_WORDS, o.versions ?? [], o.lists ?? {}]);
+	stringify([
+		o.missing ?? MISSING_WORDS,
+		o.versions ?? [],
+		o.lists ?? {},
+		o.header ?? null
+	]);
 
 /**
  * Says how typedRows reads cells: `emptyText`, the empty cells that hold an empty text rather than
@@ -1421,16 +1452,19 @@ function laidRow(
 }
 
 /** Finds where each data row sits in the text, header left out; a quoted line break stays in its row. */
-export const rowRanges = (text: string) => delimitedLayout(text).rows;
+export const rowRanges = (text: string, hasHeader?: boolean) =>
+	delimitedLayout(text, {}, hasHeader).rows;
 
 /**
  * Finds where each row sits in the text, and what the header calls its fields, as parseDelimited does.
  * `until`: read only as far as needed, through the row that reaches `offset` or the first `rows`
  * data rows; a cursor near the start of a 90 MB file needs its first rows, not all of them.
+ * `hasHeader`: the aui file's `header` (ReadOptions), else guessed as parseDelimited guesses it.
  */
 export function delimitedLayout(
 	text: string,
-	until: { offset?: number; rows?: number } = {}
+	until: { offset?: number; rows?: number } = {},
+	hasHeader?: boolean
 ): {
 	rows: LaidRow[];
 	names: string[];
@@ -1463,7 +1497,9 @@ export function delimitedLayout(
 	const guessed = lead.sep ?? delimiterOf(input);
 	// Decided as delimitedCells decides it, from the same first rows: the two must agree on which
 	// line is row 0, or a click and an edit land a row off.
-	const noHeader = !preamble && headerlessIn(input, guessed);
+	const noHeader =
+		hasHeader === false
+		|| (hasHeader === undefined && !preamble && headerlessIn(input, guessed));
 	const delimiter = walkRows(
 		input,
 		{ delimiter: guessed, skipEmptyLines: 'greedy' },

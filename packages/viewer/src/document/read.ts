@@ -11,7 +11,8 @@ import {
 import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
-import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
+import { readingOf } from '@arbitrary-ui/core/infer/wire';
+import type { TextFormat, TextReading } from '@arbitrary-ui/core/infer/locate';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import type { DocSource } from '../render/doc-source';
 import type { DocumentText } from '../render/context';
@@ -41,6 +42,12 @@ export interface DocumentRead {
 	spelledFrom?: { text: string; format: 'json' | 'yaml' };
 	/** Holds what the text was last read as; it stays while a half-typed text fails to read. */
 	format: TextFormat;
+	/**
+	 * Says how the text was read where its format leaves a choice: a CSV read without a header gives
+	 * `header: false`. Finding a place in the text (locate, pathAt) and editing it go by this, so they
+	 * agree with the read on which line is which row.
+	 */
+	reading: TextReading;
 	/** Marks tab-separated data. */
 	tabs: boolean;
 	/** Says why the text doesn't read; the last document that did stays, faded. */
@@ -65,6 +72,7 @@ export const NO_DOCUMENT: DocumentRead = Object.freeze({
 	hasValue: false,
 	format: 'json',
 	tabs: false,
+	reading: {},
 	markdownAsText: false,
 	fromBytes: false
 });
@@ -97,6 +105,7 @@ export function readShown(
 		spelledFrom: spelledAs ? { text, format: spelledAs } : undefined,
 		format: r.textFormat,
 		tabs: r.parsed.csv === '\t',
+		reading: readingOf(r, options),
 		duplicates: r.duplicates,
 		csvProblems: r.csvProblems,
 		markdownAsText: !!r.markdownAsText,

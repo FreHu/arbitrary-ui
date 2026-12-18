@@ -77,6 +77,13 @@ describe('editValue in a CSV', () => {
 		).toBe(list.replace('google.com', 'example.com'));
 	});
 
+	it('edits the row the aui file’s header makes it: read with a header, row 0 is the second line', () => {
+		const survey = '1,2,3\n4,5,2\n3,3,1\n';
+		expect(
+			result(editValue(survey, [0, '1'], '9', 'csv', 'a.csv', { header: true }))
+		).toBe('1,2,3\n9,5,2\n3,3,1\n');
+	});
+
 	it('refuses a column the text doesn’t have', () => {
 		expect(result(editValue(csv, [0, 'total'], 'x', 'csv', 'a.csv'))).toBe(
 			'place'

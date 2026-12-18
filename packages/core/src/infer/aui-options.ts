@@ -775,6 +775,11 @@ export const OPTIONS = {
 	 */
 	separator: text(),
 	/**
+	 * Says whether a CSV's first line is its header, set on the document (`$`): `false` reads it as the
+	 * first row, its columns numbered; `true` as column names. Unset, it is guessed (firstRowIsData).
+	 */
+	header: flag(),
+	/**
 	 * Multiply every number by this before showing it, for a column written in thousands or 万元
 	 * (`10000` reads 1,234 as 12,340,000). The tooltip shows the value as written.
 	 */

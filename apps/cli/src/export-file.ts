@@ -31,7 +31,12 @@ import {
 	parsedFiles,
 	schemaFiles
 } from '@arbitrary-ui/core/infer/schema/schema-refs';
-import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
+import {
+	parseResponse,
+	readingOf,
+	type Parsed
+} from '@arbitrary-ui/core/infer/wire';
+import type { TextReading } from '@arbitrary-ui/core/infer/locate';
 import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
@@ -338,6 +343,8 @@ export interface ReadDocument {
 	dir: string;
 	text: string;
 	parsed: Parsed;
+	/** Says how the text was read where its format leaves a choice, for finding places in it (readingOf). */
+	reading: TextReading;
 	auiOptions: AuiOptions;
 	/** Says where each of the aui files' options comes from, before --options (mergedAui). */
 	sources: AuiSources;
@@ -449,9 +456,9 @@ export async function readDocument(
 	);
 	// Columns the aui files read as versions or as lists change what a CSV's cells read as: read it
 	// again with them.
-	const { versions, lists } = cellReading(auiOptions);
-	if (versions.length || Object.keys(lists).length)
-		parsed = parseResponse(text, name, { versions, lists });
+	const { versions, lists, header } = cellReading(auiOptions);
+	if (versions.length || Object.keys(lists).length || header !== undefined)
+		parsed = parseResponse(text, name, { versions, lists, header });
 	warnings.push(
 		...unmatchedKeyWarnings(parsed.value, auiOptions, schemaOptions, [
 			{ from: sidecarNames(name).aui, text: auiText },
@@ -463,6 +470,7 @@ export async function readDocument(
 		dir,
 		text,
 		parsed,
+		reading: readingOf(parsed, { header }),
 		auiOptions,
 		sources: fromSidecars.sources,
 		schemaOptions,

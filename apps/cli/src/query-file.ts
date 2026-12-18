@@ -6,7 +6,11 @@ import {
 	selectQuery,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
-import { lineStarts, locate } from '@arbitrary-ui/core/infer/locate';
+import {
+	lineStarts,
+	locate,
+	type TextReading
+} from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	markdownSection,
@@ -87,7 +91,7 @@ async function readValue(path: string, o: ReadOptions) {
 						queryMatches(value, query, read.name, from),
 						auiOptions
 					),
-		lineOf: lines(read.text, read.parsed, read.name),
+		lineOf: lines(read.text, read.parsed, read.name, read.reading),
 		sectionOf: (path: Path, hit?: ValueHit) => {
 			if (!markdown) return undefined;
 			const block = value.blocks[Number(path[1])];
@@ -107,13 +111,14 @@ async function readValue(path: string, o: ReadOptions) {
 function lines(
 	text: string,
 	parsed: Parameters<typeof formatOf>[0],
-	name: string
+	name: string,
+	reading: TextReading
 ): (path: Path, near?: string) => number | undefined {
 	if (fileTypeOf(name)) return () => undefined;
 	const format = formatOf(parsed);
 	let starts: number[] | undefined;
 	return (path, near) => {
-		const range = locate(text, path, format);
+		const range = locate(text, path, format, reading);
 		if (!range) return undefined;
 		const inside = near ? text.slice(range.start, range.end).indexOf(near) : -1;
 		const at = range.start + Math.max(0, inside);

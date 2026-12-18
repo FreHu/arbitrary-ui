@@ -731,6 +731,24 @@ describe('what exporters write', () => {
 		expect(parseDelimited(text).problems?.noHeader).toBeUndefined();
 	});
 
+	it('the aui file’s header settles it either way, whatever the guess', () => {
+		// Question numbers over answers on a 1–5 scale: guessed headerless, a header after all.
+		const survey = '1,2,3\n4,5,2\n3,3,1\n';
+		expect(parseDelimited(survey).problems?.noHeader).toBe(true);
+		expect(parseDelimited(survey, { header: true }).rows[0]).toEqual({
+			'1': 4,
+			'2': 5,
+			'3': 2
+		});
+		const named = 'id,amount\n1,12.5\n';
+		expect(parseDelimited(named, { header: false }).rows).toEqual([
+			{ 'column 1': 'id', 'column 2': 'amount' },
+			{ 'column 1': '1', 'column 2': '12.5' }
+		]);
+		expect(delimitedLayout(survey, {}, true).header).toBeDefined();
+		expect(delimitedLayout(named, {}, false).rows).toHaveLength(2);
+	});
+
 	it('finds rows and cells of a file with no header as the table shows them', () => {
 		const text = '1,google.com\n2,cloudflare.com\n';
 		const layout = delimitedLayout(text);

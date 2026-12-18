@@ -83,10 +83,10 @@ export async function loadEmbed(
 	if (markdown && own !== undefined && text === own) return { kind: 'self' };
 	// Its own aui file says which of its columns read as versions or as lists.
 	const beside = await auiBeside(localFile, embed.path);
-	const { versions, lists } = cellReading(beside ?? {});
+	const { versions, lists, header } = cellReading(beside ?? {});
 	let parsed;
 	try {
-		parsed = parseResponse(text, embed.path, { versions, lists });
+		parsed = parseResponse(text, embed.path, { versions, lists, header });
 	} catch (e) {
 		return { kind: 'failed', reason: messageOf(e) };
 	}

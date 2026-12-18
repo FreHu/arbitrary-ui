@@ -21,7 +21,8 @@ import {
 	lineStarts,
 	locate,
 	pathAt,
-	type TextFormat
+	type TextFormat,
+	type TextReading
 } from '@arbitrary-ui/core/infer/locate';
 import {
 	schemaErrorText,
@@ -120,7 +121,8 @@ export function problemMarks(
 	text: string,
 	format: TextFormat,
 	found: Found,
-	locale?: string
+	locale?: string,
+	reading: TextReading = {}
 ): Mark[] {
 	if (text.length > PLAIN_ABOVE) return [];
 	const marks: Mark[] = [];
@@ -130,7 +132,7 @@ export function problemMarks(
 		return { from: start, to: eol < 0 ? end : Math.min(end, eol) };
 	};
 	const at = (path: Path, severity: Mark['severity'], message: string) => {
-		const r = locate(text, path, format);
+		const r = locate(text, path, format, reading);
 		if (r) marks.push({ ...firstLine(r.start, r.end), severity, message });
 	};
 	const starts = lineStarts(text);
@@ -187,10 +189,11 @@ export function explainAt(
 	value: unknown,
 	auiOptions: { under?: AuiOptions; over?: AuiOptions },
 	options: Omit<FormatOptions, 'now'>,
-	offset: number
+	offset: number,
+	reading: TextReading = {}
 ): Explained | null {
 	if (!EXPLAINED.includes(format)) return null;
-	const path = pathAt(text, offset, format);
+	const path = pathAt(text, offset, format, reading);
 	if (!path.length) return null;
 	let parent: unknown;
 	let v: unknown = value;
@@ -209,7 +212,7 @@ export function explainAt(
 	const kind = fieldKind(key, v, parent, options, fieldOptions);
 	if (!kind || kind === 'text' || kind === 'other') return null;
 	const shown = formatValue(key, v, parent, options, fieldOptions).text;
-	const range = locate(text, path, format);
+	const range = locate(text, path, format, reading);
 	if (!range) return null;
 	return {
 		from: range.start,

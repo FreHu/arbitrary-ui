@@ -10,7 +10,7 @@ import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { encodeAs } from '@arbitrary-ui/core/input/encode';
 import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import { formatOf } from '@arbitrary-ui/viewer/source';
-import { queryMatches } from './export-file';
+import { queryMatches, readDocument } from './export-file';
 
 export interface ValueSet {
 	/** Says where the value sits, as select names it: `$[2].total`. */
@@ -78,14 +78,21 @@ export async function setValue(
 	const name = basename(path);
 	const decoded = decodeBytes(new Uint8Array(readFileSync(path)), locale);
 	const { text } = decoded;
+	// Read as query and export read it, its aui file included: a CSV whose aui file says it has no
+	// header numbers its rows from the first line.
+	const { reading } = await readDocument(
+		path,
+		{ sidecars: true, language: 'en' },
+		locale
+	);
 	let parsed;
 	try {
-		parsed = parseResponse(text, name);
+		parsed = parseResponse(text, name, { header: reading.header });
 	} catch (e) {
 		throw new Error(`${name}: couldn't read it.`, { cause: e });
 	}
 	const at = placeNamed(query) ?? oneMatch(parsed.value, query, name);
-	const edit = editValue(text, at, to, formatOf(parsed), name);
+	const edit = editValue(text, at, to, formatOf(parsed), name, reading);
 	if (edit.refused) throw new Error(`set: ${name}: ${WHY[edit.refused]}`);
 	const now = edit.text.slice(edit.range.start, edit.range.end);
 	const shown = { path: query, was: edit.was, now };

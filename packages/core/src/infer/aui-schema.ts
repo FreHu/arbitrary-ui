@@ -304,6 +304,10 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		description:
 			'Reads each cell of a CSV or markdown table column as a list, split at this text. With `;`, `gift;priority` reads as the two items gift and priority. Spaces around an item are dropped, and so is an empty item. The items stay text. Nothing is split without it.'
 	},
+	header: {
+		description:
+			"Says whether a CSV file's first line names its columns. Set it on the document (`$`). With `false`, the first line is the first row and the columns are numbered (Column 1, Column 2). With `true`, it is the header. Without it, the first line is read as data when every column of numbers holds a number in it too, as a list of ranked websites (`1,google.com`) does."
+	},
 	multiplier: {
 		description:
 			"Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip shows the value as written. Totals scale with it. It can't be 0."

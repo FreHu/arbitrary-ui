@@ -502,6 +502,17 @@ describe('a viewer', () => {
 		expect(warningLines('no-header')).toEqual([t('document.noHeader')]);
 	});
 
+	it('reads the first line as the header where the aui file says so, the guess aside', async () => {
+		await render(Viewer, {
+			doc: doc('1,2,3\n4,5,2\n3,3,1\n', {
+				name: 'survey.csv',
+				auiOptions: { $: { header: true } }
+			})
+		});
+		await expect.poll(rows).toBe(2);
+		expect(warningLines('no-header')).toEqual([]);
+	});
+
 	it('reads two exports joined, the header written again, as one table, and names where the second starts', async () => {
 		const text = 'id,amount\n1,10\n2,20\nid,amount\n3,30\n4,40\n';
 		const shown = await renderShowingSource(text, 'joined.csv');

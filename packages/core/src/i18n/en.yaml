@@ -2910,7 +2910,7 @@ document:
   # Warning above a CSV table whose first line looks like data, not column names: its columns of numbers
   # hold numbers in the first line too (a list of ranked websites, `1,google.com`). The first line is
   # shown as the first row, and the columns are named by their place (Column 1, Column 2).
-  noHeader: 'Read without a header: the first line looks like data, so it shows as the first row and the columns are numbered.'
+  noHeader: 'Read without a header: the first line looks like data, so it shows as the first row and the columns are numbered. If it names the columns, set "header": true in the aui file.'
   # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.

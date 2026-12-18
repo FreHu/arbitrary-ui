@@ -70,7 +70,8 @@
 			options: {
 				missing: doc.missing,
 				versions: reading.versions,
-				lists: reading.lists
+				lists: reading.lists,
+				header: reading.header
 			}
 		})
 	);
@@ -87,7 +88,10 @@
 	const revealer = (format: TextFormat) =>
 		host.showInSource
 			? (path: Path) =>
-					host.showInSource?.(locate(doc.text, path, format), path)
+					host.showInSource?.(
+						locate(doc.text, path, format, read.reading),
+						path
+					)
 			: undefined;
 	const revealPath = $derived(revealer(textFormat));
 	// A CSV warning names a row of the CSV, also when the file is shown as its text.
@@ -112,7 +116,7 @@
 	let cursorPath: string | undefined;
 	$effect(() => {
 		if (!revealAt) return;
-		const path = pathAt(doc.text, revealAt.offset, textFormat);
+		const path = pathAt(doc.text, revealAt.offset, textFormat, read.reading);
 		const key = stringify(path);
 		if (key === cursorPath) return;
 		cursorPath = key;
@@ -155,6 +159,7 @@
 			format: textFormat,
 			value,
 			name: doc.name,
+			reading: read.reading,
 			write: doc.writeText,
 			renamed: doc.renamed
 		}));

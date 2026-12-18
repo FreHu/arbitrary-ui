@@ -30,6 +30,7 @@ import { reordersAsKeys } from './keys';
 import { complexityOf, TooComplexError } from './formats/too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
 import { readToml, tomlComments } from './formats/toml';
+import type { TextReading } from './locate';
 
 /** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
 const GUARD =
@@ -63,6 +64,19 @@ export interface Parsed {
 	duplicates?: DuplicateKey[];
 	/** Holds what in a CSV's text a reader should be told about: stray quotes, rows wider than the header. */
 	csvProblems?: CsvProblems;
+}
+
+/**
+ * Gives how `parsed` was read where its format leaves a choice, for finding places in its text as the
+ * read found them (locate, pathAt, editValue): `header: false` for a CSV read without a header, else
+ * the `header` the read was asked for, which the layout then follows or guesses alike.
+ */
+export function readingOf(
+	parsed: Pick<Parsed, 'csvProblems'>,
+	options: Pick<ReadOptions, 'header'> = {}
+): TextReading {
+	if (parsed.csvProblems?.noHeader) return { header: false };
+	return options.header === undefined ? {} : { header: options.header };
 }
 
 /**

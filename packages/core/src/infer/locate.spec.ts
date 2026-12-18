@@ -74,6 +74,17 @@ describe('locate', () => {
 		]);
 	});
 
+	it('CSV read as the aui file’s header says finds the rows that reading shows', () => {
+		const survey = '1,2,3\n4,5,2\n3,3,1\n';
+		// Guessed headerless: row 0 is the first line. Read with a header: row 0 is the second.
+		expect(locate(survey, [0], 'csv')).toEqual({ start: 0, end: 5 });
+		expect(locate(survey, [0], 'csv', { header: true })).toEqual({
+			start: 6,
+			end: 11
+		});
+		expect(pathAt(survey, 7, 'csv', { header: true })).toEqual([0, '1']);
+	});
+
 	it('CSV with a quote inside a field (an inch mark) finds the fields the table shows', () => {
 		const csv = 'id,height,city\n1,5\'3",Lleida\n2, "6\'1""",Brno\n';
 		expect(at(csv, [0, 'height'], 'csv')).toBe('5\'3"');

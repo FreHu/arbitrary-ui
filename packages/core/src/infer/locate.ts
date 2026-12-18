@@ -24,6 +24,14 @@ export type TextFormat =
 	'json' | 'yaml' | 'toml' | 'csv' | 'log' | 'markdown' | 'xml';
 
 /**
+ * Says how a text was read where its format leaves a choice, so a place is found as the reading
+ * found it: whether a CSV's first line is its header (ReadOptions' `header`, the aui file's).
+ */
+export interface TextReading {
+	header?: boolean;
+}
+
+/**
  * Remembers the YAML text last asked about, parsed: a cursor moving through unchanged text walks the same
  * documents rather than parsing a megabyte again on each move (~850 ms, locate.bench.ts).
  */
@@ -45,11 +53,12 @@ const logRows = memoLong((text: string) => parseLog(text)?.ranges ?? []);
 export function locate(
 	text: string,
 	path: Path,
-	format: TextFormat = 'json'
+	format: TextFormat = 'json',
+	reading: TextReading = {}
 ): TextRange | undefined {
 	if (format === 'markdown') return locateMarkdown(text, path);
 	if (format === 'xml') return locateXml(text, path);
-	if (format === 'csv') return locateDelimited(text, path);
+	if (format === 'csv') return locateDelimited(text, path, reading.header);
 	if (format === 'log') return logRows(text)[Number(path[0])];
 	if (format === 'toml') return locateToml(text, path);
 	return format === 'yaml' ? locateYaml(text, path) : locateJson(text, path);
@@ -111,14 +120,15 @@ function locateMarkdown(text: string, path: Path): TextRange | undefined {
 export function valueRange(
 	text: string,
 	path: Path,
-	format: TextFormat = 'json'
+	format: TextFormat = 'json',
+	reading: TextReading = {}
 ): TextRange | undefined {
 	if (format === 'markdown') return markdownValueRange(text, path);
 	let r: TextRange | undefined;
 	if (format === 'json') r = exactJson(text, path);
 	else if (format === 'yaml') r = exactYaml(text, path);
 	else if (format === 'csv') {
-		const place = delimitedPlace(text, path);
+		const place = delimitedPlace(text, path, reading.header);
 		r = place?.exact ? place.range : undefined;
 	}
 	return r && unquoted(text, r);
@@ -227,21 +237,25 @@ function markdownPathAt(text: string, offset: number): Path {
  * it holds, twice as far each time, so many rows of one text cost one read, not one each.
  */
 let lastCsv:
-	| { text: string; asked: number; layout: ReturnType<typeof delimitedLayout> }
+	| {
+			text: string;
+			header?: boolean;
+			asked: number;
+			layout: ReturnType<typeof delimitedLayout>;
+	  }
 	| undefined;
-function delimitedRows(text: string, rows: number) {
+function delimitedRows(text: string, rows: number, header?: boolean) {
+	const same = lastCsv?.text === text && lastCsv.header === header;
 	const held =
-		lastCsv?.text === text
-		&& (rows <= lastCsv.asked || lastCsv.layout.rows.length < lastCsv.asked);
+		same
+		&& (rows <= lastCsv!.asked || lastCsv!.layout.rows.length < lastCsv!.asked);
 	if (!held) {
-		const asked = Math.max(
-			rows,
-			lastCsv?.text === text ? lastCsv.asked * 2 : 0
-		);
+		const asked = Math.max(rows, same ? lastCsv!.asked * 2 : 0);
 		lastCsv = {
 			text,
+			header,
 			asked,
-			layout: delimitedLayout(text, { rows: asked })
+			layout: delimitedLayout(text, { rows: asked }, header)
 		};
 	}
 	return lastCsv!.layout;
@@ -251,8 +265,8 @@ function delimitedRows(text: string, rows: number) {
  * Finds a CSV's row, or the field of it the path names; a column the header doesn't have (computed),
  * the row. With details before the table, a detail's line, or a row under the table's field.
  */
-const locateDelimited = (text: string, path: Path) =>
-	delimitedPlace(text, path)?.range;
+const locateDelimited = (text: string, path: Path, header?: boolean) =>
+	delimitedPlace(text, path, header)?.range;
 
 /**
  * Finds what locateDelimited finds, and whether it is the value at `path` alone: a row asked for, or
@@ -260,9 +274,10 @@ const locateDelimited = (text: string, path: Path) =>
  */
 function delimitedPlace(
 	text: string,
-	path: Path
+	path: Path,
+	header?: boolean
 ): { range: TextRange; exact: boolean } | undefined {
-	const { details, table } = delimitedRows(text, 1);
+	const { details, table } = delimitedRows(text, 1, header);
 	if (table !== undefined) {
 		if (path[0] !== table) {
 			const detail = details?.find((d) => d.name === String(path[0]));
@@ -276,7 +291,7 @@ function delimitedPlace(
 		path = path.slice(1);
 	}
 	const index = Number(path[0]);
-	const { rows, names } = delimitedRows(text, index + 1);
+	const { rows, names } = delimitedRows(text, index + 1, header);
 	const row = rows[index];
 	if (!row) return undefined;
 	const column = path.length > 1 ? fieldIndex(names, String(path[1])) : -1;
@@ -292,8 +307,8 @@ function delimitedPlace(
  * Finds the CSV row at `offset`; with details before the table, the detail whose line it's on, or the
  * row under the table's field.
  */
-function delimitedPathAt(text: string, offset: number): Path {
-	const layout = delimitedLayout(text, { offset });
+function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
+	const layout = delimitedLayout(text, { offset }, header);
 	const { rows, details, table } = layout;
 	const detail = details?.find((d) => offset >= d.start && offset <= d.end);
 	if (detail) return [detail.name];
@@ -328,11 +343,12 @@ function fieldNameAt(
 export function pathAt(
 	text: string,
 	offset: number,
-	format: TextFormat = 'json'
+	format: TextFormat = 'json',
+	reading: TextReading = {}
 ): Path {
 	if (format === 'markdown') return markdownPathAt(text, offset);
 	if (format === 'xml') return xmlPathAt(text, offset);
-	if (format === 'csv') return delimitedPathAt(text, offset);
+	if (format === 'csv') return delimitedPathAt(text, offset, reading.header);
 	if (format === 'toml') return tomlPathAt(text, offset);
 	if (format === 'log') {
 		const row = logRows(text).findIndex((r) => offset <= r.end);

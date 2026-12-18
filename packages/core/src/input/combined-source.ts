@@ -29,7 +29,7 @@ function formatOfName(name: string): TextFormat {
  * such as a row of a comparison, which every file has.
  */
 export function sourceAt(
-	combined: Pick<Combined, 'sources'>,
+	combined: Pick<Combined, 'sources' | 'reading'>,
 	files: readonly InputFile[],
 	path: Path
 ): SourceHit | undefined {
@@ -45,7 +45,7 @@ export function sourceAt(
 		index: source.index,
 		name: file.name,
 		path: rest,
-		range: locate(file.text, rest, formatOfName(file.name))
+		range: locate(file.text, rest, formatOfName(file.name), combined.reading)
 	};
 }
 

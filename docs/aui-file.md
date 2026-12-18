@@ -205,6 +205,10 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - It applies to the columns of a CSV file or a markdown table. Other formats write a list as a list.
   - Spaces around an item are dropped, and so is an empty item. The items stay text.
   - Nothing is split without it: a cell that holds a semicolon stays one text.
+- **`header`**, on `"$"`: whether a CSV file's first line names its columns.
+  - `false`: the first line is the first row, and the columns are numbered (Column 1, Column 2).
+  - `true`: the first line is the header, whatever it looks like.
+  - Without it, the first line is read as data when every column of numbers holds a number in it too ([reading-formats.md](reading-formats.md#csv)). A warning above the table says so; set `"header": true` if that guess is wrong.
   - Money and prices keep at least the digits they would anyway. A price `12.5` still reads 12.50, and an amount in dollars has at least cents.
   - These go by their own rules: percentages, bytes, durations, a key with its own scale (`cost_micros`), and a column under a `multiplier`.
   - `decimals` wins over it.

@@ -40,6 +40,7 @@ import {
 	type AuiOptions
 } from '../infer/aui';
 import { auiProblems, type FileProblem } from './sidecar-options';
+import type { TextReading } from '../infer/locate';
 
 export interface InputFile {
 	name: string;
@@ -49,6 +50,11 @@ export interface InputFile {
 export interface Combined {
 	/** Holds the data editor's text. */
 	text: string;
+	/**
+	 * Says how the files' text was read where a format leaves a choice: an aui file's `header` among
+	 * them. Each file's places are found by it (sourceAt).
+	 */
+	reading?: TextReading;
 	/** Holds the aui text to apply, or undefined to leave the aui file's tab alone. */
 	auiText?: string;
 	/**
@@ -190,9 +196,12 @@ export function combineFiles(
 		...files.filter((f) => isAuiFile(f.name)).map((f) => f.text),
 		...folderAui
 	].map((text) => cellReading(parseAui(text).auiOptions));
+	// Whether a CSV's first line is its header: as the first aui file that says so says.
+	const header = readings.find((r) => r.header !== undefined)?.header;
 	const reading: ReadOptions = {
 		versions: [...new Set(readings.flatMap((r) => r.versions))],
-		lists: Object.assign({}, ...readings.map((r) => r.lists))
+		lists: Object.assign({}, ...readings.map((r) => r.lists)),
+		...(header === undefined ? {} : { header })
 	};
 	const c = combineData(data, inOrder, keyed, reading);
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
@@ -214,6 +223,7 @@ export function combineFiles(
 			auiText: withViewOf(own.text, c.auiText),
 			auiName: own.name
 		}),
+		...(header === undefined ? {} : { reading: { header } }),
 		sources,
 		...('file' in parts && { parts: parts.file }),
 		...('rules' in parts && { partRules: parts.rules }),

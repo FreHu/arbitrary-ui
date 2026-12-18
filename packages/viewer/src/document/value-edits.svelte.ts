@@ -22,7 +22,7 @@ import {
 	fenceOpening,
 	markdownLayout
 } from '@arbitrary-ui/core/infer/markdown';
-import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+import type { TextRange, TextReading } from '@arbitrary-ui/core/infer/locate';
 import {
 	editFrontMatter,
 	editProse,
@@ -51,6 +51,8 @@ export interface EditedDocument {
 	/** Holds the document as read: a path on the page is turned back into its path here (readPath). */
 	value: unknown;
 	name?: string;
+	/** Says how the text was read (DocumentRead's `reading`), so an edit finds the row the read found. */
+	reading?: TextReading;
 	write?: (change: TextChange) => Promise<string | undefined>;
 	/** Tells the host a column or a block was renamed in the text, for it to follow through the aui file. */
 	renamed?: (r: Renamed) => void;
@@ -174,34 +176,54 @@ export class ValueEdits implements ValueEditing {
 
 	written(shown: Path): string | undefined {
 		const d = this.#doc();
-		return writtenValue(d.text, readPath(d.value, shown), d.format, d.name);
+		return writtenValue(
+			d.text,
+			readPath(d.value, shown),
+			d.format,
+			d.name,
+			d.reading
+		);
 	}
 
 	write(shown: Path, to: string): Promise<string | undefined> {
 		return this.#make((d) =>
-			editValue(d.text, readPath(d.value, shown), to, d.format, d.name)
+			editValue(
+				d.text,
+				readPath(d.value, shown),
+				to,
+				d.format,
+				d.name,
+				d.reading
+			)
 		);
 	}
 
 	table(table: Path): string[] | undefined {
 		const d = this.#doc();
-		return tableColumns(d.text, table, d.format);
+		return tableColumns(d.text, table, d.format, d.reading);
 	}
 	addRow = (table: Path, cells: Record<string, string>) =>
-		this.#make((d) => addRow(d.text, table, cells, d.format));
+		this.#make((d) =>
+			addRow(d.text, table, cells, d.format, undefined, d.reading)
+		);
 	deleteRow = (row: Path) =>
-		this.#make((d) => deleteRow(d.text, row, d.format));
+		this.#make((d) => deleteRow(d.text, row, d.format, d.reading));
 	addColumn = (table: Path, name: string, after: string) =>
-		this.#make((d) => addColumn(d.text, table, name, d.format, after));
+		this.#make((d) =>
+			addColumn(d.text, table, name, d.format, after, d.reading)
+		);
 	deleteColumn = (table: Path, column: string) =>
-		this.#make((d) => deleteColumn(d.text, table, column, d.format));
+		this.#make((d) => deleteColumn(d.text, table, column, d.format, d.reading));
 	renameColumn = (table: Path, column: string, to: string) =>
-		this.#make((d) => renameColumn(d.text, table, column, to, d.format), {
-			kind: 'column',
-			table,
-			from: column,
-			to
-		});
+		this.#make(
+			(d) => renameColumn(d.text, table, column, to, d.format, d.reading),
+			{
+				kind: 'column',
+				table,
+				from: column,
+				to
+			}
+		);
 
 	prose(part: Path): string | undefined {
 		const d = this.#doc();

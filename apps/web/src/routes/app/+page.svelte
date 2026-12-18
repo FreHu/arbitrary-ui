@@ -871,7 +871,8 @@
 				options: {
 					missing: display.missing,
 					versions: readCells.versions,
-					lists: readCells.lists
+					lists: readCells.lists,
+					header: readCells.header
 				}
 			},
 			() => parse(shown.text)
@@ -920,7 +921,13 @@
 	async function showInEditor(e: MouseEvent) {
 		// A document made from files' bytes (a workbook, images) has no text to jump to: no jump, no Back step.
 		if (madeFromFiles) return;
-		const hit = altClickedValue(e, shown.text, parsed.format, parsed.value);
+		const hit = altClickedValue(
+			e,
+			shown.text,
+			parsed.format,
+			parsed.value,
+			parsed.reading
+		);
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
@@ -1031,7 +1038,7 @@
 		format: TextFormat = parsed.format
 	) {
 		if (madeFromFiles) return;
-		const range = locate(shown.text, path, format);
+		const range = locate(shown.text, path, format, parsed.reading);
 		if (!range) return;
 		jumped(path, from);
 		inBackground(selectInEditor(range, from));
@@ -1097,7 +1104,8 @@
 	/** Brings the value at `path` into view in every pane that shows the document, opening none. */
 	function revealAt(path: Path) {
 		revealPath(path);
-		const range = dataShown && locate(shown.text, path, parsed.format);
+		const range =
+			dataShown && locate(shown.text, path, parsed.format, parsed.reading);
 		if (range) dataEditors().of.data?.select(range.start, range.end);
 	}
 
@@ -1227,7 +1235,7 @@
 	});
 	/** Jumps from the data editor `from` to the value at `offset`, in the preview beside it. */
 	function showInPreview(offset: number, from: Element) {
-		const path = pathAt(shown.text, offset, parsed.format);
+		const path = pathAt(shown.text, offset, parsed.format, parsed.reading);
 		jumped(path, from);
 		// The outline follows the cursor as well as the preview does.
 		if (!panes.includes('outline'))
@@ -1290,6 +1298,7 @@
 			format: parsed.format,
 			value: parsed.value,
 			name: doc.dataName,
+			reading: parsed.reading,
 			write: (c) => Promise.resolve(od.write(c)),
 			// The options name the column or block: the aui file follows, and is written beside the file as edited.
 			renamed: (r) => (doc.auiText = renamedInAui(doc.auiText, r))
@@ -1550,7 +1559,8 @@
 							csvProblems: parsed.csvProblems,
 							schema: shown.schemaErrors
 						},
-						format.locale
+						format.locale,
+						parsed.reading
 					)
 				}
 	);
@@ -1563,7 +1573,8 @@
 					parsed.value,
 					{ under: underOptions, over: shownOptions },
 					format,
-					offset
+					offset,
+					parsed.reading
 				)
 			: null;
 	/** Offers the data's keys and values in the aui file's tab, its field names in the CSS tab. */
@@ -1856,7 +1867,12 @@
 						explain={explainData}
 						onreveal={showInPreview}
 						oncursor={(offset) =>
-							(shown.cursorPath = pathAt(shown.text, offset, parsed.format))}
+							(shown.cursorPath = pathAt(
+								shown.text,
+								offset,
+								parsed.format,
+								parsed.reading
+							))}
 					/>
 				{:else if id === 'aui'}
 					<AuiPane

@@ -355,17 +355,24 @@ export function listColumns(auiOptions: AuiOptions): Record<string, string> {
 
 /**
  * Gives what the options say about how a table's text cells read: its columns of versions and of
- * lists. `key` is the same text for the same reading, so a host reads the text again only when it
- * changes.
+ * lists, and whether a CSV's first line is its header (`"header"` on `$`). `key` is the same text
+ * for the same reading, so a host reads the text again only when it changes.
  */
 export function cellReading(auiOptions: AuiOptions): {
 	versions: string[];
 	lists: Record<string, string>;
+	header?: boolean;
 	key: string;
 } {
 	const versions = versionColumns(auiOptions);
 	const lists = listColumns(auiOptions);
-	return { versions, lists, key: stringify([versions, lists]) };
+	const header = auiOptions.$?.header;
+	return {
+		versions,
+		lists,
+		...(header === undefined ? {} : { header }),
+		key: stringify([versions, lists, header ?? null])
+	};
 }
 
 export interface ParsedAui {

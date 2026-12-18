@@ -11,7 +11,12 @@ import {
 	type LaidRow
 } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
-import { tableCells, type TextFormat, type TextRange } from './locate';
+import {
+	tableCells,
+	type TextFormat,
+	type TextRange,
+	type TextReading
+} from './locate';
 import { markdownLayout } from './markdown';
 
 /** Holds one replacement in a text, by where it goes. */
@@ -64,9 +69,14 @@ function lineAt(text: string, at: number): TextRange {
 }
 
 /** Lays the table at `table` out; undefined where the text has no such table, or its format has none to change. */
-function laid(text: string, table: Path, format: TextFormat): Laid | undefined {
+function laid(
+	text: string,
+	table: Path,
+	format: TextFormat,
+	hasHeader?: boolean
+): Laid | undefined {
 	if (format === 'csv') {
-		const l = delimitedLayout(text);
+		const l = delimitedLayout(text, {}, hasHeader);
 		const under = l.table === undefined ? [] : [l.table];
 		if (table.length !== under.length || table[0] !== under[0])
 			return undefined;
@@ -110,11 +120,12 @@ function laid(text: string, table: Path, format: TextFormat): Laid | undefined {
 export function tableColumns(
 	text: string,
 	table: Path,
-	format: TextFormat
+	format: TextFormat,
+	reading: TextReading = {}
 ): string[] | undefined {
 	let names: string[] | undefined;
 	// Asked as a change that changes nothing: the one way through a block's code to its table.
-	onTable(text, table, format, (_, l) => {
+	onTable(text, table, format, reading, (_, l) => {
 		names = l.names;
 		return undefined;
 	});
@@ -131,9 +142,10 @@ function reads(
 	table: Path,
 	format: TextFormat,
 	names: readonly string[],
-	rows: number
+	rows: number,
+	header?: boolean
 ): boolean {
-	const l = laid(text, table, format);
+	const l = laid(text, table, format, header);
 	return (
 		!!l
 		&& l.rows.length === rows
@@ -151,23 +163,25 @@ function onTable(
 	text: string,
 	table: Path,
 	format: TextFormat,
+	reading: TextReading,
 	change: (
 		text: string,
 		l: Laid
 	) => { changes: Change[]; names: readonly string[]; rows: number } | undefined
 ): TextEdit {
+	// A block of CSV in a markdown file reads by its own lights, not the document's aui file.
 	if (format === 'markdown' && table[0] === 'blocks' && table[2] === 'value')
 		return inFence(text, Number(table[1]), (code, inner) =>
-			onTable(code, table.slice(3), inner, change)
+			onTable(code, table.slice(3), inner, {}, change)
 		);
 	if (format !== 'csv' && format !== 'markdown') return { refused: 'format' };
-	const l = laid(text, table, format);
+	const l = laid(text, table, format, reading.header);
 	if (!l) return { refused: 'place' };
 	const made = change(text, l);
 	if (!made) return { refused: 'place' };
 	const edit = changed(text, made.changes);
 	if (edit.refused) return edit;
-	return reads(edit.text, table, format, made.names, made.rows)
+	return reads(edit.text, table, format, made.names, made.rows, reading.header)
 		? edit
 		: { refused: 'broke' };
 }
@@ -192,9 +206,10 @@ export function addRow(
 	table: Path,
 	cells: Readonly<Record<string, string>>,
 	format: TextFormat,
-	after?: number
+	after?: number,
+	reading: TextReading = {}
 ): TextEdit {
-	return onTable(text, table, format, (t, l) => {
+	return onTable(text, table, format, reading, (t, l) => {
 		const at = after === undefined ? l.rows.at(-1) : l.rows[after];
 		if (after !== undefined && !at) return undefined;
 		const end = (at ?? l.rule ?? l.header).end;
@@ -213,11 +228,12 @@ export function addRow(
 export function deleteRow(
 	text: string,
 	row: Path,
-	format: TextFormat
+	format: TextFormat,
+	reading: TextReading = {}
 ): TextEdit {
 	const index = row.at(-1);
 	if (typeof index !== 'number') return { refused: 'place' };
-	return onTable(text, row.slice(0, -1), format, (t, l) => {
+	return onTable(text, row.slice(0, -1), format, reading, (t, l) => {
 		const at = l.rows[index];
 		if (!at) return undefined;
 		const before = t.lastIndexOf('\n', at.start - 1);
@@ -249,9 +265,10 @@ export function addColumn(
 	table: Path,
 	name: string,
 	format: TextFormat,
-	after?: string
+	after?: string,
+	reading: TextReading = {}
 ): TextEdit {
-	return onTable(text, table, format, (t, l) => {
+	return onTable(text, table, format, reading, (t, l) => {
 		const k = after === undefined ? l.names.length - 1 : columnAt(l, after);
 		if (k < 0 || !name.trim() || columnAt(l, name) >= 0) return undefined;
 		const changes: Change[] = [];
@@ -289,9 +306,10 @@ export function deleteColumn(
 	text: string,
 	table: Path,
 	column: string,
-	format: TextFormat
+	format: TextFormat,
+	reading: TextReading = {}
 ): TextEdit {
-	return onTable(text, table, format, (t, l) => {
+	return onTable(text, table, format, reading, (t, l) => {
 		const k = columnAt(l, column);
 		if (k < 0 || l.names.length < 2) return undefined;
 		const changes: Change[] = [];
@@ -336,9 +354,10 @@ export function renameColumn(
 	table: Path,
 	column: string,
 	to: string,
-	format: TextFormat
+	format: TextFormat,
+	reading: TextReading = {}
 ): TextEdit {
-	return onTable(text, table, format, (t, l) => {
+	return onTable(text, table, format, reading, (t, l) => {
 		const k = columnAt(l, column);
 		const cell = k < 0 ? undefined : l.cells(l.header)[k];
 		if (!cell || !to.trim()) return undefined;

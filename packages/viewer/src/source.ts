@@ -3,7 +3,8 @@ import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
 import {
 	locate,
 	type TextFormat,
-	type TextRange
+	type TextRange,
+	type TextReading
 } from '@arbitrary-ui/core/infer/locate';
 import {
 	isPlainJson,
@@ -120,10 +121,11 @@ export function altClickedValue(
 	e: MouseEvent,
 	text: string,
 	format: TextFormat,
-	value: unknown
+	value: unknown,
+	reading: TextReading = {}
 ): { path: Path; range: TextRange | undefined } | undefined {
 	if (!e.altKey) return undefined;
-	return valueAt(e.target as Element, text, format, value);
+	return valueAt(e.target as Element, text, format, value, reading);
 }
 
 /**
@@ -134,13 +136,14 @@ export function valueAt(
 	el: Element,
 	text: string,
 	format: TextFormat,
-	value: unknown
+	value: unknown,
+	reading: TextReading = {}
 ): { path: Path; range: TextRange | undefined } | undefined {
 	const at = el.closest<HTMLElement>('[data-path]');
 	if (!at?.dataset.path) return undefined;
 	const shown = JSON.parse(at.dataset.path) as Path;
 	const path = readPath(value, listedPath(at, shown));
-	return { path, range: locate(text, path, format) };
+	return { path, range: locate(text, path, format, reading) };
 }
 
 /**

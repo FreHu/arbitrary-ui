@@ -47,7 +47,7 @@
 
 	function altClick(e: MouseEvent) {
 		if (!onaltclick) return;
-		const hit = altClickedValue(e, text, read.format, read.value);
+		const hit = altClickedValue(e, text, read.format, read.value, read.reading);
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
@@ -65,7 +65,7 @@
 		if (from.closest('[role=application], [role=tree]')) return;
 		const at = from.matches('[role=grid]') ? cursorCell(from) : from;
 		if (!at) return;
-		const hit = valueAt(at, text, read.format, read.value);
+		const hit = valueAt(at, text, read.format, read.value, read.reading);
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();

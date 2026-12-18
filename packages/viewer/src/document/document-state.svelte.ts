@@ -24,6 +24,7 @@ export class DocumentState {
 	text = $derived(this.#read.text);
 	format = $derived(this.#read.format);
 	tabs = $derived(this.#read.tabs);
+	reading = $derived(this.#read.reading);
 	error = $derived(this.#read.error);
 	duplicates = $derived(this.#read.duplicates);
 	csvProblems = $derived(this.#read.csvProblems);
