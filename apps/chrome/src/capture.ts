@@ -437,6 +437,21 @@ const unreadable = (error: string): Summary => ({
 });
 
 /**
+ * Reads the `header` parameter RFC 4180 gives a CSV's content type (`text/csv; header=absent`): `absent`
+ * says the first line is data, `present` that it names the columns. Undefined when the type doesn't
+ * say. A response captured from `fetch` or XHR, or in DevTools, carries its parameters; a CSV opened by
+ * its address doesn't, as the browser reports only `text/csv` for it (`document.contentType`).
+ */
+export function headerParameter(type: string | undefined): boolean | undefined {
+	const m =
+		type
+		&& /^\s*text\/(csv|tab-separated-values)\s*;.*\bheader\s*=\s*"?(present|absent)"?/i.exec(
+			type
+		);
+	return m ? m[2].toLowerCase() === 'present' : undefined;
+}
+
+/**
  * Reads a capture as every host reads a text (readShown, through readDocument): a file too complex
  * for its parser, and a long markdown text `verdict` finds slow, as their text. While `verdict` is
  * still checking, nothing is read yet.
@@ -453,8 +468,15 @@ export function summarize(
 	const slow = verdict(c.text, name);
 	if (slow === 'checking')
 		return { read: NO_DOCUMENT, rows: 0, checking: true };
+	// A CSV's content type may say whether its first line is a header: it wins over the guess.
+	const header = headerParameter(c.type);
 	try {
-		const read = readShown(c.text, name, options, slow === 'slow');
+		const read = readShown(
+			c.text,
+			name,
+			header === undefined ? options : { ...options, header },
+			slow === 'slow'
+		);
 		const { value } = read;
 		if (c.picked && typeof value === 'string') return pickedText(c);
 		if (Array.isArray(value) && isPositional(value))

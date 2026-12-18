@@ -19,7 +19,7 @@ After a click, it lists what the page loads until you leave the page. It reads w
 
 ## What it lists
 
-- **Data responses** the page loads.
+- **Data responses** the page loads. A CSV response whose content type says `header=absent` or `header=present` reads its first line as it says, not as guessed. A CSV opened by its address doesn't get this: the browser drops the parameter.
 - **Page**, one entry for what the page's markup says without showing it.
   - It holds the title and description with their length, the language, and links to the page's other versions.
   - It also holds the instructions to search engines, the cards for social sites, and the other meta tags.

@@ -6,6 +6,7 @@ import {
 	DOCUMENT_ID,
 	documentCapture,
 	EVERY_SITE,
+	headerParameter,
 	isCaptured,
 	CAPTURED_TYPE,
 	KEEP,
@@ -662,6 +663,46 @@ describe('the page itself, when the tab shows a file', () => {
 		// Sent again when a panel reconnects: one entry, not two.
 		expect(withRelayed(list, own)).toHaveLength(1);
 		expect(summarize(own).error).toBeUndefined();
+	});
+});
+
+describe('a CSV response’s header parameter', () => {
+	const capture = (type: string, text: string) => ({
+		id: 1,
+		method: 'GET',
+		url: 'https://example.com/export',
+		status: 200,
+		text,
+		at: 1,
+		count: 1,
+		name: 'export.csv',
+		type
+	});
+	const firstRow = (type: string, text: string) =>
+		(summarize(capture(type, text)).read.value as unknown[])[0];
+
+	it('reads the type’s header=absent and header=present over the guess', () => {
+		// A header of words over numbers: a header by the guess, data by the type.
+		expect(
+			firstRow('text/csv; charset=utf-8; header=absent', 'id,amount\n1,2\n')
+		).toEqual({
+			'column 1': 'id',
+			'column 2': 'amount'
+		});
+		// Numbers over numbers: data by the guess, a header by the type.
+		expect(firstRow('text/csv; header="present"', '1,2\n3,4\n')).toEqual({
+			'1': 3,
+			'2': 4
+		});
+	});
+
+	it('reads only a CSV’s or TSV’s parameter', () => {
+		expect(headerParameter('text/csv;header=absent')).toBe(false);
+		expect(headerParameter('text/tab-separated-values; header=present')).toBe(
+			true
+		);
+		expect(headerParameter('text/csv')).toBeUndefined();
+		expect(headerParameter('application/json; header=absent')).toBeUndefined();
 	});
 });
 
