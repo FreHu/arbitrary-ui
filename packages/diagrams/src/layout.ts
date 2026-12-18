@@ -1,6 +1,6 @@
 // Places a flowchart by dagre's layered layout (ranks along its direction, crossings kept few):
-// where each node, subgraph, edge and edge label goes, in pixels.
-import dagre from '@dagrejs/dagre';
+// where each node, subgraph, edge and edge label goes, in pixels. dagre itself runs in dagre-run.ts.
+import { runLayout, type LayoutRequest, type LayoutResult } from './dagre-run';
 import type {
 	Direction,
 	FlowEdge,
@@ -111,10 +111,44 @@ export interface LayoutChoices {
 }
 
 /**
+ * Holds a measured graph for dagre, and how to turn where dagre put it into what is drawn. The
+ * request is plain data, so dagre may run in a worker (layouts.svelte.ts) while `finish` stays here.
+ */
+export interface LayoutJob<T> {
+	request: LayoutRequest;
+	finish: (result: LayoutResult) => T;
+}
+
+/** Runs `job` on the spot: dagre on this thread. */
+export const runJob = <T>(job: LayoutJob<T>): T =>
+	job.finish(runLayout(job.request));
+
+/** Returns a job that runs `job` and then `then` on what it drew. */
+export const thenJob = <T, U>(
+	job: LayoutJob<T>,
+	then: (placed: T) => U
+): LayoutJob<U> => ({
+	request: job.request,
+	finish: (r) => then(job.finish(r))
+});
+
+/**
  * Finds where everything in `chart` goes. `measure` gives a text's lines (wrapped as it chooses) and size;
  * the page's font decides those, so the caller measures.
  */
 export function placeFlowchart(
+	chart: Flowchart,
+	measure: (text: string) => Measured,
+	choices: LayoutChoices = {}
+): Placed {
+	return runJob(flowchartJob(chart, measure, choices));
+}
+
+/**
+ * Measures `chart`'s text and builds what dagre needs to place it, as placeFlowchart does, without
+ * running dagre yet.
+ */
+export function flowchartJob(
 	chart: Flowchart,
 	measure: (text: string) => Measured,
 	{
@@ -123,86 +157,75 @@ export function placeFlowchart(
 		labels: withLabels = true,
 		size
 	}: LayoutChoices = {}
-): Placed {
-	const g = new dagre.graphlib.Graph({ compound: true, multigraph: true });
-	g.setGraph({
-		rankdir: direction ?? chart.direction,
-		...SPACING[spacing],
-		edgesep: 16,
-		marginx: MARGIN,
-		marginy: MARGIN
-	});
-	g.setDefaultEdgeLabel(() => ({}));
-	const texts = new Map<string, Measured>();
-	for (const node of chart.nodes) {
-		const text = measure(node.label);
-		texts.set(node.id, text);
-		const [width, height] =
-			size?.(node)
-			?? box(node.shape, text.width, text.height, direction ?? chart.direction);
-		g.setNode(node.id, { width, height });
-	}
-	for (const c of chart.clusters) g.setNode(c.id, {});
-	for (const c of chart.clusters) if (c.parent) g.setParent(c.id, c.parent);
-	for (const node of chart.nodes)
-		if (node.parent) g.setParent(node.id, node.parent);
+): LayoutJob<Placed> {
+	const rankdir = direction ?? chart.direction;
+	const texts = chart.nodes.map((n) => measure(n.label));
 	const labels = chart.edges.map((e) =>
 		e.label && withLabels ? measure(e.label) : undefined
 	);
-	chart.edges.forEach((e, i) => {
-		const label = labels[i];
-		g.setEdge(
-			e.from,
-			e.to,
-			{
+	const request: LayoutRequest = {
+		graph: {
+			rankdir,
+			...SPACING[spacing],
+			edgesep: 16,
+			marginx: MARGIN,
+			marginy: MARGIN
+		},
+		nodes: chart.nodes.map((n, i) => {
+			const [width, height] =
+				size?.(n) ?? box(n.shape, texts[i].width, texts[i].height, rankdir);
+			return n.parent
+				? { id: n.id, width, height, parent: n.parent }
+				: { id: n.id, width, height };
+		}),
+		clusters: chart.clusters.map((c) =>
+			c.parent ? { id: c.id, parent: c.parent } : { id: c.id }
+		),
+		edges: chart.edges.map((e, i) => {
+			const label = labels[i];
+			return {
+				from: e.from,
+				to: e.to,
 				minlen: e.length,
 				width: label ? label.width + 8 : 0,
-				height: label ? label.height + 4 : 0,
-				labelpos: 'c'
-			},
-			String(i)
-		);
-	});
-	dagre.layout(g);
+				height: label ? label.height + 4 : 0
+			};
+		})
+	};
+	return {
+		request,
+		finish: (r) => placedOf(chart, texts, labels, r)
+	};
+}
 
-	const nodes: PlacedNode[] = chart.nodes.map((n) => {
-		const p = g.node(n.id);
-		return {
-			...n,
-			x: p.x,
-			y: p.y,
-			width: p.width,
-			height: p.height,
-			text: texts.get(n.id)!
-		};
-	});
+/** Turns where dagre put `chart`'s parts into what is drawn: edges ending on their shapes, all moved to start at 0. */
+function placedOf(
+	chart: Flowchart,
+	texts: Measured[],
+	labels: (Measured | undefined)[],
+	r: LayoutResult
+): Placed {
+	const nodes: PlacedNode[] = chart.nodes.map((n, i) => ({
+		...n,
+		...r.nodes[i],
+		text: texts[i]
+	}));
 	const byId = new Map(nodes.map((n) => [n.id, n]));
 	const edges: PlacedEdge[] = chart.edges.map((e, i) => {
-		const p = g.edge(e.from, e.to, String(i));
-		const points = p.points.map(({ x, y }: { x: number; y: number }) => ({
-			x,
-			y
-		}));
+		const { points: at, label: center } = r.edges[i];
+		const points = at.map(({ x, y }) => ({ x, y }));
 		clip(points, byId.get(e.from)!, 'start');
 		clip(points, byId.get(e.to)!, 'end');
 		const label = labels[i];
 		return {
 			...e,
 			points,
-			...(label && p.x !== undefined
-				? {
-						text: {
-							...label,
-							x: p.x,
-							y: p.y
-						}
-					}
-				: {})
+			...(label && center ? { text: { ...label, ...center } } : {})
 		};
 	});
 	// Subgraphs grow upward to hold their titles.
-	const clusters: PlacedCluster[] = chart.clusters.map((c) => {
-		const p = g.node(c.id);
+	const clusters: PlacedCluster[] = chart.clusters.map((c, i) => {
+		const p = r.clusters[i];
 		return {
 			id: c.id,
 			title: c.title,
@@ -212,20 +235,26 @@ export function placeFlowchart(
 			height: p.height + TITLE
 		};
 	});
-	const all = [
-		...nodes.map((n) => [
+	let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+	const take = (x0: number, y0: number, x1: number, y1: number) => {
+		minX = Math.min(minX, x0);
+		minY = Math.min(minY, y0);
+		maxX = Math.max(maxX, x1);
+		maxY = Math.max(maxY, y1);
+	};
+	for (const n of nodes)
+		take(
 			n.x - n.width / 2,
 			n.y - n.height / 2,
 			n.x + n.width / 2,
 			n.y + n.height / 2
-		]),
-		...clusters.map((c) => [c.x, c.y, c.x + c.width, c.y + c.height]),
-		...edges.flatMap((e) => e.points.map((p) => [p.x, p.y, p.x, p.y]))
-	];
-	const minX = Math.min(...all.map((b) => b[0])) - MARGIN;
-	const minY = Math.min(...all.map((b) => b[1])) - MARGIN;
-	const maxX = Math.max(...all.map((b) => b[2])) + MARGIN;
-	const maxY = Math.max(...all.map((b) => b[3])) + MARGIN;
+		);
+	for (const c of clusters) take(c.x, c.y, c.x + c.width, c.y + c.height);
+	for (const e of edges) for (const p of e.points) take(p.x, p.y, p.x, p.y);
+	minX -= MARGIN;
+	minY -= MARGIN;
+	maxX += MARGIN;
+	maxY += MARGIN;
 	// Shifted so everything starts at 0: a title above a top subgraph would sit above the frame.
 	for (const n of nodes) [n.x, n.y] = [n.x - minX, n.y - minY];
 	for (const c of clusters) [c.x, c.y] = [c.x - minX, c.y - minY];

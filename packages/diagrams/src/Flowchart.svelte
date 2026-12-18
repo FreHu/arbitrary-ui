@@ -4,8 +4,9 @@
 	import Diagram from './Diagram.svelte';
 	import EdgeLabel from './EdgeLabel.svelte';
 	import type { Flowchart } from './flowchart';
-	import { placeFlowchart, type PlacedNode } from './layout';
+	import { flowchartJob, type PlacedNode } from './layout';
 	import { LayoutMenu } from './layout-menu.svelte';
+	import { DagreLayout, layingOut } from './layouts.svelte';
 	import { t } from './i18n/index';
 	import { measurer } from '@arbitrary-ui/viewer/render/diagram/measure';
 	import TextLines from '@arbitrary-ui/viewer/render/diagram/TextLines.svelte';
@@ -36,14 +37,16 @@
 
 	const layout = new LayoutMenu(() => chart.direction);
 
-	const placed = $derived(
-		svg
-			&& placeFlowchart(chart, measurer(svg), {
+	const laidOut = new DagreLayout(
+		() =>
+			svg
+			&& flowchartJob(chart, measurer(svg), {
 				direction: layout.direction,
 				spacing: layout.spacing,
 				labels: layout.labels
 			})
 	);
+	const placed = $derived(laidOut.shown.placed);
 
 	/** Returns the outline of a node's shape, around its center. */
 	function outline(n: PlacedNode): string {
@@ -89,8 +92,7 @@
 			count: chart.nodes.length,
 			n: String(chart.nodes.length)
 		})}
-	width={placed?.width ?? 0}
-	height={placed?.height ?? 0}
+	{...layingOut(laidOut.shown)}
 	{file}
 	items={() => layout.items()}
 >

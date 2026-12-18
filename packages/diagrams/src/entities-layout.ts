@@ -4,7 +4,13 @@
 import type { Measured } from '@arbitrary-ui/viewer/render/diagram/measure';
 import type { Entity, EntityDiagram, Relationship } from './entities';
 import type { Flowchart } from './flowchart';
-import { placeFlowchart, type LayoutChoices } from './layout';
+import {
+	flowchartJob,
+	runJob,
+	thenJob,
+	type LayoutChoices,
+	type LayoutJob
+} from './layout';
 
 const PAD_X = 10;
 const PAD_Y = 6;
@@ -124,17 +130,26 @@ function table(e: Entity, measure: (text: string) => Measured) {
 	};
 }
 
-/**
- * Finds where everything in `d` goes, `measure` giving a text's lines and size in the page's font.
- * `choices` may be the menu's state: its fields are read one by one, as a spread misses getters.
- */
+/** Finds where everything in `d` goes, `measure` giving a text's lines and size in the page's font. */
 export function placeEntities(
 	d: EntityDiagram,
 	measure: (text: string) => Measured,
-	{ direction, spacing, labels }: Omit<LayoutChoices, 'size'> = {}
+	choices: Omit<LayoutChoices, 'size'> = {}
 ): Placed {
+	return runJob(entitiesJob(d, measure, choices));
+}
+
+/**
+ * Measures `d` and builds what dagre needs to place it, as placeEntities does, without running dagre yet.
+ * `choices` may be the menu's state: its fields are read one by one, as a spread misses getters.
+ */
+export function entitiesJob(
+	d: EntityDiagram,
+	measure: (text: string) => Measured,
+	{ direction, spacing, labels }: Omit<LayoutChoices, 'size'> = {}
+): LayoutJob<Placed> {
 	const tables = new Map(d.entities.map((e) => [e.id, table(e, measure)]));
-	const placed = placeFlowchart(asFlowchart(d), measure, {
+	const job = flowchartJob(asFlowchart(d), measure, {
 		direction,
 		spacing,
 		labels,
@@ -143,7 +158,7 @@ export function placeEntities(
 			return [t.width, t.height];
 		}
 	});
-	return {
+	return thenJob(job, (placed) => ({
 		entities: d.entities.map((e, i) => {
 			const { x, y, width, height } = placed.nodes[i];
 			return { ...e, ...tables.get(e.id)!, x, y, width, height };
@@ -154,5 +169,5 @@ export function placeEntities(
 		}),
 		width: placed.width,
 		height: placed.height
-	};
+	}));
 }

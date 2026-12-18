@@ -1,0 +1,427 @@
+stateDiagram-v2
+  [*] --> Draft
+  state Phase1 {
+    Draft --> Submitted : check
+    Submitted --> AwaitingPayment : route
+    AwaitingPayment --> Paid : check
+    Paid --> FraudCheck : audit
+    FraudCheck --> OnHold : refund
+    OnHold --> Allocated : label
+    Allocated --> Backordered : load
+    Backordered --> Released : refund
+    Released --> Picking : pick
+    Picking --> Picked : validate
+    Picked --> Packing : route
+  }
+  state Phase2 {
+    Packed --> Labelled : weigh
+    Labelled --> Manifested : weigh
+    Manifested --> Shipped : release
+    Shipped --> InTransit : confirm
+    InTransit --> Delivered : validate
+    Delivered --> Failed : label
+    Failed --> Returned : pack
+    Returned --> Refunded : validate
+    Refunded --> Cancelled : invoice
+    Cancelled --> Closed : validate
+    Closed --> Archived : validate
+  }
+  state Phase3 {
+    FraudCheck24 --> Backordered25 : refund
+    Backordered25 --> AwaitingPayment26 : invoice
+    AwaitingPayment26 --> Manifested27 : release
+    Manifested27 --> Released28 : refund
+    Released28 --> InTransit29 : allocate
+    InTransit29 --> OnHold30 : invoice
+    OnHold30 --> Submitted31 : label
+    Submitted31 --> Picking32 : load
+    Picking32 --> Failed33 : check
+    Failed33 --> Labelled34 : pack
+    Labelled34 --> Archived35 : pack
+  }
+  state Phase4 {
+    Refunded36 --> Returned37 : sort
+    Returned37 --> Returned38 : audit
+    Returned38 --> Draft39 : pack
+    Draft39 --> AwaitingPayment40 : count
+    AwaitingPayment40 --> Cancelled41 : restock
+    Cancelled41 --> Refunded42 : audit
+    Refunded42 --> FraudCheck43 : sort
+    FraudCheck43 --> Packing44 : scan
+    Packing44 --> Packed45 : allocate
+    Packed45 --> Packing46 : count
+    Packing46 --> Submitted47 : label
+  }
+  state Phase5 {
+    Archived48 --> Returned49 : validate
+    Returned49 --> Picking50 : scan
+    Picking50 --> Manifested51 : load
+    Manifested51 --> Paid52 : pick
+    Paid52 --> Submitted53 : book
+    Submitted53 --> Archived54 : scan
+    Archived54 --> Closed55 : audit
+    Closed55 --> Allocated56 : allocate
+    Allocated56 --> Delivered57 : book
+    Delivered57 --> Closed58 : book
+    Closed58 --> AwaitingPayment59 : allocate
+  }
+  state Phase6 {
+    Returned60 --> Paid61 : scan
+    Paid61 --> InTransit62 : label
+    InTransit62 --> Refunded63 : load
+    Refunded63 --> Backordered64 : audit
+    Backordered64 --> Backordered65 : reserve
+    Backordered65 --> Labelled66 : reserve
+    Labelled66 --> Packed67 : weigh
+    Packed67 --> Refunded68 : refund
+    Refunded68 --> Manifested69 : count
+    Manifested69 --> Allocated70 : validate
+    Allocated70 --> Failed71 : validate
+  }
+  state Phase7 {
+    Returned72 --> Manifested73 : sort
+    Manifested73 --> OnHold74 : book
+    OnHold74 --> Picked75 : count
+    Picked75 --> Cancelled76 : restock
+    Cancelled76 --> Paid77 : pack
+    Paid77 --> Manifested78 : weigh
+    Manifested78 --> Refunded79 : invoice
+    Refunded79 --> Backordered80 : pack
+    Backordered80 --> Submitted81 : weigh
+    Submitted81 --> Labelled82 : release
+    Labelled82 --> FraudCheck83 : invoice
+  }
+  state Phase8 {
+    Closed84 --> AwaitingPayment85 : audit
+    AwaitingPayment85 --> Picking86 : weigh
+    Picking86 --> OnHold87 : load
+    OnHold87 --> Failed88 : allocate
+    Failed88 --> Released89 : confirm
+    Released89 --> AwaitingPayment90 : validate
+    AwaitingPayment90 --> Cancelled91 : invoice
+    Cancelled91 --> Allocated92 : book
+    Allocated92 --> Paid93 : pack
+    Paid93 --> Allocated94 : label
+    Allocated94 --> Picked95 : refund
+  }
+  state Phase9 {
+    Picked96 --> Picking97 : book
+    Picking97 --> Backordered98 : validate
+    Backordered98 --> Archived99 : weigh
+    Archived99 --> Released100 : book
+    Released100 --> Picked101 : route
+    Picked101 --> Shipped102 : pack
+    Shipped102 --> Manifested103 : pack
+    Manifested103 --> Labelled104 : route
+    Labelled104 --> AwaitingPayment105 : audit
+    AwaitingPayment105 --> InTransit106 : refund
+    InTransit106 --> Picked107 : pick
+  }
+  state Phase10 {
+    Manifested108 --> Released109 : allocate
+    Released109 --> Closed110 : reserve
+    Closed110 --> Paid111 : count
+    Paid111 --> Shipped112 : weigh
+    Shipped112 --> OnHold113 : count
+    OnHold113 --> Picking114 : weigh
+    Picking114 --> Packing115 : validate
+    Packing115 --> Submitted116 : sort
+    Submitted116 --> Packed117 : sort
+    Packed117 --> Labelled118 : invoice
+    Labelled118 --> OnHold119 : check
+  }
+  state Phase11 {
+    Closed120 --> Delivered121 : pick
+    Delivered121 --> Refunded122 : weigh
+    Refunded122 --> InTransit123 : scan
+    InTransit123 --> Submitted124 : confirm
+    Submitted124 --> FraudCheck125 : book
+    FraudCheck125 --> Packing126 : sort
+    Packing126 --> AwaitingPayment127 : refund
+    AwaitingPayment127 --> Archived128 : reserve
+    Archived128 --> Labelled129 : weigh
+    Labelled129 --> FraudCheck130 : release
+    FraudCheck130 --> Picking131 : book
+  }
+  state Phase12 {
+    Picked132 --> InTransit133 : audit
+    InTransit133 --> Refunded134 : restock
+    Refunded134 --> Shipped135 : invoice
+    Shipped135 --> Returned136 : allocate
+    Returned136 --> Refunded137 : label
+    Refunded137 --> Packing138 : scan
+    Packing138 --> InTransit139 : release
+    InTransit139 --> Refunded140 : audit
+    Refunded140 --> Shipped141 : audit
+    Shipped141 --> Picked142 : validate
+    Picked142 --> Submitted143 : weigh
+  }
+  state Phase13 {
+    Cancelled144 --> OnHold145 : invoice
+    OnHold145 --> Picked146 : pick
+    Picked146 --> Released147 : scan
+    Released147 --> Released148 : validate
+    Released148 --> Allocated149 : pick
+    Allocated149 --> Packing150 : route
+    Packing150 --> Returned151 : scan
+    Returned151 --> OnHold152 : confirm
+    OnHold152 --> InTransit153 : reserve
+    InTransit153 --> Shipped154 : pack
+    Shipped154 --> FraudCheck155 : invoice
+  }
+  state Phase14 {
+    Paid156 --> Paid157 : confirm
+    Paid157 --> Released158 : sort
+    Released158 --> Picked159 : count
+    Picked159 --> Draft160 : audit
+    Draft160 --> Picking161 : count
+    Picking161 --> Allocated162 : pack
+    Allocated162 --> Backordered163 : restock
+    Backordered163 --> Packed164 : invoice
+    Packed164 --> Picked165 : route
+    Picked165 --> Submitted166 : confirm
+    Submitted166 --> Delivered167 : pack
+  }
+  state Phase15 {
+    Released168 --> Failed169 : label
+    Failed169 --> Closed170 : restock
+    Closed170 --> Delivered171 : scan
+    Delivered171 --> Failed172 : validate
+    Failed172 --> OnHold173 : invoice
+    OnHold173 --> Paid174 : audit
+    Paid174 --> Failed175 : release
+    Failed175 --> Draft176 : book
+    Draft176 --> Packed177 : invoice
+    Packed177 --> Refunded178 : invoice
+    Refunded178 --> Closed179 : pack
+  }
+  state Phase16 {
+    InTransit180 --> Released181 : restock
+    Released181 --> Released182 : check
+    Released182 --> Cancelled183 : invoice
+    Cancelled183 --> Shipped184 : pack
+    Shipped184 --> OnHold185 : restock
+    OnHold185 --> Picking186 : restock
+    Picking186 --> Picking187 : book
+    Picking187 --> OnHold188 : refund
+    OnHold188 --> Refunded189 : route
+    Refunded189 --> Shipped190 : restock
+    Shipped190 --> Submitted191 : weigh
+  }
+  state Phase17 {
+    Delivered192 --> Closed193 : weigh
+    Closed193 --> Labelled194 : refund
+    Labelled194 --> Shipped195 : count
+    Shipped195 --> Draft196 : audit
+    Draft196 --> Picked197 : count
+    Picked197 --> Picked198 : pick
+    Picked198 --> Packed199 : weigh
+    Packed199 --> Submitted200 : route
+    Submitted200 --> Released201 : check
+    Released201 --> Delivered202 : weigh
+    Delivered202 --> AwaitingPayment203 : allocate
+  }
+  state Phase18 {
+    Refunded204 --> Shipped205 : confirm
+    Shipped205 --> AwaitingPayment206 : count
+    AwaitingPayment206 --> Labelled207 : weigh
+    Labelled207 --> Labelled208 : restock
+    Labelled208 --> Labelled209 : validate
+    Labelled209 --> Backordered210 : allocate
+    Backordered210 --> Backordered211 : release
+    Backordered211 --> Submitted212 : release
+    Submitted212 --> Refunded213 : scan
+    Refunded213 --> AwaitingPayment214 : validate
+    AwaitingPayment214 --> Labelled215 : reserve
+  }
+  state Phase19 {
+    Failed216 --> InTransit217 : check
+    InTransit217 --> Shipped218 : validate
+    Shipped218 --> FraudCheck219 : release
+    FraudCheck219 --> Picked220 : allocate
+    Picked220 --> FraudCheck221 : reserve
+    FraudCheck221 --> Submitted222 : restock
+    Submitted222 --> InTransit223 : release
+    InTransit223 --> FraudCheck224 : confirm
+    FraudCheck224 --> Manifested225 : load
+    Manifested225 --> FraudCheck226 : check
+    FraudCheck226 --> Labelled227 : release
+  }
+  state Phase20 {
+    Released228 --> Labelled229 : refund
+    Labelled229 --> Released230 : weigh
+    Released230 --> OnHold231 : audit
+    OnHold231 --> Picked232 : route
+    Picked232 --> Packing233 : sort
+    Packing233 --> Packed234 : load
+    Packed234 --> AwaitingPayment235 : reserve
+    AwaitingPayment235 --> Draft236 : refund
+    Draft236 --> Submitted237 : reserve
+    Submitted237 --> Packing238 : reserve
+    Packing238 --> Labelled239 : restock
+  }
+  state Phase21 {
+    Cancelled240 --> Archived241 : confirm
+    Archived241 --> FraudCheck242 : reserve
+    FraudCheck242 --> Packing243 : confirm
+    Packing243 --> Manifested244 : confirm
+    Manifested244 --> FraudCheck245 : pack
+    FraudCheck245 --> Closed246 : load
+    Closed246 --> Picking247 : pack
+    Picking247 --> Manifested248 : confirm
+    Manifested248 --> Allocated249 : pick
+    Allocated249 --> Manifested250 : book
+    Manifested250 --> InTransit251 : weigh
+  }
+  state Phase22 {
+    Cancelled252 --> Closed253 : count
+    Closed253 --> Delivered254 : allocate
+    Delivered254 --> Submitted255 : weigh
+    Submitted255 --> Draft256 : invoice
+    Draft256 --> Returned257 : route
+    Returned257 --> Submitted258 : check
+    Submitted258 --> Released259 : pack
+    Released259 --> FraudCheck260 : scan
+    FraudCheck260 --> Released261 : book
+    Released261 --> Delivered262 : invoice
+    Delivered262 --> Manifested263 : weigh
+  }
+  state Phase23 {
+    Backordered264 --> AwaitingPayment265 : count
+    AwaitingPayment265 --> Draft266 : invoice
+    Draft266 --> Shipped267 : sort
+    Shipped267 --> InTransit268 : confirm
+    InTransit268 --> Packed269 : reserve
+    Packed269 --> Packed270 : book
+    Packed270 --> Closed271 : confirm
+    Closed271 --> Draft272 : reserve
+    Draft272 --> Backordered273 : confirm
+    Backordered273 --> Released274 : restock
+    Released274 --> Shipped275 : count
+  }
+  state Phase24 {
+    Cancelled276 --> Refunded277 : reserve
+    Refunded277 --> OnHold278 : pack
+    OnHold278 --> Manifested279 : pack
+    Manifested279 --> Shipped280 : scan
+    Shipped280 --> Draft281 : route
+    Draft281 --> Cancelled282 : validate
+    Cancelled282 --> Refunded283 : pack
+    Refunded283 --> Packed284 : route
+    Packed284 --> Failed285 : confirm
+    Failed285 --> Paid286 : weigh
+    Paid286 --> Failed287 : confirm
+  }
+  state Phase25 {
+    Returned288 --> Failed289 : label
+    Failed289 --> Submitted290 : scan
+    Submitted290 --> Delivered291 : book
+    Delivered291 --> Manifested292 : restock
+    Manifested292 --> Refunded293 : check
+    Refunded293 --> Refunded294 : pick
+    Refunded294 --> Allocated295 : load
+    Allocated295 --> Delivered296 : pick
+    Delivered296 --> Returned297 : validate
+    Returned297 --> AwaitingPayment298 : invoice
+    AwaitingPayment298 --> Packing299 : label
+  }
+  Packing --> Packed : next phase
+  Archived --> FraudCheck24 : next phase
+  Archived35 --> Refunded36 : next phase
+  Submitted47 --> Archived48 : next phase
+  AwaitingPayment59 --> Returned60 : next phase
+  Failed71 --> Returned72 : next phase
+  FraudCheck83 --> Closed84 : next phase
+  Picked95 --> Picked96 : next phase
+  Picked107 --> Manifested108 : next phase
+  OnHold119 --> Closed120 : next phase
+  Picking131 --> Picked132 : next phase
+  Submitted143 --> Cancelled144 : next phase
+  FraudCheck155 --> Paid156 : next phase
+  Delivered167 --> Released168 : next phase
+  Closed179 --> InTransit180 : next phase
+  Submitted191 --> Delivered192 : next phase
+  AwaitingPayment203 --> Refunded204 : next phase
+  Labelled215 --> Failed216 : next phase
+  Labelled227 --> Released228 : next phase
+  Labelled239 --> Cancelled240 : next phase
+  InTransit251 --> Cancelled252 : next phase
+  Manifested263 --> Backordered264 : next phase
+  Shipped275 --> Cancelled276 : next phase
+  Failed287 --> Returned288 : next phase
+  Refunded213 --> Picking : load
+  OnHold119 --> FraudCheck224 : release
+  AwaitingPayment26 --> Failed169 : restock
+  Shipped267 --> Submitted191 : weigh
+  Packing44 --> Refunded42 : check
+  Manifested103 --> Closed246 : route
+  Paid52 --> Manifested244 : audit
+  Delivered192 --> Failed285 : confirm
+  Allocated --> Released261 : audit
+  AwaitingPayment235 --> Picked96 : allocate
+  Refunded --> FraudCheck260 : release
+  Paid77 --> FraudCheck24 : count
+  Backordered163 --> Returned37 : validate
+  OnHold231 --> Packed269 : book
+  Cancelled240 --> Archived35 : invoice
+  Failed216 --> AwaitingPayment235 : audit
+  Picked146 --> Refunded293 : reserve
+  InTransit106 --> Packing44 : confirm
+  Packed269 --> Refunded178 : invoice
+  AwaitingPayment298 --> Backordered210 : release
+  AwaitingPayment298 --> Shipped205 : scan
+  Delivered202 --> InTransit268 : pack
+  Packing115 --> Cancelled144 : sort
+  Picked --> Delivered57 : route
+  Released182 --> Draft281 : reserve
+  Refunded42 --> Delivered254 : route
+  Submitted47 --> Picked220 : confirm
+  Released28 --> Labelled209 : refund
+  Packing150 --> Submitted31 : audit
+  OnHold188 --> Delivered : scan
+  Picked220 --> Packing138 : pick
+  OnHold119 --> Submitted31 : release
+  Manifested244 --> Packed117 : sort
+  Backordered211 --> Shipped135 : pick
+  Allocated56 --> Packed270 : allocate
+  Refunded293 --> Shipped102 : check
+  Packed199 --> Packing46 : refund
+  Packing238 --> Closed246 : check
+  Refunded --> Backordered65 : scan
+  Picked165 --> Packing : invoice
+  Manifested51 --> Paid157 : book
+  Closed58 --> Manifested225 : route
+  AwaitingPayment90 --> AwaitingPayment105 : book
+  Shipped190 --> Backordered65 : pack
+  Released182 --> Picked220 : route
+  Labelled215 --> Shipped : allocate
+  FraudCheck219 --> InTransit106 : route
+  InTransit251 --> Released : book
+  Released230 --> InTransit139 : weigh
+  Delivered --> Shipped : confirm
+  Picking114 --> Manifested : sort
+  Backordered273 --> Cancelled282 : validate
+  Delivered57 --> FraudCheck260 : pick
+  Manifested225 --> Returned151 : route
+  FraudCheck --> Released : label
+  Closed120 --> Paid61 : invoice
+  AwaitingPayment59 --> Submitted212 : restock
+  Labelled215 --> Refunded189 : route
+  Paid111 --> Packing150 : load
+  Allocated94 --> Backordered210 : refund
+  Delivered --> OnHold113 : route
+  AwaitingPayment85 --> OnHold145 : restock
+  Submitted47 --> Failed175 : release
+  Submitted237 --> Packing44 : validate
+  Packed45 --> Failed88 : check
+  InTransit180 --> InTransit133 : restock
+  FraudCheck242 --> Draft160 : refund
+  Refunded189 --> Submitted47 : confirm
+  Delivered254 --> Backordered163 : pack
+  Packed67 --> Released147 : scan
+  Backordered273 --> Released100 : book
+  Packing238 --> Returned297 : check
+  Paid286 --> Closed271 : restock
+  Labelled209 --> Released259 : scan
+  Allocated70 --> Manifested103 : restock
+  Packing299 --> [*]

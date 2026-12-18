@@ -4,7 +4,8 @@
 	import Diagram from './Diagram.svelte';
 	import EdgeLabel from './EdgeLabel.svelte';
 	import type { ClassDiagram, RelationEnd } from './classes';
-	import { placeClasses, type Row } from './classes-layout';
+	import { classesJob, type Row } from './classes-layout';
+	import { DagreLayout, layingOut } from './layouts.svelte';
 	import { LayoutMenu } from './layout-menu.svelte';
 	import { t } from './i18n/index';
 	import { measurer } from '@arbitrary-ui/viewer/render/diagram/measure';
@@ -30,7 +31,10 @@
 
 	const layout = new LayoutMenu(() => diagram.direction);
 
-	const placed = $derived(svg && placeClasses(diagram, measurer(svg), layout));
+	const laidOut = new DagreLayout(
+		() => svg && classesJob(diagram, measurer(svg), layout)
+	);
+	const placed = $derived(laidOut.shown.placed);
 
 	const marker = (end: RelationEnd, side: 'start' | 'end') =>
 		end === 'none' ? undefined : `url(#${uid}-${end}-${side})`;
@@ -59,8 +63,7 @@
 		count: diagram.classes.length,
 		n: String(diagram.classes.length)
 	})}
-	width={placed?.width ?? 0}
-	height={placed?.height ?? 0}
+	{...layingOut(laidOut.shown)}
 	file="classes.svg"
 	items={() => layout.items()}
 >

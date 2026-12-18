@@ -2,7 +2,8 @@
 	import type { Described } from './source-lines';
 	import Diagram from './Diagram.svelte';
 	import type { Cardinality, EntityDiagram } from './entities';
-	import { placeEntities } from './entities-layout';
+	import { entitiesJob } from './entities-layout';
+	import { DagreLayout, layingOut } from './layouts.svelte';
 	import EdgeLabel from './EdgeLabel.svelte';
 	import { LayoutMenu } from './layout-menu.svelte';
 	import { t } from './i18n/index';
@@ -27,7 +28,10 @@
 
 	let svg = $state<SVGSVGElement>();
 	const layout = new LayoutMenu(() => diagram.direction);
-	const placed = $derived(svg && placeEntities(diagram, measurer(svg), layout));
+	const laidOut = new DagreLayout(
+		() => svg && entitiesJob(diagram, measurer(svg), layout)
+	);
+	const placed = $derived(laidOut.shown.placed);
 	const uid = $props.id();
 
 	/** Lists each end a relationship can have: the most that take part drawn next to the box, the least further out. */
@@ -49,8 +53,7 @@
 		count: diagram.entities.length,
 		n: String(diagram.entities.length)
 	})}
-	width={placed?.width ?? 0}
-	height={placed?.height ?? 0}
+	{...layingOut(laidOut.shown)}
 	file="entities.svg"
 	items={() => layout.items()}
 >

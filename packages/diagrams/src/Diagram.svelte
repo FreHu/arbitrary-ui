@@ -8,7 +8,8 @@
 	/**
 	 * Frames a Mermaid diagram in the viewer's diagram frame, its menu adding a line that shows the
 	 * diagram's code. The title and description the code gives (`accTitle`, `accDescr`) are what
-	 * screen readers hear.
+	 * screen readers hear. While a layout is under way, the drawing before it is dimmed, or on a first
+	 * draw the frame, at about the size the drawing will have, shows what the diagram is.
 	 */
 	let {
 		svg = $bindable(),
@@ -19,6 +20,7 @@
 		height,
 		file,
 		items = () => [],
+		layingOut,
 		children
 	}: {
 		svg?: SVGSVGElement;
@@ -34,21 +36,60 @@
 		file: string;
 		/** Lists the diagram's own menu lines. */
 		items?: () => MenuItem[];
+		/** Says a layout is under way: the `first`, nothing drawn yet, or one `again` over the drawing shown. */
+		layingOut?: 'first' | 'again';
 		children: Snippet;
 	} = $props();
 
 	const showCode = codeToggle(() => svg);
 </script>
 
-<DiagramFrame
-	bind:svg
-	{uid}
-	label={described?.title || label}
-	description={described?.description}
-	{width}
-	{height}
-	{file}
-	items={() => [...items(), showCode()]}
+<div
+	class="laying-out {layingOut ?? ''}"
+	aria-busy={layingOut ? 'true' : undefined}
 >
-	{@render children()}
-</DiagramFrame>
+	<DiagramFrame
+		bind:svg
+		{uid}
+		label={described?.title || label}
+		description={described?.description}
+		{width}
+		{height}
+		{file}
+		items={() => [...items(), showCode()]}
+	>
+		{@render children()}
+	</DiagramFrame>
+	{#if layingOut === 'first'}
+		<p class="caption">{described?.title || label}</p>
+	{/if}
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.laying-out {
+			position: relative;
+		}
+		.first :global(svg) {
+			background: var(--color-subtle);
+			border-radius: var(--radius-md);
+		}
+		/* Dimmed only once the layout takes longer than a glance: a quick one doesn't flicker. */
+		.again :global(svg) {
+			opacity: 0.55;
+			transition: opacity 0.2s 0.15s;
+		}
+		.caption {
+			position: absolute;
+			inset: 0;
+			display: grid;
+			place-items: start center;
+			padding-block: 2rem;
+			margin: 0;
+			color: var(--color-muted);
+			font-size: var(--text-sm);
+			pointer-events: none;
+		}
+	}
+</style>
