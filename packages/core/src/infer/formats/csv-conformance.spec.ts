@@ -367,13 +367,17 @@ describe('what RFC 4180 leaves open (JavaCsvComparison)', () => {
 		expect(cells('"A,B" ')).toEqual([['A,B']]);
 	});
 
-	it.fails.each(
+	// RFC 4180bis and FastCSV read a `#` line as a comment anywhere. On purpose, a `#` line past the
+	// header is a row: in real files it starts a new table (GA4 exports, USGS water data) or is data
+	// (`#FF0000`, `#1`), never a lone remark. Before the header, `#` lines are skipped, unless
+	// one is as wide as the line after them: then it is the header, as `#` alone names a column.
+	it.each(
 		eachEnding([
-			['A⏎#B,C⏎D', [['A'], ['D']]],
-			['#A⏎#B⏎C', [['C']]],
-			['#A⏎ #B⏎C', [[' #B'], ['C']]]
+			['A⏎#B,C⏎D', [['A'], ['#B', 'C'], ['D']]],
+			['#A⏎#B⏎C', [['#A'], ['#B'], ['C']]],
+			['#A⏎ #B⏎C', [['#A'], [' #B'], ['C']]]
 		])
-	)('a line starting with # is a comment (4180bis): %s', (_, text, rows) => {
+	)('a line starting with # past the header is a row: %s', (_, text, rows) => {
 		expect(cells(text)).toEqual(rows);
 	});
 });
