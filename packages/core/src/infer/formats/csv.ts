@@ -192,7 +192,7 @@ function splitPlaces(
  * characters of the text come before `input`; `sep` is the delimiter the `sep=` line names, none, no
  * field.
  */
-interface TableText {
+export interface TableText {
 	input: string;
 	skipped: number;
 	sep?: string;
@@ -217,7 +217,7 @@ function tableInput(
 	return { input: tail ? written.slice(0, tail.at) : written, guessed, tail };
 }
 
-function tableText(text: string, comments = true): TableText {
+export function tableText(text: string, comments = true): TableText {
 	const whole = withoutBom(text);
 	const sep = SEP_LINE.exec(whole);
 	const afterSep = sep ? sep[0].length : 0;
@@ -461,7 +461,7 @@ interface QuoteMark {
  * `visit.row` returning true stops the reading; `first` sizes the first window, for a caller that
  * wants only the first rows. Returns the delimiter.
  */
-function walkRows(
+export function walkRows(
 	input: string,
 	options: {
 		delimiter?: string;
@@ -1623,7 +1623,7 @@ export interface LaidRow {
 }
 
 /** Builds a LaidRow from the places the parser found for its fields (`ranges`, moved `by` characters into the text). */
-function laidRow(
+export function laidRow(
 	start: number,
 	end: number,
 	ranges: number[] | undefined,
@@ -1634,6 +1634,26 @@ function laidRow(
 	for (let i = 0; i < r.length; i += 2)
 		fields.push({ start: r[i] + by, end: r[i + 1] + by });
 	return { start, end, fields };
+}
+
+/**
+ * Moves a row's bounds, as walkRows reports them, onto its text: `trimmed` ends it before its line
+ * break (the walk stops past it), `started` starts it past the blank lines before it, which are no
+ * row's.
+ */
+export function rowBounds(text: string) {
+	const BLANK_LINES = /(?:[ \t]*(?:\r\n|\r|\n))*/y;
+	return {
+		trimmed: (end: number) =>
+			end
+			- (/(?:\r\n|\r|\n)$/.exec(text.slice(Math.max(0, end - 2), end))?.[0]
+				.length ?? 0),
+		started: (start: number) => {
+			BLANK_LINES.lastIndex = start;
+			BLANK_LINES.exec(text);
+			return BLANK_LINES.lastIndex;
+		}
+	};
 }
 
 /** Finds where each data row sits in the text, header left out; a quoted line break stays in its row. */
@@ -1709,18 +1729,7 @@ export function delimitedLayout(
 			}
 		}
 	);
-	// The cursor stops past the line break that ends a row: its row goes up to the break.
-	const trimmed = (end: number) =>
-		end
-		- (/(?:\r\n|\r|\n)$/.exec(text.slice(Math.max(0, end - 2), end))?.[0].length
-			?? 0);
-	// A row starts past the blank lines before it: they are no row's.
-	const BLANK_LINES = /(?:[ \t]*(?:\r\n|\r|\n))*/y;
-	const started = (start: number) => {
-		BLANK_LINES.lastIndex = start;
-		BLANK_LINES.exec(text);
-		return BLANK_LINES.lastIndex;
-	};
+	const { trimmed, started } = rowBounds(text);
 	return {
 		rows: ends.map(({ start, end, ranges }) =>
 			laidRow(started(start), trimmed(end), ranges, from)

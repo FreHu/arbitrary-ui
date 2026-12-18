@@ -5,6 +5,7 @@
 import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import type { Path } from './aui';
 import { delimitedLayout, fieldIndex } from './formats/csv';
+import { sectionRow, sectionsOf } from './formats/csv-sections';
 import { delimitedField } from './formats/csv-field';
 import { queried } from './as-shown';
 import { isPlainObject, valueAt } from './guards';
@@ -134,6 +135,30 @@ export const spliced = (text: string, r: TextRange, by: string): TextEdit => ({
 });
 
 /**
+ * Finds the CSV row `path` names, with its columns' names and the path past it: a row of a
+ * statement's table (sectionsOf), of the table under details, or of the file.
+ */
+function addedRow(text: string, path: Path, header?: boolean) {
+	const sections = sectionsOf(text);
+	if (sections) {
+		const found = sectionRow(sections, path);
+		return found && { ...found, delimiter: sections.delimiter };
+	}
+	const first = delimitedLayout(text, { rows: 1 }, header);
+	// Details written before the table: its rows sit under a field of their own.
+	const at =
+		first.table !== undefined && path[0] === first.table ? path.slice(1) : path;
+	if (typeof at[0] !== 'number') return undefined;
+	const { rows, names, delimiter } = delimitedLayout(
+		text,
+		{ rows: at[0] + 1 },
+		header
+	);
+	const row = rows[at[0]];
+	return row && { row, names, delimiter, rest: at.slice(1) };
+}
+
+/**
  * Writes a field a CSV's row leaves out, at the row's end: a row with fewer fields than its header
  * reads the rest as missing. Refused for a column the header doesn't name, or a row the text lacks.
  */
@@ -143,19 +168,11 @@ function csvAdded(
 	to: string,
 	header?: boolean
 ): TextEdit {
-	const first = delimitedLayout(text, { rows: 1 }, header);
-	// Details written before the table: its rows sit under a field of their own.
-	const at =
-		first.table !== undefined && path[0] === first.table ? path.slice(1) : path;
-	if (at.length !== 2 || typeof at[0] !== 'number') return { refused: 'place' };
-	const { rows, names, delimiter } = delimitedLayout(
-		text,
-		{ rows: at[0] + 1 },
-		header
-	);
-	const row = rows[at[0]];
-	const column = fieldIndex(names, String(at[1]));
-	if (!row || column < 0) return { refused: 'place' };
+	const { row, names, delimiter, rest } = addedRow(text, path, header) ?? {};
+	if (!row || !names || !delimiter || rest?.length !== 1)
+		return { refused: 'place' };
+	const column = fieldIndex(names, String(rest[0]));
+	if (column < 0) return { refused: 'place' };
 	const written = row.fields.length;
 	if (column < written) return { refused: 'place' };
 	return spliced(

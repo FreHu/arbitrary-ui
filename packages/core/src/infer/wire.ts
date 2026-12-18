@@ -10,6 +10,7 @@ import {
 	type CsvProblems,
 	type ReadOptions
 } from './formats/csv';
+import { readSections } from './formats/csv-sections';
 import { isPlainObject } from './guards';
 import {
 	clefEvents,
@@ -388,9 +389,15 @@ function json(text: string): Parsed {
  * place. Details written before the table (a bank statement's account and balances), or notes after
  * it (a broker's disclaimers), make it a record: the details by name, the rows under one field and
  * the notes under another. A header with no rows names its columns, so the empty table shows its
- * headings.
+ * headings. A statement keyed by section reads as its tables, each under its title (readSections).
  */
 function readDelimited(text: string, options: ReadOptions): Parsed {
+	const sections = readSections(text, options);
+	if (sections)
+		return withOptions(
+			{ value: sections.value, csv: sections.delimiter },
+			sections.options
+		);
 	const read = parseDelimited(text, options);
 	const { details, table, notes, notesKey } = read;
 	const rows = table ? [table] : [];

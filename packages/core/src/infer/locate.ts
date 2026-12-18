@@ -6,6 +6,7 @@ import {
 	fieldName,
 	type LaidRow
 } from './formats/csv';
+import { sectionPathAt, sectionRow, sectionsOf } from './formats/csv-sections';
 import { parseLog } from './formats/logs';
 import { fenceCode, markdownLayout } from './markdown';
 import { memoLong } from './memo';
@@ -263,7 +264,8 @@ function delimitedRows(text: string, rows: number, header?: boolean) {
 
 /**
  * Finds a CSV's row, or the field of it the path names; a column the header doesn't have (computed),
- * the row. With details before the table, a detail's line, or a row under the table's field.
+ * the row. With details before the table, a detail's line, or a row under the table's field; in a
+ * statement keyed by section, a row of one of its tables (sectionsOf).
  */
 const locateDelimited = (text: string, path: Path, header?: boolean) =>
 	delimitedPlace(text, path, header)?.range;
@@ -277,6 +279,11 @@ function delimitedPlace(
 	path: Path,
 	header?: boolean
 ): { range: TextRange; exact: boolean } | undefined {
+	const sections = sectionsOf(text);
+	if (sections) {
+		const found = sectionRow(sections, path);
+		return found && fieldPlace(found.row, found.names, found.rest);
+	}
 	const { details, table, notes, notesKey } = delimitedRows(text, 1, header);
 	if (table !== undefined) {
 		// A note after the table: its line; the notes whole, from the first to the last.
@@ -302,21 +309,39 @@ function delimitedPlace(
 	const index = Number(path[0]);
 	const { rows, names } = delimitedRows(text, index + 1, header);
 	const row = rows[index];
-	if (!row) return undefined;
-	const column = path.length > 1 ? fieldIndex(names, String(path[1])) : -1;
+	return row && fieldPlace(row, names, path.slice(1));
+}
+
+/**
+ * Finds the field of `row` that `rest` names (the path past the row), or the row: a column the header
+ * doesn't have, or none asked for.
+ */
+function fieldPlace(
+	row: LaidRow,
+	names: string[],
+	rest: Path
+): { range: TextRange; exact: boolean } {
+	const column = rest.length ? fieldIndex(names, String(rest[0])) : -1;
 	const field = column < 0 ? undefined : row.fields[column];
-	if (field) return { range: field, exact: path.length === 2 };
+	if (field) return { range: field, exact: rest.length === 1 };
 	return {
 		range: { start: row.start, end: row.end },
-		exact: path.length === 1
+		exact: rest.length === 0
 	};
 }
 
 /**
  * Finds the CSV row at `offset`; with details before the table, the detail whose line it's on, or the
- * row under the table's field.
+ * row under the table's field; in a statement keyed by section, the row of one of its tables.
  */
 function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
+	const sections = sectionsOf(text);
+	if (sections) {
+		const path = sectionPathAt(sections, offset);
+		const found = path.length ? sectionRow(sections, path) : undefined;
+		const name = found && fieldNameAt(found.names, found.row, offset);
+		return name === undefined ? path : [...path, name];
+	}
 	const layout = delimitedLayout(text, { offset }, header);
 	const { rows, details, table, notes, notesKey } = layout;
 	const detail = details?.find((d) => offset >= d.start && offset <= d.end);
