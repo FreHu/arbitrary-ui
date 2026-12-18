@@ -7,7 +7,7 @@
  * the case is fixed, so the fix turns it into `it`.
  */
 import { describe, expect, it } from 'vitest';
-import { looksDelimited, parseDelimited, rowRanges } from './csv';
+import { delimiterOf, looksDelimited, parseDelimited, rowRanges } from './csv';
 import { parseResponse } from '../wire';
 import { expectWithin } from '../../timing-testing';
 
@@ -522,5 +522,19 @@ describe('adversarial CSV stays within a time budget', () => {
 		// These take a few milliseconds on a fast laptop: far under the budget even on a slow
 		// machine, and work that grows with the square of the size takes seconds.
 		expectWithin(performance.now() - t0, 1500);
+	});
+	it('guesses the delimiter of 8 MB of quoted text with an unquoted last field from its start', () => {
+		// The shape of R's and pandas' exports that quote text only. A delimiter tried that isn't the
+		// file's never sees a quoted field end, so a guess reading past the start reads all of it, once
+		// per delimiter tried.
+		const line = (i: number) =>
+			`"ALL","All regions","AUS","Australia","HIN","High income","${i}",0.5,,\n`;
+		const text = `REGION,Region,LOCATION,Country,INC,Income,ID,Value,Flag,Flags\n${Array.from(
+			{ length: 110_000 },
+			(_, i) => line(i)
+		).join('')}`;
+		const t0 = performance.now();
+		expect(delimiterOf(text)).toBe(',');
+		expectWithin(performance.now() - t0, 100);
 	});
 });
