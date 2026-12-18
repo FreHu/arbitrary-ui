@@ -13,6 +13,9 @@ describe("Mermaid's text", () => {
 		expect(decodeCodes('#35;1 #quot;a#quot; #amp; #semi; #infin;')).toBe(
 			'#1 "a" & ; #infin;'
 		);
+		expect(decodeCodes('A &amp; B &lt;T&gt; &#59; &#x3B; &infin; & x')).toBe(
+			'A & B <T> ; ; &infin; & x'
+		);
 	});
 
 	it('breaks lines at <br>, <br/> and <BR />', () => {

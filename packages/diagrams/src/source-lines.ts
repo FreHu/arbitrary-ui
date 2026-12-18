@@ -93,11 +93,17 @@ const NAMED_CODES: Record<string, string> = {
 	semi: ';'
 };
 
-/** Resolves Mermaid's character codes: `#59;` by number, `#quot;` by name. */
+/**
+ * Resolves character codes: Mermaid's (`#59;` by number, `#quot;` by name) and HTML's (`&#59;`,
+ * `&#x3B;`, `&amp;`), which Mermaid shows resolved too, as it draws labels as HTML.
+ */
 export const decodeCodes = (s: string) =>
 	s
-		.replace(/#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-		.replace(/#(\w+);/g, (m, n: string) => NAMED_CODES[n] ?? m);
+		.replace(/&#x([\da-f]+);/gi, (_, n: string) =>
+			String.fromCodePoint(parseInt(n, 16))
+		)
+		.replace(/[&]?#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+		.replace(/[&#](\w+);/g, (m, n: string) => NAMED_CODES[n] ?? m);
 
 /** Names what Mermaid reads differently between diagram types in a label. */
 export interface MermaidTextOptions {
