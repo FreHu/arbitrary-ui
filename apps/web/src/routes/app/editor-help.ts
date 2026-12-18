@@ -18,6 +18,7 @@ import {
 	valueSuggestions
 } from '@arbitrary-ui/core/infer/key-suggestions';
 import {
+	lineStarts,
 	locate,
 	pathAt,
 	type TextFormat
@@ -171,14 +172,6 @@ export function problemMarks(
 	for (const m of found.schema?.missing.values() ?? [])
 		at(m.parent, 'error', missingFieldsText(m.keys));
 	return marks.slice(0, MAX_MARKS);
-}
-
-/** Lists where each line of a text starts. */
-function lineStarts(text: string): number[] {
-	const starts = [0];
-	for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1))
-		starts.push(i + 1);
-	return starts;
 }
 
 /** Lists the formats whose paths at a cursor reach a single value. */

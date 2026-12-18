@@ -492,6 +492,14 @@ export function sourceOf(
 	};
 }
 
+/** Lists where each line of `text` starts: `[0]` and the offset after each `\n`. */
+export function lineStarts(text: string): number[] {
+	const starts = [0];
+	for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1))
+		starts.push(i + 1);
+	return starts;
+}
+
 /** Counts which line of `text` the character at `offset` is on, from 1. */
 function lineAt(text: string, offset: number): number {
 	let line = 1;

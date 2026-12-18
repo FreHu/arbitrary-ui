@@ -6,7 +6,7 @@ import {
 	selectQuery,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
-import { locate } from '@arbitrary-ui/core/infer/locate';
+import { lineStarts, locate } from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	markdownSection,
@@ -127,13 +127,6 @@ function lines(
 		}
 		return lo + 1;
 	};
-}
-
-function lineStarts(text: string): number[] {
-	const out = [0];
-	for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1))
-		out.push(i + 1);
-	return out;
 }
 
 /** Selects what `query` selects in the file, each match masked by its path, in the RFC's order. */
