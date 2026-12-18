@@ -2567,7 +2567,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-papaparse 5.7.1 (MIT)
+papaparse 5.7.2 (MIT)
 
 The MIT License (MIT)
 

@@ -1233,10 +1233,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/papaparse@5.7.1",
+      "bom-ref": "pkg:npm/papaparse@5.7.2",
       "name": "papaparse",
-      "version": "5.7.1",
-      "purl": "pkg:npm/papaparse@5.7.1",
+      "version": "5.7.2",
+      "purl": "pkg:npm/papaparse@5.7.2",
       "licenses": [
         {
           "expression": "MIT"
@@ -1477,7 +1477,7 @@
         "pkg:npm/micromark-util-resolve-all@2.0.1",
         "pkg:npm/micromark-util-sanitize-uri@2.0.1",
         "pkg:npm/micromark-util-subtokenize@2.1.0",
-        "pkg:npm/papaparse@5.7.1",
+        "pkg:npm/papaparse@5.7.2",
         "pkg:npm/pixelmatch@8.0.0",
         "pkg:npm/read-excel-file@9.3.20",
         "pkg:npm/saxes@6.0.0",
@@ -1783,7 +1783,7 @@
       "ref": "pkg:npm/micromark-util-subtokenize@2.1.0"
     },
     {
-      "ref": "pkg:npm/papaparse@5.7.1"
+      "ref": "pkg:npm/papaparse@5.7.2"
     },
     {
       "ref": "pkg:npm/pixelmatch@8.0.0"
