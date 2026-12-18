@@ -241,6 +241,17 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		}
 	});
 
+	it('lines ended by \\r\\r\\n, as Python writes them on Windows, leave no \\r in a cell', () => {
+		const read = parseDelimited(
+			'id,name,note\r\r\n1,Cara,"a, b"\r\r\n2,Dan,plain\r\r\n'
+		);
+		expect(read.rows).toEqual([
+			{ id: 1, name: 'Cara', note: 'a, b' },
+			{ id: 2, name: 'Dan', note: 'plain' }
+		]);
+		expect(read).not.toHaveProperty('problems');
+	});
+
 	it('a quote out of place within one line: that field as written, the row named', () => {
 		const text =
 			'item,size,price\nTV,55",499\nTV,"Ultra" 65",899\n"Poster, big",24" x 36",15\n';

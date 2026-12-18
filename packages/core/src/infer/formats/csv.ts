@@ -109,26 +109,40 @@ export const delimiterOf = (text: string): string =>
 	}).meta.delimiter;
 
 /**
- * Finds the line ending to read the text with: `\n`, `\r\n`, or `\n` for a text that ends some lines
- * with `\r\n` and others with `\n` alone (`mixed`). Papa takes one line ending for the whole text:
- * guessing `\r\n` there, it would read two lines ended by `\n` as one row. Read with `\n`, a line
- * ended by `\r\n` leaves its `\r` on the row's last cell, which withoutCarriageReturn takes off.
+ * Finds the line ending to read the text with, and whether a row's last cell may end in a `\r` that
+ * belongs to the line ending (`strayReturn`), which withoutCarriageReturn then takes off:
+ * - `\n`, for lines ended by `\n` alone;
+ * - `\r\n`;
+ * - `\n` with `strayReturn`, for a text that ends some lines with `\r\n` and others with `\n` alone.
+ *   Papa takes one line ending for the whole text: guessing `\r\n` there, it would read two lines
+ *   ended by `\n` as one row;
+ * - `\r\n` with `strayReturn`, for lines ended by `\r\r\n`, as Python's csv writer ends them on
+ *   Windows when the file isn't opened with `newline=''` (PapaParse #1082).
+ *
  * Lines ended by `\r` alone get no `newline`, for Papa to guess. Given one, Papa skips its own guess,
  * which costs a millisecond a megabyte: this costs a tenth of that.
  */
-function lineEnding(text: string): { newline?: '\n' | '\r\n'; mixed?: true } {
+function lineEnding(text: string): {
+	newline?: '\n' | '\r\n';
+	strayReturn?: true;
+} {
 	const cr = text.indexOf('\r');
 	if (cr < 0) return { newline: '\n' };
 	if (text.indexOf('\r\n', cr) < 0) return {};
-	for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1))
-		if (text.charCodeAt(i - 1) !== 13) return { newline: '\n', mixed: true };
-	return { newline: '\r\n' };
+	let doubled = false;
+	for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) {
+		if (text.charCodeAt(i - 1) !== 13)
+			return { newline: '\n', strayReturn: true };
+		if (text.charCodeAt(i - 2) === 13) doubled = true;
+	}
+	return doubled ? { newline: '\r\n', strayReturn: true } : { newline: '\r\n' };
 }
 
 /**
- * Takes the `\r` of a line ended by `\r\n` off the row's last cell, where Papa read the text with
- * `\n` (lineEnding). A quoted last cell (`row.quoted`, markQuoted) keeps one: Papa reads past spaces
- * and a `\r` after a closing quote, so one inside is the field's own.
+ * Takes a `\r` that belongs to the line ending off the row's last cell (lineEnding's `strayReturn`):
+ * a line ended by `\r\n` read with `\n`, or by `\r\r\n` read with `\r\n`. A quoted last cell
+ * (`row.quoted`, markQuoted) keeps one: Papa reads past spaces and a `\r` after a closing quote, so
+ * one inside is the field's own.
  */
 function withoutCarriageReturn(row: string[]) {
 	const last = row.length - 1;
@@ -426,7 +440,7 @@ function walkRows(
 		const end = windowEnd(input, from, size);
 		const text =
 			from === 0 && end === input.length ? input : input.slice(from, end);
-		const { newline, mixed } = lineEnding(text);
+		const { newline, strayReturn } = lineEnding(text);
 		if (visit.window) {
 			const r = Papa.parse<string[]>(text, {
 				...READING,
@@ -435,7 +449,7 @@ function walkRows(
 				newline
 			});
 			delimiter = r.meta.delimiter;
-			if (mixed) for (const row of r.data) withoutCarriageReturn(row);
+			if (strayReturn) for (const row of r.data) withoutCarriageReturn(row);
 			const w = width ?? r.data.find((row) => !isBlankRow(row))?.length;
 			if (
 				!r.errors.some(isQuoteError)
@@ -462,7 +476,7 @@ function walkRows(
 			newline,
 			step: (r, parser) => {
 				delimiter = r.meta.delimiter;
-				if (mixed) withoutCarriageReturn(r.data);
+				if (strayReturn) withoutCarriageReturn(r.data);
 				const rowEnd = from + r.meta.cursor;
 				const odd = r.errors.find(isQuoteError);
 				// The header, the first row that isn't blank, sets how many fields a row has.
