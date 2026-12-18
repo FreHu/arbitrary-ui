@@ -44,6 +44,8 @@ The dev server neither shows the license notice that a self-hosted copy without 
 | `npm run build`            | The web app, into `apps/web/build/`                                                                                  |
 
 - **jscpd** fails on copied code that `.jscpd-baseline.json` doesn't list.
+  - It finds blocks of 6 lines or more copied as they are, and functions with the same syntax tree under other names (`similarity`, specs left out).
+  - It lists only the clones the baseline doesn't know. `npx jscpd --update-baseline` accepts the ones left: only for code that means something different and has the same shape.
   - `.jscpd.json` skips each plugin's `i18n/index.ts`. Vite reads `import.meta.glob` only where it is written, so every plugin has to write the same call itself.
 - **`npm run audit`** skips the advisories that `audit-reviewed.json` lists, each with the reason it doesn't apply here. It fails on any other advisory. Upgrade past a new one, or review it and add it to that file.
 

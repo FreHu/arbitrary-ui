@@ -2,10 +2,11 @@
 // as you type, works the column out at once, and Save view keeps it in the aui file.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { FrameLocator, Page } from 'playwright';
+import type { Page } from 'playwright';
 import {
 	clickOpenPreview,
 	openFile,
+	preview,
 	runCommand
 } from '../../../apps/vscode/ui-tests/harness.ts';
 import { inVSCode, still, type Scene } from '../scene.ts';
@@ -16,16 +17,6 @@ const tables = (name: string) =>
 		join(import.meta.dirname, '../../../packages/examples/src/tables', name),
 		'utf8'
 	);
-
-/** Finds the viewer in the one webview the window shows: the file opened with Arbitrary UI. */
-const viewer = (page: Page): FrameLocator =>
-	page
-		.locator('iframe.webview.ready')
-		.filter({ visible: true })
-		.first()
-		.contentFrame()
-		.locator('iframe#active-frame')
-		.contentFrame();
 
 /** Types `text` a key at a time, as a person would: the suggestions follow each key. */
 async function typeSlowly(page: Page, text: string) {
@@ -61,7 +52,7 @@ export default {
 				await openFile(page, 'orders.json');
 				// The preview, then the text closed: the table has the window.
 				await clickOpenPreview(page);
-				const view = viewer(page);
+				const view = preview(page);
 				await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
 				await runCommand(page, 'View: Focus First Editor Group');
 				await runCommand(page, 'View: Close Editor');

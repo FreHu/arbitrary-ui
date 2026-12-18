@@ -16,6 +16,7 @@
 		"packages/music/examples/**"
 	],
 	"minLines": 6,
+	"similarity": 0.8,
 	"baseline": ".jscpd-baseline.json",
 	"newOnly": true,
 	"failOnNewClones": 0,
