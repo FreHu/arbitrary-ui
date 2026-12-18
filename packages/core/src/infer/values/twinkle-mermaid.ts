@@ -177,8 +177,8 @@ const statement: GrammarState = {
 		within('"', '"', 'string'),
 		keyword(KINDS, undefined, 'type'),
 		keyword(ANY_WORDS),
-		match(CARDINALITIES, 'operator'),
-		match(ARROW_STARTS, 'operator', enter('arrow')),
+		match(CARDINALITIES, 'arrow'),
+		match(ARROW_STARTS, 'arrow', enter('arrow')),
 		match(':::', 'operator'),
 		match(':', 'punctuation', goto('label_lead')),
 		match('|', 'punctuation', enter('edge_label')),
@@ -222,7 +222,7 @@ export function mermaidGrammar() {
 			comment: {
 				rules: [on(BREAK, goto('line')), fallback({ token: 'comment' })]
 			},
-			arrow: { rules: [match(ARROW, 'operator'), fallback(leave())] },
+			arrow: { rules: [match(ARROW, 'arrow'), fallback(leave())] },
 			word: { rules: [match(WORD, 'word'), fallback(leave())] },
 			number: { rules: [match([DIGIT, '.'], 'number'), fallback(leave())] },
 			square: label(']'),

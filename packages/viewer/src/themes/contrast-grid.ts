@@ -24,7 +24,8 @@ export const TEXT_ROLES = [
 	'syntax-keyword',
 	'syntax-function',
 	'syntax-type',
-	'syntax-variable'
+	'syntax-variable',
+	'syntax-arrow'
 ];
 
 /** Lists the marks that carry meaning (an icon, a flag, a focus ring, a row's change bar): 3:1. */

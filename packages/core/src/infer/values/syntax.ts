@@ -23,6 +23,7 @@ export type SyntaxKind =
 	| 'variable'
 	| 'type'
 	| 'operator'
+	| 'arrow'
 	| 'added'
 	| 'removed'
 	| 'heading'

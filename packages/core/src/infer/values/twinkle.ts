@@ -117,6 +117,7 @@ const KINDS: Record<string, SyntaxKind> = {
 	namespace: 'type',
 	attribute: 'type',
 	operator: 'operator',
+	arrow: 'arrow',
 	heading: 'heading',
 	heading_marker: 'heading',
 	inserted: 'added',

@@ -636,6 +636,10 @@
 	.au-syntax-variable {
 		color: var(--color-syntax-variable);
 	}
+	/* A diagram's arrows and links (Mermaid's -->, ||--o{): the lines that join what the code names. */
+	.au-syntax-arrow {
+		color: var(--color-syntax-arrow);
+	}
 	.au-syntax-comment {
 		color: var(--color-muted);
 		font-style: italic;

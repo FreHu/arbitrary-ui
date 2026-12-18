@@ -280,6 +280,12 @@
 			var(--color-warn) 75%,
 			var(--color-ink)
 		);
+		/* A diagram's arrows: a hue none of the others take, between info's and bad's. */
+		--color-syntax-arrow: color-mix(
+			in oklab,
+			var(--color-info) 50%,
+			var(--color-bad)
+		);
 	}
 
 	:root {

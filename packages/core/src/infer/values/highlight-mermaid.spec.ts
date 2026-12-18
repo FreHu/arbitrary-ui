@@ -21,11 +21,11 @@ describe('Mermaid colored', () => {
 			'type flowchart',
 			'keyword LR',
 			'string Start here',
-			'operator -->',
+			'arrow -->',
 			'string yes',
 			'string Done',
 			'keyword subgraph',
-			'operator -.->',
+			'arrow -.->',
 			'keyword end'
 		]);
 	});
@@ -39,7 +39,7 @@ describe('Mermaid colored', () => {
 			'type sequenceDiagram',
 			'keyword participant',
 			'keyword as',
-			'operator ->>',
+			'arrow ->>',
 			'string Hello 2 times',
 			'keyword Note',
 			'string thinks'
@@ -55,7 +55,7 @@ describe('Mermaid colored', () => {
 		]);
 		expect(pieces('erDiagram\n  CUSTOMER ||--o{ ORDER : places')).toEqual([
 			'type erDiagram',
-			'operator ||--o{',
+			'arrow ||--o{',
 			'string places'
 		]);
 		expect(
@@ -63,7 +63,7 @@ describe('Mermaid colored', () => {
 		).toEqual([
 			'type stateDiagram-v2',
 			'string *',
-			'operator -->',
+			'arrow -->',
 			'type gitGraph',
 			'keyword cherry-pick',
 			'string "x"'
@@ -82,7 +82,7 @@ describe('Mermaid colored', () => {
 		expect(pieces('flowchart TD\n  Backend --> well-known')).toEqual([
 			'type flowchart',
 			'keyword TD',
-			'operator -->'
+			'arrow -->'
 		]);
 	});
 
