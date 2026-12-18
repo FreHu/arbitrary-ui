@@ -106,6 +106,8 @@ export interface LayoutChoices {
 	spacing?: Spacing;
 	/** Shows the edges' labels: without them, ranks close up. */
 	labels?: boolean;
+	/** Sizes a node of its own, over the box its shape puts around its text: a class with its members. */
+	size?: (node: FlowNode) => [width: number, height: number] | undefined;
 }
 
 /**
@@ -118,7 +120,8 @@ export function placeFlowchart(
 	{
 		direction,
 		spacing = 'normal',
-		labels: withLabels = true
+		labels: withLabels = true,
+		size
 	}: LayoutChoices = {}
 ): Placed {
 	const g = new dagre.graphlib.Graph({ compound: true, multigraph: true });
@@ -134,12 +137,9 @@ export function placeFlowchart(
 	for (const node of chart.nodes) {
 		const text = measure(node.label);
 		texts.set(node.id, text);
-		const [width, height] = box(
-			node.shape,
-			text.width,
-			text.height,
-			direction ?? chart.direction
-		);
+		const [width, height] =
+			size?.(node)
+			?? box(node.shape, text.width, text.height, direction ?? chart.direction);
 		g.setNode(node.id, { width, height });
 	}
 	for (const c of chart.clusters) g.setNode(c.id, {});

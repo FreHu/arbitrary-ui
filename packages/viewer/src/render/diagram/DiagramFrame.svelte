@@ -54,13 +54,36 @@
 		];
 	};
 
-	/** Lists the ends a line can have, at its start and at its end. */
-	const ENDS = ['arrow', 'open', 'circle', 'cross'] as const;
+	/**
+	 * Lists the ends a line can have, at its start and at its end. A class diagram's: a hollow triangle
+	 * (inheritance), a filled diamond (composition), a hollow one (aggregation).
+	 */
+	const ENDS = [
+		'arrow',
+		'open',
+		'circle',
+		'cross',
+		'triangle',
+		'diamond',
+		'diamond-open'
+	] as const;
 
-	/** Finds where an end meets its line: a head's point at the line's end, a mark on it centered. */
-	function tip(end: (typeof ENDS)[number], side: string): number {
+	/**
+	 * Finds where an end meets its line: a head's point at the line's end, a mark on it centered. At
+	 * the start the marker is turned around (`auto-start-reverse`), so its point is the same.
+	 */
+	function tip(end: (typeof ENDS)[number]): number {
 		if (end === 'circle' || end === 'cross') return 5;
-		return side === 'end' ? 9 : 1;
+		if (end === 'triangle' || end === 'diamond' || end === 'diamond-open')
+			return 9.5;
+		return 9;
+	}
+
+	/** Sizes an end, in line widths: a class diagram's are drawn larger, as UML draws them. */
+	function size(end: (typeof ENDS)[number]): number {
+		if (end === 'cross') return 8;
+		if (end === 'diamond' || end === 'diamond-open') return 11;
+		return end === 'triangle' ? 9 : 7;
 	}
 </script>
 
@@ -84,13 +107,23 @@
 					<marker
 						id="{uid}-{end}-{side}"
 						viewBox="0 0 10 10"
-						refX={tip(end, side)}
+						refX={tip(end)}
 						refY="5"
-						markerWidth={end === 'cross' ? 8 : 7}
-						markerHeight={end === 'cross' ? 8 : 7}
+						markerWidth={size(end)}
+						markerHeight={size(end)}
 						orient={side === 'end' ? 'auto' : 'auto-start-reverse'}
 					>
-						{#if end === 'arrow'}
+						{#if end === 'triangle'}
+							<path
+								d="M0.5,1 L9.5,5 L0.5,9 Z"
+								class="hollow"
+							/>
+						{:else if end === 'diamond' || end === 'diamond-open'}
+							<path
+								d="M0.5,5 L5,2.5 L9.5,5 L5,7.5 Z"
+								class={end === 'diamond' ? 'head' : 'hollow'}
+							/>
+						{:else if end === 'arrow'}
 							<path
 								d="M0,0 L10,5 L0,10 Z"
 								class="head"
@@ -186,6 +219,11 @@
 		}
 		.head {
 			fill: var(--color-muted);
+		}
+		.hollow {
+			fill: var(--color-surface);
+			stroke: var(--color-muted);
+			stroke-width: 0.8;
 		}
 		.stroke {
 			fill: none;

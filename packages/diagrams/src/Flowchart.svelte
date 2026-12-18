@@ -1,13 +1,11 @@
 <script lang="ts">
 	import type { Described } from './source-lines';
-	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
-	import IconArrowDown from '~icons/lucide/arrow-down';
-	import IconArrowLeft from '~icons/lucide/arrow-left';
-	import IconArrowRight from '~icons/lucide/arrow-right';
-	import IconArrowUp from '~icons/lucide/arrow-up';
+	import Cluster from './Cluster.svelte';
 	import Diagram from './Diagram.svelte';
-	import type { Direction, Flowchart } from './flowchart';
-	import { placeFlowchart, type PlacedNode, type Spacing } from './layout';
+	import EdgeLabel from './EdgeLabel.svelte';
+	import type { Flowchart } from './flowchart';
+	import { placeFlowchart, type PlacedNode } from './layout';
+	import { LayoutMenu } from './layout-menu.svelte';
 	import { t } from './i18n/index';
 	import { measurer } from '@arbitrary-ui/viewer/render/diagram/measure';
 	import TextLines from '@arbitrary-ui/viewer/render/diagram/TextLines.svelte';
@@ -36,63 +34,16 @@
 	const uid = $props.id();
 	let svg = $state<SVGSVGElement>();
 
-	let direction = $state<Direction>();
-	let spacing = $state<Spacing>('normal');
-	let curved = $state(true);
-	let labels = $state(true);
+	const layout = new LayoutMenu(() => chart.direction);
 
 	const placed = $derived(
 		svg
 			&& placeFlowchart(chart, measurer(svg), {
-				direction,
-				spacing,
-				labels
+				direction: layout.direction,
+				spacing: layout.spacing,
+				labels: layout.labels
 			})
 	);
-
-	const DIRECTIONS: [Direction, typeof IconArrowDown][] = [
-		['TB', IconArrowDown],
-		['LR', IconArrowRight],
-		['BT', IconArrowUp],
-		['RL', IconArrowLeft]
-	];
-
-	function items(): MenuItem[] {
-		const now = direction ?? chart.direction;
-		return [
-			{
-				label: t('diagrams.direction'),
-				options: DIRECTIONS.map(([d, icon]) => ({
-					label: t('diagrams.towards', { direction: d }),
-					icon,
-					checked: d === now,
-					onclick: () => (direction = d)
-				}))
-			},
-			{
-				label: t('diagrams.spacing'),
-				options: (['compact', 'normal', 'roomy'] as const).map((s) => ({
-					label: t('diagrams.spacingOf', { spacing: s }),
-					checked: s === spacing,
-					onclick: () => (spacing = s)
-				}))
-			},
-			{
-				label: t('diagrams.lines'),
-				options: [true, false].map((c) => ({
-					label: c ? t('diagrams.curved') : t('diagrams.straight'),
-					checked: c === curved,
-					onclick: () => (curved = c)
-				}))
-			},
-			{
-				label: t('diagrams.lineLabels'),
-				checked: labels,
-				keepOpen: true,
-				onclick: () => (labels = !labels)
-			}
-		];
-	}
 
 	/** Returns the outline of a node's shape, around its center. */
 	function outline(n: PlacedNode): string {
@@ -141,33 +92,17 @@
 	width={placed?.width ?? 0}
 	height={placed?.height ?? 0}
 	{file}
-	{items}
+	items={() => layout.items()}
 >
 	{#if placed}
 		{#each placed.clusters as c (c.id)}
-			<g class="cluster">
-				<rect
-					class="frame"
-					x={c.x}
-					y={c.y}
-					width={c.width}
-					height={c.height}
-					rx="6"
-				/>
-				<text
-					class="frame-title"
-					x={c.x + c.width / 2}
-					y={c.y + 16}
-				>
-					{c.title}
-				</text>
-			</g>
+			<Cluster cluster={c} />
 		{/each}
 		{#each placed.edges as e, i (i)}
 			{#if e.line !== 'invisible'}
 				<path
 					class="edge line {e.line}"
-					d={edgePath(e.points, curved)}
+					d={edgePath(e.points, layout.curved)}
 					marker-start={marker(e.start, 'start')}
 					marker-end={marker(e.end, 'end')}
 				/>
@@ -258,23 +193,7 @@
 		{/each}
 		{#each placed.edges as e, i (i)}
 			{#if e.text}
-				<g
-					class="edge-label"
-					transform="translate({e.text.x},{e.text.y})"
-				>
-					<rect
-						class="label-back"
-						x={-e.text.width / 2 - 4}
-						y={-e.text.height / 2 - 2}
-						width={e.text.width + 8}
-						height={e.text.height + 4}
-						rx="3"
-					/>
-					<TextLines
-						class="label"
-						lines={e.text.lines}
-					/>
-				</g>
+				<EdgeLabel text={e.text} />
 			{/if}
 		{/each}
 	{/if}
