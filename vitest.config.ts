@@ -8,6 +8,9 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 import { componentPlugins as plugins } from './scripts/vite-common.ts';
 
+// Lets specs in node and in Chromium tell a CI run (timing-testing.ts skips wall-clock budgets there).
+process.env.VITE_CI ??= process.env.CI ? '1' : '';
+
 const node = (name: string, root: string, specs = 'src') => ({
 	plugins: plugins(),
 	root,

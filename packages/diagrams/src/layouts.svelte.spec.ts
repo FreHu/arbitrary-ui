@@ -10,6 +10,7 @@ import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { diagramName } from './diagram-page-testing';
 import { t } from './i18n/index';
+import { expectWithin } from '@arbitrary-ui/core/timing-testing';
 import states300 from './states-300.mmd?raw';
 import { diagrams } from './viewer';
 
@@ -81,7 +82,7 @@ describe('a diagram dagre lays out', () => {
 			svg = await laidOut(name);
 		});
 		expect(svg!.querySelectorAll('.node').length).toBeGreaterThan(300);
-		expect(Math.max(0, ...tasks)).toBeLessThan(100);
+		expectWithin(Math.max(0, ...tasks), 100);
 	});
 
 	it('draws a direction switched back at once, from the layout kept', async () => {

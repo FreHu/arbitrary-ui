@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { looksDelimited, parseDelimited, rowRanges } from './csv';
 import { parseResponse } from '../wire';
+import { expectWithin } from '../../timing-testing';
 
 const HEADER = 'id,name,amount';
 const line = (i: number) => `${i},row ${i},${i}.5`;
@@ -515,6 +516,6 @@ describe('adversarial CSV stays within a time budget', () => {
 		opened(text);
 		// These take a few milliseconds on a fast laptop: far under the budget even on a slow
 		// machine, and work that grows with the square of the size takes seconds.
-		expect(performance.now() - t0).toBeLessThan(1500);
+		expectWithin(performance.now() - t0, 1500);
 	});
 });

@@ -80,6 +80,9 @@ Speed is checked in three ways, from cheapest to most realistic.
 - hostile inputs (`packages/core/src/infer/hostile.spec.ts`)
 - searching the huge example
 - deeply nested tables
+- laying out a big diagram
+
+A time limit goes through `expectWithin` (`packages/core/src/timing-testing.ts`), which skips it on CI. A shared runner stalls at random, so a limit there fails on the runner, not on the code. `npm run tag` runs the suite on your machine before every release, and that is where the limits hold. A spec that compares two runs of its own (four times the input, at most eight times as long) checks on CI too.
 
 **Benchmarks** time core's functions on large data. They are the `*.bench.ts` files. Run them all with `npm run bench`, or one file with `npx vitest bench --run <path>`. They never fail: compare their numbers before and after a change.
 

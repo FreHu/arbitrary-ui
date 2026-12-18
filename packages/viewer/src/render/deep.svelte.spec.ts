@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { expectWithin } from '@arbitrary-ui/core/timing-testing';
 import Preview from './Preview.svelte';
 import './layout.css';
 
@@ -23,6 +24,6 @@ describe('pathological nesting', () => {
 		const crumbs = document.querySelector('.au-root')!.textContent.split('›');
 		expect(crumbs.length).toBeLessThan(300);
 		expect(document.querySelectorAll('.au-root *').length).toBeLessThan(5000);
-		expect(ms).toBeLessThan(2000);
+		expectWithin(ms, 2000);
 	});
 });

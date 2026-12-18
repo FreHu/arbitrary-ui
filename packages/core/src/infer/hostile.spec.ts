@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parseBase64Json, parseJwt } from './formats/encoded';
 import { detectShape, pivotShape, summarize } from './shape';
 import { formatValue } from './values';
+import { expectWithin } from '../timing-testing';
 
 function ms(f: () => unknown, times = 1): number {
 	const t0 = performance.now();
@@ -87,12 +88,15 @@ describe('hostile payloads', () => {
 		);
 		// Generous: a slow machine or the full suite running in parallel passes (the 100k-key pivot
 		// took 250 ms alone, 520 ms under load); a quadratic regression on 100k keys takes seconds.
-		for (const [label, t] of report) expect(t, label).toBeLessThan(1500);
+		for (const [label, t] of report) expectWithin(t, 1500, label);
 	});
 	it('a long base64 file that is not JSON is turned down without decoding it all', () => {
 		const pdf = btoa(`%PDF-1.7 ${'x'.repeat(700_000)}`);
 		expect(parseBase64Json(pdf)).toBeUndefined();
-		expect(ms(() => parseBase64Json(`${pdf.slice(1)}A`), 3)).toBeLessThan(20);
+		expectWithin(
+			ms(() => parseBase64Json(`${pdf.slice(1)}A`), 3),
+			20
+		);
 	});
 	it('a long string formatted again comes from the cache', () => {
 		formatValue('payload', big);

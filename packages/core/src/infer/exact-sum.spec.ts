@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exactSum, placesOf, sumOfAmounts } from './exact-sum';
+import { expectWithin } from '../timing-testing';
 
 /** Adds `nums` exactly as decimals through BigInt, and returns the double nearest that total. */
 function reference(nums: number[]): number {
@@ -69,7 +70,7 @@ describe('exactSum', () => {
 		const t0 = performance.now();
 		expect(exactSum(prices)).toBe(49999500);
 		// A plain sum takes under a millisecond; String() for each value's places took 4-7.
-		expect(performance.now() - t0).toBeLessThan(50);
+		expectWithin(performance.now() - t0, 50);
 	});
 });
 

@@ -3,6 +3,7 @@
 // for. Prints the times; CPU at full speed (CDP's
 // throttling slows the page and not its workers). Skipped without `npm run examples`.
 import { expect, it } from 'vitest';
+import { expectWithin } from '@arbitrary-ui/core/timing-testing';
 import hugeUrl from '@arbitrary-ui/examples/fixtures/huge-table.json?url';
 import { KEEP, ValueSearch } from './value-search.svelte';
 
@@ -56,5 +57,5 @@ it('shows the first hits of a search over 1.1 million items within a second', as
 		(await more('a: the last matches', search.total - KEEP))?.hits
 	).toHaveLength(KEEP);
 	search.destroy();
-	expect(runs['novak again'].first).toBeLessThan(1000);
+	expectWithin(runs['novak again'].first, 1000);
 }, 60_000);
