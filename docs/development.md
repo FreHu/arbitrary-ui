@@ -457,10 +457,17 @@ To know a table is up, they wait for its `au:table` performance mark (`tableShow
 `patches/` holds changes to installed packages, made with [patch-package](https://github.com/ds300/patch-package). `npm install` and `npm ci` apply them afterwards (`postinstall`). An install fails when a patch no longer applies, which happens when that package is upgraded.
 
 - To change a patch, edit the package's files in `node_modules/`, then run `npx patch-package <package>`. It rewrites the patch file.
-- A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md) and PapaParse in [packages/core/AGENTS.md](../packages/core/AGENTS.md). The one for Vitest's Playwright provider, which only the specs use, is in [testing.md](testing.md).
+- A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md). The one for Vitest's Playwright provider, which only the specs use, is in [testing.md](testing.md).
 - Vite keeps a copy of each dependency for the dev server and the browser specs (`node_modules/.vite/`). Changing a patch's files by hand doesn't refresh that copy: delete `node_modules/.vite/` after it, or the specs run against the old code.
-- A patch reaches only the files it changes. A package whose `browser` field names another file (PapaParse's names its minified copy) is pointed at the patched one in `scripts/vite-common.ts`.
+- A patch reaches only the files it changes. A package whose `browser` field names another file, such as a minified copy, needs a resolver pointing at the patched one.
 - A patch is a stopgap: each one is also proposed upstream, and dropped once upstream ships it.
+
+## Vendored code
+
+Code copied from another project into ours lives in a package's `src/vendor/<name>/`, which we change as our own. Today that is PapaParse's string parser, in `packages/core/src/vendor/papaparse/` ([packages/core/AGENTS.md](../packages/core/AGENTS.md) says why and what changed).
+
+- The folder holds the project's `LICENSE` and a `package.json` naming the project, the version it was copied from and its license. `scripts/licenses.ts` reads it as it reads an installed package's, so the notices and the SBOM name it.
+- Upstream's fixes don't arrive by themselves. Before a release, check the project's changelog for fixes to the part we copied.
 
 ## Licenses
 

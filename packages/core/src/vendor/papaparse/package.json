@@ -1,0 +1,7 @@
+{
+	"name": "papaparse",
+	"version": "5.7.2",
+	"license": "MIT",
+	"description": "PapaParse's string parser, copied into core from papaparse 5.7.2 (https://github.com/mholt/PapaParse) and changed here. Not a workspace: scripts/licenses.ts reads this file to name it in the notices and the SBOM.",
+	"private": true
+}

@@ -59,7 +59,14 @@ export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	// Working files, ignored by the global git ignore rather than this repo's,
 	// and the built Orca plugin a release commits (scripts/release.ts), minified as built.
-	{ ignores: ['.scratch/', 'scripts/screenshots/lib/', 'apps/orca/plugin/'] },
+	{
+		ignores: [
+			'.scratch/',
+			'scripts/screenshots/lib/',
+			'apps/orca/plugin/',
+			'packages/core/src/vendor/papaparse/papaparse.js'
+		]
+	},
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,

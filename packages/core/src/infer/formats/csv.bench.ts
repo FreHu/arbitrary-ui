@@ -7,7 +7,7 @@
 import { expect, test } from 'vitest';
 import { exampleText } from '../../examples-testing';
 import { csvField } from './csv-field';
-import Papa from 'papaparse';
+import Papa from '../../vendor/papaparse/papaparse';
 import { looksDelimited, parseDelimited, rowRanges, typedRows } from './csv';
 import { valueText } from '../table';
 import { parseResponse } from '../wire';

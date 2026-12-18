@@ -37,10 +37,16 @@ export interface Shipped {
 	text: string;
 }
 
-/** Finds the package a file of node_modules belongs to: its folder, `@scope/name` or `name`. */
+/**
+ * Finds the package a file belongs to: its folder in node_modules (`@scope/name` or `name`), or the
+ * folder of code copied into a package's `src/vendor/<name>/`, whose package.json names where it
+ * came from and under what license.
+ */
 function packageDir(file: string): string | undefined {
 	const path = file.replace(/\\/g, '/').replace(/^\0/, '').split('?')[0];
-	const m = /^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(path);
+	const m =
+		/^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(path)
+		?? /^(.*\/src\/vendor\/[^/]+)\//.exec(path);
 	return m?.[1];
 }
 

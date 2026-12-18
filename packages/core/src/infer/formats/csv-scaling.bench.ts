@@ -5,7 +5,7 @@
  *
  *   ROWS=1000000 NODE_OPTIONS=--max-old-space-size=12000 npx vitest bench --run --reporter=verbose packages/core/src/infer/formats/csv-scaling.bench.ts
  */
-import Papa from 'papaparse';
+import Papa from '../../vendor/papaparse/papaparse';
 import { expect, test } from 'vitest';
 import { exampleText } from '../../examples-testing';
 import { csvField } from './csv-field';

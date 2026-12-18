@@ -1,4 +1,4 @@
-import Papa from 'papaparse';
+import Papa from '../../vendor/papaparse/papaparse';
 import { describe, expect, it } from 'vitest';
 import { exampleText } from '../../examples-testing';
 import {
