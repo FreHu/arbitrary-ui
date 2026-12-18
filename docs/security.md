@@ -40,17 +40,17 @@ The page carries a Content Security Policy (CSP): the browser's list of where a 
 - It is written into the page as a `<meta>` tag at build time.
 - The hosted site sends it again as an HTTP header (`scripts/write-headers.ts`). That script also adds `frame-ancestors 'none'`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`.
 
-| Directive              | Allows                                     | Why                                                                                                                |
-| ---------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `connect-src`          | `'self'`, `data:`, `blob:`                 | Fetches and XHR, the way a page sends data anywhere: only to its own origin and local data                         |
-| `script-src`           | `'self'` and the build's own inline hashes | No script from anywhere else                                                                                       |
-| `form-action`          | `'none'`                                   | No form posts anywhere                                                                                             |
-| `default-src`          | `'self'`                                   | Everything not listed falls back to the page's own origin                                                          |
-| `object-src`           | `'none'`                                   | No `<object>` or `<embed>` content                                                                                 |
-| `style-src`            | `'self'`, `'unsafe-inline'`                | The framework, the editor and your own CSS write inline styles                                                     |
-| `font-src`             | `'self'`, `data:`                          | Fonts ship with the app                                                                                            |
+| Directive              | Allows                                     | Why                                                                                                                                         |
+| ---------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connect-src`          | `'self'`, `data:`, `blob:`                 | Fetches and XHR, the way a page sends data anywhere: only to its own origin and local data                                                  |
+| `script-src`           | `'self'` and the build's own inline hashes | No script from anywhere else                                                                                                                |
+| `form-action`          | `'none'`                                   | No form posts anywhere                                                                                                                      |
+| `default-src`          | `'self'`                                   | Everything not listed falls back to the page's own origin                                                                                   |
+| `object-src`           | `'none'`                                   | No `<object>` or `<embed>` content                                                                                                          |
+| `style-src`            | `'self'`, `'unsafe-inline'`                | The framework, the editor and your own CSS write inline styles                                                                              |
+| `font-src`             | `'self'`, `data:`                          | Fonts ship with the app                                                                                                                     |
 | `worker-src`           | `'self'`, `blob:`                          | Background work (search, schema checks, a song's quality check, timing a markdown file's reading, laying out big diagrams) in local workers |
-| `img-src`, `media-src` | `'self'`, `data:`, `blob:`, `https:`       | See below                                                                                                          |
+| `img-src`, `media-src` | `'self'`, `data:`, `blob:`, `https:`       | See below                                                                                                                                   |
 
 [`csp.spec.ts`](../apps/web/src/csp.spec.ts) fails the build in two cases:
 

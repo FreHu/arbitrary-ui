@@ -289,4 +289,3 @@ Each branch from the root takes a color of its own, and its lines get thinner fu
 ### Where it differs from Mermaid, on purpose
 
 Mermaid spreads a mind map's branches in a circle around the root. Here they grow to the right and the left of it, as a tree. Each side reads from top to bottom in the order they're written, and the two sides end in about as many topics. A root written as plain text is drawn as a rounded box.
-
