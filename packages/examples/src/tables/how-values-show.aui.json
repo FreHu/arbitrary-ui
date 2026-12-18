@@ -12,7 +12,8 @@
 	"$.blocks.series[].last30Days": {
 		"format": "money",
 		"currency": "EUR",
-		"label": "Last 30 days"
+		"label": "Last 30 days",
+		"view": "sparkline"
 	},
 	"$.blocks.series[].change": {
 		"format": "percent",

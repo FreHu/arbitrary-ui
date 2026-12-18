@@ -674,12 +674,17 @@ A JSON web token opens into its header and claims, with when it expires. Base64 
 		json(JSON_IN_A_STRING, 'json-in-strings'),
 		`## A list of numbers is a series
 
-Each stock's last thirty closing prices, as a list in one field. A list of numbers in a cell draws as a sparkline, where it ended beside it; hover it for every value.`,
+Each stock's last thirty closing prices, as a list in one field. With \`"view": "sparkline"\` (or **Show as sparkline** in the column menu), a list of numbers draws as a sparkline with where it ended beside it; hover it for every value.`,
 		{
 			...json(watchlist(), 'series'),
 			columns: {
 				price: { format: 'money', currency: 'EUR' },
-				last30Days: { format: 'money', currency: 'EUR', label: 'Last 30 days' },
+				last30Days: {
+					format: 'money',
+					currency: 'EUR',
+					label: 'Last 30 days',
+					view: 'sparkline'
+				},
 				change: { format: 'percent', scale: 'diverge' }
 			}
 		},
