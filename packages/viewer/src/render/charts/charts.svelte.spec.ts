@@ -213,14 +213,31 @@ describe('sparklines', () => {
 		);
 	});
 
-	it('short lists of numbers, coordinates or colors, stay numbers', async () => {
+	it('number lists do not auto-draw sparklines without the view option', async () => {
 		await render(Preview, {
-			value: { point: [50.08, 14.43], rgb: [255, 0, 0] }
+			value: {
+				point: [50.08, 14.43],
+				hours: Array.from({ length: 24 }, (_, i) => i)
+			}
 		});
 		await expect
 			.poll(() => document.querySelectorAll('.au-numbers').length)
 			.toBe(2);
 		expect(document.querySelectorAll('.au-sparkline')).toHaveLength(0);
+	});
+
+	it('offers Show as sparkline on a column of number lists and toggles it', async () => {
+		await show(watch);
+		expect(document.querySelectorAll('td .au-sparkline')).toHaveLength(0);
+		rightClick(heading('Last'));
+		const item = page.getByRole('menuitemradio', {
+			name: t('menu.showAsSparkline')
+		});
+		await expect.element(item).toBeVisible();
+		await item.click();
+		await expect
+			.poll(() => document.querySelectorAll('td .au-sparkline').length)
+			.toBe(8);
 	});
 });
 
@@ -529,5 +546,35 @@ describe('graph', () => {
 		await expect
 			.poll(() => document.querySelector('figure.au-graph'))
 			.toBe(null);
+	});
+});
+
+describe('clicking a histogram bar filters the table to that bin', () => {
+	it('filters to the clicked bin and clears on a second click', async () => {
+		const rows = [
+			{ name: 'a', score: 1 },
+			{ name: 'b', score: 1 },
+			{ name: 'c', score: 5 }
+		];
+		await show(rows);
+		rightClick(heading('Score'));
+		await page
+			.getByRole('menuitemradio', { name: t('menu.histogram') })
+			.click();
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-histogram rect').length)
+			.toBe(5);
+		const rects = () =>
+			document.querySelectorAll<SVGRectElement>('figure.au-histogram rect');
+		// First bin (score = 1): 2 rows.
+		rects()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		await expect
+			.poll(() => document.querySelectorAll('tbody tr').length)
+			.toBe(2);
+		// Clicking the remaining bin bar again clears the filter.
+		rects()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		await expect
+			.poll(() => document.querySelectorAll('tbody tr').length)
+			.toBe(3);
 	});
 });

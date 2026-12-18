@@ -99,6 +99,8 @@ export function columnSections(o: {
 	group: () => void;
 	expand?: { all: boolean; toggle: () => void };
 	charts: ChartMenus;
+	/** Shows lists of numbers in this column as inline sparklines; unset when none of the column's rows hold a series. */
+	sparkline?: { on: boolean; toggle: () => void };
 	/** Splits the table at the column; unset where the host can't. */
 	split?: () => void;
 	/** Tells whether the column holds lists of objects, the only ones a split takes. */
@@ -145,6 +147,7 @@ export function columnSections(o: {
 		histogram: offers.charts ? charts.histogramMenu(column) : undefined,
 		graph: o.pivot ? undefined : charts.graphMenu(column),
 		scatter: offers.charts ? charts.scatterMenu(column) : undefined,
+		sparkline: o.sparkline,
 		split: o.split && !o.pivot && o.objectLists() ? o.split : undefined,
 		remove: o.remove,
 		settings: o.settings
@@ -500,11 +503,18 @@ export function lookItems(o: {
 	date: boolean;
 	dateFormat: DateFormat;
 	setDateFormat: (style: DateFormat) => void;
+	sparkline?: { on: boolean; toggle: () => void };
 }): MenuItem[] {
 	const items: MenuItem[] = [];
 	if (o.range && o.measure)
 		items.push(colorItem(o.range, o.scale, o.setScale, o.span));
 	if (o.date) items.push(datesItem(o.dateFormat, o.setDateFormat));
+	if (o.sparkline)
+		items.push({
+			label: t('menu.showAsSparkline'),
+			checked: o.sparkline.on,
+			onclick: o.sparkline.toggle
+		});
 	return items;
 }
 

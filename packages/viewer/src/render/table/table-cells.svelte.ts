@@ -126,7 +126,7 @@ export class TableCells {
 		if (
 			Array.isArray(v)
 			&& v.length > 0
-			&& !isSeries(v)
+			&& !this.#isSparkline(c, v)
 			&& !this.isComplex(v, c)
 			&& v.every(isPrimitive)
 		)
@@ -219,7 +219,12 @@ export class TableCells {
 		// `{}` and `[]` show as they are; there is nothing to open.
 		if (Object.keys(v as object).length === 0) return false;
 		if (refOf(v) !== undefined) return false;
-		if (isShortNumberList(v) || isSeries(v) || moneyOf(v)) return false;
+		if (
+			isShortNumberList(v)
+			|| (column !== undefined && this.#isSparkline(column, v))
+			|| moneyOf(v)
+		)
+			return false;
 		if (
 			Array.isArray(v)
 			&& v.length <= 5
@@ -308,6 +313,13 @@ export class TableCells {
 		else this.expanded.set(row.key, column);
 	}
 
+	#isSparkline(c: ColumnKey, v: unknown): v is number[] {
+		return (
+			this.#host.columns.columnOptions.get(c)?.view === 'sparkline'
+			&& isSeries(v)
+		);
+	}
+
 	/** Tells what a data cell shows, in the order the cell checks: the first that holds. */
 	cellShows(line: Leaf, c: ColumnKey) {
 		const row = line.row;
@@ -320,7 +332,7 @@ export class TableCells {
 				: ({ as: 'absent' } as const);
 		if (typeof v === 'object' && v !== null && Object.keys(v).length === 0)
 			return { as: 'empty' } as const;
-		if (isSeries(v)) return { as: 'series', values: v } as const;
+		if (this.#isSparkline(c, v)) return { as: 'series', values: v } as const;
 		const ref = this.refTarget(v, c);
 		if (ref) return { as: 'ref', ref } as const;
 		if (this.longText(v, c)) return { as: 'long', text: v } as const;

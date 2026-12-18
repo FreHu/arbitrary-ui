@@ -279,7 +279,7 @@
 		<EmptyValue list={shape.of === 'array'} />
 	{:else if shape.kind === 'numbers'}
 		{const list = $derived(data as unknown[])}
-		{#if isSeries(list)}
+		{#if fieldOptions?.view === 'sparkline' && isSeries(list)}
 			<Sparkline
 				values={list}
 				last={false}

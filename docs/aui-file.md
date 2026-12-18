@@ -337,6 +337,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 `view` forces how a structure is laid out:
 
 - **`auto`, `table`, `list`, `object`, `chips`.**
+- **`sparkline`**: draws a list of 5 to 1,000 finite numbers as an inline sparkline with its last value beside it.
 - **`json`**: the structure written out as JSON, colored, with Copy, whatever the file's format. A YAML file's part reads as JSON.
 - **`code`**: the structure as written, colored, with Copy.
   - Comments and spacing are kept. It shows without its key, in the file's language. A markdown table shows as its pipes.

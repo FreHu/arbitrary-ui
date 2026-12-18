@@ -627,6 +627,7 @@
 	"menu.selectTitle": "Checkboxes, and arrow keys to move between items",
 	"menu.showAllColumns": "Show all columns",
 	"menu.showAsCode": "Show as code",
+	"menu.showAsSparkline": "Show as sparkline",
 	"menu.sort": "Sort",
 	"menu.sortAscending": "Asc",
 	"menu.sortAscendingTitle": "Smallest, A or oldest first",

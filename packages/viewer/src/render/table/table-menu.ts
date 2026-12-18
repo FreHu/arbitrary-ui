@@ -278,6 +278,8 @@ export function columnItem(o: {
 	graph?: { label: string; shown: boolean; toggle: () => void };
 	/** Plots this number column against another, as dots. */
 	scatter?: { shown: boolean; toggle: () => void };
+	/** Shows lists of numbers in this column as inline sparklines. */
+	sparkline?: { on: boolean; toggle: () => void };
 	/** For a column of lists of objects: makes a row of each object, beside what it sat in. */
 	split?: () => void;
 	remove?: () => void;
@@ -323,6 +325,12 @@ export function columnItem(o: {
 			title: t('menu.scatterTitle'),
 			checked: o.scatter.shown,
 			onclick: o.scatter.toggle
+		});
+	if (o.sparkline)
+		actions.push({
+			label: t('menu.showAsSparkline'),
+			checked: o.sparkline.on,
+			onclick: o.sparkline.toggle
 		});
 	if (o.graph)
 		actions.push({

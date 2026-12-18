@@ -205,7 +205,7 @@ A webhook log stores each payload as a string of JSON. It opens in place, as the
 
 ## A list of numbers is a series
 
-Each stock's last thirty closing prices, as a list in one field. A list of numbers in a cell draws as a sparkline, where it ended beside it; hover it for every value.
+Each stock's last thirty closing prices, as a list in one field. With `"view": "sparkline"` (or **Show as sparkline** in the column menu), a list of numbers draws as a sparkline with where it ended beside it; hover it for every value.
 
 ```json #series
 [

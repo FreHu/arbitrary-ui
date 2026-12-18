@@ -888,6 +888,7 @@ export interface MessageArgs {
 	'menu.selectTitle': never;
 	'menu.showAllColumns': never;
 	'menu.showAsCode': never;
+	'menu.showAsSparkline': never;
 	'menu.showLabel': never;
 	'menu.sort': never;
 	'menu.sortAscending': never;

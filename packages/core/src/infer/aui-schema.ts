@@ -321,6 +321,8 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 			chips: 'Shows a list of simple values as chips',
 			tiles:
 				'Shows a list of objects as tiles in a grid, as a file manager shows icons. Each tile is named by its `"title"` field. It shows an image the item holds, or the icon its `"icons"` option gives.',
+			sparkline:
+				'Draws a list of 5 to 1,000 finite numbers as an inline sparkline with its last value beside it',
 			json: "Writes the structure out as colored JSON, with Copy, whatever the file's format",
 			code: 'Shows the text as written, colored, with comments and spacing kept, and with Copy. A markdown table shows with its pipes. A masked or selected document shows JSON instead.',
 			graph:

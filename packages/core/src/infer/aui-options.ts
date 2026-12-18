@@ -107,7 +107,8 @@ const VIEWS = [
 	'code',
 	'graph',
 	'diff',
-	'tiles'
+	'tiles',
+	'sparkline'
 ] as const;
 export type BuiltInView = (typeof VIEWS)[number];
 /** Names a built-in view, or one a plugin adds (see plugins.ts). */

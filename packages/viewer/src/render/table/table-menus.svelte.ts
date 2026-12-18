@@ -15,6 +15,7 @@ import {
 import {
 	columnKey,
 	isPrimitive,
+	isSeries,
 	type ColumnKey,
 	type PivotKind,
 	type Row
@@ -635,7 +636,7 @@ export class TableMenus {
 		});
 	}
 
-	/** Lists how the column's values look in the table: its colors and its dates' style. Every host has them. */
+	/** Lists how the column's values look in the table: its colors, dates' style and sparklines. */
 	#columnLooks(column: ColumnKey) {
 		const cm = this.#host.columns;
 		return lookItems({
@@ -646,8 +647,22 @@ export class TableMenus {
 			span: this.#spanSetter(column),
 			date: cm.isDateColumn(column),
 			dateFormat: cm.columnOptions.get(column)?.dateFormat ?? 'auto',
-			setDateFormat: (style) => cm.setDateFormat(column, style)
+			setDateFormat: (style) => cm.setDateFormat(column, style),
+			sparkline: this.#sparklineOption(column)
 		});
+	}
+
+	/** Offers "Show as sparkline" where the column holds number-series lists or already uses it. */
+	#sparklineOption(column: ColumnKey) {
+		const cm = this.#host.columns;
+		const on = cm.columnOptions.get(column)?.view === 'sparkline';
+		const has =
+			on || cm.rows.slice(0, 100).some((r) => isSeries(r.cells[column]));
+		if (!has) return undefined;
+		return {
+			on,
+			toggle: () => cm.setColumnOption(column, 'view', on ? null : 'sparkline')
+		};
 	}
 
 	/** Lets the column's filter rename its values and color its chips, where #fieldSetter allows them. */
@@ -944,6 +959,7 @@ export class TableMenus {
 			group: () => h.groupOn(column),
 			expand: h.expandAll(column),
 			charts: h.charts,
+			sparkline: this.#sparklineOption(column),
 			split: split && (() => split(column)),
 			objectLists: () => this.#holdsObjectLists(column),
 			remove: this.#removerOf(column),

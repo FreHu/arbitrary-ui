@@ -6,7 +6,8 @@
 	"$[].last30Days": {
 		"format": "money",
 		"currency": "EUR",
-		"label": "Last 30 days"
+		"label": "Last 30 days",
+		"view": "sparkline"
 	},
 	"$[].change": {
 		"format": "percent",

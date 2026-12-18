@@ -1517,6 +1517,8 @@ menu:
   showAllColumns: 'Show all columns'
   # Item in a table toolbar's … menu: shows the table's items as the file's text instead of a table.
   showAsCode: 'Show as code'
+  # Toggle in a column's menu and settings: draws lists of numbers in this column as inline sparklines.
+  showAsSparkline: 'Show as sparkline'
   # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
   sort: 'Sort'
   # Option in the Sort submenu: smallest or A first. Short, an abbreviation where the word is long.
