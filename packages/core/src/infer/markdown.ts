@@ -32,7 +32,7 @@ import {
 } from './markdown/wiki-links-html';
 import { markdownSyntax, markdownTokens } from './markdown/markdown-tokens';
 import { calloutsHtml, type CalloutKind } from './markdown/callouts';
-import { markdownSyntaxes } from '../plugins';
+import { drawsFence, markdownSyntaxes } from '../plugins';
 import { escapeHtml } from './values/escape-html';
 import { syntaxHtml } from './values/highlight';
 import { prepareSyntax } from './values/syntax';
@@ -123,11 +123,13 @@ const FENCE_LANGUAGES = /^ {0,3}(?:`{3,}|~{3,})[ \t]*([^\s`{]+)/gm;
 
 /**
  * Starts loading what colors the text's code blocks while the document is still being read, so the
- * code shows colored sooner. A block of data (```` ```csv ````) shows as a table, not code.
+ * code shows colored sooner. A block of data (```` ```csv ````) shows as a table, not code, and a
+ * block a plugin draws (```` ```mermaid ````) as its drawing: their grammars would load while the page
+ * draws, for code nobody sees. Code shown later loads them then.
  */
 function prepareFences(text: string) {
 	for (const [, lang] of text.matchAll(FENCE_LANGUAGES))
-		if (!fenceFile(lang)) prepareSyntax(lang);
+		if (!fenceFile(lang) && !drawsFence(lang)) prepareSyntax(lang);
 }
 
 /** Tells whether a name says markdown: `.md`, `.markdown`. */

@@ -255,6 +255,16 @@ export function uninstall(name: string) {
 
 export const plugins = (): readonly Plugin[] => installed;
 
+/**
+ * Tells whether an installed plugin draws a fenced block in `lang` (a viewer plugin's `fences`, which
+ * core doesn't type) rather than showing its code.
+ */
+export const drawsFence = (lang: string) =>
+	installed.some((p) => {
+		const fences = (p as { fences?: object }).fences;
+		return !!fences && Object.hasOwn(fences, lang);
+	});
+
 export const valueKinds = (): ValueKind[] =>
 	installed.flatMap((p) => p.values ?? []);
 
