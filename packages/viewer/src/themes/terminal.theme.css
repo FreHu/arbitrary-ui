@@ -10,13 +10,13 @@
 	background: var(--color-canvas);
 	--color-canvas: #0c120c;
 	--color-surface: #0c120c;
-	--color-ink: #dcf8dc;
-	--color-muted: #a2b6a2;
-	--color-faint: #839583;
+	--color-ink: #e3ffe3;
+	--color-muted: #abbfab;
+	--color-faint: #8b9d8b;
 	--color-accent: #8ff08f;
 	--color-on-accent: #0c120c;
 	--color-good: #a8f0a8;
-	--color-bad: #ff9291;
+	--color-bad: #ffa09f;
 	--color-warn: #e8d06a;
 	--color-info: #7ad8e8;
 	--cat-surface: #0c120c;

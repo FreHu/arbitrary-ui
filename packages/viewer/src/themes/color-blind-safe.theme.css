@@ -20,15 +20,15 @@
 	--color-ink: #17181b;
 	/* Text colors keep 4.5:1 under a table's darkest lasting wash (a selected row's picked
 	   column), not only on the bare surface. */
-	--color-accent: #8c3b6b;
-	--color-good: #005c94;
-	--color-bad: #953d00;
+	--color-accent: #873666;
+	--color-good: #00578f;
+	--color-bad: #903900;
 	/* A warning and a note, apart in lightness as well as hue: a reader without red or green
 	   cones sees these two hues alike. */
 	--color-warn: #502e00;
-	--color-info: #006545;
+	--color-info: #006041;
 	/* The mark on a row that differs is a part that carries meaning: 3:1 against the table. */
-	--color-changed: #9b6900;
+	--color-changed: #966400;
 	--cat-surface: #f8fafe;
 	/* Okabe–Ito, darkened where the original is under 3:1 on a light surface. Their sky blue and
 	   yellow come last: on light they are below 3:1. */
@@ -48,10 +48,10 @@
 :root[data-color-scheme='dark'] & {
 	--color-canvas: #090a0c;
 	--color-ink: #f2f3f7;
-	--color-accent: #e588bc;
+	--color-accent: #e88bbf;
 	--color-on-accent: #090a0c;
 	--color-good: #4db3ff;
-	--color-bad: #ff843d;
+	--color-bad: #ff8943;
 	--color-warn: #e19b04;
 	--color-info: #31c795;
 	--color-changed: #e19b04;

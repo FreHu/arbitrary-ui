@@ -60,9 +60,8 @@ export const WASHES: { name: string; row: string; cell: string }[] = [
 	}
 ];
 
-/** Gives the hovered cell's layer, over any wash (hooks.css). */
-export const HOVER =
-	'var(--cell-hover, color-mix(in oklab, var(--color-accent) 10%, transparent))';
+/** Gives the hovered cell's layer, over any wash (tokens.css, hooks.css). */
+export const HOVER = 'var(--cell-hover)';
 
 /**
  * Lists the pairs where a role sits on one background only: a filled button's text, a

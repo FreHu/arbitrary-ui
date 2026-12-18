@@ -83,16 +83,16 @@
 		/* Text. */
 		--color-ink: oklch(21% 0.006 285.885);
 		/* Links, selection, active controls, filled buttons, focus. */
-		--color-accent: oklch(45% 0.134 242.749);
+		--color-accent: oklch(43.2% 0.134 242.749);
 		/* Text and icons on a filled accent button. */
 		--color-on-accent: var(--color-white);
 		/* What a value means, named for the meaning, not the hue, so a theme can recolor one (blue
 		   for good, for a reader who can't tell red from green). Dark (light) enough to keep 4.5:1
 		   under a table's darkest lasting wash, not only on the bare surface. */
-		--color-good: oklch(43.5% 0.118 165.612);
-		--color-bad: oklch(46% 0.213 27.518);
-		--color-warn: oklch(46.8% 0.163 48.998);
-		--color-info: oklch(48.3% 0.281 293.009);
+		--color-good: oklch(41.9% 0.118 165.612);
+		--color-bad: oklch(44.4% 0.213 27.518);
+		--color-warn: oklch(45.6% 0.163 48.998);
+		--color-info: oklch(46.3% 0.281 293.009);
 		/* Tables and cards: the page lifted toward white. */
 		--color-surface: color-mix(in oklab, var(--color-canvas), white 70%);
 	}
@@ -103,9 +103,9 @@
 		--color-accent: oklch(74.6% 0.16 232.661);
 		--color-on-accent: var(--color-canvas);
 		--color-good: oklch(86% 0.177 163.223);
-		--color-bad: oklch(78.5% 0.191 22.216);
+		--color-bad: oklch(77% 0.141 21.4);
 		--color-warn: oklch(82.8% 0.189 84.429);
-		--color-info: oklch(75.5% 0.183 293.541);
+		--color-info: oklch(76.8% 0.14 296.5);
 		/* Tables and cards: the page lifted toward the text. */
 		--color-surface: color-mix(
 			in oklab,
@@ -153,18 +153,21 @@
 		   (themes/accessible.svelte.spec.ts). */
 		--color-muted: color-mix(
 			in oklab,
-			var(--color-ink) 72%,
+			var(--color-ink) 74%,
 			var(--color-surface)
 		);
 		/* Placeholders, separators, idle icons: not for text that must be read, but icons reach 3:1
 		   on the surfaces in the built-in themes (themes/accessible.svelte.spec.ts). */
 		--color-faint: color-mix(
 			in oklab,
-			var(--color-ink) 60%,
+			var(--color-ink) 62%,
 			var(--color-surface)
 		);
 		/* Filled buttons, checkboxes, focus. */
 		--color-accent-solid: var(--color-accent);
+		/* The table cell under the pointer, over any wash: light enough that text keeps 4.5:1 on
+		   the darkest one (themes/accessible.svelte.spec.ts). */
+		--cell-hover: color-mix(in oklab, var(--color-accent) 4%, transparent);
 		/* Selected items. */
 		--color-accent-soft: color-mix(
 			in oklab,
