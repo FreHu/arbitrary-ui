@@ -167,6 +167,16 @@ const onDay =
 	([v, ...rest], clock) =>
 		isBlank(v) ? null : f(dayOf(name, v, clock), rest);
 
+/** Wraps a function of an amount of money; anything else is an error naming `name`. */
+const onMoney =
+	(name: string, f: (m: Money) => unknown): Impl =>
+	([v]) => {
+		if (isBlank(v)) return null;
+		const m = asMoney(v);
+		if (!m) throw wrong(name, 'money', v);
+		return f(m);
+	};
+
 /** Moves a day by whole calendar months, keeping its day of the month where that month has it. */
 function addMonths(d: Day, months: number): Day {
 	const [y, m, day] = d.parts;
@@ -266,16 +276,6 @@ export const LIBRARY: Record<string, Impl> = {
 		typed(args.find((v) => !isBlank(v)) ?? args.at(-1) ?? null),
 	// Names the kind, so a field that holds text on some items and a list on others can be branched on.
 	kindOf: ([v]) => kindOf(typed(v)),
-	amount: ([v]) => {
-		if (isBlank(v)) return null;
-		const m = asMoney(v);
-		if (!m) throw wrong('amount', 'money', v);
-		return m.amount;
-	},
-	currency: ([v]) => {
-		if (isBlank(v)) return null;
-		const m = asMoney(v);
-		if (!m) throw wrong('currency', 'money', v);
-		return m.currency;
-	}
+	amount: onMoney('amount', (m) => m.amount),
+	currency: onMoney('currency', (m) => m.currency)
 };
