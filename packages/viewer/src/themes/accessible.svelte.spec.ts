@@ -2,9 +2,11 @@
 // every mark that carries meaning, in light and dark, and its meanings apart as readers with each
 // common color-vision deficiency see them. `VITE_CONTRAST_ALL=1` measures every built-in theme
 // (Slate among them), and writes what fails in them to screenshots/theme-contrast.txt;
-// only this theme has to pass.
+// only this theme has to pass. Each failure names a screenshot in screenshots/theme-contrast/:
+// the example with every failing text boxed and its ratio on it, or a sheet of the failing color
+// pairs, for roles and meanings that no single element shows.
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { commands, page, userEvent } from 'vitest/browser';
+import { commands, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -121,10 +123,97 @@ interface Failure {
 	what: string;
 	ratio: number;
 	need: number;
+	/** Names the screenshot that shows it. */
+	shot?: string;
 }
 
 const line = (f: Failure) =>
-	`${f.theme} (${f.mode}): ${f.what} ${f.ratio.toFixed(2)}:1, needs ${f.need}`;
+	`${f.theme} (${f.mode}): ${f.what} ${f.ratio.toFixed(2)}:1, needs ${f.need}${f.shot ? ` → ${f.shot}` : ''}`;
+
+const SHOTS = 'screenshots/theme-contrast';
+const slug = (...parts: string[]) =>
+	parts
+		.join('-')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+
+/** Saves a screenshot of `element` under SHOTS and returns its path from the repo root. */
+async function shoot(name: string, element: Element): Promise<string> {
+	const path = `${SHOTS}/${name}.png`;
+	await page.screenshot({ path: `${server.config.root}/${path}`, element });
+	return path;
+}
+
+const MARKER = '#ff00ff';
+
+/** Boxes each failing element with its ratio, over the page; returns a function that removes the boxes. */
+function annotate(found: { el: Element; ratio: number }[]): () => void {
+	const layer = document.createElement('div');
+	layer.style.cssText =
+		'position:absolute;left:0;top:0;pointer-events:none;z-index:2147483647';
+	for (const { el, ratio } of found) {
+		const r = el.getBoundingClientRect();
+		const x = r.left + window.scrollX;
+		const y = r.top + window.scrollY;
+		const box = document.createElement('div');
+		box.style.cssText = `position:absolute;left:${x - 2}px;top:${y - 2}px;width:${r.width + 4}px;height:${r.height + 4}px;outline:2px solid ${MARKER};box-sizing:border-box`;
+		const tag = document.createElement('div');
+		tag.textContent = ratio.toFixed(2);
+		tag.style.cssText = `position:absolute;left:${x - 2}px;top:${y - 15}px;background:${MARKER};color:#fff;font:bold 10px/13px monospace;padding:0 3px`;
+		layer.append(box, tag);
+	}
+	document.body.append(layer);
+	return () => layer.remove();
+}
+
+/** Saves a screenshot of the preview with each failing element boxed. */
+async function shootMarked(
+	name: string,
+	found: { el: Element; ratio: number }[]
+): Promise<string> {
+	const clear = annotate(found);
+	try {
+		return await shoot(name, document.querySelector('.au-root')!);
+	} finally {
+		clear();
+	}
+}
+
+/** Shows `fg` text and a mark on `bg`, as a swatch for a sheet. */
+const pairSwatch = (fg: string, bg: string) =>
+	`<span style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:${bg};color:${fg};font:14px system-ui">Aa 123 <span style="display:inline-block;width:12px;height:12px;background:${fg}"></span></span>`;
+
+/** Shows a plain block of color, as a swatch for a sheet. */
+const chip = (c: string) =>
+	`<span style="display:inline-block;width:48px;height:28px;background:${c}"></span>`;
+
+/**
+ * Lays out rows of swatches inside the preview's root (so a theme's variables apply), saves a
+ * screenshot of them and removes them again.
+ */
+async function shootSheet(
+	name: string,
+	title: string,
+	rows: { label: string; html: string }[]
+): Promise<string> {
+	const sheet = document.createElement('div');
+	sheet.style.cssText =
+		'display:grid;grid-template-columns:auto auto;gap:6px 16px;align-items:center;padding:12px;background:#fff;color:#000;font:13px system-ui;width:max-content';
+	const cells = rows
+		.map(
+			(r) =>
+				`<span style="display:flex;gap:4px;align-items:center">${r.html}</span><span>${r.label}</span>`
+		)
+		.join('');
+	sheet.innerHTML = `<strong style="grid-column:1/-1;font-size:15px">${title}</strong>${cells}`;
+	document.querySelector('.au-root')!.append(sheet);
+	try {
+		return await shoot(name, sheet);
+	} finally {
+		sheet.remove();
+	}
+}
 
 /** Writes down every theme's failures and returns the accessible theme's, for the assertion. */
 function report(title: string, failures: Failure[]): string[] {
@@ -204,13 +293,18 @@ describe('the color-blind-safe theme', () => {
 					document.documentElement.dataset.colorScheme = mode;
 					await frame();
 					if (menu) await openColumnMenu();
-					for (const f of measureText())
+					const found = measureText();
+					const shot = found.length
+						? await shootMarked(slug(theme.name, mode, name), found)
+						: undefined;
+					for (const f of found)
 						failures.push({
 							theme: theme.name,
 							mode,
 							what: `${f.fg} on ${f.bg} "${f.text}" (.${f.cls}) in ${name}`,
 							ratio: f.ratio,
-							need: f.need
+							need: f.need,
+							shot
 						});
 					if (menu) await userEvent.keyboard('{Escape}');
 				}
@@ -255,22 +349,40 @@ describe('the color-blind-safe theme', () => {
 			({ rerender } = await renderView(Preview, { value: orders }));
 		});
 
-		/** Lists each meaning pair's distance in each kind of vision, under the threshold. */
-		async function tooClose(theme: Theme) {
+		/**
+		 * Lists each meaning pair's distance in each kind of vision, under the threshold. With
+		 * `shots`, saves a sheet per mode showing each pair as the reader sees it.
+		 */
+		async function tooClose(theme: Theme, shots = false) {
 			await rerender({ theme: theme.css });
 			const close: string[] = [];
+			const rgb = (c: Rgb) => `rgb(${c.map(Math.round).join(' ')})`;
 			for (const mode of MODES) {
 				document.documentElement.dataset.colorScheme = mode;
 				await frame();
+				const here: { text: string; html: string }[] = [];
 				for (const [a, b] of MEANINGS)
 					for (const v of VISION) {
 						const seen = (c: Rgb) => (v === 'normal' ? c : simulate(c, v));
 						const d = deltaE(seen(role(a)), seen(role(b)));
 						if (d < APART)
-							close.push(
-								`${theme.name} (${mode}): ${a}/${b} in ${v} ${d.toFixed(3)}`
-							);
+							here.push({
+								text: `${theme.name} (${mode}): ${a}/${b} in ${v} ${d.toFixed(3)}`,
+								html: `${chip(rgb(role(a)))}${chip(rgb(role(b)))}<span style="padding:0 6px">→</span>${chip(rgb(seen(role(a))))}${chip(rgb(seen(role(b))))}`
+							});
 					}
+				if (!here.length) continue;
+				const shot = shots
+					? await shootSheet(
+							slug(theme.name, mode, 'meanings'),
+							`${theme.name} (${mode}): meanings closer than ${APART} in OKLab (as designed → as seen)`,
+							here.map((h) => ({
+								label: h.text.slice(h.text.indexOf(': ') + 2),
+								html: h.html
+							}))
+						)
+					: undefined;
+				close.push(...here.map((h) => (shot ? `${h.text} → ${shot}` : h.text)));
 			}
 			return close;
 		}
@@ -291,31 +403,39 @@ describe('the color-blind-safe theme', () => {
 				for (const mode of MODES) {
 					document.documentElement.dataset.colorScheme = mode;
 					await frame();
-					for (const [fg, bg, need] of PAIRS) {
+					const here: { failure: Failure; fg: string; bg: string }[] = [];
+					const check = (fg: string, bg: string, need: number) => {
 						const ratio = contrast(role(fg), role(bg));
 						if (ratio < need)
-							failures.push({
-								theme: theme.name,
-								mode,
-								what: `${fg} on ${bg}`,
-								ratio,
-								need
+							here.push({
+								failure: {
+									theme: theme.name,
+									mode,
+									what: `${fg} on ${bg}`,
+									ratio,
+									need
+								},
+								fg,
+								bg
 							});
-					}
+					};
+					for (const [fg, bg, need] of PAIRS) check(fg, bg, need);
 					// Chart colors are marks on the chart's surface. On light, Okabe–Ito's sky blue
 					// and yellow can't reach 3:1; the theme puts them last.
 					const charts = mode === 'light' ? 6 : 8;
-					for (let i = 1; i <= charts; i++) {
-						const ratio = contrast(role(`cat-${i}`), role('cat-surface'));
-						if (ratio < MARK)
-							failures.push({
-								theme: theme.name,
-								mode,
-								what: `cat-${i} on cat-surface`,
-								ratio,
-								need: MARK
-							});
-					}
+					for (let i = 1; i <= charts; i++)
+						check(`cat-${i}`, 'cat-surface', MARK);
+					if (!here.length) continue;
+					const v = (name: string) => `var(--color-${name}, var(--${name}))`;
+					const shot = await shootSheet(
+						slug(theme.name, mode, 'role-pairs'),
+						`${theme.name} (${mode}): role pairs under WCAG AA`,
+						here.map(({ failure: f, fg, bg }) => ({
+							label: `${f.what} ${f.ratio.toFixed(2)}:1, needs ${f.need}`,
+							html: pairSwatch(v(fg), v(bg))
+						}))
+					);
+					for (const { failure } of here) failures.push({ ...failure, shot });
 				}
 			}
 			expect(report('Role pairs under WCAG AA', failures)).toEqual([]);
@@ -323,7 +443,7 @@ describe('the color-blind-safe theme', () => {
 
 		it('keeps good from bad, added from removed, warnings from notes, a change from none, in every kind of color vision', async () => {
 			const close: string[] = [];
-			for (const theme of themes) close.push(...(await tooClose(theme)));
+			for (const theme of themes) close.push(...(await tooClose(theme, true)));
 			written.push(
 				`Meanings closer than ${APART} in OKLab\n${close.join('\n') || 'none'}\n`
 			);
@@ -342,6 +462,7 @@ async function openColumnMenu() {
 /** Measures every element with text of its own against what is behind it (translucent layers and a differing cell's wash composited). */
 function measureText() {
 	const out: {
+		el: Element;
 		fg: string;
 		bg: string;
 		ratio: number;
@@ -390,6 +511,7 @@ function measureText() {
 		const ratio = contrast(fg, bg);
 		if (ratio < need)
 			out.push({
+				el,
 				fg: hex(fg),
 				bg: hex(bg),
 				ratio,
