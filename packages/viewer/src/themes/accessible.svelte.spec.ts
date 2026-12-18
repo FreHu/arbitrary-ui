@@ -5,7 +5,7 @@
 // only this theme has to pass. Each failure names a screenshot in screenshots/theme-contrast/:
 // the example with every failing text boxed and its ratio on it, or a sheet of the failing color
 // pairs, for roles and meanings that no single element shows.
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
@@ -34,14 +34,32 @@ afterEach(() => {
 	delete document.documentElement.dataset.colorScheme;
 });
 
+const REPORT = 'screenshots/theme-contrast.txt';
+const SHOTS = 'screenshots/theme-contrast';
+/** Lists the screenshots a run saved, so the next run can remove them: the browser can't list a folder. */
+const MANIFEST = `${SHOTS}/shots.txt`;
+
 /** Collects what fails in every theme, with VITE_CONTRAST_ALL: the browser's console doesn't reach the terminal. */
 const written: string[] = [];
+/** Collects the screenshots this run saved. */
+const taken: string[] = [];
+
+/** Removes a file the last run wrote; one that isn't there is fine. */
+const removeIfThere = (path: string) =>
+	commands.removeFile(path).catch(() => {});
+
+// Starts from nothing, so every report and screenshot left is this run's.
+beforeAll(async () => {
+	const last = await commands.readFile(MANIFEST).catch(() => '');
+	for (const path of last.split('\n'))
+		if (path.startsWith(`${SHOTS}/`)) await removeIfThere(path);
+	await removeIfThere(MANIFEST);
+	await removeIfThere(REPORT);
+});
+
 afterAll(async () => {
-	if (ALL)
-		await commands.writeFile(
-			'screenshots/theme-contrast.txt',
-			written.join('\n')
-		);
+	if (ALL) await commands.writeFile(REPORT, written.join('\n'));
+	if (taken.length) await commands.writeFile(MANIFEST, taken.join('\n'));
 });
 
 const frame = () =>
@@ -130,7 +148,6 @@ interface Failure {
 const line = (f: Failure) =>
 	`${f.theme} (${f.mode}): ${f.what} ${f.ratio.toFixed(2)}:1, needs ${f.need}${f.shot ? ` → ${f.shot}` : ''}`;
 
-const SHOTS = 'screenshots/theme-contrast';
 const slug = (...parts: string[]) =>
 	parts
 		.join('-')
@@ -142,6 +159,7 @@ const slug = (...parts: string[]) =>
 async function shoot(name: string, element: Element): Promise<string> {
 	const path = `${SHOTS}/${name}.png`;
 	await page.screenshot({ path: `${server.config.root}/${path}`, element });
+	taken.push(path);
 	return path;
 }
 
