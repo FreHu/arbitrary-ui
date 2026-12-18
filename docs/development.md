@@ -468,6 +468,7 @@ Code copied from another project into ours lives in a package's `src/vendor/<nam
 
 - The folder holds the project's `LICENSE` and a `package.json` naming the project, the version it was copied from and its license. `scripts/licenses.ts` reads it as it reads an installed package's, so the notices and the SBOM name it.
 - Upstream's fixes don't arrive by themselves. Before a release, check the project's changelog for fixes to the part we copied.
+- PapaParse's own test cases for the options we keep run as `vendor/papaparse/papaparse.spec.ts`. `node scripts/papaparse-cases.ts <tag>` fetches them again from a release: run it when upstream fixes the parse path, then port the fix until the new cases pass.
 
 ## Licenses
 
