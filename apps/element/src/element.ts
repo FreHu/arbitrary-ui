@@ -34,9 +34,11 @@ import {
 } from '@arbitrary-ui/viewer/render/context';
 import { DOCUMENT_VIEWS } from '@arbitrary-ui/viewer/render/views';
 import {
+	badgesOf,
 	builtInName,
 	builtInTheme,
-	builtInThemes
+	builtInThemes,
+	type Badge
 } from '@arbitrary-ui/viewer/themes/index';
 import {
 	PAGE_WIDTHS,
@@ -65,6 +67,8 @@ export interface TagTheme {
 	name: string;
 	label: string;
 	description?: string;
+	/** Lists the standards it meets, held by the app's tests: `aa-contrast`, `color-vision`. */
+	meets: Badge[];
 }
 
 /** Lists the tag's properties, which a page may set before the tag is defined (see #takeOverProperties). */
@@ -117,7 +121,8 @@ export class ArbitraryUiElement extends HTMLElement {
 		return builtInThemes.map((t) => ({
 			name: builtInName(t) ?? t.id,
 			label: t.name,
-			description: t.description
+			description: t.description,
+			meets: badgesOf(t)
 		}));
 	}
 

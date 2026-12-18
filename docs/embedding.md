@@ -81,7 +81,7 @@ Attributes hold small settings in the markup. Changing one updates the view. Tab
 | `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                                                           |
 | `license-key`                     | The license key the brand attributes need ([below](#a-license-key-on-the-tag)). Also the `licenseKey` property                                |
 
-For a theme picker of your own, `customElements.get('arbitrary-ui').themes` lists the built-in themes: each `name` (what `theme` takes), `label` and `description`.
+For a theme picker of your own, `customElements.get('arbitrary-ui').themes` lists the built-in themes: each `name` (what `theme` takes), `label`, `description`, and `meets`: the standards it meets, `aa-contrast` (WCAG 2.2 AA contrast) and `color-vision` (meanings stay apart for color-blind readers). A page that claims AA itself sets a theme that meets `aa-contrast`.
 
 ### Methods
 

@@ -132,13 +132,18 @@ A theme restyles the preview. Its colors carry to the page around it too, such a
 - **Your own:** put a `name.theme.css` directly in a folder you opened, not in a folder inside it. The display settings list it under that folder's name. The page reads it again when you switch back to it.
 - **The first comment** names the theme in the picker. What follows a colon is its tooltip.
 
+### What a theme meets
+
+The theme picker names, after each built-in theme, the standards it meets. The app's tests fail when a theme stops meeting one.
+
+- **AA contrast:** all text meets WCAG 2.2 AA contrast (4.5:1, 3:1 for large text), also in a selected, open, differing or hovered row. So do the marks that carry meaning: icons, an invalid value's flag, a differing item's mark, the focus ring and chart colors. Slate, Paper, Raw, Terminal and Color-blind safe meet it; Nord doesn't.
+- **Color-vision safe:** good and bad, added and removed, and a warning and a note stay apart for readers with protanopia, deuteranopia or tritanopia. Color-blind safe meets it.
+
+A theme of your own carries no badge: nothing checks it.
+
 ### Color-blind safe
 
-**Color-blind safe** is the theme to point to for accessibility.
-
-- All text meets WCAG 2.2 AA contrast (4.5:1, 3:1 for large text), also in a selected, open or differing row.
-- So do the marks that carry meaning: icons, an invalid value's flag, a differing item's mark, the focus ring and chart colors.
-- Its hues are Okabe and Ito's color-blind-safe set. Good is blue, and bad is vermillion. So good and bad, added and removed, and a warning and a note stay apart for readers with protanopia, deuteranopia or tritanopia.
+**Color-blind safe** is the theme to point to for accessibility: it meets both. Its hues are Okabe and Ito's color-blind-safe set. Good is blue, and bad is vermillion.
 
 ### Writing a theme
 

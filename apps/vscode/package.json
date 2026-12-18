@@ -51,6 +51,14 @@
 						"Raw",
 						"Terminal"
 					],
+					"enumDescriptions": [
+						"%config.theme.meetsAa%",
+						"%config.theme.meetsBoth%",
+						"%config.theme.meetsAa%",
+						"%config.theme.meetsNone%",
+						"%config.theme.meetsAa%",
+						"%config.theme.meetsAa%"
+					],
 					"description": "%config.theme.description%"
 				},
 				"arbitraryUi.followCursor": {

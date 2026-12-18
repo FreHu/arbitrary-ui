@@ -9,7 +9,12 @@ import { isAuiFile, isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
 import '@arbitrary-ui/shipped/install-core';
-import { builtInName, builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import {
+	badgesOf,
+	builtInName,
+	builtInTheme,
+	builtInThemes
+} from '@arbitrary-ui/viewer/themes/index';
 
 const read = (path: string) =>
 	readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -19,6 +24,7 @@ interface Setting {
 	default: unknown;
 	enum?: unknown[];
 	enumItemLabels?: string[];
+	enumDescriptions?: string[];
 }
 interface MenuItem {
 	command: string;
@@ -141,6 +147,20 @@ describe('settings', () => {
 			.sort();
 		expect(offered).toEqual(
 			builtInThemes.map((t) => [builtInName(t), t.name]).sort()
+		);
+	});
+
+	it('arbitraryUi.theme says what each theme meets, as its badges claim', () => {
+		const setting = settings['arbitraryUi.theme'];
+		const KEYS: Record<string, string> = {
+			'': '%config.theme.meetsNone%',
+			'aa-contrast': '%config.theme.meetsAa%',
+			'aa-contrast color-vision': '%config.theme.meetsBoth%'
+		};
+		(setting.enum as string[]).forEach((id, i) =>
+			expect(setting.enumDescriptions?.[i], id).toBe(
+				KEYS[badgesOf(builtInTheme(id)!).join(' ')]
+			)
 		);
 	});
 });

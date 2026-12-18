@@ -203,6 +203,8 @@ export interface MessageArgs {
 	'app.textSizeSmall': never;
 	'app.textSizeTitle': never;
 	'app.theme': never;
+	'app.themeAaContrast': never;
+	'app.themeColorVision': never;
 	'app.timeZone': never;
 	'app.viewMenu': never;
 	'app.viewNotInOptions': never;

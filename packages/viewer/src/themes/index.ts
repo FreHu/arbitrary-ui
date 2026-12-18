@@ -57,6 +57,29 @@ export const builtInThemes: Theme[] = Object.entries(files)
 export const builtInName = (t: Theme): string | undefined =>
 	t.id.startsWith(BUILT_IN) ? t.id.slice(BUILT_IN.length) : undefined;
 
+/**
+ * Names a standard a theme meets:
+ * - `aa-contrast`: WCAG 2.2 AA contrast for text (4.5:1) and marks that carry meaning (3:1),
+ *   in light and dark, on every background a table can lay under them;
+ * - `color-vision`: good and bad, added and removed, a warning and a note stay apart for readers
+ *   with protanopia, deuteranopia or tritanopia.
+ * themes/accessible.svelte.spec.ts fails when a theme doesn't meet what it claims.
+ */
+export type Badge = 'aa-contrast' | 'color-vision';
+
+/** Lists what each built-in theme meets, by short name. A reader's own theme claims nothing: nothing checks it. */
+const BADGES: Record<string, Badge[]> = {
+	slate: ['aa-contrast'],
+	'color-blind-safe': ['aa-contrast', 'color-vision'],
+	paper: ['aa-contrast'],
+	raw: ['aa-contrast'],
+	terminal: ['aa-contrast']
+};
+
+/** Lists the standards a theme meets; none for a reader's own. */
+export const badgesOf = (t: Theme): Badge[] =>
+	BADGES[builtInName(t) ?? ''] ?? [];
+
 /** Finds the built-in theme by its short name (`paper`). */
 export const builtInTheme = (name: string): Theme | undefined =>
 	builtInThemes.find((t) => t.id === `${BUILT_IN}${name}`);

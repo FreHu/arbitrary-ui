@@ -1,8 +1,8 @@
-// Holds the color-blind-safe theme to what it promises: WCAG 2.2 AA contrast for every text and
-// every mark that carries meaning, in light and dark, and its meanings apart as readers with each
-// common color-vision deficiency see them. `VITE_CONTRAST_ALL=1` measures every built-in theme
-// (Slate among them), and writes what fails in them to screenshots/theme-contrast.txt;
-// only this theme has to pass. Each failure names a screenshot in screenshots/theme-contrast/:
+// Holds each built-in theme to the badges it claims (themes/index.ts): `aa-contrast`, WCAG 2.2 AA
+// contrast for every text and every mark that carries meaning, in light and dark; `color-vision`,
+// its meanings apart as readers with each common color-vision deficiency see them.
+// `VITE_CONTRAST_ALL=1` measures every built-in theme, those that claim nothing too, and writes
+// what fails to screenshots/theme-contrast.txt. Each failure names a screenshot in screenshots/theme-contrast/:
 // the example with every failing text boxed and its ratio on it, or a sheet of the failing color
 // pairs, for roles and meanings that no single element shows.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -25,7 +25,13 @@ import {
 	UNDER_WASH,
 	WASHES
 } from './contrast-grid';
-import { builtInTheme, builtInThemes, type Theme } from './index';
+import {
+	badgesOf,
+	builtInTheme,
+	builtInThemes,
+	type Badge,
+	type Theme
+} from './index';
 import {
 	contrast,
 	deltaE,
@@ -36,11 +42,16 @@ import {
 } from './vision';
 import '../render/layout.css';
 
-const accessible = builtInTheme('color-blind-safe')!;
 const ALL = import.meta.env.VITE_CONTRAST_ALL === '1';
 /** Saves every example in every theme and mode, not only those with a failure: to review how a theme looks. */
 const EVERY_SHOT = import.meta.env.VITE_CONTRAST_SHOTS === '1';
-const themes: Theme[] = ALL ? builtInThemes : [accessible];
+/** Tells whether the theme of this name claims the badge (themes/index.ts). */
+const claims = (name: string, badge: Badge) =>
+	builtInThemes.some((t) => t.name === name && badgesOf(t).includes(badge));
+/** Lists the themes checked: those that claim a badge, or with VITE_CONTRAST_ALL every built-in one. */
+const themes: Theme[] = ALL
+	? builtInThemes
+	: builtInThemes.filter((t) => badgesOf(t).length);
 const MODES = ['light', 'dark'] as const;
 
 afterEach(() => {
@@ -297,10 +308,10 @@ async function shootSheet(
 	}
 }
 
-/** Writes down every theme's failures and returns the accessible theme's, for the assertion. */
+/** Writes down every theme's failures and returns those of themes that claim AA contrast, for the assertion. */
 function report(title: string, failures: Failure[]): string[] {
 	written.push(`${title}\n${failures.map(line).join('\n') || 'none'}\n`);
-	return failures.filter((f) => f.theme === accessible.name).map(line);
+	return failures.filter((f) => claims(f.theme, 'aa-contrast')).map(line);
 }
 
 const orders = [
@@ -316,7 +327,7 @@ const orders = [
 	}
 ];
 
-describe('the color-blind-safe theme', () => {
+describe('themes that claim a badge', () => {
 	/** Lists the examples that show the most kinds of text: chips, flags, differences, badges, totals. */
 	const SHOWN = [
 		'Orders with options and CSS',
@@ -537,7 +548,9 @@ describe('the color-blind-safe theme', () => {
 			written.push(
 				`Meanings closer than ${APART} in OKLab\n${close.join('\n') || 'none'}\n`
 			);
-			expect(close.filter((c) => c.startsWith(accessible.name))).toEqual([]);
+			expect(
+				close.filter((c) => claims(c.slice(0, c.indexOf(' (')), 'color-vision'))
+			).toEqual([]);
 		});
 	});
 });

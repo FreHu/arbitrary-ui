@@ -11,7 +11,12 @@
 		type DisplaySettings,
 		type HostSetting
 	} from '../settings.svelte';
-	import { builtInThemes } from '../themes/index';
+	import {
+		badgesOf,
+		builtInThemes,
+		type Badge,
+		type Theme
+	} from '../themes/index';
 	import { tooltip } from './tooltip';
 
 	/**
@@ -76,6 +81,14 @@
 		{ label: t('app.builtInThemes'), themes: builtInThemes },
 		...settings.ownThemes
 	]);
+	/** Words each badge a theme can carry, after its name in the picker. */
+	const BADGE_WORDS = {
+		'aa-contrast': () => t('app.themeAaContrast'),
+		'color-vision': () => t('app.themeColorVision')
+	} satisfies Record<Badge, () => string>;
+	/** Names a theme in the picker with what it meets: "Slate · AA contrast". */
+	const optionName = (th: Theme) =>
+		[th.name, ...badgesOf(th).map((b) => BADGE_WORDS[b]())].join(' · ');
 </script>
 
 <div class="settings-fields">
@@ -103,12 +116,12 @@
 						{#if settings.ownThemes.length}
 							{#each themeGroups as g (g.label)}<optgroup label={g.label}>
 									{#each g.themes as th (th.id)}<option value={th.id}>
-											{th.name}
+											{optionName(th)}
 										</option>{/each}
 								</optgroup>{/each}
 						{:else}
 							{#each builtInThemes as th (th.id)}<option value={th.id}>
-									{th.name}
+									{optionName(th)}
 								</option>{/each}
 						{/if}
 					</select>

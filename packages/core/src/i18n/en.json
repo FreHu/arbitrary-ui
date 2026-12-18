@@ -132,6 +132,8 @@
 	"app.schemaBreakTitle": "Show it in the editor",
 	"app.exportPdf": "PDF…",
 	"app.theme": "Theme",
+	"app.themeAaContrast": "AA contrast",
+	"app.themeColorVision": "Color-vision safe",
 	"app.fonts": "Fonts",
 	"app.fontsApp": "Inter and JetBrains Mono",
 	"app.fontsSystem": "System fonts",
