@@ -345,11 +345,17 @@ class CoreParser {
 		for (;;) {
 			// A delimiter, spaces, then an opening quote: read from the quote on (quoteAfterSpaces).
 			let spacedFrom = -1;
+			// Keep the next delimiter and line break found before the spaces, for a field read as written:
+			// searching again from each such field would take the square of a long line's length.
+			let spacedDelim = -1;
+			let spacedNewline = -1;
 			if (quoteAfterSpaces && input[cursor] === ' ' && row.length > 0) {
 				let spaceEnd = cursor + 1;
 				while (input[spaceEnd] === ' ') spaceEnd++;
 				if (input[spaceEnd] === QUOTE) {
 					spacedFrom = cursor;
+					spacedDelim = nextDelim;
+					spacedNewline = nextNewline;
 					cursor = spaceEnd;
 				}
 			}
@@ -489,8 +495,8 @@ class CoreParser {
 
 				if (!asWritten) continue;
 				cursor = spacedFrom;
-				nextDelim = input.indexOf(delim, cursor);
-				nextNewline = input.indexOf(newline, cursor);
+				nextDelim = spacedDelim;
+				nextNewline = spacedNewline;
 			}
 
 			// Next delimiter comes before next newline, so we've reached end of field

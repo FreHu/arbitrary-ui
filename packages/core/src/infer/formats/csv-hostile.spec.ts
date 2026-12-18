@@ -497,6 +497,11 @@ describe('adversarial CSV stays within a time budget', () => {
 			'a 2 MB line of commas',
 			opened,
 			(n: number) => `a,b\n${repeat(',', n * 100)}\n`
+		],
+		[
+			'a 320 KB line of quotes opened after spaces and never closed',
+			opened,
+			(n: number) => `a,b\n1${repeat(', "x', n * 4)}\n`
 		]
 	] as const)(
 		'%s: four times the input takes at most eight times as long',
