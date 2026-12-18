@@ -166,7 +166,7 @@ Every other color is a role mixed from these, so a theme gets them for free. Whe
 | `--color-surface`                                                         | the canvas, lifted toward white (dark: toward the ink)        | Tables, cards, menus                                |
 | `--color-subtle`, `--color-tint`                                          | the surface with 3% and 6% of the ink                         | Table heads; hover, chips, code                     |
 | `--color-line-faint`, `--color-line`, `--color-line-strong`               | the surface with 7%, 13% and 24% of the ink                   | Borders and rules                                   |
-| `--color-ink-soft`, `--color-muted`, `--color-faint`                      | the ink at 82%, 64% and 42% over the surface                  | Softer text; secondary text; placeholders and icons |
+| `--color-ink-soft`, `--color-muted`, `--color-faint`                      | the ink at 82%, 64% and 47% over the surface                  | Softer text; secondary text; placeholders and icons |
 | `--color-accent-solid`                                                    | the accent                                                    | Filled controls, focus                              |
 | `--color-accent-soft`, `--color-accent-line`                              | the accent at 12% and 40% over the surface                    | Selected items, their border                        |
 | `--color-code-background`, `--color-code`, `--color-key`                  | the tint; the ink; the accent deepened toward the ink         | Code inside a line of markdown text; keys           |

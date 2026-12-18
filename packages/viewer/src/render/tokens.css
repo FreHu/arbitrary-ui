@@ -88,7 +88,7 @@
 		--color-on-accent: var(--color-white);
 		/* What a value means, named for the meaning, not the hue, so a theme can recolor one (blue
 		   for good, for a reader who can't tell red from green). */
-		--color-good: oklch(50.8% 0.118 165.612);
+		--color-good: oklch(49.5% 0.118 165.612);
 		--color-bad: oklch(50.5% 0.213 27.518);
 		--color-warn: oklch(55.5% 0.163 48.998);
 		--color-info: oklch(54.1% 0.281 293.009);
@@ -155,10 +155,11 @@
 			var(--color-ink) 64%,
 			var(--color-surface)
 		);
-		/* Placeholders, separators, idle icons: not for text that must be read. */
+		/* Placeholders, separators, idle icons: not for text that must be read, but icons reach 3:1
+		   on the surfaces in the built-in themes (themes/accessible.svelte.spec.ts). */
 		--color-faint: color-mix(
 			in oklab,
-			var(--color-ink) 42%,
+			var(--color-ink) 47%,
 			var(--color-surface)
 		);
 		/* Filled buttons, checkboxes, focus. */
