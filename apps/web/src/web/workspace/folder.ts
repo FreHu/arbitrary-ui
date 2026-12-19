@@ -1,6 +1,7 @@
 // Gives access to a folder on disk, through the browser's File System Access handles: its data files, and
 // reading and writing the text beside them.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
@@ -373,7 +374,13 @@ export async function writeFile(
 	h: FileSystemFileHandle,
 	data: string | Uint8Array<ArrayBuffer> | Blob
 ) {
-	const w = await h.createWritable();
+	const w = await h.createWritable().catch((e: unknown) => {
+		// Chrome refuses writes under its list of guarded folders with a SecurityError, even
+		// after the reader granted write access.
+		if (e instanceof DOMException && e.name === 'SecurityError')
+			throw new Error(t('files.writeBlocked', { name: h.name }), { cause: e });
+		throw e;
+	});
 	await w.write(data);
 	await w.close();
 }

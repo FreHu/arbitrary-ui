@@ -120,6 +120,7 @@ When another program is writing to a file, the view follows along.
 
 - **A change leaves the file unsaved**, as typing in the editor does. The editor, open or not, holds it, and keeps your cursor where it was.
 - **Save** in the header, or Ctrl+S, writes the file. The header has Save while the editor is closed; the editor has its own.
+- **Some folders can't be saved to**, though their files open. Chrome keeps web pages from writing to the hidden folders in your home folder (such as `.claude`), to `.git` folders, and to the folders that hold programs and their settings. Change those files in another editor.
 - **Closing or reloading the tab** with unsaved changes asks first.
 - **Ctrl+Z** outside a field takes the last change back, the editor open or not.
 - **A column renamed in the file** is renamed in its aui file too, which is saved beside the file.

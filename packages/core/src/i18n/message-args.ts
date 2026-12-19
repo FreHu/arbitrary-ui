@@ -473,6 +473,7 @@ export interface MessageArgs {
 	'files.notRead': { format: string | number };
 	'files.notReadSheet': { format: string | number };
 	'files.pickerData': never;
+	'files.writeBlocked': { name: string | number };
 	'filter.allBut': { count: number };
 	'filter.allUnique': { count: number; n: string | number };
 	'filter.appliesOnClose': never;

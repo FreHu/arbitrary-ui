@@ -4,7 +4,9 @@ import { toast } from './toast';
 
 /** Tells the reader something they started failed, near `near`. */
 export function sayFailure(e: unknown, near?: Element | null) {
-	toast(t('common.failed', { reason: messageOf(e) }), near, {
+	// The message closes the reason with its own period: a browser's error message ends with one.
+	const reason = messageOf(e).replace(/\.+$/, '');
+	toast(t('common.failed', { reason }), near, {
 		ms: 8000,
 		tone: 'error'
 	});
