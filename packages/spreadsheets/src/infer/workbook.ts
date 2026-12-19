@@ -1,8 +1,9 @@
 // Reads an .xlsx workbook into its sheets' rows, with each cell's number format.
 //
 // `read-excel-file` is patched (`patches/read-excel-file+*.patch` at the repo root) to return the
-// formats and to round dates to the millisecond, until upstream ships both. The `universal` entry
-// parses on the page's own thread: the `browser` one starts a worker from a `blob:` URL.
+// formats, until upstream ships them. The `universal` entry parses on the page's own thread; fflate
+// unzips a workbook over 512 KB in `blob:` workers, which each host's policy allows. The `browser`
+// entry starts a worker of its own from a `blob:` URL.
 // Loaded when a workbook is read: a page that shows no workbook loads none of the reader.
 const readXlsxFile = async () =>
 	(await import('read-excel-file/universal')).default;
