@@ -6,6 +6,7 @@ import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import type { Path } from './aui';
 import { delimitedLayout, fieldIndex, type LaidRow } from './formats/csv';
 import { blockPath, blocksOf, shiftedRow } from './formats/csv-blocks';
+import { bracketedOf, bracketedPath } from './formats/csv-bracketed';
 import { sectionRow, sectionsOf } from './formats/csv-sections';
 import { delimitedField } from './formats/csv-field';
 import { queried } from './as-shown';
@@ -150,6 +151,19 @@ function addedRow(
 	if (sections) {
 		const found = sectionRow(sections, path);
 		return found && { ...found, delimiter: sections.delimiter };
+	}
+	const bracketed = bracketedOf(text);
+	if (bracketed) {
+		// A table section's row, moved to its place in the file; a record or a list has none to add to.
+		const at = bracketedPath(bracketed, path);
+		if (!at || 'range' in at) return undefined;
+		const { section, inner } = at;
+		const found = addedRow(
+			text.slice(section.start, section.end),
+			inner,
+			header
+		);
+		return found && { ...found, row: shiftedRow(found.row, section.start) };
 	}
 	const blocks = blocksOf(text);
 	if (blocks) {

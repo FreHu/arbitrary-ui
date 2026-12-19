@@ -8,6 +8,11 @@ import {
 } from './formats/csv';
 import { sectionPathAt, sectionRow, sectionsOf } from './formats/csv-sections';
 import { blockAt, blockPath, blocksOf, outerPath } from './formats/csv-blocks';
+import {
+	bracketedOf,
+	bracketedPath,
+	bracketedPathAt
+} from './formats/csv-bracketed';
 import { parseLog } from './formats/logs';
 import { fenceCode, markdownLayout } from './markdown';
 import { memoLong } from './memo';
@@ -285,6 +290,19 @@ function delimitedPlace(
 		const found = sectionRow(sections, path);
 		return found && fieldPlace(found.row, found.names, found.rest);
 	}
+	const bracketed = bracketedOf(text);
+	if (bracketed) {
+		const at = bracketedPath(bracketed, path);
+		if (!at || 'range' in at) return at;
+		// A table section's text read as a CSV of its own, its places moved to the file's.
+		const { section, inner } = at;
+		const found = delimitedPlace(
+			text.slice(section.start, section.end),
+			inner,
+			header
+		);
+		return found && { ...found, range: shifted(found.range, section.start) };
+	}
 	const blocks = blocksOf(text);
 	if (blocks) {
 		// A table's text read as a CSV of its own, its places moved to the file's.
@@ -364,6 +382,20 @@ function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
 		if (found?.record) return path;
 		const name = found && fieldNameAt(found.names, found.row, offset);
 		return name === undefined ? path : [...path, name];
+	}
+	const bracketed = bracketedOf(text);
+	if (bracketed) {
+		const at = bracketedPathAt(bracketed, offset);
+		if (!('section' in at)) return at;
+		const { section } = at;
+		return [
+			section.key,
+			...delimitedPathAt(
+				text.slice(section.start, section.end),
+				at.offset,
+				header
+			)
+		];
 	}
 	const blocks = blocksOf(text);
 	if (blocks) {

@@ -7,11 +7,17 @@ import {
 	readsAsDelimitedFile,
 	readsAsProse,
 	tableOptions,
+	typedRows,
 	type CsvProblems,
 	type ReadOptions
 } from './formats/csv';
 import { readSections, sectionsOf } from './formats/csv-sections';
 import { blocksOf, type Block } from './formats/csv-blocks';
+import {
+	bracketedOf,
+	recordNames,
+	type Bracketed
+} from './formats/csv-bracketed';
 import { isPlainObject } from './guards';
 import {
 	clefEvents,
@@ -205,7 +211,12 @@ function parseAny(
 	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile), or as
 	// several tables (sectionsOf, blocksOf); else its text as it is, with why it isn't a table.
 	if (kind === 'delimited') {
-		if (readsAsDelimitedFile(text) || sectionsOf(text) || blocksOf(text))
+		if (
+			readsAsDelimitedFile(text)
+			|| sectionsOf(text)
+			|| bracketedOf(text)
+			|| blocksOf(text)
+		)
 			return readDelimited(text, options);
 		return {
 			value: text,
@@ -400,6 +411,8 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 			{ value: sections.value, csv: sections.delimiter },
 			sections.options
 		);
+	const bracketed = bracketedOf(text);
+	if (bracketed) return readBracketed(text, bracketed, options);
 	const blocks = blocksOf(text);
 	if (blocks) return readBlocks(text, blocks, options);
 	const read = parseDelimited(text, options);
@@ -431,6 +444,47 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 		},
 		stated
 	);
+}
+
+/**
+ * Reads a CSV written in `[Name]` sections (bracketedOf), each under its name: a record of its
+ * `name,value` lines, a list of its values, or its table, read as a CSV of its own. Each value reads
+ * as a column's would: `151` a number, `11/16/2017` a date.
+ */
+function readBracketed(
+	text: string,
+	sections: Bracketed[],
+	options: ReadOptions
+): Parsed {
+	const stated: AuiOptions = {};
+	const { delimiter } = sections[0];
+	const single = { ...options, lists: undefined, emptyText: () => true };
+	const value: Record<string, unknown> = {};
+	for (const s of sections) {
+		if (s.kind === 'table') {
+			const read = readDelimited(text.slice(s.start, s.end), options);
+			const at = pathPattern([s.key]);
+			for (const [pattern, fieldOptions] of Object.entries(read.comments ?? {}))
+				stated[at + pattern.slice(1)] = fieldOptions;
+			value[s.key] = read.value;
+		} else if (s.kind === 'list') {
+			value[s.key] = typedRows(
+				['value'],
+				s.lines.map((l) => l.cells),
+				delimiter,
+				single
+			).rows.map((r) => r.value);
+		} else {
+			value[s.key] =
+				typedRows(
+					recordNames(s),
+					[s.lines.map((l) => l.cells[1] ?? '')],
+					delimiter,
+					single
+				).rows[0] ?? {};
+		}
+	}
+	return withOptions({ value, csv: delimiter }, stated);
 }
 
 /**
