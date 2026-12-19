@@ -60,9 +60,6 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.offer {
-			max-width: 80ch;
-		}
 		.answers {
 			display: flex;
 			flex-wrap: wrap;
