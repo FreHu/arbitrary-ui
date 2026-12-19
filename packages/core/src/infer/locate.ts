@@ -325,6 +325,9 @@ function delimitedPlace(
 			const row = totals[Number(path[1])];
 			return row && fieldPlace(row, first.names, path.slice(2));
 		}
+		// The summary row: its line, or its field.
+		if (first.summary && path[0] === first.summaryKey)
+			return fieldPlace(first.summary, first.names, path.slice(1));
 		// A note after the table: its line; the notes whole, from the first to the last.
 		if (notes?.length && path[0] === notesKey) {
 			const note = path.length > 1 ? notes[Number(path[1])] : undefined;
@@ -416,6 +419,16 @@ function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
 	if (detail) return [detail.name];
 	const note = notes?.findIndex((n) => offset >= n.start && offset <= n.end);
 	if (note !== undefined && note >= 0 && notesKey) return [notesKey, note];
+	const { summary, summaryKey } = layout;
+	if (
+		summary
+		&& summaryKey
+		&& offset >= summary.start
+		&& offset <= summary.end
+	) {
+		const name = fieldNameAt(layout.names, summary, offset);
+		return name === undefined ? [summaryKey] : [summaryKey, name];
+	}
 	const total = totals?.findIndex((r) => offset >= r.start && offset <= r.end);
 	if (total !== undefined && total >= 0 && totalsKey) {
 		const name = fieldNameAt(layout.names, totals![total], offset);

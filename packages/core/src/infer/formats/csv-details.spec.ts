@@ -113,6 +113,50 @@ const TRAFFIC = [
 	''
 ].join('\n');
 
+// A marketplace's settlement report: the settlement and its total first, then what makes it up.
+const SETTLEMENT = [
+	'settlement-id\ttotal-amount\tcurrency\ttype\tsku\tamount',
+	'S-1\t2422.00\tUSD\t\t\t',
+	'S-1\t\t\tOrder\tSKU-1\t2000.00',
+	'S-1\t\t\tOrder\tSKU-2\t500.00',
+	'S-1\t\t\tFee\tSKU-1\t-78.00',
+	''
+].join('\n');
+
+describe('a CSV whose first row sums up the rest', () => {
+	it('reads it as the summary, apart from the rows', () => {
+		const doc = parseResponse(SETTLEMENT, 'settlement.tsv').value as Record<
+			string,
+			unknown
+		>;
+		expect(doc.summary).toEqual({
+			'settlement-id': 'S-1',
+			'total-amount': 2422,
+			currency: 'USD'
+		});
+		expect(doc.rows).toHaveLength(3);
+	});
+
+	it('finds the summary’s cell and a row’s, and the way back', () => {
+		const r = locate(SETTLEMENT, ['summary', 'total-amount'], 'csv')!;
+		expect(SETTLEMENT.slice(r.start, r.end)).toBe('2422.00');
+		expect(pathAt(SETTLEMENT, SETTLEMENT.indexOf('USD'), 'csv')).toEqual([
+			'summary',
+			'currency'
+		]);
+		expect(pathAt(SETTLEMENT, SETTLEMENT.indexOf('SKU-2'), 'csv')).toEqual([
+			'rows',
+			1,
+			'sku'
+		]);
+	});
+
+	it('keeps a first row of another shape an item when it sums up nothing', () => {
+		const text = SETTLEMENT.replace('2422.00', '2400.00');
+		expect(parseResponse(text, 'settlement.tsv').value).toHaveLength(4);
+	});
+});
+
 describe('a CSV with totals after its table', () => {
 	it('reads a row that adds up the items above as totals, not an item', () => {
 		const doc = parseResponse(TRAFFIC, 'traffic.csv').value as Record<

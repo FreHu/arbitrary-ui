@@ -41,6 +41,10 @@ export interface Delimited extends TypedRows {
 	totals?: Record<string, unknown>[];
 	/** Names the field the totals go under (recordKeys); no totals, no field. */
 	totalsKey?: string;
+	/** Holds the summary row before the items (summaryAtStart), read as the rows are; none, no field. */
+	summary?: Record<string, unknown>;
+	/** Names the field the summary goes under (recordKeys); no summary, no field. */
+	summaryKey?: string;
 	/** Holds what the row under the header says of each column (secondRowLabels), by name; none, no field. */
 	descriptions?: Record<string, string>;
 }
@@ -623,6 +627,8 @@ export function delimitedCells(
 	noHeader?: true;
 	/** Holds the row under the header that describes its columns (secondRowLabels): no row of `body`. */
 	labels?: string[];
+	/** Holds the summary row before the items (summaryAtStart): no row of `body`. */
+	summary?: QuotedRow;
 	/** Holds the totals rows at the table's end (totalsAtEnd): no rows of `body`. */
 	totals?: QuotedRow[];
 	/** Lists, for each time the header is written again, the index of the row after it. */
@@ -683,7 +689,13 @@ export function delimitedCells(
 			? body.shift()
 			: undefined;
 	const repeatedHeaders = noHeader ? [] : dropRepeatedHeaders(head, body);
-	// Decided as delimitedLayout decides it: it asks this function how many there are.
+	// Decided as delimitedLayout decides them: it asks this function (splitOf).
+	const summary =
+		!noHeader
+		&& mayStartWithSummary(input, delimiter)
+		&& summaryAtStart(body, delimiter)
+			? body.shift()
+			: undefined;
 	const counted = mayEndInTotals(input, delimiter)
 		? totalsAtEnd(body, delimiter)
 		: 0;
@@ -696,6 +708,7 @@ export function delimitedCells(
 		...(noHeader ? { noHeader } : {}),
 		...(labels ? { labels } : {}),
 		...(totals ? { totals } : {}),
+		...(summary ? { summary } : {}),
 		repeatedHeaders,
 		strayQuotes: found
 			.filter((f) => f.kind === 'stray')
@@ -874,24 +887,99 @@ function addsUp(
 	items: number,
 	delimiter: string
 ): boolean {
-	return row.some((cell, c) => {
-		const total = numberOf(cell.trim(), delimiter);
-		if (total === undefined) return false;
-		let sum = 0;
-		let counted = 0;
-		for (let r = 0; r < items; r++) {
-			const t = body[r][c];
-			if (!isFilled(t)) continue;
-			const v = numberOf(t.trim(), delimiter);
-			if (v === undefined) return false;
-			sum += v;
-			if (v !== 0) counted++;
-		}
-		const digits = /[.,](\d+)$/.exec(cell.trim())?.[1].length ?? 0;
-		return (
-			counted >= 3
-			&& Math.abs(sum - total) <= 0.5 * 10 ** -digits + 1e-9 * Math.abs(total)
-		);
+	return row.some(
+		(cell, c) =>
+			numberOf(cell.trim(), delimiter) !== undefined
+			&& isSum(cell, columnSum(body, 0, items, c, delimiter), delimiter)
+	);
+}
+
+/**
+ * Adds up column `c` of the rows `from` to `to` of `body`, with how many of them aren't 0; undefined
+ * where a filled cell isn't a number.
+ */
+function columnSum(
+	body: string[][],
+	from: number,
+	to: number,
+	c: number,
+	delimiter: string
+): { sum: number; counted: number } | undefined {
+	let sum = 0;
+	let counted = 0;
+	for (let r = from; r < to; r++) {
+		const t = body[r][c];
+		if (!isFilled(t)) continue;
+		const v = numberOf(t.trim(), delimiter);
+		if (v === undefined) return undefined;
+		sum += v;
+		if (v !== 0) counted++;
+	}
+	return { sum, counted };
+}
+
+/**
+ * Tells whether a cell's number is a column's sum, to the digits it is written with, three of the
+ * column's numbers at least not 0: `1` and `2` over a `3` in an id column add up too.
+ */
+function isSum(
+	cell: string,
+	column: { sum: number; counted: number } | undefined,
+	delimiter: string
+): boolean {
+	const total = numberOf(cell.trim(), delimiter);
+	if (total === undefined || !column || column.counted < 3) return false;
+	const digits = /[.,](\d+)$/.exec(cell.trim())?.[1].length ?? 0;
+	return (
+		Math.abs(column.sum - total) <= 0.5 * 10 ** -digits + 1e-9 * Math.abs(total)
+	);
+}
+
+/**
+ * Tells, from the first two rows under the header alone, whether the first may be a summary
+ * (summaryAtStart): each fills a column the other leaves empty, the first a number among them.
+ */
+function mayStartWithSummary(input: string, delimiter: string): boolean {
+	const [, first, second] = sampleRows(input, delimiter);
+	if (!first || !second) return false;
+	const only = (a: string[], b: string[]) =>
+		a.some((c, i) => isFilled(c) && !isFilled(b[i]));
+	return (
+		only(first, second)
+		&& only(second, first)
+		&& first.some((c) => numberOf(c.trim(), delimiter) !== undefined)
+	);
+}
+
+/**
+ * Tells whether a table's first row sums up the rest, as Amazon's settlement reports start with the
+ * settlement and its `total-amount`: it fills columns no other row fills, leaves empty a column every
+ * other row fills, and one of its numbers is the sum of another column over the rows below it. The
+ * sum confirms it: a first row of another shape alone is no summary.
+ */
+export function summaryAtStart(body: string[][], delimiter: string): boolean {
+	if (body.length < 4) return false;
+	const [first] = body;
+	const width = Math.max(...body.slice(0, 50).map((r) => r.length));
+	const own: number[] = [];
+	let leaves = false;
+	for (let c = 0; c < width; c++) {
+		let fills = 0;
+		for (let r = 1; r < body.length; r++) if (isFilled(body[r][c])) fills++;
+		if (isFilled(first[c]) && fills === 0) own.push(c);
+		if (!isFilled(first[c]) && fills === body.length - 1) leaves = true;
+	}
+	if (!own.length || !leaves) return false;
+	const sums = new Map<number, ReturnType<typeof columnSum>>();
+	const sumOf = (c: number) => {
+		if (!sums.has(c))
+			sums.set(c, columnSum(body, 1, body.length, c, delimiter));
+		return sums.get(c);
+	};
+	return own.some((o) => {
+		for (let c = 0; c < width; c++)
+			if (!own.includes(c) && isSum(first[o], sumOf(c), delimiter)) return true;
+		return false;
 	});
 }
 
@@ -1231,13 +1319,22 @@ export function parseDelimited(
 		...(repeatedHeaders.length ? { repeatedHeaders } : {}),
 		...(cells.noHeader ? { noHeader: true as const } : {})
 	};
-	// Details before the table, notes or totals after it make the file a record, the rows under one field.
+	// Details before the table, a summary first, notes or totals after it make the file a record, the
+	// rows under one field.
 	const keys =
-		(preamble || cells.notes || cells.totals) && recordKeys(preamble);
+		(preamble || cells.notes || cells.totals || cells.summary)
+		&& recordKeys(preamble);
 	const table = keys && keys.table;
 	if (table && Object.keys(problems).length) problems.table = table;
-	// The totals read with the rows, so a column of numbers reads as one in both.
-	const all = cells.totals ? [...body, ...cells.totals] : body;
+	// The summary and the totals read with the rows, so a column of numbers reads as one in all.
+	const all =
+		cells.summary || cells.totals
+			? [
+					...(cells.summary ? [cells.summary] : []),
+					...body,
+					...(cells.totals ?? [])
+				]
+			: body;
 	const quoted = all.some((cells) => cells.quoted)
 		? (r: number, c: number) => !!all[r].quoted?.includes(c)
 		: undefined;
@@ -1246,10 +1343,12 @@ export function parseDelimited(
 		quoted,
 		emptyText: quoted && writesBothEmpties(all) ? quoted : undefined
 	});
+	const summary = cells.summary && typed.rows.shift();
 	const totals = cells.totals && typed.rows.splice(body.length);
 	const { labels } = cells;
 	return {
 		...typed,
+		...(keys && summary && { summary, summaryKey: keys.summary }),
 		...(keys && totals && { totals, totalsKey: keys.totals }),
 		...(labels && {
 			descriptions: Object.fromEntries(
@@ -1925,17 +2024,25 @@ export function rowBounds(text: string) {
 }
 
 /** Remembers how many totals rows the text last asked about ends with (totalsCount). */
-let lastTotals: { text: string; header?: boolean; count: number } | undefined;
+let lastSplit:
+	| { text: string; header?: boolean; summary: boolean; totals: number }
+	| undefined;
 
-/** Counts the totals rows at the table's end as the reading does (totalsAtEnd), read once per text. */
-function totalsCount(text: string, header?: boolean): number {
-	if (lastTotals?.text !== text || lastTotals.header !== header)
-		lastTotals = {
+/**
+ * Tells what the reading takes out of a table's rows as it does (summaryAtStart, totalsAtEnd): a
+ * summary first, how many totals last. Read once per text: each needs every row.
+ */
+function splitOf(text: string, header?: boolean) {
+	if (lastSplit?.text !== text || lastSplit.header !== header) {
+		const cells = delimitedCells(text, header);
+		lastSplit = {
 			text,
 			header,
-			count: delimitedCells(text, header).totals?.length ?? 0
+			summary: !!cells.summary,
+			totals: cells.totals?.length ?? 0
 		};
-	return lastTotals.count;
+	}
+	return lastSplit;
 }
 
 /** Finds where each data row sits in the text, header left out; a quoted line break stays in its row. */
@@ -1966,6 +2073,9 @@ export function delimitedLayout(
 	/** Holds the totals rows after the items (totalsAtEnd), under `totalsKey`. */
 	totals?: LaidRow[];
 	totalsKey?: string;
+	/** Holds the summary row before the items (summaryAtStart), under `summaryKey`. */
+	summary?: LaidRow;
+	summaryKey?: string;
 	/** Says where the header's line is, without its line break; unset for a text with no line read. */
 	header?: LaidRow;
 } {
@@ -1995,11 +2105,15 @@ export function delimitedLayout(
 		|| (hasHeader === undefined && !preamble && headerlessIn(input, guessed));
 	// The row of labels under the header (secondRowLabels) is no row either; cleared once passed.
 	let labels = !noHeader && !preamble && labelsIn(input, guessed);
-	// The totals rows at the end, as the reading counts them; with some, every row is read to find them.
-	const counted = mayEndInTotals(input, guessed)
-		? totalsCount(text, hasHeader)
-		: 0;
+	// A summary first and totals last, as the reading takes them out; with totals, every row is read.
+	const split =
+		mayStartWithSummary(input, guessed) || mayEndInTotals(input, guessed)
+			? splitOf(text, hasHeader)
+			: undefined;
+	const counted = split?.totals ?? 0;
 	if (counted) until = {};
+	else if (split?.summary && until.rows !== undefined)
+		until = { ...until, rows: until.rows + 1 };
 	const delimiter = walkRows(
 		input,
 		{ delimiter: guessed, skipEmptyLines: 'greedy' },
@@ -2024,6 +2138,8 @@ export function delimitedLayout(
 		laidRow(started(start), trimmed(end), ranges, from)
 	);
 	const totals = counted ? laid.splice(-counted) : undefined;
+	const summary = split?.summary ? laid.shift() : undefined;
+	const keys = recordKeys(preamble);
 	return {
 		rows: laid,
 		names: headerNames(head ?? []),
@@ -2038,32 +2154,35 @@ export function delimitedLayout(
 				end: trimmed(end)
 			}))
 		}),
-		...((preamble || tail || totals) && { table: recordKeys(preamble).table }),
-		...(totals && { totals, totalsKey: recordKeys(preamble).totals }),
+		...((preamble || tail || totals || summary) && { table: keys.table }),
+		...(summary && { summary, summaryKey: keys.summary }),
+		...(totals && { totals, totalsKey: keys.totals }),
 		...(tail && {
 			notes: tail.notes.map(({ start, end }) => ({
 				start: start + from,
 				end: end + from
 			})),
-			notesKey: recordKeys(preamble).notes
+			notesKey: keys.notes
 		})
 	};
 }
 
 /**
  * Names the fields a CSV reads into when details come before its table (preambleOf), or notes
- * (notesAtEnd) or totals (totalsAtEnd) after it: `rows`, `totals` and `notes`, unless a detail is
- * named so.
+ * (notesAtEnd) or totals (totalsAtEnd) after it, or a summary first (summaryAtStart): `rows`,
+ * `summary`, `totals` and `notes`, unless a detail is named so.
  */
 export function recordKeys(preamble: Preamble | undefined): {
 	table: string;
+	summary: string;
 	totals: string;
 	notes: string;
 } {
 	const taken = new Set(preamble?.details.map((d) => d.name));
 	const table = freeKey(taken, preamble?.title ?? 'rows');
-	const totals = freeKey(taken.add(table), 'totals');
-	return { table, totals, notes: freeKey(taken.add(totals), 'notes') };
+	const summary = freeKey(taken.add(table), 'summary');
+	const totals = freeKey(taken.add(summary), 'totals');
+	return { table, summary, totals, notes: freeKey(taken.add(totals), 'notes') };
 }
 
 /**
