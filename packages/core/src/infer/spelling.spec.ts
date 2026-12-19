@@ -57,4 +57,15 @@ describe('numberSpellings', () => {
 		expect(spelled(text, [], 100, 'yaml')).toEqual({ a: '0x1F', c: '.5' });
 		expect(spelled(text, ['list'], 100, 'yaml')).toEqual({ 0: '1.0', 1: '-0' });
 	});
+
+	it('reads a field a merge key brings in as its anchor writes it, an own field winning', () => {
+		const text =
+			'base: &b {price: 1.50, tax: 0x10, rate: 2.0}\nmore: &m {tax: 1E3, fee: 5.0}\nitem:\n  <<: [*b, *m]\n  rate: 3.00\n';
+		expect(spelled(text, ['item'], 100, 'yaml')).toEqual({
+			price: '1.50',
+			tax: '0x10',
+			rate: '3.00',
+			fee: '5.0'
+		});
+	});
 });

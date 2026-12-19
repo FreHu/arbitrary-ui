@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import enCatalog from '../../i18n/en.yaml?raw';
 import { EACH, resolveOptions } from '../aui';
+import { stringify } from '../json';
 import { readYaml, yamlComments } from './yaml';
 
 describe('readYaml', () => {
@@ -15,6 +16,15 @@ describe('readYaml', () => {
 			both: { x: 1, y: 9, w: 0 }
 		});
 		expect(duplicates).toEqual([]);
+	});
+
+	it('keeps the written digits of a decimal a merge key brings in, an own one winning', () => {
+		const { value } = readYaml(
+			'base: &b {long: 0.1234567890123456789012, own: 0.1111111111111111111111}\nitem:\n  <<: *b\n  own: 0.2222222222222222222222\n'
+		);
+		expect(stringify(value)).toBe(
+			'{"base":{"long":0.1234567890123456789012,"own":0.1111111111111111111111},"item":{"long":0.1234567890123456789012,"own":0.2222222222222222222222}}'
+		);
 	});
 });
 

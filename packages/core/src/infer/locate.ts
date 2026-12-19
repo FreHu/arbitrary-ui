@@ -1,12 +1,10 @@
 import { getLocation, parseTree, type Node as JsonNode } from 'jsonc-parser';
 import {
-	isAlias,
 	isMap,
 	isSeq,
 	parseAllDocuments,
 	type Document,
-	type Node,
-	type Pair
+	type Node
 } from 'yaml';
 import {
 	delimitedLayout,
@@ -31,7 +29,7 @@ import { gridOf, gridPathAt, gridPlace, readsAsGrid } from './formats/csv-grid';
 import { parseLog } from './formats/logs';
 import { fenceCode, markdownLayout } from './markdown';
 import { memoLong } from './memo';
-import { yamlKeyName } from './formats/yaml-keys';
+import { unaliased, yamlKeyName, yamlPairs } from './formats/yaml-keys';
 import type { Path } from './aui';
 import { locateXml, xmlPathAt } from './formats/xml';
 import { locateToml, tomlPathAt } from './formats/toml';
@@ -608,38 +606,28 @@ function jsonChild(
 	return undefined;
 }
 
-/** Follows an alias (`*b`) to the node its anchor (`&b`) names; any other node stays itself. */
-function unaliased(node: unknown, doc: Document): Node | null | undefined {
-	return isAlias(node)
-		? (node.resolve(doc) as Node | undefined)
-		: (node as Node | null | undefined);
-}
-
-const isMergeKey = (key: unknown) => yamlKeyName(key) === '<<';
+/** Finds the entry a YAML map gives `key`, as reading the file does (yamlPairs). */
+const yamlEntry = (map: Node | null | undefined, key: string, doc: Document) =>
+	yamlPairs(map, doc).get(key);
 
 /**
- * Finds the entry a YAML map gives `key`, as reading the file does: the map's own last one, else the
- * one a merge key (`<<: *b`, `<<: [*a, *b]`) brings in, the first source listed winning.
+ * Lists the entries of the YAML map or list at `path`, by key or index, as reading the file gives them:
+ * a merge key's fields among a map's own (yamlPairs). Undefined when the path holds neither.
  */
-function yamlEntry(
-	map: Node | null | undefined,
-	key: string,
-	doc: Document,
-	seen = new Set<Node>()
-): Pair | undefined {
-	if (!isMap(map) || seen.has(map)) return undefined;
-	seen.add(map);
-	const own = map.items.findLast(
-		(p) => yamlKeyName(p.key) === key && !isMergeKey(p.key)
-	);
-	if (own) return own;
-	for (const merge of map.items.filter((p) => isMergeKey(p.key))) {
-		const from = unaliased(merge.value, doc);
-		for (const source of isSeq(from) ? from.items : [from]) {
-			const found = yamlEntry(unaliased(source, doc), key, doc, seen);
-			if (found) return found;
-		}
-	}
+export function yamlEntriesAt(
+	text: string,
+	path: Path
+): [string, unknown][] | undefined {
+	const found = yamlDocAt(text, path);
+	if (!found) return undefined;
+	const node = unaliased(yamlNodeAt(text, path), found[0]);
+	if (isMap(node))
+		return [...yamlPairs(node, found[0])].map(([k, p]) => [
+			k,
+			unaliased(p.value, found[0])
+		]);
+	if (isSeq(node))
+		return node.items.map((v, i) => [String(i), unaliased(v, found[0])]);
 	return undefined;
 }
 

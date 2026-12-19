@@ -19,7 +19,7 @@ import {
 } from '../aui';
 import { readerKindOf } from '../file-names';
 import { yamlDuplicates, type DuplicateKey } from '../duplicates';
-import { yamlKeyName } from './yaml-keys';
+import { unaliased, yamlKeyName, yamlPairs } from './yaml-keys';
 import { valueAt } from '../guards';
 import { hasLongNumber } from '../json';
 import { losesDigits, rememberWritten } from '../values/written-digits';
@@ -37,8 +37,8 @@ const NOT_AS_WRITTEN = /\d[eE][+-]?\d{3}|\d{300}|!!timestamp/;
  * Returns where a decimal with more digits than a double holds sits, with its digits: the value's
  * objects are made only after, by toJs, so rememberAt files them there.
  */
-function keepAsWritten(doc: Document): [Path, string][] {
-	const longer: [Path, string][] = [];
+function keepAsWritten(doc: Document): [Path, string, Node][] {
+	const longer: [Path, string, Node][] = [];
 	visit(doc, {
 		Scalar: (_, node, ancestors) => {
 			const v = node.value;
@@ -50,7 +50,7 @@ function keepAsWritten(doc: Document): [Path, string][] {
 						|| (v === 0 && /[1-9]/.test((source ?? '').split(/[eE]/)[0]))));
 			if (lost && source !== undefined) node.value = source;
 			else if (typeof v === 'number' && source && losesDigits(source, v))
-				longer.push([valuePath([...ancestors, node]), source]);
+				longer.push([valuePath([...ancestors, node]), source, node]);
 		}
 	});
 	return longer;
@@ -70,12 +70,42 @@ function valuePath(chain: readonly unknown[]): Path {
 }
 
 /** Remembers each decimal's written digits on the object `value` holds it in, by its path (keepAsWritten). */
-function rememberAt(value: unknown, longer: [Path, string][]) {
+function rememberAt(value: unknown, longer: [Path, string, Node][]) {
 	for (const [path, source] of longer) {
 		const holder = valueAt(value, path.slice(0, -1));
 		if (typeof holder === 'object' && holder !== null)
 			rememberWritten(holder, path[path.length - 1], source);
 	}
+}
+
+/**
+ * Remembers the written digits of each decimal a merge key (`<<: *base`) copies into another map: toJs
+ * makes that map an object of its own, which rememberAt, going by where the decimal is written, misses.
+ */
+function rememberMerged(
+	doc: Document,
+	value: unknown,
+	longer: [Path, string, Node][]
+) {
+	const digits = new Map(longer.map(([, source, node]) => [node, source]));
+	const walking = new Set<Node>();
+	const walk = (at: unknown, js: unknown) => {
+		const node = unaliased(at, doc);
+		if (!node || walking.has(node) || typeof js !== 'object' || js === null)
+			return;
+		walking.add(node);
+		const each = (key: string | number, child: unknown) => {
+			const target = unaliased(child, doc);
+			const source = target && digits.get(target);
+			if (source) rememberWritten(js, key, source);
+			else walk(target, (js as Record<string | number, unknown>)[key]);
+		};
+		if (isMap(node))
+			for (const [key, pair] of yamlPairs(node, doc)) each(key, pair.value);
+		else if (isSeq(node)) node.items.forEach((item, i) => each(i, item));
+		walking.delete(node);
+	};
+	walk(doc.contents, value);
 }
 
 /** Integers beyond 2^53 stay exact as BigInt, the rest are numbers, as with JSON. */
@@ -112,7 +142,12 @@ export function readYaml(text: string): {
 			? docs.map(keepAsWritten)
 			: undefined;
 	const values = docs.map(toJs);
-	if (longer) values.forEach((v, i) => rememberAt(v, longer[i]));
+	if (longer)
+		values.forEach((v, i) => {
+			rememberAt(v, longer[i]);
+			if (longer[i].length && text.includes('<<'))
+				rememberMerged(docs[i], v, longer[i]);
+		});
 	const several = values.length > 1;
 	return {
 		value: several ? values : values[0],
