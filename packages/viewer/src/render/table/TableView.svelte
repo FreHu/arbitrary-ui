@@ -278,6 +278,7 @@
 		path: () => path,
 		settings: s,
 		scope,
+		gathered: !!untrack(() => gathered),
 		overrides: () => columnOverrides,
 		pivot: () => pivot,
 		labels: () => labels,

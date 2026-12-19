@@ -235,6 +235,42 @@ describe('grouped tables', () => {
 		expect(labels).toContain(nested[0].customer.name);
 		expect(labels.join()).not.toContain('[object Object]');
 	});
+
+	it("filters the rows once, before grouping: the groups' table takes no filter of theirs", async () => {
+		const sales = [
+			['Jan', 'North', 120],
+			['Jan', 'South', 90],
+			['Feb', 'North', 150],
+			['Feb', 'South', 110],
+			['Mar', 'South', 95]
+		].map(([month, region, revenue]) => ({ month, region, revenue }));
+		// Rows up to 130 leave South 295 in all: a filter laid on the sums again would drop it.
+		await show(
+			sales,
+			auiOf(
+				'{ "$": { "groupBy": "region" }, "revenue": { "aggregate": "sum", "filter": { "max": 130 } } }'
+			)
+		);
+		await expect.poll(() => groups('region')).toBe(2);
+		expect(document.querySelectorAll('.au-table-block .chip')).toHaveLength(1);
+	});
+
+	it('says a filter on the grouped column once, beside the grouping', async () => {
+		await show(
+			[
+				{ region: 'North', n: 1 },
+				{ region: 'South', n: 2 },
+				{ region: 'North', n: 3 }
+			],
+			auiOf(
+				'{ "$": { "groupBy": "region" }, "region": { "filter": ["North"] } }'
+			)
+		);
+		await expect.poll(() => groups('region')).toBe(1);
+		const chips = [...document.querySelectorAll('.au-table-block .chip')];
+		expect(chips).toHaveLength(1);
+		expect(chips[0].closest('.au-grouped')).toBeTruthy();
+	});
 });
 
 describe('the pie chart example', () => {

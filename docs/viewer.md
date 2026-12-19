@@ -277,6 +277,7 @@ Rules leave out differences that don't count ([comparison-rules.md](comparison-r
 ## Charts
 
 - A grouped table charts its groups. Clicking a bar, slice, box, treemap cell or period filters the table to those rows and returns to it.
+- A grouped table's filters apply to its items before they are grouped, and show once, beside **Grouped by**. A filter on Revenue keeps the items in its range, whatever the groups' sums come to.
 - A number column charts its spread, or its relation to another column. Clicking a histogram bar filters the table to that bin; clicking it again clears the filter.
 - Color scales shade a column.
 - Past eight groups, a pie or split chart folds the smallest into “Other”. Point at it to see which groups it holds.

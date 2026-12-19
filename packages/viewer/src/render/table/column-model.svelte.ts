@@ -126,6 +126,11 @@ export interface ColumnModelHost {
 	 * comparison): what the reader chooses in it is kept apart and never saved (see ViewChoices).
 	 */
 	scope?: string;
+	/**
+	 * Says the rows are made from the document's (a grouped table's groups): the options' filters are
+	 * those rows', applied before they were made, so this table takes none of them.
+	 */
+	gathered?: boolean;
 	/** Gives what a diff or pivot says of the rows, where the table shows one. */
 	comparison?: () => Comparison | undefined;
 }
@@ -224,10 +229,14 @@ export class ColumnModel {
 	/** Resolves the per-column option for "any row" so index-specific rules don't hit whole columns. */
 	resolveColumnOptions = (c: ColumnKey): FieldOptions | undefined => {
 		const at = this.#columnAt(c);
-		const fromOptions =
+		const written =
 			c === KEY_COLUMN || c === VALUE_COLUMN
 				? undefined
 				: optionsAt(this.#host.settings, at);
+		const fromOptions =
+			this.#host.gathered && written?.filter !== undefined
+				? { ...written, filter: undefined }
+				: written;
 		const { scope } = this.#where(c);
 		const resolved =
 			scope === undefined

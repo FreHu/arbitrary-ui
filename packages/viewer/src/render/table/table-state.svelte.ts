@@ -31,6 +31,8 @@ export interface TableInput {
 	 * table): what the reader chooses in it is kept apart and never saved (see ViewChoices).
 	 */
 	scope?: string;
+	/** Says the rows are made from the document's, a group per row: see ColumnModelHost's `gathered`. */
+	gathered?: boolean;
 	/** Layers options over the resolved ones, e.g. a grouped view's already-converted sums. */
 	overrides?: () => Record<string, FieldOptions> | undefined;
 	pivot?: () => PivotKind | false;
@@ -118,6 +120,7 @@ export class TableState {
 			settings: s,
 			choices: () => this.choices,
 			scope: input.scope,
+			gathered: input.gathered,
 			comparison: input.comparison
 		});
 		this.rows = new RowView({
