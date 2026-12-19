@@ -1016,6 +1016,27 @@ export interface Preamble {
 	details: { name: string; value: string; start: number; end: number }[];
 	/** Says where the table's header starts, an offset into the text. */
 	at: number;
+	/** Names the table, from a `[Results]` line right above its header: its rows go under it. */
+	title?: string;
+}
+
+/** Matches a detail as lab instruments write one before their table: `* Block Type = 96-Well`. */
+const STARRED = /^\*\s*(.+?)\s*=\s*(.*)$/;
+
+/** Matches a section's name in brackets, as INI files and lab instruments write it: `[Results]`. */
+const SECTION = /^\[([^\]]+)\]$/;
+
+/** Finds where the text starts past its first `* Name = value`, `[Section]` and blank lines (STARRED, SECTION). */
+function pastStarred(input: string): number {
+	let at = 0;
+	for (let n = 0; at < input.length && n < MOST_DETAILS; n++) {
+		const br = input.indexOf('\n', at);
+		const end = br < 0 ? input.length : br + 1;
+		const line = input.slice(at, end).trim();
+		if (line && !STARRED.test(line) && !SECTION.test(line)) break;
+		at = end;
+	}
+	return at;
 }
 
 /** Matches a unit written after a detail's value: a currency's code or sign, `kg`, `%`. */
@@ -1045,7 +1066,9 @@ export function preambleIn({
 	let at: number | undefined;
 	// Says the last detail is a `#` name alone, whose value may be the line below (`#Waluta` over `PLN`).
 	let awaits = false;
-	const delimiter = sep ?? delimiterOf(input);
+	let title: string | undefined;
+	// Guessed past the `* Name = value` and `[Results]` lines, which hold none: the table's own.
+	const delimiter = sep ?? delimiterOf(input.slice(pastStarred(input)));
 	walkRows(
 		input,
 		{ delimiter },
@@ -1063,7 +1086,35 @@ export function preambleIn({
 					|| (filled.length === 1 && named)
 					|| (named && others.length === 1);
 				const continues = filled.length === 2 && !named && details.length > 0;
-				if (filled.length && awaits && !filled[0].trim().startsWith('#')) {
+				// A lab instrument's `* Name = value` line, read whole: its value may hold the delimiter.
+				const starred = STARRED.exec(input.slice(start, end).trim());
+				// A `[Results]` line names the table under it; a blank line above it still parts the two.
+				const section =
+					filled.length === 1 && details.length
+						? SECTION.exec(filled[0].trim())
+						: null;
+				if (section) {
+					title = section[1].trim();
+					start = end;
+					return;
+				}
+				// A section line names only the header right below it, blank lines between.
+				const heading = title;
+				if (filled.length) title = undefined;
+				if (starred && details.length < MOST_DETAILS) {
+					details.push({
+						name: starred[1],
+						value: starred[2],
+						start: start + skipped,
+						end: end + skipped
+					});
+					blank = false;
+					awaits = false;
+				} else if (
+					filled.length
+					&& awaits
+					&& !filled[0].trim().startsWith('#')
+				) {
 					// The line under a `#` name alone is its value, as written.
 					const last = details.at(-1)!;
 					last.value = filled.map((c) => c.trim()).join(delimiter);
@@ -1101,6 +1152,7 @@ export function preambleIn({
 						&& readsAsTable(input.slice(start), sep)
 					) {
 						at = start;
+						title = heading;
 						return true;
 					}
 					// A name, a value and its unit (`Saldo;616,69;EUR`), as ING writes its balance: a
@@ -1130,11 +1182,11 @@ export function preambleIn({
 		64_000
 	);
 	if (at === undefined || !readsAsTable(input.slice(at), sep)) return;
-	return { details, at: at + skipped };
+	return { details, at: at + skipped, ...(title && { title }) };
 }
 
 /** Returns a row's cells up to its last filled one: `key;value;` is two fields. */
-function withoutTrailingBlanks(cells: string[]): string[] {
+export function withoutTrailingBlanks(cells: string[]): string[] {
 	let n = cells.length;
 	while (n > 0 && !cells[n - 1].trim()) n--;
 	return n === cells.length ? cells : cells.slice(0, n);
@@ -2009,7 +2061,7 @@ export function recordKeys(preamble: Preamble | undefined): {
 	notes: string;
 } {
 	const taken = new Set(preamble?.details.map((d) => d.name));
-	const table = freeKey(taken, 'rows');
+	const table = freeKey(taken, preamble?.title ?? 'rows');
 	const totals = freeKey(taken.add(table), 'totals');
 	return { table, totals, notes: freeKey(taken.add(totals), 'notes') };
 }

@@ -245,6 +245,43 @@ describe('a CSV whose details and headings start with #', () => {
 	});
 });
 
+// A qPCR instrument's results: `* Name = value` details, then the table under `[Results]`, tab-separated.
+const RUN = [
+	'* Block Type = 96-Well 0.2-mL Block',
+	'* Passive Reference = ROX',
+	'* Stage/ Cycle where Ct Calculated = Stage 2, Step 2',
+	'',
+	'[Results]',
+	'Well\tWell Position\tSample Name\tCT',
+	'1\tA1\tSTD-7\t15.234',
+	'2\tA2\tSTD-7\t15.344',
+	''
+].join('\n');
+
+describe('a CSV of `* Name = value` details and a `[Section]` over its table', () => {
+	const doc = parseResponse(RUN, 'run.txt.csv').value as Record<
+		string,
+		unknown
+	>;
+
+	it('reads the details whole and the rows under the section’s name', () => {
+		expect(doc['Stage/ Cycle where Ct Calculated']).toBe('Stage 2, Step 2');
+		expect(doc['Passive Reference']).toBe('ROX');
+		expect(doc.Results).toEqual([
+			{ Well: 1, 'Well Position': 'A1', 'Sample Name': 'STD-7', CT: 15.234 },
+			{ Well: 2, 'Well Position': 'A2', 'Sample Name': 'STD-7', CT: 15.344 }
+		]);
+	});
+
+	it('finds a detail and a cell', () => {
+		expect(pathAt(RUN, RUN.indexOf('ROX'), 'csv')).toEqual([
+			'Passive Reference'
+		]);
+		const r = locate(RUN, ['Results', 1, 'CT'], 'csv')!;
+		expect(RUN.slice(r.start, r.end)).toBe('15.344');
+	});
+});
+
 describe('a CSV with details before its table', () => {
 	it('reads a balance with its currency as a detail', () => {
 		const doc = parseResponse(ACCOUNT, 'ing.csv').value as Record<
