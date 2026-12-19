@@ -353,6 +353,8 @@ export interface MessageArgs {
 	'compare.toleranceTitle': never;
 	'compare.trim': never;
 	'compare.unchangedLines': { count: number; n: string | number };
+	'compare.unmatchedRule': { path: string | number };
+	'compare.unmatchedRuleHint': { hint: string | number; path: string | number };
 	'compare.unordered': never;
 	'compare.within': never;
 	'count.items': { count: number; n: string | number };

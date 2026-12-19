@@ -1,6 +1,7 @@
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	compareRules,
+	unmatchedRules,
 	type CompareRules
 } from '@arbitrary-ui/core/infer/compare';
 import {
@@ -27,6 +28,8 @@ export interface ComparisonHost {
 	fieldOptions: () => FieldOptions | undefined;
 	/** Holds how far below the comparison each compared side's values sit (see compareRules). */
 	sides: 1 | 2;
+	/** Lists what the sides hold, `sides` levels below the comparison: for a diff, every row of both lists. */
+	values: () => readonly unknown[];
 }
 
 /**
@@ -114,6 +117,16 @@ export class ComparisonRules {
 			this.#o.sides
 		);
 	});
+
+	/** Lists the paths whose `compare` matches nothing compared here, so leaves nothing out (unmatchedRules). */
+	readonly unmatched = $derived.by(() =>
+		unmatchedRules(
+			this.auiOptions,
+			this.#o.path(),
+			this.#o.values(),
+			this.#o.sides
+		)
+	);
 
 	/**
 	 * Lists the rules in force on single fields, by the key they are set on (a field name or a path),

@@ -84,8 +84,9 @@ export interface UnmatchedRule {
  * Lists the paths among the options that set a `compare` and match no place in the comparison at `at`
  * (compareRules), whose sides, `sides` levels below it, hold `values`: for a diff, every row of both
  * lists. Such a rule leaves nothing out, so a path written from a compared file's top (`$.lines`
- * instead of `$.*.lines`) would otherwise pass unseen. The comparison's own path (`"$"`) and field
- * names are left alone.
+ * instead of `$.*.lines`) would otherwise pass unseen. The comparison's own path (`"$"`), field
+ * names are left alone, and so is a path outside the comparison that matches nothing started at it
+ * either: it may be another comparison's in the same document.
  */
 export function unmatchedRules(
 	auiOptions: AuiOptions,
@@ -99,6 +100,8 @@ export function unmatchedRules(
 			&& parsePattern(k) !== undefined
 			&& !matches(parsePattern(k)!, at)
 	);
+	const inside = (k: string) =>
+		matches(parsePattern(k)!.slice(0, at.length), at);
 	if (!keys.length) return [];
 	const side = `${pathPattern(at)}.*${sides === 2 ? '[]' : ''}`;
 	const hintOf = (k: string) => {
@@ -121,7 +124,7 @@ export function unmatchedRules(
 	const base = [...at, ...Array<string>(sides).fill(EACH)];
 	for (const v of values) walk(v, base);
 	return keys
-		.filter((k) => open.has(k))
+		.filter((k) => open.has(k) && (inside(k) || !open.has(hintOf(k))))
 		.map((key) => ({
 			key,
 			...(!open.has(hintOf(key)) && { hint: hintOf(key) })

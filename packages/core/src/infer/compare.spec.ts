@@ -349,4 +349,15 @@ describe('unmatchedRules', () => {
 			{ key: '$.price', hint: '$.rows.*[].price' }
 		]);
 	});
+
+	it('leaves alone a rule of another comparison in the same document', () => {
+		const o = auiOptions({
+			'$.rows.*[].price': { compare: { tolerance: 0.01 } },
+			'$.rows.*[].gone': { compare: false },
+			'$.other.*.amount': { compare: { tolerance: 1 } }
+		});
+		expect(unmatchedRules(o, ['rows'], first.lines, 2)).toEqual([
+			{ key: '$.rows.*[].gone' }
+		]);
+	});
 });

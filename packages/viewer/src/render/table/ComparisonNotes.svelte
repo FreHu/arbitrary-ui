@@ -10,7 +10,8 @@
 
 	/**
 	 * Says, above a comparison, what decides its differences that the reader may not have set here: the
-	 * rules an aui file brings, and the fields that always differ, offered to leave out.
+	 * rules an aui file brings, a rule whose path matches nothing, and the fields that always differ,
+	 * offered to leave out.
 	 */
 	let {
 		missed = [],
@@ -71,6 +72,16 @@
 				})}
 	</div>
 {/if}
+{#each rules.unmatched as { key, hint } (key)}
+	<div
+		class="au-rule-unmatched banner warn screen-only"
+		role="status"
+	>
+		{hint
+			? t('compare.unmatchedRuleHint', { path: key, hint })
+			: t('compare.unmatchedRule', { path: key })}
+	</div>
+{/each}
 <AlwaysDifferBar
 	{fields}
 	{rules}

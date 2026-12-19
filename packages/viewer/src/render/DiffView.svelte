@@ -72,7 +72,8 @@
 		settings: s,
 		path: () => path,
 		fieldOptions: () => fieldOptions,
-		sides: 2
+		sides: 2,
+		values: () => [...lists[1], ...lists[3]]
 	});
 	const candidates = $derived(keyCandidates(before, after));
 	/**

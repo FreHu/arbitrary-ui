@@ -58,7 +58,8 @@
 		settings: s,
 		path: () => path,
 		fieldOptions: () => fieldOptions,
-		sides: 1
+		sides: 1,
+		values: () => Object.values(value)
 	});
 	/** Lists line up by the rules (`unordered`, `by`) only when one says how. */
 	const reordered = $derived(

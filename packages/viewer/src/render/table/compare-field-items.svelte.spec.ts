@@ -227,6 +227,38 @@ describe('where a comparison’s rules come from', () => {
 		);
 	});
 
+	it('a rule whose path matches nothing says so, in a pivot and in a diff', async () => {
+		const notes = () =>
+			[...document.querySelectorAll('.au-rule-unmatched')].map((n) =>
+				n.textContent.trim()
+			);
+		await show(
+			{
+				first: { requestId: 'a', total: 1 },
+				second: { requestId: 'b', total: 9 }
+			},
+			auiOf(
+				'{ "$": { "view": "pivot" }, "$.requestId": { "compare": false }, "$.*.total": { "compare": { "tolerance": 5 } } }'
+			)
+		);
+		await expect.poll(notes).toEqual([
+			t('compare.unmatchedRuleHint', {
+				path: '$.requestId',
+				hint: '$.*.requestId'
+			})
+		]);
+		document.body.replaceChildren();
+		await show(
+			{ before: [{ sku: 'A', price: 1 }], after: [{ sku: 'A', price: 20 }] },
+			auiOf(
+				'{ "$": { "view": "diff" }, "$.*[].price": { "compare": { "tolerance": 5 } }, "$.*[].gone": { "compare": false } }'
+			)
+		);
+		await expect
+			.poll(notes)
+			.toEqual([t('compare.unmatchedRule', { path: '$.*[].gone' })]);
+	});
+
 	it('rules from several aui files name every one of them', async () => {
 		await show(
 			{ first: { a: 1, b: 1 }, second: { a: 2, b: 2 } },
