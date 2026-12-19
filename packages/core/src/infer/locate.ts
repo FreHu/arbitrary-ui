@@ -13,6 +13,7 @@ import {
 	bracketedPath,
 	bracketedPathAt
 } from './formats/csv-bracketed';
+import { gridOf, gridPathAt, gridPlace, readsAsGrid } from './formats/csv-grid';
 import { parseLog } from './formats/logs';
 import { fenceCode, markdownLayout } from './markdown';
 import { memoLong } from './memo';
@@ -135,7 +136,7 @@ export function valueRange(
 	if (format === 'json') r = exactJson(text, path);
 	else if (format === 'yaml') r = exactYaml(text, path);
 	else if (format === 'csv') {
-		const place = delimitedPlace(text, path, reading.header);
+		const place = csvPlace(text, path, reading.header);
 		r = place?.exact ? place.range : undefined;
 	}
 	return r && unquoted(text, r);
@@ -274,7 +275,17 @@ function delimitedRows(text: string, rows: number, header?: boolean) {
  * statement keyed by section, a row of one of its tables (sectionsOf).
  */
 const locateDelimited = (text: string, path: Path, header?: boolean) =>
-	delimitedPlace(text, path, header)?.range;
+	csvPlace(text, path, header)?.range;
+
+/**
+ * Finds what delimitedPlace finds in a file named as CSV, or a cell of its grid when it is no table
+ * (readsAsGrid), as the reading reads it. Only the whole file: a table's text inside it reads as a
+ * table whatever it holds.
+ */
+const csvPlace = (text: string, path: Path, header?: boolean) =>
+	readsAsGrid(text)
+		? gridPlace(gridOf(text), path)
+		: delimitedPlace(text, path, header);
 
 /**
  * Finds what locateDelimited finds, and whether it is the value at `path` alone: a row asked for, or
@@ -470,7 +481,10 @@ export function pathAt(
 ): Path {
 	if (format === 'markdown') return markdownPathAt(text, offset);
 	if (format === 'xml') return xmlPathAt(text, offset);
-	if (format === 'csv') return delimitedPathAt(text, offset, reading.header);
+	if (format === 'csv')
+		return readsAsGrid(text)
+			? gridPathAt(gridOf(text), offset)
+			: delimitedPathAt(text, offset, reading.header);
 	if (format === 'toml') return tomlPathAt(text, offset);
 	if (format === 'log') {
 		const row = logRows(text).findIndex((r) => offset <= r.end);

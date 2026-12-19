@@ -72,17 +72,18 @@ export interface CsvProblems {
 	 * row named above is that field's row, not the document's.
 	 */
 	table?: string;
-	/** Says the file is shown as its text, not as a table: it doesn't read as one (readsAsDelimitedFile). */
-	asText?: AsText;
+	/** Says the file is shown as its grid of cells, not as a table: it doesn't read as one (readsAsGrid). */
+	asCells?: AsCells;
 	/** Says the first row was read as data, not as a header (firstRowIsData): the columns are numbered. */
 	noHeader?: true;
 }
 
 /**
- * Says why a file named as CSV is shown as its text: how many fields its header has, and the first row
- * that isn't as wide (its index among the rows, the line it starts on, from 1), when one is.
+ * Says why a file named as CSV is shown as its grid: how many fields its first line has, and the
+ * first row that isn't as wide (its index among the grid's rows, the line it starts on, from 1), when
+ * one is.
  */
-export interface AsText {
+export interface AsCells {
 	header: number;
 	row?: number;
 	line?: number;
@@ -2229,10 +2230,10 @@ export function looksDelimited(text: string): boolean {
 }
 
 /**
- * Says why a file named as CSV doesn't read as one (AsText): how wide its header is and the first row
+ * Says why a file named as CSV doesn't read as one (AsCells): how wide its header is and the first row
  * that doesn't fit under it (fitsUnder), read row by row and stopped there.
  */
-export function asTextReason(text: string): AsText {
+export function asCellsReason(text: string): AsCells {
 	const { input, skipped, sep } = tableText(text);
 	let header: number | undefined;
 	let start = 0;
@@ -2244,7 +2245,9 @@ export function asTextReason(text: string): AsText {
 		{
 			row: (cells, end) => {
 				if (header === undefined) header = cells.length;
-				else if (!fitsUnder(cells, header)) found = { row, start };
+				else if (!fitsUnder(cells, header))
+					// Where its first field is: the blank lines before it, `""` among them, are no part of it.
+					found = { row, start: cells.ranges?.[0] ?? start };
 				row++;
 				start = end;
 				return !!found;
@@ -2266,7 +2269,7 @@ export function asTextReason(text: string): AsText {
  * Decides whether a file named as CSV or TSV reads as one: a header of two fields or more, and most of
  * the first rows fitting under it (fitsUnder), or none. Its name already says what it is, so a row or
  * two wider (a value with an unquoted comma) doesn't make it text, as it does pasted text (looksDelimited); one that
- * doesn't read as one shows as its text (asTextReason says why). Details written before the table
+ * doesn't read as one shows as its grid (asCellsReason says why). Details written before the table
  * (preambleOf) leave it a table too.
  */
 export function readsAsDelimitedFile(text: string): boolean {

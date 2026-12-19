@@ -1,4 +1,8 @@
 // Turns a workbook's sheets into the document it opens as: each sheet a table of records under its name.
+import {
+	columnLetter,
+	GRID_ROW
+} from '@arbitrary-ui/core/infer/column-letters';
 import type { CellValue, Sheet } from './workbook';
 
 /** Holds one sheet as a table: its column names, and a record per row with a value under each. */
@@ -98,8 +102,8 @@ function sheetGrid(sheet: Sheet): SheetTable {
 	return { name: sheet.name, columns, records, formats: {}, grid: true };
 }
 
-/** Names the column of a grid's row numbers, as Excel numbers its rows. */
-const ROW = 'Row';
+/** Names the column of a grid's row numbers, as Excel numbers its rows: as a CSV's grid does. */
+const ROW = GRID_ROW;
 
 /** Builds the document a workbook opens as: each sheet's records under its name, in the workbook's order. */
 export const workbookDocument = (tables: readonly SheetTable[]) =>
@@ -120,13 +124,7 @@ export function columnNames(header: readonly CellValue[]): string[] {
 	});
 }
 
-/** Gives the letters Excel names a column by, from its index: 0 → A, 26 → AA. */
-export function columnLetter(index: number): string {
-	let out = '';
-	for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
-		out = String.fromCharCode(65 + ((n - 1) % 26)) + out;
-	return out;
-}
+export { columnLetter };
 
 /**
  * Writes a cell as JSON: a date as ISO text, cut to what its format shows (a date, a time, or both).

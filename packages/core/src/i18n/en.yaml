@@ -2917,12 +2917,13 @@ document:
   # hold numbers in the first line too (a list of ranked websites, `1,google.com`). The first line is
   # shown as the first row, and the columns are named by their place (Column 1, Column 2).
   noHeader: 'Read without a header: the first line looks like data, so it shows as the first row and the columns are numbered. If it names the columns, set "header": true in the aui file.'
-  # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
+  # Warning above a file named as CSV that is shown as its grid of cells (rows under the letters A, B, C), not
+  # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsText: 'Shown as text, not as a table: the header has {count, plural, one {{n} field} other {{n} fields}}, and most rows have more, or only one. The first of them:'
+  csvAsCells: 'Shown as cells, not as a table: the header has {count, plural, one {{n} field} other {{n} fields}}, and most rows have more, or only one. The first of them:'
   # The same, for a file with no rows and a header of fewer than two fields.
-  csvAsTextNoRows: 'Shown as text, not as a table: there are no rows, and the header has fewer than two fields.'
+  csvAsCellsNoRows: 'Shown as cells, not as a table: there are no rows, and the header has fewer than two fields.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Shown as text: laying out this Markdown takes too long, and would freeze the page.'

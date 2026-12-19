@@ -2915,12 +2915,13 @@ document:
       few {Заголовок далі у файлі повторюється ще {n} рази, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}
       many {Заголовок далі у файлі повторюється ще {n} разів, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}
       other {Заголовок далі у файлі повторюється ще {n} разу, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}}
-  # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
+  # Warning above a file named as CSV that is shown as its grid of cells (rows under the letters A, B, C), not
+  # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsText: 'Показано як текст, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, а більшість рядків має більше або лише одне. Перший із них:'
+  csvAsCells: 'Показано як клітинки, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, а більшість рядків має більше або лише одне. Перший із них:'
   # The same, for a file with no rows and a header of fewer than two fields.
-  csvAsTextNoRows: 'Показано як текст, а не як таблицю: у файлі немає рядків, а його заголовок має менше двох полів.'
+  csvAsCellsNoRows: 'Показано як клітинки, а не як таблицю: у файлі немає рядків, а його заголовок має менше двох полів.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Показано як текст: верстка цього markdown триває надто довго, і сторінка зависла б.'

@@ -62,8 +62,8 @@ describe('locate', () => {
 		expect(pathAt(csv, csv.indexOf('lines'), 'csv')).toEqual([0, 'note']);
 		expect(pathAt(csv, csv.indexOf('4'), 'csv')).toEqual([1, 'n']);
 		// Past the header's last column: the column named by its place, as shown in the table.
-		expect(pathAt('a,b\n1,2,3\n', 8, 'csv')).toEqual([0, 'column 3']);
-		expect(at('a,b\n1,2,3\n', [0, 'column 3'], 'csv')).toBe('3');
+		expect(pathAt('a,b\n1,2,3\n4,5\n6,7\n', 8, 'csv')).toEqual([0, 'column 3']);
+		expect(at('a,b\n1,2,3\n4,5\n6,7\n', [0, 'column 3'], 'csv')).toBe('3');
 	});
 	it('CSV with no header finds the first row as row 0, as the table shows it', () => {
 		const csv = '1,google.com\n2,cloudflare.com\n';

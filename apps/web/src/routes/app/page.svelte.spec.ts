@@ -821,7 +821,7 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		await expect.poll(printedName).not.toBe('Arbitrary UI');
 		// An error strip that comes and goes within a frame is gone before a poll looks: watch for it.
 		const errors: string[] = [];
-		const SAYS_UNREADABLE = '.banner.error, .au-csv-as-text';
+		const SAYS_UNREADABLE = '.banner.error, .au-csv-as-cells';
 		const watch = new MutationObserver((ms) => {
 			const added = ms.flatMap((m) => [...m.addedNodes]);
 			for (const n of added.filter((a) => a instanceof Element))

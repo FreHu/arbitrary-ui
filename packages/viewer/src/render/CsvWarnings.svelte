@@ -12,7 +12,7 @@
 	 * Shows strips above a CSV table about what in its text is out of place: rows shown as written past a
 	 * stray quote, the row whose quote is never closed (its last cell holding the rest of the file), rows
 	 * with more fields than the header, rows after the header written again, a first line read as data
-	 * for want of a header; or why a file named as CSV is shown as its text. Each names the
+	 * for want of a header; or why a file named as CSV is shown as its grid of cells. Each names the
 	 * lines. A line's path is a row of the CSV, whatever the document is shown as: `onreveal` finds it as
 	 * one.
 	 */
@@ -71,19 +71,19 @@
 		{onreveal}
 	/>
 {/if}
-{#if problems.asText}
-	{const asText = $derived(problems.asText)}
+{#if problems.asCells}
+	{const asCells = $derived(problems.asCells)}
 	<PlacesStrip
-		kind="csv-as-text"
-		intro={asText.line === undefined
-			? t('document.csvAsTextNoRows')
-			: t('document.csvAsText', {
-					count: asText.header,
-					n: count(asText.header)
+		kind="csv-as-cells"
+		intro={asCells.line === undefined
+			? t('document.csvAsCellsNoRows')
+			: t('document.csvAsCells', {
+					count: asCells.header,
+					n: count(asCells.header)
 				})}
-		places={asText.row === undefined || asText.line === undefined
+		places={asCells.row === undefined || asCells.line === undefined
 			? []
-			: [quoteAt({ row: asText.row, line: asText.line })]}
+			: [quoteAt({ row: asCells.row, line: asCells.line })]}
 		revealTitle={t('document.quoteLineTitle')}
 		{onreveal}
 	/>

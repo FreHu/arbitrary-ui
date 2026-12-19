@@ -2911,12 +2911,13 @@ document:
       few {Záhlaví se dál v souboru opakuje ještě {n}krát, jako když se spojí soubory. Řádky za každým patří do této tabulky, od:}
       many {Záhlaví se dál v souboru opakuje ještě {n}krát, jako když se spojí soubory. Řádky za každým patří do této tabulky, od:}
       other {Záhlaví se dál v souboru opakuje ještě {n}krát, jako když se spojí soubory. Řádky za každým patří do této tabulky, od:}}
-  # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
+  # Warning above a file named as CSV that is shown as its grid of cells (rows under the letters A, B, C), not
+  # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsText: 'Zobrazeno jako text, ne jako tabulka: záhlaví má {count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}} a většina řádků jich má víc nebo jen jedno. První z nich:'
+  csvAsCells: 'Zobrazeno jako buňky, ne jako tabulka: záhlaví má {count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}} a většina řádků jich má víc nebo jen jedno. První z nich:'
   # The same, for a file with no rows and a header of fewer than two fields.
-  csvAsTextNoRows: 'Zobrazeno jako text, ne jako tabulka: soubor nemá žádné řádky a jeho záhlaví má méně než dvě pole.'
+  csvAsCellsNoRows: 'Zobrazeno jako buňky, ne jako tabulka: soubor nemá žádné řádky a jeho záhlaví má méně než dvě pole.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Zobrazeno jako text: rozvržení tohoto Markdownu trvá příliš dlouho a stránka by zamrzla.'

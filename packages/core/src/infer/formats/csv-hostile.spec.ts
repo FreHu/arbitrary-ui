@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { delimiterOf, looksDelimited, parseDelimited, rowRanges } from './csv';
 import { parseResponse } from '../wire';
+import { locate, pathAt } from '../locate';
 import { expectWithin } from '../../timing-testing';
 
 const HEADER = 'id,name,amount';
@@ -438,30 +439,50 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		expect(looksDelimited(file(1000, { 10: '10,a,1,EXTRA' }))).toBe(false);
 	});
 
-	it('a file named as CSV whose rows mostly don’t match the header shows as its text, saying where', () => {
+	it('a file named as CSV whose rows mostly don’t match the header shows as its cells, saying where', () => {
 		// The separator switches to `;` at line 5.
 		const text = 'id,name,amount\n1,a,1\n2,b,2\n3,c,3\n4;d;4\n5;e;5\n6;f;6\n';
-		expect(parseResponse(text, 'data.csv')).toMatchObject({
-			value: text,
-			comments: { $: { format: 'text' } },
-			csvProblems: {
-				asText: {
-					header: 3,
-					row: 3,
-					line: 5
-				}
-			}
+		const read = parseResponse(text, 'data.csv');
+		expect(read.value).toEqual([
+			{ Row: 1, A: 'id', B: 'name', C: 'amount' },
+			{ Row: 2, A: 1, B: 'a', C: 1 },
+			{ Row: 3, A: 2, B: 'b', C: 2 },
+			{ Row: 4, A: 3, B: 'c', C: 3 },
+			{ Row: 5, A: '4;d;4' },
+			{ Row: 6, A: '5;e;5' },
+			{ Row: 7, A: '6;f;6' }
+		]);
+		// The row the warning names is the grid's, the line's.
+		expect(read.csvProblems).toEqual({
+			asCells: { header: 3, row: 4, line: 5 }
 		});
 		// No rows to point at: why, without a line.
 		expect(parseResponse('just a sentence', 'notes.csv')).toMatchObject({
-			value: 'just a sentence',
-			csvProblems: { asText: { header: 1 } }
+			value: [{ Row: 1, A: 'just a sentence' }],
+			csvProblems: { asCells: { header: 1 } }
 		});
 		// Rows mostly wider than the header: the first of them.
 		const wide = 'id,name\n1,a\n2,b,x,y\n3,c,x,y\n4,d,x,y\n';
 		expect(parseResponse(wide, 'data.csv').csvProblems).toEqual({
-			asText: { header: 2, row: 1, line: 3 }
+			asCells: { header: 2, row: 2, line: 3 }
 		});
+	});
+
+	it('finds a grid’s cell, its blank lines numbered with the rest, and the way back', () => {
+		const text = 'Title\n\nid;x;y\n1;2;3,5\n';
+		expect(parseResponse(text, 'data.csv').value).toEqual([
+			{ Row: 1, A: 'Title' },
+			{ Row: 2 },
+			{ Row: 3, A: 'id', B: 'x', C: 'y' },
+			{ Row: 4, A: 1, B: 2, C: 3.5 }
+		]);
+		// The first row that doesn't fit is where its cells are, past the blank line before it.
+		expect(parseResponse(text, 'data.csv').csvProblems).toEqual({
+			asCells: { header: 1, row: 2, line: 3 }
+		});
+		const r = locate(text, [3, 'C'], 'csv')!;
+		expect(text.slice(r.start, r.end)).toBe('3,5');
+		expect(pathAt(text, text.indexOf('3,5'), 'csv')).toEqual([3, 'C']);
 	});
 
 	it('a file named as CSV whose rows mostly leave off empty fields at the end opens as a table', () => {

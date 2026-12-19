@@ -380,8 +380,8 @@ export interface MessageArgs {
 	'diff.swapTitle': never;
 	'document.andMore': { count: number; n: string | number };
 	'document.contents': never;
-	'document.csvAsText': { count: number; n: string | number };
-	'document.csvAsTextNoRows': never;
+	'document.csvAsCells': { count: number; n: string | number };
+	'document.csvAsCellsNoRows': never;
 	'document.edit': never;
 	'document.editTitle': never;
 	'document.exportedFrom': { brand: string | number };

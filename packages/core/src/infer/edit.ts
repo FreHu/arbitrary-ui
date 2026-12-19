@@ -7,6 +7,7 @@ import type { Path } from './aui';
 import { delimitedLayout, fieldIndex, type LaidRow } from './formats/csv';
 import { blockPath, blocksOf, shiftedRow } from './formats/csv-blocks';
 import { bracketedOf, bracketedPath } from './formats/csv-bracketed';
+import { readsAsGrid } from './formats/csv-grid';
 import { sectionRow, sectionsOf } from './formats/csv-sections';
 import { delimitedField } from './formats/csv-field';
 import { queried } from './as-shown';
@@ -198,6 +199,8 @@ function csvAdded(
 	to: string,
 	header?: boolean
 ): TextEdit {
+	// A grid's row has no header to name the cell it leaves out.
+	if (readsAsGrid(text)) return { refused: 'place' };
 	const { row, names, delimiter, rest } = addedRow(text, path, header) ?? {};
 	if (!row || !names || !delimiter || rest?.length !== 1)
 		return { refused: 'place' };

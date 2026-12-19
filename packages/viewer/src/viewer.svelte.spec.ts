@@ -485,7 +485,7 @@ describe('a viewer', () => {
 				)
 			)
 			.toEqual(['ID', 'Name', 'Amount']);
-		expect(warningLines('csv-as-text')).toEqual([]);
+		expect(warningLines('csv-as-cells')).toEqual([]);
 		// No search or filter emptied it: it has no items to match.
 		expect(
 			document.querySelector('.au-table tbody td')?.textContent?.trim()
@@ -524,16 +524,16 @@ describe('a viewer', () => {
 		expect(shown()).toEqual(['3,30']);
 	});
 
-	it('shows a CSV file that doesn’t read as a table as its text, and names the first row that doesn’t fit', async () => {
+	it('shows a CSV file that doesn’t read as a table as its cells, and names the first row that doesn’t fit', async () => {
 		const text = 'id,name,amount\n1,a,1\n2,b,2\n3,c,3\n4;d;4\n5;e;5\n6;f;6\n';
 		const shown = await renderShowingSource(text, 'orders.csv');
 		await expect
 			.element(page.getByText('4;d;4', { exact: false }))
 			.toBeVisible();
-		expect(rows()).toBe(0);
+		await expect.poll(rows).toBe(7);
 		await goesToLine5(
-			'csv-as-text',
-			t('document.csvAsText', { count: 3, n: '3' })
+			'csv-as-cells',
+			t('document.csvAsCells', { count: 3, n: '3' })
 		);
 		expect(shown()).toEqual(['4;d;4']);
 	});

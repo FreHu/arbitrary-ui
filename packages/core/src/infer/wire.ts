@@ -1,18 +1,19 @@
 import { listOf, t } from '../i18n/language.svelte';
 import { parseJson } from './json';
 import {
-	asTextReason,
+	asCellsReason,
 	looksDelimited,
 	parseDelimited,
-	readsAsDelimitedFile,
 	readsAsProse,
 	tableOptions,
 	typedRows,
 	type CsvProblems,
 	type ReadOptions
 } from './formats/csv';
-import { readSections, sectionsOf } from './formats/csv-sections';
+import { readSections } from './formats/csv-sections';
 import { blocksOf, type Block } from './formats/csv-blocks';
+import { gridOf, readsAsGrid } from './formats/csv-grid';
+import { GRID_ROW } from './column-letters';
 import {
 	bracketedOf,
 	recordNames,
@@ -209,21 +210,10 @@ function parseAny(
 			text.includes('#') ? tomlComments(text) : {}
 		);
 	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile), or as
-	// several tables (sectionsOf, blocksOf); else its text as it is, with why it isn't a table.
-	if (kind === 'delimited') {
-		if (
-			readsAsDelimitedFile(text)
-			|| sectionsOf(text)
-			|| bracketedOf(text)
-			|| blocksOf(text)
-		)
-			return readDelimited(text, options);
-		return {
-			value: text,
-			comments: { $: { format: 'text' } },
-			csvProblems: { asText: asTextReason(text) }
-		};
-	}
+	// several tables (sectionsOf, bracketedOf, blocksOf); else as its grid of cells, with why it isn't a
+	// table.
+	if (kind === 'delimited')
+		return readsAsGrid(text) ? readGrid(text) : readDelimited(text, options);
 	// A plugin's text file: its text, for the plugin's own value kinds to recognize.
 	const type = name ? fileTypeOf(name) : undefined;
 	if (type && !type.document) return { value: text };
@@ -454,6 +444,30 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 			...(read.problems ? { csvProblems: read.problems } : {})
 		},
 		stated
+	);
+}
+
+/**
+ * Reads a file named as CSV that is no table as its grid (gridOf): a record per row, its cells under
+ * their column letters, in order. Says why it isn't a table, by the grid's row of the first line that
+ * doesn't fit.
+ */
+function readGrid(text: string): Parsed {
+	const { records, columns, delimiter } = gridOf(text);
+	const { row, ...reason } = asCellsReason(text);
+	const at =
+		reason.line === undefined
+			? -1
+			: records.findIndex((r) => r[GRID_ROW] === reason.line);
+	return withOptions(
+		{
+			value: records,
+			csv: delimiter,
+			csvProblems: {
+				asCells: row === undefined || at < 0 ? reason : { ...reason, row: at }
+			}
+		},
+		{ [pathPattern([])]: { columns: columns.map(columnKey) } }
 	);
 }
 
