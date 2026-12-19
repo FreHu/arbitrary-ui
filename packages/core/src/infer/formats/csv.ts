@@ -1342,7 +1342,8 @@ export function parseDelimited(
 	const typed = typedRows(widenedHead(head, all), all, delimiter, {
 		...options,
 		quoted,
-		emptyText: quoted && writesBothEmpties(all) ? quoted : undefined
+		emptyText:
+			quoted && writesBothEmpties(all, head.length) ? quoted : undefined
 	});
 	const summary = cells.summary && typed.rows.shift();
 	const totals = cells.totals && typed.rows.splice(body.length);
@@ -1373,14 +1374,15 @@ export function parseDelimited(
  * Tells whether an empty cell is written both as `""` and as nothing in the rows: in such a file an
  * empty text is `""` and a missing value nothing, as PostgreSQL's `COPY … CSV` and Python's
  * `QUOTE_NOTNULL` write them. A file with only one kind means nothing by it (in one written with
- * every field quoted, every empty cell is `""`). Read from Papa's marks (QuotedRow).
+ * every field quoted, every empty cell is `""`). Only the cells under the header count: a field past
+ * it, as a trailing comma writes one, holds no value of a column. Read from Papa's marks (QuotedRow).
  */
-function writesBothEmpties(body: QuotedRow[]): boolean {
+function writesBothEmpties(body: QuotedRow[], width: number): boolean {
 	let quoted = false;
 	let unquoted = false;
 	for (const cells of body) {
 		if (!cells.includes('')) continue;
-		for (let i = 0; i < cells.length; i++) {
+		for (let i = 0; i < Math.min(cells.length, width); i++) {
 			if (cells[i] !== '') continue;
 			if (cells.quoted?.includes(i)) quoted = true;
 			else unquoted = true;

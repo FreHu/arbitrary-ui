@@ -197,7 +197,10 @@ describe('a CSV with totals after its table', () => {
 			+ '"Transactions Total","","$2040.00",\n';
 		const doc = parseResponse(text, 'a.csv').value as Record<string, unknown[]>;
 		expect(doc.rows).toHaveLength(3);
-		expect(doc.totals).toHaveLength(1);
+		// Every field quoted: `""` is an empty cell, the trailing comma's field past the header aside.
+		expect(doc.totals).toEqual([
+			{ Date: 'Transactions Total', Amount: '$2040.00' }
+		]);
 	});
 
 	it.each([
