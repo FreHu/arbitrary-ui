@@ -100,6 +100,7 @@
 	import { SchemaCheck } from './schema-check.svelte';
 	import { FindHighlights } from './find/find-highlights';
 	import type { DocumentFind, FindScope } from './find/document-find.svelte';
+	import { HiddenMatches } from './find/hidden-matches.svelte';
 	import { pathKey, type SchemaErrors } from './schema-index';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import type { DocSource } from './doc-source';
@@ -385,6 +386,8 @@
 			? (shownPath.at(-1) as string)
 			: undefined
 	);
+	/** Holds the tables whose filter or search hides rows, for a find to mark its matches in them. */
+	const hiding = new HiddenMatches();
 	/** Holds the latest of the host's reveals and the document search's. */
 	let revealed = $state.raw<Reveal>();
 	/**
@@ -472,6 +475,7 @@
 		get reveal() {
 			return revealed;
 		},
+		hiding,
 		get schemaOptions() {
 			return schemaOptions;
 		},
@@ -900,6 +904,18 @@
 	}
 	/** Holds where the host's find matched, as the views show it: it searched the document as read. */
 	const hostFound = $derived(find?.found?.paths.map(asShown));
+	// Tells the find which of its matches this preview's tables hide, its paths read as they show them.
+	$effect(() => {
+		const f = marking;
+		if (!f) return;
+		const shown = (p: Path) => (f === find ? asShown(p) : p);
+		return untrack(() =>
+			f.hiding.add({
+				hiddenBy: (p) => hiding.hiddenBy(shown(p)),
+				show: (p, by) => hiding.show(shown(p), by)
+			})
+		);
+	});
 	// Marks them again as what shows changes: rows scrolled to or a page turned, a section opened,
 	// the matches growing as the search goes on. Once a frame at most.
 	$effect(() => {

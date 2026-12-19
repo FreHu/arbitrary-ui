@@ -186,6 +186,8 @@ One search covers every value and field name in the document, or what the `selec
 - **It finds the text as typed**, case and accents aside, as a find does in a browser. The button with a spacebar finds values that hold every word, in any order, instead. `.*` reads the text as a regular expression.
 - **It opens as a bar** over the buttons it opened from, as a find does elsewhere: the count, and the arrows, Enter and Shift+Enter to step through every match. Esc closes it and brings the buttons back.
 - **The list button** shows where the first 1,000 matches are, under the box, and hides them again. The choice holds for every document on the page until it reloads.
+- **A match goes into view** wherever the page shows it: the group or cell of items it is in opens, and its table pages to it.
+- **A match a table's filter or search hides** is marked hidden in the list, and the count says how many are. The position counts only the matches on show: "1 of 2, 1 hidden" for three matches. With every match hidden, it reads "3 matches, all hidden". The arrows and Enter skip hidden matches. Pick one in the list to clear the filter or search that hides it. Nothing is cleared unless you ask, since the filter is part of the view you saved.
 - **On a big file**, matches come in as they are found. **Stop** ends the search and keeps what it found.
 
 The table search box keeps the items that hold every word. It reads each cell as shown.

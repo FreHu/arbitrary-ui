@@ -121,13 +121,14 @@
 		aria-label={t('find.results')}
 	>
 		{#each found.hits as hit, i (i)}
+			{const hidden = $derived(find.hidden.get(i))}
 			<li>
 				<button
-					class="au-find-hit hit"
+					class={['au-find-hit hit', hidden && 'au-find-hidden hidden']}
 					class:au-find-current={i === find.at}
 					data-hit={i}
 					aria-current={i === find.at ? 'true' : undefined}
-					onclick={() => find.go(i)}
+					onclick={() => find.pick(i)}
 					{onkeydown}
 				>
 					<span class="where small-note">
@@ -140,7 +141,25 @@
 									{r.text}
 								</mark>{:else}{r.text}{/if}{/each}{#if hit.cutEnd}…{/if}
 					</span>
+					{#if hidden}
+						<span class="why small-note">
+							{t(
+								hidden === 'filter'
+									? 'find.hiddenByFilter'
+									: 'find.hiddenBySearch'
+							)}
+						</span>
+					{/if}
 				</button>
+				{#if hidden && find.offered === i}
+					<!-- The filter is part of the view the reader set: cleared only on their word. -->
+					<button
+						class="secondary-button offer"
+						onclick={() => inBackground(find.showOffered())}
+					>
+						{t(hidden === 'filter' ? 'find.clearFilter' : 'find.clearSearch')}
+					</button>
+				{/if}
 			</li>
 		{/each}
 		{#if found.total > found.hits.length}
@@ -186,6 +205,17 @@
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
+		}
+		/* A match a table's filter or search hides: listed, dimmed, passed over by the steps. */
+		.hidden .text {
+			opacity: 0.6;
+		}
+		.why {
+			display: block;
+			font-style: italic;
+		}
+		.offer {
+			margin: 0.125rem 0.625rem 0.375rem;
 		}
 		.match {
 			background-color: transparent;

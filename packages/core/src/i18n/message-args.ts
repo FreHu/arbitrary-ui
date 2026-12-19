@@ -529,8 +529,14 @@ export interface MessageArgs {
 	'filter.toneWarn': never;
 	'filter.untilDay': { day: string | number };
 	'filter.valueCount': { count: number };
+	'find.allHidden': { count: number; n: string | number };
+	'find.clearFilter': never;
+	'find.clearSearch': never;
 	'find.close': never;
 	'find.count': { count: number; n: string | number };
+	'find.countHidden': { count: number; hidden: string | number; n: string | number };
+	'find.hiddenByFilter': never;
+	'find.hiddenBySearch': never;
 	'find.hideResults': never;
 	'find.hideResultsTitle': never;
 	'find.invalid': never;
@@ -539,6 +545,7 @@ export interface MessageArgs {
 	'find.listTitle': never;
 	'find.listed': { listed: string | number; n: string | number };
 	'find.matchAt': { at: string | number; n: string | number };
+	'find.matchAtHidden': { at: string | number; hidden: string | number; n: string | number };
 	'find.nextMatch': never;
 	'find.nextMatchTitle': never;
 	'find.noMatches': never;

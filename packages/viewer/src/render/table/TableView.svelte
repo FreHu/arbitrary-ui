@@ -137,7 +137,7 @@
 		markInTable,
 		markTableScope,
 		pathAttr,
-		revealBelow,
+		pathStartsWith,
 		settings,
 		tableScope
 	} from '../context';
@@ -149,6 +149,8 @@
 	import { RowWindow } from './row-window.svelte';
 	import Sparkline from '../charts/Sparkline.svelte';
 	import { placedAt, type Gathered, type PlaceOf } from './cells';
+	import { applyFilters } from '@arbitrary-ui/core/infer/filters';
+	import type { HiddenBy } from '../find/hidden-matches.svelte';
 
 	import Value from '../Value.svelte';
 
@@ -815,8 +817,7 @@
 	function revealedCell(
 		at: Path
 	): { row: Row; column?: ColumnKey; deeper: boolean } | undefined {
-		const rowOf = (key: RowKey) =>
-			cm.rows.find((r) => String(r.key) === String(key));
+		const rowOf = (key: RowKey) => rowByKey.get(String(key));
 		if (placeOf) {
 			const hit = placedAt(cm.rows, cm.columns, placeOf, at);
 			const row = hit && rowOf(hit.row);
@@ -833,8 +834,8 @@
 			const row = hit && rowOf(hit.row);
 			return row && { row, column: hit.column, deeper: true };
 		}
-		const rest = revealBelow(s.reveal, path);
-		if (!rest?.length) return undefined;
+		if (at.length <= path.length || !pathStartsWith(at, path)) return undefined;
+		const rest = at.slice(path.length);
 		const row = rowOf(rest[0]);
 		return (
 			row && {
@@ -844,6 +845,46 @@
 			}
 		);
 	}
+	/** Finds each of the table's rows by its key, as text: a path's segment may be either. */
+	const rowByKey = $derived(new Map(cm.rows.map((r) => [String(r.key), r])));
+
+	/** Holds the keys of the rows the search and the filters leave, as text, to tell what they hide. */
+	const searchedKeys = $derived(
+		new Set(rv.searched.rows.map((r) => String(r.key)))
+	);
+	const shownKeys = $derived(new Set(rv.filtered.map((r) => String(r.key))));
+	/** Lists the filters that leave `row` out. */
+	const filtersHiding = (row: Row) =>
+		[...filters.active].filter(
+			([c, f]) =>
+				!applyFilters([row], new Map([[c, f]]), s.format.timeZone).length
+		);
+	/** Says what hides the value at `at`, where it is in one of this table's rows the reader left out. */
+	function hiddenBy(at: Path): HiddenBy | undefined {
+		const row = revealedCell(at)?.row;
+		const k = row && String(row.key);
+		if (!row || shownKeys.has(k!)) return undefined;
+		if (!searchedKeys.has(k!)) return 'search';
+		// Left out by Differences only, which the find doesn't offer to turn off.
+		return filtersHiding(row).length ? 'filter' : undefined;
+	}
+	// While the search or the filters leave rows out, a find asks which of its matches they hide.
+	$effect(() => {
+		const hiding = s.hiding;
+		if (!hiding || rv.filtered.length === cm.rows.length) return;
+		return untrack(() =>
+			hiding.add({
+				hiddenBy,
+				show(at, by) {
+					const row = revealedCell(at)?.row;
+					if (!row) return;
+					if (by === 'search') closeSearch();
+					else for (const [c] of filtersHiding(row)) filters.set(c, undefined);
+					rv.page = 0;
+				}
+			})
+		);
+	});
 
 	// A path to reveal through one of these rows: open the tree's groups above it, page to it, and open
 	// the cell it goes into.

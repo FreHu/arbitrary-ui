@@ -1719,6 +1719,24 @@ find:
   listed: 'The first {listed} of {n} are listed.'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} of {n}'
+  # As count, when a table's filter or search hides some of the matches: {hidden} of them, which
+  # stepping skips, e.g. 3 matches, 1 hidden.
+  countHidden: '{count, plural, one {{n} match} other {{n} matches}}, {hidden} hidden'
+  # As count, when a table's filter or search hides every match, so none can be shown: 3 matches,
+  # all hidden.
+  allHidden: '{count, plural, one {{n} match, hidden} other {{n} matches, all hidden}}'
+  # As matchAt, when a table's filter or search hides some of the matches: the match in view is the
+  # {at}th of the {n} on show, e.g. 1 of 2, 1 hidden.
+  matchAtHidden: '{at} of {n}, {hidden} hidden'
+  # In the list of matches, under a match whose row a column filter of its table leaves out.
+  hiddenByFilter: 'Hidden by a filter'
+  # In the list of matches, under a match whose row the table's own search box leaves out.
+  hiddenBySearch: 'Hidden by the table search'
+  # Button under a hidden match picked in the list: removes the filters that hide its row, then
+  # goes to it.
+  clearFilter: 'Clear filter'
+  # Button under a hidden match picked in the list: empties the table's search box, then goes to it.
+  clearSearch: 'Clear search'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Not a regular expression: check its brackets and backslashes.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.
