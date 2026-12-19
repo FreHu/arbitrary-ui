@@ -415,6 +415,7 @@
 	"files.pickerData": "Data files",
 	"files.notRead": "{format} files aren't read here.",
 	"files.notReadSheet": "{format} files aren't read here. Save it as XLSX or CSV to open it.",
+	"files.editBlocked": "Changes to “{name}” can't be saved: the browser doesn't let web pages change files in the hidden folders of your home folder, such as .claude, nor in folders that hold programs and their settings. Change it in another editor.",
 	"files.writeBlocked": "the browser doesn't let web pages change “{name}”. It guards the hidden folders in your home folder, such as .claude, and folders that hold programs and their settings. Change it in another editor",
 	"filter.renameValue": "Rename “{value}”",
 	"filter.renameValueLabel": "New name for “{value}”",

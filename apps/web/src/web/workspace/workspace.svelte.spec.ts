@@ -1,5 +1,6 @@
 // The browser's private file system (OPFS) hands out the same handles as a folder a reader
 // picks, so folder logic runs here against it, without a picker.
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
 	listLevel,
@@ -911,6 +912,25 @@ describe('the pickers', () => {
 			expect(await ws.pickSidecar('css', 'body {}')).toBe(false);
 		});
 		await expect(root.getFileHandle('a.css')).rejects.toThrow();
+	});
+
+	it('a file in a folder the browser guards is found out before a change, and its save says why', async () => {
+		const { ws } = await openedFile('a.json', '{}');
+		expect(await ws.saveRefusedHere()).toBeUndefined();
+		const proto = FileSystemFileHandle.prototype;
+		const create = proto.createWritable;
+		proto.createWritable = async () => {
+			throw new DOMException('An attempt was made…', 'SecurityError');
+		};
+		try {
+			expect(await ws.saveRefusedHere()).toBe('a.json');
+			await expect(ws.saveData('{"a":1}')).rejects.toThrow(
+				t('files.writeBlocked', { name: 'a.json' })
+			);
+		} finally {
+			proto.createWritable = create;
+		}
+		expect(await readText(await root.getFileHandle('a.json'))).toBe('{}');
 	});
 
 	it('options picked with the data but only readable are asked to be written, not picked again', async () => {

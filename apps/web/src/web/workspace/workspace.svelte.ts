@@ -54,6 +54,7 @@ import {
 	readText,
 	themeFilesIn,
 	walkBelow,
+	writeBlocked,
 	writeSidecar,
 	writeFile,
 	type FolderFile,
@@ -1224,6 +1225,17 @@ export class Workspace {
 			file: again
 		};
 		return again;
+	}
+
+	/**
+	 * Names the open file when the browser would refuse to save it where it is, asking for write
+	 * access first (needs a click or key press): turning Edit values on asks, so the reader learns
+	 * before changing anything. Access refused isn't a refusal here: saving asks again.
+	 */
+	async saveRefusedHere(): Promise<string | undefined> {
+		const open = this.#open;
+		if (!open || !(await writable(open.data))) return undefined;
+		return (await writeBlocked(open.data)) ? open.data.name : undefined;
 	}
 
 	/**

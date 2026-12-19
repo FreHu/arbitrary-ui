@@ -1284,6 +1284,22 @@
 
 	/** Says the reader turned Edit values on; it stays on from one document to the next. */
 	let editing = $state(false);
+
+	/** Turns Edit values on or off; turned on for a file the browser won't let the page save, says so then. */
+	function setEditing(on: boolean) {
+		editing = on;
+		if (!on || !ws.current) return;
+		inBackground(
+			ws.saveRefusedHere().then((name) => {
+				if (name)
+					toast(t('files.editBlocked', { name }), undefined, {
+						ms: 12000,
+						tone: 'warn'
+					});
+			})
+		);
+	}
+
 	/** Tells whether the preview may change the document's values in its text (Edit values shows). */
 	const canEdit = $derived(
 		shown.writesInPlace && parsed.hasValue && editsInPlace(parsed.format)
@@ -2284,7 +2300,7 @@
 			{/if}
 			{#if canEdit && documentOpen && view.page === 'preview'}
 				<EditToggle
-					bind:editing
+					bind:editing={() => editing, setEditing}
 					class="form-control header-button"
 				/>
 			{/if}

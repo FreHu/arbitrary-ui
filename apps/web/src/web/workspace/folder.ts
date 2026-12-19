@@ -370,19 +370,38 @@ export async function copyName(dir: FileSystemDirectoryHandle, name: string) {
 	}
 }
 
+/**
+ * Tells whether the browser refused `e` because of where the file is. Chrome refuses writes under
+ * its list of guarded folders with a SecurityError, even after the reader granted write access.
+ */
+const isWriteBlocked = (e: unknown) =>
+	e instanceof DOMException && e.name === 'SecurityError';
+
 export async function writeFile(
 	h: FileSystemFileHandle,
 	data: string | Uint8Array<ArrayBuffer> | Blob
 ) {
 	const w = await h.createWritable().catch((e: unknown) => {
-		// Chrome refuses writes under its list of guarded folders with a SecurityError, even
-		// after the reader granted write access.
-		if (e instanceof DOMException && e.name === 'SecurityError')
+		if (isWriteBlocked(e))
 			throw new Error(t('files.writeBlocked', { name: h.name }), { cause: e });
 		throw e;
 	});
 	await w.write(data);
 	await w.close();
+}
+
+/**
+ * Tells whether the browser would refuse to write `h` because of where it is, without changing it:
+ * opens a writer and discards it. Needs write access granted; any other failure counts as allowed,
+ * left for the save to report.
+ */
+export async function writeBlocked(h: FileSystemFileHandle) {
+	try {
+		await (await h.createWritable()).abort();
+		return false;
+	} catch (e) {
+		return isWriteBlocked(e);
+	}
 }
 
 /**
