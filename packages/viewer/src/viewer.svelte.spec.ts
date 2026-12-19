@@ -538,6 +538,67 @@ describe('a viewer', () => {
 		expect(shown()).toEqual(['4;d;4']);
 	});
 
+	// A broker's statement: each line's section, then what the line is; the file's totals after the rows.
+	const STATEMENT = [
+		'Statement,Header,Field Name,Field Value',
+		'Statement,Data,Account,DU0000001',
+		'Trades,Header,Symbol,Quantity,Proceeds',
+		'Trades,Data,AAPL,10,-2251.00',
+		'Trades,Data,AAPL,-4,962.00',
+		'Trades,Data,MSFT,5,-2100.00',
+		'Trades,Total,,,-3389.00',
+		'Dividends,Header,Currency,Amount',
+		'Dividends,Data,USD,1.56',
+		''
+	].join('\n');
+	const tabs = () =>
+		[...document.querySelectorAll('.au-table-tab')].map((tab) => [
+			tab.textContent?.trim(),
+			tab.getAttribute('aria-selected')
+		]);
+	const footer = () =>
+		[...document.querySelectorAll('.au-stated-totals td')]
+			.map((td) => td.textContent?.trim())
+			.filter(Boolean);
+
+	it('shows a CSV’s tables under tabs, the biggest first, its totals as the table’s footer', async () => {
+		await render(Viewer, { doc: doc(STATEMENT, { name: 'activity.csv' }) });
+		await expect.poll(tabs).toEqual([
+			['Statement · 1', 'false'],
+			['Trades · 3', 'true'],
+			['Dividends · 1', 'false']
+		]);
+		await expect.poll(rows).toBe(3);
+		expect(footer()).toEqual(['-3,389.00']);
+		// The totals are the footer's, not a list of their own.
+		expect(page.getByText('Totals', { exact: true }).query()).toBeNull();
+		await page.getByRole('tab', { name: 'Dividends · 1' }).click();
+		await expect.poll(rows).toBe(1);
+		expect(footer()).toEqual([]);
+		// The arrows move along the tabs, showing each as they reach it.
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(rows).toBe(3);
+		expect(document.activeElement?.textContent?.trim()).toBe('Trades · 3');
+	});
+
+	it('marks a total of the file’s the rows don’t add up to, where the page sums the column too', async () => {
+		const wrong = STATEMENT.replace('-3389.00', '-3300.00');
+		await render(Viewer, {
+			doc: doc(wrong, {
+				name: 'activity.csv',
+				auiOptions: {
+					'$.tables.Trades.rows[*].Proceeds': { aggregate: 'sum' }
+				}
+			})
+		});
+		await expect.poll(footer).toEqual(['-3,300.00']);
+		const marked = document.querySelector<HTMLElement>('.au-tf-differs');
+		expect(marked?.textContent?.trim()).toBe('-3,300.00');
+		expect(marked?.dataset.tooltip).toBe(
+			t('table.statedDiffers', { sum: '-3,389.00' })
+		);
+	});
+
 	it('shows markdown that takes too long to lay out as its text, the page answering meanwhile', async () => {
 		// Unclosed emphasis: micromark's time grows with the square of it, well past the check's limit here.
 		const text = '*a'.repeat(40_000);

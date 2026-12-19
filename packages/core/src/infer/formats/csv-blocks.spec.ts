@@ -46,6 +46,25 @@ type Tables = {
 };
 
 describe('a CSV of several tables', () => {
+	it('says where each table and its rows are, for the page', () => {
+		expect(parseResponse(TRACKER, 'fitbit.csv').tables).toEqual([
+			{
+				at: ['tables', 'Body'],
+				rows: ['tables', 'Body', 'rows'],
+				size: 2
+			},
+			{
+				at: ['tables', 'Activities'],
+				rows: ['tables', 'Activities', 'rows'],
+				size: 2
+			}
+		]);
+		// One table under a title, its total after it: the total for the table's footer.
+		expect(parseResponse(TITLED, 'schwab.csv').tables).toEqual([
+			{ at: [], rows: ['rows'], totals: ['totals'], size: 3 }
+		]);
+	});
+
 	it('reads each table under its title, each with its own header', () => {
 		const { tables } = parseResponse(TRACKER, 'fitbit.csv').value as Tables;
 		expect(Object.keys(tables)).toEqual(['Body', 'Activities']);

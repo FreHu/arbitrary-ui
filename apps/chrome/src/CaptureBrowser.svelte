@@ -316,6 +316,7 @@
 					settings={documentSettings}
 					{view}
 					log={summary.read.format === 'log'}
+					tables={summary.read.tables}
 					source={summary.read.source}
 					text={summary.read.text}
 					duplicates={summary.read.duplicates}

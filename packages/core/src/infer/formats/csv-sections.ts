@@ -1,5 +1,6 @@
 import Papa from '../../vendor/papaparse/papaparse';
 import type { AuiOptions, Path } from '../aui';
+import type { TablePart } from '../table-parts';
 import { memoLong } from '../memo';
 import {
 	headerNames,
@@ -140,11 +141,19 @@ function startsAsSections(input: string, sep?: string): boolean {
 export function readSections(
 	text: string,
 	options: ReadOptions = {}
-): { value: unknown; delimiter: string; options: AuiOptions } | undefined {
+):
+	| {
+			value: unknown;
+			delimiter: string;
+			options: AuiOptions;
+			tables: TablePart[];
+	  }
+	| undefined {
 	const sections = sectionsOf(text);
 	if (!sections) return undefined;
 	const { delimiter } = sections;
 	const tables: Record<string, unknown> = {};
+	const parts: TablePart[] = [];
 	let stated: AuiOptions = {};
 	for (const t of sections.tables) {
 		const names = fieldNames(t);
@@ -156,6 +165,7 @@ export function readSections(
 				delimiter,
 				{ ...options, lists: undefined, emptyText: () => true }
 			).rows[0];
+			parts.push({ at: ['tables', t.key], size: names.length });
 			continue;
 		}
 		const all = PARTS.flatMap((p) => t.cells[p]);
@@ -173,8 +183,14 @@ export function readSections(
 			from += n;
 		}
 		tables[t.key] = read;
+		parts.push({
+			at: ['tables', t.key],
+			rows: ['tables', t.key, 'rows'],
+			...(t.cells.totals.length && { totals: ['tables', t.key, 'totals'] }),
+			size: t.cells.rows.length
+		});
 	}
-	return { value: { tables }, delimiter, options: stated };
+	return { value: { tables }, delimiter, options: stated, tables: parts };
 }
 
 /**

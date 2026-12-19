@@ -31,6 +31,10 @@
 		pathAttr,
 		revealBelow,
 		variantAt,
+		isTableTotals,
+		samePath,
+		tableOfRows,
+		tablesUnder,
 		settings
 	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -40,6 +44,7 @@
 	import { fieldKind } from './field-kinds';
 	import Value from './Value.svelte';
 	import VariantTabs from './VariantTabs.svelte';
+	import TableTabs from './TableTabs.svelte';
 	import { openBranch } from './variants';
 	import { objectLayouts } from '../plugins';
 
@@ -140,7 +145,10 @@
 				|| shapeFor(v, f.key, f.fieldOptions?.view).kind !== 'object'
 			)
 				return f;
-			const keys = Object.keys(v);
+			// A CSV's totals show in its table's footer: no field of the section's.
+			const keys = Object.keys(v).filter(
+				(k) => !isTableTotals(s, [...f.path, k])
+			);
 			if (keys.length !== 1) return f;
 			const [k] = keys;
 			const childPath = [...f.path, k];
@@ -169,6 +177,8 @@
 		for (const [k, v] of Object.entries(value)) {
 			const fieldOptions = optionsAt(s, [...path, k]);
 			if (fieldOptions?.hidden) continue;
+			// A CSV's totals show as its table's footer, not as a list of their own.
+			if (isTableTotals(s, [...path, k])) continue;
 			// A .NET `$id` only exists for `$ref`s to find; links name it as `#1`.
 			if (k === '$id' && s.ids.has(String(v))) continue;
 			const label = keyLabel(
@@ -223,8 +233,39 @@
 			: inlineAll.find((f) => f.key === layout.aside)
 	);
 	const inline = $derived(inlineAll.filter((f) => f !== aside));
+
+	/**
+	 * Holds a CSV's tables when this object holds two or more and nothing else: one shows at a time,
+	 * picked from a row of tabs, the biggest first.
+	 */
+	const tabs = $derived.by(() => {
+		const under = tablesUnder(s, path);
+		return under
+			&& fields.length === under.length
+			&& fields.every((f) => under.some((p) => samePath(p.at, f.path)))
+			? under
+			: undefined;
+	});
+	/** Holds the table the reader picked; none, the biggest shows. */
+	let picked = $state<string>();
+	const tab = $derived.by(() => {
+		if (!tabs) return undefined;
+		const keys = tabs.map((p) => String(p.at.at(-1)));
+		if (picked !== undefined && keys.includes(picked)) return picked;
+		// A table of rows before a part of names and values (IBKR's `Statement`), however many it has.
+		const weight = (i: number) =>
+			(tabs[i].rows ? Number.MAX_SAFE_INTEGER / 2 : 0) + tabs[i].size;
+		let biggest = 0;
+		tabs.forEach((_, i) => {
+			if (weight(i) > weight(biggest)) biggest = i;
+		});
+		return keys[biggest];
+	});
 	const nested = $derived(
-		shown.filter((f) => !isInline(f.value, f.key, f.fieldOptions)).map(fold)
+		shown
+			.filter((f) => !isInline(f.value, f.key, f.fieldOptions))
+			.filter((f) => tab === undefined || f.id === tab)
+			.map(fold)
 	);
 
 	/**
@@ -236,12 +277,25 @@
 		fields.length === 1 && nested.length === 1 && depth < 40
 	);
 
+	/**
+	 * Gives a section's value its options: a CSV's table shows as a table even with one row, so its
+	 * footer has a place for the file's totals, unless the options pick another view.
+	 */
+	const sectionOptions = (f: Field): FieldOptions | undefined =>
+		f.fieldOptions?.view === undefined && tableOfRows(s, f.path)
+			? { ...f.fieldOptions, view: 'table' }
+			: f.fieldOptions;
+
 	/** Collapsed sections render nothing, so deep or huge data costs only what is open. */
 	const toggled = $state<Record<string, boolean>>({});
 	const isOpen = (f: Field) =>
 		toggled[f.id]
 		?? (f.fieldOptions?.collapsed === undefined
-			? depth < 2 || onlySection
+			? depth < 2
+				|| onlySection
+				// A CSV's table opens as a table, the one its tab shows too.
+				|| f.id === tab
+				|| !!tableOfRows(s, f.path)
 			: !f.fieldOptions.collapsed);
 
 	// A path to reveal through one of these fields: show it, and open its section.
@@ -253,6 +307,8 @@
 			if (i < 0) return;
 			if (i >= limit) limit = Math.ceil((i + 1) / STEP) * STEP;
 			const f = fields[i];
+			// Inside another table than the one shown: its tab shows it.
+			if (tabs) picked = f.id;
 			if (!isInline(f.value, f.key, f.fieldOptions)) toggled[f.id] = true;
 		});
 	});
@@ -406,6 +462,14 @@
 		{/if}
 	{/snippet}
 
+	{#if tabs && tab !== undefined}
+		<TableTabs
+			tables={tabs}
+			picked={tab}
+			panel="{uid}-table"
+			onpick={(key) => (picked = key)}
+		/>
+	{/if}
 	{#each nested as f (f.id)}
 		{const sectionInvalid = $derived(objectInvalidTitle(s, f.path))}
 		<!-- A section over text that holds JSON says so by the icon a field of it would have. -->
@@ -413,107 +477,129 @@
 			typeof f.value === 'string'
 				&& fieldKind(f.key, f.value, value, s.format, f.fieldOptions)
 		)}
-		<details
-			open={isOpen(f)}
-			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
-			data-key={f.id}
-			data-path={pathAttr(s, f.path)}
-			class="au-section section"
-			class:card={depth === 0}
-		>
-			<!-- A document's own sections are cards; deeper ones hang off a guide line, no box. -->
-			<summary
-				class:au-invalid={!!sectionInvalid}
-				class:deep={depth > 0}
-				class:roomy={isOpen(f) && numberable(f)}
-				use:tooltip={sectionInvalid}
-				class="au-section-title title"
+		{#if f.id === tab}
+			<!-- The table its tab shows: the tab names it, so no heading of its own. -->
+			<div
+				id="{uid}-table"
+				role="tabpanel"
+				data-key={f.id}
+				data-path={pathAttr(s, f.path)}
+				class="au-table-panel"
 				{@attach fieldMenuOn(f.path)}
 			>
-				<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
-				<IconChevronRight
-					class="chevron line-icon"
-					aria-hidden="true"
+				<Value
+					value={f.value}
+					key={f.key}
+					parent={value}
+					path={f.path}
+					fieldOptions={sectionOptions(f)}
+					depth={depth + 1}
 				/>
-				{#if asText === 'json' || asText === 'cut'}
-					<FieldIcon kind={asText} />
-				{/if}
-				<span
-					class={keyMarkClass(markOf(f))}
-					use:tooltip={fieldTip(
-						f,
-						f.labels.length > 1
-							? f.path.slice(path.length).join('.')
-							: keyTooltip(f.key, f.label)
-					)}
-				>
-					{#each f.labels as l, i (i)}{#if i}<span class="step">
-								›
-							</span>{/if}{l}{/each}
-				</span>
-				<!-- An open section shows its content; the summary only helps while it's collapsed. -->
-				{#if !isOpen(f)}
-					{const summary = $derived(
-						summarize(f.value, f.fieldOptions?.title, s.format.locale)
-					)}
-					{#if summary !== UNSUMMARIZED}
-						<!-- Keys with their values read as the object they are: `{type: string}`. -->
-						<span class="gist">
-							{summary === fieldsSummary(unwrap(f.value), f.fieldOptions?.title)
-								? `{${summary}}`
-								: summary}
-						</span>
-					{/if}
-				{/if}
-			</summary>
-			{#if isOpen(f) && numberable(f)}
-				<!-- Over the summary's end, not inside it: a button inside the summary is a control
-				     within a control, which screen readers announce as one. -->
-				<button
-					class="icon-button positions"
+			</div>
+		{:else}
+			<details
+				open={isOpen(f)}
+				ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
+				data-key={f.id}
+				data-path={pathAttr(s, f.path)}
+				class="au-section section"
+				class:card={depth === 0}
+			>
+				<!-- A document's own sections are cards; deeper ones hang off a guide line, no box. -->
+				<summary
+					class:au-invalid={!!sectionInvalid}
 					class:deep={depth > 0}
-					aria-pressed={!!indexed[f.id]}
-					aria-label={t('value.showPositions')}
-					use:tooltip={indexed[f.id]
-						? t('value.hidePositions')
-						: t('value.showPositionsTitle')}
-					onclick={() => (indexed[f.id] = !indexed[f.id])}
+					class:roomy={isOpen(f) && numberable(f)}
+					use:tooltip={sectionInvalid}
+					class="au-section-title title"
+					{@attach fieldMenuOn(f.path)}
 				>
-					<IconHash
-						class="icon"
+					<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
+					<IconChevronRight
+						class="chevron line-icon"
 						aria-hidden="true"
 					/>
-				</button>
-			{/if}
-			{#if isOpen(f)}
-				<div
-					class="au-section-body body"
-					class:deep={depth > 0}
-				>
-					{#if unwrap(f.value) !== f.value}
-						<!-- JSON in a string: a document of its own. -->
-						<JsonDocument
-							value={unwrap(f.value)}
-							key={f.key}
-							path={f.path}
-							fieldOptions={f.fieldOptions}
-							depth={depth + 1}
-							indexes={!!indexed[f.id]}
-						/>
-					{:else}
-						<Value
-							value={f.value}
-							key={f.key}
-							parent={value}
-							path={f.path}
-							fieldOptions={f.fieldOptions}
-							depth={depth + 1}
-							indexes={!!indexed[f.id]}
-						/>
+					{#if asText === 'json' || asText === 'cut'}
+						<FieldIcon kind={asText} />
 					{/if}
-				</div>
-			{/if}
-		</details>
+					<span
+						class={keyMarkClass(markOf(f))}
+						use:tooltip={fieldTip(
+							f,
+							f.labels.length > 1
+								? f.path.slice(path.length).join('.')
+								: keyTooltip(f.key, f.label)
+						)}
+					>
+						{#each f.labels as l, i (i)}{#if i}<span class="step">
+									›
+								</span>{/if}{l}{/each}
+					</span>
+					<!-- An open section shows its content; the summary only helps while it's collapsed. -->
+					{#if !isOpen(f)}
+						{const summary = $derived(
+							summarize(f.value, f.fieldOptions?.title, s.format.locale)
+						)}
+						{#if summary !== UNSUMMARIZED}
+							<!-- Keys with their values read as the object they are: `{type: string}`. -->
+							<span class="gist">
+								{summary
+								=== fieldsSummary(unwrap(f.value), f.fieldOptions?.title)
+									? `{${summary}}`
+									: summary}
+							</span>
+						{/if}
+					{/if}
+				</summary>
+				{#if isOpen(f) && numberable(f)}
+					<!-- Over the summary's end, not inside it: a button inside the summary is a control
+				     within a control, which screen readers announce as one. -->
+					<button
+						class="icon-button positions"
+						class:deep={depth > 0}
+						aria-pressed={!!indexed[f.id]}
+						aria-label={t('value.showPositions')}
+						use:tooltip={indexed[f.id]
+							? t('value.hidePositions')
+							: t('value.showPositionsTitle')}
+						onclick={() => (indexed[f.id] = !indexed[f.id])}
+					>
+						<IconHash
+							class="icon"
+							aria-hidden="true"
+						/>
+					</button>
+				{/if}
+				{#if isOpen(f)}
+					<div
+						class="au-section-body body"
+						class:deep={depth > 0}
+					>
+						{#if unwrap(f.value) !== f.value}
+							<!-- JSON in a string: a document of its own. -->
+							<JsonDocument
+								value={unwrap(f.value)}
+								key={f.key}
+								path={f.path}
+								fieldOptions={f.fieldOptions}
+								depth={depth + 1}
+								indexes={!!indexed[f.id]}
+							/>
+						{:else}
+							<Value
+								value={f.value}
+								key={f.key}
+								parent={value}
+								path={f.path}
+								fieldOptions={sectionOptions(f)}
+								depth={depth + 1}
+								indexes={!!indexed[f.id]}
+							/>
+						{/if}
+					</div>
+				{/if}
+			</details>
+		{/if}
 	{/each}
 
 	{#if fields.length > limit}

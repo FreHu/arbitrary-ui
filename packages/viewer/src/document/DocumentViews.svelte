@@ -22,6 +22,7 @@
 	import type { OpenLink } from '../render/links';
 	import type { DocSource } from '../render/doc-source';
 	import Preview from '../render/Preview.svelte';
+	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 	import type { DocumentView } from '../render/views';
 	import type { ViewerSettings } from '../types';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
@@ -41,6 +42,7 @@
 		reveal,
 		markPaths = false,
 		log = false,
+		tables,
 		localFile,
 		filesBeside,
 		webMedia,
@@ -82,6 +84,8 @@
 		/** Says where `value` sits in the document it was selected from (see Preview). */
 		path?: Path;
 		settings: ViewerSettings;
+		/** Lists where a CSV's tables are (see Preview). */
+		tables?: readonly TablePart[];
 		/** The document was read as a log (see Preview). */
 		log?: boolean;
 		/** Names a path to bring into view and flash, e.g. the editor's cursor; needs `markPaths`. */
@@ -157,6 +161,7 @@
 		{reveal}
 		{markPaths}
 		{log}
+		{tables}
 		{localFile}
 		{filesBeside}
 		{webMedia}

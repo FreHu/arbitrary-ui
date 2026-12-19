@@ -18,6 +18,23 @@ export function tabAfterKey(
 	}[key];
 }
 
+/**
+ * Shows the tab a key moves to from the one at `at` (tabAfterKey) and focuses its button, as a tab
+ * list whose tabs show as they are reached does. Any other key is left alone.
+ */
+export function showTabAfterKey(
+	e: KeyboardEvent,
+	at: number,
+	buttons: readonly (HTMLElement | undefined)[],
+	show: (i: number) => void
+) {
+	const to = tabAfterKey(e.key, at, buttons.length);
+	if (to === undefined) return;
+	e.preventDefault();
+	show(to);
+	buttons[to]?.focus();
+}
+
 /** Lists the buttons in `bar` the keyboard can reach, in order: shown and not disabled. */
 const buttonsIn = (bar: Element) =>
 	[...bar.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')].filter(

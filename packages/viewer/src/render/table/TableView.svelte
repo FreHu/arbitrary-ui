@@ -1614,10 +1614,11 @@
 							{@render spacer(win.after)}
 						{/if}
 					</tbody>
-					{#if rv.totals}
+					{#if rv.totals || rv.stated}
 						<TotalsRow
 							{strip}
 							totals={rv.totals}
+							stated={rv.stated}
 							numeric={cm.numeric}
 							selecting={sel.on}
 							{showIndex}

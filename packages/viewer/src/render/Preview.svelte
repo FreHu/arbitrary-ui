@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { stringify } from '@arbitrary-ui/core/infer/json';
+	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 	import { untrack, type Snippet } from 'svelte';
 	import {
 		selectQuery,
@@ -122,6 +123,7 @@
 		edit,
 		markPaths = false,
 		log = false,
+		tables,
 		ownSearch = true,
 		find,
 		maximizable = true,
@@ -183,6 +185,8 @@
 		markPaths?: boolean;
 		/** The document was read as a log: no column starts hidden for being rare. */
 		log?: boolean;
+		/** Lists where a CSV's tables are (Parsed.tables): shown as tables, the file's totals as their footers. */
+		tables?: readonly TablePart[];
 		/** Shows the preview's own search box; off where its host finds across several views. */
 		ownSearch?: boolean;
 		/** Holds the find its host runs across several views (ownSearch off): the preview marks its words. */
@@ -478,6 +482,9 @@
 		},
 		get markPaths() {
 			return markPaths || searched;
+		},
+		get tables() {
+			return tables;
 		},
 		get log() {
 			return log;

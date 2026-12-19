@@ -3,6 +3,7 @@
 // A text that fails to read keeps the last document that did, until the host opens another.
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 import {
 	readingKey,
 	type CsvProblems,
@@ -54,6 +55,8 @@ export interface DocumentRead {
 	error?: string;
 	duplicates?: DuplicateKey[];
 	csvProblems?: CsvProblems;
+	/** Lists where a CSV's tables are (Parsed.tables): the page shows them as tables, their totals as footers. */
+	tables?: TablePart[];
 	/** Marks a markdown file shown as its text: laying it out would take too long (markdownCheck). */
 	markdownAsText: boolean;
 	/** Says how a file too complex for its parser is, shown as its text (TooComplex). */
@@ -108,6 +111,7 @@ export function readShown(
 		reading: readingOf(r, options),
 		duplicates: r.duplicates,
 		csvProblems: r.csvProblems,
+		tables: r.parsed.tables,
 		markdownAsText: !!r.markdownAsText,
 		tooComplex: r.tooComplex,
 		framing: r.parsed.framing,

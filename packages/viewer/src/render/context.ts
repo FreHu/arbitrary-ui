@@ -1,4 +1,5 @@
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 import { createContext, type Snippet } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
 import type { RulesFrom } from '@arbitrary-ui/core/input/open-together';
@@ -135,6 +136,11 @@ export interface RenderSettings {
 	readonly markPaths: boolean;
 	/** Marks a document read as a log: no column starts hidden for being rare (see hiddenAtStart). */
 	readonly log?: boolean;
+	/**
+	 * Lists where a CSV's tables are (Parsed.tables): several show as tabs, each opens as a table, and
+	 * the file's own totals show as its footer.
+	 */
+	readonly tables?: readonly TablePart[];
 	/** Reads a file in the data's opened folder by its path from the data (see ViewerHost.localFile). */
 	readonly localFile?: LocalFile;
 	/** Lists the files beside the data a markdown file can show in place (see ViewerHost.filesBeside). */
@@ -330,6 +336,25 @@ export const pathStartsWith = (path: Path, prefix: Path) =>
 /** Tells whether two paths name the same place (see pathStartsWith). */
 export const samePath = (a: Path, b: Path) =>
 	a.length === b.length && pathStartsWith(a, b);
+
+/** Lists a CSV's tables right under `path` (RenderSettings.tables), when there are two or more: tabs. */
+export function tablesUnder(
+	s: RenderSettings,
+	path: Path
+): readonly TablePart[] | undefined {
+	const under = (s.tables ?? []).filter(
+		(p) => p.at.length === path.length + 1 && pathStartsWith(p.at, path)
+	);
+	return under.length >= 2 ? under : undefined;
+}
+
+/** Finds the CSV table whose rows are at `path` (RenderSettings.tables). */
+export const tableOfRows = (s: RenderSettings, path: Path) =>
+	s.tables?.find((p) => p.rows && samePath(p.rows, path));
+
+/** Tells whether `path` holds a CSV table's totals, which its footer shows (RenderSettings.tables). */
+export const isTableTotals = (s: RenderSettings, path: Path) =>
+	!!s.tables?.some((p) => p.totals && samePath(p.totals, path));
 
 /** Gives a `data-path` value: the path as JSON when the page marks paths, else nothing. */
 export const pathAttr = (s: RenderSettings, path: Path) =>

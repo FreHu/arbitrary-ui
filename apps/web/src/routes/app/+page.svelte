@@ -2111,6 +2111,7 @@
 				edit={canEdit ? valueEdits : undefined}
 				markPaths
 				log={parsed.format === 'log'}
+				tables={parsed.tables}
 				ownSearch={false}
 				{find}
 				{webMedia}

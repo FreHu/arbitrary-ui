@@ -1208,6 +1208,8 @@ export interface MessageArgs {
 	'table.sortsTies': never;
 	'table.splitBackTitle': { name: string | number };
 	'table.splitItems': never;
+	'table.statedDiffers': { sum: string | number };
+	'table.statedTotals': never;
 	'table.sumOf': { column: string | number };
 	'table.sumSign': never;
 	'table.summarizeColumns': never;
@@ -1322,6 +1324,8 @@ export interface MessageArgs {
 	'value.showPositions': never;
 	'value.showPositionsTitle': never;
 	'value.sparkline': { count: number; first: string | number; last: string | number; max: string | number; min: string | number };
+	'value.tableTab': { n: string | number; name: string | number };
+	'value.tables': never;
 	'value.versionTag': never;
 	'value.versionTagWeak': never;
 	'value.week': { week: string | number; year: string | number };

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { exampleFile } from '#web/example-files.ts';
-	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
+	import { showTabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
 	import { shorten } from '@arbitrary-ui/core/infer/shorten';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
@@ -184,13 +184,8 @@
 		return lastText;
 	});
 
-	function onKeydown(e: KeyboardEvent, i: number) {
-		const next = tabAfterKey(e.key, i, DEMOS.length);
-		if (next === undefined) return;
-		e.preventDefault();
-		current = DEMOS[next].id;
-		tabs[next]?.focus();
-	}
+	const onKeydown = (e: KeyboardEvent, i: number) =>
+		showTabAfterKey(e, i, tabs, (next) => (current = DEMOS[next].id));
 </script>
 
 <div class="demo-box">

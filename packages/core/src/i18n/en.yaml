@@ -2410,6 +2410,12 @@ table:
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
   # uses another.
   sumSign: 'Σ'
+  # Tooltip on a footer line of a CSV file's table: the totals row the file writes after its rows,
+  # shown apart from them so the page's sums don't count it.
+  statedTotals: 'Totals as written in the file, after its rows.'
+  # Tooltip on a figure in that line where the page sums the column too and gets another figure:
+  # a row read wrong, or one missing. {sum} is the page's sum, formatted.
+  statedDiffers: 'The rows add up to {sum}, not to this.'
   # Name of a calculated column in a column's menu: the time elapsed since the previous row's date.
   timeSincePrevious: 'Time since previous'
   # Name of a calculated column in a column's menu: the time from this date until another date
@@ -2749,6 +2755,11 @@ value:
   # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
   # are still hidden in total.
   showMoreFields: 'Show {shown} more of {count, plural, one {{n} field} other {{n} fields}}'
+  # Screen-reader name of the tabs over a CSV file's tables (Fitbit's Body and Activities, a broker's
+  # Trades and Dividends), one shown at a time.
+  tables: 'Tables'
+  # A tab over one of a CSV file's tables: its name, then how many rows it has, formatted.
+  tableTab: '{name} · {n}'
   # Button at the end of a list. {step} is how many items it reveals, {n} how many are hidden in
   # total.
   showMoreOf: 'Show {step} more of {n}'

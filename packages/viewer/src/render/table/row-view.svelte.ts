@@ -127,6 +127,18 @@ export interface RowViewHost {
 	treeOpen?: () => boolean;
 	/** Writes a count in the reader's language. */
 	count: (n: number) => string;
+	/** Gives the totals rows the file writes after this table, a CSV's (RenderSettings.tables); none, undefined. */
+	stated?: () => Record<string, unknown>[] | undefined;
+}
+
+/**
+ * Holds one cell of a totals row as the file writes it, shown as its column shows values; and, in a
+ * column the page sums too, the page's sum where the two differ.
+ */
+export interface StatedTotal {
+	text: string;
+	/** Holds the page's sum of every row, shown, where the file's figure isn't it. */
+	differs?: string;
 }
 
 /**
@@ -514,6 +526,39 @@ export class RowView {
 			};
 		});
 	});
+
+	/**
+	 * Holds the totals rows the file writes after the table, a line each under the footer, each cell as
+	 * its column shows values. Where the page sums a column too (`aggregate: "sum"`), a figure that isn't
+	 * the sum of every row says so: a row read wrong, or one missing. Columns the page doesn't sum are
+	 * left alone, as a file's total of a rate is often its average.
+	 */
+	readonly stated = $derived.by(
+		(): (StatedTotal | undefined)[][] | undefined => {
+			const lines = this.#host.stated?.();
+			if (!lines?.length) return undefined;
+			const cm = this.#host.columns;
+			const format = this.#host.settings.format;
+			const all = cm.rows;
+			const shared = commonFields(all);
+			return lines.map((line) =>
+				cm.columns.map((c) => {
+					const v = line[c];
+					if (v === undefined || v === null || v === '') return undefined;
+					const options = cm.columnOptions.get(c);
+					const shown = (n: unknown) =>
+						totalText(c, 'sum', n, all, shared, format, options).text;
+					if (typeof v !== 'number') return { text: shown(v) };
+					const sum =
+						cm.aggregateOf(c) === 'sum' ? aggregate(all, c, 'sum') : undefined;
+					const differs =
+						typeof sum === 'number'
+						&& Math.abs(sum - v) > Math.max(0.005, 1e-9 * Math.abs(v));
+					return { text: shown(v), ...(differs && { differs: shown(sum) }) };
+				})
+			);
+		}
+	);
 
 	/** Holds the subtotals worked out for group lines so far: anew whenever the tree or the totals change. */
 	readonly #subtotals = $derived.by(() => {

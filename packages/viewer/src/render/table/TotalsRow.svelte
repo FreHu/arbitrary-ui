@@ -11,11 +11,17 @@
 	import { t as tr } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter } from '../context';
 	import type { PinOffsets } from './pins.svelte';
+	import type { StatedTotal } from './row-view.svelte';
 
-	/** Shows the footer row: each column's total, labeled, sticking to the bottom while rows scroll. */
+	/**
+	 * Shows the footer: each column's total, labeled; under it the totals rows the file writes after
+	 * the table, a CSV's, each figure marked where the page's sum of its column isn't it. Sticks to the
+	 * bottom while rows scroll.
+	 */
 	let {
 		strip,
 		totals,
+		stated,
 		numeric,
 		selecting,
 		showIndex,
@@ -24,8 +30,10 @@
 		oncontextmenu
 	}: {
 		strip: Strip;
-		/** Holds the totals per column, in order; undefined where a column has no total. */
-		totals: (Total | undefined)[];
+		/** Holds the totals per column, in order; undefined where a column has no total, or none has. */
+		totals?: (Total | undefined)[];
+		/** Holds the file's own totals rows, each a cell per column in order (RowView.stated). */
+		stated?: (StatedTotal | undefined)[][];
 		/** Tells per column whether it holds numbers, which line up right. */
 		numeric: boolean[];
 		selecting: boolean;
@@ -44,7 +52,7 @@
 </script>
 
 {#snippet total(c: ColumnKey, i: number)}
-	{const t = $derived(totals[i])}
+	{const t = $derived(totals?.[i])}
 	{const pa = $derived(pins.attrs(c))}
 	<td
 		data-key={c}
@@ -86,34 +94,78 @@
 	</td>
 {/snippet}
 
+{#snippet given(line: (StatedTotal | undefined)[], c: ColumnKey, i: number)}
+	{const cell = $derived(line[i])}
+	{const pa = $derived(pins.attrs(c))}
+	<td
+		data-key={c}
+		class="au-tf au-tf-stated stated {pa.class}"
+		style={pa.style}
+		class:right={numeric[i]}
+		class:au-tf-num={numeric[i]}
+		class:au-tf-differs={!!cell?.differs}
+		class:differs={!!cell?.differs}
+		use:tooltip={cell?.differs
+			&& tr('table.statedDiffers', { sum: cell.differs })}
+	>
+		{cell?.text ?? ''}
+	</td>
+{/snippet}
+
+<!-- A cell of a footer line: the file's totals row's, given one; else the page's total. -->
+{#snippet cellOf(
+	c: ColumnKey,
+	i: number,
+	cells: (StatedTotal | undefined)[] | undefined
+)}
+	{#if cells}
+		{@render given(cells, c, i)}
+	{:else}
+		{@render total(c, i)}
+	{/if}
+{/snippet}
+
+<!-- One footer line: the columns as the rows lay them out, with the gaps where columns are scrolled off. -->
+{#snippet line(cells?: (StatedTotal | undefined)[])}
+	{#if selecting}<td
+			class={pins.attrs(PIN_SELECT).class}
+			style={pins.attrs(PIN_SELECT).style}
+		></td>{/if}
+	{#if showIndex}<td
+			class={pins.attrs(PIN_INDEX).class}
+			style={pins.attrs(PIN_INDEX).style}
+		></td>{/if}
+	{#each strip.lead as c, i (c)}
+		{@render cellOf(c, i, cells)}
+	{/each}
+	{#if strip.before > 0}<td
+			class="au-gap skipped"
+			aria-hidden="true"
+		></td>{/if}
+	{#each strip.shown as c, j (c)}
+		{@render cellOf(c, strip.start + j, cells)}
+	{/each}
+	{#if strip.after > 0}<td
+			class="au-gap skipped"
+			aria-hidden="true"
+		></td>{/if}
+	{#each strip.trail as c, j (c)}
+		{@render cellOf(c, strip.trailStart + j, cells)}
+	{/each}
+{/snippet}
+
 <tfoot class="au-tfoot foot">
-	<tr>
-		{#if selecting}<td
-				class={pins.attrs(PIN_SELECT).class}
-				style={pins.attrs(PIN_SELECT).style}
-			></td>{/if}
-		{#if showIndex}<td
-				class={pins.attrs(PIN_INDEX).class}
-				style={pins.attrs(PIN_INDEX).style}
-			></td>{/if}
-		{#each strip.lead as c, i (c)}
-			{@render total(c, i)}
-		{/each}
-		{#if strip.before > 0}<td
-				class="au-gap skipped"
-				aria-hidden="true"
-			></td>{/if}
-		{#each strip.shown as c, j (c)}
-			{@render total(c, strip.start + j)}
-		{/each}
-		{#if strip.after > 0}<td
-				class="au-gap skipped"
-				aria-hidden="true"
-			></td>{/if}
-		{#each strip.trail as c, j (c)}
-			{@render total(c, strip.trailStart + j)}
-		{/each}
-	</tr>
+	{#if totals}
+		<tr>{@render line()}</tr>
+	{/if}
+	{#each stated ?? [] as cells, k (k)}
+		<tr
+			class="au-stated-totals"
+			use:tooltip={tr('table.statedTotals')}
+		>
+			{@render line(cells)}
+		</tr>
+	{/each}
 </tfoot>
 
 <style>
@@ -159,6 +211,23 @@
 		}
 		.skipped {
 			padding: 0;
+		}
+		/* The file's own totals: as written, under the page's, in its plain weight. */
+		.stated {
+			padding: 0.375rem 0.75rem;
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+			&.right {
+				text-align: right;
+				/* Ends where the rows' numbers do, short of the heading's menu (.au-td-num). */
+				padding-inline-end: calc(24px + 0.25rem);
+			}
+		}
+		/* A figure the rows don't add up to: marked as an error is, the page's sum in its tooltip. */
+		.differs {
+			color: var(--color-bad);
+			text-decoration: underline wavy var(--color-bad);
+			text-underline-offset: 3px;
 		}
 	}
 </style>

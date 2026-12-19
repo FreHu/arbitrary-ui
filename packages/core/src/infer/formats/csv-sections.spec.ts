@@ -27,6 +27,28 @@ describe('a statement keyed by section', () => {
 	const read = parseResponse(STATEMENT, 'activity.csv');
 	const { tables } = read.value as Statement;
 
+	it('says where each table is, its rows and the file’s totals, for the page', () => {
+		expect(read.tables).toEqual([
+			{
+				at: ['tables', 'Trades'],
+				rows: ['tables', 'Trades', 'rows'],
+				totals: ['tables', 'Trades', 'totals'],
+				size: 2
+			},
+			{
+				at: ['tables', 'Dividends'],
+				rows: ['tables', 'Dividends', 'rows'],
+				totals: ['tables', 'Dividends', 'totals'],
+				size: 2
+			},
+			{
+				at: ['tables', 'Trades 2'],
+				rows: ['tables', 'Trades 2', 'rows'],
+				size: 1
+			}
+		]);
+	});
+
 	it('reads each section as its own table, under its own header', () => {
 		expect(Object.keys(tables)).toEqual(['Trades', 'Dividends', 'Trades 2']);
 		expect(tables.Trades.rows).toEqual([

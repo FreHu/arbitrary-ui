@@ -215,6 +215,7 @@
 		reveal={shown}
 		markPaths
 		log={textFormat === 'log'}
+		tables={read.tables}
 		source={read.source}
 		text={read.text}
 		edit={editable ? valueEdits : undefined}

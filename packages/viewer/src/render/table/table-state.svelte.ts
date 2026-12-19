@@ -10,7 +10,8 @@ import {
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { ViewChoices } from '../../document/view-choices.svelte';
-import type { RenderSettings } from '../context';
+import { tableOfRows, type RenderSettings } from '../context';
+import { isPlainObject, valueAt } from '@arbitrary-ui/core/infer/guards';
 import { ColumnModel } from './column-model.svelte';
 import { segmentsOf, type Comparison } from './comparison';
 import { RowView, type TreeSource } from './row-view.svelte';
@@ -128,7 +129,13 @@ export class TableState {
 			comparison: () => this.columns.comparison,
 			settings: s,
 			treeOpen: input.treeOpen,
-			count: (n) => formatCount(n, s.format.locale)
+			count: (n) => formatCount(n, s.format.locale),
+			stated: () => {
+				// The file's own totals for a CSV's table (RenderSettings.tables).
+				const totals = tableOfRows(s, input.path())?.totals;
+				const rows = totals && valueAt(s.root, totals);
+				return Array.isArray(rows) ? rows.filter(isPlainObject) : undefined;
+			}
 		});
 	}
 }

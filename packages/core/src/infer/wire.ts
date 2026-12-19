@@ -11,6 +11,7 @@ import {
 	type ReadOptions
 } from './formats/csv';
 import { readSections } from './formats/csv-sections';
+import { rebasedParts, type TablePart } from './table-parts';
 import { blocksOf, type Block } from './formats/csv-blocks';
 import { gridOf, readsAsGrid } from './formats/csv-grid';
 import { GRID_ROW } from './column-letters';
@@ -73,6 +74,11 @@ export interface Parsed {
 	duplicates?: DuplicateKey[];
 	/** Holds what in a CSV's text a reader should be told about: stray quotes, rows wider than the header. */
 	csvProblems?: CsvProblems;
+	/**
+	 * Lists where a CSV's tables are, when it reads as more than rows: several tables, or one with the
+	 * file's totals after it. None, no field.
+	 */
+	tables?: TablePart[];
 }
 
 /**
@@ -399,7 +405,11 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 	const sections = readSections(text, options);
 	if (sections)
 		return withOptions(
-			{ value: sections.value, csv: sections.delimiter },
+			{
+				value: sections.value,
+				csv: sections.delimiter,
+				tables: sections.tables
+			},
 			sections.options
 		);
 	const bracketed = bracketedOf(text);
@@ -441,7 +451,20 @@ function readDelimited(text: string, options: ReadOptions): Parsed {
 					}
 				: read.rows,
 			csv: read.delimiter,
-			...(read.problems ? { csvProblems: read.problems } : {})
+			...(read.problems ? { csvProblems: read.problems } : {}),
+			// The file's totals show as the table's footer.
+			...(table
+				&& totals
+				&& totalsKey && {
+					tables: [
+						{
+							at: [],
+							rows: [table],
+							totals: [totalsKey],
+							size: read.rows.length
+						}
+					]
+				})
 		},
 		stated
 	);
@@ -485,12 +508,14 @@ function readBracketed(
 	const { delimiter } = sections[0];
 	const single = { ...options, lists: undefined, emptyText: () => true };
 	const value: Record<string, unknown> = {};
+	const tables: TablePart[] = [];
 	for (const s of sections) {
 		if (s.kind === 'table') {
 			const read = readDelimited(text.slice(s.start, s.end), options);
 			const at = pathPattern([s.key]);
 			for (const [pattern, fieldOptions] of Object.entries(read.comments ?? {}))
 				stated[at + pattern.slice(1)] = fieldOptions;
+			tables.push(...rebasedParts(read.tables, [s.key]));
 			value[s.key] = read.value;
 		} else if (s.kind === 'list') {
 			value[s.key] = typedRows(
@@ -509,7 +534,10 @@ function readBracketed(
 				).rows[0] ?? {};
 		}
 	}
-	return withOptions({ value, csv: delimiter }, stated);
+	return withOptions(
+		{ value, csv: delimiter, ...(tables.length && { tables }) },
+		stated
+	);
 }
 
 /**
@@ -523,19 +551,32 @@ function readBlocks(
 	options: ReadOptions
 ): Parsed {
 	const stated: AuiOptions = {};
+	const tables: TablePart[] = [];
 	const tableOf = (block: Block, under: Path) => {
 		const read = readDelimited(text.slice(block.start, block.end), options);
 		const rows = Array.isArray(read.value);
 		const at = pathPattern(rows ? [...under, 'rows'] : under);
 		for (const [pattern, fieldOptions] of Object.entries(read.comments ?? {}))
 			stated[at + pattern.slice(1)] = fieldOptions;
+		const own = rebasedParts(read.tables, under);
+		tables.push(
+			...(own.length
+				? own
+				: [
+						{
+							at: under,
+							rows: [...under, 'rows'],
+							size: rows ? (read.value as unknown[]).length : 0
+						}
+					])
+		);
 		return { value: rows ? { rows: read.value } : read.value, csv: read.csv };
 	};
 	if (blocks.length === 1) {
 		const [block] = blocks;
 		const { value, csv } = tableOf(block, []);
 		return withOptions(
-			{ value: { title: block.title, ...(value as object) }, csv },
+			{ value: { title: block.title, ...(value as object) }, csv, tables },
 			stated
 		);
 	}
@@ -545,7 +586,8 @@ function readBlocks(
 			value: {
 				tables: Object.fromEntries(blocks.map((b, i) => [b.key, read[i].value]))
 			},
-			csv: read[0].csv
+			csv: read[0].csv,
+			tables
 		},
 		stated
 	);
