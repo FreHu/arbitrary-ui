@@ -74,6 +74,22 @@ describe('the select option', () => {
 		expect(pathOf('name')).toEqual(['data', 'products', 0, 'name']);
 	});
 
+	it('a long decimal it finds keeps its written digits, though the worker sends a copy back', async () => {
+		const long = '0.1234567890123456789012';
+		await render(Preview, {
+			value: parseJson(
+				`{"data":{"rows":[{"name":"Mug","amount":${long}},{"name":"Pen","amount":1}]}}`
+			),
+			auiOptions: auiOf(`{
+				"$": { "select": "$.data.rows" },
+				"$.data.rows[].amount": { "decimals": 22 }
+			}`),
+			format
+		});
+		await expect.poll(() => document.querySelector('td')).toBeTruthy();
+		expect(text()).toContain(long);
+	});
+
 	it('several: a list of them, each masked by its path in the document', async () => {
 		await render(Preview, {
 			value: shop,

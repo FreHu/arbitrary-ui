@@ -2,6 +2,8 @@
 // can't freeze the page, and a newer query or document stops it. Inline, so every host's
 // single-file bundle carries it. A host whose CSP refuses workers from blob: URLs (a Chromium
 // extension's pages) runs it on the page.
+import { queried } from '@arbitrary-ui/core/infer/as-shown';
+import { valueAt } from '@arbitrary-ui/core/infer/guards';
 import type { QueryResult } from '@arbitrary-ui/core/infer/jsonpath';
 import type { DocSource } from '../doc-source';
 import {
@@ -11,6 +13,22 @@ import {
 } from './select-work';
 import SelectWorker from './select.worker?worker&inline';
 import { WorkerChannel } from '../worker-channel';
+
+/**
+ * Swaps each match's value, the structured clone a worker posts back, for the page's own at its path:
+ * the clone has new objects, so it would lose what the page keeps beside them (a long decimal's
+ * written digits).
+ */
+function onPage(result: QueryResult, value: unknown): QueryResult {
+	if ('error' in result) return result;
+	const doc = queried(value);
+	return {
+		matches: result.matches.map((m) => ({
+			path: m.path,
+			value: valueAt(doc, m.path) ?? m.value
+		}))
+	};
+}
 
 /**
  * Runs `query` over `value` once, in a worker as QuerySelect does, for what needs its matches outside
@@ -27,7 +45,7 @@ export function selectOnce(
 				handler: selectWork,
 				onReply: (r) => {
 					channel.destroy();
-					resolve(r.result);
+					resolve(onPage(r.result, value));
 				},
 				onLost: () => {
 					channel.toPage();
@@ -45,6 +63,8 @@ export class QuerySelect {
 	#id = 0;
 	#last?: SelectRequest;
 	#running = false;
+	/** Holds the document the last query runs over, whose own values its matches show. */
+	#value: unknown;
 	#channel = new WorkerChannel<SelectRequest, SelectResult>({
 		worker: () => new SelectWorker(),
 		handler: selectWork,
@@ -55,7 +75,10 @@ export class QuerySelect {
 			// read: an error other than a document too deep for the query is a bug.
 			if ('error' in r.result && r.result.error.deeperThan === undefined)
 				console.error('The select option failed:', r.result.error.message);
-			this.result = { query: this.#last!.query, result: r.result };
+			this.result = {
+				query: this.#last!.query,
+				result: onPage(r.result, this.#value)
+			};
 		},
 		// The worker failed while running: on the page from now on.
 		onLost: () => {
@@ -91,6 +114,7 @@ export class QuerySelect {
 					value
 				};
 		this.#last = request;
+		this.#value = value;
 		this.#running = true;
 		try {
 			this.#channel.send(request);
