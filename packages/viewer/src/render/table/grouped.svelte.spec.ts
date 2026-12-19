@@ -124,9 +124,7 @@ describe('grouped tables', () => {
 			.click();
 		const dialog = page.getByRole('dialog');
 		await expect.element(dialog.getByRole('checkbox')).not.toBeInTheDocument();
-		await dialog
-			.getByRole('spinbutton', { name: t('filter.atLeast') })
-			.fill('2');
+		await dialog.getByRole('textbox', { name: t('filter.atLeast') }).fill('2');
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => groups('city')).toBe(2);
 	});

@@ -87,6 +87,13 @@ export function readTypedNumber(
 	return /^[-+]?\d+(\.\d+)?$/.test(text) ? Number(text) : undefined;
 }
 
+/** Writes a number as the reader would type it: the locale's decimal separator, ungrouped, every digit kept. */
+export const numberText = (value: number, locale: string | undefined) =>
+	new Intl.NumberFormat(locale, {
+		useGrouping: false,
+		maximumFractionDigits: 20
+	}).format(value);
+
 /**
  * Lets a number be changed: `was` is the cell as written, `value` the number it holds. The field
  * holds it with the reader's decimal separator and as many digits after it as the cell has,

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dayIn, readTypedNumber, typedDay, typedNumber } from './typed-edit';
+import {
+	dayIn,
+	numberText,
+	readTypedNumber,
+	typedDay,
+	typedNumber
+} from './typed-edit';
 
 describe('typedDay', () => {
 	it('starts with the day as the reader’s locale writes one, and writes it back as the cell does', () => {
@@ -75,5 +81,10 @@ describe('readTypedNumber', () => {
 		expect(readTypedNumber('1 250', 'cs')).toBe(1250);
 		expect(readTypedNumber('1,234', 'en-US')).toBeUndefined();
 		expect(readTypedNumber('', 'en-US')).toBeUndefined();
+	});
+	it('reads back what numberText writes', () => {
+		expect(numberText(1234.5, 'cs')).toBe('1234,5');
+		expect(numberText(1234.5, 'en-US')).toBe('1234.5');
+		expect(readTypedNumber(numberText(-0.125, 'sk'), 'sk')).toBe(-0.125);
 	});
 });

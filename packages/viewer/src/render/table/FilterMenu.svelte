@@ -25,9 +25,11 @@
 	import type { ValueDistribution } from '@arbitrary-ui/core/infer/value-distribution';
 	import { spanFilter } from './distribution-filter';
 	import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
-	import { countFormatter } from '../context';
+	import { numberText } from '@arbitrary-ui/core/infer/values/typed-edit';
+	import { countFormatter, settings } from '../context';
 	import { floating } from '../floating';
 	import DateField from './DateField.svelte';
+	import NumberField from './NumberField.svelte';
 	import RangeBars from './RangeBars.svelte';
 	import { binText } from './value-distribution';
 
@@ -211,9 +213,8 @@
 		);
 	}
 
-	function setRange(which: 'min' | 'max', text: string) {
-		const n = text.trim() === '' ? undefined : Number(text);
-		if (n !== undefined && !Number.isFinite(n)) return;
+	const locale = $derived(settings().format.locale);
+	function setRange(which: 'min' | 'max', n: number | undefined) {
 		const range = current?.kind === 'range' ? current : undefined;
 		const next = {
 			min: range?.min,
@@ -338,22 +339,22 @@
 			/>
 		{/if}
 		<div class="pair">
-			<input
-				class="form-control popup-field"
-				type="number"
-				aria-label={t('filter.atLeast')}
-				placeholder={range ? `≥ ${range.min}` : t('filter.minPlaceholder')}
-				value={current?.kind === 'range' ? (current.min ?? '') : ''}
-				oninput={(e) => setRange('min', e.currentTarget.value)}
+			<NumberField
+				label={t('filter.atLeast')}
+				placeholder={range
+					? `≥ ${numberText(range.min, locale)}`
+					: t('filter.minPlaceholder')}
+				value={current?.kind === 'range' ? current.min : undefined}
+				onchange={(n) => setRange('min', n)}
 			/>
 			<span class="dash">–</span>
-			<input
-				class="form-control popup-field"
-				type="number"
-				aria-label={t('filter.atMost')}
-				placeholder={range ? `≤ ${range.max}` : t('filter.maxPlaceholder')}
-				value={current?.kind === 'range' ? (current.max ?? '') : ''}
-				oninput={(e) => setRange('max', e.currentTarget.value)}
+			<NumberField
+				label={t('filter.atMost')}
+				placeholder={range
+					? `≤ ${numberText(range.max, locale)}`
+					: t('filter.maxPlaceholder')}
+				value={current?.kind === 'range' ? current.max : undefined}
+				onchange={(n) => setRange('max', n)}
 			/>
 		</div>
 	{:else if kind === 'date'}

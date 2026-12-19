@@ -946,6 +946,29 @@ describe('the date filter', () => {
 		await expect.poll(range).toBe(rangeOf('1', '25', '207'));
 	});
 
+	it('the number range reads numbers in the locale picked', async () => {
+		const rows = [1, 1.5, 2, 2.5].map((amount, id) => ({ id, amount }));
+		// Slovak writes 1,5 where English writes 1.5, whatever language the browser runs in.
+		await show(rows, {}, { locale: 'sk-SK', timeZone: 'UTC' });
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Amount' }) })
+			.click();
+		await expect
+			.element(field(t('filter.atLeast')))
+			.toHaveAttribute('placeholder', '≥ 1');
+		await expect
+			.element(field(t('filter.atMost')))
+			.toHaveAttribute('placeholder', '≤ 2,5');
+		await field(t('filter.atLeast')).fill('1,5');
+		await field(t('filter.atMost')).fill('2.');
+		await expect
+			.element(field(t('filter.atMost')))
+			.toHaveAttribute('aria-invalid', 'true');
+		await field(t('filter.atMost')).fill('2');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => bodyRows().length).toBe(2);
+	});
+
 	/** Drags across the filter's bars from one share of their width to another. */
 	function drag(from: number, to: number) {
 		const bars = document.querySelector<HTMLElement>('.au-filter .range-bars')!;
@@ -989,12 +1012,8 @@ describe('the date filter', () => {
 		// Items run 1 to 9, a bar each: the first three bars are 1 to 3.
 		drag(0.05, 0.3);
 		await expect.poll(lit).toBe(3);
-		await expect
-			.element(dialog().getByRole('spinbutton', { name: t('filter.atLeast') }))
-			.toHaveValue(1);
-		await expect
-			.element(dialog().getByRole('spinbutton', { name: t('filter.atMost') }))
-			.toHaveValue(3);
+		await expect.element(field(t('filter.atLeast'))).toHaveValue('1');
+		await expect.element(field(t('filter.atMost'))).toHaveValue('3');
 		await userEvent.keyboard('{Escape}');
 		expect(range()).toBe(rangeOf('1', '25', '2,000'));
 	});

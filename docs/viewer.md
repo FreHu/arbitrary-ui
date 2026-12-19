@@ -130,6 +130,7 @@ A number or date column filter shows how its values spread.
 - **Drag across the bars** to keep that span.
 - **Type dates** in the order your date format writes them, with or without the year. The month may be a word (`3 Mar 2026`). The line under each field says which day it read.
 - **Up and Down** move a day. A date pasted with a time reads as its day.
+- **Type numbers** with your number format's decimal separator or a dot: `1,5` in Czech.
 - **A column of lists of objects** filters by how many items each list holds.
 
 Under each column heading, a small chart shows what the column holds:
