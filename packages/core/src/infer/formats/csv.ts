@@ -986,6 +986,9 @@ export interface Preamble {
 	at: number;
 }
 
+/** Matches a unit written after a detail's value: a currency's code or sign, `kg`, `%`. */
+const UNIT = /^(?:\p{L}{1,4}|[$€£¥%])$/u;
+
 /** Sets how many detail lines a CSV may write before its table: more is a table of two columns. */
 const MOST_DETAILS = 100;
 
@@ -1045,8 +1048,30 @@ export function preambleIn({
 						&& blank
 						&& details.length >= 2
 						&& named * 2 >= cells.length
-					)
+						&& readsAsTable(input.slice(start), sep)
+					) {
 						at = start;
+						return true;
+					}
+					// A name, a value and its unit (`Saldo;616,69;EUR`), as ING writes its balance: a
+					// detail, the unit after the value. Not first: a table of three columns starts so.
+					if (
+						filled.length === 3
+						&& named
+						&& details.length > 0
+						&& details.length < MOST_DETAILS
+						&& UNIT.test(filled[2].trim())
+					) {
+						details.push({
+							name: filled[0].trim(),
+							value: `${filled[1].trim()} ${filled[2].trim()}`,
+							start: start + skipped,
+							end: end + skipped
+						});
+						blank = false;
+						start = end;
+						return;
+					}
 					return true;
 				}
 				start = end;

@@ -174,7 +174,44 @@ describe('a CSV with totals after its table', () => {
 	});
 });
 
+// ING's account export: a name with no value, a balance with its currency, a sentence, blank lines.
+const ACCOUNT = [
+	'Umsatzanzeige;Datei erstellt am: 28.03.2020 10:14',
+	';Letztes Update: aktuell',
+	'',
+	'IBAN;DE91 1000 0000 0123 4567 89',
+	'Kontoname;Cash',
+	'Saldo;616,69;EUR',
+	'',
+	'Sortierung;Datum absteigend',
+	'',
+	'In der CSV-Datei finden Sie alle bereits gebuchten Umsätze.',
+	'',
+	'Buchung;Valuta;Verwendungszweck;Betrag;Währung',
+	'26.04.2019;26.04.2019;LOHN / GEHALT 04/19;3.784,22;EUR',
+	'25.04.2019;25.04.2019;Miete;-1.000,00;EUR',
+	''
+].join('\n');
+
 describe('a CSV with details before its table', () => {
+	it('reads a balance with its currency as a detail', () => {
+		const doc = parseResponse(ACCOUNT, 'ing.csv').value as Record<
+			string,
+			unknown
+		>;
+		expect(doc.Saldo).toBe('616,69 EUR');
+		expect(doc.Kontoname).toBe('Cash');
+		expect(doc.rows).toHaveLength(2);
+		const r = locate(ACCOUNT, ['rows', 1, 'Betrag'], 'csv')!;
+		expect(ACCOUNT.slice(r.start, r.end)).toBe('-1.000,00');
+	});
+
+	it('keeps a table of three columns a table, its first rows no details', () => {
+		const text =
+			'name,amount,unit\nrice,2,kg\nmilk,1,l\n\nsalt,1,kg\noil,2,l\n';
+		expect(parseResponse(text, 'a.csv').value).toHaveLength(4);
+	});
+
 	it('reads a plate reader’s details as they come, every line kept, and its plate as the table', () => {
 		const doc = parseResponse(PLATE, 'plate.csv').value as Record<
 			string,
