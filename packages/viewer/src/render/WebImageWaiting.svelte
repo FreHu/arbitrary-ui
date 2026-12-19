@@ -7,5 +7,7 @@
 	 */
 	let { images, url }: { images: WebImages; url: string } = $props();
 
+	// The page's WebImages is the same for as long as the cell shows: read once.
+	// svelte-ignore state_referenced_locally
 	images.hold(() => [url]);
 </script>
