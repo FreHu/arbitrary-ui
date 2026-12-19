@@ -7,7 +7,13 @@ import {
 	type LaidRow
 } from './formats/csv';
 import { sectionPathAt, sectionRow, sectionsOf } from './formats/csv-sections';
-import { blockAt, blockPath, blocksOf, outerPath } from './formats/csv-blocks';
+import {
+	blockAt,
+	blockPath,
+	blocksOf,
+	outerPath,
+	readsAsOne
+} from './formats/csv-blocks';
 import {
 	bracketedOf,
 	bracketedPath,
@@ -413,10 +419,15 @@ function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
 	}
 	const blocks = blocksOf(text);
 	if (blocks) {
+		// A note before the first table: its line.
+		const note = blocks[0].lead?.findIndex(
+			(l) => offset >= l.start && offset <= l.end
+		);
+		if (note !== undefined && note >= 0) return ['notes', note];
 		const block = blockAt(blocks, offset);
 		if (!block) return [];
 		if (offset < block.start)
-			return blocks.length === 1 ? ['title'] : ['tables', block.key];
+			return readsAsOne(blocks) ? ['title'] : ['tables', block.key];
 		const inner = delimitedPathAt(
 			text.slice(block.start, block.end),
 			offset - block.start,

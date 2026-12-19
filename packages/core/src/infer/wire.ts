@@ -572,7 +572,9 @@ function readBlocks(
 		);
 		return { value: rows ? { rows: read.value } : read.value, csv: read.csv };
 	};
-	if (blocks.length === 1) {
+	const lead = blocks[0].lead;
+	// One table under a title, nothing before it: its title beside its rows. Else each under `tables`.
+	if (blocks.length === 1 && !lead) {
 		const [block] = blocks;
 		const { value, csv } = tableOf(block, []);
 		return withOptions(
@@ -584,6 +586,7 @@ function readBlocks(
 	return withOptions(
 		{
 			value: {
+				...(lead && { notes: lead.map((l) => l.text) }),
 				tables: Object.fromEntries(blocks.map((b, i) => [b.key, read[i].value]))
 			},
 			csv: read[0].csv,

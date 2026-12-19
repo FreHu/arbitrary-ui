@@ -157,6 +157,45 @@ describe('a CSV whose first row sums up the rest', () => {
 	});
 });
 
+// A census profile's footer: lines of empty cells part it, headings, codes and what they mean.
+const PROFILE = [
+	'"Fact","Adams County","Allegheny County"',
+	'"Population","103852","1250578"',
+	'"Median age","43.2","41.0"',
+	'"Households","40195","535191"',
+	'"","",""',
+	'"Fact Notes","",""',
+	'"(a)","Includes persons reporting only one race",""',
+	'"","",""',
+	'"Value Flags","",""',
+	'"D","Suppressed to avoid disclosure",""',
+	'"NA","Not available",""',
+	''
+].join('\n');
+
+describe('a CSV with a legend and footnotes after its table', () => {
+	it('reads them as notes, each code beside what it means', () => {
+		const doc = parseResponse(PROFILE, 'profile.csv').value as Record<
+			string,
+			unknown[]
+		>;
+		expect(doc.rows).toHaveLength(3);
+		expect(doc.notes).toEqual([
+			{ A: 'Fact Notes' },
+			{ A: '(a)', B: 'Includes persons reporting only one race' },
+			{ A: 'Value Flags' },
+			{ A: 'D', B: 'Suppressed to avoid disclosure' },
+			{ A: 'NA', B: 'Not available' }
+		]);
+	});
+
+	it('keeps a table of codes and names a table: no blank line parts it from its header', () => {
+		const text =
+			'code,name\nNY,New York State\nCA,California State\nTX,Texas State\n';
+		expect(parseResponse(text, 'a.csv').value).toHaveLength(3);
+	});
+});
+
 describe('a CSV with totals after its table', () => {
 	it('reads a row that adds up the items above as totals, not an item', () => {
 		const doc = parseResponse(TRAFFIC, 'traffic.csv').value as Record<

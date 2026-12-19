@@ -5,6 +5,8 @@ import { memoLong } from '../memo';
 import {
 	delimitedLayout,
 	delimiterOf,
+	fitsUnder,
+	isCodedNote,
 	preambleIn,
 	tableText,
 	type LaidRow
@@ -21,6 +23,8 @@ export interface Block {
 	/** Says where the table's text starts (its header line) and ends (its last row), in the file's text. */
 	start: number;
 	end: number;
+	/** Holds the lines of one cell each written before the first table (`TERMS AND CONDITIONS`, a URL): notes, on the first block only. */
+	lead?: { text: string; start: number; end: number }[];
 }
 
 /** Matches a run of blank lines and the line break before it. */
@@ -56,6 +60,8 @@ export const blocksOf = memoLong((text: string): Block[] | undefined => {
 	if (!first || (chunks.length < 2 && !titleOf(first))) return undefined;
 	if (preambleIn(lead)) return undefined;
 	const blocks: Omit<Block, 'key'>[] = [];
+	/** Holds the lines of one cell each before the first table: terms, a link. */
+	const before: NonNullable<Block['lead']> = [];
 	let width = 0;
 	const widths: number[] = [];
 	for (const chunk of chunks) {
@@ -64,10 +70,37 @@ export const blocksOf = memoLong((text: string): Block[] | undefined => {
 		const starts =
 			!!head
 			&& isHeader(head.cells)
+			// A legend's first line (`..,not available`) is no header: it goes on the table before, its notes.
+			&& !isCodedNote(head.cells)
+			// Nor is a line over lines that don't fit under it (BLS's `Series Title: …, …` over its `Area:`).
+			&& rowsFit(input, chunk, head, delimiter)
 			&& (!blocks.length || !!title || head.cells.length !== width);
 		if (!starts) {
-			if (!blocks.length) return undefined;
-			blocks[blocks.length - 1].end = chunk.end + skipped;
+			if (blocks.length) {
+				blocks[blocks.length - 1].end = chunk.end + skipped;
+				continue;
+			}
+			// Before any table: lines of one cell, most of them, are its notes (Bank of Canada's terms, BLS's
+			// series, where commas in a value went unquoted); else no table.
+			const lines = firstLines(
+				input,
+				chunk.start,
+				chunk.end,
+				delimiter,
+				MOST_LEAD
+			);
+			const filled = lines.map((l) => l.cells.filter((c) => c.trim()).length);
+			if (
+				lines.length >= MOST_LEAD
+				|| filled.filter((n) => n === 1).length * 2 < lines.length
+			)
+				return undefined;
+			for (const l of lines)
+				before.push({
+					text: lineText(l.cells, delimiter),
+					start: l.start + skipped,
+					end: l.end + skipped
+				});
 			continue;
 		}
 		width = head.cells.length;
@@ -81,7 +114,8 @@ export const blocksOf = memoLong((text: string): Block[] | undefined => {
 			end: chunk.end + skipped
 		});
 	}
-	if (blocks.length < 2 && !blocks[0]?.title) return undefined;
+	if (!blocks.length) return undefined;
+	if (blocks.length < 2 && !blocks[0].title && !before.length) return undefined;
 	// Lines of a name and a value over a wider table are its details, as a bank writes its account: no table.
 	if (widths[0] === 2 && !blocks[0].title && widths[1] > 2) return undefined;
 	const seen = new Map<string, number>();
@@ -89,9 +123,47 @@ export const blocksOf = memoLong((text: string): Block[] | undefined => {
 		const base = b.title ?? `table ${i + 1}`;
 		const n = (seen.get(base) ?? 0) + 1;
 		seen.set(base, n);
-		return { ...b, key: n > 1 ? `${base} ${n}` : base };
+		return {
+			...b,
+			key: n > 1 ? `${base} ${n}` : base,
+			...(i === 0 && before.length && { lead: before })
+		};
 	});
 });
+
+/** Sets how many lines of one cell each may come before the first table as its notes. */
+const MOST_LEAD = 10;
+
+/** Gives a line's text from its first filled cell to its last, the delimiters between kept. */
+function lineText(cells: string[], delimiter: string): string {
+	const first = cells.findIndex((c) => c.trim());
+	const last = cells.findLastIndex((c) => c.trim());
+	return cells
+		.slice(first, last + 1)
+		.join(delimiter)
+		.trim();
+}
+
+/**
+ * Tells whether the lines under a header fit under it (fitsUnder), most of them: lines of one cell under
+ * a header of two are a block of text, not a table. Reads a chunk's first lines only.
+ */
+function rowsFit(
+	input: string,
+	chunk: Chunk,
+	head: Chunk['lines'][number],
+	delimiter: string
+): boolean {
+	const rows = firstLines(input, head.start, chunk.end, delimiter, MOST_LEAD)
+		.slice(1)
+		.map((l) => l.cells)
+		.filter((cells) => cells.some((c) => c.trim()));
+	if (!rows.length) return true;
+	const fit = rows.filter((cells) =>
+		fitsUnder(cells, head.cells.length)
+	).length;
+	return fit * 2 >= rows.length;
+}
 
 /**
  * Splits the text at its blank lines, outside quotes: an even count of quotes before a blank line
@@ -131,16 +203,17 @@ function chunksOf(input: string, delimiter: string): Chunk[] {
 	return chunks;
 }
 
-/** Reads the first two lines of `input` from `start` to `end`: each line's cells and place. */
+/** Reads the first `most` lines of `input` from `start` to `end`: each line's cells and place. */
 function firstLines(
 	input: string,
 	start: number,
 	end: number,
-	delimiter: string
+	delimiter: string,
+	most = 2
 ) {
 	const lines: Chunk['lines'] = [];
 	let at = start;
-	while (lines.length < 2 && at < end) {
+	while (lines.length < most && at < end) {
 		let eol = input.indexOf('\n', at);
 		if (eol < 0 || eol > end) eol = end;
 		const lineEnd = input[eol - 1] === '\r' ? eol - 1 : eol;
@@ -171,7 +244,14 @@ function titleOf(chunk: Chunk): Chunk['lines'][number] | undefined {
 const isHeader = (cells: string[]) =>
 	cells.length >= 2 && cells.every((c) => !!c.trim() && !NUMBER.test(c.trim()));
 
-/** Finds where a path leads in a CSV of blocks: a title line, or a block and the path inside its text. */
+/**
+ * Tells whether a CSV of blocks reads as one table under its title (`{ title, rows }`): one block,
+ * nothing before it. Else as `{ notes?, tables }`.
+ */
+export const readsAsOne = (blocks: Block[]) =>
+	blocks.length === 1 && !blocks[0].lead;
+
+/** Finds where a path leads in a CSV of blocks: a title or a note line, or a block and the path inside its text. */
 export function blockPath(
 	text: string,
 	blocks: Block[],
@@ -180,7 +260,13 @@ export function blockPath(
 	| { title: { start: number; end: number } }
 	| { block: Block; inner: Path }
 	| undefined {
-	const single = blocks.length === 1;
+	const single = readsAsOne(blocks);
+	// A note before the first table: its line.
+	const note =
+		blocks[0].lead && path[0] === 'notes'
+			? blocks[0].lead[Number(path[1])]
+			: undefined;
+	if (note) return { title: note };
 	const block = single
 		? blocks[0]
 		: blocks.find((b) => path[0] === 'tables' && b.key === path[1]);
@@ -199,7 +285,7 @@ export function outerPath(
 	block: Block,
 	inner: Path
 ): Path {
-	const under = blocks.length === 1 ? [] : ['tables', block.key];
+	const under = readsAsOne(blocks) ? [] : ['tables', block.key];
 	if (readsAsRecord(text, block) || !inner.length) return [...under, ...inner];
 	return [...under, 'rows', ...inner];
 }

@@ -154,6 +154,82 @@ describe('a CSV of one table under a title', () => {
 	});
 });
 
+// A central bank's series: its terms first, then a table of the series and one of its values.
+const SERIES = [
+	'"TERMS AND CONDITIONS"',
+	'"https://www.example.org/terms/"',
+	'Series Title: All items, all urban consumers',
+	'',
+	'"SERIES"',
+	'"id","label","description"',
+	'"FXUSDCAD","USD/CAD","Daily average exchange rate"',
+	'',
+	'"OBSERVATIONS"',
+	'"date","FXUSDCAD"',
+	'"2026-12-07","1.4239"',
+	'"2026-12-08","1.4256"',
+	''
+].join('\n');
+
+describe('a CSV of several tables with lines of one cell before them', () => {
+	it('reads the lines as notes, and the tables after them', () => {
+		const doc = parseResponse(SERIES, 'fx.csv').value as {
+			notes: string[];
+			tables: Record<string, { rows: unknown[] }>;
+		};
+		expect(doc.notes).toEqual([
+			'TERMS AND CONDITIONS',
+			'https://www.example.org/terms/',
+			// Its commas unquoted: the line read whole all the same.
+			'Series Title: All items, all urban consumers'
+		]);
+		expect(Object.keys(doc.tables)).toEqual(['SERIES', 'OBSERVATIONS']);
+		expect(doc.tables.OBSERVATIONS.rows).toHaveLength(2);
+	});
+
+	it('finds a note’s line and a cell, and the way back', () => {
+		const r = locate(SERIES, ['notes', 1], 'csv')!;
+		expect(SERIES.slice(r.start, r.end)).toBe(
+			'"https://www.example.org/terms/"'
+		);
+		expect(pathAt(SERIES, SERIES.indexOf('terms/'), 'csv')).toEqual([
+			'notes',
+			1
+		]);
+		expect(pathAt(SERIES, SERIES.indexOf('1.4256'), 'csv')).toEqual([
+			'tables',
+			'OBSERVATIONS',
+			'rows',
+			1,
+			'FXUSDCAD'
+		]);
+	});
+});
+
+describe('a legend after a table, set off by a blank line', () => {
+	it('reads as the table’s notes, not as a table of its own', () => {
+		const text = [
+			'id,name,amount',
+			'1,a,10',
+			'2,b,20',
+			'3,c,30',
+			'',
+			'Symbol legend:',
+			'..,not available for a specific reference period',
+			'x,suppressed to meet the confidentiality requirements',
+			''
+		].join('\n');
+		const doc = parseResponse(text, 'a.csv').value as Record<string, unknown>;
+		expect(doc).not.toHaveProperty('tables');
+		expect(doc.rows).toHaveLength(3);
+		expect(doc.notes).toEqual([
+			{ A: 'Symbol legend:' },
+			{ A: '..', B: 'not available for a specific reference period' },
+			{ A: 'x', B: 'suppressed to meet the confidentiality requirements' }
+		]);
+	});
+});
+
 describe('one table, as before', () => {
 	it.each([
 		['rows after a blank line', 'id,name\n1,Ann\n2,Bob\n\n3,Cara\n4,Dan\n'],

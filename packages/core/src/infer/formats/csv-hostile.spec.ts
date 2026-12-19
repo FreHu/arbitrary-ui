@@ -469,16 +469,16 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 	});
 
 	it('finds a grid’s cell, its blank lines numbered with the rest, and the way back', () => {
-		const text = 'Title\n\nid;x;y\n1;2;3,5\n';
+		const text = 'Title;2024\n\nid;x;y\n1;2;3,5\n';
 		expect(parseResponse(text, 'data.csv').value).toEqual([
-			{ Row: 1, A: 'Title' },
+			{ Row: 1, A: 'Title', B: 2024 },
 			{ Row: 2 },
 			{ Row: 3, A: 'id', B: 'x', C: 'y' },
 			{ Row: 4, A: 1, B: 2, C: 3.5 }
 		]);
 		// The first row that doesn't fit is where its cells are, past the blank line before it.
 		expect(parseResponse(text, 'data.csv').csvProblems).toEqual({
-			asCells: { header: 1, row: 2, line: 3 }
+			asCells: { header: 2, row: 2, line: 3 }
 		});
 		const r = locate(text, [3, 'C'], 'csv')!;
 		expect(text.slice(r.start, r.end)).toBe('3,5');

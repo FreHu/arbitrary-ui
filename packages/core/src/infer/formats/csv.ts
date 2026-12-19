@@ -33,8 +33,12 @@ export interface Delimited extends TypedRows {
 	details?: Record<string, unknown>;
 	/** Names the field the rows go under beside the details or the notes (recordKeys); neither, no field. */
 	table?: string;
-	/** Holds the notes written after the table (notesAtEnd), each as written; none, no field. */
-	notes?: string[];
+	/**
+	 * Holds the notes written after the table (notesAtEnd), each as written: a text a line; where a line
+	 * gives a code and its meaning, its cells under their column letters (`{ A: "F", B: "Fewer than 25 firms" }`),
+	 * as a grid shows them. None, no field.
+	 */
+	notes?: string[] | Record<string, string>[];
 	/** Names the field the notes go under (recordKeys); no notes, no field. */
 	notesKey?: string;
 	/** Holds the totals rows after the items (totalsAtEnd), read as the rows are; none, no field. */
@@ -729,13 +733,42 @@ export function delimitedCells(
 }
 
 /** Sets how many lines of notes a CSV may write after its table: more, and none is read as notes. */
-const MOST_NOTES = 20;
+const MOST_NOTES = 100;
+
+/** Matches a code a legend or a footnote explains: `F`, `..`, `NA`, `(a)`, `1`. */
+const CODE = /^\S{1,4}$/;
+
+/**
+ * Tells whether a text says what a code means: two words at least, a letter among them (`Not
+ * available`). Two tests, each reading the text once: one pattern for both backtracked over long cells.
+ */
+const isMeaning = (text: string) => /\s/.test(text) && /\p{L}/u.test(text);
+
+/**
+ * Tells whether a line gives a code and what it means, the rest of it empty: `F,Fewer than 25 firms`,
+ * `(a),Includes persons…`, `..,not available`, as a statistics office writes its legend and its
+ * footnotes.
+ */
+export function isCodedNote(cells: string[]): boolean {
+	const filled = cells.filter((c) => c.trim()).length;
+	return (
+		filled === 2
+		&& CODE.test(cells[0]?.trim() ?? '')
+		&& isMeaning(cells[1]?.trim() ?? '')
+	);
+}
 
 /** Holds the notes a CSV writes after its table (notesAtEnd), each with where its line is. */
 export interface TableNotes {
 	/** Says where the notes start: the text before it holds the table. */
 	at: number;
-	notes: { text: string; start: number; end: number }[];
+	notes: {
+		text: string;
+		/** Holds a code and its meaning, as written, for a note of two cells (`F`, `Fewer than 25 firms`). */
+		cells?: [string, string];
+		start: number;
+		end: number;
+	}[];
 }
 
 /**
@@ -773,6 +806,25 @@ export function notesAtEnd(
 		const r = Papa.parse<string[]>(line, { delimiter, newline: '\n' });
 		const cells = r.data[0] ?? [];
 		const filled = cells.filter((c) => c.trim());
+		// A line of empty cells, quoted or not (`"","",""`), parts as a blank line does.
+		if (!filled.length) {
+			afterBlank = true;
+			following = start;
+			continue;
+		}
+		// A code and what it means (isCodedNote): a legend's line, or a footnote's.
+		if (!r.errors.length && isCodedNote(cells) && notes.length < MOST_NOTES) {
+			notes.unshift({
+				text: `${cells[0].trim()} ${cells[1].trim()}`,
+				cells: [cells[0].trim(), cells[1].trim()],
+				start,
+				end
+			});
+			afterBlank = false;
+			labelled = false;
+			following = start;
+			continue;
+		}
 		// A `#` name and its value, the rest empty (`;;;;;;#Saldo końcowe;3 562,60 PLN;`), as mBank
 		// writes its closing balance: a note that needs no blank line, the `#` sets it apart.
 		const k = cells.findIndex((c) => c.trim());
@@ -792,11 +844,14 @@ export function notesAtEnd(
 			following = start;
 			continue;
 		}
+		// A sentence alone; a word alone too where notes follow it (`Value Flags`, `None`): a heading
+		// of theirs. A last line of one word is more likely an item: `Z1234`.
+		const alone = cells[0]?.trim() ?? '';
 		if (
 			!r.errors.length
 			&& filled.length === 1
-			&& cells[0].trim()
-			&& /\s/.test(cells[0].trim())
+			&& alone
+			&& (/\s/.test(alone) || (notes.length > 0 && /\p{L}/u.test(alone)))
 			&& notes.length < MOST_NOTES
 		) {
 			notes.unshift({ text: cells[0].trim(), start, end });
@@ -996,6 +1051,21 @@ function numberOf(written: string, delimiter: string): number | undefined {
 	if (delimiter !== ',' && COMMA_DECIMAL.test(cell))
 		return Number(cell.replace(',', '.'));
 	return localNumbers([cell], { commaDecimal: delimiter !== ',' })?.[0];
+}
+
+/**
+ * Reads the notes after a table (notesAtEnd) as Delimited.notes holds them: a text a line, or, where a
+ * line gives a code and its meaning, every line's cells under their column letters.
+ */
+function notesRead(
+	notes: TableNotes['notes']
+): string[] | Record<string, string>[] {
+	if (!notes.some((n) => n.cells)) return notes.map((n) => n.text);
+	return notes.map((n) =>
+		n.cells
+			? { A: n.cells[0], B: n.cells[1] }
+			: ({ A: n.text } as Record<string, string>)
+	);
 }
 
 /** Gives a field name for the record a CSV reads as, `base` unless a detail already has it: `notes 2`. */
@@ -1363,7 +1433,7 @@ export function parseDelimited(
 			...(preamble && { details: detailsOf(preamble, delimiter, options) }),
 			table: keys.table,
 			...(cells.notes && {
-				notes: cells.notes.map((n) => n.text),
+				notes: notesRead(cells.notes),
 				notesKey: keys.notes
 			})
 		})
@@ -2320,7 +2390,7 @@ function readsAsTable(input: string, sep?: string): boolean {
  * fits only a header of one: under a wider one it is more likely a line of prose, or a row split by
  * another delimiter.
  */
-const fitsUnder = (row: string[], width: number) =>
+export const fitsUnder = (row: string[], width: number) =>
 	row.length === width || (row.length >= 2 && row.length < width);
 
 /**
