@@ -70,7 +70,7 @@
 	const images = enclosing ?? pageWebImages();
 	const html = $derived.by(() => {
 		const out = markdownDocHtml(doc, {
-			...markdownOptions(s, `${uid}-`, images.shown),
+			...markdownOptions(s, `${uid}-`, images),
 			headingShift
 		});
 		const first = out.blocks[0];

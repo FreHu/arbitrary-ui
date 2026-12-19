@@ -208,15 +208,29 @@ function calloutDirection(callout: Element) {
 	title?.removeAttribute('dir');
 }
 
-/** Marks an image from the web the reader hasn't let load; countWebImages finds it. */
+/** Marks an image from the web the reader hasn't let load, with its address; webImageAddresses finds it. */
 const WEB_MARK = 'data-au-web';
 
+const ENTITIES: Record<string, string> = {
+	'&amp;': '&',
+	'&quot;': '"',
+	'&#39;': "'",
+	'&lt;': '<',
+	'&gt;': '>'
+};
+
 /**
- * Counts the images from the web `html` (safeHtml's) holds and doesn't show. Only a tag starts
- * with `<` in HTML, so no text can count.
+ * Lists the addresses of the images from the web `html` (safeHtml's) holds and doesn't show, one per
+ * image. Only a tag starts with `<` in HTML, so no text can count.
  */
-export const countWebImages = (html: string) =>
-	html.match(/<(?:a|span) data-au-web=""/g)?.length ?? 0;
+export const webImageAddresses = (html: string) =>
+	[...html.matchAll(/<(?:a|span) data-au-web="([^"]*)"/g)].map((m) =>
+		m[1].replace(/&(?:amp|quot|#39|lt|gt);/g, (e) => ENTITIES[e])
+	);
+
+/** Reads an image's address as the page loads it: `//cdn.example.com/a.png` over https. */
+export const webAddress = (src: string) =>
+	src.startsWith('//') ? `https:${src}` : src;
 
 type Address = 'inside' | 'web' | 'folder' | 'none';
 
@@ -296,7 +310,7 @@ function imageAddress(
 function webImageText(img: HTMLImageElement, src: string) {
 	const inLink = !!img.closest('a[href]');
 	const el = img.ownerDocument.createElement(inLink ? 'span' : 'a');
-	el.setAttribute(WEB_MARK, '');
+	el.setAttribute(WEB_MARK, webAddress(src));
 	if (!inLink) el.setAttribute('href', src);
 	el.className = 'au-image-link';
 	el.textContent = img.alt || src;

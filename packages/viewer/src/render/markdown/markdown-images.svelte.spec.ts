@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { folderOf, folderPath } from '@arbitrary-ui/core/input/folder-path';
 import Preview from '../Preview.svelte';
+import type { WebMedia } from '../context';
 import { renderOnce, renderView } from '../table-testing';
 import '../layout.css';
 
@@ -34,7 +35,7 @@ function showFile(
 	}: {
 		file?: string;
 		asked?: string[];
-		webMedia?: { sites: string[] };
+		webMedia?: WebMedia;
 	} = {}
 ) {
 	return renderView(Preview, {
@@ -170,13 +171,13 @@ describe('markdown images from the web, with web media off', () => {
 		});
 
 		// Every site at once is a choice made in the settings only: nothing in a page can make it.
-		it('offer to show them on this page only', () => {
+		it('offer to show them on this page, or to ask about their site', () => {
 			const offer = document.querySelector('.au-web-images');
 			expect(
 				[...(offer?.querySelectorAll('button') ?? [])].map((b) =>
 					b.textContent?.trim()
 				)
-			).toEqual(['Show them']);
+			).toEqual(['Show them', 'From img.example.invalid…']);
 		});
 
 		it('say how many the page holds, load none, and show them on asking', async () => {
@@ -217,5 +218,58 @@ describe('markdown images from the web, with web media off', () => {
 				page.getByText("1 image from the web isn't shown", { exact: false })
 			)
 			.toBeVisible();
+	});
+
+	describe('asked about one site', () => {
+		const TWO_SITES =
+			'![Logo](https://img.example.invalid/logo.png)\n\n![Chart](https://img.example.invalid/chart.png)\n\n![Pixel](https://track.example.test/p.gif)\n';
+		const fromImg = () =>
+			page.getByRole('button', { name: 'From img.example.invalid…' });
+
+		it('show that site’s images on this page when answered once, and not the other site’s', async () => {
+			await showFile(TWO_SITES, { webMedia: { sites: [], allow: () => {} } });
+			await fromImg().click();
+			await page
+				.getByRole('button', { name: t('webMedia.once', { kind: 'image' }) })
+				.click();
+			await expect.poll(() => webImgs().length).toBe(2);
+			expect(
+				webImgs().every((i) => i.src.startsWith('https://img.example.invalid/'))
+			).toBe(true);
+			await expect.element(fromImg()).not.toBeInTheDocument();
+			await expect
+				.element(page.getByRole('button', { name: 'From track.example.test…' }))
+				.toBeVisible();
+		});
+
+		it('add the site to the reader’s list when answered always', async () => {
+			const allowed: string[][] = [];
+			await showFile(TWO_SITES, {
+				webMedia: { sites: [], allow: (e) => allowed.push(e) }
+			});
+			await fromImg().click();
+			await page
+				.getByRole('button', {
+					name: t('webMedia.alwaysSite', { site: 'img.example.invalid' })
+				})
+				.click();
+			expect(allowed).toEqual([['img.example.invalid']]);
+		});
+
+		it('ask the host where it asks in its own window, and show them when it says yes', async () => {
+			const asked: string[] = [];
+			await showFile(TWO_SITES, {
+				webMedia: {
+					sites: [],
+					ask: (url) => {
+						asked.push(url);
+						return Promise.resolve(true);
+					}
+				}
+			});
+			await fromImg().click();
+			await expect.poll(() => webImgs().length).toBe(2);
+			expect(asked).toEqual(['https://img.example.invalid/logo.png']);
+		});
 	});
 });

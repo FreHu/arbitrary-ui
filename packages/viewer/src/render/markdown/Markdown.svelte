@@ -13,8 +13,9 @@
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { fenceComponentFor } from '../../plugins';
 	import type { RenderSettings } from '../context';
-	import { directionByText, safeHtml } from './safe-html';
+	import { directionByText, safeHtml, webAddress } from './safe-html';
 	import { allowsWeb } from '../web-media';
+	import { enclosingWebImages, WebImages } from '../web-images.svelte';
 
 	/** Gives the caption of a fenced block a plugin draws, or one of a format other tools draw, under what it is. */
 	function fence(lang: string) {
@@ -31,19 +32,19 @@
 	}
 
 	/**
-	 * Sets how markdown renders here: web images as the reader chose (or `showWeb`, this page's answer
-	 * to the offer), its words in their language, the text's own HTML kept where it is safe,
-	 * fenced blocks a plugin draws in figures.
+	 * Sets how markdown renders here: web images as the reader chose (their list of sites, or the page's
+	 * answers to the offer in `images`), its words in their language, the text's own HTML kept where it
+	 * is safe, fenced blocks a plugin draws in figures.
 	 */
 	export const markdownOptions = (
 		s: RenderSettings,
 		idPrefix: string,
-		showWeb = false
+		images?: WebImages
 	): MarkdownHtmlOptions => {
-		const webImages = (src: string) =>
-			showWeb
-			// `//cdn.example.com/a.png` loads over the page's own scheme: https here.
-			|| allowsWeb(s.webMedia, src.startsWith('//') ? `https:${src}` : src);
+		const webImages = (src: string) => {
+			const url = webAddress(src);
+			return allowsWeb(s.webMedia, url) || !!images?.shows(url);
+		};
 		return {
 			webImages,
 			idPrefix,
@@ -77,9 +78,8 @@
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
 	import { proseEditing, textParts } from './prose-editing';
-	import { countWebImages, srcsetCandidates } from './safe-html';
+	import { srcsetCandidates, webImageAddresses } from './safe-html';
 	import { markHiddenHtml, markTips } from '../hidden-marks';
-	import { enclosingWebImages, WebImages } from '../web-images.svelte';
 	import WebImagesOffer from '../WebImagesOffer.svelte';
 
 	/**
@@ -110,11 +110,11 @@
 	const html = $derived(
 		markHiddenHtml(
 			typeof text === 'string'
-				? markdownHtml(text, markdownOptions(s, `${uid}-`, images.shown))
+				? markdownHtml(text, markdownOptions(s, `${uid}-`, images))
 				: text.html
 		)
 	);
-	images.hold(() => countWebImages(html));
+	images.hold(() => webImageAddresses(html));
 
 	/**
 	 * Loads images by a path in the data's folder (safe-html.ts marks them), their bytes read through the

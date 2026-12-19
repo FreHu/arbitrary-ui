@@ -1,31 +1,54 @@
 import { getContext, setContext } from 'svelte';
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 
 const KEY = Symbol('web images');
 
 /**
- * Counts the images from the web a markdown page holds and doesn't show (WebMedia off), and keeps the reader's
- * answer to the offer to show them: one count and one answer for the page, however many pieces
- * of markdown (text blocks, table cells) it renders in.
+ * Collects the images from the web a markdown page holds and doesn't show, and keeps the reader's
+ * answers to the offer to show them: for the page, however many pieces of markdown (text blocks, table
+ * cells) it renders in.
  */
 export class WebImages {
-	/** The reader asked to show this page's images now. */
+	/** The reader asked to show all of this page's images now. */
 	shown = $state(false);
-	#counts = new SvelteMap<object, number>();
+	/** Holds the sites whose images the reader let load on this page only. */
+	shownSites = new SvelteSet<string>();
+	#addresses = new SvelteMap<object, string[]>();
 
-	get count() {
-		let n = 0;
-		for (const c of this.#counts.values()) n += c;
-		return n;
+	/** Lists the addresses of the images waiting, one per image. */
+	get addresses() {
+		return [...this.#addresses.values()].flat();
 	}
 
-	/** Adds `count()` to the page's while the calling component lives. */
-	hold(count: () => number) {
+	get count() {
+		return this.addresses.length;
+	}
+
+	/** Lists the sites the waiting images come from, each with its first image's address. */
+	get sites() {
+		const out: { site: string; url: string }[] = [];
+		for (const url of this.addresses) {
+			const site = siteOf(url);
+			if (site && !out.some((o) => o.site === site)) out.push({ site, url });
+		}
+		return out;
+	}
+
+	/** Tells whether the reader let the image at `url` load on this page. */
+	shows(url: string) {
+		if (this.shown) return true;
+		const site = siteOf(url);
+		return !!site && this.shownSites.has(site);
+	}
+
+	/** Adds `addresses()` to the page's while the calling component lives. */
+	hold(addresses: () => string[]) {
 		const key = {};
 		$effect(() => {
-			this.#counts.set(key, count());
+			this.#addresses.set(key, addresses());
 			return () => {
-				this.#counts.delete(key);
+				this.#addresses.delete(key);
 			};
 		});
 	}

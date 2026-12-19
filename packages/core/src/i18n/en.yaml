@@ -2848,6 +2848,8 @@ webMedia:
       other {{n} images from the web aren't shown.}}
   # Button beside it: shows them on this page.
   imagesShow: '{count, plural, one {Show it} other {Show them}}'
+  # Another button beside it, one per site the images come from: asks about that site's images.
+  imagesFromSite: 'From {site}…'
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:

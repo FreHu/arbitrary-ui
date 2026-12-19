@@ -1343,6 +1343,7 @@ export interface MessageArgs {
 	'webMedia.alwaysSite': { site: string | number };
 	'webMedia.body': { host: string | number; kind: 'image' | 'sound' | 'video' };
 	'webMedia.cancel': never;
+	'webMedia.imagesFromSite': { site: string | number };
 	'webMedia.imagesOffer': { count: number; n: string | number };
 	'webMedia.imagesShow': { count: number };
 	'webMedia.once': { kind: 'image' | 'sound' | 'video' };

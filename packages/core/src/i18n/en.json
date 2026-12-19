@@ -1137,6 +1137,7 @@
 	"webMedia.removeSite": "Remove {site}",
 	"webMedia.imagesOffer": "{count, plural,\n  one {{n} image from the web isn't shown.}\n  other {{n} images from the web aren't shown.}}",
 	"webMedia.imagesShow": "{count, plural, one {Show it} other {Show them}}",
+	"webMedia.imagesFromSite": "From {site}…",
 	"changelog.title": "What's new",
 	"changelog.newBadge": "New",
 	"changelog.close": "Close",

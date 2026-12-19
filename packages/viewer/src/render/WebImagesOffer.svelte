@@ -2,18 +2,30 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter, settings } from './context';
 	import type { WebImages } from './web-images.svelte';
-	import { allowsEveryWeb } from './web-media';
+	import { allowsEveryWeb, allowsWeb, mayLoad } from './web-media';
+	import { inBackground } from './in-background';
 
 	/**
 	 * Appears over markdown whose images from the web don't show (WebMedia off): how many, what loading
-	 * them tells, and the choice to show them on this page.
+	 * them tells, and the choice to show them on this page, or to ask about one site's: this page,
+	 * that site from now on, or its domain.
 	 */
 	let { images }: { images: WebImages } = $props();
 
+	/** Caps the sites offered one by one; past it, "Show them" still covers the rest. */
+	const MAX_SITES = 3;
+
 	const s = settings();
 	const count = $derived(images.count);
+	const sites = $derived(images.sites.slice(0, MAX_SITES));
 	const formatCount = countFormatter();
 	const n = $derived(formatCount(count));
+
+	/** Asks about the site's images as about its first one; "once" shows the site's on this page. */
+	async function askSite(site: string, url: string, button: HTMLElement) {
+		if (!(await mayLoad(s, url, 'image', button))) return;
+		if (!allowsWeb(s.webMedia, url)) images.shownSites.add(site);
+	}
 </script>
 
 {#if count && !images.shown && !allowsEveryWeb(s.webMedia)}
@@ -29,6 +41,14 @@
 			>
 				{t('webMedia.imagesShow', { count })}
 			</button>
+			{#each sites as { site, url } (site)}
+				<button
+					class="secondary-button"
+					onclick={(e) => inBackground(askSite(site, url, e.currentTarget))}
+				>
+					{t('webMedia.imagesFromSite', { site })}
+				</button>
+			{/each}
 		</div>
 	</div>
 {/if}
