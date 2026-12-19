@@ -10,8 +10,7 @@
 </script>
 
 <script lang="ts">
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
+	import type { Label } from '@arbitrary-ui/core/infer/keys';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import type { BarSpan } from './distribution-filter';
 	import type { TableChartState } from './table-charts.svelte';
@@ -28,7 +27,7 @@
 	} = $props();
 
 	const hist = $derived(charts.hist);
-	const scatter = $derived(charts.scatter);
+	const scatters = $derived(charts.scatter);
 	const graph = $derived(charts.graph);
 </script>
 
@@ -49,14 +48,11 @@
 			: undefined}
 	/>
 {/each}
-{#if scatter && charts.scatterOf}
+{#each charts.scatterOf ? scatters : [] as scatter (scatter.key)}
 	<ScatterChart
 		points={scatter.points}
 		series={scatter.series}
-		title={t('chart.scatterTitle', {
-			x: labelOf(scatter.x),
-			y: inSentence(labelOf(scatter.y))
-		})}
+		title={scatter.title}
 		xLabel={labelOf(scatter.x)}
 		yLabel={labelOf(scatter.y)}
 		quadrants={scatter.quadrants}
@@ -85,7 +81,7 @@
 		}
 		onclose={() => (charts.scatterOf = undefined)}
 	/>
-{/if}
+{/each}
 {#if graph && charts.graphEnds}
 	<GraphView
 		{graph}

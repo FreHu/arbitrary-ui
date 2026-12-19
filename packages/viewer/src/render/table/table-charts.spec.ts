@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { asLabel } from '@arbitrary-ui/core/infer/keys';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { mixedCurrencyRows } from '../currency-testing';
@@ -7,17 +8,22 @@ import { rowsOf, TEST_FORMAT } from './row-testing';
 import { TableChartState, type ChartsHost } from './table-charts.svelte';
 
 const amount = columnKey('amount');
+const cost = columnKey('cost');
 
-/** Builds the host of a table showing `rows`, where `amount` is a measure. */
-const hostOf = (rows: Row[], mixedMoney: boolean): ChartsHost => ({
-	fieldOptions: () => undefined,
+/** Builds the host of a table showing `rows`, where `amount` and `cost` are measures. */
+const hostOf = (
+	rows: Row[],
+	mixedMoney: boolean,
+	scatter?: FieldOptions['scatter']
+): ChartsHost => ({
+	fieldOptions: () => (scatter ? { scatter } : undefined),
 	input: () => rows,
 	rows: () => rows,
 	filtered: () => rows,
-	columns: () => [amount],
-	numberColumns: () => [amount],
+	columns: () => [amount, cost],
+	numberColumns: () => [amount, cost],
 	kindOf: () => 'measure',
-	labelOf: () => asLabel('Amount'),
+	labelOf: (c) => asLabel(c === cost ? 'Cost' : 'Amount'),
 	optionsForColumn: () => undefined,
 	format: () => TEST_FORMAT,
 	mixedMoney: () => mixedMoney,
@@ -60,5 +66,45 @@ describe('TableChartState.hist', () => {
 		const charts = new TableChartState(hostOf(rowsOf(mixedCurrencyRows), true));
 		expect(charts.hist).toEqual([]);
 		expect(histOf(rowsOf([{ amount: 'n/a' }]), false)).toEqual([]);
+	});
+});
+
+describe('TableChartState.scatter', () => {
+	// Each order's cost is a tenth of its amount, in the order's currency.
+	const orders = rowsOf(
+		mixedCurrencyRows.map((r) => ({ ...r, cost: r.amount / 10 }))
+	);
+	const scatterOf = (mixedMoney: boolean) =>
+		new TableChartState(hostOf(orders, mixedMoney, { x: amount, y: cost }))
+			.scatter;
+
+	it('draws one plot per currency where the amounts are in several', () => {
+		const plots = scatterOf(true);
+		expect(plots.map((p) => p.points.map((d) => d.x))).toEqual([
+			[900, 30],
+			[20, 50]
+		]);
+		expect(plots.map((p) => p.title)).toEqual(
+			['CZK', 'EUR'].map((currency) =>
+				t('chart.scatterTitle', {
+					x: t('table.inCurrency', { measure: 'Amount', currency }),
+					y: t('table.inCurrency', { measure: 'cost', currency })
+				})
+			)
+		);
+		expect(plots[1].formatX(20)).toContain('€');
+	});
+
+	it('draws one plot, titled by the columns, where the amounts share a currency', () => {
+		const plots = scatterOf(false);
+		expect(plots).toHaveLength(1);
+		expect(plots[0].points).toHaveLength(4);
+		expect(plots[0].title).toBe(
+			t('chart.scatterTitle', { x: 'Amount', y: 'cost' })
+		);
+	});
+
+	it('draws nothing until two columns are chosen', () => {
+		expect(new TableChartState(hostOf(orders, true)).scatter).toEqual([]);
 	});
 });

@@ -221,17 +221,37 @@ export class TableChartState {
 			: [];
 	});
 
+	/** Splits `rows` by the currency column `c`'s amounts are in, where they are in several. */
+	#inCurrencies(c: ColumnKey, rows: Row[]) {
+		return this.#host.mixedMoney(c)
+			? byCurrency(rows, c, this.#host.optionsForColumn(c))
+			: [{ currency: '', rows }];
+	}
+
+	/**
+	 * Lays the rows matching the search out as dots: one plot per currency where an axis holds amounts
+	 * in several, as €100 and ¥100 don't share a scale.
+	 */
 	readonly scatter = $derived.by(() => {
-		const h = this.#host;
 		const sc = this.scatterOf;
-		const columns = h.columns();
-		if (!sc || !columns.includes(sc.x) || !columns.includes(sc.y))
-			return undefined;
+		const columns = this.#host.columns();
+		if (!sc || !columns.includes(sc.x) || !columns.includes(sc.y)) return [];
+		return this.#inCurrencies(sc.x, this.#host.filtered()).flatMap((px) =>
+			this.#inCurrencies(sc.y, px.rows).map((py) =>
+				this.#scatterPart(sc, py.rows, px.currency, py.currency)
+			)
+		);
+	});
+
+	/** Builds one plot of `rows`, its axes' amounts in currencies `cx` and `cy` (empty: one, or none). */
+	#scatterPart(sc: Scatter, rows: Row[], cx: string, cy: string) {
+		const h = this.#host;
 		const color =
 			sc.color && this.colorColumns.includes(sc.color) ? sc.color : undefined;
-		const filtered = h.filtered();
-		const shared = commonFields(filtered);
-		const { points, series } = scatterPoints(filtered, sc.x, sc.y, {
+		const shared = commonFields(rows);
+		const named = (label: string, currency: string) =>
+			currency ? t('table.inCurrency', { measure: label, currency }) : label;
+		const { points, series } = scatterPoints(rows, sc.x, sc.y, {
 			labelOf: (r) => summarize(r.cells, h.fieldOptions()?.title),
 			colorOf: color
 				? (r) =>
@@ -249,12 +269,17 @@ export class TableChartState {
 			formatDerived(
 				c,
 				n,
-				sampleOf(filtered, c),
+				sampleOf(rows, c),
 				shared,
 				h.format(),
 				h.optionsForColumn(c)
 			).text;
 		return {
+			key: `${cx}\u0000${cy}`,
+			title: t('chart.scatterTitle', {
+				x: named(h.labelOf(sc.x), cx),
+				y: named(inSentence(h.labelOf(sc.y)), cy)
+			}),
 			points,
 			series,
 			x: sc.x,
@@ -265,5 +290,5 @@ export class TableChartState {
 			formatX: fmt(sc.x),
 			formatY: fmt(sc.y)
 		};
-	});
+	}
 }
