@@ -1061,10 +1061,8 @@ function notesRead(
 	notes: TableNotes['notes']
 ): string[] | Record<string, string>[] {
 	if (!notes.some((n) => n.cells)) return notes.map((n) => n.text);
-	return notes.map((n) =>
-		n.cells
-			? { A: n.cells[0], B: n.cells[1] }
-			: ({ A: n.text } as Record<string, string>)
+	return notes.map((n): Record<string, string> =>
+		n.cells ? { A: n.cells[0], B: n.cells[1] } : { A: n.text }
 	);
 }
 
