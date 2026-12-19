@@ -190,7 +190,7 @@
 		return new Map(
 			grouped.rows.map((g) => [
 				String(g.key),
-				(g.cells[GROUP_ROWS] as object[]).map((c) => keyOf.get(c))
+				(g.cells[GROUP_ROWS] as Row['cells'][]).map((c) => keyOf.get(c))
 			])
 		);
 	});
