@@ -21,6 +21,7 @@
 	import { clamped } from './clamped';
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
+	import { allowsWeb } from './web-media';
 	import IconImage from '~icons/lucide/image';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import CutMark from './CutMark.svelte';
@@ -157,13 +158,12 @@
 		void value;
 		return false;
 	});
-	/** Holds an image on the web, shown because the reader turned that on (WebMedia). */
+	/** Holds an image on the web, shown because the reader allowed its site (WebMedia). */
 	const webImage = $derived(
 		f.kind === 'image'
 			&& !f.inline
 			&& !f.local
-			&& !!f.href
-			&& !!s.webMedia?.on
+			&& allowsWeb(s.webMedia, f.href)
 			&& !webFailed
 	);
 	/**

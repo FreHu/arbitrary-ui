@@ -205,7 +205,7 @@ async function start() {
 			theme: '',
 			language,
 			savesView: false,
-			webMedia: false,
+			webMediaSites: [],
 			state: { kind: 'follow', uri: shownName }
 		};
 		const s = await docShown(m, readWhole);

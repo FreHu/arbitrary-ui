@@ -51,10 +51,10 @@ describe('addressesIn', () => {
 describe('cssForPage', () => {
 	it('leaves CSS as written once web media is on', () => {
 		const css = 'a { background: url(https://example.com/a.png); }';
-		expect(cssForPage(css, true)).toBe(css);
+		expect(cssForPage(css, ['*'])).toBe(css);
 	});
 
 	it('leaves blank CSS as it is', () => {
-		expect(cssForPage('  \n', false)).toBe('  \n');
+		expect(cssForPage('  \n', [])).toBe('  \n');
 	});
 });

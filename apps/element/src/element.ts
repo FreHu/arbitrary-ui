@@ -48,6 +48,7 @@ import {
 } from '@arbitrary-ui/viewer/types';
 import css from './element.css?inline';
 import { documentRules, PAGE_CLASS, pageFamilies, scoped } from './styles';
+import { EVERY_SITE, readSite } from '@arbitrary-ui/core/infer/web-sites';
 
 export const TAG = 'arbitrary-ui';
 
@@ -104,13 +105,6 @@ function viewerSheet(): CSSStyleSheet {
 
 const oneOf = <T extends string>(v: string | null, allowed: readonly T[]) =>
 	isOneOf(allowed, v) ? v : undefined;
-
-/**
- * Remembers the reader's "Always" in the web media dialog for every tag on the page, until it reloads.
- * The tag keeps nothing in the page's storage: that is the page's, not ours.
- */
-let webMediaAlways = false;
-const tags = new Set<ArbitraryUiElement>();
 
 export class ArbitraryUiElement extends HTMLElement {
 	/**
@@ -378,7 +372,6 @@ export class ArbitraryUiElement extends HTMLElement {
 	}
 
 	connectedCallback() {
-		tags.add(this);
 		this.#changed();
 	}
 
@@ -386,7 +379,6 @@ export class ArbitraryUiElement extends HTMLElement {
 		// Moved, not removed, when it is back before the microtask: the view keeps its state.
 		queueMicrotask(() => {
 			if (this.isConnected) return;
-			tags.delete(this);
 			const gone = this.#viewer?.destroy();
 			if (gone) inBackground(gone);
 			this.#viewer = undefined;
@@ -538,18 +530,16 @@ export class ArbitraryUiElement extends HTMLElement {
 	}
 
 	/**
-	 * Gives the web media choice: `web-media="on"` loads without asking; unset, the reader is asked,
-	 * and "Always" holds for every tag until the page reloads.
+	 * Gives the web media choice: the sites `web-media` lists (`cdn.example.com *.example.org`) load
+	 * without asking, `on` or `*` every site; the reader is asked about the rest each time.
 	 */
 	#webMedia(): WebMedia {
-		if (this.getAttribute('web-media') === 'on')
-			return { on: true, turnOn() {} };
+		const written = (this.getAttribute('web-media') ?? '').trim();
 		return {
-			on: webMediaAlways,
-			turnOn() {
-				webMediaAlways = true;
-				for (const tag of tags) tag.#changed();
-			}
+			sites:
+				written === 'on'
+					? [EVERY_SITE]
+					: written.split(/\s+/).filter((e) => readSite(e))
 		};
 	}
 }

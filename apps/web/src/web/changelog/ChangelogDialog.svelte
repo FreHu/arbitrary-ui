@@ -28,7 +28,8 @@
 	const html = (markdown: string) =>
 		markdownHtml(markdown.replace(/^### /gm, '#### '), {
 			idPrefix: `${uid}-`,
-			sanitize: (h) => safeHtml(h, { idPrefix: `${uid}-`, webImages: false })
+			sanitize: (h) =>
+				safeHtml(h, { idPrefix: `${uid}-`, webImages: () => false })
 		});
 
 	/** Puts the dialog in the top layer, above sticky headers and a maximized table; Esc closes it. */

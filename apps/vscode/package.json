@@ -80,7 +80,16 @@
 					"type": "boolean",
 					"default": false,
 					"scope": "application",
-					"description": "%config.loadWebMedia.description%"
+					"markdownDescription": "%config.loadWebMedia.description%"
+				},
+				"arbitraryUi.webMediaSites": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"scope": "application",
+					"markdownDescription": "%config.webMediaSites.description%"
 				}
 			}
 		},
@@ -347,5 +356,8 @@
 		"svelte": "5.60.2",
 		"unplugin-icons": "24.0.0",
 		"vite": "8.4.1"
+	},
+	"dependencies": {
+		"tldts": "7.6.9"
 	}
 }

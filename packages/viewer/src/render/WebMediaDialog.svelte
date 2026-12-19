@@ -1,22 +1,26 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import {
+		domainEntries,
+		type SiteChoices
+	} from '@arbitrary-ui/core/infer/web-sites';
 	import type { MediaKind, WebMediaAnswer } from './web-media';
 
 	/**
-	 * Asks before an image, sound or video loads from the web: what loading it tells its site,
-	 * then this one, always (where the host keeps the choice), or nothing.
+	 * Asks before an image, sound or video loads from the web: what loading it tells its site, then
+	 * this one, its site or domain from now on (where the host keeps the list), or nothing.
 	 */
 	let {
 		host,
 		kind,
-		canAlways,
+		choices,
 		onanswer
 	}: {
 		host: string;
 		kind: MediaKind;
-		/** The host keeps the choice, so "Always" is offered. */
-		canAlways: boolean;
+		/** Offers to keep allowing the site, and its domain: unset where the host keeps no list. */
+		choices?: SiteChoices;
 		onanswer: (a: WebMediaAnswer) => void;
 	} = $props();
 
@@ -56,14 +60,22 @@
 		>
 			{t('webMedia.once', { kind })}
 		</button>
-		{#if canAlways}
+		{#if choices}
 			<button
 				class="secondary-button"
-				onclick={() => answer('always')}
+				onclick={() => answer([choices.site])}
 			>
-				{t('webMedia.always')}
+				{t('webMedia.alwaysSite', { site: choices.site })}
 			</button>
-			<p class="always-note small-note">{t('webMedia.alwaysNote')}</p>
+			{#if choices.domain}
+				<button
+					class="secondary-button"
+					onclick={() => answer(domainEntries(choices.domain!))}
+				>
+					{t('webMedia.alwaysDomain', { domain: choices.domain })}
+				</button>
+			{/if}
+			<p class="small-note">{t('webMedia.alwaysNote')}</p>
 		{/if}
 		<button
 			class="cancel"

@@ -970,7 +970,7 @@
 	// innerHTML) means a stray </style> can't escape into markup. What they'd load from the web
 	// waits for the reader's web media setting.
 	$effect(() => {
-		const webOn = !!webMedia?.on;
+		const sites = webMedia?.sites ?? [];
 		const sheets = (
 			[
 				['theme', theme],
@@ -981,7 +981,7 @@
 			.map(([kind, text]) => {
 				const el = document.createElement('style');
 				el.dataset.arbitraryUi = kind;
-				el.textContent = cssForPage(`.au-root {\n${text}\n}`, webOn);
+				el.textContent = cssForPage(`.au-root {\n${text}\n}`, sites);
 				styleParent(root).append(el);
 				return el;
 			});

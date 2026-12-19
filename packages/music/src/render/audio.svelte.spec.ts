@@ -8,7 +8,7 @@ import {
 	vi,
 	type MockInstance
 } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, type Locator } from 'vitest/browser';
 import { flushSync, mount, unmount } from 'svelte';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
@@ -389,10 +389,6 @@ describe('an audio link', () => {
 		expect(dialog.element().textContent).toContain(
 			appT('webMedia.body', { kind: 'sound', host: 'cdn.example.com' })
 		);
-		// No host keeps the choice here, so there's no "Always".
-		expect(
-			dialog.getByRole('button', { name: appT('webMedia.always') }).query()
-		).toBeNull();
 		await dialog.getByRole('button', { name: appT('webMedia.cancel') }).click();
 		await expect.poll(() => document.querySelector('dialog')).toBeNull();
 		expect(src()).toBeNull();
@@ -419,36 +415,104 @@ describe('an audio link with web media on', () => {
 		document.querySelectorAll('dialog').forEach((d) => d.remove());
 	});
 
-	it('with web media turned on, plays without asking; "Always" turns it on', async () => {
-		let on = false;
-		const webMedia = {
-			get on() {
-				return on;
-			},
-			turnOn: () => (on = true)
-		};
-		const src = () => document.querySelectorAll('.au-audio audio');
-		await render(Preview, {
-			value: {
-				a: 'https://cdn.example.com/a.mp3',
-				b: 'https://cdn.example.com/b.mp3'
-			},
-			webMedia
-		});
-		const [first, second] = page
-			.getByRole('button', { name: t('music.play') })
-			.all();
-		await first.click();
-		await page.getByRole('button', { name: appT('webMedia.always') }).click();
-		expect(on).toBe(true);
+	const value = {
+		a: 'https://cdn.example.com/a.mp3',
+		b: 'https://cdn.example.com/b.mp3'
+	};
+	const src = () => document.querySelectorAll('.au-audio audio');
+
+	/**
+	 * Waits for the first song to load (after clicking `first`, when given), then plays the second,
+	 * which loads without a question.
+	 */
+	async function bothPlay(first: Locator | undefined, second: Locator) {
+		await first?.click();
 		await expect
 			.poll(() => src()[0].getAttribute('src'))
 			.toBe('https://cdn.example.com/a.mp3');
-
 		await second.click();
 		await expect
 			.poll(() => src()[1].getAttribute('src'))
 			.toBe('https://cdn.example.com/b.mp3');
 		expect(document.querySelector('dialog')).toBeNull();
+	}
+
+	const answers = () =>
+		page
+			.getByRole('dialog')
+			.getByRole('button')
+			.elements()
+			.map((b) => b.textContent?.trim());
+
+	it('in a host that keeps no list, asks about this one only', async () => {
+		await render(Preview, { value, webMedia: { sites: [] } });
+		await page
+			.getByRole('button', { name: t('music.play') })
+			.first()
+			.click();
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		expect(answers()).toEqual([
+			appT('webMedia.once', { kind: 'sound' }),
+			appT('webMedia.cancel')
+		]);
+		await page.getByRole('button', { name: appT('webMedia.cancel') }).click();
+	});
+
+	// Every site at once is a choice made in the settings only: nothing in a page can make it.
+	it('in a host that keeps a list, offers its site and its domain, never every site', async () => {
+		const sites: string[] = [];
+		const webMedia = {
+			sites,
+			allow: (entries: string[]) => sites.push(...entries)
+		};
+		await render(Preview, { value, webMedia });
+		const [first, second] = page
+			.getByRole('button', { name: t('music.play') })
+			.all();
+		await first.click();
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		expect(answers()).toEqual([
+			appT('webMedia.once', { kind: 'sound' }),
+			appT('webMedia.alwaysSite', { site: 'cdn.example.com' }),
+			appT('webMedia.alwaysDomain', { domain: 'example.com' }),
+			appT('webMedia.cancel')
+		]);
+		await page
+			.getByRole('button', {
+				name: appT('webMedia.alwaysSite', { site: 'cdn.example.com' })
+			})
+			.click();
+		expect(sites).toEqual(['cdn.example.com']);
+		// Another song from that site plays without asking.
+		await bothPlay(undefined, second);
+	});
+
+	it('in a host that asks in its own window, asks there and not in the page', async () => {
+		const asked: string[] = [];
+		const webMedia = {
+			sites: [],
+			ask: (url: string) => {
+				asked.push(url);
+				return Promise.resolve(true);
+			}
+		};
+		await render(Preview, { value, webMedia });
+		await page
+			.getByRole('button', { name: t('music.play') })
+			.first()
+			.click();
+		await expect
+			.poll(() => src()[0].getAttribute('src'))
+			.toBe('https://cdn.example.com/a.mp3');
+		expect(asked).toEqual(['https://cdn.example.com/a.mp3']);
+		expect(document.querySelector('dialog')).toBeNull();
+	});
+
+	it('with web media turned on, plays without asking', async () => {
+		await render(Preview, { value, webMedia: { sites: ['*'] } });
+		const [first, second] = page
+			.getByRole('button', { name: t('music.play') })
+			.all();
+		await bothPlay(first, second);
 	});
 });

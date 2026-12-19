@@ -14,9 +14,12 @@ export interface FenceLines {
 	skipped: string[];
 	/** Holds the first shader file, the visualizer the block names. */
 	shaderPath: string | undefined;
-	/** Names the sites the web songs are on, each once. */
-	hosts: string[];
 }
+
+/** Names the sites songs on the web are on, each once. */
+export const sitesOf = (urls: string[]) => [
+	...new Set(urls.map((u) => siteOf(u) ?? u))
+];
 
 /** Splits a block's text into the songs, lyrics and shader it names, and what it skips. */
 export function fenceLines(code: string): FenceLines {
@@ -34,8 +37,7 @@ export function fenceLines(code: string): FenceLines {
 		skipped: lines.filter(
 			(l) => !isSong(l) && !lyricsFile(l) && !shaderFile(l)
 		),
-		shaderPath: lines.find((l) => shaderFile(l)),
-		hosts: [...new Set(web.map((u) => siteOf(u) ?? u))]
+		shaderPath: lines.find((l) => shaderFile(l))
 	};
 }
 

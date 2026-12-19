@@ -4,7 +4,7 @@ Read, query, and diff any data file beside your editor—without leaving VS Code
 
 Open a live preview beside JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown (and the data blocks inside it), or an Excel workbook without having to open Excel. Sort, filter, group, chart, edit cells in place, and compare versions in Source Control—while keeping leading zeros, 19-digit IDs, and date-like codes intact. Save your layout to `.aui.json` beside the file so the view travels with the data.
 
-External links in the data load only when you agree, or when you turn on `arbitraryUi.loadWebMedia`.
+External links in the data load only when you agree, from a site you allowed (`arbitraryUi.webMediaSites`), or when you turn on `arbitraryUi.loadWebMedia`.
 
 A CSV export open as a table beside its text, with its changes since the last commit compared below:
 
@@ -137,7 +137,9 @@ For `orders.json`, the preview also reads these files:
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
 - `arbitraryUi.colorColumns`: color a CSV or TSV file's text by column (on by default; off while Rainbow CSV is installed).
 - `arbitraryUi.saveViewAutomatically`: write every change to a table's view into its aui file at once. The preview's **Always save** turns it on.
-- `arbitraryUi.loadWebMedia`: load media from the web without asking. **Always load from the web** turns it on.
+- `arbitraryUi.loadWebMedia`: load media from every site without asking.
+- `arbitraryUi.webMediaSites`: sites media load from without asking (`cdn.example.com`, `*.example.com`). **Always from …** in the dialog before one loads adds its site.
+- Only your user settings set these two: a workspace or a file can't.
 
 The **display settings** button on the preview's top line sets the rest, as in the web app:
 

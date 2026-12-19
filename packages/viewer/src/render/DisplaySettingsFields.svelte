@@ -18,6 +18,7 @@
 		type Theme
 	} from '../themes/index';
 	import { tooltip } from './tooltip';
+	import IconX from '~icons/lucide/x';
 
 	/**
 	 * Shows the reader's display settings as fields, in sections: appearance, language and formats,
@@ -356,6 +357,29 @@
 				/>
 				{t('webMedia.setting')}
 			</label>
+			{#if !settings.webMediaOn && settings.webMediaSites.length}
+				<div class="field allowed-sites">
+					<span>{t('webMedia.sitesTitle')}</span>
+					<ul>
+						{#each settings.webMediaSites as site (site)}
+							<li>
+								<code>{site}</code>
+								<button
+									class="icon-button"
+									aria-label={t('webMedia.removeSite', { site })}
+									use:tooltip={t('webMedia.removeSite', { site })}
+									onclick={() =>
+										(settings.webMediaSites = settings.webMediaSites.filter(
+											(s) => s !== site
+										))}
+								>
+									<IconX aria-hidden="true" />
+								</button>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 		</fieldset>
 	{/if}
 	{@render hostSettings?.()}
@@ -407,6 +431,31 @@
 		.check {
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
+		}
+		.allowed-sites {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			& ul {
+				display: flex;
+				flex-direction: column;
+				gap: 0.125rem;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			& li {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				min-width: 0;
+			}
+			& code {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				color: var(--color-ink);
+			}
 		}
 	}
 </style>

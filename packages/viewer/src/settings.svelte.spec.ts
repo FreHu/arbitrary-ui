@@ -97,6 +97,44 @@ describe('display settings kept by the host', () => {
 		expect(settings.missing).toEqual([]);
 	});
 
+	it('keep the sites web media loads from, reading "on" kept before the list as every site', () => {
+		const { store, values } = hostStore({ 'arbitrary-ui:web-media': 'on' });
+		const settings = new DisplaySettings(store);
+		expect(settings.webMediaSites).toEqual(['*']);
+		expect(settings.webMediaOn).toBe(true);
+		const stop = $effect.root(() => settings.keep());
+		onTestFinished(stop);
+		settings.webMediaOn = false;
+		settings.webMedia.allow?.(['cdn.example.com']);
+		settings.webMedia.allow?.(['cdn.example.com', 'example.org']);
+		flushSync();
+		expect(settings.webMedia.sites).toEqual(['cdn.example.com', 'example.org']);
+		expect(values['arbitrary-ui:web-media']).toBe(
+			'["cdn.example.com","example.org"]'
+		);
+		values['arbitrary-ui:web-media'] = 'off';
+		settings.load();
+		expect(settings.webMediaSites).toEqual([]);
+	});
+
+	it('list the allowed sites under the checkbox, each to take off', async () => {
+		const settings = new DisplaySettings(
+			hostStore({
+				'arbitrary-ui:web-media': '["cdn.example.com","*.example.org"]'
+			}).store
+		);
+		await render(DisplaySettingsMenu, { settings });
+		await page.getByRole('button', { name: t('app.displaySettings') }).click();
+		const remove = page.getByRole('button', {
+			name: t('webMedia.removeSite', { site: '*.example.org' })
+		});
+		await expect.element(remove).toBeVisible();
+		// The button stays a line high: an icon with no size of its own fills the menu.
+		expect(remove.element().getBoundingClientRect().height).toBeLessThan(40);
+		await remove.click();
+		expect(settings.webMediaSites).toEqual(['cdn.example.com']);
+	});
+
 	it('leave out of the menu what the host sets in its own place', async () => {
 		await render(DisplaySettingsMenu, {
 			settings: new DisplaySettings(hostStore().store),

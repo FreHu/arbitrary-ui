@@ -2,11 +2,11 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter, settings } from './context';
 	import type { WebImages } from './web-images.svelte';
-	import WebMediaAlways from './WebMediaAlways.svelte';
+	import { allowsEveryWeb } from './web-media';
 
 	/**
 	 * Appears over markdown whose images from the web don't show (WebMedia off): how many, what loading
-	 * them tells, and the choice to show them now or always.
+	 * them tells, and the choice to show them on this page.
 	 */
 	let { images }: { images: WebImages } = $props();
 
@@ -16,7 +16,7 @@
 	const n = $derived(formatCount(count));
 </script>
 
-{#if count && !images.shown && !s.webMedia?.on}
+{#if count && !images.shown && !allowsEveryWeb(s.webMedia)}
 	<div
 		class="au-web-images ask-note offer"
 		role="note"
@@ -29,7 +29,6 @@
 			>
 				{t('webMedia.imagesShow', { count })}
 			</button>
-			<WebMediaAlways />
 		</div>
 	</div>
 {/if}

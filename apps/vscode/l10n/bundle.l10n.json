@@ -31,5 +31,10 @@
 	"Which aui file keeps the rules for these files?": "Which aui file keeps the rules for these files?",
 	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.",
 	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: couldn't make a schema from {name}: {reason}",
-	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder."
+	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.",
+	"Load this one": "Load this one",
+	"Always from {site}": "Always from {site}",
+	"Always from {domain} and its subdomains": "Always from {domain} and its subdomains",
+	"Load from {site}?": "Load from {site}?",
+	"It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.": "It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file."
 }

@@ -2825,16 +2825,22 @@ webMedia:
   body: '{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Show this one} video {Play this one} sound {Play this one} other {Play this one}}'
-  # Button: turns on loading media from the web for every file.
-  always: 'Always load from the web'
-  # Under that button: what it does and how to undo it.
-  alwaysNote: 'Media from the web then loads without asking. You can turn it off again in the settings.'
+  # Button: from now on, loads media from this site without asking. {site} is the site, e.g. cdn.example.com.
+  alwaysSite: 'Always from {site}'
+  # Button: the same for a domain and every site under it. {domain} is the domain, e.g. example.com.
+  alwaysDomain: 'Always from {domain} and its subdomains'
+  # Under those buttons.
+  alwaysNote: 'The settings list the sites you allowed, and take one off again.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Cancel'
   # Checkbox in the display settings.
-  setting: 'Load media from URLs in opened files'
+  setting: 'Load media from every site'
   # Tooltip on that checkbox.
-  settingTitle: 'When off, the app asks before each one loads.'
+  settingTitle: "When off, the app asks before one loads from a site you haven't allowed."
+  # Under that checkbox: the sites allowed from the question, one per line.
+  sitesTitle: 'Allowed sites'
+  # Icon button beside one of them: takes it off the list. {site} is how the list writes it, e.g. *.example.com.
+  removeSite: 'Remove {site}'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,

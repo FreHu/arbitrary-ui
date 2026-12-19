@@ -1,11 +1,11 @@
 <script lang="ts">
 	import type { FenceProps } from '@arbitrary-ui/viewer/plugins';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
-	import WebMediaAlways from '@arbitrary-ui/viewer/render/WebMediaAlways.svelte';
+	import { allowsWeb } from '@arbitrary-ui/viewer/render/web-media';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { songFile, webSong, webSongTitle } from '../infer/sounds';
-	import { fenceLines, namedLyrics, songTitle } from './fence-lines';
+	import { fenceLines, namedLyrics, sitesOf, songTitle } from './fence-lines';
 	import { parseLrc, type Lyrics } from '../infer/lrc';
 	import { t } from '../i18n/index';
 	import { player } from './player.svelte';
@@ -28,13 +28,16 @@
 
 	const s = settings();
 	const fence = $derived(fenceLines(code));
-	const { paths, web, skipped, hosts } = $derived(fence);
+	const { paths, web, skipped } = $derived(fence);
+	/** Lists the songs on the web from sites the reader hasn't allowed, and those sites. */
+	const waiting = $derived(web.filter((u) => !allowsWeb(s.webMedia, u)));
+	const hosts = $derived(sitesOf(waiting));
 	const songOf = (line: string) => songFile(line) ?? webSong(line);
 	/** Is true while the page's player plays one of them: the reader agreed to load it. */
 	const webPlaying = $derived(
 		!!player.song?.onWeb && !player.failed && web.includes(player.song.src)
 	);
-	const webWaits = $derived(web.length > 0 && !s.webMedia?.on && !webPlaying);
+	const webWaits = $derived(waiting.length > 0 && !webPlaying);
 
 	/** Finds the visualizer the block names, read as text: the first one it lists. */
 	const shaderPath = $derived(fence.shaderPath);
@@ -162,10 +165,9 @@
 				{appT('webMedia.privacy')}
 				{t('music.fence.webWaits', {
 					hosts: formatList(s.format.locale, 'conjunction', hosts),
-					count: web.length
+					count: waiting.length
 				})}
 			</p>
-			<WebMediaAlways />
 		</div>
 	{/if}
 	{#if sound && song}

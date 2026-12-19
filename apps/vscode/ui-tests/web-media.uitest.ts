@@ -1,7 +1,7 @@
-// Images on the web in the preview: off until the reader agrees; "Always" is the extension's
-// setting. Needs the network: the image comes from img.shields.io.
+// Images on the web in the preview: off until the reader agrees to a page's, or turns on the
+// extension's setting. Needs the network: the image comes from img.shields.io.
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import type { FrameLocator, Page } from 'playwright';
@@ -46,10 +46,51 @@ const previewFrame = (page: Page) =>
 describe('images from the web', () => {
 	const vs = session('web-media', {
 		examples: [trialFolder],
-		files: { 'notes.md': notes, 'later.md': notes }
+		files: {
+			'notes.md': notes,
+			'later.md': notes,
+			'songs.json': '{ "intro": "https://cdn.example.invalid/intro.mp3" }'
+		}
 	});
 
-	test('web images show once the reader agrees, and Always turns on arbitraryUi.loadWebMedia', () =>
+	// The question is VS Code's, not the preview's: nothing in the preview can add a site.
+	test('a sound from the web asks in a VS Code dialog, whose Always adds its site to the user settings', () =>
+		vs.run('web-media-site', async ({ page, step, userDataDir }) => {
+			await step('right-click songs.json → Open Arbitrary UI to the Side');
+			await explorerMenu(page, 'songs.json', 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+
+			await step('Play: VS Code asks, offering the site and its domain');
+			// Exact: "Display settings" holds "play" too.
+			await view.getByRole('button', { name: 'Play', exact: true }).click();
+			const dialog = page.locator('.monaco-dialog-box');
+			await dialog.filter({ hasText: 'cdn.example.invalid' }).waitFor();
+			assert.equal(await view.locator('dialog[open]').count(), 0);
+			await dialog
+				.getByRole('button', { name: 'Always from cdn.example.invalid' })
+				.waitFor();
+			await dialog
+				.getByRole('button', {
+					name: 'Always from example.invalid and its subdomains'
+				})
+				.waitFor();
+			mkdirSync(shots, { recursive: true });
+			await page.screenshot({ path: join(shots, 'vscode-question.png') });
+
+			await step('Always from cdn.example.invalid: the user settings keep it');
+			await dialog
+				.getByRole('button', { name: 'Always from cdn.example.invalid' })
+				.click();
+			const file = join(userDataDir, 'User', 'settings.json');
+			const kept = () =>
+				/"arbitraryUi\.webMediaSites":\s*\[\s*"cdn\.example\.invalid"\s*\]/.test(
+					readFileSync(file, 'utf8')
+				);
+			for (let i = 0; i < 50 && !kept(); i++) await page.waitForTimeout(200);
+			assert.ok(kept(), 'arbitraryUi.webMediaSites was not written');
+		}));
+
+	test('web images show once the reader agrees, and only on that page', () =>
 		vs.run('web-media', async ({ page, step, userDataDir }) => {
 			mkdirSync(shots, { recursive: true });
 			await step(
@@ -59,12 +100,18 @@ describe('images from the web', () => {
 			await explorerMenu(page, 'README.md', 'Open Arbitrary UI to the Side');
 			const view = preview(page);
 
-			await step('its badges are not loaded: the preview offers to show them');
+			await step(
+				'its badges are not loaded: the preview offers to show them, on this page only'
+			);
 			await previewShows(view, "images from the web aren't shown");
 			assert.equal(await webImages(view).count(), 0);
-			await view
-				.getByRole('button', { name: 'Always load from the web' })
-				.waitFor();
+			const offer = view.locator('.au-web-images');
+			assert.deepEqual(
+				(await offer.getByRole('button').allTextContents()).map((s) =>
+					s.trim()
+				),
+				['Show them']
+			);
 			await previewFrame(page).screenshot({
 				path: join(shots, 'readme-before.png')
 			});
@@ -78,29 +125,41 @@ describe('images from the web', () => {
 			});
 
 			await step(
-				'notes.md: Show them stayed with the README, so its image is offered; Always load from the web'
+				'notes.md: Show them stayed with the README, so its image is offered again'
 			);
 			await explorerMenu(page, 'notes.md', 'Open Arbitrary UI to the Side');
 			await previewShows(view, "image from the web isn't shown");
-			await view
-				.getByRole('button', { name: 'Always load from the web' })
-				.click();
-			await webImageLoads(view);
+			assert.equal(await webImages(view).count(), 0);
 
-			await step('the user settings now hold arbitraryUi.loadWebMedia: true');
-			const settings = join(userDataDir, 'User', 'settings.json');
-			const on = () =>
-				/"arbitraryUi\.loadWebMedia":\s*true/.test(
-					readFileSync(settings, 'utf8')
-				);
-			for (let i = 0; i < 50 && !on(); i++) await page.waitForTimeout(200);
-			assert.ok(on(), 'arbitraryUi.loadWebMedia was not written');
+			await step(
+				'the user settings still leave arbitraryUi.loadWebMedia unset'
+			);
+			const settings = readFileSync(
+				join(userDataDir, 'User', 'settings.json'),
+				'utf8'
+			);
+			assert.doesNotMatch(settings, /arbitraryUi\.loadWebMedia/);
 		}));
 
-	// The setting is the one web-media turned on (read each time a preview opens, as at start-up),
-	// and later.md a file no preview has shown yet.
+	// later.md is a file no preview has shown yet; the setting is read each time a preview opens.
 	test('with arbitraryUi.loadWebMedia on, a fresh preview loads web images without asking', () =>
-		vs.run('web-media-setting', async ({ page, step }) => {
+		vs.run('web-media-setting', async ({ page, step, userDataDir }) => {
+			await step('turn on arbitraryUi.loadWebMedia in the user settings');
+			const file = join(userDataDir, 'User', 'settings.json');
+			const settings = JSON.parse(readFileSync(file, 'utf8')) as Record<
+				string,
+				unknown
+			>;
+			writeFileSync(
+				file,
+				JSON.stringify(
+					{ ...settings, 'arbitraryUi.loadWebMedia': true },
+					null,
+					2
+				)
+			);
+			await page.waitForTimeout(1000);
+
 			await step('right-click later.md → Open Arbitrary UI to the Side');
 			await explorerMenu(page, 'later.md', 'Open Arbitrary UI to the Side');
 			const view = preview(page);

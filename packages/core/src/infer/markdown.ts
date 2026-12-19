@@ -327,8 +327,8 @@ const IMG = /<img src="([^"]*)" alt="([^"]*)"((?: title="[^"]*")?) \/>/g;
 const ON_WEB = /^(?:https?:)?\/\//i;
 
 export interface MarkdownHtmlOptions {
-	/** The reader shows images on the web (WebMedia); else each is a link to it. */
-	webImages?: boolean;
+	/** Tells which images on the web the reader lets load (WebMedia); each other is a link to it. */
+	webImages?: (src: string) => boolean;
 	/** Starts every id the HTML has, to keep them unique on the page: footnotes link by id. */
 	idPrefix?: string;
 	/** Gives the footnotes' heading and links back, in the reader's language. */
@@ -376,7 +376,7 @@ export const DRAWN_FENCES = [
 export type DrawnFence = (typeof DRAWN_FENCES)[number];
 
 /**
- * Turns markdown into HTML. An image on the web is a link to it unless `webImages` (the reader's
+ * Turns markdown into HTML. An image on the web is a link to it unless `webImages` lets it load (the reader's
  * choice): an <img> loads the moment it's on the page, telling its site who opened the file.
  */
 export const markdownHtml = (text: string, options: MarkdownHtmlOptions = {}) =>
@@ -470,14 +470,14 @@ function compile(
  */
 const finish = (
 	html: string,
-	{ webImages = false, fence, headingShift = 0 }: MarkdownHtmlOptions
+	{ webImages = () => false, fence, headingShift = 0 }: MarkdownHtmlOptions
 ) =>
 	shiftHeadings(html, headingShift)
 		// A note app's block id (`^count-rule`) ends the paragraph or item it names, unseen.
 		.replace(BLOCK_ID, '')
 		.replace(IMG, (img, src: string, alt: string, title: string) => {
 			if (!ON_WEB.test(src)) return img;
-			return webImages
+			return webImages(src)
 				? `<img src="${src}" alt="${alt}"${title} referrerpolicy="no-referrer" loading="lazy" />`
 				: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
 		})

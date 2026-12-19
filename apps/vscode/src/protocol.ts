@@ -75,8 +75,8 @@ export interface DocMessage {
 	language: string;
 	/** Tells whether table changes go into the options at once (the setting), for a file the options can go beside. */
 	savesView: boolean;
-	/** Tells whether media load from the web without asking (the setting); off, each asks. */
-	webMedia: boolean;
+	/** Lists the sites media load from without asking (the settings), `*` for every site; the rest ask. */
+	webMediaSites: string[];
 	/** Holds what the webview keeps for the next session. */
 	state: PanelState;
 }
@@ -99,8 +99,8 @@ export interface FilesMessage {
 	auiName?: string;
 	theme: string;
 	language: string;
-	/** Tells whether media load from the web without asking (the setting); off, each asks. */
-	webMedia: boolean;
+	/** Lists the sites media load from without asking (the settings), `*` for every site; the rest ask. */
+	webMediaSites: string[];
 	/** Holds what the webview keeps for the next session. */
 	state: PanelState;
 }
@@ -156,7 +156,15 @@ export interface TextWrittenMessage {
 	problem?: string;
 }
 
+/** Carries, host → webview, whether the reader let the media the webview asked about load (`askWebMedia`). */
+export interface WebMediaAnswerMessage {
+	type: 'webMediaAnswer';
+	id: number;
+	load: boolean;
+}
+
 export type ToWebview =
+	| WebMediaAnswerMessage
 	| TextWrittenMessage
 	| DocMessage
 	| FilesMessage
@@ -222,8 +230,6 @@ export type ToHost =
 	 * own aui file too, where options name it.
 	 */
 	| { type: 'renamed'; renamed: Renamed }
-	/** The reader chose to always load media from the web: the setting goes on. */
-	| { type: 'loadWebMedia' }
 	/**
 	 * A file the data names by its path from the shown file's folder (`clips/intro.mp3`): its
 	 * bytes, answered by `id`. The webview's policy fetches nothing, so the host reads it.
@@ -239,6 +245,12 @@ export type ToHost =
 	 * names and answers by `id` (`linkOpened`). `create`: the reader asked to make the missing file.
 	 */
 	| { type: 'openLink'; id: number; href: string; create?: boolean }
+	/**
+	 * Media at `url` from a site the reader hasn't allowed: the host asks in a VS Code dialog, keeps a
+	 * site they allow in their user settings, and answers by `id` (`webMediaAnswer`). The question is
+	 * the host's, so nothing in the preview can widen the list.
+	 */
+	| { type: 'askWebMedia'; id: number; url: string }
 	/**
 	 * What the reader picked that previews open with (the view, the display settings): kept by
 	 * the extension, as the webview's storage may be cleared, handed to each preview as it opens,

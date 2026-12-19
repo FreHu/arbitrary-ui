@@ -1,47 +1,60 @@
+import {
+	allowsEverySite,
+	allowsSite,
+	type WebSites
+} from '@arbitrary-ui/core/infer/web-sites';
+
 /**
- * Returns the CSS a document brings (the file's own beside it, a theme) as the page may take it: while the
- * reader hasn't turned web media on (WebMedia), without what would load from the web. Walked as the
- * browser parsed it, so escapes (`u\72l(`), comments and quotes can't hide an address.
+ * Returns the CSS a document brings (the file's own beside it, a theme) as the page may take it: without
+ * what would load from a site the reader hasn't allowed (WebMedia's `sites`). Walked as the browser
+ * parsed it, so escapes (`u\72l(`), comments and quotes can't hide an address.
  */
-export function cssForPage(css: string, webMediaOn: boolean): string {
-	if (webMediaOn || !css.trim()) return css;
+export function cssForPage(css: string, sites: WebSites): string {
+	if (allowsEverySite(sites) || !css.trim()) return css;
 	const sheet = new CSSStyleSheet();
 	// Drops @import: a constructed sheet has none.
 	sheet.replaceSync(css);
-	strip(sheet.cssRules, sheet);
+	const blocked = (text: string) =>
+		addressesIn(text).some((a) => isBlockedAddress(a, sites));
+	strip(sheet.cssRules, sheet, blocked);
 	return [...sheet.cssRules].map((r) => r.cssText).join('\n');
 }
 
 type RuleOwner = { deleteRule(index: number): void };
+type Blocked = (css: string) => boolean;
 
-function strip(rules: CSSRuleList, owner: RuleOwner) {
+function strip(rules: CSSRuleList, owner: RuleOwner, blocked: Blocked) {
 	for (let i = rules.length - 1; i >= 0; i--) {
 		const rule = rules[i];
 		const style = 'style' in rule ? (rule.style as CSSStyleDeclaration) : null;
-		if (style) stripDeclarations(style);
+		if (style) stripDeclarations(style, blocked);
 		if ('cssRules' in rule)
-			strip(rule.cssRules as CSSRuleList, rule as unknown as RuleOwner);
+			strip(
+				rule.cssRules as CSSRuleList,
+				rule as unknown as RuleOwner,
+				blocked
+			);
 		// The rest (@property's initial value, @counter-style's symbols…): the whole rule.
-		else if (!style && namesWebAddress(rule.cssText)) owner.deleteRule(i);
+		else if (!style && blocked(rule.cssText)) owner.deleteRule(i);
 	}
 }
 
-function stripDeclarations(style: CSSStyleDeclaration) {
-	if (!namesWebAddress(style.cssText)) return;
+function stripDeclarations(style: CSSStyleDeclaration, blocked: Blocked) {
+	if (!blocked(style.cssText)) return;
 	for (const name of [...style])
-		if (namesWebAddress(style.getPropertyValue(name)))
-			style.removeProperty(name);
-	if (!namesWebAddress(style.cssText)) return;
+		if (blocked(style.getPropertyValue(name))) style.removeProperty(name);
+	if (!blocked(style.cssText)) return;
 	// A shorthand with a var() in it holds its value itself, its longhands read empty.
 	for (const name of [...style])
 		if (!style.getPropertyValue(name)) style.removeProperty(name);
-	if (namesWebAddress(style.cssText)) style.cssText = '';
+	if (blocked(style.cssText)) style.cssText = '';
 }
 
-const namesWebAddress = (css: string) => addressesIn(css).some(isWebAddress);
-
-/** Tells whether the page would fetch `address` from another site than its own (http or https). */
-function isWebAddress(address: string): boolean {
+/**
+ * Tells whether the page would fetch `address` from another site than its own (http or https), one
+ * the reader hasn't allowed.
+ */
+function isBlockedAddress(address: string, sites: WebSites): boolean {
 	let url: URL;
 	try {
 		url = new URL(address.trim(), document.baseURI);
@@ -51,6 +64,7 @@ function isWebAddress(address: string): boolean {
 	return (
 		(url.protocol === 'http:' || url.protocol === 'https:')
 		&& url.origin !== new URL(document.baseURI).origin
+		&& !allowsSite(sites, url.href)
 	);
 }
 

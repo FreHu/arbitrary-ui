@@ -31,5 +31,10 @@
 	"Which aui file keeps the rules for these files?": "Který aui soubor uchová pravidla pro tyto soubory?",
 	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} je vlastní aui soubor souboru {data}; pravidla pro soubory porovnávané spolu patří do jiného.",
 	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: ze souboru {name} se nepodařilo vytvořit schéma: {reason}",
-	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: soubor {name} se nepodařilo zapsat ({reason}). Zkontrolujte, že do jeho složky můžete zapisovat."
+	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: soubor {name} se nepodařilo zapsat ({reason}). Zkontrolujte, že do jeho složky můžete zapisovat.",
+	"Load this one": "Načíst tohle",
+	"Always from {site}": "Vždy z {site}",
+	"Always from {domain} and its subdomains": "Vždy z {domain} a jeho subdomén",
+	"Load from {site}?": "Načíst z {site}?",
+	"It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.": "Je na {site}, ne ve vašem souboru. Když se načte, ten web se dozví vaši IP adresu a že jste soubor otevřeli."
 }

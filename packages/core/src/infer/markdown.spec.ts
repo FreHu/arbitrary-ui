@@ -510,7 +510,7 @@ describe('markdownHtml', () => {
 	});
 
 	it('shows it when the reader turned web images on, telling its site nothing of the page', () => {
-		expect(markdownHtml(md, { webImages: true })).toContain(
+		expect(markdownHtml(md, { webImages: () => true })).toContain(
 			'<img src="https://cdn.example.com/logo.png" alt="Logo" title="Our logo" referrerpolicy="no-referrer" loading="lazy" />'
 		);
 	});

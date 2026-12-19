@@ -2808,16 +2808,12 @@ webMedia:
   body: '{kind, select, image {Tento obrázek} video {Toto video} sound {Tento zvuk} other {Tento zvuk}} je na webu {host}, ne ve vašem souboru.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Zobrazit jen tento} video {Přehrát jen toto} sound {Přehrát jen tento} other {Přehrát jen tento}}'
-  # Button: turns on loading media from the web for every file.
-  always: 'Vždy načítat z webu'
-  # Under that button: what it does and how to undo it.
-  alwaysNote: 'Média z webu se pak načtou bez ptaní. Vypnout to jde zase v nastavení.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Zrušit'
   # Checkbox in the display settings.
-  setting: 'Načítat média z URL v otevřených souborech'
+  setting: 'Načítat média ze všech webů'
   # Tooltip on that checkbox.
-  settingTitle: 'Když je vypnuto, aplikace se před načtením každého zeptá.'
+  settingTitle: 'Když je vypnuto, aplikace se zeptá, než něco načte z webu, který jste nepovolili.'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,

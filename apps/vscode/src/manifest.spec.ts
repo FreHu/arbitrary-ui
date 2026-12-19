@@ -133,7 +133,9 @@ describe('settings', () => {
 
 	it('default to one of their own values, of their type', () => {
 		for (const [key, s] of Object.entries(settings)) {
-			expect(typeof s.default, key).toBe(s.type);
+			expect(Array.isArray(s.default) ? 'array' : typeof s.default, key).toBe(
+				s.type
+			);
 			if (s.enum) expect(s.enum, key).toContain(s.default);
 			if (s.enumItemLabels)
 				expect(s.enumItemLabels.length, key).toBe(s.enum?.length);

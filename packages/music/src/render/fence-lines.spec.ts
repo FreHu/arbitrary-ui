@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fenceLines, namedLyrics, songTitle } from './fence-lines';
+import { fenceLines, namedLyrics, sitesOf, songTitle } from './fence-lines';
 
 describe('fenceLines', () => {
 	it('sorts lines into songs in the folder, web songs, lyrics, a shader and skipped', () => {
@@ -31,21 +31,19 @@ describe('fenceLines', () => {
 	});
 
 	it('lists each site of the web songs once, with its port', () => {
-		const r = fenceLines(
-			[
+		expect(
+			sitesOf([
 				'https://a.example.invalid/1.mp3',
 				'https://a.example.invalid/2.flac',
 				'https://b.example.invalid:8080/3.ogg'
-			].join('\n')
-		);
-		expect(r.hosts).toEqual(['a.example.invalid', 'b.example.invalid:8080']);
+			])
+		).toEqual(['a.example.invalid', 'b.example.invalid:8080']);
 	});
 
 	it('names nothing for an empty block', () => {
 		expect(fenceLines('')).toMatchObject({
 			paths: [],
 			skipped: [],
-			hosts: [],
 			shaderPath: undefined
 		});
 	});

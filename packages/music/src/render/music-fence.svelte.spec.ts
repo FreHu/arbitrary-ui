@@ -264,14 +264,7 @@ describe('a music block with a song on the web', () => {
 	const url = 'https://music.example.invalid/songs/Night%20Drive.mp3';
 	/** Holds what the web app and VS Code hand the viewer: the reader's own setting. */
 	function web(on = false) {
-		return {
-			on,
-			turned: 0,
-			turnOn() {
-				this.on = true;
-				this.turned++;
-			}
-		};
+		return { sites: on ? ['*'] : [] };
 	}
 	const waits = () => document.querySelector('.au-music .au-web-songs');
 	afterEach(() => {
@@ -311,12 +304,11 @@ describe('a music block with a song on the web', () => {
 		expect(asked.some((p) => p.includes('example.invalid'))).toBe(false);
 	});
 
-	it('offers to load from the web always, which the host keeps', async () => {
-		const media = web();
-		await show(block(url), media);
+	// Every site at once is a choice made in the settings only: nothing in a page can make it.
+	it('says why it waits without offering to load from the web always', async () => {
+		await show(block(url), web());
 		await expect.poll(waits).toBeTruthy();
-		await page.getByRole('button', { name: appT('webMedia.always') }).click();
-		expect(media.turned).toBe(1);
+		expect(waits()?.querySelector('button')).toBeNull();
 	});
 
 	it('with web media on, plays without asking and says nothing of waiting', async () => {

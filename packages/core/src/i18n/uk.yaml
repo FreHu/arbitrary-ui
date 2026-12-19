@@ -2811,16 +2811,12 @@ webMedia:
   body: '{kind, select, image {Це зображення} video {Це відео} sound {Цей звук} other {Цей звук}} розміщено на сайті {host}, а не у вашому файлі.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Показати лише це} video {Відтворити лише це} sound {Відтворити лише цей} other {Відтворити лише цей}}'
-  # Button: turns on loading media from the web for every file.
-  always: 'Завжди завантажувати з інтернету'
-  # Under that button: what it does and how to undo it.
-  alwaysNote: 'Тоді медіа з інтернету завантажуватимуться без запиту. Вимкнути це можна знову в налаштуваннях.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Скасувати'
   # Checkbox in the display settings.
-  setting: 'Завантажувати медіа з URL-адрес у відкритих файлах'
+  setting: 'Завантажувати медіа з усіх сайтів'
   # Tooltip on that checkbox.
-  settingTitle: 'Вимкнено: кожне спершу запитує.'
+  settingTitle: 'Вимкнено: перед завантаженням із сайту, якого ви не дозволили, буде запит.'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,

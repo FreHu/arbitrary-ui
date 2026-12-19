@@ -32,6 +32,8 @@ import {
 } from './schema-index';
 
 import type { PagerPlace } from '@arbitrary-ui/core/infer/aui';
+import type { WebSites } from '@arbitrary-ui/core/infer/web-sites';
+import type { MediaKind } from './web-media';
 
 export { PAGER_PLACES, type PagerPlace } from '@arbitrary-ui/core/infer/aui';
 
@@ -217,10 +219,18 @@ export type FilesBeside = () => Promise<string[]>;
  * reader turns it on. Never part of a document: an exported page asks its own reader.
  */
 export interface WebMedia {
-	/** Images show and sounds play from the web without asking. */
-	readonly on: boolean;
-	/** Turns it on for every document: the dialog's "Always" answer. */
-	turnOn(): void;
+	/** Lists the sites images show and sounds play from without asking (WebSites); `*` is every site. */
+	readonly sites: WebSites;
+	/**
+	 * Keeps entries in the list: the question's "Always from …". Unset where the host keeps nothing,
+	 * or asks in its own window (`ask`).
+	 */
+	allow?(entries: string[]): void;
+	/**
+	 * Asks the reader in the host's own window rather than the page, and keeps what they allow there:
+	 * VS Code's, so nothing in the preview can widen the list. Resolves true to load this one.
+	 */
+	ask?(url: string, kind: MediaKind): Promise<boolean>;
 }
 
 export interface Reveal {

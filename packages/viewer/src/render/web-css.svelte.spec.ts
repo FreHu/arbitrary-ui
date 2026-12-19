@@ -8,7 +8,7 @@ import './layout.css';
 const OTHER = location.hostname === '127.0.0.1' ? 'localhost' : '127.0.0.1';
 const WEB = `${location.protocol}//${OTHER}:${location.port}`;
 
-const webMedia = (on: boolean) => ({ on, turnOn() {} });
+const webMedia = (on: boolean) => ({ sites: on ? ['*'] : [] });
 
 // The specs before fill the browser's list of requests (250 by default), and a full list takes
 // no more: an empty one would prove nothing.
@@ -89,7 +89,17 @@ describe("a file's CSS and the web", () => {
 });
 
 describe('cssForPage', () => {
-	const off = (css: string) => cssForPage(`.au-root {\n${css}\n}`, false);
+	const off = (css: string) => cssForPage(`.au-root {\n${css}\n}`, []);
+
+	it('keeps what names an allowed site, and drops what names another', () => {
+		const out = cssForPage(
+			`.a { background-image: url(https://img.example.invalid/a.png); }
+			.b { background-image: url(https://track.example.test/p.gif); }`,
+			['img.example.invalid']
+		);
+		expect(out).toContain('img.example.invalid');
+		expect(out).not.toContain('track.example.test');
+	});
 
 	it('keeps relative paths, the page’s own site, data: and blob:', () => {
 		const out = off(`background-image: url(img/a.png);
@@ -126,7 +136,7 @@ describe('cssForPage', () => {
 			`@property --p { syntax: '<image>'; inherits: false; initial-value: url(${WEB}/p.png); }
 			@counter-style pics { system: cyclic; symbols: url(${WEB}/s.png); }
 			.a { color: red; }`,
-			false
+			[]
 		);
 		expect(out).not.toContain(OTHER);
 		expect(out).toContain('.a');
@@ -134,7 +144,7 @@ describe('cssForPage', () => {
 
 	it('leaves CSS as written once web media is on', () => {
 		const css = `background: u\\72l(${WEB}/a.png);`;
-		expect(cssForPage(css, true)).toBe(css);
+		expect(cssForPage(css, ['*'])).toBe(css);
 	});
 });
 

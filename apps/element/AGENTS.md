@@ -12,7 +12,7 @@
 - **Pre-upgrade properties**: module scripts run after page scripts, so properties set before definition sit on the element and shadow class fields. New properties must go into `PROPERTIES` as accessors (`#takeOverProperties`), never class fields.
 - `src/main.ts` registers the tag only if the name is still free (avoids throwing if a second bundle loads).
 - Property updates batch in a microtask (`#changed`); `disconnectedCallback` tears down the viewer only if still disconnected after the microtask so moving the tag preserves state.
-- `webMediaAlways` is kept in memory per page, never in page storage.
+- The tag keeps nothing in the page's storage: that is the page's. Web media load without asking only from the sites `web-media` names.
 
 ## Testing
 

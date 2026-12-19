@@ -50,6 +50,7 @@ import {
 import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
+import { askWebMedia, webMediaSites } from './web-media';
 import { exists, fileName } from './files';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
@@ -253,6 +254,7 @@ export function activate(context: vscode.ExtensionContext) {
 				!e.affectsConfiguration('arbitraryUi.theme')
 				&& !e.affectsConfiguration('arbitraryUi.saveViewAutomatically')
 				&& !e.affectsConfiguration('arbitraryUi.loadWebMedia')
+				&& !e.affectsConfiguration('arbitraryUi.webMediaSites')
 			)
 				return;
 			preview?.refresh();
@@ -528,12 +530,6 @@ function saveViewFromNowOn() {
 			.update('saveViewAutomatically', true, vscode.ConfigurationTarget.Global)
 	);
 }
-
-/** Tells whether media load from the web in the preview without asking. */
-const webMediaSetting = () =>
-	vscode.workspace
-		.getConfiguration('arbitraryUi')
-		.get<boolean>('loadWebMedia', false);
 
 /** Lists the files of `uris` still on disk. */
 async function existing(uris: string[]): Promise<vscode.Uri[]> {
@@ -823,6 +819,12 @@ abstract class Panel {
 		} else if (m.type === 'readBeside')
 			inBackground(this.readBeside(m.id, m.path));
 		else if (m.type === 'listBeside') inBackground(this.listBeside(m.id));
+		else if (m.type === 'askWebMedia')
+			inBackground(
+				askWebMedia(m.url).then((load) =>
+					this.post({ type: 'webMediaAnswer', id: m.id, load })
+				)
+			);
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
 		else if (m.type === 'unreadable') this.saySkipped(m.file);
@@ -838,15 +840,7 @@ abstract class Panel {
 			// The open previews show the display settings picked here too.
 			for (const p of openPanels())
 				if (p !== this) p.post({ type: 'kept', values });
-		}
-		// For every file, as the button says: the user's settings, not this workspace's.
-		else if (m.type === 'loadWebMedia')
-			inBackground(
-				vscode.workspace
-					.getConfiguration('arbitraryUi')
-					.update('loadWebMedia', true, vscode.ConfigurationTarget.Global)
-			);
-		else if (m.type === 'problems') {
+		} else if (m.type === 'problems') {
 			const files = m.files.map((f) => `${f.name}: ${f.error}`).join('; ');
 			if (files === this.problems) return;
 			this.problems = files;
@@ -1299,7 +1293,7 @@ class Following extends Panel {
 			// An untitled file has nowhere for options yet: it keeps the bar, whose Save view saves the
 			// file first.
 			savesView: savesViewSetting() && !isUntitled(uri),
-			webMedia: webMediaSetting(),
+			webMediaSites: webMediaSites(),
 			...(onDisk(uri) !== uri && { readOnly: true as const }),
 			state: { kind: 'follow', uri: uri.toString() }
 		};
@@ -1475,7 +1469,7 @@ class Comparison extends Panel {
 			...(this.rules && { auiName: fileName(this.rules) }),
 			theme: themeSetting(),
 			language: vscode.env.language,
-			webMedia: webMediaSetting(),
+			webMediaSites: webMediaSites(),
 			state: {
 				kind: 'compare',
 				uris: this.files.map(String),

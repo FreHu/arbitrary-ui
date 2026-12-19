@@ -151,7 +151,7 @@ export interface ViewerDoc extends ViewerSettings {
 	savesView?: boolean;
 	/**
 	 * Holds the reader's choice to load media from the web, which the host keeps (see
-	 * WebMedia); unset, each asks and there's no "Always".
+	 * WebMedia); unset, each asks.
 	 */
 	webMedia?: WebMedia;
 	/**

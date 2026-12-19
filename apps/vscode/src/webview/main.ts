@@ -2,6 +2,7 @@
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
+import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
@@ -49,30 +50,35 @@ new MutationObserver(() =>
 	viewer?.update({ colorScheme: colorScheme() })
 ).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+let mediaAsked = 0;
+const mediaAnswers = new Map<number, (load: boolean) => void>();
+
 /**
- * Gives the reader's choice to load media from the web, which the extension keeps in its
- * setting. "Always" turns the setting on; this preview loads them at once, the others once the
- * setting's change reaches them.
+ * Gives the sites media load from without asking, kept in the extension's settings. The rest ask in
+ * a VS Code dialog (`askWebMedia`), which keeps what the reader allows: nothing in the preview can.
  */
-function webMedia(on: boolean): WebMedia {
+function webMedia(sites: string[]): WebMedia {
 	return {
-		on,
-		turnOn() {
-			host.postMessage({ type: 'loadWebMedia' });
-			viewer?.update({ webMedia: webMedia(true) });
-		}
+		sites,
+		ask: (url) =>
+			new Promise((answer) => {
+				const id = ++mediaAsked;
+				logToHost(`asks whether media from ${siteOf(url) ?? url} may load`);
+				mediaAnswers.set(id, answer);
+				host.postMessage({ type: 'askWebMedia', id, url });
+			})
 	};
 }
 
 const settings = (m: {
 	language: string;
 	theme: string;
-	webMedia: boolean;
+	webMediaSites: string[];
 }) => ({
 	format: browserFormat(),
 	theme: builtInTheme(m.theme)?.css ?? '',
 	language: m.language,
-	webMedia: webMedia(m.webMedia),
+	webMedia: webMedia(m.webMediaSites),
 	colorScheme: colorScheme(),
 	// The reader installed the extension by its name and opened this from its command.
 	brand: false as const,
@@ -229,6 +235,11 @@ async function receive(m: ToWebview) {
 	if (m.type === 'linkOpened') {
 		linkAnswers.get(m.id)?.(m.result);
 		linkAnswers.delete(m.id);
+		return;
+	}
+	if (m.type === 'webMediaAnswer') {
+		mediaAnswers.get(m.id)?.(m.load);
+		mediaAnswers.delete(m.id);
 		return;
 	}
 	if (m.type === 'heading') {

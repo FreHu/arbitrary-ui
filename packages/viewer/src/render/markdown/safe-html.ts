@@ -136,14 +136,17 @@ function purify() {
 /**
  * Returns `html` with only what is safe in the page. Its images load nothing from the page's own
  * address. One on the web stays its alt text (a link to it, or text inside the link around it)
- * unless the reader chose to load them (`webImages`): an <img> loads the moment it's on the
+ * unless the reader lets its site load (`webImages`): an <img> loads the moment it's on the
  * page, telling its site who opened the file. One by a path in the data's folder (`assets/logo.png`) keeps the path in `data-au-local` (`data-au-local-srcset`
  * on a <source>) and no address, inside a `.au-local-image` box, for the viewer to read through
  * the host (folderImages). The only inputs are task lists' checkboxes, which can't be changed.
  */
 export function safeHtml(
 	html: string,
-	{ idPrefix, webImages }: { idPrefix: string; webImages: boolean }
+	{
+		idPrefix,
+		webImages
+	}: { idPrefix: string; webImages: (src: string) => boolean }
 ): string {
 	ownIds = idPrefix;
 	// In DOMPurify's own document, which loads nothing: an image in the page's starts loading
@@ -239,17 +242,24 @@ export const srcsetCandidates = (srcset: string) =>
 const srcsetUrls = (srcset: string) =>
 	srcsetCandidates(srcset).map((c) => c.url);
 
-function sourceAddress(source: HTMLSourceElement, webImages: boolean) {
+function sourceAddress(
+	source: HTMLSourceElement,
+	webImages: (src: string) => boolean
+) {
 	const srcset = source.getAttribute('srcset') ?? '';
-	const kinds = new Set(srcsetUrls(srcset).map(addressOf));
-	if (kinds.has('web') && !webImages) source.remove();
-	else if (kinds.has('folder')) {
+	const urls = srcsetUrls(srcset);
+	if (urls.some((u) => addressOf(u) === 'web' && !webImages(u)))
+		source.remove();
+	else if (urls.some((u) => addressOf(u) === 'folder')) {
 		source.setAttribute('data-au-local-srcset', srcset);
 		source.removeAttribute('srcset');
 	}
 }
 
-function imageAddress(img: HTMLImageElement, webImages: boolean) {
+function imageAddress(
+	img: HTMLImageElement,
+	webImages: (src: string) => boolean
+) {
 	const src = img.getAttribute('src') ?? '';
 	const srcset = img.getAttribute('srcset') ?? '';
 	const at = addressOf(src);
@@ -273,7 +283,7 @@ function imageAddress(img: HTMLImageElement, webImages: boolean) {
 		box.className = 'au-local-image';
 		shown.replaceWith(box);
 		box.append(shown);
-	} else if (at === 'web' && webImages) {
+	} else if (at === 'web' && webImages(src)) {
 		img.referrerPolicy = 'no-referrer';
 		img.loading = 'lazy';
 	} else if (at === 'web') webImageText(img, src);

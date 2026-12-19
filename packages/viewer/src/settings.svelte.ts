@@ -4,6 +4,12 @@
 import { MISSING_WORDS } from '@arbitrary-ui/core/infer/missing-words';
 import { setSampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
+import { stringify } from '@arbitrary-ui/core/infer/json';
+import {
+	allowsEverySite,
+	EVERY_SITE,
+	readWebSites
+} from '@arbitrary-ui/core/infer/web-sites';
 import {
 	lightWhilePrinting,
 	useFonts,
@@ -124,8 +130,19 @@ export class DisplaySettings {
 
 	/** Chooses headings as readable labels, or as the property names in the data. */
 	keys = $state<'labels' | 'names'>('labels');
-	/** Media loads from the web without asking: off until the reader says so. */
-	webMediaOn = $state(false);
+	/**
+	 * Lists the sites media loads from without asking (WebSites), `*` for every site: empty until the
+	 * reader allows one.
+	 */
+	webMediaSites = $state<string[]>([]);
+	/** Media loads from every site without asking: the settings' checkbox. */
+	get webMediaOn() {
+		return allowsEverySite(this.webMediaSites);
+	}
+	set webMediaOn(on: boolean) {
+		const rest = this.webMediaSites.filter((s) => s !== EVERY_SITE);
+		this.webMediaSites = on ? [EVERY_SITE, ...rest] : rest;
+	}
 	/** What the reader changes in a table goes into its aui file at once, without Save view. */
 	savesView = $state(false);
 
@@ -192,10 +209,13 @@ export class DisplaySettings {
 		// Arrow functions and a captured `this`: the viewer calls these detached.
 		const own = () => this;
 		this.webMedia = {
-			get on() {
-				return own().webMediaOn;
+			get sites() {
+				return own().webMediaSites;
 			},
-			turnOn: () => (this.webMediaOn = true)
+			allow: (entries: string[]) => {
+				const add = entries.filter((e) => !this.webMediaSites.includes(e));
+				if (add.length) this.webMediaSites = [...this.webMediaSites, ...add];
+			}
 		};
 	}
 
@@ -222,7 +242,7 @@ export class DisplaySettings {
 		this.timeZone = read(STORE.timeZone) ?? '';
 		this.dates = oneOf(read(STORE.dates), ['absolute', 'relative'], 'absolute');
 		this.keys = oneOf(read(STORE.keys), ['labels', 'names'], 'labels');
-		this.webMediaOn = read(STORE.webMedia) === 'on';
+		this.webMediaSites = readWebSites(read(STORE.webMedia));
 		this.savesView = read(STORE.savesView) === 'on';
 		this.pageSize = oneOf(read(STORE.pageSize), PAGE_SIZE_CHOICES, 'auto');
 		this.pager = oneOf(read(STORE.pager), PAGER_PLACES, 'bottom');
@@ -263,7 +283,7 @@ export class DisplaySettings {
 			el.dataset.arbitraryUi = 'page-theme';
 			el.textContent = cssForPage(
 				pageVariables(this.themeCss),
-				this.webMedia.on
+				this.webMediaSites
 			);
 			document.head.append(el);
 			return () => el.remove();
@@ -290,7 +310,7 @@ export class DisplaySettings {
 		$effect(() => save(STORE.timeZone, this.timeZone));
 		$effect(() => save(STORE.dates, this.dates));
 		$effect(() => save(STORE.keys, this.keys));
-		$effect(() => save(STORE.webMedia, this.webMediaOn ? 'on' : 'off'));
+		$effect(() => save(STORE.webMedia, stringify(this.webMediaSites)));
 		$effect(() => save(STORE.savesView, this.savesView ? 'on' : 'off'));
 		$effect(() => save(STORE.pageSize, this.pageSize));
 		$effect(() => save(STORE.pager, this.pager));

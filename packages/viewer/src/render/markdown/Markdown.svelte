@@ -14,6 +14,7 @@
 	import { fenceComponentFor } from '../../plugins';
 	import type { RenderSettings } from '../context';
 	import { directionByText, safeHtml } from './safe-html';
+	import { allowsWeb } from '../web-media';
 
 	/** Gives the caption of a fenced block a plugin draws, or one of a format other tools draw, under what it is. */
 	function fence(lang: string) {
@@ -38,31 +39,33 @@
 		s: RenderSettings,
 		idPrefix: string,
 		showWeb = false
-	): MarkdownHtmlOptions => ({
-		webImages: !!s.webMedia?.on || showWeb,
-		idPrefix,
-		sanitize: (html) =>
-			safeHtml(html, {
-				idPrefix,
-				webImages: !!s.webMedia?.on || showWeb
-			}),
-		fence,
-		tasks: {
-			done: t('value.markdownTaskDone'),
-			open: t('value.markdownTaskOpen')
-		},
-		calloutTitle: (kind) => t('value.markdownCallout', { kind }),
-		footnotes: {
-			label: t('value.markdownFootnotes'),
-			backLabel: (note, citation) =>
-				citation > 1
-					? t('value.markdownFootnoteBackAgain', {
-							n: String(note + 1),
-							m: String(citation)
-						})
-					: t('value.markdownFootnoteBack', { n: String(note + 1) })
-		}
-	});
+	): MarkdownHtmlOptions => {
+		const webImages = (src: string) =>
+			showWeb
+			// `//cdn.example.com/a.png` loads over the page's own scheme: https here.
+			|| allowsWeb(s.webMedia, src.startsWith('//') ? `https:${src}` : src);
+		return {
+			webImages,
+			idPrefix,
+			sanitize: (html) => safeHtml(html, { idPrefix, webImages }),
+			fence,
+			tasks: {
+				done: t('value.markdownTaskDone'),
+				open: t('value.markdownTaskOpen')
+			},
+			calloutTitle: (kind) => t('value.markdownCallout', { kind }),
+			footnotes: {
+				label: t('value.markdownFootnotes'),
+				backLabel: (note, citation) =>
+					citation > 1
+						? t('value.markdownFootnoteBackAgain', {
+								n: String(note + 1),
+								m: String(citation)
+							})
+						: t('value.markdownFootnoteBack', { n: String(note + 1) })
+			}
+		};
+	};
 </script>
 
 <script lang="ts">

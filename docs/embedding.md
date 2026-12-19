@@ -63,23 +63,23 @@ Setting `text` again under the same `name` is an edit: text that doesn't read ke
 
 Attributes hold small settings in the markup. Changing one updates the view. Tables page as they do in the app; `pageSize` and `pager` in `options` change that, on `$` for every table.
 
-| Attribute                         | Values                                                                                                                                        |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `theme`                           | `slate`, `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: `slate`                                                               |
-| `dark`, `light`                   | Present: that one. Unset: as the reader's device is set                                                                                       |
-| `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's                                                              |
-| `locale`                          | Numbers and dates in this locale. Unset: the reader's                                                                                         |
-| `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                                                                                     |
-| `dates`                           | `relative`: "3 days ago". Unset: the date, in the reader's format                                                                             |
-| `keys`                            | `names`: field names as written (`unit_price`). Unset: as headings (Unit price)                                                               |
-| `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                                                                             |
-| `text-size`                       | `small`, `large`, `larger`. Unset: the page's own size                                                                                        |
-| `page-width`                      | `full`: a markdown page runs across the element. Unset: its text and tables keep to a column in the middle                                    |
-| `view`                            | `outline`: the data as a tree; `structure`: its structure, as boxes and lines. Unset: the preview                                             |
-| `missing`                         | Words that mean no value in a column of numbers or dates, separated by spaces: `NULL NA`. Unset: the usual ones                               |
-| `web-media`                       | `on`: images and sounds from the web load without asking. Unset: the reader is asked, and "Always" holds for every tag until the page reloads |
-| `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                                                           |
-| `license-key`                     | The license key the brand attributes need ([below](#a-license-key-on-the-tag)). Also the `licenseKey` property                                |
+| Attribute                         | Values                                                                                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme`                           | `slate`, `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: `slate`                                                                                                                         |
+| `dark`, `light`                   | Present: that one. Unset: as the reader's device is set                                                                                                                                                 |
+| `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's                                                                                                                        |
+| `locale`                          | Numbers and dates in this locale. Unset: the reader's                                                                                                                                                   |
+| `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                                                                                                                                               |
+| `dates`                           | `relative`: "3 days ago". Unset: the date, in the reader's format                                                                                                                                       |
+| `keys`                            | `names`: field names as written (`unit_price`). Unset: as headings (Unit price)                                                                                                                         |
+| `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                                                                                                                                       |
+| `text-size`                       | `small`, `large`, `larger`. Unset: the page's own size                                                                                                                                                  |
+| `page-width`                      | `full`: a markdown page runs across the element. Unset: its text and tables keep to a column in the middle                                                                                              |
+| `view`                            | `outline`: the data as a tree; `structure`: its structure, as boxes and lines. Unset: the preview                                                                                                       |
+| `missing`                         | Words that mean no value in a column of numbers or dates, separated by spaces: `NULL NA`. Unset: the usual ones                                                                                         |
+| `web-media`                       | Sites whose images and sounds load without asking, as a Content Security Policy writes them (`cdn.example.com *.example.org`); `on` or `*` for every site. The reader is asked about the rest each time |
+| `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                                                                                                                     |
+| `license-key`                     | The license key the brand attributes need ([below](#a-license-key-on-the-tag)). Also the `licenseKey` property                                                                                          |
 
 For a theme picker of your own, `customElements.get('arbitrary-ui').themes` lists the built-in themes: each `name` (what `theme` takes), `label`, `description`, and `meets`: the standards it meets, `aa-contrast` (WCAG 2.2 AA contrast) and `color-vision` (meanings stay apart for color-blind readers). A page that claims AA itself sets a theme that meets `aa-contrast`.
 
@@ -125,7 +125,7 @@ style-src 'unsafe-inline'; font-src 'self'; img-src data: blob:; worker-src blob
 - `style-src 'unsafe-inline'` is needed because the viewer writes styles into the shadow root as it shows. These are the theme, the `css` property, and components' own styles.
 - `worker-src blob:` is needed because some work runs in workers carried inside the script: search, JSONPath selection, the schema check and a song's quality check.
 
-Data that links to media on the web asks the reader before loading it, unless `web-media="on"`. To allow them, add `https:` to `img-src` and `media-src`.
+Data that links to media on the web asks the reader before loading it, unless `web-media` names its site. To allow them, add `https:` to `img-src` and `media-src`.
 
 ### Not yet
 

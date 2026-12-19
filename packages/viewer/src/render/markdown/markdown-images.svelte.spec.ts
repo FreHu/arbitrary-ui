@@ -34,7 +34,7 @@ function showFile(
 	}: {
 		file?: string;
 		asked?: string[];
-		webMedia?: { on: boolean; turnOn(): void };
+		webMedia?: { sites: string[] };
 	} = {}
 ) {
 	return renderView(Preview, {
@@ -144,13 +144,7 @@ describe('markdown images by a path in the folder', () => {
 	});
 });
 
-const web = (on = false) => ({
-	on,
-	turned: 0,
-	turnOn() {
-		this.turned++;
-	}
-});
+const web = (on = false) => ({ sites: on ? ['*'] : [] });
 const README =
 	'# Acme\n\n[![Build](https://img.example.invalid/build.svg)](https://code.example.invalid/acme)\n\n![Screenshot](https://img.example.invalid/shot.png)\n\n| Badge |\n| --- |\n| ![Coverage](https://img.example.invalid/cov.svg) |\n';
 const webImgs = () =>
@@ -175,12 +169,16 @@ describe('markdown images from the web, with web media off', () => {
 				.toHaveAttribute('href', 'https://img.example.invalid/shot.png');
 		});
 
-		it('turn web media on for every file through the host', async () => {
-			await page.getByRole('button', { name: t('webMedia.always') }).click();
-			expect(media.turned).toBe(1);
+		// Every site at once is a choice made in the settings only: nothing in a page can make it.
+		it('offer to show them on this page only', () => {
+			const offer = document.querySelector('.au-web-images');
+			expect(
+				[...(offer?.querySelectorAll('button') ?? [])].map((b) =>
+					b.textContent?.trim()
+				)
+			).toEqual(['Show them']);
 		});
 
-		// The host this page has doesn't turn web media on, so the offer stays.
 		it('say how many the page holds, load none, and show them on asking', async () => {
 			await expect
 				.element(
@@ -204,5 +202,20 @@ describe('markdown images from the web, with web media off', () => {
 		await showFile(README, { webMedia: web(true) });
 		await expect.poll(() => webImgs().length).toBe(3);
 		expect(document.querySelector('.au-web-images')).toBeNull();
+	});
+
+	it('show those from an allowed site, and count only the rest', async () => {
+		const md =
+			'![Logo](https://img.example.invalid/logo.png)\n\n![Pixel](https://track.example.test/p.gif)\n';
+		await showFile(md, { webMedia: { sites: ['img.example.invalid'] } });
+		await expect.poll(() => webImgs().length).toBe(1);
+		expect(webImgs()[0].getAttribute('src')).toBe(
+			'https://img.example.invalid/logo.png'
+		);
+		await expect
+			.element(
+				page.getByText("1 image from the web isn't shown", { exact: false })
+			)
+			.toBeVisible();
 	});
 });

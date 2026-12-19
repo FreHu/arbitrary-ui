@@ -69,9 +69,12 @@ Data often links to media by URL, such as a product photo, a text-to-speech resu
 
 Loading one tells its site that someone opened the file, with the IP address, browser and time. So the viewer never loads one by itself:
 
-- **By default, a web image shows as its link.** A web sound asks in a dialog before it plays, naming the site. A music block with songs on the web says which sites they're on until you agree. You answer "once", "always" or "no".
-- **Markdown says how many images from the web it holds.** It offers to show them on that page, or always. Until then, an image inside a link shows as its alt text in that link.
-- **Load media from URLs in opened files**, in the display settings, loads them without asking. In VS Code this is the `arbitraryUi.loadWebMedia` setting. It is off by default. It is your own setting: a document can't turn it on, and neither can a workspace's settings, since it is read only from your user settings ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
+- **By default, a web image shows as its link.** A web sound asks in a dialog before it plays, naming the site. A music block with songs on the web says which sites they're on until you agree. You answer "once", "always from this site", "always from its domain and subdomains" (`bbc.co.uk` for `www.bbc.co.uk`, found with the Public Suffix List) or "no".
+- **No answer allows every site.** That is a choice in the settings, where nothing in a page can make it for you.
+- **The sites you allowed load without asking.** The display settings list them, and take one off. In VS Code they are the `arbitraryUi.webMediaSites` setting, and the question is a VS Code dialog, so nothing in the preview can add a site. An entry is written as a Content Security Policy writes a source: `cdn.example.com`, `*.example.com` for its subdomains, `example.com/img/` for a path.
+- **Markdown says how many images from the web it holds** that aren't from an allowed site. It offers to show them on that page. Until then, an image inside a link shows as its alt text in that link.
+- **Load media from every site**, in the display settings, loads without asking from any site. In VS Code this is the `arbitraryUi.loadWebMedia` setting. It is off by default.
+- **Both are your own settings.** A document can't change them, and neither can a workspace's settings, since VS Code reads them only from your user settings ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
 - **Images inside the data** (base64, `data:` URIs) and files the data names within the folder you opened are read locally. They always show. A markdown file's embedded files are read the same way, and only from beside the file or below it. An embed that names a URL stays a link and fetches nothing.
 
 A request for web media carries no data from the file beyond the URL the file already contains. `connect-src` keeps scripts from reading the response.
@@ -152,7 +155,7 @@ The tag ([embedding.md](embedding.md#the-arbitrary-ui-tag)) runs on someone else
 - Its workers are `blob:` URLs made from code inside the script. Its chunks and fonts are files beside it, from where the page loads it.
 - It renders and searches with no violation reported under this policy, checked in Chromium against the built script, its chunks and fonts loading: `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src data: blob:; worker-src blob:`.
 - It writes two kinds of rule into the page's document: fonts and registered CSS properties. It writes nothing else outside its shadow root.
-- Web media asks the reader first, as in the app. The page can turn that off with `web-media="on"`: it chose to show the data, and it decides what its own page loads. The reader's "Always" lasts until the page reloads, because the tag keeps nothing in the page's storage.
+- Web media asks the reader first, as in the app. The page can name sites that load without asking, or every site, with `web-media`: it chose to show the data, and it decides what its own page loads. The reader is asked about the rest each time, because the tag keeps nothing in the page's storage.
 
 ## The web app
 
@@ -236,7 +239,7 @@ VS Code has no permission prompts for extensions. Like every extension, this one
 - **`orders.aui.json` beside the data.** It writes when you click **Save view**, or as you change a table once you have turned on `arbitraryUi.saveViewAutomatically`. Each write is an editor edit that Undo takes back.
 - **`orders.aui.json` again, when you rename a column in the data** with **Edit values** on: the column's name is changed where it is written in the aui file, and the file saved.
 - **The data file itself**, when you turn on **Edit values** and change a table's cell or a markdown file's text. In the preview beside a text editor, the one value is written and the file saved, each time. A file with unsaved changes in its editor takes the change among them and isn't saved. A file opened with **Open With… → Arbitrary UI** takes the change unsaved, until you save it. A file over 50 MB has no text editor to hold it: the change is written into its bytes at once. Nothing is written where the file no longer holds what the preview read.
-- **Your user settings:** **Always save** turns on `arbitraryUi.saveViewAutomatically`, and **Always load from the web** turns on `arbitraryUi.loadWebMedia`.
+- **Your user settings:** **Always save** turns on `arbitraryUi.saveViewAutomatically`. **Always from …** in the dialog before media loads adds a site to `arbitraryUi.webMediaSites`. Nothing in the preview turns on `arbitraryUi.loadWebMedia`: only you do, in the settings.
 - **A new, empty file**, when you click **Create it** under a link in markdown to a file that isn't there. It is written within the workspace folder, only on that click.
 - **The extension's global state in VS Code:** the view picked under **Show as**, and the display settings, such as rows per page, fonts, and date and number format. Settings Sync carries them to your other machines. Nothing from the data goes there.
 
@@ -251,7 +254,7 @@ The preview is a webview with a CSP of its own:
 
 It has no `connect-src`, so it can't fetch.
 
-Web media follows the web app's rule ([above](#why-media-may-come-from-https)). Opening a file loads none. An image stays a link, a sound asks before it plays, and markdown offers to show its images. This holds until you turn on `arbitraryUi.loadWebMedia`, which is off by default.
+Web media follows the web app's rule ([above](#why-media-may-come-from-https)). Opening a file loads none. An image stays a link, a sound asks before it plays, and markdown offers to show its images. Media from a site in `arbitraryUi.webMediaSites` loads without asking, and from every site once you turn on `arbitraryUi.loadWebMedia`, which is off by default.
 
 [`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) fails if a directive other than `img-src` and `media-src` names a remote source, or if those two name any remote source other than `https:`.
 
@@ -266,7 +269,7 @@ It also supplies the aui file's JSON Schema for `*.aui.json` and `aui.json` file
 
 ### Untrusted workspaces
 
-They are supported, because the extension runs nothing from the workspace. A workspace's CSS styles the preview. What the CSS names on the web loads only once you turn on `arbitraryUi.loadWebMedia` ([above](#why-media-may-come-from-https)).
+They are supported, because the extension runs nothing from the workspace. A workspace's CSS styles the preview. What the CSS names on the web loads only from a site you allowed, or once you turn on `arbitraryUi.loadWebMedia` ([above](#why-media-may-come-from-https)).
 
 ## The Orca plugin
 

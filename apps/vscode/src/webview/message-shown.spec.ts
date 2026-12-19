@@ -4,7 +4,12 @@ import type { DocMessage, FilesMessage } from '../protocol';
 import { docOptions, docShown, filesShown } from './message-shown';
 
 const state = { kind: 'follow', uri: 'file:///orders.json' } as const;
-const settings = { theme: '', language: 'en', webMedia: false, state };
+const settings = {
+	theme: '',
+	language: 'en',
+	webMediaSites: [] as string[],
+	state
+};
 
 const docMessage = (m: Partial<DocMessage>): DocMessage => ({
 	type: 'doc',
