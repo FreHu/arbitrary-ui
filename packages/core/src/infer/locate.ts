@@ -360,6 +360,8 @@ function delimitedPathAt(text: string, offset: number, header?: boolean): Path {
 	if (sections) {
 		const path = sectionPathAt(sections, offset);
 		const found = path.length ? sectionRow(sections, path) : undefined;
+		// A name's value is the whole path: its row holds nothing else to name.
+		if (found?.record) return path;
 		const name = found && fieldNameAt(found.names, found.row, offset);
 		return name === undefined ? path : [...path, name];
 	}

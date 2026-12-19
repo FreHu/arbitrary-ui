@@ -105,7 +105,11 @@ export const sectionsOf = memoLong((text: string): Sections | undefined => {
 					return;
 				}
 				if (!table || section !== title) return misfit();
-				const part = PART[kind];
+				// A data row whose first field is `Total` is the section's total, as Interactive
+				// Brokers writes it beside the `Total` kind.
+				const lead = kind === 'Data' ? cells[2]?.trim() : undefined;
+				const part =
+					lead === 'Total' || lead === 'SubTotal' ? PART[lead] : PART[kind];
 				table.cells[part].push(cells.slice(2));
 				table.laid[part].push({ ...laid, fields: laid.fields.slice(2) });
 			}
@@ -130,7 +134,8 @@ function startsAsSections(input: string, sep?: string): boolean {
 /**
  * Reads a statement keyed by section as its tables, each under its title: `{ tables: { Trades: {
  * rows, subtotals, totals } } }`, a part with no rows left out. Each column reads over all its parts
- * at once, so a total reads as its rows do. Undefined for text that isn't one (sectionsOf).
+ * at once, so a total reads as its rows do. A section of names and values (`Statement`) reads as one
+ * record. Undefined for text that isn't one (sectionsOf).
  */
 export function readSections(
 	text: string,
@@ -139,9 +144,20 @@ export function readSections(
 	const sections = sectionsOf(text);
 	if (!sections) return undefined;
 	const { delimiter } = sections;
-	const tables: Record<string, Partial<Record<Part, unknown[]>>> = {};
+	const tables: Record<string, unknown> = {};
 	let stated: AuiOptions = {};
 	for (const t of sections.tables) {
+		const names = fieldNames(t);
+		if (names) {
+			// One value under each name, read as a column's would be: no column to pack lists in.
+			tables[t.key] = typedRows(
+				names,
+				[t.cells.rows.map((r) => r[1] ?? '')],
+				delimiter,
+				{ ...options, lists: undefined, emptyText: () => true }
+			).rows[0];
+			continue;
+		}
 		const all = PARTS.flatMap((p) => t.cells[p]);
 		const typed = typedRows(t.head, all, delimiter, options);
 		const read: Partial<Record<Part, unknown[]>> = {};
@@ -168,23 +184,63 @@ export function readSections(
 export function sectionRow(
 	sections: Sections,
 	path: Path
-): { row: LaidRow; names: string[]; rest: Path } | undefined {
+): { row: LaidRow; names: string[]; rest: Path; record?: true } | undefined {
 	const [tables, key, part, index, ...rest] = path;
-	if (tables !== 'tables' || !(PARTS as readonly unknown[]).includes(part))
-		return undefined;
+	if (tables !== 'tables') return undefined;
 	const table = sections.tables.find((t) => t.key === key);
-	const row = table?.laid[part as Part][Number(index)];
-	return row && table && { row, names: table.names, rest };
+	if (!table) return undefined;
+	// A section of names and values: the value's field of the name's row.
+	const names = fieldNames(table);
+	if (names) {
+		const row = table.laid.rows[names.indexOf(String(part))];
+		return (
+			row && {
+				row,
+				names: table.names,
+				rest: index === undefined ? [FIELD_VALUE] : [],
+				record: true
+			}
+		);
+	}
+	if (!(PARTS as readonly unknown[]).includes(part)) return undefined;
+	const row = table.laid[part as Part][Number(index)];
+	return row && { row, names: table.names, rest };
 }
 
-/** Finds the path of the row at `offset` in a statement keyed by section, up to its part; none outside every row. */
+/**
+ * Finds the path of what is at `offset` in a statement keyed by section: a row, up to its part, or a
+ * name's value in a section of names and values; none outside every row.
+ */
 export function sectionPathAt(sections: Sections, offset: number): Path {
-	for (const t of sections.tables)
+	const holds = (r: LaidRow) => offset >= r.start && offset <= r.end;
+	for (const t of sections.tables) {
+		const names = fieldNames(t);
+		if (names) {
+			const i = t.laid.rows.findIndex(holds);
+			if (i >= 0) return ['tables', t.key, names[i]];
+			continue;
+		}
 		for (const p of PARTS) {
-			const i = t.laid[p].findIndex(
-				(r) => offset >= r.start && offset <= r.end
-			);
+			const i = t.laid[p].findIndex(holds);
 			if (i >= 0) return ['tables', t.key, p, i];
 		}
+	}
 	return [];
+}
+
+/** Names the column of values in a section of names and values (fieldNames). */
+const FIELD_VALUE = 'Field Value';
+
+/**
+ * Names the values of a section of names and values, as Interactive Brokers writes its `Statement`
+ * and `Account Information` (a header of `Field Name`, `Field Value`): the names numbered where one
+ * is written twice. Undefined for any other section, and for one with totals.
+ */
+function fieldNames(table: SectionTable): string[] | undefined {
+	const [name, value, ...more] = table.head.map((h) => h.trim());
+	if (name !== 'Field Name' || value !== FIELD_VALUE || more.length)
+		return undefined;
+	if (table.cells.subtotals.length || table.cells.totals.length)
+		return undefined;
+	return headerNames(table.cells.rows.map((r) => r[0] ?? ''));
 }

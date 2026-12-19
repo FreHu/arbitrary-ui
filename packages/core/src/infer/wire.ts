@@ -10,7 +10,7 @@ import {
 	type CsvProblems,
 	type ReadOptions
 } from './formats/csv';
-import { readSections } from './formats/csv-sections';
+import { readSections, sectionsOf } from './formats/csv-sections';
 import { blocksOf, type Block } from './formats/csv-blocks';
 import { isPlainObject } from './guards';
 import {
@@ -203,9 +203,9 @@ function parseAny(
 			text.includes('#') ? tomlComments(text) : {}
 		);
 	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile), or as
-	// several tables (blocksOf); else its text as it is, with why it isn't a table.
+	// several tables (sectionsOf, blocksOf); else its text as it is, with why it isn't a table.
 	if (kind === 'delimited') {
-		if (readsAsDelimitedFile(text) || blocksOf(text))
+		if (readsAsDelimitedFile(text) || sectionsOf(text) || blocksOf(text))
 			return readDelimited(text, options);
 		return {
 			value: text,

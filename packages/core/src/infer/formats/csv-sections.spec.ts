@@ -108,3 +108,47 @@ describe('a statement keyed by section', () => {
 		expect(Array.isArray(parseResponse(text, 'a.csv').value)).toBe(true);
 	});
 });
+
+// A statement as its first lines and its totals are written: names and values, a `Total` data row,
+// sections of other widths.
+const WIDER = [
+	'Statement,Header,Field Name,Field Value',
+	'Statement,Data,Account,DU0000001',
+	'Statement,Data,Period,"October 1, 2025 - December 31, 2025"',
+	'Trades,Header,Asset Category,Symbol,Quantity,Proceeds',
+	'Trades,Data,STK,AAPL,10,-2251.00',
+	'Trades,Data,STK,MSFT,5,-2100.00',
+	'Trades,Data,Total,,,-4351.00',
+	'Dividends,Header,Currency,Date,Description,Amount,Code',
+	'Dividends,Data,USD,2025-11-13,AAPL Cash Dividend,1.56,',
+	'Dividends,Data,Total,,,1.56,',
+	''
+].join('\n');
+
+describe('a statement whose sections differ in width', () => {
+	const { tables } = parseResponse(WIDER, 'activity.csv').value as {
+		tables: Record<string, Record<string, unknown>>;
+	};
+
+	it('reads, the names and values as a record and the `Total` rows as totals', () => {
+		expect(tables.Statement).toEqual({
+			Account: 'DU0000001',
+			Period: 'October 1, 2025 - December 31, 2025'
+		});
+		expect(tables.Trades.rows).toHaveLength(2);
+		expect(tables.Trades.totals).toEqual([
+			{ 'Asset Category': 'Total', Proceeds: -4351 }
+		]);
+		expect(tables.Dividends.totals).toHaveLength(1);
+	});
+
+	it('finds a name’s value and the way back', () => {
+		const r = locate(WIDER, ['tables', 'Statement', 'Account'], 'csv')!;
+		expect(WIDER.slice(r.start, r.end)).toBe('DU0000001');
+		expect(pathAt(WIDER, WIDER.indexOf('DU0000001'), 'csv')).toEqual([
+			'tables',
+			'Statement',
+			'Account'
+		]);
+	});
+});
