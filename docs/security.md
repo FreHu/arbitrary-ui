@@ -139,6 +139,7 @@ An aui file's formulas (`compute`, [aui-file.md](aui-file.md#tables)) are read a
 - With a `select` option, the file carries only what its query finds. The rest of the document stays behind.
 - A field that is only hidden is still in the file.
 - An exported page has no CSP of its own. What keeps it local is that its code makes no requests. `scripts/check-export.ts` opens one with the network cut off.
+- It opens under a host's policy that allows only inline scripts, such as GitHub's pull request artifacts (`script-src 'unsafe-inline'`). Its code unpacks into an inline script, never a `blob:` one. Where workers are refused, search, selection, diagram layout and a song's quality check run on the page. The schema check and a markdown file's reading time don't run.
 - Web images in it stay links, and web sounds ask first, as in the app. It has no setting to load them without asking.
 - It carries every file at or below the data's folder that the shown document names by its path: embedded files and their aui files, images, songs, lyrics, shaders. Sending the page sends those files too.
   - A file is carried only when the document names it. A name that a mask covers or that `select` leaves out doesn't count.

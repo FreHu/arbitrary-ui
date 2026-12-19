@@ -116,6 +116,14 @@ describe('exportHtml', () => {
 		}
 	});
 
+	it('runs the renderer’s code as an inline script, which a policy of inline scripts only allows', async () => {
+		// GitHub's pull request artifacts allow `script-src 'unsafe-inline'`: a `blob:` script, eval and
+		// new Function are refused, and the page stays blank.
+		const html = await exportHtml({ js: '', css: '' }, doc([]));
+		expect(html).not.toMatch(/blob:|createObjectURL|\beval\(|new Function/);
+		expect(html).toContain('.textContent=js');
+	});
+
 	it('carries the renderer’s code compressed, and reads it back as it was', async () => {
 		const js = 'const renderer = "</script> ü";'.repeat(500);
 		for (const o of [{}, readable]) {

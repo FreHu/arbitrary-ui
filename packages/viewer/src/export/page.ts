@@ -199,14 +199,15 @@ export function carriedFile(
 }
 
 /**
- * Runs the packed code as a `blob:` script. Opens faster than the same code inline (0.80 s against
- * 0.91 s at a 4× slower CPU, scripts/measure-export-open.ts), the file 0.5 MB smaller. Kept in step
- * with fromBase64 and docText.
+ * Unpacks the code and runs it as a script element whose text it is. A policy that allows only
+ * inline scripts (`script-src 'unsafe-inline'`, as GitHub's pull request artifacts have) runs that,
+ * where it refuses a `blob:` script, `eval` and `new Function`. Packed, the file is 0.5 MB smaller
+ * than with the code inline as written. Kept in step with fromBase64 and docText.
  */
 const LOADER = `(()=>{const t=document.getElementById('${CODE_ID}').textContent.trim();
 const b=Uint8Array.fromBase64?Uint8Array.fromBase64(t):Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).blob().then(js=>{
-const s=document.createElement('script');s.src=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));document.body.append(s)})})()`;
+new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(js=>{
+const s=document.createElement('script');s.textContent=js;document.body.append(s)})})()`;
 
 /** Returns a packed script's text, or a plain one's as it is. */
 export async function docText(
