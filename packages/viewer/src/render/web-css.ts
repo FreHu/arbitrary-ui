@@ -9,15 +9,31 @@ import {
  * what would load from a site the reader hasn't allowed (WebMedia's `sites`). Walked as the browser
  * parsed it, so escapes (`u\72l(`), comments and quotes can't hide an address.
  */
-export function cssForPage(css: string, sites: WebSites): string {
-	if (allowsEverySite(sites) || !css.trim()) return css;
+export const cssForPage = (css: string, sites: WebSites): string =>
+	pageCss(css, sites).css;
+
+/** Returns cssForPage's CSS, and the addresses it took out, each once: what the page may offer to load. */
+export function pageCss(
+	css: string,
+	sites: WebSites
+): { css: string; blocked: string[] } {
+	if (allowsEverySite(sites) || !css.trim()) return { css, blocked: [] };
 	const sheet = new CSSStyleSheet();
 	// Drops @import: a constructed sheet has none.
 	sheet.replaceSync(css);
-	const blocked = (text: string) =>
-		addressesIn(text).some((a) => isBlockedAddress(a, sites));
+	const out = new Set<string>();
+	const blocked = (text: string) => {
+		const found = addressesIn(text)
+			.map((a) => blockedUrl(a, sites))
+			.filter((u) => u !== undefined);
+		for (const u of found) out.add(u);
+		return found.length > 0;
+	};
 	strip(sheet.cssRules, sheet, blocked);
-	return [...sheet.cssRules].map((r) => r.cssText).join('\n');
+	return {
+		css: [...sheet.cssRules].map((r) => r.cssText).join('\n'),
+		blocked: [...out]
+	};
 }
 
 type RuleOwner = { deleteRule(index: number): void };
@@ -51,21 +67,21 @@ function stripDeclarations(style: CSSStyleDeclaration, blocked: Blocked) {
 }
 
 /**
- * Tells whether the page would fetch `address` from another site than its own (http or https), one
- * the reader hasn't allowed.
+ * Returns the full address when the page would fetch `address` from another site than its own (http or
+ * https), one the reader hasn't allowed; else undefined.
  */
-function isBlockedAddress(address: string, sites: WebSites): boolean {
+function blockedUrl(address: string, sites: WebSites): string | undefined {
 	let url: URL;
 	try {
 		url = new URL(address.trim(), document.baseURI);
 	} catch {
-		return false;
+		return undefined;
 	}
-	return (
-		(url.protocol === 'http:' || url.protocol === 'https:')
+	return (url.protocol === 'http:' || url.protocol === 'https:')
 		&& url.origin !== new URL(document.baseURI).origin
 		&& !allowsSite(sites, url.href)
-	);
+		? url.href
+		: undefined;
 }
 
 /**

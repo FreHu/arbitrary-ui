@@ -2511,9 +2511,8 @@ value:
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
   imageNotLoaded: 'Image from the web, not loaded. Click to open {url} in your browser.'
-  # The same, where the display settings can turn images from the web on. The setting is quoted
-  # as its checkbox reads.
-  imageNotLoadedSetting: 'Image from the web, not loaded (enable “Load media from URLs in opened files” in settings to show it here). Click to open {url}.'
+  # The same, on a page whose note on images from the web can show it.
+  imageNotLoadedOffer: "Image from the web, not loaded. The note on this page's images from the web can show it. Click to open {url}."
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'A JSON string, shown as written'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays

@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import Preview from './Preview.svelte';
+import type { WebMedia } from './context';
+import './layout.css';
+
+/** Names another site than the page's: the same server by another name, so a request to it is answered. */
+const OTHER = location.hostname === '127.0.0.1' ? 'localhost' : '127.0.0.1';
+const OTHER_SITE = `${OTHER}:${location.port}`;
+const WEB = `${location.protocol}//${OTHER_SITE}`;
+
+/** Names an image the test server answers with: one that fails would turn back into its link. */
+const ICON = '/apps/web/static/icon-192.png';
+/** Names the page's own site, which answers. The other name may not: it is only ever offered. */
+const OWN_SITE = location.host;
+
+/** Lists the images in the page that load from the web. */
+const webImgs = () =>
+	[...document.querySelectorAll('img')].filter((i) =>
+		/^https?:/.test(i.getAttribute('src') ?? '')
+	);
+
+const PHOTOS = [
+	{ name: 'Ada', photo: `${location.origin}${ICON}?ada` },
+	{ name: 'Brno', photo: `${location.origin}${ICON}?brno` },
+	{ name: 'Pixel', photo: `${WEB}${ICON}?pixel` }
+];
+
+/** Lists the page's images from its own site: those the reader let load. */
+const ownImgs = () =>
+	webImgs().filter((i) => i.src.startsWith(location.origin));
+
+const media = (more: Partial<WebMedia> = {}): WebMedia => ({
+	sites: [],
+	allow: () => {},
+	...more
+});
+
+/** Lists the page offer's buttons, by their text. */
+const answers = () =>
+	[...document.querySelectorAll('.au-web-images button')].map((b) =>
+		b.textContent?.trim()
+	);
+
+describe("the page's offer of images from the web", () => {
+	it('counts the images in table cells and offers their sites', async () => {
+		await render(Preview, { value: PHOTOS, webMedia: media() });
+		await expect
+			.element(
+				page.getByText("3 images from the web aren't shown", { exact: false })
+			)
+			.toBeVisible();
+		expect(answers()).toEqual([
+			'Show them',
+			`From ${OWN_SITE}…`,
+			`From ${OTHER_SITE}…`
+		]);
+		expect(webImgs()).toEqual([]);
+	});
+
+	it("shows one site's cell images on this page when answered once", async () => {
+		await render(Preview, { value: PHOTOS, webMedia: media() });
+		await page.getByRole('button', { name: `From ${OWN_SITE}…` }).click();
+		await page
+			.getByRole('button', { name: t('webMedia.once', { kind: 'image' }) })
+			.click();
+		await expect.poll(() => ownImgs().length).toBe(2);
+		await expect
+			.element(
+				page.getByText("1 image from the web isn't shown", { exact: false })
+			)
+			.toBeVisible();
+	});
+
+	it('shows every cell image on asking', async () => {
+		await render(Preview, { value: PHOTOS, webMedia: media() });
+		await page.getByRole('button', { name: 'Show them' }).click();
+		await expect.poll(() => ownImgs().length).toBe(2);
+		expect(document.querySelector('.au-web-images')).toBeNull();
+	});
+
+	it("counts what the file's CSS would load, and lets it load on asking", async () => {
+		const mark = `offer${Date.now()}`;
+		await render(Preview, {
+			value: { name: 'Ada' },
+			css: `background-image: url(${WEB}/${mark}.png);`,
+			webMedia: media()
+		});
+		const sheet = () =>
+			document.querySelector('style[data-arbitrary-ui="custom"]')?.textContent
+			?? '';
+		await expect
+			.element(page.getByRole('button', { name: `From ${OTHER_SITE}…` }))
+			.toBeVisible();
+		expect(sheet()).not.toContain(mark);
+		await page.getByRole('button', { name: 'Show it' }).click();
+		await expect.poll(sheet).toContain(`${mark}.png`);
+	});
+
+	it('offers nothing where the reader allowed every site', async () => {
+		await render(Preview, { value: PHOTOS, webMedia: media({ sites: ['*'] }) });
+		await expect.poll(() => ownImgs().length).toBe(2);
+		expect(document.querySelector('.au-web-images')).toBeNull();
+	});
+});

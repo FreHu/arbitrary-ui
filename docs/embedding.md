@@ -132,7 +132,7 @@ Data that links to media on the web asks the reader before loading it, unless `w
 - **One language for every tag on a page.** The UI's language is the page's. Two tags with different `lang` both show in whichever was set last.
 - **No `src` attribute.** The tag doesn't fetch, because the page already has the data in hand.
 - **Not from a page opened from disk.** Browsers don't load module scripts from `file://`. Serve the page, even from a local server.
-- **A sound from the web asks in a dialog in the page's body.** The dialog sits outside the shadow root, where the viewer's styles don't reach it.
+- **The question before media from the web loads sits in the page's body.** It is outside the shadow root, where the viewer's styles don't reach it.
 
 ## From script: `mountViewer`
 

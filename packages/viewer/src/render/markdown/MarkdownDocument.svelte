@@ -63,10 +63,8 @@
 
 	const s = settings();
 	const uid = $props.id();
-	/** Holds its images from the web, counted over every piece of it, offered once: the enclosing page's offer for an embedded file. */
-	// A document is embedded or not for its whole life: contexts are read once.
-	// svelte-ignore state_referenced_locally
-	const enclosing = embedded ? enclosingWebImages() : undefined;
+	/** Holds its images from the web, counted over every piece of it: the page's (Preview's), else its own, offered here. */
+	const enclosing = enclosingWebImages();
 	const images = enclosing ?? pageWebImages();
 	const html = $derived.by(() => {
 		const out = markdownDocHtml(doc, {

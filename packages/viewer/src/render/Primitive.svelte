@@ -22,6 +22,8 @@
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
 	import { allowsWeb } from './web-media';
+	import { enclosingWebImages } from './web-images.svelte';
+	import WebImageWaiting from './WebImageWaiting.svelte';
 	import IconImage from '~icons/lucide/image';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import CutMark from './CutMark.svelte';
@@ -86,6 +88,8 @@
 	} = $props();
 
 	const s = settings();
+	/** Holds the page's images from the web that wait, and what the reader answered its offer. */
+	const images = enclosingWebImages();
 	const openApi = inOpenApi();
 	const markupOf = cellMarkup();
 	const markup = $derived(markupOf(key, value));
@@ -158,12 +162,12 @@
 		void value;
 		return false;
 	});
-	/** Holds an image on the web, shown because the reader allowed its site (WebMedia). */
+	/** Holds an image on the web, shown because the reader allowed its site (WebMedia) or this page's. */
 	const webImage = $derived(
 		f.kind === 'image'
 			&& !f.inline
 			&& !f.local
-			&& allowsWeb(s.webMedia, f.href)
+			&& (allowsWeb(s.webMedia, f.href) || !!(f.href && images?.shows(f.href)))
 			&& !webFailed
 	);
 	/**
@@ -433,8 +437,8 @@
 			href={f.href}
 			target="_blank"
 			rel="noreferrer noopener"
-			use:tooltip={s.webMedia
-				? `${t('webMedia.privacy')} ${t('value.imageNotLoadedSetting', { url: f.title ?? f.href ?? '' })}`
+			use:tooltip={s.webMedia && images
+				? `${t('webMedia.privacy')} ${t('value.imageNotLoadedOffer', { url: f.title ?? f.href ?? '' })}`
 				: t('value.imageNotLoaded', { url: f.title ?? f.href ?? '' })}
 		>
 			<IconImage
@@ -443,6 +447,13 @@
 			/>
 			<span class="file-name">{f.text}</span>
 		</a>
+		<!-- One that failed to load stays a link, not offered again. -->
+		{#if s.webMedia && images && f.href && !webFailed}
+			<WebImageWaiting
+				{images}
+				url={f.href}
+			/>
+		{/if}
 	{:else if f.kind === 'email'}
 		<a
 			class="au-email link"

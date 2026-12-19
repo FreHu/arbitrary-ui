@@ -2528,9 +2528,8 @@ value:
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
   imageNotLoaded: 'Obrázok z webu, nenačítaný. Kliknutím otvoríte {url} v prehliadači.'
-  # The same, where the display settings can turn images from the web on. The setting is quoted
-  # as its checkbox reads.
-  imageNotLoadedSetting: 'Obrázok z webu, nenačítaný (pre zobrazenie tu zapnite v nastaveniach „Načítavať médiá z URL v otvorených súboroch“). Kliknutím otvoríte {url}.'
+  # The same, on a page whose note on images from the web can show it.
+  imageNotLoadedOffer: 'Obrázok z webu, nenačítaný. Zobraziť ho môžete z poznámky o obrázkoch z webu na tejto stránke. Kliknutím otvoríte {url}.'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'Reťazec JSON, zobrazený tak, ako je zapísaný'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays

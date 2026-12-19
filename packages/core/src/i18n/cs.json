@@ -1028,7 +1028,7 @@
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Skrýt pozice",
 	"value.imageNotLoaded": "Obrázek z webu, nenačtený. Kliknutím otevřete {url} v prohlížeči.",
-	"value.imageNotLoadedSetting": "Obrázek z webu, nenačtený (pro zobrazení tady zapněte v nastavení „Načítat média z URL v otevřených souborech“). Kliknutím otevřete {url}.",
+	"value.imageNotLoadedOffer": "Obrázek z webu, nenačtený. Zobrazit ho můžete z poznámky o obrázcích z webu na této stránce. Kliknutím otevřete {url}.",
 	"value.jsonStringAsWritten": "Řetězec JSON, zobrazený tak, jak je zapsán",
 	"value.jwtBadge": "JWT · {alg}",
 	"value.jwtTitle": "Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis se neověřuje. Kliknutím zobrazíte token tak, jak je zapsaný.",

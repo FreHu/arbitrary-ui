@@ -20,7 +20,9 @@
 		ViewChoices
 	} from '../document/view-choices.svelte';
 	import { styleParent } from './shadow';
-	import { cssForPage } from './web-css';
+	import { pageCss } from './web-css';
+	import { pageWebImages } from './web-images.svelte';
+	import WebImagesOffer from './WebImagesOffer.svelte';
 	import { placedOptions, readied } from '@arbitrary-ui/core/infer/as-shown';
 	import { blockEditPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 	import { shownPath as pathAsShown } from '@arbitrary-ui/core/infer/formats/normalize';
@@ -449,6 +451,8 @@
 	});
 
 	markOpenApi(() => isOpenApi(doc.value));
+	/** Holds the page's images and CSS from the web that wait for the reader, offered once above it. */
+	const images = pageWebImages();
 	const rendering: RenderSettings = {
 		get fileOptions() {
 			return auiOptions;
@@ -968,23 +972,30 @@
 	// Applies the theme, then the file's own CSS: later in the page, so the file's wins a tie. Both are
 	// nested under .au-root, so bare selectors only reach the preview. textContent (not
 	// innerHTML) means a stray </style> can't escape into markup. What they'd load from the web
-	// waits for the reader's web media setting.
-	$effect(() => {
-		const sites = webMedia?.sites ?? [];
-		const sheets = (
+	// waits for the reader's sites, or their answer to the page's offer, which counts it.
+	const pageSheets = $derived.by(() => {
+		const sites = images.sitesWith(webMedia?.sites ?? []);
+		return (
 			[
 				['theme', theme],
 				['custom', css]
 			] as const
 		)
 			.filter(([, text]) => text.trim())
-			.map(([kind, text]) => {
-				const el = document.createElement('style');
-				el.dataset.arbitraryUi = kind;
-				el.textContent = cssForPage(`.au-root {\n${text}\n}`, sites);
-				styleParent(root).append(el);
-				return el;
-			});
+			.map(([kind, text]) => ({
+				kind,
+				...pageCss(`.au-root {\n${text}\n}`, sites)
+			}));
+	});
+	images.hold(() => pageSheets.flatMap((s) => s.blocked));
+	$effect(() => {
+		const sheets = pageSheets.map(({ kind, css: text }) => {
+			const el = document.createElement('style');
+			el.dataset.arbitraryUi = kind;
+			el.textContent = text;
+			styleParent(root).append(el);
+			return el;
+		});
 		return () => sheets.forEach((el) => el.remove());
 	});
 </script>
@@ -1051,6 +1062,7 @@
 			</div>
 		{/if}
 		{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
+		<WebImagesOffer {images} />
 		{#if 'pending' in shown}
 			<p class="au-select au-select-running note">
 				{t('select.running', { query: query! })}

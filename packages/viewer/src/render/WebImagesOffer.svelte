@@ -6,9 +6,9 @@
 	import { inBackground } from './in-background';
 
 	/**
-	 * Appears over markdown whose images from the web don't show (WebMedia off): how many, what loading
-	 * them tells, and the choice to show them on this page, or to ask about one site's: this page,
-	 * that site from now on, or its domain.
+	 * Appears over a page whose images from the web don't show (in markdown, table cells, its CSS): how many,
+	 * what loading them tells, and the choice to show them on this page, or to ask about one site's:
+	 * this page, that site from now on, or its domain.
 	 */
 	let { images }: { images: WebImages } = $props();
 

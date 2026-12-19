@@ -1032,7 +1032,7 @@
 	"value.encodedJwt": "JWT",
 	"value.hidePositions": "Hide positions",
 	"value.imageNotLoaded": "Image from the web, not loaded. Click to open {url} in your browser.",
-	"value.imageNotLoadedSetting": "Image from the web, not loaded (enable “Load media from URLs in opened files” in settings to show it here). Click to open {url}.",
+	"value.imageNotLoadedOffer": "Image from the web, not loaded. The note on this page's images from the web can show it. Click to open {url}.",
 	"value.jsonStringAsWritten": "A JSON string, shown as written",
 	"value.jwtBadge": "JWT · {alg}",
 	"value.jwtTitle": "JSON Web Token payload. Header: {header}. The signature is not checked. Click to show it as written.",

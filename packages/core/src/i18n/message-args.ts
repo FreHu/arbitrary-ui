@@ -1259,7 +1259,7 @@ export interface MessageArgs {
 	'value.hiddenTag': { text: string | number };
 	'value.hidePositions': never;
 	'value.imageNotLoaded': { url: string | number };
-	'value.imageNotLoadedSetting': { url: string | number };
+	'value.imageNotLoadedOffer': { url: string | number };
 	'value.jsonStringAsWritten': never;
 	'value.jwtBadge': { alg: string | number };
 	'value.jwtTitle': { header: string | number };

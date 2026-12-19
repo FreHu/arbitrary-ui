@@ -1,13 +1,14 @@
 import { getContext, setContext } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { siteOf } from '@arbitrary-ui/core/infer/values/links';
+import { EVERY_SITE, type WebSites } from '@arbitrary-ui/core/infer/web-sites';
 
 const KEY = Symbol('web images');
 
 /**
- * Collects the images from the web a markdown page holds and doesn't show, and keeps the reader's
- * answers to the offer to show them: for the page, however many pieces of markdown (text blocks, table
- * cells) it renders in.
+ * Collects the images from the web a page holds and doesn't show (in markdown, table cells, its CSS), and
+ * keeps the reader's answers to the offer to show them: one count and one offer for the page, however
+ * many pieces it renders in.
  */
 export class WebImages {
 	/** The reader asked to show all of this page's images now. */
@@ -42,6 +43,12 @@ export class WebImages {
 		return !!site && this.shownSites.has(site);
 	}
 
+	/** Returns the reader's `sites` with what they let load on this page: every site, or those answered once. */
+	sitesWith(sites: WebSites): WebSites {
+		if (this.shown) return [EVERY_SITE];
+		return this.shownSites.size ? [...sites, ...this.shownSites] : sites;
+	}
+
 	/** Adds `addresses()` to the page's while the calling component lives. */
 	hold(addresses: () => string[]) {
 		const key = {};
@@ -54,12 +61,12 @@ export class WebImages {
 	}
 }
 
-/** Creates a page's WebImages, for the markdown inside it to count in and follow. */
+/** Creates a page's WebImages, for what the page shows to count in and follow. */
 export function pageWebImages(): WebImages {
 	const images = new WebImages();
 	setContext(KEY, images);
 	return images;
 }
 
-/** Returns the page's WebImages, or undefined when the markdown is a page of its own (a value in data). */
+/** Returns the page's WebImages, or undefined outside a page (markdown shown on its own makes its own). */
 export const enclosingWebImages = () => getContext<WebImages | undefined>(KEY);
