@@ -14,6 +14,7 @@ import type { RulesFrom } from '@arbitrary-ui/core/input/open-together';
 import {
 	FOLDER_AUI,
 	isAuiFile,
+	loneDataFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import type { Current, Workspace } from '#web/workspace/workspace.svelte.ts';
@@ -223,11 +224,13 @@ export class ShownDoc {
 	exampleFileName = $derived.by(
 		() => this.#examples.find((e) => e.id === this.exampleId)?.file
 	);
+	/** Holds the one data file opened or dropped, its aui file and schema beside it left out. */
+	openedData = $derived(loneDataFile(this.opened));
 	/** Holds the shown file's name, for what only a name says: a `.md` file is markdown. */
 	dataName = $derived(
 		this.currentName
 			?? this.exampleFileName
-			?? (this.opened.length === 1 ? this.opened[0].name : undefined)
+			?? this.openedData?.name
 			?? this.editedFrom
 	);
 	/**

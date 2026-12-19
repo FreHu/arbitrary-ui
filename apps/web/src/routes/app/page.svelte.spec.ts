@@ -801,6 +801,47 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		}
 	});
 
+	it('a markdown file with its aui file: read as markdown, its blocks grouped, and Group in a column menu groups another', async () => {
+		await openApp({ example: 'orders' });
+		await expect.poll(printedName).toBe(ORDERS);
+		const csv = 'product,units\nPen,2\nPen,3\nInk,1\n';
+		openFiles({
+			'sales.md': `# Sales\n\n\`\`\`csv #grouped\n${csv}\`\`\`\n\n\`\`\`csv #plain\n${csv}\`\`\`\n`,
+			'sales.aui.json': '{"$.blocks.grouped": {"groupBy": "product"}}'
+		});
+		const grouped = () => document.querySelectorAll('.au-grouped').length;
+		// Its blocks exist only once it's read as markdown, by its name.
+		await expect.poll(grouped).toBe(1);
+		const heading = [...document.querySelectorAll('th')].findLast(
+			(th) => th.textContent?.trim() === 'Product'
+		)!;
+		rightClick(heading);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		[...document.querySelectorAll<HTMLElement>('[role^=menuitem]')]
+			.find((b) => b.textContent?.trim() === t('menu.group'))!
+			.click();
+		await expect.poll(grouped).toBe(2);
+	});
+
+	it('a file read from its bytes with its aui file: its document shows, and stays a part until asked for all', async () => {
+		install(decks);
+		try {
+			await openApp({ example: 'orders' });
+			await expect.poll(printedName).toBe(ORDERS);
+			const preview = () =>
+				document.querySelector(`section.pane[aria-label="${t('app.preview')}"]`)
+					?.textContent ?? '';
+			openFiles({ 'first.deck': 'abc', 'first.aui.json': '{}' });
+			await expect.poll(preview).toMatch(/Bytes\s*3/);
+			openFiles({ 'big.deck': 'abcdef', 'big.aui.json': '{}' });
+			await expect
+				.element(page.getByRole('button', { name: t('app.readAll') }))
+				.toBeVisible();
+		} finally {
+			uninstall('decks');
+		}
+	});
+
 	it('an example after files opened together: its name, and no word about a file skipped among them', async () => {
 		await openApp({ example: 'orders' });
 		await expect.poll(printedName).toBe(ORDERS);

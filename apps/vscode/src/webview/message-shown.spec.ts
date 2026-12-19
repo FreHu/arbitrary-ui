@@ -107,6 +107,19 @@ describe('filesShown', () => {
 		expect(s.replies.map((r) => r.type)).toEqual(['skipped', 'problems']);
 	});
 
+	it('names one data file sent with its aui file, so its name says how to read it', () => {
+		const s = filesShown(
+			filesMessage({
+				files: [
+					{ name: 'notes.md', text: '# Notes' },
+					{ name: 'notes.aui.json', text: '{}' }
+				]
+			})
+		);
+		expect(s.doc?.name).toBe('notes.md');
+		expect(filesShown(filesMessage({})).doc?.name).toBeUndefined();
+	});
+
 	it('selects an Alt+click in the file the value came from, by its place among the files sent', () => {
 		const s = filesShown(filesMessage({}));
 		expect(s.sourceOf(undefined, ['b', 'id'])).toMatchObject({

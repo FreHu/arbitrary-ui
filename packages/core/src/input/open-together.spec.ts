@@ -16,6 +16,16 @@ const pair: TogetherFile[] = [
 ];
 
 describe('openTogether', () => {
+	it('names the one data file, its aui file and schema beside it, so its name says how to read it', () => {
+		const notes = [
+			{ name: 'notes.md', text: '# Notes' },
+			{ name: 'notes.aui.json', text: '{}' },
+			{ name: 'notes.schema.json', text: '{}' }
+		];
+		expect(openTogether(notes).name).toBe('notes.md');
+		expect(openTogether(pair).name).toBeUndefined();
+	});
+
 	it('names the comparison’s own aui file, counts its rules and adds the view the files ask for', () => {
 		const t = openTogether([...pair, { name: 'api.aui.json', text: rules }]);
 		expect(t.auiName).toBe('api.aui.json');

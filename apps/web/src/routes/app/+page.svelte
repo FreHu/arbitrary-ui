@@ -1625,10 +1625,8 @@
 				name: exportName,
 				// A file opened from its bytes shows no text: its JSON is written when an export asks.
 				get text() {
-					return shown.text === ''
-						&& shown.fromBytes
-						&& shown.opened.length === 1
-						? shown.opened[0].decoded.text
+					return shown.text === '' && shown.fromBytes && shown.openedData
+						? shown.openedData.decoded.text
 						: shown.text;
 				},
 				value: parsed.value,

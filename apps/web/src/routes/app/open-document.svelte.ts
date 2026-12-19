@@ -15,6 +15,7 @@ import {
 	type ReadFile
 } from '@arbitrary-ui/core/input/decode';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import { loneDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { load } from '@arbitrary-ui/core/input/storage';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -92,11 +93,12 @@ function exampleContent(l: LoadedExample, id: string): ShownInit {
 }
 
 /**
- * Reads whole the files read in part (a big Parquet file's first rows) when several open together:
- * compared or combined, a part would stand for the file with nothing saying so.
+ * Reads whole the files read in part (a big Parquet file's first rows) when several data files open
+ * together: compared or combined, a part would stand for the file with nothing saying so. One with
+ * only its aui file or schema beside it stays a part, as it would alone.
  */
 const wholeWhenTogether = (read: ReadFile[], locale: string | undefined) =>
-	read.length < 2
+	loneDataFile(read)
 		? read
 		: Promise.all(
 				read.map((f) =>
@@ -241,9 +243,10 @@ export class OpenDocument {
 			aboutOpened: s.aboutOpened,
 			...extra
 		});
-		// One file read from its bytes shows as its value and keeps what it states; files compared
-		// together don't.
-		if (read.length === 1) next.readFromBytes(read[0], s.content.text);
+		// One file read from its bytes shows as its value and keeps what it states, its aui file
+		// beside it or not; files compared together don't.
+		const lone = loneDataFile(read);
+		if (lone) next.readFromBytes(lone, s.content.text);
 		this.#replace(next, how);
 		return true;
 	}

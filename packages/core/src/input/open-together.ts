@@ -18,7 +18,7 @@ import {
 } from './combine';
 import { documentPath, sourceAt, type SourceHit } from './combined-source';
 import type { FolderAui } from './read-beside';
-import { isAuiFile, isFolderAui, sidecarNames } from './sidecar';
+import { isAuiFile, isFolderAui, loneDataFile, sidecarNames } from './sidecar';
 import {
 	auiProblems,
 	mergedAui,
@@ -60,6 +60,11 @@ export interface TogetherOptions {
 export interface Together {
 	/** Holds the document's text. */
 	text: string;
+	/**
+	 * Names the one data file among them, its aui file and schema left out: its name says how to read
+	 * the text (`notes.md` is markdown). Unset for several.
+	 */
+	name?: string;
 	/** Holds the aui text the options editor starts with: the comparison's own, or a lone file's. */
 	auiText?: string;
 	/** Names the aui file among the files that `auiText` came from. */
@@ -132,8 +137,10 @@ export function openTogether(
 				])
 			: undefined;
 	const at = { sources };
+	const lone = loneDataFile(files);
 	return {
 		text: c.text,
+		...(lone && { name: lone.name }),
 		...(c.auiText !== undefined && { auiText: c.auiText }),
 		...(c.auiName !== undefined && { auiName: c.auiName }),
 		auiInvalid: !!own.invalid,

@@ -11,8 +11,8 @@ import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
+	dataFilesAmong,
 	isAuiFile,
-	isSchemaOfAnother,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
@@ -85,10 +85,7 @@ export function filesToShow(
 			return f.decoded.text;
 		}
 	}));
-	const names = all.map((f) => f.name);
-	const files = all.filter(
-		(f) => !isAuiFile(f.name) && !isSchemaOfAnother(f.name, names)
-	);
+	const files = dataFilesAmong(all);
 	if (files.length === 0)
 		return { misnamed, skipped: unreadable.length ? unreadable : undefined };
 	const schema =

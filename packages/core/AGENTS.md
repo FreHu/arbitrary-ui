@@ -12,7 +12,7 @@
 - **Sidecars & companions**:
   - Sidecars (`input/sidecar.ts`, `sidecarNames`, `documentOptions`): our files beside the data (`*.aui.json`, CSS, schema, folder `aui.json`). Users read "the aui file, CSS and schema beside the data"; `--data-only` skips them.
   - Companions: data files joined by name (`song.lrc` beside `song.mp3`, `companionName`).
-  - `input/open-together.ts` (`openTogether`): combines files opened together, returning text, file links, comparison aui file, `compare` rules + sources, layered options, and problems; hosts do not combine or layer them.
+  - `input/open-together.ts` (`openTogether`): combines files opened together, returning text, the lone data file's name, file links, comparison aui file, `compare` rules + sources, layered options, and problems; hosts do not combine or layer them.
 - **`infer/as-shown.ts`**: turns a parsed document into what the page shows (`blocks` -> `select` on raw values -> masks -> unwrap -> `$ref`; diffs mask as written via `maskedText` / `masked-text.ts`).
   - Preview, exports, zip, markdown embeds, and CLI print commands all go through it; callers needing more build on its steps.
   - ESLint (`scripts/eslint/through-as-shown.js`) restricts `maskValue`, `normalize`, and `normalizeRefs` to it and specs.

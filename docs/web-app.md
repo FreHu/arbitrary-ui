@@ -10,6 +10,7 @@ Open files or a folder, drop them anywhere on the page, or paste data. The site'
 
 - **Paste** anywhere but into a text field, and the data opens as the document.
 - **Ctrl+S** saves pasted data, or an example, as a new file where you pick. That file stays open, so the next Ctrl+S saves to it.
+- **A data file with its aui file**, picked or dropped together, opens as that file with its options applied. Its schema may come along too.
 - **Several files** picked or dropped together are compared, each with its own aui file.
   - In an opened folder, select files and use **Compare** over its table or on a selected file's right-click menu.
   - The comparison rules are kept in an aui file you pick once ([comparison-rules.md](comparison-rules.md)).

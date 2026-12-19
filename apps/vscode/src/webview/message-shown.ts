@@ -144,6 +144,7 @@ export function filesShown(m: FilesMessage): Shown {
 	return {
 		doc: {
 			text: together.text,
+			...(together.name && { name: together.name }),
 			auiOptions: together.optionsIn(m.language),
 			css: '',
 			savesView: m.savesView ?? false,

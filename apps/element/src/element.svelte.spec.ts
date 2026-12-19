@@ -207,6 +207,23 @@ describe('<arbitrary-ui>', () => {
 		expect(heard).toEqual([{ path: ['A-1', 'sku'] }]);
 	});
 
+	it('reads one file set with its aui file by its name: markdown, its block labeled', async () => {
+		const el = tag();
+		el.files = [
+			{ name: 'notes.md', text: '# Notes\n\n```csv #codes\ncode\nA\n```\n' },
+			{
+				name: 'notes.aui.json',
+				text: '{"$.blocks.codes[].code": {"label": "Code"}}'
+			}
+		];
+		await expect
+			.poll(() => shadow(el).querySelector('h1')?.textContent)
+			.toBe('Notes');
+		expect(
+			shadow(el).querySelector('.au-table thead th')?.textContent?.trim()
+		).toBe('Code');
+	});
+
 	it('brings a value into view by its path or a place in its text, asked before it shows too', async () => {
 		const el = tag();
 		const items = Array.from({ length: 200 }, (_, i) => ({

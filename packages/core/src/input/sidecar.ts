@@ -123,6 +123,27 @@ export const isSchemaOfAnother = (name: string, names: readonly string[]) =>
 	names.some((d) => sidecarNames(d).schema === name);
 
 /**
+ * Keeps the data among files opened together: not an aui file, not the schema of another among them.
+ * One left is the file shown, with the rest applied to it.
+ */
+export function dataFilesAmong<F extends { name: string }>(
+	files: readonly F[]
+): F[] {
+	const names = files.map((f) => f.name);
+	return files.filter(
+		(f) => !isAuiFile(f.name) && !isSchemaOfAnother(f.name, names)
+	);
+}
+
+/** Finds the one data file among files opened together (dataFilesAmong); undefined for none or several. */
+export function loneDataFile<F extends { name: string }>(
+	files: readonly F[]
+): F | undefined {
+	const data = dataFilesAmong(files);
+	return data.length === 1 ? data[0] : undefined;
+}
+
+/**
  * Finds where the data's own `"$schema"` points, when it's a file beside it or below: `orders.schema.json`,
  * `./schemas/orders.json`. A URL, or a path out of the folder, is left alone: the page fetches nothing.
  */
