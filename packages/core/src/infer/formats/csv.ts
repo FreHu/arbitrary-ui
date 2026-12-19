@@ -245,7 +245,8 @@ const LINE_BREAK = /\r\n?|\n/g;
  * its report's name and dates. From `at`, lines that start with `#` and blank lines are skipped, unless
  * a `#` line has as many fields as the first line that doesn't start with one: that `#` line is the
  * header, as `#` alone is a common name for a row number (`#,name,qty`). Returns `at` when no `#` line
- * comes first, or nothing but them follows. `sep` is the delimiter, when the text names one.
+ * comes first, or nothing but them follows, or a `#` line of another width right below that first line:
+ * then the `#` lines name the lines under them. `sep` is the delimiter, when the text names one.
  */
 function pastComments(text: string, at: number, sep?: string): number {
 	if (text[at] !== '#') return at;
@@ -269,6 +270,13 @@ function pastComments(text: string, at: number, sep?: string): number {
 		Papa.parse<string[]>(line, { ...READING, delimiter, preview: 1 }).data[0]
 			?.length ?? 0;
 	const width = fields(rest);
+	// A `#` line of another width right below: the `#` lines name the lines under them (`#Waluta`
+	// over `PLN`, as mBank writes its details), no comments to skip. One as wide is a row (`#1,2`).
+	LINE_BREAK.lastIndex = header;
+	const below = LINE_BREAK.exec(text);
+	const next = below && below.index + below[0].length;
+	if (next && text[next] === '#' && fields(text.slice(next)) !== width)
+		return at;
 	const named = comments.find(
 		(c) => fields(text.slice(c.start, c.end)) === width
 	);
@@ -719,9 +727,11 @@ export interface TableNotes {
 /**
  * Finds the notes a CSV writes after its table, as a broker's export writes its disclaimers and the
  * date it was downloaded: after a blank line, lines of one filled cell each, a sentence (it holds a
- * space). Above them, a line of the table, two cells filled at least. Read from the end, line by line,
- * so it costs a few lines whatever the file's size; the reading and the layout both cut the text at
- * `at`, so they agree on which lines are rows. Undefined where the text ends otherwise.
+ * space); or, with no blank line needed, lines of a `#` name and its value, the rest empty, as mBank
+ * writes its closing balance. Above them, a line of the table, two cells filled at least. Read from
+ * the end, line by line, so it costs a few lines whatever the file's size; the reading and the layout
+ * both cut the text at `at`, so they agree on which lines are rows. Undefined where the text ends
+ * otherwise.
  */
 export function notesAtEnd(
 	input: string,
@@ -730,6 +740,8 @@ export function notesAtEnd(
 	const notes: TableNotes['notes'] = [];
 	let pos = input.length;
 	let afterBlank = false;
+	// Says every note so far is a `#` name and its value, which needs no blank line above it.
+	let labelled = true;
 	/** Holds where the line after the one being read starts: where the notes start, if this is the table's. */
 	let following = input.length;
 	for (let n = 0; pos > 0 && n < MOST_NOTES * 3; n++) {
@@ -747,6 +759,25 @@ export function notesAtEnd(
 		const r = Papa.parse<string[]>(line, { delimiter, newline: '\n' });
 		const cells = r.data[0] ?? [];
 		const filled = cells.filter((c) => c.trim());
+		// A `#` name and its value, the rest empty (`;;;;;;#Saldo końcowe;3 562,60 PLN;`), as mBank
+		// writes its closing balance: a note that needs no blank line, the `#` sets it apart.
+		const k = cells.findIndex((c) => c.trim());
+		if (
+			!r.errors.length
+			&& filled.length === 2
+			&& /^#\s*\p{L}/u.test(cells[k].trim())
+			&& cells[k + 1]?.trim()
+			&& notes.length < MOST_NOTES
+			&& (notes.length === 0 || labelled)
+		) {
+			notes.unshift({
+				text: `${cells[k].trim().replace(/^#\s*/, '')} ${cells[k + 1].trim()}`,
+				start,
+				end
+			});
+			following = start;
+			continue;
+		}
 		if (
 			!r.errors.length
 			&& filled.length === 1
@@ -756,11 +787,12 @@ export function notesAtEnd(
 		) {
 			notes.unshift({ text: cells[0].trim(), start, end });
 			afterBlank = false;
+			labelled = false;
 			following = start;
 			continue;
 		}
-		// The table's last line: notes only where a blank line parts them from it.
-		return notes.length && afterBlank && filled.length >= 2
+		// The table's last line: notes only where a blank line or a `#` parts them from it.
+		return notes.length && (afterBlank || labelled) && filled.length >= 2
 			? { at: following, notes }
 			: undefined;
 	}
@@ -1011,6 +1043,8 @@ export function preambleIn({
 	let start = 0;
 	let blank = false;
 	let at: number | undefined;
+	// Says the last detail is a `#` name alone, whose value may be the line below (`#Waluta` over `PLN`).
+	let awaits = false;
 	const delimiter = sep ?? delimiterOf(input);
 	walkRows(
 		input,
@@ -1021,22 +1055,38 @@ export function preambleIn({
 				// A detail is a name and its value; a name alone (`Procedure Details`, a heading or a
 				// flag); or a value with no name (`,Full Plate`), which continues the detail above it
 				// and takes its name, numbered (headerNames), as a lab instrument's export writes them.
+				// A name with one more filled cell after empty ones (`Uznania;;3 500,00 PLN`) is one too.
 				const named = !!filled[0]?.trim();
-				const detail = filled.length === 2 || (filled.length === 1 && named);
+				const others = filled.slice(1).filter((c) => c.trim());
+				const detail =
+					filled.length === 2
+					|| (filled.length === 1 && named)
+					|| (named && others.length === 1);
 				const continues = filled.length === 2 && !named && details.length > 0;
-				if (!filled.length) {
+				if (filled.length && awaits && !filled[0].trim().startsWith('#')) {
+					// The line under a `#` name alone is its value, as written.
+					const last = details.at(-1)!;
+					last.value = filled.map((c) => c.trim()).join(delimiter);
+					last.end = end + skipped;
+					awaits = false;
+					blank = false;
+				} else if (!filled.length) {
 					blank = true;
+					awaits = false;
 				} else if (
 					detail
 					&& (named || continues)
 					&& details.length < MOST_DETAILS
 				) {
+					const name = named ? filled[0].trim() : details.at(-1)!.name;
 					details.push({
-						name: named ? filled[0].trim() : details.at(-1)!.name,
-						value: filled[1] ?? '',
+						// `#` marks a name, as mBank writes them: no part of it.
+						name: name.replace(/^#\s*/, ''),
+						value: named ? (others[0] ?? '') : filled[1],
 						start: start + skipped,
 						end: end + skipped
 					});
+					awaits = name.startsWith('#') && filled.length === 1;
 					blank = false;
 				} else {
 					// The table's header names most of its columns: a line naming two of seven is one
@@ -1572,9 +1622,19 @@ export function fieldIndex(names: string[], name: string): number {
 	return past >= names.length ? past : -1;
 }
 
-/** Turns header cells into keys: blanks named by position, repeats numbered, as spreadsheets do. */
-export const headerNames = (head: string[]): string[] =>
-	numberRepeats(head.map((h, i) => h.trim() || unnamed(i)));
+/**
+ * Turns header cells into keys: blanks named by position, repeats numbered, as spreadsheets do. A `#`
+ * before every name (`#Data operacji;#Kwota`, as mBank writes its header) marks them and goes; `#`
+ * before one name only (`#,name`, VCF's `#CHROM`) is part of it.
+ */
+export function headerNames(head: string[]): string[] {
+	const names = head.map((h) => h.trim());
+	const filled = names.filter(Boolean);
+	const marked = filled.length >= 2 && filled.every((n) => n.startsWith('#'));
+	return numberRepeats(
+		names.map((n, i) => (marked ? n.replace(/^#\s*/, '') : n) || unnamed(i))
+	);
+}
 
 /** Numbers each repeat of a name, as spreadsheets do: `total`, `total (2)`, `total (3)`. */
 export function numberRepeats(names: string[]): string[] {

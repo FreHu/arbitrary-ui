@@ -193,6 +193,58 @@ const ACCOUNT = [
 	''
 ].join('\n');
 
+// mBank's statement: `#` names over their values, a name with its value two cells on, `#` before
+// every heading, the closing balance in the last line.
+const LABELLED = [
+	'#Za okres:;',
+	'01.10.2024;31.10.2024;',
+	'#Waluta;',
+	'PLN;',
+	'#Saldo początkowe;1 200,00 PLN;',
+	'Uznania;;3 500,00 PLN;',
+	'',
+	'#Data operacji;#Opis operacji;#Kwota;#Saldo po operacji;',
+	'2024-10-29;ZAKUP PRZY UŻYCIU KARTY;-24,50 PLN;3 562,60 PLN;',
+	'2024-10-25;PRZELEW PRZYCHODZĄCY;3 500,00 PLN;3 587,10 PLN;',
+	';;#Saldo końcowe;3 562,60 PLN;',
+	''
+].join('\n');
+
+describe('a CSV whose details and headings start with #', () => {
+	const doc = parseResponse(LABELLED, 'mbank.csv').value as Record<
+		string,
+		unknown
+	>;
+
+	it('reads the details by name, each value as written', () => {
+		expect(doc).toMatchObject({
+			'Za okres:': '01.10.2024;31.10.2024',
+			Waluta: 'PLN',
+			'Saldo początkowe': '1 200,00 PLN',
+			Uznania: '3 500,00 PLN'
+		});
+	});
+
+	it('reads the headings without their #, and the closing balance as a note', () => {
+		expect(doc.rows).toEqual([
+			expect.objectContaining({ 'Data operacji': '2024-10-29' }),
+			expect.objectContaining({ Kwota: '3 500,00 PLN' })
+		]);
+		expect(doc.notes).toEqual(['Saldo końcowe 3 562,60 PLN']);
+	});
+
+	it('finds a value under its name’s line, a cell and a note', () => {
+		const at = (s: string) => LABELLED.indexOf(s);
+		expect(pathAt(LABELLED, at('PLN;\n'), 'csv')).toEqual(['Waluta']);
+		expect(pathAt(LABELLED, at('PRZELEW'), 'csv')).toEqual([
+			'rows',
+			1,
+			'Opis operacji'
+		]);
+		expect(pathAt(LABELLED, at('#Saldo końcowe'), 'csv')).toEqual(['notes', 0]);
+	});
+});
+
 describe('a CSV with details before its table', () => {
 	it('reads a balance with its currency as a detail', () => {
 		const doc = parseResponse(ACCOUNT, 'ing.csv').value as Record<
