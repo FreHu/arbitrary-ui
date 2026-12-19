@@ -300,15 +300,46 @@
 			min-width: 0;
 			flex-direction: column;
 			gap: 1rem;
+			/* The page's own margin at its sides, which the rail reaches past. */
+			--page-side: 0rem;
 			@media (width >= 48rem) {
-				padding-inline: 0.625rem;
+				--page-side: 0.625rem;
 			}
+			padding-inline: var(--page-side);
 		}
 		/* The outline's rail at the text's end. */
 		.railed {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) max-content;
 			gap: 1rem;
+		}
+		/* The rail stands in the gutter Preview keeps at the page's right for its corner buttons
+		   (.corner-tools), under them and ending where they end, so the text has the room up to it.
+		   A host that puts the buttons elsewhere says how far from the page's right edge they end
+		   (--au-rail-end). Stacked, the buttons push the rail down (--au-rail-top, MarkdownContents):
+		   0.25rem above them, 1.5rem each and 0.25rem between, 0.5rem below. */
+		@media screen {
+			:global(.au-root:has(> .doc > .corner-tools))
+				.railed
+				> :global(.au-contents) {
+				/* Its own width, not the column's stretched by the margin. */
+				justify-self: end;
+				margin-right: calc(
+					var(--au-rail-end, 0.25rem) - 2rem - var(--page-side)
+				);
+			}
+			:global(.au-root:has(> .doc > .corner-tools > .code-tool ~ .code-tool))
+				.railed {
+				--au-rail-top: 4rem;
+			}
+			:global(
+					.au-root:has(
+						> .doc > .corner-tools > .code-tool ~ .code-tool ~ .code-tool
+					)
+				)
+				.railed {
+				--au-rail-top: 5.75rem;
+			}
 		}
 		/* The page in a column of a readable width in the middle, its tables too: one wider scrolls
 		   sideways in it. The display settings' Page width (`data-page-width`, colorScheme.ts) can run it

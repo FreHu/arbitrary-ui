@@ -65,14 +65,6 @@
 		onchange({ editing: on });
 	});
 
-	/** Holds how wide the line's buttons are together, which the buttons shown and their kind decide. */
-	let buttonsWidth = $state(0);
-	// webview.css ends the markdown page's first row (the Contents box, the outline's filter) a gap
-	// before the buttons: their width as laid out, not a count of them, since a split button is wider.
-	$effect(() => {
-		document.body.style.setProperty('--top-line-buttons', `${buttonsWidth}px`);
-	});
-
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
 	untrack(() => settings).keep();
 	$effect(() => kept.save(VIEW_KEY, view));
@@ -99,16 +91,13 @@
 	/>
 {/snippet}
 
-<!-- `webview-top-line`, `markdown`: webview.css keeps a markdown file's line at the top, beside its contents, with the
-     viewer's outline button after it. A markdown file's line reads settings, search, outline. -->
+<!-- `webview-top-line`, `markdown`: webview.css keeps a markdown file's line at the top, with the viewer's
+     outline button after it. A markdown file's line reads settings, search, outline. -->
 <div
 	class="top-line webview-top-line"
 	class:markdown
 >
-	<div
-		class="buttons"
-		bind:offsetWidth={buttonsWidth}
-	>
+	<div class="buttons">
 		{@render buttons()}
 	</div>
 </div>

@@ -25,10 +25,8 @@
 }
 
 /* A markdown file's page (the top line marks it `markdown`): its settings, search and outline
-   buttons stay in one row at the top as the page scrolls, the outline button at its end. Its
-   contents start on that row, left of the buttons: the folded Contents box on a narrow page, the
-   outline's filter box beside a wider one. Each is as tall as the buttons (1.625rem), below the
-   viewer's 1rem padding, and ends a gap short of them. */
+   buttons stay in one row at the top as the page scrolls, the outline button at its end, and the
+   outline's rail stands under that button. */
 body:has(.webview-top-line.markdown) {
 	--au-viewer-height: 100vh;
 	/* The search lies over the buttons' row of the line laid over the page's top, and stays there. */
@@ -39,24 +37,14 @@ body:has(.webview-top-line.markdown) {
 	   end before it. */
 	--top-line-side: 0.625rem;
 	--top-line-gap: 0.375rem;
-	/* The markdown page's own padding at its sides (MarkdownDocument's .doc). */
-	--doc-side: 0rem;
 	@media (width >= 40rem) {
 		--top-line-gap: 0.5rem;
 	}
 	@media (width >= 48rem) {
 		--top-line-side: 1rem;
-		--doc-side: 0.625rem;
 	}
-	/* How far the contents' first row ends before the page's right edge: past the outline button,
-	   the line's buttons (--top-line-buttons, their width as Toolbar.svelte measures it) and a gap
-	   before each, less the 2rem gutter the viewer keeps at its right for its corner buttons and
-	   the page's own padding. Until measured, three buttons' width. */
-	--before-buttons: calc(
-		var(--top-line-side) + 1.625rem + 2 * var(--top-line-gap) +
-			var(--top-line-buttons, calc(3 * 1.625rem + 2 * var(--top-line-gap))) -
-			2rem - var(--doc-side)
-	);
+	/* The outline's rail ends where the outline button does (MarkdownDocument reads it). */
+	--au-rail-end: var(--top-line-side);
 	/* The strips above the document (Save view, why the text doesn't read) start under the top
 	   line: it lies over the page's top, where they couldn't be seen or clicked. Its height is
 	   its padding and the buttons' 1.625rem. */
@@ -97,39 +85,14 @@ body:has(.webview-top-line.markdown) {
 			min-height: 1.625rem;
 		}
 	}
-	/* The text starts under the row, not beside it, unless the folded Contents box takes the row:
-	   beside the outline, with no outline, without headings. */
-	&:not(:has(.au-markdown-doc > details.au-contents:first-child))
-		.au-markdown-doc
-		> .body {
+	/* The text starts under the row, not beside it. */
+	& .au-markdown-doc > .body {
 		padding-top: calc(1.625rem + 0.5rem);
 	}
-	& .au-markdown-doc > details.au-contents:first-child {
-		position: sticky;
-		top: 1rem;
-		z-index: 4;
-		margin-inline-end: var(--before-buttons);
-		background-color: var(--color-canvas);
-	}
-	/* Beside the text, the outline's top on the row; the filter box, its first line, ends before
-	   the buttons and is as tall as they are. */
-	& .au-markdown-doc > nav.au-contents.wide {
-		top: 1rem;
-		/* Over the strip the top line lays across the page, as the Contents box is; its box reaches
-		   under the buttons beside the filter, so only what it holds takes the pointer. */
-		z-index: 4;
-		pointer-events: none;
-		& > * {
-			pointer-events: auto;
-		}
-		max-height: calc(var(--contents-height, 100vh) - 1rem);
-		padding-block-start: 0;
-		& input.form-control {
-			box-sizing: border-box;
-			width: auto;
-			height: 1.625rem;
-			margin-inline-end: var(--before-buttons);
-		}
+	/* The rail starts under the strip the top line lays across the page: its padding and the
+	   buttons' 1.625rem. Unlayered, it wins over the viewer's count of stacked corner buttons. */
+	& .au-markdown-doc > nav.au-contents {
+		padding-top: calc(1rem + 1.625rem + 0.5rem);
 	}
 }
 

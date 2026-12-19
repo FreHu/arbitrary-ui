@@ -149,13 +149,14 @@
 	@layer reset, base, components;
 	@layer components {
 		/* At the page's end, as tall as what shows of it, staying there while the text scrolls; below
-		   the document's buttons in the top corner (.corner-tools: a 1.625rem button 0.25rem down). */
+		   the document's buttons in the top corner (.corner-tools: a 1.5rem button 0.25rem down, or
+		   more stacked, which MarkdownDocument counts into --au-rail-top). */
 		.contents {
 			position: sticky;
 			top: 0;
 			box-sizing: border-box;
 			height: var(--contents-height, 100vh);
-			padding-top: 2.25rem;
+			padding-top: var(--au-rail-top, 2.25rem);
 			align-self: start;
 		}
 		@media print {
