@@ -56,6 +56,22 @@ export async function show(
 	return shown;
 }
 
+/**
+ * Shows a table whose first row's `deep` cell holds `{ word }` 40 records down, past the depth
+ * the page shows before a button.
+ */
+export async function showDeeplyNested(word: string) {
+	let deep: unknown = { word };
+	for (let i = 0; i < 40; i++) deep = { level: i, inner: deep };
+	return show(
+		[
+			{ id: 1, deep },
+			{ id: 2, deep: null }
+		],
+		{}
+	);
+}
+
 /** Shows `value` in the preview at 1200×900, the files it names read from `files` by their path. */
 export async function showWithFiles(
 	value: unknown,

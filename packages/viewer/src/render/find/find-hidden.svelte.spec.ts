@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { auiOf, show } from '../table-testing';
+import { auiOf, show, showDeeplyNested } from '../table-testing';
 import { findList } from './find-list.svelte';
 import { box, current, marked, matchAt, status } from './find-testing';
 import '../layout.css';
@@ -120,15 +120,7 @@ describe('a find where a match hides in a reshaped table', () => {
 	});
 
 	it('shows a value nested past the depth shown behind a button', async () => {
-		let deep: unknown = { word: 'needle' };
-		for (let i = 0; i < 40; i++) deep = { level: i, inner: deep };
-		await show(
-			[
-				{ id: 1, deep },
-				{ id: 2, deep: null }
-			],
-			{}
-		);
+		await showDeeplyNested('needle');
 		await userEvent.keyboard('{Control>}f{/Control}');
 		await expect.poll(() => document.activeElement === box()).toBe(true);
 		await userEvent.fill(box()!, 'needle');

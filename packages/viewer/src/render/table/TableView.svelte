@@ -2137,12 +2137,17 @@
 					{const form = $derived(
 						list ? undefined : cellModel.formOf(row, c, summary)
 					)}
-					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. -->
+					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. The
+					     chevron says it opens, and turns as it does: the brackets alone read as text. -->
 					<button
 						class="au-expand"
 						aria-expanded={open}
 						onclick={() => cellModel.toggle(row, c)}
 					>
+						<SpriteIcon
+							name="chevron-right"
+							class="au-expand-chevron line-icon"
+						/>
 						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
 						<span class="au-bracket">{list ? '[' : '{'}</span>
 						<span>

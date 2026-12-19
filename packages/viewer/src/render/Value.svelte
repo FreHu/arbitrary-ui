@@ -54,6 +54,7 @@
 	import ListView from './ListView.svelte';
 	import ObjectView from './ObjectView.svelte';
 	import Primitive from './Primitive.svelte';
+	import SpriteIcon from './SpriteIcon.svelte';
 	import { pathKey } from './schema-index';
 	import SourceCode from './SourceCode.svelte';
 	import TableView from './table/TableView.svelte';
@@ -235,10 +236,16 @@
 
 {#snippet body()}
 	{#if depth >= MAX_DEPTH && !revealed && shape.kind !== 'primitive'}
+		<!-- Opens in place, as a cell's [ count ] does; once open, the value takes the button's place. -->
 		<button
 			class="deep"
+			aria-expanded={false}
 			onclick={() => (revealed = true)}
 		>
+			<SpriteIcon
+				name="chevron-right"
+				class="line-icon"
+			/>
 			{t('value.nestedDeep', { depth: String(MAX_DEPTH) })}
 		</button>
 	{:else if revealed}
@@ -448,6 +455,9 @@
 			margin-top: 0.5rem;
 		}
 		.deep {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
 			padding: 0.125rem 0.375rem;
 			border-radius: var(--radius-sm);
 			background-color: var(--color-tint);
