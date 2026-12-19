@@ -1346,11 +1346,13 @@ export interface MessageArgs {
 	'webMedia.imagesFromSite': { site: string | number };
 	'webMedia.imagesOffer': { count: number; n: string | number };
 	'webMedia.imagesShow': { count: number };
+	'webMedia.onPage': { count: number };
 	'webMedia.once': { kind: 'image' | 'sound' | 'video' };
 	'webMedia.privacy': never;
 	'webMedia.removeSite': { site: string | number };
 	'webMedia.setting': never;
 	'webMedia.settingTitle': never;
+	'webMedia.siteBody': { count: number; host: string | number; n: string | number };
 	'webMedia.sitesTitle': never;
 	'webMedia.title': { host: string | number };
 	'wire.afterGuard': { guard: string | number };

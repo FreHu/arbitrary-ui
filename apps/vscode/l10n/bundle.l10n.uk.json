@@ -36,5 +36,8 @@
 	"Always from {site}": "Завжди з {site}",
 	"Always from {domain} and its subdomains": "Завжди з {domain} і його піддоменів",
 	"Load from {site}?": "Завантажити з {site}?",
-	"It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.": "Це на {site}, а не у вашому файлі. Завантаження повідомить цьому сайту вашу IP-адресу і те, що ви відкрили файл."
+	"It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.": "Це на {site}, а не у вашому файлі. Завантаження повідомить цьому сайту вашу IP-адресу і те, що ви відкрили файл.",
+	"Show it on this page": "Показати його на цій сторінці",
+	"Show them on this page": "Показати їх на цій сторінці",
+	"They are on {site}, not in your file. Loading them tells that site your IP address and that you opened the file.": "Вони на {site}, а не у вашому файлі. Завантаження повідомить цьому сайту вашу IP-адресу і те, що ви відкрили файл."
 }

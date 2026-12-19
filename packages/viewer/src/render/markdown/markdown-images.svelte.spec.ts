@@ -230,7 +230,7 @@ describe('markdown images from the web, with web media off', () => {
 			await showFile(TWO_SITES, { webMedia: { sites: [], allow: () => {} } });
 			await fromImg().click();
 			await page
-				.getByRole('button', { name: t('webMedia.once', { kind: 'image' }) })
+				.getByRole('button', { name: t('webMedia.onPage', { count: 2 }) })
 				.click();
 			await expect.poll(() => webImgs().length).toBe(2);
 			expect(

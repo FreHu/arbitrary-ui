@@ -250,7 +250,7 @@ export type ToHost =
 	 * site they allow in their user settings, and answers by `id` (`webMediaAnswer`). The question is
 	 * the host's, so nothing in the preview can widen the list.
 	 */
-	| { type: 'askWebMedia'; id: number; url: string }
+	| { type: 'askWebMedia'; id: number; url: string; onPage?: number }
 	/**
 	 * What the reader picked that previews open with (the view, the display settings): kept by
 	 * the extension, as the webview's storage may be cleared, handed to each preview as it opens,

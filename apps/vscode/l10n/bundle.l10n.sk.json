@@ -36,5 +36,8 @@
 	"Always from {site}": "Vždy z {site}",
 	"Always from {domain} and its subdomains": "Vždy z {domain} a jeho subdomén",
 	"Load from {site}?": "Načítať z {site}?",
-	"It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.": "Je na {site}, nie vo vašom súbore. Keď sa načíta, ten web sa dozvie vašu IP adresu a že ste súbor otvorili."
+	"It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.": "Je na {site}, nie vo vašom súbore. Keď sa načíta, ten web sa dozvie vašu IP adresu a že ste súbor otvorili.",
+	"Show it on this page": "Zobraziť ho na tejto stránke",
+	"Show them on this page": "Zobraziť ich na tejto stránke",
+	"They are on {site}, not in your file. Loading them tells that site your IP address and that you opened the file.": "Sú na {site}, nie vo vašom súbore. Keď sa načítajú, ten web sa dozvie vašu IP adresu a že ste súbor otvorili."
 }

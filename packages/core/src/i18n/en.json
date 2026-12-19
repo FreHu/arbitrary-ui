@@ -1127,6 +1127,8 @@
 	"webMedia.title": "Load from {host}?",
 	"webMedia.body": "{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file.",
 	"webMedia.once": "{kind, select, image {Show this one} video {Play this one} sound {Play this one} other {Play this one}}",
+	"webMedia.siteBody": "{count, plural, one {{n} image on this page is} other {{n} images on this page are}} on {host}, not in your file.",
+	"webMedia.onPage": "{count, plural, one {Show it on this page} other {Show them on this page}}",
 	"webMedia.alwaysSite": "Always from {site}",
 	"webMedia.alwaysDomain": "Always from {domain} and its subdomains",
 	"webMedia.alwaysNote": "The settings list the sites you allowed, and take one off again.",

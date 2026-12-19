@@ -15,12 +15,15 @@
 		host,
 		kind,
 		choices,
+		onPage,
 		onanswer
 	}: {
 		host: string;
 		kind: MediaKind;
 		/** Offers to keep allowing the site, and its domain: unset where the host keeps no list. */
 		choices?: SiteChoices;
+		/** Counts the site's images waiting on the page (`n` formatted), when the question is about those. */
+		onPage?: { count: number; n: string };
 		onanswer: (a: WebMediaAnswer) => void;
 	} = $props();
 
@@ -51,14 +54,18 @@
 	</h2>
 	<p class="question-body">
 		{t('webMedia.privacy')}
-		{t('webMedia.body', { host, kind })}
+		{onPage === undefined
+			? t('webMedia.body', { host, kind })
+			: t('webMedia.siteBody', { host, ...onPage })}
 	</p>
 	<div class="answers">
 		<button
 			class="primary-button once"
 			onclick={() => answer('once')}
 		>
-			{t('webMedia.once', { kind })}
+			{onPage === undefined
+				? t('webMedia.once', { kind })
+				: t('webMedia.onPage', { count: onPage.count })}
 		</button>
 		{#if choices}
 			<button

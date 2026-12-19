@@ -26,12 +26,15 @@ export class WebImages {
 		return this.addresses.length;
 	}
 
-	/** Lists the sites the waiting images come from, each with its first image's address. */
+	/** Lists the sites the waiting images come from, each with its first image's address and how many wait. */
 	get sites() {
-		const out: { site: string; url: string }[] = [];
+		const out: { site: string; url: string; count: number }[] = [];
 		for (const url of this.addresses) {
 			const site = siteOf(url);
-			if (site && !out.some((o) => o.site === site)) out.push({ site, url });
+			if (!site) continue;
+			const seen = out.find((o) => o.site === site);
+			if (seen) seen.count++;
+			else out.push({ site, url, count: 1 });
 		}
 		return out;
 	}

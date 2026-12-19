@@ -21,10 +21,14 @@
 	const formatCount = countFormatter();
 	const n = $derived(formatCount(count));
 
-	/** Asks about the site's images as about its first one; "once" shows the site's on this page. */
-	async function askSite(site: string, url: string, button: HTMLElement) {
-		if (!(await mayLoad(s, url, 'image', button))) return;
-		if (!allowsWeb(s.webMedia, url)) images.shownSites.add(site);
+	/** Asks about the site's images waiting here, as about its first one; "once" shows them on this page. */
+	async function askSite(
+		one: { site: string; url: string; count: number },
+		button: HTMLElement
+	) {
+		const onPage = { count: one.count, n: formatCount(one.count) };
+		if (!(await mayLoad(s, one.url, 'image', button, onPage))) return;
+		if (!allowsWeb(s.webMedia, one.url)) images.shownSites.add(one.site);
 	}
 </script>
 
@@ -41,12 +45,12 @@
 			>
 				{t('webMedia.imagesShow', { count })}
 			</button>
-			{#each sites as { site, url } (site)}
+			{#each sites as one (one.site)}
 				<button
 					class="secondary-button"
-					onclick={(e) => inBackground(askSite(site, url, e.currentTarget))}
+					onclick={(e) => inBackground(askSite(one, e.currentTarget))}
 				>
-					{t('webMedia.imagesFromSite', { site })}
+					{t('webMedia.imagesFromSite', { site: one.site })}
 				</button>
 			{/each}
 		</div>

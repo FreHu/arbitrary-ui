@@ -31,15 +31,22 @@ const kept = () =>
 /**
  * Asks, in a VS Code dialog, whether media at `url` may load: this one, or from now on its site or
  * its domain, which goes into the user's `webMediaSites`. Never every site: that is the setting's.
- * Resolves true to load it.
+ * With `onPage`, the reader asked about the site's images waiting on the page, that many: "once"
+ * shows them on that page. Resolves true to load.
  */
-export async function askWebMedia(url: string): Promise<boolean> {
+export async function askWebMedia(
+	url: string,
+	onPage?: number
+): Promise<boolean> {
 	if (allowsSite(webMediaSites(), url)) return true;
 	const choices = siteChoices(url, (host) =>
 		getDomain(host, { allowPrivateDomains: true })
 	);
 	if (!choices) return false;
-	const once = vscode.l10n.t('Load this one');
+	const several = !!onPage && onPage > 1;
+	let once = vscode.l10n.t('Load this one');
+	if (several) once = vscode.l10n.t('Show them on this page');
+	else if (onPage !== undefined) once = vscode.l10n.t('Show it on this page');
 	const site = vscode.l10n.t('Always from {site}', { site: choices.site });
 	const domain =
 		choices.domain
@@ -50,10 +57,15 @@ export async function askWebMedia(url: string): Promise<boolean> {
 		vscode.l10n.t('Load from {site}?', { site: choices.site }),
 		{
 			modal: true,
-			detail: vscode.l10n.t(
-				'It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.',
-				{ site: choices.site }
-			)
+			detail: several
+				? vscode.l10n.t(
+						'They are on {site}, not in your file. Loading them tells that site your IP address and that you opened the file.',
+						{ site: choices.site }
+					)
+				: vscode.l10n.t(
+						'It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.',
+						{ site: choices.site }
+					)
 		},
 		...[once, site, domain].filter((b): b is string => !!b)
 	);

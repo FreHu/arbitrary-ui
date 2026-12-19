@@ -228,9 +228,10 @@ export interface WebMedia {
 	allow?(entries: string[]): void;
 	/**
 	 * Asks the reader in the host's own window rather than the page, and keeps what they allow there:
-	 * VS Code's, so nothing in the preview can widen the list. Resolves true to load this one.
+	 * VS Code's, so nothing in the preview can widen the list. With `onPage`, the reader asked about the
+	 * site's images waiting on the page, that many, and "once" means those. Resolves true to load.
 	 */
-	ask?(url: string, kind: MediaKind): Promise<boolean>;
+	ask?(url: string, kind: MediaKind, onPage?: number): Promise<boolean>;
 }
 
 export interface Reveal {

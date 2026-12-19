@@ -37,17 +37,19 @@ export async function domainFinder(): Promise<(host: string) => string | null> {
  * the list; never every site, which is a choice made in the settings only. A host that asks in its own
  * window (`WebMedia.ask`) asks there. Never loads anything itself. The question goes into the viewer
  * `near` sits in, for its theme and styles: by default where the focus is, the control that asked to
- * play.
+ * play. With `onPage`, it asks about that many images from `url`'s site waiting on the page, not
+ * `url` alone: "once" then means those.
  */
 export async function mayLoad(
 	s: Pick<RenderSettings, 'webMedia'>,
 	url: string,
 	kind: MediaKind,
-	near: Element | null = activeElement()
+	near: Element | null = activeElement(),
+	onPage?: { count: number; n: string }
 ): Promise<boolean> {
 	const media = s.webMedia;
 	if (allowsWeb(media, url)) return true;
-	if (media?.ask) return media.ask(url, kind);
+	if (media?.ask) return media.ask(url, kind, onPage?.count);
 	let choices: SiteChoices | undefined;
 	if (media?.allow) {
 		try {
@@ -65,6 +67,7 @@ export async function mayLoad(
 				host: siteOf(url) ?? url,
 				kind,
 				choices,
+				onPage,
 				onanswer: (a: WebMediaAnswer) => {
 					if (Array.isArray(a)) media?.allow?.(a);
 					resolve(a !== 'no');

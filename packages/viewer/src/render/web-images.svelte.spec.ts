@@ -63,8 +63,17 @@ describe("the page's offer of images from the web", () => {
 	it("shows one site's cell images on this page when answered once", async () => {
 		await render(Preview, { value: PHOTOS, webMedia: media() });
 		await page.getByRole('button', { name: `From ${OWN_SITE}…` }).click();
+		// The question is about the site's images here, both of them, not one.
+		await expect
+			.element(
+				page.getByText(
+					t('webMedia.siteBody', { host: OWN_SITE, count: 2, n: '2' }),
+					{ exact: false }
+				)
+			)
+			.toBeVisible();
 		await page
-			.getByRole('button', { name: t('webMedia.once', { kind: 'image' }) })
+			.getByRole('button', { name: t('webMedia.onPage', { count: 2 }) })
 			.click();
 		await expect.poll(() => ownImgs().length).toBe(2);
 		await expect

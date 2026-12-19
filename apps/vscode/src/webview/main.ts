@@ -60,12 +60,12 @@ const mediaAnswers = new Map<number, (load: boolean) => void>();
 function webMedia(sites: string[]): WebMedia {
 	return {
 		sites,
-		ask: (url) =>
+		ask: (url, _kind, onPage) =>
 			new Promise((answer) => {
 				const id = ++mediaAsked;
 				logToHost(`asks whether media from ${siteOf(url) ?? url} may load`);
 				mediaAnswers.set(id, answer);
-				host.postMessage({ type: 'askWebMedia', id, url });
+				host.postMessage({ type: 'askWebMedia', id, url, onPage });
 			})
 	};
 }

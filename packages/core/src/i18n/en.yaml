@@ -2824,6 +2824,11 @@ webMedia:
   body: '{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Show this one} video {Play this one} sound {Play this one} other {Play this one}}'
+  # The same dialog, asked from the note on a page's images for one site's: its images on this page.
+  # {n} is the count, formatted; {host} the site.
+  siteBody: '{count, plural, one {{n} image on this page is} other {{n} images on this page are}} on {host}, not in your file.'
+  # Button in that dialog: shows those images on this page.
+  onPage: '{count, plural, one {Show it on this page} other {Show them on this page}}'
   # Button: from now on, loads media from this site without asking. {site} is the site, e.g. cdn.example.com.
   alwaysSite: 'Always from {site}'
   # Button: the same for a domain and every site under it. {domain} is the domain, e.g. example.com.

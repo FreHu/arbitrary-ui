@@ -36,5 +36,8 @@
 	"Always from {site}": "Always from {site}",
 	"Always from {domain} and its subdomains": "Always from {domain} and its subdomains",
 	"Load from {site}?": "Load from {site}?",
-	"It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.": "It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file."
+	"It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.": "It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.",
+	"Show it on this page": "Show it on this page",
+	"Show them on this page": "Show them on this page",
+	"They are on {site}, not in your file. Loading them tells that site your IP address and that you opened the file.": "They are on {site}, not in your file. Loading them tells that site your IP address and that you opened the file."
 }

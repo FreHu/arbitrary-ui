@@ -821,9 +821,11 @@ abstract class Panel {
 		else if (m.type === 'listBeside') inBackground(this.listBeside(m.id));
 		else if (m.type === 'askWebMedia')
 			inBackground(
-				askWebMedia(m.url).then((load) =>
-					this.post({ type: 'webMediaAnswer', id: m.id, load })
-				)
+				askWebMedia(
+					m.url,
+					// Changes only the dialog's words: a preview can't make it allow more.
+					typeof m.onPage === 'number' ? m.onPage : undefined
+				).then((load) => this.post({ type: 'webMediaAnswer', id: m.id, load }))
 			);
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
