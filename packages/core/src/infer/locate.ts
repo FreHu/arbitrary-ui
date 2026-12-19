@@ -1,5 +1,13 @@
 import { getLocation, parseTree, type Node as JsonNode } from 'jsonc-parser';
-import { isMap, isSeq, parseAllDocuments, type Node } from 'yaml';
+import {
+	isAlias,
+	isMap,
+	isSeq,
+	parseAllDocuments,
+	type Document,
+	type Node,
+	type Pair
+} from 'yaml';
 import {
 	delimitedLayout,
 	fieldIndex,
@@ -600,25 +608,66 @@ function jsonChild(
 	return undefined;
 }
 
-function locateYaml(text: string, path: Path): TextRange | undefined {
+/** Follows an alias (`*b`) to the node its anchor (`&b`) names; any other node stays itself. */
+function unaliased(node: unknown, doc: Document): Node | null | undefined {
+	return isAlias(node)
+		? (node.resolve(doc) as Node | undefined)
+		: (node as Node | null | undefined);
+}
+
+const isMergeKey = (key: unknown) => yamlKeyName(key) === '<<';
+
+/**
+ * Finds the entry a YAML map gives `key`, as reading the file does: the map's own last one, else the
+ * one a merge key (`<<: *b`, `<<: [*a, *b]`) brings in, the first source listed winning.
+ */
+function yamlEntry(
+	map: Node | null | undefined,
+	key: string,
+	doc: Document,
+	seen = new Set<Node>()
+): Pair | undefined {
+	if (!isMap(map) || seen.has(map)) return undefined;
+	seen.add(map);
+	const own = map.items.findLast(
+		(p) => yamlKeyName(p.key) === key && !isMergeKey(p.key)
+	);
+	if (own) return own;
+	for (const merge of map.items.filter((p) => isMergeKey(p.key))) {
+		const from = unaliased(merge.value, doc);
+		for (const source of isSeq(from) ? from.items : [from]) {
+			const found = yamlEntry(unaliased(source, doc), key, doc, seen);
+			if (found) return found;
+		}
+	}
+	return undefined;
+}
+
+/** Picks the document `path` is in, with the rest of the path: several documents read as a list of them. */
+function yamlDocAt(text: string, path: Path): [Document, Path] | undefined {
 	const docs = yamlDocs(text);
 	if (!Array.isArray(docs) || !docs.length) return undefined;
-	// Several documents read as a list of them.
 	const several = docs.length > 1;
 	const doc = several ? docs[Number(path[0])] : docs[0];
-	if (!doc?.contents) return undefined;
-	let node: Node = doc.contents;
+	return doc && [doc, several ? path.slice(1) : path];
+}
+
+function locateYaml(text: string, path: Path): TextRange | undefined {
+	const found = yamlDocAt(text, path);
+	if (!found?.[0].contents) return undefined;
+	const [doc, rest] = found;
+	let node = doc.contents as Node;
 	let start = node.range?.[0];
-	for (const segment of several ? path.slice(1) : path) {
-		if (isMap(node)) {
-			const pair = node.items.findLast(
-				(p) => yamlKeyName(p.key) === String(segment)
-			);
+	for (const segment of rest) {
+		// An alias's fields are written where its anchor is.
+		const at = unaliased(node, doc) ?? node;
+		if (isMap(at)) {
+			const pair = yamlEntry(at, String(segment), doc);
 			if (!pair || !pair.value) break;
 			node = pair.value as Node;
 			start = (pair.key as Node | null)?.range?.[0] ?? node.range?.[0];
-		} else if (isSeq(node)) {
-			const item = node.items[Number(segment)] as Node | undefined;
+		} else if (isSeq(at)) {
+			const item = at.items[Number(segment)] as Node | undefined;
 			if (!item) break;
 			node = item;
 			start = node.range?.[0];
@@ -719,15 +768,15 @@ function exactJson(text: string, path: Path): TextRange | undefined {
 
 /** Finds the YAML node at `path`; several documents read as a list of them, the first segment picking one. */
 export function yamlNodeAt(text: string, path: Path): Node | null | undefined {
-	const docs = yamlDocs(text);
-	if (!Array.isArray(docs) || !docs.length) return undefined;
-	const several = docs.length > 1;
-	let node = (several ? docs[Number(path[0])] : docs[0])?.contents as
-		Node | null | undefined;
-	for (const segment of several ? path.slice(1) : path) {
+	const found = yamlDocAt(text, path);
+	if (!found) return undefined;
+	const [doc, rest] = found;
+	let node = doc.contents as Node | null | undefined;
+	for (const segment of rest) {
+		node = unaliased(node, doc);
 		if (isMap(node))
-			node = node.items.findLast((p) => yamlKeyName(p.key) === String(segment))
-				?.value as Node | null | undefined;
+			node = yamlEntry(node, String(segment), doc)?.value as
+				Node | null | undefined;
 		else if (isSeq(node))
 			node = node.items[Number(segment)] as Node | undefined;
 		else return undefined;

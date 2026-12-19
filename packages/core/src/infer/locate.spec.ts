@@ -44,6 +44,17 @@ describe('locate', () => {
 		const docs = 'kind: A\n---\nkind: B\nname: b\n';
 		expect(at(docs, [1, 'name'], 'yaml')).toBe('name: b');
 	});
+	it('a YAML field a merge key or an alias brings in, where its anchor writes it', () => {
+		const yaml =
+			'base: &b {x: 1, y: 2}\nmore: &m {w: 0, y: 3}\nchild:\n  <<: [*b, *m]\n  z: 2\n  y: 9\ncopy: *b\n';
+		expect(at(yaml, ['child', 'x'], 'yaml')).toBe('x: 1');
+		expect(at(yaml, ['child', 'w'], 'yaml')).toBe('w: 0');
+		expect(at(yaml, ['child', 'y'], 'yaml')).toBe('y: 9');
+		expect(at(yaml, ['copy', 'y'], 'yaml')).toBe('y: 2');
+		expect(sourceOf(yaml, ['child', 'x'], 'yaml')?.text).toBe('1');
+		const one = 'base: &b {x: 1}\nchild: {<<: *b, z: 2}\n';
+		expect(at(one, ['child', 'x'], 'yaml')).toBe('x: 1');
+	});
 	it('a YAML key written as null, by the name parsing gives it', () => {
 		const yaml = '~:\n  port: 80\n';
 		expect(at(yaml, ['', 'port'], 'yaml')).toBe('port: 80');

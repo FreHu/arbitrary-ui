@@ -7,6 +7,7 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, and sound, image and video files.
 
 - **YAML and TOML are known by the file's name** (`.yaml`, `.yml`, `.toml`), or YAML by a `%YAML` line. Pasted without a name, they show as text.
+- **YAML merge keys** (`<<: *base`) are applied, as most tools read them. Alt+click on a merged field lands where its anchor writes it.
 - **Comments in YAML and TOML** show as notes on their keys ([reading-formats.md](reading-formats.md)).
 - **Words for no value** in a CSV, such as `NULL` and `NA`, are a display setting ([reading-formats.md](reading-formats.md#csv)).
 - **Numeric levels in a JSON log**, as pino writes them, show by their names, such as `error` for `50`. The numbers stay as written ([reading-formats.md](reading-formats.md#levels-in-a-json-log)).

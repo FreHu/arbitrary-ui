@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import enCatalog from '../../i18n/en.yaml?raw';
 import { EACH, resolveOptions } from '../aui';
-import { yamlComments } from './yaml';
+import { readYaml, yamlComments } from './yaml';
+
+describe('readYaml', () => {
+	it('applies merge keys, own keys and the first source listed winning', () => {
+		const { value, duplicates } = readYaml(
+			'base: &b {x: 1, y: 2}\nmore: &m {x: 5, w: 0}\nchild: {<<: *b, z: 2}\nboth:\n  <<: [*b, *m]\n  y: 9\n'
+		);
+		expect(value).toEqual({
+			base: { x: 1, y: 2 },
+			more: { x: 5, w: 0 },
+			child: { x: 1, y: 2, z: 2 },
+			both: { x: 1, y: 9, w: 0 }
+		});
+		expect(duplicates).toEqual([]);
+	});
+});
 
 describe('yamlComments', () => {
 	it('a comment above a key, or after its value, describes that key', () => {

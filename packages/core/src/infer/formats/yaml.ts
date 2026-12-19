@@ -90,7 +90,8 @@ const toJs = (doc: Document) =>
 	});
 
 /**
- * Reads YAML 1.2 (core schema: dates stay strings, `yes` stays a string). A file of several
+ * Reads YAML 1.2 (core schema: dates stay strings, `yes` stays a string), with merge keys
+ * (`<<: *base`) applied, as YAML 1.1 defined them and most tools still read them. A file of several
  * documents (`---`) reads as a list of them. A key a mapping repeats keeps its last value, as
  * JSON.parse does; `duplicates` lists them.
  */
@@ -100,6 +101,7 @@ export function readYaml(text: string): {
 } {
 	const docs = parseAllDocuments(text, {
 		intAsBigInt: true,
+		merge: true,
 		uniqueKeys: false
 	});
 	if (!Array.isArray(docs) || !docs.length)
