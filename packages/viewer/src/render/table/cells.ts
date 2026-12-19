@@ -12,7 +12,7 @@ import {
 	type PivotKind,
 	type RowKey
 } from '@arbitrary-ui/core/infer/shape';
-import type { LocalFile } from '../context';
+import { pathStartsWith, type LocalFile } from '../context';
 import { resolveAnyRef } from '../ref-files.svelte';
 
 const REF_COLUMN = columnKey('$ref');
@@ -51,6 +51,44 @@ export function cellRef(
 export function cellPath(table: Path, row: RowKey, c: ColumnKey): Path {
 	if (c === KEY_COLUMN || c === VALUE_COLUMN) return [...table, row];
 	return [...table, row, c];
+}
+
+/** Finds where a cell sits in the document, by its row and column; undefined where it sits nowhere. */
+export type PlaceOf = (row: RowKey, c: ColumnKey) => Path | undefined;
+
+/**
+ * Says where the rows a table's cells hold came from, for a table whose rows are made from other rows:
+ * a grouped table, a group per row, its items in a cell.
+ */
+export interface Gathered {
+	/** Finds the row and column whose cell holds the row at `at`. */
+	holderOf: (at: Path) => { row: RowKey; column: ColumnKey } | undefined;
+	/** Finds where the cells of the rows that `row`'s `column` holds sit. */
+	placeOf: (row: RowKey, column: ColumnKey) => PlaceOf | undefined;
+}
+
+/**
+ * Finds the row and column whose cell sits at `at` or holds it, where `placeOf` says where cells sit:
+ * the longest place `at` runs through.
+ */
+export function placedAt(
+	rows: readonly { key: RowKey }[],
+	columns: readonly ColumnKey[],
+	placeOf: PlaceOf,
+	at: Path
+): { row: RowKey; column: ColumnKey; place: Path } | undefined {
+	let found: { row: RowKey; column: ColumnKey; place: Path } | undefined;
+	for (const r of rows)
+		for (const c of columns) {
+			const place = placeOf(r.key, c);
+			if (
+				place
+				&& place.length > (found?.place.length ?? -1)
+				&& pathStartsWith(at, place)
+			)
+				found = { row: r.key, column: c, place };
+		}
+	return found;
 }
 
 /**

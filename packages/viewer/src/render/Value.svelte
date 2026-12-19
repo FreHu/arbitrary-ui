@@ -22,7 +22,7 @@
 		type RowKey
 	} from '@arbitrary-ui/core/infer/shape';
 	import { placeOfCell, type Unnested } from '@arbitrary-ui/core/infer/unnest';
-	import { placeInPivot } from './table/cells';
+	import { placeInPivot, type PlaceOf } from './table/cells';
 	import SplitLine from './table/SplitLine.svelte';
 	import {
 		formatValue,
@@ -46,6 +46,7 @@
 		gridNumberFormat,
 		optionsAt,
 		keyNoteAt,
+		revealBelow,
 		rootOptionsOf,
 		settings
 	} from './context';
@@ -66,7 +67,8 @@
 		fieldOptions: given,
 		depth = 0,
 		indexes = false,
-		from
+		from,
+		places
 	}: {
 		value: unknown;
 		key?: string;
@@ -79,6 +81,8 @@
 		indexes?: boolean;
 		/** Holds where the rows of a list gathered from many places came from: its cells point there. */
 		from?: Unnested;
+		/** Finds where the cells of the rows it holds sit, for rows taken from a table elsewhere (a group's items). */
+		places?: PlaceOf;
 	} = $props();
 
 	const s = settings();
@@ -111,15 +115,13 @@
 	const split = $derived(shapeView(views).split);
 	const data = $derived(split?.rows ?? value);
 	/** Finds where a cell of rows gathered from many places sits: a pivot side's, the split's, or the caller's. */
-	const placeOf = $derived.by(() => {
+	const placeOf = $derived.by((): PlaceOf | undefined => {
 		if (shape.kind === 'table' && shape.pivot)
 			return placeInPivot(shape.places, path);
 		const source = split ?? from;
-		return (
-			source
-			&& ((row: RowKey, c: ColumnKey) =>
-				typeof row === 'number' ? placeOfCell(source, row, c) : undefined)
-		);
+		if (!source) return places;
+		return (row: RowKey, c: ColumnKey) =>
+			typeof row === 'number' ? placeOfCell(source, row, c) : undefined;
 	});
 	/** Names the table's own rows in the line above a split: its key, or the top of the file. */
 	const splitTop = $derived(
@@ -146,6 +148,10 @@
 	/** Beyond this, structure is hidden behind a click so pathological nesting can't hang the page. */
 	const MAX_DEPTH = 32;
 	let revealed = $state(false);
+	// A path to reveal at or below a value hidden this deep: show it.
+	$effect(() => {
+		if (depth >= MAX_DEPTH && revealBelow(s.reveal, path)) revealed = true;
+	});
 	const NUMBERS_ON_A_LINE = 20;
 	/** Shows numbers and tuples a thousand at a time: they are cheap, but a page of them isn't. */
 	const NUMBERS_STEP = 1000;

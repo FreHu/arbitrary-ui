@@ -24,7 +24,11 @@
 		Path
 	} from '@arbitrary-ui/core/infer/aui';
 	import { inSentence } from '@arbitrary-ui/core/infer/keys';
-	import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+	import {
+		KEY_COLUMN,
+		type ColumnKey,
+		type Row
+	} from '@arbitrary-ui/core/infer/shape';
 	import {
 		GROUP_ROWS,
 		groupAggKey,
@@ -33,6 +37,7 @@
 	} from '@arbitrary-ui/core/infer/table';
 	import { calendarUnit, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter, settings } from '../context';
+	import { cellPath, placedAt, type Gathered, type PlaceOf } from './cells';
 	import {
 		barsOf,
 		drawnChart,
@@ -75,6 +80,7 @@
 		overrides,
 		pageSize,
 		path,
+		placeOf,
 		depth,
 		nested,
 		dateBucket = $bindable(),
@@ -104,6 +110,8 @@
 		/** Holds the page size the table's options set: the groups page by it too. */
 		pageSize: number | undefined;
 		path: Path;
+		/** Finds where a cell of the table's rows sits, for rows gathered from many places (see TableView). */
+		placeOf: PlaceOf | undefined;
 		depth: number;
 		nested: boolean;
 		/** Holds the user's period; unset picks one from the dates' span. */
@@ -175,6 +183,53 @@
 			)
 		};
 	});
+
+	/** Holds each group's items as the keys of the table's rows, by the group's key. */
+	const members = $derived.by(() => {
+		const keyOf = new Map(filtered.map((r) => [r.cells, r.key]));
+		return new Map(
+			grouped.rows.map((g) => [
+				String(g.key),
+				(g.cells[GROUP_ROWS] as object[]).map((c) => keyOf.get(c))
+			])
+		);
+	});
+	/** Finds the group that holds each of the table's rows, by the row's key. */
+	const groupOf = $derived(
+		new Map(
+			[...members].flatMap(([g, keys]) => keys.map((k) => [String(k), g]))
+		)
+	);
+	/** Finds where a cell of the table's rows sits in the document. */
+	const sourcePlace: PlaceOf = (k, c) =>
+		placeOf?.(k, c) ?? cellPath(path, k, c);
+	/**
+	 * Leads a find or a reveal of one of the table's rows to the group holding it, and gives a group's
+	 * items their places in the document, so their cells carry them.
+	 */
+	const gathered: Gathered = {
+		holderOf(at) {
+			// The key column's place is the row's own.
+			const k = placedAt(
+				filtered,
+				[KEY_COLUMN, ...columns],
+				sourcePlace,
+				at
+			)?.row;
+			const g = k === undefined ? undefined : groupOf.get(String(k));
+			return g === undefined ? undefined : { row: g, column: GROUP_ROWS };
+		},
+		placeOf(g, c) {
+			const keys = c === GROUP_ROWS ? members.get(String(g)) : undefined;
+			return (
+				keys
+				&& ((i, col) => {
+					const k = typeof i === 'number' ? keys[i] : undefined;
+					return k === undefined ? undefined : sourcePlace(k, col);
+				})
+			);
+		}
+	};
 
 	/** Gives a group's figure over amounts in several currencies as text, one per currency. */
 	const perCurrencyText = (r: Row, c: ColumnKey) => {
@@ -372,5 +427,6 @@
 		{depth}
 		{nested}
 		belowToolbar={grouping}
+		{gathered}
 	/>
 {/key}

@@ -11,6 +11,7 @@
 	} from '@arbitrary-ui/core/infer/shape';
 	import { pathAttr, settings } from '../context';
 	import JsonDocument from '../JsonDocument.svelte';
+	import type { PlaceOf } from './cells';
 	import type { PinOffsets } from './pins.svelte';
 	import Primitive from '../Primitive.svelte';
 	import { PIN_SELECT, type Strip } from './table-view';
@@ -49,6 +50,8 @@
 			key: string | undefined;
 			/** Holds the object the value came from, so its siblings (a currency) apply. */
 			parent: unknown;
+			/** Finds where the cells of the rows it holds sit, for rows taken from a table elsewhere (a group's items). */
+			places?: PlaceOf;
 		};
 	} = $props();
 
@@ -152,6 +155,7 @@
 						path={at}
 						fieldOptions={optionsOf(column)}
 						depth={depth + 1}
+						places={ref ? undefined : open.places}
 					/>
 				{/if}
 			</div>

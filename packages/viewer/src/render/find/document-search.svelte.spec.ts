@@ -13,10 +13,8 @@ import { renderOnce, renderView } from '../table-testing';
 import { ValueSearch } from './value-search.svelte';
 import { DocumentFind } from './document-find.svelte';
 import { findList } from './find-list.svelte';
+import { box, marked, matchAt, status } from './find-testing';
 import '../layout.css';
-
-/** Words the find's position, e.g. "2 of 4". */
-const matchAt = (at: string, n: string) => t('find.matchAt', { at, n });
 
 const doc = {
 	shop: 'Novák & syn',
@@ -27,24 +25,12 @@ const doc = {
 	}))
 };
 
-const box = () =>
-	document.querySelector<HTMLInputElement>('.au-find input[type=search]');
 const hits = () =>
 	[...document.querySelectorAll<HTMLElement>('.au-find-hit')].map((b) =>
 		[...b.children]
 			.map((c) => c.textContent?.replace(/\s+/g, ' ').trim())
 			.join(' | ')
 	);
-const status = () =>
-	document.querySelector('.au-find [aria-live]')?.textContent?.trim();
-
-/** Finds the path of the value the find's current occurrence is marked in. */
-const marked = () => {
-	const r = [...(CSS.highlights.get('au-find-current') ?? [])][0] as
-		Range | undefined;
-	return r?.startContainer.parentElement?.closest<HTMLElement>('[data-path]')
-		?.dataset.path;
-};
 
 async function typeQuery(text: string) {
 	await userEvent.fill(box()!, text);

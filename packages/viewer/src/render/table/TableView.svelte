@@ -137,7 +137,6 @@
 		markInTable,
 		markTableScope,
 		pathAttr,
-		pathStartsWith,
 		revealBelow,
 		settings,
 		tableScope
@@ -149,6 +148,7 @@
 	import { TableState } from './table-state.svelte';
 	import { RowWindow } from './row-window.svelte';
 	import Sparkline from '../charts/Sparkline.svelte';
+	import { placedAt, type Gathered, type PlaceOf } from './cells';
 
 	import Value from '../Value.svelte';
 
@@ -175,6 +175,7 @@
 		startCards,
 		onstarted,
 		placeOf,
+		gathered,
 		onsplit
 	}: {
 		columns: ColumnKey[];
@@ -233,7 +234,9 @@
 		 * Finds where a cell sits in the document, for rows gathered from many places (a table split into
 		 * its lists' objects); unset, a cell sits at the table's path, its row, its column.
 		 */
-		placeOf?: (row: RowKey, c: ColumnKey) => Path | undefined;
+		placeOf?: PlaceOf;
+		/** Says where the rows its cells hold came from, for a table of rows made from others (a group per row). */
+		gathered?: Gathered;
 		/** Splits the table into a row per object of a column's lists; unset, the menu doesn't offer it. */
 		onsplit?: (c: ColumnKey) => void;
 	} = $props();
@@ -804,41 +807,59 @@
 		)
 	);
 
-	/** Finds a pivot's line that holds `at`, or a value above it, in the side `at` runs through. */
-	function pivotRowAt(at: Path): Row | undefined {
-		const side = columnKey(String(at[path.length]));
-		let found: Row | undefined;
-		let depth = -1;
-		for (const r of cm.rows) {
-			const place = placeOf?.(r.key, side);
-			if (place && place.length > depth && pathStartsWith(at, place))
-				[found, depth] = [r, place.length];
+	/**
+	 * Finds the row and column a path to reveal goes through, and whether it goes deeper than the cell.
+	 * Rows gathered from many places (a pivot's sides, a split, a group's items) are found by where
+	 * their cells sit; a grouped table's rows by the items they hold; else by the path's next key.
+	 */
+	function revealedCell(
+		at: Path
+	): { row: Row; column?: ColumnKey; deeper: boolean } | undefined {
+		const rowOf = (key: RowKey) =>
+			cm.rows.find((r) => String(r.key) === String(key));
+		if (placeOf) {
+			const hit = placedAt(cm.rows, cm.columns, placeOf, at);
+			const row = hit && rowOf(hit.row);
+			return (
+				row && {
+					row,
+					column: hit.column,
+					deeper: at.length > hit.place.length
+				}
+			);
 		}
-		return found;
+		if (gathered) {
+			const hit = gathered.holderOf(at);
+			const row = hit && rowOf(hit.row);
+			return row && { row, column: hit.column, deeper: true };
+		}
+		const rest = revealBelow(s.reveal, path);
+		if (!rest?.length) return undefined;
+		const row = rowOf(rest[0]);
+		return (
+			row && {
+				row,
+				column: cm.columns.find((c) => String(c) === String(rest[1])),
+				deeper: rest.length > 2
+			}
+		);
 	}
 
 	// A path to reveal through one of these rows: open the tree's groups above it, page to it, and open
-	// the cell it goes into. A pivot's lines are the sides' keys, not the document's: its line is the
-	// one holding the value.
+	// the cell it goes into.
 	$effect(() => {
 		const reveal = s.reveal;
-		const rest = revealBelow(reveal, path);
-		if (!rest?.length) return;
+		if (!reveal) return;
 		untrack(() => {
-			const row = pivot
-				? pivotRowAt(reveal!.path)
-				: cm.rows.find((r) => String(r.key) === String(rest[0]));
-			if (row && !lineIndex.has(row.key)) rv.openTo(row.key);
-			const line = row && lineIndex.get(row.key);
-			if (!row || line === undefined) return;
+			const hit = revealedCell(reveal.path);
+			if (!hit) return;
+			const { row, column: c } = hit;
+			if (!lineIndex.has(row.key)) rv.openTo(row.key);
+			const line = lineIndex.get(row.key);
+			if (line === undefined) return;
 			showLine(line);
 			if (pivot) return;
-			const c = cm.columns.find((c) => String(c) === String(rest[1]));
-			if (
-				c !== undefined
-				&& rest.length > 2
-				&& cellModel.isComplex(row.cells[c], c)
-			)
+			if (c !== undefined && hit.deeper && cellModel.isComplex(row.cells[c], c))
 				expanded.set(row.key, c);
 		});
 	});
@@ -1253,6 +1274,7 @@
 			overrides={groupOverrides}
 			pageSize={fieldOptions?.pageSize}
 			{path}
+			{placeOf}
 			{depth}
 			{nested}
 			bind:dateBucket={
@@ -2122,6 +2144,7 @@
 							path={f.path}
 							fieldOptions={f.fieldOptions}
 							{depth}
+							places={gathered?.placeOf(row.key, c)}
 						/>
 					{/key}
 				{/if}
@@ -2263,6 +2286,7 @@
 											path={cellModel.cellPath(row, c)}
 											fieldOptions={cm.columnOptions.get(c)}
 											depth={depth + 1}
+											places={gathered?.placeOf(row.key, c)}
 										/>
 									{/if}
 								</span>
@@ -2296,7 +2320,8 @@
 					at: ref?.path ?? cellModel.cellPath(row, openCol),
 					long: !ref && cellModel.longText(row.cells[openCol], openCol),
 					key: cellModel.primitiveKey(row, openCol),
-					parent: parentOf(row, openCol)
+					parent: parentOf(row, openCol),
+					places: gathered?.placeOf(row.key, openCol)
 				}}
 			/>
 		{/if}
