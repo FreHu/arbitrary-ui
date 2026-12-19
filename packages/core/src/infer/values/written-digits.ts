@@ -1,8 +1,9 @@
 // Remembers the digits a number was written with in a file, where a double holds fewer: 0.123456789012345678 reads
 // as 0.12345678901234568. The number stays a number, so sorting, filters and charts work on it as on any
 // other; what shows it, totals it or writes it out asks here for what was written. Kept by the object
-// holding the number and its key, as the parsers that make those objects know them. A copy of the
-// document (sent to a worker, a reactive snapshot) has new objects and so shows the double, as before.
+// holding the number and its key, as the parsers that make those objects know them. Code that copies
+// an object holding numbers carries them over with keepWritten or copyKeepingWritten. A copy made
+// elsewhere (sent to a worker, a reactive snapshot) has new objects and so shows the double.
 
 /** Marks a decimal number's text, which Intl.NumberFormat formats digit for digit. */
 export type DecimalText = `${number}`;
@@ -35,6 +36,30 @@ export function writtenAt(
 ): DecimalText | undefined {
 	if (typeof holder !== 'object' || holder === null) return undefined;
 	return WRITTEN.get(holder)?.get(String(key));
+}
+
+/**
+ * Carries the written digits of `from`'s numbers to `to`, a copy of it, for each key whose value the
+ * copy keeps unchanged: they are kept by the object holding the number, so a copy loses them otherwise.
+ */
+export function keepWritten(from: object, to: object) {
+	const map = WRITTEN.get(from);
+	if (!map) return;
+	const a = from as Record<string, unknown>;
+	const b = to as Record<string, unknown>;
+	for (const [k, text] of map)
+		if (Object.hasOwn(b, k) && b[k] === a[k]) rememberWritten(to, k, text);
+}
+
+/**
+ * Copies an object or list one level deep, keeping its numbers' written digits (keepWritten). For a
+ * copy that only gains keys: a key written over later keeps the old number's digits, so a copy that
+ * changes values calls keepWritten after changing them.
+ */
+export function copyKeepingWritten<T extends object>(o: T): T {
+	const out = (Array.isArray(o) ? o.slice() : { ...o }) as T;
+	keepWritten(o, out);
+	return out;
 }
 
 /** Counts the decimal places a number's text has: `0.25` 2, `2e-18` 18, `1.5e3` 0. */

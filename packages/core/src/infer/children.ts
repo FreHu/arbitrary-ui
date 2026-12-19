@@ -1,6 +1,6 @@
 import { isPlainObject } from './guards';
 import { setOwn } from './record';
-import { rememberWritten, writtenAt } from './values/written-digits';
+import { keepWritten } from './values/written-digits';
 
 /**
  * Returns an array or object with each child replaced by `f(child, key)`; the same one when no child
@@ -17,27 +17,16 @@ export function mapChildren(
 		if (y !== x) changed = true;
 		return y;
 	};
-	const keepWritten = (out: object) => {
-		for (const k of Object.keys(out)) {
-			const written = writtenAt(v, k);
-			if (
-				written !== undefined
-				&& (out as Record<string, unknown>)[k]
-					=== (v as Record<string, unknown>)[k]
-			)
-				rememberWritten(out, k, written);
-		}
-	};
 	if (Array.isArray(v)) {
 		const out = v.map(each);
 		if (!changed) return v;
-		keepWritten(out);
+		keepWritten(v, out);
 		return out;
 	}
 	if (!isPlainObject(v)) return v;
 	const out: Record<string, unknown> = {};
 	for (const [k, x] of Object.entries(v)) setOwn(out, k, each(x, k));
 	if (!changed) return v;
-	keepWritten(out);
+	keepWritten(v, out);
 	return out;
 }

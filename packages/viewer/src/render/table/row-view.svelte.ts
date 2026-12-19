@@ -1,3 +1,4 @@
+import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { SvelteSet } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
@@ -459,7 +460,11 @@ export class RowView {
 				.filter((r) => comparison.onlyIn(r.key) !== 'after')
 				.map((r) => {
 					const was = comparison.before(r.key);
-					return was ? { ...r, cells: { ...r.cells, ...was } } : r;
+					if (!was) return r;
+					const cells = { ...r.cells, ...was };
+					keepWritten(r.cells, cells);
+					keepWritten(was, cells);
+					return { ...r, cells };
 				})
 		};
 	});

@@ -1,3 +1,4 @@
+import { copyKeepingWritten, keepWritten } from './values/written-digits';
 import {
 	cutShortBase64Json,
 	parseBase64Json,
@@ -186,6 +187,16 @@ function versionTable(entries: [string, unknown][]): Shape | undefined {
 	};
 }
 
+/** Builds a keyed table's row: the key, then the object's fields, their numbers' written digits kept. */
+function keyedCells(
+	key: RowKey,
+	fields: Record<string, unknown>
+): Record<string, unknown> {
+	const cells = { [KEY_COLUMN]: key, ...fields };
+	keepWritten(fields, cells);
+	return cells;
+}
+
 /**
  * Turns objects keyed by name into rows, the key in a column of its own. A path every key starts
  * with (`node_modules/` in a package lock) moves to the column's heading.
@@ -202,7 +213,7 @@ function keyedTable(
 		columns: [KEY_COLUMN, ...columns],
 		rows: entries.map(([k, v]) => ({
 			key: k,
-			cells: { [KEY_COLUMN]: shown(k), ...v }
+			cells: keyedCells(shown(k), v)
 		})),
 		...(prefix && {
 			labels: { [KEY_COLUMN]: t('value.keyColumn', { prefix }) }
@@ -281,7 +292,7 @@ function ownCells(shape: Shape): Shape {
 		rows: shape.rows.map((r) => {
 			const missing = inherited.filter((c) => !Object.hasOwn(r.cells, c));
 			if (!missing.length) return r;
-			const cells = { ...r.cells };
+			const cells = copyKeepingWritten(r.cells);
 			for (const c of missing) setOwn(cells, c, undefined);
 			return { ...r, cells };
 		})
@@ -679,7 +690,9 @@ export function withNotes(
 		const note = joinNotes(compared.map((c) => [c, describe(c, segments)]));
 		if (!note) return r;
 		any = true;
-		return { ...r, cells: { ...r.cells, [NOTE_COLUMN]: note } };
+		const cells = copyKeepingWritten(r.cells);
+		setOwn(cells, NOTE_COLUMN, note);
+		return { ...r, cells };
 	});
 	if (!any) return shape;
 	return {

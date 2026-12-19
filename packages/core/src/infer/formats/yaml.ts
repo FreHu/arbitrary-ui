@@ -8,7 +8,8 @@ import {
 	stringify,
 	visit,
 	type Document,
-	type Node
+	type Node,
+	type ScalarTag
 } from 'yaml';
 import {
 	EVERY,
@@ -22,7 +23,12 @@ import { yamlDuplicates, type DuplicateKey } from '../duplicates';
 import { unaliased, yamlKeyName, yamlPairs } from './yaml-keys';
 import { valueAt } from '../guards';
 import { hasLongNumber } from '../json';
-import { losesDigits, rememberWritten } from '../values/written-digits';
+import {
+	anyWritten,
+	losesDigits,
+	rememberWritten,
+	writtenAt
+} from '../values/written-digits';
 
 /**
  * Matches what a YAML text could hold that its value can't show as written: a number past a double's
@@ -164,12 +170,39 @@ export const isYamlName = (name: string) => readerKindOf(name) === 'yaml';
 export const yamlDocumentCount = (text: string) =>
 	parseAllDocuments(text).length;
 
+/** Holds a decimal's digits as written, for stringifyYaml to write in place of its double. */
+class WrittenNumber {
+	readonly text: string;
+	constructor(text: string) {
+		this.text = text;
+	}
+}
+
+/** Writes a WrittenNumber's digits as a plain float, with no tag shown. */
+const WRITTEN_TAG: ScalarTag = {
+	identify: (v) => v instanceof WrittenNumber,
+	tag: 'tag:yaml.org,2002:float',
+	default: true,
+	resolve: (text) => Number(text),
+	stringify: (item) => (item.value as WrittenNumber).text
+};
+
+/** Swaps each number whose written digits are remembered for them (writtenAt). */
+function asWritten(this: unknown, key: unknown, value: unknown) {
+	if (typeof value !== 'number') return value;
+	const text = writtenAt(this, key as string | number);
+	return text === undefined ? value : new WrittenNumber(text);
+}
+
 /**
  * Writes `value` as YAML text; with `documents`, a list's items as documents of their own, as parseYaml
- * read them. Long strings stay on one line.
+ * read them. Long strings stay on one line, and a decimal keeps the digits written in its file.
  */
 export function stringifyYaml(value: unknown, documents = false): string {
-	const one = (v: unknown) => stringify(v, { lineWidth: 0 });
+	const one = (v: unknown) =>
+		anyWritten()
+			? stringify(v, asWritten, { lineWidth: 0, customTags: [WRITTEN_TAG] })
+			: stringify(v, { lineWidth: 0 });
 	return documents && Array.isArray(value)
 		? value.map(one).join('---\n')
 		: one(value);

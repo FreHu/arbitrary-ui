@@ -1,3 +1,4 @@
+import { copyKeepingWritten } from './written-digits';
 import { amountOf, isFiniteNumber } from '../guards';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row } from '../shape';
@@ -68,7 +69,7 @@ export function addConvertedColumns(
 	return {
 		columns,
 		rows: rows.map((r) => {
-			const cells = { ...r.cells };
+			const cells = copyKeepingWritten(r.cells);
 			for (const [src, c] of missing)
 				cells[columns.get(src)!] =
 					convertValue(r.cells[src], r.cells, c) ?? null;

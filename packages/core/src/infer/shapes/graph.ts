@@ -1,5 +1,6 @@
 // Reads a network in any of the JSON shapes graph tools write: d3 and NetworkX `{ nodes, links }`, JSON Graph
 // Format, Cytoscape elements and graphology exports; or builds one from a table's rows (edgeTable).
+import { keepWritten } from '../values/written-digits';
 import { isFiniteNumber, isPlainObject } from '../guards';
 import { recordOf } from '../record';
 import { titleOf } from '../shape';
@@ -54,7 +55,9 @@ function fieldsOf(item: Record<string, unknown>): Record<string, unknown> {
 		if (isPlainObject(item[nest])) {
 			delete out[nest];
 			Object.assign(out, item[nest]);
+			keepWritten(item[nest], out);
 		}
+	keepWritten(item, out);
 	return out;
 }
 

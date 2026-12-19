@@ -1,3 +1,4 @@
+import { copyKeepingWritten } from '../values/written-digits';
 import { isPlainObject, pointerSegments, valueAtPointer } from '../guards';
 import { canonicalRef } from './schema-refs';
 import { t } from '../../i18n/language.svelte';
@@ -133,14 +134,14 @@ export function normalizeRefs(root: unknown): {
 	// A stack, not recursion: nesting can be thousands deep. Children are rewritten in place
 	// of a copy, so the original document stays untouched.
 	const fix = (v: unknown): unknown => {
-		if (Array.isArray(v)) return v.slice();
+		if (Array.isArray(v)) return copyKeepingWritten(v);
 		if (!isPlainObject(v)) return v;
 		if (Array.isArray(v.$values) && isIdOnly(v)) {
-			const list = v.$values.slice();
+			const list = copyKeepingWritten(v.$values);
 			if (isDotnetId(v.$id)) ids.set(v.$id, list);
 			return list;
 		}
-		const copy = { ...v };
+		const copy = copyKeepingWritten(v);
 		if (isDotnetId(v.$id)) ids.set(v.$id, copy);
 		const node = nodeId(v);
 		if (node !== undefined && !ids.has(node)) ids.set(node, copy);

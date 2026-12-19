@@ -1,4 +1,9 @@
 import {
+	copyKeepingWritten,
+	rememberWritten,
+	writtenAt
+} from './values/written-digits';
+import {
 	columnKey,
 	isPrimitive,
 	REST,
@@ -128,11 +133,17 @@ function listCell(
 ): { value: unknown; parent: unknown; items?: unknown[] } {
 	const items = valueAt(cells, p.list);
 	if (!Array.isArray(items)) return { value: undefined, parent: undefined };
+	const holder = p.field.slice(0, -1);
+	const last = p.field.at(-1)!;
 	const values = items.map((it) => valueAt(it, p.field));
-	const parent = listParent(cells, items, p.field.slice(0, -1));
+	const texts = items.map(
+		(it, i) => writtenAt(valueAt(it, holder), last) ?? String(values[i])
+	);
+	const parent = listParent(cells, items, holder);
 	const shown = values.filter((v) => !isEmpty(v));
+	const text = texts.filter((_, i) => !isEmpty(values[i]));
 	return {
-		value: shown.length ? shown.map(String).join(LIST_SEPARATOR) : undefined,
+		value: text.length ? text.join(LIST_SEPARATOR) : undefined,
 		parent,
 		items: shown
 	};
@@ -189,7 +200,7 @@ export function fillAddedColumns(
 		};
 	const split = missing.map((p) => [p, p.split('.'), listPathOf(p)] as const);
 	const out = rows.map((r) => {
-		const cells = { ...r.cells };
+		const cells = copyKeepingWritten(r.cells);
 		const map = new Map<string, unknown>();
 		const lists = new Map<string, unknown[]>();
 		for (const [p, parts, list] of split) {
@@ -203,6 +214,8 @@ export function fillAddedColumns(
 			const parent = valueAt(r.cells, parts.slice(0, -1));
 			const v = isPlainObject(parent) ? parent[parts.at(-1)!] : undefined;
 			cells[p] = v === undefined ? null : v;
+			const written = writtenAt(parent, parts.at(-1)!);
+			if (written !== undefined) rememberWritten(cells, p, written);
 			if (isPlainObject(parent)) map.set(p, parent);
 		}
 		parents.set(r.key, map);

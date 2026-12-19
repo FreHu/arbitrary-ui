@@ -4,6 +4,7 @@
 import { isPlainObject } from './guards';
 import type { AuiOptions, Path } from './aui';
 import { setOwn } from './record';
+import { keepWritten } from './values/written-digits';
 import type { ColumnKey, RowKey } from './shape';
 import {
 	innerPlaces,
@@ -63,6 +64,7 @@ export function withAddedFields(
 			for (const [k, y] of inner) setOwn(o, String(k), y);
 			out = o;
 		}
+		keepWritten(v as object, out);
 		if (table) {
 			added.push(table.fields);
 			const rows = out as Record<RowKey, unknown>;
@@ -135,5 +137,6 @@ export function withFields(
 	}
 	for (const [f, v] of Object.entries(values))
 		if (!Object.hasOwn(out, f)) setOwn(out, f, v);
+	keepWritten(item, out);
 	return out;
 }

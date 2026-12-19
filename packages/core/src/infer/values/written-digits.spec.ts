@@ -9,7 +9,15 @@ import type { Row } from '../shape';
 import { aggregate } from '../table';
 import { formatValue } from '../values';
 import { parseResponse } from '../wire';
-import { losesDigits, writtenAt } from './written-digits';
+import type { AuiOptions } from '../aui';
+import { cols } from '../infer-testing';
+import { readAsShown, shownTable } from '../shown-table';
+import {
+	copyKeepingWritten,
+	keepWritten,
+	losesDigits,
+	writtenAt
+} from './written-digits';
 
 const LONG = '0.123456789012345678';
 
@@ -81,5 +89,68 @@ describe('what shows, totals and writes them uses the digits written', () => {
 		expect(stringify(doc)).toBe(
 			`[{"amount":${LONG}},{"amount":2e-18},{"amount":1}]`
 		);
+	});
+});
+
+describe('a table whose rows are copied keeps the digits', () => {
+	/** Lists the written digits of `column` in each row of the table `text` shows under `options`. */
+	const shownDigits = (
+		text: string,
+		column: string,
+		options: AuiOptions = {}
+	) => {
+		const { doc, optionsAt } = readAsShown(
+			parseResponse(text, 'x.json').value,
+			options
+		);
+		const table = shownTable(doc, undefined, undefined, [], optionsAt);
+		return table?.rows.map((r) => writtenAt(r.cells, column));
+	};
+	const rows = `[{"amount":${LONG},"customer":{"debt":${LONG}},"lines":[{"q":${LONG}},{"q":2}]},{"amount":1,"customer":{"debt":2},"lines":[]}]`;
+
+	it('with an added column, a formula, a field pulled up from nesting', () => {
+		const columns = cols('...', 'customer.debt');
+		expect(shownDigits(rows, 'amount', { $: { columns } })).toEqual([
+			LONG,
+			undefined
+		]);
+		expect(shownDigits(rows, 'customer.debt', { $: { columns } })).toEqual([
+			LONG,
+			undefined
+		]);
+		expect(
+			shownDigits(rows, 'amount', { $: { compute: { two: 'amount * 2' } } })
+		).toEqual([LONG, undefined]);
+	});
+
+	it("a list's field pulled up joins its items as written", () => {
+		const { doc, optionsAt } = readAsShown(
+			parseResponse(rows, 'x.json').value,
+			{
+				$: { columns: cols('...', 'lines[].q') }
+			}
+		);
+		const table = shownTable(doc, undefined, undefined, [], optionsAt)!;
+		expect(table.rows[0].cells['lines[].q']).toBe(`${LONG}, 2`);
+	});
+
+	it("objects keyed by name, and .NET's $id and $ref", () => {
+		const keyed = `{"a":{"amount":${LONG}},"b":{"amount":1},"c":{"amount":2}}`;
+		expect(shownDigits(keyed, 'amount')).toEqual([LONG, undefined, undefined]);
+		const refs = `[{"$id":"1","amount":${LONG}},{"$id":"2","amount":3}]`;
+		expect(shownDigits(refs, 'amount')).toEqual([LONG, undefined]);
+	});
+});
+
+describe('a copy of an object', () => {
+	it('keeps the digits of the numbers it keeps, not of those it changes', () => {
+		const doc = parseJson(`{"a":${LONG},"b":${LONG},"list":[${LONG}]}`) as {
+			list: number[];
+		};
+		const copy = { ...doc, b: 2 };
+		keepWritten(doc, copy);
+		expect(writtenAt(copy, 'a')).toBe(LONG);
+		expect(writtenAt(copy, 'b')).toBeUndefined();
+		expect(writtenAt(copyKeepingWritten(doc.list), 0)).toBe(LONG);
 	});
 });

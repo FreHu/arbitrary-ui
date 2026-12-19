@@ -20,6 +20,23 @@ describe('a copy of a data file with the added fields', () => {
 		});
 	});
 
+	it('JSON keeps a long decimal as written, in a row that gains a field and beside the table', () => {
+		const text =
+			'{"rate":0.1234567890123456789012,"rows":[{"amount":0.1234567890123456789012,"customer":{"name":"Ann"}},{"amount":1,"customer":{}}]}';
+		const copy = copyWithAddedFields(text, 'o.json', {
+			'$.rows': { columns: cols('...', 'customer.name') }
+		})!;
+		expect(copy.added).toHaveLength(1);
+		expect(copy.text.match(/0\.1234567890123456789012/g)).toHaveLength(2);
+	});
+
+	it('YAML keeps a long decimal as written in a row that gains a field', () => {
+		const text =
+			'- amount: 0.1234567890123456789012\n  customer: { name: Ann }\n';
+		const copy = copyWithAddedFields(text, 'o.yaml', add)!;
+		expect(copy.text).toContain('amount: 0.1234567890123456789012');
+	});
+
 	it('JSON on one line stays on one line', () => {
 		const copy = copyWithAddedFields(
 			'[{"id":1,"customer":{"name":"Ann"}},{"id":2,"customer":{"name":"Ben"}}]',

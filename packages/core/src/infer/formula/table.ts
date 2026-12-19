@@ -3,6 +3,7 @@
 // can't run adds no column; an item it fails for gets an empty cell; a field it reads that no column
 // has gives nothing. Each is a problem to report, never a table that breaks. Its `check` option
 // holds a formula per column the table has: what that column should hold (checkColumns).
+import { copyKeepingWritten } from '../values/written-digits';
 import type { FieldOptions } from '../aui';
 import { isFiniteNumber, NUMBER } from '../guards';
 import { stringify } from '../json';
@@ -274,7 +275,10 @@ export function computeColumns(
 		);
 		return { rows, columns: added, kinds, reads, problems };
 	}
-	const out = rows.map((r) => ({ key: r.key, cells: { ...r.cells } }));
+	const out = rows.map((r) => ({
+		key: r.key,
+		cells: copyKeepingWritten(r.cells)
+	}));
 	const money = moneyColumns(rows, columns, optionsFor);
 	const moments = momentColumns(rows, columns);
 	// What the formulas read: the money columns as money, moments as moments, the computed columns as
@@ -541,7 +545,10 @@ export function checkColumns(
 			}
 			const written = rows[i].cells[name];
 			if (written === undefined || written === null || written === '') {
-				out ??= rows.map((r) => ({ key: r.key, cells: { ...r.cells } }));
+				out ??= rows.map((r) => ({
+					key: r.key,
+					cells: copyKeepingWritten(r.cells)
+				}));
 				out[i].cells[name] = given;
 				filled.add(rows[i].key);
 			} else if (!holds(written, given)) differ.set(rows[i].key, given);

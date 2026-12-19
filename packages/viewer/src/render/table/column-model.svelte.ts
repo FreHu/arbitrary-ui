@@ -1,4 +1,5 @@
 /* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Sets here are derived values, built whole and never changed in place */
+import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { untrack } from 'svelte';
 import {
 	optionsBefore,
@@ -452,6 +453,8 @@ export class ColumnModel {
 				for (const c of own)
 					if (c in was) cells[c] = was[c];
 					else delete cells[c];
+				keepWritten(r.cells, cells);
+				keepWritten(was, cells);
 				return { key: r.key, cells };
 			});
 		const run = computeColumns(
