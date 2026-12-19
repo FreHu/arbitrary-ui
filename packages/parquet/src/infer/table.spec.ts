@@ -90,6 +90,78 @@ describe('a column the reader can’t decode', () => {
 	});
 });
 
+/**
+ * Writes a file with a VARIANT whose values are shredded into a `typed_value` of `typed`, as Spark
+ * and Iceberg write them: the value sits in `typed_value`, `value` is null. The VARIANT sits in a
+ * struct `row`: hyparquet-writer encodes a top-level VARIANT column's values itself, and would write
+ * these three fields as one encoded object.
+ */
+function shreddedVariant(typed: object, values: (Uint8Array | bigint)[]) {
+	// A variant metadata with an empty dictionary: version 1, no field names.
+	const metadata = new Uint8Array([1, 0, 0]);
+	return new Uint8Array(
+		parquetWriteBuffer({
+			columnData: [
+				{
+					name: 'row',
+					data: values.map((typed_value) => ({
+						var: { metadata, value: null, typed_value }
+					}))
+				}
+			],
+			schema: [
+				{ name: 'root', num_children: 1 },
+				{ name: 'row', repetition_type: 'REQUIRED', num_children: 1 },
+				{
+					name: 'var',
+					repetition_type: 'OPTIONAL',
+					num_children: 3,
+					logical_type: { type: 'VARIANT', specification_version: 1 }
+				},
+				{ name: 'metadata', type: 'BYTE_ARRAY', repetition_type: 'REQUIRED' },
+				{ name: 'value', type: 'BYTE_ARRAY', repetition_type: 'OPTIONAL' },
+				{
+					name: 'typed_value',
+					type: 'BYTE_ARRAY',
+					repetition_type: 'OPTIONAL',
+					...typed
+				}
+			]
+		})
+	);
+}
+
+// hyparquet read these as variant-encoded bytes: a positive one as null, the rest threw
+// (`patches/hyparquet+*.patch`, upstream hyparam/hyparquet#231).
+describe('a shredded VARIANT', () => {
+	it('reads a 16-byte decimal, positive or negative, as its number', async () => {
+		const file = shreddedVariant(
+			{
+				converted_type: 'DECIMAL',
+				scale: 9,
+				precision: 38,
+				logical_type: { type: 'DECIMAL', scale: 9, precision: 38 }
+			},
+			// Unscaled: hyparquet-writer writes a bigint as it is.
+			[9876543210123456789n, -9876543210123456789n]
+		);
+		const { records } = await readParquet(file);
+		expect(records).toEqual([
+			{ row: { var: 9876543210.123457 } },
+			{ row: { var: -9876543210.123457 } }
+		]);
+	});
+
+	it('reads binary as its bytes', async () => {
+		// Not UTF-8, so shown as hex rather than read as text.
+		const file = shreddedVariant({}, [
+			new Uint8Array([0xff, 0x00, 0x01, 0x02])
+		]);
+		const { records } = await readParquet(file);
+		expect(records).toEqual([{ row: { var: 'ff000102' } }]);
+	});
+});
+
 describe('plain', () => {
 	it('turns bytes into hex, typed arrays into lists, infinities into text', () => {
 		expect(plain(new Uint8Array([0, 255]))).toBe('00ff');

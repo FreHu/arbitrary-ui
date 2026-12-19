@@ -1,6 +1,10 @@
 # Parquet plugin
 
 - **Reader is `hyparquet`**, loaded with `import()` when a Parquet file is read (`src/infer/table.ts`).
+- **`hyparquet` is patched** (`patches/hyparquet+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)) for a shredded VARIANT whose `typed_value` is bytes, as Spark and Iceberg write a 16-byte decimal or a binary value. Unpatched, a positive decimal read as `null`, and a negative one or a binary value threw on the whole file.
+  - Its `convert` kept every non-string `BYTE_ARRAY` under a VARIANT raw, a DECIMAL too: the patch lets DECIMAL through to its conversion.
+  - Its `decodeTypedValue` read a `typed_value` that is bytes as variant-encoded bytes: the patch returns the bytes as the value.
+  - Proposed upstream in [hyparam/hyparquet#231](https://github.com/hyparam/hyparquet/issues/231). `table.spec.ts` checks both, on a VARIANT nested in a struct: hyparquet-writer encodes a top-level VARIANT column's values itself.
 - **No WebAssembly.** Every host's security policy refuses to compile it.
   - Snappy is hyparquet's own JavaScript.
   - The other codecs are imported file by file from `hyparquet-compressors/src/` (`src/infer/codecs.ts`), plus `fzstd`. Never import the package's index: it loads the package's list of compressors, which compiles a WebAssembly Snappy when imported.
