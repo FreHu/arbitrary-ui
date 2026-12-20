@@ -46,16 +46,16 @@
 		captures,
 		page,
 		settings,
-		hostSettings,
+		settingsMenu = true,
 		empty
 	}: {
 		captures: Capture[];
 		/** Holds the inspected page's URL: requests to its own origin are listed without the host. */
 		page?: string;
-		/** Takes the reader's display settings, which the panel holds: their menu is among the buttons here. */
+		/** Takes the reader's display settings, which the panel holds. */
 		settings: DisplaySettings;
-		/** Adds the panel's own sections to the display settings' menu (the side panel's What's new). */
-		hostSettings?: Snippet;
+		/** Offers their menu among the buttons here; off where the panel offers it elsewhere (the side panel). */
+		settingsMenu?: boolean;
 		/** Renders while nothing is captured. */
 		empty: Snippet;
 	} = $props();
@@ -242,11 +242,12 @@
 				bind:view
 				class={btn}
 			/>
-			<DisplaySettingsMenu
-				{settings}
-				{hostSettings}
-				class={btn}
-			/>
+			{#if settingsMenu}
+				<DisplaySettingsMenu
+					{settings}
+					class={btn}
+				/>
+			{/if}
 			<button
 				class="{btn} opener"
 				onclick={() => sendToApp(appTarget, current.text, current.url)}

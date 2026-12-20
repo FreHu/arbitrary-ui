@@ -203,6 +203,15 @@ console.log(
 	"fresh install, What's new shown:",
 	await whatsNew(otherPanel).count()
 );
+// Its setting is reachable with nothing captured: the display settings sit in the top box.
+await otherPanel.getByRole('button', { name: 'Display settings' }).click();
+console.log(
+	"no access, What's new setting:",
+	await otherPanel.getByRole('combobox', { name: "What's new" }).inputValue()
+);
+await otherPanel.screenshot({
+	path: join(panelShots, 'whats-new-setting.png')
+});
 await otherPanel.close();
 await worker.evaluate(() =>
 	chrome.storage.local.set({ seenVersion: '0.11.0' })
@@ -324,16 +333,21 @@ await headings.selectOption('labels');
 const shots = screenshotDir('chrome-settings');
 mkdirSync(shots, { recursive: true });
 await panel.screenshot({ path: join(shots, '1-menu-default-look.png') });
-await settingsMenu
-	.getByRole('combobox', { name: 'Themes' })
-	.selectOption({ label: 'Color-blind safe' });
-const themed = (p: Page) =>
+/** Reads the theme's colors as the panel puts them on its page (DisplaySettings' `page-theme`). */
+const pageTheme = (p: Page) =>
 	p.evaluate(
 		() =>
-			document
-				.querySelector('style[data-arbitrary-ui="theme"]')
-				?.textContent?.includes('Color-blind safe') ?? false
+			document.querySelector('style[data-arbitrary-ui="page-theme"]')
+				?.textContent ?? ''
 	);
+const defaultLook = await pageTheme(panel);
+await settingsMenu
+	.getByRole('combobox', { name: 'Theme' })
+	.selectOption('builtin:color-blind-safe');
+const themed = async (p: Page) => {
+	const css = await pageTheme(p);
+	return css !== '' && css !== defaultLook;
+};
 console.log('theme picked, preview in it:', await themed(panel));
 await panel.screenshot({ path: join(shots, '2-color-blind-safe-picked.png') });
 await panel.keyboard.press('Escape');
@@ -346,7 +360,7 @@ console.log(
 	'| picker shows:',
 	await panel
 		.getByRole('dialog')
-		.getByRole('combobox', { name: 'Themes' })
+		.getByRole('combobox', { name: 'Theme' })
 		.evaluate((s: HTMLSelectElement) => s.selectedOptions[0]?.text.trim())
 );
 await panel.screenshot({ path: join(shots, '3-after-reload.png') });
@@ -357,8 +371,8 @@ await panel.emulateMedia({ colorScheme: 'light' });
 await panel.getByRole('button', { name: 'Display settings' }).click();
 await panel
 	.getByRole('dialog')
-	.getByRole('combobox', { name: 'Themes' })
-	.selectOption('');
+	.getByRole('combobox', { name: 'Theme' })
+	.selectOption('builtin:slate');
 await panel.keyboard.press('Escape');
 
 // "Open as text" puts the captured text in a tab of its own.
