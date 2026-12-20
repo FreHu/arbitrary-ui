@@ -406,6 +406,23 @@ describe('exportFile', () => {
 		]);
 	});
 
+	it('warns of a scatter or weekday × hour heatmap on a path that isn’t a table', async () => {
+		const path = write({
+			'flats.json':
+				'{ "city": "Brno", "flats": [{ "area": 40, "price": 100, "at": "2026-01-05T09:00" }, { "area": 60, "price": 180, "at": "2026-01-06T10:00" }, { "area": 80, "price": 230, "at": "2026-01-07T11:00" }] }'
+		});
+		const { warnings } = await exportFile(
+			path,
+			o({
+				auiText:
+					'{ "$": { "scatter": { "x": "area", "y": "price" }, "weekHours": "at" } }'
+			})
+		);
+		expect(warnings).toEqual([
+			'--options: "$" isn\'t a table, so scatter, weekHours there do nothing. Put them under "$.flats", the table whose columns they name.'
+		]);
+	});
+
 	it('picks the table a --compute formula reads, among several', async () => {
 		const path = write({
 			'shop.json':

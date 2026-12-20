@@ -191,7 +191,9 @@ const TABLE_OPTIONS = [
 	'chart',
 	'measure',
 	'split',
-	'compute'
+	'compute',
+	'scatter',
+	'weekHours'
 ] as const;
 
 /**
