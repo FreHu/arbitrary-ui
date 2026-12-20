@@ -275,6 +275,8 @@ export interface MessageArgs {
 	'chart.pieTooManyGroups': { share: string | number };
 	'chart.pieValue': never;
 	'chart.pieWritten': never;
+	'chart.sampled': { count: number; n: string | number };
+	'chart.sampledTitle': never;
 	'chart.scatterAgainst': never;
 	'chart.scatterLabel': { count: number; title: string | number; x: string | number; y: string | number };
 	'chart.scatterTitle': { x: string | number; y: string | number };

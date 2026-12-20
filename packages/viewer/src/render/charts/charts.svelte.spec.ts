@@ -280,10 +280,12 @@ describe('scatter plot', () => {
 			y: i % 1000
 		}));
 		await show(rows, auiOf('{"$": {"scatter": {"x": "x", "y": "y"}}}'));
-		await expect.poll(caption).toMatch(/^X against Y · 300,000 items/);
-		expect(
-			document.querySelectorAll('figure.au-scatter circle').length
-		).toBeGreaterThan(0);
+		await expect
+			.poll(caption)
+			.toMatch(/^X against Y · 300,000 items · sample of 3,000/);
+		expect(document.querySelectorAll('figure.au-scatter circle').length).toBe(
+			3000
+		);
 	});
 
 	it('follows an option that arrives after the table, as an example’s options do', async () => {

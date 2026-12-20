@@ -635,6 +635,11 @@ chart:
       layered {Кожен зв’язок веде вниз, від того, що першим, до того, що далі}
       force {Пов’язані точки притягуються, усі відштовхуються}
       other {Пов’язані точки притягуються, усі відштовхуються}}
+  # Caption facet on a scatter chart with too many dots to draw them all: how many it draws. {count}
+  # is the raw number for the plural, {n} the same formatted, e.g. sample of 3,000.
+  sampled: '{count, plural, other {у вибірці {n}}}'
+  # Tooltip of that facet.
+  sampledTitle: 'Елементів забагато, щоб показати кожен: графік показує рівномірну вибірку, а також найменші, найбільші та викидні значення. Кореляція враховує всі елементи.'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Вертикальна вісь'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

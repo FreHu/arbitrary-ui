@@ -1,6 +1,6 @@
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { describe, expect, it } from 'vitest';
-import { SCATTER_SERIES, scatterPoints } from './scatter-points';
+import { SCATTER_SERIES, samplePoints, scatterPoints } from './scatter-points';
 
 const [X, Y, C] = ['x', 'y', 'c'].map(columnKey);
 const row = (i: number, cells: Record<string, unknown>): Row => ({
@@ -48,5 +48,32 @@ describe('scatterPoints', () => {
 		expect(slotOf('a')).toBe(0);
 		expect(slotOf('g')).toBe(SCATTER_SERIES - 1);
 		expect(slotOf('h')).toBe(SCATTER_SERIES - 1);
+	});
+});
+
+describe('samplePoints', () => {
+	const dots = (n: number) =>
+		Array.from({ length: n }, (_, i) => ({ x: i % 100, y: (i * 7) % 100 }));
+
+	it('keeps every dot up to the limit', () => {
+		const points = dots(50);
+		expect(samplePoints(points, 50)).toBe(points);
+	});
+
+	it('draws at most the limit, spread over the whole table', () => {
+		const shown = samplePoints(dots(10_000), 1000);
+		expect(shown.length).toBeLessThanOrEqual(1000);
+		expect(shown.length).toBeGreaterThan(990);
+	});
+
+	it('keeps the extremes and an outlier a stride would skip', () => {
+		const points = dots(10_000);
+		points[4321] = { x: 50, y: 10_000 };
+		points[4322] = { x: -500, y: 50 };
+		const shown = samplePoints(points, 1000);
+		expect(shown).toContain(points[4321]);
+		expect(shown).toContain(points[4322]);
+		// In the table's order, so a dot keeps its place among the others.
+		expect(shown.indexOf(points[4322])).toBe(shown.indexOf(points[4321]) + 1);
 	});
 });

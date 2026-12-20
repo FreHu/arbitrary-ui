@@ -3,7 +3,7 @@
 	module
 >
 	import { tooltip } from '../tooltip';
-	import type { ScatterPoint } from './scatter-points';
+	import { samplePoints, type ScatterPoint } from './scatter-points';
 </script>
 
 <script lang="ts">
@@ -85,13 +85,9 @@
 
 	const count = countFormatter();
 
-	/** Past this many, dots pile into a blot and the page slows; an even sample still shows the shape. */
+	/** Past this many, dots pile into a blot and the page slows; a sample still shows the shape. */
 	const LIMIT = 3000;
-	const shown = $derived(
-		points.length <= LIMIT
-			? points
-			: points.filter((_, i) => i % Math.ceil(points.length / LIMIT) === 0)
-	);
+	const shown = $derived(samplePoints(points, LIMIT));
 
 	const PAD = {
 		top: 8,
@@ -269,6 +265,14 @@
 		<span class="chart-title">{title}</span>
 		<span>
 			· {t('count.items', { count: points.length, n: count(points.length) })}
+			{#if shown.length < points.length}
+				· <span
+					class="sampled"
+					use:tooltip={t('chart.sampledTitle')}
+				>
+					{t('chart.sampled', { count: shown.length, n: count(shown.length) })}
+				</span>
+			{/if}
 			<!-- A quadrant chart asks which quarter, not how the two go together. -->
 			{#if r !== undefined && !quadrants}
 				· {t('chart.correlation', { r: r.toFixed(2) })}

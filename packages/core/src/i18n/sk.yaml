@@ -637,6 +637,11 @@ chart:
       layered {Každé spojenie mieri nadol, od toho, čo je prvé, k tomu, čo nasleduje}
       force {Spojené uzly sa priťahujú, všetky sa navzájom odpudzujú}
       other {Spojené uzly sa priťahujú, všetky sa navzájom odpudzujú}}
+  # Caption facet on a scatter chart with too many dots to draw them all: how many it draws. {count}
+  # is the raw number for the plural, {n} the same formatted, e.g. sample of 3,000.
+  sampled: '{count, plural, other {vzorka {n}}}'
+  # Tooltip of that facet.
+  sampledTitle: 'Položiek je priveľa na to, aby sa vykreslila každá: graf ukazuje rovnomerný výber z nich a k tomu najnižšie, najvyššie a odľahlé hodnoty. Korelácia počíta so všetkými položkami.'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Zvislá os'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

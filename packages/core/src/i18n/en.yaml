@@ -638,6 +638,11 @@ chart:
       layered {Each link pointing down, from what comes first to what follows}
       force {Linked nodes pulled together, all pushed apart}
       other {Linked nodes pulled together, all pushed apart}}
+  # Caption facet on a scatter chart with too many dots to draw them all: how many it draws. {count}
+  # is the raw number for the plural, {n} the same formatted, e.g. sample of 3,000.
+  sampled: '{count, plural, other {sample of {n}}}'
+  # Tooltip of that facet.
+  sampledTitle: 'Too many items to draw each one: an even spread of them, plus the lowest, the highest and the outliers. The correlation counts every item.'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Vertical axis'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

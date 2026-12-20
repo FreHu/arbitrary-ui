@@ -2,6 +2,7 @@
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+import { quantileOf } from '@arbitrary-ui/core/infer/summary';
 
 /** Counts the palette slots before they run out: past them, the rarer values share the neutral "Other". */
 export const SCATTER_SERIES = MAX_SERIES - 1;
@@ -58,4 +59,63 @@ export function scatterPoints(
 		];
 	});
 	return { points, series: colorOf ? series : [] };
+}
+
+/**
+ * Tells how far past the fences a value lies, in spreads of its middle half (Tukey's 1.5 × IQR);
+ * 0 inside them.
+ */
+function outlyingness(values: number[]): (v: number) => number {
+	const sorted = values.toSorted((a, b) => a - b);
+	const q1 = quantileOf(sorted, 0.25);
+	const q3 = quantileOf(sorted, 0.75);
+	const iqr = q3 - q1;
+	// Most values alike leave no spread: anything else is past the fence by its own distance.
+	const unit = iqr || 1;
+	const low = q1 - 1.5 * iqr;
+	const high = q3 + 1.5 * iqr;
+	return (v) => (v < low ? (low - v) / unit : v > high ? (v - high) / unit : 0);
+}
+
+/**
+ * Picks at most `limit` of `points`, in their order: the lowest and highest on each axis, then the
+ * outliers furthest out (up to a quarter of `limit`), then an even spread of the rest. A sample by
+ * stride alone would drop the few dots a reader looks for first.
+ */
+export function samplePoints<P extends { x: number; y: number }>(
+	points: P[],
+	limit: number
+): P[] {
+	if (points.length <= limit) return points;
+	const kept = new Set<number>();
+	const ends = (axis: 'x' | 'y') => {
+		let lo = 0;
+		let hi = 0;
+		points.forEach((p, i) => {
+			if (p[axis] < points[lo][axis]) lo = i;
+			if (p[axis] > points[hi][axis]) hi = i;
+		});
+		kept.add(lo).add(hi);
+	};
+	ends('x');
+	ends('y');
+	const outX = outlyingness(points.map((p) => p.x));
+	const outY = outlyingness(points.map((p) => p.y));
+	const outliers = points
+		.map((p, i) => ({ i, far: Math.max(outX(p.x), outY(p.y)) }))
+		.filter((o) => o.far > 0)
+		.sort((a, b) => b.far - a.far)
+		.slice(0, Math.floor(limit / 4));
+	for (const o of outliers) kept.add(o.i);
+	const room = limit - kept.size;
+	const rest = points.length - kept.size;
+	const step = rest / room;
+	let next = 0;
+	let seen = 0;
+	return points.filter((_, i) => {
+		if (kept.has(i)) return true;
+		const take = seen++ >= next && room > 0;
+		if (take) next += step;
+		return take;
+	});
 }
