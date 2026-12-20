@@ -16,6 +16,13 @@ import {
 	type Path
 } from './aui';
 import { stringify } from './json';
+import { sumOfDecimalTexts } from './exact-sum';
+import {
+	writtenPair,
+	canonical,
+	type WrittenPair,
+	type DecimalText
+} from './values/written-digits';
 
 /** Holds the rules at one place in a compared value, the options above it laid together. */
 export interface CompareRule extends CompareOption {
@@ -140,10 +147,19 @@ function layer(
 	return { ...under, ...over };
 }
 
+/** Writes a number in one form whatever its spelling, its written digits where it has them. */
+const exactText = (n: number | bigint, text: DecimalText | undefined) =>
+	canonical(text ?? String(n));
+
 /** Compares values for a comparison without rules: by their JSON, so `{a, b}` and `{b, a}` differ. */
-const plainSame = (a: unknown, b: unknown) =>
-	a === b
-	|| (a !== undefined && b !== undefined && stringify(a) === stringify(b));
+function plainSame(a: unknown, b: unknown, written?: WrittenPair): boolean {
+	if (written && isNumeric(a) && isNumeric(b))
+		return exactText(a, written[0]) === exactText(b, written[1]);
+	return (
+		a === b
+		|| (a !== undefined && b !== undefined && stringify(a) === stringify(b))
+	);
+}
 
 /** Returns text ready for the rule to compare: trimmed, its case folded (ß and SS alike). */
 function textOf(s: string, r: CompareOption): string {
@@ -152,13 +168,23 @@ function textOf(s: string, r: CompareOption): string {
 }
 
 /**
- * Returns how far apart two numbers are, and whether exactly: an integer past 2^53 beside another
- * integer by their exact difference, anything else as doubles subtract.
+ * Returns how far apart two numbers are, and whether exactly: two with their written digits by the
+ * difference of those, an integer past 2^53 beside another integer by their exact difference,
+ * anything else as doubles subtract.
  */
 function distance(
 	a: number | bigint,
-	b: number | bigint
+	b: number | bigint,
+	written?: WrittenPair
 ): { d: number; exact: boolean } {
+	if (written) {
+		const y = written[1] ?? String(b);
+		const d = sumOfDecimalTexts([
+			written[0] ?? String(a),
+			y.startsWith('-') ? y.slice(1) : `-${y}`
+		]);
+		return { d: Math.abs(Number(d)), exact: true };
+	}
 	const whole = (n: number | bigint) =>
 		typeof n === 'bigint' || Number.isInteger(n);
 	if (
@@ -175,10 +201,13 @@ function distance(
 function closeEnough(
 	x: number | bigint,
 	y: number | bigint,
-	r: CompareOption
+	r: CompareOption,
+	written?: WrittenPair
 ): boolean {
-	const { d, exact } = distance(x, y);
-	if (d === 0) return true;
+	if (written && exactText(x, written[0]) === exactText(y, written[1]))
+		return true;
+	const { d, exact } = distance(x, y, written);
+	if (d === 0 && !written) return true;
 	const a = Number(x);
 	const b = Number(y);
 	// A hair over the tolerance, as 10.001 − 10 is in binary, still passes. An exact difference needs none.
@@ -192,18 +221,22 @@ function closeEnough(
 /**
  * Decides whether two values are the same under the rules, at `path` inside a side. `loose`: a simple
  * value compares as its text, as a pivot always has (`1` and `"1"` agree, `null` and `""` too).
- * Without rules, as a comparison always has: by their JSON.
+ * Without rules, as a comparison always has: by their JSON. `written`: the digits two numbers were
+ * written with (writtenPair), which their doubles may lack.
  */
 export function sameUnder(
 	a: unknown,
 	b: unknown,
 	rules: CompareRules | undefined,
 	path: Path = [],
-	loose = false
+	loose = false,
+	written?: WrittenPair
 ): boolean {
-	if (!rules) return plainSame(a, b);
+	if (!rules) return plainSame(a, b, written);
 	const r = rules(path);
 	if (!r.compared) return true;
+	if (written && isNumeric(a) && isNumeric(b))
+		return closeEnough(a, b, r, written);
 	if (a === b) return true;
 	if (a === undefined || b === undefined) return false;
 	if (isNumeric(a) && isNumeric(b)) return closeEnough(a, b, r);
@@ -212,12 +245,14 @@ export function sameUnder(
 	if (Array.isArray(a) && Array.isArray(b)) {
 		if (a.length !== b.length) return false;
 		if (r.unordered || r.by) return sameItems(a, b, r, rules, path, loose);
-		return a.every((x, i) => sameUnder(x, b[i], rules, [...path, i], loose));
+		return a.every((x, i) =>
+			sameUnder(x, b[i], rules, [...path, i], loose, writtenPair(a, i, b))
+		);
 	}
 	if (isPlainObject(a) && isPlainObject(b)) {
 		const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
 		return [...keys].every((k) =>
-			sameUnder(a[k], b[k], rules, [...path, k], loose)
+			sameUnder(a[k], b[k], rules, [...path, k], loose, writtenPair(a, k, b))
 		);
 	}
 	if (loose && isSimple(a) && isSimple(b))
@@ -251,10 +286,10 @@ function sameItems(
 			return y !== undefined && sameUnder(x, y, rules, [...path, i], loose);
 		});
 	}
-	const left = [...b];
+	const left = b.map((_, j) => j);
 	return a.every((x, i) => {
-		const j = left.findIndex((y) =>
-			sameUnder(x, y, rules, [...path, i], loose)
+		const j = left.findIndex((k) =>
+			sameUnder(x, b[k], rules, [...path, i], loose, writtenPair(a, i, b, k))
 		);
 		if (j < 0) return false;
 		left.splice(j, 1);

@@ -4,6 +4,7 @@
 // and an index would do nothing for a regular expression. Collecting and scanning run a slice at
 // a time, so the first hits show while the rest of a large document is still being read.
 import { isBranch, leafText } from './find';
+import { losesDigits, writtenIn } from './values/written-digits';
 import { fold, hasEveryWord, queryWords } from './fold';
 import type { Path } from './aui';
 
@@ -103,11 +104,13 @@ export class ValueList {
 	 * matter, to tell the two apart; only collected for a markdown file.
 	 */
 	readonly #markdown: boolean;
+	readonly #root: unknown;
 	readonly #depth: number[] = [];
 	readonly #inFront: boolean[] = [];
 
 	constructor(root: unknown, keys = false) {
 		this.#todo = [root];
+		this.#root = root;
 		this.keys = keys;
 		this.#markdown = isMarkdownShaped(root);
 	}
@@ -163,10 +166,12 @@ export class ValueList {
 				}
 				continue;
 			}
+			// A number whose digits a double doesn't hold is searched as written: its digits go on as text.
+			const written = writtenIn(value);
 			// Pushed last first, so they come off the stack in the document's order.
 			if (Array.isArray(value))
 				for (let i = value.length - 1; i >= 0; i--) {
-					todo.push(value[i]);
+					todo.push(written?.get(String(i)) ?? value[i]);
 					todoParent.push(at);
 					todoKey.push(i);
 				}
@@ -175,7 +180,9 @@ export class ValueList {
 					? [MARKDOWN_BLOCK_VALUE[(value as { kind: string }).kind] ?? 'text']
 					: Object.keys(value);
 				for (let i = keys.length - 1; i >= 0; i--) {
-					todo.push((value as Record<string, unknown>)[keys[i]]);
+					todo.push(
+						written?.get(keys[i]) ?? (value as Record<string, unknown>)[keys[i]]
+					);
 					todoParent.push(at);
 					todoKey.push(keys[i]);
 				}
@@ -235,6 +242,16 @@ export class ValueList {
 
 	path(i: number): Path {
 		return this.pathOf(this.#entry[i]);
+	}
+
+	/** Tells whether the value at `i` is a number: found from the root by its path, as only a few are asked. */
+	isNumber(i: number): boolean {
+		let at = this.#root;
+		for (const k of this.path(i))
+			at = isBranch(at)
+				? (at as Record<string | number, unknown>)[k]
+				: undefined;
+		return typeof at === 'number' || typeof at === 'bigint';
 	}
 
 	/** Returns the value's place in the document's shape; collected only with `keys`. */
@@ -303,16 +320,49 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 		: [fold(q.text.trim())].filter(Boolean);
 	if (!words.length) return undefined;
 	const [first] = words;
+	// A number typed as written (`1.50`, `1e3`, `0x1F`) finds the numbers of that value, whose text is the double's.
+	const same = words.length === 1 ? numberQueryText(q.text) : undefined;
+	let test: ValueMatcher['test'] = (list, i) =>
+		hasEveryWord(list.folded(i), words);
+	if (same !== undefined)
+		test = (list, i) =>
+			list.folded(i).includes(first)
+			|| (list.texts[i] === same && list.isNumber(i));
+	else if (words.length === 1)
+		test = (list, i) => list.folded(i).includes(first);
 	return {
-		test:
-			words.length === 1
-				? (list, i) => list.folded(i).includes(first)
-				: (list, i) => hasEveryWord(list.folded(i), words),
+		test,
 		name: (text) => hasEveryWord(fold(text), words),
 		keys: !!q.keys,
 		oneStep: words.length > 1,
-		ranges: (text, max) => foldedRanges(text, words, max)
+		ranges(text, max) {
+			const found = foldedRanges(text, words, max);
+			return !found.length && same !== undefined && text.trim() === same
+				? [[text.indexOf(same), text.indexOf(same) + same.length]]
+				: found;
+		}
 	};
+}
+
+const RADIX = /^([+-]?)(0[xX][\da-fA-F]+|0[oO][0-7]+|0[bB][01]+)$/;
+const DECIMAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/**
+ * Reads a query that is one number as it may be written in a file (`1.50`, `1e3`, YAML's `0x1F`) as
+ * the text a number of that value is searched by (`1.5`, `1000`, `31`). Undefined for any other
+ * query, for one that is that text already, and for one with more digits than a double holds, which
+ * is found by its digits as written.
+ */
+export function numberQueryText(query: string): string | undefined {
+	const s = query.trim();
+	const radix = RADIX.exec(s);
+	let n: number;
+	if (radix) n = (radix[1] === '-' ? -1 : 1) * Number(radix[2]);
+	else if (DECIMAL.test(s)) n = Number(s);
+	else return undefined;
+	if (!Number.isFinite(n) || (!radix && losesDigits(s, n))) return undefined;
+	const text = leafText(n);
+	return text === s ? undefined : text;
 }
 
 const ASCII = /^[\0-\x7f]$/;

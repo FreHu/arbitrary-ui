@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { markdownSearchShape, parseMarkdown } from './markdown';
+import { parseJson } from './json';
+import { parseYaml } from './formats/yaml';
+import { rememberWrittenAt, writtenPlaces } from './values/written-digits';
 import {
 	searchValues,
 	ValueList,
@@ -146,6 +149,42 @@ describe('searchValues', () => {
 		expect(searchValues('just text', { text: 'text' }).hits[0].path).toEqual(
 			[]
 		);
+	});
+});
+
+describe('numbers as written', () => {
+	const found = (doc: unknown, text: string) =>
+		searchValues(doc, { text }).hits.map((h) => h.path);
+
+	it('finds 1.50 and 1e3 as typed, by the value they are', () => {
+		const doc = parseJson('{"price": 1.50, "count": 1e3, "note": "1000"}');
+		expect(found(doc, '1.50')).toEqual([['price']]);
+		expect(found(doc, '1e3')).toEqual([['count']]);
+		expect(searchValues(doc, { text: '1.50' }).hits[0].ranges).toEqual([
+			[0, 3]
+		]);
+	});
+
+	it("finds YAML's 0x1F as typed", () => {
+		expect(found(parseYaml('mask: 0x1F\nname: x31\n'), '0x1F')).toEqual([
+			['mask']
+		]);
+	});
+
+	it('finds a long decimal by its written digits, and not its double', () => {
+		const doc = parseJson(
+			'{"a": 0.1234567890123456789012, "b": 0.12345678901234568}'
+		);
+		expect(found(doc, '0.1234567890123456789012')).toEqual([['a']]);
+		const [hit] = searchValues(doc, { text: '6789012' }).hits;
+		expect(hit.text).toBe('0.1234567890123456789012');
+	});
+
+	it('finds a long decimal by its written digits in a copy sent to a worker', () => {
+		const doc = parseJson('[{"a": 0.1234567890123456789012}]');
+		const copy = structuredClone(doc);
+		rememberWrittenAt(copy, writtenPlaces(doc));
+		expect(found(copy, '0.1234567890123456789012')).toEqual([[0, 'a']]);
 	});
 });
 

@@ -72,6 +72,49 @@ describe('diffFiles', () => {
 		);
 	});
 
+	describe('two long decimals that differ past the 17th digit', () => {
+		const A = '0.12345678901234567890001';
+		const B = '0.12345678901234567890002';
+
+		it('differ, each written with its digits', async () => {
+			const paths = write({
+				'd1.json': `{"v": ${A}}`,
+				'd2.json': `{"v": ${B}}`
+			});
+			expect((await diffFiles(paths, { ...o, format: 'markdown' })).text).toBe(
+				changeText('d1', 'd2', 'v', A, B)
+			);
+			expect((await diffFiles(paths, { ...o, format: 'patch' })).text).toBe(
+				`[\n  {\n    "op": "replace",\n    "path": "/v",\n    "value": ${B}\n  }\n]\n`
+			);
+		});
+
+		it('differ as two lists of rows from CSV', async () => {
+			const paths = write({
+				'd1.csv': `id,v\n1,${A}\n`,
+				'd2.csv': `id,v\n1,${B}\n`
+			});
+			const { text } = await diffFiles(paths, { ...o, format: 'markdown' });
+			expect(text).toContain(A);
+			expect(text).toContain(B);
+		});
+
+		it('differ under a tolerance smaller than their difference, pass one larger', async () => {
+			const files = (tolerance: number) =>
+				write({
+					'd1.json': `{"v": ${A}}`,
+					'd2.json': `{"v": ${B}}`,
+					'diff.aui.json': JSON.stringify({ v: { compare: { tolerance } } })
+				});
+			const differs = async (tolerance: number) =>
+				(
+					await diffFiles(files(tolerance), { ...o, format: 'patch' })
+				).text.includes('replace');
+			expect(await differs(1e-24)).toBe(true);
+			expect(await differs(1e-22)).toBe(false);
+		});
+	});
+
 	it('writes a masked field masked, as the app shows the comparison', async () => {
 		const [a, b] = write({
 			'a.json': '{ "user": { "token": "sk_live_aaaaaaaaaaaaaaaaaaaaaaaa" } }',

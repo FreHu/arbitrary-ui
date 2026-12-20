@@ -15,6 +15,7 @@ import {
 import SearchWorker from './search.worker?worker&inline';
 import { WorkerChannel } from '../worker-channel';
 import type { DocSource } from '../doc-source';
+import { writtenPlaces } from '@arbitrary-ui/core/infer/values/written-digits';
 
 /** Sets how long a regular expression may keep the worker from replying: a slice takes a few ms. */
 export const STALL_MS = 1000;
@@ -149,7 +150,9 @@ export class ValueSearch {
 			const { value, source } = this.#doc;
 			try {
 				this.#channel.send(
-					source ? { type: 'doc', source } : { type: 'doc', value }
+					source
+						? { type: 'doc', source }
+						: { type: 'doc', value, written: writtenPlaces(value) }
 				);
 			} catch {
 				// A value a worker can't receive (a class instance): searched on the page instead.

@@ -2,6 +2,7 @@ import { isPlainObject } from './guards';
 import { pathPattern, type ExpectedChange, type ExpectedChanges } from './aui';
 import { stringify } from './json';
 import { sameUnder, type CompareRules } from './compare';
+import { writtenPair } from './values/written-digits';
 import { titleRank, uniqueIn } from './shape';
 
 /**
@@ -146,10 +147,21 @@ export function diffRows(
 				passed: [],
 				expected: []
 			};
-		const changed = shared.filter((c) => !sameUnder(b[c], r[c], rules, [c]));
+		const changed = shared.filter(
+			(c) => !sameUnder(b[c], r[c], rules, [c], false, writtenPair(b, c, r))
+		);
 		const passed = rules
 			? shared.filter(
-					(c) => !changed.includes(c) && !sameUnder(b[c], r[c], undefined)
+					(c) =>
+						!changed.includes(c)
+						&& !sameUnder(
+							b[c],
+							r[c],
+							undefined,
+							[],
+							false,
+							writtenPair(b, c, r)
+						)
 				)
 			: [];
 		const looked = expectedIn(expected?.[String(id)], b, r, shared);

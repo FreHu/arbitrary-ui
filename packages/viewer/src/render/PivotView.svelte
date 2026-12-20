@@ -32,6 +32,7 @@
 	import ComparisonNotes from './table/ComparisonNotes.svelte';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions, sameUnder } from '@arbitrary-ui/core/infer/compare';
+	import { writtenPair } from '@arbitrary-ui/core/infer/values/written-digits';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 
 	/**
@@ -91,8 +92,18 @@
 		if (!line) return [];
 		const [first, ...others] = sides;
 		const pairs = others
-			.map((c) => [line.cells[first], line.cells[c]] as const)
-			.filter(([a, b]) => !sameUnder(a, b, rules.rules, at, true));
+			.filter(
+				(c) =>
+					!sameUnder(
+						line.cells[first],
+						line.cells[c],
+						rules.rules,
+						at,
+						true,
+						writtenPair(line.cells, first, line.cells, c)
+					)
+			)
+			.map((c) => [line.cells[first], line.cells[c]] as const);
 		return compareFieldItems({
 			rules,
 			field,
@@ -116,7 +127,18 @@
 		const to = line.cells[second];
 		const place = placeOf(at);
 		const was = !!rules.expected?.[place.key]?.[place.field];
-		if (!was && sameUnder(from, to, undefined, [], true)) return [];
+		if (
+			!was
+			&& sameUnder(
+				from,
+				to,
+				undefined,
+				[],
+				true,
+				writtenPair(line.cells, first, line.cells, second)
+			)
+		)
+			return [];
 		return expectItem(
 			rules,
 			{ ...place, label: keyLabel(field, s.format) },
@@ -149,7 +171,15 @@
 			places.push({
 				field,
 				differs: others.some(
-					(c) => !sameUnder(a, line.cells[c], rules.rules, at, true)
+					(c) =>
+						!sameUnder(
+							a,
+							line.cells[c],
+							rules.rules,
+							at,
+							true,
+							writtenPair(line.cells, first, line.cells, c)
+						)
 				),
 				values: [a, line.cells[others[0]]]
 			});

@@ -206,6 +206,7 @@ Matches:
 - **Enter and Shift+Enter** step one occurrence at a time. So "3 of 17" counts occurrences, even several in one cell.
 - **Several words** find a value that holds them all, counted once.
 - **In markdown**, each match is named by the paragraph, list or heading it is in.
+- **A number typed as written in a file**, such as `1.50`, `1e3` or YAML's `0x1F`, finds the numbers of that value. A number with more digits than a JavaScript number holds, such as `0.1234567890123456789012`, is found by every digit written.
 - **A value that matches only as written**, such as a date shown in another form, is marked as a whole.
 - **Masked values** are found. The match list shows the value as written, and the preview keeps the mask. An exported page doesn't hold the value, so it isn't found there.
 
@@ -269,6 +270,7 @@ The document, a code block or a diagram's pane can fill the window from the butt
 
 When you open several files together, they become one document:
 
+- **Numbers compare by every digit written**, also past the 17 a JavaScript number holds: two amounts with 18 decimals that differ in the last one differ. A tolerance compares them by their exact difference.
 - **Configs and translations** show side by side, one item per key.
 - **Two tables** are compared item by item. What fails only in the first file shows as a chip above the table.
   - In two CSV files, a column of numbers in one compares by value in the other, however they are written in each file (`2.30`, `2.3`), even where a word among them keeps that file's column text.

@@ -29,6 +29,11 @@ export function rememberWritten(
 	remembered++;
 }
 
+/** Returns the written digits of `holder`'s numbers, by key; undefined when none is remembered. */
+export const writtenIn = (
+	holder: object
+): ReadonlyMap<string, DecimalText> | undefined => WRITTEN.get(holder);
+
 /** Returns the digits `holder[key]` was written with, where its double holds fewer; else undefined. */
 export function writtenAt(
 	holder: unknown,
@@ -75,7 +80,7 @@ export const LONG_DIGITS = /\d(?:\.?\d){15}/;
  * Writes a decimal's digits in one form whatever its spelling: sign, digits without leading or
  * trailing zeros, and where the point falls. `1.10`, `1.1` and `0.11e1` come out the same.
  */
-function canonical(text: string): string {
+export function canonical(text: string): string {
 	const m = /^(-?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text.trim());
 	if (!m) return text;
 	const [, sign, whole = '', fraction = '', exp = '0'] = m;
@@ -97,4 +102,68 @@ export function losesDigits(text: string, value: number): boolean {
 		&& LONG_DIGITS.test(text)
 		&& canonical(text) !== canonical(String(value))
 	);
+}
+
+/** Locates a number's written digits inside a document: the keys to the object holding it, its key, its digits. */
+export type WrittenPlace = [
+	holder: (string | number)[],
+	key: string,
+	text: string
+];
+
+/**
+ * Lists where the written digits of `root`'s numbers are, for a copy that loses them (one sent to a
+ * worker) to remember them by (rememberWrittenAt). Walks nothing when no number's digits are remembered.
+ */
+export function writtenPlaces(root: unknown): WrittenPlace[] {
+	const out: WrittenPlace[] = [];
+	if (!anyWritten()) return out;
+	const seen = new Set<object>();
+	const walk = (v: unknown, path: (string | number)[]) => {
+		if (typeof v !== 'object' || v === null || seen.has(v)) return;
+		seen.add(v);
+		const map = WRITTEN.get(v);
+		if (map) for (const [k, text] of map) out.push([path, k, text]);
+		if (Array.isArray(v)) v.forEach((x, i) => walk(x, [...path, i]));
+		else
+			for (const [k, x] of Object.entries(v))
+				if (typeof x === 'object') walk(x, [...path, k]);
+	};
+	walk(root, []);
+	return out;
+}
+
+/** Remembers the written digits writtenPlaces listed on `root`, a copy of the document they were listed on. */
+export function rememberWrittenAt(root: unknown, places: WrittenPlace[]) {
+	for (const [path, key, text] of places) {
+		let at: unknown = root;
+		for (const k of path)
+			at =
+				typeof at === 'object' && at !== null
+					? (at as Record<string | number, unknown>)[k]
+					: undefined;
+		if (typeof at === 'object' && at !== null) rememberWritten(at, key, text);
+	}
+}
+
+/**
+ * Holds the digits two numbers compared were written with, where a double holds fewer
+ * (see the top of this file): two decimals that differ past the 17th digit are the same double.
+ */
+export type WrittenPair = readonly [
+	DecimalText | undefined,
+	DecimalText | undefined
+];
+
+/** Finds the written digits of `a[ka]` and `b[kb]`, for sameUnder; undefined when neither has any. */
+export function writtenPair(
+	a: unknown,
+	ka: string | number,
+	b: unknown,
+	kb: string | number = ka
+): WrittenPair | undefined {
+	if (!anyWritten()) return undefined;
+	const x = writtenAt(a, ka);
+	const y = writtenAt(b, kb);
+	return x || y ? [x, y] : undefined;
 }

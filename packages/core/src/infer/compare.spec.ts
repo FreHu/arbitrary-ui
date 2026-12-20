@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compareRules, sameUnder, unmatchedRules } from './compare';
+import { writtenPair } from './values/written-digits';
+import { parseJson } from './json';
 import { diffRows } from './diff';
 import { parseAui, toleranceFromText, type AuiOptions } from './aui';
 import { pivotShape } from './shape';
@@ -359,5 +361,50 @@ describe('unmatchedRules', () => {
 		expect(unmatchedRules(o, ['rows'], first.lines, 2)).toEqual([
 			{ key: '$.rows.*[].gone' }
 		]);
+	});
+});
+
+describe('long decimals that differ past the 17th digit', () => {
+	const A = '0.12345678901234567890001';
+	const B = '0.12345678901234567890002';
+	const sides = parseJson(
+		`{"before": {"v": ${A}, "same": ${A}}, "after": {"v": ${B}, "same": ${A}}}`
+	) as Record<string, Record<string, unknown>>;
+	const flagged = (same?: Parameters<typeof differingCells>[2]) => {
+		const shape = pivotShape(sides, 'differs');
+		if (shape.kind !== 'table') throw new Error(shape.kind);
+		return shape.rows
+			.filter((r) => differingCells(r, ['before', 'after'], same).size)
+			.map((r) => r.key);
+	};
+
+	it('a pivot flags them, with rules and without', () => {
+		expect(flagged()).toEqual(['v']);
+		const rules = rulesOf({ $: { view: 'pivot', compare: { trim: true } } });
+		expect(flagged((a, b, w) => sameUnder(a, b, rules, [], true, w))).toEqual([
+			'v'
+		]);
+	});
+
+	it('a tolerance lets them pass by their written difference', () => {
+		const { before, after } = sides;
+		const under = (tolerance: number) =>
+			sameUnder(
+				before.v,
+				after.v,
+				rulesOf({ $: { compare: { tolerance } } }),
+				['v'],
+				false,
+				writtenPair(before, 'v', after)
+			);
+		expect(under(1e-24)).toBe(false);
+		expect(under(1e-22)).toBe(true);
+	});
+
+	it('a diff of two lists finds the changed cell', () => {
+		const rows = parseJson(
+			`[[{"id": 1, "v": ${A}}], [{"id": 1, "v": ${B}}]]`
+		) as Record<string, unknown>[][];
+		expect(diffRows(rows[0], rows[1], 'id').rows[0].changed).toEqual(['v']);
 	});
 });

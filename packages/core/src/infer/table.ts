@@ -10,7 +10,13 @@ import {
 } from './guards';
 import { csvField } from './formats/csv-field';
 import { exactAmountOf, exactTotal, sumOfDecimalTexts } from './exact-sum';
-import { anyWritten, writtenAt } from './values/written-digits';
+import {
+	anyWritten,
+	writtenAt,
+	writtenPair,
+	type WrittenPair
+} from './values/written-digits';
+
 import { isTwoPartClock, parseClock, parseDuration } from './values/durations';
 import { stringify } from './json';
 import { oneLine, shorten } from './shorten';
@@ -729,11 +735,13 @@ export function commonFields(rows: Row[]): Record<string, unknown> {
 export function differingCells(
 	row: Row,
 	columns: readonly string[],
-	same?: (a: unknown, b: unknown) => boolean
+	same?: (a: unknown, b: unknown, written?: WrittenPair) => boolean
 ): Set<string> {
 	if (same) return differingBy(row, columns, same);
 	const keyOf = (c: string) =>
-		c in row.cells ? valueText(row.cells[c]) : internalKey('missing');
+		c in row.cells
+			? (writtenAt(row.cells, c) ?? valueText(row.cells[c]))
+			: internalKey('missing');
 	const counts = new Map<string, number>();
 	for (const c of columns)
 		counts.set(keyOf(c), (counts.get(keyOf(c)) ?? 0) + 1);
@@ -749,14 +757,21 @@ export function differingCells(
 function differingBy(
 	row: Row,
 	columns: readonly string[],
-	same: (a: unknown, b: unknown) => boolean
+	same: (a: unknown, b: unknown, written?: WrittenPair) => boolean
 ): Set<string> {
 	const groups: { value: unknown; missing: boolean; columns: string[] }[] = [];
 	for (const c of columns) {
 		const missing = !(c in row.cells);
 		const v = row.cells[c];
 		const g = groups.find(
-			(g) => g.missing === missing && (missing || same(g.value, v))
+			(g) =>
+				g.missing === missing
+				&& (missing
+					|| same(
+						g.value,
+						v,
+						writtenPair(row.cells, g.columns[0], row.cells, c)
+					))
 		);
 		if (g) g.columns.push(c);
 		else

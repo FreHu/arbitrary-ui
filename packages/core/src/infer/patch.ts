@@ -11,6 +11,13 @@ import {
 	type UnmatchedRule
 } from './compare';
 import {
+	copyKeepingWritten,
+	rememberWritten,
+	writtenAt,
+	writtenPair,
+	type WrittenPair
+} from './values/written-digits';
+import {
 	diffRows,
 	rowLists,
 	type TableDiff,
@@ -40,56 +47,64 @@ export type PatchOperation =
 	| { op: 'add' | 'replace'; path: string; value: unknown }
 	| { op: 'remove'; path: string };
 
+/** Remembers on a change the digits its `before` and `after` were written with (writtenPair), and returns it. */
+function change<T extends Change | SeenExpected>(
+	c: T,
+	written: WrittenPair | undefined
+): T {
+	if (written?.[0]) rememberWritten(c, 'before', written[0]);
+	if (written?.[1]) rememberWritten(c, 'after', written[1]);
+	return c;
+}
+
 /**
  * Lists what turns `a` into `b`, under `rules` (paths inside a side). Within one list, its items'
  * own changes come first, then removals from the end back, then additions, so every index
- * still points where it did in `a`.
+ * still points where it did in `a`. `written`: the digits `a` and `b` were written with, where they
+ * are numbers a double doesn't hold (writtenPair).
  */
 export function valueChanges(
 	a: unknown,
 	b: unknown,
 	rules?: CompareRules,
 	path: Path = [],
-	label: string[] = []
+	label: string[] = [],
+	written?: WrittenPair
 ): Change[] {
 	if (rules && !rules(path).compared) return [];
 	if (a === undefined && b === undefined) return [];
 	if (a === undefined)
-		return [
-			{
-				op: 'add',
-				path,
-				label,
-				after: b
-			}
-		];
+		return [change({ op: 'add', path, label, after: b }, written)];
 	if (b === undefined)
-		return [
-			{
-				op: 'remove',
-				path,
-				label,
-				before: a
-			}
-		];
+		return [change({ op: 'remove', path, label, before: a }, written)];
 	if (isPlainObject(a) && isPlainObject(b)) {
 		const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
 		return keys.flatMap((k) =>
-			valueChanges(a[k], b[k], rules, [...path, k], [...label, k])
+			valueChanges(
+				a[k],
+				b[k],
+				rules,
+				[...path, k],
+				[...label, k],
+				writtenPair(a, k, b)
+			)
 		);
 	}
 	if (Array.isArray(a) && Array.isArray(b))
 		return listChanges(a, b, rules, path, label);
-	return sameUnder(a, b, rules, path)
+	return sameUnder(a, b, rules, path, false, written)
 		? []
 		: [
-				{
-					op: 'replace',
-					path,
-					label,
-					before: a,
-					after: b
-				}
+				change(
+					{
+						op: 'replace',
+						path,
+						label,
+						before: a,
+						after: b
+					},
+					written
+				)
 			];
 }
 
@@ -104,24 +119,25 @@ function listChanges(
 	const rule = rules?.(path);
 	const nested: Change[] = [];
 	const removed: number[] = [];
-	const added: unknown[] = [];
+	const added: number[] = [];
 	const id = matchedBy([a, b], rule?.by);
 	if (id) {
 		const keyOf = (x: unknown) => String((x as Record<string, unknown>)[id]);
-		const after = new Map(b.map((x) => [keyOf(x), x]));
+		const after = new Map(b.map((x, j) => [keyOf(x), j]));
 		a.forEach((x, i) => {
 			const k = keyOf(x);
-			if (!after.has(k)) return void removed.push(i);
-			nested.push(
-				...valueChanges(x, after.get(k), rules, [...path, i], [...label, k])
-			);
+			const j = after.get(k);
+			if (j === undefined) return void removed.push(i);
+			nested.push(...valueChanges(x, b[j], rules, [...path, i], [...label, k]));
 			after.delete(k);
 		});
 		added.push(...after.values());
 	} else if (rule?.unordered) {
-		const left = [...b];
+		const left = b.map((_, j) => j);
 		a.forEach((x, i) => {
-			const j = left.findIndex((y) => sameUnder(x, y, rules, [...path, i]));
+			const j = left.findIndex((k) =>
+				sameUnder(x, b[k], rules, [...path, i], false, writtenPair(a, i, b, k))
+			);
 			if (j < 0) removed.push(i);
 			else left.splice(j, 1);
 		});
@@ -130,28 +146,45 @@ function listChanges(
 		const both = Math.min(a.length, b.length);
 		for (let i = 0; i < both; i++)
 			nested.push(
-				...valueChanges(a[i], b[i], rules, [...path, i], [...label, String(i)])
+				...valueChanges(
+					a[i],
+					b[i],
+					rules,
+					[...path, i],
+					[...label, String(i)],
+					writtenPair(a, i, b)
+				)
 			);
 		for (let i = both; i < a.length; i++) removed.push(i);
-		added.push(...b.slice(both));
+		for (let j = both; j < b.length; j++) added.push(j);
 	}
 	return [
 		...nested,
-		...removed.reverse().map((i): Change => ({
-			op: 'remove',
-			path: [...path, i],
-			label: [
-				...label,
-				id ? String((a[i] as Record<string, unknown>)[id]) : String(i)
-			],
-			before: a[i]
-		})),
-		...added.map((x): Change => ({
-			op: 'add',
-			path: [...path, '-'],
-			label: [...label, itemName(x)],
-			after: x
-		}))
+		...removed.reverse().map((i) =>
+			change(
+				{
+					op: 'remove',
+					path: [...path, i],
+					label: [
+						...label,
+						id ? String((a[i] as Record<string, unknown>)[id]) : String(i)
+					],
+					before: a[i]
+				},
+				writtenPair(a, i, undefined)
+			)
+		),
+		...added.map((j) =>
+			change(
+				{
+					op: 'add',
+					path: [...path, '-'],
+					label: [...label, itemName(b[j])],
+					after: b[j]
+				},
+				writtenPair(undefined, j, b)
+			)
+		)
 	];
 }
 
@@ -197,7 +230,11 @@ export function rowChanges(
 				...valueChanges(r.before, r.after, rules, [], [name(r.key)])
 					// A change as expected isn't a difference: it is listed apart (expectedSeen).
 					.filter((c) => !r.expected.includes(String(c.path[0])))
-					.map((c) => ({ ...c, path: [i, ...c.path] }))
+					.map((c) => {
+						const moved = copyKeepingWritten(c);
+						moved.path = [i, ...c.path];
+						return moved;
+					})
 			);
 	}
 	return [
@@ -215,23 +252,21 @@ export function rowChanges(
 }
 
 export function jsonPatch(changes: Change[]): PatchOperation[] {
-	return changes.map((c) =>
-		c.op === 'remove'
-			? { op: 'remove', path: pointer(c.path) }
-			: {
-					op: c.op,
-					path: pointer(c.path),
-					value: c.after
-				}
-	);
+	return changes.map((c): PatchOperation => {
+		if (c.op === 'remove') return { op: 'remove', path: pointer(c.path) };
+		const op = { op: c.op, path: pointer(c.path), value: c.after };
+		const written = writtenAt(c, 'after');
+		if (written) rememberWritten(op, 'value', written);
+		return op;
+	});
 }
 
 /** Sets the length past which a value in the list is cut and ends in `…`. */
 const SHOWN_LENGTH = 60;
 
 /** Writes a value for the list: text as it is, anything else as JSON, cut short. */
-function shown(v: unknown): string {
-	const s = typeof v === 'string' ? v : (stringify(v) ?? 'null');
+function shown(v: unknown, written?: string): string {
+	const s = written ?? (typeof v === 'string' ? v : (stringify(v) ?? 'null'));
 	return shorten(s, SHOWN_LENGTH);
 }
 
@@ -267,13 +302,19 @@ export function markdownOf(
 			.map((c) => {
 				const path = code(c.label.join('.'));
 				if (c.op === 'add')
-					return t('patch.added', { path, value: code(shown(c.after)) });
+					return t('patch.added', {
+						path,
+						value: code(shown(c.after, writtenAt(c, 'after')))
+					});
 				if (c.op === 'remove')
-					return t('patch.removed', { path, value: code(shown(c.before)) });
+					return t('patch.removed', {
+						path,
+						value: code(shown(c.before, writtenAt(c, 'before')))
+					});
 				return t('patch.changed', {
 					path,
-					before: code(shown(c.before)),
-					after: code(shown(c.after))
+					before: code(shown(c.before, writtenAt(c, 'before'))),
+					after: code(shown(c.after, writtenAt(c, 'after')))
 				});
 			})
 	];
@@ -290,8 +331,8 @@ function expectedList(expected: SeenExpected[]): string {
 	const lines = expected.map((e) => {
 		const values = {
 			path: code(e.label.join('.')),
-			before: code(shown(e.before)),
-			after: code(shown(e.after))
+			before: code(shown(e.before, writtenAt(e, 'before'))),
+			after: code(shown(e.after, writtenAt(e, 'after')))
 		};
 		return e.note
 			? t('patch.expectedNoted', { ...values, note: e.note })
@@ -327,12 +368,17 @@ export function expectedSeen(
 	expected: ExpectedChanges | undefined
 ): SeenExpected[] {
 	return diff.rows.flatMap((r) =>
-		r.expected.map((field) => ({
-			label: [rowName(diff, r.key), field],
-			before: r.before?.[field],
-			after: r.after?.[field],
-			note: expected?.[String(r.key)]?.[field]?.note
-		}))
+		r.expected.map((field) =>
+			change(
+				{
+					label: [rowName(diff, r.key), field],
+					before: r.before?.[field],
+					after: r.after?.[field],
+					note: expected?.[String(r.key)]?.[field]?.note
+				},
+				writtenPair(r.before, field, r.after)
+			)
+		)
 	);
 }
 
@@ -392,12 +438,12 @@ export function splitExpected(
 		const e = expected[key]?.[field];
 		if (!e || !sameCellValue(c.before, e.from) || !sameCellValue(c.after, e.to))
 			return true;
-		seen.push({
-			label: c.label,
-			before: c.before,
-			after: c.after,
-			note: e.note
-		});
+		seen.push(
+			change(
+				{ label: c.label, before: c.before, after: c.after, note: e.note },
+				[writtenAt(c, 'before'), writtenAt(c, 'after')]
+			)
+		);
 		return false;
 	});
 	return { changes: kept, expected: seen };

@@ -1,4 +1,10 @@
-import { copyKeepingWritten, keepWritten } from './values/written-digits';
+import {
+	anyWritten,
+	copyKeepingWritten,
+	keepWritten,
+	rememberWritten,
+	writtenAt
+} from './values/written-digits';
 import {
 	cutShortBase64Json,
 	parseBase64Json,
@@ -12,6 +18,7 @@ import {
 	isNumeric,
 	isPlainObject,
 	order,
+	valueAt,
 	type Brand
 } from './guards';
 import { displayName, formatCount } from '../i18n/intl';
@@ -653,7 +660,13 @@ export function pivotShape(
 		rows: [...entries].map(([p, e]) => {
 			const cells: Record<string, unknown> = { [KEY_COLUMN]: p };
 			columns.forEach((c, i) => {
-				if (e.values[i] !== ABSENT) cells[c] = e.values[i];
+				if (e.values[i] === ABSENT) return;
+				cells[c] = e.values[i];
+				// Keeps the digits a number was written with, found on the object holding it in its side.
+				const place = anyWritten() ? e.places[i] : undefined;
+				const written =
+					place && writtenAt(valueAt(o, place.slice(0, -1)), place.at(-1)!);
+				if (written) rememberWritten(cells, c, written);
 			});
 			return { key: p, cells };
 		})

@@ -8,6 +8,7 @@ import type {
 } from '@arbitrary-ui/core/infer/shape';
 import { differingCells } from '@arbitrary-ui/core/infer/table';
 import { sameUnder, type CompareRules } from '@arbitrary-ui/core/infer/compare';
+import type { WrittenPair } from '@arbitrary-ui/core/infer/values/written-digits';
 import {
 	placeOf,
 	sameCellValue,
@@ -39,7 +40,9 @@ export interface Comparison {
 	/** Tells whether the rules compare the line at all (pivot): one they leave out is shown, never a difference. */
 	isCompared(key: RowKey): boolean;
 	/** Gives how the rules tell two values on the line apart (pivot); none without rules: as written. */
-	sameAt(key: RowKey): ((a: unknown, b: unknown) => boolean) | undefined;
+	sameAt(
+		key: RowKey
+	): ((a: unknown, b: unknown, written?: WrittenPair) => boolean) | undefined;
 	/** Tells whether a cell changed: it has a value from before. */
 	changed(key: RowKey, c: ColumnKey): boolean;
 	/** Gives the value a cell differs from where a rule lets it pass; none where no rule does. */
@@ -174,7 +177,8 @@ export function pivotComparison(p: {
 	const sameAt = (key: RowKey) => {
 		if (!rules) return undefined;
 		const at = segmentsOf(segments, key);
-		return (a: unknown, b: unknown) => sameUnder(a, b, rules, at, true);
+		return (a: unknown, b: unknown, written?: WrittenPair) =>
+			sameUnder(a, b, rules, at, true, written);
 	};
 	const [first, second] = sides;
 

@@ -55,17 +55,17 @@ export function queryError(query: string): QueryError | undefined {
 }
 
 /**
- * Returns `value` with each integer past 2^53 as the nearest double, copying only the lists and objects
- * on the way to one; `value` itself when it holds none. json-p3 compares numbers only.
+ * Returns `value` with each integer past 2^53 as a double (`toDouble`), copying only the lists and
+ * objects on the way to one; `value` itself when it holds none. json-p3 compares numbers only.
  */
-function withDoubles(value: unknown): unknown {
-	if (typeof value === 'bigint') return Number(value);
+function withDoubles(value: unknown, toDouble: (n: bigint) => number): unknown {
+	if (typeof value === 'bigint') return toDouble(value);
 	if (typeof value !== 'object' || value === null) return value;
 	if (Array.isArray(value)) {
 		let out: unknown[] | undefined;
 		for (let i = 0; i < value.length; i++) {
 			const v: unknown = value[i];
-			const d = withDoubles(v);
+			const d = withDoubles(v, toDouble);
 			if (d !== v) (out ??= [...value])[i] = d;
 		}
 		return out ?? value;
@@ -76,10 +76,49 @@ function withDoubles(value: unknown): unknown {
 	for (const k in record) {
 		if (!Object.hasOwn(record, k)) continue;
 		const v = record[k];
-		const d = withDoubles(v);
+		const d = withDoubles(v, toDouble);
 		if (d !== v) setOwn((out ??= { ...record }), k, d);
 	}
 	return out ?? value;
+}
+
+/** Lists the integers past 2^53 a query names outside its strings: json-p3 reads each as the nearest double. */
+function bigLiterals(query: string): bigint[] {
+	const code = query.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, '""');
+	const out: bigint[] = [];
+	for (const m of code.matchAll(/(?<![\w.])-?\d{16,}(?![\w.])/g)) {
+		const n = BigInt(m[0]);
+		if (!Number.isSafeInteger(Number(n))) out.push(n);
+	}
+	return out;
+}
+
+const BITS = new DataView(new ArrayBuffer(8));
+
+/** Returns the double next to `x` away from zero (`up`) or towards it: for numbers past 2^53, never 0. */
+function nextDouble(x: number, up: boolean): number {
+	BITS.setFloat64(0, x);
+	BITS.setBigUint64(0, BITS.getBigUint64(0) + (up ? 1n : -1n));
+	return BITS.getFloat64(0);
+}
+
+/**
+ * Makes how a filter reads an integer past 2^53: as the nearest double, except where a literal of the
+ * query rounds to the same double without being equal. Then it is the next double above or below,
+ * on its side of the literal, so `==` doesn't find it and `<`, `>` still order it right.
+ */
+function doublesFor(query: string): (n: bigint) => number {
+	const literals = bigLiterals(query);
+	if (!literals.length) return Number;
+	return (n) => {
+		const d = Number(n);
+		const near = literals.filter((l) => l !== n && Number(l) === d);
+		if (!near.length || literals.includes(n)) return d;
+		const above = near.every((l) => n > l);
+		if (!above && !near.every((l) => n < l)) return d;
+		// Away from zero is up for a positive number, down for a negative one.
+		return nextDouble(d, above === d > 0);
+	};
 }
 
 /** Finds the value at `path` in `value`. */
@@ -91,8 +130,9 @@ function at(value: unknown, path: Path): unknown {
 
 /**
  * Lists every part of `value` the query finds, in the RFC's order. A filter compares an integer past
- * 2^53 as the nearest double (`?@.id == 12345678901234567890` finds it, and any id rounding alike);
- * what it finds is the document's own value, exact.
+ * 2^53 exactly against one the query names (`?@.id == 12345678901234567890` finds it, not an id
+ * rounding alike), and as the nearest double against anything else (doublesFor); what it finds is the
+ * document's own value, exact.
  */
 export function runQuery(value: unknown, query: string): QueryResult {
 	let compiled: JSONPathQuery;
@@ -103,7 +143,9 @@ export function runQuery(value: unknown, query: string): QueryResult {
 	}
 	try {
 		// Only a filter (`?`) compares values; any other query finds the same either way.
-		const searched = query.includes('?') ? withDoubles(value) : value;
+		const searched = query.includes('?')
+			? withDoubles(value, doublesFor(query))
+			: value;
 		const nodes = compiled.find(searched as JSONValue);
 		return {
 			matches: nodes.map((n) => ({

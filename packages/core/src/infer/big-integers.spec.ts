@@ -123,6 +123,23 @@ describe('integers past 2^53', () => {
 		expect(found).toEqual({ matches: [{ value: ID, path: [0, 'id'] }] });
 	});
 
+	it('a JSONPath filter finds not the neighbouring id, and orders it right', () => {
+		const doc = parseJson(
+			`[{"id": ${ID}}, {"id": ${ID + 1n}}, {"id": -${ID}}, {"id": -${ID + 1n}}]`
+		);
+		const ids = (q: string) => {
+			const found = runQuery(doc, q);
+			return 'matches' in found ? found.matches.map((m) => m.value) : found;
+		};
+		expect(ids(`$[?@.id == ${ID}].id`)).toEqual([ID]);
+		expect(ids(`$[?@.id == ${ID + 1n}].id`)).toEqual([ID + 1n]);
+		expect(ids(`$[?@.id > ${ID}].id`)).toEqual([ID + 1n]);
+		expect(ids(`$[?@.id < ${ID + 1n} && @.id > 0].id`)).toEqual([ID]);
+		expect(ids(`$[?@.id == -${ID}].id`)).toEqual([-ID]);
+		expect(ids(`$[?@.id < -${ID}].id`)).toEqual([-ID - 1n]);
+		expect(ids(`$[?@.id == '${ID}'].id`)).toEqual([]);
+	});
+
 	it('stays exact in JSON written inside a string', () => {
 		expect(parseJsonStringFresh(`{"id": ${ID}}`)).toEqual({ id: ID });
 	});

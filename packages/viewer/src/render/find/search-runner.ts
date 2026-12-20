@@ -10,10 +10,17 @@ import {
 	type ValueQuery
 } from '@arbitrary-ui/core/infer/value-search';
 import { documentOf, type DocSource } from '../doc-source';
+import type { WrittenPlace } from '@arbitrary-ui/core/infer/values/written-digits';
 
 export type SearchRequest =
 	/** Hands over the document to search: the value itself, or text that parses to it (see DocSource). */
-	| { type: 'doc'; value?: unknown; source?: DocSource }
+	| {
+			type: 'doc';
+			value?: unknown;
+			source?: DocSource;
+			/** Locates the written digits of the value's numbers, which a copy loses (writtenPlaces). */
+			written?: WrittenPlace[];
+	  }
 	/** Drops the search running, if any, and starts this one. */
 	| { type: 'search'; id: number; query: ValueQuery; keep: number }
 	/** Asks for the matches from the `from`th on, up to `count`, the ones past `keep` too: a find steps through them. */
