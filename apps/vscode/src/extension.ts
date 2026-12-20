@@ -46,6 +46,10 @@ import {
 	type FolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
+import {
+	checkWhatsNew,
+	whatsNewAfter
+} from '@arbitrary-ui/core/changelog/whats-new';
 // Which files are data, and their names' stems: the plugins' file types count.
 import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
@@ -60,6 +64,7 @@ import { log, startLog } from './log';
 import {
 	isPanelState,
 	KEPT_STATE,
+	SEEN_VERSION,
 	type LinkAnswer,
 	type ToHost,
 	type ToWebview
@@ -811,6 +816,8 @@ abstract class Panel {
 			const early = this.early;
 			this.early = undefined;
 			inBackground(this.send(early));
+			const news = whatsNew(this.context);
+			if (news) this.post({ type: 'whatsNew', ...news });
 		} else if (m.type === 'showInSource') {
 			const uri = this.fileAt(m.file);
 			// A file read from its bytes (an image) has no text to select in: the webview reveals there.
@@ -1942,6 +1949,39 @@ const openPanels = (): Panel[] => [
 	...comparisons.values(),
 	...editors
 ];
+
+/**
+ * Tells a preview that just opened to show What's new: the first one after an update that reaches
+ * the `whatsNew` setting's threshold (core's `changelog/whats-new.ts`). Stores the running version
+ * before it answers, at once in memory, so the next preview, a reload or another window shows nothing.
+ */
+function whatsNew(
+	context: vscode.ExtensionContext
+): { since: string; version: string } | undefined {
+	const version = (context.extension.packageJSON as { version: string })
+		.version;
+	const check = checkWhatsNew(
+		context.globalState.get(SEEN_VERSION) ?? seenInTests(context),
+		version,
+		whatsNewAfter(
+			vscode.workspace
+				.getConfiguration('arbitraryUi')
+				.get<string>('whatsNew', 'minor')
+		)
+	);
+	if (check.store)
+		inBackground(context.globalState.update(SEEN_VERSION, check.store));
+	return check.since ? { since: check.since, version } : undefined;
+}
+
+/**
+ * Gives the UI tests a version seen before, so a fresh profile acts as an update: only for a
+ * development or test run, never the installed extension.
+ */
+const seenInTests = (context: vscode.ExtensionContext) =>
+	context.extensionMode === vscode.ExtensionMode.Production
+		? undefined
+		: process.env.ARBITRARY_UI_SEEN_VERSION;
 
 /** Reads what previews keep for the next one (see ToHost's `keep`). */
 function keptOf(context: vscode.ExtensionContext): Record<string, string> {

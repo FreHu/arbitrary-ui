@@ -24,3 +24,4 @@ VS Code extension (`frehu.arbitrary-ui`; workspace package is `arbitrary-ui-vsco
   - **A failed test prints the extension's log** since it started: Output → Arbitrary UI (`src/log.ts`), at debug level in UI tests. The webview writes to it through `logToHost` (`src/webview/host.ts`); each line names its panel.
   - **Keys into a webview:** click into it first. `locator.focus()` loses the keyboard when VS Code takes it back as an editor opens.
   - `ui-tests/markdown-links-walkthrough.ts` is a manual walkthrough script, not a test.
+  - `whats-new.uitest.ts` passes the version an earlier install stored in `ARBITRARY_UI_SEEN_VERSION` (`env` in the harness options). The extension reads it only in a development or test run.

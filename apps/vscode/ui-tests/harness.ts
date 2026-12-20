@@ -137,6 +137,8 @@ export interface Options {
 	locale?: string;
 	/** Leave "open every … file with Arbitrary UI?" to the test instead of answering Not now. */
 	askDefault?: boolean;
+	/** Adds environment variables for VS Code and the extension: `ARBITRARY_UI_SEEN_VERSION`. */
+	env?: Record<string, string>;
 }
 
 /** Describes a started VS Code: what each test gets, and what the harness needs to end it. */
@@ -194,7 +196,7 @@ async function start(name: string, opts: Options): Promise<Started> {
 	});
 	const app = await electron.launch({
 		executablePath,
-		env: cleanEnv(),
+		env: { ...cleanEnv(), ...opts.env },
 		recordVideo: { dir: join(stateDir, 'video'), size: WINDOW },
 		args: [
 			folder,

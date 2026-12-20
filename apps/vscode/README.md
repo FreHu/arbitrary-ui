@@ -137,6 +137,7 @@ For `orders.json`, the preview also reads these files:
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
 - `arbitraryUi.colorColumns`: color a CSV or TSV file's text by column (on by default; off while Rainbow CSV is installed).
 - `arbitraryUi.saveViewAutomatically`: write every change to a table's view into its aui file at once. The preview's **Always save** turns it on.
+- `arbitraryUi.whatsNew`: when the preview shows what's new after the extension updates: after a major version, after new features (the default), after every update, or never. It shows once, inside the preview, and never after a fresh install.
 - `arbitraryUi.loadWebMedia`: load media from every site without asking.
 - `arbitraryUi.webMediaSites`: sites media load from without asking (`cdn.example.com`, `*.example.com`). **Always from …** in the dialog before one loads adds its site.
 - Only your user settings set these two: a workspace or a file can't.

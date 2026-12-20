@@ -90,6 +90,23 @@
 					"default": [],
 					"scope": "application",
 					"markdownDescription": "%config.webMediaSites.description%"
+				},
+				"arbitraryUi.whatsNew": {
+					"type": "string",
+					"default": "minor",
+					"enum": [
+						"major",
+						"minor",
+						"patch",
+						"never"
+					],
+					"enumDescriptions": [
+						"%config.whatsNew.major%",
+						"%config.whatsNew.minor%",
+						"%config.whatsNew.patch%",
+						"%config.whatsNew.never%"
+					],
+					"description": "%config.whatsNew.description%"
 				}
 			}
 		},

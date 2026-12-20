@@ -242,7 +242,7 @@ VS Code has no permission prompts for extensions. Like every extension, this one
 - **The data file itself**, when you turn on **Edit values** and change a table's cell or a markdown file's text. In the preview beside a text editor, the one value is written and the file saved, each time. A file with unsaved changes in its editor takes the change among them and isn't saved. A file opened with **Open With… → Arbitrary UI** takes the change unsaved, until you save it. A file over 50 MB has no text editor to hold it: the change is written into its bytes at once. Nothing is written where the file no longer holds what the preview read.
 - **Your user settings:** **Always save** turns on `arbitraryUi.saveViewAutomatically`. **Always from …** in the dialog before media loads adds a site to `arbitraryUi.webMediaSites`. Nothing in the preview turns on `arbitraryUi.loadWebMedia`: only you do, in the settings.
 - **A new, empty file**, when you click **Create it** under a link in markdown to a file that isn't there. It is written within the workspace folder, only on that click.
-- **The extension's global state in VS Code:** the view picked under **Show as**, and the display settings, such as rows per page, fonts, and date and number format. Settings Sync carries them to your other machines. Nothing from the data goes there.
+- **The extension's global state in VS Code:** the view picked under **Show as**, and the display settings, such as rows per page, fonts, and date and number format. Settings Sync carries them to your other machines. Nothing from the data goes there. It also keeps the extension's version last run on this machine, so the preview shows what's new once after an update; that one stays on the machine.
 
 ### The preview
 

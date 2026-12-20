@@ -14,5 +14,10 @@
 	"config.saveViewAutomatically.description": "Čo v náhľade zmeníte (zoradenie, skryté stĺpce, poznámky, pravidlá porovnania), sa hneď zapíše do aui súboru vedľa dát (name.aui.json). Keď je vypnuté, čaká sa na Uložiť zobrazenie.",
 	"config.loadWebMedia.description": "Načítavať médiá v náhľade zo všetkých webov bez pýtania. Keď sa niektoré načíta, jeho web sa dozvie vašu IP adresu a že ste súbor otvorili. Ak je vypnuté, bez pýtania sa načítajú len weby z `#arbitraryUi.webMediaSites#`, na ostatné sa najprv opýta.",
 	"command.inferSchema": "Vytvoriť JSON Schema z dát pomocou Arbitrary UI",
-	"config.webMediaSites.description": "Weby, z ktorých sa médiá v náhľade načítajú bez pýtania, zapísané ako v Content Security Policy: `cdn.example.com`, `*.example.com` pre jeho subdomény, `example.com/img/` pre cestu. Dopĺňa ich otázka pred načítaním."
+	"config.webMediaSites.description": "Weby, z ktorých sa médiá v náhľade načítajú bez pýtania, zapísané ako v Content Security Policy: `cdn.example.com`, `*.example.com` pre jeho subdomény, `example.com/img/` pre cestu. Dopĺňa ich otázka pred načítaním.",
+	"config.whatsNew.description": "Kedy náhľad ukáže, čo je nové, po aktualizácii rozšírenia. Ukáže sa v náhľade, raz, a po novej inštalácii nikdy.",
+	"config.whatsNew.major": "Po novej hlavnej verzii (1.0, 2.0).",
+	"config.whatsNew.minor": "Po aktualizácii s novými funkciami (0.13, 0.14), nie po samotných opravách.",
+	"config.whatsNew.patch": "Po každej aktualizácii, aj s opravami.",
+	"config.whatsNew.never": "Nikdy."
 }

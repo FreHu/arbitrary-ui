@@ -227,6 +227,12 @@ async function receive(m: ToWebview) {
 		toolbar.reload();
 		return;
 	}
+	if (m.type === 'whatsNew') {
+		logToHost(`shows what's new since ${m.since}`);
+		const { showWhatsNew } = await import('./whats-new');
+		showWhatsNew(m.since, m.version);
+		return;
+	}
 	if (m.type === 'textWritten') {
 		writeAnswers.get(m.id)?.(m.problem);
 		writeAnswers.delete(m.id);

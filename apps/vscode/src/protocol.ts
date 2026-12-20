@@ -173,7 +173,15 @@ export type ToWebview =
 	| FilesBesideMessage
 	| LinkOpenedMessage
 	| HeadingMessage
-	| KeptMessage;
+	| KeptMessage
+	| WhatsNewMessage;
+
+/** Tells, host → webview, to show What's new: the extension updated from `since` to `version`. */
+export interface WhatsNewMessage {
+	type: 'whatsNew';
+	since: string;
+	version: string;
+}
 
 /** Tells, host → webview, that another preview changed what previews keep (`keep`): all of it now. */
 export interface KeptMessage {
@@ -260,3 +268,9 @@ export type ToHost =
 
 /** Names where the extension's global state holds what previews keep (`keep`), by the webview's keys. */
 export const KEPT_STATE = 'arbitraryUi.kept';
+
+/**
+ * Names where the extension's global state holds the version it last ran as, for What's new. Not
+ * synced: each machine updates on its own.
+ */
+export const SEEN_VERSION = 'arbitraryUi.seenVersion';
