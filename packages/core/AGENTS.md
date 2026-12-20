@@ -22,6 +22,7 @@
   - `npm run aui-options` (`infer/aui-options-table.ts`) updates `docs/aui-options.csv` (checked by `shipped/src/aui-options-table.spec.ts`).
   - `aui-options.spec.ts` checks every option's examples against both `readAui` and `vscode-json-languageservice` (`valid`, `invalid`, and `readerOnly` for checks JSON Schema can't express like time zones or JSONPath).
 - `infer/jsonpath.ts` runs user regexes on a backtracking engine — callers must run it in a stoppable worker.
+- **`json-p3` is patched** (`patches/json-p3+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)) so a filter compares integers past 2^53 exactly: an integer literal past 2^53 reads as a BigInt, and `==`, `<` and `>` take a BigInt beside a number. Unpatched, `?@.id == 12345678901234567890` also found every id rounding to the same double, and ordering such ids was off by up to 2048. Both of its builds are patched: the default one and the one its `browser` field names.
 - **PapaParse is vendored** (`src/vendor/papaparse/`, from 5.7.2, MIT; [docs/development.md](../../docs/development.md#vendored-code)): only its string parser is used, and our changes are ours to make, not patches waiting on upstream. What differs from upstream:
   - Preview / `delimiterOf` reads only the requested rows instead of splitting the whole text (also proposed upstream, mholt/PapaParse#1196).
   - Greedy `skipEmptyLines` checks cells one by one instead of joining each row (proposed upstream, #1197).

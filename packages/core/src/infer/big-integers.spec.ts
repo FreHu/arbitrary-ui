@@ -11,7 +11,7 @@ import { runQuery } from './jsonpath';
 import { tokenAmount } from './values/money';
 import { jsonPatch, valueChanges } from './patch';
 import { schemaFromData } from './schema/schema-from-data';
-import { valueText } from './table';
+import { sortRows, valueText } from './table';
 import { EN_UTC } from './infer-testing';
 import { validate } from './schema/validate';
 import { formatValue } from './values';
@@ -138,6 +138,40 @@ describe('integers past 2^53', () => {
 		expect(ids(`$[?@.id == -${ID}].id`)).toEqual([-ID]);
 		expect(ids(`$[?@.id < -${ID}].id`)).toEqual([-ID - 1n]);
 		expect(ids(`$[?@.id == '${ID}'].id`)).toEqual([]);
+	});
+
+	it('a JSONPath filter orders integers past 2^53 exactly, between neighbours a double apart', () => {
+		// ID and ID ± 1 round to one double; NEXT is the double after it, exactly.
+		const NEXT = BigInt(Number(ID)) + 2048n;
+		const all = [ID - 1n, ID, ID + 1n, NEXT - 1n, NEXT, NEXT + 1n, 5n];
+		const doc = parseJson(`[${all.map((id) => `{"id": ${id}}`).join(',')}]`);
+		const ids = (q: string) => {
+			const found = runQuery(doc, q);
+			return 'matches' in found ? found.matches.map((m) => m.value) : found;
+		};
+		// As the document reads them: 5 a number, the rest bigints.
+		const where = (test: (id: bigint) => boolean) =>
+			all.filter(test).map((id) => (id === 5n ? 5 : id));
+		for (const n of [ID, ID + 1n, NEXT - 1n, NEXT]) {
+			expect(ids(`$[?@.id > ${n}].id`)).toEqual(where((id) => id > n));
+			expect(ids(`$[?@.id >= ${n}].id`)).toEqual(where((id) => id >= n));
+			expect(ids(`$[?@.id < ${n}].id`)).toEqual(where((id) => id < n));
+			expect(ids(`$[?@.id <= ${n}].id`)).toEqual(where((id) => id <= n));
+			expect(ids(`$[?@.id != ${n}].id`)).toEqual(where((id) => id !== n));
+		}
+		expect(ids(`$[?@.id > ${ID} && @.id < ${NEXT}].id`)).toEqual(
+			where((id) => id > ID && id < NEXT)
+		);
+		expect(ids(`$[?@.id > 4 && @.id < 6].id`)).toEqual([5]);
+	});
+
+	it('a table sorts integers past 2^53 by their exact value', () => {
+		const ids = [ID + 1n, ID - 1n, ID, 5n];
+		const rows = ids.map((id, key) => ({ key, cells: { id } }));
+		const sorted = (dir: 'asc' | 'desc') =>
+			sortRows(rows, 'id', dir).map((r) => r.cells.id);
+		expect(sorted('asc')).toEqual([5n, ID - 1n, ID, ID + 1n]);
+		expect(sorted('desc')).toEqual([ID + 1n, ID, ID - 1n, 5n]);
 	});
 
 	it('stays exact in JSON written inside a string', () => {

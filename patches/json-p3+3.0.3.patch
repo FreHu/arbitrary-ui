@@ -1,0 +1,64 @@
+diff --git a/node_modules/json-p3/dist/json-p3.browser.esm.js b/node_modules/json-p3/dist/json-p3.browser.esm.js
+index 81b579c..7fd7153 100644
+--- a/node_modules/json-p3/dist/json-p3.browser.esm.js
++++ b/node_modules/json-p3/dist/json-p3.browser.esm.js
+@@ -1320,7 +1320,7 @@ function isString(value) {
+   return typeof value === "string";
+ }
+ function isNumber(value) {
+-  return typeof value === "number";
++  return typeof value === "number" || typeof value === "bigint";
+ }
+ 
+ // src/path/token.ts
+@@ -3242,7 +3242,7 @@ class StandardParser extends Parser {
+     if (isNaN(n)) {
+       throw new JSONPathSyntaxError(`invalid integer '${value}'`, token, this.source);
+     }
+-    return { kind: NUMBER_EXPRESSION, token, value: n };
++    return { kind: NUMBER_EXPRESSION, token, value: !Number.isSafeInteger(n) && /^-?\d+$/.test(value) ? BigInt(value) : n };
+   }
+   parseFloatLiteral() {
+     const token = this.next();
+@@ -3275,6 +3275,9 @@ function deepEquals(a, b) {
+   if (a === b) {
+     return true;
+   }
++  if (typeof a === "bigint" && typeof b === "number" || typeof a === "number" && typeof b === "bigint") {
++    return a == b;
++  }
+   if (Array.isArray(a)) {
+     if (Array.isArray(b)) {
+       if (a.length !== b.length) {
+diff --git a/node_modules/json-p3/dist/json-p3.esm.js b/node_modules/json-p3/dist/json-p3.esm.js
+index 00ad1af..6024bb2 100644
+--- a/node_modules/json-p3/dist/json-p3.esm.js
++++ b/node_modules/json-p3/dist/json-p3.esm.js
+@@ -1320,7 +1320,7 @@ function isString(value) {
+   return typeof value === "string";
+ }
+ function isNumber(value) {
+-  return typeof value === "number";
++  return typeof value === "number" || typeof value === "bigint";
+ }
+ 
+ // src/path/token.ts
+@@ -3242,7 +3242,7 @@ class StandardParser extends Parser {
+     if (isNaN(n)) {
+       throw new JSONPathSyntaxError(`invalid integer '${value}'`, token, this.source);
+     }
+-    return { kind: NUMBER_EXPRESSION, token, value: n };
++    return { kind: NUMBER_EXPRESSION, token, value: !Number.isSafeInteger(n) && /^-?\d+$/.test(value) ? BigInt(value) : n };
+   }
+   parseFloatLiteral() {
+     const token = this.next();
+@@ -3275,6 +3275,9 @@ function deepEquals(a, b) {
+   if (a === b) {
+     return true;
+   }
++  if (typeof a === "bigint" && typeof b === "number" || typeof a === "number" && typeof b === "bigint") {
++    return a == b;
++  }
+   if (Array.isArray(a)) {
+     if (Array.isArray(b)) {
+       if (a.length !== b.length) {
