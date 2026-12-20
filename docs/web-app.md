@@ -133,7 +133,7 @@ Tabs beside the data's editor hold its aui file, CSS and schema, each tab named 
 - **The aui file** holds the data's options, labels among them. **Reference** beside it opens the options reference. Pasted data's tab is `aui.json`.
 - **An empty Schema tab** makes one from the data.
 - **Save view**, the save icon in the header, keeps what you set by clicking, such as sort and filters. It turns amber and filled while a change isn't saved; the arrow beside it lists the aui files the options come from.
-- **The Settings page** opens from the home page or the sliders icon at the foot of the rail. It chooses the theme, fonts, text size, page width, language, number formats and the words that mean no value in a table (`NULL`, `NA`).
+- **The Settings page** opens from the home page or the sliders icon at the foot of the rail. It chooses the theme, fonts, text size, page width, language, number formats, the words that mean no value in a table (`NULL`, `NA`), and after which updates What's new opens by itself.
 
 ## Export
 
@@ -163,3 +163,5 @@ Under a valid key, the status bar and an exported page's line name the licensee:
 ## What's new
 
 The **What's new** tile on the home page lists what changed in each version ([CHANGELOG.md](../CHANGELOG.md)). It is marked while it holds changes since your last look.
+
+After an update with new features, What's new opens by itself, once. A first visit opens nothing. **What's new** under **Updates** on the Settings page picks after which updates it opens: a major version, new features (the default), every update, or never. An update it doesn't open for still marks the tile.

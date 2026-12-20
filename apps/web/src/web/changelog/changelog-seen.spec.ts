@@ -14,6 +14,7 @@ const entries = parseChangelog(`
 `);
 
 const SEEN = 'arbitrary-ui:changelog-seen';
+const AFTER = 'arbitrary-ui:whats-new-after';
 let stored: Map<string, string>;
 
 beforeEach(() => {
@@ -31,11 +32,45 @@ describe('what this browser has seen of the changelog', () => {
 	});
 
 	it('says changes came since the last look, and opening clears it', () => {
+		// An update under the setting opens nothing by itself: the tile says it.
+		stored.set(AFTER, 'major');
 		stored.set(SEEN, '0.9.0');
 		const seen = new ChangelogSeen(entries);
 		expect(seen.unseen).toBe(true);
 		expect(seen.open()).toBe('0.9.0');
 		expect(seen.unseen).toBe(false);
+		expect(stored.get(SEEN)).toBe('0.10.0');
+	});
+
+	it('opens by itself after an update over the setting, once', () => {
+		stored.set(SEEN, '0.9.0');
+		const seen = new ChangelogSeen(entries);
+		expect(seen.updatedFrom).toBe('0.9.0');
+		expect(stored.get(SEEN)).toBe('0.10.0');
+		expect(seen.unseen).toBe(false);
+		// A reload while it shows, or another tab.
+		expect(new ChangelogSeen(entries).updatedFrom).toBeNull();
+	});
+
+	it('opens nothing on a first visit, a patch or a downgrade', () => {
+		expect(new ChangelogSeen(entries).updatedFrom).toBeNull();
+		stored.set(SEEN, '0.9.0');
+		const patch = new ChangelogSeen(entries.slice(1));
+		expect(patch.updatedFrom).toBeNull();
+		expect(stored.get(SEEN)).toBe('0.9.0');
+		stored.set(SEEN, '0.11.0');
+		expect(new ChangelogSeen(entries).updatedFrom).toBeNull();
+		expect(stored.get(SEEN)).toBe('0.10.0');
+	});
+
+	it('keeps the setting, and never counts each version as seen', () => {
+		const seen = new ChangelogSeen(entries);
+		seen.after = 'never';
+		expect(stored.get(AFTER)).toBe('never');
+		stored.set(SEEN, '0.9.0');
+		const off = new ChangelogSeen(entries);
+		expect(off.after).toBe('never');
+		expect(off.updatedFrom).toBeNull();
 		expect(stored.get(SEEN)).toBe('0.10.0');
 	});
 

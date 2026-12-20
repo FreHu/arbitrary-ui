@@ -314,8 +314,13 @@
 	);
 	/** Holds what changed in each version, and which of it this browser has shown. */
 	const changelog = new ChangelogSeen(parseChangelog(changelogText));
-	/** Holds the version seen before the What's new dialog opened; unset while it is closed. */
-	let changesSince = $state<{ since: string | null }>();
+	/**
+	 * Holds the version seen before the What's new dialog opened; unset while it is closed. An update
+	 * that reaches the reader's setting opens it by itself.
+	 */
+	let changesSince = $state<{ since: string | null } | undefined>(
+		changelog.updatedFrom ? { since: changelog.updatedFrom } : undefined
+	);
 	/** Holds what the editor's text reads as. */
 	const parsed = new DocumentState();
 	/** Holds the document shown, and opens another in its place: each way in is one call there. */
@@ -2346,6 +2351,7 @@
 				{display}
 				addedLanguages={Object.keys(ws.catalogs)}
 				{license}
+				whatsNew={changelog}
 			/>
 		{/if}
 		<main

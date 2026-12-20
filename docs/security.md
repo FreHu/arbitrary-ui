@@ -182,7 +182,7 @@ You open them with the browser's file picker, or by drag and drop.
 
 - the files and folders opened, as browser file handles in IndexedDB. The browser asks for permission again on a later visit.
 - the last text typed or pasted, in `localStorage`, up to 2 million characters
-- display settings
+- display settings, and the newest version What's new has shown
 - on a self-hosted copy, a license key pasted into the settings, and whether the license notice was dismissed
 - a freeze recorder's short record of clicks and timings before a page freeze, in IndexedDB. It shows on the next load and is never sent anywhere.
 

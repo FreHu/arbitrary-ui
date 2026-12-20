@@ -2,7 +2,7 @@
 	/**
 	 * Shows the reader's settings as a page of their own, opened from the home page or the top bar:
 	 * the viewer's display settings (DisplaySettingsFields, which the extension's panels show in a
-	 * popup).
+	 * popup), with after which updates What's new opens by itself among them.
 	 */
 	import { dateFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -11,17 +11,22 @@
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import type { License } from '#web/license.svelte.ts';
 	import { startOver } from '#web/start-over.ts';
+	import type { ChangelogSeen } from '#web/changelog/changelog-seen.svelte.ts';
+	import WhatsNewField from '@arbitrary-ui/viewer/changelog/WhatsNewField.svelte';
 
 	let {
 		display,
 		addedLanguages,
-		license
+		license,
+		whatsNew
 	}: {
 		display: DisplaySettings;
 		/** Lists languages the reader's own catalogs add. */
 		addedLanguages: string[];
 		/** Holds the license key and what checking it found. */
 		license: License;
+		/** Holds after which updates What's new opens by itself. */
+		whatsNew: ChangelogSeen;
 	} = $props();
 
 	const day = (date: string) =>
@@ -64,7 +69,11 @@
 			settings={display}
 			{addedLanguages}
 			savesView
-		/>
+		>
+			{#snippet hostSettings()}
+				<WhatsNewField bind:after={whatsNew.after} />
+			{/snippet}
+		</DisplaySettingsFields>
 		{#if license.selfHosted}
 			<section
 				class="part"
