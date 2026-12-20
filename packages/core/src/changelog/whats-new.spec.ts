@@ -49,10 +49,33 @@ describe('whether What’s new shows as an extension starts', () => {
 		expect(await take(store, '0.13.0')).toBeUndefined();
 	});
 
-	it('stays silent on a patch under the default threshold, but stores it', async () => {
+	it('stays silent on a patch under the default threshold, and keeps the version last shown', async () => {
 		const store = memory('0.12.0');
 		expect(await take(store, '0.12.1')).toBeUndefined();
-		expect(store.version).toBe('0.12.1');
+		expect(store.version).toBe('0.12.0');
+		// A reload of the patch stays silent too.
+		expect(await take(store, '0.12.1')).toBeUndefined();
+	});
+
+	it('lists a silent patch’s fixes with the next update over the threshold', async () => {
+		const entries = parseChangelog(`
+## [0.14.0] - 2026-12-30
+- Features.
+
+## [0.13.1] - 2026-12-20
+- Fixes.
+
+## [0.13.0] - 2026-12-10
+- Shown before.
+`);
+		const store = memory('0.13.0');
+		expect(await take(store, '0.13.1')).toBeUndefined();
+		const since = await take(store, '0.14.0');
+		expect(since).toBe('0.13.0');
+		expect(store.version).toBe('0.14.0');
+		expect(
+			whatsNewEntries(entries, since!, '0.14.0').map((e) => e.version)
+		).toEqual(['0.14.0', '0.13.1']);
 	});
 
 	it('stays silent on a downgrade, and stores the older version', async () => {
@@ -78,7 +101,7 @@ describe('whether What’s new shows as an extension starts', () => {
 		'from %s to %s with the threshold %s shows: %s',
 		(from, to, after, shows) => {
 			const check = checkWhatsNew(from, to, after);
-			expect(check.store).toBe(to);
+			expect(check.store).toBe(shows ? to : undefined);
 			expect(check.since !== undefined).toBe(shows);
 		}
 	);

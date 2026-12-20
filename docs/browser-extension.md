@@ -35,7 +35,7 @@ The item shows as every host shows a document ([viewer.md](viewer.md)), as the p
 
 ## What's new after an update
 
-After the extension updates, the side panel shows what changed since the version you last ran, once, inside the panel. A fresh install shows nothing. By default only an update with new features shows it, not one with fixes alone. **What's new** under **Updates** in the display settings picks after which updates it shows, or never.
+After the extension updates, the side panel shows what changed since it last showed, once, inside the panel. A fresh install shows nothing. By default only an update with new features shows it; the fixes of the updates before it show along with it. **What's new** under **Updates** in the display settings picks after which updates it shows, or never.
 
 ## Showing a part of the page
 

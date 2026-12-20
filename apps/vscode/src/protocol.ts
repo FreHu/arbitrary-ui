@@ -270,7 +270,7 @@ export type ToHost =
 export const KEPT_STATE = 'arbitraryUi.kept';
 
 /**
- * Names where the extension's global state holds the version it last ran as, for What's new. Not
+ * Names where the extension's global state holds the version last shown in What's new, or installed. Not
  * synced: each machine updates on its own.
  */
 export const SEEN_VERSION = 'arbitraryUi.seenVersion';

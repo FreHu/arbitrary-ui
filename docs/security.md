@@ -242,7 +242,7 @@ VS Code has no permission prompts for extensions. Like every extension, this one
 - **The data file itself**, when you turn on **Edit values** and change a table's cell or a markdown file's text. In the preview beside a text editor, the one value is written and the file saved, each time. A file with unsaved changes in its editor takes the change among them and isn't saved. A file opened with **Open With… → Arbitrary UI** takes the change unsaved, until you save it. A file over 50 MB has no text editor to hold it: the change is written into its bytes at once. Nothing is written where the file no longer holds what the preview read.
 - **Your user settings:** **Always save** turns on `arbitraryUi.saveViewAutomatically`. **Always from …** in the dialog before media loads adds a site to `arbitraryUi.webMediaSites`. Nothing in the preview turns on `arbitraryUi.loadWebMedia`: only you do, in the settings.
 - **A new, empty file**, when you click **Create it** under a link in markdown to a file that isn't there. It is written within the workspace folder, only on that click.
-- **The extension's global state in VS Code:** the view picked under **Show as**, and the display settings, such as rows per page, fonts, and date and number format. Settings Sync carries them to your other machines. Nothing from the data goes there. It also keeps the extension's version last run on this machine, so the preview shows what's new once after an update; that one stays on the machine.
+- **The extension's global state in VS Code:** the view picked under **Show as**, and the display settings, such as rows per page, fonts, and date and number format. Settings Sync carries them to your other machines. Nothing from the data goes there. It also keeps the extension's version last shown in What's new on this machine, so the preview shows it once after an update; that one stays on the machine.
 
 ### The preview
 
@@ -288,14 +288,14 @@ A Chromium extension (Manifest V3) that shows the JSON a website loads, in the s
 
 **Installing it grants no site.** The manifest has no `host_permissions` and no `content_scripts`, and doesn't ask for `tabs`. [`capture.spec.ts`](../apps/chrome/src/capture.spec.ts) fails the build if that changes.
 
-| Permission                                      | What for                                                                                                                                 |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `activeTab`                                     | A click on the toolbar button or the menu item lends the extension that one tab, until it leaves the site                                |
-| `contextMenus`                                  | **Show in Arbitrary UI…** in a web page's right-click menu                                                                               |
-| `scripting`                                     | Putting its page scripts into a lent tab, and registering two of them for sites you granted                                              |
-| `sidePanel`                                     | Its view                                                                                                                                 |
-| `storage`                                       | Session storage: which tabs have a panel watching them. Local storage: the version last run and the What's new setting. No captured data |
-| `optional_host_permissions`: every http(s) site | Asked for only when you pick it, one site or all                                                                                         |
+| Permission                                      | What for                                                                                                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activeTab`                                     | A click on the toolbar button or the menu item lends the extension that one tab, until it leaves the site                                     |
+| `contextMenus`                                  | **Show in Arbitrary UI…** in a web page's right-click menu                                                                                    |
+| `scripting`                                     | Putting its page scripts into a lent tab, and registering two of them for sites you granted                                                   |
+| `sidePanel`                                     | Its view                                                                                                                                      |
+| `storage`                                       | Session storage: which tabs have a panel watching them. Local storage: the version last shown in What's new and its setting. No captured data |
+| `optional_host_permissions`: every http(s) site | Asked for only when you pick it, one site or all                                                                                              |
 
 The browser shows no warning for `contextMenus` at install. The menu item is listed on every web page, but nothing of the extension's goes into a page until you choose it.
 

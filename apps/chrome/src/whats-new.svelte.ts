@@ -1,6 +1,6 @@
 // Shows What's new in the side panel after the extension updated, inside the panel rather than as a
-// notification (core's changelog/whats-new.ts decides). The version last run and the setting live
-// in chrome.storage.local, shared by every window and kept across restarts.
+// notification (core's changelog/whats-new.ts decides). The version last shown (or installed) and
+// the setting live in chrome.storage.local, shared by every window and kept across restarts.
 import {
 	parseChangelog,
 	type ChangelogEntry
@@ -14,7 +14,7 @@ import {
 } from '@arbitrary-ui/core/changelog/whats-new';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 
-/** Names the chrome.storage.local key holding the version the extension last ran as. */
+/** Names the chrome.storage.local key holding the version last shown in What's new, or installed. */
 export const SEEN_KEY = 'seenVersion';
 /** Names the chrome.storage.local key holding how large an update must be to show What's new. */
 export const AFTER_KEY = 'whatsNewAfter';
@@ -34,7 +34,7 @@ export class WhatsNew {
 	}
 
 	/**
-	 * Reads the setting, then checks the running version against the one last run, storing it
+	 * Reads the setting, then checks the running version against the one last shown, storing it
 	 * before anything shows: a reload, or the panel in another window, shows nothing.
 	 */
 	async start() {

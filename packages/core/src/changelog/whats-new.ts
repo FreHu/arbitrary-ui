@@ -22,18 +22,21 @@ export const whatsNewAfter = (value: unknown): WhatsNewAfter =>
 		: DEFAULT_WHATS_NEW_AFTER;
 
 export interface WhatsNewCheck {
-	/** Holds the version to store as seen, when it differs from the stored one. */
+	/** Holds the version to store as last shown or installed, when it should replace the stored one. */
 	store?: string;
 	/** Holds the version seen before this update, when What's new shows; undefined when it doesn't. */
 	since?: string;
 }
 
 /**
- * Compares the version last seen with the one running:
+ * Compares the version stored, the one last shown or installed, with the one running:
  * - none stored, or not a version: a fresh install. Stores the running one, shows nothing.
  * - the same: a reload. Shows nothing.
- * - newer: an update. Stores the running one, and shows what came since if the bump reaches
- *   `after`. The caller stores before it shows, so a reload while it shows doesn't show it again.
+ * - newer, and the bump reaches `after`: an update to show. Stores the running one and shows
+ *   what came since. The caller stores before it shows, so a reload while it shows doesn't show
+ *   it again.
+ * - newer, under `after` (a patch, by default): stores nothing, shows nothing. The next update
+ *   that reaches it lists every version since the one last shown, these patches' fixes included.
  * - older: a downgrade. Stores the running one, shows nothing.
  */
 export function checkWhatsNew(
@@ -49,7 +52,7 @@ export function checkWhatsNew(
 	if (order < 0) return { store: running };
 	return reaches(stored, running, after)
 		? { store: running, since: stored }
-		: { store: running };
+		: {};
 }
 
 /** Tells whether the step from `from` to `to` is at least as large as `after` asks. */
@@ -61,7 +64,7 @@ function reaches(from: string, to: string, after: WhatsNewAfter): boolean {
 	return changed <= WHATS_NEW_AFTER.indexOf(after);
 }
 
-/** Reads and writes the version last seen, where the host keeps it. */
+/** Reads and writes the version last shown or installed, where the host keeps it. */
 export interface SeenVersionStore {
 	get(): unknown;
 	set(version: string): Promise<void> | void;
