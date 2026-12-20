@@ -281,7 +281,7 @@
 	{#if summary && (f.aria || f.code)}
 		<span class="headline">
 			{@render label(f.aria?.caption ?? f.code!.caption)}
-			<!-- Capped: a table sizes a column to its content, and a page's every heading is a lot. -->
+			<!-- Wraps anywhere: in a table it takes the room the column gets, two lines at most. -->
 			<span
 				class="lines-2 glimpse"
 				class:mono={!!f.code}
@@ -347,13 +347,15 @@
 			value={typeof value === 'string' ? value : undefined}
 		/>
 	{:else if f.kind === 'link'}
-		<!-- Too narrow, an address reads "services.odata.org/V2/…/Orders(10248)", cut as the plain
-		     values below are; one with no end to keep is cut at the end. -->
+		<!-- In a cell, an address takes the room the column gets, and only too narrow is it cut:
+		     "services.odata.org/V2/…/Orders(10248)", as the plain values below are; one with no end
+		     to keep is cut at the end. -->
 		<a
 			class={[
 				'au-link',
 				'url-link',
-				clamp && (tail === undefined ? 'cut-url' : 'au-ellipsis cut url-cut')
+				clamp && 'cut',
+				clamp && tail !== undefined && 'au-ellipsis'
 			]}
 			href={f.href}
 			use:tooltip={f.title}
@@ -363,10 +365,10 @@
 			target="_blank"
 			rel="noreferrer noopener"
 		>
-			{#if tail === undefined}
-				{@render own(f.text)}
-			{:else}
+			{#if clamp}
 				<span class="cut-text">{@render own(f.text)}</span>
+			{:else}
+				{@render own(f.text)}
 			{/if}
 		</a>
 	{:else if Plugged}
@@ -742,7 +744,7 @@
 			text-align: start;
 		}
 		.glimpse {
-			max-width: 40ch;
+			overflow-wrap: anywhere;
 			min-width: 0;
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
@@ -764,14 +766,6 @@
 		.au-boolean :global(.mark) {
 			width: 1.1em;
 			height: 1.1em;
-		}
-		.cut-url {
-			display: inline-block;
-			max-width: 32ch;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			vertical-align: bottom;
 		}
 		.image-box {
 			display: inline-flex;
@@ -901,10 +895,6 @@
 			display: inline-flex;
 			max-width: 100%;
 			vertical-align: bottom;
-		}
-		/* As wide as an address cut at its end (.cut-url) may be. */
-		.url-cut {
-			max-width: min(100%, 32ch);
 		}
 		.cut-text {
 			display: -webkit-box;

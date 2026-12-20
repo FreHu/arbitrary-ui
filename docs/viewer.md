@@ -67,6 +67,8 @@ A list of objects becomes a table you can sort, filter, search, group, total and
 - add a column worked out by a formula
 - show items as cards or as the file's own text
 
+A link shows its whole address, less the `https://` and the query, as wide as the other columns leave room for. Only a column too narrow for it cuts it, keeping its last segment (`…/Orders(10248)`).
+
 A cell that holds a list or a nested object shows its count or title behind a chevron, such as `› [ 3 items ]`. A click opens it in a row below, and the chevron turns down. A grouped table's groups open their items the same way. Cards show these values in full. A value nested deeper than 32 levels waits behind a button with the same chevron.
 
 Among cards, a column's settings offer **Show label**. Off, the column's value takes the room of its name, so a name or title column reads as the card's heading. **Save view** writes it as the aui file's `"labelHidden": true` ([aui-file.md](aui-file.md#what-a-field-is-called-and-whether-it-shows)).

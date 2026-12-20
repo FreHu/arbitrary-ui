@@ -1,6 +1,6 @@
 // Links values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
-// phone numbers to a call, a value to the address a `link` option's formula gives; addresses shortened
-// for a cell.
+// phone numbers to a call, a value to the address a `link` option's formula gives; addresses written
+// without scheme and query.
 import { compileLink } from '../formula/link';
 import {
 	finiteNumber,
@@ -9,7 +9,6 @@ import {
 	numberOfText
 } from '../guards';
 import { keyWords } from '../keys';
-import { shorten } from '../shorten';
 import { t } from '../../i18n/language.svelte';
 
 const LAT = new Set(['lat', 'latitude']);
@@ -210,7 +209,7 @@ export function shortUrl(s: string): string {
 		const u = new URL(s);
 		const path = u.pathname === '/' && !u.hash ? '' : u.pathname;
 		const out = u.host + path + (u.search ? '?…' : '') + u.hash;
-		return shorten(out, 60);
+		return out;
 	} catch {
 		return s;
 	}

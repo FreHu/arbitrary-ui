@@ -162,6 +162,13 @@ describe('a long address in a cell', () => {
 			{ id: at(10249), customer: 'TOMSP' }
 		]);
 		const link = document.querySelector<HTMLAnchorElement>('a.au-link')!;
+		// The table has room: the whole address shows.
+		await expect.poll(() => link.hasAttribute('data-overflowing')).toBe(false);
+		// The reader drags its column narrower.
+		dragSideways(
+			document.querySelector('thead th[data-key="id"] .au-resize')!,
+			-250
+		);
 		await expect.poll(() => link.hasAttribute('data-overflowing')).toBe(true);
 		expect(link.dataset.end).toBe('/Orders(10248)');
 		expect(getComputedStyle(link, '::after').content).toContain(
@@ -173,6 +180,23 @@ describe('a long address in a cell', () => {
 			'services.odata.org/V2/Northwind/Northwind.svc/Orders(10248)'
 		);
 		expect(link.dataset.tooltip).toBe(at(10248));
+	});
+
+	it('takes the room the table has, written whole however long', async () => {
+		const blog = (slug: string) => `https://www.example.com/blog/${slug}`;
+		const long = blog(
+			'best-linkedin-revenue-attribution-tools-for-b2b-marketing-teams'
+		);
+		await show([
+			{ title: 'Attribution', url: long, visits: 1203 },
+			{ title: 'Pipeline', url: blog('pipeline-reports'), visits: 877 }
+		]);
+		const link = document.querySelector<HTMLAnchorElement>('a.au-link')!;
+		await expect.poll(() => link.textContent?.trim()).toBe(long.slice(8));
+		const cut = link.querySelector('.cut-text')!;
+		// Not cut: its text fits the box it shows in.
+		await expect.poll(() => cut.scrollWidth <= cut.clientWidth + 1).toBe(true);
+		expect(link.hasAttribute('data-overflowing')).toBe(false);
 	});
 });
 
