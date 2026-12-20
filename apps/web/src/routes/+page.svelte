@@ -3,9 +3,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import FileDropTarget from '#web/FileDropTarget.svelte';
-	import { takeDrop, type Drop } from '#web/workspace/drop.ts';
-	import { handOver, pickAsDrop, supported } from '#web/workspace/handover.ts';
-	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+	import type { Drop } from '#web/workspace/drop.ts';
+
+	import { inBackground } from './tag';
 	import IconCode from '~icons/lucide/code';
 	import IconGlobe from '~icons/lucide/globe';
 	import IconTerminal from '~icons/lucide/terminal';
@@ -14,7 +14,7 @@
 	import IconPanelLeft from '~icons/lucide/panel-left';
 	import IconPuzzle from '~icons/lucide/puzzle';
 	import { onMount } from 'svelte';
-	import { afterLoad } from './watch';
+	import { afterLoad, whenNear } from './watch';
 	import Descent from './Descent.svelte';
 	import HeroFrames from './HeroFrames.svelte';
 	import './house.css';
@@ -130,16 +130,53 @@
 	];
 
 	/**
-	 * Holds the demo's module, asked for once the page has loaded: its code and examples would
-	 * otherwise share the first screen's bandwidth with the hero's pictures.
+	 * Holds the demo's module, asked for once the page has loaded or the reader nears it: its code
+	 * and examples would otherwise share the first screen's bandwidth with the hero's pictures.
 	 */
 	let demo = $state<Promise<typeof import('./Demo.svelte')>>();
-	onMount(() => afterLoad(() => (demo = import('./Demo.svelte'))));
+
+	/**
+	 * Holds what takes files over into the app, once loaded. Asked for once the page runs, not with
+	 * it: the core code it pulls in would share the first screen's bandwidth with the hero's
+	 * picture. A click before it is in waits for it.
+	 */
+	type Handoff = typeof import('#web/workspace/drop.ts')
+		& typeof import('#web/workspace/handover.ts');
+	let handoff: Handoff | undefined;
+	let loadingHandoff: Promise<Handoff> | undefined;
+	const loadHandoff = () =>
+		(loadingHandoff ??= Promise.all([
+			import('#web/workspace/drop.ts'),
+			import('#web/workspace/handover.ts')
+		]).then(([drop, handover]) => (handoff = { ...drop, ...handover })));
+
+	let demoSection: HTMLElement;
+	onMount(() => {
+		inBackground(loadHandoff());
+		// After the load event, or sooner when the reader scrolls toward it: a phone's load event
+		// waits for the descent's viewer.
+		const loadDemo = () => (demo ??= import('./Demo.svelte'));
+		const stopLoad = afterLoad(loadDemo);
+		const stopNear = whenNear(demoSection, loadDemo);
+		return () => {
+			stopLoad();
+			stopNear();
+		};
+	});
 
 	/** Opens `drop` in the app, which takes it over in this same page. */
 	async function openInApp(drop: Drop) {
-		handOver(drop);
+		(await loadHandoff()).handOver(drop);
 		await goto(APP);
+	}
+
+	/**
+	 * Reads a drop in its own event, as it must. Before `handoff` is in, its files only, as the
+	 * file picker's fallback takes them: a folder among them isn't read.
+	 */
+	function takeDropped(data: DataTransfer): Drop {
+		if (handoff) return handoff.takeDrop(data, handoff.supported());
+		return { kind: 'files', files: Array.from(data.files) };
 	}
 
 	let fileInput: HTMLInputElement;
@@ -148,6 +185,7 @@
 		// A new tab or window gets the app's home page: the files can't follow it there.
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 		e.preventDefault();
+		const { supported, pickAsDrop } = await loadHandoff();
 		if (!supported()) return fileInput.click();
 		const drop = await pickAsDrop();
 		if (drop) await openInApp(drop);
@@ -171,7 +209,7 @@
 <!-- A file dropped anywhere opens in the app, as one dropped there does. -->
 <FileDropTarget
 	label="Drop it to open it in the app"
-	ondrop={(data) => inBackground(openInApp(takeDrop(data, supported())))}
+	ondrop={(data) => inBackground(openInApp(takeDropped(data)))}
 />
 
 <div class="site-page house">
@@ -299,6 +337,7 @@
 		<Descent />
 
 		<section
+			bind:this={demoSection}
 			id="demo"
 			class="site-section demo-section"
 		>

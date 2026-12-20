@@ -10,6 +10,20 @@ export function afterLoad(run: () => void): () => void {
 	return () => window.removeEventListener('load', run);
 }
 
+/** Runs `run` once `el` comes within a screen's height of the window. Returns what cancels it. */
+export function whenNear(el: Element, run: () => void): () => void {
+	const observer = new IntersectionObserver(
+		([e]) => {
+			if (!e?.isIntersecting) return;
+			observer.disconnect();
+			run();
+		},
+		{ rootMargin: '100% 0px' }
+	);
+	observer.observe(el);
+	return () => observer.disconnect();
+}
+
 /**
  * Tells `seen` whether `el` is on screen with the page's tab shown, on each change, for what should
  * move only while someone can see it. Returns what stops watching.
