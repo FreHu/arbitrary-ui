@@ -322,6 +322,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `{ "except": ["Vienna"] }`: every value but these. On a number or date column, give numbers or `yyyy-mm-dd` days.
   - `{ "min": 100, "max": 500 }`, or either alone. Add `except` for numbers inside the range to leave out.
   - `{ "from": "2026-03-01", "to": "2026-03-31" }`: days in the display time zone, or either alone. Add `except` for days to leave out.
+  - `{ "weekday": 1, "hour": 3 }`: moments on a weekday (1 is Monday, 7 Sunday) in an hour (0 to 23), or either alone, with days or without. A time written with an offset counts on its own clock, as in [`weekHours`](#charts). Clicking a cell of that heatmap sets this filter.
   - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text. `contains` ignores case and accents, so `"zofie"` keeps `Žofie`. `equals` ignores case only.
   - `"duplicates"`: items whose value appears more than once.
   - `"empty"`: empty cells, on any kind of column. Empty means no such field (shown as —), `null` or `""`.
@@ -416,6 +417,12 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
   }
   ```
 
+- **`weekHours`**: a date column's moments as a heatmap of the week, a row per weekday from Monday and a column per hour: `"$": { "weekHours": "time" }`.
+  - **Each moment counts on its own clock.** A time written with an offset (`2026-03-02T03:10:00+01:00`) counts at the hour written, wherever you read it. So does a time written without one. A moment written as a number (epoch seconds or milliseconds) counts in the time zone dates are shown in.
+  - **The working week is outlined**: Monday to Friday, 9:00 to 17:00, the same for every reader.
+  - Items whose date has no time of day aren't counted; a note under the heatmap says how many.
+  - Clicking a cell filters the table to its items, and clicking it again clears that.
+  - The column menu's **Weekday × hour** opens and closes it, on a date column with times of day.
 - **`scatter`**: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`.
 - **`scatter` with `quadrants`** makes a quadrant chart:
   - Each axis is on the scale its values are given on: 0–1, 1–5, 0–10, 0–100, or else their range.

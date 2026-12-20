@@ -26,6 +26,10 @@ import {
 	type FormatOptions,
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
+import {
+	holdsTimes,
+	weekHourCounts
+} from '@arbitrary-ui/core/infer/shapes/week-hours';
 import { scatterPoints } from '../charts/scatter-points';
 import { byCurrency } from './table-figures';
 
@@ -47,6 +51,9 @@ export interface ChartsHost {
 	mixedMoney: (c: ColumnKey) => boolean;
 	/** Sets the `scatter` option as the reader chose it; `null` closes the dots. */
 	setScatter: (scatter: NonNullable<FieldOptions['scatter']> | null) => void;
+	isDateColumn: (c: ColumnKey) => boolean;
+	/** Sets the `weekHours` option as the reader chose it; `null` closes the heatmap. */
+	setWeekHours: (column: ColumnKey | null) => void;
 }
 
 type Ends = [ColumnKey, ColumnKey];
@@ -127,6 +134,51 @@ export class TableChartState {
 			toggle: () => (this.graphEnds = shown ? undefined : pair.ends)
 		};
 	}
+
+	/** Holds the date column whose moments show as a weekday × hour heatmap, as the `weekHours` option shown says. */
+	get weekColumn(): ColumnKey | undefined {
+		return this.#host.fieldOptions()?.weekHours;
+	}
+
+	set weekColumn(column: ColumnKey | undefined) {
+		this.#host.setWeekHours(column ?? null);
+	}
+
+	/** Builds the column menu's weekday × hour line, for a date column with times of day among its first items. */
+	weekHoursMenu(column: ColumnKey) {
+		const h = this.#host;
+		if (
+			!h.isDateColumn(column)
+			|| !holdsTimes(
+				h
+					.rows()
+					.slice(0, SPLIT_SAMPLE)
+					.map((r) => r.cells[column]),
+				h.format().timeZone
+			)
+		)
+			return undefined;
+		return {
+			shown: this.weekColumn === column,
+			toggle: () =>
+				(this.weekColumn = this.weekColumn === column ? undefined : column)
+		};
+	}
+
+	/** Counts the rows matching the search and filters by the weekday and hour of the `weekHours` column. */
+	readonly weekHours = $derived.by(() => {
+		const h = this.#host;
+		const c = this.weekColumn;
+		if (!c || !h.columns().includes(c)) return undefined;
+		return {
+			column: c,
+			...weekHourCounts(
+				h.filtered().map((r) => r.cells[c]),
+				h.format().timeZone
+			),
+			title: t('chart.weekHoursTitle', { column: h.labelOf(c) })
+		};
+	});
 
 	/** Builds the column menu's histogram line. */
 	histogramMenu(column: ColumnKey) {

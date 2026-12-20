@@ -12,6 +12,7 @@ import IconArrowRightToLine from '~icons/lucide/arrow-right-to-line';
 import IconArrowUpNarrowWide from '~icons/lucide/arrow-up-narrow-wide';
 import IconSplit from '~icons/lucide/between-horizontal-start';
 import IconCalculator from '~icons/lucide/calculator';
+import IconCalendarClock from '~icons/lucide/calendar-clock';
 import IconChartColumn from '~icons/lucide/chart-column';
 import IconChartScatter from '~icons/lucide/chart-scatter';
 import IconCopy from '~icons/lucide/copy';
@@ -265,7 +266,7 @@ export function columnHeaderActions(o: {
 	];
 }
 
-/** Builds Filter, and the items that apply where they do: group, expand, histogram, graph, remove an added column; nothing when none applies. */
+/** Builds Filter, and the items that apply where they do: group, expand, histogram, scatter, weekday × hour, graph, remove an added column; nothing when none applies. */
 export function columnItem(o: {
 	filtered: boolean;
 	/** Opens the column's filter; left out where the filter is open already. */
@@ -278,6 +279,8 @@ export function columnItem(o: {
 	graph?: { label: string; shown: boolean; toggle: () => void };
 	/** Plots this number column against another, as dots. */
 	scatter?: { shown: boolean; toggle: () => void };
+	/** Shows when in the week this date column's moments fall, as a weekday × hour heatmap. */
+	weekHours?: { shown: boolean; toggle: () => void };
 	/** Shows lists of numbers in this column as inline sparklines. */
 	sparkline?: { on: boolean; toggle: () => void };
 	/** For a column of lists of objects: makes a row of each object, beside what it sat in. */
@@ -325,6 +328,14 @@ export function columnItem(o: {
 			title: t('menu.scatterTitle'),
 			checked: o.scatter.shown,
 			onclick: o.scatter.toggle
+		});
+	if (o.weekHours)
+		actions.push({
+			label: t('menu.weekHours'),
+			icon: IconCalendarClock,
+			title: t('menu.weekHoursTitle'),
+			checked: o.weekHours.shown,
+			onclick: o.weekHours.toggle
 		});
 	if (o.sparkline)
 		actions.push({

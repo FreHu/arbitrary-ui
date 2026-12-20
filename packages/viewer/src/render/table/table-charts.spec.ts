@@ -27,7 +27,9 @@ const hostOf = (
 	optionsForColumn: () => undefined,
 	format: () => TEST_FORMAT,
 	mixedMoney: () => mixedMoney,
-	setScatter: () => {}
+	setScatter: () => {},
+	isDateColumn: () => false,
+	setWeekHours: () => {}
 });
 
 const histOf = (rows: Row[], mixedMoney: boolean) => {
@@ -106,5 +108,46 @@ describe('TableChartState.scatter', () => {
 
 	it('draws nothing until two columns are chosen', () => {
 		expect(new TableChartState(hostOf(orders, true)).scatter).toEqual([]);
+	});
+});
+
+describe('TableChartState.weekHours', () => {
+	const at = columnKey('at');
+	const day = columnKey('day');
+	const events = rowsOf([
+		{ at: '2026-03-02T03:10:00+01:00', day: '2026-03-02' },
+		{ at: '2026-03-02T03:50:00-08:00', day: '2026-03-03' },
+		{ at: null, day: '2026-03-04' }
+	]);
+	const chartsOf = (weekHours?: string) => {
+		const chosen: (string | null)[] = [];
+		const charts = new TableChartState({
+			...hostOf(events, false),
+			fieldOptions: () =>
+				weekHours ? { weekHours: columnKey(weekHours) } : undefined,
+			columns: () => [at, day],
+			isDateColumn: (c) => c === at || c === day,
+			setWeekHours: (c) => chosen.push(c)
+		});
+		return { charts, chosen };
+	};
+
+	it('counts the rows by their own weekday and hour, those without a time apart', () => {
+		const week = chartsOf('at').charts.weekHours!;
+		// 2026-03-02 is a Monday: both at 3 a.m. on their own clocks.
+		expect(week.grid[0][3]).toBe(2);
+		expect(week.untimed).toBe(1);
+		expect(week.title).toBe(t('chart.weekHoursTitle', { column: 'Amount' }));
+	});
+
+	it('is offered on a date column with times of day, and sets the option', () => {
+		const { charts, chosen } = chartsOf();
+		expect(charts.weekHours).toBeUndefined();
+		expect(charts.weekHoursMenu(day)).toBeUndefined();
+		const line = charts.weekHoursMenu(at)!;
+		expect(line.shown).toBe(false);
+		line.toggle();
+		expect(chosen).toEqual(['at']);
+		expect(chartsOf('at').charts.weekHoursMenu(at)!.shown).toBe(true);
 	});
 });

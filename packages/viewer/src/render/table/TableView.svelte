@@ -74,7 +74,7 @@
 	import { pagerPlaces } from './pager-places';
 	import { bucketLabel } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-distribution';
-	import { distributionFilter } from './distribution-filter';
+	import { distributionFilter, weekHourFilter } from './distribution-filter';
 	import * as picking from './picked-copy';
 	import { cellMenuFromKeys } from './cursor-cell';
 
@@ -495,7 +495,9 @@
 		optionsForColumn: (c) => cm.columnOptions.get(c),
 		format: () => s.format,
 		mixedMoney: (c) => mixedMoney(c),
-		setScatter: (sc) => cm.setTableOption('scatter', sc)
+		setScatter: (sc) => cm.setTableOption('scatter', sc),
+		isDateColumn: (c) => cm.isDateColumn(c),
+		setWeekHours: (c) => cm.setTableOption('weekHours', c)
 	});
 	const menus: TableMenus = new TableMenus({
 		settings: s,
@@ -1377,6 +1379,11 @@
 					c,
 					distributionFilter(filters.active.get(c), { kind: 'bin', ...bin })
 				);
+				rv.page = 0;
+			}}
+			filterOf={(c) => filters.active.get(c)}
+			onpickweek={(c, weekday, hour) => {
+				filters.set(c, weekHourFilter(filters.active.get(c), weekday, hour));
 				rv.page = 0;
 			}}
 		/>

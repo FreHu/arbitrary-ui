@@ -283,6 +283,7 @@ Rules leave out differences that don't count ([comparison-rules.md](comparison-r
 - A grouped table charts its groups. Clicking a bar, slice, box, treemap cell or period filters the table to those rows and returns to it.
 - A grouped table's filters apply to its items before they are grouped, and show once, beside **Grouped by**. A filter on Revenue keeps the items in its range, whatever the groups' sums come to.
 - A number column charts its spread, or its relation to another column. Clicking a histogram bar filters the table to that bin; clicking it again clears the filter.
+- A date column with times of day charts when in the week they fall: a heatmap of weekdays by hours, the working week outlined. A time written with an offset counts on its own clock. Clicking a cell filters the table to its items.
 - Color scales shade a column.
 - Past eight groups, a pie or split chart folds the smallest into “Other”. Point at it to see which groups it holds.
 - **A split bar chart stacks amounts below zero under the zero line**, such as refunds under sales. The total beside a bar is what it nets to. The biggest series sits nearest the zero line, counted by how far from zero its amounts are.

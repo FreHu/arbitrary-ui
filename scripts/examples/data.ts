@@ -1528,6 +1528,151 @@ export function accessLog(): string {
 	return `${lines.join('\n')}\n`;
 }
 
+/** Writes `ms` as ISO 8601 on the clock of `zone`, with that clock's offset: `2026-10-12T03:05:00+02:00`. */
+function isoInZone(ms: number, zone: string): string {
+	const parts = Object.fromEntries(
+		new Intl.DateTimeFormat('en-US', {
+			timeZone: zone,
+			year: 'numeric',
+			month: '2-digit',
+			day: '2-digit',
+			hour: '2-digit',
+			minute: '2-digit',
+			second: '2-digit',
+			hourCycle: 'h23',
+			timeZoneName: 'longOffset'
+		})
+			.formatToParts(ms)
+			.map((p) => [p.type, p.value])
+	);
+	const offset = parts.timeZoneName.replace('GMT', '') || '+00:00';
+	return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`;
+}
+
+/**
+ * Generates four weeks of a service's errors and warnings from two hosts, one in Prague and one in
+ * New York, each writing its own clock's offset; both change to winter time in between. Requests
+ * fail through the working day, a nightly export times out around 3 a.m. on each host's clock, and
+ * Monday's deploy leaves a cold cache: a weekday × hour heatmap shows all three.
+ */
+export function errorLog(): string {
+	const r = random(47);
+	const { pick } = r;
+	const start = Date.UTC(2026, 9, 12);
+	const hosts = [
+		{ hostname: 'api-eu-1', zone: 'Europe/Prague' },
+		{ hostname: 'api-us-1', zone: 'America/New_York' }
+	];
+	/** Reads the weekday (1 Monday … 7 Sunday) and hour on a host's clock. */
+	const clock = (ms: number, zone: string) => {
+		const iso = isoInZone(ms, zone);
+		const weekday = new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay() || 7;
+		return { weekday, hour: Number(iso.slice(11, 13)) };
+	};
+	type Event = { time: number; host: (typeof hosts)[number]; kind: string };
+	const events: Event[] = [];
+	// Request errors follow the traffic: busy through the working day, quiet at night and at weekends.
+	while (events.length < 420) {
+		const time = r.time(start, 28 * DAY, MINUTE);
+		const host = pick(hosts);
+		const { weekday, hour } = clock(time, host.zone);
+		const working = weekday <= 5 && hour >= 9 && hour < 17;
+		const awake = hour >= 7 && hour < 22;
+		let odds = awake ? 0.25 : 0.04;
+		if (working) odds = 1;
+		if (r() < odds)
+			events.push({ time, host, kind: pick(['slow', 'pay', 'slow', 'login']) });
+	}
+	for (let day = 0; day < 28; day++)
+		for (const host of hosts) {
+			const date = start + day * DAY;
+			/** Finds the moment of that UTC day's that reads `hour` o'clock on the host's clock. */
+			const at = (hour: number, weekday?: number) =>
+				Array.from({ length: 24 }, (_, h) => date + h * HOUR).find((ms) => {
+					const c = clock(ms, host.zone);
+					return (
+						c.hour === hour && (weekday === undefined || c.weekday === weekday)
+					);
+				});
+			// The nightly export, at 03:00 on each host's clock.
+			const three = at(3);
+			if (three !== undefined)
+				for (let i = r.int(1, 3); i > 0; i--)
+					events.push({
+						time: three + r.int(0, 50) * MINUTE,
+						host,
+						kind: 'export'
+					});
+			// Monday's deploy, at 09:00: a cold cache for the next hour.
+			const monday9 = at(9, 1);
+			if (monday9 !== undefined)
+				for (let i = r.int(2, 4); i > 0; i--)
+					events.push({
+						time: monday9 + r.int(0, 59) * MINUTE,
+						host,
+						kind: 'cache'
+					});
+		}
+	events.sort((a, b) => a.time - b.time);
+	const lines = events.map((e, i) => {
+		const base = {
+			time: isoInZone(e.time + r.int(0, 59) * 1000, e.host.zone),
+			hostname: e.host.hostname,
+			reqId: `req-${(5000 + i).toString(36)}`
+		};
+		switch (e.kind) {
+			case 'export':
+				return {
+					level: 50,
+					...base,
+					msg: 'nightly export timed out',
+					url: '/jobs/export',
+					err: {
+						type: 'TimeoutError',
+						message: 'warehouse query ran past 600 s'
+					}
+				};
+			case 'cache':
+				return {
+					level: 40,
+					...base,
+					msg: 'slow request',
+					url: pick(['/api/orders', '/api/cart']),
+					responseTime: r.int(1200, 4800)
+				};
+			case 'pay':
+				return {
+					level: 50,
+					...base,
+					msg: 'payment provider timed out',
+					url: '/api/pay',
+					responseTime: r.int(3000, 3400),
+					err: {
+						type: 'TimeoutError',
+						message: 'upstream timeout after 3000 ms'
+					}
+				};
+			case 'login':
+				return {
+					level: 40,
+					...base,
+					msg: 'login refused',
+					url: '/api/login',
+					statusCode: 401
+				};
+			default:
+				return {
+					level: 40,
+					...base,
+					msg: 'slow request',
+					url: pick(['/api/orders', '/api/cart', '/api/orders']),
+					responseTime: r.int(900, 2000)
+				};
+		}
+	});
+	return `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`;
+}
+
 /** Generates a Linux server's syslog (RFC 3164): logins, cron, the kernel, services restarting. */
 export function syslogLog(): string {
 	const r = random(45);

@@ -59,6 +59,36 @@ export function calendar(d: Date, timeZone?: string) {
 	};
 }
 
+/** Holds a moment's weekday, 1 for Monday to 7 for Sunday as ISO 8601 numbers them, and its hour, 0–23. */
+export interface WeekHour {
+	weekday: number;
+	hour: number;
+}
+
+const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** Returns the weekday and hour on the clock of `d` where the reader is (or in `timeZone`), fast as `calendar`. */
+export function weekHourIn(d: Date, timeZone?: string): WeekHour {
+	if (timeZone === undefined || timeZone === LOCAL_ZONE)
+		return { weekday: d.getDay() || 7, hour: d.getHours() };
+	if (UTC_ZONES.has(timeZone))
+		return { weekday: d.getUTCDay() || 7, hour: d.getUTCHours() };
+	const p = Object.fromEntries(
+		dateFormat('en-US', {
+			timeZone,
+			weekday: 'short',
+			hour: 'numeric',
+			hourCycle: 'h23'
+		})
+			.formatToParts(d)
+			.map((x) => [x.type, x.value])
+	);
+	return {
+		weekday: WEEKDAY_NAMES.indexOf(p.weekday) + 1,
+		hour: Number(p.hour) % 24
+	};
+}
+
 /** Counts the days from 1970-01-01 to the calendar day `d` falls on, where the reader is (or in `timeZone`). */
 export function dayNumber(d: Date, timeZone?: string): number {
 	const c = calendar(d, timeZone);

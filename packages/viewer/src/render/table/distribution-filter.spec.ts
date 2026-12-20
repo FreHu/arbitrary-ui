@@ -1,7 +1,11 @@
 import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 import type { ValueText } from '@arbitrary-ui/core/infer/table';
 import { describe, expect, it } from 'vitest';
-import { spanFilter, distributionFilter } from './distribution-filter';
+import {
+	spanFilter,
+	distributionFilter,
+	weekHourFilter
+} from './distribution-filter';
 
 const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 
@@ -87,5 +91,38 @@ describe('distributionFilter', () => {
 		expect(
 			distributionFilter({ kind: 'range', min: 1, max: 3, except: [2] }, bin)
 		).toMatchObject({ kind: 'range', min: 1, max: 3, except: undefined });
+	});
+});
+
+describe('weekHourFilter', () => {
+	it('keeps the days filtered to, now on the cell’s weekday and hour', () => {
+		expect(weekHourFilter(undefined, 1, 3)).toEqual({
+			kind: 'dates',
+			weekday: 1,
+			hour: 3
+		});
+		expect(
+			weekHourFilter(
+				{ kind: 'dates', from: '2026-01-01', weekday: 2, hour: 9 },
+				1,
+				3
+			)
+		).toEqual({ kind: 'dates', from: '2026-01-01', weekday: 1, hour: 3 });
+		expect(
+			weekHourFilter({ kind: 'values', keep: new Set<ValueText>() }, 7, 0)
+		).toEqual({ kind: 'dates', weekday: 7, hour: 0 });
+	});
+
+	it('takes the weekday and hour off on a second click on the same cell', () => {
+		expect(
+			weekHourFilter({ kind: 'dates', weekday: 1, hour: 3 }, 1, 3)
+		).toBeUndefined();
+		expect(
+			weekHourFilter(
+				{ kind: 'dates', to: '2026-02-01', weekday: 1, hour: 3 },
+				1,
+				3
+			)
+		).toMatchObject({ kind: 'dates', to: '2026-02-01', weekday: undefined });
 	});
 });

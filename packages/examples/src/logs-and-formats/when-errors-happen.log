@@ -1,0 +1,553 @@
+{"level":50,"time":"2026-10-12T03:02:36+02:00","hostname":"api-eu-1","reqId":"req-3uw","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-12T09:05:37+02:00","hostname":"api-eu-1","reqId":"req-3ux","msg":"slow request","url":"/api/orders","responseTime":963}
+{"level":40,"time":"2026-10-12T09:10:31+02:00","hostname":"api-eu-1","reqId":"req-3uy","msg":"slow request","url":"/api/cart","responseTime":3757}
+{"level":50,"time":"2026-10-12T03:13:40-04:00","hostname":"api-us-1","reqId":"req-3uz","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-12T09:29:24+02:00","hostname":"api-eu-1","reqId":"req-3v0","msg":"slow request","url":"/api/orders","responseTime":3110}
+{"level":50,"time":"2026-10-12T03:42:58-04:00","hostname":"api-us-1","reqId":"req-3v1","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-12T10:19:43+02:00","hostname":"api-eu-1","reqId":"req-3v2","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-12T10:37:04+02:00","hostname":"api-eu-1","reqId":"req-3v3","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-12T11:00:24+02:00","hostname":"api-eu-1","reqId":"req-3v4","msg":"slow request","url":"/api/orders","responseTime":1935}
+{"level":50,"time":"2026-10-12T12:19:32+02:00","hostname":"api-eu-1","reqId":"req-3v5","msg":"payment provider timed out","url":"/api/pay","responseTime":3399,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-12T12:24:33+02:00","hostname":"api-eu-1","reqId":"req-3v6","msg":"slow request","url":"/api/cart","responseTime":1673}
+{"level":40,"time":"2026-10-12T14:03:12+02:00","hostname":"api-eu-1","reqId":"req-3v7","msg":"slow request","url":"/api/orders","responseTime":972}
+{"level":40,"time":"2026-10-12T14:23:56+02:00","hostname":"api-eu-1","reqId":"req-3v8","msg":"slow request","url":"/api/orders","responseTime":1825}
+{"level":40,"time":"2026-10-12T09:01:37-04:00","hostname":"api-us-1","reqId":"req-3v9","msg":"slow request","url":"/api/orders","responseTime":3118}
+{"level":40,"time":"2026-10-12T09:15:45-04:00","hostname":"api-us-1","reqId":"req-3va","msg":"slow request","url":"/api/orders","responseTime":1908}
+{"level":40,"time":"2026-10-12T15:30:37+02:00","hostname":"api-eu-1","reqId":"req-3vb","msg":"slow request","url":"/api/orders","responseTime":1406}
+{"level":40,"time":"2026-10-12T09:39:03-04:00","hostname":"api-us-1","reqId":"req-3vc","msg":"slow request","url":"/api/orders","responseTime":4331}
+{"level":40,"time":"2026-10-12T09:46:12-04:00","hostname":"api-us-1","reqId":"req-3vd","msg":"slow request","url":"/api/orders","responseTime":1484}
+{"level":40,"time":"2026-10-12T09:59:47-04:00","hostname":"api-us-1","reqId":"req-3ve","msg":"slow request","url":"/api/cart","responseTime":1086}
+{"level":40,"time":"2026-10-12T10:23:06-04:00","hostname":"api-us-1","reqId":"req-3vf","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-12T13:08:24-04:00","hostname":"api-us-1","reqId":"req-3vg","msg":"slow request","url":"/api/cart","responseTime":1990}
+{"level":40,"time":"2026-10-12T13:19:51-04:00","hostname":"api-us-1","reqId":"req-3vh","msg":"slow request","url":"/api/orders","responseTime":1664}
+{"level":40,"time":"2026-10-12T13:28:56-04:00","hostname":"api-us-1","reqId":"req-3vi","msg":"slow request","url":"/api/cart","responseTime":1867}
+{"level":50,"time":"2026-10-12T19:43:51+02:00","hostname":"api-eu-1","reqId":"req-3vj","msg":"payment provider timed out","url":"/api/pay","responseTime":3276,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-12T19:44:19+02:00","hostname":"api-eu-1","reqId":"req-3vk","msg":"slow request","url":"/api/orders","responseTime":1547}
+{"level":40,"time":"2026-10-12T13:48:35-04:00","hostname":"api-us-1","reqId":"req-3vl","msg":"slow request","url":"/api/orders","responseTime":1134}
+{"level":40,"time":"2026-10-12T13:57:32-04:00","hostname":"api-us-1","reqId":"req-3vm","msg":"slow request","url":"/api/orders","responseTime":1679}
+{"level":40,"time":"2026-10-12T20:50:59+02:00","hostname":"api-eu-1","reqId":"req-3vn","msg":"slow request","url":"/api/cart","responseTime":1202}
+{"level":40,"time":"2026-10-12T16:26:33-04:00","hostname":"api-us-1","reqId":"req-3vo","msg":"slow request","url":"/api/orders","responseTime":1967}
+{"level":50,"time":"2026-10-13T03:33:43+02:00","hostname":"api-eu-1","reqId":"req-3vp","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-13T03:35:09+02:00","hostname":"api-eu-1","reqId":"req-3vq","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-13T06:59:10+02:00","hostname":"api-eu-1","reqId":"req-3vr","msg":"slow request","url":"/api/orders","responseTime":1299}
+{"level":40,"time":"2026-10-13T09:21:05+02:00","hostname":"api-eu-1","reqId":"req-3vs","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-13T03:38:49-04:00","hostname":"api-us-1","reqId":"req-3vt","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-13T03:40:39-04:00","hostname":"api-us-1","reqId":"req-3vu","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-13T13:30:35+02:00","hostname":"api-eu-1","reqId":"req-3vv","msg":"slow request","url":"/api/cart","responseTime":1118}
+{"level":40,"time":"2026-10-13T14:38:26+02:00","hostname":"api-eu-1","reqId":"req-3vw","msg":"slow request","url":"/api/orders","responseTime":959}
+{"level":50,"time":"2026-10-13T08:47:50-04:00","hostname":"api-us-1","reqId":"req-3vx","msg":"payment provider timed out","url":"/api/pay","responseTime":3011,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-13T09:13:18-04:00","hostname":"api-us-1","reqId":"req-3vy","msg":"slow request","url":"/api/cart","responseTime":1222}
+{"level":40,"time":"2026-10-13T09:39:56-04:00","hostname":"api-us-1","reqId":"req-3vz","msg":"slow request","url":"/api/cart","responseTime":1634}
+{"level":50,"time":"2026-10-13T10:27:32-04:00","hostname":"api-us-1","reqId":"req-3w0","msg":"payment provider timed out","url":"/api/pay","responseTime":3234,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-13T16:31:09+02:00","hostname":"api-eu-1","reqId":"req-3w1","msg":"slow request","url":"/api/orders","responseTime":955}
+{"level":50,"time":"2026-10-13T16:41:12+02:00","hostname":"api-eu-1","reqId":"req-3w2","msg":"payment provider timed out","url":"/api/pay","responseTime":3001,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-13T11:40:09-04:00","hostname":"api-us-1","reqId":"req-3w3","msg":"payment provider timed out","url":"/api/pay","responseTime":3332,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-13T12:04:34-04:00","hostname":"api-us-1","reqId":"req-3w4","msg":"payment provider timed out","url":"/api/pay","responseTime":3270,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-13T18:13:22+02:00","hostname":"api-eu-1","reqId":"req-3w5","msg":"slow request","url":"/api/orders","responseTime":975}
+{"level":40,"time":"2026-10-13T17:19:06-04:00","hostname":"api-us-1","reqId":"req-3w6","msg":"slow request","url":"/api/orders","responseTime":1000}
+{"level":50,"time":"2026-10-14T00:02:15+02:00","hostname":"api-eu-1","reqId":"req-3w7","msg":"payment provider timed out","url":"/api/pay","responseTime":3007,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-14T03:18:45+02:00","hostname":"api-eu-1","reqId":"req-3w8","msg":"slow request","url":"/api/cart","responseTime":1067}
+{"level":50,"time":"2026-10-14T03:18:15+02:00","hostname":"api-eu-1","reqId":"req-3w9","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-14T03:48:26+02:00","hostname":"api-eu-1","reqId":"req-3wa","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-14T03:50:43+02:00","hostname":"api-eu-1","reqId":"req-3wb","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-14T09:30:46+02:00","hostname":"api-eu-1","reqId":"req-3wc","msg":"slow request","url":"/api/orders","responseTime":1258}
+{"level":50,"time":"2026-10-14T03:32:13-04:00","hostname":"api-us-1","reqId":"req-3wd","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-14T03:36:40-04:00","hostname":"api-us-1","reqId":"req-3we","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-14T03:49:33-04:00","hostname":"api-us-1","reqId":"req-3wf","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-14T10:24:02+02:00","hostname":"api-eu-1","reqId":"req-3wg","msg":"slow request","url":"/api/orders","responseTime":1446}
+{"level":40,"time":"2026-10-14T11:22:24+02:00","hostname":"api-eu-1","reqId":"req-3wh","msg":"slow request","url":"/api/cart","responseTime":1408}
+{"level":40,"time":"2026-10-14T11:44:51+02:00","hostname":"api-eu-1","reqId":"req-3wi","msg":"slow request","url":"/api/orders","responseTime":1214}
+{"level":40,"time":"2026-10-14T12:11:35+02:00","hostname":"api-eu-1","reqId":"req-3wj","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-14T12:49:00+02:00","hostname":"api-eu-1","reqId":"req-3wk","msg":"slow request","url":"/api/orders","responseTime":1045}
+{"level":40,"time":"2026-10-14T12:58:53+02:00","hostname":"api-eu-1","reqId":"req-3wl","msg":"slow request","url":"/api/orders","responseTime":1928}
+{"level":40,"time":"2026-10-14T12:59:19+02:00","hostname":"api-eu-1","reqId":"req-3wm","msg":"slow request","url":"/api/cart","responseTime":1573}
+{"level":40,"time":"2026-10-14T13:05:15+02:00","hostname":"api-eu-1","reqId":"req-3wn","msg":"slow request","url":"/api/orders","responseTime":1795}
+{"level":50,"time":"2026-10-14T13:11:55+02:00","hostname":"api-eu-1","reqId":"req-3wo","msg":"payment provider timed out","url":"/api/pay","responseTime":3000,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-14T13:47:53+02:00","hostname":"api-eu-1","reqId":"req-3wp","msg":"payment provider timed out","url":"/api/pay","responseTime":3392,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-14T09:08:24-04:00","hostname":"api-us-1","reqId":"req-3wq","msg":"slow request","url":"/api/orders","responseTime":1492}
+{"level":50,"time":"2026-10-14T15:45:18+02:00","hostname":"api-eu-1","reqId":"req-3wr","msg":"payment provider timed out","url":"/api/pay","responseTime":3046,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-14T16:45:45+02:00","hostname":"api-eu-1","reqId":"req-3ws","msg":"slow request","url":"/api/orders","responseTime":1957}
+{"level":40,"time":"2026-10-14T16:46:57+02:00","hostname":"api-eu-1","reqId":"req-3wt","msg":"slow request","url":"/api/cart","responseTime":928}
+{"level":40,"time":"2026-10-14T16:54:01+02:00","hostname":"api-eu-1","reqId":"req-3wu","msg":"slow request","url":"/api/orders","responseTime":1859}
+{"level":50,"time":"2026-10-14T11:10:23-04:00","hostname":"api-us-1","reqId":"req-3wv","msg":"payment provider timed out","url":"/api/pay","responseTime":3288,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-14T12:57:25-04:00","hostname":"api-us-1","reqId":"req-3ww","msg":"slow request","url":"/api/orders","responseTime":1547}
+{"level":50,"time":"2026-10-14T21:08:42+02:00","hostname":"api-eu-1","reqId":"req-3wx","msg":"payment provider timed out","url":"/api/pay","responseTime":3147,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-14T15:21:27-04:00","hostname":"api-us-1","reqId":"req-3wy","msg":"slow request","url":"/api/orders","responseTime":1655}
+{"level":40,"time":"2026-10-14T19:07:27-04:00","hostname":"api-us-1","reqId":"req-3wz","msg":"slow request","url":"/api/cart","responseTime":1322}
+{"level":50,"time":"2026-10-15T03:23:33+02:00","hostname":"api-eu-1","reqId":"req-3x0","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-15T03:48:42+02:00","hostname":"api-eu-1","reqId":"req-3x1","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-15T08:32:31+02:00","hostname":"api-eu-1","reqId":"req-3x2","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-15T03:24:52-04:00","hostname":"api-us-1","reqId":"req-3x3","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-15T03:50:45-04:00","hostname":"api-us-1","reqId":"req-3x4","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-15T10:13:24+02:00","hostname":"api-eu-1","reqId":"req-3x5","msg":"payment provider timed out","url":"/api/pay","responseTime":3051,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-15T10:32:41+02:00","hostname":"api-eu-1","reqId":"req-3x6","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-15T10:34:29+02:00","hostname":"api-eu-1","reqId":"req-3x7","msg":"slow request","url":"/api/orders","responseTime":1586}
+{"level":40,"time":"2026-10-15T11:47:03+02:00","hostname":"api-eu-1","reqId":"req-3x8","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-15T12:31:08+02:00","hostname":"api-eu-1","reqId":"req-3x9","msg":"slow request","url":"/api/orders","responseTime":1374}
+{"level":50,"time":"2026-10-15T12:37:44+02:00","hostname":"api-eu-1","reqId":"req-3xa","msg":"payment provider timed out","url":"/api/pay","responseTime":3397,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-15T13:01:36+02:00","hostname":"api-eu-1","reqId":"req-3xb","msg":"slow request","url":"/api/orders","responseTime":1399}
+{"level":40,"time":"2026-10-15T13:02:57+02:00","hostname":"api-eu-1","reqId":"req-3xc","msg":"slow request","url":"/api/orders","responseTime":1108}
+{"level":50,"time":"2026-10-15T13:56:39+02:00","hostname":"api-eu-1","reqId":"req-3xd","msg":"payment provider timed out","url":"/api/pay","responseTime":3025,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-15T13:58:50+02:00","hostname":"api-eu-1","reqId":"req-3xe","msg":"slow request","url":"/api/orders","responseTime":1141}
+{"level":40,"time":"2026-10-15T14:22:48+02:00","hostname":"api-eu-1","reqId":"req-3xf","msg":"slow request","url":"/api/orders","responseTime":1815}
+{"level":40,"time":"2026-10-15T14:57:24+02:00","hostname":"api-eu-1","reqId":"req-3xg","msg":"slow request","url":"/api/cart","responseTime":1282}
+{"level":40,"time":"2026-10-15T15:37:35+02:00","hostname":"api-eu-1","reqId":"req-3xh","msg":"slow request","url":"/api/orders","responseTime":1917}
+{"level":40,"time":"2026-10-15T15:50:21+02:00","hostname":"api-eu-1","reqId":"req-3xi","msg":"slow request","url":"/api/orders","responseTime":1810}
+{"level":50,"time":"2026-10-15T15:53:39+02:00","hostname":"api-eu-1","reqId":"req-3xj","msg":"payment provider timed out","url":"/api/pay","responseTime":3223,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-15T16:10:37+02:00","hostname":"api-eu-1","reqId":"req-3xk","msg":"slow request","url":"/api/orders","responseTime":1280}
+{"level":40,"time":"2026-10-15T16:45:22+02:00","hostname":"api-eu-1","reqId":"req-3xl","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-15T11:00:01-04:00","hostname":"api-us-1","reqId":"req-3xm","msg":"slow request","url":"/api/cart","responseTime":965}
+{"level":40,"time":"2026-10-15T13:16:53-04:00","hostname":"api-us-1","reqId":"req-3xn","msg":"slow request","url":"/api/orders","responseTime":1936}
+{"level":40,"time":"2026-10-15T16:10:47-04:00","hostname":"api-us-1","reqId":"req-3xo","msg":"slow request","url":"/api/orders","responseTime":1855}
+{"level":40,"time":"2026-10-15T23:26:02+02:00","hostname":"api-eu-1","reqId":"req-3xp","msg":"slow request","url":"/api/orders","responseTime":1468}
+{"level":40,"time":"2026-10-15T18:10:25-04:00","hostname":"api-us-1","reqId":"req-3xq","msg":"slow request","url":"/api/orders","responseTime":1275}
+{"level":50,"time":"2026-10-16T03:17:48+02:00","hostname":"api-eu-1","reqId":"req-3xr","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-16T03:44:47+02:00","hostname":"api-eu-1","reqId":"req-3xs","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-16T07:24:04+02:00","hostname":"api-eu-1","reqId":"req-3xt","msg":"payment provider timed out","url":"/api/pay","responseTime":3233,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-16T03:35:36-04:00","hostname":"api-us-1","reqId":"req-3xu","msg":"slow request","url":"/api/cart","responseTime":1800}
+{"level":50,"time":"2026-10-16T03:37:02-04:00","hostname":"api-us-1","reqId":"req-3xv","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-16T03:43:01-04:00","hostname":"api-us-1","reqId":"req-3xw","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-16T10:26:35+02:00","hostname":"api-eu-1","reqId":"req-3xx","msg":"slow request","url":"/api/cart","responseTime":1639}
+{"level":40,"time":"2026-10-16T11:11:13+02:00","hostname":"api-eu-1","reqId":"req-3xy","msg":"slow request","url":"/api/orders","responseTime":1114}
+{"level":50,"time":"2026-10-16T11:20:08+02:00","hostname":"api-eu-1","reqId":"req-3xz","msg":"payment provider timed out","url":"/api/pay","responseTime":3357,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-16T11:39:46+02:00","hostname":"api-eu-1","reqId":"req-3y0","msg":"slow request","url":"/api/orders","responseTime":1321}
+{"level":40,"time":"2026-10-16T11:59:44+02:00","hostname":"api-eu-1","reqId":"req-3y1","msg":"slow request","url":"/api/orders","responseTime":1842}
+{"level":40,"time":"2026-10-16T12:23:20+02:00","hostname":"api-eu-1","reqId":"req-3y2","msg":"slow request","url":"/api/orders","responseTime":910}
+{"level":40,"time":"2026-10-16T12:28:10+02:00","hostname":"api-eu-1","reqId":"req-3y3","msg":"slow request","url":"/api/orders","responseTime":1850}
+{"level":50,"time":"2026-10-16T07:27:29-04:00","hostname":"api-us-1","reqId":"req-3y4","msg":"payment provider timed out","url":"/api/pay","responseTime":3033,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-16T15:09:41+02:00","hostname":"api-eu-1","reqId":"req-3y5","msg":"payment provider timed out","url":"/api/pay","responseTime":3399,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-16T17:52:50+02:00","hostname":"api-eu-1","reqId":"req-3y6","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-16T13:15:21-04:00","hostname":"api-us-1","reqId":"req-3y7","msg":"slow request","url":"/api/cart","responseTime":1007}
+{"level":50,"time":"2026-10-16T13:36:23-04:00","hostname":"api-us-1","reqId":"req-3y8","msg":"payment provider timed out","url":"/api/pay","responseTime":3111,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-16T14:30:21-04:00","hostname":"api-us-1","reqId":"req-3y9","msg":"payment provider timed out","url":"/api/pay","responseTime":3113,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-16T16:32:43-04:00","hostname":"api-us-1","reqId":"req-3ya","msg":"payment provider timed out","url":"/api/pay","responseTime":3051,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-17T03:04:20+02:00","hostname":"api-eu-1","reqId":"req-3yb","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-17T08:37:56+02:00","hostname":"api-eu-1","reqId":"req-3yc","msg":"slow request","url":"/api/orders","responseTime":1751}
+{"level":50,"time":"2026-10-17T03:46:17-04:00","hostname":"api-us-1","reqId":"req-3yd","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-17T04:53:02-04:00","hostname":"api-us-1","reqId":"req-3ye","msg":"slow request","url":"/api/orders","responseTime":946}
+{"level":40,"time":"2026-10-17T11:37:34+02:00","hostname":"api-eu-1","reqId":"req-3yf","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-17T11:16:29-04:00","hostname":"api-us-1","reqId":"req-3yg","msg":"slow request","url":"/api/cart","responseTime":1685}
+{"level":40,"time":"2026-10-17T14:13:31-04:00","hostname":"api-us-1","reqId":"req-3yh","msg":"slow request","url":"/api/cart","responseTime":1429}
+{"level":50,"time":"2026-10-17T17:40:17-04:00","hostname":"api-us-1","reqId":"req-3yi","msg":"payment provider timed out","url":"/api/pay","responseTime":3189,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-18T03:37:44+02:00","hostname":"api-eu-1","reqId":"req-3yj","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-18T03:42:29+02:00","hostname":"api-eu-1","reqId":"req-3yk","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-18T08:51:59+02:00","hostname":"api-eu-1","reqId":"req-3yl","msg":"slow request","url":"/api/orders","responseTime":951}
+{"level":50,"time":"2026-10-18T03:18:36-04:00","hostname":"api-us-1","reqId":"req-3ym","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-18T10:56:27+02:00","hostname":"api-eu-1","reqId":"req-3yn","msg":"slow request","url":"/api/orders","responseTime":1297}
+{"level":40,"time":"2026-10-18T16:52:32+02:00","hostname":"api-eu-1","reqId":"req-3yo","msg":"slow request","url":"/api/orders","responseTime":1859}
+{"level":40,"time":"2026-10-18T12:16:09-04:00","hostname":"api-us-1","reqId":"req-3yp","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-18T21:14:32+02:00","hostname":"api-eu-1","reqId":"req-3yq","msg":"slow request","url":"/api/orders","responseTime":1365}
+{"level":40,"time":"2026-10-18T18:33:00-04:00","hostname":"api-us-1","reqId":"req-3yr","msg":"slow request","url":"/api/orders","responseTime":1969}
+{"level":50,"time":"2026-10-19T03:30:43+02:00","hostname":"api-eu-1","reqId":"req-3ys","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-19T04:52:41+02:00","hostname":"api-eu-1","reqId":"req-3yt","msg":"slow request","url":"/api/orders","responseTime":1260}
+{"level":40,"time":"2026-10-19T09:00:40+02:00","hostname":"api-eu-1","reqId":"req-3yu","msg":"slow request","url":"/api/orders","responseTime":3395}
+{"level":40,"time":"2026-10-19T09:01:32+02:00","hostname":"api-eu-1","reqId":"req-3yv","msg":"slow request","url":"/api/cart","responseTime":1746}
+{"level":50,"time":"2026-10-19T09:18:58+02:00","hostname":"api-eu-1","reqId":"req-3yw","msg":"payment provider timed out","url":"/api/pay","responseTime":3150,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-19T03:44:49-04:00","hostname":"api-us-1","reqId":"req-3yx","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-19T09:45:25+02:00","hostname":"api-eu-1","reqId":"req-3yy","msg":"slow request","url":"/api/orders","responseTime":3019}
+{"level":40,"time":"2026-10-19T10:02:27+02:00","hostname":"api-eu-1","reqId":"req-3yz","msg":"slow request","url":"/api/orders","responseTime":976}
+{"level":40,"time":"2026-10-19T10:14:51+02:00","hostname":"api-eu-1","reqId":"req-3z0","msg":"slow request","url":"/api/orders","responseTime":1787}
+{"level":40,"time":"2026-10-19T12:54:07+02:00","hostname":"api-eu-1","reqId":"req-3z1","msg":"slow request","url":"/api/cart","responseTime":1155}
+{"level":40,"time":"2026-10-19T13:01:49+02:00","hostname":"api-eu-1","reqId":"req-3z2","msg":"slow request","url":"/api/orders","responseTime":1109}
+{"level":40,"time":"2026-10-19T13:07:37+02:00","hostname":"api-eu-1","reqId":"req-3z3","msg":"slow request","url":"/api/orders","responseTime":1201}
+{"level":40,"time":"2026-10-19T13:37:00+02:00","hostname":"api-eu-1","reqId":"req-3z4","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-19T13:50:37+02:00","hostname":"api-eu-1","reqId":"req-3z5","msg":"payment provider timed out","url":"/api/pay","responseTime":3151,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-19T14:15:42+02:00","hostname":"api-eu-1","reqId":"req-3z6","msg":"slow request","url":"/api/cart","responseTime":1146}
+{"level":40,"time":"2026-10-19T14:40:25+02:00","hostname":"api-eu-1","reqId":"req-3z7","msg":"slow request","url":"/api/cart","responseTime":1873}
+{"level":40,"time":"2026-10-19T09:02:40-04:00","hostname":"api-us-1","reqId":"req-3z8","msg":"slow request","url":"/api/orders","responseTime":1304}
+{"level":40,"time":"2026-10-19T09:41:09-04:00","hostname":"api-us-1","reqId":"req-3z9","msg":"slow request","url":"/api/cart","responseTime":3113}
+{"level":40,"time":"2026-10-19T16:16:19+02:00","hostname":"api-eu-1","reqId":"req-3za","msg":"slow request","url":"/api/cart","responseTime":1666}
+{"level":40,"time":"2026-10-19T17:48:09+02:00","hostname":"api-eu-1","reqId":"req-3zb","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-19T19:24:30+02:00","hostname":"api-eu-1","reqId":"req-3zc","msg":"slow request","url":"/api/orders","responseTime":1441}
+{"level":50,"time":"2026-10-19T19:51:44+02:00","hostname":"api-eu-1","reqId":"req-3zd","msg":"payment provider timed out","url":"/api/pay","responseTime":3319,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-19T20:04:25+02:00","hostname":"api-eu-1","reqId":"req-3ze","msg":"slow request","url":"/api/orders","responseTime":1541}
+{"level":40,"time":"2026-10-19T20:19:34+02:00","hostname":"api-eu-1","reqId":"req-3zf","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-19T14:47:54-04:00","hostname":"api-us-1","reqId":"req-3zg","msg":"slow request","url":"/api/cart","responseTime":1412}
+{"level":40,"time":"2026-10-19T21:23:52+02:00","hostname":"api-eu-1","reqId":"req-3zh","msg":"slow request","url":"/api/orders","responseTime":1290}
+{"level":40,"time":"2026-10-19T21:29:14+02:00","hostname":"api-eu-1","reqId":"req-3zi","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-19T16:53:32-04:00","hostname":"api-us-1","reqId":"req-3zj","msg":"payment provider timed out","url":"/api/pay","responseTime":3200,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-19T17:16:10-04:00","hostname":"api-us-1","reqId":"req-3zk","msg":"payment provider timed out","url":"/api/pay","responseTime":3291,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-19T20:08:50-04:00","hostname":"api-us-1","reqId":"req-3zl","msg":"slow request","url":"/api/cart","responseTime":1907}
+{"level":40,"time":"2026-10-19T20:11:29-04:00","hostname":"api-us-1","reqId":"req-3zm","msg":"slow request","url":"/api/orders","responseTime":1101}
+{"level":50,"time":"2026-10-20T03:19:34+02:00","hostname":"api-eu-1","reqId":"req-3zn","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-20T03:31:06+02:00","hostname":"api-eu-1","reqId":"req-3zo","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-20T03:50:25+02:00","hostname":"api-eu-1","reqId":"req-3zp","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-20T09:08:18+02:00","hostname":"api-eu-1","reqId":"req-3zq","msg":"slow request","url":"/api/orders","responseTime":942}
+{"level":50,"time":"2026-10-20T03:19:33-04:00","hostname":"api-us-1","reqId":"req-3zr","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-20T09:22:53+02:00","hostname":"api-eu-1","reqId":"req-3zs","msg":"slow request","url":"/api/orders","responseTime":1291}
+{"level":50,"time":"2026-10-20T03:23:47-04:00","hostname":"api-us-1","reqId":"req-3zt","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-20T10:10:14+02:00","hostname":"api-eu-1","reqId":"req-3zu","msg":"slow request","url":"/api/cart","responseTime":1872}
+{"level":40,"time":"2026-10-20T12:47:59+02:00","hostname":"api-eu-1","reqId":"req-3zv","msg":"slow request","url":"/api/orders","responseTime":936}
+{"level":40,"time":"2026-10-20T13:19:24+02:00","hostname":"api-eu-1","reqId":"req-3zw","msg":"slow request","url":"/api/orders","responseTime":1603}
+{"level":40,"time":"2026-10-20T13:55:27+02:00","hostname":"api-eu-1","reqId":"req-3zx","msg":"slow request","url":"/api/orders","responseTime":1330}
+{"level":40,"time":"2026-10-20T13:58:55+02:00","hostname":"api-eu-1","reqId":"req-3zy","msg":"slow request","url":"/api/orders","responseTime":1061}
+{"level":40,"time":"2026-10-20T09:10:15-04:00","hostname":"api-us-1","reqId":"req-3zz","msg":"slow request","url":"/api/orders","responseTime":1182}
+{"level":40,"time":"2026-10-20T15:10:49+02:00","hostname":"api-eu-1","reqId":"req-400","msg":"slow request","url":"/api/orders","responseTime":1682}
+{"level":50,"time":"2026-10-20T09:20:41-04:00","hostname":"api-us-1","reqId":"req-401","msg":"payment provider timed out","url":"/api/pay","responseTime":3240,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-20T15:44:55+02:00","hostname":"api-eu-1","reqId":"req-402","msg":"payment provider timed out","url":"/api/pay","responseTime":3249,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-20T10:55:57-04:00","hostname":"api-us-1","reqId":"req-403","msg":"slow request","url":"/api/orders","responseTime":1078}
+{"level":40,"time":"2026-10-20T12:40:49-04:00","hostname":"api-us-1","reqId":"req-404","msg":"slow request","url":"/api/cart","responseTime":1718}
+{"level":40,"time":"2026-10-20T21:40:56+02:00","hostname":"api-eu-1","reqId":"req-405","msg":"slow request","url":"/api/orders","responseTime":1662}
+{"level":40,"time":"2026-10-20T18:14:18-04:00","hostname":"api-us-1","reqId":"req-406","msg":"slow request","url":"/api/orders","responseTime":1934}
+{"level":50,"time":"2026-10-21T03:29:25+02:00","hostname":"api-eu-1","reqId":"req-407","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-21T03:38:51+02:00","hostname":"api-eu-1","reqId":"req-408","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-21T03:43:02+02:00","hostname":"api-eu-1","reqId":"req-409","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-21T03:06:45-04:00","hostname":"api-us-1","reqId":"req-40a","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-21T03:36:43-04:00","hostname":"api-us-1","reqId":"req-40b","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-21T03:41:18-04:00","hostname":"api-us-1","reqId":"req-40c","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-21T09:58:39+02:00","hostname":"api-eu-1","reqId":"req-40d","msg":"slow request","url":"/api/cart","responseTime":1351}
+{"level":40,"time":"2026-10-21T10:17:27+02:00","hostname":"api-eu-1","reqId":"req-40e","msg":"slow request","url":"/api/orders","responseTime":1116}
+{"level":50,"time":"2026-10-21T10:25:05+02:00","hostname":"api-eu-1","reqId":"req-40f","msg":"payment provider timed out","url":"/api/pay","responseTime":3306,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-21T10:29:08+02:00","hostname":"api-eu-1","reqId":"req-40g","msg":"slow request","url":"/api/cart","responseTime":977}
+{"level":40,"time":"2026-10-21T10:38:48+02:00","hostname":"api-eu-1","reqId":"req-40h","msg":"slow request","url":"/api/orders","responseTime":1538}
+{"level":40,"time":"2026-10-21T10:59:00+02:00","hostname":"api-eu-1","reqId":"req-40i","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-21T11:34:45+02:00","hostname":"api-eu-1","reqId":"req-40j","msg":"slow request","url":"/api/cart","responseTime":1653}
+{"level":40,"time":"2026-10-21T15:24:47+02:00","hostname":"api-eu-1","reqId":"req-40k","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-21T16:05:52+02:00","hostname":"api-eu-1","reqId":"req-40l","msg":"slow request","url":"/api/cart","responseTime":1175}
+{"level":40,"time":"2026-10-21T10:15:14-04:00","hostname":"api-us-1","reqId":"req-40m","msg":"slow request","url":"/api/cart","responseTime":1218}
+{"level":40,"time":"2026-10-21T16:45:51+02:00","hostname":"api-eu-1","reqId":"req-40n","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-21T12:56:18-04:00","hostname":"api-us-1","reqId":"req-40o","msg":"payment provider timed out","url":"/api/pay","responseTime":3033,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-21T13:34:44-04:00","hostname":"api-us-1","reqId":"req-40p","msg":"slow request","url":"/api/cart","responseTime":1041}
+{"level":40,"time":"2026-10-21T13:41:02-04:00","hostname":"api-us-1","reqId":"req-40q","msg":"slow request","url":"/api/orders","responseTime":1793}
+{"level":40,"time":"2026-10-21T14:47:53-04:00","hostname":"api-us-1","reqId":"req-40r","msg":"slow request","url":"/api/orders","responseTime":1977}
+{"level":40,"time":"2026-10-21T16:58:22-04:00","hostname":"api-us-1","reqId":"req-40s","msg":"slow request","url":"/api/orders","responseTime":1839}
+{"level":50,"time":"2026-10-22T03:38:11+02:00","hostname":"api-eu-1","reqId":"req-40t","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-22T06:04:14+02:00","hostname":"api-eu-1","reqId":"req-40u","msg":"slow request","url":"/api/orders","responseTime":1926}
+{"level":40,"time":"2026-10-22T07:49:28+02:00","hostname":"api-eu-1","reqId":"req-40v","msg":"slow request","url":"/api/orders","responseTime":1321}
+{"level":50,"time":"2026-10-22T03:02:15-04:00","hostname":"api-us-1","reqId":"req-40w","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-22T03:33:28-04:00","hostname":"api-us-1","reqId":"req-40x","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-22T10:23:16+02:00","hostname":"api-eu-1","reqId":"req-40y","msg":"slow request","url":"/api/orders","responseTime":1597}
+{"level":40,"time":"2026-10-22T11:13:49+02:00","hostname":"api-eu-1","reqId":"req-40z","msg":"slow request","url":"/api/orders","responseTime":1505}
+{"level":40,"time":"2026-10-22T11:32:38+02:00","hostname":"api-eu-1","reqId":"req-410","msg":"slow request","url":"/api/orders","responseTime":1680}
+{"level":40,"time":"2026-10-22T14:12:11+02:00","hostname":"api-eu-1","reqId":"req-411","msg":"slow request","url":"/api/cart","responseTime":1344}
+{"level":40,"time":"2026-10-22T14:32:02+02:00","hostname":"api-eu-1","reqId":"req-412","msg":"slow request","url":"/api/orders","responseTime":1966}
+{"level":40,"time":"2026-10-22T15:32:28+02:00","hostname":"api-eu-1","reqId":"req-413","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-22T15:46:23+02:00","hostname":"api-eu-1","reqId":"req-414","msg":"payment provider timed out","url":"/api/pay","responseTime":3073,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-22T10:20:22-04:00","hostname":"api-us-1","reqId":"req-415","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-22T16:26:43+02:00","hostname":"api-eu-1","reqId":"req-416","msg":"slow request","url":"/api/orders","responseTime":1196}
+{"level":40,"time":"2026-10-22T16:31:47+02:00","hostname":"api-eu-1","reqId":"req-417","msg":"slow request","url":"/api/orders","responseTime":1613}
+{"level":50,"time":"2026-10-22T10:46:31-04:00","hostname":"api-us-1","reqId":"req-418","msg":"payment provider timed out","url":"/api/pay","responseTime":3234,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-22T10:58:22-04:00","hostname":"api-us-1","reqId":"req-419","msg":"payment provider timed out","url":"/api/pay","responseTime":3257,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-22T11:11:05-04:00","hostname":"api-us-1","reqId":"req-41a","msg":"slow request","url":"/api/cart","responseTime":1686}
+{"level":40,"time":"2026-10-22T12:02:41-04:00","hostname":"api-us-1","reqId":"req-41b","msg":"slow request","url":"/api/cart","responseTime":1740}
+{"level":40,"time":"2026-10-22T13:20:06-04:00","hostname":"api-us-1","reqId":"req-41c","msg":"slow request","url":"/api/cart","responseTime":1455}
+{"level":50,"time":"2026-10-22T13:30:24-04:00","hostname":"api-us-1","reqId":"req-41d","msg":"payment provider timed out","url":"/api/pay","responseTime":3221,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-22T19:47:12+02:00","hostname":"api-eu-1","reqId":"req-41e","msg":"payment provider timed out","url":"/api/pay","responseTime":3195,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-22T20:59:51+02:00","hostname":"api-eu-1","reqId":"req-41f","msg":"payment provider timed out","url":"/api/pay","responseTime":3117,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-22T15:16:50-04:00","hostname":"api-us-1","reqId":"req-41g","msg":"payment provider timed out","url":"/api/pay","responseTime":3085,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-22T19:08:27-04:00","hostname":"api-us-1","reqId":"req-41h","msg":"slow request","url":"/api/orders","responseTime":1939}
+{"level":50,"time":"2026-10-23T03:10:30+02:00","hostname":"api-eu-1","reqId":"req-41i","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-23T03:12:59+02:00","hostname":"api-eu-1","reqId":"req-41j","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-23T03:27:39+02:00","hostname":"api-eu-1","reqId":"req-41k","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-23T00:38:16-04:00","hostname":"api-us-1","reqId":"req-41l","msg":"slow request","url":"/api/orders","responseTime":1336}
+{"level":50,"time":"2026-10-23T03:01:34-04:00","hostname":"api-us-1","reqId":"req-41m","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-23T03:19:20-04:00","hostname":"api-us-1","reqId":"req-41n","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-23T03:21:58-04:00","hostname":"api-us-1","reqId":"req-41o","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-23T09:25:45+02:00","hostname":"api-eu-1","reqId":"req-41p","msg":"payment provider timed out","url":"/api/pay","responseTime":3170,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-23T11:16:53+02:00","hostname":"api-eu-1","reqId":"req-41q","msg":"payment provider timed out","url":"/api/pay","responseTime":3156,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-23T11:34:28+02:00","hostname":"api-eu-1","reqId":"req-41r","msg":"payment provider timed out","url":"/api/pay","responseTime":3238,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-23T12:27:16+02:00","hostname":"api-eu-1","reqId":"req-41s","msg":"slow request","url":"/api/orders","responseTime":1912}
+{"level":50,"time":"2026-10-23T13:14:35+02:00","hostname":"api-eu-1","reqId":"req-41t","msg":"payment provider timed out","url":"/api/pay","responseTime":3175,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-23T13:19:42+02:00","hostname":"api-eu-1","reqId":"req-41u","msg":"slow request","url":"/api/orders","responseTime":1456}
+{"level":50,"time":"2026-10-23T13:33:50+02:00","hostname":"api-eu-1","reqId":"req-41v","msg":"payment provider timed out","url":"/api/pay","responseTime":3233,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-23T13:57:52+02:00","hostname":"api-eu-1","reqId":"req-41w","msg":"slow request","url":"/api/cart","responseTime":1486}
+{"level":40,"time":"2026-10-23T15:49:51+02:00","hostname":"api-eu-1","reqId":"req-41x","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-23T16:00:31+02:00","hostname":"api-eu-1","reqId":"req-41y","msg":"slow request","url":"/api/orders","responseTime":1102}
+{"level":40,"time":"2026-10-23T16:17:32+02:00","hostname":"api-eu-1","reqId":"req-41z","msg":"slow request","url":"/api/cart","responseTime":1966}
+{"level":40,"time":"2026-10-23T10:28:48-04:00","hostname":"api-us-1","reqId":"req-420","msg":"slow request","url":"/api/cart","responseTime":1618}
+{"level":40,"time":"2026-10-23T11:05:43-04:00","hostname":"api-us-1","reqId":"req-421","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-23T13:21:25-04:00","hostname":"api-us-1","reqId":"req-422","msg":"slow request","url":"/api/orders","responseTime":1796}
+{"level":40,"time":"2026-10-23T15:23:13-04:00","hostname":"api-us-1","reqId":"req-423","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-24T03:02:04+02:00","hostname":"api-eu-1","reqId":"req-424","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-24T03:26:41+02:00","hostname":"api-eu-1","reqId":"req-425","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-24T08:14:41+02:00","hostname":"api-eu-1","reqId":"req-426","msg":"slow request","url":"/api/cart","responseTime":1601}
+{"level":50,"time":"2026-10-24T03:10:58-04:00","hostname":"api-us-1","reqId":"req-427","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-24T03:17:38-04:00","hostname":"api-us-1","reqId":"req-428","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-24T10:24:59+02:00","hostname":"api-eu-1","reqId":"req-429","msg":"slow request","url":"/api/cart","responseTime":1377}
+{"level":40,"time":"2026-10-24T09:11:54-04:00","hostname":"api-us-1","reqId":"req-42a","msg":"slow request","url":"/api/cart","responseTime":1815}
+{"level":50,"time":"2026-10-24T20:04:48+02:00","hostname":"api-eu-1","reqId":"req-42b","msg":"payment provider timed out","url":"/api/pay","responseTime":3256,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-24T21:49:10-04:00","hostname":"api-us-1","reqId":"req-42c","msg":"slow request","url":"/api/orders","responseTime":1517}
+{"level":50,"time":"2026-10-25T03:17:47+01:00","hostname":"api-eu-1","reqId":"req-42d","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-25T08:36:41+01:00","hostname":"api-eu-1","reqId":"req-42e","msg":"slow request","url":"/api/orders","responseTime":1371}
+{"level":50,"time":"2026-10-25T03:42:15-04:00","hostname":"api-us-1","reqId":"req-42f","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-25T10:03:22+01:00","hostname":"api-eu-1","reqId":"req-42g","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-25T07:16:46-04:00","hostname":"api-us-1","reqId":"req-42h","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-25T12:18:12+01:00","hostname":"api-eu-1","reqId":"req-42i","msg":"slow request","url":"/api/cart","responseTime":1353}
+{"level":50,"time":"2026-10-25T09:58:47-04:00","hostname":"api-us-1","reqId":"req-42j","msg":"payment provider timed out","url":"/api/pay","responseTime":3142,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-25T19:03:32+01:00","hostname":"api-eu-1","reqId":"req-42k","msg":"payment provider timed out","url":"/api/pay","responseTime":3202,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-26T03:34:18+01:00","hostname":"api-eu-1","reqId":"req-42l","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-26T07:09:37+01:00","hostname":"api-eu-1","reqId":"req-42m","msg":"payment provider timed out","url":"/api/pay","responseTime":3015,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-26T03:48:57-04:00","hostname":"api-us-1","reqId":"req-42n","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-26T09:27:39+01:00","hostname":"api-eu-1","reqId":"req-42o","msg":"slow request","url":"/api/orders","responseTime":2488}
+{"level":40,"time":"2026-10-26T09:34:35+01:00","hostname":"api-eu-1","reqId":"req-42p","msg":"slow request","url":"/api/cart","responseTime":3734}
+{"level":40,"time":"2026-10-26T09:41:22+01:00","hostname":"api-eu-1","reqId":"req-42q","msg":"slow request","url":"/api/orders","responseTime":1121}
+{"level":40,"time":"2026-10-26T09:47:28+01:00","hostname":"api-eu-1","reqId":"req-42r","msg":"slow request","url":"/api/orders","responseTime":1489}
+{"level":40,"time":"2026-10-26T09:56:59+01:00","hostname":"api-eu-1","reqId":"req-42s","msg":"slow request","url":"/api/orders","responseTime":3142}
+{"level":40,"time":"2026-10-26T10:04:22+01:00","hostname":"api-eu-1","reqId":"req-42t","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-26T13:28:59+01:00","hostname":"api-eu-1","reqId":"req-42u","msg":"slow request","url":"/api/cart","responseTime":1209}
+{"level":40,"time":"2026-10-26T09:22:13-04:00","hostname":"api-us-1","reqId":"req-42v","msg":"slow request","url":"/api/orders","responseTime":2600}
+{"level":40,"time":"2026-10-26T09:38:41-04:00","hostname":"api-us-1","reqId":"req-42w","msg":"slow request","url":"/api/orders","responseTime":1498}
+{"level":40,"time":"2026-10-26T09:46:22-04:00","hostname":"api-us-1","reqId":"req-42x","msg":"slow request","url":"/api/orders","responseTime":1295}
+{"level":40,"time":"2026-10-26T09:59:42-04:00","hostname":"api-us-1","reqId":"req-42y","msg":"slow request","url":"/api/orders","responseTime":4371}
+{"level":40,"time":"2026-10-26T15:00:35+01:00","hostname":"api-eu-1","reqId":"req-42z","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-26T10:03:29-04:00","hostname":"api-us-1","reqId":"req-430","msg":"slow request","url":"/api/orders","responseTime":1333}
+{"level":40,"time":"2026-10-26T15:19:16+01:00","hostname":"api-eu-1","reqId":"req-431","msg":"slow request","url":"/api/orders","responseTime":1135}
+{"level":40,"time":"2026-10-26T15:34:02+01:00","hostname":"api-eu-1","reqId":"req-432","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-26T16:12:57+01:00","hostname":"api-eu-1","reqId":"req-433","msg":"slow request","url":"/api/cart","responseTime":1789}
+{"level":50,"time":"2026-10-26T15:27:36-04:00","hostname":"api-us-1","reqId":"req-434","msg":"payment provider timed out","url":"/api/pay","responseTime":3012,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-26T15:51:31-04:00","hostname":"api-us-1","reqId":"req-435","msg":"payment provider timed out","url":"/api/pay","responseTime":3104,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-26T16:16:41-04:00","hostname":"api-us-1","reqId":"req-436","msg":"slow request","url":"/api/orders","responseTime":1279}
+{"level":40,"time":"2026-10-26T17:11:35-04:00","hostname":"api-us-1","reqId":"req-437","msg":"slow request","url":"/api/cart","responseTime":1366}
+{"level":40,"time":"2026-10-27T02:35:17+01:00","hostname":"api-eu-1","reqId":"req-438","msg":"slow request","url":"/api/orders","responseTime":1047}
+{"level":50,"time":"2026-10-27T03:06:12+01:00","hostname":"api-eu-1","reqId":"req-439","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-27T08:12:41+01:00","hostname":"api-eu-1","reqId":"req-43a","msg":"slow request","url":"/api/orders","responseTime":924}
+{"level":50,"time":"2026-10-27T03:19:39-04:00","hostname":"api-us-1","reqId":"req-43b","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-27T03:30:25-04:00","hostname":"api-us-1","reqId":"req-43c","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-27T03:48:59-04:00","hostname":"api-us-1","reqId":"req-43d","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-27T09:40:12+01:00","hostname":"api-eu-1","reqId":"req-43e","msg":"slow request","url":"/api/orders","responseTime":1494}
+{"level":40,"time":"2026-10-27T11:15:09+01:00","hostname":"api-eu-1","reqId":"req-43f","msg":"slow request","url":"/api/orders","responseTime":1394}
+{"level":40,"time":"2026-10-27T11:30:00+01:00","hostname":"api-eu-1","reqId":"req-43g","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-27T11:59:22+01:00","hostname":"api-eu-1","reqId":"req-43h","msg":"slow request","url":"/api/cart","responseTime":1027}
+{"level":40,"time":"2026-10-27T12:27:55+01:00","hostname":"api-eu-1","reqId":"req-43i","msg":"slow request","url":"/api/orders","responseTime":1349}
+{"level":40,"time":"2026-10-27T12:35:40+01:00","hostname":"api-eu-1","reqId":"req-43j","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-27T13:00:26+01:00","hostname":"api-eu-1","reqId":"req-43k","msg":"slow request","url":"/api/orders","responseTime":1791}
+{"level":40,"time":"2026-10-27T13:24:09+01:00","hostname":"api-eu-1","reqId":"req-43l","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-27T14:45:58+01:00","hostname":"api-eu-1","reqId":"req-43m","msg":"slow request","url":"/api/orders","responseTime":1071}
+{"level":40,"time":"2026-10-27T10:34:26-04:00","hostname":"api-us-1","reqId":"req-43n","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-27T15:49:44+01:00","hostname":"api-eu-1","reqId":"req-43o","msg":"payment provider timed out","url":"/api/pay","responseTime":3129,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-27T15:59:30+01:00","hostname":"api-eu-1","reqId":"req-43p","msg":"slow request","url":"/api/cart","responseTime":1771}
+{"level":40,"time":"2026-10-27T13:07:24-04:00","hostname":"api-us-1","reqId":"req-43q","msg":"slow request","url":"/api/orders","responseTime":1283}
+{"level":40,"time":"2026-10-27T14:13:37-04:00","hostname":"api-us-1","reqId":"req-43r","msg":"slow request","url":"/api/cart","responseTime":1600}
+{"level":50,"time":"2026-10-27T14:34:40-04:00","hostname":"api-us-1","reqId":"req-43s","msg":"payment provider timed out","url":"/api/pay","responseTime":3192,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-27T14:35:43-04:00","hostname":"api-us-1","reqId":"req-43t","msg":"payment provider timed out","url":"/api/pay","responseTime":3062,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-27T17:36:09-04:00","hostname":"api-us-1","reqId":"req-43u","msg":"payment provider timed out","url":"/api/pay","responseTime":3310,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-28T03:07:16+01:00","hostname":"api-eu-1","reqId":"req-43v","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-28T03:13:55+01:00","hostname":"api-eu-1","reqId":"req-43w","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-28T03:17:44+01:00","hostname":"api-eu-1","reqId":"req-43x","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-28T04:07:07+01:00","hostname":"api-eu-1","reqId":"req-43y","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-28T03:45:13-04:00","hostname":"api-us-1","reqId":"req-43z","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-28T09:49:09+01:00","hostname":"api-eu-1","reqId":"req-440","msg":"slow request","url":"/api/cart","responseTime":1092}
+{"level":40,"time":"2026-10-28T11:25:39+01:00","hostname":"api-eu-1","reqId":"req-441","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-28T11:28:05+01:00","hostname":"api-eu-1","reqId":"req-442","msg":"slow request","url":"/api/cart","responseTime":1919}
+{"level":40,"time":"2026-10-28T12:06:10+01:00","hostname":"api-eu-1","reqId":"req-443","msg":"slow request","url":"/api/cart","responseTime":1281}
+{"level":40,"time":"2026-10-28T14:02:29+01:00","hostname":"api-eu-1","reqId":"req-444","msg":"slow request","url":"/api/cart","responseTime":1454}
+{"level":40,"time":"2026-10-28T14:14:42+01:00","hostname":"api-eu-1","reqId":"req-445","msg":"slow request","url":"/api/orders","responseTime":1147}
+{"level":40,"time":"2026-10-28T09:37:10-04:00","hostname":"api-us-1","reqId":"req-446","msg":"slow request","url":"/api/orders","responseTime":1418}
+{"level":40,"time":"2026-10-28T15:19:39+01:00","hostname":"api-eu-1","reqId":"req-447","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-10-28T11:01:27-04:00","hostname":"api-us-1","reqId":"req-448","msg":"payment provider timed out","url":"/api/pay","responseTime":3099,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-28T16:11:15+01:00","hostname":"api-eu-1","reqId":"req-449","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-28T16:33:22+01:00","hostname":"api-eu-1","reqId":"req-44a","msg":"slow request","url":"/api/orders","responseTime":912}
+{"level":50,"time":"2026-10-28T17:34:30+01:00","hostname":"api-eu-1","reqId":"req-44b","msg":"payment provider timed out","url":"/api/pay","responseTime":3304,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-28T14:54:00-04:00","hostname":"api-us-1","reqId":"req-44c","msg":"slow request","url":"/api/orders","responseTime":1329}
+{"level":40,"time":"2026-10-28T15:23:34-04:00","hostname":"api-us-1","reqId":"req-44d","msg":"slow request","url":"/api/cart","responseTime":967}
+{"level":50,"time":"2026-10-28T20:51:08+01:00","hostname":"api-eu-1","reqId":"req-44e","msg":"payment provider timed out","url":"/api/pay","responseTime":3193,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-28T21:12:23+01:00","hostname":"api-eu-1","reqId":"req-44f","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-28T16:42:02-04:00","hostname":"api-us-1","reqId":"req-44g","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-28T21:55:32+01:00","hostname":"api-eu-1","reqId":"req-44h","msg":"slow request","url":"/api/orders","responseTime":1994}
+{"level":50,"time":"2026-10-29T03:38:46+01:00","hostname":"api-eu-1","reqId":"req-44i","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-29T07:58:44+01:00","hostname":"api-eu-1","reqId":"req-44j","msg":"slow request","url":"/api/orders","responseTime":1921}
+{"level":50,"time":"2026-10-29T08:03:24+01:00","hostname":"api-eu-1","reqId":"req-44k","msg":"payment provider timed out","url":"/api/pay","responseTime":3399,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-29T03:35:41-04:00","hostname":"api-us-1","reqId":"req-44l","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-29T09:08:27+01:00","hostname":"api-eu-1","reqId":"req-44m","msg":"payment provider timed out","url":"/api/pay","responseTime":3011,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-29T11:44:09+01:00","hostname":"api-eu-1","reqId":"req-44n","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-29T12:03:28+01:00","hostname":"api-eu-1","reqId":"req-44o","msg":"slow request","url":"/api/cart","responseTime":1429}
+{"level":40,"time":"2026-10-29T12:40:03+01:00","hostname":"api-eu-1","reqId":"req-44p","msg":"slow request","url":"/api/orders","responseTime":1245}
+{"level":40,"time":"2026-10-29T13:22:10+01:00","hostname":"api-eu-1","reqId":"req-44q","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-29T14:03:27+01:00","hostname":"api-eu-1","reqId":"req-44r","msg":"slow request","url":"/api/orders","responseTime":1984}
+{"level":50,"time":"2026-10-29T14:03:45+01:00","hostname":"api-eu-1","reqId":"req-44s","msg":"payment provider timed out","url":"/api/pay","responseTime":3221,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-29T14:57:05+01:00","hostname":"api-eu-1","reqId":"req-44t","msg":"slow request","url":"/api/orders","responseTime":1437}
+{"level":40,"time":"2026-10-29T15:16:48+01:00","hostname":"api-eu-1","reqId":"req-44u","msg":"slow request","url":"/api/orders","responseTime":1103}
+{"level":50,"time":"2026-10-29T12:09:35-04:00","hostname":"api-us-1","reqId":"req-44v","msg":"payment provider timed out","url":"/api/pay","responseTime":3155,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-29T15:06:34-04:00","hostname":"api-us-1","reqId":"req-44w","msg":"slow request","url":"/api/cart","responseTime":1946}
+{"level":40,"time":"2026-10-29T21:09:17+01:00","hostname":"api-eu-1","reqId":"req-44x","msg":"slow request","url":"/api/orders","responseTime":1713}
+{"level":40,"time":"2026-10-29T16:09:56-04:00","hostname":"api-us-1","reqId":"req-44y","msg":"slow request","url":"/api/orders","responseTime":1025}
+{"level":50,"time":"2026-10-30T03:20:13+01:00","hostname":"api-eu-1","reqId":"req-44z","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-30T03:06:17-04:00","hostname":"api-us-1","reqId":"req-450","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-30T03:14:52-04:00","hostname":"api-us-1","reqId":"req-451","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-30T10:53:00+01:00","hostname":"api-eu-1","reqId":"req-452","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-30T11:03:32+01:00","hostname":"api-eu-1","reqId":"req-453","msg":"slow request","url":"/api/orders","responseTime":1328}
+{"level":40,"time":"2026-10-30T11:45:53+01:00","hostname":"api-eu-1","reqId":"req-454","msg":"slow request","url":"/api/orders","responseTime":1342}
+{"level":40,"time":"2026-10-30T12:32:23+01:00","hostname":"api-eu-1","reqId":"req-455","msg":"slow request","url":"/api/orders","responseTime":1040}
+{"level":40,"time":"2026-10-30T13:23:52+01:00","hostname":"api-eu-1","reqId":"req-456","msg":"slow request","url":"/api/orders","responseTime":1783}
+{"level":40,"time":"2026-10-30T13:32:45+01:00","hostname":"api-eu-1","reqId":"req-457","msg":"slow request","url":"/api/orders","responseTime":1582}
+{"level":40,"time":"2026-10-30T09:16:25-04:00","hostname":"api-us-1","reqId":"req-458","msg":"slow request","url":"/api/cart","responseTime":1453}
+{"level":40,"time":"2026-10-30T14:22:20+01:00","hostname":"api-eu-1","reqId":"req-459","msg":"slow request","url":"/api/orders","responseTime":1851}
+{"level":40,"time":"2026-10-30T15:43:39+01:00","hostname":"api-eu-1","reqId":"req-45a","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-30T15:46:24+01:00","hostname":"api-eu-1","reqId":"req-45b","msg":"slow request","url":"/api/orders","responseTime":938}
+{"level":40,"time":"2026-10-30T12:45:15-04:00","hostname":"api-us-1","reqId":"req-45c","msg":"slow request","url":"/api/orders","responseTime":1673}
+{"level":50,"time":"2026-10-30T17:45:59+01:00","hostname":"api-eu-1","reqId":"req-45d","msg":"payment provider timed out","url":"/api/pay","responseTime":3061,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-30T13:14:51-04:00","hostname":"api-us-1","reqId":"req-45e","msg":"payment provider timed out","url":"/api/pay","responseTime":3131,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-10-30T18:55:33+01:00","hostname":"api-eu-1","reqId":"req-45f","msg":"payment provider timed out","url":"/api/pay","responseTime":3321,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-30T14:01:58-04:00","hostname":"api-us-1","reqId":"req-45g","msg":"slow request","url":"/api/orders","responseTime":1450}
+{"level":50,"time":"2026-10-30T15:15:02-04:00","hostname":"api-us-1","reqId":"req-45h","msg":"payment provider timed out","url":"/api/pay","responseTime":3241,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-31T01:46:15+01:00","hostname":"api-eu-1","reqId":"req-45i","msg":"slow request","url":"/api/orders","responseTime":1921}
+{"level":50,"time":"2026-10-31T03:05:44+01:00","hostname":"api-eu-1","reqId":"req-45j","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-10-31T03:49:39-04:00","hostname":"api-us-1","reqId":"req-45k","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-10-31T09:15:56+01:00","hostname":"api-eu-1","reqId":"req-45l","msg":"slow request","url":"/api/cart","responseTime":969}
+{"level":50,"time":"2026-10-31T07:10:08-04:00","hostname":"api-us-1","reqId":"req-45m","msg":"payment provider timed out","url":"/api/pay","responseTime":3156,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-10-31T17:14:24+01:00","hostname":"api-eu-1","reqId":"req-45n","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-10-31T21:35:30+01:00","hostname":"api-eu-1","reqId":"req-45o","msg":"slow request","url":"/api/orders","responseTime":1223}
+{"level":50,"time":"2026-10-31T17:44:17-04:00","hostname":"api-us-1","reqId":"req-45p","msg":"payment provider timed out","url":"/api/pay","responseTime":3355,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-01T02:11:13+01:00","hostname":"api-eu-1","reqId":"req-45q","msg":"slow request","url":"/api/orders","responseTime":1049}
+{"level":50,"time":"2026-11-01T03:01:20+01:00","hostname":"api-eu-1","reqId":"req-45r","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-01T03:16:39+01:00","hostname":"api-eu-1","reqId":"req-45s","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-01T04:29:39+01:00","hostname":"api-eu-1","reqId":"req-45t","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-11-01T07:34:56+01:00","hostname":"api-eu-1","reqId":"req-45u","msg":"slow request","url":"/api/orders","responseTime":1669}
+{"level":50,"time":"2026-11-01T03:00:26-05:00","hostname":"api-us-1","reqId":"req-45v","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-01T03:06:38-05:00","hostname":"api-us-1","reqId":"req-45w","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-01T14:53:48+01:00","hostname":"api-eu-1","reqId":"req-45x","msg":"slow request","url":"/api/orders","responseTime":1530}
+{"level":50,"time":"2026-11-01T09:22:59-05:00","hostname":"api-us-1","reqId":"req-45y","msg":"payment provider timed out","url":"/api/pay","responseTime":3357,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-01T13:29:11-05:00","hostname":"api-us-1","reqId":"req-45z","msg":"slow request","url":"/api/cart","responseTime":1859}
+{"level":40,"time":"2026-11-01T14:10:16-05:00","hostname":"api-us-1","reqId":"req-460","msg":"slow request","url":"/api/cart","responseTime":1854}
+{"level":50,"time":"2026-11-01T15:04:30-05:00","hostname":"api-us-1","reqId":"req-461","msg":"payment provider timed out","url":"/api/pay","responseTime":3252,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-11-02T03:16:06+01:00","hostname":"api-eu-1","reqId":"req-462","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-02T03:29:58+01:00","hostname":"api-eu-1","reqId":"req-463","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-02T09:17:15+01:00","hostname":"api-eu-1","reqId":"req-464","msg":"slow request","url":"/api/orders","responseTime":1399}
+{"level":40,"time":"2026-11-02T09:21:05+01:00","hostname":"api-eu-1","reqId":"req-465","msg":"slow request","url":"/api/cart","responseTime":1325}
+{"level":40,"time":"2026-11-02T09:28:49+01:00","hostname":"api-eu-1","reqId":"req-466","msg":"slow request","url":"/api/orders","responseTime":1841}
+{"level":50,"time":"2026-11-02T03:30:53-05:00","hostname":"api-us-1","reqId":"req-467","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-02T09:43:06+01:00","hostname":"api-eu-1","reqId":"req-468","msg":"slow request","url":"/api/orders","responseTime":1389}
+{"level":50,"time":"2026-11-02T10:18:35+01:00","hostname":"api-eu-1","reqId":"req-469","msg":"payment provider timed out","url":"/api/pay","responseTime":3232,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-11-02T10:43:41+01:00","hostname":"api-eu-1","reqId":"req-46a","msg":"payment provider timed out","url":"/api/pay","responseTime":3268,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-02T12:08:09+01:00","hostname":"api-eu-1","reqId":"req-46b","msg":"slow request","url":"/api/cart","responseTime":1557}
+{"level":40,"time":"2026-11-02T13:16:44+01:00","hostname":"api-eu-1","reqId":"req-46c","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-11-02T13:26:34+01:00","hostname":"api-eu-1","reqId":"req-46d","msg":"slow request","url":"/api/orders","responseTime":1382}
+{"level":40,"time":"2026-11-02T09:00:27-05:00","hostname":"api-us-1","reqId":"req-46e","msg":"slow request","url":"/api/cart","responseTime":2812}
+{"level":40,"time":"2026-11-02T09:27:15-05:00","hostname":"api-us-1","reqId":"req-46f","msg":"slow request","url":"/api/orders","responseTime":1815}
+{"level":40,"time":"2026-11-02T09:30:09-05:00","hostname":"api-us-1","reqId":"req-46g","msg":"slow request","url":"/api/orders","responseTime":2439}
+{"level":40,"time":"2026-11-02T15:43:19+01:00","hostname":"api-eu-1","reqId":"req-46h","msg":"slow request","url":"/api/cart","responseTime":1335}
+{"level":40,"time":"2026-11-02T15:46:39+01:00","hostname":"api-eu-1","reqId":"req-46i","msg":"slow request","url":"/api/cart","responseTime":937}
+{"level":40,"time":"2026-11-02T09:46:54-05:00","hostname":"api-us-1","reqId":"req-46j","msg":"slow request","url":"/api/cart","responseTime":3315}
+{"level":40,"time":"2026-11-02T15:58:10+01:00","hostname":"api-eu-1","reqId":"req-46k","msg":"slow request","url":"/api/orders","responseTime":1988}
+{"level":40,"time":"2026-11-02T09:59:51-05:00","hostname":"api-us-1","reqId":"req-46l","msg":"slow request","url":"/api/orders","responseTime":2730}
+{"level":40,"time":"2026-11-02T16:17:04+01:00","hostname":"api-eu-1","reqId":"req-46m","msg":"slow request","url":"/api/cart","responseTime":979}
+{"level":40,"time":"2026-11-02T11:00:54-05:00","hostname":"api-us-1","reqId":"req-46n","msg":"slow request","url":"/api/orders","responseTime":1440}
+{"level":40,"time":"2026-11-02T15:16:36-05:00","hostname":"api-us-1","reqId":"req-46o","msg":"slow request","url":"/api/orders","responseTime":1230}
+{"level":40,"time":"2026-11-02T15:24:42-05:00","hostname":"api-us-1","reqId":"req-46p","msg":"slow request","url":"/api/orders","responseTime":1166}
+{"level":50,"time":"2026-11-02T16:58:52-05:00","hostname":"api-us-1","reqId":"req-46q","msg":"payment provider timed out","url":"/api/pay","responseTime":3077,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-02T23:27:17+01:00","hostname":"api-eu-1","reqId":"req-46r","msg":"slow request","url":"/api/orders","responseTime":1210}
+{"level":40,"time":"2026-11-03T03:34:33+01:00","hostname":"api-eu-1","reqId":"req-46s","msg":"slow request","url":"/api/orders","responseTime":1166}
+{"level":50,"time":"2026-11-03T03:47:02+01:00","hostname":"api-eu-1","reqId":"req-46t","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-03T03:49:10+01:00","hostname":"api-eu-1","reqId":"req-46u","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-03T07:55:28+01:00","hostname":"api-eu-1","reqId":"req-46v","msg":"slow request","url":"/api/orders","responseTime":1229}
+{"level":50,"time":"2026-11-03T03:00:42-05:00","hostname":"api-us-1","reqId":"req-46w","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-03T03:04:53-05:00","hostname":"api-us-1","reqId":"req-46x","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-03T09:37:48+01:00","hostname":"api-eu-1","reqId":"req-46y","msg":"slow request","url":"/api/orders","responseTime":1365}
+{"level":40,"time":"2026-11-03T10:10:44+01:00","hostname":"api-eu-1","reqId":"req-46z","msg":"slow request","url":"/api/orders","responseTime":1311}
+{"level":40,"time":"2026-11-03T10:44:51+01:00","hostname":"api-eu-1","reqId":"req-470","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-11-03T11:35:20+01:00","hostname":"api-eu-1","reqId":"req-471","msg":"slow request","url":"/api/cart","responseTime":1479}
+{"level":40,"time":"2026-11-03T11:43:59+01:00","hostname":"api-eu-1","reqId":"req-472","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-11-03T11:48:51+01:00","hostname":"api-eu-1","reqId":"req-473","msg":"payment provider timed out","url":"/api/pay","responseTime":3354,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-03T12:23:48+01:00","hostname":"api-eu-1","reqId":"req-474","msg":"slow request","url":"/api/cart","responseTime":1134}
+{"level":50,"time":"2026-11-03T13:28:19+01:00","hostname":"api-eu-1","reqId":"req-475","msg":"payment provider timed out","url":"/api/pay","responseTime":3392,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-03T13:47:15+01:00","hostname":"api-eu-1","reqId":"req-476","msg":"slow request","url":"/api/cart","responseTime":1034}
+{"level":40,"time":"2026-11-03T14:04:00+01:00","hostname":"api-eu-1","reqId":"req-477","msg":"slow request","url":"/api/orders","responseTime":1666}
+{"level":50,"time":"2026-11-03T14:50:33+01:00","hostname":"api-eu-1","reqId":"req-478","msg":"payment provider timed out","url":"/api/pay","responseTime":3249,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-03T15:03:21+01:00","hostname":"api-eu-1","reqId":"req-479","msg":"slow request","url":"/api/orders","responseTime":912}
+{"level":40,"time":"2026-11-03T15:08:43+01:00","hostname":"api-eu-1","reqId":"req-47a","msg":"slow request","url":"/api/orders","responseTime":1172}
+{"level":50,"time":"2026-11-03T15:44:48+01:00","hostname":"api-eu-1","reqId":"req-47b","msg":"payment provider timed out","url":"/api/pay","responseTime":3264,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-11-03T10:27:35-05:00","hostname":"api-us-1","reqId":"req-47c","msg":"payment provider timed out","url":"/api/pay","responseTime":3392,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-03T10:35:57-05:00","hostname":"api-us-1","reqId":"req-47d","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-11-03T12:27:26-05:00","hostname":"api-us-1","reqId":"req-47e","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-11-03T13:25:04-05:00","hostname":"api-us-1","reqId":"req-47f","msg":"slow request","url":"/api/orders","responseTime":1124}
+{"level":40,"time":"2026-11-03T13:53:25-05:00","hostname":"api-us-1","reqId":"req-47g","msg":"slow request","url":"/api/orders","responseTime":1423}
+{"level":40,"time":"2026-11-03T15:07:43-05:00","hostname":"api-us-1","reqId":"req-47h","msg":"slow request","url":"/api/orders","responseTime":1873}
+{"level":40,"time":"2026-11-03T15:27:37-05:00","hostname":"api-us-1","reqId":"req-47i","msg":"slow request","url":"/api/orders","responseTime":1551}
+{"level":40,"time":"2026-11-03T16:23:34-05:00","hostname":"api-us-1","reqId":"req-47j","msg":"slow request","url":"/api/orders","responseTime":1701}
+{"level":50,"time":"2026-11-04T03:16:48+01:00","hostname":"api-eu-1","reqId":"req-47k","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-04T03:25:31+01:00","hostname":"api-eu-1","reqId":"req-47l","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-04T03:28:27+01:00","hostname":"api-eu-1","reqId":"req-47m","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-04T07:04:08+01:00","hostname":"api-eu-1","reqId":"req-47n","msg":"slow request","url":"/api/cart","responseTime":1577}
+{"level":50,"time":"2026-11-04T08:46:06+01:00","hostname":"api-eu-1","reqId":"req-47o","msg":"payment provider timed out","url":"/api/pay","responseTime":3048,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-11-04T09:01:00+01:00","hostname":"api-eu-1","reqId":"req-47p","msg":"payment provider timed out","url":"/api/pay","responseTime":3114,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-11-04T03:39:12-05:00","hostname":"api-us-1","reqId":"req-47q","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-04T03:43:02-05:00","hostname":"api-us-1","reqId":"req-47r","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-04T09:51:45+01:00","hostname":"api-eu-1","reqId":"req-47s","msg":"slow request","url":"/api/cart","responseTime":1570}
+{"level":40,"time":"2026-11-04T11:24:12+01:00","hostname":"api-eu-1","reqId":"req-47t","msg":"slow request","url":"/api/orders","responseTime":1491}
+{"level":50,"time":"2026-11-04T12:34:50+01:00","hostname":"api-eu-1","reqId":"req-47u","msg":"payment provider timed out","url":"/api/pay","responseTime":3124,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-04T07:16:53-05:00","hostname":"api-us-1","reqId":"req-47v","msg":"slow request","url":"/api/cart","responseTime":1579}
+{"level":40,"time":"2026-11-04T13:55:35+01:00","hostname":"api-eu-1","reqId":"req-47w","msg":"slow request","url":"/api/cart","responseTime":1137}
+{"level":40,"time":"2026-11-04T15:00:58+01:00","hostname":"api-eu-1","reqId":"req-47x","msg":"slow request","url":"/api/orders","responseTime":1142}
+{"level":40,"time":"2026-11-04T15:25:43+01:00","hostname":"api-eu-1","reqId":"req-47y","msg":"slow request","url":"/api/orders","responseTime":1736}
+{"level":40,"time":"2026-11-04T10:36:15-05:00","hostname":"api-us-1","reqId":"req-47z","msg":"slow request","url":"/api/orders","responseTime":1563}
+{"level":40,"time":"2026-11-04T17:12:42+01:00","hostname":"api-eu-1","reqId":"req-480","msg":"slow request","url":"/api/orders","responseTime":1817}
+{"level":40,"time":"2026-11-04T12:26:04-05:00","hostname":"api-us-1","reqId":"req-481","msg":"slow request","url":"/api/orders","responseTime":1860}
+{"level":40,"time":"2026-11-04T19:31:09+01:00","hostname":"api-eu-1","reqId":"req-482","msg":"slow request","url":"/api/cart","responseTime":1709}
+{"level":50,"time":"2026-11-04T14:44:24-05:00","hostname":"api-us-1","reqId":"req-483","msg":"payment provider timed out","url":"/api/pay","responseTime":3002,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-04T15:27:07-05:00","hostname":"api-us-1","reqId":"req-484","msg":"slow request","url":"/api/orders","responseTime":1908}
+{"level":40,"time":"2026-11-04T16:46:51-05:00","hostname":"api-us-1","reqId":"req-485","msg":"slow request","url":"/api/cart","responseTime":1959}
+{"level":40,"time":"2026-11-04T16:58:16-05:00","hostname":"api-us-1","reqId":"req-486","msg":"slow request","url":"/api/orders","responseTime":1030}
+{"level":50,"time":"2026-11-04T20:24:54-05:00","hostname":"api-us-1","reqId":"req-487","msg":"payment provider timed out","url":"/api/pay","responseTime":3381,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-11-05T03:07:25+01:00","hostname":"api-eu-1","reqId":"req-488","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-05T03:42:53+01:00","hostname":"api-eu-1","reqId":"req-489","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-05T03:44:11+01:00","hostname":"api-eu-1","reqId":"req-48a","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-05T04:40:27+01:00","hostname":"api-eu-1","reqId":"req-48b","msg":"slow request","url":"/api/orders","responseTime":1130}
+{"level":40,"time":"2026-11-05T09:02:27+01:00","hostname":"api-eu-1","reqId":"req-48c","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-11-05T03:18:17-05:00","hostname":"api-us-1","reqId":"req-48d","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-05T09:23:51+01:00","hostname":"api-eu-1","reqId":"req-48e","msg":"payment provider timed out","url":"/api/pay","responseTime":3018,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-11-05T03:32:51-05:00","hostname":"api-us-1","reqId":"req-48f","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-05T10:00:00+01:00","hostname":"api-eu-1","reqId":"req-48g","msg":"slow request","url":"/api/orders","responseTime":1819}
+{"level":40,"time":"2026-11-05T11:08:51+01:00","hostname":"api-eu-1","reqId":"req-48h","msg":"slow request","url":"/api/orders","responseTime":1223}
+{"level":50,"time":"2026-11-05T11:32:33+01:00","hostname":"api-eu-1","reqId":"req-48i","msg":"payment provider timed out","url":"/api/pay","responseTime":3213,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-05T12:14:29+01:00","hostname":"api-eu-1","reqId":"req-48j","msg":"slow request","url":"/api/orders","responseTime":1116}
+{"level":40,"time":"2026-11-05T12:17:04+01:00","hostname":"api-eu-1","reqId":"req-48k","msg":"slow request","url":"/api/cart","responseTime":1905}
+{"level":50,"time":"2026-11-05T12:35:55+01:00","hostname":"api-eu-1","reqId":"req-48l","msg":"payment provider timed out","url":"/api/pay","responseTime":3379,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-05T12:52:33+01:00","hostname":"api-eu-1","reqId":"req-48m","msg":"slow request","url":"/api/orders","responseTime":1480}
+{"level":40,"time":"2026-11-05T14:20:12+01:00","hostname":"api-eu-1","reqId":"req-48n","msg":"slow request","url":"/api/orders","responseTime":901}
+{"level":40,"time":"2026-11-05T15:55:59+01:00","hostname":"api-eu-1","reqId":"req-48o","msg":"slow request","url":"/api/cart","responseTime":1949}
+{"level":40,"time":"2026-11-05T10:09:53-05:00","hostname":"api-us-1","reqId":"req-48p","msg":"slow request","url":"/api/orders","responseTime":1710}
+{"level":50,"time":"2026-11-05T16:14:10+01:00","hostname":"api-eu-1","reqId":"req-48q","msg":"payment provider timed out","url":"/api/pay","responseTime":3013,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-05T10:19:10-05:00","hostname":"api-us-1","reqId":"req-48r","msg":"slow request","url":"/api/orders","responseTime":1735}
+{"level":50,"time":"2026-11-05T16:25:16+01:00","hostname":"api-eu-1","reqId":"req-48s","msg":"payment provider timed out","url":"/api/pay","responseTime":3217,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-05T17:08:04+01:00","hostname":"api-eu-1","reqId":"req-48t","msg":"slow request","url":"/api/orders","responseTime":1823}
+{"level":50,"time":"2026-11-05T11:47:36-05:00","hostname":"api-us-1","reqId":"req-48u","msg":"payment provider timed out","url":"/api/pay","responseTime":3179,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-05T13:39:56-05:00","hostname":"api-us-1","reqId":"req-48v","msg":"slow request","url":"/api/orders","responseTime":1694}
+{"level":40,"time":"2026-11-05T20:23:56+01:00","hostname":"api-eu-1","reqId":"req-48w","msg":"slow request","url":"/api/orders","responseTime":1794}
+{"level":40,"time":"2026-11-05T20:30:51+01:00","hostname":"api-eu-1","reqId":"req-48x","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-11-05T15:26:56-05:00","hostname":"api-us-1","reqId":"req-48y","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-11-06T03:07:15+01:00","hostname":"api-eu-1","reqId":"req-48z","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-05T21:21:29-05:00","hostname":"api-us-1","reqId":"req-490","msg":"slow request","url":"/api/orders","responseTime":1102}
+{"level":50,"time":"2026-11-06T03:35:03+01:00","hostname":"api-eu-1","reqId":"req-491","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-06T03:28:12-05:00","hostname":"api-us-1","reqId":"req-492","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-06T03:30:46-05:00","hostname":"api-us-1","reqId":"req-493","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-06T03:46:35-05:00","hostname":"api-us-1","reqId":"req-494","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-06T09:49:28+01:00","hostname":"api-eu-1","reqId":"req-495","msg":"slow request","url":"/api/orders","responseTime":1589}
+{"level":50,"time":"2026-11-06T10:22:06+01:00","hostname":"api-eu-1","reqId":"req-496","msg":"payment provider timed out","url":"/api/pay","responseTime":3188,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-06T11:26:28+01:00","hostname":"api-eu-1","reqId":"req-497","msg":"slow request","url":"/api/orders","responseTime":1690}
+{"level":50,"time":"2026-11-06T11:36:48+01:00","hostname":"api-eu-1","reqId":"req-498","msg":"payment provider timed out","url":"/api/pay","responseTime":3349,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-06T12:55:02+01:00","hostname":"api-eu-1","reqId":"req-499","msg":"slow request","url":"/api/orders","responseTime":1901}
+{"level":40,"time":"2026-11-06T07:01:40-05:00","hostname":"api-us-1","reqId":"req-49a","msg":"slow request","url":"/api/cart","responseTime":1885}
+{"level":50,"time":"2026-11-06T13:57:48+01:00","hostname":"api-eu-1","reqId":"req-49b","msg":"payment provider timed out","url":"/api/pay","responseTime":3009,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-06T14:16:47+01:00","hostname":"api-eu-1","reqId":"req-49c","msg":"slow request","url":"/api/orders","responseTime":1017}
+{"level":40,"time":"2026-11-06T14:16:57+01:00","hostname":"api-eu-1","reqId":"req-49d","msg":"slow request","url":"/api/cart","responseTime":1481}
+{"level":40,"time":"2026-11-06T15:27:31+01:00","hostname":"api-eu-1","reqId":"req-49e","msg":"slow request","url":"/api/cart","responseTime":1742}
+{"level":40,"time":"2026-11-06T15:34:38+01:00","hostname":"api-eu-1","reqId":"req-49f","msg":"slow request","url":"/api/cart","responseTime":968}
+{"level":50,"time":"2026-11-06T09:47:45-05:00","hostname":"api-us-1","reqId":"req-49g","msg":"payment provider timed out","url":"/api/pay","responseTime":3378,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-06T16:16:49+01:00","hostname":"api-eu-1","reqId":"req-49h","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-11-06T16:48:37+01:00","hostname":"api-eu-1","reqId":"req-49i","msg":"payment provider timed out","url":"/api/pay","responseTime":3392,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-06T13:05:43-05:00","hostname":"api-us-1","reqId":"req-49j","msg":"slow request","url":"/api/orders","responseTime":1953}
+{"level":40,"time":"2026-11-06T19:30:21+01:00","hostname":"api-eu-1","reqId":"req-49k","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":40,"time":"2026-11-06T14:08:04-05:00","hostname":"api-us-1","reqId":"req-49l","msg":"slow request","url":"/api/orders","responseTime":1042}
+{"level":40,"time":"2026-11-06T20:43:53+01:00","hostname":"api-eu-1","reqId":"req-49m","msg":"slow request","url":"/api/cart","responseTime":1068}
+{"level":50,"time":"2026-11-06T21:57:28+01:00","hostname":"api-eu-1","reqId":"req-49n","msg":"payment provider timed out","url":"/api/pay","responseTime":3115,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-06T17:08:40-05:00","hostname":"api-us-1","reqId":"req-49o","msg":"login refused","url":"/api/login","statusCode":401}
+{"level":50,"time":"2026-11-07T03:16:13+01:00","hostname":"api-eu-1","reqId":"req-49p","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-07T03:20:57-05:00","hostname":"api-us-1","reqId":"req-49q","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-07T03:21:40-05:00","hostname":"api-us-1","reqId":"req-49r","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-07T03:31:37-05:00","hostname":"api-us-1","reqId":"req-49s","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-07T07:16:05-05:00","hostname":"api-us-1","reqId":"req-49t","msg":"payment provider timed out","url":"/api/pay","responseTime":3002,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-07T08:26:08-05:00","hostname":"api-us-1","reqId":"req-49u","msg":"slow request","url":"/api/orders","responseTime":918}
+{"level":50,"time":"2026-11-07T20:12:20+01:00","hostname":"api-eu-1","reqId":"req-49v","msg":"payment provider timed out","url":"/api/pay","responseTime":3081,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-07T20:28:33+01:00","hostname":"api-eu-1","reqId":"req-49w","msg":"slow request","url":"/api/orders","responseTime":1294}
+{"level":50,"time":"2026-11-08T03:09:23+01:00","hostname":"api-eu-1","reqId":"req-49x","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-08T03:25:55+01:00","hostname":"api-eu-1","reqId":"req-49y","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-08T03:27:54+01:00","hostname":"api-eu-1","reqId":"req-49z","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-08T03:27:03-05:00","hostname":"api-us-1","reqId":"req-4a0","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":50,"time":"2026-11-08T03:31:53-05:00","hostname":"api-us-1","reqId":"req-4a1","msg":"nightly export timed out","url":"/jobs/export","err":{"type":"TimeoutError","message":"warehouse query ran past 600 s"}}
+{"level":40,"time":"2026-11-08T09:10:26-05:00","hostname":"api-us-1","reqId":"req-4a2","msg":"slow request","url":"/api/orders","responseTime":1477}
+{"level":40,"time":"2026-11-08T16:31:25+01:00","hostname":"api-eu-1","reqId":"req-4a3","msg":"slow request","url":"/api/orders","responseTime":1953}
+{"level":40,"time":"2026-11-08T11:13:31-05:00","hostname":"api-us-1","reqId":"req-4a4","msg":"slow request","url":"/api/orders","responseTime":1509}
+{"level":40,"time":"2026-11-08T21:00:07+01:00","hostname":"api-eu-1","reqId":"req-4a5","msg":"slow request","url":"/api/cart","responseTime":1250}
+{"level":50,"time":"2026-11-08T22:57:58+01:00","hostname":"api-eu-1","reqId":"req-4a6","msg":"payment provider timed out","url":"/api/pay","responseTime":3135,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":50,"time":"2026-11-08T17:18:01-05:00","hostname":"api-us-1","reqId":"req-4a7","msg":"payment provider timed out","url":"/api/pay","responseTime":3363,"err":{"type":"TimeoutError","message":"upstream timeout after 3000 ms"}}
+{"level":40,"time":"2026-11-09T00:55:33+01:00","hostname":"api-eu-1","reqId":"req-4a8","msg":"slow request","url":"/api/orders","responseTime":1876}

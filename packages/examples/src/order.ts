@@ -74,6 +74,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'more-formats',
 		'json-lines',
 		'access-log',
+		'when-errors-happen',
 		'rss-feed',
 		'junit-report',
 		'kubernetes-manifests',

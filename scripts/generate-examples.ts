@@ -31,6 +31,7 @@ import {
 } from './examples/core.ts';
 import {
 	accessLog,
+	errorLog,
 	LOG_LEVEL,
 	ACCOUNTING_COMMON_SCHEMA,
 	apiResponsesCompared,
@@ -757,6 +758,12 @@ const examples: Example[] = [
 	{
 		file: 'logs-and-formats/access-log',
 		raw: { ext: 'log', text: accessLog() }
+	},
+	// Four weeks of errors from two time zones, opened on when in the week they happen.
+	{
+		file: 'logs-and-formats/when-errors-happen',
+		raw: { ext: 'log', text: errorLog() },
+		auiOptions: { $: { weekHours: 'time' } }
 	},
 	// XML in the shapes it most often holds data: a feed, and a report with attributes and nesting.
 	{ file: 'logs-and-formats/rss-feed', raw: { ext: 'xml', text: rssFeed() } },

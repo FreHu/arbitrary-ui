@@ -12,19 +12,46 @@
 	import { slotAt } from '../clamp';
 	import { gridNumberFormat, settings } from '../context';
 	import ChartMenu from './ChartMenu.svelte';
+	import ChartCloseButton from './ChartCloseButton.svelte';
+
+	/** Holds a block of cells: rows `rows[0]` up to `rows[1]`, columns likewise, the ends left out. */
+	type Block = { rows: [number, number]; columns: [number, number] };
 
 	let {
 		grid,
 		axes,
-		title
-	}: { grid: number[][]; axes: GridAxes; title: string } = $props();
+		title,
+		labels,
+		outline,
+		note,
+		picked,
+		onpick,
+		onclose
+	}: {
+		grid: number[][];
+		axes: GridAxes;
+		title: string;
+		/** Names what the rows and columns stand for; unset, their keys do. */
+		labels?: { rows: string; columns: string };
+		/** Outlines a block of cells, with words for the key under the grid (the working week). */
+		outline?: Block & { key: string };
+		/** Adds a line under the grid: what wasn't counted. */
+		note?: string;
+		/** Marks the cell the table is filtered to. */
+		picked?: { r: number; c: number };
+		/** Filters the table to the clicked cell's rows. */
+		onpick?: (r: number, c: number) => void;
+		onclose?: () => void;
+	} = $props();
 
 	const s = settings();
 	const number = $derived(gridNumberFormat(s.format.locale));
 	const axisText = (v: number | string) =>
 		typeof v === 'string' ? v : number.format(v);
-	const rowLabel = $derived(keyLabel(axes.rows.key, s.format));
-	const columnLabel = $derived(keyLabel(axes.columns.key, s.format));
+	const rowLabel = $derived(labels?.rows ?? keyLabel(axes.rows.key, s.format));
+	const columnLabel = $derived(
+		labels?.columns ?? keyLabel(axes.columns.key, s.format)
+	);
 
 	const PAD = {
 		top: 4,
@@ -72,7 +99,7 @@
 	const yTicks = $derived(ticks(grid.length, labelStride(ch, 16)));
 
 	const tip = new PointerTip<{ r: number; c: number }>();
-	const cellAt = (e: PointerEvent) => {
+	const cellAt = (e: MouseEvent) => {
 		const box = (e.currentTarget as SVGRectElement).getBoundingClientRect();
 		return {
 			r: slotAt(e.clientY - box.top, ch, grid.length),
@@ -114,9 +141,18 @@
 	{...cellKeys}
 	class="au-heatmap heat"
 >
-	<figcaption class="chart-header caption">
+	<figcaption
+		class="chart-header caption"
+		class:closable={!!onclose}
+	>
 		<span class="chart-title">{title}</span>
 		· {rowLabel} × {columnLabel}
+		{#if onclose}
+			<ChartCloseButton
+				{title}
+				{onclose}
+			/>
+		{/if}
 	</figcaption>
 	<div
 		bind:this={tip.box}
@@ -149,6 +185,24 @@
 						{/each}
 					{/each}
 				</g>
+				{#if outline}
+					<rect
+						x={left + outline.columns[0] * cw}
+						y={PAD.top + outline.rows[0] * ch}
+						width={(outline.columns[1] - outline.columns[0]) * cw}
+						height={(outline.rows[1] - outline.rows[0]) * ch}
+						class="outline"
+					/>
+				{/if}
+				{#if picked}
+					<rect
+						x={left + picked.c * cw}
+						y={PAD.top + picked.r * ch}
+						width={cw}
+						height={ch}
+						class="cursor picked"
+					/>
+				{/if}
 				{#if active}
 					<rect
 						x={left + active.c * cw}
@@ -196,6 +250,11 @@
 					height={plotH}
 					fill="transparent"
 					role="presentation"
+					class:clickable={!!onpick}
+					onclick={(e) => {
+						const cell = cellAt(e);
+						onpick?.(cell.r, cell.c);
+					}}
 					onpointermove={(e) => at(e).onpointermove(e)}
 					onpointerdown={(e) => at(e).onpointerdown(e)}
 					onpointerleave={(e) => at(e).onpointerleave(e)}
@@ -218,6 +277,29 @@
 			{/if}
 		{/if}
 	</div>
+	{#if outline || note}
+		<div class="chart-header key">
+			{#if outline}
+				<span class="key-item">
+					<svg
+						width="14"
+						height="10"
+						aria-hidden="true"
+					>
+						<rect
+							x="1"
+							y="1"
+							width="12"
+							height="8"
+							class="outline"
+						/>
+					</svg>
+					{outline.key}
+				</span>
+			{/if}
+			{#if note}<span>{note}</span>{/if}
+		</div>
+	{/if}
 </figure>
 
 <style>
@@ -227,11 +309,38 @@
 			position: relative;
 			--heat-text: var(--color-muted);
 			--heat-cursor: var(--color-ink);
+			--heat-outline: var(--color-ink);
 		}
 		/* One line of text: the title and the axes a space apart, not a gap. */
 		.caption {
 			display: block;
 			margin-bottom: 0.25rem;
+		}
+		/* With a close button the line is a row, the button at its end. */
+		.caption.closable {
+			display: flex;
+			gap: 0.25rem;
+		}
+		.key {
+			margin-top: 0.25rem;
+		}
+		.key-item {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.375rem;
+		}
+		.outline {
+			fill: none;
+			stroke: var(--heat-outline);
+			stroke-width: 1.5;
+			stroke-dasharray: 4 3;
+			pointer-events: none;
+		}
+		.picked {
+			stroke-width: 2.5;
+		}
+		.clickable {
+			cursor: pointer;
 		}
 		.tick {
 			fill: var(--heat-text);

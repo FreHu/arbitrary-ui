@@ -646,6 +646,22 @@ chart:
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
   scatterTitle: '{x} against {y}'
+  # Heading of a heatmap of when a date column's moments fall in the week. {column} is the column's
+  # name, e.g. Time by weekday and hour.
+  weekHoursTitle: '{column} by weekday and hour'
+  # What the rows of that heatmap stand for, in its caption and CSV.
+  weekday: 'Weekday'
+  # What the columns of that heatmap stand for, in its caption and CSV.
+  hour: 'Hour'
+  # Key under that heatmap: the outlined cells are the working week. {days} is a range of weekdays,
+  # {hours} a range of times, e.g. Outlined: working hours, Mon – Fri, 9:00 AM – 5:00 PM.
+  workingWeek: 'Outlined: working hours, {days}, {hours}'
+  # Note under that heatmap: items whose date has no time of day (or no date) aren't counted.
+  # {count} is the number, {n} the same formatted.
+  untimed: |-
+    {count, plural,
+      one {{n} item has no time of day and isn't counted.}
+      other {{n} items have no time of day and aren't counted.}}
   # Legend under a box plot (a chart of how values are spread out) explaining its symbols: the box
   # is the middle half of the values, the bar inside it is the median, dots are outliers, and ›
   # marks an outlier beyond the visible scale.
@@ -1169,6 +1185,13 @@ filter:
   to: 'To'
   # Filter chip text for a date filter with only an end. {day} is a date, e.g. until 3 Mar 2026.
   untilDay: 'until {day}'
+  # Filter chip text for a date filter that keeps one weekday. {day} is the weekday's name, e.g.
+  # on Monday.
+  onWeekday: 'on {day}'
+  # Filter chip text for a date filter that keeps one hour of one weekday, set by clicking a cell of
+  # the weekday × hour heatmap. {day} is the weekday's name, {hours} the hour as a range of times,
+  # e.g. Monday, 3:00 – 4:00 AM.
+  weekdayAtHours: '{day}, {hours}'
   # Filter chip text: a number of values is kept, e.g. 5 values.
   valueCount: |-
     {count, plural,
@@ -1528,6 +1551,11 @@ menu:
   scatter: 'Scatter'
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Each item as a dot: this column across, another number column up'
+  # Item in a date column's menu: shows a heatmap of when in the week the column's moments fall, a
+  # row per weekday and a column per hour of the day.
+  weekHours: 'Weekday × hour'
+  # Tooltip of the Weekday × hour item in a column's menu.
+  weekHoursTitle: 'When in the week these moments fall, with the working week outlined'
   # Column menu item, on a column of lists of objects: makes an item of each object, beside the item it sat in.
   split: 'One item for each'
   # Tooltip on that item.

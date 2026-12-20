@@ -239,13 +239,20 @@
 			to: dates?.to,
 			[which]: day || undefined
 		};
+		// A weekday and hour a heatmap's cell set stay with the days.
+		const when = { weekday: dates?.weekday, hour: dates?.hour };
 		onchange(
-			!next.from && !next.to && !dates?.except?.length
+			!next.from
+				&& !next.to
+				&& !dates?.except?.length
+				&& when.weekday === undefined
+				&& when.hour === undefined
 				? undefined
 				: {
 						kind: 'dates',
 						...next,
-						except: dates?.except
+						except: dates?.except,
+						...when
 					}
 		);
 	}

@@ -81,6 +81,10 @@ export interface ChartMenus {
 	scatterMenu(
 		column: ColumnKey
 	): { shown: boolean; toggle: () => void } | undefined;
+	/** Builds the weekday × hour line: unset unless the column holds times of day. */
+	weekHoursMenu(
+		column: ColumnKey
+	): { shown: boolean; toggle: () => void } | undefined;
 }
 
 /**
@@ -147,6 +151,8 @@ export function columnSections(o: {
 		histogram: offers.charts ? charts.histogramMenu(column) : undefined,
 		graph: o.pivot ? undefined : charts.graphMenu(column),
 		scatter: offers.charts ? charts.scatterMenu(column) : undefined,
+		weekHours:
+			facts.date && !o.pivot ? charts.weekHoursMenu(column) : undefined,
 		sparkline: o.sparkline,
 		split: o.split && !o.pivot && o.objectLists() ? o.split : undefined,
 		remove: o.remove,
@@ -291,14 +297,16 @@ export function columnMenuItems(o: {
 }
 
 /**
- * Builds a column's filter footer: Group, Total and Histogram as toggles where the column's menu
- * would offer them, and More, its whole menu.
+ * Builds a column's filter footer: Group, Total and a chart (a number column's histogram, a date
+ * column's weekday × hour heatmap) as toggles where the column's menu would offer them, and More,
+ * its whole menu.
  */
 export function filterFooter(o: {
 	facts: ColumnFacts;
 	groupable: boolean;
 	group: () => void;
 	histogram: () => { shown: boolean; toggle: () => void };
+	weekHours: () => { shown: boolean; toggle: () => void } | undefined;
 	total: {
 		current: Aggregate | null | undefined;
 		allowed: Aggregate[];
@@ -307,7 +315,9 @@ export function filterFooter(o: {
 	more: (x: number, y: number) => void;
 }) {
 	const offers = columnOffers(o.facts, o.groupable);
-	const chart = offers.charts ? o.histogram() : undefined;
+	let chart: { shown: boolean; toggle: () => void } | undefined;
+	if (offers.charts) chart = o.histogram();
+	else if (o.facts.date) chart = o.weekHours();
 	const current = o.total.current;
 	const options = o.total.allowed.filter(
 		(a) => !(o.facts.unique && (a === 'count' || a === 'distinct'))

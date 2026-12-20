@@ -314,6 +314,10 @@ export type FilterOption =
 			max?: number;
 			from?: string;
 			to?: string;
+			/** Keeps the moments on this weekday, 1 for Monday to 7 for Sunday. */
+			weekday?: number;
+			/** Keeps the moments in this hour of the day, 0–23. */
+			hour?: number;
 			except?: FilterValue[];
 			contains?: string[];
 			equals?: string[];
@@ -500,6 +504,8 @@ const FILTER_KEYS = [
 	'max',
 	'from',
 	'to',
+	'weekday',
+	'hour',
 	'except',
 	'contains',
 	'equals',
@@ -541,13 +547,27 @@ function parseFilter(v: unknown): FilterOption | undefined {
 		return isTextList(v.contains ?? v.equals) ? v : undefined;
 	}
 	const numbers = v.min !== undefined || v.max !== undefined;
-	const days = v.from !== undefined || v.to !== undefined;
+	const days =
+		v.from !== undefined
+		|| v.to !== undefined
+		|| v.weekday !== undefined
+		|| v.hour !== undefined;
 	if (numbers && days) return undefined;
 	const number = (x: unknown) =>
 		x === undefined || (typeof x === 'number' && Number.isFinite(x));
 	const day = (x: unknown) =>
 		x === undefined || (typeof x === 'string' && DAY.test(x));
-	if (!number(v.min) || !number(v.max) || !day(v.from) || !day(v.to))
+	const whole = (x: unknown, min: number, max: number) =>
+		x === undefined
+		|| (typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max);
+	if (
+		!number(v.min)
+		|| !number(v.max)
+		|| !day(v.from)
+		|| !day(v.to)
+		|| !whole(v.weekday, 1, 7)
+		|| !whole(v.hour, 0, 23)
+	)
 		return undefined;
 	if (v.except !== undefined) {
 		const except = Array.isArray(v.except) ? filterValues(v.except) : undefined;
@@ -1068,6 +1088,8 @@ export const OPTIONS = {
 			invalid: [{ P: 5 }, 'Paid']
 		}
 	),
+	/** Shows above the table how this date column's moments fall on the week: a weekday × hour heatmap. */
+	weekHours: column(),
 	/** Groups the table by this column when it opens. */
 	groupBy: column(),
 	/**
@@ -1152,6 +1174,8 @@ export const OPTIONS = {
 					only({
 						from: day,
 						to: day,
+						weekday: { type: 'integer', minimum: 1, maximum: 7 },
+						hour: { type: 'integer', minimum: 0, maximum: 23 },
 						except: { type: 'array', items: day }
 					}),
 					only({ except: { type: 'array', items: filterValueRules } }, [
@@ -1172,12 +1196,18 @@ export const OPTIONS = {
 				{ min: 1, except: [3] },
 				{ from: '2024-01-01', to: '2024-12-31' },
 				{ from: '2024-01-01', except: ['2024-03-01'] },
+				{ weekday: 1, hour: 3 },
+				{ from: '2024-01-01', hour: 23 },
 				{ except: ['cancelled', 1] },
 				{ contains: ['a'] },
 				{ equals: ['a', 'b'] }
 			],
 			invalid: [
 				{ min: 1, from: '2024-01-01' },
+				{ min: 1, hour: 3 },
+				{ weekday: 0 },
+				{ hour: 24 },
+				{ hour: 3.5 },
 				{ contains: ['a'], min: 1 },
 				{ contains: ['a'], equals: ['b'] },
 				{ empty: ['null'], min: 1 },

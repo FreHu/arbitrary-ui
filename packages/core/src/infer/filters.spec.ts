@@ -55,6 +55,37 @@ describe('column filters', () => {
 		const f = new Map([['amount', { kind: 'range' as const, min: 50 }]]);
 		expect(keys(applyFilters(rows, f))).toEqual([0, 1]);
 	});
+	it('a weekday and hour keep the moments then, on their own clock (a heatmap cell)', () => {
+		// 2026-03-01 and 2026-03-15 are Sundays, 2026-04-02 a Thursday.
+		const at = (f: Omit<ColumnFilter & { kind: 'dates' }, 'kind'>) =>
+			keys(
+				applyFilters(
+					rows,
+					new Map([['at', { kind: 'dates', ...f }]]),
+					'Asia/Tokyo'
+				)
+			);
+		expect(at({ weekday: 7 })).toEqual([0, 1]);
+		expect(at({ weekday: 7, hour: 23 })).toEqual([1]);
+		expect(at({ hour: 8 })).toEqual([2]);
+		expect(at({ weekday: 7, from: '2026-03-02' })).toEqual([1]);
+	});
+	it('reads and writes a weekday and hour filter in the aui file', () => {
+		const f = filterFromOption({ weekday: 1, hour: 3 }, 'date', () => []);
+		expect(f).toMatchObject({ kind: 'dates', weekday: 1, hour: 3 });
+		expect(optionFromFilter(f!, [])).toEqual({ weekday: 1, hour: 3 });
+		// Intl spaces a range and AM with narrow spaces.
+		expect(describeFilter(f!, String, String).replace(/\s/gu, ' ')).toBe(
+			'Monday, 3:00 – 4:00 AM'
+		);
+		expect(
+			describeFilter(
+				{ kind: 'dates', from: '2026-03-01', weekday: 2 },
+				String,
+				String
+			)
+		).toBe('from 2026-03-01 · on Tuesday');
+	});
 	it('a date range compares calendar days in the display time zone', () => {
 		const f = new Map([['at', { kind: 'dates' as const, from: '2026-03-16' }]]);
 		expect(keys(applyFilters(rows, f, 'UTC'))).toEqual([2]);

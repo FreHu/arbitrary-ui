@@ -49,7 +49,8 @@ const line = (items: MenuItem[], label: string) =>
 const charts = {
 	histogramMenu: () => ({ shown: false, toggle: nothing }),
 	graphMenu: () => ({ label: 'Graph: a → b', shown: false, toggle: nothing }),
-	scatterMenu: () => ({ shown: false, toggle: nothing })
+	scatterMenu: () => ({ shown: false, toggle: nothing }),
+	weekHoursMenu: () => ({ shown: false, toggle: nothing })
 };
 
 const sections = (over: Partial<Parameters<typeof columnSections>[0]> = {}) =>
@@ -109,6 +110,17 @@ describe('columnSections', () => {
 				t('menu.scatter'),
 				'Graph: a → b'
 			].join(', ')}`
+		);
+	});
+
+	it('offers a date column the weekday × hour heatmap, not in a comparison', () => {
+		const dates = facts({ amounts: false, date: true });
+		const column = (over: Partial<Parameters<typeof columnSections>[0]>) =>
+			line(sections({ facts: dates, ...over }), t('menu.column'));
+		expect(column({})).toContain(t('menu.weekHours'));
+		expect(column({ pivot: true })).not.toContain(t('menu.weekHours'));
+		expect(line(sections(), t('menu.column'))).not.toContain(
+			t('menu.weekHours')
 		);
 	});
 
@@ -268,6 +280,7 @@ describe('filterFooter', () => {
 			groupable: true,
 			group: nothing,
 			histogram: () => ({ shown: true, toggle: nothing }),
+			weekHours: () => ({ shown: false, toggle: nothing }),
 			total: { current: undefined, allowed: ['count', 'sum'], set: nothing },
 			more: nothing,
 			...over
@@ -303,6 +316,14 @@ describe('filterFooter', () => {
 		const id = footer({ facts: facts({ kind: 'id', unique: true }) });
 		expect(id.onchart).toBeUndefined();
 		expect(id.ongroup).toBeUndefined();
+	});
+
+	it('charts a date column by weekday and hour, where it holds times', () => {
+		const dates = facts({ amounts: false, date: true });
+		expect(footer({ facts: dates }).onchart).toMatchObject({ on: false });
+		expect(
+			footer({ facts: dates, weekHours: () => undefined }).onchart
+		).toBeUndefined();
 	});
 });
 

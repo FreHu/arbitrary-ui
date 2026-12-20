@@ -592,6 +592,10 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		description:
 			'Shows a value as other text, for example { "P": "Paid" }. The text can be given per language: { "P": { "en": "Paid", "cs": "Zaplaceno" } }. The value as written shows on hover. Two values given the same text each show the value after it, such as "Paid · P", and stay two values. "tones" and CSS still match the value as written, not the text. A number counts by its value: 1.50 and 1.5 are the same, and the key is written "1.5".'
 	},
+	weekHours: {
+		description:
+			"Shows a heatmap of when in the week this date column's moments fall: a row per weekday, a column per hour, the working week (Monday to Friday, 9:00 to 17:00) outlined. Set it on the table. A time written with an offset counts on its own clock."
+	},
 	groupBy: {
 		description:
 			'Opens the table grouped by this column, one group per value. Set it on the table. "chart", "measure" and "split" need it.'
@@ -677,10 +681,19 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 				}
 			},
 			{
-				description: 'A range of days, with days left out.',
+				description:
+					'A range of days, with days left out, or a weekday and an hour.',
 				properties: {
 					from: { description: 'Keeps days from this one on, as yyyy-mm-dd.' },
 					to: { description: 'Keeps days up to this one, as yyyy-mm-dd.' },
+					weekday: {
+						description:
+							'Keeps the moments on this weekday: 1 is Monday, 7 is Sunday.'
+					},
+					hour: {
+						description:
+							'Keeps the moments in this hour of the day, 0 to 23. A time written with an offset counts on its own clock.'
+					},
 					except: { description: 'Leaves out these days, as yyyy-mm-dd.' }
 				}
 			},
@@ -696,7 +709,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 			[
 				'Values to keep, such as ["paid", "shipped"].',
 				'{ "min", "max" } for a range of numbers.',
-				'{ "from", "to" } for a range of days.',
+				'{ "from", "to" } for a range of days, and { "weekday", "hour" } for a time in the week.',
 				'{ "except": [...] } for values to leave out.',
 				'{ "contains": [...] } or { "equals": [...] } for text to match.',
 				'"duplicates" for items whose value repeats.',

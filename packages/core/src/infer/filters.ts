@@ -1,6 +1,8 @@
 import { stringify } from './json';
-import { listOf, t } from '../i18n/language.svelte';
+import { listOf, t, uiLanguage } from '../i18n/language.svelte';
+import { dateFormat } from '../i18n/intl';
 import { bucketKey } from './shapes/buckets';
+import { weekHourOf } from './shapes/week-hours';
 import { fold } from './fold';
 import { isEmpty } from './guards';
 import { isPrimitive, summarize, type Row } from './shape';
@@ -30,9 +32,17 @@ export type ColumnFilter =
 	| { kind: 'range'; min?: number; max?: number; except?: number[] }
 	/**
 	 * Keeps inclusive calendar days as `yyyy-mm-dd`, in the display time zone, but not the days in
-	 * `except`.
+	 * `except`; with `weekday` (1 Monday to 7 Sunday) or `hour` (0–23), only the moments then
+	 * (weekHourOf).
 	 */
-	| { kind: 'dates'; from?: string; to?: string; except?: string[] }
+	| {
+			kind: 'dates';
+			from?: string;
+			to?: string;
+			except?: string[];
+			weekday?: number;
+			hour?: number;
+	  }
 	/** Matches any of these terms, in the value (or equal to it, `exact`), ignoring case. */
 	| { kind: 'match'; terms: string[]; exact: boolean }
 	/** Keeps rows whose value appears more than once in the column: the find in an ID column. */
@@ -119,12 +129,19 @@ export function filterFromOption(
 			max: h.max,
 			except: numbers
 		};
-	if (h.from !== undefined || h.to !== undefined)
+	if (
+		h.from !== undefined
+		|| h.to !== undefined
+		|| h.weekday !== undefined
+		|| h.hour !== undefined
+	)
 		return {
 			kind: 'dates',
 			from: h.from,
 			to: h.to,
-			except: days
+			except: days,
+			weekday: h.weekday,
+			hour: h.hour
 		};
 	if (!h.except?.length) return undefined;
 	if (kind === 'measure') return { kind: 'range', except: numbers };
@@ -209,6 +226,15 @@ export function matchesFilter(
 			);
 		}
 		case 'dates': {
+			if (f.weekday !== undefined || f.hour !== undefined) {
+				const at = weekHourOf(v, timeZone);
+				if (
+					!at
+					|| (f.weekday !== undefined && at.weekday !== f.weekday)
+					|| (f.hour !== undefined && at.hour !== f.hour)
+				)
+					return false;
+			}
 			const d = toDate(v);
 			if (!d) return !f.from && !f.to;
 			const day = bucketKey(d, 'day', timeZone);
@@ -458,6 +484,8 @@ export function describeFilter(
 						: `${formatDay(f.from)} – ${formatDay(f.to)}`;
 			else if (f.from) bounds = t('filter.fromDay', { day: formatDay(f.from) });
 			else if (f.to) bounds = t('filter.untilDay', { day: formatDay(f.to) });
+			const when = weekHourName(f);
+			if (when) bounds = bounds ? `${bounds} · ${when}` : when;
 			return withExcept(bounds, f.except?.map(formatDay));
 		}
 		case 'match':
@@ -476,6 +504,41 @@ export function describeFilter(
 		case 'notEmpty':
 			return t('filter.notEmpty');
 	}
+}
+
+/**
+ * Names the weekday and hour a dates filter keeps, in the UI's language: "Mondays, 3:00–4:00",
+ * "Mondays", "3:00–4:00"; undefined when it keeps any.
+ */
+export function weekHourName(f: {
+	weekday?: number;
+	hour?: number;
+}): string | undefined {
+	const day = f.weekday === undefined ? undefined : weekdayName(f.weekday);
+	const hours = f.hour === undefined ? undefined : hourSpan(f.hour);
+	if (day && hours) return t('filter.weekdayAtHours', { day, hours });
+	if (day) return t('filter.onWeekday', { day });
+	return hours;
+}
+
+/** Names an ISO weekday (1 Monday to 7 Sunday) in the UI's language: "Monday", or "Mon" short. */
+export function weekdayName(
+	weekday: number,
+	width: 'long' | 'short' = 'long'
+): string {
+	// 2024-01-01 was a Monday.
+	return dateFormat(uiLanguage(), { weekday: width, timeZone: 'UTC' }).format(
+		Date.UTC(2024, 0, weekday)
+	);
+}
+
+/** Writes the hours from `from` to `to` (the next one, unset) as the UI's language writes times: "3:00 – 4:00 AM". */
+export function hourSpan(from: number, to = from + 1): string {
+	return dateFormat(uiLanguage(), {
+		hour: 'numeric',
+		minute: '2-digit',
+		timeZone: 'UTC'
+	}).formatRange(Date.UTC(2024, 0, 1, from), Date.UTC(2024, 0, 1, to));
 }
 
 /** Names an empty kind as the filter does: "missing", "null", `""`. */

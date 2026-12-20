@@ -645,6 +645,15 @@ chart:
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
   scatterTitle: '{x} oproti {y}'
+  weekHoursTitle: '{column} podľa dňa v týždni a hodiny'
+  weekday: 'Deň v týždni'
+  hour: 'Hodina'
+  workingWeek: 'Ohraničené: pracovný čas, {days}, {hours}'
+  untimed: |-
+    {count, plural,
+      one {{n} položka nemá čas dňa a nepočíta sa.}
+      few {{n} položky nemajú čas dňa a nepočítajú sa.}
+      other {{n} položiek nemá čas dňa a nepočíta sa.}}
   # Legend under a box plot (a chart of how values are spread out) explaining its symbols: the box
   # is the middle half of the values, the bar inside it is the median, dots are outliers, and ›
   # marks an outlier beyond the visible scale.
@@ -1174,6 +1183,8 @@ filter:
   to: 'Do'
   # Filter chip text for a date filter with only an end. {day} is a date, e.g. until 3 Mar 2026.
   untilDay: 'do {day}'
+  onWeekday: '{day}'
+  weekdayAtHours: '{day}, {hours}'
   # Filter chip text: a number of values is kept, e.g. 5 values.
   valueCount: |-
     {count, plural,
@@ -1535,6 +1546,8 @@ menu:
   scatter: 'Bodový graf'
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Každá položka ako bod: tento stĺpec vodorovne, iný číselný stĺpec zvislo'
+  weekHours: 'Deň v týždni × hodina'
+  weekHoursTitle: 'Kedy v týždni tieto okamihy nastávajú, s vyznačeným pracovným týždňom'
   # Column menu item, on a column of lists of objects: makes an item of each object, beside the item it sat in.
   split: 'Položka pre každý prvok'
   # Tooltip on that item.

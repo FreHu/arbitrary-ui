@@ -643,6 +643,16 @@ chart:
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
   scatterTitle: '{x} відносно {y}'
+  weekHoursTitle: '{column} за днем тижня й годиною'
+  weekday: 'День тижня'
+  hour: 'Година'
+  workingWeek: 'Обведено: робочий час, {days}, {hours}'
+  untimed: |-
+    {count, plural,
+      one {{n} елемент не має часу доби й не враховується.}
+      few {{n} елементи не мають часу доби й не враховуються.}
+      many {{n} елементів не мають часу доби й не враховуються.}
+      other {{n} елемента не мають часу доби й не враховуються.}}
   # Legend under a box plot (a chart of how values are spread out) explaining its symbols: the box
   # is the middle half of the values, the bar inside it is the median, dots are outliers, and ›
   # marks an outlier beyond the visible scale.
@@ -1181,6 +1191,8 @@ filter:
   to: 'До'
   # Filter chip text for a date filter with only an end. {day} is a date, e.g. until 3 Mar 2026.
   untilDay: 'до {day}'
+  onWeekday: '{day}'
+  weekdayAtHours: '{day}, {hours}'
   # Filter chip text: a number of values is kept, e.g. 5 values.
   valueCount: |-
     {count, plural,
@@ -1541,6 +1553,8 @@ menu:
   scatter: 'Точкова діаграма'
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Кожен елемент як точка: цей стовпець по горизонталі, інший числовий стовпець по вертикалі'
+  weekHours: 'День тижня × година'
+  weekHoursTitle: 'Коли в тижні припадають ці моменти, з обведеним робочим тижнем'
   # Column menu item, on a column of lists of objects: makes an item of each object, beside the item it sat in.
   split: 'Елемент для кожного об’єкта'
   # Tooltip on that item.

@@ -87,7 +87,14 @@ export function renameFieldInFormula(
 }
 
 /** Lists the options of a table whose value is a column's name. */
-const NAMES_COLUMN = new Set(['groupBy', 'tree', 'split', 'title', 'badge']);
+const NAMES_COLUMN = new Set([
+	'groupBy',
+	'tree',
+	'split',
+	'title',
+	'badge',
+	'weekHours'
+]);
 /** Lists the options that hold a column's name under a field: `{ "by": "amount" }`. */
 const NAMED_UNDER: Record<string, string> = {
 	sort: 'by',

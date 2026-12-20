@@ -1001,6 +1001,7 @@ export class TableMenus {
 			groupable: h.groupable(),
 			group: () => h.groupOn(column),
 			histogram: () => h.charts.histogramMenu(column),
+			weekHours: () => h.charts.weekHoursMenu(column),
 			total: {
 				current: cm.aggregateOf(column),
 				allowed: aggregatesFor(cm.kindOf(column)),

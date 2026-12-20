@@ -31,7 +31,11 @@ export function spanFilter(
 			kind: 'dates',
 			from: edgeDay(span.from),
 			to: edgeDay(span.to - 1),
-			except: replacing?.kind === 'dates' ? replacing.except : undefined
+			except: replacing?.kind === 'dates' ? replacing.except : undefined,
+			// A weekday and hour a heatmap's cell set stay with the days.
+			...(replacing?.kind === 'dates'
+				? { weekday: replacing.weekday, hour: replacing.hour }
+				: {})
 		};
 	return {
 		kind: 'range',
@@ -58,4 +62,22 @@ export function distributionFilter(
 			? { kind: 'values', keep: new Set([pick.key]) }
 			: spanFilter(pick);
 	return sameFilter(current, next) ? undefined : next;
+}
+
+/**
+ * Gives the column's filter after a click on a weekday × hour heatmap's cell: the days it keeps already,
+ * now only on that weekday at that hour. A click on the cell it keeps already takes the weekday and hour off again.
+ */
+export function weekHourFilter(
+	current: ColumnFilter | undefined,
+	weekday: number,
+	hour: number
+): ColumnFilter | undefined {
+	const days = current?.kind === 'dates' ? current : undefined;
+	if (days?.weekday === weekday && days.hour === hour) {
+		return days.from || days.to || days.except?.length
+			? { ...days, weekday: undefined, hour: undefined }
+			: undefined;
+	}
+	return { ...days, kind: 'dates', weekday, hour };
 }

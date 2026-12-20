@@ -258,6 +258,7 @@ export interface MessageArgs {
 	'chart.graphTooLarge': { n: string | number };
 	'chart.heatmapLabel': { columnLabel: string | number; columns: string | number; rowLabel: string | number; rows: string | number; title: string | number };
 	'chart.histogramLabel': { bins: number; from: string | number; title: string | number; to: string | number };
+	'chart.hour': never;
 	'chart.image': never;
 	'chart.layoutOf': { layout: 'data' | 'force' | 'layered' | 'tree' };
 	'chart.layoutTitle': { layout: 'data' | 'force' | 'layered' | 'tree' };
@@ -281,7 +282,11 @@ export interface MessageArgs {
 	'chart.treemapOpen': { name: string | number };
 	'chart.treemapPath': never;
 	'chart.treemapTop': never;
+	'chart.untimed': { count: number; n: string | number };
 	'chart.values': { count: number; n: string | number };
+	'chart.weekHoursTitle': { column: string | number };
+	'chart.weekday': never;
+	'chart.workingWeek': { days: string | number; hours: string | number };
 	'chart.zoomHint': { key: string | number };
 	'column.listCount': { list: string | number };
 	'column.listSpan': { field: string | number; list: string | number };
@@ -513,6 +518,7 @@ export interface MessageArgs {
 	'filter.notEmpty': never;
 	'filter.notEmptyOnly': never;
 	'filter.nullTitle': never;
+	'filter.onWeekday': { day: string | number };
 	'filter.only': never;
 	'filter.onlyValue': { value: string | number };
 	'filter.renameValue': { value: string | number };
@@ -531,6 +537,7 @@ export interface MessageArgs {
 	'filter.toneWarn': never;
 	'filter.untilDay': { day: string | number };
 	'filter.valueCount': { count: number };
+	'filter.weekdayAtHours': { day: string | number; hours: string | number };
 	'find.allHidden': { count: number; n: string | number };
 	'find.clearFilter': never;
 	'find.clearSearch': never;
@@ -930,6 +937,8 @@ export interface MessageArgs {
 	'menu.unitFraction': never;
 	'menu.unitPercent': never;
 	'menu.unpin': never;
+	'menu.weekHours': never;
+	'menu.weekHoursTitle': never;
 	'menu.writtenHundredths': never;
 	'menu.writtenIn': never;
 	'menu.writtenInZone': never;
