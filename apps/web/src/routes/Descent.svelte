@@ -16,7 +16,9 @@
 	let note = $state<Promise<typeof import('./CirclesNote.svelte')>>();
 	let opened: HTMLElement;
 	onMount(() =>
-		whenNear(opened, () => (note = import('./CirclesNote.svelte')))
+		whenNear(opened, () => {
+			note = import('./CirclesNote.svelte');
+		})
 	);
 
 	/**

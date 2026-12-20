@@ -25,7 +25,7 @@
 	);
 	/** Lists the frames in the order they show: the still first, then on round the file's story. */
 	const ORDER = [...HERO_FRAMES.slice(first), ...HERO_FRAMES.slice(0, first)];
-	const lead = ORDER[0]!;
+	const lead = ORDER[0];
 
 	/** Gives a frame's 1x and 2x pictures, as `srcset` takes them. The site has no base path. */
 	const srcset = (name: string, scheme: string) =>
@@ -60,7 +60,7 @@
 				Math.min(ORDER.length, index + 2)
 			);
 	});
-	const current = $derived(ORDER[index]!);
+	const current = $derived(ORDER[index]);
 
 	onMount(() => {
 		const motion = matchMedia(

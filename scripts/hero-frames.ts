@@ -135,12 +135,12 @@ try {
 		...HERO_FRAMES.map((f) => ({
 			name: f.name,
 			size: FRAME,
-			shown: SHOWN[f.name]!
+			shown: SHOWN[f.name]
 		})),
 		{
 			name: `${STILL}-phone`,
 			size: PHONE_FRAME,
-			shown: SHOWN[STILL]!
+			shown: SHOWN[STILL]
 		}
 	];
 	for (const job of jobs)

@@ -155,7 +155,9 @@
 		inBackground(loadHandoff());
 		// After the load event, or sooner when the reader scrolls toward it: a phone's load event
 		// waits for the descent's viewer.
-		const loadDemo = () => (demo ??= import('./Demo.svelte'));
+		const loadDemo = () => {
+			demo ??= import('./Demo.svelte');
+		};
 		const stopLoad = afterLoad(loadDemo);
 		const stopNear = whenNear(demoSection, loadDemo);
 		return () => {
