@@ -11,7 +11,7 @@ import {
 /** Stands in for VS Code's global state or `chrome.storage.local`: one stored version. */
 function memory(stored?: string) {
 	const store = {
-		version: stored as string | undefined,
+		version: stored,
 		get: () => store.version,
 		set: (v: string) => void (store.version = v)
 	};

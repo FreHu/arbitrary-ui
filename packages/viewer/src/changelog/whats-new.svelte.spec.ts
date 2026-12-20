@@ -80,7 +80,7 @@ describe('What’s new in a host with storage of its own', () => {
 	it('shows the dialog while there is something to show, and Close empties it', async () => {
 		stored[SEEN_KEY] = '0.11.0';
 		const news = await started();
-		render(WhatsNewDialog, { news });
+		await render(WhatsNewDialog, { news });
 		const dialog = page.getByRole('dialog', { name: "What's new" });
 		await expect.element(dialog).toBeVisible();
 		await expect
@@ -93,7 +93,7 @@ describe('What’s new in a host with storage of its own', () => {
 
 	it('stores the setting as it is picked in its field', async () => {
 		const news = await started();
-		render(WhatsNewField, {
+		await render(WhatsNewField, {
 			get after() {
 				return news.after;
 			},
