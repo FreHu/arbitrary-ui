@@ -24,9 +24,7 @@ export function unaliased(
 	node: unknown,
 	doc: Document
 ): Node | null | undefined {
-	return isAlias(node)
-		? (node.resolve(doc) as Node | undefined)
-		: (node as Node | null | undefined);
+	return isAlias(node) ? node.resolve(doc) : (node as Node | null | undefined);
 }
 
 const isMergeKey = (key: unknown) => yamlKeyName(key) === '<<';
