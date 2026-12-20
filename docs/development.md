@@ -139,6 +139,7 @@ npm run ship               # pushes main and the tag, waits for the tag's checks
    - It refuses when CHANGELOG.md has nothing under Unreleased, or when the tag exists on another commit.
    - Run it again after stopping it halfway: a step already done is skipped, such as a changelog already cut for the version or a commit already made.
    - You can read the commit and the tag before anything is pushed.
+   - It doesn't take the site's pictures again. When the viewer's look changed, take them before you run it ([The site's pictures](#the-sites-pictures)).
 2. **`npm run ship`** publishes what is tagged.
    - It pushes `main` and the tag. Pushing the tag runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.
    - It waits for those checks, and stops if they fail.
@@ -410,7 +411,7 @@ The directory looks for `orca-plugin.json` only at the root or one folder down. 
 
 [plugins.md](plugins.md) covers why plugins exist, what a plugin may and may not do, the hooks, how to add or leave one out, and the backlog. Music (`packages/music`) is the worked example of each hook.
 
-## Images for the store pages and docs
+## Images for the site, the store pages and docs
 
 `npm run screenshots` records the images and GIFs that the Marketplace page, the Web Store listing and the docs show. Each one is a scene in `scripts/screenshots/scenes/`, so you can record it again after the UI changes.
 
@@ -436,6 +437,19 @@ Where a scene publishes:
   - `npm run package:vscode` rewrites the README links to there (`--baseImagesUrl`, from core's `SITE`). With the rewrite, vsce also refuses SVG images and images over `http`.
   - `readme.spec.ts` checks each image is in `media/`, so the site has it.
 - **The Web Store's screenshots** go to `apps/chrome/store/`, for uploading with the listing. The extension doesn't carry them.
+
+### The site's pictures
+
+The home page's first screen shows the product in pictures, not the live viewer, so its first paint waits for nothing. Take them again after the viewer's look changes, before a release. Both scripts need the dev server.
+
+```sh
+npm run hero-frames           # apps/web/static/hero/: the hero's frames
+node scripts/og-image.ts      # apps/web/static/og.png: the picture a link to the site shows
+```
+
+- **The hero's frames** show the example **Price list changes** in the `<arbitrary-ui>` tag: as it opens, sorted, grouped with a chart, and compared with last month's. Each is WebP, light and dark, at 1x and 2x, plus one narrower frame for phones. Their words and alt texts are in `hero-frames.ts`, beside the page.
+- **The link picture** is the first screen, light, with the hero's still frame. Take it after the frames.
+- **The app's service worker doesn't keep the frames**: the landing page isn't kept offline either.
 
 ## Checks against the running app
 

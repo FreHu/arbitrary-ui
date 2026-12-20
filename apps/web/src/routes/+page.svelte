@@ -16,7 +16,7 @@
 	import { onMount } from 'svelte';
 	import { afterLoad } from './watch';
 	import Descent from './Descent.svelte';
-	import FileHouse from './FileHouse.svelte';
+	import HeroFrames from './HeroFrames.svelte';
 	import './house.css';
 	import PageMeta from './PageMeta.svelte';
 	import SiteFooter from './SiteFooter.svelte';
@@ -131,7 +131,7 @@
 
 	/**
 	 * Holds the demo's module, asked for once the page has loaded: its code and examples would
-	 * otherwise share the first screen's bandwidth.
+	 * otherwise share the first screen's bandwidth with the hero's pictures.
 	 */
 	let demo = $state<Promise<typeof import('./Demo.svelte')>>();
 	onMount(() => afterLoad(() => (demo = import('./Demo.svelte'))));
@@ -244,10 +244,10 @@
 					</a>
 				</div>
 			</div>
-			<FileHouse class="hero-house" />
+			<HeroFrames class="hero-frames" />
 		</section>
 
-		<!-- What it opens, before the story: the first sight of the product, in the first screen. -->
+		<!-- What it opens, before the story. -->
 		<section
 			class="site-band formats-band"
 			aria-labelledby="formats-heading"
@@ -634,7 +634,7 @@
 				display: none;
 			}
 		}
-		.hero :global(.hero-house) {
+		.hero :global(.hero-frames) {
 			max-width: 32rem;
 			justify-self: center;
 		}

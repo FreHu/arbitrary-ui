@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Draws the landing page's opening image: a small file, seen as a house, whose inside reaches
-	// wider than its own walls, with the first flight of stairs going down into the descent.
+	// Draws the image that opens the landing page's descent: a small file, seen as a house, whose
+	// inside reaches wider than its own walls, with the first flight of stairs going down.
 	let { class: className = '' }: { class?: string } = $props();
 
 	/** Draws the stairs from the door down and to the left, as step lines. */

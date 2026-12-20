@@ -42,6 +42,7 @@
 		"examples": "node scripts/generate-examples.ts",
 		"big-orders": "node scripts/big-orders.ts",
 		"screenshots": "node --no-warnings scripts/screenshots.ts",
+		"hero-frames": "node --no-warnings scripts/hero-frames.ts",
 		"i18n": "node scripts/i18n.ts",
 		"aui-options": "node scripts/aui-schema.ts",
 		"test:unit": "vitest",

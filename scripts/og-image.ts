@@ -1,7 +1,8 @@
 // Writes apps/web/static/og.png, the image a link to the landing page shows in chats and on
-// social sites: the page's first screen, light, once the demo's table is up. Laid out 1600 wide
-// and scaled to 1200×630, so the headline and a few rows of the table both fit. Run it against
-// the dev server after changing what the top of the page looks like.
+// social sites: the page's first screen, light, with the hero's still frame, the sorted table
+// (motion turned down, so the frames don't step). Laid out 1600 wide and scaled to 1200×630.
+// Run it against the dev server after changing what the top of the page looks like, and after
+// `npm run hero-frames`.
 import { statSync } from 'node:fs';
 import { newAppPage, withBrowser } from './lib/app.ts';
 
@@ -14,6 +15,7 @@ await withBrowser(async (browser) => {
 		viewport: { width: 1600, height: 840 },
 		deviceScaleFactor: 0.75,
 		colorScheme: 'light',
+		reducedMotion: 'reduce',
 		beforeLoad: (page) =>
 			page.addInitScript(() => {
 				try {
@@ -23,12 +25,8 @@ await withBrowser(async (browser) => {
 				}
 			})
 	});
-	await page.locator('#demo-panel tbody tr').first().waitFor();
+	await page.waitForLoadState('load');
 	await page.evaluate(() => document.fonts.ready);
-	// "Not a screenshot" reads wrong in one.
-	await page
-		.getByText('not a screenshot')
-		.evaluate((el) => ((el as HTMLElement).style.display = 'none'));
 	await page.screenshot({ path: OUT, scale: 'device' });
 });
 console.log(`wrote ${OUT}, ${Math.round(statSync(OUT).size / 1024)} KB`);

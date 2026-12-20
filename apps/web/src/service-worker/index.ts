@@ -11,8 +11,15 @@ const absolute = (path: string) =>
 	new URL(path, sw.registration.scope).pathname;
 /** Names the app's page, which an offline navigation gets whatever its path: the landing page isn't kept. */
 const PAGE = absolute('app');
+/** Holds the static folders only the landing page shows: they aren't kept, as the landing page isn't. */
+const LANDING_ONLY = ['hero/'];
 /** Lists the app's page, the bundled code, and the static files. */
-const APP = [PAGE, ...[...immutable, ...assets].map((f) => absolute(f.path))];
+const APP = [
+	PAGE,
+	...[...immutable, ...assets]
+		.filter((f) => !LANDING_ONLY.some((dir) => f.path.startsWith(dir)))
+		.map((f) => absolute(f.path))
+];
 const OWN = new Set(APP);
 
 sw.addEventListener('install', (e) => {

@@ -12,6 +12,7 @@ Static SvelteKit app (`adapter-static`): site pages (`/`, `/business`, `/privacy
 - `CodeEditor.svelte` drops to plain text (no syntax highlighting, checks, or bracket matching) for documents over ~1 MB or lines over 20,000 chars.
 - What belongs to one document (its text, the files beside it, where it came from) is a field of `ShownDoc` (`shown-doc.svelte.ts`). `OpenDocument` (`open-document.svelte.ts`) builds a new one on every open, so a new field starts empty for each document. A new way to open a document is a method there, not code in `+page.svelte`.
 - Service worker (`src/service-worker/`) has its own `tsconfig.json`.
+- `static/hero/` and `static/og.png` are written by scripts (`npm run hero-frames`, `scripts/og-image.ts`), not by hand: docs/development.md, "The site's pictures".
 
 ## Testing
 

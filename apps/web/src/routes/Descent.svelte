@@ -6,6 +6,7 @@
 	import IconFileText from '~icons/lucide/file-text';
 	import CirclesNote from './CirclesNote.svelte';
 	import CodeText from './CodeText.svelte';
+	import FileHouse from './FileHouse.svelte';
 	import { CIRCLES } from './descent';
 
 	/**
@@ -32,10 +33,16 @@
 	class="descent"
 >
 	<div class="site-section">
-		<h2 class="site-heading">The stairway to hell</h2>
-		<p class="house-voice">
-			The story of a <span class="file-word">file</span> mangled beyond recognition.
-		</p>
+		<!-- The file as a house, its stairs going down into the circles under it. -->
+		<div class="entrance">
+			<div>
+				<h2 class="site-heading">The stairway to hell</h2>
+				<p class="house-voice">
+					The story of a <span class="file-word">file</span> mangled beyond recognition.
+				</p>
+			</div>
+			<FileHouse class="entrance-house" />
+		</div>
 
 		<ol class="circles">
 			{#each CIRCLES as c, i (c.title)}
@@ -141,6 +148,17 @@
 			& > .site-section {
 				padding-bottom: 0;
 			}
+		}
+		.entrance {
+			display: grid;
+			gap: 2rem;
+			align-items: end;
+			@media (width >= 48rem) {
+				grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+			}
+		}
+		.entrance :global(.entrance-house) {
+			max-width: 24rem;
 		}
 		.circles {
 			margin-top: 3rem;
