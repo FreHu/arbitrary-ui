@@ -63,8 +63,50 @@ export function addedColumnSource(
 		const root = list.list[0];
 		return columns.includes(root) ? root : undefined;
 	}
-	const root = path.split('.')[0];
-	return path.includes('.') && columns.includes(root) ? root : undefined;
+	// The longest column the path starts with: a column's name may hold a dot (`v1.2`).
+	let source: string | undefined;
+	for (const c of columns)
+		if (path.startsWith(`${c}.`) && c.length > (source?.length ?? -1))
+			source = c;
+	return source;
+}
+
+/**
+ * Splits a dotted path into the keys it names in `value`, where a key may hold a dot itself: in a
+ * keyed table `scores.2.1.score` is `scores`, `2.1`, `score`. A key `value` has wins over splitting
+ * it, the longest first; undefined when no split names a value there.
+ */
+function keysIn(
+	value: unknown,
+	parts: readonly string[],
+	from = 0
+): string[] | undefined {
+	if (from === parts.length) return [];
+	if (!isPlainObject(value)) return undefined;
+	for (let end = parts.length; end > from; end--) {
+		const key = parts.slice(from, end).join('.');
+		if (!Object.hasOwn(value, key)) continue;
+		const rest = keysIn(value[key], parts, end);
+		if (rest) return [key, ...rest];
+	}
+	return undefined;
+}
+
+/**
+ * Splits an added column's dotted path (`scores.2.1.score`) into the keys it names below `column`
+ * (`2.1`, `score`), as the first of `rows` holding it has them; at every dot when none does.
+ */
+export function addedKeys(
+	rows: readonly Row[],
+	column: string,
+	path: string
+): string[] {
+	const parts = path.slice(column.length + 1).split('.');
+	for (const r of rows.slice(0, 200)) {
+		const keys = keysIn(r.cells[column], parts);
+		if (keys) return keys;
+	}
+	return parts;
 }
 
 /**
@@ -211,10 +253,11 @@ export function fillAddedColumns(
 				if (listed.items) lists.set(p, listed.items);
 				continue;
 			}
-			const parent = valueAt(r.cells, parts.slice(0, -1));
-			const v = isPlainObject(parent) ? parent[parts.at(-1)!] : undefined;
+			const keys = keysIn(r.cells, parts) ?? parts;
+			const parent = valueAt(r.cells, keys.slice(0, -1));
+			const v = isPlainObject(parent) ? parent[keys.at(-1)!] : undefined;
 			cells[p] = v === undefined ? null : v;
-			const written = writtenAt(parent, parts.at(-1)!);
+			const written = writtenAt(parent, keys.at(-1)!);
 			if (written !== undefined) rememberWritten(cells, p, written);
 			if (isPlainObject(parent)) map.set(p, parent);
 		}

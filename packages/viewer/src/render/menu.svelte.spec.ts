@@ -409,6 +409,24 @@ describe('the column menu', () => {
 			.toEqual(['You are an agent.', 'Hello.']);
 	});
 
+	it('a column of keyed tables whose keys hold a dot adds a filled column, the key one group', async () => {
+		await show([
+			{ team: 'a', scores: { '2.1': { score: 7 }, '2.2': { score: 5 } } },
+			{ team: 'b', scores: { '2.1': { score: 8 }, '2.2': { score: 6 } } }
+		]);
+		await openMenu('Scores');
+		await page
+			.getByRole('menuitem', { name: t('formula.newColumn'), exact: true })
+			.click();
+		expect(menuLines()).toContain('2.1');
+		await page.getByRole('menuitem', { name: '2.1', exact: true }).click();
+		await page
+			.getByRole('menuitemcheckbox', { name: 'Score', exact: true })
+			.first()
+			.click();
+		await expect.poll(() => column('scores.2.1.score')).toEqual(['7', '8']);
+	});
+
 	it('right-clicking again replaces the menu; none is left behind', async () => {
 		// Two API versions compared, as opening both files does: a tree of keys.
 		await show({ v1: apiV1, v2: apiV2 }, auiOf('{ "$": { "view": "pivot" } }'));

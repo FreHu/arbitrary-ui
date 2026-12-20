@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	addedKeys,
 	fillAddedColumns,
 	leafPaths,
 	listLabel,
@@ -107,6 +108,33 @@ describe('addedColumn', () => {
 	});
 	it('rows that already carry the column are reused', () => {
 		expect(fillAddedColumns(out, ['customer.name']).rows).toBe(out);
+	});
+	it('a keyed table whose keys hold a dot gives its columns filled', () => {
+		const sections = rowsOf([
+			{ scores: { '2.1': { score: 7 }, '2.10': { score: 9 }, 2: { x: 1 } } },
+			{ scores: { '2.1': { score: 8 } } }
+		]);
+		expect(leafPaths(sections, 'scores')).toContain('scores.2.1.score');
+		const { rows: filled } = fillAddedColumns(sections, [
+			'scores.2.1.score',
+			'scores.2.10.score',
+			'scores.2.x'
+		]);
+		expect(filled.map((r) => r.cells['scores.2.1.score'])).toEqual([7, 8]);
+		expect(filled[0].cells['scores.2.10.score']).toBe(9);
+		expect(filled[0].cells['scores.2.x']).toBe(1);
+		expect(addedKeys(sections, 'scores', 'scores.2.1.score')).toEqual([
+			'2.1',
+			'score'
+		]);
+	});
+	it('a column whose name holds a dot is the source of what is added from it', () => {
+		expect(addedColumnSource('v1.2.name', ['v1', 'v1.2'])).toBe('v1.2');
+		const { rows: filled } = fillAddedColumns(
+			rowsOf([{ 'v1.2': { name: 'a' } }]),
+			['v1.2.name']
+		);
+		expect(filled[0].cells['v1.2.name']).toBe('a');
 	});
 });
 

@@ -30,6 +30,7 @@ import {
 	type Label
 } from '@arbitrary-ui/core/infer/keys';
 import {
+	addedKeys,
 	fillAddedColumns,
 	addedColumnsFromOptions,
 	listLabel,
@@ -975,7 +976,7 @@ export class ColumnModel {
 				);
 				label = this.#fieldLabel(list.field.at(-1)!);
 			} else {
-				const parts = p.slice(column.length + 1).split('.');
+				const parts = addedKeys(this.#host.rows(), column, p);
 				groups = parts.slice(0, -1).map((k) => this.#fieldLabel(k));
 				label = this.#fieldLabel(parts.at(-1)!);
 			}
