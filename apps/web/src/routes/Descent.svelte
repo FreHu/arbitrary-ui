@@ -133,16 +133,18 @@
 				id="opened"
 				class="note"
 			>
-				<!-- Its room kept until it loads, so nothing under it moves. -->
-				{#await note}
-					<div class="note-placeholder"></div>
-				{:then loaded}
-					{#if loaded}
-						<loaded.default />
-					{:else}
+				<!-- Its room kept before and while it loads, so nothing under it moves. -->
+				<div class="note-room">
+					{#await note}
 						<div class="note-placeholder"></div>
-					{/if}
-				{/await}
+					{:then loaded}
+						{#if loaded}
+							<loaded.default />
+						{:else}
+							<div class="note-placeholder"></div>
+						{/if}
+					{/await}
+				</div>
 				<figcaption>
 					Arbitrary UI decodes the base64, reads the CSV with truncated JSON in
 					its cells, and shows the records down to where the export stops.
@@ -370,8 +372,28 @@
 				line-height: var(--text-5xl--line-height);
 			}
 		}
+		/*
+			Holds the note's height at each width before its viewer has drawn it, so nothing under it
+			moves when it does: the tallest it was measured at in each range, its cards one, two or
+			three to a row. Its box stretches to it, ending a little low at some widths. Measured in
+			Chromium at the default text size; measure again when the note or its options change.
+		*/
+		.note-room {
+			display: grid;
+			min-height: calc(1534px + (30rem - 100vw) * 1.6);
+			@media (width >= 30rem) {
+				min-height: 1534px;
+			}
+			/* Wider than where two cards fit, with room for a scrollbar. */
+			@media (width >= 41rem) {
+				min-height: 1335px;
+			}
+			/* Wider than where three cards fit, with room for a scrollbar. */
+			@media (width >= 60rem) {
+				min-height: 958px;
+			}
+		}
 		.note-placeholder {
-			height: 40rem;
 			border-radius: var(--radius-xl);
 			background-color: var(--color-surface);
 		}
