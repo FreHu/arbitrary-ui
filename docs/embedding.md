@@ -79,7 +79,7 @@ Attributes hold small settings in the markup. Changing one updates the view. Tab
 | `missing`                         | Words that mean no value in a column of numbers or dates, separated by spaces: `NULL NA`. Unset: the usual ones                                                                                         |
 | `web-media`                       | Sites whose images and sounds load without asking, as a Content Security Policy writes them (`cdn.example.com *.example.org`); `on` or `*` for every site. The reader is asked about the rest each time |
 | `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                                                                                                                     |
-| `license-key`                     | The license key the brand attributes need ([below](#a-license-key-on-the-tag)). Also the `licenseKey` property                                                                                          |
+| `license-key`                     | The license key the brand attributes need ([below](#a-license-key)). Also the `licenseKey` property                                                                                                     |
 
 For a theme picker of your own, `customElements.get('arbitrary-ui').themes` lists the built-in themes: each `name` (what `theme` takes), `label`, `description`, and `meets`: the standards it meets, `aa-contrast` (WCAG 2.2 AA contrast) and `color-vision` (meanings stay apart for color-blind readers). A page that claims AA itself sets a theme that meets `aa-contrast`.
 
@@ -148,15 +148,15 @@ A small line under the document names what shows it. By default it says **Arbitr
 
 It is a setting of the host, the page or app that shows the view. It is never an option in the aui file, because the aui file lives beside the data, where anyone who has the data file can change them.
 
-| Host                                | Shows the line | How to set it                                                                                                                                                     |
-| ----------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An exported page (Export)           | yes            | Arbitrary UI's name and link                                                                                                                                      |
-| `arbitrary-ui export`               | yes            | `--brand "Acme Inspector" --brand-link https://acme.example/`, or `--no-brand` ([cli.md](cli.md))                                                                 |
-| `<arbitrary-ui>`                    | yes            | `brand="Acme Inspector" brand-link="https://acme.example/"`, `no-brand`, or the `brand` property, with a valid `license-key` ([below](#a-license-key-on-the-tag)) |
-| `mountViewer`, `Viewer.svelte`      | yes            | `brand` in the document: `{ text, link }`, or `false`                                                                                                             |
-| The web app                         | no             | Its header already shows its name                                                                                                                                 |
-| The VS Code preview                 | no             | The reader installed the extension by its name and opened the preview from its command                                                                            |
-| The Chrome side panel, DevTools tab | no             | Chrome shows the extension's name and icon above the panel and on the tab                                                                                         |
+| Host                                | Shows the line | How to set it                                                                                                                                                 |
+| ----------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An exported page (Export)           | yes            | Arbitrary UI's name and link                                                                                                                                  |
+| `arbitrary-ui export`               | yes            | `--brand "Acme Inspector" --brand-link https://acme.example/`, or `--no-brand`, with a valid license key ([cli.md](cli.md#a-license-key-for-the-brand-flags)) |
+| `<arbitrary-ui>`                    | yes            | `brand="Acme Inspector" brand-link="https://acme.example/"`, `no-brand`, or the `brand` property, with a valid `license-key` ([below](#a-license-key))        |
+| `mountViewer`                       | yes            | `brand` in the document: `{ text, link }`, or `false`, with a valid `licenseKey` beside it ([below](#a-license-key))                                          |
+| The web app                         | no             | Its header already shows its name                                                                                                                             |
+| The VS Code preview                 | no             | The reader installed the extension by its name and opened the preview from its command                                                                        |
+| The Chrome side panel, DevTools tab | no             | Chrome shows the extension's name and icon above the panel and on the tab                                                                                     |
 
 ```ts
 mountViewer(element, {
@@ -166,7 +166,8 @@ mountViewer(element, {
 	theme: '',
 	css: '',
 	language: 'en',
-	brand: { text: 'Acme Inspector', link: 'https://acme.example/' } // or false
+	brand: { text: 'Acme Inspector', link: 'https://acme.example/' }, // or false
+	licenseKey: 'aui1.eyJsaWNlbnNlZSI6…'
 });
 ```
 
@@ -176,21 +177,27 @@ mountViewer(element, {
 - It sits outside `.au-root`, so the data's CSS, which is nested under `.au-root`, can't hide it.
 - The host's own stylesheet restyles it with the `.au-brand` hook ([css.md](css.md#custom-css)). A page around the tag uses `arbitrary-ui::part(brand)`.
 
-### A license key on the tag
+### A license key
 
-On the tag, `brand`, `brand-link` and `no-brand` take effect only with a valid license key in `license-key` (or the `licenseKey` property). What the key allows depends on its license:
+The brand options take effect only with a valid license key:
 
-| License     | The brand attributes                                                      |
+- **On the tag**, `brand`, `brand-link` and `no-brand`, with the key in `license-key` (or the `licenseKey` property).
+- **In `mountViewer`**, `brand`, with the key in the document's `licenseKey`. A `licensee` in the document comes from the key alone.
+- **On the command line**, the brand flags, with the key where [cli.md](cli.md#a-license-key-for-the-brand-flags) says.
+
+What the key allows depends on its license:
+
+| License     | The brand options                                                         |
 | ----------- | ------------------------------------------------------------------------- |
 | none        | change nothing: the line stays **Arbitrary UI**                           |
 | Company     | your own name and link, or no line                                        |
 | Embedded    | your own name, with **Arbitrary UI** beside it; the line can't be dropped |
 | White-label | your own name and link, or no line                                        |
 
-- **Checked on the page.** The tag checks the key's signature itself. It makes no request.
-- **Ignored options say so.** When the key doesn't allow what the attributes ask, the console says why, once.
+- **Checked where it runs.** The tag, `mountViewer` and the command line check the key's signature themselves. None makes a request.
+- **Ignored options say so.** When the key doesn't allow what the options ask, the console says why, once; the command line says it on stderr.
 - **An expired key** counts as no key. The view keeps working.
-- **A key names its sites.** Embedded and White-label keys list the hosts the tag may run on, such as `acme.example`, or `*.acme.example` for its subdomains.
+- **A key names its sites.** Embedded and White-label keys list the hosts the tag and `mountViewer` may run on, such as `acme.example`, or `*.acme.example` for its subdomains.
   - On any other host the key counts as none, and the console says so.
   - Your own machine (`localhost`) and pages opened from disk always pass.
   - Anyone can read the key in your page's source. On someone else's site it does nothing.

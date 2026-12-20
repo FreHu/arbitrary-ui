@@ -16,6 +16,7 @@ import type {
 import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
 import type { ViewStatus } from './document/view-status.svelte';
+import type { BrandWarning } from './brand-license';
 
 /** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
@@ -55,13 +56,13 @@ export interface ViewerSettings {
 	/**
 	 * Sets the small line under the document: unset, the product's name linking to the web app; `false`,
 	 * none. The host's to set, never the document's: an option lives beside the data, where anyone can
-	 * change it.
+	 * change it. mountViewer shows it only under a valid `licenseKey` (brand-license.ts).
 	 */
 	brand?: Brand | false;
 	/**
 	 * Names the company whose valid license key the host holds: the product's own line reads
-	 * "Arbitrary UI · <licensee>". Unset: "Arbitrary UI". The host checks the key
-	 * (core's `checkLicenseKey`); a host's own brand line shows as it is.
+	 * "Arbitrary UI · <licensee>". Unset: "Arbitrary UI". The host checks the key (core's
+	 * `checkLicenseKey`); mountViewer sets it from `licenseKey` alone. A host's own brand line shows as it is.
 	 */
 	licensee?: string;
 }
@@ -97,6 +98,11 @@ export interface TextChange {
 /** Describes what a viewer shows: the text as opened, and how to show it. */
 export interface ViewerDoc extends ViewerSettings {
 	text: string;
+	/**
+	 * Holds the license key `brand` needs, for mountViewer to check (brand-license.ts): without a valid
+	 * one the line stays the product's own, and the console says so.
+	 */
+	licenseKey?: string;
 	/**
 	 * Holds the document already read (a file read from its bytes), shown as it is, `text` unread. Alt+click
 	 * and the cursor still point into `text`.
@@ -209,4 +215,6 @@ export interface ViewerHost {
 	 * host whose Edit values shows outside the viewer.
 	 */
 	canEdit?(on: boolean): void;
+	/** Says why the license key let `brand` through only in part or not at all. Unset: the console says it in mountViewer's words. */
+	brandWarning?(w: BrandWarning): void;
 }

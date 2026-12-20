@@ -4,6 +4,7 @@ import type { Reveal } from './render/context';
 import Viewer from './Viewer.svelte';
 import { shadowOf } from './render/shadow';
 import type { ViewerDoc, ViewerHost } from './types';
+import { BrandLicense, mountWarning } from './brand-license';
 
 /**
  * Puts a viewer in the page and returns its handle: for a host that isn't a Svelte app, such as
@@ -15,17 +16,30 @@ export function mountViewer(
 	doc: ViewerDoc,
 	host: ViewerHost = {}
 ) {
-	// Raw: a proxy can't be posted to the schema check's worker, and every update replaces the doc.
-	let current = $state.raw(doc);
+	/** Holds the document as the host gave it; `licensed`, raw state, is what shows. */
+	let current = doc;
 	let shown = $state.raw<Reveal>();
 	let at = $state.raw<{ offset: number; seq: number }>();
 	let atHeading = $state.raw<{ fragment: string }>();
 	let searchAsked = $state.raw<{ seq: number }>();
+	// The brand line obeys the license key, worked out again as a check ends.
+	const license = new BrandLicense(
+		() => (licensed = licensedDoc(current)),
+		(w) =>
+			host.brandWarning ? host.brandWarning(w) : console.warn(mountWarning(w))
+	);
+	/** Gives the document as shown: its brand line, and the licensee it credits, as the license key allows. */
+	const licensedDoc = (d: ViewerDoc): ViewerDoc => {
+		const { brand, licenseKey, ...rest } = d;
+		return { ...rest, ...license.shown(brand, licenseKey, location) };
+	};
+	// Raw: a proxy can't be posted to the schema check's worker, and every update replaces the doc.
+	let licensed = $state.raw(licensedDoc(doc));
 	const app = mount(Viewer, {
 		target,
 		props: {
 			get doc() {
-				return current;
+				return licensed;
 			},
 			get openSearch() {
 				return searchAsked;
@@ -49,7 +63,8 @@ export function mountViewer(
 	return {
 		/** Shows other text, options, settings…: whatever of the document changed. */
 		update(changes: Partial<ViewerDoc>) {
-			current = { ...untrack(() => current), ...changes };
+			current = { ...current, ...changes };
+			licensed = licensedDoc(current);
 		},
 		/** Brings the value at a place in the text into view: the editor's cursor. */
 		revealAt(offset: number) {

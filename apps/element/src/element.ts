@@ -19,14 +19,8 @@ import {
 	auiFilesUsed,
 	documentOptions
 } from '@arbitrary-ui/core/input/sidecar-options';
-import {
-	brandUnder,
-	siteAllowed,
-	checkLicenseKey,
-	licensedTo,
-	type LicenseCheck
-} from '@arbitrary-ui/core/license/key';
 import { inFile, type ShowInSourceDetail } from './show-in-source';
+import type { BrandWarning } from '@arbitrary-ui/viewer/brand-license';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import {
 	type LocalFile,
@@ -52,16 +46,16 @@ import { EVERY_SITE, readSite } from '@arbitrary-ui/core/infer/web-sites';
 
 export const TAG = 'arbitrary-ui';
 
-/**
- * Holds the public keys license keys are checked against; unset, the built-in ones. Only specs set
- * it, through `checkKeysWith`: the built script exposes the tag, not this module.
- */
-let publicKeys: readonly string[] | undefined;
-export function checkKeysWith(key: string | undefined) {
-	publicKeys = key === undefined ? undefined : [key];
-}
-
 export type { ShowInSourceDetail };
+// Lets specs check keys against their own public key: the built script exposes the tag, not this module.
+export { checkKeysWith } from '@arbitrary-ui/viewer/brand-license';
+
+/** Writes why the license key let the brand attributes through only in part, in the tag's words. */
+function tagWarning(w: BrandWarning): string {
+	return w.kind === 'offSite'
+		? `<arbitrary-ui>: this license key is for ${w.sites.join(', ')}, not ${w.host}. It counts as no key here.`
+		: '<arbitrary-ui>: brand, brand-link and no-brand need a valid license key (license-key), and this license allows only part of them. The line stays the product’s own. See https://ui.arbitrary.one/business';
+}
 
 /** Describes a built-in theme, as `ArbitraryUiElement.themes` lists them. */
 export interface TagTheme {
@@ -154,12 +148,6 @@ export class ArbitraryUiElement extends HTMLElement {
 	#schemaFiles: Record<string, string> | undefined;
 	#brand: Brand | false | undefined;
 	#licenseKey = '';
-	/** Holds the key last checked and what the check found; the brand waits while one runs. */
-	#checked: { key: string; check: LicenseCheck | undefined } | undefined;
-	/** Remembers the brand options last warned about, so each is said once. */
-	#warned = '';
-	/** Remembers that the console said the key is for other sites. */
-	#warnedSite = false;
 	#page: HTMLDivElement;
 	#viewer: ReturnType<typeof mountViewer> | undefined;
 	#queued = false;
@@ -402,20 +390,6 @@ export class ArbitraryUiElement extends HTMLElement {
 	#render() {
 		if (!this.isConnected) return;
 		if (!this.#text && this.#value === undefined && !this.#files) return;
-		const key = this.licenseKey.trim();
-		if (this.#checked?.key !== key) {
-			const checking = { key, check: undefined };
-			this.#checked = checking;
-			if (key)
-				inBackground(
-					checkLicenseKey(key, { publicKeys }).then((check) => {
-						if (this.#checked !== checking) return;
-						this.#checked = { key, check };
-						this.#changed();
-					})
-				);
-			else this.#checked = { key, check: undefined };
-		}
 		const doc = this.#doc();
 		// The first render waits for the page's language once, so the tag doesn't show English first.
 		const { language } = doc;
@@ -430,6 +404,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		}
 		if (this.#viewer) return this.#viewer.update(doc);
 		this.#viewer = mountViewer(this.#page, doc, {
+			brandWarning: (w) => console.warn(tagWarning(w)),
 			showInSource: (range, path) =>
 				this.dispatchEvent(
 					new CustomEvent<ShowInSourceDetail>('show-in-source', {
@@ -447,33 +422,6 @@ export class ArbitraryUiElement extends HTMLElement {
 			})
 		});
 		for (const ask of this.#asked.splice(0)) ask(this.#viewer);
-	}
-
-	/**
-	 * Applies the license to the brand options: without a valid key they change nothing, and the
-	 * console says so once. While a key is being checked, the product's own line shows.
-	 */
-	#brandShown() {
-		const checking = !!this.#checked?.key && !this.#checked.check;
-		const found = this.#checked?.check;
-		// A key bound to other sites counts as none here: a copy taken from a licensee's page.
-		const offSite = !!found?.valid && !siteAllowed(found.license, location);
-		const check = offSite ? undefined : found;
-		if (offSite && found?.valid && !this.#warnedSite) {
-			this.#warnedSite = true;
-			console.warn(
-				`<arbitrary-ui>: this license key is for ${found.license.sites?.join(', ')}, not ${location.hostname}. It counts as no key here.`
-			);
-		}
-		const { brand, ignored } = brandUnder(this.brand, check);
-		const asked = JSON.stringify(this.brand ?? null);
-		if (ignored && !checking && this.#warned !== asked) {
-			this.#warned = asked;
-			console.warn(
-				'<arbitrary-ui>: brand, brand-link and no-brand need a valid license key (license-key), and this license allows only part of them. The line stays the product’s own. See https://ui.arbitrary.one/business'
-			);
-		}
-		return { brand: checking ? undefined : brand, licensee: licensedTo(check) };
 	}
 
 	#doc(): ViewerDoc {
@@ -525,7 +473,8 @@ export class ArbitraryUiElement extends HTMLElement {
 			pageWidth: oneOf(this.getAttribute('page-width'), PAGE_WIDTHS),
 			webMedia: this.#webMedia(),
 			...(view && { view }),
-			...this.#brandShown()
+			brand: this.brand,
+			licenseKey: this.licenseKey
 		};
 	}
 

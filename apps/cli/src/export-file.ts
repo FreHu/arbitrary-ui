@@ -91,6 +91,8 @@ export interface ExportOptions extends ReadOptions {
 	title?: string;
 	/** Sets the line under the page: unset, the product's name; `false`, none (see ViewerSettings.brand). */
 	brand?: Brand | false;
+	/** Names whose license key the product's own line credits (see ViewerSettings.licensee). */
+	licensee?: string;
 }
 
 export interface Exported {
@@ -553,7 +555,8 @@ export async function exportFile(
 			catalogs: { [o.language]: resolvedCatalog(o.language) },
 			colorScheme: o.colorScheme,
 			fonts: o.fonts,
-			brand: o.brand
+			brand: o.brand,
+			licensee: o.licensee
 		},
 		warnings
 	};

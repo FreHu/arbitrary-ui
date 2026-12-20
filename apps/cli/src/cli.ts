@@ -31,6 +31,7 @@ import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { pageReport } from './page-file';
+import { brandUnderKey, readLicenseKey } from './license';
 import { asksHelp, commandHelp, HELP } from './help';
 
 /** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */
@@ -223,6 +224,10 @@ async function exportCommand(args: string[]) {
 		title: values.title,
 		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])
 	};
+	const licensed = await brandUnderKey(o.brand, await readLicenseKey());
+	if (licensed.warning) warn([licensed.warning]);
+	o.brand = licensed.brand;
+	o.licensee = licensed.licensee;
 	const { doc, warnings } = await exportWithEmbeds(path, o);
 	warn(warnings);
 	const out = resolve(values.out ?? `${fileStem(basename(path))}.html`);

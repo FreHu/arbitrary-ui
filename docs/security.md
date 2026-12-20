@@ -145,7 +145,7 @@ An aui file's formulas (`compute`, [aui-file.md](aui-file.md#tables)) are read a
   - A file is carried only when the document names it. A name that a mask covers or that `select` leaves out doesn't count.
   - A file in a folder above the data's isn't carried, and shows as missing.
 
-The command line ([cli.md](cli.md)) writes the same page from a terminal. It reads the data file and the files beside it, and writes one file. It makes no network requests.
+The command line ([cli.md](cli.md)) writes the same page from a terminal. It reads the data file and the files beside it, and writes one file. It makes no network requests. It checks a license key for the brand flags on your machine, from an environment variable or a file in your config folder.
 
 The line under an exported page links to the web app's address, or to a licensee's. That is a link you may follow, not a request the page makes. Links other than `http:` and `https:` show as text, because anyone can edit an exported page's settings.
 

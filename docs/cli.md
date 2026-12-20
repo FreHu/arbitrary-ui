@@ -144,22 +144,30 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 
 ## How it reads
 
-| Option                         | Default                                                          |
-| ------------------------------ | ---------------------------------------------------------------- |
-| `-o, --out <file>`             | `<name>.html` in the current folder                              |
-| `--lang <tag>`                 | the system's language; `en`, `cs`, `sk`, `uk` are built in       |
-| `--locale <tag>`               | `--lang` when given, else the reader's when they open the page   |
-| `--tz <zone>`                  | the reader's                                                     |
-| `--dates <absolute\|relative>` | `absolute`                                                       |
-| `--keys <labels\|names>`       | `labels`: headings from the keys' labels                         |
-| `--dark`, `--light`            | as the reader's device is set                                    |
-| `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts       |
-| `--title <text>`               | the `heading` option on `$`, else the file's name                |
-| `--brand <text>`               | Arbitrary UI, linking to its site: the small line under the page |
-| `--brand-link <url>`           | none: `--brand`'s text links nowhere; http or https only         |
-| `--no-brand`                   | off: no line under the page                                      |
-| `--readable-data`              | off: the data is compressed, about 5× smaller                    |
-| `--open`                       | off: opens the page in the default browser                       |
+| Option                         | Default                                                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --out <file>`             | `<name>.html` in the current folder                                                                                                 |
+| `--lang <tag>`                 | the system's language; `en`, `cs`, `sk`, `uk` are built in                                                                          |
+| `--locale <tag>`               | `--lang` when given, else the reader's when they open the page                                                                      |
+| `--tz <zone>`                  | the reader's                                                                                                                        |
+| `--dates <absolute\|relative>` | `absolute`                                                                                                                          |
+| `--keys <labels\|names>`       | `labels`: headings from the keys' labels                                                                                            |
+| `--dark`, `--light`            | as the reader's device is set                                                                                                       |
+| `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts                                                                          |
+| `--title <text>`               | the `heading` option on `$`, else the file's name                                                                                   |
+| `--brand <text>`               | Arbitrary UI, linking to its site: the small line under the page. Needs a license key ([below](#a-license-key-for-the-brand-flags)) |
+| `--brand-link <url>`           | none: `--brand`'s text links nowhere; http or https only                                                                            |
+| `--no-brand`                   | off: no line under the page                                                                                                         |
+| `--readable-data`              | off: the data is compressed, about 5× smaller                                                                                       |
+| `--open`                       | off: opens the page in the default browser                                                                                          |
+
+### A license key for the brand flags
+
+`--brand`, `--brand-link` and `--no-brand` take effect only with a valid license key. Without one the line stays **Arbitrary UI**, and a warning on stderr says why. What each license allows is in [embedding.md](embedding.md#a-license-key-on-the-tag).
+
+- **Where the key comes from:** the `ARBITRARY_UI_LICENSE_KEY` environment variable, else a file named `license-key` in your config folder. That is `%APPDATA%\arbitrary-ui\license-key` on Windows, and `$XDG_CONFIG_HOME/arbitrary-ui/license-key` or `~/.config/arbitrary-ui/license-key` elsewhere.
+- **Checked on your machine.** The command checks the key's signature itself and makes no request.
+- **With a key and no brand flags**, the line credits you: **Arbitrary UI · Acme Inc.**
 
 ## A copy with the added columns
 

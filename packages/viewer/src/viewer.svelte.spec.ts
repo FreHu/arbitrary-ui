@@ -8,6 +8,12 @@ import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import './render/layout.css';
 import { heading, rightClick, tooltipOf } from './render/table-testing';
 import { mountViewer } from './mount.svelte';
+import { checkKeysWith } from './brand-license';
+import {
+	ACME,
+	signedKey,
+	testSigner
+} from '@arbitrary-ui/core/license/key-testing';
 import type { ViewerDoc } from './types';
 import { viewerDoc } from './document/doc-testing';
 import Viewer from './Viewer.svelte';
@@ -970,20 +976,38 @@ orders:
 		).toMatch(/^Gross, with VAT/);
 	});
 
-	it("ends with the product's name, the host's own line, or none", async () => {
+	it("ends with the product's name, the host's own line, or none, as a valid license key allows", async () => {
+		const signer = await testSigner();
+		checkKeysWith(signer.publicKey);
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		onTestFinished(() => {
+			checkKeysWith(undefined);
+			warn.mockRestore();
+		});
 		const line = () => document.querySelector<HTMLElement>('.au-brand');
+		const text = () => line()?.textContent?.trim();
 		const viewer = mounted(doc(CSV));
 		await expect.poll(rows).toBe(3);
-		expect(line()?.textContent?.trim()).toBe('Arbitrary UI');
+		expect(text()).toBe('Arbitrary UI');
 		expect(line()?.querySelector('a')?.href).toMatch(/^https:\/\//);
 
-		viewer.update({ licensee: 'Acme Inc.' });
-		await expect
-			.poll(() => line()?.textContent?.trim())
-			.toBe('Arbitrary UI · Acme Inc.');
+		// Without a key, the host's line, none, or a licensee it names change nothing, and say so.
+		viewer.update({ brand: { text: 'Acme Inspector' }, licensee: 'Acme Inc.' });
+		await expect.poll(() => warn.mock.calls.length).toBe(1);
+		expect(warn.mock.calls[0][0]).toContain('mountViewer');
+		viewer.update({ brand: false });
+		await expect.poll(() => warn.mock.calls.length).toBe(2);
+		expect(text()).toBe('Arbitrary UI');
+
+		const key = await signedKey(
+			{ ...ACME, expires: '2999-12-31' },
+			signer.pair.privateKey
+		);
+		viewer.update({ brand: undefined, licenseKey: key });
+		await expect.poll(text).toBe('Arbitrary UI · Acme Inc.');
 
 		viewer.update({ brand: { text: 'Acme Inspector' } });
-		await expect.poll(() => line()?.textContent?.trim()).toBe('Acme Inspector');
+		await expect.poll(text).toBe('Acme Inspector');
 		expect(line()?.querySelector('a')).toBeNull();
 
 		viewer.update({ brand: false });
