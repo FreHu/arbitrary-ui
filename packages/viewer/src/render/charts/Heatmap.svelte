@@ -22,6 +22,7 @@
 		axes,
 		title,
 		labels,
+		axesInTitle = false,
 		outline,
 		note,
 		picked,
@@ -33,6 +34,8 @@
 		title: string;
 		/** Names what the rows and columns stand for; unset, their keys do. */
 		labels?: { rows: string; columns: string };
+		/** Leaves the rows and columns out of the caption, where the title names them already ("Time by weekday and hour"). */
+		axesInTitle?: boolean;
 		/** Outlines a block of cells, with words for the key under the grid (the working week). */
 		outline?: Block & { key: string };
 		/** Adds a line under the grid: what wasn't counted. */
@@ -146,7 +149,7 @@
 		class:closable={!!onclose}
 	>
 		<span class="chart-title">{title}</span>
-		· {rowLabel} × {columnLabel}
+		{#if !axesInTitle}· {rowLabel} × {columnLabel}{/if}
 		{#if onclose}
 			<ChartCloseButton
 				{title}

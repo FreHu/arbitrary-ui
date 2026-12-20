@@ -100,6 +100,7 @@
 		axes={weekAxes}
 		title={week.title}
 		labels={{ rows: t('chart.weekday'), columns: t('chart.hour') }}
+		axesInTitle
 		outline={{
 			rows: [W.firstDay - 1, W.lastDay],
 			columns: [W.fromHour, W.toHour],

@@ -50,6 +50,14 @@ describe('weekday × hour heatmap from the aui file', () => {
 		expect(text()).toContain(t('chart.untimed', { count: 1, n: '1' }));
 	});
 
+	it('says its axes once, in the title', () => {
+		const caption = figure()!
+			.querySelector('figcaption')!
+			.textContent!.replace(/\s+/g, ' ')
+			.trim();
+		expect(caption).toBe(t('chart.weekHoursTitle', { column: 'Time' }));
+	});
+
 	it('copies its counts as CSV, a row per weekday from Monday', async () => {
 		const copies = watchCopies();
 		onTestFinished(() => copies.restore());
