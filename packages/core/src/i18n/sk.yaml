@@ -781,6 +781,12 @@ compare:
   # that lists them.
   rulesFrom: '{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súboru {file}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súboru {file}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súboru {file}. Nevšímať si… ich ukáže.}}'
   rulesFromFiles: '{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súborov {files}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súborov {files}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súborov {files}. Nevšímať si… ich ukáže.}}'
+  # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
+  # leaves nothing out. {path} is the path as written in the aui file, e.g. $.requestId.
+  unmatchedRule: 'Pravidlo porovnania pre {path} tu ničomu nezodpovedá, a tak nič nevynechá.'
+  # The same, when the path would match written from the comparison instead of from a file's top.
+  # {hint} is that path, e.g. $.*.requestId.
+  unmatchedRuleHint: 'Pravidlo porovnania pre {path} tu ničomu nezodpovedá, a tak nič nevynechá. Cesta sa píše od porovnania: {hint}.'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} má v každej položke iný čas.} few {{fields} majú v každej položke iný čas.} other {{fields} majú v každej položke iný čas.}}'
@@ -1038,6 +1044,12 @@ files:
   pickerData: 'Dátové súbory'
   notRead: 'Súbory {format} sa tu nečítajú.'
   notReadSheet: 'Súbory {format} sa tu nečítajú. Uložte ho ako XLSX alebo CSV a otvorí sa.'
+  # Warning toast when Edit values is turned on for a file the browser won't let web pages write,
+  # as it keeps them out of some folders: changes can be made but not saved. {name} is the file's name.
+  editBlocked: 'Zmeny v „{name}“ sa nedajú uložiť: prehliadač webovým stránkam nedovolí meniť súbory v skrytých priečinkoch vášho domovského priečinka, ako je .claude, ani v priečinkoch s programami a ich nastaveniami. Upravte ho v inom editore.'
+  # Reason inside common.failed ("That didn't work: {reason}. …") when saving such a file is refused.
+  # {name} is the file's name.
+  writeBlocked: 'prehliadač webovým stránkam nedovolí meniť „{name}“. Chráni skryté priečinky vo vašom domovskom priečinku, ako je .claude, a priečinky s programami a ich nastaveniami. Upravte ho v inom editore'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
@@ -1736,6 +1748,24 @@ find:
   listed: 'V zozname je prvých {listed} z {n}.'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} z {n}'
+  # As count, when a table's filter or search hides some of the matches: {hidden} of them, which
+  # stepping skips, e.g. 3 matches, 1 hidden.
+  countHidden: '{count, plural, one {{n} zhoda} few {{n} zhody} other {{n} zhôd}}, skryté: {hidden}'
+  # As count, when a table's filter or search hides every match, so none can be shown: 3 matches,
+  # all hidden.
+  allHidden: '{count, plural, one {{n} zhoda, skrytá} few {{n} zhody, všetky skryté} other {{n} zhôd, všetky skryté}}'
+  # As matchAt, when a table's filter or search hides some of the matches: the match in view is the
+  # {at}th of the {n} on show, e.g. 1 of 2, 1 hidden.
+  matchAtHidden: '{at} z {n}, skryté: {hidden}'
+  # In the list of matches, under a match whose row a column filter of its table leaves out.
+  hiddenByFilter: 'Skryté filtrom'
+  # In the list of matches, under a match whose row the table's own search box leaves out.
+  hiddenBySearch: 'Skryté vyhľadávaním v tabuľke'
+  # Button under a hidden match picked in the list: removes the filters that hide its row, then
+  # goes to it.
+  clearFilter: 'Zrušiť filter'
+  # Button under a hidden match picked in the list: empties the table's search box, then goes to it.
+  clearSearch: 'Vymazať hľadanie'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Toto nie je regulárny výraz: skontrolujte zátvorky a spätné lomky.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.
@@ -2432,6 +2462,12 @@ table:
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
   # uses another.
   sumSign: 'Σ'
+  # Tooltip on a footer line of a CSV file's table: the totals row the file writes after its rows,
+  # shown apart from them so the page's sums don't count it.
+  statedTotals: 'Súčty, ako sú zapísané v súbore za jeho riadkami.'
+  # Tooltip on a figure in that line where the page sums the column too and gets another figure:
+  # a row read wrong, or one missing. {sum} is the page's sum, formatted.
+  statedDiffers: 'Riadky dávajú spolu {sum}, nie toto.'
   # Name of a calculated column in a column's menu: the time elapsed since the previous row's date.
   timeSincePrevious: 'Čas od predchádzajúceho'
   # Name of a calculated column in a column's menu: the time from this date until another date
@@ -2742,6 +2778,11 @@ value:
   # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
   # are still hidden in total.
   showMoreFields: 'Zobraziť ďalších {shown} z {count, plural, one {{n} poľa} few {{n} polí} other {{n} polí}}'
+  # Screen-reader name of the tabs over a CSV file's tables (Fitbit's Body and Activities, a broker's
+  # Trades and Dividends), one shown at a time.
+  tables: 'Tabuľky'
+  # A tab over one of a CSV file's tables: its name, then how many rows it has, formatted.
+  tableTab: '{name} · {n}'
   # Button at the end of a list. {step} is how many items it reveals, {n} how many are hidden in
   # total.
   showMoreOf: 'Zobraziť ďalších {step} z {n}'
@@ -2807,12 +2848,27 @@ webMedia:
   body: '{kind, select, image {Tento obrázok} video {Toto video} sound {Tento zvuk} other {Tento zvuk}} je na webe {host}, nie vo vašom súbore.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Zobraziť len tento} video {Prehrať len toto} sound {Prehrať len tento} other {Prehrať len tento}}'
+  # The same dialog, asked from the note on a page's images for one site's: its images on this page.
+  # {n} is the count, formatted; {host} the site.
+  siteBody: '{count, plural, one {{n} obrázok na tejto stránke je} few {{n} obrázky na tejto stránke sú} other {{n} obrázkov na tejto stránke je}} na webe {host}, nie vo vašom súbore.'
+  # Button in that dialog: shows those images on this page.
+  onPage: '{count, plural, one {Zobraziť ho na tejto stránke} other {Zobraziť ich na tejto stránke}}'
+  # Button: from now on, loads media from this site without asking. {site} is the site, e.g. cdn.example.com.
+  alwaysSite: 'Vždy z {site}'
+  # Button: the same for a domain and every site under it. {domain} is the domain, e.g. example.com.
+  alwaysDomain: 'Vždy z {domain} a jej subdomén'
+  # Under those buttons.
+  alwaysNote: 'Povolené weby nájdete v nastaveniach, kde ich môžete znova odobrať.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Zrušiť'
   # Checkbox in the display settings.
   setting: 'Načítavať médiá zo všetkých webov'
   # Tooltip on that checkbox.
   settingTitle: 'Keď je vypnuté, aplikácia sa opýta predtým, ako niečo načíta z webu, ktorý ste nepovolili.'
+  # Under that checkbox: the sites allowed from the question, one per line.
+  sitesTitle: 'Povolené weby'
+  # Icon button beside one of them: takes it off the list. {site} is how the list writes it, e.g. *.example.com.
+  removeSite: 'Odobrať {site}'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,
@@ -2821,6 +2877,8 @@ webMedia:
       other {{n} obrázkov z webu sa nezobrazuje.}}
   # Button beside it: shows them on this page.
   imagesShow: '{count, plural, one {Zobraziť ho} other {Zobraziť ich}}'
+  # Another button beside it, one per site the images come from: asks about that site's images.
+  imagesFromSite: 'Z {site}…'
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:
@@ -2906,6 +2964,10 @@ document:
       few {Hlavička sa ďalej v súbore opakuje ešte {n}-krát, ako keď sa spoja súbory. Riadky za každou patria do tejto tabuľky, od:}
       many {Hlavička sa ďalej v súbore opakuje ešte {n}-krát, ako keď sa spoja súbory. Riadky za každou patria do tejto tabuľky, od:}
       other {Hlavička sa ďalej v súbore opakuje ešte {n}-krát, ako keď sa spoja súbory. Riadky za každou patria do tejto tabuľky, od:}}
+  # Warning above a CSV table whose first line looks like data, not column names: its columns of numbers
+  # hold numbers in the first line too (a list of ranked websites, `1,google.com`). The first line is
+  # shown as the first row, and the columns are named by their place (Column 1, Column 2).
+  noHeader: 'Načítané bez hlavičky: prvý riadok vyzerá ako dáta, takže sa zobrazuje ako prvý riadok tabuľky a stĺpce sú očíslované. Ak obsahuje názvy stĺpcov, nastavte v súbore aui "header": true.'
   # Warning above a file named as CSV that is shown as its grid of cells (rows under the letters A, B, C), not
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is

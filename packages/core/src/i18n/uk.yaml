@@ -780,6 +780,12 @@ compare:
   # that lists them.
   rulesFrom: '{count, plural, one {До цих файлів застосовується {n} правило з {file}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {file}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {file}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {file}. «Не зважати на…» їх покаже.}}'
   rulesFromFiles: '{count, plural, one {До цих файлів застосовується {n} правило з {files}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {files}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {files}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {files}. «Не зважати на…» їх покаже.}}'
+  # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
+  # leaves nothing out. {path} is the path as written in the aui file, e.g. $.requestId.
+  unmatchedRule: 'Правило порівняння для {path} тут нічому не відповідає, тож нічого не пропускає.'
+  # The same, when the path would match written from the comparison instead of from a file's top.
+  # {hint} is that path, e.g. $.*.requestId.
+  unmatchedRuleHint: 'Правило порівняння для {path} тут нічому не відповідає, тож нічого не пропускає. Шлях пишеться від порівняння: {hint}.'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} має в кожному елементі інший час.} few {{fields} мають в кожному елементі інший час.} many {{fields} мають в кожному елементі інший час.} other {{fields} мають в кожному елементі інший час.}}'
@@ -1042,6 +1048,12 @@ files:
   pickerData: 'Файли даних'
   notRead: 'Файли {format} тут не читаються.'
   notReadSheet: 'Файли {format} тут не читаються. Збережіть його як XLSX або CSV, щоб відкрити.'
+  # Warning toast when Edit values is turned on for a file the browser won't let web pages write,
+  # as it keeps them out of some folders: changes can be made but not saved. {name} is the file's name.
+  editBlocked: 'Зміни в «{name}» не вдасться зберегти: браузер не дозволяє вебсторінкам змінювати файли в прихованих папках вашої домашньої папки, як-от .claude, ані в папках із програмами та їхніми налаштуваннями. Змініть його в іншому редакторі.'
+  # Reason inside common.failed ("That didn't work: {reason}. …") when saving such a file is refused.
+  # {name} is the file's name.
+  writeBlocked: 'браузер не дозволяє вебсторінкам змінювати «{name}». Він захищає приховані папки у вашій домашній папці, як-от .claude, і папки з програмами та їхніми налаштуваннями. Змініть його в іншому редакторі'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
@@ -1740,6 +1752,24 @@ find:
   listed: 'У списку перші {listed} з {n}.'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} з {n}'
+  # As count, when a table's filter or search hides some of the matches: {hidden} of them, which
+  # stepping skips, e.g. 3 matches, 1 hidden.
+  countHidden: '{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}}, приховано: {hidden}'
+  # As count, when a table's filter or search hides every match, so none can be shown: 3 matches,
+  # all hidden.
+  allHidden: '{count, plural, one {{n} збіг, прихований} few {{n} збіги, усі приховані} many {{n} збігів, усі приховані} other {{n} збігу, усі приховані}}'
+  # As matchAt, when a table's filter or search hides some of the matches: the match in view is the
+  # {at}th of the {n} on show, e.g. 1 of 2, 1 hidden.
+  matchAtHidden: '{at} з {n}, приховано: {hidden}'
+  # In the list of matches, under a match whose row a column filter of its table leaves out.
+  hiddenByFilter: 'Приховано фільтром'
+  # In the list of matches, under a match whose row the table's own search box leaves out.
+  hiddenBySearch: 'Приховано пошуком у таблиці'
+  # Button under a hidden match picked in the list: removes the filters that hide its row, then
+  # goes to it.
+  clearFilter: 'Зняти фільтр'
+  # Button under a hidden match picked in the list: empties the table's search box, then goes to it.
+  clearSearch: 'Очистити пошук'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Це не регулярний вираз: перевірте дужки та зворотні скісні риски.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.
@@ -2432,6 +2462,12 @@ table:
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
   # uses another.
   sumSign: 'Σ'
+  # Tooltip on a footer line of a CSV file's table: the totals row the file writes after its rows,
+  # shown apart from them so the page's sums don't count it.
+  statedTotals: 'Підсумки, як їх записано у файлі після рядків.'
+  # Tooltip on a figure in that line where the page sums the column too and gets another figure:
+  # a row read wrong, or one missing. {sum} is the page's sum, formatted.
+  statedDiffers: 'Рядки в сумі дають {sum}, а не це.'
   # Name of a calculated column in a column's menu: the time elapsed since the previous row's date.
   timeSincePrevious: 'Час від попереднього'
   # Name of a calculated column in a column's menu: the time from this date until another date
@@ -2745,6 +2781,11 @@ value:
   # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
   # are still hidden in total.
   showMoreFields: 'Показати ще {shown} з {count, plural, one {{n} поля} few {{n} полів} many {{n} полів} other {{n} поля}}'
+  # Screen-reader name of the tabs over a CSV file's tables (Fitbit's Body and Activities, a broker's
+  # Trades and Dividends), one shown at a time.
+  tables: 'Таблиці'
+  # A tab over one of a CSV file's tables: its name, then how many rows it has, formatted.
+  tableTab: '{name} · {n}'
   # Button at the end of a list. {step} is how many items it reveals, {n} how many are hidden in
   # total.
   showMoreOf: 'Показати ще {step} з {n}'
@@ -2810,12 +2851,27 @@ webMedia:
   body: '{kind, select, image {Це зображення} video {Це відео} sound {Цей звук} other {Цей звук}} розміщено на сайті {host}, а не у вашому файлі.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Показати лише це} video {Відтворити лише це} sound {Відтворити лише цей} other {Відтворити лише цей}}'
+  # The same dialog, asked from the note on a page's images for one site's: its images on this page.
+  # {n} is the count, formatted; {host} the site.
+  siteBody: '{count, plural, one {{n} зображення на цій сторінці розміщено} few {{n} зображення на цій сторінці розміщено} many {{n} зображень на цій сторінці розміщено} other {{n} зображення на цій сторінці розміщено}} на сайті {host}, а не у вашому файлі.'
+  # Button in that dialog: shows those images on this page.
+  onPage: '{count, plural, one {Показати його на цій сторінці} other {Показати їх на цій сторінці}}'
+  # Button: from now on, loads media from this site without asking. {site} is the site, e.g. cdn.example.com.
+  alwaysSite: 'Завжди з {site}'
+  # Button: the same for a domain and every site under it. {domain} is the domain, e.g. example.com.
+  alwaysDomain: 'Завжди з {domain} та його піддоменів'
+  # Under those buttons.
+  alwaysNote: 'Дозволені сайти є в налаштуваннях, там їх можна й прибрати.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Скасувати'
   # Checkbox in the display settings.
   setting: 'Завантажувати медіа з усіх сайтів'
   # Tooltip on that checkbox.
   settingTitle: 'Вимкнено: перед завантаженням із сайту, якого ви не дозволили, буде запит.'
+  # Under that checkbox: the sites allowed from the question, one per line.
+  sitesTitle: 'Дозволені сайти'
+  # Icon button beside one of them: takes it off the list. {site} is how the list writes it, e.g. *.example.com.
+  removeSite: 'Прибрати {site}'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,
@@ -2825,6 +2881,8 @@ webMedia:
       other {{n} зображення з інтернету не показано.}}
   # Button beside it: shows them on this page.
   imagesShow: '{count, plural, one {Показати його} other {Показати їх}}'
+  # Another button beside it, one per site the images come from: asks about that site's images.
+  imagesFromSite: 'З {site}…'
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:
@@ -2910,6 +2968,10 @@ document:
       few {Заголовок далі у файлі повторюється ще {n} рази, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}
       many {Заголовок далі у файлі повторюється ще {n} разів, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}
       other {Заголовок далі у файлі повторюється ще {n} разу, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}}
+  # Warning above a CSV table whose first line looks like data, not column names: its columns of numbers
+  # hold numbers in the first line too (a list of ranked websites, `1,google.com`). The first line is
+  # shown as the first row, and the columns are named by their place (Column 1, Column 2).
+  noHeader: 'Прочитано без заголовка: перший рядок схожий на дані, тож він показаний як перший рядок таблиці, а стовпці пронумеровано. Якщо він містить назви стовпців, задайте "header": true у файлі aui.'
   # Warning above a file named as CSV that is shown as its grid of cells (rows under the letters A, B, C), not
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
