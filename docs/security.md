@@ -26,7 +26,7 @@ Arbitrary UI turns data files into readable pages. It comes as a web app, a VS C
 | ------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Web app             | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                               | Its own files from its host; web media only when asked |
 | VS Code extension   | The data shown, and the files beside it that describe it                       | Nothing: VS Code has no extension permissions                                            | Web media only when asked                              |
-| Orca plugin         | The text of the file opened with it                                            | Its own storage, for the toolbar's picks                                                 | None: Orca's frame forbids it                          |
+| Orca plugin         | The text of the file opened with it                                            | Its own storage, for the toolbar's picks and What's new                                  | None: Orca's frame forbids it                          |
 | Browser extension   | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, storage, scripting, a right-click menu item, the clicked tab; sites optional | None of its own                                        |
 | DevTools-only build | DevTools' network log, while DevTools is open                                  | Nothing                                                                                  | None of its own                                        |
 
@@ -277,7 +277,7 @@ They are supported, because the extension runs nothing from the workspace. A wor
 It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.json). It runs as a sandboxed editor (`sandboxed-ui`): only its own page, in a frame Orca isolates, with no worker and no Node process. Big diagrams are laid out on the page there, which holds it up while they are.
 
 - **Reads:** the text of the file you open with it. Orca never gives it the file's name, its path or anything beside it.
-- **Writes:** a value you change with Edit on, into the open tab's text (`document.applyEdit`). Orca saves it to the file when you save the tab, and refuses it for a read-only tab. Its own storage in Orca (`storage:own`) keeps the toolbar's picks: the view and the display settings.
+- **Writes:** a value you change with Edit on, into the open tab's text (`document.applyEdit`). Orca saves it to the file when you save the tab, and refuses it for a read-only tab. Its own storage in Orca (`storage:own`) keeps the toolbar's picks: the view and the display settings. It also keeps the version What's new last showed, and its setting.
 - **Network:** none. Orca's frame policy allows only the plugin's own files and local data (`data:`, `blob:`), so web media never loads, even when asked.
 - **Links:** a web or mail link you click opens in your browser through Orca (`shell.openExternal`), which asks first for a site you haven't allowed for the plugin. The page itself never follows it.
 - **Approval:** Orca shows this access and asks before it loads the plugin, and again when a new version asks for more.

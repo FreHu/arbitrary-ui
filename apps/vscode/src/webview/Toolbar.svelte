@@ -14,6 +14,8 @@
 	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import IconSearch from '~icons/lucide/search';
+	import WhatsNewField from '@arbitrary-ui/viewer/changelog/WhatsNewField.svelte';
+	import type { WhatsNew } from '@arbitrary-ui/viewer/changelog/whats-new.svelte.ts';
 	import type { Kept } from './kept';
 
 	/**
@@ -28,8 +30,11 @@
 		onchange,
 		onsearch,
 		onlog,
-		status
+		status,
+		whatsNew
 	}: {
+		/** Offers What's new's setting among the display settings, where the host has no settings page of its own (Orca). */
+		whatsNew?: WhatsNew;
 		/** Holds the view it opens in, then the one picked. */
 		view: DocumentView;
 		/** Is kept in `kept`, as the view is. */
@@ -88,7 +93,14 @@
 		{settings}
 		omit={['colorScheme', 'theme', 'fonts', 'language', 'webMedia']}
 		class="form-control tool-icon-button top-button"
-	/>
+	>
+		{#snippet hostSettings()}
+			<!-- Orca has no settings of its own for a plugin: What's new's sits here. VS Code's is arbitraryUi.whatsNew. -->
+			{#if whatsNew}
+				<WhatsNewField bind:after={whatsNew.after} />
+			{/if}
+		{/snippet}
+	</DisplaySettingsMenu>
 {/snippet}
 
 <!-- `webview-top-line`, `markdown`: webview.css keeps a markdown file's line at the top, with the viewer's

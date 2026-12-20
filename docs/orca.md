@@ -8,6 +8,8 @@ The plugin is offered for JSON, YAML, TOML, CSV, XML, logs and markdown files, a
 
 The toolbar picks the view and the display settings, as in VS Code. The plugin keeps them for the next file.
 
+After the plugin updates, the first file you open with it shows what changed since it last showed, once, over the file. A fresh install shows nothing. **What's new** under **Updates** in the display settings picks after which updates it shows: a major version, new features (the default), every update, or never.
+
 Edit on the toolbar changes values in place, as in VS Code: a table's cells, and markdown's text and blocks. A change goes into the tab's text, and the tab saves as with Orca's own editor. Orca keeps no undo history for a plugin's editor, so Ctrl+Z undoes only inside a markdown field still open.
 
 A web or mail link in the data opens in your browser. Orca asks first for a site you haven't allowed for the plugin.

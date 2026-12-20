@@ -13,6 +13,9 @@ import type { DocMessage } from '../../vscode/src/protocol';
 import { kept } from '../../vscode/src/webview/kept';
 import { docShown } from '../../vscode/src/webview/message-shown';
 import { mountToolbar } from '../../vscode/src/webview/toolbar';
+import { mount } from 'svelte';
+import WhatsNewDialog from '@arbitrary-ui/viewer/changelog/WhatsNewDialog.svelte';
+import { whatsNewInEditor } from './whats-new';
 import '../../vscode/src/webview/webview.css';
 import './orca.css';
 import '@arbitrary-ui/shipped/install';
@@ -143,7 +146,18 @@ async function start() {
 
 	let viewer: ReturnType<typeof mountViewer> | undefined;
 	orca.on('theme', () => viewer?.update({ colorScheme: colorScheme() }));
-	const toolbar = mountToolbar(await keptInStorage(), () => viewer);
+	// What's new after an update, over the file; its setting among the toolbar's display settings.
+	const news = whatsNewInEditor((method, params) =>
+		orca.host.call(method, params)
+	);
+	mount(WhatsNewDialog, { target: document.body, props: { news } });
+	inBackground(news.start());
+	const toolbar = mountToolbar(
+		await keptInStorage(),
+		() => viewer,
+		undefined,
+		news
+	);
 	toolbar.showsMarkdown(markdown);
 
 	/** Tells whether the reader chose Read all: the file reads whole from then on, as it changes too. */

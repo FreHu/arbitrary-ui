@@ -5,6 +5,7 @@ Orca plugin: a sandboxed custom editor (`sandboxed-ui`) that shows a text data f
 ## Where things are
 
 - `src/main.ts`: the editor page. Takes Orca's document, theme, locale and editor font; keeps the toolbar's picks in the plugin's storage. Writes a value changed with Edit on as the whole new text (`orca.document.applyEdit`), then shows that text itself: Orca never sends an accepted edit back.
+- `src/whats-new.ts`: What's new after an update, kept in the plugin's storage; its setting sits in the toolbar's display settings. The changelog is packed into the editor's one file.
 - `src/orca.css`: Orca's colors and font under the `--vscode-*` names the shared stylesheet reads.
 - `plugin-source.json`: the source manifest. Its one editor lists `pages`; `src/plugin-files.ts` expands it at build time into one editor and one HTML page per type, into `build/orca-plugin.json`. It isn't named `orca-plugin.json`, so Orca's directory finds only the built manifest.
 - `README.md` and `assets/`: what Orca's directory shows for the plugin (its page's text, icon, cover and screenshots), copied into the build as they are. The manifest's `icon`, `cover` and `screenshots` name the images; `orca plugin validate` checks their sizes. Screenshots come from `orca plugin shot --width 1280 --height 800` on the examples. The cover and screenshots are 256-color palette PNGs, a third of their full-color size: the directory flags a large plugin for review, and the images are a third of the plugin. Shrink a new one the same way (sharp's `png({ palette: true })`, then `oxipng`).
@@ -22,5 +23,6 @@ Orca plugin: a sandboxed custom editor (`sandboxed-ui`) that shows a text data f
 ## Testing
 
 - `plugin-files.spec.ts` (node, `--project orca`): Orca's limits on editors and suffixes, and each page naming a suffix of its editor.
+- `whats-new.spec.ts` (node): What's new over a fake `storage.get` and `storage.set`, with the manifest's version and the changelog packed into the editor.
 - The rendering is the viewer's specs' job. To see the editor in Orca: `orca plugin shot local.arbitrary-ui --editor <file>` after `orca plugin open`. The shot fails with "not on screen" when Orca shows the file in its own editor instead.
 - An editor shot loads a fresh frame and captures its first paint. Markdown of 8 KiB or more draws later, after the viewer times it in a worker, so the shot shows only the toolbar. Open the file with `orca plugin open`, wait, and use `orca plugin shot --window` instead.
