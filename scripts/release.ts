@@ -28,7 +28,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { basename, join } from 'node:path';
-import { cutRelease } from '../apps/web/src/web/changelog/changelog.ts';
+import { cutRelease } from '../packages/core/src/changelog/changelog.ts';
 import {
 	readVersions,
 	releaseNotes,

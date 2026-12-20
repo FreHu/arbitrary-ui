@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseChangelog } from './changelog';
+import { parseChangelog } from '@arbitrary-ui/core/changelog/changelog';
 import { ChangelogSeen } from './changelog-seen.svelte.ts';
 
 const entries = parseChangelog(`

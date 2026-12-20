@@ -3,7 +3,11 @@
  * no old version to compare with: nothing is new then, and the newest counts as seen.
  */
 import { load, save } from '@arbitrary-ui/core/input/storage';
-import { entriesAfter, isVersion, type ChangelogEntry } from './changelog';
+import {
+	entriesAfter,
+	isVersion,
+	type ChangelogEntry
+} from '@arbitrary-ui/core/changelog/changelog';
 
 const SEEN = 'arbitrary-ui:changelog-seen';
 

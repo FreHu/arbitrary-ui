@@ -23,7 +23,7 @@ description: >-
    - Combine multiple commits or small fixes to one thing into a single line; never write one line per commit or repeat the same change under multiple hosts.
    - If a change spans more than one host (the viewer, the aui file, comparisons), put one line under `### Everywhere`.
 5. **Write under `## [Unreleased]`** at the top of `CHANGELOG.md` (add `## [Unreleased]` if missing):
-   - Use the usual part headings, in the `CHANGELOG_PARTS` order (`apps/web/src/web/changelog/changelog.ts`):
+   - Use the usual part headings, in the `CHANGELOG_PARTS` order (`packages/core/src/changelog/changelog.ts`):
      1. `### Everywhere`
      2. `### Web app`
      3. `### VS Code`
@@ -36,7 +36,7 @@ description: >-
    - **Never write a version heading** — `npm run release -- <1.2.3>` turns `## [Unreleased]` into `## [1.2.3] - <date>`.
 6. **Verify**:
    ```sh
-   npx vitest run --project web apps/web/src/web/changelog/changelog.spec.ts
+   npx vitest run --project core packages/core/src/changelog/changelog.spec.ts
    ```
    (`changelog.spec.ts` checks newest-first order, newest release = `package.json` version, and valid part headings.)
 

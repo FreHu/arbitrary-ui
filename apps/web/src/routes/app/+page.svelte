@@ -145,10 +145,10 @@
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { License } from '#web/license.svelte.ts';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
-	import ChangelogDialog from '#web/changelog/ChangelogDialog.svelte';
+	import ChangelogDialog from '@arbitrary-ui/viewer/changelog/ChangelogDialog.svelte';
 	import KeysDialog from '@arbitrary-ui/viewer/render/KeysDialog.svelte';
 	import { appKeys, appPlaceOf } from './app-keys.ts';
-	import { parseChangelog } from '#web/changelog/changelog.ts';
+	import { parseChangelog } from '@arbitrary-ui/core/changelog/changelog';
 	import { ChangelogSeen } from '#web/changelog/changelog-seen.svelte.ts';
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';

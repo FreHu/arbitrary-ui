@@ -1,13 +1,13 @@
 /**
  * What a release needs that isn't a build: the files that carry its version, the check that a tag
  * matches them, the zip of an unpacked extension and the release notes from CHANGELOG.md, whose
- * format `apps/web/src/web/changelog/changelog.ts` reads and writes. `scripts/release.ts` runs
+ * format `packages/core/src/changelog/changelog.ts` reads and writes. `scripts/release.ts` runs
  * them; the release workflow (.github/workflows/release.yml) runs that.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { zipSync, type Zippable } from 'fflate';
-import { parseChangelog } from '../../apps/web/src/web/changelog/changelog.ts';
+import { parseChangelog } from '../../packages/core/src/changelog/changelog.ts';
 
 /** Lists the files whose `version` every artifact of a release is stamped with. */
 export const VERSION_FILES = [

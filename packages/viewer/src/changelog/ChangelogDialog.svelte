@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
-	import { safeHtml } from '@arbitrary-ui/viewer/render/markdown/safe-html';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { safeHtml } from '../render/markdown/safe-html';
+	import { tooltip } from '../render/tooltip';
 	import IconX from '~icons/lucide/x';
-	import { entriesAfter, type ChangelogEntry } from './changelog';
+	import {
+		entriesAfter,
+		type ChangelogEntry
+	} from '@arbitrary-ui/core/changelog/changelog';
 
 	/**
-	 * Lists every released version's changes in a dialog, those after `since` marked new. The home
-	 * page's What's new tile opens it (ChangelogSeen says what was seen).
+	 * Lists released versions' changes in a dialog, those after `since` marked new. The web app's
+	 * What's new tile opens it with every version; VS Code and the browser extension open it after an
+	 * update with the versions since the one last seen (core's `changelog/whats-new.ts`).
 	 */
 	let {
 		entries,

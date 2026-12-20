@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import changelog from '../../../../../CHANGELOG.md?raw';
-import rootPackage from '../../../../../package.json';
+import changelog from '../../../../CHANGELOG.md?raw';
+import rootPackage from '../../../../package.json';
 import {
 	CHANGELOG_PARTS,
 	compareVersions,

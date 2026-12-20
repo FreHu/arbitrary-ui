@@ -3,8 +3,8 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import ChangelogDialog from './ChangelogDialog.svelte';
-import { parseChangelog } from './changelog';
-import '@arbitrary-ui/viewer/render/layout.css';
+import { parseChangelog } from '@arbitrary-ui/core/changelog/changelog';
+import '../render/layout.css';
 
 const entries = parseChangelog(`
 ## [0.10.0] - 2026-11-17
