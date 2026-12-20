@@ -49,13 +49,6 @@ const SHOWN: Record<string, { files?: (typeof AFTER)[]; options: object }> = {
 	// Without the category, the price, where the change shows, fits the window.
 	compared: { files: [BEFORE, AFTER], options: { category: { hidden: true } } }
 };
-/** Holds the phone's options for its frame: the columns that fit its width. */
-const PHONE_OPTIONS = {
-	$: {
-		sort: [{ by: 'price', dir: 'desc' }],
-		columns: ['name', 'price', 'category']
-	}
-};
 
 // The tag's own page, served beside the dev server's /embed/ so the script's relative paths hold.
 // The tag is taller than the window: its line under the document stays out of the picture.
@@ -147,7 +140,7 @@ try {
 		{
 			name: `${STILL}-phone`,
 			size: PHONE_FRAME,
-			shown: { options: PHONE_OPTIONS }
+			shown: SHOWN[STILL]!
 		}
 	];
 	for (const job of jobs)

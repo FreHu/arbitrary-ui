@@ -40,5 +40,8 @@ export const HERO_FRAMES: HeroFrame[] = [
 	}
 ];
 
-/** Names the frame a phone, or a reader who asked for less motion, sees alone. */
-export const STILL = 'sorted';
+/**
+ * Names the frame that shows first, and alone on a phone or for a reader who asked for less
+ * motion: the one that shows most of the product.
+ */
+export const STILL = 'grouped';

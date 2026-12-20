@@ -1,8 +1,8 @@
 <script lang="ts">
 	// Shows the product at work in the home page's first screen: a window stepping through one price
 	// list as it opens, sorted, grouped with a chart, and compared with last month's. Pictures, not
-	// the viewer, so the first paint waits for nothing. A phone, or a reader who asked for less
-	// motion, gets one still frame. A click goes to the live demo.
+	// the viewer, so the first paint waits for nothing. The grouped one with its chart shows first;
+	// a phone, or a reader who asked for less motion, sees only it. A click goes to the live demo.
 	import { onMount, untrack } from 'svelte';
 	import {
 		FRAME,
@@ -17,11 +17,15 @@
 
 	/** Sets how long each frame shows. */
 	const STEP_MS = 3500;
-	/** Picks the one frame shown alone: on a phone, or with motion turned down. */
-	const ALONE = '(width < 48rem), (prefers-reduced-motion: reduce)';
 	const PHONE = '(width < 48rem)';
 	const DARK = '(prefers-color-scheme: dark)';
-	const still = HERO_FRAMES.find((f) => f.name === STILL) ?? HERO_FRAMES[0]!;
+	const first = Math.max(
+		0,
+		HERO_FRAMES.findIndex((f) => f.name === STILL)
+	);
+	/** Lists the frames in the order they show: the still first, then on round the file's story. */
+	const ORDER = [...HERO_FRAMES.slice(first), ...HERO_FRAMES.slice(0, first)];
+	const lead = ORDER[0]!;
 
 	/** Gives a frame's 1x and 2x pictures, as `srcset` takes them. The site has no base path. */
 	const srcset = (name: string, scheme: string) =>
@@ -30,8 +34,6 @@
 	let index = $state(0);
 	/** Tells whether the frames step on: a wide window, and motion not turned down. */
 	let cycling = $state(false);
-	/** Tells whether one frame shows alone, once the page has run: the alt text follows it. */
-	let alone = $state(false);
 	/**
 	 * Holds the page's light or dark where it differs from the system's: the toggle in the header
 	 * set it. Unset, the pictures follow the system's, which the browser knows before any script
@@ -55,27 +57,24 @@
 		if (cycling && loaded)
 			mounted = Math.max(
 				untrack(() => mounted),
-				Math.min(HERO_FRAMES.length, index + 2)
+				Math.min(ORDER.length, index + 2)
 			);
 	});
-	const current = $derived(HERO_FRAMES[index]!);
+	const current = $derived(ORDER[index]!);
 
 	onMount(() => {
 		const motion = matchMedia(
 			'(width >= 48rem) and (prefers-reduced-motion: no-preference)'
 		);
-		const lone = matchMedia(ALONE);
 		const system = matchMedia(DARK);
 		const html = document.documentElement;
 		const follow = () => {
 			cycling = motion.matches;
-			alone = lone.matches;
 			const page = html.dataset.colorScheme === 'dark' ? 'dark' : 'light';
 			forced = page === (system.matches ? 'dark' : 'light') ? undefined : page;
 		};
 		follow();
-		for (const m of [motion, lone, system])
-			m.addEventListener('change', follow);
+		for (const m of [motion, system]) m.addEventListener('change', follow);
 		const watch = new MutationObserver(follow);
 		watch.observe(html, {
 			attributes: true,
@@ -84,8 +83,7 @@
 		const unload = afterLoad(() => (loaded = true));
 		const unsee = root ? watchSeen(root, (yes) => (seen = yes)) : undefined;
 		return () => {
-			for (const m of [motion, lone, system])
-				m.removeEventListener('change', follow);
+			for (const m of [motion, system]) m.removeEventListener('change', follow);
 			watch.disconnect();
 			unload();
 			unsee?.();
@@ -95,7 +93,7 @@
 	$effect(() => {
 		if (!cycling || !loaded || hovered || focused || !seen) return;
 		// Read here, not only in the timer: each step starts the next one's timer.
-		const next = (index + 1) % HERO_FRAMES.length;
+		const next = (index + 1) % ORDER.length;
 		const timer = setTimeout(() => (index = next), STEP_MS);
 		return () => clearTimeout(timer);
 	});
@@ -151,38 +149,20 @@
 			<span class="file">{FRAME_FILE}</span>
 		</div>
 		<div class="steps">
-			<!--
-				The first frame, or the one shown alone: picked by the browser, before any script, and
-				fetched at once, since it is the largest thing in the first screen.
-			-->
-			<div
-				class="step"
-				class:shown={index === 0}
-				aria-hidden={index === 0 ? undefined : 'true'}
-			>
-				<picture>
-					{@render sources(`${STILL}-phone`, PHONE, PHONE_FRAME)}
-					{@render sources(STILL, '(prefers-reduced-motion: reduce)')}
-					{@render sources(HERO_FRAMES[0]!.name)}
-					<img
-						class="shot"
-						srcset={srcset(HERO_FRAMES[0]!.name, forced ?? 'light')}
-						src="/hero/{HERO_FRAMES[0]!.name}-{forced ?? 'light'}.webp"
-						alt={alone ? still.alt : HERO_FRAMES[0]!.alt}
-						width={FRAME.width}
-						height={FRAME.height}
-						fetchpriority="high"
-						decoding="async"
-					/>
-				</picture>
-			</div>
-			{#each HERO_FRAMES.slice(1, mounted) as f, i (f.name)}
+			{#each ORDER.slice(0, mounted) as f, i (f.name)}
 				<div
 					class="step"
-					class:shown={i + 1 === index}
-					aria-hidden={i + 1 === index ? undefined : 'true'}
+					class:shown={i === index}
+					aria-hidden={i === index ? undefined : 'true'}
 				>
 					<picture>
+						<!--
+							The first frame is the largest thing in the first screen: the browser picks its
+							source before any script, a narrower one on a phone, and fetches it first.
+						-->
+						{#if f === lead}
+							{@render sources(`${f.name}-phone`, PHONE, PHONE_FRAME)}
+						{/if}
 						{@render sources(f.name)}
 						<img
 							class="shot"
@@ -191,6 +171,7 @@
 							alt={f.alt}
 							width={FRAME.width}
 							height={FRAME.height}
+							fetchpriority={f === lead ? 'high' : undefined}
 							decoding="async"
 						/>
 					</picture>
@@ -199,13 +180,12 @@
 		</div>
 	</div>
 	<p class="caption">
-		<span class="cycle-only">{current.caption}</span>
-		<span class="still-only">{still.caption}</span>
+		<span>{current.caption}</span>
 		<span
-			class="progress cycle-only"
+			class="progress"
 			aria-hidden="true"
 		>
-			{#each HERO_FRAMES as f, i (f.name)}
+			{#each ORDER as f, i (f.name)}
 				<i class:at={i === index}></i>
 			{/each}
 		</span>
@@ -275,16 +255,10 @@
 			width: 100%;
 			height: auto;
 		}
-		/* The caption of the frame shown alone, on a phone or with motion turned down. */
-		.still-only {
-			display: none;
-		}
+		/* No steps to count where the still shows alone: on a phone, or with motion turned down. */
 		@media (width < 48rem), (prefers-reduced-motion: reduce) {
-			.frames .cycle-only {
+			.frames .progress {
 				display: none;
-			}
-			.still-only {
-				display: inline;
 			}
 		}
 		.caption {

@@ -1,8 +1,8 @@
 // Writes apps/web/static/og.png, the image a link to the landing page shows in chats and on
-// social sites: the page's first screen, light, with the hero's still frame, the sorted table
-// (motion turned down, so the frames don't step). Laid out 1600 wide and scaled to 1200×630.
-// Run it against the dev server after changing what the top of the page looks like, and after
-// `npm run hero-frames`.
+// social sites: the page's first screen, light, with the hero's still frame, the grouped table
+// and its chart (motion turned down, so the frames don't step). Laid out 1600 wide, scaled to
+// 1200×630. Run it against the dev server after changing what the top of the page looks like,
+// and after `npm run hero-frames`.
 import { statSync } from 'node:fs';
 import { newAppPage, withBrowser } from './lib/app.ts';
 
