@@ -84,7 +84,8 @@
 		onclose: () => void;
 		ongroup?: () => void;
 		ontotal?: { on: boolean; toggle: () => void };
-		onchart?: { on: boolean; toggle: () => void };
+		/** Opens the chart picker for this column, where the filter was. */
+		onchart?: (x: number, y: number) => void;
 		onmore?: (x: number, y: number) => void;
 		/**
 		 * Lets each listed value be renamed (the `values` option) and, on chips, colored (`tones`), by its
@@ -136,10 +137,10 @@
 		close();
 		fn();
 	}
-	function openMore() {
+	/** Closes the filter and opens a menu where it was: the column's whole menu, or the chart picker. */
+	function openHere(fn: ((x: number, y: number) => void) | undefined) {
 		const mx = x;
 		const my = y;
-		const fn = onmore;
 		close();
 		fn?.(mx, my);
 	}
@@ -658,17 +659,18 @@
 				<button
 					type="button"
 					class="link small"
-					aria-pressed={onchart.on}
-					onclick={() => act(onchart.toggle)}
+					aria-haspopup="menu"
+					onclick={() => openHere(onchart)}
 				>
-					{t('filter.chart')}
+					{t('filter.chart')} ▸
 				</button>
 			{/if}
 			{#if onmore}
 				<button
 					type="button"
 					class="link small more"
-					onclick={openMore}
+					aria-haspopup="menu"
+					onclick={() => openHere(onmore)}
 				>
 					{t('table.more')} ▸
 				</button>

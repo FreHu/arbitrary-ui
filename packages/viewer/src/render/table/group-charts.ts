@@ -187,6 +187,26 @@ export const drawnChart = (
 	bucket: DateBucket | undefined
 ): ChartKind | undefined => (chart === 'line' && !bucket ? 'bar' : chart);
 
+/**
+ * Lists the charts a grouped table offers, with their names: a line only over periods of time, a box
+ * plot only where the items have a number column to spread.
+ */
+export function chartKinds(
+	overTime: boolean,
+	spreadable: boolean
+): [ChartKind, string][] {
+	return [
+		['bar', t('group.bar')],
+		['column', t('group.column')],
+		...(overTime ? [['line', t('group.line')] as [ChartKind, string]] : []),
+		['pie', t('group.pie')],
+		['treemap', t('group.treemap')],
+		...(spreadable
+			? [['boxPlot', t('group.boxPlot')] as [ChartKind, string]]
+			: [])
+	];
+}
+
 /** Lists a group's members the measure is over: those in its currency, if it has one. */
 export function membersOf(
 	i: GroupChartInputs,

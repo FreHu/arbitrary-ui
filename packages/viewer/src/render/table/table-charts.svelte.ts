@@ -56,6 +56,17 @@ export interface ChartsHost {
 	setWeekHours: (column: ColumnKey | null) => void;
 }
 
+/**
+ * Holds a chart the chart picker offers: what kind it is, its line's words (the chart's heading),
+ * whether it shows, and what picking it does.
+ */
+export interface ChartChoice {
+	kind: 'scatter' | 'histogram' | 'weekHours' | 'group';
+	label: string;
+	shown: boolean;
+	toggle: () => void;
+}
+
 type Ends = [ColumnKey, ColumnKey];
 type Scatter = NonNullable<FieldOptions['scatter']>;
 
@@ -208,6 +219,64 @@ export class TableChartState {
 								y: measures[(measures.indexOf(column) + 1) % measures.length]
 							})
 		};
+	}
+
+	/** Opens the dots on `x` against `y`, or closes them where they show already. */
+	#scatterChoice(x: ColumnKey, y: ColumnKey): ChartChoice {
+		const shown = this.scatterOf?.x === x && this.scatterOf.y === y;
+		return {
+			kind: 'scatter',
+			label: this.#scatterTitle(x, y),
+			shown,
+			toggle: () => (this.scatterOf = shown ? undefined : { x, y })
+		};
+	}
+
+	#scatterTitle(x: ColumnKey, y: ColumnKey) {
+		return t('chart.scatterTitle', {
+			x: this.#host.labelOf(x),
+			y: inSentence(this.#host.labelOf(y))
+		});
+	}
+
+	/**
+	 * Lists the charts the picker offers, each named as the chart's own heading: the table's, or with
+	 * `column` those about it alone. The table's scatter is the one showing, else its first two
+	 * amounts; one column's is one against each other amount. A comparison's columns hold unrelated
+	 * fields' values: it offers none.
+	 */
+	choices(column?: ColumnKey, comparison = false): ChartChoice[] {
+		if (comparison) return [];
+		const h = this.#host;
+		const amounts = this.plottable();
+		const scoped = column === undefined ? h.columns() : [column];
+		const choices: ChartChoice[] = [];
+		const sc = this.scatterOf;
+		if (column === undefined && amounts.length >= 2)
+			choices.push(
+				sc && amounts.includes(sc.x) && amounts.includes(sc.y)
+					? this.#scatterChoice(sc.x, sc.y)
+					: this.#scatterChoice(amounts[0], amounts[1])
+			);
+		if (column !== undefined && amounts.includes(column))
+			for (const y of amounts)
+				if (y !== column) choices.push(this.#scatterChoice(column, y));
+		for (const c of scoped.filter((c) => amounts.includes(c)))
+			choices.push({
+				kind: 'histogram',
+				label: t('table.distribution', { column: inSentence(h.labelOf(c)) }),
+				...this.histogramMenu(c)
+			});
+		for (const c of scoped) {
+			const week = this.weekHoursMenu(c);
+			if (week)
+				choices.push({
+					kind: 'weekHours',
+					label: t('chart.weekHoursTitle', { column: h.labelOf(c) }),
+					...week
+				});
+		}
+		return choices;
 	}
 
 	/** Lists the number columns a scatter offers: amounts, not identifiers. */

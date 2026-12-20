@@ -141,7 +141,8 @@ Under each column heading, a small chart shows what the column holds:
 - **It shows on tables of 20 to 5,000 items.** The 5,000 is the display setting **Items read to judge columns**, and the `valueDistribution` option overrides it ([aui-file.md](aui-file.md#tables)).
 - **No chart** where it would say nothing: a column where every value differs (identifiers), lists of objects, amounts in several currencies, and a comparison's columns.
 
-- **The … menu** holds the rest: **Select items** to act on several at once, **Summarize columns**, **Show as code**, and filling the window with the table.
+- **The … menu** holds the rest: **Group by** a column, **Chart**, **Select items** to act on several at once, **Summarize columns**, **Show as code**, and filling the window with the table. A table of five items or fewer has no toolbar, so no **Group by** or **Chart** either: its columns' menus still have them.
+- **Chart** lists the charts the table can draw, each by its title: a scatter plot of two number columns, a histogram of each, a date column's weekday × hour heatmap, and in a grouped table its charts of the groups. A column's filter has **Chart** too, with the charts about that column alone.
 - **Show as code** writes out the items of a file that isn't text, such as Parquet, as JSON, and the toolbar says so. A value written in the file keeps the file's line numbers.
 - **CSV and TSV** text gets a color per column.
 
@@ -282,7 +283,7 @@ Rules leave out differences that don't count ([comparison-rules.md](comparison-r
 
 - A grouped table charts its groups. Clicking a bar, slice, box, treemap cell or period filters the table to those rows and returns to it.
 - A grouped table's filters apply to its items before they are grouped, and show once, beside **Grouped by**. A filter on Revenue keeps the items in its range, whatever the groups' sums come to.
-- A number column charts its spread, or its relation to another column. Clicking a histogram bar filters the table to that bin; clicking it again clears the filter.
+- A number column charts its spread, or its relation to another column as a scatter plot. Clicking a histogram bar filters the table to that bin; clicking it again clears the filter.
 - A scatter plot's drop-downs pick the column on either axis, and a column with a few values to color the dots by.
 - **A scatter plot of more than 3,000 items draws a sample**, and its caption says how many it draws. The sample keeps the lowest and highest on each axis, and the outliers. The correlation counts every item.
 - A date column with times of day charts when in the week they fall: a heatmap of weekdays by hours, the working week outlined. A time written with an offset counts on its own clock. Clicking a cell filters the table to its items.

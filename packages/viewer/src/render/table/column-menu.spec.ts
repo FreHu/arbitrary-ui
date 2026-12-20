@@ -6,6 +6,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import { describe, expect, it, vi } from 'vitest';
 import {
+	chartItems,
 	columnMenuItems,
 	columnOffers,
 	columnPanel,
@@ -19,10 +20,16 @@ import {
 } from './column-menu';
 import type { MenuItem } from '../menu';
 import { columnItem } from './table-menu';
+import type { ChartChoice } from './table-charts.svelte';
 
 const PRICE = columnKey('price');
 const RATE = columnKey('rate');
 const nothing = () => {};
+const choice = (
+	kind: ChartChoice['kind'],
+	label: string,
+	shown = false
+): ChartChoice => ({ kind, label, shown, toggle: nothing });
 
 const facts = (over: Partial<ColumnFacts> = {}): ColumnFacts => ({
 	kind: 'number',
@@ -279,8 +286,8 @@ describe('filterFooter', () => {
 			facts: facts(),
 			groupable: true,
 			group: nothing,
-			histogram: () => ({ shown: true, toggle: nothing }),
-			weekHours: () => ({ shown: false, toggle: nothing }),
+			charts: () => [choice('histogram', 'Distribution of price')],
+			chart: nothing,
 			total: { current: undefined, allowed: ['count', 'sum'], set: nothing },
 			more: nothing,
 			...over
@@ -310,20 +317,36 @@ describe('filterFooter', () => {
 		).toBeUndefined();
 	});
 
-	it("offers the histogram and grouping as the column's menu does", () => {
-		expect(footer().onchart).toMatchObject({ on: true });
+	it("opens the chart picker and groups as the column's menu does", () => {
+		const open = vi.fn();
+		footer({ chart: open }).onchart?.(10, 20);
+		expect(open).toHaveBeenCalledWith(10, 20);
 		expect(footer().ongroup).toBeDefined();
 		const id = footer({ facts: facts({ kind: 'id', unique: true }) });
 		expect(id.onchart).toBeUndefined();
 		expect(id.ongroup).toBeUndefined();
 	});
 
-	it('charts a date column by weekday and hour, where it holds times', () => {
+	it('offers Chart on a date column only where a chart is there to pick', () => {
 		const dates = facts({ amounts: false, date: true });
-		expect(footer({ facts: dates }).onchart).toMatchObject({ on: false });
-		expect(
-			footer({ facts: dates, weekHours: () => undefined }).onchart
-		).toBeUndefined();
+		expect(footer({ facts: dates }).onchart).toBeDefined();
+		expect(footer({ facts: dates, charts: () => [] }).onchart).toBeUndefined();
+	});
+});
+
+describe('chartItems', () => {
+	it('names each chart by its heading, checked while it shows', () => {
+		const toggle = vi.fn();
+		const items = chartItems([
+			choice('scatter', 'Area against price', true),
+			{ ...choice('histogram', 'Distribution of area'), toggle }
+		]);
+		expect(items).toMatchObject([
+			{ label: 'Area against price', checked: true },
+			{ label: 'Distribution of area', checked: false }
+		]);
+		(items[1] as { onclick: () => void }).onclick();
+		expect(toggle).toHaveBeenCalled();
 	});
 });
 
@@ -353,6 +376,63 @@ describe('moreItems', () => {
 			t('table.summarizeColumns')
 		);
 		expect(more('all', { maximized: true })).toContain(t('table.restoreSize'));
+	});
+
+	it('opens Group by and Chart in place, first, where there is something in them', () => {
+		const group = vi.fn();
+		const items = moreItems('all', {
+			groupBy: { columns: [{ key: PRICE, label: 'Price' }], group },
+			charts: [choice('histogram', 'Distribution of price')],
+			selecting: false,
+			setSelecting: nothing,
+			summarizable: true,
+			summarizing: false,
+			toggleSummarizing: nothing,
+			maximized: false,
+			setMaximized: nothing
+		});
+		expect(items.slice(0, 3)).toMatchObject([
+			{ group: t('menu.groupBy'), items: [{ label: 'Price' }] },
+			{ group: t('menu.chart'), items: [{ label: 'Distribution of price' }] },
+			{ separator: true }
+		]);
+		const byColumn = items[0] as { items: { onclick: () => void }[] };
+		byColumn.items[0].onclick();
+		expect(group).toHaveBeenCalledWith(PRICE);
+		const none = moreItems('all', {
+			groupBy: { columns: [], group },
+			charts: [],
+			selecting: false,
+			setSelecting: nothing,
+			summarizable: true,
+			summarizing: false,
+			toggleSummarizing: nothing,
+			maximized: false,
+			setMaximized: nothing
+		});
+		expect(none[0]).toMatchObject({ label: t('table.selectItems') });
+	});
+
+	it("keeps a small table's toolbar to the way to code, with no Group or Chart", () => {
+		expect(
+			lines(
+				moreItems('code', {
+					groupBy: {
+						columns: [{ key: PRICE, label: 'Price' }],
+						group: nothing
+					},
+					charts: [choice('histogram', 'Distribution of price')],
+					code: nothing,
+					selecting: false,
+					setSelecting: nothing,
+					summarizable: true,
+					summarizing: false,
+					toggleSummarizing: nothing,
+					maximized: false,
+					setMaximized: nothing
+				})
+			)
+		).toEqual([t('menu.showAsCode')]);
 	});
 });
 

@@ -1107,7 +1107,8 @@ filter:
   # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
   # pick the day from.
   calendar: 'Pick from a calendar'
-  # Quiet button in the filter popup's footer: draws a histogram of this column's values.
+  # Quiet button in the filter popup's footer: opens the chart picker for this column (its histogram,
+  # it against each other number column, a date column's weekday × hour heatmap).
   chart: 'Chart'
   # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
   clear: 'Clear'
@@ -1355,6 +1356,9 @@ notes:
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
 menu:
+  # Item in a table's … menu that opens, in place, the list of charts the table can draw (the chart
+  # picker): each one named by its heading, e.g. Distribution of price, Area against price.
+  chart: 'Chart'
   # Item in a column's menu: closes the opened nested values in this column on every row.
   collapse: 'Collapse'
   # Tooltip of the Collapse item in a column's menu.
@@ -1524,6 +1528,8 @@ menu:
   group: 'Group'
   # Tooltip of the Group item in a column's menu.
   groupTitle: 'Group the items by this column'
+  # Item in a table's … menu that opens, in place, the list of columns to group the items by.
+  groupBy: 'Group by'
   # Item in a column's menu: hides the column. 'Hide' is a verb.
   hide: 'Hide'
   # Tooltip of the Hide item in a column's menu.

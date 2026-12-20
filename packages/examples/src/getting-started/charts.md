@@ -230,7 +230,7 @@ Ostrava,5,132,286300
 Ostrava,4,112,229600
 ```
 
-To draw one yourself: right-click the heading of the number that goes across (Area), **Scatter** in the menu's first row. The vertical axis starts as the next number column, here Price; the drop-down beside the chart's title picks another, and the one beside it a column to color by (City).
+To draw one yourself: the table's **…** menu, **Chart**, then the scatter it offers, on the table's first two number columns. The drop-downs beside the chart's title pick the column across and the one up, and the last one a column to color by (City). A column's filter has **Chart** too, with that column against each other number column.
 
 ## From a column's menu
 

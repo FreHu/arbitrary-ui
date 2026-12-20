@@ -649,7 +649,9 @@ describe('the filter popup footer', () => {
 			.element(dialog.getByRole('button', { name: t('menu.total') }))
 			.toBeVisible();
 		expect(
-			dialog.getByRole('button', { name: t('filter.chart') }).query()
+			dialog
+				.getByRole('button', { name: t('filter.chart'), exact: false })
+				.query()
 		).toBeNull();
 
 		await dialog
@@ -668,7 +670,9 @@ describe('the filter popup footer', () => {
 		});
 		await expect.element(numDialog).toBeVisible();
 		await expect
-			.element(numDialog.getByRole('button', { name: t('filter.chart') }))
+			.element(
+				numDialog.getByRole('button', { name: t('filter.chart'), exact: false })
+			)
 			.toBeVisible();
 		await numDialog.getByRole('button', { name: t('menu.total') }).click();
 		await expect.element(numDialog).not.toBeInTheDocument();

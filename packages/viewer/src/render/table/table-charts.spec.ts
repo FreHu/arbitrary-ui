@@ -151,3 +151,66 @@ describe('TableChartState.weekHours', () => {
 		expect(chartsOf('at').charts.weekHoursMenu(at)!.shown).toBe(true);
 	});
 });
+
+describe('TableChartState.choices', () => {
+	const at = columnKey('at');
+	const rows = rowsOf([
+		{ amount: 10, cost: 1, at: '2026-03-02T03:10:00' },
+		{ amount: 20, cost: 3, at: '2026-03-03T04:10:00' }
+	]);
+	const chartsOf = (scatter?: FieldOptions['scatter']) => {
+		const set: unknown[] = [];
+		const charts = new TableChartState({
+			...hostOf(rows, false, scatter),
+			columns: () => [amount, cost, at],
+			labelOf: (c) =>
+				asLabel({ cost: 'Cost', at: 'At' }[c as string] ?? 'Amount'),
+			isDateColumn: (c) => c === at,
+			setScatter: (sc) => set.push(sc)
+		});
+		return { charts, set };
+	};
+	const labels = (charts: TableChartState, column?: typeof amount) =>
+		charts.choices(column).map((c) => [c.kind, c.label]);
+	const scatterTitle = (x: string, y: string) =>
+		t('chart.scatterTitle', { x, y });
+	const distribution = (column: string) => t('table.distribution', { column });
+
+	it('offers the table a scatter of its first two amounts, a histogram each, and the weekday × hour heatmap', () => {
+		expect(labels(chartsOf().charts)).toEqual([
+			['scatter', scatterTitle('Amount', 'cost')],
+			['histogram', distribution('amount')],
+			['histogram', distribution('cost')],
+			['weekHours', t('chart.weekHoursTitle', { column: 'At' })]
+		]);
+	});
+
+	it('names the scatter showing, and closes it when picked', () => {
+		const { charts, set } = chartsOf({ x: cost, y: amount });
+		const [scatter] = charts.choices();
+		expect(scatter).toMatchObject({
+			label: scatterTitle('Cost', 'amount'),
+			shown: true
+		});
+		scatter.toggle();
+		expect(set).toEqual([null]);
+		const fresh = chartsOf();
+		fresh.charts.choices()[0].toggle();
+		expect(fresh.set).toEqual([{ x: amount, y: cost }]);
+	});
+
+	it("offers a column's filter the charts about it alone", () => {
+		const { charts } = chartsOf();
+		expect(labels(charts, amount)).toEqual([
+			['scatter', scatterTitle('Amount', 'cost')],
+			['histogram', distribution('amount')]
+		]);
+		expect(labels(charts, at)).toEqual([
+			['weekHours', t('chart.weekHoursTitle', { column: 'At' })]
+		]);
+	});
+
+	it('offers a comparison no chart', () => {
+		expect(chartsOf().charts.choices(undefined, true)).toEqual([]);
+	});
+});

@@ -821,6 +821,7 @@ export interface MessageArgs {
 	'link.notShown': { file: string | number };
 	'link.outside': { file: string | number };
 	'link.several': { file: string | number };
+	'menu.chart': never;
 	'menu.clock': never;
 	'menu.clockHours': never;
 	'menu.clockMinutes': never;
@@ -886,6 +887,7 @@ export interface MessageArgs {
 	'menu.formatName': { format: 'boolean' | 'bytes' | 'chip' | 'code' | 'color' | 'date' | 'duration' | 'email' | 'image' | 'json' | 'link' | 'markdown' | 'money' | 'number' | 'percent' | 'plain' | 'text' | 'version' };
 	'menu.graphTitle': never;
 	'menu.group': never;
+	'menu.groupBy': never;
 	'menu.groupTitle': never;
 	'menu.heading': never;
 	'menu.headingNone': never;

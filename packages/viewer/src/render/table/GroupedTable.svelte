@@ -40,6 +40,7 @@
 	import { cellPath, placedAt, type Gathered, type PlaceOf } from './cells';
 	import {
 		barsOf,
+		chartKinds,
 		drawnChart,
 		measuresOf,
 		numberColumnsOf,
@@ -51,6 +52,7 @@
 		type GroupChartInputs
 	} from './group-charts';
 	import GroupToolbar from './GroupToolbar.svelte';
+	import type { ChartChoice } from './table-charts.svelte';
 	import PieChart from '../charts/PieChart.svelte';
 	import TableView from './TableView.svelte';
 	import {
@@ -264,6 +266,19 @@
 		pickedMeasure(numberColumns, measure) ?? numberColumns[0]
 	);
 	const drawn = $derived(drawnChart(chart, bucket));
+	/** Lists the charts the grouping bar's drop-down offers, for the … menu's chart picker too. */
+	const groupCharts = $derived(
+		grouped.rows.length < 2
+			? []
+			: chartKinds(!!bucket, numberColumns.length > 0).map(
+					([kind, label]): ChartChoice => ({
+						kind: 'group',
+						label,
+						shown: chart === kind,
+						toggle: () => (chart = chart === kind ? undefined : kind)
+					})
+				)
+	);
 	const boxPlotChart = $derived(
 		drawn === 'boxPlot' && spreadColumn
 			? spreadChartOf(inputs, spreadColumn)
@@ -427,6 +442,7 @@
 		{depth}
 		{nested}
 		belowToolbar={grouping}
+		{groupCharts}
 		{gathered}
 	/>
 {/key}

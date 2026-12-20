@@ -143,7 +143,7 @@
 	} from '../context';
 	import Primitive from '../Primitive.svelte';
 	import { candlesOf } from '@arbitrary-ui/core/infer/shapes/candles';
-	import { TableChartState } from './table-charts.svelte';
+	import { TableChartState, type ChartChoice } from './table-charts.svelte';
 	import type { Comparison } from './comparison';
 	import { TableState } from './table-state.svelte';
 	import { RowWindow } from './row-window.svelte';
@@ -170,6 +170,7 @@
 		compareItems,
 		nested: nestedProp,
 		belowToolbar,
+		groupCharts,
 		calculated,
 		cellText,
 		onmatched,
@@ -214,6 +215,8 @@
 		nested?: boolean;
 		/** Shows, between the toolbar and the table, a grouped view's grouping bar and chart. */
 		belowToolbar?: Snippet;
+		/** Lists a grouped view's charts, which its table's … menu offers with the table's own. */
+		groupCharts?: ChartChoice[];
 		/** Lists columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
 		calculated?: ColumnKey[];
 		/**
@@ -522,6 +525,7 @@
 		summarizing: () => summarizing,
 		toggleSummarizing: () => (summarizing = !summarizing),
 		groupOn,
+		groupCharts: () => groupCharts,
 		expandAll: (c) => cellModel.expandAll(c),
 		downloadCsv: () => downloadCsv(),
 		copyAsItems: (all) => copyAsItems(all),

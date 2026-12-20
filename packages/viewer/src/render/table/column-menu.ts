@@ -6,6 +6,10 @@
  */
 import IconSquareFunction from '~icons/lucide/square-function';
 import IconBraces from '~icons/lucide/braces';
+import IconCalendarClock from '~icons/lucide/calendar-clock';
+import IconChartColumn from '~icons/lucide/chart-column';
+import IconChartPie from '~icons/lucide/chart-pie';
+import IconChartScatter from '~icons/lucide/chart-scatter';
 import IconChevronsDownUp from '~icons/lucide/chevrons-down-up';
 import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
 import IconListChecks from '~icons/lucide/list-checks';
@@ -33,6 +37,7 @@ import type { DateFormat } from '@arbitrary-ui/core/infer/values';
 import type { FieldKind } from '../field-kinds';
 import type { CellFilterLine } from './filters.svelte';
 import type { MenuItem } from '../menu';
+import type { ChartChoice } from './table-charts.svelte';
 import {
 	newColumnItems,
 	colorItem,
@@ -296,17 +301,39 @@ export function columnMenuItems(o: {
 	return items;
 }
 
+const CHART_ICONS = {
+	scatter: IconChartScatter,
+	histogram: IconChartColumn,
+	weekHours: IconCalendarClock,
+	group: IconChartPie
+};
+
 /**
- * Builds a column's filter footer: Group, Total and a chart (a number column's histogram, a date
- * column's weekday × hour heatmap) as toggles where the column's menu would offer them, and More,
- * its whole menu.
+ * Lists the chart picker's lines: each chart named by its heading, checked while it shows; picking
+ * one opens it, or closes it. The same list serves the … menu's Chart and a column's filter's.
+ */
+export function chartItems(choices: ChartChoice[]): MenuItem[] {
+	return choices.map((c) => ({
+		label: c.label,
+		icon: CHART_ICONS[c.kind],
+		checked: c.shown,
+		onclick: c.toggle
+	}));
+}
+
+/**
+ * Builds a column's filter footer: Group and Total as toggles where the column's menu would offer
+ * them, Chart opening the chart picker for this column where it offers any chart, and More, its
+ * whole menu.
  */
 export function filterFooter(o: {
 	facts: ColumnFacts;
 	groupable: boolean;
 	group: () => void;
-	histogram: () => { shown: boolean; toggle: () => void };
-	weekHours: () => { shown: boolean; toggle: () => void } | undefined;
+	/** Lists the charts about this column (TableChartState.choices). */
+	charts: () => ChartChoice[];
+	/** Opens the chart picker for this column, at the place given. */
+	chart: (x: number, y: number) => void;
 	total: {
 		current: Aggregate | null | undefined;
 		allowed: Aggregate[];
@@ -315,9 +342,8 @@ export function filterFooter(o: {
 	more: (x: number, y: number) => void;
 }) {
 	const offers = columnOffers(o.facts, o.groupable);
-	let chart: { shown: boolean; toggle: () => void } | undefined;
-	if (offers.charts) chart = o.histogram();
-	else if (o.facts.date) chart = o.weekHours();
+	// An identifier's numbers are names: no chart of them, as in the column's menu.
+	const choices = offers.charts || o.facts.date ? o.charts() : [];
 	const current = o.total.current;
 	const options = o.total.allowed.filter(
 		(a) => !(o.facts.unique && (a === 'count' || a === 'distinct'))
@@ -332,18 +358,26 @@ export function filterFooter(o: {
 						toggle: () => o.total.set(current ? null : fallback)
 					}
 				: undefined,
-		onchart: chart && { on: chart.shown, toggle: chart.toggle },
+		onchart: choices.length ? o.chart : undefined,
 		onmore: o.more
 	};
 }
 
 /**
- * Lists the … button's menu: what the toolbar has no room for. Picking items, summing up the columns,
- * showing the table as code, filling the window with it; a small table's toolbar only the way to code.
+ * Lists the … button's menu: what the toolbar has no room for. Grouping by a column and the chart
+ * picker, each opening in place; picking items, summing up the columns, showing the table as code,
+ * filling the window with it. A small table's toolbar has only the way to code.
  */
 export function moreItems(
 	which: 'all' | 'code',
 	o: {
+		/** Lists the columns the table can be grouped by; empty where it can't be. */
+		groupBy?: {
+			columns: { key: ColumnKey; label: string }[];
+			group: (c: ColumnKey) => void;
+		};
+		/** Lists the charts the table can draw (TableChartState.choices, a grouped table's own). */
+		charts?: ChartChoice[];
 		code?: () => void;
 		selecting: boolean;
 		setSelecting: (on: boolean) => void;
@@ -367,7 +401,34 @@ export function moreItems(
 			]
 		: [];
 	if (which === 'code') return code;
+	const groupBy = o.groupBy?.columns ?? [];
+	const charts = o.charts ?? [];
+	const tools: MenuItem[] = [
+		...(groupBy.length
+			? [
+					{
+						group: t('menu.groupBy'),
+						key: 'more.groupBy',
+						items: groupBy.map((c): MenuItem => ({
+							label: c.label,
+							onclick: () => o.groupBy!.group(c.key)
+						}))
+					}
+				]
+			: []),
+		...(charts.length
+			? [
+					{
+						group: t('menu.chart'),
+						key: 'more.chart',
+						items: chartItems(charts)
+					}
+				]
+			: [])
+	];
 	return [
+		...tools,
+		...(tools.length ? [{ separator: true } as const] : []),
 		{
 			label: t('table.selectItems'),
 			icon: IconListChecks,

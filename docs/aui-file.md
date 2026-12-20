@@ -422,7 +422,7 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
   - **The working week is outlined**: Monday to Friday, 9:00 to 17:00, the same for every reader.
   - Items whose date has no time of day aren't counted; a note under the heatmap says how many.
   - Clicking a cell filters the table to its items, and clicking it again clears that.
-  - The column menu's **Weekday × hour** opens and closes it, on a date column with times of day.
+  - The column menu's **Weekday × hour** opens and closes it, on a date column with times of day, and so does its line in the table's **Chart** picker.
 - **`scatter`**: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`.
 - **`scatter` with `quadrants`** makes a quadrant chart:
   - Each axis is on the scale its values are given on: 0–1, 1–5, 0–10, 0–100, or else their range.

@@ -10,6 +10,7 @@
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { ICON_BUTTON, SELECT } from './table-view';
+	import { chartKinds } from './group-charts';
 
 	/**
 	 * Shows, above a grouped table, the column it's grouped by, picked among the others, the period for a
@@ -96,15 +97,7 @@
 		<IconX aria-hidden="true" />
 	</button>
 	{#if groupCount >= 2}
-		{const kinds = $derived([
-			['bar', t('group.bar')],
-			['column', t('group.column')],
-			// A line runs over time: only when the groups are periods.
-			...(overTime ? ([['line', t('group.line')]] as const) : []),
-			['pie', t('group.pie')],
-			['treemap', t('group.treemap')],
-			...(spreadable ? ([['boxPlot', t('group.boxPlot')]] as const) : [])
-		] as const)}
+		{const kinds = $derived(chartKinds(overTime, spreadable))}
 		<!-- One drop-down, not a button per kind: the row stays short enough for a phone. -->
 		<select
 			class={SELECT}

@@ -27,7 +27,9 @@ import {
 } from '@arbitrary-ui/core/infer/shapes/tree';
 import { copyText } from '../clipboard';
 import {
+	chartItems,
 	columnMenuItems,
+	columnOffers,
 	columnPanel,
 	columnSections,
 	filterFooter,
@@ -61,7 +63,7 @@ import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { FormulaEditing } from './formula-editing.svelte';
 import { formulaStarts, type FormulaStart } from './formula-starts';
 import type { RowSelection } from './selection.svelte';
-import type { TableChartState } from './table-charts.svelte';
+import type { ChartChoice, TableChartState } from './table-charts.svelte';
 import type { PinSide } from './table-columns';
 import { columnsItems, uniqueAmong, type Uniqueness } from './table-menu';
 import { valueSettings } from './value-settings';
@@ -100,6 +102,8 @@ export interface TableMenusHost {
 	summarizing: () => boolean;
 	toggleSummarizing: () => void;
 	groupOn: (c: ColumnKey) => void;
+	/** Lists a grouped view's charts, for its table's … menu; unset elsewhere. */
+	groupCharts: () => ChartChoice[] | undefined;
 	expandAll: (c: ColumnKey) => { all: boolean; toggle: () => void } | undefined;
 	/** Turns every row matching the search into CSV, in the current sort. */
 
@@ -150,6 +154,8 @@ export interface TableMenu {
 	more?: 'all' | 'code';
 	/** Marks the Copy as… menu: the formats to copy the picked block in, or all the matching items. */
 	copyAs?: 'picked' | 'all';
+	/** Marks the chart picker opened from a column's filter: the charts about that column. */
+	charts?: { column: ColumnKey };
 	/** Marks a heading menu opened from its filter's More: it leaves out Filter, open already. */
 	fromFilter?: true;
 }
@@ -381,8 +387,15 @@ export class TableMenus {
 			);
 		if (menu.formula) return this.#formulaItems(menu.formula);
 		if (menu.columns) return this.#columnList();
+		if (menu.charts)
+			return chartItems(h.charts.choices(menu.charts.column, !!h.pivot()));
 		if (menu.more)
 			return moreItems(menu.more, {
+				groupBy: { columns: this.#groupColumns(), group: h.groupOn },
+				charts: [
+					...h.charts.choices(undefined, !!h.pivot()),
+					...(h.groupCharts() ?? [])
+				],
 				code: this.#dataTools ? h.code() : undefined,
 				selecting: h.selection.on,
 				setSelecting: (on) => h.selection.setOn(on),
@@ -802,6 +815,19 @@ export class TableMenus {
 		});
 	}
 
+	/** Lists the columns the … menu offers to group by: those whose own menu offers Group. */
+	#groupColumns() {
+		const h = this.#host;
+		const cm = h.columns;
+		if (h.pivot() || !h.groupable()) return [];
+		return cm.columns
+			.filter(
+				(c) =>
+					columnOffers(this.#factsOf(c, uniqueAmong(cm.rows, c)), true).group
+			)
+			.map((c) => ({ key: c, label: cm.labelOf(c) }));
+	}
+
 	/** Reads what the column's menus go by from its rows (ColumnFacts). */
 	#factsOf(column: ColumnKey, found: Uniqueness): ColumnFacts {
 		const cm = this.#host.columns;
@@ -1000,8 +1026,10 @@ export class TableMenus {
 			facts: this.#factsOf(column, uniqueAmong(cm.rows, column)),
 			groupable: h.groupable(),
 			group: () => h.groupOn(column),
-			histogram: () => h.charts.histogramMenu(column),
-			weekHours: () => h.charts.weekHoursMenu(column),
+			charts: () => h.charts.choices(column, !!h.pivot()),
+			chart: (x, y) => {
+				this.menu = { x, y, charts: { column } };
+			},
 			total: {
 				current: cm.aggregateOf(column),
 				allowed: aggregatesFor(cm.kindOf(column)),
