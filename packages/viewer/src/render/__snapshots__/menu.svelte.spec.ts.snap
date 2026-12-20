@@ -63,6 +63,7 @@ exports[`the orders table > the column menu > a date column: date styles, time s
   "Column:",
   "  Filter",
   "  Group",
+  "  Weekday × hour",
   "  Settings",
   "Sort:",
   "  Asc",
