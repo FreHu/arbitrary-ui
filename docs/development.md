@@ -462,6 +462,12 @@ To know a table is up, they wait for its `au:table` performance mark (`tableShow
 - A patch reaches only the files it changes. A package whose `browser` field names another file, such as a minified copy, needs a resolver pointing at the patched one.
 - A patch is a stopgap: each one is also proposed upstream, and dropped once upstream ships it.
 
+## Held-back versions
+
+A dependency held below its latest release names why, and when to lift it, in the `AGENTS.md` of the package that uses it. Upgrade it only then.
+
+- `micromark` stays at 4.0.2 until a release fixes 4.0.3's slowdown on block quotes and lists: [packages/core/AGENTS.md](../packages/core/AGENTS.md).
+
 ## Vendored code
 
 Code copied from another project into ours lives in a package's `src/vendor/<name>/`, which we change as our own. Today that is PapaParse's string parser, in `packages/core/src/vendor/papaparse/` ([packages/core/AGENTS.md](../packages/core/AGENTS.md) says why and what changed).

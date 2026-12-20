@@ -32,6 +32,10 @@
   - A quote not doubled at a quoted value's end (`"Smart Tv 43"";"4201"`) is the value's own, the next quote closing the field, where a quote that opens text follows the delimiter or line break: no writer that doubles quotes writes that.
   - Upstream's fixes don't reach it by themselves: check PapaParse's `CHANGELOG.md` ("Security Fixes") before a release. Its own test cases for the options kept run in `papaparse.spec.ts` (`upstream-cases.json`, written by `scripts/papaparse-cases.ts`).
   - `papaparse-oracle.spec.ts` compares it with PapaParse as it was before vendoring (`oracle-5.7.2.js`, specs only) on random text. A change on purpose goes in its `intended` list.
+- **`micromark` is held at 4.0.2** ([docs/development.md](../../docs/development.md#held-back-versions)). 4.0.3 made block quotes and nested lists quadratic: a 39 KB file of block quotes takes 2.7 s to read under 4.0.3, 0.18 s under 4.0.2 ([micromark#246](https://github.com/micromark/micromark/issues/246)).
+  - `micromark-core-commonmark` stays at 2.0.4, as npm installs it. It keeps the fix for many closing brackets in links, which the footnote extension's fix ([micromark-extension-gfm-footnote#7](https://github.com/micromark/micromark-extension-gfm-footnote/pull/7)) needs. Its cost: setext headings (`a` over `=`) stay quadratic, as that slowdown is in core 2.0.4.
+  - The HTML is the same under 4.0.2 as under 4.0.3.
+  - Lift it once micromark releases the fix for #246 ([micromark#249](https://github.com/micromark/micromark/pull/249) or one like it): upgrade, then open the slow files of the markdown hostile-input set to check block quotes and lists stay fast.
 - **Formulas** (`infer/formula/`): see [infer/formula/AGENTS.md](src/infer/formula/AGENTS.md).
 - `infer/unicode/` is third-party reference data for specs only — nothing ships, and its notice stays beside it.
 - **Syntax highlighting (twinkleplop)** (`infer/values/syntax.ts`, `twinkle.ts`):
