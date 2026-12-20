@@ -37,6 +37,7 @@ export interface WhatsNewCheck {
  *   it again.
  * - newer, under `after` (a patch, by default): stores nothing, shows nothing. The next update
  *   that reaches it lists every version since the one last shown, these patches' fixes included.
+ * - newer, with `after` set to never: stores the running one as seen, shows nothing.
  * - older: a downgrade. Stores the running one, shows nothing.
  */
 export function checkWhatsNew(
@@ -50,6 +51,8 @@ export function checkWhatsNew(
 	const order = compareVersions(running, stored);
 	if (order === 0) return {};
 	if (order < 0) return { store: running };
+	// Off: every version counts as seen, so turning it back on brings news from then on.
+	if (after === 'never') return { store: running };
 	return reaches(stored, running, after)
 		? { store: running, since: stored }
 		: {};

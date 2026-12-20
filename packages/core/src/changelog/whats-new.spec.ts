@@ -57,6 +57,14 @@ describe('whether What’s new shows as an extension starts', () => {
 		expect(await take(store, '0.12.1')).toBeUndefined();
 	});
 
+	it('turned off, counts each version as seen: turned on again, news start from there', async () => {
+		const store = memory('0.12.0');
+		expect(await take(store, '0.13.0', 'never')).toBeUndefined();
+		expect(await take(store, '0.14.0', 'never')).toBeUndefined();
+		expect(store.version).toBe('0.14.0');
+		expect(await take(store, '0.15.0', 'minor')).toBe('0.14.0');
+	});
+
 	it('lists a silent patch’s fixes with the next update over the threshold', async () => {
 		const entries = parseChangelog(`
 ## [0.14.0] - 2026-12-30
@@ -101,7 +109,7 @@ describe('whether What’s new shows as an extension starts', () => {
 		'from %s to %s with the threshold %s shows: %s',
 		(from, to, after, shows) => {
 			const check = checkWhatsNew(from, to, after);
-			expect(check.store).toBe(shows ? to : undefined);
+			expect(check.store).toBe(shows || after === 'never' ? to : undefined);
 			expect(check.since !== undefined).toBe(shows);
 		}
 	);
