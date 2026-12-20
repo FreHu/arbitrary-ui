@@ -1,5 +1,6 @@
 // Lists the site's pages for search engines, written out at build time from the routes themselves.
-import { publicPages, SITE } from '../site';
+import { publicPages } from '../public-pages';
+import { SITE } from '../site';
 
 export const prerender = true;
 
