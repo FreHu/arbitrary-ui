@@ -22,13 +22,13 @@ Arbitrary UI turns data files into readable pages. It comes as a web app, a VS C
 - **The hosting provider sees what any website's host sees:** requests for the app's files, with your IP address and browser. It never sees the data. A company that minds can host the static files itself.
 - **Every build lists what it ships:** third-party notices, a CycloneDX SBOM, and the license. A dependency under a license that isn't on the allowlist fails the build.
 
-| Host                | What it can read                                                               | What it asks the browser or editor for                                                           | Network                                                |
-| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| Web app             | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                                       | Its own files from its host; web media only when asked |
-| VS Code extension   | The data shown, and the files beside it that describe it                       | Nothing: VS Code has no extension permissions                                                    | Web media only when asked                              |
-| Orca plugin         | The text of the file opened with it                                            | Its own storage, for the toolbar's picks                                                         | None: Orca's frame forbids it                          |
-| Browser extension   | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, session storage, scripting, a right-click menu item, the clicked tab; sites optional | None of its own                                        |
-| DevTools-only build | DevTools' network log, while DevTools is open                                  | Nothing                                                                                          | None of its own                                        |
+| Host                | What it can read                                                               | What it asks the browser or editor for                                                   | Network                                                |
+| ------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Web app             | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                               | Its own files from its host; web media only when asked |
+| VS Code extension   | The data shown, and the files beside it that describe it                       | Nothing: VS Code has no extension permissions                                            | Web media only when asked                              |
+| Orca plugin         | The text of the file opened with it                                            | Its own storage, for the toolbar's picks                                                 | None: Orca's frame forbids it                          |
+| Browser extension   | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, storage, scripting, a right-click menu item, the clicked tab; sites optional | None of its own                                        |
+| DevTools-only build | DevTools' network log, while DevTools is open                                  | Nothing                                                                                  | None of its own                                        |
 
 ## No data leaves the machine
 
@@ -288,14 +288,14 @@ A Chromium extension (Manifest V3) that shows the JSON a website loads, in the s
 
 **Installing it grants no site.** The manifest has no `host_permissions` and no `content_scripts`, and doesn't ask for `tabs`. [`capture.spec.ts`](../apps/chrome/src/capture.spec.ts) fails the build if that changes.
 
-| Permission                                      | What for                                                                                                  |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `activeTab`                                     | A click on the toolbar button or the menu item lends the extension that one tab, until it leaves the site |
-| `contextMenus`                                  | **Show in Arbitrary UI…** in a web page's right-click menu                                                |
-| `scripting`                                     | Putting its page scripts into a lent tab, and registering two of them for sites you granted               |
-| `sidePanel`                                     | Its view                                                                                                  |
-| `storage`                                       | Session storage: which tabs have a panel watching them. No captured data                                  |
-| `optional_host_permissions`: every http(s) site | Asked for only when you pick it, one site or all                                                          |
+| Permission                                      | What for                                                                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `activeTab`                                     | A click on the toolbar button or the menu item lends the extension that one tab, until it leaves the site                                |
+| `contextMenus`                                  | **Show in Arbitrary UI…** in a web page's right-click menu                                                                               |
+| `scripting`                                     | Putting its page scripts into a lent tab, and registering two of them for sites you granted                                              |
+| `sidePanel`                                     | Its view                                                                                                                                 |
+| `storage`                                       | Session storage: which tabs have a panel watching them. Local storage: the version last run and the What's new setting. No captured data |
+| `optional_host_permissions`: every http(s) site | Asked for only when you pick it, one site or all                                                                                         |
 
 The browser shows no warning for `contextMenus` at install. The menu item is listed on every web page, but nothing of the extension's goes into a page until you choose it.
 

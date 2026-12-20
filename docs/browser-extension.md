@@ -33,6 +33,10 @@ The panel opens the newest item in the list. It follows new ones until you pick 
 
 The item shows as every host shows a document ([viewer.md](viewer.md)), as the preview, its outline or its structure. It gets the same notes about its text, such as a key written twice. A response that doesn't read shows as its text, with why in a note; JSON cut off partway shows as far as it goes. A line also says when a guard such as `)]}'` came off its JSON.
 
+## What's new after an update
+
+After the extension updates, the side panel shows what changed since the version you last ran, once, inside the panel. A fresh install shows nothing. By default only an update with new features shows it, not one with fixes alone. **What's new** under **Updates** in the display settings picks after which updates it shows, or never.
+
 ## Showing a part of the page
 
 Some data is only on the page, not in anything it loaded: a table, a code block with JSON or CSV in it, a text box. To see it in the panel, right-click the page and choose **Show in Arbitrary UI…**.

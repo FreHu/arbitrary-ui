@@ -7,6 +7,7 @@
  * Not checked here, as Playwright can do neither: the click on the toolbar button that lends a tab,
  * and the browser's question when a site is granted.
  * Screenshots: screenshots/chrome-extension/extension-panel.png, and extension-panel-dark.png in dark mode;
+ * whats-new.png and whats-new-dark.png, What's new after an update (none on a fresh install, none twice);
  * a theme picked in the display settings and held over a reload in screenshots/chrome-settings/.
  *
  * Run `npm run build:extension` first, then `node scripts/try-extension.ts`.
@@ -194,7 +195,43 @@ console.log(
 	'| fetch still untouched:',
 	await untouched(other)
 );
+
+// What's new: the panel above was the first on a fresh profile, so nothing showed. After an update
+// (an older version stored as last run) the next panel shows it, inside the panel, and only it.
+const whatsNew = (p: Page) => p.getByRole('dialog', { name: "What's new" });
+console.log(
+	"fresh install, What's new shown:",
+	await whatsNew(otherPanel).count()
+);
 await otherPanel.close();
+await worker.evaluate(() =>
+	chrome.storage.local.set({ seenVersion: '0.11.0' })
+);
+const updated = await openSidePanel(ctx, worker, {
+	width: 420,
+	height: 800,
+	asInstalled: true
+});
+await whatsNew(updated).waitFor();
+console.log(
+	"after an update from 0.11.0, What's new lists:",
+	(await whatsNew(updated).locator('h3').allInnerTexts()).map((t) =>
+		t.replace(/\s+/g, ' ')
+	)
+);
+await updated.waitForTimeout(300);
+await updated.screenshot({ path: join(panelShots, 'whats-new.png') });
+await updated.emulateMedia({ colorScheme: 'dark' });
+await updated.waitForTimeout(300);
+await updated.screenshot({ path: join(panelShots, 'whats-new-dark.png') });
+await whatsNew(updated).getByRole('button', { name: 'Close' }).click();
+await whatsNew(updated).waitFor({ state: 'detached' });
+await updated.close();
+const again = await openSidePanel(ctx, worker);
+await again.getByText(/Click the Arbitrary UI button/).waitFor();
+await again.waitForTimeout(500);
+console.log("the next panel, What's new shown:", await whatsNew(again).count());
+await again.close();
 await other.close();
 
 const site = await ctx.newPage();

@@ -2920,7 +2920,7 @@ webMedia:
   # Another button beside it, one per site the images come from: asks about that site's images.
   imagesFromSite: 'From {site}…'
 
-# The list of what changed in the app, opened from the version in the status bar.
+# The list of what changed: the web app's What's new tile opens it, the extensions show it after an update.
 changelog:
   # Title of the dialog that lists the changes.
   title: "What's new"
@@ -2928,6 +2928,18 @@ changelog:
   newBadge: 'New'
   # Button: closes the dialog.
   close: 'Close'
+  # Heading of the browser extension's settings section on what shows after it updates.
+  section: 'Updates'
+  # Field there: when the list of changes shows by itself, inside the panel, after an update.
+  afterUpdate: "What's new"
+  # Choice of it: only when the first number of the version changes (1.0, 2.0).
+  afterMajor: 'After a major version'
+  # Choice of it, the default: when an update brings new features (0.13, 0.14), not for fixes alone.
+  afterMinor: 'After new features'
+  # Choice of it: after every update, fixes included.
+  afterPatch: 'After every update'
+  # Choice of it: never shows by itself.
+  afterNever: 'Never'
 
 # The whole document, as shown in the preview.
 document:

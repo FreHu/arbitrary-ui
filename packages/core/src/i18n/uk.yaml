@@ -2919,6 +2919,18 @@ changelog:
   newBadge: 'Нове'
   # Button: closes the dialog.
   close: 'Закрити'
+  # Heading of the browser extension's settings section on what shows after it updates.
+  section: 'Оновлення'
+  # Field there: when the list of changes shows by itself, inside the panel, after an update.
+  afterUpdate: 'Що нового'
+  # Choice of it: only when the first number of the version changes (1.0, 2.0).
+  afterMajor: 'Після нової основної версії'
+  # Choice of it, the default: when an update brings new features (0.13, 0.14), not for fixes alone.
+  afterMinor: 'Після нових функцій'
+  # Choice of it: after every update, fixes included.
+  afterPatch: 'Після кожного оновлення'
+  # Choice of it: never shows by itself.
+  afterNever: 'Ніколи'
 
 # The whole document, as the preview shows it.
 document:

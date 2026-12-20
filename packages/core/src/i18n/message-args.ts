@@ -225,8 +225,14 @@ export interface MessageArgs {
 	'cell.close': never;
 	'cell.openImageFields': never;
 	'cell.openText': never;
+	'changelog.afterMajor': never;
+	'changelog.afterMinor': never;
+	'changelog.afterNever': never;
+	'changelog.afterPatch': never;
+	'changelog.afterUpdate': never;
 	'changelog.close': never;
 	'changelog.newBadge': never;
+	'changelog.section': never;
 	'changelog.title': never;
 	'chart.barsFirst': { count: number; shown: string | number; total: string | number };
 	'chart.binRange': { from: string | number; to: string | number };

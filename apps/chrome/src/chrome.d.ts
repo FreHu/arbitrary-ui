@@ -42,6 +42,8 @@ declare namespace chrome {
 		): Promise<T>;
 		/** Gives a file packaged with the extension, as a URL a page can fetch. */
 		getURL(path: string): string;
+		/** Gives manifest.json as the browser read it: its `version` is the one running. */
+		getManifest(): { version: string };
 		reload(): void;
 		onConnect: Event<(port: runtime.Port) => void>;
 		onInstalled: Event<() => void>;
@@ -60,6 +62,11 @@ declare namespace chrome {
 			get(key: string): Promise<Record<string, unknown>>;
 			set(items: Record<string, unknown>): Promise<void>;
 			remove(key: string): Promise<void>;
+		};
+		/** Kept across restarts: the version last run and the What's new setting (whats-new.svelte.ts). */
+		local: {
+			get(key: string | string[]): Promise<Record<string, unknown>>;
+			set(items: Record<string, unknown>): Promise<void>;
 		};
 	};
 	const sidePanel: {

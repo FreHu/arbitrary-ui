@@ -46,6 +46,7 @@
 		captures,
 		page,
 		settings,
+		hostSettings,
 		empty
 	}: {
 		captures: Capture[];
@@ -53,6 +54,8 @@
 		page?: string;
 		/** Takes the reader's display settings, which the panel holds: their menu is among the buttons here. */
 		settings: DisplaySettings;
+		/** Adds the panel's own sections to the display settings' menu (the side panel's What's new). */
+		hostSettings?: Snippet;
 		/** Renders while nothing is captured. */
 		empty: Snippet;
 	} = $props();
@@ -241,6 +244,7 @@
 			/>
 			<DisplaySettingsMenu
 				{settings}
+				{hostSettings}
 				class={btn}
 			/>
 			<button

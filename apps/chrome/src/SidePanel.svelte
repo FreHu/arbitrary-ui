@@ -27,12 +27,25 @@
 		type RelayMessage
 	} from './capture';
 	import CaptureBrowser from './CaptureBrowser.svelte';
+	import ChangelogDialog from '@arbitrary-ui/viewer/changelog/ChangelogDialog.svelte';
+	import { WHATS_NEW_AFTER } from '@arbitrary-ui/core/changelog/whats-new';
+	import { WhatsNew } from './whats-new.svelte';
 
 	/** Holds the reader's display settings, the same as in the web app: its menu is in CaptureBrowser. */
 	const settings = new DisplaySettings();
 	settings.apply();
 	// Before rendering, so the panel doesn't draw once in the old language.
 	$effect.pre(() => useLanguage(settings.language));
+
+	/** Shows What's new once after an update; its setting sits among the display settings. */
+	const whatsNew = new WhatsNew();
+	inBackground(whatsNew.start());
+	const AFTER_LABELS = {
+		major: 'changelog.afterMajor',
+		minor: 'changelog.afterMinor',
+		patch: 'changelog.afterPatch',
+		never: 'changelog.afterNever'
+	} as const;
 
 	let tabId = $state<number>();
 	let page = $state<string>();
@@ -396,6 +409,24 @@
 			{page}
 			{settings}
 		>
+			{#snippet hostSettings()}
+				<fieldset class="section">
+					<legend class="section-title caps-title">
+						{t('changelog.section')}
+					</legend>
+					<label class="field small-label">
+						{t('changelog.afterUpdate')}
+						<select
+							bind:value={whatsNew.after}
+							class="form-control"
+						>
+							{#each WHATS_NEW_AFTER as after (after)}
+								<option value={after}>{t(AFTER_LABELS[after])}</option>
+							{/each}
+						</select>
+					</label>
+				</fieldset>
+			{/snippet}
 			{#snippet empty()}
 				{#if !missed.length && !noAccess && !picking}
 					<p class="empty">{t('extension.noCaptures')}</p>
@@ -404,6 +435,13 @@
 		</CaptureBrowser>
 	{/key}
 </div>
+{#if whatsNew.entries.length}
+	<ChangelogDialog
+		entries={whatsNew.entries}
+		since={null}
+		onclose={() => whatsNew.close()}
+	/>
+{/if}
 
 <style>
 	@layer reset, base, components;

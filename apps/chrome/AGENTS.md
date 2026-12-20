@@ -16,5 +16,5 @@ Browser extension (side panel + DevTools tab). Loading, permissions, and dev rel
 ## Testing
 
 - Node specs (`capture.spec.ts`, `devtools-log.spec.ts`, `capture-filter.spec.ts`, `capture-labels.spec.ts`, `capture-thrown.spec.ts`) load plain scripts as text against stand-in `window`/`chrome`/`document` objects and verify `manifest.json`.
-- Browser specs (`DevtoolsPanel.svelte.spec.ts`, `pick.svelte.spec.ts`) use fake `chrome.devtools` / `RelayHandle`.
+- Browser specs (`DevtoolsPanel.svelte.spec.ts`, `pick.svelte.spec.ts`, `whats-new.svelte.spec.ts`) use fake `chrome.devtools` / `RelayHandle` / `chrome.storage.local`.
 - `npm run try:extension` (`scripts/try-extension.ts`) tests the built extension in Chromium against `test-site/` (`https://orbit-shop.test`, `serveTestSite` in `scripts/lib/test-site.ts`). Toolbar click and browser permission prompts are checked manually.
