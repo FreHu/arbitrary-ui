@@ -53,7 +53,7 @@ describe('weekday × hour heatmap from the aui file', () => {
 	it('says its axes once, in the title', () => {
 		const caption = figure()!
 			.querySelector('figcaption')!
-			.textContent!.replace(/\s+/g, ' ')
+			.textContent.replace(/\s+/g, ' ')
 			.trim();
 		expect(caption).toBe(t('chart.weekHoursTitle', { column: 'Time' }));
 	});
