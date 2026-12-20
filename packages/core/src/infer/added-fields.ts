@@ -64,7 +64,7 @@ export function withAddedFields(
 			for (const [k, y] of inner) setOwn(o, String(k), y);
 			out = o;
 		}
-		keepWritten(v as object, out);
+		keepWritten(v, out);
 		if (table) {
 			added.push(table.fields);
 			const rows = out as Record<RowKey, unknown>;
