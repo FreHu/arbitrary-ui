@@ -21,19 +21,41 @@
 - Fixed the number range filter reading `1,5` as 15 when the number format uses a decimal comma.
 - Fixed Parquet's shredded VARIANT decimals and binary values reading as null or garbage.
 - Exported pages open in GitHub pull request artifacts.
+- A table's "…" menu offers **Group by** and **Chart**, so you no longer have to find them in a column's menu. Chart lists every chart the table can draw, scatter plots included.
+- A date column with times of day can show a **weekday × hour heatmap** of when its items happen, with working hours outlined. Clicking a cell filters the table to it. The aui file's option is `weekHours`.
+- A scatter plot can change the column across, not only the one up.
+- A scatter plot of more than 3,000 points says it shows a sample, and the sample keeps the extremes and outliers.
+- Markdown full of block quotes or nested lists opens many times faster.
+- Fixed the arrow of an open group in a menu pointing left.
 
 ### Web app
 
 - Edit values warns at once when the browser won't let you save the file (hidden folders in your home folder, such as `.claude`), and a refused save says why.
 - A data file opened together with its aui file keeps its name, so the aui file's options apply to it.
+- **What's new** opens by itself after an update with new features. **What's new** on the Settings page picks after which updates it opens: a major version, new features (the default), every update, or never.
 
 ### VS Code
 
 - The web media setting is read only from user settings, so a workspace's `.vscode/settings.json` can no longer turn on loading from the web.
+- **What's new** shows in the preview after an update, with the versions since the one it last showed. `arbitraryUi.whatsNew` picks after which updates: major, minor (the default), patch or never.
 
 ### Browser extension
 
 - A captured CSV response's `header=present` or `header=absent` content type settles whether its first line is a header.
+- **What's new** shows in the side panel after an update, with a setting under **Updates** in the display settings.
+- The display settings are always at the top of the side panel, even when nothing is captured.
+
+### Orca
+
+- **What's new** shows over the file after an update, with a setting under **Updates** in the display settings.
+
+### Command line
+
+- `export` warns when a `scatter` or `weekHours` option sits on something that isn't a table.
+
+### Site
+
+- The home page shows the product at work in its first screen, and **Works with** lists every format the app reads.
 
 ## [0.12.0] - 2026-12-18
 
