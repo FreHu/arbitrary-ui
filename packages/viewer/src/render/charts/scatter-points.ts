@@ -74,7 +74,7 @@ function outlyingness(values: number[]): (v: number) => number {
 	const unit = iqr || 1;
 	const low = q1 - 1.5 * iqr;
 	const high = q3 + 1.5 * iqr;
-	return (v) => (v < low ? (low - v) / unit : v > high ? (v - high) / unit : 0);
+	return (v) => Math.max(low - v, v - high, 0) / unit;
 }
 
 /**
