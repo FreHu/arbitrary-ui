@@ -14,6 +14,7 @@
 	import { backlog, LIVE, logLine } from './live-log';
 	import { inBackground, loadTag, tagThemes, type TagTheme } from './tag';
 	import TagView from './TagView.svelte';
+	import { watchSeen } from './watch';
 
 	/**
 	 * Describes what the demo hands the tag: a file, its options as an aui file's, its CSS; or the files
@@ -91,21 +92,11 @@
 	const tabs = $state<HTMLButtonElement[]>([]);
 	let panel = $state<HTMLElement>();
 	/** Tells whether the box is on screen and the page's tab shown: the live log only grows while someone can see it. */
-	let inView = $state(false);
-	let pageShown = $state(true);
+	let seen = $state(false);
 
 	onMount(() => {
 		inBackground(loadTag().then(() => (themes = tagThemes())));
-		const onVisibility = () => (pageShown = !document.hidden);
-		document.addEventListener('visibilitychange', onVisibility);
-		const observer = new IntersectionObserver(([e]) => {
-			inView = e?.isIntersecting ?? false;
-		});
-		if (panel) observer.observe(panel);
-		return () => {
-			document.removeEventListener('visibilitychange', onVisibility);
-			observer.disconnect();
-		};
+		if (panel) return watchSeen(panel, (yes) => (seen = yes));
 	});
 
 	let lines: string[] = [];
@@ -144,7 +135,7 @@
 	});
 
 	$effect(() => {
-		if (current !== LIVE || !inView || !pageShown) return;
+		if (current !== LIVE || !seen) return;
 		const timer = setInterval(() => {
 			const now = Date.now();
 			const added =
@@ -226,7 +217,7 @@
 		</label>
 		{#if current === LIVE}
 			<span class="aside status">
-				{inView && pageShown ? 'A new line every second' : 'Paused'}
+				{seen ? 'A new line every second' : 'Paused'}
 			</span>
 		{/if}
 	</div>

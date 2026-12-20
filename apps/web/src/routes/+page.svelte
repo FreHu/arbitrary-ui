@@ -1,6 +1,5 @@
 <script lang="ts">
 	import ContactLink from './ContactLink.svelte';
-	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import FileDropTarget from '#web/FileDropTarget.svelte';
@@ -14,7 +13,8 @@
 	import IconBlocks from '~icons/lucide/blocks';
 	import IconPanelLeft from '~icons/lucide/panel-left';
 	import IconPuzzle from '~icons/lucide/puzzle';
-	import Demo from './Demo.svelte';
+	import { onMount } from 'svelte';
+	import { afterLoad } from './watch';
 	import Descent from './Descent.svelte';
 	import FileHouse from './FileHouse.svelte';
 	import './house.css';
@@ -128,6 +128,13 @@
 			text: 'The same viewer in the web app, VS Code, Chrome, the terminal, Orca and the `<arbitrary-ui>` tag. No server, no login and a Content Security Policy that forbids uploads.'
 		}
 	];
+
+	/**
+	 * Holds the demo's module, asked for once the page has loaded: its code and examples would
+	 * otherwise share the first screen's bandwidth.
+	 */
+	let demo = $state<Promise<typeof import('./Demo.svelte')>>();
+	onMount(() => afterLoad(() => (demo = import('./Demo.svelte'))));
 
 	/** Opens `drop` in the app, which takes it over in this same page. */
 	async function openInApp(drop: Drop) {
@@ -301,11 +308,16 @@
 				more examples, a full text editor and can be tried on your own files.
 			</p>
 
-			{#if browser}
-				<Demo />
-			{:else}
+			<!-- Its room kept while it loads, so nothing under it moves. -->
+			{#await demo}
 				<div class="demo-placeholder"></div>
-			{/if}
+			{:then loaded}
+				{#if loaded}
+					<loaded.default />
+				{:else}
+					<div class="demo-placeholder"></div>
+				{/if}
+			{/await}
 		</section>
 
 		<section
