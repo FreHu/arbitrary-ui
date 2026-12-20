@@ -474,7 +474,7 @@ To know a table is up, they wait for its `au:table` performance mark (`tableShow
 - A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md), `hyparquet` in [packages/parquet/AGENTS.md](../packages/parquet/AGENTS.md), `json-p3` in [packages/core/AGENTS.md](../packages/core/AGENTS.md). The one for Vitest's Playwright provider, which only the specs use, is in [testing.md](testing.md).
 - Vite keeps a copy of each dependency for the dev server and the browser specs (`node_modules/.vite/`). Changing a patch's files by hand doesn't refresh that copy: delete `node_modules/.vite/` after it, or the specs run against the old code.
 - A patch reaches only the files it changes. A package whose `browser` field names another file, such as a minified copy, needs a resolver pointing at the patched one.
-- A patch is a stopgap: each one is also proposed upstream, and dropped once upstream ships it.
+- A patch is a stopgap: each one is also proposed upstream, and dropped once upstream ships it. The exception is a patch for behaviour upstream's spec intends, such as `json-p3`'s doubles: it stays local, and its `AGENTS.md` note says so.
 
 ## Held-back versions
 
