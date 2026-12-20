@@ -376,7 +376,7 @@
 			Holds the note's height at each width before its viewer has drawn it, so nothing under it
 			moves when it does: the tallest it was measured at in each range, its cards one, two or
 			three to a row. Its box stretches to it, ending a little low at some widths. Measured in
-			Chromium at the default text size; measure again when the note or its options change.
+			Chromium at the default text size; descent-note.svelte.spec.ts fails when the note outgrows them.
 		*/
 		.note-room {
 			display: grid;
