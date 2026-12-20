@@ -2,12 +2,22 @@
 	// Shows the landing page's descent: one record taken down five circles of a mangled export, a
 	// floor of the drawn house per circle, the stairs giving way on the last, then the app reading
 	// the last one whole.
-	import { browser } from '$app/env';
+	import { onMount } from 'svelte';
 	import IconFileText from '~icons/lucide/file-text';
-	import CirclesNote from './CirclesNote.svelte';
 	import CodeText from './CodeText.svelte';
 	import FileHouse from './FileHouse.svelte';
 	import { CIRCLES } from './descent';
+	import { whenNear } from './watch';
+
+	/**
+	 * Holds the note's module, asked for once the reader scrolls near it: the viewer it shows the
+	 * note in is hundreds of KB, which would hold the page's load event back on a slow connection.
+	 */
+	let note = $state<Promise<typeof import('./CirclesNote.svelte')>>();
+	let opened: HTMLElement;
+	onMount(() =>
+		whenNear(opened, () => (note = import('./CirclesNote.svelte')))
+	);
 
 	/**
 	 * Draws one floor's flight of stairs corner to corner, so the flights of all floors join into one
@@ -119,14 +129,20 @@
 			<h2 class="site-heading">But you have Arbitrary UI</h2>
 			<p class="house-voice">Which opens it like nothing happened.</p>
 			<figure
+				bind:this={opened}
 				id="opened"
 				class="note"
 			>
-				{#if browser}
-					<CirclesNote />
-				{:else}
+				<!-- Its room kept until it loads, so nothing under it moves. -->
+				{#await note}
 					<div class="note-placeholder"></div>
-				{/if}
+				{:then loaded}
+					{#if loaded}
+						<loaded.default />
+					{:else}
+						<div class="note-placeholder"></div>
+					{/if}
+				{/await}
 				<figcaption>
 					Arbitrary UI decodes the base64, reads the CSV with truncated JSON in
 					its cells, and shows the records down to where the export stops.
