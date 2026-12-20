@@ -643,6 +643,8 @@ chart:
   sampled: '{count, plural, other {sample of {n}}}'
   # Tooltip of that facet.
   sampledTitle: 'Too many items to draw each one: an even spread of them, plus the lowest, the highest and the outliers. The correlation counts every item.'
+  # Name and tooltip of a drop-down on a scatter chart that picks the column on the horizontal axis.
+  scatterAcross: 'Horizontal axis'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Vertical axis'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

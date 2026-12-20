@@ -274,6 +274,28 @@ describe('scatter plot', () => {
 			.toMatch(/^\w+ .*Area \(m²\): \d+ Price: €[\d,]+/);
 	});
 
+	it('changes either axis from its drop-down', async () => {
+		await show(flats, auiOf(flatsOptions));
+		await expect.poll(caption).toMatch(/^Area \(m²\) against price/);
+		const across = page.getByRole('combobox', {
+			name: t('chart.scatterAcross')
+		});
+		// The column on the other axis isn't on offer.
+		await expect
+			.poll(() =>
+				[...across.element().querySelectorAll('option')].map((o) =>
+					o.textContent?.trim()
+				)
+			)
+			.toEqual(['Rooms', 'Area (m²)']);
+		await across.selectOptions('Rooms');
+		await expect.poll(caption).toMatch(/^Rooms against price/);
+		await page
+			.getByRole('combobox', { name: t('chart.scatterAgainst') })
+			.selectOptions('Area (m²)');
+		await expect.poll(caption).toMatch(/^Rooms against area \(m²\)/);
+	});
+
 	it('draws the dots of a table of very many rows', async () => {
 		const rows = Array.from({ length: 300_000 }, (_, i) => ({
 			x: i,

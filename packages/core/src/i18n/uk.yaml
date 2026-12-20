@@ -640,6 +640,8 @@ chart:
   sampled: '{count, plural, other {у вибірці {n}}}'
   # Tooltip of that facet.
   sampledTitle: 'Елементів забагато, щоб показати кожен: графік показує рівномірну вибірку, а також найменші, найбільші та викидні значення. Кореляція враховує всі елементи.'
+  # Name and tooltip of a drop-down on a scatter chart that picks the column on the horizontal axis.
+  scatterAcross: 'Горизонтальна вісь'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Вертикальна вісь'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

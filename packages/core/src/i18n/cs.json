@@ -270,6 +270,7 @@
 	"chart.layoutTitle": "{layout, select,\n  data {Kam data umisťují každý uzel}\n  tree {Každý potomek pod svým rodičem}\n  layered {Každé spojení míří dolů, od toho, co je první, k tomu, co následuje}\n  force {Spojené uzly se přitahují, všechny se odpuzují}\n  other {Spojené uzly se přitahují, všechny se odpuzují}}",
 	"chart.sampled": "{count, plural, other {vzorek {n}}}",
 	"chart.sampledTitle": "Položek je moc na to, aby se vykreslila každá: graf ukazuje rovnoměrný výběr z nich a k tomu nejnižší, nejvyšší a odlehlé hodnoty. Korelace počítá se všemi položkami.",
+	"chart.scatterAcross": "Vodorovná osa",
 	"chart.scatterAgainst": "Svislá osa",
 	"chart.scatterLabel": "{title}: {count, plural, one {# položka} few {# položky} other {# položek}}, {x} vodorovně, {y} svisle",
 	"chart.scatterTitle": "{y} podle {x}",

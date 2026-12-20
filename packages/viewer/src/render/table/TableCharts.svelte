@@ -82,6 +82,13 @@
 			: undefined;
 	});
 
+	/** Lists the columns a scatter's axis can take: any amount but the other axis's. */
+	const axisChoices = (other: ColumnKey) =>
+		charts
+			.plottable()
+			.filter((c) => c !== other)
+			.map((c) => ({ key: c, label: labelOf(c) }));
+
 	const hist = $derived(charts.hist);
 	const scatters = $derived(charts.scatter);
 	const graph = $derived(charts.graph);
@@ -136,10 +143,12 @@
 		split={scatter.split}
 		formatX={scatter.formatX}
 		formatY={scatter.formatY}
-		yOptions={charts
-			.plottable()
-			.filter((c) => c !== scatter.x)
-			.map((c) => ({ key: c, label: labelOf(c) }))}
+		xOptions={axisChoices(scatter.y)}
+		bind:x={
+			() => scatter.x,
+			(v) => (charts.scatterOf = { ...charts.scatterOf!, x: v as ColumnKey })
+		}
+		yOptions={axisChoices(scatter.x)}
 		bind:y={
 			() => scatter.y,
 			(v) => (charts.scatterOf = { ...charts.scatterOf!, y: v as ColumnKey })

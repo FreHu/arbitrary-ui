@@ -642,6 +642,8 @@ chart:
   sampled: '{count, plural, other {vzorka {n}}}'
   # Tooltip of that facet.
   sampledTitle: 'Položiek je priveľa na to, aby sa vykreslila každá: graf ukazuje rovnomerný výber z nich a k tomu najnižšie, najvyššie a odľahlé hodnoty. Korelácia počíta so všetkými položkami.'
+  # Name and tooltip of a drop-down on a scatter chart that picks the column on the horizontal axis.
+  scatterAcross: 'Vodorovná os'
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Zvislá os'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of

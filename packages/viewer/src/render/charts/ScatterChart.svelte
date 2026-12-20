@@ -36,6 +36,8 @@
 		yLabel,
 		formatX,
 		formatY,
+		xOptions = [],
+		x = $bindable(),
 		yOptions = [],
 		y = $bindable(),
 		colorOptions = [],
@@ -59,6 +61,9 @@
 		/** Lists the columns the vertical axis can show; none, no choice is offered. */
 		yOptions?: { key: string; label: string }[];
 		y?: string;
+		/** Lists the columns the horizontal axis can show; none, no choice is offered. */
+		xOptions?: { key: string; label: string }[];
+		x?: string;
 		/** Lists the columns the dots can be colored by. */
 		colorOptions?: { key: string; label: string }[];
 		color?: string | undefined;
@@ -248,6 +253,10 @@
 	};
 </script>
 
+{#snippet axisOptions(options: { key: string; label: string }[])}
+	{#each options as o (o.key)}<option value={o.key}>{o.label}</option>{/each}
+{/snippet}
+
 <ChartMenu
 	for={figure}
 	{title}
@@ -278,8 +287,18 @@
 				· {t('chart.correlation', { r: r.toFixed(2) })}
 			{/if}
 		</span>
-		<!-- Price by city reads as one phrase: the two wrap together. -->
+		<!-- Area, price, by city reads as one phrase: the three wrap together. -->
 		<span class="wrap-together">
+			{#if xOptions.length}
+				<select
+					bind:value={x}
+					aria-label={t('chart.scatterAcross')}
+					use:tooltip={t('chart.scatterAcross')}
+					class={SELECT}
+				>
+					{@render axisOptions(xOptions)}
+				</select>
+			{/if}
 			{#if yOptions.length}
 				<select
 					bind:value={y}
@@ -287,9 +306,7 @@
 					use:tooltip={t('chart.scatterAgainst')}
 					class={SELECT}
 				>
-					{#each yOptions as o (o.key)}<option value={o.key}>
-							{o.label}
-						</option>{/each}
+					{@render axisOptions(yOptions)}
 				</select>
 			{/if}
 			{#if colorOptions.length}

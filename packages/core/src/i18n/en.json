@@ -270,6 +270,7 @@
 	"chart.layoutTitle": "{layout, select,\n  data {Where the data puts each node}\n  tree {Each child below its parent}\n  layered {Each link pointing down, from what comes first to what follows}\n  force {Linked nodes pulled together, all pushed apart}\n  other {Linked nodes pulled together, all pushed apart}}",
 	"chart.sampled": "{count, plural, other {sample of {n}}}",
 	"chart.sampledTitle": "Too many items to draw each one: an even spread of them, plus the lowest, the highest and the outliers. The correlation counts every item.",
+	"chart.scatterAcross": "Horizontal axis",
 	"chart.scatterAgainst": "Vertical axis",
 	"chart.scatterLabel": "{title}: {count, plural, one {# item} other {# items}}, {x} across, {y} up",
 	"chart.scatterTitle": "{x} against {y}",
