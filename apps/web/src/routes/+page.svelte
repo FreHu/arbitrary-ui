@@ -57,16 +57,22 @@
 	// Split: the closing tag written out would end this component's own script.
 	const STRUCTURED_TAG = `<script type="application/ld+json">${STRUCTURED}<${'/'}script>`;
 
+	/** Lists what the app reads, as docs/viewer.md's "What it reads" does. */
 	const FORMATS = [
 		'JSON',
 		'JSONC',
+		'JSON lines',
 		'YAML',
+		'TOML',
 		'XML',
 		'CSV',
 		'TSV',
-		'JSON lines',
+		'Excel workbooks',
+		'Parquet',
 		'Logs',
-		'Audio files'
+		'Images',
+		'Audio files',
+		'Video'
 	];
 
 	/** Holds the rebuttal to "an LLM reads the file for me", from the product strategy's comparison. */
@@ -645,11 +651,13 @@
 			padding-block: 3rem;
 			text-align: center;
 		}
+		/* Narrow enough to break into two even lines, none left alone on the last. */
 		.format-list {
 			display: flex;
 			flex-wrap: wrap;
 			justify-content: center;
 			gap: 0.5rem;
+			max-width: 38rem;
 		}
 		.format {
 			padding: 0.25rem 0.75rem;
