@@ -1,5 +1,40 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- CSV files of several tables (broker statements, Fitbit, Google Analytics exports) show each table under its own tab, with its totals row in the footer instead of counted as an item.
+- More real-world CSV exports read as tables instead of text: title lines above a header, statements keyed by section (Interactive Brokers), `[Name]` sections (Illumina sample sheets), bank exports with details above the transactions (mBank, ING), lab instrument exports (QuantStudio, BioTek Gen5) and Amazon settlement reports.
+- Legends, footnotes and disclaimers after a CSV table read as notes, not as rows.
+- A CSV file that isn't one table shows as its grid of cells instead of plain text, so it still sorts and selects.
+- A CSV without a header (top-million site lists, iris) keeps its first row. The aui file's `header` option settles it either way.
+- Fixed several CSV readings: an inch mark not doubled at a value's end merging two fields, ZIP codes quoted as text read as numbers, a trailing comma turning empty cells into text, and a stray `\r` at the end of lines from Python on Windows.
+- Images, sounds and CSS images from the web load per site: the question offers "Always from this site" or a whole domain, and the settings list the sites you allowed. The page's offer covers images in table cells and CSS too, not only in markdown.
+- Find marks matches that a table's filter or search hides, and a button clears that filter or search and goes to the match. Find also opens grouped and split tables to the match.
+- Cells holding a list or a record show a chevron, so they read as something that opens.
+- Scatter plots of amounts in several currencies draw one plot per currency.
+- A `compare` rule in an aui file that matches nothing shows a note, with the path it probably meant.
+- YAML merge keys (`<<: *base`) are applied.
+- Fixed a filter on a grouped table's column applying twice, once to the items and again to the groups' sums.
+- Fixed decimals with more digits than a double holds losing them in `select`, in "Copy with added fields" and through YAML merge keys.
+- Fixed the number range filter reading `1,5` as 15 when the number format uses a decimal comma.
+- Fixed Parquet's shredded VARIANT decimals and binary values reading as null or garbage.
+- Exported pages open in GitHub pull request artifacts.
+
+### Web app
+
+- Edit values warns at once when the browser won't let you save the file (hidden folders in your home folder, such as `.claude`), and a refused save says why.
+- A data file opened together with its aui file keeps its name, so the aui file's options apply to it.
+
+### VS Code
+
+- The web media setting is read only from user settings, so a workspace's `.vscode/settings.json` can no longer turn on loading from the web.
+
+### Browser extension
+
+- A captured CSV response's `header=present` or `header=absent` content type settles whether its first line is a header.
+
 ## [0.12.0] - 2026-12-18
 
 ### Everywhere
