@@ -472,12 +472,9 @@
 		.group {
 			color: var(--color-ink);
 		}
+		/* controls.css turns it down while open. */
 		.chevron {
 			display: inline-flex;
-			transition: transform 120ms ease;
-			&.open {
-				transform: rotate(90deg);
-			}
 		}
 		.check {
 			width: 0.75rem;
