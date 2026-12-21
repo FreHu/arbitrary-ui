@@ -6,6 +6,7 @@ import {
 	contacts,
 	customersWithPhones,
 	dynamoScan,
+	mongoOrders,
 	firestoreDocuments,
 	javaLog,
 	logfmtLog,
@@ -874,8 +875,11 @@ A sitemap, a flat list of a site's pages with when each changed.`,
 		{ fence: 'xml', text: mavenPom(), name: 'maven-pom' },
 		`## Database exports
 
-DynamoDB and Firestore tag each value with its type. The page reads the values, so numbers sort as numbers and times format as times, as the **MongoDB export** example does with MongoDB's tags.`,
+MongoDB, DynamoDB and Firestore tag each value with its type. The page reads the values: numbers sort as numbers, times format as times, and an integer too big for a JavaScript number stays exact. MongoDB's export, with \`$date\`, \`$numberDecimal\` and \`$numberLong\`:`,
+		json(mongoOrders(), 'mongodb'),
+		`DynamoDB's Scan, every value under its type's letter:`,
 		json(dynamoScan(), 'dynamodb'),
+		`Firestore's documents:`,
 		json(firestoreDocuments(), 'firestore')
 	]);
 	return {

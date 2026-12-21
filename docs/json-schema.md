@@ -42,7 +42,7 @@ A tab is named by the first of these that exists:
 3. the definition it refers to (`#/$defs/BankTransfer`)
 4. a field no other form has
 
-The **Payments by method** and **Webhook deliveries** examples show both `oneOf` and `anyOf`.
+The **Webhook deliveries** example shows a `oneOf`: each event type its own tab.
 
 ## Checking the data
 

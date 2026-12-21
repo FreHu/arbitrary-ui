@@ -44,8 +44,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'2000-orders',
 		'wide-table-with-pinned-columns',
 		'csv-export',
-		'bank-statement',
-		'mongodb-export'
+		'bank-statement'
 	],
 	'options-and-schemas': [
 		'orders-with-options-and-css',
@@ -53,8 +52,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'labels-in-three-languages',
 		'codes-named-by-a-schema',
 		'invoices-with-shared-schema',
-		'a-schema-written-from-the-data',
-		'payments-by-method'
+		'a-schema-written-from-the-data'
 	],
 	'api-responses': [
 		'reading-an-api-response',

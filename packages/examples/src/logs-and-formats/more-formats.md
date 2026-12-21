@@ -553,7 +553,130 @@ A Maven build file: nested, with comments, which show as notes on the elements t
 
 ## Database exports
 
-DynamoDB and Firestore tag each value with its type. The page reads the values, so numbers sort as numbers and times format as times, as the **MongoDB export** example does with MongoDB's tags.
+MongoDB, DynamoDB and Firestore tag each value with its type. The page reads the values: numbers sort as numbers, times format as times, and an integer too big for a JavaScript number stays exact. MongoDB's export, with `$date`, `$numberDecimal` and `$numberLong`:
+
+```json #mongodb
+[
+	{
+		"_id": {
+			"$oid": "e6f1a2c3b4d5e6f7a8100000"
+		},
+		"orderNumber": "ORD-202600001",
+		"customer": "Ann Berg",
+		"status": "cancelled",
+		"items": 1,
+		"total": {
+			"$numberDecimal": "1830.91"
+		},
+		"currency": "EUR",
+		"createdAt": {
+			"$date": "2026-01-15T20:52:28.608Z"
+		},
+		"sequence": {
+			"$numberLong": "9007199254740993"
+		}
+	},
+	{
+		"_id": {
+			"$oid": "e6f1a2c3b4d5e6f7a8100001"
+		},
+		"orderNumber": "ORD-202600002",
+		"customer": "Jan Horvat",
+		"status": "shipped",
+		"items": 3,
+		"total": {
+			"$numberDecimal": "915.17"
+		},
+		"currency": "CZK",
+		"createdAt": {
+			"$date": {
+				"$numberLong": "1786090820809"
+			}
+		},
+		"sequence": {
+			"$numberLong": "9007199254740994"
+		}
+	},
+	{
+		"_id": {
+			"$oid": "e6f1a2c3b4d5e6f7a8100002"
+		},
+		"orderNumber": "ORD-202600003",
+		"customer": "Bob Silva",
+		"status": "shipped",
+		"items": 1,
+		"total": {
+			"$numberDecimal": "1403.02"
+		},
+		"currency": "USD",
+		"createdAt": {
+			"$date": "2026-04-11T06:31:08.263Z"
+		},
+		"sequence": {
+			"$numberLong": "9007199254740995"
+		}
+	},
+	{
+		"_id": {
+			"$oid": "e6f1a2c3b4d5e6f7a8100003"
+		},
+		"orderNumber": "ORD-202600004",
+		"customer": "Jan Novak",
+		"status": "shipped",
+		"items": 1,
+		"total": {
+			"$numberDecimal": "32.50"
+		},
+		"currency": "CZK",
+		"createdAt": {
+			"$date": "2026-08-05T09:24:34.186Z"
+		},
+		"sequence": {
+			"$numberLong": "9007199254740996"
+		}
+	},
+	{
+		"_id": {
+			"$oid": "e6f1a2c3b4d5e6f7a8100004"
+		},
+		"orderNumber": "ORD-202600005",
+		"customer": "Dan Berg",
+		"status": "paid",
+		"items": 2,
+		"total": {
+			"$numberDecimal": "244.55"
+		},
+		"currency": "EUR",
+		"createdAt": {
+			"$date": "2026-07-19T06:32:30.362Z"
+		},
+		"sequence": {
+			"$numberLong": "9007199254740997"
+		}
+	},
+	{
+		"_id": {
+			"$oid": "e6f1a2c3b4d5e6f7a8100005"
+		},
+		"orderNumber": "ORD-202600006",
+		"customer": "Ann Silva",
+		"status": "delivered",
+		"items": 9,
+		"total": {
+			"$numberDecimal": "587.00"
+		},
+		"currency": "EUR",
+		"createdAt": {
+			"$date": "2026-03-13T00:52:58.594Z"
+		},
+		"sequence": {
+			"$numberLong": "9007199254740998"
+		}
+	}
+]
+```
+
+DynamoDB's Scan, every value under its type's letter:
 
 ```json #dynamodb
 {
@@ -797,6 +920,8 @@ DynamoDB and Firestore tag each value with its type. The page reads the values, 
 	"ScannedCount": 6
 }
 ```
+
+Firestore's documents:
 
 ```json #firestore
 {

@@ -53,13 +53,10 @@ import {
 	LEGACY_ORDERS_SCHEMA,
 	legacyOrders,
 	metroMap,
-	mongoOrders,
 	monthlyUnits,
 	nestedOrders,
 	orders,
 	ordersAndInvoices,
-	PAYMENTS_SCHEMA,
-	paymentsByMethod,
 	priceLists,
 	problemText,
 	researchNetwork,
@@ -515,12 +512,6 @@ const examples: Example[] = [
 		},
 		schemaFiles: { 'shipping-api.schema.json': SHIPPING_API_SCHEMA }
 	},
-	// A payment's method is a card, a bank transfer or PayPal, each with its own fields: tabs show which.
-	{
-		file: 'options-and-schemas/payments-by-method',
-		data: paymentsByMethod(),
-		schema: PAYMENTS_SCHEMA
-	},
 	// Each event type has its own fields; the sample event's tabs show without opening anything.
 	{
 		file: 'api-responses/webhook-deliveries',
@@ -697,7 +688,6 @@ const examples: Example[] = [
 	},
 	// Database exports that tag each value with its type: read as the values, so dates format,
 	// totals sort as numbers and big integers stay exact.
-	{ file: 'tables/mongodb-export', data: mongoOrders() },
 	// Tables in tables ten levels deep: a company down to the lines a commit changed.
 	{
 		file: 'api-responses/ten-levels-deep',

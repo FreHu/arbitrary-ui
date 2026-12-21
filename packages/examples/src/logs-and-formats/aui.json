@@ -1,4 +1,11 @@
 {
+	"orderNumber": {
+		"label": {
+			"cs": "Číslo objednávky",
+			"sk": "Číslo objednávky",
+			"uk": "Номер замовлення"
+		}
+	},
 	"customer": {
 		"label": {
 			"cs": "Zákazník",

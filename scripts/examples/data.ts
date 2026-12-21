@@ -869,7 +869,8 @@ export function shipmentPage() {
 
 /**
  * Generates a shop's payments, each paid by card, bank transfer or PayPal: one `method` field whose fields
- * depend on which. One was taken in cash, which the schema doesn't allow.
+ * depend on which. One was taken in cash, which the schema doesn't allow: PAY-5018, kept with
+ * PAYMENTS_SCHEMA for the schema page's value the schema refuses.
  */
 export function paymentsByMethod() {
 	const r = random(69);
