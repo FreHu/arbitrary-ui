@@ -281,7 +281,9 @@ export const LIBRARY: Record<string, Impl> = {
 	has: ([v, field]) => {
 		if (isBlank(v)) return null;
 		if (typeof field !== 'string') throw wrong('has', 'text', field);
-		return typeof v === 'object' && !Array.isArray(v) && Object.hasOwn(v, field);
+		return (
+			typeof v === 'object' && !Array.isArray(v) && Object.hasOwn(v, field)
+		);
 	},
 	amount: onMoney('amount', (m) => m.amount),
 	currency: onMoney('currency', (m) => m.currency)

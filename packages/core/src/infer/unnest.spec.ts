@@ -183,9 +183,9 @@ describe('objectsUnder', () => {
 			assertionResults: [{ title: `test in ${f}` }]
 		}));
 		const at = ['testResults', EACH, 'assertionResults'];
-		expect(
-			rows({ testResults: files }, at).map((r) => r.testResults)
-		).toEqual(files.map((f) => f.name));
+		expect(rows({ testResults: files }, at).map((r) => r.testResults)).toEqual(
+			files.map((f) => f.name)
+		);
 		const suites = ['a', 'b'].map((f) => ({
 			result: 'ok',
 			filePath: `tests/checkout/payments/${f}-with-a-long-name.test.ts`,
