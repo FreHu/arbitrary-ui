@@ -66,8 +66,11 @@
 
 {#snippet source()}
 	<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
+	<!-- Focusable: past its height it scrolls, and the keyboard scrolls it once it has the focus. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<pre
 		bind:this={pre}
+		tabindex="0"
 		class={['code-block', 'source', code.language === 'json' && 'au-json']}
 		{@attach (node) => {
 			void html;
