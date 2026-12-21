@@ -143,7 +143,7 @@ describe('valueDistribution', () => {
 		expect(new Date(s.edges[0]).toISOString()).toBe('2026-11-24T09:00:00.000Z');
 		expect(s.edges.every((e) => e % 3_600_000 === 0)).toBe(true);
 		// The figures are on the same clock as the bars.
-		expect(new Date(s.summary.min!).toISOString()).toBe(
+		expect(new Date(s.summary.min).toISOString()).toBe(
 			'2026-11-24T09:05:00.000Z'
 		);
 	});
