@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { FolderFile } from './folder.ts';
-import { fileRows, levelRows } from './listing.ts';
+import { checkFormula } from '@arbitrary-ui/core/infer/formula/check';
+import { tableShape } from '@arbitrary-ui/core/infer/formula/shapes';
+import type { Row } from '@arbitrary-ui/core/infer/shape';
+import {
+	FOLDER_MODES,
+	fileRows,
+	fileTableOptions,
+	levelRows
+} from './listing.ts';
 
 /** Builds files as listed in a folder; the rows read only their paths and names. */
 const listed = (...paths: string[]) =>
@@ -109,5 +117,25 @@ describe("a folder's files as rows", () => {
 			size: 12,
 			modified: '2026-11-19T10:00:00.000Z'
 		});
+	});
+});
+
+describe("the listing's own options", () => {
+	it('mark no formula as reading a missing field, in a folder with no file the app can’t show', () => {
+		// The Examples listing holds no binary file, so no row has `binary`.
+		const rows = fileRows({ files: listed('a.json', 'notes.md') });
+		const shape = tableShape(
+			rows.map((cells) => ({ cells }) as unknown as Row),
+			[...new Set(rows.flatMap((r) => Object.keys(r)))]
+		);
+		for (const mode of FOLDER_MODES)
+			for (const [key, options] of Object.entries(fileTableOptions(mode))) {
+				const formulas = [
+					options?.link,
+					...Object.values(options?.compute ?? {})
+				].filter((f): f is string => typeof f === 'string');
+				for (const f of formulas)
+					expect(checkFormula(f, shape), `${mode} ${key}: ${f}`).toEqual([]);
+			}
 	});
 });

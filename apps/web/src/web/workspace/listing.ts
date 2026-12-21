@@ -309,8 +309,9 @@ export function fileTableOptions(mode: FolderMode): AuiOptions {
 		path: {
 			label: t('folders.fileColumn'),
 			format: 'text',
-			// A file the app can't open gets no link.
-			link: 'binary ? null : path'
+			// A file the app can't open gets no link. has() names no field, so a listing without one
+			// marks no mistake.
+			link: "has(row, 'binary') ? null : path"
 		},
 		type: { label: t('folders.typeColumn'), icons: TYPE_ICONS },
 		modified: {
