@@ -282,13 +282,12 @@ songs-and-notes/spoken-lyrics.wav
 songs-and-notes/spoken-lyrics.lrc
 ${fence}
 
-The song is a WAV file beside your document, a recording made by Windows' speech engine. Its lyrics are an LRC file beside it, timed word by word from where the engine said each word starts. 
+The song is a WAV file beside your document, made by Windows' speech engine, with its lyrics in an LRC file timed word by word.
 
-- Play it: the line being sung lights up word by word, and shows large under the waveform. A click on a line plays from there.
-- The waveform marks where each line starts; a click on it jumps.
-- Over the song, the spectrogram scrolls as it plays. There are a few alternative visualizations built in - **Bars**, **Scope**, **Tunnel**, **Stars** and **Birds**. They can be extended with custom shader files, you can get them from Shadertoy or write your own if you dare.
-- You can **Full screen** the visualizer with lyrics on it.
-- In the app, it plays on while you read and edit, and in the status bar once you open something else.
+- Play it and the line being sung lights up word by word. Click a line or the waveform to jump there.
+- The spectrogram can switch to **Bars**, **Scope**, **Tunnel**, **Stars** or **Birds**, or a shader file of your own: get one from Shadertoy, or write it if you dare.
+- **Full screen** shows the visualizer with the lyrics on it.
+- In the app, it plays on in the status bar when you open something else.
 
 ## A tune as notes
 
