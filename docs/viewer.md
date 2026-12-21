@@ -146,7 +146,8 @@ Under each column heading, a small chart shows what the column holds:
 - **It shows on tables of 20 to 5,000 items.** The 5,000 is the display setting **Items read to judge columns**, and the `valueDistribution` option overrides it ([aui-file.md](aui-file.md#tables)).
 - **No chart** where it would say nothing: a column where every value differs (identifiers), lists of objects, amounts in several currencies, and a comparison's columns.
 
-- **The … menu** holds the rest: **Group by** a column, **Chart**, **Select items** to act on several at once, **Summarize columns**, **Show as code**, and filling the window with the table. A table of five items or fewer has no toolbar, so no **Group by** or **Chart** either: its columns' menus still have them.
+- **Chart**, a button before the formulas, lists what the table can draw: a scatter of two amounts, an amount's histogram, a date's weekday × hour heatmap, and in a grouped table the group charts. It shows where the table has something to chart.
+- **The … menu** holds the rest: **Group by** a column, **Select items** to act on several at once, **Summarize columns**, **Show as code**, and filling the window with the table. A table of five items or fewer has no toolbar, so no **Chart** or **Group by** either: its columns' menus still have them.
 - **Chart** lists the charts the table can draw, each by its title: a scatter plot of two number columns, a histogram of each, a date column's weekday × hour heatmap, and in a grouped table its charts of the groups. A column's filter has **Chart** too, with the charts about that column alone.
 - **Show as code** writes out the items of a file that isn't text, such as Parquet, as JSON, and the toolbar says so. A value written in the file keeps the file's line numbers.
 - **CSV and TSV** text gets a color per column.

@@ -154,8 +154,11 @@ export interface TableMenu {
 	more?: 'all' | 'code';
 	/** Marks the Copy as… menu: the formats to copy the picked block in, or all the matching items. */
 	copyAs?: 'picked' | 'all';
-	/** Marks the chart picker opened from a column's filter: the charts about that column. */
-	charts?: { column: ColumnKey };
+	/**
+	 * Marks the chart picker: from a column's filter, the charts about that column; from the toolbar's
+	 * Chart button, with no column, every chart the table can draw.
+	 */
+	charts?: { column?: ColumnKey };
 	/** Marks a heading menu opened from its filter's More: it leaves out Filter, open already. */
 	fromFilter?: true;
 }
@@ -195,6 +198,17 @@ export class TableMenus {
 	 */
 	get formulable(): boolean {
 		return this.#host.groupable() && this.#dataTools;
+	}
+	/**
+	 * Lists every chart the table can draw, which the toolbar's Chart button offers: its own
+	 * (TableChartState.choices), and a grouped view's group charts. Empty, the button doesn't show.
+	 */
+	get chartChoices(): ChartChoice[] {
+		const h = this.#host;
+		return [
+			...h.charts.choices(undefined, !!h.pivot()),
+			...(h.groupCharts() ?? [])
+		];
 	}
 	/** Tells whether the host offers the tools for reading data: formulas, summaries, the code. */
 	get #dataTools(): boolean {
@@ -388,14 +402,14 @@ export class TableMenus {
 		if (menu.formula) return this.#formulaItems(menu.formula);
 		if (menu.columns) return this.#columnList();
 		if (menu.charts)
-			return chartItems(h.charts.choices(menu.charts.column, !!h.pivot()));
+			return chartItems(
+				menu.charts.column === undefined
+					? this.chartChoices
+					: h.charts.choices(menu.charts.column, !!h.pivot())
+			);
 		if (menu.more)
 			return moreItems(menu.more, {
 				groupBy: { columns: this.#groupColumns(), group: h.groupOn },
-				charts: [
-					...h.charts.choices(undefined, !!h.pivot()),
-					...(h.groupCharts() ?? [])
-				],
 				code: this.#dataTools ? h.code() : undefined,
 				selecting: h.selection.on,
 				setSelecting: (on) => h.selection.setOn(on),

@@ -1010,6 +1010,8 @@
 	"table.selectItem": "Вибрати елемент",
 	"table.resizeTitle": "Перетягніть, щоб змінити ширину; двічі клацніть, щоб підігнати під вміст",
 	"table.selectItems": "Вибрати елементи",
+	"table.chart": "Діаграма",
+	"table.chartTitle": "Побудувати діаграму цієї таблиці: гістограму, точкову діаграму, теплову карту днів і годин або діаграму її груп",
 	"table.more": "Більше",
 	"table.distributionBin": "{from} – {to} · {n}",
 	"table.distributionDropped": "{value} · {n} · відфільтровано",

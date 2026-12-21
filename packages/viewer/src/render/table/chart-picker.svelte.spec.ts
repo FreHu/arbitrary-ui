@@ -15,6 +15,18 @@ async function openMore() {
 	await expect.element(page.getByRole('menu')).toBeVisible();
 }
 
+/** Opens the first table's Chart button: the charts it can draw. */
+async function openCharts() {
+	const button = () =>
+		document.querySelector<HTMLElement>(
+			'.au-table-toolbar button.chart-button'
+		);
+	await expect.poll(button).toBeTruthy();
+	expect(button()!.getAttribute('aria-label')).toBe(t('table.chart'));
+	button()!.click();
+	await expect.element(page.getByRole('menu')).toBeVisible();
+}
+
 /** Opens a group of the open menu in place, by its name. */
 const openGroup = (name: string) =>
 	page.getByRole('menuitem', { name, exact: true }).click();
@@ -28,15 +40,15 @@ const captions = (figure: string) =>
 		f.querySelector('.chart-title')?.textContent?.replace(/\s+/g, ' ').trim()
 	);
 
-describe('the … menu', () => {
-	it('opens Chart in place, listing what the table can draw, and draws the one picked', async () => {
+describe('the toolbar’s Chart button', () => {
+	it('lists what the table can draw, and draws the one picked', async () => {
 		await show(flats);
 		await openMore();
-		expect(menuLines().slice(0, 2)).toEqual([
-			t('menu.groupBy'),
-			t('menu.chart')
-		]);
-		await openGroup(t('menu.chart'));
+		// The … menu keeps Group by; Chart has its own button.
+		expect(menuLines()[0]).toBe(t('menu.groupBy'));
+		expect(menuLines()).not.toContain(t('menu.chart'));
+		await closeMenu();
+		await openCharts();
 		expect(menuLines()).toEqual(
 			expect.arrayContaining([
 				'Rooms against area',
@@ -49,8 +61,7 @@ describe('the … menu', () => {
 		await expect
 			.poll(() => captions('au-scatter'))
 			.toEqual(['Rooms against area']);
-		await openMore();
-		await openGroup(t('menu.chart'));
+		await openCharts();
 		// The scatter showing is checked, and picking it again closes it.
 		expect(menuLines()).toContain('Rooms against area [x]');
 		await pick('Rooms against area');
@@ -72,8 +83,7 @@ describe('the … menu', () => {
 		await expect
 			.element(page.getByRole('combobox', { name: t('group.chartKind') }))
 			.toBeVisible();
-		await openMore();
-		await openGroup(t('menu.chart'));
+		await openCharts();
 		expect(menuLines()).toEqual(
 			expect.arrayContaining([t('group.bar'), t('group.pie')])
 		);
@@ -82,14 +92,16 @@ describe('the … menu', () => {
 		await expect
 			.element(page.getByRole('combobox', { name: t('group.chartKind') }))
 			.toHaveValue('bar');
-		await openMore();
-		await openGroup(t('menu.chart'));
+		await openCharts();
 		expect(menuLines()).toContain(`${t('group.bar')} [x]`);
 		await closeMenu();
 	});
 
 	it('has no Group by or Chart in a small table', async () => {
 		await show(flats.slice(0, 5));
+		expect(
+			document.querySelector('.au-table-toolbar button.chart-button')
+		).toBeNull();
 		// Its toolbar, where it has one, holds only the way to code.
 		const more = document.querySelector<HTMLElement>(
 			'.au-table-toolbar button.more'

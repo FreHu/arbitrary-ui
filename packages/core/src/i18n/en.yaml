@@ -2456,6 +2456,10 @@ table:
   resizeTitle: 'Drag to resize; double-click fits the content'
   # Screen-reader name of the toolbar button that turns on item selection mode.
   selectItems: 'Select items'
+  # Name of a table toolbar's chart button (an icon): opens the list of charts the table can draw.
+  chart: 'Chart'
+  # Its tooltip.
+  chartTitle: 'Draw a chart of this table: a histogram, a scatter plot, a weekday × hour heatmap, or a chart of its groups'
   # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
   more: 'More'
   # Tooltip of a bar of the value distribution under a number or date column's heading: the rows whose value

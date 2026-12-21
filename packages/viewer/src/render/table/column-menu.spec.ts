@@ -378,11 +378,10 @@ describe('moreItems', () => {
 		expect(more('all', { maximized: true })).toContain(t('table.restoreSize'));
 	});
 
-	it('opens Group by and Chart in place, first, where there is something in them', () => {
+	it('opens Group by in place, first, where there is something in it', () => {
 		const group = vi.fn();
 		const items = moreItems('all', {
 			groupBy: { columns: [{ key: PRICE, label: 'Price' }], group },
-			charts: [choice('histogram', 'Distribution of price')],
 			selecting: false,
 			setSelecting: nothing,
 			summarizable: true,
@@ -391,9 +390,8 @@ describe('moreItems', () => {
 			maximized: false,
 			setMaximized: nothing
 		});
-		expect(items.slice(0, 3)).toMatchObject([
+		expect(items.slice(0, 2)).toMatchObject([
 			{ group: t('menu.groupBy'), items: [{ label: 'Price' }] },
-			{ group: t('menu.chart'), items: [{ label: 'Distribution of price' }] },
 			{ separator: true }
 		]);
 		const byColumn = items[0] as { items: { onclick: () => void }[] };
@@ -401,7 +399,6 @@ describe('moreItems', () => {
 		expect(group).toHaveBeenCalledWith(PRICE);
 		const none = moreItems('all', {
 			groupBy: { columns: [], group },
-			charts: [],
 			selecting: false,
 			setSelecting: nothing,
 			summarizable: true,
@@ -413,7 +410,7 @@ describe('moreItems', () => {
 		expect(none[0]).toMatchObject({ label: t('table.selectItems') });
 	});
 
-	it("keeps a small table's toolbar to the way to code, with no Group or Chart", () => {
+	it("keeps a small table's toolbar to the way to code, with no Group", () => {
 		expect(
 			lines(
 				moreItems('code', {

@@ -2469,6 +2469,10 @@ table:
   resizeTitle: 'Ťahaním zmeníte šírku, dvojklikom ju prispôsobíte obsahu'
   # Screen-reader name of the toolbar button that turns on item selection mode.
   selectItems: 'Vybrať položky'
+  # Name of a table toolbar's chart button (an icon): opens the list of charts the table can draw.
+  chart: 'Graf'
+  # Its tooltip.
+  chartTitle: 'Nakresliť graf tejto tabuľky: histogram, bodový graf, teplotnú mapu dní a hodín, alebo graf jej skupín'
   # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
   more: 'Ďalšie'
   # Tooltip of a bar of the strip under a number or date column's heading: the rows whose value

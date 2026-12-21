@@ -376,8 +376,6 @@ export function moreItems(
 			columns: { key: ColumnKey; label: string }[];
 			group: (c: ColumnKey) => void;
 		};
-		/** Lists the charts the table can draw (TableChartState.choices, a grouped table's own). */
-		charts?: ChartChoice[];
 		code?: () => void;
 		selecting: boolean;
 		setSelecting: (on: boolean) => void;
@@ -402,7 +400,6 @@ export function moreItems(
 		: [];
 	if (which === 'code') return code;
 	const groupBy = o.groupBy?.columns ?? [];
-	const charts = o.charts ?? [];
 	const tools: MenuItem[] = [
 		...(groupBy.length
 			? [
@@ -413,15 +410,6 @@ export function moreItems(
 							label: c.label,
 							onclick: () => o.groupBy!.group(c.key)
 						}))
-					}
-				]
-			: []),
-		...(charts.length
-			? [
-					{
-						group: t('menu.chart'),
-						key: 'more.chart',
-						items: chartItems(charts)
 					}
 				]
 			: [])

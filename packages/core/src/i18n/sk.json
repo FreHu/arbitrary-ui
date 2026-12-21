@@ -1010,6 +1010,8 @@
 	"table.selectItem": "Vybrať položku",
 	"table.resizeTitle": "Ťahaním zmeníte šírku, dvojklikom ju prispôsobíte obsahu",
 	"table.selectItems": "Vybrať položky",
+	"table.chart": "Graf",
+	"table.chartTitle": "Nakresliť graf tejto tabuľky: histogram, bodový graf, teplotnú mapu dní a hodín, alebo graf jej skupín",
 	"table.more": "Ďalšie",
 	"table.distributionBin": "{from} – {to} · {n}",
 	"table.distributionDropped": "{value} · {n} · odfiltrované",

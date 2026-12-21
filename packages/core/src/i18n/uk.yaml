@@ -2470,6 +2470,10 @@ table:
   resizeTitle: 'Перетягніть, щоб змінити ширину; двічі клацніть, щоб підігнати під вміст'
   # Screen-reader name of the toolbar button that turns on item selection mode.
   selectItems: 'Вибрати елементи'
+  # Name of a table toolbar's chart button (an icon): opens the list of charts the table can draw.
+  chart: 'Діаграма'
+  # Its tooltip.
+  chartTitle: 'Побудувати діаграму цієї таблиці: гістограму, точкову діаграму, теплову карту днів і годин або діаграму її груп'
   # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
   more: 'Більше'
   # Tooltip of a bar of the strip under a number or date column's heading: the rows whose value

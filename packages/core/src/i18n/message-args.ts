@@ -1124,6 +1124,8 @@ export interface MessageArgs {
 	'table.calculatedHere': never;
 	'table.cardsPerRow': never;
 	'table.cardsPerRowTitle': never;
+	'table.chart': never;
+	'table.chartTitle': never;
 	'table.checkDiffers': { value: string | number };
 	'table.checkFails': { formula: string | number };
 	'table.checkFilled': never;

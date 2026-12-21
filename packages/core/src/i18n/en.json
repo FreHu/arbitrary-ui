@@ -1010,6 +1010,8 @@
 	"table.selectItem": "Select item",
 	"table.resizeTitle": "Drag to resize; double-click fits the content",
 	"table.selectItems": "Select items",
+	"table.chart": "Chart",
+	"table.chartTitle": "Draw a chart of this table: a histogram, a scatter plot, a weekday × hour heatmap, or a chart of its groups",
 	"table.more": "More",
 	"table.distributionBin": "{from} – {to} · {n}",
 	"table.distributionDropped": "{value} · {n} · filtered out",

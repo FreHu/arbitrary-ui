@@ -8,6 +8,7 @@
 	import type { Snippet } from 'svelte';
 	import IconChevronsDownUp from '~icons/lucide/chevrons-down-up';
 	import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
+	import IconChartColumn from '~icons/lucide/chart-column';
 	import IconColumns from '~icons/lucide/columns-3';
 	import IconEllipsis from '~icons/lucide/ellipsis';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
@@ -249,6 +250,19 @@
 							{fmtCount(cm.hiddenCount)}
 						</span>
 					{/if}
+				</button>
+			{/if}
+			{#if menus.chartChoices.length}
+				<button
+					class="{ICON_BUTTON} tool chart-button"
+					aria-haspopup="menu"
+					aria-expanded={!!menus.menu?.charts}
+					aria-label={t('table.chart')}
+					{@attach tooltip(() => t('table.chartTitle'))}
+					onclick={(e) =>
+						(menus.menu = { ...below(e.currentTarget), charts: {} })}
+				>
+					<IconChartColumn aria-hidden="true" />
 				</button>
 			{/if}
 			{#if menus.formulable}
