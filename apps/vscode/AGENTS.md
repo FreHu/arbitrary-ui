@@ -6,7 +6,7 @@ VS Code extension (`frehu.arbitrary-ui`; workspace package is `arbitrary-ui-vsco
 
 - **Packaging & IDs**: `npm run package:vscode` (`scripts/package-vscode.ts`) packs a staged copy as `frehu.arbitrary-ui` with root `CHANGELOG.md` and `LICENSE.md`. Dev runs (F5, UI tests) load as `frehu.arbitrary-ui-vscode`.
 - **Host vs. webview bundles**:
-  - Host (`vite.host.config.ts` → `build/extension.cjs` + `build/aui.schema.json`) installs `@arbitrary-ui/shipped/install-core`; webview (`vite.config.ts` → `build/webview/`) installs `install`. Both plugin lists must stay in sync.
+  - Host (`vite.host.config.ts` → `build/extension.cjs` + `build/aui.schema.json`) installs `src/install-core.ts`; webview (`vite.config.ts` → `build/webview/`) installs `src/webview/install.ts`. Both take the shipped plugins less those `src/plugins.ts` leaves out (PDF: VS Code shows it in its own preview).
   - Any runes module reached by the host needs the Svelte plugin in `vite.host.config.ts` (`appPlugins({ icons: false, server: true })`), otherwise `host-bundle.spec.ts` fails.
 - **Manifest & localization parity** (`manifest.spec.ts` enforces all of these):
   - Commands, settings, menus, activation events, and custom-editor patterns in `package.json` (plus `resourceFilename` patterns matching `core/src/infer/file-names.ts`).

@@ -10,7 +10,7 @@ Open JSON, YAML, TOML, XML, CSV, Parquet, logs, markdown, or an Excel workbook i
 
 [Open it in your browser](https://ui.arbitrary.one/app) · [Browse the examples](https://ui.arbitrary.one/app?examples) · [VS Code](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui) · [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) · [Chrome](https://chromewebstore.google.com/detail/kdodmbhblhhlmfemnnealelcagfpmlal) · [`npx arbitrary-ui`](https://www.npmjs.com/package/arbitrary-ui)
 
-It also opens images, sound and video with what their files say about them. Each picture below is one of [the examples on the site](https://ui.arbitrary.one/app?examples): open it there and try it.
+It also opens images, sound, video and PDFs with what their files say about them. Each picture below is one of [the examples on the site](https://ui.arbitrary.one/app?examples): open it there and try it.
 
 ## An API response too big to read
 
@@ -81,7 +81,7 @@ Nothing you open is uploaded, and there's no account. External links in the data
 
 You decide how a file shows with files you keep beside it: an aui file of options (how each field shows, its labels in other languages, sort and charts), CSS or a JSON Schema. They travel with the data. See [docs/customizing.md](docs/customizing.md).
 
-The formats beyond text have their own pages: [sound and music](packages/music/README.md), [images](packages/images/README.md), [video](packages/video/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
+The formats beyond text have their own pages: [sound and music](packages/music/README.md), [images](packages/images/README.md), [video](packages/video/README.md), [PDF](packages/pdf/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
 
 ## Problems and ideas
 

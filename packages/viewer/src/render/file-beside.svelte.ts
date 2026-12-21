@@ -9,20 +9,31 @@ type Read = { blob: Blob; url: string } | 'missing';
  * one: its bytes as a blob: URL, which the page may show and play, `missing` when there's no
  * folder or no such file, or `failed` with why when the host couldn't read it. Create it in a
  * component; the URL goes when the path changes or the component does.
+ *
+ * `type` gives the blob that media type whatever the host gave it: an exported page's carried file
+ * has none, a picked file the system's. A frame that shows a blob by its type then can't be handed
+ * HTML named `.pdf`, which would run in the page's own origin.
  */
 export class FileBeside {
 	readonly #read: AsyncValue<Read>;
 
-	constructor(s: RenderSettings, path: () => string | undefined) {
+	constructor(
+		s: RenderSettings,
+		path: () => string | undefined,
+		type?: string
+	) {
 		this.#read = new AsyncValue(
 			() => {
 				const p = path();
 				if (!p) return undefined;
 				const read = s.localFile?.(p);
 				if (!read) return Promise.resolve('missing' as const);
-				return read.then((blob) =>
-					blob ? { blob, url: URL.createObjectURL(blob) } : 'missing'
-				);
+				return read.then((found) => {
+					if (!found) return 'missing';
+					// Copies nothing: a slice shares the bytes.
+					const blob = type ? found.slice(0, found.size, type) : found;
+					return { blob, url: URL.createObjectURL(blob) };
+				});
 			},
 			{
 				dispose: (r) => {

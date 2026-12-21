@@ -1,0 +1,16 @@
+# PDF files: an opened PDF shows in the browser's own PDF viewer, with a link above it.
+pdf:
+  # Link above a PDF: opens it in a new browser tab, in the browser's own viewer.
+  openInNewTab: 'Otvoriť v novej karte'
+  # Beside that link where the PDF can't show in place. {name} is the file's name, e.g. manual.pdf;
+  # {size} its size, e.g. 2.4 MB.
+  nameAndSize: '{name} · {size}'
+  # Under the link where the page can't show a PDF in place: a page shown inside a sandbox (GitHub's
+  # Artifacts tab), or a browser set to download PDFs.
+  cantShowHere: 'Táto stránka nemôže zobraziť PDF priamo. Otvorte ho v novej karte, alebo stránku stiahnite a otvorte z disku.'
+  # In place of the PDF when the file isn't in the opened folder, or no folder is open.
+  # {path} is the path as the data writes it, e.g. docs/manual.pdf.
+  missing: '{path} nie je v otvorenom priečinku: otvorte priečinok, v ktorom je, a zobrazí sa.'
+  # In place of the PDF when the file is there but couldn't be read. {path} as above; {reason}
+  # the browser's, in English.
+  readFailed: 'Súbor {path} sa nepodarilo prečítať: {reason}. Otvorte jeho priečinok znova.'

@@ -26,7 +26,7 @@ import { docShown, filesShown, type Shown } from './message-shown';
 import { mountToolbar } from './toolbar';
 import { host, logToHost } from './host';
 import './webview.css';
-import '@arbitrary-ui/shipped/install';
+import './install';
 
 keepFocusAcrossVisits();
 

@@ -21,6 +21,9 @@ describe('the CSP', () => {
 		expect(CSP_DIRECTIVES?.['img-src']).toContain('https:');
 		expect(CSP_DIRECTIVES?.['media-src']).toContain('https:');
 	});
+	it('frames only a PDF the reader opened, from a local blob', () => {
+		expect(CSP_DIRECTIVES?.['frame-src']).toEqual(['blob:']);
+	});
 	it('falls back to self, and sends no form anywhere', () => {
 		expect(CSP_DIRECTIVES?.['default-src']).toEqual(['self']);
 		expect(CSP_DIRECTIVES?.['form-action']).toEqual(['none']);

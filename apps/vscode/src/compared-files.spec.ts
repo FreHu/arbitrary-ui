@@ -1,5 +1,5 @@
 // The host compares every file its preview opens: the files it reads by itself and the plugins' alike.
-import '@arbitrary-ui/shipped/install-core';
+import './install-core';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { describe, expect, it } from 'vitest';
 

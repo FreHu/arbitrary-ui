@@ -86,6 +86,7 @@ export default defineConfig({
 			node('music', 'packages/music'),
 			node('images', 'packages/images'),
 			node('video', 'packages/video'),
+			node('pdf', 'packages/pdf'),
 			node('math', 'packages/math'),
 			node('diagrams', 'packages/diagrams'),
 			node('spreadsheets', 'packages/spreadsheets'),

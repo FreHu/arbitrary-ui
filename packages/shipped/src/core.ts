@@ -5,6 +5,7 @@ import { imagesCore } from '@arbitrary-ui/images/core';
 import { parquetCore } from '@arbitrary-ui/parquet/core';
 import { spreadsheetsCore } from '@arbitrary-ui/spreadsheets/core';
 import { videoCore } from '@arbitrary-ui/video/core';
+import { pdfCore } from '@arbitrary-ui/pdf/core';
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 
 /**
@@ -18,5 +19,6 @@ export const shippedCore: Plugin[] = [
 	mathCore,
 	diagramsCore,
 	spreadsheetsCore,
-	parquetCore
+	parquetCore,
+	pdfCore
 ];

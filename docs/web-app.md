@@ -15,6 +15,7 @@ Open files or a folder, drop them anywhere on the page, or paste data. The site'
   - In an opened folder, select files and use **Compare** over its table or on a selected file's right-click menu.
   - The comparison rules are kept in an aui file you pick once ([comparison-rules.md](comparison-rules.md)).
   - A folder's `aui.json` picked, dropped or opened with them through **Open with** applies as their folder's. They're read once then, not kept in Files.
+- **A PDF** shows in the browser's own PDF viewer, with **Open in a new tab** above it. In a folder, a link to a PDF opens it the same way. The installed app leaves PDFs in the system's **Open with** menu to their own viewers.
 - **A dropped folder** in browsers other than Chrome or Edge on a computer opens at most 200 files and 4 levels of folders. The app says when it cut one short.
 - **Install the app** from the browser, and it works offline and appears in the system's **Open with** menu for data files.
 
@@ -137,7 +138,7 @@ Tabs beside the data's editor hold its aui file, CSS and schema, each tab named 
 
 ## Export
 
-**Export** saves what you see as one page that opens offline and can still sort and filter. It carries the files beside the data that the document names, such as embedded files, images, songs and shaders, so they show and play in the page. The other choices are:
+**Export** saves what you see as one page that opens offline and can still sort and filter. It carries the files beside the data that the document names, such as embedded files, images, songs, shaders and an opened PDF, so they show and play in the page. The other choices are:
 
 - a PDF
 - **Data and settings, zipped**: the data with its aui file, CSS and schema, and each folder's `aui.json` in its own folder, as on disk

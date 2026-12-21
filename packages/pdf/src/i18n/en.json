@@ -1,0 +1,7 @@
+{
+	"pdf.openInNewTab": "Open in a new tab",
+	"pdf.nameAndSize": "{name} · {size}",
+	"pdf.cantShowHere": "This page can't show a PDF in place. Open it in a new tab, or download the page and open it from your disk.",
+	"pdf.missing": "{path} isn't in the opened folder: open the folder it's in to show it.",
+	"pdf.readFailed": "Couldn't read {path}: {reason}. Open its folder again to show it."
+}

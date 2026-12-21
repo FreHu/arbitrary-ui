@@ -1,0 +1,7 @@
+{
+	"pdf.openInNewTab": "Otvoriť v novej karte",
+	"pdf.nameAndSize": "{name} · {size}",
+	"pdf.cantShowHere": "Táto stránka nemôže zobraziť PDF priamo. Otvorte ho v novej karte, alebo stránku stiahnite a otvorte z disku.",
+	"pdf.missing": "{path} nie je v otvorenom priečinku: otvorte priečinok, v ktorom je, a zobrazí sa.",
+	"pdf.readFailed": "Súbor {path} sa nepodarilo prečítať: {reason}. Otvorte jeho priečinok znova."
+}

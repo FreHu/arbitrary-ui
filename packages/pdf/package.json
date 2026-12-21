@@ -1,0 +1,14 @@
+{
+	"name": "@arbitrary-ui/pdf",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "A plugin: opens PDF files in the browser's own PDF viewer, with a link that opens it in a new tab, and its PDF version and size. `./core` for a host without the viewer, `./viewer` for one with it.",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/viewer": "*"
+	}
+}

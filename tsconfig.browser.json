@@ -11,6 +11,7 @@
 		"packages/music/src",
 		"packages/images/src",
 		"packages/video/src",
+		"packages/pdf/src",
 		"packages/math/src",
 		"packages/diagrams/src",
 		"packages/spreadsheets/src",

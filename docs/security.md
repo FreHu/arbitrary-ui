@@ -51,6 +51,7 @@ The page carries a Content Security Policy (CSP): the browser's list of where a 
 | `font-src`             | `'self'`, `data:`                          | Fonts ship with the app                                                                                                                     |
 | `worker-src`           | `'self'`, `blob:`                          | Background work (search, schema checks, a song's quality check, timing a markdown file's reading, laying out big diagrams) in local workers |
 | `img-src`, `media-src` | `'self'`, `data:`, `blob:`, `https:`       | See below                                                                                                                                   |
+| `frame-src`            | `blob:`                                    | A PDF you opened, drawn by the browser's own PDF viewer from the file on your machine. Nothing is framed from the web                       |
 
 [`csp.spec.ts`](../apps/web/src/csp.spec.ts) fails the build in two cases:
 
@@ -141,7 +142,8 @@ An aui file's formulas (`compute`, [aui-file.md](aui-file.md#tables)) are read a
 - An exported page has no CSP of its own. What keeps it local is that its code makes no requests. `scripts/check-export.ts` opens one with the network cut off.
 - It opens under a host's policy that allows only inline scripts, such as GitHub's pull request artifacts (`script-src 'unsafe-inline'`). Its code unpacks into an inline script, never a `blob:` one. Where workers are refused, search, selection, diagram layout and a song's quality check run on the page. The schema check and a markdown file's reading time don't run.
 - Web images in it stay links, and web sounds ask first, as in the app. It has no setting to load them without asking.
-- It carries every file at or below the data's folder that the shown document names by its path: embedded files and their aui files, images, songs, lyrics, shaders. Sending the page sends those files too.
+- It carries every file at or below the data's folder that the shown document names by its path: embedded files and their aui files, images, songs, lyrics, shaders, an opened PDF. Sending the page sends those files too.
+- A PDF shows in a frame from a `blob:` address, which the browser's own viewer draws. The page gives the blob the type `application/pdf` whatever the file's bytes are, so a `.pdf` that holds HTML can't run as a page in the frame. Where a host sandboxes the page (GitHub's pull request artifacts), Chrome refuses its viewer: the PDF shows as its name and size, with a link to open it in a new tab.
   - A file is carried only when the document names it. A name that a mask covers or that `select` leaves out doesn't count.
   - A file in a folder above the data's isn't carried, and shows as missing.
 

@@ -135,7 +135,7 @@ text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, logs, CSV, els
                                → TableView / ObjectView / ListView / charts by shape
 ```
 
-npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`, `images`, `video`, `math`, `diagrams`, `spreadsheets`, `parquet`) ← `shipped` ← the apps; `examples` beside them. `node` (Node only) is for the CLI and the VS Code extension's host: nothing that runs in a page imports it.
+npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`, `images`, `video`, `pdf`, `math`, `diagrams`, `spreadsheets`, `parquet`) ← `shipped` ← the apps; `examples` beside them. `node` (Node only) is for the CLI and the VS Code extension's host: nothing that runs in a page imports it.
 
 Packages imported by name (`@arbitrary-ui/core/infer/wire`), ship as TypeScript source: specifier = path under `src/` without `.ts`. Svelte modules keep whole name (`@arbitrary-ui/viewer/mount.svelte.ts`, `…/render/Preview.svelte`).
 
@@ -143,7 +143,7 @@ Each package + app has own `AGENTS.md`: where to start, where each thing lives, 
 
 - `packages/core/`: reads a document, no components: detection + formatting (`infer/`), opening + combining files (`input/`), UI's words (`i18n/`).
 - `packages/viewer/`: shows a document, for any host. Svelte 5, runes only.
-- `packages/music/`, `packages/images/`, `packages/video/`, `packages/spreadsheets/`, `packages/parquet/`, `packages/math/`, `packages/diagrams/`: the plugins. each README says what it does for reader.
+- `packages/music/`, `packages/images/`, `packages/video/`, `packages/pdf/`, `packages/spreadsheets/`, `packages/parquet/`, `packages/math/`, `packages/diagrams/`: the plugins. each README says what it does for reader.
 - `packages/shipped/`: plugins a build ships, every host's stylesheet.
 - `packages/node/`: Node-only code the CLI and the VS Code host share: files on disk (a change written in place in a large file).
 - `packages/examples/`: app's examples, mostly written by `scripts/generate-examples.ts`.

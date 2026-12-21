@@ -15,6 +15,8 @@ export const CSP_DIRECTIVES: NonNullable<Config['csp']>['directives'] = {
 	'font-src': ['self', 'data:'],
 	'connect-src': ['self', 'data:', 'blob:'],
 	'worker-src': ['self', 'blob:'],
+	// The browser's own PDF viewer, framed from a PDF the reader opened, never from the web.
+	'frame-src': ['blob:'],
 	'object-src': ['none'],
 	'base-uri': ['self'],
 	'form-action': ['none']

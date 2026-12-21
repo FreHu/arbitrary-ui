@@ -5,8 +5,8 @@ import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { acceptedFiles } from '@arbitrary-ui/core/plugins';
 import manifestText from '../static/manifest.webmanifest?raw';
 
-/** Matches the kinds of file the system's own viewers and players open better. */
-const VISUAL = /^(image|video)\//;
+/** Matches the kinds of file the system's own viewers and players open better: a PDF shows in the browser's own viewer here too. */
+const VISUAL = /^(image\/|video\/|application\/pdf$)/;
 /** Lists sound extensions that mostly hold video, so they stay with the system's players. */
 const MOSTLY_VIDEO = ['.webm', '.mpeg'];
 
@@ -27,7 +27,7 @@ describe('the kinds of file the installed app offers to open from the system', (
 		);
 	});
 
-	it('include every kind of file the app opens, but images and video', () => {
+	it('include every kind of file the app opens, but images, video and PDFs', () => {
 		const opened = [
 			...Object.entries(pickerTypes()),
 			...Object.entries(acceptedFiles())
@@ -38,7 +38,7 @@ describe('the kinds of file the installed app offers to open from the system', (
 		expect(opened.filter((ext) => !claimed.includes(ext))).toEqual([]);
 	});
 
-	it('leave images and video to the system’s own viewers and players', () => {
+	it('leave images, video and PDFs to the system’s own viewers and players', () => {
 		const types = manifest.file_handlers.flatMap((h) => Object.keys(h.accept));
 		expect(types.filter((t) => VISUAL.test(t))).toEqual([]);
 		for (const ext of MOSTLY_VIDEO) expect(claimed).not.toContain(ext);

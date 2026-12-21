@@ -7,8 +7,8 @@ import { LANGUAGES, SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
 import { isAuiFile, isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
-import { shippedCore } from '@arbitrary-ui/shipped/core';
-import '@arbitrary-ui/shipped/install-core';
+import { vscodeCore } from './plugins';
+import './install-core';
 import {
 	badgesOf,
 	builtInName,
@@ -265,7 +265,7 @@ describe('Open Preview to the Side', () => {
 	const names = [
 		...Object.values(pickerTypes()).flat(),
 		...['txt', 'css', 'svg', 'ts'],
-		...shippedCore.flatMap((p) => p.files ?? []).flatMap((f) => f.extensions)
+		...vscodeCore.flatMap((p) => p.files ?? []).flatMap((f) => f.extensions)
 	]
 		.flatMap((ext) => {
 			const e = ext.replace(/^\./, '');
@@ -347,13 +347,23 @@ describe('the editors in Open With…', () => {
 
 	// Not videos: the webview gets a file as one message, and a video is gigabytes.
 	it('one opens each kind of file a shipped plugin reads from its bytes, but videos, and nothing else', () => {
-		const byBytes = shippedCore
+		const byBytes = vscodeCore
 			.flatMap((p) => p.files ?? [])
 			.filter((f) => f.document && !f.mime.startsWith('video/'))
 			.flatMap((f) => f.extensions);
 		expect(patterns(named('EDITOR_TYPE')!)).toEqual(
 			byBytes.map((e) => `*${e}`).sort()
 		);
+	});
+
+	// VS Code shows a PDF in its own preview, from the Explorer and from a link in ours.
+	it('none claims a PDF, nor does the extension count one as data', () => {
+		for (const editor of editors)
+			expect(patterns(editor)).not.toContain('*.pdf');
+		expect(
+			vscodeCore.flatMap((p) => p.files ?? []).flatMap((f) => f.extensions)
+		).not.toContain('.pdf');
+		expect(isDataFile('manual.pdf')).toBe(false);
 	});
 
 	// Markdown sits beside VS Code's own preview in Open With…, and a CSV or TSV file beside the table

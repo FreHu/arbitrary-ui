@@ -4,7 +4,7 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 
 ## What it reads
 
-JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, and sound, image and video files.
+JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, and sound, image and video files. PDFs show in the browser's own PDF viewer, with a link that opens them in a new tab, everywhere but VS Code, which shows them in its own preview.
 
 - **YAML and TOML are known by the file's name** (`.yaml`, `.yml`, `.toml`), or YAML by a `%YAML` line. Pasted without a name, they show as text.
 - **YAML merge keys** (`<<: *base`) are applied, as most tools read them. Alt+click on a merged field lands where its anchor writes it.

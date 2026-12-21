@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import '@arbitrary-ui/shipped/install-core';
+import '../install-core';
 import type { DocMessage, FilesMessage } from '../protocol';
 import { docOptions, docShown, filesShown } from './message-shown';
 
