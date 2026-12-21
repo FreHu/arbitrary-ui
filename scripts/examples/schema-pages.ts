@@ -101,7 +101,7 @@ const SHORT = [0, 1, 2, 3, 4, 211, 534, 987];
  * for two fields and why, and a few of the orders it was written from, the mistakes among them flagged.
  */
 export function aSchemaWrittenFromTheData(): Example {
-	const { schema } = schemaFromData(EXPORTED_ORDERS) as {
+	const { schema } = schemaFromData(EXPORTED_ORDERS) as unknown as {
 		schema: {
 			items: {
 				properties: Record<string, { properties?: Record<string, unknown> }>;
