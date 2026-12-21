@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- Markdown with long block quotes or nested lists reads fast again (0.14.0 took up to a few seconds on such a file, and could show it as plain text).
+
+### Web app
+
+- Forgetting a file now leaves none of its text in the browser: a file you opened from disk is read from it each time, never kept as a copy that a later visit shows. Text you typed or pasted is still kept, with its name, so a markdown file comes back as markdown.
+- Forgetting one of several files compared closes the comparison.
+
 ## [0.14.0] - 2026-12-21
 
 ### Everywhere
