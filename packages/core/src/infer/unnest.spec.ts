@@ -175,6 +175,27 @@ describe('objectsUnder', () => {
 		).toEqual(files.map((f) => f.name));
 	});
 
+	it('names a parent by its name or path at any length, before a short text that repeats', () => {
+		const files = ['a', 'b'].map((f) => ({
+			status: 'passed',
+			message: '',
+			name: `D:/work/project/packages/core/src/infer/${f}.spec.ts`,
+			assertionResults: [{ title: `test in ${f}` }]
+		}));
+		const at = ['testResults', EACH, 'assertionResults'];
+		expect(
+			rows({ testResults: files }, at).map((r) => r.testResults)
+		).toEqual(files.map((f) => f.name));
+		const suites = ['a', 'b'].map((f) => ({
+			result: 'ok',
+			filePath: `tests/checkout/payments/${f}-with-a-long-name.test.ts`,
+			tests: [{ ok: true }]
+		}));
+		expect(
+			rows({ suites }, ['suites', EACH, 'tests']).map((r) => r.suites)
+		).toEqual(suites.map((s) => s.filePath));
+	});
+
 	it('names a parent by its first short text before a category', () => {
 		const suites = ['checkout', 'search'].map((area) => ({
 			type: 'suite',

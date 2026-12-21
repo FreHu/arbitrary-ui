@@ -4,6 +4,7 @@ import { isDateText } from './values/date-text';
 import { isBranch } from './find';
 import { isPlainObject } from './guards';
 import { EACH, type Path } from './aui';
+import { keyWords } from './keys';
 import { titleOf, titleRank } from './shape';
 import { t } from '../i18n/language.svelte';
 
@@ -179,6 +180,12 @@ function numbered(names: string[]): string[] {
 /** Limits a text that can name a parent: past it, it's a description, not a name. */
 const MAX_NAME_LENGTH = 40;
 
+/** Ranks a name (`name`, `title`) as titleRank does. */
+const NAME_RANK = 5;
+
+/** Lists the last words of keys that hold a file's path, which names what it sits under: `filePath`. */
+const PATH_WORDS = new Set(['path', 'file']);
+
 /** Ranks an id above a category (`titleRank`): the lowest key that names one parent, not a kind. */
 const ABOVE_CATEGORY = 2;
 
@@ -195,6 +202,15 @@ function parentLabel(
 	for (const k of path.slice(0, i + 1))
 		item = (item as Record<string | number, unknown>)[k];
 	if (!isPlainObject(item)) return `#${key + 1}`;
+	// A name or a path names its parent at any length, before a short text that may repeat across
+	// parents: a test report's file paths, not each file's `passed`.
+	const named = Object.entries(item).find(
+		(e): e is [string, string] =>
+			typeof e[1] === 'string'
+			&& e[1].trim() !== ''
+			&& (titleRank(e[0]) >= NAME_RANK
+				|| PATH_WORDS.has(keyWords(e[0]).at(-1) ?? ''))
+	)?.[1];
 	// A category (`type`) names a kind of parent, not this one: the first short text comes before it.
 	const short = Object.entries(item).find(
 		(e): e is [string, string] =>
@@ -205,7 +221,10 @@ function parentLabel(
 			&& titleRank(e[0]) < 1
 	)?.[1];
 	return (
-		titleOf(item, titleField, ABOVE_CATEGORY)
+		// The field a `title` option names, and only that: a rank no key reaches.
+		titleOf(item, titleField, NAME_RANK + 1)
+		?? named
+		?? titleOf(item, undefined, ABOVE_CATEGORY)
 		?? short
 		?? titleOf(item)
 		?? `#${key + 1}`
