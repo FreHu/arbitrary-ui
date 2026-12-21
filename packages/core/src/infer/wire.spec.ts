@@ -50,6 +50,25 @@ describe('parseResponse', () => {
 		expect(r.value).toEqual([{ n: 1 }, { n: 2 }]);
 		expect(r.framing).toBe(t('wire.valuePerLine'));
 	});
+	it('says nothing of a value per line where the file’s name says so, and the rest still', () => {
+		for (const name of ['app.jsonl', 'app.ndjson', 'events.clef', 'app.log']) {
+			const r = parseResponse('{"n":1}\n{"n":2}\n', name);
+			expect(r.value, name).toEqual([{ n: 1 }, { n: 2 }]);
+			expect(r.framing, name).toBeUndefined();
+			// Still not the text read as bare JSON: a worker reads it again from the value.
+			expect(isPlainJson(r), name).toBe(false);
+		}
+		const texts = parseResponse('"a"\n"b"\n', 'names.jsonl');
+		expect([texts.value, texts.framing]).toEqual([['a', 'b'], undefined]);
+		// A name that says one JSON document, or none, is told.
+		expect(parseResponse('{"n":1}\n{"n":2}\n', 'data.json').framing).toBe(
+			t('wire.valuePerLine')
+		);
+		// A guard is news whatever the name.
+		expect(parseResponse(`)]}'\n{"n":1}\n{"n":2}\n`, 'app.jsonl').framing).toBe(
+			t('wire.afterGuard', { guard: ")]}'" })
+		);
+	});
 	it('still rejects what is not JSON', () => {
 		expect(() => parseResponse('<html>\n<body>')).toThrow();
 		expect(() => parseResponse('{"a":')).toThrow();

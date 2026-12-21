@@ -35,7 +35,7 @@ When options come from more than one aui file, such as a folder's `aui.json` and
 ## While the text changes
 
 - Text that doesn't read, such as JSON half typed, leaves the last document that read up, faded, with why above it. That lasts until another file opens: a new file that doesn't read shows nothing of the one before.
-- JSON that came wrapped, such as behind a `)]}'` guard or in HTTP chunks, shows with a line saying how it was wrapped.
+- JSON that came wrapped, such as behind a `)]}'` guard or in HTTP chunks, shows with a line saying how it was wrapped. A value per line gets that line only where the file's name doesn't say so: a `.jsonl`, `.ndjson` or `.log` file needs none.
 - What the file states about how it shows, such as a workbook's number formats, sits under the text's own comments, which sit under the schema's options and yours.
 - **Save view** writes what you changed by clicking into the aui file. While the aui file isn't JSON, Save view is off and nothing saves at once.
 - What you change by clicking stays with the document until you save it, discard it or open another document. It stays while the text changes, and in a table opened in a row after you close the row. A change there applies to every row's table, as Save view writes it.

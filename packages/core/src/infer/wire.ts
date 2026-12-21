@@ -58,7 +58,9 @@ const SIZE = /^[0-9a-f]+$/i;
 
 export interface Parsed {
 	value: unknown;
-	/** Tells how the JSON was wrapped, when it wasn't bare. */
+	/** Marks JSON read from inside a wrapping: a guard, chunks, a value per line. */
+	unwrapped?: true;
+	/** Tells how the JSON was wrapped, when the file's name doesn't already say so. */
 	framing?: string;
 	/** Marks text read as YAML. */
 	yaml?: boolean;
@@ -107,7 +109,7 @@ export function readingOf(
  * then the text alone stands for the value, a far cheaper copy to hand a worker.
  */
 export const isPlainJson = (r: Parsed) =>
-	!r.framing
+	!r.unwrapped
 	&& !r.yaml
 	&& !r.toml
 	&& !r.csv
@@ -247,7 +249,7 @@ function parseAny(
 	if (kind === 'yaml' || YAML_DIRECTIVE.test(text)) return readYamlFile(text);
 	if (name && isTextName(name)) return readText(text, options);
 	try {
-		return parseFramed(text);
+		return parseFramed(text, kind === 'log');
 	} catch (e) {
 		// Before the log guess: logfmt reads `<Item Name="a" Value="b" />` lines as key=value pairs,
 		// and no log format opens with a tag (syslog's `<34>` is a number).
@@ -337,9 +339,10 @@ function readXml(text: string): Parsed {
 /**
  * Reads a response body as JSON, also when it's guarded (`)]}'`), still in HTTP chunked encoding
  * (Reddit's Matrix sync), streamed one value per line, or with a size line before each chunk
- * (Google batchexecute). Several values come back as a list.
+ * (Google batchexecute). Several values come back as a list. `linesNamed`: the file's name says it
+ * holds a value per line (`.jsonl`, `.ndjson`, a log), so reading it so goes unsaid.
  */
-function parseFramed(text: string): Parsed {
+function parseFramed(text: string, linesNamed = false): Parsed {
 	try {
 		return json(text);
 	} catch (e) {
@@ -350,7 +353,8 @@ function parseFramed(text: string): Parsed {
 			: [];
 		const done = (r: Parsed): Parsed => ({
 			...r,
-			framing: listOf(framing, 'unit')
+			unwrapped: true,
+			...(framing.length && { framing: listOf(framing, 'unit') })
 		});
 		if (guard)
 			try {
@@ -388,7 +392,8 @@ function parseFramed(text: string): Parsed {
 				throw e;
 			}
 		}
-		framing.push(t(sized ? 'wire.sizePrefixed' : 'wire.valuePerLine'));
+		if (sized) framing.push(t('wire.sizePrefixed'));
+		else if (!linesNamed) framing.push(t('wire.valuePerLine'));
 		if (values.length === 1)
 			return done(noting({ value: values[0] }, found[0]));
 		const duplicates = found.flatMap((ds, i) =>
