@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { missingFieldsText } from '@arbitrary-ui/core/infer/schema/schema-errors';
 import Preview from './Preview.svelte';
 import { withPlugin } from './table-testing';
 import './layout.css';
@@ -143,6 +144,27 @@ describe('values that break the schema', () => {
 				count: 1
 			})
 		);
+	});
+
+	it('a table cell holding an object names the required fields it leaves out', async () => {
+		await render(Preview, {
+			value: [
+				{ id: 1, customer: { name: 'Ann', email: 'ann@example.com' } },
+				{ id: 2, customer: { name: 'Bob' } },
+				{ id: 3, customer: { name: 'Cy', email: 'cy@example.com' } }
+			],
+			schema: JSON.stringify({
+				type: 'array',
+				items: {
+					properties: {
+						customer: { type: 'object', required: ['name', 'email'] }
+					}
+				}
+			})
+		});
+		await expect
+			.poll(flagged)
+			.toEqual([['customer', missingFieldsText(['email'])]]);
 	});
 
 	it('without a schema, nothing is checked', async () => {

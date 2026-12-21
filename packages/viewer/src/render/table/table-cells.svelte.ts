@@ -24,7 +24,7 @@ import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
 import type { ColumnModel } from './column-model.svelte';
 import type { Comparison } from './comparison';
 import {
-	invalidTitle,
+	objectInvalidTitle,
 	keyMarkAt,
 	pathAttr,
 	variantAt,
@@ -380,7 +380,7 @@ export class TableCells {
 			pos,
 			pins: h.pins().attrs(c),
 			invalid:
-				[at && invalidTitle(s, at), this.#checkTitle(row, c)]
+				[at && objectInvalidTitle(s, at), this.#checkTitle(row, c)]
 					.filter(Boolean)
 					.join('\n') || undefined,
 			worked: this.#filledTitle(row, c),
