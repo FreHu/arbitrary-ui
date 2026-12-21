@@ -76,7 +76,7 @@ The reporter is `scripts/lib/run-log-reporter.ts`, wired into `vitest.config.ts`
 
 `npm run test:a11y` runs every spec whose file name contains `accessib` or `keyboard`. Name a new accessibility spec that way and the command finds it.
 
-- `packages/shipped/src/accessibility.svelte.spec.ts` runs axe over every example in the color-blind-safe theme, and over what a reader opens.
+- `packages/shipped/src/accessibility-examples-*.svelte.spec.ts` run axe over every example in the color-blind-safe theme, a share of them in each file so they run side by side. `accessibility.svelte.spec.ts` runs it over what a reader opens. Both build on `accessibility-testing.ts`.
   - It runs in light and dark, and holds the theme to color contrast too. The dark pass checks contrast alone, because only colors change.
   - Violations left open on purpose are in its `KNOWN` list.
   - `npm run test:a11y:themes` runs every theme. It reports their contrast without failing on it, and takes about four minutes.

@@ -51,7 +51,7 @@ The dev server neither shows the license notice that a self-hosted copy without 
 
 ### Accessibility
 
-`packages/shipped/src/accessibility.svelte.spec.ts` runs axe (Deque's checker) against WCAG 2.2 A and AA. It checks every example in the color-blind-safe theme, the one that promises AA contrast, in light and dark. It also checks what a reader opens: menus, dialogs, the searches and the outline.
+`packages/shipped/src/accessibility*.svelte.spec.ts` run axe (Deque's checker) against WCAG 2.2 A and AA. They check every example in the color-blind-safe theme, the one that promises AA contrast, in light and dark. They also check what a reader opens: menus, dialogs, the searches and the outline.
 
 - A violation fails the spec unless its `KNOWN` list names it, with the reason it is still open.
 - Color contrast is not failed. It is reported in the test's annotations (`--reporter=verbose`).
