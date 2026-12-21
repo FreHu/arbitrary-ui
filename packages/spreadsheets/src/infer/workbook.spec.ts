@@ -62,8 +62,38 @@ describe('readWorkbook', () => {
 });
 
 describe('the patched read-excel-file', () => {
-	it('returns sheets as before when formats are not asked for', async () => {
+	it('returns sheets as before when the detail is not asked for', async () => {
 		const sheets = await readXlsxFile(workbook);
 		expect(sheets[1]).toEqual({ sheet: 'Notes', data: [['Checked', 7]] });
+	});
+
+	it('reads a style without numFmtId as no format', async () => {
+		const [sheet] = await readWorkbook(
+			buildXlsx(
+				[
+					{
+						name: 'S',
+						rows: `<row r="1">${numberCell('A1', '1234.5', 0)}</row>`
+					}
+				],
+				{ styles: [null] }
+			)
+		);
+		expect(sheet).toEqual({ name: 'S', rows: [[1234.5]], formats: [[null]] });
+	});
+
+	it('gives the code of a custom format numbered below 164', async () => {
+		const [sheet] = await readWorkbook(
+			buildXlsx(
+				[
+					{
+						name: 'S',
+						rows: `<row r="1">${numberCell('A1', '1234.5', 0)}</row>`
+					}
+				],
+				{ formats: { 100: '#,##0.000' }, styles: [100] }
+			)
+		);
+		expect(sheet.formats).toEqual([['#,##0.000']]);
 	});
 });

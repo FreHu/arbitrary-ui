@@ -23,24 +23,24 @@ const PACKAGE_REL =
 const OFFICE = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
 
 /**
- * Builds an .xlsx file Excel opens, whose cell styles are `styles`, in order: each is a `numFmtId`,
- * and a custom format (ID 164 and up) takes its code from `formats`. Excel refuses a package that
- * doesn't declare each part's content type, or a stylesheet without a font, the two fills it
- * reserves and a border, so both are written as Excel writes them.
+ * Builds an .xlsx file Excel opens, whose cell styles are `styles`, in order: each is a `numFmtId`
+ * (`null` leaves it out, as some generators do), and a custom format takes its code from `formats`.
+ * Excel refuses a package that doesn't declare each part's content type, or a stylesheet without a
+ * font, the two fills it reserves and a border, so both are written as Excel writes them.
  */
 export function buildXlsx(
 	sheets: SheetXml[],
 	{
 		formats = {},
 		styles = [0]
-	}: { formats?: Record<number, string>; styles?: number[] } = {}
+	}: { formats?: Record<number, string>; styles?: (number | null)[] } = {}
 ): Uint8Array<ArrayBuffer> {
 	const numFmts = Object.entries(formats).map(
 		([id, code]) => `<numFmt numFmtId="${id}" formatCode="${escapeXml(code)}"/>`
 	);
 	const xfs = styles.map(
 		(id) =>
-			`<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0"${id ? ' applyNumberFormat="1"' : ''}/>`
+			`<xf${id === null ? '' : ` numFmtId="${id}"`} fontId="0" fillId="0" borderId="0" xfId="0"${id ? ' applyNumberFormat="1"' : ''}/>`
 	);
 	const sheetPart = (i: number) => `worksheets/sheet${i + 1}.xml`;
 	const files: Record<string, string> = {
