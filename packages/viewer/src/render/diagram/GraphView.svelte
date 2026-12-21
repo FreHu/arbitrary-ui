@@ -19,27 +19,43 @@
 	} from './graph-layout';
 	import { csvItem, headedRows } from '../charts/csv-item';
 	import { openAt, type MenuItem } from '../menu';
+	import { SELECT } from '../table/table-view';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import PointerMenu from '../PointerMenu.svelte';
 	import { overlaps, type Box } from '../charts/point-labels';
 
 	let {
-		graph,
+		graph: given,
 		title,
+		fromOptions = [],
+		from = $bindable(),
+		toOptions = [],
+		to = $bindable(),
 		onclose
 	}: {
-		graph: Graph;
+		/** Holds the graph; undefined where the two columns picked link too few values to draw. */
+		graph: Graph | undefined;
 		/** Names a graph made from a table's columns. */
 		title?: string;
+		/** Lists the columns its links can start at; none, no choice is offered. */
+		fromOptions?: { key: string; label: string }[];
+		from?: string;
+		/** Lists the columns its links can end at; none, no choice is offered. */
+		toOptions?: { key: string; label: string }[];
+		to?: string;
 		onclose?: () => void;
 	} = $props();
 
+	const NONE: Graph = { nodes: [], edges: [], placed: false };
+	const graph = $derived(given ?? NONE);
 	const s = settings();
 	const count = countFormatter();
 	/** Holds the layout the reader picked from the menu; the graph's own first otherwise. */
 	let layout = $state<GraphLayout>();
 	const layouts = $derived(layoutsOf(graph));
 	const placed = $derived(
-		place(graph, layout && layouts.includes(layout) ? layout : layouts[0])
+		given
+			&& place(graph, layout && layouts.includes(layout) ? layout : layouts[0])
 	);
 	let menu = $state<{ x: number; y: number }>();
 
@@ -274,6 +290,10 @@
 	};
 </script>
 
+{#snippet ends(options: { key: string; label: string }[])}
+	{#each options as o (o.key)}<option value={o.key}>{o.label}</option>{/each}
+{/snippet}
+
 <figure
 	class="au-graph graph"
 	oncontextmenu={(e) => {
@@ -283,15 +303,38 @@
 >
 	<figcaption class="chart-header caption">
 		{#if title}<span class="chart-title">{title}</span>
-			·{/if}
-		{t('chart.graphSummary', {
-			nodeCount: graph.nodes.length,
-			nodes: count(graph.nodes.length),
-			edgeCount: graph.edges.length,
-			edges: count(graph.edges.length),
-			colored: groupLabel ? 'yes' : 'no',
-			group: groupLabel || ''
-		})}
+			{#if given}·{/if}{/if}
+		{#if given}
+			{t('chart.graphSummary', {
+				nodeCount: graph.nodes.length,
+				nodes: count(graph.nodes.length),
+				edgeCount: graph.edges.length,
+				edges: count(graph.edges.length),
+				colored: groupLabel ? 'yes' : 'no',
+				group: groupLabel || ''
+			})}
+		{/if}
+		{#if fromOptions.length && toOptions.length}
+			<span class="wrap-together">
+				<select
+					bind:value={from}
+					aria-label={t('chart.graphFrom')}
+					{@attach tooltip(() => t('chart.graphFrom'))}
+					class={SELECT}
+				>
+					{@render ends(fromOptions)}
+				</select>
+				→
+				<select
+					bind:value={to}
+					aria-label={t('chart.graphTo')}
+					{@attach tooltip(() => t('chart.graphTo'))}
+					class={SELECT}
+				>
+					{@render ends(toOptions)}
+				</select>
+			</span>
+		{/if}
 		{#if onclose}
 			<ChartCloseButton
 				title={title ?? ''}
@@ -299,7 +342,9 @@
 			/>
 		{/if}
 	</figcaption>
-	{#if !placed}
+	{#if !given}
+		<p class="note small-note">{t('chart.graphTooFew')}</p>
+	{:else if !placed}
 		<p class="note small-note">
 			{t('chart.graphTooLarge', { n: count(LAYOUT_MAX_NODES) })}
 		</p>

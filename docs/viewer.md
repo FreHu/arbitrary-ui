@@ -202,6 +202,8 @@ Other shapes get their own layout:
 - price data as candlesticks
 - linked items as a graph
 
+A table whose items join two values, such as an origin and a destination, offers **Graph: Origin → Destination** in either column's menu. Two drop-downs in the graph's heading pick other columns for its ends. **Save view** keeps the graph. Closing it gives back the graph the aui file sets, and closing that one takes it off the file.
+
 ## Search
 
 One search covers every value and field name in the document, or what the `select` option finds of it.

@@ -60,6 +60,10 @@ export class ViewChoices {
 	/** Holds the choices of tables Save view can't write, by scope and pattern. */
 	readonly #unsaved = new SvelteMap<string, Partial<FieldOptions>>();
 
+	/** Remembers the choices `cover` set others over, by the same keys as #saved. Nothing shows them. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	readonly #covered = new Map<string, unknown>();
+
 	/** Starts with `choices`: what Back to a comparison brings with it. */
 	constructor(choices: readonly Choice[] = []) {
 		this.reset(choices);
@@ -94,6 +98,22 @@ export class ViewChoices {
 			});
 	}
 
+	/**
+	 * Sets an option for a while (Show as code), over the choice the reader had made of it: putBack gives
+	 * that one again.
+	 */
+	cover<O extends keyof FieldOptions>(
+		at: Path,
+		option: O,
+		value: FieldOptions[O],
+		where: ChoiceWhere = {}
+	) {
+		const under = this.chosen(at, option, where);
+		if (under !== undefined && stringify(under) !== stringify(value))
+			this.#covered.set(keyOf(patternOf(at, where), option), under);
+		this.set(at, option, value, where);
+	}
+
 	/** Reads the reader's choice: undefined where they left it alone, `null` where they turned it off. */
 	chosen<O extends keyof FieldOptions>(
 		at: Path,
@@ -109,15 +129,26 @@ export class ViewChoices {
 
 	/**
 	 * Takes the option back where a control undoes what it did (Table after Show as code): the reader's
-	 * choice is forgotten, so the value `base`, the files' options, gives shows again. Where that value is
-	 * the one in force already, turns it off.
+	 * choice is forgotten, so the one it covered, else the value `base`, the files' options, gives shows
+	 * again. Where that value is the one in force already, turns it off.
 	 */
-	putBack(
+	putBack<O extends keyof FieldOptions>(
 		at: Path,
-		option: keyof FieldOptions,
+		option: O,
 		base: ChoiceBase,
 		where: ChoiceWhere = {}
 	) {
+		const key = keyOf(patternOf(at, where), option);
+		if (this.#covered.has(key)) {
+			this.set(
+				at,
+				option,
+				this.#covered.get(key) as FieldOptions[O] | null,
+				where
+			);
+			this.#covered.delete(key);
+			return;
+		}
 		const mine = this.chosen(at, option, where);
 		const written =
 			where.key === undefined
@@ -148,6 +179,7 @@ export class ViewChoices {
 	reset(choices: readonly Choice[] = []) {
 		this.#saved.clear();
 		this.#unsaved.clear();
+		this.#covered.clear();
 		for (const c of choices)
 			this.#saved.set(keyOf(patternOf(c.path, c), c.option), c);
 	}

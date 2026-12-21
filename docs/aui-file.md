@@ -356,7 +356,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - translations keyed by language, with missing keys highlighted
   - configs keyed by environment, with differences highlighted
 - **`diff`**: compares two lists of items, matched by a key column. On two texts (`{ "draft": "…", "final": "…" }`), it shows them side by side, line by line, colored as `language` names. Both comparisons of data, `pivot` and `diff`, follow the `compare` rules; two texts are compared as written. See [Comparison rules](comparison-rules.md).
-- **`graph`**: draws a table's items as links between two of its columns, named by `from` and `to` (such as `"origin"` and `"destination"`).
+- **`graph`**: draws a table's items as links between two of its columns, named by `from` and `to` (such as `"origin"` and `"destination"`). **Graph** in a column's menu and the drop-downs in the graph's heading set all three, and **Save view** writes them.
 - **`tiles`**: a list shown as a file manager's icons. See [below](#tiles).
 - **`gallery`**: thumbnails of items that each hold an image, with their details in a table under them. The image can be a path in the opened folder, or one in the data.
 - **`playlist`** and the other views for sound, images and video: see [sound and music](../packages/music/README.md), [images](../packages/images/README.md) and [video](../packages/video/README.md).

@@ -515,6 +515,16 @@
 		mixedMoney: (c) => mixedMoney(c),
 		setScatter: (sc) => cm.setTableOption('scatter', sc),
 		fileScatter: () => cm.fileOption('scatter'),
+		setGraph: (ends) => {
+			cm.setTableOption('view', ends ? 'graph' : ends);
+			cm.setTableOption('from', ends ? ends[0] : ends);
+			cm.setTableOption('to', ends ? ends[1] : ends);
+		},
+		fileGraph: () => ({
+			view: cm.fileOption('view'),
+			from: cm.fileOption('from'),
+			to: cm.fileOption('to')
+		}),
 		isDateColumn: (c) => cm.isDateColumn(c),
 		setWeekHours: (c) => cm.setTableOption('weekHours', c)
 	});

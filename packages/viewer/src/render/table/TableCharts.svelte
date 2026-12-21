@@ -91,7 +91,15 @@
 
 	const hist = $derived(charts.hist);
 	const scatters = $derived(charts.scatter);
-	const graph = $derived(charts.graph);
+	/** Holds the columns the graph joins, where the table has both. */
+	const ends = $derived(
+		charts.graphEnds?.every((c) => charts.has(c)) ? charts.graphEnds : undefined
+	);
+	/** Lists the columns one end of the graph can take. */
+	const endChoices = (current: ColumnKey, other: ColumnKey) =>
+		charts
+			.graphColumns(current, other)
+			.map((c) => ({ key: c, label: labelOf(c) }));
 </script>
 
 {#if week}
@@ -169,10 +177,16 @@
 		onclose={() => (charts.scatterOf = undefined)}
 	/>
 {/each}
-{#if graph && charts.graphEnds}
+{#if ends}
 	<GraphView
-		{graph}
-		title={charts.graphTitle(charts.graphEnds, !!graph.tree)}
-		onclose={() => (charts.graphEnds = undefined)}
+		graph={charts.graph}
+		title={charts.graphTitle(ends, !!charts.graph?.tree)}
+		fromOptions={endChoices(ends[0], ends[1])}
+		bind:from={
+			() => ends[0], (v) => charts.openGraph([v as ColumnKey, ends[1]])
+		}
+		toOptions={endChoices(ends[1], ends[0])}
+		bind:to={() => ends[1], (v) => charts.openGraph([ends[0], v as ColumnKey])}
+		onclose={() => charts.closeGraph()}
 	/>
 {/if}

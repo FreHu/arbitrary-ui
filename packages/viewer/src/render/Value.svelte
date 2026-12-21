@@ -96,14 +96,14 @@
 	const splitAlong = (lists: string[]) =>
 		s.choices?.set(path, 'unnest', lists.length ? [...lists] : null);
 	/**
-	 * Shows it as code, on its own path alone, or back as the file's `view` shows it (a graph), its table in
-	 * the mode picked above the code.
+	 * Shows it as code, on its own path alone, or back as it was before (a graph, opened or the file's), its
+	 * table in the mode picked above the code.
 	 */
 	function showAsCode(code: boolean, cards?: boolean) {
 		const key = pathKey(path);
 		if (cards === undefined) s.codeCards?.delete(key);
 		else s.codeCards?.set(key, cards);
-		if (code) s.choices?.set(path, 'view', 'code', { exact: true });
+		if (code) s.choices?.cover(path, 'view', 'code', { exact: true });
 		else s.choices?.putBack(path, 'view', choiceBase(s), { exact: true });
 	}
 	/** Holds the mode picked above the code, for the table to open in once. */

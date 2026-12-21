@@ -53,6 +53,13 @@ export interface ChartsHost {
 	setScatter: (scatter: NonNullable<FieldOptions['scatter']> | null) => void;
 	/** Gives the `scatter` option as the file writes it, for its colors and quadrants when opened again. */
 	fileScatter?: () => FieldOptions['scatter'];
+	/**
+	 * Draws the graph between two columns as the reader chose it (the `view`, `from` and `to` options):
+	 * `null` closes the file's, `undefined` forgets the reader's.
+	 */
+	setGraph: (ends: [ColumnKey, ColumnKey] | null | undefined) => void;
+	/** Gives the options that draw a graph as the file writes them. */
+	fileGraph?: () => Pick<FieldOptions, 'view' | 'from' | 'to'>;
 	isDateColumn: (c: ColumnKey) => boolean;
 	/** Sets the `weekHours` option as the reader chose it; `null` closes the heatmap. */
 	setWeekHours: (column: ColumnKey | null) => void;
@@ -71,6 +78,12 @@ export interface ChartChoice {
 
 type Ends = [ColumnKey, ColumnKey];
 type Scatter = NonNullable<FieldOptions['scatter']>;
+
+/** Reads the two columns a table's options draw a graph between, `from` first; undefined where they draw none. */
+const endsOf = (
+	o: Pick<FieldOptions, 'view' | 'from' | 'to'> | undefined
+): Ends | undefined =>
+	o?.view === 'graph' && o.from && o.to ? [o.from, o.to] : undefined;
 
 /** Holds the charts a table opens above itself: a histogram, a scatter plot, a graph of its rows. */
 export class TableChartState {
@@ -93,19 +106,37 @@ export class TableChartState {
 		this.scatterOf = file?.x === x && file.y === y ? file : { x, y };
 	}
 
-	/** Holds the two columns each row joins when the rows show as a graph; an option can open it. */
-	graphEnds = $derived.by((): Ends | undefined => {
-		const fieldOptions = this.#host.fieldOptions();
-		return fieldOptions?.view === 'graph'
-			&& fieldOptions.from
-			&& fieldOptions.to
-			? [fieldOptions.from, fieldOptions.to]
-			: undefined;
-	});
+	/** Holds the two columns each row joins when the rows show as a graph, as the `view`, `from` and `to` options shown say. */
+	readonly graphEnds = $derived.by(() => endsOf(this.#host.fieldOptions()));
+
+	/** Opens the graph between two columns, or draws the one open between others: the reader's choice. */
+	openGraph(ends: Ends) {
+		this.#host.setGraph(ends);
+	}
+
+	/** Closes the graph: the one the file draws shows again, or closes too where it is that one. */
+	closeGraph() {
+		const file = endsOf(this.#host.fileGraph?.());
+		const mine = this.graphEnds;
+		const same = file && mine?.every((c, i) => c === file[i]);
+		this.#host.setGraph(same ? null : undefined);
+	}
 
 	constructor(host: ChartsHost) {
 		this.#host = host;
 	}
+
+	/** Tells whether the rows have a column, shown or hidden. */
+	has = (c: ColumnKey) => {
+		const h = this.#host;
+		return (
+			h.columns().includes(c)
+			|| h
+				.rows()
+				.slice(0, SPLIT_SAMPLE)
+				.some((r) => Object.hasOwn(r.cells, c))
+		);
+	};
 
 	/** Holds the rows matching the search and filters, as links between the two columns' values. */
 	readonly graph = $derived.by(
@@ -131,6 +162,21 @@ export class TableChartState {
 				) as { ends: Ends; tree: boolean } | undefined);
 	}
 
+	/**
+	 * Lists the columns either end of the graph can take: any with text or numbers to link that aren't
+	 * amounts, but the `other` end's. The `current` one is always listed.
+	 */
+	graphColumns(current: ColumnKey, other: ColumnKey): ColumnKey[] {
+		const h = this.#host;
+		const rows = h.rows().slice(0, SPLIT_SAMPLE);
+		const links = (c: ColumnKey) =>
+			h.kindOf(c) !== 'measure'
+			&& rows.some((r) => ['string', 'number'].includes(typeof r.cells[c]));
+		return h
+			.columns()
+			.filter((c) => c === current || (c !== other && links(c)));
+	}
+
 	/** Writes the title: "Graph: Origin → Destination" for links, "Tree: Object ID → Parent ID" for rows pointing at their parent. */
 	graphTitle([from, to]: Ends, tree: boolean) {
 		return t(tree ? 'table.treeTitle' : 'table.graphTitle', {
@@ -151,7 +197,10 @@ export class TableChartState {
 		return {
 			label: this.graphTitle(pair.ends, pair.tree),
 			shown,
-			toggle: () => (this.graphEnds = shown ? undefined : pair.ends)
+			toggle: () => {
+				if (shown) this.closeGraph();
+				else this.openGraph(pair.ends);
+			}
 		};
 	}
 

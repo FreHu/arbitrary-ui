@@ -244,8 +244,11 @@ export interface MessageArgs {
 	'chart.csvTotal': never;
 	'chart.csvUpperQuartile': never;
 	'chart.diagramPane': never;
+	'chart.graphFrom': never;
 	'chart.graphLayout': never;
 	'chart.graphSummary': { colored: 'no' | 'yes'; edgeCount: number; edges: string | number; group: string | number; nodeCount: number; nodes: string | number };
+	'chart.graphTo': never;
+	'chart.graphTooFew': never;
 	'chart.graphTooLarge': { n: string | number };
 	'chart.heatmapLabel': { columnLabel: string | number; columns: string | number; rowLabel: string | number; rows: string | number; title: string | number };
 	'chart.histogramLabel': { bins: number; from: string | number; title: string | number; to: string | number };

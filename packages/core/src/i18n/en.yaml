@@ -596,6 +596,12 @@ chart:
   # Caption on a scatter chart: the correlation coefficient of the two axes. {r} is a number between
   # -1 and 1 with two decimals, e.g. 0.87.
   correlation: 'correlation {r}'
+  # Name and tooltip of a drop-down above a graph that picks the column its links start at.
+  graphFrom: 'Links start at'
+  # Name and tooltip of a drop-down above a graph that picks the column its links end at.
+  graphTo: 'Links end at'
+  # In place of a graph drawn from two columns, when the items join fewer than three different values.
+  graphTooFew: 'Too few values to link. Pick another column, or clear the filters.'
   # Caption above a graph of nodes joined by links. {nodeCount} and {edgeCount} are raw numbers for
   # plurals, {nodes} and {edges} the same formatted. {colored} is yes when nodes are colored by a
   # column named {group}. Example: 24 nodes · 31 links · colored by Team.

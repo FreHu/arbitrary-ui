@@ -14,7 +14,10 @@ import flatsOptions from '@arbitrary-ui/examples/blocks/charts/flats.aui.json?ra
 import ideas from '@arbitrary-ui/examples/blocks/chart-types/quadrants.json';
 import ideasOptions from '@arbitrary-ui/examples/blocks/chart-types/quadrants.aui.json?raw';
 import {
+	fromMore,
 	heading,
+	openHeadingMenu,
+	showReporting,
 	auiOf,
 	pointer,
 	renderOnce,
@@ -567,6 +570,92 @@ describe('graph', () => {
 		await expect
 			.poll(() => document.querySelector('figure.au-graph'))
 			.toBe(null);
+	});
+});
+
+describe('a graph of a table’s rows and Save view', () => {
+	const towns = ['Prague', 'Brno', 'Ostrava', 'Plzeň'];
+	const trips = Array.from({ length: 12 }, (_, i) => ({
+		origin: towns[i % 4],
+		destination: towns[(i + 1 + (i % 3)) % 4],
+		stop: towns[(i + 2) % 4],
+		seats: i * 7
+	}));
+	const title = () =>
+		document.querySelector('figure.au-graph .chart-title')?.textContent;
+	const graphOf = (from: string, to: string) => `Graph: ${from} → ${to}`;
+	const drawn = '{"$": {"view": "graph", "from": "origin", "to": "stop"}}';
+	const option = (name: string, value: unknown) => ({
+		pattern: '$',
+		option: name,
+		value
+	});
+	const close = () =>
+		page.getByRole('button', { name: /^Close “Graph: / }).click();
+
+	/** Shows the trips and opens their graph from a column's menu; the edits Save view would write. */
+	async function openedFromMenu() {
+		const edits = await showReporting(trips);
+		await openHeadingMenu('Destination');
+		await page.getByRole('menuitemradio', { name: /^Graph: / }).click();
+		await expect.poll(title).toMatch(/^Graph: /);
+		return edits;
+	}
+
+	it('opened from a column’s menu it is written with its two columns; closed, nothing is', async () => {
+		const edits = await openedFromMenu();
+		await expect
+			.poll(() => edits().map((e) => e.option))
+			.toEqual(['view', 'from', 'to']);
+		await close();
+		await expect.poll(title).toBeUndefined();
+		expect(edits()).toEqual([]);
+	});
+
+	it('its drop-downs pick the columns, amounts left out; the file’s graph comes back, then closes', async () => {
+		const edits = await showReporting(trips, drawn);
+		await expect.poll(title).toBe(graphOf('Origin', 'Stop'));
+		expect(edits()).toEqual([]);
+		const to = page.getByRole('combobox', { name: t('chart.graphTo') });
+		expect(
+			[...(to.element() as HTMLSelectElement).options].map((o) => o.text)
+		).toEqual(['Destination', 'Stop']);
+		await to.selectOptions('Destination');
+		await expect.poll(title).toBe(graphOf('Origin', 'Destination'));
+		expect(edits()).toEqual([option('to', 'destination')]);
+		await close();
+		await expect.poll(title).toBe(graphOf('Origin', 'Stop'));
+		expect(edits()).toEqual([]);
+		await close();
+		await expect.poll(title).toBeUndefined();
+		expect(edits()).toEqual([
+			option('view', undefined),
+			option('from', undefined),
+			option('to', undefined)
+		]);
+	});
+
+	it('a graph opened, then shown as code, is back with the table, still to be saved', async () => {
+		const edits = await openedFromMenu();
+		await fromMore('Show as code');
+		await expect.poll(title).toBeUndefined();
+		await page.getByRole('button', { name: 'Table', exact: true }).click();
+		await expect.poll(title).toMatch(/^Graph: /);
+		await expect.poll(edits).toContainEqual(option('view', 'graph'));
+	});
+
+	it('columns that link too few values keep the drop-downs, with a note', async () => {
+		await showReporting(
+			trips.map((r) => ({ ...r, stop: r.origin, same: 'x' })),
+			drawn
+		);
+		await expect.element(page.getByText(t('chart.graphTooFew'))).toBeVisible();
+		await page
+			.getByRole('combobox', { name: t('chart.graphTo') })
+			.selectOptions('Destination');
+		await expect
+			.poll(() => document.querySelector('figure.au-graph')?.textContent)
+			.toMatch(/4 nodes/);
 	});
 });
 

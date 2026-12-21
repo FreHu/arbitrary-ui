@@ -28,6 +28,7 @@ const hostOf = (
 	format: () => TEST_FORMAT,
 	mixedMoney: () => mixedMoney,
 	setScatter: () => {},
+	setGraph: () => {},
 	isDateColumn: () => false,
 	setWeekHours: () => {}
 });
