@@ -30,6 +30,31 @@ export function readToml(text: string): Record<string, unknown> {
 	}
 }
 
+/** Matches a TOML table's header line: `[lints]`, `[[bin]]`, `[tool.ruff]`, `["a b"]`. */
+const TABLE_HEADER =
+	/^[ \t]*\[{1,2}[ \t]*[\w"'.-][\w"'. -]*\]{1,2}[ \t]*(?:#.*)?$/m;
+/** Matches a key whose value opens on its line and goes on below: a list, an inline table, a long string. */
+const OPENS_BELOW =
+	/^[ \t]*[\w"'.-]+[ \t]*=[ \t]*(?:\[|\{|"""|''')[ \t]*(?:#.*)?$/m;
+/** Matches a key assigned the way TOML writes it, with spaces around the `=`. */
+const SPACED_KEY = /^[ \t]*[\w"'.-]+ = \S/m;
+
+/**
+ * Tells whether text with no name to say so is TOML: it parses as TOML to keys, and has what only
+ * TOML among such texts has, a table's header or a value that runs over lines. `a = 1` alone is
+ * valid TOML too, but as likely a line of prose, an .env file or code: that stays text. INI with
+ * bare values, .env, properties and logfmt don't parse; one that does means the same data.
+ */
+export function looksToml(text: string): boolean {
+	if (!SPACED_KEY.test(text)) return false;
+	if (!TABLE_HEADER.test(text) && !OPENS_BELOW.test(text)) return false;
+	try {
+		return Object.keys(readToml(text)).length > 0;
+	} catch {
+		return false;
+	}
+}
+
 /**
  * Turns TOML's dates back into their text, everywhere in the value. TOML writes the milliseconds a time
  * has; one written without them (`07:32:00`) comes back without them too.

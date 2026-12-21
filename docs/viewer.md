@@ -6,7 +6,7 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 
 JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, and sound, image and video files. PDFs show in the browser's own PDF viewer, with a link that opens them in a new tab, everywhere but VS Code, which shows them in its own preview.
 
-- **YAML and TOML are known by the file's name** (`.yaml`, `.yml`, `.toml`), or YAML by a `%YAML` line. Pasted without a name, they show as text.
+- **YAML is known by the file's name** (`.yaml`, `.yml`) or a `%YAML` line, and pasted without either it shows as text. **TOML** by its name (`.toml`), or without one when it has a table (`[lints]`) or a value running over lines: flat `key = value` lines stay text, as an `.env` file or prose would.
 - **YAML merge keys** (`<<: *base`) are applied, as most tools read them. Alt+click on a merged field lands where its anchor writes it.
 - **Comments in YAML and TOML** show as notes on their keys ([reading-formats.md](reading-formats.md)).
 - **Words for no value** in a CSV, such as `NULL` and `NA`, are a display setting ([reading-formats.md](reading-formats.md#csv)).

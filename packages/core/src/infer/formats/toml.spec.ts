@@ -225,3 +225,64 @@ describe('TOML front matter', () => {
 		expect(doc.frontMatter).toBeUndefined();
 	});
 });
+
+describe('TOML with no name to say so', () => {
+	// A clippy.toml: no table, but a list of inline tables running over lines.
+	const clippy = [
+		'# Lints the project keeps off.',
+		'too-many-arguments-threshold = 10',
+		'disallowed-methods = [',
+		'    { path = "std::env::var", reason = "read the settings instead" },',
+		']',
+		''
+	].join('\n');
+
+	it('reads as TOML when it has a table or a value running over lines, pasted or named as text', () => {
+		for (const name of [undefined, 'notes.txt'])
+			for (const text of [
+				clippy,
+				'name = "x"\n[a]\nb = 1\n',
+				'[package]\nname = "x"\n',
+				cargo
+			]) {
+				const r = parseResponse(text, name);
+				expect(r.toml, `${name} ${text.slice(0, 20)}`).toBe(true);
+			}
+		expect(parseResponse(clippy).value).toEqual({
+			'too-many-arguments-threshold': 10,
+			'disallowed-methods': [
+				{ path: 'std::env::var', reason: 'read the settings instead' }
+			]
+		});
+	});
+
+	it('leaves what only looks like it as it was: INI, .env, properties, logfmt, YAML, prose, one assignment', () => {
+		const lookalikes = {
+			'INI with bare values': '[server]\nhost = example.com\nport = 8080\n',
+			'INI with ; comments': '; settings\n[server]\nport = 8080\n',
+			'.env': 'FOO="bar"\nBAZ="qux"\n',
+			'.env with export': 'export FOO="bar"\n',
+			properties: 'app.name=Demo\napp.port=8080\n',
+			'properties, spaced': 'app.name = "Demo"\napp.port = 8080\n',
+			logfmt:
+				'level=info msg="started" port=8080\nlevel=warn msg="slow" ms=900\n',
+			YAML: 'name: x\nitems:\n  - 1\n',
+			prose: 'Set a = 1 and then b = 2.\n',
+			'one assignment': 'x = 1\n',
+			'flat keys, no table': 'title = "x"\nport = 8080\n',
+			editorconfig: 'root = true\n\n[*]\nindent_style = space\n'
+		};
+		for (const [what, text] of Object.entries(lookalikes))
+			// One that opens with `[` keeps the error of JSON being typed: not TOML either way.
+			expect(
+				(() => {
+					try {
+						return parseResponse(text).toml;
+					} catch {
+						return undefined;
+					}
+				})(),
+				what
+			).toBeUndefined();
+	});
+});

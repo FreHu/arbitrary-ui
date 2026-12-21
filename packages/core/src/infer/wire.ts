@@ -47,7 +47,7 @@ import { complexityOf, TooComplexError } from './formats/too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
 import { statedUnits } from './formats/stated-units';
 import { testReportOptions } from './formats/test-reports';
-import { readToml, tomlComments } from './formats/toml';
+import { looksToml, readToml, tomlComments } from './formats/toml';
 import type { TextReading } from './locate';
 
 /** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
@@ -64,7 +64,7 @@ export interface Parsed {
 	framing?: string;
 	/** Marks text read as YAML. */
 	yaml?: boolean;
-	/** Marks text read as TOML, by its file's name. */
+	/** Marks text read as TOML: by its file's name, or as it looks (looksToml). */
 	toml?: boolean;
 	/**
 	 * Holds the options the text states itself, under the schema's and the reader's: a YAML or XML file's
@@ -142,7 +142,7 @@ const isTextName = (name: string) =>
 
 /**
  * Reads a file whose name doesn't say it holds data (`notes.txt`, `info.nfo`, `LICENSE`): data only when
- * it plainly is (JSON, a log, CSV, well-formed XML), else its text. Never YAML, which takes any
+ * it plainly is (JSON, a log, TOML with a table or a value over lines, CSV, well-formed XML), else its text. Never YAML, which takes any
  * line with a colon for a field, and never an error.
  */
 function readText(text: string, options: ReadOptions): Parsed {
@@ -160,6 +160,7 @@ function readText(text: string, options: ReadOptions): Parsed {
 		}
 	const log = parseLog(text);
 	if (log) return readLog(log);
+	if (looksToml(text)) return readTomlText(text);
 	if (looksDelimited(text)) return readDelimited(text, options);
 	return asText(text);
 }
@@ -180,13 +181,14 @@ const asText = (text: string): Parsed => ({
 });
 
 /**
- * Reads text as JSON, framed as `parseFramed` reads it, else a log (see parseLog), else CSV or TSV,
+ * Reads text as JSON, framed as `parseFramed` reads it, else a log (see parseLog), else TOML that
+ * looks it (looksToml), else CSV or TSV,
  * else its text. Text that opens like JSON or like XML and doesn't parse gets the parser's error:
  * it is being typed. So does a file named as JSON (`orders.json`) that isn't.
  *
  * YAML by its file's name (`.yaml`) or its directive (`%YAML 1.2`), never guessed: YAML takes any
- * line with a colon for a field, so that text reads as YAML proves nothing. TOML and markdown only by their
- * files' names (`.toml`, `.md`). XML by its file's name, its declaration
+ * line with a colon for a field, so that text reads as YAML proves nothing. Markdown only by its
+ * file's name (`.md`). XML by its file's name, its declaration
  * (`<?xml`), or text that opens with a tag. A file named as text (`notes.txt`, `LICENSE`) is its
  * text unless it plainly is data (readText).
  *
@@ -219,13 +221,9 @@ function parseAny(
 		kind = 'delimited';
 	if (kind === 'markdown') return readMarkdown(text, options);
 	if (kind === 'xml') return readXml(text);
-	// TOML by its file's name alone: `a = 1` reads as text otherwise. Its errors are TOML's own; its
-	// comments describe their keys, as YAML's do.
-	if (kind === 'toml')
-		return withOptions(
-			{ value: readToml(text), toml: true },
-			text.includes('#') ? tomlComments(text) : {}
-		);
+	// TOML by its file's name: its errors are TOML's own. Without the name, only text that looks it
+	// (looksToml) reads as TOML: `a = 1` stays text.
+	if (kind === 'toml') return readTomlText(text);
 	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile), or as
 	// several tables (sectionsOf, bracketedOf, blocksOf); else as its grid of cells, with why it isn't a
 	// table.
@@ -258,10 +256,20 @@ function parseAny(
 		// has most of its lines whole JSON objects.
 		const log = parseLog(text);
 		if (log) return readLog(log);
+		// Before the JSON guard: a TOML file may open with its first table, `[package]`.
+		if (kind !== 'json' && looksToml(text)) return readTomlText(text);
 		if (JSON_START.test(text) || kind === 'json') throw e;
 		if (looksDelimited(text)) return readDelimited(text, options);
 		return asText(text);
 	}
+}
+
+/** Reads TOML text, its comments describing their keys, as YAML's do. */
+function readTomlText(text: string): Parsed {
+	return withOptions(
+		{ value: readToml(text), toml: true },
+		text.includes('#') ? tomlComments(text) : {}
+	);
 }
 
 /**
