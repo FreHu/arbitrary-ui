@@ -1,4 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+	inPart,
+	install,
+	uninstall,
+	withOptions,
+	type FileFacts
+} from '@arbitrary-ui/core/plugins';
 import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { loadEmbed, readerFrom } from './markdown-embed';
@@ -93,15 +100,87 @@ describe('loadEmbed', () => {
 		});
 	});
 
-	it('leaves a file of a kind it doesn’t read as data a link, saying so, once it is there', async () => {
-		const files = folder({ 'trips.parquet': 'PAR1', 'budget.xlsx': 'PK' });
-		for (const path of ['trips.parquet', 'budget.xlsx'])
+	it('leaves a file of a kind that doesn’t embed a link, saying so, once it is there', async () => {
+		const files = folder({ 'backup.zip': 'PK', 'notes.deck': 'D' });
+		for (const path of ['backup.zip', 'notes.deck'])
 			expect(await loadEmbed(files, { path }, under)).toEqual({
 				kind: 'unreadableKind'
 			});
-		expect(await loadEmbed(files, { path: 'gone.parquet' }, under)).toEqual({
+		expect(await loadEmbed(files, { path: 'gone.zip' }, under)).toEqual({
 			kind: 'missing'
 		});
+	});
+});
+
+describe('loadEmbed, a plugin’s file', () => {
+	/** Holds the facts each read of a tally gave the plugin. */
+	const seen: (FileFacts | undefined)[] = [];
+	// A stand-in for a plugin whose files embed (Parquet, a workbook): the viewer can't import the real ones.
+	install(
+		{
+			name: 'tallies',
+			files: [
+				{
+					extensions: ['.tally'],
+					mime: 'application/octet-stream',
+					embeds: true,
+					document: (name, bytes, _end, facts) => {
+						seen.push(facts);
+						const text = new TextDecoder().decode(bytes);
+						if (text === 'broken') throw new Error('the tally is torn');
+						const rows = text.split(',').map((n) => ({ a: Number(n) }));
+						if (text.startsWith('9'))
+							return inPart({ rows: rows.slice(0, 1) }, { shown: 1, total: 9 });
+						return withOptions({ rows }, { '$.rows[*].a': { label: 'A' } });
+					}
+				}
+			]
+		},
+		// One that reads its files and doesn't embed them.
+		{
+			name: 'decks',
+			files: [
+				{
+					extensions: ['.deck'],
+					mime: 'application/octet-stream',
+					document: () => ({ deck: true })
+				}
+			]
+		}
+	);
+	afterAll(() => {
+		uninstall('tallies');
+		uninstall('decks');
+	});
+
+	it('reads it as its plugin reads it opened alone, its aui file over what it states', async () => {
+		const read = await loadEmbed(
+			folder({
+				't.tally': '1,2',
+				't.aui.json': '{ "$.rows[*].a": { "label": "Amount" } }'
+			}),
+			{ path: 't.tally' },
+			under
+		);
+		expect(read).toMatchObject({
+			kind: 'data',
+			value: { rows: [{ a: 1 }, { a: 2 }] },
+			options: { '$.blocks[1].value.rows[*].a': { label: 'Amount' } }
+		});
+		expect(seen.at(-1)?.whole).toBeUndefined();
+	});
+
+	it('says why its plugin couldn’t read it, and how much of a big one shows', async () => {
+		const files = folder({ 'torn.tally': 'broken', 'big.tally': '9,9' });
+		expect(await loadEmbed(files, { path: 'torn.tally' }, under)).toMatchObject(
+			{ kind: 'failed', reason: expect.stringContaining('torn') }
+		);
+		expect(await loadEmbed(files, { path: 'big.tally' }, under)).toMatchObject({
+			kind: 'data',
+			part: { shown: 1, total: 9 }
+		});
+		await loadEmbed(files, { path: 'big.tally' }, under, { whole: true });
+		expect(seen.at(-1)?.whole).toBe(true);
 	});
 
 	it('reads what an embedded file names from its own folder, a path from the root as it is', async () => {

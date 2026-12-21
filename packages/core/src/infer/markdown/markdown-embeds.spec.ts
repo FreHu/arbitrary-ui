@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { install, uninstall } from '../../plugins';
+import { filesBelow } from '../../input/files-below';
 import {
 	markdownDocHtml,
 	markdownSearchShape,
@@ -146,7 +148,42 @@ describe('markdown embeds', () => {
 		);
 	});
 
-	it('reads a link titled embed to a file of another kind as an embed the viewer can’t read, for it to say so', () => {
+	it('embeds a plugin’s file of a kind that embeds, by its name, and lists it below a folder', async () => {
+		install({
+			name: 'tallies',
+			files: [
+				{
+					extensions: ['.tally'],
+					mime: 'application/octet-stream',
+					embeds: true,
+					document: () => ({})
+				},
+				{
+					extensions: ['.deck'],
+					mime: 'application/octet-stream',
+					document: () => ({})
+				}
+			]
+		});
+		try {
+			expect(embedsReadable({ path: 'counts/t.tally' })).toBe(true);
+			expect(embedsReadable({ path: 'slides.deck' })).toBe(false);
+			// Obsidian's ![[t.tally]] and `/embed` in the editor follow the same rule.
+			expect(embedTarget('t.tally')).toEqual({ path: 't.tally', name: 't' });
+			expect(embedTarget('slides.deck')).toBeUndefined();
+			expect(
+				await filesBelow('', (p) =>
+					Promise.resolve(
+						p === '' ? ['t.tally', 'slides.deck', 'a.csv'] : undefined
+					)
+				)
+			).toEqual(['a.csv', 't.tally']);
+		} finally {
+			uninstall('tallies');
+		}
+	});
+
+	it('reads a link titled embed to a file of another kind, without its plugin, as an embed the viewer can’t read, for it to say so', () => {
 		for (const path of ['trips.parquet', 'budget.xlsx']) {
 			const [embed] = embedsIn(`[Trips](${path} "embed")`);
 			expect(embed).toMatchObject({ kind: 'embed', path });

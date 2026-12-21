@@ -1,7 +1,8 @@
 <script lang="ts">
 	/* eslint-disable svelte/no-navigation-without-resolve -- a link the document's text holds, to a file beside it, never an app route */
 	import { stringify } from '@arbitrary-ui/core/infer/json';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 	import { masked } from '@arbitrary-ui/core/infer/as-shown';
@@ -174,6 +175,16 @@
 				<a href={block.href}>{block.caption}</a>
 			</figcaption>
 		{/if}
+		{#if read.kind === 'data' && read.part}
+			<!-- A big file read in part: the caption opens it whole, where Read all is. -->
+			<p class="part">
+				{t('app.partShown', {
+					n: formatCount(read.part.shown, uiLanguage()),
+					count: read.part.shown,
+					total: formatCount(read.part.total, uiLanguage())
+				})}
+			</p>
+		{/if}
 		{#if read.kind === 'data'}
 			<MarkdownData
 				block={{
@@ -208,6 +219,11 @@
 		}
 		p.au-markdown-embed {
 			max-width: 80ch;
+		}
+		.part {
+			margin: 0;
+			color: var(--color-muted);
+			font-size: 0.9em;
 		}
 		.caption {
 			font-weight: 600;

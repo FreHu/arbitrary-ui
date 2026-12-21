@@ -1,6 +1,6 @@
 # Parquet
 
-A Parquet file opens as a table of its rows, with a table of its columns above it.
+A Parquet file opens as a table of its rows, with a table of its columns above it. A markdown file can show one in its place (`[Trips](trips.parquet "embed")`), as it shows opened alone.
 
 ## Parquet files
 

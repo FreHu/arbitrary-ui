@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install-core';
 import { reportOf } from '@arbitrary-ui/viewer/report';
@@ -8,7 +10,7 @@ import { options, TempFolder } from './files-testing';
 const folder = new TempFolder();
 
 /** Reports the markdown file as `report` does: its blocks, the files it embeds read in. */
-async function reportFile(files: Record<string, string>) {
+async function reportFile(files: Record<string, string | Uint8Array>) {
 	const { doc, warnings } = await exportWithEmbeds(
 		folder.write(files),
 		options<ExportOptions>()
@@ -63,15 +65,35 @@ describe('exportWithEmbeds', () => {
 	it('says which embeds it couldn’t read, and reports the rest', async () => {
 		const { tables, warnings } = await reportFile({
 			'notes.md':
-				'[Gone](gone.csv "embed")\n\n[Trips](trips.parquet "embed")\n\n[Timings](timings.csv "embed")\n',
+				'[Gone](gone.csv "embed")\n\n[Trips](trips.parquet "embed")\n\n[Backup](backup.zip "embed")\n\n[Timings](timings.csv "embed")\n',
 			'trips.parquet': 'PAR1',
+			'backup.zip': 'PK',
 			'timings.csv': TIMINGS
 		});
 		expect(warnings).toEqual([
 			'Embedded gone.csv: not found, so it stays a link.',
-			'Embedded trips.parquet: not a kind of file the page shows in place, so it stays a link. Open it on its own.'
+			expect.stringMatching(
+				/^Embedded trips\.parquet: couldn.t read it, so it stays a link: .*Parquet/
+			),
+			'Embedded backup.zip: not a kind of file the page shows in place, so it stays a link. Open it on its own.'
 		]);
 		expect(tables.map((t) => t.path)).toEqual(['$.blocks.timings']);
+	});
+
+	it('reports an embedded Parquet file whole, as opened alone', async () => {
+		const trips = readFileSync(
+			join(
+				import.meta.dirname,
+				'../../../packages/parquet/src/examples/tables/bike-trips.parquet'
+			)
+		);
+		const { tables, warnings } = await reportFile({
+			'notes.md': '# Trips\n\n[Trips](trips.parquet "embed")\n',
+			'trips.parquet': new Uint8Array(trips)
+		});
+		expect(warnings).toEqual([]);
+		const rows = tables.find((t) => t.path === '$.blocks.trips.trips');
+		expect(rows?.items).toBeGreaterThan(1000);
 	});
 
 	it('leaves a file that embeds nothing as exportFile reads it', async () => {

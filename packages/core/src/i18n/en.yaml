@@ -2639,7 +2639,7 @@ value:
   # Tooltip on that link. {path} is the file's path, {size} its size, {limit} the largest shown in
   # place, both as "12.5 MB".
   markdownEmbedTooLargeTitle: '{path} is {size}, more than the {limit} shown inside the text: open it on its own.'
-  # The same for a file of a kind that can't show inside the text (a Parquet file, a workbook), though
+  # The same for a file of a kind that can't show inside the text (a PDF, a picture), though
   # it may open on its own.
   markdownEmbedKind: "Can't show here: {name}"
   # Tooltip on that link. {path} is the file's path.

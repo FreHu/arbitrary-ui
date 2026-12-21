@@ -25,7 +25,7 @@ When options come from more than one aui file, such as a folder's `aui.json` and
 - **A diagram too wide for the column to read** shows in a pane at a size its text can be read, with a small map of where you are. Drag it to move it; Ctrl+wheel or a pinch zooms it, and the plain wheel scrolls the page. With the pane focused, the arrows move it, + and - zoom, and 0 fits it again.
 - **A code block in a data format** shows as that data.
 - **A diff in a code block** (` ```diff `) shows without the indentation all its lines share after their `+`, `-` or space, as when it was copied from inside a function. Selecting and copying it gives the text as shown.
-- **A link titled `embed`** on a line of its own, such as `[Timings](timings.csv "embed")`, shows that file in its place, with its own aui file.
+- **A link titled `embed`** on a line of its own, such as `[Timings](timings.csv "embed")`, shows that file in its place, with its own aui file. A Parquet file or a workbook shows as it does opened alone, a big Parquet file as its first rows.
   - The file must be beside the document or below it, and up to 10 MB. It must be data or markdown the page reads as text: a Parquet file or a workbook stays a link that says it can't show here.
   - An embedded markdown file reads as a section: its headings sit under the heading above the link, and the outline lists them.
   - Where the file can't be read, such as in the browser extension, the link stays and says why. An exported page carries the file, so it shows there too.

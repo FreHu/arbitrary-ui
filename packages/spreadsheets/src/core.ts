@@ -31,6 +31,8 @@ export const spreadsheetsCore = {
 			extensions: ['.xlsx'],
 			mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 			sniff: isWorkbook,
+			// A markdown file shows one in place, each sheet a table, as opened alone.
+			embeds: true,
 			// The workbook's number formats come along as options, under the reader's own.
 			document: async (_name, bytes) => {
 				const tables = sheetTables(await readWorkbook(bytes));

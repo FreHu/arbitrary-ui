@@ -30,6 +30,8 @@ export const parquetCore = {
 			extensions: ['.parquet'],
 			mime: 'application/vnd.apache.parquet',
 			sniff: isParquet,
+			// A markdown file shows one in place, as opened alone.
+			embeds: true,
 			// The columns first, from the footer: what people ask first, and there before the rows.
 			document: async (name, bytes, _end, facts) => {
 				// A file that fails says why in the reader's words, the library's message kept as detail.

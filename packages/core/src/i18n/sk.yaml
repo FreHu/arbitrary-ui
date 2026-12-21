@@ -2653,7 +2653,7 @@ value:
   # Tooltip on that link. {path} is the file's path, {size} its size, {limit} the largest shown in
   # place, both as "12.5 MB".
   markdownEmbedTooLargeTitle: 'Priamo v texte sa zobrazia súbory do {limit} a {path} má {size}: otvorte ho samostatne.'
-  # The same for a file of a kind that can't show inside the text (a Parquet file, a workbook), though
+  # The same for a file of a kind that can't show inside the text (a PDF, a picture), though
   # it may open on its own.
   markdownEmbedKind: 'Tento typ súboru sa v texte nezobrazí: {name}'
   # Tooltip on that link. {path} is the file's path.

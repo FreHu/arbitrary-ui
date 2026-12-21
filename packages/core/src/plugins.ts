@@ -131,6 +131,12 @@ export interface FileType {
 	 * length), hidden until the reader shows one: only then are the files read, those on show.
 	 */
 	columns?: FileColumns;
+	/**
+	 * Shows a file of this kind in place when a markdown file embeds it (`[Trips](trips.parquet
+	 * "embed")`), its document read as opening it reads it. Set for a table's data, not for media,
+	 * which markdown shows its own way (`![]()`).
+	 */
+	embeds?: true;
 }
 
 const WITH_OPTIONS = Symbol('document with options');

@@ -50,13 +50,16 @@ export async function withEmbeds(
 		return { value, auiOptions: {}, warnings: [] };
 	const localFile = fileIn(dirname(path));
 	let auiOptions: AuiOptions = {};
+	// By block, so they read in the file's order whichever embed is read first.
 	const warnings: string[] = [];
 	const blocks = await Promise.all(
 		value.blocks.map(async (b, i): Promise<MarkdownBlock> => {
 			if (!isEmbed(b)) return b;
 			const read = await loadEmbed(localFile, b, ['blocks', i, 'value'], {
 				own,
-				locale
+				locale,
+				// Every row, as a Parquet file opened alone counts them: report and expr total what they read.
+				whole: true
 			});
 			if (read.kind === 'data' || read.kind === 'markdown') {
 				auiOptions = { ...auiOptions, ...read.options };
@@ -68,14 +71,15 @@ export async function withEmbeds(
 					...(read.kind === 'data' && read.table && { table: true as const })
 				};
 			}
-			warnings.push(`Embedded ${b.path}: ${whyNot(read)}`);
+			warnings[i] = `Embedded ${b.path}: ${whyNot(read)}`;
 			return b;
 		})
 	);
 	return {
 		value: new MarkdownDoc(value.frontMatter, blocks),
 		auiOptions,
-		warnings
+		// Skips the blocks that left none.
+		warnings: Object.values(warnings)
 	};
 }
 
@@ -116,7 +120,7 @@ function whyNot(
 		case 'large':
 			return `${formatBytes(read.size)}, larger than the page shows in place (${formatBytes(EMBED_MAX_BYTES)}), so it stays a link.`;
 		case 'failed':
-			return `couldn't read it, so it stays a link. ${read.reason}`;
+			return `couldn't read it, so it stays a link: ${read.reason}`;
 	}
 }
 

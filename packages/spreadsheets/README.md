@@ -1,6 +1,6 @@
 # Spreadsheets
 
-An Excel workbook opens as a table for each sheet.
+An Excel workbook opens as a table for each sheet. A markdown file can show one in its place (`[Budget](budget.xlsx "embed")`), each sheet a table, as it shows opened alone.
 
 ## Excel workbooks
 

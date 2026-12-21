@@ -143,6 +143,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
     - `why`, in the reader's words, is that error. `detail` keeps the library's own message, as a field of the same document.
     - Any other error shows its message as it is.
   - `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`).
+  - `embeds` shows a file of this kind in place where markdown embeds it (`[Trips](trips.parquet "embed")`), read as opening it reads it. Parquet and workbooks set it; media don't, as markdown shows them its own way.
   - `together` gives the options (`rootOptions`) for several files opened at once (a playlist).
 - **`messages`**: its words.
 

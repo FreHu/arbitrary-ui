@@ -4,6 +4,7 @@
 import { rootPattern, type AuiOptions, type Path } from '../aui';
 import { localPath } from '../guards';
 import { readerKindOf } from '../file-names';
+import { fileTypeOf } from '../../plugins';
 import { baseName, fileStem } from '../../input/file-name';
 import { urlPath } from '../../input/folder-path';
 
@@ -34,9 +35,9 @@ export interface MarkdownEmbed {
 
 /**
  * Finds the file a link's address names for an embed: a path beside the document or below it. Undefined
- * for a URL, an absolute path or one climbing out with `..`: those stay links. A file of a kind the viewer
- * doesn't read as data or markdown by its name stays a link too, unless `anyKind`: a link titled `embed`
- * asks for it, so the viewer says why it can't show it (`embedsReadable`).
+ * for a URL, an absolute path or one climbing out with `..`: those stay links. A file of a kind that doesn't
+ * embed by its name (embedsByName) stays a link too, unless `anyKind`: a link titled `embed` asks for it,
+ * so the viewer says why it can't show it (`embedsReadable`).
  */
 export function embedTarget(
 	href: string,
@@ -44,13 +45,20 @@ export function embedTarget(
 ): Pick<MarkdownEmbed, 'path' | 'name'> | undefined {
 	const raw = urlPath(href);
 	const path = raw === undefined ? undefined : localPath(raw);
-	if (!path || !(anyKind || readerKindOf(path))) return undefined;
+	if (!path || !(anyKind || embedsByName(path))) return undefined;
 	return { path, name: fileStem(baseName(path)) };
 }
 
-/** Tells whether an embed's file is of a kind the viewer reads as data or markdown by its name. */
+/**
+ * Tells whether a file shows in place where markdown embeds it, by its name: data or markdown the viewer
+ * reads itself, or an installed plugin's file type that embeds (FileType.embeds: Parquet, a workbook).
+ */
+export const embedsByName = (name: string) =>
+	!!readerKindOf(name) || !!fileTypeOf(name)?.embeds;
+
+/** Tells whether an embed's file is of a kind that shows in place (embedsByName). */
 export const embedsReadable = (embed: Pick<MarkdownEmbed, 'path'>) =>
-	!!readerKindOf(embed.path);
+	embedsByName(embed.path);
 
 /** Tells whether an embed shows a markdown file, which shows its text and leaves its own embeds links. */
 export const embedsMarkdown = (embed: Pick<MarkdownEmbed, 'path'>) =>

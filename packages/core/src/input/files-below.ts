@@ -1,7 +1,7 @@
 // Lists the files a markdown file can show in its place (`[x](data/a.csv "embed")`): those at and
-// below its folder that the viewer reads, by their paths from it. A host lists a folder by its
+// below its folder that show in place (embedsByName), by their paths from it. A host lists a folder by its
 // path, as readInFolder's hosts do (`names`, undefined for a path that is no folder).
-import { readerKindOf } from '../infer/file-names';
+import { embedsByName } from '../infer/markdown/markdown-embeds';
 import { extensionOf } from './file-name';
 import { joinPath } from './folder-path';
 
@@ -33,7 +33,7 @@ export async function filesBelow(
 		const listed = await names(below ? joinPath(dir, below) : dir);
 		for (const name of [...(listed ?? [])].sort()) {
 			const path = below ? `${below}/${name}` : name;
-			if (readerKindOf(name) || (every && extensionOf(name))) found.push(path);
+			if (embedsByName(name) || (every && extensionOf(name))) found.push(path);
 			else if (!name.includes('.') && !SKIPPED.test(name)) queue.push(path);
 		}
 	}

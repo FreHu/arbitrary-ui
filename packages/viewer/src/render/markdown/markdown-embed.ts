@@ -18,7 +18,9 @@ import {
 } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { readFile } from '@arbitrary-ui/core/input/decode';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
+import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { joinPath, folderOf } from '@arbitrary-ui/core/input/folder-path';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
@@ -46,7 +48,7 @@ export type EmbedState =
 	| { kind: 'failed'; reason: string }
 	/** Larger than EMBED_MAX_BYTES: `size` in bytes. */
 	| { kind: 'large'; size: number }
-	/** A file of a kind the viewer doesn't read as data or markdown (embedsReadable): it stays a link. */
+	/** A file of a kind that doesn't show in place (embedsReadable): it stays a link. */
 	| { kind: 'unreadableKind' }
 	/** A markdown file embedding itself: it stays a link. */
 	| { kind: 'self' }
@@ -57,18 +59,26 @@ export type EmbedState =
 			table?: true;
 			/** Holds what the file and its aui file say, under the embed's place. */
 			options: AuiOptions;
+			/** Says the file holds more rows than were read (a big Parquet file): `shown` of `total`. */
+			part?: DocumentPart;
 	  }
 	| { kind: 'markdown'; doc: MarkdownDoc; options: AuiOptions };
 
 /**
- * Reads an embed's file for the place `under` (`['blocks', 3, 'value']`): undefined bytes from the host
- * mean it isn't there. `own` is the document's own text, which a markdown file embedding itself matches.
+ * Reads an embed's file for the place `under` (`['blocks', 3, 'value']`) as opening it alone reads it
+ * (readFile): a plugin's file (Parquet, a workbook) as its document, else as text. Undefined bytes from
+ * the host mean it isn't there. `own` is the document's own text, which a markdown file embedding
+ * itself matches. `whole` reads every row of a file a plugin reads in part (the command line's counts).
  */
 export async function loadEmbed(
 	localFile: LocalFile | undefined,
 	embed: Pick<MarkdownEmbed, 'path'>,
 	under: Path,
-	{ own, locale }: { own?: string; locale?: string } = {}
+	{
+		own,
+		locale,
+		whole
+	}: { own?: string; locale?: string; whole?: boolean } = {}
 ): Promise<Exclude<EmbedState, { kind: 'loading' }>> {
 	let blob: Blob | undefined;
 	try {
@@ -79,14 +89,29 @@ export async function loadEmbed(
 	if (!blob) return { kind: 'missing' };
 	if (!embedsReadable(embed)) return { kind: 'unreadableKind' };
 	if (blob.size > EMBED_MAX_BYTES) return { kind: 'large', size: blob.size };
-	const text = decodeBytes(
-		new Uint8Array(await blob.arrayBuffer()),
-		locale
-	).text;
+	// No date: an embed's file is read for what it holds (`lastModified: 0` says unknown).
+	const read = await readFile(
+		new File([blob], baseName(embed.path), { lastModified: 0 }),
+		undefined,
+		locale,
+		{ whole }
+	);
+	if (read.error) return { kind: 'failed', reason: read.error };
+	// Its own aui file says which of its columns read as versions or as lists, and wins over what the
+	// file states.
+	const beside = await auiBeside(localFile, embed.path);
+	if (read.value) {
+		const stated = { ...read.auiOptions, ...beside };
+		return {
+			kind: 'data',
+			value: read.value,
+			options: embedOptions(stated, under, read.value),
+			...(read.part && { part: read.part })
+		};
+	}
+	const text = read.decoded.text;
 	const markdown = embedsMarkdown(embed);
 	if (markdown && own !== undefined && text === own) return { kind: 'self' };
-	// Its own aui file says which of its columns read as versions or as lists.
-	const beside = await auiBeside(localFile, embed.path);
 	const { versions, lists, header } = cellReading(beside ?? {});
 	let parsed;
 	try {

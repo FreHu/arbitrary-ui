@@ -16,7 +16,7 @@ export class TempFolder {
 	}
 
 	/** Writes the files into `dir`, a name with slashes into its folders; the path of the first, the data file. */
-	write(files: Record<string, string>): string {
+	write(files: Record<string, string | Uint8Array>): string {
 		for (const [name, text] of Object.entries(files)) {
 			mkdirSync(dirname(join(this.dir, name)), { recursive: true });
 			writeFileSync(join(this.dir, name), text);
