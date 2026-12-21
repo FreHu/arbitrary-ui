@@ -59,8 +59,8 @@ $ arbitrary-ui infer-schema orders.json --comments stdout -o orders.schema.json
 warning: $[211].status: The schema allows only “delivered”, “shipped”, “pending”, or “cancelled” here
 warning: $[640].total: The schema expects a whole number here, not text
 D:\data\orders.schema.json
-$[].id: In all 1,200 items. All 1,200 are whole numbers
-$[].status: In all 1,200 items. 4 values in 1,200 items, and 1 other ("shiped")
+$[].id: In all 1,200 items. All are whole numbers
+$[].status: In all 1,200 items. 4 values, and 1 other ("shiped")
 $[].total: In all 1,200 items. All 1,199 are whole numbers. Exceptions: 1 string ("n/a")
 ```
 
@@ -122,7 +122,7 @@ Each field's `$comment` then says what its rules rest on: how many items have it
 
 ```json
 "id": {
-	"$comment": "In all 3 items. All 3 are whole numbers",
+	"$comment": "In all 3 items. All are whole numbers",
 	"type": "integer"
 },
 "price": {
@@ -170,27 +170,27 @@ A string field gets a `format` when the viewer recognizes its values as a format
 
 ```json
 "placedAt": {
-	"$comment": "In all 2 items. All 2 fit date-time",
+	"$comment": "In all 2 items. All fit date-time",
 	"type": "string",
 	"format": "date-time"
 },
 "deliverBy": {
-	"$comment": "In all 2 items. All 2 fit date",
+	"$comment": "In all 2 items. All fit date",
 	"type": "string",
 	"format": "date"
 },
 "email": {
-	"$comment": "In all 2 items. All 2 fit email",
+	"$comment": "In all 2 items. All fit email",
 	"type": "string",
 	"format": "email"
 },
 "tracking": {
-	"$comment": "In all 2 items. All 2 fit uri",
+	"$comment": "In all 2 items. All fit uri",
 	"type": "string",
 	"format": "uri"
 },
 "window": {
-	"$comment": "In all 2 items. All 2 fit duration",
+	"$comment": "In all 2 items. All fit duration",
 	"type": "string",
 	"format": "duration"
 }
@@ -239,12 +239,12 @@ These get no `enum`:
 	"type": "string"
 },
 "status": {
-	"$comment": "In all 60 items. 4 values in 60 items",
+	"$comment": "In all 60 items. 4 values",
 	"type": "string",
 	"enum": ["delivered", "cancelled", "pending", "shipped"]
 },
 "currency": {
-	"$comment": "In all 60 items. 3 values in 60 items",
+	"$comment": "In all 60 items. 3 values",
 	"type": "string",
 	"enum": ["EUR", "USD", "CZK"]
 }
@@ -277,11 +277,11 @@ A field is `required` when all but 1 in 1,000 of the objects have it. This takes
 ```json
 "properties": {
 	"id": {
-		"$comment": "In all 3 items. All 3 are whole numbers",
+		"$comment": "In all 3 items. All are whole numbers",
 		"type": "integer"
 	},
 	"total": {
-		"$comment": "In all 3 items. All 3 are whole numbers",
+		"$comment": "In all 3 items. All are whole numbers",
 		"type": "integer"
 	},
 	"coupon": {
@@ -334,7 +334,7 @@ warning: $[640].total: The schema expects a whole number here, not text
 
 ```json
 "status": {
-	"$comment": "In all 1,200 items. 4 values in 1,200 items, and 1 other (\"shiped\")",
+	"$comment": "In all 1,200 items. 4 values, and 1 other (\"shiped\")",
 	"type": "string",
 	"enum": ["delivered", "shipped", "pending", "cancelled"]
 },
@@ -422,7 +422,7 @@ zip,phone,version,joined,newsletter
 	"type": "string"
 },
 "joined": {
-	"$comment": "In all 3 items. All 3 fit date",
+	"$comment": "In all 3 items. All fit date",
 	"type": "string",
 	"format": "date"
 },

@@ -11,7 +11,7 @@ It read 1,200 orders. Each restriction carries a `$comment` that says what it re
 ```json #schema
 {
 	"status": {
-		"$comment": "In all 1,200 items. 6 values in 1,200 items, and 1 other (\"shiped\")",
+		"$comment": "In all 1,200 items. 6 values, and 1 other (\"shiped\")",
 		"type": "string",
 		"enum": ["delivered", "shipped", "paid", "pending", "refunded", "cancelled"]
 	},

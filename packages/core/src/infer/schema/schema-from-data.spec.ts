@@ -55,7 +55,7 @@ describe('schemaFromData', () => {
 		expect(schema.type).toBe('array');
 		const f = fieldsOf(schema);
 		expect(f.id).toEqual({
-			$comment: 'In all 1,000 items. All 1,000 are whole numbers',
+			$comment: 'In all 1,000 items. All are whole numbers',
 			type: 'integer'
 		});
 		expect(f.amount.type).toBe('number');
@@ -64,7 +64,7 @@ describe('schemaFromData', () => {
 		expect(f.day.format).toBe('date');
 		expect(f.site.format).toBe('uri');
 		expect(f.status).toEqual({
-			$comment: 'In all 1,000 items. 4 values in 1,000 items',
+			$comment: 'In all 1,000 items. 4 values',
 			type: 'string',
 			enum: ['paid', 'shipped', 'delivered', 'cancelled']
 		});
@@ -107,10 +107,10 @@ describe('schemaFromData', () => {
 			'delivered'
 		]);
 		expect(f.status.$comment).toBe(
-			'In all 1,000 items. 4 values in 1,000 items, and 1 other ("shiped")'
+			'In all 1,000 items. 4 values, and 1 other ("shiped")'
 		);
 		expect(f.placed.$comment).toBe(
-			`In all 1,000 items. 999 of 1,000 fit date-time, and 1 doesn't ("yesterday")`
+			`In all 1,000 items. 999 fit date-time, and 1 doesn't ("yesterday")`
 		);
 		// Validating the data against its own schema flags the mistakes, and only them.
 		expect(exceptions).toBe(5);
@@ -125,7 +125,7 @@ describe('schemaFromData', () => {
 		const { schema, exceptions } = schemaFromData(data);
 		expect(requiredOf(schema)).not.toContain('email');
 		expect(fieldsOf(schema).email.$comment).toBe(
-			'In 998 of 1,000 items. All 998 fit email'
+			'In 998 of 1,000 items. All fit email'
 		);
 		expect(fieldsOf(schema).amount.type).toEqual(['number', 'null']);
 		expect(exceptions).toBe(0);

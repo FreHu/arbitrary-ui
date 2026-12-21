@@ -1,6 +1,6 @@
 {
 	"status": {
-		"$comment": "In all 1,200 items. 6 values in 1,200 items, and 1 other (\"shiped\")",
+		"$comment": "In all 1,200 items. 6 values, and 1 other (\"shiped\")",
 		"type": "string",
 		"enum": ["delivered", "shipped", "paid", "pending", "refunded", "cancelled"]
 	},

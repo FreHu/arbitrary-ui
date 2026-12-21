@@ -229,7 +229,16 @@ interface Emitted {
 	notes: string[];
 }
 
-function emit(n: Node, key: string | undefined, noun: string): Emitted {
+/**
+ * Writes the schema of the values `n` saw, and the notes on what it rests on. `said`: how many values
+ * the note before these has counted already ("In all 1,200 items"), which these don't count again.
+ */
+function emit(
+	n: Node,
+	key: string | undefined,
+	noun: string,
+	said?: number
+): Emitted {
 	const schema: JsonSchema = {};
 	const notes: string[] = [];
 	let exceptions = 0;
@@ -261,7 +270,7 @@ function emit(n: Node, key: string | undefined, noun: string): Emitted {
 		notes.push(
 			f.number === 1
 				? 'A whole number'
-				: `All ${count(f.number)} are whole numbers`
+				: `All ${f.number === said ? '' : `${count(f.number)} `}are whole numbers`
 		);
 	if (left.length) notes.push(`Exceptions: ${left.join(', ')}`);
 
@@ -285,12 +294,15 @@ function emit(n: Node, key: string | undefined, noun: string): Emitted {
 				.filter(([k]) => k !== name)
 				.flatMap(([, s]) => s.samples)
 				.slice(0, MAX_QUOTED);
-			notes.push(formatNote(name, f.string, misses, others));
+			notes.push(formatNote(name, f.string, misses, others, said));
 		} else if (values) {
 			const [kept, misses, others] = values;
 			schema.enum = nullable ? [...kept, null] : kept;
 			exceptions += misses;
-			const base = `${plural(kept.length, 'value', 'values')} in ${count(f.string)} ${noun}`;
+			const base =
+				f.string === said
+					? plural(kept.length, 'value', 'values')
+					: `${plural(kept.length, 'value', 'values')} in ${count(f.string)} ${noun}`;
 			notes.push(
 				misses
 					? `${base}, and ${quoted(plural(misses, 'other', 'others'), others)}`
@@ -327,17 +339,23 @@ function emit(n: Node, key: string | undefined, noun: string): Emitted {
 	};
 }
 
+/** Says how many strings fit a format; `said` as emit's, not counted again. */
 function formatNote(
 	name: string,
 	strings: number,
 	misses: number,
-	others: string[]
+	others: string[],
+	said?: number
 ) {
-	if (!misses)
-		return strings === 1 ? `Fits ${name}` : `All ${count(strings)} fit ${name}`;
+	const again = strings !== said;
+	if (!misses) {
+		if (strings === 1) return `Fits ${name}`;
+		return again ? `All ${count(strings)} fit ${name}` : `All fit ${name}`;
+	}
 	const fit = strings - misses;
 	const not = `${count(misses)} ${misses === 1 ? "doesn't" : "don't"}`;
-	return `${count(fit)} of ${count(strings)} ${fit === 1 ? 'fits' : 'fit'} ${name}, and ${quoted(not, others)}`;
+	const of = again ? ` of ${count(strings)}` : '';
+	return `${count(fit)}${of} ${fit === 1 ? 'fits' : 'fit'} ${name}, and ${quoted(not, others)}`;
 }
 
 /** Describes an object's fields, required when all but a rare few of its objects have them. */
@@ -347,11 +365,14 @@ function fieldsOf(n: Node, noun: string) {
 	const required: string[] = [];
 	let exceptions = 0;
 	for (const [k, child] of n.props) {
-		const e = emit(child, k, noun);
-		exceptions += e.exceptions;
 		const missing = objects - child.seen;
 		// One object can't tell a required field from one it happens to have.
 		const isRequired = objects >= 2 && rare(missing, objects);
+		// The presence note counts the values it is in, unless it counts those that lack it.
+		const said =
+			objects >= 2 && !(isRequired && missing) ? child.seen : undefined;
+		const e = emit(child, k, noun, said);
+		exceptions += e.exceptions;
 		if (isRequired) {
 			required.push(k);
 			exceptions += missing;

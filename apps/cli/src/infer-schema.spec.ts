@@ -59,13 +59,13 @@ describe('dataSchemaFile', () => {
 		const inline = await dataSchemaFile(path);
 		expect(
 			JSON.parse(inline.text).properties.orders.items.properties.id.$comment
-		).toBe('In all 2 items. All 2 are whole numbers');
+		).toBe('In all 2 items. All are whole numbers');
 		expect(inline.comments).toEqual([]);
 
 		const listed = await dataSchemaFile(path, 'stdout');
 		expect(comments(JSON.parse(listed.text))).toEqual([]);
 		expect(listed.comments).toEqual([
-			'$.orders[].id: In all 2 items. All 2 are whole numbers',
+			'$.orders[].id: In all 2 items. All are whole numbers',
 			'$.orders[].tags: In all 2 items',
 			'$.locales: Keyed by name: 2 entries',
 			'$.locales.*.decimal: In all 2 entries'

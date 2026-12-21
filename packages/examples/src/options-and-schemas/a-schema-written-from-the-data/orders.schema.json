@@ -10,12 +10,12 @@
 				"type": "string"
 			},
 			"placedAt": {
-				"$comment": "In all 1,200 items. All 1,200 fit date-time",
+				"$comment": "In all 1,200 items. All fit date-time",
 				"type": "string",
 				"format": "date-time"
 			},
 			"status": {
-				"$comment": "In all 1,200 items. 6 values in 1,200 items, and 1 other (\"shiped\")",
+				"$comment": "In all 1,200 items. 6 values, and 1 other (\"shiped\")",
 				"type": "string",
 				"enum": [
 					"delivered",
@@ -27,7 +27,7 @@
 				]
 			},
 			"channel": {
-				"$comment": "In all 1,200 items. 4 values in 1,200 items",
+				"$comment": "In all 1,200 items. 4 values",
 				"type": "string",
 				"enum": ["web", "app", "store", "phone"]
 			},
@@ -45,7 +45,7 @@
 						"format": "email"
 					},
 					"country": {
-						"$comment": "In all 1,200 items. 5 values in 1,200 items",
+						"$comment": "In all 1,200 items. 5 values",
 						"type": "string",
 						"enum": ["CZ", "SK", "AT", "DE", "PL"]
 					}
@@ -53,7 +53,7 @@
 				"required": ["name", "email", "country"]
 			},
 			"items": {
-				"$comment": "In all 1,200 items. All 1,200 are whole numbers",
+				"$comment": "In all 1,200 items. All are whole numbers",
 				"type": "integer"
 			},
 			"amount": {
@@ -61,22 +61,22 @@
 				"type": "number"
 			},
 			"currency": {
-				"$comment": "In all 1,200 items. 2 values in 1,200 items",
+				"$comment": "In all 1,200 items. 2 values",
 				"type": "string",
 				"enum": ["EUR", "CZK"]
 			},
 			"trackingUrl": {
-				"$comment": "In 680 of 1,200 items. All 680 fit uri",
+				"$comment": "In 680 of 1,200 items. All fit uri",
 				"type": "string",
 				"format": "uri"
 			},
 			"deliveredOn": {
-				"$comment": "In 427 of 1,200 items. All 427 fit date",
+				"$comment": "In 427 of 1,200 items. All fit date",
 				"type": "string",
 				"format": "date"
 			},
 			"coupon": {
-				"$comment": "In 102 of 1,200 items. 3 values in 102 items",
+				"$comment": "In 102 of 1,200 items. 3 values",
 				"type": "string",
 				"enum": ["SPRING10", "WELCOME", "VIP"]
 			}
