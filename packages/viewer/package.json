@@ -17,15 +17,15 @@
 		"@codemirror/lang-markdown": "6.5.3",
 		"@codemirror/language": "6.13.1",
 		"@codemirror/state": "6.7.6",
-		"@codemirror/view": "6.44.2",
-		"@dagrejs/dagre": "3.1.4",
-		"@fontsource-variable/inter": "5.3.0",
-		"@fontsource-variable/jetbrains-mono": "5.3.0",
-		"@iconify-json/lucide": "1.2.164",
+		"@codemirror/view": "6.44.3",
+		"@dagrejs/dagre": "3.1.5",
+		"@fontsource-variable/inter": "5.3.2",
+		"@fontsource-variable/jetbrains-mono": "5.3.1",
+		"@iconify-json/lucide": "1.2.168",
 		"d3-force": "3.0.1",
 		"d3-hierarchy": "3.1.3",
-		"dompurify": "3.5.1",
-		"tldts": "7.6.9"
+		"dompurify": "3.5.2",
+		"tldts": "7.6.10"
 	},
 	"devDependencies": {
 		"@arbitrary-ui/examples": "*",

@@ -11,11 +11,11 @@
 	"dependencies": {
 		"@arbitrary-ui/core": "*",
 		"@arbitrary-ui/viewer": "*",
-		"@dagrejs/dagre": "3.1.4",
-		"@iconify-json/lucide": "1.2.164",
+		"@dagrejs/dagre": "3.1.5",
+		"@iconify-json/lucide": "1.2.168",
 		"d3-hierarchy": "3.1.3",
-		"d3-time": "3.1.0",
-		"d3-time-format": "4.1.0"
+		"d3-time": "3.1.1",
+		"d3-time-format": "4.1.1"
 	},
 	"devDependencies": {
 		"@types/d3-hierarchy": "3.1.7",
