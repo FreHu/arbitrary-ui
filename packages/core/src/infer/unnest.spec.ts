@@ -154,11 +154,36 @@ describe('objectsUnder', () => {
 		const titled = rows({ commits }, pattern, (list) =>
 			list.join() === 'commits' ? 'message' : undefined
 		);
-		// A title too long to name a row by isn't one: the next way to name it is taken.
+		// A title the aui file states wins at any length.
 		expect(titled.map((r) => r.commits)).toEqual([
-			'5326299',
+			'Fix the total when a cart holds a free item and a discount',
 			'Export invoices'
 		]);
+	});
+
+	it('names a parent by a stated title past 40 characters, as a test report’s file paths', () => {
+		const files = ['a', 'b'].map((f) => ({
+			status: 'passed',
+			name: `D:/work/project/packages/core/src/infer/${f}.spec.ts`,
+			assertionResults: [{ title: `test in ${f}` }]
+		}));
+		const at = ['testResults', EACH, 'assertionResults'];
+		expect(
+			rows({ testResults: files }, at, (list) =>
+				list.join() === 'testResults' ? 'name' : undefined
+			).map((r) => r.testResults)
+		).toEqual(files.map((f) => f.name));
+	});
+
+	it('names a parent by its first short text before a category', () => {
+		const suites = ['checkout', 'search'].map((area) => ({
+			type: 'suite',
+			area,
+			cases: [{ ok: true }]
+		}));
+		expect(
+			rows({ suites }, ['suites', EACH, 'cases']).map((r) => r.suites)
+		).toEqual(['checkout', 'search']);
 	});
 
 	it("names a map's parents by their keys, and numbers lists of one name", () => {

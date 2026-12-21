@@ -191,7 +191,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	title: {
 		description:
-			'Picks the field that names each of these objects where it shows in one line, for example "method" for payments. Set on a field, it names the field\'s section while collapsed. Set on a column, it names the object in each cell. Set on the table, it names the items in a scatter plot or graph. Without it, a name-like field is used (name, displayName…), else a handle (username, email, slug), else a code (orderNumber, sku), else an ID, else a category. Text longer than 40 characters is passed over.'
+			'Picks the field that names each of these objects where it shows in one line, for example "method" for payments. Set on a field, it names the field\'s section while collapsed. Set on a column, it names the object in each cell. Set on the table, it names the items in a scatter plot or graph. Without it, a name-like field is used (name, displayName…), else a handle (username, email, slug), else a code (orderNumber, sku), else an ID, else a category. A guessed field whose text is longer than 40 characters is passed over. The field named here is taken at any length.'
 	},
 	hidden: {
 		description:

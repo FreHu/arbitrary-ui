@@ -153,7 +153,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   4. an id
   5. a category
 
-  Text longer than 40 characters is passed over.
+  A guessed field whose text is longer than 40 characters is passed over. The field you name is taken at any length.
 
 ### How a value shows
 
@@ -295,7 +295,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`unnest`**, on the table: lists of objects to split it along, named in turn.
   - `["departments", "projects"]` on a table of companies gives one item per project of each department.
   - Each item starts with a column per list it sits under: the company, then the department.
-  - **Split into rows** in a column's menu does the same, one list at a time. A line above the table goes back a step.
+  - Each item starts with a column per list it sits under: the company, then the department. Each names its parent by the `title` set on that list's items, else by a guessed title as above, else by its first short text. A category comes last.
 - Columns added from nested fields, or converted, aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - **`pinned`**: keep a column at an edge while the table scrolls sideways. The column menu sets it too.

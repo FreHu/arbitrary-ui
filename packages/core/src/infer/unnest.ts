@@ -4,7 +4,7 @@ import { isDateText } from './values/date-text';
 import { isBranch } from './find';
 import { isPlainObject } from './guards';
 import { EACH, type Path } from './aui';
-import { titleOf } from './shape';
+import { titleOf, titleRank } from './shape';
 import { t } from '../i18n/language.svelte';
 
 /** Names a place in the document by the keys and indexes that lead there. */
@@ -71,9 +71,9 @@ export interface UnnestNames {
  * place it matches that holds an object, and the objects in each list it matches.
  *
  * Objects merged from many lists lose where they hung, so each row starts with a column per list
- * the pattern steps through, naming the parent it sits under there: the field a `title` option
- * names, its title, its first short text that isn't a date (a commit's `sha`), a map's key, or its
- * position. A column is named by the list's key, and left out where every row has the same parent
+ * the pattern steps through, naming the parent it sits under there: a map's key, else the field a
+ * `title` option names (at any length), its title, its first short text that isn't a date or a
+ * category (a commit's `sha`), a category, or its position. A column is named by the list's key, and left out where every row has the same parent
  * or an object has a field of that name. Without such columns the rows are the document's own
  * objects; with them, shallow copies.
  */
@@ -179,6 +179,9 @@ function numbered(names: string[]): string[] {
 /** Limits a text that can name a parent: past it, it's a description, not a name. */
 const MAX_NAME_LENGTH = 40;
 
+/** Ranks an id above a category (`titleRank`): the lowest key that names one parent, not a kind. */
+const ABOVE_CATEGORY = 2;
+
 /** Names the parent at a place's step `i`, an EACH, as `objectsUnder` says. */
 function parentLabel(
 	root: unknown,
@@ -192,14 +195,21 @@ function parentLabel(
 	for (const k of path.slice(0, i + 1))
 		item = (item as Record<string | number, unknown>)[k];
 	if (!isPlainObject(item)) return `#${key + 1}`;
-	const short = Object.values(item).find(
-		(v): v is string =>
-			typeof v === 'string'
-			&& v.trim() !== ''
-			&& v.length <= MAX_NAME_LENGTH
-			&& !isDateText(v)
+	// A category (`type`) names a kind of parent, not this one: the first short text comes before it.
+	const short = Object.entries(item).find(
+		(e): e is [string, string] =>
+			typeof e[1] === 'string'
+			&& e[1].trim() !== ''
+			&& e[1].length <= MAX_NAME_LENGTH
+			&& !isDateText(e[1])
+			&& titleRank(e[0]) < 1
+	)?.[1];
+	return (
+		titleOf(item, titleField, ABOVE_CATEGORY)
+		?? short
+		?? titleOf(item)
+		?? `#${key + 1}`
 	);
-	return titleOf(item, titleField) ?? short ?? `#${key + 1}`;
 }
 
 /**

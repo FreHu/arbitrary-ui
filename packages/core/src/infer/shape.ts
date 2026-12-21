@@ -1051,18 +1051,21 @@ export function imageField(o: unknown, key?: string): string | undefined {
 
 /**
  * Finds the field a person would use to name this object, if it has a short one.
- * `field` (the `title` option) wins when it holds a usable value; ties go to the earlier key.
+ * `field` (the `title` option) wins when it holds text or a number, at any length; ties go to the
+ * earlier key. `minRank` passes over keys that rank lower (`titleRank`), such as a category.
  */
 export function titleOf(
 	o: Record<string, unknown>,
-	field?: string
+	field?: string,
+	minRank = 1
 ): string | undefined {
 	if (field) {
-		const v = asTitle(o[field]);
-		if (v) return v;
+		const v = o[field];
+		if ((typeof v === 'string' && v.trim()) || typeof v === 'number')
+			return String(v);
 	}
 	let best: string | undefined;
-	let bestRank = 0;
+	let bestRank = minRank - 1;
 	for (const [k, v] of Object.entries(o)) {
 		const rank = titleRank(k);
 		if (rank <= bestRank) continue;
