@@ -176,7 +176,7 @@ export async function searchFile(
 			Math.max(0, o.max - found.length)
 		);
 		total += r.total;
-		for (const hit of r.hits) {
+		for (const hit of firstOf(r.hits, o.max - found.length)) {
 			const at = [...part.path, ...hit.path];
 			found.push({
 				...foundOf(
@@ -196,6 +196,12 @@ export async function searchFile(
 		}
 	}
 	return { found, total };
+}
+
+/** Keeps `max` of the matches listed, the field names among them first: there are few, and one is most often what was looked for. */
+function firstOf(hits: ValueHit[], max: number): ValueHit[] {
+	let values = max - hits.filter((h) => h.key).length;
+	return hits.filter((h) => h.key || values-- > 0).slice(0, Math.max(0, max));
 }
 
 /** Returns the first match's text, to find its line inside a long value. */

@@ -33,8 +33,13 @@ export type SearchReply =
 	| {
 			type: 'hits';
 			id: number;
-			/** Holds what was found since the last reply for this search. */
+			/** Holds what was listed since the last reply for this search. */
 			hits: ValueHit[];
+			/** Holds, per hit, its place among every match, and the occurrences in the matches before it. */
+			listed: number[];
+			before: number[];
+			/** Holds how many rows have a field listed before, where more came since: by its place among those listed. */
+			counts: [hit: number, count: number][];
 			total: number;
 			/** Counts every occurrence in the matches so far: the steps a find makes. */
 			occurrences: number;
@@ -85,7 +90,8 @@ export function searcher(
 		post({
 			type: 'hits',
 			id,
-			hits: scan.take(),
+			...scan.take(),
+			counts: scan.takeCounts(),
 			total: scan.total,
 			occurrences: scan.occurrences,
 			places: scan.takePlaces(),
@@ -101,6 +107,9 @@ export function searcher(
 			type: 'hits',
 			id,
 			hits: [],
+			listed: [],
+			before: [],
+			counts: [],
 			total: 0,
 			occurrences: 0,
 			places: [],

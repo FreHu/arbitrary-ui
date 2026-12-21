@@ -120,7 +120,8 @@
 		class={['au-find-results', 'results', rows && 'rows']}
 		aria-label={t('find.results')}
 	>
-		{#each found.hits as hit, i (i)}
+		{#each found.hits as hit, k (k)}
+			{const i = $derived(found.listed[k])}
 			{const hidden = $derived(find.hidden.get(i))}
 			<li>
 				<button

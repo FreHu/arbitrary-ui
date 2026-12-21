@@ -718,7 +718,7 @@
 	"find.stopped": "{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}} · зупинено",
 	"find.noMatches": "Нічого не знайдено",
 	"find.count": "{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}}",
-	"find.listed": "У списку перші {listed} з {n}.",
+	"find.listed": "У списку {listed} з {n}.",
 	"find.matchAt": "{at} з {n}",
 	"find.countHidden": "{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}}, приховано: {hidden}",
 	"find.allHidden": "{count, plural, one {{n} збіг, прихований} few {{n} збіги, усі приховані} many {{n} збігів, усі приховані} other {{n} збігу, усі приховані}}",

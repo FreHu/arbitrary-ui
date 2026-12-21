@@ -273,6 +273,11 @@ export class ValueList {
 		return this.pathOf(this.#entry[i]);
 	}
 
+	/** Returns the walked entry of the value at `i`: its place among the branches, fields and values walked. */
+	entryOf(i: number): number {
+		return this.#entry[i];
+	}
+
 	/** Tells whether the value at `i` is a number: found from the root by its path, as only a few are asked. */
 	isNumber(i: number): boolean {
 		let at = this.#root;
@@ -572,12 +577,27 @@ function unitHit(
 	};
 }
 
+/** Holds matches listed out of all of them, in document order: some lie between that aren't listed. */
+export interface ListedHits {
+	hits: ValueHit[];
+	/** Holds, per hit, its place among every match. */
+	listed: number[];
+	/** Counts, per hit, the occurrences in the matches before it. */
+	before: number[];
+}
+
 /**
  * Runs one search over a ValueList, a slice at a time: `step` collects what's missing as it goes and
  * scans what's collected; `take` hands over the hits found since it was last called.
  */
 export class ValueScan {
+	/**
+	 * Lists the first `keep` matches among the values, and as many among the field names: there are few
+	 * of those, and whoever types a field's name most likely looks for it. `places` says which match each is.
+	 */
 	readonly hits: ValueHit[] = [];
+	/** Holds, per listed hit, its place among every match, in document order. */
+	readonly listed: number[] = [];
 	/** Counts every match so far, the ones past `keep` included. */
 	total = 0;
 	/** Counts every occurrence in every match so far: the steps a find makes, the ones past `keep` included. */
@@ -594,10 +614,16 @@ export class ValueScan {
 	readonly #prior: number[] = [];
 	#next = 0;
 	#taken = 0;
+	/** Counts the values and the field names listed. */
+	#values = 0;
+	#names = 0;
+	/** Holds the next field to test: each comes before the values under it, where its name first stands. */
+	#nextField = 0;
+	/** Holds the listed fields by their place in `hits`: how many rows have one is known once all are in. */
+	readonly #fieldHits: [hit: number, field: ValueField][] = [];
 	/** Holds matches per place in the shape, and the places changed since `takePlaces`. */
 	readonly #places = new Map<number, ValuePlace>();
 	readonly #changed = new Set<number>();
-	#fieldsDone = false;
 	/**
 	 * Holds, for a search for each word anywhere, the units that hold every word (by `#matched`), and
 	 * the unit being scanned: its entry, the words seen in it, its values holding any.
@@ -651,13 +677,30 @@ export class ValueScan {
 	#scan(from: number, end: number) {
 		const list = this.#list;
 		const m = this.#matcher;
-		if (m.words) for (let i = from; i < end; i++) this.#inUnit(i);
-		else for (let i = from; i < end; i++) if (m.test(list, i)) this.#found(i);
+		for (let i = from; i < end; i++) {
+			if (m.keys) this.#matchFields(list.entryOf(i));
+			if (m.words) this.#inUnit(i);
+			else if (m.test(list, i)) this.#found(i);
+		}
 	}
 
 	#finish() {
 		this.#closeUnit();
-		this.#matchFields();
+		if (this.#matcher.keys) this.#matchFields(Infinity);
+		for (const [at, field] of this.#fieldHits) {
+			if (this.hits[at].count === field.count) continue;
+			this.hits[at] = { ...this.hits[at], count: field.count };
+			if (at < this.#taken) this.#recounted.push([at, field.count]);
+		}
+	}
+
+	/** Holds the listed fields handed over before their count was final, by their place in `hits`. */
+	#recounted: [hit: number, count: number][] = [];
+	/** Returns the counts of the fields already taken that changed since. */
+	takeCounts(): [hit: number, count: number][] {
+		const out = this.#recounted;
+		this.#recounted = [];
+		return out;
 	}
 
 	/** Scans the value at `i` for a search for each word anywhere: the unit before it ends where its own starts. */
@@ -685,28 +728,39 @@ export class ValueScan {
 		this.#units.push({ unit: this.#unit, parts });
 		this.#prior.push(this.occurrences);
 		this.occurrences += parts.length;
-		if (this.total++ < this.#keep)
-			this.hits.push(unitHit(list, this.#unit, parts, this.#matcher));
+		this.total++;
+		if (this.#values < this.#keep)
+			this.#listValue(unitHit(list, this.#unit, parts, this.#matcher));
 		for (const i of parts) {
 			const place = list.placeOf(i);
 			if (place !== undefined) this.#tally(place, () => list.path(i));
 		}
 	}
 
-	/** Collects each field whose name matches, once, after the values: its count is known only once all are in. */
-	#matchFields() {
-		if (this.#fieldsDone) return;
-		this.#fieldsDone = true;
-		const m = this.#matcher;
-		if (!m.keys) return;
-		this.#list.fields.forEach((f, at) => {
-			if (!m.name(f.name)) return;
+	/** Lists the value's match just counted. */
+	#listValue(hit: ValueHit) {
+		this.#values++;
+		this.hits.push(hit);
+		this.listed.push(this.total - 1);
+	}
+
+	/** Records each field first met up to the walked entry `upTo` whose name matches, once, however many rows have it. */
+	#matchFields(upTo: number) {
+		const { fields } = this.#list;
+		for (; this.#nextField < fields.length; this.#nextField++) {
+			const f = fields[this.#nextField];
+			if (f.entry > upTo) return;
+			if (!this.#matcher.name(f.name)) continue;
 			this.#tally(f.place, () => this.#list.pathOf(f.entry));
-			this.#matched.push(-1 - at);
+			this.#matched.push(-1 - this.#nextField);
 			this.#prior.push(this.occurrences);
 			this.occurrences++;
-			if (this.total++ < this.#keep) this.hits.push(this.#fieldHit(f));
-		});
+			this.total++;
+			if (this.#names++ >= this.#keep) continue;
+			this.#fieldHits.push([this.hits.length, f]);
+			this.hits.push(this.#fieldHit(f));
+			this.listed.push(this.total - 1);
+		}
 	}
 
 	#fieldHit(f: ValueField): ValueHit {
@@ -728,9 +782,10 @@ export class ValueScan {
 		const m = this.#matcher;
 		this.#matched.push(i);
 		this.#prior.push(this.occurrences);
-		if (this.total++ < this.#keep) {
+		this.total++;
+		if (this.#values < this.#keep) {
 			const hit = valueHit(list, i, m);
-			this.hits.push(hit);
+			this.#listValue(hit);
 			this.occurrences += hit.times;
 		} else {
 			const text = list.texts[i];
@@ -781,15 +836,19 @@ export class ValueScan {
 		return { hits, before: this.#prior.slice(start, end) };
 	}
 
-	/** Returns the hits found since the last call. */
-	take(): ValueHit[] {
-		const out = this.hits.slice(this.#taken);
+	/** Returns the hits listed since the last call, each with its place among every match and the occurrences before it. */
+	take(): ListedHits {
+		const hits = this.hits.slice(this.#taken);
+		const listed = this.listed.slice(this.#taken);
 		this.#taken = this.hits.length;
-		return out;
+		return { hits, listed, before: listed.map((at) => this.#prior[at]) };
 	}
 }
 
-/** Finds every value of `doc` matching `query`, at once: the first `keep` hits, how many there are, and how many times they match. */
+/**
+ * Finds every value and, with `keys`, every field name of `doc` matching `query`, at once: the first
+ * `keep` of each in the document's order, how many there are, and how many times they match.
+ */
 export function searchValues(
 	doc: unknown,
 	query: ValueQuery,

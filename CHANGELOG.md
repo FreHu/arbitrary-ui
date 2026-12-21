@@ -5,6 +5,7 @@
 ### Everywhere
 
 - A table's search box finds the values inside nested objects and lists, not the JSON they are written in: `id` no longer keeps every item with a nested ID, `true` none, and `4` a nested 4 but not 14. A nested value is found by what it shows, such as a renamed status.
+- **Find** lists a matching field name in its place in the document, however many values match. Past 1,000 matching values, no field name was listed.
 - **Show only this**, in the menu of a nested object or list (a table cell, the outline, the structure), shows that part alone, with a path above it (`$ › data › search › nodes`) whose steps widen it again. Save view writes it as the `select` option.
 - A Mermaid XY chart keeps the y range its author stated, widened only at an end a value goes past, and a note under the chart says so ("The axis is stated as 0 to 1,200; it runs to 1,500 to fit March (1,450)."). It used to drop the range without a word.
 

@@ -735,7 +735,7 @@
 	"find.stopped": "{count, plural, one {{n} match} other {{n} matches}} · stopped",
 	"find.noMatches": "No matches",
 	"find.count": "{count, plural, one {{n} match} other {{n} matches}}",
-	"find.listed": "The first {listed} of {n} are listed.",
+	"find.listed": "{listed} of {n} are listed.",
 	"find.matchAt": "{at} of {n}",
 	"find.countHidden": "{count, plural, one {{n} match} other {{n} matches}}, {hidden} hidden",
 	"find.allHidden": "{count, plural, one {{n} match, hidden} other {{n} matches, all hidden}}",

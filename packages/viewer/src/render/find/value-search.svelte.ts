@@ -3,6 +3,7 @@
 // that holds the worker past STALL_MS gets the worker ended and a new one started on the next
 // search. A host whose CSP refuses workers searches on the page, a slice at a time.
 import type {
+	ListedHits,
 	ValueHit,
 	ValuePlace,
 	ValueQuery
@@ -19,8 +20,9 @@ import { writtenPlaces } from '@arbitrary-ui/core/infer/values/written-digits';
 
 /** Sets how long a regular expression may keep the worker from replying: a slice takes a few ms. */
 export const STALL_MS = 1000;
-/** Limits the hits listed; past these only counted, and fetched with `more` as a find steps to them. */
+/** Limits the values listed, and the field names: past these only counted, and fetched with `more` as a find steps to them. */
 export const KEEP = 1000;
+const NO_HITS: ListedHits = { hits: [], listed: [], before: [] };
 const NO_PLACES: ReadonlyMap<number, ValuePlace> = new Map();
 
 /** Holds a run of matches fetched with `more`: `from` is the first's place among every match. */
@@ -32,14 +34,14 @@ export interface MoreHits {
 }
 
 export class ValueSearch {
-	/** Holds the hits so far, in document order, the first KEEP. */
-	hits = $state.raw<ValueHit[]>([]);
+	/** Holds the hits listed so far, in document order: the first KEEP values, and every field name up to as many. */
+	found = $state.raw<ListedHits>(NO_HITS);
 	/** Counts every match so far, and every occurrence in them: the steps a find makes. */
 	total = $state(0);
 	occurrences = $state(0);
 	/** Counts every match so far by its place in the document's shape (see ValuePlace). */
 	places = $state.raw<ReadonlyMap<number, ValuePlace>>(NO_PLACES);
-	/** Holds the matches `more` fetched last, for the search `hits` came from. */
+	/** Holds the matches `more` fetched last, for the search `found` came from. */
 	fetched = $state.raw<MoreHits>();
 	/** The scan is still going: more hits may come. */
 	searching = $state(false);
@@ -49,7 +51,7 @@ export class ValueSearch {
 	#doc: { value: unknown; source?: DocSource } = { value: undefined };
 	#query?: ValueQuery;
 	#id = 0;
-	/** Holds the search `hits` came from: a stopped one's stay, and `more` reaches past them. */
+	/** Holds the search `found` came from: a stopped one's stay, and `more` reaches past them. */
 	#shown = 0;
 	/** Holds what waits for the matches `more` asked for; a newer question answers it with none. */
 	#more?: (m: MoreHits | undefined) => void;
@@ -91,7 +93,7 @@ export class ValueSearch {
 		this.#shown = id;
 		this.#answerMore(undefined);
 		this.fetched = undefined;
-		this.hits = [];
+		this.found = NO_HITS;
 		this.total = 0;
 		this.occurrences = 0;
 		this.places = NO_PLACES;
@@ -119,7 +121,7 @@ export class ValueSearch {
 	}
 
 	/**
-	 * Fetches the matches from the `from`th on, up to `count`, past the ones `hits` holds too. Answers
+	 * Fetches the matches from the `from`th on, up to `count`, the ones `found` leaves out too. Answers
 	 * none when the searcher no longer has them: a new search, or a worker ended.
 	 */
 	more(from: number, count = KEEP): Promise<MoreHits | undefined> {
@@ -190,7 +192,16 @@ export class ValueSearch {
 			return;
 		}
 		if (r.id !== this.#id) return;
-		if (r.hits.length) this.hits = [...this.hits, ...r.hits];
+		if (r.hits.length || r.counts.length) {
+			const was = this.found;
+			const hits = [...was.hits, ...r.hits];
+			for (const [at, count] of r.counts) hits[at] = { ...hits[at], count };
+			this.found = {
+				hits,
+				listed: [...was.listed, ...r.listed],
+				before: [...was.before, ...r.before]
+			};
+		}
 		this.total = r.total;
 		this.occurrences = r.occurrences;
 		if (r.places.length)

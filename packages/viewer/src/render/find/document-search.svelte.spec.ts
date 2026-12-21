@@ -512,11 +512,32 @@ describe('searching the whole document', () => {
 		await expect.poll(status).toBe(matchAt('1', '2,500'));
 	};
 
+	it('lists a field’s name that comes after thousands of matching values, and steps to it', async () => {
+		const many = [
+			...Array.from({ length: 2500 }, (_, i) => ({ name: `item ${i}` })),
+			{ name: 'last', item: 'lamp' }
+		];
+		await render(Preview, { value: many });
+		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
+		await typeQuery('item');
+		await expect.poll(status).toBe(matchAt('1', '2,501'));
+		expect(hits()).toHaveLength(1001);
+		const field = [...document.querySelectorAll('.au-find-hit')].at(-1)!;
+		expect(field.querySelector('.text')?.textContent?.trim()).toBe('item');
+		await userEvent.click(field);
+		await expect.poll(status).toBe(matchAt('2,501', '2,501'));
+		await userEvent.click(box()!);
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.poll(status).toBe(matchAt('2,500', '2,501'));
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(status).toBe(matchAt('2,501', '2,501'));
+	});
+
 	it('lists the first thousand, counts the rest, and steps on past them and back round to the last', async () => {
 		await findInMany();
 		expect(hits()).toHaveLength(1000);
 		expect(document.querySelector('.au-find-results')?.textContent).toContain(
-			'The first 1,000 of 2,500 are listed'
+			t('find.listed', { listed: '1,000', n: '2,500' })
 		);
 
 		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
@@ -622,7 +643,9 @@ describe('ValueSearch', () => {
 		await expect.poll(() => search.problem).toBe('slow');
 		expect(search.searching).toBe(false);
 		search.search({ text: 'ab', regex: true });
-		await expect.poll(() => search.hits.map((h) => h.path)).toEqual([['fine']]);
+		await expect
+			.poll(() => search.found.hits.map((h) => h.path))
+			.toEqual([['fine']]);
 		expect(search.problem).toBeUndefined();
 		search.destroy();
 	});

@@ -278,11 +278,11 @@ describe('ValueScan', () => {
 		let calls = 0;
 		expect(scan.step(() => ++calls > 3)).toBe(false);
 		expect(list.done).toBe(false);
-		expect(scan.take().map((h) => h.path)).toEqual([[0, 'name']]);
+		expect(scan.take().hits.map((h) => h.path)).toEqual([[0, 'name']]);
 		while (!scan.step(() => false));
 		expect(scan.total).toBe(100);
-		expect(scan.take()).toHaveLength(4);
-		expect(scan.take()).toEqual([]);
+		expect(scan.take().hits).toHaveLength(4);
+		expect(scan.take().hits).toEqual([]);
 		// The list stays for the next search, collected once.
 		const again = new ValueScan(list, valueMatcher({ text: '99999' })!);
 		expect(again.step()).toBe(true);
@@ -345,7 +345,7 @@ describe('field names', () => {
 		]
 	};
 
-	it('match once per field, with its first occurrence and how many have it, after the values', () => {
+	it('match once per field, with its first occurrence and how many have it', () => {
 		const { hits } = searchValues(rows, { text: 'city', keys: true });
 		expect(hits).toEqual([
 			expect.objectContaining({
@@ -360,6 +360,42 @@ describe('field names', () => {
 				count: 1
 			})
 		]);
+	});
+
+	it('are listed however many values match before them, each with its place among every match', () => {
+		const many = [
+			...Array.from({ length: 50 }, (_, i) => ({ note: `total ${i}` })),
+			{ total: 5, note: 'total' }
+		];
+		const scan = new ValueScan(
+			new ValueList(many, true),
+			valueMatcher({ text: 'total', keys: true })!,
+			10
+		);
+		scan.step();
+		const { hits, listed, before } = scan.take();
+		expect(hits).toHaveLength(11);
+		expect(hits[10]).toMatchObject({ path: [50, 'total'], key: true });
+		// 50 values before it: the count takes in the ones not listed.
+		expect([listed[9], listed[10], before[10]]).toEqual([9, 50, 50]);
+		expect(scan.total).toBe(52);
+		expect(scan.hitsFrom(50, 1).hits).toEqual([hits[10]]);
+	});
+
+	it('have their count made whole once every row is read', () => {
+		const list = new ValueList(
+			Array.from({ length: 30_000 }, (_, i) => ({ city: `c${i}` })),
+			true
+		);
+		const scan = new ValueScan(
+			list,
+			valueMatcher({ text: 'city', keys: true })!
+		);
+		scan.step(() => true);
+		expect(scan.take().hits[0].count).toBeLessThan(30_000);
+		scan.step();
+		expect(scan.takeCounts()).toEqual([[0, 30_000]]);
+		expect(scan.hits[0].count).toBe(30_000);
 	});
 
 	it('count a field nested in lists across every row', () => {
@@ -463,14 +499,18 @@ describe('occurrences', () => {
 			1
 		);
 		scan.step();
-		expect(scan.hits).toHaveLength(1);
+		// A name before the value under it; one value kept, the next only counted.
+		expect(scan.hits).toEqual([
+			expect.objectContaining({ path: ['brno'], key: true, text: 'brno' }),
+			expect.objectContaining({ path: ['brno'], times: 2 })
+		]);
 		const { hits, before } = scan.hitsFrom(1, 5);
 		expect(hits).toEqual([
-			expect.objectContaining({ path: ['b'], text: 'Brno', times: 1 }),
-			expect.objectContaining({ path: ['brno'], key: true, text: 'brno' })
+			scan.hits[1],
+			expect.objectContaining({ path: ['b'], text: 'Brno', times: 1 })
 		]);
-		expect(before).toEqual([2, 3]);
-		expect(scan.hitsFrom(0, 1).hits).toEqual(scan.hits);
+		expect(before).toEqual([1, 3]);
+		expect(scan.hitsFrom(0, 2).hits).toEqual(scan.hits);
 		expect(scan.hitsFrom(3, 5)).toEqual({ hits: [], before: [] });
 	});
 

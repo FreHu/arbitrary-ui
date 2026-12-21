@@ -718,7 +718,7 @@
 	"find.stopped": "{count, plural, one {{n} zhoda} few {{n} zhody} other {{n} zhôd}} · zastavené",
 	"find.noMatches": "Nič sa nenašlo",
 	"find.count": "{count, plural, one {{n} zhoda} few {{n} zhody} other {{n} zhôd}}",
-	"find.listed": "V zozname je prvých {listed} z {n}.",
+	"find.listed": "V zozname je {listed} z {n}.",
 	"find.matchAt": "{at} z {n}",
 	"find.countHidden": "{count, plural, one {{n} zhoda} few {{n} zhody} other {{n} zhôd}}, skryté: {hidden}",
 	"find.allHidden": "{count, plural, one {{n} zhoda, skrytá} few {{n} zhody, všetky skryté} other {{n} zhôd, všetky skryté}}",

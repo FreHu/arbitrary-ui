@@ -18,7 +18,7 @@ it('shows the first hits of a search over 1.1 million items within a second', as
 		const t = performance.now();
 		search.search(query);
 		await expect
-			.poll(() => search.hits.length, { interval: 1, timeout: 20_000 })
+			.poll(() => search.found.hits.length, { interval: 1, timeout: 20_000 })
 			.toBeGreaterThan(0);
 		const first = performance.now() - t;
 		await expect

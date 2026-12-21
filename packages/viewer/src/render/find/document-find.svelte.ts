@@ -65,8 +65,10 @@ export function findStatus({
 }
 
 export interface Found {
-	/** Holds the first matches, in document order (see KEEP); `total` counts them all. */
+	/** Holds the matches listed, in document order (see ValueSearch.found); `total` counts them all. */
 	hits: readonly ValueHit[];
+	/** Holds, per listed match, its place among every match: what `at`, `hidden` and `pick` go by. */
+	listed: readonly number[];
 	/** Holds the values to mark: each matched value, or each value of a matched row holding a word. */
 	paths: Path[];
 	/**
@@ -77,11 +79,11 @@ export interface Found {
 	total: number;
 	/** Counts every occurrence in every match: the steps a find makes, "3 of 17". */
 	occurrences: number;
-	/** Counts, per hit, the occurrences in the hits before it: where its first is among all. */
-	before: number[];
+	/** Counts, per hit, the occurrences in the matches before it, listed or not: where its first is among all. */
+	before: readonly number[];
 	/** Counts every match by its place in the document's shape. */
 	places: ReadonlyMap<number, ValuePlace>;
-	/** Holds the matches past `hits` last fetched to step to, if any (see ValueSearch.more). */
+	/** Holds the matches `hits` leaves out last fetched to step to, if any (see ValueSearch.more). */
 	more?: MoreHits;
 }
 
@@ -113,7 +115,7 @@ export class DocumentFind {
 	regex = $state(false);
 	/** Finds rows holding each word in any of their values (ValueList.unitOf), rather than the text as typed in one value. */
 	words = $state(false);
-	/** Holds the match in view, by its place among every match: past `found.hits` once stepped beyond them. */
+	/** Holds the match in view, by its place among every match: among those not listed too (see Found.listed). */
 	at = $state<number>();
 	/** Says a step waits for the matches past the listed ones: steps meanwhile are dropped. */
 	#fetching = false;
@@ -138,15 +140,18 @@ export class DocumentFind {
 			return undefined;
 		const s = this.#search;
 		const scope = this.#scope;
-		const hits = scope ? s.hits.map((h) => inDocument(h, scope)) : s.hits;
-		let n = 0;
+		const { listed, before } = s.found;
+		const hits = scope
+			? s.found.hits.map((h) => inDocument(h, scope))
+			: s.found.hits;
 		return {
 			hits,
+			listed,
 			paths: hits.flatMap((h) => h.parts ?? [h.path]),
 			byRow: this.words && !this.regex,
 			total: s.total,
 			occurrences: s.occurrences,
-			before: s.hits.map((h) => (n += h.times) - h.times),
+			before,
 			places: s.places,
 			more: s.fetched
 		};
@@ -160,23 +165,29 @@ export class DocumentFind {
 	/** Holds the hidden match the reader picked from the list, offered to show by clearing what hides it. */
 	offered = $state<number>();
 
-	/** Holds, by their place in `found.hits`, the listed matches a table's filter or search hides; past them, none is counted. */
+	/** Holds, by their place among every match, the listed ones a table's filter or search hides; of the others, none is counted. */
 	readonly hidden: ReadonlyMap<number, HiddenBy> = $derived.by(() => {
-		const hits = this.found?.hits ?? [];
+		const { hits, listed } = this.found ?? { hits: [], listed: [] };
 		// Made whole each time and only read: the derived is what changes.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		return new Map(
 			hits.flatMap((h, i) => {
 				const by = this.hiding.hiddenBy(stepPath(h, 0));
-				return by ? [[i, by] as const] : [];
+				return by ? [[listed[i], by] as const] : [];
 			})
 		);
 	});
 
-	/** Tells whether the `i`th match is hidden: listed, or among those fetched past them. */
+	/** Finds where the listed matches stand in the list, by their place among every match. */
+	readonly #listedAt: ReadonlyMap<number, number> = $derived.by(
+		// Made whole each time and only read: the derived is what changes.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		() => new Map(this.found?.listed.map((at, k) => [at, k]))
+	);
+
+	/** Tells whether the `i`th match is hidden: listed, or among those fetched. */
 	#isHidden(i: number): boolean {
-		const found = this.found;
-		if (found && i < found.hits.length) return this.hidden.has(i);
+		if (this.#listedAt.has(i)) return this.hidden.has(i);
 		const hit = this.#hit(i);
 		return !!hit && !!this.hiding.hiddenBy(stepPath(hit.hit, 0));
 	}
@@ -248,12 +259,13 @@ export class DocumentFind {
 	/** Holds the document searched, for naming where its matches are. */
 	document = $state.raw<unknown>();
 
-	/** Finds the `i`th match and the occurrences before it: listed, or among those fetched past them. */
+	/** Finds the `i`th match and the occurrences before it: listed, or among those fetched. */
 	#hit(i: number): { hit: ValueHit; before: number } | undefined {
 		const found = this.found;
 		if (!found) return undefined;
-		if (i < found.hits.length)
-			return { hit: found.hits[i], before: found.before[i] };
+		const at = this.#listedAt.get(i);
+		if (at !== undefined)
+			return { hit: found.hits[at], before: found.before[at] };
 		const more = found.more;
 		const k = i - (more?.from ?? 0);
 		if (!more || k < 0 || k >= more.hits.length) return undefined;
@@ -266,8 +278,8 @@ export class DocumentFind {
 	/**
 	 * Goes to the `i`th match, past the last back to the first: to its first occurrence, or with `last` to
 	 * its last, as stepping back into it arrives. A match a table's filter or search hides is passed
-	 * over, on in the direction of the step; with every match hidden, it stays. A match past the listed
-	 * ones is fetched first, with the ones a step on would reach (or a step back, with `last`).
+	 * over, on in the direction of the step; with every match hidden, it stays. A match that isn't
+	 * listed is fetched first, with the ones a step on would reach (or a step back, with `last`).
 	 */
 	go(i: number, last = false) {
 		const found = this.found;
@@ -291,7 +303,7 @@ export class DocumentFind {
 					if (this.#searched !== searched || this.at !== was) return;
 					// The searcher no longer has them (its worker ended): round the listed ones, as stepping did.
 					if (more) this.#land(at, last);
-					else this.#land(last ? found.hits.length - 1 : 0, last);
+					else this.#land(last ? found.listed.at(-1)! : 0, last);
 				})
 				.finally(() => (this.#fetching = false))
 		);
@@ -304,7 +316,7 @@ export class DocumentFind {
 	}
 
 	/**
-	 * Goes to the `i`th match as the reader picked it from the list. One a table's filter or search
+	 * Goes to a match as the reader picked it from the list, `i` its place among every match. One a table's filter or search
 	 * hides is only marked as picked and offered (`offered`): the filter is part of the view the reader
 	 * set, so it is never cleared unasked.
 	 */
@@ -326,7 +338,7 @@ export class DocumentFind {
 		const i = this.offered;
 		const by = i === undefined ? undefined : this.hidden.get(i);
 		if (i === undefined || !by) return;
-		this.hiding.show(stepPath(this.found!.hits[i], 0), by);
+		this.hiding.show(stepPath(this.#hit(i)!.hit, 0), by);
 		await tick();
 		if (this.offered !== i || this.hidden.has(i)) return;
 		this.#land(i, false);
@@ -386,7 +398,7 @@ export class DocumentFind {
 		const hiddenTimes = (upTo: number) =>
 			[...this.hidden.keys()]
 				.filter((i) => i < upTo)
-				.reduce((sum, i) => sum + (byRow ? 1 : found.hits[i].times), 0);
+				.reduce((sum, i) => sum + (byRow ? 1 : this.#hit(i)!.hit.times), 0);
 		const position = (i: number) =>
 			byRow
 				? i - hiddenTimes(i)
