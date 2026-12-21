@@ -99,7 +99,7 @@ function jestOptions(v: Row): AuiOptions {
 	])
 		counts[`$.${key}`] = hidden;
 	const columns: AuiOptions = {
-		testResults: { label: t('testReport.file') },
+		'$.testResults[*].testResults': { label: t('testReport.file') },
 		fullName: { label: t('testReport.test') },
 		status: { ...STATUS, label: t('testReport.status') },
 		duration: timing('ms'),
@@ -295,14 +295,15 @@ function junitOptions(v: Row): AuiOptions | undefined {
 	if (!suites.some((s) => casesOf(s).length > 0)) return undefined;
 	const table = listed ? '$.testsuites.testsuite' : '$.testsuite.testcase';
 	return {
-		status: { ...STATUS, label: t('testReport.status') },
-		testsuite: { label: t('testReport.suite') },
+		// Computed columns by path: a bare name reaches only fields the file holds, as an embed roots it.
+		[`${table}[*].status`]: { ...STATUS, label: t('testReport.status') },
+		[`${table}[*].testsuite`]: { label: t('testReport.suite') },
 		// A test's name, not the run's or a suite's.
 		[`${table}[*]['@name']`]: { label: t('testReport.test') },
 		'@classname': { label: t('testReport.suite') },
 		'@time': timing('s'),
-		message: failureColumn(),
-		trace: traceColumn(),
+		[`${table}[*].message`]: failureColumn(),
+		[`${table}[*].trace`]: traceColumn(),
 		'@tests': { label: t('testReport.tests') },
 		'@failures': { label: t('testReport.failed') },
 		'@errors': { label: t('testReport.errors') },
@@ -359,11 +360,14 @@ function trxOptions(v: Row): AuiOptions {
 			),
 			sort: failuresFirst('@duration')
 		},
-		status: { ...STATUS, label: t('testReport.status') },
+		['$.TestRun.Results.UnitTestResult[*].status']: {
+			...STATUS,
+			label: t('testReport.status')
+		},
 		'@testName': { label: t('testReport.test') },
 		'@duration': { scale: 'bar', aggregate: 'sum' },
-		message: failureColumn(),
-		trace: traceColumn(),
+		['$.TestRun.Results.UnitTestResult[*].message']: failureColumn(),
+		['$.TestRun.Results.UnitTestResult[*].trace']: traceColumn(),
 		'$.TestRun.ResultSummary.Counters': {
 			label: t('testReport.tests')
 		},

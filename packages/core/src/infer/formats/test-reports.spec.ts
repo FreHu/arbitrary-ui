@@ -71,7 +71,10 @@ describe('testReportOptions', () => {
 		expect(computed(table?.compute?.trace as string, cases[1])).toBe(
 			'AssertionError: expected 121 to be 120\n ❯ src/cart.spec.ts:8:26'
 		);
-		expect(options.trace).toMatchObject({ detail: true, hidden: true });
+		expect(options['$.testsuites.testsuite[*].trace']).toMatchObject({
+			detail: true,
+			hidden: true
+		});
 		// Vitest names each test case's class after its file, as the suite is: nothing to add.
 		expect(table?.columns).toEqual([
 			'status',
@@ -82,6 +85,9 @@ describe('testReportOptions', () => {
 			'trace'
 		]);
 		expect(options['@hostname']?.hidden).toBe(true);
+		// A computed column's options go by path: an embed roots a bare name only where the file holds it.
+		for (const column of ['status', 'message', 'trace'])
+			expect(Object.keys(options)).not.toContain(column);
 	});
 
 	it('reads one suite at the root, with each test’s module where the suite doesn’t name it', () => {
