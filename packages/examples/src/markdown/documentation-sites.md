@@ -4,6 +4,8 @@ What documentation generators and Pandoc add: admonitions, attributes, definitio
 
 Each sample is written as its tools write it. What you see drawn is supported; what stays plain text or is missing is not.
 
+The two tables of contents below are the same list written two ways: VitePress' `[[toc]]` and MkDocs' `[TOC]`.
+
 [[toc]]
 
 [TOC]
