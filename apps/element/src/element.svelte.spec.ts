@@ -19,6 +19,8 @@ import {
 } from './element';
 import './main';
 import { documentRules } from './styles';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { markedAll } from '@arbitrary-ui/viewer/render/find/find-testing';
 
 // Gives the page rules of its own, some hostile: none of them may reach inside the tag, and the
 // viewer's reset the tag carries (`@arbitrary-ui/viewer/render/reset.css`) may not reach out.
@@ -112,6 +114,33 @@ describe('<arbitrary-ui> with orders set as its text', () => {
 });
 
 describe('<arbitrary-ui>', () => {
+	it('searches the part a select option shows, and marks what it finds there', async () => {
+		const el = tag();
+		el.options = { $: { select: '$.orders' } };
+		el.text = JSON.stringify({
+			shop: 'Brno shop',
+			orders: [
+				{ id: 1, city: 'Brno' },
+				{ id: 2, city: 'Ostrava' }
+			]
+		});
+		await expect.poll(() => rows(el)).toBe(2);
+		shadow(el)
+			.querySelector<HTMLButtonElement>(
+				`button[aria-label="${t('find.open')}"]`
+			)!
+			.click();
+		const input = await vi.waitUntil(() =>
+			shadow(el).querySelector<HTMLInputElement>('.au-find input[type=search]')
+		);
+		input.value = 'brno';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		// The shop's name is outside the part: the one match is the first order's city.
+		await expect
+			.poll(markedAll)
+			.toEqual([JSON.stringify(['orders', 0, 'city'])]);
+	});
+
 	it('takes options as written in an aui file, labels in its language', async () => {
 		const el = tag({ lang: 'cs' });
 		el.options = {

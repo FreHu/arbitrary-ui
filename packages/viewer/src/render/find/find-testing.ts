@@ -20,3 +20,12 @@ export const current = () =>
 export const marked = () =>
 	current()?.startContainer.parentElement?.closest<HTMLElement>('[data-path]')
 		?.dataset.path;
+
+/** Lists the paths of the values every occurrence is marked in, in the order marked. */
+export const markedAll = () =>
+	[...(CSS.highlights.get('au-find') ?? [])].map(
+		(r) =>
+			(r as Range).startContainer.parentElement?.closest<HTMLElement>(
+				'[data-path]'
+			)?.dataset.path
+	);

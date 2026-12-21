@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Everywhere
+
+- **Show only this**, in the menu of a nested object or list (a table cell, the outline, the structure), shows that part alone, with a path above it (`$ › data › search › nodes`) whose steps widen it again. Save view writes it as the `select` option.
+
 ### Web app
 
 - A new visit opens the file you had open when you left, beside Home. Where the browser asks first, Home names it with **Reopen**. A refresh on Home stays on Home.

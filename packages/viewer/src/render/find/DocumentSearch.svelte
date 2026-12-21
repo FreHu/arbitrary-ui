@@ -9,7 +9,7 @@
 	import IconSearch from '~icons/lucide/search';
 	import { countFormatter } from '../context';
 	import type { DocSource } from '../doc-source';
-	import { DocumentFind } from './document-find.svelte';
+	import { DocumentFind, type FindScope } from './document-find.svelte';
 	import { findList } from './find-list.svelte';
 	import { focusedNear, focusLost, keyboardAt, rootOf } from '../shadow';
 
@@ -21,6 +21,7 @@
 	let {
 		value,
 		source,
+		scope,
 		onreveal,
 		onfind,
 		stallMs,
@@ -37,6 +38,8 @@
 		value: unknown;
 		/** Holds text that parses to `value`, cheaper to hand to the worker (see DocSource). */
 		source?: DocSource;
+		/** Holds the part of the document `value` is, where it is one: matches are named by their paths in the document (FindScope). */
+		scope?: FindScope;
 		onreveal: (path: Path, occurrence: number) => void;
 		/** Hands over the find it runs, for the preview to mark its words. */
 		onfind?: (find: DocumentFind) => void;
@@ -49,8 +52,8 @@
 	const find = new DocumentFind(stallMs);
 	$effect(() => onfind?.(find));
 	$effect(() => {
-		const [v, src] = [value, source];
-		untrack(() => find.setDocument(v, src));
+		const [v, src, sc] = [value, source, scope];
+		untrack(() => find.setDocument(v, sc ? undefined : src, sc));
 	});
 	$effect(() => {
 		const c = find.current;

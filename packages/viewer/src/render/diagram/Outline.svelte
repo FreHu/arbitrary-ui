@@ -43,10 +43,13 @@
 		spellings,
 		find: shared,
 		ongo,
+		onshowonly,
 		locale
 	}: {
 		/** Sets how numbers are written; unset, as the page's settings say (see RenderSettings). */
 		locale?: string;
+		/** Shows only a line's object or list, by its path (Show only this); unset, the menu doesn't offer it. */
+		onshowonly?: (path: Path) => void;
 		value: unknown;
 		/** Gives a path to open the way to, bring into view and flash. */
 		reveal?: Reveal;
@@ -95,6 +98,14 @@
 							label: t('common.collapseAll'),
 							onclick: () => model.collapseAll(line.value)
 						},
+						...(onshowonly && pathOf(line).length
+							? [
+									{
+										label: t('select.showOnly'),
+										onclick: () => onshowonly(pathOf(line))
+									}
+								]
+							: []),
 						{ separator: true as const }
 					]
 				: []),

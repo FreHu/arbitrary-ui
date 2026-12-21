@@ -113,6 +113,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 
 - **`heading`**, on `$` only: the document's title, in big letters above everything. It is also an exported page's title and file name. It doesn't touch a `title` field in the data, or the `title` option below.
 - **`select`**, on `$` only: a JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)). Only what it finds shows, for example `"$.data.products"` or `"$..orders[?@.total > 100]"`.
+  - **Show only this**, in the menu of a nested object or list, sets it to that value's path, and **Save view** writes it here. A query that names one place shows as a path above the document, each step widening it ([viewer.md](viewer.md#showing-one-part)).
   - **One match** shows as that value, still at its place in the document. So the other options name it by its paths in the document (`$.data.products[].price`), and Alt+click still finds it in the editor.
   - **Several matches** show as a list of them, under a caption that counts them. The list is a document of its own, which other options name from `$` (`$[*].price`). Alt+click still finds a value in the editor. Schema flags don't show, because the schema describes the file, not the list.
   - Field names apply either way, and so do masks.

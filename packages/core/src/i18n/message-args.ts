@@ -999,9 +999,13 @@ export interface MessageArgs {
 	'schemaUnchecked.lost': never;
 	'schemaUnchecked.reason': { message: string | number };
 	'select.caption': { count: number; n: string | number; query: string | number };
+	'select.everything': never;
 	'select.none': { query: string | number };
 	'select.running': { query: string | number };
+	'select.showOnly': never;
 	'select.tooDeep': { n: string | number; query: string | number };
+	'select.trail': never;
+	'select.widen': { path: string | number };
 	'settings.browserLanguage': never;
 	'settings.dataFormat': never;
 	'settings.formatsAsLanguage': never;

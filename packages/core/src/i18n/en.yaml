@@ -1620,6 +1620,16 @@ menu:
 select:
   # Caption above what the query found. {count} is the number of matches, {n} the same formatted.
   caption: 'Only “{query}” · {count, plural, one {{n} match} other {{n} matches}}'
+  # Screen-reader name of the path above a document the select option narrows to one place:
+  # $ › data › search › nodes, each step a button that shows the document from there.
+  trail: 'What part of the document shows'
+  # Tooltip on that path's "$": shows the whole document again.
+  everything: 'Show the whole document'
+  # Tooltip on a step of that path. {path} is where it leads, as JSONPath, e.g. $.data.search.
+  widen: 'Show all of {path}'
+  # Menu item on a nested object or list (a table cell, an outline line, a structure box): the view
+  # shows only that part of the document, with the path above it to go back.
+  showOnly: 'Show only this'
   # Shown where the document goes while the query runs.
   running: 'Selecting “{query}”…'
   # Shown in place of the document when the query is valid but the document is nested deeper than a

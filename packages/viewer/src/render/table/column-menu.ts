@@ -16,6 +16,7 @@ import IconListChecks from '~icons/lucide/list-checks';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
 import IconSigma from '~icons/lucide/sigma';
+import IconFocus from '~icons/lucide/scan-search';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type {
 	ColorScale,
@@ -250,6 +251,8 @@ export function columnMenuItems(o: {
 	formula?: () => void;
 	rows: Parameters<typeof rowsItem>[0];
 	columns: () => MenuItem[];
+	/** Shows only the right-clicked cell's object or list (the select option); unset for a value, or where it can't. */
+	showOnly?: () => void;
 }): MenuItem[] {
 	const items: MenuItem[] = [];
 	const h = o.heading;
@@ -289,6 +292,12 @@ export function columnMenuItems(o: {
 			items: o.copy.items
 		})
 	);
+	if (o.showOnly)
+		items.push({
+			label: t('select.showOnly'),
+			icon: IconFocus,
+			onclick: o.showOnly
+		});
 	if (!o.toolbar)
 		items.push(
 			...(o.code ? [{ label: t('menu.showAsCode'), onclick: o.code }] : []),

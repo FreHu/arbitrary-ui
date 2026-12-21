@@ -95,8 +95,14 @@
 		reveal,
 		markPaths = false,
 		schema,
-		schemaFiles = {}
+		schemaFiles = {},
+		onshowonly
 	}: {
+		/**
+		 * Shows only the object or list a box or row stands for, by its path (Show only this): where it
+		 * stands for one place. Unset, the menu doesn't offer it.
+		 */
+		onshowonly?: (path: Path) => void;
 		/** Holds the data's JSON Schema as text: given, the reader may lay it over the structure. */
 		schema?: string;
 		/** Holds the files its `$ref`s reach, by path from its folder (schemaFiles in core reads them). */
@@ -505,6 +511,9 @@
 		const { box, row, el } = menu;
 		const pattern = pathPattern(rowPattern(boxes, box, row));
 		const shape = shapeAt(box, row);
+		// Where the box or row stands for one place of the document: no list's every item on the way.
+		const at = rowPattern(boxes, box, row);
+		const one = at.includes(EACH) ? undefined : at;
 		return [
 			{ title: pattern },
 			...(markPaths
@@ -542,6 +551,14 @@
 								if (mode === 'objects')
 									for (const s of [box.shape, ...under]) usedByOpen.delete(s);
 							}
+						}
+					]
+				: []),
+			...(onshowonly && shape && one && one.length
+				? [
+						{
+							label: t('select.showOnly'),
+							onclick: () => onshowonly(one)
 						}
 					]
 				: []),

@@ -195,6 +195,11 @@ export interface RenderSettings {
 	 * every item of the list it is in. Unset where nothing can save them.
 	 */
 	readonly fieldMenu?: (at: { x: number; y: number }, path: Path) => void;
+	/**
+	 * Shows only the value at a path of the document (Show only this: the select option, as a choice
+	 * of the view). Unset where it can't: a markdown file, a list of several matches.
+	 */
+	readonly showOnly?: (path: Path) => void;
 	/** Reads a value as written in the file, before any mask, by its path; undefined where that can't be told. */
 	readonly unmasked?: (path: Path) => unknown;
 	/** Holds the host's commands on a table's or tiles' row: first in its menu, on their keys, on its link (see row-commands.ts). */

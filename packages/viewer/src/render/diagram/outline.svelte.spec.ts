@@ -256,6 +256,21 @@ describe('Outline', () => {
 			.toBeInTheDocument();
 	});
 
+	it('shows only a line’s object or list from its menu, where the host can; a value has no such line', async () => {
+		const picked = vi.fn();
+		await render(Outline, { value: doc, onshowonly: picked });
+		await expect.element(page.getByText('"Order book"')).toBeVisible();
+		rightClick(['meta']);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await page.getByRole('menuitem', { name: t('select.showOnly') }).click();
+		expect(picked).toHaveBeenCalledWith(['meta']);
+		rightClick(['name']);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		expect(
+			page.getByRole('menuitem', { name: t('select.showOnly') }).query()
+		).toBeNull();
+	});
+
 	describe('of an order book', () => {
 		let shown: Rendered<ComponentProps<typeof Outline>>;
 		renderOnce(async () => {

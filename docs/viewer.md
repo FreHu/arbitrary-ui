@@ -61,6 +61,15 @@ Text written right to left, such as Arabic or Hebrew, reads in its own direction
 - **In markdown**, each block runs the way its text does. Code stays left to right.
 - **Charts** still lay out their labels left to right.
 
+## Showing one part
+
+**Show only this**, in the menu of a nested object or list, shows that part of the document alone: from a table cell, an outline line, or a box of the structure that stands for one place.
+
+- **A path above it**, such as `$ › data › search › nodes`, says which part shows. Each step widens the view to it, and `$` shows the whole document.
+- **It is the `select` option**, set from the view ([aui-file.md](aui-file.md)). **Save view** writes it into the aui file. A `select` the aui file sets shows the same path, when it names one place.
+- **Search covers the part shown**, and marks what it finds there.
+- **Markdown** has no such part: `select` doesn't reach it.
+
 ## Tables
 
 A list of objects becomes a table you can sort, filter, search, group, total and chart. You can:

@@ -16,6 +16,7 @@ import {
 	columnKey,
 	isPrimitive,
 	isSeries,
+	VALUE_COLUMN,
 	type ColumnKey,
 	type PivotKind,
 	type Row
@@ -900,8 +901,29 @@ export class TableMenus {
 				onmaximized: () => h.setMaximized(!h.maximized())
 			},
 			formula: h.groupable() ? () => this.#openFormula() : undefined,
-			columns: () => this.#columnList()
+			columns: () => this.#columnList(),
+			showOnly: this.#showOnly(column, cell, row)
 		});
+	}
+
+	/**
+	 * Gives Show only this for a right-clicked cell holding an object or list: its place in the
+	 * document. Not in a pivot, whose cells are no place of the data.
+	 */
+	#showOnly(
+		column: ColumnKey | undefined,
+		cell: unknown,
+		row: Row['key'] | undefined
+	) {
+		const h = this.#host;
+		const show = h.settings.showOnly;
+		if (!show || h.pivot() || column === undefined || row === undefined)
+			return undefined;
+		if (!isPlainObject(cell) && !Array.isArray(cell)) return undefined;
+		// A keyed table's value column is the value under the row's key itself.
+		const at =
+			column === VALUE_COLUMN ? [...h.path(), row] : [...h.path(), row, column];
+		return () => show(at);
 	}
 
 	/** Gathers the right-clicked column's own part of its menu: heading, filter, sections, notes. */

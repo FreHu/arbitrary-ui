@@ -3,6 +3,7 @@
 	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 	import { untrack, type Snippet } from 'svelte';
 	import {
+		patternPath,
 		selectQuery,
 		type AuiOptions,
 		type Path
@@ -19,6 +20,8 @@
 		writtenEdits,
 		ViewChoices
 	} from '../document/view-choices.svelte';
+	import { showFrom, showOnly } from '../document/show-only';
+	import SelectTrail from './SelectTrail.svelte';
 	import { styleParent } from './shadow';
 	import { pageCss, rootScope } from './web-css';
 	import { pageWebImages } from './web-images.svelte';
@@ -298,7 +301,10 @@
 	const heading = $derived(auiOptions.$?.heading?.trim());
 
 	/** Holds the select option's JSONPath query: only what it finds shows. */
-	const query = $derived(selectQuery(auiOptions, value instanceof MarkdownDoc));
+	// With the reader's choices over the files': Show only this sets it as one (show-only.ts).
+	const query = $derived(
+		selectQuery(shownOptions, value instanceof MarkdownDoc)
+	);
 	const querySelect = new QuerySelect();
 	$effect(() => querySelect.run(value, query, source));
 	$effect(() => () => querySelect.stop());
@@ -326,6 +332,13 @@
 	const shownPath = $derived('value' in shown ? (shown.path ?? []) : []);
 	/** Tells whether there are several matches: their list has no place in the document to point back to. */
 	const listed = $derived('value' in shown && shown.path === undefined);
+	/**
+	 * Holds the place the select option names, where it names one (`$.data.search.nodes`): the trail
+	 * above shows it, each step widening the view. A query that searches (`..`, a filter) has none.
+	 */
+	const trailPath = $derived(
+		query && !listed && 'value' in shown ? patternPath(query) : undefined
+	);
 
 	/**
 	 * Lists what the select option found, unmasked, each by its path in the document; undefined where
@@ -425,6 +438,17 @@
 	}
 	/** The source text describes the shown value only where masking and unwrapping changed nothing. */
 	const searchSource = $derived(doc.value === value ? source : undefined);
+	/**
+	 * Holds what this preview's own search covers where the part shown sits inside the document (the
+	 * select option, a part handed in at `path`): its matches named by their paths in the document, as
+	 * the values carry them, so they are marked and gone to. Several matches are a list of their own.
+	 */
+	const searchScope = $derived.by((): FindScope | undefined => {
+		const at = shownPath;
+		const part = doc.value;
+		if (listed || !at.length || part instanceof MarkdownDoc) return undefined;
+		return { value: part, toDocument: (p) => [...at, ...p] };
+	});
 
 	// Checks the value as read, not as shown: the schema describes the file, wrappers and all.
 	const check = new SchemaCheck();
@@ -460,6 +484,8 @@
 	markOpenApi(() => isOpenApi(doc.value));
 	/** Holds the page's images and CSS from the web that wait for the reader, offered once above it. */
 	const images = pageWebImages();
+	/** Shows only the value at `at`, a path in the document (Show only this). */
+	const onlyThis = (at: Path) => showOnly(choices, at);
 	const rendering: RenderSettings = {
 		get fileOptions() {
 			return auiOptions;
@@ -537,6 +563,10 @@
 		},
 		get choices() {
 			return choices;
+		},
+		// Not in markdown, which select doesn't reach, nor in a list of several matches, whose paths are its own.
+		get showOnly() {
+			return doc.value instanceof MarkdownDoc || listed ? undefined : onlyThis;
 		},
 		get savesView() {
 			return !!onviewedits;
@@ -1078,6 +1108,7 @@
 			<DocumentSearch
 				value={doc.value}
 				source={searchSource}
+				scope={searchScope}
 				onreveal={revealFound}
 				onfind={(f) => (ownFind = f)}
 				tools={maximizable || outlined ? docTools : undefined}
@@ -1109,7 +1140,13 @@
 		{:else if doc.value instanceof MarkdownDoc}
 			<MarkdownDocument doc={doc.value} />
 		{:else}
-			{#if query && shown.count !== undefined}
+			{#if query && trailPath}
+				<SelectTrail
+					path={trailPath}
+					locale={format.locale}
+					onpick={(at) => showFrom(choices, at, auiOptions)}
+				/>
+			{:else if query && shown.count !== undefined}
 				<p class="au-select au-select-caption note caption">
 					{t('select.caption', {
 						query,

@@ -58,6 +58,7 @@
 		toKeep
 	} from './kept-text.ts';
 	import { keepTabShows, tabShowed } from './tab-shows.ts';
+	import { showOnly } from '@arbitrary-ui/viewer/document/show-only';
 	import ReopenBar from './ReopenBar.svelte';
 	import { whyClosed } from './folder-kinds';
 	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
@@ -512,6 +513,19 @@
 			i < 0 ? null : mainEl.querySelector<HTMLElement>(`:scope > .${SLOT[i]}`);
 		if (pane) enter(pane);
 	}
+	/**
+	 * Shows only the part of the document at `path`, picked in the outline or the structure, and brings
+	 * the preview, which shows it, onto the page. Unset for markdown, which select doesn't reach.
+	 */
+	const showOnlyPart = $derived(
+		parsed.format === 'markdown'
+			? undefined
+			: (path: Path) => {
+					showOnly(viewEdits.choices, path);
+					if (view.page === 'structure') pickPage('preview');
+				}
+	);
+
 	/** Shows the preview or the structure on the page. */
 	function pickPage(page: 'preview' | 'structure') {
 		if (!wide) panes = [page, 'none'];
@@ -2554,6 +2568,7 @@
 								{find}
 								locale={format.locale}
 								ongo={(path) => goToHeading(path, outlinePane)}
+								onshowonly={showOnlyPart}
 							/>
 						{:else}
 							<p class="empty">{t('app.empty')}</p>
@@ -2575,6 +2590,7 @@
 								markPaths
 								schema={shown.schemaText || undefined}
 								schemaFiles={shown.schemaRefFiles}
+								onshowonly={showOnlyPart}
 							/>
 						{:else}
 							<p class="empty padded">{t('app.empty')}</p>

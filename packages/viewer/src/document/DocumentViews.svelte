@@ -29,6 +29,8 @@
 	import type { ViewChoices } from './view-choices.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
+	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import { showOnly } from './show-only';
 
 	/**
 	 * Shows a document as the view picked shows it: the preview, or the outline or structure as the
@@ -117,6 +119,16 @@
 		/** Classes the preview's root, and the box the outline and structure fill. */
 		class?: string;
 	} = $props();
+
+	/**
+	 * Shows only a part of the document picked in the outline or the structure, which the preview then
+	 * shows; not in markdown, which select doesn't reach, nor where no choices are kept.
+	 */
+	const onshowonly = $derived.by(() => {
+		const c = choices;
+		if (!c || value instanceof MarkdownDoc) return undefined;
+		return (at: Path) => showOnly(c, [...(path ?? []), ...at]);
+	});
 </script>
 
 <!-- The outline and the structure fill a height and scroll inside it: the outline under its find
@@ -129,6 +141,7 @@
 			{markPaths}
 			{spellings}
 			{ongo}
+			{onshowonly}
 			locale={settings.format.locale}
 		/>
 	</div>
@@ -139,6 +152,7 @@
 			locale={settings.format.locale}
 			schema={settings.schema}
 			schemaFiles={settings.schemaFiles}
+			{onshowonly}
 		/>
 	</div>
 {:else}<Preview

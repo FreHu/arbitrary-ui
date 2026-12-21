@@ -624,7 +624,7 @@ A report API may send each row as an array, the first one naming the columns. Th
 		json(ROWS_WITH_HEADER, 'arrays'),
 		`## GraphQL
 
-A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and names each object's type in \`__typename\`. The page unwraps the connections into plain lists and reads \`MoneyV2\` prices as money. The **Showing one part of a response** example shows only the products, picked out with a \`select\` option.`,
+A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and names each object's type in \`__typename\`. The page unwraps the connections into plain lists and reads \`MoneyV2\` prices as money. The **Showing one part of a response** example shows only the products, picked out with a \`select\` option. There, the path above the products, \`$ › data › search › nodes\`, widens the view a step at a time, and **Show only this**, in the menu of a list or object, narrows it again.`,
 		json(graphqlShop(), 'graphql'),
 		`## Objects that refer to each other
 

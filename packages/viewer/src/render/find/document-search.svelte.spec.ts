@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { flushSync } from 'svelte';
+import { flushSync, type ComponentProps } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -13,7 +13,7 @@ import { renderOnce, renderView } from '../table-testing';
 import { ValueSearch } from './value-search.svelte';
 import { DocumentFind } from './document-find.svelte';
 import { findList } from './find-list.svelte';
-import { box, marked, matchAt, status } from './find-testing';
+import { box, marked, markedAll, matchAt, status } from './find-testing';
 import '../layout.css';
 
 const doc = {
@@ -47,6 +47,32 @@ async function openSearch(auiOptions: AuiOptions = {}, value: unknown = doc) {
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 	await userEvent.keyboard('{Control>}f{/Control}');
 	await expect.poll(() => document.activeElement === box()).toBe(true);
+}
+
+/**
+ * Shows `value` in a preview whose find is the host's, as a host shares one: no box of the preview's
+ * own. `more` adds props, given the find.
+ */
+async function withHostFind(
+	value: unknown,
+	more: (
+		find: DocumentFind
+	) => Partial<ComponentProps<typeof Preview>> = () => ({})
+) {
+	let find!: DocumentFind;
+	const stop = $effect.root(() => {
+		find = new DocumentFind();
+	});
+	find.setDocument(value);
+	const shown = await render(Preview, {
+		value,
+		find,
+		markPaths: true,
+		ownSearch: false,
+		format: { locale: 'en-US', timeZone: 'UTC' },
+		...more(find)
+	});
+	return { find, stop, shown };
 }
 
 describe('the find bar as it opens', () => {
@@ -191,19 +217,9 @@ describe('searching the whole document', () => {
 			language: 'en'
 		});
 		const value = parseResponse(loaded.text).value;
-		let find!: DocumentFind;
-		const stop = $effect.root(() => {
-			find = new DocumentFind();
-		});
-		find.setDocument(value);
-		const shown = await render(Preview, {
-			value,
-			auiOptions,
-			find,
-			markPaths: true,
-			ownSearch: false,
-			format: { locale: 'en-US', timeZone: 'UTC' }
-		});
+		const { find, stop, shown } = await withHostFind(value, () => ({
+			auiOptions
+		}));
 		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 		const at = ['en', 'vscode', 'commandsAndSettings'];
 		const key = 'config.followCursor.description';
@@ -269,18 +285,7 @@ describe('searching the whole document', () => {
 				}
 			]
 		};
-		let find!: DocumentFind;
-		const stop = $effect.root(() => {
-			find = new DocumentFind();
-		});
-		find.setDocument(value);
-		const shown = await render(Preview, {
-			value,
-			find,
-			markPaths: true,
-			ownSearch: false,
-			format: { locale: 'en-US', timeZone: 'UTC' }
-		});
+		const { find, stop, shown } = await withHostFind(value);
 		await expect
 			.poll(() => document.body.textContent?.includes('Jan Novak'))
 			.toBe(true);
@@ -325,27 +330,10 @@ describe('searching the whole document', () => {
 				{ id: 3, city: 'Brno', total: 12 }
 			]
 		};
-		let find!: DocumentFind;
-		const stop = $effect.root(() => {
-			find = new DocumentFind();
-		});
-		find.setDocument(value);
-		const markedAll = () =>
-			[...(CSS.highlights.get('au-find') ?? [])].map(
-				(r) =>
-					(r as Range).startContainer.parentElement?.closest<HTMLElement>(
-						'[data-path]'
-					)?.dataset.path
-			);
-		const shown = await render(Preview, {
-			value,
-			find,
-			markPaths: true,
-			ownSearch: false,
+		const { find, stop, shown } = await withHostFind(value, (find) => ({
 			auiOptions: { $: { select: '$.orders' } },
-			onscope: (scope) => find.setDocument(value, undefined, scope),
-			format: { locale: 'en-US', timeZone: 'UTC' }
-		});
+			onscope: (scope) => find.setDocument(value, undefined, scope)
+		}));
 		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 		find.query = 'brno';
 		flushSync();
