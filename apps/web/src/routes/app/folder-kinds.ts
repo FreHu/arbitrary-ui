@@ -30,6 +30,7 @@ import type {
 } from '#web/workspace/workspace.svelte.ts';
 import type { FolderPlace } from './address.ts';
 import { changeFailed } from './file-actions';
+import { exampleType } from './example-type';
 import {
 	EXAMPLES_FOLDER,
 	folderGroupCommands,
@@ -207,13 +208,15 @@ export function examplesKind(
 	groups: ExampleGroup[]
 ): ExamplesKind {
 	const files = groups.flatMap((g) =>
-		g.examples.map((e) => ({
-			path: `${g.name}/${e.name}`,
-			name: e.file ?? e.id,
-			// A folder of files compared has no extension of its own to name its type.
-			...((e.files || e.openedFiles) && { type: 'diff' }),
-			id: e.id
-		}))
+		g.examples.map((e) => {
+			const type = exampleType(e);
+			return {
+				path: `${g.name}/${e.name}`,
+				name: e.file ?? e.id,
+				...(type && { type }),
+				id: e.id
+			};
+		})
 	);
 	const listed: Listed = { files, ordered: true };
 	const exampleAt = (path: string) => files.find((f) => f.path === path)?.id;
