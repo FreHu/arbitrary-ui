@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { delimiterOf, looksDelimited, parseDelimited, rowRanges } from './csv';
 import { parseResponse } from '../wire';
 import { locate, pathAt } from '../locate';
-import { expectWithin } from '../../timing-testing';
+import { budgetsChecked, expectWithin } from '../../timing-testing';
 
 const HEADER = 'id,name,amount';
 const line = (i: number) => `${i},row ${i},${i}.5`;
@@ -536,7 +536,7 @@ describe('adversarial CSV stays within a time budget', () => {
 		);
 	// Each case at a quarter of its size and at its size; the smaller still takes over ten
 	// milliseconds, enough for the ratio to mean something.
-	it.each([
+	it.runIf(budgetsChecked).each([
 		[
 			'where each row sits, with a quote never closed every other row of 20k',
 			rowRanges,
@@ -573,7 +573,7 @@ describe('adversarial CSV stays within a time budget', () => {
 			expectWithin(large / small, 8);
 		}
 	);
-	it.each([
+	it.runIf(budgetsChecked).each([
 		['one 20 MB cell', `a,b\n1,${repeat('x', 20_000_000)}\n`],
 		['one 20 MB quoted cell', `a,b\n1,"${repeat('x', 20_000_000)}"\n`],
 		['200k rows of one field', `a,b\n1,2\n${repeat('3\n', 200_000)}`]

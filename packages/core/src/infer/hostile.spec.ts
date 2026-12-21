@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parseBase64Json, parseJwt } from './formats/encoded';
 import { detectShape, pivotShape, summarize } from './shape';
 import { formatValue } from './values';
-import { expectWithin } from '../timing-testing';
+import { budgetsChecked, expectWithin } from '../timing-testing';
 
 function ms(f: () => unknown, times = 1): number {
 	const t0 = performance.now();
@@ -28,7 +28,7 @@ const timed = (label: string, f: () => unknown, times = 3) => {
 };
 
 describe('hostile payloads', () => {
-	it('measures', () => {
+	it.runIf(budgetsChecked)('measures', () => {
 		timed('formatValue: valid JSON string', () => formatValue('payload', big));
 		timed('formatValue: JSON string broken at the end', () =>
 			formatValue('payload', brokenEnd)

@@ -11,10 +11,9 @@ export const budgetsChecked = !import.meta.env.VITE_CI;
 
 /**
  * Checks that a timing figure (milliseconds, or a ratio of two times) stays under `budget`, where
- * budgets are checked (budgetsChecked). Elsewhere it checks only that a figure was taken, so a spec
- * timing nothing else still asserts something (the suite requires each test to).
+ * budgets are checked (budgetsChecked); elsewhere it checks nothing. A test that checks nothing else
+ * runs only where they are: `it.runIf(budgetsChecked)`.
  */
 export function expectWithin(figure: number, budget: number, label?: string) {
 	if (budgetsChecked) expect(figure, label).toBeLessThan(budget);
-	else expect(figure, label).toBeGreaterThanOrEqual(0);
 }

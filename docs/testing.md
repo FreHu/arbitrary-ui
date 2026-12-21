@@ -99,7 +99,7 @@ Speed is checked in three ways, from cheapest to most realistic.
 - deeply nested tables
 - laying out a big diagram
 
-A time limit goes through `expectWithin` (`packages/core/src/timing-testing.ts`), which skips it on CI. A shared runner stalls at random, so a limit there fails on the runner, not on the code. That holds for a ratio of two runs too (four times the input, at most eight times as long): the runner slows one run more than the other. `npm run tag` runs the suite on your machine before every release, and that is where the limits hold.
+A time limit goes through `expectWithin` (`packages/core/src/timing-testing.ts`), which checks it everywhere but CI. A test that checks nothing but time is skipped there whole: `it.runIf(budgetsChecked)`. A shared runner stalls at random, so a limit there fails on the runner, not on the code. That holds for a ratio of two runs too (four times the input, at most eight times as long): the runner slows one run more than the other. `npm run tag` runs the suite on your machine before every release, and that is where the limits hold.
 
 **Benchmarks** time core's functions on large data. They are the `*.bench.ts` files. Run them all with `npm run bench`, or one file with `npx vitest bench --run <path>`. They never fail: compare their numbers before and after a change.
 
