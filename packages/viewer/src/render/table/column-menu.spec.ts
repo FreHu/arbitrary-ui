@@ -418,7 +418,6 @@ describe('moreItems', () => {
 						columns: [{ key: PRICE, label: 'Price' }],
 						group: nothing
 					},
-					charts: [choice('histogram', 'Distribution of price')],
 					code: nothing,
 					selecting: false,
 					setSelecting: nothing,
