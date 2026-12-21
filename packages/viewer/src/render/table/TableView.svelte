@@ -2458,6 +2458,11 @@
 			min-width: 0;
 			flex-direction: column;
 			gap: 0.5rem;
+			/* A chart over the table (heatmap, histogram, scatter, candles, treemap) takes the
+			   toolbar's inset, rather than touching the pane's edge. */
+			& > :global(figure) {
+				padding: 0.5rem 0.5rem 0;
+			}
 		}
 		.sized-to-table {
 			display: flex;
