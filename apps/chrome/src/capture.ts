@@ -100,7 +100,7 @@ export const MAX_STORED = 32 * 1024 * 1024;
  * drawing (hook.js has the same).
  */
 export const CAPTURED_TYPE =
-	/\bjson\b|\+json|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
+	/\bjson\b|\+json|\btoml\b|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
 export const isCaptured = (type?: string | null) =>
 	CAPTURED_TYPE.test(type ?? '');
 
@@ -203,11 +203,11 @@ export interface PageDocument {
  * (HTML, styles, scripts), and JSON, YAML and NDJSON under `application/` (relay.js has the same).
  */
 export const TEXT_DOCUMENT =
-	/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|ndjson/i;
+	/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|\btoml\b|ndjson/i;
 
 /** Matches the content types that say data by themselves, whatever the address ends in. */
 const DATA_TYPE =
-	/\bjson\b|\+json|yaml|ndjson|^text\/(csv|tab-separated-values)/i;
+	/\bjson\b|\+json|yaml|\btoml\b|ndjson|^text\/(csv|tab-separated-values)/i;
 
 /** Holds the id of the page's own document in a panel's list: relay.js numbers responses from 0. */
 export const DOCUMENT_ID = -1;
@@ -242,9 +242,17 @@ export function documentCapture(d: PageDocument): Capture | undefined {
 	};
 }
 
+/** Names the format a content type says that the viewer reads only by a file's name: YAML, TOML. */
+function namedKind(type: string | undefined): 'yaml' | 'toml' | undefined {
+	if (/yaml/i.test(type ?? '')) return 'yaml';
+	if (/\btoml\b/i.test(type ?? '')) return 'toml';
+	return undefined;
+}
+
 /**
- * Names the text the viewer reads: the capture's own name, or with `.yaml` after it when its content
- * type says YAML (`application/yaml`), which is read as YAML only by its name. A block picked on a
+ * Names the text the viewer reads: the capture's own name, or with `.yaml` or `.toml` after it when
+ * its content type says YAML or TOML (`application/yaml`, `application/toml`), which read as such
+ * by their name. A block picked on a
  * page that shows one data file (a repository's `…/blob/main/clippy.toml`) takes that file's name, so
  * it reads as the file would; not a markdown file's, whose rendered page holds blocks of other kinds.
  */
@@ -255,9 +263,10 @@ export function readName(c: Capture): string | undefined {
 			? page
 			: undefined;
 	}
-	if (!c.type || !/yaml/i.test(c.type)) return c.name;
+	const kind = namedKind(c.type);
+	if (!kind) return c.name;
 	const name = c.name ?? fileName(c.url);
-	return readerKindOf(name) === 'yaml' ? name : `${name || 'response'}.yaml`;
+	return readerKindOf(name) === kind ? name : `${name || 'response'}.${kind}`;
 }
 
 /**

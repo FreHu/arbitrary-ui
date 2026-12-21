@@ -317,7 +317,7 @@ Until you do one of these, no script of the extension's is in any page. A compro
 
 ### What it does inside a page
 
-A small script in the page wraps `fetch` and XHR, to copy each JSON or XML response body as the page receives it. The page still gets its responses unchanged.
+A small script in the page wraps `fetch` and XHR, to copy each JSON, TOML or XML response body as the page receives it. The page still gets its responses unchanged.
 
 - Bodies are copied only while a panel watches the tab.
 - The limits are 20 MB per body, 32 MB together, and the most recent 40 responses.

@@ -38,7 +38,7 @@
 	const MAX_BYTES = 20 * 1024 * 1024;
 	/** Mirrors capture.ts's TEXT_DOCUMENT: what the browser shows as text and may be data. */
 	const TEXT_DOCUMENT =
-		/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|ndjson/i;
+		/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|\btoml\b|ndjson/i;
 
 	/**
 	 * Reads the page itself, when the tab shows a file as text and not an HTML page (`orders.json` opened

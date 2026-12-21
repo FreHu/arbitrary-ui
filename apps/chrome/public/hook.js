@@ -17,7 +17,7 @@
 	const UNANSWERED_MS = 3000;
 	/** Mirrors capture.ts's CAPTURED_TYPE: JSON, and XML that is data. */
 	const CAPTURED_TYPE =
-		/\bjson\b|\+json|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
+		/\bjson\b|\+json|\btoml\b|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
 	/** @param {string | null | undefined} type */
 	const isCaptured = (type) => CAPTURED_TYPE.test(type ?? '');
 

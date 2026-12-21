@@ -338,7 +338,7 @@ const background = (
 ) => worker(stored).message(msg, tab);
 
 describe('hook.js', () => {
-	it('takes the content types isCaptured does: JSON, and XML that is data', async () => {
+	it('takes the content types isCaptured does: JSON, TOML, and XML that is data', async () => {
 		const types = {
 			'application/json': true,
 			'application/json; charset=utf-8': true,
@@ -349,6 +349,8 @@ describe('hook.js', () => {
 			'application/rss+xml': true,
 			'application/atom+xml': true,
 			'application/soap+xml; charset=utf-8': true,
+			'application/toml': true,
+			'text/x-toml; charset=utf-8': true,
 			'application/xhtml+xml': false,
 			'image/svg+xml': false,
 			'application/xml-dtd': false,
@@ -630,6 +632,9 @@ describe('the page itself, when the tab shows a file', () => {
 		expect(listed('https://example.com/export', 'text/csv')).toBe('export');
 		expect(listed('https://example.com/feed', 'application/problem+json')).toBe(
 			'feed'
+		);
+		expect(listed('https://example.com/settings', 'application/toml')).toBe(
+			'settings'
 		);
 		// Plain text, as a file host serves everything: the name tells.
 		for (const name of [
@@ -1310,6 +1315,22 @@ describe('relay.js, with blocks picked on the page', () => {
 				type: 'application/yaml; charset=utf-8'
 			}).read.value
 		).toEqual({ status: 'shipped', amount: 12.5 });
+	});
+
+	it('reads a response its content type calls TOML as TOML, whatever its address ends in', () => {
+		const toml: Capture = {
+			id: 0,
+			method: 'GET',
+			url: 'https://example.com/api/settings',
+			status: 200,
+			text: 'msrv = "1.80"\n',
+			at: 1,
+			count: 1,
+			type: 'application/toml'
+		};
+		expect(readName(toml)).toBe('settings.toml');
+		expect(summarize(toml).read.value).toEqual({ msrv: '1.80' });
+		expect(TEXT_DOCUMENT.test('application/toml')).toBe(true);
 	});
 
 	it("reads a block picked on a page that shows one data file as that file: a repository's clippy.toml", () => {
