@@ -204,9 +204,13 @@ it("reads an embedded markdown file as a section: its title the link, its headin
 	await expect
 		.element(page.getByRole('heading', { name: 'Decided', level: 4 }))
 		.toBeVisible();
-	expect(
-		document.querySelectorAll('figure.au-markdown-embed figcaption')
-	).toHaveLength(0);
+	// Polled: an embed still loading (Views, the second) shows a caption until its title stands in.
+	await expect
+		.poll(
+			() =>
+				document.querySelectorAll('figure.au-markdown-embed figcaption').length
+		)
+		.toBe(0);
 
 	// The embedded files' headings are listed in their places, under the embeds' own.
 	await expect
