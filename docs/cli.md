@@ -487,7 +487,7 @@ arbitrary-ui search app.log 'timeout|refused' --regex --lines
 It is the app's search.
 
 - It matches the text as typed, ignoring case and accents, in values and in field names. `novakova` finds `Nováková`, and `strasse` finds `Straße`.
-- `--words` matches values that hold every word of the text, in any order, instead: `"novakova jana"` finds `Jana Nováková`. This is what the search box's spacebar button does.
+- `--words` matches items that hold every word of the text instead, each word in any of their values, nested ones included: `"vienna shipped"` finds an order to Vienna that has shipped. A file with no list at its top is one item, and in markdown each table row or paragraph is. Each match is then the item, with `parts`, the paths of its values that hold a word, and `text`, those values in a line. This is what the search box's spacebar button does.
 - `--regex` reads the text as a JavaScript regular expression in Unicode mode (the `u` flag), in which case matters. `\p{L}` is any letter, and `.` one whole character, an emoji too. This is what the search box's `.*` button does. Text that isn't a regular expression stops it.
 - Each match is `{ path, line, text, ranges }`:
   - `text` is the value. For a long value, it is the 160 characters around its first match, with `cutStart` or `cutEnd` when it is cut there.

@@ -29,7 +29,7 @@ const isMarkdownShaped = (v: unknown): boolean =>
 export interface ValueQuery {
 	text: string;
 	regex?: boolean;
-	/** Finds each word anywhere in a value, in any order, rather than the text as typed. */
+	/** Finds rows holding each word in any of their values (ValueList.unitOf), rather than the text as typed in one value. */
 	words?: boolean;
 	/** Makes field names match too, not only values. */
 	keys?: boolean;
@@ -49,6 +49,11 @@ export interface ValueHit {
 	/** `text` starts after the value's start, or ends before its end. */
 	cutStart: boolean;
 	cutEnd: boolean;
+	/**
+	 * Lists, for a match of each word anywhere, the values in it holding any of the words, a step each;
+	 * `path` is then the row's, or `[]` for the whole document, and `text` their texts in a line.
+	 */
+	parts?: Path[];
 }
 
 /** Describes a field at one place in the document's shape: its name, its first occurrence, how many there are. */
@@ -107,12 +112,35 @@ export class ValueList {
 	readonly #root: unknown;
 	readonly #depth: number[] = [];
 	readonly #inFront: boolean[] = [];
+	/**
+	 * Holds, per walked entry, the entry of the unit it belongs to, which a search for each word anywhere
+	 * matches as a whole (see unitOf).
+	 */
+	readonly #unit: number[] = [];
+	readonly #rootIsList: boolean;
 
 	constructor(root: unknown, keys = false) {
 		this.#todo = [root];
 		this.#root = root;
 		this.keys = keys;
 		this.#markdown = isMarkdownShaped(root);
+		this.#rootIsList = Array.isArray(root);
+	}
+
+	/**
+	 * Finds the unit the walked entry `at` belongs to. In a list at the top, each item with everything
+	 * it holds. In a markdown file, each item of a block's list (a table's row, a text block's
+	 * paragraph or heading), else the block, and the front matter as one. Anywhere else, the whole
+	 * document (entry 0).
+	 */
+	#unitOf(at: number, parent: number, key: string | number): number {
+		if (parent === -1) return 0;
+		if (!this.#markdown)
+			return parent === 0 && this.#rootIsList ? at : this.#unit[parent];
+		const depth = this.#depth[at];
+		if (this.#inFront[at]) return depth === 1 ? at : this.#unit[parent];
+		if (depth <= 2) return at;
+		return depth === 4 && typeof key === 'number' ? at : this.#unit[parent];
 	}
 
 	/** Finds, for a markdown file, where `at` sits: kept structure (`kept`), and a block whose fields are hidden. */
@@ -155,6 +183,7 @@ export class ValueList {
 				? this.#markdownPart(at, parent, key)
 				: undefined;
 			if (this.keys) this.#place(at, parent, key, md?.kept);
+			this.#unit.push(this.#unitOf(at, parent, key));
 			if (!isBranch(value)) {
 				// An empty front matter is no value the reader sees.
 				if (md?.kept && key === 'frontMatter') continue;
@@ -254,6 +283,14 @@ export class ValueList {
 		return typeof at === 'number' || typeof at === 'bigint';
 	}
 
+	/**
+	 * Returns the walked entry of the unit the value at `i` is in: a row, a markdown block's part, or
+	 * the whole document (0). A unit's values come one after another, as the list walks in document order.
+	 */
+	unitOf(i: number): number {
+		return this.#unit[this.#entry[i]];
+	}
+
 	/** Returns the value's place in the document's shape; collected only with `keys`. */
 	placeOf(i: number): number | undefined {
 		return this.#shape[this.#entry[i]];
@@ -278,6 +315,15 @@ export interface ValueMatcher {
 	oneStep: boolean;
 	/** Finds the matches in `text`, the first `max` of them. */
 	ranges(text: string, max: number): [number, number][];
+	/**
+	 * Holds the words of a search for each word anywhere, which matches a unit (a row, or the whole
+	 * document: ValueList.unitOf) holding every word; undefined for a search that matches one value.
+	 */
+	words?: {
+		count: number;
+		/** Ticks in `seen` the words the value at `i` holds; true when it holds any. */
+		mark(list: ValueList, i: number, seen: Uint8Array): boolean;
+	};
 }
 
 /**
@@ -335,6 +381,25 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 		name: (text) => hasEveryWord(fold(text), words),
 		keys: !!q.keys,
 		oneStep: words.length > 1,
+		words: q.words
+			? {
+					count: words.length,
+					mark(list, i, seen) {
+						let any = false;
+						// One word: as `test` finds it, a number typed as written among them.
+						if (words.length === 1) any = test(list, i);
+						if (any) seen[0] = 1;
+						if (words.length === 1) return any;
+						const folded = list.folded(i);
+						for (let k = 0; k < words.length; k++)
+							if (folded.includes(words[k])) {
+								seen[k] = 1;
+								any = true;
+							}
+						return any;
+					}
+				}
+			: undefined,
 		ranges(text, max) {
 			const found = foldedRanges(text, words, max);
 			return !found.length && same !== undefined && text.trim() === same
@@ -471,6 +536,42 @@ export function valueHit(
 	};
 }
 
+/** Limits the values whose text a match of each word anywhere shows in the list of matches. */
+const PART_TEXTS = 8;
+const PART_GAP = ' · ';
+
+/**
+ * Builds the hit for a unit holding every word: its path, its values that hold them to step through,
+ * and their texts in a line, the first PART_TEXTS of them.
+ */
+function unitHit(
+	list: ValueList,
+	unit: number,
+	parts: readonly number[],
+	matcher: ValueMatcher
+): ValueHit {
+	let text = '';
+	const ranges: [number, number][] = [];
+	const shown = parts
+		.slice(0, PART_TEXTS)
+		.map((i) => valueHit(list, i, matcher));
+	shown.forEach((h, k) => {
+		if (k) text += PART_GAP;
+		const at = text.length + (h.cutStart ? 1 : 0);
+		text += (h.cutStart ? '…' : '') + h.text + (h.cutEnd ? '…' : '');
+		for (const [a, b] of h.ranges) ranges.push([at + a, at + b]);
+	});
+	return {
+		path: list.pathOf(unit),
+		text,
+		times: parts.length,
+		ranges,
+		cutStart: false,
+		cutEnd: parts.length > PART_TEXTS,
+		parts: parts.map((i) => list.path(i))
+	};
+}
+
 /**
  * Runs one search over a ValueList, a slice at a time: `step` collects what's missing as it goes and
  * scans what's collected; `take` hands over the hits found since it was last called.
@@ -497,11 +598,20 @@ export class ValueScan {
 	readonly #places = new Map<number, ValuePlace>();
 	readonly #changed = new Set<number>();
 	#fieldsDone = false;
+	/**
+	 * Holds, for a search for each word anywhere, the units that hold every word (by `#matched`), and
+	 * the unit being scanned: its entry, the words seen in it, its values holding any.
+	 */
+	readonly #units: { unit: number; parts: number[] }[] = [];
+	#unit = -1;
+	readonly #seen: Uint8Array;
+	#parts: number[] = [];
 
 	constructor(list: ValueList, matcher: ValueMatcher, keep = 1000) {
 		this.#list = list;
 		this.#matcher = matcher;
 		this.#keep = keep;
+		this.#seen = new Uint8Array(matcher.words?.count ?? 0);
 	}
 
 	get done() {
@@ -516,26 +626,70 @@ export class ValueScan {
 	/** Searches on until `stop()` says so (asked every 256 values) or it's through; true once through. */
 	step(stop: () => boolean = () => false): boolean {
 		const list = this.#list;
-		const m = this.#matcher;
 		for (;;) {
 			const size = list.size;
 			while (this.#next < size) {
 				const end = Math.min(size, this.#next + 256);
-				for (let i = this.#next; i < end; i++)
-					if (m.test(list, i)) this.#found(i);
+				this.#scan(this.#next, end);
 				this.#next = end;
 				if (stop()) {
-					if (this.done) this.#matchFields();
+					if (this.done) this.#finish();
 					return this.done;
 				}
 			}
 			if (list.done) {
-				this.#matchFields();
+				this.#finish();
 				return true;
 			}
 			// Collected in slices between scans, so the first hits come before the whole is read.
 			// What it collects is scanned before `stop` is asked again: each slice ends with its hits.
 			list.grow(stop, 16_384);
+		}
+	}
+
+	/** Tests the values from `from` up to `end`: each on its own, or each word anywhere in its unit. */
+	#scan(from: number, end: number) {
+		const list = this.#list;
+		const m = this.#matcher;
+		if (m.words) for (let i = from; i < end; i++) this.#inUnit(i);
+		else for (let i = from; i < end; i++) if (m.test(list, i)) this.#found(i);
+	}
+
+	#finish() {
+		this.#closeUnit();
+		this.#matchFields();
+	}
+
+	/** Scans the value at `i` for a search for each word anywhere: the unit before it ends where its own starts. */
+	#inUnit(i: number) {
+		const unit = this.#list.unitOf(i);
+		if (unit !== this.#unit) {
+			this.#closeUnit();
+			this.#unit = unit;
+		}
+		if (this.#matcher.words!.mark(this.#list, i, this.#seen))
+			this.#parts.push(i);
+	}
+
+	/** Records the unit scanned last when it holds every word, and starts the next afresh. */
+	#closeUnit() {
+		const parts = this.#parts;
+		if (!parts.length) return;
+		const seen = this.#seen;
+		const every = seen.every(Boolean);
+		seen.fill(0);
+		this.#parts = [];
+		if (!every) return;
+		const list = this.#list;
+		this.#matched.push(this.#units.length);
+		this.#units.push({ unit: this.#unit, parts });
+		this.#prior.push(this.occurrences);
+		this.occurrences += parts.length;
+		if (this.total++ < this.#keep)
+			this.hits.push(unitHit(list, this.#unit, parts, this.#matcher));
+		for (const i of parts) {
+			const place = list.placeOf(i);
+			if (place !== undefined) this.#tally(place, () => list.path(i));
 		}
 	}
 
@@ -618,11 +772,11 @@ export class ValueScan {
 		const hits: ValueHit[] = [];
 		for (let k = start; k < end; k++) {
 			const i = this.#matched[k];
-			hits.push(
-				i >= 0
-					? valueHit(this.#list, i, this.#matcher)
-					: this.#fieldHit(this.#list.fields[-1 - i])
-			);
+			if (i < 0) hits.push(this.#fieldHit(this.#list.fields[-1 - i]));
+			else if (this.#matcher.words) {
+				const { unit, parts } = this.#units[i];
+				hits.push(unitHit(this.#list, unit, parts, this.#matcher));
+			} else hits.push(valueHit(this.#list, i, this.#matcher));
 		}
 		return { hits, before: this.#prior.slice(start, end) };
 	}

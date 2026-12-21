@@ -702,7 +702,7 @@
 	"find.placeholder": "Search fields and values…",
 	"find.placeholderIn": "Search {name}…",
 	"find.words": "Each word anywhere",
-	"find.wordsTitle": "Match all words in any order",
+	"find.wordsTitle": "Rows holding every word, in any column",
 	"find.regex": "Regular expression",
 	"find.close": "Close search",
 	"find.list": "List of matches",

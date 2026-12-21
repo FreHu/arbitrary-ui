@@ -59,6 +59,8 @@ export interface Found {
 	/** `text` starts after the value's start, or ends before its end. */
 	cutStart?: true;
 	cutEnd?: true;
+	/** Lists, for a match of each word anywhere (`--words`), the paths of the row's values holding a word. */
+	parts?: string[];
 }
 
 export interface SearchOptions extends ReadOptions {
@@ -177,8 +179,19 @@ export async function searchFile(
 		for (const hit of r.hits) {
 			const at = [...part.path, ...hit.path];
 			found.push({
-				...foundOf(hit, pathPattern(at), read.lineOf(at, matched(hit))),
-				...defined('section', hit.key ? undefined : read.sectionOf(at, hit))
+				...foundOf(
+					hit,
+					pathPattern(at),
+					// A row's line is its first value's holding a word.
+					hit.parts?.length
+						? read.lineOf([...part.path, ...hit.parts[0]])
+						: read.lineOf(at, matched(hit))
+				),
+				...defined('section', hit.key ? undefined : read.sectionOf(at, hit)),
+				...defined(
+					'parts',
+					hit.parts?.map((p) => pathPattern([...part.path, ...p]))
+				)
 			});
 		}
 	}

@@ -194,7 +194,9 @@ Other shapes get their own layout:
 
 One search covers every value and field name in the document, or what the `select` option finds of it.
 
-- **It finds the text as typed**, case and accents aside, as a find does in a browser. The button with a spacebar finds values that hold every word, in any order, instead. `.*` reads the text as a regular expression.
+- **It finds the text as typed**, case and accents aside, as a find does in a browser: one value holds it. `.*` reads the text as a regular expression.
+- **The button with a spacebar** finds each word anywhere instead. An item matches when every word is somewhere in it, in any of its values, its nested objects and lists included: "Vienna lamp" finds an order to Vienna that lists a desk lamp. A file with no list at its top, such as a config, is one item. In markdown, each table row, paragraph or list counts on its own.
+  - Each word is marked in the value that holds it. The count and the list go by item, and each item in the list shows the words it found. Enter and the arrows step through an item's marked values, then on to the next item.
 - **It opens as a bar** over the buttons it opened from, as a find does elsewhere: the count, and the arrows, Enter and Shift+Enter to step through every match. Esc closes it and brings the buttons back.
 - **The list button** shows where the first 1,000 matches are, under the box, and hides them again. The choice holds for every document on the page until it reloads.
 - **A match goes into view** wherever the page shows it: the group or cell of items it is in opens, and its table pages to it.

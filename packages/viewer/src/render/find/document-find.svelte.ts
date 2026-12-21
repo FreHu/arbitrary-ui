@@ -67,7 +67,13 @@ export function findStatus({
 export interface Found {
 	/** Holds the first matches, in document order (see KEEP); `total` counts them all. */
 	hits: readonly ValueHit[];
+	/** Holds the values to mark: each matched value, or each value of a matched row holding a word. */
 	paths: Path[];
+	/**
+	 * Says a match is a row holding each word anywhere (ValueHit.parts): the count and the position go
+	 * by match, not by the steps through each.
+	 */
+	byRow: boolean;
 	total: number;
 	/** Counts every occurrence in every match: the steps a find makes, "3 of 17". */
 	occurrences: number;
@@ -88,14 +94,24 @@ export interface FindScope {
 	toDocument: (path: Path) => Path;
 }
 
-/** Gives a hit its path in the document, where the search ran over a part of it. */
+/** Gives a hit its path in the document, and its parts theirs, where the search ran over a part of it. */
 const inDocument = (hit: ValueHit, scope: FindScope | undefined): ValueHit =>
-	scope ? { ...hit, path: scope.toDocument(hit.path) } : hit;
+	scope
+		? {
+				...hit,
+				path: scope.toDocument(hit.path),
+				parts: hit.parts?.map(scope.toDocument)
+			}
+		: hit;
+
+/** Returns the value a hit's `k`th step goes to: one of a row's values holding the words, or the value matched. */
+const stepPath = (hit: ValueHit, k: number): Path =>
+	hit.parts?.[Math.min(k, hit.parts.length - 1)] ?? hit.path;
 
 export class DocumentFind {
 	query = $state('');
 	regex = $state(false);
-	/** Finds each word anywhere in a value, in any order, rather than the text as typed. */
+	/** Finds rows holding each word in any of their values (ValueList.unitOf), rather than the text as typed in one value. */
 	words = $state(false);
 	/** Holds the match in view, by its place among every match: past `found.hits` once stepped beyond them. */
 	at = $state<number>();
@@ -126,7 +142,8 @@ export class DocumentFind {
 		let n = 0;
 		return {
 			hits,
-			paths: hits.map((h) => h.path),
+			paths: hits.flatMap((h) => h.parts ?? [h.path]),
+			byRow: this.words && !this.regex,
 			total: s.total,
 			occurrences: s.occurrences,
 			before: s.hits.map((h) => (n += h.times) - h.times),
@@ -150,7 +167,7 @@ export class DocumentFind {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		return new Map(
 			hits.flatMap((h, i) => {
-				const by = this.hiding.hiddenBy(h.path);
+				const by = this.hiding.hiddenBy(stepPath(h, 0));
 				return by ? [[i, by] as const] : [];
 			})
 		);
@@ -161,7 +178,7 @@ export class DocumentFind {
 		const found = this.found;
 		if (found && i < found.hits.length) return this.hidden.has(i);
 		const hit = this.#hit(i);
-		return !!hit && !!this.hiding.hiddenBy(hit.hit.path);
+		return !!hit && !!this.hiding.hiddenBy(stepPath(hit.hit, 0));
 	}
 
 	readonly searching = $derived.by(() => this.#search.searching);
@@ -309,20 +326,20 @@ export class DocumentFind {
 		const i = this.offered;
 		const by = i === undefined ? undefined : this.hidden.get(i);
 		if (i === undefined || !by) return;
-		this.hiding.show(this.found!.hits[i].path, by);
+		this.hiding.show(stepPath(this.found!.hits[i], 0), by);
 		await tick();
 		if (this.offered !== i || this.hidden.has(i)) return;
 		this.#land(i, false);
 	}
 
-	/** Goes to occurrence `k` of the match in view. */
+	/** Goes to occurrence `k` of the match in view: a row's `k`th value holding a word, the first occurrence in it. */
 	#goTo(k: number) {
 		const hit = this.at === undefined ? undefined : this.#hit(this.at);
 		if (!hit) return;
 		this.occurrence = k;
 		this.current = {
-			path: hit.hit.path,
-			occurrence: k,
+			path: stepPath(hit.hit, k),
+			occurrence: hit.hit.parts ? 0 : k,
 			seq: (this.current?.seq ?? 0) + 1
 		};
 	}
@@ -356,24 +373,29 @@ export class DocumentFind {
 		else this.go(this.at + by, by < 0);
 	}
 
-	/** Words what was found so far, the same in every box: "3 of 17", "No matches", counting occurrences. */
+	/**
+	 * Words what was found so far, the same in every box: "3 of 17", "No matches", counting occurrences,
+	 * or matching rows for each word anywhere.
+	 */
 	status(format: (n: number) => string = String): string {
 		const found = this.found;
 		if (!found) return '';
 		const at = this.at;
-		// Counted in occurrences, as the total is; a position counts the ones on show before it.
+		const byRow = found.byRow;
+		// Counted as the total is; a position counts the ones on show before it.
 		const hiddenTimes = (upTo: number) =>
 			[...this.hidden.keys()]
 				.filter((i) => i < upTo)
-				.reduce((sum, i) => sum + found.hits[i].times, 0);
+				.reduce((sum, i) => sum + (byRow ? 1 : found.hits[i].times), 0);
+		const position = (i: number) =>
+			byRow
+				? i - hiddenTimes(i)
+				: (this.#hit(i)?.before ?? 0) - hiddenTimes(i) + this.occurrence;
 		return findStatus({
 			searching: this.searching,
 			stopped: this.stopped,
-			total: found.occurrences,
-			at:
-				at === undefined || this.#isHidden(at)
-					? undefined
-					: (this.#hit(at)?.before ?? 0) - hiddenTimes(at) + this.occurrence,
+			total: byRow ? found.total : found.occurrences,
+			at: at === undefined || this.#isHidden(at) ? undefined : position(at),
 			hidden: hiddenTimes(Infinity),
 			format
 		});

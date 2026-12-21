@@ -36,7 +36,7 @@
 	}: {
 		query?: string;
 		regex?: boolean;
-		/** Finds each word anywhere in a value, in any order, rather than the text as typed. */
+		/** Finds rows holding each word in any of their values (ValueList.unitOf), rather than the text as typed in one value. */
 		words?: boolean;
 		/** Names what the box finds, as its placeholder and name. */
 		label: string;

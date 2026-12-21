@@ -185,6 +185,19 @@ describe('a find whose match a table’s filter or search hides', () => {
 		expect(listed()).toEqual(['Jan', 'Jan']);
 	});
 
+	it('counts a row the filter hides once with each word anywhere, and clears the filter when asked', async () => {
+		await find(sales, '{ "region": { "filter": ["North"] } }', 'jan 90');
+		await userEvent.click(page.getByRole('button', { name: t('find.words') }));
+		await expect.poll(status).toBe(t('find.allHidden', { count: 1, n: '1' }));
+		expect(listed()).toEqual([`Jan · 90 | ${t('find.hiddenByFilter')}`]);
+		await userEvent.click(document.querySelectorAll('.au-find-hit')[0]);
+		await userEvent.click(
+			page.getByRole('button', { name: t('find.clearFilter') })
+		);
+		await expect.poll(marked).toBe(JSON.stringify([1, 'month']));
+		expect(status()).toBe(matchAt('1', '1'));
+	});
+
 	it('marks a match the table’s search box hides, and clears the search when asked', async () => {
 		await show(sales, {});
 		await userEvent.click(
@@ -271,6 +284,18 @@ describe('a closed detail', () => {
 		expect(traceOf(1)?.open).toBe(true);
 		expect(traceOf(0)?.open).toBe(false);
 		expect(inView()).toBe(true);
+		expect(status()).toBe(matchAt('1', '1'));
+	});
+
+	it('counts a word inside it for its row with each word anywhere, and opens it on the way', async () => {
+		await find(failures, closedTrace, 'refuses cart');
+		await userEvent.click(page.getByRole('button', { name: t('find.words') }));
+		await expect.poll(status).toBe(matchAt('1', '1'));
+		await expect.poll(marked).toBe(JSON.stringify([2, 'test']));
+		expect(traceOf(1)?.open).toBe(false);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(marked).toBe(JSON.stringify([2, 'trace']));
+		expect(traceOf(1)?.open).toBe(true);
 		expect(status()).toBe(matchAt('1', '1'));
 	});
 

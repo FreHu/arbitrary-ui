@@ -83,7 +83,7 @@ options options:
   --lang <tag>           The labels' language: en, cs, sk, uk (default: the system's)
 
 search options:
-  --words                Match values that hold every word of <text>, in any order
+  --words                Match items that hold every word of <text>, in any of their values
   --regex                Read <text> as a regular expression, in which case matters
                          (default: <text> as typed, case and accents aside)
   --select <jsonpath>    Search only what this query finds (default: the select option)

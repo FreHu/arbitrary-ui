@@ -1737,8 +1737,9 @@ find:
   # Screen-reader name of the toggle that finds each word of the search on its own, rather than
   # the text as typed.
   words: 'Кожне слово будь-де'
-  # Tooltip on that toggle: what changes when it is on.
-  wordsTitle: 'Знаходити всі слова в будь-якому порядку'
+  # Tooltip on that toggle: what it finds when on, a row (an item, or the whole file when it is no
+  # list) holding every word, each in any of its values.
+  wordsTitle: 'Рядки, що містять усі слова, у будь-якому стовпці'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Регулярний вираз'
   # Screen-reader name and tooltip of the icon button that closes the search.

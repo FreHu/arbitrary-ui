@@ -37,10 +37,10 @@ async function typeQuery(text: string) {
 }
 
 /** Shows the document, with the find box open and focused. */
-async function openSearch(auiOptions: AuiOptions = {}) {
+async function openSearch(auiOptions: AuiOptions = {}, value: unknown = doc) {
 	await page.viewport(1200, 800);
 	await renderView(Preview, {
-		value: doc,
+		value,
 		auiOptions,
 		format: { locale: 'en-US', timeZone: 'UTC' }
 	});
@@ -546,6 +546,82 @@ describe('searching the whole document', () => {
 		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
 		await expect.poll(status).toBe(matchAt('1,000', '2,500'));
 		await expect.poll(marked).toBe(JSON.stringify([999, 'name']));
+	});
+});
+
+describe('each word anywhere', () => {
+	beforeEach(() => void (findList.shown = true));
+	afterEach(() => void (findList.shown = false));
+
+	const wordsButton = () => page.getByRole('button', { name: t('find.words') });
+
+	it('finds the 2000 orders with Vienna and shipped in different columns, a row a match', async () => {
+		await page.viewport(1200, 800);
+		const e = examples().find((x) => x.id === '2000-orders')!;
+		const value = parseResponse((await loadExample(e)).text).value as Record<
+			string,
+			unknown
+		>[];
+		const has = (row: Record<string, unknown>, w: string) =>
+			Object.values(row).some((v) => String(v).toLowerCase().includes(w));
+		const rows = value.filter((r) => has(r, 'vienna') && has(r, 'shipped'));
+		const n = rows.length.toLocaleString('en-US');
+		await openSearch({}, value);
+		await typeQuery('Vienna shipped');
+		// As typed, one value holds the text: none does.
+		await expect.poll(status).toBe(t('find.noMatches'));
+		await userEvent.click(wordsButton());
+		await expect.poll(status).toBe(matchAt('1', n));
+		expect(rows[0].orderNumber).toBe('ORD-202600002');
+		await expect.poll(() => hits()[0]).toBe('#2 | Vienna · shipped');
+		await expect.poll(marked).toBe(JSON.stringify([1, 'city']));
+		// Through the row's values, then on to the next row.
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(marked).toBe(JSON.stringify([1, 'status']));
+		expect(status()).toBe(matchAt('1', n));
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(status).toBe(matchAt('2', n));
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.poll(status).toBe(matchAt('1', n));
+		await expect.poll(marked).toBe(JSON.stringify([1, 'status']));
+	});
+
+	it('finds a word in a row’s nested list, and none with a word the row lacks', async () => {
+		await page.viewport(1200, 800);
+		await render(Preview, {
+			value: [
+				{
+					id: 'ORD-1',
+					city: 'Vienna',
+					items: [{ name: 'Desk lamp' }, { name: 'Chair' }]
+				},
+				{ id: 'ORD-2', city: 'Brno', items: [{ name: 'Floor lamp' }] }
+			],
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await userEvent.keyboard('{Control>}f{/Control}');
+		await expect.poll(() => document.activeElement === box()).toBe(true);
+		await userEvent.click(wordsButton());
+		await typeQuery('vienna lamp');
+		await expect.poll(status).toBe(matchAt('1', '1'));
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(marked).toBe(JSON.stringify([0, 'items', 0, 'name']));
+		await typeQuery('brno chair');
+		await expect.poll(status).toBe(t('find.noMatches'));
+	});
+
+	it('takes a file with no list at its top as one', async () => {
+		await render(Preview, {
+			value: { name: 'shop', server: { host: 'vienna.example' } },
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
+		await userEvent.click(wordsButton());
+		await typeQuery('shop vienna');
+		await expect.poll(status).toBe(matchAt('1', '1'));
+		await expect
+			.poll(() => hits()[0])
+			.toBe(`${t('find.wholeDocument')} | shop · vienna.example`);
 	});
 });
 

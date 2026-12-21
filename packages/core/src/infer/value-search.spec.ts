@@ -81,10 +81,89 @@ describe('searchValues', () => {
 		expect(searchValues(doc, { text: 'novakova zofie' }).total).toBe(0);
 	});
 
-	it('with words, needs every word in the same value, in any order', () => {
-		const words = (text: string) => searchValues(doc, { text, words: true });
-		expect(paths(words('novakova zofie').hits)).toEqual([['customer', 'name']]);
-		expect(words('zofie brno').total).toBe(0);
+	describe('with words, each word anywhere', () => {
+		const orders = [
+			{
+				id: 'ORD-1',
+				city: 'Vienna',
+				status: 'shipped',
+				items: [{ name: 'Desk lamp' }, { name: 'Chair' }]
+			},
+			{ id: 'ORD-2', city: 'Vienna', status: 'cancelled', items: [] },
+			{ id: 'ORD-3', city: 'Brno', status: 'shipped', note: 'not Vienna' }
+		];
+		const words = (value: unknown, text: string) =>
+			searchValues(value, { text, words: true });
+
+		it('matches a row of a list holding every word, in any of its columns', () => {
+			const found = words(orders, 'shipped vienna');
+			expect(found.total).toBe(2);
+			expect(found.hits.map((h) => [h.path, h.parts])).toEqual([
+				[
+					[0],
+					[
+						[0, 'city'],
+						[0, 'status']
+					]
+				],
+				[
+					[2],
+					[
+						[2, 'status'],
+						[2, 'note']
+					]
+				]
+			]);
+			expect(marked(found.hits)).toEqual([
+				'[Vienna] · [shipped]',
+				'[shipped] · not [Vienna]'
+			]);
+			// A step per value holding a word.
+			expect(found.occurrences).toBe(4);
+		});
+
+		it('looks into the nested objects and lists a row holds', () => {
+			expect(paths(words(orders, 'vienna lamp').hits)).toEqual([[0]]);
+			expect(words(orders, 'vienna lamp').hits[0].parts).toEqual([
+				[0, 'city'],
+				[0, 'items', 0, 'name']
+			]);
+		});
+
+		it('matches no row with a word missing from it', () => {
+			expect(words(orders, 'brno cancelled').total).toBe(0);
+		});
+
+		it('takes the whole document as one, with no list at its top', () => {
+			const found = words(doc, 'zofie brno');
+			expect(found.total).toBe(1);
+			expect(found.hits[0].path).toEqual([]);
+			expect(found.hits[0].parts).toEqual([
+				['customer', 'name'],
+				['customer', 'city']
+			]);
+			expect(words(doc, 'zofie prague').total).toBe(0);
+			expect(paths(words(doc, 'novakova zofie').hits)).toEqual([[]]);
+		});
+
+		it('keeps finding the text as typed in one value with words off', () => {
+			expect(searchValues(orders, { text: 'vienna shipped' }).total).toBe(0);
+			expect(searchValues(orders, { text: 'desk lamp' }).hits[0]).toEqual(
+				expect.objectContaining({ path: [0, 'items', 0, 'name'] })
+			);
+		});
+
+		it('takes a markdown table row by row, and a paragraph as one', () => {
+			const md = parseMarkdown(
+				'Vienna and lamps.\n\n| City | Status |\n| --- | --- |\n| Vienna | shipped |\n| Brno | shipped |\n'
+			);
+			const found = words(markdownSearchShape(md), 'vienna shipped');
+			expect(found.total).toBe(1);
+			expect(found.hits[0].path).toEqual(['blocks', 1, 'rows', 0]);
+			expect(
+				paths(words(markdownSearchShape(md), 'vienna lamps').hits)
+			).toEqual([['blocks', 0, 'text', 0]]);
+		});
 	});
 
 	it('marks a match that folding made longer over the whole letter it came from', () => {
