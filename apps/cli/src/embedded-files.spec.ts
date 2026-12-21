@@ -63,11 +63,13 @@ describe('exportWithEmbeds', () => {
 	it('says which embeds it couldn’t read, and reports the rest', async () => {
 		const { tables, warnings } = await reportFile({
 			'notes.md':
-				'[Gone](gone.csv "embed")\n\n[Timings](timings.csv "embed")\n',
+				'[Gone](gone.csv "embed")\n\n[Trips](trips.parquet "embed")\n\n[Timings](timings.csv "embed")\n',
+			'trips.parquet': 'PAR1',
 			'timings.csv': TIMINGS
 		});
 		expect(warnings).toEqual([
-			'Embedded gone.csv: not found, so it stays a link.'
+			'Embedded gone.csv: not found, so it stays a link.',
+			'Embedded trips.parquet: not a kind of file the page shows in place, so it stays a link. Open it on its own.'
 		]);
 		expect(tables.map((t) => t.path)).toEqual(['$.blocks.timings']);
 	});

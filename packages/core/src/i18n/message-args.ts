@@ -1307,6 +1307,8 @@ export interface MessageArgs {
 	'value.markdownEditChanged': never;
 	'value.markdownEditField': never;
 	'value.markdownEditHint': never;
+	'value.markdownEmbedKind': { name: string | number };
+	'value.markdownEmbedKindTitle': { path: string | number };
 	'value.markdownEmbedMissing': { name: string | number };
 	'value.markdownEmbedTooLarge': { name: string | number };
 	'value.markdownEmbedTooLargeTitle': { limit: string | number; path: string | number; size: string | number };

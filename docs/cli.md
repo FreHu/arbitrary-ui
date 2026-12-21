@@ -48,7 +48,7 @@ With a local tarball, give npx `--package`. If you give it a bare Windows path i
 
 It reads what the app reads: JSON, JSONC, YAML, TOML, CSV, Excel workbooks, Parquet, logs, NDJSON, markdown, and sound, image and video files.
 
-A markdown file takes the files it embeds into the page (`[Orders](orders.csv "embed")`), each with its own aui file and the markdown file's options over it. That makes a page for someone else: a heading and a few sentences that say what they're looking at, with the data as tables they can sort, filter and group. An embed it can't read is a `warning:`, and stays a link.
+A markdown file takes the files it embeds into the page (`[Orders](orders.csv "embed")`), each with its own aui file and the markdown file's options over it. That makes a page for someone else: a heading and a few sentences that say what they're looking at, with the data as tables they can sort, filter and group. An embed it can't read is a `warning:`, and stays a link: a missing file, one over 10 MB, or one that isn't text, such as Parquet or a workbook.
 
 The page also carries every other file at or below the data's folder that the document names by its path: images, songs and their lyrics, shaders. They play and show in the page as they do in the app. The page grows by about four thirds of their size, so an album of FLAC files makes a page of hundreds of MB.
 

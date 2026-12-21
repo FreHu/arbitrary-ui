@@ -33,18 +33,24 @@ export interface MarkdownEmbed {
 }
 
 /**
- * Finds the file a link's address names for an embed: a path beside the document or below it, of a kind
- * the viewer reads as data or markdown by its name. Undefined for a URL, an absolute path, one
- * climbing out with `..`, or a file of another kind: those stay links.
+ * Finds the file a link's address names for an embed: a path beside the document or below it. Undefined
+ * for a URL, an absolute path or one climbing out with `..`: those stay links. A file of a kind the viewer
+ * doesn't read as data or markdown by its name stays a link too, unless `anyKind`: a link titled `embed`
+ * asks for it, so the viewer says why it can't show it (`embedsReadable`).
  */
 export function embedTarget(
-	href: string
+	href: string,
+	anyKind = false
 ): Pick<MarkdownEmbed, 'path' | 'name'> | undefined {
 	const raw = urlPath(href);
 	const path = raw === undefined ? undefined : localPath(raw);
-	if (!path || !readerKindOf(path)) return undefined;
+	if (!path || !(anyKind || readerKindOf(path))) return undefined;
 	return { path, name: fileStem(baseName(path)) };
 }
+
+/** Tells whether an embed's file is of a kind the viewer reads as data or markdown by its name. */
+export const embedsReadable = (embed: Pick<MarkdownEmbed, 'path'>) =>
+	!!readerKindOf(embed.path);
 
 /** Tells whether an embed shows a markdown file, which shows its text and leaves its own embeds links. */
 export const embedsMarkdown = (embed: Pick<MarkdownEmbed, 'path'>) =>

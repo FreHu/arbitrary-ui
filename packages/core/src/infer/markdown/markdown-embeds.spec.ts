@@ -4,7 +4,12 @@ import {
 	markdownSearchShape,
 	parseMarkdown
 } from '../markdown';
-import { embedOptions, embedsMarkdown, embedTarget } from './markdown-embeds';
+import {
+	embedOptions,
+	embedsMarkdown,
+	embedsReadable,
+	embedTarget
+} from './markdown-embeds';
 import { placeBlockOptions } from './markdown-options';
 import { parseAui } from '../aui';
 
@@ -139,6 +144,15 @@ describe('markdown embeds', () => {
 		expect(embedsIn('[Example](https://example.com/t.csv "embed")')).toEqual(
 			[]
 		);
+	});
+
+	it('reads a link titled embed to a file of another kind as an embed the viewer can’t read, for it to say so', () => {
+		for (const path of ['trips.parquet', 'budget.xlsx']) {
+			const [embed] = embedsIn(`[Trips](${path} "embed")`);
+			expect(embed).toMatchObject({ kind: 'embed', path });
+			expect(embedsReadable(embed)).toBe(false);
+		}
+		expect(embedsReadable({ path: 't.csv' })).toBe(true);
 	});
 
 	it('tells a markdown file from data', () => {

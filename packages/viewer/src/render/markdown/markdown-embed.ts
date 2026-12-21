@@ -13,6 +13,7 @@ import {
 	EMBED_MAX_BYTES,
 	embedOptions,
 	embedsMarkdown,
+	embedsReadable,
 	type MarkdownEmbed
 } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown/markdown-options';
@@ -45,6 +46,8 @@ export type EmbedState =
 	| { kind: 'failed'; reason: string }
 	/** Larger than EMBED_MAX_BYTES: `size` in bytes. */
 	| { kind: 'large'; size: number }
+	/** A file of a kind the viewer doesn't read as data or markdown (embedsReadable): it stays a link. */
+	| { kind: 'unreadableKind' }
 	/** A markdown file embedding itself: it stays a link. */
 	| { kind: 'self' }
 	| {
@@ -74,6 +77,7 @@ export async function loadEmbed(
 		return { kind: 'failed', reason: messageOf(e) };
 	}
 	if (!blob) return { kind: 'missing' };
+	if (!embedsReadable(embed)) return { kind: 'unreadableKind' };
 	if (blob.size > EMBED_MAX_BYTES) return { kind: 'large', size: blob.size };
 	const text = decodeBytes(
 		new Uint8Array(await blob.arrayBuffer()),

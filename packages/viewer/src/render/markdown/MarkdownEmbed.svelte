@@ -137,6 +137,11 @@
 					}),
 					text: t('value.markdownEmbedTooLarge', { name })
 				};
+			case 'unreadableKind':
+				return {
+					title: t('value.markdownEmbedKindTitle', { path: block.path }),
+					text: t('value.markdownEmbedKind', { name })
+				};
 			default:
 				return undefined;
 		}

@@ -2609,6 +2609,11 @@ value:
   # Tooltip on that link. {path} is the file's path, {size} its size, {limit} the largest shown in
   # place, both as "12.5 MB".
   markdownEmbedTooLargeTitle: '{path} is {size}, more than the {limit} shown inside the text: open it on its own.'
+  # The same for a file of a kind that can't show inside the text (a Parquet file, a workbook), though
+  # it may open on its own.
+  markdownEmbedKind: "Can't show here: {name}"
+  # Tooltip on that link. {path} is the file's path.
+  markdownEmbedKindTitle: "{path} is a kind of file that doesn't show inside the text: open it on its own."
   # Title of a callout box in Markdown text (`> [!WARNING]`, GitHub's alerts and Obsidian's
   # callouts) when its author gave none. {kind} is its type; each line names one.
   markdownCallout: |-

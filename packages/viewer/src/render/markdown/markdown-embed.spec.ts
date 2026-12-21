@@ -93,6 +93,17 @@ describe('loadEmbed', () => {
 		});
 	});
 
+	it('leaves a file of a kind it doesn’t read as data a link, saying so, once it is there', async () => {
+		const files = folder({ 'trips.parquet': 'PAR1', 'budget.xlsx': 'PK' });
+		for (const path of ['trips.parquet', 'budget.xlsx'])
+			expect(await loadEmbed(files, { path }, under)).toEqual({
+				kind: 'unreadableKind'
+			});
+		expect(await loadEmbed(files, { path: 'gone.parquet' }, under)).toEqual({
+			kind: 'missing'
+		});
+	});
+
 	it('reads what an embedded file names from its own folder, a path from the root as it is', async () => {
 		const asked: string[] = [];
 		const read = readerFrom((p) => {

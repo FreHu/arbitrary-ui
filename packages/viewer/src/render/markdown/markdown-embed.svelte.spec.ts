@@ -18,6 +18,7 @@ import '../layout.css';
 const FOLDER: Record<string, string> = {
 	'timings.csv': 'step,ms\nbuild,1200\ntest,3400\n',
 	'timings.aui.json': '{ "step": { "label": "Stage" } }',
+	'trips.parquet': 'PAR1',
 	'data/orders.json':
 		'[{ "id": 1, "city": "Brno" }, { "id": 2, "city": "Vienna" }]',
 	'part.md': [
@@ -35,6 +36,8 @@ const REPORT = [
 	'[Orders][o]',
 	'',
 	'[Gone](gone.csv "embed")',
+	'',
+	'[Trips](trips.parquet "embed")',
 	'',
 	'[Plain](timings.csv "a tooltip")',
 	'',
@@ -91,6 +94,19 @@ describe('a markdown file embedding the files beside it', () => {
 		await expect
 			.element(link)
 			.toHaveAttribute('title', localFileProblem('gone.csv'));
+	});
+
+	it('leaves a file of a kind it can’t show in place a link that says so', async () => {
+		const link = page.getByRole('link', {
+			name: t('value.markdownEmbedKind', { name: 'Trips' })
+		});
+		await expect.element(link).toHaveAttribute('href', 'trips.parquet');
+		await expect
+			.element(link)
+			.toHaveAttribute(
+				'title',
+				t('value.markdownEmbedKindTitle', { path: 'trips.parquet' })
+			);
 	});
 
 	it('leaves a link with another title a link in its sentence', async () => {

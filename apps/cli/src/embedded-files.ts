@@ -109,6 +109,8 @@ function whyNot(
 	switch (read.kind) {
 		case 'missing':
 			return 'not found, so it stays a link.';
+		case 'unreadableKind':
+			return 'not a kind of file the page shows in place, so it stays a link. Open it on its own.';
 		case 'self':
 			return 'the file embeds itself, so it stays a link.';
 		case 'large':

@@ -956,8 +956,8 @@ function contentsAt(
 
 /**
  * Reads the paragraph whose enter is `events[at]` as an embed, when it is a link and nothing else, titled
- * exactly `embed`, to a file beside the document the viewer reads by its name (embedTarget); else undefined,
- * and it stays a link.
+ * exactly `embed`, to a file beside the document (embedTarget), of any kind: the viewer says why one of a
+ * kind it can't read stays a link. Else undefined, and it stays a link.
  */
 function embedAt(
 	events: ReturnType<typeof tokenize>,
@@ -971,7 +971,7 @@ function embedAt(
 	if (!link) return undefined;
 	const parts = linkParts(events, link.from, link.to, text, definitions);
 	if (parts?.title !== EMBED_TITLE) return undefined;
-	const target = embedTarget(parts.href);
+	const target = embedTarget(parts.href, true);
 	if (!target) return undefined;
 	const shown = shownText(text);
 	let inLabel = 0;

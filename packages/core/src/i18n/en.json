@@ -1068,6 +1068,8 @@
 	"value.markdownEmbedUnreadable": "Couldn't read file: {name}",
 	"value.markdownEmbedTooLarge": "Too large to show here: {name}",
 	"value.markdownEmbedTooLargeTitle": "{path} is {size}, more than the {limit} shown inside the text: open it on its own.",
+	"value.markdownEmbedKind": "Can't show here: {name}",
+	"value.markdownEmbedKindTitle": "{path} is a kind of file that doesn't show inside the text: open it on its own.",
 	"value.markdownCallout": "{kind, select,\n  abstract {Abstract}\n  info {Info}\n  todo {To do}\n  tip {Tip}\n  important {Important}\n  success {Success}\n  question {Question}\n  warning {Warning}\n  caution {Caution}\n  failure {Failure}\n  danger {Danger}\n  bug {Bug}\n  example {Example}\n  quote {Quote}\n  note {Note}\n  other {Note}}",
 	"value.markdownDataDecoded": "{lang, select,\n  json {JSON, decoded from base64}\n  jsonc {JSON, decoded from base64}\n  csv {CSV, decoded from base64}\n  tsv {TSV, decoded from base64}\n  other {JSON, decoded from base64}}",
 	"value.fieldKind": "{kind, select,\n  text {Text}\n  markdown {Markdown}\n  number {Number}\n  money {Money}\n  date {Date and time}\n  duration {Duration}\n  boolean {Yes or no}\n  chip {Category}\n  email {Email address}\n  link {Link}\n  id {Identifier}\n  code {Code}\n  color {Color}\n  image {Image}\n  object {Object}\n  list {List}\n  json {JSON written as text}\n  cut {JSON, cut short: whatever produced it cut off the rest, and it is shown closed where it stops}\n  other {Other}}",
