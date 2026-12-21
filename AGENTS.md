@@ -161,6 +161,7 @@ Across packages:
 - **Nothing in a package may assume the page it is in**: every host builds own bundle, viewer may sit in a shadow root. What it adds to page goes through `viewer/src/render/shadow.ts`.
 - **JSON is written with core's `stringify`** (`infer/json.ts`), never `JSON.stringify`: a value read from a file may hold a BigInt (an integer past 2^53), which `JSON.stringify` throws on. lint holds packages' code to it; specs may build fixtures with either.
 - **Work nobody waits on starts through a helper, never `void`**: viewer's `render/in-background.ts`, VS Code host's `inBackground` (`extension.ts`). lint's `no-floating-promises` holds it.
+- **A value a component loads from what it reads goes through viewer's `AsyncValue`** (`render/async-value.svelte.ts`), not an `$effect` with its own `gone` flag: a thumbnail, a file's bytes, an embedded document. It shows only the newest load's result, frees each value no longer shown through `dispose` (`ImageBitmap.close`, `URL.revokeObjectURL`), and says a failure as `inBackground` does.
 - **Feature a build could leave out, or someone else could add, goes behind a plugin** (`core/src/plugins.ts`, `viewer/src/plugins.ts`), not into `values.ts`' chain, `Primitive.svelte`'s or `Value.svelte`'s `{#if}`, or a file-name check.
   - `core` + `viewer` name no plugin; lint holds them to it.
 

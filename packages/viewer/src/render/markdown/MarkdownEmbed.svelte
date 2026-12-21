@@ -10,10 +10,11 @@
 		EMBED_MAX_BYTES,
 		type MarkdownEmbed
 	} from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
+	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { untrack } from 'svelte';
 	import { setSettings, settings, type RenderSettings } from '../context';
-	import { inBackground } from '../in-background';
+	import { AsyncValue } from '../async-value.svelte';
 	import { localFileProblem } from '../local-file-note';
 	import { loadEmbed, readerFrom, type EmbedState } from './markdown-embed';
 	import { embedShift, opensWithHeading } from './markdown-contents';
@@ -46,35 +47,34 @@
 	} = $props();
 
 	const s = settings();
-	let read = $state.raw<EmbedState>({ kind: 'loading' });
 	/**
-	 * Holds the place and the file's path as text: the effect reads the file again only when either
-	 * changes, not each time the document is read again (each edit to its text makes new blocks).
+	 * Holds the place and the file's path as text: the file is read again only when either changes,
+	 * not each time the document is read again (each edit to its text makes new blocks).
 	 */
 	const place = $derived(stringify(path));
 	const file = $derived(block.path);
-	$effect(() => {
-		const under = JSON.parse(place) as Path;
-		const embed = { path: file };
-		read = { kind: 'loading' };
-		if (link) return;
-		let gone = false;
-		// The host's reader, the document's text and the locale are read as they are now: a host may
-		// pass them anew with each reading of the document.
-		const [localFile, own, locale] = untrack(() => [
-			s.localFile,
-			s.text?.text,
-			s.format.locale
-		]);
-		inBackground(
-			loadEmbed(localFile, embed, under, { own, locale }).then((r) => {
-				if (!gone) read = r;
-			})
-		);
-		return () => {
-			gone = true;
-		};
-	});
+	const loaded = new AsyncValue(
+		() => {
+			const under = JSON.parse(place) as Path;
+			const embed = { path: file };
+			if (link) return undefined;
+			// The host's reader, the document's text and the locale are read as they are now: a host may
+			// pass them anew with each reading of the document.
+			const [localFile, own, locale] = untrack(() => [
+				s.localFile,
+				s.text?.text,
+				s.format.locale
+			]);
+			return loadEmbed(localFile, embed, under, { own, locale });
+		},
+		{ report: false }
+	);
+	/** Holds what reading the file came to; a read that threw says why, as one that failed does. */
+	const read: EmbedState = $derived(
+		loaded.error === undefined
+			? (loaded.current ?? { kind: 'loading' })
+			: { kind: 'failed', reason: messageOf(loaded.error) }
+	);
 
 	/** Holds the options the file brings, under the document's own. */
 	const auiOptions = $derived(

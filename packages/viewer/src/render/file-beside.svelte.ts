@@ -1,5 +1,8 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { AsyncValue } from './async-value.svelte';
 import type { RenderSettings } from './context';
+
+type Read = { blob: Blob; url: string } | 'missing';
 
 /**
  * Reads a file beside the data through the host (RenderSettings.localFile) when `path()` names
@@ -8,44 +11,42 @@ import type { RenderSettings } from './context';
  * component; the URL goes when the path changes or the component does.
  */
 export class FileBeside {
-	url = $state<string>();
-	blob = $state.raw<Blob>();
-	missing = $state(false);
-	/** Says why the host couldn't read it (a folder's permission taken back, a read error): not missing. */
-	failed = $state<string>();
+	readonly #read: AsyncValue<Read>;
 
 	constructor(s: RenderSettings, path: () => string | undefined) {
-		$effect(() => {
-			const p = path();
-			this.url = undefined;
-			this.blob = undefined;
-			this.missing = false;
-			this.failed = undefined;
-			if (!p) return;
-			const read = s.localFile?.(p);
-			if (!read) {
-				this.missing = true;
-				return;
+		this.#read = new AsyncValue(
+			() => {
+				const p = path();
+				if (!p) return undefined;
+				const read = s.localFile?.(p);
+				if (!read) return Promise.resolve('missing' as const);
+				return read.then((blob) =>
+					blob ? { blob, url: URL.createObjectURL(blob) } : 'missing'
+				);
+			},
+			{
+				dispose: (r) => {
+					if (r !== 'missing') URL.revokeObjectURL(r.url);
+				},
+				report: false
 			}
-			let gone = false;
-			let made: string | undefined;
-			read
-				.then((b) => {
-					if (gone) return;
-					if (!b) {
-						this.missing = true;
-						return;
-					}
-					this.blob = b;
-					this.url = made = URL.createObjectURL(b);
-				})
-				.catch((e: unknown) => {
-					if (!gone) this.failed = messageOf(e);
-				});
-			return () => {
-				gone = true;
-				if (made) URL.revokeObjectURL(made);
-			};
-		});
+		);
+	}
+
+	get url() {
+		const r = this.#read.current;
+		return r === 'missing' ? undefined : r?.url;
+	}
+	get blob() {
+		const r = this.#read.current;
+		return r === 'missing' ? undefined : r?.blob;
+	}
+	get missing() {
+		return this.#read.current === 'missing';
+	}
+	/** Says why the host couldn't read it (a folder's permission taken back, a read error): not missing. */
+	get failed() {
+		const e = this.#read.error;
+		return e === undefined ? undefined : messageOf(e);
 	}
 }

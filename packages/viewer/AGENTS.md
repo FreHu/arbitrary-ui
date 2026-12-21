@@ -10,6 +10,11 @@
 
 - **`TableState` (`render/table/table-state.svelte.ts`)**: builds `ColumnModel` and `RowView` without rendering (used by `TableView`, CLI `report.ts`, and Node specs via `settingsApart` in `table-state.spec.ts`). Starts no effect; callers must call `RowView.dispose`.
 - `HiddenText.svelte` exports a `hiddenText` snippet rather than a component (a component per table cell cost ~20 µs).
+- `render/async-value.svelte.ts`: `new AsyncValue(() => work or undefined, { dispose, keep, report })` in a component.
+  - `start` runs in an effect: what it reads before its first `await` loads it again. Read what shouldn't through `untrack`.
+  - `current` empties when the inputs change; `keep` holds the last value until the next arrives.
+  - `report: false` where the component shows `error` itself (a thumbnail that couldn't be decoded, `FileBeside.failed`).
+  - Doesn't fit work whose result is drawn and freed at once (a video frame onto a canvas) or that caches by its own result (`ImageCompare`).
 - `lazy.ts` / `Lazy.svelte`: create once per file in `<script module>`, wait in specs with `expect.poll`, and never wrap a component that uses `bind:`.
 - `copyText`, `copyFormats`, and `copyImage` (`render/clipboard.ts`) are the only promise-returning calls ESLint exempts from `no-floating-promises`.
 - Inline workers (`search.worker.ts`, `select.worker.ts`, `validate.worker.ts`) are bundled into every host's single-file build — keep `select-work.ts` free of UI imports.
