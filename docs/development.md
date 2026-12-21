@@ -24,24 +24,24 @@ The dev server neither shows the license notice that a self-hosted copy without 
 
 `npm run dev:phone` starts the same server on 127.0.0.1, where a phone plugged in over USB can reach it ([testing.md](testing.md#performance)).
 
-| Command                    | Does                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `npm test`                 | Every test project: pure TypeScript in node, rendering specs in headless Chromium                                    |
-| `npm run test:node`        | The node specs alone. Needs no Chromium, so it can run beside a browser run                                          |
-| `npm run test:browser`     | The rendering specs alone, in headless Chromium                                                                      |
-| `npm run test:a11y`        | The accessibility specs: axe over every example, the themes' contrast, the keyboard flows                            |
-| `npm run test:a11y:themes` | axe over every example in every theme, their contrast reported. Not part of `npm test`                               |
-| `npm run test:vscode`      | The VS Code UI tests, in a real VS Code ([below](#ui-tests))                                                         |
-| `npm run bench`            | Every benchmark (`*.bench.ts`). Prints timings, never fails                                                          |
-| `npm run check`            | svelte-check over everything, then the packages again without Node's types. Runs all at once, times each step        |
-| `npm run lint`             | prettier, ESLint with type-aware rules, and jscpd, all at once, each timed. Prettier only warns. See below for jscpd |
-| `npm run lint:fast`        | The same without the rules that need types (`eslint.fast.config.js`), about 4x faster. For several agents at once    |
-| `npm run audit`            | npm audit, less the advisories `audit-reviewed.json` lists. See below                                                |
-| `npm run format`           | prettier --write over everything                                                                                     |
-| `npm run examples`         | Rewrites the generated examples                                                                                      |
-| `npm run big-orders`       | Writes a million orders (or `-- 300k`) as JSON and CSV into `.scratch/big-orders/`, with the link that opens each    |
-| `npm run i18n`             | Writes the UI catalogs' JSON from their YAML                                                                         |
-| `npm run build`            | The web app, into `apps/web/build/`                                                                                  |
+| Command                    | Does                                                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                 | Every test project: pure TypeScript in node, rendering specs in headless Chromium                                                                          |
+| `npm run test:node`        | The node specs alone. Needs no Chromium, so it can run beside a browser run                                                                                |
+| `npm run test:browser`     | The rendering specs alone, in headless Chromium                                                                                                            |
+| `npm run test:a11y`        | The accessibility specs: axe over every example, the themes' contrast, the keyboard flows                                                                  |
+| `npm run test:a11y:themes` | axe over every example in every theme, their contrast reported. Not part of `npm test`                                                                     |
+| `npm run test:vscode`      | The VS Code UI tests, in a real VS Code ([below](#ui-tests))                                                                                               |
+| `npm run bench`            | Every benchmark (`*.bench.ts`). Prints timings, never fails                                                                                                |
+| `npm run check`            | svelte-check over everything, then the packages again without Node's types, on TypeScript 7 ([below](#two-typescripts)). Runs all at once, times each step |
+| `npm run lint`             | prettier, ESLint with type-aware rules, and jscpd, all at once, each timed. Prettier only warns. See below for jscpd                                       |
+| `npm run lint:fast`        | The same without the rules that need types (`eslint.fast.config.js`), about 4x faster. For several agents at once                                          |
+| `npm run audit`            | npm audit, less the advisories `audit-reviewed.json` lists. See below                                                                                      |
+| `npm run format`           | prettier --write over everything                                                                                                                           |
+| `npm run examples`         | Rewrites the generated examples                                                                                                                            |
+| `npm run big-orders`       | Writes a million orders (or `-- 300k`) as JSON and CSV into `.scratch/big-orders/`, with the link that opens each                                          |
+| `npm run i18n`             | Writes the UI catalogs' JSON from their YAML                                                                                                               |
+| `npm run build`            | The web app, into `apps/web/build/`                                                                                                                        |
 
 - **jscpd** fails on copied code that `.jscpd-baseline.json` doesn't list.
   - It finds blocks of 6 lines or more copied as they are, and functions with the same syntax tree under other names (`similarity`, specs left out).
@@ -468,13 +468,32 @@ To know a table is up, they wait for its `au:table` performance mark (`tableShow
 
 ## Patched dependencies
 
-`patches/` holds changes to installed packages, made with [patch-package](https://github.com/ds300/patch-package). `npm install` and `npm ci` apply them afterwards (`postinstall`). An install fails when a patch no longer applies, which happens when that package is upgraded.
+`patches/` holds changes to installed packages, made with [patch-package](https://github.com/ds300/patch-package). `npm install` and `npm ci` apply them afterwards (`postinstall`). An install fails when a patch no longer applies, which happens when that package is upgraded. One more change, to Svelte's types, is made by a script instead ([Two TypeScripts](#two-typescripts)).
 
 - To change a patch, edit the package's files in `node_modules/`, then run `npx patch-package <package>`. It rewrites the patch file.
 - A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md), `hyparquet` in [packages/parquet/AGENTS.md](../packages/parquet/AGENTS.md), `json-p3` in [packages/core/AGENTS.md](../packages/core/AGENTS.md). The one for Vitest's Playwright provider, which only the specs use, is in [testing.md](testing.md).
 - Vite keeps a copy of each dependency for the dev server and the browser specs (`node_modules/.vite/`). Changing a patch's files by hand doesn't refresh that copy: delete `node_modules/.vite/` after it, or the specs run against the old code.
 - A patch reaches only the files it changes. A package whose `browser` field names another file, such as a minified copy, needs a resolver pointing at the patched one.
 - A patch is a stopgap: each one is also proposed upstream, and dropped once upstream ships it. The exception is a patch for behaviour upstream's spec intends, such as `json-p3`'s doubles: it stays local, and its `AGENTS.md` note says so.
+
+## Two TypeScripts
+
+`npm run check` runs on TypeScript 7, which is about three times as fast. ESLint and `scripts/repo/node-types.spec.ts` run on TypeScript 6, because they use its JavaScript API.
+
+- **7** is installed as `@typescript/native`, an alias of the `typescript` package. svelte-check looks for it under that name with `--tsgo`. It reads components through `@sveltejs/ts-content-mapper`, which `contentMappers` in `tsconfig.base.json` and `apps/web/tsconfig.json` name.
+- **6** is `typescript`. It can go once typescript-eslint accepts 7 and the spec reads 7's API. Until then, keep it below 6.1, which is what typescript-eslint takes.
+
+> [!NOTE]
+> svelte-check calls its TypeScript 7 support experimental.
+
+**When 7 reports an error you don't believe**, set `TYPESCRIPT` in `scripts/check.ts` to 6 and run the check again. Nothing else changes. Leave it at 6 if 7 is wrong, and report the case to [language-tools](https://github.com/sveltejs/language-tools/issues).
+
+Two things are set up for 7:
+
+- **Svelte's catch-all module is blanked at install.** Svelte's types declare `*.svelte` as a component of any shape. svelte-check on 7 removes that from the installed file, so that a missing component is an error. A lint running at that moment would read the file half-way between two states. So `scripts/blank-svelte-types.ts` removes it after every `npm install`, the same way, and a check finds nothing left to change.
+  - The install fails when Svelte no longer declares it where it did. Look at what svelte-check then does to the file, and change the script to match or drop it.
+  - In a `.ts` file, ESLint's type-aware rules see a component as `any`. They still catch a promise nobody handles next to one. A promise that a component itself exports goes unseen, as it did before.
+- **Route files say the type of what they export.** 6 types `load` or `prerender` in a `+page.ts` by the file's name; 7 doesn't. `scripts/repo/route-types.spec.ts` fails on an export without a type.
 
 ## Held-back versions
 

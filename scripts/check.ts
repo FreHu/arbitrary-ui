@@ -11,8 +11,21 @@ import { appendRun, runContext, type RunKind } from './lib/run-log.ts';
 
 const root = join(import.meta.dirname, '..');
 const bin = (path: string) => join(root, 'node_modules', path);
-const svelteCheck = bin('svelte-check/bin/svelte-check');
-const tsc = bin('typescript/bin/tsc');
+/**
+ * Picks the TypeScript the type check runs on. 7 is about three times as fast; to see whether an error
+ * is ours or its, set 6, which the lint runs on (docs/development.md, "Two TypeScripts").
+ */
+const TYPESCRIPT = 7 as 6 | 7;
+const svelteCheck = [
+	bin('svelte-check/bin/svelte-check'),
+	// Its cache is in .svelte-kit, else node_modules. On 6 the cache reports false errors.
+	...(TYPESCRIPT === 7 ? ['--tsgo', '--incremental'] : [])
+];
+const tsc =
+	TYPESCRIPT === 7
+		? // The flag lets it start Svelte's content mapper, which the tsconfigs name.
+			[bin('@typescript/native/bin/tsc'), '--runExternalCode']
+		: [bin('typescript/bin/tsc')];
 const fresh = process.argv.includes('--fresh');
 
 interface Step {
@@ -31,19 +44,21 @@ interface Step {
 const tscStep = (dir: string): Step => ({
 	name: dir,
 	args: [
-		tsc,
+		...tsc,
 		'--noEmit',
 		'--incremental',
 		'--tsBuildInfoFile',
-		bin(`.cache/tsc/${dir.replaceAll('/', '-')}.tsbuildinfo`),
+		bin(`.cache/tsc/${TYPESCRIPT}-${dir.replaceAll('/', '-')}.tsbuildinfo`),
 		'-p',
 		`${dir}/tsconfig.json`
 	]
 });
 const svelteStep = (dir: string): Step => ({
 	name: dir,
-	args: [svelteCheck, '--tsconfig', `${dir}/tsconfig.json`]
+	args: [...svelteCheck, '--tsconfig', `${dir}/tsconfig.json`]
 });
+/** Checks a package whose plain TypeScript imports components: tsc reads those on 7 alone. */
+const mixedStep = TYPESCRIPT === 7 ? tscStep : svelteStep;
 
 const STEPS: Record<string, Step[]> = {
 	types: [
@@ -57,7 +72,7 @@ const STEPS: Record<string, Step[]> = {
 		{
 			name: 'apps/web',
 			args: [
-				svelteCheck,
+				...svelteCheck,
 				'--workspace',
 				'../..',
 				'--tsconfig',
@@ -68,18 +83,18 @@ const STEPS: Record<string, Step[]> = {
 		// The packages, without Node's types, in one program, so the code they share is checked once.
 		{
 			name: 'packages + apps/element',
-			args: [svelteCheck, '--tsconfig', 'tsconfig.browser.json']
+			args: [...svelteCheck, '--tsconfig', 'tsconfig.browser.json']
 		},
 		...['apps/vscode', 'apps/orca', 'apps/cli'].map(svelteStep),
+		// Its components are in apps/web's program; this covers the plain scripts in public/.
+		mixedStep('apps/chrome'),
+		// The scripts, the repository's checks and the tools' configs.
+		mixedStep('.'),
 		...[
-			// Its components are in apps/web's program; this covers the plain scripts in public/.
-			'apps/chrome',
 			'packages/core',
 			'packages/examples',
 			'packages/node',
-			'apps/web/src/service-worker',
-			// The scripts, the repository's checks and the tools' configs.
-			'.'
+			'apps/web/src/service-worker'
 		].map(tscStep)
 	],
 	lint: lintSteps('eslint.config.js', 'eslint'),

@@ -52,13 +52,16 @@ jobs:
       - name: The committed Orca plugin is this commit's build
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
         run: node scripts/release.ts orca-check
-      # tsc's cache from the last run (scripts/check.ts writes it under node_modules/.cache, after npm
-      # ci empties it): most pushes change a few files. A tag, the release's checks, starts from nothing.
+      # tsc's and svelte-check's caches from the last run (after npm ci empties them): most pushes
+      # change a few files. A tag, the release's checks, starts from nothing.
       - name: Restore the type cache
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: node_modules/.cache
+          path: |
+            node_modules/.cache
+            node_modules/.svelte-check
+            apps/web/.svelte-kit/.svelte-check
           key: types-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-${{ github.sha }}
           restore-keys: types-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-
       - run: npm run check

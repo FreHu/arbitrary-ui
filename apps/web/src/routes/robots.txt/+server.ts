@@ -1,9 +1,11 @@
 // Crawlers may read everything, and find the pages through the sitemap.
+import type { PrerenderOption } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
 import { SITE } from '../site';
 
-export const prerender = true;
+export const prerender: PrerenderOption = true;
 
-export const GET = () =>
+export const GET: RequestHandler = () =>
 	new Response(
 		`# allow crawling everything by default
 User-agent: *

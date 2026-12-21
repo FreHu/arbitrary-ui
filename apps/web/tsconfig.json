@@ -19,5 +19,12 @@
 		"../../vitest.config.ts"
 	],
 	// Checked on its own, with worker types: src/service-worker/tsconfig.json.
-	"exclude": ["src/service-worker"]
+	"exclude": ["src/service-worker"],
+	// As tsconfig.base.json has it, which this one doesn't extend.
+	"contentMappers": [
+		{
+			"package": "@sveltejs/ts-content-mapper",
+			"include": ["src/**/*", "../chrome/src/**/*", "../../packages/*/src/**/*"]
+		}
+	]
 }

@@ -20,5 +20,12 @@
 		"verbatimModuleSyntax": true,
 		"allowArbitraryExtensions": true,
 		"erasableSyntaxOnly": true
-	}
+	},
+	// How TypeScript 7 reads components, for `npm run check`; TypeScript 6 ignores it.
+	"contentMappers": [
+		{
+			"package": "@sveltejs/ts-content-mapper",
+			"include": ["packages/*/src/**/*", "apps/*/src/**/*"]
+		}
+	]
 }

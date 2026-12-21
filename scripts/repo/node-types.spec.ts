@@ -1,4 +1,5 @@
 import path from 'node:path';
+// TypeScript 6: 7 has another API (docs/development.md, "Two TypeScripts").
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 

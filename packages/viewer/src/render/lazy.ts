@@ -25,5 +25,5 @@ export function lazy<P extends object>(
 	};
 	// Passes the props object through as it is: it is reactive, so the drawn component follows it.
 	return ((internals: ComponentInternals, props: P) =>
-		Lazy(internals, { loaded, props } as never)) as Component<P>;
+		Lazy(internals, { loaded, props })) as Component<P>;
 }
