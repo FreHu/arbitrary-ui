@@ -264,8 +264,11 @@ function release(version: string) {
 	setVersion(version);
 	commitIfChanged(`Release ${version}`, RELEASE_FILES);
 	// A release entry pins a commit that holds the plugin, so the catalog follows in a commit of its own.
-	writeOrcaCatalog();
-	commitIfChanged(`Orca catalog lists ${version}`, [ORCA_CATALOG]);
+	// Run again after that commit, it is done: written again, it would pin the catalog's own commit.
+	if (catalogFirst() !== version) {
+		writeOrcaCatalog();
+		commitIfChanged(`Orca catalog lists ${version}`, [ORCA_CATALOG]);
+	}
 	tag();
 }
 
@@ -301,11 +304,7 @@ function orcaProblems(): string[] {
 			]
 		: [];
 	const version = readVersions(root)['package.json'];
-	const listed = (
-		JSON.parse(readFileSync(join(root, ORCA_CATALOG), 'utf8')) as {
-			plugins: { releases: { version: string }[] }[];
-		}
-	).plugins[0]?.releases[0]?.version;
+	const listed = catalogFirst();
 	if (listed !== version)
 		problems.push(
 			`${ORCA_CATALOG} lists ${listed ?? 'no release'} first, not ${version}: npm run release writes it`
@@ -315,6 +314,14 @@ function orcaProblems(): string[] {
 
 /** Names the catalog at the repository's root, through which Orca's directory finds the plugin in its folder. */
 const ORCA_CATALOG = 'orca-catalog.json';
+
+/** Returns the version orca-catalog.json lists as the newest release, if any. */
+const catalogFirst = (): string | undefined =>
+	(
+		JSON.parse(readFileSync(join(root, ORCA_CATALOG), 'utf8')) as {
+			plugins: { releases: { version: string }[] }[];
+		}
+	).plugins[0]?.releases[0]?.version;
 /** Holds Orca's limit on the releases one catalog entry lists. */
 const ORCA_CATALOG_RELEASES = 32;
 
