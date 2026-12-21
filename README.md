@@ -69,7 +69,7 @@ Every part shows the data the same way ([the viewer](docs/viewer.md)). Each one 
 | **Orca plugin**          | A data file in an Orca editor tab.                            | [docs/orca.md](docs/orca.md)                           |
 | **`<arbitrary-ui>` tag** | The view in your own web page.                                | [docs/embedding.md](docs/embedding.md)                 |
 
-Each part has a page among the examples, **Where it runs**, with data to try it on: [ui.arbitrary.one/app?examples](https://ui.arbitrary.one/app?examples).
+Each part has a page among the examples, **Where it runs**, on what it adds and how to get it: [ui.arbitrary.one/app?examples](https://ui.arbitrary.one/app?examples).
 
 In VS Code, a CSV export as a table beside its text, and its changes since the last commit compared below:
 

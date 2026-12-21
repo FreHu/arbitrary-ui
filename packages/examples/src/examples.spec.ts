@@ -22,29 +22,17 @@ describe('Where it runs', () => {
 		]);
 	});
 
-	it('ships the files a page embeds beside it, worded, and no example of them', () => {
-		const page = examples().find((e) => e.id === 'command-line')!;
+	it('ships the files a page embeds beside it, and no example of them', () => {
+		const page = examples().find(
+			(e) => e.id === 'a-report-made-of-embedded-files'
+		)!;
 		expect(Object.keys(page.beside ?? {})).toEqual(
 			expect.arrayContaining([
-				'command-line/orders.csv',
-				'command-line/orders.aui.json',
-				'github-pull-requests/results.xml'
+				'a-report-made-of-embedded-files/build-steps.csv',
+				'a-report-made-of-embedded-files/build-steps.aui.json'
 			])
 		);
-		expect(
-			examples().some(
-				(e) => e.id === 'orders' && e.category === 'where-it-runs'
-			)
-		).toBe(false);
-		// Node specs read it as the build bundles it: a browser fetches the address the page holds.
-		const aui = Object.values(
-			import.meta.glob<string>('./where-it-runs/command-line/orders.aui.json', {
-				query: '?raw',
-				import: 'default',
-				eager: true
-			})
-		)[0];
-		expect(parseAui(aui, 'cs').auiOptions.customer?.label).toBe('Zákazník');
+		expect(examples().some((e) => e.id === 'build-steps')).toBe(false);
 	});
 });
 

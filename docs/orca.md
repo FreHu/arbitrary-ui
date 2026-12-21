@@ -27,4 +27,4 @@ A file's own options still apply, such as a markdown file's front matter and its
 
 ## Installing it
 
-Install **Arbitrary UI** (`frehu.arbitrary-ui`) from Orca's plugin catalog, or add `https://raw.githubusercontent.com/FreHu/arbitrary-ui/main/orca-catalog.json` as a catalog source. To build and load it from source instead, see [development.md](development.md#orca-plugin). [The Orca example](https://ui.arbitrary.one/app?example=orca) shows what it adds on data to try.
+Install **Arbitrary UI** (`frehu.arbitrary-ui`) from Orca's plugin catalog, or add `https://raw.githubusercontent.com/FreHu/arbitrary-ui/main/orca-catalog.json` as a catalog source. To build and load it from source instead, see [development.md](development.md#orca-plugin). [The Orca example](https://ui.arbitrary.one/app?example=orca) sums up what it adds.

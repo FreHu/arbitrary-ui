@@ -140,7 +140,7 @@ A list of objects that share their fields is a table. Click a heading to sort, c
 
 ## Charts
 
-A table grouped by one of its columns draws a chart of its groups: bars, lines over time, a pie, how values spread. The **Charts** page in Getting started walks through them.
+A table grouped by one of its columns draws a chart of its groups: bars, lines over time, a pie, how values spread. The **Charts** page walks through them.
 
 ## CSV, pasted
 
@@ -735,7 +735,7 @@ export function moreChartsTutorial(): Example {
 	const page = markdownPage([
 		`# Chart types
 
-The **Charts** page in Getting started shows how a chart comes from a table: group it, pick what to add up, pick how to draw it. These are the drawings it has, each a block with the options that draw it. Every one of them is also a click away in the toolbar over a grouped table.
+These are the drawings it has, each a block with the options that draw it. Every one of them is also a click away in the toolbar over a grouped table.
 
 ## Stacked bars
 

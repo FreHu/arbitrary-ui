@@ -2,7 +2,7 @@
 
 The browser extension shows the data a website loads the way the app shows a file ([viewer.md](viewer.md)), in the side panel or a DevTools tab. It works in Chromium browsers. For example, an admin page that fetches its grid from an API becomes a table you can search and sort.
 
-Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal). [The Browser extension example](https://ui.arbitrary.one/app?example=browser-extension) shows what it adds on data to try. To try a version before the store has it, build it and load it unpacked ([development.md](development.md#browser-extension)).
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal). [The Browser extension example](https://ui.arbitrary.one/app?example=browser-extension) sums up what it adds. To try a version before the store has it, build it and load it unpacked ([development.md](development.md#browser-extension)).
 
 ## What it reads, and when
 

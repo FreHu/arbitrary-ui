@@ -1,6 +1,6 @@
 # Chart types
 
-The **Charts** page in Getting started shows how a chart comes from a table: group it, pick what to add up, pick how to draw it. These are the drawings it has, each a block with the options that draw it. Every one of them is also a click away in the toolbar over a grouped table.
+These are the drawings it has, each a block with the options that draw it. Every one of them is also a click away in the toolbar over a grouped table.
 
 ## Stacked bars
 

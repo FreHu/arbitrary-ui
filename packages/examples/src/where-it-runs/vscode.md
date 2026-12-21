@@ -14,20 +14,6 @@ The VS Code extension shows a preview beside the file you edit. It works in Curs
 
 Install **Arbitrary UI** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui), or from [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) for the editors built on VS Code.
 
-## Try it
-
-The settings below are what the preview shows beside a file like it. **Export > Data and settings, zipped** saves this page with its files. Open the folder in VS Code, open a YAML file of yours, and press Ctrl+K A. Change a value in the text, and the preview follows.
-
-```yaml #settings
-theme: dark
-language: en
-notifications:
-  email: true
-  push: false
-quietHours: '22:00-07:00'
-plan: team
-```
-
 ## More
 
 What the extension adds, in full: [its README](https://github.com/FreHu/arbitrary-ui/blob/main/apps/vscode/README.md), which is also its Marketplace page.

@@ -1,7 +1,0 @@
-theme: dark
-language: en
-notifications:
-  email: true
-  push: false
-quietHours: '22:00-07:00'
-plan: team

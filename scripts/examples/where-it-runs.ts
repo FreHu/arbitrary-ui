@@ -1,98 +1,30 @@
 // Generates the category "Where it runs": a page per place Arbitrary UI runs, each saying what that
-// host adds, how to get it, and giving data to try it on. Every claim is in that host's doc, which
-// the page links.
-import { csv } from '../lib/text-formats.ts';
+// host adds and how to get it. Every claim is in that host's doc, which the page links.
 import { type Example } from './example.ts';
-import { deliveries, orders } from './data.ts';
-import { json, markdownPage } from './markdown-page.ts';
+import { markdownPage } from './markdown-page.ts';
 
 /** Builds a link to a doc on GitHub: a page in the app has no repo beside it. */
 const doc = (path: string) =>
 	`https://github.com/FreHu/arbitrary-ui/blob/main/${path}`;
 
-/** Builds the example of a page whose text and blocks `page` made. */
-const example = (
-	id: string,
-	page: ReturnType<typeof markdownPage>,
-	beside?: Example['beside']
-): Example => ({
-	file: `where-it-runs/${id}`,
-	raw: { ext: 'md', text: page.text },
-	blocks: page.blocks,
-	auiOptions: page.auiOptions,
-	...(beside && { beside })
-});
-
-/** Gives a few orders in one currency, so a total reads as one number. */
-const someOrders = (count: number) =>
-	orders(count).map((o) => ({ ...o, currency: 'EUR' }));
-
-export function webApp(): Example {
+/**
+ * Builds the example of host page `id` from its markdown, whose links to the repo's docs (`docs/…`,
+ * `apps/…`) go to GitHub.
+ */
+const hostPage = (id: string, text: string): Example => {
 	const page = markdownPage([
-		`# Web app
-
-The web app runs in your browser at [ui.arbitrary.one/app](https://ui.arbitrary.one/app). It reads your files on your machine: nothing is uploaded.
-
-## What it adds
-
-- **Your files on its home page**: **Open folder**, **Open files…**, or drop a file or a folder anywhere on the page. Paste data with Ctrl+V.
-- **Folders** open and stay listed between visits in Chrome and Edge on a computer, and Ctrl+S saves your changes back to the file.
-- **Install it** from the browser's address bar, or Add to Home Screen on a phone: it gets its own window and works offline.
-- **Save view** writes what you arranged into the aui file beside your file, so it opens that way next time.
-- **Export**: one page that opens offline, a PDF, the data and settings zipped, a copy with the columns you added, or a JSON Schema.
-
-## Try it
-
-The orders below are a block of this page. Right-click the **Status** heading and group by it: this example updates its in-browser aui file right away (shown in the editor tab, with **Reset to original** to undo it). On your own files, **Save view** writes that change to disk. **Export > A page** saves this page as one file that opens with no connection.`,
-		{
-			...json(someOrders(8), 'orders'),
-			columns: { amount: { aggregate: 'sum' } }
-		},
-		`Then open a file of your own: drop it anywhere on this page.
-
-## More
-
-What the web app adds, in full: [docs/web-app.md](${doc('docs/web-app.md')}).`
+		text.replace(
+			/\]\(((?:docs|apps)\/[^)]+)\)/g,
+			(_, path: string) => `](${doc(path)})`
+		)
 	]);
-	return example('web-app', page);
-}
-
-export function vscode(): Example {
-	const settings = `theme: dark
-language: en
-notifications:
-  email: true
-  push: false
-quietHours: '22:00-07:00'
-plan: team
-`;
-	const page = markdownPage([
-		`# VS Code
-
-The VS Code extension shows a preview beside the file you edit. It works in Cursor, Windsurf and VSCodium too, from Open VSX.
-
-## What it adds
-
-- **Open Arbitrary UI to the Side**, or Ctrl+K A in a data file's editor, opens a preview that follows the file you edit, saved or not.
-- **Alt+click** a value in the preview to find it in the text.
-- **Compare versions in Source Control**, several files, or the files of a folder.
-- **Edit values in place**: a table's cells change in the file's text, saved with Ctrl+S.
-- **Save view** writes the aui file beside the file, and the aui file gets autocompletion from its schema.
-
-## Getting it
-
-Install **Arbitrary UI** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui), or from [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) for the editors built on VS Code.
-
-## Try it
-
-The settings below are what the preview shows beside a file like it. **Export > Data and settings, zipped** saves this page with its files. Open the folder in VS Code, open a YAML file of yours, and press Ctrl+K A. Change a value in the text, and the preview follows.`,
-		{ fence: 'yaml', text: settings, name: 'settings' },
-		`## More
-
-What the extension adds, in full: [its README](${doc('apps/vscode/README.md')}), which is also its Marketplace page.`
-	]);
-	return example('vscode', page);
-}
+	return {
+		file: `where-it-runs/${id}`,
+		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
+		auiOptions: page.auiOptions
+	};
+};
 
 /** Writes the commands the command line page runs, so a spec can check each still parses. */
 export const COMMAND_LINE_COMMANDS = [
@@ -118,30 +50,43 @@ arbitrary-ui command line (\`npx arbitrary-ui --help\`):
 - Treat every \`warning:\` it prints as a mistake to fix: it names the closest field.
 `;
 
-export function commandLine(): Example {
-	const rows = someOrders(12);
-	const ordersCsv = csv([
-		[
-			'orderNumber',
-			'customer',
-			'city',
-			'status',
-			'items',
-			'amount',
-			'currency'
-		],
-		...rows.map((o) => [
-			o.orderNumber,
-			o.customer,
-			o.city,
-			o.status,
-			o.items,
-			o.amount.toFixed(2),
-			o.currency
-		])
-	]);
-	const page = markdownPage([
-		`# Command line
+/** Holds the markdown of each host page that is text alone, by its id. */
+const PAGES: Record<string, string> = {
+	'web-app': `# Web app
+
+The web app runs in your browser at [ui.arbitrary.one/app](https://ui.arbitrary.one/app). It reads your files on your machine: nothing is uploaded.
+
+## What it adds
+
+- **Your files on its home page**: **Open folder**, **Open files…**, or drop a file or a folder anywhere on the page. Paste data with Ctrl+V.
+- **Folders** open and stay listed between visits in Chrome and Edge on a computer, and Ctrl+S saves your changes back to the file.
+- **Install it** from the browser's address bar, or Add to Home Screen on a phone: it gets its own window and works offline.
+- **Save view** writes what you arranged into the aui file beside your file, so it opens that way next time.
+- **Export**: one page that opens offline, a PDF, the data and settings zipped, a copy with the columns you added, or a JSON Schema.
+
+## More
+
+What the web app adds, in full: [docs/web-app.md](docs/web-app.md).`,
+	vscode: `# VS Code
+
+The VS Code extension shows a preview beside the file you edit. It works in Cursor, Windsurf and VSCodium too, from Open VSX.
+
+## What it adds
+
+- **Open Arbitrary UI to the Side**, or Ctrl+K A in a data file's editor, opens a preview that follows the file you edit, saved or not.
+- **Alt+click** a value in the preview to find it in the text.
+- **Compare versions in Source Control**, several files, or the files of a folder.
+- **Edit values in place**: a table's cells change in the file's text, saved with Ctrl+S.
+- **Save view** writes the aui file beside the file, and the aui file gets autocompletion from its schema.
+
+## Getting it
+
+Install **Arbitrary UI** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui), or from [Open VSX](https://open-vsx.org/extension/frehu/arbitrary-ui) for the editors built on VS Code.
+
+## More
+
+What the extension adds, in full: [its README](apps/vscode/README.md), which is also its Marketplace page.`,
+	'command-line': `# Command line
 
 \`arbitrary-ui\` turns a data file into the same page from a terminal, and answers questions about it as JSON. It is for you at a terminal, and for an agent that makes pages or quotes numbers.
 
@@ -157,17 +102,11 @@ export function commandLine(): Example {
 
 Run it with \`npx arbitrary-ui\`, or install it with \`npm install -g arbitrary-ui\`. It needs Node 24 or later and makes no network requests.
 
-## Try it
-
-**Export > Data and settings, zipped** saves this page with the orders it embeds. Unzip it, then run these in the \`command-line\` folder:
+Then run it on a data file of yours, here \`orders.csv\` with a status, an amount and a count of items:
 
 \`\`\`sh
 ${COMMAND_LINE_COMMANDS.join('\n')}
 \`\`\`
-
-The orders, as this page embeds them:
-
-[Orders](command-line/orders.csv "embed")
 
 ## With any agent
 
@@ -180,75 +119,8 @@ A pull request can show the page too: [GitHub pull requests](github-pull-request
 
 ## More
 
-Every command and option: [docs/cli.md](${doc('docs/cli.md')}).`
-	]);
-	return example('command-line', page, {
-		'orders.csv': {
-			text: ordersCsv,
-			auiOptions: {
-				$: { heading: 'Orders' },
-				amount: { format: 'money', currency: 'EUR', aggregate: 'sum' },
-				status: { format: 'chip' }
-			}
-		}
-	});
-}
-
-/** Builds a small JUnit report as a runner writes one: two suites, a failure, a skip. */
-function testRun(): string {
-	const cases = [
-		['src/cart.spec.ts', 'cart > adds an item', 0.0021],
-		[
-			'src/cart.spec.ts',
-			'cart > totals the cart with tax',
-			0.0035,
-			'expected 121 to be 120'
-		],
-		['src/cart.spec.ts', 'cart > applies a coupon', 0, undefined, true],
-		['src/checkout.spec.ts', 'checkout > takes a valid card', 0.0347],
-		[
-			'src/checkout.spec.ts',
-			'checkout > refuses an expired card',
-			0.0012,
-			'Card was accepted'
-		],
-		['src/checkout.spec.ts', 'checkout > sends the receipt', 0.0154]
-	] as const;
-	const suites = [...new Set(cases.map((c) => c[0]))];
-	const xml = (s: string) =>
-		s
-			.replace(/&/g, '&amp;')
-			.replace(/</g, '&lt;')
-			.replace(/>/g, '&gt;')
-			.replace(/"/g, '&quot;');
-	const suite = (name: string) => {
-		const own = cases.filter((c) => c[0] === name);
-		const failed = own.filter((c) => c[3]).length;
-		const time = own.reduce((t, c) => t + c[2], 0).toFixed(4);
-		return [
-			`  <testsuite name="${name}" tests="${own.length}" failures="${failed}" errors="0" skipped="${own.filter((c) => c[4]).length}" time="${time}">`,
-			...own.map(([file, test, t, failure, skipped]) => {
-				const open = `    <testcase classname="${file}" name="${xml(test)}" time="${t}"`;
-				if (skipped) return `${open}>\n      <skipped/>\n    </testcase>`;
-				if (!failure) return `${open}/>`;
-				return `${open}>\n      <failure message="${xml(failure)}" type="AssertionError">AssertionError: ${xml(failure)}\n ❯ ${file}:12:7</failure>\n    </testcase>`;
-			}),
-			'  </testsuite>'
-		].join('\n');
-	};
-	const failed = cases.filter((c) => c[3]).length;
-	return [
-		'<?xml version="1.0" encoding="UTF-8" ?>',
-		`<testsuites name="vitest tests" tests="${cases.length}" failures="${failed}" errors="0" time="0.0569">`,
-		...suites.map(suite),
-		'</testsuites>',
-		''
-	].join('\n');
-}
-
-export function githubPullRequests(): Example {
-	const page = markdownPage([
-		`# GitHub pull requests
+Every command and option: [docs/cli.md](docs/cli.md).`,
+	'github-pull-requests': `# GitHub pull requests
 
 A page that \`arbitrary-ui export\` writes opens on a pull request's **Artifacts** tab, where GitHub shows it in a frame that runs its scripts. It draws, sorts and searches there, with no connection and no workers.
 
@@ -267,51 +139,10 @@ npx arbitrary-ui export results.xml -o test-report.html
 gh pr-artifact publish <pr> test-report.html --name test-report
 \`\`\`
 
-## Try it
-
-The run below is a JUnit report, as a test runner writes it. It reads as a test report by itself: the two failures first, each with its message under it.
-
-[Test run](github-pull-requests/results.xml "embed")
-
-**Export > A page** saves it as the file that goes up as the artifact.
-
 ## More
 
-The recipe, with a GitHub Actions job: [docs/cli.md](${doc('docs/cli.md#a-test-report-on-a-pull-request')}).`
-	]);
-	return example('github-pull-requests', page, {
-		'results.xml': { text: testRun() }
-	});
-}
-
-export function browserExtension(): Example {
-	const response = {
-		data: someOrders(5).map(
-			({ orderNumber, customer, status, amount, currency }) => ({
-				orderNumber,
-				customer,
-				status,
-				amount,
-				currency
-			})
-		),
-		page: 1,
-		total: 5
-	};
-	const aboutThePage = {
-		'@context': 'https://schema.org',
-		'@type': 'Product',
-		name: 'Desk lamp',
-		sku: 'LAMP-01',
-		brand: 'Northlight',
-		offers: {
-			'@type': 'Offer',
-			price: 29.9,
-			priceCurrency: 'EUR'
-		}
-	};
-	const page = markdownPage([
-		`# Browser extension
+The recipe, with a GitHub Actions job: [docs/cli.md](docs/cli.md#a-test-report-on-a-pull-request).`,
+	'browser-extension': `# Browser extension
 
 The browser extension shows the data a website loads as a page, in the side panel or a DevTools tab. It works in Chromium browsers.
 
@@ -327,29 +158,10 @@ The browser extension shows the data a website loads as a page, in the side pane
 
 Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal).
 
-## Try it
+## More
 
-The response below is what an admin page's API call might send, and what the side panel shows for it.`,
-		json(response, 'response'),
-		`A shop's product page writes this JSON-LD for search engines, and shows none of it. The extension lists it under **Page**.`,
-		json(aboutThePage, 'about-the-page'),
-		`## More
-
-What it reads, and when: [docs/browser-extension.md](${doc('docs/browser-extension.md')}).`
-	]);
-	return example('browser-extension', page);
-}
-
-export function orca(): Example {
-	const stock = csv([
-		['sku', 'product', 'stock', 'price'],
-		['LAMP-01', 'Desk lamp', 42, '29.90'],
-		['NOTE-03', 'Notebook', 310, '4.50'],
-		['HEAD-07', 'Headphones', 18, '79.00'],
-		['BOTL-02', 'Water bottle', 96, '12.00']
-	]);
-	const page = markdownPage([
-		`# Orca
+What it reads, and when: [docs/browser-extension.md](docs/browser-extension.md).`,
+	orca: `# Orca
 
 The Orca plugin shows a data file in an Orca editor tab, as the app shows it.
 
@@ -363,16 +175,25 @@ The Orca plugin shows a data file in an Orca editor tab, as the app shows it.
 
 Install **Arbitrary UI** (\`frehu.arbitrary-ui\`) from Orca's plugin catalog.
 
-## Try it
+## More
 
-Turn on **Edit** in the toolbar and change a stock count below: in Orca the change goes into the tab's text the same way.`,
-		{ fence: 'csv', text: stock, name: 'stock' },
-		`## More
+Installing it, and what it can't show: [docs/orca.md](docs/orca.md).`
+};
 
-Installing it, and what it can't show: [docs/orca.md](${doc('docs/orca.md')}).`
-	]);
-	return example('orca', page);
-}
+export const webApp = (): Example => hostPage('web-app', PAGES['web-app']);
+
+export const vscode = (): Example => hostPage('vscode', PAGES['vscode']);
+
+export const commandLine = (): Example =>
+	hostPage('command-line', PAGES['command-line']);
+
+export const githubPullRequests = (): Example =>
+	hostPage('github-pull-requests', PAGES['github-pull-requests']);
+
+export const browserExtension = (): Example =>
+	hostPage('browser-extension', PAGES['browser-extension']);
+
+export const orca = (): Example => hostPage('orca', PAGES['orca']);
 
 export function inYourOwnPage(): Example {
 	const tag = `<script type="module" src="arbitrary-ui.js"></script>
@@ -382,7 +203,8 @@ export function inYourOwnPage(): Example {
 	view.options = { carrier: { format: 'chip' }, hours: { sourceUnit: 'h' } };
 	view.text = responseBody;
 </script>`;
-	const page = markdownPage([
+	return hostPage(
+		'in-your-own-page',
 		`# In your own page
 
 Under an agreement for building Arbitrary UI into a product, a company can put its view inside its own pages, with its own name under it.
@@ -395,28 +217,18 @@ Under an agreement for building Arbitrary UI into a product, a company can put i
 
 ## Getting it
 
-Ask for an agreement on [the business page](https://ui.arbitrary.one/business#licensing).
-
-## Try it
-
-This is the whole setup:
+Ask for an agreement on [the business page](https://ui.arbitrary.one/business#licensing). Then this is the whole setup:
 
 \`\`\`html
 ${tag}
 \`\`\`
 
-And this is what it would show for a carrier's deliveries, with those options:`,
-		{
-			...json(deliveries(6), 'deliveries'),
-			columns: { carrier: { format: 'chip' }, hours: { sourceUnit: 'h' } }
-		},
-		`The site's home page runs this tag.
+[The site's home page](https://ui.arbitrary.one/) runs this tag.
 
 ## More
 
-Attributes, options and the license key: [docs/embedding.md](${doc('docs/embedding.md')}).`
-	]);
-	return example('in-your-own-page', page);
+Attributes, options and the license key: [docs/embedding.md](docs/embedding.md).`
+	);
 }
 
 /** Lists the category's pages, in the order its picker shows them (order.ts). */

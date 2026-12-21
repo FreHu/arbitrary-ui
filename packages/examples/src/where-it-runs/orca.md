@@ -12,18 +12,6 @@ The Orca plugin shows a data file in an Orca editor tab, as the app shows it.
 
 Install **Arbitrary UI** (`frehu.arbitrary-ui`) from Orca's plugin catalog.
 
-## Try it
-
-Turn on **Edit** in the toolbar and change a stock count below: in Orca the change goes into the tab's text the same way.
-
-```csv #stock
-sku,product,stock,price
-LAMP-01,Desk lamp,42,29.90
-NOTE-03,Notebook,310,4.50
-HEAD-07,Headphones,18,79.00
-BOTL-02,Water bottle,96,12.00
-```
-
 ## More
 
 Installing it, and what it can't show: [docs/orca.md](https://github.com/FreHu/arbitrary-ui/blob/main/docs/orca.md).

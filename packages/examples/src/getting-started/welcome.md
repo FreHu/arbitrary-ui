@@ -178,7 +178,7 @@ In the data, `amount` is only a number: 1830.91, nothing more. The page looked a
 
 ## Charts
 
-A table grouped by one of its columns draws a chart of its groups: bars, lines over time, a pie, how values spread. The **Charts** page in Getting started walks through them.
+A table grouped by one of its columns draws a chart of its groups: bars, lines over time, a pie, how values spread. The **Charts** page walks through them.
 
 ## CSV, pasted
 

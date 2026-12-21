@@ -1,6 +1,6 @@
 # Embedding
 
-Say a company shows its customers JSON, in a webhook inspector, an API console or an admin panel. Under an agreement for building Arbitrary UI into a product ([licensing](https://ui.arbitrary.one/business#licensing)), it can put Arbitrary UI's view inside its own page. This doc says how, and how to put the company's own name under the view. [The In your own page example](https://ui.arbitrary.one/app?example=in-your-own-page) shows the setup and what it draws.
+Say a company shows its customers JSON, in a webhook inspector, an API console or an admin panel. Under an agreement for building Arbitrary UI into a product ([licensing](https://ui.arbitrary.one/business#licensing)), it can put Arbitrary UI's view inside its own page. This doc says how, and how to put the company's own name under the view. [The In your own page example](https://ui.arbitrary.one/app?example=in-your-own-page) shows the setup.
 
 ## The `<arbitrary-ui>` tag
 

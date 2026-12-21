@@ -492,7 +492,7 @@
 								href="{resolve('/app')}?example=command-line"
 								class="link surface-link"
 							>
-								Try it on an example
+								See what it adds
 							</a>
 						</p>
 					</article>

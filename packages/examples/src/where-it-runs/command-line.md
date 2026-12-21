@@ -14,9 +14,7 @@
 
 Run it with `npx arbitrary-ui`, or install it with `npm install -g arbitrary-ui`. It needs Node 24 or later and makes no network requests.
 
-## Try it
-
-**Export > Data and settings, zipped** saves this page with the orders it embeds. Unzip it, then run these in the `command-line` folder:
+Then run it on a data file of yours, here `orders.csv` with a status, an amount and a count of items:
 
 ```sh
 npx arbitrary-ui export orders.csv --open
@@ -25,10 +23,6 @@ npx arbitrary-ui select orders.csv "$[?@.status == 'refunded']"
 npx arbitrary-ui expr orders.csv "amount / items"
 npx arbitrary-ui infer-schema orders.csv -o orders.schema.json
 ```
-
-The orders, as this page embeds them:
-
-[Orders](command-line/orders.csv 'embed')
 
 ## With any agent
 

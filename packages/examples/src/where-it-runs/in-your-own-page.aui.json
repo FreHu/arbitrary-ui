@@ -1,8 +1,1 @@
-{
-	"$.blocks.deliveries[].carrier": {
-		"format": "chip"
-	},
-	"$.blocks.deliveries[].hours": {
-		"sourceUnit": "h"
-	}
-}
+{}

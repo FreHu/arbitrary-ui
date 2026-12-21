@@ -17,14 +17,6 @@ npx arbitrary-ui export results.xml -o test-report.html
 gh pr-artifact publish <pr> test-report.html --name test-report
 ```
 
-## Try it
-
-The run below is a JUnit report, as a test runner writes it. It reads as a test report by itself: the two failures first, each with its message under it.
-
-[Test run](github-pull-requests/results.xml 'embed')
-
-**Export > A page** saves it as the file that goes up as the artifact.
-
 ## More
 
 The recipe, with a GitHub Actions job: [docs/cli.md](https://github.com/FreHu/arbitrary-ui/blob/main/docs/cli.md#a-test-report-on-a-pull-request).
