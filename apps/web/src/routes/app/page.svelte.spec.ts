@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { install, uninstall } from '@arbitrary-ui/core/plugins';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
@@ -14,6 +14,7 @@ import { handOver, takeHandedOver } from '#web/workspace/handover.ts';
 import { EditorView } from '@codemirror/view';
 import Page from './+page.svelte';
 import { deleteAsk } from './ask-delete.svelte';
+import { KEPT_TEXT } from './kept-text';
 import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
 import {
 	fromMore,
@@ -27,6 +28,9 @@ import {
  */
 
 const testAddress = location.href;
+
+/** Keeps an empty text from the last visit: the visit opens on no example. */
+const NOTHING_KEPT = { [KEPT_TEXT]: '{"text":""}' };
 
 afterEach(async () => {
 	// A question left open would open again over the next test's page.
@@ -351,7 +355,7 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 	});
 
 	it('a folder opened by Enter keeps the keyboard in Files; Backspace lands on the folder come from', async () => {
-		await openApp({}, { 'arbitrary-ui:text': '' });
+		await openApp({}, NOTHING_KEPT);
 		const examples = page.getByRole('link', { name: t('folders.examples') });
 		await expect.element(examples).toBeVisible();
 		(examples.element() as HTMLElement).focus();
@@ -990,7 +994,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 	const openFolderApp = (
 		query: Record<string, string> = {},
 		kept: Record<string, string> = {}
-	) => openApp(query, { 'arbitrary-ui:text': '', ...kept });
+	) => openApp(query, { ...NOTHING_KEPT, ...kept });
 
 	it('opens from the home page as a table of its files, the path above it, its name in the address', async () => {
 		await rememberFolder(FILES);
@@ -1217,9 +1221,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await page.getByRole('button', { name: t('app.home') }).click();
 		await page.getByRole('link', { name: 'page-spec' }).click();
 		await expect.poll(sorted).toBe('ascending');
-		expect(localStorage.getItem('arbitrary-ui:text') ?? '').not.toContain(
-			'cities.json'
-		);
+		expect(localStorage.getItem(KEPT_TEXT) ?? '').not.toContain('cities.json');
 		await expect
 			.element(page.elementLocator(document.getElementById('export')!))
 			.toBeDisabled();
@@ -1639,17 +1641,70 @@ describe('a folder', { timeout: 60_000 }, () => {
 		});
 		await openApp({ folder: 'page-spec', file: 'cities.json' });
 		await expect.element(page.getByText('Brno')).toBeVisible();
-		await expect
-			.poll(() => localStorage.getItem('arbitrary-ui:css'))
-			.toBe('.town {}');
 		await page.getByRole('button', { name: t('app.home') }).click();
 		await forgetTile('page-spec');
 		await expect.poll(() => page.getByText('Brno').query()).toBeNull();
-		// Its options and CSS go with it, as its text does.
-		for (const key of ['text', 'aui', 'css', 'aui-around'])
-			await expect
-				.poll(() => localStorage.getItem(`arbitrary-ui:${key}`) ?? '')
-				.toMatch(/^(|\{\})$/);
+		// Nothing of it is in page storage: its text, options and CSS.
+		await expect.poll(keptOfFile).toEqual([]);
+	});
+
+	/** Lists the page storage keys that hold anything of cities.json: its text, options or CSS. */
+	const keptOfFile = () =>
+		Object.keys(localStorage).filter((k) =>
+			/Brno|Town|\.town/.test(localStorage.getItem(k) ?? '')
+		);
+
+	it('keeps nothing of a remembered file open, so a visit on the home page shows none of it', async () => {
+		await rememberFolder({
+			'cities.json': '[{"city":"Brno"}]',
+			'cities.aui.json': '{"city": {"label": "Town"}}',
+			'cities.css': '.town {}'
+		});
+		await openApp({ folder: 'page-spec', file: 'cities.json' });
+		await expect.element(page.getByText('Town')).toBeVisible();
+		await expect
+			.poll(() => localStorage.getItem('arbitrary-ui:current'))
+			.toBeTruthy();
+		expect(keptOfFile()).toEqual([]);
+		// The next visit, on the home page with the preview: the file isn't shown from a copy.
+		const kept = { ...localStorage };
+		cleanup();
+		await openApp({ layout: 'side', panes: 'files,preview' }, kept);
+		await expect
+			.element(page.getByRole('link', { name: 'page-spec' }))
+			.toBeVisible();
+		expect(page.getByText('Brno').query()).toBeNull();
+	});
+
+	it('drops the text older versions kept, which may be a remembered file’s', async () => {
+		await openApp(
+			{ layout: 'side', panes: 'files,preview' },
+			{
+				'arbitrary-ui:text': '# Cited sources',
+				'arbitrary-ui:edited-from': 'report.md'
+			}
+		);
+		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
+		expect(page.getByText('Cited sources').query()).toBeNull();
+		expect(localStorage.getItem('arbitrary-ui:text')).toBeNull();
+		expect(localStorage.getItem('arbitrary-ui:edited-from')).toBeNull();
+	});
+
+	it('keeps a file opened once with its name, so the next visit reads it as that file', async () => {
+		await openApp({ layout: 'side', panes: 'files,preview' }, NOTHING_KEPT);
+		openFiles({ 'notes.md': '# Plan\n\n- one\n' });
+		await expect
+			.element(page.getByRole('heading', { name: 'Plan' }))
+			.toBeVisible();
+		await expect
+			.poll(() => localStorage.getItem(KEPT_TEXT))
+			.toBe('{"text":"# Plan\\n\\n- one\\n","name":"notes.md"}');
+		const kept = { ...localStorage };
+		cleanup();
+		await openApp({ layout: 'side', panes: 'files,preview' }, kept);
+		await expect
+			.element(page.getByRole('heading', { name: 'Plan' }))
+			.toBeVisible();
 	});
 
 	it('the examples open from the home page as a folder too, the first opening beside them when nothing is open', async () => {
@@ -1714,7 +1769,7 @@ describe('values changed in the preview', () => {
 
 	it('change the text, unsaved until Save writes the file; Ctrl+Z takes the last one back', async () => {
 		await rememberFolder({ 'stock.csv': STOCK });
-		await openApp({ folder: 'page-spec' }, { 'arbitrary-ui:text': '' });
+		await openApp({ folder: 'page-spec' }, NOTHING_KEPT);
 		await page.getByRole('link', { name: 'stock.csv' }).click();
 		await expect.element(page.getByText('B-2')).toBeVisible();
 		await page.getByRole('button', { name: t('document.edit') }).click();
@@ -1743,7 +1798,7 @@ describe('values changed in the preview', () => {
 	});
 
 	it('aren’t offered for files compared, and are for one file', async () => {
-		await openApp({}, { 'arbitrary-ui:text': '' });
+		await openApp({}, NOTHING_KEPT);
 		const edit = page.getByRole('button', { name: t('document.edit') });
 		openFiles({ 'a.json': '[{"x":1}]', 'b.json': '[{"x":2}]' });
 		await expect.poll(() => document.querySelector('.au-table')).not.toBeNull();

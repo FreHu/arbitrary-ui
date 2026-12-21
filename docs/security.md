@@ -184,7 +184,7 @@ You open them with the browser's file picker, or by drag and drop.
 ### Remembered across visits, in this browser only
 
 - the files and folders opened, as browser file handles in IndexedDB. The browser asks for permission again on a later visit.
-- the last text typed or pasted, in `localStorage`, up to 2 million characters
+- the last text typed, pasted, or opened from a file the browser doesn't remember, with the file's name, in `localStorage`, up to 2 million characters. The text of a remembered file is never copied there, so forgetting the file leaves none of it.
 - display settings, and the newest version What's new has shown
 - on a self-hosted copy, a license key pasted into the settings, and whether the license notice was dismissed
 - a freeze recorder's short record of clicks and timings before a page freeze, in IndexedDB. It shows on the next load and is never sent anywhere.

@@ -51,6 +51,12 @@
 		type PanelView
 	} from './panel-layout.ts';
 	import { exampleOptionsKey, OpenDocument } from './open-document.svelte.ts';
+	import {
+		forgetKeptText,
+		keepText,
+		loadKeptText,
+		toKeep
+	} from './kept-text.ts';
 	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 	import { ValueEdits } from '@arbitrary-ui/viewer/document/value-edits.svelte.ts';
 	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
@@ -136,8 +142,7 @@
 		loadJson,
 		oneOf,
 		remove,
-		save,
-		trySave
+		save
 	} from '@arbitrary-ui/core/input/storage';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
@@ -218,31 +223,31 @@
 	onMount(sayUnhandledFailures);
 
 	const STORE = {
-		text: 'arbitrary-ui:text',
 		auiText: 'arbitrary-ui:aui',
 		auiAround: 'arbitrary-ui:aui-around',
 		css: 'arbitrary-ui:css',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
-		editedFrom: 'arbitrary-ui:edited-from',
 		split: 'arbitrary-ui:split',
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
 		optionReference: 'arbitrary-ui:option-reference'
 	};
 
-	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
-	const MAX_SAVED_CHARS = 2_000_000;
-
 	/** Holds what the address names: the file to open and the layout to show it in (see address.ts). */
 	const address = readAddress(location.search);
+	/** Holds the reader's own text the last visit kept (kept-text.ts); a remembered file's never is. */
+	const kept = loadKeptText();
 	/** Says what the visit opens first: what the address links to, else what showed last. */
 	const start = visitStart(
 		address,
 		location.search,
-		{ text: load(STORE.text), exampleId: load(STORE.example) },
+		{ text: kept?.text ?? null, exampleId: load(STORE.example) },
 		allExamples
 	);
+	/** Holds the example the document starts as: the one loaded, or the one the kept text came from. */
+	const startExample =
+		start.loadsExample || start.text !== null ? start.example : undefined;
 	/** The screen is wide enough for panes side by side. */
 	const wideQuery = matchMedia('(min-width: 768px)');
 	let wide = $state(wideQuery.matches);
@@ -333,26 +338,26 @@
 			},
 			read: () => parse(shown.text),
 			closed: () => {
-				for (const key of [
-					STORE.text,
-					STORE.auiText,
-					STORE.css,
-					STORE.auiAround
-				])
+				forgetKeptText();
+				for (const key of [STORE.auiText, STORE.css, STORE.auiAround])
 					remove(key);
 			},
 			locale: () => format.locale
 		},
 		{
 			text: start.text ?? '',
-			auiText: load(STORE.auiText) ?? '',
-			css: load(STORE.css) ?? '',
-			auiAround: loadJson(STORE.auiAround, isPlainObject, {}),
-			exampleId: start.example?.id ?? '',
-			// The last visit's text, edited away from an example, is read as that example's file again.
-			editedFrom: (start.text !== null && load(STORE.editedFrom)) || undefined,
+			// The files beside the text come back with it: a remembered file's come from beside it.
+			auiText: (kept && load(STORE.auiText)) || '',
+			css: (kept && load(STORE.css)) || '',
+			auiAround: kept ? loadJson(STORE.auiAround, isPlainObject, {}) : {},
+			// An example names the document only where it shows: loaded, or the text kept from it. A home
+			// visit with nothing kept loads none, and an empty preview named after one would mislead.
+			exampleId: startExample?.id ?? '',
+			// The last visit's text reads as it did: an example edited away as that example's file
+			// (`welcome.md`), a file opened once as that file.
+			editedFrom: (start.text !== null && kept?.name) || undefined,
 			jumpedTo: address.at && { path: address.at, name: undefined },
-			besideExample: start.example
+			besideExample: startExample
 		}
 	);
 	/** Holds what belongs to the document shown: its text and the files beside it, where it came from, its names. */
@@ -551,7 +556,7 @@
 			editors.tab === 'data' ? 'aui' : 'data'
 		)
 	);
-	$effect(() => save(STORE.auiAround, JSON.stringify(shown.auiAround)));
+	$effect(() => keepBeside(STORE.auiAround, JSON.stringify(shown.auiAround)));
 
 	if (start.example && start.loadsExample)
 		od.startExample(
@@ -1264,20 +1269,41 @@
 				shown.editedFrom ??= shown.exampleFileName;
 				shown.exampleId = '';
 			}
-			// Not kept (too big, storage full, or about files the next visit won't have): the older
-			// text mustn't come back on the next visit.
-			if (
-				src === shown.aboutOpened
-				|| src.length > MAX_SAVED_CHARS
-				|| !trySave(STORE.text, src)
-			)
-				remove(STORE.text);
+			keepShown(src);
 		}
 	);
 
-	// What the text reads as depends on its file's name too (`.md` is markdown). The last visit's
-	// file comes back after its saved text was read, under no name, and with the same text, which
-	// the parse above never reads again; an example edited away loses its name: a new name reads it again.
+	/**
+	 * Says a file the browser remembers is behind the document: open, or compared. It comes back from
+	 * there, so nothing of it is kept in page storage, where forgetting the file wouldn't reach.
+	 */
+	const fromRemembered = $derived(!!ws.current || shown.compared.length > 0);
+	/** Keeps `src`, the shown text, for the next visit with the name it reads as, or drops what was kept. */
+	function keepShown(src: string) {
+		const doc = shown;
+		keepText(
+			toKeep({
+				text: src,
+				aboutOpened: doc.aboutOpened,
+				fromRemembered,
+				name: doc.editedFrom ?? doc.openedData?.name
+			})
+		);
+	}
+	/** Keeps a file beside the text (its options, CSS) under `key`, as the text is kept: not a remembered file's. */
+	function keepBeside(key: string, src: string) {
+		if (fromRemembered) remove(key);
+		else save(key, src);
+	}
+	// Kept again as what it is changes: a remembered file opened over the text, or a name given to it.
+	$effect(() => {
+		void [fromRemembered, shown.editedFrom, shown.openedData];
+		untrack(() => keepShown(shown.text));
+	});
+
+	// What the text reads as depends on its file's name too (`.md` is markdown). The file a document
+	// is read under can come after its text was read, with the same text, which the parse above never
+	// reads again; an example edited away loses its name: a new name reads it again.
 	$effect(() => {
 		const name = shown.dataName;
 		if (name === readOf.name) return;
@@ -1334,7 +1360,7 @@
 		(src) => {
 			const doc = shown;
 			doc.applyOptions(src);
-			save(STORE.auiText, src);
+			keepBeside(STORE.auiText, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
 			if (!doc.auiRead.invalid) inBackground(onDisk.saveBeside('aui', src));
 			const id = doc.exampleId;
@@ -1350,7 +1376,7 @@
 		200,
 		(src) => {
 			shown.appliedCss = src;
-			save(STORE.css, src);
+			keepBeside(STORE.css, src);
 			inBackground(onDisk.saveBeside('css', src));
 		}
 	);
@@ -1505,7 +1531,6 @@
 		show: showAddress
 	});
 	$effect(() => save(STORE.example, shown.exampleId));
-	$effect(() => save(STORE.editedFrom, shown.editedFrom ?? ''));
 	$effect(() => save(STORE.tab, editors.tab));
 	$effect(() => save(STORE.tab2, editors2.tab));
 	/** A shown editor pane has the data open. */

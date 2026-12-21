@@ -8,7 +8,7 @@ const names = async () => (await indexedDB.databases()).map((d) => d.name);
 describe('starting over', () => {
 	it('forgets the settings, layout and remembered files, and keeps the license key and other sites’ keys', async () => {
 		localStorage.setItem('arbitrary-ui:theme', 'builtin:paper');
-		localStorage.setItem('arbitrary-ui:text', '$$ \\pdv{f}{x} $$');
+		localStorage.setItem('arbitrary-ui:own-text', '{"text":"$$ x $$"}');
 		localStorage.setItem(LICENSE_KEY, 'key');
 		localStorage.setItem('someone-else', 'kept');
 		await inStore(
@@ -23,7 +23,7 @@ describe('starting over', () => {
 		await startOver();
 
 		expect(localStorage.getItem('arbitrary-ui:theme')).toBeNull();
-		expect(localStorage.getItem('arbitrary-ui:text')).toBeNull();
+		expect(localStorage.getItem('arbitrary-ui:own-text')).toBeNull();
 		expect(localStorage.getItem(LICENSE_KEY)).toBe('key');
 		expect(localStorage.getItem('someone-else')).toBe('kept');
 		expect(await names()).not.toContain('arbitrary-ui-start-over-spec');
