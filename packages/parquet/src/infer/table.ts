@@ -2,11 +2,14 @@
 // the codecs load when a Parquet file is read: a page that shows none loads none of them.
 import type { FileMetaData, ParquetParsers, SchemaElement } from 'hyparquet';
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
-import {
-	losesDigits,
-	rememberWritten
-} from '@arbitrary-ui/core/infer/values/written-digits';
 import { fileTypes, SNIFF_BYTES } from '@arbitrary-ui/core/plugins';
+import {
+	decimal,
+	decimalOfBytes,
+	isByteDecimal,
+	keepDigits,
+	WideDecimal
+} from './decimal';
 import { decompressor } from './dictionary';
 import { classNames } from './features';
 import { columnSummary, type ColumnSummary } from './summary';
@@ -41,66 +44,6 @@ const parsers: Partial<ParquetParsers> = {
 		isoTime(days * MS_PER_DAY)?.slice(0, 10) ?? String(days),
 	decimalFromUnscaled: decimal
 };
-
-/**
- * Holds a DECIMAL whose digits a double can't hold: its nearest double, and its digits. plain()
- * makes it the number and remembers the digits on the object holding it (rememberWritten).
- */
-class WideDecimal {
-	readonly value: number;
-	readonly text: string;
-	constructor(value: number, text: string) {
-		this.value = value;
-		this.text = text;
-	}
-}
-
-/**
- * Reads a DECIMAL from its unscaled integer and scale: a number, a BigInt when it is an integer past
- * 2^53 (as INT64 is), or a WideDecimal when its digits don't fit a double.
- */
-function decimal(
-	unscaled: bigint,
-	scale: number
-): number | bigint | WideDecimal {
-	if (scale <= 0) {
-		const whole = unscaled * 10n ** BigInt(-scale);
-		return BigInt(Number(whole)) === whole ? Number(whole) : whole;
-	}
-	const negative = unscaled < 0n;
-	const digits = String(negative ? -unscaled : unscaled).padStart(
-		scale + 1,
-		'0'
-	);
-	const text = `${negative ? '-' : ''}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
-	const value = Number(text);
-	return losesDigits(text, value) ? new WideDecimal(value, text) : value;
-}
-
-/**
- * Tells whether a column is a DECIMAL stored as bytes. hyparquet reads the footer's lowest and highest
- * value of such a column as bytes, where it reads those of the other decimals as numbers.
- */
-const isByteDecimal = (e: SchemaElement) =>
-	e.type === 'BYTE_ARRAY'
-	&& (e.converted_type === 'DECIMAL' || e.logical_type?.type === 'DECIMAL');
-
-/** Reads a DECIMAL's scale, from the old field or else the logical type, as hyparquet does. */
-const scaleOf = (e: SchemaElement) =>
-	e.scale ?? (e.logical_type?.type === 'DECIMAL' ? e.logical_type.scale : 0);
-
-/** Reads a DECIMAL's unscaled integer from its bytes: big-endian two's complement. */
-function unscaledOf(bytes: Uint8Array): bigint {
-	if (!bytes.length) return 0n;
-	let n = 0n;
-	for (const b of bytes) n = (n << 8n) | BigInt(b);
-	return bytes[0] & 0x80 ? n - (1n << BigInt(8 * bytes.length)) : n;
-}
-
-/** Remembers a WideDecimal's digits on the object that now holds its number under `key`. */
-function keepDigits(holder: object, key: string | number, read: unknown) {
-	if (read instanceof WideDecimal) rememberWritten(holder, key, read.text);
-}
 
 /**
  * Keeps the footer's lowest and highest bytes as bytes, for the summary to read as their column's
@@ -182,12 +125,15 @@ export async function readParquet(
 	const top = topColumns(metadata);
 	const columns = top.map((e) => e.name);
 	const formats = columnFormats(top);
-	const byteDecimals = new Set(top.filter(isByteDecimal).map((e) => e.name));
+	const byteDecimals = new Map(
+		top.filter(isByteDecimal).map((e) => [e.name, e])
+	);
 	for (const e of top)
 		if (
 			e.type === 'BYTE_ARRAY'
 			&& !e.num_children
 			&& !formats.has(e.name)
+			&& !byteDecimals.has(e.name)
 			// The footer's lowest and highest count too: a file opened with few or no rows read.
 			&& readsAsHex([
 				...rows.map((r) => (r as Record<string, unknown>)[e.name]),
@@ -198,9 +144,14 @@ export async function readParquet(
 	const shown = (c: string, v: unknown) =>
 		v === null || v === undefined ? v : (formats.get(c) ?? plain)(v);
 	// The footer's lowest and highest bytes read as their column's cells do, but a picture or sound
-	// there may be cut short, so it shows as hex rather than as a broken picture.
+	// there may be cut short, so it shows as hex rather than as a broken picture. A wide decimal stays
+	// one, for the summary to keep its digits.
 	const footer = (c: string, v: unknown) => {
-		if (!(v instanceof Uint8Array) || byteDecimals.has(c)) return shown(c, v);
+		if (v instanceof WideDecimal) return v;
+		const decimalColumn = byteDecimals.get(c);
+		if (decimalColumn && v instanceof Uint8Array)
+			return decimalOfBytes(v, decimalColumn);
+		if (!(v instanceof Uint8Array)) return shown(c, v);
 		return formats.get(c) === hexOrPlain ? hex(v) : (text(v) ?? hex(v));
 	};
 	return {
@@ -275,10 +226,6 @@ function columnFormats(
 		if (e.converted_type === 'INTERVAL')
 			formats.set(e.name, (v) =>
 				v instanceof Uint8Array && v.length === 12 ? duration(v) : plain(v)
-			);
-		if (isByteDecimal(e))
-			formats.set(e.name, (v) =>
-				plain(v instanceof Uint8Array ? decimal(unscaledOf(v), scaleOf(e)) : v)
 			);
 	}
 	return formats;

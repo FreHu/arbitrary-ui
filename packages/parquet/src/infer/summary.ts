@@ -9,6 +9,7 @@ import type {
 	SchemaElement
 } from 'hyparquet';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
+import { keepDigits, numberOf, WideDecimal } from './decimal';
 import { dictionaryValues } from './dictionary';
 
 /** Sets how many distinct values a column lists by name; more, and it gives their count alone. */
@@ -56,11 +57,10 @@ export function columnSummary(
 		);
 		Object.assign(
 			s,
-			asWrittenWhereRowsAre(
-				element.name,
-				figures(chunks, (v) => plain(element.name, v))
-			)
+			figures(chunks, (v) => plain(element.name, v))
 		);
+		for (const key of ['min', 'max'] as const)
+			if (key in s) asWrittenWhereRowsAre(s, key);
 		const values = valuesOrNone(() =>
 			dictionaryValues(bytes, metadata, element.name, decompress)
 		);
@@ -88,22 +88,21 @@ function valuesOrNone(read: () => Set<string> | undefined) {
 /**
  * Writes a number column's lowest and highest as text where its rows show its numbers as written: an
  * ID or a year reads `1272` in its rows, and the summary's own `min` and `max` columns would group
- * its digits as an amount's (`1,272`).
+ * its digits as an amount's (`1,272`). A decimal wider than a double keeps its digits: as its text,
+ * or as its double with the digits remembered, as a row's cell does.
  */
-function asWrittenWhereRowsAre(
-	column: string,
-	f: Pick<ColumnSummary, 'empty' | 'min' | 'max'>
-): Pick<ColumnSummary, 'empty' | 'min' | 'max'> {
-	const asWritten = (v: unknown) =>
-		(typeof v === 'number' || typeof v === 'bigint')
-		&& formatValue(column, v).kind === 'plain'
-			? String(v)
-			: v;
-	return {
-		...f,
-		...('min' in f && { min: asWritten(f.min) }),
-		...('max' in f && { max: asWritten(f.max) })
-	};
+function asWrittenWhereRowsAre(s: ColumnSummary, key: 'min' | 'max') {
+	const read = s[key];
+	const n = numberOf(read);
+	if (
+		(typeof n === 'number' || typeof n === 'bigint')
+		&& formatValue(s.column, n).kind === 'plain'
+	)
+		s[key] = read instanceof WideDecimal ? read.text : String(n);
+	else {
+		s[key] = n;
+		keepDigits(s, key, read);
+	}
 }
 
 /** Sums the empty values and finds the lowest and highest over every row group's statistics. */
@@ -118,15 +117,23 @@ function figures(
 	const lows = stats.map((s) => plain(s?.min_value));
 	const highs = stats.map((s) => plain(s?.max_value));
 	if (lows.length && lows.every(comparable))
-		out.min = lows.reduce((a, b) => (b < a ? b : a));
+		out.min = lows.reduce((a, b) => (order(b) < order(a) ? b : a));
 	if (highs.length && highs.every(comparable))
-		out.max = highs.reduce((a, b) => (b > a ? b : a));
+		out.max = highs.reduce((a, b) => (order(b) > order(a) ? b : a));
 	return out;
 }
 
-/** Tells whether a value orders with `<` against another of its kind: a number, a BigInt or text. */
-const comparable = (v: unknown): v is number | bigint | string =>
-	typeof v === 'number' || typeof v === 'bigint' || typeof v === 'string';
+/**
+ * Tells whether a value orders with `<` against another of its kind: a number, a BigInt or text,
+ * or a decimal wider than a double, by its double.
+ */
+const comparable = (v: unknown) =>
+	typeof v === 'number'
+	|| typeof v === 'bigint'
+	|| typeof v === 'string'
+	|| v instanceof WideDecimal;
+
+const order = (v: unknown) => numberOf(v) as number | bigint | string;
 
 /** Names a column's type as Parquet's own words: the logical type where there is one, else the stored one. */
 export function typeName(e: SchemaElement): string {

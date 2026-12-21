@@ -71,6 +71,21 @@ describe('a DECIMAL wider than a double', () => {
 		expect(summary[0]).toMatchObject({ min: -2.5, max: 19.99 });
 	});
 
+	for (const type of ['FIXED_LEN_BYTE_ARRAY', 'BYTE_ARRAY'] as const)
+		it(`describes a DECIMAL(38,9) in ${type} by its lowest and highest with every digit`, async () => {
+			const { summary } = await readParquet(
+				decimalFile(type, 38, 9, [
+					9876543210123456789n,
+					-9876543210123456789n,
+					1n
+				])
+			);
+			const [s] = summary;
+			// As text where the rows show their numbers as written, else the double with its digits.
+			expect(writtenAt(s, 'min') ?? s.min).toBe('-9876543210.123456789');
+			expect(writtenAt(s, 'max') ?? s.max).toBe('9876543210.123456789');
+		});
+
 	it('writes every digit when the opened file is written out as JSON', async () => {
 		install(parquetCore);
 		const file = decimalFile('FIXED_LEN_BYTE_ARRAY', 38, 9, [
