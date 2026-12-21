@@ -5,6 +5,7 @@
 	 * over it. A file opened from it becomes the document, in the preview; the folder stays here.
 	 * What the reader changes in its table (a sort, a group) is kept for that folder in this browser.
 	 */
+	import type { Snippet } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { parseAui } from '@arbitrary-ui/core/infer/aui';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
@@ -28,7 +29,8 @@
 		ownPath,
 		onkeydown,
 		openLink,
-		toolsAbove = false
+		toolsAbove = false,
+		homeNotice
 	}: {
 		folders: Folders;
 		/** Shows the folder's path over the table: the top bar names the document open beside it. */
@@ -48,6 +50,8 @@
 		 * toolbar then keeps only its own, and none of Table, Cards and Code.
 		 */
 		toolsAbove?: boolean;
+		/** Shows on Home, over its tiles: the last file offered again. */
+		homeNotice?: Snippet;
 	} = $props();
 
 	// The listing names files and folders by ids of the app's own: two folders of one name show
@@ -96,6 +100,9 @@
 {/if}
 {#if folders.failure}
 	<Banner tone="warn">{folders.failure}</Banner>
+{/if}
+{#if folders.onShow?.id === HOME_FOLDER}
+	{@render homeNotice?.()}
 {/if}
 {#each folders.notices as notice (notice)}
 	<Banner tone="note">{notice}</Banner>

@@ -57,6 +57,9 @@
 		loadKeptText,
 		toKeep
 	} from './kept-text.ts';
+	import { keepTabShows, tabShowed } from './tab-shows.ts';
+	import ReopenBar from './ReopenBar.svelte';
+	import { whyClosed } from './folder-kinds';
 	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 	import { ValueEdits } from '@arbitrary-ui/viewer/document/value-edits.svelte.ts';
 	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
@@ -115,7 +118,7 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
+	import { baseName, extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import {
 		auiFilesUsed,
@@ -170,6 +173,7 @@
 	import {
 		Workspace,
 		isCurrent,
+		type Current,
 		pickedFolderAui,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
@@ -242,7 +246,11 @@
 	const start = visitStart(
 		address,
 		location.search,
-		{ text: kept?.text ?? null, exampleId: load(STORE.example) },
+		{
+			text: kept?.text ?? null,
+			exampleId: load(STORE.example),
+			tabShowedHome: tabShowed() === 'home'
+		},
 		allExamples
 	);
 	/** Holds the example the document starts as: the one loaded, or the one the kept text came from. */
@@ -654,7 +662,7 @@
 				if (start.showsPlace) await showAddress(address);
 				// A link's file that can't open yet leaves the page as a visit without it opens.
 				if (lastFile && start.reopensLast && !ws.current && !shown.exampleId)
-					await od.openFile(lastFile);
+					await reopenLast(lastFile);
 				linkWait.wait(waiting);
 				// Dev only: the files the address names with ?devfile=, over whatever came back.
 				const dev = await devFiles(location.search);
@@ -667,9 +675,67 @@
 			clearTimeout(offerSkip);
 		};
 	});
+	/**
+	 * Holds the remembered file shown last, on a visit whose browser asks before the page reads it
+	 * again: Home offers it, and the click asks and opens it. Ends when something else opens.
+	 */
+	let reopenOffer = $state.raw<{ at: Current; name: string; over: unknown }>();
+	$effect(() => {
+		if (reopenOffer && shown !== reopenOffer.over) reopenOffer = undefined;
+	});
+
+	/**
+	 * Opens `at`, the remembered file shown last, where the browser still lets the page read it; offers
+	 * it for a click where it asks first. One forgotten, deleted or moved since opens nothing, unsaid:
+	 * Files shows it as gone.
+	 */
+	async function reopenLast(at: Current) {
+		const o = ws.openedOf(at.id);
+		if (o?.access === 'prompt')
+			reopenOffer = {
+				at,
+				name: at.path ? baseName(at.path) : o.entry.name,
+				over: shown
+			};
+		else if (o?.access === 'granted') await od.openFile(at).catch(() => false);
+	}
+
+	// The last file forgotten (or the folder it is in) is no longer offered, nor opened on a later visit.
+	ws.onForgotten((id) => {
+		if (loadJson(STORE.current, isCurrent, null)?.id !== id) return;
+		reopenOffer = undefined;
+		remove(STORE.current);
+	});
+
+	/** Asks the browser to read the offered file again, from the reader's click, and opens it. */
+	async function takeReopenOffer() {
+		const offer = reopenOffer;
+		if (!offer) return;
+		const view = await ws.reconnect(offer.at.id);
+		const why = view && whyClosed(view);
+		if (why) {
+			toast(why, undefined, { tone: 'warn' });
+			return;
+		}
+		if (await od.openFile(offer.at).catch(() => false)) reopenOffer = undefined;
+	}
+
+	/** Holds the document the visit started with: until another opens, the last file stays remembered. */
+	const startedWith = od.shown;
+	// Remembers the remembered file shown, for the next visit to open again; it stays until another
+	// document opens in its place, or it is forgotten (closed).
 	$effect(() => {
 		if (ws.current) save(STORE.current, JSON.stringify(ws.current));
-		else remove(STORE.current);
+		else if (shown !== startedWith) remove(STORE.current);
+	});
+	// Remembers whether this tab shows Home or a document, so a refresh on Home stays there. Not while
+	// the visit is still coming back, or offers its last file: that would read as a choice of Home.
+	$effect(() => {
+		const onHome =
+			folders.onShow?.id === HOME_FOLDER
+			&& !documentOpen
+			&& !folders.settingsOpen;
+		if (!restoring && !reopenOffer) keepTabShows(onHome ? 'home' : 'document');
 	});
 
 	/** Names the open file's folder and path, when it is a file in a remembered folder. */
@@ -2010,6 +2076,16 @@
 	<FolderTools {folders} />
 {/snippet}
 
+{#snippet reopenBar()}
+	{#if reopenOffer}
+		<ReopenBar
+			name={reopenOffer.name}
+			onreopen={startInBackground(takeReopenOffer)}
+			ondismiss={() => (reopenOffer = undefined)}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet previewPane(first: boolean, cls: string)}
 	<section
 		class="pane {cls}"
@@ -2040,6 +2116,10 @@
 				inMenu
 			>
 				{#snippet notices()}
+					<!-- On Home in Files where it shows; over the document where Files doesn't. -->
+					{#if !filesShown}
+						{@render reopenBar()}
+					{/if}
 					{#if linkWait.waiting}
 						<LinkedFileBar
 							link={linkWait.waiting.link}
@@ -2453,6 +2533,7 @@
 							openLink={(href) =>
 								followLink(ws, href, openLinked, folders.onShow)}
 							toolsAbove={folderToolsAbove}
+							homeNotice={reopenOffer ? reopenBar : undefined}
 						/>
 					</section>
 				{:else if pane === 'outline'}

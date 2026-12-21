@@ -14,15 +14,20 @@ const at = (query: string, kept: Kept = NOTHING) =>
 	visitStart(readAddress(query), query, kept, EXAMPLES);
 
 describe('visitStart', () => {
-	it('opens a bare visit on the home page, keeping what showed last for later', () => {
+	it('opens a bare visit on the home page, the last remembered file beside it', () => {
 		const v = at('', { text: '{"a":1}', exampleId: orders.id });
 		expect(v).toMatchObject({
 			home: true,
 			loadsExample: false,
 			text: '{"a":1}',
 			example: orders,
-			reopensLast: false
+			reopensLast: true
 		});
+	});
+
+	it('keeps a refresh on Home on Home: the tab showed it when it was left', () => {
+		const kept = { ...NOTHING, tabShowedHome: true };
+		expect(at('', kept)).toMatchObject({ home: true, reopensLast: false });
 	});
 
 	it('starts on the first example when nothing was kept', () => {

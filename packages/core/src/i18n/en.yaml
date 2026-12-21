@@ -224,6 +224,11 @@ app:
   linkOpenFolder: 'Open folder…'
   # Warning banner: a link names a file the folder doesn't hold (moved, renamed or deleted).
   linkMissing: 'The link opens {file} in “{folder}”, which has no such file.'
+  # Strip on Home on a new visit: {name} is the remembered file shown when the reader left, which the
+  # browser asks about before the page reads it again. Followed by the button reopenLastButton.
+  reopenLast: '{name} was open when you left. The browser asks before the page reads it again.'
+  # Button on that strip: asks the browser for access and opens the file.
+  reopenLastButton: 'Reopen {name}'
   # Warning banner: a link names a file in a folder, in a browser that can't open folders.
   linkUnsupported: 'The link opens {file} in the folder “{folder}”: opening a folder needs Chrome or Edge on a computer.'
   # Brief message after folders were dropped in a browser that can only read them: their files

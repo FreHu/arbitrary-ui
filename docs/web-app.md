@@ -19,6 +19,16 @@ Open files or a folder, drop them anywhere on the page, or paste data. The site'
 - **A dropped folder** in browsers other than Chrome or Edge on a computer opens at most 200 files and 4 levels of folders. The app says when it cut one short.
 - **Install the app** from the browser, and it works offline and appears in the system's **Open with** menu for data files.
 
+### What a visit opens
+
+A new visit opens Files on Home, and beside it what you had open when you left.
+
+- **A remembered file** opens again from disk when the browser still allows it, as the installed app often does. Otherwise Home names it with **Reopen**, and the browser asks in that click. Nothing of the file shows before.
+- **Text you pasted or typed** shows again, if that is what you had open last.
+- **A file forgotten, deleted or moved** since opens nothing; Files shows it as gone.
+- **A refresh** keeps what the tab showed: on Home it stays on Home, with a file it shows the file. Clicking Home in the app opens nothing.
+- **A link** opens what it names instead.
+
 Viewing works in any current browser. These need Chrome or Edge on a computer:
 
 - keeping files between visits

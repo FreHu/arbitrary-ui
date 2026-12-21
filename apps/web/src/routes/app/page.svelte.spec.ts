@@ -37,6 +37,7 @@ afterEach(async () => {
 	deleteAsk.current?.answer(false);
 	history.replaceState(null, '', testAddress);
 	localStorage.clear();
+	sessionStorage.clear();
 	for (const e of await listEntries()) await deleteEntry(e.id);
 	Reflect.deleteProperty(window, 'opener');
 });
@@ -731,6 +732,88 @@ describe('files the system opens with the installed app', () => {
 		await expect
 			.poll(() => localStorage.getItem('arbitrary-ui:current'))
 			.toBe('{"id":"kept"}');
+	});
+});
+
+describe('a visit at an address that names nothing', () => {
+	const LAST = { 'arbitrary-ui:current': '{"id":"f","path":"cities.json"}' };
+	const BARE = { layout: 'side', panes: 'files,preview' };
+	const brno = () => page.getByText('Brno').query();
+	/** Waits until the visit is back: the remembered folder listed on Home. */
+	const listed = () =>
+		expect.element(page.getByRole('link', { name: 'page-spec' })).toBeVisible();
+
+	it('reopens the remembered file shown last, where the browser still lets the page read it', async () => {
+		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
+		await openApp(BARE, LAST);
+		await expect.element(page.getByText('Brno')).toBeVisible();
+	});
+
+	it('offers it on Home where the browser asks first, showing nothing of it until the click', async () => {
+		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
+		vi.spyOn(FileSystemHandle.prototype, 'queryPermission').mockResolvedValue(
+			'prompt'
+		);
+		const asked = vi
+			.spyOn(FileSystemHandle.prototype, 'requestPermission')
+			.mockResolvedValue('granted');
+		onTestFinished(() => {
+			vi.restoreAllMocks();
+		});
+		await openApp(BARE, LAST);
+		const reopen = page.getByRole('button', {
+			name: t('app.reopenLastButton', { name: 'cities.json' })
+		});
+		await expect.element(reopen).toBeVisible();
+		expect(brno()).toBeNull();
+		vi.mocked(FileSystemHandle.prototype.queryPermission).mockRestore();
+		await reopen.click();
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		expect(asked).toHaveBeenCalled();
+		await expect.element(reopen).not.toBeInTheDocument();
+	});
+
+	it('stays on Home on a refresh there, and Home clicked opens nothing either', async () => {
+		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
+		sessionStorage.setItem('arbitrary-ui:tab-shows', 'home');
+		await openApp(BARE, LAST);
+		await listed();
+		await expect.element(page.getByText(t('app.empty'))).toBeVisible();
+		await page.getByRole('link', { name: 'Arbitrary UI' }).click();
+		await expect.element(page.getByText(t('app.empty'))).toBeVisible();
+		expect(brno()).toBeNull();
+		// Still remembered, for the next visit in a new tab.
+		expect(localStorage.getItem('arbitrary-ui:current')).toBe(
+			LAST['arbitrary-ui:current']
+		);
+	});
+
+	it('reopens it in a new tab after this one was left on Home', async () => {
+		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
+		// A tab on Home with nothing open beside it, as a refresh there leaves it.
+		sessionStorage.setItem('arbitrary-ui:tab-shows', 'home');
+		await openApp(BARE, LAST);
+		await listed();
+		await expect
+			.poll(() => sessionStorage.getItem('arbitrary-ui:tab-shows'))
+			.toBe('home');
+		expect(brno()).toBeNull();
+		const kept = { ...localStorage };
+		cleanup();
+		sessionStorage.clear();
+		await openApp(BARE, kept);
+		await expect.element(page.getByText('Brno')).toBeVisible();
+	});
+
+	it('shows Home, saying nothing, when the file was forgotten since', async () => {
+		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
+		await openApp(BARE, {
+			'arbitrary-ui:current': '{"id":"gone","path":"cities.json"}'
+		});
+		await listed();
+		await expect.element(page.getByText(t('app.empty'))).toBeVisible();
+		expect(document.querySelector('dialog[open]')).toBeNull();
+		expect(document.querySelector('.banner.error')).toBeNull();
 	});
 });
 
@@ -1654,7 +1737,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			/Brno|Town|\.town/.test(localStorage.getItem(k) ?? '')
 		);
 
-	it('keeps nothing of a remembered file open, so a visit on the home page shows none of it', async () => {
+	it('keeps nothing of a remembered file open, so a refresh on Home shows none of it', async () => {
 		await rememberFolder({
 			'cities.json': '[{"city":"Brno"}]',
 			'cities.aui.json': '{"city": {"label": "Town"}}',
@@ -1666,9 +1749,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.poll(() => localStorage.getItem('arbitrary-ui:current'))
 			.toBeTruthy();
 		expect(keptOfFile()).toEqual([]);
-		// The next visit, on the home page with the preview: the file isn't shown from a copy.
+		// A refresh on Home, which reopens nothing: the file isn't shown from a copy either.
 		const kept = { ...localStorage };
 		cleanup();
+		sessionStorage.setItem('arbitrary-ui:tab-shows', 'home');
 		await openApp({ layout: 'side', panes: 'files,preview' }, kept);
 		await expect
 			.element(page.getByRole('link', { name: 'page-spec' }))

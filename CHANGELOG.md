@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Web app
+
+- A new visit opens the file you had open when you left, beside Home. Where the browser asks first, Home names it with **Reopen**. A refresh on Home stays on Home.
+
 ## [0.14.1] - 2026-12-21
 
 ### Everywhere

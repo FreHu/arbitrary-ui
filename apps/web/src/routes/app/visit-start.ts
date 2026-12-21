@@ -8,6 +8,11 @@ export interface Kept {
 	text: string | null;
 	/** Names the example shown last. */
 	exampleId: string | null;
+	/**
+	 * Says this tab showed Home when it was left (tab-shows.ts): the load is a refresh, or the
+	 * browser restoring the tab, not a new visit.
+	 */
+	tabShowedHome?: boolean;
 }
 
 /** Says what a visit opens first, before the remembered folders are listed. */
@@ -20,7 +25,10 @@ export interface VisitStart {
 	example?: Example;
 	/** The browser extension opened the visit to show a response it captured: that wins over the rest. */
 	handedOff: boolean;
-	/** The address names nothing, so the visit opens on the home page, not on what showed last. */
+	/**
+	 * The address names nothing, so Files opens on Home. The last remembered file opens beside it
+	 * (reopensLast), unless the tab showed Home when it was left.
+	 */
 	home: boolean;
 	/** Loads `example` at once: the visit isn't on the home page. */
 	loadsExample: boolean;
@@ -28,7 +36,10 @@ export interface VisitStart {
 	showsPlace: boolean;
 	/** Shows the linked example's folder in Files: the address names the example and no folder. */
 	showsExampleFolder: boolean;
-	/** Opens the file open last time again, unless something else opened meanwhile. */
+	/**
+	 * Opens the remembered file shown last again, unless something else opened meanwhile: at once
+	 * where the browser still allows it, else offered for a click. A refresh on Home stays on Home.
+	 */
 	reopensLast: boolean;
 }
 
@@ -68,6 +79,10 @@ export function visitStart(
 		showsExampleFolder:
 			!!linkedExample && !address.place && !handedOff && !devFile,
 		reopensLast:
-			!home && !address.place && !handedOff && !linkedExample && !devFile
+			!(home && kept.tabShowedHome)
+			&& !address.place
+			&& !handedOff
+			&& !linkedExample
+			&& !devFile
 	};
 }

@@ -94,6 +94,8 @@
 	"app.linkUnknownFolder": "The link opens {file} in a folder called “{folder}”, which isn't open here. Open that folder to show the file.",
 	"app.linkOpenFolder": "Open folder…",
 	"app.linkMissing": "The link opens {file} in “{folder}”, which has no such file.",
+	"app.reopenLast": "{name} was open when you left. The browser asks before the page reads it again.",
+	"app.reopenLastButton": "Reopen {name}",
 	"app.linkUnsupported": "The link opens {file} in the folder “{folder}”: opening a folder needs Chrome or Edge on a computer.",
 	"app.droppedFolderOnce": "{names}: the files opened, but the folder won't stay in the list and changes can't be saved to it. That needs Chrome or Edge on a computer.",
 	"app.droppedFolderCut": "{names}: {cut, select, files {only the first {n} files opened} deep {files deeper than {depth} folders were skipped} both {only the first {n} files opened, none deeper than {depth} folders} other {only the first {n} files opened, none deeper than {depth} folders}}. This folder won't stay in the list or save changes; use Chrome or Edge on a computer to open all of it.",

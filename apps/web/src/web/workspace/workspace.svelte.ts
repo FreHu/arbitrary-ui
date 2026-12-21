@@ -1101,11 +1101,11 @@ export class Workspace {
 		return view;
 	}
 
-	/** Runs when a file or folder is forgotten, with its id: a document made from it goes too. */
-	#forgotten: (id: string) => void = () => {};
+	/** Holds what runs when a file or folder is forgotten, with its id: a document made from it goes too. */
+	readonly #forgotten: ((id: string) => void)[] = [];
 	/** Has `f` run with the id of each file or folder forgotten, open or not (a file compared). */
 	onForgotten(f: (id: string) => void) {
-		this.#forgotten = f;
+		this.#forgotten.push(f);
 	}
 
 	async forget(id: string) {
@@ -1115,7 +1115,7 @@ export class Workspace {
 			this.current = undefined;
 			this.#open = undefined;
 			this.#closed();
-		} else this.#forgotten(id);
+		} else for (const f of this.#forgotten) f(id);
 		await this.refreshThemes();
 	}
 

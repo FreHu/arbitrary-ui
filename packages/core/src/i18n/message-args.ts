@@ -141,6 +141,8 @@ export interface MessageArgs {
 	'app.readingAll': never;
 	'app.relativeDates': never;
 	'app.reload': never;
+	'app.reopenLast': { name: string | number };
+	'app.reopenLastButton': { name: string | number };
 	'app.rereadFailed': { name: string | number; reason: string | number };
 	'app.resetExample': never;
 	'app.resetExampleTitle': never;
