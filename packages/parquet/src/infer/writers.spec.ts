@@ -29,7 +29,9 @@ function comparable(v: unknown): unknown {
 		return Object.fromEntries(
 			Object.entries(v)
 				.filter(([, x]) => x !== null && x !== undefined)
-				.map(([k, x]) => [k, comparable(x)])
+				.map(([k, x]) => [k, comparable(x)] as const)
+				// By name: a VARIANT object's fields come in its writer's order, which says nothing.
+				.sort(([a], [b]) => a.localeCompare(b))
 		);
 	return v;
 }
