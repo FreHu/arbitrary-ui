@@ -72,7 +72,8 @@
 		'Logs',
 		'Images',
 		'Audio files',
-		'Video'
+		'Video',
+		'PDF'
 	];
 
 	/** Holds the rebuttal to "an LLM reads the file for me", from the product strategy's comparison. */
