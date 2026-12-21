@@ -2503,6 +2503,36 @@ table:
   # Tooltip on a list named in that line: goes back to one item for each of it.
   splitBackTitle: 'Back to one item for each of {name}'
 
+# Labels a test report's results get when it opens with no aui file: a JUnit, Vitest, Jest or
+# CTRF file. Column headings and the run's counts.
+testReport:
+  # Heading of the run's total count of tests, and of the table that lists them.
+  tests: 'Tests'
+  # Column heading: whether a test passed, failed or was skipped.
+  status: 'Status'
+  # Heading of the count of tests that passed.
+  passed: 'Passed'
+  # Heading of the count of tests that failed.
+  failed: 'Failed'
+  # Heading of the count of tests that broke with an error rather than a failed check (JUnit).
+  errors: 'Errors'
+  # Heading of the count of test files that failed, one that didn't load among them. Shown only when not 0.
+  filesFailed: 'Files failed'
+  # Heading of the table of test files, shown when a file failed before its tests ran.
+  files: 'Files'
+  # Heading of a failed test's stack trace, a column that starts hidden.
+  trace: 'Stack trace'
+  # Heading of the count of tests skipped or pending.
+  skipped: 'Skipped'
+  # Column heading: the test file a test is in.
+  file: 'File'
+  # Column heading: the test suite a test is in (JUnit).
+  suite: 'Suite'
+  # Column heading: the test's name.
+  test: 'Test'
+  # Heading of the line under a failed test: what the failure said.
+  failure: 'Failure'
+
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.
 value:

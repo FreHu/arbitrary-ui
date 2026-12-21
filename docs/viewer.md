@@ -11,6 +11,7 @@ JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, an
 - **Comments in YAML and TOML** show as notes on their keys ([reading-formats.md](reading-formats.md)).
 - **Words for no value** in a CSV, such as `NULL` and `NA`, are a display setting ([reading-formats.md](reading-formats.md#csv)).
 - **Numeric levels in a JSON log**, as pino writes them, show by their names, such as `error` for `50`. The numbers stay as written ([reading-formats.md](reading-formats.md#levels-in-a-json-log)).
+- **Test results** (JUnit, Jest, Vitest, CTRF, TRX) read as a test report: the run's counts, then every test, failures first with their message, then the slowest ([reading-formats.md](reading-formats.md#test-results)).
 - **Times in a trace** count microseconds, as its format says: a `ts` shows as the time since the trace began, not as a date ([reading-formats.md](reading-formats.md#units-a-format-states)).
 - **A Parquet file over 100,000 rows** opens with its first rows. **Read all** reads the rest.
 

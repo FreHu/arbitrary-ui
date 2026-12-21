@@ -1,4 +1,4 @@
-# What a file's own format says: YAML comments, CSV, workbook formats, log levels, units, XML
+# What a file's own format says: YAML comments, CSV, workbook formats, log levels, units, test results, XML
 
 Some formats carry more than their values. A YAML file's comments, a workbook's number formats and a log's level numbers are read as options, so a file shows the way its author set it up. Your [aui file](aui-file.md) wins over them. An XML file is read into the same kind of document as JSON, by the rules below.
 
@@ -65,6 +65,27 @@ Some formats say in their specification what unit a number counts. A file in one
 - **A CPU profile** as V8 writes it (`.cpuprofile`: `nodes`, `samples`, `timeDeltas`): `startTime` and `endTime` count microseconds.
 
 Your aui file wins, and so does the schema.
+
+## Test results
+
+A test run's results state how they show, recognized by their shape, never by the file's name:
+
+- **JUnit XML**, as most runners write it: `<testsuites>` holding `<testsuite>` elements, or one `<testsuite>`. A test's status comes from what it holds: a `<failure>`, an `<error>`, a `<skipped>`, else it passed. Suites nested in suites are left as written: their tests sit at several depths, and one table would drop some.
+- **Jest's and Vitest's JSON** (`numTotalTests`, `testResults` with `assertionResults`).
+- **CTRF** (`"reportFormat": "CTRF"`).
+- **TRX**, as `dotnet test --logger trx` writes it. `NotExecuted` reads as skipped.
+
+Each reads as the run's counts, then one table of every test:
+
+- **Status** as a chip: failed and error red, passed green, skipped amber.
+- **The file or suite, then the test's name.** A pytest report names each test's module, since its one suite doesn't.
+- **The duration** as a bar, summed under the column.
+- **The failure** on a line under its row: what it said. Its stack trace is a column that starts hidden: the column list shows it, on a line of its own.
+- **Sorted** failures first, then the slowest.
+
+A Jest or Vitest file that failed before its tests ran, such as one that didn't load, has no tests to list. The table then lists the files, that one first with its message, and each file's tests under it. The machine's name and Java's system properties start hidden.
+
+Your aui file wins option by option, and so does the schema.
 
 ## XML
 

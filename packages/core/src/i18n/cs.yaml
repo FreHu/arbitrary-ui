@@ -2516,6 +2516,36 @@ table:
   # Tooltip on a list named in that line: goes back to one item for each of it.
   splitBackTitle: 'Zpět na položku pro každý prvek z {name}'
 
+# Labels a test report's results get when it opens with no aui file: a JUnit, Vitest, Jest or
+# CTRF file. Column headings and the run's counts.
+testReport:
+  # Heading of the run's total count of tests, and of the table that lists them.
+  tests: 'Testy'
+  # Column heading: whether a test passed, failed or was skipped.
+  status: 'Stav'
+  # Heading of the count of tests that passed.
+  passed: 'Prošly'
+  # Heading of the count of tests that failed.
+  failed: 'Selhaly'
+  # Heading of the count of tests that broke with an error rather than a failed check (JUnit).
+  errors: 'Chyby'
+  # Heading of the count of test files that failed, one that didn't load among them. Shown only when not 0.
+  filesFailed: 'Selhané soubory'
+  # Heading of the table of test files, shown when a file failed before its tests ran.
+  files: 'Soubory'
+  # Heading of a failed test's stack trace, a column that starts hidden.
+  trace: 'Výpis zásobníku'
+  # Heading of the count of tests skipped or pending.
+  skipped: 'Přeskočeny'
+  # Column heading: the test file a test is in.
+  file: 'Soubor'
+  # Column heading: the test suite a test is in (JUnit).
+  suite: 'Sada'
+  # Column heading: the test's name.
+  test: 'Test'
+  # Heading of the line under a failed test: what the failure said.
+  failure: 'Selhání'
+
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.
 value:

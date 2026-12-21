@@ -169,6 +169,44 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 - **Checked on your machine.** The command checks the key's signature itself and makes no request.
 - **With a key and no brand flags**, the line credits you: **Arbitrary UI · Acme Inc.**
 
+## A test report on a pull request
+
+A test run's results open as a test report with no aui file: JUnit XML, Vitest's and Jest's JSON, CTRF and TRX ([reading-formats.md](reading-formats.md#test-results)). The run's counts come first, then one table of its tests. Failed tests come first, each with its message on a line under it, then the slowest. Each duration shows as a bar, and search finds a test by any word of its name or file.
+
+The exported page also works as a pull request artifact on GitHub, where a runner's own HTML report shows blank. Run the tests, export, then publish with the [gh-pr-artifact](https://github.com/github/gh-pr-artifact) extension:
+
+```sh
+npx vitest run --reporter=junit --outputFile=results.xml
+arbitrary-ui export results.xml -o test-report.html
+gh pr-artifact publish <pr> test-report.html --name test-report
+```
+
+In a GitHub Actions job that runs on `pull_request`:
+
+```yaml
+- run: npx vitest run --reporter=junit --outputFile=results.xml
+- if: ${{ !cancelled() }}
+  run: npx arbitrary-ui export results.xml -o test-report.html
+- if: ${{ !cancelled() }}
+  env:
+    GH_TOKEN: ${{ github.token }}
+  run: |
+    gh extension install github/gh-pr-artifact
+    gh pr-artifact publish ${{ github.event.pull_request.number }} test-report.html --name test-report
+```
+
+- **Publish when tests fail too.** The runner exits with an error when a test fails, which is when the report matters: `if: ${{ !cancelled() }}` runs the steps anyway.
+- **Other runners' results:**
+  - pytest: `--junitxml=results.xml`
+  - Jest: `--json --outputFile=results.json`
+  - Playwright: `--reporter=junit`, with `PLAYWRIGHT_JUNIT_OUTPUT_NAME=results.xml`
+  - Go: `gotestsum --junitfile results.xml`
+  - .NET: `dotnet test --logger trx`
+- **Maven and Gradle write a file per test class.** Export reads one file, so pick the one you want.
+- **An artifact holds 3.74 MiB.** The page carries about 2 MB of the viewer, so a run of a few thousand tests fits. A bigger page gets a warning: GitHub answers it with a 503, which looks like an outage.
+- **The machine's details stay in the page.** The machine's name and Java's system properties start hidden, but an export carries them. In CI that's the runner's. Exported on your own machine, it carries yours.
+- **Your aui file beside the results wins**, as for any file: `results.aui.json` can rename, hide or sort the columns.
+
 ## A copy with the added columns
 
 Options can add columns that aren't in the file. The app marks them as calculated. Examples:

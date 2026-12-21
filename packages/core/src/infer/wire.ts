@@ -30,7 +30,13 @@ import {
 } from './formats/logs';
 import { readYaml, yamlComments } from './formats/yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
-import { pathPattern, rootPattern, type AuiOptions, type Path } from './aui';
+import {
+	layered,
+	pathPattern,
+	rootPattern,
+	type AuiOptions,
+	type Path
+} from './aui';
 import { columnKey } from './shape';
 import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
@@ -40,6 +46,7 @@ import { reordersAsKeys } from './keys';
 import { complexityOf, TooComplexError } from './formats/too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
 import { statedUnits } from './formats/stated-units';
+import { testReportOptions } from './formats/test-reports';
 import { readToml, tomlComments } from './formats/toml';
 import type { TextReading } from './locate';
 
@@ -310,9 +317,21 @@ const readLog = (log: ParsedLog): Parsed =>
 const withOptions = (r: Parsed, auiOptions: AuiOptions): Parsed =>
 	Object.keys(auiOptions).length ? { ...r, comments: auiOptions } : r;
 
+/** Lays `over` on `under` key by key, and option by option where both set a key (layered). */
+function underOptions(under: AuiOptions, over: AuiOptions): AuiOptions {
+	const out = { ...under };
+	for (const [key, options] of Object.entries(over))
+		out[key] = layered(out[key], options) ?? options;
+	return out;
+}
+
+/** Reads XML, with what its comments say over what its format states (a test report's table). */
 function readXml(text: string): Parsed {
 	const { value, comments } = parseXml(text);
-	return withOptions({ value, xml: true }, comments);
+	return withOptions(
+		{ value, xml: true },
+		underOptions(testReportOptions(value), comments)
+	);
 }
 
 /**
@@ -391,11 +410,17 @@ function parseFramed(text: string): Parsed {
 	}
 }
 
-/** Reads JSON or JSONC (parseJson), with the keys it repeats and the units its format states (statedUnits). */
+/** Reads JSON or JSONC (parseJson), with the keys it repeats and the options its format states (statedUnits, testReportOptions). */
 function json(text: string): Parsed {
 	const value = parseJson(text);
 	return noting(
-		withOptions({ value }, statedUnits(value)),
+		withOptions(
+			{ value },
+			{
+				...statedUnits(value),
+				...testReportOptions(value)
+			}
+		),
 		jsonDuplicates(text, value)
 	);
 }
