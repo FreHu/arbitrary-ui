@@ -1,12 +1,15 @@
 {
-	"$": {
-		"pageSize": 15
+	"$.blocks.as-they-are[].amount": {
+		"aggregate": "sum"
 	},
-	"amount": {
+	"$.blocks.in-euros[].amount": {
 		"aggregate": "sum",
 		"convert": {
 			"to": "EUR",
 			"rate": "exchangeRate"
 		}
+	},
+	"$.blocks.option": {
+		"view": "code"
 	}
 }

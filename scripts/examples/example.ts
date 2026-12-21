@@ -21,4 +21,10 @@ export interface Example {
 	files?: Record<string, unknown>;
 	/** Holds a markdown page's blocks as files of their own, written to `blocks/<page>/` (markdownPage). */
 	blocks?: Record<string, BlockFile>;
+	/**
+	 * Holds the files a markdown page embeds, by name, written to the folder named as the page beside
+	 * it (`<category>/<page>/`): data with its options and the shared fields' words in its aui file, a
+	 * schema or CSS beside it as written.
+	 */
+	beside?: Record<string, BlockFile>;
 }

@@ -7,6 +7,8 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { parseYaml } from '@arbitrary-ui/core/infer/formats/yaml';
 import arranged from './blocks/shaping-a-table/arranged.json?raw';
 import arrangedOptions from './blocks/shaping-a-table/arranged.aui.json?raw';
+import inEuros from './blocks/totals-across-currencies/in-euros.json?raw';
+import inEurosOptions from './blocks/totals-across-currencies/in-euros.aui.json?raw';
 import { examples, loadExample } from './index';
 
 type Rec = Record<string, unknown>;
@@ -64,12 +66,14 @@ describe('a copy with the added fields, of the examples', () => {
 	});
 
 	it('orders in several currencies: the amount converted to euros', async () => {
-		const { name, text, auiOptions } = await example(
-			'totals-across-currencies'
-		);
-		const before = JSON.parse(text) as Rec[];
+		// Totals across currencies' converted orders.
+		const before = JSON.parse(inEuros) as Rec[];
 		const after = JSON.parse(
-			copyWithAddedFields(text, name, auiOptions)!.text
+			copyWithAddedFields(
+				inEuros,
+				'in-euros.json',
+				JSON.parse(inEurosOptions) as AuiOptions
+			)!.text
 		) as Rec[];
 		expectOriginalKept(before, after, ['amount_EUR']);
 		after.forEach((row) => {

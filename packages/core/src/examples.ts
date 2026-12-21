@@ -158,7 +158,8 @@ function byFolder(
 /**
  * Builds examples from `import.meta.glob` results over a folder of categories, paths as `./category/…`:
  * every data file is an example, `name.aui.json`, `name.css` and `name.schema.json` beside it its
- * sidecars; a folder of data or binary files inside a category is one example, its files opened together.
+ * sidecars; a folder of data or binary files inside a category is one example, its files opened together,
+ * unless a markdown page beside it has its name: then it holds the files that page embeds.
  * An `aui.json` in a category applies to its examples, one beside the categories (`./aui.json`) to every
  * example, as a folder's does to the files below it.
  */
@@ -196,7 +197,15 @@ export function examplesFrom(
 		);
 		return found.length ? { beside: Object.fromEntries(found) } : {};
 	};
-	const folders = byFolder(globs.folders ?? {});
+	// `./category/page.md` beside `./category/page/`: the folder is the page's embeds, not an example.
+	const pages = new Set(
+		Object.keys(globs.data)
+			.filter((p) => /\.(?:md|markdown)$/i.test(p))
+			.map((p) => fileStem(p).slice(2))
+	);
+	const folders = new Map(
+		[...byFolder(globs.folders ?? {})].filter(([key]) => !pages.has(key))
+	);
 	const openedFolders = byFolder(globs.openedFolders ?? {}, blobAt);
 	return [
 		...Object.entries(globs.data).flatMap(([path, load]) => {

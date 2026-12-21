@@ -1,0 +1,50 @@
+[
+	{
+		"order": "ORD-202600001",
+		"currency": "EUR",
+		"amount": 1830.91,
+		"exchangeRate": 1
+	},
+	{
+		"order": "ORD-202600002",
+		"currency": "CZK",
+		"amount": 915.17,
+		"exchangeRate": 0.0398
+	},
+	{
+		"order": "ORD-202600003",
+		"currency": "USD",
+		"amount": 1403.02,
+		"exchangeRate": 0.9213
+	},
+	{
+		"order": "ORD-202600004",
+		"currency": "CZK",
+		"amount": 32.5,
+		"exchangeRate": 0.0398
+	},
+	{
+		"order": "ORD-202600005",
+		"currency": "EUR",
+		"amount": 244.55,
+		"exchangeRate": 1
+	},
+	{
+		"order": "ORD-202600006",
+		"currency": "EUR",
+		"amount": 587,
+		"exchangeRate": 1
+	},
+	{
+		"order": "ORD-202600007",
+		"currency": "CZK",
+		"amount": 0.01,
+		"exchangeRate": 0.0398
+	},
+	{
+		"order": "ORD-202600008",
+		"currency": "USD",
+		"amount": 1018.78,
+		"exchangeRate": 0.9213
+	}
+]

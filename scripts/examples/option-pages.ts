@@ -1,0 +1,157 @@
+// Generates the pages whose point is a file beside the data: an option, a CSS file, a statistic. Each
+// says what decides what you see and shows that file, rather than a table whose reason is hidden.
+import { type Example } from './example.ts';
+import { orders, requestTimingsCsv } from './data.ts';
+import { json, markdownPage } from './markdown-page.ts';
+
+/** Builds the example of a page from markdownPage's result, with what sits beside it. */
+const pageExample = (
+	file: string,
+	page: ReturnType<typeof markdownPage>,
+	more: Partial<Example> = {}
+): Example => ({
+	file,
+	raw: { ext: 'md', text: page.text },
+	blocks: page.blocks,
+	auiOptions: page.auiOptions,
+	...more
+});
+
+/** Holds the rate to euros of each currency the orders come in. */
+const RATES: Record<string, number> = { EUR: 1, CZK: 0.0398, USD: 0.9213 };
+
+/**
+ * Generates the page on totals in several currencies: the same orders summed as they are, which
+ * splits by currency, and converted to euros at each row's rate, which gives one total.
+ */
+export function totalsAcrossCurrencies(): Example {
+	const rows = orders(8).map((o) => ({
+		order: o.orderNumber,
+		currency: o.currency,
+		amount: o.amount,
+		exchangeRate: RATES[o.currency]
+	}));
+	const convert = {
+		aggregate: 'sum',
+		convert: { to: 'EUR', rate: 'exchangeRate' }
+	};
+	const page = markdownPage([
+		`# Totals across currencies
+
+Orders come in euros, crowns and dollars. Adding them up as plain numbers would mean nothing, so a sum keeps each currency apart:`,
+		{ ...json(rows, 'as-they-are'), columns: { amount: { aggregate: 'sum' } } },
+		`With \`convert\`, each amount also shows in euros, at the rate in its row's \`exchangeRate\` column, and the total adds those up into one:`,
+		{ ...json(rows, 'in-euros'), columns: { amount: convert } },
+		`The option that does it, as the aui file beside your data holds it:`,
+		{ ...json({ amount: convert }, 'option'), auiOptions: { view: 'code' } }
+	]);
+	return pageExample('options-and-schemas/totals-across-currencies', page);
+}
+
+/**
+ * Generates the page on request timings: a long tail, where the mean hides what most requests take,
+ * drawn as a box per endpoint, and the timeouts that have no duration.
+ */
+export function requestTimings(): Example {
+	const page = markdownPage([
+		`# Request timings
+
+A mean hides a long tail. These requests mostly take tens of milliseconds, and a few take seconds. A box per endpoint shows both: the box is the middle half, the line in it the median, the dots the slow ones.`,
+		`[Request timings](request-timings/request-timings.csv "embed")`,
+		`Open Duration's column menu for its mean, median and p99. The median is what most requests take; the p99 is what one in a hundred waits for.
+
+Timeouts have no duration. They show empty, not as zero, so they don't pull the mean down.`
+	]);
+	return pageExample('charts-and-graphs/request-timings', page, {
+		beside: {
+			'request-timings.csv': {
+				text: requestTimingsCsv(),
+				auiOptions: {
+					$: {
+						groupBy: 'endpoint',
+						chart: 'boxPlot',
+						measure: 'duration_ms'
+					},
+					duration_ms: {
+						label: {
+							en: 'Duration',
+							cs: 'Doba odezvy',
+							sk: 'Doba odozvy',
+							uk: 'Час відповіді'
+						}
+					},
+					response_bytes: {
+						label: {
+							en: 'Response size',
+							cs: 'Velikost odpovědi',
+							sk: 'Veľkosť odpovede',
+							uk: 'Розмір відповіді'
+						}
+					}
+				}
+			}
+		}
+	});
+}
+
+/** Holds the options the page on options and CSS applies, as an aui file beside the orders holds them. */
+const ORDER_OPTIONS = {
+	$: {
+		columns: [
+			'orderNumber',
+			'customer',
+			'status',
+			'items',
+			'amount',
+			'createdAt'
+		],
+		pageSize: 15
+	},
+	orderNumber: { label: 'Order' },
+	items: { label: 'Qty' },
+	amount: { decimals: 0 },
+	createdAt: { label: 'Placed', dateFormat: 'date' },
+	status: { tones: { refunded: 'warn', delivered: 'neutral' } }
+};
+
+/** Holds the CSS of the page on options and CSS: it restyles the orders' table. */
+const ORDER_CSS = `.au-th {
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	font-size: 11px;
+}
+.au-td[data-key='amount'] {
+	font-weight: 600;
+}
+.au-row:nth-child(even) {
+	background: color-mix(in oklab, currentColor 4%, transparent);
+}
+.au-chip[data-value='cancelled'] {
+	text-decoration: line-through;
+}
+`;
+
+/**
+ * Generates the page on the two files beside the data that shape a table: an aui file's options and a
+ * CSS file, each shown, and what each changed.
+ */
+export function optionsAndCss(): Example {
+	const { $, ...columns } = ORDER_OPTIONS;
+	const page = markdownPage([
+		`# Options and CSS on one table
+
+Two files beside the data shape this table. The aui file picks the columns, the page size, the short headings and the decimals. The CSS file changes how it looks.`,
+		{ ...json(orders(40), 'orders'), auiOptions: $, columns },
+		`Because of the options, the page shows 15 rows, Qty instead of Items, Placed as the day alone, and the amounts without cents. The aui file beside the data holds them as:`,
+		{ ...json(ORDER_OPTIONS, 'options'), auiOptions: { view: 'code' } },
+		`Because of the CSS, the headings are uppercase, the amounts bold, every other row shaded and cancelled orders struck through. The CSS file beside the data:
+
+\`\`\`css
+${ORDER_CSS}\`\`\`
+
+The CSS reaches every table on its page, so this page holds only the one.`
+	]);
+	return pageExample('options-and-schemas/orders-with-options-and-css', page, {
+		css: ORDER_CSS
+	});
+}

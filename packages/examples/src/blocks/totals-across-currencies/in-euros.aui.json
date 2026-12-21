@@ -1,0 +1,9 @@
+{
+	"$[].amount": {
+		"aggregate": "sum",
+		"convert": {
+			"to": "EUR",
+			"rate": "exchangeRate"
+		}
+	}
+}
