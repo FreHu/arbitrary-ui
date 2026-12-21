@@ -132,6 +132,28 @@ describe('combineFiles', () => {
 			{ index: 2, key: 'appsettings.Development' }
 		]);
 	});
+	it('reads TOML files as TOML, alone and compared, never as JSON skipped', () => {
+		const clippy =
+			'# Lints\ntoo-many-arguments-threshold = 10\n[disallowed]\nnames = ["foo"]\n';
+		const alone = combineFiles([{ name: 'clippy.toml', text: clippy }]);
+		expect(alone.skipped).toEqual([]);
+		expect(alone.text).toBe(clippy);
+		const pair = combineFiles([
+			{ name: 'before.toml', text: clippy },
+			{ name: 'after.toml', text: clippy.replace('10', '12') }
+		]);
+		expect(pair.skipped).toEqual([]);
+		expect(JSON.parse(pair.text)).toEqual({
+			before: {
+				'too-many-arguments-threshold': 10,
+				disallowed: { names: ['foo'] }
+			},
+			after: {
+				'too-many-arguments-threshold': 12,
+				disallowed: { names: ['foo'] }
+			}
+		});
+	});
 	it('a before comes ahead of its after, an old ahead of a new, whatever the alphabet says', () => {
 		const keysOf = (names: string[], text: string) =>
 			Object.keys(

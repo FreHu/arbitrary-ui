@@ -14,6 +14,7 @@ import { editAui } from '../infer/aui-edit';
 import { parseResponse, readsAsText } from '../infer/wire';
 import { extensionOf } from './file-name';
 import { parseXml } from '../infer/formats/xml';
+import { readToml } from '../infer/formats/toml';
 import { isDataName, readerKindOf } from '../infer/file-names';
 import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
@@ -158,8 +159,15 @@ function parseFile(
 			return { value: parseXml(f.text).value, converted: true };
 		case 'log':
 			return { value: parseResponse(f.text).value, converted: true };
-		default:
+		case 'toml':
+			return { value: readToml(f.text), converted: true };
+		case 'json':
+		case undefined:
 			return { value: parseJson(f.text) };
+		default:
+			// Every reader has its case: a kind added without one is a type error here, not a file
+			// read as JSON and skipped with JSON's error.
+			return kind satisfies never;
 	}
 }
 
