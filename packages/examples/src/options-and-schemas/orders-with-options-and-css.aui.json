@@ -1,5 +1,5 @@
 {
-	"$": {
+	"$.blocks.orders": {
 		"columns": [
 			"orderNumber",
 			"customer",
@@ -10,7 +10,7 @@
 		],
 		"pageSize": 15
 	},
-	"orderNumber": {
+	"$.blocks.orders[].orderNumber": {
 		"label": {
 			"en": "Order",
 			"cs": "Objednávka",
@@ -18,7 +18,7 @@
 			"uk": "Замовлення"
 		}
 	},
-	"items": {
+	"$.blocks.orders[].items": {
 		"label": {
 			"en": "Qty",
 			"cs": "Ks",
@@ -26,22 +26,25 @@
 			"uk": "К-сть"
 		}
 	},
-	"amount": {
+	"$.blocks.orders[].amount": {
 		"decimals": 0
 	},
-	"createdAt": {
+	"$.blocks.orders[].createdAt": {
 		"label": {
 			"en": "Placed",
 			"cs": "Objednáno",
 			"sk": "Objednané",
 			"uk": "Замовлено"
 		},
-		"format": "date"
+		"dateFormat": "date"
 	},
-	"status": {
+	"$.blocks.orders[].status": {
 		"tones": {
 			"refunded": "warn",
 			"delivered": "neutral"
 		}
+	},
+	"$.blocks.options": {
+		"view": "code"
 	}
 }

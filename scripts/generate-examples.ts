@@ -88,6 +88,7 @@ import {
 } from './examples/pages.ts';
 import { messyData } from './examples/messy-data.ts';
 import {
+	optionsAndCss,
 	requestTimings,
 	totalsAcrossCurrencies
 } from './examples/option-pages.ts';
@@ -131,61 +132,7 @@ const examples: Example[] = [
 		})
 	},
 	totalsAcrossCurrencies(),
-	{
-		file: 'options-and-schemas/orders-with-options-and-css',
-		data: orders(40),
-		auiOptions: {
-			$: {
-				columns: [
-					'orderNumber',
-					'customer',
-					'status',
-					'items',
-					'amount',
-					'createdAt'
-				],
-				pageSize: 15
-			},
-			orderNumber: { label: 'Order' },
-			items: { label: 'Qty' },
-			amount: { decimals: 0 },
-			createdAt: { label: 'Placed', format: 'date' },
-			status: { tones: { refunded: 'warn', delivered: 'neutral' } }
-		},
-		// The options' shorter headings in every language, over the shared labels' longer ones.
-		labels: {
-			orderNumber: {
-				cs: 'Objednávka',
-				sk: 'Objednávka',
-				uk: 'Замовлення'
-			},
-			items: {
-				cs: 'Ks',
-				sk: 'Ks',
-				uk: 'К-сть'
-			},
-			createdAt: {
-				cs: 'Objednáno',
-				sk: 'Objednané',
-				uk: 'Замовлено'
-			}
-		},
-		css: `.au-th {
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	font-size: 11px;
-}
-.au-td[data-key='amount'] {
-	font-weight: 600;
-}
-.au-row:nth-child(even) {
-	background: color-mix(in oklab, currentColor 4%, transparent);
-}
-.au-chip[data-value='cancelled'] {
-	text-decoration: line-through;
-}
-`
-	},
+	optionsAndCss(),
 	{ file: 'tables/2000-orders', data: orders(2000) },
 	{ file: 'fixtures/huge-table', data: orders(100_000) },
 	{ file: 'fixtures/problem-child', text: problemText },

@@ -110,10 +110,15 @@ const ORDER_OPTIONS = {
 		],
 		pageSize: 15
 	},
-	orderNumber: { label: 'Order' },
-	items: { label: 'Qty' },
+	orderNumber: {
+		label: { en: 'Order', cs: 'Objednávka', sk: 'Objednávka', uk: 'Замовлення' }
+	},
+	items: { label: { en: 'Qty', cs: 'Ks', sk: 'Ks', uk: 'К-сть' } },
 	amount: { decimals: 0 },
-	createdAt: { label: 'Placed', dateFormat: 'date' },
+	createdAt: {
+		label: { en: 'Placed', cs: 'Objednáno', sk: 'Objednané', uk: 'Замовлено' },
+		dateFormat: 'date'
+	},
 	status: { tones: { refunded: 'warn', delivered: 'neutral' } }
 };
 
