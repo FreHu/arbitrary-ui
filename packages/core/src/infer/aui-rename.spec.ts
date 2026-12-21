@@ -151,7 +151,7 @@ describe('renameBlockInAui', () => {
 	"$.blocks.sales": { "chart": "bar" },
 	"$.blocks.sales.amount": { "format": "money" },
 	"$.blocks['sales'][*].city": { "label": "City" },
-	"$.blocks.salesmen": { "sort": "name" },
+	"$.blocks.salesmen": { "sort": [{ "by": "name" }] },
 	"$.blocks[2].value": {},
 	"$.sales": {}
 }`;

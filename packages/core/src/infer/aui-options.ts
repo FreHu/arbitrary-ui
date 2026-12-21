@@ -435,7 +435,6 @@ function parseScatter(v: unknown): ScatterOption | undefined {
 	};
 }
 
-/** Parses `"amount"` (ascending) or `{ "by": "amount", "dir": "desc" }`. */
 /** Reads one column of a sort: `{ by, dir }`, ascending without `dir`. */
 function parseSortKey(v: unknown): SortOption | undefined {
 	if (
