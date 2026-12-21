@@ -2,7 +2,8 @@
 	// Shows the product at work in the home page's first screen: a window stepping through one price
 	// list as it opens, sorted, grouped with a chart, and compared with last month's. Pictures, not
 	// the viewer, so the first paint waits for nothing. The grouped one with its chart shows first;
-	// a phone, or a reader who asked for less motion, sees only it. A click goes to the live demo.
+	// a phone, or a reader who asked for less motion, sees only it. A click on the picture, or the link
+	// under it, goes to the live demo; a dot shows its frame and stops the stepping.
 	import { onMount, untrack } from 'svelte';
 	import {
 		FRAME,
@@ -43,6 +44,8 @@
 	/** Tells whether the page has loaded: frames after the first load only then, one ahead. */
 	let loaded = $state(false);
 	let hovered = $state(false);
+	/** Tells whether the reader picked a frame by its dot: the frames stay on it. */
+	let picked = $state(false);
 	let focused = $state(false);
 	/** Tells whether the frames are on screen with the page's tab shown: they step only then. */
 	let seen = $state(true);
@@ -61,6 +64,28 @@
 			);
 	});
 	const current = $derived(ORDER[index]);
+
+	let dots = $state<HTMLElement>();
+	/** Shows frame `i`, loading it first where it isn't in the page yet, and stops the stepping. */
+	function show(i: number) {
+		mounted = Math.max(mounted, i + 1);
+		index = i;
+		picked = true;
+	}
+	/** Moves between the dots with the arrow keys, Home and End, showing each one's frame. */
+	function step(e: KeyboardEvent) {
+		const last = ORDER.length - 1;
+		const to = {
+			ArrowRight: index === last ? 0 : index + 1,
+			ArrowLeft: index === 0 ? last : index - 1,
+			Home: 0,
+			End: last
+		}[e.key];
+		if (to === undefined) return;
+		e.preventDefault();
+		show(to);
+		dots?.querySelectorAll('button')[to]?.focus();
+	}
 
 	onMount(() => {
 		const motion = matchMedia(
@@ -91,7 +116,7 @@
 	});
 
 	$effect(() => {
-		if (!cycling || !loaded || hovered || focused || !seen) return;
+		if (!cycling || !loaded || hovered || focused || !seen || picked) return;
 		// Read here, not only in the timer: each step starts the next one's timer.
 		const next = (index + 1) % ORDER.length;
 		const timer = setTimeout(() => (index = next), STEP_MS);
@@ -130,17 +155,21 @@
 	{/if}
 {/snippet}
 
-<!-- The pictures are the link's words: the frame on show names where it goes. -->
-<a
+<div
 	bind:this={root}
-	href="#demo"
 	class="frames {className}"
+	role="group"
+	aria-label={current.caption}
 	onmouseenter={() => (hovered = true)}
 	onmouseleave={() => (hovered = false)}
 	onfocusin={() => (focused = true)}
 	onfocusout={() => (focused = false)}
 >
-	<div class="window">
+	<!-- The pictures are the link's words: the frame on show names where it goes. -->
+	<a
+		href="#demo"
+		class="window"
+	>
 		<div
 			class="bar"
 			aria-hidden="true"
@@ -177,20 +206,36 @@
 				</div>
 			{/each}
 		</div>
-	</div>
+	</a>
 	<p class="caption">
 		<span>{current.caption}</span>
+		<!-- svelte-ignore a11y_interactive_supports_focus -->
 		<span
+			bind:this={dots}
 			class="progress"
-			aria-hidden="true"
+			role="toolbar"
+			aria-label="Frames"
+			onkeydown={step}
 		>
 			{#each ORDER as f, i (f.name)}
-				<i class={{ at: i === index }}></i>
+				<button
+					type="button"
+					class={{ at: i === index }}
+					aria-label={f.caption}
+					aria-current={i === index ? 'true' : undefined}
+					tabindex={i === index ? 0 : -1}
+					onclick={() => show(i)}
+				></button>
 			{/each}
 		</span>
-		<span class="live">Try it live below</span>
+		<a
+			href="#demo"
+			class="live"
+		>
+			Try more examples below
+		</a>
 	</p>
-</a>
+</div>
 
 <style>
 	@layer reset, base, components;
@@ -198,10 +243,11 @@
 		.frames {
 			display: block;
 			width: 100%;
-			color: inherit;
-			text-decoration: none;
 		}
 		.window {
+			display: block;
+			color: inherit;
+			text-decoration: none;
 			overflow: hidden;
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-xl);
@@ -209,8 +255,8 @@
 			box-shadow: 0 1rem 2.5rem -1.5rem
 				color-mix(in oklab, var(--color-ink), transparent 70%);
 		}
-		.frames:hover .window,
-		.frames:focus-visible .window {
+		.window:hover,
+		.window:focus-visible {
 			border-color: var(--color-accent);
 		}
 		.bar {
@@ -273,12 +319,28 @@
 		.progress {
 			display: inline-flex;
 			gap: 0.3rem;
-			& > i {
-				width: 0.4rem;
-				height: 0.4rem;
+			/* A dot drawn small, with room around it to hit. */
+			& > button {
+				display: grid;
+				place-items: center;
+				width: 1rem;
+				height: 1rem;
+				padding: 0;
+				border: 0;
 				border-radius: 9999px;
-				background-color: var(--color-line);
-				&.at {
+				background: none;
+				cursor: pointer;
+				&::before {
+					content: '';
+					width: 0.4rem;
+					height: 0.4rem;
+					border-radius: 9999px;
+					background-color: var(--color-line);
+				}
+				&:hover::before {
+					background-color: var(--color-muted);
+				}
+				&.at::before {
 					background-color: var(--color-accent);
 				}
 			}
@@ -287,6 +349,10 @@
 			margin-left: auto;
 			color: var(--color-accent);
 			font-weight: 500;
+			text-decoration: none;
+			&:hover {
+				text-decoration-line: underline;
+			}
 		}
 	}
 </style>
