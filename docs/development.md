@@ -478,7 +478,7 @@ To know a table is up, they wait for its `au:table` performance mark (`tableShow
 
 ## Held-back versions
 
-A dependency held below its latest release names why, and when to lift it, in the `AGENTS.md` of the package that uses it. Upgrade it only then.
+A dependency held below its latest release names why, and when to lift it, in the `AGENTS.md` of the package that uses it. Upgrade it only then. Each one is pinned exactly and listed in `scripts/repo/held-versions.spec.ts`, which fails when its package, the lockfile or the installed copy names another version.
 
 - `micromark` stays at 4.0.2 until a release fixes 4.0.3's slowdown on block quotes and lists: [packages/core/AGENTS.md](../packages/core/AGENTS.md).
 
