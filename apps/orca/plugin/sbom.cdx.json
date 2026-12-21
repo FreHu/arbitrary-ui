@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "arbitrary-ui-repo",
       "name": "arbitrary-ui-repo",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "licenses": [
         {
           "expression": "PolyForm-Noncommercial-1.0.0"
@@ -135,11 +135,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40codemirror/view@6.44.2",
+      "bom-ref": "pkg:npm/%40codemirror/view@6.44.3",
       "group": "@codemirror",
       "name": "view",
-      "version": "6.44.2",
-      "purl": "pkg:npm/%40codemirror/view@6.44.2",
+      "version": "6.44.3",
+      "purl": "pkg:npm/%40codemirror/view@6.44.3",
       "licenses": [
         {
           "expression": "MIT"
@@ -148,11 +148,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40dagrejs/dagre@3.1.4",
+      "bom-ref": "pkg:npm/%40dagrejs/dagre@3.1.5",
       "group": "@dagrejs",
       "name": "dagre",
-      "version": "3.1.4",
-      "purl": "pkg:npm/%40dagrejs/dagre@3.1.4",
+      "version": "3.1.5",
+      "purl": "pkg:npm/%40dagrejs/dagre@3.1.5",
       "licenses": [
         {
           "expression": "MIT"
@@ -200,11 +200,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40iconify-json/lucide@1.2.164",
+      "bom-ref": "pkg:npm/%40iconify-json/lucide@1.2.168",
       "group": "@iconify-json",
       "name": "lucide",
-      "version": "1.2.164",
-      "purl": "pkg:npm/%40iconify-json/lucide@1.2.164",
+      "version": "1.2.168",
+      "purl": "pkg:npm/%40iconify-json/lucide@1.2.168",
       "licenses": [
         {
           "expression": "ISC"
@@ -681,18 +681,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/clsx@2.1.1",
-      "name": "clsx",
-      "version": "2.1.1",
-      "purl": "pkg:npm/clsx@2.1.1",
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/crelt@1.0.7",
       "name": "crelt",
       "version": "1.0.7",
@@ -765,10 +753,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/d3-time@3.1.0",
+      "bom-ref": "pkg:npm/d3-time@3.1.1",
       "name": "d3-time",
-      "version": "3.1.0",
-      "purl": "pkg:npm/d3-time@3.1.0",
+      "version": "3.1.1",
+      "purl": "pkg:npm/d3-time@3.1.1",
       "licenses": [
         {
           "expression": "ISC"
@@ -777,10 +765,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/d3-time-format@4.1.0",
+      "bom-ref": "pkg:npm/d3-time-format@4.1.1",
       "name": "d3-time-format",
-      "version": "4.1.0",
-      "purl": "pkg:npm/d3-time-format@4.1.0",
+      "version": "4.1.1",
+      "purl": "pkg:npm/d3-time-format@4.1.1",
       "licenses": [
         {
           "expression": "ISC"
@@ -825,10 +813,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/dompurify@3.5.1",
+      "bom-ref": "pkg:npm/dompurify@3.5.2",
       "name": "dompurify",
-      "version": "3.5.1",
-      "purl": "pkg:npm/dompurify@3.5.1",
+      "version": "3.5.2",
+      "purl": "pkg:npm/dompurify@3.5.2",
       "licenses": [
         {
           "expression": "(MPL-2.0 OR Apache-2.0)"
@@ -897,10 +885,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/intl-messageformat@12.2.1",
+      "bom-ref": "pkg:npm/intl-messageformat@12.2.2",
       "name": "intl-messageformat",
-      "version": "12.2.1",
-      "purl": "pkg:npm/intl-messageformat@12.2.1",
+      "version": "12.2.2",
+      "purl": "pkg:npm/intl-messageformat@12.2.2",
       "licenses": [
         {
           "expression": "BSD-3-Clause"
@@ -945,10 +933,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/micromark@4.0.2",
+      "bom-ref": "pkg:npm/micromark@4.0.3",
       "name": "micromark",
-      "version": "4.0.2",
-      "purl": "pkg:npm/micromark@4.0.2",
+      "version": "4.0.3",
+      "purl": "pkg:npm/micromark@4.0.3",
       "licenses": [
         {
           "expression": "MIT"
@@ -1257,10 +1245,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/read-excel-file@9.3.29",
+      "bom-ref": "pkg:npm/read-excel-file@9.3.31",
       "name": "read-excel-file",
-      "version": "9.3.29",
-      "purl": "pkg:npm/read-excel-file@9.3.29",
+      "version": "9.3.31",
+      "purl": "pkg:npm/read-excel-file@9.3.31",
       "licenses": [
         {
           "expression": "MIT"
@@ -1317,10 +1305,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/svelte@5.60.2",
+      "bom-ref": "pkg:npm/svelte@5.63.0",
       "name": "svelte",
-      "version": "5.60.2",
-      "purl": "pkg:npm/svelte@5.60.2",
+      "version": "5.63.0",
+      "purl": "pkg:npm/svelte@5.63.0",
       "licenses": [
         {
           "expression": "MIT"
@@ -1341,10 +1329,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/tldts@7.6.9",
+      "bom-ref": "pkg:npm/tldts@7.6.10",
       "name": "tldts",
-      "version": "7.6.9",
-      "purl": "pkg:npm/tldts@7.6.9",
+      "version": "7.6.10",
+      "purl": "pkg:npm/tldts@7.6.10",
       "licenses": [
         {
           "expression": "MIT"
@@ -1353,10 +1341,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/tldts-core@7.6.9",
+      "bom-ref": "pkg:npm/tldts-core@7.6.10",
       "name": "tldts-core",
-      "version": "7.6.9",
-      "purl": "pkg:npm/tldts-core@7.6.9",
+      "version": "7.6.10",
+      "purl": "pkg:npm/tldts-core@7.6.10",
       "licenses": [
         {
           "expression": "MIT"
@@ -1413,12 +1401,12 @@
         "pkg:npm/%40codemirror/language@6.13.1",
         "pkg:npm/%40codemirror/state@6.7.6",
         "pkg:npm/%40codemirror/streamparser@6.0.0",
-        "pkg:npm/%40codemirror/view@6.44.2",
-        "pkg:npm/%40dagrejs/dagre@3.1.4",
+        "pkg:npm/%40codemirror/view@6.44.3",
+        "pkg:npm/%40dagrejs/dagre@3.1.5",
         "pkg:npm/%40formatjs/fast-memoize@3.1.8",
         "pkg:npm/%40formatjs/icu-messageformat-parser@3.5.23",
         "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.13",
-        "pkg:npm/%40iconify-json/lucide@1.2.164",
+        "pkg:npm/%40iconify-json/lucide@1.2.168",
         "pkg:npm/%40lezer/common@1.5.7",
         "pkg:npm/%40lezer/css@1.3.9",
         "pkg:npm/%40lezer/highlight@1.2.5",
@@ -1455,29 +1443,28 @@
         "pkg:npm/%40twinkleplop/tsx@0.1.10",
         "pkg:npm/%40twinkleplop/typescript@0.1.10",
         "pkg:npm/%40twinkleplop/yaml@0.1.10",
-        "pkg:npm/clsx@2.1.1",
         "pkg:npm/crelt@1.0.7",
         "pkg:npm/d3-array@3.2.5",
         "pkg:npm/d3-dispatch@3.0.1",
         "pkg:npm/d3-force@3.0.1",
         "pkg:npm/d3-hierarchy@3.1.3",
         "pkg:npm/d3-quadtree@3.0.1",
-        "pkg:npm/d3-time@3.1.0",
-        "pkg:npm/d3-time-format@4.1.0",
+        "pkg:npm/d3-time@3.1.1",
+        "pkg:npm/d3-time-format@4.1.1",
         "pkg:npm/d3-timer@3.0.1",
         "pkg:npm/decode-named-character-reference@1.3.0",
         "pkg:npm/diff@9.0.0",
-        "pkg:npm/dompurify@3.5.1",
+        "pkg:npm/dompurify@3.5.2",
         "pkg:npm/esm-env@1.2.2",
         "pkg:npm/fflate@0.8.4",
         "pkg:npm/fzstd@0.1.1",
         "pkg:npm/hyparquet@1.35.2",
         "pkg:npm/hyparquet-compressors@1.1.3",
-        "pkg:npm/intl-messageformat@12.2.1",
+        "pkg:npm/intl-messageformat@12.2.2",
         "pkg:npm/iregexp-check@0.1.2",
         "pkg:npm/json-p3@3.0.3",
         "pkg:npm/jsonc-parser@3.3.1",
-        "pkg:npm/micromark@4.0.2",
+        "pkg:npm/micromark@4.0.3",
         "pkg:npm/micromark-core-commonmark@2.0.4",
         "pkg:npm/micromark-extension-gfm-autolink-literal@2.1.0",
         "pkg:npm/micromark-extension-gfm-footnote@2.1.0",
@@ -1503,15 +1490,15 @@
         "pkg:npm/micromark-util-subtokenize@2.1.0",
         "pkg:npm/papaparse@5.7.2",
         "pkg:npm/pixelmatch@8.0.0",
-        "pkg:npm/read-excel-file@9.3.29",
+        "pkg:npm/read-excel-file@9.3.31",
         "pkg:npm/saxes@6.0.0",
         "pkg:npm/smol-toml@1.9.1",
         "pkg:npm/statuses@3.0.0",
         "pkg:npm/style-mod@4.1.5",
-        "pkg:npm/svelte@5.60.2",
+        "pkg:npm/svelte@5.63.0",
         "pkg:npm/temml@0.14.1",
-        "pkg:npm/tldts@7.6.9",
-        "pkg:npm/tldts-core@7.6.9",
+        "pkg:npm/tldts@7.6.10",
+        "pkg:npm/tldts-core@7.6.10",
         "pkg:npm/w3c-keyname@2.2.8",
         "pkg:npm/xmlchars@2.2.0",
         "pkg:npm/yaml@2.9.1"
@@ -1545,10 +1532,10 @@
       "ref": "pkg:npm/%40codemirror/streamparser@6.0.0"
     },
     {
-      "ref": "pkg:npm/%40codemirror/view@6.44.2"
+      "ref": "pkg:npm/%40codemirror/view@6.44.3"
     },
     {
-      "ref": "pkg:npm/%40dagrejs/dagre@3.1.4"
+      "ref": "pkg:npm/%40dagrejs/dagre@3.1.5"
     },
     {
       "ref": "pkg:npm/%40formatjs/fast-memoize@3.1.8"
@@ -1560,7 +1547,7 @@
       "ref": "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.13"
     },
     {
-      "ref": "pkg:npm/%40iconify-json/lucide@1.2.164"
+      "ref": "pkg:npm/%40iconify-json/lucide@1.2.168"
     },
     {
       "ref": "pkg:npm/%40lezer/common@1.5.7"
@@ -1671,9 +1658,6 @@
       "ref": "pkg:npm/%40twinkleplop/yaml@0.1.10"
     },
     {
-      "ref": "pkg:npm/clsx@2.1.1"
-    },
-    {
       "ref": "pkg:npm/crelt@1.0.7"
     },
     {
@@ -1692,10 +1676,10 @@
       "ref": "pkg:npm/d3-quadtree@3.0.1"
     },
     {
-      "ref": "pkg:npm/d3-time@3.1.0"
+      "ref": "pkg:npm/d3-time@3.1.1"
     },
     {
-      "ref": "pkg:npm/d3-time-format@4.1.0"
+      "ref": "pkg:npm/d3-time-format@4.1.1"
     },
     {
       "ref": "pkg:npm/d3-timer@3.0.1"
@@ -1707,7 +1691,7 @@
       "ref": "pkg:npm/diff@9.0.0"
     },
     {
-      "ref": "pkg:npm/dompurify@3.5.1"
+      "ref": "pkg:npm/dompurify@3.5.2"
     },
     {
       "ref": "pkg:npm/esm-env@1.2.2"
@@ -1725,7 +1709,7 @@
       "ref": "pkg:npm/hyparquet-compressors@1.1.3"
     },
     {
-      "ref": "pkg:npm/intl-messageformat@12.2.1"
+      "ref": "pkg:npm/intl-messageformat@12.2.2"
     },
     {
       "ref": "pkg:npm/iregexp-check@0.1.2"
@@ -1737,7 +1721,7 @@
       "ref": "pkg:npm/jsonc-parser@3.3.1"
     },
     {
-      "ref": "pkg:npm/micromark@4.0.2"
+      "ref": "pkg:npm/micromark@4.0.3"
     },
     {
       "ref": "pkg:npm/micromark-core-commonmark@2.0.4"
@@ -1815,7 +1799,7 @@
       "ref": "pkg:npm/pixelmatch@8.0.0"
     },
     {
-      "ref": "pkg:npm/read-excel-file@9.3.29"
+      "ref": "pkg:npm/read-excel-file@9.3.31"
     },
     {
       "ref": "pkg:npm/saxes@6.0.0"
@@ -1830,16 +1814,16 @@
       "ref": "pkg:npm/style-mod@4.1.5"
     },
     {
-      "ref": "pkg:npm/svelte@5.60.2"
+      "ref": "pkg:npm/svelte@5.63.0"
     },
     {
       "ref": "pkg:npm/temml@0.14.1"
     },
     {
-      "ref": "pkg:npm/tldts@7.6.9"
+      "ref": "pkg:npm/tldts@7.6.10"
     },
     {
-      "ref": "pkg:npm/tldts-core@7.6.9"
+      "ref": "pkg:npm/tldts-core@7.6.10"
     },
     {
       "ref": "pkg:npm/w3c-keyname@2.2.8"
