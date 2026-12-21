@@ -96,7 +96,7 @@ A time limit goes through `expectWithin` (`packages/core/src/timing-testing.ts`)
   - Repeat `devfile=` for several files.
   - The dev server serves it (`scripts/dev-files.ts`), so no file picker is needed.
   - It opens in the document's own panes. `&layout=` and `&panes=` pick others.
-- **`measure.ts`** runs a reader's visit to a large table in the web app, as steps (`open`, `visit`). For each step it reports the time, the longest freeze and the heap. It repeats the visit and prints `median (min–max)`. Every run is written as NDJSON under `.scratch/claude/measure/`; compare two runs with `aui diff`.
+- **`measure.ts`** runs a reader's visit to a large table in the web app, as steps (`open`, `visit`, `page`, `scroll`). For each step it reports the time, the longest freeze and the heap. It repeats the visit and prints `median (min–max)`. Every run is written as NDJSON under `.scratch/claude/measure/`; compare two runs with `aui diff`.
   - **The table names what it measured:** the dev server, or the build `URL=` points to. The dev server runs dev-mode Svelte and the DevTools plugin, which slow drawing. A before and after compare fairly on either; a number meant to stand alone needs a build.
 - **`measure-*.ts`:** each script reports numbers for one question. Its arguments, such as a row count or a CPU slowdown, are listed at its top.
 - **Crashes:** if the page crashes, for example out of memory, the script ends at once and says so.
@@ -106,6 +106,7 @@ A time limit goes through `expectWithin` (`packages/core/src/timing-testing.ts`)
 | Opening a large CSV or JSON                                   | `measure.ts open --format csv`, then `--format json` as the control                         |
 | A million rows, core alone                                    | `measure-million.ts`                                                                        |
 | A large table in the app: time, freezes and memory per step   | `measure.ts open`, `measure.ts visit` (`--snapshot` adds a heap snapshot and what holds it) |
+| Busy time paging a large table, and scrolling it unpaged      | `measure.ts page`, `measure.ts scroll`                                                      |
 | Where opening a file spends its time, by package and function | `profile-open.ts` (`--paths` adds the calls that lead to a function)                        |
 | Scrolling and sorting a wide table                            | `measure-wide-scroll.ts`, `measure-wide-sort.ts`                                            |
 | A right-click menu                                            | `measure-menu-open.ts`                                                                      |
