@@ -343,11 +343,17 @@
 	/** Shows the summary of every column in the rows' place (ColumnSummary): the … menu's Summarize columns. */
 	let summarizing = $state(false);
 
-	/** Groups the rows by `column`, or with none ungroups them; a period picked for another column goes. */
+	/**
+	 * Groups the rows by `column`, or with none ungroups them; a period picked for another column goes,
+	 * and the file's comes back with the column the file groups by.
+	 */
 	function groupOn(column: ColumnKey | undefined) {
 		cm.setTableOption('groupBy', column ?? null);
 		if (column) {
-			cm.setTableOption('period', null);
+			cm.setTableOption(
+				'period',
+				column === cm.fileOption('groupBy') ? undefined : null
+			);
 			rv.query = '';
 		}
 	}
@@ -508,6 +514,7 @@
 		format: () => s.format,
 		mixedMoney: (c) => mixedMoney(c),
 		setScatter: (sc) => cm.setTableOption('scatter', sc),
+		fileScatter: () => cm.fileOption('scatter'),
 		isDateColumn: (c) => cm.isDateColumn(c),
 		setWeekHours: (c) => cm.setTableOption('weekHours', c)
 	});
@@ -1266,7 +1273,7 @@
 
 	/**
 	 * Filters to what was clicked in a heading's value distribution: a value, or a bar's span. Clicking what the
-	 * column is already filtered to clears it; the folded rest opens the filter menu.
+	 * column is already filtered to undoes it; the folded rest opens the filter menu.
 	 */
 	function pickFromDistribution(c: ColumnKey, p: DistributionPick) {
 		if (p.kind === 'rest') {
@@ -1276,7 +1283,7 @@
 			filters.open(c, x, y);
 			return;
 		}
-		filters.set(c, distributionFilter(filters.active.get(c), p));
+		filters.toggle(c, distributionFilter(filters.active.get(c), p));
 		rv.page = 0;
 	}
 
@@ -1417,7 +1424,7 @@
 			{charts}
 			{labelOf}
 			onpickhist={(c, bin) => {
-				filters.set(
+				filters.toggle(
 					c,
 					distributionFilter(filters.active.get(c), { kind: 'bin', ...bin })
 				);
@@ -1425,7 +1432,7 @@
 			}}
 			filterOf={(c) => filters.active.get(c)}
 			onpickweek={(c, weekday, hour) => {
-				filters.set(c, weekHourFilter(filters.active.get(c), weekday, hour));
+				filters.toggle(c, weekHourFilter(filters.active.get(c), weekday, hour));
 				rv.page = 0;
 			}}
 		/>

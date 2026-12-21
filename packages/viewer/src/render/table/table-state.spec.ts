@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AuiOptions, FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
+import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import {
 	choiceEdits,
@@ -27,6 +28,7 @@ function tableOf(
 	const settings = {
 		...settingsApart({ auiOptions, format: FORMAT, ids: new Map() }),
 		choices,
+		fileOptions: auiOptions,
 		get auiOptions() {
 			return shownOptions(
 				auiOptions,
@@ -118,6 +120,124 @@ describe('the reader’s choices in a table', () => {
 		t.columns.setColumnOption(columnKey('status'), 'hidden', true);
 		expect(t.columns.columns).toEqual(['id', 'amount']);
 		expect(choices.list).toEqual([]);
+	});
+});
+
+describe('a control that takes back what it did', () => {
+	const data = [
+		{ id: 1, name: 'Ann', city: 'Brno', items: 3, note: 'x' },
+		{ id: 2, name: 'Ben', city: 'Vienna', items: 1, note: 'y' }
+	];
+	const [id, name, city, items, note] = [
+		'id',
+		'name',
+		'city',
+		'items',
+		'note'
+	].map(columnKey);
+	/** Builds the table under `auiOptions`, with the edits Save view would write, read when asked. */
+	function under(auiOptions: AuiOptions) {
+		const choices = new ViewChoices();
+		const { columns, rows } = tableOf(data, auiOptions, { choices });
+		return {
+			columns,
+			rows,
+			edits: () => choiceEdits(choices.list, { auiOptions })
+		};
+	}
+
+	it('a drag keeps a columns option without "..." without it: the columns left out stay out', () => {
+		const t = under({ $: { columns: [name, city, items] } });
+		t.columns.moveColumn(items, 0);
+		expect(t.columns.columns).toEqual(['items', 'name', 'city']);
+		expect(t.edits()).toEqual([
+			{ pattern: '$', option: 'columns', value: ['items', 'name', 'city'] }
+		]);
+		t.columns.moveColumn(items, 2);
+		expect(t.edits()).toEqual([]);
+	});
+
+	it('a drag keeps "..." in a columns option that has it, and adds it where the file sets none', () => {
+		for (const $ of [{ columns: [name, columnKey('...')] }, {}]) {
+			const t = under({ $ });
+			t.columns.moveColumn(note, 0);
+			expect(t.columns.columns[0]).toBe('note');
+			expect(t.columns.columns).toHaveLength(5);
+			expect((t.edits()[0].value as string[]).at(-1)).toBe('...');
+		}
+	});
+
+	it('a drag keeps the columns the option names and this table lacks, each after its neighbour', () => {
+		const t = under({
+			$: { columns: [name, columnKey('phone'), city, items] }
+		});
+		t.columns.moveColumn(items, 0);
+		expect(t.edits()[0].value).toEqual(['items', 'name', 'phone', 'city']);
+	});
+
+	it('a sort by another column, clicked away, gives the file’s sort back; the file’s own turns off', () => {
+		const t = under({ $: { sort: [{ by: items, dir: 'desc' }] } });
+		for (let i = 0; i < 3; i++) t.rows.toggleSort(name);
+		expect(t.rows.sortKeys).toEqual([{ column: 'items', dir: 'desc' }]);
+		expect(t.edits()).toEqual([]);
+		t.rows.toggleSort(items);
+		expect(t.rows.sortKeys).toEqual([]);
+		expect(t.edits()).toEqual([
+			{ pattern: '$', option: 'sort', value: undefined }
+		]);
+		t.rows.dispose();
+	});
+
+	it('cards turned on and off, and a column moved below and back, leave the file’s details as written', () => {
+		const written: AuiOptions = {
+			$: { cards: true },
+			note: { detail: false },
+			city: { detail: 'closed' }
+		};
+		const t = under(written);
+		t.columns.setDetail(city, false);
+		expect(t.columns.details).not.toContain('city');
+		t.columns.setDetail(city, true);
+		expect(t.columns.isClosedDetail(city)).toBe(true);
+		expect(t.edits()).toEqual([]);
+		t.columns.setDetail(note, true);
+		expect(t.columns.cards).toBe(true);
+		t.columns.setDetail(note, false);
+		expect(t.columns.isDetail(note)).toBe(false);
+		expect(t.edits()).toEqual([]);
+	});
+
+	it('a default the file writes out stays written once picked again: page size, hidden, dates', () => {
+		const t = under({
+			$: { pageSize: 25 },
+			id: { hidden: false },
+			name: { dateFormat: 'auto' }
+		});
+		t.rows.pageSize = 50;
+		t.rows.pageSize = 25;
+		t.columns.setHidden(id, true);
+		t.columns.setHidden(id, false);
+		t.columns.setDateFormat(name, 'iso');
+		t.columns.setDateFormat(name, 'auto');
+		expect(t.edits()).toEqual([]);
+		t.rows.dispose();
+	});
+
+	it('a filter clicked on a bar twice gives the file’s filter back; the file’s own turns off', () => {
+		const keep = (v: string) =>
+			({ kind: 'values', keep: new Set([valueKey(v)]) }) as const;
+		const t = under({ city: { filter: ['Brno'] } });
+		t.rows.filters.toggle(city, keep('Vienna'));
+		expect(t.edits()).toHaveLength(1);
+		t.rows.filters.toggle(city, undefined);
+		expect(t.rows.filtered).toHaveLength(1);
+		expect(t.edits()).toEqual([]);
+		t.rows.filters.toggle(city, undefined);
+		expect(t.rows.filtered).toHaveLength(2);
+		expect(t.edits()).toEqual([
+			{ pattern: 'city', option: 'filter', value: undefined }
+		]);
+		t.rows.dispose();
 	});
 });
 

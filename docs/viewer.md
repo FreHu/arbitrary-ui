@@ -38,6 +38,7 @@ When options come from more than one aui file, such as a folder's `aui.json` and
 - JSON that came wrapped, such as behind a `)]}'` guard or in HTTP chunks, shows with a line saying how it was wrapped. A value per line gets that line only where the file's name doesn't say so: a `.jsonl`, `.ndjson` or `.log` file needs none.
 - What the file states about how it shows, such as a workbook's number formats, sits under the text's own comments, which sit under the schema's options and yours.
 - **Save view** writes what you changed by clicking into the aui file. While the aui file isn't JSON, Save view is off and nothing saves at once.
+- A control that takes back what it did gives the aui file's own value again: **Table** after **Show as code** shows the graph the file sets. One that says it clears something (**None**, **Clear**, **Don't convert**) takes the file's value off too.
 - What you change by clicking stays with the document until you save it, discard it or open another document. It stays while the text changes, and in a table opened in a row after you close the row. A change there applies to every row's table, as Save view writes it.
 - The outline shows numbers as written in the text, such as `1.50`.
 
@@ -131,6 +132,8 @@ A column of lists of objects offers **Split into rows** in its menu.
 - **A line above the table** names the lists it was split along.
 - **Alt+click on a cell** still finds its place in the text.
 
+A click on a heading sorts by that column, a second one turns it round, and a third gives back the order the aui file sets, or the data's own.
+
 To order the items a sort leaves tied, Shift+click another heading, or pick **Then by this column** in that column's menu. Save view keeps every column of the sort, in turn.
 
 A column filter takes effect when you close it.
@@ -152,7 +155,7 @@ Under each column heading, a small chart shows what the column holds:
 - **A column of a few values** gets a bar of their shares, in their colors.
 - **Numbers and dates** get bars of how they spread, with the median and quartiles marked. Hover for the count, the lowest, average and highest, and the like.
 - **Dates** are counted on your clock in whole days, or in hours, minutes or seconds when they span less than two days: a morning of requests gets a bar per hour, not one for the day. A bar ends on its last day or minute (`9:00 – 9:59 AM`), and so does the filter a click on it makes.
-- **Click a part** to filter to it, and again to clear the filter. What the column's own filter leaves out stays there, faint.
+- **Click a part** to filter to it, and again to undo that: a filter the aui file sets comes back. What the column's own filter leaves out stays there, faint.
 - **It shows on tables of 20 to 5,000 items.** The 5,000 is the display setting **Items read to judge columns**, and the `valueDistribution` option overrides it ([aui-file.md](aui-file.md#tables)).
 - **No chart** where it would say nothing: a column where every value differs (identifiers), lists of objects, amounts in several currencies, and a comparison's columns.
 

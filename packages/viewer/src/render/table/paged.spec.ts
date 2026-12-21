@@ -59,9 +59,9 @@ describe('Paged', () => {
 		expect(p.rangeText).toBe(range('101', '200', '1,200'));
 	});
 
-	it('hands a size picked to the host as a choice, the default as none; a lasting size is no choice', () => {
+	it('hands a size picked to the host as a choice; a lasting size is no choice', () => {
 		let options: FieldOptions | undefined;
-		const chosen: (number | null)[] = [];
+		const chosen: number[] = [];
 		const p = new Paged({
 			fieldOptions: () => options,
 			defaultSize: () => 25,
@@ -69,7 +69,7 @@ describe('Paged', () => {
 			format: String,
 			choose: (size) => {
 				chosen.push(size);
-				options = size === null ? undefined : { pageSize: size };
+				options = { pageSize: size };
 			}
 		});
 		p.size = 50;
@@ -77,7 +77,7 @@ describe('Paged', () => {
 		p.lasting = 100;
 		expect(p.size).toBe(100);
 		p.size = 25;
-		expect(chosen).toEqual([50, null]);
+		expect(chosen).toEqual([50, 25]);
 		expect(p.size).toBe(25);
 	});
 

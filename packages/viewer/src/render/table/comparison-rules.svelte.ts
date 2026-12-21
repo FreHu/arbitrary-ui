@@ -14,7 +14,7 @@ import {
 	type Path,
 	type Tolerance
 } from '@arbitrary-ui/core/infer/aui';
-import { ViewChoices } from '../../document/view-choices.svelte';
+import { choiceBase, ViewChoices } from '../../document/view-choices.svelte';
 import type { RenderSettings } from '../context';
 
 /** Names the rules the reader can turn on and off from a comparison's menu. */
@@ -103,6 +103,13 @@ export class ComparisonRules {
 				key: name
 			}
 		);
+	}
+
+	/** Compares the field `name` again after Don't compare: by the file's own rule, where that is another. */
+	compareAgain(name: string) {
+		this.#choices.putBack([], 'compare', choiceBase(this.#o.settings), {
+			key: name
+		});
 	}
 
 	readonly rules: CompareRules | undefined = $derived.by(() => {

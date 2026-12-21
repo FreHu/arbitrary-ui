@@ -170,6 +170,20 @@ describe('TableChartState.choices', () => {
 		});
 		return { charts, set };
 	};
+	it('opens the dots the file draws with its colors and quadrants, other ones bare', () => {
+		const file = { x: amount, y: cost, quadrants: ['a', 'b', 'c', 'd'] };
+		const set: unknown[] = [];
+		const charts = new TableChartState({
+			...hostOf(rows, false),
+			columns: () => [amount, cost],
+			fileScatter: () => file as FieldOptions['scatter'],
+			setScatter: (sc) => set.push(sc)
+		});
+		charts.scatterMenu(amount)!.toggle();
+		charts.scatterMenu(cost)!.toggle();
+		expect(set).toEqual([file, { x: cost, y: amount }]);
+	});
+
 	const labels = (charts: TableChartState, column?: typeof amount) =>
 		charts.choices(column).map((c) => [c.kind, c.label]);
 	const scatterTitle = (x: string, y: string) =>

@@ -41,6 +41,7 @@ import { ColumnFilters } from './filters.svelte';
 import { TableSearch } from './table-search.svelte';
 import { filtersFromOptions, totalText } from './table-figures';
 import { Paged } from './paged.svelte';
+import { choiceUnless } from '../../document/view-choices.svelte';
 import { EXPAND_LEVELS } from '../expand-levels';
 import { toggleIn, type Total } from './table-view';
 import { problemText } from '@arbitrary-ui/core/infer/formula/words';
@@ -230,7 +231,15 @@ export class RowView {
 			defaultSize: () => this.defaultPageSize(),
 			count: () => this.lines.length,
 			format: host.count,
-			choose: (size) => cm.setTableOption('pageSize', size)
+			choose: (size) =>
+				cm.setTableOption(
+					'pageSize',
+					choiceUnless(
+						size === this.defaultPageSize(),
+						size,
+						cm.fileOption('pageSize')
+					)
+				)
 		});
 		this.filters = new ColumnFilters({
 			available: () => cm.available,
@@ -239,7 +248,8 @@ export class RowView {
 			format: () => host.settings.format,
 			shown: (c, v, cells) => cm.formatted(c, v, cells).text,
 			fromOptions: () => this.#filtersFromOptions,
-			choose: (c, filter) => cm.setColumnOption(c, 'filter', filter)
+			choose: (c, filter) => cm.setColumnOption(c, 'filter', filter),
+			putBack: (c) => cm.putBackColumnOption(c, 'filter')
 		});
 	}
 
@@ -266,11 +276,17 @@ export class RowView {
 		this.page = 0;
 	}
 
-	/** Sorts by `column` alone, ascending, then descending, then by nothing: a click on its heading. */
+	/**
+	 * Sorts by `column` alone, ascending, then descending, then no longer: a click on its heading. The
+	 * sort the file sets comes back then, unless `column` is in it: that one is taken off.
+	 */
 	toggleSort(column: ColumnKey) {
 		const on = this.activeSort;
+		const file = this.#host.columns.fileOption('sort');
 		if (on?.column !== column) this.#chooseSort([{ column, dir: 'asc' }]);
 		else if (on.dir === 'asc') this.#chooseSort([{ column, dir: 'desc' }]);
+		else if (file?.length && !file.some((k) => k.by === column))
+			this.#host.columns.setTableOption('sort', undefined);
 		else this.#chooseSort([]);
 		this.page = 0;
 	}

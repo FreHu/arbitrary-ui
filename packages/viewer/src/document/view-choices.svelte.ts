@@ -107,6 +107,29 @@ export class ViewChoices {
 			FieldOptions[O] | null | undefined;
 	}
 
+	/**
+	 * Takes the option back where a control undoes what it did (Table after Show as code): the reader's
+	 * choice is forgotten, so the value `base`, the files' options, gives shows again. Where that value is
+	 * the one in force already, turns it off.
+	 */
+	putBack(
+		at: Path,
+		option: keyof FieldOptions,
+		base: ChoiceBase,
+		where: ChoiceWhere = {}
+	) {
+		const mine = this.chosen(at, option, where);
+		const written =
+			where.key === undefined
+				? optionsBefore(base, at)?.[option]
+				: base.auiOptions[where.key]?.[option];
+		const changed =
+			mine !== undefined
+			&& mine !== null
+			&& (where.scope !== undefined || stringify(mine) !== stringify(written));
+		this.set(at, option, changed ? undefined : null, where);
+	}
+
 	/** Lists the choices Save view can write, in the order they were first made. */
 	get list(): Choice[] {
 		return [...this.#saved.values()];
@@ -156,6 +179,28 @@ export const optionsBefore = (base: ChoiceBase, path: Path) =>
 				resolveOptions(base.auiOptions, path)
 			)
 		: layered(base.schemaOptions?.['$'], base.auiOptions['$']);
+
+/** Gives the options a document's choices are laid over: its files', and its schema's under them. */
+export const choiceBase = (s: {
+	fileOptions?: AuiOptions;
+	schemaOptions?: AuiOptions;
+}): ChoiceBase => ({
+	auiOptions: s.fileOptions ?? {},
+	schemaOptions: s.schemaOptions
+});
+
+/**
+ * Makes the choice for `value` where the view's default needs no option: none at all when the file says
+ * the same, else `null` for the default (`isDefault`), so a default the file writes out isn't taken off it.
+ */
+export const choiceUnless = <T>(
+	isDefault: boolean,
+	value: T,
+	written: T | undefined
+): T | null | undefined => {
+	if (stringify(value) === stringify(written)) return undefined;
+	return isDefault ? null : value;
+};
 
 /** Lists the edits that make the file's options say what the choices show: what Save view writes. */
 export function choiceEdits(

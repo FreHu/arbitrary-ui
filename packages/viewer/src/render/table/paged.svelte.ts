@@ -12,10 +12,10 @@ export interface PagedHost {
 	/** Writes a count in the reader's language. */
 	format: (n: number) => string;
 	/**
-	 * Keeps a size the reader picked as their choice of the `pageSize` option (see ViewChoices); `null`
-	 * for the default. Unset, the view keeps the pick itself.
+	 * Keeps a size the reader picked as their choice of the `pageSize` option (see ViewChoices). Unset,
+	 * the view keeps the pick itself.
 	 */
-	choose?: (size: number | null) => void;
+	choose?: (size: number) => void;
 }
 
 /**
@@ -48,7 +48,7 @@ export class Paged {
 	set size(size: number) {
 		this.lasting = undefined;
 		const { choose } = this.#host;
-		if (choose) choose(size === this.#host.defaultSize() ? null : size);
+		if (choose) choose(size);
 		else this.#picked = size;
 	}
 

@@ -17,6 +17,7 @@ const field = (over: Partial<ValueField> = {}): ValueField => ({
 	numbers: true,
 	money: false,
 	set: vi.fn(),
+	putBack: vi.fn(),
 	...over
 });
 

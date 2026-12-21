@@ -2,6 +2,8 @@
 import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { untrack } from 'svelte';
 import {
+	choiceBase,
+	choiceUnless,
 	optionsBefore,
 	sameWhileEqual,
 	type ViewChoices,
@@ -197,6 +199,16 @@ export class ColumnModel {
 		this.#choices.set(this.#host.path(), option, value, this.#where());
 	}
 
+	/** Undoes what a control set on column `c`: the file's own value again (see ViewChoices.putBack). */
+	putBackColumnOption(c: ColumnKey, option: keyof FieldOptions) {
+		this.#choices.putBack(
+			this.#columnAt(c),
+			option,
+			choiceBase(this.#host.settings),
+			this.#where(c)
+		);
+	}
+
 	/** Reads the reader's choice of an option on column `c`: undefined untouched, `null` turned off. */
 	#chosen<O extends keyof FieldOptions>(c: ColumnKey, option: O) {
 		return this.#choices.chosen(this.#columnAt(c), option, this.#where(c));
@@ -217,16 +229,30 @@ export class ColumnModel {
 	);
 
 	/** Holds the table's options as the files write them, before the reader's choices. */
-	readonly #fileOptions = $derived.by(() => {
-		const file = this.#host.settings.fileOptions;
-		return (
-			file
-			&& optionsBefore(
-				{ auiOptions: file, schemaOptions: this.#host.settings.schemaOptions },
-				this.#host.path()
-			)
-		);
-	});
+	readonly #fileOptions = $derived.by(() =>
+		optionsBefore(choiceBase(this.#host.settings), this.#host.path())
+	);
+
+	/** Reads an option of the table as the files write it; none where the table's options aren't theirs. */
+	fileOption<O extends keyof FieldOptions>(
+		option: O
+	): FieldOptions[O] | undefined {
+		return this.#where().scope === undefined
+			? this.#fileOptions?.[option]
+			: undefined;
+	}
+
+	/** Reads an option of column `c` as the files write it, before the reader's choices (see fileOption). */
+	#fileColumnOption<O extends keyof FieldOptions>(
+		c: ColumnKey,
+		option: O
+	): FieldOptions[O] | undefined {
+		return this.#where(c).scope === undefined
+			? optionsBefore(choiceBase(this.#host.settings), this.#columnAt(c))?.[
+					option
+				]
+			: undefined;
+	}
 
 	/** Resolves the per-column option for "any row" so index-specific rules don't hit whole columns. */
 	resolveColumnOptions = (c: ColumnKey): FieldOptions | undefined => {
@@ -644,30 +670,58 @@ export class ColumnModel {
 	});
 
 	/** Lists the table's columns, in option order, hidden ones too (see isHidden): the column menu lists them all. */
-	readonly available = $derived.by(() => {
+	readonly available = $derived.by(() => this.#listedBy(this.#columnsOption));
+
+	/** Lists the table's columns as a `columns` option of `columns` would. */
+	#listedBy(columns: ColumnKey[] | undefined) {
 		const ordered = orderFromOptions(
 			this.allColumns,
-			this.#columnsOption,
+			columns,
 			this.converted.columns,
 			new Set(this.addedColumns)
 		);
-		const kept = ordered.filter(
+		return ordered.filter(
 			(c) =>
 				!isIdColumn(c, this.#host.settings.ids)
 				&& !(c === '__typename' && this.#sameTypename)
 		);
-		return kept;
-	});
+	}
 
 	/**
-	 * Moves a column to sit at `to` among the columns available, as the side panel's list drags it:
-	 * the `columns` option lists them all in the reader's order, then "...", so a column the data brings
-	 * later still shows, last.
+	 * Moves a column to sit at `to` among the columns available, as the side panel's list drags it: the
+	 * `columns` option lists them all in the reader's order, then "...", so a column the data brings
+	 * later still shows, last. An option without "..." stays without it: it leaves the other columns out.
+	 * Back in the order the file gives, the file's own option stands.
 	 */
 	moveColumn(key: string, to: number) {
-		const order: string[] = this.available.filter((c) => c !== key);
+		const order = this.available.filter((c) => c !== key);
 		order.splice(Math.max(0, Math.min(to, order.length)), 0, columnKey(key));
-		this.#setColumns([...order, REST]);
+		const file = this.fileOption('columns');
+		if (
+			this.addedColumns.every((c) => file?.includes(c))
+			&& stringify(order) === stringify(this.#listedBy(file))
+		)
+			return this.setTableOption('columns', undefined);
+		const next = this.#keepUnseen(order.filter((c) => c !== KEY_COLUMN));
+		this.#setColumns(
+			this.#columnsListed.includes(REST) ? [...next, REST] : next
+		);
+	}
+
+	/**
+	 * Puts the columns the `columns` option names and this table doesn't show (another file's, IDs left
+	 * out by a setting) back into `order`, each after the one it follows in the option.
+	 */
+	#keepUnseen(order: readonly ColumnKey[]): ColumnKey[] {
+		const out = [...order];
+		let after = -1;
+		for (const c of this.#columnsListed) {
+			if (c === REST) continue;
+			const at = out.indexOf(c);
+			if (at < 0) out.splice(++after, 0, c);
+			else after = at;
+		}
+		return out;
 	}
 
 	/**
@@ -684,7 +738,11 @@ export class ColumnModel {
 		this.setColumnOption(
 			c,
 			'hidden',
-			hidden === this.startsHidden(c) ? null : hidden
+			choiceUnless(
+				hidden === this.startsHidden(c),
+				hidden,
+				this.#fileColumnOption(c, 'hidden')
+			)
 		);
 
 	/** Tells whether a column is shown in full on a line under each row instead of in a column of its own. */
@@ -699,14 +757,32 @@ export class ColumnModel {
 	isClosedDetail = (c: ColumnKey) =>
 		this.columnOptions.get(c)?.detail === 'closed';
 
+	/** Tells whether the files' own `cards` and `detail` options put just the columns `now` says under each row. */
+	#filesDetails(now: ReadonlyMap<ColumnKey, boolean>) {
+		const cards = this.fileOption('cards');
+		const own = new Map(
+			[...now.keys()].map((c) => [c, this.#fileColumnOption(c, 'detail')])
+		);
+		return (
+			(cards !== undefined || [...own.values()].some((d) => d !== undefined))
+			&& [...now].every(([c, d]) => d === !!(own.get(c) ?? cards))
+		);
+	}
+
 	/**
 	 * Shows the columns `detail` names under each row, or back in their columns. Every shown column a detail
-	 * is the table's `cards`; otherwise each column says, and cards the options set are turned off.
+	 * is the table's `cards`; otherwise each column says, and cards the options set are turned off. Back
+	 * to what the files' own options say, those stand.
 	 */
 	setDetails(detail: ReadonlyMap<ColumnKey, boolean>) {
 		const now = new Map(
 			this.available.map((c) => [c, detail.get(c) ?? this.isDetail(c)])
 		);
+		if (this.#filesDetails(now)) {
+			this.setTableOption('cards', undefined);
+			for (const c of now.keys()) this.setColumnOption(c, 'detail', undefined);
+			return;
+		}
 		const shown = this.available.filter((c) => !this.isHidden(c));
 		if (shown.length && shown.every((c) => now.get(c))) {
 			this.setTableOption('cards', true);
@@ -721,8 +797,16 @@ export class ColumnModel {
 		const cardsBefore = !!this.#host.fieldOptions()?.cards;
 		if (cardsBefore) this.setTableOption('cards', null);
 		const touched = cardsBefore ? this.available : [...detail.keys()];
-		for (const c of touched)
-			this.setColumnOption(c, 'detail', now.get(c) ? true : null);
+		for (const c of touched) {
+			const below = now.get(c)!;
+			const own = this.#fileColumnOption(c, 'detail');
+			// A file's "closed" stays closed, rather than a plain `true`.
+			this.setColumnOption(
+				c,
+				'detail',
+				choiceUnless(!below, below, own === undefined ? own : !!own)
+			);
+		}
 	}
 
 	/** Shows one column under each row, or back in its column. */
@@ -871,7 +955,15 @@ export class ColumnModel {
 
 	/** Shows a column's dates in the style picked; automatic is no option at all. */
 	setDateFormat = (c: ColumnKey, style: DateFormat) =>
-		this.setColumnOption(c, 'dateFormat', style === 'auto' ? null : style);
+		this.setColumnOption(
+			c,
+			'dateFormat',
+			choiceUnless(
+				style === 'auto',
+				style,
+				this.#fileColumnOption(c, 'dateFormat')
+			)
+		);
 
 	/** Gives a cell's color by value (see scale.ts), for the cells of a column with a scale. */
 	cellScale = (

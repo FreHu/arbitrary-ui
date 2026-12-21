@@ -165,7 +165,8 @@ function dontCompare(
 					total: formatCount(o.pairs.length, o.locale)
 				})
 			}),
-		onclick: () => o.rules.setField(key, off ? undefined : false)
+		onclick: () =>
+			off ? o.rules.compareAgain(key) : o.rules.setField(key, false)
 	};
 }
 

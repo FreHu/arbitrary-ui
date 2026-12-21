@@ -660,7 +660,8 @@ export class TableMenus {
 			money: cm.fieldKindOf(column) === 'money',
 			// What the heading's mark says, judged on the column's first value, not the sample's.
 			unclearFix: cm.unclearFix[cm.columns.indexOf(column)],
-			set
+			set,
+			putBack: (option) => cm.putBackColumnOption(column, option)
 		});
 	}
 
@@ -689,7 +690,10 @@ export class TableMenus {
 		if (!has) return undefined;
 		return {
 			on,
-			toggle: () => cm.setColumnOption(column, 'view', on ? null : 'sparkline')
+			toggle: () =>
+				on
+					? cm.putBackColumnOption(column, 'view')
+					: cm.setColumnOption(column, 'view', 'sparkline')
 		};
 	}
 

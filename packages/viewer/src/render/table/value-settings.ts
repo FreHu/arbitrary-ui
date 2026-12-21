@@ -49,6 +49,8 @@ export interface ValueField {
 	/** Names what would settle an unclear value; unset, read from the sample. */
 	unclearFix?: UnclearFix;
 	set: OptionSetter;
+	/** Undoes what the reader set of an option: the file's own value again (see ViewChoices.putBack). */
+	putBack: (option: keyof FieldOptions) => void;
 }
 
 /**
@@ -107,7 +109,8 @@ export function valueSettings(f: ValueField): MenuItem[] {
 				current: own?.[fix.option],
 				zone:
 					f.format.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-				set: (value) => set(fix.option, value)
+				set: (value) =>
+					value === undefined ? f.putBack(fix.option) : set(fix.option, value)
 			})
 		);
 	if (!structure || own?.text || own?.ellipsis)

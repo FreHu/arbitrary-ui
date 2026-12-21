@@ -38,7 +38,7 @@ The side panel holds the table's columns and column settings.
 - **The column list** shows or hides each column, or shows it on a line below each row. Drag a column's grip to move it, or press Alt+↑ and Alt+↓.
 - **Click a column** to open its settings under it, and click again to close them. They set how its values read and its name. Each choice shows the value you right-clicked as it would read.
 - **Options only the aui file keeps** show where the view can be saved.
-- **An order you dragged** is saved as the `columns` option: the columns in your order, then `"..."`.
+- **An order you dragged** is saved as the `columns` option: the columns in your order, then `"..."`. When the list the file has carries no `"..."`, yours has none either, so the columns it leaves out stay out.
 
 An object's field takes its own right-click, in a card, a detail row or an object view.
 

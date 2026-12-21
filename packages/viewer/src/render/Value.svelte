@@ -50,6 +50,7 @@
 		rootOptionsOf,
 		settings
 	} from './context';
+	import { choiceBase } from '../document/view-choices.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
 	import ObjectView from './ObjectView.svelte';
@@ -94,12 +95,16 @@
 	/** Splits it along these lists, or with none puts it back as it was. */
 	const splitAlong = (lists: string[]) =>
 		s.choices?.set(path, 'unnest', lists.length ? [...lists] : null);
-	/** Shows it as code, on its own path alone, or back as a table, in the mode picked above the code. */
+	/**
+	 * Shows it as code, on its own path alone, or back as the file's `view` shows it (a graph), its table in
+	 * the mode picked above the code.
+	 */
 	function showAsCode(code: boolean, cards?: boolean) {
 		const key = pathKey(path);
 		if (cards === undefined) s.codeCards?.delete(key);
 		else s.codeCards?.set(key, cards);
-		s.choices?.set(path, 'view', code ? 'code' : null, { exact: true });
+		if (code) s.choices?.set(path, 'view', 'code', { exact: true });
+		else s.choices?.putBack(path, 'view', choiceBase(s), { exact: true });
 	}
 	/** Holds the mode picked above the code, for the table to open in once. */
 	const startCards = $derived(s.codeCards?.get(pathKey(path)));

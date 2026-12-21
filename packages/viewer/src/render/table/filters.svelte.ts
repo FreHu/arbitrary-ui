@@ -53,6 +53,8 @@ export interface FiltersHost {
 	fromOptions: () => ReadonlyMap<ColumnKey, ColumnFilter>;
 	/** Sets a column's `filter` option as the reader chose it; `null` takes the options' off. */
 	choose: (c: ColumnKey, filter: FieldOptions['filter'] | null) => void;
+	/** Undoes the filter the reader chose for a column: the options' own again, or that off where it is on. */
+	putBack: (c: ColumnKey) => void;
 }
 
 /** Describes what the menu's filter line offers: see `filterItem`. */
@@ -206,6 +208,15 @@ export class ColumnFilters {
 		const option =
 			f && optionFromFilter(f, columnValueKeys(this.#host.rows(), column));
 		this.#host.choose(column, option ?? null);
+	}
+
+	/**
+	 * Sets a column's filter as a click on a chart's bar gives it; `undefined`, a second click on the same
+	 * bar, undoes it: the file's own filter shows again.
+	 */
+	toggle(column: ColumnKey, f: ColumnFilter | undefined) {
+		if (f) this.set(column, f);
+		else this.#host.putBack(column);
 	}
 
 	/** Closes the popup; a filter left with nothing ticked goes with it. */

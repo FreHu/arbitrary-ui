@@ -51,6 +51,8 @@ export interface ChartsHost {
 	mixedMoney: (c: ColumnKey) => boolean;
 	/** Sets the `scatter` option as the reader chose it; `null` closes the dots. */
 	setScatter: (scatter: NonNullable<FieldOptions['scatter']> | null) => void;
+	/** Gives the `scatter` option as the file writes it, for its colors and quadrants when opened again. */
+	fileScatter?: () => FieldOptions['scatter'];
 	isDateColumn: (c: ColumnKey) => boolean;
 	/** Sets the `weekHours` option as the reader chose it; `null` closes the heatmap. */
 	setWeekHours: (column: ColumnKey | null) => void;
@@ -84,6 +86,13 @@ export class TableChartState {
 	set scatterOf(scatter: Scatter | undefined) {
 		this.#host.setScatter(scatter ?? null);
 	}
+
+	/** Opens the dots on `x` against `y`: as the file draws them, where it draws those two. */
+	#openScatter(x: ColumnKey, y: ColumnKey) {
+		const file = this.#host.fileScatter?.();
+		this.scatterOf = file?.x === x && file.y === y ? file : { x, y };
+	}
+
 	/** Holds the two columns each row joins when the rows show as a graph; an option can open it. */
 	graphEnds = $derived.by((): Ends | undefined => {
 		const fieldOptions = this.#host.fieldOptions();
@@ -209,15 +218,15 @@ export class TableChartState {
 		if (!measures.includes(column) || measures.length < 2) return undefined;
 		return {
 			shown: this.scatterOf?.x === column,
-			toggle: () =>
-				(this.scatterOf =
-					this.scatterOf?.x === column
-						? undefined
-						: {
-								x: column,
-								// Columns tend to sit by what they relate to.
-								y: measures[(measures.indexOf(column) + 1) % measures.length]
-							})
+			toggle: () => {
+				if (this.scatterOf?.x === column) this.scatterOf = undefined;
+				// Columns tend to sit by what they relate to.
+				else
+					this.#openScatter(
+						column,
+						measures[(measures.indexOf(column) + 1) % measures.length]
+					);
+			}
 		};
 	}
 
@@ -228,7 +237,10 @@ export class TableChartState {
 			kind: 'scatter',
 			label: this.#scatterTitle(x, y),
 			shown,
-			toggle: () => (this.scatterOf = shown ? undefined : { x, y })
+			toggle: () => {
+				if (shown) this.scatterOf = undefined;
+				else this.#openScatter(x, y);
+			}
 		};
 	}
 

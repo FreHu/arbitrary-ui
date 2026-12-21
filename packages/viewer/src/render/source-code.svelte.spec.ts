@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { readText } from '../source';
@@ -120,6 +121,27 @@ describe('a table shown as code', () => {
 		await button('Table').click();
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);
 		expect(cards()).toHaveLength(0);
+	});
+
+	it('back from code, the file’s own view shows again and Save view has nothing to write', async () => {
+		const towns = ['Brno', 'Vienna', 'Prague', 'Graz'];
+		const trips = JSON.stringify(
+			Array.from({ length: 30 }, (_, i) => ({
+				from: towns[i % 4],
+				to: towns[(i + 1 + (i % 3)) % 4]
+			}))
+		);
+		const edits = await showText(trips, {
+			$: { view: 'graph', from: columnKey('from'), to: columnKey('to') }
+		});
+		const graph = () => document.querySelector('figure.au-graph');
+		await expect.poll(graph).toBeTruthy();
+		await fromMore('Show as code');
+		await expect.poll(code).toContain('"from":"Brno"');
+		await expect.poll(edits).toMatchObject([{ option: 'view', value: 'code' }]);
+		await page.getByRole('button', { name: 'Table', exact: true }).click();
+		await expect.poll(graph).toBeTruthy();
+		await expect.poll(edits).toEqual([]);
 	});
 
 	it('a table as code has the table’s toolbar above the code, filling the window with it', async () => {

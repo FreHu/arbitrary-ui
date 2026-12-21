@@ -15,6 +15,7 @@
 	import { valueAt } from '@arbitrary-ui/core/infer/guards';
 	import { SvelteMap } from 'svelte/reactivity';
 	import {
+		choiceBase,
 		choiceEdits,
 		shownOptions as withChoices,
 		writtenEdits,
@@ -700,7 +701,9 @@
 						format,
 						numbers: typeof filled?.value === 'number',
 						money: kind === 'money',
-						set
+						set,
+						putBack: (option) =>
+							choices.putBack(at, option, choiceBase(rendering))
 					})
 				}
 			]
