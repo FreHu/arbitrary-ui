@@ -145,6 +145,10 @@ export class OpenDocument {
 		});
 		// A file deleted here, or the folder it is in forgotten, closes with it.
 		ctx.ws.onClosed(() => this.close());
+		// Files compared together close when one of them, or the folder it is in, is forgotten.
+		ctx.ws.onForgotten((id) => {
+			if (this.shown.compared.some((c) => c.id === id)) this.close();
+		});
 	}
 
 	/** Says an example was asked for and hasn't shown yet. */
@@ -278,7 +282,6 @@ export class OpenDocument {
 		);
 	}
 
-	/** Opens `text` as the document: pasted, or handed over by the extension. */
 	/**
 	 * Shows text pasted or handed over. `name`, the one the extension read it as (`clippy.toml`), reads
 	 * it the same way: as TOML, markdown, YAML.
@@ -341,7 +344,6 @@ export class OpenDocument {
 		return true;
 	}
 
-	/** Closes the document: nothing shows, and nothing of it is kept for the next visit. */
 	/**
 	 * Changes the characters from `start` to `end` of the shown text to `text`: a value changed in the
 	 * preview. The text is read again at once, not after the pause typing gets, so the next change
@@ -356,6 +358,7 @@ export class OpenDocument {
 		return undefined;
 	}
 
+	/** Closes the document: nothing shows, and nothing of it is kept for the next visit. */
 	close() {
 		this.#replace(this.#make({}), { shows: false });
 		this.#host.closed();

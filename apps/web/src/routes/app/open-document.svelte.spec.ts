@@ -276,6 +276,24 @@ describe('the open file going', () => {
 		expect(host.closed).toHaveBeenCalledOnce();
 	});
 
+	it('one of files compared forgotten, closes them: nothing of either shows or is kept', async () => {
+		const { od, ws, host } = await start();
+		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
+		expect(od.shown.compared).toHaveLength(2);
+		await ws.forget('c.json');
+		expect(od.shown.text).toBe('');
+		expect(od.shown.compared).toEqual([]);
+		expect(host.closed).toHaveBeenCalledOnce();
+	});
+
+	it('a file forgotten that isn’t shown leaves what shows', async () => {
+		const { od, ws, host } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		await ws.forget('c.json');
+		expect(od.shown.text).toBe('{"name": "a"}');
+		expect(host.closed).not.toHaveBeenCalled();
+	});
+
 	it('another file deleted leaves it open', async () => {
 		const { od, ws, host } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });
