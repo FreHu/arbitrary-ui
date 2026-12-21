@@ -250,7 +250,10 @@ describe('synchronized lyrics', () => {
 		await page.getByRole('button', { name: t('music.play') }).click();
 		const list = document.querySelector<HTMLElement>('.au-lyrics')!;
 		await expect.poll(() => list.scrollTop).toBeGreaterThan(0);
-		await new Promise((r) => setTimeout(r, 500));
+		// Until the last line is sung: the list has scrolled all it will.
+		await expect
+			.poll(() => document.querySelector('.au-audio .au-sung')?.textContent)
+			.toContain('Line 40');
 		const scrolled = [];
 		for (let e = list.parentElement; e; e = e.parentElement)
 			if (e.scrollTop) scrolled.push(e.tagName);

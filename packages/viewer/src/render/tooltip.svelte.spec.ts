@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { DELAY, addTooltip } from './tooltip.svelte.ts';
 import './layout.css';
 
 let cleanup: (() => void)[] = [];
 afterEach(() => {
+	vi.useRealTimers();
 	cleanup.forEach((f) => f());
 	cleanup = [];
 });
@@ -37,6 +38,14 @@ function setup(text: string, parent: ParentNode = document.body, label = 'Go') {
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Stops the clock for the rest of the test: `vi.advanceTimersByTime` moves it, so a wait takes no time.
+ * `performance` stays real: stopped, it starts again at 0, before the last scroll an earlier test made.
+ */
+const stopClock = () =>
+	vi.useFakeTimers({
+		toFake: ['setTimeout', 'clearTimeout', 'Date']
+	});
 
 /** Drives the pointer synchronously: a real move is a round trip of unbounded length. */
 const enter = (el: Element) =>
@@ -128,9 +137,12 @@ describe('a tooltip', () => {
 	});
 
 	it('a click shows none: the button acts, it needs no explaining', async () => {
-		const { button, tip } = setup('Explained');
+		const { button, away, tip } = setup('Explained');
+		// The pointer off the button first: resting there already, its delay would run on the real clock.
+		await userEvent.hover(away);
+		stopClock();
 		await userEvent.click(button);
-		await pause(DELAY_AND_MORE);
+		vi.advanceTimersByTime(DELAY_AND_MORE);
 		expect(tip()).toBeNull();
 	});
 
@@ -143,10 +155,11 @@ describe('a tooltip', () => {
 			mark.remove();
 		});
 		const tip = () => document.querySelector('[role=tooltip]');
+		stopClock();
 		touch(mark, 'pointerdown');
 		touch(mark, 'pointerup');
 		expect(tip()?.textContent, 'at once').toBe('Not there');
-		await pause(2000);
+		vi.advanceTimersByTime(2000);
 		expect(tip(), 'stays to be read').not.toBeNull();
 		// A tap on it again hides it.
 		touch(mark, 'pointerdown');
@@ -166,10 +179,12 @@ describe('a tooltip', () => {
 		const { button, away, tip } = setup('Explained');
 		// The real pointer off the button: resting on it, it would show the tooltip by hovering.
 		await userEvent.hover(away);
+		stopClock();
 		touch(button, 'pointerdown');
 		touch(button, 'pointerup');
-		await pause(DELAY_AND_MORE);
+		vi.advanceTimersByTime(DELAY_AND_MORE);
 		expect(tip()).toBeNull();
+		vi.useRealTimers();
 		touch(button, 'pointerdown');
 		await expect.poll(tip, SLOW).not.toBeNull();
 		touch(button, 'pointerup');
@@ -184,9 +199,10 @@ describe('a tooltip', () => {
 		touch(away, 'pointerup');
 		await expect.poll(tip, { timeout: 3000 }).toBeNull();
 		// Moving the finger pans: no long press shows one.
+		stopClock();
 		touch(button, 'pointerdown');
 		touch(away, 'pointermove', 40);
-		await pause(DELAY_AND_MORE);
+		vi.advanceTimersByTime(DELAY_AND_MORE);
 		expect(tip()).toBeNull();
 		touch(away, 'pointerup', 40);
 	});

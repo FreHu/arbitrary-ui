@@ -1,6 +1,6 @@
 // The main flows from the keyboard alone (WCAG 2.1.1, 2.4.3): what a mouse opens, keys open too, and
 // closing anything puts focus back where it was, not at the top of the page.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { page, userEvent } from 'vitest/browser';
@@ -48,11 +48,17 @@ describe('a menu opened with the mouse', () => {
 	it('takes the keyboard itself, no item focused and no tooltip, and the arrows walk it', async () => {
 		await show(orders);
 		const cell = bodyRows()[0].querySelector('td[data-key="city"]')!;
+		// On a clock the test moves: past a tooltip's delay without waiting for it.
+		vi.useFakeTimers({
+			toFake: ['setTimeout', 'clearTimeout', 'Date']
+		});
+		onTestFinished(() => void vi.useRealTimers());
 		await userEvent.click(cell, { button: 'right' });
 		await expect.poll(menu).toBeTruthy();
 		await expect.poll(focused).toBe(menu());
-		await new Promise((r) => setTimeout(r, 800));
+		vi.advanceTimersByTime(800);
 		expect(document.querySelector('.au-tooltip, [role=tooltip]')).toBeNull();
+		vi.useRealTimers();
 		await userEvent.keyboard('{ArrowDown}');
 		const items = [
 			...menu()!.querySelectorAll('[role^="menuitem"]:not(:disabled)')
