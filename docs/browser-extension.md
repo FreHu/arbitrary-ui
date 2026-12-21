@@ -48,6 +48,7 @@ What you pick comes over as follows:
 
 - **A code block or text box** shows as code, with its spacing.
 - **Other text** shows with its lines as written.
+- **On a page that shows one data file**, such as a repository's `…/blob/main/clippy.toml`, what you pick reads as that file: as TOML there. A markdown file's page doesn't count: its blocks are of other kinds.
 - **The block you picked last** is the one the panel opens. It stays in the list until the page changes.
 
 ## The DevTools tab

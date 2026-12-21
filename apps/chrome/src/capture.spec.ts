@@ -21,6 +21,7 @@ import {
 	STRUCTURED_ID,
 	type PageScript as JsonScript,
 	summarize,
+	readName,
 	TEXT_DOCUMENT,
 	WATCH_PORT,
 	withCapture,
@@ -1309,6 +1310,32 @@ describe('relay.js, with blocks picked on the page', () => {
 				type: 'application/yaml; charset=utf-8'
 			}).read.value
 		).toEqual({ status: 'shipped', amount: 12.5 });
+	});
+
+	it("reads a block picked on a page that shows one data file as that file: a repository's clippy.toml", () => {
+		const picked = (url: string, text: string): Capture => ({
+			id: PICKED_IDS,
+			method: 'Picked',
+			url,
+			status: 200,
+			text,
+			at: 1,
+			count: 1,
+			picked: true
+		});
+		// Flat keys: TOML only by the page's name, which the block takes.
+		const flat = 'avoid-breaking-exported-api = false\nmsrv = "1.80"\n';
+		const blob = 'https://github.com/o/r/blob/main/clippy.toml';
+		expect(readName(picked(blob, flat))).toBe('clippy.toml');
+		expect(summarize(picked(blob, flat)).read.value).toEqual({
+			'avoid-breaking-exported-api': false,
+			msrv: '1.80'
+		});
+		// A rendered markdown page holds blocks of other kinds: they keep no name.
+		expect(
+			readName(picked('https://github.com/o/r/blob/main/README.md', flat))
+		).toBeUndefined();
+		expect(readName(picked('https://shop.test/prices', flat))).toBeUndefined();
 	});
 
 	it('has the panel open the block picked last, over any list the page loaded', () => {
