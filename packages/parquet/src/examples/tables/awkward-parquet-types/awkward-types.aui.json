@@ -1,0 +1,5 @@
+{
+	"$['awkward-types'][*].dec38": { "label": "Decimal(38, 10)" },
+	"$['awkward-types'][*].u64": { "label": "Unsigned 64-bit" },
+	"$['awkward-types'][*].naive": { "dateFormat": "datetime" }
+}
