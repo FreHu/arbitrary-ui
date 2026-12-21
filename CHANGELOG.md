@@ -4,6 +4,16 @@
 
 ### Everywhere
 
+- TOML files open in every host, as tables and sections like other data, and compare and search the same way. TOML pasted or captured without a file name is recognized when it has a `[table]`.
+- **Each word anywhere** in Find now finds the items holding every word, each in any of their values, nested lists included (a file with no list at its top counts as one). "Vienna shipped" finds the orders to Vienna that shipped (used to need both words in one value, so it found nothing).
+- Date column summaries pick days, hours, minutes or seconds to fit the span, so a morning of requests gets a bar per hour, and a bar's label ends on its last moment instead of the next midnight.
+- Embedded files take the schema and CSS beside them, as when opened on their own.
+- A table cell holding an object flags the required fields it leaves out.
+- Order, invoice and other record numbers show as written (`40213`, not `40,213`).
+- Files compared together put the older one first (before, old, original ahead of after, new, latest), instead of by name.
+- A file's CSS stays inside its own preview instead of restyling the app's panes.
+- JSON Lines files open without the value-per-line banner.
+- A markdown data block shown as code keeps its text as written, and the code view takes the keyboard focus so the arrow keys scroll it.
 - PDF files open in the browser's own viewer, with **Open in a new tab**, version and size. Where a page can't frame PDFs (such as GitHub pull request artifacts), it shows a link with the name and size instead.
 - Test results (JUnit XML, Jest and Vitest JSON, CTRF and TRX) open as a test report with run counts and a table of every test, failures first, with failure messages under the row and stack traces closed below them.
 - New `"detail": "closed"` option in the aui file puts a detail column's line under each row closed under its heading; Find opens it when a match is inside.
@@ -16,7 +26,7 @@
 - Numbers keep their written digits in comparisons, search and JSONPath filters: long decimals differing past the 17th digit are no longer reported as equal, search finds `1.50`, `1e3` and `0x1F` as typed, and JSONPath filters compare and order integers past 2⁵³ exactly.
 - Microsecond timestamps in Chrome/Perfetto traces and V8 `.cpuprofile` files read as microseconds instead of dates in 2078. `sourceUnit` now accepts `us`.
 - Markup without an XML declaration or extension (such as `Directory.Packages.props`) opens as XML instead of a log.
-- Markdown ```` ```diff ```` and ```` ```patch ```` blocks strip shared leading indentation after `+`, `-` and space markers.
+- Markdown ` ```diff ` and ` ```patch ` blocks strip shared leading indentation after `+`, `-` and space markers.
 - New `has(row, 'field')` formula tells a `null` field apart from a missing one.
 - Long URLs in link columns use the room the table leaves instead of cutting at a fixed width.
 - Keyed table keys containing dots (such as `2.1`) fill their added columns, a `sort` option applies even when its column is hidden or left out of `columns`, and `unnest` parent labels use a stated `title` or a name/path field at any length.
@@ -30,12 +40,20 @@
 - **Export → Data and settings, zipped** now includes embedded and referenced files (each with its aui file), matching **Export → A page**.
 - Links in examples to files shipped beside them open those files with their aui file.
 - New **Where it runs** example category with a page per host, plus a **Parquet's awkward types** example page.
+- Examples reworked: **Welcome** explains the screen first, and several examples became one page each (**What a JSON Schema adds**, **A schema written from the data**, **Labels in your language**, **Totals across currencies**, **Request timings**, **Options and CSS**). Badges say what each page shows; **Payments by method** and **MongoDB export** are gone.
 
 ### VS Code
 
 - Added **Browse the Arbitrary UI Examples** command.
 
+### Browser extension
+
+- TOML responses and pages are captured by their content type, and a block picked on a data file's page (such as GitHub's view of `clippy.toml`) reads as that file. **Open in app** keeps the file's name.
+
 ### Command line
+
+- `search --words` matches items holding every word, as Find does, and lists the values that hold them (`parts`).
+- `infer-schema`'s comments state a count once instead of repeating it in every note.
 
 - `export` warns when a page exceeds 3.9 MB (past GitHub's pull request artifact limit).
 - `export`, `report` and `expr` read embedded Parquet files and workbooks, and print embed warnings in the file's order.
