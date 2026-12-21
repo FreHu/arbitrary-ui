@@ -13,6 +13,7 @@
 	"config.colorColumns.description": "Barevně odlišit sloupce v textu souborů CSV a TSV v editoru. Vypnuto, když je nainstalované Rainbow CSV.",
 	"config.saveViewAutomatically.description": "Co v náhledu změníte (řazení, skryté sloupce, poznámky, pravidla porovnání), se hned zapíše do aui souboru vedle dat (name.aui.json). Když je vypnuto, počká na Uložit zobrazení.",
 	"config.loadWebMedia.description": "Načítat média v náhledu ze všech webů bez ptaní. Když se některé načte, jeho web se dozví vaši IP adresu a že jste soubor otevřeli. Je-li vypnuto, bez ptaní se načtou jen weby z `#arbitraryUi.webMediaSites#`, na ostatní se nejdřív zeptá.",
+	"command.openExamples": "Procházet příklady Arbitrary UI",
 	"command.inferSchema": "Vytvořit JSON Schema z dat pomocí Arbitrary UI",
 	"config.webMediaSites.description": "Weby, ze kterých se média v náhledu načtou bez ptaní, zapsané jako v Content Security Policy: `cdn.example.com`, `*.example.com` pro jeho subdomény, `example.com/img/` pro cestu. Doplňuje je otázka před načtením.",
 	"config.whatsNew.description": "Kdy náhled ukáže, co je nového, po aktualizaci rozšíření. Ukáže se v náhledu, jednou, a po nové instalaci nikdy.",

@@ -10,7 +10,7 @@ A CSV export open as a table beside its text, with its changes since the last co
 
 ![orders.csv as a table top left and as text top right; below, Source Control's diff as one table of the changed orders, old values struck through. A total edited and saved in the text shows up in the table and as changed in the comparison at once](media/edit-beside-diff.gif)
 
-[See a file as a page](#see-a-file-as-a-page) · [Text and page in step](#the-text-and-the-page-follow-each-other) · [Compare versions and files](#compare-versions-and-files) · [Edit values](#edit-values-in-place) · [Keep the view](#keep-the-view-you-made) · [Files beside the data](#files-beside-the-data) · [Settings](#settings) · [License](#license)
+[What it adds, on data to try](https://ui.arbitrary.one/app?example=vscode) · [See a file as a page](#see-a-file-as-a-page) · [Text and page in step](#the-text-and-the-page-follow-each-other) · [Compare versions and files](#compare-versions-and-files) · [Edit values](#edit-values-in-place) · [Keep the view](#keep-the-view-you-made) · [Files beside the data](#files-beside-the-data) · [Settings](#settings) · [License](#license)
 
 ## See a file as a page
 
@@ -21,6 +21,7 @@ A CSV export open as a table beside its text, with its changes since the last co
 - **The preview follows what you type** in the file's editor, saved or not.
 - Rename the file, or a folder holding it, in VS Code and the preview follows it.
 - **?** in the preview lists its keys: tables, charts and menus.
+- **Browse the Arbitrary UI Examples** in the Command Palette opens the examples on the site, among them a page on what the extension adds, with data to try it on.
 
 A JSON file opened beside its text:
 

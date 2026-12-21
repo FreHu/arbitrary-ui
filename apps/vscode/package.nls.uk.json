@@ -13,6 +13,7 @@
 	"config.colorColumns.description": "Розфарбовувати стовпці тексту файлів CSV і TSV в редакторі. Вимкнено, коли встановлено Rainbow CSV.",
 	"config.saveViewAutomatically.description": "Зміни в розкладці перегляду зберігаються в окремому файлі (name.aui.json поруч із ним). Вимкнено — зберігаються лише кнопкою «Зберегти вигляд».",
 	"config.loadWebMedia.description": "Завантажувати медіа в перегляді з усіх сайтів без запиту. Завантаження повідомляє сайту вашу IP-адресу і те, що ви відкрили файл. Вимкнено — без запиту завантажуються лише сайти з `#arbitraryUi.webMediaSites#`, щодо решти спершу буде запит.",
+	"command.openExamples": "Переглянути приклади Arbitrary UI",
 	"command.inferSchema": "Створити JSON Schema з даних за допомогою Arbitrary UI",
 	"config.webMediaSites.description": "Сайти, з яких медіа в перегляді завантажуються без запиту, записані як у Content Security Policy: `cdn.example.com`, `*.example.com` для його піддоменів, `example.com/img/` для шляху. Запит перед завантаженням додає до них.",
 	"config.whatsNew.description": "Коли перегляд показує, що нового, після оновлення розширення. Показується в перегляді один раз і ніколи після нового встановлення.",

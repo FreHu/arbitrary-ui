@@ -53,6 +53,7 @@ import {
 } from '@arbitrary-ui/core/changelog/whats-new';
 // Which files are data, and their names' stems: the plugins' file types count.
 import './install-core';
+import { SITE } from '@arbitrary-ui/core/site';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
 import { askWebMedia, webMediaSites } from './web-media';
@@ -221,6 +222,11 @@ export function activate(context: vscode.ExtensionContext) {
 		),
 		// From the preview's own menu, VS Code passes the panel's address: the file it shows. The
 		// preview stays on the data, now checked against the schema, while the schema opens.
+		// The examples live on the site, each host's own among them (Where it runs): VS Code asks before
+		// it opens the browser, and the extension sends nothing itself.
+		vscode.commands.registerCommand('arbitraryUi.openExamples', () =>
+			vscode.env.openExternal(vscode.Uri.parse(`${SITE}app?examples`))
+		),
 		vscode.commands.registerCommand(
 			'arbitraryUi.inferSchema',
 			(uri?: vscode.Uri) => {

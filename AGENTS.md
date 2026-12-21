@@ -27,6 +27,7 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 Keep in step with code:
 
 - new feature -> line in the doc of the part it's in (viewer.md when every host shows it). README only when a part's one-line summary changes.
+- what a host adds changes -> its doc and its page among the examples (`scripts/examples/where-it-runs.ts`, then `npm run examples`). `example-commands.spec.ts` holds the command line page's commands to the CLI; `example-links.spec.ts` holds every `?example=` link to an example that exists.
 - option in the aui file -> line in aui-file.md (`compare` in comparison-rules.md). CSS hook -> line in css.md. a changed option -> `npm run aui-options` rewrites `docs/aui-options.csv`, which aui-file.md embeds (`aui-options-table.spec.ts` fails while it is behind).
 - new permission, CSP source, network request -> changes security.md.
 - plugin's features -> its own README (`packages/music/README.md`), which README's **Media, formulas and diagrams** links (user-facing docs never say "plugin": the reader always has them all).

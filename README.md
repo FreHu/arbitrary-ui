@@ -69,6 +69,8 @@ Every part shows the data the same way ([the viewer](docs/viewer.md)). Each one 
 | **Orca plugin**          | A data file in an Orca editor tab.                            | [docs/orca.md](docs/orca.md)                           |
 | **`<arbitrary-ui>` tag** | The view in your own web page.                                | [docs/embedding.md](docs/embedding.md)                 |
 
+Each part has a page among the examples, **Where it runs**, with data to try it on: [ui.arbitrary.one/app?examples](https://ui.arbitrary.one/app?examples).
+
 In VS Code, a CSV export as a table beside its text, and its changes since the last commit compared below:
 
 ![orders.csv as a table top left and as text top right; below, the changed orders as one table, old values struck through. A total edited in the text shows up in the table and as changed in the comparison at once](apps/vscode/media/edit-beside-diff.gif)

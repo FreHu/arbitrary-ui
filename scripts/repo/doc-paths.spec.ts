@@ -1,23 +1,10 @@
 // The docs name files that exist. A doc that sends a reader or an agent to a file gone since sends
 // them looking for it, then to guess what replaced it: a rename or a removal fixes the docs too.
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { root, tracked } from './tracked-files';
 
-const root = path.resolve(import.meta.dirname, '../..');
-
-/**
- * Lists every file git tracks or would, by its path from the repository's root: a new one not yet added
- * counts, build outputs (ignored) don't.
- */
-const tracked = execFileSync(
-	'git',
-	['ls-files', '--cached', '--others', '--exclude-standard'],
-	{ cwd: root, encoding: 'utf8' }
-)
-	.split('\n')
-	.filter(Boolean);
 const trackedSet = new Set(tracked);
 const folders = new Set(
 	tracked.flatMap((f) =>

@@ -417,6 +417,12 @@
 							>
 								Open the app
 							</a>
+							<a
+								href="{resolve('/app')}?example=web-app"
+								class="link surface-link"
+							>
+								See what it adds
+							</a>
 						</p>
 					</article>
 					<article class="site-card surface">
@@ -445,6 +451,12 @@
 							>
 								Open VSX
 							</a>
+							<a
+								href="{resolve('/app')}?example=vscode"
+								class="link surface-link"
+							>
+								See what it adds
+							</a>
 						</p>
 					</article>
 					<article class="site-card surface">
@@ -459,6 +471,14 @@
 						<ul class="site-points points">
 							<li>An agent picks how it looks; the page does the counting</li>
 							<li>Runs on Node, reads nothing from the web</li>
+							<li>
+								<a
+									href="{resolve('/app')}?example=github-pull-requests"
+									class="link"
+								>
+									A test report your pull request shows
+								</a>
+							</li>
 						</ul>
 						<p class="host-links">
 							<a
@@ -466,6 +486,12 @@
 								class="link surface-link"
 							>
 								npm install -g arbitrary-ui
+							</a>
+							<a
+								href="{resolve('/app')}?example=command-line"
+								class="link surface-link"
+							>
+								Try it on an example
 							</a>
 						</p>
 					</article>
@@ -489,6 +515,12 @@
 								class="link surface-link"
 							>
 								Install from the Chrome Web Store
+							</a>
+							<a
+								href="{resolve('/app')}?example=browser-extension"
+								class="link surface-link"
+							>
+								See what it adds
 							</a>
 						</p>
 					</article>
@@ -518,6 +550,12 @@
 							>
 								What a company gets
 							</a>
+							<a
+								href="{resolve('/app')}?example=in-your-own-page"
+								class="link surface-link"
+							>
+								See the setup
+							</a>
 						</p>
 					</article>
 					<article class="site-card surface">
@@ -539,6 +577,12 @@
 								class="link surface-link"
 							>
 								Install in Orca
+							</a>
+							<a
+								href="{resolve('/app')}?example=orca"
+								class="link surface-link"
+							>
+								See what it adds
 							</a>
 						</p>
 					</article>

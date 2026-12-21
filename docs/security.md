@@ -223,6 +223,8 @@ It activates when a preview opens (`onWebviewPanel:arbitraryUi.preview`). That h
 
 It also activates when a CSV or TSV file's text opens (`onLanguage:csv`, `onLanguage:tsv`), to color its columns in VS Code's editor. That reads the text the editor already holds and nothing else.
 
+**Browse the Arbitrary UI Examples**, in the Command Palette, opens the examples on the site in your browser. VS Code asks before it opens the address. The extension sends nothing itself.
+
 ### Reads
 
 - **The data the preview shows:** the active file, or the files or folder picked for a comparison.

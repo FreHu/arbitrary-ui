@@ -32,6 +32,8 @@ Install it from npm with `npm install -g arbitrary-ui`, or run it once with `npx
 
 The package holds `cli.mjs` with its license, notices and SBOM, and a README. It needs Node 24 or later and has no dependencies.
 
+[The Command line example](https://ui.arbitrary.one/app?example=command-line) has data to try the commands on.
+
 Installing it gives you two commands that do the same: `arbitrary-ui` and `aui`, the shorter one for typing. This page writes `arbitrary-ui`. `arbitrary-ui --version` prints the version. A build that isn't a release adds the commit it was built from, and `-dirty` when files had changed: `0.5.0+07be39d2-dirty`.
 
 ```sh
@@ -206,6 +208,8 @@ In a GitHub Actions job that runs on `pull_request`:
 - **An artifact holds 3.74 MiB.** The page carries about 2 MB of the viewer, so a run of a few thousand tests fits. A bigger page gets a warning: GitHub answers it with a 503, which looks like an outage.
 - **The machine's details stay in the page.** The machine's name and Java's system properties start hidden, but an export carries them. In CI that's the runner's. Exported on your own machine, it carries yours.
 - **Your aui file beside the results wins**, as for any file: `results.aui.json` can rename, hide or sort the columns.
+
+[The GitHub pull requests example](https://ui.arbitrary.one/app?example=github-pull-requests) shows a test run as the pull request does.
 
 ## A copy with the added columns
 

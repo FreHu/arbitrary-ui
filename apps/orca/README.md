@@ -12,6 +12,7 @@ Orca gives a plugin's editor the file's text and nothing else, not its name or i
 
 ## More
 
+- What it adds, on data to try: [the Orca example](https://ui.arbitrary.one/app?example=orca).
 - The same viewer runs in the browser, in VS Code and from the command line: [ui.arbitrary.one](https://ui.arbitrary.one/).
 - Source, issues and how it's built: [github.com/FreHu/arbitrary-ui](https://github.com/FreHu/arbitrary-ui).
 - Free to use for everyone, companies included: [the license](https://github.com/FreHu/arbitrary-ui/blob/main/LICENSE.md).
