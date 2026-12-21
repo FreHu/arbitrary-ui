@@ -1141,7 +1141,7 @@ for (const e of examples)
 						k,
 						{ ...(words[k] as object), ...(file.auiOptions?.[k] as object) }
 					])
-				) as AuiOptions
+				)
 			)
 		);
 		console.log(`wrote ${e.file}/${sidecarNames(name).aui}`);

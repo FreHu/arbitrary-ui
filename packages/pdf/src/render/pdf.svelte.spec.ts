@@ -41,7 +41,7 @@ describe('an opened PDF', () => {
 		expect(await got.text()).toBe(PDF);
 		expect(link()!.href).toBe(src);
 		expect(link()!.target).toBe('_blank');
-		expect(link()!.textContent!.trim()).toBe(t('pdf.openInNewTab'));
+		expect(link()!.textContent.trim()).toBe(t('pdf.openInNewTab'));
 	});
 
 	it('shows the link with its name and size where the page can’t frame it', async () => {

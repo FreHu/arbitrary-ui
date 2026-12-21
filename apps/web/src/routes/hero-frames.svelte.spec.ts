@@ -21,7 +21,7 @@ const ORDER = [...HERO_FRAMES.slice(first), ...HERO_FRAMES.slice(0, first)];
 describe('the hero’s dots', () => {
 	it('show their frame on a click, and the page stays put', async () => {
 		await page.viewport(1300, 900);
-		render(HeroFrames);
+		await render(HeroFrames);
 		expect(dots().map((d) => d.ariaLabel)).toEqual(ORDER.map((f) => f.caption));
 		const before = location.hash;
 		await userEvent.click(dots()[2]);
@@ -38,7 +38,7 @@ describe('the hero’s dots', () => {
 	});
 
 	it('move between frames with the arrow keys, one stop in the tab order', async () => {
-		render(HeroFrames);
+		await render(HeroFrames);
 		expect(dots().filter((d) => d.tabIndex === 0)).toHaveLength(1);
 		dots()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
