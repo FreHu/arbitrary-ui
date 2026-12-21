@@ -321,6 +321,27 @@ describe('markdown', () => {
 		});
 		expect(sourceOf(md, ['blocks', 0, 'text'], 'markdown')).toBeUndefined();
 	});
+
+	it('a fence of data as written in the page, and a value inside it', () => {
+		const page = [
+			'Options:',
+			'',
+			'```json #option',
+			'{',
+			'\t"amount": { "aggregate": "sum" }',
+			'}',
+			'```',
+			''
+		].join('\n');
+		expect(sourceOf(page, ['blocks', 1, 'value'], 'markdown')).toEqual({
+			text: '{\n\t"amount": { "aggregate": "sum" }\n}',
+			language: 'json',
+			line: 4
+		});
+		expect(
+			sourceOf(page, ['blocks', 1, 'value', 'amount'], 'markdown')?.text
+		).toBe('{ "aggregate": "sum" }');
+	});
 });
 
 describe('sourceOf', () => {

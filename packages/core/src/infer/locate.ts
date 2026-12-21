@@ -740,6 +740,22 @@ function exactRange(
 		const r = exactYaml(text.slice(front.start, front.end), path.slice(1));
 		return r && [shifted(r, front.start), 'yaml'];
 	}
+	// A fence of data is its code, a value in it found as a file of its language finds it:
+	// `['blocks', 1, 'value', 'amount']`.
+	const fence =
+		path[0] === 'blocks'
+		&& path[2] === 'value'
+		&& fenceCode(text, Number(path[1]));
+	if (fence) {
+		const { code, format: inner } = fence;
+		if (path.length === 3) return [code, inner];
+		const r = exactRange(
+			text.slice(code.start, code.end),
+			path.slice(3),
+			inner
+		);
+		return r && [shifted(r[0], code.start), r[1]];
+	}
 	// A table is its rows: `['blocks', 1, 'rows']`.
 	const block =
 		path[0] === 'blocks' ? layout.blocks[Number(path[1])] : undefined;
