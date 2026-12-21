@@ -376,7 +376,7 @@
 		{/if}
 		<div class="pair days">
 			<DateField
-				label={t('filter.from')}
+				label={t('common.from')}
 				min={days?.min}
 				max={days?.max}
 				value={current?.kind === 'dates' ? current.from : undefined}
@@ -384,7 +384,7 @@
 			/>
 			<span class="dash">–</span>
 			<DateField
-				label={t('filter.to')}
+				label={t('common.to')}
 				min={days?.min}
 				max={days?.max}
 				value={current?.kind === 'dates' ? current.to : undefined}
@@ -656,7 +656,7 @@
 					aria-haspopup="menu"
 					onclick={() => openHere(onchart)}
 				>
-					{t('filter.chart')} ▸
+					{t('common.chart')} ▸
 				</button>
 			{/if}
 			{#if onmore}

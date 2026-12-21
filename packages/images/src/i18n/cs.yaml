@@ -1,5 +1,11 @@
 # Image files: a folder of them shown as a gallery of thumbnails, with their details in a table.
 images:
+  # Column heading: the camera that took the image.
+  camera: 'Fotoaparát'
+  # Column heading: width × height in pixels.
+  dimensions: 'Rozměry'
+  # Column heading: when the image was taken.
+  taken: 'Pořízeno'
   folder:
     # Button among a folder's modes (Tree, Flat, icons): its images as thumbnails.
     mode: 'Galerie'
@@ -43,12 +49,9 @@ images:
     closeTitle: 'Zavřít (Esc)'
     # The table of the images' details under the thumbnails: its column headings.
     name: 'Název'
-    taken: 'Pořízeno'
     # When the image's file last changed: a screenshot's only date.
     modified: 'Změněno'
-    camera: 'Fotoaparát'
     fileSize: 'Velikost'
-    dimensions: 'Rozměry'
     location: 'Místo'
     # An image's size in pixels in that table. {width} and {height} are numbers, e.g. 4,000.
     pixels: '{width} × {height}'
@@ -92,8 +95,3 @@ images:
     # Icon buttons beside the frame shown large.
     previous: 'Předchozí snímek'
     next: 'Další snímek'
-  # Column headings a folder's table can show for images, hidden until shown: what their headers and EXIF say.
-  column:
-    dimensions: 'Rozměry'
-    taken: 'Pořízeno'
-    camera: 'Fotoaparát'

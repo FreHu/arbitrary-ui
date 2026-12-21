@@ -151,7 +151,7 @@ export function linkTo(
 		return undefined;
 	}
 	return file
-		? { href: path, title: t('value.openFile', { file }) }
+		? { href: path, title: t('common.openFile', { file }) }
 		: undefined;
 }
 

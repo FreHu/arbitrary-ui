@@ -144,7 +144,7 @@ export function optionsForColumn(
 	if (c === NOTE_COLUMN)
 		return {
 			format: 'text',
-			label: t('table.note'),
+			label: t('notes.note'),
 			detail: true,
 			...base
 		};

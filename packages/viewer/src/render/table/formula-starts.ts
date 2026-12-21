@@ -88,7 +88,7 @@ export function formulaStarts(
 				{
 					label: t('formula.startDaysToToday'),
 					text: `today() - ${w}`,
-					name: t('formula.nameDaysToToday', c)
+					name: t('formula.nameTimeSince', c)
 				}
 			);
 		else

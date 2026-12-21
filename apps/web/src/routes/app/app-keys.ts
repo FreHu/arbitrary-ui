@@ -18,7 +18,7 @@ export function appKeys(edits = false): KeyGroup[] {
 				{ keys: ['Alt+1–4'], does: t('keys.panelKeys') },
 				{ keys: ['Alt+R'], does: t('keys.splitter') },
 				{ keys: ['Ctrl+F'], does: t('keys.search') },
-				{ keys: ['Ctrl+S'], does: t('keys.save') },
+				{ keys: ['Ctrl+S'], does: t('common.save') },
 				{ keys: ['Alt+←'], does: t('keys.back') },
 				{ keys: ['Esc'], does: t('keys.unfill') },
 				{ keys: ['?'], does: t('keys.thisList') }
@@ -26,11 +26,11 @@ export function appKeys(edits = false): KeyGroup[] {
 		},
 		{
 			place: 'files',
-			title: t('keys.files'),
+			title: t('common.files'),
 			lines: [
 				{ keys: ['↑↓'], does: t('keys.filesMove') },
 				{ keys: ['←→'], does: t('keys.filesFolder') },
-				{ keys: ['Enter'], does: t('keys.open') },
+				{ keys: ['Enter'], does: t('common.open') },
 				{ keys: ['F2'], does: t('keys.rename') },
 				{ keys: ['Delete'], does: t('keys.delete') },
 				{ keys: ['Backspace'], does: t('keys.up') }
@@ -38,7 +38,7 @@ export function appKeys(edits = false): KeyGroup[] {
 		},
 		{
 			place: 'editor',
-			title: t('keys.editor'),
+			title: t('app.paneEditor'),
 			lines: [
 				{ keys: ['Esc,Tab'], does: t('keys.editorLeave') },
 				{ keys: ['Ctrl+F'], does: t('keys.editorSearch') }
@@ -46,7 +46,7 @@ export function appKeys(edits = false): KeyGroup[] {
 		},
 		{
 			place: 'structure',
-			title: t('keys.structure'),
+			title: t('common.structure'),
 			lines: [
 				{ keys: ['↑↓'], does: t('keys.structureMove') },
 				{ keys: ['→', '←'], does: t('keys.structureFollow') },

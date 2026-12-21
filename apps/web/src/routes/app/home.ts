@@ -122,7 +122,7 @@ export function homeKind(h: KindHost): FolderKind {
 			const key = rowKey(rows(), rowPath);
 			if (key === undefined) return [];
 			const opening: RowCommand = {
-				label: t('folders.open'),
+				label: t('common.open'),
 				icon: IconFolderOpen,
 				key: 'Enter',
 				run: () => inBackground(open(key))
@@ -157,7 +157,7 @@ export function homeOptions(opened: readonly Opened[]): AuiOptions {
 				[HOME_TILES.examples]: t('folders.examples'),
 				[HOME_TILES.openFolder]: t('folders.openFolder'),
 				[HOME_TILES.openFiles]: t('app.openFiles'),
-				[HOME_TILES.settings]: t('settings.title'),
+				[HOME_TILES.settings]: t('common.settings'),
 				[HOME_TILES.whatsNew]: t('changelog.title'),
 				...Object.fromEntries(opened.map((o) => [o.entry.id, o.entry.name]))
 			}

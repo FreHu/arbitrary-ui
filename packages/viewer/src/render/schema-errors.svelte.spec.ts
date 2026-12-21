@@ -52,16 +52,14 @@ describe('values that break the schema', () => {
 				'id',
 				t('schemaError.type', {
 					expected: t('schemaError.typeInteger'),
-					actual: t('schemaError.typeString')
+					actual: t('common.text')
 				})
 			],
 			[
 				'status',
 				t('schemaError.enum', {
 					allowed: listOf(
-						['paid', 'shipped'].map((value) =>
-							t('schemaError.quoted', { value })
-						),
+						['paid', 'shipped'].map((value) => t('common.quoted', { value })),
 						'disjunction'
 					)
 				})
@@ -110,7 +108,7 @@ describe('values that break the schema', () => {
 				.tooltip;
 		await expect.poll(header).toBe(
 			t('schemaError.missingColumn', {
-				column: t('schemaError.quoted', { value: 'total' }),
+				column: t('common.quoted', { value: 'total' }),
 				count: 3
 			})
 		);
@@ -133,7 +131,7 @@ describe('values that break the schema', () => {
 		await expect.poll(title).toBe(
 			t('schemaError.missingFields', {
 				fields: listOf(
-					['zip', 'street'].map((value) => t('schemaError.quoted', { value })),
+					['zip', 'street'].map((value) => t('common.quoted', { value })),
 					'conjunction'
 				),
 				count: 2
@@ -141,7 +139,7 @@ describe('values that break the schema', () => {
 		);
 		expect(document.querySelector('.au-missing')?.textContent?.trim()).toBe(
 			t('schemaError.missingFields', {
-				fields: t('schemaError.quoted', { value: 'owner' }),
+				fields: t('common.quoted', { value: 'owner' }),
 				count: 1
 			})
 		);

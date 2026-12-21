@@ -129,7 +129,7 @@ describe('copies', () => {
 		});
 		const labels = items.flatMap((i) => ('label' in i ? [i.label] : []));
 		expect(labels).toEqual([
-			t('table.copyTable'),
+			t('common.table'),
 			'CSV',
 			'TSV',
 			'Markdown',

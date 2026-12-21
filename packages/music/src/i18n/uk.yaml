@@ -104,7 +104,6 @@ music:
     previous: 'Попередня пісня'
     previousTitle: 'На початок пісні; на її початку — до попередньої'
     next: 'Наступна пісня'
-    stop: 'Зупинити'
     stopTitle: 'Зупиняє пісні й закриває плеєр.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
     position: 'Місце в пісні'

@@ -200,7 +200,7 @@ describe('a find whose match a table’s filter or search hides', () => {
 			.toEqual(['Feb', `Feb | ${t('find.hiddenBySearch')}`]);
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[1]);
 		await userEvent.click(
-			page.getByRole('button', { name: t('find.clearSearch') })
+			page.getByRole('button', { name: t('common.clearSearch') })
 		);
 		await expect.poll(marked).toBe(JSON.stringify([3, 'month']));
 		expect(rowsShown()).toBe(6);

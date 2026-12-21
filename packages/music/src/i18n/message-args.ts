@@ -6,7 +6,6 @@ export interface MessageArgs {
 	'music.bar.position': never;
 	'music.bar.previous': never;
 	'music.bar.previousTitle': never;
-	'music.bar.stop': never;
 	'music.bar.stopTitle': never;
 	'music.blockedTitle': never;
 	'music.cantDecodeTitle': never;

@@ -307,7 +307,7 @@ export function fileTableOptions(mode: FolderMode): AuiOptions {
 		},
 		// Text, so an image's path is a link to it rather than an image of its own.
 		path: {
-			label: t('folders.fileColumn'),
+			label: t('common.file'),
 			format: 'text',
 			// A file the app can't open gets no link. has() names no field, so a listing without one
 			// marks no mistake.

@@ -70,7 +70,7 @@ describe('the column settings panel', () => {
 		await userEvent.click(
 			page
 				.getByRole('group', { name: t('menu.column'), exact: true })
-				.getByRole('menuitemradio', { name: t('menu.columnSettings') })
+				.getByRole('menuitemradio', { name: t('common.settings') })
 		);
 		await expect
 			.element(

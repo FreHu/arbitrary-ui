@@ -5,7 +5,7 @@ import { binRows, headedRows, shareRows } from './charts/csv-item';
 describe('binRows: a histogram as CSV', () => {
 	it('writes where each bin starts and ends, and its count', () => {
 		expect(binRows({ edges: [0, 10, 20, 30], counts: [4, 0, 7] })).toEqual([
-			[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')],
+			[t('common.from'), t('common.to'), t('aggregate.count')],
 			[0, 10, 4],
 			[10, 20, 0],
 			[20, 30, 7]

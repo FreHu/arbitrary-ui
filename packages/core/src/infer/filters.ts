@@ -543,6 +543,6 @@ export function hourSpan(from: number, to = from + 1): string {
 
 /** Names an empty kind as the filter does: "missing", "null", `""`. */
 export function emptyKindName(k: EmptyKind): string {
-	if (k === 'missing') return t('filter.missing');
+	if (k === 'missing') return t('common.missing');
 	return k === 'null' ? 'null' : '""';
 }

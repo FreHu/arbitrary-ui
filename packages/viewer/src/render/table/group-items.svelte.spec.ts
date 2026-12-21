@@ -22,7 +22,7 @@ const itemsHeading = (key: string) =>
 /** Finds the Rows, Cards or Code button in the toolbar of the group's items. */
 const itemsModeButton = (name: string) =>
 	page
-		.getByRole('group', { name: t('table.showAs') })
+		.getByRole('group', { name: t('common.showAs') })
 		.nth(1)
 		.getByRole('button', { name, exact: true });
 
@@ -48,7 +48,7 @@ describe("a group's items", () => {
 			.toHaveAttribute('aria-pressed', 'true');
 		expect(edits()).toEqual([]);
 
-		await itemsModeButton(t('table.modeTable')).click();
+		await itemsModeButton(t('common.table')).click();
 		await expect
 			.poll(() => itemsTable()!.classList.contains('au-cards'))
 			.toBe(false);

@@ -90,9 +90,7 @@ export function totalTitle(
 	if (total.perCurrency) return t('table.mixedCurrenciesTotal');
 	const out = total.leftOut;
 	if (out) {
-		const quoted = out.values.map((value) =>
-			t('table.leftOutValue', { value })
-		);
+		const quoted = out.values.map((value) => t('common.quoted', { value }));
 		return t('table.totalLeftOutValues', {
 			values: listOf(quoted, out.more ? 'unit' : 'conjunction'),
 			count: out.count,
@@ -117,7 +115,7 @@ export const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
 /** Lists the date styles offered in a date column's menu. */
 export const DATE_STYLES: [DateFormat, PlainKey][] = [
-	['auto', 'menu.dateAuto'],
+	['auto', 'common.automatic'],
 	['relative', 'menu.dateRelative'],
 	['date', 'menu.dateDate'],
 	['datetime', 'menu.dateDateTime'],

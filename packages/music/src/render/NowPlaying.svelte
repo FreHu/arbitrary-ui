@@ -99,7 +99,7 @@
 		{/if}
 		<button
 			class="icon-button"
-			aria-label={t('music.bar.stop')}
+			aria-label={t('music.stop')}
 			{@attach tooltip(() => t('music.bar.stopTitle'))}
 			onclick={() => player.stop()}
 		>

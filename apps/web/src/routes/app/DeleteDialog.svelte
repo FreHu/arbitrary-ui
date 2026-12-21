@@ -33,7 +33,7 @@
 				autofocus
 				onclick={() => ask.answer(false)}
 			>
-				{t('folders.keep')}
+				{t('common.cancel')}
 			</button>
 			<button
 				class="danger"

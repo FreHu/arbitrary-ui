@@ -22,7 +22,7 @@ export function headline(box: Box, n: Counter): string {
 		return t('structure.mapKeys', { count: s.keys, n: n(s.keys) });
 	return s.count > 1
 		? t('structure.objects', { count: s.count, n: n(s.count) })
-		: t('structure.object');
+		: t('common.object');
 }
 
 /** Colors a row's values by what they are, as code is colored: numbers, true or false, dates, a few words. */

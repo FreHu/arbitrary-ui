@@ -54,7 +54,9 @@ const splitNav = () =>
 /** Splits a column's lists into rows, from its menu. */
 async function split(label: string) {
 	rightClick(heading(label));
-	await page.getByRole('menuitemradio', { name: t('menu.split') }).click();
+	await page
+		.getByRole('menuitemradio', { name: t('table.splitItems') })
+		.click();
 }
 
 describe('a table split into rows', () => {
@@ -109,7 +111,7 @@ describe('a table split into rows', () => {
 		rightClick(heading('Name'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		expect(
-			page.getByRole('menuitemradio', { name: t('menu.split') }).query()
+			page.getByRole('menuitemradio', { name: t('table.splitItems') }).query()
 		).toBeNull();
 	});
 

@@ -66,8 +66,8 @@
 		<button
 			class="icon-button"
 			onclick={(e) => e.currentTarget.closest('dialog')?.close()}
-			aria-label={t('changelog.close')}
-			{@attach tooltip(() => t('changelog.close'))}
+			aria-label={t('common.close')}
+			{@attach tooltip(() => t('common.close'))}
 		>
 			<IconX aria-hidden="true" />
 		</button>

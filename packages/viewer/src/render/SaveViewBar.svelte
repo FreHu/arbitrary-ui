@@ -51,7 +51,7 @@
 			{@attach tooltip(() =>
 				invalid
 					? t('app.saveViewInvalid', { file: file ?? '' })
-					: t('app.saveViewAlwaysTitle')
+					: t('app.saveViewSetting')
 			)}
 			onclick={onalways}
 		>

@@ -194,7 +194,7 @@ export function copyAsItems(
 	return numbered([
 		{ heading: t('table.copyAs') },
 		{
-			label: t('table.copyTable'),
+			label: t('common.table'),
 			shortcut: o.whole ? undefined : 'Ctrl+C',
 			onclick: () => o.copyTable(copied(of, picked, o.shown))
 		},

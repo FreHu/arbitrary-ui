@@ -270,7 +270,7 @@ describe('exportFile', () => {
 		});
 		const { doc, warnings } = await exportFile(path, o());
 		expect(warnings).toEqual([
-			`$[1].id: ${t('schemaError.type', { expected: t('schemaError.typeInteger'), actual: t('schemaError.typeString') })}`,
+			`$[1].id: ${t('schemaError.type', { expected: t('schemaError.typeInteger'), actual: t('common.text') })}`,
 			`$[2].id: ${t('schemaError.required')}`
 		]);
 		expect(doc.schema).toContain('"required"');

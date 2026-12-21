@@ -38,13 +38,13 @@ describe('schemaErrorText', () => {
 					[t('schemaError.typeInteger'), t('schemaError.typeNull')],
 					'disjunction'
 				),
-				actual: t('schemaError.typeString')
+				actual: t('common.text')
 			}),
 			t('schemaError.enum', {
 				allowed: listOf(
 					[
-						t('schemaError.quoted', { value: 'P' }),
-						t('schemaError.quoted', { value: 'S' })
+						t('common.quoted', { value: 'P' }),
+						t('common.quoted', { value: 'S' })
 					],
 					'disjunction'
 				)
@@ -68,7 +68,7 @@ describe('schemaErrorText', () => {
 	it('names at most eight allowed values', () => {
 		const values = Array.from({ length: 12 }, (_, i) => `v${i}`);
 		const named = [
-			...values.slice(0, 8).map((value) => t('schemaError.quoted', { value })),
+			...values.slice(0, 8).map((value) => t('common.quoted', { value })),
 			'…'
 		];
 		expect(textsOf('x', { enum: values })[0]).toBe(

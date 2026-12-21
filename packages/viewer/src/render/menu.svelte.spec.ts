@@ -109,7 +109,7 @@ describe('the orders table', () => {
 
 		it('the right-click menu leaves out the columns, selecting and maximizing; the toolbar has them, its columns button opening the side panel’s list', async () => {
 			const right = await openMenu('Status');
-			expect(right).not.toContain(`» ${t('menu.columns')}`);
+			expect(right).not.toContain(`» ${t('common.columns')}`);
 			expect(right).not.toContain(`${t('common.items')}:`);
 			await closeMenu();
 			await openColumnsPanel();
@@ -322,7 +322,7 @@ describe('the column menu', () => {
 		const lines = await openMenu('Name');
 		expect(lines).toContain(`  ${t('menu.select')}`);
 		expect(lines).toContain(`  ${t('common.maximize')}`);
-		expect(lines).toContain(`» ${t('menu.columns')}`);
+		expect(lines).toContain(`» ${t('common.columns')}`);
 	});
 
 	it('an object column offers its fields as columns', async () => {
@@ -668,7 +668,7 @@ describe('the filter popup footer', () => {
 			.toBeVisible();
 		expect(
 			dialog
-				.getByRole('button', { name: t('filter.chart'), exact: false })
+				.getByRole('button', { name: t('common.chart'), exact: false })
 				.query()
 		).toBeNull();
 
@@ -689,7 +689,7 @@ describe('the filter popup footer', () => {
 		await expect.element(numDialog).toBeVisible();
 		await expect
 			.element(
-				numDialog.getByRole('button', { name: t('filter.chart'), exact: false })
+				numDialog.getByRole('button', { name: t('common.chart'), exact: false })
 			)
 			.toBeVisible();
 		await numDialog.getByRole('button', { name: t('menu.total') }).click();

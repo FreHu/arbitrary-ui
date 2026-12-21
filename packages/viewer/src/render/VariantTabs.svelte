@@ -35,7 +35,7 @@
 	let focused = $state<number>();
 	const stop = $derived(focused ?? open ?? 0);
 
-	const quoted = (value: string) => t('schemaError.quoted', { value });
+	const quoted = (value: string) => t('common.quoted', { value });
 
 	/** Describes, on hover or focus, what the form is, and for one the value doesn't take, the fields it would have. */
 	function describe(i: number): string | undefined {

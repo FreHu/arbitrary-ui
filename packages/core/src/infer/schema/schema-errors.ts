@@ -13,7 +13,7 @@ const TYPES = {
 	null: 'schemaError.typeNull',
 	number: 'schemaError.typeNumber',
 	object: 'schemaError.typeObject',
-	string: 'schemaError.typeString'
+	string: 'common.text'
 } as const;
 
 const typeName = (type: unknown) =>
@@ -23,7 +23,7 @@ const typeName = (type: unknown) =>
 
 /** Writes an allowed value for the reader: text quoted, anything else as JSON. */
 const allowedValue = (v: unknown) =>
-	typeof v === 'string' ? t('schemaError.quoted', { value: v }) : stringify(v);
+	typeof v === 'string' ? t('common.quoted', { value: v }) : stringify(v);
 
 function allowed(values: unknown[]): string {
 	const named = values.slice(0, MAX_NAMED).map(allowedValue);
@@ -35,7 +35,7 @@ function allowed(values: unknown[]): string {
 export const missingFieldsText = (keys: string[]) =>
 	t('schemaError.missingFields', {
 		fields: listOf(
-			keys.map((value) => t('schemaError.quoted', { value })),
+			keys.map((value) => t('common.quoted', { value })),
 			'conjunction'
 		),
 		count: keys.length
@@ -44,7 +44,7 @@ export const missingFieldsText = (keys: string[]) =>
 /** Names a required column a table's rows leave out, for its header, saying how many rows lack it. */
 export const missingColumnText = (key: string, rows: number) =>
 	t('schemaError.missingColumn', {
-		column: t('schemaError.quoted', { value: key }),
+		column: t('common.quoted', { value: key }),
 		count: rows
 	});
 

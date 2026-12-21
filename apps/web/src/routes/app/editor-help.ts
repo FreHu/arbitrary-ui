@@ -152,7 +152,7 @@ export function problemMarks(
 			[...d.path, d.key],
 			'warning',
 			t('editor.duplicateKey', {
-				key: t('schemaError.quoted', { value: d.key }),
+				key: t('common.quoted', { value: d.key }),
 				count: d.count,
 				n: count(d.count)
 			})

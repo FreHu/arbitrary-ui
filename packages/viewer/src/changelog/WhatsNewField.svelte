@@ -28,7 +28,7 @@
 		{t('changelog.section')}
 	</legend>
 	<label class="field small-label">
-		{t('changelog.afterUpdate')}
+		{t('changelog.title')}
 		<select
 			bind:value={after}
 			class="form-control"

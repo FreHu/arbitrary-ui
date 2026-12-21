@@ -104,7 +104,6 @@ music:
     previous: 'Předchozí skladba'
     previousTitle: 'Na začátek skladby; na jejím začátku na předchozí'
     next: 'Další skladba'
-    stop: 'Zastavit'
     stopTitle: 'Zastaví skladby a zavře přehrávač.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
     position: 'Místo ve skladbě'

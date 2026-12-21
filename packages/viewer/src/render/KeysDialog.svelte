@@ -45,7 +45,7 @@
 			class="secondary-button"
 			onclick={() => dialog?.close()}
 		>
-			{t('keys.close')}
+			{t('common.close')}
 		</button>
 	</div>
 	{#each shown as group (group.place)}

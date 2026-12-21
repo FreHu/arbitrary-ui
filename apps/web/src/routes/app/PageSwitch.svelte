@@ -32,7 +32,7 @@
 		aria-pressed={page === 'structure'}
 		onclick={() => onpick('structure')}
 	>
-		{t('app.paneStructure')}
+		{t('common.structure')}
 	</button>
 </div>
 

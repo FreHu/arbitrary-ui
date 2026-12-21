@@ -88,7 +88,7 @@ export function folderRowCommands(
 		const out: RowCommand[] = [];
 		if (folder)
 			out.push({
-				label: t('folders.open'),
+				label: t('common.open'),
 				icon: IconFolderOpen,
 				key: 'Enter',
 				run: () => does.enter(path)
@@ -96,7 +96,7 @@ export function folderRowCommands(
 		else if (!row.binary)
 			out.push(
 				{
-					label: t('folders.open'),
+					label: t('common.open'),
 					icon: IconFileText,
 					key: 'Enter',
 					run: () => does.open(path)
@@ -186,7 +186,7 @@ export function folderGroupCommands(
 	return (_table, segments) => {
 		const path = joinPath(at.dir, segments.join('/'));
 		const open: RowCommand = {
-			label: t('folders.open'),
+			label: t('common.open'),
 			icon: IconFolderOpen,
 			run: () => does.enter(path)
 		};

@@ -62,7 +62,7 @@
 		onclick={oncopy}
 	>
 		<IconCopy aria-hidden="true" />
-		<span>{t('table.copy')}</span>
+		<span>{t('common.copy')}</span>
 	</button>
 	<button
 		class="{ICON_BUTTON} csv"

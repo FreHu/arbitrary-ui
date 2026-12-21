@@ -257,7 +257,7 @@
 					class="{ICON_BUTTON} tool chart-button"
 					aria-haspopup="menu"
 					aria-expanded={!!menus.menu?.charts}
-					aria-label={t('table.chart')}
+					aria-label={t('common.chart')}
 					{@attach tooltip(() => t('table.chartTitle'))}
 					onclick={(e) =>
 						(menus.menu = { ...below(e.currentTarget), charts: {} })}
@@ -310,7 +310,7 @@
 						rv.treeMode ? t('table.flatTitle') : t('table.treeModeTitle')
 					)}
 				>
-					{rv.treeMode ? t('table.flat') : t('table.tree')}
+					{rv.treeMode ? t('common.flat') : t('table.tree')}
 				</button>
 			{/if}
 			{#if rv.tree}
@@ -335,7 +335,7 @@
 					<button
 						class={[`${ICON_BUTTON} tool`, { on: treemapOn }]}
 						aria-pressed={treemapOn}
-						aria-label={t('table.treemap')}
+						aria-label={t('common.treemap')}
 						{@attach tooltip(() =>
 							t('table.treemapTitle', {
 								column: cm.labelOf(treeMeasure)

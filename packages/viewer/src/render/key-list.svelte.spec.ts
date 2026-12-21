@@ -33,7 +33,7 @@ describe('the list of keys', () => {
 		table.focus();
 		await userEvent.keyboard('?');
 		await expect.poll(() => list()?.open).toBe(true);
-		expect(firstGroup()).toContain(t('keys.table'));
+		expect(firstGroup()).toContain(t('common.tables'));
 		// The host shows a value in its text, so Alt+Enter is listed.
 		expect(list()!.textContent).toContain(t('keys.showInText'));
 		await userEvent.keyboard('{Escape}');
@@ -68,7 +68,7 @@ describe('the list of keys', () => {
 
 	it('lists no keys that change values where the host doesn’t write them', async () => {
 		await keysFrom(doc(ORDERS, { name: 'data.json' }));
-		expect(firstGroup()).toContain(t('keys.table'));
+		expect(firstGroup()).toContain(t('common.tables'));
 		expect(list()!.textContent).not.toContain(t('keys.edit'));
 	});
 

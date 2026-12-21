@@ -74,9 +74,9 @@
 		</header>
 
 		{#if columns.length}
-			<section aria-label={t('sidePanel.columns')}>
+			<section aria-label={t('common.columns')}>
 				<div class="section-head">
-					<h3 class="section">{t('sidePanel.columns')}</h3>
+					<h3 class="section">{t('common.columns')}</h3>
 					{#if showAll}
 						<button
 							class="action show-all"

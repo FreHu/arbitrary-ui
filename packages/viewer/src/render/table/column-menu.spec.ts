@@ -143,14 +143,14 @@ describe('columnSections', () => {
 	it('splits where the host can and the column holds lists of objects, not in a comparison', () => {
 		const split = (over: Partial<Parameters<typeof columnSections>[0]>) =>
 			line(sections({ split: nothing, ...over }), t('menu.column'))?.includes(
-				t('menu.split')
+				t('table.splitItems')
 			);
 		expect(split({ objectLists: () => true })).toBe(true);
 		expect(split({ objectLists: () => false })).toBe(false);
 		expect(split({ objectLists: () => true, pivot: true })).toBe(false);
 		expect(
 			line(sections({ objectLists: () => true }), t('menu.column'))
-		).not.toContain(t('menu.split'));
+		).not.toContain(t('table.splitItems'));
 	});
 
 	it('offers to sort by it next only while the rows are sorted by another column', () => {
@@ -188,9 +188,9 @@ describe('columnSections', () => {
 		const total = (unique: boolean) =>
 			line(sections({ facts: facts({ unique }) }), t('menu.total'));
 		expect(total(false)).toBe(
-			`${t('menu.total')}: ${t('menu.totalNone')}, sum, count, distinct`
+			`${t('menu.total')}: ${t('menu.none')}, sum, count, distinct`
 		);
-		expect(total(true)).toBe(`${t('menu.total')}: ${t('menu.totalNone')}, sum`);
+		expect(total(true)).toBe(`${t('menu.total')}: ${t('menu.none')}, sum`);
 	});
 });
 
@@ -243,7 +243,7 @@ describe('columnMenuItems', () => {
 		const row = columnItem({ filtered: false, filter: vi.fn(), settings });
 		const options = row && 'options' in row ? row.options : [];
 		expect(options.at(-1)).toMatchObject({
-			label: t('menu.columnSettings'),
+			label: t('common.settings'),
 			title: t('columnSettings.open')
 		});
 		options.at(-1)?.onclick();
@@ -265,7 +265,7 @@ describe('columnMenuItems', () => {
 		copyValue({ a: 1 })[0].onclick();
 		expect(copy).toHaveBeenCalledWith('{\n  "a": 1\n}');
 		expect(copyValue(undefined).map((o) => o.label)).not.toContain(
-			t('menu.copyValue')
+			t('common.value')
 		);
 	});
 

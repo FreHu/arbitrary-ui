@@ -63,7 +63,7 @@
 			id="settings-heading"
 			class="heading"
 		>
-			{t('settings.title')}
+			{t('common.settings')}
 		</h2>
 		<DisplaySettingsFields
 			settings={display}

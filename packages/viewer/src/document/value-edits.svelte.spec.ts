@@ -458,7 +458,7 @@ describe('changing a table’s rows and columns', () => {
 			renamed: (r) => renames.push(`${r.kind} ${r.from} → ${r.to}`)
 		});
 		const field = page.getByRole('textbox', {
-			name: t('value.markdownBlockName')
+			name: t('common.name')
 		});
 		await expect.element(field).toHaveValue('sales');
 		// Only what a name may hold is taken: the space goes.
@@ -618,7 +618,7 @@ describe('editing a markdown file’s text', () => {
 						(li) => li.querySelector('.cm-completionLabel')?.textContent
 					)
 				)
-				.toEqual([t('value.markdownInsertTable')]);
+				.toEqual([t('common.table')]);
 			// After CodeMirror's 75 ms in which Enter doesn't pick yet.
 			await new Promise((r) => setTimeout(r, 150));
 			await userEvent.keyboard('{Enter}');

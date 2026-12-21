@@ -1,4 +1,7 @@
 {
+	"images.camera": "Камера",
+	"images.dimensions": "Розміри",
+	"images.taken": "Знято",
 	"images.folder.mode": "Gallery",
 	"images.folder.showFolder": "Показати зображення з «{name}»",
 	"images.folder.showFolderTitle": "Показати теку як галерею зображень",
@@ -21,11 +24,8 @@
 	"images.gallery.close": "Закрити",
 	"images.gallery.closeTitle": "Закрити (Esc)",
 	"images.gallery.name": "Назва",
-	"images.gallery.taken": "Знято",
 	"images.gallery.modified": "Змінено",
-	"images.gallery.camera": "Камера",
 	"images.gallery.fileSize": "Розмір",
-	"images.gallery.dimensions": "Розміри",
 	"images.gallery.location": "Місце",
 	"images.gallery.pixels": "{width} × {height}",
 	"images.gallery.place": "{latitude}; {longitude}",
@@ -45,8 +45,5 @@
 	"images.frames.frame": "Кадр {n}, о {time}",
 	"images.frames.position": "Кадр {at} з {total}",
 	"images.frames.previous": "Попередній кадр",
-	"images.frames.next": "Наступний кадр",
-	"images.column.dimensions": "Розміри",
-	"images.column.taken": "Знято",
-	"images.column.camera": "Камера"
+	"images.frames.next": "Наступний кадр"
 }

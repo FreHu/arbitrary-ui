@@ -1,4 +1,7 @@
 {
+	"images.camera": "Camera",
+	"images.dimensions": "Dimensions",
+	"images.taken": "Taken",
 	"images.folder.mode": "Gallery",
 	"images.folder.showFolder": "Show the images in “{name}”",
 	"images.folder.showFolderTitle": "Show folder as image gallery",
@@ -21,11 +24,8 @@
 	"images.gallery.close": "Close",
 	"images.gallery.closeTitle": "Close (Esc)",
 	"images.gallery.name": "Name",
-	"images.gallery.taken": "Taken",
 	"images.gallery.modified": "Modified",
-	"images.gallery.camera": "Camera",
 	"images.gallery.fileSize": "Size",
-	"images.gallery.dimensions": "Dimensions",
 	"images.gallery.location": "Location",
 	"images.gallery.pixels": "{width} × {height}",
 	"images.gallery.place": "{latitude}, {longitude}",
@@ -45,8 +45,5 @@
 	"images.frames.frame": "Frame {n}, at {time}",
 	"images.frames.position": "Frame {at} of {total}",
 	"images.frames.previous": "Previous frame",
-	"images.frames.next": "Next frame",
-	"images.column.dimensions": "Dimensions",
-	"images.column.taken": "Taken",
-	"images.column.camera": "Camera"
+	"images.frames.next": "Next frame"
 }

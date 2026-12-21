@@ -215,7 +215,7 @@ describe('grouped tables', () => {
 			.poll(() => document.querySelectorAll('figure.au-bars').length)
 			.toBe(1);
 		const kinds = page
-			.getByRole('combobox', { name: t('group.chartKind'), exact: true })
+			.getByRole('combobox', { name: t('common.chart'), exact: true })
 			.element() as HTMLSelectElement;
 		expect([...kinds.options].map((o) => o.value)).not.toContain('line');
 	});
@@ -375,7 +375,7 @@ describe('the pie chart example', () => {
 		]);
 
 		await page
-			.getByRole('combobox', { name: t('group.chartKind'), exact: true })
+			.getByRole('combobox', { name: t('common.chart'), exact: true })
 			.selectOptions(t('group.bar'));
 		expect(document.querySelectorAll('figure.au-pie')).toHaveLength(0);
 		expect(document.querySelectorAll('figure.au-bars')).toHaveLength(1);
@@ -489,7 +489,7 @@ describe('a pie with too many groups', () => {
 			.toBe(30);
 		await expect
 			.element(
-				page.getByRole('combobox', { name: t('group.chartKind'), exact: true })
+				page.getByRole('combobox', { name: t('common.chart'), exact: true })
 			)
 			.toHaveValue('treemap');
 	});

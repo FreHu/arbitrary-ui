@@ -907,8 +907,8 @@ export class ColumnModel {
 
 	#ownLabel(c: ColumnKey) {
 		if (c === KEY_COLUMN) return t('table.key');
-		if (c === VALUE_COLUMN) return t('table.value');
-		if (c === NOTE_COLUMN) return t('table.note');
+		if (c === VALUE_COLUMN) return t('common.value');
+		if (c === NOTE_COLUMN) return t('notes.note');
 	}
 
 	/** Finds the heading the caller gives a field, its own entry only: never one every object inherits. */

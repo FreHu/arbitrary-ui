@@ -165,10 +165,10 @@
 		const s = summaries.get(c.id);
 		if (s?.error) return t('extension.unreadable');
 		if (s?.positional) return t('extension.positional');
-		if (s?.text) return t('extension.text');
+		if (s?.text) return t('common.text');
 		return s?.rows
 			? t('extension.items', { count: s.rows })
-			: t('extension.object');
+			: t('common.object');
 	}
 </script>
 

@@ -31,7 +31,7 @@ describe('DocumentStructure', () => {
 		await expect
 			.poll(heads)
 			.toEqual([
-				`$ ${t('structure.object')}`,
+				`$ ${t('common.object')}`,
 				`orders ${t('structure.items', { count: 1000, n: '1,000' })}`,
 				`lines ${t('structure.items', { count: 1000, n: '1,000' })}`
 			]);

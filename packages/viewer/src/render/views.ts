@@ -8,7 +8,7 @@ export type DocumentView = (typeof DOCUMENT_VIEWS)[number];
 export const VIEW_LABEL: Record<DocumentView, PlainKey> = {
 	preview: 'app.preview',
 	outline: 'app.paneOutline',
-	structure: 'app.paneStructure'
+	structure: 'common.structure'
 };
 
 /** Names the key where a host keeps the view last picked, which the next document opens in. */

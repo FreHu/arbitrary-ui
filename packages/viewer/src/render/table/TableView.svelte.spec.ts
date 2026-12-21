@@ -752,7 +752,7 @@ describe('paging', () => {
 			.click();
 		expect(range()).toBe(rangeOf('1', '25', '2,000'));
 		await page
-			.getByRole('combobox', { name: t('table.itemsPerPage') })
+			.getByRole('combobox', { name: t('common.itemsPerPage') })
 			.first()
 			.selectOptions('100');
 		expect(range()).toBe(rangeOf('1', '100', '2,000'));
@@ -863,7 +863,7 @@ describe('filters', () => {
 			.click();
 		// The kinds show once the filter is on, each with its count.
 		await dialog
-			.getByRole('checkbox', { name: new RegExp(`^${t('filter.missing')}`) })
+			.getByRole('checkbox', { name: new RegExp(`^${t('common.missing')}`) })
 			.click();
 		await page
 			.elementLocator(
@@ -933,15 +933,15 @@ describe('the date filter', () => {
 				name: t('filter.title', { column: 'Created At' })
 			})
 			.click();
-		await field(t('filter.from')).fill('31.2.2026');
+		await field(t('common.from')).fill('31.2.2026');
 		await expect
 			.poll(() => document.querySelector('.au-filter')?.textContent)
 			.toContain(t('filter.notADate'));
-		await field(t('filter.from')).fill('1. 3. 2026');
+		await field(t('common.from')).fill('1. 3. 2026');
 		// No year: this one.
-		await field(t('filter.to')).fill('30.3.');
+		await field(t('common.to')).fill('30.3.');
 		await userEvent.keyboard('{ArrowUp}');
-		await expect.element(field(t('filter.to'))).toHaveValue('31. 3. 2026');
+		await expect.element(field(t('common.to'))).toHaveValue('31. 3. 2026');
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(range).toBe(rangeOf('1', '25', '207'));
 	});
@@ -1001,7 +1001,7 @@ describe('the date filter', () => {
 		// The second bar to the fourth.
 		drag(1.5 / n, 3.5 / n);
 		await expect.poll(lit).toBe(3);
-		await expect.element(field(t('filter.from'))).not.toHaveValue('');
+		await expect.element(field(t('common.from'))).not.toHaveValue('');
 	});
 
 	it('a drag across the bars fills in the span', async () => {
@@ -1284,9 +1284,7 @@ describe('search', () => {
 				page.getByRole('button', { name: t('table.clearFiltersButton') })
 			)
 			.not.toBeInTheDocument();
-		await page
-			.getByRole('button', { name: t('table.clearSearchButton') })
-			.click();
+		await page.getByRole('button', { name: t('common.clearSearch') }).click();
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(before);
 	});
 });

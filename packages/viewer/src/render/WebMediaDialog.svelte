@@ -88,7 +88,7 @@
 			class="cancel"
 			onclick={() => answer('no')}
 		>
-			{t('webMedia.cancel')}
+			{t('common.cancel')}
 		</button>
 	</div>
 </dialog>

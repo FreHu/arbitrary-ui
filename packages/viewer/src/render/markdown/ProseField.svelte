@@ -188,11 +188,11 @@
 			names: {
 				done: t('value.markdownTaskDone'),
 				open: t('value.markdownTaskOpen'),
-				language: t('value.markdownCodeLanguage'),
+				language: t('common.language'),
 				calloutKind: t('value.markdownCalloutKind'),
 				calloutTitle: (kind) => t('value.markdownCallout', { kind }),
 				codeBlock: t('value.markdownInsertCodeBlock'),
-				table: t('value.markdownInsertTable'),
+				table: t('common.table'),
 				taskList: t('value.markdownInsertTaskList'),
 				embed: t('value.markdownInsertEmbed'),
 				column: (n) => t('value.markdownInsertColumn', { n })

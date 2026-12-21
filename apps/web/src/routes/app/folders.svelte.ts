@@ -326,7 +326,7 @@ export class Folders implements KindHost {
 		if (this.#settings)
 			return [
 				...this.#foldersTo(HOME_FOLDER, ''),
-				{ name: t('settings.title') }
+				{ name: t('common.settings') }
 			];
 		const at = this.onShow;
 		if (!at) return [];

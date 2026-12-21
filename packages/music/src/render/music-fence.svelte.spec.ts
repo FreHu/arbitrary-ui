@@ -292,7 +292,7 @@ describe('a music block with a song on the web', () => {
 			name: appT('webMedia.title', { host: 'music.example.invalid' })
 		});
 		await expect.element(dialog).toBeVisible();
-		await dialog.getByRole('button', { name: appT('webMedia.cancel') }).click();
+		await dialog.getByRole('button', { name: appT('common.cancel') }).click();
 		await expect.poll(() => document.querySelector('dialog')).toBeNull();
 		expect(player.el.getAttribute('src')).toBeNull();
 

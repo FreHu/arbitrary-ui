@@ -98,7 +98,7 @@ function jestOptions(v: Row): AuiOptions {
 	])
 		counts[`$.${key}`] = hidden;
 	const columns: AuiOptions = {
-		'$.testResults[*].testResults': { label: t('testReport.file') },
+		'$.testResults[*].testResults': { label: t('common.file') },
 		fullName: { label: t('testReport.test') },
 		status: { ...STATUS, label: t('testReport.status') },
 		duration: timing('ms'),
@@ -110,11 +110,11 @@ function jestOptions(v: Row): AuiOptions {
 			...counts,
 			...columns,
 			'$.testResults': {
-				label: t('testReport.files'),
+				label: t('common.files'),
 				columns: keys('status', 'name', 'message', 'assertionResults'),
 				sort: [{ by: columnKey('status'), dir: 'asc' }]
 			},
-			'$.testResults[*].name': { label: t('testReport.file') },
+			'$.testResults[*].name': { label: t('common.file') },
 			'$.testResults[*].message': {
 				label: t('testReport.failure'),
 				detail: true
@@ -183,7 +183,7 @@ function ctrfOptions(v: Row): AuiOptions {
 			label: t('testReport.status')
 		},
 		'$.results.tests[*].name': { label: t('testReport.test') },
-		'$.results.tests[*].filePath': { label: t('testReport.file') },
+		'$.results.tests[*].filePath': { label: t('common.file') },
 		'$.results.tests[*].duration': timing('ms'),
 		'$.results.tests[*].message': failureColumn(),
 		'$.results.tests[*].trace': traceColumn()

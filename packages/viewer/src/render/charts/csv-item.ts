@@ -54,7 +54,7 @@ export const shareRows = (
 	shareOf: (value: number) => string
 ): CsvCell[][] =>
 	headedRows(
-		[nameHeader, t('chart.pieValue'), t('chart.pieShare')],
+		[nameHeader, t('common.value'), t('chart.pieShare')],
 		parts,
 		(p) => [p.label, p.value, shareOf(p.value)]
 	);
@@ -64,7 +64,7 @@ export const binRows = (
 	bins: Pick<Histogram, 'edges' | 'counts'>
 ): CsvCell[][] =>
 	headedRows(
-		[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')],
+		[t('common.from'), t('common.to'), t('aggregate.count')],
 		bins.counts,
 		(n, i) => [bins.edges[i], bins.edges[i + 1], n]
 	);

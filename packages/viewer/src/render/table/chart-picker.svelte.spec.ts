@@ -22,7 +22,7 @@ async function openCharts() {
 			'.au-table-toolbar button.chart-button'
 		);
 	await expect.poll(button).toBeTruthy();
-	expect(button()!.getAttribute('aria-label')).toBe(t('table.chart'));
+	expect(button()!.getAttribute('aria-label')).toBe(t('common.chart'));
 	button()!.click();
 	await expect.element(page.getByRole('menu')).toBeVisible();
 }
@@ -46,7 +46,7 @@ describe('the toolbar’s Chart button', () => {
 		await openMore();
 		// The … menu keeps Group by; Chart has its own button.
 		expect(menuLines()[0]).toBe(t('menu.groupBy'));
-		expect(menuLines()).not.toContain(t('menu.chart'));
+		expect(menuLines()).not.toContain(t('common.chart'));
 		await closeMenu();
 		await openCharts();
 		expect(menuLines()).toEqual(
@@ -74,14 +74,14 @@ describe('the toolbar’s Chart button', () => {
 		await openGroup(t('menu.groupBy'));
 		await page.getByRole('menuitem', { name: 'City', exact: true }).click();
 		await expect
-			.element(page.getByRole('combobox', { name: t('group.chartKind') }))
+			.element(page.getByRole('combobox', { name: t('common.chart') }))
 			.toBeVisible();
 	});
 
 	it("offers a grouped table's charts in its table's … menu", async () => {
 		await show(flats, auiOf('{"$": {"groupBy": "area"}}'));
 		await expect
-			.element(page.getByRole('combobox', { name: t('group.chartKind') }))
+			.element(page.getByRole('combobox', { name: t('common.chart') }))
 			.toBeVisible();
 		await openCharts();
 		expect(menuLines()).toEqual(
@@ -90,7 +90,7 @@ describe('the toolbar’s Chart button', () => {
 		await pick(t('group.bar'));
 		// The grouping bar's drop-down shows the same choice.
 		await expect
-			.element(page.getByRole('combobox', { name: t('group.chartKind') }))
+			.element(page.getByRole('combobox', { name: t('common.chart') }))
 			.toHaveValue('bar');
 		await openCharts();
 		expect(menuLines()).toContain(`${t('group.bar')} [x]`);
@@ -109,7 +109,7 @@ describe('the toolbar’s Chart button', () => {
 		if (!more) return;
 		more.click();
 		await expect.element(page.getByRole('menu')).toBeVisible();
-		expect(menuLines()).not.toContain(t('menu.chart'));
+		expect(menuLines()).not.toContain(t('common.chart'));
 		expect(menuLines()).not.toContain(t('menu.groupBy'));
 		await closeMenu();
 	});
@@ -127,7 +127,7 @@ describe("a column filter's Chart", () => {
 		});
 		await expect.element(dialog).toBeVisible();
 		await dialog
-			.getByRole('button', { name: t('filter.chart'), exact: false })
+			.getByRole('button', { name: t('common.chart'), exact: false })
 			.click();
 		await expect.element(dialog).not.toBeInTheDocument();
 		expect(menuLines()).toEqual([

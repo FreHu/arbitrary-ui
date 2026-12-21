@@ -30,7 +30,7 @@ const detailKeys = () =>
 /** Finds the toolbar's Rows, Cards or Code button. */
 const modeButton = (name: string) =>
 	page
-		.getByRole('group', { name: t('table.showAs') })
+		.getByRole('group', { name: t('common.showAs') })
 		.getByRole('button', { name, exact: true });
 
 describe('a column shown below its row from the column chooser', () => {
@@ -79,7 +79,7 @@ describe('cards', () => {
 	it('every column below its row, a card per row; Rows, columns again', async () => {
 		const edits = await showReporting(orders);
 		await expect
-			.element(modeButton(t('table.modeTable')))
+			.element(modeButton(t('common.table')))
 			.toHaveAttribute('aria-pressed', 'true');
 		await modeButton(t('table.modeCards')).click();
 		await expect.poll(headings).toEqual([]);
@@ -104,7 +104,7 @@ describe('cards', () => {
 			}
 		]);
 
-		await modeButton(t('table.modeTable')).click();
+		await modeButton(t('common.table')).click();
 		await expect.poll(headings).toContain('status');
 		expect(table().classList).not.toContain('au-cards');
 		expect(detailKeys()).toEqual([]);
@@ -131,7 +131,7 @@ describe('cards', () => {
 			}
 		]);
 		// Off again: back to how the options opened it.
-		await modeButton(t('table.modeTable')).click();
+		await modeButton(t('common.table')).click();
 		await expect.poll(headings).toEqual(['status']);
 		await expect.poll(edits).toEqual([]);
 	});
@@ -139,7 +139,7 @@ describe('cards', () => {
 	it('cards an option made, turned off, come off the table', async () => {
 		const edits = await showReporting(orders, '{ "$": { "cards": true } }');
 		await expect.poll(headings).toEqual([]);
-		await modeButton(t('table.modeTable')).click();
+		await modeButton(t('common.table')).click();
 		await expect.poll(() => headings().length).toBeGreaterThan(5);
 		expect(detailKeys()).toEqual([]);
 		await expect.poll(edits).toEqual([
@@ -435,7 +435,7 @@ describe('cards', () => {
 		modeButton(t('table.modeCards')).element().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(headings).toEqual([]);
-		modeButton(t('table.modeTable')).element().focus();
+		modeButton(t('common.table')).element().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(headings).toContain('status');
 		chooser().element().focus();

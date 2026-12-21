@@ -45,6 +45,64 @@ common:
   collapseAll: 'Collapse all'
   # Context-menu item: copies the path of the selected item or file.
   copyPath: 'Copy path'
+  # Option in a dropdown or menu: the viewer picks automatically.
+  automatic: 'Automatic'
+  # Button: closes a dialog without making the change. A verb.
+  cancel: 'Cancel'
+  # Button, menu item or dropdown for charts the table can draw.
+  chart: 'Chart'
+  # Button: empties the table search box.
+  clearSearch: 'Clear search'
+  # Button or tooltip: closes a dialog or expanded cell. A verb.
+  close: 'Close'
+  # Heading above the list of columns in a menu or side panel.
+  columns: 'Columns'
+  # Column heading: a file or its path.
+  file: 'File'
+  # Panel, heading or shortcut group for files.
+  files: 'Files'
+  # Button or toggle: shows a tree as one flat list.
+  flat: 'Flat'
+  # Start of a range: date filter field or CSV header for a bin or link.
+  from: 'From'
+  # Label or tooltip of the dropdown choosing how many items each page shows.
+  itemsPerPage: 'Items per page'
+  # Label for choosing a language (app UI, column or code block).
+  language: 'Language'
+  # Label for a cell or field that does not exist in the item.
+  missing: 'missing'
+  # Label or CSV header for an item or block name.
+  name: 'Name'
+  # Short label for a single JSON object.
+  object: 'object'
+  # Menu item or shortcut action: opens a file or folder. A verb.
+  open: 'Open'
+  # Tooltip on a file link or name that opens it. {file} is its name or path.
+  openFile: 'Open {file}'
+  # One value shown in quotation marks. {value} is the value as written.
+  quoted: '“{value}”'
+  # Button or shortcut action: writes the text to its file. A verb.
+  save: 'Save'
+  # Label for the JSON Schema (editor tab, export button, structure toggle).
+  schema: 'Schema'
+  # Settings page or column settings button.
+  settings: 'Settings'
+  # Screen-reader name of buttons switching how a document or table shows.
+  showAs: 'Show as'
+  # The Structure view, its mode toggle or its shortcut group.
+  structure: 'Structure'
+  # A table: view mode, Copy as choice, or Markdown insert item.
+  table: 'Table'
+  # Tables section, tab group or shortcut group.
+  tables: 'Tables'
+  # Short label for text (not structured data, or the string type).
+  text: 'text'
+  # End of a range: date filter field or CSV header for a bin or link.
+  to: 'To'
+  # Chart choice or toolbar button: rectangles sized by value.
+  treemap: 'Treemap'
+  # Column heading or Copy submenu item for a value.
+  value: 'Value'
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -93,8 +151,6 @@ app:
   # One file in that list. {file} is the aui file's name, e.g. aui.json or orders.aui.json; {n} the
   # count, formatted.
   auiFileUsed: '{file} ({count, plural, one {{n} option} other {{n} options}})'
-  # Tooltip on a file's name in that note, which opens the file. {file} is its name.
-  openAuiFile: 'Open {file}'
   # Line in place of a document whose text is empty: a file with nothing in it, or text the host set to nothing.
   noDocument: 'Nothing to show: the text is empty.'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
@@ -124,8 +180,6 @@ app:
   folderPath: 'Folder path'
   # Screen-reader name of the buttons that pick how a folder shows: Tree, Flat or icons.
   folderMode: 'Show the folder as'
-  # Button: shows every file below a folder in one table, each by its path, not nested.
-  folderFlat: 'Flat'
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Opening your files…'
   # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
@@ -232,8 +286,6 @@ app:
   rulesFileOwned: "{name} is {data}'s own aui file. Pick another one for the rules of files compared together."
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
-  # Tooltip of saveViewAlways.
-  saveViewAlwaysTitle: 'Save view changes automatically'
   # Checkbox in the settings: the same choice, to turn on or off.
   saveViewSetting: 'Save view changes automatically'
   # Tooltip on that checkbox. “Save view” is the button above (saveView).
@@ -280,14 +332,10 @@ app:
   exportAsFields: 'The data with the added columns'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFieldsHint: 'A copy of the data with the added columns written in as real fields, for spreadsheets and other programs. Masked values stay masked.'
-  # The Export button’s label once the copy of the data is picked.
-  exportFields: 'Data'
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema of this data'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsSchemaHint: 'Written from what the viewer detected. Values that look like mistakes are left outside it.'
-  # The Export button’s label once the schema is picked.
-  exportSchema: 'Schema'
   # Asked before a schema made from the data replaces the data's schema file.
   schemaReplace: 'The data already has a schema. Write one made from the data over “{name}”?'
   # After the schema was written beside the data file.
@@ -412,8 +460,6 @@ app:
   openFiles: 'Open files…'
   # A panel beside the page, and its toggle on the rail: the editors for the data, its aui file, CSS and schema.
   paneEditor: 'Editor'
-  # A panel beside the page, and its toggle on the rail: browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
-  paneFiles: 'Files'
   # Name of the status bar's button (an icon) that fills the window with one pane, hiding the top bar and the other pane.
   fillPane: 'Fill the window'
   # Its tooltip: which pane fills the window.
@@ -437,9 +483,6 @@ app:
   # A panel beside the page, and its toggle on the rail: the data as it is written, keys and values
   # indented, each object and list opened with a click.
   paneOutline: 'Outline'
-  # What the page shows, picked beside Preview in the top bar: the document's structure as boxes
-  # and lines, a box per kind of object or per object with its references followed.
-  paneStructure: 'Structure'
   # What the page shows, the data as a readable page, picked beside Structure in the top bar; beside
   # the structure, also a panel and its toggle on the rail.
   preview: 'Preview'
@@ -458,8 +501,6 @@ app:
   # Tooltip on the divider between the main area's two panes: its keys also move the second pane to
   # a side (left, right, top or bottom), from one above the other to side by side and back.
   dockSplitTitle: 'Drag to resize, double-click to reset. Alt+R, then the arrow keys: resize, or move a pane to a side.'
-  # Button label above the editor. A verb: writes the text to its file on disk.
-  save: 'Save'
   # Button label above the editor. A verb: asks the user where to store the aui file, CSS or schema
   # file; "beside the file" means in the same folder as the data file.
   saveBeside: 'Save beside the file…'
@@ -496,10 +537,6 @@ app:
   misnamed: '{names}: the file name says one type, the contents another. Opened by its contents.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
-  # Editor tab label. The tab holds the JSON or YAML text being shown.
-  tabData: 'Data'
-  # Editor tab label. The tab holds the JSON Schema the data is checked against.
-  tabSchema: 'Schema'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the
   # named theme, which the Theme dropdown below it picks).
   colorScheme: 'Light or dark'
@@ -511,11 +548,11 @@ app:
   colorSchemeDark: 'Dark'
   # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Time zone for dates'
+  # Label for the data itself: editor tab and Export button choice.
+  data: 'Data'
 
 # Control inside a table cell that holds long text.
 cell:
-  # Tooltip on a button in a table cell. A verb: collapses the full text again.
-  close: 'Close'
   # Tooltip on a button in a table cell that holds long text. A verb: shows the full text in a row
   # below the cell.
   openText: 'Show all of it below'
@@ -600,21 +637,14 @@ chart:
   pieShare: 'Share'
   # Column header in a pie chart copied as CSV: each slice's name.
   pieSlice: 'Slice'
-  # Column header in a pie chart copied as CSV: each slice's amount.
-  pieValue: 'Value'
   # A choice on a pie chart's Order line: slices in the data's own order.
   pieWritten: 'As written'
   # Column headers in a chart copied or downloaded as CSV (its right-click menu): a group or
   # name, a bin's or link's ends (From, To), a box plot's figures.
-  csvCount: 'Count'
-  csvFrom: 'From'
   csvGroup: 'Group'
   csvHighest: 'Highest'
   csvLowerQuartile: 'Lower quartile'
   csvLowest: 'Lowest'
-  csvMedian: 'Median'
-  csvName: 'Name'
-  csvTo: 'To'
   csvTotal: 'Total'
   csvUpperQuartile: 'Upper quartile'
   # Line in a network chart's right-click menu: where its nodes go (chart.layoutOf).
@@ -1020,10 +1050,6 @@ extension:
   pageNoTitle: 'No title. Browsers show the address in the tab, and search results make one up from the page.'
   # Mark beside the Page entry's language alternates when none points to the page itself.
   noSelfAlternate: 'None points to this page. Search engines expect the list to name the page itself too.'
-  # Short label on a block picked on the page that isn't data: shown as the text it is.
-  text: 'text'
-  # Short label on a captured response whose JSON is a single object, shown instead of a row count.
-  object: 'object'
   # Button opening the response in the full Arbitrary UI app. The app name stays as is.
   openInApp: 'Open in app'
   # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org.
@@ -1107,9 +1133,6 @@ filter:
   # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
   # pick the day from.
   calendar: 'Pick from a calendar'
-  # Quiet button in the filter popup's footer: opens the chart picker for this column (its histogram,
-  # it against each other number column, a date column's weekday × hour heatmap).
-  chart: 'Chart'
   # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
   clear: 'Clear'
   # Button in the filter popup: unticks every value in the list.
@@ -1146,17 +1169,12 @@ filter:
   findPlaceholder: 'Find a value, or paste a list (one per line, or comma separated)'
   # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
   findValues: 'Find values'
-  # Screen-reader name of the start-date field of a date range filter.
-  from: 'From'
   # Filter chip text for a date filter with only a start. {day} is a date, e.g. from 3 Mar 2026.
   fromDay: 'from {day}'
   # Placeholder of the upper-bound number field of a range filter.
   maxPlaceholder: 'max'
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'min'
-  # Under "Empty only", and in filter chips: cells of rows that have no such field at all (shown as
-  # — in the table).
-  missing: 'missing'
   # Tooltip of the "missing" entry under "Empty only".
   missingTitle: 'The item has no such field; the table shows —.'
   # Note under the value list: {n} further values are not listed; the user must search to reach
@@ -1189,8 +1207,6 @@ filter:
     {count, plural,
       one {# term}
       other {# terms}}
-  # Screen-reader name of the end-date field of a date range filter.
-  to: 'To'
   # Filter chip text for a date filter with only an end. {day} is a date, e.g. until 3 Mar 2026.
   untilDay: 'until {day}'
   # Filter chip text for a date filter that keeps one weekday. {day} is the weekday's name, e.g.
@@ -1252,8 +1268,6 @@ group:
   noStacking: 'No stacking'
   # First choice in that drop-down: the grouped table without a chart.
   noChart: 'No chart'
-  # Screen-reader name and tooltip of the drop-down that picks how a grouped table is charted: bars, pie, treemap…
-  chartKind: 'Chart'
   # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Other ({count})'
@@ -1266,8 +1280,6 @@ group:
       other {Holds {names} and {n} more}}
   # Choice in the chart picker of a grouped table: a pie chart, each group a slice.
   pie: 'Pie'
-  # Chart choice beside Pie: each group as a rectangle sized by its share, every group shown.
-  treemap: 'Treemap'
   # Label of a calendar quarter. {quarter} is 1 to 4 and {year} the year, e.g. Q3 2025.
   quarterOfYear: 'Q{quarter} {year}'
   # Option that shows the grouped table as a box plot: how values spread within each group.
@@ -1350,15 +1362,12 @@ notes:
   done: 'Done'
   # Button in that box: takes the note away.
   remove: 'Remove'
-  # Screen-reader name of the small mark a cell with a note shows; the note itself is on hover.
-  mark: 'Note'
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
 menu:
-  # Item in a table's … menu that opens, in place, the list of charts the table can draw (the chart
-  # picker): each one named by its heading, e.g. Distribution of price, Area against price.
-  chart: 'Chart'
+  # Option in a submenu: none (no heading level, no total in the footer).
+  none: 'None'
   # Item in a column's menu: closes the opened nested values in this column on every row.
   collapse: 'Collapse'
   # Tooltip of the Collapse item in a column's menu.
@@ -1383,11 +1392,6 @@ menu:
   # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
   # 'Column' is a noun.
   column: 'Column'
-  # Last button on that Column row: opens the column's settings (its label, format, scale) beside the
-  # table. Its tooltip is columnSettings.open.
-  columnSettings: 'Settings'
-  # Section heading in the column menu above the list of columns to show or hide.
-  columns: 'Columns'
   # Section heading in a money column's menu: converting its amounts to another currency.
   convert: 'Convert'
   # Disabled, ticked item in a money column's menu: the conversion is set by the data's aui file
@@ -1404,10 +1408,6 @@ menu:
   copyItemsAsTitle: 'Copy the matching items in a format you pick: CSV, Markdown, JSON…'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'One per line'
-  # Item in the Copy submenu: copies the value of the cell that was right-clicked.
-  copyValue: 'Value'
-  # Option in the Dates submenu: the viewer picks the date format.
-  dateAuto: 'Automatic'
   # Option in the Dates submenu: show the date without a time.
   dateDate: 'Date'
   # Option in the Dates submenu: show date and time.
@@ -1459,7 +1459,6 @@ menu:
       code {Code}
       version {Version}
       other {{format}}}
-  language: 'Language'
   languageGuess: 'Guess'
   number: 'Number'
   decimals: 'Decimals'
@@ -1485,7 +1484,6 @@ menu:
   textItalic: 'Italic'
   textUnderline: 'Underline'
   heading: 'Heading'
-  headingNone: 'None'
   cut: 'Cut long text'
   cutAuto: 'Auto'
   cutMiddle: 'Middle'
@@ -1569,8 +1567,6 @@ menu:
   weekHours: 'Weekday × hour'
   # Tooltip of the Weekday × hour item in a column's menu.
   weekHoursTitle: 'When in the week these moments fall, with the working week outlined'
-  # Column menu item, on a column of lists of objects: makes an item of each object, beside the item it sat in.
-  split: 'One item for each'
   # Tooltip on that item.
   splitTitle: 'An item for each object in the list, next to the item it came from'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
@@ -1608,8 +1604,6 @@ menu:
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
   # table's footer. 'Total' is a noun.
   total: 'Total'
-  # Option in the Total submenu: no total in the footer.
-  totalNone: 'None'
   # Label of the second row of a column's Total choices: median, standard deviation, range and
   # percentiles, which say how the values spread.
   statistics: 'Spread'
@@ -1698,8 +1692,6 @@ schemaError:
   other: 'Breaks the schema’s “{keyword}” rule.'
   # {pattern} is a regular expression, shown as written.
   pattern: 'Doesn’t match the pattern the schema gives: {pattern}.'
-  # One allowed value in the list of {allowed}, quoted.
-  quoted: '“{value}”'
   # A field the data leaves out though the schema requires it; shown where it would be.
   required: 'Missing: the schema requires it.'
   # {expected} and {actual} are kinds of value, e.g. The schema expects a number here, not text.
@@ -1711,7 +1703,6 @@ schemaError:
   typeNull: 'nothing (null)'
   typeNumber: 'a number'
   typeObject: 'an object'
-  typeString: 'text'
   uniqueItems: 'The schema expects every item to be different.'
 
 # The outline: the data as written, keys and values, each object and list opened with a click.
@@ -1782,8 +1773,6 @@ find:
   # Button under a hidden match picked in the list: removes the filters that hide its row, then
   # goes to it.
   clearFilter: 'Clear filter'
-  # Button under a hidden match picked in the list: empties the table's search box, then goes to it.
-  clearSearch: 'Clear search'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Not a regular expression: check its brackets and backslashes.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.
@@ -1831,8 +1820,6 @@ patch:
   asJsonPatch: 'JSON Patch (RFC 6902)'
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
-  # Box heading: the box shows one object.
-  object: 'object'
   # Box heading: the box shows {n} objects of one kind, merged.
   objects: '{count, plural, one {{n} object} other {{n} objects}}'
   # A list: {n} items in it (over every such list, merged).
@@ -1864,8 +1851,6 @@ structure:
   goToNone: 'No name matches'
   # Under the list when it is cut short: how many more lines ({n}) typing would bring in.
   goToMore: '{count, plural, one {{n} more; type to narrow the list.} other {{n} more; type to narrow the list.}}'
-  # Screen-reader name of the pair of buttons that pick what the Structure pane draws.
-  modes: 'Structure'
   # Button: draws an overview, one box per kind of object.
   modeOverview: 'Overview'
   # Tooltip on it.
@@ -1913,8 +1898,6 @@ structure:
   tableTitle: '{name} · {count, plural, one {{n} object} other {{n} objects}}'
   # Heading of the table's column that names, per object, the item of the document's own list it sits under.
   topLevel: 'Top level'
-  # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
-  schemaToggle: 'Schema'
   # Tooltip on that button.
   schemaToggleTitle: 'Lay the schema over the structure: what it names, allows and requires, and what breaks it'
   # A row the overlay adds: a field the schema names that no object here has.
@@ -1979,8 +1962,6 @@ sidePanel:
   close: 'Close the panel'
   # The panel's heading for a table that has no name of its own (the whole document is the table).
   thisTable: 'This table'
-  # Heading of the list of the table's columns in the panel.
-  columns: 'Columns'
   # Screen-reader name of the checkbox beside a column in that list. {column} is its heading.
   show: 'Show {column}'
   # Screen-reader name of the pin beside a column pinned to the edge the table starts from.
@@ -2011,14 +1992,10 @@ columnSettings:
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Browser language'
-  # The settings page: its name in the path at the top, its heading, and the home page tile that opens it.
-  title: 'Settings'
   # Section of the settings: light or dark, theme, fonts, text size.
   sectionAppearance: 'Appearance'
   # Section of the settings: the app’s language, how numbers and dates are written, time zone.
   sectionLanguage: 'Language and formats'
-  # Section of the settings: headings, items per page, where the page controls go.
-  sectionTables: 'Tables'
   # Section of the settings: whether media loads from the web.
   sectionPrivacy: 'Privacy'
   # Label above the dropdown that chooses the locale for formatting numbers
@@ -2026,12 +2003,6 @@ settings:
   dataFormat: 'Number and date format'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Same as the language'
-  # Label above the dropdown that chooses the app's language.
-  language: 'Language'
-  # Label above the dropdown that chooses how many items a table's page starts with.
-  pageSize: 'Items per page'
-  # Option in that dropdown: each table keeps its own default.
-  pageSizeAuto: 'Automatic'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'How many items a table starts with on a page, unless configured otherwise.'
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
@@ -2063,8 +2034,6 @@ settings:
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
 folders:
-  # Column heading in the file table: the file's path in the folder.
-  fileColumn: 'File'
   # Column heading in the file table: the file's size.
   sizeColumn: 'Size'
   # Column heading in the file table: when the file was last changed.
@@ -2129,8 +2098,6 @@ folders:
   newFolder: 'New folder…'
   # Question in the browser dialog that asks for the new folder's name.
   newFolderName: 'Name of the new folder'
-  # Menu item on a file or folder in a folder's table, and on a home page tile: opens it (a folder shows in place). A verb.
-  open: 'Open'
   # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
   openHere: 'Open here'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
@@ -2144,8 +2111,6 @@ folders:
   deleteTitle: 'Delete from disk?'
   # Button in that dialog: deletes them. A verb.
   deleteNow: 'Delete'
-  # Button in that dialog: closes it, nothing deleted.
-  keep: 'Cancel'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.
@@ -2228,8 +2193,6 @@ table:
   # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
   # from, e.g. Price.
   convertedHere: 'Converted from {source}'
-  # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
-  copy: 'Copy'
   # Tooltip of the Copy button in the selection bar.
   copyTableTitle: 'Copy table (Ctrl+C)'
   # Button in the selection bar: opens the Copy as menu.
@@ -2238,8 +2201,6 @@ table:
   copyAsTitle: 'Copy in a format you pick: CSV, Markdown, JSON… (Ctrl+Shift+C)'
   # Heading of the menu listing the formats to copy the picked cells in.
   copyAs: 'Copy as'
-  # Item in the Copy as menu: a table for email, documents and spreadsheets, as Ctrl+C copies.
-  copyTable: 'Table'
   # Item in the Copy as menu, after "Markdown" (a Markdown table of the values as shown, $10.50): a
   # Markdown table of the values as written in the file (10.50).
   copyMarkdownAsWritten: 'Markdown as written'
@@ -2271,8 +2232,6 @@ table:
   filteredBy: 'Filtered: {filter}'
   # Screen-reader name and tooltip of the pager button that shows the table's first page.
   firstPage: 'First page'
-  # Toolbar toggle label: switches a keyed table from tree back to one flat row per key.
-  flat: 'Flat'
   # Tooltip of the toolbar toggle that switches from tree to flat view.
   flatTitle: 'Show every key as one item'
   # Screen-reader name of a small icon in a column heading: the column holds values taken from
@@ -2296,9 +2255,6 @@ table:
   key: 'Key'
   # Screen-reader name and tooltip of the pager button that shows the table's last page.
   lastPage: 'Last page'
-  # Name, for screen readers, of the icon in a cell of a translation table where a value does not
-  # exist (the cell is tinted).
-  missingCell: 'missing'
   # Tooltip of that icon: why the cell is tinted.
   missingCellTitle: 'The others have this entry; this one doesn’t.'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
@@ -2308,7 +2264,7 @@ table:
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: "Amounts in different currencies don't add up, so each currency has its own total."
   # Tooltip on a footer sum or average: some filled cells aren't numbers and aren't counted.
-  # {values} are the first few distinct values they hold, each quoted with leftOutValue and joined
+  # {values} are the first few distinct values they hold, each quoted with common.quoted and joined
   # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
   # more distinct values there are, 0 when {values} has them all.
   totalLeftOutValues: |-
@@ -2318,8 +2274,6 @@ table:
         other {{n} values aren't numbers and are left out: {values}.}}}
       one {{n} values aren't numbers and are left out: {values} and {others} other.}
       other {{n} values aren't numbers and are left out: {values} and {others} others.}}
-  # One value in {values} of totalLeftOutValues, as written in the data, quoted.
-  leftOutValue: '“{value}”'
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} needs {needed} values; {count, plural, one {there is # here} other {there are {n} here}}.'
@@ -2333,17 +2287,12 @@ table:
   noDifferences: 'No differences'
   # Message in the table body when the table has no items at all, so no search or filter emptied it.
   noItems: 'No items'
-  # Button under No matches in an empty table: empties the table’s search box.
-  clearSearchButton: 'Clear search'
   # Button under No matches in an empty table: removes every column filter.
   clearFiltersButton: 'Clear filters'
   # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
   sortsTies: 'Sorts items that are equal in the columns before it.'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Nothing missing'
-  # Column heading in a translation table, after the key: what explains each key, taken from the
-  # comments in the files compared. A noun.
-  note: 'Note'
   # Tooltip of a pager button while keyboard selection is on. {action} is the button's name, {key} a
   # key name, e.g. First page (Home).
   pageButtonKey: '{action} ({key})'
@@ -2372,13 +2321,6 @@ table:
   # sections are open, e.g. 18 items · 4 groups. {n} and {groups} are formatted counts.
   itemsInGroups: |-
     {count, plural, one {{n} item} other {{n} items}} · {groupCount, plural, one {{groups} group} other {{groups} groups}}
-  # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
-  itemsPerPage: 'Items per page'
-  # Screen-reader name of the buttons in a table's toolbar, and above its code, that switch how
-  # its items show: as a table, as cards or as code.
-  showAs: 'Show as'
-  # Button in that group (its screen-reader name and its tooltip): the items as a table.
-  modeTable: 'Table'
   # Button in that group: each item a card listing its fields.
   modeCards: 'Cards'
   modeCardsTitle: 'Each item a card of its fields'
@@ -2393,9 +2335,6 @@ table:
   # side by side.
   cardsPerRow: 'Cards per row'
   cardsPerRowTitle: 'Cards side by side, at most; a narrow pane fits fewer. Left empty, as many as fit.'
-  # Toolbar button shown while the table is a tree that totals a column: draws the tree as
-  # rectangles sized by that total. Its tooltip names the column, e.g. Size.
-  treemap: 'Treemap'
   treemapTitle: 'Draw the tree as rectangles sized by {column}'
   # Tooltip of the toolbar's Expand all button, shown while the table is a tree: opens all of it.
   expandAllTitle: 'Open every group of the tree'
@@ -2456,8 +2395,6 @@ table:
   resizeTitle: 'Drag to resize; double-click fits the content'
   # Screen-reader name of the toolbar button that turns on item selection mode.
   selectItems: 'Select items'
-  # Name of a table toolbar's chart button (an icon): opens the list of charts the table can draw.
-  chart: 'Chart'
   # Its tooltip.
   chartTitle: 'Draw a chart of this table: a histogram, a scatter plot, a weekday × hour heatmap, or a chart of its groups'
   # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
@@ -2497,8 +2434,6 @@ table:
   # Title of a tree drawn from two columns. {from} and {to} are column headings, e.g. Tree: Parent →
   # Child.
   treeTitle: 'Tree: {from} → {to}'
-  # Column heading for the values of an object's entries, next to the Key column.
-  value: 'Value'
   # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
   # menu item.
   restoreSize: 'Restore size'
@@ -2522,14 +2457,10 @@ testReport:
   errors: 'Errors'
   # Heading of the count of test files that failed, one that didn't load among them. Shown only when not 0.
   filesFailed: 'Files failed'
-  # Heading of the table of test files, shown when a file failed before its tests ran.
-  files: 'Files'
   # Heading of a failed test's stack trace, on a line under its message that opens on a click.
   trace: 'Stack trace'
   # Heading of the count of tests skipped or pending.
   skipped: 'Skipped'
-  # Column heading: the test file a test is in.
-  file: 'File'
   # Column heading: the test suite a test is in (JUnit).
   suite: 'Suite'
   # Column heading: the test's name.
@@ -2751,16 +2682,12 @@ value:
   # Screen-reader name of the front matter's fields while Edit values is on: a click or Enter opens
   # them as written in the file.
   frontMatterEdit: 'Front matter: Enter edits it as written in the file'
-  # Placeholder and screen-reader name of the field over a code block, in that Markdown field, that
-  # holds the code's language (`sql`, `py`): typed, or picked from the languages the page colors.
-  markdownCodeLanguage: 'Language'
   # Screen-reader name of the list over a callout (`> [!WARNING]`), in that Markdown field, that
   # changes its kind: Note, Tip, Important, Warning, Caution.
   markdownCalloutKind: 'Callout kind'
   # Blocks listed when `/` starts a line in that Markdown field, beside the callouts (titled as
   # markdownCallout): a pick puts the block's Markdown down in place of the slash.
   markdownInsertCodeBlock: 'Code block'
-  markdownInsertTable: 'Table'
   markdownInsertTaskList: 'Task list'
   # The same for a link that shows a data file beside the Markdown file in its place
   # (`[Timings](timings.csv "embed")`); `/embed timings.csv` names the file.
@@ -2781,9 +2708,6 @@ value:
   markdownEmpty: 'This file is empty. Turn on Edit values (E) to write in it.'
   # Placeholder of the empty field it opens.
   markdownInsertPlaceholder: 'Type, or / for a block'
-  # Placeholder and screen-reader name of the field over a block of data in Markdown text
-  # (```` ```csv #sales ````) while Edit values is on: the name its fence gives it.
-  markdownBlockName: 'Name'
   # Tooltip on that field: `$.blocks.` stays as written, it is how the aui file names a block.
   markdownBlockNameHint: 'Options in the aui file reach this block by its name, as $.blocks.name. Renaming it renames them too.'
   # Said under that field when the text typed would change how the rest of the file reads.
@@ -2833,8 +2757,6 @@ value:
   # Tooltip on a value a "link" option made a link. {host} is the site, e.g.
   # store.steampowered.com.
   openLink: '{host} · open in your browser'
-  # Tooltip on a value that links to a file in the opened folder. {file} is its path, e.g. docs/setup.md.
-  openFile: 'Open {file}'
   # Caption above data whose rows are arrays without field names.
   positional: 'lists without field names'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.
@@ -2858,9 +2780,6 @@ value:
   # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
   # are still hidden in total.
   showMoreFields: 'Show {shown} more of {count, plural, one {{n} field} other {{n} fields}}'
-  # Screen-reader name of the tabs over a CSV file's tables (Fitbit's Body and Activities, a broker's
-  # Trades and Dividends), one shown at a time.
-  tables: 'Tables'
   # A tab over one of a CSV file's tables: its name, then how many rows it has, formatted.
   tableTab: '{name} · {n}'
   # Button at the end of a list. {step} is how many items it reveals, {n} how many are hidden in
@@ -2939,8 +2858,6 @@ webMedia:
   alwaysDomain: 'Always from {domain} and its subdomains'
   # Under those buttons.
   alwaysNote: 'The settings list the sites you allowed, and take one off again.'
-  # Button: closes the dialog, nothing loaded.
-  cancel: 'Cancel'
   # Checkbox in the display settings.
   setting: 'Load media from every site'
   # Tooltip on that checkbox.
@@ -2965,12 +2882,8 @@ changelog:
   title: "What's new"
   # Badge on a change that came since the reader last looked.
   newBadge: 'New'
-  # Button: closes the dialog.
-  close: 'Close'
   # Heading of the browser extension's settings section on what shows after it updates.
   section: 'Updates'
-  # Field there: when the list of changes shows by itself, inside the panel, after an update.
-  afterUpdate: "What's new"
   # Choice of it: only when the first number of the version changes (1.0, 2.0).
   afterMajor: 'After a major version'
   # Choice of it, the default: when an update brings new features (0.13, 0.14), not for fixes alone.
@@ -2987,8 +2900,6 @@ document:
   edit: 'Edit values'
   # Its tooltip: what it does, its key, and that each change goes into the file without asking.
   editTitle: 'Change values in the tables (E). Each change goes into the file at once; Ctrl+Z takes the last one back.'
-  # Name of the list of ways to show the document: Preview, Outline, Structure.
-  showAs: 'Show as'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'On this page'
@@ -3286,7 +3197,6 @@ formula:
   nameRounded: '{column} rounded'
   nameYear: '{column} year'
   nameMonth: '{column} month'
-  nameDaysToToday: 'Time since {column}'
   nameTimeSince: 'Time since {column}'
   nameCount: 'Number of {column}'
   nameNot: 'Not {column}'
@@ -3308,8 +3218,6 @@ formula:
   # its tooltip.
   toolbarButton: 'Formulas'
   toolbarTitle: 'Write the formulas of computed columns, or add one'
-  # Mark of a formula among the New column items.
-  formula: 'Formula'
   # The name a new column gets, selected in its heading so typing replaces it. {n} counts up from 1
   # to the first one no column has.
   defaultName: 'New column {n}'
@@ -3330,12 +3238,10 @@ formula:
 # menu key are words.
 keys:
   title: 'Keyboard keys'
-  close: 'Close'
   # Beside the group of the place the keyboard was in when the list opened.
   here: 'where you are'
   space: 'Space'
   menuKey: 'Menu key'
-  table: 'Tables'
   tableMove: 'Move between items and cells, once the table has the keyboard'
   tablePick: 'Pick a block of cells'
   tableCopy: 'Copy the picked cells, or the item'
@@ -3372,22 +3278,17 @@ keys:
   paneNext: 'Next or previous pane, then the search at the bottom'
   splitter: 'The line beside the panel: the arrows resize it or move it to a side'
   search: 'Search'
-  save: 'Save'
   back: 'Back'
   unfill: 'Show the other pane again, after Fill the window'
   thisList: 'This list'
   panelKeys: 'Open or close a panel: Files, the editor, the outline, the preview beside the structure'
-  files: 'Files'
   filesMove: 'Move between files'
   filesFolder: 'Open or close a folder in the tree'
-  open: 'Open'
   rename: 'Rename'
   delete: 'Delete, after asking'
   up: 'Up a folder'
-  editor: 'Editor'
   editorLeave: 'Leave the editor: Tab alone indents'
   editorSearch: 'Search the text'
-  structure: 'Structure'
   structureMove: 'Move through a box'
   structureFollow: 'Follow a field to the box it leads to, and back'
   structureOpen: 'Open or close what the field holds'

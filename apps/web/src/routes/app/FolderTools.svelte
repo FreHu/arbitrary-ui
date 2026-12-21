@@ -28,7 +28,7 @@
 		() => { label: string; title?: string; icon?: Component }
 	> = {
 		tree: () => ({ label: t('table.tree'), icon: IconListTree }),
-		flat: () => ({ label: t('app.folderFlat'), icon: IconList }),
+		flat: () => ({ label: t('common.flat'), icon: IconList }),
 		small: () => ({
 			label: t('app.iconsSmall'),
 			title: t('app.iconsSmallTitle')

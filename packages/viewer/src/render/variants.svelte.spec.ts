@@ -138,9 +138,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			.toBe(
 				t('variants.several', {
 					forms: listOf(
-						['Has A', 'Has B'].map((value) =>
-							t('schemaError.quoted', { value })
-						),
+						['Has A', 'Has B'].map((value) => t('common.quoted', { value })),
 						'conjunction'
 					)
 				})

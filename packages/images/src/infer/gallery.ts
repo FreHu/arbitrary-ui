@@ -180,10 +180,10 @@ export function comparedDetails(
 /** Returns the table's column headings, in the reader's language. */
 export const detailLabels = (): Record<string, string> => ({
 	name: t('images.gallery.name'),
-	taken: t('images.gallery.taken'),
+	taken: t('images.taken'),
 	modified: t('images.gallery.modified'),
-	camera: t('images.gallery.camera'),
+	camera: t('images.camera'),
 	fileSize: t('images.gallery.fileSize'),
-	dimensions: t('images.gallery.dimensions'),
+	dimensions: t('images.dimensions'),
 	location: t('images.gallery.location')
 });

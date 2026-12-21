@@ -202,7 +202,7 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		const rail = [...document.querySelectorAll<HTMLElement>('nav.rail button')];
 		rail.at(-1)!.focus();
 		await userEvent.keyboard('{Tab}');
-		expect(focusedPane()).toBe(t('app.paneFiles'));
+		expect(focusedPane()).toBe(t('common.files'));
 		document.querySelector<HTMLElement>('[role=separator]')!.focus();
 		await userEvent.keyboard('{Tab}');
 		expect(focusedPane()).toBe(t('app.preview'));
@@ -219,7 +219,7 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 			.toBeTruthy();
 		const inSearch = () => !!document.activeElement?.closest('.au-status-find');
 		await userEvent.keyboard('{F6}');
-		expect(focusedPane()).toBe(t('app.paneFiles'));
+		expect(focusedPane()).toBe(t('common.files'));
 		// In Files, a file the arrows reach is where F6 comes back to.
 		const files = [
 			...document.querySelectorAll<HTMLElement>('.files-pane tbody a[href]')
@@ -254,11 +254,11 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		// The editor opens below the page, Files beside it.
 		await toggle(t('app.paneEditor')).click();
 		await expect.poll(layout).toBe('stacked preview,editor');
-		await toggle(t('app.paneFiles')).click();
+		await toggle(t('common.files')).click();
 		await expect.poll(layout).toBe('side files,preview');
 		await page
 			.getByRole('button', {
-				name: t('app.closePane', { name: t('app.paneFiles') })
+				name: t('app.closePane', { name: t('common.files') })
 			})
 			.click();
 		await expect.poll(layout).toBe('one preview');
@@ -281,7 +281,7 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		).toBeNull();
 		await page
 			.getByRole('group', { name: t('app.pageShows') })
-			.getByRole('button', { name: t('app.paneStructure') })
+			.getByRole('button', { name: t('common.structure') })
 			.click();
 		await expect.poll(panesParam).toBe('structure');
 		await rail
@@ -302,7 +302,7 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 		await userEvent.keyboard('{Alt>}1{/Alt}');
 		await expect.poll(panesParam).toBe('files,preview');
-		await expect.poll(focusedPane).toBe(t('app.paneFiles'));
+		await expect.poll(focusedPane).toBe(t('common.files'));
 		await userEvent.keyboard('{Alt>}1{/Alt}');
 		await expect.poll(panesParam).toBe('preview');
 		await expect.poll(focusedPane).toBe(t('app.preview'));
@@ -336,7 +336,7 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		await userEvent.keyboard('?');
 		await expect.poll(list).toBeTruthy();
 		expect(list()!.querySelector('section h3')?.textContent).toContain(
-			t('keys.files')
+			t('common.files')
 		);
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(list).toBeNull();
@@ -356,7 +356,7 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		await expect.element(examples).toBeVisible();
 		(examples.element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(focusedPane).toBe(t('app.paneFiles'));
+		await expect.poll(focusedPane).toBe(t('common.files'));
 		expect(document.activeElement?.closest('.au-table-toolbar')).toBeNull();
 		await userEvent.keyboard('{Backspace}');
 		await expect
@@ -610,7 +610,7 @@ describe('an empty file', { timeout: 60_000 }, () => {
 				.filter((s) => s.checkVisibility())
 				.map((s) => s.getAttribute('aria-label'));
 		// Files, where the first visit opens, may show beside the document: the document's pane is the point.
-		const document_ = () => shown().filter((s) => s !== t('app.paneFiles'));
+		const document_ = () => shown().filter((s) => s !== t('common.files'));
 		openFiles({ 'a.json': '{"x":1}' });
 		await expect.poll(printedName).toBe('a');
 		await expect.poll(document_).toEqual([t('app.preview')]);
@@ -1170,7 +1170,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			t('folders.deleteConfirm', { name: 'old.json', kind: 'file' })
 		);
 		// Cancel has the focus: Enter alone deletes nothing.
-		await expect.poll(dialog.focused).toBe(t('folders.keep'));
+		await expect.poll(dialog.focused).toBe(t('common.cancel'));
 		await dialog.button(t('folders.deleteNow')).click();
 		await expect
 			.element(page.getByRole('link', { name: 'old.json' }))
@@ -1204,7 +1204,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await openFolderApp({ folder: 'page-spec' });
 		// The File heading's sort button; "Files" is the subfolders' count.
 		const sortByFile = page.getByRole('button', {
-			name: t('folders.fileColumn'),
+			name: t('common.file'),
 			exact: true
 		});
 		const sorted = () =>
@@ -1253,13 +1253,13 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await openFolderApp({ folder: 'page-spec' });
 		const filesToggle = page
 			.getByRole('navigation', { name: t('app.panels') })
-			.getByRole('button', { name: t('app.paneFiles'), exact: true });
+			.getByRole('button', { name: t('common.files'), exact: true });
 		await expect.element(filesToggle).toHaveAttribute('aria-pressed', 'true');
 		await page.getByRole('link', { name: 'cities.json' }).click();
 		await expect.element(page.getByText('Brno')).toBeVisible();
 		await page
 			.getByRole('button', {
-				name: t('app.closePane', { name: t('app.paneFiles') })
+				name: t('app.closePane', { name: t('common.files') })
 			})
 			.click();
 		await expect.poll(() => document.querySelector('.files-pane')).toBeNull();
@@ -1396,7 +1396,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(document.querySelector('.files-path')).toBeNull();
 		await expect.poll(() => line('notes')).toBeTruthy();
 		rightClick(line('notes')!);
-		await page.getByRole('menuitem', { name: t('folders.open') }).click();
+		await page.getByRole('menuitem', { name: t('common.open') }).click();
 		await expect
 			.poll(() => document.querySelector('.files-path')?.textContent)
 			.toContain('notes');
@@ -1423,7 +1423,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		rightClick(line('notes')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		expect(menuLines()).toEqual([
-			t('folders.open'),
+			t('common.open'),
 			t('folders.newFile'),
 			t('folders.newFolder'),
 			t('folders.rename'),
@@ -1466,7 +1466,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			await expect.poll(() => line('plans')).toBeTruthy();
 
 			rightClick(line('plans')!);
-			await page.getByRole('menuitem', { name: t('folders.open') }).click();
+			await page.getByRole('menuitem', { name: t('common.open') }).click();
 			await expect
 				.poll(trailNames)
 				.toEqual([t('app.home'), 'page-spec', 'plans']);
@@ -1488,7 +1488,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		expect(menuLines()).toEqual([
 			// A click opens it beside Files, as Enter does; a Shift-click in Files' place.
-			`${t('folders.open')} Enter`,
+			`${t('common.open')} Enter`,
 			`${t('folders.openHere')} Shift+Enter`,
 			`${t('folders.rename')} F2`,
 			t('folders.duplicate'),
@@ -1725,7 +1725,9 @@ describe('values changed in the preview', () => {
 		await userEvent.fill(field, '11.255');
 		await userEvent.keyboard('{Enter}');
 		await expect
-			.element(page.getByRole('button', { name: t('app.save'), exact: true }))
+			.element(
+				page.getByRole('button', { name: t('common.save'), exact: true })
+			)
 			.toBeEnabled();
 		expect(await onDisk()).toBe(STOCK);
 		// The next change goes by the text as changed, one character longer: read at once, or it

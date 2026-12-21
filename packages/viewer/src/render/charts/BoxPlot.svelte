@@ -65,10 +65,10 @@
 		headedRows(
 			[
 				t('chart.csvGroup'),
-				t('chart.csvCount'),
+				t('aggregate.count'),
 				t('chart.csvLowest'),
 				t('chart.csvLowerQuartile'),
-				t('chart.csvMedian'),
+				t('aggregate.median'),
 				t('chart.csvUpperQuartile'),
 				t('chart.csvHighest')
 			],

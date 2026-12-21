@@ -41,6 +41,64 @@ common:
   collapseAll: 'Згорнути все'
   # Context-menu item: copies the path of the selected item or file.
   copyPath: 'Копіювати шлях'
+  # Option in a dropdown or menu: the viewer picks automatically.
+  automatic: 'Автоматично'
+  # Button: closes a dialog without making the change. A verb.
+  cancel: 'Скасувати'
+  # Button, menu item or dropdown for charts the table can draw.
+  chart: 'Діаграма'
+  # Button: empties the table search box.
+  clearSearch: 'Очистити пошук'
+  # Button or tooltip: closes a dialog or expanded cell. A verb.
+  close: 'Закрити'
+  # Heading above the list of columns in a menu or side panel.
+  columns: 'Стовпці'
+  # Column heading: a file or its path.
+  file: 'Файл'
+  # Panel, heading or shortcut group for files.
+  files: 'Файли'
+  # Button or toggle: shows a tree as one flat list.
+  flat: 'Список'
+  # Start of a range: date filter field or CSV header for a bin or link.
+  from: 'Від'
+  # Label or tooltip of the dropdown choosing how many items each page shows.
+  itemsPerPage: 'Елементів на сторінці'
+  # Label for choosing a language (app UI, column or code block).
+  language: 'Мова'
+  # Label for a cell or field that does not exist in the item.
+  missing: 'бракує'
+  # Label or CSV header for an item or block name.
+  name: 'Назва'
+  # Short label for a single JSON object.
+  object: "об'єкт"
+  # Menu item or shortcut action: opens a file or folder. A verb.
+  open: 'Відкрити'
+  # Tooltip on a file link or name that opens it. {file} is its name or path.
+  openFile: 'Відкрити {file}'
+  # One value shown in quotation marks. {value} is the value as written.
+  quoted: '«{value}»'
+  # Button or shortcut action: writes the text to its file. A verb.
+  save: 'Зберегти'
+  # Label for the JSON Schema (editor tab, export button, structure toggle).
+  schema: 'Схема'
+  # Settings page or column settings button.
+  settings: 'Налаштування'
+  # Screen-reader name of buttons switching how a document or table shows.
+  showAs: 'Показати як'
+  # The Structure view, its mode toggle or its shortcut group.
+  structure: 'Структура'
+  # A table: view mode, Copy as choice, or Markdown insert item.
+  table: 'Таблиця'
+  # Tables section, tab group or shortcut group.
+  tables: 'Таблиці'
+  # Short label for text (not structured data, or the string type).
+  text: 'текст'
+  # End of a range: date filter field or CSV header for a bin or link.
+  to: 'До'
+  # Chart choice or toolbar button: rectangles sized by value.
+  treemap: 'Деревоподібна карта'
+  # Column heading or Copy submenu item for a value.
+  value: 'Значення'
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -89,8 +147,6 @@ app:
   # One file in that list. {file} is the aui file's name, e.g. aui.json or orders.aui.json; {n} the
   # count, formatted.
   auiFileUsed: '{file} ({count, plural, one {{n} параметр} few {{n} параметри} many {{n} параметрів} other {{n} параметра}})'
-  # Tooltip on a file's name in that note, which opens the file. {file} is its name.
-  openAuiFile: 'Відкрити {file}'
   # Line in place of a document whose text is empty: a file with nothing in it, or text the host set to nothing.
   noDocument: 'Нічого показати: текст порожній.'
   # Top bar, naming several files opened together: the first one's name and how many others. {first}
@@ -120,8 +176,6 @@ app:
   folderPath: 'Folder path'
   # Screen-reader name of the buttons that pick how a folder shows: Tree, Flat or icons.
   folderMode: 'Показати теку як'
-  # Button: shows every file below a folder in one table, each by its path, not nested.
-  folderFlat: 'Список'
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Відкриваю ваші файли…'
   # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
@@ -228,8 +282,6 @@ app:
   rulesFileOwned: '{name} — власний файл aui файлу {data}. Для правил файлів, що порівнюються разом, виберіть інший.'
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Зберігати завжди'
-  # Tooltip of saveViewAlways.
-  saveViewAlwaysTitle: 'Зберігати зміни вигляду автоматично'
   # Checkbox in the settings: the same choice, to turn on or off.
   saveViewSetting: 'Зберігати зміни вигляду автоматично'
   # Tooltip on that checkbox. “Save view” is the button above (saveView).
@@ -276,14 +328,10 @@ app:
   exportAsFields: 'Дані з доданими стовпцями'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFieldsHint: 'Копія даних із доданими стовпцями, записаними як справжні поля, для електронних таблиць та інших програм. Замасковані значення лишаються замаскованими.'
-  # The Export button’s label once the copy of the data is picked.
-  exportFields: 'Дані'
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema цих даних'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsSchemaHint: 'Створено з того, що розпізнав застосунок. Значення, схожі на помилки, лишаються поза нею.'
-  # The Export button’s label once the schema is picked.
-  exportSchema: 'Схема'
   # Asked before a schema made from the data replaces the data's schema file.
   schemaReplace: 'Дані вже мають схему. Записати схему, створену з даних, замість «{name}»?'
   # After the schema was written beside the data file.
@@ -405,8 +453,6 @@ app:
   openFiles: 'Відкрити файли…'
   # A panel beside the page, and its toggle on the rail: the editors for the data, its aui file, CSS and schema.
   paneEditor: 'Редактор'
-  # A panel beside the page, and its toggle on the rail: browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
-  paneFiles: 'Файли'
   # Name of the status bar's button (an icon) that fills the window with one pane, hiding the top bar and the other pane.
   fillPane: 'На все вікно'
   # Its tooltip: which pane fills the window.
@@ -430,9 +476,6 @@ app:
   # A panel beside the page, and its toggle on the rail: the data as it is written, keys and values
   # indented, each object and list opened with a click.
   paneOutline: 'Дерево'
-  # What the page shows, picked beside Preview in the top bar: the document's structure as boxes
-  # and lines, a box per kind of object or per object with its references followed.
-  paneStructure: 'Структура'
   # What the page shows, the data as a readable page, picked beside Structure in the top bar; beside
   # the structure, also a panel and its toggle on the rail.
   preview: 'Перегляд'
@@ -451,8 +494,6 @@ app:
   # Tooltip on the divider between the main area's two panes: its keys also move the second pane to
   # a side (left, right, top or bottom), from one above the other to side by side and back.
   dockSplitTitle: 'Перетягніть, щоб змінити розмір; двічі клацніть, щоб скинути. Alt+R, а потім стрілки: змінити розмір або перемістити панель убік.'
-  # Button label above the editor. A verb: writes the text to its file on disk.
-  save: 'Зберегти'
   # Button label above the editor. A verb: asks the user where to store the aui file, CSS or schema
   # file; "beside the file" means in the same folder as the data file.
   saveBeside: 'Зберегти поруч із файлом…'
@@ -489,10 +530,6 @@ app:
   misnamed: '{names}: це не те, що каже назва. Відкрито за справжнім вмістом файлу; перейменування виправить назву.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
-  # Editor tab label. The tab holds the JSON or YAML text being shown.
-  tabData: 'Дані'
-  # Editor tab label. The tab holds the JSON Schema the data is checked against.
-  tabSchema: 'Схема'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the
   # named theme, which the Theme dropdown below it picks).
   colorScheme: 'Режим'
@@ -504,11 +541,11 @@ app:
   colorSchemeDark: 'Темний'
   # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Часовий пояс для дат'
+  # Label for the data itself: editor tab and Export button choice.
+  data: 'Дані'
 
 # Control inside a table cell that holds long text.
 cell:
-  # Tooltip on a button in a table cell. A verb: collapses the full text again.
-  close: 'Закрити'
   # Tooltip on a button in a table cell that holds long text. A verb: shows the full text in a row
   # below the cell.
   openText: 'Показати повністю нижче'
@@ -597,21 +634,14 @@ chart:
   pieShare: 'Частка'
   # Column header in a pie chart copied as CSV: each slice's name.
   pieSlice: 'Сектор'
-  # Column header in a pie chart copied as CSV: each slice's amount.
-  pieValue: 'Значення'
   # A choice on a pie chart's Order line: slices in the data's own order.
   pieWritten: 'Як записано'
   # Column headers in a chart copied or downloaded as CSV (its right-click menu): a group or
   # name, a bin's or link's ends (From, To), a box plot's figures.
-  csvCount: 'Кількість'
-  csvFrom: 'Від'
   csvGroup: 'Група'
   csvHighest: 'Найбільше'
   csvLowerQuartile: 'Нижній квартиль'
   csvLowest: 'Найменше'
-  csvMedian: 'Медіана'
-  csvName: 'Назва'
-  csvTo: 'До'
   csvTotal: 'Разом'
   csvUpperQuartile: 'Верхній квартиль'
   # Line in a network chart's right-click menu: where its nodes go (chart.layoutOf).
@@ -1018,10 +1048,6 @@ extension:
   noXDefault: 'Жодне не позначене x-default, сторінка для мов, яких немає у списку. Пошукові системи не поводитимуться з відвідувачами іншими мовами послідовно.'
   pageNoTitle: 'Без заголовка. Браузери показують у вкладці адресу, а результати пошуку вигадують заголовок зі сторінки.'
   noSelfAlternate: 'Жодне не веде на цю сторінку. Пошукові системи очікують, що список назве й саму сторінку.'
-  # Short label on a block picked on the page that isn't data: shown as the text it is.
-  text: 'текст'
-  # Short label on a captured response whose JSON is a single object, shown instead of a row count.
-  object: "об'єкт"
   # Button opening the response in the full Arbitrary UI app. The app name stays as is.
   openInApp: 'Відкрити в застосунку'
   # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org.
@@ -1106,9 +1132,6 @@ filter:
   # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
   # pick the day from.
   calendar: 'Вибрати в календарі'
-  # Quiet button in the filter popup's footer: opens the chart picker for this column (its histogram,
-  # it against each other number column, a date column's weekday × hour heatmap).
-  chart: 'Діаграма'
   # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
   clear: 'Очистити'
   # Button in the filter popup: unticks every value in the list.
@@ -1145,17 +1168,12 @@ filter:
   findPlaceholder: 'Знайдіть значення або вставте список (по одному в рядку чи через кому)'
   # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
   findValues: 'Знайти значення'
-  # Screen-reader name of the start-date field of a date range filter.
-  from: 'Від'
   # Filter chip text for a date filter with only a start. {day} is a date, e.g. from 3 Mar 2026.
   fromDay: 'від {day}'
   # Placeholder of the upper-bound number field of a range filter.
   maxPlaceholder: 'макс.'
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'мін.'
-  # Under "Empty only", and in filter chips: cells of rows that have no such field at all (shown as
-  # — in the table).
-  missing: 'бракує'
   # Tooltip of the "missing" entry under "Empty only".
   missingTitle: 'Елемент не має такого поля; таблиця показує —.'
   # Note under the value list: {n} further values are not listed; the user must search to reach
@@ -1195,8 +1213,6 @@ filter:
       few {# вирази}
       many {# виразів}
       other {# виразу}}
-  # Screen-reader name of the end-date field of a date range filter.
-  to: 'До'
   # Filter chip text for a date filter with only an end. {day} is a date, e.g. until 3 Mar 2026.
   untilDay: 'до {day}'
   onWeekday: '{day}'
@@ -1255,8 +1271,6 @@ group:
   noStacking: 'Не розбивати'
   # First choice in that drop-down: the grouped table without a chart.
   noChart: 'Без діаграми'
-  # Screen-reader name and tooltip of the drop-down that picks how a grouped table is charted: bars, pie, treemap…
-  chartKind: 'Діаграма'
   # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Інше ({count})'
@@ -1269,8 +1283,6 @@ group:
       other {Містить {names} і ще {n}}}
   # Choice in the chart picker of a grouped table: a pie chart, each group a slice.
   pie: 'Кругова'
-  # Chart choice beside Pie: each group as a rectangle sized by its share, every group shown.
-  treemap: 'Деревоподібна карта'
   # Label of a calendar quarter. {quarter} is 1 to 4 and {year} the year, e.g. Q3 2025.
   quarterOfYear: '{quarter} кв. {year}'
   # Option that shows the grouped table as a box plot: how values spread within each group.
@@ -1353,15 +1365,12 @@ notes:
   done: 'Готово'
   # Button in that box: takes the note away.
   remove: 'Прибрати'
-  # Screen-reader name of the small mark a cell with a note shows; the note itself is on hover.
-  mark: 'Примітка'
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
 menu:
-  # Item in a table's … menu that opens, in place, the list of charts the table can draw (the chart
-  # picker): each one named by its heading, e.g. Distribution of price, Area against price.
-  chart: 'Діаграма'
+  # Option in a submenu: none (no heading level, no total in the footer).
+  none: 'Немає'
   # Item in a column's menu: closes the opened nested values in this column on every row.
   collapse: 'Згорнути'
   # Tooltip of the Collapse item in a column's menu.
@@ -1386,11 +1395,6 @@ menu:
   # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
   # 'Column' is a noun.
   column: 'Стовпець'
-  # Last button on that Column row: opens the column's settings (its label, format, scale) beside the
-  # table. Its tooltip is columnSettings.open.
-  columnSettings: 'Налаштування'
-  # Section heading in the column menu above the list of columns to show or hide.
-  columns: 'Стовпці'
   # Section heading in a money column's menu: converting its amounts to another currency.
   convert: 'Конвертувати'
   # Disabled, ticked item in a money column's menu: the conversion is set by the data's aui file
@@ -1407,10 +1411,6 @@ menu:
   copyItemsAsTitle: 'Скопіювати відповідні елементи у форматі, який ви виберете: CSV, Markdown, JSON…'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'По одному в рядку'
-  # Item in the Copy submenu: copies the value of the cell that was right-clicked.
-  copyValue: 'Значення'
-  # Option in the Dates submenu: the viewer picks the date format.
-  dateAuto: 'Автоматично'
   # Option in the Dates submenu: show the date without a time.
   dateDate: 'Дата'
   # Option in the Dates submenu: show date and time.
@@ -1461,7 +1461,6 @@ menu:
       code {Код}
       version {Версія}
       other {{format}}}
-  language: 'Мова'
   languageGuess: 'Вгадати'
   number: 'Число'
   decimals: 'Знаки після коми'
@@ -1487,7 +1486,6 @@ menu:
   textItalic: 'Курсив'
   textUnderline: 'Підкреслений'
   heading: 'Заголовок'
-  headingNone: 'Немає'
   cut: 'Скорочувати довгий текст'
   cutAuto: 'Авто'
   cutMiddle: 'Посередині'
@@ -1568,8 +1566,6 @@ menu:
   scatterTitle: 'Кожен елемент як точка: цей стовпець по горизонталі, інший числовий стовпець по вертикалі'
   weekHours: 'День тижня × година'
   weekHoursTitle: 'Коли в тижні припадають ці моменти, з обведеним робочим тижнем'
-  # Column menu item, on a column of lists of objects: makes an item of each object, beside the item it sat in.
-  split: 'Елемент для кожного об’єкта'
   # Tooltip on that item.
   splitTitle: 'Елемент для кожного об’єкта зі списку, поруч з елементом, з якого він походить'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
@@ -1607,8 +1603,6 @@ menu:
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
   # table's footer. 'Total' is a noun.
   total: 'Підсумок'
-  # Option in the Total submenu: no total in the footer.
-  totalNone: 'Немає'
   # Label of the second row of a column's Total choices: median, standard deviation, range and
   # percentiles, which say how the values spread.
   statistics: 'Розкид'
@@ -1711,8 +1705,6 @@ schemaError:
   other: 'Порушує правило схеми «{keyword}».'
   # {pattern} is a regular expression, shown as written.
   pattern: 'Не відповідає шаблону зі схеми: {pattern}.'
-  # One allowed value in the list of {allowed}, quoted.
-  quoted: '«{value}»'
   # A field the data leaves out though the schema requires it; shown where it would be.
   required: 'Бракує: схема його вимагає.'
   # {expected} and {actual} are kinds of value, e.g. The schema expects a number here, not text.
@@ -1724,7 +1716,6 @@ schemaError:
   typeNull: 'нічого (null)'
   typeNumber: 'число'
   typeObject: 'об’єкт'
-  typeString: 'текст'
   uniqueItems: 'Схема очікує, що жоден елемент не повторюється.'
 
 # The outline: the data as written, keys and values, each object and list opened with a click.
@@ -1795,8 +1786,6 @@ find:
   # Button under a hidden match picked in the list: removes the filters that hide its row, then
   # goes to it.
   clearFilter: 'Зняти фільтр'
-  # Button under a hidden match picked in the list: empties the table's search box, then goes to it.
-  clearSearch: 'Очистити пошук'
   # Below the search box when the regular expression doesn't parse.
   invalid: 'Це не регулярний вираз: перевірте дужки та зворотні скісні риски.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.
@@ -1844,8 +1833,6 @@ patch:
   asJsonPatch: 'JSON Patch (RFC 6902)'
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
-  # Box heading: the box shows one object.
-  object: "об'єкт"
   # Box heading: the box shows {n} objects of one kind, merged.
   objects: "{count, plural, one {{n} об'єкт} few {{n} об'єкти} many {{n} об'єктів} other {{n} об'єкта}}"
   # A list: {n} items in it (over every such list, merged).
@@ -1877,8 +1864,6 @@ structure:
   goToNone: 'Жодна назва не підходить'
   # Under the list when it is cut short: how many more lines ({n}) typing would bring in.
   goToMore: '{count, plural, one {Ще {n}; друкуйте, щоб звузити список.} few {Ще {n}; друкуйте, щоб звузити список.} other {Ще {n}; друкуйте, щоб звузити список.}}'
-  # Screen-reader name of the pair of buttons that pick what the Structure pane draws.
-  modes: 'Структура'
   # Button: draws an overview, one box per kind of object.
   modeOverview: 'Огляд'
   # Tooltip on it.
@@ -1926,8 +1911,6 @@ structure:
   tableTitle: '{name} · {count, plural, one {{n} об’єкт} few {{n} об’єкти} many {{n} об’єктів} other {{n} об’єкта}}'
   # Heading of the table's column that names, per object, the item of the document's own list it sits under.
   topLevel: 'Верхній рівень'
-  # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
-  schemaToggle: 'Схема'
   # Tooltip on that button.
   schemaToggleTitle: 'Накласти схему на структуру: що вона називає, дозволяє й вимагає і що її порушує'
   # A row the overlay adds: a field the schema names that no object here has.
@@ -1989,8 +1972,6 @@ sidePanel:
   close: 'Закрити панель'
   # The panel's heading for a table that has no name of its own (the whole document is the table).
   thisTable: 'Ця таблиця'
-  # Heading of the list of the table's columns in the panel.
-  columns: 'Стовпці'
   # Screen-reader name of the checkbox beside a column in that list. {column} is its heading.
   show: 'Показати {column}'
   # Screen-reader name of the pin beside a column pinned to the edge the table starts from.
@@ -2012,14 +1993,10 @@ columnSettings:
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Мова браузера'
-  # The settings page: its name in the path at the top, its heading, and the home page tile that opens it.
-  title: 'Налаштування'
   # Section of the settings: light or dark, theme, fonts, text size.
   sectionAppearance: 'Вигляд'
   # Section of the settings: the app’s language, how numbers and dates are written, time zone.
   sectionLanguage: 'Мова та формати'
-  # Section of the settings: headings, items per page, where the page controls go.
-  sectionTables: 'Таблиці'
   # Section of the settings: whether media loads from the web.
   sectionPrivacy: 'Конфіденційність'
   # Label above the dropdown that chooses the locale for formatting numbers
@@ -2027,12 +2004,6 @@ settings:
   dataFormat: 'Формат чисел і дат'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Як у мові інтерфейсу'
-  # Label above the dropdown that chooses the app's language.
-  language: 'Мова'
-  # Label above the dropdown that chooses how many items a table's page starts with.
-  pageSize: 'Елементів на сторінці'
-  # Option in that dropdown: each table keeps its own default.
-  pageSizeAuto: 'Автоматично'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'Скільки елементів таблиця показує на сторінці спочатку, якщо не налаштовано інакше.'
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
@@ -2064,8 +2035,6 @@ settings:
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
 folders:
-  # Column heading in the file table: the file's path in the folder.
-  fileColumn: 'Файл'
   # Column heading in the file table: the file's size.
   sizeColumn: 'Розмір'
   # Column heading in the file table: when the file was last changed.
@@ -2132,8 +2101,6 @@ folders:
   newFolder: 'Нова тека…'
   # Question in the browser dialog that asks for the new folder's name.
   newFolderName: 'Назва нової теки'
-  # Menu item on a file or folder in a folder's table, and on a home page tile: opens it (a folder shows in place). A verb.
-  open: 'Відкрити'
   # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
   openHere: 'Відкрити тут'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
@@ -2147,8 +2114,6 @@ folders:
   deleteTitle: 'Видалити з диска?'
   # Button in that dialog: deletes them. A verb.
   deleteNow: 'Видалити'
-  # Button in that dialog: closes it, nothing deleted.
-  keep: 'Скасувати'
 
 # Table view: toolbar, search, pager, column headings, footer totals, selection mode and grouped
 # (tree or comparison) rows.
@@ -2234,8 +2199,6 @@ table:
   # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
   # from, e.g. Price.
   convertedHere: 'Конвертовано зі стовпця {source}'
-  # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
-  copy: 'Копіювати'
   # Tooltip of the Copy button in the selection bar.
   copyTableTitle: 'Копіювати таблицю (Ctrl+C)'
   # Button in the selection bar: opens the Copy as menu.
@@ -2244,8 +2207,6 @@ table:
   copyAsTitle: 'Копіює у вибраному форматі: CSV, Markdown, JSON… (Ctrl+Shift+C)'
   # Heading of the menu listing the formats to copy the picked cells in.
   copyAs: 'Копіювати як'
-  # Item in the Copy as menu: a table for email, documents and spreadsheets, as Ctrl+C copies.
-  copyTable: 'Таблиця'
   # Item in the Copy as menu, after "Markdown" (a Markdown table of the values as shown, $10.50): a
   # Markdown table of the values as written in the file (10.50).
   copyMarkdownAsWritten: 'Markdown як записано'
@@ -2277,8 +2238,6 @@ table:
   filteredBy: 'Фільтр: {filter}'
   # Screen-reader name and tooltip of the pager button that shows the table's first page.
   firstPage: 'Перша сторінка'
-  # Toolbar toggle label: switches a keyed table from tree back to one flat row per key.
-  flat: 'Список'
   # Tooltip of the toolbar toggle that switches from tree to flat view.
   flatTitle: 'Показати кожен ключ одним рядком'
   # Screen-reader name of a small icon in a column heading: the column holds values taken from
@@ -2304,9 +2263,6 @@ table:
   key: 'Ключ'
   # Screen-reader name and tooltip of the pager button that shows the table's last page.
   lastPage: 'Остання сторінка'
-  # Name, for screen readers, of the icon in a cell of a translation table where a value does not
-  # exist (the cell is tinted).
-  missingCell: 'бракує'
   # Tooltip of that icon: why the cell is tinted.
   missingCellTitle: 'В інших цей запис є, тут його немає.'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
@@ -2316,7 +2272,7 @@ table:
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Суми в різних валютах не додаються, тому кожна валюта має власну суму.'
   # Tooltip on a footer sum or average: some filled cells aren't numbers and aren't counted.
-  # {values} are the first few distinct values they hold, each quoted with leftOutValue and joined
+  # {values} are the first few distinct values they hold, each quoted with common.quoted and joined
   # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
   # more distinct values there are, 0 when {values} has them all.
   totalLeftOutValues: |-
@@ -2330,8 +2286,6 @@ table:
         few {Не враховано {n} значення, які не є числами: {values} і ще {others}.}
         many {Не враховано {n} значень, які не є числами: {values} і ще {others}.}
         other {Не враховано {n} значення, які не є числами: {values} і ще {others}.}}}}
-  # One value in {values} of totalLeftOutValues, as written in the data, quoted.
-  leftOutValue: '«{value}»'
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} потребує {needed} значень; {count, plural, one {тут # значення} few {тут {n} значення} many {тут {n} значень} other {тут {n} значення}}.'
@@ -2345,17 +2299,12 @@ table:
   noDifferences: 'Відмінностей немає'
   # Message in the table body when the table has no items at all, so no search or filter emptied it.
   noItems: 'Немає елементів'
-  # Button under No matches in an empty table: empties the table’s search box.
-  clearSearchButton: 'Очистити пошук'
   # Button under No matches in an empty table: removes every column filter.
   clearFiltersButton: 'Скинути фільтри'
   # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
   sortsTies: 'Впорядковує рядки, однакові за стовпцями, відсортованими перед ним.'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Нічого не бракує'
-  # Column heading in a translation table, after the key: what explains each key, taken from the
-  # comments in the files compared. A noun.
-  note: 'Примітка'
   # Tooltip of a pager button while keyboard selection is on. {action} is the button's name, {key} a
   # key name, e.g. First page (Home).
   pageButtonKey: '{action} ({key})'
@@ -2384,13 +2333,6 @@ table:
   # sections are open, e.g. 18 items · 4 groups. {n} and {groups} are formatted counts.
   itemsInGroups: |-
     {count, plural, one {{n} елемент} few {{n} елементи} many {{n} елементів} other {{n} елемента}} · {groupCount, plural, one {{groups} група} few {{groups} групи} many {{groups} груп} other {{groups} групи}}
-  # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
-  itemsPerPage: 'Елементів на сторінці'
-  # Screen-reader name of the buttons in a table's toolbar, and above its code, that switch how
-  # its items show: as rows, as cards or as code.
-  showAs: 'Показати як'
-  # Button in that group (its screen-reader name) and its tooltip: each item a row of a table.
-  modeTable: 'Таблиця'
   # Button in that group: each item a card listing its fields.
   modeCards: 'Картки'
   modeCardsTitle: 'Кожен елемент — картка з його полями'
@@ -2405,9 +2347,6 @@ table:
   # side by side.
   cardsPerRow: 'Карток поруч'
   cardsPerRowTitle: 'Скільки карток щонайбільше стоїть поруч; у вузькій панелі вміщується менше. Якщо порожньо — стільки, скільки вміститься.'
-  # Toolbar button shown while the table is a tree that totals a column: draws the tree as
-  # rectangles sized by that total. Its tooltip names the column, e.g. Size.
-  treemap: 'Деревоподібна карта'
   treemapTitle: 'Намалювати дерево прямокутниками за стовпцем {column}'
   # Tooltip of the toolbar's Expand all button, shown while the table is a tree: opens all of it.
   expandAllTitle: 'Розгорнути всі групи дерева'
@@ -2470,8 +2409,6 @@ table:
   resizeTitle: 'Перетягніть, щоб змінити ширину; двічі клацніть, щоб підігнати під вміст'
   # Screen-reader name of the toolbar button that turns on item selection mode.
   selectItems: 'Вибрати елементи'
-  # Name of a table toolbar's chart button (an icon): opens the list of charts the table can draw.
-  chart: 'Діаграма'
   # Its tooltip.
   chartTitle: 'Побудувати діаграму цієї таблиці: гістограму, точкову діаграму, теплову карту днів і годин або діаграму її груп'
   # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
@@ -2511,8 +2448,6 @@ table:
   # Title of a tree drawn from two columns. {from} and {to} are column headings, e.g. Tree: Parent →
   # Child.
   treeTitle: 'Дерево: {from} → {to}'
-  # Column heading for the values of an object's entries, next to the Key column.
-  value: 'Значення'
   # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
   # menu item.
   restoreSize: 'Відновити розмір'
@@ -2536,14 +2471,10 @@ testReport:
   errors: 'Помилки'
   # Heading of the count of test files that failed, one that didn't load among them. Shown only when not 0.
   filesFailed: 'Файли з помилками'
-  # Heading of the table of test files, shown when a file failed before its tests ran.
-  files: 'Файли'
   # Heading of a failed test's stack trace, on a line under its message that opens on a click.
   trace: 'Трасування стека'
   # Heading of the count of tests skipped or pending.
   skipped: 'Пропущені'
-  # Column heading: the test file a test is in.
-  file: 'Файл'
   # Column heading: the test suite a test is in (JUnit).
   suite: 'Набір'
   # Column heading: the test's name.
@@ -2758,10 +2689,8 @@ value:
   markdownDrawingStale: 'Це поки не вдається намалювати. Показано останню версію, яка намалювалася.'
   frontMatterEditBroke: 'Це не читається як поля на початку файлу (front matter), тож файл показав би це як текст. Виправте це або натисніть Esc.'
   frontMatterEdit: 'Поля на початку файлу (front matter): Enter відкриває їх так, як вони записані у файлі'
-  markdownCodeLanguage: 'Мова'
   markdownCalloutKind: 'Вид попередження'
   markdownInsertCodeBlock: 'Блок коду'
-  markdownInsertTable: 'Таблиця'
   markdownInsertTaskList: 'Список завдань'
   markdownInsertEmbed: 'Файл, показаний на місці'
   markdownInsertColumn: 'Стовпець {n}'
@@ -2770,7 +2699,6 @@ value:
   markdownInsertHint: 'Напишіть тут абзац, список або заголовок чи введіть / для таблиці, попередження або блоку коду.'
   markdownEmpty: 'Цей файл порожній. Увімкніть «Редагувати значення» (E), щоб писати в нього.'
   markdownInsertPlaceholder: 'Пишіть або введіть / для блоку'
-  markdownBlockName: 'Назва'
   markdownBlockNameHint: 'Можливості у файлі aui звертаються до цього блоку за назвою, як $.blocks.назва. Перейменування перейменовує і їх.'
   markdownEditBroke: 'З цим текстом решта файлу читалася б інакше, як після незакритого блоку коду. Закрийте його або натисніть Esc.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
@@ -2822,8 +2750,6 @@ value:
   # Tooltip on a value a "link" option made a link. {host} is the site, e.g.
   # store.steampowered.com.
   openLink: '{host} · відкрити в браузері'
-  # Tooltip on a value that links to a file in the opened folder. {file} is its path, e.g. docs/setup.md.
-  openFile: 'Відкрити {file}'
   # Caption above data whose rows are arrays without field names.
   positional: 'позиційні масиви · без назв полів'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.
@@ -2847,9 +2773,6 @@ value:
   # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
   # are still hidden in total.
   showMoreFields: 'Показати ще {shown} з {count, plural, one {{n} поля} few {{n} полів} many {{n} полів} other {{n} поля}}'
-  # Screen-reader name of the tabs over a CSV file's tables (Fitbit's Body and Activities, a broker's
-  # Trades and Dividends), one shown at a time.
-  tables: 'Таблиці'
   # A tab over one of a CSV file's tables: its name, then how many rows it has, formatted.
   tableTab: '{name} · {n}'
   # Button at the end of a list. {step} is how many items it reveals, {n} how many are hidden in
@@ -2928,8 +2851,6 @@ webMedia:
   alwaysDomain: 'Завжди з {domain} та його піддоменів'
   # Under those buttons.
   alwaysNote: 'Дозволені сайти є в налаштуваннях, там їх можна й прибрати.'
-  # Button: closes the dialog, nothing loaded.
-  cancel: 'Скасувати'
   # Checkbox in the display settings.
   setting: 'Завантажувати медіа з усіх сайтів'
   # Tooltip on that checkbox.
@@ -2956,12 +2877,8 @@ changelog:
   title: 'Що нового'
   # Badge on a change that came since the reader last looked.
   newBadge: 'Нове'
-  # Button: closes the dialog.
-  close: 'Закрити'
   # Heading of the browser extension's settings section on what shows after it updates.
   section: 'Оновлення'
-  # Field there: when the list of changes shows by itself, inside the panel, after an update.
-  afterUpdate: 'Що нового'
   # Choice of it: only when the first number of the version changes (1.0, 2.0).
   afterMajor: 'Після нової основної версії'
   # Choice of it, the default: when an update brings new features (0.13, 0.14), not for fixes alone.
@@ -2978,8 +2895,6 @@ document:
   edit: 'Редагувати значення'
   # Its tooltip: what it does, its key, and that each change goes into the file without asking.
   editTitle: 'Змінювати значення в таблицях (E). Кожна зміна одразу потрапляє у файл; Ctrl+Z скасовує останню.'
-  # Name of the list of ways to show the document: Preview, Outline, Structure.
-  showAs: 'Показати як'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'На цій сторінці'
@@ -3272,7 +3187,6 @@ formula:
   nameRounded: '{column}: округлено'
   nameYear: '{column}: рік'
   nameMonth: '{column}: місяць'
-  nameDaysToToday: '{column}: час, що минув'
   nameTimeSince: '{column}: час, що минув'
   nameCount: '{column}: кількість'
   nameNot: '{column}: протилежне'
@@ -3294,8 +3208,6 @@ formula:
   # its tooltip.
   toolbarButton: 'Формули'
   toolbarTitle: 'Редагувати формули обчислюваних стовпців або додати новий'
-  # Mark of a formula among the New column items.
-  formula: 'Формула'
   # The name a new column gets, selected in its heading so typing replaces it. {n} counts up from 1
   # to the first one no column has.
   defaultName: 'Новий стовпець {n}'
@@ -3316,12 +3228,10 @@ formula:
 # menu key are words.
 keys:
   title: 'Клавіші'
-  close: 'Закрити'
   # Beside the group of the place the keyboard was in when the list opened.
   here: 'ви тут'
   space: 'Пробіл'
   menuKey: 'Клавіша меню'
-  table: 'Таблиці'
   tableMove: 'Переходити між елементами й клітинками, коли таблиця має фокус'
   tablePick: 'Виділити блок клітинок'
   tableCopy: 'Копіювати виділені клітинки або елемент'
@@ -3358,22 +3268,17 @@ keys:
   paneNext: 'Наступна чи попередня панель, а потім пошук унизу'
   splitter: 'Лінія біля панелі: стрілки змінюють її розмір або переміщують її вбік'
   search: 'Пошук'
-  save: 'Зберегти'
   back: 'Назад'
   unfill: 'Знову показати іншу панель після «На все вікно»'
   thisList: 'Цей список'
   panelKeys: 'Відкрити чи закрити панель: «Файли», редактор, дерево, перегляд поруч зі структурою'
-  files: 'Файли'
   filesMove: 'Переходити між файлами'
   filesFolder: 'Розгорнути чи згорнути теку в дереві'
-  open: 'Відкрити'
   rename: 'Перейменувати'
   delete: 'Видалити, після підтвердження'
   up: 'На теку вище'
-  editor: 'Редактор'
   editorLeave: 'Вийти з редактора: сам Tab робить відступ'
   editorSearch: 'Шукати в тексті'
-  structure: 'Структура'
   structureMove: 'Рухатися по блоку'
   structureFollow: 'Перейти полем до блоку, на який воно вказує, і назад'
   structureOpen: 'Розгорнути чи згорнути вміст поля'

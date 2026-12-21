@@ -78,8 +78,8 @@
 	const csvRows = () =>
 		headedRows(
 			[
-				t('chart.csvFrom'),
-				t('chart.csvTo'),
+				t('common.from'),
+				t('common.to'),
 				...(graph.weights ? [t('common.items')] : [])
 			],
 			graph.edges,

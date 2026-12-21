@@ -417,7 +417,7 @@
 	}
 	/** Names each panel, on its strip and its × (Close Files). */
 	const PANEL_LABEL: Record<PanelKind, PlainKey> = {
-		files: 'app.paneFiles',
+		files: 'common.files',
 		editor: 'app.paneEditor',
 		outline: 'app.paneOutline',
 		preview: 'app.preview'
@@ -1752,10 +1752,10 @@
 	};
 
 	const TABS: { id: Tab; label: PlainKey }[] = [
-		{ id: 'data', label: 'app.tabData' },
+		{ id: 'data', label: 'app.data' },
 		{ id: 'aui', label: 'common.aui' },
 		{ id: 'css', label: 'app.tabCss' },
-		{ id: 'schema', label: 'app.tabSchema' }
+		{ id: 'schema', label: 'common.schema' }
 	];
 	/** Tells whether the Schema tab's text reads as JSON: only then is it written beside the data. */
 	const schemaParses = $derived.by(() => {
@@ -1839,7 +1839,7 @@
 						)}
 						onclick={startInBackground(() => onDisk.save())}
 					>
-						{onDisk.dirty ? t('app.save') : t('app.saved')}
+						{onDisk.dirty ? t('common.save') : t('app.saved')}
 					</button>
 				{/if}
 				{#if tab === 'aui'}
@@ -2304,7 +2304,7 @@
 					{@attach tooltip(() => t('app.saveTitle'))}
 					onclick={startInBackground(() => onDisk.save())}
 				>
-					{t('app.save')}
+					{t('common.save')}
 				</button>
 			{/if}
 			{#if canEdit && documentOpen && view.page === 'preview'}
@@ -2414,7 +2414,7 @@
 				{#if pane === 'files'}
 					<section
 						class="pane screen-only files-pane {SLOT[i]}"
-						aria-label={t('app.paneFiles')}
+						aria-label={t('common.files')}
 						data-slot={i}
 					>
 						{@render panelStrip('files')}
@@ -2456,7 +2456,7 @@
 				{:else if pane === 'structure'}
 					<section
 						class={[`pane screen-only ${SLOT[i]}`, { faded: parsed.error }]}
-						aria-label={t('app.paneStructure')}
+						aria-label={t('common.structure')}
 						data-slot={i}
 						onclickcapture={startInBackground(showInEditor)}
 					>

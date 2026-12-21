@@ -389,7 +389,7 @@ describe('an audio link', () => {
 		expect(dialog.element().textContent).toContain(
 			appT('webMedia.body', { kind: 'sound', host: 'cdn.example.com' })
 		);
-		await dialog.getByRole('button', { name: appT('webMedia.cancel') }).click();
+		await dialog.getByRole('button', { name: appT('common.cancel') }).click();
 		await expect.poll(() => document.querySelector('dialog')).toBeNull();
 		expect(src()).toBeNull();
 
@@ -453,9 +453,9 @@ describe('an audio link with web media on', () => {
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 		expect(answers()).toEqual([
 			appT('webMedia.once', { kind: 'sound' }),
-			appT('webMedia.cancel')
+			appT('common.cancel')
 		]);
-		await page.getByRole('button', { name: appT('webMedia.cancel') }).click();
+		await page.getByRole('button', { name: appT('common.cancel') }).click();
 	});
 
 	// Every site at once is a choice made in the settings only: nothing in a page can make it.
@@ -475,7 +475,7 @@ describe('an audio link with web media on', () => {
 			appT('webMedia.once', { kind: 'sound' }),
 			appT('webMedia.alwaysSite', { site: 'cdn.example.com' }),
 			appT('webMedia.alwaysDomain', { domain: 'example.com' }),
-			appT('webMedia.cancel')
+			appT('common.cancel')
 		]);
 		await page
 			.getByRole('button', {

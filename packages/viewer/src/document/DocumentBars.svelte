@@ -136,7 +136,7 @@
 			{#if typeof part === 'string'}{part}{:else if onopenaui}<button
 					type="button"
 					class="link"
-					title={t('app.openAuiFile', { file: part.file })}
+					title={t('common.openFile', { file: part.file })}
 					onclick={() => onopenaui(part)}
 				>
 					{part.file}

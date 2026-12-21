@@ -50,7 +50,7 @@ describe('the What’s new dialog', () => {
 		await expect.element(link).toHaveAttribute('target', '_blank');
 		await expect.element(link).toHaveAttribute('rel', 'noreferrer noopener');
 
-		await page.getByRole('button', { name: t('changelog.close') }).click();
+		await page.getByRole('button', { name: t('common.close') }).click();
 		await expect.poll(() => closed).toBe(1);
 	});
 });

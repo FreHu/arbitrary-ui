@@ -48,8 +48,8 @@
 		bind:this={field}
 		bind:value={text}
 		spellcheck="false"
-		placeholder={t('value.markdownBlockName')}
-		aria-label={t('value.markdownBlockName')}
+		placeholder={t('common.name')}
+		aria-label={t('common.name')}
 		oninput={() => (text = text.replace(/[^\p{L}\p{N}_-]/gu, ''))}
 		onkeydown={(e) => {
 			if (e.key === 'Enter') {

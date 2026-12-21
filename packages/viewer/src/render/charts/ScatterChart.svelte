@@ -246,7 +246,7 @@
 	const csvRows = () => {
 		const by = colorOptions.find((o) => o.key === color)?.label;
 		return headedRows(
-			[t('chart.csvName'), xLabel, yLabel, ...(by ? [by] : [])],
+			[t('common.name'), xLabel, yLabel, ...(by ? [by] : [])],
 			points,
 			(p) => [p.label, p.x, p.y, ...(by ? [series[p.series] ?? ''] : [])]
 		);

@@ -16,7 +16,7 @@
 <select
 	bind:value={view}
 	class={selectClass}
-	aria-label={t('document.showAs')}
+	aria-label={t('common.showAs')}
 >
 	{#each DOCUMENT_VIEWS as v (v)}
 		<option value={v}>{t(VIEW_LABEL[v])}</option>

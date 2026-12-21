@@ -35,7 +35,7 @@
 	} = $props();
 
 	const LABEL: Record<PanelKind, PlainKey> = {
-		files: 'app.paneFiles',
+		files: 'common.files',
 		editor: 'app.paneEditor',
 		outline: 'app.paneOutline',
 		preview: 'app.preview'
@@ -73,8 +73,8 @@
 	<button
 		class="toggle settings"
 		aria-pressed={settingsOpen}
-		aria-label={t('settings.title')}
-		{@attach tooltip(() => t('settings.title'))}
+		aria-label={t('common.settings')}
+		{@attach tooltip(() => t('common.settings'))}
 		onclick={onsettings}
 	>
 		<IconSlidersHorizontal aria-hidden="true" />

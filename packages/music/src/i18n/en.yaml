@@ -104,7 +104,6 @@ music:
     previous: 'Previous song'
     previousTitle: 'Back to the start of the song; at its start, to the one before'
     next: 'Next song'
-    stop: 'Stop'
     stopTitle: 'Stops the songs and closes the player.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
     position: 'Position in the song'

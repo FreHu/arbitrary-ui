@@ -200,7 +200,7 @@ export function chartKinds(
 		['column', t('group.column')],
 		...(overTime ? [['line', t('group.line')] as [ChartKind, string]] : []),
 		['pie', t('group.pie')],
-		['treemap', t('group.treemap')],
+		['treemap', t('common.treemap')],
 		...(spreadable
 			? [['boxPlot', t('group.boxPlot')] as [ChartKind, string]]
 			: [])

@@ -77,7 +77,7 @@ export function copyItem(o: {
 	const { value, column } = o;
 	if (value !== undefined)
 		options.push({
-			label: t('menu.copyValue'),
+			label: t('common.value'),
 			icon: IconCopy,
 			onclick: () => o.copy(value)
 		});
@@ -353,7 +353,7 @@ export function columnItem(o: {
 		});
 	if (o.split)
 		actions.push({
-			label: t('menu.split'),
+			label: t('table.splitItems'),
 			icon: IconSplit,
 			title: t('menu.splitTitle'),
 			onclick: o.split
@@ -362,7 +362,7 @@ export function columnItem(o: {
 	if (o.remove) actions.push({ label: t('menu.remove'), onclick: o.remove });
 	if (o.settings)
 		actions.push({
-			label: t('menu.columnSettings'),
+			label: t('common.settings'),
 			icon: IconSettings,
 			title: t('columnSettings.open'),
 			onclick: o.settings
@@ -497,7 +497,7 @@ export function formatItem(o: {
 		const lang = o.language.current?.toLowerCase();
 		const at = fitting.findIndex((i) => 'checked' in i && i.checked);
 		fitting.splice(at + 1, 0, {
-			label: t('menu.language'),
+			label: t('common.language'),
 			options: [
 				{
 					label: t('menu.languageGuess'),
@@ -711,7 +711,7 @@ export function textItem(o: {
 				label: t('menu.heading'),
 				options: [
 					{
-						label: t('menu.headingNone'),
+						label: t('menu.none'),
 						checked: !level,
 						onclick: () => write(others)
 					},
@@ -783,7 +783,7 @@ export function newColumnItems(
 		...(formulas?.starts ?? []).map((s): MenuItem => ({
 			label: s.label,
 			aligned: true,
-			mark: { icon: IconSquareFunction, label: t('formula.formula') },
+			mark: { icon: IconSquareFunction, label: t('formula.label') },
 			onclick: () => formulas!.open(s)
 		}))
 	];
@@ -983,7 +983,7 @@ export function totalItems(o: {
 			label: t('menu.total'),
 			options: [
 				{
-					label: t('menu.totalNone'),
+					label: t('menu.none'),
 					checked: !o.current,
 					onclick: () => o.set(null)
 				},
@@ -1018,7 +1018,7 @@ export function columnsItems(o: {
 			onclick: o.showAll
 		}
 	];
-	items.push({ heading: t('menu.columns') });
+	items.push({ heading: t('common.columns') });
 	for (const c of o.columns) {
 		const detail = c.shown && c.detail;
 		items.push({

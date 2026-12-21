@@ -44,7 +44,6 @@
 	"music.bar.previous": "Previous song",
 	"music.bar.previousTitle": "Back to the start of the song; at its start, to the one before",
 	"music.bar.next": "Next song",
-	"music.bar.stop": "Stop",
 	"music.bar.stopTitle": "Stops the songs and closes the player.",
 	"music.bar.position": "Position in the song",
 	"music.bar.couldNotPlay": "couldn't play",

@@ -1686,7 +1686,7 @@
 													class="secondary-button"
 													onclick={closeSearch}
 												>
-													{t('table.clearSearchButton')}
+													{t('common.clearSearch')}
 												</button>
 											{/if}
 											{#if filters.shown.size}
@@ -2080,7 +2080,7 @@
 					<span
 						class="au-missing missing"
 						role="img"
-						aria-label={t('table.missingCell')}
+						aria-label={t('common.missing')}
 						{@attach tooltip(() => t('table.missingCellTitle'))}
 					>
 						<IconCircleDashed
@@ -2125,7 +2125,7 @@
 						class="au-expand au-long"
 						aria-expanded={open}
 						{@attach tooltip(() =>
-							open ? t('cell.close') : t('cell.openText')
+							open ? t('common.close') : t('cell.openText')
 						)}
 						onclick={() => cellModel.toggle(row, c)}
 					>
@@ -2157,7 +2157,7 @@
 							class="au-expand"
 							aria-expanded={open}
 							{@attach tooltip(() =>
-								open ? t('cell.close') : t('cell.openImageFields')
+								open ? t('common.close') : t('cell.openImageFields')
 							)}
 							onclick={() => cellModel.toggle(row, c)}
 						>
@@ -2252,7 +2252,7 @@
 					<span
 						class="au-note-mark note-mark"
 						role="img"
-						aria-label={t('notes.mark')}
+						aria-label={t('notes.note')}
 					>
 						<IconNote
 							class="icon"

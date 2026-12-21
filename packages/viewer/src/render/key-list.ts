@@ -28,7 +28,7 @@ export function viewerKeys(jumps: boolean, edits = false): KeyGroup[] {
 	return [
 		{
 			place: 'table',
-			title: t('keys.table'),
+			title: t('common.tables'),
 			lines: [
 				{ keys: ['↑↓←→'], does: t('keys.tableMove') },
 				{ keys: ['Shift+↑↓←→'], does: t('keys.tablePick') },

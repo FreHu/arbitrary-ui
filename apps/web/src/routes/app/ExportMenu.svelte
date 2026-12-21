@@ -53,13 +53,13 @@
 		fields: {
 			label: t('app.exportAsFields'),
 			hint: t('app.exportAsFieldsHint'),
-			button: t('app.exportFields'),
+			button: t('app.data'),
 			title: t('app.exportAsFieldsHint')
 		},
 		schema: {
 			label: t('app.exportAsSchema'),
 			hint: t('app.exportAsSchemaHint'),
-			button: t('app.exportSchema'),
+			button: t('common.schema'),
 			title: t('app.exportAsSchemaHint')
 		}
 	} satisfies Record<ExportAs, Record<string, string>>);

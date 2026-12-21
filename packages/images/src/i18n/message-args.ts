@@ -2,9 +2,7 @@
 export interface MessageArgs {
 	'images.animation.duration': never;
 	'images.animation.start': never;
-	'images.column.camera': never;
-	'images.column.dimensions': never;
-	'images.column.taken': never;
+	'images.camera': never;
 	'images.compare.colors': never;
 	'images.compare.colorsLegend': { first: string | number; second: string | number };
 	'images.compare.comparing': never;
@@ -16,6 +14,7 @@ export interface MessageArgs {
 	'images.compare.highlight': never;
 	'images.compare.modes': never;
 	'images.compare.slider': never;
+	'images.dimensions': never;
 	'images.folder.mode': never;
 	'images.folder.showFolder': { name: string | number };
 	'images.folder.showFolderTitle': never;
@@ -26,14 +25,12 @@ export interface MessageArgs {
 	'images.gallery.byDate': never;
 	'images.gallery.byDateTitle': never;
 	'images.gallery.byName': never;
-	'images.gallery.camera': never;
 	'images.gallery.cantShow': { format: string | number };
 	'images.gallery.close': never;
 	'images.gallery.closeTitle': never;
 	'images.gallery.count': { count: number; n: string | number };
 	'images.gallery.countOf': { n: string | number; total: string | number };
 	'images.gallery.damaged': never;
-	'images.gallery.dimensions': never;
 	'images.gallery.fileSize': never;
 	'images.gallery.location': never;
 	'images.gallery.missing': never;
@@ -49,5 +46,5 @@ export interface MessageArgs {
 	'images.gallery.previousTitle': never;
 	'images.gallery.readFailed': { reason: string | number };
 	'images.gallery.sortBy': never;
-	'images.gallery.taken': never;
+	'images.taken': never;
 }

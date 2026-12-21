@@ -101,8 +101,8 @@
 		<!-- One drop-down, not a button per kind: the row stays short enough for a phone. -->
 		<select
 			class={SELECT}
-			aria-label={t('group.chartKind')}
-			{@attach tooltip(() => t('group.chartKind'))}
+			aria-label={t('common.chart')}
+			{@attach tooltip(() => t('common.chart'))}
 			value={chart ?? ''}
 			onchange={(e) =>
 				(chart = (e.currentTarget.value || undefined) as ChartKind | undefined)}

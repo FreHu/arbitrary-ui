@@ -198,7 +198,7 @@
 		<div class="pair">
 			{#if offered('language')}
 				<label class="field small-label">
-					{t('settings.language')}
+					{t('common.language')}
 					<select
 						bind:value={settings.pickedLanguage}
 						class="form-control"
@@ -253,7 +253,7 @@
 
 	<fieldset class="section">
 		<legend class="section-title caps-title">
-			{t('settings.sectionTables')}
+			{t('common.tables')}
 		</legend>
 		<label
 			class="field small-label"
@@ -287,13 +287,13 @@
 				class="field small-label"
 				{@attach tooltip(() => t('settings.pageSizeTitle'))}
 			>
-				{t('settings.pageSize')}
+				{t('common.itemsPerPage')}
 				<select
 					bind:value={settings.pageSize}
 					class="form-control"
 				>
 					{#each PAGE_SIZE_CHOICES as size (size)}<option value={size}>
-							{size === 'auto' ? t('settings.pageSizeAuto') : size}
+							{size === 'auto' ? t('common.automatic') : size}
 						</option>{/each}
 				</select>
 			</label>

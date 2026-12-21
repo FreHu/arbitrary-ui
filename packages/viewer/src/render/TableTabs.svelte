@@ -36,7 +36,7 @@
 <div
 	class="au-table-tabs tabs"
 	role="tablist"
-	aria-label={t('value.tables')}
+	aria-label={t('common.tables')}
 >
 	{#each tables as p, i (keys[i])}
 		{const selected = $derived(keys[i] === picked)}

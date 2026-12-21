@@ -1385,7 +1385,7 @@
 			<div
 				class="modes"
 				role="group"
-				aria-label={t('structure.modes')}
+				aria-label={t('common.structure')}
 			>
 				{#each ['overview', 'objects'] as const as m (m)}
 					<button
@@ -1434,7 +1434,7 @@
 					{@attach tooltip(() => t('structure.schemaToggleTitle'))}
 					onclick={() => (overlay = !overlay)}
 				>
-					{t('structure.schemaToggle')}
+					{t('common.schema')}
 				</button>
 			{/if}
 		{/snippet}

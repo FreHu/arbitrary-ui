@@ -33,7 +33,7 @@
 
 	// A table needs no more said than its name: its tooltip is the name.
 	const MODES: [TableMode, PlainKey, PlainKey, Component][] = [
-		['table', 'table.modeTable', 'table.modeTable', IconTable],
+		['table', 'common.table', 'common.table', IconTable],
 		['cards', 'table.modeCards', 'table.modeCardsTitle', IconLayoutGrid],
 		['code', 'table.modeCode', 'table.modeCodeTitle', IconBraces]
 	];
@@ -43,7 +43,7 @@
 <div
 	class="au-table-modes modes"
 	role="group"
-	aria-label={t('table.showAs')}
+	aria-label={t('common.showAs')}
 >
 	{#each shown as [m, name, title, Icon] (m)}
 		<button

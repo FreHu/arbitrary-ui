@@ -46,14 +46,14 @@ export const imagesCore = {
 				columns: [
 					{
 						key: 'dimensions',
-						label: () => t('images.column.dimensions')
+						label: () => t('images.dimensions')
 					},
 					{
 						key: 'taken',
-						label: () => t('images.column.taken'),
+						label: () => t('images.taken'),
 						fieldOptions: { format: 'date' }
 					},
-					{ key: 'camera', label: () => t('images.column.camera') }
+					{ key: 'camera', label: () => t('images.camera') }
 				],
 				read: async (file) => (await image()).imageColumns(file)
 			},

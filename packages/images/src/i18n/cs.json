@@ -1,4 +1,7 @@
 {
+	"images.camera": "Fotoaparát",
+	"images.dimensions": "Rozměry",
+	"images.taken": "Pořízeno",
 	"images.folder.mode": "Galerie",
 	"images.folder.showFolder": "Zobrazit obrázky ze složky „{name}“",
 	"images.folder.showFolderTitle": "Zobrazit složku jako galerii obrázků",
@@ -21,11 +24,8 @@
 	"images.gallery.close": "Zavřít",
 	"images.gallery.closeTitle": "Zavřít (Esc)",
 	"images.gallery.name": "Název",
-	"images.gallery.taken": "Pořízeno",
 	"images.gallery.modified": "Změněno",
-	"images.gallery.camera": "Fotoaparát",
 	"images.gallery.fileSize": "Velikost",
-	"images.gallery.dimensions": "Rozměry",
 	"images.gallery.location": "Místo",
 	"images.gallery.pixels": "{width} × {height}",
 	"images.gallery.place": "{latitude}; {longitude}",
@@ -45,8 +45,5 @@
 	"images.frames.frame": "Snímek {n}, v čase {time}",
 	"images.frames.position": "Snímek {at} z {total}",
 	"images.frames.previous": "Předchozí snímek",
-	"images.frames.next": "Další snímek",
-	"images.column.dimensions": "Rozměry",
-	"images.column.taken": "Pořízeno",
-	"images.column.camera": "Fotoaparát"
+	"images.frames.next": "Další snímek"
 }
