@@ -1113,6 +1113,11 @@
 			center / contain no-repeat;
 		background-color: var(--color-bad-solid);
 	}
+	/* A cell that opens (an object, a list) keeps its flag on the line of what opens it, as a value's
+	   flag sits before the value: the line would otherwise break between them. */
+	.au-invalid:has(> .au-expand) {
+		white-space: nowrap;
+	}
 	/* While values are changed in place, a link in a cell is its text: a click opens the cell's
 	   field instead of following it. */
 	.au-table.au-editing td.au-td a {
