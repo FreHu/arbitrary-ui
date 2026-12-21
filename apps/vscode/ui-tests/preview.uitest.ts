@@ -11,6 +11,7 @@ import {
 	clickOpenPreview,
 	example,
 	explorerMenu,
+	fixture,
 	explorerRow,
 	headings,
 	openFile,
@@ -77,7 +78,9 @@ describe('the preview of a data file', () => {
 			example('options-and-schemas'),
 			example('api-responses'),
 			example('logs-and-formats'),
-			example('markdown')
+			example('markdown'),
+			// A table with its options and CSS beside it, as a file the preview opens alone.
+			fixture('options-and-css')
 		]
 	});
 

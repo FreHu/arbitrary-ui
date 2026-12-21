@@ -1,0 +1,47 @@
+{
+	"$": {
+		"columns": [
+			"orderNumber",
+			"customer",
+			"status",
+			"items",
+			"amount",
+			"createdAt"
+		],
+		"pageSize": 15
+	},
+	"orderNumber": {
+		"label": {
+			"en": "Order",
+			"cs": "Objednávka",
+			"sk": "Objednávka",
+			"uk": "Замовлення"
+		}
+	},
+	"items": {
+		"label": {
+			"en": "Qty",
+			"cs": "Ks",
+			"sk": "Ks",
+			"uk": "К-сть"
+		}
+	},
+	"amount": {
+		"decimals": 0
+	},
+	"createdAt": {
+		"label": {
+			"en": "Placed",
+			"cs": "Objednáno",
+			"sk": "Objednané",
+			"uk": "Замовлено"
+		},
+		"format": "date"
+	},
+	"status": {
+		"tones": {
+			"refunded": "warn",
+			"delivered": "neutral"
+		}
+	}
+}

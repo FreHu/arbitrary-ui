@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import orders from '@arbitrary-ui/examples/options-and-schemas/totals-across-currencies.json';
+import orders from '@arbitrary-ui/examples/fixtures/orders-with-rates.json';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { render } from 'vitest-browser-svelte';
 import Preview from '../Preview.svelte';

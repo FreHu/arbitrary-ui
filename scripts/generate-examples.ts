@@ -129,6 +129,24 @@ const examples: Example[] = [
 		})
 	},
 	totalsAcrossCurrencies(),
+	// Sixty orders in three currencies, each with its rate to euros: specs page and total them.
+	{
+		file: 'fixtures/orders-with-rates',
+		data: orders(60).map((o) => ({
+			...o,
+			exchangeRate: (
+				{
+					EUR: 1,
+					CZK: 0.0398,
+					USD: 0.9213
+				} as Record<string, number>
+			)[o.currency]
+		})),
+		auiOptions: {
+			$: { pageSize: 15 },
+			amount: { aggregate: 'sum', convert: { to: 'EUR', rate: 'exchangeRate' } }
+		}
+	},
 	optionsAndCss(),
 	{ file: 'tables/2000-orders', data: orders(2000) },
 	{ file: 'fixtures/huge-table', data: orders(100_000) },
