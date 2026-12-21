@@ -15,40 +15,58 @@ function deferred<T>() {
 
 const settle = () => new Promise((r) => setTimeout(r));
 
-/** Loads from `input` through work the spec settles, returning the value, its works by input, and the root's teardown. */
-function loading(options: AsyncValueOptions<string> = {}) {
-	const input = $state({ key: 'a' as string | undefined });
+/**
+ * Loads from `input.key` through work the spec settles by key (`resolve`, `reject`), noting each value
+ * freed in `disposed`. `destroy` ends it, as a component going.
+ */
+function loading(options: Omit<AsyncValueOptions<string>, 'dispose'> = {}) {
+	const input = $state<{ key?: string }>({ key: 'a' });
 	const works = new Map<string, ReturnType<typeof deferred<string>>>();
+	const disposed: string[] = [];
 	let value!: AsyncValue<string>;
 	const destroy = $effect.root(() => {
-		value = new AsyncValue(() => {
-			const key = input.key;
-			if (key === undefined) return undefined;
-			const d = deferred<string>();
-			works.set(key, d);
-			return d.promise;
-		}, options);
+		value = new AsyncValue(
+			() => {
+				const key = input.key;
+				if (key === undefined) return undefined;
+				const d = deferred<string>();
+				works.set(key, d);
+				return d.promise;
+			},
+			{ ...options, dispose: (v) => disposed.push(v) }
+		);
 	});
 	flushSync();
-	return { input, works, value, destroy };
+	/** Asks for `key` in place of what was asked. */
+	const ask = (key?: string) => {
+		input.key = key;
+		flushSync();
+	};
+	/** Settles the work for `key` with its value in capitals, and waits for it to show. */
+	const resolve = async (key: string) => {
+		works.get(key)!.resolve(key.toUpperCase());
+		await settle();
+	};
+	const reject = async (
+		key: string,
+		why: unknown = new Error('unreadable')
+	) => {
+		works.get(key)!.reject(why);
+		await settle();
+	};
+	return { value, disposed, ask, resolve, reject, destroy };
 }
 
 describe('AsyncValue', () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	it('shows the newest load only, when an older one settles after it', async () => {
-		const disposed: string[] = [];
-		const { input, works, value, destroy } = loading({
-			dispose: (v) => disposed.push(v)
-		});
+		const { value, disposed, ask, resolve, destroy } = loading();
 		expect(value.pending).toBe(true);
-		input.key = 'b';
-		flushSync();
-		works.get('b')!.resolve('B');
-		await settle();
+		ask('b');
+		await resolve('b');
 		expect(value.current).toBe('B');
-		works.get('a')!.resolve('A');
-		await settle();
+		await resolve('a');
 		expect(value.current).toBe('B');
 		expect(value.pending).toBe(false);
 		// The late result is freed: nothing holds it.
@@ -57,48 +75,28 @@ describe('AsyncValue', () => {
 	});
 
 	it('frees the value a newer load replaces, and empties it meanwhile', async () => {
-		const disposed: string[] = [];
-		const { input, works, value, destroy } = loading({
-			dispose: (v) => disposed.push(v)
-		});
-		works.get('a')!.resolve('A');
-		await settle();
-		input.key = 'b';
-		flushSync();
+		const { value, disposed, ask, resolve, destroy } = loading();
+		await resolve('a');
+		ask('b');
 		expect(value.current).toBeUndefined();
 		expect(disposed).toEqual(['A']);
 		destroy();
 	});
 
 	it('keeps the last value while the next one loads, with `keep`', async () => {
-		const disposed: string[] = [];
-		const { input, works, value, destroy } = loading({
-			keep: true,
-			dispose: (v) => disposed.push(v)
-		});
-		works.get('a')!.resolve('A');
-		await settle();
-		input.key = 'b';
-		flushSync();
-		expect(value.current).toBe('A');
-		expect(disposed).toEqual([]);
-		works.get('b')!.resolve('B');
-		await settle();
-		expect(value.current).toBe('B');
-		expect(disposed).toEqual(['A']);
+		const { value, disposed, ask, resolve, destroy } = loading({ keep: true });
+		await resolve('a');
+		ask('b');
+		expect([value.current, ...disposed]).toEqual(['A']);
+		await resolve('b');
+		expect([value.current, ...disposed]).toEqual(['B', 'A']);
 		destroy();
 	});
 
 	it('empties when nothing is asked for', async () => {
-		const disposed: string[] = [];
-		const { input, works, value, destroy } = loading({
-			keep: true,
-			dispose: (v) => disposed.push(v)
-		});
-		works.get('a')!.resolve('A');
-		await settle();
-		input.key = undefined;
-		flushSync();
+		const { value, disposed, ask, resolve, destroy } = loading({ keep: true });
+		await resolve('a');
+		ask(undefined);
 		expect(value.current).toBeUndefined();
 		expect(value.pending).toBe(false);
 		expect(disposed).toEqual(['A']);
@@ -106,32 +104,25 @@ describe('AsyncValue', () => {
 	});
 
 	it('frees the value shown when it goes', async () => {
-		const disposed: string[] = [];
-		const { works, destroy } = loading({ dispose: (v) => disposed.push(v) });
-		works.get('a')!.resolve('A');
-		await settle();
+		const { disposed, resolve, destroy } = loading();
+		await resolve('a');
 		destroy();
 		expect(disposed).toEqual(['A']);
 	});
 
 	it('frees a result that arrives after it went', async () => {
-		const disposed: string[] = [];
-		const { works, value, destroy } = loading({
-			dispose: (v) => disposed.push(v)
-		});
+		const { value, disposed, resolve, destroy } = loading();
 		destroy();
-		works.get('a')!.resolve('A');
-		await settle();
+		await resolve('a');
 		expect(value.current).toBeUndefined();
 		expect(disposed).toEqual(['A']);
 	});
 
 	it('holds a failure and says it, as inBackground does', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-		const { works, value, destroy } = loading();
+		const { value, reject, destroy } = loading();
 		const why = new Error('unreadable');
-		works.get('a')!.reject(why);
-		await settle();
+		await reject('a', why);
 		expect(value.error).toBe(why);
 		expect(value.pending).toBe(false);
 		expect(logged).toHaveBeenCalledWith(why);
@@ -140,9 +131,8 @@ describe('AsyncValue', () => {
 
 	it('holds a failure without saying it, with `report: false`', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-		const { works, value, destroy } = loading({ report: false });
-		works.get('a')!.reject(new Error('unreadable'));
-		await settle();
+		const { value, reject, destroy } = loading({ report: false });
+		await reject('a');
 		expect(value.error).toBeInstanceOf(Error);
 		expect(logged).not.toHaveBeenCalled();
 		destroy();
@@ -150,12 +140,10 @@ describe('AsyncValue', () => {
 
 	it('drops the failure of a load no longer wanted', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-		const { input, works, value, destroy } = loading();
-		input.key = 'b';
-		flushSync();
-		works.get('a')!.reject(new Error('unreadable'));
-		works.get('b')!.resolve('B');
-		await settle();
+		const { value, ask, resolve, reject, destroy } = loading();
+		ask('b');
+		await reject('a');
+		await resolve('b');
 		expect(value.error).toBeUndefined();
 		expect(value.current).toBe('B');
 		expect(logged).not.toHaveBeenCalled();
@@ -164,11 +152,9 @@ describe('AsyncValue', () => {
 
 	it('clears an earlier failure when it loads again', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const { input, works, value, destroy } = loading();
-		works.get('a')!.reject(new Error('unreadable'));
-		await settle();
-		input.key = 'b';
-		flushSync();
+		const { value, ask, reject, destroy } = loading();
+		await reject('a');
+		ask('b');
 		expect(value.error).toBeUndefined();
 		expect(value.pending).toBe(true);
 		destroy();
