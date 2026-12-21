@@ -14,6 +14,11 @@ export interface Handoff {
 	text: string;
 	/** Holds where the response came from, a URL. */
 	source: string;
+	/**
+	 * Names what the extension reads the text as, when it has a name: from the URL (`clippy.toml`) or
+	 * the content type (`response.yaml`). Unset from an extension built before it was sent.
+	 */
+	name?: string;
 }
 
 /** Lists where the extension opens the app: the deployed site, or a dev server on this machine. */
@@ -28,7 +33,8 @@ export const isHandoff = (v: unknown): v is Handoff =>
 	&& v !== null
 	&& (v as Handoff).type === OPEN
 	&& typeof (v as Handoff).text === 'string'
-	&& typeof (v as Handoff).source === 'string';
+	&& typeof (v as Handoff).source === 'string'
+	&& ['string', 'undefined'].includes(typeof (v as Handoff).name);
 
 /**
  * Checks that a message comes from an extension. Any extension passes, while ours is unpublished and
@@ -37,8 +43,16 @@ export const isHandoff = (v: unknown): v is Handoff =>
 export const fromExtension = (origin: string) =>
 	origin.startsWith('chrome-extension://');
 
-/** Opens the app and sends it `text` once it says it's ready: the extension's side. */
-export function sendToApp(target: AppTarget, text: string, source: string) {
+/**
+ * Opens the app and sends it `text` once it says it's ready, with the name it reads as: the
+ * extension's side.
+ */
+export function sendToApp(
+	target: AppTarget,
+	text: string,
+	source: string,
+	name?: string
+) {
 	const url = new URL(APP_URLS[target]);
 	url.searchParams.set('from', 'extension');
 	const tab = window.open(url, '_blank');
@@ -49,7 +63,8 @@ export function sendToApp(target: AppTarget, text: string, source: string) {
 		const message: Handoff = {
 			type: OPEN,
 			text,
-			source
+			source,
+			...(name && { name })
 		};
 		tab.postMessage(message, url.origin);
 	};

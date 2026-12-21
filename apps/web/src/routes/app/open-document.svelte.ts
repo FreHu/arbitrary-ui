@@ -279,8 +279,14 @@ export class OpenDocument {
 	}
 
 	/** Opens `text` as the document: pasted, or handed over by the extension. */
-	openText(text: string) {
-		this.#replace(this.#make(contentOf({ text })));
+	/**
+	 * Shows text pasted or handed over. `name`, the one the extension read it as (`clippy.toml`), reads
+	 * it the same way: as TOML, markdown, YAML.
+	 */
+	openText(text: string, name?: string) {
+		this.#replace(
+			this.#make({ ...contentOf({ text }), ...(name && { editedFrom: name }) })
+		);
 	}
 
 	/**

@@ -604,7 +604,7 @@
 	onMount(() => {
 		const offerSkip = setTimeout(() => (restoreSkippable = true), SKIP_AFTER);
 		const stop = receiveFromExtension(
-			(h) => od.openText(h.text),
+			(h) => od.openText(h.text, h.name),
 			() => toast(t('app.handoffUnreadable'), undefined, { tone: 'error' })
 		);
 		// Pasted anywhere but into a field, the text opens as the document, as a dropped file does.

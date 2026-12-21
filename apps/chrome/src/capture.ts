@@ -246,7 +246,7 @@ export function documentCapture(d: PageDocument): Capture | undefined {
  * Names the text the viewer reads: the capture's own name, or with `.yaml` after it when its content
  * type says YAML (`application/yaml`), which is read as YAML only by its name.
  */
-function readName(c: Capture): string | undefined {
+export function readName(c: Capture): string | undefined {
 	if (!c.type || !/yaml/i.test(c.type)) return c.name;
 	const name = c.name ?? fileName(c.url);
 	return readerKindOf(name) === 'yaml' ? name : `${name || 'response'}.yaml`;

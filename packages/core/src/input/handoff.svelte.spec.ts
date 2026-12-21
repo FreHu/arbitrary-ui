@@ -102,6 +102,11 @@ describe('a response handed over by the extension', () => {
 			})
 		).toBe(true);
 	});
+	it('carries the name the text reads as, when the extension has one', () => {
+		const named = { ...handoff, name: 'clippy.toml' };
+		expect(isHandoff(named)).toBe(true);
+		expect(isHandoff({ ...handoff, name: 42 })).toBe(false);
+	});
 	it('a page the extension didn’t open asks for nothing', () => {
 		const onOpen = vi.fn();
 		receiveFromExtension(onOpen)();

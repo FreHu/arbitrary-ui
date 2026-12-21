@@ -162,8 +162,9 @@ export class ShownDoc {
 	/** Names the example the editor still matches; '' once the text is edited away from it. */
 	exampleId = $state('');
 	/**
-	 * Names the file of the example the text was edited away from (`welcome.md`): the text is still
-	 * read as a file of that name, so one value changed in a markdown example keeps it markdown.
+	 * Names the file the text is read as without being that file: the example it was edited away from
+	 * (`welcome.md`), so one value changed keeps it markdown, or the name the extension handed it over
+	 * with (`clippy.toml`).
 	 */
 	editedFrom = $state<string>();
 	/**

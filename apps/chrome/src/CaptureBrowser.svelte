@@ -30,6 +30,7 @@
 	import {
 		lastPick,
 		pick,
+		readName,
 		size,
 		summarize,
 		urlParts,
@@ -256,7 +257,8 @@
 			{/if}
 			<button
 				class="{btn} opener"
-				onclick={() => sendToApp(appTarget, current.text, current.url)}
+				onclick={() =>
+					sendToApp(appTarget, current.text, current.url, readName(current))}
 				{@attach tooltip(() =>
 					t('extension.openInAppTitle', {
 						url: APP_URLS[appTarget]

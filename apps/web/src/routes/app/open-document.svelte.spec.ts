@@ -122,6 +122,14 @@ const WAYS: {
 		}
 	},
 	{
+		way: 'text handed over with its name',
+		open: async (od) => od.openText('name = "x"\n[a]\nb = 1\n', 'clippy.toml'),
+		brings: (od, ws) => {
+			expect(ws.current).toBeUndefined();
+			expect(od.shown.dataName).toBe('clippy.toml');
+		}
+	},
+	{
 		way: 'text pasted or handed over',
 		open: async (od) => od.openText('{"pasted": true}'),
 		brings: (od, ws) => {
