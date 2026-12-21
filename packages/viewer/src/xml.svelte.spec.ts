@@ -60,11 +60,14 @@ describe('XML', () => {
 			.toBeVisible();
 	});
 
-	it('shows a test report: suites as rows with their counts, their cases inside', async () => {
+	it('shows a test report: one table of every test case, its status and suite', async () => {
 		await show(junit, 'junit-report.xml');
 		await expect
-			.poll(() => tableWith('Name', 'Tests', 'Failures', 'Time')?.rows)
-			.toBe(5);
+			.poll(() => tableWith('Status', 'Suite', 'Test', 'Time')?.rows)
+			// Its 18 test cases, the failure first with its message on a line under it.
+			.toBe(19);
+		const first = document.querySelector('.au-table > tbody > tr');
+		expect(first?.textContent).toContain('failed');
 	});
 
 	it("shows a build file's dependencies as a table, its comments on what they explain", async () => {
