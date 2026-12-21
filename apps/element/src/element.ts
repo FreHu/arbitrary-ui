@@ -192,7 +192,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		}
 	}
 
-	/** Holds the document's text: JSON, JSONC, YAML, CSV, NDJSON, a log; markdown with a `.md` `name`. */
+	/** Holds the document's text: JSON, JSONC, YAML, CSV, NDJSON, a log, TOML with a table; any TOML or markdown with a `.toml` or `.md` `name`. */
 	get text() {
 		return this.#text;
 	}

@@ -29,6 +29,23 @@ describe('pluginFiles', () => {
 		}
 	});
 
+	it('names in its description each text format it opens', () => {
+		const words: Record<string, string> = {
+			json: 'JSON',
+			yaml: 'YAML',
+			toml: 'TOML',
+			csv: 'CSV',
+			xml: 'XML',
+			log: 'logs',
+			md: 'markdown'
+		};
+		const opened = editors
+			.flatMap((e) => e.extensions)
+			.map((x) => x.slice(1))
+			.filter((x) => x in words);
+		for (const x of opened) expect(manifest.description).toContain(words[x]);
+	});
+
 	it('opens each suffix in one editor only', () => {
 		const all = editors.flatMap((e) => e.extensions);
 		expect(new Set(all).size).toBe(all.length);

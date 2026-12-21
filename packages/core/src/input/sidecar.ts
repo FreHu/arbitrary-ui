@@ -21,7 +21,7 @@ const BINARY =
 export const isBinaryFile = (name: string) =>
 	BINARY.test(name) && !fileTypeOf(name);
 
-/** Tells whether a file is a data file (JSON, YAML, CSV, XML, a log, markdown…), not some data's options. */
+/** Tells whether a file is a data file (JSON, YAML, TOML, CSV, XML, a log, markdown…), not some data's options. */
 export const isDataFile = (name: string) =>
 	(isDataName(name) || !!fileTypeOf(name))
 	&& !AUI_FILE.test(name)

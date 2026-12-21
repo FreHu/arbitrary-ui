@@ -37,7 +37,7 @@
 		'https://github.com/FreHu/arbitrary-ui/blob/main/docs/orca.md';
 
 	const DESCRIPTION =
-		'Drop in JSON, YAML, CSV, XML or a log and read it like a page: tables that sort, charts, diffs. All in your browser. Your data never leaves it.';
+		'Drop in JSON, YAML, TOML, CSV, XML or a log and read it like a page: tables that sort, charts, diffs. All in your browser. Your data never leaves it.';
 	/** Describes what the page is, for search engines that show apps as apps. */
 	const STRUCTURED = JSON.stringify({
 		'@context': 'https://schema.org',

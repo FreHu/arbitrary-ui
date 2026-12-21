@@ -200,7 +200,7 @@ export interface PageDocument {
 
 /**
  * Matches the content types the browser shows as text and that may hold data: any `text/` but a page's own
- * (HTML, styles, scripts), and JSON, YAML and NDJSON under `application/` (relay.js has the same).
+ * (HTML, styles, scripts), and JSON, YAML, TOML and NDJSON under `application/` (relay.js has the same).
  */
 export const TEXT_DOCUMENT =
 	/^text\/(?!html|css|javascript|ecmascript|xml)|\bjson\b|\+json|yaml|\btoml\b|ndjson/i;

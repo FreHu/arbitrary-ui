@@ -194,7 +194,7 @@ You open them with the browser's file picker, or by drag and drop.
 The browser's "Install app" gives the app a window of its own.
 
 - **Open with:** the operating system lists the app for data files and sounds ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest)).
-  - The data files are JSON, JSONC, NDJSON, YAML, CSV, TSV, XML, logs, Markdown, Parquet, Excel workbooks and LRC lyrics.
+  - The data files are JSON, JSONC, NDJSON, YAML, TOML, CSV, TSV, XML, logs, Markdown, Parquet, Excel workbooks and LRC lyrics.
   - `manifest.spec.ts` holds the list to what the app opens.
   - Images and video are left to the system's own apps.
 
