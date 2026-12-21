@@ -1199,6 +1199,7 @@
 		color: inherit;
 	}
 	.au-diff,
+	.au-wrong-placeholders,
 	.au-passed,
 	.au-expected,
 	.au-selected > td,
@@ -1210,6 +1211,19 @@
 	}
 	.au-diff {
 		--wash: color-mix(in oklab, var(--color-changed) 14%, transparent);
+	}
+	/* A translation whose placeholders differ from the source language's: wrong, where a missing one is
+   only not there yet. */
+	.au-wrong-placeholders {
+		--wash: color-mix(in oklab, var(--color-bad) 14%, transparent);
+	}
+	/* The language the others are held to: a line under its heading, which takes no width. */
+	.au-source-line {
+		position: absolute;
+		inset: auto 0 0;
+		height: 2px;
+		background-color: var(--color-accent);
+		pointer-events: none;
 	}
 	/* A change that is as a reviewer expected it (the expected option): seen, and settled. */
 	.au-expected {

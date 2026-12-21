@@ -10,6 +10,8 @@ export interface TreeGroup {
 	/** Counts the leaves underneath, and how many of them are flagged (differ, or miss a value). */
 	size: number;
 	flagged: number;
+	/** Counts the leaves with something wrong in what they say (a translation's placeholders). */
+	wrong: number;
 	children: TreeNode[];
 }
 
@@ -48,7 +50,8 @@ export function buildTree(
 	rows: Row[],
 	segmentsOf: (r: Row) => string[],
 	isFlagged: (r: Row) => boolean,
-	isBranch?: IsBranch
+	isBranch?: IsBranch,
+	isWrong?: (r: Row) => boolean
 ): TreeNode[] {
 	const root: Draft = { children: new Map() };
 	for (const r of rows) {
@@ -60,14 +63,15 @@ export function buildTree(
 		}
 		if (!isBranch?.(r)) node.row = r;
 	}
-	return finish(root, [], 0, isFlagged);
+	return finish(root, [], 0, isFlagged, isWrong ?? (() => false));
 }
 
 function finish(
 	draft: Draft,
 	path: string[],
 	depth: number,
-	isFlagged: (r: Row) => boolean
+	isFlagged: (r: Row) => boolean,
+	isWrong: (r: Row) => boolean
 ): TreeNode[] {
 	const out: TreeNode[] = [];
 	for (const [seg, child] of draft.children) {
@@ -88,7 +92,7 @@ function finish(
 			});
 			continue;
 		}
-		const children = finish(node, at, depth + 1, isFlagged);
+		const children = finish(node, at, depth + 1, isFlagged, isWrong);
 		// A key that is a value in one column and an object in another: the value comes first.
 		if (node.row)
 			children.unshift({
@@ -105,6 +109,7 @@ function finish(
 			depth,
 			size: leaves.length,
 			flagged: leaves.filter(isFlagged).length,
+			wrong: leaves.filter(isWrong).length,
 			children
 		});
 	}

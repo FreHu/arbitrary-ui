@@ -17,6 +17,7 @@
 			"title": "Orders",
 			"empty": "No orders yet",
 			"count": "{count, plural, one {# order} other {# orders}}",
+			"left": "Only {count} left",
 			"status": {
 				"pending": "Pending",
 				"shipped": "Shipped",
@@ -45,6 +46,7 @@
 		"orders": {
 			"title": "Commandes",
 			"count": "{count, plural, one {# commande} other {# commandes}}",
+			"left": "Il en reste {cout}",
 			"status": {
 				"pending": "En attente",
 				"shipped": "Expédiée",
@@ -65,6 +67,7 @@
 		"nav": { "home": "Start", "orders": "Bestellungen", "customers": "Kunden" },
 		"orders": {
 			"title": "Bestellungen",
+			"left": "Noch {count} übrig",
 			"status": { "pending": "Ausstehend", "shipped": "Versandt" },
 			"export": "Exportieren"
 		},

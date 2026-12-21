@@ -295,6 +295,18 @@
 			>
 				{rv.diffToggleLabel}
 			</button>
+			{#if rv.wrongCount || rv.wrongOnly}
+				<button
+					class="{BUTTON} differences"
+					aria-pressed={rv.wrongOnly}
+					onclick={() => {
+						rv.wrongOnly = !rv.wrongOnly;
+						rv.page = 0;
+					}}
+				>
+					{rv.wrongToggleLabel}
+				</button>
+			{/if}
 			{@render comparisonMenu?.()}
 		{/if}
 		{#if treeToggle}

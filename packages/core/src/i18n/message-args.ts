@@ -981,6 +981,16 @@ export interface MessageArgs {
 	'patch.heading': { after: string | number; before: string | number };
 	'patch.menu': never;
 	'patch.removed': { path: string | number; value: string | number };
+	'placeholders.allAlike': { source: string | number };
+	'placeholders.branchesMissing': { branches: string | number; name: string | number; source: string | number };
+	'placeholders.branchesUnknown': { branches: string | number; name: string | number; source: string | number };
+	'placeholders.broken': { at: string | number };
+	'placeholders.heading': never;
+	'placeholders.missing': { name: string | number; source: string | number };
+	'placeholders.misspelled': { meant: string | number; name: string | number; source: string | number };
+	'placeholders.noOther': never;
+	'placeholders.type': { expected: string | number; source: string | number; written: string | number };
+	'placeholders.unknown': { name: string | number; source: string | number };
 	'schemaError.anyOf': never;
 	'schemaError.enum': { allowed: string | number };
 	'schemaError.exclusiveMaximum': { limit: number };
@@ -1172,6 +1182,7 @@ export interface MessageArgs {
 	'table.groupDiffer': { n: string | number };
 	'table.groupKeys': { count: number; n: string | number };
 	'table.groupMissing': { n: string | number };
+	'table.groupWrongPlaceholders': { count: number; n: string | number };
 	'table.headingCharts': never;
 	'table.inCurrency': { currency: string | number; measure: string | number };
 	'table.itemsInGroups': { count: number; groupCount: number; groups: string | number; n: string | number };
@@ -1218,6 +1229,8 @@ export interface MessageArgs {
 	'table.showItems': never;
 	'table.sortedByCurrency': never;
 	'table.sortsTies': never;
+	'table.sourceLanguage': never;
+	'table.sourceLanguageTitle': never;
 	'table.splitBackTitle': { name: string | number };
 	'table.splitItems': never;
 	'table.statedDiffers': { sum: string | number };
@@ -1235,6 +1248,8 @@ export interface MessageArgs {
 	'table.treeModeTitle': never;
 	'table.treeTitle': { from: string | number; to: string | number };
 	'table.treemapTitle': { column: string | number };
+	'table.wrongPlaceholdersMark': { problems: string | number };
+	'table.wrongPlaceholdersOnly': { n: string | number };
 	'testReport.errors': never;
 	'testReport.failed': never;
 	'testReport.failure': never;

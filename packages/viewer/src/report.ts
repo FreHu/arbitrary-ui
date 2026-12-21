@@ -28,6 +28,10 @@ import { nameBlockPattern } from '@arbitrary-ui/core/infer/markdown/markdown-opt
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import {
+	translationsFound,
+	type TranslationsFound
+} from '@arbitrary-ui/core/infer/placeholders';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
@@ -158,6 +162,9 @@ export interface ReportField {
 	value: unknown;
 }
 
+/** Holds what a comparison of translations lacks and gets wrong, by its path. */
+export type ReportTranslations = { path: string } & TranslationsFound;
+
 /** Caps the fields a report lists: a document with no table may hold thousands. */
 const FIELDS_LISTED = 50;
 /** Caps a field's text in a report; longer text ends in `…`. */
@@ -174,8 +181,15 @@ export function documentReport(
 	format: FormatOptions,
 	schemaOptions?: AuiOptions,
 	at: Path = []
-): { tables: ReportTable[]; fields: ReportField[]; moreFields: number } {
+): {
+	tables: ReportTable[];
+	/** Lists the comparisons of translations in the document; unset where it holds none. */
+	translations?: ReportTranslations[];
+	fields: ReportField[];
+	moreFields: number;
+} {
 	const fields: ReportField[] = [];
+	const translations: ReportTranslations[] = [];
 	let moreFields = 0;
 	const listsFields = !(value instanceof MarkdownDoc);
 	const tables = eachTable(
@@ -183,21 +197,30 @@ export function documentReport(
 		auiOptions,
 		schemaOptions,
 		at,
-		(v, place, optionsAt, { patternOf, ...shown }) =>
-			tableReport(
+		(v, place, optionsAt, { patternOf, ...shown }) => {
+			const path = patternOf(place.path);
+			const found = translationsFound(v, optionsAt(place.path));
+			if (found) translations.push({ path, ...found });
+			return tableReport(
 				v,
 				place,
 				optionsAt,
 				settingsApart({ ...shown, schemaOptions, format }),
-				patternOf(place.path)
-			),
+				path
+			);
+		},
 		(v, place) => {
 			if (!listsFields) return;
 			if (fields.length >= FIELDS_LISTED) return void moreFields++;
 			fields.push({ path: pathPattern(place.path), value: shortValue(v) });
 		}
 	);
-	return { tables, fields, moreFields };
+	return {
+		tables,
+		...(translations.length && { translations }),
+		fields,
+		moreFields
+	};
 }
 
 /** Cuts a long text, or a value written as JSON, to FIELD_TEXT characters. */

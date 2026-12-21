@@ -754,6 +754,10 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		description:
 			'Stacks each bar, or splits the line, by the values of this column. Set it on the table, with "groupBy" and a bars or line chart. Pick a column with 2 to 12 different values among the first 2,000 items.'
 	},
+	sourceLanguage: {
+		description:
+			'Names the source language of translations, for example "en": the placeholders of the other languages are compared with this one\'s. Set it on the object that holds the languages, or on "$" for files opened together. Without it, the language with the fewest missing texts is the source, and the first of equals.'
+	},
 	from: {
 		description:
 			'Names the column that holds one end of each item\'s link, for example "origin". Set it on the table, with "view": "graph" and "to".'

@@ -360,6 +360,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`pivot`**: turns `{ a: {…}, b: {…} }` into one item per key, with a column for each of `a` and `b`. It's automatic for:
   - translations keyed by language, with missing keys highlighted
   - configs keyed by environment, with differences highlighted
+- **`sourceLanguage`**: on translations compared, the language the others' placeholders are held to, such as `"en"`. Set it on the object that holds the languages, or on `$` for files opened together. Without it, it's the language with the fewest missing texts.
 - **`diff`**: compares two lists of items, matched by a key column. On two texts (`{ "draft": "…", "final": "…" }`), it shows them side by side, line by line, colored as `language` names. Both comparisons of data, `pivot` and `diff`, follow the `compare` rules; two texts are compared as written. See [Comparison rules](comparison-rules.md).
 - **`graph`**: draws a table's items as links between two of its columns, named by `from` and `to` (such as `"origin"` and `"destination"`). **Graph** in a column's menu and the drop-downs in the graph's heading set all three, and **Save view** writes them.
 - **`tiles`**: a list shown as a file manager's icons. See [below](#tiles).

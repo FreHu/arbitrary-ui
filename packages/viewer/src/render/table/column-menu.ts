@@ -4,6 +4,7 @@
  * and the callbacks that change it, and puts the sections of table-menu.ts together; nothing here
  * reads the table itself.
  */
+import IconLanguages from '~icons/lucide/languages';
 import IconSquareFunction from '~icons/lucide/square-function';
 import IconBraces from '~icons/lucide/braces';
 import IconCalendarClock from '~icons/lucide/calendar-clock';
@@ -125,6 +126,8 @@ export function columnSections(o: {
 	settings?: () => void;
 	/** Opens the formula of a computed column; unset for any other. */
 	formula?: () => void;
+	/** Makes the column's language the one the others are held to; unset but for translations. */
+	source?: { on: boolean; toggle: () => void };
 	sort: {
 		dir: SortDir | undefined;
 		/** Names the column the rows are sorted by first, if any. */
@@ -201,6 +204,16 @@ export function columnSections(o: {
 			})
 		);
 	items.push(...totalItems({ ...o.total, unique: facts.unique }));
+	if (o.source)
+		items.push(
+			{ separator: true },
+			{
+				label: t('table.sourceLanguage'),
+				icon: IconLanguages,
+				checked: o.source.on,
+				onclick: o.source.toggle
+			}
+		);
 	return items;
 }
 

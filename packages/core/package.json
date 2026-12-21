@@ -10,6 +10,7 @@
 	},
 	"dependencies": {
 		"@cfworker/json-schema": "4.1.9",
+		"@formatjs/icu-messageformat-parser": "3.5.23",
 		"@twinkleplop/annotation": "0.1.10",
 		"@twinkleplop/bash": "0.1.10",
 		"@twinkleplop/c": "0.2.4",

@@ -271,9 +271,9 @@ async function reportCommand(args: string[]) {
 		beside = rest;
 		return tables;
 	});
-	const { fields, moreFields } = beside;
+	const { translations, fields, moreFields } = beside;
 	emit(
-		`${stringify({ file: basename(path), tables, ...(fields.length && { fields }), ...(moreFields && { moreFields }) }, 2)}\n`,
+		`${stringify({ file: basename(path), tables, ...(translations && { translations }), ...(fields.length && { fields }), ...(moreFields && { moreFields }) }, 2)}\n`,
 		values.out
 	);
 }

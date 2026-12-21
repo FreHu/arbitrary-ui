@@ -8,6 +8,7 @@
 - **Find** matches what you read on the page as well as what the file holds: "Paid" for a status `P` the aui file names so, "Aug 15" for a date, "€1,234.50" for an amount. One value is still one match.
 - **Find** lists a matching field name in its place in the document, however many values match. Past 1,000 matching values, no field name was listed.
 - Placeholders in translations are colored, the words between them stay plain: `{count, plural, one {# order} other {# orders}}`. Messages with such branches are colored in any data, `"language": "icu"` in the aui file colors the rest, and a markdown block can be named `icu`.
+- Translations side by side mark one whose placeholders differ from the source language's, such as `{cout}` for `{count}`, or that can't be read. The mark says what is wrong, and **Wrong placeholders** shows these alone. The most complete language is the source; **Source language** in a column's menu picks another.
 - **Show only this**, in the menu of a nested object or list (a table cell, the outline, the structure), shows that part alone, with a path above it (`$ › data › search › nodes`) whose steps widen it again. Save view writes it as the `select` option.
 - A Mermaid XY chart keeps the y range its author stated, widened only at an end a value goes past, and a note under the chart says so ("The axis is stated as 0 to 1,200; it runs to 1,500 to fit March (1,450)."). It used to drop the range without a word.
 
@@ -25,6 +26,7 @@
 ### Command line
 
 - `search` finds a value by what the page shows of it too, marked `"shown": true`, and takes `--locale` and `--tz`. Matching field names come in the file's order, not after the values.
+- `diff` on two languages' files, and `report` on a file that holds several, list the translations with wrong placeholders.
 
 ## [0.14.1] - 2026-12-21
 

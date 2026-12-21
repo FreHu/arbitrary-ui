@@ -399,6 +399,7 @@ export class TableCells {
 			diff,
 			was,
 			passed: diff ? undefined : this.#passedTitle(row, c),
+			wrong: rv.wrongTitle(row, c),
 			note: h.noteText(row, c),
 			expected: expectedHere && expectedTitle(expectedHere.note),
 			key: this.primitiveKey(row, c),

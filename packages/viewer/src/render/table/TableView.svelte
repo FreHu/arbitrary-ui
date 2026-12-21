@@ -122,6 +122,7 @@
 	import RenameField from './RenameField.svelte';
 	import HeadCell from './HeadCell.svelte';
 	import IconCircleDashed from '~icons/lucide/circle-dashed';
+	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import IconNote from '~icons/lucide/sticky-note';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import SpriteIcon from '../SpriteIcon.svelte';
@@ -1726,7 +1727,10 @@
 							{#if line.kind === 'group'}
 								{const subtotals = $derived(rv.groupTotals(line))}
 								<tr
-									class={['au-group', { 'au-differs': line.flagged > 0 }]}
+									class={[
+										'au-group',
+										{ 'au-differs': line.flagged + line.wrong > 0 }
+									]}
 									data-depth={line.depth}
 									oncontextmenu={(e) => menus.openGroupMenu(e, line)}
 								>
@@ -1923,6 +1927,14 @@
 					: t('table.groupDiffer', flagged)}
 			</span>
 		{/if}
+		{#if line.wrong}
+			<span class="badge bad group-flagged">
+				{t('table.groupWrongPlaceholders', {
+					count: line.wrong,
+					n: fmtCount(line.wrong)
+				})}
+			</span>
+		{/if}
 	</button>
 {/snippet}
 
@@ -2021,7 +2033,7 @@
 			'au-row',
 			{
 				'au-has-detail': detailed.length > 0,
-				'au-differs': rv.diffs && differs(row),
+				'au-differs': rv.diffs && (differs(row) || rv.isWrong(row)),
 				'au-selected': sel.selected.has(row.key),
 				'au-active': cursorOn && sel.active === row.key,
 				'au-open': openRow === String(row.key)
@@ -2082,6 +2094,7 @@
 							f.worked,
 							f.readonly,
 							f.keyMark?.text,
+							f.wrong,
 							f.passed,
 							f.expected,
 							f.note
@@ -2106,6 +2119,7 @@
 						'au-key-note': f.keyMark?.kind === 'note',
 						'au-scaled': f.scaled,
 						'au-diff': f.diff,
+						'au-wrong-placeholders': !!f.wrong,
 						'au-passed': !!f.passed,
 						'au-expected': !!f.expected,
 						'au-picked-column': sel.columns.has(c),
@@ -2131,6 +2145,19 @@
 						{@attach tooltip(() => t('table.before'))}
 					>
 						{cellModel.wasText(row, c)}
+					</span>
+				{/if}
+				{#if f.wrong}
+					<!-- What is wrong is the cell's tooltip too. -->
+					<span
+						class="wrong-mark"
+						role="img"
+						aria-label={t('table.wrongPlaceholdersMark', { problems: f.wrong })}
+					>
+						<IconTriangleAlert
+							class="line-icon"
+							aria-hidden="true"
+						/>
 					</span>
 				{/if}
 				<!-- Over the cell's content, which stays: the column keeps its width. -->
@@ -2783,6 +2810,13 @@
 		}
 		.missing {
 			color: var(--color-changed-ink);
+		}
+		/* A translation whose placeholders are wrong: its mark in the padding kept for it, whatever the text
+		   beside it does (wraps, is a button, is cut to two lines). */
+		.wrong-mark {
+			float: inline-start;
+			margin-inline-end: 0.375rem;
+			color: var(--color-bad-ink);
 		}
 		.absent {
 			color: var(--color-faint);

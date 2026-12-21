@@ -322,6 +322,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - **Two images, or two sounds,** compare what the app shows under them: format, size, colors, when each was taken, an animation's frames. The field naming each one's own file is left out, since it always differs.
 - **Two objects** are compared key by key. Lists of objects match by their id field (`id`, `key`, `name`…) or by the rules' `by`, wherever they sit.
 - **Two lists of rows**, such as two CSV exports, match rows by their key column. That is the rules' `by` when it names one. A column only one side has is mentioned once in the list, and the patch adds or removes it on every row.
+- **Two languages' translations** (`en.json` and `cs.json`) also list, under **Wrong placeholders**, each translation whose placeholders differ from the source language's (`{cout}` for `{count}`). With `--format patch` they go to stderr. The [`sourceLanguage`](aui-file.md) option names the source.
 - **Expected changes** ([comparison-rules.md](comparison-rules.md#expected-changes)) aren't differences. The list names them apart, under **Expected changes**, each with its reason. The patch leaves them out.
 - **The patch** lists each value's change first. Then come removals, from the end of a list back. Then come additions at its end. So it applies in order. It doesn't reorder: a list matched by id or as a set comes out in the first file's order, with additions at the end.
 - **`--lang`** sets the list's language (`en`, `cs`, `sk`, `uk`).
@@ -397,6 +398,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 }
 ```
 
+- **Translations keyed by language** (`{ "en": {…}, "cs": {…} }`) are listed under `translations`: the `source` language, how many texts each language has `missing` and `wrong`, and each translation with a wrong placeholder, by its `key` and `language`, with its `problems`. A build can fail when `wrong` isn't empty.
 - **Every item, counted by the page's code.** It counts every item the filters keep, as the page does.
 - **Each figure twice.** `value` is the plain number, such as `1234.5`. `text` is the figure as shown, in `--lang`, `--locale` and `--tz`.
 - **A money total, or a group's measure, over more than one currency** gives one total per currency.

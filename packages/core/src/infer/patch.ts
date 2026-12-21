@@ -27,6 +27,7 @@ import {
 import { isPlainObject, pointerOf as pointer } from './guards';
 import type { AuiOptions, Path } from './aui';
 import { stringify } from './json';
+import type { TranslationsFound } from './placeholders';
 import { shorten } from './shorten';
 import type { ExpectedChanges } from './aui';
 import { identityField, uniqueIn } from './shape';
@@ -286,7 +287,8 @@ export function markdownOf(
 	changes: Change[],
 	names: { before: string; after: string },
 	columns: TableDiff['columns'] = [],
-	expected: SeenExpected[] = []
+	expected: SeenExpected[] = [],
+	translations?: TranslationsFound
 ): string {
 	const once = new Map(
 		columns.filter((c) => c.side !== 'both').map((c) => [c.name, c.side])
@@ -322,7 +324,16 @@ export function markdownOf(
 	const body = lines.length
 		? lines.map((l) => `- ${l}`).join('\n')
 		: t('diff.noChanges');
-	return `${heading}\n\n${body}\n${expectedList(expected)}`;
+	return `${heading}\n\n${body}\n${expectedList(expected)}${wrongList(translations)}`;
+}
+
+/** Writes the translations whose placeholders are wrong, under their own heading. */
+function wrongList(found: TranslationsFound | undefined): string {
+	if (!found?.wrong.length) return '';
+	const lines = found.wrong.map(
+		(w) => `- ${code(w.key)} (${w.language}): ${w.problems.join(' ')}`
+	);
+	return `\n**${t('placeholders.heading')}**\n\n${lines.join('\n')}\n`;
 }
 
 /** Writes the changes that happened as expected, under their own heading, each with its reason. */

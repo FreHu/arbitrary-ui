@@ -8,6 +8,7 @@ import {
 	jsonPatch,
 	markdownOf
 } from '@arbitrary-ui/core/infer/patch';
+import { translationsFound } from '@arbitrary-ui/core/infer/placeholders';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { textPair } from '@arbitrary-ui/core/infer/diff';
 import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
@@ -108,6 +109,14 @@ export async function diffFiles(
 		warnings.push(
 			`"${key}": its compare rule matches nothing in the files compared, so it leaves nothing out.${hint ? ` A path starts at the comparison: "${hint}".` : ''}`
 		);
+	const translations = translationsFound(
+		masked(value, auiOptions),
+		auiOptions.$
+	);
+	// A patch holds changes alone, so what it can't say goes beside it.
+	if (o.format === 'patch')
+		for (const w of translations?.wrong ?? [])
+			warnings.push(`${w.key} (${w.language}): ${w.problems.join(' ')}`);
 	const text =
 		o.format === 'patch'
 			? `${stringify(jsonPatch(compared.changes), 2)}\n`
@@ -115,7 +124,8 @@ export async function diffFiles(
 					compared.changes,
 					compared,
 					compared.columns,
-					compared.expected
+					compared.expected,
+					translations
 				);
 	return { text, warnings };
 }

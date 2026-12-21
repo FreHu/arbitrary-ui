@@ -79,6 +79,30 @@ describe('reportOf', () => {
 		expect(documentReport(md, auiOf({}), FORMAT).fields).toEqual([]);
 	});
 
+	it('translations are listed with what they lack and get wrong, wherever they sit', () => {
+		const ui = {
+			en: { left: '{count} left', save: 'Save' },
+			cs: { left: 'zbývá {cout}' }
+		};
+		const of = (value: unknown, options = {}) =>
+			documentReport(value, auiOf(options), FORMAT).translations;
+		expect(of({ version: 2, ui })).toMatchObject([
+			{
+				path: '$.ui',
+				source: 'en',
+				languages: [
+					{ language: 'en', missing: 0, wrong: 0 },
+					{ language: 'cs', missing: 1, wrong: 1 }
+				],
+				wrong: [{ key: 'left', language: 'cs' }]
+			}
+		]);
+		expect(of(ui, { $: { sourceLanguage: 'cs' } })).toMatchObject([
+			{ source: 'cs', wrong: [{ language: 'en' }] }
+		]);
+		expect(of({ rows: [1, 2] })).toBeUndefined();
+	});
+
 	it('counts the rows a filter the options set keeps, and totals those alone', () => {
 		const [table] = report(
 			[

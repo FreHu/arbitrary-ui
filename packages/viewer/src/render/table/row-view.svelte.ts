@@ -1,4 +1,5 @@
 import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
+import { untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
@@ -9,6 +10,7 @@ import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
 	columnKey,
 	isComparedColumn,
+	type RowKey,
 	type ColumnKey,
 	type PivotKind,
 	type Row
@@ -42,6 +44,11 @@ import { TableSearch } from './table-search.svelte';
 import { filtersFromOptions, totalText } from './table-figures';
 import { Paged } from './paged.svelte';
 import { choiceUnless } from '../../document/view-choices.svelte';
+import {
+	sourceOf,
+	wrongPlaceholders,
+	wrongPlaceholdersText
+} from '@arbitrary-ui/core/infer/placeholders';
 import { EXPAND_LEVELS } from '../expand-levels';
 import { toggleIn, type Total } from './table-view';
 import { problemText } from '@arbitrary-ui/core/infer/formula/words';
@@ -342,6 +349,57 @@ export class RowView {
 
 	readonly diffCount = $derived(this.diffs ? flaggedCount(this.diffs) : 0);
 	differs = (r: Row) => (this.diffs?.get(r.key)?.size ?? 0) > 0;
+	/** Holds the languages a comparison of translations shows, the same list while it says the same. */
+	readonly #languages = $derived.by(
+		sameWhileEqual(() =>
+			this.#host.pivot() === 'missing'
+				? this.#host.columns.columns.filter(isComparedColumn)
+				: []
+		)
+	);
+	/** Names the language the others' placeholders are held to; undefined but for translations. */
+	readonly sourceLanguage = $derived.by(() =>
+		this.#host.pivot() === 'missing'
+			? sourceOf(
+					this.#host.columns.rows,
+					this.#host.columns.available.filter(isComparedColumn),
+					this.#host.fieldOptions()?.sourceLanguage
+				)
+			: undefined
+	);
+	/** Holds the translations whose placeholders differ from the source language's, by row and column. */
+	readonly #wrong = $derived.by(() => {
+		const source = this.sourceLanguage;
+		if (source === undefined) return undefined;
+		// Untracked: made anew with every choice, while the keys it splits change only with the rows.
+		const segments = untrack(() => this.#host.tree())?.segments;
+		const at = (key: RowKey) => segments?.({ key, cells: {} }) ?? [String(key)];
+		return wrongPlaceholders(
+			this.#host.columns.rows,
+			[source, ...this.#languages.filter((c) => c !== source)],
+			source,
+			at
+		);
+	});
+	/** Says what is wrong with a translation's placeholders, a line per problem. */
+	wrongTitle = (r: Row, c: ColumnKey) => {
+		const w = this.#wrong?.get(r.key)?.get(c);
+		return (
+			w
+			&& wrongPlaceholdersText(
+				w,
+				this.#host.columns.labelOf(this.sourceLanguage!)
+			)
+		);
+	};
+	isWrong = (r: Row) => !!this.#wrong?.has(r.key);
+	readonly wrongCount = $derived(this.#wrong?.size ?? 0);
+	readonly wrongToggleLabel = $derived.by(() =>
+		t('table.wrongPlaceholdersOnly', { n: this.#host.count(this.wrongCount) })
+	);
+	/** Shows only the items with wrong placeholders; with differencesOnly on too, the items of either. */
+	wrongOnly = $state(false);
+
 	/** The toggle names what a translation pivot lacks, or where environments differ. */
 	readonly diffToggleLabel = $derived.by(() => {
 		const missing = this.#host.pivot() === 'missing';
@@ -455,8 +513,12 @@ export class RowView {
 	/** Holds the rows matching the search, the filters and the differences toggle. */
 	readonly filtered = $derived.by(() =>
 		applyFilters(
-			this.differencesOnly && this.diffs
-				? this.searched.rows.filter(this.differs)
+			(this.differencesOnly && this.diffs) || this.wrongOnly
+				? this.searched.rows.filter(
+						(r) =>
+							(this.differencesOnly && this.differs(r))
+							|| (this.wrongOnly && this.isWrong(r))
+					)
 				: this.searched.rows,
 			this.filters.active,
 			this.#host.settings.format.timeZone
@@ -712,7 +774,8 @@ export class RowView {
 			this.sorted,
 			tree.segments,
 			this.differs,
-			tree.isBranch
+			tree.isBranch,
+			this.isWrong
 		);
 		// Sorted by a column the table totals, groups rank by their totals among their siblings, as
 		// a folder's size ranks it beside its files; otherwise by their first row, as they come.
@@ -730,7 +793,7 @@ export class RowView {
 	 */
 	#openByDefault = (g: TreeGroup) =>
 		!!this.#searchedFor
-		|| (g.flagged > 0 && (this.sorted.length <= 200 || g.depth === 0))
+		|| (g.flagged + g.wrong > 0 && (this.sorted.length <= 200 || g.depth === 0))
 		|| (!!this.#host.treeOpen?.() && this.sorted.length <= 200);
 
 	isOpen = (g: TreeGroup) => this.#openByDefault(g) !== this.toggled.has(g.id);

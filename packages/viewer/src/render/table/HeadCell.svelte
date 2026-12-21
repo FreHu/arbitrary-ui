@@ -96,7 +96,8 @@
 			'au-sized': !!widths.widthOf(c),
 			'au-picked-column': sel.columns.has(c),
 			'au-th-num': cm.numeric[i],
-			'au-formula-invalid': !!broken
+			'au-formula-invalid': !!broken,
+			'au-source-language': rv.sourceLanguage === c
 		}
 	]}
 	oncontextmenu={(e) => menus.columnMenu(e, c)}
@@ -105,6 +106,14 @@
 		? ARIA_SORT[rv.activeSort.dir]
 		: undefined}
 >
+	{#if rv.sourceLanguage === c}
+		<!-- A line along the heading's foot, which takes no width; the name's tooltip explains it. -->
+		<span
+			class="au-source-line"
+			role="img"
+			aria-label={t('table.sourceLanguage')}
+		></span>
+	{/if}
 	<!-- One row on the heading's baseline; its icons center on the capitals (.line-icon). -->
 	<span class="heading">
 		{#if sel.on}
@@ -161,7 +170,8 @@
 						[
 							cm.columnOptions.get(c)?.description,
 							keyTooltip(c, cm.headers[i]),
-							derivedNote(c)
+							derivedNote(c),
+							rv.sourceLanguage === c && t('table.sourceLanguageTitle')
 						]
 							.filter(Boolean)
 							.join('\n') || undefined

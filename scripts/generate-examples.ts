@@ -173,6 +173,7 @@ const examples: Example[] = [
 					title: 'Orders',
 					empty: 'No orders yet',
 					count: '{count, plural, one {# order} other {# orders}}',
+					left: 'Only {count} left',
 					status: {
 						pending: 'Pending',
 						shipped: 'Shipped',
@@ -201,6 +202,8 @@ const examples: Example[] = [
 				orders: {
 					title: 'Commandes',
 					count: '{count, plural, one {# commande} other {# commandes}}',
+					// A placeholder misspelled on purpose: the comparison marks it.
+					left: 'Il en reste {cout}',
 					status: {
 						pending: 'En attente',
 						shipped: 'Expédiée',
@@ -225,6 +228,7 @@ const examples: Example[] = [
 				},
 				orders: {
 					title: 'Bestellungen',
+					left: 'Noch {count} übrig',
 					status: { pending: 'Ausstehend', shipped: 'Versandt' },
 					export: 'Exportieren'
 				},

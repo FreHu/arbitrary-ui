@@ -72,6 +72,20 @@ describe('diffFiles', () => {
 		);
 	});
 
+	it('two languages: the translations with wrong placeholders, beside a patch as warnings', async () => {
+		const paths = write({
+			'en.json': '{ "left": "{count} left", "save": "Save" }',
+			'cs.json': '{ "left": "zbývá {cout}", "save": "Uložit" }'
+		});
+		const problem = 'en has no {cout}. Did you mean {count}?';
+		const said = await diffFiles(paths, { ...o, format: 'markdown' });
+		expect(said.text).toContain(
+			`\n**${t('placeholders.heading')}**\n\n- \`left\` (cs): ${problem}\n`
+		);
+		const patch = await diffFiles(paths, { ...o, format: 'patch' });
+		expect(patch.warnings).toEqual([`left (cs): ${problem}`]);
+	});
+
 	describe('two long decimals that differ past the 17th digit', () => {
 		const A = '0.12345678901234567890001';
 		const B = '0.12345678901234567890002';

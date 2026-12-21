@@ -13,6 +13,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import {
+	isComparedColumn,
 	columnKey,
 	isPrimitive,
 	isSeries,
@@ -44,6 +45,7 @@ import {
 	type ValueNaming
 } from './column-menu';
 import type { ColumnModel } from './column-model.svelte';
+import { choiceBase } from '../../document/view-choices.svelte';
 import { samePath, type RenderSettings } from '../context';
 import { likelySeparator } from '@arbitrary-ui/core/infer/list-separator';
 import { below } from '../floating';
@@ -692,6 +694,27 @@ export class TableMenus {
 		});
 	}
 
+	/**
+	 * Makes the column's language the source, or takes that back. The document's own option, though a
+	 * comparison's others are kept apart: Save view writes it.
+	 */
+	#sourceLanguage(column: ColumnKey) {
+		const h = this.#host;
+		const source = h.rows.sourceLanguage;
+		const { choices } = h.settings;
+		if (source === undefined || !choices || !isComparedColumn(column))
+			return undefined;
+		const on = column === source;
+		return {
+			on,
+			toggle: () => {
+				if (on)
+					choices.putBack(h.path(), 'sourceLanguage', choiceBase(h.settings));
+				else choices.set(h.path(), 'sourceLanguage', column);
+			}
+		};
+	}
+
 	/** Offers "Show as sparkline" where the column holds number-series lists or already uses it. */
 	#sparklineOption(column: ColumnKey) {
 		const cm = this.#host.columns;
@@ -1080,6 +1103,7 @@ export class TableMenus {
 			formula: cm.isFormula(column)
 				? () => this.#openFormula(column)
 				: undefined,
+			source: this.#sourceLanguage(column),
 			sort: {
 				dir: rv.sortKeys.find((k) => k.column === column)?.dir,
 				sortedBy: rv.activeSort && cm.labelOf(rv.activeSort.column),

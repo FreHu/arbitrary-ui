@@ -1864,6 +1864,32 @@ patch:
   asMarkdown: 'Markdown bullet points'
   # Item in the 'Copy differences…' menu. RFC 6902 is the standard's number.
   asJsonPatch: 'JSON Patch (RFC 6902)'
+# What is wrong with a translation's placeholders, such as {name}, held to the source language's: the
+# tooltip of its mark, and a line of the command line's diff. In every message, {source} is the source
+# language, e.g. English (en). The other values are placeholders as the texts write them: {count}, <b>.
+placeholders:
+  # {name} is in the translation only.
+  unknown: '{source} has no {name}.'
+  # The same, where the source has a placeholder of almost the same name, {meant}.
+  misspelled: '{source} has no {name}. Did you mean {meant}?'
+  # {name} is in the source's text only.
+  missing: '{name} is missing, {source} has it.'
+  # The same placeholder used as another kind of value: {written} in the translation, {expected} in the
+  # source, e.g. {count, select} and {count, plural}.
+  type: 'Written as {written}, {source} has {expected}.'
+  # A message that picks its words by {name}, an ICU select. {branches} are the values the translation
+  # has no words for, joined into a list.
+  branchesMissing: '{name} has no branch for {branches}, {source} does.'
+  # The other way round: {branches} are values only the translation has words for.
+  branchesUnknown: "{name} has a branch for {branches}, {source} doesn't."
+  # {at} is the text up to where it stops making sense.
+  broken: "Can't be read as a message past “{at}”."
+  # An ICU plural or select without the branch named other, which it has to have.
+  noOther: "Can't be read as a message: a plural or select has no “other” branch."
+  # Added where every translation of the text differs from the source in the same way.
+  allAlike: 'All the translations differ in the same way: {source} may be the one to fix.'
+  # Heading in the command line's list of differences, above the translations with such a problem.
+  heading: 'Wrong placeholders'
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
   # Box heading: the box shows {n} objects of one kind, merged.
@@ -2303,6 +2329,23 @@ table:
   lastPage: 'Last page'
   # Tooltip of that icon: why the cell is tinted.
   missingCellTitle: "The others have this entry; this one doesn't."
+  # Badge on a group line of a translation table, beside "3 missing": {n} (count) texts there have a
+  # placeholder that differs from the source language's.
+  groupWrongPlaceholders: |-
+    {count, plural,
+      one {{n} wrong placeholder}
+      other {{n} wrong placeholders}}
+  # Toggle beside Missing only, over a translation table: shows only the items with a translation whose
+  # placeholders differ from the source language's. {n} is how many there are.
+  wrongPlaceholdersOnly: 'Wrong placeholders ({n})'
+  # Screen-reader name of the mark on a translation whose placeholders differ from the source
+  # language's. {problems} says how, in the messages under placeholders.
+  wrongPlaceholdersMark: 'Wrong placeholders. {problems}'
+  # Item in the menu of a language's column, checked for the language the others are compared with, and
+  # the screen-reader name of the line that marks its heading.
+  sourceLanguage: 'Source language'
+  # Tooltip on the heading of that language's column.
+  sourceLanguageTitle: "Source language: the other languages' placeholders are compared with this one's."
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Missing only ({n})'
