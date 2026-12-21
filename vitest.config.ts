@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 import { componentPlugins as plugins } from './scripts/vite-common.ts';
+import RunLogReporter from './scripts/lib/run-log-reporter.ts';
 
 // Lets specs in node and in Chromium tell a CI run (timing-testing.ts skips wall-clock budgets there).
 process.env.VITE_CI ??= process.env.CI ? '1' : '';
@@ -80,6 +81,8 @@ const browser = {
 export default defineConfig({
 	test: {
 		expect: { requireAssertions: true },
+		// Each run's time, where it went and on what machine, in run-log/runs.ndjson (docs/testing.md).
+		reporters: ['default', new RunLogReporter()],
 		projects: [
 			node('core', 'packages/core'),
 			node('viewer', 'packages/viewer'),

@@ -7,6 +7,7 @@
  */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
+import { appendRun, runContext, type RunKind } from './lib/run-log.ts';
 
 const root = join(import.meta.dirname, '..');
 const bin = (path: string) => join(root, 'node_modules', path);
@@ -198,7 +199,17 @@ for (const r of warned)
 		`${r.step.name} found something to fix (above); it doesn't fail the run.`
 	);
 const failed = results.filter((r) => r.code !== 0 && !r.step.warnOnly);
+const wallMs = performance.now() - start;
 console.log(
-	`${which}: ${seconds(performance.now() - start)}${failed.length ? `, ${failed.length} failed` : ''}`
+	`${which}: ${seconds(wallMs)}${failed.length ? `, ${failed.length} failed` : ''}`
 );
+// The run's line in the run log, each step's time a part of it.
+appendRun({
+	...runContext(),
+	kind: which === 'types' ? 'check' : (which as RunKind),
+	scope: fresh ? '--fresh' : 'full',
+	wallMs: Math.round(wallMs),
+	ok: !failed.length,
+	parts: Object.fromEntries(results.map((r) => [r.step.name, Math.round(r.ms)]))
+});
 process.exitCode = failed.length ? 1 : 0;

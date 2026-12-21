@@ -1,0 +1,28 @@
+{
+	"$": {
+		"heading": "Runs of the tests, the lint and the type check",
+		"sort": [{ "by": "time", "dir": "desc" }],
+		"columns": [
+			"time",
+			"kind",
+			"scope",
+			"machine",
+			"wallMs",
+			"ok",
+			"counts",
+			"parts",
+			"commit",
+			"dirty",
+			"..."
+		],
+		"scatter": { "x": "time", "y": "wallMs", "color": "series" }
+	},
+	"$[].wallMs": {
+		"label": "Wall time",
+		"format": "duration",
+		"sourceUnit": "ms"
+	},
+	"$[].series": { "hidden": true },
+	"$[].cpu": { "hidden": true },
+	"$[].os": { "hidden": true }
+}

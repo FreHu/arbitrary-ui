@@ -59,6 +59,19 @@ The lock lives in the git directory, so the checkout's worktrees wait for each o
 | `npm run test:vscode`  | the VS Code UI tests (builds first)                                                                                  | the browser and VS Code to itself |
 | `npm run bench`        | every benchmark; prints timings, never fails                                                                         | nothing                           |
 
+### How long each run took
+
+Every run of the tests, the lint and the type check adds a line to `run-log/runs.ndjson`. Git ignores the file, so it holds this checkout's runs alone. Open it in Arbitrary UI: `run-log/runs.aui.json` beside it shows the runs as a table, newest first, and charts the wall time over time, a color per command, scope and machine.
+
+A line holds:
+
+- **When and on what:** the time, the commit and whether the tree had changes, the machine (its CPU and core count, or `ci`), the OS.
+- **What ran:** `kind` (`test`, `lint`, `lint:fast`, `check`) and `scope`, `full` or the projects, files and filters given.
+- **How long:** `wallMs`, and `parts`: a test run's node and browser phases, or each step of a lint or check (prettier, ESLint, each svelte-check program).
+- **For tests:** each project's files' time added up, Vitest's split of it (environment, setup, import, tests), the passed, failed and skipped counts, and the ten slowest files.
+
+The reporter is `scripts/lib/run-log-reporter.ts`, wired into `vitest.config.ts`; `scripts/check.ts` writes the lint's and the check's lines. Watch mode logs nothing. CI writes the line too, but keeps no file between runs: GitHub's run history has those times.
+
 ## Accessibility
 
 `npm run test:a11y` runs every spec whose file name contains `accessib` or `keyboard`. Name a new accessibility spec that way and the command finds it.

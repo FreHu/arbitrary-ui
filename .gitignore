@@ -53,3 +53,7 @@ packages/examples/src/fixtures/huge-table.json
 /release
 
 /plugins/*/evals/results
+
+# Each run of the tests, the lint and the type check, timed (scripts/lib/run-log.ts); the aui file beside it is the repo's.
+run-log/*
+!run-log/runs.aui.json
