@@ -171,6 +171,12 @@ export const isNumeric = (v: unknown): v is number | bigint =>
 export const isEmpty = (v: unknown): v is undefined | null | '' =>
 	v === undefined || v === null || v === '';
 
+/** Decides whether a value has nothing to show on a line of its own: an empty cell, list or object. */
+export const showsNothing = (v: unknown) =>
+	isEmpty(v)
+	|| (Array.isArray(v) && !v.length)
+	|| (isPlainObject(v) && !Object.keys(v).length);
+
 export interface Extent {
 	min: number;
 	max: number;

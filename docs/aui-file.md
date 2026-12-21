@@ -302,7 +302,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `"start"` pins it to the edge the table starts from, the left.
   - `"end"` pins it to the other edge, for example a total or a status.
   - **Unset**, a column scrolls with the rest. A comparison's key column is the exception: it starts pinned at the start.
-- **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.
+- **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. A row whose value is empty, or an empty list or object, gets no line. Search, sort and filters still use it.
 - **`cards`**, on the table: `true` shows every column below its row, so each item reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and **Save view** writes it so. A column's own `"detail": false` keeps it a column.
 - **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. Unset, as many fit side by side as the width allows. The number beside the toolbar's **Cards** sets it too, and **Save view** writes it. While it is unset, the box shows the count that fits, greyed; emptying the box unsets it. On a phone only one card fits, so the number isn't shown there.
 - **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25, or 100 in a table shown as a tree.

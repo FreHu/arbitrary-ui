@@ -907,11 +907,11 @@ describe('a viewer', () => {
 				title: 'Login fails',
 				body: 'After the update the login form spins forever.'
 			},
-			// Enough rows for the table to offer search.
+			// Enough rows for the table to offer search. An empty list or object shows no line.
 			...[2, 3, 4, 5, 6].map((id) => ({
 				id,
 				title: `Typo ${id}`,
-				body: ''
+				body: id === 2 ? [] : id === 3 ? {} : ''
 			}))
 		];
 		await render(Viewer, {

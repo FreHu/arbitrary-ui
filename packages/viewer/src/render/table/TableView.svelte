@@ -55,7 +55,7 @@
 		type FieldOptions,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { showsNothing } from '@arbitrary-ui/core/infer/guards';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import { toDate } from '@arbitrary-ui/core/infer/values/dates';
 	import { booleanWrittenAs } from '@arbitrary-ui/core/infer/values/written-as';
@@ -1925,7 +1925,9 @@
 
 {#snippet dataRow(line: TreeNode & { kind: 'leaf' })}
 	{const row = $derived(line.row)}
-	{const detailed = $derived(cm.details.filter((c) => !isEmpty(row.cells[c])))}
+	{const detailed = $derived(
+		cm.details.filter((c) => !showsNothing(row.cells[c]))
+	)}
 	<tr
 		class="au-row"
 		data-depth={line.depth}
