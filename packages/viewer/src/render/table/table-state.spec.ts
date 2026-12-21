@@ -134,4 +134,26 @@ describe('the rows a table shows', () => {
 		expect(t.rows.filtered).toHaveLength(2);
 		expect(t.rows.totals?.[1]).toMatchObject({ fn: 'max', text: '4' });
 	});
+
+	it('are sorted by a column `columns` leaves out, a computed one too', () => {
+		const t = tableOf(
+			[
+				{ test: 'a', status: 'passed', took: 3 },
+				{ test: 'b', status: 'failed', took: 1 },
+				{ test: 'c', status: 'passed', took: 2 }
+			],
+			{
+				$: {
+					compute: { rank: "status == 'failed' ? 0 : 1" },
+					columns: [columnKey('test'), columnKey('status')],
+					sort: [
+						{ by: columnKey('rank'), dir: 'asc' },
+						{ by: columnKey('took'), dir: 'desc' }
+					]
+				}
+			}
+		);
+		expect(t.rows.sorted.map((r) => r.cells.test)).toEqual(['b', 'a', 'c']);
+		t.rows.dispose();
+	});
 });

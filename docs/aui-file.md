@@ -316,7 +316,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - **Each folder** is a line that opens and closes. Each item is named by the last part of its path.
   - **A path ending in `/`** (`"drafts/"`) is a folder of its own, shown even when empty.
   - **A button** switches between the tree and the flat table.
-- **`sort`**, on the table (`$` for a root list, `orders` for a list inside): the columns it opens sorted by, as a list: `[{ "by": "amount", "dir": "desc" }]`. The first column sorts first. Each next one orders the items the ones before leave tied. Without `dir`, a column sorts ascending.
+- **`sort`**, on the table (`$` for a root list, `orders` for a list inside): the columns it opens sorted by, as a list: `[{ "by": "amount", "dir": "desc" }]`. The first column sorts first. Each next one orders the items the ones before leave tied. Without `dir`, a column sorts ascending. A column that `columns` leaves out or `hidden` hides still sorts, so a computed rank can order the items unseen.
 - **`filter`**, on a column: what it opens filtered to. You can change or clear it, and once cleared, it stays cleared. The filters are:
   - `["paid", "shipped"]`: these values. `null` keeps empty cells.
   - `{ "except": ["Vienna"] }`: every value but these. On a number or date column, give numbers or `yyyy-mm-dd` days.

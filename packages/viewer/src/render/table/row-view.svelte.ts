@@ -611,10 +611,11 @@ export class RowView {
 	/**
 	 * Lists the columns the rows are sorted by, the leading one first, then those ordering its ties.
 	 * A column the data doesn't have (options written for other data) is left out rather than shown
-	 * as an empty sort, and a column named twice counts where it comes first.
+	 * as an empty sort; one `columns` leaves out or `hidden` hides still sorts. A column named twice
+	 * counts where it comes first.
 	 */
 	readonly sortKeys = $derived.by((): SortKey[] => {
-		const columns = this.#host.columns.columns;
+		const columns = this.#host.columns.allColumns;
 		const sort = this.#host.fieldOptions()?.sort ?? [];
 		return sort
 			.filter(
