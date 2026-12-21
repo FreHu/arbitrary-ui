@@ -13,6 +13,7 @@ DuckDB wrote this table. Its first rows hold the extremes, and its last row is e
 - **A time with a zone, or as written.** `instant` is a moment, shown in your zone. `naive` states no zone, so it shows as written, and its column says so. Dates from the year 1 to 9999 stay in range.
 - **Nested values open as tables.** `pairs` is a list of structs, `nested` a struct holding a list, `grid` a list of lists, and `attrs` a map of keys and values.
 - **An empty value is missing**, not the text `null`.
+- **A lowest and highest only where the file states them.** The column summary reads them from the file's footer. DuckDB writes none for `f32`, a FLOAT column holding a NaN, so its Min and Max are blank.
 
 The file's own aui file beside it names two columns and how `naive` shows, as it would opened alone.
 

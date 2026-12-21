@@ -66,3 +66,32 @@ describe('files from other writers', () => {
 		}
 	);
 });
+
+describe('the column summary from other writers', () => {
+	const summary = async (name: string, column: string) =>
+		(await readParquet(await bytes(files[`./writers/${name}`]))).summary.find(
+			(s) => s.column === column
+		);
+
+	it('gives a FLOAT column its lowest and highest from the footer', async () => {
+		expect(await summary('polars.parquet', 'f32')).toMatchObject({
+			type: 'FLOAT',
+			// Plain JSON has no infinity: written as text, as the rows write it.
+			min: '-Infinity',
+			max: 1.5
+		});
+		expect(await summary('duckdb.parquet', 'f64')).toMatchObject({
+			min: -0,
+			max: 'Infinity'
+		});
+	});
+
+	// DuckDB leaves a float column's min and max out of the footer when the chunk holds a NaN, as
+	// this one does: there is nothing to show, not a value lost.
+	it('shows none where the writer left them out', async () => {
+		const f32 = await summary('duckdb.parquet', 'f32');
+		expect(f32).toMatchObject({ type: 'FLOAT', empty: 1 });
+		expect(f32).not.toHaveProperty('min');
+		expect(f32).not.toHaveProperty('max');
+	});
+});
