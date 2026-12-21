@@ -6,7 +6,12 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { formulaTrialOf, reportOf } from '@arbitrary-ui/viewer/report';
-import { exportFile, type ExportOptions } from './export-file';
+import {
+	ARTIFACT_BYTES,
+	exportFile,
+	pageSizeWarning,
+	type ExportOptions
+} from './export-file';
 import { options, TempFolder } from './files-testing';
 // The command installs the shipped plugins (cli.ts); a workbook needs its file type.
 import '@arbitrary-ui/shipped/install-core';
@@ -14,6 +19,13 @@ import '@arbitrary-ui/shipped/install-core';
 const folder = new TempFolder();
 const write = (files: Record<string, string>) => folder.write(files);
 const o = options<ExportOptions>;
+
+describe('pageSizeWarning', () => {
+	it('warns of a page past what a pull request artifact takes, and not under it', () => {
+		expect(pageSizeWarning(ARTIFACT_BYTES)).toBeUndefined();
+		expect(pageSizeWarning(4_200_000)).toMatch(/4\.0 MiB.*3\.74 MiB.*503/);
+	});
+});
 
 describe('exportFile', () => {
 	it("carries the caller's brand line, or none", async () => {

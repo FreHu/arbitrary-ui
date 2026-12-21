@@ -233,6 +233,19 @@ export function schemaWarnings(
 	return breaksText(schemaBreaks(value, schema, files));
 }
 
+/** Holds the most a GitHub pull request artifact takes, 3.74 MiB, a little under it. */
+export const ARTIFACT_BYTES = 3_900_000;
+
+/**
+ * Warns of a page too big to publish as a pull request artifact: GitHub answers it with a 503,
+ * which reads as an outage rather than as "too big".
+ */
+export function pageSizeWarning(bytes: number): string | undefined {
+	if (bytes <= ARTIFACT_BYTES) return undefined;
+	const mib = (bytes / 2 ** 20).toFixed(1);
+	return `The page is ${mib} MiB. A GitHub pull request artifact takes 3.74 MiB at most, and GitHub answers a bigger one with a 503. --select keeps a part of the data.`;
+}
+
 /** Lists where the data breaks a schema, one line each, and a line counting the rest. */
 export function breaksText(found: SchemaBreaks): string[] {
 	if (found.unchecked !== undefined)

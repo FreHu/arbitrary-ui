@@ -18,7 +18,7 @@ import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
-import type { ExportOptions } from './export-file';
+import { pageSizeWarning, type ExportOptions } from './export-file';
 import { exportWithEmbeds } from './embedded-files';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
 import { DIFF_FORMATS, diffFiles } from './diff-files';
@@ -237,11 +237,14 @@ async function exportCommand(args: string[]) {
 	});
 	// Part by part: the files a page carries can be more text than one string holds.
 	const fd = openSync(out, 'w');
+	let bytes = 0;
 	try {
-		for (const part of parts) writeSync(fd, part);
+		for (const part of parts) bytes += writeSync(fd, part);
 	} finally {
 		closeSync(fd);
 	}
+	const tooBig = pageSizeWarning(bytes);
+	if (tooBig) warn([tooBig]);
 	console.log(out);
 	if (values.open) open(out);
 }
