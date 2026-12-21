@@ -1,6 +1,6 @@
 // Finds the files beside a document that an exported page carries: every file the document names by
-// its path (an embed, an image, a song, a shader), the aui file of each, and what each text file among
-// them names in turn. Names are found in the text as written, so a part that reads a file beside the
+// its path (an embed, an image, a song, a shader), the aui file, schema and CSS beside each, and what
+// each text file among them names in turn. Names are found in the text as written, so a part that reads a file beside the
 // document needs no list of its own here: naming the file is enough.
 import { extensionOf } from './file-name';
 import { folderOf } from './folder-path';
@@ -112,7 +112,7 @@ export interface CarriedFile {
 
 /**
  * Reads the files among `files` (paths from the document's folder) that `texts` name, with the aui
- * file of each, and what each text file among them names from its own folder, to any depth. `read`
+ * file, schema and CSS beside each, and what each text file among them names from its own folder, to any depth. `read`
  * gives undefined for a file it can't read, which is left out.
  */
 export async function carriedFiles(
@@ -132,8 +132,9 @@ export async function carriedFiles(
 			if (!bytes) continue;
 			const text = isText(bytes);
 			carried.set(path, { bytes, text });
-			const aui = sidecarNames(path).aui;
-			if (listed.has(aui) && !carried.has(aui)) named.add(aui);
+			const { aui, schema, css } = sidecarNames(path);
+			for (const beside of [aui, schema, css])
+				if (listed.has(beside) && !carried.has(beside)) named.add(beside);
 			if (text && bytes.length <= SCANNED_BYTES)
 				for (const f of filesNamedIn(
 					decoder.decode(bytes),

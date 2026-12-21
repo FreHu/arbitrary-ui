@@ -1,6 +1,6 @@
 // Reads the files a markdown file embeds (`[Timings](timings.csv "embed")`) from disk, as the viewer
-// reads them through its host (loadEmbed): each with its own aui file, the options both state moved
-// under the embed's place. The command line reads the folder the file is in, so it shows what the
+// reads them through its host (loadEmbed): each with its own aui file and schema, the options they
+// state moved under the embed's place. The command line reads the folder the file is in, so it shows what the
 // app shows where it reads that folder too.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -61,7 +61,12 @@ export async function withEmbeds(
 				whole: true
 			});
 			if (read.kind === 'data' || read.kind === 'markdown') {
-				auiOptions = { ...auiOptions, ...read.options };
+				// The schema's names under the file's own options, as for the file opened alone.
+				auiOptions = {
+					...auiOptions,
+					...read.beside.schemaOptions,
+					...read.options
+				};
 				return {
 					kind: 'data',
 					lang: b.path.split('.').at(-1) ?? '',

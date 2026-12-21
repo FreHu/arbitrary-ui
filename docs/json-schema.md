@@ -22,6 +22,8 @@ A JSON Schema for the data is read as options. The [aui file](aui-file.md)'s opt
 - `orders.schema.json` beside `orders.json`, opened or dropped with it
 - the data's own `"$schema"`, when that's a path within an opened folder. A `$schema` URL isn't fetched.
 
+A file a markdown page embeds finds its schema the same way, beside it, and its values are checked against it there too.
+
 A schema that isn't JSON is left out, and the note about it names the file it was read from, in every host and on the command line.
 
 The **Codes named by a schema** example shows a terse export made readable this way. For data without a schema, **Make from the data** in the web app's **Schema** tab writes one ([schema-inference.md](schema-inference.md)).

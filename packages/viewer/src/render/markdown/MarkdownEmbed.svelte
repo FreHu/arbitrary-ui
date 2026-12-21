@@ -15,6 +15,10 @@
 	import { AsyncValue } from '../async-value.svelte';
 	import { localFileProblem } from '../local-file-note';
 	import { loadEmbed, readerFrom, type EmbedState } from './markdown-embed';
+	import { SchemaCheck } from '../schema-check.svelte';
+	import { errorsUnder, variantsUnder } from '../schema-index';
+	import { pageCss } from '../web-css';
+	import { styleParent } from '../shadow';
 	import { embedShift, opensWithHeading } from './markdown-contents';
 	import MarkdownData from './MarkdownData.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
@@ -22,8 +26,9 @@
 	/**
 	 * Renders a link that embeds the file it names (`[Timings](timings.csv "embed")`): the file's data as
 	 * it would show opened alone, under the link as its caption, or a markdown file's text. The file's own
-	 * options and its aui file's apply, the document's over them. A file that can't show leaves the link,
-	 * saying why; so does `link`, an embed inside a file another embeds.
+	 * options and its aui file's apply, the document's over them; its schema names and checks its values,
+	 * and its CSS restyles it alone. A file that can't show leaves the link, saying why; so does `link`,
+	 * an embed inside a file another embeds.
 	 *
 	 * A markdown file reads as a section of the document: its headings sit a level under `above`, and
 	 * the heading it opens with, made a link to it, stands in for the caption.
@@ -84,12 +89,53 @@
 	const localFile = $derived(
 		s.localFile && readerFrom(s.localFile, block.path)
 	);
+	const beside = $derived('beside' in read ? read.beside : undefined);
+	/** Holds what its schema says, under the document's schema options, as for a file opened alone. */
+	const schemaOptions = $derived(
+		beside && Object.keys(beside.schemaOptions).length
+			? { ...beside.schemaOptions, ...s.schemaOptions }
+			: s.schemaOptions
+	);
+	/** Checks the file against its own schema, as the file opened alone is checked. */
+	const check = new SchemaCheck();
+	$effect(() => {
+		const value = read.kind === 'data' ? read.value : undefined;
+		check.run(value, beside?.schema, beside?.schemaFiles);
+	});
+	$effect(() => () => check.stop());
 	setSettings(
 		Object.create(s, {
 			auiOptions: { get: () => auiOptions },
-			localFile: { get: () => localFile }
+			localFile: { get: () => localFile },
+			schemaOptions: { get: () => schemaOptions },
+			schemaErrors: {
+				get: () =>
+					check.result
+						? errorsUnder(check.result, path, s.schemaErrors)
+						: s.schemaErrors
+			},
+			schemaVariants: {
+				get: () =>
+					check.variants
+						? variantsUnder(check.variants, path, s.schemaVariants)
+						: s.schemaVariants
+			}
 		}) as RenderSettings
 	);
+	/** Names this embed for its CSS, which reaches only inside it. */
+	const uid = $props.id();
+	$effect(() => {
+		const css = beside?.css;
+		if (!css?.trim() || !figure) return;
+		const el = document.createElement('style');
+		el.dataset.arbitraryUi = 'embed';
+		el.textContent = pageCss(
+			`.au-markdown-embed[data-au-embed="${uid}"] {\n${css}\n}`,
+			s.webMedia?.sites ?? []
+		).css;
+		styleParent(figure).append(el);
+		return () => el.remove();
+	});
 	/** Holds the file's value with the masks applied, as the document's own values are. */
 	const shown = $derived(
 		read.kind === 'data' ? masked(read.value, auiOptions, path) : undefined
@@ -164,6 +210,7 @@
 	<figure
 		bind:this={figure}
 		class="au-markdown-embed"
+		data-au-embed={uid}
 		aria-busy={read.kind === 'loading'}
 		aria-label={titled ? block.caption : undefined}
 	>

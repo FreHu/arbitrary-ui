@@ -1,6 +1,6 @@
 // Reads the file a markdown embed names (`[Timings](timings.csv "embed")`) through the host, as the
-// viewer would read it opened alone: its text, its own aui file beside it, the options both state
-// moved under the place it shows at. MarkdownEmbed.svelte shows what this finds.
+// viewer would read it opened alone: its text, and its aui file, schema and CSS beside it (readBeside),
+// the options they state moved under the place it shows at. MarkdownEmbed.svelte shows what this finds.
 import {
 	cellReading,
 	parseAui,
@@ -22,7 +22,11 @@ import { readFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { joinPath, folderOf } from '@arbitrary-ui/core/input/folder-path';
-import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import {
+	readBeside,
+	type FolderReader
+} from '@arbitrary-ui/core/input/read-beside';
+import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { LocalFile } from '../context';
 
@@ -37,6 +41,18 @@ export function linkTitle(html: string, href: string): string {
 	const m = OPENING_HEADING.exec(html);
 	if (!m || /<a[\s>]/.test(m[2])) return html;
 	return `${m[1]}<a href="${escapeHtml(href)}">${m[2]}</a>${m[3]}${html.slice(m[0].length)}`;
+}
+
+/** Holds what lies beside an embedded file and applies to it, as when it is opened alone. */
+export interface EmbedBeside {
+	/** Holds its JSON Schema's text, which its values are checked against. */
+	schema?: string;
+	/** Holds the files the schema's `$ref`s reach, by path from its folder. */
+	schemaFiles: Record<string, string>;
+	/** Holds its own CSS, which restyles it alone. */
+	css?: string;
+	/** Holds what the schema says (titles, names of codes), under the embed's place. */
+	schemaOptions: AuiOptions;
 }
 
 /** Says what became of an embed's file. */
@@ -61,8 +77,14 @@ export type EmbedState =
 			options: AuiOptions;
 			/** Says the file holds more rows than were read (a big Parquet file): `shown` of `total`. */
 			part?: DocumentPart;
+			beside: EmbedBeside;
 	  }
-	| { kind: 'markdown'; doc: MarkdownDoc; options: AuiOptions };
+	| {
+			kind: 'markdown';
+			doc: MarkdownDoc;
+			options: AuiOptions;
+			beside: EmbedBeside;
+	  };
 
 /**
  * Reads an embed's file for the place `under` (`['blocks', 3, 'value']`) as opening it alone reads it
@@ -98,19 +120,37 @@ export async function loadEmbed(
 		{ whole }
 	);
 	if (read.error) return { kind: 'failed', reason: read.error };
+	const text = read.value ? '' : read.decoded.text;
+	// What lies beside it, found as opening it alone finds it: its aui file, its schema (the one its
+	// `$schema` names, else `name.schema.json`) and CSS.
+	const found = await readBeside(
+		besideReader(localFile, embed.path),
+		baseName(embed.path),
+		text
+	);
 	// Its own aui file says which of its columns read as versions or as lists, and wins over what the
 	// file states.
-	const beside = await auiBeside(localFile, embed.path);
+	const beside = found.auiText ? parseAui(found.auiText).auiOptions : undefined;
+	const besideFor = (value: unknown): EmbedBeside => ({
+		schema: found.schema,
+		schemaFiles: found.schemaFiles,
+		css: found.css,
+		schemaOptions: embedOptions(
+			schemaOptionsOf(found.schema, found.schemaFiles),
+			under,
+			value
+		)
+	});
 	if (read.value) {
 		const stated = { ...read.auiOptions, ...beside };
 		return {
 			kind: 'data',
 			value: read.value,
 			options: embedOptions(stated, under, read.value),
-			...(read.part && { part: read.part })
+			...(read.part && { part: read.part }),
+			beside: besideFor(read.value)
 		};
 	}
-	const text = read.decoded.text;
 	const markdown = embedsMarkdown(embed);
 	if (markdown && own !== undefined && text === own) return { kind: 'self' };
 	const { versions, lists, header } = cellReading(beside ?? {});
@@ -126,7 +166,8 @@ export async function loadEmbed(
 		return {
 			kind: 'markdown',
 			doc,
-			options: embedOptions(placeBlockOptions(stated, doc), under, doc)
+			options: embedOptions(placeBlockOptions(stated, doc), under, doc),
+			beside: besideFor(doc)
 		};
 	}
 	return {
@@ -134,18 +175,23 @@ export async function loadEmbed(
 		value: parsed.value,
 		...(parsed.csv !== undefined
 			&& Array.isArray(parsed.value) && { table: true as const }),
-		options: embedOptions(stated, under, parsed.value)
+		options: embedOptions(stated, under, parsed.value),
+		beside: besideFor(parsed.value)
 	};
 }
 
-/** Reads the options of the aui file beside the file at `path`; none when it isn't there or can't be read. */
-async function auiBeside(
+/** Reads the folder of the file at `path` through the host, for readBeside: a file it can't read is none. */
+const besideReader = (
 	localFile: LocalFile | undefined,
 	path: string
-): Promise<AuiOptions | undefined> {
-	const blob = await localFile?.(sidecarNames(path).aui).catch(() => undefined);
-	return blob && parseAui(await blob.text()).auiOptions;
-}
+): FolderReader => ({
+	read: async (p) => {
+		const blob = await localFile?.(joinPath(folderOf(path), p)).catch(
+			() => undefined
+		);
+		return blob?.text();
+	}
+});
 
 /**
  * Makes the host's reader for what an embedded file names: its paths start at its own folder, as

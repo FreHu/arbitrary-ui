@@ -76,20 +76,29 @@ describe('carriedFiles', () => {
 		),
 		'timings.csv': enc.encode('a,b\n1,2'),
 		'timings.aui.json': enc.encode('{}'),
+		'timings.schema.json': enc.encode('{}'),
+		'timings.css': enc.encode('.au-th {}'),
 		'sub/notes.md': enc.encode('![](pic.png)'),
 		'sub/pic.png': new Uint8Array([137, 80, 78, 71, 0, 0]),
 		'unrelated.csv': enc.encode('x')
 	};
 	const read = (p: string) => Promise.resolve(folder[p]);
 
-	it('carries what the document names, their aui files, and what they name', async () => {
+	it('carries what the document names, the aui file, schema and CSS beside each, and what they name', async () => {
 		const carried = await carriedFiles(
 			['[T](timings.csv "embed")\n[N](sub/notes.md "embed")'],
 			Object.keys(folder),
 			read
 		);
 		expect([...carried.keys()].sort()).toEqual(
-			['sub/notes.md', 'sub/pic.png', 'timings.aui.json', 'timings.csv'].sort()
+			[
+				'sub/notes.md',
+				'sub/pic.png',
+				'timings.aui.json',
+				'timings.schema.json',
+				'timings.css',
+				'timings.csv'
+			].sort()
 		);
 		expect(carried.get('sub/pic.png')?.text).toBe(false);
 		expect(carried.get('timings.csv')?.text).toBe(true);

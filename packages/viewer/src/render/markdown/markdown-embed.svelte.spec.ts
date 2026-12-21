@@ -226,3 +226,60 @@ it("reads an embedded markdown file as a section: its title the link, its headin
 		.element(page.getByRole('heading', { name: 'Views', level: 3 }))
 		.toBeInViewport();
 });
+
+describe('an embed with a schema and CSS beside its file', () => {
+	const folder: Record<string, string> = {
+		'orders.json': '[{ "st": "P", "qty": 2 }, { "st": "X", "qty": 1 }]',
+		'orders.schema.json': JSON.stringify({
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					st: { title: 'Status', enum: ['P', 'S'] },
+					qty: { title: 'Quantity', type: 'integer' }
+				}
+			}
+		}),
+		'orders.css': '.au-th { text-transform: uppercase; }'
+	};
+	renderOnce(() =>
+		renderView(Preview, {
+			value: parseMarkdown(
+				[
+					'# Orders',
+					'',
+					'| A | B |',
+					'|---|---|',
+					'| 1 | 2 |',
+					'',
+					'[Orders](orders.json "embed")'
+				].join('\n')
+			),
+			localFile: (path: string) =>
+				Promise.resolve(path in folder ? new Blob([folder[path]]) : undefined)
+		})
+	);
+
+	it("names its columns by the schema's titles and flags a value the schema refuses", async () => {
+		await expect.poll(() => headings('Orders')).toEqual(['Status', 'Quantity']);
+		const figure = document.querySelector('figure.au-markdown-embed')!;
+		await expect
+			.poll(() =>
+				[...figure.querySelectorAll('.au-invalid')].map((el) =>
+					el.textContent?.trim()
+				)
+			)
+			.toEqual(['X']);
+	});
+
+	it('keeps its CSS inside the embed: the page’s own table around it keeps its headings', async () => {
+		const figure = document.querySelector('figure.au-markdown-embed')!;
+		await expect
+			.poll(() => getComputedStyle(figure.querySelector('th')!).textTransform)
+			.toBe('uppercase');
+		const own = [...document.querySelectorAll('th')].find(
+			(th) => !figure.contains(th)
+		)!;
+		expect(getComputedStyle(own).textTransform).toBe('none');
+	});
+});

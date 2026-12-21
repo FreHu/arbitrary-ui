@@ -67,3 +67,39 @@ export function indexErrors(
 		total
 	};
 }
+
+/**
+ * Moves an embedded file's errors under the place it shows at in the document (`under`), and lays
+ * them beside the document's own: a file checked on its own is found by the document's paths.
+ */
+export function errorsUnder(
+	own: SchemaErrors,
+	under: Path,
+	document?: SchemaErrors
+): SchemaErrors {
+	const at = new Map(document?.at);
+	for (const errs of own.at.values())
+		for (const err of errs) {
+			const moved = { ...err, path: [...under, ...err.path] };
+			const k = pathKey(moved.path);
+			at.set(k, [...(at.get(k) ?? []), moved]);
+		}
+	const missing = new Map(document?.missing);
+	for (const m of own.missing.values()) {
+		const parent = [...under, ...m.parent];
+		missing.set(pathKey(parent), { parent, keys: m.keys });
+	}
+	return { at, missing, total: own.total + (document?.total ?? 0) };
+}
+
+/** Moves an embedded file's `oneOf` forms under its place in the document, beside the document's own. */
+export function variantsUnder(
+	own: SchemaVariants,
+	under: Path,
+	document?: SchemaVariants
+): SchemaVariants {
+	const out = new Map(document);
+	for (const [k, v] of own)
+		out.set(pathKey([...under, ...(JSON.parse(k) as string[])]), v);
+	return out;
+}

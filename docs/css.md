@@ -4,7 +4,7 @@ A data file's own CSS sits beside it: `orders.css` for `orders.json`. In the web
 
 ## Custom CSS
 
-The CSS tab applies to its own preview only: every rule is nested under that preview's root, an `.au-root` element with its own `data-au-root`. Other viewers on the page, such as the web app's Files pane, keep their looks. Use `&` for the root itself. For example, `[data-color-scheme="dark"] & .au-th { … }` applies in dark mode.
+The CSS tab applies to its own preview only: every rule is nested under that preview's root, an `.au-root` element with its own `data-au-root`. Other viewers on the page, such as the web app's Files pane, keep their looks, and the CSS beside a file a markdown page embeds restyles only that embed. Use `&` for the root itself. For example, `[data-color-scheme="dark"] & .au-th { … }` applies in dark mode.
 
 ```css
 .au-th {
