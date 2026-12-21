@@ -66,9 +66,12 @@ describe('the select option', () => {
 			markPaths: true
 		});
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
-		expect(text()).toContain(
-			t('select.caption', { query: '$.data.products', count: 1, n: '1' })
-		);
+		// A query naming one place shows as the path to it, each step widening the view.
+		expect(
+			[...document.querySelectorAll('.au-select-trail li')].map((li) =>
+				(li.textContent ?? '').replace(/[›\s]+/g, ' ').trim()
+			)
+		).toEqual(['$', 'data', 'products']);
 		expect(text()).toContain('€9.00');
 		expect(text()).not.toContain('Cost');
 		expect(pathOf('name')).toEqual(['data', 'products', 0, 'name']);
