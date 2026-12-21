@@ -23,6 +23,7 @@
 	import Waveform from './Waveform.svelte';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
+	import { AsyncValue } from '@arbitrary-ui/viewer/render/async-value.svelte.ts';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { playbackNearby, queueNearby, type Queue } from './playback.svelte';
 	import { player } from './player.svelte';
@@ -74,7 +75,6 @@
 	const playing = $derived(shared ? shared.playback.playing : ownPlaying);
 	const time = $derived(shared ? shared.playback.time : ownTime);
 	const duration = $derived(shared ? shared.playback.duration : ownDuration);
-	let peaks = $state.raw<Peaks>();
 	let ownAnalyser = $state.raw<AnalyserNode>();
 	const analyser = $derived(shared ? shared.analyser : ownAnalyser);
 	/**
@@ -83,7 +83,6 @@
 	 * once a link has played.
 	 */
 	let playedLink = $state(false);
-	let fetched = false;
 	/** In a table cell a spectrogram opening under the clip would make the row jump. */
 	const inCell = $derived(!!box?.closest('td'));
 
@@ -94,6 +93,21 @@
 	const beside = new FileBeside(s, () =>
 		sound.local && (wanted || !inCell) ? sound.src : undefined
 	);
+	/** Holds the waveform: of audio in the data, its bytes from its data: or blob: URL; of a file beside the data, once read. */
+	const drawn = new AsyncValue(
+		() => {
+			const src = sound.src;
+			if (sound.inline)
+				return draw(inlineKey(src), async () =>
+					(await fetch(src)).arrayBuffer()
+				);
+			const b = beside.blob;
+			return b && draw(fileKey(src, b), () => b.arrayBuffer());
+		},
+		// The last waveform stays while the same one is looked up again: the block drawn again as its text changes.
+		{ keep: true, report: false }
+	);
+	const peaks = $derived(drawn.current);
 	const onWeb = $derived(!sound.inline && !sound.local);
 	/** Marks a sound on the web the reader agreed to load: until then the <audio> has nothing to fetch. */
 	let webAllowed = $state(false);
@@ -174,36 +188,24 @@
 	const sung = $derived(nearby?.lines[nearby.current]);
 
 	/** Gets the waveform under `key`: drawn before, or read with `bytes` and decoded now. */
-	async function draw(key: string, bytes: () => Promise<ArrayBuffer>) {
+	async function draw(
+		key: string,
+		bytes: () => Promise<ArrayBuffer>
+	): Promise<Peaks | undefined> {
 		const had = knownPeaks(key);
-		if (had) {
-			peaks = had;
-			return;
-		}
+		if (had) return had;
 		const b = await bytes();
-		if (b.byteLength > MAX_DECODE) return;
+		if (b.byteLength > MAX_DECODE) return undefined;
 		try {
-			peaks = peaksFromBuffer(await decode(b));
-			keepPeaks(key, peaks);
+			const made = peaksFromBuffer(await decode(b));
+			keepPeaks(key, made);
+			return made;
 		} catch {
 			// Undecodable here (an unsupported codec): it may still play.
+			return undefined;
 		}
 	}
 
-	// Audio in the data: its bytes from its data: or blob: URL.
-	$effect(() => {
-		if (!sound.inline || fetched) return;
-		fetched = true;
-		const src = sound.src;
-		draw(inlineKey(src), async () => (await fetch(src)).arrayBuffer()).catch(
-			() => {}
-		);
-	});
-	// A file beside the data, once read.
-	$effect(() => {
-		const b = beside.blob;
-		if (b) draw(fileKey(sound.src, b), () => b.arrayBuffer()).catch(() => {});
-	});
 	// A play asked for before the file was read starts once it is.
 	$effect(() => {
 		if (!beside.url || !playWhenRead || !own) return;

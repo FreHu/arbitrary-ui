@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { FenceProps } from '@arbitrary-ui/viewer/plugins';
+	import { AsyncValue } from '@arbitrary-ui/viewer/render/async-value.svelte.ts';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { allowsWeb } from '@arbitrary-ui/viewer/render/web-media';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { songFile, webSong, webSongTitle } from '../infer/sounds';
 	import { fenceLines, namedLyrics, sitesOf, songTitle } from './fence-lines';
-	import { parseLrc, type Lyrics } from '../infer/lrc';
+	import { parseLrc } from '../infer/lrc';
 	import { t } from '../i18n/index';
 	import { player } from './player.svelte';
 	import AudioClip from './AudioClip.svelte';
@@ -41,25 +42,19 @@
 
 	/** Finds the visualizer the block names, read as text: the first one it lists. */
 	const shaderPath = $derived(fence.shaderPath);
-	let shader = $state.raw<ShaderSource>();
-	// For every sound under the block: its one song, or each track of its playlist.
-	provideShader(() => shader);
-	$effect(() => {
+	const shaderRead = new AsyncValue<ShaderSource | undefined>(() => {
 		const path = shaderPath;
-		let gone = false;
-		shader = undefined;
-		if (!path) return;
-		Promise.resolve(s.localFile?.(path))
+		if (!path) return undefined;
+		return Promise.resolve(s.localFile?.(path))
 			.then((file) => file?.text())
-			.then((code) => {
-				if (!gone && code !== undefined)
-					shader = { name: stem(path).split('/').at(-1)!, code };
-			})
-			.catch(() => {});
-		return () => {
-			gone = true;
-		};
+			.then((code) =>
+				code === undefined
+					? undefined
+					: { name: stem(path).split('/').at(-1)!, code }
+			);
 	});
+	// For every sound under the block: its one song, or each track of its playlist.
+	provideShader(() => shaderRead.current);
 
 	const lyricsOf = (path: string) => namedLyrics(fence, path);
 	/** Holds lyrics the block names for no song of its own, shown on their own. */
@@ -67,52 +62,39 @@
 		fence.lrcs.filter((l) => !paths.some((p) => lyricsOf(p) === l))
 	);
 
-	let rows = $state.raw<Record<string, unknown>[]>([]);
-	$effect(() => {
-		const want = paths;
-		let gone = false;
-		// A song on the web is named by its link, never read for its tags: nothing loads before the
-		// reader agrees, and then it streams. Lyrics the block names are read from the folder.
-		const onWeb = (p: string) => ({ sound: p, title: webSongTitle(p) });
-		rows = want.map((p) =>
+	// A song on the web is named by its link, never read for its tags: nothing loads before the
+	// reader agrees, and then it streams. Lyrics the block names are read from the folder.
+	const onWeb = (p: string) => ({ sound: p, title: webSongTitle(p) });
+	/** Holds each song's row as known before its file is read: its path, or what an earlier drawing read. */
+	const rowsKnown: Record<string, unknown>[] = $derived(
+		paths.map((p) =>
 			webSong(p)
 				? onWeb(p)
 				: (knownSong(s.localFile, p, lyricsOf(p)) ?? { sound: p })
-		);
-		Promise.all(
+		)
+	);
+	const rowsRead = new AsyncValue<Record<string, unknown>[]>(() => {
+		const want = paths;
+		return Promise.all(
 			want.map(async (p) => {
 				if (!webSong(p)) return songRow(s.localFile, p, lyricsOf(p));
 				const lrc = lyricsOf(p);
 				const lyrics = lrc && (await readLyrics(s.localFile, lrc));
 				return lyrics ? { ...onWeb(p), lyrics } : onWeb(p);
 			})
-		)
-			.then((read) => {
-				if (!gone) rows = read;
-			})
-			.catch(() => {});
-		return () => {
-			gone = true;
-		};
+		);
 	});
+	const rows = $derived(rowsRead.current ?? rowsKnown);
 
-	let aloneRead = $state.raw<Lyrics[]>([]);
-	$effect(() => {
+	const aloneRead = new AsyncValue(() => {
 		const want = alone;
-		let gone = false;
-		aloneRead = [];
-		Promise.all(want.map((p) => readLyrics(s.localFile, p)))
-			.then((read) => {
-				if (gone) return;
-				aloneRead = read.flatMap((text) => {
+		return Promise.all(want.map((p) => readLyrics(s.localFile, p))).then(
+			(read) =>
+				read.flatMap((text) => {
 					const l = text && parseLrc(text);
 					return l ? [l] : [];
-				});
-			})
-			.catch(() => {});
-		return () => {
-			gone = true;
-		};
+				})
+		);
 	});
 
 	const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
@@ -204,7 +186,7 @@
 			soundKey="sound"
 		/>
 	{/if}
-	{#each aloneRead as l, i (i)}
+	{#each aloneRead.current ?? [] as l, i (i)}
 		<LyricsAlone lyrics={l} />
 	{/each}
 </div>
