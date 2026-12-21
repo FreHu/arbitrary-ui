@@ -124,9 +124,11 @@ export function makeMaximizable(node: HTMLElement, on: boolean) {
 			marker = document.createComment('maximized');
 			node.before(marker);
 			overlay = document.createElement('div');
-			// au-root, so the user's custom CSS still reaches what it shows; au-maximized's looks
-			// are in hooks.css.
+			// au-root under the preview's own name, so its theme and the file's CSS still reach what it
+			// shows (rootScope); au-maximized's looks are in hooks.css.
 			overlay.className = 'au-root au-maximized';
+			const from = node.closest<HTMLElement>('.au-root')?.dataset.auRoot;
+			if (from) overlay.dataset.auRoot = from;
 			// The color it sat on, which the body it moves to doesn't have: an embed's box, a host's panel.
 			// Painted over the page color instead of replacing it: a card's see-through tint would
 			// otherwise leave the overlay see-through too, showing the page's own header through it.

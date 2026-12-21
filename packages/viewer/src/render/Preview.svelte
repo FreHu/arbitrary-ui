@@ -20,7 +20,7 @@
 		ViewChoices
 	} from '../document/view-choices.svelte';
 	import { styleParent } from './shadow';
-	import { pageCss } from './web-css';
+	import { pageCss, rootScope } from './web-css';
 	import { pageWebImages } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
 	import { placedOptions, readied } from '@arbitrary-ui/core/infer/as-shown';
@@ -696,6 +696,8 @@
 	});
 
 	let root: HTMLDivElement;
+	/** Names this preview's root, which its theme and the file's CSS are scoped to (rootScope). */
+	const rootId = $props.id();
 
 	/** Holds the side panel the tables below publish to (side-panel.svelte.ts). */
 	const panel = new SidePanelState();
@@ -990,7 +992,8 @@
 	});
 
 	// Applies the theme, then the file's own CSS: later in the page, so the file's wins a tie. Both are
-	// nested under .au-root, so bare selectors only reach the preview. textContent (not
+	// nested under this preview's own root, so bare selectors reach only this preview, not another
+	// viewer on the same page (the web app's Files pane is one). textContent (not
 	// innerHTML) means a stray </style> can't escape into markup. What they'd load from the web
 	// waits for the reader's sites, or their answer to the page's offer, which counts it.
 	const pageSheets = $derived.by(() => {
@@ -1004,7 +1007,7 @@
 			.filter(([, text]) => text.trim())
 			.map(([kind, text]) => ({
 				kind,
-				...pageCss(`.au-root {\n${text}\n}`, sites)
+				...pageCss(`${rootScope(rootId)} {\n${text}\n}`, sites)
 			}));
 	});
 	images.hold(() => pageSheets.flatMap((s) => s.blocked));
@@ -1058,6 +1061,7 @@
      color would be resolved there, before the theme. -->
 <div
 	bind:this={root}
+	data-au-root={rootId}
 	data-listed={listedPaths}
 	class={[
 		`au-root root ${className}`,

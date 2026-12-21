@@ -44,7 +44,7 @@ Every stylesheet of ours puts its rules in a cascade layer, always in this order
 
 A later layer beats an earlier one, whatever the selectors. Unlayered CSS beats every layer.
 
-- A data file's CSS, the CSS tab and a theme are unlayered. They are nested under `.au-root` and written into the page as they are. So they win over anything of ours without `!important` or a heavier selector.
+- A data file's CSS, the CSS tab and a theme are unlayered. They are nested under their own preview's root (`.au-root[data-au-root=…]`) and written into the page as they are. So they win over anything of ours without `!important` or a heavier selector.
 - A host's own stylesheet (`apps/vscode/src/webview/webview.css`, `apps/element/src/element.css`) is unlayered too. It holds the few rules only that host needs.
 
 The order is set by whichever stylesheet with a layer the browser meets first. That is not always `layout.css`:

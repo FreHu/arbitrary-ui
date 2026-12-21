@@ -268,7 +268,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
-	/** Holds CSS for the view, as a data file's own `.css` (nested under `.au-root`). */
+	/** Holds CSS for the view, as a data file's own `.css` (nested under this view's root). */
 	get css() {
 		return this.#css;
 	}

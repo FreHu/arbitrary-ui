@@ -5,6 +5,12 @@ import {
 } from '@arbitrary-ui/core/infer/web-sites';
 
 /**
+ * Writes the selector of one preview's root, which its theme and its file's CSS nest under: the
+ * shared `.au-root` would reach every viewer on the page (the web app's Files pane among them).
+ */
+export const rootScope = (id: string) => `.au-root[data-au-root="${id}"]`;
+
+/**
  * Returns the CSS a document brings (the file's own beside it, a theme) as the page may take it: without
  * what would load from a site the reader hasn't allowed (WebMedia's `sites`). Walked as the browser
  * parsed it, so escapes (`u\72l(`), comments and quotes can't hide an address.
