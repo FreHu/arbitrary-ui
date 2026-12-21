@@ -50,7 +50,9 @@ describe('loadEmbed', () => {
 		expect(read).toEqual({
 			kind: 'data',
 			value: [{ id: 1 }],
-			options: {}
+			options: {},
+			// Nothing beside it either: no schema, no CSS.
+			beside: { schemaFiles: {}, schemaOptions: {} }
 		});
 	});
 
