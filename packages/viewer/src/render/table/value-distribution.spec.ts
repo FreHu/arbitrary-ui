@@ -103,6 +103,33 @@ describe('binText', () => {
 			t('table.distributionValue', { value: '3', n: '5' })
 		);
 	});
+	it('ends a bar of dates on its last moment, never on a day or hour no value reaches', () => {
+		// The span as the language writes it, what both ends share once (EdgeText's `to`).
+		const span = (n: number, _: boolean, step?: string, to?: number) =>
+			to === undefined
+				? `${new Date(n).toISOString()}/${step}`
+				: `${new Date(n).toISOString()}–${new Date(to).toISOString()}/${step}`;
+		const day = bins(['2026-11-24T08:00:00Z', '2026-11-24T08:00:00Z'], 'date');
+		expect(binText(day, 0, span, count)).toBe(
+			t('table.distributionValue', {
+				value: '2026-11-24T08:00:00.000Z/second',
+				n: '2'
+			})
+		);
+		const hours = bins(
+			Array.from({ length: 30 }, (_, i) =>
+				new Date(Date.parse('2026-11-24T08:00:00Z') + i * 600_000).toISOString()
+			),
+			'date'
+		);
+		expect(hours.step).toBe('hour');
+		expect(binText(hours, 0, span, count)).toBe(
+			t('table.distributionValue', {
+				value: '2026-11-24T08:00:00.000Z–2026-11-24T08:59:00.000Z/hour',
+				n: '6'
+			})
+		);
+	});
 	it('runs a span of amounts to the next edge', () => {
 		expect(binText(distribution([0, 2.5], false), 0, edge, count)).toBe(
 			t('table.distributionBin', { from: '0', to: '2.5', n: '5' })
@@ -135,6 +162,11 @@ describe('binFigures', () => {
 				t('table.figure', { figure: t('table.emptyCount'), value: '2' })
 			].join(' · ')
 		);
+	});
+	it('says how many once where one bar holds every value', () => {
+		const one = bins(['2026-11-24T08:00:00Z', '2026-11-24T08:00:00Z'], 'date');
+		expect(one.counts).toHaveLength(1);
+		expect(binFigures(one, edge, count)).not.toContain(figure('count', '2'));
 	});
 	it('gives dates their earliest, median and latest alone', () => {
 		const days = ONE_TO_TWENTY.map(

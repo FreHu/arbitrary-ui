@@ -1,7 +1,7 @@
 import { stringify } from './json';
 import { listOf, t, uiLanguage } from '../i18n/language.svelte';
 import { dateFormat } from '../i18n/intl';
-import { bucketKey } from './shapes/buckets';
+import { bucketKey, wallTime } from './shapes/buckets';
 import { weekHourOf } from './shapes/week-hours';
 import { fold } from './fold';
 import { isEmpty } from './guards';
@@ -238,9 +238,14 @@ export function matchesFilter(
 			const d = toDate(v);
 			if (!d) return !f.from && !f.to;
 			const day = bucketKey(d, 'day', timeZone);
+			// A bound with a time (`2026-11-24T08:10`) is read on the clock, to its minute or second.
+			const at =
+				(f.from?.length ?? 0) > 10 || (f.to?.length ?? 0) > 10
+					? new Date(wallTime(d, timeZone)).toISOString()
+					: day;
 			return (
-				(!f.from || day >= f.from)
-				&& (!f.to || day <= f.to)
+				(!f.from || at.slice(0, f.from.length) >= f.from)
+				&& (!f.to || at.slice(0, f.to.length) <= f.to)
 				&& !f.except?.includes(day)
 			);
 		}

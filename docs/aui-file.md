@@ -323,7 +323,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `["paid", "shipped"]`: these values. `null` keeps empty cells.
   - `{ "except": ["Vienna"] }`: every value but these. On a number or date column, give numbers or `yyyy-mm-dd` days.
   - `{ "min": 100, "max": 500 }`, or either alone. Add `except` for numbers inside the range to leave out.
-  - `{ "from": "2026-03-01", "to": "2026-03-31" }`: days in the display time zone, or either alone. Add `except` for days to leave out.
+  - `{ "from": "2026-03-01", "to": "2026-03-31" }`: days in the display time zone, or either alone. A bound may carry a time, to the minute or second: `"2026-03-01T08:00"` to `"2026-03-01T08:59"` keeps that hour. Add `except` for days to leave out.
   - `{ "weekday": 1, "hour": 3 }`: moments on a weekday (1 is Monday, 7 Sunday) in an hour (0 to 23), or either alone, with days or without. A time written with an offset counts on its own clock, as in [`weekHours`](#charts). Clicking a cell of that heatmap sets this filter.
   - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text. `contains` ignores case and accents, so `"zofie"` keeps `Žofie`. `equals` ignores case only.
   - `"duplicates"`: items whose value appears more than once.

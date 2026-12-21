@@ -68,9 +68,9 @@ filter.contains,any key,list of text,,at least 1 item,"Keeps values containing a
 filter.equals,any key,list of text,,at least 1 item,"Keeps values equal to any of these, ignoring case."
 filter.min,any key,number,,,Keeps numbers from this one up.
 filter.max,any key,number,,,Keeps numbers up to this one.
-filter.except,any key,list of numbers or list of text or list of values,,as yyyy-mm-dd,"Leaves out these numbers. Leaves out these days, as yyyy-mm-dd. Leaves out these values."
-filter.from,any key,text,,as yyyy-mm-dd,"Keeps days from this one on, as yyyy-mm-dd."
-filter.to,any key,text,,as yyyy-mm-dd,"Keeps days up to this one, as yyyy-mm-dd."
+filter.except,any key,list of numbers or list of text or list of values,,"as yyyy-mm-dd, or with a time: yyyy-mm-ddThh:mm","Leaves out these numbers. Leaves out these days, as yyyy-mm-dd. Leaves out these values."
+filter.from,any key,text,,"as yyyy-mm-dd, or with a time: yyyy-mm-ddThh:mm","Keeps days from this one on, as yyyy-mm-dd."
+filter.to,any key,text,,"as yyyy-mm-dd, or with a time: yyyy-mm-ddThh:mm","Keeps days up to this one, as yyyy-mm-dd."
 filter.weekday,any key,whole number,,1 to 7,"Keeps the moments on this weekday: 1 is Monday, 7 is Sunday."
 filter.hour,any key,whole number,,0 to 23,"Keeps the moments in this hour of the day, 0 to 23. A time written with an offset counts on its own clock."
 chart,any key,fixed value,bar | column | line | pie | treemap | boxPlot,,"Sets the chart shown above the groups. Set it on the table, with ""groupBy"". ""bar"": Horizontal bars, one for each group. ""column"": Vertical bars: the usual way to draw groups that are periods of time. ""line"": A line when grouped by date, otherwise horizontal bars. ""pie"": Each group's share of the whole. ""treemap"": Each group's share of the whole, as a rectangle sized by it. It shows every group, however many, the biggest first. ""boxPlot"": A box plot of each group's values in the ""measure"" column."

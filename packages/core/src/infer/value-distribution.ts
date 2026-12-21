@@ -2,9 +2,10 @@
 // numbers or dates spread. The same rows as the column's filter menu (every other filter applied),
 // so the two give the same numbers; what the column's own filter drops is counted apart.
 import { MAX_SERIES } from './shapes/bars';
-import { dayNumber } from './shapes/buckets';
+import { wallTime } from './shapes/buckets';
 import { toDate } from './values/dates';
-import { DAY_MS } from './values/time-units';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from './values/time-units';
+import { extent } from './guards';
 import {
 	isMostlyUnique,
 	valueCounts,
@@ -16,6 +17,53 @@ import { summarize, type Summary } from './summary';
 import { firstSample } from './sample.svelte';
 import type { Row } from './shape';
 import { histogram, itemCount, type ColumnKind, type ValueText } from './table';
+
+/** Names the unit a column of dates is counted in: a bar holds whole ones. */
+export type DateStep = 'day' | 'hour' | 'minute' | 'second';
+
+/** Holds each date step's length in milliseconds. */
+export const DATE_STEP_MS: Record<DateStep, number> = {
+	day: DAY_MS,
+	hour: HOUR_MS,
+	minute: MINUTE_MS,
+	second: 1000
+};
+
+/**
+ * Gives the last moment a bar of dates holds, to the precision its labels and filters name: the day
+ * before the next edge for days, its last minute for hours and minutes (9:00 – 9:59), its last
+ * second for seconds.
+ */
+export const lastInBar = (nextEdge: number, step: DateStep = 'day') =>
+	nextEdge - PRECISION_MS[step];
+
+/** Holds the precision each step's labels and filters name a moment to: a day, a minute, a second. */
+const PRECISION_MS: Record<DateStep, number> = {
+	day: DAY_MS,
+	hour: MINUTE_MS,
+	minute: MINUTE_MS,
+	second: 1000
+};
+
+/** Holds how much of an ISO time each step's bounds keep: `2026-11-24`, `…T08:10`, `…T08:10:05`. */
+const BOUND_LENGTH: Record<DateStep, number> = {
+	day: 10,
+	hour: 16,
+	minute: 16,
+	second: 19
+};
+
+/**
+ * Picks the unit a span of dates is counted in, so the bars show its shape: days over two days or
+ * more, hours over three hours, minutes over three minutes, seconds below. A morning of requests in days
+ * would be one bar.
+ */
+export function dateStep(spanMs: number): DateStep {
+	if (spanMs >= 2 * DAY_MS) return 'day';
+	if (spanMs >= 3 * HOUR_MS) return 'hour';
+	if (spanMs >= 3 * MINUTE_MS) return 'minute';
+	return 'second';
+}
 
 /** Holds one value's share: how many rows hold it, and how many of them the column's filter keeps. */
 export interface DistributionShare extends ValueCount {
@@ -35,9 +83,11 @@ export type ValueDistribution =
 			kind: 'bins';
 			/**
 			 * Holds the bins' edges: bin `i` runs from `edges[i]` to `edges[i + 1]`. For dates, each edge is
-			 * a day's midnight in UTC standing for that day in the reader's time zone: read it back in UTC.
+			 * a time on the reader's clock (wallTime), whole `step`s: read it back in UTC.
 			 */
 			edges: number[];
+			/** Names the unit a column of dates is counted in; undefined for amounts. */
+			step?: DateStep;
 			counts: number[];
 			kept: number[];
 			/** Marks edges that are times in ms, not amounts. */
@@ -46,7 +96,7 @@ export type ValueDistribution =
 			discrete: boolean;
 			/**
 			 * Sums up the same rows the bars count: what hovering the value distribution says (median, spread), and
-			 * where its ticks mark the quartiles. Dates as times in ms.
+			 * where its ticks mark the quartiles. Dates as times on the reader's clock (wallTime), as the edges.
 			 */
 			summary: Summary;
 	  };
@@ -59,8 +109,8 @@ const MAX_BINS = 24;
  * column's own filter keeps a row; without one, every row is kept. Returns undefined where a value distribution
  * would say nothing: no rows, a column of identifiers, or rows left that each hold their own value.
  * `all` holds every row of the table: a column is judged an identifier by them (its first rows, in
- * a big table), whatever the filters leave. Dates are counted by their day in `timeZone`, so a bar
- * holds whole days and a span of bars is a span of days.
+ * a big table), whatever the filters leave. Dates are counted on the clock in `timeZone`, in whole
+ * days, hours, minutes or seconds as their span calls for (dateStep).
  */
 export function valueDistribution(
 	pool: Row[],
@@ -78,27 +128,38 @@ export function valueDistribution(
 	const kept = keeps ?? (() => true);
 	if (kind === 'measure' || kind === 'date') {
 		const dates = kind === 'date';
-		const points = pool.flatMap((r) => {
-			const v = r.cells[c];
-			const n = dates ? dayOf(v, timeZone) : amountIn(v);
+		const wall = (v: unknown) => {
+			const d = toDate(v);
+			return d && wallTime(d, timeZone);
+		};
+		const read = dates ? wall : amountIn;
+		const values = pool.flatMap((r) => {
+			const n = read(r.cells[c]);
 			return n === undefined || !Number.isFinite(n)
 				? []
 				: [{ n, kept: kept(r) }];
 		});
+		const span = extent(values.map((p) => p.n));
+		const step = dates && span ? dateStep(span.max - span.min) : undefined;
+		const unit = step ? DATE_STEP_MS[step] : 1;
+		const points = step
+			? values.map((p) => ({ ...p, n: Math.floor(p.n / unit) }))
+			: values;
 		const h = histogram(
 			points.map((p) => p.n),
 			MAX_BINS
 		);
 		const summary = summarize(
 			pool.map((r) => r.cells[c]),
-			dates ? (v) => toDate(v)?.getTime() : amountIn
+			read
 		);
 		if (!h || !summary) return undefined;
 		const keptCounts = new Array<number>(h.counts.length).fill(0);
 		for (const p of points) if (p.kept) keptCounts[binOf(h.edges, p.n)]++;
 		return {
 			kind: 'bins',
-			edges: dates ? h.edges.map((d) => d * DAY_MS) : h.edges,
+			edges: step ? h.edges.map((d) => d * unit) : h.edges,
+			...(step && { step }),
 			counts: h.counts,
 			kept: keptCounts,
 			dates,
@@ -147,13 +208,11 @@ export const edgeDay = (edge: number) =>
 	new Date(edge).toISOString().slice(0, 10);
 
 /**
- * Counts the days from 1970-01-01 to the day `v` falls on in `timeZone`: whole numbers, so the
- * histogram's bars hold whole days.
+ * Names the moment a date bar's edge stands for, to its step: `yyyy-mm-dd` for days,
+ * `yyyy-mm-ddThh:mm` for hours and minutes, with `:ss` for seconds. A date filter reads them.
  */
-function dayOf(v: unknown, timeZone?: string): number | undefined {
-	const d = toDate(v);
-	return d && dayNumber(d, timeZone);
-}
+export const edgeMoment = (edge: number, step: DateStep = 'day') =>
+	new Date(edge).toISOString().slice(0, BOUND_LENGTH[step]);
 
 /** Remembers each table's distinct values per column: counted once, not on every filter change. */
 const distinct = new WeakMap<Row[], Map<string, number>>();

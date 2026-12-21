@@ -74,7 +74,11 @@
 	import type { DistributionPick } from './value-distribution';
 	import { pagerPlaces } from './pager-places';
 	import { bucketLabel } from '@arbitrary-ui/core/infer/shapes/buckets';
-	import { edgeDay } from '@arbitrary-ui/core/infer/value-distribution';
+	import {
+		edgeDay,
+		type DateStep
+	} from '@arbitrary-ui/core/infer/value-distribution';
+	import { dateFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { distributionFilter, weekHourFilter } from './distribution-filter';
 	import * as picking from './picked-copy';
 	import { cellMenuFromKeys } from './cursor-cell';
@@ -1235,10 +1239,29 @@
 			&& (fieldOptions?.valueDistribution ?? cm.rows.length <= sampleSize())
 	);
 
-	/** Writes a value distribution bar's edge: an amount as shown in its column, a time as its day. */
-	function distributionEdge(c: ColumnKey, n: number, dates: boolean): string {
+	/**
+	 * Writes a value distribution bar's edge or figure (EdgeText): an amount as shown in its column, a
+	 * time to the bars' step, its day alone for bars of days. Edges are times on the reader's clock,
+	 * read in UTC; a span is written once, what both ends share not repeated.
+	 */
+	function distributionEdge(
+		c: ColumnKey,
+		n: number,
+		dates: boolean,
+		step: DateStep = 'day',
+		to?: number
+	): string {
 		if (!dates) return cm.formatted(c, n).text;
-		return bucketLabel(edgeDay(n), 'day', s.format.locale);
+		if (step === 'day' && to === undefined)
+			return bucketLabel(edgeDay(n), 'day', s.format.locale);
+		const format = dateFormat(s.format.locale, {
+			dateStyle: 'medium',
+			...(step !== 'day' && {
+				timeStyle: step === 'second' ? 'medium' : 'short'
+			}),
+			timeZone: 'UTC'
+		});
+		return to === undefined ? format.format(n) : format.formatRange(n, to);
 	}
 
 	/**

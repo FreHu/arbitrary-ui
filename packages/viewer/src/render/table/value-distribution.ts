@@ -1,8 +1,10 @@
 // What the value distribution under a column's heading says and how it is colored: ValueDistribution.svelte draws it,
 // FilterMenu writes a bar's line with binText.
-import type {
-	ValueDistribution,
-	DistributionShare
+import {
+	lastInBar,
+	type DateStep,
+	type ValueDistribution,
+	type DistributionShare
 } from '@arbitrary-ui/core/infer/value-distribution';
 import type { Aggregate, ValueText } from '@arbitrary-ui/core/infer/table';
 import type { Formatted, Tone } from '@arbitrary-ui/core/infer/values';
@@ -23,6 +25,7 @@ export type DistributionPick =
 			to: number;
 			dates: boolean;
 			discrete: boolean;
+			step?: DateStep;
 	  };
 
 /**
@@ -75,35 +78,54 @@ export const shareText = (
 		: t('table.distributionDropped', { value: label, n: count(n) });
 
 /**
+ * Writes a bar's edge or a figure: an amount as its column shows it, a date to the bars' step. Given
+ * `to`, a date's span up to it, as the language writes one: what both ends share once (`Nov 24, 2026,
+ * 9:00 – 9:59 AM`).
+ */
+export type EdgeText = (
+	n: number,
+	dates: boolean,
+	step?: DateStep,
+	to?: number
+) => string;
+
+/**
  * Writes bar `i`'s span and rows, for its tooltip: `100 – 200 · 1,204`. Whole numbers hold the
- * bar's start up to the next edge less one, and a bar of one value is named alone: `3 · 99`.
+ * bar's start up to the next edge less one, and dates up to their last moment (lastInBar): a bar of
+ * Nov 24 ends on Nov 24, not on the next day's midnight, an hour's at :59. A bar of one value is named alone: `3 · 99`.
  */
 export function binText(
 	bins: Bins,
 	i: number,
-	edgeText: (n: number, dates: boolean) => string,
+	edgeText: EdgeText,
 	count: (n: number) => string
 ): string {
 	const from = bins.edges[i];
-	const last = bins.discrete ? bins.edges[i + 1] - 1 : bins.edges[i + 1];
+	const next = bins.edges[i + 1];
+	const last = bins.dates
+		? lastInBar(next, bins.step)
+		: next - (bins.discrete ? 1 : 0);
 	const n = count(bins.counts[i]);
-	return last === from
-		? t('table.distributionValue', { value: edgeText(from, bins.dates), n })
-		: t('table.distributionBin', {
-				from: edgeText(from, bins.dates),
-				to: edgeText(last, bins.dates),
-				n
-			});
+	const text = (v: number) => edgeText(v, bins.dates, bins.step);
+	if (last === from)
+		return t('table.distributionValue', { value: text(from), n });
+	if (bins.dates)
+		return t('table.distributionValue', {
+			value: edgeText(from, true, bins.step, last),
+			n
+		});
+	return t('table.distributionBin', { from: text(from), to: text(last), n });
 }
 
 /**
  * Sums up a column of numbers or dates for every bar's tooltip, under the bar's own line: how many,
  * how many empty, then where the values lie and how far they spread. Dates give their earliest, median
- * and latest alone: an average or a deviation of moments isn't a date.
+ * and latest alone, to the bars' step: an average or a deviation of moments isn't a date. With one
+ * bar, its own line has said how many already.
  */
 export function binFigures(
 	bins: Bins,
-	edgeText: (n: number, dates: boolean) => string,
+	edgeText: EdgeText,
 	count: (n: number) => string
 ): string {
 	const { summary: s, dates } = bins;
@@ -116,14 +138,18 @@ export function binFigures(
 			: [
 					t('table.figure', {
 						figure: aggregateLabel(fn, dates),
-						value: edgeText(v, dates)
+						value: edgeText(v, dates, bins.step)
 					})
 				];
 	const counts = [
-		t('table.figure', {
-			figure: aggregateLabel('count', dates),
-			value: count(s.count)
-		}),
+		...(bins.counts.length > 1
+			? [
+					t('table.figure', {
+						figure: aggregateLabel('count', dates),
+						value: count(s.count)
+					})
+				]
+			: []),
 		...(s.empty
 			? [
 					t('table.figure', {

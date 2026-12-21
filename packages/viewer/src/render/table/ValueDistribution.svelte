@@ -9,6 +9,7 @@
 	import {
 		binFigures,
 		binText,
+		type EdgeText,
 		quartileTicks,
 		shareColors,
 		shareText,
@@ -35,7 +36,7 @@
 		/** Gives a value's chip tone, where the column shows it as a chip. */
 		toneOf?: (v: ValueCount) => Tone | undefined;
 		/** Writes a bin's edge: an amount, or a time in ms as a date. */
-		edgeText: (n: number, dates: boolean) => string;
+		edgeText: EdgeText;
 		onpick: (p: DistributionPick) => void;
 	} = $props();
 
@@ -127,7 +128,8 @@
 						from,
 						to,
 						dates: distribution.dates,
-						discrete: distribution.discrete
+						discrete: distribution.discrete,
+						step: distribution.step
 					})}
 			>
 				<span

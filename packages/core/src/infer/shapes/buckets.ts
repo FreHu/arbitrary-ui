@@ -89,6 +89,36 @@ export function weekHourIn(d: Date, timeZone?: string): WeekHour {
 	};
 }
 
+/**
+ * Reads the clock where the reader is (or in `timeZone`) at `d`, as milliseconds since 1970 read in
+ * UTC: 9:30 on Nov 24 there is `2026-11-24T09:30Z`. Counting in it, a bar of an hour holds that hour
+ * on the wall, and `Math.floor(wall / DAY_MS)` is dayNumber.
+ */
+export function wallTime(d: Date, timeZone?: string): number {
+	if (timeZone === undefined || timeZone === LOCAL_ZONE)
+		return d.getTime() - d.getTimezoneOffset() * 60_000;
+	if (UTC_ZONES.has(timeZone)) return d.getTime();
+	const p = Object.fromEntries(
+		dateFormat('en-US', {
+			timeZone,
+			hourCycle: 'h23',
+			year: 'numeric',
+			month: 'numeric',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: 'numeric',
+			second: 'numeric'
+		})
+			.formatToParts(d)
+			.map((x) => [x.type, x.value])
+	);
+	const t = new Date(0);
+	// setUTCFullYear, not Date.UTC, which reads years 0–99 as 1900–1999.
+	t.setUTCFullYear(Number(p.year), Number(p.month) - 1, Number(p.day));
+	t.setUTCHours(Number(p.hour), Number(p.minute), Number(p.second));
+	return t.getTime() + d.getUTCMilliseconds();
+}
+
 /** Counts the days from 1970-01-01 to the calendar day `d` falls on, where the reader is (or in `timeZone`). */
 export function dayNumber(d: Date, timeZone?: string): number {
 	const c = calendar(d, timeZone);
@@ -134,6 +164,19 @@ export function bucketKey(
 		case 'year':
 			return String(c.y);
 	}
+}
+
+/**
+ * Writes a date filter's bound in the reader's language: `2026-11-24` as "Nov 24, 2026", a bound with a
+ * time (`2026-11-24T08:10`, on the reader's clock) with its time too.
+ */
+export function momentLabel(bound: string, locale?: string): string {
+	if (bound.length <= 10) return bucketLabel(bound, 'day', locale);
+	return dateFormat(locale, {
+		dateStyle: 'medium',
+		timeStyle: bound.length > 16 ? 'medium' : 'short',
+		timeZone: 'UTC'
+	}).format(new Date(`${bound}Z`));
 }
 
 /** Turns `2026-03` into "Mar 2026" and `2026-W11` into "Week 11, 2026", in the reader's language. */

@@ -2,7 +2,7 @@
 import { csvField } from './formats/csv-field';
 import { isPlainObject } from './guards';
 import { stringify } from './json';
-import { DAY } from './aui-options';
+import { DAY, MOMENT } from './aui-options';
 
 type Schema = Record<string, unknown>;
 
@@ -69,7 +69,8 @@ function valuesOf(s: Schema): string[] {
 
 const PATTERN_WORDS: Record<string, string> = {
 	'\\S': 'not blank',
-	[DAY.source]: 'as yyyy-mm-dd'
+	[DAY.source]: 'as yyyy-mm-dd',
+	[MOMENT.source]: 'as yyyy-mm-dd, or with a time: yyyy-mm-ddThh:mm'
 };
 
 /** Says in words the limits a schema sets beyond its kind: a range, a length, what an object needs. */

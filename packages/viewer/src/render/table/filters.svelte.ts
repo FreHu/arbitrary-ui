@@ -1,6 +1,7 @@
 import {
 	bucketKey,
-	bucketLabel
+	bucketLabel,
+	momentLabel
 } from '@arbitrary-ui/core/infer/shapes/buckets';
 import {
 	applyFilters,
@@ -314,7 +315,7 @@ export class ColumnFilters {
 		return describeFilter(
 			f,
 			(n) => formatCount(n, format.locale),
-			(day) => bucketLabel(day, 'day', format.locale),
+			(bound) => momentLabel(bound, format.locale),
 			(key) => {
 				const r = rows.find((r) => valueKey(r.cells[c]) === key);
 				return r && isPrimitive(r.cells[c])

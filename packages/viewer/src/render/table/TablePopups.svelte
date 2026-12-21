@@ -7,6 +7,7 @@
 	import type { ColumnFilters } from './filters.svelte';
 	import NoteEditor from './NoteEditor.svelte';
 	import type { TableMenus } from './table-menus.svelte';
+	import type { EdgeText } from './value-distribution';
 
 	let {
 		menus,
@@ -26,7 +27,7 @@
 		/** Tells whether the column's amounts are in more than one currency: no bars then. */
 		mixedMoney: (c: ColumnKey) => boolean;
 		/** Writes a bar's edge: an amount as shown in its column, a time as its day. */
-		edgeText: (c: ColumnKey, n: number, dates: boolean) => string;
+		edgeText: (c: ColumnKey, ...edge: Parameters<EdgeText>) => string;
 		/** Sets the column's filter, or clears it. */
 		onfilter: (c: ColumnKey, f: ColumnFilter | undefined) => void;
 		/** Says a popup closed. */
@@ -79,7 +80,7 @@
 		empties={filters.choices.empties}
 		format={(v) => (isPrimitive(v.sample) ? formatted(c, v.sample) : v.key)}
 		bins={spread?.kind === 'bins' && !mixedMoney(c) ? spread : undefined}
-		edgeText={(n, dates) => edgeText(c, n, dates)}
+		edgeText={(...edge) => edgeText(c, ...edge)}
 		current={filters.active.get(c)}
 		onchange={(f) => onfilter(c, f)}
 		onclose={() => {

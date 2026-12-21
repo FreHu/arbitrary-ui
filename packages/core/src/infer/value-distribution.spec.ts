@@ -119,4 +119,46 @@ describe('valueDistribution', () => {
 		const i = s.edges.findIndex((e, k) => e <= feb2 && feb2 < s.edges[k + 1]);
 		expect(s.counts[i]).toBeGreaterThan(0);
 	});
+
+	/** Counts `values`, all in UTC, as dates. */
+	const dated = (values: string[], timeZone = 'UTC') => {
+		const s = valueDistribution(rows(values), 'c', 'date', { timeZone });
+		if (s?.kind !== 'bins') throw new Error('expected bins');
+		return s;
+	};
+	/** Spreads `n` times evenly from `from`, `every` ms apart. */
+	const times = (from: string, n: number, every: number) =>
+		Array.from({ length: n }, (_, i) =>
+			new Date(Date.parse(from) + i * every).toISOString()
+		);
+
+	it('counts a morning in hours, on the reader’s clock, not as one bar of the day', () => {
+		const s = dated(
+			times('2026-11-24T08:05:00Z', 40, 9 * 60_000),
+			'Europe/Prague'
+		);
+		expect(s.step).toBe('hour');
+		expect(s.counts.length).toBeGreaterThan(1);
+		// Prague is an hour ahead in November: the first bar starts at 9:00 there, read in UTC.
+		expect(new Date(s.edges[0]).toISOString()).toBe('2026-11-24T09:00:00.000Z');
+		expect(s.edges.every((e) => e % 3_600_000 === 0)).toBe(true);
+		// The figures are on the same clock as the bars.
+		expect(new Date(s.summary.min!).toISOString()).toBe(
+			'2026-11-24T09:05:00.000Z'
+		);
+	});
+	it('counts less than an hour in minutes, a few minutes in seconds', () => {
+		expect(dated(times('2026-11-24T08:00:00Z', 30, 60_000)).step).toBe(
+			'minute'
+		);
+		expect(dated(times('2026-11-24T08:00:00Z', 30, 1000)).step).toBe('second');
+		expect(dated(times('2026-11-01T00:00:00Z', 30, 86_400_000)).step).toBe(
+			'day'
+		);
+	});
+	it('has one bar of one unit where every value is the same moment', () => {
+		const s = dated(['2026-11-24T08:00:00Z', '2026-11-24T08:00:00Z']);
+		expect(s.counts).toEqual([2]);
+		expect(s.edges[1] - s.edges[0]).toBe(1000);
+	});
 });

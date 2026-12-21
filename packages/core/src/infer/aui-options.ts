@@ -498,6 +498,8 @@ function parseMeasure(v: unknown): ColumnKey | undefined {
 }
 
 export const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Matches a date filter's bound: a day, or a moment on it to the minute or second (`2026-11-24T08:10`). */
+export const MOMENT = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/;
 const FILTER_KEYS = [
 	'min',
 	'max',
@@ -556,14 +558,16 @@ function parseFilter(v: unknown): FilterOption | undefined {
 		x === undefined || (typeof x === 'number' && Number.isFinite(x));
 	const day = (x: unknown) =>
 		x === undefined || (typeof x === 'string' && DAY.test(x));
+	const moment = (x: unknown) =>
+		x === undefined || (typeof x === 'string' && MOMENT.test(x));
 	const whole = (x: unknown, min: number, max: number) =>
 		x === undefined
 		|| (typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max);
 	if (
 		!number(v.min)
 		|| !number(v.max)
-		|| !day(v.from)
-		|| !day(v.to)
+		|| !moment(v.from)
+		|| !moment(v.to)
 		|| !whole(v.weekday, 1, 7)
 		|| !whole(v.hour, 0, 23)
 	)
@@ -1152,7 +1156,7 @@ export const OPTIONS = {
 				...(required ? { required } : { minProperties: 1 }),
 				properties
 			});
-			const day = { type: 'string', pattern: DAY.source };
+			const day = { type: 'string', pattern: MOMENT.source };
 			return {
 				anyOf: [
 					{ type: 'array', items: filterValueRules },

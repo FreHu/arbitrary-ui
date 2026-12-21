@@ -23,15 +23,14 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import type { ValueDistribution } from '@arbitrary-ui/core/infer/value-distribution';
-	import { spanFilter } from './distribution-filter';
-	import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
+	import { momentEnd, momentStart, spanFilter } from './distribution-filter';
 	import { numberText } from '@arbitrary-ui/core/infer/values/typed-edit';
 	import { countFormatter, settings } from '../context';
 	import { floating } from '../floating';
 	import DateField from './DateField.svelte';
 	import NumberField from './NumberField.svelte';
 	import RangeBars from './RangeBars.svelte';
-	import { binText } from './value-distribution';
+	import { binText, type EdgeText } from './value-distribution';
 
 	let {
 		x,
@@ -58,7 +57,7 @@
 		/** Holds how a number or date column spreads, for picking a span by dragging across it. */
 		bins?: Extract<ValueDistribution, { kind: 'bins' }>;
 		/** Writes a bar's edge: an amount as shown in its column, a time in ms as its day. */
-		edgeText?: (n: number, dates: boolean) => string;
+		edgeText?: EdgeText;
 		/** Counts the column's empty cells by kind, and the filled ones. */
 		empties: EmptyCounts;
 		x: number;
@@ -273,7 +272,8 @@
 			from: bins.edges[first],
 			to: bins.edges[last + 1],
 			dates,
-			discrete: bins.discrete
+			discrete: bins.discrete,
+			step: bins.step
 		};
 		onchange(spanFilter(span, current));
 	}
@@ -282,8 +282,8 @@
 		if (current?.kind === 'range') return { lo: current.min, hi: current.max };
 		if (current?.kind === 'dates')
 			return {
-				lo: current.from ? Date.parse(current.from) : undefined,
-				hi: current.to ? Date.parse(current.to) + DAY_MS - 1 : undefined
+				lo: current.from ? momentStart(current.from) : undefined,
+				hi: current.to ? momentEnd(current.to) : undefined
 			};
 		return undefined;
 	});
@@ -379,7 +379,9 @@
 				label={t('common.from')}
 				min={days?.min}
 				max={days?.max}
-				value={current?.kind === 'dates' ? current.from : undefined}
+				value={current?.kind === 'dates'
+					? current.from?.slice(0, 10)
+					: undefined}
 				onchange={(day) => setDay('from', day ?? '')}
 			/>
 			<span class="dash">–</span>
@@ -387,7 +389,7 @@
 				label={t('common.to')}
 				min={days?.min}
 				max={days?.max}
-				value={current?.kind === 'dates' ? current.to : undefined}
+				value={current?.kind === 'dates' ? current.to?.slice(0, 10) : undefined}
 				onchange={(day) => setDay('to', day ?? '')}
 			/>
 		</div>

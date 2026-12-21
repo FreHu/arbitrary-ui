@@ -142,13 +142,13 @@ Under each column heading, a small chart shows what the column holds:
 
 - **A column of a few values** gets a bar of their shares, in their colors.
 - **Numbers and dates** get bars of how they spread, with the median and quartiles marked. Hover for the count, the lowest, average and highest, and the like.
+- **Dates** are counted on your clock in whole days, or in hours, minutes or seconds when they span less than two days: a morning of requests gets a bar per hour, not one for the day. A bar ends on its last day or minute (`9:00 – 9:59 AM`), and so does the filter a click on it makes.
 - **Click a part** to filter to it, and again to clear the filter. What the column's own filter leaves out stays there, faint.
 - **It shows on tables of 20 to 5,000 items.** The 5,000 is the display setting **Items read to judge columns**, and the `valueDistribution` option overrides it ([aui-file.md](aui-file.md#tables)).
 - **No chart** where it would say nothing: a column where every value differs (identifiers), lists of objects, amounts in several currencies, and a comparison's columns.
 
-- **Chart**, a button before the formulas, lists what the table can draw: a scatter of two amounts, an amount's histogram, a date's weekday × hour heatmap, and in a grouped table the group charts. It shows where the table has something to chart.
 - **The … menu** holds the rest: **Group by** a column, **Select items** to act on several at once, **Summarize columns**, **Show as code**, and filling the window with the table. A table of five items or fewer has no toolbar, so no **Chart** or **Group by** either: its columns' menus still have them.
-- **Chart** lists the charts the table can draw, each by its title: a scatter plot of two number columns, a histogram of each, a date column's weekday × hour heatmap, and in a grouped table its charts of the groups. A column's filter has **Chart** too, with the charts about that column alone.
+- **Chart**, a button before the formulas, lists the charts the table can draw, each by its title: a scatter plot of two number columns, a histogram of each, a date column's weekday × hour heatmap, and in a grouped table its charts of the groups. A column's filter has **Chart** too, with the charts about that column alone.
 - **Show as code** writes out the items of a file that isn't text, such as Parquet, as JSON, and the toolbar says so. A value written in the file keeps the file's line numbers.
 - **CSV and TSV** text gets a color per column.
 

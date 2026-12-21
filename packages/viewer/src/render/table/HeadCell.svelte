@@ -23,7 +23,11 @@
 	import { ARIA_SORT } from './table-view';
 	import { tooltip } from '../tooltip.svelte.ts';
 	import ValueDistribution from './ValueDistribution.svelte';
-	import { chipTone, type DistributionPick } from './value-distribution';
+	import {
+		chipTone,
+		type DistributionPick,
+		type EdgeText
+	} from './value-distribution';
 
 	let {
 		c,
@@ -59,7 +63,7 @@
 		distributions: boolean;
 		count: (n: number) => string;
 		/** Writes a value distribution bar's edge: an amount as shown in its column, a time as its day. */
-		edgeText: (c: ColumnKey, n: number, dates: boolean) => string;
+		edgeText: (c: ColumnKey, ...edge: Parameters<EdgeText>) => string;
 		/** Filters to what was clicked in the value distribution. */
 		onpick: (c: ColumnKey, p: DistributionPick) => void;
 		/** Opens the column's filter under its funnel. */
@@ -271,7 +275,7 @@
 				distribution={counted}
 				valueText={(v) =>
 					isPrimitive(v.sample) ? cm.formatted(c, v.sample).text : v.key}
-				edgeText={(n, dates) => edgeText(c, n, dates)}
+				edgeText={(...edge) => edgeText(c, ...edge)}
 				toneOf={(v) => chipTone(cm.formatted(c, v.sample))}
 				onpick={(p) => onpick(c, p)}
 			/>

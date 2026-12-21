@@ -70,6 +70,24 @@ describe('column filters', () => {
 		expect(at({ hour: 8 })).toEqual([2]);
 		expect(at({ weekday: 7, from: '2026-03-02' })).toEqual([1]);
 	});
+	it('a bound with a time keeps the moments to its minute, on the reader’s clock (an hour’s bar)', () => {
+		const at = (from: string, to: string) =>
+			keys(
+				applyFilters(
+					rows,
+					new Map([['at', { kind: 'dates', from, to }]]),
+					'Asia/Tokyo'
+				)
+			);
+		// 08:00 UTC is 17:00 in Tokyo.
+		expect(at('2026-04-02T17:00', '2026-04-02T17:59')).toEqual([2]);
+		expect(at('2026-04-02T16:00', '2026-04-02T16:59')).toEqual([]);
+		// A day and a time mix: the day is its whole day.
+		expect(at('2026-04-02', '2026-04-02T17:00')).toEqual([2]);
+		expect(
+			filterFromOption({ from: '2026-04-02T17:00' }, 'date', () => [])
+		).toMatchObject({ kind: 'dates', from: '2026-04-02T17:00' });
+	});
 	it('reads and writes a weekday and hour filter in the aui file', () => {
 		const f = filterFromOption({ weekday: 1, hour: 3 }, 'date', () => []);
 		expect(f).toMatchObject({ kind: 'dates', weekday: 1, hour: 3 });

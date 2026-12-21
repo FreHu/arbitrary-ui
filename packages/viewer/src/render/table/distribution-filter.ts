@@ -4,21 +4,43 @@ import {
 	sameFilter,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
-import { edgeDay } from '@arbitrary-ui/core/infer/value-distribution';
+import {
+	lastInBar,
+	edgeMoment,
+	type DateStep
+} from '@arbitrary-ui/core/infer/value-distribution';
 import type { ValueText } from '@arbitrary-ui/core/infer/table';
+import { DAY_MS, MINUTE_MS } from '@arbitrary-ui/core/infer/values/time-units';
+
+/**
+ * Reads a date filter's bound (`2026-11-24`, `2026-11-24T08:10`, with `:ss`) as a time on the reader's
+ * clock, as the bars count: its first millisecond.
+ */
+export const momentStart = (bound: string) =>
+	Date.parse(bound.length > 10 ? `${bound}Z` : bound);
+
+/** Reads a date filter's bound as its last millisecond: the end of its day, minute or second. */
+export function momentEnd(bound: string): number {
+	if (bound.length > 16) return momentStart(bound) + 999;
+	if (bound.length > 10) return momentStart(bound) + MINUTE_MS - 1;
+	return momentStart(bound) + DAY_MS - 1;
+}
 
 /** Holds a span of bars: the first bar's start to the last bar's end, which is the next bar's start. */
 export interface BarSpan {
 	from: number;
 	to: number;
-	/** Marks bars of days: edges are midnights in UTC (see edgeDay). */
+	/** Marks bars of dates: edges are times on the reader's clock, read in UTC (wallTime). */
 	dates: boolean;
+	/** Names the unit the bars of dates count in; days when unset. */
+	step?: DateStep;
 	/** Marks bars of whole numbers: the span stops one below the next bar's start. */
 	discrete: boolean;
 }
 
 /**
- * Makes the filter that keeps a span of bars: whole days for dates, the amounts between its edges
+ * Makes the filter that keeps a span of bars: whole days, hours, minutes or seconds for dates, as the
+ * bars count them (`2026-11-24T08:10` to `2026-11-24T08:19`), the amounts between its edges
  * otherwise. Values ticked off in `replacing`, the filter it takes the place of, stay off when it
  * is of the same kind; the value distribution passes none and starts afresh.
  */
@@ -29,8 +51,8 @@ export function spanFilter(
 	if (span.dates)
 		return {
 			kind: 'dates',
-			from: edgeDay(span.from),
-			to: edgeDay(span.to - 1),
+			from: edgeMoment(span.from, span.step),
+			to: edgeMoment(lastInBar(span.to, span.step), span.step),
 			except: replacing?.kind === 'dates' ? replacing.except : undefined,
 			// A weekday and hour a heatmap's cell set stay with the days.
 			...(replacing?.kind === 'dates'
