@@ -57,7 +57,7 @@ music:
   blockedTitle: 'Prohlížeč nedovolil, aby se spustil sám: pusťte ho znovu.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'Odkaz se přehrává ze svého zdroje; nic se nestahuje, a tak se průběh vlny nekreslí.'
+  linkTitle: 'Odkazy na zvuk se přehrávají přímo, bez stahování pro vykreslení vlny.'
   # Name of the play button while audio plays. A verb.
   formatAudio: 'Zvuk'
   pause: 'Pozastavit'
@@ -102,7 +102,7 @@ music:
     label: 'Hrající skladba'
     # Icon buttons, their screen-reader names and tooltips.
     previous: 'Předchozí skladba'
-    previousTitle: 'Na začátek skladby; na jejím začátku na předchozí'
+    previousTitle: 'Na začátek skladby; na jejím začátku na předchozí.'
     next: 'Další skladba'
     stopTitle: 'Zastaví skladby a zavře přehrávač.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
@@ -123,8 +123,8 @@ music:
   shader:
     # Over the picture, followed by the graphics driver's error message (stays in English).
     compile: '{name} se nepodařilo zkompilovat:'
-    lost: '{name} se zastavil: grafická karta ho vzdala, kreslení trvalo moc dlouho. Vyberte jiný obrázek.'
-    unavailable: '{name} nejde nakreslit: prohlížeč nemá grafickou kartu, kterou by ho kreslil.'
+    lost: '{name} se zastavil, protože se kreslil příliš dlouho. Vyberte jiný obrázek.'
+    unavailable: '{name} nejde nakreslit: v tomto prohlížeči není dostupné WebGL.'
     # In a corner of the playing visualizer: frames drawn a second, and the size in pixels it's
     # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
     fps: '{fps} fps · {width} × {height}'
@@ -134,7 +134,7 @@ music:
     # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Přehrát skladby ze složky „{name}“'
     # Tooltip on that button.
-    playFolderTitle: 'Přehrát skladby z ní jednu po druhé, v pořadí podle názvů'
+    playFolderTitle: 'Přehrát skladby z ní jednu po druhé, v pořadí podle názvů.'
   # The quality check: whether a song file is the quality it claims. Lossless keeps all of the
   # sound (FLAC, WAV); lossy (MP3, AAC, Opus) throws away what it reckons you won't hear, highest
   # frequencies first, so a lossless file made from a lossy one shows where that copy cut.
@@ -165,7 +165,7 @@ music:
     # browser's, in English.
     readFailed: 'Nepodařilo se ji přečíst, takže ji nelze zkontrolovat: {reason}.'
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
-    link: 'Zvuk na webu se nekontroluje: jen ten v datech nebo v otevřené složce.'
+    link: 'Zvukové odkazy z webu se nekontrolují; jen vložené nebo místní soubory.'
     # The verdict, as a badge before the findings.
     good: 'Jak slibuje'
     doubtful: 'Pochybné'

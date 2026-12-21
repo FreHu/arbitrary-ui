@@ -15,7 +15,7 @@
 	"config.loadWebMedia.description": "Load media from every site in the preview without asking. Loading one tells its site your IP address and that you opened the file. When off, only the sites in `#arbitraryUi.webMediaSites#` load without asking; the rest ask first.",
 	"command.openExamples": "Browse the Arbitrary UI Examples",
 	"command.inferSchema": "Make JSON Schema from the Data with Arbitrary UI",
-	"config.webMediaSites.description": "Sites media load from in the preview without asking, as a Content Security Policy writes them: `cdn.example.com`, `*.example.com` for its subdomains, `example.com/img/` for a path. The question before one loads adds to it.",
+	"config.webMediaSites.description": "Sites media load from without asking (`cdn.example.com`, `*.example.com`, `example.com/img/`). Choosing to allow a site adds it here.",
 	"config.whatsNew.description": "When the preview shows what's new after the extension updates. It shows inside the preview, once, and never after a fresh install.",
 	"config.whatsNew.major": "After a major version (1.0, 2.0).",
 	"config.whatsNew.minor": "After an update that brings new features (0.13, 0.14), not after fixes alone.",

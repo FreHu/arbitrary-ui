@@ -59,11 +59,11 @@ export async function askWebMedia(
 			modal: true,
 			detail: several
 				? vscode.l10n.t(
-						'They are on {site}, not in your file. Loading them tells that site your IP address and that you opened the file.',
+						"They're on {site}, not in your file. Loading them tells that site your IP address and that you opened the file.",
 						{ site: choices.site }
 					)
 				: vscode.l10n.t(
-						'It is on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.',
+						"It's on {site}, not in your file. Loading it tells that site your IP address and that you opened the file.",
 						{ site: choices.site }
 					)
 		},

@@ -188,7 +188,7 @@ app:
   # Link at the end of that strip, a few seconds in: shows the page without waiting further.
   restoringSkip: 'Skip'
   # Tooltip of restoringSkip.
-  restoringSkipTitle: 'Show the page now; what is still being listed joins it when it’s ready.'
+  restoringSkipTitle: "Show the page now; what is still being listed joins it when it's ready."
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; in the aui file (the options beside the data) it names this value.
   cursorPathTitle: 'Path at cursor — click to copy'
@@ -233,7 +233,7 @@ app:
   # Shown instead of droppedFolderOnce when the dropped folders were read only in part, as such a
   # browser reads at most {n} files and {depth} levels of folders. {cut}: files (more files than
   # that), deep (folders nested deeper), both.
-  droppedFolderCut: "{names}: {cut, select, files {only the first {n} files opened} deep {the files opened, except those more than {depth} folders deep} both {only the first {n} files opened, none more than {depth} folders deep} other {only the first {n} files opened, none more than {depth} folders deep}}. The folder won't stay in the list and changes can't be saved to it. Chrome or Edge on a computer opens all of it and keeps it."
+  droppedFolderCut: "{names}: {cut, select, files {only the first {n} files opened} deep {files deeper than {depth} folders were skipped} both {only the first {n} files opened, none deeper than {depth} folders} other {only the first {n} files opened, none deeper than {depth} folders}}. This folder won't stay in the list or save changes; use Chrome or Edge on a computer to open all of it."
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Copy report'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -391,12 +391,12 @@ app:
   # Button label above the editor. A verb: reformats the text.
   format: 'Format'
   # Tooltip on the Format button.
-  formatTitle: "Tidy the indentation and spacing of the current tab's text"
+  formatTitle: "Tidy the indentation and spacing of the current tab's text."
   # Toggle button above the aui file's editor: shows or hides the reference of every option beside
   # it. A noun.
   optionReference: 'Reference'
   # Tooltip of that button: what the reference shows.
-  optionReferenceTitle: 'What the option under the cursor does, and each of its values; elsewhere, every option'
+  optionReferenceTitle: 'Docs for the option under the cursor, or all options.'
   # Screen-reader name of the pane the Reference button opens.
   optionReferencePane: 'Options reference'
   # Heading over an empty aui file tab: the options that decide how the open data file shows.
@@ -438,7 +438,7 @@ app:
   # Option in the Headings dropdown: column titles turned into readable text, e.g. "Order date".
   headingsLabels: 'Labels'
   # Tooltip on the Headings dropdown.
-  headingsTitle: 'Headings as readable labels, or the property names as in the data'
+  headingsTitle: 'Headings as readable labels, or the property names as in the data.'
   # Tooltip on the editor tab of the aui file, which the tab names (orders.aui.json): what it holds.
   auiTabTitle: 'View options for this data'
   # Button in the file-conflict banner: keep the user's unsaved edits.
@@ -565,7 +565,7 @@ cell:
 chart:
   # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
   # numbers of groups, e.g. 12 of 40. The table below lists every group.
-  barsFirst: '{count, plural, other {The first {shown} of {total}; the table below has every group.}}'
+  barsFirst: '{count, plural, other {First {shown} of {total}; every group is in the table.}}'
   # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
   # are formatted numbers, e.g. 100 – 200 (excl.).
   binRange: '{from} – {to} (excl.)'
@@ -620,7 +620,7 @@ chart:
       other {# outliers}}
   # Message in place of a pie chart with too many groups to read. {share} is a formatted percentage
   # that is lumped into the Other slice, e.g. 38%. The table below lists every group.
-  pieTooManyGroups: 'Too many groups for a pie: {share} would land in “Other”. A treemap shows every group, as the table below does.'
+  pieTooManyGroups: 'Too many groups for a pie: {share} would land in “Other”. Use a treemap or the table to see every group.'
   # Button beside that message: shows the groups as a treemap instead of the pie.
   pieShowTreemap: 'Show as treemap'
   # Screen-reader name of the path above a tree's treemap: the top, then each group opened in it.
@@ -934,7 +934,7 @@ diff:
   # Button: exchanges which file is before and which is after. 'Swap' is a verb.
   swap: 'Swap'
   # Tooltip of the Swap button.
-  swapTitle: 'Compare the other way round: the second file before, the first after'
+  swapTitle: 'Compare the other way round: the second file before, the first after.'
 
 # Messages in the code editor: problems marked in the text, and what a value under the pointer reads as.
 editor:
@@ -948,7 +948,7 @@ editor:
   unclosedQuote: 'A quote opened in a cell on this line is never closed; everything after it in the file is in that one cell.'
   # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
   # has, {n} the same number formatted.
-  longRow: 'This row has {count, plural, one {{n} field} other {{n} fields}}, more than the header; those past the last column show in extra columns, and the rest may be in the wrong columns.'
+  longRow: 'This row has {count, plural, one {{n} field} other {{n} fields}}, more than the header. Extra fields show in new columns, and earlier values may be misaligned.'
   # Marked on the first row after the header row written again, as when two exports are joined.
   repeatedHeader: 'The header is written again before this row, as when two files are joined; the rows from here are part of the same table.'
   # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
@@ -1080,7 +1080,7 @@ extension:
   alwaysOnFor: 'On for {site}'
   # Button beside that status: undoes it for the site.
   turnOff: 'Turn off'
-  turnOffTitle: 'Stop reading {site} until you click the Arbitrary UI button again'
+  turnOffTitle: 'Stop reading {site} until you click the Arbitrary UI button again.'
   # Checkbox in the side panel: the extension reads every web site from the start of each page.
   everySite: 'On for every site'
   everySiteTitle: 'Show what any site loads, without asking for each. The browser asks once.'
@@ -1096,10 +1096,10 @@ files:
   notReadSheet: "{format} files aren't read here. Save it as XLSX or CSV to open it."
   # Warning toast when Edit values is turned on for a file the browser won't let web pages write,
   # as it keeps them out of some folders: changes can be made but not saved. {name} is the file's name.
-  editBlocked: "Changes to “{name}” can't be saved: the browser doesn't let web pages change files in the hidden folders of your home folder, such as .claude, nor in folders that hold programs and their settings. Change it in another editor."
+  editBlocked: "Changes to “{name}” can't be saved: the browser blocks edits in hidden home folders (such as .claude) and program/settings folders. Edit it in another editor."
   # Reason inside common.failed ("That didn't work: {reason}. …") when saving such a file is refused.
   # {name} is the file's name.
-  writeBlocked: "the browser doesn't let web pages change “{name}”. It guards the hidden folders in your home folder, such as .claude, and folders that hold programs and their settings. Change it in another editor"
+  writeBlocked: 'the browser blocks edits to “{name}” (it protects hidden home folders such as .claude and program/settings folders). Edit it in another editor.'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
@@ -1157,7 +1157,7 @@ filter:
   # null or "").
   emptyOnly: 'Empty only'
   # Tooltip of the "" entry under "Empty only": cells whose field holds a text with nothing in it.
-  emptyStringTitle: 'The field holds a text with nothing in it.'
+  emptyStringTitle: 'The field is empty text.'
   # Checkbox in the filter popup: the typed text must equal the whole cell, not just be part of it.
   exactMatch: 'Exact match'
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
@@ -1176,7 +1176,7 @@ filter:
   # Placeholder of the lower-bound number field of a range filter.
   minPlaceholder: 'min'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'The item has no such field; the table shows —.'
+  missingTitle: 'The item has no such field (shown as —).'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: '{count, plural, other {{n} more; search to find them.}}'
@@ -1382,7 +1382,7 @@ menu:
   # Option in the Color submenu: colors below and above zero differ; ± means plus or minus.
   colorDiverge: '± around 0'
   # Tooltip of the ± around 0 option in the Color submenu.
-  colorDivergeTitle: 'One color below zero, another above, stronger further out'
+  colorDivergeTitle: 'One color below zero, another above, stronger further out.'
   # Option in the Color submenu: no coloring.
   colorOff: 'Off'
   # Option in the Color submenu: cell background shaded by value.
@@ -1405,7 +1405,7 @@ menu:
   # every matching item in.
   copyItemsAs: 'Items as…'
   # Tooltip of that item.
-  copyItemsAsTitle: 'Copy the matching items in a format you pick: CSV, Markdown, JSON…'
+  copyItemsAsTitle: 'Copy matching items as CSV, Markdown, JSON…'
   # Item in the Copy submenu: copies the column's values, each on its own line.
   copyOnePerLine: 'One per line'
   # Option in the Dates submenu: show the date without a time.
@@ -1490,7 +1490,7 @@ menu:
   cutEnd: 'End'
   cutNone: 'Wrap'
   colorRange: 'Range of the colors'
-  colorRangeTitle: 'The values the colors run between, low to high, such as 1 – 5. Empty: the column’s lowest and highest.'
+  colorRangeTitle: "The values the colors run between, low to high, such as 1 – 5. Empty: the column's lowest and highest."
   namesItems: 'Names the items'
   # Switch in a column's settings, among cards or a row's details: shows the column's name beside its value. Off, the value takes the name's room.
   showLabel: 'Show label'
@@ -1549,7 +1549,7 @@ menu:
   # each row instead of in a column. Its name, read by screen readers.
   detail: 'Show below the row'
   # Tooltip of that button while the column is still a column.
-  detailTitle: 'Show in full on a line under each row, across the table'
+  detailTitle: 'Show in full on a line under each row, across the table.'
   # Tooltip of that button while the column shows under each row: makes it a column again.
   detailOffTitle: 'Show as a column again'
   # Icon button at the end of a field's line in the New column list: shows that field in full on a line
@@ -1561,14 +1561,14 @@ menu:
   # Item in a column's menu: shows a scatter chart (dots) of this column against another.
   scatter: 'Scatter'
   # Tooltip of the Scatter item in a column's menu.
-  scatterTitle: 'Each item as a dot: this column across, another number column up'
+  scatterTitle: 'Each item as a dot: this column across, another number column up.'
   # Item in a date column's menu: shows a heatmap of when in the week the column's moments fall, a
   # row per weekday and a column per hour of the day.
   weekHours: 'Weekday × hour'
   # Tooltip of the Weekday × hour item in a column's menu.
-  weekHoursTitle: 'When in the week these moments fall, with the working week outlined'
+  weekHoursTitle: 'When in the week these moments fall, with the working week outlined.'
   # Tooltip on that item.
-  splitTitle: 'An item for each object in the list, next to the item it came from'
+  splitTitle: 'An item for each object in the list, next to the item it came from.'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Select…'
@@ -1689,9 +1689,9 @@ schemaError:
   # The value matches none, or more than one, of alternatives of which it must match exactly one.
   oneOf: 'Should match exactly one of the forms the schema allows here.'
   # Any other rule. {keyword} is the rule's name in the schema, e.g. dependentRequired.
-  other: 'Breaks the schema’s “{keyword}” rule.'
+  other: "Breaks the schema's “{keyword}” rule."
   # {pattern} is a regular expression, shown as written.
-  pattern: 'Doesn’t match the pattern the schema gives: {pattern}.'
+  pattern: "Doesn't match the pattern the schema gives: {pattern}."
   # A field the data leaves out though the schema requires it; shown where it would be.
   required: 'Missing: the schema requires it.'
   # {expected} and {actual} are kinds of value, e.g. The schema expects a number here, not text.
@@ -1789,7 +1789,7 @@ find:
   # Screen-reader name of the icon button that brings the next match into view.
   nextMatch: 'Next match'
   # Tooltip on that button, with its key.
-  nextMatchTitle: 'Next match · Enter'
+  nextMatchTitle: 'Next match (Enter)'
 patch:
   # First line of the differences copied as Markdown. {before} and {after} name the compared files.
   heading: 'Differences from {before} to {after}'
@@ -1811,7 +1811,7 @@ patch:
   # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
   copy: 'Copy differences…'
   # Tooltip on the 'Copy differences…' button.
-  copyTitle: "What differs under the comparison's rules: as bullet points, or as a JSON Patch that turns the first file into the second"
+  copyTitle: 'Copy differences as bullet points or a JSON Patch.'
   # Accessible name of the 'Copy differences…' menu.
   menu: 'Copy the differences as'
   # Item in the 'Copy differences…' menu.
@@ -1842,7 +1842,7 @@ structure:
   # Button over the Objects view: opens a list of the objects references point to, to start from one.
   goTo: 'Go to…'
   # Tooltip on it.
-  goToTitle: 'Start from an object something refers to, found by its name'
+  goToTitle: 'Jump to a referenced object by name.'
   # Placeholder and screen-reader name of the field that narrows that list by name.
   goToSearch: 'Find a name…'
   # First line of the list once the view starts elsewhere: starts it at the top of the file again.
@@ -1854,7 +1854,7 @@ structure:
   # Button: draws an overview, one box per kind of object.
   modeOverview: 'Overview'
   # Tooltip on it.
-  modeOverviewTitle: "One box for each kind of object, every list's items merged into it"
+  modeOverviewTitle: "One box for each kind of object, every list's items merged into it."
   # Button: draws each object, one box per object; references lead where they point.
   modeObjects: 'Objects'
   # Tooltip on it.
@@ -1865,7 +1865,7 @@ structure:
   readInPartTitle: '{count, plural, one {Sampled from the first item only} other {Sampled from the first {n} items}}'
   # On a box of the data, an arrow and a count: how many places ({n}) refer to the object the box
   # draws. Its screen-reader name and tooltip; a click lists those places.
-  usedByTitle: '{count, plural, one {{n} place refers to this; pick it to draw it beside this.} other {{n} places refer to this; pick one to draw it beside this.}}'
+  usedByTitle: '{count, plural, one {Referenced in {n} place; pick it to show alongside.} other {Referenced in {n} places; pick one to show alongside.}}'
   # Heading of the menu it opens, listing those places; also the screen-reader name of the count beside each name in Go to…
   usedByHeading: '{count, plural, one {{n} place refers to this} other {{n} places refer to this}}'
   # A row whose values are references ($ref, "#/components/schemas/Order"): the box most of them
@@ -1899,7 +1899,7 @@ structure:
   # Heading of the table's column that names, per object, the item of the document's own list it sits under.
   topLevel: 'Top level'
   # Tooltip on that button.
-  schemaToggleTitle: 'Lay the schema over the structure: what it names, allows and requires, and what breaks it'
+  schemaToggleTitle: 'Lay the schema over the structure: what it names, allows and requires, and what breaks it.'
   # A row the overlay adds: a field the schema names that no object here has.
   notInData: 'not in the data'
   # Tooltip on that row.
@@ -1913,11 +1913,11 @@ structure:
   # Tooltip on it: {allowed} lists the allowed values, {unused} those the data doesn't hold.
   allowedTitle: 'Allowed: {allowed}. Not in the data: {unused}.'
   # The same, where the data holds every allowed value.
-  allowedAllTitle: 'Allowed: {allowed}. The data holds every one.'
+  allowedAllTitle: 'Allowed: {allowed}. All appear in the data.'
   # Beside a number field whose schema bounds it: the range allowed. An open end shows as ….
   allowedRange: 'of {min} to {max}'
   # Tooltip on it: the range allowed, and the range the data holds ({from} to {to}).
-  rangeTitle: 'The schema allows {min} to {max}; the data holds {from} to {to}.'
+  rangeTitle: 'Allowed: {min} to {max}. Values in the data: {from} to {to}.'
   # Tooltip on a required field's share of objects, where some lack it.
   requiredMissing: '{count, plural, one {Required, but {n} object lacks it.} other {Required, but {n} objects lack it.}}'
   # Tooltip on the count of values at a row or box that break the schema.
@@ -1933,9 +1933,9 @@ structure:
   # Tooltip on it.
   formNotInDataTitle: 'The schema offers this form here; no value takes it.'
   # Tooltip on a faded chip, with the schema over the structure: a value the schema allows that no object holds.
-  chipUnused: 'The schema allows this value; the data doesn’t hold it.'
+  chipUnused: "The schema allows this value; the data doesn't hold it."
   # Tooltip on a chip ringed in warning color: a value the data holds that the schema doesn't allow.
-  chipStray: 'The data holds this value; the schema doesn’t allow it.'
+  chipStray: "Appears in the data, but the schema doesn't allow it."
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Zoom in'
   # Screen-reader name of an icon button: makes the drawing smaller.
@@ -2008,7 +2008,7 @@ settings:
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
   sampleSize: 'Items read to judge columns'
   # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no value distribution under its headings.
-  sampleSizeTitle: 'Rows sampled for column data type inference and value distributions. Larger values are slower on big files.'
+  sampleSizeTitle: 'Items sampled to guess column types and value distributions. Larger values are slower on big files.'
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Words for no value'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
@@ -2022,7 +2022,7 @@ settings:
   # Option in that dropdown: the page buttons sit above and below the table.
   pagerBoth: 'Above and below the table'
   # Tooltip on that dropdown: what the page buttons hold.
-  pagerTitle: 'Where a table puts its page buttons and the choice of items per page'
+  pagerTitle: 'Where a table puts its page buttons and the choice of items per page.'
   # Heading of the web app's settings section that puts the app back as on a first visit, and the
   # button in it. 'Start over' is a verb.
   startOver: 'Start over'
@@ -2108,7 +2108,7 @@ folders:
   # reconnect (the browser asks again before the page may read it, after a click).
   tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in.} failed {Can't be read.} reconnect {Click to let the page read it again.} new {Changed since your last visit.} other {Click to let the page read it again.}}"
   # Heading of the dialog that asks before files or folders are deleted from disk.
-  deleteTitle: 'Delete from disk?'
+  deleteTitle: 'Delete from disk'
   # Button in that dialog: deletes them. A verb.
   deleteNow: 'Delete'
 
@@ -2159,7 +2159,7 @@ table:
   editYourWay: 'F2 shows it the way you write it'
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: "Values in a file of this format can't be changed here yet."
-  editPlace: "The file doesn't write this value by itself, so it can't be changed here."
+  editPlace: "This value isn't stored on its own in the file, so it can't be changed here."
   editBroke: 'With this value the file would read differently: rows or fields would be gone or added.'
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
@@ -2198,7 +2198,7 @@ table:
   # Button in the selection bar: opens the Copy as menu.
   copyAsButton: 'Copy as…'
   # Tooltip of the Copy as… button.
-  copyAsTitle: 'Copy in a format you pick: CSV, Markdown, JSON… (Ctrl+Shift+C)'
+  copyAsTitle: 'Copy as CSV, Markdown, JSON… (Ctrl+Shift+C)'
   # Heading of the menu listing the formats to copy the picked cells in.
   copyAs: 'Copy as'
   # Item in the Copy as menu, after "Markdown" (a Markdown table of the values as shown, $10.50): a
@@ -2256,7 +2256,7 @@ table:
   # Screen-reader name and tooltip of the pager button that shows the table's last page.
   lastPage: 'Last page'
   # Tooltip of that icon: why the cell is tinted.
-  missingCellTitle: 'The others have this entry; this one doesn’t.'
+  missingCellTitle: "The others have this entry; this one doesn't."
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Missing only ({n})'
@@ -2326,7 +2326,7 @@ table:
   modeCardsTitle: 'Each item a card of its fields'
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Code'
-  modeCodeTitle: "The items as written in the file, or as JSON where the file isn't text"
+  modeCodeTitle: "The items as written in the file, or as JSON where the file isn't text."
   # Note in the toolbar above the code, where the items show written out as JSON rather than as the
   # file's text: a file that isn't text (Parquet, a spreadsheet), or items picked out of the file.
   codeAsJson: 'Written out as JSON'
@@ -2396,7 +2396,7 @@ table:
   # Screen-reader name of the toolbar button that turns on item selection mode.
   selectItems: 'Select items'
   # Its tooltip.
-  chartTitle: 'Draw a chart of this table: a histogram, a scatter plot, a weekday × hour heatmap, or a chart of its groups'
+  chartTitle: 'Chart from this table.'
   # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
   more: 'More'
   # Tooltip of a bar of the value distribution under a number or date column's heading: the rows whose value
@@ -2531,7 +2531,7 @@ value:
   cutValue: 'The JSON was cut here: this value may be incomplete.'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
   # (it ended in …). base64 and JSON stay as is.
-  base64CutShort: 'Only the start of this base64 JSON is here: whatever produced the value cut off the rest.'
+  base64CutShort: 'This base64 JSON is cut off.'
   # Tooltip on a "base64 JSON" badge, in code or over a value shown decoded; a click shows the base64. base64 stays as is.
   decodedInCode: 'Decoded so you can read it: the file has it as base64. Click to show it as written.'
   # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.
@@ -2629,7 +2629,7 @@ value:
       object {Object}
       list {List}
       json {JSON written as text}
-      cut {JSON, cut short: whatever produced it cut off the rest, and it is shown closed where it stops}
+      cut {Truncated JSON (marked where it stops)}
       other {Other}}
   # Caption over a fenced block in Markdown text that another tool would draw, shown as its code
   # unless a plugin draws it. {lang} is the fence's language; names in brackets are the formats'.
@@ -2672,7 +2672,7 @@ value:
   markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
-  markdownEditChanged: 'This part changed in the file while you typed. Writing puts your text in place of what it holds now; Esc keeps the file’s.'
+  markdownEditChanged: 'Changed in the file while you typed. Saving overwrites it; Esc discards your edit.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: "This doesn't draw yet. The drawing is from the last version that did."
@@ -2811,15 +2811,15 @@ variants:
   # Name of a form the schema gives no name to. {n} is its position, e.g. Form 2.
   form: 'Form {n, number}'
   # Tooltip on a tab the value doesn't take, when the schema lists no fields for it.
-  otherForm: 'Another form the schema allows here; this value doesn’t take it.'
+  otherForm: "Another form the schema allows here; this value doesn't take it."
   # Tooltip on a tab the value doesn't take. {fields} lists the fields that form has, e.g. IBAN and
   # account holder.
-  otherFormFields: 'Another form the schema allows here, with {fields}; this value doesn’t take it.'
+  otherFormFields: "Another form the schema allows here, with {fields}; this value doesn't take it."
   # Shown under the tabs when the value takes none of the forms.
   none: 'Matches none of these forms, so none is open.'
   # Shown under the tabs when the value fits several forms. {forms} lists them, each quoted, e.g.
   # “Card” and “PayPal”.
-  several: 'Fits {forms} at once, so none is open: the schema allows exactly one.'
+  several: 'Matches {forms}, but the schema allows only one.'
 
 # Short descriptions of how a response or file was wrapped, and why a file can't be combined or
 # shown as a table.
@@ -2899,14 +2899,14 @@ document:
   # table's cell opens it as a field, and what is typed is written into the file.
   edit: 'Edit values'
   # Its tooltip: what it does, its key, and that each change goes into the file without asking.
-  editTitle: 'Change values in the tables (E). Each change goes into the file at once; Ctrl+Z takes the last one back.'
+  editTitle: 'Edit values in the tables (E). Changes save immediately; Ctrl+Z to undo.'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'On this page'
   # Tooltip of the narrow rail of dashes beside a markdown document's text, one dash for each
   # top-level heading where it sits in the file: pointing at it lists the headings around that place,
   # and a click goes to the heading of the dash pointed at.
-  railHint: 'Headings: point here to list them, click to go to one'
+  railHint: 'Headings: point here to list them, click to go to one.'
   # Icon button in a markdown document's corner: shows or hides its outline, the list of its
   # headings. Pressed while the outline shows.
   outline: 'Outline'
@@ -2933,8 +2933,8 @@ document:
   # {count} is how many such rows, {n} the same number formatted.
   strayQuotes: |-
     {count, plural,
-      one {A quote in a cell doesn't close where the cell ends; its row is shown as written:}
-      other {{n} quotes in cells don't close where their cell ends; each row is shown as written:}}
+      one {An unclosed quote in a cell; its row is shown as written:}
+      other {{n} unclosed quotes in cells; each row is shown as written:}}
   # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
   quoteLine: 'line {line}'
   # Tooltip on such a line where the editor can show it.
@@ -2950,8 +2950,8 @@ document:
   # how many such rows, {n} the same number formatted.
   longRows: |-
     {count, plural,
-      one {A row has more fields than the header; those past the last column show in extra columns, and the rest may be in the wrong columns:}
-      other {{n} rows have more fields than the header; those past the last column show in extra columns, and the rest may be in the wrong columns:}}
+      one {A row has more fields than the header. Extra fields show in new columns, and earlier values may be misaligned:}
+      other {{n} rows have more fields than the header. Extra fields show in new columns, and earlier values may be misaligned:}}
   # One of those rows. {line} is the line it starts on, e.g. 502; {count} how many fields it has, {n}
   # the same number formatted.
   longRow: 'line {line} ({count, plural, one {{n} field} other {{n} fields}})'
@@ -2981,9 +2981,9 @@ document:
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Shown as text: this file is too complex to show as data.'
   # Tooltip of tooComplex, for a file whose parts repeat other parts into billions of entries.
-  tooComplexRepeats: 'Parts of it repeat other parts until there is far more than any computer can hold. Nothing in it runs here. Its only effect is to use up the memory of a program that tries to unfold it, so other programs may freeze on it. If you expected an ordinary file, ask whoever sent it how it was made.'
+  tooComplexRepeats: 'Parts repeat until the file expands too far to read safely. Rendering it would eat your memory. Nothing in it ran; ask the sender how it was made.'
   # Tooltip of tooComplex, for a file nested deeper, or looping back into itself more often, than the parser follows.
-  tooComplexNests: 'It has more levels inside one another, or refers back to itself more often, than the page can follow. Nothing in it runs here. Its only effect is to use up the memory of a program that tries to unfold it, so other programs may freeze on it. If you expected an ordinary file, ask whoever sent it how it was made.'
+  tooComplexNests: 'It nests too deeply or references itself too often to read safely. Rendering it would eat your memory. Nothing in it ran; ask the sender how it was made.'
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Exported from {brand}'
@@ -3060,7 +3060,7 @@ formula:
   # What a field in that list holds, shown beside its name. "record" is a field with fields of its own.
   kind: '{kind, select, number {number} text {text} boolean {true or false} day {day} moment {date and time} duration {duration} money {money} list {list} record {record} other {any}}'
   # Mistakes in a formula. {found} is what was written, {write} what to write instead (code: ==, !=, +, ||, &&, !).
-  unexpected: 'Can’t read “{found}” here'
+  unexpected: "Can't read “{found}” here"
   expected: 'Missing “{write}”'
   expectedValue: 'A value is missing here'
   expectedName: 'A field or function is missing after the dot'
@@ -3086,17 +3086,17 @@ formula:
   excelFunction: '{name} is written {write} here'
   # {name} is the field read from each item of a list.
   listNeedsBrackets: '“{name}” is in each item of a list: write [] before the dot'
-  notCondition: '{kind, select, number {A number isn’t true or false: compare it, as in > 0} text {A text isn’t true or false: compare it, as in == “…”} other {This isn’t true or false: compare it with something}}'
-  joinText: '{kind, select, number {Text and a number don’t join: write string() around the number} day {Text and a day don’t join: write string() around the day} moment {Text and a date don’t join: write string() around the date} money {Text and money don’t join: write string() around the amount} other {Text and this don’t join: write string() around it}}'
-  momentAndDay: 'A date with a time can’t be compared with a day: write date() around it'
+  notCondition: "{kind, select, number {A number isn't true or false: compare it, as in > 0} text {Text isn't true or false: compare it, as in == “…”} other {This isn't true or false: compare it with something}}"
+  joinText: "{kind, select, number {Text and a number don't join: wrap the number in string()} day {Text and a day don't join: wrap the day in string()} moment {Text and a date don't join: wrap the date in string()} money {Text and money don't join: wrap the amount in string()} other {Text and this don't join: wrap it in string()}}"
+  momentAndDay: "A date with a time can't be compared with a day: wrap it in date()"
   # {op} is an operator: -, *, / or %.
-  textArithmetic: 'Text can’t be used with {op}'
+  textArithmetic: "Text can't be used with {op}"
   # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
   caseOnly: 'No item has “{written}”. {count, plural, one {{n} has} other {{n} have}} “{value}”'
   # {name} is a function.
   arity: 'Wrong number of values for {name}()'
   allNeedsCondition: 'all() needs a condition in the brackets, as in all(lines[shipped])'
-  sinceInside: 'since() reads the item before, so it can’t be inside brackets'
+  sinceInside: "since() reads the item before, so it can't be inside brackets"
   patternNotWritten: 'Write the pattern in the formula, in quotes'
   unsafePattern: 'This pattern could take too long on some values: avoid repeating a group that repeats'
   # What went wrong with a formula, after the column it's for: "Total: No field is called “pric”".
@@ -3147,7 +3147,7 @@ formula:
   tooLarge: 'A number is too large to calculate with exactly'
   divideByZero: 'Division by zero'
   # {found} is what the value was instead.
-  notAList: 'A list was needed here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {a record} empty {an empty value} other {something else}}'
+  notAList: 'A list is needed here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} record {a record} empty {an empty value} other {something else}}'
   # As notAList, naming the part of the formula that gave the value, as written: {field} is a name such as
   # notice or lines[0].tags.
   notAListIn: '“{field}” needs to be a list here, not {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
@@ -3159,10 +3159,10 @@ formula:
   needsKindIn: '{op} needs {needs, select, text {text} number {a number} whole {a whole number} day {a date} money {an amount with a currency} other {another value}}, but “{field}” is {found, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
   # {op} is an operator, as written in the formula: +, *, <. {left} and {right} are what the values on
   # its two sides were: "Can’t use * on text and a number".
-  wrongKinds: 'Can’t use {op} on {left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}} and {right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}'
+  wrongKinds: "Can't use {op} on {left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}} and {right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}"
   # As wrongKinds, naming the two parts of the formula as written: "Can’t use * on “price” (text) and
   # “qty” (a number)".
-  wrongKindsOf: 'Can’t use {op} on “{leftField}” ({left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}) and “{rightField}” ({right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}})'
+  wrongKindsOf: "Can't use {op} on “{leftField}” ({left, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}}) and “{rightField}” ({right, select, number {a number} text {text} boolean {a true-or-false value} day {a day} moment {a date and time} duration {a duration} money {money} list {a list} record {a record} empty {an empty value} other {something else}})"
   # Item in a column's right-click menu where the table has no toolbar: adds a column whose formula is
   # written in the row under the column names.
   addColumn: 'Add a column with a formula…'
@@ -3217,7 +3217,7 @@ formula:
   # columns' formulas are written, on a new column when there is none. Its screen-reader name, then
   # its tooltip.
   toolbarButton: 'Formulas'
-  toolbarTitle: 'Write the formulas of computed columns, or add one'
+  toolbarTitle: 'Write the formulas of computed columns, or add one.'
   # The name a new column gets, selected in its heading so typing replaces it. {n} counts up from 1
   # to the first one no column has.
   defaultName: 'New column {n}'
@@ -3247,14 +3247,14 @@ keys:
   tableCopy: 'Copy the picked cells, or the item'
   tableCopyAs: 'Copy in a format you pick'
   tableLetGo: 'Let go of the picked cells'
-  tableMenu: 'The cell’s menu'
+  tableMenu: "The cell's menu"
   showInText: 'Show the value in its text'
   tableOpen: 'Open what the item holds'
   tableSearch: 'Search the table'
   columnMenu: 'The menu of the first to ninth column'
   tableSelect: 'While you select items: pick one, or all'
   chart: 'Charts'
-  chartMove: 'Show each bar, slice, point or cell’s figures'
+  chartMove: "Show each bar, slice, point or cell's figures"
   chartEnds: 'The first or last of them'
   chartHide: 'Hide the figures'
   menu: 'Menus'
@@ -3264,7 +3264,7 @@ keys:
   # Group of keys for changing a table's values in place, once Edit values is on.
   edit: 'Changing values'
   editToggle: 'Turn Edit values on or off'
-  editCell: 'Change the cursor’s cell; a click changes any cell'
+  editCell: "Change the cursor's cell; a click changes any cell"
   # Enter and Shift+Enter inside a cell's field.
   editKeep: 'Write what you typed into the file, then go a row down or up'
   # Tab and Shift+Tab inside a cell's field: the next cell is the next one that can be changed.

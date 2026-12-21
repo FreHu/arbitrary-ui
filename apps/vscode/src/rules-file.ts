@@ -102,7 +102,7 @@ export async function pickRulesFile(
 	if (owner) {
 		vscode.window.showWarningMessage(
 			vscode.l10n.t(
-				"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.",
+				"Arbitrary UI: {name} is {data}'s own aui file. Put comparison rules in another aui file.",
 				{ name, data: owner }
 			)
 		);

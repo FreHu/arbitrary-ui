@@ -866,7 +866,7 @@ abstract class Panel {
 				vscode.window
 					.showWarningMessage(
 						vscode.l10n.t(
-							'Arbitrary UI: what lies beside the data has problems: {files}',
+							'Arbitrary UI: problems in files beside the data: {files}',
 							{
 								files
 							}

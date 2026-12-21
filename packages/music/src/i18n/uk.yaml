@@ -57,7 +57,7 @@ music:
   blockedTitle: 'Браузер не дав йому запуститися самому: запустіть його ще раз.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'Посилання відтворюється звідти, де розміщене; нічого не завантажується, щоб намалювати форму хвилі.'
+  linkTitle: 'Аудіопосилання відтворюються напряму, без завантаження для форми хвилі.'
   # Name of the play button while audio plays. A verb.
   formatAudio: 'Звук'
   pause: 'Призупинити'
@@ -102,7 +102,7 @@ music:
     label: 'Пісня, що грає'
     # Icon buttons, their screen-reader names and tooltips.
     previous: 'Попередня пісня'
-    previousTitle: 'На початок пісні; на її початку — до попередньої'
+    previousTitle: 'На початок пісні; на її початку — до попередньої.'
     next: 'Наступна пісня'
     stopTitle: 'Зупиняє пісні й закриває плеєр.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
@@ -123,8 +123,8 @@ music:
   shader:
     # Over the picture, followed by the graphics driver's error message (stays in English).
     compile: '{name} не компілюється:'
-    lost: '{name} зупинився: відеокарта відмовилася від нього, бо малювання тривало задовго. Виберіть інше зображення.'
-    unavailable: '{name} неможливо намалювати: браузер не має відеокарти, якою б його малював.'
+    lost: '{name} зупинився, бо малювався занадто довго. Виберіть інше зображення.'
+    unavailable: '{name} неможливо намалювати: WebGL недоступний у цьому браузері.'
     # In a corner of the playing visualizer: frames drawn a second, and the size in pixels it's
     # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
     fps: '{fps} кадр./с · {width} × {height}'
@@ -134,7 +134,7 @@ music:
     # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Відтворити пісні з «{name}»'
     # Tooltip on that button.
-    playFolderTitle: 'Відтворити пісні з неї одну за одною, за порядком назв'
+    playFolderTitle: 'Відтворити пісні з неї одну за одною, за порядком назв.'
   # The quality check: whether a song file is the quality it claims. Lossless keeps all of the
   # sound (FLAC, WAV); lossy (MP3, AAC, Opus) throws away what it reckons you won't hear, highest
   # frequencies first, so a lossless file made from a lossy one shows where that copy cut.
@@ -165,7 +165,7 @@ music:
     # browser's, in English.
     readFailed: 'Не вдалося прочитати, тож перевірити неможливо: {reason}.'
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
-    link: 'Звук в інтернеті не перевіряється: лише той, що в даних або у відкритій теці.'
+    link: 'Вебпосилання на аудіо не перевіряються; лише вбудовані або локальні файли.'
     # The verdict, as a badge before the findings.
     good: 'Як заявлено'
     doubtful: 'Сумнівно'

@@ -27,8 +27,8 @@ describe('faultText', () => {
 		['round(name)', 'round needs a number, but “name” is text'],
 		['-name', '- needs a number, but “name” is text'],
 		['year(qty)', 'year needs a date, but “qty” is a number'],
-		['tags * qty', 'Can’t use * on “tags” (a list) and “qty” (a number)'],
-		['tags < qty', 'Can’t use < on “tags” (a list) and “qty” (a number)'],
+		['tags * qty', "Can't use * on “tags” (a list) and “qty” (a number)"],
+		['tags < qty', "Can't use < on “tags” (a list) and “qty” (a number)"],
 		['count(qty)', '“qty” needs to be a list here, not a number'],
 		['qty[0]', '“qty” needs to be a list here, not a number']
 	])('says what %s needed, what it found and where', (formula, text) => {

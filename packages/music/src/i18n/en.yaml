@@ -57,7 +57,7 @@ music:
   blockedTitle: "The browser didn't let it start on its own: play it again."
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'A link plays from where it lives; nothing is downloaded to draw its waveform.'
+  linkTitle: 'Audio links play directly, without downloading to draw a waveform.'
   # Name of the play button while audio plays. A verb.
   formatAudio: 'Sound'
   pause: 'Pause'
@@ -102,7 +102,7 @@ music:
     label: 'Song playing'
     # Icon buttons, their screen-reader names and tooltips.
     previous: 'Previous song'
-    previousTitle: 'Back to the start of the song; at its start, to the one before'
+    previousTitle: 'Back to the start of the song; at its start, to the one before.'
     next: 'Next song'
     stopTitle: 'Stops the songs and closes the player.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
@@ -123,8 +123,8 @@ music:
   shader:
     # Over the picture, followed by the graphics driver's error message (stays in English).
     compile: "{name} didn't compile:"
-    lost: '{name} stopped: the graphics card gave up on it, as it took too long to draw. Pick another picture.'
-    unavailable: "{name} can't be drawn: the browser has no graphics card to draw it with."
+    lost: '{name} stopped because it took too long to draw. Pick another picture.'
+    unavailable: "{name} can't be drawn: WebGL isn't available in this browser."
     # In a corner of the playing visualizer: frames drawn a second, and the size in pixels it's
     # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
     fps: '{fps} fps · {width} × {height}'
@@ -134,7 +134,7 @@ music:
     # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Play the songs in “{name}”'
     # Tooltip on that button.
-    playFolderTitle: 'Play the songs in it one after another, in the order of their names'
+    playFolderTitle: 'Play the songs in it one after another, in the order of their names.'
   # The quality check: whether a song file is the quality it claims. Lossless keeps all of the
   # sound (FLAC, WAV); lossy (MP3, AAC, Opus) throws away what it reckons you won't hear, highest
   # frequencies first, so a lossless file made from a lossy one shows where that copy cut.
@@ -165,7 +165,7 @@ music:
     # browser's, in English.
     readFailed: "Couldn't read it, so it can't be checked: {reason}."
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
-    link: "A sound on the web isn't checked: only one in the data or the opened folder is."
+    link: "Web audio links aren't checked; only embedded or local files are."
     # The verdict, as a badge before the findings.
     good: 'As claimed'
     doubtful: 'Doubtful'
