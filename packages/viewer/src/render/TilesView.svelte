@@ -347,9 +347,13 @@
 	{const badge = $derived(badgeOf(row))}
 	<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->
 	<li
-		class="au-tile tile"
-		class:au-selected={!action && sel.on && sel.selected.has(i)}
-		class:au-active={!action && cursorOn && sel.active === i}
+		class={[
+			'au-tile tile',
+			{
+				'au-selected': !action && sel.on && sel.selected.has(i),
+				'au-active': !action && cursorOn && sel.active === i
+			}
+		]}
 		data-row={i}
 		id={!action && cursorOn ? `${tileId}-${i}` : undefined}
 		role={!action && cursorOn ? 'option' : undefined}

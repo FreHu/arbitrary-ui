@@ -52,8 +52,7 @@
 	to: number
 )}
 	<button
-		class={ICON_BUTTON}
-		class:key={selecting}
+		class={[ICON_BUTTON, { key: selecting }]}
 		disabled={selecting ? !canJump : disabled}
 		aria-label={label}
 		use:tooltip={selecting

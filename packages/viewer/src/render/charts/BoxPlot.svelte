@@ -126,8 +126,10 @@
 					{const s = $derived(g.spread)}
 					{const y = $derived(mid(i))}
 					<g
-						class="row"
-						class:dim={tip.active !== undefined && tip.active !== i}
+						class={[
+							'row',
+							{ dim: tip.active !== undefined && tip.active !== i }
+						]}
 					>
 						<!-- A whisker each side of the box of the middle half, its median a bar across. -->
 						{#each [[s.low, s.q1], [s.q3, s.high]] as [from, to], k (k)}
@@ -183,8 +185,7 @@
 							</text>
 						{/if}
 						<rect
-							class="hit"
-							class:clickable={!!onpick}
+							class={['hit', { clickable: !!onpick }]}
 							x={rows.trackX}
 							y={rowY(i)}
 							width={rows.trackW}

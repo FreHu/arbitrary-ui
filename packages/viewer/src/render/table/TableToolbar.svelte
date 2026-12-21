@@ -138,8 +138,7 @@
 {#snippet moreButton(which: 'all' | 'code')}
 	<!-- What the toolbar has no room for, a click away: picking items, code, the whole window. -->
 	<button
-		class="{ICON_BUTTON} tool more"
-		class:on={which === 'all' && moreOn}
+		class={[`${ICON_BUTTON} tool more`, { on: which === 'all' && moreOn }]}
 		aria-haspopup="menu"
 		aria-expanded={!!menus.menu?.more}
 		aria-label={t('table.more')}
@@ -233,8 +232,7 @@
 			<!-- One column (a list of values) has nothing to choose between. -->
 			{#if cm.available.length > 1}
 				<button
-					class="{ICON_BUTTON} tool"
-					class:on={menus.panelOpen}
+					class={[`${ICON_BUTTON} tool`, { on: menus.panelOpen }]}
 					aria-pressed={menus.panelOpen}
 					onclick={() => menus.togglePanel()}
 					aria-label={cm.hiddenCount
@@ -255,8 +253,10 @@
 			{/if}
 			{#if menus.formulable}
 				<button
-					class="{ICON_BUTTON} tool formulas"
-					class:on={menus.formulas.showing}
+					class={[
+						`${ICON_BUTTON} tool formulas`,
+						{ on: menus.formulas.showing }
+					]}
 					aria-pressed={menus.formulas.showing}
 					aria-label={t('formula.toolbarButton')}
 					use:tooltip={t('formula.toolbarTitle')}
@@ -319,8 +319,7 @@
 				</button>
 				{#if treeMeasure}
 					<button
-						class="{ICON_BUTTON} tool"
-						class:on={treemapOn}
+						class={[`${ICON_BUTTON} tool`, { on: treemapOn }]}
 						aria-pressed={treemapOn}
 						aria-label={t('table.treemap')}
 						use:tooltip={t('table.treemapTitle', {

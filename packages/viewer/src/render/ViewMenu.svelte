@@ -98,8 +98,7 @@
 
 <span class="view-menu">
 	<button
-		class={['save', buttonClass]}
-		class:unsaved={status.unsaved}
+		class={[['save', buttonClass], { unsaved: status.unsaved }]}
 		aria-label={status.unsaved ? t('app.saveViewUnsaved') : t('app.saveView')}
 		use:tooltip={status.unsaved ? saveTitle : quietTitle}
 		onclick={() => (status.unsaved && !blocked ? status.save?.() : open())}

@@ -381,7 +381,7 @@
 				</h3>
 				<!-- Flagged as an inline field's value is, when it breaks the schema. -->
 				<div
-					class:au-invalid={!!asideInvalid}
+					class={{ 'au-invalid': !!asideInvalid }}
 					use:tooltip={asideInvalid}
 					data-key={aside.key}
 				>
@@ -416,8 +416,10 @@
 					<!-- A value the `text` option makes a heading is its own label, as is one whose label
 					     is off: it takes the row, its label left to screen readers. -->
 					<div
-						class="au-field"
-						class:au-field-block={isCode(f.value) || whole || heading}
+						class={[
+							'au-field',
+							{ 'au-field-block': isCode(f.value) || whole || heading }
+						]}
 						data-key={f.key}
 						data-path={pathAttr(s, [...path, f.key])}
 						{@attach fieldMenuOn([...path, f.key])}
@@ -442,8 +444,7 @@
 							/>{@render hiddenText(f.label)}
 						</dt>
 						<dd
-							class="au-value"
-							class:au-invalid={!!invalid}
+							class={['au-value', { 'au-invalid': !!invalid }]}
 							use:tooltip={invalid}
 							data-key={f.key}
 						>
@@ -502,16 +503,19 @@
 				ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
 				data-key={f.id}
 				data-path={pathAttr(s, f.path)}
-				class="au-section section"
-				class:card={depth === 0}
+				class={['au-section section', { card: depth === 0 }]}
 			>
 				<!-- A document's own sections are cards; deeper ones hang off a guide line, no box. -->
 				<summary
-					class:au-invalid={!!sectionInvalid}
-					class:deep={depth > 0}
-					class:roomy={isOpen(f) && numberable(f)}
+					class={[
+						'au-section-title title',
+						{
+							'au-invalid': !!sectionInvalid,
+							deep: depth > 0,
+							roomy: isOpen(f) && numberable(f)
+						}
+					]}
 					use:tooltip={sectionInvalid}
-					class="au-section-title title"
 					{@attach fieldMenuOn(f.path)}
 				>
 					<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
@@ -555,8 +559,7 @@
 					<!-- Over the summary's end, not inside it: a button inside the summary is a control
 				     within a control, which screen readers announce as one. -->
 					<button
-						class="icon-button positions"
-						class:deep={depth > 0}
+						class={['icon-button positions', { deep: depth > 0 }]}
 						aria-pressed={!!indexed[f.id]}
 						aria-label={t('value.showPositions')}
 						use:tooltip={indexed[f.id]
@@ -571,10 +574,7 @@
 					</button>
 				{/if}
 				{#if isOpen(f)}
-					<div
-						class="au-section-body body"
-						class:deep={depth > 0}
-					>
+					<div class={['au-section-body body', { deep: depth > 0 }]}>
 						{#if unwrap(f.value) !== f.value}
 							<!-- JSON in a string: a document of its own. -->
 							<JsonDocument

@@ -355,9 +355,10 @@
 					<g clip-path="url(#{uid}-bar-{box.key})">
 						{#each box.parts as p (p.j)}
 							<rect
-								class="seg"
-								class:dim={dim(box.group, p.j)}
-								class:clickable={!byGroup && !!onpick}
+								class={[
+									'seg',
+									{ dim: dim(box.group, p.j), clickable: !byGroup && !!onpick }
+								]}
 								x={p.x}
 								y={p.y}
 								width={Math.max(0, p.w)}
@@ -422,8 +423,7 @@
 				{#if byGroup}
 					{#each bars, i (i)}
 						<rect
-							class="hit"
-							class:clickable={!!onpick}
+							class={['hit', { clickable: !!onpick }]}
 							x={vertical ? plotX + i * slot - PART_GAP / 2 : rows.trackX}
 							y={vertical ? TOP : bandY(i) - ROW_GAP / 2}
 							width={vertical ? slot : rows.trackW}

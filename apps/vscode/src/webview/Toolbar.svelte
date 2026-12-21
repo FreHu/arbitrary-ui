@@ -105,10 +105,7 @@
 
 <!-- `webview-top-line`, `markdown`: webview.css keeps a markdown file's line at the top, with the viewer's
      outline button after it. A markdown file's line reads settings, search, outline. -->
-<div
-	class="top-line webview-top-line"
-	class:markdown
->
+<div class={['top-line webview-top-line', { markdown }]}>
 	<div class="buttons">
 		{@render buttons()}
 	</div>

@@ -110,18 +110,14 @@
 					{const row = $derived(diff.rows[item.row])}
 					<span class="num">{row.left === undefined ? '' : row.left + 1}</span>
 					<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
-					<span
-						class="line {row.kind}"
-						class:blank={row.left === undefined}
-					>
+					<span class={[`line ${row.kind}`, { blank: row.left === undefined }]}>
 						{#if row.left !== undefined}{@html left[row.left]}{/if}
 					</span>
 					<span class="num">
 						{row.right === undefined ? '' : row.right + 1}
 					</span>
 					<span
-						class="line {row.kind}"
-						class:blank={row.right === undefined}
+						class={[`line ${row.kind}`, { blank: row.right === undefined }]}
 					>
 						{#if row.right !== undefined}{@html right[row.right]}{/if}
 					</span>

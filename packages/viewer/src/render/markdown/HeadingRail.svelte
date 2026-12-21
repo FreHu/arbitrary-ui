@@ -127,9 +127,10 @@
 >
 	{#each dashes as d (d.heading)}
 		<span
-			class="au-heading-dash dash"
-			class:current={d.heading === marked}
-			class:pointed={d.heading === pointed}
+			class={[
+				'au-heading-dash dash',
+				{ current: d.heading === marked, pointed: d.heading === pointed }
+			]}
 			style:--at={d.at}
 		></span>
 	{/each}

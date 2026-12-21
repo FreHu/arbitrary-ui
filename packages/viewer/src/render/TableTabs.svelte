@@ -44,8 +44,7 @@
 			bind:this={buttons[i]}
 			type="button"
 			role="tab"
-			class="au-table-tab tab"
-			class:au-table-tab-open={selected}
+			class={['au-table-tab tab', { 'au-table-tab-open': selected }]}
 			aria-selected={selected}
 			aria-controls={selected ? panel : undefined}
 			tabindex={selected ? 0 : -1}

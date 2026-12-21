@@ -250,10 +250,7 @@
 			</p>
 		{/if}
 		{#if drawing.component}
-			<div
-				class="au-prose-drawing"
-				class:stale={drawing.stale}
-			>
+			<div class={['au-prose-drawing', { stale: drawing.stale }]}>
 				<drawing.component
 					code={drawing.code}
 					lang={drawing.lang}

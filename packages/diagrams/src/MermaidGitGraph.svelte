@@ -83,9 +83,10 @@
 		{/each}
 		{#each placed.commits as c, i (i)}
 			<g
-				class="commit {c.type}"
-				class:merge={c.merge}
-				class:cherry-pick={c.cherryPick}
+				class={[
+					`commit ${c.type}`,
+					{ merge: c.merge, 'cherry-pick': c.cherryPick }
+				]}
 				transform="translate({c.x},{c.y})"
 				style:--lane={color(c.lane)}
 			>

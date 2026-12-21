@@ -2331,10 +2331,7 @@
 		</div>
 	</header>
 
-	<div
-		class="body"
-		class:dragging
-	>
+	<div class={['body', { dragging }]}>
 		{#if filled === undefined && !madeFromFiles}
 			<PanelRail
 				kinds={railKinds}
@@ -2358,8 +2355,7 @@
 			bind:this={mainEl}
 			style:--split="{split}%"
 			style:--rows="{rows}%"
-			class="main {grid}"
-			class:under-settings={folders.settingsOpen}
+			class={[`main ${grid}`, { 'under-settings': folders.settingsOpen }]}
 			onpointerdowncapture={notePane}
 			onfocusincapture={notePane}
 		>
@@ -2431,8 +2427,7 @@
 					</section>
 				{:else if pane === 'outline'}
 					<section
-						class="pane screen-only {SLOT[i]}"
-						class:faded={parsed.error}
+						class={[`pane screen-only ${SLOT[i]}`, { faded: parsed.error }]}
 						aria-label={t('app.paneOutline')}
 						bind:this={outlinePane}
 						data-slot={i}
@@ -2455,8 +2450,7 @@
 					</section>
 				{:else if pane === 'structure'}
 					<section
-						class="pane screen-only {SLOT[i]}"
-						class:faded={parsed.error}
+						class={[`pane screen-only ${SLOT[i]}`, { faded: parsed.error }]}
 						aria-label={t('app.paneStructure')}
 						data-slot={i}
 						onclickcapture={startInBackground(showInEditor)}

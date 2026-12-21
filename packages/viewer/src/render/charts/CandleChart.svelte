@@ -185,18 +185,20 @@
 				{#each bars as c, i (i)}
 					<g>
 						<line
-							class="wick"
-							class:up={c.close >= c.open}
-							class:down={c.close < c.open}
+							class={[
+								'wick',
+								{ up: c.close >= c.open, down: c.close < c.open }
+							]}
 							x1={x(i)}
 							x2={x(i)}
 							y1={y(c.high)}
 							y2={y(c.low)}
 						/>
 						<rect
-							class="candle"
-							class:up={c.close >= c.open}
-							class:down={c.close < c.open}
+							class={[
+								'candle',
+								{ up: c.close >= c.open, down: c.close < c.open }
+							]}
 							x={x(i) - body / 2}
 							y={Math.min(y(c.open), y(c.close))}
 							width={body}
@@ -204,9 +206,10 @@
 						/>
 						{#if c.volume !== undefined}
 							<rect
-								class="volume"
-								class:up={c.close >= c.open}
-								class:down={c.close < c.open}
+								class={[
+									'volume',
+									{ up: c.close >= c.open, down: c.close < c.open }
+								]}
 								x={x(i) - body / 2}
 								y={vy(c.volume)}
 								width={body}

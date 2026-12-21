@@ -103,8 +103,7 @@
 				></textarea>
 				<p
 					id="{keyId}-status"
-					class="status"
-					class:bad={license.check?.valid === false}
+					class={['status', { bad: license.check?.valid === false }]}
 					aria-live="polite"
 				>
 					{status}

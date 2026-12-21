@@ -116,10 +116,7 @@
 	}}
 >
 	<!-- One box: the name, and the button that lists the others at its end. -->
-	<span
-		class="picker form-control"
-		class:invalid={problem !== undefined}
-	>
+	<span class={['picker form-control', { invalid: problem !== undefined }]}>
 		<input
 			bind:this={input}
 			bind:value={text}

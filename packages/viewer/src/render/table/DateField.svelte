@@ -114,8 +114,7 @@
 	</div>
 	<!-- What the text was read as, so 03/04 can't be taken the wrong way unseen. -->
 	<span
-		class="said"
-		class:wrong={!!text.trim() && !read}
+		class={['said', { wrong: !!text.trim() && !read }]}
 		aria-live="polite"
 	>
 		{#if read}

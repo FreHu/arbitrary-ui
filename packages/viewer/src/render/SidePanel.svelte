@@ -94,11 +94,14 @@
 				>
 					{#each columns as c, at (c.key)}
 						<li
-							class="row"
-							class:target={dragging
-								&& dragging.to === at
-								&& dragging.key !== c.key}
-							class:open={settings?.column === c.key}
+							class={[
+								'row',
+								{
+									target:
+										dragging && dragging.to === at && dragging.key !== c.key,
+									open: settings?.column === c.key
+								}
+							]}
 							ondragenter={() => (dragging &&= { ...dragging, to: at })}
 						>
 							<div class="line">
@@ -147,8 +150,7 @@
 								</button>
 								{#if source.toggleDetail}
 									<button
-										class="tool-button compact detail"
-										class:on={c.detail}
+										class={['tool-button compact detail', { on: c.detail }]}
 										aria-pressed={c.detail}
 										aria-label={t('menu.detailField', { field: c.label })}
 										use:tooltip={t('menu.detailField', { field: c.label })}

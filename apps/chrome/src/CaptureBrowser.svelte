@@ -197,9 +197,13 @@
 			)}
 			<li>
 				<button
-					class="capture"
-					class:chosen={c.id === chosen}
-					class:positional={summaries.get(c.id)?.positional}
+					class={[
+						'capture',
+						{
+							chosen: c.id === chosen,
+							positional: summaries.get(c.id)?.positional
+						}
+					]}
 					aria-current={c.id === chosen}
 					use:tooltip={c.tooltip ?? c.url}
 					onclick={() => (picked = c.id)}

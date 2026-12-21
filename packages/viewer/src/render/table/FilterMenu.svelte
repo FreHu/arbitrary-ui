@@ -508,10 +508,7 @@
 									onchange={(e) => toggleValue(v.key, e.currentTarget.checked)}
 									class="checkbox"
 								/>
-								<span
-									class="name"
-									class:empty={v.key === ''}
-								>
+								<span class={['name', { empty: v.key === '' }]}>
 									{shown}
 								</span>
 								<span class="hint count">{v.count}</span>
@@ -602,10 +599,7 @@
 							onchange={(e) => toggleKind(k, e.currentTarget.checked)}
 							class="checkbox"
 						/>
-						<span
-							class="grow"
-							class:literal={k !== 'missing'}
-						>
+						<span class={['grow', { literal: k !== 'missing' }]}>
 							{emptyKindName(k)}
 						</span>
 						<span class="hint count">

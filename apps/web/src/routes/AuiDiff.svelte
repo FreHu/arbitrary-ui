@@ -38,7 +38,7 @@
 					{const changed = $derived(typeof line !== 'string')}
 					<!-- The line's text goes in as written: the line keeps its spaces (white-space: pre). -->
 					<!-- prettier-ignore -->
-					<div class="line" class:removed={changed && side.kind === 'removed'} class:added={changed && side.kind === 'added'}><span class="number" aria-hidden="true">{i + 1}</span>{#if typeof line === 'string'}<code>{line}</code>{:else}<code>{line.before}<mark>{line.word}</mark>{line.after}</code>{/if}</div>
+					<div class={['line', { removed: changed && side.kind === 'removed', added: changed && side.kind === 'added' }]}><span class="number" aria-hidden="true">{i + 1}</span>{#if typeof line === 'string'}<code>{line}</code>{:else}<code>{line.before}<mark>{line.word}</mark>{line.after}</code>{/if}</div>
 				{/each}
 			</div>
 		{/each}

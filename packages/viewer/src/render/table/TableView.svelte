@@ -1403,8 +1403,10 @@
 		<!-- centered: in the middle of the window when over it, this table maximized or the document
 		     it is the whole of; a table further down a maximized document stays with its section. -->
 		<div
-			class="sized-to-table {layoutWidth}"
-			class:centered={maximized || depth === 0}
+			class={[
+				`sized-to-table ${layoutWidth}`,
+				{ centered: maximized || depth === 0 }
+			]}
 		>
 			<!-- Every row of a small table is visible, so search and paging would be noise.
 			     CSV export lives in the right-click menu for all tables. -->
@@ -1458,10 +1460,7 @@
 			     The ring shows while the table in it has the keyboard. -->
 			<div
 				bind:this={box}
-				class="au-table-box scroll-box"
-				class:nested
-				class:fill
-				class:maximized
+				class={['au-table-box scroll-box', { nested, fill, maximized }]}
 				style:--below-box={pagerRowHeight
 					? `calc(${pagerRowHeight}px + 0.5rem)`
 					: undefined}
@@ -1474,20 +1473,24 @@
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<table
 					bind:this={grid}
-					class:windowed
+					class={[
+						'au-table rows-table',
+						{
+							windowed,
+							'au-editing': s.edit?.on && !pivot && !placeOf,
+							'au-fixed': fixedWidths,
+							'au-cards': cm.cards,
+							'au-cards-grid': cardGrid,
+							'au-cards-fit': cardGrid && cardsPerRow === undefined,
+							'au-cell-block': !sel.on,
+							'au-picking-cells': sel.dragging
+						}
+					]}
 					onfocus={(e) => {
 						if (e.target === grid) browsing = true;
 					}}
 					onblur={() => (browsing = false)}
-					class="au-table rows-table"
-					class:au-editing={s.edit?.on && !pivot && !placeOf}
-					class:au-fixed={fixedWidths}
-					class:au-cards={cm.cards}
-					class:au-cards-grid={cardGrid}
-					class:au-cards-fit={cardGrid && cardsPerRow === undefined}
 					bind:clientWidth={tableWidth}
-					class:au-cell-block={!sel.on}
-					class:au-picking-cells={sel.dragging}
 					style:--cards-per-row={cardGrid ? cardsPerRow : undefined}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
 					style:--au-formula-row-top={formulaRow
@@ -1635,9 +1638,8 @@
 							{#if line.kind === 'group'}
 								{const subtotals = $derived(rv.groupTotals(line))}
 								<tr
-									class="au-group"
+									class={['au-group', { 'au-differs': line.flagged > 0 }]}
 									data-depth={line.depth}
-									class:au-differs={line.flagged > 0}
 									oncontextmenu={(e) => menus.openGroupMenu(e, line)}
 								>
 									{#if subtotals}
@@ -1807,18 +1809,14 @@
 			if (!empty) toggleGroup(line);
 		}}
 	>
-		<span
-			class="group-chevron"
-			class:empty
-		>
+		<span class={['group-chevron', { empty }]}>
 			<IconChevronRight
 				class="chevron line-icon {open ? 'open' : ''}"
 				aria-hidden="true"
 			/>
 		</span>
 		<span
-			class="key-path group-label"
-			class:flagged={line.flagged}
+			class={['key-path group-label', { flagged: line.flagged }]}
 			use:tooltip={groupNote(line)}
 		>
 			{line.label.join(' › ')}
@@ -1855,8 +1853,7 @@
 		{#if first}
 			<td
 				data-key={c}
-				class="group-cell group-name"
-				class:pinned={!!pinStart(c)}
+				class={['group-cell group-name', { pinned: !!pinStart(c) }]}
 				style:left={pinStart(c)}
 				style:padding-left={treeIndent(line.depth)}
 			>
@@ -1867,11 +1864,14 @@
 			<td
 				data-key={c}
 				data-aggregate={sub?.fn}
-				class="au-subtotal group-cell group-total"
-				class:right={cm.numeric[i]
-					|| sub?.fn === 'count'
-					|| sub?.fn === 'distinct'}
-				class:pinned={!!(pinStart(c) || pinEnd(c))}
+				class={[
+					'au-subtotal group-cell group-total',
+					{
+						right:
+							cm.numeric[i] || sub?.fn === 'count' || sub?.fn === 'distinct',
+						pinned: !!(pinStart(c) || pinEnd(c))
+					}
+				]}
 				style:left={pinStart(c)}
 				style:right={pinEnd(c)}
 			>
@@ -1929,13 +1929,17 @@
 		cm.details.filter((c) => !showsNothing(row.cells[c]))
 	)}
 	<tr
-		class="au-row"
+		class={[
+			'au-row',
+			{
+				'au-has-detail': detailed.length > 0,
+				'au-differs': rv.diffs && differs(row),
+				'au-selected': sel.selected.has(row.key),
+				'au-active': cursorOn && sel.active === row.key,
+				'au-open': openRow === String(row.key)
+			}
+		]}
 		data-depth={line.depth}
-		class:au-has-detail={detailed.length > 0}
-		class:au-differs={rv.diffs && differs(row)}
-		class:au-selected={sel.selected.has(row.key)}
-		class:au-active={cursorOn && sel.active === row.key}
-		class:au-open={openRow === String(row.key)}
 		aria-current={openRow === String(row.key) ? 'true' : undefined}
 		data-row={row.key}
 		data-path={pivot || placeOf ? undefined : pathAttr(s, [...path, row.key])}
@@ -2001,30 +2005,33 @@
 							if (editCell(row, c)) e.stopPropagation();
 						}
 					: undefined}
-				class:au-invalid={!!f.invalid}
-				class:au-worked={!!f.worked}
-				class:au-readonly={!!f.readonly}
-				class:au-repeated={f.keyMark?.kind === 'repeated'}
-				class:au-key-note={f.keyMark?.kind === 'note'}
+				class={[
+					`au-td ${f.layout} ${f.pins.class}`,
+					{
+						'au-invalid': !!f.invalid,
+						'au-worked': !!f.worked,
+						'au-readonly': !!f.readonly,
+						'au-repeated': f.keyMark?.kind === 'repeated',
+						'au-key-note': f.keyMark?.kind === 'note',
+						'au-scaled': f.scaled,
+						'au-diff': f.diff,
+						'au-passed': !!f.passed,
+						'au-expected': !!f.expected,
+						'au-picked-column': sel.columns.has(c),
+						'au-active-cell':
+							cursorOn && sel.active === row.key && sel.activeColumn === c,
+						'au-sized': !!widths.widthOf(c),
+						'au-editing-cell': fieldHere
+					}
+				]}
 				oncontextmenu={(e) =>
 					menus.columnMenu(e, c, v ?? null, row.cells, row.key)}
 				style:--value={f.pos === undefined ? undefined : String(v)}
 				style:--t={f.pos === undefined ? undefined : f.pos.toFixed(4)}
 				style:--scale-bg={f.scaleBg}
-				class:au-scaled={f.scaled}
 				style:padding-left={f.treeIndent}
-				class:au-diff={f.diff}
-				class:au-passed={!!f.passed}
-				class:au-expected={!!f.expected}
 				style={f.pins.style}
-				class="au-td {f.layout} {f.pins.class}"
-				class:au-picked-column={sel.columns.has(c)}
-				class:au-active-cell={cursorOn
-					&& sel.active === row.key
-					&& sel.activeColumn === c}
 				dir={f.layout === 'au-td-num' ? undefined : 'auto'}
-				class:au-sized={!!widths.widthOf(c)}
-				class:au-editing-cell={fieldHere}
 			>
 				{#if f.was}
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->
@@ -2211,10 +2218,7 @@
 				{#if f.delta}
 					{const d = $derived(f.delta)}
 					<!-- How far a changed number moved: up green, down red. -->
-					<span
-						class="au-delta delta"
-						class:up={d.up}
-					>
+					<span class={['au-delta delta', { up: d.up }]}>
 						{d.text}
 					</span>
 				{/if}
@@ -2268,9 +2272,13 @@
 		{#if detailed.length}
 			<!-- Detail columns in full, across the table; held to the visible width as it scrolls. -->
 			<tr
-				class="au-detail"
-				class:au-selected={cardGrid && sel.on && sel.selected.has(row.key)}
-				class:au-active={cardGrid && sel.on && sel.active === row.key}
+				class={[
+					'au-detail',
+					{
+						'au-selected': cardGrid && sel.on && sel.selected.has(row.key),
+						'au-active': cardGrid && sel.on && sel.active === row.key
+					}
+				]}
 				data-row={row.key}
 			>
 				<!-- A detail's column menu, as its heading would open it: the detail has no heading. -->
@@ -2318,8 +2326,10 @@
 							)}
 							<div
 								data-key={c}
-								class:structured={cellModel.isStructure(row.cells[c], c)}
-								class:unlabeled
+								class={{
+									structured: cellModel.isStructure(row.cells[c], c),
+									unlabeled
+								}}
 							>
 								{#if cm.details.length > 1 || cm.cards}
 									<span class={['detail-label', unlabeled && 'sr-only']}>

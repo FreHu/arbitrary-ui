@@ -238,8 +238,7 @@
 <div
 	bind:this={frame}
 	bind:clientWidth={column}
-	class="au-diagram diagram"
-	class:paned
+	class={['au-diagram diagram', { paned }]}
 	role="presentation"
 	oncontextmenu={(e) => (menu = openAt(e))}
 >

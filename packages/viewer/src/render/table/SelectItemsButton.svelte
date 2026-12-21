@@ -10,8 +10,7 @@
 </script>
 
 <button
-	class="{ICON_BUTTON} tool"
-	class:on={sel.on}
+	class={[`${ICON_BUTTON} tool`, { on: sel.on }]}
 	aria-pressed={sel.on}
 	onclick={() => sel.setOn(!sel.on)}
 	aria-label={t('table.selectItems')}

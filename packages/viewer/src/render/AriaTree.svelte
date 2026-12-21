@@ -12,7 +12,7 @@
 </script>
 
 {#snippet tree(list: AriaNode[], top: boolean)}
-	<ul class:nested={!top}>
+	<ul class={{ nested: !top }}>
 		{#each list as n, i (i)}
 			<li class="au-aria-node node">
 				<div class="au-aria-line line">

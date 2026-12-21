@@ -104,9 +104,13 @@
 <!-- Backspace comes from what has focus inside: a row. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class="preview-scroll"
-	class:home={onShow?.id === HOME_FOLDER}
-	class:listing={!!onShow && onShow.id !== HOME_FOLDER}
+	class={[
+		'preview-scroll',
+		{
+			home: onShow?.id === HOME_FOLDER,
+			listing: !!onShow && onShow.id !== HOME_FOLDER
+		}
+	]}
 	{onkeydown}
 >
 	{#if listing && onShow}

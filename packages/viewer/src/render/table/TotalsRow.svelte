@@ -58,10 +58,11 @@
 		data-key={c}
 		data-aggregate={t?.fn}
 		oncontextmenu={(e) => oncontextmenu(e, c)}
-		class="au-tf total {pa.class}"
+		class={[
+			`au-tf total ${pa.class}`,
+			{ right: alignRight(i, t), 'au-tf-num': numeric[i] }
+		]}
 		style={pa.style}
-		class:right={alignRight(i, t)}
-		class:au-tf-num={numeric[i]}
 		use:tooltip={t && totalTitle(t, aggLabel(t.fn, c), count)}
 	>
 		{#if t}
@@ -82,10 +83,7 @@
 				</span>
 				<span>{t.text}</span>
 				{#if t.delta}
-					<span
-						class="au-delta delta"
-						class:up={t.delta.up}
-					>
+					<span class={['au-delta delta', { up: t.delta.up }]}>
 						{t.delta.text}
 					</span>
 				{/if}
@@ -99,12 +97,16 @@
 	{const pa = $derived(pins.attrs(c))}
 	<td
 		data-key={c}
-		class="au-tf au-tf-stated stated {pa.class}"
+		class={[
+			`au-tf au-tf-stated stated ${pa.class}`,
+			{
+				right: numeric[i],
+				'au-tf-num': numeric[i],
+				'au-tf-differs': !!cell?.differs,
+				differs: !!cell?.differs
+			}
+		]}
 		style={pa.style}
-		class:right={numeric[i]}
-		class:au-tf-num={numeric[i]}
-		class:au-tf-differs={!!cell?.differs}
-		class:differs={!!cell?.differs}
 		use:tooltip={cell?.differs
 			&& tr('table.statedDiffers', { sum: cell.differs })}
 	>

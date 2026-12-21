@@ -19,10 +19,7 @@
 		$props();
 </script>
 
-<ul
-	class="legend"
-	class:below
->
+<ul class={['legend', { below }]}>
 	{#each items as item, i (i)}
 		<li
 			class="legend-item"

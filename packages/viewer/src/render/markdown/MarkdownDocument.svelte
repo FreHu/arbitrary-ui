@@ -147,8 +147,7 @@
 
 <article
 	bind:this={article}
-	class="au-markdown-doc doc"
-	class:railed={contents && outline.shown}
+	class={['au-markdown-doc doc', { railed: contents && outline.shown }]}
 >
 	<div class="body">
 		{#if !enclosing}<WebImagesOffer {images} />{/if}

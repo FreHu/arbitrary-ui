@@ -325,7 +325,7 @@
 				</p>
 				<dl class="answers">
 					{#each DIFFERENCES as item (item.title)}
-						<div class:wide={'wide' in item}>
+						<div class={{ wide: 'wide' in item }}>
 							<dt class="answer-title">{item.title}</dt>
 							<dd class="answer">
 								<Prose text={item.text} />
@@ -373,7 +373,7 @@
 				</p>
 				<dl class="answers">
 					{#each AI as a (a.title)}
-						<div class:wide={'wide' in a}>
+						<div class={{ wide: 'wide' in a }}>
 							<dt class="answer-title">{a.title}</dt>
 							<dd class="answer">
 								<Prose text={a.text} />

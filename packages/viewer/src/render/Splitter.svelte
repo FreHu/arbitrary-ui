@@ -62,8 +62,7 @@
 	aria-valuemax={max}
 	tabindex="0"
 	use:tooltip={title}
-	class="splitter screen-only {className}"
-	class:across
+	class={[`splitter screen-only ${className}`, { across }]}
 	onpointerdown={(e) => {
 		e.currentTarget.setPointerCapture(e.pointerId);
 		dragging = true;
@@ -85,10 +84,7 @@
 >
 	<!-- A wider invisible hit area; the line itself stays 1px. -->
 	<div class="hit"></div>
-	<div
-		class="line"
-		class:dragging
-	></div>
+	<div class={['line', { dragging }]}></div>
 </div>
 
 <style>

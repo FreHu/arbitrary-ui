@@ -68,8 +68,10 @@
 
 <!-- Pointer only: the filter menu holds every value, counted alike, for the keyboard and screen readers. -->
 <div
-	class="au-value-distribution value-distribution"
-	class:bins={distribution.kind === 'bins'}
+	class={[
+		'au-value-distribution value-distribution',
+		{ bins: distribution.kind === 'bins' }
+	]}
 	aria-hidden="true"
 >
 	{#if distribution.kind === 'shares'}
@@ -79,8 +81,7 @@
 			)}
 			<button
 				tabindex="-1"
-				class="segment"
-				class:dropped={!v.kept}
+				class={['segment', { dropped: !v.kept }]}
 				style:flex-grow={v.count}
 				style:background-color={colors[i]}
 				aria-label={label}
@@ -101,8 +102,7 @@
 			{const held = $derived(`${label}\n${holds(rest)}`)}
 			<button
 				tabindex="-1"
-				class="segment"
-				class:dropped={!rest.kept}
+				class={['segment', { dropped: !rest.kept }]}
 				style:flex-grow={rest.count}
 				style:background-color="var({slotVar('other')})"
 				aria-label={held}
@@ -143,8 +143,7 @@
 		{/each}
 		{#each ticks as tick, i (i)}
 			<span
-				class="tick"
-				class:median={tick.median}
+				class={['tick', { median: tick.median }]}
 				style:left="{tick.at * 100}%"
 			></span>
 		{/each}

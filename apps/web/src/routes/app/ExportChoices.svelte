@@ -89,8 +89,7 @@
 				role="menuitemradio"
 				aria-checked={value === c.id}
 				disabled={c.disabled}
-				class="menu-item choice"
-				class:chosen={value === c.id}
+				class={['menu-item choice', { chosen: value === c.id }]}
 				onclick={() => choose(c.id)}
 			>
 				<span class="name">{c.label}</span>

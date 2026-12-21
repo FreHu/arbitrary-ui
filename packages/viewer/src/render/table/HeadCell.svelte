@@ -86,12 +86,16 @@
 	style={pa.style}
 	style:min-width={widths.minWidth(c)}
 	style:width={widths.widthOf(c)}
-	class:au-sized={!!widths.widthOf(c)}
+	class={[
+		`au-th head-cell ${pa.class}`,
+		{
+			'au-sized': !!widths.widthOf(c),
+			'au-picked-column': sel.columns.has(c),
+			'au-th-num': cm.numeric[i],
+			'au-formula-invalid': !!broken
+		}
+	]}
 	oncontextmenu={(e) => menus.columnMenu(e, c)}
-	class="au-th head-cell {pa.class}"
-	class:au-picked-column={sel.columns.has(c)}
-	class:au-th-num={cm.numeric[i]}
-	class:au-formula-invalid={!!broken}
 	dir={cm.numeric[i] ? undefined : 'auto'}
 	aria-sort={rv.activeSort?.column === c
 		? ARIA_SORT[rv.activeSort.dir]
@@ -232,13 +236,9 @@
 		<!-- The column's menu, at the heading's end whatever its alignment: ⋮ while the heading is
 		     hovered or focused, a funnel that stays while the column filters. Its slot takes no room
 		     until then: the button lies over the heading's end. -->
-		<span
-			class="au-th-menu"
-			class:au-th-menu-on={filters.shown.has(c)}
-		>
+		<span class={['au-th-menu', { 'au-th-menu-on': filters.shown.has(c) }]}>
 			<button
-				class="au-th-filter"
-				class:au-th-filter-on={filters.shown.has(c)}
+				class={['au-th-filter', { 'au-th-filter-on': filters.shown.has(c) }]}
 				use:tooltip={filters.shown.has(c)
 					? t('table.filteredBy', {
 							filter: filters.describe(c, filters.shown.get(c)!)
@@ -270,9 +270,13 @@
 	{/if}
 	<!-- Drag to size the column; a double-click sizes it to its content again. -->
 	<span
-		class="au-resize"
-		class:au-resize-start={pinSide === 'end'}
-		class:au-resizing={widths.resizing === c}
+		class={[
+			'au-resize',
+			{
+				'au-resize-start': pinSide === 'end',
+				'au-resizing': widths.resizing === c
+			}
+		]}
 		aria-hidden="true"
 		use:tooltip={t('table.resizeTitle')}
 		onpointerdown={(e) => widths.startResize(e, c)}

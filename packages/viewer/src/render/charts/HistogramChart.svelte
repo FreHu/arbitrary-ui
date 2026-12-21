@@ -180,8 +180,7 @@
 					{#if c > 0}
 						<path
 							d={bar(i)}
-							class="bar"
-							class:dim={active !== undefined && active !== i}
+							class={['bar', { dim: active !== undefined && active !== i }]}
 						/>
 					{/if}
 					<!-- Full-height hit target: easier to hover than a short bar. -->
@@ -191,7 +190,7 @@
 						width={bw}
 						height={plotH}
 						fill="transparent"
-						class:clickable={!!onpick}
+						class={{ clickable: !!onpick }}
 						role="presentation"
 						onclick={() => onpick?.(i)}
 						{...tip.on(i, false)}

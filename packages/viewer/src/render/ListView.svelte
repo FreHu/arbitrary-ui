@@ -81,8 +81,7 @@
 			{const invalid = $derived(objectInvalidTitle(s, [...path, i]))}
 			<!-- Baseline-aligned: the marker sits on the first line of its item's text. -->
 			<li
-				class="au-item"
-				class:au-invalid={!!invalid}
+				class={['au-item', { 'au-invalid': !!invalid }]}
 				use:tooltip={invalid}
 				data-index={i}
 				data-path={pathAttr(s, [...path, i])}
@@ -97,9 +96,7 @@
 				{/if}
 				<!-- Not w-fit: an object is a size container, whose content doesn't give it a width. -->
 				<div
-					class="content"
-					class:au-boxed={boxed(item)}
-					class:boxed={boxed(item)}
+					class={['content', { 'au-boxed': boxed(item), boxed: boxed(item) }]}
 				>
 					<Value
 						value={item}

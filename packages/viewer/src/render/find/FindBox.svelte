@@ -86,10 +86,7 @@
 
 <div class="au-find-box box">
 	<div class="row">
-		<div
-			class="search-field"
-			class:disabled
-		>
+		<div class={['search-field', { disabled }]}>
 			<IconSearch aria-hidden="true" />
 			<input
 				type="search"

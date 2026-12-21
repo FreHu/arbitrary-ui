@@ -368,8 +368,7 @@
 								y={y0}
 								width={col ? left + plotW - x0 : px(at.x) - left}
 								height={row ? PAD.top + plotH - y0 : py(at.y) - PAD.top}
-								class="quarter"
-								class:other={row !== col}
+								class={['quarter', { other: row !== col }]}
 							/>
 						{/each}
 					{/each}

@@ -77,8 +77,7 @@
 
 {#if overflowing || wrapped || maximized}
 	<button
-		class={buttonClass}
-		class:on={toolbar && wrapped}
+		class={[buttonClass, { on: toolbar && wrapped }]}
 		aria-pressed={wrapped}
 		aria-label={t('value.codeWrap')}
 		use:tooltip={t('value.codeWrapTitle')}

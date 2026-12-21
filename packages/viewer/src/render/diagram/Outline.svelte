@@ -348,8 +348,7 @@
 					{const lights = $derived(lit && i >= lit.from && i < lit.to)}
 					<li
 						role="none"
-						class="au-outline-guides"
-						class:au-outline-lit={lights}
+						class={['au-outline-guides', { 'au-outline-lit': lights }]}
 						data-i={i}
 						style:--depth={Math.min(line.depth, MAX_INDENT)}
 						style:--lit={lights ? lit?.column : undefined}

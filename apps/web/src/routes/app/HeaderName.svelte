@@ -41,8 +41,7 @@
 					{#if step.folder}
 						{const to = $derived(step.folder)}
 						<button
-							class="link"
-							class:here={step.here}
+							class={['link', { here: step.here }]}
 							use:tooltip={step.here ? t('app.filesHere') : undefined}
 							onclick={() => folders.show(to.id, to.dir)}
 						>

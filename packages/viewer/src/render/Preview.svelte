@@ -1055,9 +1055,13 @@
 <div
 	bind:this={root}
 	data-listed={listedPaths}
-	class="au-root root {className}"
-	class:beside={!!panel.source && roomBeside}
-	class:below={!!panel.source && !roomBeside}
+	class={[
+		`au-root root ${className}`,
+		{
+			beside: !!panel.source && roomBeside,
+			below: !!panel.source && !roomBeside
+		}
+	]}
 	lang={format.locale}
 	use:maximize={maximized}
 >

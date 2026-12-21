@@ -151,8 +151,7 @@
 		<div class="steps">
 			{#each ORDER.slice(0, mounted) as f, i (f.name)}
 				<div
-					class="step"
-					class:shown={i === index}
+					class={['step', { shown: i === index }]}
 					aria-hidden={i === index ? undefined : 'true'}
 				>
 					<picture>
@@ -186,7 +185,7 @@
 			aria-hidden="true"
 		>
 			{#each ORDER as f, i (f.name)}
-				<i class:at={i === index}></i>
+				<i class={{ at: i === index }}></i>
 			{/each}
 		</span>
 		<span class="live">Try it live below</span>

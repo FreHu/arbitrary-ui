@@ -22,20 +22,15 @@
 	} = $props();
 </script>
 
-<div
-	class="stage"
-	class:fit
->
+<div class={['stage', { fit }]}>
 	<div
-		class="layer page"
-		class:off={showText}
+		class={['layer page', { off: showText }]}
 		inert={showText}
 	>
 		{@render page()}
 	</div>
 	<div
-		class="layer"
-		class:off={!showText}
+		class={['layer', { off: !showText }]}
 		inert={!showText}
 	>
 		{@render file()}

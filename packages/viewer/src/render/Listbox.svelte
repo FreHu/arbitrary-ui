@@ -54,7 +54,7 @@
 			id="{id}-{i}"
 			role="option"
 			aria-selected={i === active}
-			class:current={o.current}
+			class={{ current: o.current }}
 			onclick={() => onpick(i)}
 		>
 			{o.text}

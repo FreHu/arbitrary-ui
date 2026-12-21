@@ -10,7 +10,7 @@
 
 {#if line.words}
 	{#each line.words as w, j (j)}{j ? ' ' : ''}
-		<span class:lit={w.time <= time}>
+		<span class={{ lit: w.time <= time }}>
 			{w.text}
 		</span>{/each}
 {:else}

@@ -124,8 +124,10 @@
 			{const hidden = $derived(find.hidden.get(i))}
 			<li>
 				<button
-					class={['au-find-hit hit', hidden && 'au-find-hidden hidden']}
-					class:au-find-current={i === find.at}
+					class={[
+						['au-find-hit hit', hidden && 'au-find-hidden hidden'],
+						{ 'au-find-current': i === find.at }
+					]}
 					data-hit={i}
 					aria-current={i === find.at ? 'true' : undefined}
 					onclick={() => find.pick(i)}

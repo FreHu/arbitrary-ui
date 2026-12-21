@@ -186,10 +186,7 @@
 				onclick={() =>
 					open ? openGroups.delete(item.key) : openGroups.add(item.key)}
 			>
-				<span
-					class="chevron"
-					class:open
-				>
+				<span class={['chevron', { open }]}>
 					<IconChevronRight
 						class="icon"
 						aria-hidden="true"
@@ -243,8 +240,7 @@
 	{:else if 'onclick' in item}
 		<!-- One choice of a group, drawn with its preview; outside a group, a switch of its own. -->
 		<button
-			class="choice-line"
-			class:switch={!inGroup}
+			class={['choice-line', { switch: !inGroup }]}
 			aria-pressed={!!item.checked}
 			aria-label={item.label}
 			disabled={item.disabled}

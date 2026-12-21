@@ -158,10 +158,7 @@
 				class="menu-item item group"
 				style:--depth={depth}
 			>
-				<span
-					class="chevron"
-					class:open={isOpen(item.key)}
-				>
+				<span class={['chevron', { open: isOpen(item.key) }]}>
 					<IconChevronRight
 						class="icon"
 						aria-hidden="true"
@@ -201,8 +198,7 @@
 							o.onclick();
 							onclose();
 						}}
-						class="tool-button compact action"
-						class:on={o.checked}
+						class={['tool-button compact action', { on: o.checked }]}
 					>
 						{#if o.icon}
 							<o.icon
@@ -233,9 +229,10 @@
 								o.onclick();
 								if (!o.keepOpen) onclose();
 							}}
-							class="tool-button compact choice"
-							class:icon-only={o.iconOnly}
-							class:on={o.checked}
+							class={[
+								'tool-button compact choice',
+								{ 'icon-only': o.iconOnly, on: o.checked }
+							]}
 						>
 							{#if o.icon}
 								<o.icon
@@ -288,8 +285,10 @@
 			>
 				{@render labelItem(item, depth)}
 				<button
-					class="tool-button compact action row-action"
-					class:on={item.action.checked}
+					class={[
+						'tool-button compact action row-action',
+						{ on: item.action.checked }
+					]}
 					role="menuitemcheckbox"
 					aria-checked={item.action.checked}
 					aria-label={item.action.label}

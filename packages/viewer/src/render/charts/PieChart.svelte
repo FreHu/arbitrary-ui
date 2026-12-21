@@ -170,9 +170,7 @@
 			<ul class="entries">
 				{#each slices as s, i (s.label)}
 					<li
-						class="entry"
-						class:on={tip.active === i}
-						class:clickable={!!onpick}
+						class={['entry', { on: tip.active === i, clickable: !!onpick }]}
 						title={holds(s)}
 						onclick={() => onpick?.(s)}
 						{...tip.on(i, false)}

@@ -282,10 +282,7 @@
 		<span class="headline">
 			{@render label(f.aria?.caption ?? f.code!.caption)}
 			<!-- Wraps anywhere: in a table it takes the room the column gets, two lines at most. -->
-			<span
-				class="lines-2 glimpse"
-				class:mono={!!f.code}
-			>
+			<span class={['lines-2 glimpse', { mono: !!f.code }]}>
 				{f.aria?.glimpse ?? f.text.slice(0, 200)}
 			</span>
 		</span>
@@ -329,8 +326,7 @@
 		{const yes = $derived(!!f.yes)}
 		<!-- A mark reads faster down a column than words; the words stay for copying and screen readers. -->
 		<span
-			class="au-boolean"
-			class:au-boolean-yes={yes}
+			class={['au-boolean', { 'au-boolean-yes': yes }]}
 			use:tooltip={String(value)}
 		>
 			<SpriteIcon
@@ -409,10 +405,14 @@
 				referrerpolicy={webImage ? 'no-referrer' : undefined}
 				loading={webImage ? 'lazy' : undefined}
 				onerror={webImage ? () => (webFailed = true) : undefined}
-				class="image"
-				class:whole={showFull && !large}
-				class:fit={large && !showFull}
-				class:own-size={large && showFull}
+				class={[
+					'image',
+					{
+						whole: showFull && !large,
+						fit: large && !showFull,
+						'own-size': large && showFull
+					}
+				]}
 				{@attach large && fitted}
 			/>
 			<span class="image-size">
@@ -630,10 +630,7 @@
 	{:else if f.kind === 'multiline' || f.text.length > LONG}
 		{const head = $derived(cutText(f.text, LONG))}
 		{const rest = $derived(charsAfter(f.text, head.length))}
-		<span
-			class="au-text pre-wrap"
-			class:mono={f.kind === 'code'}
-		>
+		<span class={['au-text pre-wrap', { mono: f.kind === 'code' }]}>
 			{@render own(showFull ? f.text : head)}
 		</span>
 		{#if f.text.length > LONG}

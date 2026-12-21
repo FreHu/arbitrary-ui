@@ -110,9 +110,10 @@
 		{const h = $derived(headings[i])}
 		<li style:--depth={i === title ? 0 : h.level - top}>
 			<button
-				class="au-heading-entry entry"
-				class:current={i === current}
-				class:pointed={i === pointed}
+				class={[
+					'au-heading-entry entry',
+					{ current: i === current, pointed: i === pointed }
+				]}
 				aria-current={i === current ? 'location' : undefined}
 				data-heading={i}
 				data-path={pathOf?.(i)}

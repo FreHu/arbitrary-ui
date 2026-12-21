@@ -34,8 +34,7 @@
 <svelte:window onkeydown={onWindowKey} />
 
 <button
-	class="{className} edit-values"
-	class:active={editing}
+	class={[`${className} edit-values`, { active: editing }]}
 	onclick={() => (editing = !editing)}
 	aria-label={t('document.edit')}
 	aria-pressed={editing}

@@ -36,8 +36,7 @@
 </script>
 
 <button
-	class="icon-button top-bar-text cursor-path"
-	class:named
+	class={['icon-button top-bar-text cursor-path', { named }]}
 	use:tooltip={named
 		? t('app.cursorSectionTitle', { path: at })
 		: t('app.cursorPathTitle')}

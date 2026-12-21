@@ -83,8 +83,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={slot}
-	class="au-formula-slot slot"
-	class:editing
+	class={['au-formula-slot slot', { editing }]}
 	onfocusin={() => (editing = true)}
 	onfocusout={(e) => {
 		const to = e.relatedTarget as Node | null;

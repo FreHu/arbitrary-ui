@@ -126,8 +126,7 @@
 	{#if hasOpener}
 		<button
 			bind:this={opener}
-			class="code-tool opener"
-			class:open
+			class={['code-tool opener', { open }]}
 			onclick={startInBackground(show)}
 			aria-label={t('find.open')}
 			use:tooltip={t('find.openTitle')}

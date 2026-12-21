@@ -947,9 +947,7 @@
 {#snippet chipList(list: readonly ChipSpec[])}
 	{#each list as c (c.text)}
 		<span
-			class="chip"
-			class:unused={c.unused}
-			class:stray={c.stray}
+			class={['chip', { unused: c.unused, stray: c.stray }]}
 			use:tooltip={chipTip(c)}
 		>
 			<Chip
@@ -1052,9 +1050,10 @@
 					{#if box.from}
 						<path
 							d={edge(box)}
-							class="edge"
-							class:form={box.form !== undefined}
-							class:used-by={box.usedBy}
+							class={[
+								'edge',
+								{ form: box.form !== undefined, 'used-by': box.usedBy }
+							]}
 							stroke-width="1.5"
 						/>
 					{/if}
@@ -1066,17 +1065,23 @@
 				{const headBreaks = $derived(breaksAt(box, ''))}
 				{const referrers = $derived(referrersOf(box))}
 				<div
-					class:form={box.form !== undefined}
-					class="au-structure-box box"
-					class:au-structure-flash={flashed === box.id}
+					class={[
+						'au-structure-box box',
+						{
+							form: box.form !== undefined,
+							'au-structure-flash': flashed === box.id
+						}
+					]}
 					style:left="{box.x}px"
 					style:top="{box.y}px"
 					style:width="{BOX_WIDTH}px"
 					style:height="{box.height}px"
 				>
 					<div
-						class="head {tint(box, '', 'subtle')}"
-						class:selected={isSelected(box, -1)}
+						class={[
+							`head ${tint(box, '', 'subtle')}`,
+							{ selected: isSelected(box, -1) }
+						]}
 						id={placeId(box, -1)}
 						data-box={box.id}
 						data-index="-1"
@@ -1091,8 +1096,7 @@
 							{@render hitCount(headHits)}
 						{/if}
 						<span
-							class="aside"
-							class:end={!headHits}
+							class={['aside', { end: !headHits }]}
 							use:tooltip={box.form === undefined
 								? undefined
 								: t('structure.formNotInDataTitle')}
@@ -1145,9 +1149,10 @@
 						{const gap = $derived(requiredGap(schemaPlace, boxes, box, row, n))}
 						{const refs = $derived(refsOf(row))}
 						<div
-							class="row {tint(box, row.key, '')}"
-							class:absent={row.absent}
-							class:selected={isSelected(box, r)}
+							class={[
+								`row ${tint(box, row.key, '')}`,
+								{ absent: row.absent, selected: isSelected(box, r) }
+							]}
 							id={placeId(box, r)}
 							data-box={box.id}
 							data-index={r}
@@ -1155,8 +1160,10 @@
 							style:height="{row.height}px"
 						>
 							<div
-								class="line"
-								class:wraps={!!row.chips && !row.chipsBelow && !row.key}
+								class={[
+									'line',
+									{ wraps: !!row.chips && !row.chipsBelow && !row.key }
+								]}
 								style:height="{row.chipsBelow ? ROW_HEIGHT : row.height}px"
 								style:line-height="{ROW_HEIGHT}px"
 							>
@@ -1255,9 +1262,10 @@
 								{/if}
 								{#if note}
 									<span
-										class="aside schema-note"
-										class:warn={note.warn}
-										class:end={!hits}
+										class={[
+											'aside schema-note',
+											{ warn: note.warn, end: !hits }
+										]}
 										use:tooltip={note.tip}
 									>
 										{note.text}
@@ -1268,9 +1276,10 @@
 								{/if}
 								{#if share}
 									<span
-										class="aside share"
-										class:end={!hits && !note && !rowBreaks}
-										class:warn={!!gap}
+										class={[
+											'aside share',
+											{ end: !hits && !note && !rowBreaks, warn: !!gap }
+										]}
 										use:tooltip={gap}
 									>
 										{share}
@@ -1303,8 +1312,7 @@
 					{#if row.back === undefined && (row.closed || row.child !== undefined)}
 						{const shape = $derived(row.closed ?? boxes[row.child!].shape)}
 						<button
-							class="handle"
-							class:closed={!!row.closed}
+							class={['handle', { closed: !!row.closed }]}
 							tabindex="-1"
 							aria-hidden="true"
 							style:left="{box.x + BOX_WIDTH - HANDLE / 2}px"
@@ -1347,8 +1355,7 @@
 						y={box.y * mapScale}
 						width={BOX_WIDTH * mapScale}
 						height={Math.max(1, box.height * mapScale)}
-						class="spot"
-						class:hit={tally.byBox.has(box.shape)}
+						class={['spot', { hit: tally.byBox.has(box.shape) }]}
 					/>
 				{/each}
 			{/snippet}

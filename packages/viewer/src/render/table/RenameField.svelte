@@ -90,9 +90,7 @@
 
 <span
 	bind:this={box}
-	class="rename"
-	class:over={ed.over}
-	class:end
+	class={['rename', { over: ed.over, end }]}
 >
 	<input
 		bind:this={input}

@@ -144,10 +144,7 @@
 	{...cellKeys}
 	class="au-heatmap heat"
 >
-	<figcaption
-		class="chart-header caption"
-		class:closable={!!onclose}
-	>
+	<figcaption class={['chart-header caption', { closable: !!onclose }]}>
 		<span class="chart-title">{title}</span>
 		{#if !axesInTitle}· {rowLabel} × {columnLabel}{/if}
 		{#if onclose}
@@ -253,7 +250,7 @@
 					height={plotH}
 					fill="transparent"
 					role="presentation"
-					class:clickable={!!onpick}
+					class={{ clickable: !!onpick }}
 					onclick={(e) => {
 						const cell = cellAt(e);
 						onpick?.(cell.r, cell.c);

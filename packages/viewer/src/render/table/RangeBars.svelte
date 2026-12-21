@@ -78,8 +78,7 @@
 >
 	{#each bins.counts as n, i (i)}
 		<span
-			class="bar"
-			class:in={inSpan(i)}
+			class={['bar', { in: inSpan(i) }]}
 			use:tooltip={n ? label(i) : undefined}
 		>
 			<span

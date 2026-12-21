@@ -45,9 +45,10 @@
 {#snippet rows(list: Row[], left: number, top: number)}
 	{#each list as r, k (k)}
 		<g
-			class="member"
-			class:static={r.member?.static}
-			class:abstract={r.member?.abstract}
+			class={[
+				'member',
+				{ static: r.member?.static, abstract: r.member?.abstract }
+			]}
 			transform="translate({left},{top + r.y})"
 		>
 			<TextLines lines={r.lines} />

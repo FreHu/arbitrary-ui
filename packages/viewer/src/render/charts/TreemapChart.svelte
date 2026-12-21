@@ -240,12 +240,16 @@
 				)}
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<g
-					class="cell"
+					class={[
+						'cell',
+						{
+							inner: b.inner,
+							group,
+							clickable: !group && !!onpick,
+							dim: tip.active !== undefined && tip.active.slot !== b.slot
+						}
+					]}
 					style:--tile={fill(b.slot)}
-					class:inner={b.inner}
-					class:group
-					class:clickable={!group && !!onpick}
-					class:dim={tip.active !== undefined && tip.active.slot !== b.slot}
 					role={group ? 'button' : 'presentation'}
 					tabindex={group ? 0 : undefined}
 					aria-label={group
@@ -270,8 +274,7 @@
 					/>
 					{#if name}
 						<text
-							class="name"
-							class:on-light={group}
+							class={['name', { 'on-light': group }]}
 							x={b.x + pad}
 							y={b.y + (group ? 13 : pad + 11)}
 						>

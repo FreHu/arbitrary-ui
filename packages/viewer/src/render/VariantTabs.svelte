@@ -78,8 +78,7 @@
 				id={tabId(i)}
 				type="button"
 				role="tab"
-				class="au-variant tab variant"
-				class:au-variant-open={i === open}
+				class={['au-variant tab variant', { 'au-variant-open': i === open }]}
 				aria-selected={i === open}
 				aria-disabled={i !== open}
 				aria-controls={i === open ? panel : undefined}

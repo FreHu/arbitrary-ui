@@ -66,10 +66,7 @@
 				>
 					{tb.label}
 					{#if tb.badge}
-						<span
-							class="badge count"
-							class:bad={tb.badge === '!'}
-						>
+						<span class={['badge count', { bad: tb.badge === '!' }]}>
 							{tb.badge}
 						</span>
 					{/if}
@@ -88,8 +85,7 @@
 				id={panelId(tb.id)}
 				role="tabpanel"
 				aria-labelledby={tabId(tb.id)}
-				class="panel"
-				class:shut={value !== tb.id}
+				class={['panel', { shut: value !== tb.id }]}
 			>
 				{@render panel(tb.id)}
 			</div>

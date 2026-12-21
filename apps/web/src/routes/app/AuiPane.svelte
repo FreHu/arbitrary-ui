@@ -69,9 +69,7 @@
 <div
 	bind:this={split}
 	bind:clientWidth={width}
-	class="aui-split"
-	class:referenced={reference}
-	class:stacked
+	class={['aui-split', { referenced: reference, stacked }]}
 	style:--reference="{share}%"
 >
 	<div class="aui-editor">

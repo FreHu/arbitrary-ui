@@ -82,10 +82,7 @@
 		}}
 	/>
 {:else}
-	<div
-		class="au-prose-insert"
-		class:shown
-	>
+	<div class={['au-prose-insert', { shown }]}>
 		<button
 			bind:this={button}
 			type="button"

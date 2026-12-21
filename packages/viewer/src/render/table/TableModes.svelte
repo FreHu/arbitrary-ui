@@ -47,8 +47,7 @@
 >
 	{#each shown as [m, name, title, Icon] (m)}
 		<button
-			class="{ICON_BUTTON} tool"
-			class:on={mode === m}
+			class={[`${ICON_BUTTON} tool`, { on: mode === m }]}
 			aria-pressed={mode === m}
 			aria-label={t(name)}
 			use:tooltip={t(title)}

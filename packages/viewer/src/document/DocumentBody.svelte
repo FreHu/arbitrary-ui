@@ -74,8 +74,7 @@
 </script>
 
 <div
-	class={cls}
-	class:stale={read.error}
+	class={[cls, { stale: read.error }]}
 	onclickcapture={altClick}
 	onkeydowncapture={altEnter}
 >

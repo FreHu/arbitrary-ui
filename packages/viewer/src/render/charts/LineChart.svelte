@@ -110,8 +110,7 @@
 		<div class="axis-label">{format(hi)}</div>
 		<div
 			bind:this={tip.box}
-			class="plot"
-			class:clickable={!!onpick}
+			class={['plot', { clickable: !!onpick }]}
 			role="presentation"
 			onclick={(e) => points.length && onpick?.(periodAt(e))}
 			onpointermove={(e) => points.length && on(e).onpointermove(e)}
@@ -143,7 +142,7 @@
 						stroke-linejoin="round"
 						stroke-linecap="round"
 						vector-effect="non-scaling-stroke"
-						class:dim={active !== undefined && several}
+						class={{ dim: active !== undefined && several }}
 					/>
 				{/each}
 			</svg>
@@ -168,8 +167,7 @@
 				{#if i % every === 0}
 					<!-- Centered under its point, except the first, which would hang off the left edge. -->
 					<span
-						class="label"
-						class:centered={i !== 0}
+						class={['label', { centered: i !== 0 }]}
 						style:left="{x(i)}%"
 					>
 						{p.label}

@@ -26,10 +26,10 @@
 </script>
 
 <div
-	class="banner {tone} screen-only {extra}"
-	class:mono
-	class:row={actions}
-	class:centered
+	class={[
+		`banner ${tone} screen-only ${extra}`,
+		{ mono, row: actions, centered }
+	]}
 	role={tone === 'error' ? 'alert' : 'status'}
 >
 	{#if actions}

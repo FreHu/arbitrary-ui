@@ -118,8 +118,7 @@
 		{/each}
 		{#each placed.topics as n, i (i)}
 			<g
-				class="node {n.shape}"
-				class:root={!n.depth}
+				class={[`node ${n.shape}`, { root: !n.depth }]}
 				style:--branch={color(n.branch)}
 				transform="translate({n.x},{n.y})"
 			>

@@ -63,15 +63,11 @@
 						class="shaft"
 						aria-hidden="true"
 					>
-						<span
-							class="numeral"
-							class:turn={i % 2 === 1}
-						>
+						<span class={['numeral', { turn: i % 2 === 1 }]}>
 							{i + 1}
 						</span>
 						<svg
-							class="flight"
-							class:turn={i % 2 === 1}
+							class={['flight', { turn: i % 2 === 1 }]}
 							viewBox="0 0 160 100"
 							preserveAspectRatio="none"
 						>
@@ -110,10 +106,8 @@
 								</a>
 							</div>
 						{:else}
-							<pre
-								class="file"
-								class:long={c.long}
-								class:tail={c.cut}><span class="file-text"
+							<pre class={['file', { long: c.long, tail: c.cut }]}><span
+									class="file-text"
 									><CodeText
 										text={c.file}
 										lang={c.lang}
