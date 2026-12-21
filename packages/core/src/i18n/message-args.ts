@@ -1265,6 +1265,7 @@ export interface MessageArgs {
 	'value.frontMatterEditBroke': never;
 	'value.hiddenControl': { code: string | number; name: string | number };
 	'value.hiddenDirection': { code: string | number; name: string | number };
+	'value.hiddenFields': { count: number; n: string | number };
 	'value.hiddenInvisible': { code: string | number; name: string | number };
 	'value.hiddenSpace': { code: string | number; name: string | number };
 	'value.hiddenTag': { text: string | number };
@@ -1326,6 +1327,7 @@ export interface MessageArgs {
 	'value.refExternal': never;
 	'value.refNotFound': never;
 	'value.refOpen': { ref: string | number };
+	'value.showField': { field: string | number };
 	'value.showLess': never;
 	'value.showMore': { count: number; n: string | number };
 	'value.showMoreFields': { count: number; n: string | number; shown: string | number };

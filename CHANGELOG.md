@@ -8,6 +8,7 @@
 - A Mermaid XY chart keeps the y range its author stated, widened only at an end a value goes past, and a note under the chart says so ("The axis is stated as 0 to 1,200; it runs to 1,500 to fit March (1,450)."). It used to drop the range without a word.
 
 - Save view keeps a graph opened from a column's menu, and two drop-downs in its heading pick the columns it links.
+- **Hide** in the menu of an object's field hides it, and a line under the others ("3 hidden fields") brings it back. A field's settings have **Dates** and **Show label**, as a column's do.
 - Changing the view and back no longer drops what the aui file says. Dragging a column in the side panel keeps the columns the file leaves out hidden (they all came back). **Table** after **Show as code** gives the file's own view again, such as a graph. The same goes for a sort or a filter clicked and clicked away, cards, a page size, and **Don't compare**.
 
 ### Web app

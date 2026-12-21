@@ -2779,6 +2779,11 @@ value:
   moreItems: '{count, plural, other {… {n} more}}'
   # An opened object whose every field the aui file hides. {n} is how many, formatted.
   allFieldsHidden: '{count, plural, one {Its only field is hidden.} other {All {n} of its fields are hidden.}}'
+  # Line under an object's fields, in a view the reader can change: opens the list of the fields that
+  # are hidden, to show them again. {n} is how many, formatted.
+  hiddenFields: '{count, plural, one {{n} hidden field} other {{n} hidden fields}}'
+  # Screen-reader name of a field in that list: a click shows it again. {field} is its name.
+  showField: 'Show {field}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Nested {depth}+ levels deep · show'
   'no': 'No'

@@ -194,7 +194,12 @@ export interface RenderSettings {
 	 * Opens the menu of a field that is no column (an object's), right-clicked at `at`: its settings for
 	 * every item of the list it is in. Unset where nothing can save them.
 	 */
-	readonly fieldMenu?: (at: { x: number; y: number }, path: Path) => void;
+	readonly fieldMenu?: (
+		at: { x: number; y: number },
+		path: Path,
+		/** Says the field's name shows beside its value, so it can be turned off (`labelHidden`): not a section's. */
+		beside?: boolean
+	) => void;
 	/**
 	 * Shows only the value at a path of the document (Show only this: the select option, as a choice
 	 * of the view). Unset where it can't: a markdown file, a list of several matches.

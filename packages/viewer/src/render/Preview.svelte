@@ -3,6 +3,7 @@
 	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 	import { untrack, type Snippet } from 'svelte';
 	import {
+		headingLevel,
 		patternPath,
 		selectQuery,
 		type AuiOptions,
@@ -33,7 +34,10 @@
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { selectShown } from './table/select-shown';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+	import {
+		formatValue,
+		type FormatOptions
+	} from '@arbitrary-ui/core/infer/values';
 	import { isOpenApi } from '@arbitrary-ui/core/infer/formats/openapi';
 	import {
 		MarkdownDoc,
@@ -66,6 +70,8 @@
 	import { tooltip } from './tooltip.svelte.ts';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
+	import IconEyeOff from '~icons/lucide/eye-off';
+	import { datesItem } from './table/table-menu';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import ContextMenu from './ContextMenu.svelte';
@@ -598,11 +604,20 @@
 	setSettings(rendering);
 
 	/** Holds the menu of a field that is no column (an object's): where it opened, on which field. */
-	let fieldMenuAt = $state<{ x: number; y: number; path: Path }>();
-	/** Holds the field whose settings panel is open. */
-	let fieldPanelAt = $state<Path>();
-	function openFieldMenu(at: { x: number; y: number }, path: Path) {
-		fieldMenuAt = { ...at, path };
+	let fieldMenuAt = $state<{
+		x: number;
+		y: number;
+		path: Path;
+		beside?: boolean;
+	}>();
+	/** Holds the field whose settings panel is open, and whether its name shows beside its value. */
+	let fieldPanelAt = $state<{ path: Path; beside?: boolean }>();
+	function openFieldMenu(
+		at: { x: number; y: number },
+		path: Path,
+		beside?: boolean
+	) {
+		fieldMenuAt = { ...at, path, beside };
 	}
 	/** Reads the value at a path of the document as it shows, with the object it sits in. */
 	function shownAt(at: Path) {
@@ -651,16 +666,29 @@
 				label: t('fieldSettings.open'),
 				icon: IconSettings,
 				onclick: () => {
-					fieldPanelAt = m.path;
+					fieldPanelAt = { path: m.path, beside: m.beside };
 					panel.show(fieldSource);
 				}
+			},
+			{
+				label: t('menu.hide'),
+				icon: IconEyeOff,
+				onclick: () =>
+					choices.setUnless(
+						false,
+						m.path,
+						'hidden',
+						true,
+						choiceBase(rendering)
+					)
 			}
 		];
 	});
 	/** Builds the settings panel of a field that is no column: its name, and how its values read. */
 	const fieldPanel = $derived.by(() => {
-		const at = fieldPanelAt;
-		if (!at) return undefined;
+		const opened = fieldPanelAt;
+		if (!opened) return undefined;
+		const at = opened.path;
 		const shown = shownAt(at);
 		const filled = shown && !isEmpty(shown.value) ? shown : undefined;
 		const own = optionsAt(rendering, at);
@@ -670,6 +698,14 @@
 		const kind =
 			filled && fieldKind(key, filled.value, filled.parent, format, own);
 		const written = rendering.unmasked?.(at);
+		const dated =
+			own?.dateFormat !== undefined
+			|| (filled
+				&& formatValue(key, filled.value, filled.parent, format, own).kind
+					=== 'date');
+		// A value shown as a heading takes its name's place already.
+		const labelled = opened.beside && !headingLevel(own);
+		const labelShown = !own?.labelHidden;
 		return {
 			column: pathKey(at),
 			title: fieldTitle(at),
@@ -689,22 +725,53 @@
 			sections: [
 				{
 					heading: t('columnSettings.shows'),
-					items: valueSettings({
-						key,
-						own,
-						sample: filled,
-						writtenSample:
-							(typeof written === 'string' && written !== '')
-							|| typeof written === 'number'
-								? written
-								: undefined,
-						format,
-						numbers: typeof filled?.value === 'number',
-						money: kind === 'money',
-						set,
-						putBack: (option) =>
-							choices.putBack(at, option, choiceBase(rendering))
-					})
+					items: [
+						...valueSettings({
+							key,
+							own,
+							sample: filled,
+							writtenSample:
+								(typeof written === 'string' && written !== '')
+								|| typeof written === 'number'
+									? written
+									: undefined,
+							format,
+							numbers: typeof filled?.value === 'number',
+							money: kind === 'money',
+							set,
+							putBack: (option) =>
+								choices.putBack(at, option, choiceBase(rendering))
+						}),
+						...(dated
+							? [
+									datesItem(own?.dateFormat ?? 'auto', (style) =>
+										choices.setUnless(
+											style === 'auto',
+											at,
+											'dateFormat',
+											style,
+											choiceBase(rendering)
+										)
+									)
+								]
+							: []),
+						...(labelled
+							? [
+									{
+										label: t('menu.showLabel'),
+										checked: labelShown,
+										onclick: () =>
+											choices.setUnless(
+												!labelShown,
+												at,
+												'labelHidden',
+												labelShown,
+												choiceBase(rendering)
+											)
+									}
+								]
+							: [])
+					]
 				}
 			]
 		};

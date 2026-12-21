@@ -161,6 +161,18 @@ export class ViewChoices {
 		this.set(at, option, changed ? undefined : null, where);
 	}
 
+	/** Sets an option as chosen, `isDefault` saying the view does so without it (see choiceUnless). */
+	setUnless<O extends keyof FieldOptions>(
+		isDefault: boolean,
+		at: Path,
+		option: O,
+		value: NonNullable<FieldOptions[O]>,
+		base: ChoiceBase
+	) {
+		const written = optionsBefore(base, at)?.[option];
+		this.set(at, option, choiceUnless(isDefault, value, written));
+	}
+
 	/** Lists the choices Save view can write, in the order they were first made. */
 	get list(): Choice[] {
 		return [...this.#saved.values()];

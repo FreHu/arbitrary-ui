@@ -41,6 +41,8 @@
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import JsonDocument from './JsonDocument.svelte';
 	import FieldIcon from './FieldIcon.svelte';
+	import HiddenFields from './HiddenFields.svelte';
+	import { choiceBase } from '../document/view-choices.svelte';
 	import { fieldKind } from './field-kinds';
 	import Value from './Value.svelte';
 	import VariantTabs from './VariantTabs.svelte';
@@ -60,11 +62,11 @@
 	 * it opened its own already: a field of an object in it, a table in it. The innermost field wins.
 	 * A native listener, so it runs before a table cell's around it, which then sees the menu taken.
 	 */
-	const fieldMenuOn = (at: Path) => (el: HTMLElement) => {
+	const fieldMenuOn = (at: Path, beside?: boolean) => (el: HTMLElement) => {
 		const open = (e: MouseEvent) => {
 			if (e.defaultPrevented || !s.fieldMenu) return;
 			e.preventDefault();
-			s.fieldMenu({ x: e.clientX, y: e.clientY }, at);
+			s.fieldMenu({ x: e.clientX, y: e.clientY }, at, beside);
 		};
 		el.addEventListener('contextmenu', open);
 		return () => el.removeEventListener('contextmenu', open);
@@ -199,13 +201,24 @@
 		}
 		return out;
 	});
-	/** Counts how many fields the options hide when nothing is left to show, so the object doesn't open empty. */
-	const hiddenCount = $derived(
-		fields.length
-			? 0
-			: Object.keys(value).filter((k) => optionsAt(s, [...path, k])?.hidden)
-					.length
+	/** Lists the fields the options hide, by the name each would show. */
+	const hidden = $derived.by(() =>
+		Object.keys(value).flatMap((key) => {
+			const o = optionsAt(s, [...path, key]);
+			return o?.hidden
+				? [
+						{
+							key,
+							label: keyLabel(key, s.format, o.label, keepPrefix.has(key))
+						}
+					]
+				: [];
+		})
 	);
+	/** Tells whether the reader can bring a hidden field back: only where the host can save it. */
+	const canShow = $derived(!!s.fieldMenu && !!s.choices);
+	const showField = (key: string) =>
+		s.choices?.setUnless(true, [...path, key], 'hidden', false, choiceBase(s));
 	const shown = $derived(fields.slice(0, limit));
 	const inlineAll = $derived(
 		shown.filter((f) => isInline(f.value, f.key, f.fieldOptions))
@@ -351,11 +364,12 @@
 	{#if rootNote}
 		<p class="au-key-note note">{rootNote}</p>
 	{/if}
-	{#if hiddenCount}
+	<!-- Nothing left to show, and no line that brings a field back: the object doesn't open empty. -->
+	{#if hidden.length && !fields.length && !canShow}
 		<p class="all-hidden">
 			{t('value.allFieldsHidden', {
-				n: formatCount(hiddenCount, s.format.locale),
-				count: hiddenCount
+				n: formatCount(hidden.length, s.format.locale),
+				count: hidden.length
 			})}
 		</p>
 	{/if}
@@ -367,7 +381,7 @@
 				class="au-aside"
 				data-key={aside.key}
 				data-path={pathAttr(s, [...path, aside.key])}
-				{@attach fieldMenuOn([...path, aside.key])}
+				{@attach fieldMenuOn([...path, aside.key], true)}
 			>
 				<h3
 					class={[
@@ -401,6 +415,13 @@
 	{:else}
 		{@render fieldList()}
 	{/if}
+	<!-- Above the sections: under a long table in one of them, nobody would find it. -->
+	{#if hidden.length && canShow}
+		<HiddenFields
+			fields={hidden}
+			onshow={showField}
+		/>
+	{/if}
 
 	{#snippet fieldList()}
 		{#if inline.length}
@@ -424,7 +445,7 @@
 						]}
 						data-key={f.key}
 						data-path={pathAttr(s, [...path, f.key])}
-						{@attach fieldMenuOn([...path, f.key])}
+						{@attach fieldMenuOn([...path, f.key], !whole)}
 					>
 						<dt
 							class={[

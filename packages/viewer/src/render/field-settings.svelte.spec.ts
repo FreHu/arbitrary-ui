@@ -26,12 +26,13 @@ const orders = [
 /** Shows a document with no table (`show` waits for one), the edits Save view would write going to `onviewedits`. */
 async function showDocument(
 	value: unknown,
-	onviewedits?: (edits: AuiEdit[]) => void
+	onviewedits?: (edits: AuiEdit[]) => void,
+	options = '{}'
 ) {
 	await page.viewport(1400, 1000);
 	return renderView(Preview, {
 		value,
-		auiOptions: {},
+		auiOptions: auiOf(options),
 		format: { locale: 'en-US', timeZone: 'UTC' },
 		onviewedits
 	});
@@ -133,7 +134,121 @@ describe('a field of the document itself', () => {
 	});
 });
 
+describe('a field hidden from its menu', () => {
+	const line = (count: number) =>
+		page.getByRole('button', {
+			name: t('value.hiddenFields', { n: String(count), count })
+		});
+	const customer = { name: 'Dan Berg', city: 'Brno', phone: '123' };
+
+	it('goes, a line under the others brings it back, and Save view writes only what is hidden', async () => {
+		let edits: AuiEdit[] = [];
+		await showDocument({ customer, total: 12 }, (e) => (edits = e));
+		for (const key of ['city', 'phone']) {
+			await fieldMenu(key);
+			await userEvent.click(
+				page.getByRole('menuitem', { name: t('menu.hide') })
+			);
+			await expect.poll(() => fields(key)).toHaveLength(0);
+		}
+		const hides = (key: string) => ({
+			pattern: `$.customer.${key}`,
+			option: 'hidden',
+			value: true
+		});
+		await expect.poll(() => edits).toEqual([hides('city'), hides('phone')]);
+		await line(2).click();
+		await page
+			.getByRole('button', { name: t('value.showField', { field: 'City' }) })
+			.click();
+		await expect.poll(() => fields('city')).toHaveLength(1);
+		expect(edits).toEqual([hides('phone')]);
+		// The button clicked is gone: the keys are on the line, for the next one.
+		await expect.element(line(1)).toHaveFocus();
+	});
+
+	it('one the file hides comes back too, its option taken off; hidden again, nothing is written', async () => {
+		let edits: AuiEdit[] = [];
+		await showDocument(
+			{ customer },
+			(e) => (edits = e),
+			'{"$.customer.city": {"hidden": true}}'
+		);
+		await line(1).click();
+		await page
+			.getByRole('button', { name: t('value.showField', { field: 'City' }) })
+			.click();
+		await expect
+			.poll(() => edits)
+			.toEqual([
+				{ pattern: '$.customer.city', option: 'hidden', value: undefined }
+			]);
+		await fieldMenu('city');
+		await userEvent.click(page.getByRole('menuitem', { name: t('menu.hide') }));
+		await expect.poll(() => edits).toEqual([]);
+	});
+});
+
+describe('a date field’s settings', () => {
+	it('offer the date styles and its label, as a column’s do; a section has no label to turn off', async () => {
+		let edits: AuiEdit[] = [];
+		await showDocument(
+			{ order: { placed: '2026-03-02', city: 'Brno' }, total: 1 },
+			(e) => (edits = e)
+		);
+		await fieldMenu('placed');
+		await userEvent.click(
+			page.getByRole('menuitem', { name: t('fieldSettings.open') })
+		);
+		await expect.poll(settingsPanel).toBeTruthy();
+		await panelClick(t('menu.dateIso'));
+		await panelClick(t('menu.showLabel'));
+		await expect
+			.poll(() => edits)
+			.toEqual([
+				{ pattern: '$.order.placed', option: 'dateFormat', value: 'iso' },
+				{ pattern: '$.order.placed', option: 'labelHidden', value: true }
+			]);
+		expect(fields('placed')[0].querySelector('dt')!.className).toContain(
+			'sr-only'
+		);
+		rightClick(
+			[...document.querySelectorAll('.au-section-title')].find((e) =>
+				e.textContent?.includes('Order')
+			)!
+		);
+		await userEvent.click(
+			page.getByRole('menuitem', { name: t('fieldSettings.open') })
+		);
+		await expect
+			.poll(() => settingsPanel()?.querySelector('.panel-title')?.textContent)
+			.toContain('Order');
+		expect(settingsPanel()!.textContent).not.toContain(t('menu.showLabel'));
+		expect(settingsPanel()!.textContent).not.toContain(t('menu.dates'));
+	});
+});
+
 describe('where nothing can save the view', () => {
+	it('hidden fields go without a line; an object of them alone says so', async () => {
+		await showDocument(
+			{ customer: { name: 'Dan Berg', city: 'Brno' }, total: 1 },
+			undefined,
+			'{"city": {"hidden": true}, "total": {"hidden": true}}'
+		);
+		await expect.poll(() => fields('name')).toHaveLength(1);
+		expect(document.querySelector('.au-hidden-fields')).toBeNull();
+		await showDocument(
+			{ a: { city: 'Brno' }, b: 1 },
+			undefined,
+			'{"city": {"hidden": true}}'
+		);
+		await expect
+			.element(page.getByText(t('value.allFieldsHidden', { n: '1', count: 1 })))
+			.toBeVisible();
+	});
+});
+
+describe('where nothing can save the view, a right-click', () => {
 	renderOnce(() => showDocument({ customer: { name: 'Dan Berg' } }));
 
 	it('a field has no menu of its own', async () => {

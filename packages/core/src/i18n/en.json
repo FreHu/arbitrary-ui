@@ -1101,6 +1101,8 @@
 	"value.moreChars": "{count, plural,\n  one {+{n} char}\n  other {+{n} chars}}",
 	"value.moreItems": "{count, plural, other {… {n} more}}",
 	"value.allFieldsHidden": "{count, plural, one {Its only field is hidden.} other {All {n} of its fields are hidden.}}",
+	"value.hiddenFields": "{count, plural, one {{n} hidden field} other {{n} hidden fields}}",
+	"value.showField": "Show {field}",
 	"value.nestedDeep": "Nested {depth}+ levels deep · show",
 	"value.no": "No",
 	"value.nodesAndLinks": "Nodes and links",
