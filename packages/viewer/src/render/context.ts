@@ -5,6 +5,7 @@ import type { SvelteMap } from 'svelte/reactivity';
 import type { RulesFrom } from '@arbitrary-ui/core/input/open-together';
 import type { ViewChoices } from '../document/view-choices.svelte';
 import type { CellChoices } from '../document/cell-choices';
+import type { HiddenIn } from './hidden-fields';
 import {
 	layered,
 	resolveOptions,
@@ -201,10 +202,9 @@ export interface RenderSettings {
 	 * every item of the list it is in. Unset where nothing can save them.
 	 */
 	readonly fieldMenu?: (
-		at: { x: number; y: number },
 		path: Path,
-		/** Says the field's name shows beside its value, so it can be turned off (`labelHidden`): not a section's. */
-		beside?: boolean
+		about: FieldMenuAbout,
+		at: { x: number; y: number }
 	) => void;
 	/**
 	 * Shows only the value at a path of the document (Show only this: the select option, as a choice
@@ -219,6 +219,16 @@ export interface RenderSettings {
 	readonly pickedCommands?: PickedCommands;
 	/** Holds the host's commands on a group line of a table shown as a tree, first in its menu. */
 	readonly groupCommands?: GroupCommands;
+}
+
+/** Says what a field's menu is opened on, beside its path. */
+export interface FieldMenuAbout {
+	/** Says the field's name shows beside its value, so it can be turned off (`labelHidden`): not a section's. */
+	beside?: boolean;
+	/** Marks the menu of an object itself, right-clicked beside its fields: it only brings hidden ones back. */
+	object?: boolean;
+	/** Lists the hidden fields the menu offers to show again: the object's the field holds, then those beside the field. */
+	hidden: readonly HiddenIn[];
 }
 
 export interface DocumentText {

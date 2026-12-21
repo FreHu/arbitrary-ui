@@ -37,10 +37,10 @@
 		graph: Graph | undefined;
 		/** Names a graph made from a table's columns. */
 		title?: string;
-		/** Lists the columns its links can start at; none, no choice is offered. */
+		/** Lists the columns its links can start at; none but the one it has, no choice is offered. */
 		fromOptions?: { key: string; label: string }[];
 		from?: string;
-		/** Lists the columns its links can end at; none, no choice is offered. */
+		/** Lists the columns its links can end at; none but the one it has, no choice is offered. */
 		toOptions?: { key: string; label: string }[];
 		to?: string;
 		onclose?: () => void;
@@ -48,6 +48,8 @@
 
 	const NONE: Graph = { nodes: [], edges: [], placed: false };
 	const graph = $derived(given ?? NONE);
+	/** Tells whether the drop-downs show: only where an end has another column to take. */
+	const picks = $derived(fromOptions.length > 1 || toOptions.length > 1);
 	const s = settings();
 	const count = countFormatter();
 	/** Holds the layout the reader picked from the menu; the graph's own first otherwise. */
@@ -296,25 +298,18 @@
 
 <figure
 	class="au-graph graph"
+	aria-label={title}
 	oncontextmenu={(e) => {
 		if (!placed) return;
 		menu = openAt(e);
 	}}
 >
 	<figcaption class="chart-header caption">
-		{#if title}<span class="chart-title">{title}</span>
-			{#if given}·{/if}{/if}
-		{#if given}
-			{t('chart.graphSummary', {
-				nodeCount: graph.nodes.length,
-				nodes: count(graph.nodes.length),
-				edgeCount: graph.edges.length,
-				edges: count(graph.edges.length),
-				colored: groupLabel ? 'yes' : 'no',
-				group: groupLabel || ''
-			})}
-		{/if}
-		{#if fromOptions.length && toOptions.length}
+		{#if picks}
+			<!-- The drop-downs name the columns: the heading says only what it draws. -->
+			<span class="chart-title">
+				{t(graph.tree ? 'chart.treeName' : 'chart.graphName')}
+			</span>
 			<span class="wrap-together">
 				<select
 					bind:value={from}
@@ -334,6 +329,18 @@
 					{@render ends(toOptions)}
 				</select>
 			</span>
+		{:else if title}
+			<span class="chart-title">{title}</span>
+		{/if}
+		{#if given}
+			· {t('chart.graphSummary', {
+				nodeCount: graph.nodes.length,
+				nodes: count(graph.nodes.length),
+				edgeCount: graph.edges.length,
+				edges: count(graph.edges.length),
+				colored: groupLabel ? 'yes' : 'no',
+				group: groupLabel || ''
+			})}
 		{/if}
 		{#if onclose}
 			<ChartCloseButton

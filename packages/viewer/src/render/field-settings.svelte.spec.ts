@@ -189,6 +189,66 @@ describe('a field hidden from its menu', () => {
 	});
 });
 
+describe('hidden fields of a list’s items', () => {
+	const options = '{"$": {"cards": true}, "city": {"hidden": true}}';
+	const group = (name: string) =>
+		page.getByRole('menuitem', { name, exact: true });
+	const one = { n: '1', count: 1 };
+
+	async function showCards(more = options) {
+		let edits: AuiEdit[] = [];
+		await show(orders, auiOf(more), undefined, {
+			onviewedits: (e) => (edits = e)
+		});
+		return () => edits;
+	}
+
+	it('have no line in each item; a field’s menu brings them back in every one', async () => {
+		const edits = await showCards();
+		await expect.poll(() => fields('name')).toHaveLength(2);
+		expect(document.querySelector('.au-hidden-fields')).toBeNull();
+		await fieldMenu('name');
+		await group(t('value.hiddenFields', one)).click();
+		await page.getByRole('menuitem', { name: 'City', exact: true }).click();
+		await expect.poll(() => fields('city')).toHaveLength(2);
+		expect(edits()).toEqual([
+			{ pattern: 'city', option: 'hidden', value: undefined }
+		]);
+	});
+
+	it('all hidden, are listed by the object’s own menu', async () => {
+		await showCards(
+			'{"$": {"cards": true}, "city": {"hidden": true}, "name": {"hidden": true}}'
+		);
+		const said = page.getByText(
+			t('value.allFieldsHidden', { n: '2', count: 2 })
+		);
+		await expect.element(said.first()).toBeVisible();
+		rightClick(said.first().element());
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await group(
+			t('value.hiddenFieldsIn', { n: '2', count: 2, name: 'Customer' })
+		).click();
+		await page.getByRole('menuitem', { name: 'Name', exact: true }).click();
+		await expect.poll(() => fields('name')).toHaveLength(2);
+	});
+
+	it('a section’s menu lists those of its object and those beside it', async () => {
+		await showDocument(
+			{ customer: { name: 'Dan Berg', city: 'Brno' }, total: 1, paid: true },
+			() => {},
+			'{"city": {"hidden": true}, "total": {"hidden": true}}'
+		);
+		rightClick(document.querySelector('.au-section-title')!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await expect
+			.element(group(t('value.hiddenFieldsIn', { ...one, name: 'Customer' })))
+			.toBeVisible();
+		await expect.element(group(t('value.hiddenFields', one))).toBeVisible();
+		await closeMenu();
+	});
+});
+
 describe('a date field’s settings', () => {
 	it('offer the date styles and its label, as a column’s do; a section has no label to turn off', async () => {
 		let edits: AuiEdit[] = [];
@@ -201,6 +261,19 @@ describe('a date field’s settings', () => {
 			page.getByRole('menuitem', { name: t('fieldSettings.open') })
 		);
 		await expect.poll(settingsPanel).toBeTruthy();
+		// One title and one ✕: the field's settings are the whole panel.
+		expect(
+			document.querySelectorAll('.au-side-panel .panel-title')
+		).toHaveLength(1);
+		expect(
+			document.querySelectorAll('.au-side-panel header button')
+		).toHaveLength(1);
+		// Said in one word, explained by its tooltip and to a screen reader.
+		await expect
+			.element(
+				page.getByRole('button', { name: t('menu.dateRelative'), exact: true })
+			)
+			.toHaveAccessibleDescription(t('menu.dateRelativeTitle'));
 		await panelClick(t('menu.dateIso'));
 		await panelClick(t('menu.showLabel'));
 		await expect

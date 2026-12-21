@@ -10,13 +10,14 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from './in-background';
 	import { settings } from './context';
+	import type { HiddenField } from './hidden-fields';
 
 	let {
 		fields,
 		onshow
 	}: {
 		/** Lists the hidden fields: each one's key, and its name as it would show. */
-		fields: readonly { key: string; label: string }[];
+		fields: readonly HiddenField[];
 		onshow: (key: string) => void;
 	} = $props();
 

@@ -31,6 +31,7 @@
 		pathAttr,
 		revealBelow,
 		variantAt,
+		inTable,
 		isTableTotals,
 		samePath,
 		tableOfRows,
@@ -42,7 +43,8 @@
 	import JsonDocument from './JsonDocument.svelte';
 	import FieldIcon from './FieldIcon.svelte';
 	import HiddenFields from './HiddenFields.svelte';
-	import { choiceBase } from '../document/view-choices.svelte';
+	import { hiddenFieldsOf, showField } from './hidden-fields';
+	import { everyRowPattern } from './view-edits';
 	import { fieldKind } from './field-kinds';
 	import Value from './Value.svelte';
 	import VariantTabs from './VariantTabs.svelte';
@@ -57,20 +59,48 @@
 	}: { value: Record<string, unknown>; path?: Path; depth?: number } = $props();
 
 	const s = settings();
+	const inATable = inTable();
 	/**
 	 * Opens the menu of the field at `at` when its name or value is right-clicked, unless something inside
 	 * it opened its own already: a field of an object in it, a table in it. The innermost field wins.
+	 * It lists this object's hidden fields, and those of the object the field holds (`held`).
 	 * A native listener, so it runs before a table cell's around it, which then sees the menu taken.
 	 */
-	const fieldMenuOn = (at: Path, beside?: boolean) => (el: HTMLElement) => {
-		const open = (e: MouseEvent) => {
-			if (e.defaultPrevented || !s.fieldMenu) return;
-			e.preventDefault();
-			s.fieldMenu({ x: e.clientX, y: e.clientY }, at, beside);
+	const fieldMenuOn = (at: Path, held: unknown, beside?: boolean) =>
+		menuOn(() => {
+			const inside = hiddenFieldsOf(s, unwrap(held), at);
+			return s.fieldMenu?.bind(undefined, at, {
+				beside,
+				hidden: [
+					{ at, fields: inside },
+					{ at: path, fields: hidden }
+				]
+			});
+		});
+	/** Opens the object's own menu beside its fields, only for what it hides: to bring that back. */
+	const objectMenu = menuOn(() =>
+		hidden.length && canShow
+			? s.fieldMenu?.bind(undefined, path, {
+					object: true,
+					hidden: [{ at: path, fields: hidden }]
+				})
+			: undefined
+	);
+	/** Attaches a menu to an element: `opener` gives what opens it, asked on each right-click; none, the click passes on. */
+	function menuOn(
+		opener: () => ((at: { x: number; y: number }) => void) | undefined
+	) {
+		return (el: HTMLElement) => {
+			const open = (e: MouseEvent) => {
+				const show = e.defaultPrevented ? undefined : opener();
+				if (!show) return;
+				e.preventDefault();
+				show({ x: e.clientX, y: e.clientY });
+			};
+			el.addEventListener('contextmenu', open);
+			return () => el.removeEventListener('contextmenu', open);
 		};
-		el.addEventListener('contextmenu', open);
-		return () => el.removeEventListener('contextmenu', open);
-	};
+	}
 	/** Holds the document's own missing fields: nested objects show theirs on their title instead. */
 	const rootMissing = $derived(path.length ? undefined : missingTitle(s, path));
 	/** Holds a host's note on the document itself, such as a page with no title: no key to mark, so a line says it. */
@@ -202,23 +232,18 @@
 		return out;
 	});
 	/** Lists the fields the options hide, by the name each would show. */
-	const hidden = $derived.by(() =>
-		Object.keys(value).flatMap((key) => {
-			const o = optionsAt(s, [...path, key]);
-			return o?.hidden
-				? [
-						{
-							key,
-							label: keyLabel(key, s.format, o.label, keepPrefix.has(key))
-						}
-					]
-				: [];
-		})
-	);
+	const hidden = $derived.by(() => hiddenFieldsOf(s, value, path));
 	/** Tells whether the reader can bring a hidden field back: only where the host can save it. */
 	const canShow = $derived(!!s.fieldMenu && !!s.choices);
-	const showField = (key: string) =>
-		s.choices?.setUnless(true, [...path, key], 'hidden', false, choiceBase(s));
+	/**
+	 * Marks an object that shows once for each item of a list, in a table or a list view: a line on
+	 * hidden fields would repeat in every one, so the menus alone bring them back.
+	 */
+	const repeats = $derived(
+		(depth > 0 || inATable) && everyRowPattern(path).includes('[]')
+	);
+	/** Shows the line that lists the hidden fields. */
+	const hiddenLine = $derived(hidden.length > 0 && canShow && !repeats);
 	const shown = $derived(fields.slice(0, limit));
 	const inlineAll = $derived(
 		shown.filter((f) => isInline(f.value, f.key, f.fieldOptions))
@@ -354,6 +379,7 @@
 	id={variant ? `${uid}-fields` : undefined}
 	role={open === undefined ? undefined : 'tabpanel'}
 	aria-labelledby={open === undefined ? undefined : tabId(open)}
+	{@attach objectMenu}
 >
 	<!-- The whole document has no title to carry the fields it leaves out: a line says so. -->
 	{#if rootMissing}
@@ -365,7 +391,7 @@
 		<p class="au-key-note note">{rootNote}</p>
 	{/if}
 	<!-- Nothing left to show, and no line that brings a field back: the object doesn't open empty. -->
-	{#if hidden.length && !fields.length && !canShow}
+	{#if hidden.length && !fields.length && !hiddenLine}
 		<p class="all-hidden">
 			{t('value.allFieldsHidden', {
 				n: formatCount(hidden.length, s.format.locale),
@@ -381,7 +407,7 @@
 				class="au-aside"
 				data-key={aside.key}
 				data-path={pathAttr(s, [...path, aside.key])}
-				{@attach fieldMenuOn([...path, aside.key], true)}
+				{@attach fieldMenuOn([...path, aside.key], aside.value, true)}
 			>
 				<h3
 					class={[
@@ -416,10 +442,10 @@
 		{@render fieldList()}
 	{/if}
 	<!-- Above the sections: under a long table in one of them, nobody would find it. -->
-	{#if hidden.length && canShow}
+	{#if hiddenLine}
 		<HiddenFields
 			fields={hidden}
-			onshow={showField}
+			onshow={(key) => showField(s, [...path, key])}
 		/>
 	{/if}
 
@@ -445,7 +471,7 @@
 						]}
 						data-key={f.key}
 						data-path={pathAttr(s, [...path, f.key])}
-						{@attach fieldMenuOn([...path, f.key], !whole)}
+						{@attach fieldMenuOn([...path, f.key], f.value, !whole)}
 					>
 						<dt
 							class={[
@@ -509,7 +535,7 @@
 				data-key={f.id}
 				data-path={pathAttr(s, f.path)}
 				class="au-table-panel"
-				{@attach fieldMenuOn(f.path)}
+				{@attach fieldMenuOn(f.path, f.value)}
 			>
 				<Value
 					value={f.value}
@@ -539,7 +565,7 @@
 						}
 					]}
 					{@attach tooltip(() => sectionInvalid)}
-					{@attach fieldMenuOn(f.path)}
+					{@attach fieldMenuOn(f.path, f.value)}
 				>
 					<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
 					<IconChevronRight

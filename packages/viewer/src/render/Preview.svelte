@@ -50,6 +50,7 @@
 		optionsAt,
 		setSettings,
 		type DocumentText,
+		type FieldMenuAbout,
 		type ValueEditing,
 		type RenderSettings,
 		type RulesFrom,
@@ -71,7 +72,9 @@
 	import { tooltip } from './tooltip.svelte.ts';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
+	import IconEye from '~icons/lucide/eye';
 	import IconEyeOff from '~icons/lucide/eye-off';
+	import { showField, type HiddenIn } from './hidden-fields';
 	import { datesItem } from './table/table-menu';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
@@ -615,17 +618,42 @@
 		x: number;
 		y: number;
 		path: Path;
-		beside?: boolean;
+		about: FieldMenuAbout;
 	}>();
 	/** Holds the field whose settings panel is open, and whether its name shows beside its value. */
 	let fieldPanelAt = $state<{ path: Path; beside?: boolean }>();
 	function openFieldMenu(
-		at: { x: number; y: number },
 		path: Path,
-		beside?: boolean
+		about: FieldMenuAbout,
+		at: { x: number; y: number }
 	) {
-		fieldMenuAt = { ...at, path, beside };
+		fieldMenuAt = { ...at, path, about };
 	}
+	/** Lists the hidden fields a field's menu shows again, a group per object that hides some, named where it isn't the one the field is in. */
+	const hiddenItems = (path: Path, hidden: readonly HiddenIn[]): MenuItem[] =>
+		hidden
+			.filter((h) => h.fields.length)
+			.map((h) => {
+				const count = h.fields.length;
+				const n = formatCount(count, format.locale);
+				const last = h.at.length >= path.length ? path.at(-1) : undefined;
+				return {
+					group:
+						typeof last === 'string'
+							? t('value.hiddenFieldsIn', {
+									n,
+									count,
+									name: labelAt(path, last)
+								})
+							: t('value.hiddenFields', { n, count }),
+					key: h.at.length >= path.length ? 'field.hiddenIn' : 'field.hidden',
+					items: h.fields.map((f) => ({
+						label: f.label,
+						icon: IconEye,
+						onclick: () => showField(rendering, [...h.at, f.key])
+					}))
+				};
+			});
 	/** Reads the value at a path of the document as it shows, with the object it sits in. */
 	function shownAt(at: Path) {
 		if (listed || !pathStartsWith(at, shownPath)) return undefined;
@@ -667,13 +695,20 @@
 	const fieldMenuItems = $derived.by((): MenuItem[] => {
 		const m = fieldMenuAt;
 		if (!m) return [];
+		const { beside, object, hidden } = m.about;
+		const title = {
+			title: fieldTitle(m.path) || t('structure.topLevel'),
+			subtitle: fieldScope(m.path)
+		};
+		const shownAgain = hiddenItems(m.path, hidden);
+		if (object) return [title, ...shownAgain];
 		return [
-			{ title: fieldTitle(m.path), subtitle: fieldScope(m.path) },
+			title,
 			{
 				label: t('fieldSettings.open'),
 				icon: IconSettings,
 				onclick: () => {
-					fieldPanelAt = { path: m.path, beside: m.beside };
+					fieldPanelAt = { path: m.path, beside };
 					panel.show(fieldSource);
 				}
 			},
@@ -688,7 +723,8 @@
 						true,
 						choiceBase(rendering)
 					)
-			}
+			},
+			...shownAgain
 		];
 	});
 	/** Builds the settings panel of a field that is no column: its name, and how its values read. */

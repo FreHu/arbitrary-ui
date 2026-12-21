@@ -59,19 +59,22 @@
 			panel.close();
 		}}
 	>
-		<header class="head panel-head">
-			<span class="panel-title">{source.title}</span>
-			<button
-				class="tool-button compact"
-				aria-label={t('sidePanel.close')}
-				onclick={() => panel.close()}
-			>
-				<IconX
-					class="icon"
-					aria-hidden="true"
-				/>
-			</button>
-		</header>
+		<!-- A field has no list of columns: its settings are the panel, under their own title. -->
+		{#if columns.length || !settings}
+			<header class="head panel-head">
+				<span class="panel-title">{source.title}</span>
+				<button
+					class="tool-button compact"
+					aria-label={t('sidePanel.close')}
+					onclick={() => panel.close()}
+				>
+					<IconX
+						class="icon"
+						aria-hidden="true"
+					/>
+				</button>
+			</header>
+		{/if}
 
 		{#if columns.length}
 			<section aria-label={t('common.columns')}>

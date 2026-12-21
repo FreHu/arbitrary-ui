@@ -596,6 +596,10 @@ chart:
   # Caption on a scatter chart: the correlation coefficient of the two axes. {r} is a number between
   # -1 and 1 with two decimals, e.g. 0.87.
   correlation: 'correlation {r}'
+  # Heading of a graph drawn from two columns, before the drop-downs that name them.
+  graphName: 'Graph'
+  # The same where the items make a tree, each pointing at its parent.
+  treeName: 'Tree'
   # Name and tooltip of a drop-down above a graph that picks the column its links start at.
   graphFrom: 'Links start at'
   # Name and tooltip of a drop-down above a graph that picks the column its links end at.
@@ -1439,9 +1443,12 @@ menu:
   dateIso: 'ISO 8601'
   # Option in the Dates submenu: show only the month and year, e.g. Jan 2026.
   dateMonth: 'Month and year'
-  # Option in the Dates submenu: how long ago or from now, e.g. 3 days ago. Translate the example
-  # too.
-  dateRelative: 'Relative (3 days ago)'
+  # Option in the Dates choices: the viewer picks the style. Short, as the choices share a line or two.
+  dateAuto: 'Auto'
+  # Option in the Dates choices: how long ago or from now. One word; its tooltip has the example.
+  dateRelative: 'Relative'
+  # Its tooltip: what it means, by an example. Translate the example too.
+  dateRelativeTitle: 'How long ago, such as “3 days ago”'
   # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
   dates: 'Dates'
   # Option in the Dates submenu: show only the time of day, without the date.
@@ -2793,6 +2800,9 @@ value:
   # Line under an object's fields, in a view the reader can change: opens the list of the fields that
   # are hidden, to show them again. {n} is how many, formatted.
   hiddenFields: '{count, plural, one {{n} hidden field} other {{n} hidden fields}}'
+  # The same in the menu of a field that holds an object: the object's own hidden fields. {name} is the
+  # field's name, e.g. 2 hidden fields in Customer.
+  hiddenFieldsIn: '{count, plural, one {{n} hidden field in {name}} other {{n} hidden fields in {name}}}'
   # Screen-reader name of a field in that list: a click shows it again. {field} is its name.
   showField: 'Show {field}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.

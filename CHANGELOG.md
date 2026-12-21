@@ -8,7 +8,7 @@
 - A Mermaid XY chart keeps the y range its author stated, widened only at an end a value goes past, and a note under the chart says so ("The axis is stated as 0 to 1,200; it runs to 1,500 to fit March (1,450)."). It used to drop the range without a word.
 
 - Save view keeps a graph opened from a column's menu, and two drop-downs in its heading pick the columns it links.
-- **Hide** in the menu of an object's field hides it, and a line under the others ("3 hidden fields") brings it back. A field's settings have **Dates** and **Show label**, as a column's do.
+- **Hide** in the menu of an object's field hides it, and the same menu lists the hidden ones to bring back, as does a line under the fields ("3 hidden fields") of an object that isn't a list's item. A field's settings have **Dates** and **Show label**, as a column's do.
 - A CSV file's first line can be read the other way by clicking: **Use the first line as names** in the warning above the table, or **The first line is data** in the table's … menu. A sort, filter or label you had set stays with its column.
 - **Split into a list by ;** in a column's menu reads cells such as `gift;priority` as lists, in CSV files and markdown tables.
 - **Charts under headings**, in a table's … menu, turns the small charts under the column headings off or on for that table.

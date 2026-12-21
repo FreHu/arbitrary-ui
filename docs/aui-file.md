@@ -43,7 +43,7 @@ The side panel holds the table's columns and column settings.
 An object's field takes its own right-click, in a card, a detail row or an object view.
 
 - **Field settings…** opens the same settings in the side panel, with **Dates** for a date and **Show label** for a field on one line.
-- **Hide** hides the field. A line under the object's other fields, such as "3 hidden fields", opens the list of them, and a click on one shows it again.
+- **Hide** hides the field, in every item of the list it is in. The right-click menu of a field beside it, or of the object, lists the hidden ones to show again. So does a line under the object's fields ("3 hidden fields"), except in the items of a list.
 - **They apply to the field in every item of its list** (`"$.orders[].customer.name"`), never to one item alone.
 - **Right-click the field's name** for the field itself, or inside its value for the deepest field there.
 
@@ -132,7 +132,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - **A table column** keeps its header, which holds sorting and the column menu.
   - **Show label** in column settings, among cards or details, turns it off and on. So does **Show label** in a field's settings.
 - **`description`**: what the field means, shown on hover over its name. The column's settings panel sets it.
-- **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. An object's hidden fields are listed under its others, where the view can be saved. `false` shows a column that would otherwise start hidden. These start hidden on their own:
+- **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. An object's hidden fields are listed in its fields' right-click menu, where the view can be saved. `false` shows a column that would otherwise start hidden. These start hidden on their own:
   - in a table of 50 items or more, a column that fewer than 1 in 20 items fill, except in a log
   - in a table of 2 items or more, a column that no item fills, except in a log
   - OData's own fields, in any table: `__metadata`, a column of `__deferred` links, and `@odata.*` and `odata.*` annotations. `__metadata` and `@odata.type` stay when the items' types differ.

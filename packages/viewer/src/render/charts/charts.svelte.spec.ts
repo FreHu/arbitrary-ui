@@ -582,7 +582,8 @@ describe('a graph of a table’s rows and Save view', () => {
 		seats: i * 7
 	}));
 	const title = () =>
-		document.querySelector('figure.au-graph .chart-title')?.textContent;
+		document.querySelector('figure.au-graph')?.getAttribute('aria-label')
+		?? undefined;
 	const graphOf = (from: string, to: string) => `Graph: ${from} → ${to}`;
 	const drawn = '{"$": {"view": "graph", "from": "origin", "to": "stop"}}';
 	const option = (name: string, value: unknown) => ({
@@ -622,6 +623,12 @@ describe('a graph of a table’s rows and Save view', () => {
 		).toEqual(['Destination', 'Stop']);
 		await to.selectOptions('Destination');
 		await expect.poll(title).toBe(graphOf('Origin', 'Destination'));
+		// Its columns are named once, by the drop-downs.
+		expect(
+			document
+				.querySelector('figure.au-graph .chart-title')
+				?.textContent?.trim()
+		).toBe(t('chart.graphName'));
 		expect(edits()).toEqual([option('to', 'destination')]);
 		await close();
 		await expect.poll(title).toBe(graphOf('Origin', 'Stop'));

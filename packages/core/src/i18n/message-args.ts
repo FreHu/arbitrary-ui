@@ -246,6 +246,7 @@ export interface MessageArgs {
 	'chart.diagramPane': never;
 	'chart.graphFrom': never;
 	'chart.graphLayout': never;
+	'chart.graphName': never;
 	'chart.graphSummary': { colored: 'no' | 'yes'; edgeCount: number; edges: string | number; group: string | number; nodeCount: number; nodes: string | number };
 	'chart.graphTo': never;
 	'chart.graphTooFew': never;
@@ -275,6 +276,7 @@ export interface MessageArgs {
 	'chart.scatterLabel': { count: number; title: string | number; x: string | number; y: string | number };
 	'chart.scatterTitle': { x: string | number; y: string | number };
 	'chart.total': { total: string | number };
+	'chart.treeName': never;
 	'chart.treemapOpen': { name: string | number };
 	'chart.treemapPath': never;
 	'chart.treemapTop': never;
@@ -857,11 +859,13 @@ export interface MessageArgs {
 	'menu.cutEnd': never;
 	'menu.cutMiddle': never;
 	'menu.cutNone': never;
+	'menu.dateAuto': never;
 	'menu.dateDate': never;
 	'menu.dateDateTime': never;
 	'menu.dateIso': never;
 	'menu.dateMonth': never;
 	'menu.dateRelative': never;
+	'menu.dateRelativeTitle': never;
 	'menu.dateTime': never;
 	'menu.dates': never;
 	'menu.decimals': never;
@@ -1272,6 +1276,7 @@ export interface MessageArgs {
 	'value.hiddenControl': { code: string | number; name: string | number };
 	'value.hiddenDirection': { code: string | number; name: string | number };
 	'value.hiddenFields': { count: number; n: string | number };
+	'value.hiddenFieldsIn': { count: number; n: string | number; name: string | number };
 	'value.hiddenInvisible': { code: string | number; name: string | number };
 	'value.hiddenSpace': { code: string | number; name: string | number };
 	'value.hiddenTag': { text: string | number };

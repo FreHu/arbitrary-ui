@@ -1419,9 +1419,12 @@ menu:
   dateIso: 'ISO 8601'
   # Option in the Dates submenu: show only the month and year, e.g. Jan 2026.
   dateMonth: 'Місяць і рік'
-  # Option in the Dates submenu: how long ago or from now, e.g. 3 days ago. Translate the example
-  # too.
-  dateRelative: 'Відносно (3 дні тому)'
+  # Option in the Dates choices: the viewer picks the style. Short, as the choices share a line or two.
+  dateAuto: 'Авто'
+  # Option in the Dates choices: how long ago or from now. One word; its tooltip has the example.
+  dateRelative: 'Відносно'
+  # Its tooltip: what it means, by an example. Translate the example too.
+  dateRelativeTitle: 'Як давно це було, напр. «3 дні тому»'
   # Submenu in a date column's menu: choose how dates are displayed. 'Dates' is a noun.
   dates: 'Дати'
   # Option in the Dates submenu: show only the time of day, without the date.

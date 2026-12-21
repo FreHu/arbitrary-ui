@@ -202,7 +202,10 @@ Other shapes get their own layout:
 - price data as candlesticks
 - linked items as a graph
 
-Right-click a field of an object to hide it or open its settings. A line under the fields, such as "3 hidden fields", brings them back.
+Right-click a field of an object to hide it or open its settings. Hidden fields come back in two ways:
+
+- **A line under the object's fields**, such as "3 hidden fields", lists them. The items of a list don't show it, as it would repeat in each one.
+- **The right-click menu** of a field, or of the object beside its fields, lists them everywhere, in a list's items too.
 
 A table whose items join two values, such as an origin and a destination, offers **Graph: Origin → Destination** in either column's menu. Two drop-downs in the graph's heading pick other columns for its ends. **Save view** keeps the graph. Closing it gives back the graph the aui file sets, and closing that one takes it off the file.
 

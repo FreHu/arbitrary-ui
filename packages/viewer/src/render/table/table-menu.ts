@@ -450,6 +450,7 @@ export function datesItem(
 		label: t('menu.dates'),
 		options: DATE_STYLES.map(([style, label]) => ({
 			label: t(label),
+			title: style === 'relative' ? t('menu.dateRelativeTitle') : undefined,
 			checked: current === style,
 			onclick: () => set(style)
 		}))
