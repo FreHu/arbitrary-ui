@@ -42,8 +42,8 @@ export interface LoadedExample {
  * (not examples themselves) are what its `$ref`s may point to. A folder of `.json` files inside a
  * category is one example: they load as if opened together, e.g. side by side, each file's own
  * `.aui.json` among them for its part, any other aui file (`aui.json`) for all of them. A category's
- * `aui.json` applies to every example in it, the one beside this file to every example, as a folder's
- * does to the files below it: the nearest wins, an example's own aui file over both.
+ * `aui.json` applies to every example in it, as a folder's does to the files below it: an example's
+ * own aui file wins over it.
  * `order.ts` says in what order categories and examples show. `scripts/generate-examples.ts` writes
  * most of them; `markdown/` and `fixtures/dependency-upgrade/` are checked in as they are.
  */
@@ -86,15 +86,14 @@ const folderAuiFiles = import.meta.glob<string>('./*/aui.json', {
 	import: 'default'
 });
 // `blocks/` holds the files markdown pages' blocks are made from, for specs, and a folder in
-// `markdown/` or `where-it-runs/` the files a page beside it embeds: not examples.
+// `markdown/` the files a page beside it embeds: not examples.
 const folderFiles = import.meta.glob<string>(
 	[
 		'./*/*/*.json',
 		'./*/*/*.yaml',
 		'./*/*/*.csv',
 		'!./blocks/**',
-		'!./markdown/**',
-		'!./where-it-runs/**'
+		'!./markdown/**'
 	],
 	{
 		query: '?raw',
@@ -211,13 +210,10 @@ const own: Example[] = [
 			folders: folderFiles,
 			folderAui: folderAuiFiles,
 			// Holds the files a markdown page embeds, in a folder beside it: `a-report-made-of-embedded-files/`, `command-line/`.
-			beside: import.meta.glob<string>(
-				['./markdown/*/*', './where-it-runs/*/*'],
-				{
-					query: '?url',
-					import: 'default'
-				}
-			)
+			beside: import.meta.glob<string>('./markdown/*/*', {
+				query: '?url',
+				import: 'default'
+			})
 		},
 		{ examples: EXAMPLES }
 	),
