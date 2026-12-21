@@ -38,7 +38,6 @@ import {
 	payrollRuns,
 	reorderedConfig,
 	bankStatementCsv,
-	requestTimingsCsv,
 	characterNetwork,
 	deepNesting,
 	EXPORTED_ORDERS,
@@ -88,7 +87,10 @@ import {
 	whatToolsGetWrong
 } from './examples/pages.ts';
 import { messyData } from './examples/messy-data.ts';
-import { totalsAcrossCurrencies } from './examples/option-pages.ts';
+import {
+	requestTimings,
+	totalsAcrossCurrencies
+} from './examples/option-pages.ts';
 import { whereItRuns } from './examples/where-it-runs.ts';
 
 const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
@@ -713,30 +715,7 @@ const examples: Example[] = [
 			}
 		}
 	},
-	// Measurements pasted as they come, no options: request timings with a long tail, where the mean,
-	// median and p99 tell different stories, and timeouts that leave a duration empty.
-	{
-		file: 'charts-and-graphs/request-timings',
-		raw: { ext: 'csv', text: requestTimingsCsv() },
-		labels: {
-			time: { cs: 'Čas', sk: 'Čas', uk: 'Час' },
-			method: { cs: 'Metoda', sk: 'Metóda', uk: 'Метод' },
-			endpoint: { cs: 'Adresa', sk: 'Adresa', uk: 'Адреса' },
-			status: { cs: 'Stav', sk: 'Stav', uk: 'Статус' },
-			duration_ms: {
-				en: 'Duration',
-				cs: 'Doba odezvy',
-				sk: 'Doba odozvy',
-				uk: 'Час відповіді'
-			},
-			response_bytes: {
-				en: 'Response size',
-				cs: 'Velikost odpovědi',
-				sk: 'Veľkosť odpovede',
-				uk: 'Розмір відповіді'
-			}
-		}
-	},
+	requestTimings(),
 	// Logs as they're written: a structured log and a web server's, rows with levels, times and messages.
 	{
 		file: 'logs-and-formats/json-lines',

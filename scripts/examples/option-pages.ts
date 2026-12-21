@@ -58,9 +58,9 @@ export function requestTimings(): Example {
 
 A mean hides a long tail. These requests mostly take tens of milliseconds, and a few take seconds. A box per endpoint shows both: the box is the middle half, the line in it the median, the dots the slow ones.`,
 		`[Request timings](request-timings/request-timings.csv "embed")`,
-		`Open Duration's column menu for its mean, median and p99. The median is what most requests take; the p99 is what one in a hundred waits for.
+		`The time beside each box is its median: what most of that endpoint's requests take. Open an endpoint under the chart for its requests, one row each.
 
-Timeouts have no duration. They show empty, not as zero, so they don't pull the mean down.`
+Timeouts have no duration. They show empty, not as zero, so they don't pull the times down.`
 	]);
 	return pageExample('charts-and-graphs/request-timings', page, {
 		beside: {
@@ -72,6 +72,9 @@ Timeouts have no duration. They show empty, not as zero, so they don't pull the 
 						chart: 'boxPlot',
 						measure: 'duration_ms'
 					},
+					time: { label: { cs: 'Čas', sk: 'Čas', uk: 'Час' } },
+					method: { label: { cs: 'Metoda', sk: 'Metóda', uk: 'Метод' } },
+					endpoint: { label: { cs: 'Adresa', sk: 'Adresa', uk: 'Адреса' } },
 					duration_ms: {
 						label: {
 							en: 'Duration',
