@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { onDestroy, untrack } from 'svelte';
 	import type { Note, Notes } from '../infer/sounds';
 	import { midiName } from '../core';
@@ -252,7 +252,7 @@
 			<button
 				class={['tool-button compact spectrum', spectrum && 'on']}
 				aria-pressed={spectrum}
-				use:tooltip={t('music.synthSpectrumTitle')}
+				{@attach tooltip(() => t('music.synthSpectrumTitle'))}
 				onclick={() => {
 					spectrum = !spectrum;
 					if (spectrum) listener(audioContext());

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import type { Component } from 'svelte';
 
 	/** Draws the round play button of clips and note rolls; the icon (play, pause, stop) says what a click does. */
@@ -19,7 +19,7 @@
 <button
 	class="play"
 	aria-label={label}
-	use:tooltip={title}
+	{@attach tooltip(() => title)}
 	{onclick}
 >
 	<!-- Fills the icon: solid shapes read better than outlines on the small round button. -->

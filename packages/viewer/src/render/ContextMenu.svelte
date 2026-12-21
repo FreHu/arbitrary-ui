@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { menuKey, type MenuItem } from './menu';
 	import IconCheck from '~icons/lucide/check';
 	import IconChevronRight from '~icons/lucide/chevron-right';
@@ -89,7 +89,7 @@
 	tabindex="-1"
 	{onkeydown}
 	oncontextmenu={(e) => e.preventDefault()}
-	use:floating={{
+	{@attach floating(() => ({
 		x,
 		y,
 		onclose,
@@ -97,7 +97,7 @@
 		centered,
 		focus: ITEM,
 		focusOnlyFromKeyboard: true
-	}}
+	}))}
 	class="au-menu popup menu"
 >
 	{#snippet labelItem(item: LabelItem, depth: number)}
@@ -122,7 +122,7 @@
 				<span
 					class="item-mark"
 					aria-hidden="true"
-					use:tooltip={item.mark.label}
+					{@attach tooltip(() => item.mark?.label)}
 				>
 					<item.mark.icon
 						class="icon"
@@ -192,7 +192,7 @@
 						role="menuitemcheckbox"
 						aria-checked={!!o.checked}
 						aria-label={o.label}
-						use:tooltip={o.title ?? o.label}
+						{@attach tooltip(() => o.title ?? o.label)}
 						disabled={o.disabled}
 						onclick={() => {
 							o.onclick();
@@ -224,7 +224,9 @@
 							aria-checked={!!o.checked}
 							disabled={o.disabled}
 							aria-label={o.iconOnly ? o.label : undefined}
-							use:tooltip={o.iconOnly ? (o.title ?? o.label) : o.title}
+							{@attach tooltip(() =>
+								o.iconOnly ? (o.title ?? o.label) : o.title
+							)}
 							onclick={() => {
 								o.onclick();
 								if (!o.keepOpen) onclose();
@@ -257,7 +259,7 @@
 							inputmode="decimal"
 							aria-label={input.label}
 							placeholder={input.placeholder}
-							use:tooltip={input.title}
+							{@attach tooltip(() => input.title)}
 							value={input.value}
 							onkeydown={(e) => {
 								if (e.key === 'Escape') return;
@@ -292,7 +294,7 @@
 					role="menuitemcheckbox"
 					aria-checked={item.action.checked}
 					aria-label={item.action.label}
-					use:tooltip={item.action.title ?? item.action.label}
+					{@attach tooltip(() => item.action?.title ?? item.action?.label)}
 					onclick={() => item.action?.onclick()}
 				>
 					<item.action.icon

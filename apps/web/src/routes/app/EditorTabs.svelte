@@ -8,7 +8,7 @@
 >
 	import type { Snippet } from 'svelte';
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 
 	let {
 		tabs,
@@ -62,7 +62,7 @@
 					onclick={() => (value = tb.id)}
 					{onkeydown}
 					class="tab editor-tab"
-					use:tooltip={tb.title}
+					{@attach tooltip(() => tb.title)}
 				>
 					{tb.label}
 					{#if tb.badge}

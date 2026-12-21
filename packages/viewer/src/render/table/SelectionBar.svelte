@@ -9,7 +9,7 @@
 	import SelectionCount from './SelectionCount.svelte';
 	import type { RowSelection } from './selection.svelte';
 	import { ICON_BUTTON } from './table-view';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	let {
 		sel,
@@ -58,7 +58,7 @@
 	<button
 		class="{ICON_BUTTON} csv"
 		disabled={!canCopy}
-		use:tooltip={t('table.copyTableTitle')}
+		{@attach tooltip(() => t('table.copyTableTitle'))}
 		onclick={oncopy}
 	>
 		<IconCopy aria-hidden="true" />
@@ -67,7 +67,7 @@
 	<button
 		class="{ICON_BUTTON} csv"
 		disabled={!canCopy}
-		use:tooltip={t('table.copyAsTitle')}
+		{@attach tooltip(() => t('table.copyAsTitle'))}
 		onclick={(e) => oncopyas(e.currentTarget)}
 	>
 		<span>{t('table.copyAsButton')}</span>
@@ -76,7 +76,7 @@
 		class="{ICON_BUTTON} csv"
 		disabled={!canCopy}
 		aria-label={t('table.downloadCsv')}
-		use:tooltip={t('table.downloadCsv')}
+		{@attach tooltip(() => t('table.downloadCsv'))}
 		onclick={ondownload}
 	>
 		<IconDownload aria-hidden="true" />

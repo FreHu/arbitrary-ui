@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { inBackground, startInBackground } from '../in-background';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import DocumentFindBox from './DocumentFindBox.svelte';
 	import FindResults from './FindResults.svelte';
 	import { tick, untrack, type Snippet } from 'svelte';
@@ -129,7 +129,7 @@
 			class={['code-tool opener', { open }]}
 			onclick={startInBackground(show)}
 			aria-label={t('find.open')}
-			use:tooltip={t('find.openTitle')}
+			{@attach tooltip(() => t('find.openTitle'))}
 		>
 			<IconSearch
 				class="icon"

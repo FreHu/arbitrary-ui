@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import type { Lyrics } from '../infer/lrc';
 	import { t } from '../i18n/index';
 	import { clock } from './audio';
@@ -54,9 +54,11 @@
 		>
 			<button
 				class="time"
-				use:tooltip={live
-					? t('music.playFrom', { time: clock(line.time, false) })
-					: undefined}
+				{@attach tooltip(() =>
+					live
+						? t('music.playFrom', { time: clock(line.time, false) })
+						: undefined
+				)}
 				disabled={!live}
 				onclick={() => playback?.seek?.(line.time)}
 			>

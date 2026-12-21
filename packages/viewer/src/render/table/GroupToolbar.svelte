@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import IconX from '~icons/lucide/x';
 	import type { ChartKind } from '@arbitrary-ui/core/infer/aui';
@@ -76,7 +76,7 @@
 	{#if dated}
 		<select
 			aria-label={t('group.groupDatesBy')}
-			use:tooltip={t('group.groupDatesBy')}
+			{@attach tooltip(() => t('group.groupDatesBy'))}
 			class={SELECT}
 			value={bucket}
 			onchange={(e) => onbucket(e.currentTarget.value as DateBucket | 'exact')}
@@ -91,7 +91,7 @@
 	<button
 		class={ICON_BUTTON}
 		aria-label={t('group.ungroup')}
-		use:tooltip={t('group.ungroup')}
+		{@attach tooltip(() => t('group.ungroup'))}
 		onclick={onungroup}
 	>
 		<IconX aria-hidden="true" />
@@ -102,7 +102,7 @@
 		<select
 			class={SELECT}
 			aria-label={t('group.chartKind')}
-			use:tooltip={t('group.chartKind')}
+			{@attach tooltip(() => t('group.chartKind'))}
 			value={chart ?? ''}
 			onchange={(e) =>
 				(chart = (e.currentTarget.value || undefined) as ChartKind | undefined)}
@@ -135,7 +135,7 @@
 				<select
 					bind:value={split}
 					aria-label={t('group.stackBy')}
-					use:tooltip={t('group.stackByTitle')}
+					{@attach tooltip(() => t('group.stackByTitle'))}
 					class={SELECT}
 				>
 					<option value={undefined}>{t('group.noStacking')}</option>

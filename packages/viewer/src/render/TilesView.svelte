@@ -50,7 +50,7 @@
 	import { RowSelection } from './table/selection.svelte';
 	import SelectionActions from './table/SelectionActions.svelte';
 	import SelectionCount from './table/SelectionCount.svelte';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { arrowsBetweenButtons, oneStopInTiles, tileKey } from './tab-keys';
 	import SelectItemsButton from './table/SelectItemsButton.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -284,7 +284,7 @@
 		<!-- Picking tiles to act on them together, as a table picks its rows; the host's layout buttons beside. -->
 		<div
 			class="au-selection pick-bar"
-			use:arrowsBetweenButtons
+			{@attach arrowsBetweenButtons}
 		>
 			{#if s.tableTools}{@render s.tableTools()}{/if}
 			<!-- As a table's: the same icon, where it sits there. -->
@@ -405,7 +405,7 @@
 					class="tile-mark"
 					role="img"
 					aria-label={badge.text}
-					use:tooltip={badge.text}
+					{@attach tooltip(() => badge.text)}
 				>
 					<badge.Icon
 						class="tile-mark-icon"

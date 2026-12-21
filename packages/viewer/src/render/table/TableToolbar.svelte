@@ -25,7 +25,7 @@
 	import TableModes from './TableModes.svelte';
 	import { BUTTON, ICON_BUTTON, type TableMode } from './table-view';
 	import type { ToolbarNote } from '../toolbar-note.svelte';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	let {
 		full,
@@ -142,7 +142,7 @@
 		aria-haspopup="menu"
 		aria-expanded={!!menus.menu?.more}
 		aria-label={t('table.more')}
-		use:tooltip={t('table.more')}
+		{@attach tooltip(() => t('table.more'))}
 		onclick={(e) => (menus.menu = { ...below(e.currentTarget), more: which })}
 	>
 		<IconEllipsis aria-hidden="true" />
@@ -165,7 +165,7 @@
 	<!-- contain: inline-size keeps the toolbar from widening the block; the table alone sets the width. -->
 	<div
 		class="au-table-toolbar toolbar"
-		use:arrowsBetweenButtons
+		{@attach arrowsBetweenButtons}
 	>
 		<!-- First, so they stay put whatever else the toolbar holds: the host lays the data out by them. -->
 		{#if hostTools}{@render hostTools()}{/if}
@@ -215,7 +215,7 @@
 				<button
 					class="{BUTTON} stop-search"
 					onclick={() => rv.stopSearch()}
-					use:tooltip={t('find.stopTitle')}
+					{@attach tooltip(() => t('find.stopTitle'))}
 				>
 					{t('find.stop')}
 				</button>
@@ -225,7 +225,7 @@
 				class="{ICON_BUTTON} tool search-rows"
 				onclick={onopensearch}
 				aria-label={t('table.searchItems')}
-				use:tooltip={t('table.searchItems')}
+				{@attach tooltip(() => t('table.searchItems'))}
 			>
 				<IconSearch aria-hidden="true" />
 			</button>
@@ -241,7 +241,7 @@
 								n: fmtCount(cm.hiddenCount)
 							})
 						: t('table.chooseColumns')}
-					use:tooltip={hiddenTitle}
+					{@attach tooltip(() => hiddenTitle)}
 				>
 					<IconColumns aria-hidden="true" />
 					{#if cm.hiddenCount}
@@ -259,7 +259,7 @@
 					]}
 					aria-pressed={menus.formulas.showing}
 					aria-label={t('formula.toolbarButton')}
-					use:tooltip={t('formula.toolbarTitle')}
+					{@attach tooltip(() => t('formula.toolbarTitle'))}
 					onclick={(e) => menus.formulas.toggle(e.currentTarget)}
 				>
 					<IconSquareFunction aria-hidden="true" />
@@ -292,9 +292,9 @@
 						rv.treeMode = !rv.treeMode;
 						rv.page = 0;
 					}}
-					use:tooltip={rv.treeMode
-						? t('table.flatTitle')
-						: t('table.treeModeTitle')}
+					{@attach tooltip(() =>
+						rv.treeMode ? t('table.flatTitle') : t('table.treeModeTitle')
+					)}
 				>
 					{rv.treeMode ? t('table.flat') : t('table.tree')}
 				</button>
@@ -304,7 +304,7 @@
 				<button
 					class="{ICON_BUTTON} tool"
 					aria-label={t('common.expandAll')}
-					use:tooltip={t('table.expandAllTitle')}
+					{@attach tooltip(() => t('table.expandAllTitle'))}
 					onclick={() => rv.setOpenAll(true)}
 				>
 					<IconChevronsUpDown aria-hidden="true" />
@@ -312,7 +312,7 @@
 				<button
 					class="{ICON_BUTTON} tool"
 					aria-label={t('common.collapseAll')}
-					use:tooltip={t('table.collapseAllTitle')}
+					{@attach tooltip(() => t('table.collapseAllTitle'))}
 					onclick={() => rv.setOpenAll(false)}
 				>
 					<IconChevronsDownUp aria-hidden="true" />
@@ -322,9 +322,11 @@
 						class={[`${ICON_BUTTON} tool`, { on: treemapOn }]}
 						aria-pressed={treemapOn}
 						aria-label={t('table.treemap')}
-						use:tooltip={t('table.treemapTitle', {
-							column: cm.labelOf(treeMeasure)
-						})}
+						{@attach tooltip(() =>
+							t('table.treemapTitle', {
+								column: cm.labelOf(treeMeasure)
+							})
+						)}
 						onclick={() => (treemapOn = !treemapOn)}
 					>
 						<IconLayoutDashboard aria-hidden="true" />
@@ -346,7 +348,7 @@
 	<!-- A small table at the top of a document keeps the way to cards and code, and only that. -->
 	<div
 		class="au-table-toolbar toolbar"
-		use:arrowsBetweenButtons
+		{@attach arrowsBetweenButtons}
 	>
 		{#if hostTools}{@render hostTools()}{:else}{@render modes()}{/if}
 		{#if code && !hostTools}{@render moreButton('code')}{/if}

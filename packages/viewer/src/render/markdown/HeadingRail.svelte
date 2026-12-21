@@ -142,14 +142,14 @@
 		aria-label={label}
 		tabindex="-1"
 		style:width="{WIDTH}rem"
-		use:floating={{
-			x: open.x,
-			y: open.y,
+		{@attach floating(() => ({
+			x: open!.x,
+			y: open!.y,
 			onclose: close,
 			anchor: rail,
 			focus: '.au-heading-entry.current, .au-heading-entry',
 			focusOnlyFromKeyboard: true
-		}}
+		}))}
 		onpointerenter={() => clearTimeout(timer)}
 		onpointerleave={(e) => {
 			if (e.pointerType === 'mouse') leave();

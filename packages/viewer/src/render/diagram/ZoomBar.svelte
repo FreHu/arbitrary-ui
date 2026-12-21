@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import type { PanZoom } from './pan-zoom.svelte';
 	import IconFit from '~icons/lucide/shrink';
 	import IconMinus from '~icons/lucide/minus';
@@ -47,7 +47,7 @@
 	<button
 		class="zoom-button"
 		aria-label={t('structure.fit')}
-		use:tooltip={t('structure.fit')}
+		{@attach tooltip(() => t('structure.fit'))}
 		onclick={view.fit}
 	>
 		<IconFit

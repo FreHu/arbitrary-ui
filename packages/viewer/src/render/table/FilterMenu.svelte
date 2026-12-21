@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { NamedTone as Tone } from '@arbitrary-ui/core/infer/aui';
 	import type { ValueNaming } from './column-menu';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import { tick, untrack } from 'svelte';
 	import { inBackground } from '../in-background';
 	import IconCheck from '~icons/lucide/check';
@@ -313,12 +313,12 @@
 	aria-label={t('filter.title', { column: label })}
 	tabindex="-1"
 	onkeydowncapture={keys}
-	use:floating={{
+	{@attach floating(() => ({
 		x,
 		y,
 		onclose: close,
 		focus: 'input'
-	}}
+	}))}
 	class="au-filter popup popup-form filter"
 >
 	<div class="head">
@@ -528,7 +528,7 @@
 							data-rename={v.key}
 							class="tool-button compact rename"
 							aria-label={t('filter.renameValue', { value: shown })}
-							use:tooltip={t('filter.renameValue', { value: shown })}
+							{@attach tooltip(() => t('filter.renameValue', { value: shown }))}
 							onclick={() => (renamingKey = v.key)}
 						>
 							<IconPencil
@@ -590,7 +590,7 @@
 				{#each presentKinds as k (k)}
 					<label
 						class="check-label kind"
-						use:tooltip={t(KIND_TITLES[k])}
+						{@attach tooltip(() => t(KIND_TITLES[k]))}
 					>
 						<input
 							type="checkbox"

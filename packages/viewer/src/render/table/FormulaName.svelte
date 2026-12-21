@@ -10,7 +10,7 @@
 	import IconPlus from '~icons/lucide/plus';
 	import { inBackground } from '../in-background';
 	import Listbox from '../Listbox.svelte';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import type { FormulaEditing } from './formula-editing.svelte';
 
 	let {
@@ -103,7 +103,7 @@
 <button
 	class="tool-button tool-icon-button new"
 	aria-label={t('formula.newColumn')}
-	use:tooltip={t('formula.newColumn')}
+	{@attach tooltip(() => t('formula.newColumn'))}
 	onclick={() => formulas.add()}
 >
 	<IconPlus aria-hidden="true" />
@@ -149,7 +149,7 @@
 			aria-label={t('formula.columns')}
 			aria-expanded={open}
 			aria-controls="{id}-list"
-			use:tooltip={t('formula.columns')}
+			{@attach tooltip(() => t('formula.columns'))}
 			onclick={() => (open ? (open = false) : openList())}
 		>
 			<IconChevronDown aria-hidden="true" />

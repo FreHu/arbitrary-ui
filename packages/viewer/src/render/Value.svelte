@@ -12,7 +12,7 @@
 </script>
 
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 	import {
@@ -270,7 +270,7 @@
 		{#if shape.positional}
 			<div
 				class="positional"
-				use:tooltip={t('value.positionalTitle')}
+				{@attach tooltip(() => t('value.positionalTitle'))}
 			>
 				{t('value.positional')}
 			</div>

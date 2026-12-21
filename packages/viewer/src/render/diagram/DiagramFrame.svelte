@@ -25,7 +25,11 @@
 	import { openAt, takeAlong, type MenuItem } from '../menu';
 	import PointerMenu from '../PointerMenu.svelte';
 	import MaximizeButton from '../MaximizeButton.svelte';
-	import { maximize, restoreOnEscape, toggleOnShortcut } from '../maximize';
+	import {
+		makeMaximizable,
+		restoreOnEscape,
+		toggleOnShortcut
+	} from '../maximize.svelte.ts';
 	import { svgFile } from '../charts/svg-file';
 	import Minimap from './Minimap.svelte';
 	import { MIN_FIT, PanZoom } from './pan-zoom.svelte';
@@ -134,10 +138,10 @@
 	);
 	/** Holds what fills the window: the pane, its buttons and minimap. */
 	let frame = $state<HTMLElement>();
-	let shown: ReturnType<typeof maximize> | undefined;
+	let shown: ReturnType<typeof makeMaximizable> | undefined;
 	$effect(() => {
 		if (!paned || !frame) return;
-		const m = maximize(frame, false);
+		const m = makeMaximizable(frame, false);
 		shown = m;
 		return () => {
 			m.update(false);

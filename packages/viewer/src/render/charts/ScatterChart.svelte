@@ -2,7 +2,7 @@
 	lang="ts"
 	module
 >
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import { samplePoints, type ScatterPoint } from './scatter-points';
 </script>
 
@@ -277,7 +277,7 @@
 			{#if shown.length < points.length}
 				· <span
 					class="sampled"
-					use:tooltip={t('chart.sampledTitle')}
+					{@attach tooltip(() => t('chart.sampledTitle'))}
 				>
 					{t('chart.sampled', { count: shown.length, n: count(shown.length) })}
 				</span>
@@ -293,7 +293,7 @@
 				<select
 					bind:value={x}
 					aria-label={t('chart.scatterAcross')}
-					use:tooltip={t('chart.scatterAcross')}
+					{@attach tooltip(() => t('chart.scatterAcross'))}
 					class={SELECT}
 				>
 					{@render axisOptions(xOptions)}
@@ -303,7 +303,7 @@
 				<select
 					bind:value={y}
 					aria-label={t('chart.scatterAgainst')}
-					use:tooltip={t('chart.scatterAgainst')}
+					{@attach tooltip(() => t('chart.scatterAgainst'))}
 					class={SELECT}
 				>
 					{@render axisOptions(yOptions)}

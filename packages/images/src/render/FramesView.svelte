@@ -8,6 +8,7 @@
 	import { tick, untrack } from 'svelte';
 	import { t } from '../i18n/index';
 	import type { FramesModel } from '../infer/frames';
+	import { drawBitmap } from './thumbnail';
 	import { decodesFrames, FrameDecoder } from './frame-decoder';
 	import LargeView from './LargeView.svelte';
 
@@ -77,7 +78,8 @@
 	$effect(() => () => observer?.disconnect());
 
 	/** Marks a frame wanted once it comes within the strip's width of showing, and keeps its button to give focus back to. */
-	function near(node: HTMLElement, i: number) {
+	const near = (i: number) => (node: HTMLElement) => {
+		// The strip is read once, for the observer's root: a frame isn't watched again when it changes.
 		observer ??= new IntersectionObserver(
 			(entries) => {
 				for (const e of entries)
@@ -87,28 +89,16 @@
 							Number((e.target as HTMLElement).dataset.index)
 						);
 			},
-			{ root: strip, rootMargin: '0px 100%' }
+			{ root: untrack(() => strip), rootMargin: '0px 100%' }
 		);
 		node.dataset.index = String(i);
 		thumbButtons[i] = node;
 		observer.observe(node);
-		return {
-			destroy: () => {
-				observer?.unobserve(node);
-				if (thumbButtons[i] === node) thumbButtons[i] = undefined;
-			}
+		return () => {
+			observer?.unobserve(node);
+			if (thumbButtons[i] === node) thumbButtons[i] = undefined;
 		};
-	}
-
-	function draw(canvas: HTMLCanvasElement, bitmap: ImageBitmap) {
-		const put = (b: ImageBitmap) => {
-			canvas.width = b.width;
-			canvas.height = b.height;
-			canvas.getContext('2d')?.drawImage(b, 0, 0);
-		};
-		put(bitmap);
-		return { update: put };
-	}
+	};
 
 	const time = (ms: number) => durationText(ms, s.format).text;
 	const position = (i: number) =>
@@ -194,13 +184,13 @@
 						n: formatCount(i + 1, s.format.locale),
 						time: time(startMs)
 					})}
-					use:near={i}
+					{@attach near(i)}
 					onclick={() => (open = i)}
 				>
 					{#if thumbs[i]}
 						<canvas
 							class="image"
-							use:draw={thumbs[i]}
+							{@attach drawBitmap(thumbs[i])}
 						></canvas>
 					{:else}
 						<span class="image pending"></span>

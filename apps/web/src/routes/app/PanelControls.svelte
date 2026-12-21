@@ -4,7 +4,7 @@
 	import IconPanelLeft from '~icons/lucide/panel-left';
 	import IconX from '~icons/lucide/x';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import type { Dock } from './panel-layout.ts';
 
 	let {
@@ -31,7 +31,7 @@
 		<button
 			class="icon-button control"
 			aria-label={dockLabel}
-			use:tooltip={dockLabel}
+			{@attach tooltip(() => dockLabel)}
 			onclick={ondock}
 		>
 			{#if dock === 'bottom'}
@@ -44,7 +44,7 @@
 	<button
 		class="icon-button control"
 		aria-label={t('app.closePane', { name })}
-		use:tooltip={t('app.closePane', { name })}
+		{@attach tooltip(() => t('app.closePane', { name }))}
 		onclick={onclose}
 	>
 		<IconX aria-hidden="true" />

@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import ViewMenu from '@arbitrary-ui/viewer/render/ViewMenu.svelte';
 	import type { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte.ts';
@@ -125,7 +125,7 @@
 			class="form-control tool-icon-button top-button"
 			onclick={onsearch}
 			aria-label={t('find.open')}
-			use:tooltip={t('find.openTitle')}
+			{@attach tooltip(() => t('find.openTitle'))}
 		>
 			<IconSearch aria-hidden="true" />
 		</button>

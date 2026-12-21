@@ -10,7 +10,7 @@
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { optionsAt, settings } from './context';
 	import type { VariantAt } from './schema-index';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { branchNames, openBranch } from './variants';
 
 	let {
@@ -83,7 +83,7 @@
 				aria-disabled={i !== open}
 				aria-controls={i === open ? panel : undefined}
 				tabindex={i === stop ? 0 : -1}
-				use:tooltip={describe(i)}
+				{@attach tooltip(() => describe(i))}
 				onfocus={() => (focused = i)}
 				{onkeydown}
 			>

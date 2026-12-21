@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconPencil from '~icons/lucide/pencil';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { typingIn } from './typing';
 
 	/**
@@ -38,7 +38,7 @@
 	onclick={() => (editing = !editing)}
 	aria-label={t('document.edit')}
 	aria-pressed={editing}
-	use:tooltip={t('document.editTitle')}
+	{@attach tooltip(() => t('document.editTitle'))}
 >
 	<IconPencil aria-hidden="true" />
 </button>

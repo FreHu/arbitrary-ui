@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { onDestroy } from 'svelte';
 	import IconAudioWaveform from '~icons/lucide/audio-waveform';
 	import { t } from '../i18n/index';
@@ -78,7 +78,7 @@
 		{:else if phase !== 'done'}
 			<button
 				class="check tool-button tool-icon-button compact"
-				use:tooltip={t('music.quality.checkTitle')}
+				{@attach tooltip(() => t('music.quality.checkTitle'))}
 				onclick={start}
 			>
 				<IconAudioWaveform aria-hidden="true" />{t('music.quality.check')}

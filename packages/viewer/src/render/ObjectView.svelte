@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { hiddenText } from './HiddenText.svelte';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import IconHash from '~icons/lucide/hash';
@@ -375,14 +375,16 @@
 						aside.fieldOptions?.labelHidden && 'sr-only',
 						keyMarkClass(markOf(aside))
 					]}
-					use:tooltip={fieldTip(aside, keyTooltip(aside.key, aside.label))}
+					{@attach tooltip(() =>
+						fieldTip(aside, keyTooltip(aside.key, aside.label))
+					)}
 				>
 					{@render hiddenText(aside.label)}
 				</h3>
 				<!-- Flagged as an inline field's value is, when it breaks the schema. -->
 				<div
 					class={{ 'au-invalid': !!asideInvalid }}
-					use:tooltip={asideInvalid}
+					{@attach tooltip(() => asideInvalid)}
 					data-key={aside.key}
 				>
 					<Value
@@ -431,7 +433,7 @@
 								keyMarkClass(markOf(f))
 							]}
 							data-key={f.key}
-							use:tooltip={fieldTip(f, keyTooltip(f.key, f.label))}
+							{@attach tooltip(() => fieldTip(f, keyTooltip(f.key, f.label)))}
 						>
 							<FieldIcon
 								kind={fieldKind(
@@ -445,7 +447,7 @@
 						</dt>
 						<dd
 							class={['au-value', { 'au-invalid': !!invalid }]}
-							use:tooltip={invalid}
+							{@attach tooltip(() => invalid)}
 							data-key={f.key}
 						>
 							<Value
@@ -515,7 +517,7 @@
 							roomy: isOpen(f) && numberable(f)
 						}
 					]}
-					use:tooltip={sectionInvalid}
+					{@attach tooltip(() => sectionInvalid)}
 					{@attach fieldMenuOn(f.path)}
 				>
 					<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
@@ -528,11 +530,13 @@
 					{/if}
 					<span
 						class={keyMarkClass(markOf(f))}
-						use:tooltip={fieldTip(
-							f,
-							f.labels.length > 1
-								? f.path.slice(path.length).join('.')
-								: keyTooltip(f.key, f.label)
+						{@attach tooltip(() =>
+							fieldTip(
+								f,
+								f.labels.length > 1
+									? f.path.slice(path.length).join('.')
+									: keyTooltip(f.key, f.label)
+							)
 						)}
 					>
 						{#each f.labels as l, i (i)}{#if i}<span class="step">
@@ -562,9 +566,11 @@
 						class={['icon-button positions', { deep: depth > 0 }]}
 						aria-pressed={!!indexed[f.id]}
 						aria-label={t('value.showPositions')}
-						use:tooltip={indexed[f.id]
-							? t('value.hidePositions')
-							: t('value.showPositionsTitle')}
+						{@attach tooltip(() =>
+							indexed[f.id]
+								? t('value.hidePositions')
+								: t('value.showPositionsTitle')
+						)}
 						onclick={() => (indexed[f.id] = !indexed[f.id])}
 					>
 						<IconHash

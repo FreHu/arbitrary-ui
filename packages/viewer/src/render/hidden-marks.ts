@@ -6,7 +6,7 @@ import {
 	type Marked
 } from '@arbitrary-ui/core/infer/values/hidden-chars';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { tooltip } from './tooltip';
+import { addTooltip } from './tooltip.svelte.ts';
 
 const KEYS = {
 	direction: 'value.hiddenDirection',
@@ -90,7 +90,7 @@ export function markTips(node: HTMLElement) {
 		...node.querySelectorAll<HTMLElement>(
 			'mark.au-hidden-char[title], mark.au-odd-space[title], mark.au-lookalike[title]'
 		)
-	].map((mark) => tooltip(mark, mark.title));
+	].map((mark) => addTooltip(mark, mark.title));
 	return () => {
 		for (const tip of tips) tip.destroy();
 	};

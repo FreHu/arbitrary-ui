@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	/**
 	 * Shows a strip above a file shown as its text because its parser gave up on it: says it is too
@@ -13,9 +13,11 @@
 <div
 	class="au-too-complex banner warn"
 	role="status"
-	use:tooltip={complexity === 'repeats'
-		? t('document.tooComplexRepeats')
-		: t('document.tooComplexNests')}
+	{@attach tooltip(() =>
+		complexity === 'repeats'
+			? t('document.tooComplexRepeats')
+			: t('document.tooComplexNests')
+	)}
 >
 	{t('document.tooComplex')}
 </div>

@@ -17,7 +17,7 @@
 		type Badge,
 		type Theme
 	} from '../themes/index';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import IconX from '~icons/lucide/x';
 
 	/**
@@ -147,7 +147,7 @@
 			{#if offered('fonts')}
 				<label
 					class="field small-label"
-					use:tooltip={t('app.fontsTitle')}
+					{@attach tooltip(() => t('app.fontsTitle'))}
 				>
 					{t('app.fonts')}
 					<select
@@ -161,7 +161,7 @@
 			{/if}
 			<label
 				class="field small-label"
-				use:tooltip={t('app.textSizeTitle')}
+				{@attach tooltip(() => t('app.textSizeTitle'))}
 			>
 				{t('app.textSize')}
 				<select
@@ -176,7 +176,7 @@
 			</label>
 			<label
 				class="field small-label"
-				use:tooltip={t('app.pageWidthTitle')}
+				{@attach tooltip(() => t('app.pageWidthTitle'))}
 			>
 				{t('app.pageWidth')}
 				<select
@@ -237,7 +237,7 @@
 			</label>
 			<label
 				class="field small-label"
-				use:tooltip={t('app.dateStyleTitle')}
+				{@attach tooltip(() => t('app.dateStyleTitle'))}
 			>
 				{t('app.dateStyle')}
 				<select
@@ -257,7 +257,7 @@
 		</legend>
 		<label
 			class="field small-label"
-			use:tooltip={t('app.headingsTitle')}
+			{@attach tooltip(() => t('app.headingsTitle'))}
 		>
 			{t('app.headings')}
 			<select
@@ -270,7 +270,7 @@
 		</label>
 		<label
 			class="field small-label"
-			use:tooltip={t('settings.missingWordsTitle')}
+			{@attach tooltip(() => t('settings.missingWordsTitle'))}
 		>
 			{t('settings.missingWords')}
 			<input
@@ -285,7 +285,7 @@
 		<div class="pair">
 			<label
 				class="field small-label"
-				use:tooltip={t('settings.pageSizeTitle')}
+				{@attach tooltip(() => t('settings.pageSizeTitle'))}
 			>
 				{t('settings.pageSize')}
 				<select
@@ -299,7 +299,7 @@
 			</label>
 			<label
 				class="field small-label"
-				use:tooltip={t('settings.pagerTitle')}
+				{@attach tooltip(() => t('settings.pagerTitle'))}
 			>
 				{t('settings.pager')}
 				<select
@@ -314,7 +314,7 @@
 		</div>
 		<label
 			class="field small-label"
-			use:tooltip={t('settings.sampleSizeTitle')}
+			{@attach tooltip(() => t('settings.sampleSizeTitle'))}
 		>
 			{t('settings.sampleSize')}
 			<select
@@ -329,7 +329,7 @@
 		{#if savesView}
 			<label
 				class="check-label check"
-				use:tooltip={t('app.saveViewSettingTitle')}
+				{@attach tooltip(() => t('app.saveViewSettingTitle'))}
 			>
 				<input
 					type="checkbox"
@@ -348,7 +348,9 @@
 			</legend>
 			<label
 				class="check-label check"
-				use:tooltip={`${t('webMedia.privacy')} ${t('webMedia.settingTitle')}`}
+				{@attach tooltip(
+					() => `${t('webMedia.privacy')} ${t('webMedia.settingTitle')}`
+				)}
 			>
 				<input
 					type="checkbox"
@@ -367,7 +369,7 @@
 								<button
 									class="icon-button"
 									aria-label={t('webMedia.removeSite', { site })}
-									use:tooltip={t('webMedia.removeSite', { site })}
+									{@attach tooltip(() => t('webMedia.removeSite', { site }))}
 									onclick={() =>
 										(settings.webMediaSites = settings.webMediaSites.filter(
 											(s) => s !== site

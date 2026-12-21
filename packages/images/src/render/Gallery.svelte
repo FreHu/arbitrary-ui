@@ -5,7 +5,7 @@
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';
 	import TableView from '@arbitrary-ui/viewer/render/table/TableView.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { t } from '../i18n/index';
 	import {
 		DETAIL_COLUMNS,
@@ -79,7 +79,7 @@
 	$effect(() => () => observer?.disconnect());
 
 	/** Marks a thumbnail near once it comes within a screen of the window, and stops watching it. */
-	function thumb(node: HTMLElement, i: number) {
+	const thumb = (i: number) => (node: HTMLElement) => {
 		thumbs[i] = node;
 		observer ??= new IntersectionObserver(
 			(entries) => {
@@ -93,13 +93,11 @@
 		);
 		node.dataset.index = String(i);
 		observer.observe(node);
-		return {
-			destroy: () => {
-				observer?.unobserve(node);
-				if (thumbs[i] === node) thumbs[i] = undefined;
-			}
+		return () => {
+			observer?.unobserve(node);
+			if (thumbs[i] === node) thumbs[i] = undefined;
 		};
-	}
+	};
 
 	/** Holds the image shown large, by its index among the rows. */
 	let open = $state<number>();
@@ -141,7 +139,7 @@
 			<button
 				class={['tool-button compact', order === 'date' && 'on']}
 				aria-pressed={order === 'date'}
-				use:tooltip={t('images.gallery.byDateTitle')}
+				{@attach tooltip(() => t('images.gallery.byDateTitle'))}
 				onclick={() => (order = 'date')}
 			>
 				{t('images.gallery.byDate')}
@@ -154,7 +152,7 @@
 			<li>
 				<button
 					class="au-gallery-thumb thumb-button thumb"
-					use:thumb={i}
+					{@attach thumb(i)}
 					onclick={() => (open = i)}
 				>
 					{#if source}

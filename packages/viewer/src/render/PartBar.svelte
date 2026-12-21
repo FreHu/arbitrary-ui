@@ -2,7 +2,7 @@
 	import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	/**
 	 * Shows a strip above the preview while the document holds only the first items of a big file
@@ -35,7 +35,7 @@
 		<button
 			class="link action read-all"
 			disabled={reading}
-			use:tooltip={t('app.readAllTitle', { total: n(part.total) })}
+			{@attach tooltip(() => t('app.readAllTitle', { total: n(part.total) }))}
 			onclick={() => {
 				reading = true;
 				onreadall();

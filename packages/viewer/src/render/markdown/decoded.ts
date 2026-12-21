@@ -1,4 +1,4 @@
-import { tooltip } from '../tooltip';
+import { addTooltip } from '../tooltip.svelte.ts';
 
 /**
  * Sets up `syntaxHtml`'s output inside `node`: each "base64 JSON" badge gets its tooltip, and a
@@ -7,7 +7,7 @@ import { tooltip } from '../tooltip';
 export function decodedToggles(node: HTMLElement): () => void {
 	const tips = [
 		...node.querySelectorAll<HTMLButtonElement>('.au-decoded-toggle')
-	].map((button) => tooltip(button, button.dataset.title));
+	].map((button) => addTooltip(button, button.dataset.title));
 	function onclick(e: MouseEvent) {
 		const button = (e.target as Element).closest('.au-decoded-toggle');
 		const box = button?.parentElement;

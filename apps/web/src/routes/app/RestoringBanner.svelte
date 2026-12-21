@@ -5,7 +5,7 @@
 	 */
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import Banner from './Banner.svelte';
 
 	let {
@@ -41,7 +41,7 @@
 	{#if onskip}
 		<button
 			class="link skip-restore"
-			use:tooltip={t('app.restoringSkipTitle')}
+			{@attach tooltip(() => t('app.restoringSkipTitle'))}
 			onclick={onskip}
 		>
 			{t('app.restoringSkip')}

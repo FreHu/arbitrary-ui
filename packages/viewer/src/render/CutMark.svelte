@@ -2,7 +2,7 @@
 	// Draws the mark for JSON cut short: a wavy line where the text broke off, in the warning color.
 	// Drawn by CSS, so it stays out of the text that search, copying and screen readers get. Beside a
 	// badge or a chip it is decoration (their text says it); alone, `label` names it.
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	let { label }: { label?: string } = $props();
 </script>
@@ -12,7 +12,7 @@
 		class="au-cut-mark"
 		role="img"
 		aria-label={label}
-		use:tooltip={label}
+		{@attach tooltip(() => label)}
 	></span>
 {:else}
 	<span

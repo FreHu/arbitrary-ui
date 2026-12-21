@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
 import { onEscape } from './floating';
 import { focusedQuietly } from './quiet-focus';
 import { shadowOf } from './shadow';
@@ -40,8 +42,9 @@ function watchScrolling() {
  * reachable. Drawn in the top layer inside the nearest `.au-root`, so it takes that viewer's
  * theme, and inside a shadow root when the viewer is in one. Screen readers get the text as the
  * element's description. On a wrapper (a label around a select), focus anywhere inside shows it.
+ * A template adds it with the attachment `tooltip`.
  */
-export function tooltip(
+export function addTooltip(
 	el: HTMLElement | SVGElement,
 	text: string | undefined
 ) {
@@ -271,5 +274,25 @@ export function tooltip(
 			node.removeEventListener('focusin', onfocusin);
 			node.removeEventListener('focusout', onfocusout);
 		}
+	};
+}
+
+/**
+ * Adds a tooltip (addTooltip) as an attachment: `{@attach tooltip(() => text)}`. Sets it up once and
+ * shows each new text in place, so a tooltip already shown stays up with the new text.
+ */
+export function tooltip(
+	text: () => string | undefined
+): Attachment<HTMLElement | SVGElement> {
+	return (el) => {
+		let shown = untrack(text);
+		const tip = untrack(() => addTooltip(el, shown));
+		$effect.pre(() => {
+			const next = text();
+			if (next === shown) return;
+			shown = next;
+			tip.update(next);
+		});
+		return tip.destroy;
 	};
 }

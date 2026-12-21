@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import { SPARK_H, SPARK_W, sparkline } from './sparkline';
 	import '../palette.css';
 
@@ -20,7 +20,7 @@
 
 <span
 	class="au-sparkline sparkline"
-	use:tooltip={listed}
+	{@attach tooltip(() => listed)}
 >
 	<svg
 		width={SPARK_W}

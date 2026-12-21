@@ -9,7 +9,7 @@
 	} from '@arbitrary-ui/core/infer/values/typed-date';
 	import { settings } from '../context';
 	import { steppedDay } from './date-field';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	/**
 	 * Takes a day as text, in the order the reader's locale writes dates (`25. 11. 2026`), not the
@@ -89,7 +89,7 @@
 		<button
 			class="calendar"
 			aria-label={t('filter.calendar')}
-			use:tooltip={t('filter.calendar')}
+			{@attach tooltip(() => t('filter.calendar'))}
 			onclick={() => picker?.showPicker()}
 		>
 			<IconCalendar aria-hidden="true" />

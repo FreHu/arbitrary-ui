@@ -32,7 +32,7 @@
 </script>
 
 <div
-	use:floating={{ x, y, onclose, focus: 'textarea' }}
+	{@attach floating(() => ({ x, y, onclose, focus: 'textarea' }))}
 	class="au-note-editor popup menu"
 	role="dialog"
 	aria-label={title}

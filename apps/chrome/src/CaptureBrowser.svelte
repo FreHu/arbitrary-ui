@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import IconExternalLink from '~icons/lucide/external-link';
 	import {
@@ -205,7 +205,7 @@
 						}
 					]}
 					aria-current={c.id === chosen}
-					use:tooltip={c.tooltip ?? c.url}
+					{@attach tooltip(() => c.tooltip ?? c.url)}
 					onclick={() => (picked = c.id)}
 				>
 					<span class="request-method">
@@ -218,7 +218,9 @@
 					<span class="request-size">
 						{what(c)} · {size(c.text)}{#if c.count > 1}<span
 								class="times"
-								use:tooltip={t('extension.loadedTimes', { count: c.count })}
+								{@attach tooltip(() =>
+									t('extension.loadedTimes', { count: c.count })
+								)}
 							>
 								×{c.count}
 							</span>{/if}{#if c.status >= 400}<span class="status">
@@ -237,7 +239,7 @@
 		<div class="actions">
 			<span
 				class="address"
-				use:tooltip={current.url}
+				{@attach tooltip(() => current.url)}
 			>
 				{current.method}
 				{current.url}
@@ -255,9 +257,11 @@
 			<button
 				class="{btn} opener"
 				onclick={() => sendToApp(appTarget, current.text, current.url)}
-				use:tooltip={t('extension.openInAppTitle', {
-					url: APP_URLS[appTarget]
-				})}
+				{@attach tooltip(() =>
+					t('extension.openInAppTitle', {
+						url: APP_URLS[appTarget]
+					})
+				)}
 			>
 				{t('extension.openInApp')}
 				<IconExternalLink
@@ -279,7 +283,7 @@
 			<button
 				class="{btn} opener"
 				onclick={() => openAsText(current)}
-				use:tooltip={t('extension.openAsTextTitle')}
+				{@attach tooltip(() => t('extension.openAsTextTitle'))}
 			>
 				{t('extension.openAsText')}
 				<IconExternalLink

@@ -12,7 +12,7 @@
 
 <script lang="ts">
 	import { inBackground, startInBackground } from '../in-background';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import { oneStopInTree, treeKey } from '../tab-keys';
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
@@ -121,7 +121,11 @@
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import SpriteIcon from '../SpriteIcon.svelte';
 	import CutMark from '../CutMark.svelte';
-	import { maximize, restoreOnEscape, toggleOnShortcut } from '../maximize';
+	import {
+		maximize,
+		restoreOnEscape,
+		toggleOnShortcut
+	} from '../maximize.svelte.ts';
 	import {
 		PIN_INDEX,
 		PIN_SELECT,
@@ -448,7 +452,7 @@
 		box.scrollTop = 0;
 		box.querySelector('tbody .au-row')?.scrollIntoView({ block: 'nearest' });
 	}
-	/** Marks the table as shown over the whole window (see maximize.ts). */
+	/** Marks the table as shown over the whole window (see maximize.svelte.ts). */
 	let maximized = $state(false);
 	let block = $state<HTMLElement>();
 	const MAXIMIZED_PAGE = 100;
@@ -1305,7 +1309,7 @@
 <div
 	bind:this={block}
 	class="au-table-block table-block"
-	use:maximize={maximized}
+	{@attach maximize(() => maximized)}
 >
 	{#if activeGroup}
 		<GroupedTable
@@ -1755,9 +1759,9 @@
 						<p
 							class="pick-figures"
 							aria-live="polite"
-							use:tooltip={pickFigures.mixed
-								? t('table.mixedCurrenciesTotal')
-								: undefined}
+							{@attach tooltip(() =>
+								pickFigures.mixed ? t('table.mixedCurrenciesTotal') : undefined
+							)}
 						>
 							{[
 								t('table.pickedCells', {
@@ -1817,7 +1821,7 @@
 		</span>
 		<span
 			class={['key-path group-label', { flagged: line.flagged }]}
-			use:tooltip={groupNote(line)}
+			{@attach tooltip(() => groupNote(line))}
 		>
 			{line.label.join(' › ')}
 		</span>
@@ -1984,20 +1988,23 @@
 			<td
 				data-key={c}
 				data-path={f.dataPath}
-				use:tooltip={[
-					c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
-						? String(row.cells[NOTE_COLUMN])
-						: undefined,
-					f.invalid,
-					f.worked,
-					f.readonly,
-					f.keyMark?.text,
-					f.passed,
-					f.expected,
-					f.note
-				]
-					.filter(Boolean)
-					.join('\n') || undefined}
+				{@attach tooltip(
+					() =>
+						[
+							c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
+								? String(row.cells[NOTE_COLUMN])
+								: undefined,
+							f.invalid,
+							f.worked,
+							f.readonly,
+							f.keyMark?.text,
+							f.passed,
+							f.expected,
+							f.note
+						]
+							.filter(Boolean)
+							.join('\n') || undefined
+				)}
 				onclick={s.edit?.on
 					? (e) => {
 							// A button or a field in the cell keeps its click; a link is text meanwhile (.au-editing).
@@ -2037,7 +2044,7 @@
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->
 					<span
 						class="au-was was"
-						use:tooltip={t('table.before')}
+						{@attach tooltip(() => t('table.before'))}
 					>
 						{cellModel.wasText(row, c)}
 					</span>
@@ -2053,7 +2060,7 @@
 					<!-- The group lines above carry the rest of the path. -->
 					<span
 						class="key-path"
-						use:tooltip={String(row.key)}
+						{@attach tooltip(() => String(row.key))}
 					>
 						{line.label.length ? line.label.join(' › ') : t('table.rootValue')}
 					</span>
@@ -2063,7 +2070,7 @@
 						class="au-missing missing"
 						role="img"
 						aria-label={t('table.missingCell')}
-						use:tooltip={t('table.missingCellTitle')}
+						{@attach tooltip(() => t('table.missingCellTitle'))}
 					>
 						<IconCircleDashed
 							class="line-icon"
@@ -2087,11 +2094,10 @@
 					<button
 						class="au-expand au-ref"
 						aria-expanded={open}
-						use:tooltip={t(
-							open ? 'table.refCloseTitle' : 'table.refOpenTitle',
-							{
+						{@attach tooltip(() =>
+							t(open ? 'table.refCloseTitle' : 'table.refOpenTitle', {
 								ref: refOf(v) ?? (typeof v === 'string' ? v : '')
-							}
+							})
 						)}
 						onclick={() => cellModel.toggle(row, c)}
 					>
@@ -2107,7 +2113,9 @@
 					<button
 						class="au-expand au-long"
 						aria-expanded={open}
-						use:tooltip={open ? t('cell.close') : t('cell.openText')}
+						{@attach tooltip(() =>
+							open ? t('cell.close') : t('cell.openText')
+						)}
 						onclick={() => cellModel.toggle(row, c)}
 					>
 						<SpriteIcon
@@ -2137,7 +2145,9 @@
 						<button
 							class="au-expand"
 							aria-expanded={open}
-							use:tooltip={open ? t('cell.close') : t('cell.openImageFields')}
+							{@attach tooltip(() =>
+								open ? t('cell.close') : t('cell.openImageFields')
+							)}
 							onclick={() => cellModel.toggle(row, c)}
 						>
 							<SpriteIcon

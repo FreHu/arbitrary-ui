@@ -6,7 +6,7 @@
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
 	import { menuKey } from '@arbitrary-ui/viewer/render/menu';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 
 	let {
 		choices,
@@ -56,7 +56,7 @@
 	aria-label={label}
 	aria-haspopup="menu"
 	aria-expanded={at !== undefined}
-	use:tooltip={label}
+	{@attach tooltip(() => label)}
 	onclick={() => {
 		if (at) at = undefined;
 		else {
@@ -72,12 +72,12 @@
 </button>
 {#if at}
 	<div
-		use:floating={{
-			...at,
+		{@attach floating(() => ({
+			...at!,
 			anchor: button,
 			onclose: () => (at = undefined),
 			focus: `${ITEM}[aria-checked="true"]`
-		}}
+		}))}
 		class="popup menu"
 		role="menu"
 		aria-label={label}

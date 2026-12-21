@@ -4,7 +4,7 @@
 	import type { RowCommand } from './row-commands';
 	import type { RowSelection } from './selection.svelte';
 	import { BUTTON } from './table-view';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	let {
 		sel,
@@ -21,7 +21,7 @@
 	<button
 		class={BUTTON}
 		aria-keyshortcuts={c.key}
-		use:tooltip={c.key}
+		{@attach tooltip(() => c.key)}
 		onclick={() => c.run?.()}
 	>
 		{c.label}

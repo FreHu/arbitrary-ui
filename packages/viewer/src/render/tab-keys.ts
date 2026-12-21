@@ -44,6 +44,7 @@ const buttonsIn = (bar: Element) =>
 /**
  * Moves focus between a toolbar's buttons as a toolbar's keys do: Left and Right to the previous or
  * next (round the ends), Home and End to the first or last. A key typed into a field stays there.
+ * An attachment: `{@attach arrowsBetweenButtons}`.
  */
 export function arrowsBetweenButtons(bar: HTMLElement) {
 	function onkeydown(e: KeyboardEvent) {
@@ -60,7 +61,7 @@ export function arrowsBetweenButtons(bar: HTMLElement) {
 		buttons[to].focus();
 	}
 	bar.addEventListener('keydown', onkeydown);
-	return { destroy: () => bar.removeEventListener('keydown', onkeydown) };
+	return () => bar.removeEventListener('keydown', onkeydown);
 }
 
 /**

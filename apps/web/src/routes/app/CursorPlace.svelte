@@ -9,7 +9,7 @@
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown/markdown-names';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import './top-bar.css';
 
 	let {
@@ -37,9 +37,9 @@
 
 <button
 	class={['icon-button top-bar-text cursor-path', { named }]}
-	use:tooltip={named
-		? t('app.cursorSectionTitle', { path: at })
-		: t('app.cursorPathTitle')}
+	{@attach tooltip(() =>
+		named ? t('app.cursorSectionTitle', { path: at }) : t('app.cursorPathTitle')
+	)}
 	onclick={(e) => {
 		copyText(at, e.currentTarget);
 	}}

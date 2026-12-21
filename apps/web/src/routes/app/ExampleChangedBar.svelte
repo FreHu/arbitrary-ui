@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Banner from './Banner.svelte';
 
@@ -16,7 +16,7 @@
 	{#snippet actions()}
 		<button
 			class="link reset"
-			use:tooltip={t('app.resetExampleTitle')}
+			{@attach tooltip(() => t('app.resetExampleTitle'))}
 			onclick={onreset}
 		>
 			{t('app.resetExample')}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { DELAY, tooltip } from './tooltip';
+import { DELAY, addTooltip } from './tooltip.svelte.ts';
 import './layout.css';
 
 let cleanup: (() => void)[] = [];
@@ -19,7 +19,7 @@ function setup(text: string, parent: ParentNode = document.body, label = 'Go') {
 	away.textContent = 'Away';
 	away.style.cssText = 'position: fixed; right: 0; bottom: 0; padding: 8px';
 	parent.append(before, button, away);
-	const action = tooltip(button, text);
+	const action = addTooltip(button, text);
 	cleanup.push(() => {
 		action.destroy();
 		before.remove();
@@ -137,7 +137,7 @@ describe('a tooltip', () => {
 	it('a tap on what does nothing else shows it; the next touch anywhere hides it', async () => {
 		const mark = document.body.appendChild(document.createElement('span'));
 		mark.textContent = '!';
-		const action = tooltip(mark, 'Not there');
+		const action = addTooltip(mark, 'Not there');
 		cleanup.push(() => {
 			action.destroy();
 			mark.remove();
@@ -194,7 +194,7 @@ describe('a tooltip', () => {
 	it('a select’s opens above it, clear of the list that opens below', async () => {
 		const select = document.body.appendChild(document.createElement('select'));
 		select.append(new Option('10'), new Option('15'));
-		const action = tooltip(select, 'Items per page');
+		const action = addTooltip(select, 'Items per page');
 		cleanup.push(() => {
 			action.destroy();
 			select.remove();
@@ -215,7 +215,7 @@ describe('a tooltip', () => {
 	it('says nothing more to a screen reader when it only repeats the name', () => {
 		const { button } = setup('Export as…', document.body, '');
 		button.setAttribute('aria-label', 'Export as…');
-		const again = tooltip(button, 'Export as…');
+		const again = addTooltip(button, 'Export as…');
 		expect(button.hasAttribute('aria-description')).toBe(false);
 		again.destroy();
 	});

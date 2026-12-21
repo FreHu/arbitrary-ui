@@ -12,7 +12,7 @@
 	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { ICON_BUTTON } from '@arbitrary-ui/viewer/render/table/table-view';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
 	import type { Folders } from './folders.svelte.ts';
 	import './segments.css';
@@ -59,7 +59,7 @@
 				class="segment small-label"
 				aria-pressed={at.mode === mode}
 				aria-label={title ?? (Icon ? label : undefined)}
-				use:tooltip={title ?? (Icon ? label : undefined)}
+				{@attach tooltip(() => title ?? (Icon ? label : undefined))}
 				onclick={() => folders.show(at.id, at.dir, mode)}
 			>
 				{#if Icon}<span
@@ -78,7 +78,7 @@
 				class="segment small-label together-mode"
 				aria-pressed={tg?.type === type && tg.id === at.id && tg.dir === at.dir}
 				aria-label={together.label(folders.name(at.id))}
-				use:tooltip={together.title()}
+				{@attach tooltip(() => together.title())}
 				onclick={() => inBackground(folders.openTogether(at.id, at.dir, type))}
 			>
 				{#if Icon}<span
@@ -96,7 +96,7 @@
 			id="folder-new-file"
 			class="{ICON_BUTTON} tool"
 			aria-label={t('folders.newFile')}
-			use:tooltip={t('folders.newFile')}
+			{@attach tooltip(() => t('folders.newFile'))}
 			onclick={() => inBackground(folders.create('file'))}
 		>
 			<IconFilePlus aria-hidden="true" />
@@ -105,7 +105,7 @@
 			id="folder-new-folder"
 			class="{ICON_BUTTON} tool"
 			aria-label={t('folders.newFolder')}
-			use:tooltip={t('folders.newFolder')}
+			{@attach tooltip(() => t('folders.newFolder'))}
 			onclick={() => inBackground(folders.create('folder'))}
 		>
 			<IconFolderPlus aria-hidden="true" />

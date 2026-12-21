@@ -2,7 +2,7 @@
 	lang="ts"
 	module
 >
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
 	import { VISUALS, type VisualKind } from './visuals';
@@ -167,7 +167,7 @@
 			class="screen"
 			aria-pressed={full}
 			aria-label={full ? t('music.exitFullScreen') : t('music.fullScreen')}
-			use:tooltip={full ? undefined : t('music.fullScreen')}
+			{@attach tooltip(() => (full ? undefined : t('music.fullScreen')))}
 			onclick={toggleFull}
 		>
 			{#if full}

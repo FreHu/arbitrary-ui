@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { FIELD_ICON, type FieldKind } from './field-kinds';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	/**
 	 * Shows the kind of value a field holds, as a small icon before its label; from the page's IconSprite.
@@ -20,7 +20,7 @@
 	class="au-kind"
 	data-kind={kind}
 	aria-hidden="true"
-	use:tooltip={named}
+	{@attach tooltip(() => named)}
 >
 	{#if kind}<use href="#au-icon-{FIELD_ICON[kind]}" />{/if}
 </svg>

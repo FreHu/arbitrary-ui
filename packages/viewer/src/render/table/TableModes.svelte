@@ -9,7 +9,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 	import { ICON_BUTTON, type TableMode } from './table-view';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	let {
 		mode,
@@ -50,7 +50,7 @@
 			class={[`${ICON_BUTTON} tool`, { on: mode === m }]}
 			aria-pressed={mode === m}
 			aria-label={t(name)}
-			use:tooltip={t(title)}
+			{@attach tooltip(() => t(title))}
 			onclick={() => mode !== m && onmode(m)}
 		>
 			<Icon aria-hidden="true" />
@@ -65,7 +65,7 @@
 			value={perRow ?? ''}
 			placeholder={perRow === undefined && fitted ? String(fitted) : undefined}
 			aria-label={t('table.cardsPerRow')}
-			use:tooltip={t('table.cardsPerRowTitle')}
+			{@attach tooltip(() => t('table.cardsPerRowTitle'))}
 			oninput={(e) => {
 				const n = e.currentTarget.valueAsNumber;
 				if (Number.isInteger(n) && n >= 1 && n <= MAX_CARDS_PER_ROW)

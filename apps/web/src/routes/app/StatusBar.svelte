@@ -15,7 +15,7 @@
 	import FindResults from '@arbitrary-ui/viewer/render/find/FindResults.svelte';
 	import MaximizeButton from '@arbitrary-ui/viewer/render/MaximizeButton.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 
 	let {
 		find,
@@ -104,7 +104,7 @@
 				class="icon-button hide-results"
 				onclick={() => (listOpen = false)}
 				aria-label={t('find.hideResults')}
-				use:tooltip={t('find.hideResultsTitle')}
+				{@attach tooltip(() => t('find.hideResultsTitle'))}
 			>
 				<IconX aria-hidden="true" />
 			</button>
@@ -160,7 +160,7 @@
 			<button
 				class="au-license-badge license"
 				onclick={onlicense}
-				use:tooltip={t('license.badgeTitle')}
+				{@attach tooltip(() => t('license.badgeTitle'))}
 			>
 				{t('license.badgeLicensed', { licensee })}
 			</button>

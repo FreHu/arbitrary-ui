@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	/**
@@ -37,9 +37,9 @@
 	<button
 		class="link action save"
 		disabled={invalid}
-		use:tooltip={invalid
-			? t('app.saveViewInvalid', { file: file ?? '' })
-			: saveTitle}
+		{@attach tooltip(() =>
+			invalid ? t('app.saveViewInvalid', { file: file ?? '' }) : saveTitle
+		)}
 		onclick={onsave}
 	>
 		{t('app.saveView')}
@@ -48,9 +48,11 @@
 		<button
 			class="action"
 			disabled={invalid}
-			use:tooltip={invalid
-				? t('app.saveViewInvalid', { file: file ?? '' })
-				: t('app.saveViewAlwaysTitle')}
+			{@attach tooltip(() =>
+				invalid
+					? t('app.saveViewInvalid', { file: file ?? '' })
+					: t('app.saveViewAlwaysTitle')
+			)}
 			onclick={onalways}
 		>
 			{t('app.saveViewAlways')}
@@ -58,9 +60,9 @@
 	{/if}
 	<button
 		class="action"
-		use:tooltip={file
-			? t('app.discardViewTitle', { file })
-			: t('app.discardViewAsOpened')}
+		{@attach tooltip(() =>
+			file ? t('app.discardViewTitle', { file }) : t('app.discardViewAsOpened')
+		)}
 		onclick={ondiscard}
 	>
 		{t('app.discardView')}

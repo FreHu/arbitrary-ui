@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { LONG_TEXT } from './table/table-view';
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
@@ -265,7 +265,7 @@
 		onclick={(e) => {
 			copyText(f.text, e.currentTarget);
 		}}
-		use:tooltip={t('value.copyAsWritten')}
+		{@attach tooltip(() => t('value.copyAsWritten'))}
 	>
 		{t('common.copy')}
 	</button>
@@ -303,7 +303,7 @@
 			<span
 				class="warning"
 				role="img"
-				use:tooltip={f.warning}
+				{@attach tooltip(() => f.warning)}
 				aria-label={f.warning}
 			>
 				<IconTriangleAlert
@@ -327,7 +327,7 @@
 		<!-- A mark reads faster down a column than words; the words stay for copying and screen readers. -->
 		<span
 			class={['au-boolean', { 'au-boolean-yes': yes }]}
-			use:tooltip={String(value)}
+			{@attach tooltip(() => String(value))}
 		>
 			<SpriteIcon
 				name={yes ? 'check' : 'x'}
@@ -354,7 +354,7 @@
 				clamp && tail !== undefined && 'au-ellipsis'
 			]}
 			href={f.href}
-			use:tooltip={f.title}
+			{@attach tooltip(() => f.title)}
 			data-titled={tail !== undefined && f.title ? '' : undefined}
 			data-end={tail ? f.text.slice(-tail) : undefined}
 			{@attach tail !== undefined && ellipsis}
@@ -394,9 +394,11 @@
 			disabled={still}
 			aria-expanded={still ? undefined : showFull}
 			data-wide={showFull || undefined}
-			use:tooltip={still
-				? undefined
-				: t(showFull ? 'value.clickToShrink' : 'value.clickToEnlarge')}
+			{@attach tooltip(() =>
+				still
+					? undefined
+					: t(showFull ? 'value.clickToShrink' : 'value.clickToEnlarge')
+			)}
 			onclick={() => (showFull = !showFull)}
 		>
 			<img
@@ -423,7 +425,7 @@
 		<!-- A path to an image beside the data, while it's read, or with no folder to read it from. -->
 		<span
 			class="au-image au-image-local image-name"
-			use:tooltip={besideTitle}
+			{@attach tooltip(() => besideTitle)}
 		>
 			<IconImage
 				class="icon"
@@ -439,9 +441,11 @@
 			href={f.href}
 			target="_blank"
 			rel="noreferrer noopener"
-			use:tooltip={s.webMedia && images
-				? `${t('webMedia.privacy')} ${t('value.imageNotLoadedOffer', { url: f.title ?? f.href ?? '' })}`
-				: t('value.imageNotLoaded', { url: f.title ?? f.href ?? '' })}
+			{@attach tooltip(() =>
+				s.webMedia && images
+					? `${t('webMedia.privacy')} ${t('value.imageNotLoadedOffer', { url: f.title ?? f.href ?? '' })}`
+					: t('value.imageNotLoaded', { url: f.title ?? f.href ?? '' })
+			)}
 		>
 			<IconImage
 				class="icon"
@@ -483,7 +487,7 @@
 						role="button"
 						tabindex="0"
 						aria-pressed={showFull}
-						use:tooltip={badge.title}
+						{@attach tooltip(() => badge.title)}
 						onclick={() => (showFull = !showFull)}
 						onkeydown={(e) => {
 							if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -559,12 +563,14 @@
 		<!-- An accessibility tree: a label and its headings; opened, the outline. -->
 		<div class="au-aria opener-box">
 			{#if open}
-				<span use:tooltip={f.title}>{@render label(f.aria.caption)}</span>
+				<span {@attach tooltip(() => f.title)}>
+					{@render label(f.aria.caption)}
+				</span>
 			{:else}
 				<button
 					class="headline opener"
 					aria-expanded={showFull}
-					use:tooltip={f.title}
+					{@attach tooltip(() => f.title)}
 					onclick={() => (showFull = !showFull)}
 				>
 					{@render label(f.aria.caption)}
@@ -591,7 +597,7 @@
 	     beside it (see ellipsis.ts and .au-ellipsis in hooks.css). -->
 		<span
 			class="au-{f.kind} au-ellipsis cut"
-			use:tooltip={f.title}
+			{@attach tooltip(() => f.title)}
 			data-titled={f.title ? '' : undefined}
 			data-end={tail ? f.text.slice(-tail) : undefined}
 			{@attach ellipsis}
@@ -619,7 +625,7 @@
 			]}
 			aria-expanded={opens ? showFull : undefined}
 			aria-disabled={!opens}
-			use:tooltip={opens ? tip : undefined}
+			{@attach tooltip(() => (opens ? tip : undefined))}
 			onclick={() => {
 				if (opens) showFull = !showFull;
 			}}
@@ -661,7 +667,7 @@
 				// Code the options asked for, in no language it knows: as written, in the code font.
 				f.kind === 'code' && 'code-text'
 			]}
-			use:tooltip={f.title}
+			{@attach tooltip(() => f.title)}
 		>
 			{@render own(f.text)}
 		</svelte:element>

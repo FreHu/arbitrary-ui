@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ValueDistribution } from '@arbitrary-ui/core/infer/value-distribution';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	type Bins = Extract<ValueDistribution, { kind: 'bins' }>;
 
@@ -59,7 +59,7 @@
 <div
 	class="range-bars"
 	aria-hidden="true"
-	use:tooltip={t('filter.dragBars')}
+	{@attach tooltip(() => t('filter.dragBars'))}
 	onpointerdown={(e) => {
 		const at = barAt(e, e.currentTarget);
 		e.currentTarget.setPointerCapture(e.pointerId);
@@ -79,7 +79,7 @@
 	{#each bins.counts as n, i (i)}
 		<span
 			class={['bar', { in: inSpan(i) }]}
-			use:tooltip={n ? label(i) : undefined}
+			{@attach tooltip(() => (n ? label(i) : undefined))}
 		>
 			<span
 				class="fill"

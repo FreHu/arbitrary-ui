@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import { ICON_BUTTON, PAGE_SIZES, SELECT, type JumpKey } from './table-view';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Component } from 'svelte';
@@ -55,9 +55,11 @@
 		class={[ICON_BUTTON, { key: selecting }]}
 		disabled={selecting ? !canJump : disabled}
 		aria-label={label}
-		use:tooltip={selecting
-			? t('table.pageButtonKey', { action: label, key: KEY_NAMES[key] })
-			: label}
+		{@attach tooltip(() =>
+			selecting
+				? t('table.pageButtonKey', { action: label, key: KEY_NAMES[key] })
+				: label
+		)}
 		onclick={() => (selecting ? onjump(key) : onpage(to))}
 	>
 		{#if selecting}
@@ -74,7 +76,7 @@
 			bind:value={pageSize}
 			onchange={() => onpage(0)}
 			aria-label={t('table.itemsPerPage')}
-			use:tooltip={t('table.itemsPerPage')}
+			{@attach tooltip(() => t('table.itemsPerPage'))}
 			class="{SELECT} page-size"
 		>
 			{#each pageSizes as size (size)}<option value={size}>

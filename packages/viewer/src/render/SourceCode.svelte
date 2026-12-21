@@ -14,7 +14,7 @@
 	import { BUTTON } from './table/table-view';
 	import TableModes from './table/TableModes.svelte';
 	import { toolbarNote } from './toolbar-note.svelte';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	/**
 	 * Shows a value as code, colored, in the frame markdown's code blocks have: as written in the file
@@ -114,7 +114,7 @@
 				<!-- Says the code isn't the file's text: Parquet's items, or items picked out of the file. -->
 				<span
 					class="toolbar-note"
-					use:tooltip={t('table.codeAsJsonTitle')}
+					{@attach tooltip(() => t('table.codeAsJsonTitle'))}
 				>
 					{t('table.codeAsJson')}
 				</span>

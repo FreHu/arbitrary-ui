@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		ENCODINGS,
@@ -75,7 +75,7 @@
 		{#if sample}
 			<div
 				class="sample"
-				use:tooltip={t('encoding.sampleTitle')}
+				{@attach tooltip(() => t('encoding.sampleTitle'))}
 			>
 				{sample}
 			</div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import IconArrowRight from '~icons/lucide/arrow-right';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
@@ -32,9 +32,11 @@
 	{#if target.found}
 		<button
 			class={['link', !s.ids.has(ref) && 'path']}
-			use:tooltip={t(open ? 'value.refClose' : 'value.refOpen', {
-				ref: s.ids.has(ref) ? idLabel(ref) : ref
-			})}
+			{@attach tooltip(() =>
+				t(open ? 'value.refClose' : 'value.refOpen', {
+					ref: s.ids.has(ref) ? idLabel(ref) : ref
+				})
+			)}
 			aria-expanded={open}
 			onclick={() => (open = !open)}
 		>
@@ -47,7 +49,7 @@
 	{:else}
 		<span
 			class="path missing"
-			use:tooltip={ref}
+			{@attach tooltip(() => ref)}
 		>
 			<IconArrowRight
 				class="icon"

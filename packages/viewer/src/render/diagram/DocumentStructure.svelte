@@ -2,7 +2,7 @@
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { inBackground } from '../in-background';
 	import { wrapIndex } from '../clamp';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import DocumentFindBox from '../find/DocumentFindBox.svelte';
 	import FieldIcon from '../FieldIcon.svelte';
 	import IconSprite from '../IconSprite.svelte';
@@ -936,7 +936,7 @@
 {#snippet hitCount(hits: number)}
 	<span
 		class="au-structure-hits hits"
-		use:tooltip={t('find.count', { count: hits, n: n(hits) })}
+		{@attach tooltip(() => t('find.count', { count: hits, n: n(hits) }))}
 	>
 		{n(hits)}
 	</span>
@@ -948,7 +948,7 @@
 	{#each list as c (c.text)}
 		<span
 			class={['chip', { unused: c.unused, stray: c.stray }]}
-			use:tooltip={chipTip(c)}
+			{@attach tooltip(() => chipTip(c))}
 		>
 			<Chip
 				text={c.text}
@@ -970,7 +970,7 @@
 {#snippet breakCount(count: number)}
 	<span
 		class="au-structure-breaks breaks"
-		use:tooltip={t('structure.breaks', { count, n: n(count) })}
+		{@attach tooltip(() => t('structure.breaks', { count, n: n(count) }))}
 	>
 		✕ {n(count)}
 	</span>
@@ -1097,9 +1097,11 @@
 						{/if}
 						<span
 							class={['aside', { end: !headHits }]}
-							use:tooltip={box.form === undefined
-								? undefined
-								: t('structure.formNotInDataTitle')}
+							{@attach tooltip(() =>
+								box.form === undefined
+									? undefined
+									: t('structure.formNotInDataTitle')
+							)}
 						>
 							{box.form === undefined
 								? headline(box, n)
@@ -1116,7 +1118,7 @@
 							<button
 								class="link aside used-by"
 								aria-label={said}
-								use:tooltip={said}
+								{@attach tooltip(() => said)}
 								onclick={(e) => openUsedBy(e, box, referrers)}
 							>
 								<IconUsedBy
@@ -1128,7 +1130,7 @@
 						{#if forms}
 							<span
 								class="aside schema-note"
-								use:tooltip={forms.tip}
+								{@attach tooltip(() => forms.tip)}
 							>
 								{forms.text}
 							</span>
@@ -1181,7 +1183,7 @@
 									<button
 										class="link jump"
 										aria-label={refText(refs)}
-										use:tooltip={refTip(refs)}
+										{@attach tooltip(() => refTip(refs))}
 										onclick={() => inBackground(followRef(refs, selected))}
 									>
 										{@render pointsTo(refs.to[0].name, refs.to.length - 1)}
@@ -1189,7 +1191,7 @@
 								{:else if refs}
 									<span
 										class="values"
-										use:tooltip={refTip(refs)}
+										{@attach tooltip(() => refTip(refs))}
 									>
 										{refText(refs)}
 									</span>
@@ -1199,7 +1201,7 @@
 									<button
 										class="link jump"
 										aria-label={row.target && refersTo(row.target.name)}
-										use:tooltip={jumpTip(row, box)}
+										{@attach tooltip(() => jumpTip(row, box))}
 										onclick={() => show(target)}
 									>
 										{#if row.target}
@@ -1217,7 +1219,7 @@
 										class="link jump"
 										aria-expanded={!row.closed}
 										aria-label={row.target && refersTo(row.target.name)}
-										use:tooltip={jumpTip(row, box)}
+										{@attach tooltip(() => jumpTip(row, box))}
 										onclick={() =>
 											row.closed ? open.add(shape) : open.delete(shape)}
 									>
@@ -1231,14 +1233,14 @@
 									<!-- A reference to another file, or to a place this one doesn't have: named, leading nowhere. -->
 									<span
 										class="values"
-										use:tooltip={targetTip(row.target)}
+										{@attach tooltip(() => row.target && targetTip(row.target))}
 									>
 										{row.target.name}
 									</span>
 								{:else if row.absent && box.form === undefined}
 									<span
 										class="values"
-										use:tooltip={t('structure.notInDataTitle')}
+										{@attach tooltip(() => t('structure.notInDataTitle'))}
 									>
 										{t('structure.notInData')}
 									</span>
@@ -1247,11 +1249,8 @@
 								{:else if !row.chips}
 									<span
 										class="values {valueClass(row.field)}"
-										use:tooltip={summary(
-											row.field,
-											row.key || box.key,
-											n,
-											numbersFormat
+										{@attach tooltip(() =>
+											summary(row.field, row.key || box.key, n, numbersFormat)
 										)}
 									>
 										{summary(row.field, row.key || box.key, n, numbersFormat)}
@@ -1266,7 +1265,7 @@
 											'aside schema-note',
 											{ warn: note.warn, end: !hits }
 										]}
-										use:tooltip={note.tip}
+										{@attach tooltip(() => note.tip)}
 									>
 										{note.text}
 									</span>
@@ -1280,7 +1279,7 @@
 											'aside share',
 											{ end: !hits && !note && !rowBreaks, warn: !!gap }
 										]}
-										use:tooltip={gap}
+										{@attach tooltip(() => gap)}
 									>
 										{share}
 									</span>
@@ -1369,10 +1368,12 @@
 				<span
 					class="read-in-part"
 					tabindex="0"
-					use:tooltip={t('structure.readInPartTitle', {
-						n: n(sampleSize()),
-						count: sampleSize()
-					})}
+					{@attach tooltip(() =>
+						t('structure.readInPartTitle', {
+							n: n(sampleSize()),
+							count: sampleSize()
+						})
+					)}
 				>
 					{t('structure.readInPart', {
 						n: n(sampleSize()),
@@ -1390,10 +1391,12 @@
 					<button
 						class="zoom-button mode"
 						aria-pressed={mode === m}
-						use:tooltip={t(
-							m === 'overview'
-								? 'structure.modeOverviewTitle'
-								: 'structure.modeObjectsTitle'
+						{@attach tooltip(() =>
+							t(
+								m === 'overview'
+									? 'structure.modeOverviewTitle'
+									: 'structure.modeObjectsTitle'
+							)
 						)}
 						onclick={() => {
 							mode = m;
@@ -1415,7 +1418,7 @@
 					class="zoom-button go-to"
 					aria-haspopup="dialog"
 					aria-expanded={!!goToAt}
-					use:tooltip={t('structure.goToTitle')}
+					{@attach tooltip(() => t('structure.goToTitle'))}
 					onclick={(e) => {
 						const r = e.currentTarget.getBoundingClientRect();
 						goToAt = goToAt ? undefined : { x: r.left, y: r.top };
@@ -1428,7 +1431,7 @@
 				<button
 					class="zoom-button schema-toggle"
 					aria-pressed={overlay}
-					use:tooltip={t('structure.schemaToggleTitle')}
+					{@attach tooltip(() => t('structure.schemaToggleTitle'))}
 					onclick={() => (overlay = !overlay)}
 				>
 					{t('structure.schemaToggle')}

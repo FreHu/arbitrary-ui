@@ -21,7 +21,7 @@
 	import SpriteIcon from '../SpriteIcon.svelte';
 	import type { TableMenus } from './table-menus.svelte';
 	import { ARIA_SORT } from './table-view';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import ValueDistribution from './ValueDistribution.svelte';
 	import { chipTone, type DistributionPick } from './value-distribution';
 
@@ -118,7 +118,7 @@
 			<span
 				class="au-invalid au-missing-columns"
 				role="img"
-				use:tooltip={cm.missingColumns}
+				{@attach tooltip(() => cm.missingColumns)}
 				aria-label={cm.missingColumns}
 			></span>
 		{/if}
@@ -133,9 +133,11 @@
 				<button
 					class="au-formula-open formula-open"
 					aria-label={t('formula.editColumn')}
-					use:tooltip={t('formula.markTitle', {
-						formula: cm.compute?.[c] ?? ''
-					})}
+					{@attach tooltip(() =>
+						t('formula.markTitle', {
+							formula: cm.compute?.[c] ?? ''
+						})
+					)}
 					onclick={() => menus.formulas.focus(c)}
 				>
 					<IconCalculator
@@ -150,13 +152,16 @@
 					if (e.key === 'F2' && menus.renameEdit(c)) menus.renaming = c;
 				}}
 				onclick={(e) => (e.shiftKey ? rv.addSort(c) : rv.toggleSort(c))}
-				use:tooltip={[
-					cm.columnOptions.get(c)?.description,
-					keyTooltip(c, cm.headers[i]),
-					derivedNote(c)
-				]
-					.filter(Boolean)
-					.join('\n') || undefined}
+				{@attach tooltip(
+					() =>
+						[
+							cm.columnOptions.get(c)?.description,
+							keyTooltip(c, cm.headers[i]),
+							derivedNote(c)
+						]
+							.filter(Boolean)
+							.join('\n') || undefined
+				)}
 			>
 				{#if !cm.isFormula(c) && (cm.addedColumns.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c))}
 					<!-- Not in the data as such: added from inside a field, calculated, or converted. -->
@@ -178,7 +183,7 @@
 					<span
 						class="au-formula-broken"
 						role="img"
-						use:tooltip={broken}
+						{@attach tooltip(() => broken)}
 						aria-label={broken}
 					>
 						<IconTriangleAlert
@@ -191,7 +196,7 @@
 					<span
 						class="au-unclear-unit"
 						role="img"
-						use:tooltip={cm.unclear[i]}
+						{@attach tooltip(() => cm.unclear[i])}
 						aria-label={cm.unclear[i]}
 					>
 						<IconCircleQuestionMark
@@ -212,7 +217,9 @@
 					{#if rv.sortKeys.length > 1}
 						<span
 							class="au-sort-place"
-							use:tooltip={sortAt > 0 ? t('table.sortsTies') : undefined}
+							{@attach tooltip(() =>
+								sortAt > 0 ? t('table.sortsTies') : undefined
+							)}
 						>
 							{count(sortAt + 1)}
 						</span>
@@ -221,7 +228,7 @@
 						<span
 							class="au-sorted-by-currency"
 							role="img"
-							use:tooltip={t('table.sortedByCurrency')}
+							{@attach tooltip(() => t('table.sortedByCurrency'))}
 							aria-label={t('table.sortedByCurrency')}
 						>
 							<IconTriangleAlert
@@ -239,11 +246,13 @@
 		<span class={['au-th-menu', { 'au-th-menu-on': filters.shown.has(c) }]}>
 			<button
 				class={['au-th-filter', { 'au-th-filter-on': filters.shown.has(c) }]}
-				use:tooltip={filters.shown.has(c)
-					? t('table.filteredBy', {
-							filter: filters.describe(c, filters.shown.get(c)!)
-						})
-					: t('filter.title', { column: cm.headers[i] })}
+				{@attach tooltip(() =>
+					filters.shown.has(c)
+						? t('table.filteredBy', {
+								filter: filters.describe(c, filters.shown.get(c)!)
+							})
+						: t('filter.title', { column: cm.headers[i] })
+				)}
 				aria-label={t('filter.title', { column: cm.headers[i] })}
 				onclick={(e) => onfilter(e, c)}
 			>
@@ -278,7 +287,7 @@
 			}
 		]}
 		aria-hidden="true"
-		use:tooltip={t('table.resizeTitle')}
+		{@attach tooltip(() => t('table.resizeTitle'))}
 		onpointerdown={(e) => widths.startResize(e, c)}
 		ondblclick={() => widths.reset(c)}
 	></span>

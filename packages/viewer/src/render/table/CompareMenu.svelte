@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { toleranceFromText } from '@arbitrary-ui/core/infer/aui';
 	import { TOGGLES, type ComparisonRules } from './comparison-rules.svelte';
@@ -35,7 +35,7 @@
 	bind:this={button}
 	class="au-compare-menu tool-button toggle"
 	aria-expanded={at !== undefined}
-	use:tooltip={t('compare.ignoreTitle')}
+	{@attach tooltip(() => t('compare.ignoreTitle'))}
 	onclick={() => (at = at ? undefined : below(button!))}
 >
 	{t('compare.ignore')}
@@ -45,12 +45,12 @@
 </button>
 {#if at}
 	<div
-		use:floating={{
-			...at,
+		{@attach floating(() => ({
+			...at!,
 			anchor: button,
 			onclose: () => (at = undefined),
 			focus: 'input'
-		}}
+		}))}
 		class="popup menu"
 		role="dialog"
 		aria-label={t('compare.ignoreMenu')}
@@ -71,7 +71,7 @@
 			<input
 				inputmode="decimal"
 				class="form-control"
-				use:tooltip={t('compare.toleranceTitle')}
+				{@attach tooltip(() => t('compare.toleranceTitle'))}
 				value={rules.current.tolerance ?? ''}
 				onchange={(e) =>
 					rules.set('tolerance', toleranceFromText(e.currentTarget.value))}
@@ -95,9 +95,11 @@
 								aria-label={t('compare.removeRule', {
 									field: fieldName(r.key)
 								})}
-								use:tooltip={t('compare.removeRule', {
-									field: fieldName(r.key)
-								})}
+								{@attach tooltip(() =>
+									t('compare.removeRule', {
+										field: fieldName(r.key)
+									})
+								)}
 								onclick={() => rules.setField(r.key, undefined)}
 							>
 								<IconX

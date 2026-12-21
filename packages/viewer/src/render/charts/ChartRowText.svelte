@@ -2,7 +2,7 @@
 
 <script lang="ts">
 	import { ROW, rowY, type ChartRows } from './chart-rows.svelte';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	/** Writes a row chart's words: each row's name, cut to fit with its whole in a tooltip, and its figure. */
 	let {
@@ -29,7 +29,7 @@
 		class="row-name"
 		x="0"
 		y={mid(i)}
-		use:tooltip={row.name}
+		{@attach tooltip(() => row.name)}
 	>
 		{layout.fit(row.name)}
 	</text>

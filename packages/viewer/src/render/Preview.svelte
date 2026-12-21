@@ -59,7 +59,7 @@
 		OutlineFound,
 		setOutlineFound
 	} from './diagram/outline-shown.svelte';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
@@ -76,7 +76,11 @@
 	import { fieldKind } from './field-kinds';
 	import type { MenuItem } from './menu';
 	import { valueSettings, type OptionSetter } from './table/value-settings';
-	import { maximize, restoreOnEscape, toggleOnShortcut } from './maximize';
+	import {
+		maximize,
+		restoreOnEscape,
+		toggleOnShortcut
+	} from './maximize.svelte.ts';
 	import { showScrollbarsOnHover } from './scrollbars';
 	import IconSprite from './IconSprite.svelte';
 	import LinkNote from './LinkNote.svelte';
@@ -860,7 +864,7 @@
 		});
 		return () => cancelAnimationFrame(id);
 	});
-	/** Marks whether the whole document is shown over the window (see maximize.ts); a table in it can lie over that. */
+	/** Marks whether the whole document is shown over the window (see maximize.svelte.ts); a table in it can lie over that. */
 	let maximized = $state(false);
 
 	/** Finds the rendered element for the longest part of `path` there is one for. */
@@ -1029,9 +1033,9 @@
 			class="code-tool"
 			aria-label={t('document.outline')}
 			aria-pressed={outline.shown}
-			use:tooltip={outline.shown
-				? t('document.outlineHide')
-				: t('document.outlineShow')}
+			{@attach tooltip(() =>
+				outline.shown ? t('document.outlineHide') : t('document.outlineShow')
+			)}
 			onclick={() => (outline.shown = !outline.shown)}
 		>
 			<IconTableOfContents
@@ -1063,7 +1067,7 @@
 		}
 	]}
 	lang={format.locale}
-	use:maximize={maximized}
+	{@attach maximize(() => maximized)}
 >
 	<div class="au-doc doc">
 		{#if ownSearch}

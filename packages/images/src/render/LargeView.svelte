@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import IconChevronLeft from '~icons/lucide/chevron-left';
 	import IconChevronRight from '~icons/lucide/chevron-right';
@@ -67,7 +67,7 @@
 			<button
 				class="tool-button tool-icon-button compact"
 				aria-label={previous}
-				use:tooltip={t('images.gallery.previousTitle')}
+				{@attach tooltip(() => t('images.gallery.previousTitle'))}
 				onclick={() => onstep(-1)}
 			>
 				<IconChevronLeft aria-hidden="true" />
@@ -75,7 +75,7 @@
 			<button
 				class="tool-button tool-icon-button compact"
 				aria-label={next}
-				use:tooltip={t('images.gallery.nextTitle')}
+				{@attach tooltip(() => t('images.gallery.nextTitle'))}
 				onclick={() => onstep(1)}
 			>
 				<IconChevronRight aria-hidden="true" />
@@ -83,7 +83,7 @@
 			<button
 				class="tool-button tool-icon-button compact"
 				aria-label={t('images.gallery.close')}
-				use:tooltip={t('images.gallery.closeTitle')}
+				{@attach tooltip(() => t('images.gallery.closeTitle'))}
 				onclick={() => dialog?.close()}
 			>
 				<IconX aria-hidden="true" />

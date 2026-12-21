@@ -3,7 +3,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { SchemaBreaks } from '@arbitrary-ui/core/infer/schema/schema-file';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import Banner from './Banner.svelte';
 	import { schemaWentText, type SchemaWent } from './schema-went.ts';
 
@@ -54,7 +54,7 @@
 				<li>
 					<button
 						class="reveal"
-						use:tooltip={t('app.schemaBreakTitle')}
+						{@attach tooltip(() => t('app.schemaBreakTitle'))}
 						onclick={(e) => onreveal(b.at, e.currentTarget)}
 					>
 						<span class="path">{b.path}</span>

@@ -151,7 +151,7 @@
 	import { parseChangelog } from '@arbitrary-ui/core/changelog/changelog';
 	import { ChangelogSeen } from '#web/changelog/changelog-seen.svelte.ts';
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import SettingsPage from './SettingsPage.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
@@ -1811,9 +1811,11 @@
 				{#if ws.current && tab !== 'data' && onDisk.needsPick[sidecarOf(tab)]}
 					<button
 						class="file-action small-label"
-						use:tooltip={shownInFolder
-							? t('app.saveInFolderTitle', { kind: tab })
-							: t('app.saveBesideTitle', { kind: tab })}
+						{@attach tooltip(() =>
+							shownInFolder
+								? t('app.saveInFolderTitle', { kind: tab })
+								: t('app.saveBesideTitle', { kind: tab })
+						)}
 						onclick={startInBackground(async () => {
 							const side = tab;
 							const kind = sidecarOf(side);
@@ -1832,9 +1834,9 @@
 					<button
 						class="file-action small-label"
 						disabled={!onDisk.dirty}
-						use:tooltip={onDisk.dirty
-							? t('app.saveTitle')
-							: t('app.savedTitle')}
+						{@attach tooltip(() =>
+							onDisk.dirty ? t('app.saveTitle') : t('app.savedTitle')
+						)}
 						onclick={startInBackground(() => onDisk.save())}
 					>
 						{onDisk.dirty ? t('app.save') : t('app.saved')}
@@ -1844,7 +1846,7 @@
 					<button
 						class="icon-button reference"
 						aria-pressed={optionReference}
-						use:tooltip={t('app.optionReferenceTitle')}
+						{@attach tooltip(() => t('app.optionReferenceTitle'))}
 						onclick={() => (optionReference = !optionReference)}
 					>
 						{t('app.optionReference')}
@@ -1865,7 +1867,7 @@
 					<button
 						onclick={() => pane.of[tab]?.format()}
 						class="icon-button format"
-						use:tooltip={t('app.formatTitle')}
+						{@attach tooltip(() => t('app.formatTitle'))}
 					>
 						{t('app.format')}
 					</button>
@@ -2296,7 +2298,7 @@
 			{#if ws.current && onDisk.dirty && !shownPanes.includes('editor')}
 				<button
 					class="form-control header-button"
-					use:tooltip={t('app.saveTitle')}
+					{@attach tooltip(() => t('app.saveTitle'))}
 					onclick={startInBackground(() => onDisk.save())}
 				>
 					{t('app.save')}

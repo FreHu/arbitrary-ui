@@ -1,4 +1,4 @@
-import { tooltip } from '../tooltip';
+import { addTooltip } from '../tooltip.svelte.ts';
 
 /**
  * Shows a table cell's value with an ellipsis where it doesn't fit: its first child holds the whole
@@ -8,7 +8,7 @@ import { tooltip } from '../tooltip';
  * finding in the page get all of it. One observer for every such cell: a column resized or the
  * window narrowed sets them again.
  */
-const tips = new WeakMap<HTMLElement, ReturnType<typeof tooltip>>();
+const tips = new WeakMap<HTMLElement, ReturnType<typeof addTooltip>>();
 
 const observer =
 	typeof ResizeObserver === 'undefined'
@@ -33,7 +33,7 @@ const observer =
 								: undefined;
 							const tip = tips.get(el);
 							if (tip) tip.update(whole);
-							else if (whole) tips.set(el, tooltip(el, whole));
+							else if (whole) tips.set(el, addTooltip(el, whole));
 						}
 					}
 				});

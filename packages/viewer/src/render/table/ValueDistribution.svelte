@@ -14,7 +14,7 @@
 		shareText,
 		type DistributionPick
 	} from './value-distribution';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import '../palette.css';
 
 	/**
@@ -85,7 +85,7 @@
 				style:flex-grow={v.count}
 				style:background-color={colors[i]}
 				aria-label={label}
-				use:tooltip={label}
+				{@attach tooltip(() => label)}
 				onclick={() => onpick({ kind: 'share', key: v.key })}
 			></button>
 		{/each}
@@ -106,7 +106,7 @@
 				style:flex-grow={rest.count}
 				style:background-color="var({slotVar('other')})"
 				aria-label={held}
-				use:tooltip={held}
+				{@attach tooltip(() => held)}
 				onclick={() => onpick({ kind: 'rest' })}
 			></button>
 		{/if}
@@ -120,7 +120,7 @@
 				class="bin"
 				disabled={!n}
 				aria-label={label}
-				use:tooltip={n ? `${label}\n${figures}` : figures}
+				{@attach tooltip(() => (n ? `${label}\n${figures}` : figures))}
 				onclick={() =>
 					onpick({
 						kind: 'bin',

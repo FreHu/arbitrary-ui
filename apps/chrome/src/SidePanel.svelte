@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import {
 		inBackground,
 		startInBackground
@@ -285,7 +285,7 @@
 {#snippet reload()}
 	<button
 		class="tool-button compact action start"
-		use:tooltip={t('extension.reloadToCaptureTitle')}
+		{@attach tooltip(() => t('extension.reloadToCaptureTitle'))}
 		onclick={() => tabId !== undefined && void chrome.tabs.reload(tabId)}
 	>
 		{t('extension.reloadToCapture')}
@@ -303,7 +303,9 @@
 				{#if site}
 					<button
 						class="tool-button compact action start"
-						use:tooltip={t('extension.captureFromStartTitle', { site: host })}
+						{@attach tooltip(() =>
+							t('extension.captureFromStartTitle', { site: host })
+						)}
 						onclick={() => inBackground(captureFromStart())}
 					>
 						{t('extension.reloadToCapture')}
@@ -317,7 +319,7 @@
 				</span>
 				<button
 					class="tool-button compact action"
-					use:tooltip={t('extension.turnOffTitle', { site: host })}
+					{@attach tooltip(() => t('extension.turnOffTitle', { site: host }))}
 					onclick={() => site && void revoke([site])}
 				>
 					{t('extension.turnOff')}
@@ -327,7 +329,7 @@
 		<div class="row">
 			<label
 				class="check-label every-site grows"
-				use:tooltip={t('extension.everySiteTitle')}
+				{@attach tooltip(() => t('extension.everySiteTitle'))}
 			>
 				<input
 					type="checkbox"
@@ -388,7 +390,7 @@
 							{const u = $derived(urlParts(m.url, page))}
 							<li
 								class="missed-item"
-								use:tooltip={m.url}
+								{@attach tooltip(() => m.url)}
 							>
 								<span class="request-method">
 									{m.method}

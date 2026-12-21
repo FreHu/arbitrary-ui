@@ -4,7 +4,7 @@
 	 * readable.
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import Banner from './Banner.svelte';
 	import type { FileOnDisk } from './file-on-disk.svelte.ts';
 
@@ -29,7 +29,7 @@
 				{t('app.loadFromDisk')}
 			</button>
 			<button
-				use:tooltip={t('app.keepMineTitle')}
+				{@attach tooltip(() => t('app.keepMineTitle'))}
 				onclick={() => (onDisk.conflict = undefined)}
 			>
 				{t('app.keepMine')}

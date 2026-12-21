@@ -14,7 +14,7 @@
 {#if deleteAsk.current}
 	{const ask = $derived(deleteAsk.current)}
 	<dialog
-		use:modal
+		{@attach modal}
 		class="modal question"
 		aria-labelledby={title}
 		onclose={() => ask.answer(false)}

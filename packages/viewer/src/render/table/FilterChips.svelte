@@ -4,7 +4,7 @@
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { FormulaProblemChip } from './table-menus.svelte';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	/**
 	 * Shows the active filters as chips: click one to change it, ✕ to drop it. What went wrong with
@@ -37,7 +37,7 @@
 		{#if problem.open}
 			<button
 				class="open"
-				use:tooltip={problem.title ?? t('formula.problemOpen')}
+				{@attach tooltip(() => problem.title ?? t('formula.problemOpen'))}
 				onclick={problem.open}
 			>
 				{problem.text}

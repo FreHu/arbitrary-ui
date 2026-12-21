@@ -184,7 +184,7 @@ Svelte only scopes what it sees in the component's own markup. Reach the rest th
 
 - **A class passed to a child component** (`<IconX class="icon">`, a `class` prop on any component). The element belongs to the child, so it has no hash. Write `.close :global(.icon)`.
 - **Markup from `{@html}`** (markdown, highlighted code). Write `.body :global(p)`.
-- **A class added from TypeScript** (`classList.add`, `className =`, an action). The element may be scoped, but the class isn't one Svelte saw, and Svelte drops an unused selector. Write `.row:global(.flash)`. A class set in markup with `class:on={…}` or `class={…}` is scoped as usual.
+- **A class added from TypeScript** (`classList.add`, `className =`, an attachment). The element may be scoped, but the class isn't one Svelte saw, and Svelte drops an unused selector. Write `.row:global(.flash)`. A class set in markup with `class={…}` is scoped as usual.
 - **Dark mode** beyond the roles switching. Write `:global([data-color-scheme='dark']) .x { … }`.
 
 ### Shared patterns

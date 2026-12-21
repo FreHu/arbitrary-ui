@@ -1,4 +1,5 @@
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
 import { inBackground } from './in-background';
 import { focusLost, keyboardAt } from './shadow';
 import { focusQuietly } from './quiet-focus';
@@ -27,30 +28,41 @@ if (typeof document !== 'undefined') {
 /** Tells whether the last input was a key, not a pointer; before any, the focus ring decides. */
 const lastInputWasKey = () => keyLast;
 
+/** Says where a popup opens, what closes it and what takes the keyboard. */
+export interface FloatingOptions {
+	x: number;
+	y: number;
+	onclose: () => void;
+	/** Centers it on x, under what opened it, rather than starting at x; kept on the screen. */
+	centered?: boolean;
+	/** Holds the button that opened it: a tap there toggles it rather than counting as outside. */
+	anchor?: HTMLElement;
+	/** Selects what takes the keyboard when it opens: the first element inside matching this selector. */
+	focus?: string;
+	/**
+	 * Opened with the mouse, the popup itself takes the keyboard, not `focus`: a menu of buttons,
+	 * whose first would show its focus ring and tooltip for nothing. The arrow keys still walk it.
+	 */
+	focusOnlyFromKeyboard?: boolean;
+}
+
+/**
+ * Opens a popup (openFloating) as an attachment: `{@attach floating(() => ({ x, y, onclose }))}`.
+ * Reads its options once, when it opens: a change to them later doesn't move or reopen it.
+ */
+export function floating(
+	options: () => FloatingOptions
+): Attachment<HTMLElement> {
+	return (node) => untrack(() => openFloating(node, options()).destroy);
+}
+
 /**
  * Places a fixed-position popup at x/y, flipped left or up when it would leave the screen, and
  * closes it on a click outside, the page scrolling (the anchor moves away), resize or blur.
  * Scrolling inside the popup itself doesn't close it. On a phone it is a sheet along the bottom.
+ * A template opens it with the attachment `floating`.
  */
-export function floating(
-	node: HTMLElement,
-	o: {
-		x: number;
-		y: number;
-		onclose: () => void;
-		/** Centers it on x, under what opened it, rather than starting at x; kept on the screen. */
-		centered?: boolean;
-		/** Holds the button that opened it: a tap there toggles it rather than counting as outside. */
-		anchor?: HTMLElement;
-		/** Selects what takes the keyboard when it opens: the first element inside matching this selector. */
-		focus?: string;
-		/**
-		 * Opened with the mouse, the popup itself takes the keyboard, not `focus`: a menu of buttons,
-		 * whose first would show its focus ring and tooltip for nothing. The arrow keys still walk it.
-		 */
-		focusOnlyFromKeyboard?: boolean;
-	}
-) {
+export function openFloating(node: HTMLElement, o: FloatingOptions) {
 	// Where the keyboard was when it opened (a heading's button, the filter's funnel): focus goes
 	// back there when it closes, or a keyboard reader starts again from the top of the page.
 	const opener = keyboardAt(node);

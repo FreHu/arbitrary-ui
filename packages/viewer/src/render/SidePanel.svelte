@@ -8,7 +8,7 @@
 	import IconGripVertical from '~icons/lucide/grip-vertical';
 	import IconPin from '~icons/lucide/pin';
 	import IconPanelBottom from '~icons/lucide/panel-bottom';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import FieldIcon from './FieldIcon.svelte';
 	import ColumnSettings from './table/ColumnSettings.svelte';
@@ -153,7 +153,9 @@
 										class={['tool-button compact detail', { on: c.detail }]}
 										aria-pressed={c.detail}
 										aria-label={t('menu.detailField', { field: c.label })}
-										use:tooltip={t('menu.detailField', { field: c.label })}
+										{@attach tooltip(() =>
+											t('menu.detailField', { field: c.label })
+										)}
 										onclick={() => source.toggleDetail?.(c.key)}
 									>
 										<IconPanelBottom

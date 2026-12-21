@@ -9,7 +9,7 @@
 	} from './export-as.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import ExportChoices from './ExportChoices.svelte';
 
 	let {
@@ -76,7 +76,7 @@
 		onclick={() => exportAs(next)}
 		{disabled}
 		class="form-control header-button export-now"
-		use:tooltip={choices[next].title}
+		{@attach tooltip(() => choices[next].title)}
 	>
 		<IconDownload
 			class="header-icon"

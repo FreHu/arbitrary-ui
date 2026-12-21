@@ -130,15 +130,11 @@
 	}
 
 	/** Draws a computed mode's pixels into its canvas. */
-	function paint(canvas: HTMLCanvasElement, image: ImageData) {
-		const put = (i: ImageData) => {
-			canvas.width = i.width;
-			canvas.height = i.height;
-			canvas.getContext('2d')?.putImageData(i, 0, 0);
-		};
-		put(image);
-		return { update: put };
-	}
+	const paint = (image: ImageData) => (canvas: HTMLCanvasElement) => {
+		canvas.width = image.width;
+		canvas.height = image.height;
+		canvas.getContext('2d')?.putImageData(image, 0, 0);
+	};
 
 	const share = (differ: number, image: ImageData) =>
 		numberFormat(s.format.locale, {
@@ -224,7 +220,7 @@
 		{#if computed(mode) && result?.mode === mode}
 			<canvas
 				class="layer result"
-				use:paint={result.image}
+				{@attach paint(result.image)}
 			></canvas>
 		{/if}
 		{#if mode === 'slider'}

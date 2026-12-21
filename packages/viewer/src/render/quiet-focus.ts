@@ -1,4 +1,4 @@
-// Focus the page puts somewhere for the reader, which shows no tooltip (tooltip.ts asks).
+// Focus the page puts somewhere for the reader, which shows no tooltip (tooltip.svelte.ts asks).
 
 /** Holds what focusQuietly is focusing, while it does. */
 let quietFocus: Element | undefined;

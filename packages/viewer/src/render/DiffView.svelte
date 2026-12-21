@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import IconArrowLeftRight from '~icons/lucide/arrow-left-right';
 	import {
 		diffRows,
@@ -240,7 +240,7 @@
 		</span>
 		<button
 			class="swap {BUTTON}"
-			use:tooltip={t('diff.swapTitle')}
+			{@attach tooltip(() => t('diff.swapTitle'))}
 			aria-pressed={reversed}
 			onclick={() => (reversed = !reversed)}
 		>

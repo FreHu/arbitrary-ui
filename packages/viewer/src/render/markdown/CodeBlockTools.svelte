@@ -2,14 +2,18 @@
 	import IconWrapText from '~icons/lucide/wrap-text';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { onMount } from 'svelte';
-	import { maximize, restoreOnEscape, toggleOnShortcut } from '../maximize';
+	import {
+		makeMaximizable,
+		restoreOnEscape,
+		toggleOnShortcut
+	} from '../maximize.svelte.ts';
 	import MaximizeButton from '../MaximizeButton.svelte';
 	import { ICON_BUTTON } from '../table/table-view';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	/**
 	 * Offers a code block's buttons, shown while a line is wider than the block: wrap its lines, fill the
-	 * window with it (maximize.ts, as a table does; Esc restores). See code-blocks.ts.
+	 * window with it (maximize.svelte.ts, as a table does; Esc restores). See code-blocks.ts.
 	 */
 	let {
 		frame,
@@ -27,7 +31,7 @@
 	let overflowing = $state(false);
 	let wrapped = $state(false);
 	let maximized = $state(false);
-	let shown: ReturnType<typeof maximize> | undefined;
+	let shown: ReturnType<typeof makeMaximizable> | undefined;
 
 	/** Keeps the buttons for as long as a line is wider than the block; once wrapped, none is. */
 	function measure() {
@@ -44,7 +48,7 @@
 			characterData: true
 		});
 		measure();
-		shown = maximize(frame, false);
+		shown = makeMaximizable(frame, false);
 		return () => {
 			resized.disconnect();
 			changed.disconnect();
@@ -80,7 +84,7 @@
 		class={[buttonClass, { on: toolbar && wrapped }]}
 		aria-pressed={wrapped}
 		aria-label={t('value.codeWrap')}
-		use:tooltip={t('value.codeWrapTitle')}
+		{@attach tooltip(() => t('value.codeWrapTitle'))}
 		onclick={() => setWrapped(!wrapped)}
 	>
 		<IconWrapText

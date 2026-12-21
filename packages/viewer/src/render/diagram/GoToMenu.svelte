@@ -67,7 +67,7 @@
 	role="dialog"
 	aria-label={t('structure.goTo')}
 	tabindex="-1"
-	use:floating={{ x, y, onclose, focus: 'input' }}
+	{@attach floating(() => ({ x, y, onclose, focus: 'input' }))}
 	class="au-structure-go-to popup popup-form go-to"
 	{onkeydown}
 >

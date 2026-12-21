@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import { hiddenText } from './HiddenText.svelte';
 	import type { Tone } from '@arbitrary-ui/core/infer/values';
 
@@ -30,7 +30,7 @@
 	<span
 		class="au-chip au-chip-hue"
 		data-value={value}
-		use:tooltip={title}
+		{@attach tooltip(() => title)}
 		style:--h={tone}
 	>
 		{@render shown()}
@@ -39,7 +39,7 @@
 	<span
 		class="au-chip au-chip-{tone}"
 		data-value={value}
-		use:tooltip={title}
+		{@attach tooltip(() => title)}
 	>
 		{@render shown()}
 	</span>

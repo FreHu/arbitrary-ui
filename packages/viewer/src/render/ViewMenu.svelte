@@ -7,7 +7,7 @@
 	import ContextMenu from './ContextMenu.svelte';
 	import { below } from './floating';
 	import type { MenuItem } from './menu';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	/**
 	 * Offers the view's button, for a host with a line of its own above the viewer: Save view, its
@@ -100,7 +100,7 @@
 	<button
 		class={[['save', buttonClass], { unsaved: status.unsaved }]}
 		aria-label={status.unsaved ? t('app.saveViewUnsaved') : t('app.saveView')}
-		use:tooltip={status.unsaved ? saveTitle : quietTitle}
+		{@attach tooltip(() => (status.unsaved ? saveTitle : quietTitle))}
 		onclick={() => (status.unsaved && !blocked ? status.save?.() : open())}
 	>
 		<IconSave

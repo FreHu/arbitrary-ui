@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { t } from '../i18n/index';
 	import { clock } from './audio';
 	import ClockTime from './ClockTime.svelte';
@@ -60,7 +60,7 @@
 		<div class="what">
 			<span
 				class="names"
-				use:tooltip={namesTitle}
+				{@attach tooltip(() => namesTitle)}
 			>
 				<span class="title">{song.title}</span>
 				{#if player.failed}
@@ -100,7 +100,7 @@
 		<button
 			class="icon-button"
 			aria-label={t('music.bar.stop')}
-			use:tooltip={t('music.bar.stopTitle')}
+			{@attach tooltip(() => t('music.bar.stopTitle'))}
 			onclick={() => player.stop()}
 		>
 			<IconX aria-hidden="true" />

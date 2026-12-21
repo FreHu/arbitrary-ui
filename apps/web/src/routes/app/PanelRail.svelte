@@ -9,7 +9,7 @@
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { chordText } from '@arbitrary-ui/viewer/render/key-list';
 	import { PANEL_KINDS, type PanelKind } from './panel-layout.ts';
 
@@ -58,10 +58,12 @@
 			class="toggle"
 			aria-pressed={open === kind}
 			aria-label={t(LABEL[kind])}
-			use:tooltip={t('app.panelToggle', {
-				name: t(LABEL[kind]),
-				key: chordText(`Alt+${PANEL_KINDS.indexOf(kind) + 1}`)
-			})}
+			{@attach tooltip(() =>
+				t('app.panelToggle', {
+					name: t(LABEL[kind]),
+					key: chordText(`Alt+${PANEL_KINDS.indexOf(kind) + 1}`)
+				})
+			)}
 			onclick={() => ontoggle(kind)}
 		>
 			<Icon aria-hidden="true" />
@@ -72,7 +74,7 @@
 		class="toggle settings"
 		aria-pressed={settingsOpen}
 		aria-label={t('settings.title')}
-		use:tooltip={t('settings.title')}
+		{@attach tooltip(() => t('settings.title'))}
 		onclick={onsettings}
 	>
 		<IconSlidersHorizontal aria-hidden="true" />
@@ -80,7 +82,7 @@
 	<button
 		class="toggle"
 		aria-label={t('keys.title')}
-		use:tooltip={t('keys.title')}
+		{@attach tooltip(() => t('keys.title'))}
 		onclick={onkeys}
 	>
 		<IconKeyboard aria-hidden="true" />

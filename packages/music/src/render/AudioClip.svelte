@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import {
 		inBackground,
 		startInBackground
@@ -305,7 +305,7 @@
 	{#snippet captionText()}
 		<span
 			class="caption"
-			use:tooltip={captionTitle}
+			{@attach tooltip(() => captionTitle)}
 		>
 			{#if beside.missing}{t('music.notInFolder', { caption })}
 			{:else if failed || beside.failed}{t('music.couldNotPlay', { caption })}

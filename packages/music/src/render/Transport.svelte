@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { t } from '../i18n/index';
 	import IconPause from '~icons/lucide/pause';
 	import IconPlay from '~icons/lucide/play';
@@ -25,7 +25,7 @@
 <button
 	class="icon-button au-transport-previous"
 	aria-label={t('music.bar.previous')}
-	use:tooltip={t('music.bar.previousTitle')}
+	{@attach tooltip(() => t('music.bar.previousTitle'))}
 	onclick={onprevious}
 >
 	<IconSkipBack aria-hidden="true" />

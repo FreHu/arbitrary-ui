@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	/**
 	 * Draws a draggable line between two panes (the WAI-ARIA window splitter): drag it, or focus it and
 	 * use the arrow keys; double-click puts it back. `at` turns the pointer into a value, in
@@ -61,7 +61,7 @@
 	aria-valuemin={min}
 	aria-valuemax={max}
 	tabindex="0"
-	use:tooltip={title}
+	{@attach tooltip(() => title)}
 	class={[`splitter screen-only ${className}`, { across }]}
 	onpointerdown={(e) => {
 		e.currentTarget.setPointerCapture(e.pointerId);

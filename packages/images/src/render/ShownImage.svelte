@@ -2,11 +2,11 @@
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import IconImageOff from '~icons/lucide/image-off';
 	import type { ImageSource } from '../infer/gallery';
 	import { whyUndrawn } from '../infer/image';
-	import { thumbnailOf } from './thumbnail';
+	import { drawBitmap, thumbnailOf } from './thumbnail';
 	import { whyNotShown, type Undrawn } from './thumbnail-why';
 
 	/**
@@ -68,12 +68,6 @@
 		};
 	});
 
-	/** Draws the thumbnail into its canvas, at the bitmap's own size: CSS fits it to the box. */
-	function draw(canvas: HTMLCanvasElement, bitmap: ImageBitmap) {
-		canvas.width = bitmap.width;
-		canvas.height = bitmap.height;
-		canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
-	}
 	$effect(() => {
 		const blob = file.blob;
 		if (!broken) return;
@@ -115,19 +109,19 @@
 		alt=""
 		decoding="async"
 		class={className}
-		use:tooltip={why}
+		{@attach tooltip(() => why)}
 	/>
 {:else if why}
 	<span
 		class={['unreadable', className]}
-		use:tooltip={why}
+		{@attach tooltip(() => why)}
 	>
 		<IconImageOff aria-hidden="true" />
 	</span>
 {:else if small instanceof ImageBitmap}
 	<canvas
 		class={className}
-		use:draw={small}
+		{@attach drawBitmap(small)}
 	></canvas>
 {:else if thumbnail && file.blob && !small}
 	<span class={['pending', className]}></span>

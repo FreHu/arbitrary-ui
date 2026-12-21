@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import { below } from '../floating';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
@@ -41,7 +41,7 @@
 	bind:this={button}
 	class="au-copy-differences copy {BUTTON}"
 	aria-expanded={at !== undefined}
-	use:tooltip={t('patch.copyTitle')}
+	{@attach tooltip(() => t('patch.copyTitle'))}
 	onclick={() => (at = at ? undefined : below(button!))}
 >
 	{t('patch.copy')}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { isShortNumberList } from '@arbitrary-ui/core/infer/shape';
 	import { untrack } from 'svelte';
@@ -82,7 +82,7 @@
 			<!-- Baseline-aligned: the marker sits on the first line of its item's text. -->
 			<li
 				class={['au-item', { 'au-invalid': !!invalid }]}
-				use:tooltip={invalid}
+				{@attach tooltip(() => invalid)}
 				data-index={i}
 				data-path={pathAttr(s, [...path, i])}
 			>

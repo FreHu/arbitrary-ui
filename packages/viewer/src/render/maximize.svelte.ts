@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
 import { overlayParent, shadowOf } from './shadow';
 
 /** Holds the nodes shown over the window, the last on top: a table maximized inside a maximized document. */
@@ -19,6 +21,8 @@ function backdropOf(node: HTMLElement): string | undefined {
 }
 
 /** Holds every node that can be maximized, shown or not: the shortcut picks among them. */
+// Read by the shortcut when a key is pressed, not state anything shows.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
 const maximizable = new Set<HTMLElement>();
 
 /** Remembers what the reader last clicked or moved focus to: the view the shortcut means. */
@@ -96,9 +100,10 @@ export function restoreOnEscape(
  * itself moves, so the component keeps its state (sort, filters, open rows). It moves to the
  * body (see overlayParent) because the preview's containers confine fixed positioning: a
  * container query's `container-type` makes its element the box a `position: fixed` child is
- * placed in. One shown later lies over the ones before.
+ * placed in. One shown later lies over the ones before. A template adds it with the attachment
+ * `maximize`.
  */
-export function maximize(node: HTMLElement, on: boolean) {
+export function makeMaximizable(node: HTMLElement, on: boolean) {
 	let marker: Comment | undefined;
 	let overlay: HTMLDivElement | undefined;
 
@@ -145,5 +150,17 @@ export function maximize(node: HTMLElement, on: boolean) {
 			const i = shown.indexOf(node);
 			if (i >= 0) shown.splice(i, 1);
 		}
+	};
+}
+
+/**
+ * Makes the node maximizable (makeMaximizable) as an attachment: `{@attach maximize(() => on)}`.
+ * Sets it up once, then shows it over the window or puts it back each time `on` changes.
+ */
+export function maximize(on: () => boolean): Attachment<HTMLElement> {
+	return (node) => {
+		const m = untrack(() => makeMaximizable(node, on()));
+		$effect.pre(() => m.update(on()));
+		return m.destroy;
 	};
 }

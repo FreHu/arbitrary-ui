@@ -5,7 +5,7 @@
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { arrowsBetweenButtons } from '@arbitrary-ui/viewer/render/tab-keys';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import type { Folders, TrailStep } from './folders.svelte.ts';
 	import './top-bar.css';
 
@@ -32,7 +32,7 @@
 	<nav
 		{id}
 		class="trail"
-		use:arrowsBetweenButtons
+		{@attach arrowsBetweenButtons}
 		aria-label={t('app.folderPath')}
 	>
 		<ol>
@@ -42,7 +42,9 @@
 						{const to = $derived(step.folder)}
 						<button
 							class={['link', { here: step.here }]}
-							use:tooltip={step.here ? t('app.filesHere') : undefined}
+							{@attach tooltip(() =>
+								step.here ? t('app.filesHere') : undefined
+							)}
 							onclick={() => folders.show(to.id, to.dir)}
 						>
 							{step.name}
@@ -50,7 +52,7 @@
 					{:else}
 						<span
 							aria-current="page"
-							use:tooltip={path}
+							{@attach tooltip(() => path)}
 						>
 							{step.name}
 						</span>
@@ -62,7 +64,7 @@
 {:else if name}
 	<span
 		class="top-bar-text file-name"
-		use:tooltip={path}
+		{@attach tooltip(() => path)}
 	>
 		{name}
 	</span>

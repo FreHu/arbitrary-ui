@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ValueViewer from '../ValueViewer.svelte';
-import { maximize } from './maximize';
+import { makeMaximizable } from './maximize.svelte.ts';
 import { fromMore, renderOnce, show } from './table-testing';
 
 const orders = {
@@ -95,7 +95,7 @@ describe('the color under a maximized part', () => {
 		card.append(part);
 		document.body.append(card);
 
-		const shownPart = maximize(part, true);
+		const shownPart = makeMaximizable(part, true);
 		try {
 			const overlay = part.parentElement!;
 			const probe = document.createElement('div');

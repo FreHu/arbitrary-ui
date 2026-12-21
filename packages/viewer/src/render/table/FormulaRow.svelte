@@ -5,7 +5,7 @@
 	// view while the table scrolls sideways. Its button, or Esc with nothing to put back, closes it.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconX from '~icons/lucide/x';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import type { ColumnModel } from './column-model.svelte';
 	import type { FormulaEditing } from './formula-editing.svelte';
@@ -64,7 +64,7 @@
 				<button
 					class="tool-button tool-icon-button close"
 					aria-label={t('formula.closeRow')}
-					use:tooltip={t('formula.closeRow')}
+					{@attach tooltip(() => t('formula.closeRow'))}
 					onclick={(e) => formulas.close(e.currentTarget, shown)}
 				>
 					<IconX aria-hidden="true" />

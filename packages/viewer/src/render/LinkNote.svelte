@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { below, onEscape } from './floating';
 	import { inBackground } from './in-background';
@@ -51,9 +52,11 @@
 
 	/**
 	 * Sits in the top layer under the link, kept on the screen. Not `floating`: that closes on any
-	 * scroll or blur, and this says something the reader may need a moment to read.
+	 * scroll or blur, and this says something the reader may need a moment to read. Placed once,
+	 * under the link clicked when it opened.
 	 */
-	function place(node: HTMLElement, link: HTMLElement) {
+	function place(node: HTMLElement) {
+		const link = untrack(() => anchor);
 		node.popover = 'manual';
 		node.showPopover();
 		const { x, y } = below(link);
@@ -66,11 +69,9 @@
 		const escape = onEscape(() => onclose());
 		addEventListener('pointerdown', outside, true);
 		addEventListener('keydown', escape);
-		return {
-			destroy() {
-				removeEventListener('pointerdown', outside, true);
-				removeEventListener('keydown', escape);
-			}
+		return () => {
+			removeEventListener('pointerdown', outside, true);
+			removeEventListener('keydown', escape);
 		};
 	}
 </script>
@@ -78,7 +79,7 @@
 <div
 	class="au-link-note panel"
 	role="status"
-	use:place={anchor}
+	{@attach place}
 >
 	<span>{failed ?? message}</span>
 	{#each pick ?? [] as p (p.path)}

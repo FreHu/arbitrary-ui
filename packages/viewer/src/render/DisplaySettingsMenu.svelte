@@ -5,7 +5,7 @@
 	import type { DisplaySettings, HostSetting } from '../settings.svelte';
 	import DisplaySettingsFields from './DisplaySettingsFields.svelte';
 	import { below, floating } from './floating';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	/**
 	 * Offers the button that opens the reader's display settings in a popup, for hosts without room
@@ -45,7 +45,7 @@
 	bind:this={button}
 	class={['toggle', buttonClass]}
 	aria-expanded={at !== undefined}
-	use:tooltip={t('app.displaySettings')}
+	{@attach tooltip(() => t('app.displaySettings'))}
 	onclick={() => (at = at ? undefined : below(button!))}
 >
 	<IconSlidersHorizontal
@@ -56,12 +56,12 @@
 </button>
 {#if at}
 	<div
-		use:floating={{
-			...at,
+		{@attach floating(() => ({
+			...at!,
 			anchor: button,
 			onclose: () => (at = undefined),
 			focus: 'select'
-		}}
+		}))}
 		class="popup settings"
 		role="dialog"
 		aria-label={t('app.displaySettings')}

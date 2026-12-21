@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import {
 		PIN_INDEX,
@@ -63,7 +63,7 @@
 			{ right: alignRight(i, t), 'au-tf-num': numeric[i] }
 		]}
 		style={pa.style}
-		use:tooltip={t && totalTitle(t, aggLabel(t.fn, c), count)}
+		{@attach tooltip(() => t && totalTitle(t, aggLabel(t.fn, c), count))}
 	>
 		{#if t}
 			<!-- Flex, so the formatter's line breaks add no spaces. -->
@@ -73,7 +73,7 @@
 						<!-- As a sum's column is named: Σ Revenue. -->
 						<abbr
 							class="sum"
-							use:tooltip={aggLabel(t.fn, c)}
+							{@attach tooltip(() => aggLabel(t.fn, c))}
 						>
 							{tr('table.sumSign')}
 						</abbr>
@@ -107,8 +107,9 @@
 			}
 		]}
 		style={pa.style}
-		use:tooltip={cell?.differs
-			&& tr('table.statedDiffers', { sum: cell.differs })}
+		{@attach tooltip(
+			() => cell?.differs && tr('table.statedDiffers', { sum: cell.differs })
+		)}
 	>
 		{cell?.text ?? ''}
 	</td>
@@ -163,7 +164,7 @@
 	{#each stated ?? [] as cells, k (k)}
 		<tr
 			class="au-stated-totals"
-			use:tooltip={tr('table.statedTotals')}
+			{@attach tooltip(() => tr('table.statedTotals'))}
 		>
 			{@render line(cells)}
 		</tr>

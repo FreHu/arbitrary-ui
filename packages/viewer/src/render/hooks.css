@@ -60,7 +60,7 @@
 			color: var(--color-bad-ink);
 		}
 	}
-	/* A tooltip (tooltip.ts): grows out of the control it explains. */
+	/* A tooltip (tooltip.svelte.ts): grows out of the control it explains. */
 	.au-tooltip {
 		position: fixed;
 		inset: auto;
@@ -89,7 +89,7 @@
 			transition-property: none;
 		}
 	}
-	/* What fills the window (maximize.ts): the whole document, or a table over it. */
+	/* What fills the window (maximize.svelte.ts): the whole document, or a table over it. */
 	.au-maximized {
 		position: fixed;
 		inset: 0;

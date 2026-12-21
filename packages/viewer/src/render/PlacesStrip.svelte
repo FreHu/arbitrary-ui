@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { tooltip } from './tooltip';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	/**
 	 * Shows a warning strip above the document that names places in its text: what is wrong, then the
@@ -37,7 +37,7 @@
 		{#if onreveal}
 			<button
 				class="place reveal"
-				use:tooltip={revealTitle}
+				{@attach tooltip(() => revealTitle)}
 				onclick={(e) => onreveal(place.path, e.currentTarget)}
 			>
 				{place.text}

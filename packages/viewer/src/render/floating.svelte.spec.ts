@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { floating } from './floating';
+import { openFloating } from './floating';
 
 /** Builds a popup and its anchor, both inside a shadow root, as the `<arbitrary-ui>` tag has them. */
 function inShadow() {
@@ -30,7 +30,7 @@ describe('a popup in a shadow root', () => {
 	it('stays open when a pointer goes down inside it', () => {
 		const { anchor, menu } = inShadow();
 		const onclose = vi.fn();
-		const action = floating(menu, {
+		const action = openFloating(menu, {
 			x: 10,
 			y: 10,
 			onclose,

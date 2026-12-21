@@ -19,7 +19,7 @@
 		rowTitle
 	} from './page-songs.svelte';
 	import { onDestroy, untrack } from 'svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import IconAudioWaveform from '~icons/lucide/audio-waveform';
 	import IconMusic from '~icons/lucide/music';
 	import Transport from './Transport.svelte';
@@ -241,7 +241,7 @@
 									<!-- Stays on a song the playlist went past, its tooltip saying why. -->
 									<span
 										class="failed byline small-note"
-										use:tooltip={why}
+										{@attach tooltip(() => why)}
 									>
 										{t('music.bar.couldNotPlay')}
 									</span>
@@ -294,7 +294,7 @@
 				{:else}
 					<button
 						class="check tool-button tool-icon-button compact"
-						use:tooltip={t('music.quality.checkAllTitle')}
+						{@attach tooltip(() => t('music.quality.checkAllTitle'))}
 						onclick={checkAll}
 					>
 						<IconAudioWaveform aria-hidden="true" />{t(

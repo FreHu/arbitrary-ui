@@ -7,7 +7,7 @@
 	import IconSearch from '~icons/lucide/search';
 	import IconSpace from '~icons/lucide/space';
 	import IconX from '~icons/lucide/x';
-	import { tooltip } from '../tooltip';
+	import { tooltip } from '../tooltip.svelte.ts';
 
 	/**
 	 * Offers the search box every view finds with: the query, the switches for each word anywhere and for a regular expression,
@@ -103,7 +103,7 @@
 				aria-pressed={words}
 				{disabled}
 				aria-label={t('find.words')}
-				use:tooltip={t('find.wordsTitle')}
+				{@attach tooltip(() => t('find.wordsTitle'))}
 				onclick={() => {
 					words = !words;
 					input?.focus();
@@ -116,7 +116,7 @@
 				aria-pressed={regex}
 				{disabled}
 				aria-label={t('find.regex')}
-				use:tooltip={t('find.regex')}
+				{@attach tooltip(() => t('find.regex'))}
 				onclick={() => {
 					regex = !regex;
 					input?.focus();
@@ -137,7 +137,7 @@
 				<button
 					class="au-find-stop secondary-button stop"
 					onclick={onstop}
-					use:tooltip={t('find.stopTitle')}
+					{@attach tooltip(() => t('find.stopTitle'))}
 				>
 					{t('find.stop')}
 				</button>
@@ -146,7 +146,7 @@
 				class="au-find-step icon-button"
 				disabled={!canStep}
 				aria-label={t('find.previousMatch')}
-				use:tooltip={t('find.previousMatchTitle')}
+				{@attach tooltip(() => t('find.previousMatchTitle'))}
 				onclick={() => onstep(-1)}
 			>
 				<IconChevronUp
@@ -158,7 +158,7 @@
 				class="au-find-step icon-button"
 				disabled={!canStep}
 				aria-label={t('find.nextMatch')}
-				use:tooltip={t('find.nextMatchTitle')}
+				{@attach tooltip(() => t('find.nextMatchTitle'))}
 				onclick={() => onstep(1)}
 			>
 				<IconChevronDown
@@ -172,7 +172,7 @@
 				class="icon-button"
 				aria-pressed={list.shown}
 				aria-label={t('find.list')}
-				use:tooltip={t('find.listTitle')}
+				{@attach tooltip(() => t('find.listTitle'))}
 				onclick={() => {
 					list.toggle();
 					input?.focus();
@@ -189,7 +189,7 @@
 				class="icon-button"
 				onclick={onclose}
 				aria-label={t('find.close')}
-				use:tooltip={t('find.close')}
+				{@attach tooltip(() => t('find.close'))}
 			>
 				<IconX
 					class="icon"

@@ -2,7 +2,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
 	import { safeHtml } from '../render/markdown/safe-html';
-	import { tooltip } from '../render/tooltip';
+	import { tooltip } from '../render/tooltip.svelte.ts';
 	import IconX from '~icons/lucide/x';
 	import {
 		entriesAfter,
@@ -51,7 +51,7 @@
 </script>
 
 <dialog
-	use:modal
+	{@attach modal}
 	class="au-changelog modal dialog"
 	aria-labelledby="{uid}-title"
 	{onclose}
@@ -67,7 +67,7 @@
 			class="icon-button"
 			onclick={(e) => e.currentTarget.closest('dialog')?.close()}
 			aria-label={t('changelog.close')}
-			use:tooltip={t('changelog.close')}
+			{@attach tooltip(() => t('changelog.close'))}
 		>
 			<IconX aria-hidden="true" />
 		</button>
@@ -84,7 +84,7 @@
 				</h3>
 				<div
 					class="au-markdown entry-body"
-					use:links
+					{@attach links}
 				>
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- micromark's output of our own CHANGELOG.md, sanitized (safe-html.ts) -->
 					{@html html(entry.markdown)}
