@@ -1,5 +1,54 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- PDF files open in the browser's own viewer, with **Open in a new tab**, version and size. Where a page can't frame PDFs (such as GitHub pull request artifacts), it shows a link with the name and size instead.
+- Test results (JUnit XML, Jest and Vitest JSON, CTRF and TRX) open as a test report with run counts and a table of every test, failures first, with failure messages under the row and stack traces closed below them.
+- New `"detail": "closed"` option in the aui file puts a detail column's line under each row closed under its heading; Find opens it when a match is inside.
+- Empty lists and objects no longer show a line of their own in a detail column.
+- Messages containing `key: value` inside braces (such as `AssertionError: expected { total: 121 } to deeply equal { total: 120 }`) no longer get mistaken for CSS.
+- **Chart** has its own button in the table toolbar instead of sitting inside the `…` menu.
+- Parquet files and Excel workbooks can be embedded in markdown (`[Trips](trips.parquet "embed")`, `![[trips.parquet]]`). Workbooks over 3 MB stay a link.
+- Exported pages leave out embeds too large to show instead of bundling their bytes.
+- Parquet decimals keep every digit instead of rounding (in cells, totals, comparisons, exports and column summaries), and VARIANT columns written by DuckDB 2.0 are decoded.
+- Numbers keep their written digits in comparisons, search and JSONPath filters: long decimals differing past the 17th digit are no longer reported as equal, search finds `1.50`, `1e3` and `0x1F` as typed, and JSONPath filters compare and order integers past 2⁵³ exactly.
+- Microsecond timestamps in Chrome/Perfetto traces and V8 `.cpuprofile` files read as microseconds instead of dates in 2078. `sourceUnit` now accepts `us`.
+- Markup without an XML declaration or extension (such as `Directory.Packages.props`) opens as XML instead of a log.
+- Markdown ```` ```diff ```` and ```` ```patch ```` blocks strip shared leading indentation after `+`, `-` and space markers.
+- New `has(row, 'field')` formula tells a `null` field apart from a missing one.
+- Long URLs in link columns use the room the table leaves instead of cutting at a fixed width.
+- Keyed table keys containing dots (such as `2.1`) fill their added columns, a `sort` option applies even when its column is hidden or left out of `columns`, and `unnest` parent labels use a stated `title` or a name/path field at any length.
+- Heading names spell `GitHub` and `VS Code` as written (`githubUrl` reads "GitHub URL").
+- Fixed workbooks failing when a cell style omits `numFmtId`, or losing custom number formats numbered 100–163.
+- Missing-file links no longer offer to create empty binary files (only text files), and folder listings without binary files no longer warn about a missing `binary` field.
+- Failed markdown embeds show their error instead of staying stuck loading, and music waveforms no longer overwrite a newer file read with an older one.
+
+### Web app
+
+- **Export → Data and settings, zipped** now includes embedded and referenced files (each with its aui file), matching **Export → A page**.
+- Links in examples to files shipped beside them open those files with their aui file.
+- New **Where it runs** example category with a page per host, plus a **Parquet's awkward types** example page.
+
+### VS Code
+
+- Added **Browse the Arbitrary UI Examples** command.
+
+### Command line
+
+- `export` warns when a page exceeds 3.9 MB (past GitHub's pull request artifact limit).
+- `export`, `report` and `expr` read embedded Parquet files and workbooks, and print embed warnings in the file's order.
+- `export` enforces the license key for `--brand`, `--brand-link` and `--no-brand`, reading `ARBITRARY_UI_LICENSE_KEY` or `license-key` in the config folder.
+
+### `<arbitrary-ui>` tag
+
+- `mountViewer` enforces the license key for `brand` options too.
+
+### Site
+
+- The home page lists PDF under **Works with**, links each host card to its example page, and makes the hero frame dots clickable buttons with keyboard navigation.
+
 ## [0.13.0] - 2026-12-20
 
 ### Everywhere
