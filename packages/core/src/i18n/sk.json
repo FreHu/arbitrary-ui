@@ -1068,6 +1068,8 @@
 	"value.markdownEmbedUnreadable": "Súbor sa nepodarilo prečítať: {name}",
 	"value.markdownEmbedTooLarge": "Súbor je príliš veľký na zobrazenie v texte: {name}",
 	"value.markdownEmbedTooLargeTitle": "Priamo v texte sa zobrazia súbory do {limit} a {path} má {size}: otvorte ho samostatne.",
+	"value.markdownEmbedKind": "Tento typ súboru sa v texte nezobrazí: {name}",
+	"value.markdownEmbedKindTitle": "{path} je typ súboru, ktorý sa priamo v texte nezobrazí: otvorte ho samostatne.",
 	"value.markdownCallout": "{kind, select,\n  abstract {Zhrnutie}\n  info {Informácia}\n  todo {Úloha}\n  tip {Tip}\n  important {Dôležité}\n  success {Hotovo}\n  question {Otázka}\n  warning {Upozornenie}\n  caution {Pozor}\n  failure {Zlyhanie}\n  danger {Nebezpečenstvo}\n  bug {Chyba}\n  example {Príklad}\n  quote {Citát}\n  note {Poznámka}\n  other {Poznámka}}",
 	"value.markdownDataDecoded": "{lang, select,\n  json {JSON, dekódovaný z base64}\n  jsonc {JSON, dekódovaný z base64}\n  csv {CSV, dekódované z base64}\n  tsv {TSV, dekódované z base64}\n  other {JSON, dekódovaný z base64}}",
 	"value.fieldKind": "{kind, select,\n  text {Text}\n  markdown {Markdown}\n  number {Číslo}\n  money {Peniaze}\n  date {Dátum a čas}\n  duration {Trvanie}\n  boolean {Áno alebo nie}\n  chip {Kategória}\n  email {E-mailová adresa}\n  link {Odkaz}\n  id {Identifikátor}\n  code {Kód}\n  color {Farba}\n  image {Obrázok}\n  object {Objekt}\n  list {Zoznam}\n  json {JSON zapísaný ako text}\n  cut {JSON, odseknutý: zvyšok odrezalo to, čo hodnotu vytvorilo, a je zobrazený uzavretý tam, kde končí}\n  other {Iné}}",

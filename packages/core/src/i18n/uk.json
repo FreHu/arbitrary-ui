@@ -1068,6 +1068,8 @@
 	"value.markdownEmbedUnreadable": "Не вдалося прочитати файл: {name}",
 	"value.markdownEmbedTooLarge": "Завеликий файл, щоб показати його в тексті: {name}",
 	"value.markdownEmbedTooLargeTitle": "{path} має {size}, більше за {limit}, що показується просто в тексті: відкрийте його окремо.",
+	"value.markdownEmbedKind": "Такий файл не показується в тексті: {name}",
+	"value.markdownEmbedKindTitle": "{path} — файл такого типу, що не показується просто в тексті: відкрийте його окремо.",
 	"value.markdownCallout": "{kind, select,\n  abstract {Коротко}\n  info {Інформація}\n  todo {Завдання}\n  tip {Порада}\n  important {Важливо}\n  success {Готово}\n  question {Питання}\n  warning {Попередження}\n  caution {Обережно}\n  failure {Невдача}\n  danger {Небезпека}\n  bug {Помилка}\n  example {Приклад}\n  quote {Цитата}\n  note {Примітка}\n  other {Примітка}}",
 	"value.markdownDataDecoded": "{lang, select,\n  json {JSON, декодований з base64}\n  jsonc {JSON, декодований з base64}\n  csv {CSV, декодований з base64}\n  tsv {TSV, декодований з base64}\n  other {JSON, декодований з base64}}",
 	"value.fieldKind": "{kind, select,\n  text {Текст}\n  markdown {Markdown}\n  number {Число}\n  money {Гроші}\n  date {Дата й час}\n  duration {Тривалість}\n  boolean {Так або ні}\n  chip {Категорія}\n  email {Адреса електронної пошти}\n  link {Посилання}\n  id {Ідентифікатор}\n  code {Код}\n  color {Колір}\n  image {Зображення}\n  object {Об’єкт}\n  list {Список}\n  json {JSON, записаний як текст}\n  cut {JSON, обрізаний: решту обрізало те, що створило значення, і його показано закритим там, де він уривається}\n  other {Інше}}",
