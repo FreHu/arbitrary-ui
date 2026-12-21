@@ -10,6 +10,8 @@ tags: [warehouse, onboarding]
 Plain CommonMark and GFM tables: what every markdown file uses. **Bold**, *emphasis*, _also emphasis_, `inline code`, a [link](https://example.com/handbook "The handbook online") and a hard\
 line break.
 
+Each sample is written as its tools write it. What you see drawn is supported; what stays plain text or is missing is not.
+
 ## Receiving
 
 1. Check the delivery note against the purchase order.

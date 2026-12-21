@@ -2,6 +2,8 @@
 
 What GitHub renders on top of CommonMark and tables: the rest of GFM, alerts, footnotes and a subset of HTML.
 
+Each sample is written as its tools write it. What you see drawn is supported; what stays plain text or is missing is not.
+
 ## Strikethrough
 
 ~~Ship on Friday~~ Ship on Monday. One tilde works on GitHub too: ~like this~.

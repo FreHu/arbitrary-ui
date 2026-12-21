@@ -2,6 +2,8 @@
 
 Formulas as GitHub, GitLab, Obsidian, Jupyter and Pandoc write them, in TeX.
 
+Each sample is written as its tools write it. What you see drawn is supported; what stays plain text or is missing is not.
+
 ## Inline
 
 Reorder when stock falls below $s = d \cdot L + z \sigma_d \sqrt{L}$, where $d$ is the daily demand and $L$ the lead time in days.

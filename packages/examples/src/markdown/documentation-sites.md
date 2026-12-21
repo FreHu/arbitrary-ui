@@ -2,6 +2,8 @@
 
 What documentation generators and Pandoc add: admonitions, attributes, definition lists, tabs, includes.
 
+Each sample is written as its tools write it. What you see drawn is supported; what stays plain text or is missing is not.
+
 [[toc]]
 
 [TOC]

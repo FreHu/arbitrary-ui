@@ -2,6 +2,8 @@
 
 Fenced blocks other tools draw. GitHub draws maps and 3D models itself; the rest need GitLab, Kroki, a documentation site's plugin or an editor extension.
 
+Each sample is written as its tools write it. What you see drawn is supported; a block that stays code under its format’s name is not drawn.
+
 ## Map: GeoJSON (GitHub)
 
 ```geojson
