@@ -1,0 +1,44 @@
+{
+	"zip": {
+		"label": {
+			"cs": "PSČ",
+			"sk": "PSČ",
+			"uk": "Індекс"
+		}
+	},
+	"total": {
+		"label": {
+			"cs": "Celkem",
+			"sk": "Spolu",
+			"uk": "Разом"
+		}
+	},
+	"from": {
+		"label": {
+			"cs": "Od",
+			"sk": "Od",
+			"uk": "Від"
+		}
+	},
+	"to": {
+		"label": {
+			"cs": "Do",
+			"sk": "Do",
+			"uk": "До"
+		}
+	},
+	"data": {
+		"label": {
+			"cs": "Data",
+			"sk": "Dáta",
+			"uk": "Дані"
+		}
+	},
+	"page": {
+		"label": {
+			"cs": "Stránka",
+			"sk": "Strana",
+			"uk": "Сторінка"
+		}
+	}
+}

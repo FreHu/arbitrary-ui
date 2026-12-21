@@ -79,8 +79,8 @@ describe('the preview of a data file', () => {
 			example('api-responses'),
 			example('logs-and-formats'),
 			example('markdown'),
-			// A table with its options and CSS beside it, as a file the preview opens alone.
-			fixture('options-and-css')
+			// Data with its aui file and CSS, or its JSON Schema, beside it, as a file the preview opens alone.
+			fixture('files-beside-data')
 		]
 	});
 

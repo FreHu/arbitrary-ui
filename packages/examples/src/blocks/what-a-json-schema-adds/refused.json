@@ -1,0 +1,17 @@
+{
+	"method": {
+		"title": "Paid by",
+		"description": "How the customer paid: each way has its own fields",
+		"oneOf": [
+			{
+				"$ref": "#/$defs/card"
+			},
+			{
+				"$ref": "#/$defs/bankTransfer"
+			},
+			{
+				"$ref": "#/$defs/payPal"
+			}
+		]
+	}
+}

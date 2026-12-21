@@ -9,15 +9,22 @@
 					"data": {
 						"type": "array",
 						"title": "Shipments",
-						"items": { "$ref": "#/components/schemas/Shipment" }
+						"items": {
+							"$ref": "#/components/schemas/Shipment"
+						}
 					},
-					"page": { "$ref": "#/components/schemas/Page" }
+					"page": {
+						"$ref": "#/components/schemas/Page"
+					}
 				}
 			},
 			"Shipment": {
 				"type": "object",
 				"properties": {
-					"id": { "type": "string", "title": "Shipment" },
+					"id": {
+						"type": "string",
+						"title": "Shipment"
+					},
 					"trk": {
 						"type": "string",
 						"title": "Tracking number",
@@ -34,9 +41,18 @@
 							"Needs attention"
 						]
 					},
-					"from": { "$ref": "#/components/schemas/Place", "title": "From" },
-					"to": { "$ref": "#/components/schemas/Place", "title": "To" },
-					"kg": { "type": "number", "title": "Weight (kg)" },
+					"from": {
+						"$ref": "#/components/schemas/Place",
+						"title": "From"
+					},
+					"to": {
+						"$ref": "#/components/schemas/Place",
+						"title": "To"
+					},
+					"kg": {
+						"type": "number",
+						"title": "Weight (kg)"
+					},
 					"eta": {
 						"type": "string",
 						"format": "date-time",
@@ -48,17 +64,32 @@
 			"Place": {
 				"type": "object",
 				"properties": {
-					"cty": { "type": "string", "title": "City" },
-					"zip": { "type": "string", "title": "Postcode" }
+					"cty": {
+						"type": "string",
+						"title": "City"
+					},
+					"zip": {
+						"type": "string",
+						"title": "Postcode"
+					}
 				}
 			},
 			"Page": {
 				"type": "object",
 				"title": "Page",
 				"properties": {
-					"n": { "type": "integer", "title": "Page" },
-					"of": { "type": "integer", "title": "Pages" },
-					"total": { "type": "integer", "title": "Shipments in all" }
+					"n": {
+						"type": "integer",
+						"title": "Page"
+					},
+					"of": {
+						"type": "integer",
+						"title": "Pages"
+					},
+					"total": {
+						"type": "integer",
+						"title": "Shipments in all"
+					}
 				}
 			}
 		}

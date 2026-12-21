@@ -6,8 +6,8 @@
 - **`fixtures/`**: files specs and scripts open by id (`?example=huge-table`), left out of the picker by `exampleGroups()`. Stress files, the gitignored 100,000-row table, and the halves of merged examples go here, not out of the repo.
 - **Non-example files**:
   - `blocks/<page>/<name>.<ext>` (+ `<name>.aui.json`): written and cleared each `npm run examples` run for tutorial blocks; never listed as examples.
-  - `markdown/<page>/` and `where-it-runs/<page>/`: files embedded by a markdown page (`beside` glob); never listed. A generated page's are written from its `beside` (`scripts/examples/example.ts`), each with an aui file wording the shared fields it holds, since its category's `aui.json` doesn't reach a subfolder.
-  - `$ref` target schemas (`common.schema.json`, `shipping-api.schema.json`): sit in the category, never listed.
+  - `<category>/<page>/` beside `<category>/<page>.md`: the files that markdown page embeds (`beside` glob), with their aui files, schemas and CSS; never listed (examplesFrom). A generated page's are written from its `beside` (`scripts/examples/example.ts`), each data file with an aui file wording the shared fields it holds, since its category's `aui.json` doesn't reach a subfolder.
+  - `$ref` target schemas in a category (`*.schema.json` beside no data file of its name): never listed.
 - **Shared words**: `scripts/examples/shared-labels.json` holds fields' labels and values in Czech, Slovak and Ukrainian, by hand. `npm run examples` writes each category's `aui.json` with the entries for the fields its data files and markdown pages' block files hold, and no others. A folder's `aui.json` applies to its own folder only, so a folder example words its fields in its own `aui.json`. `name.aui.json` wins over its folder's. Every category file must word each field in all three languages (`labels.spec.ts`).
 - `.prettierignore` skips `messy-data/`, `fixtures/` and `markdown/` so messy inputs and markdown syntaxes stay untouched.
 - Core/viewer/plugin source code must not import `@arbitrary-ui/examples` (specs may).

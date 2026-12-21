@@ -1,0 +1,1202 @@
+[
+	{
+		"ord_no": "A0880001",
+		"cust": "Ann Horvat",
+		"st": "D",
+		"chan": "W",
+		"amt": 472.66,
+		"ccy": "EUR",
+		"ts": "2026-03-01T17:32:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880002",
+		"cust": "Bob Berg",
+		"st": "P",
+		"chan": "S",
+		"amt": 418.17,
+		"ccy": "CZK",
+		"ts": "2026-03-17T13:35:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880003",
+		"cust": "Jan Berg",
+		"st": "P",
+		"chan": "W",
+		"amt": 684.74,
+		"ccy": "EUR",
+		"ts": "2026-04-09T14:14:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880004",
+		"cust": "Greta Smith",
+		"st": "P",
+		"chan": "W",
+		"amt": 408.57,
+		"ccy": "EUR",
+		"ts": "2026-03-20T13:38:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880005",
+		"cust": "Greta Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 498.41,
+		"ccy": "CZK",
+		"ts": "2026-04-06T13:57:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880006",
+		"cust": "Ann Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 660.26,
+		"ccy": "EUR",
+		"ts": "2026-03-17T17:31:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880007",
+		"cust": "Cleo Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 864.45,
+		"ccy": "EUR",
+		"ts": "2026-03-25T08:31:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880008",
+		"cust": "Jan Müller",
+		"st": "P",
+		"chan": "T",
+		"amt": 448.09,
+		"ccy": "EUR",
+		"ts": "2026-03-06T20:10:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880009",
+		"cust": "Filip Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 809.47,
+		"ccy": "EUR",
+		"ts": "2026-03-20T23:23:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880010",
+		"cust": "Filip Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 20.58,
+		"ccy": "EUR",
+		"ts": "2026-03-10T20:55:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880011",
+		"cust": "Ann Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 20.13,
+		"ccy": "EUR",
+		"ts": "2026-03-17T11:04:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880012",
+		"cust": "Ann Novak",
+		"st": "S",
+		"chan": "W",
+		"amt": 134.79,
+		"ccy": "EUR",
+		"ts": "2026-03-24T12:51:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880013",
+		"cust": "Greta Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 759.61,
+		"ccy": "CZK",
+		"ts": "2026-03-20T08:39:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880014",
+		"cust": "Bob Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 49.31,
+		"ccy": "EUR",
+		"ts": "2026-03-05T20:26:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880015",
+		"cust": "Cleo Smith",
+		"st": "P",
+		"chan": "T",
+		"amt": 880.86,
+		"ccy": "EUR",
+		"ts": "2026-04-08T07:22:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880016",
+		"cust": "Bob Kowalski",
+		"st": "P",
+		"chan": "S",
+		"amt": 97.19,
+		"ccy": "EUR",
+		"ts": "2026-03-02T16:59:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880017",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 284.25,
+		"ccy": "EUR",
+		"ts": "2026-04-03T13:57:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880018",
+		"cust": "Jan Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 30.12,
+		"ccy": "EUR",
+		"ts": "2026-03-09T10:07:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880019",
+		"cust": "Ann Müller",
+		"st": "D",
+		"chan": "S",
+		"amt": 50.49,
+		"ccy": "EUR",
+		"ts": "2026-04-12T16:17:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880020",
+		"cust": "Bob Smith",
+		"st": "C",
+		"chan": "W",
+		"amt": 846.69,
+		"ccy": "EUR",
+		"ts": "2026-03-03T07:19:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880021",
+		"cust": "Ann Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 24.88,
+		"ccy": "EUR",
+		"ts": "2026-04-06T20:49:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880022",
+		"cust": "Ann Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 184.65,
+		"ccy": "EUR",
+		"ts": "2026-03-26T05:22:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880023",
+		"cust": "Bob Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 88.16,
+		"ccy": "EUR",
+		"ts": "2026-03-03T18:05:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880024",
+		"cust": "Ann Kowalski",
+		"st": "C",
+		"chan": "W",
+		"amt": 392.62,
+		"ccy": "EUR",
+		"ts": "2026-04-10T03:55:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880025",
+		"cust": "Filip Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 23.37,
+		"ccy": "EUR",
+		"ts": "2026-03-24T20:12:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880026",
+		"cust": "Cleo Smith",
+		"st": "S",
+		"chan": "W",
+		"amt": 343.24,
+		"ccy": "EUR",
+		"ts": "2026-03-13T18:56:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880027",
+		"cust": "Eva Svoboda",
+		"st": "P",
+		"chan": "W",
+		"amt": 65.41,
+		"ccy": "EUR",
+		"ts": "2026-03-03T02:23:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880028",
+		"cust": "Cleo Smith",
+		"st": "P",
+		"chan": "W",
+		"amt": 215.24,
+		"ccy": "CZK",
+		"ts": "2026-04-08T00:15:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880029",
+		"cust": "Eva Kowalski",
+		"st": "S",
+		"chan": "W",
+		"amt": 158.05,
+		"ccy": "EUR",
+		"ts": "2026-03-10T12:24:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880030",
+		"cust": "Ann Smith",
+		"st": "P",
+		"chan": "W",
+		"amt": 753.22,
+		"ccy": "EUR",
+		"ts": "2026-03-17T13:00:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880031",
+		"cust": "Ann Silva",
+		"st": "P",
+		"chan": "W",
+		"amt": 120.27,
+		"ccy": "EUR",
+		"ts": "2026-03-10T16:10:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880032",
+		"cust": "Filip Berg",
+		"st": "P",
+		"chan": "W",
+		"amt": 144.08,
+		"ccy": "EUR",
+		"ts": "2026-03-07T11:10:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880033",
+		"cust": "Ann Berg",
+		"st": "C",
+		"chan": "T",
+		"amt": 90.87,
+		"ccy": "EUR",
+		"ts": "2026-03-30T07:06:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880034",
+		"cust": "Ann Svoboda",
+		"st": "C",
+		"chan": "W",
+		"amt": 200.33,
+		"ccy": "EUR",
+		"ts": "2026-04-04T19:04:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880035",
+		"cust": "Dan Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 68.52,
+		"ccy": "EUR",
+		"ts": "2026-03-15T19:48:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880036",
+		"cust": "Cleo Svoboda",
+		"st": "P",
+		"chan": "W",
+		"amt": 36.18,
+		"ccy": "EUR",
+		"ts": "2026-04-14T00:52:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880037",
+		"cust": "Eva Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 86.39,
+		"ccy": "EUR",
+		"ts": "2026-03-04T23:22:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880038",
+		"cust": "Dan Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 46.77,
+		"ccy": "CZK",
+		"ts": "2026-03-19T18:03:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880039",
+		"cust": "Cleo Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 712.94,
+		"ccy": "EUR",
+		"ts": "2026-03-28T07:02:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880040",
+		"cust": "Eva Smith",
+		"st": "S",
+		"chan": "W",
+		"amt": 134.26,
+		"ccy": "EUR",
+		"ts": "2026-03-23T02:57:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880041",
+		"cust": "Dan Novak",
+		"st": "S",
+		"chan": "W",
+		"amt": 70.27,
+		"ccy": "EUR",
+		"ts": "2026-03-10T17:37:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880042",
+		"cust": "Dan Novak",
+		"st": "D",
+		"chan": "W",
+		"amt": 660.19,
+		"ccy": "CZK",
+		"ts": "2026-03-08T12:13:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880043",
+		"cust": "Hugo Smith",
+		"st": "P",
+		"chan": "W",
+		"amt": 297.6,
+		"ccy": "EUR",
+		"ts": "2026-04-02T05:00:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880044",
+		"cust": "Greta Svoboda",
+		"st": "P",
+		"chan": "W",
+		"amt": 217.35,
+		"ccy": "EUR",
+		"ts": "2026-04-05T00:22:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880045",
+		"cust": "Bob Smith",
+		"st": "P",
+		"chan": "W",
+		"amt": 146.33,
+		"ccy": "EUR",
+		"ts": "2026-03-09T03:40:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880046",
+		"cust": "Ann Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 22.7,
+		"ccy": "EUR",
+		"ts": "2026-04-08T01:14:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880047",
+		"cust": "Ann Smith",
+		"st": "P",
+		"chan": "T",
+		"amt": 716.68,
+		"ccy": "EUR",
+		"ts": "2026-04-05T02:11:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880048",
+		"cust": "Ann Horvat",
+		"st": "P",
+		"chan": "W",
+		"amt": 497.48,
+		"ccy": "CZK",
+		"ts": "2026-04-09T21:29:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880049",
+		"cust": "Cleo Kowalski",
+		"st": "P",
+		"chan": "S",
+		"amt": 61.41,
+		"ccy": "EUR",
+		"ts": "2026-03-27T04:41:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880050",
+		"cust": "Cleo Kowalski",
+		"st": "P",
+		"chan": "T",
+		"amt": 67.19,
+		"ccy": "EUR",
+		"ts": "2026-03-11T06:07:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880051",
+		"cust": "Ann Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 585.72,
+		"ccy": "EUR",
+		"ts": "2026-03-17T20:27:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880052",
+		"cust": "Iris Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 64.83,
+		"ccy": "EUR",
+		"ts": "2026-04-06T19:59:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880053",
+		"cust": "Filip Novak",
+		"st": "C",
+		"chan": "W",
+		"amt": 357.04,
+		"ccy": "EUR",
+		"ts": "2026-03-22T05:15:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880054",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "T",
+		"amt": 362.37,
+		"ccy": "EUR",
+		"ts": "2026-03-02T21:15:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880055",
+		"cust": "Ann Berg",
+		"st": "P",
+		"chan": "W",
+		"amt": 306.82,
+		"ccy": "EUR",
+		"ts": "2026-03-24T19:03:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880056",
+		"cust": "Greta Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 697.08,
+		"ccy": "EUR",
+		"ts": "2026-03-24T18:58:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880057",
+		"cust": "Greta Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 527.89,
+		"ccy": "CZK",
+		"ts": "2026-03-16T23:18:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880058",
+		"cust": "Ann Silva",
+		"st": "P",
+		"chan": "W",
+		"amt": 99.28,
+		"ccy": "EUR",
+		"ts": "2026-04-13T14:27:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880059",
+		"cust": "Hugo Müller",
+		"st": "S",
+		"chan": "S",
+		"amt": 586.22,
+		"ccy": "EUR",
+		"ts": "2026-04-02T14:36:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880060",
+		"cust": "Cleo Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 166.68,
+		"ccy": "EUR",
+		"ts": "2026-04-11T14:54:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880061",
+		"cust": "Cleo Novak",
+		"st": "D",
+		"chan": "W",
+		"amt": 38.82,
+		"ccy": "EUR",
+		"ts": "2026-03-09T14:07:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880062",
+		"cust": "Bob Novak",
+		"st": "P",
+		"chan": "T",
+		"amt": 47.86,
+		"ccy": "EUR",
+		"ts": "2026-03-29T22:50:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880063",
+		"cust": "Bob Novak",
+		"st": "C",
+		"chan": "T",
+		"amt": 167.76,
+		"ccy": "EUR",
+		"ts": "2026-04-10T09:06:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880064",
+		"cust": "Dan Novak",
+		"st": "D",
+		"chan": "S",
+		"amt": 166.28,
+		"ccy": "EUR",
+		"ts": "2026-04-09T01:37:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880065",
+		"cust": "Dan Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 380.17,
+		"ccy": "EUR",
+		"ts": "2026-03-18T14:23:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880066",
+		"cust": "Ann Silva",
+		"st": "P",
+		"chan": "S",
+		"amt": 900.67,
+		"ccy": "EUR",
+		"ts": "2026-03-30T08:56:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880067",
+		"cust": "Ann Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 406.19,
+		"ccy": "EUR",
+		"ts": "2026-03-20T13:55:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880068",
+		"cust": "Greta Smith",
+		"st": "S",
+		"chan": "W",
+		"amt": 83.08,
+		"ccy": "EUR",
+		"ts": "2026-03-08T18:20:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880069",
+		"cust": "Ann Svoboda",
+		"st": "C",
+		"chan": "T",
+		"amt": 152.55,
+		"ccy": "EUR",
+		"ts": "2026-04-06T22:11:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880070",
+		"cust": "Iris Kowalski",
+		"st": "P",
+		"chan": "T",
+		"amt": 100.82,
+		"ccy": "EUR",
+		"ts": "2026-03-25T04:40:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880071",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 34.16,
+		"ccy": "CZK",
+		"ts": "2026-03-09T01:48:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880072",
+		"cust": "Jan Smith",
+		"st": "D",
+		"chan": "W",
+		"amt": 61.85,
+		"ccy": "EUR",
+		"ts": "2026-03-28T05:38:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880073",
+		"cust": "Ann Smith",
+		"st": "P",
+		"chan": "W",
+		"amt": 740.62,
+		"ccy": "EUR",
+		"ts": "2026-04-05T20:56:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880074",
+		"cust": "Filip Novak",
+		"st": "D",
+		"chan": "W",
+		"amt": 243.72,
+		"ccy": "CZK",
+		"ts": "2026-04-05T15:18:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880075",
+		"cust": "Hugo Smith",
+		"st": "C",
+		"chan": "W",
+		"amt": 495.81,
+		"ccy": "EUR",
+		"ts": "2026-03-20T02:52:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880076",
+		"cust": "Ann Novak",
+		"st": "S",
+		"chan": "W",
+		"amt": 107.13,
+		"ccy": "EUR",
+		"ts": "2026-04-09T21:30:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880077",
+		"cust": "Filip Novak",
+		"st": "P",
+		"chan": "T",
+		"amt": 903.09,
+		"ccy": "CZK",
+		"ts": "2026-03-05T03:26:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880078",
+		"cust": "Bob Novak",
+		"st": "S",
+		"chan": "W",
+		"amt": 603.65,
+		"ccy": "EUR",
+		"ts": "2026-04-08T19:28:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880079",
+		"cust": "Bob Smith",
+		"st": "P",
+		"chan": "W",
+		"amt": 459.66,
+		"ccy": "EUR",
+		"ts": "2026-04-11T08:36:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880080",
+		"cust": "Hugo Novak",
+		"st": "P",
+		"chan": "S",
+		"amt": 190.07,
+		"ccy": "EUR",
+		"ts": "2026-04-01T01:15:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880081",
+		"cust": "Ann Berg",
+		"st": "P",
+		"chan": "W",
+		"amt": 631.04,
+		"ccy": "EUR",
+		"ts": "2026-04-11T19:53:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880082",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 84.31,
+		"ccy": "CZK",
+		"ts": "2026-03-07T17:14:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880083",
+		"cust": "Eva Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 352.64,
+		"ccy": "EUR",
+		"ts": "2026-04-08T19:54:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880084",
+		"cust": "Filip Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 99.83,
+		"ccy": "EUR",
+		"ts": "2026-03-29T21:37:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880085",
+		"cust": "Cleo Svoboda",
+		"st": "P",
+		"chan": "S",
+		"amt": 710.83,
+		"ccy": "CZK",
+		"ts": "2026-04-14T09:50:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880086",
+		"cust": "Eva Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 540.15,
+		"ccy": "EUR",
+		"ts": "2026-03-01T05:58:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880087",
+		"cust": "Hugo Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 129.8,
+		"ccy": "EUR",
+		"ts": "2026-04-10T22:59:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880088",
+		"cust": "Cleo Smith",
+		"st": "C",
+		"chan": "S",
+		"amt": 194.41,
+		"ccy": "EUR",
+		"ts": "2026-03-15T12:40:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880089",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 842.91,
+		"ccy": "EUR",
+		"ts": "2026-03-18T18:13:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880090",
+		"cust": "Dan Kowalski",
+		"st": "S",
+		"chan": "W",
+		"amt": 898.14,
+		"ccy": "EUR",
+		"ts": "2026-04-03T04:27:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880091",
+		"cust": "Jan Smith",
+		"st": "C",
+		"chan": "T",
+		"amt": 39.24,
+		"ccy": "EUR",
+		"ts": "2026-03-08T13:29:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880092",
+		"cust": "Eva Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 67.47,
+		"ccy": "EUR",
+		"ts": "2026-03-12T21:53:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880093",
+		"cust": "Greta Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 56.57,
+		"ccy": "EUR",
+		"ts": "2026-04-03T03:20:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880094",
+		"cust": "Iris Berg",
+		"st": "P",
+		"chan": "W",
+		"amt": 228.95,
+		"ccy": "EUR",
+		"ts": "2026-03-28T04:51:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880095",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 292.38,
+		"ccy": "EUR",
+		"ts": "2026-03-09T20:24:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880096",
+		"cust": "Bob Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 688.85,
+		"ccy": "CZK",
+		"ts": "2026-04-12T22:06:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880097",
+		"cust": "Eva Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 25.43,
+		"ccy": "EUR",
+		"ts": "2026-03-03T04:53:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880098",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 346.57,
+		"ccy": "EUR",
+		"ts": "2026-04-06T20:41:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880099",
+		"cust": "Jan Novak",
+		"st": "D",
+		"chan": "W",
+		"amt": 194.67,
+		"ccy": "EUR",
+		"ts": "2026-03-01T10:05:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880100",
+		"cust": "Ann Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 137.62,
+		"ccy": "CZK",
+		"ts": "2026-04-07T07:31:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880101",
+		"cust": "Bob Svoboda",
+		"st": "P",
+		"chan": "T",
+		"amt": 148.65,
+		"ccy": "EUR",
+		"ts": "2026-04-06T23:54:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880102",
+		"cust": "Bob Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 280.03,
+		"ccy": "EUR",
+		"ts": "2026-03-25T14:51:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880103",
+		"cust": "Cleo Berg",
+		"st": "S",
+		"chan": "W",
+		"amt": 20.57,
+		"ccy": "CZK",
+		"ts": "2026-03-04T06:18:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880104",
+		"cust": "Jan Kowalski",
+		"st": "P",
+		"chan": "W",
+		"amt": 322.92,
+		"ccy": "EUR",
+		"ts": "2026-03-13T17:44:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880105",
+		"cust": "Filip Novak",
+		"st": "P",
+		"chan": "S",
+		"amt": 65.35,
+		"ccy": "EUR",
+		"ts": "2026-04-14T22:50:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880106",
+		"cust": "Dan Silva",
+		"st": "P",
+		"chan": "W",
+		"amt": 102.89,
+		"ccy": "EUR",
+		"ts": "2026-04-10T19:37:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880107",
+		"cust": "Bob Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 654.39,
+		"ccy": "EUR",
+		"ts": "2026-03-14T18:09:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880108",
+		"cust": "Jan Silva",
+		"st": "S",
+		"chan": "S",
+		"amt": 55.39,
+		"ccy": "EUR",
+		"ts": "2026-03-30T17:44:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880109",
+		"cust": "Bob Berg",
+		"st": "D",
+		"chan": "W",
+		"amt": 24.01,
+		"ccy": "EUR",
+		"ts": "2026-04-13T21:29:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880110",
+		"cust": "Hugo Svoboda",
+		"st": "P",
+		"chan": "S",
+		"amt": 519.03,
+		"ccy": "EUR",
+		"ts": "2026-04-13T16:39:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880111",
+		"cust": "Ann Kowalski",
+		"st": "D",
+		"chan": "W",
+		"amt": 523.34,
+		"ccy": "EUR",
+		"ts": "2026-03-04T16:09:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880112",
+		"cust": "Bob Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 492.2,
+		"ccy": "EUR",
+		"ts": "2026-03-12T17:49:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880113",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 439.56,
+		"ccy": "EUR",
+		"ts": "2026-03-28T01:03:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880114",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "S",
+		"amt": 276.13,
+		"ccy": "EUR",
+		"ts": "2026-04-04T08:59:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880115",
+		"cust": "Ann Smith",
+		"st": "D",
+		"chan": "W",
+		"amt": 818.5,
+		"ccy": "EUR",
+		"ts": "2026-03-11T04:09:00.000Z",
+		"upd_by": "pkral"
+	},
+	{
+		"ord_no": "A0880116",
+		"cust": "Ann Berg",
+		"st": "P",
+		"chan": "W",
+		"amt": 240.39,
+		"ccy": "EUR",
+		"ts": "2026-03-16T01:43:00.000Z",
+		"upd_by": "jnovak"
+	},
+	{
+		"ord_no": "A0880117",
+		"cust": "Eva Smith",
+		"st": "P",
+		"chan": "W",
+		"amt": 48.74,
+		"ccy": "EUR",
+		"ts": "2026-03-09T00:04:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880118",
+		"cust": "Ann Novak",
+		"st": "P",
+		"chan": "W",
+		"amt": 46.19,
+		"ccy": "EUR",
+		"ts": "2026-03-12T20:59:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880119",
+		"cust": "Ann Berg",
+		"st": "D",
+		"chan": "W",
+		"amt": 818.57,
+		"ccy": "EUR",
+		"ts": "2026-03-01T19:25:00.000Z",
+		"upd_by": "batch"
+	},
+	{
+		"ord_no": "A0880120",
+		"cust": "Eva Müller",
+		"st": "P",
+		"chan": "W",
+		"amt": 429.47,
+		"ccy": "EUR",
+		"ts": "2026-03-04T22:32:00.000Z",
+		"upd_by": "batch"
+	}
+]

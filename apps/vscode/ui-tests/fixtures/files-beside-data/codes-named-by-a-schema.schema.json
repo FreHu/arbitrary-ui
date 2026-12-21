@@ -1,0 +1,53 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "Order export",
+	"type": "array",
+	"items": { "$ref": "#/$defs/order" },
+	"$defs": {
+		"order": {
+			"type": "object",
+			"required": ["ord_no", "st", "amt", "ccy", "ts"],
+			"properties": {
+				"ord_no": { "type": "string", "title": "Order number" },
+				"ts": {
+					"type": "string",
+					"format": "date-time",
+					"title": "Placed",
+					"description": "When the customer confirmed the order, in UTC"
+				},
+				"cust": { "type": "string", "title": "Customer" },
+				"st": {
+					"title": "Status",
+					"description": "Where the order is in fulfilment",
+					"oneOf": [
+						{ "const": "P", "title": "Paid" },
+						{ "const": "S", "title": "Shipped" },
+						{ "const": "D", "title": "Delivered" },
+						{ "const": "C", "title": "Cancelled" }
+					]
+				},
+				"amt": {
+					"type": "number",
+					"title": "Amount",
+					"description": "Order total including VAT, in the order currency"
+				},
+				"ccy": {
+					"type": "string",
+					"enum": ["EUR", "CZK"],
+					"title": "Currency"
+				},
+				"chan": {
+					"type": "string",
+					"enum": ["W", "S", "T"],
+					"x-enumNames": ["Web shop", "Store", "Telephone"],
+					"title": "Channel"
+				},
+				"upd_by": {
+					"type": "string",
+					"title": "Last changed by",
+					"description": "A user name, or \"batch\" for the nightly import"
+				}
+			}
+		}
+	}
+}

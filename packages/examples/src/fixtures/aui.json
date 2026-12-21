@@ -13,6 +13,13 @@
 			"uk": "Номер замовлення"
 		}
 	},
+	"order": {
+		"label": {
+			"cs": "Objednávka",
+			"sk": "Objednávka",
+			"uk": "Замовлення"
+		}
+	},
 	"customer": {
 		"label": {
 			"cs": "Zákazník",
@@ -240,6 +247,35 @@
 			"cs": "Jméno",
 			"sk": "Meno",
 			"uk": "Ім'я"
+		}
+	},
+	"type": {
+		"label": {
+			"cs": "Druh",
+			"sk": "Druh",
+			"uk": "Вид"
+		},
+		"values": {
+			"card": {
+				"cs": "karta",
+				"sk": "karta",
+				"uk": "картка"
+			},
+			"bank_transfer": {
+				"cs": "bankovní převod",
+				"sk": "bankový prevod",
+				"uk": "банківський переказ"
+			},
+			"cash": {
+				"cs": "hotově",
+				"sk": "v hotovosti",
+				"uk": "готівка"
+			},
+			"paypal": {
+				"cs": "PayPal",
+				"sk": "PayPal",
+				"uk": "PayPal"
+			}
 		}
 	}
 }

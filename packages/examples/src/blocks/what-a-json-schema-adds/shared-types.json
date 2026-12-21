@@ -1,0 +1,9 @@
+{
+	"buy": {
+		"$ref": "common.schema.json#/$defs/party",
+		"title": "Customer"
+	},
+	"st": {
+		"$ref": "common.schema.json#/$defs/documentStatus"
+	}
+}

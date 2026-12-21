@@ -1,0 +1,30 @@
+{
+	"st": {
+		"title": "Status",
+		"description": "Where the order is in fulfilment",
+		"oneOf": [
+			{
+				"const": "P",
+				"title": "Paid"
+			},
+			{
+				"const": "S",
+				"title": "Shipped"
+			},
+			{
+				"const": "D",
+				"title": "Delivered"
+			},
+			{
+				"const": "C",
+				"title": "Cancelled"
+			}
+		]
+	},
+	"chan": {
+		"type": "string",
+		"enum": ["W", "S", "T"],
+		"x-enumNames": ["Web shop", "Store", "Telephone"],
+		"title": "Channel"
+	}
+}

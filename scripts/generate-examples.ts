@@ -33,7 +33,6 @@ import {
 	accessLog,
 	errorLog,
 	LOG_LEVEL,
-	ACCOUNTING_COMMON_SCHEMA,
 	apiResponsesCompared,
 	payrollRuns,
 	reorderedConfig,
@@ -44,8 +43,6 @@ import {
 	flights,
 	graphqlShop,
 	type AuiOptions,
-	invoices,
-	INVOICES_SCHEMA,
 	jsonLinesLog,
 	junitReport,
 	KUBERNETES_MANIFESTS,
@@ -61,8 +58,6 @@ import {
 	problemText,
 	researchNetwork,
 	rssFeed,
-	shipmentPage,
-	SHIPPING_API_SCHEMA,
 	shopExportCsv,
 	THING_NAME,
 	volunteerNetwork,
@@ -84,6 +79,7 @@ import {
 	whatToolsGetWrong
 } from './examples/pages.ts';
 import { messyData } from './examples/messy-data.ts';
+import { whatAJsonSchemaAdds } from './examples/schema-pages.ts';
 import {
 	optionsAndCss,
 	requestTimings,
@@ -501,9 +497,10 @@ const examples: Example[] = [
 	},
 	// 120 columns, wider than any screen; two order IDs repeat.
 	{ file: 'fixtures/wide-export', data: wideExport() },
-	// Terse keys and one-letter codes, named by the JSON Schema beside them (`name.schema.json`).
+	whatAJsonSchemaAdds(),
+	// Terse keys and one-letter codes, named by the JSON Schema beside them: specs open it alone.
 	{
-		file: 'options-and-schemas/codes-named-by-a-schema',
+		file: 'fixtures/codes-named-by-a-schema',
 		data: legacyOrders(),
 		schema: LEGACY_ORDERS_SCHEMA
 	},
@@ -513,22 +510,6 @@ const examples: Example[] = [
 		file: 'options-and-schemas/a-schema-written-from-the-data',
 		data: EXPORTED_ORDERS,
 		schema: schemaFromData(EXPORTED_ORDERS).schema
-	},
-	// Schemas split as generated ones are: two exports' schemas refer to one shared file of types.
-	{
-		file: 'options-and-schemas/invoices-with-shared-schema',
-		data: invoices(),
-		schema: INVOICES_SCHEMA,
-		schemaFiles: { 'common.schema.json': ACCOUNTING_COMMON_SCHEMA }
-	},
-	// An API response whose schema is one $ref into the API's definitions, kept OpenAPI's way.
-	{
-		file: 'api-responses/api-response-with-components',
-		data: shipmentPage(),
-		schema: {
-			$ref: 'shipping-api.schema.json#/components/schemas/ShipmentPage'
-		},
-		schemaFiles: { 'shipping-api.schema.json': SHIPPING_API_SCHEMA }
 	},
 	// Each event type has its own fields; the sample event's tabs show without opening anything.
 	{

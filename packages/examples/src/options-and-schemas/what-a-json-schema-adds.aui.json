@@ -1,0 +1,14 @@
+{
+	"$.blocks.names": {
+		"view": "code"
+	},
+	"$.blocks.shared-types": {
+		"view": "code"
+	},
+	"$.blocks.openapi": {
+		"view": "code"
+	},
+	"$.blocks.refused": {
+		"view": "code"
+	}
+}

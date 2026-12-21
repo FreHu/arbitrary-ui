@@ -7,7 +7,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "DE79921665",
-			"addr": { "cty": "Prague", "ctry": "DE" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "DE"
+			}
 		},
 		"net_total": 1825.62,
 		"vat": 383.38,
@@ -22,7 +25,10 @@
 		"buy": {
 			"nm": "Novak a.s.",
 			"vat": "CZ27396393",
-			"addr": { "cty": "Berlin", "ctry": "CZ" }
+			"addr": {
+				"cty": "Berlin",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 1331.29,
 		"vat": 279.57,
@@ -37,7 +43,10 @@
 		"buy": {
 			"nm": "Svoboda GmbH",
 			"vat": "AT19233779",
-			"addr": { "cty": "Brno", "ctry": "AT" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 287.08,
 		"vat": 60.29,
@@ -52,7 +61,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "CZ86357775",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 82.22,
 		"vat": 17.27,
@@ -67,7 +79,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "CZ51838494",
-			"addr": { "cty": "Vienna", "ctry": "CZ" }
+			"addr": {
+				"cty": "Vienna",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 2885.54,
 		"vat": 605.96,
@@ -82,7 +97,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "CZ30273866",
-			"addr": { "cty": "Warsaw", "ctry": "CZ" }
+			"addr": {
+				"cty": "Warsaw",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 85.14,
 		"vat": 17.88,
@@ -97,7 +115,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "CZ19191100",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 465.36,
 		"vat": 97.73,
@@ -112,7 +133,10 @@
 		"buy": {
 			"nm": "Silva Trading",
 			"vat": "SK90374449",
-			"addr": { "cty": "Brno", "ctry": "SK" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 3458.05,
 		"vat": 726.19,
@@ -127,7 +151,10 @@
 		"buy": {
 			"nm": "Müller s.r.o.",
 			"vat": "CZ39387093",
-			"addr": { "cty": "Brno", "ctry": "CZ" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 119.25,
 		"vat": 25.04,
@@ -142,7 +169,10 @@
 		"buy": {
 			"nm": "Berg s.r.o.",
 			"vat": "DE26681920",
-			"addr": { "cty": "Berlin", "ctry": "DE" }
+			"addr": {
+				"cty": "Berlin",
+				"ctry": "DE"
+			}
 		},
 		"net_total": 1304.36,
 		"vat": 273.92,
@@ -157,7 +187,10 @@
 		"buy": {
 			"nm": "Novak a.s.",
 			"vat": "CZ26713565",
-			"addr": { "cty": "Oslo", "ctry": "CZ" }
+			"addr": {
+				"cty": "Oslo",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 3600.3,
 		"vat": 756.06,
@@ -172,7 +205,10 @@
 		"buy": {
 			"nm": "Smith GmbH",
 			"vat": "CZ40497245",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 2145.7,
 		"vat": 450.6,
@@ -187,7 +223,10 @@
 		"buy": {
 			"nm": "Smith s.r.o.",
 			"vat": "CZ65233800",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 1880.36,
 		"vat": 394.88,
@@ -202,7 +241,10 @@
 		"buy": {
 			"nm": "Berg Trading",
 			"vat": "CZ30059753",
-			"addr": { "cty": "Warsaw", "ctry": "CZ" }
+			"addr": {
+				"cty": "Warsaw",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 2720.64,
 		"vat": 571.33,
@@ -217,7 +259,10 @@
 		"buy": {
 			"nm": "Silva a.s.",
 			"vat": "CZ62811324",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 5485.67,
 		"vat": 1151.99,
@@ -232,7 +277,10 @@
 		"buy": {
 			"nm": "Müller s.r.o.",
 			"vat": "CZ37037004",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 2050.05,
 		"vat": 430.51,
@@ -247,7 +295,10 @@
 		"buy": {
 			"nm": "Novak a.s.",
 			"vat": "SK14479649",
-			"addr": { "cty": "Prague", "ctry": "SK" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 3286.83,
 		"vat": 690.23,
@@ -262,7 +313,10 @@
 		"buy": {
 			"nm": "Horvat a.s.",
 			"vat": "CZ74000982",
-			"addr": { "cty": "Vienna", "ctry": "CZ" }
+			"addr": {
+				"cty": "Vienna",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 1004.65,
 		"vat": 210.98,
@@ -277,7 +331,10 @@
 		"buy": {
 			"nm": "Novak GmbH",
 			"vat": "CZ66563986",
-			"addr": { "cty": "Brno", "ctry": "CZ" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 608.2,
 		"vat": 127.72,
@@ -292,7 +349,10 @@
 		"buy": {
 			"nm": "Kowalski a.s.",
 			"vat": "CZ65546876",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 5228.01,
 		"vat": 1097.88,
@@ -307,7 +367,10 @@
 		"buy": {
 			"nm": "Smith a.s.",
 			"vat": "DE45461146",
-			"addr": { "cty": "Prague", "ctry": "DE" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "DE"
+			}
 		},
 		"net_total": 5346.01,
 		"vat": 1122.66,
@@ -322,7 +385,10 @@
 		"buy": {
 			"nm": "Müller s.r.o.",
 			"vat": "AT28210674",
-			"addr": { "cty": "Vienna", "ctry": "AT" }
+			"addr": {
+				"cty": "Vienna",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 1592.32,
 		"vat": 334.39,
@@ -337,7 +403,10 @@
 		"buy": {
 			"nm": "Horvat Trading",
 			"vat": "CZ27483901",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 1937.56,
 		"vat": 406.89,
@@ -352,7 +421,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "AT96841851",
-			"addr": { "cty": "Prague", "ctry": "AT" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 3809.2,
 		"vat": 799.93,
@@ -367,7 +439,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "CZ38676050",
-			"addr": { "cty": "Bratislava", "ctry": "CZ" }
+			"addr": {
+				"cty": "Bratislava",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 3666.98,
 		"vat": 770.07,
@@ -382,7 +457,10 @@
 		"buy": {
 			"nm": "Novak Trading",
 			"vat": "CZ27587375",
-			"addr": { "cty": "Bratislava", "ctry": "CZ" }
+			"addr": {
+				"cty": "Bratislava",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 2595.41,
 		"vat": 545.04,
@@ -397,7 +475,10 @@
 		"buy": {
 			"nm": "Novak GmbH",
 			"vat": "CZ56004436",
-			"addr": { "cty": "Brno", "ctry": "CZ" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 1760.35,
 		"vat": 369.67,
@@ -412,7 +493,10 @@
 		"buy": {
 			"nm": "Smith s.r.o.",
 			"vat": "CZ80143294",
-			"addr": { "cty": "Oslo", "ctry": "CZ" }
+			"addr": {
+				"cty": "Oslo",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 585.16,
 		"vat": 122.88,
@@ -427,7 +511,10 @@
 		"buy": {
 			"nm": "Müller a.s.",
 			"vat": "AT63834160",
-			"addr": { "cty": "Prague", "ctry": "AT" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 2279.09,
 		"vat": 478.61,
@@ -442,7 +529,10 @@
 		"buy": {
 			"nm": "Svoboda s.r.o.",
 			"vat": "CZ74430148",
-			"addr": { "cty": "Lisbon", "ctry": "CZ" }
+			"addr": {
+				"cty": "Lisbon",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 448.97,
 		"vat": 94.28,
@@ -457,7 +547,10 @@
 		"buy": {
 			"nm": "Novak Trading",
 			"vat": "DE32093261",
-			"addr": { "cty": "Oslo", "ctry": "DE" }
+			"addr": {
+				"cty": "Oslo",
+				"ctry": "DE"
+			}
 		},
 		"net_total": 2857.34,
 		"vat": 600.04,
@@ -472,7 +565,10 @@
 		"buy": {
 			"nm": "Berg s.r.o.",
 			"vat": "CZ99348470",
-			"addr": { "cty": "Brno", "ctry": "CZ" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 5253.2,
 		"vat": 1103.17,
@@ -487,7 +583,10 @@
 		"buy": {
 			"nm": "Silva a.s.",
 			"vat": "AT65033089",
-			"addr": { "cty": "Lisbon", "ctry": "AT" }
+			"addr": {
+				"cty": "Lisbon",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 4148.52,
 		"vat": 871.19,
@@ -502,7 +601,10 @@
 		"buy": {
 			"nm": "Silva a.s.",
 			"vat": "DE73770597",
-			"addr": { "cty": "Berlin", "ctry": "DE" }
+			"addr": {
+				"cty": "Berlin",
+				"ctry": "DE"
+			}
 		},
 		"net_total": 3631.42,
 		"vat": 762.6,
@@ -517,7 +619,10 @@
 		"buy": {
 			"nm": "Müller s.r.o.",
 			"vat": "CZ91990631",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 1984.14,
 		"vat": 416.67,
@@ -532,7 +637,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "SK62425080",
-			"addr": { "cty": "Vienna", "ctry": "SK" }
+			"addr": {
+				"cty": "Vienna",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 472.96,
 		"vat": 99.32,
@@ -547,7 +655,10 @@
 		"buy": {
 			"nm": "Kowalski a.s.",
 			"vat": "SK24059050",
-			"addr": { "cty": "Brno", "ctry": "SK" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 5182.06,
 		"vat": 1088.23,
@@ -562,7 +673,10 @@
 		"buy": {
 			"nm": "Smith GmbH",
 			"vat": "CZ31829902",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 693.62,
 		"vat": 145.66,
@@ -577,7 +691,10 @@
 		"buy": {
 			"nm": "Horvat GmbH",
 			"vat": "CZ63072663",
-			"addr": { "cty": "Brno", "ctry": "CZ" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 98.92,
 		"vat": 20.77,
@@ -592,7 +709,10 @@
 		"buy": {
 			"nm": "Novak Trading",
 			"vat": "SK93930791",
-			"addr": { "cty": "Lisbon", "ctry": "SK" }
+			"addr": {
+				"cty": "Lisbon",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 4748.54,
 		"vat": 997.19,
@@ -607,7 +727,10 @@
 		"buy": {
 			"nm": "Smith a.s.",
 			"vat": "DE61812636",
-			"addr": { "cty": "Vienna", "ctry": "DE" }
+			"addr": {
+				"cty": "Vienna",
+				"ctry": "DE"
+			}
 		},
 		"net_total": 1009.56,
 		"vat": 212.01,
@@ -622,7 +745,10 @@
 		"buy": {
 			"nm": "Smith a.s.",
 			"vat": "AT57600850",
-			"addr": { "cty": "Berlin", "ctry": "AT" }
+			"addr": {
+				"cty": "Berlin",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 1948.96,
 		"vat": 409.28,
@@ -637,7 +763,10 @@
 		"buy": {
 			"nm": "Novak GmbH",
 			"vat": "CZ96839620",
-			"addr": { "cty": "Lisbon", "ctry": "CZ" }
+			"addr": {
+				"cty": "Lisbon",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 1089.21,
 		"vat": 228.73,
@@ -652,7 +781,10 @@
 		"buy": {
 			"nm": "Smith s.r.o.",
 			"vat": "CZ10657768",
-			"addr": { "cty": "Brno", "ctry": "CZ" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 3813.05,
 		"vat": 800.74,
@@ -667,7 +799,10 @@
 		"buy": {
 			"nm": "Novak GmbH",
 			"vat": "AT27859601",
-			"addr": { "cty": "Vienna", "ctry": "AT" }
+			"addr": {
+				"cty": "Vienna",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 1202.19,
 		"vat": 252.46,
@@ -682,7 +817,10 @@
 		"buy": {
 			"nm": "Novak Trading",
 			"vat": "AT77554863",
-			"addr": { "cty": "Berlin", "ctry": "AT" }
+			"addr": {
+				"cty": "Berlin",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 5096.88,
 		"vat": 1070.34,
@@ -697,7 +835,10 @@
 		"buy": {
 			"nm": "Smith s.r.o.",
 			"vat": "CZ70029192",
-			"addr": { "cty": "Brno", "ctry": "CZ" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 154.31,
 		"vat": 32.41,
@@ -712,7 +853,10 @@
 		"buy": {
 			"nm": "Kowalski Trading",
 			"vat": "SK40402201",
-			"addr": { "cty": "Brno", "ctry": "SK" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 5569.66,
 		"vat": 1169.63,
@@ -727,7 +871,10 @@
 		"buy": {
 			"nm": "Silva s.r.o.",
 			"vat": "AT18106641",
-			"addr": { "cty": "Prague", "ctry": "AT" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 1313.31,
 		"vat": 275.8,
@@ -742,7 +889,10 @@
 		"buy": {
 			"nm": "Kowalski Trading",
 			"vat": "AT73474037",
-			"addr": { "cty": "Lisbon", "ctry": "AT" }
+			"addr": {
+				"cty": "Lisbon",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 171.2,
 		"vat": 35.95,
@@ -757,7 +907,10 @@
 		"buy": {
 			"nm": "Novak Trading",
 			"vat": "SK93854778",
-			"addr": { "cty": "Prague", "ctry": "SK" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 1922.68,
 		"vat": 403.76,
@@ -772,7 +925,10 @@
 		"buy": {
 			"nm": "Berg s.r.o.",
 			"vat": "CZ83858844",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 635.12,
 		"vat": 133.38,
@@ -787,7 +943,10 @@
 		"buy": {
 			"nm": "Kowalski a.s.",
 			"vat": "SK20602176",
-			"addr": { "cty": "Vienna", "ctry": "SK" }
+			"addr": {
+				"cty": "Vienna",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 1143.85,
 		"vat": 240.21,
@@ -802,7 +961,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "CZ33408163",
-			"addr": { "cty": "Berlin", "ctry": "CZ" }
+			"addr": {
+				"cty": "Berlin",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 109.03,
 		"vat": 22.9,
@@ -817,7 +979,10 @@
 		"buy": {
 			"nm": "Novak s.r.o.",
 			"vat": "DE61368764",
-			"addr": { "cty": "Prague", "ctry": "DE" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "DE"
+			}
 		},
 		"net_total": 1753.73,
 		"vat": 368.28,
@@ -832,7 +997,10 @@
 		"buy": {
 			"nm": "Horvat s.r.o.",
 			"vat": "SK39640537",
-			"addr": { "cty": "Warsaw", "ctry": "SK" }
+			"addr": {
+				"cty": "Warsaw",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 5390.62,
 		"vat": 1132.03,
@@ -847,7 +1015,10 @@
 		"buy": {
 			"nm": "Berg s.r.o.",
 			"vat": "CZ39462132",
-			"addr": { "cty": "Prague", "ctry": "CZ" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 5996.54,
 		"vat": 1259.27,
@@ -862,7 +1033,10 @@
 		"buy": {
 			"nm": "Berg s.r.o.",
 			"vat": "SK65756767",
-			"addr": { "cty": "Prague", "ctry": "SK" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "SK"
+			}
 		},
 		"net_total": 5454.55,
 		"vat": 1145.46,
@@ -877,7 +1051,10 @@
 		"buy": {
 			"nm": "Horvat Trading",
 			"vat": "AT32950808",
-			"addr": { "cty": "Prague", "ctry": "AT" }
+			"addr": {
+				"cty": "Prague",
+				"ctry": "AT"
+			}
 		},
 		"net_total": 1679.24,
 		"vat": 352.64,
@@ -892,7 +1069,10 @@
 		"buy": {
 			"nm": "Silva Trading",
 			"vat": "CZ22422747",
-			"addr": { "cty": "Brno", "ctry": "CZ" }
+			"addr": {
+				"cty": "Brno",
+				"ctry": "CZ"
+			}
 		},
 		"net_total": 3279.16,
 		"vat": 688.62,

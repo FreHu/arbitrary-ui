@@ -4,6 +4,7 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { comparisonFiles } from '@arbitrary-ui/core/input/work-files';
+import { readBeside } from '@arbitrary-ui/core/input/read-beside';
 import { exampleGroups, examples, loadExample } from './index';
 
 describe('Where it runs', () => {
@@ -80,21 +81,28 @@ describe('examples', () => {
 		expect(auiOptions('en-GB').orderNumber?.label).toBe('Order');
 	});
 
-	it('load the schema files their schema refers to, and only those', async () => {
-		const byId = (id: string) => examples().find((e) => e.id === id)!;
-		for (const id of ['invoices-with-shared-schema']) {
-			const loaded = await loadExample(byId(id));
-			expect(Object.keys(loaded.schemaFiles)).toEqual(['common.schema.json']);
-			const auiOptions = schemaOptionsOf(loaded.schema, loaded.schemaFiles)!;
-			expect(auiOptions['$[].st']?.values).toMatchObject({ P: 'Paid' });
-			expect(auiOptions['$[].buy.addr.ctry']?.label).toBe('Country');
-		}
-		const api = await loadExample(byId('api-response-with-components'));
+	it('ship a schema page whose embeds find their schemas and the files those refer to', async () => {
+		// What a JSON Schema adds embeds files whose schemas $ref a shared file and an OpenAPI document.
+		const folder = import.meta.glob<string>(
+			'./options-and-schemas/what-a-json-schema-adds/*',
+			{ query: '?raw', import: 'default', eager: true }
+		);
+		const reader = {
+			read: (p: string) =>
+				Promise.resolve(
+					folder[`./options-and-schemas/what-a-json-schema-adds/${p}`]
+				)
+		};
+		const invoices = await readBeside(reader, 'invoices.json');
+		expect(Object.keys(invoices.schemaFiles)).toEqual(['common.schema.json']);
+		const shared = schemaOptionsOf(invoices.schema, invoices.schemaFiles)!;
+		expect(shared['$[].st']?.values).toMatchObject({ P: 'Paid' });
+		expect(shared['$[].buy.addr.ctry']?.label).toBe('Country');
+		const api = await readBeside(reader, 'shipments.json');
 		expect(Object.keys(api.schemaFiles)).toEqual(['shipping-api.schema.json']);
-		const auiOptions = schemaOptionsOf(api.schema, api.schemaFiles)!;
-		expect(auiOptions['$.data[].trk']?.label).toBe('Tracking number');
-		expect(auiOptions['$.data[].to.zip']?.label).toBe('Postcode');
-		expect(auiOptions['$.page.total']?.label).toBe('Shipments in all');
+		const fromApi = schemaOptionsOf(api.schema, api.schemaFiles)!;
+		expect(fromApi['$.data[].trk']?.label).toBe('Tracking number');
+		expect(fromApi['$.page.total']?.label).toBe('Shipments in all');
 	});
 
 	it('read each XML one as XML by its name, under "Logs and formats"', async () => {

@@ -50,14 +50,12 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'orders-with-options-and-css',
 		'totals-across-currencies',
 		'labels-in-three-languages',
-		'codes-named-by-a-schema',
-		'invoices-with-shared-schema',
+		'what-a-json-schema-adds',
 		'a-schema-written-from-the-data'
 	],
 	'api-responses': [
 		'reading-an-api-response',
 		'showing-one-part-of-a-response',
-		'api-response-with-components',
 		'webhook-deliveries',
 		'ten-levels-deep'
 	],

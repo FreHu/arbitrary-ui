@@ -1,0 +1,147 @@
+{
+	"order": {
+		"label": {
+			"cs": "Objednávka",
+			"sk": "Objednávka",
+			"uk": "Замовлення"
+		}
+	},
+	"customer": {
+		"label": {
+			"cs": "Zákazník",
+			"sk": "Zákazník",
+			"uk": "Клієнт"
+		}
+	},
+	"email": {
+		"label": {
+			"cs": "E-mail",
+			"sk": "E-mail",
+			"uk": "Ел. пошта"
+		}
+	},
+	"amount": {
+		"label": {
+			"cs": "Částka",
+			"sk": "Suma",
+			"uk": "Сума"
+		}
+	},
+	"currency": {
+		"label": {
+			"cs": "Měna",
+			"sk": "Mena",
+			"uk": "Валюта"
+		}
+	},
+	"last4": {
+		"label": {
+			"en": "Last 4 digits",
+			"cs": "Poslední čtyřčíslí",
+			"sk": "Posledné štyri číslice",
+			"uk": "Останні 4 цифри"
+		}
+	},
+	"expiry": {
+		"label": {
+			"cs": "Platnost do",
+			"sk": "Platnosť do",
+			"uk": "Діє до"
+		}
+	},
+	"holder": {
+		"label": {
+			"cs": "Držitel",
+			"sk": "Držiteľ",
+			"uk": "Власник"
+		}
+	},
+	"paidAt": {
+		"label": {
+			"cs": "Zaplaceno",
+			"sk": "Zaplatené",
+			"uk": "Оплачено"
+		}
+	},
+	"method": {
+		"label": {
+			"cs": "Způsob platby",
+			"sk": "Spôsob platby",
+			"uk": "Спосіб оплати"
+		},
+		"values": {
+			"card": {
+				"cs": "karta",
+				"sk": "karta",
+				"uk": "картка"
+			},
+			"bank transfer": {
+				"cs": "bankovní převod",
+				"sk": "bankový prevod",
+				"uk": "банківський переказ"
+			},
+			"paypal": {
+				"cs": "PayPal",
+				"sk": "PayPal",
+				"uk": "PayPal"
+			}
+		}
+	},
+	"type": {
+		"label": {
+			"cs": "Druh",
+			"sk": "Druh",
+			"uk": "Вид"
+		},
+		"values": {
+			"card": {
+				"cs": "karta",
+				"sk": "karta",
+				"uk": "картка"
+			},
+			"bank_transfer": {
+				"cs": "bankovní převod",
+				"sk": "bankový prevod",
+				"uk": "банківський переказ"
+			},
+			"cash": {
+				"cs": "hotově",
+				"sk": "v hotovosti",
+				"uk": "готівка"
+			},
+			"paypal": {
+				"cs": "PayPal",
+				"sk": "PayPal",
+				"uk": "PayPal"
+			}
+		}
+	},
+	"brand": {
+		"label": {
+			"cs": "Typ karty",
+			"sk": "Typ karty",
+			"uk": "Платіжна система"
+		}
+	},
+	"payerId": {
+		"label": {
+			"cs": "ID plátce",
+			"sk": "ID platiteľa",
+			"uk": "ID платника"
+		}
+	},
+	"receivedBy": {
+		"label": {
+			"cs": "Místo platby",
+			"sk": "Miesto platby",
+			"uk": "Місце оплати"
+		}
+	},
+	"reference": {
+		"label": {
+			"cs": "Variabilní symbol",
+			"sk": "Variabilný symbol",
+			"uk": "Номер платежу"
+		}
+	}
+}
