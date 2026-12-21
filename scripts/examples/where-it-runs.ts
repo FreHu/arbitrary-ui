@@ -43,7 +43,7 @@ The web app runs in your browser at [ui.arbitrary.one/app](https://ui.arbitrary.
 
 ## Try it
 
-The orders below are a block of this page. Right-click the **Status** heading and group by it, then **Save view**: the page writes its aui file, which the editor tab beside this page shows. **Export > A page** saves this page as one file that opens with no connection.`,
+The orders below are a block of this page. Right-click the **Status** heading and group by it: this example updates its in-browser aui file right away (shown in the editor tab, with **Reset to original** to undo it). On your own files, **Save view** writes that change to disk. **Export > A page** saves this page as one file that opens with no connection.`,
 		{
 			...json(someOrders(8), 'orders'),
 			columns: { amount: { aggregate: 'sum' } }
