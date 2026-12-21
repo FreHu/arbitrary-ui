@@ -266,7 +266,7 @@ Chrome installs an extension from outside its store only unpacked. Unzip the `.z
 
 `npm run build:export` builds the renderer that an exported page carries, into `apps/web/static/export/` (gitignored). `npm run dev` and `npm run build` run it first. `npm run dev:export` rebuilds it on change.
 
-The site's own pages show data through the `<arbitrary-ui>` tag, as a customer's page would. `npm run build:tag -w @arbitrary-ui/web` builds the tag's script into `apps/web/static/embed/` (gitignored), without the demo page (`--mode site`). `npm run dev` and `npm run build` run it first.
+The site's own pages show data through the `<arbitrary-ui>` tag, as a customer's page would. `npm run build:tag -w @arbitrary-ui/web` builds the tag's script into `apps/web/static/embed/` (gitignored), without the demo page (`--mode site`). `npm run dev` and `npm run build` run it first. It builds beside, in `apps/web/.embed-next/`, then moves the files over (`scripts/replace-dir.ts`), so a dev server serving the folder never meets it empty or half-written.
 
 - `node scripts/check-export.ts` exports an example and opens the file with the network cut off.
 - `node scripts/measure-export-size.ts` breaks down what the page adds on top of the data.

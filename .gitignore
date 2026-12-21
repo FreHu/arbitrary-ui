@@ -42,6 +42,7 @@ packages/examples/src/fixtures/huge-table.json
 
 # Written by apps/web's `build:tag`: the <arbitrary-ui> script the site's own pages use
 /apps/web/static/embed
+/apps/web/.embed-next
 
 # Downloaded by scripts that measure against public corpora
 /scripts/.cache
