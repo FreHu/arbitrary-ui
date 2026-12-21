@@ -243,6 +243,8 @@ export interface MessageArgs {
 	'chart.csvLowest': never;
 	'chart.csvTotal': never;
 	'chart.csvUpperQuartile': never;
+	'chart.cutAbove': { value: string | number };
+	'chart.cutBelow': { value: string | number };
 	'chart.diagramPane': never;
 	'chart.graphLayout': never;
 	'chart.graphSummary': { colored: 'no' | 'yes'; edgeCount: number; edges: string | number; group: string | number; nodeCount: number; nodes: string | number };
@@ -258,6 +260,8 @@ export interface MessageArgs {
 	'chart.notAmountsLeftOut': never;
 	'chart.other': never;
 	'chart.outliers': { count: number };
+	'chart.pastStart': { count: number; start: string | number; values: string | number };
+	'chart.pastTop': { count: number; end: string | number; values: string | number };
 	'chart.pieLargestFirst': never;
 	'chart.pieOrder': never;
 	'chart.pieShare': never;

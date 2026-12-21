@@ -146,24 +146,62 @@ describe('barLayout, range', () => {
 		expect(l.fixed).toBeTruthy();
 	});
 
-	it('ignores a range a value goes past, drawing on the values’ own scale', () => {
+	it('keeps the range a bar goes past, cutting the bar at its top and saying so', () => {
 		const l = layout(
-			{ Orders: [300, 600, 900] },
-			{ range: { min: 0, max: 1000 }, lines: [{ values: [400, 1200, 800] }] }
+			{ Orders: [300, 1450, 900] },
+			{ range: { min: 0, max: 1200 } }
 		);
-		expect(l.fixed).toBeUndefined();
 		expect(l.hi).toBe(1200);
-		expect(l.boxes[1].h).toBeCloseTo(PLOT / 2);
+		expect(l.boxes[0].h).toBeCloseTo(PLOT / 4);
+		expect(l.boxes[1]).toMatchObject({
+			h: PLOT,
+			y: TOP,
+			cut: 'above',
+			value: 1450
+		});
+		expect(l.boxes[2].cut).toBeUndefined();
+		expect(l.outside).toEqual([{ value: 1450, cut: 'above', group: 1 }]);
 	});
 
-	it('ignores a range a value falls below, starting the bars at zero', () => {
+	it('keeps the range a bar falls below, the bar cut to nothing at the range’s start', () => {
 		const l = layout(
 			{ Orders: [600, 800, 1000] },
 			{ range: { min: 700, max: 1000 } }
 		);
-		expect(l.lo).toBe(0);
+		expect(l.lo).toBe(700);
+		expect(l.boxes[0]).toMatchObject({ h: 0, cut: 'below', value: 600 });
 		expect(l.boxes[2].h).toBeCloseTo(PLOT);
-		expect(l.boxes[0].h).toBeCloseTo(PLOT * 0.6);
+		expect(l.outside).toEqual([{ value: 600, cut: 'below', group: 0 }]);
+	});
+
+	it('cuts a line’s point past the range at its edge', () => {
+		const l = layout(
+			{ Orders: [300, 600, 900] },
+			{ range: { min: 0, max: 1000 }, lines: [{ values: [400, 1200, 800] }] }
+		);
+		expect(l.hi).toBe(1000);
+		expect(l.linePoints({ values: [400, 1200, 800] }).split(' ')[1]).toBe(
+			`${l.middle(1)},${TOP}`
+		);
+		expect(l.outside).toEqual([
+			{ value: 1200, cut: 'above', group: 1, line: 0 }
+		]);
+	});
+
+	it('cuts bars across at the range’s end too', () => {
+		const l = layout(
+			{ Orders: [350, 40, 520] },
+			{ vertical: false, range: { min: 100, max: 600 } }
+		);
+		expect(l.boxes[1]).toMatchObject({ w: 0, cut: 'below' });
+		expect(l.boxes[2].cut).toBeUndefined();
+		expect(l.outside).toEqual([{ value: 40, cut: 'below', group: 1 }]);
+	});
+
+	it('cuts nothing where every value fits', () => {
+		expect(
+			layout({ Orders: orders }, { range: { min: 0, max: 1000 } }).outside
+		).toEqual([]);
 	});
 
 	it('ignores an empty or backwards range', () => {

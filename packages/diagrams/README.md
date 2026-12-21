@@ -180,7 +180,7 @@ It reads the following, as [Mermaid's documentation](https://mermaid.js.org/synt
 
   With no x axis, the points are numbered from 1.
 
-- `y-axis` with an optional title and range.
+- `y-axis` with an optional title and range. The chart is drawn on that range. A bar or point past one of its ends is cut there and marked with an arrowhead, which gives its value. A note under the chart names the values that don't fit.
 - `bar [...]` and `line [...]`, named or not (`line "Target" [...]`), as many as written. A line's point labels (`5 "high"`) are read and left out.
 - Text as Mermaid's grammar reads it: quoted, a markdown string (``"`**bold**`"``, shown plain), or unquoted words in ASCII letters and digits.
 - `%%` comments, which are read and left out.
@@ -196,9 +196,9 @@ One block draws one chart:
 
 - **Unquoted text keeps its spaces.** `title Orders per month` shows "Orders per month". Mermaid's grammar runs the words together ("Orderspermonth").
 - **Several bar series stand side by side** in each category. Mermaid draws them over each other in the same place, so whether a shorter bar is hidden depends only on the order they're written in. Side by side shows the same numbers with none hidden.
-- **A y range the data doesn't fit is ignored.**
-  - When every value of the bars and lines lies within the range, the range is the scale, as in Mermaid. That includes a start above zero.
-  - When any value lies outside it, the chart draws as if no range were given. Mermaid keeps the range: it draws a bar over its top past the plot, over the title, and a bar under its bottom not at all.
+- **A y range the data doesn't fit says so.**
+  - The range is the scale, as in Mermaid, including a start above zero.
+  - A value past its top or under its start is cut at that edge, with an arrowhead there that gives the value, and a note under the chart names it ("1,450 is above the axis, which ends at 1,200"). Mermaid draws a bar over its top past the plot, over the title, and a bar under its bottom not at all, with nothing said.
   - Without a range, the scale runs from zero to the highest value of the bars and lines. Mermaid starts at the lowest value, so its smallest bar has no height.
   - A range whose start isn't below its end is left out.
   - The y axis' title shows either way.

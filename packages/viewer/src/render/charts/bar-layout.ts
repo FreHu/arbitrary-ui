@@ -24,7 +24,7 @@ export interface BarLayoutInput {
 	vertical: boolean;
 	/** Counts the bars side by side in each group. */
 	of: number;
-	/** Sets the value axis' ends, in place of ones fitted to the values; ignored when a value falls outside. */
+	/** Sets the value axis' ends, in place of ones fitted to the values; a value past one is cut there (`outside`). */
 	range?: { min: number; max: number };
 	valueTitle: string;
 	categoryTitle: string;
@@ -47,7 +47,23 @@ export interface BarPart {
 	h: number;
 }
 
+/** Names the edge of a stated range a value goes past. */
+export type Cut = 'above' | 'below';
+
+/** Holds a value that goes past the stated range, cut at its edge: a bar's, or a line's point. */
+export interface Outside {
+	value: number;
+	cut: Cut;
+	/** Holds the group it is in, and the line it belongs to; none for a bar. */
+	group: number;
+	line?: number;
+}
+
 export interface BarBox {
+	/** Says which edge of the stated range the bar goes past, cut there; none where it fits. */
+	cut?: Cut;
+	/** Holds the value the bar stands for, as written, cut or not. */
+	value: number;
 	x: number;
 	y: number;
 	w: number;
@@ -115,17 +131,21 @@ export function barLayout(input: BarLayoutInput) {
 		...bars.flatMap((b) => (of > 1 ? b.values : ends(b.values))),
 		...lines.flatMap((l) => l.values.slice(0, bars.length))
 	];
-	const fixed =
-		range
-		&& range.max > range.min
-		&& values.every((v) => v >= range.min && v <= range.max)
-			? range
-			: undefined;
+	// The author's range stands, values past it or not: what doesn't fit is cut at its edge and said.
+	const fixed = range && range.max > range.min ? range : undefined;
 	const { lo, at, span, hi } = fixed
 		? percentScale(fixed.min, fixed.max)
 		: percentScale(Math.min(0, ...values), Math.max(0, ...values));
 	/** Holds where bars start: zero, or the range's end nearest to it. */
 	const base = Math.min(hi, Math.max(lo, 0));
+	/** Says which edge of a stated range `v` goes past, if it does. */
+	const edgeOf = (v: number): Cut | undefined => {
+		if (!fixed) return undefined;
+		if (v > hi) return 'above';
+		return v < lo ? 'below' : undefined;
+	};
+	/** Gives where `v` is drawn: at the edge it goes past, else where it is. */
+	const drawn = (v: number) => Math.min(hi, Math.max(lo, v));
 
 	// Reserves room, for columns, for the value axis' title and, when the axis doesn't start at zero
 	// (a set range, or values below it), both its ends at the left.
@@ -169,9 +189,11 @@ export function barLayout(input: BarLayoutInput) {
 		partValues: number[],
 		series?: number
 	): BarBox {
-		const start = at(Math.min(base, value));
-		const length = span(Math.abs(value - base));
+		const end = drawn(value);
+		const start = at(Math.min(base, end));
+		const length = span(Math.abs(end - base));
 		const below = value < base;
+		const cut = edgeOf(value);
 		const partOf = (j: number) => series ?? j;
 		if (vertical) {
 			const w = Math.max(1, (columnW - SIDE_GAP * (of - 1)) / of);
@@ -179,6 +201,8 @@ export function barLayout(input: BarLayoutInput) {
 			const h = (PLOT * length) / 100;
 			const y = columnY(start) - h;
 			return {
+				cut,
+				value,
 				x: bx,
 				y,
 				w,
@@ -200,6 +224,8 @@ export function barLayout(input: BarLayoutInput) {
 		const h = of > 1 ? SIDE : ROW;
 		const y = bandY(i) + k * (SIDE + SIDE_GAP);
 		return {
+			cut,
+			value,
 			x: bx,
 			y,
 			w,
@@ -247,13 +273,26 @@ export function barLayout(input: BarLayoutInput) {
 	const along = (v: number) => (vertical ? columnY(at(v)) : x(at(v)));
 	const point = (i: number, v: number) =>
 		vertical ? { x: middle(i), y: along(v) } : { x: along(v), y: middle(i) };
-	/** Gives a line's points as an SVG `points` value. */
+	/** Gives a line's points as an SVG `points` value: one past the stated range at its edge. */
 	const linePoints = (l: { values: number[] }) =>
 		l.values
 			.slice(0, bars.length)
-			.map((v, i) => point(i, v))
+			.map((v, i) => point(i, drawn(v)))
 			.map((p) => `${p.x},${p.y}`)
 			.join(' ');
+
+	/** Lists what goes past the stated range, cut at its edge: the bars, then each line's points. */
+	const outside: Outside[] = [
+		...boxes.flatMap((b) =>
+			b.cut ? [{ value: b.value, cut: b.cut, group: b.group }] : []
+		),
+		...lines.flatMap((l, k) =>
+			l.values.slice(0, bars.length).flatMap((v, i) => {
+				const cut = edgeOf(v);
+				return cut ? [{ value: v, cut, group: i, line: k }] : [];
+			})
+		)
+	];
 
 	return {
 		fixed,
@@ -276,6 +315,8 @@ export function barLayout(input: BarLayoutInput) {
 		boxes,
 		middle,
 		point,
-		linePoints
+		linePoints,
+		outside,
+		drawn
 	};
 }

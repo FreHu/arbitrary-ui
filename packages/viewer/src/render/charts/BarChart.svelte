@@ -11,7 +11,8 @@
 
 <script lang="ts">
 	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import {
 		barLayout,
 		BOTTOM,
@@ -19,7 +20,8 @@
 		PLOT,
 		RADIUS,
 		TITLE_LINE,
-		TOP
+		TOP,
+		type Cut
 	} from './bar-layout';
 	import { ChartRows, ROW_GAP, textWidth } from './chart-rows.svelte';
 	import ChartRowText from './ChartRowText.svelte';
@@ -65,7 +67,7 @@
 		/** Holds the groups' axis title, and the values' axis title. */
 		categoryTitle?: string;
 		valueTitle?: string;
-		/** Sets the value axis from `min` to `max`, in place of one fitted to the values; ignored when a value falls outside it. */
+		/** Sets the value axis from `min` to `max`, in place of one fitted to the values; a value past it is cut at its edge, marked, and named in a note under the chart. */
 		range?: { min: number; max: number };
 		/** Adds the caller's own lines above the right-click menu's image and CSV. */
 		menu?: () => MenuItem[];
@@ -162,6 +164,93 @@
 				].join(', ')}`
 			: `${b.label} ${format(b.total)}`;
 
+	/** Sets the size of the arrowhead that marks a value cut at an edge of the stated range. */
+	const MARK = 8;
+	/**
+	 * Draws the arrowhead at `tip`, pointing past the edge a value was cut at: up or right past the
+	 * top, down or left past the start.
+	 */
+	function arrow(tip: { x: number; y: number }, cut: Cut) {
+		const h = MARK;
+		const s = cut === 'above' ? 1 : -1;
+		const { x: tx, y: ty } = tip;
+		return vertical
+			? `M${tx - h / 2},${ty + s * h} L${tx + h / 2},${ty + s * h} L${tx},${ty}Z`
+			: `M${tx - s * h},${ty - h / 2} L${tx - s * h},${ty + h / 2} L${tx},${ty}Z`;
+	}
+	/** Finds where a cut bar's arrowhead points from: just past the edge it was cut at. */
+	function barTip(
+		box: { x: number; y: number; w: number; h: number },
+		cut: Cut
+	) {
+		if (vertical)
+			return {
+				x: box.x + box.w / 2,
+				y: cut === 'above' ? TOP - 2 : TOP + PLOT - 2
+			};
+		return {
+			x: cut === 'above' ? x(100) + MARK + 2 : x(0) + 1,
+			y: box.y + box.h / 2
+		};
+	}
+	/** Sets how far from a cut bar's end its break runs across it. */
+	const BREAK = 10;
+	/**
+	 * Draws a zigzag across a cut bar near the end it was cut at, as a broken axis draws one: the bar
+	 * goes on past the range. None for a bar cut to nothing.
+	 */
+	function breakAt(
+		box: { x: number; y: number; w: number; h: number },
+		cut: Cut
+	) {
+		if (box.w < 2 || box.h < 2 * BREAK) return undefined;
+		if (vertical) {
+			const y = cut === 'above' ? box.y + BREAK : box.y + box.h - BREAK;
+			const q = box.w / 4;
+			return `M${box.x},${y} l${q},-3 l${q},6 l${q},-6 l${q},3`;
+		}
+		if (box.w < 2 * BREAK) return undefined;
+		const xb = cut === 'above' ? box.x + box.w - BREAK : box.x + BREAK;
+		const q = box.h / 4;
+		return `M${xb},${box.y} l-3,${q} l6,${q} l-6,${q} l3,${q}`;
+	}
+	/** Finds where a cut point of a line points from: past the point, the way the value lies. */
+	function pointTip(group: number, value: number, cut: Cut) {
+		const p = point(group, layout.drawn(value));
+		const s = cut === 'above' ? 1 : -1;
+		return vertical
+			? { x: p.x, y: p.y - s * (MARK + 2) }
+			: { x: p.x + s * (MARK + 2), y: p.y };
+	}
+
+	/** Words a value cut at an edge of the stated range: its tooltip and its name. */
+	const cutText = (value: number, cut: Cut) =>
+		t(cut === 'above' ? 'chart.cutAbove' : 'chart.cutBelow', {
+			value: format(value)
+		});
+	/** Says, under the chart, which values the stated range leaves out: those above it, those below. */
+	const pastRange = $derived.by(() => {
+		const said = (cut: Cut) => {
+			const values = layout.outside
+				.filter((o) => o.cut === cut)
+				.map((o) => format(o.value));
+			if (!values.length) return undefined;
+			const list = formatList(uiLanguage(), 'conjunction', values);
+			return cut === 'above'
+				? t('chart.pastTop', {
+						values: list,
+						count: values.length,
+						end: format(hi)
+					})
+				: t('chart.pastStart', {
+						values: list,
+						count: values.length,
+						start: format(lo)
+					});
+		};
+		return [said('above'), said('below')].filter((s) => s !== undefined);
+	});
+
 	/** Turns its values into CSV: a line a group, a column a series and a line. */
 	const csvRows = () => stackRows(stack, lines, stacked);
 </script>
@@ -177,8 +266,11 @@
 	class="au-bars chart"
 	bind:this={tip.box}
 	{...tip.keys()}
-	aria-label={described?.title
-		|| `${title}: ${bars.map(spoken).join(byGroup ? '; ' : ', ')}`}
+	aria-label={[
+		described?.title
+			|| `${title}: ${bars.map(spoken).join(byGroup ? '; ' : ', ')}`,
+		...pastRange
+	].join(' ')}
 	aria-describedby={described?.description ? descId : undefined}
 >
 	<figcaption class="chart-caption">
@@ -372,6 +464,26 @@
 						{/each}
 					</g>
 				{/each}
+				<!-- A bar past the range the author stated is cut at its edge: an arrowhead there says
+				     so, its value as written in its tooltip. -->
+				{#each boxes as box (box.key)}
+					{#if box.cut}
+						{const zigzag = breakAt(box, box.cut)}
+						{#if zigzag}
+							<path
+								class="cut-break"
+								d={zigzag}
+							/>
+						{/if}
+						<path
+							class="cut"
+							d={arrow(barTip(box, box.cut), box.cut)}
+							fill={fill(box.parts[0]?.j ?? 0)}
+						>
+							<title>{cutText(box.value, box.cut)}</title>
+						</path>
+					{/if}
+				{/each}
 				<!-- Where the bars start, over them: zero, between the parts above and below it. Bars
 				     across draw it only where some go below zero. -->
 				{#if vertical}
@@ -402,6 +514,17 @@
 								stroke-linejoin="round"
 								stroke-linecap="round"
 							/>
+						{/each}
+						{#each layout.outside as o, n (n)}
+							{#if o.line !== undefined}
+								<path
+									class="cut"
+									d={arrow(pointTip(o.group, o.value, o.cut), o.cut)}
+									fill={lineColor(o.line)}
+								>
+									<title>{cutText(o.value, o.cut)}</title>
+								</path>
+							{/if}
 						{/each}
 						{#if tip.active}
 							{const i = $derived(tip.active.bar)}
@@ -439,6 +562,9 @@
 		{/if}
 	</div>
 
+	{#each pastRange as said, n (n)}
+		<p class="note small-note past-range">{said}</p>
+	{/each}
 	{#if more > 0 || stack.notAmounts}
 		<p class="note small-note">
 			{#if more > 0}{unshown
@@ -536,6 +662,12 @@
 			font-size: var(--text-xs);
 		}
 		/* Over the bars: a pointer on it still reaches the segment under it. */
+		.cut-break {
+			fill: none;
+			stroke: var(--color-surface);
+			stroke-width: 3;
+			pointer-events: none;
+		}
 		.baseline {
 			stroke: var(--color-line-strong);
 			stroke-width: 1;

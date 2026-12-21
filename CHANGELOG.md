@@ -5,6 +5,7 @@
 ### Everywhere
 
 - **Show only this**, in the menu of a nested object or list (a table cell, the outline, the structure), shows that part alone, with a path above it (`$ › data › search › nodes`) whose steps widen it again. Save view writes it as the `select` option.
+- A Mermaid XY chart keeps the y range its author stated. A bar or point past it is cut at the edge and marked, and a note under the chart names it ("1,450 is above the axis, which ends at 1,200"); it used to drop the range without a word.
 
 ### Web app
 
