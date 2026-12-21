@@ -38,6 +38,15 @@ describe('addressesIn', () => {
 		expect(addressesIn('"a\nb')).toEqual(['a']);
 	});
 
+	it('reads all of them in one text: escapes, comments, quotes, an image-set', () => {
+		expect(
+			addressesIn(
+				`u\\72l( a.png ) URL('b\\2e png') /* url(c.png) */ "d\\
+e" image-set("f" 1x) \\75 rl(g)`
+			)
+		).toEqual(['a.png', 'b.png', 'de', 'f', 'g']);
+	});
+
 	it('takes a name ending in url as no url()', () => {
 		expect(addressesIn('myurl(a.png) url (b.png)')).toEqual([]);
 	});
@@ -50,8 +59,10 @@ describe('addressesIn', () => {
 
 describe('cssForPage', () => {
 	it('leaves CSS as written once web media is on', () => {
-		const css = 'a { background: url(https://example.com/a.png); }';
-		expect(cssForPage(css, ['*'])).toBe(css);
+		for (const url of ['url', String.raw`u\72l`]) {
+			const css = `a { background: ${url}(https://example.com/a.png); }`;
+			expect(cssForPage(css, ['*'])).toBe(css);
+		}
 	});
 
 	it('leaves blank CSS as it is', () => {

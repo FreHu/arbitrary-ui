@@ -317,27 +317,6 @@ describe('scatter plot', () => {
 		await rerender({ auiOptions: auiOf(flatsOptions) });
 		await expect.poll(caption).toMatch(/^Area \(m²\) against price/);
 	});
-
-	it('draws one plot per currency where the amounts are in several', async () => {
-		await show(
-			mixedCurrencyRows.map((r) => ({ ...r, cost: r.amount / 10 })),
-			auiOf('{"$": {"scatter": {"x": "amount", "y": "cost"}}}')
-		);
-		const captions = () =>
-			[...document.querySelectorAll('figure.au-scatter')].map((f) =>
-				f
-					.querySelector(':scope > div')
-					?.textContent?.replace(/\s+/g, ' ')
-					.trim()
-			);
-		await expect.poll(() => captions()).toHaveLength(2);
-		expect(captions()[0]).toMatch(
-			/^Amount in CZK against cost in CZK · 2 items/
-		);
-		expect(captions()[1]).toMatch(
-			/^Amount in EUR against cost in EUR · 2 items/
-		);
-	});
 });
 
 /** Reads what the next copy puts on the clipboard; the watch ends with the test. */

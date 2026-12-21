@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
-import { addressesIn, cssForPage } from './web-css';
+import { cssForPage } from './web-css';
 import './layout.css';
 
 /** Names another site than the page's: the same server by another name, so a request to it is answered. */
@@ -140,21 +140,5 @@ describe('cssForPage', () => {
 		);
 		expect(out).not.toContain(OTHER);
 		expect(out).toContain('.a');
-	});
-
-	it('leaves CSS as written once web media is on', () => {
-		const css = `background: u\\72l(${WEB}/a.png);`;
-		expect(cssForPage(css, ['*'])).toBe(css);
-	});
-});
-
-describe('addressesIn', () => {
-	it('reads url() and strings as CSS does: escapes, comments, quotes', () => {
-		expect(
-			addressesIn(
-				`u\\72l( a.png ) URL('b\\2e png') /* url(c.png) */ "d\\
-e" image-set("f" 1x) \\75 rl(g)`
-			)
-		).toEqual(['a.png', 'b.png', 'de', 'f', 'g']);
 	});
 });
