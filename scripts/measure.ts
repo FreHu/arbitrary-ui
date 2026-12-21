@@ -6,7 +6,9 @@
  *
  *   node scripts/measure.ts <scenario> [--rows 100000] [--format json|csv] [--runs 3] [--cpu 1,4] [--snapshot]
  *
- * Scenarios: `open` (open the file, then left idle), `visit` (open, search, sort, group, left idle).
+ * Scenarios: `open` (open the file, then left idle), `visit` (open, search, sort, group, left idle),
+ * `page` (open, then Next page 20 times), `scroll` (open unpaged, then scroll 40 screens down). The
+ * last two report the main thread's busy time: a pass paced by frames takes the same wall time.
  * `--snapshot` runs once and writes a heap snapshot where the scenario holds the most, then prints
  * what holds the heap; a million rows' snapshot is several GB, so take it at 100k and check the heap
  * grows in step. Needs the dev server (URL= for another) and `npm run examples` once.
