@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
-	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+	import { AsyncValue } from '@arbitrary-ui/viewer/render/async-value.svelte.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import IconImageOff from '~icons/lucide/image-off';
 	import type { ImageSource } from '../infer/gallery';
@@ -33,68 +33,51 @@
 		wanted && 'local' in source ? source.local : undefined
 	);
 	const src = $derived('inline' in source ? source.inline : file.url);
-	/** Says why the browser couldn't draw it, once it tried and the file was looked at. */
-	let undrawn = $state<Undrawn>();
 	let broken = $state(false);
 
 	$effect(() => {
 		void src;
 		broken = false;
-		undrawn = undefined;
 	});
 
-	/** Holds the thumbnail made from the file; `failed` where the browser couldn't decode it (the img then says why). */
-	let small = $state.raw<ImageBitmap | 'failed'>();
-	$effect(() => {
-		const blob = thumbnail ? file.blob : undefined;
-		if (!blob) return;
-		let gone = false;
-		let made: ImageBitmap | undefined;
-		inBackground(
-			thumbnailOf(blob).then(
-				(b) => {
-					if (gone) b.close();
-					else small = made = b;
-				},
-				() => {
-					if (!gone) small = 'failed';
-				}
-			)
-		);
-		return () => {
-			gone = true;
-			made?.close();
-			small = undefined;
-		};
-	});
+	/** Holds the thumbnail made from the file; where the browser couldn't decode it, `error` (the img then says why). */
+	const thumb = new AsyncValue(
+		() => {
+			const blob = thumbnail ? file.blob : undefined;
+			return blob && thumbnailOf(blob);
+		},
+		{ dispose: (b) => b.close(), report: false }
+	);
+	const small = $derived(thumb.error ? 'failed' : thumb.current);
 
-	$effect(() => {
-		const blob = file.blob;
-		if (!broken) return;
-		if (!blob) {
-			undrawn = { damaged: true };
-			return;
-		}
-		let gone = false;
-		let made: string | undefined;
-		inBackground(
-			blob.arrayBuffer().then(async (b) => {
+	/** Holds what the file's bytes say about why the browser couldn't draw it, with its own preview as a blob: URL. */
+	const inspected = new AsyncValue<Undrawn>(
+		() => {
+			const blob = file.blob;
+			if (!broken || !blob) return undefined;
+			return blob.arrayBuffer().then(async (b) => {
 				const why = await whyUndrawn(new Uint8Array(b));
-				if (gone) return;
-				if ('format' in why && why.preview)
-					made = URL.createObjectURL(
+				if ('damaged' in why) return why;
+				const preview =
+					why.preview
+					&& URL.createObjectURL(
 						new Blob([why.preview as Uint8Array<ArrayBuffer>], {
 							type: 'image/jpeg'
 						})
 					);
-				undrawn =
-					'damaged' in why ? why : { format: why.format, preview: made };
-			})
-		);
-		return () => {
-			gone = true;
-			if (made) URL.revokeObjectURL(made);
-		};
+				return { format: why.format, preview };
+			});
+		},
+		{
+			dispose: (u) => {
+				if ('preview' in u && u.preview) URL.revokeObjectURL(u.preview);
+			}
+		}
+	);
+	/** Says why the browser couldn't draw it, once it tried and the file was looked at. */
+	const undrawn: Undrawn | undefined = $derived.by(() => {
+		if (!broken) return undefined;
+		return file.blob ? inspected.current : { damaged: true };
 	});
 
 	const why = $derived(whyNotShown(file, undrawn));

@@ -3,6 +3,7 @@
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { ViewProps } from '@arbitrary-ui/viewer/plugins';
 	import { revealBelow, settings } from '@arbitrary-ui/viewer/render/context';
+	import { AsyncValue } from '@arbitrary-ui/viewer/render/async-value.svelte.ts';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { tick, untrack } from 'svelte';
@@ -25,42 +26,42 @@
 		'local' in model.source ? model.source.local : undefined
 	);
 	const count = $derived(model.startsMs.length);
-	let decoder = $state.raw<FrameDecoder>();
+	const decoding = new AsyncValue(
+		() => {
+			const blob = file.blob;
+			const type = model.mimeType;
+			if (!blob) return undefined;
+			return decodesFrames(type).then((yes) =>
+				yes ? new FrameDecoder(blob, type) : undefined
+			);
+		},
+		{ dispose: (d) => d.close() }
+	);
+	const decoder = $derived(decoding.current);
 	/** Holds the thumbnails decoded so far, in order: a frame needs the ones before it. */
 	let thumbs = $state.raw<ImageBitmap[]>([]);
 	/** Holds the highest frame scrolled near, which the decoding runs up to. */
 	let wanted = $state(0);
-
+	// Another decoder (another file), or none: the thumbnails were the last one's.
 	$effect(() => {
-		const blob = file.blob;
-		const type = model.mimeType;
-		if (!blob) return;
-		let gone = false;
-		let made: FrameDecoder | undefined;
-		inBackground(
-			decodesFrames(type).then((yes) => {
-				if (!yes || gone) return;
-				decoder = made = new FrameDecoder(blob, type);
-			})
-		);
+		void decoder;
 		return () => {
-			gone = true;
-			made?.close();
 			for (const b of thumbs) b.close();
 			thumbs = [];
-			decoder = undefined;
 		};
 	});
 
-	let decoding = false;
+	/** Holds the decoder thumbnails are being decoded from; another one waits until it stops. */
+	let decodingFrom = $state.raw<FrameDecoder>();
 	$effect(() => {
-		if (decoder && thumbs.length <= Math.min(wanted, count - 1) && !decoding)
-			inBackground(decodeUpTo(decoder));
+		const d = decoder;
+		if (d && thumbs.length <= Math.min(wanted, count - 1) && !decodingFrom)
+			untrack(() => inBackground(decodeUpTo(d)));
 	});
 
 	/** Decodes thumbnails in order until the one wanted, one at a time. */
 	async function decodeUpTo(d: FrameDecoder) {
-		decoding = true;
+		decodingFrom = d;
 		try {
 			while (d === decoder && thumbs.length <= Math.min(wanted, count - 1)) {
 				const b = await d.thumbnail(thumbs.length);
@@ -69,7 +70,7 @@
 				else thumbs = [...thumbs, b];
 			}
 		} finally {
-			decoding = false;
+			decodingFrom = undefined;
 		}
 	}
 
