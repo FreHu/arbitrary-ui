@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	displayName,
 	exampleFromLink,
 	examplesFrom,
 	sortExamples,
@@ -89,5 +90,13 @@ describe('the order examples show in', () => {
 	it('finds an example a link names by its id', () => {
 		expect(exampleFromLink(app, 'wide')?.category).toBe('tables');
 		expect(exampleFromLink(app, 'nothing')).toBeUndefined();
+	});
+});
+
+describe('displayName', () => {
+	it('spells the names of products as they spell them', () => {
+		expect(displayName('vscode')).toBe('VS Code');
+		expect(displayName('github-pull-requests')).toBe('GitHub pull requests');
+		expect(displayName('orders-with-options')).toBe('Orders with options');
 	});
 });
