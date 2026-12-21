@@ -155,7 +155,9 @@ describe('markdown', () => {
 			document
 				.querySelector('.au-kind[data-kind="cut"]')
 				?.getAttribute('data-tooltip')
-		).toMatch(/^JSON, cut short/);
+		).toSatisfy(
+			(tip?: string) => !!tip?.startsWith(t('value.fieldKind', { kind: 'cut' }))
+		);
 		expect(document.querySelector('.badge.encoding')).toBeNull();
 		await expect
 			.element(page.getByText('2 db ja', { exact: true }))
