@@ -16,6 +16,7 @@
 	import { oneStopInTree, treeKey } from '../tab-keys';
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { listPathOf } from '@arbitrary-ui/core/infer/added-columns';
 
 	import {
@@ -720,6 +721,9 @@
 		noteText: (row, c) => menus.noteText(row, c)
 	});
 	const { expanded } = cellModel;
+	/** Holds the closed details the reader or a find opened, by row and column (closedDetailKey). */
+	const openedDetails = new SvelteSet<string>();
+	const closedDetailKey = (row: RowKey, c: ColumnKey) => `${row}\u0000${c}`;
 	// A wide table renders the pinned columns and those near the view; spacers stand in for the
 	// rest, so the scrollbar and the scroll position behave as if every column were there.
 	const widths = new ColumnWidths(cm, () => strip.windowed);
@@ -911,7 +915,14 @@
 			if (line === undefined) return;
 			showLine(line);
 			if (pivot) return;
-			if (c !== undefined && hit.deeper && cellModel.isComplex(row.cells[c], c))
+			// A match in a line that starts closed opens it: never counted and left out of sight.
+			if (c !== undefined && cm.isClosedDetail(c))
+				openedDetails.add(closedDetailKey(row.key, c));
+			else if (
+				c !== undefined
+				&& hit.deeper
+				&& cellModel.isComplex(row.cells[c], c)
+			)
 				expanded.set(row.key, c);
 		});
 	});
@@ -2334,21 +2345,20 @@
 							{const unlabeled = $derived(
 								!!cm.columnOptions.get(c)?.labelHidden
 							)}
-							<div
-								data-key={c}
-								class={{
-									structured: cellModel.isStructure(row.cells[c], c),
-									unlabeled
-								}}
-							>
-								{#if cm.details.length > 1 || cm.cards}
-									<span class={['detail-label', unlabeled && 'sr-only']}>
-										<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
-											cm.columns.indexOf(c)
-										]}
-									</span>
-								{/if}
-								<span class="detail-value">
+							{#snippet label()}
+								<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
+									cm.columns.indexOf(c)
+								]}
+							{/snippet}
+							{#snippet detailValue()}
+								<!-- Named by its path as a cell is, for a find to mark its match; a nested value's
+								     fields carry their own. -->
+								<span
+									class="detail-value"
+									data-path={isPrimitive(row.cells[c]) && (!pivot || placeOf)
+										? pathAttr(s, cellModel.cellPath(row, c))
+										: undefined}
+								>
 									{#if isPrimitive(row.cells[c])}
 										<Primitive
 											key={cellModel.primitiveKey(row, c)}
@@ -2370,7 +2380,39 @@
 										/>
 									{/if}
 								</span>
-							</div>
+							{/snippet}
+							{#if cm.isClosedDetail(c)}
+								<!-- Closed under its heading, one click away: text read now and then, such as a
+								     stack trace. A find with a match inside opens it (the reveal effect). -->
+								{const id = $derived(closedDetailKey(row.key, c))}
+								<details
+									data-key={c}
+									class="closed-detail"
+									open={openedDetails.has(id)}
+									ontoggle={(e) => {
+										if (e.currentTarget.open) openedDetails.add(id);
+										else openedDetails.delete(id);
+									}}
+								>
+									<summary class="detail-label">{@render label()}</summary>
+									{@render detailValue()}
+								</details>
+							{:else}
+								<div
+									data-key={c}
+									class={{
+										structured: cellModel.isStructure(row.cells[c], c),
+										unlabeled
+									}}
+								>
+									{#if cm.details.length > 1 || cm.cards}
+										<span class={['detail-label', unlabeled && 'sr-only']}>
+											{@render label()}
+										</span>
+									{/if}
+									{@render detailValue()}
+								</div>
+							{/if}
 						{/each}
 					</div>
 				</td>
@@ -2707,6 +2749,16 @@
 		.detail-value {
 			display: contents;
 		}
+		/* A closed detail: its heading opens it, the value goes on the lines under it. */
+		.closed-detail {
+			& > summary {
+				width: fit-content;
+				cursor: pointer;
+			}
+			&[open] > summary {
+				margin-bottom: 0.125rem;
+			}
+		}
 
 		/* Cards: no headings, and each row's details as a card of label and value. The row above
 		   them keeps only a checkbox or an index, and shows only for those. */
@@ -2739,6 +2791,9 @@
 				& > div {
 					display: grid;
 					grid-template-columns: subgrid;
+					grid-column: 1 / -1;
+				}
+				& > details {
 					grid-column: 1 / -1;
 				}
 				& > div.unlabeled > .detail-value {

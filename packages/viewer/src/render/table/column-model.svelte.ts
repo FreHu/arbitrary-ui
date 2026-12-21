@@ -688,10 +688,16 @@ export class ColumnModel {
 		);
 
 	/** Tells whether a column is shown in full on a line under each row instead of in a column of its own. */
-	isDetail = (c: ColumnKey) =>
-		this.columnOptions.get(c)?.detail
-		?? this.#host.fieldOptions()?.cards
-		?? false;
+	isDetail = (c: ColumnKey): boolean =>
+		!!(
+			this.columnOptions.get(c)?.detail
+			?? this.#host.fieldOptions()?.cards
+			?? false
+		);
+
+	/** Tells whether a column's line under each row starts closed, under its heading (`"detail": "closed"`). */
+	isClosedDetail = (c: ColumnKey) =>
+		this.columnOptions.get(c)?.detail === 'closed';
 
 	/**
 	 * Shows the columns `detail` names under each row, or back in their columns. Every shown column a detail
@@ -803,7 +809,7 @@ export class ColumnModel {
 	#beforeCards:
 		| {
 				cards: boolean | null | undefined;
-				details: Map<ColumnKey, boolean | null | undefined>;
+				details: Map<ColumnKey, boolean | 'closed' | null | undefined>;
 		  }
 		| undefined;
 

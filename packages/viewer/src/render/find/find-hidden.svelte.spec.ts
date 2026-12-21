@@ -234,5 +234,52 @@ describe('a find whose match a table’s filter or search hides', () => {
 	});
 });
 
+const failures = [
+	{ test: 'adds', message: null, trace: null },
+	{
+		test: 'rounds',
+		message: 'expected 121 to be 120',
+		trace: 'AssertionError: expected 121\n    at totals.spec.ts:8:26'
+	},
+	{
+		test: 'refuses',
+		message: 'Connection refused',
+		trace: 'Error: Connection refused\n    at cart.spec.ts:14:3'
+	}
+];
+const closedTrace = '{ "trace": { "detail": "closed" } }';
+/** Finds the closed trace under the `n`th failed test: a test with no trace has none. */
+const traceOf = (n: number) =>
+	document.querySelectorAll<HTMLDetailsElement>('details.closed-detail')[n];
+
+describe('a closed detail', () => {
+	it('shows under each row that has one, closed under its heading, and opens on a click', async () => {
+		await show(failures, auiOf(closedTrace));
+		await expect.poll(() => traceOf(0)?.open).toBe(false);
+		expect(document.querySelectorAll('details.closed-detail').length).toBe(2);
+		expect(document.querySelector('th[data-key="trace"]')).toBeNull();
+		const heading = traceOf(1).querySelector('summary')!;
+		expect(heading.textContent?.trim()).toBe('Trace');
+		await userEvent.click(heading);
+		await expect.poll(() => traceOf(1)?.open).toBe(true);
+		expect(traceOf(0)?.open).toBe(false);
+	});
+
+	it('opens when a find’s match is inside it, so no match counted is left hidden', async () => {
+		await find(failures, closedTrace, 'cart.spec');
+		await expect.poll(marked).toBe(JSON.stringify([2, 'trace']));
+		expect(traceOf(1)?.open).toBe(true);
+		expect(traceOf(0)?.open).toBe(false);
+		expect(inView()).toBe(true);
+		expect(status()).toBe(matchAt('1', '1'));
+	});
+
+	it('marks a match on an open detail’s line too', async () => {
+		await find(failures, '{ "trace": { "detail": true } }', 'cart.spec');
+		await expect.poll(marked).toBe(JSON.stringify([2, 'trace']));
+		expect(status()).toBe(matchAt('1', '1'));
+	});
+});
+
 const matchAtHidden = (at: string, n: string, hidden: string) =>
 	t('find.matchAtHidden', { at, n, hidden });

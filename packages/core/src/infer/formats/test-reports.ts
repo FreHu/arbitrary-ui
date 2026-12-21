@@ -47,13 +47,12 @@ const failureColumn = (): FieldOptions => ({
 });
 
 /**
- * Keeps a failure's stack trace out of sight until shown from the column list, then on a line of its
- * own: a line under each failed test shows in full, and traces run long.
+ * Puts a failure's stack trace on a line of its own under the test, closed under its heading: traces
+ * run long, and are read only for the test that is being fixed.
  */
 const traceColumn = (): FieldOptions => ({
 	label: t('testReport.trace'),
-	detail: true,
-	hidden: true
+	detail: 'closed'
 });
 
 /** Decides whether a value is a Jest or Vitest JSON report (`--json`, `--reporter=json`), which share one shape. */

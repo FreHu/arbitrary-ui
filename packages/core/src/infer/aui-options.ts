@@ -727,8 +727,15 @@ export const OPTIONS = {
 	hidden: flag(),
 	/** Keeps a table column at an edge while the table scrolls sideways. */
 	pinned: oneOf(PINNED_EDGES),
-	/** Shows a table column in full on a line of its own under each row, rather than as a column. */
-	detail: flag(),
+	/**
+	 * Shows a table column on a line of its own under each row, rather than as a column: in full, or with
+	 * `"closed"` closed under its heading, a click away (a failed test's stack trace).
+	 */
+	detail: custom<boolean | 'closed'>(
+		(v) => (typeof v === 'boolean' || v === 'closed' ? v : undefined),
+		() => ({ anyOf: [{ type: 'boolean' }, { const: 'closed' }] }),
+		{ valid: [true, false, 'closed'], invalid: ['open', 1] }
+	),
 	/** On the table, puts every column below its row, each row a card; a column's own `detail` wins. */
 	cards: flag(),
 	/** With `cards`: lays at most this many cards side by side; a narrow pane fits fewer. Unset, as many as fit. */

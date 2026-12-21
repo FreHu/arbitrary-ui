@@ -2537,7 +2537,7 @@ testReport:
   filesFailed: 'Zlyhané súbory'
   # Heading of the table of test files, shown when a file failed before its tests ran.
   files: 'Súbory'
-  # Heading of a failed test's stack trace, a column that starts hidden.
+  # Heading of a failed test's stack trace, on a line under its message that opens on a click.
   trace: 'Výpis zásobníka'
   # Heading of the count of tests skipped or pending.
   skipped: 'Preskočené'

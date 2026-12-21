@@ -2538,7 +2538,7 @@ testReport:
   filesFailed: 'Файли з помилками'
   # Heading of the table of test files, shown when a file failed before its tests ran.
   files: 'Файли'
-  # Heading of a failed test's stack trace, a column that starts hidden.
+  # Heading of a failed test's stack trace, on a line under its message that opens on a click.
   trace: 'Трасування стека'
   # Heading of the count of tests skipped or pending.
   skipped: 'Пропущені'

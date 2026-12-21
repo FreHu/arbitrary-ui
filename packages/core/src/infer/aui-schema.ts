@@ -207,7 +207,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	detail: {
 		description:
-			'Shows a column in full on a line of its own under each row, across the table, instead of as a column. Set it on a column. It suits long text, such as a description or a message. Search, sorting and filters still use it.'
+			'Shows a column in full on a line of its own under each row, across the table, instead of as a column. Set it on a column. It suits long text, such as a description or a message. `"closed"` shows the line closed under the column\'s heading, a click away, for text read only now and then, such as a stack trace. Search, sorting and filters still use it, and search opens a closed line it finds a match in.'
 	},
 	cards: {
 		description:

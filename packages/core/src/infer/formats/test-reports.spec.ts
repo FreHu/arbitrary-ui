@@ -61,7 +61,7 @@ describe('testReportOptions', () => {
 			'skipped',
 			'error'
 		]);
-		// The message under the test; the stack trace in a column that starts hidden.
+		// The message under the test; the stack trace under it, closed.
 		expect(cases.map((c) => computed(message, c))).toEqual([
 			null,
 			'expected 121 to be 120',
@@ -72,9 +72,9 @@ describe('testReportOptions', () => {
 			'AssertionError: expected 121 to be 120\n ❯ src/cart.spec.ts:8:26'
 		);
 		expect(options['$.testsuites.testsuite[*].trace']).toMatchObject({
-			detail: true,
-			hidden: true
+			detail: 'closed'
 		});
+		expect(options['$.testsuites.testsuite[*].trace']?.hidden).toBeUndefined();
 		// Vitest names each test case's class after its file, as the suite is: nothing to add.
 		expect(table?.columns).toEqual([
 			'status',
@@ -155,6 +155,9 @@ describe('testReportOptions', () => {
 				value.TestRun.Results.UnitTestResult[0]
 			)
 		).toBe('Values differ');
+		expect(options['$.TestRun.Results.UnitTestResult[*].trace']?.detail).toBe(
+			'closed'
+		);
 		expect(options['@computerName']?.hidden).toBe(true);
 	});
 
@@ -243,7 +246,7 @@ describe('testReportOptions', () => {
 			by: 'status',
 			dir: 'asc'
 		});
-		expect(options['$.results.tests[*].trace']?.hidden).toBe(true);
+		expect(options['$.results.tests[*].trace']?.detail).toBe('closed');
 		// A test with no message names no column: CTRF's minimal report has none.
 		expect(options['$.results.tests']?.columns).toEqual([
 			'status',

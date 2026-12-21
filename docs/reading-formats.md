@@ -80,7 +80,7 @@ Each reads as the run's counts, then one table of every test:
 - **Status** as a chip: failed and error red, passed green, skipped amber.
 - **The file or suite, then the test's name.** A pytest report names each test's module, since its one suite doesn't.
 - **The duration** as a bar, summed under the column.
-- **The failure** on a line under its row: what it said. Its stack trace is a column that starts hidden: the column list shows it, on a line of its own.
+- **The failure** on a line under its row: what it said. Its stack trace is under the message, closed: a click on **Trace** opens it, and so does a search that finds a match in it.
 - **Sorted** failures first, then the slowest.
 
 A Jest or Vitest file that failed before its tests ran, such as one that didn't load, has no tests to list. The table then lists the files, that one first with its message, and each file's tests under it. The machine's name and Java's system properties start hidden.
