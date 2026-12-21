@@ -62,9 +62,18 @@ export function welcome(): Example {
 	const page = markdownPage([
 		`# Welcome to Arbitrary UI
 
-Arbitrary UI turns data into a page you can read: tables, formatted numbers and dates, charts. Open a file, drop one on the page or paste its text, and it lays itself out. Nothing to set up, no code to write.
+Give it any data, and Arbitrary UI makes the interface nobody built for it: tables, charts, formatted numbers and dates. Export it as one page, and anyone can open it. Nothing to set up, no code to write.
 
-This page is a file too: a markdown file, its text written as text and its data in code blocks, each drawn as the file it holds would be. The rail of icons on the left opens a panel beside this page: its text, its outline, your files. **Preview** and **Structure** at the top switch what the page shows.
+This page is a file too: a markdown file, its text written as text and its data in code blocks, each drawn as the file it holds would be.
+
+## What's on the screen
+
+- **The page in the middle is the Preview.** **Structure**, beside **Preview** at the top, switches it to the shape of the data: every field, what kind of value it holds and where it sits.
+- **The rail of icons on the left** opens a panel beside the page:
+  - **Files** (Alt+1): your files, and these examples.
+  - **Editor** (Alt+2): the text. Its **Data** tab holds the data itself. The tab named after the aui file (\`welcome.aui.json\` here) holds its options, and **CSS** and **Schema** the other files that shape it.
+  - **Outline** (Alt+3): this page's headings, or a data file's fields as written.
+- **Export**, at the top, saves what you see as one page that opens in any browser.
 
 ## What it reads
 
@@ -78,10 +87,10 @@ There is no server. Files you open are read and saved by your browser, on your o
 
 ## Getting started
 
-- **Paste or type data** in the Data tab. The page follows as you type.
-- **Open files** from the sidebar. Any browser shows them; in Chrome or Edge on a computer they stay listed between visits, a whole folder opens too, and Ctrl+S saves your edits back to the file.
+- **Paste or type data** in the Editor's **Data** tab (Alt+2). The page follows as you type.
+- **Open files** from **Files** (Alt+1). Any browser shows them; in Chrome or Edge on a computer they stay listed between visits, a whole folder opens too, and Ctrl+S saves your edits back to the file.
 - **Pick several files together**, or drop them on the page. They are compared side by side, differences marked.
-- **Arrange it** with clicks: sort, hide or move columns, group, draw a chart. **Save view** keeps the layout in the aui file beside the data, \`name.aui.json\`, so it opens that way next time; one setting saves every change as you make it. The editor tab named after that file shows it, to read or write by hand.
+- **Arrange it** with clicks: sort, hide or move columns, group, draw a chart. **Save view** keeps the layout in the aui file beside the data, \`name.aui.json\`, so it opens that way next time; one setting saves every change as you make it. The Editor's tab named after that file shows it, to read or write by hand.
 - **Install it**: the install button in the address bar of Chrome or Edge, Add to Home Screen on Android, Share › Add to Home Screen on an iPhone. It gets its own window or icon, and works offline.
 
 ## Values read by their names
@@ -120,7 +129,7 @@ Names only go so far. These are a night's jobs as a scheduler logs them. \`durat
 				cpuPercent: { sourceUnit: 'fraction' }
 			}
 		},
-		`Options like these, for what the data can't say, are the ones written by hand; the editor tab named after this page's aui file shows them.
+		`Options like these, for what the data can't say, are the ones written by hand; the Editor's tab named after this page's aui file shows them (Alt+2).
 
 ## Tables
 
@@ -162,9 +171,9 @@ What a spreadsheet copies is CSV, and it reads the same. A few products, as one 
 		},
 		`## Try this next
 
-- Pick an example in the sidebar: each shows what the page makes of a different shape of data.
+- Pick an example in **Files** (Alt+1): each shows what the page makes of a different shape of data.
 - Open a file of your own and arrange it: what you save opens the same way next time.
-- Show the text beside this page and edit it: the page follows.`
+- Open the **Editor** (Alt+2) and edit this page's text: the page follows.`
 	]);
 	return {
 		file: 'getting-started/welcome',
@@ -507,8 +516,8 @@ Your changes to the layout or formatting are saved to an aui file beside your da
 
 **Export**, at the top right, takes it out of the app in the shape you see:
 
-- **A page** (\`.html\`): the file as you see it, with the layout you chose, the extra columns, for someone without the app. It opens offline; the masked e-mail field is masked inside the export too. It holds the data and remains fully interactive for whoever opens it next.
-- **A PDF**: the page as it shows, to print out or send as an attachment. Data not visible on the screen and any interactivity is lost.
+- **Interactive page** (\`.html\`): the file as you see it, with the layout you chose, the extra columns, for someone without the app. It opens offline; the masked e-mail field is masked inside the export too. It holds the data and remains fully interactive for whoever opens it next.
+- **PDF**: the page as it shows, to print out or send as an attachment. Data not visible on the screen and any interactivity is lost.
 - **The data with the added columns**: a copy of the file where all the computed fields are saved as if they were real fields. Good for a spreadsheet or a database import that would have problems with the nested form. In the file's own format, masks included.
 - **Data and settings, zipped**: the data with its aui file, CSS and schema, for someone who will open it here and keep arranging.`
 	]);

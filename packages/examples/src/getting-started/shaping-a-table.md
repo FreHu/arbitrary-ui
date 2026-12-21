@@ -997,7 +997,7 @@ Your changes to the layout or formatting are saved to an aui file beside your da
 
 **Export**, at the top right, takes it out of the app in the shape you see:
 
-- **A page** (`.html`): the file as you see it, with the layout you chose, the extra columns, for someone without the app. It opens offline; the masked e-mail field is masked inside the export too. It holds the data and remains fully interactive for whoever opens it next.
-- **A PDF**: the page as it shows, to print out or send as an attachment. Data not visible on the screen and any interactivity is lost.
+- **Interactive page** (`.html`): the file as you see it, with the layout you chose, the extra columns, for someone without the app. It opens offline; the masked e-mail field is masked inside the export too. It holds the data and remains fully interactive for whoever opens it next.
+- **PDF**: the page as it shows, to print out or send as an attachment. Data not visible on the screen and any interactivity is lost.
 - **The data with the added columns**: a copy of the file where all the computed fields are saved as if they were real fields. Good for a spreadsheet or a database import that would have problems with the nested form. In the file's own format, masks included.
 - **Data and settings, zipped**: the data with its aui file, CSS and schema, for someone who will open it here and keep arranging.
