@@ -1,6 +1,6 @@
 {
 	"name": "arbitrary-ui",
-	"description": "Exports a JSON, JSONC, YAML, TOML, CSV, log or markdown file as one self-contained page: tables, charts, graphs, formatted values, as Arbitrary UI shows it.",
+	"description": "Exports a JSON, YAML, TOML, XML, CSV, Parquet, Excel, log or markdown file as one self-contained page: tables, charts, graphs, formatted values, as Arbitrary UI shows it.",
 	"license": "SEE LICENSE IN LICENSE.md",
 	"version": "0.14.1",
 	"type": "module",

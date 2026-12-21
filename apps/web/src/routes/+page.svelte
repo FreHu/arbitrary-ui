@@ -109,7 +109,7 @@
 	const DIFFERENCES = [
 		{
 			title: 'Zero-prep, any shape',
-			text: 'Opens flat tables, nested JSON, YAML, XML, Excel workbooks, Parquet, logs and markdown directly. No format conversion, no import wizard and no code.'
+			text: 'Opens CSV, nested JSON, YAML, TOML, XML, Excel workbooks, Parquet, logs and markdown directly. No format conversion, no import wizard and no code.'
 		},
 		{
 			title: 'Offline exports that stay interactive',
@@ -565,8 +565,8 @@
 							<h3 class="card-title">Orca</h3>
 						</div>
 						<p class="site-card-text">
-							Open JSON, CSV, YAML, XML, logs and markdown as interactive tables
-							and charts inside an Orca editor tab.
+							Open JSON, YAML, TOML, CSV, XML, logs and markdown as interactive
+							tables and charts inside an Orca editor tab.
 						</p>
 						<ul class="site-points points">
 							<li>Edit table cells and markdown blocks in place</li>

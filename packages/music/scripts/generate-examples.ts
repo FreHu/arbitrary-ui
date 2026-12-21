@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { random, round } from '../../../scripts/lib/random-data.ts';
-import { peaks, pluck, SOUND_RATE, wav, wavFile } from './sound.ts';
+import { pluck, SOUND_RATE, wav, wavFile } from './sound.ts';
 
 const OUT = join(import.meta.dirname, '..', 'src', 'examples');
 
@@ -62,21 +62,6 @@ function audioExample() {
 				)
 			}
 		]
-	};
-}
-
-/** Builds BBC audiowaveform JSON (version 2) of the arpeggio. */
-function waveformPeaks() {
-	const spp = 64;
-	const data = peaks(pluck(ARPEGGIO, 3.4), spp);
-	return {
-		version: 2,
-		channels: 1,
-		sample_rate: SOUND_RATE,
-		samples_per_pixel: spp,
-		bits: 8,
-		length: data.length / 2,
-		data
 	};
 }
 
@@ -152,8 +137,6 @@ function midiSong() {
 const examples: { file: string; data: unknown }[] = [
 	// Holds a base64 WAV as a TTS response's audioContent, a data URI, and a table of clips: play, seek, spectrogram.
 	{ file: 'images-and-sound/sound-inside-json', data: audioExample() },
-	// Draws BBC audiowaveform JSON rather than listing it.
-	{ file: 'images-and-sound/waveform-peaks', data: waveformPeaks() },
 	// Shows Tone.js MIDI JSON as a piano roll that plays on a small synth.
 	{ file: 'images-and-sound/midi-song', data: midiSong() }
 ];

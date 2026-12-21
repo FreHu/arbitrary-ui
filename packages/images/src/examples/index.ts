@@ -6,7 +6,6 @@ const IMAGES_AND_SOUND = [
 	'claude-md-with-a-soundtrack',
 	'sound-inside-json',
 	'midi-song',
-	'waveform-peaks',
 	'landing-page-light-and-dark',
 	'preview-following-the-cursor'
 ];

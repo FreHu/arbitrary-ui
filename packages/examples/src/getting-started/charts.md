@@ -237,7 +237,3 @@ To draw one yourself: the table's **Chart** button, then the scatter it offers, 
 - **Histogram**: how a number column's values spread, in bands.
 - **Color**: **Shade** behind each number, a **Bar** for its size, or **± around 0** for a change, one color below zero and another above.
 - **Total**: a sum, an average, a count or the largest, in the footer row.
-
-## For an agent
-
-`arbitrary-ui report sales.csv` prints, as JSON, the numbers the page counts: each group's total, each bar's parts, every row counted by the page's own code. An agent asked "what did the Nordics sell online?" quotes them instead of adding up what it read of the file.

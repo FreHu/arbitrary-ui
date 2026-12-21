@@ -1,4 +1,4 @@
-// Makes sound from numbers: notes synthesized as samples, encoded as WAV or as waveform peaks.
+// Makes sound from numbers: notes synthesized as samples, encoded as WAV.
 
 /** Holds the samples per second: low, so a clip fits in a JSON example. */
 export const SOUND_RATE = 11025;
@@ -71,25 +71,4 @@ function infoChunk(tags: WavTags): Buffer {
 	head.write('LIST', 0);
 	head.writeUInt32LE(body.length, 4);
 	return Buffer.concat([head, body]);
-}
-
-/**
- * Finds each pixel's lowest and highest sample, as 8-bit values in one flat list: the `data` of BBC
- * audiowaveform's JSON.
- */
-export function peaks(
-	samples: Float32Array,
-	samplesPerPixel: number
-): number[] {
-	const data: number[] = [];
-	for (let i = 0; i < samples.length; i += samplesPerPixel) {
-		let lo = 0;
-		let hi = 0;
-		for (let j = i; j < Math.min(samples.length, i + samplesPerPixel); j++) {
-			lo = Math.min(lo, samples[j]);
-			hi = Math.max(hi, samples[j]);
-		}
-		data.push(Math.round(lo * 127), Math.round(hi * 127));
-	}
-	return data;
 }

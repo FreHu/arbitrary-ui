@@ -48,7 +48,7 @@ With a local tarball, give npx `--package`. If you give it a bare Windows path i
 
 ### 1. The data
 
-It reads what the app reads: JSON, JSONC, YAML, TOML, CSV, Excel workbooks, Parquet, logs, NDJSON, markdown, sound, image and video files, and PDFs.
+It reads what the app reads: JSON, JSONC, YAML, TOML, XML, CSV, TSV, Excel workbooks, Parquet, logs, NDJSON, markdown, sound, image and video files, and PDFs.
 
 A markdown file takes the files it embeds into the page (`[Orders](orders.csv "embed")`), each with its own aui file and JSON Schema, and the markdown file's options over them. That makes a page for someone else: a heading and a few sentences that say what they're looking at, with the data as tables they can sort, filter and group. A Parquet file or a workbook embeds too, read whole. An embed it can't read is a `warning:`, and stays a link: a missing file, one over 10 MB (3 MB for a workbook), one its reader couldn't read, or a kind that doesn't show in place, such as a PDF or a picture.
 

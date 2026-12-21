@@ -15,9 +15,13 @@ This page is a file too: a markdown file, its text written as text and its data 
 
 ## What it reads
 
-- **JSON** and JSONC, **YAML**, **CSV** and TSV, XML.
-- **Logs**: JSON lines, logfmt, web server access logs, syslog.
-- **Markdown**: its tables become tables, and a code block in any of these formats shows as its data, as on this page.
+- **Data**: JSON (JSONC, JSON5, GeoJSON, HAR and Jupyter notebooks too), YAML, TOML, XML (RSS, Atom, RESX and XLIFF too).
+- **Tables**: CSV, TSV, Excel workbooks, Parquet.
+- **Logs**: JSON Lines (NDJSON, CLEF), logfmt, web server access logs, syslog.
+- **Test results**: JUnit, TRX, JTL, CTRF, and the JSON of Jest and Vitest.
+- **Markdown**: its tables become tables, and a code block of data shows as that data, as on this page.
+- **Media**: images, sound with its LRC lyrics, video.
+- **Documents**: PDF.
 
 ## Your data stays with you
 
@@ -184,10 +188,6 @@ A list of objects that share their fields is a table. Click a heading to sort, c
 ```
 
 In the data, `amount` is only a number: 1830.91, nothing more. The page looked around it, found a field named `currency` in the same order, and wrote each amount in that currency: €1,830.91 beside CZK 915.17. Most software stops at the number. Sorting by amount groups the orders by currency first, as euros and crowns don't compare.
-
-## Charts
-
-A table grouped by one of its columns draws a chart of its groups: bars, lines over time, a pie, how values spread. The **Charts** page walks through them.
 
 ## CSV, pasted
 
