@@ -7,10 +7,7 @@
 	import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 	import { masked } from '@arbitrary-ui/core/infer/as-shown';
 	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-	import {
-		EMBED_MAX_BYTES,
-		type MarkdownEmbed
-	} from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
+	import { type MarkdownEmbed } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { untrack } from 'svelte';
@@ -134,7 +131,7 @@
 					title: t('value.markdownEmbedTooLargeTitle', {
 						path: block.path,
 						size: formatBytes(read.size, s.format.locale),
-						limit: formatBytes(EMBED_MAX_BYTES, s.format.locale)
+						limit: formatBytes(read.limit, s.format.locale)
 					}),
 					text: t('value.markdownEmbedTooLarge', { name })
 				};

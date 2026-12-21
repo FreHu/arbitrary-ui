@@ -10,7 +10,7 @@ import {
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
-	EMBED_MAX_BYTES,
+	embedMaxBytes,
 	embedOptions,
 	embedsMarkdown,
 	embedsReadable,
@@ -46,8 +46,8 @@ export type EmbedState =
 	| { kind: 'missing' }
 	/** There, but the host couldn't read it, or it doesn't parse: `reason` says why. */
 	| { kind: 'failed'; reason: string }
-	/** Larger than EMBED_MAX_BYTES: `size` in bytes. */
-	| { kind: 'large'; size: number }
+	/** Larger than its kind shows in place (embedMaxBytes): `size` and `limit` in bytes. */
+	| { kind: 'large'; size: number; limit: number }
 	/** A file of a kind that doesn't show in place (embedsReadable): it stays a link. */
 	| { kind: 'unreadableKind' }
 	/** A markdown file embedding itself: it stays a link. */
@@ -88,7 +88,8 @@ export async function loadEmbed(
 	}
 	if (!blob) return { kind: 'missing' };
 	if (!embedsReadable(embed)) return { kind: 'unreadableKind' };
-	if (blob.size > EMBED_MAX_BYTES) return { kind: 'large', size: blob.size };
+	const limit = embedMaxBytes(embed.path);
+	if (blob.size > limit) return { kind: 'large', size: blob.size, limit };
 	// No date: an embed's file is read for what it holds (`lastModified: 0` says unknown).
 	const read = await readFile(
 		new File([blob], baseName(embed.path), { lastModified: 0 }),

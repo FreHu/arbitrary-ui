@@ -9,6 +9,17 @@ import { tableXlsx } from './xlsx-build';
 install(spreadsheetsCore);
 
 describe('an embedded workbook', () => {
+	it('stays a link past 3 MB: it is read whole, on the page’s thread', async () => {
+		const big = new Blob([new Uint8Array(3_000_001)]);
+		expect(
+			await loadEmbed(() => Promise.resolve(big), { path: 'big.xlsx' }, [
+				'blocks',
+				0,
+				'value'
+			])
+		).toEqual({ kind: 'large', size: 3_000_001, limit: 3_000_000 });
+	});
+
 	it('reads each sheet as a table, in order, its formats under the embed', async () => {
 		const bytes = tableXlsx([
 			{

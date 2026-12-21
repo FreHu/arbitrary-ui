@@ -20,6 +20,10 @@ export const EMBED_TITLE = 'embed';
  */
 export const EMBED_MAX_BYTES = 10_000_000;
 
+/** Gives the size past which a file shows as a link where markdown embeds it: its type's own (FileType.embedMaxBytes), else EMBED_MAX_BYTES. */
+export const embedMaxBytes = (path: string) =>
+	fileTypeOf(path)?.embedMaxBytes ?? EMBED_MAX_BYTES;
+
 /** Holds a link that shows the file it names in place of itself. */
 export interface MarkdownEmbed {
 	kind: 'embed';

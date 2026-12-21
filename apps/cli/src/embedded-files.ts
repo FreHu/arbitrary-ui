@@ -9,7 +9,6 @@ import {
 	MarkdownDoc,
 	type MarkdownBlock
 } from '@arbitrary-ui/core/infer/markdown';
-import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 import {
 	loadEmbed,
@@ -118,7 +117,7 @@ function whyNot(
 		case 'self':
 			return 'the file embeds itself, so it stays a link.';
 		case 'large':
-			return `${formatBytes(read.size)}, larger than the page shows in place (${formatBytes(EMBED_MAX_BYTES)}), so it stays a link.`;
+			return `${formatBytes(read.size)}, larger than the page shows in place (${formatBytes(read.limit)}), so it stays a link.`;
 		case 'failed':
 			return `couldn't read it, so it stays a link: ${read.reason}`;
 	}

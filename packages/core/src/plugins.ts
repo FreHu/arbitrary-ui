@@ -137,6 +137,11 @@ export interface FileType {
 	 * which markdown shows its own way (`![]()`).
 	 */
 	embeds?: true;
+	/**
+	 * Limits the size of an embedded file of this kind, in bytes, where its reader costs more per byte
+	 * than text (a workbook is zipped XML, read whole on the page's thread). Unset, EMBED_MAX_BYTES.
+	 */
+	embedMaxBytes?: number;
 }
 
 const WITH_OPTIONS = Symbol('document with options');

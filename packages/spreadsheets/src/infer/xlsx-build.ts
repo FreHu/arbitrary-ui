@@ -199,7 +199,10 @@ function widthOf(
 			return (column.format ?? 'yyyy-mm-dd hh:mm').length + 2;
 		return String(v ?? '').length + (column.format ? 4 : 0);
 	};
-	return Math.max(column.heading.length, ...rows.map((r) => shown(r[c]))) + 2;
+	// A loop, not Math.max(...rows): a spread of a hundred thousand rows overflows the stack.
+	let widest = column.heading.length;
+	for (const r of rows) widest = Math.max(widest, shown(r[c]));
+	return widest + 2;
 }
 
 /** Writes an XML part with the declaration Excel writes. */

@@ -96,7 +96,8 @@ describe('loadEmbed', () => {
 		});
 		expect(await loadEmbed(files, { path: 'huge.json' }, under)).toEqual({
 			kind: 'large',
-			size: EMBED_MAX_BYTES + 1
+			size: EMBED_MAX_BYTES + 1,
+			limit: EMBED_MAX_BYTES
 		});
 	});
 

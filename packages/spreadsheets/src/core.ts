@@ -33,6 +33,9 @@ export const spreadsheetsCore = {
 			sniff: isWorkbook,
 			// A markdown file shows one in place, each sheet a table, as opened alone.
 			embeds: true,
+			// Read whole on the page's thread, at about 0.2 s a MB on a fast laptop (measured on 4.5 MB and 9 MB
+			// of rows): 3 MB keeps the freeze near what EMBED_MAX_BYTES allows text.
+			embedMaxBytes: 3_000_000,
 			// The workbook's number formats come along as options, under the reader's own.
 			document: async (_name, bytes) => {
 				const tables = sheetTables(await readWorkbook(bytes));
