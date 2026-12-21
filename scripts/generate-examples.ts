@@ -84,6 +84,7 @@ import {
 	whatAJsonSchemaAdds
 } from './examples/schema-pages.ts';
 import {
+	labelsInYourLanguage,
 	optionsAndCss,
 	requestTimings,
 	totalsAcrossCurrencies
@@ -434,9 +435,11 @@ const examples: Example[] = [
 			})
 		)
 	},
+	labelsInYourLanguage(),
 	{
-		// Two files sharing field names, worded in three languages by their folder's aui.json.
-		file: 'options-and-schemas/labels-in-three-languages',
+		// Two files sharing field names, worded in three languages by their folder's aui.json: specs
+		// check a folder's wording and a file's own over it.
+		file: 'fixtures/labels-in-three-languages',
 		files: ordersAndInvoices()
 	},
 	{

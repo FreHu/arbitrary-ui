@@ -1,0 +1,44 @@
+[
+	{
+		"orderNumber": "ORD-202600001",
+		"status": "cancelled",
+		"amount": 1830.91,
+		"currency": "EUR",
+		"createdAt": "2026-01-15T20:52:28.608Z"
+	},
+	{
+		"orderNumber": "ORD-202600002",
+		"status": "shipped",
+		"amount": 915.17,
+		"currency": "CZK",
+		"createdAt": "2026-08-07T08:20:20.809Z"
+	},
+	{
+		"orderNumber": "ORD-202600003",
+		"status": "shipped",
+		"amount": 1403.02,
+		"currency": "USD",
+		"createdAt": "2026-04-11T06:31:08.263Z"
+	},
+	{
+		"orderNumber": "ORD-202600004",
+		"status": "shipped",
+		"amount": 32.5,
+		"currency": "CZK",
+		"createdAt": "2026-08-05T09:24:34.186Z"
+	},
+	{
+		"orderNumber": "ORD-202600005",
+		"status": "paid",
+		"amount": 244.55,
+		"currency": "EUR",
+		"createdAt": "2026-07-19T06:32:30.362Z"
+	},
+	{
+		"orderNumber": "ORD-202600006",
+		"status": "delivered",
+		"amount": 587,
+		"currency": "EUR",
+		"createdAt": "2026-03-13T00:52:58.594Z"
+	}
+]

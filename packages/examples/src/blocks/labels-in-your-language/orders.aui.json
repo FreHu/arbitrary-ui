@@ -1,0 +1,56 @@
+{
+	"$[].orderNumber": {
+		"label": {
+			"en": "Order",
+			"cs": "Objednávka",
+			"sk": "Objednávka",
+			"uk": "Замовлення"
+		}
+	},
+	"$[].status": {
+		"label": {
+			"en": "Status",
+			"cs": "Stav",
+			"sk": "Stav",
+			"uk": "Статус"
+		},
+		"values": {
+			"paid": {
+				"cs": "zaplaceno",
+				"sk": "zaplatené",
+				"uk": "оплачено"
+			},
+			"shipped": {
+				"cs": "odesláno",
+				"sk": "odoslané",
+				"uk": "відправлено"
+			},
+			"delivered": {
+				"cs": "doručeno",
+				"sk": "doručené",
+				"uk": "доставлено"
+			},
+			"cancelled": {
+				"cs": "zrušeno",
+				"sk": "zrušené",
+				"uk": "скасовано"
+			}
+		}
+	},
+	"$[].amount": {
+		"label": {
+			"en": "Amount",
+			"cs": "Částka",
+			"sk": "Suma",
+			"uk": "Сума"
+		}
+	},
+	"$[].createdAt": {
+		"label": {
+			"en": "Placed",
+			"cs": "Objednáno",
+			"sk": "Objednané",
+			"uk": "Замовлено"
+		}
+	}
+}

@@ -49,7 +49,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 	'options-and-schemas': [
 		'orders-with-options-and-css',
 		'totals-across-currencies',
-		'labels-in-three-languages',
+		'labels-in-your-language',
 		'what-a-json-schema-adds',
 		'a-schema-written-from-the-data'
 	],
