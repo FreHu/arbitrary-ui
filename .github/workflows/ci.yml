@@ -30,7 +30,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if [ -n "$tag" ]; then echo "::notice::$tag is on this commit: its own run checks it."; fi
 
-  # The checks run as three jobs side by side, so a push waits for the longest, not for their sum. The
+  # The checks run as jobs side by side, so a push waits for the longest, not for their sum. The
   # release takes a tag whose whole run passed (release.yml), so each of them still holds it.
   #
   # Each runs when `tagged` was skipped (a tag push, a dispatch, a call from release.yml), found no
@@ -91,11 +91,39 @@ jobs:
           restore-keys: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-
       - run: npm run lint
 
-  tests:
+  # `npm test` runs the node specs, then the browser specs: on one machine they would compete for its
+  # CPU. Here each has a machine of its own. Together these jobs run every project: the first all but
+  # `browser`, the second only that.
+  node-specs:
+    needs: tagged
+    if: ${{ !cancelled() && needs.tagged.outputs.tag == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The huge example isn't committed; the specs that test large data read it.
+      - run: npm run examples
+      - run: npm run test:node
+        env:
+          VITE_CHECK_TRANSLATIONS: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
+
+  # Vitest deals the spec files out by a hash of their paths, each to one shard. How many shards there
+  # are is counted from the list below, so a number added here needs no other change.
+  browser-specs:
     needs: tagged
     if: ${{ !cancelled() && needs.tagged.outputs.tag == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # The other shard still says what fails in it.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -106,7 +134,7 @@ jobs:
       # The huge example isn't committed; the specs that test large data read it.
       - run: npm run examples
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           VITE_CHECK_TRANSLATIONS: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
       # Each failing browser spec leaves a screenshot of its page here: what a timeout was waiting on.
@@ -114,7 +142,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failure-screenshots
+          name: failure-screenshots-${{ matrix.shard }}
           path: .vitest/attachments
           retention-days: 14
           if-no-files-found: ignore

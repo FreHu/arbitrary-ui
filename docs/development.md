@@ -112,7 +112,7 @@ The site goes live with a release ([Releasing](#releasing)), not with a push to 
 - **Pages builds `production`**, its production branch. The release workflow moves that branch to the release's tag once you run it from the tag and the checks pass. Nobody pushes to it by hand.
 - **A push to `main` builds a preview**: Pages builds every other branch as a preview deployment, at `main.arbitrary-ui.pages.dev`. It doesn't wait for CI.
 - **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`.
-  - It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, as three jobs side by side (types, lint, tests), and reports.
+  - It runs `npm run check`, `npm run lint`, `npm run audit` and what `npm test` runs, as jobs side by side, and reports. The node specs are one job, and the browser specs are split over several (`--shard`), so only those install Chromium.
   - The release workflow runs it again as its gate.
   - A push to `main` whose commit carries a `v*` tag skips the checks, because the tag's own run checks that commit.
 - **Pages runs the build command** set in its project settings (`npm run build`). It serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
