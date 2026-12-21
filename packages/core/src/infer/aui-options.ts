@@ -76,7 +76,7 @@ export type TextStyle = (typeof TEXT_STYLES)[number];
 export const ELLIPSES = ['middle', 'end', 'none'] as const;
 export type Ellipsis = (typeof ELLIPSES)[number];
 /** Names what a duration's number counts: the data rarely says, and 180 is 3 minutes or 0.18 s. */
-export const DURATION_UNITS = ['ms', 's', 'min', 'h'] as const;
+export const DURATION_UNITS = ['us', 'ms', 's', 'min', 'h'] as const;
 export type DurationUnit = (typeof DURATION_UNITS)[number];
 /** Names what a percentage's number counts: 0.15 as a fraction and 15 as a percent are both 15%. */
 export const PERCENT_SCALES = ['fraction', 'percent'] as const;

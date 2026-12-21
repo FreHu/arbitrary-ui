@@ -655,6 +655,7 @@ export function settleItem(o: {
 			]
 		};
 	const words: Partial<Record<SourceUnit, string>> = {
+		us: 'µs',
 		fraction: t('menu.unitFraction'),
 		percent: t('menu.unitPercent')
 	};

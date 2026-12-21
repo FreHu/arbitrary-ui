@@ -6,7 +6,7 @@ You change what the preview shows and how it looks with files beside the data, s
 - [Comparison rules](comparison-rules.md): which differences don't count when files are compared, and changes you expect.
 - [JSON Schema](json-schema.md): what a schema beside the data sets, and how the data is checked against it.
 - [CSS, color scales and themes](css.md): the CSS hooks, color scales on number columns, the built-in themes and writing your own.
-- [What a file's own format says](reading-formats.md): comments in YAML, how CSV is read, number formats in a workbook, levels in a JSON log, and how XML is read.
+- [What a file's own format says](reading-formats.md): comments in YAML, how CSV is read, number formats in a workbook, levels in a JSON log, units a format states, and how XML is read.
 
 ## The UI's language
 

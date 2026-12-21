@@ -170,6 +170,7 @@ export const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
 
 /** Holds the milliseconds in each unit an option can name. */
 export const UNIT_MS: Record<DurationUnit, number> = {
+	us: 1e-3,
 	ms: 1,
 	s: 1000,
 	min: MINUTE_MS,

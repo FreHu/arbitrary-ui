@@ -1,4 +1,4 @@
-# What a file's own format says: YAML comments, CSV, workbook formats, log levels, XML
+# What a file's own format says: YAML comments, CSV, workbook formats, log levels, units, XML
 
 Some formats carry more than their values. A YAML file's comments, a workbook's number formats and a log's level numbers are read as options, so a file shows the way its author set it up. Your [aui file](aui-file.md) wins over them. An XML file is read into the same kind of document as JSON, by the rules below.
 
@@ -56,6 +56,15 @@ pino and bunyan write a line's level as a number: `30` is info, `50` error. When
 - **The level shows by its name**, colored as the name is: `error` and `fatal` read bad, `warn` reads warn.
 - **The number stays as written.** A schema, `select` and a filter match it: `{ "level": { "filter": [50] } }` keeps the errors. The filter's list offers the names.
 - **Your aui file wins**, and so does the schema, as for a workbook's formats.
+
+## Units a format states
+
+Some formats say in their specification what unit a number counts. A file in one of them states a `sourceUnit` for those fields:
+
+- **A trace** in the Trace Event Format, as Chrome's DevTools and Perfetto write it (`traceEvents`, events with a `ph`): `ts`, `dur`, `tts` and `tdur` count microseconds. A `ts` from the trace's start shows as a duration (`57 min`), not as a date. One written as epoch microseconds shows as a date.
+- **A CPU profile** as V8 writes it (`.cpuprofile`: `nodes`, `samples`, `timeDeltas`): `startTime` and `endTime` count microseconds.
+
+Your aui file wins, and so does the schema.
 
 ## XML
 

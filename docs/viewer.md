@@ -11,6 +11,7 @@ JSON, YAML, TOML, XML, CSV and TSV, logs, markdown, Excel workbooks, Parquet, an
 - **Comments in YAML and TOML** show as notes on their keys ([reading-formats.md](reading-formats.md)).
 - **Words for no value** in a CSV, such as `NULL` and `NA`, are a display setting ([reading-formats.md](reading-formats.md#csv)).
 - **Numeric levels in a JSON log**, as pino writes them, show by their names, such as `error` for `50`. The numbers stay as written ([reading-formats.md](reading-formats.md#levels-in-a-json-log)).
+- **Times in a trace** count microseconds, as its format says: a `ts` shows as the time since the trace began, not as a date ([reading-formats.md](reading-formats.md#units-a-format-states)).
 - **A Parquet file over 100,000 rows** opens with its first rows. **Read all** reads the rest.
 
 A file that other tools break on still opens, with a warning that names the line. A key written twice shows its last value, marked. A file too complex to read shows as its text and says why. A file that can't be read as its format, such as a damaged workbook or a truncated video, opens as its name, size and format and what is wrong with it. So does an Office or OpenDocument file no reader here takes, such as an `.xls` workbook or a `.docx`: it says it isn't read, rather than showing its bytes as text.

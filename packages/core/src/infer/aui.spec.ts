@@ -871,7 +871,7 @@ describe('rangeFromText', () => {
 
 describe('unitsLike', () => {
 	it('gives the units of the same kind', () => {
-		expect(unitsLike('min')).toEqual(['ms', 's', 'min', 'h']);
+		expect(unitsLike('min')).toEqual(['us', 'ms', 's', 'min', 'h']);
 		expect(unitsLike('fraction')).toEqual(['fraction', 'percent']);
 	});
 });

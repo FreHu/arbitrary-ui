@@ -531,6 +531,16 @@ export function numberAsMoment(
 ): Formatted | undefined {
 	if (!namesMoment(words) || words.some((w) => SPAN_ANY.has(w)))
 		return undefined;
+	// A unit stated beside the data, by an option or the file's format, overrules the key: a trace's
+	// `ts` in microseconds is a date only in the epoch window as milliseconds, else a span.
+	const stated = fieldOptions?.sourceUnit;
+	if (stated !== undefined) {
+		if (!isDurationUnit(stated)) return undefined;
+		const ms = n * UNIT_MS[stated];
+		return ms >= 1e11 && ms < 4e12
+			? dateText(new Date(ms), true, raw, o, fieldOptions?.dateFormat)
+			: undefined;
+	}
 	// A calendar date as digits, before the epoch window can read it as seconds.
 	const digits = dateLikeText(raw, DIGIT_DATE, o, fieldOptions);
 	if (digits) return digits;

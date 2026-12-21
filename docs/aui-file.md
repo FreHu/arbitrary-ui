@@ -235,16 +235,17 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 
 `sourceUnit` names the unit the data's number is in, not how it shows.
 
-| The number is | `sourceUnit`            | Without it                                                                                 |
-| ------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| A duration    | `ms`, `s`, `min` or `h` | Shows as written under some keys, its column heading marked (see below)                    |
-| A percentage  | `fraction` or `percent` | A value of 1 or less shows as written, its column heading marked (see below)               |
-| A bitrate     | `bps`, `kbps` or `Mbps` | A bare `bitrate` shows as written, its column heading marked                               |
-| Basis points  | `bp`                    | `basisPoints` needs none. A bare `bp` (also base pairs) shows the unit without the percent |
+| The number is | `sourceUnit`                  | Without it                                                                                 |
+| ------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| A duration    | `us`, `ms`, `s`, `min` or `h` | Shows as written under some keys, its column heading marked (see below)                    |
+| A percentage  | `fraction` or `percent`       | A value of 1 or less shows as written, its column heading marked (see below)               |
+| A bitrate     | `bps`, `kbps` or `Mbps`       | A bare `bitrate` shows as written, its column heading marked                               |
+| Basis points  | `bp`                          | `basisPoints` needs none. A bare `bp` (also base pairs) shows the unit without the percent |
 
 - **Durations.** A number with a unit shows as a duration: `90` with `"s"` reads 1.5 min.
   - Without it, a number under a key that only says `duration`, `elapsed`, `latency`, `ttl`, `timeout`, `interval`, `uptime` or `delay` shows as written, and its column heading is marked. 180 is three minutes in one API and 0.18 s in another.
   - A key that says its unit (`durationMs`, `retentionInDays`, `elapsedMicros`) needs none, nor does an ISO 8601 duration (`PT3M`).
+  - Under a key that names a moment (`ts`, `createdAt`), a number in the unit given shows as a date when it falls from 1973 to 2096, else as a duration: a trace's `ts` counts microseconds from its start.
 - **Percentages.** `fraction` means 0.15 is 15%. `percent` means 15 is 15%.
   - Without it, a percentage of 1 or less shows as written, and its column heading is marked, because 0.5 may be half or half a percent.
   - One value above 1 puts its whole column on 0–100.

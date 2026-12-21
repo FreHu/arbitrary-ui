@@ -280,6 +280,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		intro:
 			'Says what a number counts, which the data rarely says. Without it, some numbers show as written, with their column heading marked. These are a number under a key that only says `duration`, a percentage of 1 or less, and a bare bitrate.',
 		each: {
+			us: "A duration in microseconds, as a trace's `ts` and `dur` count. Under a key that names a moment, a date when it is one.",
 			ms: 'A duration in milliseconds',
 			s: 'A duration in seconds. `90` reads 1:30.',
 			min: 'A duration in minutes',

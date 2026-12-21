@@ -39,6 +39,7 @@ import { isDataName, isXmlOrCsvName, readerKindOf } from './file-names';
 import { reordersAsKeys } from './keys';
 import { complexityOf, TooComplexError } from './formats/too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
+import { statedUnits } from './formats/stated-units';
 import { readToml, tomlComments } from './formats/toml';
 import type { TextReading } from './locate';
 
@@ -390,10 +391,13 @@ function parseFramed(text: string): Parsed {
 	}
 }
 
-/** Reads JSON or JSONC (parseJson), with the keys it repeats. */
+/** Reads JSON or JSONC (parseJson), with the keys it repeats and the units its format states (statedUnits). */
 function json(text: string): Parsed {
 	const value = parseJson(text);
-	return noting({ value }, jsonDuplicates(text, value));
+	return noting(
+		withOptions({ value }, statedUnits(value)),
+		jsonDuplicates(text, value)
+	);
 }
 
 /**
