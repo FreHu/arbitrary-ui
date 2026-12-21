@@ -6,6 +6,20 @@ const css =
 	+ '.hs-button:hover{background-color:#ff7a59;content:"a;b"}@media (max-width:400px){.x{display:none}}';
 
 describe('code in strings', () => {
+	it('leaves a test failure that prints objects in braces as text', () => {
+		// Vitest's message for toEqual: a label and a colon before each brace, which no selector has.
+		expect(
+			detectCode(
+				'AssertionError: expected { total: 121 } to deeply equal { total: 120 }\n\n- Expected\n+ Received\n\n  {\n-   "total": 120,\n+   "total": 121,\n  }'
+			)
+		).toBeUndefined();
+		expect(
+			detectCode(
+				'@media screen and (min-width: 600px) { .a { color: red; } } .b { margin: 0; padding: 0 }'
+			)
+		).toBe('css');
+	});
+
 	it('recognizes CSS, HTML, XML and SQL; leaves prose and short strings alone', () => {
 		expect(detectCode(css)).toBe('css');
 		expect(

@@ -22,6 +22,14 @@ const CSS_RULE = /([^{};]{1,300})\{([^{}]{0,2000})\}/g;
  * A type quoted in prose (`type '{ id: string; }'`) or a union (`| { … }`) ends otherwise.
  */
 const SELECTOR_END = /[\p{L}\p{N}_*\])%-]\s*$/u;
+
+/**
+ * Decides whether text before a brace can be a selector or an at-rule's prelude. A colon followed by
+ * a space outside parentheses is prose's label (`AssertionError: expected {`): a pseudo-class takes
+ * its name at once (`a:hover`), and a media query's `(min-width: 600px)` sits in parentheses.
+ */
+const isSelector = (s: string) =>
+	SELECTOR_END.test(s) && !/:\s/.test(s.replace(/\([^()]*\)/g, ''));
 /**
  * Matches a declaration's property where one starts: the body's start or after a `;`, comments
  * allowed before it. Prose in braces has a colon too, but mid-sentence ("…columns:").
@@ -54,12 +62,12 @@ export const detectCode = memoLong((s: string): CodeLang | undefined => {
 	if (SQL_START.test(t)) return 'sql';
 	if (!t.includes('{') || !t.includes(':')) return undefined;
 	const opening = OPENING_RULE.exec(t);
-	if (opening && SELECTOR_END.test(opening[1])) return 'css';
+	if (opening && isSelector(opening[1])) return 'css';
 	// Two rules with declarations, or one with several: prose with a brace in it has neither.
 	let rules = 0;
 	let several = false;
 	for (const [, selector, body] of t.matchAll(CSS_RULE)) {
-		if (!SELECTOR_END.test(selector) || !DECLARATION.test(body)) continue;
+		if (!isSelector(selector) || !DECLARATION.test(body)) continue;
 		rules++;
 		if (body.includes(';')) several = true;
 		if (rules >= 2) return 'css';
