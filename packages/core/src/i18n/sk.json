@@ -702,7 +702,7 @@
 	"find.placeholder": "Hľadať v poliach a hodnotách…",
 	"find.placeholderIn": "Hľadať v {name}…",
 	"find.words": "Každé slovo kdekoľvek",
-	"find.wordsTitle": "Riadky obsahujúce všetky slová, v ľubovoľnom stĺpci",
+	"find.wordsTitle": "Položky obsahujúce všetky slová, v ľubovoľnom poli",
 	"find.regex": "Regulárny výraz",
 	"find.close": "Zavrieť hľadanie",
 	"find.list": "Zoznam výskytov",

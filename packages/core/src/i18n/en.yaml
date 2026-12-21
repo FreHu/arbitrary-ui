@@ -1724,9 +1724,9 @@ find:
   # Screen-reader name of the toggle that finds each word of the search on its own, rather than
   # the text as typed.
   words: 'Each word anywhere'
-  # Tooltip on that toggle: what it finds when on, a row (an item, or the whole file when it is no
+  # Tooltip on that toggle: what it finds when on, an item (or the whole file when it is no
   # list) holding every word, each in any of its values.
-  wordsTitle: 'Rows holding every word, in any column'
+  wordsTitle: 'Items holding every word, in any field'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regular expression'
   # Screen-reader name and tooltip of the icon button that closes the search.

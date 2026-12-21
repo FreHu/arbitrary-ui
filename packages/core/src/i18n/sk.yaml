@@ -1732,9 +1732,9 @@ find:
   # Screen-reader name of the toggle that finds each word of the search on its own, rather than
   # the text as typed.
   words: 'Každé slovo kdekoľvek'
-  # Tooltip on that toggle: what it finds when on, a row (an item, or the whole file when it is no
+  # Tooltip on that toggle: what it finds when on, an item (or the whole file when it is no
   # list) holding every word, each in any of its values.
-  wordsTitle: 'Riadky obsahujúce všetky slová, v ľubovoľnom stĺpci'
+  wordsTitle: 'Položky obsahujúce všetky slová, v ľubovoľnom poli'
   # Screen-reader name of the toggle that reads the search as a regular expression.
   regex: 'Regulárny výraz'
   # Screen-reader name and tooltip of the icon button that closes the search.
