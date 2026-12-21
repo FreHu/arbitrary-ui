@@ -255,7 +255,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	language: {
 		description:
-			'Names the code\'s language by its file extension, for example "ts" or "css". Use it with "format": "code". The language is taken as given instead of guessed from the text, and the code is colored as that language.'
+			'Names the code\'s language by its file extension, for example "ts" or "css". Use it with "format": "code". The language is taken as given instead of guessed from the text, and the code is colored as that language. "icu" needs no format: it colors the placeholders of ICU messages, such as "Hello {name}", in the text as it stands. A message with plural or select branches is colored without it.'
 	},
 	text: {
 		anyOf: [TEXT_STYLE_TEXTS, { items: TEXT_STYLE_TEXTS }],

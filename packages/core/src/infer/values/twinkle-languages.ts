@@ -13,6 +13,7 @@ export const TWINKLE_LANGUAGES = [
 	'graphql',
 	'html',
 	'http',
+	'icu',
 	'ini',
 	'js',
 	'json',

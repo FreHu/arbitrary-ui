@@ -259,7 +259,8 @@ describe('column options', () => {
 		expect(
 			optionsForColumn(columnKey('fr'), context({ pivot: 'missing' }))
 		).toEqual({
-			label: 'French (fr)'
+			label: 'French (fr)',
+			language: 'icu'
 		});
 		expect(
 			optionsForColumn(columnKey('prod'), context({ pivot: 'differs' }))

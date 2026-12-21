@@ -1,5 +1,5 @@
-// Colors code with twinkleplop's grammars where it has one for the language, and CSV by column with
-// a grammar of our own: syntax.ts asks here first and falls back to speed-highlight.
+// Colors code with twinkleplop's grammars where it has one for the language, and CSV, Mermaid and ICU
+// messages with our own.
 import {
 	create_language,
 	fallback,
@@ -42,6 +42,7 @@ import { tokenize as tsx } from '@twinkleplop/tsx';
 import { tokenize as typescript } from '@twinkleplop/typescript';
 import { tokenize as yaml } from '@twinkleplop/yaml';
 import type { SyntaxKind, SyntaxToken } from './syntax';
+import { icuPieces } from './icu';
 import { mermaidGrammar } from './twinkle-mermaid';
 import type { TwinkleLanguage } from './twinkle-languages';
 
@@ -49,9 +50,9 @@ import type { TwinkleLanguage } from './twinkle-languages';
 type Tokenizer = (input: string) => TokenizeResult;
 type Factory = (options?: LanguageOptions) => Tokenizer;
 
-/** Lists twinkleplop's languages by the names syntax.ts gives them; CSV's grammar is ours. */
+/** Lists twinkleplop's languages by the names syntax.ts gives them, without those read by our own grammars. */
 const FACTORIES: Record<
-	Exclude<TwinkleLanguage, 'csv' | 'tsv' | 'mermaid' | 'plain'>,
+	Exclude<TwinkleLanguage, 'csv' | 'tsv' | 'mermaid' | 'icu' | 'plain'>,
 	Factory
 > = {
 	bash,
@@ -206,6 +207,17 @@ function mermaidTokenizer(): Tokenizer {
 	return made_;
 }
 
+/** Hands on icu.ts's pieces as twinkleplop's tokens, each kind its own type name. */
+function icuTokenizer(input: string): TokenizeResult {
+	const token_types: string[] = [];
+	const tokens = icuPieces(input).flatMap(([start, end, kind]) => {
+		let type = token_types.indexOf(kind);
+		if (type < 0) type = token_types.push(kind) - 1;
+		return [type, start, end];
+	});
+	return { tokens: Uint32Array.from(tokens), token_types };
+}
+
 /** Makes a CSV tokenizer for `delimiter`, once per delimiter. */
 function csvTokenizer(delimiter: string): Tokenizer {
 	const key = `csv:${delimiter}`;
@@ -226,6 +238,7 @@ function tokenizerOf(
 	if (lang === 'csv' || lang === 'tsv')
 		return csvTokenizer(lang === 'tsv' ? '\t' : delimiter || ',');
 	if (lang === 'plain') return plainTokenizer();
+	if (lang === 'icu') return icuTokenizer;
 	if (lang === 'mermaid') return mermaidTokenizer();
 	if (!Object.hasOwn(FACTORIES, lang)) return undefined;
 	const key = notation ? `${lang}:notation` : lang;

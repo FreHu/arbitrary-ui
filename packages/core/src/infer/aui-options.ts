@@ -757,7 +757,10 @@ export const OPTIONS = {
 		invalid: ['', '  ', 5],
 		readerOnly: ["'https://x/' +", 'nope(id)']
 	}),
-	/** With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
+	/**
+	 * With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather
+	 * than guessed. `icu` needs no format: the text stays text, its placeholders colored.
+	 */
 	language: text(),
 	/**
 	 * Sets a simple value as markdown would: `h1`–`h6` a heading (in an object, without its

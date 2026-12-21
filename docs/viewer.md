@@ -313,6 +313,7 @@ When you open several files together, they become one document:
 
 - **Numbers compare by every digit written**, also past the 17 a JavaScript number holds: two amounts with 18 decimals that differ in the last one differ. A tolerance compares them by their exact difference.
 - **Configs and translations** show side by side, one item per key.
+  - The placeholders in a translation are colored (`{name}`, `{count, plural, one {# order} …}`), so the words to translate stand out. A message with plural or select branches is colored in any other data too.
 - **Two tables** are compared item by item. What fails only in the first file shows as a chip above the table.
   - In two CSV files, a column of numbers in one compares by value in the other, however they are written in each file (`2.30`, `2.3`), even where a word among them keeps that file's column text.
 - **Two texts**, such as markdown or source code, are compared side by side and line by line.

@@ -149,8 +149,13 @@ export function optionsForColumn(
 			...base
 		};
 	// Only translation columns are languages; elsewhere the column name is a name.
+	// Its texts are messages: a bare `{name}` in one is a placeholder.
 	if (o.pivot === 'missing')
-		return { label: languageLabel(c, o.format.locale), ...base };
+		return {
+			label: languageLabel(c, o.format.locale),
+			language: 'icu',
+			...base
+		};
 	if (o.pivot) return { label: c, ...base };
 	// A column that would mix chips and text reads as text throughout.
 	return !base?.format && o.mixedChips.has(c)

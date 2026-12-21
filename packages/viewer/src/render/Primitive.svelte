@@ -7,6 +7,8 @@
 	import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { charsAfter, cutText } from '@arbitrary-ui/core/infer/shorten';
+	import { icuTokens, isIcu } from '@arbitrary-ui/core/infer/values/icu';
+	import { MAX_COLORED } from '@arbitrary-ui/core/infer/values/syntax';
 	import { syntaxHtml } from '@arbitrary-ui/core/infer/values/highlight';
 	import { decodedToggles } from './markdown/decoded';
 	import { codeBlockTools } from './markdown/code-blocks';
@@ -204,6 +206,12 @@
 			&& (f.text === value || value.includes(f.text))
 			&& !!markHidden(f.text)
 	);
+	/** Tells whether the text is an ICU message, by its branches or because the options say so: colored in place. */
+	const icu = $derived(
+		(f.kind === 'text' || f.kind === 'multiline')
+			&& f.text.length <= MAX_COLORED
+			&& (fieldOptions?.language?.toLowerCase() === 'icu' || isIcu(f.text))
+	);
 	const level = $derived(headingLevel(fieldOptions));
 	const textClass = $derived(
 		fieldOptions?.text?.map((s) => `au-${s}`).join(' ')
@@ -256,8 +264,15 @@
 <!-- The data's own text, its hidden characters marked; text a format wrote (a date, a number) is shown
      as it is, since Intl's own narrow spaces are no news. -->
 {#snippet own(s: string)}
+	{#if icu}{@render message(s)}{:else}{@render marked(s)}{/if}
+{/snippet}
+
+{#snippet marked(s: string)}
 	{#if hasMarks}{@render hiddenText(s)}{:else}{s}{/if}
 {/snippet}
+
+<!-- prettier-ignore -->
+{#snippet message(s: string)}{#each icuTokens(s) as p, i (i)}{#if p.kind}<span class="au-syntax-{p.kind}">{@render marked(p.text)}</span>{:else}{@render marked(p.text)}{/if}{/each}{/snippet}
 
 {#snippet copy()}
 	<button

@@ -41,7 +41,8 @@
 - **Formulas** (`infer/formula/`): see [infer/formula/AGENTS.md](src/infer/formula/AGENTS.md).
 - `infer/unicode/` is third-party reference data for specs only — nothing ships, and its notice stays beside it.
 - **Syntax highlighting (twinkleplop)** (`infer/values/syntax.ts`, `twinkle.ts`):
-  - Colors languages in `twinkle-languages.ts`, XML via HTML, CSV/TSV and Mermaid via our own grammars (Mermaid: `twinkle-mermaid.ts`, the layer every kind shares); others show plain.
+  - Colors languages in `twinkle-languages.ts`, XML via HTML, CSV/TSV and Mermaid via our own grammars (Mermaid: `twinkle-mermaid.ts`, the layer every kind shares), ICU messages via `icu.ts`; others show plain.
+  - `icu.ts` is a scanner, not a grammar: `Primitive.svelte` colors ICU text in place with `icuTokens`, so a catalog's cells color without loading the lazy chunk.
   - `syntaxHtml` (`to_lines` in `twinkleHtml`) emits `span.l` per line with `au-syntax-<kind>` classes; `SyntaxRender` handles overlays/line numbers, and `highlight.ts` swaps base64 JSON spans after tokenizing.
   - Lazy-loaded (~76 KB gzipped) on first use (`syntax-loader.svelte.ts`) or markdown code read (`prepareSyntax`); keep `syntaxHtml` and `syntaxTokens` inside `$derived`.
   - `goto` in a grammar does not consume input — self-looping states hang vitest; test new grammars with awkward inputs (empty, `\n`/`\r\n`, unclosed quotes) under `timeout`.
