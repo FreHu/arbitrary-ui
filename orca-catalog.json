@@ -12,13 +12,13 @@
 				"ref": "main",
 				"path": "apps/orca/plugin"
 			},
-			"description": "Shows data files as tables, charts and pages: JSON, YAML, CSV, XML, logs and markdown.",
+			"description": "Shows data files as tables, charts and pages: JSON, YAML, TOML, CSV, XML, logs and markdown.",
 			"categories": ["editors"],
 			"releases": [
 				{
-					"version": "0.13.0",
-					"commit": "9db6417d70b0cfe4dcd3a77c3623abf7725ff743",
-					"contentHash": "aef5d95bb7b132259929619c4ffb93ac3994c8a66f5a7444cca0eb571809c07c",
+					"version": "0.14.0",
+					"commit": "0497c4c7920138410682ad94e575b7f9fe0dbbf4",
+					"contentHash": "c9d16a2765a25d54108deacfa92dc22940b83e2fc9361a1a94273d0494b3b23f",
 					"execution": "sandboxed-ui",
 					"minimumOrca": "1.4.248",
 					"name": "Arbitrary UI",
@@ -224,6 +224,173 @@
 							}
 						]
 					},
+					"license": "PolyForm-Noncommercial-1.0.0",
+					"repository": "https://github.com/FreHu/arbitrary-ui",
+					"homepage": "https://ui.arbitrary.one/"
+				},
+				{
+					"version": "0.13.0",
+					"commit": "9db6417d70b0cfe4dcd3a77c3623abf7725ff743",
+					"contentHash": "aef5d95bb7b132259929619c4ffb93ac3994c8a66f5a7444cca0eb571809c07c",
+					"execution": "sandboxed-ui",
+					"minimumOrca": "1.4.248",
+					"name": "Arbitrary UI",
+					"contributes": [
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".md, .markdown"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".yaml, .yml"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".toml"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".json, .jsonc, .json5, .har"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".ndjson, .jsonl, .clef"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".log"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".csv"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".tsv"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".xml, .rss, .atom, .trx, .resx, .xlf, .xliff"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".jtl"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".lrc"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".parquet"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".xlsx"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".mp3, .mpga, .wav, .ogg, .oga, .opus, .flac, .aac, .m4a, .weba"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".gif"
+						}
+					],
+					"capabilities": ["storage:own"],
+					"fileTypes": [
+						"md",
+						"markdown",
+						"yaml",
+						"yml",
+						"toml",
+						"json",
+						"jsonc",
+						"json5",
+						"har",
+						"ndjson",
+						"jsonl",
+						"clef",
+						"log",
+						"csv",
+						"tsv",
+						"xml",
+						"rss",
+						"atom",
+						"trx",
+						"resx",
+						"xlf",
+						"xliff",
+						"jtl",
+						"lrc",
+						"parquet",
+						"xlsx",
+						"mp3",
+						"mpga",
+						"wav",
+						"ogg",
+						"oga",
+						"opus",
+						"flac",
+						"aac",
+						"m4a",
+						"weba",
+						"gif"
+					],
+					"editorFileTypes": [
+						"md",
+						"markdown",
+						"yaml",
+						"yml",
+						"toml",
+						"json",
+						"jsonc",
+						"json5",
+						"har",
+						"ndjson",
+						"jsonl",
+						"clef",
+						"log",
+						"csv",
+						"tsv",
+						"xml",
+						"rss",
+						"atom",
+						"trx",
+						"resx",
+						"xlf",
+						"xliff",
+						"jtl",
+						"lrc",
+						"parquet",
+						"xlsx",
+						"mp3",
+						"mpga",
+						"wav",
+						"ogg",
+						"oga",
+						"opus",
+						"flac",
+						"aac",
+						"m4a",
+						"weba",
+						"gif"
+					],
 					"license": "PolyForm-Noncommercial-1.0.0",
 					"repository": "https://github.com/FreHu/arbitrary-ui",
 					"homepage": "https://ui.arbitrary.one/"
