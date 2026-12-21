@@ -29,19 +29,17 @@ const node = (name: string, root: string, specs = 'src') => ({
 /** Runs every package's rendering specs in one Chromium, which takes one port. */
 const browser = {
 	plugins: plugins(),
-	// Imported only from the schema check's worker, or the first time a formula is drawn (temml), so
-	// Vite's scan misses them, finds them mid-run and reloads every spec's page: on a cold cache (CI)
-	// a spec file then never starts.
+	// Scans every component and worker for dependencies before the first spec, beside the spec files
+	// vitest scans. A dependency Vite finds only mid-run makes it reload every spec's page, and on a
+	// cold cache (CI, a changed lockfile) whole spec files then fail to load. The spec files alone miss
+	// two kinds of import:
+	// - the `import()` in a component's `<script module>` when the component has a snippet
+	//   (`Value.svelte`'s lazy views): Vite reads such a script for its static imports only.
+	// - a worker (`./x.worker?worker&inline`): Vite doesn't follow an import with a query.
 	optimizeDeps: {
-		include: [
-			'@cfworker/json-schema',
-			'temml',
-			// The markdown field's lists and its language, loaded with the field (live-markdown.ts) on first open.
-			'@codemirror/autocomplete',
-			'@codemirror/lang-markdown',
-			// Found only once a spec reaches them (an image's tags, a value sent to a worker).
-			'devalue',
-			'exifr/dist/full.esm.mjs'
+		entries: [
+			'{packages,apps}/*/src/**/*.svelte',
+			'{packages,apps}/*/src/**/*.worker.ts'
 		]
 	},
 	// SvelteKit's modules, for the app page's spec: stand-ins that use the browser's history.

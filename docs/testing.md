@@ -25,6 +25,10 @@ Specs sit beside the code they check.
   - Vitest's Playwright provider finds the test's frame by its name, which the previous file's frame may still have.
   - `patches/@vitest+browser-playwright+5.1.2.patch` finds it by the test file its address names instead ([vitest#11876](https://github.com/vitest-dev/vitest/issues/11876), [vitest#11928](https://github.com/vitest-dev/vitest/issues/11928)).
   - Drop the patch once Vitest ships the fix.
+- **Vite bundles the rendering specs' dependencies before the first spec runs.** It finds them by scanning the spec files, every component and every worker (`optimizeDeps.entries` in `vitest.config.ts`).
+  - A dependency it finds only mid-run makes it reload every spec's page. On a cold cache (CI, a changed lockfile, `node_modules/.vite/` deleted) whole spec files then fail to load.
+  - The run then prints "Vite unexpectedly reloaded a test" after "new dependencies found: …". Find what imports that dependency where the scan can't see it, and widen the entries to reach it. Don't list the dependency in `optimizeDeps.include`: the next such import would slip by the same way.
+  - To check, delete `node_modules/.vite/`, then run `npm test`.
 - **`page.viewport` waits for the frame's resize event** (`browser-setup.ts`). The event lands a frame or two after the call returns, and closes any menu opened in between. Without the wait, a spec failed only when it was the first in its file to change the size.
 - **UI behavior** is tested by rendering `Preview` or `TableView` through `packages/viewer/src/render/table-testing.ts`, not by probing a running dev server. Only what a host alone shows gets a test against the real program: the VS Code UI tests in `apps/vscode/ui-tests/`.
 
