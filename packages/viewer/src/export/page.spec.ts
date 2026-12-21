@@ -1,4 +1,5 @@
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
+import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { parseYaml } from '@arbitrary-ui/core/infer/formats/yaml';
 import {
@@ -285,6 +286,26 @@ describe('files an exported page carries', () => {
 		expect(pathsIn(html).sort()).toEqual(['shader.frag', 'song.flac']);
 		expect(html).toContain(`type="${FILE_TYPE}" ${FILE_PATH}="song.flac"`);
 		expect(html).toContain(`type="${PACKED_TYPE}" ${FILE_PATH}="shader.frag"`);
+	});
+
+	it('carries no embedded file too large to show in place, and the rest it names', async () => {
+		const big = new Uint8Array(EMBED_MAX_BYTES + 1).fill(97);
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			doc(
+				md(
+					'[Big](big.csv "embed")\n\n[Other](other.csv "embed")\n\n```music\nsong.flac\n```\n'
+				)
+			),
+			{
+				folder: {
+					files: [...Object.keys(folder), 'big.csv'],
+					read: (p: string) =>
+						Promise.resolve(p === 'big.csv' ? big : folder[p])
+				}
+			}
+		);
+		expect(pathsIn(html).sort()).toEqual(['other.csv', 'song.flac']);
 	});
 
 	it('carries no file whose name a mask covers', async () => {

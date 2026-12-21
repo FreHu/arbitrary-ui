@@ -145,6 +145,7 @@ An aui file's formulas (`compute`, [aui-file.md](aui-file.md#tables)) are read a
 - It carries every file at or below the data's folder that the shown document names by its path: embedded files and their aui files, images, songs, lyrics, shaders, an opened PDF. Sending the page sends those files too.
 - A PDF shows in a frame from a `blob:` address, which the browser's own viewer draws. The page gives the blob the type `application/pdf` whatever the file's bytes are, so a `.pdf` that holds HTML can't run as a page in the frame. Where a host sandboxes the page (GitHub's pull request artifacts), Chrome refuses its viewer: the PDF shows as its name and size, with a link to open it in a new tab.
   - A file is carried only when the document names it. A name that a mask covers or that `select` leaves out doesn't count.
+  - An embedded file over 10 MB isn't carried: the page shows it as a link, as the app does.
   - A file in a folder above the data's isn't carried, and shows as missing.
 
 The command line ([cli.md](cli.md)) writes the same page from a terminal. It reads the data file and the files beside it, and writes one file. It makes no network requests. It checks a license key for the brand flags on your machine, from an environment variable or a file in your config folder.

@@ -6,6 +6,7 @@ import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import {
@@ -287,6 +288,14 @@ export async function exportParts(
 				folder.read
 			)
 		: new Map<string, CarriedFile>();
+	// An embed's file too large to show in place would only show as a link: it isn't carried.
+	if (carried.value instanceof MarkdownDoc)
+		for (const b of carried.value.blocks)
+			if (
+				b.kind === 'embed'
+				&& (files.get(b.path)?.bytes.length ?? 0) > EMBED_MAX_BYTES
+			)
+				files.delete(b.path);
 	const fileParts: string[] = [];
 	for (const [path, file] of files)
 		fileParts.push(await fileScript(path, file));
