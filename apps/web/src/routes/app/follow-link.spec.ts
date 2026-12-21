@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
+import { install } from '@arbitrary-ui/core/plugins';
+import { decks } from '#web/workspace/test-plugin.ts';
 import { followLink } from './follow-link';
 
 /**
@@ -94,6 +96,18 @@ describe('followLink', () => {
 		expect(await followLink(folder([]).ws, 'notes.pdf', vi.fn())).toEqual({
 			missing: true,
 			create: undefined
+		});
+	});
+
+	it('offers no empty file of a kind read from its bytes, which would open as broken', async () => {
+		install(decks);
+		expect(await followLink(folder([]).ws, 'new.deck', vi.fn())).toEqual({
+			missing: true,
+			create: undefined
+		});
+		const f = folder(['docs/old.deck']);
+		expect(await followLink(f.ws, 'old.deck', f.open)).toEqual({
+			opened: true
 		});
 	});
 

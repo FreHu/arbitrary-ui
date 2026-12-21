@@ -1,6 +1,7 @@
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 import { isBinaryFile, isDataFile } from '@arbitrary-ui/core/input/sidecar';
+import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import type { Created, LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
@@ -46,7 +47,7 @@ export async function followLink(
 	const { kind, writable } = await ws.kindAt(at.id, path);
 	if (kind === 'folder') return { folder: true };
 	if (kind === 'file') {
-		// On disk, but nothing the app can show (a PDF, an archive).
+		// On disk, but nothing the app can show (an archive, a program).
 		if (isBinaryFile(baseName(path))) return { notShown: true };
 		await open(at.id, path, fragment);
 		return { opened: true };
@@ -54,9 +55,10 @@ export async function followLink(
 	const [dir, name] = [folderOf(path), baseName(path)];
 	return {
 		missing: true,
-		// Only what opens here: a new `notes.txt` would be made and then not shown.
+		// Only text that opens here: a new `notes.txt` would be made and then not shown, and an empty
+		// `talk.pdf` or `song.mp3`, read from its bytes, would open broken.
 		create:
-			writable && isDataFile(name)
+			writable && isDataFile(name) && !fileTypeOf(name)?.document
 				? async (): Promise<Created> => {
 						// 'taken': made meanwhile, by the reader or another program; it opens as it is.
 						if (!(await ws.create(at.id, dir, name, 'file')))

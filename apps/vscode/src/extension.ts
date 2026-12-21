@@ -13,6 +13,7 @@ import {
 	folderAuiPath,
 	isDataFile,
 	isAuiFile,
+	isBinaryFile,
 	localSchemaPath,
 	isSchemaOfAnother,
 	sidecarNames
@@ -51,7 +52,7 @@ import {
 	whatsNewAfter
 } from '@arbitrary-ui/core/changelog/whats-new';
 // Which files are data, and their names' stems: the plugins' file types count.
-import '@arbitrary-ui/shipped/install-core';
+import './install-core';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
 import { askWebMedia, webMediaSites } from './web-media';
@@ -1008,7 +1009,10 @@ abstract class Panel {
 			type = undefined;
 		}
 		if (type === undefined) {
-			if (!create) return { missing: true, canCreate: true };
+			// An empty file of a kind read from its bytes (`song.mp3`, `talk.pdf`) would open broken.
+			const name = path.split('/').at(-1) ?? '';
+			const text = !isBinaryFile(name) && !fileTypeOf(name)?.document;
+			if (!create || !text) return { missing: true, canCreate: text };
 			await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(uri, '..'));
 			await vscode.workspace.fs.writeFile(uri, new Uint8Array());
 		} else if (type & vscode.FileType.Directory) {
