@@ -30,13 +30,16 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if [ -n "$tag" ]; then echo "::notice::$tag is on this commit: its own run checks it."; fi
 
-  checks:
+  # The checks run as three jobs side by side, so a push waits for the longest, not for their sum. The
+  # release takes a tag whose whole run passed (release.yml), so each of them still holds it.
+  #
+  # Each runs when `tagged` was skipped (a tag push, a dispatch, a call from release.yml), found no
+  # tag, or failed to look.
+  types:
     needs: tagged
-    # Runs when `tagged` was skipped (a tag push, a dispatch, a call from release.yml), found no tag,
-    # or failed to look.
     if: ${{ !cancelled() && needs.tagged.outputs.tag == '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -49,22 +52,57 @@ jobs:
       - name: The committed Orca plugin is this commit's build
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
         run: node scripts/release.ts orca-check
-      # ESLint's, tsc's and prettier's caches from the last run (scripts/check.ts writes them under
-      # node_modules/.cache, after npm ci empties it): most pushes change a few files. A type-aware
-      # rule can keep an old verdict on a file whose types changed in another, so a tag, the
-      # release's checks, starts from nothing.
-      - name: Restore the lint and type caches
+      # tsc's cache from the last run (scripts/check.ts writes it under node_modules/.cache, after npm
+      # ci empties it): most pushes change a few files. A tag, the release's checks, starts from nothing.
+      - name: Restore the type cache
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache
-          key: checks-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-${{ github.sha }}
-          restore-keys: checks-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-
+          key: types-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: types-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-
+      - run: npm run check
+      # Fails on an advisory audit-reviewed.json doesn't list.
+      - run: npm run audit
+
+  lint:
+    needs: tagged
+    if: ${{ !cancelled() && needs.tagged.outputs.tag == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # ESLint's and prettier's caches, as above. A type-aware rule can keep an old verdict on a file
+      # whose types changed in another, which is why a tag starts from nothing.
+      - name: Restore the lint caches
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache
+          key: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', '**/tsconfig*.json') }}-
+      - run: npm run lint
+
+  tests:
+    needs: tagged
+    if: ${{ !cancelled() && needs.tagged.outputs.tag == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       # The huge example isn't committed; the specs that test large data read it.
       - run: npm run examples
       - run: npx playwright install --with-deps chromium
-      - run: npm run check
-      - run: npm run lint
       - run: npm test
         env:
           VITE_CHECK_TRANSLATIONS: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
@@ -77,5 +115,3 @@ jobs:
           path: .vitest/attachments
           retention-days: 14
           if-no-files-found: ignore
-      # Fails on an advisory audit-reviewed.json doesn't list.
-      - run: npm run audit
