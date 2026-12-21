@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "arbitrary-ui-repo",
       "name": "arbitrary-ui-repo",
-      "version": "0.14.0",
+      "version": "0.14.1",
       "licenses": [
         {
           "expression": "PolyForm-Noncommercial-1.0.0"
@@ -933,10 +933,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/micromark@4.0.3",
+      "bom-ref": "pkg:npm/micromark@4.0.2",
       "name": "micromark",
-      "version": "4.0.3",
-      "purl": "pkg:npm/micromark@4.0.3",
+      "version": "4.0.2",
+      "purl": "pkg:npm/micromark@4.0.2",
       "licenses": [
         {
           "expression": "MIT"
@@ -1464,7 +1464,7 @@
         "pkg:npm/iregexp-check@0.1.2",
         "pkg:npm/json-p3@3.0.3",
         "pkg:npm/jsonc-parser@3.3.1",
-        "pkg:npm/micromark@4.0.3",
+        "pkg:npm/micromark@4.0.2",
         "pkg:npm/micromark-core-commonmark@2.0.4",
         "pkg:npm/micromark-extension-gfm-autolink-literal@2.1.0",
         "pkg:npm/micromark-extension-gfm-footnote@2.1.0",
@@ -1721,7 +1721,7 @@
       "ref": "pkg:npm/jsonc-parser@3.3.1"
     },
     {
-      "ref": "pkg:npm/micromark@4.0.3"
+      "ref": "pkg:npm/micromark@4.0.2"
     },
     {
       "ref": "pkg:npm/micromark-core-commonmark@2.0.4"
