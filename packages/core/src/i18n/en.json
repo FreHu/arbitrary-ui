@@ -1008,6 +1008,7 @@
 	"table.timeSincePrevious": "Time since previous",
 	"table.timeUntil": "Until {field}",
 	"table.tree": "Tree",
+	"table.headingCharts": "Charts under headings",
 	"table.firstLineIsData": "The first line is data",
 	"table.treeModeTitle": "Group keys by their path",
 	"table.treeTitle": "Tree: {from} → {to}",

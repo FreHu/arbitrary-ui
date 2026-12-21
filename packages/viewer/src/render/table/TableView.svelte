@@ -155,6 +155,7 @@
 	import { TableChartState, type ChartChoice } from './table-charts.svelte';
 	import type { Comparison } from './comparison';
 	import { TableState } from './table-state.svelte';
+	import { choiceUnless } from '../../document/view-choices.svelte';
 	import { RowWindow } from './row-window.svelte';
 	import Sparkline from '../charts/Sparkline.svelte';
 	import { placedAt, type Gathered, type PlaceOf } from './cells';
@@ -550,6 +551,7 @@
 		setMaximized,
 		summarizing: () => summarizing,
 		toggleSummarizing: () => (summarizing = !summarizing),
+		distributions: distributionSwitch,
 		groupOn,
 		groupCharts: () => groupCharts,
 		expandAll: (c) => cellModel.expandAll(c),
@@ -1255,6 +1257,37 @@
 			&& cm.rows.length >= STRIP_MIN_ROWS
 			&& (fieldOptions?.valueDistribution ?? cm.rows.length <= sampleSize())
 	);
+	/**
+	 * Gives the … menu's switch of those charts: only on the data's own items under headings, enough of
+	 * them, with a column that has something to draw. Past the rows a guess reads, no column is
+	 * tried first: that takes long, which is why the charts are off there.
+	 */
+	function distributionSwitch() {
+		const byDefault = cm.rows.length <= sampleSize();
+		if (
+			!groupable
+			|| pivot
+			|| cm.cards
+			|| summarizing
+			|| cm.rows.length < STRIP_MIN_ROWS
+			|| (byDefault
+				&& !cm.columns.some((c) => !mixedMoney(c) && filters.distributionOf(c)))
+		)
+			return undefined;
+		const on = distributionsShown;
+		return {
+			on,
+			toggle: () =>
+				cm.setTableOption(
+					'valueDistribution',
+					choiceUnless(
+						!on === byDefault,
+						!on,
+						cm.fileOption('valueDistribution')
+					)
+				)
+		};
+	}
 
 	/**
 	 * Writes a value distribution bar's edge or figure (EdgeText): an amount as shown in its column, a

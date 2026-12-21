@@ -103,6 +103,8 @@ export interface TableMenusHost {
 	setMaximized: (on: boolean) => void;
 	summarizing: () => boolean;
 	toggleSummarizing: () => void;
+	/** Gives the switch of the charts under the headings (value distributions); undefined where it would change nothing. */
+	distributions: () => { on: boolean; toggle: () => void } | undefined;
 	groupOn: (c: ColumnKey) => void;
 	/** Lists a grouped view's charts, for its table's … menu; unset elsewhere. */
 	groupCharts: () => ChartChoice[] | undefined;
@@ -419,6 +421,7 @@ export class TableMenus {
 				summarizable: h.groupable() && this.#dataTools,
 				summarizing: h.summarizing(),
 				toggleSummarizing: h.toggleSummarizing,
+				distributions: this.#dataTools ? h.distributions() : undefined,
 				maximized: h.maximized(),
 				setMaximized: h.setMaximized
 			});

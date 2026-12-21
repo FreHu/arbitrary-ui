@@ -8,6 +8,7 @@ import IconSquareFunction from '~icons/lucide/square-function';
 import IconBraces from '~icons/lucide/braces';
 import IconCalendarClock from '~icons/lucide/calendar-clock';
 import IconChartColumn from '~icons/lucide/chart-column';
+import IconChartNoAxes from '~icons/lucide/chart-no-axes-column';
 import IconChartPie from '~icons/lucide/chart-pie';
 import IconChartScatter from '~icons/lucide/chart-scatter';
 import IconChevronsDownUp from '~icons/lucide/chevrons-down-up';
@@ -401,6 +402,8 @@ export function moreItems(
 		summarizable: boolean;
 		summarizing: boolean;
 		toggleSummarizing: () => void;
+		/** Turns the charts under the headings on or off; unset where that would change nothing. */
+		distributions?: { on: boolean; toggle: () => void };
 		maximized: boolean;
 		setMaximized: (on: boolean) => void;
 	}
@@ -448,6 +451,16 @@ export function moreItems(
 						icon: IconSigma,
 						checked: o.summarizing,
 						onclick: o.toggleSummarizing
+					}
+				]
+			: []),
+		...(o.distributions
+			? [
+					{
+						label: t('table.headingCharts'),
+						icon: IconChartNoAxes,
+						checked: o.distributions.on,
+						onclick: o.distributions.toggle
 					}
 				]
 			: []),

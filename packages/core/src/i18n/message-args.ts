@@ -1168,6 +1168,7 @@ export interface MessageArgs {
 	'table.groupDiffer': { n: string | number };
 	'table.groupKeys': { count: number; n: string | number };
 	'table.groupMissing': { n: string | number };
+	'table.headingCharts': never;
 	'table.inCurrency': { currency: string | number; measure: string | number };
 	'table.itemsInGroups': { count: number; groupCount: number; groups: string | number; n: string | number };
 	'table.key': never;

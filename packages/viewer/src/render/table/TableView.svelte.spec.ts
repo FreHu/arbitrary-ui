@@ -29,6 +29,8 @@ import {
 	fromMore,
 	bodyRows,
 	closeMenu,
+	menuLines,
+	showReporting,
 	dragSideways,
 	heading,
 	auiOf,
@@ -1097,6 +1099,68 @@ describe('value distribution', () => {
 		const scores = Array.from({ length: 20 }, (_, i) => ({ score: i + 1 }));
 		await show(scores, { $: { valueDistribution: false } });
 		expect(document.querySelector('.au-value-distribution')).toBeNull();
+	});
+
+	describe('the … menu’s line', () => {
+		const scores = Array.from({ length: 20 }, (_, i) => ({
+			id: `s-${i}`,
+			score: i % 7
+		}));
+		const charts = () => document.querySelector('.au-value-distribution');
+		const option = (value: boolean | undefined) => ({
+			pattern: '$',
+			option: 'valueDistribution',
+			value
+		});
+
+		it('turns the charts off for this table and on again', async () => {
+			const edits = await showReporting(scores);
+			await fromMore(t('table.headingCharts'));
+			await expect.poll(charts).toBeNull();
+			await expect.poll(edits).toEqual([option(false)]);
+			await fromMore(t('table.headingCharts'));
+			await expect.poll(charts).not.toBeNull();
+			await expect.poll(edits).toEqual([]);
+		});
+
+		it('takes the file’s own option off, and gives it back', async () => {
+			const edits = await showReporting(
+				scores,
+				'{"$": {"valueDistribution": false}}'
+			);
+			await fromMore(t('table.headingCharts'));
+			await expect.poll(charts).not.toBeNull();
+			await expect.poll(edits).toEqual([option(undefined)]);
+			await fromMore(t('table.headingCharts'));
+			await expect.poll(charts).toBeNull();
+			await expect.poll(edits).toEqual([]);
+		});
+
+		it('turns them on past the rows a guess reads', async () => {
+			setSampleSize(19);
+			onTestFinished(() => setSampleSize(DEFAULT_SAMPLE_SIZE));
+			const edits = await showReporting(scores);
+			expect(charts()).toBeNull();
+			await fromMore(t('table.headingCharts'));
+			await expect.poll(charts).not.toBeNull();
+			await expect.poll(edits).toEqual([option(true)]);
+		});
+
+		it.each([
+			['with too few items', scores.slice(0, 19)],
+			[
+				'of columns that have no chart',
+				scores.map(({ id }) => ({ id, of: `${id}!` }))
+			]
+		])('is not in the menu of a table %s', async (_, rows) => {
+			await showReporting(rows);
+			document
+				.querySelector<HTMLElement>('.au-table-toolbar button.more')!
+				.click();
+			await expect.element(page.getByRole('menu')).toBeVisible();
+			expect(menuLines().join()).not.toContain(t('table.headingCharts'));
+			await closeMenu();
+		});
 	});
 
 	// What the figures say, for numbers and dates, is value-distribution.spec.ts's: here, that a bar shows them.

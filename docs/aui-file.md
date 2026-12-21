@@ -319,6 +319,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - Unset, tables of 20 to 5,000 items show it. Past 5,000, counting every item would slow opening.
   - The 5,000 is the display setting **Items read to judge columns**.
   - `true` shows it on bigger tables too. `false` hides it.
+  - **Charts under headings** in the table's **…** menu sets it, and clicking it again takes it off.
 - **`tree`**, on the table: the column of `/`-separated paths (`"docs/setup.md"`) to nest its items by.
   - **Each folder** is a line that opens and closes. Each item is named by the last part of its path.
   - **A path ending in `/`** (`"drafts/"`) is a folder of its own, shown even when empty.

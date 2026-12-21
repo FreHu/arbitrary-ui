@@ -2468,6 +2468,9 @@ table:
   timeUntil: 'Until {field}'
   # Toolbar toggle label: switches to a tree view that groups keys by their path.
   tree: 'Tree'
+  # Line in a table's … menu, ticked while a small chart under each column heading shows what the column
+  # holds.
+  headingCharts: 'Charts under headings'
   # Line in a CSV table's … menu, ticked while the file's first line shows as the first item and the
   # columns are numbered; not ticked, the first line names the columns.
   firstLineIsData: 'The first line is data'
