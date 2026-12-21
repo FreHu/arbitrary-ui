@@ -66,7 +66,7 @@
 	file="gantt.svg"
 >
 	{#if placed}
-		{@const { plot } = placed}
+		{const { plot } = $derived(placed)}
 		{#each placed.sections as s, i (i)}
 			{#if s.banded}
 				<rect

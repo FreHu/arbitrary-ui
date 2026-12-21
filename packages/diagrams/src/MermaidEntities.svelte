@@ -108,8 +108,8 @@
 				/>
 			{/each}
 			{#each placed.entities as e (e.id)}
-				{@const left = -e.width / 2}
-				{@const top = -e.height / 2}
+				{const left = $derived(-e.width / 2)}
+				{const top = $derived(-e.height / 2)}
 				<g
 					class="entity"
 					transform="translate({e.x},{e.y})"

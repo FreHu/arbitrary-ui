@@ -104,7 +104,7 @@
 	another. One picture per frame: the browser fetches only the source it picks.
 -->
 {#snippet sources(name: string, media = '', size = FRAME)}
-	{@const and = media ? `${media} and ` : ''}
+	{const and = $derived(media ? `${media} and ` : '')}
 	{#if forced}
 		<source
 			media={media || undefined}

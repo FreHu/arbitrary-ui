@@ -86,7 +86,7 @@
 			/>
 		{/each}
 		{#each placed.classes as c (c.id)}
-			{@const top = c.y - c.height / 2}
+			{const top = $derived(c.y - c.height / 2)}
 			<g class="class-box">
 				<rect
 					class="box"
