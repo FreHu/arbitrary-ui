@@ -23,6 +23,7 @@
 		ViewChoices
 	} from '../document/view-choices.svelte';
 	import { showFrom, showOnly } from '../document/show-only';
+	import type { CellChoices } from '../document/cell-choices';
 	import SelectTrail from './SelectTrail.svelte';
 	import { styleParent } from './shadow';
 	import { pageCss, rootScope } from './web-css';
@@ -157,6 +158,7 @@
 		actionTiles,
 		onviewedits,
 		choices: givenChoices,
+		cells,
 		onschemaerrors,
 		onscope,
 		duplicates,
@@ -245,6 +247,8 @@
 		 * document, so a choice outlives the views showing it. Unset, the preview keeps its own.
 		 */
 		choices?: ViewChoices;
+		/** Holds what the reader can choose of how the text's cells are read (cellChoices), for a host that reads it by the choices. */
+		cells?: CellChoices;
 		/** Reports where the value breaks its schema, each time a check finishes: for a host that marks them in its text. */
 		onschemaerrors?: (errors: SchemaErrors | undefined) => void;
 		/**
@@ -574,6 +578,9 @@
 		// Not in markdown, which select doesn't reach, nor in a list of several matches, whose paths are its own.
 		get showOnly() {
 			return doc.value instanceof MarkdownDoc || listed ? undefined : onlyThis;
+		},
+		get cells() {
+			return cells;
 		},
 		get savesView() {
 			return !!onviewedits;

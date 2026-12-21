@@ -13,6 +13,7 @@
 		places,
 		more,
 		revealTitle,
+		action,
 		onreveal
 	}: {
 		/** Names the strip for styles and specs: `au-<kind>`. */
@@ -23,6 +24,8 @@
 		more?: string;
 		/** Says what a place's button does. */
 		revealTitle: string;
+		/** Adds a button that settles it, at the end. */
+		action?: { label: string; onclick: () => void };
 		/** Shows the place at `path` in the source, `from` the button clicked; unset where the host has none to show. */
 		onreveal?: (path: Path, from: Element) => void;
 	} = $props();
@@ -48,6 +51,14 @@
 	{/each}
 	{#if more}
 		<span>{more}</span>
+	{/if}
+	{#if action}
+		<button
+			class="link"
+			onclick={action.onclick}
+		>
+			{action.label}
+		</button>
 	{/if}
 </div>
 

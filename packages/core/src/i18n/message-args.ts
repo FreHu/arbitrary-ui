@@ -427,6 +427,7 @@ export interface MessageArgs {
 	'document.longRows': { count: number; n: string | number };
 	'document.markdownAsText': never;
 	'document.noHeader': never;
+	'document.noHeaderGuessed': never;
 	'document.noHeadingMatches': never;
 	'document.noHeadings': never;
 	'document.onThisPage': never;
@@ -442,6 +443,7 @@ export interface MessageArgs {
 	'document.tooComplexNests': never;
 	'document.tooComplexRepeats': never;
 	'document.unclosedQuote': never;
+	'document.useFirstLine': never;
 	'editor.duplicateKey': { count: number; key: string | number; n: string | number };
 	'editor.longRow': { count: number; n: string | number };
 	'editor.readAs': { kind: string | number; value: string | number };
@@ -925,6 +927,8 @@ export interface MessageArgs {
 	'menu.sortDescendingTitle': never;
 	'menu.sortThenBy': never;
 	'menu.sortThenByTitle': never;
+	'menu.splitList': { separator: string | number };
+	'menu.splitListTitle': never;
 	'menu.splitTitle': never;
 	'menu.statistics': never;
 	'menu.stopSelecting': never;
@@ -1156,6 +1160,7 @@ export interface MessageArgs {
 	'table.figure': { figure: string | number; value: string | number };
 	'table.filterChip': { column: string | number; filter: string | number };
 	'table.filteredBy': { filter: string | number };
+	'table.firstLineIsData': never;
 	'table.firstPage': never;
 	'table.flatTitle': never;
 	'table.fromNestedField': never;

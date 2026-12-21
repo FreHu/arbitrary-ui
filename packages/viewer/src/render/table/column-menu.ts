@@ -16,6 +16,7 @@ import IconListChecks from '~icons/lucide/list-checks';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
 import IconSigma from '~icons/lucide/sigma';
+import IconRows from '~icons/lucide/rows-3';
 import IconFocus from '~icons/lucide/scan-search';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type {
@@ -113,6 +114,8 @@ export function columnSections(o: {
 	sparkline?: { on: boolean; toggle: () => void };
 	/** Splits the table at the column; unset where the host can't. */
 	split?: () => void;
+	/** Reads the column's cells as lists, split by a separator; unset where they pack none, or aren't text of the file. */
+	list?: { separator: string; on: boolean; toggle: () => void };
 	/** Tells whether the column holds lists of objects, the only ones a split takes. */
 	objectLists: () => boolean;
 	/** Removes the column, added from the menu; unset for the data's own. */
@@ -161,6 +164,7 @@ export function columnSections(o: {
 			facts.date && !o.pivot ? charts.weekHoursMenu(column) : undefined,
 		sparkline: o.sparkline,
 		split: o.split && !o.pivot && o.objectLists() ? o.split : undefined,
+		list: o.list,
 		remove: o.remove,
 		settings: o.settings
 	});
@@ -246,6 +250,8 @@ export function columnMenuItems(o: {
 		items: { copyAs: () => void; download: () => void };
 	};
 	code?: () => void;
+	/** Reads a CSV's first line as data or as the header; unset for any other table. */
+	header?: { asData: boolean; toggle: () => void };
 	toolbar: boolean;
 	/** Adds a column with a formula; unset where the table has no items of the data. Here only without a toolbar, which has its own button. */
 	formula?: () => void;
@@ -301,6 +307,7 @@ export function columnMenuItems(o: {
 	if (!o.toolbar)
 		items.push(
 			...(o.code ? [{ label: t('menu.showAsCode'), onclick: o.code }] : []),
+			...headerItem(o.header),
 			rowsItem(o.rows),
 			...(o.formula ? [formulaItem(o.formula)] : []),
 			{ separator: true },
@@ -386,6 +393,8 @@ export function moreItems(
 			group: (c: ColumnKey) => void;
 		};
 		code?: () => void;
+		/** Reads a CSV's first line as data or as the header; unset for any other table. */
+		header?: { asData: boolean; toggle: () => void };
 		selecting: boolean;
 		setSelecting: (on: boolean) => void;
 		/** Tells whether the table is made from the data: a summary's or a grouped view's has nothing more to sum up. */
@@ -442,6 +451,7 @@ export function moreItems(
 					}
 				]
 			: []),
+		...headerItem(o.header),
 		...code,
 		{
 			label: o.maximized ? t('table.restoreSize') : t('common.maximize'),
@@ -452,6 +462,21 @@ export function moreItems(
 		}
 	];
 }
+
+/** Builds the line that reads a CSV's first line as data, ticked while it is; none for any other table. */
+const headerItem = (
+	header: { asData: boolean; toggle: () => void } | undefined
+): MenuItem[] =>
+	header
+		? [
+				{
+					label: t('table.firstLineIsData'),
+					icon: IconRows,
+					checked: header.asData,
+					onclick: header.toggle
+				}
+			]
+		: [];
 
 /** Builds the item that adds a column with a formula. */
 const formulaItem = (open: () => void): MenuItem => ({
@@ -535,13 +560,11 @@ export function noteItems(
 }
 
 /**
- * Tells whether a column's options can be set from its menu, where the host can save them: a column
- * of the data's own, not one added from inside a field, calculated or converted, which has no field of its own.
+ * Tells whether a column has options of its own to set from its menu: a column of the data's own, not one added from inside a field, calculated or converted, which has no field of its own.
  */
 export function ownsFieldOptions(
 	column: ColumnKey,
 	o: {
-		saves: boolean;
 		pivot: boolean;
 		groupable: boolean;
 		added: boolean;
@@ -550,8 +573,7 @@ export function ownsFieldOptions(
 	}
 ): boolean {
 	return (
-		o.saves
-		&& !o.pivot
+		!o.pivot
 		&& o.groupable
 		&& column !== KEY_COLUMN
 		&& column !== VALUE_COLUMN

@@ -68,6 +68,10 @@
 	import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
 	import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 	import { type SaveView } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
+	import {
+		cellChoices,
+		readingOptions
+	} from '@arbitrary-ui/viewer/document/cell-choices';
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
@@ -968,10 +972,11 @@
 			() => parse(shown.text)
 		);
 	}
-	// The columns the aui file reads as versions or as lists change what a CSV's cells read as: read
-	// the text again when they change, not on every edit of the aui file.
+	// The columns the options read as versions or as lists, and whether the first line is the header,
+	// change what a CSV's cells read as: read the text again when they change, by the aui file or a
+	// click not saved yet, not on every edit of either.
 	$effect(() => {
-		const cells = cellReading(shownOptions);
+		const cells = cellReading(readingOptions(choicesBase, viewEdits.choices));
 		if (cells.key === readCells.key) return;
 		readCells = cells;
 		untrack(() => parse(shown.text));
@@ -1656,6 +1661,14 @@
 	]);
 	const shownOptions = $derived(fromSidecars.auiOptions);
 	const underOptions = $derived(fromSidecars.schemaOptions);
+	/** Holds the options the reader's choices are laid over, for reading the text by them (readingOptions). */
+	const choicesBase = $derived({
+		auiOptions: shownOptions,
+		schemaOptions: underOptions
+	});
+	const cells = $derived(
+		cellChoices(parsed.read, choicesBase, viewEdits.choices)
+	);
 	/** Holds how the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
 		auiOptions: shownOptions,
@@ -2123,6 +2136,7 @@
 				onrevealrow={(path, from) => selectPathInEditor(path, from, 'csv')}
 				part={shown.partOf?.part}
 				onreadall={() => inBackground(od.readWhole())}
+				{cells}
 				edits={viewEdits}
 				{saveView}
 				auiFiles={auiFilesShown}
@@ -2224,6 +2238,7 @@
 				atHeading={shown.linkedHeading}
 				auiOptions={settings.auiOptions}
 				choices={viewEdits.choices}
+				{cells}
 				{rulesFrom}
 				format={settings.format}
 				paging={settings.paging}

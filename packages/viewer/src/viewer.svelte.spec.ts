@@ -505,7 +505,10 @@ describe('a viewer', () => {
 			})
 		});
 		await expect.poll(rows).toBe(3);
-		expect(warningLines('no-header')).toEqual([t('document.noHeader')]);
+		expect(warningLines('no-header')).toEqual([
+			t('document.noHeaderGuessed'),
+			t('document.useFirstLine')
+		]);
 	});
 
 	it('reads the first line as the header where the aui file says so, the guess aside', async () => {

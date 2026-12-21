@@ -6,6 +6,7 @@
 	} from '@arbitrary-ui/core/infer/formats/csv';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+	import type { CellChoices } from '../document/cell-choices';
 	import PlacesStrip from './PlacesStrip.svelte';
 
 	/**
@@ -18,10 +19,13 @@
 	 */
 	let {
 		problems,
+		header,
 		locale,
 		onreveal
 	}: {
 		problems: CsvProblems;
+		/** Reads the first line as the header, from the strip that says it was read as data; unset, that strip names the option. */
+		header?: CellChoices['header'];
 		locale?: string;
 		/** Shows the row at `path` in the source, `from` the button clicked; unset where the host has none to show. */
 		onreveal?: (path: Path, from: Element) => void;
@@ -108,12 +112,17 @@
 		{onreveal}
 	/>
 {/if}
-{#if problems.noHeader}
+<!-- A guess to point out; not where an option says the first line is data. -->
+{#if problems.noHeader && !header?.stated}
 	<PlacesStrip
 		kind="no-header"
-		intro={t('document.noHeader')}
+		intro={header ? t('document.noHeaderGuessed') : t('document.noHeader')}
 		places={[]}
 		revealTitle={t('document.quoteLineTitle')}
+		action={header && {
+			label: t('document.useFirstLine'),
+			onclick: header.toggle
+		}}
 	/>
 {/if}
 {#if repeats.length}

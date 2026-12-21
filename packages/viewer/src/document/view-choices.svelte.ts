@@ -1,6 +1,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
+	EACH,
 	layered,
 	pathPattern,
 	resolveOptions,
@@ -10,6 +11,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { withAuiEdits, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { renameColumnInAui } from '@arbitrary-ui/core/infer/aui-rename';
 import { auiEdit, everyRowPattern } from '../render/view-edits';
 
 /**
@@ -171,6 +173,36 @@ export class ViewChoices {
 	) {
 		const written = optionsBefore(base, at)?.[option];
 		this.set(at, option, choiceUnless(isDefault, value, written));
+	}
+
+	/**
+	 * Follows columns the text is read with other names for (its first line taken as the header, or no
+	 * longer), `names` each old one with its new one: a choice on a column goes to its new name, and a
+	 * table's choice that names it (a sort, a grouping, a formula) names it so.
+	 */
+	renameColumns(names: readonly (readonly [from: string, to: string])[]) {
+		const renamed = (name: string) =>
+			names.find(([from]) => from === name)?.[1];
+		const renamedPath = (path: Path): Path => {
+			const row = path.findIndex((k) => k === EACH || typeof k === 'number');
+			return path.map((k, i) =>
+				row >= 0 && i === row + 1 ? (renamed(String(k)) ?? k) : k
+			);
+		};
+		const next = this.list.map((c): Choice => {
+			const path = renamedPath(c.path);
+			const ofTable = path.every((k) => k !== EACH && typeof k !== 'number');
+			if (!ofTable || c.value === null || c.value === undefined)
+				return { ...c, path };
+			let text = stringify({ $: { [c.option]: c.value } });
+			for (const [from, now] of names)
+				text = renameColumnInAui(text, [], from, now);
+			const read = JSON.parse(text) as { $: Record<string, unknown> };
+			return { ...c, path, value: read.$[c.option] as Choice['value'] };
+		});
+		this.#saved.clear();
+		for (const c of next)
+			this.#saved.set(keyOf(patternOf(c.path, c), c.option), c);
 	}
 
 	/** Lists the choices Save view can write, in the order they were first made. */

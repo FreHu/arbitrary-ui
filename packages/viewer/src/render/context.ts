@@ -4,6 +4,7 @@ import { createContext, type Snippet } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
 import type { RulesFrom } from '@arbitrary-ui/core/input/open-together';
 import type { ViewChoices } from '../document/view-choices.svelte';
+import type { CellChoices } from '../document/cell-choices';
 import {
 	layered,
 	resolveOptions,
@@ -186,6 +187,11 @@ export interface RenderSettings {
 	 * (Show as code, Split into rows).
 	 */
 	readonly choices?: ViewChoices;
+	/**
+	 * Holds what the reader can choose of how the text's cells are read (cellChoices): its first line as
+	 * the header, a cell split into a list. Unset where the host doesn't read the text by the choices.
+	 */
+	readonly cells?: CellChoices;
 	/** Tells whether the host can write the choices into the aui file (Save view): the field menus are offered only then. */
 	readonly savesView?: boolean;
 	/** Holds the mode picked above a value shown as code (cards or not), by pathKey: its table opens in it once. */

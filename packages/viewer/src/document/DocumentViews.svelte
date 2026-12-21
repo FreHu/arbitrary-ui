@@ -27,6 +27,7 @@
 	import type { ViewerSettings } from '../types';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import type { ViewChoices } from './view-choices.svelte';
+	import type { CellChoices } from './cell-choices';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
@@ -59,6 +60,7 @@
 		openSearch,
 		onviewedits,
 		choices,
+		cells,
 		openLink,
 		atHeading,
 		ongo,
@@ -116,6 +118,8 @@
 		onviewedits?: (edits: AuiEdit[]) => void;
 		/** Holds what the reader chose in the view of this document (see Preview). */
 		choices?: ViewChoices;
+		/** Holds what the reader can choose of how the text's cells are read (see Preview). */
+		cells?: CellChoices;
 		/** Classes the preview's root, and the box the outline and structure fill. */
 		class?: string;
 	} = $props();
@@ -184,6 +188,7 @@
 		{openSearch}
 		{onviewedits}
 		{choices}
+		{cells}
 		{openLink}
 		{atHeading}
 		class={cls}

@@ -1551,6 +1551,11 @@ menu:
   groupTitle: 'Group the items by this column'
   # Item in a table's … menu that opens, in place, the list of columns to group the items by.
   groupBy: 'Group by'
+  # Item in a column's menu, for a CSV column whose cells pack a list into text (gift;priority): reads
+  # each cell as a list. {separator} is the character between the items: ; , or |.
+  splitList: 'Split into a list by {separator}'
+  # Its tooltip.
+  splitListTitle: 'Each cell then holds a list of its items instead of one text.'
   # Item in a column's menu: hides the column. 'Hide' is a verb.
   hide: 'Hide'
   # Tooltip of the Hide item in a column's menu.
@@ -2463,6 +2468,9 @@ table:
   timeUntil: 'Until {field}'
   # Toolbar toggle label: switches to a tree view that groups keys by their path.
   tree: 'Tree'
+  # Line in a CSV table's … menu, ticked while the file's first line shows as the first item and the
+  # columns are numbered; not ticked, the first line names the columns.
+  firstLineIsData: 'The first line is data'
   # Tooltip of the toolbar toggle that switches to the tree view.
   treeModeTitle: 'Group keys by their path'
   # Title of a tree drawn from two columns. {from} and {to} are column headings, e.g. Tree: Parent →
@@ -3006,6 +3014,11 @@ document:
   # hold numbers in the first line too (a list of ranked websites, `1,google.com`). The first line is
   # shown as the first row, and the columns are named by their place (Column 1, Column 2).
   noHeader: 'Read without a header: the first line looks like data, so it shows as the first row and the columns are numbered. If it names the columns, set "header": true in the aui file.'
+  # The same warning, with a button after it that reads the first line as the column names
+  # (useFirstLine).
+  noHeaderGuessed: 'Read without a header: the first line looks like data, so it shows as the first row and the columns are numbered.'
+  # Button after that warning: the first line then names the columns.
+  useFirstLine: 'Use the first line as names'
   # Warning above a file named as CSV that is shown as its grid of cells (rows under the letters A, B, C), not
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is

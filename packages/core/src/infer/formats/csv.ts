@@ -1858,6 +1858,31 @@ export function headerNames(head: string[]): string[] {
 	);
 }
 
+/** Holds how much of a CSV's text headerReadings reads: its first rows give the names, and tell a header from data. */
+const HEAD_SAMPLE = 64_000;
+
+/**
+ * Gives a CSV's column names both ways its first line can be read, in the columns' order: `named` with
+ * the line as the header, `numbered` with it as data. `guess` says which it is where no option does:
+ * true, the header.
+ */
+export function headerReadings(text: string): {
+	named: string[];
+	numbered: string[];
+	guess: boolean;
+} {
+	const start = text.slice(0, HEAD_SAMPLE);
+	const namesOf = (header: boolean) => {
+		const { head, body } = delimitedCells(start, header);
+		return headerNames(widenedHead(head, body));
+	};
+	return {
+		named: namesOf(true),
+		numbered: namesOf(false),
+		guess: !delimitedCells(start).noHeader
+	};
+}
+
 /** Numbers each repeat of a name, as spreadsheets do: `total`, `total (2)`, `total (3)`. */
 export function numberRepeats(names: string[]): string[] {
 	const seen = new Map<string, number>();

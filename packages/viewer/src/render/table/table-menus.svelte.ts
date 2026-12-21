@@ -44,7 +44,8 @@ import {
 	type ValueNaming
 } from './column-menu';
 import type { ColumnModel } from './column-model.svelte';
-import type { RenderSettings } from '../context';
+import { samePath, type RenderSettings } from '../context';
+import { likelySeparator } from '@arbitrary-ui/core/infer/list-separator';
 import { below } from '../floating';
 import type { MenuItem } from '../menu';
 import {
@@ -412,6 +413,7 @@ export class TableMenus {
 			return moreItems(menu.more, {
 				groupBy: { columns: this.#groupColumns(), group: h.groupOn },
 				code: this.#dataTools ? h.code() : undefined,
+				header: this.#header(),
 				selecting: h.selection.on,
 				setSelecting: (on) => h.selection.setOn(on),
 				summarizable: h.groupable() && this.#dataTools,
@@ -622,17 +624,23 @@ export class TableMenus {
 
 	/** Makes the setter of the column's field options from its menu, where ownsFieldOptions allows one. */
 	#fieldSetter(column: ColumnKey) {
+		const { choices, savesView } = this.#host.settings;
+		return choices && savesView && this.#isOwn(column)
+			? this.#optionSetter([...this.#host.path(), EACH, column])
+			: undefined;
+	}
+
+	/** Tells whether the column is the data's own, with options of its own (ownsFieldOptions). */
+	#isOwn(column: ColumnKey) {
 		const h = this.#host;
 		const cm = h.columns;
-		const owns = ownsFieldOptions(column, {
-			saves: !!h.settings.choices && !!h.settings.savesView,
+		return ownsFieldOptions(column, {
 			pivot: !!h.pivot(),
 			groupable: h.groupable(),
 			added: cm.addedColumns.includes(column),
 			converted: cm.convertedFrom.has(column),
 			calculated: !!h.calculated()?.includes(column)
 		});
-		return owns ? this.#optionSetter([...h.path(), EACH, column]) : undefined;
 	}
 
 	/** Makes the setter of options at `at` (a column of every row, or the table), kept until Save view writes them. */
@@ -694,6 +702,41 @@ export class TableMenus {
 				on
 					? cm.putBackColumnOption(column, 'view')
 					: cm.setColumnOption(column, 'view', 'sparkline')
+		};
+	}
+
+	/** Gives how the first line of this table's text is read, where it is a CSV's one table. */
+	#header() {
+		const h = this.#host;
+		const header = h.settings.cells?.header;
+		return header
+			&& h.groupable()
+			&& !h.pivot()
+			&& samePath(header.at, h.path())
+			? header
+			: undefined;
+	}
+
+	/** Offers splitting the column's cells into lists, where they are the file's own text and most pack several items, or are split already. */
+	#listSplit(column: ColumnKey) {
+		const h = this.#host;
+		const cm = h.columns;
+		if (!h.settings.cells?.splits(h.path()) || !this.#isOwn(column))
+			return undefined;
+		const set = cm.columnOptions.get(column)?.separator;
+		const separator =
+			set ?? likelySeparator(cm.rows.slice(0, 100).map((r) => r.cells[column]));
+		if (!separator) return undefined;
+		return {
+			separator,
+			on: set !== undefined,
+			toggle: () => {
+				// A filter by whole cells would match no list, nor one by items the text.
+				cm.setColumnOption(column, 'filter', undefined);
+				if (set === undefined)
+					cm.setColumnOption(column, 'separator', separator);
+				else cm.putBackColumnOption(column, 'separator');
+			}
 		};
 	}
 
@@ -897,6 +940,7 @@ export class TableMenus {
 				}
 			},
 			code: h.code(),
+			header: this.#header(),
 			toolbar: h.toolbar(),
 			rows: {
 				selecting: sel.on,
@@ -1027,6 +1071,7 @@ export class TableMenus {
 			charts: h.charts,
 			sparkline: this.#sparklineOption(column),
 			split: split && (() => split(column)),
+			list: this.#listSplit(column),
 			objectLists: () => this.#holdsObjectLists(column),
 			remove: this.#removerOf(column),
 			formula: cm.isFormula(column)

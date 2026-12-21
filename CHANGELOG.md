@@ -9,6 +9,8 @@
 
 - Save view keeps a graph opened from a column's menu, and two drop-downs in its heading pick the columns it links.
 - **Hide** in the menu of an object's field hides it, and a line under the others ("3 hidden fields") brings it back. A field's settings have **Dates** and **Show label**, as a column's do.
+- A CSV file's first line can be read the other way by clicking: **Use the first line as names** in the warning above the table, or **The first line is data** in the table's … menu. A sort, filter or label you had set stays with its column.
+- **Split into a list by ;** in a column's menu reads cells such as `gift;priority` as lists, in CSV files and markdown tables.
 - Changing the view and back no longer drops what the aui file says. Dragging a column in the side panel keeps the columns the file leaves out hidden (they all came back). **Table** after **Show as code** gives the file's own view again, such as a graph. The same goes for a sort or a filter clicked and clicked away, cards, a page size, and **Don't compare**.
 
 ### Web app

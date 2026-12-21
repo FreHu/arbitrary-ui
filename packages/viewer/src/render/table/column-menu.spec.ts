@@ -468,7 +468,6 @@ describe('noteItems', () => {
 describe('ownsFieldOptions', () => {
 	const owns = (column = PRICE, over = {}) =>
 		ownsFieldOptions(column, {
-			saves: true,
 			pivot: false,
 			groupable: true,
 			added: false,
@@ -477,9 +476,8 @@ describe('ownsFieldOptions', () => {
 			...over
 		});
 
-	it("sets a data column's options where the host saves them", () => {
+	it("sets a data column's options, not in a comparison or a grouped table", () => {
 		expect(owns()).toBe(true);
-		expect(owns(PRICE, { saves: false })).toBe(false);
 		expect(owns(PRICE, { pivot: true })).toBe(false);
 		expect(owns(PRICE, { groupable: false })).toBe(false);
 	});

@@ -13,6 +13,7 @@
 	import SaveViewBar from '../render/SaveViewBar.svelte';
 	import type { DocumentRead } from './read';
 	import type { SaveView, ViewEdits } from './view-edits.svelte';
+	import type { CellChoices } from './cell-choices';
 
 	/**
 	 * Shows the strips above a document, the same in every host: why its text doesn't read, what the
@@ -27,6 +28,7 @@
 		hideError = false,
 		part,
 		onreadall,
+		cells,
 		edits,
 		saveView,
 		auiFiles,
@@ -45,6 +47,8 @@
 		part?: DocumentPart;
 		/** Reads the whole file, for a host that can (PartBar). */
 		onreadall?: () => void;
+		/** Holds what the reader can choose of how the text's cells are read: the strip on a missing header offers it. */
+		cells?: CellChoices;
 		edits?: ViewEdits;
 		/** Keeps what the reader changed in the view; unset, the host can't. */
 		saveView?: SaveView;
@@ -111,6 +115,7 @@
 {:else if read.csvProblems}
 	<CsvWarnings
 		problems={read.csvProblems}
+		header={cells?.header}
 		{locale}
 		onreveal={onrevealrow}
 	/>

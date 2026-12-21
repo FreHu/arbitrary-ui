@@ -2,6 +2,7 @@ import Papa from '../../vendor/papaparse/papaparse';
 import { describe, expect, it } from 'vitest';
 import { exampleText } from '../../examples-testing';
 import {
+	headerReadings,
 	looksDelimited,
 	parseDelimited,
 	readsAsProse,
@@ -228,6 +229,24 @@ describe('parseDelimited', () => {
 		expect(Object.keys(row)).toEqual(['__proto__', 'a']);
 		expect(row['__proto__']).toBe('x');
 		expect(Object.getPrototypeOf(row)).toBe(Object.prototype);
+	});
+});
+
+describe('headerReadings', () => {
+	it('names the columns as each way of reading does, and says which is guessed', () => {
+		const texts = [
+			['1,google.com\n2,cloudflare.com\n', false],
+			['id,name,name\n1,a,b,past\n', true],
+			['sep=;\n;x\n1;2\n', true]
+		] as const;
+		for (const [text, guess] of texts) {
+			const read = headerReadings(text);
+			expect(read).toEqual({
+				named: parseDelimited(text, { header: true }).names,
+				numbered: parseDelimited(text, { header: false }).names,
+				guess
+			});
+		}
 	});
 });
 

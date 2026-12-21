@@ -19,6 +19,7 @@ import IconCopy from '~icons/lucide/copy';
 import IconCornerDownRight from '~icons/lucide/corner-down-right';
 import IconDownload from '~icons/lucide/download';
 import IconEyeOff from '~icons/lucide/eye-off';
+import IconTags from '~icons/lucide/tags';
 import IconFunnel from '~icons/lucide/funnel';
 import IconFunnelX from '~icons/lucide/funnel-x';
 import IconGroup from '~icons/lucide/group';
@@ -285,6 +286,8 @@ export function columnItem(o: {
 	sparkline?: { on: boolean; toggle: () => void };
 	/** For a column of lists of objects: makes a row of each object, beside what it sat in. */
 	split?: () => void;
+	/** For a column whose cells pack a list into text: reads each as a list, split by `separator`. */
+	list?: { separator: string; on: boolean; toggle: () => void };
 	remove?: () => void;
 	/** Opens the column's settings in the side panel: the row's last button. */
 	settings?: () => void;
@@ -357,6 +360,14 @@ export function columnItem(o: {
 			icon: IconSplit,
 			title: t('menu.splitTitle'),
 			onclick: o.split
+		});
+	if (o.list)
+		actions.push({
+			label: t('menu.splitList', { separator: o.list.separator }),
+			icon: IconTags,
+			title: t('menu.splitListTitle'),
+			checked: o.list.on,
+			onclick: o.list.toggle
 		});
 	// A column added from the menu goes again from here.
 	if (o.remove) actions.push({ label: t('menu.remove'), onclick: o.remove });

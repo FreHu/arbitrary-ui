@@ -47,6 +47,34 @@ describe('the reader’s choices, as options shown and as edits', () => {
 		).toBe(160);
 	});
 
+	it('columns read under other names take their choices along, a table’s that names them too', () => {
+		const [a, b] = ['column 1', 'column 2'].map(columnKey);
+		const choices = new ViewChoices();
+		choices.set([EACH, a], 'label', 'City');
+		choices.set([EACH, b], 'filter', null);
+		choices.set([], 'sort', [{ by: b, dir: 'desc' }]);
+		choices.set([], 'columns', [b, a]);
+		choices.set([], 'compute', { twice: '`column 2` * 2' });
+		choices.set([], 'pageSize', 50);
+		choices.renameColumns([
+			['column 1', 'town'],
+			['column 2', 'unit price']
+		]);
+		expect(choices.chosen([EACH, columnKey('town')], 'label')).toBe('City');
+		expect(choices.chosen([EACH, a], 'label')).toBeUndefined();
+		expect(
+			choices.chosen([EACH, columnKey('unit price')], 'filter')
+		).toBeNull();
+		expect(choices.chosen([], 'sort')).toEqual([
+			{ by: 'unit price', dir: 'desc' }
+		]);
+		expect(choices.chosen([], 'columns')).toEqual(['unit price', 'town']);
+		expect(choices.chosen([], 'compute')).toEqual({
+			twice: '`unit price` * 2'
+		});
+		expect(choices.chosen([], 'pageSize')).toBe(50);
+	});
+
 	it('a choice the options already make is no edit', () => {
 		const auiOptions: AuiOptions = { '$.orders': { pageSize: 50 } };
 		const choices = new ViewChoices();

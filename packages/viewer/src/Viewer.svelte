@@ -12,6 +12,7 @@
 	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { DocumentReader, spellingsOf } from './document/read';
 	import { ViewEdits, type SaveView } from './document/view-edits.svelte';
+	import { cellChoices, readingOptions } from './document/cell-choices';
 	import { fillViewStatus } from './document/view-status.svelte';
 	import { ValueEdits } from './document/value-edits.svelte';
 	import DocumentBars from './document/DocumentBars.svelte';
@@ -52,12 +53,24 @@
 		scheme?: HTMLElement;
 	} = $props();
 
+	// A new name is another document (as DocumentReader takes it): it starts with none of the reader's choices.
+	// The same document read again keeps them.
+	const docName = $derived(doc.name);
+	const edits = $derived.by(() => {
+		void docName;
+		return new ViewEdits();
+	});
+
 	// Not state: `read` alone asks it, and it keeps what it showed between reads.
 	const reader = new DocumentReader();
 	// Derives it rather than writing state from an effect: an effect writing what the whole document reads
 	// makes Svelte walk every reader of it on each new text. The same text read again gives the same
 	// document, so nothing draws again when only a setting changed.
-	const reading = $derived(cellReading(doc.auiOptions));
+	const base = $derived({
+		auiOptions: doc.auiOptions,
+		schemaOptions: doc.schemaOptions
+	});
+	const reading = $derived(cellReading(readingOptions(base, edits.choices)));
 	const read = $derived(
 		reader.read({
 			text: doc.text,
@@ -75,6 +88,7 @@
 			}
 		})
 	);
+	const cells = $derived(cellChoices(read, base, edits.choices));
 	// The document is never mutated, and deep proxies made walking 100k rows ~100x slower: none here.
 	const value = $derived(read.value);
 	const textFormat = $derived(read.format);
@@ -123,13 +137,6 @@
 		shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
 	});
 
-	// A new name is another document (as DocumentReader takes it): it starts with none of the reader's choices.
-	// The same document read again keeps them.
-	const docName = $derived(doc.name);
-	const edits = $derived.by(() => {
-		void docName;
-		return new ViewEdits();
-	});
 	const saveView = $derived<SaveView | undefined>(
 		doc.saveView && {
 			save: (edits, how) => doc.saveView?.(edits, how?.always),
@@ -196,6 +203,7 @@
 	onrevealrow={revealRow}
 	part={doc.part}
 	onreadall={doc.readWhole}
+	{cells}
 	{edits}
 	{saveView}
 	auiFiles={doc.auiFiles}
@@ -231,6 +239,7 @@
 		{openSearch}
 		onviewedits={doc.saveView ? edits.take : undefined}
 		choices={edits.choices}
+		{cells}
 		openLink={host.openLink}
 		{atHeading}
 		ongo={revealPath}

@@ -203,17 +203,20 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`sourceDecimals`**: the digits after the decimal point that the numbers are written with. `1004.40` has 2. The numbers keep them, and so do the column's totals and chart labels.
   - A CSV or markdown table column sets it on its own when all its numbers are written with the same digits after the point (`1004.40`, `148.00`).
   - A column whose numbers differ (`12.5` beside `3.25`) shows each as precise as it is.
+  - Money and prices keep at least the digits they would anyway. A price `12.5` still reads 12.50, and an amount in dollars has at least cents.
+  - These go by their own rules: percentages, bytes, durations, a key with its own scale (`cost_micros`), and a column under a `multiplier`.
+  - `decimals` wins over it.
 - **`separator`**: the text that separates the items of a list written into one cell. With `"separator": ";"`, the cell `gift;priority` reads as a list of two items.
   - It applies to the columns of a CSV file or a markdown table. Other formats write a list as a list.
   - Spaces around an item are dropped, and so is an empty item. The items stay text.
   - Nothing is split without it: a cell that holds a semicolon stays one text.
+  - **Split into a list by ;** in the column's menu sets it, and clicking it again takes it off. The menu offers it where most cells hold a `;`, `,` or `|` between short items. A filter you set on the column goes, as its cells no longer hold what it named.
 - **`header`**, on `"$"`: whether a CSV file's first line names its columns.
   - `false`: the first line is the first row, and the columns are numbered (Column 1, Column 2).
   - `true`: the first line is the header, whatever it looks like.
-  - Without it, the first line is read as data when every column of numbers holds a number in it too ([reading-formats.md](reading-formats.md#csv)). A warning above the table says so; set `"header": true` if that guess is wrong.
-  - Money and prices keep at least the digits they would anyway. A price `12.5` still reads 12.50, and an amount in dollars has at least cents.
-  - These go by their own rules: percentages, bytes, durations, a key with its own scale (`cost_micros`), and a column under a `multiplier`.
-  - `decimals` wins over it.
+  - Without it, the first line is read as data when every column of numbers holds a number in it too ([reading-formats.md](reading-formats.md#csv)). A warning above the table says so, and its **Use the first line as names** sets `"header": true`.
+  - **The first line is data**, in the table's **…** menu, sets `"header": false`, and clicking it again reads the line as names. A file of text alone needs it: nothing there tells names from data.
+  - Reading the line the other way renames every column. A sort, filter or label you have set in the view and not saved goes with its column. Options the aui file sets under the old names stay in it and no longer apply.
   - JSON and YAML numbers don't set it. Once read, they are values, and most writers drop a trailing zero anyway.
 - **`multiplier`**: multiply a number before showing it, by any number but 0, for a column written in thousands or 万元. With `10000`, `1,234` reads as `12,340,000`. Totals scale with it. The hover shows the value as written, as `1234 × 10000`.
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago", with the exact date on hover). A column's or a field's settings panel sets it too.
