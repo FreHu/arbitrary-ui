@@ -132,6 +132,30 @@ describe('combineFiles', () => {
 			{ index: 2, key: 'appsettings.Development' }
 		]);
 	});
+	it('a before comes ahead of its after, an old ahead of a new, whatever the alphabet says', () => {
+		const keysOf = (names: string[], text: string) =>
+			Object.keys(
+				JSON.parse(
+					combineFiles(names.map((name) => ({ name, text }))).text
+				) as object
+			);
+		expect(
+			keysOf(['pipeline.after.json', 'pipeline.before.json'], '{"a":1}')
+		).toEqual(['before', 'after']);
+		expect(keysOf(['package.after.json', 'package.before.json'], '[]')).toEqual(
+			['before', 'after']
+		);
+		expect(keysOf(['new.json', 'old.json'], '[{"a":1}]')).toEqual([
+			'old',
+			'new'
+		]);
+		// A name that says neither keeps its place.
+		expect(keysOf(['b.json', 'a.json', 'c.json'], '{}')).toEqual([
+			'b',
+			'a',
+			'c'
+		]);
+	});
 	it('in order, the files keep the order given: a diff old side first, whatever the names', () => {
 		const keys = (names: string[], text: string) =>
 			Object.keys(
@@ -162,15 +186,15 @@ describe('combineFiles', () => {
 		expect(
 			amounts('id,amount\nA,1.5\nB,2.25\n', 'id,amount\nA,1.5\nB,2.30\n')
 		).toEqual([
-			[1.5, 2.3],
-			[1.5, 2.25]
+			[1.5, 2.25],
+			[1.5, 2.3]
 		]);
 		// One word among the amounts keeps that file's column text; its numbers still compare as numbers.
 		expect(
 			amounts('id,amount\nA,1.5\nB,3\n', 'id,amount\nA,1.5\nB,tbd\n')
 		).toEqual([
-			[1.5, 'tbd'],
-			[1.5, 3]
+			[1.5, 3],
+			[1.5, 'tbd']
 		]);
 		// A column an aui file among them reads as versions stays as written in both: 1.10 is not 1.1.
 		const releases = Object.values(
@@ -186,8 +210,8 @@ describe('combineFiles', () => {
 			) as Record<string, { release: unknown }[]>
 		).map((rows) => rows.map((r) => r.release));
 		expect(releases).toEqual([
-			['1.10', '2.1'],
-			['1.10', '2.0']
+			['1.10', '2.0'],
+			['1.10', '2.1']
 		]);
 		// JSON's text stays text: the file says so.
 		const json = combineFiles([

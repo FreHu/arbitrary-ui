@@ -163,14 +163,47 @@ function parseFile(
 	}
 }
 
+/** Lists the words in a file's name that make it the earlier of two versions. */
+const EARLIER = new Set([
+	'before',
+	'old',
+	'orig',
+	'original',
+	'prev',
+	'previous',
+	'baseline'
+]);
+/** Lists the words in a file's name that make it the later of two versions. */
+const LATER = new Set(['after', 'new', 'next', 'updated', 'latest']);
+
+/** Ranks a file's name by the version a word in it names: 0 earlier, 2 later, 1 neither. */
+function stageOf(name: string): number {
+	const words = stem(name)
+		.toLowerCase()
+		.split(/[^\p{L}\p{N}]+/u);
+	if (words.some((w) => EARLIER.has(w))) return 0;
+	if (words.some((w) => LATER.has(w))) return 2;
+	return 1;
+}
+
+/** Puts files named as an earlier version ahead of those named as a later one, the rest in their order. */
+function byStage(files: { name: string }[]) {
+	const stages = files.map((f) => stageOf(f.name));
+	if (!stages.includes(0) || !stages.includes(2)) return;
+	const ranked = files.map((f, i) => ({ f, s: stages[i] }));
+	ranked.sort((a, b) => a.s - b.s);
+	ranked.forEach(({ f }, i) => (files[i] = f));
+}
+
 /**
  * One file loads as is. Several become one document keyed by what tells their names apart,
  * pasting each file's text verbatim (so exact big integers survive), with a pivot option when
  * they're all objects: opening files together means "compare these". Aui files among them aren't
  * data: a data file's own words its part (see partsAui), any other is the document's options, how
  * the files compare among them, given the view it doesn't name. One data file's own is the
- * document's options too. The files are ordered by their names, the base file first, unless
- * `inOrder` keeps the order given (a diff's old side, then its new one). Files of one plugin type
+ * document's options too. The files are ordered by their names, a before ahead of its after (byStage),
+ * the base file first, unless `inOrder` keeps the order given (a diff's old side, then its new one).
+ * Files of one plugin type
  * that open together as a list (a gallery, a playlist) are compared instead when `keyed`, each under
  * its key, without the field that names its own file (an image's): that always differs.
  */
@@ -568,7 +601,9 @@ function combineData(
 		);
 	if (twoTables && ok.every((f) => readerKindOf(f.name) === 'delimited'))
 		numbersAlike(ok[0].value as Row[], ok[1].value as Row[]);
-	// A base file (`appsettings.json` beside `appsettings.Production.json`) comes first.
+	// A before ahead of its after (`pipeline.before.yaml`, `pipeline.after.yaml`), whatever the
+	// alphabet says; then a base file (`appsettings.json` beside `appsettings.Production.json`) first.
+	if (!inOrder) byStage(ok);
 	const isBase = (f: InputFile) =>
 		ok.some((g) => g !== f && stem(g.name).startsWith(`${stem(f.name)}.`));
 	if (!inOrder) ok.sort((a, b) => Number(isBase(b)) - Number(isBase(a)));
