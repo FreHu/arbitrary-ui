@@ -211,31 +211,45 @@ A table whose items join two values, such as an origin and a destination, offers
 
 ## Search
 
-One search covers every value and field name in the document, or what the `select` option finds of it.
+There are two searches, for two questions:
 
-- **It finds the text as typed**, case and accents aside, as a find does in a browser: one value holds it. `.*` reads the text as a regular expression.
+- **Find** (Ctrl+F) asks where something is. It covers the whole document, or what the `select` option finds of it, and steps from match to match.
+- **A table's search box** asks which items to keep. It hides the others.
+
+|                                 | Find                                                                            | A table's search box                                |
+| ------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **What you type**               | the text as typed, in one value; or each word anywhere; or a regular expression | each word anywhere in the item                      |
+| **Field names**                 | match                                                                           | don't match                                         |
+| **Numbers and amounts**         | match in part: "4" finds 14                                                     | match only whole: "4" finds 4, not 14               |
+| **Dates**                       | match in part                                                                   | match by whole words, such as "Mar", "15" or "2026" |
+| **True, false and null**        | match as written                                                                | don't match; use the column filter                  |
+| **Hidden columns**              | match                                                                           | don't match                                         |
+| **Computed, converted columns** | don't match: the document doesn't hold them                                     | match                                               |
+
+Both ignore case and accents, except a regular expression. Both find a value as written in the file and as shown on the page. "Paid" finds a status `P` that the aui file names so, and "1,234" an amount written `1234.5`. Neither matches the braces and quotes a nested object is written in.
+
+### Find
+
+- **It finds the text as typed**, as a find does in a browser: one value holds it. `.*` reads the text as a regular expression, in which case matters.
 - **The button with a spacebar** finds each word anywhere instead. An item matches when every word is somewhere in it, in any of its values, its nested objects and lists included: "Vienna lamp" finds an order to Vienna that lists a desk lamp. A file with no list at its top, such as a config, is one item. In markdown, each table row, paragraph or list counts on its own.
   - Each word is marked in the value that holds it. The count and the list go by item, and each item in the list shows the words it found. Enter and the arrows step through an item's marked values, then on to the next item.
+- **A field name** is one match, at its first item, with how many items have it.
 - **It opens as a bar** over the buttons it opened from, as a find does elsewhere: the count, and the arrows, Enter and Shift+Enter to step through every match. Esc closes it and brings the buttons back.
-- **The list button** shows where the first 1,000 matches are, under the box, and hides them again. The choice holds for every document on the page until it reloads.
+- **Enter and Shift+Enter** step one occurrence at a time. So "3 of 17" counts occurrences, even several in one cell.
+- **The list button** shows where the matches are, under the box, and hides them again. It lists the first 1,000 values that match, and every field name up to as many. The choice holds for every document on the page until it reloads.
 - **A match goes into view** wherever the page shows it: the group or cell of items it is in opens, and its table pages to it.
 - **A match a table's filter or search hides** is marked hidden in the list, and the count says how many are. The position counts only the matches on show: "1 of 2, 1 hidden" for three matches. With every match hidden, it reads "3 matches, all hidden". The arrows and Enter skip hidden matches. Pick one in the list to clear the filter or search that hides it. Nothing is cleared unless you ask, since the filter is part of the view you saved.
-- **On a big file**, matches come in as they are found. **Stop** ends the search and keeps what it found.
-
-The table search box keeps the items that hold every word. It reads each cell as shown.
-
-- **Numbers and amounts** match only whole, as written or as shown. "4" finds 4, not 14 or 2024.
-- **Dates** match by their words, such as "Mar", "15" or "2026".
-- **True and false** show as icons, so search skips them. Use the column filter instead.
-
-Matches:
-
-- **Enter and Shift+Enter** step one occurrence at a time. So "3 of 17" counts occurrences, even several in one cell.
-- **Several words** find a value that holds them all, counted once.
+- **On a big file**, matches come in as they are found. **Stop** ends the search and keeps what it found. The first search takes longest, as it works out what every value shows.
 - **In markdown**, each match is named by the paragraph, list or heading it is in.
 - **A number typed as written in a file**, such as `1.50`, `1e3` or YAML's `0x1F`, finds the numbers of that value. A number with more digits than a JavaScript number holds, such as `0.1234567890123456789012`, is found by every digit written.
-- **A value that matches only as written**, such as a date shown in another form, is marked as a whole.
-- **Masked values** are found. The match list shows the value as written, and the preview keeps the mask. An exported page doesn't hold the value, so it isn't found there.
+- **A value that matches only as written**, such as a date shown in another form, is marked as a whole. One that matches only as shown is listed as shown.
+- **Masked values** are found by their value as written. The match list shows that value, and the preview keeps the mask. An exported page doesn't hold the value, so it isn't found there.
+- **The outline and the structure**, shown on their own, find values as written: that is how they show them.
+
+### A table's search box
+
+- **An item stays** when each word is in one of its cells. The words may be in different cells.
+- **A nested object or list** is searched by the values in it, each as it shows once you open the cell. A field the aui file hides isn't.
 
 ## Changing values
 
