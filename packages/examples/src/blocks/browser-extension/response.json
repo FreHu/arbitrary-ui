@@ -1,0 +1,41 @@
+{
+	"data": [
+		{
+			"orderNumber": "ORD-202600001",
+			"customer": "Ann Berg",
+			"status": "cancelled",
+			"amount": 1830.91,
+			"currency": "EUR"
+		},
+		{
+			"orderNumber": "ORD-202600002",
+			"customer": "Jan Horvat",
+			"status": "shipped",
+			"amount": 915.17,
+			"currency": "EUR"
+		},
+		{
+			"orderNumber": "ORD-202600003",
+			"customer": "Bob Silva",
+			"status": "shipped",
+			"amount": 1403.02,
+			"currency": "EUR"
+		},
+		{
+			"orderNumber": "ORD-202600004",
+			"customer": "Jan Novak",
+			"status": "shipped",
+			"amount": 32.5,
+			"currency": "EUR"
+		},
+		{
+			"orderNumber": "ORD-202600005",
+			"customer": "Dan Berg",
+			"status": "paid",
+			"amount": 244.55,
+			"currency": "EUR"
+		}
+	],
+	"page": 1,
+	"total": 5
+}

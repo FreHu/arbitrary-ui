@@ -342,5 +342,19 @@
 				"uk": "PayPal"
 			}
 		}
+	},
+	"data": {
+		"label": {
+			"cs": "Data",
+			"sk": "Dáta",
+			"uk": "Дані"
+		}
+	},
+	"hours": {
+		"label": {
+			"cs": "Hodiny",
+			"sk": "Hodiny",
+			"uk": "Години"
+		}
 	}
 }

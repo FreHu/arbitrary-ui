@@ -6,6 +6,48 @@ import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { comparisonFiles } from '@arbitrary-ui/core/input/work-files';
 import { exampleGroups, examples, loadExample } from './index';
 
+describe('Where it runs', () => {
+	it('comes right after Getting started, a page per place it runs', () => {
+		const groups = exampleGroups();
+		expect(groups[1].category).toBe('where-it-runs');
+		expect(groups[1].name).toBe('Where it runs');
+		expect(groups[1].examples.map((e) => e.name)).toEqual([
+			'Web app',
+			'VS Code',
+			'Command line',
+			'GitHub pull requests',
+			'Browser extension',
+			'Orca',
+			'In your own page'
+		]);
+	});
+
+	it('ships the files a page embeds beside it, worded, and no example of them', () => {
+		const page = examples().find((e) => e.id === 'command-line')!;
+		expect(Object.keys(page.beside ?? {})).toEqual(
+			expect.arrayContaining([
+				'command-line/orders.csv',
+				'command-line/orders.aui.json',
+				'github-pull-requests/results.xml'
+			])
+		);
+		expect(
+			examples().some(
+				(e) => e.id === 'orders' && e.category === 'where-it-runs'
+			)
+		).toBe(false);
+		// Node specs read it as the build bundles it: a browser fetches the address the page holds.
+		const aui = Object.values(
+			import.meta.glob<string>('./where-it-runs/command-line/orders.aui.json', {
+				query: '?raw',
+				import: 'default',
+				eager: true
+			})
+		)[0];
+		expect(parseAui(aui, 'cs').auiOptions.customer?.label).toBe('Zákazník');
+	});
+});
+
 describe('examples', () => {
 	it('load their aui file, its labels by language, and their category’s', async () => {
 		const orders = examples().find((e) => e.id === 'orders')!;

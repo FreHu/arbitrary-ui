@@ -299,5 +299,33 @@
 			"sk": "Typ karty",
 			"uk": "Платіжна система"
 		}
+	},
+	"data": {
+		"label": {
+			"cs": "Data",
+			"sk": "Dáta",
+			"uk": "Дані"
+		}
+	},
+	"page": {
+		"label": {
+			"cs": "Stránka",
+			"sk": "Strana",
+			"uk": "Сторінка"
+		}
+	},
+	"offers": {
+		"label": {
+			"cs": "Nabídka",
+			"sk": "Ponuka",
+			"uk": "Пропозиція"
+		}
+	},
+	"priceCurrency": {
+		"label": {
+			"cs": "Měna ceny",
+			"sk": "Mena ceny",
+			"uk": "Валюта ціни"
+		}
 	}
 }

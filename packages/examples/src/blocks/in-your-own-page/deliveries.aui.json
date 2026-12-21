@@ -1,0 +1,8 @@
+{
+	"$[].carrier": {
+		"format": "chip"
+	},
+	"$[].hours": {
+		"sourceUnit": "h"
+	}
+}

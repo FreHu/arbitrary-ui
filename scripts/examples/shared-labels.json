@@ -1044,5 +1044,47 @@
 			"sk": "Variabilný symbol",
 			"uk": "Номер платежу"
 		}
+	},
+	"data": {
+		"label": {
+			"cs": "Data",
+			"sk": "Dáta",
+			"uk": "Дані"
+		}
+	},
+	"page": {
+		"label": {
+			"cs": "Stránka",
+			"sk": "Strana",
+			"uk": "Сторінка"
+		}
+	},
+	"push": {
+		"label": {
+			"cs": "Oznámení v aplikaci",
+			"sk": "Oznámenia v aplikácii",
+			"uk": "Сповіщення в застосунку"
+		}
+	},
+	"hours": {
+		"label": {
+			"cs": "Hodiny",
+			"sk": "Hodiny",
+			"uk": "Години"
+		}
+	},
+	"offers": {
+		"label": {
+			"cs": "Nabídka",
+			"sk": "Ponuka",
+			"uk": "Пропозиція"
+		}
+	},
+	"priceCurrency": {
+		"label": {
+			"cs": "Měna ceny",
+			"sk": "Mena ceny",
+			"uk": "Валюта ціни"
+		}
 	}
 }

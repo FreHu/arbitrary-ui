@@ -1,0 +1,5 @@
+{
+	"$.blocks.orders[].amount": {
+		"aggregate": "sum"
+	}
+}

@@ -86,14 +86,15 @@ const folderAuiFiles = import.meta.glob<string>('./*/aui.json', {
 	import: 'default'
 });
 // `blocks/` holds the files markdown pages' blocks are made from, for specs, and a folder in
-// `markdown/` the files a page beside it embeds: not examples.
+// `markdown/` or `where-it-runs/` the files a page beside it embeds: not examples.
 const folderFiles = import.meta.glob<string>(
 	[
 		'./*/*/*.json',
 		'./*/*/*.yaml',
 		'./*/*/*.csv',
 		'!./blocks/**',
-		'!./markdown/**'
+		'!./markdown/**',
+		'!./where-it-runs/**'
 	],
 	{
 		query: '?raw',
@@ -209,11 +210,14 @@ const own: Example[] = [
 			schemas: schemaGlob,
 			folders: folderFiles,
 			folderAui: folderAuiFiles,
-			// Holds the files a markdown page embeds, in a folder beside it: `a-report-made-of-embedded-files/`.
-			beside: import.meta.glob<string>('./markdown/*/*', {
-				query: '?url',
-				import: 'default'
-			})
+			// Holds the files a markdown page embeds, in a folder beside it: `a-report-made-of-embedded-files/`, `command-line/`.
+			beside: import.meta.glob<string>(
+				['./markdown/*/*', './where-it-runs/*/*'],
+				{
+					query: '?url',
+					import: 'default'
+				}
+			)
 		},
 		{ examples: EXAMPLES }
 	),

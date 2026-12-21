@@ -88,6 +88,7 @@ import {
 	whatToolsGetWrong
 } from './examples/pages.ts';
 import { messyData } from './examples/messy-data.ts';
+import { whereItRuns } from './examples/where-it-runs.ts';
 
 const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
 
@@ -97,6 +98,7 @@ const HUGE = ['fixtures/huge-table.json'];
 const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
 	welcome(),
+	...whereItRuns(),
 	shapingATable(),
 	formulasTutorial(),
 	chartsTutorial(),
@@ -1006,9 +1008,20 @@ async function writeBlocks(page: string, blocks: Record<string, BlockFile>) {
 	}
 }
 
+/** Writes the files a page embeds to the folder named as it, JSON and YAML formatted, other formats as built. */
+async function writeBeside(dir: string, files: Record<string, BlockFile>) {
+	mkdirSync(dir, { recursive: true });
+	for (const [name, file] of Object.entries(files)) {
+		const path = join(dir, name);
+		if (/\.(json|ya?ml)$/.test(name)) await write(path, file.text);
+		else writeFileSync(path, file.text);
+	}
+}
+
 for (const e of examples) {
 	const base = join(OUT, e.file);
 	if (e.blocks) await writeBlocks(basename(e.file), e.blocks);
+	if (e.beside) await writeBeside(base, e.beside);
 	if (e.files) {
 		mkdirSync(base, { recursive: true });
 		for (const [name, data] of Object.entries(e.files))
@@ -1104,6 +1117,35 @@ for (const category of readdirSync(OUT, { withFileTypes: true })) {
 	await write(path, formatAui(words));
 	console.log(`wrote ${category.name}/${FOLDER_AUI}`);
 }
+
+// A file a page embeds sits in a folder of its own, which its category's aui.json doesn't reach: its
+// own aui file words the shared fields it holds, under its options.
+for (const e of examples)
+	for (const [name, file] of Object.entries(e.beside ?? {})) {
+		const path = join(OUT, e.file, name);
+		const fields = keysIn(fieldsOf(path));
+		const words = Object.fromEntries(
+			Object.entries(SHARED_LABELS).filter(([field]) => fields.has(field))
+		);
+		if (!file.auiOptions && !Object.keys(words).length) continue;
+		await write(
+			sidecarNames(path).aui,
+			formatAui(
+				Object.fromEntries(
+					[
+						...new Set([
+							...Object.keys(words),
+							...Object.keys(file.auiOptions ?? {})
+						])
+					].map((k) => [
+						k,
+						{ ...(words[k] as object), ...(file.auiOptions?.[k] as object) }
+					])
+				) as AuiOptions
+			)
+		);
+		console.log(`wrote ${e.file}/${sidecarNames(name).aui}`);
+	}
 
 // A plugin's examples, by its own generator.
 for (const pkg of readdirSync(join(import.meta.dirname, '..', 'packages'))) {

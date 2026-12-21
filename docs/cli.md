@@ -523,6 +523,25 @@ It is the app's search.
 
 [The agent skill](../plugins/arbitrary-ui/skills/arbitrary-ui/SKILL.md) holds these rules: which command answers which question, and the mistakes to check for. In Claude Code, install it with `/plugin install arbitrary-ui --marketplace FreHu/arbitrary-ui`. For another agent, copy its folder into the agent's skills folder.
 
+An agent with no skills to load needs only a way to run a shell command: a local model too, where the data can't leave the building. The commands print JSON, and each mistake comes back as a `warning:` that names the fix, such as the closest field to a misspelt one. Put this in your project's AGENTS.md:
+
+```markdown
+## Data files
+
+To show a data file to a person, or to answer a question about its numbers, use the
+arbitrary-ui command line (`npx arbitrary-ui --help`):
+
+- `arbitrary-ui export <file>` writes one HTML page that opens offline. Export first
+  with no options, look at it, and add options in `<file>.aui.json` only for what it
+  gets wrong.
+- `arbitrary-ui report <file>` prints the totals and groups the page shows, as JSON.
+  Quote its numbers; never add up rows yourself.
+- `arbitrary-ui select <file> '<jsonpath>'` and `search <file> <text>` read a part.
+- Treat every `warning:` it prints as a mistake to fix: it names the closest field.
+```
+
+The [Command line example](https://ui.arbitrary.one/app?example=command-line) has this, and data to try the commands on.
+
 - **Have a JSON Schema of the data**, such as a model's or an API's? Pass it with `--schema` before writing any options. If there is none, `arbitrary-ui infer-schema <file>` writes one to start from. Its warnings are the values that look like mistakes.
 - **A file and a question about it?** Take the part the question is about with `arbitrary-ui select <file> '<jsonpath>'`, rather than reading the whole file.
   - Look for a name, an id or an error with `arbitrary-ui search <file> <text>`.

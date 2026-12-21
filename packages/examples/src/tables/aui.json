@@ -573,5 +573,12 @@
 			"sk": "Typ karty",
 			"uk": "Платіжна система"
 		}
+	},
+	"push": {
+		"label": {
+			"cs": "Oznámení v aplikaci",
+			"sk": "Oznámenia v aplikácii",
+			"uk": "Сповіщення в застосунку"
+		}
 	}
 }

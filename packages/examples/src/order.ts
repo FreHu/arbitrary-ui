@@ -7,6 +7,7 @@
  */
 export const CATEGORIES = [
 	'getting-started',
+	'where-it-runs',
 	'tables',
 	'options-and-schemas',
 	'api-responses',
@@ -27,6 +28,15 @@ export const HIDDEN_CATEGORY: Category = 'fixtures';
 /** Lists each category's examples by id, in the order they show; one left out comes after them, alphabetically. */
 export const EXAMPLES: Record<Category, readonly string[]> = {
 	'getting-started': ['welcome', 'shaping-a-table', 'formulas', 'charts'],
+	'where-it-runs': [
+		'web-app',
+		'vscode',
+		'command-line',
+		'github-pull-requests',
+		'browser-extension',
+		'orca',
+		'in-your-own-page'
+	],
 	tables: [
 		'orders',
 		'orders-with-nested-objects',

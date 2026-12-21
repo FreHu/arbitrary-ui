@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="6" failures="2" errors="0" time="0.0569">
+  <testsuite name="src/cart.spec.ts" tests="3" failures="1" errors="0" skipped="1" time="0.0056">
+    <testcase classname="src/cart.spec.ts" name="cart &gt; adds an item" time="0.0021"/>
+    <testcase classname="src/cart.spec.ts" name="cart &gt; totals the cart with tax" time="0.0035">
+      <failure message="expected 121 to be 120" type="AssertionError">AssertionError: expected 121 to be 120
+ ❯ src/cart.spec.ts:12:7</failure>
+    </testcase>
+    <testcase classname="src/cart.spec.ts" name="cart &gt; applies a coupon" time="0">
+      <skipped/>
+    </testcase>
+  </testsuite>
+  <testsuite name="src/checkout.spec.ts" tests="3" failures="1" errors="0" skipped="0" time="0.0513">
+    <testcase classname="src/checkout.spec.ts" name="checkout &gt; takes a valid card" time="0.0347"/>
+    <testcase classname="src/checkout.spec.ts" name="checkout &gt; refuses an expired card" time="0.0012">
+      <failure message="Card was accepted" type="AssertionError">AssertionError: Card was accepted
+ ❯ src/checkout.spec.ts:12:7</failure>
+    </testcase>
+    <testcase classname="src/checkout.spec.ts" name="checkout &gt; sends the receipt" time="0.0154"/>
+  </testsuite>
+</testsuites>
