@@ -20,7 +20,13 @@ export type SearchRequest =
 			source?: DocSource;
 			/** Locates the written digits of the value's numbers, which a copy loses (writtenPlaces). */
 			written?: WrittenPlace[];
+			/** Says the texts its values show as follow, in `shown` messages. */
+			awaitsShown?: boolean;
 	  }
+	/** Gives the texts the next values show as, in the document's order: null for one that shows as written. */
+	| { type: 'shown'; texts: (string | null)[] }
+	/** Says values show another way: the texts so far go, and new ones follow where `awaitsShown`. */
+	| { type: 'shownAnew'; awaitsShown: boolean }
 	/** Drops the search running, if any, and starts this one. */
 	| { type: 'search'; id: number; query: ValueQuery; keep: number }
 	/** Asks for the matches from the `from`th on, up to `count`, the ones past `keep` too: a find steps through them. */
@@ -46,6 +52,8 @@ export type SearchReply =
 			/** Lists the places in the shape whose count changed since the last reply (see ValuePlace). */
 			places: ValuePlace[];
 			done: boolean;
+			/** Says the search stands still until the next `shown` message. */
+			waiting?: boolean;
 			/** Says the query is a regular expression that isn't one. */
 			invalid?: boolean;
 	  }
@@ -68,6 +76,8 @@ export function searcher(
 ): (r: SearchRequest) => void {
 	let doc: unknown;
 	let list: ValueList | undefined;
+	/** Holds the shown texts handed over, for a list made anew; undefined where none are to come. */
+	let shown: (string | null)[] | undefined;
 	let current: { id: number; scan: ValueScan } | undefined;
 	/** Holds the latest search, running or not, for the matches a find steps to past those sent. */
 	let latest: { id: number; scan: ValueScan } | undefined;
@@ -95,10 +105,11 @@ export function searcher(
 			total: scan.total,
 			occurrences: scan.occurrences,
 			places: scan.takePlaces(),
-			done
+			done,
+			waiting: scan.waiting
 		});
 		if (done) current = undefined;
-		else queue();
+		else if (!scan.waiting) queue();
 	};
 
 	const answer = (id: number, invalid = false) => {
@@ -123,7 +134,17 @@ export function searcher(
 			current = latest = undefined;
 			list = undefined;
 			doc = documentOf(r);
+			shown = r.awaitsShown ? [] : undefined;
 			post({ type: 'ready' });
+		} else if (r.type === 'shown') {
+			if (!shown) return;
+			for (const text of r.texts) shown.push(text);
+			list?.addShown(r.texts);
+			if (current) queue();
+		} else if (r.type === 'shownAnew') {
+			current = latest = undefined;
+			shown = r.awaitsShown ? [] : undefined;
+			list?.resetShown(r.awaitsShown);
 		} else if (r.type === 'stop') current = undefined;
 		else if (r.type === 'more') {
 			const scan = latest?.id === r.id ? latest.scan : undefined;
@@ -146,8 +167,10 @@ export function searcher(
 				return;
 			}
 			// Collected once per document; again only when the query asks for field names and these lack them.
-			if (!list || (r.query.keys && !list.keys))
-				list = new ValueList(doc, r.query.keys);
+			if (!list || (r.query.keys && !list.keys)) {
+				list = new ValueList(doc, r.query.keys, !!shown);
+				if (shown) list.addShown(shown);
+			}
 			current = latest = {
 				id: r.id,
 				scan: new ValueScan(list, matcher, r.keep)

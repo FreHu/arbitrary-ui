@@ -10,29 +10,12 @@ import type { Row } from '@arbitrary-ui/core/infer/shape';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { inBackground } from '../in-background';
+import { yieldToPage } from '../yield';
 
 /** Limits the work between two chances for the page to paint and take input. */
 const SLICE_MS = 8;
 /** Limits how often streamed matches reach the table, at most this often: each new list re-sorts and redraws it. */
 const PUBLISH_MS = 250;
-
-/**
- * Hands control back to the browser until it has nothing more pressing: a background task, so timers, a
- * worker's answer and the rest of the page go first. Not scheduler.yield, whose continuation
- * goes ahead of them and holds them off until the whole search is built.
- */
-const yieldToPage = (): Promise<void> => {
-	const scheduler = (
-		globalThis as {
-			scheduler?: {
-				postTask?: (f: () => void, o: { priority: string }) => Promise<void>;
-			};
-		}
-	).scheduler;
-	return scheduler?.postTask
-		? scheduler.postTask(() => {}, { priority: 'background' })
-		: new Promise((r) => setTimeout(r));
-};
 
 const within = (ms: number) => {
 	const end = performance.now() + ms;
@@ -149,7 +132,7 @@ export class TableSearch {
 				let published = performance.now();
 				let rawWasSeen = matcher.rawSeen;
 				for (;;) {
-					await yieldToPage();
+					await yieldToPage('background');
 					if (id !== this.#id) return;
 					const done = slice();
 					if (done) break;

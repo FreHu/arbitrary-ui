@@ -115,6 +115,9 @@ class Numbers {
 	}
 }
 
+/** Limits how deep in a cell options are looked up: a path per level would cost the square of the depth. */
+const OPTIONS_DEPTH = 100;
+
 const noValues = (): ColumnValues => ({
 	codes: new Map(),
 	raw: [],
@@ -274,8 +277,9 @@ export class SearchIndex {
 		step: Path[number],
 		key: string
 	): NestedPlace {
-		const path = [...up.path, step];
-		const options = this.#nestedOptions?.(column.key, path);
+		const known = up.path.length < OPTIONS_DEPTH;
+		const path = known ? [...up.path, step] : up.path;
+		const options = known ? this.#nestedOptions?.(column.key, path) : undefined;
 		return {
 			path,
 			key,

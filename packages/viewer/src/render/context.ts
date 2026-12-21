@@ -556,5 +556,6 @@ export const keyNoteAt =
 		optionsAt(s, [...path, column, ...segments])?.description;
 
 /** Finds the document root's option, layered the same way. */
-export const rootOptionsOf = (s: RenderSettings) =>
-	layered(s.schemaOptions?.['$'], s.auiOptions['$']);
+export const rootOptionsOf = (
+	s: Pick<RenderSettings, 'auiOptions' | 'schemaOptions'>
+) => layered(s.schemaOptions?.['$'], s.auiOptions['$']);

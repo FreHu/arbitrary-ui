@@ -88,6 +88,8 @@ search options:
                          (default: <text> as typed, case and accents aside)
   --select <jsonpath>    Search only what this query finds (default: the select option)
   --max <n>              List the first n matches, count the rest (default: 1000)
+  --locale <tag>, --tz <zone>  How numbers and dates read, which matches too
+                         (default: the system's)
   --lines, -o, --options, --data-only    As for select
 
 add-fields options:

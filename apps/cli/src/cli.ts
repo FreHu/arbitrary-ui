@@ -472,6 +472,8 @@ async function searchCommand(args: string[]) {
 		...QUERY_FLAGS,
 		regex: { type: 'boolean' },
 		words: { type: 'boolean' },
+		locale: { type: 'string' },
+		tz: { type: 'string' },
 		select: { type: 'string' },
 		max: { type: 'string' }
 	});
@@ -498,7 +500,11 @@ async function searchCommand(args: string[]) {
 				...readOptions(values),
 				language: 'en',
 				select: values.select,
-				max
+				max,
+				format: {
+					locale: values.locale ?? systemLanguage(),
+					timeZone: values.tz
+				}
 			}
 		);
 	} catch (e) {

@@ -16,6 +16,9 @@ import {
 import SearchWorker from './search.worker?worker&inline';
 import { WorkerChannel } from '../worker-channel';
 import type { DocSource } from '../doc-source';
+import { inBackground } from '../in-background';
+import { yieldToPage } from '../yield';
+import { ShownTexts, type ShownBy } from '@arbitrary-ui/core/infer/shown-texts';
 import { writtenPlaces } from '@arbitrary-ui/core/infer/values/written-digits';
 
 /** Sets how long a regular expression may keep the worker from replying: a slice takes a few ms. */
@@ -32,6 +35,9 @@ export interface MoreHits {
 	/** Counts, per hit, the occurrences in the matches before it. */
 	before: number[];
 }
+
+/** Limits the work on shown texts between two chances for the page to paint and take input. */
+const SLICE_MS = 8;
 
 export class ValueSearch {
 	/** Holds the hits listed so far, in document order: the first KEEP values, and every field name up to as many. */
@@ -50,6 +56,12 @@ export class ValueSearch {
 
 	#doc: { value: unknown; source?: DocSource } = { value: undefined };
 	#query?: ValueQuery;
+	/** Says how the document's values show; undefined where they are searched as written alone. */
+	#by?: ShownBy;
+	/** Works out the texts the values show as, for the document and `#by` as they are; made with the first search. */
+	#texts?: ShownTexts;
+	/** Says the texts are being worked out: one run at a time. */
+	#working = false;
 	#id = 0;
 	/** Holds the search `found` came from: a stopped one's stay, and `more` reaches past them. */
 	#shown = 0;
@@ -71,6 +83,8 @@ export class ValueSearch {
 	#sent = false;
 	#ready = false;
 	#watch?: ReturnType<typeof setTimeout>;
+	/** Says the searcher waits for shown texts: its silence is no stall. */
+	#waiting = false;
 	readonly #stallMs: number;
 
 	constructor(stallMs = STALL_MS) {
@@ -82,9 +96,46 @@ export class ValueSearch {
 		if (value === this.#doc.value && source?.text === this.#doc.source?.text)
 			return;
 		this.#doc = { value, source };
+		this.#texts = undefined;
 		this.#sent = false;
 		this.#ready = false;
 		if (this.#query) this.search(this.#query);
+	}
+
+	/** Sets how the document's values show, so what they read as is found too; the same again changes nothing. */
+	setShownBy(by: ShownBy | undefined) {
+		if (by === this.#by) return;
+		this.#by = by;
+		this.#texts = undefined;
+		if (this.#sent) this.#send({ type: 'shownAnew', awaitsShown: !!by });
+		if (this.#query) this.search(this.#query);
+	}
+
+	/**
+	 * Works out the texts the values show as and hands them over, a slice at a time while a search is
+	 * on: the first at once, so a small document's are all in with its first search. On the page, as
+	 * the formats, the UI's words and the plugins would weigh fifty times what the worker does.
+	 */
+	#work() {
+		const by = this.#by;
+		// Not to a searcher that ended: the next search hands over the document and starts them again.
+		if (!by || !this.#query || !this.#sent) return;
+		const texts = (this.#texts ??= new ShownTexts(this.#doc.value, by));
+		if (texts.done) return;
+		const until = performance.now() + SLICE_MS;
+		this.#send({
+			type: 'shown',
+			texts: texts.step(() => performance.now() > until)
+		});
+		this.#arm();
+		if (texts.done || this.#working) return;
+		this.#working = true;
+		inBackground(
+			yieldToPage('user-visible').then(() => {
+				this.#working = false;
+				this.#work();
+			})
+		);
 	}
 
 	search(query: ValueQuery) {
@@ -109,6 +160,7 @@ export class ValueSearch {
 		)
 			this.searching = false;
 		this.#arm();
+		this.#work();
 	}
 
 	/** Stops the scan running, keeping what it found. */
@@ -141,6 +193,7 @@ export class ValueSearch {
 	}
 
 	destroy() {
+		this.#query = undefined;
 		clearTimeout(this.#watch);
 		this.#answerMore(undefined);
 		this.#channel.destroy();
@@ -150,11 +203,19 @@ export class ValueSearch {
 	#send(r: SearchRequest): boolean {
 		if (!this.#sent) {
 			const { value, source } = this.#doc;
+			// Handed over from the first again: this searcher has none of them.
+			this.#texts = undefined;
+			const awaitsShown = !!this.#by;
 			try {
 				this.#channel.send(
 					source
-						? { type: 'doc', source }
-						: { type: 'doc', value, written: writtenPlaces(value) }
+						? { type: 'doc', source, awaitsShown }
+						: {
+								type: 'doc',
+								value,
+								written: writtenPlaces(value),
+								awaitsShown
+							}
 				);
 			} catch {
 				// A value a worker can't receive (a class instance): searched on the page instead.
@@ -212,6 +273,7 @@ export class ValueSearch {
 				...r.places.map((p) => [p.place, p] as const)
 			]);
 		this.searching = !r.done;
+		this.#waiting = !!r.waiting;
 		if (r.invalid) this.problem = 'invalid';
 		this.#arm();
 	}
@@ -227,6 +289,7 @@ export class ValueSearch {
 			this.#channel.onPage
 			|| !this.#ready
 			|| !this.searching
+			|| this.#waiting
 			|| !this.#query?.regex
 		)
 			return;

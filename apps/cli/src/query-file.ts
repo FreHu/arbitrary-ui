@@ -2,10 +2,17 @@
 // and what a search over every key and value finds, as the app's Find matches (`search`). Each
 // with its path as shown in the app (`$.orders[2].total`) and the line of the file it's on.
 import {
+	layered,
 	pathPattern,
+	resolveOptions,
 	selectQuery,
+	type AuiOptions,
+	type FieldOptions,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
+import { ShownTexts } from '@arbitrary-ui/core/infer/shown-texts';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { everyRowPath } from '@arbitrary-ui/viewer/render/view-edits';
 import {
 	lineStarts,
 	locate,
@@ -19,6 +26,7 @@ import {
 import {
 	masked,
 	maskedMatches,
+	placedOptions,
 	queried
 } from '@arbitrary-ui/core/infer/as-shown';
 import type { Match } from '@arbitrary-ui/core/infer/jsonpath';
@@ -52,6 +60,8 @@ export interface Found {
 	/** The match is a field's name, its first occurrence; `count` says how many times it occurs there. */
 	key?: true;
 	count?: number;
+	/** The match is of the text the value shows as on the page, which the file doesn't hold: `text` is that. */
+	shown?: true;
 	/** Holds the value's text, or the part of a long one around its first match. */
 	text: string;
 	/** Holds where the matches are in `text`, as [start, end). */
@@ -68,6 +78,8 @@ export interface SearchOptions extends ReadOptions {
 	select?: string;
 	/** Caps the matches listed; past these only counted. */
 	max: number;
+	/** Says how values show, whose text matches too: the locale and time zone, else this machine's. */
+	format?: FormatOptions;
 }
 
 /**
@@ -83,6 +95,7 @@ async function readValue(path: string, o: ReadOptions) {
 	return {
 		name: read.name,
 		auiOptions,
+		optionsAt: optionsOf(placedOptions(value, auiOptions), read.schemaOptions),
 		markdown,
 		parts: (query: string | undefined, from: string): Match[] =>
 			query === undefined
@@ -105,6 +118,19 @@ async function readValue(path: string, o: ReadOptions) {
 		}
 	};
 }
+
+/** Gives the options at a path of the file, a list's items as one, the file's over its schema's. */
+const optionsOf =
+	(auiOptions: AuiOptions, schemaOptions: AuiOptions | undefined) =>
+	(path: Path): FieldOptions | undefined => {
+		const at = everyRowPath(path);
+		return at.length
+			? layered(
+					resolveOptions(schemaOptions, at),
+					resolveOptions(auiOptions, at)
+				)
+			: layered(schemaOptions?.['$'], auiOptions['$']);
+	};
 
 /**
  * Finds the line of the file a path's value is on, from 1: where `near` (the match) first occurs inside
@@ -173,7 +199,12 @@ export async function searchFile(
 		const r = searchValues(
 			part.value,
 			query,
-			Math.max(0, o.max - found.length)
+			Math.max(0, o.max - found.length),
+			() =>
+				new ShownTexts(part.value, {
+					format: o.format ?? {},
+					optionsAt: (at) => read.optionsAt([...part.path, ...at])
+				}).step()
 		);
 		total += r.total;
 		for (const hit of firstOf(r.hits, o.max - found.length)) {
@@ -213,6 +244,7 @@ function foundOf(hit: ValueHit, path: string, line: number | undefined): Found {
 		path,
 		...defined('line', line),
 		...(hit.key && { key: true as const, count: hit.count }),
+		...(hit.shown && { shown: true as const }),
 		text: hit.text,
 		ranges: hit.ranges,
 		...(hit.cutStart && { cutStart: true as const }),

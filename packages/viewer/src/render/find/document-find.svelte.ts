@@ -13,6 +13,7 @@ import {
 } from '@arbitrary-ui/core/infer/markdown';
 import { tick, untrack } from 'svelte';
 import { HiddenMatches, type HiddenBy } from './hidden-matches.svelte';
+import type { ShownBy } from '@arbitrary-ui/core/infer/shown-texts';
 import type { DocSource } from '../doc-source';
 import { wrapIndex } from '../clamp';
 import { inBackground } from '../in-background';
@@ -251,6 +252,14 @@ export class DocumentFind {
 		else if (value instanceof MarkdownDoc)
 			this.#search.setDocument(markdownSearchShape(value));
 		else this.#search.setDocument(value, source);
+	}
+
+	/**
+	 * Sets how the document's values show, from the preview that shows them: a match is then of what
+	 * can be read there too, beside the value as written. The same again changes nothing.
+	 */
+	setShownBy(by: ShownBy) {
+		this.#search.setShownBy(by);
 	}
 
 	/** Holds the part searched, where the views show only a part of the document (FindScope). */

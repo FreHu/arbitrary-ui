@@ -188,6 +188,31 @@ describe('searchFile', () => {
 		]);
 	});
 
+	it('finds a value by what the page shows of it, and says so', async () => {
+		const path = write({
+			'orders.json':
+				'[{"status":"P","total":1234.5,"currency":"EUR"},{"status":"R","total":2}]',
+			'orders.aui.json': '{"status":{"values":{"P":"Paid","R":"Refunded"}}}'
+		});
+		const format = { locale: 'en-US', timeZone: 'UTC' };
+		const find = async (text: string) =>
+			(await searchFile(path, { text, keys: true }, s({ format }))).found;
+		expect(await find('paid')).toEqual([
+			{
+				path: '$[0].status',
+				line: 1,
+				shown: true,
+				text: 'Paid',
+				ranges: [[0, 4]]
+			}
+		]);
+		expect(await find('1,234')).toEqual([
+			expect.objectContaining({ path: '$[0].total', text: '€1,234.50' })
+		]);
+		// As written: nothing says it is only shown so.
+		expect((await find('1234.5'))[0]).not.toHaveProperty('shown');
+	});
+
 	it('reads a regular expression as written, and refuses one that isn’t', async () => {
 		const path = write({ 'shop.json': SHOP });
 		const r = await searchFile(path, { text: '^Petr', regex: true }, s());

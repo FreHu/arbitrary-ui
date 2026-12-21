@@ -13,7 +13,14 @@ import { renderOnce, renderView } from '../table-testing';
 import { ValueSearch } from './value-search.svelte';
 import { DocumentFind } from './document-find.svelte';
 import { findList } from './find-list.svelte';
-import { box, marked, markedAll, matchAt, status } from './find-testing';
+import {
+	box,
+	current,
+	marked,
+	markedAll,
+	matchAt,
+	status
+} from './find-testing';
 import '../layout.css';
 
 const doc = {
@@ -511,6 +518,28 @@ describe('searching the whole document', () => {
 		await typeQuery('item');
 		await expect.poll(status).toBe(matchAt('1', '2,500'));
 	};
+
+	it('finds a value by what the page shows of it, marked there, as well as by what is written', async () => {
+		await render(Preview, {
+			value: Array.from({ length: 3 }, (_, i) => ({
+				code: 'PRS'[i],
+				placed: `2026-0${i + 1}-15T10:00:00Z`
+			})),
+			auiOptions: { code: { values: { P: 'Paid', R: 'Refunded' } } },
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
+		await typeQuery('Refun');
+		await expect.poll(status).toBe(matchAt('1', '1'));
+		expect(hits()[0]).toContain('Refunded');
+		await expect.poll(marked).toBe(JSON.stringify([1, 'code']));
+		expect(current()!.toString()).toBe('Refun');
+		await typeQuery('Feb 15');
+		await expect.poll(marked).toBe(JSON.stringify([1, 'placed']));
+		// The day as written, on no page.
+		await typeQuery('2026-02');
+		await expect.poll(status).toBe(matchAt('1', '1'));
+	});
 
 	it('lists a field’s name that comes after thousands of matching values, and steps to it', async () => {
 		const many = [

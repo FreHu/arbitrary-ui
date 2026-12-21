@@ -487,13 +487,15 @@ arbitrary-ui search app.log 'timeout|refused' --regex --lines
 It is the app's search.
 
 - It matches the text as typed, ignoring case and accents, in values and in field names. `novakova` finds `Nováková`, and `strasse` finds `Straße`.
+- A value is found as written in the file and as the page shows it: `paid` finds a status `P` the aui file names "Paid", and `1,234` the amount `1234.5`. `--locale` and `--tz` say how numbers and dates read. The default is the system's.
 - `--words` matches items that hold every word of the text instead, each word in any of their values, nested ones included: `"vienna shipped"` finds an order to Vienna that has shipped. A file with no list at its top is one item, and in markdown each table row or paragraph is. Each match is then the item, with `parts`, the paths of its values that hold a word, and `text`, those values in a line. This is what the search box's spacebar button does.
 - `--regex` reads the text as a JavaScript regular expression in Unicode mode (the `u` flag), in which case matters. `\p{L}` is any letter, and `.` one whole character, an emoji too. This is what the search box's `.*` button does. Text that isn't a regular expression stops it.
 - Each match is `{ path, line, text, ranges }`:
   - `text` is the value. For a long value, it is the 160 characters around its first match, with `cutStart` or `cutEnd` when it is cut there.
   - `ranges` says where the matches are in `text`, as `[start, end)`.
-- A field name that matches comes once per place in the data, after the values. It has `"key": true`, and `count`, how many items have it.
-- `--max <n>` lists the first n matches. The default is 1000, as the app lists. Stderr says how many there are in all.
+  - `"shown": true` marks a match of the text the page shows and the file doesn't hold. `text` is then as shown; `select` with the path gives the value as written.
+- Matches come in the file's order. A field name that matches comes once per place in the data. It has `"key": true`, and `count`, how many items have it.
+- `--max <n>` lists the first n matches, the field names among those found first. The default is 1000. Stderr says how many there are in all.
 - Nothing found stops it with exit code 1.
 - `--select <jsonpath>` searches only what the query finds. Unless it is given, a `select` option on `$` does the same, as on the page. Paths stay the file's.
 

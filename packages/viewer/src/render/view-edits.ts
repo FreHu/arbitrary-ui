@@ -17,11 +17,12 @@ import { stringify } from '@arbitrary-ui/core/infer/json';
  * Turns a path into an option's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. A markdown
  * file's block keeps its place (`$.blocks[3].value`): the blocks are the file's parts, not rows of one table.
  */
-export const everyRowPattern = (path: Path) =>
-	pathPattern(
-		path.map((p, i) =>
-			typeof p === 'number' && !(i === 1 && isBlockPath(path)) ? EACH : p
-		)
+export const everyRowPattern = (path: Path) => pathPattern(everyRowPath(path));
+
+/** Turns a path's list positions into every item's, as everyRowPattern writes them. */
+export const everyRowPath = (path: Path): Path =>
+	path.map((p, i) =>
+		typeof p === 'number' && !(i === 1 && isBlockPath(path)) ? EACH : p
 	);
 
 /** Tells whether a path is in a markdown file's table or data block: `['blocks', 3, 'value', …]`. */

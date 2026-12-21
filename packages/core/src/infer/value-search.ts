@@ -37,10 +37,12 @@ export interface ValueQuery {
 
 export interface ValueHit {
 	path: Path;
+	/** Marks a match of the text the value shows as, where the value as written doesn't match. */
+	shown?: true;
 	/** Marks a match that is a field's name, the last key of `path`, its first occurrence; `count` says how many rows have it. */
 	key?: true;
 	count?: number;
-	/** Holds the value's text, or the part of a long one around its first match. */
+	/** Holds the value's text as written, or as shown where only that matches; of a long one, the part around its first match. */
 	text: string;
 	/** Counts the matches in the whole value: the steps a find makes through it. */
 	times: number;
@@ -77,8 +79,112 @@ export interface ValuePlace {
 	count: number;
 }
 
+/**
+ * Walks a document in its order, a slice at a time: every branch and value in it, each by its place
+ * in the walk (`at`), its parent's, and its key there. The search's list of values and the texts they
+ * show as (shown-texts.ts) both walk so, which is why the nth value of one is the nth of the other.
+ */
+export class DocumentWalk {
+	/** Holds what's left to walk, as three stacks: one object per entry costs a third more. */
+	readonly #todo: unknown[];
+	readonly #todoParent: number[] = [-1];
+	readonly #todoKey: (string | number)[] = [''];
+	#at = 0;
+	/**
+	 * Marks a markdown file: the reader sees its front matter, its text blocks' text and its tables'
+	 * rows, not how it keeps them (a block's kind, a table's column names, its cells again as
+	 * markdown keyed by their text). Per walked entry, its depth and whether it's in the front
+	 * matter, to tell the two apart; only collected for a markdown file.
+	 */
+	readonly markdown: boolean;
+	readonly depth: number[] = [];
+	readonly inFront: boolean[] = [];
+
+	constructor(root: unknown) {
+		this.#todo = [root];
+		this.markdown = isMarkdownShaped(root);
+	}
+
+	get done() {
+		return !this.#todo.length;
+	}
+
+	/** Tells whether the walked entry `at` is a markdown file's own structure: no field, and no value the reader sees. */
+	kept(at: number): boolean {
+		if (!this.markdown) return false;
+		return this.inFront[at] ? this.depth[at] === 1 : this.depth[at] <= 3;
+	}
+
+	/** Returns the text of the value walked at `at`; undefined for a branch, and for a value the reader sees nothing of. */
+	textOf(at: number, value: unknown, key: string | number): string | undefined {
+		// An empty front matter is no value the reader sees.
+		return isBranch(value) || (key === 'frontMatter' && this.kept(at))
+			? undefined
+			: leafText(value);
+	}
+
+	/**
+	 * Walks on for up to `limit` entries, or until `stop()` (asked every `mask` + 1 entries, one less
+	 * than a power of two), handing each to `visit`: a value that has no text to search is passed over.
+	 */
+	go(
+		visit: (
+			at: number,
+			value: unknown,
+			parent: number,
+			key: string | number
+		) => void,
+		stop: () => boolean,
+		mask: number,
+		limit = Infinity
+	) {
+		const todo = this.#todo;
+		const todoParent = this.#todoParent;
+		const todoKey = this.#todoKey;
+		for (let n = 0; todo.length && n < limit; n++) {
+			if ((n & mask) === mask && stop()) break;
+			const value = todo.pop();
+			const parent = todoParent.pop()!;
+			const key = todoKey.pop()!;
+			const at = this.#at++;
+			if (this.markdown) {
+				this.depth[at] = parent === -1 ? 0 : this.depth[parent] + 1;
+				this.inFront[at] =
+					parent !== -1
+					&& (this.inFront[parent] || (parent === 0 && key === 'frontMatter'));
+			}
+			visit(at, value, parent, key);
+			if (!isBranch(value)) continue;
+			// A number whose digits a double doesn't hold is searched as written: its digits go on as text.
+			const written = writtenIn(value);
+			// Pushed last first, so they come off the stack in the document's order.
+			if (Array.isArray(value))
+				for (let i = value.length - 1; i >= 0; i--) {
+					todo.push(written?.get(String(i)) ?? value[i]);
+					todoParent.push(at);
+					todoKey.push(i);
+				}
+			else {
+				const block =
+					this.markdown && !this.inFront[at] && this.depth[at] === 2;
+				const keys = block
+					? [MARKDOWN_BLOCK_VALUE[(value as { kind: string }).kind] ?? 'text']
+					: Object.keys(value);
+				for (let i = keys.length - 1; i >= 0; i--) {
+					todo.push(
+						written?.get(keys[i]) ?? (value as Record<string, unknown>)[keys[i]]
+					);
+					todoParent.push(at);
+					todoKey.push(keys[i]);
+				}
+			}
+		}
+	}
+}
+
 /** Collects every value a document holds, as text, a slice at a time in document order. */
 export class ValueList {
+	readonly #walk: DocumentWalk;
 	/** Holds every branch and value walked: its parent's place in these two, and its key there. */
 	readonly #parent: number[] = [];
 	readonly #key: (string | number)[] = [];
@@ -96,22 +202,9 @@ export class ValueList {
 	readonly #named: Map<string, number>[] = [new Map()];
 	readonly #listed: number[] = [-1];
 	readonly #fieldOf: number[] = [-1];
-	/** Holds what's left to walk, as three stacks: an object per entry costs a third more. */
-	readonly #todo: unknown[];
-	readonly #todoParent: number[] = [-1];
-	readonly #todoKey: (string | number)[] = [''];
 	/** Field names are entries too, each before its value. */
 	readonly keys: boolean;
-	/**
-	 * Marks a markdown file: the reader sees its front matter, its text blocks' text and its tables'
-	 * rows, not how it keeps them (a block's kind, a table's column names, its cells again as
-	 * markdown keyed by their text). Per walked entry, its depth and whether it's in the front
-	 * matter, to tell the two apart; only collected for a markdown file.
-	 */
-	readonly #markdown: boolean;
 	readonly #root: unknown;
-	readonly #depth: number[] = [];
-	readonly #inFront: boolean[] = [];
 	/**
 	 * Holds, per walked entry, the entry of the unit it belongs to, which a search for each word anywhere
 	 * matches as a whole (see unitOf).
@@ -119,12 +212,50 @@ export class ValueList {
 	readonly #unit: number[] = [];
 	readonly #rootIsList: boolean;
 
-	constructor(root: unknown, keys = false) {
-		this.#todo = [root];
+	/**
+	 * Holds the text each value shows as, where that isn't as written: null for the rest. Handed over
+	 * in runs, as whoever knows how values show works them out (ShownTexts).
+	 */
+	#shown?: (string | null)[];
+	readonly #shownFolded: (string | undefined)[] = [];
+
+	/** `awaitsShown`: the texts the values show as are to come (addShown), and a value isn't searched before its own. */
+	constructor(root: unknown, keys = false, awaitsShown = false) {
+		this.#walk = new DocumentWalk(root);
 		this.#root = root;
 		this.keys = keys;
-		this.#markdown = isMarkdownShaped(root);
 		this.#rootIsList = Array.isArray(root);
+		if (awaitsShown) this.#shown = [];
+	}
+
+	/** Takes the texts the next values show as, null for one that shows as written. */
+	addShown(texts: readonly (string | null)[]) {
+		const shown = (this.#shown ??= []);
+		for (const text of texts) shown.push(text);
+	}
+
+	/** Forgets the texts values show as: they show another way now, whose texts are to come where `awaitsShown`. */
+	resetShown(awaitsShown: boolean) {
+		this.#shown = awaitsShown ? [] : undefined;
+		this.#shownFolded.length = 0;
+	}
+
+	/** Counts the values that can be searched: those whose shown text is in, or all where none is to come. */
+	get readable() {
+		return this.#shown ? this.#shown.length : Infinity;
+	}
+
+	/** Returns the text the value at `i` shows as; undefined where it shows as written. */
+	shown(i: number): string | undefined {
+		return this.#shown?.[i] ?? undefined;
+	}
+
+	/** Returns the shown text as search compares it (see folded). */
+	shownFolded(i: number): string | undefined {
+		const text = this.shown(i);
+		return text === undefined
+			? undefined
+			: (this.#shownFolded[i] ??= fold(text));
 	}
 
 	/**
@@ -135,30 +266,17 @@ export class ValueList {
 	 */
 	#unitOf(at: number, parent: number, key: string | number): number {
 		if (parent === -1) return 0;
-		if (!this.#markdown)
+		const walk = this.#walk;
+		if (!walk.markdown)
 			return parent === 0 && this.#rootIsList ? at : this.#unit[parent];
-		const depth = this.#depth[at];
-		if (this.#inFront[at]) return depth === 1 ? at : this.#unit[parent];
+		const depth = walk.depth[at];
+		if (walk.inFront[at]) return depth === 1 ? at : this.#unit[parent];
 		if (depth <= 2) return at;
 		return depth === 4 && typeof key === 'number' ? at : this.#unit[parent];
 	}
 
-	/** Finds, for a markdown file, where `at` sits: kept structure (`kept`), and a block whose fields are hidden. */
-	#markdownPart(at: number, parent: number, key: string | number) {
-		const depth = parent === -1 ? 0 : this.#depth[parent] + 1;
-		const front =
-			parent !== -1
-			&& (this.#inFront[parent] || (parent === 0 && key === 'frontMatter'));
-		this.#depth[at] = depth;
-		this.#inFront[at] = front;
-		return {
-			kept: front ? depth === 1 : depth <= 3,
-			block: !front && depth === 2
-		};
-	}
-
 	get done() {
-		return !this.#todo.length;
+		return this.#walk.done;
 	}
 
 	/** Counts the values collected so far. */
@@ -168,57 +286,26 @@ export class ValueList {
 
 	/** Walks on for up to `limit` entries, or until `stop()` (asked every 1024); true once all are in. */
 	grow(stop: () => boolean = () => false, limit = Infinity): boolean {
-		const todo = this.#todo;
-		const todoParent = this.#todoParent;
-		const todoKey = this.#todoKey;
-		for (let n = 0; todo.length && n < limit; n++) {
-			if ((n & 1023) === 1023 && stop()) break;
-			const value = todo.pop();
-			const parent = todoParent.pop()!;
-			const key = todoKey.pop()!;
-			const at = this.#parent.length;
-			this.#parent.push(parent);
-			this.#key.push(key);
-			const md = this.#markdown
-				? this.#markdownPart(at, parent, key)
-				: undefined;
-			if (this.keys) this.#place(at, parent, key, md?.kept);
-			this.#unit.push(this.#unitOf(at, parent, key));
-			if (!isBranch(value)) {
-				// An empty front matter is no value the reader sees.
-				if (md?.kept && key === 'frontMatter') continue;
-				const text = leafText(value);
-				if (text !== undefined) {
-					this.#entry.push(at);
-					this.texts.push(text);
-					this.#folded.push(undefined);
-				}
-				continue;
-			}
-			// A number whose digits a double doesn't hold is searched as written: its digits go on as text.
-			const written = writtenIn(value);
-			// Pushed last first, so they come off the stack in the document's order.
-			if (Array.isArray(value))
-				for (let i = value.length - 1; i >= 0; i--) {
-					todo.push(written?.get(String(i)) ?? value[i]);
-					todoParent.push(at);
-					todoKey.push(i);
-				}
-			else {
-				const keys = md?.block
-					? [MARKDOWN_BLOCK_VALUE[(value as { kind: string }).kind] ?? 'text']
-					: Object.keys(value);
-				for (let i = keys.length - 1; i >= 0; i--) {
-					todo.push(
-						written?.get(keys[i]) ?? (value as Record<string, unknown>)[keys[i]]
-					);
-					todoParent.push(at);
-					todoKey.push(keys[i]);
-				}
-			}
-		}
+		this.#walk.go(this.#collect, stop, 1023, limit);
 		return this.done;
 	}
+
+	#collect = (
+		at: number,
+		value: unknown,
+		parent: number,
+		key: string | number
+	) => {
+		this.#parent.push(parent);
+		this.#key.push(key);
+		if (this.keys) this.#place(at, parent, key, this.#walk.kept(at));
+		this.#unit.push(this.#unitOf(at, parent, key));
+		const text = this.#walk.textOf(at, value, key);
+		if (text === undefined) return;
+		this.#entry.push(at);
+		this.texts.push(text);
+		this.#folded.push(undefined);
+	};
 
 	/**
 	 * Finds where the walked entry `at` sits in the document's shape, and counts its field. A `kept`
@@ -278,7 +365,7 @@ export class ValueList {
 		return this.#entry[i];
 	}
 
-	/** Tells whether the value at `i` is a number: found from the root by its path, as only a few are asked. */
+	/** Tells whether the value at `i` is a number as the document holds it: found from the root by its path, as only a few are asked. */
 	isNumber(i: number): boolean {
 		let at = this.#root;
 		for (const k of this.path(i))
@@ -312,7 +399,10 @@ export class ValueList {
 
 /** Holds a compiled query: whether the value at `i` matches, and where in a text. */
 export interface ValueMatcher {
+	/** Matches the value as written or as shown: one match, whichever it is. */
 	test(list: ValueList, i: number): boolean;
+	/** Tells whether the value matches as written, or for each word anywhere holds one of them so; else a match is of its shown text. */
+	written(list: ValueList, i: number): boolean;
 	/** Decides whether a field's name matches; asked only when `keys`. */
 	name(text: string): boolean;
 	keys: boolean;
@@ -343,7 +433,10 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 		const re = new RegExp(q.text, 'u');
 		const all = new RegExp(q.text, 'gu');
 		return {
-			test: (list, i) => re.test(list.texts[i]),
+			test: (list, i) =>
+				re.test(list.texts[i])
+				|| (list.shown(i) !== undefined && re.test(list.shown(i)!)),
+			written: (list, i) => re.test(list.texts[i]),
 			name: (text) => re.test(text),
 			keys: !!q.keys,
 			oneStep: false,
@@ -373,16 +466,25 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 	const [first] = words;
 	// A number typed as written (`1.50`, `1e3`, `0x1F`) finds the numbers of that value, whose text is the double's.
 	const same = words.length === 1 ? numberQueryText(q.text) : undefined;
-	let test: ValueMatcher['test'] = (list, i) =>
-		hasEveryWord(list.folded(i), words);
+	let written: ValueMatcher['written'] = (list, i) =>
+		words.some((w) => list.folded(i).includes(w));
 	if (same !== undefined)
-		test = (list, i) =>
+		written = (list, i) =>
 			list.folded(i).includes(first)
 			|| (list.texts[i] === same && list.isNumber(i));
 	else if (words.length === 1)
-		test = (list, i) => list.folded(i).includes(first);
+		written = (list, i) => list.folded(i).includes(first);
+	const shows = (list: ValueList, i: number) => {
+		const shown = list.shownFolded(i);
+		return shown !== undefined && hasEveryWord(shown, words);
+	};
+	const test: ValueMatcher['test'] =
+		words.length === 1
+			? (list, i) => written(list, i) || shows(list, i)
+			: (list, i) => hasEveryWord(list.folded(i), words) || shows(list, i);
 	return {
 		test,
+		written,
 		name: (text) => hasEveryWord(fold(text), words),
 		keys: !!q.keys,
 		oneStep: words.length > 1,
@@ -396,8 +498,9 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 						if (any) seen[0] = 1;
 						if (words.length === 1) return any;
 						const folded = list.folded(i);
+						const shown = list.shownFolded(i);
 						for (let k = 0; k < words.length; k++)
-							if (folded.includes(words[k])) {
+							if (folded.includes(words[k]) || shown?.includes(words[k])) {
 								seen[k] = 1;
 								any = true;
 							}
@@ -505,18 +608,24 @@ const timesIn = (
 					: matcher.ranges(text, Infinity).length
 			);
 
+/** Returns the text the value at `i` was found in: as written, or as shown where only that matches. */
+const textFound = (list: ValueList, i: number, matcher: ValueMatcher) =>
+	matcher.written(list, i) ? list.texts[i] : (list.shown(i) ?? list.texts[i]);
+
 /** Builds the hit for the value at `i`: its path, and its text cut down to the part around the first match. */
 export function valueHit(
 	list: ValueList,
 	i: number,
 	matcher: ValueMatcher
 ): ValueHit {
-	const whole = list.texts[i];
+	const whole = textFound(list, i, matcher);
 	const all = matcher.ranges(whole, MAX_RANGES);
 	const times = timesIn(whole, all, matcher);
+	const as = whole === list.texts[i] ? {} : { shown: true as const };
 	if (whole.length <= SNIPPET)
 		return {
 			path: list.path(i),
+			...as,
 			text: whole,
 			times,
 			ranges: all,
@@ -531,6 +640,7 @@ export function valueHit(
 	const stop = /[\ud800-\udbff]/.test(whole[end - 1] ?? '') ? end - 1 : end;
 	return {
 		path: list.path(i),
+		...as,
 		text: whole.slice(start, stop),
 		times,
 		ranges: all
@@ -649,11 +759,19 @@ export class ValueScan {
 		return this.#next;
 	}
 
-	/** Searches on until `stop()` says so (asked every 256 values) or it's through; true once through. */
+	/** Tells whether the scan has come to a value whose shown text isn't in yet (ValueList.addShown). */
+	get waiting() {
+		return !this.done && this.#next >= this.#list.readable;
+	}
+
+	/**
+	 * Searches on until `stop()` says so (asked every 256 values), it has to wait for shown texts, or it's
+	 * through; true once through.
+	 */
 	step(stop: () => boolean = () => false): boolean {
 		const list = this.#list;
 		for (;;) {
-			const size = list.size;
+			const size = Math.min(list.size, list.readable);
 			while (this.#next < size) {
 				const end = Math.min(size, this.#next + 256);
 				this.#scan(this.#next, end);
@@ -663,10 +781,11 @@ export class ValueScan {
 					return this.done;
 				}
 			}
-			if (list.done) {
+			if (this.done) {
 				this.#finish();
 				return true;
 			}
+			if (this.waiting) return false;
 			// Collected in slices between scans, so the first hits come before the whole is read.
 			// What it collects is scanned before `stop` is asked again: each slice ends with its hits.
 			list.grow(stop, 16_384);
@@ -788,7 +907,7 @@ export class ValueScan {
 			this.#listValue(hit);
 			this.occurrences += hit.times;
 		} else {
-			const text = list.texts[i];
+			const text = textFound(list, i, m);
 			this.occurrences += timesIn(text, m.ranges(text, MAX_RANGES), m);
 		}
 		const place = list.placeOf(i);
@@ -852,11 +971,15 @@ export class ValueScan {
 export function searchValues(
 	doc: unknown,
 	query: ValueQuery,
-	keep = 1000
+	keep = 1000,
+	/** Gives the text each value shows as, in the document's order (ShownTexts), to match those too. */
+	shown?: () => readonly (string | null)[]
 ): { hits: ValueHit[]; total: number; occurrences: number } {
 	const m = valueMatcher(query);
 	if (!m) return { hits: [], total: 0, occurrences: 0 };
-	const scan = new ValueScan(new ValueList(doc, query.keys), m, keep);
+	const list = new ValueList(doc, query.keys, !!shown);
+	if (shown) list.addShown(shown());
+	const scan = new ValueScan(list, m, keep);
 	scan.step();
 	return { hits: scan.hits, total: scan.total, occurrences: scan.occurrences };
 }

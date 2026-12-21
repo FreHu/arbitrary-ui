@@ -56,6 +56,25 @@ it('shows the first hits of a search over 1.1 million items within a second', as
 	expect(
 		(await more('a: the last matches', search.total - KEEP))?.hits
 	).toHaveLength(KEEP);
+	// As the preview has it: each value's shown text worked out on the page, once.
+	search.setShownBy({
+		format: { locale: 'en-US', timeZone: 'UTC' },
+		optionsAt: () => undefined
+	});
+	const first = await time({ text: 'novak' });
+	const again = await time({ text: 'novak' });
+	const date = await time({ text: 'jan 15,' });
+	for (const [name, r] of Object.entries({
+		'novak, as shown too, first search': first,
+		'novak, as shown too, again': again,
+		'"jan 15," a date as shown': date
+	}))
+		console.log(
+			`${name.padEnd(44)} first hits ${r.first.toFixed(0).padStart(5)} ms, all ${r.all.toFixed(0).padStart(5)} ms, ${r.total} values`
+		);
+	expect(first.total).toBe(runs['novak again'].total);
+	expect(date.total).toBeGreaterThan(0);
 	search.destroy();
 	expectWithin(runs['novak again'].first, 1000);
+	expectWithin(first.first, 1000);
 }, 60_000);

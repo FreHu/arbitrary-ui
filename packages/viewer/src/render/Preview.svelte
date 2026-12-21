@@ -6,6 +6,7 @@
 		headingLevel,
 		patternPath,
 		selectQuery,
+		valueOptions,
 		type AuiOptions,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
@@ -19,6 +20,7 @@
 		choiceBase,
 		choiceEdits,
 		shownOptions as withChoices,
+		sameWhileEqual,
 		writtenEdits,
 		ViewChoices
 	} from '../document/view-choices.svelte';
@@ -34,7 +36,8 @@
 	import { shownPath as pathAsShown } from '@arbitrary-ui/core/infer/formats/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { selectShown } from './table/select-shown';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { everyRowPath } from './view-edits';
 	import {
 		formatValue,
 		type FormatOptions
@@ -48,6 +51,7 @@
 		markOpenApi,
 		pathStartsWith,
 		optionsAt,
+		rootOptionsOf,
 		setSettings,
 		type DocumentText,
 		type FieldMenuAbout,
@@ -1051,6 +1055,40 @@
 			current
 		);
 	}
+	/** Holds what says how values show, the same while it says the same: a sort chosen makes every option anew. */
+	const showing = $derived.by(
+		sameWhileEqual(() => ({
+			options: {
+				auiOptions: valueOptions(rendering.auiOptions),
+				schemaOptions:
+					rendering.schemaOptions && valueOptions(rendering.schemaOptions)
+			},
+			format: rendering.format,
+			language: uiLanguage(),
+			from: listed ? [] : shownPath
+		}))
+	);
+	/** Gives the marked find how the values it searches show, by their paths as it has them: a host's find reads the document as written. */
+	$effect(() => {
+		const f = marking;
+		const { options, format, from } = showing;
+		const hosts = f === find;
+		untrack(() =>
+			f?.setShownBy({
+				format,
+				optionsAt: (at) => {
+					const shownAt = everyRowPath(
+						hosts
+							? asShown(scope ? scope.toDocument(at) : [...path, ...at])
+							: [...from, ...at]
+					);
+					return shownAt.length
+						? optionsAt(options, shownAt)
+						: rootOptionsOf(options);
+				}
+			})
+		);
+	});
 	/** Holds where the host's find matched, as the views show it: it searched the document as read. */
 	const hostFound = $derived(find?.found?.paths.map(asShown));
 	// Tells the find which of its matches this preview's tables hide, its paths read as they show them.
