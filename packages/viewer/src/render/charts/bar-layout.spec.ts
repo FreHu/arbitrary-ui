@@ -5,6 +5,7 @@ import {
 	PART_GAP,
 	PLOT,
 	TOP,
+	widen,
 	type BarLayoutInput
 } from './bar-layout';
 import { stackOf } from './stack-testing';
@@ -146,62 +147,59 @@ describe('barLayout, range', () => {
 		expect(l.fixed).toBeTruthy();
 	});
 
-	it('keeps the range a bar goes past, cutting the bar at its top and saying so', () => {
+	it('moves the top a bar goes past to the next round number, and keeps the start', () => {
 		const l = layout(
 			{ Orders: [300, 1450, 900] },
 			{ range: { min: 0, max: 1200 } }
 		);
-		expect(l.hi).toBe(1200);
-		expect(l.boxes[0].h).toBeCloseTo(PLOT / 4);
-		expect(l.boxes[1]).toMatchObject({
-			h: PLOT,
-			y: TOP,
-			cut: 'above',
-			value: 1450
-		});
-		expect(l.boxes[2].cut).toBeUndefined();
-		expect(l.outside).toEqual([{ value: 1450, cut: 'above', group: 1 }]);
+		expect([l.lo, l.hi]).toEqual([0, 1500]);
+		expect(l.boxes[0].h).toBeCloseTo(PLOT / 5);
+		expect(l.outside).toEqual([{ value: 1450, group: 1 }]);
 	});
 
-	it('keeps the range a bar falls below, the bar cut to nothing at the range’s start', () => {
+	it('moves the start a bar falls below, across too, leaving the bar a length', () => {
 		const l = layout(
-			{ Orders: [600, 800, 1000] },
-			{ range: { min: 700, max: 1000 } }
+			{ Tickets: [350, 40, 520] },
+			{ vertical: false, range: { min: 100, max: 600 } }
 		);
-		expect(l.lo).toBe(700);
-		expect(l.boxes[0]).toMatchObject({ h: 0, cut: 'below', value: 600 });
-		expect(l.boxes[2].h).toBeCloseTo(PLOT);
-		expect(l.outside).toEqual([{ value: 600, cut: 'below', group: 0 }]);
+		expect([l.lo, l.hi]).toEqual([20, 600]);
+		expect(l.boxes[1].w).toBeGreaterThan(0);
+		expect(l.outside).toEqual([{ value: 40, group: 1 }]);
 	});
 
-	it('cuts a line’s point past the range at its edge', () => {
+	it('covers a line’s points and bars side by side, naming whose each value is', () => {
 		const l = layout(
-			{ Orders: [300, 600, 900] },
-			{ range: { min: 0, max: 1000 }, lines: [{ values: [400, 1200, 800] }] }
+			{ Web: [300, 600, 900], Phone: [100, 1100, 200] },
+			{
+				of: 2,
+				range: { min: 0, max: 1000 },
+				lines: [{ values: [400, 800, 1200] }]
+			}
 		);
-		expect(l.hi).toBe(1000);
-		expect(l.linePoints({ values: [400, 1200, 800] }).split(' ')[1]).toBe(
-			`${l.middle(1)},${TOP}`
-		);
+		expect(l.hi).toBe(1250);
 		expect(l.outside).toEqual([
-			{ value: 1200, cut: 'above', group: 1, line: 0 }
+			{ value: 1100, group: 1, series: 1 },
+			{ value: 1200, group: 2, line: 0 }
 		]);
 	});
 
-	it('cuts bars across at the range’s end too', () => {
-		const l = layout(
-			{ Orders: [350, 40, 520] },
-			{ vertical: false, range: { min: 100, max: 600 } }
-		);
-		expect(l.boxes[1]).toMatchObject({ w: 0, cut: 'below' });
-		expect(l.boxes[2].cut).toBeUndefined();
-		expect(l.outside).toEqual([{ value: 40, cut: 'below', group: 1 }]);
+	it('draws exactly the stated range where every value fits', () => {
+		const l = layout({ Orders: orders }, { range: { min: 0, max: 1000 } });
+		expect(l.fixed).toEqual({ min: 0, max: 1000 });
+		expect(l.outside).toEqual([]);
 	});
 
-	it('cuts nothing where every value fits', () => {
-		expect(
-			layout({ Orders: orders }, { range: { min: 0, max: 1000 } }).outside
-		).toEqual([]);
+	it('widens both ends, not past zero, and without float noise', () => {
+		expect(widen({ min: 10, max: 20 }, [1, 32])).toEqual({
+			min: 0.5,
+			max: 32.5
+		});
+		expect(widen({ min: 100, max: 600 }, [5])).toEqual({ min: 0, max: 600 });
+		expect(widen({ min: -600, max: -100 }, [-5])).toEqual({
+			min: -600,
+			max: 0
+		});
+		expect(widen({ min: 0, max: 0.2 }, [0.29])).toEqual({ min: 0, max: 0.3 });
 	});
 
 	it('ignores an empty or backwards range', () => {

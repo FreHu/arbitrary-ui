@@ -1,5 +1,6 @@
 // Lays out a bar chart's geometry from plain numbers: scale, slots, boxes and their parts, line points.
 import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
+import { niceStep } from '@arbitrary-ui/core/infer/table';
 import { labelStride, percentScale } from './chart.svelte';
 import { ROW, ROW_GAP } from './chart-rows.svelte';
 
@@ -24,8 +25,8 @@ export interface BarLayoutInput {
 	vertical: boolean;
 	/** Counts the bars side by side in each group. */
 	of: number;
-	/** Sets the value axis' ends, in place of ones fitted to the values; a value past one is cut there (`outside`). */
-	range?: { min: number; max: number };
+	/** Sets the value axis' ends, in place of ones fitted to the values; an end a value goes past moves to cover it (`widened`). */
+	range?: Range;
 	valueTitle: string;
 	categoryTitle: string;
 	/** Holds the chart's width in pixels. */
@@ -39,6 +40,20 @@ export interface BarLayoutInput {
 	format: (n: number) => string;
 }
 
+export interface Range {
+	min: number;
+	max: number;
+}
+
+/** Holds a value past the stated range, which the axis was widened to fit. */
+export interface Outside {
+	value: number;
+	/** Holds the group it is in, and its series, or the line it is a point of; neither for a stack's end. */
+	group: number;
+	series?: number;
+	line?: number;
+}
+
 export interface BarPart {
 	j: number;
 	x: number;
@@ -47,23 +62,7 @@ export interface BarPart {
 	h: number;
 }
 
-/** Names the edge of a stated range a value goes past. */
-export type Cut = 'above' | 'below';
-
-/** Holds a value that goes past the stated range, cut at its edge: a bar's, or a line's point. */
-export interface Outside {
-	value: number;
-	cut: Cut;
-	/** Holds the group it is in, and the line it belongs to; none for a bar. */
-	group: number;
-	line?: number;
-}
-
 export interface BarBox {
-	/** Says which edge of the stated range the bar goes past, cut there; none where it fits. */
-	cut?: Cut;
-	/** Holds the value the bar stands for, as written, cut or not. */
-	value: number;
 	x: number;
 	y: number;
 	w: number;
@@ -105,6 +104,28 @@ export function reach(values: readonly number[]): [number, number] {
 	return [up, down];
 }
 
+/**
+ * Widens `range` to cover `values`: only the end a value goes past moves, to the first round step
+ * beyond it, so a bar there still has a length. An end never crosses zero to get there.
+ */
+export function widen(range: Range, values: readonly number[]): Range {
+	const step = niceStep((range.max - range.min) / 25);
+	/** Drops the float noise a step of 0.1 leaves (0.30000000000000004). */
+	const clean = (n: number) => Number(n.toPrecision(12));
+	const least = Math.min(...values);
+	const most = Math.max(...values);
+	let { min, max } = range;
+	if (least < min) {
+		min = clean((Math.ceil(clean(least / step)) - 1) * step);
+		if (least >= 0) min = Math.max(0, min);
+	}
+	if (most > max) {
+		max = clean((Math.floor(clean(most / step)) + 1) * step);
+		if (most <= 0) max = Math.min(0, max);
+	}
+	return { min, max };
+}
+
 /** Finds every position a bar chart draws at, from its values and its room. */
 export function barLayout(input: BarLayoutInput) {
 	const {
@@ -127,25 +148,30 @@ export function barLayout(input: BarLayoutInput) {
 		const [up, down] = reach(values);
 		return down < 0 ? [up, down] : [up];
 	};
-	const values = [
-		...bars.flatMap((b) => (of > 1 ? b.values : ends(b.values))),
-		...lines.flatMap((l) => l.values.slice(0, bars.length))
+	const drawn: Outside[] = [
+		...bars.flatMap((b, group) =>
+			of > 1
+				? b.values.map((value, series) => ({ value, group, series }))
+				: ends(b.values).map((value) => ({ value, group }))
+		),
+		...lines.flatMap((l, line) =>
+			l.values
+				.slice(0, bars.length)
+				.map((value, group) => ({ value, group, line }))
+		)
 	];
-	// The author's range stands, values past it or not: what doesn't fit is cut at its edge and said.
-	const fixed = range && range.max > range.min ? range : undefined;
+	const values = drawn.map((d) => d.value);
+	const stated = range && range.max > range.min ? range : undefined;
+	/** Lists what goes past the stated range: what its axis was widened for. */
+	const outside = stated
+		? drawn.filter((d) => d.value < stated.min || d.value > stated.max)
+		: [];
+	const fixed = stated && widen(stated, values);
 	const { lo, at, span, hi } = fixed
 		? percentScale(fixed.min, fixed.max)
 		: percentScale(Math.min(0, ...values), Math.max(0, ...values));
 	/** Holds where bars start: zero, or the range's end nearest to it. */
 	const base = Math.min(hi, Math.max(lo, 0));
-	/** Says which edge of a stated range `v` goes past, if it does. */
-	const edgeOf = (v: number): Cut | undefined => {
-		if (!fixed) return undefined;
-		if (v > hi) return 'above';
-		return v < lo ? 'below' : undefined;
-	};
-	/** Gives where `v` is drawn: at the edge it goes past, else where it is. */
-	const drawn = (v: number) => Math.min(hi, Math.max(lo, v));
 
 	// Reserves room, for columns, for the value axis' title and, when the axis doesn't start at zero
 	// (a set range, or values below it), both its ends at the left.
@@ -189,11 +215,9 @@ export function barLayout(input: BarLayoutInput) {
 		partValues: number[],
 		series?: number
 	): BarBox {
-		const end = drawn(value);
-		const start = at(Math.min(base, end));
-		const length = span(Math.abs(end - base));
+		const start = at(Math.min(base, value));
+		const length = span(Math.abs(value - base));
 		const below = value < base;
-		const cut = edgeOf(value);
 		const partOf = (j: number) => series ?? j;
 		if (vertical) {
 			const w = Math.max(1, (columnW - SIDE_GAP * (of - 1)) / of);
@@ -201,8 +225,6 @@ export function barLayout(input: BarLayoutInput) {
 			const h = (PLOT * length) / 100;
 			const y = columnY(start) - h;
 			return {
-				cut,
-				value,
 				x: bx,
 				y,
 				w,
@@ -224,8 +246,6 @@ export function barLayout(input: BarLayoutInput) {
 		const h = of > 1 ? SIDE : ROW;
 		const y = bandY(i) + k * (SIDE + SIDE_GAP);
 		return {
-			cut,
-			value,
 			x: bx,
 			y,
 			w,
@@ -273,29 +293,18 @@ export function barLayout(input: BarLayoutInput) {
 	const along = (v: number) => (vertical ? columnY(at(v)) : x(at(v)));
 	const point = (i: number, v: number) =>
 		vertical ? { x: middle(i), y: along(v) } : { x: along(v), y: middle(i) };
-	/** Gives a line's points as an SVG `points` value: one past the stated range at its edge. */
+	/** Gives a line's points as an SVG `points` value. */
 	const linePoints = (l: { values: number[] }) =>
 		l.values
 			.slice(0, bars.length)
-			.map((v, i) => point(i, drawn(v)))
+			.map((v, i) => point(i, v))
 			.map((p) => `${p.x},${p.y}`)
 			.join(' ');
 
-	/** Lists what goes past the stated range, cut at its edge: the bars, then each line's points. */
-	const outside: Outside[] = [
-		...boxes.flatMap((b) =>
-			b.cut ? [{ value: b.value, cut: b.cut, group: b.group }] : []
-		),
-		...lines.flatMap((l, k) =>
-			l.values.slice(0, bars.length).flatMap((v, i) => {
-				const cut = edgeOf(v);
-				return cut ? [{ value: v, cut, group: i, line: k }] : [];
-			})
-		)
-	];
-
 	return {
 		fixed,
+		stated,
+		outside,
 		lo,
 		hi,
 		at,
@@ -315,8 +324,6 @@ export function barLayout(input: BarLayoutInput) {
 		boxes,
 		middle,
 		point,
-		linePoints,
-		outside,
-		drawn
+		linePoints
 	};
 }

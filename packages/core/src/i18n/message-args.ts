@@ -243,8 +243,6 @@ export interface MessageArgs {
 	'chart.csvLowest': never;
 	'chart.csvTotal': never;
 	'chart.csvUpperQuartile': never;
-	'chart.cutAbove': { value: string | number };
-	'chart.cutBelow': { value: string | number };
 	'chart.diagramPane': never;
 	'chart.graphLayout': never;
 	'chart.graphSummary': { colored: 'no' | 'yes'; edgeCount: number; edges: string | number; group: string | number; nodeCount: number; nodes: string | number };
@@ -260,8 +258,6 @@ export interface MessageArgs {
 	'chart.notAmountsLeftOut': never;
 	'chart.other': never;
 	'chart.outliers': { count: number };
-	'chart.pastStart': { count: number; start: string | number; values: string | number };
-	'chart.pastTop': { count: number; end: string | number; values: string | number };
 	'chart.pieLargestFirst': never;
 	'chart.pieOrder': never;
 	'chart.pieShare': never;
@@ -283,6 +279,10 @@ export interface MessageArgs {
 	'chart.values': { count: number; n: string | number };
 	'chart.weekHoursTitle': { column: string | number };
 	'chart.weekday': never;
+	'chart.widened': { end: 'both' | 'start' | 'top'; from: string | number; max: string | number; min: string | number; to: string | number; values: string | number };
+	'chart.widenedMore': { count: number; n: string | number };
+	'chart.widenedSeriesValue': { category: string | number; series: string | number; value: string | number };
+	'chart.widenedValue': { category: string | number; value: string | number };
 	'chart.workingWeek': { days: string | number; hours: string | number };
 	'chart.zoomHint': { key: string | number };
 	'column.listCount': { list: string | number };

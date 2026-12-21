@@ -1,60 +1,48 @@
-// An XY chart drawn on the y range its author stated: what doesn't fit is cut at the edge, marked and said.
+// An XY chart whose values go past the y range its author stated: the axis widens to fit, and says so.
 import { describe, expect, it } from 'vitest';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { showMermaid } from './diagram-page-testing';
 import '@arbitrary-ui/viewer/render/layout.css';
 
-/** Reads the notes under the charts that name the values past their range, in the page's order. */
+const charts = () => [
+	...document.querySelectorAll<HTMLElement>('figure.au-bars')
+];
+/** Reads each chart's note on its widened axis; undefined under one that has none. */
 const notes = () =>
-	[...document.querySelectorAll('.au-bars .past-range')].map((p) =>
-		p.textContent?.trim()
+	charts().map((c) => c.querySelector('.widened')?.textContent?.trim());
+/** Reads the numbers at the ends of each chart's value axis. */
+const axes = () =>
+	charts().map((c) =>
+		[...c.querySelectorAll('text.axis')]
+			.map((a) => a.textContent?.trim() ?? '')
+			.filter((a) => /^[\d,]+$/.test(a))
 	);
-/** Reads the marks on what was cut, by what their tooltips say. */
-const marks = () =>
-	[...document.querySelectorAll('.au-bars path.cut title')].map(
-		(m) => m.textContent
-	);
+
+const ORDERS =
+	'The axis is stated as 0 to 1,200; it runs to 1,500 to fit Mar (1,450) and Target in Apr (1,300).';
+const TICKETS =
+	'The axis is stated as 100 to 600; it starts at 20 to fit Web (40).';
 
 describe('an XY chart past its stated y range', () => {
 	showMermaid(
-		'xychart-beta\n  title Orders\n  x-axis [Jan, Feb, Mar, Apr]\n  y-axis "Orders" 0 --> 1200\n  bar [800, 950, 1450, 1100]\n  line [900, 1000, 1150, 1300]',
+		'xychart-beta\n  title Orders\n  x-axis [Jan, Feb, Mar, Apr]\n  y-axis "Orders" 0 --> 1200\n  bar [800, 950, 1450, 1100]\n  line "Target" [900, 1000, 1150, 1300]',
 		'xychart-beta horizontal\n  title Tickets\n  x-axis [Core, Web, Mobile]\n  y-axis "Tickets" 100 --> 600\n  bar [350, 40, 520]',
 		'xychart-beta\n  title Fits\n  x-axis [A, B]\n  y-axis 0 --> 100\n  bar [20, 80]'
 	);
 
-	it('keeps the range, marks each value cut at its edge, and names them under the chart', async () => {
-		await expect.poll(notes).toEqual([
-			t('chart.pastTop', {
-				values: '1,450 and 1,300',
-				count: 2,
-				end: '1,200'
-			}),
-			t('chart.pastStart', { values: '40', count: 1, start: '100' })
-		]);
-		expect(marks()).toEqual([
-			t('chart.cutAbove', { value: '1,450' }),
-			t('chart.cutAbove', { value: '1,300' }),
-			t('chart.cutBelow', { value: '40' })
-		]);
-		// The axis ends where the author said, not at the biggest value.
-		const axis = [...document.querySelectorAll('.au-bars text.axis')].map((a) =>
-			a.textContent?.trim()
-		);
-		expect(axis).toContain('1,200');
-		expect(axis).not.toContain('1,450');
+	it('widens only the end a value goes past, and says for which values', async () => {
+		await expect.poll(notes).toEqual([ORDERS, TICKETS, undefined]);
+		const [orders, tickets, fits] = axes();
+		expect(orders).toContain('1,500');
+		expect(tickets).toEqual(expect.arrayContaining(['20', '600']));
+		// As stated, where every value fits.
+		expect(fits).toContain('100');
 	});
 
-	it('says what didn’t fit to screen readers too, and nothing where everything fits', async () => {
-		await expect.poll(notes).toHaveLength(2);
-		const [orders, tickets, fits] = [
-			...document.querySelectorAll('figure.au-bars')
-		].map((f) => f.getAttribute('aria-label') ?? '');
-		expect(orders).toContain(
-			t('chart.pastTop', { values: '1,450 and 1,300', count: 2, end: '1,200' })
-		);
-		expect(tickets).toContain(
-			t('chart.pastStart', { values: '40', count: 1, start: '100' })
-		);
-		expect(fits).not.toContain('axis');
+	it('says the same to screen readers', async () => {
+		await expect.poll(notes).toHaveLength(3);
+		const names = charts().map((c) => c.getAttribute('aria-label'));
+		expect(names[0]).toContain(ORDERS);
+		expect(names[1]).toContain(TICKETS);
+		expect(names[2]).not.toContain('axis');
 	});
 });

@@ -616,16 +616,18 @@ chart:
   lineLabel: '{title}: from {from} to {to}'
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: "Values that aren't numbers are left out."
-  # Note under a chart whose author set the value axis' range (a Mermaid XY chart's y-axis 0 --> 1200):
-  # the values above it, cut at its top. {values} is a list of formatted values, e.g. 1,450 and 1,300;
-  # {count} how many; {end} the axis' top, formatted.
-  pastTop: '{values} {count, plural, one {is} other {are}} above the axis, which ends at {end}.'
-  # The same, for values below the range's start. {start} is the axis' bottom, formatted.
-  pastStart: '{values} {count, plural, one {is} other {are}} below the axis, which starts at {start}.'
-  # Tooltip and screen-reader text of the mark on a bar or point cut at the axis' top, with its value as written.
-  cutAbove: '{value}, above the axis'
-  # The same, cut at the axis' start.
-  cutBelow: '{value}, below the axis'
+  # Note under a chart whose author stated the value axis' range (a Mermaid XY chart's y-axis
+  # 0 --> 1200) and has values past it: the axis was widened to fit them. {min} and {max} are the ends
+  # stated, {from} and {to} the ends drawn, formatted. {end} says which end moved: top, start, or both.
+  # {values} is a list of widenedSeriesValue and widenedValue, e.g. March (1,450) and Target in April (1,300).
+  widened: 'The axis is stated as {min} to {max}; it {end, select, start {starts at {from}} both {runs from {from} to {to}} top {runs to {to}} other {runs to {to}}} to fit {values}.'
+  # One value in that list, by its category, e.g. March (1,450).
+  widenedValue: '{category} ({value})'
+  # The same where the chart has several series. {series} is the series' name, e.g. Target in April (1,300).
+  widenedSeriesValue: '{series} in {category} ({value})'
+  # Last in that list when there are many: how many values aren't named. {count} is the number, {n} the
+  # same formatted.
+  widenedMore: '{count, plural, other {{n} more}}'
   # Option in the scatter chart's color drop-down: all dots get the same color.
   noColor: 'One color'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
