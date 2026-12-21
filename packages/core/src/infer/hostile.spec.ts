@@ -21,14 +21,15 @@ const big = JSON.stringify({
 const brokenEnd = `${big.slice(0, -40)},,,}`;
 const unclosed = big.slice(0, -2);
 const report: [string, number][] = [];
+/** Runs `f` and reports its time; on CI, which checks no budget, once: it still has to get through it. */
 const timed = (label: string, f: () => unknown, times = 3) => {
-	const t = ms(f, times);
-	report.push([label, t]);
-	return t;
+	expect(() => {
+		report.push([label, ms(f, budgetsChecked ? times : 1)]);
+	}, label).not.toThrow();
 };
 
 describe('hostile payloads', () => {
-	it.runIf(budgetsChecked)('measures', () => {
+	it('gets through each, in its time', () => {
 		timed('formatValue: valid JSON string', () => formatValue('payload', big));
 		timed('formatValue: JSON string broken at the end', () =>
 			formatValue('payload', brokenEnd)

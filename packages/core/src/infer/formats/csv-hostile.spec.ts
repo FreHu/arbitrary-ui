@@ -536,7 +536,7 @@ describe('adversarial CSV stays within a time budget', () => {
 		);
 	// Each case at a quarter of its size and at its size; the smaller still takes over ten
 	// milliseconds, enough for the ratio to mean something.
-	it.runIf(budgetsChecked).each([
+	it.each([
 		[
 			'where each row sits, with a quote never closed every other row of 20k',
 			rowRanges,
@@ -568,18 +568,24 @@ describe('adversarial CSV stays within a time budget', () => {
 		'%s: four times the input takes at most eight times as long',
 		{ timeout: 60_000 },
 		(_, run, make) => {
+			const whole = make(20_000);
+			// On CI, once and unmeasured: it still has to get through it.
+			if (!budgetsChecked) {
+				expect(() => run(whole)).not.toThrow();
+				return;
+			}
 			const small = best(run, make(5_000));
-			const large = best(run, make(20_000));
+			const large = best(run, whole);
 			expectWithin(large / small, 8);
 		}
 	);
-	it.runIf(budgetsChecked).each([
+	it.each([
 		['one 20 MB cell', `a,b\n1,${repeat('x', 20_000_000)}\n`],
 		['one 20 MB quoted cell', `a,b\n1,"${repeat('x', 20_000_000)}"\n`],
 		['200k rows of one field', `a,b\n1,2\n${repeat('3\n', 200_000)}`]
 	])('%s', (_, text) => {
 		const t0 = performance.now();
-		opened(text);
+		expect(() => opened(text)).not.toThrow();
 		// These take a few milliseconds on a fast laptop: far under the budget even on a slow
 		// machine, and work that grows with the square of the size takes seconds.
 		expectWithin(performance.now() - t0, 1500);

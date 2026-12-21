@@ -105,6 +105,7 @@ describe('a diff code block in markdown', () => {
 
 	it('leaves other languages alone', () => {
 		const html = markdownHtml('```ts\n-        old();\n```\n');
-		expect(html).toContain('        old');
+		// Its text, which is the same whether the grammars that color it have loaded or not.
+		expect(html.replace(/<[^>]*>/g, '')).toContain('-        old();');
 	});
 });

@@ -1,6 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
-import { parseAui } from '../infer/aui';
-import { combineFiles } from './combine';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const THROWS = '{"throws": "a string"}';
 
@@ -17,6 +15,16 @@ vi.mock(import('../infer/json'), async (original) => {
 });
 
 describe('a thrown value that is no Error', () => {
+	// Modules of its own: one that a file before this loaded keeps the parser it was loaded with.
+	let parseAui: typeof import('../infer/aui').parseAui;
+	let combineFiles: typeof import('./combine').combineFiles;
+	beforeAll(async () => {
+		vi.resetModules();
+		({ parseAui } = await import('../infer/aui'));
+		({ combineFiles } = await import('./combine'));
+	});
+	afterAll(() => void vi.resetModules());
+
 	it("an aui file's error says what was thrown", () => {
 		expect(parseAui(THROWS).errors).toEqual(['stopped reading']);
 	});

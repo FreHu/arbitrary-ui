@@ -169,8 +169,14 @@ describe('pie chart', () => {
 
 describe('amounts in several currencies', () => {
 	const rows = mixedCurrencyRows;
-	it('a histogram draws one chart per currency', async () => {
-		await show(rows);
+	it('a scatter plot and a histogram draw one chart per currency', async () => {
+		await show(
+			rows.map((r) => ({ ...r, cost: r.amount / 10 })),
+			auiOf('{"$": {"scatter": {"x": "amount", "y": "cost"}}}')
+		);
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-scatter').length)
+			.toBe(2);
 		rightClick(heading('Amount'));
 		await page
 			.getByRole('menuitemradio', { name: t('menu.histogram') })
