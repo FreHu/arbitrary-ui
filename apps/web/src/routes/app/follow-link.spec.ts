@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { install } from '@arbitrary-ui/core/plugins';
 import { decks } from '#web/workspace/test-plugin.ts';
-import { followLink } from './follow-link';
+import { followExampleLink, followLink } from './follow-link';
 
 /**
  * Fakes a folder `h` holding `paths` (a folder named by its trailing `/`), `docs/index.md` open in it,
@@ -119,5 +119,35 @@ describe('followLink', () => {
 		expect(await followLink(ws, 'setup.md', vi.fn())).toEqual({
 			noFolder: true
 		});
+	});
+});
+
+describe('followExampleLink', () => {
+	const beside = {
+		'report/orders.csv': () => Promise.resolve(new Blob(['id,total\n1,5\n'])),
+		'report/orders.aui.json': () =>
+			Promise.resolve(new Blob(['{ "total": { "label": "Total" } }']))
+	};
+
+	it('opens a file an example ships beside it, with its aui file, as if picked together', async () => {
+		const open = vi.fn<(files: File[]) => Promise<void>>(() =>
+			Promise.resolve()
+		);
+		expect(
+			await followExampleLink(beside, './report/orders.csv#top', open)
+		).toEqual({ opened: true });
+		const [files] = open.mock.calls[0];
+		expect(files.map((f) => f.name)).toEqual(['orders.csv', 'orders.aui.json']);
+		expect(await files[0].text()).toBe('id,total\n1,5\n');
+	});
+
+	it('leaves any other link to be followed as usual', async () => {
+		const open = vi.fn(() => Promise.resolve());
+		for (const href of ['other.csv', 'https://example.com/a.csv', '#heading'])
+			expect(await followExampleLink(beside, href, open)).toBeUndefined();
+		expect(
+			await followExampleLink(undefined, 'report/orders.csv', open)
+		).toBeUndefined();
+		expect(open).not.toHaveBeenCalled();
 	});
 });

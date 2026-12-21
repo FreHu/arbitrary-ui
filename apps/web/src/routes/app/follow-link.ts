@@ -1,9 +1,40 @@
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
-import { isBinaryFile, isDataFile } from '@arbitrary-ui/core/input/sidecar';
+import {
+	isBinaryFile,
+	isDataFile,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import type { Created, LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
+
+/**
+ * Follows a relative link in an example to a file shipped beside it (`report/orders.csv`): opens it
+ * as its own document, with its aui file when one is there, as if picked together. Undefined for a
+ * link to no such file: the caller follows it as any other.
+ */
+export async function followExampleLink(
+	beside: Record<string, () => Promise<Blob>> | undefined,
+	href: string,
+	open: (files: File[]) => Promise<void>
+): Promise<LinkOpened | undefined> {
+	if (!beside || /^[a-z][a-z0-9+.-]*:|^\/|^#/i.test(href)) return undefined;
+	const path = decodeURIComponent(href.replace(/[?#].*$/, '')).replace(
+		/^\.\//,
+		''
+	);
+	const read = beside[path];
+	if (!read) return undefined;
+	const aui = sidecarNames(path).aui;
+	const named = async (p: string, get: () => Promise<Blob>) =>
+		new File([await get()], baseName(p));
+	await open([
+		await named(path, read),
+		...(beside[aui] ? [await named(aui, beside[aui])] : [])
+	]);
+	return { opened: true };
+}
 
 /** Gives the folder the open document lies in, when it was opened from a folder. */
 function documentFolder(ws: Workspace): LinkFrom | undefined {

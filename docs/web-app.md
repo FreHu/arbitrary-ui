@@ -101,6 +101,7 @@ The **Files** pane browses folders: the home page, the examples and the folders 
 - **Three views:** a tree, a flat list of every file below the folder, or icons.
 - **A small folder** or the examples start with every subfolder open.
 - **The examples**, opened with nothing beside them, open their first.
+- **A link in an example** to a file shipped beside it, such as a markdown page's embedded file, opens that file with its aui file.
 - **An opened folder** stays on the home page.
 - **A file manager.** You can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it.
   - **Its keys:** the arrows move between files, Enter opens one, F2 renames, Delete deletes after asking, Backspace goes up.
@@ -141,7 +142,7 @@ Tabs beside the data's editor hold its aui file, CSS and schema, each tab named 
 **Export** saves what you see as one page that opens offline and can still sort and filter. It carries the files beside the data that the document names, such as embedded files, images, songs, shaders and an opened PDF, so they show and play in the page. The other choices are:
 
 - a PDF
-- **Data and settings, zipped**: the data with its aui file, CSS and schema, and each folder's `aui.json` in its own folder, as on disk
+- **Data and settings, zipped**: the data with its aui file, CSS and schema, and each folder's `aui.json` in its own folder, as on disk. The files the data names come along too, such as a markdown page's embedded files with their aui files, so it opens whole unzipped
 - the data with the columns that its options add
 - a JSON Schema written from the data ([schema-inference.md](schema-inference.md))
 

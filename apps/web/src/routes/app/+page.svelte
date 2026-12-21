@@ -62,7 +62,7 @@
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
 	import { visitStart } from './visit-start.ts';
-	import { followLink } from './follow-link.ts';
+	import { followExampleLink, followLink } from './follow-link.ts';
 	import {
 		cssSuggester,
 		explainAt,
@@ -2098,7 +2098,10 @@
 				onschemaerrors={(e) => (shown.schemaErrors = e)}
 				onscope={(scope) => (shown.findScope = { of: parsed.value, scope })}
 				duplicates={parsed.duplicates}
-				openLink={(href) => followLink(ws, href, openLinked)}
+				openLink={async (href) =>
+					(await followExampleLink(shown.besideExample?.beside, href, (files) =>
+						od.openFiles(files)
+					)) ?? followLink(ws, href, openLinked)}
 				atHeading={shown.linkedHeading}
 				auiOptions={settings.auiOptions}
 				choices={viewEdits.choices}

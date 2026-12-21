@@ -20,6 +20,7 @@ import {
 	workFiles,
 	type WorkDoc
 } from '@arbitrary-ui/core/input/work-files';
+import { carriedFiles } from '@arbitrary-ui/core/input/carried-files';
 import type { ZipFile } from '@arbitrary-ui/core/input/zip';
 import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
@@ -173,18 +174,36 @@ export class Exporting {
 		);
 	}
 
-	/** Zips the data and what lies beside it, as they are in the app now. */
+	/**
+	 * Zips the data and what lies beside it, as they are in the app now, with the files the data names
+	 * by path (a markdown page's embeds and their aui files, images, songs), as Export > A page
+	 * carries them: unzipped, the page reads them where it names them.
+	 */
 	async #files() {
-		const { work, title, comparison: c } = this.#doc();
-		await downloadWorkFiles(
-			title,
-			c
-				? comparisonFiles(
-						{ ...c, files: await Promise.all(c.files.map(zipped)) },
-						work
-					)
-				: workFiles(work)
-		);
+		const { work, title, comparison: c, folder } = this.#doc();
+		if (c) {
+			await downloadWorkFiles(
+				title,
+				comparisonFiles(
+					{ ...c, files: await Promise.all(c.files.map(zipped)) },
+					work
+				)
+			);
+			return;
+		}
+		const files = workFiles(work);
+		const beside = await folder?.();
+		if (beside?.files.length) {
+			const named = await carriedFiles(
+				[work.text, work.auiText],
+				beside.files,
+				beside.read
+			);
+			const zippedNames = files.map((f) => f.name);
+			for (const [name, { bytes }] of named)
+				if (!zippedNames.includes(name)) files.push({ name, data: bytes });
+		}
+		await downloadWorkFiles(title, files);
 	}
 
 	/** Exports the data again, in its format, with the columns its options add as real fields. */

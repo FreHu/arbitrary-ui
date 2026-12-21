@@ -3,7 +3,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
-import { exported } from '../../export/download-testing';
+import { exported, zipped } from '../../export/download-testing';
 import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
 
 vi.mock(
@@ -133,5 +133,38 @@ describe('Exporting', () => {
 			auiOptions: { $: { heading: 'Orders' } }
 		});
 		expect(JSON.stringify(exported[0].value)).not.toContain('bo@');
+	});
+
+	it('zips the files a markdown page embeds, with their aui files, so it opens whole unzipped', async () => {
+		const text = '# Report\n\n[Orders](report/orders.csv "embed")\n';
+		const files: Record<string, string> = {
+			'report/orders.csv': 'id,total\n1,5\n',
+			'report/orders.aui.json': '{ "total": { "label": "Total" } }',
+			'other.csv': 'not,named\n'
+		};
+		const ex = new Exporting(
+			{} as Workspace,
+			() =>
+				doc({
+					work: { ...doc().work, name: 'report.md', text },
+					folder: () =>
+						Promise.resolve({
+							files: Object.keys(files),
+							read: (p: string) =>
+								Promise.resolve(new TextEncoder().encode(files[p]))
+						})
+				}),
+			vi.fn()
+		);
+		ex.run('files');
+		await vi.waitFor(() => expect(zipped).toHaveLength(1));
+		expect(zipped[0].map((f) => f.name)).toEqual(
+			expect.arrayContaining([
+				'report.md',
+				'report/orders.csv',
+				'report/orders.aui.json'
+			])
+		);
+		expect(zipped[0].map((f) => f.name)).not.toContain('other.csv');
 	});
 });

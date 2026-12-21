@@ -13,5 +13,12 @@ export const downloadPage: typeof Download.downloadPage = (doc) => {
 	return Promise.resolve();
 };
 export const downloadDataCopy: typeof Download.downloadDataCopy = () => {};
-export const downloadWorkFiles: typeof Download.downloadWorkFiles = () =>
-	Promise.resolve();
+/** Holds the files each zip export was handed, in order. */
+export const zipped: Parameters<typeof Download.downloadWorkFiles>[1][] = [];
+export const downloadWorkFiles: typeof Download.downloadWorkFiles = (
+	_title,
+	files
+) => {
+	zipped.push(files);
+	return Promise.resolve();
+};
