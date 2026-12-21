@@ -256,6 +256,35 @@ const PLAIN_LAST = new Set([
 	'uid',
 	'gid'
 ]);
+/**
+ * Lists the records a whole number named after one alone identifies: an `Order` column of 40213 is
+ * order 40213, not forty thousand of something. Only the bare word: `orderTotal` and `sortOrder`
+ * name something else.
+ */
+const RECORD_NAMES = new Set([
+	'order',
+	'invoice',
+	'ticket',
+	'issue',
+	'receipt',
+	'booking',
+	'reservation',
+	'shipment',
+	'parcel',
+	'transaction',
+	'account',
+	'customer',
+	'employee',
+	'member',
+	'case',
+	'claim',
+	'policy',
+	'contract',
+	'quote'
+]);
+/** Tells whether a whole number is the number of the record its key alone names (RECORD_NAMES). */
+const namesRecord = (words: readonly string[], n: number) =>
+	words.length === 1 && RECORD_NAMES.has(words[0]) && Number.isInteger(n);
 const COUNT_LAST = new Set(['count', 'qty', 'quantity', 'items', 'n']);
 const PERCENT_ANY = new Set(['percent', 'percentage', 'pct']);
 /**
@@ -960,7 +989,7 @@ function guess(
 			};
 		const code = codeChip(words, n, raw);
 		if (code) return code;
-		if (PLAIN_LAST.has(last))
+		if (PLAIN_LAST.has(last) || namesRecord(words, n))
 			return {
 				kind: 'plain',
 				text: raw,

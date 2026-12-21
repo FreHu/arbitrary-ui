@@ -24,6 +24,17 @@ describe('long identifiers in groups', () => {
 		expect(groupedId(['card'], '378282246310005')).toBe('3782 822463 10005');
 		expect(groupedId(['card'], '4111111111111112')).toBeUndefined();
 	});
+	it('a whole number under a record’s bare name as written: order 40213, not 40,213', () => {
+		for (const key of ['Order', 'invoice', 'Ticket', 'customer'])
+			expect(formatValue(key, 40213), key).toMatchObject({
+				kind: 'plain',
+				text: '40213'
+			});
+		// What else the word names is an amount or a position: grouped as numbers are.
+		expect(formatValue('orderTotal', 40213).text).toBe('40,213');
+		expect(formatValue('sortOrder', 40213).text).toBe('40,213');
+		expect(formatValue('order', 402.5).text).toBe('402.5');
+	});
 	it('only under a key that says so', () => {
 		expect(groupedId(['order', 'number'], '4111111111111111')).toBeUndefined();
 	});
