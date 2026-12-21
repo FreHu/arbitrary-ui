@@ -22,6 +22,7 @@ When options come from more than one aui file, such as a folder's `aui.json` and
 - **The page reads in a column** of a readable width, in the middle, its tables and charts too: a table wider than the column scrolls sideways in it. **Page width** in the display settings runs it across the whole page instead, where wide tables have the room.
 - **A diagram too wide for the column to read** shows in a pane at a size its text can be read, with a small map of where you are. Drag it to move it; Ctrl+wheel or a pinch zooms it, and the plain wheel scrolls the page. With the pane focused, the arrows move it, + and - zoom, and 0 fits it again.
 - **A code block in a data format** shows as that data.
+- **A diff in a code block** (` ```diff `) shows without the indentation all its lines share after their `+`, `-` or space, as when it was copied from inside a function. Selecting and copying it gives the text as shown.
 - **A link titled `embed`** on a line of its own, such as `[Timings](timings.csv "embed")`, shows that file in its place, with its own aui file.
   - The file must be beside the document or below it, and up to 10 MB. It must be data or markdown the page reads as text: a Parquet file or a workbook stays a link that says it can't show here.
   - An embedded markdown file reads as a section: its headings sit under the heading above the link, and the outline lists them.

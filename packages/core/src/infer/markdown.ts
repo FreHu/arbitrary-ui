@@ -35,6 +35,8 @@ import { calloutsHtml, type CalloutKind } from './markdown/callouts';
 import { drawsFence, markdownSyntaxes } from '../plugins';
 import { escapeHtml } from './values/escape-html';
 import { syntaxHtml } from './values/highlight';
+import { syntaxLanguage } from './values/syntax';
+import { dedentDiff } from './markdown/diff-dedent';
 import { prepareSyntax } from './values/syntax';
 import { parseYaml } from './formats/yaml';
 import { readToml } from './formats/toml';
@@ -482,10 +484,15 @@ const finish = (
 				: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
 		})
 		.replace(FENCED, (block, open: string, lang: string, code: string) => {
+			const written = unescapeHtml(code);
+			// A diff pasted from inside a function reads flush after its markers.
+			const text =
+				syntaxLanguage(lang) === 'diff' ? dedentDiff(written) : written;
 			// Written to be shown: Shiki's notation marks its lines and words, as on the docs site it came from.
-			const colored = syntaxHtml(unescapeHtml(code), lang, { notation: true });
-			const pre =
-				colored === undefined ? block : `${open}${colored}</code></pre>`;
+			const colored = syntaxHtml(text, lang, { notation: true });
+			const shown =
+				colored ?? (text === written ? undefined : escapeHtml(text));
+			const pre = shown === undefined ? block : `${open}${shown}</code></pre>`;
 			const figure = fence?.(lang);
 			if (!figure) return pre;
 			const caption = figure.caption
