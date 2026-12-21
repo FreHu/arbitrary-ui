@@ -1,5 +1,7 @@
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { install } from '@arbitrary-ui/core/plugins';
+import { writtenAt } from '@arbitrary-ui/core/infer/values/written-digits';
+import type { SchemaElement } from 'hyparquet';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { describe, expect, it } from 'vitest';
 import { parquetCore, WHOLE_UP_TO } from '../core';
@@ -91,23 +93,21 @@ describe('a column the reader can’t decode', () => {
 });
 
 /**
- * Writes a file with a VARIANT whose values are shredded into a `typed_value` of `typed`, as Spark
- * and Iceberg write them: the value sits in `typed_value`, `value` is null. The VARIANT sits in a
- * struct `row`: hyparquet-writer encodes a top-level VARIANT column's values itself, and would write
- * these three fields as one encoded object.
+ * Writes a file with a VARIANT of the given `value` and `typed_value` per row, `typed` being the
+ * `typed_value` element and the elements under it. The VARIANT sits in a struct `row`:
+ * hyparquet-writer encodes a top-level VARIANT column's values itself, and would write these three
+ * fields as one encoded object.
  */
-function shreddedVariant(typed: object, values: (Uint8Array | bigint)[]) {
+function variantFile(
+	typed: SchemaElement[],
+	rows: { value: Uint8Array | null; typed_value: unknown }[],
 	// A variant metadata with an empty dictionary: version 1, no field names.
-	const metadata = new Uint8Array([1, 0, 0]);
+	metadata = new Uint8Array([1, 0, 0])
+) {
 	return new Uint8Array(
 		parquetWriteBuffer({
 			columnData: [
-				{
-					name: 'row',
-					data: values.map((typed_value) => ({
-						var: { metadata, value: null, typed_value }
-					}))
-				}
+				{ name: 'row', data: rows.map((r) => ({ var: { metadata, ...r } })) }
 			],
 			schema: [
 				{ name: 'root', num_children: 1 },
@@ -120,21 +120,63 @@ function shreddedVariant(typed: object, values: (Uint8Array | bigint)[]) {
 				},
 				{ name: 'metadata', type: 'BYTE_ARRAY', repetition_type: 'REQUIRED' },
 				{ name: 'value', type: 'BYTE_ARRAY', repetition_type: 'OPTIONAL' },
-				{
-					name: 'typed_value',
-					type: 'BYTE_ARRAY',
-					repetition_type: 'OPTIONAL',
-					...typed
-				}
+				...typed
 			]
 		})
 	);
 }
 
+/**
+ * Writes a file with a VARIANT whose values are shredded into a `typed_value` of `typed`, as Spark
+ * and Iceberg write them: the value sits in `typed_value`, `value` is null.
+ */
+const shreddedVariant = (typed: object, values: (Uint8Array | bigint)[]) =>
+	variantFile(
+		[
+			{
+				name: 'typed_value',
+				type: 'BYTE_ARRAY',
+				repetition_type: 'OPTIONAL',
+				...typed
+			}
+		],
+		values.map((typed_value) => ({ value: null, typed_value }))
+	);
+
+/** Describes a shredded field of a VARIANT object: its `value` and its `typed_value` of `type`. */
+const shreddedField = (
+	name: string,
+	typed: Partial<SchemaElement>
+): SchemaElement[] => [
+	{ name, repetition_type: 'REQUIRED', num_children: 2 },
+	{ name: 'value', type: 'BYTE_ARRAY', repetition_type: 'OPTIONAL' },
+	{ name: 'typed_value', repetition_type: 'OPTIONAL', ...typed }
+];
+
+const utf8Bytes = (s: string) => new TextEncoder().encode(s);
+
+/** Encodes a variant short string. */
+const variantString = (s: string) =>
+	new Uint8Array([(s.length << 2) | 1, ...utf8Bytes(s)]);
+
+/** Encodes a variant object of one field, field id `id` holding the encoded `value`. */
+const variantObject = (id: number, value: Uint8Array) =>
+	new Uint8Array([2, 1, id, 0, value.length, ...value]);
+
+/** Encodes a variant metadata whose dictionary is `keys`, each one byte long. */
+const variantMetadata = (...keys: string[]) =>
+	new Uint8Array([
+		1,
+		keys.length,
+		...keys.map((_, i) => i),
+		keys.length,
+		...utf8Bytes(keys.join(''))
+	]);
+
 // hyparquet read these as variant-encoded bytes: a positive one as null, the rest threw
 // (`patches/hyparquet+*.patch`, upstream hyparam/hyparquet#231).
 describe('a shredded VARIANT', () => {
-	it('reads a 16-byte decimal, positive or negative, as its number', async () => {
+	it('reads a 16-byte decimal, positive or negative, with every digit', async () => {
 		const file = shreddedVariant(
 			{
 				converted_type: 'DECIMAL',
@@ -150,6 +192,90 @@ describe('a shredded VARIANT', () => {
 			{ row: { var: 9876543210.123457 } },
 			{ row: { var: -9876543210.123457 } }
 		]);
+		expect(writtenAt(records[0].row, 'var')).toBe('9876543210.123456789');
+		expect(writtenAt(records[1].row, 'var')).toBe('-9876543210.123456789');
+	});
+
+	it('reads a variant-encoded 16-byte decimal with every digit', async () => {
+		const unscaled = new Uint8Array(16);
+		new DataView(unscaled.buffer).setBigUint64(0, 9876543210123456789n, true);
+		// decimal16: primitive type 10, then the scale, then the unscaled integer, little-endian.
+		const value = new Uint8Array([10 << 2, 9, ...unscaled]);
+		const { records } = await readParquet(
+			variantFile(
+				[
+					{
+						name: 'typed_value',
+						type: 'BYTE_ARRAY',
+						repetition_type: 'OPTIONAL'
+					}
+				],
+				[{ value, typed_value: null }]
+			)
+		);
+		expect(writtenAt(records[0].row, 'var')).toBe('9876543210.123456789');
+	});
+
+	// hyparquet read a missing field as null, and dropped the unshredded fields of an object below
+	// the top: upstream hyparam/hyparquet#231, points 1 and 3.
+	it('leaves out a shredded field with neither value nor typed_value', async () => {
+		const file = variantFile(
+			[
+				{ name: 'typed_value', repetition_type: 'OPTIONAL', num_children: 2 },
+				...shreddedField('a', { type: 'INT32' }),
+				...shreddedField('b', {
+					type: 'BYTE_ARRAY',
+					converted_type: 'UTF8',
+					logical_type: { type: 'STRING' }
+				})
+			],
+			[
+				{
+					value: null,
+					typed_value: {
+						a: { value: null, typed_value: null },
+						b: { value: null, typed_value: 'iceberg' }
+					}
+				}
+			],
+			variantMetadata('a', 'b')
+		);
+		const { records } = await readParquet(file);
+		expect(records).toEqual([{ row: { var: { b: 'iceberg' } } }]);
+	});
+
+	it('keeps the unshredded fields of an object inside an array', async () => {
+		const file = variantFile(
+			[
+				{
+					name: 'typed_value',
+					repetition_type: 'OPTIONAL',
+					converted_type: 'LIST',
+					logical_type: { type: 'LIST' },
+					num_children: 1
+				},
+				{ name: 'list', repetition_type: 'REPEATED', num_children: 1 },
+				{ name: 'element', repetition_type: 'REQUIRED', num_children: 2 },
+				{ name: 'value', type: 'BYTE_ARRAY', repetition_type: 'OPTIONAL' },
+				{ name: 'typed_value', repetition_type: 'OPTIONAL', num_children: 1 },
+				...shreddedField('a', { type: 'INT32' })
+			],
+			[
+				{
+					value: null,
+					typed_value: [
+						{
+							// field 1, `b`, isn't shredded: it stays in the element's value.
+							value: variantObject(1, variantString('comedy')),
+							typed_value: { a: { value: null, typed_value: 1 } }
+						}
+					]
+				}
+			],
+			variantMetadata('a', 'b')
+		);
+		const { records } = await readParquet(file);
+		expect(records).toEqual([{ row: { var: [{ a: 1, b: 'comedy' }] } }]);
 	});
 
 	it('reads binary as its bytes', async () => {

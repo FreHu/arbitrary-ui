@@ -2,6 +2,10 @@
 // the codecs load when a Parquet file is read: a page that shows none loads none of them.
 import type { FileMetaData, ParquetParsers, SchemaElement } from 'hyparquet';
 import { bytesToBase64 } from '@arbitrary-ui/core/infer/formats/base64';
+import {
+	losesDigits,
+	rememberWritten
+} from '@arbitrary-ui/core/infer/values/written-digits';
 import { fileTypes, SNIFF_BYTES } from '@arbitrary-ui/core/plugins';
 import { decompressor } from './dictionary';
 import { classNames } from './features';
@@ -25,14 +29,78 @@ export interface ParquetTable {
 	valueNames: Map<string, Record<string, string>>;
 }
 
-/** Writes timestamps and dates as ISO text, as the spreadsheets' do: the document stays plain JSON. */
+/**
+ * Writes timestamps and dates as ISO text, as the spreadsheets' do: the document stays plain JSON.
+ * Reads a DECIMAL from its unscaled integer, so one wider than a double keeps its digits.
+ */
 const parsers: Partial<ParquetParsers> = {
 	timestampFromMilliseconds: (ms) => instant(ms, 1n),
 	timestampFromMicroseconds: (us) => instant(us, 1000n),
 	timestampFromNanoseconds: (ns) => instant(ns, 1_000_000n),
 	dateFromDays: (days) =>
-		isoTime(days * MS_PER_DAY)?.slice(0, 10) ?? String(days)
+		isoTime(days * MS_PER_DAY)?.slice(0, 10) ?? String(days),
+	decimalFromUnscaled: decimal
 };
+
+/**
+ * Holds a DECIMAL whose digits a double can't hold: its nearest double, and its digits. plain()
+ * makes it the number and remembers the digits on the object holding it (rememberWritten).
+ */
+class WideDecimal {
+	readonly value: number;
+	readonly text: string;
+	constructor(value: number, text: string) {
+		this.value = value;
+		this.text = text;
+	}
+}
+
+/**
+ * Reads a DECIMAL from its unscaled integer and scale: a number, a BigInt when it is an integer past
+ * 2^53 (as INT64 is), or a WideDecimal when its digits don't fit a double.
+ */
+function decimal(
+	unscaled: bigint,
+	scale: number
+): number | bigint | WideDecimal {
+	if (scale <= 0) {
+		const whole = unscaled * 10n ** BigInt(-scale);
+		return BigInt(Number(whole)) === whole ? Number(whole) : whole;
+	}
+	const negative = unscaled < 0n;
+	const digits = String(negative ? -unscaled : unscaled).padStart(
+		scale + 1,
+		'0'
+	);
+	const text = `${negative ? '-' : ''}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
+	const value = Number(text);
+	return losesDigits(text, value) ? new WideDecimal(value, text) : value;
+}
+
+/**
+ * Tells whether a column is a DECIMAL stored as bytes. hyparquet reads the footer's lowest and highest
+ * value of such a column as bytes, where it reads those of the other decimals as numbers.
+ */
+const isByteDecimal = (e: SchemaElement) =>
+	e.type === 'BYTE_ARRAY'
+	&& (e.converted_type === 'DECIMAL' || e.logical_type?.type === 'DECIMAL');
+
+/** Reads a DECIMAL's scale, from the old field or else the logical type, as hyparquet does. */
+const scaleOf = (e: SchemaElement) =>
+	e.scale ?? (e.logical_type?.type === 'DECIMAL' ? e.logical_type.scale : 0);
+
+/** Reads a DECIMAL's unscaled integer from its bytes: big-endian two's complement. */
+function unscaledOf(bytes: Uint8Array): bigint {
+	if (!bytes.length) return 0n;
+	let n = 0n;
+	for (const b of bytes) n = (n << 8n) | BigInt(b);
+	return bytes[0] & 0x80 ? n - (1n << BigInt(8 * bytes.length)) : n;
+}
+
+/** Remembers a WideDecimal's digits on the object that now holds its number under `key`. */
+function keepDigits(holder: object, key: string | number, read: unknown) {
+	if (read instanceof WideDecimal) rememberWritten(holder, key, read.text);
+}
 
 /**
  * Keeps the footer's lowest and highest bytes as bytes, for the summary to read as their column's
@@ -114,6 +182,7 @@ export async function readParquet(
 	const top = topColumns(metadata);
 	const columns = top.map((e) => e.name);
 	const formats = columnFormats(top);
+	const byteDecimals = new Set(top.filter(isByteDecimal).map((e) => e.name));
 	for (const e of top)
 		if (
 			e.type === 'BYTE_ARRAY'
@@ -131,7 +200,7 @@ export async function readParquet(
 	// The footer's lowest and highest bytes read as their column's cells do, but a picture or sound
 	// there may be cut short, so it shows as hex rather than as a broken picture.
 	const footer = (c: string, v: unknown) => {
-		if (!(v instanceof Uint8Array)) return shown(c, v);
+		if (!(v instanceof Uint8Array) || byteDecimals.has(c)) return shown(c, v);
 		return formats.get(c) === hexOrPlain ? hex(v) : (text(v) ?? hex(v));
 	};
 	return {
@@ -148,7 +217,10 @@ export async function readParquet(
 			const record: Record<string, unknown> = {};
 			for (const c of columns) {
 				const value = shown(c, row[c]);
-				if (value !== null && value !== undefined) record[c] = value;
+				if (value !== null && value !== undefined) {
+					record[c] = value;
+					keepDigits(record, c, row[c]);
+				}
 			}
 			return record;
 		}),
@@ -203,6 +275,10 @@ function columnFormats(
 		if (e.converted_type === 'INTERVAL')
 			formats.set(e.name, (v) =>
 				v instanceof Uint8Array && v.length === 12 ? duration(v) : plain(v)
+			);
+		if (isByteDecimal(e))
+			formats.set(e.name, (v) =>
+				plain(v instanceof Uint8Array ? decimal(unscaledOf(v), scaleOf(e)) : v)
 			);
 	}
 	return formats;
@@ -260,13 +336,22 @@ export function plain(value: unknown): unknown {
 	if (value instanceof Date) return value.toISOString();
 	if (ArrayBuffer.isView(value))
 		return Array.from(value as unknown as ArrayLike<unknown>, plain);
-	if (Array.isArray(value)) return value.map(plain);
+	if (value instanceof WideDecimal) return value.value;
+	if (Array.isArray(value)) {
+		const out = value.map(plain);
+		value.forEach((v, i) => keepDigits(out, i, v));
+		return out;
+	}
 	const media = mediaFeature(value);
 	if (media) return bytesToBase64(media);
-	if (value !== null && typeof value === 'object')
-		return Object.fromEntries(
-			Object.entries(value).map(([k, v]) => [k, plain(v)])
-		);
+	if (value !== null && typeof value === 'object') {
+		const out: Record<string, unknown> = {};
+		for (const [k, v] of Object.entries(value)) {
+			out[k] = plain(v);
+			keepDigits(out, k, v);
+		}
+		return out;
+	}
 	if (typeof value === 'number' && !Number.isFinite(value))
 		return String(value);
 	return value;
