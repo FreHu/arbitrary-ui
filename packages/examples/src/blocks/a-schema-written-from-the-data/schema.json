@@ -1,0 +1,12 @@
+{
+	"status": {
+		"$comment": "In all 1,200 items. 6 values in 1,200 items, and 1 other (\"shiped\")",
+		"type": "string",
+		"enum": ["delivered", "shipped", "paid", "pending", "refunded", "cancelled"]
+	},
+	"email": {
+		"$comment": "1 of 1,200 items lacks it. All 1,199 fit email",
+		"type": "string",
+		"format": "email"
+	}
+}

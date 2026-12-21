@@ -1,0 +1,120 @@
+[
+	{
+		"orderNumber": "SO-40001",
+		"placedAt": "2026-03-18T00:07:00.000Z",
+		"status": "cancelled",
+		"channel": "store",
+		"customer": {
+			"name": "Ann Berg",
+			"email": "ann.berg@example.com",
+			"country": "PL"
+		},
+		"items": 1,
+		"amount": 248.93,
+		"currency": "EUR"
+	},
+	{
+		"orderNumber": "SO-40002",
+		"placedAt": "2026-02-20T04:23:00.000Z",
+		"status": "refunded",
+		"channel": "web",
+		"customer": {
+			"name": "Iris Novak",
+			"email": "iris.novak@example.com",
+			"country": "SK"
+		},
+		"items": 1,
+		"amount": 92.48,
+		"currency": "CZK"
+	},
+	{
+		"orderNumber": "SO-40003",
+		"placedAt": "2026-09-25T07:50:00.000Z",
+		"status": "paid",
+		"channel": "web",
+		"customer": {
+			"name": "Bob Smith",
+			"email": "bob.smith@example.com",
+			"country": "AT"
+		},
+		"items": 1,
+		"amount": 50.05,
+		"currency": "CZK"
+	},
+	{
+		"orderNumber": "SO-40004",
+		"placedAt": "2026-01-27T22:31:00.000Z",
+		"status": "cancelled",
+		"channel": "app",
+		"customer": {
+			"name": "Filip Müller",
+			"email": "filip.muller@example.com",
+			"country": "DE"
+		},
+		"items": 4,
+		"amount": 37.33,
+		"currency": "CZK"
+	},
+	{
+		"orderNumber": "SO-40005",
+		"placedAt": "2026-03-23T02:14:00.000Z",
+		"status": "delivered",
+		"channel": "app",
+		"customer": {
+			"name": "Dan Novak",
+			"email": "dan.novak@example.com",
+			"country": "CZ"
+		},
+		"items": 4,
+		"amount": 239.63,
+		"currency": "CZK",
+		"trackingUrl": "https://track.example.com/p/3U5F7K",
+		"deliveredOn": "2026-03-24"
+	},
+	{
+		"orderNumber": "SO-40212",
+		"placedAt": "2026-04-28T13:40:00.000Z",
+		"status": "shiped",
+		"channel": "app",
+		"customer": {
+			"name": "Ann Novak",
+			"email": "ann.novak@example.com",
+			"country": "PL"
+		},
+		"items": 3,
+		"amount": 30.27,
+		"currency": "EUR",
+		"trackingUrl": "https://track.example.com/p/6CDVNK",
+		"deliveredOn": "2026-05-03"
+	},
+	{
+		"orderNumber": "SO-40535",
+		"placedAt": "2026-05-25T03:21:00.000Z",
+		"status": "shipped",
+		"channel": "store",
+		"customer": {
+			"name": "Cleo Müller",
+			"country": "SK"
+		},
+		"items": 4,
+		"amount": 344.41,
+		"currency": "EUR",
+		"trackingUrl": "https://track.example.com/p/B8EWDC"
+	},
+	{
+		"orderNumber": "SO-40988",
+		"placedAt": "2026-09-10T17:39:00.000Z",
+		"status": "delivered",
+		"channel": "web",
+		"customer": {
+			"name": "Bob Svoboda",
+			"email": "bob.svoboda@example.com",
+			"country": "SK"
+		},
+		"items": 1,
+		"amount": null,
+		"currency": "CZK",
+		"trackingUrl": "https://track.example.com/p/10VL7K",
+		"deliveredOn": "2026-09-16"
+	}
+]

@@ -13,8 +13,8 @@ const valueOf = async (id: string) => {
 };
 
 describe('the schema written from an example', () => {
-	it('is the one beside the orders example, and flags only its three mistakes', async () => {
-		const { loaded, value } = await valueOf('a-schema-written-from-the-data');
+	it('is the one beside the exported orders, and flags only their three mistakes', async () => {
+		const { loaded, value } = await valueOf('exported-orders');
 		const { schema, exceptions } = schemaFromData(value);
 		expect(schema).toEqual(parseJson(loaded.schema));
 		expect(exceptions).toBe(3);

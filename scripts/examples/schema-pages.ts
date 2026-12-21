@@ -1,9 +1,11 @@
 // Generates the pages on JSON Schemas: what one beside the data adds, and one written from the data.
 // Each section embeds a real file with its schema beside it, so the schema applies as it does to the
 // file opened alone, and shows the part of the schema that decides what you see.
+import { schemaFromData } from './core.ts';
 import { type Example } from './example.ts';
 import {
 	ACCOUNTING_COMMON_SCHEMA,
+	EXPORTED_ORDERS,
 	invoices,
 	INVOICES_SCHEMA,
 	legacyOrders,
@@ -87,6 +89,51 @@ A \`oneOf\` whose forms have fields of their own shows each form as a tab: the *
 			'shipping-api.schema.json': file(SHIPPING_API_SCHEMA),
 			'payments.json': file(paymentsByMethod()),
 			'payments.schema.json': file(PAYMENTS_SCHEMA)
+		}
+	};
+}
+
+/** Lists the orders the short file holds: a few as they should be, then the three with a mistake. */
+const SHORT = [0, 1, 2, 3, 4, 211, 534, 987];
+
+/**
+ * Generates the page on a schema written from the data: the command that writes one, what it wrote
+ * for two fields and why, and a few of the orders it was written from, the mistakes among them flagged.
+ */
+export function aSchemaWrittenFromTheData(): Example {
+	const { schema } = schemaFromData(EXPORTED_ORDERS) as {
+		schema: {
+			items: {
+				properties: Record<string, { properties?: Record<string, unknown> }>;
+			};
+		};
+	};
+	const fields = schema.items.properties;
+	const page = markdownPage([
+		`# A schema written from the data
+
+A JSON Schema says what each field may hold. You don't have to write one: **Make from the data** in the Editor's **Schema** tab, or the command line, writes it from what the data does:
+
+\`\`\`sh
+npx arbitrary-ui infer-schema orders.json -o orders.schema.json
+\`\`\`
+
+It read 1,200 orders. Each restriction carries a \`$comment\` that says what it rests on: how many values fit, and the few that don't.`,
+		excerpt(
+			{ status: fields.status, email: fields.customer.properties?.email },
+			'schema'
+		),
+		`A few of those orders, the schema beside them. Their three mistakes stay outside it, each flagged: a status no other order has, a customer without an email, an amount left empty. Pointing at a flag says which rule it breaks.`,
+		`[Orders](a-schema-written-from-the-data/orders.json "embed")`
+	]);
+	return {
+		file: 'options-and-schemas/a-schema-written-from-the-data',
+		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
+		auiOptions: page.auiOptions,
+		beside: {
+			'orders.json': file(SHORT.map((i) => EXPORTED_ORDERS[i])),
+			'orders.schema.json': file(schema)
 		}
 	};
 }

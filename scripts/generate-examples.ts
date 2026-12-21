@@ -79,7 +79,10 @@ import {
 	whatToolsGetWrong
 } from './examples/pages.ts';
 import { messyData } from './examples/messy-data.ts';
-import { whatAJsonSchemaAdds } from './examples/schema-pages.ts';
+import {
+	aSchemaWrittenFromTheData,
+	whatAJsonSchemaAdds
+} from './examples/schema-pages.ts';
 import {
 	optionsAndCss,
 	requestTimings,
@@ -506,8 +509,10 @@ const examples: Example[] = [
 	},
 	// The schema beside it written from the data (`arbitrary-ui infer-schema`): enums, formats and
 	// required fields with what each rests on; its three mistakes stay outside it, flagged.
+	aSchemaWrittenFromTheData(),
+	// All 1,200 orders that page shows a few of, with the schema written from them: a spec checks it.
 	{
-		file: 'options-and-schemas/a-schema-written-from-the-data',
+		file: 'fixtures/exported-orders',
 		data: EXPORTED_ORDERS,
 		schema: schemaFromData(EXPORTED_ORDERS).schema
 	},

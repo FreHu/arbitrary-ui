@@ -41,6 +41,13 @@
 			"uk": "Місто"
 		}
 	},
+	"country": {
+		"label": {
+			"cs": "Země",
+			"sk": "Krajina",
+			"uk": "Країна"
+		}
+	},
 	"status": {
 		"label": {
 			"cs": "Stav",
@@ -165,6 +172,13 @@
 			"uk": "Створено"
 		}
 	},
+	"placedAt": {
+		"label": {
+			"cs": "Objednáno",
+			"sk": "Objednané",
+			"uk": "Замовлено"
+		}
+	},
 	"from": {
 		"label": {
 			"cs": "Od",
@@ -179,11 +193,32 @@
 			"uk": "Експрес"
 		}
 	},
+	"coupon": {
+		"label": {
+			"cs": "Kupón",
+			"sk": "Kupón",
+			"uk": "Купон"
+		}
+	},
 	"exchangeRate": {
 		"label": {
 			"cs": "Kurz",
 			"sk": "Kurz",
 			"uk": "Курс"
+		}
+	},
+	"deliveredOn": {
+		"label": {
+			"cs": "Doručeno",
+			"sk": "Doručené",
+			"uk": "Доставлено"
+		}
+	},
+	"trackingUrl": {
+		"label": {
+			"cs": "Sledování zásilky",
+			"sk": "Sledovanie zásielky",
+			"uk": "Відстеження"
 		}
 	},
 	"region": {
@@ -232,6 +267,45 @@
 				"cs": "Asie a Tichomoří",
 				"sk": "Ázia a Tichomorie",
 				"uk": "АТР"
+			}
+		}
+	},
+	"channel": {
+		"label": {
+			"cs": "Kanál",
+			"sk": "Kanál",
+			"uk": "Канал"
+		},
+		"values": {
+			"Store": {
+				"cs": "Prodejna",
+				"sk": "Predajňa",
+				"uk": "Магазин"
+			},
+			"Online": {
+				"cs": "Online",
+				"sk": "Online",
+				"uk": "Онлайн"
+			},
+			"Partner": {
+				"cs": "Partner",
+				"sk": "Partner",
+				"uk": "Партнер"
+			},
+			"Organic search": {
+				"cs": "Vyhledávače",
+				"sk": "Vyhľadávače",
+				"uk": "Пошук"
+			},
+			"Paid ads": {
+				"cs": "Placená reklama",
+				"sk": "Platená reklama",
+				"uk": "Платна реклама"
+			},
+			"Social": {
+				"cs": "Sociální sítě",
+				"sk": "Sociálne siete",
+				"uk": "Соцмережі"
 			}
 		}
 	},
