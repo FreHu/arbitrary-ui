@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { filterRows, SearchIndex } from './search';
+import { EACH, type Path } from './aui';
+import { filterRows, SearchIndex, type NestedOptions } from './search';
 import { detectShape, type Row } from './shape';
 
 const table = (data: unknown[]) => {
@@ -118,6 +119,87 @@ describe('SearchIndex', () => {
 		expect(keys(filterRows(t.rows.slice(), t.columns, 'settled', O))).toEqual(
 			[]
 		);
+	});
+
+	describe('in a nested cell', () => {
+		const t = table([
+			{
+				ref: 'A',
+				customer: { id: 114, name: 'Dan Berg', vip: true },
+				lines: [{ sku: 'LMP-1', qty: 4 }],
+				total: { amount: 1830.5, currency: 'EUR' }
+			},
+			{
+				ref: 'B',
+				customer: { id: 4, name: 'Eva "Ev" Kral', vip: false, status: 'P' },
+				lines: [
+					{ sku: 'CHR-2', qty: 1 },
+					{ sku: 'CHR-9', qty: 20 }
+				],
+				total: { amount: 12, currency: 'USD' }
+			},
+			{
+				ref: 'C',
+				customer: null,
+				lines: [],
+				total: null,
+				notes: '{"by":"Ann"}'
+			}
+		]);
+		const options = (column: string, path: Path) =>
+			({
+				'customer.status': { values: { P: 'Preferred' } },
+				'lines..sku': { hidden: true }
+			})[[column, ...path.map((p) => (p === EACH ? '' : p))].join('.')];
+		const found = (q: string, nested?: NestedOptions) =>
+			keys(filterRows(t.rows.slice(), t.columns, q, O, undefined, nested)).map(
+				(k) => t.rows[Number(k)].cells.ref
+			);
+
+		it('no field name matches, nor the JSON it is written in', () => {
+			for (const q of [
+				'id',
+				'name',
+				'sku',
+				'currency',
+				'{',
+				'":',
+				'},',
+				'by',
+				'null'
+			])
+				expect([q, found(q)]).toEqual([q, []]);
+		});
+
+		it('a value matches as its kind does in a cell of its own', () => {
+			expect(found('berg')).toEqual(['A']);
+			expect(found('chr-9')).toEqual(['B']);
+			expect(found('dan lmp')).toEqual(['A']);
+			// A number whole, true and false not at all.
+			expect(found('4')).toEqual(['A', 'B']);
+			expect(found('11')).toEqual([]);
+			expect(found('true')).toEqual([]);
+			// As written in the data, and as the amount reads.
+			expect(found('1830.5')).toEqual(['A']);
+			expect(found('€1,830.50')).toEqual(['A']);
+			// A quote in the value itself is text like any other.
+			expect(found('"ev"')).toEqual(['B']);
+			// JSON in a text shows as its fields.
+			expect(found('ann')).toEqual(['C']);
+		});
+
+		it('a value is found by what its options show, one they hide by nothing', () => {
+			expect(found('preferred')).toEqual([]);
+			expect(found('preferred', options)).toEqual(['B']);
+			expect(found('chr-9', options)).toEqual([]);
+		});
+
+		it('is walked however deep it nests', () => {
+			let deep: unknown = 'bottom';
+			for (let i = 0; i < 20_000; i++) deep = { in: deep };
+			const row = { key: 0, cells: { deep } };
+			expect(filterRows([row], ['deep'], 'bottom', O)).toEqual([row]);
+		});
 	});
 
 	it('a new query on a built index tests a few thousand rows at a time when told to stop', () => {

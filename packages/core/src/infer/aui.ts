@@ -295,6 +295,34 @@ export function resolveOptions(
 	return out;
 }
 
+/** Lists the options that change the text a value shows as (formatValue), or whether it shows. */
+const VALUE_OPTIONS = [
+	'format',
+	'currency',
+	'decimals',
+	'sourceDecimals',
+	'multiplier',
+	'sourceUnit',
+	'sourceClock',
+	'sourceZone',
+	'dateFormat',
+	'values',
+	'mask',
+	'hidden'
+] as const satisfies readonly (keyof FieldOptions)[];
+
+/** Leaves of `auiOptions` only what changes the text values show as: for what reads that text again when it changes. */
+export function valueOptions(auiOptions: AuiOptions): AuiOptions {
+	const out: AuiOptions = {};
+	for (const [pattern, own] of Object.entries(auiOptions)) {
+		const kept = VALUE_OPTIONS.flatMap((o) =>
+			own[o] === undefined ? [] : [[o, own[o]]]
+		);
+		if (kept.length) out[pattern] = Object.fromEntries(kept) as FieldOptions;
+	}
+	return out;
+}
+
 /** Lays one option over another, option by option: the reader's over a schema's. `values` merge. */
 export function layered(
 	under: FieldOptions | undefined,

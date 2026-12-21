@@ -1,7 +1,12 @@
 // Incremental column-store table search (tests distinct values once, raw text before formatted text).
-import type { FieldOptions } from './aui';
+// A nested cell is searched by the values in it, never by its JSON: each place inside a column's cells
+// (`customer.name`) is a column of its own.
+import { EACH, type FieldOptions, type Path } from './aui';
 import { fold, queryWords } from './fold';
+import { isBranch } from './find';
+import { parseJsonString } from './json';
 import { isPrimitive, type Row } from './shape';
+import { moneyOf } from './values/money';
 import { valueText } from './table';
 import { formatValue, type FormatOptions } from './values';
 
@@ -61,13 +66,80 @@ interface ColumnValues {
 	shownFenced: boolean[];
 }
 
+/**
+ * Gives the options of a value inside a nested cell, as it shows with them once the cell is opened: its
+ * column, and its path in the cell, a list's items as `EACH` (`['lines', EACH, 'sku']`). The same function
+ * for the same options: another one starts the index over.
+ */
+export type NestedOptions = (
+	column: string,
+	path: Path
+) => FieldOptions | undefined;
+
+/** Holds the values at one place inside a column's nested cells (`customer.name`), however many rows have it. */
+interface NestedValues extends ColumnValues {
+	/** Names the field the values are under, which their format goes by; the column itself for a list's items. */
+	key: string;
+	options: FieldOptions | undefined;
+	/** Holds each value with the object it sits in, by its code, until its shown text is worked out. */
+	first: (readonly [value: unknown, parent: unknown] | undefined)[];
+}
+
+/** Describes a place inside a column's nested cells, and the places below it. */
+interface NestedPlace {
+	path: Path;
+	key: string;
+	options: FieldOptions | undefined;
+	/** Marks a field an option hides: it shows nowhere, so nothing in it is found. */
+	hidden: boolean;
+	fields: Map<string, NestedPlace>;
+	items?: NestedPlace;
+	/** Holds its values' place among the index's; unset until it has one. */
+	at?: number;
+}
+
+/** Holds whole numbers, one after another, in as little memory as they take. */
+class Numbers {
+	#held = new Uint32Array(1024);
+	length = 0;
+	push(n: number) {
+		if (this.length === this.#held.length) {
+			const grown = new Uint32Array(this.length * 2);
+			grown.set(this.#held);
+			this.#held = grown;
+		}
+		this.#held[this.length++] = n;
+	}
+	get(i: number) {
+		return this.#held[i];
+	}
+}
+
+const noValues = (): ColumnValues => ({
+	codes: new Map(),
+	raw: [],
+	rawWhole: [],
+	shown: [],
+	shownFenced: []
+});
+
 export class SearchIndex {
 	readonly rows: Row[];
 	readonly #columns: string[];
 	readonly #o?: FormatOptions;
 	readonly #options?: ReadonlyMap<string, FieldOptions | undefined>;
-	/** Holds each column's distinct values. */
-	readonly #values: ColumnValues[];
+	readonly #nestedOptions?: NestedOptions;
+	/** Holds each column's distinct values, then those of each place inside nested cells, as they come up. */
+	readonly #values: (ColumnValues | NestedValues)[];
+	/** Holds, per column, the places inside its nested cells. */
+	readonly #places: NestedPlace[];
+	/**
+	 * Holds the values inside every row's nested cells, row after row: each one's place in `#values` and
+	 * its code there. A row's end where `#nestedEnd` says, and start where the row before ends.
+	 */
+	readonly #nestedAt = new Numbers();
+	readonly #nestedCode = new Numbers();
+	readonly #nestedEnd: Uint32Array;
 	/** Holds, per column, each row's value code (NONE for nothing to find), as far as `#rawDone`. */
 	readonly #rowCodes: Uint32Array[];
 	#rawDone = 0;
@@ -78,19 +150,23 @@ export class SearchIndex {
 		columns: string[],
 		o?: FormatOptions,
 		/** Gives each column's options, as the table shows it with them: a renamed value is found by its name. */
-		options?: ReadonlyMap<string, FieldOptions | undefined>
+		options?: ReadonlyMap<string, FieldOptions | undefined>,
+		nestedOptions?: NestedOptions
 	) {
 		this.rows = rows;
+		this.#nestedOptions = nestedOptions;
+		this.#nestedEnd = new Uint32Array(rows.length);
+		this.#places = columns.map((c) => ({
+			path: [],
+			key: c,
+			options: options?.get(c),
+			hidden: false,
+			fields: new Map()
+		}));
 		this.#columns = columns;
 		this.#o = o;
 		this.#options = options;
-		this.#values = columns.map(() => ({
-			codes: new Map(),
-			raw: [],
-			rawWhole: [],
-			shown: [],
-			shownFenced: []
-		}));
+		this.#values = columns.map(noValues);
 		this.#rowCodes = columns.map(() => new Uint32Array(rows.length));
 	}
 
@@ -115,12 +191,18 @@ export class SearchIndex {
 		const cols = this.#columns;
 		while (this.#rawDone < n) {
 			const end = Math.min(n, this.#rawDone + 256);
-			for (let at = 0; at < cols.length; at++) {
-				const c = cols[at];
-				const values = this.#values[at];
-				const codes = this.#rowCodes[at];
-				for (let i = this.#rawDone; i < end; i++)
-					codes[i] = this.#codeOf(values, this.rows[i].cells[c]);
+			// Row by row: the values inside its nested cells follow one another.
+			for (let i = this.#rawDone; i < end; i++) {
+				const { cells } = this.rows[i];
+				for (let at = 0; at < cols.length; at++) {
+					const v = cells[cols[at]];
+					const branch = nestedIn(v);
+					if (branch) this.#nest(this.#places[at], branch, cells);
+					this.#rowCodes[at][i] = branch
+						? NONE
+						: this.#codeOf(this.#values[at], v);
+				}
+				this.#nestedEnd[i] = this.#nestedAt.length;
 			}
 			this.#rawDone = end;
 			if (stop()) return;
@@ -133,15 +215,97 @@ export class SearchIndex {
 				for (let i = this.#shownDone; i < end; i++) {
 					const code = codes[i];
 					if (code === NONE || values.shown[code] !== undefined) continue;
-					this.#format(at, code, this.rows[i]);
+					const { cells } = this.rows[i];
+					const c = cols[at];
+					this.#format(values, code, c, cells[c], cells, this.#options?.get(c));
 				}
+			}
+			const nestedEnd = this.#nestedEnd[end - 1];
+			for (
+				let k = this.#shownDone ? this.#nestedEnd[this.#shownDone - 1] : 0;
+				k < nestedEnd;
+				k++
+			) {
+				const values = this.#values[this.#nestedAt.get(k)] as NestedValues;
+				const code = this.#nestedCode.get(k);
+				const first = values.first[code];
+				if (!first) continue;
+				values.first[code] = undefined;
+				this.#format(values, code, values.key, ...first, values.options);
 			}
 			this.#shownDone = end;
 			if (stop()) return;
 		}
 	}
 
-	/** Finds a cell value's code in its column, adding the value the first time; NONE for nothing to find. */
+	/**
+	 * Indexes the values inside a nested cell, each at its place in the column's cells: a name in every
+	 * row's customer is one place, its distinct values held once. Walked without recursion, as data
+	 * may nest deeper than the call stack.
+	 */
+	#nest(place: NestedPlace, cell: object, cells: unknown) {
+		const todo: [NestedPlace, object][] = [[place, cell]];
+		// An amount with its currency shows as one text, beside its parts.
+		if (moneyOf(cell)) this.#add(place, cell, cells);
+		for (let next = todo.pop(); next; next = todo.pop()) {
+			const [at, branch] = next;
+			const visit = (inner: NestedPlace, v: unknown) => {
+				if (inner.hidden) return;
+				const below = nestedIn(v);
+				if (below) todo.push([inner, below]);
+				if (!below || moneyOf(below)) this.#add(inner, v, branch);
+			};
+			if (Array.isArray(branch))
+				for (const v of branch)
+					visit((at.items ??= this.#place(place, at, EACH, at.key)), v);
+			else
+				for (const [k, v] of Object.entries(branch)) {
+					let inner = at.fields.get(k);
+					if (!inner) at.fields.set(k, (inner = this.#place(place, at, k, k)));
+					visit(inner, v);
+				}
+		}
+	}
+
+	/** Makes the place `step` below `up`, in the cells of the column whose own place is `column`. */
+	#place(
+		column: NestedPlace,
+		up: NestedPlace,
+		step: Path[number],
+		key: string
+	): NestedPlace {
+		const path = [...up.path, step];
+		const options = this.#nestedOptions?.(column.key, path);
+		return {
+			path,
+			key,
+			options,
+			hidden: !!options?.hidden,
+			fields: new Map()
+		};
+	}
+
+	/** Adds a value at a place inside a nested cell to the row being indexed. */
+	#add(place: NestedPlace, v: unknown, parent: unknown) {
+		if (place.at === undefined) {
+			place.at = this.#values.length;
+			this.#values.push({
+				...noValues(),
+				key: place.key,
+				options: place.options,
+				first: []
+			});
+		}
+		const values = this.#values[place.at] as NestedValues;
+		const known = values.raw.length;
+		const code = this.#codeOf(values, v);
+		if (code === NONE) return;
+		if (code === known) values.first.push([v, parent]);
+		this.#nestedAt.push(place.at);
+		this.#nestedCode.push(code);
+	}
+
+	/** Finds a value's code among its column's or place's, adding the value the first time; NONE for nothing to find. */
 	#codeOf(values: ColumnValues, v: unknown): number {
 		// What the cell shows as an icon has no text to find (true and false); an empty one none at all.
 		if (v === null || v === undefined || typeof v === 'boolean') return NONE;
@@ -149,11 +313,13 @@ export class SearchIndex {
 		const key = isPrimitive(v) ? v : valueText(v);
 		let code = values.codes.get(key);
 		if (code === undefined) {
-			const raw = valueText(v);
+			// An amount object's own text is what it shows; as written, its parts are found.
+			let raw = isPrimitive(v) ? valueText(v) : '';
+			if (v instanceof Date) raw = v.toISOString();
 			code = values.raw.length;
 			values.codes.set(key, code);
 			values.raw.push(fold(raw));
-			values.rawWhole.push(wholeAsWritten(v, raw));
+			values.rawWhole.push(wholeAsWritten(v, raw) || !raw);
 			values.shown.push(undefined);
 			values.shownFenced.push(false);
 		}
@@ -161,19 +327,19 @@ export class SearchIndex {
 	}
 
 	/**
-	 * Works out a value's shown text, with its column's options, from the first row that holds it.
-	 * What the row adds beyond the value (a currency's symbol and decimals) is that row's: you type
-	 * the number, which the raw text matches.
+	 * Works out a value's shown text, with its options, from the first object that holds it. What the
+	 * object adds beyond the value (a currency's symbol and decimals) is that one's: you type the
+	 * number, which the raw text matches.
 	 */
-	#format(at: number, code: number, row: Row) {
-		const values = this.#values[at];
-		const c = this.#columns[at];
-		const v = row.cells[c];
-		if (!isPrimitive(v)) {
-			values.shown[code] = '';
-			return;
-		}
-		const shown = formatValue(c, v, row.cells, this.#o, this.#options?.get(c));
+	#format(
+		values: ColumnValues,
+		code: number,
+		key: string,
+		v: unknown,
+		parent: unknown,
+		options: FieldOptions | undefined
+	) {
+		const shown = formatValue(key, v, parent, this.#o, options);
 		const how = HOW_KIND_MATCHES[shown.kind] ?? 'part';
 		if (how === 'none' || shown.text === valueText(v)) {
 			values.shown[code] = '';
@@ -198,13 +364,22 @@ export class SearchIndex {
 		return {
 			values: this.#values as readonly Readonly<ColumnValues>[],
 			rowCodes: this.#rowCodes as readonly Uint32Array[],
+			nestedAt: this.#nestedAt as Pick<Numbers, 'get'>,
+			nestedCode: this.#nestedCode as Pick<Numbers, 'get'>,
+			nestedEnd: this.#nestedEnd as Readonly<Uint32Array>,
 			rawDone: this.#rawDone,
 			shownDone: this.#shownDone
 		} as const;
 	}
 }
 
-/** Remembers, per token and column, each value's answer: 0 not tested yet, 1 no, 2 yes. */
+/** Gives the object or list a cell holds, JSON in a text read as what it holds; undefined for a plain value. */
+function nestedIn(v: unknown): object | undefined {
+	const held = typeof v === 'string' ? parseJsonString(v) : v;
+	return isBranch(held) ? held : undefined;
+}
+
+/** Remembers, per token and column (or place in nested cells), each value's answer: 0 not tested yet, 1 no, 2 yes. */
 type Answers = Uint8Array[][];
 
 export class SearchMatcher {
@@ -224,13 +399,8 @@ export class SearchMatcher {
 		this.#tokens = tokens;
 		this.#fenced = tokens.map((t) => FENCE + t + FENCE);
 		this.#hit = new Uint8Array(index.rows.length);
-		const columns = index.view().values.length;
-		const empty = () =>
-			tokens.map(() =>
-				Array.from({ length: columns }, () => new Uint8Array(0))
-			);
-		this.#raw = empty();
-		this.#any = empty();
+		this.#raw = tokens.map(() => []);
+		this.#any = tokens.map(() => []);
 	}
 
 	/** Tests a value's raw text for token `t`. */
@@ -250,7 +420,7 @@ export class SearchMatcher {
 		t: number,
 		shown: boolean
 	): boolean {
-		let known = answers[t][col];
+		let known = (answers[t][col] ??= new Uint8Array(0));
 		if (code >= known.length) {
 			const grown = new Uint8Array(Math.max(values.raw.length, code + 1));
 			grown.set(known);
@@ -273,9 +443,22 @@ export class SearchMatcher {
 	/** Tests whether every token is in one of row `i`'s values, raw, or shown too with `shown`. */
 	#test(i: number, v: ReturnType<SearchIndex['view']>, shown: boolean) {
 		const answers = shown ? this.#any : this.#raw;
+		const from = i ? v.nestedEnd[i - 1] : 0;
+		const to = v.nestedEnd[i];
 		for (let t = 0; t < this.#tokens.length; t++) {
 			let found = false;
-			for (let col = 0; col < v.values.length && !found; col++) {
+			for (let k = from; k < to && !found; k++) {
+				const at = v.nestedAt.get(k);
+				found = this.#answer(
+					answers,
+					v.values[at],
+					at,
+					v.nestedCode.get(k),
+					t,
+					shown
+				);
+			}
+			for (let col = 0; col < v.rowCodes.length && !found; col++) {
 				const code = v.rowCodes[col][i];
 				if (code !== NONE)
 					found = this.#answer(answers, v.values[col], col, code, t, shown);
@@ -357,10 +540,11 @@ export function filterRows(
 	columns: string[],
 	query: string,
 	o?: FormatOptions,
-	options?: ReadonlyMap<string, FieldOptions | undefined>
+	options?: ReadonlyMap<string, FieldOptions | undefined>,
+	nestedOptions?: NestedOptions
 ): Row[] {
 	if (!fold(query).trim()) return rows;
-	const index = searchIndex(rows, columns, o, options);
+	const index = searchIndex(rows, columns, o, options, nestedOptions);
 	index.step();
 	return index.matcher(query).update();
 }
@@ -368,19 +552,25 @@ export function filterRows(
 /** Keeps one index per rows array, columns, format and options: a new query reuses it, a new layout starts over. */
 const indexes = new WeakMap<
 	Row[],
-	{ key: string; options: unknown; index: SearchIndex }
+	{ key: string; options: unknown; nested: unknown; index: SearchIndex }
 >();
 
 export function searchIndex(
 	rows: Row[],
 	columns: string[],
 	o?: FormatOptions,
-	options?: ReadonlyMap<string, FieldOptions | undefined>
+	options?: ReadonlyMap<string, FieldOptions | undefined>,
+	nestedOptions?: NestedOptions
 ): SearchIndex {
 	const key = `${columns.join('\u0000')}|${o?.locale}|${o?.timeZone}|${o?.dates}`;
 	const cached = indexes.get(rows);
-	if (cached?.key === key && cached.options === options) return cached.index;
-	const index = new SearchIndex(rows, columns, o, options);
-	indexes.set(rows, { key, options, index });
+	if (
+		cached?.key === key
+		&& cached.options === options
+		&& cached.nested === nestedOptions
+	)
+		return cached.index;
+	const index = new SearchIndex(rows, columns, o, options, nestedOptions);
+	indexes.set(rows, { key, options, nested: nestedOptions, index });
 	return index;
 }

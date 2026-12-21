@@ -2,7 +2,10 @@
 // yielding to the browser between slices, so a million rows never hold the page. Matches stream
 // in as rows are indexed; a small table is done within the first slice.
 import { fold } from '@arbitrary-ui/core/infer/fold';
-import { searchIndex } from '@arbitrary-ui/core/infer/search';
+import {
+	searchIndex,
+	type NestedOptions
+} from '@arbitrary-ui/core/infer/search';
 import type { Row } from '@arbitrary-ui/core/infer/shape';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
@@ -53,6 +56,7 @@ interface Run extends Searched {
 	query: string;
 	o: FormatOptions | undefined;
 	options: ReadonlyMap<string, FieldOptions | undefined> | undefined;
+	nested: NestedOptions | undefined;
 }
 
 export class TableSearch {
@@ -74,7 +78,9 @@ export class TableSearch {
 		query: string,
 		o: FormatOptions | undefined,
 		/** Gives each column's options, as the table shows it with them. */
-		options?: ReadonlyMap<string, FieldOptions | undefined>
+		options?: ReadonlyMap<string, FieldOptions | undefined>,
+		/** Gives the options of the values inside its nested cells. */
+		nested?: NestedOptions
 	): Searched {
 		if (!fold(query).trim()) {
 			this.#run = undefined;
@@ -88,9 +94,10 @@ export class TableSearch {
 			|| r.query !== query
 			|| r.o !== o
 			|| r.options !== options
+			|| r.nested !== nested
 			|| r.columns.join('\u0000') !== columns.join('\u0000')
 		)
-			this.#start(rows, columns, query, o, options);
+			this.#start(rows, columns, query, o, options, nested);
 		const run = this.#run!;
 		const p = this.#published;
 		return p?.id === run.id ? p : run;
@@ -101,10 +108,11 @@ export class TableSearch {
 		columns: string[],
 		query: string,
 		o: FormatOptions | undefined,
-		options: ReadonlyMap<string, FieldOptions | undefined> | undefined
+		options: ReadonlyMap<string, FieldOptions | undefined> | undefined,
+		nested: NestedOptions | undefined
 	) {
 		const id = ++this.#id;
-		const index = searchIndex(rows, columns, o, options);
+		const index = searchIndex(rows, columns, o, options, nested);
 		const matcher = index.matcher(query);
 		// One slice: index what's left within it, then test what's indexed within another.
 		const slice = () => {
@@ -121,6 +129,7 @@ export class TableSearch {
 			query,
 			o,
 			options,
+			nested,
 			rows: first,
 			progress: finished ? undefined : matcher.progress
 		};

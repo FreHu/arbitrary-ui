@@ -255,6 +255,25 @@ describe('the rows a table shows', () => {
 		expect(t.rows.totals?.[1]).toMatchObject({ fn: 'max', text: '4' });
 	});
 
+	it('are found by what a nested value shows with its options, which a sort leaves as they are', () => {
+		const choices = new ViewChoices();
+		const t = tableOf(
+			[
+				{ n: 1, customer: { name: 'Ann', status: 'P' } },
+				{ n: 2, customer: { name: 'Ben', status: 'R' } }
+			],
+			{ '$[].customer.status': { values: { P: 'Paid', R: 'Refunded' } } },
+			{ choices }
+		);
+		t.rows.query = 'refund';
+		t.rows.searchNow();
+		expect(t.rows.filtered.map((r) => r.cells.n)).toEqual([2]);
+		const options = t.columns.nestedOptions;
+		t.rows.toggleSort(columnKey('n'));
+		expect(t.columns.nestedOptions).toBe(options);
+		t.rows.dispose();
+	});
+
 	it('are sorted by a column `columns` leaves out, a computed one too', () => {
 		const t = tableOf(
 			[

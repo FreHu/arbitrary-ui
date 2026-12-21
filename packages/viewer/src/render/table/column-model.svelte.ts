@@ -18,9 +18,11 @@ import {
 	withConversions,
 	type Conversion
 } from '@arbitrary-ui/core/infer/values/convert';
+import type { NestedOptions } from '@arbitrary-ui/core/infer/search';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
+	valueOptions,
 	type ColorScale,
 	type FieldOptions,
 	type Path
@@ -650,6 +652,33 @@ export class ColumnModel {
 			o
 		);
 	});
+
+	/**
+	 * Holds the options of the values inside nested cells, for the search: what each shows once its cell
+	 * is opened. The same while those options say the same: a sort chosen makes every option anew, and
+	 * the search shouldn't index every row again for it.
+	 */
+	readonly #nested = $derived.by(
+		sameWhileEqual(
+			() => {
+				const { auiOptions, schemaOptions } = this.#host.settings;
+				const options = {
+					auiOptions: valueOptions(auiOptions),
+					schemaOptions: schemaOptions && valueOptions(schemaOptions)
+				};
+				const at = [...this.#host.path(), EACH];
+				const optionsOf: NestedOptions = (column, path) =>
+					optionsAt(options, [...at, column, ...path]);
+				return { options, at, optionsOf };
+			},
+			({ options, at }) => stringify([options, at])
+		)
+	);
+
+	/** Gives the options of a value inside a nested cell (see #nested). */
+	get nestedOptions(): NestedOptions {
+		return this.#nested.optionsOf;
+	}
 
 	/** Formats `v` as column `c` shows its values: the reader's format and the column's options; `cells` is its row, for the fields beside it. */
 	formatted(c: ColumnKey, v: unknown, cells?: unknown) {

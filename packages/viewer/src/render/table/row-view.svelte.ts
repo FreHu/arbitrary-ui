@@ -372,7 +372,8 @@ export class RowView {
 			this.#searchedFor,
 			this.#host.settings.format,
 			// What the table shows with its options: a renamed value is found by its name.
-			this.#host.columns.columnOptions
+			this.#host.columns.columnOptions,
+			this.#host.columns.nestedOptions
 		)
 	);
 
