@@ -95,6 +95,7 @@ export const FUNCTIONS: readonly FormulaFunction[] = [
 	fn('since', 'date', DATE, 'duration'),
 	fn('firstOf', 'empty', ['value'], 'same', ['more'], { variadic: true }),
 	fn('kindOf', 'empty', ['value'], 'text'),
+	fn('has', 'empty', ['value'], 'boolean', ['field']),
 	fn('amount', 'money', ['money'], 'number'),
 	fn('currency', 'money', ['money'], 'text')
 ];

@@ -276,6 +276,13 @@ export const LIBRARY: Record<string, Impl> = {
 		typed(args.find((v) => !isBlank(v)) ?? args.at(-1) ?? null),
 	// Names the kind, so a field that holds text on some items and a list on others can be branched on.
 	kindOf: ([v]) => kindOf(typed(v)),
+	// Tells a field written empty from one the record lacks, which kindOf calls both `empty`: an XML
+	// element with nothing in it (`<skipped/>`) reads as null.
+	has: ([v, field]) => {
+		if (isBlank(v)) return null;
+		if (typeof field !== 'string') throw wrong('has', 'text', field);
+		return typeof v === 'object' && !Array.isArray(v) && Object.hasOwn(v, field);
+	},
 	amount: onMoney('amount', (m) => m.amount),
 	currency: onMoney('currency', (m) => m.currency)
 };

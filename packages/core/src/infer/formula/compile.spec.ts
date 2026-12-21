@@ -123,6 +123,14 @@ describe('empty cells', () => {
 		expect(run('kindOf(x)', {})).toBe('empty');
 	});
 
+	it('tells a field written empty from one the record lacks', () => {
+		// JUnit writes a skipped test as `<skipped/>`, which reads as null.
+		expect(run("has(row, 'skipped')", { skipped: null })).toBe(true);
+		expect(run("has(row, 'skipped')", { name: 'a' })).toBe(false);
+		expect(run("has(item, 'x')", { item: { x: 0 } })).toBe(true);
+		expect(run("has(item, 'x')", {})).toBe(null);
+	});
+
 	it('reads a missing field of a nested object as empty', () => {
 		expect(run('firstOf(item.discount, 0)', { item: {} })).toBe(0);
 		expect(run('item.discount', { item: { discount: 0.5 } })).toBe(0.5);
