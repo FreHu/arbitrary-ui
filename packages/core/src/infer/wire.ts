@@ -141,14 +141,15 @@ function readText(text: string, options: ReadOptions): Parsed {
 	} catch {
 		// Not JSON: the stricter readings below, else the text itself.
 	}
-	const log = parseLog(text);
-	if (log) return readLog(log);
+	// XML before the log guess, as parseAny tries them.
 	if (looksXml(text))
 		try {
 			return readXml(text);
 		} catch {
-			// Not well-formed: text.
+			// Not well-formed: a log or text.
 		}
+	const log = parseLog(text);
+	if (log) return readLog(log);
 	if (looksDelimited(text)) return readDelimited(text, options);
 	return asText(text);
 }
@@ -240,12 +241,14 @@ function parseAny(
 	try {
 		return parseFramed(text);
 	} catch (e) {
+		// Before the log guess: logfmt reads `<Item Name="a" Value="b" />` lines as key=value pairs,
+		// and no log format opens with a tag (syslog's `<34>` is a number).
+		if (looksXml(text) && kind !== 'json') return readXml(text);
 		// Before the JSON guard: JSON-lines logs open with `{`, and a half-typed document never
 		// has most of its lines whole JSON objects.
 		const log = parseLog(text);
 		if (log) return readLog(log);
 		if (JSON_START.test(text) || kind === 'json') throw e;
-		if (looksXml(text)) return readXml(text);
 		if (looksDelimited(text)) return readDelimited(text, options);
 		return asText(text);
 	}

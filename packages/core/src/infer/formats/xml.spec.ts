@@ -333,6 +333,30 @@ describe('parseResponse', () => {
 		});
 	});
 
+	it('reads markup whose lines look like key=value pairs as XML, not a log', () => {
+		// MSBuild's Directory.Packages.props: an unknown extension, no declaration, and most lines
+		// `<PackageVersion Include="…" Version="…" />`, which logfmt would read.
+		const items = Array.from(
+			{ length: 8 },
+			(_, i) =>
+				`    <PackageVersion Include="Package${i}" Version="1.0.${i}" />`
+		);
+		const text = `<Project>\n  <ItemGroup>\n${items.join('\n')}\n  </ItemGroup>\n</Project>\n`;
+		const r = parseResponse(text, 'Directory.Packages.props');
+		expect(r.xml).toBe(true);
+		expect(r.value).toMatchObject({
+			Project: {
+				ItemGroup: {
+					PackageVersion: expect.arrayContaining([
+						{ '@Include': 'Package0', '@Version': '1.0.0' }
+					])
+				}
+			}
+		});
+		// Pasted, with no name: the same.
+		expect(parseResponse(text).xml).toBe(true);
+	});
+
 	it('hands on the comments as descriptions', () => {
 		expect(parseResponse('<!-- Prices --><p>1</p>', 'p.xml').comments).toEqual({
 			'$.p': { description: 'Prices' }
