@@ -148,6 +148,17 @@ describe('text', () => {
 		);
 	});
 
+	it('fill puts an item’s fields into a text’s holes, one that names none left', () => {
+		const item = { name: 'Ann', qty: 3, at: { city: 'Oslo' }, t: '{name}!' };
+		expect(run("fill('{name}: {qty}, {at}, {x}, {{ }}', row)", item)).toBe(
+			'Ann: 3, {"city":"Oslo"}, {x}, { }'
+		);
+		expect(run('t.fill(row)', item)).toBe('Ann!');
+		expect(run('fill(t, at)', item)).toBe('{name}!');
+		expect(run("fill('{name}', name)", item)).toBe('{name}');
+		expect(run('fill(x, row)', item)).toBeNull();
+	});
+
 	it('finds text inside text whatever its case and accents', () => {
 		expect(run("contains(name, 'zofie')", { name: 'Žofie Nováková' })).toBe(
 			true

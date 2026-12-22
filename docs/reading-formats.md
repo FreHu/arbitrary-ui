@@ -57,6 +57,17 @@ pino and bunyan write a line's level as a number: `30` is info, `50` error. When
 - **The number stays as written.** A schema, `select` and a filter match it: `{ "level": { "filter": [50] } }` keeps the errors. The filter's list offers the names.
 - **Your aui file wins**, and so does the schema, as for a workbook's formats.
 
+## Serilog's compact logs
+
+A log in Serilog's compact format (CLEF, `.clef`) names its own fields with `@`: `@t` is the time, `@mt` the message's template. The rows keep them as written, and the log states how they show:
+
+- **Each field shows under its name:** `@t` as Time, `@x` as Exception, `@mt` as Template, `@i` as Event ID, `@tr` as Trace ID.
+- **Two columns are worked out,** and marked so. `message` is the template filled in from the event's fields (or `@m`). `level` is `@l`, or Information where a line leaves it out.
+- **An aui file may use either name.** `time` and `eventId` mean `@t` and `@i` in its keys, its table options and its formulas.
+- **A query, a schema and a comparison read the file's own names:** `"select": "$[?@['@l'] == 'Error']"`.
+
+Your aui file wins, and so does the schema.
+
 ## Units a format states
 
 Some formats say in their specification what unit a number counts. A file in one of them states a `sourceUnit` for those fields:

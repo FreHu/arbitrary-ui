@@ -10,6 +10,8 @@ import { columnKey, type Row } from './shape';
 import { clockReadingOf, percentScaleOf } from './table';
 import { isTwoPartClock } from './values/durations';
 import { formatValue, type FormatOptions } from './values';
+import { fillTemplate } from './values/message-template';
+import { isClefTemplate } from './formats/clef';
 import { DocumentWalk } from './value-search';
 
 /** Says how a document's values show: the reader's format, and the options at a path in the value searched. */
@@ -152,6 +154,13 @@ export class ShownTexts {
 		if (value === null || typeof value === 'boolean') return null;
 		const written = leafText(value);
 		if (!written || written.length > LONGEST) return null;
+		// A CLEF log's template shows filled in, in the message column its log states.
+		if (
+			typeof value === 'string'
+			&& isPlainObject(up?.value)
+			&& isClefTemplate(place.key, this.#root.options)
+		)
+			return fillTemplate(value, up.value, up.value['@r']);
 		const known = place.texts.get(written);
 		if (known !== undefined) return known;
 		const show = (options: FieldOptions | undefined) =>

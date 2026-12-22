@@ -248,6 +248,19 @@ export function sameCurrency(a: Money, b: Money) {
 		});
 }
 
+/** Holds, by the cells a formula reads as money and moments, the cells as the data has them. */
+const GIVEN = new WeakMap<object, Record<string, unknown>>();
+
+/** Remembers the cells `read` was made from (see asGiven). */
+export const rememberGiven = (
+	read: Record<string, unknown>,
+	cells: Record<string, unknown>
+) => void GIVEN.set(read, cells);
+
+/** Gives an item's fields as the data has them, where a formula reads some as money or a moment. */
+export const asGiven = (item: Record<string, unknown>) =>
+	GIVEN.get(item) ?? item;
+
 /** Writes a value as text, for `string()` and joining: numbers and dates as written in data, not formatted. */
 export function textOf(v: unknown): string {
 	if (isBlank(v)) return '';

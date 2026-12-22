@@ -26,7 +26,7 @@ import {
 import { compileLink } from './link';
 import { computeColumn, type ResultKind } from './run';
 import { tableShape } from './shapes';
-import { Duration, type FormulaFault } from './values';
+import { Duration, rememberGiven, type FormulaFault } from './values';
 import { unknownNames, type UnknownName } from '../closest-name';
 
 /** Describes what went wrong with one formula: unusable as a whole, or failing for some items. */
@@ -163,6 +163,7 @@ function formulaCells(
 ): Record<string, unknown> {
 	if (!money.length && !moments.length && !durations.length) return cells;
 	const out = { ...cells };
+	rememberGiven(out, cells);
 	for (const column of durations) {
 		const ms = cells[column];
 		if (isFiniteNumber(ms)) out[column] = new Duration(ms);

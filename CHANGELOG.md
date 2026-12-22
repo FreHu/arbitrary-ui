@@ -9,6 +9,8 @@
 - **Find** lists a matching field name in its place in the document, however many values match. Past 1,000 matching values, no field name was listed.
 - Placeholders in translations are colored, the words between them stay plain: `{count, plural, one {# order} other {# orders}}`. Messages with such branches are colored in any data, `"language": "icu"` in the aui file colors the rest, and a markdown block can be named `icu`.
 - Translations side by side mark one whose placeholders differ from the source language's, such as `{cout}` for `{count}`, or that can't be read. The mark says what is wrong, and **Wrong placeholders** shows these alone. English is the source where it is nearly complete, else the most complete language; **Source language** in a column's menu picks another.
+- A Serilog log (CLEF) keeps its fields as written: `@t` was read as `time`, `@i` as `eventId`, and a line without a level got one. A schema made from it, a comparison and `search` now see the file's own fields. The table shows the same names, and an aui file that uses them keeps working. In a `select` query, write `@t`, `@l` and `@mt` instead of `time`, `level` and `template`.
+- `fill(template, row)` in a formula fills a text's `{holes}` from the item's fields.
 - **Show only this**, in the menu of a nested object or list (a table cell, the outline, the structure), shows that part alone, with a path above it (`$ › data › search › nodes`) whose steps widen it again. Save view writes it as the `select` option.
 - A Mermaid XY chart keeps the y range its author stated, widened only at an end a value goes past, and a note under the chart says so ("The axis is stated as 0 to 1,200; it runs to 1,500 to fit March (1,450)."). It used to drop the range without a word.
 

@@ -22,9 +22,8 @@ import {
 } from './formats/csv-bracketed';
 import { isPlainObject } from './guards';
 import {
-	clefEvents,
 	parseLog,
-	pinoLevelOptions,
+	jsonLogOptions,
 	type LogFormat,
 	type ParsedLog
 } from './formats/logs';
@@ -69,7 +68,7 @@ export interface Parsed {
 	/**
 	 * Holds the options the text states itself, under the schema's and the reader's: a YAML or XML file's
 	 * comments as descriptions of the keys they sit above (see yamlComments, tomlComments); a CSV's or markdown
-	 * table's headings and decimals as written (tableOptions); a pino log's level names (pinoLevelOptions).
+	 * table's headings and decimals as written (tableOptions); a log's level and field names (jsonLogOptions).
 	 */
 	comments?: AuiOptions;
 	/** Marks text read as CSV or TSV, split by this. */
@@ -319,7 +318,7 @@ function readMarkdown(text: string, options: ReadOptions): Parsed {
 	);
 }
 
-/** Reads a log as its rows, with the options it states (a pino log's levels' names). */
+/** Reads a log as its rows, with the options it states (jsonLogOptions). */
 const readLog = (log: ParsedLog): Parsed =>
 	withOptions({ value: log.rows, log: log.format }, log.options);
 
@@ -410,11 +409,10 @@ function parseFramed(text: string, linesNamed = false): Parsed {
 		// Objects one per line are what loggers write: read as a JSON-lines log, with the options
 		// its levels state.
 		if (!sized && values.every(isPlainObject)) {
-			clefEvents(values);
 			return noting(
 				withOptions(
 					{ ...done({ value: values }), log: 'json' as const },
-					pinoLevelOptions(values)
+					jsonLogOptions(values)
 				),
 				duplicates
 			);

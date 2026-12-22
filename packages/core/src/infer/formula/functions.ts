@@ -58,6 +58,7 @@ export const FUNCTIONS: readonly FormulaFunction[] = [
 	fn('replace', 'text', TEXT, 'text', ['find', 'with']),
 	fn('split', 'text', TEXT, 'texts', ['separator']),
 	fn('matches', 'text', TEXT, 'boolean', ['pattern']),
+	fn('fill', 'text', TEXT, 'text', ['item', 'texts'], { optional: 1 }),
 	fn('string', 'text', ['value'], 'text'),
 	fn('round', 'number', NUMBER, 'same', ['decimals'], { optional: 1 }),
 	fn('floor', 'number', NUMBER, 'same'),

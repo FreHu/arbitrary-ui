@@ -13,6 +13,7 @@ import {
 import { jsonErrorAt, type AuiEdit } from '../infer/aui-edit';
 import { messageOf } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
+import { withClefNames } from '../infer/formats/clef';
 import { t } from '../i18n/language.svelte';
 import { schemaOptionsOf } from '../infer/schema/schema';
 import type { FolderAui } from './read-beside';
@@ -332,7 +333,10 @@ export function documentOptions(layers: DocumentLayers): {
 	for (const [path, text] of Object.entries(layers.schemaFiles ?? {}))
 		notJson(path, text);
 	return {
-		auiOptions: inLanguage(file, layers.language),
+		auiOptions: withClefNames(
+			inLanguage(file, layers.language),
+			layers.comments
+		),
 		schemaOptions: withComments(
 			layers.comments,
 			schemaOptionsOf(layers.schema, layers.schemaFiles),

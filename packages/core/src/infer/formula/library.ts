@@ -3,10 +3,13 @@
 // result, as SQL's functions do, except where the function is about emptiness (`firstOf`, `count`).
 import { exactSum } from '../exact-sum';
 import { fold } from '../fold';
+import { isPlainObject } from '../guards';
+import { fillTemplate } from '../values/message-template';
 import {
 	asDay,
 	asMoment,
 	asMoney,
+	asGiven,
 	asNumber,
 	compare,
 	Day,
@@ -230,6 +233,10 @@ export const LIBRARY: Record<string, Impl> = {
 	matches: onText('matches', (s, [p]) =>
 		pattern(textArg('matches', p)).test(s)
 	),
+	fill: onText('fill', (s, [item, texts]) => {
+		if (!isPlainObject(item)) return s;
+		return fillTemplate(s, asGiven(item), texts);
+	}),
 	string: ([v]) => (v === null || v === undefined ? null : textOf(typed(v))),
 	round: onNumber('round', (n, [places]) =>
 		roundTo(n, isBlank(places) ? 0 : count('round', places))

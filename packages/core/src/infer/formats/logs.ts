@@ -4,7 +4,7 @@
  * line the format doesn't fit still shows, as a message, rather than failing the file.
  *
  * - JSON lines: pino, bunyan, zap, Serilog, Docker, ECS. Numeric pino levels stay numbers, shown by
- *   their names through the options the log states (pinoLevelOptions).
+ *   their names through the options the log states (pinoLevelOptions), and so do Serilog's fields (clef.ts).
  * - logfmt: `time=… level=info msg="request done" status=200` (Heroku, Go).
  * - Common and Combined Log Format: Apache and Nginx access logs.
  * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`).
@@ -15,7 +15,8 @@
 import { readerKindOf } from '../file-names';
 import { setOwn } from '../record';
 import { isPlainObject, NUMBER, twoDigits } from '../guards';
-import { jsonString, parseJsonStringFresh, stringify } from '../json';
+import { jsonString, parseJsonStringFresh } from '../json';
+import { clefOptions } from './clef';
 import { EACH, pathPattern, type AuiOptions } from '../aui';
 
 export type LogFormat =
@@ -26,7 +27,7 @@ export interface ParsedLog {
 	rows: Record<string, unknown>[];
 	/** Holds where each row's lines sit in the text, for jumping between the two. */
 	ranges: { start: number; end: number }[];
-	/** Holds the options the log states about how its fields show (pinoLevelOptions); empty for none. */
+	/** Holds the options the log states about how its fields show (jsonLogOptions); empty for none. */
 	options: AuiOptions;
 }
 
@@ -70,14 +71,18 @@ export function parseLog(text: string): ParsedLog | undefined {
 		rows.push({ message: l.text });
 		ranges.push({ start: l.start, end: l.end });
 	}
-	if (format === 'json') clefEvents(rows);
 	return {
 		format,
 		rows,
 		ranges,
-		options: format === 'json' ? pinoLevelOptions(rows) : {}
+		options: format === 'json' ? jsonLogOptions(rows) : {}
 	};
 }
+
+/** States how a JSON-lines log shows, by the logger that wrote it: pino's level names, CLEF's fields. */
+export const jsonLogOptions = (
+	rows: Record<string, unknown>[]
+): AuiOptions => ({ ...pinoLevelOptions(rows), ...clefOptions(rows) });
 
 /** Lists the formats whose entries run on over lines that don't start a new one. */
 const RUNS_ON = new Set<LogFormat>(['plain', 'clock', 'syslog']);
@@ -291,69 +296,6 @@ export function pinoLevelOptions(rows: Record<string, unknown>[]): AuiOptions {
 	return {
 		[pathPattern([EACH, 'level'])]: { format: 'chip', values: { ...PINO } }
 	};
-}
-
-/** Names the columns CLEF's own fields read as; the other `@` fields stay as written. */
-const CLEF_FIELDS: Record<string, string> = {
-	'@i': 'eventId',
-	'@tr': 'traceId',
-	'@sp': 'spanId',
-	'@ps': 'parentSpanId',
-	'@st': 'start'
-};
-
-/** Matches a message template's hole: `{Name}`, `{@Name}`, `{$Name}`, `{Name:x8}`, `{Name,10}`; `{{` and `}}` are braces. */
-const HOLE = /\{\{|\}\}|\{([@$]?)([\w.]+)(,-?\d+)?(:[^}]*)?\}/g;
-
-/**
- * Fills a message template from an event's fields, as Serilog renders it. A hole with a format
- * (`{N:x8}`) takes the text Serilog wrote for it in `@r`, in order; text as itself, the rest as JSON, an integer past 2^53 in its digits.
- */
-function rendered(template: string, event: Record<string, unknown>): string {
-	const renderings = Array.isArray(event['@r']) ? event['@r'] : [];
-	let formatted = 0;
-	return template.replace(HOLE, (hole, _how, name: string, _width, format) => {
-		if (hole === '{{') return '{';
-		if (hole === '}}') return '}';
-		if (format !== undefined && formatted < renderings.length)
-			return String(renderings[formatted++]);
-		if (!(name in event)) return hole;
-		const v = event[name];
-		return typeof v === 'string' ? v : stringify(v);
-	});
-}
-
-/**
- * Reads Serilog's compact JSON events (CLEF) as log rows, in place: every line has `@t`, and some a
- * template (`@mt`) or a message (`@m`). Each event's time, level (Information when left out, as
- * CLEF does), message (the template filled in, or `@m`), exception, template, then its trace fields
- * and its own properties.
- */
-export function clefEvents(rows: Record<string, unknown>[]) {
-	if (
-		!rows.length
-		|| !rows.every((r) => typeof r['@t'] === 'string')
-		|| !rows.some((r) => '@mt' in r || '@m' in r)
-	)
-		return;
-	rows.forEach((event, i) => {
-		const template =
-			typeof event['@mt'] === 'string' ? event['@mt'] : undefined;
-		const out: Record<string, unknown> = {
-			time: event['@t'],
-			level: event['@l'] ?? 'Information',
-			message:
-				event['@m']
-				?? (template === undefined ? undefined : rendered(template, event))
-		};
-		if (event['@x'] !== undefined) out.exception = event['@x'];
-		if (template !== undefined) out.template = template;
-		for (const [key, value] of Object.entries(event)) {
-			if (['@t', '@l', '@m', '@mt', '@x', '@r'].includes(key)) continue;
-			out[CLEF_FIELDS[key] ?? key] = value;
-		}
-		rows[i] = out;
-	});
 }
 
 /** Tells whether a name says a log: `.log`, or JSON lines (`.jsonl`, `.ndjson`, `.clef`). */

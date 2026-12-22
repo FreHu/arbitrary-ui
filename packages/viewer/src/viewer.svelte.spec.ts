@@ -737,6 +737,29 @@ describe('a viewer', () => {
 			]);
 	});
 
+	it('a Serilog log shows its fields by name, and takes options that name them so', async () => {
+		await render(Viewer, {
+			doc: doc(
+				'{"@t":"2026-10-12T04:20:58Z","@mt":"Order {OrderId} shipped","OrderId":1042}\n{"@t":"2026-10-12T04:20:59Z","@mt":"Payment failed","@l":"Error"}\n',
+				{
+					name: 'app.clef',
+					auiOptions: parseAui(
+						'{ "$": { "columns": ["time", "level", "message"] }, "level": { "filter": ["Information"] } }'
+					).auiOptions
+				}
+			),
+			host: {}
+		});
+		await expect.poll(rows).toBe(1);
+		const texts = (selector: string) =>
+			[...document.querySelectorAll(selector)].map((c) => c.textContent.trim());
+		expect(texts('.au-table thead th')).toEqual(['Time', 'Level', 'Message']);
+		expect(texts('.au-table tbody td').slice(1)).toEqual([
+			'Information',
+			'Order 1042 shipped'
+		]);
+	});
+
 	it('compares translation files with their comments as a Note column', async () => {
 		const combined = combineFiles([
 			{
