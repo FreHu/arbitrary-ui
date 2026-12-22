@@ -4,13 +4,13 @@
 
 ### Fixed: files changed
 
-- Saving a file that isn't UTF-8 keeps its encoding when you type a character that encoding lacks. JSON, YAML, TOML and XML take their own escape (`\u0159` for `ř`); for a CSV or Markdown file, the app asks before it saves as UTF-8. It used to turn the whole file into UTF-8 and only say so afterwards.
+- Saving a file that isn't UTF-8 no longer turns it into UTF-8 when you type a character its encoding lacks. JSON, YAML, TOML and XML take their own escape (`\u0159` for `ř`); for a CSV or Markdown file, the app asks before it saves as UTF-8.
 - In VS Code, **Edit values** no longer writes `?` for such a character.
 
 ### Fixed: comparisons
 
-- The table of a comparison sorts again by a click on a heading. Its cards, grouping and column order work too; they did nothing.
-- Two lists compare by their key even when some items lack it, such as the rows for extra images in a shop's product export. One such row used to match every item by its place, so one product added at the top showed thousands of changes.
+- The table of a comparison sorts again by a click on a heading. Its cards, grouping and column order work too.
+- Two lists compare by their key even when some items lack it, such as the rows for extra images in a shop's product export.
 - Lists without any key are matched by what their items hold, not by place.
 - A `compare` rule whose `by` can't be used now says why, in the app and on the command line. It was ignored in silence.
 - **Items matched by** offers **all their values**.
@@ -18,9 +18,9 @@
 
 ### Exported pages
 
-- **Exported pages use the fonts of whoever opens them.** That takes another 0.3 MB off each page. To carry Inter and JetBrains Mono as before, turn off **Export with system fonts** in Settings, or use `--fonts app` on the command line.
-- A page is about 0.48 MB smaller whatever its fonts, and 0.52 MB with the app's. It leaves out code that only the apps use, such as the Markdown editing field, and packs its styles.
-- **Large tables take far less room.** The page of 100,000 orders goes from 5.8 to 2.6 MB, and free text shrinks by about a quarter. About 200,000 short rows now fit in a GitHub pull request artifact, up from 48,000. Exporting a million rows takes about 4 seconds longer.
+- **Exported pages use the fonts of whoever opens them.** To carry Inter and JetBrains Mono as before, turn off **Export with system fonts** in Settings, or use `--fonts app` on the command line.
+- The page of a small table goes from 2.2 to 1.4 MB, or to 1.6 MB with the app's fonts. It leaves out code that only the apps use, such as the Markdown editing field, and packs its styles.
+- **Large exported pages take far less room.** The page of 100,000 orders goes from 5.8 to 2.6 MB, and free text shrinks by about a quarter. About 200,000 short rows now fit in a GitHub pull request artifact, up from 48,000. Exporting a million rows takes about 4 seconds longer.
 - A page that is damaged, or was cut off in a mail, says so. It used to stay blank.
 - A dark page no longer shows light while it opens.
 - Columns and diagrams get their width from the font they show in. They used to come out a few pixels off.
@@ -36,13 +36,11 @@
 
 ### Everywhere
 
-- **A scatter plot takes a date across**, on an axis of time. The table's **Chart** button offers one where the table has a date and a single number column.
-- A scatter plot with no dot to draw says why, and names the column. So does the command line.
-- A printed scatter plot fits the page. Its right end was cut off.
+- **A scatter plot takes a date across**, on an axis of time. One with no dot to draw says why, on the command line too, and a printed one is no longer cut off.
 - A double-click on a table's cell changes it, without turning on **Edit values** first. In the web app and VS Code.
 - A number typed over a table no longer opens column menus and moves a column. 1 to 9 still open a column's menu; an arrow key then goes into it.
 - New example: **A Shopify product export**, with a price to change by a double-click and the next export compared with it. It takes the place of **Price list changes**.
-- Dates with AM or PM in a CSV file (`9/12/2022 10:52:43 AM`) read as dates, so they sort, filter and chart. Where no cell shows whether the day or the month comes first, the month does. Visual Studio's table visualizer writes them so.
+- Dates with AM or PM in a CSV file (`9/12/2022 10:52:43 AM`) read as dates, so they sort, filter and chart. Where no cell shows whether the day or the month comes first, the month does.
 
 ### Markdown
 
