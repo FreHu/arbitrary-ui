@@ -28,7 +28,7 @@ This table lists every option, the keys it applies to and the values it takes:
 The save icon turns amber when the view has changes that aren't in the aui file.
 
 - **Save view** writes them. The rest of the file stays as it was.
-- **Always save**, under the arrow beside it, saves every change from then on. To turn it off, use **Save view changes automatically** in the web app's settings, or `arbitraryUi.saveViewAutomatically` in VS Code.
+- **Always save**, under the arrow beside it, saves every change from then on. To turn it off, use **Save view changes automatically** in the web app's settings or DeepSeek Harness's display settings, or `arbitraryUi.saveViewAutomatically` in VS Code.
 
 What you set on a table inside a list's item applies to that table in every item. Grouping a table is saved, but not what you change in the table of groups, such as its sort.
 

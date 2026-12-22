@@ -94,7 +94,7 @@ Our rules are in three layers. A later one beats an earlier one, whatever the se
 
 - **Leave a data file's CSS and themes unlayered.** That is why they win over ours without `!important`.
 - **A hook rule that must beat a component's own rule** needs a heavier selector than one scoped class, as both are in `components`.
-- **A host's own stylesheet** (`webview.css`, `element.css`) is unlayered too. Keep it to the few rules only that host needs.
+- **A host's own stylesheet** (`preview-page.css`, `element.css`) is unlayered too. Keep it to the few rules only that host needs.
 
 ## Tokens
 

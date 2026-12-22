@@ -13,9 +13,10 @@ export type HostCall = (method: string, params: object) => Promise<unknown>;
 export const whatsNewInEditor = (call: HostCall) =>
 	new WhatsNew({
 		storage: {
+			// A refused read fails `start`: taken for a fresh install, it would write over the version seen.
 			get: async (key) =>
 				(
-					(await call('storage.get', { key }).catch(() => undefined)) as
+					(await call('storage.get', { key })) as
 						{ value?: unknown } | undefined
 				)?.value,
 			set: (key, value) => call('storage.set', { key, value })

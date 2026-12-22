@@ -186,7 +186,7 @@ It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.js
 It is declared in [`apps/dsh/package.json`](../apps/dsh/package.json) and has two halves. One shows the viewer in the page. The other reads and writes files in DeepSeek Harness's own process, and answers only the owner ([`host.ts`](../apps/dsh/src/host.ts), `host-files.spec.ts`).
 
 - **Reads:** the files you open and the files beside them, within the Session's workspace. A file from outside the workspace, or opened through a link that leads outside, is held to its own folder. A path or a link in a document that leads out of these is refused ([`host-files.ts`](../apps/dsh/src/host-files.ts), `host-paths.spec.ts`).
-- **Writes:** a value you change, at once, and the aui file when you use **Save view** or rename a column. DeepSeek Harness's file policy for the Session must allow it, and the conversation must be running. A file that changed since it was read is never overwritten unseen.
+- **Writes:** a value you change, at once. The aui file when you use **Save view** or rename a column, and on every change of the view while **Save view changes automatically** is on. DeepSeek Harness's file policy for the Session must allow it, and the conversation must be running. A file that changed since it was read is never overwritten unseen.
 - **Storage:** the toolbar's settings, in the page's browser storage.
 - **Network:** none of its own. Web media follows [the rule above](#why-media-may-come-from-https).
 

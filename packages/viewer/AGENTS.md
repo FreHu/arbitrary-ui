@@ -8,6 +8,7 @@
   - `view-choices.svelte.ts`: `ViewChoices` per document in `ViewEdits` drives `settings.auiOptions` and Save view edits. Views set choices via `settings.choices` (never local state); choices matching saved options are cleared. Grouped tables, pivots, and nested cell tables use isolated, unsaved scopes.
   - Hosts extend via props and snippets rather than copying.
 
+- **`preview-page/` is the page of a host that shows one file in a frame of its own** (VS Code's preview, Orca's editor, DeepSeek Harness's tab): the toolbar (`toolbar.ts`), the reader's settings it keeps (`kept.ts`; nothing is saved after a failed read), and what a file and the files beside it show as (`doc-shown.ts`). Its stylesheet is `shipped/src/preview-page.css`; `doc-shown`'s specs are in `shipped`, which has every plugin.
 - **`TableState` (`render/table/table-state.svelte.ts`)**: builds `ColumnModel` and `RowView` without rendering (used by `TableView`, CLI `report.ts`, and Node specs via `settingsApart` in `table-state.spec.ts`). Starts no effect; callers must call `RowView.dispose`.
 - `HiddenText.svelte` exports a `hiddenText` snippet rather than a component (a component per table cell cost ~20 µs).
 - `render/async-value.svelte.ts`: `new AsyncValue(() => work or undefined, { dispose, keep, report })` in a component.

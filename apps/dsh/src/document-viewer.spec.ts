@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-	HostError,
-	refreshSidecars,
-	type LoadedDocument,
-	type Sidecars
-} from './loader';
+import type { DocumentPart } from '@arbitrary-ui/core/plugins';
+import { besideShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
+import { HostError, type LoadedDocument } from './loader';
+import type { Kept } from '@arbitrary-ui/viewer/preview-page/kept';
+import type { BesideResult } from './host-files';
 
 interface CapturedDoc {
 	writeText(change: unknown): Promise<string | undefined>;
 	renamed(rename: unknown): void;
-	saveView(edits: unknown[], always?: boolean): void;
+	saveView(edits: unknown[], always?: boolean, atOnce?: boolean): void;
 	auiOptions?: Record<string, unknown>;
+	fileProblems?: { name: string; error: string }[];
 	name?: string;
 	text?: string;
 	document?: string;
@@ -19,7 +19,11 @@ interface CapturedDoc {
 const captured = vi.hoisted(() => ({
 	doc: undefined as CapturedDoc | undefined,
 	updates: 0,
-	toasts: [] as string[]
+	toasts: [] as string[],
+	/** Holds each mounted toolbar's store, and how often it was told to read it again. */
+	toolbars: [] as { store: Kept; reloads: number }[],
+	/** Holds what listens for another window writing the page's storage. */
+	storage: [] as ((e: { key: string }) => void)[]
 }));
 
 vi.mock('@arbitrary-ui/core/i18n/language.svelte', () => ({
@@ -55,14 +59,20 @@ vi.mock('@arbitrary-ui/viewer/settings.svelte.ts', () => ({
 vi.mock('../../element/src/styles', () => ({
 	sheetOf: () => ({})
 }));
-vi.mock('../../vscode/src/webview/toolbar', () => ({
-	mountToolbar: () => ({
-		chosen: {},
-		status: { discard() {} },
-		showsMarkdown() {},
-		canEdit() {},
-		destroy: async () => {}
-	})
+vi.mock('@arbitrary-ui/viewer/preview-page/toolbar', () => ({
+	mountToolbar: (store: Kept) => {
+		const toolbar = { store, reloads: 0 };
+		captured.toolbars.push(toolbar);
+		return {
+			chosen: {},
+			status: { discard() {} },
+			showsMarkdown() {},
+			canEdit() {},
+			reload: () => toolbar.reloads++,
+			savesViewNow: () => store.load('arbitrary-ui:saves-view') === 'on',
+			destroy: async () => {}
+		};
+	}
 }));
 
 const element = () => ({
@@ -85,6 +95,14 @@ beforeEach(() => {
 		},
 		createElement: element
 	});
+	captured.storage.length = 0;
+	vi.stubGlobal(
+		'addEventListener',
+		(type: string, listener: (e: { key: string }) => void) => {
+			if (type === 'storage') captured.storage.push(listener);
+		}
+	);
+	vi.stubGlobal('removeEventListener', () => {});
 	vi.stubGlobal(
 		'MutationObserver',
 		class {
@@ -143,41 +161,50 @@ async function mountViewerRecordingWrites() {
 	return { viewer, writes };
 }
 
-const baseSidecars: Sidecars = {
-	options: {},
-	auiFiles: [],
-	css: '',
-	problems: [],
-	auiInvalid: false,
-	sources: {},
+const baseSidecars: BesideResult = {
+	schemaFiles: {},
 	folderAui: [],
 	versions: { folderAui: {} },
 	whole: { aui: true, folderAui: {} }
 };
 
-const loaded = (overrides: Partial<LoadedDocument> = {}): LoadedDocument => ({
-	sessionId: 's',
-	path: 'orders.csv',
-	name: 'orders.csv',
-	version: 'v1',
-	kind: 'text',
-	text: 'id,name\n1,Acme\n',
-	whole: true,
-	sidecars: baseSidecars,
+/** Holds a loaded document as loadDocument gives it, what shows worked out of its sidecars. */
+const loaded = ({
+	part,
 	...overrides
-});
+}: Partial<LoadedDocument> & {
+	part?: DocumentPart;
+} = {}): LoadedDocument => {
+	const file = {
+		sessionId: 's',
+		path: 'orders.csv',
+		name: 'orders.csv',
+		version: 'v1',
+		kind: 'text' as const,
+		text: 'id,name\n1,Acme\n',
+		whole: true,
+		sidecars: baseSidecars,
+		...overrides
+	};
+	const beside = besideShown(file.name, file.sidecars, 'en');
+	const { name, text } = file;
+	return {
+		...file,
+		shown: { ...beside, doc: { ...beside.doc, name, text, part } }
+	};
+};
 
-function sidecarsWith(auiText: string, version = 'a1'): Sidecars {
-	return refreshSidecars('orders.csv', {
+function sidecarsWith(auiText: string, version = 'a1'): BesideResult {
+	return {
 		...baseSidecars,
 		versions: { aui: version, folderAui: {} },
 		auiText
-	});
+	};
 }
 
 type Viewer = Awaited<ReturnType<typeof mountViewer>>;
 
-const show = (viewer: Viewer, overrides: Partial<LoadedDocument> = {}) =>
+const show = (viewer: Viewer, overrides: Parameters<typeof loaded>[0] = {}) =>
 	viewer.show(loaded(overrides));
 
 const rename = (from: string, to: string) =>
@@ -220,7 +247,7 @@ async function mountTimedRename(
 		own?: { version?: string };
 		folders: Record<string, { version?: string }>;
 	}>,
-	reloadSidecars: Sidecars
+	reloadSidecars: BesideResult
 ) {
 	const counts = { data: 0, aui: 0, reload: 0 };
 	await mountRenameCase({
@@ -529,6 +556,53 @@ describe('document viewer writes', () => {
 		});
 		expect(result).toBe('table.editStale');
 		expect(writes).toEqual([]);
+	});
+
+	it('has the other tabs read a setting picked on one, not that one', async () => {
+		await mountViewer();
+		await mountViewer();
+		const [first, second] = captured.toolbars.slice(-2);
+		first.store.save('arbitrary-ui:saves-view', 'on');
+		expect([first.reloads, second.reloads]).toEqual([0, 1]);
+	});
+
+	it('hands the viewer what is wrong in an aui file, to show for as long as it is wrong', async () => {
+		const viewer = await mountViewer();
+		const wrong = '{"name":{"lable":"Name"}}\n';
+		const named = () => captured.doc!.fileProblems?.map((p) => p.name);
+		show(viewer, { sidecars: sidecarsWith(wrong, 'a1') });
+		expect(named()).toEqual(['orders.aui.json']);
+		show(viewer, { sidecars: sidecarsWith('{}\n', 'a2') });
+		expect(named()).toEqual([]);
+		expect(captured.toasts).toEqual([]);
+	});
+
+	it('reads the settings again when another window changes one', async () => {
+		await mountViewer();
+		captured.storage.at(-1)!({
+			key: 'dsh-arbitrary-ui:kept:arbitrary-ui:saves-view'
+		});
+		expect(captured.toolbars.at(-1)!.reloads).toBe(1);
+		captured.storage.at(-1)!({ key: 'someone-else' });
+		expect(captured.toolbars.at(-1)!.reloads).toBe(1);
+	});
+
+	it('writes no view by itself once saving at once was turned off elsewhere, but writes on a click', async () => {
+		let writes = 0;
+		const viewer = await mountViewer({
+			writeAui: async () => {
+				writes += 1;
+				return { own: { version: 'a2' }, folders: {} };
+			}
+		});
+		show(viewer, { sidecars: sidecarsWith('{}\n', 'a1') });
+		const edit = [{ pattern: 'name', option: 'label', value: 'Client' }];
+		// The store says nothing was turned on.
+		captured.doc!.saveView(edit, undefined, true);
+		await new Promise((done) => setTimeout(done));
+		expect(writes).toBe(0);
+		captured.doc!.saveView(edit);
+		await vi.waitFor(() => expect(writes).toBe(1));
 	});
 
 	it('allows an aui write 30 seconds and keeps a rename answered within that time', async () => {

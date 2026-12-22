@@ -11,29 +11,30 @@ import {
 } from '@arbitrary-ui/core/infer/aui-rename';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
-import {
-	ownMasks,
-	routedEdits
-} from '@arbitrary-ui/core/input/sidecar-options';
+import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
 import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
+import {
+	browserFormat,
+	type SettingsStore
+} from '@arbitrary-ui/viewer/settings.svelte.ts';
 import type {
 	TextChange,
 	ViewerDoc,
 	ViewerHost
 } from '@arbitrary-ui/viewer/types';
 import { sheetOf } from '../../element/src/styles';
-import type { Kept } from '../../vscode/src/webview/kept';
 import {
 	mountToolbar,
 	type MountedToolbar
-} from '../../vscode/src/webview/toolbar';
-import type { LoadedDocument, Sidecars } from './loader';
-import { HostError, languageNow, refreshSidecars } from './loader';
+} from '@arbitrary-ui/viewer/preview-page/toolbar';
+import type { LoadedDocument } from './loader';
+import { HostError, languageNow, withSidecars } from './loader';
+import type { BesideResult } from './host-files';
 import type { ViewerServices } from './services';
+import { PREFIX as KEPT_PREFIX } from './kept';
 import css from './dsh.css?inline';
 
 function viewerSheet(): CSSStyleSheet {
@@ -43,8 +44,6 @@ function viewerSheet(): CSSStyleSheet {
 const colorSchemeNow = (): 'light' | 'dark' =>
 	document.body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light';
 
-const SAVE_VIEW_ALWAYS_KEY = 'dsh-arbitrary-ui:save-view-always';
-
 export const AUI_WRITE_TIMEOUT_MS = 30000;
 
 type AuiWriteResult = Awaited<ReturnType<ViewerServices['writeAui']>>;
@@ -52,7 +51,7 @@ type AuiWriteResult = Awaited<ReturnType<ViewerServices['writeAui']>>;
 const fileKey = (file: Pick<LoadedDocument, 'sessionId' | 'path'>) =>
 	`${file.sessionId}\u0000${file.path}`;
 
-function sameBeside(a: Sidecars, b: Sidecars): boolean {
+function sameBeside(a: BesideResult, b: BesideResult): boolean {
 	if (
 		a.versions.aui !== b.versions.aui
 		|| a.versions.css !== b.versions.css
@@ -108,13 +107,14 @@ export interface ViewerHooks {
  * through the one viewer handle.
  */
 export class DocumentViewer {
+	/** Holds the viewers open in this page, which share one kept store. */
+	static readonly #open = new Set<DocumentViewer>();
 	readonly #root: ShadowRoot;
 	readonly #page: HTMLDivElement;
 	readonly #observer: MutationObserver;
 	readonly #rootObserver: MutationObserver;
 	readonly #hooks: ViewerHooks;
 	readonly #services: ViewerServices;
-	readonly #kept: Kept;
 	readonly #toolbar: MountedToolbar;
 	#viewer: ReturnType<typeof mountOwnViewer> | undefined;
 	#current: LoadedDocument | undefined;
@@ -125,7 +125,7 @@ export class DocumentViewer {
 	constructor(
 		container: HTMLElement,
 		services: ViewerServices,
-		kept: Kept,
+		kept: SettingsStore,
 		hooks: ViewerHooks = {}
 	) {
 		this.#root =
@@ -138,14 +138,23 @@ export class DocumentViewer {
 		this.#root.append(this.#page);
 		this.#hooks = hooks;
 		this.#services = services;
-		this.#kept = kept;
-		this.#toolbar = mountToolbar(
-			kept,
-			() => this.#viewer,
-			undefined,
-			undefined,
-			this.#page
-		);
+		// The other tabs show a setting picked on this one.
+		const shared: SettingsStore = {
+			load: (key) => kept.load(key),
+			save: (key, value) => {
+				if (kept.load(key) === value) return;
+				kept.save(key, value);
+				for (const other of DocumentViewer.#open)
+					if (other !== this) other.#toolbar.reload();
+			}
+		};
+		this.#toolbar = mountToolbar(shared, () => this.#viewer, {
+			target: this.#page,
+			savesView: true
+		});
+		DocumentViewer.#open.add(this);
+		// Another window writes the page's storage too.
+		addEventListener('storage', this.#otherWindow);
 		this.#observer = new MutationObserver(() => this.#applyColorScheme());
 		this.#observer.observe(document.body, {
 			attributes: true,
@@ -158,6 +167,10 @@ export class DocumentViewer {
 		});
 		this.#syncPageAttributes();
 	}
+
+	#otherWindow = (e: StorageEvent) => {
+		if (e.key?.startsWith(KEPT_PREFIX)) this.#toolbar.reload();
+	};
 
 	#syncPageAttributes() {
 		const root = document.documentElement.dataset;
@@ -246,7 +259,7 @@ export class DocumentViewer {
 	}
 
 	#applyWritten(
-		sidecars: Sidecars,
+		sidecars: BesideResult,
 		result: AuiWriteResult,
 		ownText: string | undefined,
 		folders: { path: string; text: string }[]
@@ -268,19 +281,17 @@ export class DocumentViewer {
 	#adoptSidecars(
 		key: string,
 		fallback: LoadedDocument,
-		sidecars: Sidecars,
+		sidecars: BesideResult,
 		discard: boolean
 	) {
 		const shown = this.#current;
 		const target = shown && fileKey(shown) === key ? shown : fallback;
-		const refreshed = refreshSidecars(target.name, sidecars);
+		const adopted = withSidecars(target, sidecars);
 		if (shown && fileKey(shown) === key) {
-			const next: LoadedDocument = { ...shown, sidecars: refreshed };
-			this.#current = next;
-			this.#viewer?.update(this.#docOf(next));
+			this.#render(adopted);
 			if (discard) this.#toolbar.status.discard?.();
 		} else {
-			target.sidecars = refreshed;
+			Object.assign(target, adopted);
 		}
 	}
 
@@ -340,8 +351,7 @@ export class DocumentViewer {
 					const fresh = await this.#services.reload(shown);
 					const now = this.#current;
 					if (now && fileKey(now) === fileKey(current)) {
-						this.#current = fresh;
-						this.#viewer?.update(this.#docOf(fresh));
+						this.#render(fresh);
 						this.#hooks.onVersion?.(fresh.version);
 					}
 				} catch (error) {
@@ -359,8 +369,7 @@ export class DocumentViewer {
 				before: shown,
 				after: next
 			};
-			this.#current = next;
-			this.#viewer?.update(this.#docOf(next));
+			this.#render(next);
 			this.#hooks.onVersion?.(next.version);
 			return undefined;
 		} catch (error) {
@@ -564,8 +573,7 @@ export class DocumentViewer {
 						text: backup.before.text,
 						version
 					};
-					this.#current = reverted;
-					this.#viewer?.update(this.#docOf(reverted));
+					this.#render(reverted);
 					this.#hooks.onVersion?.(version);
 					this.#sayFailure(this.#errorText(error));
 					return;
@@ -578,11 +586,10 @@ export class DocumentViewer {
 	}
 
 	/** Writes the reader's view changes into the aui file or folder file they came from. */
-	#saveView = (edits: AuiEdit[], always?: boolean) => {
-		if (always) {
-			this.#kept.save(SAVE_VIEW_ALWAYS_KEY, 'true');
-			this.#viewer?.update({ savesView: true });
-		}
+	#saveView = (edits: AuiEdit[], always?: boolean, atOnce?: boolean) => {
+		// Another window may have turned saving at once off, its event not here yet: ask the storage.
+		if (atOnce && !this.#toolbar.savesViewNow()) return;
+		if (always) this.#toolbar.alwaysSave();
 		const current = this.#current;
 		if (!current || !edits.length) return;
 		const key = fileKey(current);
@@ -593,7 +600,7 @@ export class DocumentViewer {
 
 	async #saveViewNow(key: string, fallback: LoadedDocument, edits: AuiEdit[]) {
 		const current = this.#latestFor(key, fallback);
-		const routed = routedEdits(edits, current.sidecars.sources);
+		const routed = routedEdits(edits, current.shown.sources);
 		const auiName = sidecarNames(current.name).aui;
 		const ownBefore = current.sidecars.auiText ?? '';
 		let ownAfter: string | undefined;
@@ -673,22 +680,14 @@ export class DocumentViewer {
 			colorScheme: colorSchemeNow(),
 			...this.#hooks.chosen,
 			...this.#toolbar.chosen,
-			text: loaded.kind === 'text' ? loaded.text : '',
-			value: loaded.value,
-			fileOptions: loaded.fileOptions,
-			part: loaded.part,
-			name: loaded.name,
+			...loaded.shown.doc,
+			fileProblems: loaded.shown.problems,
+			// The file's text as it is now: changes are written into it.
+			text: loaded.text,
 			document: `${loaded.sessionId}:${loaded.path}`,
-			css: loaded.sidecars.css,
-			auiOptions: loaded.sidecars.options,
-			schemaOptions: loaded.sidecars.schemaOptions,
-			schema: loaded.sidecars.schema,
-			schemaFiles: loaded.sidecars.schemaFiles,
-			auiFiles: loaded.sidecars.auiFiles,
-			ownMasks: ownMasks(loaded.sidecars.sources),
-			auiInvalid: loaded.sidecars.auiInvalid,
-			savesView: this.#kept.load(SAVE_VIEW_ALWAYS_KEY) === 'true',
-			readWhole: loaded.part ? () => this.#hooks.onReadWhole?.() : undefined,
+			readWhole: loaded.shown.doc.part
+				? () => this.#hooks.onReadWhole?.()
+				: undefined,
 			writeText: loaded.kind === 'text' ? this.#writeText : undefined,
 			renamed: loaded.kind === 'text' ? this.#renamed : undefined,
 			saveView: this.#saveView,
@@ -696,7 +695,7 @@ export class DocumentViewer {
 		};
 	}
 
-	/** Shows `loaded`, mounting the viewer on the first document and updating it after. */
+	/** Shows `loaded`, unless it is what shows already. */
 	show(loaded: LoadedDocument) {
 		const current = this.#current;
 		if (
@@ -706,28 +705,32 @@ export class DocumentViewer {
 			&& current.kind === loaded.kind
 			&& current.version === loaded.version
 			&& (current.kind === 'bytes' || current.text === loaded.text)
-			&& (current.part === undefined) === (loaded.part === undefined)
+			&& (current.shown.doc.part === undefined)
+				=== (loaded.shown.doc.part === undefined)
 			&& sameBeside(current.sidecars, loaded.sidecars)
 		)
 			return;
-		this.#current = loaded;
 		this.#toolbar.showsMarkdown(isMarkdownName(loaded.name));
+		this.#render(loaded);
+	}
+
+	/** Shows `loaded`, mounting the viewer on the first document. */
+	#render(loaded: LoadedDocument) {
+		this.#current = loaded;
 		const doc = this.#docOf(loaded);
-		if (this.#viewer) {
-			this.#viewer.update(doc);
-			return;
-		}
-		this.#viewer = mountOwnViewer(this.#page, doc, {
-			localFile: this.#localFile,
-			filesBeside: this.#filesBeside,
-			openLink: this.#openLink,
-			fillsWindow: true,
-			// On the toolbar.
-			opensSearch: true,
-			viewStatus: this.#toolbar.status,
-			canEdit: (on) => this.#toolbar.canEdit(on),
-			...this.#hooks.host
-		});
+		if (this.#viewer) this.#viewer.update(doc);
+		else
+			this.#viewer = mountOwnViewer(this.#page, doc, {
+				localFile: this.#localFile,
+				filesBeside: this.#filesBeside,
+				openLink: this.#openLink,
+				fillsWindow: true,
+				// On the toolbar.
+				opensSearch: true,
+				viewStatus: this.#toolbar.status,
+				canEdit: (on) => this.#toolbar.canEdit(on),
+				...this.#hooks.host
+			});
 	}
 
 	/** Brings the heading a link named into view. */
@@ -740,6 +743,8 @@ export class DocumentViewer {
 	}
 
 	destroy() {
+		DocumentViewer.#open.delete(this);
+		removeEventListener('storage', this.#otherWindow);
 		this.#observer.disconnect();
 		this.#rootObserver.disconnect();
 		const gone = this.#viewer?.destroy();

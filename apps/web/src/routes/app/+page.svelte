@@ -24,7 +24,7 @@
 	import RestoringBanner from './RestoringBanner.svelte';
 	import DiskNotices from './DiskNotices.svelte';
 	import SkippedFiles from './SkippedFiles.svelte';
-	import SidecarProblems from './SidecarProblems.svelte';
+	import SidecarProblems from '@arbitrary-ui/viewer/document/SidecarProblems.svelte';
 	import ExportMenu from './ExportMenu.svelte';
 	import ViewMenu from '@arbitrary-ui/viewer/render/ViewMenu.svelte';
 	import {

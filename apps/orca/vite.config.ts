@@ -34,21 +34,6 @@ const orcaPlugin = (): Plugin => ({
 	}
 });
 
-/**
- * Fails the build when the VS Code webview's host module comes in through the files the two hosts
- * share: it calls acquireVsCodeApi as the page loads, which Orca's frame doesn't have, so the
- * editor would never start.
- */
-const withoutVsCodeHost = (): Plugin => ({
-	name: 'without-vscode-host',
-	load(id) {
-		if (/vscode[\\/]src[\\/]webview[\\/]host\.ts$/.test(id))
-			this.error(
-				`${id} reaches the Orca editor: it needs VS Code's API. Pass what it does in from apps/vscode/src/webview/main.ts instead.`
-			);
-	}
-});
-
 export default defineConfig({
 	...iifeBundle({
 		dir: import.meta.dirname,
@@ -57,7 +42,7 @@ export default defineConfig({
 		fileName: 'editor/aui.js',
 		cssFileName: 'editor/aui'
 	}),
-	plugins: [...appPlugins(), orcaPlugin(), withoutVsCodeHost()],
+	plugins: [...appPlugins(), orcaPlugin()],
 	resolve: {
 		alias: [
 			{

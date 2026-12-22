@@ -1,5 +1,6 @@
 import type { Catalog } from '@arbitrary-ui/core/i18n/index';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import type {
@@ -158,7 +159,12 @@ export interface ViewerDoc extends ViewerSettings {
 	 * can (Save view). `always`: the reader also chose to save such changes at once from now on, for
 	 * every file.
 	 */
-	saveView?: (edits: AuiEdit[], always?: boolean) => void;
+	saveView?: (edits: AuiEdit[], always?: boolean, atOnce?: boolean) => void;
+	/**
+	 * Lists what the files beside the data say wrong, by file, named above the document; unset for a
+	 * host that says it itself.
+	 */
+	fileProblems?: readonly SkippedFile[];
 	/** Opens one of `auiFiles` (the note names them), at its `files` entry when it names one; for a host that can. */
 	openAui?: (file: AuiFileUsed) => void;
 	/**
@@ -166,7 +172,7 @@ export interface ViewerDoc extends ViewerSettings {
 	 * comparison's rules file. Unset for a comparison, the host asks which file keeps them.
 	 */
 	auiName?: string;
-	/** The reader chose to save table changes at once: `saveView` is called without asking. */
+	/** The reader chose to save table changes at once: `saveView` is called without asking, with `atOnce`. */
 	savesView?: boolean;
 	/**
 	 * Holds the reader's choice to load media from the web, which the host keeps (see

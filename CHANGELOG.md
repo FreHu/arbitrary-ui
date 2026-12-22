@@ -36,6 +36,7 @@
 - New host: **Arbitrary UI** shows data and sound files in DeepSeek Harness document tabs, and is offered for markdown, pictures, video and PDF files.
 - It reads aui files, CSS, JSON Schema and companions beside the file, embeds and pictures in markdown, and links to other files in the workspace.
 - **Edit values**, **Save view**, **Read all** and the toolbar's kept display settings work as in the other hosts, and a file changed on disk since it was read is never overwritten.
+- A mistake in an aui file is named above the data. **Save view changes automatically**, in the display settings, turns **Always save** off again.
 
 ### Fixed: wrong figures
 
@@ -138,6 +139,7 @@
 ### Orca
 
 - **Fixed:** a page no longer offers to show images from the web, which Orca blocks.
+- **Fixed:** a setting picked in one tab is no longer lost when you pick another in a second tab.
 
 ### Command line
 

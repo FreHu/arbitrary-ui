@@ -1,6 +1,7 @@
 # packages/shipped
 
 - Entry points for hosts: `@arbitrary-ui/shipped/install` (`install-core` without viewer), `@arbitrary-ui/shipped/layout.css`, and `src/aui-schema.ts` (used by `scripts/aui-schema.ts`).
+- `src/preview-page.css`: the stylesheet of the viewer's preview page (VS Code, Orca), over `layout.css`. `doc-shown.spec.ts` tests what that page reads, a workbook among it.
 - Adding/removing a shipped plugin: update all 5 places listed in [docs/plugins.md](../../docs/plugins.md).
 - **No `@arbitrary-ui/shipped/examples` in single-file or library-less hosts** (`apps/web/src/export`, `apps/vscode/src`, `apps/cli/src`, `apps/element/src`, enforced by `eslint.config.js`): only the web app lists examples.
 - `plugins.spec.ts` enforces that `src/plugins.ts` and `src/core.ts` stay in sync and that every core view/icon has a viewer component/icon.

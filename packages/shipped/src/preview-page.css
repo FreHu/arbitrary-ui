@@ -1,4 +1,6 @@
-@import '@arbitrary-ui/shipped/layout.css';
+/* The stylesheet of the viewer's preview page (viewer/src/preview-page), for the hosts it fills the
+   frame of: VS Code's webview, Orca's editor. */
+@import './layout.css';
 
 /* VS Code's fonts, always (the build leaves the bundled ones out): its own font for the text, the
    reader's editor font for code, and the editor's font size for the body text (--text-sm,

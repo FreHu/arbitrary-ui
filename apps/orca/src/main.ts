@@ -10,14 +10,13 @@ import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
-import type { DocMessage } from '../../vscode/src/protocol';
-import { kept } from '../../vscode/src/webview/kept';
-import { docShown } from '../../vscode/src/webview/message-shown';
-import { mountToolbar } from '../../vscode/src/webview/toolbar';
+import { docShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
+import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
 import { mount } from 'svelte';
 import WhatsNewDialog from '@arbitrary-ui/viewer/changelog/WhatsNewDialog.svelte';
-import { whatsNewInEditor } from './whats-new';
-import '../../vscode/src/webview/webview.css';
+import { keptInStorage } from './kept';
+import { whatsNewInEditor, type HostCall } from './whats-new';
+import '@arbitrary-ui/shipped/preview-page.css';
 import './orca.css';
 import '@arbitrary-ui/shipped/install';
 
@@ -71,9 +70,6 @@ interface OrcaFrame {
 
 declare const orca: OrcaFrame;
 
-/** Names the entry in the plugin's storage that holds what the reader picked on the toolbar. */
-const KEPT_KEY = 'kept';
-
 /** Reads light or dark from the class Orca marks `<html>` with. */
 const colorScheme = (): 'light' | 'dark' =>
 	document.documentElement.classList.contains('light') ? 'light' : 'dark';
@@ -88,28 +84,6 @@ function useTypography(t: Typography) {
 /** Gives a name for the file, of the type its editor's page names: the viewer reads markdown, YAML and TOML by it. */
 const fileName = () =>
 	`file.${document.documentElement.dataset.fileType ?? 'txt'}`;
-
-/**
- * Reads what the toolbar kept from the plugin's storage onto the page, where `kept` reads it, and
- * gives a store that writes each change back.
- */
-async function keptInStorage() {
-	const saved = await orca.host
-		.call('storage.get', { key: KEPT_KEY })
-		.catch(() => undefined);
-	const value = (saved as { value?: unknown } | undefined)?.value;
-	let values = (
-		typeof value === 'object' && value !== null ? value : {}
-	) as Record<string, string>;
-	document.body.dataset.kept = JSON.stringify(values);
-	return kept((m) => {
-		if (m.type !== 'keep') return;
-		values = { ...values, [m.key]: m.value };
-		inBackground(
-			orca.host.call('storage.set', { key: KEPT_KEY, value: values })
-		);
-	});
-}
 
 /**
  * Opens the web and mail links the page shows through Orca. The frame may navigate only within the
@@ -148,17 +122,14 @@ async function start() {
 	let viewer: ReturnType<typeof mountOwnViewer> | undefined;
 	orca.on('theme', () => viewer?.update({ colorScheme: colorScheme() }));
 	// What's new after an update, over the file; its setting among the toolbar's display settings.
-	const news = whatsNewInEditor((method, params) =>
-		orca.host.call(method, params)
-	);
+	const call: HostCall = (method, params) => orca.host.call(method, params);
+	const news = whatsNewInEditor(call);
 	mount(WhatsNewDialog, { target: document.body, props: { news } });
-	inBackground(news.start());
-	const toolbar = mountToolbar(
-		await keptInStorage(),
-		() => viewer,
-		undefined,
-		news
-	);
+	// Orca refusing the read says nothing: the next editor asks again.
+	news.start().catch((e: unknown) => console.warn(e));
+	const toolbar = mountToolbar(await keptInStorage(call), () => viewer, {
+		whatsNew: news
+	});
 	toolbar.showsMarkdown(markdown);
 
 	/** Tells whether the reader chose Read all: the file reads whole from then on, as it changes too. */
@@ -211,21 +182,17 @@ async function start() {
 		const suffix = d.fileType?.replace(/^\./, '');
 		shownName = suffix ? `file.${suffix}` : name;
 		const doc = ++docs;
-		const m: DocMessage = {
-			type: 'doc',
-			text:
-				d.content.kind === 'bytes'
-					? new Uint8Array(d.content.bytes)
-					: d.content.text,
-			name: shownName,
-			modified: 0,
-			theme: '',
+		const text =
+			d.content.kind === 'bytes'
+				? new Uint8Array(d.content.bytes)
+				: d.content.text;
+		// Nothing beside it: Orca gives the editor no path.
+		const s = await docShown(
+			{ name: shownName, text },
+			{},
 			language,
-			savesView: false,
-			webMediaSites: [],
-			state: { kind: 'follow', uri: shownName }
-		};
-		const s = await docShown(m, readWhole);
+			readWhole
+		);
 		// A newer one came while this was read.
 		if (doc !== docs || !s.doc) return;
 		const next: ViewerDoc = {

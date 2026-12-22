@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import '../install-core';
+import type { FilesMessage } from '../protocol';
+import { filesShown } from './files-shown';
+
+const filesMessage = (m: Partial<FilesMessage>): FilesMessage => ({
+	type: 'files',
+	files: [
+		{ name: 'a.json', text: '{"id": 1}' },
+		{ name: 'b.json', text: '{"id": 2}' }
+	],
+	theme: '',
+	language: 'en',
+	webMediaSites: [],
+	state: { kind: 'follow', uri: 'file:///orders.json' },
+	...m
+});
+
+describe('filesShown', () => {
+	it('shows the files compared, and tells the host what was left out and what is wrong', () => {
+		const s = filesShown(
+			filesMessage({
+				files: [
+					...filesMessage({}).files,
+					{ name: 'broken.json', text: '{' },
+					{ name: 'rules.aui.json', text: '{ "id": { "compare": false } }' }
+				],
+				auiName: 'rules.aui.json'
+			})
+		);
+		expect(s.doc).toMatchObject({
+			auiName: 'rules.aui.json',
+			rulesFrom: { names: ['rules.aui.json'], count: 1 },
+			css: ''
+		});
+		expect(s.skipped.map((f) => f.name)).toEqual(['broken.json']);
+		expect(s.problems).toEqual([]);
+	});
+
+	it('names one data file sent with its aui file, so its name says how to read it', () => {
+		const s = filesShown(
+			filesMessage({
+				files: [
+					{ name: 'notes.md', text: '# Notes' },
+					{ name: 'notes.aui.json', text: '{}' }
+				]
+			})
+		);
+		expect(s.doc.name).toBe('notes.md');
+		expect(
+			filesShown(
+				filesMessage({
+					files: ['a.csv', 'b.csv'].map((name) => ({
+						name,
+						text: 'id,n\n1,1.50\n'
+					}))
+				})
+			).doc.fileOptions
+		).toMatchObject({ '$[].n': { sourceDecimals: 2 } });
+		expect(filesShown(filesMessage({})).doc.name).toBeUndefined();
+	});
+
+	it('reveals an Alt+click in a file read from its bytes, whatever its name', () => {
+		const [a, b] = filesMessage({}).files;
+		const s = filesShown(
+			filesMessage({ files: [a, { ...b, fromBytes: true }] })
+		);
+		expect(s.sourceOf(undefined, ['b', 'id'])).toEqual({ reveal: ['b', 'id'] });
+	});
+
+	it('selects an Alt+click in the file the value came from, by its place among the files sent', () => {
+		const s = filesShown(filesMessage({}));
+		expect(s.sourceOf(undefined, ['b', 'id'])).toMatchObject({
+			file: 1
+		});
+	});
+
+	it('tells files of one name apart by their folders’ languages, whatever number the host gave them', () => {
+		const s = filesShown(
+			filesMessage({
+				files: [
+					{ name: 'app (1).json', path: 'en/app.json', text: '{"hi": "Hi"}' },
+					{ name: 'app (2).json', path: 'cs/app.json', text: '{"hi": "Ahoj"}' },
+					{
+						name: 'app.aui.json',
+						path: 'cs/app.aui.json',
+						text: '{"$.hi": {"hidden": true}}'
+					}
+				]
+			})
+		);
+		expect(JSON.parse(s.doc.text)).toEqual({
+			en: { hi: 'Hi' },
+			cs: { hi: 'Ahoj' }
+		});
+		expect(s.doc.auiOptions).toMatchObject({ '$.cs.hi': { hidden: true } });
+		expect(s.sourceOf(undefined, ['cs', 'hi'])).toMatchObject({ file: 1 });
+	});
+});

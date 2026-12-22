@@ -18,6 +18,7 @@
 	import { fillViewStatus } from './document/view-status.svelte';
 	import { ValueEdits } from './document/value-edits.svelte';
 	import DocumentBars from './document/DocumentBars.svelte';
+	import SidecarProblems from './document/SidecarProblems.svelte';
 	import DocumentBody from './document/DocumentBody.svelte';
 	import KeysDialog from './render/KeysDialog.svelte';
 	import { placeOf, viewerKeys } from './render/key-list';
@@ -153,7 +154,7 @@
 
 	const saveView = $derived<SaveView | undefined>(
 		doc.saveView && {
-			save: (edits, how) => doc.saveView?.(edits, how?.always),
+			save: (edits, how) => doc.saveView?.(edits, how?.always, how?.atOnce),
 			file: doc.auiName ?? (doc.name ? sidecarNames(doc.name).aui : undefined),
 			atOnce: doc.savesView,
 			invalid: doc.auiInvalid
@@ -223,7 +224,11 @@
 	auiFiles={doc.auiFiles}
 	onopenaui={doc.openAui}
 	inMenu={!!host.viewStatus}
-/>
+>
+	{#snippet notices()}
+		<SidecarProblems problems={doc.fileProblems ?? []} />
+	{/snippet}
+</DocumentBars>
 <DocumentBody
 	{read}
 	text={doc.text}

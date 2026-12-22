@@ -22,11 +22,15 @@ import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { keepFocusAcrossVisits } from './keep-focus';
-import { kept } from './kept';
-import { docShown, filesShown, type Shown } from './message-shown';
-import { mountToolbar } from './toolbar';
+import { kept } from '@arbitrary-ui/viewer/preview-page/kept';
+import {
+	docShown,
+	type DocShown
+} from '@arbitrary-ui/viewer/preview-page/doc-shown';
+import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
+import { filesShown, type FilesShown } from './files-shown';
 import { host, logToHost } from './host';
-import './webview.css';
+import '@arbitrary-ui/shipped/preview-page.css';
 import './install';
 
 keepFocusAcrossVisits();
@@ -84,8 +88,21 @@ const settings = (m: {
 	...toolbar.chosen
 });
 
-const store = kept((m) => host.postMessage(m));
-const toolbar = mountToolbar(store, () => viewer, logToHost);
+/** Reads what previews kept from the body, where the extension puts it (`keptOf`). */
+function keptOnBody(): unknown {
+	try {
+		return JSON.parse(document.body.dataset.kept ?? '{}');
+	} catch {
+		// Unknown: nothing picked here is saved over it.
+		return undefined;
+	}
+}
+
+// The extension keeps it, as a webview's own storage may be cleared.
+const store = kept(keptOnBody(), (key, value) =>
+	host.postMessage({ type: 'keep', key, value })
+);
+const toolbar = mountToolbar(store, () => viewer, { log: logToHost });
 
 /** Holds the files the viewer shows, as named in the panel's state. */
 let showing = '';
@@ -293,7 +310,12 @@ async function receive(m: ToWebview) {
 		const doc = ++docs;
 		shown =
 			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
-		const s = await docShown(m, readWhole === m.name);
+		const s = await docShown(
+			{ name: m.name, text: m.text, modified: m.modified },
+			m,
+			m.language,
+			readWhole === m.name
+		);
 		// A newer one came while this was read.
 		if (doc !== docs) return;
 		showShown(s, m, () => {
@@ -308,24 +330,30 @@ async function receive(m: ToWebview) {
  * message again, the file whole this time.
  */
 function showShown(
-	s: Shown,
+	s: DocShown | FilesShown,
 	m: DocMessage | FilesMessage,
 	readWhole?: () => void
 ) {
-	for (const reply of s.replies) host.postMessage(reply);
-	if (!s.doc) return;
+	if (s.unreadable) {
+		host.postMessage({ type: 'unreadable', file: s.unreadable });
+		return;
+	}
+	if ('skipped' in s && s.skipped.length)
+		host.postMessage({ type: 'skipped', files: s.skipped });
+	host.postMessage({ type: 'problems', files: s.problems });
 	// One file, shown from its text: a comparison has several, a file from Git none to write. The
 	// viewer says whether its values can be changed (ViewerHost's canEdit), by the format it reads.
 	const writable = m.type === 'doc' && !m.readOnly && s.doc.value === undefined;
 	showInSource = (range, path) => {
 		const to = s.sourceOf(range, path);
 		if (to && 'reveal' in to) viewer?.reveal(to.reveal);
-		else if (to) host.postMessage(to);
+		else if (to) host.postMessage({ type: 'showInSource', ...to });
 	};
 	show(
 		{
 			...settings(m),
 			...s.doc,
+			savesView: m.savesView ?? false,
 			...(readWhole && { readWhole }),
 			// Set either way: the viewer keeps what an update leaves out, the document before's.
 			writeText: writable ? writeText : undefined,

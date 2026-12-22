@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import SidecarProblems from './SidecarProblems.svelte';
-import '@arbitrary-ui/viewer/render/layout.css';
+import '../render/layout.css';
 
 const shown = () => document.body.textContent ?? '';
 

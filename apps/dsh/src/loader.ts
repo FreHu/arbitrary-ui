@@ -1,23 +1,18 @@
 // Loads one file and what lies beside it, through DeepSeek Harness's workspace file Remote.
+import { companionName, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import type {
+	AuiSources,
+	FileProblem
+} from '@arbitrary-ui/core/input/sidecar-options';
 import {
-	auiFilesUsed,
-	companionName,
-	documentOptions,
-	isInvalidAui,
-	sidecarNames,
-	type AuiFilesUsedResult,
-	type AuiOptions,
-	type AuiSources,
-	type FolderAui,
-	type FileProblem
-} from './sidecars';
-import type { DocumentPart } from '@arbitrary-ui/core/plugins';
-import { docShown } from '../../vscode/src/webview/message-shown';
-import type { DocMessage } from '../../vscode/src/protocol';
+	besideShown,
+	docShown,
+	type ShownDoc
+} from '@arbitrary-ui/viewer/preview-page/doc-shown';
 import { isBinaryFile, isBinaryName } from './file-types';
 import type { DshContext, RemoteResult, WorkspaceFileBytes } from './types';
 import { decodeUtf8Text, TEXT_LIMIT } from './text';
-import type { BesideResult, SidecarVersions } from './host-files';
+import type { BesideResult } from './host-files';
 
 const FILE_PREFIX = 'dsh-resource://file/session/';
 
@@ -28,26 +23,6 @@ export interface FileRef {
 	path: string;
 }
 
-export interface Sidecars {
-	options: AuiOptions;
-	schemaOptions?: AuiOptions;
-	schema?: string;
-	schemaFiles?: Record<string, string>;
-	schemaPath?: string;
-	auiText?: string;
-	auiFiles: AuiFilesUsedResult;
-	css: string;
-	problems: FileProblem[];
-	auiInvalid: boolean;
-	sources: AuiSources;
-	folderAui: FolderAui[];
-	companion?: string;
-	versions: SidecarVersions;
-	whole: { aui: boolean; folderAui: Record<string, boolean> };
-}
-
-export type { SidecarVersions } from './host-files';
-
 export interface LoadedDocument {
 	sessionId: string;
 	path: string;
@@ -56,12 +31,16 @@ export interface LoadedDocument {
 	kind: 'text' | 'bytes';
 	/** Holds the complete file: only a document read whole may be written. */
 	whole: boolean;
+	/**
+	 * Holds the text file's exact text, which changes are written into. A file read as bytes holds the
+	 * text they say, if they say no document.
+	 */
 	text: string;
 	data?: Uint8Array<ArrayBuffer>;
-	value?: unknown;
-	fileOptions?: AuiOptions;
-	part?: DocumentPart;
-	sidecars: Sidecars;
+	/** Holds the files beside the data as the Host read them, with what this tab wrote into them. */
+	sidecars: BesideResult;
+	/** Holds what the viewer shows of the file and of those, and what they say wrong (docShown). */
+	shown: { doc: ShownDoc; problems: FileProblem[]; sources: AuiSources };
 }
 
 /** The Session and workspace path a `dsh-resource://file/session/…` address names. */
@@ -251,45 +230,16 @@ export async function callHost<T>(
 	);
 }
 
-function sidecarsOf(name: string, beside: BesideResult): Sidecars {
-	return refreshSidecars(name, {
-		options: {},
-		auiFiles: [],
-		css: beside.css ?? '',
-		problems: [],
-		auiInvalid: false,
-		sources: {},
-		folderAui: beside.folderAui,
-		versions: beside.versions,
-		whole: beside.whole,
-		...(beside.companion !== undefined && { companion: beside.companion }),
-		...(beside.schema !== undefined && { schema: beside.schema }),
-		schemaFiles: beside.schemaFiles,
-		...(beside.schemaPath !== undefined && {
-			schemaPath: beside.schemaPath
-		}),
-		...(beside.auiText !== undefined && { auiText: beside.auiText })
-	});
-}
-
-/** Reads the options again after the aui files beside the data change. */
-export function refreshSidecars(name: string, sidecars: Sidecars): Sidecars {
-	const options = documentOptions({
-		aui: sidecars.auiText,
-		folders: sidecars.folderAui,
-		schema: sidecars.schema,
-		schemaFiles: sidecars.schemaFiles,
-		names: { data: name, schema: sidecars.schemaPath },
-		language: languageNow()
-	});
+/** Takes the files beside the data as they are now, after this tab wrote into one. */
+export function withSidecars(
+	loaded: LoadedDocument,
+	sidecars: BesideResult
+): LoadedDocument {
+	const beside = besideShown(loaded.name, sidecars, languageNow());
 	return {
-		...sidecars,
-		options: options.auiOptions,
-		schemaOptions: options.schemaOptions,
-		auiFiles: auiFilesUsed(options.sources),
-		problems: options.problems,
-		auiInvalid: isInvalidAui(sidecars.auiText),
-		sources: options.sources
+		...loaded,
+		sidecars,
+		shown: { ...beside, doc: { ...loaded.shown.doc, ...beside.doc } }
 	};
 }
 
@@ -305,8 +255,6 @@ export async function loadDocument(
 	options: { whole?: boolean } = {}
 ): Promise<LoadedDocument> {
 	const name = fileNameOfPath(path);
-	let binary = isBinaryName(name);
-	const names = sidecarNames(name);
 	const companion = companionName(name);
 	const readBeside = (head: string) =>
 		callHost<BesideResult>(
@@ -316,84 +264,45 @@ export async function loadDocument(
 				sessionId,
 				path,
 				head,
-				names,
+				names: sidecarNames(name),
 				...(companion !== undefined && { companion })
 			},
 			signal
 		);
-	let body:
-		| { text: string; version: string; bom: boolean }
-		| { data: Uint8Array<ArrayBuffer>; version: string };
+	let binary = isBinaryName(name);
+	let text = '';
+	let body: { data: Uint8Array<ArrayBuffer>; version: string };
 	let beside: BesideResult;
-	if (isBinaryName(name)) {
+	if (binary) {
 		[body, beside] = await Promise.all([
 			readWholeBytes(ctx, sessionId, path, signal),
 			readBeside('')
 		]);
 	} else {
-		const read = await readWholeBytes(ctx, sessionId, path, signal);
+		body = await readWholeBytes(ctx, sessionId, path, signal);
 		// The bytes say what it is, not the name: a workbook may be called `export.csv`.
-		binary = isBinaryFile(name, read.data);
-		if (binary) body = read;
-		else {
-			const { text, bom } = decodeUtf8Text(read.data, name);
-			body = { text, bom, version: read.version };
-		}
-		beside = await readBeside('text' in body ? body.text.slice(0, 4096) : '');
+		binary = isBinaryFile(name, body.data);
+		if (!binary) text = decodeUtf8Text(body.data, name).text;
+		beside = await readBeside(text.slice(0, 4096));
 	}
-	const sidecars = sidecarsOf(name, beside);
-	const message: DocMessage = {
-		type: 'doc',
-		text: binary
-			? (body as { data: Uint8Array<ArrayBuffer> }).data
-			: (body as { text: string }).text,
-		name,
-		modified: 0,
-		...(beside.companion !== undefined && {
-			companion: beside.companion
-		}),
-		theme: '',
-		language: languageNow(),
-		savesView: false,
-		webMediaSites: [],
-		state: { kind: 'follow', uri: path }
-	};
-	const shown = await docShown(message, options.whole);
-	if (!shown.doc) {
-		const reply = shown.replies.find((r) => r.type === 'unreadable');
-		const why =
-			reply && 'file' in reply && typeof reply.file === 'object'
-				? (reply.file as { error?: string }).error
-				: undefined;
-		throw new Error(why || `Could not read ${name}`);
-	}
-	const decoded = shown.doc;
-	if (binary)
-		return {
-			sessionId,
-			path,
-			name,
-			version: (body as { version: string }).version,
-			kind: 'bytes',
-			whole: true,
-			text: '',
-			data: (body as { data: Uint8Array<ArrayBuffer> }).data,
-			value: decoded.value,
-			fileOptions: decoded.fileOptions,
-			part: decoded.part,
-			sidecars
-		};
+	const shown = await docShown(
+		{ name, text: binary ? body.data : text },
+		beside,
+		languageNow(),
+		options.whole
+	);
+	if (!shown.doc)
+		throw new Error(shown.unreadable.error || `Could not read ${name}`);
 	return {
 		sessionId,
 		path,
 		name,
-		version: (body as { version: string }).version,
-		kind: 'text',
+		version: body.version,
+		kind: binary ? 'bytes' : 'text',
 		whole: true,
-		text: (body as { text: string }).text,
-		value: decoded.value,
-		fileOptions: decoded.fileOptions,
-		part: decoded.part,
-		sidecars
+		text: binary ? shown.doc.text : text,
+		...(binary && { data: body.data }),
+		sidecars: beside,
+		shown
 	};
 }

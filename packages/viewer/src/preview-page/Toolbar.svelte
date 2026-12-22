@@ -1,22 +1,18 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
-	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
-	import ViewMenu from '@arbitrary-ui/viewer/render/ViewMenu.svelte';
-	import type { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte.ts';
-	import {
-		VIEW_KEY,
-		type DocumentView
-	} from '@arbitrary-ui/viewer/render/views';
-	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
-	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
-	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
+	import DisplaySettingsMenu from '../render/DisplaySettingsMenu.svelte';
+	import { tooltip } from '../render/tooltip.svelte.ts';
+	import ViewPicker from '../render/ViewPicker.svelte';
+	import ViewMenu from '../render/ViewMenu.svelte';
+	import type { ViewStatus } from '../document/view-status.svelte.ts';
+	import { VIEW_KEY, type DocumentView } from '../render/views';
+	import type { DisplaySettings, SettingsStore } from '../settings.svelte.ts';
+	import EditToggle from '../render/EditToggle.svelte';
+	import type { ViewerDoc } from '../types';
 	import IconSearch from '~icons/lucide/search';
-	import WhatsNewField from '@arbitrary-ui/viewer/changelog/WhatsNewField.svelte';
-	import type { WhatsNew } from '@arbitrary-ui/viewer/changelog/whats-new.svelte.ts';
-	import type { Kept } from './kept';
+	import WhatsNewField from '../changelog/WhatsNewField.svelte';
+	import type { WhatsNew } from '../changelog/whats-new.svelte.ts';
 
 	/**
 	 * Shows the preview's own line above the document: the document's search, how it shows it, and the
@@ -31,15 +27,18 @@
 		onsearch,
 		onlog,
 		status,
-		whatsNew
+		whatsNew,
+		savesView = false
 	}: {
+		/** Offers **Save view changes automatically**, and hands it to the viewer. */
+		savesView?: boolean;
 		/** Offers What's new's setting among the display settings, where the host has no settings page of its own (Orca). */
 		whatsNew?: WhatsNew;
 		/** Holds the view it opens in, then the one picked. */
 		view: DocumentView;
 		/** Is kept in `kept`, as the view is. */
 		settings: DisplaySettings;
-		kept: Kept;
+		kept: SettingsStore;
 		onchange: (changes: Partial<ViewerDoc>) => void;
 		/** Opens the preview's search (the viewer's handle, `search()`). */
 		onsearch: () => void;
@@ -81,7 +80,9 @@
 			fonts: settings.fonts,
 			textSize: settings.textSize,
 			pageWidth: settings.pageWidth,
-			missing: settings.missing
+			missing: settings.missing,
+			// Left out where the host has its own: it would override that one.
+			...(savesView && { savesView: settings.savesView })
 		})
 	);
 </script>
@@ -91,6 +92,7 @@
 	     arbitraryUi.loadWebMedia, arbitraryUi.saveViewAutomatically. -->
 	<DisplaySettingsMenu
 		{settings}
+		{savesView}
 		omit={['colorScheme', 'theme', 'fonts', 'language', 'webMedia']}
 		class="form-control tool-icon-button top-button"
 	>
@@ -103,7 +105,7 @@
 	</DisplaySettingsMenu>
 {/snippet}
 
-<!-- `webview-top-line`, `markdown`: webview.css keeps a markdown file's line at the top, with the viewer's
+<!-- `webview-top-line`, `markdown`: preview-page.css keeps a markdown file's line at the top, with the viewer's
      outline button after it. A markdown file's line reads settings, search, outline. -->
 <div class={['top-line webview-top-line', { markdown }]}>
 	<div class="buttons">

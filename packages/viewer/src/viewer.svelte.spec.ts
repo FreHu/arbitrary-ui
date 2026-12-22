@@ -1151,6 +1151,21 @@ orders:
 		await expect.poll(() => saveView.mock.calls.length).toBe(1);
 		expect(saveView.mock.calls[0][0]).not.toEqual([]);
 		expect(saveView.mock.calls[0][1]).toBeUndefined();
+		// The host can tell it from a click.
+		expect(saveView.mock.calls[0][2]).toBe(true);
 		expect(document.querySelector('.au-save-view')).toBeNull();
+	});
+
+	it('names what the files beside the data say wrong above the document, while the host says so', async () => {
+		const wrong = [
+			{ name: 'orders.aui.json', error: 'unknown option "lable".' }
+		];
+		const viewer = mounted(doc(CSV, { fileProblems: wrong }));
+		await expect.poll(rows).toBe(3);
+		expect(document.querySelector('.banner.warn')?.textContent.trim()).toBe(
+			'orders.aui.json: unknown option "lable".'
+		);
+		viewer.update({ fileProblems: [] });
+		await expect.poll(() => document.querySelector('.banner.warn')).toBeNull();
 	});
 });

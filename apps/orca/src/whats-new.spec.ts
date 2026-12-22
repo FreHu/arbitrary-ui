@@ -4,18 +4,8 @@ import {
 	SEEN_KEY
 } from '@arbitrary-ui/viewer/changelog/whats-new.svelte.ts';
 import { version } from '../plugin-source.json';
-import { whatsNewInEditor, type HostCall } from './whats-new';
-
-/** Stands in for Orca's host: the plugin's storage, as `storage.get` and `storage.set` answer. */
-function host(stored: Record<string, unknown>): HostCall {
-	return (method, params) => {
-		const { key, value } = params as { key: string; value?: unknown };
-		if (method === 'storage.get')
-			return Promise.resolve({ value: stored[key] });
-		if (method === 'storage.set') return Promise.resolve((stored[key] = value));
-		return Promise.reject(new Error(`no ${method}`));
-	};
-}
+import { storageHost as host } from './storage-testing';
+import { whatsNewInEditor } from './whats-new';
 
 describe('What’s new in the Orca editor', () => {
 	it('runs as the manifest’s version, and keeps it in the plugin’s storage on a fresh install', async () => {
@@ -50,5 +40,17 @@ describe('What’s new in the Orca editor', () => {
 		const refused = whatsNewInEditor(() => Promise.reject(new Error('denied')));
 		await expect(refused.start()).rejects.toThrow('denied');
 		expect(refused.entries).toEqual([]);
+	});
+
+	it('stores nothing where only its reads are refused, so the next editor still shows the update', async () => {
+		const stored: Record<string, unknown> = { [SEEN_KEY]: '0.0.1' };
+		const answers = host(stored);
+		const news = whatsNewInEditor((method, params) =>
+			method === 'storage.get'
+				? Promise.reject(new Error('too many panel requests'))
+				: answers(method, params)
+		);
+		await expect(news.start()).rejects.toThrow('too many');
+		expect(stored).toEqual({ [SEEN_KEY]: '0.0.1' });
 	});
 });

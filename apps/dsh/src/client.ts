@@ -2,7 +2,7 @@
 // file window, and in its own right-Sidebar page type.
 import '@arbitrary-ui/shipped/install';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-import { kept, type Kept } from '../../vscode/src/webview/kept';
+import type { SettingsStore } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import {
 	definitions,
 	ID,
@@ -10,6 +10,7 @@ import {
 	viewerExtensions
 } from './file-types';
 import { DocumentViewer } from './document-viewer';
+import { createKeptStore } from './kept';
 import {
 	callHost,
 	fileAddress,
@@ -45,32 +46,7 @@ const PAGE_KIND = 'arbitrary-ui';
 /** The context the loading components close over; set by `apply`. */
 let ctxForLoad: DshContext;
 let viewerServices: ViewerServices | undefined;
-let viewerKept: Kept | undefined;
-
-const KEPT_KEY = 'dsh-arbitrary-ui:kept';
-
-function createKeptStore(): Kept {
-	let values: Record<string, string> = {};
-	try {
-		const parsed: unknown = JSON.parse(localStorage.getItem(KEPT_KEY) ?? '{}');
-		if (typeof parsed === 'object' && parsed !== null)
-			values = Object.fromEntries(
-				Object.entries(parsed).filter(([, value]) => typeof value === 'string')
-			);
-	} catch {
-		// Storage is unavailable or holds something else: start afresh.
-	}
-	document.body.dataset.kept = JSON.stringify(values);
-	return kept((message) => {
-		if (message.type !== 'keep') return;
-		values = { ...values, [message.key]: message.value };
-		try {
-			localStorage.setItem(KEPT_KEY, JSON.stringify(values));
-		} catch {
-			// The page refuses storage; this preview still keeps its picks.
-		}
-	});
-}
+let viewerKept: SettingsStore | undefined;
 
 interface LoadingState {
 	status: 'loading' | 'ready' | 'error' | 'invalid';

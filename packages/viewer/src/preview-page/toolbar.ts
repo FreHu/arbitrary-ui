@@ -1,15 +1,14 @@
 // Mounts the preview's toolbar above the viewer, for the hosts that show one file in a frame of
-// their own: VS Code's webview, Orca's editor.
+// their own: VS Code's webview, Orca's editor, DeepSeek Harness's tab.
 import { oneOf } from '@arbitrary-ui/core/input/storage';
-import type { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
-import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
-import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
+import type { mountOwnViewer } from '../mount.svelte.ts';
+import { DOCUMENT_VIEWS, VIEW_KEY } from '../render/views';
+import { DisplaySettings, type SettingsStore } from '../settings.svelte.ts';
+import type { ViewerDoc } from '../types';
 import { flushSync, mount, unmount } from 'svelte';
-import type { Kept } from './kept';
 import Toolbar from './Toolbar.svelte';
-import { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte.ts';
-import type { WhatsNew } from '@arbitrary-ui/viewer/changelog/whats-new.svelte.ts';
+import { ViewStatus } from '../document/view-status.svelte.ts';
+import type { WhatsNew } from '../changelog/whats-new.svelte.ts';
 
 /** Holds what the toolbar keeps for the documents to come. */
 export interface MountedToolbar {
@@ -21,24 +20,36 @@ export interface MountedToolbar {
 	canEdit(on: boolean): void;
 	/** Reads the display settings again from the store, after another preview changed them. */
 	reload(): void;
+	/** Turns on saving each change to the view at once, as **Always save** asks (`savesView`). */
+	alwaysSave(): void;
+	/** Tells whether the store says so now, another window's change taken in. */
+	savesViewNow(): boolean;
 	/** Holds what the View button shows, for the viewer to fill (ViewerHost's `viewStatus`). */
 	readonly status: ViewStatus;
 	/** Unmounts the toolbar; for a host that mounts it in a container of its own. */
 	destroy(): Promise<void>;
 }
 
+/** Holds what a host's toolbar has beyond the others'. */
+export interface ToolbarOptions {
+	/** Writes what the toolbar does to the host's log. */
+	log?: (message: string) => void;
+	/** Puts What's new's setting among the display settings (Orca; VS Code has a setting of its own). */
+	whatsNew?: WhatsNew;
+	/** Takes the toolbar; unset, a new block before `#app` (VS Code and Orca's whole-page hosts). */
+	target?: HTMLElement;
+	/** Offers **Save view changes automatically** among the display settings, for the viewer (DeepSeek Harness; VS Code has a setting of its own). */
+	savesView?: boolean;
+}
+
 /**
- * Mounts the toolbar before `#app`, with what `store` kept; its picks reach the viewer `viewer`
- * gives, and are in before the first document shows. `log` writes what it does to the host's log, where it has one.
- * `whatsNew` puts What's new's setting among the display settings (Orca's; VS Code has a setting of its own).
+ * Mounts the toolbar with what `store` kept; its picks reach the viewer `viewer` gives, and are in
+ * before the first document shows.
  */
 export function mountToolbar(
-	store: Kept,
+	store: SettingsStore,
 	viewer: () => ReturnType<typeof mountOwnViewer> | undefined,
-	log?: (message: string) => void,
-	whatsNew?: WhatsNew,
-	/** The element to mount into; unset, a new block before `#app` (VS Code and Orca's whole-page hosts). */
-	target?: HTMLElement
+	{ log, whatsNew, target, savesView }: ToolbarOptions = {}
 ): MountedToolbar {
 	let chosen: Partial<ViewerDoc> = {};
 	let markdown = false;
@@ -65,7 +76,8 @@ export function mountToolbar(
 			onsearch: () => viewer()?.search(),
 			onlog: log,
 			status,
-			whatsNew
+			whatsNew,
+			savesView
 		}
 	});
 	flushSync();
@@ -79,6 +91,13 @@ export function mountToolbar(
 		},
 		canEdit: (on) => toolbar.canEdit(on),
 		reload: () => settings.load(),
+		alwaysSave: () => {
+			settings.savesView = true;
+		},
+		savesViewNow: () => {
+			settings.load();
+			return settings.savesView;
+		},
 		status,
 		destroy: () => {
 			const gone = unmount(toolbar);
