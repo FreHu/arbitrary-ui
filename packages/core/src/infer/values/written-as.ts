@@ -51,7 +51,9 @@ export function dayWrittenAs(
 	// Day and month alike (`03.03.`): the cell alone doesn't say which comes first.
 	if (dayFirst === monthFirst) return undefined;
 	const [p, q] = dayFirst ? [d, m] : [m, d];
-	return `${pad(p, a)}${sep}${pad(q, b)}${sep}${pad(y, year)}${was.slice(all.length)}`;
+	// One digit beside two (`9/12`) shows the file pads neither.
+	const like = a.length < b.length ? a : b;
+	return `${pad(p, like)}${sep}${pad(q, like)}${sep}${pad(y, year)}${was.slice(all.length)}`;
 }
 
 const DAY_MS = 86_400_000;

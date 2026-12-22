@@ -7,6 +7,10 @@
 - Saving a file that isn't UTF-8 keeps its encoding when you type a character that encoding lacks. JSON, YAML, TOML and XML take their own escape (`\u0159` for `ř`); for a CSV or Markdown file, the app asks before it saves as UTF-8. It used to turn the whole file into UTF-8 and only say so afterwards.
 - In VS Code, **Edit values** no longer writes `?` for such a character.
 
+### Everywhere
+
+- Dates with AM or PM in a CSV file (`9/12/2022 10:52:43 AM`) read as dates, so they sort, filter and chart. Where no cell shows whether the day or the month comes first, the month does. Visual Studio's table visualizer writes them so.
+
 ### Markdown
 
 - **Find** searches the files a page embeds, not only their captions, and names the file each match is in. `arbitrary-ui search` does too.

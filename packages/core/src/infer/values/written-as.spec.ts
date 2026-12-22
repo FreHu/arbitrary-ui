@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { booleanWrittenAs, dayWrittenAs, numberWrittenAs } from './written-as';
 
 describe('dayWrittenAs', () => {
+	it('keeps a time with AM or PM', () => {
+		expect(
+			dayWrittenAs('9/12/2022 10:52:43 AM', '2022-09-12', '2022-10-03')
+		).toBe('10/3/2022 10:52:43 AM');
+	});
+
 	it('keeps the order, the separators and the padding of the cell it replaces', () => {
 		expect(dayWrittenAs('15.03.2024', '2024-03-15', '2024-03-20')).toBe(
 			'20.03.2024'

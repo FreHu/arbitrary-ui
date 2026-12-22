@@ -329,6 +329,21 @@ describe('dates written as digits', () => {
 		expect(either).toEqual([{ d: '03/04/2024' }, { d: '05/06/2024' }]);
 	});
 
+	it('dates with AM and PM read month first, a time alone on the 24-hour clock', () => {
+		const { rows } = parseDelimited(
+			'placed,shipped,at\n9/12/2022 10:52:43 AM,,10:52 a.m.\n12/31/2022 11:59:59 PM,1/2/2023 8:15 AM,1:05 PM\n1/1/0001 12:00:00 AM,,NULL\n'
+		);
+		expect(rows).toEqual([
+			{ placed: '2022-09-12T10:52:43', at: '10:52' },
+			{
+				placed: '2022-12-31T23:59:59',
+				shipped: '2023-01-02T08:15',
+				at: '13:05'
+			},
+			{ placed: '0001-01-01T00:00:00' }
+		]);
+	});
+
 	it('a column named as a version, or with a cell that is no date, stays text', () => {
 		expect(parseDelimited('version\n1.2.2024\n3.4.2025\n').rows).toEqual([
 			{ version: '1.2.2024' },

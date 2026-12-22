@@ -28,6 +28,12 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 - **A summary row first**, as marketplace settlement reports start with the settlement and its total, reads under `summary`. It counts as one only when it fills columns no other row fills, and one of its numbers is the sum of another column over the rows below it.
 - **Notes written after the table**, as brokers write their disclaimers and statistics offices their legends and footnotes below a blank line, show as a list of notes beside the items, not as items or as a table of their own. A line that gives a code and what it means (`F`, `Fewer than 25 firms`; `(a)`, `Includes…`) keeps its two cells, under `A` and `B`. Lines of one cell before the first of several tables, such as terms and a link, are notes too.
 - **Excel's `sep=;` line** sets the delimiter, and `#` comment lines before the header are skipped. A `#` line as wide as the header is the header. `#` before every heading (`#Data operacji;#Kwota`) goes. Where `#` lines name the lines under them (`#Waluta` over `PLN`, as mBank writes its details), each is a detail with the line below as its value, and a `#` name and its value in the last line (`;;#Saldo końcowe;3 562,60 PLN`) is a note.
+- **Dates written as digits** (`15.03.2024`, `3/15/2024 14:30`, `9/12/2022 10:52:43 AM`) read as dates when every cell of the column is one:
+  - With dots, the day comes first. With slashes or dashes, a cell that reads only one way settles the column: `15/03/2024` is day first.
+  - When no cell settles it, a column with AM or PM reads month first, and any other stays text.
+  - Cells that contradict each other leave the column as text.
+  - Times alone with AM or PM (`1:05 PM`) show on the 24-hour clock, `13:05`, so they sort in order.
+  - The file keeps its own spelling: when you change a date in a table, and in a copy of the CSV with added columns.
 - **An empty cell is a missing value**, and so are words exporters write for one (`NULL`, `NA`, `\N`, `N/A`) among numbers, dates or true and false.
   - A column of text keeps them as written, unless it quotes its text and writes the word bare, as R does: there `NA` is missing and `"NA"` is text.
   - The words are a display setting, **Words for no value**.
