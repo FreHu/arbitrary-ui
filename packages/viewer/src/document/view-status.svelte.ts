@@ -20,6 +20,8 @@ export class ViewStatus {
 	always = $state<() => void>();
 	/** Goes back to the view the aui file describes. */
 	discard = $state<() => void>();
+	/** Opens the field for the document's heading; unset where no preview shows the document. */
+	editHeading = $state<() => void>();
 	/** Opens one of `auiFiles`; unset, they're only named. */
 	openAui = $state<(file: AuiFileUsed) => void>();
 }
@@ -46,5 +48,6 @@ export function fillViewStatus(
 	status.save = view && (() => view.save(edits.edits));
 	status.always = view && (() => view.save(edits.edits, { always: true }));
 	status.discard = () => edits.discard();
+	status.editHeading = edits.choices.editHeading;
 	status.openAui = from.openAui;
 }

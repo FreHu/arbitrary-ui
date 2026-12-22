@@ -17,7 +17,8 @@ import type {
 	RowCommands
 } from './table/row-commands';
 import type { OpenLink } from './links';
-import type { RulesFrom } from './context';
+import type { Paging, RulesFrom } from './context';
+import type { ViewChoices } from '../document/view-choices.svelte';
 import { renderView } from './render-once.svelte';
 // Loads the page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
 import './layout.css';
@@ -38,6 +39,8 @@ export async function show(
 		tableTools?: Snippet;
 		openRow?: string;
 		treeOpen?: boolean;
+		choices?: ViewChoices;
+		paging?: Paging;
 	} = {}
 ) {
 	// Waits for the resize event too (browser-setup.ts), which would close a menu opened before it.

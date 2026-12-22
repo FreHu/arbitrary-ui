@@ -27,7 +27,6 @@
 	} from '@arbitrary-ui/core/infer/aui';
 	import { type Row } from '@arbitrary-ui/core/infer/shape';
 	import { titleRank } from '@arbitrary-ui/core/infer/title-rank';
-	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import ContextMenu from './ContextMenu.svelte';
 	import { countFormatter, optionsAt, settings } from './context';
 	import { Paged } from './table/paged.svelte';
@@ -56,17 +55,22 @@
 	import SelectItemsButton from './table/SelectItemsButton.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
+	import TableModes from './table/TableModes.svelte';
+	import { imageOf } from './tile-image';
 	import TileThumb from './TileThumb.svelte';
 	import TileGlyph from './TileGlyph.svelte';
 
 	let {
 		items,
 		path,
-		fieldOptions
+		fieldOptions,
+		ontable
 	}: {
 		items: Record<string, unknown>[];
 		path: Path;
 		fieldOptions: FieldOptions | undefined;
+		/** Shows the items as a table, or as its cards; unset, the tiles offer neither. */
+		ontable?: (cards: boolean) => void;
 	} = $props();
 
 	const s = settings();
@@ -110,19 +114,6 @@
 	const columnOptions = $derived(
 		new Map(keys.map((k) => [k, optionsAt(s, [...path, 0, k])]))
 	);
-
-	/** Finds the image a row holds: from the opened folder by its path, or in the data. */
-	function imageOf(row: Record<string, unknown>) {
-		for (const k of keys) {
-			const v = row[k];
-			if (typeof v !== 'string') continue;
-			const f = formatValue(k, v, row);
-			if (f.kind !== 'image') continue;
-			if (f.local) return { local: f.local };
-			if (f.inline && f.href) return { inline: f.href };
-		}
-		return undefined;
-	}
 
 	/** Names the icon a column's `icons` option gives one of the row's values; a file's, else. */
 	function iconOf(row: Record<string, unknown>) {
@@ -189,8 +180,7 @@
 	);
 	/** Holds where the page controls go: where the `pager` option says, else the reader's setting. `none` is a table's: tiles page anyway. */
 	const pagerAt = $derived(
-		(fieldOptions?.pager === 'none' ? undefined : fieldOptions?.pager)
-			?? s.paging?.controls
+		[fieldOptions?.pager, s.paging?.controls].find((p) => p && p !== 'none')
 			?? 'both'
 	);
 	let grid = $state<HTMLUListElement>();
@@ -281,13 +271,21 @@
 </script>
 
 <div class="au-tiles tiles">
-	{#if picking || s.tableTools}
-		<!-- Picking tiles to act on them together, as a table picks its rows; the host's layout buttons beside. -->
+	{#if picking || s.tableTools || ontable}
+		<!-- Picking tiles to act on them together, as a table picks its rows; the host's layout buttons beside,
+		     or the ways to show the items, as the table's toolbar has them. -->
 		<div
 			class="au-selection pick-bar"
 			{@attach arrowsBetweenButtons}
 		>
-			{#if s.tableTools}{@render s.tableTools()}{/if}
+			{#if s.tableTools}{@render s.tableTools()}{:else if ontable}
+				<TableModes
+					mode="tiles"
+					withTiles
+					withCode={false}
+					onmode={(m) => ontable(m === 'cards')}
+				/>
+			{/if}
 			<!-- As a table's: the same icon, where it sits there. -->
 			{#if picking}<SelectItemsButton {sel} />{/if}
 			{#if picking && sel.on}
@@ -343,7 +341,7 @@
 </div>
 
 {#snippet tile(row: Record<string, unknown>, i: number, action: boolean)}
-	{const image = $derived(imageOf(row))}
+	{const image = $derived(imageOf(row, keys))}
 	{const iconName = $derived(iconOf(row))}
 	{const badge = $derived(badgeOf(row))}
 	<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->

@@ -67,6 +67,7 @@
 		type Reveal,
 		type KeyMark
 	} from './context';
+	import DocumentHeading from './DocumentHeading.svelte';
 	import DocumentSearch from './find/DocumentSearch.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import { hasContents } from './markdown/markdown-contents';
@@ -324,8 +325,8 @@
 		return edits.length ? withAuiEdits(auiOptions, edits) : auiOptions;
 	});
 
-	/** Holds the reader's heading for the whole document, whatever the data holds. */
-	const heading = $derived(auiOptions.$?.heading?.trim());
+	/** Holds the heading for the whole document, whatever the data holds. */
+	const heading = $derived(shownOptions.$?.heading?.trim() ?? '');
 
 	/** Holds the select option's JSONPath query: only what it finds shows. */
 	// With the reader's choices over the files': Show only this sets it as one (show-only.ts).
@@ -844,7 +845,7 @@
 	// Scrollbars show on the box under the pointer only, across the page (scrollbars.ts).
 	$effect(showScrollbarsOnHover);
 
-	/** Holds the mode picked above a value shown as code, by pathKey, for its table to open in: never saved. */
+	/** Holds the mode picked above a value shown as code or as tiles, by pathKey, for its table to open in: never saved. */
 	const codeCards = new SvelteMap<string, boolean>();
 	// A markdown file's block is saved under the key its options already use, else by its name, which editing
 	// the text can't move.
@@ -1300,7 +1301,12 @@
 				{@render docTools()}
 			</div>
 		{/if}
-		{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
+		<DocumentHeading
+			{heading}
+			{choices}
+			written={auiOptions.$?.heading}
+			editable={!!onviewedits}
+		/>
 		<WebImagesOffer {images} />
 		{#if 'pending' in shown}
 			<p class="au-select au-select-running note">

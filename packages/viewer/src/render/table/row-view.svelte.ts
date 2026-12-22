@@ -852,9 +852,15 @@ export class RowView {
 			: 0
 	);
 
-	/** Says the table has no pages (`pager: none`): every line in one, the table drawing those on screen. */
+	/**
+	 * Says the table has no pages (`pager: none`): every line in one, the table drawing those on screen.
+	 * Cards page anyway, as tiles do: side by side and of any height, their place can't be worked out.
+	 */
 	readonly unpaged = $derived.by(
-		() => this.#host.fieldOptions()?.pager === 'none'
+		() =>
+			!this.#host.columns.cards
+			&& (this.#host.fieldOptions()?.pager
+				?? this.#host.settings.paging?.controls) === 'none'
 	);
 
 	get pageCount() {

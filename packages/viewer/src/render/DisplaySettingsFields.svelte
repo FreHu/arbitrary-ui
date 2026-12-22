@@ -328,6 +328,7 @@
 					<option value="both">{t('settings.pagerBoth')}</option>
 					<option value="top">{t('settings.pagerTop')}</option>
 					<option value="bottom">{t('settings.pagerBottom')}</option>
+					<option value="none">{t('settings.pagerNone')}</option>
 				</select>
 			</label>
 		</div>

@@ -18,31 +18,57 @@ vi.mock(
 	() => import('../../export/download-testing')
 );
 
-describe('exporting a view changed and not saved', () => {
-	it('masks the page by a mask picked in the column settings', async () => {
-		localStorage.clear();
-		await page.viewport(1400, 1000);
-		await render(Page);
-		const input = document.querySelector<HTMLInputElement>('input.file-input')!;
-		const list = new DataTransfer();
-		list.items.add(
-			new File(
-				[
-					JSON.stringify([
-						{ id: 1, card: '4242 4242 4242 4242' },
-						{ id: 2, card: '5555 5555 5555 4444' }
-					])
-				],
-				'cards.json',
-				{ type: 'application/json' }
-			)
-		);
-		input.files = list.files;
-		input.dispatchEvent(new Event('change', { bubbles: true }));
-		await expect
-			.poll(() => document.querySelector('.au-table td[data-key="card"]'))
-			.toBeTruthy();
+/** Opens the app on a file of two cards. */
+async function openCards() {
+	exported.length = 0;
+	localStorage.clear();
+	await page.viewport(1400, 1000);
+	await render(Page);
+	const input = document.querySelector<HTMLInputElement>('input.file-input')!;
+	const list = new DataTransfer();
+	list.items.add(
+		new File(
+			[
+				JSON.stringify([
+					{ id: 1, card: '4242 4242 4242 4242' },
+					{ id: 2, card: '5555 5555 5555 4444' }
+				])
+			],
+			'cards.json',
+			{ type: 'application/json' }
+		)
+	);
+	input.files = list.files;
+	input.dispatchEvent(new Event('change', { bubbles: true }));
+	await expect
+		.poll(() => document.querySelector('.au-table td[data-key="card"]'))
+		.toBeTruthy();
+}
 
+describe('exporting a view changed and not saved', () => {
+	it('titles the page by a heading given in the View menu', async () => {
+		await openCards();
+		await userEvent.click(
+			page.getByRole('button', { name: t('app.viewMenu') })
+		);
+		await userEvent.click(
+			page.getByRole('menuitem', { name: t('app.documentHeading') })
+		);
+		await userEvent.fill(
+			page.getByRole('textbox', { name: t('document.headingLabel') }),
+			'Test cards'
+		);
+		await userEvent.keyboard('{Enter}');
+		await userEvent.click(
+			page.getByRole('button', { name: t('app.exportPage'), exact: true })
+		);
+		await expect.poll(() => exported.length).toBe(1);
+		expect(exported[0].title).toBe('Test cards');
+		expect(exported[0].auiOptions.$?.heading).toBe('Test cards');
+	});
+
+	it('masks the page by a mask picked in the column settings', async () => {
+		await openCards();
 		await openSettings(
 			document.querySelector('.au-table td[data-key="card"]')!
 		);

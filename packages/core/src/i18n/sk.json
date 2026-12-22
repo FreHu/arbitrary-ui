@@ -885,7 +885,7 @@
 	"settings.pagerTop": "Hore",
 	"settings.pagerBottom": "Dole",
 	"settings.pagerBoth": "Hore aj dole",
-	"settings.pagerTitle": "Kam tabuľka umiestni tlačidlá stránok a voľbu počtu položiek na stránku.",
+	"settings.pagerTitle": "Kam tabuľka umiestni tlačidlá stránok a voľbu počtu položiek na stránku. Bez nich sú všetky riadky v jednom dlhom zozname; karty majú stránky naďalej.",
 	"settings.startOver": "Začať odznova",
 	"settings.startOverHint": "Zabudne otvorené súbory a priečinky, vaše nastavenia a rozloženie a vložený text, ktorý nie je v súbore, ako pri prvej návšteve. Súbory zostanú, kde sú, a rovnako aj váš licenčný kľúč.",
 	"settings.startOverConfirm": "Začať odznova ako pri prvej návšteve? Vložený text, ktorý nie je v súbore, sa stratí.",

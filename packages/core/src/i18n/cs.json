@@ -885,7 +885,7 @@
 	"settings.pagerTop": "Nahoře",
 	"settings.pagerBottom": "Dole",
 	"settings.pagerBoth": "Nahoře i dole",
-	"settings.pagerTitle": "Kam tabulka umístí tlačítka stránek a volbu počtu položek na stránku.",
+	"settings.pagerTitle": "Kam tabulka umístí tlačítka stránek a volbu počtu položek na stránku. Bez nich jsou všechny řádky v jednom dlouhém seznamu; karty stránky mají dál.",
 	"settings.startOver": "Začít znovu",
 	"settings.startOverHint": "Zapomene otevřené soubory a složky, vaše nastavení a rozvržení a vložený text, který není v souboru, jako při první návštěvě. Soubory zůstanou, kde jsou, a stejně tak váš licenční klíč.",
 	"settings.startOverConfirm": "Začít znovu jako při první návštěvě? Vložený text, který není v souboru, se ztratí.",

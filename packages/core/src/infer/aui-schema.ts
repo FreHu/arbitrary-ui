@@ -414,7 +414,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 			bottom:
 				'Below the table. The item count shows even when there is only one page.',
 			both: 'Above and below the table',
-			none: 'No pages. Every item is in one table, and only those on screen are drawn, as a file list scrolls. This works for tables only. Tiles still page.'
+			none: 'No pages. Every item is in one table, and only those on screen are drawn, as a file list scrolls. On paper, it is the first 1,000. This works for tables only. Cards and tiles still page.'
 		}
 	},
 	valueDistribution: {

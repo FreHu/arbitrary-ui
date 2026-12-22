@@ -3,6 +3,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import Preview from './Preview.svelte';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import './layout.css';
 
 const files = [
@@ -305,5 +307,75 @@ describe('the keyboard among tiles', () => {
 		link('docs').focus();
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.poll(stops).toEqual([link('orders.json')]);
+	});
+});
+
+describe('the tiles button beside Table and Cards', () => {
+	const PIXEL =
+		'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+	const pictures = ['Lamp', 'Chair', 'Desk'].map((name, i) => ({
+		name,
+		price: 10 * i,
+		photo: PIXEL
+	}));
+	const mode = (name: string) =>
+		page.getByRole('button', { name, exact: true });
+
+	/** Shows `value` for a host that saves the view; returns the edits it would save. */
+	async function saving(value: unknown, options = {}) {
+		let edits: AuiEdit[] = [];
+		await render(Preview, {
+			value,
+			auiOptions: options,
+			onviewedits: (e: AuiEdit[]) => (edits = e)
+		});
+		return () => edits;
+	}
+
+	it('shows the items as tiles, and Table goes back', async () => {
+		const edits = await saving(pictures);
+		await userEvent.click(mode(t('table.modeTiles')));
+		await expect
+			.poll(() => document.querySelectorAll('.au-tile img').length)
+			.toBe(3);
+		await expect
+			.poll(edits)
+			.toEqual([{ pattern: '$', option: 'view', value: 'tiles' }]);
+		await userEvent.click(mode(t('common.table')));
+		await expect
+			.poll(() => document.querySelectorAll('.au-row').length)
+			.toBe(3);
+		expect(edits()).toEqual([]);
+	});
+
+	it('goes back from tiles the file sets, to a table or cards, and to tiles again', async () => {
+		const edits = await saving(files, auiOptions);
+		await userEvent.click(mode(t('table.modeCards')));
+		await expect.poll(() => document.querySelector('.au-cards')).toBeTruthy();
+		await expect.poll(edits).toEqual([
+			{ pattern: '$', option: 'view', value: undefined },
+			{ pattern: '$', option: 'cards', value: true }
+		]);
+		await userEvent.click(mode(t('common.table')));
+		await expect.poll(() => document.querySelector('.au-cards')).toBeNull();
+		await userEvent.click(mode(t('table.modeTiles')));
+		await expect
+			.poll(() => document.querySelectorAll('.au-tile').length)
+			.toBe(3);
+		expect(edits()).toEqual([]);
+	});
+
+	it('goes from one item’s tile to a table of it', async () => {
+		await saving([pictures[0]], { $: { view: 'tiles' } });
+		await userEvent.click(mode(t('common.table')));
+		await expect
+			.poll(() => document.querySelectorAll('.au-row').length)
+			.toBe(1);
+	});
+
+	it('is left out where no item holds a picture', async () => {
+		await saving(pictures.map(({ name, price }) => ({ name, price })));
+		await expect.element(mode(t('table.modeCards'))).toBeVisible();
+		expect(mode(t('table.modeTiles')).query()).toBeNull();
 	});
 });

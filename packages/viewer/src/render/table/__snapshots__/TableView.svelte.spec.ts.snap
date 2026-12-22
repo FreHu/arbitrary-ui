@@ -2,7 +2,7 @@
 
 exports[`orders with exchange rates > a money column’s menu with a rate field: color, conversion, totals 1`] = `
 [
-  "» Amount Money · All 60 values are unique [Pin left] [Pin right] [Show below the row] [Hide]",
+  "» Amount Money · All 60 values are unique [Pin left] [Pin right] [Show below the row] [Show below the row, closed] [Hide]",
   "Column:",
   "  Filter",
   "  Histogram",
@@ -44,7 +44,7 @@ exports[`orders with exchange rates > a money column’s menu with a rate field:
 
 exports[`pinned columns > a pinned column’s menu offers Unpin 1`] = `
 [
-  "» SKU Identifier · All 6 values are unique [Unpin [x]] [Pin right] [Show below the row] [Hide]",
+  "» SKU Identifier · All 6 values are unique [Unpin [x]] [Pin right] [Show below the row] [Show below the row, closed] [Hide]",
   "Column:",
   "  Filter",
   "  Settings",

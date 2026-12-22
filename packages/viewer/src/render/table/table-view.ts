@@ -51,8 +51,8 @@ export const SELECT = `${BUTTON} tool-select`;
 
 export const PAGE_SIZES = [10, 25, 50, 100];
 
-/** Names the ways a table's items can show (TableModes): a table, cards of fields, or code. */
-export type TableMode = 'table' | 'cards' | 'code';
+/** Names the ways a table's items can show (TableModes): a table, cards of fields, tiles of pictures, or code. */
+export type TableMode = 'table' | 'cards' | 'tiles' | 'code';
 
 /** Sets the length below which a cell's text rarely wraps past two lines, so it isn't cut short to open. */
 export const LONG_TEXT = 80;

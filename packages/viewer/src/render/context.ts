@@ -33,19 +33,19 @@ import {
 	type VariantAt
 } from './schema-index';
 
-import type { PagerPlace } from '@arbitrary-ui/core/infer/aui';
+import type { Pager } from '@arbitrary-ui/core/infer/aui';
 import type { WebSites } from '@arbitrary-ui/core/infer/web-sites';
 import type { MediaKind } from './web-media';
 import type { EmbeddedFiles } from './find/embedded-files.svelte';
 import type { HiddenMatches } from './find/hidden-matches.svelte';
 
-export { PAGER_PLACES, type PagerPlace } from '@arbitrary-ui/core/infer/aui';
+export { PAGERS, type Pager } from '@arbitrary-ui/core/infer/aui';
 
 /** Holds how the reader wants tables paged: how many rows a page starts with, and where the controls sit. */
 export interface Paging {
 	/** Holds the rows per page for a table whose options don't say; unset, the table's own default. */
 	readonly pageSize?: number;
-	readonly controls: PagerPlace;
+	readonly controls: Pager;
 }
 
 /** Names the aui files a comparison's rules come from (openTogether). */
@@ -200,7 +200,7 @@ export interface RenderSettings {
 	readonly cells?: CellChoices;
 	/** Tells whether the host can write the choices into the aui file (Save view): the field menus are offered only then. */
 	readonly savesView?: boolean;
-	/** Holds the mode picked above a value shown as code (cards or not), by pathKey: its table opens in it once. */
+	/** Holds the mode picked above a value shown as code or as tiles (cards or not), by pathKey: its table opens in it once. */
 	readonly codeCards?: SvelteMap<string, boolean>;
 	/**
 	 * Opens the menu of a field that is no column (an object's), right-clicked at `at`: its settings for

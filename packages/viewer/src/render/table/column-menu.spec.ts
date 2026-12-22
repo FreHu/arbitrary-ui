@@ -220,8 +220,8 @@ describe('columnMenuItems', () => {
 			hide: nothing,
 			pinned: undefined,
 			pin: nothing,
-			detail: false,
-			toggleDetail: nothing
+			detail: undefined,
+			setDetail: nothing
 		},
 		filter: undefined,
 		compare: [],

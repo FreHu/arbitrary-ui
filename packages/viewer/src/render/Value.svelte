@@ -51,7 +51,8 @@
 		rootOptionsOf,
 		settings
 	} from './context';
-	import { choiceBase } from '../document/view-choices.svelte';
+	import { choiceBase, optionsBefore } from '../document/view-choices.svelte';
+	import { hasPicture } from './tile-image';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
 	import ObjectView from './ObjectView.svelte';
@@ -107,7 +108,7 @@
 		if (code) s.choices?.cover(path, 'view', 'code', { exact: true });
 		else s.choices?.putBack(path, 'view', choiceBase(s), { exact: true });
 	}
-	/** Holds the mode picked above the code, for the table to open in once. */
+	/** Holds the mode picked above the code or the tiles, for the table to open in once. */
 	const startCards = $derived(s.codeCards?.get(pathKey(path)));
 	const views = $derived(
 		viewsOf(value, {
@@ -121,6 +122,36 @@
 	/** Holds the rows a split made, with where each came from; drawn in place of the value. */
 	const split = $derived(shapeView(views).split);
 	const data = $derived(split?.rows ?? value);
+	/** Holds the items as tiles take them: a list of objects as it is in the data, not gathered or split. */
+	const tileItems = $derived(
+		s.choices
+			&& !s.tableTools
+			&& !from
+			&& !split
+			&& Array.isArray(value)
+			&& value.every(isPlainObject)
+			? value
+			: undefined
+	);
+	/** Tells whether the table offers tiles: its items hold a picture, or the file shows them as tiles. */
+	const offersTiles = $derived(
+		!!tileItems
+			&& (optionsBefore(choiceBase(s), path)?.view === 'tiles'
+				|| hasPicture(tileItems, !!s.localFile))
+	);
+	const showTiles = () => s.choices?.cover(path, 'view', 'tiles');
+	/** Shows tiles as the table they were before, or the one the items make, in rows or as cards. */
+	function tilesToTable(cards: boolean) {
+		s.codeCards?.set(pathKey(path), cards);
+		const { choices } = s;
+		choices?.putBack(path, 'view', choiceBase(s));
+		// Items that make no table by themselves (one alone, or none like another) are asked to.
+		if (
+			!choices?.chosen(path, 'view')
+			&& shapeFor(value, key, undefined).kind !== 'table'
+		)
+			choices?.set(path, 'view', 'table');
+	}
 	/** Finds where a cell of rows gathered from many places sits: a pivot side's, the split's, or the caller's. */
 	const placeOf = $derived.by((): PlaceOf | undefined => {
 		if (shape.kind === 'table' && shape.pivot)
@@ -395,6 +426,7 @@
 					oncode={s.choices && !shape.pivot
 						? () => showAsCode(true)
 						: undefined}
+					ontiles={offersTiles && !shape.pivot ? showTiles : undefined}
 					{startCards}
 					onstarted={() => s.codeCards?.delete(pathKey(path))}
 					{placeOf}
@@ -409,6 +441,7 @@
 			items={data as Record<string, unknown>[]}
 			{path}
 			{fieldOptions}
+			ontable={tileItems && s.dataTools !== false ? tilesToTable : undefined}
 		/>
 	{:else if shape.kind === 'list'}
 		<ListView

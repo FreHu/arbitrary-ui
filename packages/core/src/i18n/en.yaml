@@ -267,6 +267,9 @@ app:
   viewNothingToSave: 'Nothing to save: the view is as it opened.'
   # Menu item beside the Save view button: goes back to the view the aui file describes.
   discardViewChanges: 'Discard changes'
+  # Item in the same menu: opens a field for the heading shown in big letters above the document, which
+  # is also an exported page's title. The same whether the document has one yet or not.
+  documentHeading: 'Document heading…'
   # Heading in that menu, above the aui files the options come from.
   optionsFrom: 'Options from'
   # Note beside an aui file in that menu. {n} is the formatted number, e.g. 68 options.
@@ -1667,7 +1670,12 @@ menu:
   detail: 'Show below the row'
   # Tooltip of that button while the column is still a column.
   detailTitle: 'Show in full on a line under each row, across the table.'
-  # Tooltip of that button while the column shows under each row: makes it a column again.
+  # Icon button beside that one: the same line under each row, but closed, only the column's name showing
+  # until it is clicked. For a long text read now and then. Its name, read by screen readers.
+  detailClosed: 'Show below the row, closed'
+  # Tooltip of that button while the column doesn't show so.
+  detailClosedTitle: 'Show on a line under each row that opens with a click.'
+  # Tooltip of either button while the column shows that way: makes it a column again.
   detailOffTitle: 'Show as a column again'
   # Icon button at the end of a field's line in the New column list: shows that field in full on a line
   # under each row instead of as a column. {field} is the field's name.
@@ -2186,8 +2194,11 @@ settings:
   # Option in that dropdown: the page buttons sit above and below the table.
   # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
   pagerBoth: 'Above and below'
-  # Tooltip on that dropdown: what the page buttons hold.
-  pagerTitle: 'Where a table puts its page buttons and the choice of items per page.'
+  # Option in that dropdown: tables have no pages, and all their rows are in one long scroll.
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerNone: 'None'
+  # Tooltip on that dropdown: what the page buttons hold, and what a table does without them (pagerNone).
+  pagerTitle: 'Where a table puts its page buttons and the choice of items per page. Without them, all rows are in one long scroll; cards keep their pages.'
   # Heading of the web app's settings section that puts the app back as on a first visit, and the
   # button in it. 'Start over' is a verb.
   startOver: 'Start over'
@@ -2516,6 +2527,10 @@ table:
   # Button in that group: each item a card listing its fields.
   modeCards: 'Cards'
   modeCardsTitle: 'Each item a card of its fields'
+  # Button in that group, where items hold a picture: each item its picture over its name, as a file
+  # manager shows a folder of images.
+  modeTiles: 'Tiles'
+  modeTilesTitle: 'Each item its picture and name'
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Code'
   modeCodeTitle: "The items as written in the file, or as JSON where the file isn't text."
@@ -2532,6 +2547,9 @@ table:
   expandAllTitle: 'Open every group of the tree'
   # Tooltip of the toolbar's Collapse all button: closes all of the tree.
   collapseAllTitle: 'Close every group of the tree'
+  # Under a printed table shown without pages, which has too many items to print: {shown} of its
+  # {total} are printed, from the first, already formatted.
+  printedItems: 'Items on paper: the first {shown} of {total}.'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: "Columns on paper: {shown} of {total}; the rest don't fit across the page."
@@ -3107,6 +3125,10 @@ document:
   # Its tooltip: what it does, its key, the way to change one cell without it, and how to take a change
   # back. Not when a change is saved: that differs from one place to another.
   editTitle: 'Edit values in the tables (E). To change one cell, double-click it. Ctrl+Z takes a change back.'
+  # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
+  headingEdit: 'Edit heading (F2)'
+  # Screen-reader name of that field. The document may have no heading yet.
+  headingLabel: 'Document heading'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'On this page'

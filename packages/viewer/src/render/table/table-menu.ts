@@ -28,6 +28,7 @@ import IconListOrdered from '~icons/lucide/list-ordered';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
 import IconPanelBottom from '~icons/lucide/panel-bottom';
+import IconPanelBottomClosed from '~icons/lucide/panel-bottom-dashed';
 import IconUnfold from '~icons/lucide/unfold-vertical';
 import IconWaypoints from '~icons/lucide/waypoints';
 import IconX from '~icons/lucide/x';
@@ -223,6 +224,9 @@ export function sortItem(o: {
 	};
 }
 
+/** Says how a column's line below each row starts: in full, or closed under its heading. */
+export type DetailLine = 'open' | 'closed';
+
 /**
  * Adds icons that pin to either edge, show below the row and hide, beside the column's name at the
  * top of its menu.
@@ -232,8 +236,10 @@ export function columnHeaderActions(o: {
 	hide: () => void;
 	pinned: PinSide | undefined;
 	pin: (side: PinSide | false) => void;
-	detail: boolean;
-	toggleDetail: () => void;
+	/** Says how the column shows below its row, unset where it is a column. */
+	detail: DetailLine | undefined;
+	/** Shows it below the row so; undefined makes it a column again. */
+	setDetail: (line: DetailLine | undefined) => void;
 }): MenuOption[] {
 	return [
 		{
@@ -253,9 +259,20 @@ export function columnHeaderActions(o: {
 		{
 			label: t('menu.detail'),
 			icon: IconPanelBottom,
-			title: o.detail ? t('menu.detailOffTitle') : t('menu.detailTitle'),
-			checked: o.detail,
-			onclick: o.toggleDetail
+			title:
+				o.detail === 'open' ? t('menu.detailOffTitle') : t('menu.detailTitle'),
+			checked: o.detail === 'open',
+			onclick: () => o.setDetail(o.detail === 'open' ? undefined : 'open')
+		},
+		{
+			label: t('menu.detailClosed'),
+			icon: IconPanelBottomClosed,
+			title:
+				o.detail === 'closed'
+					? t('menu.detailOffTitle')
+					: t('menu.detailClosedTitle'),
+			checked: o.detail === 'closed',
+			onclick: () => o.setDetail(o.detail === 'closed' ? undefined : 'closed')
 		},
 		{
 			label: t('menu.hide'),

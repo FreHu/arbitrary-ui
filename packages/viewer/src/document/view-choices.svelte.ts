@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
@@ -65,6 +66,22 @@ export class ViewChoices {
 	/** Remembers the choices `cover` set others over, by the same keys as #saved. Nothing shows them. */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #covered = new Map<string, unknown>();
+
+	/** Holds what opens the heading's field in each view that shows the document, in the order they came. */
+	#headingFields = $state.raw<readonly (() => void)[]>([]);
+
+	/** Opens the field for the document's heading, in the first view showing it; undefined where none is. */
+	get editHeading(): (() => void) | undefined {
+		return this.#headingFields[0];
+	}
+
+	/** Takes `open`, which opens a view's heading field, while that view shows. Returns what lets go of it. */
+	offerHeadingField(open: () => void): () => void {
+		this.#headingFields = [...untrack(() => this.#headingFields), open];
+		return () => {
+			this.#headingFields = this.#headingFields.filter((o) => o !== open);
+		};
+	}
 
 	/** Starts with `choices`: what Back to a comparison brings with it. */
 	constructor(choices: readonly Choice[] = []) {

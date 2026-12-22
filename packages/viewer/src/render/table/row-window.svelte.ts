@@ -1,6 +1,11 @@
 // Draws only the lines of an unpaged table (`pager: none`) that are on screen, with room above and
 // below for the rest, so a file list scrolls through thousands of rows without drawing them all.
 
+/**
+ * Limits how many lines of an unpaged table print. Paper needs them all drawn at once: 1,000 take about
+ * two seconds, 100,000 hang the page for minutes.
+ */
+export const PRINTED_LINES = 1000;
 /** Sets how many lines are drawn past each edge of the screen: a quick scroll shows rows, not a gap. */
 const OVERSCAN = 20;
 /** Holds the height a row is taken to have before one is measured, in px. */
@@ -140,15 +145,19 @@ export class RowWindow {
 		this.update();
 	}
 
-	/** Takes the rows' height from those drawn, when it differs from the one assumed by a pixel or more. */
+	/** Takes the lines' height from those drawn, when it differs from the one assumed by a pixel or more. */
 	#measure(body: HTMLElement) {
 		const rows = body.querySelectorAll<HTMLElement>(
 			':scope > tr:not(.au-spacer)'
 		);
-		if (!rows.length) return;
+		// A line may take several rows: its own, its details under it, a value opened below.
+		const lines = body.querySelectorAll(
+			':scope > :is(tr.au-row, tr.au-group)'
+		).length;
+		if (!lines) return;
 		let sum = 0;
 		for (const r of rows) sum += r.getBoundingClientRect().height;
-		const h = sum / rows.length;
+		const h = sum / lines;
 		if (h > 0 && Math.abs(h - this.rowHeight) >= 1) this.rowHeight = h;
 	}
 }

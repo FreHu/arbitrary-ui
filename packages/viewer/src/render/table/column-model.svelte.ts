@@ -796,16 +796,22 @@ export class ColumnModel {
 		);
 		return (
 			(cards !== undefined || [...own.values()].some((d) => d !== undefined))
-			&& [...now].every(([c, d]) => d === !!(own.get(c) ?? cards))
+			&& [...now].every(
+				([c, d]) =>
+					d === !!(own.get(c) ?? cards)
+					// Closed by the reader is a choice of its own, which the files don't make.
+					&& !(d && this.isClosedDetail(c) && own.get(c) !== 'closed')
+			)
 		);
 	}
 
 	/**
 	 * Shows the columns `detail` names under each row, or back in their columns. Every shown column a detail
 	 * is the table's `cards`; otherwise each column says, and cards the options set are turned off. Back
-	 * to what the files' own options say, those stand.
+	 * to what the files' own options say, those stand. A closed one stays closed.
 	 */
 	setDetails(detail: ReadonlyMap<ColumnKey, boolean>) {
+		const closed = new Set(this.available.filter(this.isClosedDetail));
 		const now = new Map(
 			this.available.map((c) => [c, detail.get(c) ?? this.isDetail(c)])
 		);
@@ -818,6 +824,7 @@ export class ColumnModel {
 		if (shown.length && shown.every((c) => now.get(c))) {
 			this.setTableOption('cards', true);
 			for (const c of shown) {
+				if (closed.has(c)) continue;
 				this.setColumnOption(c, 'detail', undefined);
 				// Among cards, a column kept out of them by its option joins them.
 				if (this.resolveColumnOptions(c)?.detail === false)
@@ -830,6 +837,7 @@ export class ColumnModel {
 		const touched = cardsBefore ? this.available : [...detail.keys()];
 		for (const c of touched) {
 			const below = now.get(c)!;
+			if (below && closed.has(c)) continue;
 			const own = this.#fileColumnOption(c, 'detail');
 			// A file's "closed" stays closed, rather than a plain `true`.
 			this.setColumnOption(
@@ -843,6 +851,15 @@ export class ColumnModel {
 	/** Shows one column under each row, or back in its column. */
 	setDetail = (c: ColumnKey, detail: boolean) =>
 		this.setDetails(new Map([[c, detail]]));
+
+	/** Shows one column under each row, its line starting open, or closed under its heading. */
+	setDetailLine(c: ColumnKey, line: 'open' | 'closed') {
+		if (!this.isDetail(c)) this.setDetail(c, true);
+		const own = this.#fileColumnOption(c, 'detail');
+		const detail = line === 'closed' ? line : true;
+		const said = own ?? !!this.#host.fieldOptions()?.cards;
+		this.setColumnOption(c, 'detail', detail === said ? undefined : detail);
+	}
 
 	pinSide = (c: ColumnKey): PinSide | undefined => {
 		if (this.isDetail(c)) return undefined;

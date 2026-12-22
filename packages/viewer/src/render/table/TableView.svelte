@@ -159,7 +159,7 @@
 	import type { Comparison } from './comparison';
 	import { TableState } from './table-state.svelte';
 	import { choiceUnless } from '../../document/view-choices.svelte';
-	import { RowWindow } from './row-window.svelte';
+	import { PRINTED_LINES, RowWindow } from './row-window.svelte';
 	import Sparkline from '../charts/Sparkline.svelte';
 	import { placedAt, type Gathered, type PlaceOf } from './cells';
 	import type { HiddenBy } from '../find/hidden-matches.svelte';
@@ -187,6 +187,7 @@
 		cellText,
 		onmatched,
 		oncode,
+		ontiles,
 		startCards,
 		onstarted,
 		placeOf,
@@ -243,6 +244,8 @@
 		onmatched?: (rows: Row[]) => void;
 		/** Shows the table as written in the file instead (`view: "code"`); unset, the menu doesn't offer it. */
 		oncode?: () => void;
+		/** Shows the items as tiles; unset where they hold no picture. */
+		ontiles?: () => void;
 		/** Opens it as cards (`true`) or rows (`false`), as picked above its code; unset, as it was. */
 		startCards?: boolean;
 		/** Says startCards was taken: a table made again later opens as the reader left it. */
@@ -433,9 +436,10 @@
 			text: (n, cells) => formatValue(c, n, cells, s.format, own).text
 		});
 	});
-	/** Switches between rows, cards and code, from the toolbar. */
+	/** Switches between rows, cards, tiles and code, from the toolbar. */
 	function setMode(mode: TableMode) {
 		if (mode === 'code') oncode?.();
+		else if (mode === 'tiles') ontiles?.();
 		else cm.setCards(mode === 'cards');
 	}
 	/** Holds the scrolling box around the table. */
@@ -609,6 +613,7 @@
 		pagerPlaces({
 			option: fieldOptions?.pager,
 			pick: s.paging?.controls,
+			unpaged: rv.unpaged,
 			toolbar,
 			searchOpen,
 			pageCount: rv.pageCount
@@ -818,10 +823,13 @@
 	let body = $state<HTMLTableSectionElement>();
 	/** Holds which lines an unpaged table draws: those on screen (`pager: none`). */
 	const win = new RowWindow(() => rv.visible.length);
-	/** Says the table draws only the lines on screen: unpaged, and not printing, which needs every row. */
+	/** Says the table draws only the lines on screen: unpaged, and not printing, which needs them all. */
 	const windowed = $derived(rv.unpaged && !printing.on);
-	/** Lists the lines drawn: a page, or an unpaged table's window. */
-	const drawn = $derived(windowed ? win.slice(rv.visible) : rv.visible);
+	/** Lists the lines drawn: a page, or an unpaged table's window; on paper, its first PRINTED_LINES. */
+	const drawn = $derived.by(() => {
+		if (windowed) return win.slice(rv.visible);
+		return rv.unpaged ? rv.visible.slice(0, PRINTED_LINES) : rv.visible;
+	});
 	$effect(() => {
 		if (!windowed || !body) return;
 		return win.attach(body);
@@ -1550,6 +1558,7 @@
 					{cardsPerRow}
 					{fittedCards}
 					onmode={setMode}
+					withTiles={!!ontiles}
 					moreOn={sel.on || maximized}
 					code={!!oncode}
 					pager={pagerAt.above ? pager : undefined}
@@ -1839,6 +1848,14 @@
 					{/if}
 				</table>
 			</div>
+			{#if printing.on && drawn.length < rv.visible.length}
+				<p class="print-cut">
+					{t('table.printedItems', {
+						shown: fmtCount(drawn.length),
+						total: fmtCount(rv.visible.length)
+					})}
+				</p>
+			{/if}
 			{#if printed.cut}
 				<p class="print-cut">
 					{t('table.printedColumns', {

@@ -43,6 +43,7 @@
 		cardsPerRow,
 		fittedCards,
 		onmode,
+		withTiles,
 		moreOn,
 		code,
 		pager,
@@ -76,6 +77,8 @@
 		/** Counts the cards a line holds as laid out, while no number is set. */
 		fittedCards: number | undefined;
 		onmode: (mode: TableMode) => void;
+		/** Offers Tiles beside Table and Cards. */
+		withTiles: boolean;
 		/** Marks the … button on: selecting, or maximized, both turned on from its menu. */
 		moreOn: boolean;
 		/** Tells whether the table can show as written in the file, which the … menu then offers. */
@@ -151,11 +154,12 @@
 {/snippet}
 
 {#snippet modes()}
-	<!-- Code is in the … menu: the switch keeps to the two ways of showing the table. -->
+	<!-- Code is in the … menu: the switch keeps to the ways of showing the items. -->
 	<TableModes
 		mode={cm.cards ? 'cards' : 'table'}
 		perRow={cardsPerRow}
 		fitted={fittedCards}
+		{withTiles}
 		withCode={false}
 		{onmode}
 		onperrow={(n) => cm.setTableOption('cardsPerRow', n ?? null)}

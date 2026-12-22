@@ -144,10 +144,9 @@ export type TileIcon = (typeof TILE_ICONS)[number];
 /** Lists how big a tiles view's tiles can be (see the `tileSize` option). */
 export const TILE_SIZES = ['small', 'medium', 'large'] as const;
 export type TileSize = (typeof TILE_SIZES)[number];
-/** Says where a table puts its page controls: above it, below it, or both (see the `pager` option). */
-export const PAGER_PLACES = ['top', 'bottom', 'both'] as const;
-export type PagerPlace = (typeof PAGER_PLACES)[number];
-const PAGERS = [...PAGER_PLACES, 'none'] as const;
+/** Says where a table puts its page controls: above it, below it, or both; `none` for no pages (see the `pager` option). */
+export const PAGERS = ['top', 'bottom', 'both', 'none'] as const;
+export type Pager = (typeof PAGERS)[number];
 const PINNED_EDGES = ['start', 'end'] as const;
 export const SCALES = ['shade', 'bar', 'diverge'] as const;
 export type ColorScale = (typeof SCALES)[number];
@@ -939,7 +938,7 @@ export const OPTIONS = {
 	pageSize: whole(PAGE_SIZES.min, PAGE_SIZES.max),
 	/**
 	 * Puts a table's page controls above it, below it or both, whatever the reader's display settings say;
-	 * `none`: no pages, every row in one, only those on screen drawn.
+	 * `none`: no pages, every row in one, only those on screen drawn; cards and tiles page anyway.
 	 */
 	pager: oneOf(PAGERS),
 	/** Shows or hides the small chart under each column heading: shares of its values, or how they spread. */

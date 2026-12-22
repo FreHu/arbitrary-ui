@@ -2144,7 +2144,7 @@ settings:
   # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
   pagerBoth: 'Nahoře i dole'
   # Tooltip on that dropdown: what the page buttons hold.
-  pagerTitle: 'Kam tabulka umístí tlačítka stránek a volbu počtu položek na stránku.'
+  pagerTitle: 'Kam tabulka umístí tlačítka stránek a volbu počtu položek na stránku. Bez nich jsou všechny řádky v jednom dlouhém seznamu; karty stránky mají dál.'
   # Heading of the web app's settings section that puts the app back as on a first visit, and the
   # button in it. 'Start over' is a verb.
   startOver: 'Začít znovu'

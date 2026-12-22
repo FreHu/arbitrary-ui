@@ -69,7 +69,12 @@ import { formulaStarts, type FormulaStart } from './formula-starts';
 import type { RowSelection } from './selection.svelte';
 import type { ChartChoice, TableChartState } from './table-charts.svelte';
 import type { PinSide } from './table-columns';
-import { columnsItems, uniqueAmong, type Uniqueness } from './table-menu';
+import {
+	columnsItems,
+	uniqueAmong,
+	type DetailLine,
+	type Uniqueness
+} from './table-menu';
 import { valueSettings } from './value-settings';
 
 /** Describes what a table hands its menus: its parts, its props, and what the menus do to it. */
@@ -1025,6 +1030,12 @@ export class TableMenus {
 		// certain; a bigger table's first rows, only an option.
 		const found = uniqueAmong(cm.rows, column);
 		const facts = this.#factsOf(column, found);
+		const openLine: DetailLine | undefined = cm.isDetail(column)
+			? 'open'
+			: undefined;
+		const detailLine: DetailLine | undefined = cm.isClosedDetail(column)
+			? 'closed'
+			: openLine;
 		return {
 			label: cm.labelOf(column),
 			kind: facts.kind,
@@ -1036,8 +1047,9 @@ export class TableMenus {
 				hide: () => cm.setHidden(column, true),
 				pinned: cm.pinSide(column),
 				pin: (side: PinSide | false) => cm.setPin(column, side),
-				detail: cm.isDetail(column),
-				toggleDetail: () => cm.setDetail(column, !cm.isDetail(column))
+				detail: detailLine,
+				setDetail: (line: DetailLine | undefined) =>
+					line ? cm.setDetailLine(column, line) : cm.setDetail(column, false)
 			},
 			filter: h.rows.filters.menuLine(column, cell, cells),
 			compare: h.compareItems()?.(column, row) ?? [],

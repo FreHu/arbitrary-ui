@@ -17,8 +17,8 @@ import {
 	useTextSize
 } from './colorScheme';
 import {
-	PAGER_PLACES,
-	type PagerPlace,
+	PAGERS,
+	type Pager,
 	type Paging,
 	type WebMedia
 } from './render/context';
@@ -156,8 +156,8 @@ export class DisplaySettings {
 	/** Holds the rows per page a table starts with when its options don't say. */
 	pageSize = $state<PageSizeChoice>('auto');
 
-	/** Holds where a table puts its page buttons and the rows-per-page pick. */
-	pager = $state<PagerPlace>('bottom');
+	/** Holds where a table puts its page buttons and the rows-per-page pick; `none` for no pages. */
+	pager = $state<Pager>('bottom');
 
 	/** Holds how many items a guess about a table reads, and the most a table may have to show its value distribution. */
 	sampleSize = $state<SampleSizeChoice>('5000');
@@ -253,7 +253,7 @@ export class DisplaySettings {
 		this.webMediaSites = readWebSites(read(STORE.webMedia));
 		this.savesView = read(STORE.savesView) === 'on';
 		this.pageSize = oneOf(read(STORE.pageSize), PAGE_SIZE_CHOICES, 'auto');
-		this.pager = oneOf(read(STORE.pager), PAGER_PLACES, 'bottom');
+		this.pager = oneOf(read(STORE.pager), PAGERS, 'bottom');
 		this.sampleSize = oneOf(
 			read(STORE.sampleSize),
 			SAMPLE_SIZE_CHOICES,

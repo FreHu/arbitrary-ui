@@ -235,6 +235,40 @@ describe('a control that takes back what it did', () => {
 		expect(t.edits()).toEqual([]);
 	});
 
+	it('a column’s line below the row starts closed, or in full, as the reader picks', () => {
+		const t = under({ note: { detail: true }, city: { detail: 'closed' } });
+		t.columns.setDetailLine(note, 'closed');
+		expect(t.columns.isClosedDetail(note)).toBe(true);
+		expect(t.edits()).toEqual([
+			{ pattern: '$[].note', option: 'detail', value: 'closed' }
+		]);
+		// Another column moved below and back leaves it closed.
+		t.columns.setDetail(name, true);
+		t.columns.setDetail(name, false);
+		expect(t.columns.isClosedDetail(note)).toBe(true);
+		t.columns.setDetailLine(note, 'open');
+		expect(t.edits()).toEqual([]);
+		t.columns.setDetailLine(city, 'open');
+		expect(t.columns.isDetail(city)).toBe(true);
+		expect(t.columns.isClosedDetail(city)).toBe(false);
+		expect(t.edits()).toEqual([
+			{ pattern: '$[].city', option: 'detail', value: true }
+		]);
+		t.rows.dispose();
+	});
+
+	it('a line that starts closed stays so among cards', () => {
+		const t = under({});
+		t.columns.setDetailLine(note, 'closed');
+		t.columns.setCards(true);
+		expect(t.columns.cards).toBe(true);
+		expect(t.columns.isClosedDetail(note)).toBe(true);
+		t.columns.setCards(false);
+		expect(t.columns.isClosedDetail(note)).toBe(true);
+		expect(t.columns.isDetail(name)).toBe(false);
+		t.rows.dispose();
+	});
+
 	it('a default the file writes out stays written once picked again: page size, hidden, dates', () => {
 		const t = under({
 			$: { pageSize: 25 },

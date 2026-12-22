@@ -46,6 +46,7 @@ export interface MessageArgs {
 	'app.dockBottom': never;
 	'app.dockSide': never;
 	'app.dockSplitTitle': never;
+	'app.documentHeading': never;
 	'app.dropFiles': never;
 	'app.droppedFolderCut': { cut: 'both' | 'deep' | 'files'; depth: string | number; n: string | number; names: string | number };
 	'app.droppedFolderOnce': { names: string | number };
@@ -454,6 +455,8 @@ export interface MessageArgs {
 	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
 	'document.formulasAsOf': { when: string | number };
+	'document.headingEdit': never;
+	'document.headingLabel': never;
 	'document.keyRepeated': { count: number; n: string | number };
 	'document.longRow': { count: number; line: string | number; n: string | number };
 	'document.longRows': { count: number; n: string | number };
@@ -910,6 +913,8 @@ export interface MessageArgs {
 	'menu.decimals': never;
 	'menu.decimalsAuto': never;
 	'menu.detail': never;
+	'menu.detailClosed': never;
+	'menu.detailClosedTitle': never;
 	'menu.detailField': { field: string | number };
 	'menu.detailOffTitle': never;
 	'menu.detailTitle': never;
@@ -1082,6 +1087,7 @@ export interface MessageArgs {
 	'settings.pager': never;
 	'settings.pagerBoth': never;
 	'settings.pagerBottom': never;
+	'settings.pagerNone': never;
 	'settings.pagerTitle': never;
 	'settings.pagerTop': never;
 	'settings.sampleSize': never;
@@ -1238,6 +1244,8 @@ export interface MessageArgs {
 	'table.modeCardsTitle': never;
 	'table.modeCode': never;
 	'table.modeCodeTitle': never;
+	'table.modeTiles': never;
+	'table.modeTilesTitle': never;
 	'table.more': never;
 	'table.newItemValue': { column: string | number };
 	'table.nextPage': never;
@@ -1249,6 +1257,7 @@ export interface MessageArgs {
 	'table.pickedCells': { count: number; n: string | number };
 	'table.previousPage': never;
 	'table.printedColumns': { shown: string | number; total: string | number };
+	'table.printedItems': { shown: string | number; total: string | number };
 	'table.range': { first: string | number; last: string | number; total: string | number };
 	'table.refCloseTitle': { ref: string | number };
 	'table.refOpenTitle': { ref: string | number };

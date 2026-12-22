@@ -1,9 +1,11 @@
 <script lang="ts">
-	// Switches how a table's items show, from its toolbar or from above its code: as rows, as cards
-	// (with how many sit side by side), or as code. Leaves out code where the host has no code view.
+	// Switches how a table's items show, from its toolbar or from above its tiles or code: as rows, as
+	// cards (with how many sit side by side), as tiles where they hold pictures, or as code. Leaves out
+	// code where the host has no code view.
 	import type { Component } from 'svelte';
 	import IconBraces from '~icons/lucide/braces';
 	import IconLayoutGrid from '~icons/lucide/layout-grid';
+	import IconImages from '~icons/lucide/images';
 	import IconTable from '~icons/lucide/table';
 	import { MAX_CARDS_PER_ROW } from '@arbitrary-ui/core/infer/aui';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -15,6 +17,7 @@
 		mode,
 		perRow,
 		fitted,
+		withTiles = false,
 		withCode,
 		onmode,
 		onperrow
@@ -24,6 +27,8 @@
 		perRow?: number;
 		/** Counts the cards a line holds as laid out: the box shows it greyed while no number is set. */
 		fitted?: number;
+		/** Offers Tiles: where the items hold pictures, or the file shows them as tiles. */
+		withTiles?: boolean;
 		/** Offers Code: where the host can show the items as code. */
 		withCode: boolean;
 		onmode: (mode: TableMode) => void;
@@ -35,9 +40,14 @@
 	const MODES: [TableMode, PlainKey, PlainKey, Component][] = [
 		['table', 'common.table', 'common.table', IconTable],
 		['cards', 'table.modeCards', 'table.modeCardsTitle', IconLayoutGrid],
+		['tiles', 'table.modeTiles', 'table.modeTilesTitle', IconImages],
 		['code', 'table.modeCode', 'table.modeCodeTitle', IconBraces]
 	];
-	const shown = $derived(MODES.filter(([m]) => m !== 'code' || withCode));
+	const shown = $derived(
+		MODES.filter(
+			([m]) => (m !== 'code' || withCode) && (m !== 'tiles' || withTiles)
+		)
+	);
 </script>
 
 <div

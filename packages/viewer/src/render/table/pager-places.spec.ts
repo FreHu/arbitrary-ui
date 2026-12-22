@@ -5,6 +5,7 @@ const at = (o: Partial<PagerContext> = {}) =>
 	pagerPlaces({
 		option: undefined,
 		pick: undefined,
+		unpaged: false,
 		toolbar: true,
 		searchOpen: false,
 		pageCount: 5,
@@ -29,7 +30,14 @@ describe('pagerPlaces', () => {
 	});
 
 	it('shows none in an unpaged table', () => {
-		expect(at({ option: 'none' })).toEqual({ above: false, below: false });
+		expect(at({ option: 'none', unpaged: true })).toEqual({
+			above: false,
+			below: false
+		});
+	});
+
+	it('puts them below in cards, which page though the pick is no pages', () => {
+		expect(at({ pick: 'none' })).toEqual({ above: false, below: true });
 	});
 
 	it('below, shows them on one page only where they are below alone', () => {
