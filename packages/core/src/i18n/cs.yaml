@@ -2911,14 +2911,15 @@ variants:
   label: 'Podoby, které tu schéma povoluje'
   # Name of a form the schema gives no name to. {n} is its position, e.g. Form 2.
   form: 'Podoba {n, number}'
-  # Tooltip on a tab the value doesn't take, when the schema lists no fields for it.
-  otherForm: 'Jiná podoba, kterou tu schéma povoluje; tahle hodnota ji nemá.'
-  # Tooltip on a tab the value doesn't take. {fields} lists the fields that form has, e.g. IBAN and
-  # account holder.
-  otherFormFields: 'Jiná podoba, kterou tu schéma povoluje, s poli {fields}; tahle hodnota ji nemá.'
-  # Shown under the tabs when the value takes none of the forms.
-  none: 'Neodpovídá žádné z těchto podob, proto není otevřená žádná.'
-  # Shown under the tabs when the value fits several forms. {forms} lists them, each quoted, e.g.
+  # Tooltip on a tab the value doesn't take, under the form's own description. {other} is yes where
+  # another tab is open, no where the value takes none of the forms, or several.
+  otherForm: 'Jedna z podob, které schéma povoluje.{other, select, yes { Tahle hodnota má jinou.} no {} other {}}'
+  # The same for a form the schema neither names nor describes (Form 2): {fields} lists its fields, e.g.
+  # IBAN and account holder.
+  otherFormFields: 'Jedna z podob, které schéma povoluje, s poli {fields}.{other, select, yes { Tahle hodnota má jinou.} no {} other {}}'
+  # Note after the last tab when the value takes none of the forms.
+  none: 'Neodpovídá žádné z těchto podob'
+  # The same when the value fits several forms. {forms} lists them, each quoted, e.g.
   # “Card” and “PayPal”.
   several: 'Odpovídá {forms}, ale schéma povoluje jen jednu.'
 

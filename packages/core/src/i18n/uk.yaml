@@ -2916,14 +2916,15 @@ variants:
   label: 'Варіанти, які тут дозволяє схема'
   # Name of a form the schema gives no name to. {n} is its position, e.g. Form 2.
   form: 'Варіант {n, number}'
-  # Tooltip on a tab the value doesn't take, when the schema lists no fields for it.
-  otherForm: 'Інший варіант, який тут дозволяє схема; це значення не таке.'
-  # Tooltip on a tab the value doesn't take. {fields} lists the fields that form has, e.g. IBAN and
-  # account holder.
-  otherFormFields: 'Інший варіант, який тут дозволяє схема, з полями {fields}; це значення не таке.'
-  # Shown under the tabs when the value takes none of the forms.
-  none: 'Не відповідає жодному з цих варіантів, тому жоден не відкритий.'
-  # Shown under the tabs when the value fits several forms. {forms} lists them, each quoted, e.g.
+  # Tooltip on a tab the value doesn't take, under the form's own description. {other} is yes where
+  # another tab is open, no where the value takes none of the forms, or several.
+  otherForm: 'Один із варіантів, які дозволяє схема.{other, select, yes { Це значення має інший.} no {} other {}}'
+  # The same for a form the schema neither names nor describes (Form 2): {fields} lists its fields, e.g.
+  # IBAN and account holder.
+  otherFormFields: 'Один із варіантів, які дозволяє схема, з полями {fields}.{other, select, yes { Це значення має інший.} no {} other {}}'
+  # Note after the last tab when the value takes none of the forms.
+  none: 'Не відповідає жодному з цих варіантів'
+  # The same when the value fits several forms. {forms} lists them, each quoted, e.g.
   # “Card” and “PayPal”.
   several: 'Відповідає {forms}, але схема дозволяє лише один.'
 

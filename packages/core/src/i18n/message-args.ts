@@ -1373,8 +1373,8 @@ export interface MessageArgs {
 	'variants.form': { n: number };
 	'variants.label': never;
 	'variants.none': never;
-	'variants.otherForm': never;
-	'variants.otherFormFields': { fields: string | number };
+	'variants.otherForm': { other: 'no' | 'yes' };
+	'variants.otherFormFields': { fields: string | number; other: 'no' | 'yes' };
 	'variants.several': { forms: string | number };
 	'webMedia.alwaysDomain': { domain: string | number };
 	'webMedia.alwaysNote': never;

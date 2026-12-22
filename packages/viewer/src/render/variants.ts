@@ -7,6 +7,18 @@ import type { Branch } from '@arbitrary-ui/core/infer/schema/variants';
 import { optionsAt, type RenderSettings } from './context';
 import type { VariantAt } from './schema-index';
 
+/** Finds a field no other branch has, which tells a branch apart where nothing names it. */
+const ownField = (branches: Branch[], i: number) =>
+	branches[i].fields.find((f) =>
+		branches.every((o, j) => j === i || !o.fields.includes(f))
+	);
+
+/** Tells whether only its position names a branch ("Form 2"). */
+export const isUnnamed = (branches: Branch[], i: number) => {
+	const b = branches[i];
+	return !b.title && !b.tag && !b.ref && ownField(branches, i) === undefined;
+};
+
 /**
  * Names each branch by what says most about it: its title; the value its tag field holds there
  * (`type: "card"`, named as options name that field's values); the definition it refers to
@@ -30,9 +42,7 @@ export function branchNames(
 				: named;
 		}
 		if (b.ref) return keyLabel(b.ref, s.format);
-		const own = b.fields.find((f) =>
-			branches.every((o, j) => j === i || !o.fields.includes(f))
-		);
+		const own = ownField(branches, i);
 		if (own) return label(own);
 		return t('variants.form', { n: i + 1 });
 	});

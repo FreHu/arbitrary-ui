@@ -2921,14 +2921,15 @@ variants:
   label: 'Forms the schema allows here'
   # Name of a form the schema gives no name to. {n} is its position, e.g. Form 2.
   form: 'Form {n, number}'
-  # Tooltip on a tab the value doesn't take, when the schema lists no fields for it.
-  otherForm: "Another form the schema allows here; this value doesn't take it."
-  # Tooltip on a tab the value doesn't take. {fields} lists the fields that form has, e.g. IBAN and
-  # account holder.
-  otherFormFields: "Another form the schema allows here, with {fields}; this value doesn't take it."
-  # Shown under the tabs when the value takes none of the forms.
-  none: 'Matches none of these forms, so none is open.'
-  # Shown under the tabs when the value fits several forms. {forms} lists them, each quoted, e.g.
+  # Tooltip on a tab the value doesn't take, under the form's own description. {other} is yes where
+  # another tab is open, no where the value takes none of the forms, or several.
+  otherForm: 'One of the forms the schema allows.{other, select, yes { This value has a different one.} no {} other {}}'
+  # The same for a form the schema neither names nor describes (Form 2): {fields} lists its fields, e.g.
+  # IBAN and account holder.
+  otherFormFields: 'One of the forms the schema allows, with {fields}.{other, select, yes { This value has a different one.} no {} other {}}'
+  # Note after the last tab when the value takes none of the forms.
+  none: 'Matches none of these forms'
+  # The same when the value fits several forms. {forms} lists them, each quoted, e.g.
   # “Card” and “PayPal”.
   several: 'Matches {forms}, but the schema allows only one.'
 

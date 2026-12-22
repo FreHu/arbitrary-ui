@@ -31,8 +31,8 @@ The **What a JSON Schema adds** example shows a terse export made readable this 
 
 Where the schema says a value takes exactly one of several forms (`oneOf`), the forms show as tabs above the object's fields. The form the value takes is open.
 
-- The other tabs can't be opened. They show what else the value could be. Hovering one gives its `description` and the fields it would have.
-- A value that takes none of the forms, or fits several, has no tab open, and a line under the tabs says so.
+- The other tabs can't be opened. They show what else the value could be. Hovering one gives its `description`, or its fields where the schema neither names nor describes it.
+- A value that takes none of the forms, or fits several, has no tab open, and a note beside or under the tabs says so.
 - In a table, the cell names the form before its summary, and the tabs show when it opens.
 - `anyOf`, where a value may fit several forms at once, shows no tabs.
 

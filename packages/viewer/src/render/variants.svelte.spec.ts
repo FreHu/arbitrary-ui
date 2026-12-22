@@ -70,9 +70,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			'Charged to a payment card'
 		);
 		expect(bank.getAttribute('aria-description')).toBe(
-			t('variants.otherFormFields', {
-				fields: listOf(['Type', 'IBAN', 'Account holder'], 'conjunction')
-			})
+			t('variants.otherForm', { other: 'yes' })
 		);
 		// The open tab names the fields below it; a click on another opens nothing.
 		const panel = document.querySelector('[role="tabpanel"]')!;
@@ -81,6 +79,43 @@ describe('the forms a schema’s oneOf allows', () => {
 		bank.click();
 		await new Promise((r) => requestAnimationFrame(r));
 		expect(tabState()[0][1]).toBe('true');
+	});
+
+	it('a tooltip says what the form is, that the value has another only where it has, and the fields of one nothing names', async () => {
+		const about = () => tabs().map((el) => el.getAttribute('aria-description'));
+		const forms = JSON.stringify({
+			properties: {
+				m: {
+					oneOf: [
+						{
+							title: 'A',
+							description: 'The first',
+							required: ['a'],
+							properties: { a: {} }
+						},
+						{ required: ['b', 'c'], properties: { b: {}, c: {} } },
+						{ required: ['c', 'b', 'a'], properties: { a: {}, b: {}, c: {} } }
+					]
+				}
+			}
+		});
+		const { rerender } = await render(Preview, {
+			value: { m: { a: 1 } },
+			schema: forms
+		});
+		const said = 'One of the forms the schema allows';
+		await expect
+			.poll(about)
+			.toEqual([
+				'The first',
+				`${said}, with B and C. This value has a different one.`,
+				expect.stringMatching(/different one\.$/)
+			]);
+		// It takes none, so it has no other either.
+		await rerender({ value: { m: { x: 1 } } });
+		await expect
+			.poll(() => about().slice(0, 2))
+			.toEqual([`The first\n${said}.`, `${said}, with B and C.`]);
 	});
 
 	it('the arrows move along every tab, the ones not open too; Tab lands on the open one', async () => {
@@ -143,6 +178,41 @@ describe('the forms a schema’s oneOf allows', () => {
 					)
 				})
 			);
+		const note = document.querySelector('.au-variant-none')!;
+		expect(
+			document
+				.querySelector('.au-variants [role="tablist"]')!
+				.getAttribute('aria-describedby')
+		).toBe(note.id);
+		expect(note.getBoundingClientRect().top).toBeLessThan(
+			tabs()[1].getBoundingClientRect().bottom
+		);
+	});
+
+	it('the note that no form fits stands after the last tab, under the tabs where there is no room, and is no tab', async () => {
+		await page.viewport(900, 600);
+		await render(Preview, {
+			value: { method: { type: 'cash' } },
+			schema
+		});
+		const note = () => document.querySelector<HTMLElement>('.au-variant-none')!;
+		await expect.poll(note).not.toBeNull();
+		const list = document.querySelector('.au-variants [role="tablist"]')!;
+		expect(list.contains(note())).toBe(false);
+		expect(list.getAttribute('aria-describedby')).toBe(note().id);
+		expect(note().tabIndex).toBe(-1);
+		const box = (el: Element) => el.getBoundingClientRect();
+		const last = () => box(tabs().at(-1)!);
+		expect(box(note()).left).toBeGreaterThanOrEqual(last().right);
+		expect(box(note()).top).toBeLessThan(last().bottom);
+
+		await page.viewport(340, 600);
+		await expect
+			.poll(() => box(note()).top)
+			.toBeGreaterThanOrEqual(last().bottom - 1);
+		expect(note().scrollWidth).toBeLessThanOrEqual(note().clientWidth);
+		// The tabs stand as they do without the note.
+		expect(new Set(tabs().map((el) => box(el).top)).size).toBe(1);
 	});
 
 	it('the Webhook deliveries example: the sample event’s type is open; an event of a type the schema doesn’t know has none', async () => {
