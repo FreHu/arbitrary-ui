@@ -213,6 +213,17 @@ describe('sameUnder', () => {
 		expect(sameUnder(1, '1', rules, { loose: true })).toBe(true);
 		expect(sameUnder(1, '1', rules)).toBe(false);
 	});
+
+	it('a number and its text inside a list differ, with rules and without', () => {
+		for (const rules of [
+			undefined,
+			rulesOf({ $: { compare: { trim: true } } })
+		])
+			expect(sameUnder([1], ['1'], rules, { loose: true })).toBe(false);
+		const anyOrder = rulesOf({ $: { compare: { unordered: true } } });
+		expect(sameUnder([2, 1], ['1', 2], anyOrder, { loose: true })).toBe(false);
+		expect(sameUnder([2, 1], [1, 2], anyOrder, { loose: true })).toBe(true);
+	});
 });
 
 describe('every kind of comparison follows the rules', () => {

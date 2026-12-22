@@ -295,8 +295,7 @@ function metAt(
 		const path = [...line.path, i];
 		const now: unknown = b[i];
 		const written = writtenPair(a, i, b);
-		if (sameUnder(item, now, rules, { path, loose: true, written, keys }))
-			continue;
+		if (sameUnder(item, now, rules, { path, written, keys })) continue;
 		const e = expected.at(path, item);
 		if (!e || !sameCellValue(now, e.to)) return undefined;
 		notes.push(e.note);

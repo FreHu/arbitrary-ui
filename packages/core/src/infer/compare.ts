@@ -475,8 +475,9 @@ export function sameUnder(
 	if (typeof a !== 'object' || typeof b !== 'object')
 		return stringify(a) === stringify(b);
 	if ((!rules || Array.isArray(a)) && sameText(a, b)) return true;
-	// Without rules only the value itself compares as its text, not one inside it.
-	const at = rules ? o : { ...o, loose: false };
+	// Only a line's own value compares as its text: not one inside a list in one cell, nor, without rules, in any.
+	const lines = rules && (!Array.isArray(a) || areObjectLists([a]));
+	const at = lines ? o : { ...o, loose: false };
 	if (Array.isArray(a) && Array.isArray(b))
 		return sameLists(a, b, r, rules, at);
 	if (!isPlainObject(a) || !isPlainObject(b))
