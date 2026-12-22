@@ -13,8 +13,8 @@ export const RUN_LOG = join(
 	'runs.ndjson'
 );
 
-/** Names what ran: the test suite, the lint, the fast lint, or the type check. */
-export type RunKind = 'test' | 'lint' | 'lint:fast' | 'check';
+/** Names what ran: the test suite, the lint, or the type check. */
+export type RunKind = 'test' | 'lint' | 'check';
 
 /** Holds one run's line. Times are in milliseconds. */
 export interface RunLine {

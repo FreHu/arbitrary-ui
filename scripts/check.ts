@@ -2,7 +2,7 @@
  * Runs `npm run check` and `npm run lint`: their steps run at once, each timed, then the total. A step's
  * own output shows only when it found something (an error, a warning, a file to format).
  *
- *   node scripts/check.ts types | lint | lint:fast
+ *   node scripts/check.ts types | lint
  *   node scripts/check.ts lint --fresh   # ESLint without its cache, as the release runs it
  */
 import { spawn } from 'node:child_process';
@@ -103,25 +103,25 @@ const STEPS: Record<string, Step[]> = {
 			'apps/web/src/service-worker'
 		].map(tscStep)
 	],
-	lint: lintSteps('eslint.config.js', 'eslint'),
-	// Without the rules that need types: cheap enough for several agents at once.
-	'lint:fast': lintSteps('eslint.fast.config.js', 'eslint-fast')
-};
-
-/** Lists the lint steps, ESLint with `config` and a cache of its own (a cache is per config). */
-function lintSteps(config: string, cache: string): Step[] {
-	return [
+	lint: [
 		{
 			name: 'prettier',
-			args: [bin('prettier/bin/prettier.cjs'), '--check', '--cache', '.'],
+			args: [
+				bin('prettier/bin/prettier.cjs'),
+				'--check',
+				'--cache',
+				// Shared with `npm run format`. Prettier deletes the cache at its default place whenever it runs
+				// without --cache, as on one file by hand.
+				'--cache-location',
+				'node_modules/.cache/prettier-repo',
+				'.'
+			],
 			warnOnly: true
 		},
 		{
 			name: 'eslint',
 			args: [
 				bin('eslint/bin/eslint.js'),
-				'--config',
-				config,
 				// The cache keeps a file's verdict until the file changes, though a type it reads may have
 				// changed since: --fresh lints from scratch, as CI does on a tag.
 				...(fresh
@@ -131,7 +131,7 @@ function lintSteps(config: string, cache: string): Step[] {
 							'--cache-strategy',
 							'content',
 							'--cache-location',
-							`node_modules/.cache/${cache}/`
+							'node_modules/.cache/eslint/'
 						]),
 				'.'
 			]
@@ -142,8 +142,8 @@ function lintSteps(config: string, cache: string): Step[] {
 			args: [bin('jscpd/run-jscpd.js')],
 			quietWhenPassing: true
 		}
-	];
-}
+	]
+};
 
 interface Result {
 	step: Step;

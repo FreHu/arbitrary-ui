@@ -35,7 +35,6 @@ The dev server neither shows the license notice that a self-hosted copy without 
 | `npm run bench`            | Every benchmark (`*.bench.ts`). Prints timings, never fails                                                                                                |
 | `npm run check`            | svelte-check over everything, then the packages again without Node's types, on TypeScript 7 ([below](#two-typescripts)). Runs all at once, times each step |
 | `npm run lint`             | prettier, ESLint with type-aware rules, and jscpd, all at once, each timed. Prettier only warns. See below for jscpd                                       |
-| `npm run lint:fast`        | The same without the rules that need types (`eslint.fast.config.js`), about 4x faster. For several agents at once                                          |
 | `npm run audit`            | npm audit, less the advisories `audit-reviewed.json` lists. See below                                                                                      |
 | `npm run format`           | prettier --write over everything                                                                                                                           |
 | `npm run examples`         | Rewrites the generated examples                                                                                                                            |

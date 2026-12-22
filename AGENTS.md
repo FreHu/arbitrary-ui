@@ -83,7 +83,6 @@ npx vitest run --project core      # one package's node specs, project named aft
 npx vitest run --project browser packages/viewer   # rendering specs, all packages in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything, and the packages again without Node's types (tsconfig.browser.json)
 npm run lint                       # prettier, ESLint with type-aware rules, jscpd (copied code)
-npm run lint:fast                  # the same without the rules that need types (eslint.fast.config.js): ~4x faster cold
 npm run check:export               # an exported page opens offline, shows the app's rows, sorts (also in the release + CI)
 npm run audit                      # npm audit less the advisories audit-reviewed.json says don't apply here
 npm run format                     # prettier --write over everything, the examples included
@@ -104,16 +103,20 @@ npm run aui-options                # write docs/aui-options.csv, every option of
 ```
 
 ```sh
-# iterating: the one spec
+# while working: the specs of what you change. no check, no lint between edits, unless types are the work
 npx vitest run --project core packages/core/src/infer/infer.spec.ts
 
-# before a commit: the pair; no test run unless behavior changed
-npm run check && npm run lint
+# before a commit, after the last edit: both once, side by side. one fails -> fix, run that one again, not both
+npm run check
+npm run lint
 
-# before handover or a push: the suite, once
+# before handover: the suite, once for all the commits together
 npm test
 ```
 
+- no wide run (`--project core --project viewer`) just before the suite: it finds nothing the suite wouldn't.
+- never run again to see the output again: send it to a file the first time, read the file.
+- a run that passed counts until the code changes. a change to docs or the changelog alone needs only the specs that read those files.
 - `--project browser` + `npm test` share one Chromium: one at a time, through `node scripts/browser-lock.ts -- <command>` when other agents may run them ([docs/testing.md](docs/testing.md)).
 - VS Code UI tests + builds = for changes to what they cover, not routine checks.
 - fresh clone: run `npm run examples` once - `fixtures/huge-table.json` (~20 MB) isn't committed.

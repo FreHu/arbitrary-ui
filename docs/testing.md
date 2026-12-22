@@ -66,7 +66,7 @@ Every run of the tests, the lint and the type check adds a line to `run-log/runs
 A line holds:
 
 - **When and on what:** the time, the commit, whether the tree had changes, and the machine: `pc`, or `ci` on GitHub.
-- **What ran:** `kind` (`test`, `lint`, `lint:fast`, `check`) and `scope`, `full` or the projects, files and filters given.
+- **What ran:** `kind` (`test`, `lint`, `check`) and `scope`, `full` or the projects, files and filters given.
 - **How long:** `wallMs`, and `parts`: a test run's node and browser phases, or each step of a lint or check (prettier, ESLint, each svelte-check program).
 - **For tests:** each project's files' time added up, Vitest's split of it (environment, setup, import, tests), the passed, failed and skipped counts, and the ten slowest files.
 
