@@ -20,7 +20,8 @@ it('stops a big table’s search on the reader’s word, keeping the rows found 
 	await box.fill(',5');
 	const stop = page.getByRole('button', { name: 'Stop' });
 	await expect.element(stop).toBeVisible();
-	await stop.click();
+	// In the page, at once: a click sent from outside may come after the search is through.
+	(stop.element() as HTMLElement).click();
 
 	await expect.poll(readout).not.toBeNull();
 	expect(stop.query()).toBeNull();
