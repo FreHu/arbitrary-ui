@@ -34,6 +34,7 @@ import { pageReport } from './page-file';
 import { brandUnderKey, readLicenseKey } from './license';
 import { asksHelp, commandHelp, HELP } from './help';
 import { withInput } from './stdin-file';
+import { completionScript, SHELLS } from './completion';
 
 /** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */
 const writtenInPlace = (value: string) => value.trimStart().startsWith('{');
@@ -558,6 +559,10 @@ const printHelp = async ([command]: string[]) =>
 	);
 const printVersion = async () =>
 	void process.stdout.write(`arbitrary-ui ${version}\n`);
+const printCompletion = async ([shell]: string[]) => {
+	if (!shell) throw new Error(`--comp takes a shell: ${SHELLS.join(', ')}.`);
+	process.stdout.write(completionScript(shell));
+};
 
 const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	export: exportCommand,
@@ -576,11 +581,14 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	'--help': printHelp,
 	'-h': printHelp,
 	'--version': printVersion,
-	'-v': printVersion
+	'-v': printVersion,
+	'--comp': printCompletion
 };
 
 async function main(argv: string[]) {
 	const [command = 'help', ...rest] = argv;
+	if (command.startsWith('--comp='))
+		return printCompletion([command.slice('--comp='.length)]);
 	const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
 	const own = asksHelp(rest) ? commandHelp(command) : undefined;
 	if (own) return void process.stdout.write(own);

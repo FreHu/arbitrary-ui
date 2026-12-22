@@ -39,6 +39,7 @@ export const HELP = `Usage:
                                    Write a JSON Schema of the data, inferred from it: types,
                                    formats, enums, required fields (default: to stdout)
   arbitrary-ui <command> --help    Print that command's help
+  arbitrary-ui --comp <shell>      Print a shell completion script: bash, zsh, fish, pwsh
   arbitrary-ui --version           Print the version
 
 Use - for <data file> to read from stdin (export, report, expr, page, select, search,
