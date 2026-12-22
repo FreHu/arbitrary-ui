@@ -211,3 +211,48 @@ it('reports schema problems in the options tab', async () => {
 		)
 		.not.toBeNull();
 });
+
+it('opens text past readOnlyAbove as read-only and blocks edits and formatting', async () => {
+	let value = '{"a":1}';
+	const { container, component, rerender } = await render(CodeEditor, {
+		get value() {
+			return value;
+		},
+		set value(v) {
+			value = v;
+		},
+		readOnlyAbove: 5
+	});
+	const view = viewIn(container)!;
+	expect(view.state.readOnly).toBe(true);
+	await expect
+		.poll(() => container.querySelector('.readonly-note')?.textContent)
+		.toMatch(/Read-only/);
+	view.dispatch({ selection: { anchor: 1 } });
+	type(view, '"b":2,');
+	component.format();
+	expect(view.state.doc.toString()).toBe('{"a":1}');
+	expect(value).toBe('{"a":1}');
+
+	// Switching to a smaller file lifts read-only and hides the notice.
+	await rerender({ value: '{}' });
+	await expect.poll(() => view.state.readOnly).toBe(false);
+	expect(container.querySelector('.readonly-note')).toBeNull();
+	view.dispatch({ selection: { anchor: 1 } });
+	type(view, '"x":1');
+	expect(view.state.doc.toString()).toBe('{"x":1}');
+});
+
+it('toggles read-only when switching into a text past readOnlyAbove', async () => {
+	const { container, rerender } = await render(CodeEditor, {
+		value: '{}',
+		readOnlyAbove: 10
+	});
+	const view = viewIn(container)!;
+	expect(view.state.readOnly).toBe(false);
+	expect(container.querySelector('.readonly-note')).toBeNull();
+
+	await rerender({ value: '{"name":"Ada"}' });
+	await expect.poll(() => view.state.readOnly).toBe(true);
+	expect(container.querySelector('.readonly-note')).not.toBeNull();
+});
