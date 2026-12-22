@@ -861,8 +861,9 @@
 		return rv.unpaged ? rv.visible.slice(0, PRINTED_LINES) : rv.visible;
 	});
 	$effect(() => {
-		if (!windowed || !body) return;
-		return win.attach(body);
+		const rows = windowed && body;
+		// Untracked: rows of uneven height would change what it reads with every draw, without end.
+		return rows ? untrack(() => win.attach(rows)) : undefined;
 	});
 	// Lines opened, closed, filtered or sorted: the window works out again what is on screen.
 	$effect(() => {

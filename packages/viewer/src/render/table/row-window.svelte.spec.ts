@@ -104,3 +104,18 @@ it('no pages: paper gets the first items, and says how many of all', async () =>
 	);
 	await expect.poll(() => drawn().length).toBeLessThan(200);
 });
+
+it('no pages: tall rows after short ones scroll by, and the table stays', async () => {
+	// Drawing the tall ones raises the height a row is taken to have, which moves the window off them.
+	const uneven = rows.map((r, i) => ({
+		...r,
+		note: i < 200 ? 'short' : 'lorem ipsum '.repeat(20)
+	}));
+	await show(uneven, unpaged);
+	const box = scroller();
+	for (let i = 0; i < 60; i++) {
+		box.scrollTop += 150;
+		await new Promise(requestAnimationFrame);
+	}
+	await expect.poll(() => Number(drawn()[0]?.slice(5))).toBeGreaterThan(50);
+});
