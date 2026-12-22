@@ -97,14 +97,14 @@ describe('pivot lists', () => {
 			'roles.q.n': { a: ['a', 'roles', 1, 'n'], b: ['b', 'roles', 0, 'n'] },
 			's.0.url': { b: ['b', 's', 0, 'url'] }
 		});
-		// Lined up in order of their values, items keep the place they have in their own list.
+		// Matched in another order, items keep the place they have in their own list.
 		const unordered: CompareRules = () =>
 			({ unordered: true }) as ReturnType<CompareRules>;
 		const sorted = placesOf(
 			{ a: { s: [{ url: 'z' }, { url: 'y' }] }, b: { s: [{ url: 'y' }] } },
 			unordered
 		);
-		expect(sorted['s.0.url']).toEqual({
+		expect(sorted['s.y.url']).toEqual({
 			a: ['a', 's', 1, 'url'],
 			b: ['b', 's', 0, 'url']
 		});

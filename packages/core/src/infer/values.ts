@@ -660,6 +660,25 @@ export const withValue = (wording: string, value: string) =>
 	`${wording} · ${value}`;
 
 /**
+ * Gives the name the `values` option has for a value, as a cell shows it: beside the value where two share
+ * the name. Undefined for a value without one.
+ */
+export function valueName(
+	value: unknown,
+	fieldOptions: FieldOptions | undefined
+): string | undefined {
+	if (!isPrimitive(value) || value === null || value === undefined)
+		return undefined;
+	const written = String(value);
+	const values = fieldOptions?.values;
+	const name =
+		values && Object.hasOwn(values, written) ? values[written] : undefined;
+	return name !== undefined && sharedWording(values, name)
+		? withValue(name, written)
+		: name;
+}
+
+/**
  * Lists the words before an ISO 3166 country code. A bare `region` isn't one: it is a market (NA, LATAM),
  * a game server, a cloud region or a state (`addressRegion: "CA"` is California, not Canada);
  * `regionCode` is a country, as YouTube and Google use it.

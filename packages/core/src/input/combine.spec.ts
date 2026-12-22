@@ -5,6 +5,8 @@ import { parseResponse } from '../infer/wire';
 import { combineFiles, fileKeys } from './combine';
 import { openTogether } from './open-together';
 import { compareRules } from '../infer/compare';
+import { comparisonOf } from '../infer/patch';
+import { isAuiFile } from './sidecar';
 import { t } from '../i18n/language.svelte';
 
 describe('fileKeys', () => {
@@ -473,6 +475,29 @@ describe('combineFiles', () => {
 			const f = files('{ "$.meta": { "compare": false } }');
 			expect(compared(f, ['meta', 'id'])).toBe(false);
 			expect(compared(f, ['at'])).toBe(true);
+		});
+
+		it.each([
+			['its own', 'prod.aui.json'],
+			['the folder’s', 'aui.json']
+		])('on "$" of %s aui file, applies to all the files hold', (_, name) => {
+			const rule = '{ "$": { "compare": { "tolerance": 5 } } }';
+			const objects = files(rule).map((f) =>
+				f.name === 'prod.aui.json' ? { ...f, name } : f
+			);
+			const lists = objects.map((f) =>
+				isAuiFile(f.name) ? f : { ...f, text: `[${f.text}]` }
+			);
+			for (const f of [objects, lists]) {
+				const together = openTogether(f);
+				expect(together.rules).toMatchObject({ names: [name], count: 1 });
+				const found = comparisonOf(
+					JSON.parse(together.text),
+					together.optionsIn('en')
+				)!;
+				expect(found.unmatched).toEqual([]);
+				expect(found.changes.map((c) => c.label.at(-1))).toEqual(['at']);
+			}
 		});
 
 		it('set differently by two files applies in neither, and each is told', () => {

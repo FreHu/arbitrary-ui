@@ -173,6 +173,7 @@ export async function showExample(
 		aui: l.auiText,
 		folders: l.folderAui,
 		parts: l.parts,
+		stated: l.stated,
 		schema: l.schema,
 		schemaFiles: l.schemaFiles,
 		language: 'en'

@@ -52,7 +52,7 @@ export function compareSuggestions(
 	for (const c of candidates) {
 		const rule: CompareRule = { ...under, ...c, compared: true };
 		const passes = pairs.filter(([a, b]) =>
-			sameUnder(a, b, () => rule, [], loose)
+			sameUnder(a, b, () => rule, { loose })
 		).length;
 		if (passes) out.push({ rule: c, passes });
 	}

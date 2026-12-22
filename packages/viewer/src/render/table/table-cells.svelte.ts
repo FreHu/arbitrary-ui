@@ -28,6 +28,7 @@ import {
 	keyMarkAt,
 	pathAttr,
 	variantAt,
+	optionsAt,
 	type RenderSettings
 } from '../context';
 import type { PinOffsets } from './pins.svelte';
@@ -324,10 +325,17 @@ export class TableCells {
 		const v = row.cells[c];
 		if (this.#host.rows.treeOn && c === KEY_COLUMN)
 			return { as: 'treeKey' } as const;
-		if (v === undefined)
-			return this.#host.pivot() && isComparedColumn(c)
+		if (v === undefined) {
+			const pivot = this.#host.pivot();
+			// A language without the plural form lacks nothing there.
+			const lacks =
+				pivot === 'missing'
+					? this.#host.rows.diffs?.get(row.key)?.has(c)
+					: pivot;
+			return lacks && isComparedColumn(c)
 				? ({ as: 'missing' } as const)
 				: ({ as: 'absent' } as const);
+		}
 		if (typeof v === 'object' && v !== null && Object.keys(v).length === 0)
 			return { as: 'empty' } as const;
 		if (this.#isSparkline(c, v)) return { as: 'series', values: v } as const;
@@ -406,7 +414,9 @@ export class TableCells {
 			key: this.primitiveKey(row, c),
 			parent: cm.parentOf(row, c),
 			path: [...h.path(), row.key, c],
-			fieldOptions: cm.columnOptions.get(c),
+			// A pivot's column is a file, its line a field: the cell shows by the options of that file's field.
+			fieldOptions:
+				(pivot && placed && optionsAt(s, placed)) || cm.columnOptions.get(c),
 			delta: cm.signed(
 				c,
 				comparison?.before(row.key)?.[c],

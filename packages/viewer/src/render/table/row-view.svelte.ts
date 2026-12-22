@@ -313,9 +313,14 @@ export class RowView {
 		this.page = 0;
 	}
 
+	/** Gives a row's key as its steps. Untracked: made anew with every choice, while the keys change only with the rows. */
+	readonly #stepsOf = (key: RowKey): readonly string[] =>
+		untrack(() => this.#host.tree())?.segments({ key, cells: {} }) ?? [
+			String(key)
+		];
 	/**
 	 * Pivot only: finds, per row, the cells worth a look. A `differs` pivot flags values that disagree
-	 * with the majority; a `missing` pivot (translations) flags the columns lacking the key.
+	 * with the majority; a `missing` pivot (translations) flags the languages lacking the text.
 	 */
 	readonly diffs = $derived.by(() => {
 		const pivot = this.#host.pivot();
@@ -326,7 +331,8 @@ export class RowView {
 			cm.rows,
 			cm.columns.filter(isComparedColumn),
 			pivot,
-			comparison
+			comparison,
+			this.#stepsOf
 		);
 		if (!comparison) return diffs;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a derived value, built whole and never changed in place
@@ -369,14 +375,11 @@ export class RowView {
 	readonly #wrong = $derived.by(() => {
 		const source = this.sourceLanguage;
 		if (source === undefined) return undefined;
-		// Untracked: made anew with every choice, while the keys it splits change only with the rows.
-		const segments = untrack(() => this.#host.tree())?.segments;
-		const at = (key: RowKey) => segments?.({ key, cells: {} }) ?? [String(key)];
 		return wrongPlaceholders(
 			this.#host.columns.rows,
 			[source, ...this.#languages.filter((c) => c !== source)],
 			source,
-			at
+			this.#stepsOf
 		);
 	});
 	/** Says what is wrong with a translation's placeholders, a line per problem. */

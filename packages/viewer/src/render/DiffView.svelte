@@ -12,19 +12,24 @@
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import {
 		columnKey,
+		comparesLanguages,
 		type ColumnKey,
 		type Row
 	} from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { countFormatter, settings } from './context';
+	import { countFormatter, optionsAt, settings } from './context';
 	import { BUTTON, SELECT } from './table/table-view';
 	import TableView from './table/TableView.svelte';
 	import CompareMenu from './table/CompareMenu.svelte';
 	import CopyDifferences from './table/CopyDifferences.svelte';
 	import {
 		diffKeyNotes,
+		comparedColumns,
 		expectedSeen,
-		rowChanges
+		leftOutByRules,
+		rowChanges,
+		sharedField,
+		withNames
 	} from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './table/comparison-rules.svelte';
 	import {
@@ -39,6 +44,7 @@
 	import ComparisonNotes from './table/ComparisonNotes.svelte';
 	import { diffComparison, fieldsAlwaysDiffering } from './table/comparison';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
+	import { areObjectLists } from '@arbitrary-ui/core/infer/list-keys';
 	import { ruleOptions } from '@arbitrary-ui/core/infer/compare';
 
 	/**
@@ -80,7 +86,11 @@
 		sides: 2,
 		values: () => [...lists[1], ...lists[3]]
 	});
-	const candidates = $derived(keyChoices(before, after));
+	/** The lists are one in two languages: a title is another in each. */
+	const languages = $derived(
+		comparesLanguages({ [lists[0]]: lists[1], [lists[2]]: lists[3] })
+	);
+	const candidates = $derived(keyChoices(before, after, languages));
 	/** Names the picker's choices that are no column. */
 	const POSITION = internalKey('position');
 	const VALUES = internalKey('values');
@@ -94,7 +104,7 @@
 		return without === VALUES ? BY_VALUES : undefined;
 	});
 	const diff = $derived(
-		diffRows(before, after, how, rules.rules, rules.expected)
+		diffRows(before, after, how, rules.rules, rules.expected, languages)
 	);
 	/** Holds what the rows are matched by, as the picker names it. */
 	const matchedBy = $derived(
@@ -211,12 +221,27 @@
 				label: keyLabel(field, s.format),
 				pairs: changed.map(pairOf),
 				focus: at && pairOf(at),
+				list: holdsLists(field)
+					? { path: [field], key: field, keys: diff.listKeys }
+					: undefined,
+				fieldLabel: (f) => keyLabel(f, s.format),
 				under: ruleOptions(rules.rules?.([field])),
 				locale: s.format.locale
 			}),
 			...expectItems(field, row)
 		];
 	}
+
+	/** Tells whether a column holds lists of objects, whose items are matched too. */
+	const holdsLists = (field: string) =>
+		areObjectLists(
+			[...before, ...after].flatMap((r) => {
+				const v = r[field];
+				return v === undefined || v === null
+					? []
+					: [Array.isArray(v) ? (v as unknown[]) : [v]];
+			})
+		) && [...before, ...after].some((r) => Array.isArray(r[field]));
 
 	/** Lists the columns that changed in every item both lists hold, that have no rule of their own yet. */
 	const alwaysDiffer = $derived.by(() => {
@@ -239,6 +264,22 @@
 	const nestedNames = $derived(
 		namesInside([...before, ...after].flatMap((r) => Object.values(r)))
 	);
+
+	/** Lists the differences, for Copy differences. */
+	const compared = () => {
+		const leftOut: string[] = [];
+		return withNames(
+			{
+				before: beforeName,
+				after: afterName,
+				changes: rowChanges(diff, rules.rules, leftOut),
+				columns: comparedColumns(diff),
+				expected: expectedSeen(diff, rules.expected),
+				leftOut: leftOutByRules(leftOut)
+			},
+			(_, at) => optionsAt(s, [...path, ...sharedField(at)])
+		);
+	};
 
 	/** Columns only one side has, or not compared, say so in their heading. */
 	const labels = $derived({
@@ -320,19 +361,11 @@
 			{/if}
 		</span>
 		<CompareMenu {rules} />
-		<CopyDifferences
-			compared={() => ({
-				before: beforeName,
-				after: afterName,
-				changes: rowChanges(diff, rules.rules),
-				columns: diff.columns,
-				expected: expectedSeen(diff, rules.expected)
-			})}
-		/>
+		<CopyDifferences {compared} />
 	</div>
 	<ComparisonNotes
-		missed={comparison.missed}
-		passed={comparison.passedCount}
+		{comparison}
+		{path}
 		fields={alwaysDiffer}
 		{keyNotes}
 		{rules}

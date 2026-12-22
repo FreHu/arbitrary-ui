@@ -62,7 +62,7 @@ import {
 } from './folder';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import { withRulesOf } from '@arbitrary-ui/core/input/rules-files';
-import type { AuiFile } from '@arbitrary-ui/core/infer/aui';
+import type { AuiFile, PartPlace } from '@arbitrary-ui/core/infer/aui';
 
 import {
 	asAuiName,
@@ -182,6 +182,10 @@ export interface Loaded {
 	folderAui?: FolderAui[];
 	/** Holds what the own aui files of files opened together say, each under its file's key (Combined.parts). */
 	parts?: AuiFile;
+	/** Holds where each of files opened together is in the document: their folders' `aui.json` apply there. */
+	compared?: readonly PartPlace[];
+	/** Holds what files opened together state themselves (Combined.stated). */
+	stated?: AuiFile;
 	/** Holds the data's JSON Schema, read beside it or where its `$schema` points. */
 	schema?: string;
 	/** Names where the schema was read, by path from the data's folder: what its problems are named by. */
@@ -1337,8 +1341,14 @@ export class Workspace {
 			settleAll(
 				files,
 				(f) => f.path,
-				async (f) =>
-					readFile(await f.handle.getFile(), undefined, this.textLocale)
+				async (f) => ({
+					...(await readFile(
+						await f.handle.getFile(),
+						undefined,
+						this.textLocale
+					)),
+					path: f.path
+				})
 			),
 			o?.entry.kind === 'folder' && files.length
 				? readFolderAui(

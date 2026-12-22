@@ -16,9 +16,17 @@ import {
 	type Path
 } from './aui';
 import { stringify } from './json';
-import { keyFault, listKey, matchItems } from './match-items';
+import { areObjectLists, listKey, listKeys, type ListKeys } from './list-keys';
+import {
+	keyFault,
+	keyIn,
+	matchLists,
+	NOT_IN_FIRST,
+	sharedNames
+} from './match-items';
 import { sumOfDecimalTexts } from './exact-sum';
 import {
+	anyWritten,
 	writtenPair,
 	canonical,
 	type WrittenPair,
@@ -29,17 +37,27 @@ import {
 export interface CompareRule extends CompareOption {
 	/** Tells whether the value is compared: `false` when the options leave it out of the comparison. */
 	compared: boolean;
+	/** Says what a list's items match by where the reader picked no field: no option says that. */
+	match?: MatchBy;
 }
+
+/** Names the ways to match a list's items that are no field: by all they hold, or by their place. */
+export type MatchBy = 'values' | 'position';
 
 /** Gives what a rule lets pass, without whether the value is compared: the options it was laid from. */
 export function ruleOptions(rule: CompareRule | undefined): CompareOption {
-	const out: CompareOption & { compared?: boolean } = { ...rule };
+	const out: CompareOption & Partial<CompareRule> = { ...rule };
 	delete out.compared;
+	delete out.match;
 	return out;
 }
 
-/** Gives the rule at a path inside one compared side: `[]` is the side itself, `["items", 0]` inside it. */
-export type CompareRules = (path: Path) => CompareRule;
+/**
+ * Gives the rule at a path inside one compared side: `[]` is the side itself, `["items", 0]` inside it,
+ * an item by its place in the first side, or NOT_IN_FIRST. `named`: the same path with matched items by their
+ * names (`["items", "A-1"]`), so a rule written on either applies; the one on the place wins.
+ */
+export type CompareRules = (path: Path, named?: Path) => CompareRule;
 
 /** Decides whether any option has a `compare`: without one, comparisons take their plain, faster path. */
 export const hasCompareOptions = (
@@ -52,34 +70,59 @@ export const hasCompareOptions = (
 /**
  * Builds the rules of the comparison at `at` (option `comparison`), each side `sides` levels below it:
  * 1 for files opened together and pivots (`$.<file>.…`), 2 for a diff's rows (`$.<file>[].…`).
- * Options on a path apply to what it holds too; `by` only to the list it names. Undefined when no
- * option says anything about comparing.
+ * Options on a path apply to what it holds too; `by` only to the list it names. One on a whole side
+ * (`$.*`), as a compared file's own `"$"` becomes, goes under the comparison's own. Undefined when no
+ * option says anything about comparing. `matchedBy` holds what the reader picked for lists that is no
+ * field, by their path inside a side (`$.orders[].lines`).
  */
 export function compareRules(
 	auiOptions: AuiOptions,
 	at: Path,
 	comparison: FieldOptions | undefined,
-	sides: 1 | 2
+	sides: 1 | 2,
+	matchedBy: ReadonlyMap<string, MatchBy> = new Map()
 ): CompareRules | undefined {
-	if (!hasCompareOptions(auiOptions, comparison)) return undefined;
+	if (!hasCompareOptions(auiOptions, comparison) && !matchedBy.size)
+		return undefined;
 	const memo = new Map<string, CompareRule>();
 	const base = [...at, ...Array<string>(sides).fill(EACH)];
-	const top: CompareRule = layer({ compared: true }, comparison?.compare);
-	const rule = (path: Path): CompareRule => {
+	const matchAt = (path: Path) =>
+		matchedBy.size ? matchedBy.get(listPattern(path)) : undefined;
+	const ruleOn = (path: Path) => resolveOptions(auiOptions, path)?.compare;
+	const own = (path: Path) => ruleOn([...base, ...path]);
+	const side = layer({ compared: true }, ruleOn(base.slice(0, at.length + 1)));
+	// A diff's sides are lists: a rule on every item of them says nothing of what matches the items.
+	const whole =
+		sides === 1 ? side : { ...layer(side, ruleOn(base)), by: side.by };
+	const top: CompareRule = {
+		...layer(whole, comparison?.compare),
+		match: matchAt([])
+	};
+	const rule: CompareRules = (path, named) => {
 		if (!path.length) return top;
-		const key = stringify(path);
+		// A name of digits alone reads as a place, which is what a path means by it.
+		const byName = named?.map((n, i) =>
+			/^\d+$/.test(String(n)) ? path[i] : n
+		);
+		const differs = byName?.some((n, i) => n !== path[i]) ? byName : undefined;
+		const key = stringify(differs ? [path, differs] : path);
 		let r = memo.get(key);
 		if (r) return r;
-		const above = rule(path.slice(0, -1));
+		const above = rule(path.slice(0, -1), differs?.slice(0, -1));
 		r = layer(
-			{ ...above, by: undefined },
-			resolveOptions(auiOptions, [...base, ...path])?.compare
+			{ ...above, by: undefined, match: matchAt(path) },
+			differs && own(differs)
 		);
+		r = layer(r, own(path));
 		memo.set(key, r);
 		return r;
 	};
 	return rule;
 }
+
+/** Writes the path of the lists at one place inside a side, every item's alike: `$.orders[].lines`. */
+export const listPattern = (path: Path) =>
+	pathPattern(path.map((p) => (typeof p === 'number' ? EACH : p)));
 
 /** Names a path that sets a `compare` and matches nothing compared, and the path meant, when it matches. */
 export interface UnmatchedRule {
@@ -118,25 +161,63 @@ export function unmatchedRules(
 		if (s.startsWith('[')) return side + s;
 		return `${side}.${s}`;
 	};
-	const open = new Map<string, string[]>();
-	for (const k of keys)
-		for (const p of [k, hintOf(k)]) open.set(p, parsePattern(p)!);
-	const walk = (v: unknown, path: Path) => {
-		for (const [p, segments] of open)
-			if (matches(segments, path)) open.delete(p);
-		if (!open.size) return;
-		if (Array.isArray(v)) v.forEach((x, i) => walk(x, [...path, i]));
-		else if (isPlainObject(v))
-			for (const [k, x] of Object.entries(v)) walk(x, [...path, k]);
-	};
+	const open = new Set<string>();
 	const base = [...at, ...Array<string>(sides).fill(EACH)];
-	for (const v of values) walk(v, base);
+	for (const k of keys)
+		for (const p of [k, hintOf(k)]) {
+			const segments = parsePattern(p)!;
+			// A path to a whole side is a rule on all it holds.
+			if (
+				matches(
+					segments,
+					base.slice(0, Math.max(segments.length, at.length + 1))
+				)
+			)
+				continue;
+			const inside = segments.slice(base.length);
+			if (
+				!matches(segments.slice(0, base.length), base)
+				|| !values.some((v, i) => holds(v, inside, sides === 2 || i === 0))
+			)
+				open.add(p);
+		}
 	return keys
 		.filter((k) => open.has(k) && (inside(k) || !open.has(hintOf(k))))
 		.map((key) => ({
 			key,
 			...(!open.has(hintOf(key)) && { hint: hintOf(key) })
 		}));
+}
+
+/**
+ * Tells whether `v` has a value at a pattern's segments; an item of a list by a value that names it, or by its
+ * place where `places` says places are counted in it.
+ */
+function holds(
+	v: unknown,
+	[first, ...rest]: string[],
+	places: boolean
+): boolean {
+	if (first === undefined) return true;
+	if (Array.isArray(v)) {
+		if (first === '*') return v.some((x) => holds(x, rest, places));
+		if (/^\d+$/.test(first))
+			return (
+				places
+				&& Number(first) < v.length
+				&& holds(v[Number(first)], rest, places)
+			);
+		return v.some(
+			(x) =>
+				isPlainObject(x)
+				&& Object.keys(x).some((f) => keyIn(x, f) === first)
+				&& holds(x, rest, places)
+		);
+	}
+	if (!isPlainObject(v)) return false;
+	if (first === '*')
+		return Object.values(v).some((x) => holds(x, rest, places));
+	return Object.hasOwn(v, first) && holds(v[first], rest, places);
 }
 
 /** Names a list's field stated as its key (`by`) that can't be: where the list is, which side it is wrong in, and why. */
@@ -227,13 +308,36 @@ function layer(
 const exactText = (n: number | bigint, text: DecimalText | undefined) =>
 	canonical(text ?? String(n));
 
-/** Compares values for a comparison without rules: by their JSON, so `{a, b}` and `{b, a}` differ. */
-function plainSame(a: unknown, b: unknown, written?: WrittenPair): boolean {
-	if (written && isNumeric(a) && isNumeric(b))
-		return exactText(a, written[0]) === exactText(b, written[1]);
+/**
+ * Compares values for a comparison without rules: by their JSON, so `{a, b}` and `{b, a}` differ. A list
+ * of objects inside is the same in any order, as a list compared by itself is.
+ */
+function plainSame(a: unknown, b: unknown, o: Inside): boolean {
+	if (o.written && isNumeric(a) && isNumeric(b))
+		return exactText(a, o.written[0]) === exactText(b, o.written[1]);
+	if (a === b) return true;
+	if (a === undefined || b === undefined) return false;
+	if (stringify(a) === stringify(b)) return true;
+	return plainInside(a, b, o);
+}
+
+/** Compares two values whose JSON differs: the same only where lists of objects in them are in another order. */
+function plainInside(a: unknown, b: unknown, o: Inside): boolean {
+	if (Array.isArray(a) && Array.isArray(b))
+		return (
+			a.length === b.length
+			&& (areObjectLists([a, b])
+				? sameMatched(a, b, undefined, undefined, o)
+				: a.every((x, i) => plainSame(x, b[i], into(o, i))))
+		);
+	if (!isPlainObject(a) || !isPlainObject(b)) return false;
+	const keys = Object.keys(a);
+	const others = Object.keys(b);
 	return (
-		a === b
-		|| (a !== undefined && b !== undefined && stringify(a) === stringify(b))
+		keys.length === others.length
+		&& keys.every(
+			(k, i) => k === others[i] && plainSame(a[k], b[k], into(o, k))
+		)
 	);
 }
 
@@ -294,41 +398,117 @@ function closeEnough(
 	);
 }
 
+type InsideKeys = Pick<ListKeys, 'guess' | 'languages'>;
+
+/** Says where two values are and how they are compared, for sameUnder. */
+export interface Inside {
+	/** Holds the path inside a side, a list's item by its place in the first; `[]` for the side itself. */
+	path?: Path;
+	/** Holds the path with matched items by their names, where they have one (CompareRules). */
+	named?: Path;
+	/**
+	 * Compares a simple value as its text, as a pivot always has (`1` and `"1"` agree, `null` and `""`
+	 * too), where there are rules.
+	 */
+	loose?: boolean;
+	/** Holds the digits two numbers were written with (writtenPair), which their doubles may lack. */
+	written?: WrittenPair;
+	/** Gives the key guessed for lists inside; left out, one is guessed from the two lists alone. */
+	keys?: InsideKeys;
+}
+
+/** Moves on to a value inside: a field, or a list's item, by its place and its `name` where it has one. */
+const into = (
+	o: Inside,
+	key: string | number,
+	written?: WrittenPair,
+	name: string | number = key
+): Inside => ({
+	...o,
+	path: [...(o.path ?? []), key],
+	named:
+		o.named || name !== key ? [...(o.named ?? o.path ?? []), name] : undefined,
+	written
+});
+
 /**
- * Decides whether two values are the same under the rules, at `path` inside a side. `loose`: a simple
- * value compares as its text, as a pivot always has (`1` and `"1"` agree, `null` and `""` too).
- * Without rules, as a comparison always has: by their JSON. `written`: the digits two numbers were
- * written with (writtenPair), which their doubles may lack.
+ * Tells whether the rules compare anything of a value only one side has: one they leave out whole is no
+ * difference. It opens what a comparison opens into lines, objects and lists of objects. `inFirst`: the value
+ * is the first side's, whose places count (NOT_IN_FIRST).
+ */
+export function anyCompared(
+	v: unknown,
+	rules: CompareRules | undefined,
+	o: Inside,
+	inFirst: boolean
+): boolean {
+	if (!rules) return true;
+	const { path = [], named } = o;
+	const r = rules(path, named);
+	if (!r.compared) return false;
+	if (Array.isArray(v) && v.length && areObjectLists([v])) {
+		const byPlace = r.match === 'position';
+		const key = byPlace
+			? undefined
+			: listKey([v], r, () => o.keys?.guess(path));
+		const [names] = byPlace
+			? [[]]
+			: sharedNames([v], key, o.keys?.languages).names;
+		return v.some((x, i) =>
+			anyCompared(
+				x,
+				rules,
+				into(o, inFirst ? i : NOT_IN_FIRST, undefined, names[i] ?? i),
+				inFirst
+			)
+		);
+	}
+	if (!isPlainObject(v) || !Object.keys(v).length) return true;
+	return Object.entries(v).some(([k, x]) =>
+		anyCompared(x, rules, into(o, k), inFirst)
+	);
+}
+
+/**
+ * Decides whether two values are the same under the rules; without any, by their JSON. Lists of objects
+ * are the same in any order, their items matched as a diff of two lists matches its rows (listKey).
  */
 export function sameUnder(
 	a: unknown,
 	b: unknown,
 	rules: CompareRules | undefined,
-	path: Path = [],
-	loose = false,
-	written?: WrittenPair
+	o: Inside = {}
 ): boolean {
-	if (!rules) return plainSame(a, b, written);
-	const r = rules(path);
+	if (!rules) return plainSame(a, b, o);
+	const { path = [], named, loose, written } = o;
+	const r = rules(path, named);
 	if (!r.compared) return true;
 	if (written && isNumeric(a) && isNumeric(b))
 		return closeEnough(a, b, r, written);
 	if (a === b) return true;
-	if (a === undefined || b === undefined) return false;
+	if (a === undefined || b === undefined)
+		return !anyCompared(a ?? b, rules, o, b === undefined);
 	if (isNumeric(a) && isNumeric(b)) return closeEnough(a, b, r);
 	if (typeof a === 'string' && typeof b === 'string')
 		return textOf(a, r) === textOf(b, r);
 	if (Array.isArray(a) && Array.isArray(b)) {
-		if (a.length !== b.length) return false;
-		if (r.unordered || r.by) return sameItems(a, b, r, rules, path, loose);
-		return a.every((x, i) =>
-			sameUnder(x, b[i], rules, [...path, i], loose, writtenPair(a, i, b))
+		const byPlace = r.match === 'position';
+		if (!byPlace && areObjectLists([a, b])) {
+			return sameMatched(a, b, r, rules, o);
+		}
+		if (r.unordered && !byPlace) return sameAnyOrder(a, b, rules, o);
+		return (
+			a.every((x, i) =>
+				i < b.length
+					? sameUnder(x, b[i], rules, into(o, i, writtenPair(a, i, b)))
+					: !anyCompared(x, rules, into(o, i), true)
+			) && noneCompared(b.slice(a.length), rules, o)
 		);
 	}
 	if (isPlainObject(a) && isPlainObject(b)) {
 		const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
 		return [...keys].every((k) =>
-			sameUnder(a[k], b[k], rules, [...path, k], loose, writtenPair(a, k, b))
+			sameUnder(a[k], b[k], rules, into(o, k, writtenPair(a, k, b)))
 		);
 	}
 	if (loose && isSimple(a) && isSimple(b))
@@ -336,36 +516,113 @@ export function sameUnder(
 	return stringify(a) === stringify(b);
 }
 
+/** Tells whether the rules leave out every one of the items the first side doesn't have. */
+const noneCompared = (
+	items: readonly unknown[],
+	rules: CompareRules | undefined,
+	o: Inside,
+	nameOf: (item: unknown) => string | undefined = () => undefined
+) =>
+	items.every(
+		(x) =>
+			!anyCompared(
+				x,
+				rules,
+				into(o, NOT_IN_FIRST, undefined, nameOf(x) ?? NOT_IN_FIRST),
+				false
+			)
+	);
+
 type Simple = string | number | boolean | bigint | null;
 const isSimple = (v: unknown): v is Simple =>
 	v === null || ['string', 'number', 'boolean', 'bigint'].includes(typeof v);
 const simpleText = (v: Simple) => (v === null ? '' : String(v));
 
-/** Compares two lists of one length whose items match by a field, or as sets: each with one the same, in any order. */
-function sameItems(
+/** Compares two lists of objects, each item with the one it matches; without rules, two of one length. */
+function sameMatched(
 	a: unknown[],
 	b: unknown[],
-	r: CompareRule,
-	rules: CompareRules,
-	path: Path,
-	loose: boolean
+	r: CompareRule | undefined,
+	rules: CompareRules | undefined,
+	o: Inside
 ): boolean {
-	const key = r.by === undefined ? undefined : listKey([a, b], r.by);
-	if (key !== undefined)
-		return matchItems(a, b, key).from.every(
-			(i, j) => i >= 0 && sameUnder(a[i], b[j], rules, [...path, i], loose)
-		);
-	if (!r.unordered)
-		return a.every((x, i) =>
-			sameUnder(x, b[i], rules, [...path, i], loose, writtenPair(a, i, b))
-		);
+	// Items the same at their place need no matching, which most are.
+	const left = a.flatMap((x, i) => (sameText(x, b[i]) ? [] : [i]));
+	const alike = a.length === b.length;
+	if (!left.length && alike) return true;
+	const { path = [], keys = listKeysOf(a, b, path) } = o;
+	const key =
+		rules || left.length > 1
+			? listKey([a, b], r, () => keys.guess(path))
+			: undefined;
+	const nameOf = (i: number) =>
+		key === undefined ? i : (keyIn(a[i], key) ?? i);
+	if (left.length === 1 && alike) {
+		const [i] = left;
+		const at = into(o, i, writtenPair(a, i, b), nameOf(i));
+		return sameUnder(a[i], b[i], rules, at);
+	}
+	if (key === undefined && r?.unordered && rules)
+		return sameAnyOrder(a, b, rules, o);
+	const { from } = matchLists(a, b, key, keys);
+	const known = new Set(from);
+	return (
+		from.every(
+			(i, j) =>
+				i < 0
+				|| sameUnder(
+					a[i],
+					b[j],
+					rules,
+					into(o, i, writtenPair(a, i, b, j), nameOf(i))
+				)
+		)
+		&& a.every(
+			(x, i) =>
+				known.has(i)
+				|| !anyCompared(x, rules, into(o, i, undefined, nameOf(i)), true)
+		)
+		&& noneCompared(
+			b.filter((_, j) => from[j] < 0),
+			rules,
+			o,
+			(x) => (key === undefined ? undefined : keyIn(x, key))
+		)
+	);
+}
+
+/** Tells whether two items hold the same: by their JSON, unless some number was written with digits it lacks. */
+export const sameText = (a: unknown, b: unknown) =>
+	!anyWritten() && stringify(a) === stringify(b);
+
+/** Guesses keys from two lists alone, at `path`: for a comparison of just these. */
+function listKeysOf(a: unknown[], b: unknown[], path: Path): InsideKeys {
+	const keys = listKeys(() => [[a, b]]);
+	return { ...keys, guess: (p) => keys.guess(p.slice(path.length)) };
+}
+
+/** Compares two lists as sets: each item with one the same, in any order. */
+function sameAnyOrder(
+	a: unknown[],
+	b: unknown[],
+	rules: CompareRules,
+	o: Inside
+): boolean {
 	const left = b.map((_, j) => j);
-	return a.every((x, i) => {
+	const alone = a.every((x, i) => {
 		const j = left.findIndex((k) =>
-			sameUnder(x, b[k], rules, [...path, i], loose, writtenPair(a, i, b, k))
+			sameUnder(x, b[k], rules, into(o, i, writtenPair(a, i, b, k)))
 		);
-		if (j < 0) return false;
+		if (j < 0) return !anyCompared(x, rules, into(o, i), true);
 		left.splice(j, 1);
 		return true;
 	});
+	return (
+		alone
+		&& noneCompared(
+			left.map((j) => b[j]),
+			rules,
+			o
+		)
+	);
 }

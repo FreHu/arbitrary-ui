@@ -8,6 +8,7 @@ import {
 	readAui,
 	type AuiFile,
 	type AuiOptions,
+	type PartPlace,
 	type ReadAui
 } from '../infer/aui';
 import { jsonErrorAt, type AuiEdit } from '../infer/aui-edit';
@@ -47,8 +48,8 @@ export interface AuiLayers {
 	folders?: readonly FolderAui[];
 	/** Names the data files shown, which the aui files' `files` entries match: one, or each file compared. */
 	dataNames?: readonly string[];
-	/** Holds each compared file's key: a folder's `aui.json` applies to each, its `"$"` and paths under every key. */
-	compared?: readonly string[];
+	/** Holds each compared file's place: a folder's `aui.json` applies to each, its `"$"` and paths under every one. */
+	compared?: readonly PartPlace[];
 	/** Holds what the own aui files of the files opened together say, each under its file's key (Combined.parts). */
 	parts?: AuiFile;
 	/** Holds the data's own aui file's text, or the file already read (the web app keeps the last that parsed). */
@@ -161,7 +162,7 @@ function layersOf(
 	read: Pick<ReadAui, 'file' | 'entries'>,
 	source: OptionSource,
 	names: readonly string[],
-	compared: readonly string[] | undefined
+	compared: readonly PartPlace[] | undefined
 ): Layer[] {
 	const layers: Layer[] = [
 		{ file: read.file, source },
@@ -290,6 +291,8 @@ export interface DocumentLayers extends AuiLayers {
 	comments?: AuiOptions;
 	/** Holds what the file states about how it shows, read from its bytes (ReadFile.auiOptions). */
 	fileOptions?: AuiOptions;
+	/** Holds what files compared state themselves (Combined.stated), under every other option. */
+	stated?: AuiFile;
 }
 
 /**
@@ -332,15 +335,18 @@ export function documentOptions(layers: DocumentLayers): {
 	notJson(layers.names?.schema ?? names.schema, layers.schema);
 	for (const [path, text] of Object.entries(layers.schemaFiles ?? {}))
 		notJson(path, text);
+	const fileOptions = layers.stated
+		? { ...layers.fileOptions, ...inLanguage(layers.stated, layers.language) }
+		: layers.fileOptions;
 	return {
-		auiOptions: withClefColumns(
-			inLanguage(file, layers.language),
-			layers.comments
-		),
+		auiOptions: withClefColumns(inLanguage(file, layers.language), {
+			...fileOptions,
+			...layers.comments
+		}),
 		schemaOptions: withComments(
 			layers.comments,
 			schemaOptionsOf(layers.schema, layers.schemaFiles),
-			layers.fileOptions
+			fileOptions
 		),
 		problems,
 		sources

@@ -1,3 +1,4 @@
+import { t as say } from '../i18n/language.svelte';
 import { describe, expect, it } from 'vitest';
 import { parseJson } from '../infer/json';
 import { openTogether, type TogetherFile } from './open-together';
@@ -29,7 +30,7 @@ describe('openTogether', () => {
 	it('names the comparison’s own aui file, counts its rules and adds the view the files ask for', () => {
 		const t = openTogether([...pair, { name: 'api.aui.json', text: rules }]);
 		expect(t.auiName).toBe('api.aui.json');
-		expect(t.rules).toEqual({ names: ['api.aui.json'], count: 2 });
+		expect(t.rules).toMatchObject({ names: ['api.aui.json'], count: 2 });
 		expect(parseJson(t.auiText!)).toMatchObject({ $: { view: 'pivot' } });
 		expect(t.auiInvalid).toBe(false);
 		expect(t.problems).toEqual([]);
@@ -40,7 +41,7 @@ describe('openTogether', () => {
 			name: 'api.aui.json',
 			text: json({ total: { label: 'T' } })
 		};
-		expect(openTogether([...pair, labels]).rules).toBeUndefined();
+		expect(openTogether([...pair, labels]).rules?.count).toBe(0);
 		expect(
 			openTogether([pair[0], { name: 'call.first.aui.json', text: rules }])
 				.rules
@@ -49,7 +50,7 @@ describe('openTogether', () => {
 
 	it('names a compared file’s own aui file and a folder’s aui.json opened with them where their rules apply', () => {
 		const own = { name: 'call.first.aui.json', text: rules };
-		expect(openTogether([...pair, own]).rules).toEqual({
+		expect(openTogether([...pair, own]).rules).toMatchObject({
 			names: ['call.first.aui.json'],
 			count: 2
 		});
@@ -64,7 +65,7 @@ describe('openTogether', () => {
 			{ name: 'aui.json', text: json({ total: { compare: false } }) }
 		]);
 		// `requestId` counts once, the comparison's own; both compared files set `$` alike, each named.
-		expect(t.rules).toEqual({
+		expect(t.rules).toMatchObject({
 			names: [
 				'api.aui.json',
 				'call.first.aui.json',
@@ -87,7 +88,35 @@ describe('openTogether', () => {
 				text: json({ requestId: { compare: { trim: true } } })
 			}
 		]);
-		expect(t.rules).toBeUndefined();
+		expect(t.rules).toMatchObject({ names: [], count: 0 });
+	});
+
+	it('says when the files compared aren’t the same letter by letter', () => {
+		const [{ text }] = pair;
+		const of = (second: string) =>
+			openTogether([
+				{ name: 'a.json', text },
+				{ name: 'b.json', text: second }
+			]).rules;
+		expect(of(`${text}\n`)?.textsDiffer).toBe(true);
+		expect(of(text)).toBeUndefined();
+	});
+
+	it('names the keys a compared file writes twice, only the last of which is compared', () => {
+		const twice = '{ "a": 1, "a": 2, "in": { "b": 1, "b": 1 } }';
+		for (const other of [
+			{ name: 'y.json', text: '{ "a": 2 }' },
+			{ name: 'y.yaml', text: 'a: 2\na: 3\n' }
+		])
+			expect(
+				openTogether([{ name: 'x.json', text: twice }, other]).rules?.leftOut
+			).toEqual([
+				say('compare.leftOutTwice', {
+					names: other.name.endsWith('yaml')
+						? 'x.a, x.in.b, and y.a'
+						: 'x.a and x.in.b'
+				})
+			]);
 	});
 
 	it('lays the folders’ aui.json under the parts’ own, under the comparison’s, in the reader’s language', () => {
@@ -200,7 +229,7 @@ describe('openTogether', () => {
 		expect(options['$[].requestId']).toEqual({ compare: false });
 		expect(options['$.first.requestId']).toEqual({ label: 'Request' });
 		const opened = openTogether([...pair, { name: 'aui.json', text: folder }]);
-		expect(opened.rules).toEqual({ names: ['aui.json'], count: 1 });
+		expect(opened.rules).toMatchObject({ names: ['aui.json'], count: 1 });
 	});
 
 	it('applies the entries of a folder’s aui.json opened with one data file that match it', () => {

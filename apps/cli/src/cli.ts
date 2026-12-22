@@ -16,6 +16,7 @@ import { pageSizeWarning, type ExportOptions } from './export-file';
 import { exportWithEmbeds } from './embedded-files';
 import { dataSchemaFile } from './infer-schema';
 import { diffFiles } from './diff-files';
+import { reportFiles } from './report-files';
 import { optionsOf } from './options-file';
 import { searchFile, selectFile } from './query-file';
 import { setValue } from './set-value';
@@ -241,6 +242,7 @@ async function exportCommand(args: string[]) {
  */
 async function reportCommand(args: string[]) {
 	const { values, positionals } = parse('report', args);
+	if (positionals.length > 1) return reportSeveral(positionals, values);
 	const raw = oneFileArg('report', positionals);
 	await withInput('report', raw, values, async (input) => {
 		let beside: Omit<ReturnType<typeof documentReport>, 'tables'> = {
@@ -258,13 +260,51 @@ async function reportCommand(args: string[]) {
 			beside = rest;
 			return tables;
 		});
-		const { translations, fields, moreFields } = beside;
 		emit(
-			`${stringify({ file: nameOf(input), tables, ...(translations && { translations }), ...(fields.length && { fields }), ...(moreFields && { moreFields }) }, 2)}\n`,
+			reportText({ file: nameOf(input) }, { tables, ...beside }),
 			values.out,
 			input
 		);
 	});
+}
+
+/** Writes a report as JSON, under what it is of, leaving out the lists that hold nothing. */
+const reportText = (
+	of: { file: string } | { files: string[] },
+	{
+		tables,
+		translations,
+		fields,
+		moreFields
+	}: ReturnType<typeof documentReport>
+) =>
+	`${stringify({ ...of, tables, ...(translations && { translations }), ...(fields.length && { fields }), ...(moreFields && { moreFields }) }, 2)}\n`;
+
+/** Reports on several files compared, such as every language of a project's translations. */
+async function reportSeveral(
+	positionals: string[],
+	values: ReturnType<typeof parse<'report'>>['values']
+) {
+	const alone = (['schema', 'compute', 'select', 'stdin-name'] as const).find(
+		(flag) => values[flag] !== undefined
+	);
+	if (alone) throw new Error(`--${alone} works on one data file, not several.`);
+	const paths = onDisk('report', positionals);
+	const o = pageOptions(values);
+	await speak(o.language);
+	const { files, report, warnings } = await reportFiles(paths, o, {
+		locale: o.locale,
+		timeZone: o.timeZone,
+		dates: 'absolute',
+		keys: o.keys ?? 'labels'
+	});
+	warn([
+		...warnings,
+		...report.tables.flatMap((t) =>
+			(t.warnings ?? []).map((w) => `${t.path}: ${w}`)
+		)
+	]);
+	emit(reportText({ files }, report), values.out, ...paths);
 }
 
 /** Speaks `language` in what the command says from here on. */

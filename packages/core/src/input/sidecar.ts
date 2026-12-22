@@ -122,8 +122,12 @@ export function comparisonAuiName(
 export const isSchemaOfAnother = (name: string, names: readonly string[]) =>
 	names.some((d) => sidecarNames(d).schema === name);
 
+/** Tells whether `name` is the CSS of another file among `names`: `orders.css` beside `orders.json`. */
+export const isCssOfAnother = (name: string, names: readonly string[]) =>
+	names.some((d) => sidecarNames(d).css === name);
+
 /**
- * Keeps the data among files opened together: not an aui file, not the schema of another among them.
+ * Keeps the data among files opened together: not an aui file, not the schema or CSS of another among them.
  * One left is the file shown, with the rest applied to it.
  */
 export function dataFilesAmong<F extends { name: string }>(
@@ -131,7 +135,10 @@ export function dataFilesAmong<F extends { name: string }>(
 ): F[] {
 	const names = files.map((f) => f.name);
 	return files.filter(
-		(f) => !isAuiFile(f.name) && !isSchemaOfAnother(f.name, names)
+		(f) =>
+			!isAuiFile(f.name)
+			&& !isSchemaOfAnother(f.name, names)
+			&& !isCssOfAnother(f.name, names)
 	);
 }
 

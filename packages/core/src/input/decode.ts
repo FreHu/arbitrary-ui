@@ -166,6 +166,8 @@ export function sampleLine(
 /** Holds an opened file: its bytes, kept so it can be read again in another encoding. */
 export interface ReadFile {
 	name: string;
+	/** Holds its path from the opened folder, where it was read from one. */
+	path?: string;
 	/** Stays empty for a file read from its bytes (FileType.document), which has `file` instead and is never read as text again. */
 	bytes: Uint8Array;
 	decoded: Decoded;

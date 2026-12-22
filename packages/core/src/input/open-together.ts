@@ -11,26 +11,38 @@ import {
 import {
 	combineFiles,
 	compareRulesOf,
+	placesOf,
 	type Combined,
 	type InputFile,
 	type RuleSource,
-	type SkippedFile
+	type SkippedFile,
+	type Source
 } from './combine';
 import { documentPath, sourceAt, type SourceHit } from './combined-source';
 import type { FolderAui } from './read-beside';
-import { isAuiFile, isFolderAui, loneDataFile, sidecarNames } from './sidecar';
+import { baseName } from './file-name';
+import { fileTypeOf } from '../plugins';
+import {
+	auiOwner,
+	isAuiFile,
+	isFolderAui,
+	loneDataFile,
+	sidecarNames
+} from './sidecar';
 import {
 	auiProblems,
 	mergedAui,
 	type AuiLayers,
 	type AuiSources,
+	type DocumentLayers,
 	type FileProblem
 } from './sidecar-options';
 
 /** Holds a file opened with others, and where it sits when the host knows. */
 export interface TogetherFile extends InputFile {
 	/**
-	 * Holds the file's path from the folder the folders' `aui.json` are read from (FolderAui.path).
+	 * Holds the file's path, from the folder the folders' `aui.json` are read from (FolderAui.path) where
+	 * there is one. Two files of one name are told apart by their folders, which may name their languages.
 	 * A folder's `aui.json` at a path `folders` holds already is left out: it applies, and is said
 	 * wrong, once.
 	 */
@@ -39,11 +51,15 @@ export interface TogetherFile extends InputFile {
 
 /**
  * Names the aui files a comparison's `compare` rules come from, nearest first, and counts the rules:
- * they hide differences, so the comparison says so.
+ * they hide differences, so the comparison says so. `leftOut` says what else it leaves out of the
+ * files (Combined.leftOut), a sentence each; `textsDiffer` that the files compared aren't the same letter by
+ * letter, which a comparison of their data that finds nothing says.
  */
 export interface RulesFrom {
 	names: string[];
 	count: number;
+	leftOut?: string[];
+	textsDiffer?: true;
 }
 
 /** Says how to open files together. */
@@ -71,10 +87,13 @@ export interface Together {
 	auiName?: string;
 	/** Tells whether that file isn't JSON. */
 	auiInvalid: boolean;
-	/** Names the aui files the comparison's `compare` rules come from, and counts them; unset without any. */
+	/** Names the aui files the comparison's `compare` rules come from and counts them, and says what it leaves out; unset without either. */
 	rules?: RulesFrom;
 	/** Holds the aui files that apply, as documentOptions takes them: a host that edits the options lays its own text in. */
-	layers: Omit<AuiLayers, 'aui'> & { aui: Pick<ReadAui, 'file' | 'entries'> };
+	layers: Omit<AuiLayers, 'aui'>
+		& Pick<DocumentLayers, 'stated'> & {
+			aui: Pick<ReadAui, 'file' | 'entries'>;
+		};
 	/** Says where each option that applies comes from (mergedAui). */
 	optionSources: AuiSources;
 	/** Lists what the aui files say wrong, by file, each once. */
@@ -85,10 +104,48 @@ export interface Together {
 	sources: Combined['sources'];
 	/** Gives the options of every aui file, nearest winning, in `language`. */
 	optionsIn(language: string): AuiOptions;
+	/** Gives what the files compared state themselves (Combined.stated), in `language`: under every aui file. */
+	statedIn(language: string): AuiOptions | undefined;
 	/** Finds the file a path of the document leads into (sourceAt). */
 	sourceAt(path: Path): SourceHit | undefined;
 	/** Turns a file's name and a path in it into the document's path (documentPath). */
 	documentPath(name: string | undefined, path: Path): Path;
+}
+
+/**
+ * Names files opened together so that they differ: by their names, or where two data files share one, by
+ * their paths from the folder that holds them all (`en/common.json`, `cs/common.json`). They keep their names
+ * where a path isn't known or is the same, as for a file and its version in Git, and where a type
+ * reads them (an image's document names its own file).
+ */
+export function namesApart(
+	files: readonly { name: string; path?: string }[]
+): string[] {
+	const own = files.map((f) => f.name);
+	const paths = files.map((f) => f.path?.replaceAll('\\', '/'));
+	const data = paths.filter((_, i) => !isAuiFile(own[i]));
+	const known = data.filter((p) => p !== undefined);
+	if (
+		known.length < data.length
+		|| new Set(known).size < known.length
+		|| new Set(known.map(baseName)).size === known.length
+		|| own.some((n) => fileTypeOf(n))
+	)
+		return own;
+	const steps = known.map((p) => p.split('/').slice(0, -1));
+	let shared = 0;
+	while (
+		steps.every((s) => shared < s.length && s[shared] === steps[0][shared])
+	)
+		shared++;
+	const below = (p: string) => p.split('/').slice(shared).join('/');
+	const names = known.map(below);
+	return own.map((name, i) => {
+		const path = paths[i];
+		if (path === undefined) return name;
+		const apart = below(path);
+		return !isAuiFile(name) || auiOwner(apart, names) ? apart : name;
+	});
 }
 
 /**
@@ -101,10 +158,11 @@ export function openTogether(
 	o: TogetherOptions = {}
 ): Together {
 	const readAbove = new Set(o.folders?.map((f) => f.path));
+	const names = namesApart(files);
 	const kept = files.flatMap((f, index) =>
 		isFolderAui(f.name) && f.path !== undefined && readAbove.has(f.path)
 			? []
-			: [{ ...f, index }]
+			: [{ ...f, name: names[index], index }]
 	);
 	const c = combineFiles(kept, {
 		inOrder: o.inOrder,
@@ -117,10 +175,9 @@ export function openTogether(
 	const layers = {
 		...(o.folders?.length && { folders: o.folders }),
 		dataNames: files.flatMap((f) => (isAuiFile(f.name) ? [] : [f.name])),
-		...(sources.some((s) => s.key !== undefined) && {
-			compared: sources.flatMap((s) => (s.key === undefined ? [] : [s.key]))
-		}),
+		...(placesOf(sources).length && { compared: placesOf(sources) }),
 		...(c.parts && { parts: c.parts }),
+		...(c.stated && { stated: c.stated }),
 		aui: own
 	};
 	const merged = mergedAui(layers);
@@ -129,13 +186,25 @@ export function openTogether(
 		...merged.problems,
 		...auiProblems(c.auiName ?? sidecarNames(dataName).aui, own)
 	]);
-	const rules =
+	const applying =
 		sources.length > 1
 			? rulesApplying([
 					c.auiName ? compareRulesOf(c.auiName, own.file) : [],
 					...(c.partRules ?? [])
 				])
 			: undefined;
+	const [firstText, ...otherTexts] = placed(sources).map(
+		(s) => files[s.index].text
+	);
+	const textsDiffer = otherTexts.some((text) => text !== firstText);
+	const rules: RulesFrom | undefined =
+		c.leftOut || textsDiffer
+			? {
+					...(applying ?? { names: [], count: 0 }),
+					...(c.leftOut && { leftOut: c.leftOut }),
+					...(textsDiffer && { textsDiffer })
+				}
+			: applying;
 	const at = { sources };
 	const lone = loneDataFile(files);
 	return {
@@ -151,10 +220,15 @@ export function openTogether(
 		skipped: c.skipped,
 		sources,
 		optionsIn: (language) => inLanguage(merged.file, language),
+		statedIn: (language) => c.stated && inLanguage(c.stated, language),
 		sourceAt: (path) => sourceAt(at, files, path),
 		documentPath: (name, path) => documentPath(at, files, name, path)
 	};
 }
+
+/** Lists the sources that are compared: those with a key in the document. */
+const placed = (sources: readonly Source[]) =>
+	sources.filter((s) => s.key !== undefined);
 
 /**
  * Counts the `compare` rules that apply to a comparison and names the files they come from, given a

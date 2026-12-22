@@ -32,6 +32,35 @@ const CATEGORY_WORDS = new Set([
 	'role'
 ]);
 
+const PLACE_WORDS = new Set([
+	'position',
+	'pos',
+	'index',
+	'idx',
+	'row',
+	'ordinal',
+	'sequence',
+	'seq',
+	'line'
+]);
+const ORDER_WORDS = new Set(['order', 'number', 'no', 'nr']);
+
+/**
+ * Tells whether a field's name says where its object stands among others, not which one it is:
+ * `position`, `lineNumber`, `sortOrder`. An `orderNumber` or a `rowId` names the object itself.
+ */
+export function namesPlace(key: string): boolean {
+	const words = keyWords(key);
+	const last = words.at(-1) ?? '';
+	const before = words.at(-2) ?? '';
+	if (PLACE_WORDS.has(last)) return true;
+	return (
+		ORDER_WORDS.has(last)
+		&& (PLACE_WORDS.has(before)
+			|| (last === 'order' && ['sort', 'display'].includes(before)))
+	);
+}
+
 /**
  * Rates how well a field names its object, by the last word of its key: a name beats a handle beats a
  * human-facing code (`orderNumber`) beats a bare id beats a category (`method`). 0 = not a title.

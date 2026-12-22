@@ -6,16 +6,18 @@ import type {
 	Row,
 	RowKey
 } from '@arbitrary-ui/core/infer/shape';
+import { missingTexts } from '@arbitrary-ui/core/infer/plural-forms';
 import { differingCells } from '@arbitrary-ui/core/infer/table';
+import { writtenPair } from '@arbitrary-ui/core/infer/values/written-digits';
 import { sameUnder, type CompareRules } from '@arbitrary-ui/core/infer/compare';
 import type { WrittenPair } from '@arbitrary-ui/core/infer/values/written-digits';
 import {
-	placeOf,
 	sameCellValue,
 	type MissedChange,
 	type TableDiff
 } from '@arbitrary-ui/core/infer/diff';
-import type { ExpectedChanges } from '@arbitrary-ui/core/infer/aui';
+import type { ExpectedChanges, Path } from '@arbitrary-ui/core/infer/aui';
+import type { ExpectedPlaces } from '@arbitrary-ui/core/infer/expected-places';
 import {
 	alwaysDiffering,
 	type ComparedPlace
@@ -51,6 +53,10 @@ export interface Comparison {
 	expected(key: RowKey, c: ColumnKey): { note: string | undefined } | undefined;
 	/** Counts the items with a difference a rule lets pass. */
 	readonly passedCount: number;
+	/** Counts the lines whose values read the same but aren't, `1` and `"1"`, which don't count as different (pivot). */
+	readonly sameText: number;
+	/** Tells whether all that is compared is the same, with no rule letting anything pass. */
+	readonly alike: boolean;
 	/** Lists the expected changes that didn't happen. */
 	readonly missed: MissedChange[];
 	/** Returns a copy whose `before` holds these cells too: computed columns' values that changed. */
@@ -66,6 +72,8 @@ interface Parts {
 	passed: Map<RowKey, Cells>;
 	expected: Map<RowKey, Record<string, string | undefined>>;
 	missed: MissedChange[];
+	sameText: number;
+	alike: boolean;
 	isCompared: (key: RowKey) => boolean;
 	sameAt: Comparison['sameAt'];
 }
@@ -97,6 +105,8 @@ function comparisonOf(p: Parts): Comparison {
 			return cells && { note: cells[c] };
 		},
 		passedCount: p.passed.size,
+		sameText: p.sameText,
+		alike: p.alike,
 		missed: p.missed,
 		withBefore(extra) {
 			if (!extra.size) return this;
@@ -152,6 +162,11 @@ export function diffComparison(
 				])
 		),
 		missed: diff.missed,
+		sameText: 0,
+		alike:
+			diff.rows.every((r) => r.status === 'same' && !r.passed.length)
+			&& !diff.notCompared.length
+			&& diff.columns.every((c) => c.side === 'both'),
 		isCompared: () => true,
 		sameAt: () => undefined
 	});
@@ -168,19 +183,25 @@ export function pivotComparison(p: {
 	sides: ColumnKey[];
 	kind: PivotKind;
 	segments?: Map<string, string[]>;
+	/** Holds each line's path with list items by their place (pivotShape's `placed`). */
+	placed?: Map<string, Path>;
 	rules?: CompareRules;
-	expected?: ExpectedChanges;
+	expected?: ExpectedPlaces;
 }): Comparison {
-	const { rows, sides, kind, segments, rules, expected } = p;
-	const isCompared = (key: RowKey) =>
-		!rules || rules(segmentsOf(segments, key)).compared;
+	const { rows, sides, kind, rules, expected } = p;
+	const at = (key: RowKey) => lineAt(p, key);
+	const isCompared = (key: RowKey) => {
+		const { path, named } = at(key);
+		return !rules || rules(path, named).compared;
+	};
 	const sameAt = (key: RowKey) => {
 		if (!rules) return undefined;
-		const at = segmentsOf(segments, key);
+		const line = at(key);
 		return (a: unknown, b: unknown, written?: WrittenPair) =>
-			sameUnder(a, b, rules, at, true, written);
+			sameUnder(a, b, rules, { ...line, loose: true, written });
 	};
-	const [first, second] = sides;
+	const [first, ...others] = sides;
+	const [second] = others;
 
 	const passed = new Map<RowKey, Cells>();
 	if (rules && kind === 'differs' && sides.length >= 2) {
@@ -200,16 +221,34 @@ export function pivotComparison(p: {
 		}
 	}
 
+	let sameText = 0;
+	let alike = kind === 'differs';
+	for (const line of kind === 'differs' ? rows : []) {
+		/** Compares the first side's value with every other's; one a side lacks is no value. */
+		const same = (under: CompareRules | undefined) =>
+			others.every(
+				(c) =>
+					c in line.cells === first in line.cells
+					&& sameUnder(line.cells[first], line.cells[c], under, {
+						...at(line.key),
+						written: writtenPair(line.cells, first, line.cells, c)
+					})
+			);
+		if (same(undefined)) continue;
+		alike = false;
+		const flagged = differingCells(line, sides, sameAt(line.key)).size;
+		if (!flagged && isCompared(line.key) && !same(rules)) sameText++;
+	}
+
 	const met = new Map<RowKey, Record<string, string | undefined>>();
 	const missed: MissedChange[] = [];
 	if (expected && sides.length === 2)
 		for (const line of rows) {
-			const { key, field } = placeOf(segmentsOf(segments, line.key));
-			const e = expected[key]?.[field];
-			if (!e || !sameCellValue(line.cells[first], e.from)) continue;
+			const e = expected.at(at(line.key).path, line.cells[first]);
+			if (!e) continue;
 			if (sameCellValue(line.cells[second], e.to))
 				met.set(line.key, { [first]: e.note, [second]: e.note });
-			else missed.push({ ...e, key, field, now: line.cells[second] });
+			else missed.push({ ...e, now: line.cells[second] });
 		}
 
 	return comparisonOf({
@@ -220,6 +259,8 @@ export function pivotComparison(p: {
 		passed,
 		expected: met,
 		missed,
+		sameText,
+		alike,
 		isCompared,
 		sameAt
 	});
@@ -231,22 +272,31 @@ export const segmentsOf = (
 	key: RowKey
 ): string[] => segments?.get(String(key)) ?? [String(key)];
 
+/** Finds where a line sits inside a side: list items by their place, and by their names. */
+export function lineAt(
+	pivot: { segments?: Map<string, string[]>; placed?: Map<string, Path> },
+	key: RowKey
+): { path: Path; named: string[] } {
+	const named = segmentsOf(pivot.segments, key);
+	return { path: pivot.placed?.get(String(key)) ?? named, named };
+}
+
 /**
  * Finds, per row, the cells worth a look. A `differs` pivot flags values that disagree with the
  * majority, as the `comparison` tells them apart; a `missing` pivot (translations) flags the
- * columns lacking the key.
+ * languages lacking the text (missingTexts, which `segments` gives each row's key as its steps).
  */
 export function pivotDiffs(
 	rows: Row[],
 	valueColumns: ColumnKey[],
 	kind: PivotKind,
-	comparison?: Pick<Comparison, 'isCompared' | 'sameAt'>
+	comparison?: Pick<Comparison, 'isCompared' | 'sameAt'>,
+	segments?: (key: RowKey) => readonly string[]
 ): Map<RowKey, Set<string>> {
+	if (kind === 'missing') return missingTexts(rows, valueColumns, segments);
 	const none = new Set<string>();
 	return new Map(
 		rows.map((r) => {
-			if (kind === 'missing')
-				return [r.key, new Set(valueColumns.filter((c) => !(c in r.cells)))];
 			if (comparison && !comparison.isCompared(r.key)) return [r.key, none];
 			return [
 				r.key,

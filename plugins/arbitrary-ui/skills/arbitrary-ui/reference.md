@@ -45,7 +45,7 @@ arbitrary-ui add-fields orders.json --compute 'total=price * qty' --drop 'price,
 
 ## Comparing two files
 
-- `diff <a> <b>` compares by meaning, not by line. Key order doesn't count. Objects in a list are matched by their id field (`id`, `key`, `name`…), and two CSV files by their key column.
+- `diff <a> <b>` compares by meaning, not by line. Key order doesn't count. Rows of two CSV files and objects in a list, at any depth, are matched by their key (an ID, a SKU, a name…), else by what they hold.
 - The default output is a markdown list for a PR or a ticket. `--format patch` gives a JSON Patch (RFC 6902).
 - Rules go in options passed as a third argument, `diff a.json b.json rules.aui.json`, as a `compare` on the key they apply to:
 

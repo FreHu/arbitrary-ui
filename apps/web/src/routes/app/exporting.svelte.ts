@@ -14,6 +14,10 @@ import {
 	type SchemaBreaks
 } from '@arbitrary-ui/core/infer/schema/schema-file';
 import type { Combined, InputFile } from '@arbitrary-ui/core/input/combine';
+import {
+	namesApart,
+	type TogetherFile
+} from '@arbitrary-ui/core/input/open-together';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
@@ -46,7 +50,7 @@ export interface Compared {
 	/** Says which of `inputs` is where in `text` (Combined.sources): an Alt+click opens the file a value came from. */
 	sources?: Combined['sources'];
 	/** Lists the files combined, in the order `sources` counts them. */
-	inputs?: InputFile[];
+	inputs?: TogetherFile[];
 }
 
 /** Holds what an export takes from the page, as it is when the export starts. */
@@ -183,10 +187,13 @@ export class Exporting {
 	async #files() {
 		const { work, title, comparison: c, folder } = this.#doc();
 		if (c) {
+			// Files of one name keep their folders, which may say their languages.
+			const names = namesApart(c.files);
+			const files = await Promise.all(c.files.map(zipped));
 			await downloadWorkFiles(
 				title,
 				comparisonFiles(
-					{ ...c, files: await Promise.all(c.files.map(zipped)) },
+					{ ...c, files: files.map((f, i) => ({ ...f, name: names[i] })) },
 					work
 				)
 			);

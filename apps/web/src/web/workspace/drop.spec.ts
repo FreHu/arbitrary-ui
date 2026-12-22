@@ -28,6 +28,14 @@ describe('a drop in a browser that only reads what is dropped', () => {
 		expect(await once[0].text()).toBe('a: 1');
 	});
 
+	it('keeps the folders’ own names where several are dropped: they may be all that tells two files apart', async () => {
+		const { once } = await readEntries([
+			entryOf('en', { 'app.json': '{}' }),
+			entryOf('cs', { 'app.json': '{}' })
+		]);
+		expect(once.map((f) => f.name)).toEqual(['cs/app.json', 'en/app.json']);
+	});
+
 	it('says what its limits left out: files past the cap, folders too deep', async () => {
 		const many = Object.fromEntries(
 			Array.from({ length: MAX_FILES + 1 }, (_, i) => [`${i}.json`, '[]'])

@@ -5,7 +5,10 @@
 import { formatCount } from '../i18n/intl';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import {
+	anyCompared,
 	compareRules,
+	listPattern,
+	sameText,
 	sameUnder,
 	unmatchedRules,
 	unusedKeys,
@@ -22,26 +25,26 @@ import {
 	writtenPair,
 	type WrittenPair
 } from './values/written-digits';
-import {
-	diffRows,
-	rowLists,
-	type TableDiff,
-	placeOf,
-	sameCellValue
-} from './diff';
+import { diffRows, rowLists, type TableDiff, sameCellValue } from './diff';
 import { isPlainObject, pointerOf as pointer } from './guards';
-import type { AuiOptions, Path } from './aui';
+import {
+	EACH,
+	layered,
+	resolveOptions,
+	type AuiOptions,
+	type FieldOptions,
+	type Path
+} from './aui';
+import { valueName } from './values';
 import { asSpelledJson, stringify } from './json';
 import type { TranslationsFound } from './placeholders';
 import { shorten } from './shorten';
 import type { ExpectedChanges } from './aui';
-import {
-	freeName,
-	identityField,
-	itemName as nameIn,
-	listKey,
-	matchItems
-} from './match-items';
+import { ExpectedPlaces } from './expected-places';
+import { NOT_IN_FIRST, sharedNames } from './match-items';
+import { namedLeftOut } from './left-out';
+import { comparesLanguages } from './shape';
+import { areObjectLists, listKey, listKeys, type ListKeys } from './list-keys';
 
 /** Describes one difference: where it is in the first side, as a pointer's path and as a label. */
 export interface Change {
@@ -52,11 +55,22 @@ export interface Change {
 	label: string[];
 	before?: unknown;
 	after?: unknown;
+	/** Holds the names the options give its values (withNames). */
+	names?: ValueNames;
 }
 
-/** Lists RFC 6902's operations, the ones a comparison makes. */
+/** Holds the names the `values` option gives the two sides of a change: `50` shown as `error`. */
+export interface ValueNames {
+	before?: string;
+	after?: string;
+}
+
+/**
+ * Lists RFC 6902's operations, the ones a comparison makes. `text` is the value as the page shows it, where the
+ * options name it: a member the RFC doesn't define, which whatever applies the patch ignores.
+ */
 export type PatchOperation =
-	| { op: 'add' | 'replace'; path: string; value: unknown }
+	| { op: 'add' | 'replace'; path: string; value: unknown; text?: string }
 	| { op: 'remove'; path: string };
 
 /** Remembers on a change the digits its `before` and `after` were written with (writtenPair), and returns it. */
@@ -97,22 +111,113 @@ const spellOwn = (
 	return changes;
 };
 
+/** Holds where the values of a change are, and how they are compared. */
+interface At {
+	rules?: CompareRules;
+	keys: ListKeys;
+	path: Path;
+	/** Holds the path as the comparison names it: an item by what names it. */
+	label: string[];
+	/** Counts the labels before those of a side: a diff's row. */
+	above: number;
+	/** Collects the field of each difference the rules leave out, a list's items as `[]`: `lines[].price`. */
+	leftOut?: string[];
+}
+
+/** Adds `a` and `b` to what the rules leave out, where they differ without them. */
+function leaveOut(a: unknown, b: unknown, at: At, written?: WrittenPair) {
+	const { leftOut, path, keys } = at;
+	if (leftOut && !sameUnder(a, b, undefined, { path, written, keys }))
+		leftOut.push(listPattern(path).replace(/^\$\.?/, ''));
+}
+
+/** Says what the rules leave out of a comparison (At.leftOut): how many differences, and in which fields. */
+export function leftOutByRules(leftOut: readonly string[]): string[] {
+	if (!leftOut.length) return [];
+	if (leftOut.includes('')) return [t('compare.leftOutAll')];
+	return [
+		t('compare.leftOutByRules', {
+			count: leftOut.length,
+			n: formatCount(leftOut.length, uiLanguage()),
+			names: namedLeftOut(leftOut)
+		})
+	];
+}
+
+/** Gives the rule at a place. */
+const ruleAt = ({ rules, path, label, above }: At) =>
+	rules?.(path, label.slice(above));
+
+/** Moves on to a value inside: a field, or an item by its place and its name. */
+const into = (at: At, key: string | number, name = String(key)): At => ({
+	...at,
+	path: [...at.path, key],
+	label: [...at.label, name]
+});
+
+/** Compares two values at a place. */
+const same = (a: unknown, b: unknown, at: At, written?: WrittenPair) =>
+	sameUnder(a, b, at.rules, {
+		path: at.path,
+		named: at.label.slice(at.above),
+		written,
+		keys: at.keys
+	});
+
+/** Tells whether the rules compare anything of what only one side has (anyCompared). */
+const listed = (v: unknown, at: At, inFirst: boolean) =>
+	anyCompared(
+		v,
+		at.rules,
+		{ path: at.path, named: at.label.slice(at.above), keys: at.keys },
+		inFirst
+	);
+
 /**
  * Lists what turns `a` into `b`, under `rules` (paths inside a side). Within one list, its items'
  * own changes come first, then removals from the end back, then additions, so every index
- * still points where it did in `a`. `written`: the digits `a` and `b` were written with, where they
- * are numbers a double doesn't hold (writtenPair).
+ * still points where it did in `a`. `keys`: the keys guessed for the lists inside, for two rows of a diff;
+ * `label` names those rows, and `leftOut` collects the fields the rules leave a difference out of.
  */
-export function valueChanges(
+export const valueChanges = (
 	a: unknown,
 	b: unknown,
 	rules?: CompareRules,
-	path: Path = [],
-	label: string[] = [],
+	{
+		keys = listKeys(() => [[a, b]], rules),
+		label = [],
+		leftOut
+	}: { keys?: ListKeys; label?: string[]; leftOut?: string[] } = {}
+): Change[] =>
+	changesAt(a, b, {
+		rules,
+		keys,
+		path: [],
+		label,
+		above: label.length,
+		leftOut
+	});
+
+/** Lists the changes at a place and below it. `written`: the digits `a` and `b` were written with (writtenPair). */
+function changesAt(
+	a: unknown,
+	b: unknown,
+	at: At,
 	written?: WrittenPair
 ): Change[] {
-	if (rules && !rules(path).compared) return [];
+	const { path, label } = at;
 	if (a === undefined && b === undefined) return [];
+	if (ruleAt(at)?.compared === false) {
+		leaveOut(a, b, at, written);
+		return [];
+	}
+	if (
+		(a === undefined || b === undefined)
+		&& !listed(a ?? b, at, b === undefined)
+	) {
+		leaveOut(a, b, at);
+		return [];
+	}
 	if (a === undefined)
 		return [change({ op: 'add', path, label, after: b }, written)];
 	if (b === undefined)
@@ -121,14 +226,7 @@ export function valueChanges(
 		const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
 		return keys.flatMap((k) =>
 			spellOwn(
-				valueChanges(
-					a[k],
-					b[k],
-					rules,
-					[...path, k],
-					[...label, k],
-					writtenPair(a, k, b)
-				),
+				changesAt(a[k], b[k], into(at, k), writtenPair(a, k, b)),
 				path.length + 1,
 				a,
 				k,
@@ -136,63 +234,76 @@ export function valueChanges(
 			)
 		);
 	}
-	if (Array.isArray(a) && Array.isArray(b))
-		return listChanges(a, b, rules, path, label);
-	return sameUnder(a, b, rules, path, false, written)
-		? []
-		: [
-				change(
-					{
-						op: 'replace',
-						path,
-						label,
-						before: a,
-						after: b
-					},
-					written
-				)
-			];
+	if (Array.isArray(a) && Array.isArray(b)) return listChanges(a, b, at);
+	if (same(a, b, at, written)) {
+		leaveOut(a, b, at, written);
+		return [];
+	}
+	return [
+		change(
+			{
+				op: 'replace',
+				path,
+				label,
+				before: a,
+				after: b
+			},
+			written
+		)
+	];
 }
 
-function listChanges(
-	a: unknown[],
-	b: unknown[],
-	rules: CompareRules | undefined,
-	path: Path,
-	label: string[]
-): Change[] {
-	if (sameUnder(a, b, rules, path)) return [];
-	const rule = rules?.(path);
+function listChanges(a: unknown[], b: unknown[], at: At): Change[] {
+	const rule = ruleAt(at);
+	const byPlace = rule?.match === 'position';
+	const objects = !byPlace && areObjectLists([a, b]);
+	// Holds which items are the same at their place: most are, and need no look inside.
+	const still = objects ? a.map((x, i) => sameText(x, b[i])) : [];
+	if (
+		objects ? a.length === b.length && still.every(Boolean) : same(a, b, at)
+	) {
+		leaveOut(a, b, at);
+		return [];
+	}
+	const { path, label } = at;
 	const nested: Change[] = [];
 	const removed: number[] = [];
 	const added: number[] = [];
-	const id = listKey([a, b], rule?.by);
-	const names: string[] = [];
-	if (id) {
-		const { from, nameOf } = matchItems(a, b, id);
-		const taken = new Set<string>();
-		for (const [i, x] of a.entries())
-			names.push(freeName(nameIn(x, id, nameOf, i), taken));
-		const after = new Map(from.map((i, j) => [i, j]));
+	const id = objects
+		? listKey([a, b], rule, () => at.keys.guess(path))
+		: undefined;
+	let names: string[] = [];
+	let namesAdded: (string | undefined)[] = [];
+	if (objects && (id !== undefined || !rule?.unordered)) {
+		const shared = sharedNames([a, b], id, at.keys.languages);
+		const [before, after] = shared.names;
+		names = before;
+		namesAdded = after.map((n) => (shared.placed.has(n) ? undefined : n));
+		const places = new Map(after.map((n, j) => [n, j]));
+		const known = new Set(before);
 		a.forEach((x, i) => {
-			const j = after.get(i);
+			const j = places.get(names[i]);
 			if (j === undefined) removed.push(i);
-			else
+			else if (j !== i || !still[i])
 				nested.push(
-					...valueChanges(x, b[j], rules, [...path, i], [...label, names[i]])
+					...changesAt(x, b[j], into(at, i, names[i]), writtenPair(a, i, b, j))
 				);
 		});
-		from.forEach((i, j) => {
-			if (i < 0) added.push(j);
+		after.forEach((n, j) => {
+			if (!known.has(n)) added.push(j);
 		});
-	} else if (rule?.unordered) {
+	} else if (rule?.unordered && !byPlace) {
 		const left = b.map((_, j) => j);
 		a.forEach((x, i) => {
 			const j = left.findIndex((k) =>
-				sameUnder(x, b[k], rules, [...path, i], false, writtenPair(a, i, b, k))
+				same(x, b[k], into(at, i), writtenPair(a, i, b, k))
 			);
-			if (j < 0) removed.push(i);
-			else left.splice(j, 1);
+			if (j < 0) {
+				removed.push(i);
+				return;
+			}
+			leaveOut(x, b[left[j]], into(at, i), writtenPair(a, i, b, left[j]));
+			left.splice(j, 1);
 		});
 		added.push(...left);
 	} else {
@@ -200,14 +311,7 @@ function listChanges(
 		for (let i = 0; i < both; i++)
 			nested.push(
 				...spellOwn(
-					valueChanges(
-						a[i],
-						b[i],
-						rules,
-						[...path, i],
-						[...label, String(i)],
-						writtenPair(a, i, b)
-					),
+					changesAt(a[i], b[i], into(at, i), writtenPair(a, i, b)),
 					path.length + 1,
 					a,
 					i,
@@ -217,9 +321,19 @@ function listChanges(
 		for (let i = both; i < a.length; i++) removed.push(i);
 		for (let j = both; j < b.length; j++) added.push(j);
 	}
+	/** Keeps the items only one side has that the rules compare; the others go to what is left out. */
+	const kept = (item: unknown, inside: At, inFirst: boolean) => {
+		const has = listed(item, inside, inFirst);
+		if (!has) leaveOut(item, undefined, inside);
+		return has;
+	};
+	const gone = removed.filter((i) => kept(a[i], into(at, i, names[i]), true));
+	const come = added.filter((j) =>
+		kept(b[j], into(at, NOT_IN_FIRST, namesAdded[j] ?? String(j)), false)
+	);
 	return [
 		...nested,
-		...removed.reverse().map(
+		...gone.reverse().map(
 			(i) =>
 				spellOwn(
 					[
@@ -239,7 +353,7 @@ function listChanges(
 					undefined
 				)[0]
 		),
-		...added.map(
+		...come.map(
 			(j) =>
 				spellOwn(
 					[
@@ -247,7 +361,7 @@ function listChanges(
 							{
 								op: 'add',
 								path: [...path, '-'],
-								label: [...label, itemName(b, j)],
+								label: [...label, namesAdded[j] ?? shownAt(b, j)],
 								after: b[j]
 							},
 							writtenPair(undefined, j, b)
@@ -262,18 +376,16 @@ function listChanges(
 	];
 }
 
-/** Names an added item as a list does: by its id, else by what it holds. */
-function itemName(list: unknown[], j: number): string {
-	const x = list[j];
-	const id = isPlainObject(x) ? identityField([[x]]) : undefined;
-	return id ? String((x as Record<string, unknown>)[id]) : shownAt(list, j);
-}
-
 /**
  * Lists a diff's differences, as diffRows found them: each matched row's own (columns only one side
- * has included, so the patch is whole), then removed rows from the end back, then added rows.
+ * has included, so the patch is whole), then removed rows from the end back, then added rows. `leftOut` as in
+ * valueChanges.
  */
-export function rowChanges(diff: TableDiff, rules?: CompareRules): Change[] {
+export function rowChanges(
+	diff: TableDiff,
+	rules?: CompareRules,
+	leftOut?: string[]
+): Change[] {
 	const nested: Change[] = [];
 	const removed: Change[] = [];
 	const added: Change[] = [];
@@ -285,7 +397,11 @@ export function rowChanges(diff: TableDiff, rules?: CompareRules): Change[] {
 			removed.push({ op: 'remove', path: [r.place], label, before: r.before });
 		else
 			nested.push(
-				...valueChanges(r.before, r.after, rules, [], label)
+				...valueChanges(r.before, r.after, rules, {
+					keys: diff.listKeys,
+					label,
+					leftOut
+				})
 					// A change as expected isn't a difference: it is listed apart (expectedSeen).
 					.filter((c) => !r.expected.includes(String(c.path[0])))
 					.map((c) => {
@@ -306,7 +422,12 @@ export function rowChanges(diff: TableDiff, rules?: CompareRules): Change[] {
 export function jsonPatch(changes: Change[]): PatchOperation[] {
 	return changes.map((c): PatchOperation => {
 		if (c.op === 'remove') return { op: 'remove', path: pointer(c.path) };
-		const op = { op: c.op, path: pointer(c.path), value: c.after };
+		const op = {
+			op: c.op,
+			path: pointer(c.path),
+			value: c.after,
+			...(c.names?.after !== undefined && { text: c.names.after })
+		};
 		const written = writtenAt(c, 'after');
 		if (written) rememberWritten(op, 'value', written);
 		const spelled = spellingAt(c, 'after');
@@ -325,7 +446,8 @@ const SHOWN_LENGTH = 60;
 /** Writes the value at `holder[key]` for the list: text as it is, anything else as JSON, a number as its file spells it; cut short. */
 function shownAt(holder: object, key: string | number): string {
 	const v = (holder as Record<string | number, unknown>)[key];
-	if (typeof v === 'string') return shorten(v, SHOWN_LENGTH);
+	// Empty text would leave nothing to see.
+	if (typeof v === 'string') return shorten(v, SHOWN_LENGTH) || '""';
 	// A list of one: a number's spelling is kept by what holds it.
 	const alone = [v];
 	const written = writtenAt(holder, key);
@@ -338,9 +460,38 @@ function shownAt(holder: object, key: string | number): string {
 	);
 }
 
-/** Writes one side of a change for the list. */
-const shown = (c: Change | SeenExpected, side: 'before' | 'after') =>
-	shownAt(c, side);
+/** Writes one side of a change for the list: its name where the options give one. */
+const shown = (c: Change | SeenExpected, side: 'before' | 'after') => {
+	const name = c.names?.[side];
+	return name === undefined ? shownAt(c, side) : shorten(name, SHOWN_LENGTH);
+};
+
+/** Sets how much of two long texts is shown before the place they part at. */
+const SHOWN_BEFORE = 20;
+
+/**
+ * Writes both sides of a change, so that they look apart: `1` and `"1"` where one is text, the part of two
+ * long texts around where they part.
+ */
+function shownSides(
+	c: Change | SeenExpected
+): Record<'before' | 'after', string> {
+	const before = shown(c, 'before');
+	const after = shown(c, 'after');
+	if (before !== after) return { before: code(before), after: code(after) };
+	if (typeof c.before !== 'string' || typeof c.after !== 'string') {
+		const quoted = (v: unknown, text: string) =>
+			code(typeof v === 'string' ? stringify(text) : text);
+		return { before: quoted(c.before, before), after: quoted(c.after, after) };
+	}
+	const [x, y] = [c.before, c.after];
+	let i = 0;
+	while (i < x.length && x[i] === y[i]) i++;
+	const from = Math.max(0, i - SHOWN_BEFORE);
+	const part = (s: string) =>
+		code(`${from ? '…' : ''}${shorten(s.slice(from), SHOWN_LENGTH)}`);
+	return { before: part(x), after: part(y) };
+}
 
 /** Wraps any text in a markdown code fence, using more backticks than the longest run inside it. */
 function code(s: string): string {
@@ -352,11 +503,12 @@ function code(s: string): string {
 
 /**
  * Writes the differences as a list to paste into a ticket, headed by what was compared. A diff's
- * columns only one side has are said once, not on every row.
+ * columns only one side has are said once, not on every row. `leftOut`: what isn't compared, a sentence each,
+ * said below: without it, "No differences" would claim more than was looked at.
  */
 export function markdownOf(
 	changes: Change[],
-	names: { before: string; after: string },
+	names: { before: string; after: string; leftOut?: readonly string[] },
 	columns: TableDiff['columns'] = [],
 	expected: SeenExpected[] = [],
 	translations?: TranslationsFound
@@ -384,18 +536,15 @@ export function markdownOf(
 						path,
 						value: code(shown(c, 'before'))
 					});
-				return t('patch.changed', {
-					path,
-					before: code(shown(c, 'before')),
-					after: code(shown(c, 'after'))
-				});
+				return t('patch.changed', { path, ...shownSides(c) });
 			})
 	];
 	const heading = `**${t('patch.heading', names)}**`;
-	const body = lines.length
-		? lines.map((l) => `- ${l}`).join('\n')
-		: t('diff.noChanges');
-	return `${heading}\n\n${body}\n${expectedList(expected)}${wrongList(translations)}`;
+	const { leftOut = [] } = names;
+	const none = t(leftOut.length ? 'patch.noneCompared' : 'diff.noChanges');
+	const body = lines.length ? lines.map((l) => `- ${l}`).join('\n') : none;
+	const left = leftOut.length ? `\n${leftOut.join('\n')}\n` : '';
+	return `${heading}\n\n${body}\n${left}${expectedList(expected)}${wrongList(translations)}`;
 }
 
 /** Writes the translations whose placeholders are wrong, under their own heading. */
@@ -411,11 +560,7 @@ function wrongList(found: TranslationsFound | undefined): string {
 function expectedList(expected: SeenExpected[]): string {
 	if (!expected.length) return '';
 	const lines = expected.map((e) => {
-		const values = {
-			path: code(e.label.join('.')),
-			before: code(shown(e, 'before')),
-			after: code(shown(e, 'after'))
-		};
+		const values = { path: code(e.label.join('.')), ...shownSides(e) };
 		return e.note
 			? t('patch.expectedNoted', { ...values, note: e.note })
 			: t('patch.changed', values);
@@ -432,6 +577,8 @@ export interface Compared {
 	columns?: TableDiff['columns'];
 	/** Lists the changes that happened as expected: not differences, listed apart with their reasons. */
 	expected?: SeenExpected[];
+	/** Says what the comparison leaves out of what it was given, a sentence each. */
+	leftOut?: string[];
 	/** Lists the paths with a `compare` that match nothing compared, so leave nothing out (unmatchedRules). */
 	unmatched?: UnmatchedRule[];
 	/** Says, for each `by` that can't match the items it is on, why, and what matches a diff's instead. */
@@ -440,10 +587,30 @@ export interface Compared {
 
 /** Holds a change that happened as an expected change says: where, from what to what, and why. */
 export interface SeenExpected {
+	/** Locates the change in the first side, as a Change's path does. */
+	path: Path;
 	label: string[];
 	before: unknown;
 	after: unknown;
 	note?: string;
+	names?: ValueNames;
+}
+
+/**
+ * Names the values of a comparison's changes as the page shows them. `optionsOf` gives the options of a field by
+ * the side it is on and its path there, as a Change has it.
+ */
+export function withNames(
+	compared: Compared,
+	optionsOf: (side: string, path: Path) => FieldOptions | undefined
+): Compared {
+	for (const c of [...compared.changes, ...(compared.expected ?? [])]) {
+		const before = valueName(c.before, optionsOf(compared.before, c.path));
+		const after = valueName(c.after, optionsOf(compared.after, c.path));
+		if (before !== undefined || after !== undefined)
+			c.names = { before, after };
+	}
+	return compared;
 }
 
 /** Lists the changes a diff found as expected, each with the reason `expected` gives it. */
@@ -456,6 +623,7 @@ export function expectedSeen(
 			spell(
 				change(
 					{
+						path: [r.place ?? '-', field],
 						label: [r.label, field],
 						before: r.before?.[field],
 						after: r.after?.[field],
@@ -474,24 +642,37 @@ export function expectedSeen(
 /**
  * Finds the comparison a document is, at its root, as shown on the page: a diff of two lists when the
  * options' `$` asks for one, else two objects side by side. Undefined for anything else, three
- * files among them: a patch goes from one to another.
+ * files among them: a patch goes from one to another. `under` holds the options beneath `auiOptions`, what the
+ * files compared state themselves (Combined.stated).
  */
 export function comparisonOf(
 	value: unknown,
-	auiOptions: AuiOptions
+	auiOptions: AuiOptions,
+	under?: AuiOptions
 ): Compared | undefined {
 	const root = auiOptions.$;
+	const optionsAt = (path: Path) =>
+		layered(resolveOptions(under, path), resolveOptions(auiOptions, path));
 	if (root?.view === 'diff') {
 		const lists = rowLists(value);
 		if (!lists) return undefined;
 		const [before, a, after, b] = lists;
 		const rules = compareRules(auiOptions, [], root, 2);
-		const diff = diffRows(a, b, undefined, rules, root.expected);
-		return {
+		const diff = diffRows(
+			a,
+			b,
+			undefined,
+			rules,
+			root.expected,
+			comparesLanguages(value as Record<string, unknown>)
+		);
+		const leftOut: string[] = [];
+		const compared: Compared = {
 			before,
 			after,
-			changes: rowChanges(diff, rules),
-			columns: diff.columns,
+			changes: rowChanges(diff, rules, leftOut),
+			leftOut: leftOutByRules(leftOut),
+			columns: comparedColumns(diff),
 			expected: expectedSeen(diff, root.expected),
 			unmatched: unmatchedRules(auiOptions, [], [...a, ...b], 2),
 			keyNotes: diffKeyNotes(diff, {
@@ -502,6 +683,7 @@ export function comparisonOf(
 				lists: [a, b]
 			})
 		};
+		return withNames(compared, (_, path) => optionsAt(sharedField(path)));
 	}
 	if (!isPlainObject(value)) return undefined;
 	const sides = Object.entries(value);
@@ -509,10 +691,16 @@ export function comparisonOf(
 		return undefined;
 	const [[before, a], [after, b]] = sides;
 	const rules = compareRules(auiOptions, [], root, 1);
-	return {
+	const keys = listKeys(() => [[a, b]], rules, comparesLanguages(value));
+	const leftOut: string[] = [];
+	const compared: Compared = {
 		before,
 		after,
-		...splitExpected(valueChanges(a, b, rules), root?.expected),
+		...splitExpected(
+			valueChanges(a, b, rules, { keys, leftOut }),
+			root?.expected && new ExpectedPlaces(root.expected, [a, b], rules, keys)
+		),
+		leftOut: leftOutByRules(leftOut),
 		unmatched: unmatchedRules(auiOptions, [], [a, b], 1),
 		keyNotes: unusedKeys(
 			auiOptions,
@@ -522,7 +710,15 @@ export function comparisonOf(
 			1
 		).map(unusedKeyNote)
 	};
+	return withNames(compared, (side, path) => optionsAt([side, ...path]));
 }
+
+/** Lists a diff's columns but those the rules leave out, for markdownOf. */
+export const comparedColumns = (diff: TableDiff) =>
+	diff.columns.filter((c) => !diff.notCompared.includes(c.name));
+
+/** Gives where a diff's options reach the field at `path`, a row's place first: its column, in every row. */
+export const sharedField = (path: Path): Path => [EACH, ...path.slice(1)];
 
 /** Says why a list's items can't be matched by the field its `by` states. */
 export function unusedKeyNote(k: UnusedKey): string {
@@ -563,7 +759,11 @@ export function diffKeyNotes(
 	const own = p && [
 		unusedKeyNote({ ...p, side: names[p.side] }),
 		diff.key === undefined
-			? t('compare.matchedByValues')
+			? t(
+					diff.matchedBy === 'position'
+						? 'compare.matchedByPlace'
+						: 'compare.matchedByValues'
+				)
 			: t('compare.matchedByField', { field: diff.key })
 	];
 	const inside = unusedKeys(
@@ -577,26 +777,29 @@ export function diffKeyNotes(
 }
 
 /**
- * Sets apart, of the changes between two objects, those an expected change names exactly (by the
- * place and field it keeps them by, see placeOf): they aren't differences, and are listed with their
- * reasons.
+ * Sets apart, of the changes between two objects, those an expected change names exactly (ExpectedPlaces):
+ * they aren't differences, and are listed with their reasons.
  */
 export function splitExpected(
 	changes: Change[],
-	expected: ExpectedChanges | undefined
+	expected: ExpectedPlaces | undefined
 ): { changes: Change[]; expected: SeenExpected[] } {
 	if (!expected) return { changes, expected: [] };
 	const seen: SeenExpected[] = [];
 	const kept = changes.filter((c) => {
 		if (c.op !== 'replace') return true;
-		const { key, field } = placeOf(c.path);
-		const e = expected[key]?.[field];
-		if (!e || !sameCellValue(c.before, e.from) || !sameCellValue(c.after, e.to))
-			return true;
+		const e = expected.at(c.path, c.before);
+		if (!e || !sameCellValue(c.after, e.to)) return true;
 		seen.push(
 			spell(
 				change(
-					{ label: c.label, before: c.before, after: c.after, note: e.note },
+					{
+						path: c.path,
+						label: c.label,
+						before: c.before,
+						after: c.after,
+						note: e.note
+					},
 					[writtenAt(c, 'before'), writtenAt(c, 'after')]
 				),
 				c,

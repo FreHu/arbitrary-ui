@@ -117,6 +117,16 @@ describe('filesShown', () => {
 			})
 		);
 		expect(s.doc?.name).toBe('notes.md');
+		expect(
+			filesShown(
+				filesMessage({
+					files: ['a.csv', 'b.csv'].map((name) => ({
+						name,
+						text: 'id,n\n1,1.50\n'
+					}))
+				})
+			).doc?.fileOptions
+		).toMatchObject({ '$[].n': { sourceDecimals: 2 } });
 		expect(filesShown(filesMessage({})).doc?.name).toBeUndefined();
 	});
 
@@ -126,5 +136,27 @@ describe('filesShown', () => {
 			type: 'showInSource',
 			file: 1
 		});
+	});
+
+	it('tells files of one name apart by their folders’ languages, whatever number the host gave them', () => {
+		const s = filesShown(
+			filesMessage({
+				files: [
+					{ name: 'app (1).json', path: 'en/app.json', text: '{"hi": "Hi"}' },
+					{ name: 'app (2).json', path: 'cs/app.json', text: '{"hi": "Ahoj"}' },
+					{
+						name: 'app.aui.json',
+						path: 'cs/app.aui.json',
+						text: '{"$.hi": {"hidden": true}}'
+					}
+				]
+			})
+		);
+		expect(JSON.parse(s.doc!.text)).toEqual({
+			en: { hi: 'Hi' },
+			cs: { hi: 'Ahoj' }
+		});
+		expect(s.doc?.auiOptions).toMatchObject({ '$.cs.hi': { hidden: true } });
+		expect(s.sourceOf(undefined, ['cs', 'hi'])).toMatchObject({ file: 1 });
 	});
 });

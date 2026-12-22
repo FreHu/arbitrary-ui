@@ -1,19 +1,25 @@
 import { isPlainObject } from './guards';
-import { pathPattern, type ExpectedChange, type ExpectedChanges } from './aui';
+import type { ExpectedChange, ExpectedChanges } from './aui';
 import { stringify } from './json';
 import { sameUnder, type CompareRules } from './compare';
 import { writtenPair } from './values/written-digits';
 import {
 	freeName,
-	guessedKey,
 	itemName,
 	keyFault,
 	keyIn,
 	matchItems,
+	matchLists,
 	type KeyFault,
 	type Matched
 } from './match-items';
-import { titleRank } from './title-rank';
+import {
+	keyChoicesIn,
+	listKeys,
+	rankedKeys,
+	type KeyOptions,
+	type ListKeys
+} from './list-keys';
 
 /**
  * Compares two lists of rows for a table diff: rows matched by a key column, not by
@@ -79,6 +85,8 @@ export interface TableDiff {
 	counts: Record<RowStatus, number>;
 	/** Lists the expected changes whose value didn't change as expected. */
 	missed: MissedChange[];
+	/** Gives the key guessed for the lists inside the rows, by their path in a row. */
+	listKeys: ListKeys;
 }
 
 type Rows = Record<string, unknown>[];
@@ -89,80 +97,51 @@ const columnsOf = (rows: Rows) => {
 	return [...seen];
 };
 
-/** Ranks what makes a column a good key: an ID or code beats a handle beats a name, which can change. */
-const KEY_RANK: Record<number, number> = {
-	2: 4,
-	3: 3,
-	4: 2,
-	5: 1
-};
-
-/**
- * Lists the columns rows could match by, best first: those every row of both lists has and whose
- * names say they tell rows apart, then those named as an ID or a code that a few rows lack (guessedKey),
- * then any other every row has; in each, ID-like names first. `every`: without those some rows lack, for
- * what has to find each row by it. One list given as both sides is read once.
- */
-export function keyCandidates(
+/** Lists the columns rows could match by, best first (rankedKeys). One list given as both sides is read once. */
+export const keyCandidates = (
 	before: Rows,
 	after: Rows,
-	every = false
-): string[] {
-	const lists = before === after ? [before] : [before, after];
-	const afterColumns = new Set(before === after ? [] : columnsOf(after));
-	return columnsOf(before)
-		.filter((c) => before === after || afterColumns.has(c))
-		.flatMap((c, i) => {
-			const key = guessedKey(lists, c);
-			const rank = KEY_RANK[titleRank(c)] ?? 0;
-			if (!key || (every && key === 'most')) return [];
-			// A column whose name says nothing may differ on every row by chance, as a time does.
-			const sure = key === 'most' ? 1 : rank && 2;
-			return [{ c, i, sure, rank }];
-		})
-		.sort((a, b) => b.sure - a.sure || b.rank - a.rank || a.i - b.i)
-		.map((x) => x.c);
-}
+	o?: KeyOptions
+): string[] => [
+	...rankedKeys([before === after ? [before] : [before, after]], o)
+];
 
-/** Lists the columns a reader may pick to match rows by: the candidates, then any other half the rows have, its values all different. */
-export function keyChoices(before: Rows, after: Rows): string[] {
-	const best = keyCandidates(before, after);
-	const inAfter = new Set(columnsOf(after));
-	const others = columnsOf(before).filter(
-		(c) =>
-			inAfter.has(c)
-			&& !best.includes(c)
-			&& !keyFault([before, after], c)
-			&& [before, after].every(
-				(l) => l.filter((r) => keyIn(r, c) !== undefined).length * 2 >= l.length
-			)
-	);
-	return [...best, ...others];
-}
+/** Lists the columns a reader may pick to match rows by, best first (keyChoicesIn). */
+export const keyChoices = (
+	before: Rows,
+	after: Rows,
+	languages?: boolean
+): string[] => keyChoicesIn([[before, after]], languages);
 
 /**
  * `key` picks the column rows match by; `null` matches by position, BY_VALUES by what rows hold; left out,
  * the rules' `by` where its values tell the rows that have it apart (else `keyProblem` says why), else the
  * best candidate, else BY_VALUES. Cells compare under `rules` (paths
  * from a row: `["price"]`); without them as their JSON, so 1 and 1.0 are one number, `{a, b}` and
- * `{b, a}` aren't.
+ * `{b, a}` aren't. `languages`: the lists are one in two of them (comparesLanguages).
  */
 export function diffRows(
 	before: Rows,
 	after: Rows,
 	key?: string | null | typeof BY_VALUES,
 	rules?: CompareRules,
-	expected?: ExpectedChanges
+	expected?: ExpectedChanges,
+	languages = false
 ): TableDiff {
 	const by = key === undefined ? rules?.([]).by : undefined;
 	const fault = by === undefined ? undefined : keyFault([before, after], by);
 	let k = typeof key === 'string' ? key : undefined;
 	if (key === undefined)
-		k = by === undefined || fault ? keyCandidates(before, after)[0] : by;
+		k =
+			by === undefined || fault
+				? rankedKeys([[before, after]], { languages }).next().value
+				: by;
 	const beforeCols = columnsOf(before);
 	const afterCols = columnsOf(after);
 	const notCompared = rules
-		? afterCols.filter((c) => !rules([c]).compared)
+		? [...new Set([...afterCols, ...beforeCols])].filter(
+				(c) => !rules([c]).compared
+			)
 		: [];
 	const shared = beforeCols.filter(
 		(c) => afterCols.includes(c) && !notCompared.includes(c)
@@ -182,7 +161,24 @@ export function diffRows(
 					from: after.map((_, i) => (i < before.length ? i : -1)),
 					nameOf: () => undefined
 				}
-			: matchItems(before, after, k, shared);
+			: (key === BY_VALUES ? matchItems : matchLists)(before, after, k, {
+					fields: shared,
+					languages
+				});
+	const keys = listKeys(
+		() => {
+			const out: [unknown, unknown][] = after.map((r, i) => [
+				before[matched.from[i]],
+				r
+			]);
+			const met = new Set(matched.from);
+			for (const [i, r] of before.entries())
+				if (!met.has(i)) out.push([r, undefined]);
+			return out;
+		},
+		rules,
+		languages
+	);
 	const taken = new Set<string>();
 	/** Names a row by its key, by the values that name it, or by its place in the list it is in first. */
 	const named = (
@@ -200,7 +196,7 @@ export function diffRows(
 		// A place added is no place in the first list, whose rows have theirs as keys.
 		if (!by && k === undefined && (!isNew || key === null))
 			return { key: place, label };
-		const name = itemName(r, undefined, matched.nameOf, place);
+		const name = itemName(r, undefined, matched.nameOf) ?? `[${place}]`;
 		return { key: freeName(name, taken), label };
 	};
 	const left = new Set(before.keys());
@@ -226,20 +222,22 @@ export function diffRows(
 		);
 		const id = name.key;
 		const changed = shared.filter(
-			(c) => !sameUnder(b[c], r[c], rules, [c], false, writtenPair(b, c, r))
+			(c) =>
+				!sameUnder(b[c], r[c], rules, {
+					path: [c],
+					written: writtenPair(b, c, r),
+					keys
+				})
 		);
 		const passed = rules
 			? shared.filter(
 					(c) =>
 						!changed.includes(c)
-						&& !sameUnder(
-							b[c],
-							r[c],
-							undefined,
-							[],
-							false,
-							writtenPair(b, c, r)
-						)
+						&& !sameUnder(b[c], r[c], undefined, {
+							path: [c],
+							written: writtenPair(b, c, r),
+							keys
+						})
 				)
 			: [];
 		const looked = expectedIn(expected?.[String(id)], b, r, shared);
@@ -274,7 +272,7 @@ export function diffRows(
 		same: 0
 	};
 	for (const r of rows) counts[r.status]++;
-	const values = key === null ? 'position' : 'values';
+	const values = key === null || matched.byPlace ? 'position' : 'values';
 	return {
 		key: k,
 		matchedBy: k === undefined ? values : 'key',
@@ -283,7 +281,8 @@ export function diffRows(
 		notCompared,
 		rows,
 		counts,
-		missed
+		missed,
+		listKeys: keys
 	};
 }
 
@@ -369,18 +368,4 @@ export function rowLists(
 	if (lists.length !== 2) return undefined;
 	const [[a, before], [b, after]] = lists as [string, Rows][];
 	return [a, before, b, after];
-}
-
-/**
- * Names a value in files opened together as written in an expected change: its place, the path of what
- * holds it (`$.order.shipping`, `$` at the top), and its field. A list's index is its place too.
- */
-export function placeOf(path: readonly (string | number)[]): {
-	key: string;
-	field: string;
-} {
-	const at = path.map((p) =>
-		typeof p === 'string' && /^\d+$/.test(p) ? Number(p) : p
-	);
-	return { key: pathPattern(at.slice(0, -1)), field: String(at.at(-1)) };
 }

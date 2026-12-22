@@ -146,6 +146,8 @@ export function filesShown(m: FilesMessage): Shown {
 			text: together.text,
 			...(together.name && { name: together.name }),
 			auiOptions: together.optionsIn(m.language),
+			// Always named: the viewer keeps what a change leaves out.
+			fileOptions: together.statedIn(m.language),
 			css: '',
 			savesView: m.savesView ?? false,
 			auiInvalid: together.auiInvalid,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import {
+		comparesLanguages,
 		isComparedColumn,
 		pivotShape,
 		withNotes,
@@ -12,23 +13,31 @@
 	import CompareMenu from './table/CompareMenu.svelte';
 	import CopyDifferences from './table/CopyDifferences.svelte';
 	import {
+		leftOutByRules,
 		splitExpected,
 		unusedKeyNote,
 		valueChanges,
+		withNames,
 		type Compared
 	} from '@arbitrary-ui/core/infer/patch';
-	import { keyNoteAt, settings } from './context';
+	import { keyNoteAt, optionsAt, settings } from './context';
 	import TableView from './table/TableView.svelte';
 	import { placeInPivot } from './table/cells';
-	import { compareFieldItems, sidePattern } from './table/compare-field-items';
+	import {
+		compareFieldItems,
+		matchItemsLine,
+		sidePattern
+	} from './table/compare-field-items';
+	import { listKeys } from '@arbitrary-ui/core/infer/list-keys';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ExpectedChangeEditor from './table/ExpectedChangeEditor.svelte';
 	import { expectItem, type ExpectTarget } from './table/expected-items';
 	import type { MenuItem } from './menu';
-	import { placeOf } from '@arbitrary-ui/core/infer/diff';
+	import { ExpectedPlaces } from '@arbitrary-ui/core/infer/expected-places';
 	import {
 		fieldsAlwaysDiffering,
-		pivotComparison,
-		segmentsOf
+		lineAt,
+		pivotComparison
 	} from './table/comparison';
 	import ComparisonNotes from './table/ComparisonNotes.svelte';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
@@ -69,7 +78,8 @@
 	});
 	/** Lists line up by the rules (`unordered`, `by`) only when one says how. */
 	const reordered = $derived(
-		!!rules.current.unordered
+		rules.matchesOtherwise
+			|| !!rules.current.unordered
 			|| !!rules.current.by
 			|| Object.values(rules.auiOptions).some(
 				(h) => h.compare && (h.compare.unordered || h.compare.by)
@@ -84,69 +94,115 @@
 	});
 	/** Two sides have a patch from one to the other; three or more don't. */
 	const sides = $derived(shape.columns.filter(isComparedColumn));
+	/** Guesses what the items of lists inside the sides match by. */
+	const keys = $derived(
+		listKeys(
+			() => [sides.map((c) => value[c])],
+			rules.rules,
+			comparesLanguages(value)
+		)
+	);
+	/** Finds the expected changes among two sides' values. */
+	const expected = $derived(
+		new ExpectedPlaces(
+			rules.expected,
+			[value[sides[0]], value[sides[1]]],
+			rules.rules,
+			keys
+		)
+	);
 	/**
 	 * Lists the Compare section for a pivot's line: the field it names, the values its sides hold apart
 	 * from the first's, the pair the reader pointed at first.
 	 */
 	function compareItems(column: ColumnKey, row: Row['key'] | undefined) {
 		if (row === undefined) return [];
-		const at = segmentsOf(shape.segments, row);
-		const field = at.at(-1);
-		if (field === undefined || /^\d+$/.test(field)) return [];
+		const at = lineAt(shape, row);
+		const field = at.path.at(-1);
+		if (typeof field !== 'string') return [];
 		const line = shape.rows.find((r) => r.key === row);
 		if (!line) return [];
 		const [first, ...others] = sides;
 		const pairs = others
 			.filter(
 				(c) =>
-					!sameUnder(
-						line.cells[first],
-						line.cells[c],
-						rules.rules,
-						at,
-						true,
-						writtenPair(line.cells, first, line.cells, c)
-					)
+					!sameUnder(line.cells[first], line.cells[c], rules.rules, {
+						...at,
+						loose: true,
+						written: writtenPair(line.cells, first, line.cells, c)
+					})
 			)
 			.map((c) => [line.cells[first], line.cells[c]] as const);
 		return compareFieldItems({
 			rules,
 			field,
-			here: placesOf(field) > 1 ? sidePattern(path, at) : undefined,
+			here: placesOf(field) > 1 ? sidePattern(path, at.path) : undefined,
 			label: keyLabel(field, s.format),
 			pairs,
 			focus: others.includes(column)
 				? [line.cells[first], line.cells[column]]
 				: undefined,
-			under: ruleOptions(rules.rules?.(at)),
+			under: ruleOptions(rules.rules?.(at.path, at.named)),
 			loose: true,
 			locale: s.format.locale
-		}).concat(expectLine(line, at, field));
+		}).concat(listItems(at.path), expectLine(line, at, field));
+	}
+
+	/** Lists what the items of the list a line is in match by, headed by the list's name; none outside a list. */
+	function listItems(at: Path): MenuItem[] {
+		const item = at.findLastIndex((p) => typeof p === 'number');
+		if (item < 0) return [];
+		const inside = at.slice(0, item);
+		const name = inside.at(-1);
+		const label = (f: string) => keyLabel(f, s.format);
+		if (typeof name !== 'string')
+			return inside.length
+				? []
+				: [
+						matchItemsLine(rules, { path: inside, key: undefined, keys }, label)
+					];
+		const onName = rules.fieldRule(name) !== undefined || listsNamed(name) < 2;
+		const key = onName ? name : sidePattern(path, inside);
+		return [
+			{ separator: true },
+			{ heading: t('compare.fieldHeading', { field: label(name) }) },
+			matchItemsLine(rules, { path: inside, key, keys }, label)
+		];
+	}
+
+	/** Counts the places a name is at above the lines, a list's items counted as one place. */
+	function listsNamed(name: string): number {
+		const places = shape.rows.flatMap((line) => {
+			const { path: at } = lineAt(shape, line.key);
+			return at.flatMap((p, i) =>
+				p === name ? [sidePattern([], at.slice(0, i + 1))] : []
+			);
+		});
+		return new Set(places).size;
 	}
 
 	/** Lists a two-sided line's change as expected, or the one that is; none where its sides agree. */
-	function expectLine(line: Row, at: string[], field: string): MenuItem[] {
+	function expectLine(
+		line: Row,
+		at: ReturnType<typeof lineAt>,
+		field: string
+	): MenuItem[] {
 		const [first, second] = sides;
 		if (sides.length !== 2) return [];
 		const from = line.cells[first];
 		const to = line.cells[second];
-		const place = placeOf(at);
-		const was = !!rules.expected?.[place.key]?.[place.field];
+		const was = expected.at(at.path, from);
+		const place = was ?? expected.place(at.path);
 		if (
 			!was
-			&& sameUnder(
-				from,
-				to,
-				undefined,
-				[],
-				true,
-				writtenPair(line.cells, first, line.cells, second)
-			)
+			&& sameUnder(from, to, undefined, {
+				written: writtenPair(line.cells, first, line.cells, second)
+			})
 		)
 			return [];
 		return expectItem(
 			rules,
-			{ ...place, label: keyLabel(field, s.format) },
+			{ key: place.key, field: place.field, label: keyLabel(field, s.format) },
 			from,
 			to,
 			(target) => (expecting = target)
@@ -156,7 +212,7 @@
 	/** Counts the places a field name is at among the lines, a list's items counted as one place. */
 	function placesOf(field: string): number {
 		const places = shape.rows.flatMap((line) => {
-			const at = segmentsOf(shape.segments, line.key);
+			const { path: at } = lineAt(shape, line.key);
 			return at.at(-1) === field ? [sidePattern([], at)] : [];
 		});
 		return new Set(places).size;
@@ -168,23 +224,20 @@
 		if (!others.length) return [];
 		const places: ComparedPlace[] = [];
 		for (const line of shape.rows) {
-			const at = segmentsOf(shape.segments, line.key);
-			const field = at.at(-1);
-			if (field === undefined || /^\d+$/.test(field)) continue;
+			const at = lineAt(shape, line.key);
+			const field = at.path.at(-1);
+			if (typeof field !== 'string') continue;
 			const a = line.cells[first];
 			if (a !== null && typeof a === 'object') continue;
 			places.push({
 				field,
 				differs: others.some(
 					(c) =>
-						!sameUnder(
-							a,
-							line.cells[c],
-							rules.rules,
-							at,
-							true,
-							writtenPair(line.cells, first, line.cells, c)
-						)
+						!sameUnder(a, line.cells[c], rules.rules, {
+							...at,
+							loose: true,
+							written: writtenPair(line.cells, first, line.cells, c)
+						})
 				),
 				values: [a, line.cells[others[0]]]
 			});
@@ -202,8 +255,9 @@
 			sides,
 			kind: shape.pivot || 'differs',
 			segments: shape.segments,
+			placed: shape.placed,
 			rules: rules.rules,
-			expected: rules.expected
+			expected: rules.expected && expected
 		})
 	);
 
@@ -225,14 +279,20 @@
 
 	const compared = (): Compared => {
 		const [before, after] = sides;
-		return {
-			before,
-			after,
-			...splitExpected(
-				valueChanges(value[before], value[after], rules.rules),
-				rules.expected
-			)
-		};
+		const leftOut: string[] = [];
+		const changes = valueChanges(value[before], value[after], rules.rules, {
+			keys,
+			leftOut
+		});
+		return withNames(
+			{
+				before,
+				after,
+				...splitExpected(changes, rules.expected && expected),
+				leftOut: leftOutByRules(leftOut)
+			},
+			(side, at) => optionsAt(s, [...path, side, ...at])
+		);
 	};
 </script>
 
@@ -241,8 +301,8 @@
 	oncontextmenucapture={(e) => (menuAt = { x: e.clientX, y: e.clientY })}
 >
 	<ComparisonNotes
-		missed={comparison.missed}
-		passed={comparison.passedCount}
+		{comparison}
+		{path}
 		fields={alwaysDiffer}
 		{keyNotes}
 		{rules}

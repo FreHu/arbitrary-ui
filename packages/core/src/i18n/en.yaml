@@ -531,6 +531,9 @@ app:
   savedTitle: 'The data matches its file.'
   # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
   saveTitle: 'Write the data to its file (Ctrl+S)'
+  # After the name of a CSS file or a schema opened with several data files, one of which it belongs to:
+  # "a.css: isn't used here, …". The files show as a comparison.
+  besideOneOnly: "isn't used here: it belongs to one of the files compared. Open that file with it alone to use it."
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: "Skipped {name}: couldn't read it ({error})."
@@ -842,6 +845,10 @@ compare:
   ruleWithinShare: 'Unchanged within {share}'
   # Item in that section, ticked: a list's items are matched by the field {field}, in any order.
   ruleBy: 'Items matched by {field}'
+  # Label of a line in the Compare section of a list's field (an order's lines): what its items are
+  # matched by between the two files. Choices follow: the items' fields, then diff.byValues ('all their
+  # values') and diff.byPosition ('position').
+  matchItemsBy: 'Match items by'
   # Item in that section: the field shows, but its differences don't count.
   # Label of a line in a compared field's Compare section: suggested tolerances (± 0.001, 1%) to
   # pick, and a field to type another. Numbers at most that far apart count as unchanged.
@@ -881,6 +888,26 @@ compare:
   # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
   # that lists them.
   rulesFrom: '{count, plural, one {{n} rule from {file} applies to these files. Ignore… lists it.} other {{n} rules from {file} apply to these files. Ignore… lists them.}}'
+  # Notes above a comparison of translation files, and under the list the command line writes: what the files
+  # hold that isn't compared. {names} is a list such as "bool.rtl, dimen.gap and 3 more".
+  # Android resources of other kinds than texts: colors, sizes, switches.
+  leftOutOthers: "Not compared, as they aren't texts: {names}."
+  # Android texts marked as not for translation, which only one language has.
+  leftOutLone: 'Not compared, as no other language needs them: {names}.'
+  # One language's files hold a key twice, each with another text: the one in the later file shows.
+  leftOutRepeated: 'Several files of a language hold these with different texts, and only the last one is compared: {names}.'
+  # A compared file writes a key twice in one object; readers keep the last. {names} is where, each with its file's key first.
+  leftOutTwice: 'Written more than once in one object, and only the last one is compared: {names}.'
+  # Under the differences copied or written by the command line: how many the rules leave out, and in which fields.
+  leftOutByRules: '{count, plural, one {The rules leave out {n} difference, in {names}.} other {The rules leave out {n} differences, in {names}.}}'
+  # The same where one rule leaves out everything.
+  leftOutAll: 'A rule leaves out everything, so nothing was compared.'
+  # Note above a comparison: values whose text is the same but whose kind isn't, which it doesn't count as different.
+  sameText: '{count, plural, one {{n} value reads the same but isn’t, as 1 and "1", or null and "". It isn’t counted as a difference.} other {{n} values read the same but aren’t, as 1 and "1", or null and "". They aren’t counted as differences.}}'
+  # Note above a comparison without a difference, whose files aren't the same letter by letter.
+  sameData: 'The data is the same, but the files aren’t: comments, spacing, the order of keys and items, and how a number is written aren’t compared.'
+  # The end of those lists.
+  leftOutMore: '{count, plural, one {{n} more} other {{n} more}}'
   # The same note when the rules come from several aui files: the comparison's own, the compared
   # files' own, a folder's aui.json. {files} is a list of their names, e.g. "api-rules.aui.json and
   # call.first.aui.json"; {n} how many rules, formatted.
@@ -906,6 +933,8 @@ compare:
   # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
   matchedByField: 'They are matched by “{field}” instead.'
   matchedByValues: 'They are matched by the values they hold instead.'
+  # The same, where the two lists have no value in common.
+  matchedByPlace: 'They are matched by their position instead.'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} holds a different time in every item.} other {{fields} hold a different time in every item.}}'
@@ -1380,6 +1409,10 @@ aui:
   # different compare rule (the compare option) for the same field, so neither applies. {pattern}
   # is a field name or path.
   errorCompareDisagrees: '"{pattern}".compare: the files compared set different rules for it, so neither applies. Set one in an aui file opened with them, or in a folder''s aui.json.'
+  # In the aui file of one of two tables compared, when the other sets the same option differently
+  # for the same column, or doesn't say, so neither applies. {pattern} is a path, {option} an option's
+  # name; both stay untranslated.
+  errorFilesDisagree: '"{pattern}".{option}: the files compared set it differently, so neither applies. Set it in an aui file opened with them.'
   # In a folder's aui.json, when files compared come from two folders whose aui.json set the same
   # option differently for the same field, so neither applies. {pattern} is a field name or path,
   # {option} an option's name; both stay untranslated.
@@ -1888,6 +1921,8 @@ find:
 patch:
   # First line of the differences copied as Markdown. {before} and {after} name the compared files.
   heading: 'Differences from {before} to {after}'
+  # In place of the lines, where nothing compared differs and a sentence below says what wasn't compared.
+  noneCompared: 'No differences in what was compared.'
   # A line of the differences copied as Markdown: a value that changed. {path} is where, in code.
   changed: '{path}: {before} → {after}'
   # A line of the differences copied as Markdown: a value, list item or row only the second file has.

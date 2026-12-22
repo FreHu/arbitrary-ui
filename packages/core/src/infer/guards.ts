@@ -152,6 +152,10 @@ export function resolvedSegments(
  * which JSON keys practically never do, so it can't collide with a field.
  */
 export const internalKey = (name: string) => `\u0000${name}`;
+
+/** Marks "every row" as a path segment when resolving a table column's option. Matches only `*`. */
+export const EACH = internalKey('*');
+
 export const isInternalKey = (key: string) => key.startsWith('\u0000');
 
 /** Decides whether `v` is one of the listed strings, narrowing it to their union. */

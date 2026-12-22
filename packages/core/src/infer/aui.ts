@@ -1,5 +1,5 @@
 import { setOwn } from './record';
-import { internalKey, isPlainObject, messageOf, order } from './guards';
+import { EACH, isPlainObject, messageOf, order } from './guards';
 import { jsonString, parseJson, stringify } from './json';
 import { jsonErrorAt } from './aui-edit';
 import { t, uiLanguage } from '../i18n/language.svelte';
@@ -90,8 +90,7 @@ export type AuiOptions = Record<string, FieldOptions>;
 export type AuiFile = Record<string, WrittenOptions>;
 export type Path = readonly (string | number)[];
 
-/** Marks "every row" as a path segment when resolving a table column's option. Matches only `*`. */
-export const EACH = internalKey('*');
+export { EACH };
 
 interface Rule {
 	/** Stays undefined for a bare field name, which matches at any depth. */
@@ -205,13 +204,63 @@ export function rootPattern(
 	return [...found];
 }
 
+/** Says where a file compared with others is in the document they make. */
+export interface PartPlace {
+	/** Holds its key at the top: what tells its name apart, or its language. */
+	key: string;
+	/** Holds the key below that one, where several files share a language: `common` for `en/common.json`. */
+	within?: string;
+	/** Holds the key in the file that everything sits under and the document leaves out: `en` in Rails' `en.yml`. */
+	root?: string;
+	/** Says the document holds an Android resource file's texts by name (androidStrings), not its XML: a path in the file leads nowhere there. */
+	android?: true;
+}
+
+/** Gives the path in the document a part's content is under; for a comparison's rules, under EACH side. */
+export const placePath = (place: PartPlace, side = place.key): string[] =>
+	place.within === undefined ? [side] : [side, place.within];
+
+/** Takes the first segment off a pattern of a path, where it is `root` or stands for any; undefined for another. */
+function belowRoot(pattern: string, root: string): string | undefined {
+	const s = pattern.trim();
+	const first = parsePattern(s)?.[0];
+	if (first === undefined) return '$';
+	if (first !== root && first !== '*') return undefined;
+	SEGMENT.lastIndex = s.startsWith('$') ? 1 : 0;
+	SEGMENT.exec(s);
+	return `$${s.slice(SEGMENT.lastIndex)}`;
+}
+
 /**
- * Lays an aui file written for each of several documents over the comparison they make, each under its
- * key: a field name matches at any depth and stays, `"$"` and paths go under every key. A `compare`
+ * Moves a pattern written for a file compared with others to where its part of the document is
+ * (rootPattern): `$.en.title` of Rails' `en.yml` stays `$.en.title`. `value` gives the part's content; `side`
+ * is EACH for a comparison's rule. A path of an Android resource file's XML has no place there.
+ */
+export function partPatterns(
+	pattern: string,
+	place: PartPlace,
+	value: () => unknown,
+	side = place.key
+): string[] {
+	const under = placePath(place, side);
+	const segments = parsePattern(pattern.trim());
+	if (place.android && segments?.length) return [];
+	if (place.root === undefined || segments === undefined)
+		return rootPattern(pattern, under, value);
+	const below = belowRoot(pattern, place.root);
+	return below === undefined ? [] : rootPattern(below, under, value);
+}
+
+/**
+ * Lays an aui file written for each of several documents over the comparison they make, each at its
+ * place: a field name matches at any depth and stays, `"$"` and paths go under every key. A `compare`
  * on `"$"` or a path goes under every compared side at once (`$.total` → `$[].total`), as a
  * comparison's rules match its sides (compareRules), never one side by its key.
  */
-export function underEach(file: AuiFile, keys: readonly string[]): AuiFile {
+export function underEach(
+	file: AuiFile,
+	places: readonly PartPlace[]
+): AuiFile {
 	const out: AuiFile = {};
 	for (const [pattern, options] of Object.entries(file)) {
 		if (parsePattern(pattern.trim()) === undefined) {
@@ -220,11 +269,12 @@ export function underEach(file: AuiFile, keys: readonly string[]): AuiFile {
 		}
 		const { compare, ...rest } = options;
 		if (compare !== undefined)
-			for (const p of rootPattern(pattern, [EACH], () => null))
-				setOwn(out, p, { compare });
+			for (const place of places)
+				for (const p of partPatterns(pattern, place, () => null, EACH))
+					setOwn(out, p, { compare });
 		if (Object.keys(rest).length === 0) continue;
-		for (const key of keys)
-			for (const p of rootPattern(pattern, [key], () => null))
+		for (const place of places)
+			for (const p of partPatterns(pattern, place, () => null))
 				setOwn(out, p, rest);
 	}
 	return out;

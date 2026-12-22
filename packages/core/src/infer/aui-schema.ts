@@ -775,7 +775,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 				properties: {
 					unordered: {
 						description:
-							'Treats a list as holding the same items in any order when true. Lists of objects are matched by their id field where they have one, else by their values.'
+							'Treats a list as holding the same items in any order when true. Use it for lists of values, such as tags. The items of a list of objects are matched in any order without it.'
 					},
 					by: {
 						description:

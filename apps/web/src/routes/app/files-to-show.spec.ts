@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Decoded, ReadFile } from '@arbitrary-ui/core/input/decode';
 import { filesToShow, namesTogether } from './files-to-show';
 
@@ -56,6 +57,22 @@ describe('filesToShow', () => {
 		expect(written).toBe(0);
 	});
 
+	it('compares files of one name by their folders’ languages, and names them so', () => {
+		const s = filesToShow(
+			[
+				file('app.json', '{"hi":"Hi"}', { path: 'locales/en/app.json' }),
+				file('app.json', '{"hi":"Ahoj"}', { path: 'locales/cs/app.json' })
+			],
+			[],
+			undefined,
+			[{ path: 'locales/en/aui.json', text: '{}' }]
+		);
+		expect(s).toMatchObject({
+			openedName: 'en/app + cs/app',
+			content: { compared: [{ key: 'en' }, { key: 'cs' }] }
+		});
+	});
+
 	it('compares several, keeping their files for an export', () => {
 		const a = file('a.json', '{"x":1}');
 		const b = file('b.json', '{"x":2}');
@@ -64,6 +81,24 @@ describe('filesToShow', () => {
 		expect(s.openedName).toBe('a + b');
 		expect(s.comparison?.files).toEqual([a, b]);
 		expect(s.comparison?.text).toBe(s.content.text);
+	});
+
+	it('keeps what each file compared states: a CSV’s decimals, a workbook’s number formats', () => {
+		const stated = (...files: ReadFile[]) => {
+			const s = filesToShow(files);
+			return 'content' in s ? s.content.stated : undefined;
+		};
+		expect(
+			stated(file('a.csv', 'id,n\n1,1.50\n'), file('b.csv', 'id,n\n1,2.25\n'))
+		).toMatchObject({ '$[].n': { sourceDecimals: 2 } });
+		const sheet = (name: string, currency: string): ReadFile => ({
+			...file(name, '{"Prices":[{"n":1}]}'),
+			auiOptions: { '$.Prices[*].n': { currency } }
+		});
+		expect(stated(sheet('a.json', 'EUR'), sheet('b.json', 'USD'))).toEqual({
+			'$.a.Prices[*].n': { currency: 'EUR' },
+			'$.b.Prices[*].n': { currency: 'USD' }
+		});
 	});
 
 	it("applies a schema dropped with its data, and names a folder's files by the folder", () => {
@@ -80,6 +115,32 @@ describe('filesToShow', () => {
 			openedName: 'shop',
 			openedFolder: 'shop'
 		});
+	});
+
+	it('applies CSS opened with its data', () => {
+		const css = '.au-th { color: red }';
+		const s = filesToShow([file('orders.json', '[]'), file('orders.css', css)]);
+		expect(s).toMatchObject({ content: { text: '[]', css }, skipped: [] });
+		// Alone, or named after no file with it, it is a file like any other.
+		expect(filesToShow([file('orders.css', css)])).toMatchObject({
+			content: { text: css }
+		});
+	});
+
+	it('says that the CSS and schema of one file compared apply to neither', () => {
+		const s = filesToShow([
+			file('a.json', '{ "x": 1 }'),
+			file('b.json', '{ "x": 2 }'),
+			file('a.css', 'td {}'),
+			file('b.schema.json', '{}')
+		]);
+		expect('comparedProblems' in s && s.comparedProblems).toEqual(
+			['a.css', 'b.schema.json'].map((name) => ({
+				name,
+				error: t('app.besideOneOnly')
+			}))
+		);
+		expect(s.skipped).toEqual([]);
 	});
 
 	it('shows a schema dropped alone as data', () => {

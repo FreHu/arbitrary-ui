@@ -20,6 +20,7 @@ import {
 	rulesIn,
 	type ValuePair
 } from '@arbitrary-ui/core/infer/compare-suggest';
+import type { ListKeys } from '@arbitrary-ui/core/infer/list-keys';
 import type { ComparisonRules } from './comparison-rules.svelte';
 import type { MenuItem } from '../menu';
 
@@ -34,15 +35,72 @@ export interface CompareFieldOptions {
 	here?: string;
 	/** Holds the field's name as shown in the table. */
 	label: string;
+	/** Names a field of a list's items as the table does. */
+	fieldLabel?: (field: string) => string;
 	/** Holds the field's values that differ under the rules in force: one pair in a pivot's line. */
 	pairs: readonly ValuePair[];
 	/** Holds the pair the reader pointed at, which sizes a suggested tolerance. */
 	focus?: ValuePair;
 	/** Holds the rules in force on the field, the comparison's included. */
 	under: CompareOption;
+	/** Holds the lists the field is, where its values are lists of objects: the section offers what matches their items. */
+	list?: ComparedList;
 	/** Compares simple values as their text, as a pivot does. */
 	loose?: boolean;
 	locale: string | undefined;
+}
+
+/** Holds lists at one place in the compared sides, whose items the reader may match another way. */
+export interface ComparedList {
+	/** Holds their path inside a side. */
+	path: Path;
+	/** Holds the key their rule goes on; none for the comparison itself. */
+	key: string | undefined;
+	keys: ListKeys;
+}
+
+/**
+ * Builds the line that says what a list's items match by, and picks another: one of their fields, best
+ * first, all their values, or their place. The field picked, clicked again, gives way to the one guessed.
+ */
+export function matchItemsLine(
+	rules: ComparisonRules,
+	{ path, key, keys }: ComparedList,
+	label: (field: string) => string
+): MenuItem {
+	const rule = rules.rules?.(path);
+	const choices = keys.choices(path);
+	const now = rule?.match ?? { field: rule?.by ?? keys.guess(path) };
+	const field = typeof now === 'object' ? now.field : undefined;
+	if (field !== undefined && !choices.includes(field)) choices.unshift(field);
+	const others = [
+		['values', t('diff.byValues')],
+		['position', t('diff.byPosition')]
+	] as const;
+	return {
+		label: t('compare.matchItemsBy'),
+		options: [
+			...choices.map((f) => ({
+				label: label(f),
+				checked: f === field,
+				onclick: () =>
+					rules.matchItems(
+						path,
+						key,
+						f === field && rule?.by === f ? undefined : { field: f }
+					)
+			})),
+			...others.map(([by, name]) => ({
+				label: name,
+				checked:
+					now === by
+					|| (by === 'values'
+						&& typeof now === 'object'
+						&& field === undefined),
+				onclick: () => rules.matchItems(path, key, by)
+			}))
+		]
+	};
 }
 
 /** Lists the Compare section's lines: the field's own rules ticked, then suggestions, then Don't compare. */
@@ -94,7 +152,8 @@ export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
 	};
 	// The field's own rules, ticked; a tolerance has its own line, below.
 	const own = (rulesIn(rule) as CompareOption[]).filter(
-		(r) => r.tolerance === undefined
+		// What a list's items match by has its line too.
+		(r) => r.tolerance === undefined && !(o.list && r.by)
 	);
 	for (const r of own) {
 		const k = Object.keys(r)[0] as keyof CompareOption;
@@ -144,6 +203,10 @@ export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
 				onchange: (text) => withOption('tolerance', toleranceFromText(text))
 			}
 		});
+	if (o.list)
+		items.push(
+			matchItemsLine(o.rules, { ...o.list, key }, o.fieldLabel ?? String)
+		);
 	items.push(dontCompare(o, key, false));
 	return items;
 }

@@ -272,7 +272,7 @@ function parseAny(
 }
 
 /** Reads TOML text, its comments describing their keys, as YAML's do. */
-function readTomlText(text: string): Parsed {
+export function readTomlText(text: string): Parsed {
 	return withOptions(
 		{ value: readToml(text), toml: true },
 		text.includes('#') ? tomlComments(text) : {}
@@ -343,7 +343,7 @@ function underOptions(under: AuiOptions, over: AuiOptions): AuiOptions {
 }
 
 /** Reads XML, with what its comments say over what its format states (a test report's table). */
-function readXml(text: string): Parsed {
+export function readXml(text: string): Parsed {
 	const { value, comments } = parseXml(text);
 	return withOptions(
 		{ value, xml: true },

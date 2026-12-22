@@ -450,10 +450,10 @@ export class ArbitraryUiElement extends HTMLElement {
 			document: `${this.#opens} ${this.#name ?? ''}`,
 			auiOptions: options.auiOptions,
 			auiFiles: auiFilesUsed(options.sources),
+			schemaOptions: options.schemaOptions,
 			...(this.#schema && {
 				schema: this.#schema,
-				schemaFiles: this.#schemaFiles,
-				schemaOptions: options.schemaOptions
+				schemaFiles: this.#schemaFiles
 			}),
 			format: {
 				locale: attr('locale'),

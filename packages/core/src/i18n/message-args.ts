@@ -21,6 +21,7 @@ export interface MessageArgs {
 	'app.auiIntro': never;
 	'app.auiIntroTitle': never;
 	'app.auiTabTitle': never;
+	'app.besideOneOnly': never;
 	'app.builtInThemes': never;
 	'app.closePane': { name: string | number };
 	'app.colorScheme': never;
@@ -210,6 +211,7 @@ export interface MessageArgs {
 	'aui.errorEntryMatch': { entry: string | number };
 	'aui.errorEntryNested': { entry: string | number };
 	'aui.errorEntryNotObject': { pattern: string | number };
+	'aui.errorFilesDisagree': { option: string | number; pattern: string | number };
 	'aui.errorFoldersDisagree': { option: string | number; pattern: string | number };
 	'aui.errorLink': { at: string | number; message: string | number; pattern: string | number };
 	'aui.errorNotObject': never;
@@ -375,9 +377,18 @@ export interface MessageArgs {
 	'compare.keyNoList': { field: string | number };
 	'compare.keyRepeated': { count: number; field: string | number; list: string | number; n: string | number; value: string | number };
 	'compare.keyRepeatedIn': { count: number; field: string | number; list: string | number; n: string | number; path: string | number; value: string | number };
+	'compare.leftOutAll': never;
+	'compare.leftOutByRules': { count: number; n: string | number; names: string | number };
+	'compare.leftOutLone': { names: string | number };
+	'compare.leftOutMore': { count: number; n: string | number };
+	'compare.leftOutOthers': { names: string | number };
+	'compare.leftOutRepeated': { names: string | number };
+	'compare.leftOutTwice': { names: string | number };
 	'compare.linesAdded': { count: number; n: string | number };
 	'compare.linesRemoved': { count: number; n: string | number };
+	'compare.matchItemsBy': never;
 	'compare.matchedByField': { field: string | number };
+	'compare.matchedByPlace': never;
 	'compare.matchedByValues': never;
 	'compare.missed': { count: number; items: string | number; n: string | number };
 	'compare.notCompared': never;
@@ -396,6 +407,8 @@ export interface MessageArgs {
 	'compare.ruleWithinShare': { share: string | number };
 	'compare.rulesFrom': { count: number; file: string | number; n: string | number };
 	'compare.rulesFromFiles': { count: number; files: string | number; n: string | number };
+	'compare.sameData': never;
+	'compare.sameText': { count: number; n: string | number };
 	'compare.textsSame': never;
 	'compare.textsTooDifferent': never;
 	'compare.timesEveryItem': { count: number; fields: string | number };
@@ -1006,6 +1019,7 @@ export interface MessageArgs {
 	'patch.expectedNoted': { after: string | number; before: string | number; note: string | number; path: string | number };
 	'patch.heading': { after: string | number; before: string | number };
 	'patch.menu': never;
+	'patch.noneCompared': never;
 	'patch.removed': { path: string | number; value: string | number };
 	'placeholders.allAlike': { source: string | number };
 	'placeholders.branchesMissing': { branches: string | number; name: string | number; source: string | number };

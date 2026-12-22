@@ -247,10 +247,7 @@ describe('a list inside documents where some items lack the key', () => {
 		const c = comparisonOf({ a: doc, b: next }, options)!;
 		expect(markdownOf(c.changes, c).split('\n').slice(2)).toEqual([
 			'- `rows.S-1-2.price`: `10` → `11`',
-			'- `rows.-` added: `{"handle":"aaa-new","sku":"N-1","price":5}`'.replace(
-				'rows.-',
-				'rows.{"handle":"aaa-new","sku":"N-1","price":5}'
-			),
+			'- `rows.N-1` added: `{"handle":"aaa-new","sku":"N-1","price":5}`',
 			''
 		]);
 	});

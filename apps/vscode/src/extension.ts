@@ -35,6 +35,7 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import { namesApart } from '@arbitrary-ui/core/input/open-together';
 import {
 	encodeForSave,
 	escapesOf,
@@ -201,12 +202,12 @@ export function activate(context: vscode.ExtensionContext) {
 					return;
 				}
 				const files = picked.filter((_, i) => isComparedFile(names[i], names));
+				const data = files.filter((u) => isDataFile(fileName(u)));
 				compare(
 					context,
 					files,
-					files
-						.filter((u) => isDataFile(fileName(u)))
-						.map((u) => dataStem(fileName(u)))
+					namesApart(data.map((u) => ({ name: fileName(u), path: u.path })))
+						.map(dataStem)
 						.join(' + ')
 				);
 			}
@@ -1413,6 +1414,11 @@ class Comparison extends Panel {
 		return dirs.filter((d, i) => dirs.findIndex((e) => same(e, d)) === i);
 	}
 
+	/** Gives a file's path in the workspace folder, whose aui.json files are named so; outside one, its whole path. */
+	private pathOf(uri: vscode.Uri) {
+		return pathIn(this.folderAui.root, uri) ?? uri.path;
+	}
+
 	protected fileAt(index: number | undefined) {
 		return index === undefined ? undefined : this.sent[index];
 	}
@@ -1457,15 +1463,15 @@ class Comparison extends Panel {
 		// combined (core's openTogether).
 		const read = this.files.flatMap((uri, i) => {
 			const r = reads[i];
-			const path = pathIn(this.folderAui.root, uri);
+			const path = this.pathOf(uri);
 			return 'text' in r
 				? [
 						{
 							uri,
 							file: {
 								name: this.names[i],
-								text: r.text,
-								...(path !== undefined && { path })
+								...(typeof r.text === 'string' ? { text: r.text } : r.text),
+								path
 							}
 						}
 					]
@@ -1487,7 +1493,11 @@ class Comparison extends Panel {
 		this.sent = read.map((r) => r.uri);
 		return {
 			type: 'files',
-			files: [...read.map((r) => r.file), ...rules, ...ownAui],
+			files: [
+				...read.map((r) => r.file),
+				...rules.map(({ name, text }) => ({ name, text })),
+				...ownAui.map(({ uri, ...f }) => ({ ...f, path: this.pathOf(uri) }))
+			],
 			...(this.inOrder && { inOrder: true }),
 			folderAui,
 			savesView: savesViewSetting() && !!this.rules,
@@ -1824,7 +1834,8 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 /**
  * Reads a compared file as the web app reads files opened together, or why it can't be read: text in
  * the encoding it is in (a BOM, UTF-8, else the likeliest), a file a plugin opens from its bytes (a
- * workbook) as the document it makes, as JSON, under `name` (an image's document names its file).
+ * workbook) as the document it makes, as JSON, under `name` (an image's document names its file), with what
+ * it states about how it shows.
  */
 const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 	readOrWhy(uri, async (u) => {
@@ -1838,7 +1849,7 @@ const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 			// A comparison takes every item: compared in part, a part would stand for the file.
 			{ whole: true }
 		);
-		return read.decoded.text;
+		return { text: read.decoded.text, auiOptions: read.auiOptions };
 	});
 
 /** Finds when a file last changed, in ms, or 0 where its file system doesn't say (see readFile). */
@@ -1890,13 +1901,15 @@ function distinctNames(uris: vscode.Uri[]): string[] {
 	});
 }
 
-/** Reads those of `uris` that exist, each with its name, in order. */
+/** Reads those of `uris` that exist, each with its name and where it is, in order. */
 async function readNamed(
 	uris: vscode.Uri[]
-): Promise<{ name: string; text: string }[]> {
+): Promise<{ uri: vscode.Uri; name: string; text: string }[]> {
 	const texts = await Promise.all(uris.map(readText));
 	return uris.flatMap((u, i) =>
-		texts[i] === undefined ? [] : [{ name: fileName(u), text: texts[i] }]
+		texts[i] === undefined
+			? []
+			: [{ uri: u, name: fileName(u), text: texts[i] }]
 	);
 }
 

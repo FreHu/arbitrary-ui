@@ -160,8 +160,76 @@ describe('the comparison a document is', () => {
 			`**${t('patch.heading', { before: 'first-call', after: 'second-call' })}**
 
 - ${t('patch.changed', { path: '`order.status`', before: '`new`', after: '`paid`' })}
+
+${t('compare.leftOutByRules', { count: 1, n: '1', names: 'requestId' })}
 `
 		);
+	});
+
+	it('says how many differences the rules leave out, and in which fields', () => {
+		const line = (price: number, tags: string[]) => ({ id: 'A', price, tags });
+		const rules = {
+			at: { compare: false },
+			price: { compare: { tolerance: 1 } },
+			tags: { compare: { unordered: true } },
+			'$.*.lines.B': { compare: false }
+		} as const;
+		const of = (after: unknown) => {
+			const before = { at: 1, same: 1, lines: [line(1, ['x', 'y'])] };
+			return comparisonOf({ before, after }, auiOptions(rules))!;
+		};
+		const c = of({
+			at: 2,
+			same: 1,
+			lines: [line(1.5, ['y', 'x']), { ...line(9, []), id: 'B' }]
+		});
+		expect(c.changes).toEqual([]);
+		expect(c.leftOut).toEqual([
+			t('compare.leftOutByRules', {
+				count: 4,
+				n: '4',
+				names: 'at, lines[].price, lines[].tags, and lines[]'
+			})
+		]);
+		expect(markdownOf(c.changes, c)).toContain(t('patch.noneCompared'));
+		expect(
+			of({ at: 1, same: 1, lines: [line(1, ['x', 'y'])] }).leftOut
+		).toEqual([]);
+		const whole = { $: { compare: false } };
+		expect(
+			comparisonOf({ a: { x: 1 }, b: { x: 2 } }, auiOptions(whole))!.leftOut
+		).toEqual([t('compare.leftOutAll')]);
+	});
+
+	it('a rule that leaves out a column only one list has says nothing of it but that', () => {
+		const lists = { a: [{ id: 1, old: 1 }], b: [{ id: 1, now: 2 }] };
+		const c = comparisonOf(
+			lists,
+			auiOptions({
+				$: { view: 'diff' },
+				old: { compare: false },
+				now: { compare: false }
+			})
+		)!;
+		const text = markdownOf(c.changes, c, c.columns);
+		expect(text).toContain(t('patch.noneCompared'));
+		expect(text).toContain('old and now');
+	});
+
+	it('writes the two sides of a change so that they look apart', () => {
+		const long = (end: string) => `${'word '.repeat(20)}${end}`;
+		const a = { type: 1, none: null, empty: 'x', long: long('one') };
+		const b = { type: '1', none: '', empty: '', long: long('two') };
+		const c = comparisonOf({ a, b }, {})!;
+		const text = markdownOf(c.changes, c);
+		for (const sides of [
+			'`1` → `"1"`',
+			'`null` → `""`',
+			'`x` → `""`',
+			'one` → `…',
+			'two`'
+		])
+			expect(text).toContain(sides);
 	});
 
 	it('a diff of two lists: rows by their key, a new column said once', () => {

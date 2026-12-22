@@ -7,6 +7,7 @@ import october from '@arbitrary-ui/examples/fixtures/price-list-changes/price-li
 import { parseAui, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { watchCopies } from './clipboard-testing';
@@ -34,6 +35,48 @@ const amount = (n: number) =>
 	});
 const footer = (column: string) =>
 	document.querySelector(`.au-diff-view tfoot td[data-key="${column}"]`);
+
+describe('what each file says of itself', () => {
+	/** Shows files opened together as a host does: their aui files over what they state. */
+	async function open(files: Record<string, string>) {
+		const c = openTogether(
+			Object.entries(files).map(([name, text]) => ({ name, text }))
+		);
+		await render(Preview, {
+			value: parseJson(c.text),
+			auiOptions: c.optionsIn('en'),
+			schemaOptions: c.statedIn('en'),
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+	}
+	const cell = (row: string, column: string) =>
+		[...document.querySelectorAll('.au-table tbody tr')]
+			.find((tr) => tr.textContent?.includes(row))
+			?.querySelector(`td[data-key="${column}"]`)?.textContent;
+
+	it('two logs show their levels by name, before and after', async () => {
+		const log = (level: number) =>
+			`{"id":1,"level":${level},"time":1766400000000,"msg":"slow"}\n{"id":2,"level":30,"time":1766400000000,"msg":"ok"}\n`;
+		await open({ 'a.ndjson': log(40), 'b.ndjson': log(50) });
+		await expect
+			.poll(() => cell('slow', 'level'))
+			.toMatch(/^\s*warn\s*error\s*$/);
+	});
+
+	it('two objects show each value as its own file says, in its own column', async () => {
+		await open({
+			'eu.json': '{"status":"P","total":12.5}',
+			'us.json': '{"status":"O","total":13.5}',
+			'eu.aui.json': '{"total":{"currency":"EUR"}}',
+			'us.aui.json': '{"total":{"currency":"USD"}}',
+			'both.aui.json': '{"status":{"values":{"P":"Paid","O":"Open"}}}'
+		});
+		await expect.poll(() => cell('total', 'eu')).toContain('€12.50');
+		expect(cell('total', 'us')).toContain('$13.50');
+		expect(cell('status', 'eu')).toContain('Paid');
+		expect(cell('status', 'us')).toContain('Open');
+	});
+});
 
 describe('two exports of a table', () => {
 	it('match rows by key, mark them, show what changed cells held before', async () => {

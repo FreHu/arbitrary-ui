@@ -34,7 +34,8 @@ export const looksXml = (text: string) => /^\s*<[?!A-Za-z_:]/.test(text);
 export const ATTRIBUTE_PREFIX = '@';
 export const TEXT_KEY = '#text';
 
-interface Element {
+/** Holds an element as written, with where it sits in the text. */
+export interface Element {
 	name: string;
 	attributes: [string, string][];
 	children: Element[];
@@ -49,7 +50,7 @@ interface Element {
 }
 
 /** Reads the text as elements. Throws the parser's error on text that isn't well-formed. */
-function parseTree(text: string): Element {
+export function parseTree(text: string): Element {
 	const parser = new SaxesParser({ position: true });
 	const stack: Element[] = [];
 	let root: Element | undefined;

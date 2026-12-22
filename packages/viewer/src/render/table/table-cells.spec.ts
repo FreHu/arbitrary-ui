@@ -33,6 +33,8 @@ function cellsOf(
 	o: {
 		pivot?: PivotKind;
 		treeOn?: boolean;
+		/** Says the row's text is missing in the column's language. */
+		lacks?: boolean;
 		listShown?: string;
 		then?: unknown[];
 	} = {}
@@ -58,7 +60,10 @@ function cellsOf(
 			ids: new Map()
 		} as unknown as RenderSettings,
 		columns: cm as ColumnModel,
-		rows: { treeOn: !!o.treeOn } as RowView,
+		rows: {
+			treeOn: !!o.treeOn,
+			diffs: new Map([[0, new Set(o.lacks ? ['value'] : [])]])
+		} as unknown as RowView,
 		pins: () => ({}) as PinOffsets,
 		path: () => [],
 		pivot: () => o.pivot ?? false,
@@ -84,7 +89,12 @@ const shows = (v: unknown, o?: Parameters<typeof cellsOf>[1]) => {
 describe('what a data cell shows', () => {
 	it('shows a field the row lacks as absent, and as missing in a comparison', () => {
 		expect(shows(undefined)).toBe('absent');
-		expect(shows(undefined, { pivot: 'missing' })).toBe('missing');
+		expect(shows(undefined, { pivot: 'differs' })).toBe('missing');
+		expect(shows(undefined, { pivot: 'missing', lacks: true })).toBe('missing');
+	});
+
+	it('shows a plural form a language doesn’t have as absent, not missing', () => {
+		expect(shows(undefined, { pivot: 'missing' })).toBe('absent');
 	});
 
 	it('shows {} and [] as empty, with nothing to open', () => {

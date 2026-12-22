@@ -93,7 +93,9 @@ export const contentOf = (c: Content): ShownInit => ({
 	css: c.css ?? '',
 	auiAround: {
 		...(c.folderAui && { folderAui: c.folderAui }),
-		...(c.parts && { parts: c.parts })
+		...(c.compared && { compared: c.compared }),
+		...(c.parts && { parts: c.parts }),
+		...(c.stated && { stated: c.stated })
 	},
 	schemaText: c.schema ?? '',
 	schemaPath: c.schemaPath,
@@ -123,9 +125,11 @@ export class ShownDoc {
 	schemaRefFiles = $state.raw<Record<string, string>>({});
 	/**
 	 * Holds the aui files that apply around the data's own, read only here: its folders' `aui.json`, and
-	 * what the own aui files of files opened together say of their parts.
+	 * what files opened together say of their parts, their own aui files' and what they state themselves.
 	 */
-	auiAround = $state.raw<Pick<Content, 'folderAui' | 'parts'>>({});
+	auiAround = $state.raw<
+		Pick<Content, 'folderAui' | 'compared' | 'parts' | 'stated'>
+	>({});
 	/** Remembers the text put in the editor whole, by opening rather than typing: it is read with no wait. */
 	arrived = $state<string>();
 	/** Holds the options that came with it, to tell the reader's changes from them. */

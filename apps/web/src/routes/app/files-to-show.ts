@@ -3,6 +3,7 @@ import {
 	type SkippedFile
 } from '@arbitrary-ui/core/input/combine';
 import {
+	namesApart,
 	openTogether,
 	type RulesFrom
 } from '@arbitrary-ui/core/input/open-together';
@@ -81,6 +82,8 @@ export function filesToShow(
 	// Each file's text is read only when asked for: one read from its bytes writes it as JSON then.
 	const all = read.map((f) => ({
 		name: f.name,
+		path: f.path,
+		auiOptions: f.auiOptions,
 		get text() {
 			return f.decoded.text;
 		}
@@ -88,10 +91,12 @@ export function filesToShow(
 	const files = dataFilesAmong(all);
 	if (files.length === 0)
 		return { misnamed, skipped: unreadable.length ? unreadable : undefined };
-	const schema =
+	const besideOne = (kind: 'schema' | 'css') =>
 		files.length === 1
-			? all.find((f) => f.name === sidecarNames(files[0].name).schema)?.text
+			? all.find((f) => f.name === sidecarNames(files[0].name)[kind])?.text
 			: undefined;
+	const schema = besideOne('schema');
+	const css = besideOne('css');
 	// One file read from its bytes shows its document as it is: no text for the editor, which a
 	// document made from files doesn't show, and none parsed back (combineFiles would do both).
 	const lone = files.length === 1 && read.find((f) => f.name === files[0].name);
@@ -104,7 +109,8 @@ export function filesToShow(
 				text: '',
 				auiText: loneAui?.text,
 				...(folderAui.length && { folderAui }),
-				schema
+				schema,
+				...(css !== undefined && { css })
 			},
 			opened: read,
 			openedFolder: folder,
@@ -128,15 +134,26 @@ export function filesToShow(
 			text: c.text,
 			auiText: c.auiText,
 			...(folderAui.length && { folderAui }),
+			...(c.layers.compared && { compared: c.layers.compared }),
 			...(c.layers.parts && { parts: c.layers.parts }),
-			schema
+			...(c.layers.stated && { stated: c.layers.stated }),
+			schema,
+			...(css !== undefined && { css })
 		},
 		opened: read,
 		openedFolder: folder,
-		openedName: folder ?? namesTogether(files.map((f) => fileStem(f.name))),
+		openedName: folder ?? namesTogether(namesApart(files).map(fileStem)),
 		guessed: read.filter((f) => uncertain(f.decoded)),
 		skipped,
-		comparedProblems: c.problems.filter((p) => p.name !== c.auiName),
+		comparedProblems: [
+			...c.problems.filter((p) => p.name !== c.auiName),
+			// Of files compared, the schema and CSS of one say nothing of the whole.
+			...(files.length > 1
+				? all
+						.filter((f) => !isAuiFile(f.name) && !files.includes(f))
+						.map(({ name }) => ({ name, error: t('app.besideOneOnly') }))
+				: [])
+		],
 		...(c.auiName && { auiName: c.auiName }),
 		...(c.rules && { rules: c.rules }),
 		comparison: compared

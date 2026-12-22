@@ -33,6 +33,7 @@
 	import Sparkline from './charts/Sparkline.svelte';
 	import RenderFailed from './RenderFailed.svelte';
 	import PivotView from './PivotView.svelte';
+	import LeftOutNotes from './table/LeftOutNotes.svelte';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { shapeView, viewsOf } from '@arbitrary-ui/core/infer/views';
 	import { viewComponentFor } from '../plugins';
@@ -374,6 +375,7 @@
 					{depth}
 				/>
 			{:else}
+				{#if shape.pivot && !path.length}<LeftOutNotes />{/if}
 				{#if split && fieldOptions?.unnest}
 					<SplitLine
 						top={splitTop}

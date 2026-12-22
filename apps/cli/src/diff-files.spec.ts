@@ -42,14 +42,17 @@ describe('diffFiles', () => {
 
 	it('two API responses under the aui file among them: the one real difference', async () => {
 		const paths = [...calls, ...example('get-order.aui.json')];
+		const names =
+			'requestId, timestamp, order.status, order.note, order.warehouses, order.lines[].price, and order.total';
+		const leftOut = t('compare.leftOutByRules', { count: 7, n: '7', names });
 		expect(await diffFiles(paths, { ...o, format: 'markdown' })).toEqual({
-			text: changeText(
+			text: `${changeText(
 				'first',
 				'second',
 				'order.shipping.estimatedDelivery',
 				'2026-11-12',
 				'2026-11-14'
-			),
+			)}\n${leftOut}\n`,
 			warnings: []
 		});
 		const patch = await diffFiles(paths, { ...o, format: 'patch' });
@@ -143,6 +146,22 @@ describe('diffFiles', () => {
 			{ op: 'replace', path: '/user/token', value: 'sk_live_bbbb…' }
 		]);
 		expect(text).not.toContain('bbbbbbbbbbbbbbbbbb');
+	});
+
+	it('never says “No differences” of Android files that differ in what isn’t compared', async () => {
+		const res = (language: string, inside: string) => ({
+			[`res/values${language}/strings.xml`]: `<resources><string name="hi">Hi</string>${inside}</resources>`
+		});
+		const paths = write({
+			...res('', '<integer name="max">5</integer>'),
+			...res('-en', '<integer name="max">6</integer>')
+		});
+		const { text } = await diffFiles(paths, { ...o, format: 'markdown' });
+		expect(text).toContain(t('patch.noneCompared'));
+		expect(text).toContain('integer.max');
+		expect(text).not.toContain(t('diff.noChanges'));
+		const patch = await diffFiles(paths, { ...o, format: 'patch' });
+		expect(patch.warnings.join()).toContain('integer.max');
 	});
 
 	it('without the aui file every difference counts; --options lays rules over', async () => {
@@ -406,7 +425,45 @@ describe('diffFiles', () => {
 			format: 'markdown',
 			auiText: '{ "amount": { "compare": { "tolerance": 0.01 } } }'
 		});
-		expect(within.text).not.toContain('amount');
+		expect(within.text).toContain(t('patch.noneCompared'));
+	});
+
+	it('says of files with the same data that they aren’t the same letter by letter', async () => {
+		const textOf = async (files: Record<string, string>) =>
+			(await diffFiles(write(files), { ...o, format: 'markdown' })).text;
+		const said = t('compare.sameData');
+		const a = '# one\na: 1\n';
+		expect(await textOf({ 'a.yaml': a, 'b.yaml': '# two\na: 1\n' })).toContain(
+			said
+		);
+		expect(await textOf({ 'a.yaml': a, 'b.yaml': a })).not.toContain(said);
+		expect(await textOf({ 'a.yaml': a, 'b.yaml': 'a: 2\n' })).not.toContain(
+			said
+		);
+	});
+
+	it('names a value as the page does, the value as written beside it in the patch', async () => {
+		const log = (level: number) =>
+			`{"id":1,"level":${level},"time":1,"msg":"a"}\n{"id":2,"level":30,"time":1,"msg":"b"}\n`;
+		const logs = write({ 'a.ndjson': log(40), 'b.ndjson': log(50) });
+		expect((await diffFiles(logs, { ...o, format: 'markdown' })).text).toBe(
+			changeText('a', 'b', 'id 1.level', 'warn', 'error')
+		);
+		const patch = await diffFiles(logs, { ...o, format: 'patch' });
+		expect(JSON.parse(patch.text)).toEqual([
+			{ op: 'replace', path: '/0/level', value: 50, text: 'error' }
+		]);
+		// An aui file's names, over two objects: two values of one name each say which they are.
+		const named = await diffFiles(
+			write({ 'x.json': '{"s":"P","n":1}', 'y.json': '{"s":"PD","n":2}' }),
+			{
+				...o,
+				format: 'markdown',
+				auiText: '{ "s": { "values": { "P": "Paid", "PD": "Paid" } } }'
+			}
+		);
+		expect(named.text).toContain('`s`: `Paid · P` → `Paid · PD`');
+		expect(named.text).toContain('`n`: `1` → `2`');
 	});
 
 	it('reads files in their own encoding, as export does: UTF-16 CSV compares by its columns', async () => {

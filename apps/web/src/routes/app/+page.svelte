@@ -1074,8 +1074,11 @@
 		if (!c?.sources || !c.inputs || c.text !== shown.text) return false;
 		const hit = sourceAt({ sources: c.sources }, c.inputs, path);
 		if (!hit) return false;
+		const { path: filePath } = c.inputs[hit.index];
 		const remembered = shown.compared.find((at) => ws.nameOf(at) === hit.name);
-		const read = shown.opened.find((f) => f.name === hit.name);
+		const read = shown.opened.find(
+			(f) => f.name === hit.name && f.path === filePath
+		);
 		if (!remembered && !read) return false;
 		// The comparison is the step Back returns to (keepComparison), the file it opens part of it.
 		// Kept before the file replaces it.
@@ -1670,7 +1673,9 @@
 		documentOptions({
 			aui: shown.auiRead,
 			folders: shown.auiAround.folderAui,
+			compared: shown.auiAround.compared,
 			parts: shown.auiAround.parts,
+			stated: shown.auiAround.stated,
 			schema: shown.schemaText,
 			schemaFiles: shown.schemaRefFiles,
 			language,
@@ -1701,6 +1706,8 @@
 	/** Holds how the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
 		auiOptions: shownOptions,
+		// An exported comparison says what its rules leave out, as the app does.
+		rulesFrom,
 		schemaOptions: underOptions,
 		schema: shown.schemaText || undefined,
 		schemaFiles: shown.schemaRefFiles,

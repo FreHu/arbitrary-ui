@@ -30,6 +30,8 @@
 	function copy(as: 'markdown' | 'patch') {
 		s.spellNumbers?.();
 		const c = compared();
+		// What the files hold that isn't compared at all, the notes above say too.
+		c.leftOut = [...(c.leftOut ?? []), ...(s.rulesFrom?.leftOut ?? [])];
 		const text =
 			as === 'markdown'
 				? markdownOf(c.changes, c, c.columns, c.expected)

@@ -1,6 +1,5 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
 // the rules of their aui files, and the differences written as Markdown or a JSON Patch.
-import { basename, dirname } from 'node:path';
 import { masked, maskedText } from '@arbitrary-ui/core/infer/as-shown';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -10,19 +9,11 @@ import {
 } from '@arbitrary-ui/core/infer/patch';
 import { translationsFound } from '@arbitrary-ui/core/infer/placeholders';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { textPair } from '@arbitrary-ui/core/infer/diff';
 import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
-import {
-	openTogether,
-	type TogetherFile
-} from '@arbitrary-ui/core/input/open-together';
-import { isAuiFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import {
-	folderAuiOf,
-	fsReader,
-	overFlagOptions,
-	readData
-} from './export-file';
+import { overFlagOptions } from './export-file';
+import { filesTogether } from './files-together';
 import type { DIFF_FORMATS } from './command-options';
 import { keepingSpellings } from '@arbitrary-ui/core/infer/values/written-digits';
 
@@ -45,40 +36,11 @@ export async function diffFiles(
 	paths: string[],
 	o: DiffOptions
 ): Promise<{ text: string; warnings: string[] }> {
-	const dataPaths = paths.filter((p) => !isAuiFile(basename(p)));
-	const warnings: string[] = [];
-	const folders = o.sidecars ? folderAuiOf(dataPaths) : [];
-	// Each file's path is written as folderAuiOf writes the folders': an aui.json the folders' layers
-	// read is left out of the files combined (openTogether).
-	// Read as export reads data: a UTF-16 or Windows-1250 CSV decoded, not taken as UTF-8.
-	const files: TogetherFile[] = await Promise.all(
-		paths.map(async (p) => ({
-			name: basename(p),
-			text: await readData(p),
-			path: p
-		}))
-	);
-	if (o.sidecars)
-		for (const p of dataPaths) {
-			const name = sidecarNames(basename(p)).aui;
-			if (files.some((f) => f.name === name)) continue;
-			const text = await fsReader(dirname(p)).read(name);
-			if (text !== undefined) files.push({ name, text });
-		}
-	// Files of one kind that open as a list together (images: a gallery) are compared here.
-	const c = openTogether(files, { folders, keyed: true, inOrder: true });
-	warnings.push(...c.skipped.map((s) => `${s.name}: ${s.error}`));
+	const { files, together: c, warnings } = await filesTogether(paths, o);
 	if (c.sources.length !== 2)
 		throw new Error(
 			`diff compares two data files; ${c.sources.length} could be read.`
 		);
-	if (c.auiInvalid) {
-		const said = c.problems.filter((p) => p.name === c.auiName);
-		throw new Error(
-			`${c.auiName}: not JSON. ${said.map((p) => p.error).join(' ')}`
-		);
-	}
-	for (const p of c.problems) warnings.push(`${p.name}: ${p.error}`);
 	const auiOptions = overFlagOptions(
 		c.optionsIn(o.language),
 		o.auiText,
@@ -99,11 +61,16 @@ export async function diffFiles(
 		};
 	}
 	// Masked as the app shows the comparison; not unwrapped, so a patch's paths stay the files'.
-	const compared = comparisonOf(masked(value, auiOptions), auiOptions);
+	const compared = comparisonOf(
+		masked(value, auiOptions),
+		auiOptions,
+		c.statedIn(o.language)
+	);
 	if (!compared)
 		throw new Error(
 			'diff compares two objects, or two lists of rows; these files are neither.'
 		);
+	compared.leftOut = [...(compared.leftOut ?? []), ...(c.rules?.leftOut ?? [])];
 	for (const { key, hint } of compared.unmatched ?? [])
 		warnings.push(
 			`"${key}": its compare rule matches nothing in the files compared, so it leaves nothing out.${hint ? ` A path starts at the comparison: "${hint}".` : ''}`
@@ -113,10 +80,18 @@ export async function diffFiles(
 		masked(value, auiOptions),
 		auiOptions.$
 	);
+	const found =
+		compared.changes.length
+		|| compared.columns?.some((c) => c.side !== 'both')
+		|| compared.expected?.length;
+	if (!found && !compared.leftOut.length && c.rules?.textsDiffer)
+		compared.leftOut.push(t('compare.sameData'));
 	// A patch holds changes alone, so what it can't say goes beside it.
-	if (o.format === 'patch')
+	if (o.format === 'patch') {
+		warnings.push(...compared.leftOut);
 		for (const w of translations?.wrong ?? [])
 			warnings.push(`${w.key} (${w.language}): ${w.problems.join(' ')}`);
+	}
 	const text =
 		o.format === 'patch'
 			? patchText(compared.changes)

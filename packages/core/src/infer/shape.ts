@@ -25,10 +25,12 @@ import { displayName, formatCount } from '../i18n/intl';
 import { refLabel, refOf } from './schema/refs';
 import { isVersionSpec } from './values/semver';
 import type { Path, View } from './aui';
-import type { CompareRules } from './compare';
+import type { CompareRule, CompareRules } from './compare';
+import { isBranch } from './find';
 import { stringify } from './json';
 import { keyWords } from './keys';
-import { listKey, sharedNames } from './match-items';
+import { NOT_IN_FIRST, sharedNames } from './match-items';
+import { areObjectLists, listKey, listKeys, type ListKeys } from './list-keys';
 import { titleRank } from './title-rank';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { formatMoneyObject, formatValue, isChipListKey } from './values';
@@ -65,6 +67,11 @@ export type Shape =
 			pivot?: PivotKind;
 			/** Splits each row's key into its real segments, for grouping; pivot only. */
 			segments?: Map<string, string[]>;
+			/**
+			 * Holds the same path with each list item by its place in the first column (NOT_IN_FIRST for one it
+			 * lacks), as options name it (`$.*.lines[0].price`); pivot only.
+			 */
+			placed?: Map<string, Path>;
 			/**
 			 * Holds where each row's value sits under the pivoted object, per column that has it: the
 			 * column, then the keys and list positions down to it; pivot only.
@@ -432,7 +439,7 @@ export function shapeFor(
  * with a region there is none of (`en_EN`, as projects that want a region everywhere write it) counts
  * by its language.
  */
-const isLocale = (k: string) =>
+export const isLocale = (k: string) =>
 	displayName('en', 'language', k) !== undefined
 	|| (/^[a-z]{2,3}[-_][A-Z]{2}$/.test(k)
 		&& displayName('en', 'language', k.split(/[-_]/)[0]) !== undefined);
@@ -454,6 +461,12 @@ function looksLikeEnvironments(entries: [string, unknown][]): boolean {
 	);
 }
 
+/** Stands for the language an app is written in beside those its translations name: Android's folder `values`. */
+export const UNNAMED_SOURCE = 'values';
+
+/** Holds the share of values that are text from which locale keys hold translations. */
+const MOSTLY_TEXT = 0.8;
+
 /**
  * Detects locale keys holding mostly text. Locale keys alone aren't enough: per-locale records of
  * numbers and flags ({ "cs-CZ": { speakers: 10700000, rtl: false } }) read better as a table.
@@ -461,7 +474,9 @@ function looksLikeEnvironments(entries: [string, unknown][]): boolean {
 function looksLikeTranslations(entries: [string, unknown][]): boolean {
 	if (
 		entries.length < 2
-		|| !entries.every(([k, v]) => isPlainObject(v) && isLocale(k))
+		|| !entries.every(
+			([k, v]) => isPlainObject(v) && (isLocale(k) || k === UNNAMED_SOURCE)
+		)
 	)
 		return false;
 	let leaves = 0;
@@ -471,7 +486,36 @@ function looksLikeTranslations(entries: [string, unknown][]): boolean {
 			leaves++;
 			if (typeof leaf === 'string') text++;
 		}
-	return leaves > 0 && text / leaves >= 0.8;
+	return leaves > 0 && text / leaves >= MOSTLY_TEXT;
+}
+
+/**
+ * Tells whether sides compared are one thing in several languages: they are named by them, and hold
+ * mostly text, also in lists of objects (looksLikeTranslations counts a list as one value, as a table of
+ * them does). Their texts differ because they are translated, so none tells which item of a list is which.
+ */
+export function comparesLanguages(sides: Record<string, unknown>): boolean {
+	const entries = Object.entries(sides);
+	if (
+		entries.length < 2
+		|| !entries.every(([k]) => isLocale(k) || k === UNNAMED_SOURCE)
+	)
+		return false;
+	if (looksLikeTranslations(entries)) return true;
+	let leaves = 0;
+	let text = 0;
+	const todo = entries.map(([, v]) => v);
+	while (todo.length) {
+		const v = todo.pop();
+		if (isPlainObject(v)) for (const x of Object.values(v)) todo.push(x);
+		else if (Array.isArray(v) && v.length && v.every(isPlainObject))
+			for (const x of v) todo.push(x);
+		else {
+			leaves++;
+			if (typeof v === 'string') text++;
+		}
+	}
+	return leaves > 0 && text / leaves >= MOSTLY_TEXT;
 }
 
 /** Lists every primitive (or array) inside an object, by dotted path: `{a:{b:1}}` → `a.b` = 1. */
@@ -497,81 +541,127 @@ type Child = readonly [unknown, string | number];
 /** Holds what a pivot's walk finds at one key path: each column's value there, and where it sits. */
 interface Walked {
 	segments: string[];
+	/** Holds the same path with each list item by its place in the first column that has it. */
+	at: Path;
 	values: unknown[];
 	places: (Path | undefined)[];
 }
 
-/**
- * Walks all columns' values at one path together. Objects open into their keys; lists of
- * objects open into their items by identity field (so `clients › shop-web` matches whatever
- * position it has); anything else is a leaf row. A column holding a leaf where another holds
- * an object gets the leaf row too. The comparison's rules can name the field items match by
- * (`by`), or let items without one line up in order of their values (`unordered`).
- */
-function walkTogether(
+/** Finds what each column's value opens into, by the names its items share with the others'; undefined for a leaf. */
+function childrenOf(
 	values: unknown[],
-	places: (Path | undefined)[],
-	segments: string[],
-	out: Map<string, Walked>,
-	rules?: CompareRules
-) {
+	{ segments, at }: { segments: string[]; at: Path },
+	o: { rules?: CompareRules; keys: ListKeys }
+): (Map<string, Child> | undefined)[] {
 	const lists = values.filter(Array.isArray);
-	const rule = lists.length ? rules?.(segments) : undefined;
-	const id = lists.length ? listKey(lists, rule?.by) : undefined;
-	const names = id ? sharedNames(lists, id) : [];
-	// Objects without an identity line up by position: `servers › 0 › url` beats a "1 item" button.
-	const objectLists =
-		lists.some((l) => l.length) && lists.every((l) => l.every(isPlainObject));
-	// Keeps each item's position in its list, for where it sits once sorted.
-	const inOrder = (l: unknown[]): Child[] => {
-		const items = l.map((item, i) => [item, i] as const);
-		return rule?.unordered
-			? items
-					.map(([item, i]) => [stringify(item), item, i] as const)
-					.sort(([a], [b]) => order(a, b))
-					.map(([, item, i]) => [item, i] as const)
-			: items;
-	};
-	const children = values.map((v): Map<string, Child> | undefined => {
+	const named = areObjectLists(lists)
+		? namedItems(
+				lists,
+				o.rules?.(at, segments),
+				() => o.keys.guess(at),
+				o.keys.languages
+			)
+		: [];
+	return values.map((v) => {
 		if (isPlainObject(v) && Object.keys(v).length)
 			return new Map(Object.entries(v).map(([k, x]) => [k, [x, k]]));
-		if (!Array.isArray(v) || !v.length) return;
-		if (id) {
-			const named = names[lists.indexOf(v)];
-			return new Map(v.map((item, i) => [named[i], [item, i]]));
-		}
-		if (objectLists)
-			return new Map(inOrder(v).map((child, n) => [String(n), child]));
+		return Array.isArray(v) && v.length ? named[lists.indexOf(v)] : undefined;
 	});
+}
+
+/** Names the items of each list, matched ones alike, each with its place in its own list. */
+function namedItems(
+	lists: unknown[][],
+	rule: CompareRule | undefined,
+	guess: () => string | undefined,
+	languages: boolean
+): Map<string, Child>[] {
+	if (rule?.match === 'position')
+		return lists.map(
+			(l) => new Map(l.map((item, i) => [String(i), [item, i]]))
+		);
+	const id = listKey(lists, rule, guess);
+	if (id === undefined && rule?.unordered)
+		return lists.map(
+			(l) =>
+				new Map(
+					l
+						.map((item, i) => [stringify(item), item, i] as const)
+						.sort(([a], [b]) => order(a, b))
+						.map(([, item, i], n) => [String(n), [item, i]])
+				)
+		);
+	const { names } = sharedNames(lists, id, languages);
+	return lists.map(
+		(l, side) => new Map(l.map((item, i) => [names[side][i], [item, i]]))
+	);
+}
+
+/** Gives the step to a child: its key, or a list item's place in the first column, which may lack it. */
+function stepAt(here: readonly (Child | undefined)[]): string | number {
+	const [first] = here;
+	const step = (first ?? here.find((child) => child))![1];
+	return typeof step === 'number' && !first ? NOT_IN_FIRST : step;
+}
+
+/**
+ * Walks all columns' values at one path together. Objects open into their keys; lists of
+ * objects open into their items, matched as a diff of two lists matches its rows (so
+ * `clients › shop-web` matches whatever position it has); anything else is a leaf row. A column
+ * holding a leaf where another holds an object gets the leaf row too. The comparison's rules can
+ * name the field items match by (`by`), or let items no field tells apart line up in order of
+ * their values (`unordered`).
+ */
+function walkTogether(
+	top: Walked,
+	o: { rules?: CompareRules; keys: ListKeys }
+): Map<string, Walked> {
+	const out = new Map<string, Walked>();
 	// An empty object or list beside a filled one adds nothing: its keys show as missing there.
 	const empty = (v: unknown) =>
 		(Array.isArray(v) && !v.length)
 		|| (isPlainObject(v) && !Object.keys(v).length);
-	const branches = children.some(Boolean);
-	if (
-		segments.length
-		&& values.some(
-			(v, i) => v !== ABSENT && !children[i] && !(branches && empty(v))
-		)
-	)
-		out.set(segments.join('.'), {
-			segments,
-			values: values.map((v, i) => (children[i] ? ABSENT : v)),
-			places: values.map((v, i) =>
-				children[i] || v === ABSENT ? undefined : places[i]
+	// A stack, not recursion: depth costs nothing.
+	const todo = [top];
+	while (todo.length) {
+		const line = todo.pop()!;
+		const { values, places, segments, at } = line;
+		// Most lines are leaves: values that open into nothing.
+		if (segments.length && !values.some(isBranch)) {
+			out.set(segments.join('.'), line);
+			continue;
+		}
+		const children = childrenOf(values, { segments, at }, o);
+		const branches = children.some(Boolean);
+		if (
+			segments.length
+			&& values.some(
+				(v, i) => v !== ABSENT && !children[i] && !(branches && empty(v))
 			)
-		});
-	const keys = new Set(children.flatMap((c) => (c ? [...c.keys()] : [])));
-	for (const k of keys) {
-		const here = children.map((c) => c?.get(k));
-		walkTogether(
-			here.map((child) => (child ? child[0] : ABSENT)),
-			here.map((child, i) => child && [...places[i]!, child[1]]),
-			[...segments, k],
-			out,
-			rules
-		);
+		)
+			out.set(segments.join('.'), {
+				segments,
+				at,
+				values: values.map((v, i) => (children[i] ? ABSENT : v)),
+				places: values.map((v, i) =>
+					children[i] || v === ABSENT ? undefined : places[i]
+				)
+			});
+		const keys = new Set(children.flatMap((c) => (c ? [...c.keys()] : [])));
+		const inside: Walked[] = [];
+		for (const k of keys) {
+			const here = children.map((c) => c?.get(k));
+			inside.push({
+				values: here.map((child) => (child ? child[0] : ABSENT)),
+				places: here.map((child, i) => child && [...places[i]!, child[1]]),
+				segments: [...segments, k],
+				at: [...at, stepAt(here)]
+			});
+		}
+		// Last first onto the stack, so they come off in order.
+		while (inside.length) todo.push(inside.pop()!);
 	}
+	return out;
 }
 
 /**
@@ -586,13 +676,11 @@ export function pivotShape(
 	rules?: CompareRules
 ): Shape {
 	const columns = Object.keys(o).map(columnKey);
-	const entries = new Map<string, Walked>();
-	walkTogether(
-		columns.map((c) => o[c]),
-		columns.map((c) => [c]),
-		[],
-		entries,
-		rules
+	const values = columns.map((c) => o[c]);
+	const languages = kind === 'missing' || comparesLanguages(o);
+	const entries = walkTogether(
+		{ values, places: columns.map((c) => [c]), segments: [], at: [] },
+		{ rules, keys: listKeys(() => [values], rules, languages) }
 	);
 	const segments = new Map([...entries].map(([p, e]) => [p, e.segments]));
 	const places = new Map(
@@ -607,6 +695,7 @@ export function pivotShape(
 		kind: 'table',
 		pivot: kind,
 		segments,
+		placed: new Map([...entries].map(([p, e]) => [p, e.at])),
 		places,
 		columns: [KEY_COLUMN, ...columns],
 		rows: [...entries].map(([p, e]) => {

@@ -7,7 +7,13 @@
 // without the key takes no other item with it.
 import { isPlainObject } from './guards';
 import { stringify } from './json';
-import { titleRank } from './title-rank';
+import { namesPlace, titleRank } from './title-rank';
+
+/**
+ * Stands for the place of an item the first side doesn't have. A rule on a place (`$.*.lines[0]`) means an
+ * item of the first side, so it never matches one; a rule on every item does.
+ */
+export const NOT_IN_FIRST = -1;
 
 /** Tells whether a value can tell items apart: text that isn't empty, or a number. */
 const names = (v: unknown): v is string | number | bigint =>
@@ -61,95 +67,22 @@ export function keyFault(
 	return undefined;
 }
 
-/**
- * Says how many of a list's items may lack a key nobody stated: a third. Such a field has to name the items,
- * not say what happened to some of them, as a return number or a tracking code does: past a third, most
- * lists of that kind would pass too, and more of the items would be matched without it.
- */
-const MAY_LACK = 1 / 3;
-
-/** Tells whether a field named as an id, a code or a handle may be a guessed key though some items lack it. */
-const namedAsKey = (field: string) => {
-	const rank = titleRank(field);
-	return rank >= 2 && rank <= 4;
-};
-
-/**
- * Tells whether `field` tells the items of every list apart: `every` where each has it, `most` where a few
- * lack it and its name says it is a key (MAY_LACK).
- */
-export function guessedKey(
-	lists: readonly (readonly unknown[])[],
-	field: string
-): 'every' | 'most' | undefined {
-	let out: 'every' | 'most' = 'every';
-	for (const list of lists) {
-		const { filled, repeated } = keysOf(list, field);
-		if (repeated !== undefined) return undefined;
-		if (filled === list.length) continue;
-		if (!namedAsKey(field) || list.length - filled > list.length * MAY_LACK)
-			return undefined;
-		out = 'most';
-	}
-	return out;
+/** Says how items are matched. */
+export interface MatchOptions {
+	/** Lists what is compared, for a list whose fields are known; else each item's own. */
+	fields?: readonly string[];
+	/** Says the lists are one in several languages (comparesLanguages): their texts name no item. */
+	languages?: boolean;
 }
 
-/** Lists the fields that name a list item, most telling first. */
-const ID_FIELDS = [
-	'id',
-	'key',
-	'name',
-	'clientId',
-	'alias',
-	'address',
-	'code',
-	'slug',
-	'email'
-];
-
-/**
- * Finds the field that tells items apart in every one of these lists: on each item, else on most of
- * them (guessedKey). Undefined unless every item is an object.
- */
-export function identityField(
-	lists: readonly (readonly unknown[])[]
-): string | undefined {
-	if (
-		!lists.some((l) => l.length)
-		|| !lists.every((l) => l.every(isPlainObject))
-	)
-		return undefined;
-	let most: string | undefined;
-	for (const f of ID_FIELDS) {
-		const key = guessedKey(lists, f);
-		if (key === 'every') return f;
-		if (key) most ??= f;
-	}
-	return most;
-}
-
-/**
- * Finds the field a list's items match by, for a list inside a document: the rules' `by` unless a value of
- * it repeats, else the id field they have. Items without it are matched all the same (matchItems).
- */
-export function listKey(
-	lists: readonly (readonly unknown[])[],
-	by: string | undefined
-): string | undefined {
-	if (by !== undefined && lists.every((l) => l.every(isPlainObject))) {
-		const fault = keyFault(lists, by);
-		if (!fault || (fault.reason === 'missing' && !repeats(lists, by)))
-			return by;
-	}
-	return identityField(lists);
-}
-
-const repeats = (lists: readonly (readonly unknown[])[], field: string) =>
-	lists.some((l) => keysOf(l, field).repeated !== undefined);
+/** Tells whether a field's name says it is a text a translator changes: a title, a name, a handle (`slug`). */
+export const isTranslated = (field: string) => titleRank(field) >= 4;
 
 export interface Matched {
 	/** Holds, per item of the second list, its match's place in the first; -1 for none. */
 	from: number[];
+	/** Marks that nothing but their place matched the items (matchLists). */
+	byPlace?: true;
 	/** Names an item without the key by other fields that tell such items apart; undefined where none do. */
 	nameOf: (item: unknown) => [field: string, value: string][] | undefined;
 }
@@ -157,13 +90,14 @@ export interface Matched {
 /**
  * Matches the items of `b` to those of `a`: by `key` where both have it, the rest among themselves (see
  * the top of this file). Two items with different keys never match; one that got its key since matches by
- * what else names it. `fields`: what is compared, for a list whose fields are known; else each item's own.
+ * what else names it. In `languages`, no text pairs items: "Email" is a title in many of them. What no ID or
+ * code matches goes by its place there, however little it has in common.
  */
 export function matchItems(
 	a: readonly unknown[],
 	b: readonly unknown[],
 	key: string | undefined,
-	fields?: readonly string[]
+	{ fields, languages = false }: MatchOptions = {}
 ): Matched {
 	const from = new Array<number>(b.length).fill(-1);
 	const to = new Array<number>(a.length).fill(-1);
@@ -196,12 +130,14 @@ export function matchItems(
 	const free = (rows: number[], side: 0 | 1) =>
 		rows.filter((i) => (side ? from : to)[i] < 0);
 
-	pairSame(a, b, keyless, names, pair);
+	if (!languages) pairSame(a, b, keyless, names, pair);
 	let told: ReturnType<typeof tellingFields> | undefined;
 	// Worked out when asked: two lists that hold the same need it for nothing but names.
 	const telling = () => (told ??= tellingFields([a, b], keyless, others));
 	const left = free(keyless[0], 0).length || free(keyless[1], 1).length;
 	for (const by of left ? telling() : []) {
+		if (languages && !by.fields.every((f) => !isTranslated(f) && by.names))
+			continue;
 		const [ra, rb] = [free(keyless[0], 0), free(keyless[1], 1)];
 		if (!ra.length && !rb.length) break;
 		pairBy(a, b, ra, rb, by.fields, pair);
@@ -209,6 +145,8 @@ export function matchItems(
 		pairBy(a, b, free(keyless[0], 0), free(keyed[1], 1), by.fields, pair);
 		pairBy(a, b, free(keyed[0], 0), free(keyless[1], 1), by.fields, pair);
 	}
+	const byPlace =
+		languages && key === undefined && a.length > 0 && from.every((i) => i < 0);
 	pairByPlace(
 		a,
 		b,
@@ -216,10 +154,12 @@ export function matchItems(
 		free(keyless[1], 1),
 		{ from, to },
 		names,
+		languages,
 		pair
 	);
 	return {
 		from,
+		...(byPlace && { byPlace }),
 		nameOf(item) {
 			for (const { fields: by, names } of telling()) {
 				if (!names) continue;
@@ -230,6 +170,22 @@ export function matchItems(
 			return undefined;
 		}
 	};
+}
+
+/**
+ * Matches the items of two lists as matchItems does; by their place where no key is given and no two items
+ * have anything in common, as a list whose every value was translated.
+ */
+export function matchLists(
+	a: readonly unknown[],
+	b: readonly unknown[],
+	key: string | undefined,
+	o?: MatchOptions
+): Matched {
+	const m = matchItems(a, b, key, o);
+	return key === undefined && a.length && m.from.every((i) => i < 0)
+		? { ...m, byPlace: true, from: b.map((_, j) => (j < a.length ? j : -1)) }
+		: m;
 }
 
 type Pair = (i: number, j: number) => void;
@@ -347,10 +303,11 @@ function tellingFields(
 			return have.length * 2 >= r.length;
 		});
 	const alone = new Set(fields.filter((f) => tells([f])));
+	const late = (f: string) => (namesPlace(f) ? 2 : Number(titleRank(f) === 5));
 	const ranked = fields
 		.filter((f) => titleRank(f) >= 2)
-		// An id or a code before a name, which changes.
-		.sort((x, y) => Number(titleRank(x) === 5) - Number(titleRank(y) === 5));
+		// An id or a code before a name, which changes, and that before a place, which says another item.
+		.sort((x, y) => late(x) - late(y));
 	const out = ranked
 		.filter((f) => alone.has(f))
 		.map((f) => ({ fields: [f], names: true }));
@@ -379,7 +336,7 @@ const MAX_WEIGHED = 10_000;
 
 /**
  * Pairs what is left by its place: the items after the same matched one, in order, those with most values
- * alike together. Two that have no value alike are one removed and one added.
+ * alike together. Two that have no value alike are one removed and one added, but in `languages`.
  */
 function pairByPlace(
 	a: readonly unknown[],
@@ -388,6 +345,7 @@ function pairByPlace(
 	rb: number[],
 	{ from, to }: { from: number[]; to: number[] },
 	fields: readonly string[],
+	languages: boolean,
 	pair: Pair
 ) {
 	if (!ra.length || !rb.length) return;
@@ -428,7 +386,7 @@ function pairByPlace(
 		};
 		// Items of one field have nothing alike once it changed: their place is all there is.
 		const pairable = (i: number, j: number) =>
-			alike(i, j) + (fields.length < 2 ? 1 : 0);
+			alike(i, j) + (languages || fields.length < 2 ? 1 : 0);
 		for (const [i, j] of inOrder(left.length, right.length, pairable))
 			pairs.push([left[i], right[j]]);
 	}
@@ -467,45 +425,70 @@ function inOrder(
 	return out;
 }
 
+/** Holds the names of the items of lists put side by side, matched items alike and no two others. */
+export interface SharedNames {
+	/** Holds each item's name, list by list. */
+	names: string[][];
+	/** Lists the names that only say an item's place, as nothing in the item names it. */
+	placed: Set<string>;
+}
+
 /**
- * Names each item of the lists for a comparison that puts them side by side, matched ones alike: by its
- * key, else by what tells it apart, else by its place where it was first (`[3]`).
+ * Names each item of the lists for a comparison that puts them side by side: by its key, else by what
+ * tells it apart, else by its place where it was first: `[3]` among items named by a key, `3` where
+ * the list has none.
  */
 export function sharedNames(
 	lists: readonly (readonly unknown[])[],
-	key: string
-): string[][] {
-	if (lists.every((l) => l.every((x) => keyIn(x, key) !== undefined)))
-		return lists.map((l) => l.map((x) => keyIn(x, key)!));
+	key: string | undefined,
+	languages = false
+): SharedNames {
+	const placed = new Set<string>();
+	if (
+		key !== undefined
+		&& lists.every((l) => l.every((x) => keyIn(x, key) !== undefined))
+	)
+		return { names: lists.map((l) => l.map((x) => keyIn(x, key)!)), placed };
 	const taken = new Set<string>();
 	const known: { item: unknown; name: string }[] = [];
-	return lists.map((list) => {
-		const items = known.map((k) => k.item);
-		const { from, nameOf } = matchItems(items, list, key);
+	const [first = [], second = []] = lists;
+	const pair = matchLists(first, second, key, { languages });
+	const names = lists.map((list, side) => {
+		const { from, nameOf } =
+			side < 2
+				? pair
+				: matchLists(
+						known.map((k) => k.item),
+						list,
+						key,
+						{ languages }
+					);
 		return list.map((item, i) => {
-			if (from[i] >= 0) return known[from[i]].name;
-			const name = freeName(itemName(item, key, nameOf, i), taken);
+			const same = side ? from[i] : -1;
+			if (same >= 0) return known[same].name;
+			const own = itemName(item, key, nameOf);
+			const name = freeName(
+				own ?? (key === undefined ? String(i) : `[${i}]`),
+				taken
+			);
+			if (own === undefined) placed.add(name);
 			known.push({ item, name });
 			return name;
 		});
 	});
+	return { names, placed };
 }
 
-/** Names an item by its key, else by the values that tell it apart, else by its place. */
-export function itemName(
+/** Names an item by its key, else by the values that tell it apart; undefined where it has neither. */
+export const itemName = (
 	item: unknown,
 	key: string | undefined,
-	nameOf: Matched['nameOf'],
-	place: number
-): string {
-	return (
-		(key === undefined ? undefined : keyIn(item, key))
-		?? nameOf(item)
-			?.map(([, v]) => v)
-			.join(' ')
-		?? `[${place}]`
-	);
-}
+	nameOf: Matched['nameOf']
+): string | undefined =>
+	(key === undefined ? undefined : keyIn(item, key))
+	?? nameOf(item)
+		?.map(([, v]) => v)
+		.join(' ');
 
 /** Returns `name`, numbered where another item has it already, and takes it. */
 export function freeName(name: string, taken: Set<string>): string {

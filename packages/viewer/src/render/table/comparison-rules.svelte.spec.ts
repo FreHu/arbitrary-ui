@@ -29,6 +29,10 @@ const differing = () =>
 		.filter((tr) => tr.querySelector('td.au-diff'))
 		.map((tr) => tr.querySelector('td')!.textContent.trim());
 
+/** Lists the fields the example's options leave a difference out of. */
+const LEFT_OUT =
+	'requestId, timestamp, order.status, order.note, order.warehouses, order.lines[].price, and order.total';
+
 /** Opens Copy differences… and picks `item`; what went to the clipboard. */
 async function copied(item: string) {
 	const copies = watchCopies();
@@ -62,7 +66,7 @@ describe('comparison rules, with the example’s options', () => {
 
 	it('copies the one difference as a list for a ticket, and as a JSON Patch', async () => {
 		expect(await copied(t('patch.asMarkdown'))).toBe(
-			`**${t('patch.heading', { before: 'first', after: 'second' })}**\n\n- ${t('patch.changed', { path: '`order.shipping.estimatedDelivery`', before: '`2026-11-12`', after: '`2026-11-14`' })}\n`
+			`**${t('patch.heading', { before: 'first', after: 'second' })}**\n\n- ${t('patch.changed', { path: '`order.shipping.estimatedDelivery`', before: '`2026-11-12`', after: '`2026-11-14`' })}\n\n${t('compare.leftOutByRules', { count: 7, n: '7', names: LEFT_OUT })}\n`
 		);
 		expect(JSON.parse(await copied(t('patch.asJsonPatch')))).toEqual([
 			{

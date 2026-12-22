@@ -2,9 +2,11 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { AlwaysDiffering } from '@arbitrary-ui/core/infer/compare-suggest';
 	import AlwaysDifferBar from './AlwaysDifferBar.svelte';
+	import LeftOutNotes from './LeftOutNotes.svelte';
 	import type { ComparisonRules } from './comparison-rules.svelte';
 	import { countFormatter, settings } from '../context';
-	import type { MissedChange } from '@arbitrary-ui/core/infer/diff';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import type { Comparison } from './comparison';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 
@@ -14,16 +16,16 @@
 	 * offered to leave out.
 	 */
 	let {
-		missed = [],
-		passed,
+		comparison,
+		path,
 		fields,
 		keyNotes = [],
 		rules
 	}: {
-		/** Lists the expected changes that didn't happen. */
-		missed?: readonly MissedChange[];
-		/** Counts the lines or items with a difference the rules let pass. */
-		passed: number;
+		/** Says which expected changes didn't happen, how many differences the rules let pass, and what doesn't count as one. */
+		comparison: Comparison;
+		/** Locates the comparison in the document: at its top it is of the files opened. */
+		path: Path;
 		fields: readonly AlwaysDiffering[];
 		/** Says why each key stated for a list can't be used, and what matches its items instead. */
 		keyNotes?: readonly string[];
@@ -31,6 +33,8 @@
 	} = $props();
 	const s = settings();
 	const count = countFormatter();
+	const missed = $derived(comparison.missed);
+	const passed = $derived(comparison.passedCount);
 </script>
 
 {#if missed.length}
@@ -73,6 +77,26 @@
 					count: s.rulesFrom.count,
 					n: count(s.rulesFrom.count)
 				})}
+	</div>
+{/if}
+<LeftOutNotes />
+{#if comparison.sameText}
+	<div
+		class="au-same-text banner note"
+		role="status"
+	>
+		{t('compare.sameText', {
+			count: comparison.sameText,
+			n: count(comparison.sameText)
+		})}
+	</div>
+{/if}
+{#if comparison.alike && s.rulesFrom?.textsDiffer && !path.length}
+	<div
+		class="au-same-data banner note"
+		role="status"
+	>
+		{t('compare.sameData')}
 	</div>
 {/if}
 {#each rules.unmatched as { key, hint } (key)}

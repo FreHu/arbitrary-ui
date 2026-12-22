@@ -390,3 +390,134 @@ describe('where a field’s rule applies', () => {
 		expect(edits.map((e) => e.pattern)).toEqual(['$.*.order.id', 'id']);
 	});
 });
+
+describe('what a list’s items match by', () => {
+	let edits: AuiEdit[] = [];
+	const item = (sku: string, name: string, qty: number) => ({ qty, name, sku });
+	const a = { lines: [item('A', 'Pen', 1), item('B', 'Ink', 2)] };
+	const b = {
+		lines: [item('N', 'Cap', 9), item('A', 'Pen', 1), item('B', 'Ink', 3)]
+	};
+	const choice = (name: string) =>
+		page.getByRole('menuitemradio', { name, exact: true });
+	const openOn = async (value: string) => {
+		const cell = [...document.querySelectorAll('.au-table tbody td')]
+			.filter((c) => c.textContent?.trim() === value)
+			.at(-1);
+		rightClick(cell!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await settled();
+	};
+
+	it('is picked on a line inside it, and Save view writes the field as `by`', async () => {
+		await show({ a, b }, auiOf('{ "$": { "view": "pivot" } }'), undefined, {
+			onviewedits: (e) => (edits = e)
+		});
+		await openOn('9');
+		expect(menuLines().join('\n')).toContain(t('compare.matchItemsBy'));
+		// The best first, then what is no field.
+		const order = [...document.querySelectorAll('[role="menuitemradio"]')].map(
+			(o) => o.textContent.trim()
+		);
+		const from = order.indexOf('SKU');
+		expect(order.slice(from, from + 5)).toEqual([
+			'SKU',
+			'Name',
+			'Qty',
+			t('diff.byValues'),
+			t('diff.byPosition')
+		]);
+		await userEvent.click(choice('Name'));
+		await expect
+			.poll(() => edits)
+			.toEqual([
+				expect.objectContaining({
+					pattern: 'lines',
+					option: 'compare',
+					value: { by: 'name' }
+				}) as AuiEdit
+			]);
+	});
+
+	it('is the place for this view alone', async () => {
+		edits = [];
+		await show({ a, b }, auiOf('{ "$": { "view": "pivot" } }'), undefined, {
+			onviewedits: (e) => (edits = e)
+		});
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '4' }));
+		await openOn('9');
+		await userEvent.click(choice(t('diff.byPosition')));
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '9' }));
+		expect(edits).toEqual([]);
+	});
+
+	it('is offered on a diff’s column of lists', async () => {
+		await show(
+			{ a: [{ id: 1, ...a }], b: [{ id: 1, ...b }] },
+			auiOf('{ "$": { "view": "diff" } }'),
+			undefined,
+			{ onviewedits: (e) => (edits = e) }
+		);
+		const cells = [...document.querySelectorAll('.au-table tbody tr td')];
+		rightClick(cells.at(-1)!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await userEvent.click(choice('Name'));
+		await expect
+			.poll(() => edits)
+			.toEqual([
+				expect.objectContaining({
+					pattern: 'lines',
+					value: { by: 'name' }
+				}) as AuiEdit
+			]);
+	});
+});
+
+describe('a line of a list inside, its items matched by their key', () => {
+	let edits: AuiEdit[] = [];
+	const lines = [
+		{ sku: 'A-1', price: 10 },
+		{ sku: 'B-2', price: 20 }
+	];
+	renderOnce(() =>
+		show(
+			{
+				first: { price: 1, lines },
+				second: {
+					price: 1,
+					lines: [{ sku: 'N-0', price: 5 }, { sku: 'A-1', price: 11 }, lines[1]]
+				}
+			},
+			auiOf('{ "$": { "view": "pivot" } }'),
+			undefined,
+			{ onviewedits: (e) => (edits = e) }
+		)
+	);
+
+	it('shows one added and one changed as three lines that differ', async () => {
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '3' }));
+	});
+
+	it('Only here writes the rule for the field of every item', async () => {
+		const tr = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
+			r.textContent?.includes('11')
+		)!;
+		rightClick(tr.querySelector('td:last-child')!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await pick(t('compare.ruleOff'));
+		await expect
+			.poll(() => edits)
+			.toEqual([
+				expect.objectContaining({
+					pattern: '$.*.lines[].price',
+					value: false
+				}) as AuiEdit
+			]);
+	});
+});

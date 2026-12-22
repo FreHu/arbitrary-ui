@@ -7,9 +7,11 @@ import {
 } from '@formatjs/icu-messageformat-parser';
 import { listOf, t } from '../i18n/language.svelte';
 import { closestName } from './closest-name';
+import { joinedKey, missingTexts, pluralOf } from './plural-forms';
 import {
 	isComparedColumn,
 	shapeFor,
+	UNNAMED_SOURCE,
 	type ColumnKey,
 	type Row,
 	type RowKey
@@ -410,30 +412,10 @@ function problemsIn(
 	return out;
 }
 
-/**
- * Matches a key of one plural form: `items_other` (i18next), or `other` under `items` (Rails).
- * `items_plural` is i18next's older form, beside `items` for one.
- */
-const PLURAL_FORM = /^(?:(.*)_)?(zero|one|two|few|many|other|plural)$/;
-const FORMS = ['zero', 'one', 'two', 'few', 'many', 'other', 'plural'];
 /** Matches the name a plural is picked by, which the forms may leave out. */
 const COUNT = /^\W*(?:count|n|1)\W*$/i;
 /** Lists the forms that may be words alone ("no items", "an item of theirs"). */
 const NUMBERLESS = new Set(['zero', 'one', 'two']);
-
-const joined = (segments: readonly string[]) => segments.join('\u0000');
-
-/** Finds the plural form a key is of, and the keys of all its forms; undefined for any other key. */
-function pluralOf(segments: readonly string[], has: (key: string) => boolean) {
-	const last = segments.at(-1) ?? '';
-	const at = (key: string) => joined([...segments.slice(0, -1), key]);
-	const [, name, form] = PLURAL_FORM.exec(last) ?? [];
-	const base = form ? name : last;
-	const older = base !== undefined && has(at(`${base}_plural`));
-	if (!form && !older) return undefined;
-	const keys = FORMS.map((f) => at(base === undefined ? f : `${base}_${f}`));
-	return { form: form ?? 'one', keys: older ? [at(base), ...keys] : keys };
-}
 
 /**
  * Finds the translations whose placeholders differ from those in the `source` column, by the key of
@@ -470,7 +452,7 @@ export function wrongPlaceholders(
 	const byKey =
 		style === 'icu' || style === 'none'
 			? undefined
-			: new Map(rows.map((row) => [joined(segments(row.key)), row]));
+			: new Map(rows.map((row) => [joinedKey(segments(row.key)), row]));
 	const sourceAt = (key: string) => {
 		const row = byKey?.get(key);
 		return row && textOf(row, source);
@@ -603,12 +585,9 @@ export function translationsFound(
 	const { rows, segments } = shape;
 	const source = sourceOf(rows, columns, fieldOptions?.sourceLanguage);
 	if (source === undefined) return undefined;
-	const found = wrongPlaceholders(
-		rows,
-		columns,
-		source,
-		(key) => segments?.get(String(key)) ?? [String(key)]
-	);
+	const at = (key: RowKey) => segments?.get(String(key)) ?? [String(key)];
+	const found = wrongPlaceholders(rows, columns, source, at);
+	const missing = [...missingTexts(rows, columns, at).values()];
 	const wrong = [...found].flatMap(([key, cells]) =>
 		[...cells].map(([language, w]) => ({
 			key: String(key),
@@ -620,7 +599,7 @@ export function translationsFound(
 		source,
 		languages: columns.map((c) => ({
 			language: c,
-			missing: rows.filter((r) => !(c in r.cells)).length,
+			missing: missing.filter((lacking) => lacking.has(c)).length,
 			wrong: wrong.filter((w) => w.language === c).length
 		})),
 		wrong
@@ -681,7 +660,8 @@ export const wrongPlaceholdersText = (
 	].join('\n');
 
 /**
- * Finds the language the others are held to: the one `named`, where it is among them, else English where
+ * Finds the language the others are held to: the one `named`, where it is among them, else Android's
+ * folder `values`, which holds the source, else English where
  * it has nine tenths of the texts the most complete one has, else that one, the first of equals. English
  * is the source of most catalogs, though seldom their most complete language: the others keep texts it
  * dropped, and the plural forms it has no use for don't count here.
@@ -691,9 +671,9 @@ export const sourceOf = (
 	columns: readonly ColumnKey[],
 	named: ColumnKey | undefined
 ): ColumnKey | undefined =>
-	named !== undefined && columns.includes(named)
-		? named
-		: likelySource(rows, columns);
+	columns.find((c) => c === named)
+	?? columns.find((c) => c === UNNAMED_SOURCE)
+	?? likelySource(rows, columns);
 
 /** Holds the share of the most complete language's texts English must have to be taken for the source. */
 const ENGLISH_HAS = 0.9;

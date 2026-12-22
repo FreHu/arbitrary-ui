@@ -5,22 +5,34 @@ import {
 	keepingSpellings,
 	rememberSpelling
 } from '../infer/values/written-digits';
-import { isYamlName, parseYaml } from '../infer/formats/yaml';
+import { isYamlName, readYaml, yamlComments } from '../infer/formats/yaml';
+import { jsonDuplicates, type DuplicateKey } from '../infer/duplicates';
+import { namedLeftOut } from '../infer/left-out';
 import {
 	isDelimitedName,
 	numberRepeats,
 	parseDelimited,
+	readsAsProse,
+	tableOptions,
 	type ReadOptions
 } from '../infer/formats/csv';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/formats/logs';
 import { editAui } from '../infer/aui-edit';
-import { parseResponse, readsAsText } from '../infer/wire';
-import { extensionOf } from './file-name';
-import { parseXml } from '../infer/formats/xml';
-import { readToml } from '../infer/formats/toml';
+import {
+	parseResponse,
+	readsAsText,
+	readTomlText,
+	readXml,
+	type Parsed
+} from '../infer/wire';
+import { baseName, extensionOf } from './file-name';
+import { languageParts, type LanguagePart } from './language-files';
+import { clefOptions } from '../infer/formats/clef';
 import { isDataName, readerKindOf } from '../infer/file-names';
+import { androidStrings } from '../infer/formats/android-strings';
 import { isMarkdownName } from '../infer/markdown';
+import { UNNAMED_SOURCE } from '../infer/shape';
 import { fileTypeOf } from '../plugins';
 import {
 	auiOwner,
@@ -35,21 +47,27 @@ import {
 	cellReading,
 	EACH,
 	auiFor,
+	inLanguage,
 	underEach,
 	mergeAui,
+	partPatterns,
+	placePath,
 	parseAui,
 	parsePattern,
 	readAui,
-	rootPattern,
 	type AuiFile,
-	type AuiOptions
+	type AuiOptions,
+	type PartPlace
 } from '../infer/aui';
 import { auiProblems, type FileProblem } from './sidecar-options';
+import { sharedColumns, type ComparedTable } from './shared-columns';
 import type { TextReading } from '../infer/locate';
 
 export interface InputFile {
 	name: string;
 	text: string;
+	/** Holds what a file read from its bytes states about how it shows (ReadFile.auiOptions). */
+	auiOptions?: AuiOptions;
 }
 
 export interface Combined {
@@ -74,19 +92,34 @@ export interface Combined {
 	 */
 	parts?: AuiFile;
 	/**
+	 * Holds what the files compared state themselves, under every aui file: a CSV's headings and decimals, a
+	 * log's level names, comments, a workbook's number formats, each under its file's key. For two tables
+	 * compared, also the options of the columns they share (sharedColumns), their own aui files' among them.
+	 */
+	stated?: AuiFile;
+	/**
 	 * Names the `compare` rules `parts` holds by the file that sets each, a list per level, nearest
 	 * first: the compared files' own aui files, then a folder's `aui.json` opened with them.
 	 */
 	partRules?: RuleSource[][];
+	/** Says what the files hold that the comparison leaves out, a sentence each. */
+	leftOut?: string[];
 	skipped: SkippedFile[];
 	/** Lists what the compared files' own aui files say wrong, by file; their entries that do are left out. */
 	problems: FileProblem[];
 	/**
-	 * Says which input file (its index) is where in `text`: under its `key`, or, keyless, the whole
+	 * Says which input file (its index) is where in `text`: at its place, or, keyless, the whole
 	 * text, as is. Maps a path in the combined document back to a file.
 	 */
-	sources: { index: number; key?: string }[];
+	sources: Source[];
 }
+/** Says where in a combined document a file (its index among those given) is; keyless, it is the whole of it. */
+export type Source = { index: number } & (PartPlace | { key?: undefined });
+
+/** Lists the places of the files compared; none where one file is the whole document. */
+export const placesOf = (sources: readonly Source[]): PartPlace[] =>
+	sources.flatMap((s) => (s.key === undefined ? [] : [s]));
+
 /** Names a file that couldn't be read or was left out of a combined document, and why. */
 export interface SkippedFile {
 	name: string;
@@ -94,13 +127,14 @@ export interface SkippedFile {
 	error: string;
 }
 
-const tokens = (s: string) => s.split(/([.\-_ ])/);
+const tokens = (s: string) => s.split(/([.\-_ /])/);
 
 const INTEGER_KEY = /^(0|[1-9]\d*)$/;
 
 /**
  * Builds the keys that tell files apart: the parts of their names that differ. `config.prod.json` and
- * `config.test.json` give `prod` and `test`; `en.json`, `fr.json` stay `en`, `fr`. When stripping
+ * `config.test.json` give `prod` and `test`; `en.json`, `fr.json` stay `en`, `fr`, and so do
+ * `en/app.json`, `fr/app.json`. When stripping
  * would leave a name empty or two names equal, the whole stem is used instead.
  */
 export function fileKeys(names: string[]): string[] {
@@ -123,7 +157,7 @@ export function fileKeys(names: string[]): string[] {
 		p
 			.slice(pre, p.length - suf)
 			.join('')
-			.replace(/^[.\-_ ]+|[.\-_ ]+$/g, '')
+			.replace(/^[.\-_ /]+|[.\-_ /]+$/g, '')
 	);
 	const usable =
 		keys.every(Boolean)
@@ -143,31 +177,50 @@ function isTextType(name: string) {
 	return !!type && !type.document;
 }
 
-/** Parses a file into a value; `converted` marks one that isn't JSON, so it is written into a combined document as JSON rather than as is. */
-function parseFile(
-	f: InputFile,
-	reading: ReadOptions = {}
-): { value: unknown; converted?: boolean } {
+/** Holds a file parsed. */
+interface ParsedFile {
+	value: unknown;
+	/** Marks one that isn't JSON, so it is written into a combined document as JSON rather than as is. */
+	converted?: boolean;
+	/** Holds the options its text states (Parsed.comments). */
+	comments?: AuiOptions;
+	/** Lists the keys its text writes more than once in one object: only the last is in `value`. */
+	duplicates?: DuplicateKey[];
+}
+
+const pickRead = ({ value, comments }: Parsed) => ({ value, comments });
+
+/** Parses a file into a value, with what its text states about how it shows. */
+function parseFile(f: InputFile, reading: ReadOptions = {}): ParsedFile {
 	const kind = readerKindOf(f.name);
 	if (kind === 'markdown') throw new Error(t('wire.markdownAlone'));
 	if (isTextType(f.name)) return { value: f.text, converted: true };
 	switch (kind) {
 		case 'yaml':
-			return { value: parseYaml(f.text), converted: true };
-		case 'delimited':
 			return {
-				value: parseDelimited(f.text, reading).rows,
-				converted: true
+				...readYaml(f.text),
+				converted: true,
+				comments: f.text.includes('#') ? yamlComments(f.text) : undefined
 			};
+		case 'delimited': {
+			const read = parseDelimited(f.text, reading);
+			return {
+				value: read.rows,
+				converted: true,
+				comments: tableOptions([], read, readsAsProse)
+			};
+		}
 		case 'xml':
-			return { value: parseXml(f.text).value, converted: true };
+			return { ...pickRead(readXml(f.text)), converted: true };
 		case 'log':
-			return { value: parseResponse(f.text).value, converted: true };
+			return { ...pickRead(parseResponse(f.text)), converted: true };
 		case 'toml':
-			return { value: readToml(f.text), converted: true };
+			return { ...pickRead(readTomlText(f.text)), converted: true };
 		case 'json':
-		case undefined:
-			return { value: parseJson(f.text) };
+		case undefined: {
+			const value = parseJson(f.text);
+			return { value, duplicates: jsonDuplicates(f.text, value) };
+		}
 		default:
 			// Every reader has its case: a kind added without one is a type error here, not a file
 			// read as JSON and skipped with JSON's error.
@@ -248,7 +301,7 @@ export function combineFiles(
 		lists: Object.assign({}, ...readings.map((r) => r.lists)),
 		...(header === undefined ? {} : { header })
 	};
-	const c = combineData(data, inOrder, keyed, reading);
+	const { read, tables, ...c } = combineData(data, inOrder, keyed, reading);
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
 	const alone = sources.length === 1 && sources[0].key === undefined;
 	const ownName = comparisonAuiName(files.map((f) => f.name));
@@ -257,13 +310,24 @@ export function combineFiles(
 		: files.find((f) => f.name === ownName);
 	const parts = alone
 		? { problems: [] }
-		: withFolderAui(
-				files,
-				partsAui(files, sources),
-				sources.flatMap((s) => (s.key === undefined ? [] : [s.key]))
-			);
+		: withFolderAui(files, partsAui(files, sources), placesOf(sources));
+	const stated = statedOf(read);
+	const shared = tables && {
+		...sharedColumns(
+			comparedTables(tables, files, data),
+			mergeAuiOptions([
+				...folderAui,
+				...files.filter((f) => isFolderAui(f.name)).map((f) => f.text),
+				own?.text ?? ''
+			])
+		)
+	};
+	if (shared) stated.push(statedTogether(tables), shared.file);
 	return {
 		...c,
+		...(stated.some((s) => Object.keys(s).length) && {
+			stated: mergeAui(stated)
+		}),
 		...(own && {
 			auiText: withViewOf(own.text, c.auiText),
 			auiName: own.name
@@ -272,19 +336,86 @@ export function combineFiles(
 		sources,
 		...('file' in parts && { parts: parts.file }),
 		...('rules' in parts && { partRules: parts.rules }),
-		problems: parts.problems
+		problems: [...parts.problems, ...(shared?.problems ?? [])]
 	};
+}
+
+/** Holds a file read for a comparison, and where it is in the document. */
+interface ReadPart {
+	/** Counts the file among the data files given. */
+	index: number;
+	place: PartPlace;
+	/** Holds what the document has at the place. */
+	value: unknown;
+	/** Holds what it states about how it shows, patterns starting at the file. */
+	stated: AuiFile;
+}
+
+/** Gives what each compared file states, moved to its place: a field name becomes the paths it has in that file. */
+const statedOf = (read: readonly ReadPart[]): AuiFile[] =>
+	read.map((r) => {
+		const out: AuiFile = {};
+		// What an Android file states of its texts is by their names already (androidStrings).
+		const place = { ...r.place, android: undefined };
+		for (const [pattern, options] of Object.entries(r.stated))
+			for (const p of partPatterns(pattern, place, () => r.value))
+				setOwn(out, p, options);
+		return out;
+	});
+
+/** Reads aui files' texts as one set of options, the farthest first. */
+const mergeAuiOptions = (texts: readonly string[]): AuiOptions =>
+	inLanguage(mergeAui(texts.map((text) => readAui(text).file)), 'en');
+
+/** Gives the two tables compared as sharedColumns takes them, each with its own aui file among `files`. */
+function comparedTables(
+	tables: readonly [ReadPart, ReadPart],
+	files: InputFile[],
+	data: readonly InputFile[]
+): [ComparedTable, ComparedTable] {
+	const both = logsStateTogether(tables);
+	const table = (r: ReadPart): ComparedTable => {
+		const { name } = data[r.index];
+		const own = files.find(
+			(f) => isAuiFile(f.name) && auiOwner(f.name, [name])
+		);
+		return {
+			name,
+			rows: r.value as unknown[],
+			stated: both || r.stated.$?.compute ? (both ?? {}) : r.stated,
+			...(own && { own: { name: own.name, file: readAui(own.text).file } })
+		};
+	};
+	return [table(tables[0]), table(tables[1])];
+}
+
+/**
+ * Gives what two CLEF logs state as one: their formulas (the level an event leaves out, the message its
+ * template makes) read the fields either log has. Undefined where not both are CLEF: one's formulas
+ * don't fit the other's rows.
+ */
+function logsStateTogether(
+	tables: readonly [ReadPart, ReadPart]
+): AuiOptions | undefined {
+	const options = clefOptions(tables.flatMap((r) => r.value as Row[]));
+	return Object.keys(options).length ? options : undefined;
+}
+
+/** Gives the options two logs state of the table itself, its formulas and column order. */
+function statedTogether(tables: readonly [ReadPart, ReadPart]): AuiFile {
+	const $ = logsStateTogether(tables)?.$;
+	return $ ? { $ } : {};
 }
 
 /**
  * Lays a folder's `aui.json` opened with the compared files under their parts' own aui files, as their
- * folder's, with its entries that match one of them, its `"$"` and paths under each file's `key`. It is
+ * folder's, with its entries that match one of them, its `"$"` and paths under each file's place. It is
  * never the comparison's own aui file (comparisonAuiName).
  */
 function withFolderAui(
 	files: InputFile[],
 	parts: PartsAui,
-	keys: readonly string[]
+	places: readonly PartPlace[]
 ): PartsAui {
 	const folder = files.find((f) => isFolderAui(f.name));
 	if (!folder) return parts;
@@ -292,9 +423,9 @@ function withFolderAui(
 	const file = underEach(
 		auiFor(
 			read,
-			files.flatMap((f) => (isAuiFile(f.name) ? [] : [f.name]))
+			files.flatMap((f) => (isAuiFile(f.name) ? [] : [baseName(f.name)]))
 		),
-		keys
+		places
 	);
 	return {
 		file: mergeAui([file, parts.file ?? {}]),
@@ -341,13 +472,13 @@ function withViewOf(text: string, generated: string | undefined): string {
  */
 export function partsAui(
 	files: InputFile[],
-	sources: { index: number; key?: string }[]
+	sources: readonly Source[]
 ): PartsAui {
 	const problems: FileProblem[] = [];
 	const rooted: AuiFile[] = [];
 	const rules: PartRule[] = [];
-	for (const { index, key } of sources) {
-		if (key === undefined) continue;
+	for (const { index, ...place } of sources) {
+		if (place.key === undefined) continue;
 		const data = files[index];
 		const own = files.find(
 			(f) => isAuiFile(f.name) && auiOwner(f.name, [data.name])
@@ -358,7 +489,7 @@ export function partsAui(
 		let value: unknown;
 		const valueOf = () => {
 			try {
-				value ??= parseFile(data).value;
+				value ??= readPart(data, place);
 			} catch {
 				value = null;
 			}
@@ -367,10 +498,16 @@ export function partsAui(
 		const part: AuiFile = {};
 		for (const [pattern, options] of Object.entries(read.file)) {
 			const { compare, ...rest } = options;
-			if (compare !== undefined)
-				rules.push({ name: own.name, pattern, compare });
+			if (compare !== undefined) {
+				const at =
+					parsePattern(pattern) === undefined
+						? pattern
+						: partPatterns(pattern, place, () => undefined, EACH)[0];
+				if (at !== undefined)
+					rules.push({ name: own.name, pattern, at, compare });
+			}
 			if (Object.keys(rest).length === 0) continue;
-			for (const p of rootPattern(pattern, [key], valueOf))
+			for (const p of partPatterns(pattern, place, valueOf))
 				setOwn(part, p, rest);
 		}
 		rooted.push(part);
@@ -407,34 +544,32 @@ export const compareRulesOf = (name: string, file: AuiFile): RuleSource[] =>
 /** Holds a `compare` one compared file's own aui file sets. */
 interface PartRule {
 	name: string;
+	/** Holds the pattern as the file writes it. */
 	pattern: string;
+	/** Holds the pattern in the comparison: for a path, under every side. */
+	at: string;
 	compare: NonNullable<AuiFile[string]['compare']>;
 }
 
 /**
  * Builds the comparison's rules from the compared files' own aui files: a rule every file that sets
- * it sets alike applies, at each compared side (`$.status` → `$[].status`). Where two set different
- * rules for one pattern, neither applies, and each file that sets one is told. `applied` names every
+ * it sets alike applies (PartRule.at). Where two set different rules for one pattern, neither applies, and each file that sets one is told. `applied` names every
  * file whose rule applies.
  */
 function agreedRules(
 	rules: PartRule[],
 	problems: FileProblem[]
 ): { file?: AuiFile; applied: RuleSource[] } {
-	const byPattern = Map.groupBy(rules, (r) => r.pattern);
+	const byPattern = Map.groupBy(rules, (r) => r.at);
 	const out: AuiFile = {};
 	const applied: RuleSource[] = [];
-	for (const [pattern, set] of byPattern) {
+	for (const [at, set] of byPattern) {
 		const one = canonical(set[0].compare);
 		if (set.every((r) => canonical(r.compare) === one)) {
-			const at =
-				parsePattern(pattern) === undefined
-					? pattern
-					: rootPattern(pattern, [EACH], () => undefined)[0];
 			setOwn(out, at, { compare: set[0].compare });
 			for (const { name } of set) applied.push({ name, pattern: at });
 		} else
-			for (const { name } of set)
+			for (const { name, pattern } of set)
 				problems.push({
 					name,
 					error: t('aui.errorCompareDisagrees', { pattern })
@@ -461,7 +596,7 @@ function compareTexts(
 	files: InputFile[],
 	inOrder: boolean,
 	language: string | undefined
-): Omit<Combined, 'parts' | 'problems'> {
+): Omit<Combined, 'parts' | 'problems'> & { read: [] } {
 	const order = files.map((f, index) => ({ ...f, index }));
 	if (!inOrder)
 		order.sort((a, b) =>
@@ -472,6 +607,7 @@ function compareTexts(
 		text: `${stringify(Object.fromEntries(order.map((f, i) => [keys[i], f.text])), '\t')}\n`,
 		auiText: `${stringify({ $: { view: 'diff', ...(language && { language }) } }, '\t')}\n`,
 		skipped: [],
+		read: [],
 		sources: order.map((f, i) => ({ index: f.index, key: keys[i] }))
 	};
 }
@@ -505,12 +641,113 @@ function numbersAlike(a: Row[], b: Row[]) {
 		}
 }
 
+/** Reads what a file holds for its place in the document: all of it, what is under its language's key, or its texts. */
+export function readPart(f: InputFile, place: PartPlace): unknown {
+	if (place.android) return androidStrings(f.text)?.texts ?? {};
+	const { value } = parseFile(f);
+	return place.root === undefined
+		? value
+		: ((value as Record<string, unknown>)[place.root] ?? {});
+}
+
+/** Gives the path of the object a repeated key is in, below the key of its file the document leaves out. */
+const belowTop = ({ path }: DuplicateKey, place: PartPlace) =>
+	path.slice(place.root === undefined ? 0 : 1);
+
+/** Says what the compared files hold that the comparison leaves out, by why. */
+function leftOutNotes(
+	parts: readonly (Pick<LanguagePart, 'leftOut' | 'place'>
+		& Pick<ParsedFile, 'duplicates'>)[],
+	repeated: ReadonlySet<string>
+): string[] {
+	const say = (
+		key:
+			| 'compare.leftOutOthers'
+			| 'compare.leftOutLone'
+			| 'compare.leftOutRepeated'
+			| 'compare.leftOutTwice',
+		all: readonly string[]
+	) => (all.length ? [t(key, { names: namedLeftOut(all) })] : []);
+	return [
+		...say(
+			'compare.leftOutOthers',
+			parts.flatMap((p) => p.leftOut?.others ?? [])
+		),
+		...say(
+			'compare.leftOutLone',
+			parts.flatMap((p) => p.leftOut?.untranslated ?? [])
+		),
+		...say('compare.leftOutRepeated', [...repeated]),
+		...say(
+			'compare.leftOutTwice',
+			parts.flatMap(({ place, duplicates = [] }) =>
+				duplicates.map((d) =>
+					[...placePath(place), ...belowTop(d, place), d.key].join('.')
+				)
+			)
+		)
+	];
+}
+
+/**
+ * Lays files of one language together: under it side by side, or as one tree, a later text winning. Adds to
+ * `repeated` where one says another text than a file before it.
+ */
+function joinedParts(
+	parts: readonly { place: PartPlace; value: unknown }[],
+	repeated: Set<string>
+): Record<string, unknown> {
+	const out: Record<string, unknown> = {};
+	for (const [key, files] of Map.groupBy(parts, (p) => p.place.key)) {
+		const first = files[0];
+		if (first.place.within !== undefined) {
+			const inside: Record<string, unknown> = {};
+			for (const f of files) setOwn(inside, f.place.within!, f.value);
+			setOwn(out, key, inside);
+		} else
+			setOwn(
+				out,
+				key,
+				files
+					.slice(1)
+					.reduce((all, f) => merged(all, f.value, repeated, key), first.value)
+			);
+	}
+	return out;
+}
+
+/** Lays `over` on `under`, key by key where both are objects; another value than the one before goes into `repeated`, by its path `at`. */
+function merged(
+	under: unknown,
+	over: unknown,
+	repeated: Set<string>,
+	at: string
+): unknown {
+	if (!isPlainObject(under) || !isPlainObject(over)) {
+		if (stringify(under) !== stringify(over)) repeated.add(at);
+		return over;
+	}
+	const out = { ...under };
+	for (const [k, v] of Object.entries(over))
+		setOwn(
+			out,
+			k,
+			Object.hasOwn(out, k) ? merged(out[k], v, repeated, `${at}.${k}`) : v
+		);
+	return out;
+}
+
 function combineData(
 	files: InputFile[],
 	inOrder: boolean,
 	keyed: boolean,
 	reading: ReadOptions
-): Omit<Combined, 'parts' | 'problems'> {
+): Omit<Combined, 'parts' | 'problems'> & {
+	/** Lists the files compared as read; none where they aren't compared as data. */
+	read: ReadPart[];
+	/** Holds the two files' tables, where they show as one table of changes. */
+	tables?: [ReadPart, ReadPart];
+} {
 	// A lone file the page reads by itself goes in as it is:
 	// - a CSV: the page parses it once, as a table or, when it doesn't read as one, as its text with
 	//   why. A full parse here only to check it doubled the wait on a large file.
@@ -529,6 +766,7 @@ function combineData(
 		return {
 			text: files[0].text,
 			skipped: [],
+			read: [],
 			sources: [{ index: 0 }]
 		};
 	// Two texts (markdown, code, notes): side by side, line by line, the earlier name first.
@@ -564,12 +802,14 @@ function combineData(
 		return {
 			text: '',
 			skipped,
+			read: [],
 			sources: []
 		};
 	if (ok.length === 1)
 		return {
 			text: ok[0].text,
 			skipped,
+			read: [],
 			sources: [{ index: ok[0].index }]
 		};
 
@@ -586,6 +826,7 @@ function combineData(
 			text: `[\n${ok.map((f) => `\t${indent(f.text, '\t')}`).join(',\n')}\n]\n`,
 			auiText: `${stringify({ $: type.together.rootOptions }, '\t')}\n`,
 			skipped,
+			read: [],
 			sources: ok.map((f, i) => ({ index: f.index, key: String(i) }))
 		};
 	}
@@ -622,25 +863,48 @@ function combineData(
 	const isBase = (f: InputFile) =>
 		ok.some((g) => g !== f && stem(g.name).startsWith(`${stem(f.name)}.`));
 	if (!inOrder) ok.sort((a, b) => Number(isBase(b)) - Number(isBase(a)));
-	const keys = fileKeys(ok.map((f) => f.name));
+	const named = fileKeys(ok.map((f) => f.name));
+	const languages = languageParts(ok, named);
+	const partOf = (
+		i: number
+	): Partial<LanguagePart> & Pick<LanguagePart, 'place'> =>
+		languages?.[i] ?? { place: { key: named[i] } };
+	const parts = ok.map((f, i) => ({ ...f, ...partOf(i) }));
+	// The language an Android app is written in comes ahead of its translations.
+	const isSource = (f: { place: PartPlace }) =>
+		f.place.android && f.place.key === UNNAMED_SOURCE;
+	if (!inOrder)
+		parts.sort(
+			(a, b) => Number(isSource(b) ?? false) - Number(isSource(a) ?? false)
+		);
+	// What isn't a file's whole content under one key is written anew.
+	const rebuilt = parts.some(
+		({ place }) =>
+			place.within !== undefined || place.root !== undefined || place.android
+	);
 	// YAML files stay YAML, each indented under its key, so their comments still explain their
 	// keys. A file of several documents (---) can't be indented under one key: JSON then.
-	const asYaml = ok.every(
-		(f) => isYamlName(f.name) && !/^(---|\.\.\.|%)/m.test(f.text)
-	);
-	const body = asYaml
-		? ok
-				.map(
-					(f, i) =>
-						`${stringify(keys[i])}:\n${f.text.replace(/^(?=.*\S)/gm, '  ').trimEnd()}`
-				)
-				.join('\n')
-		: ok
-				.map(
-					(f, i) =>
-						`\t${stringify(keys[i])}: ${indent(f.converted ? stringify(f.value, '\t', asSpelledJson) : f.text, '\t')}`
-				)
-				.join(',\n');
+	const asYaml =
+		!rebuilt
+		&& ok.every((f) => isYamlName(f.name) && !/^(---|\.\.\.|%)/m.test(f.text));
+	let text: string;
+	const repeated = new Set<string>();
+	if (rebuilt)
+		text = `${stringify(joinedParts(parts, repeated), '\t', asSpelledJson)}\n`;
+	else if (asYaml) {
+		const body = parts.map(
+			(f) =>
+				`${stringify(f.place.key)}:\n${f.text.replace(/^(?=.*\S)/gm, '  ').trimEnd()}`
+		);
+		// The directive says it is YAML: the combined text has no file name to say so.
+		text = `%YAML 1.2\n---\n${body.join('\n')}\n`;
+	} else {
+		const body = parts.map(
+			(f) =>
+				`\t${stringify(f.place.key)}: ${indent(f.converted ? stringify(f.value, '\t', asSpelledJson) : f.text, '\t')}`
+		);
+		text = `{\n${body.join(',\n')}\n}\n`;
+	}
 	const allObjects = ok.every(
 		(f) =>
 			typeof f.value === 'object' && f.value !== null && !Array.isArray(f.value)
@@ -648,11 +912,21 @@ function combineData(
 	let view: 'pivot' | 'diff' | undefined;
 	if (allObjects) view = 'pivot';
 	else if (twoTables) view = 'diff';
+	const leftOut = leftOutNotes(parts, repeated);
+	const read = parts.map((f): ReadPart => ({
+		index: f.index,
+		place: f.place,
+		value: f.value,
+		// YAML that stays YAML says it again when the combined text is read.
+		stated: mergeAui([f.auiOptions ?? {}, (!asYaml && f.comments) || {}])
+	}));
 	return {
-		// The directive says it is YAML: the combined text has no file name to say so.
-		text: asYaml ? `%YAML 1.2\n---\n${body}\n` : `{\n${body}\n}\n`,
+		read,
+		...(leftOut.length && { leftOut }),
+		...(view === 'diff' && { tables: [read[0], read[1]] }),
+		text,
 		auiText: view ? `${stringify({ $: { view } }, '\t')}\n` : undefined,
 		skipped,
-		sources: ok.map((f, i) => ({ index: f.index, key: keys[i] }))
+		sources: parts.map((f) => ({ index: f.index, ...f.place }))
 	};
 }

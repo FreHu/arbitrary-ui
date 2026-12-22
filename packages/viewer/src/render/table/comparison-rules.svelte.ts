@@ -1,6 +1,9 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	compareRules,
+	listPattern,
+	type MatchBy,
 	unmatchedRules,
 	type CompareRules
 } from '@arbitrary-ui/core/infer/compare';
@@ -88,6 +91,43 @@ export class ComparisonRules {
 	/** Holds, per field name, whether its rules go on the name (anywhere) or on the path the reader is at. */
 	scopes = $state<Record<string, 'anywhere' | 'here'>>({});
 
+	/**
+	 * Holds what the reader picked for lists that is no field, by the lists' path inside a side: for this view
+	 * only, as no option says it.
+	 */
+	readonly #matchedBy = new SvelteMap<string, MatchBy>();
+
+	/** Tells whether some list's items match by something the reader picked that is no field. */
+	get matchesOtherwise(): boolean {
+		return this.#matchedBy.size > 0;
+	}
+
+	/**
+	 * Matches the items of the lists at `path` inside a side by `by`, a field, which Save view writes on
+	 * `key` (on the comparison itself without one); or by what is no field, for this view. Undefined: by the
+	 * key guessed.
+	 */
+	matchItems(
+		path: Path,
+		key: string | undefined,
+		by: { field: string } | MatchBy | undefined
+	) {
+		const lists = listPattern(path);
+		if (typeof by === 'string') {
+			this.#matchedBy.set(lists, by);
+			return;
+		}
+		this.#matchedBy.delete(lists);
+		if (key === undefined) {
+			this.set('by', by?.field);
+			return;
+		}
+		const rule: CompareOption = { ...(this.fieldRule(key) || {}) };
+		delete rule.by;
+		if (by) rule.by = by.field;
+		this.setField(key, Object.keys(rule).length ? rule : undefined);
+	}
+
 	/** Leaves each of `names` out of the comparison, by its name. */
 	leaveOut(names: readonly string[]) {
 		for (const n of names) this.setField(n, false);
@@ -121,7 +161,8 @@ export class ComparisonRules {
 				...fieldOptions,
 				compare: fieldOptions?.compare === false ? false : this.current
 			},
-			this.#o.sides
+			this.#o.sides,
+			this.#matchedBy
 		);
 	});
 

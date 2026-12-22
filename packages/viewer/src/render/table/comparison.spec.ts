@@ -5,8 +5,11 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import { describe, expect, it } from 'vitest';
-import { parseAui } from '@arbitrary-ui/core/infer/aui';
+import { parseAui, type ExpectedChanges } from '@arbitrary-ui/core/infer/aui';
+import { ExpectedPlaces } from '@arbitrary-ui/core/infer/expected-places';
+import { listKeys } from '@arbitrary-ui/core/infer/list-keys';
 import { compareRules } from '@arbitrary-ui/core/infer/compare';
+import { comparisonOf } from '@arbitrary-ui/core/infer/patch';
 import { diffRows } from '@arbitrary-ui/core/infer/diff';
 import {
 	diffComparison,
@@ -213,16 +216,21 @@ describe('pivotComparison', () => {
 	const keyOf = (field: string) =>
 		shape.rows.find((r) => segmentsOf(shape.segments, r.key).at(-1) === field)!
 			.key;
-	const build = (
-		expected?: Parameters<typeof pivotComparison>[0]['expected']
-	) =>
+	const build = (expected?: ExpectedChanges) =>
 		pivotComparison({
 			rows: shape.rows,
 			sides,
 			kind: 'differs',
 			segments: shape.segments,
 			rules,
-			expected
+			expected:
+				expected
+				&& new ExpectedPlaces(
+					expected,
+					[value.before, value.after],
+					rules,
+					listKeys(() => [[value.before, value.after]], rules)
+				)
 		});
 
 	it('leaves out a line its rules don’t compare, and its differences with it', () => {
@@ -271,5 +279,115 @@ describe('pivotComparison', () => {
 		expect(c.sameAt(keyOf('host'))).toBeUndefined();
 		expect(c.passedCount).toBe(0);
 		expect(c.before(keyOf('timeout'))).toBeUndefined();
+	});
+});
+
+/** Lists the lines the page counts as different between two objects, under the options of a comparison. */
+function linesDiffering(before: unknown, after: unknown, options: unknown) {
+	const value = { before, after };
+	const rules = rulesOf(options, 1);
+	const shape = pivotShape(value, 'differs', rules);
+	if (shape.kind !== 'table') throw new Error('not a table');
+	const sides = shape.columns.filter(isComparedColumn);
+	const says = pivotComparison({ ...shape, sides, kind: 'differs', rules });
+	return [...pivotDiffs(shape.rows, sides, 'differs', says)]
+		.filter(([, cells]) => cells.size)
+		.map(([key]) => String(key));
+}
+
+/** Lists the places the command line names as different, under the same options. */
+const listedBy = (before: unknown, after: unknown, options: unknown) =>
+	comparisonOf(
+		{ before, after },
+		parseAui(JSON.stringify(options)).auiOptions
+	)!.changes.map((c) => c.label.join('.'));
+
+describe('a rule on what only one side has, on the page and the command line', () => {
+	const line = (sku: string, price: number) => ({ sku, price });
+	const old = { lines: [line('A', 1), line('B', 2)] };
+
+	it('a place means an item of the first file, not one added there', () => {
+		const rule = { '$.*.lines[0]': { compare: false } };
+		const now = { lines: [line('NEW', 500), line('A', 7), line('B', 2)] };
+		expect(linesDiffering(old, now, rule)).toEqual([
+			'lines.NEW.sku',
+			'lines.NEW.price'
+		]);
+		expect(listedBy(old, now, rule)).toEqual(['lines.NEW']);
+		expect(linesDiffering(now, old, rule)).toEqual(['lines.A.price']);
+		expect(listedBy(now, old, rule)).toEqual(['lines.A.price']);
+	});
+
+	it.each([
+		['a field', { a: 1 }, { a: 1, at: 'x' }, { '$.*.at': { compare: false } }],
+		[
+			'an item, by its key',
+			old,
+			{ lines: [...old.lines, line('C', 3)] },
+			{ '$.*.lines.C': { compare: false } }
+		],
+		[
+			'all of an item’s fields',
+			old,
+			{ lines: [line('A', 1)] },
+			{
+				'$.*.lines[].sku': { compare: false },
+				'$.*.lines[].price': { compare: false }
+			}
+		],
+		[
+			'a list inside an item',
+			{ orders: [{ id: 1, notes: [{ text: 'a' }] }] },
+			{ orders: [{ id: 1, notes: [{ text: 'a' }, { text: 'b' }] }] },
+			{ '$.*.orders[].notes[]': { compare: false } }
+		]
+	])(
+		'%s it leaves out is no difference, whichever side has it',
+		(_, a, b, rule) => {
+			for (const [x, y] of [
+				[a, b],
+				[b, a]
+			]) {
+				expect(linesDiffering(x, y, rule)).toEqual([]);
+				expect(listedBy(x, y, rule)).toEqual([]);
+				expect(linesDiffering(x, y, {})).not.toEqual([]);
+				expect(listedBy(x, y, {})).not.toEqual([]);
+			}
+		}
+	);
+});
+
+describe('what a comparison says of data that is the same', () => {
+	const diffOf = (a: Cells[], b: Cells[], options: unknown = {}) =>
+		diffComparison(diffRows(a, b, undefined, rulesOf(options, 2))).alike;
+	type Cells = Record<string, unknown>;
+
+	it('two lists are alike in any order, and not where a rule let something pass', () => {
+		const [x, y] = [
+			{ id: 1, n: 1 },
+			{ id: 2, n: 2 }
+		];
+		expect(diffOf([x, y], [y, x])).toBe(true);
+		expect(diffOf([x], [{ ...x, n: 3 }])).toBe(false);
+		expect(diffOf([x], [{ ...x, n: 3 }], { n: { compare: false } })).toBe(
+			false
+		);
+		expect(
+			diffOf([x], [{ ...x, n: 3 }], { n: { compare: { tolerance: 5 } } })
+		).toBe(false);
+	});
+
+	it('lines that read the same but aren’t are counted, those a rule leaves out aren’t', () => {
+		const value = { a: { n: 1, m: 1, z: null }, b: { n: '1', m: '1', z: '' } };
+		const countOf = (options: unknown) => {
+			const rules = rulesOf(options, 1);
+			const shape = pivotShape(value, 'differs', rules);
+			if (shape.kind !== 'table') throw new Error('not a table');
+			const sides = shape.columns.filter(isComparedColumn);
+			return pivotComparison({ ...shape, sides, kind: 'differs', rules })
+				.sameText;
+		};
+		expect(countOf({})).toBe(3);
+		expect(countOf({ '$.*.n': { compare: false } })).toBe(2);
 	});
 });

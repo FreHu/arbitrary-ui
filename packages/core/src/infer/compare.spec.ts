@@ -204,7 +204,7 @@ describe('sameUnder', () => {
 
 	it('loose, as a pivot compares, a number and its text agree', () => {
 		const rules = rulesOf({ $: { compare: { trim: true } } });
-		expect(sameUnder(1, '1', rules, [], true)).toBe(true);
+		expect(sameUnder(1, '1', rules, { loose: true })).toBe(true);
 		expect(sameUnder(1, '1', rules)).toBe(false);
 	});
 });
@@ -246,12 +246,15 @@ describe('every kind of comparison follows the rules', () => {
 			.filter(
 				(r) =>
 					differingCells(r, ['before', 'after'], (a, b) =>
-						sameUnder(a, b, rules, shape.segments!.get(String(r.key)), true)
+						sameUnder(a, b, rules, {
+							path: shape.placed!.get(String(r.key)),
+							loose: true
+						})
 					).size
 			)
 			.map((r) => r.key);
-		// The lines without an id line up by their values: Ink with Ink, Pen with Pen.
-		expect(flagged).toEqual(['lines.1.qty']);
+		// The lines line up by their item, which each has: Ink with Ink, Pen with Pen.
+		expect(flagged).toEqual(['lines.Pen.qty']);
 	});
 
 	it('a diff of two lists leaves a column out and lets a price within the tolerance pass', () => {
@@ -352,6 +355,18 @@ describe('unmatchedRules', () => {
 		]);
 	});
 
+	it('names a place only the second file has', () => {
+		const o = auiOptions({
+			'$.*.lines[0]': { compare: false },
+			'$.*.lines[1]': { compare: false }
+		});
+		const longer = { lines: [...first.lines, { sku: 'B', price: 1 }] };
+		expect(unmatchedRules(o, [], [first, longer], 1)).toEqual([
+			{ key: '$.*.lines[1]' }
+		]);
+		expect(unmatchedRules(o, [], [longer, first], 1)).toEqual([]);
+	});
+
 	it('leaves alone a rule of another comparison in the same document', () => {
 		const o = auiOptions({
 			'$.rows.*[].price': { compare: { tolerance: 0.01 } },
@@ -381,22 +396,18 @@ describe('long decimals that differ past the 17th digit', () => {
 	it('a pivot flags them, with rules and without', () => {
 		expect(flagged()).toEqual(['v']);
 		const rules = rulesOf({ $: { view: 'pivot', compare: { trim: true } } });
-		expect(flagged((a, b, w) => sameUnder(a, b, rules, [], true, w))).toEqual([
-			'v'
-		]);
+		expect(
+			flagged((a, b, w) => sameUnder(a, b, rules, { loose: true, written: w }))
+		).toEqual(['v']);
 	});
 
 	it('a tolerance lets them pass by their written difference', () => {
 		const { before, after } = sides;
 		const under = (tolerance: number) =>
-			sameUnder(
-				before.v,
-				after.v,
-				rulesOf({ $: { compare: { tolerance } } }),
-				['v'],
-				false,
-				writtenPair(before, 'v', after)
-			);
+			sameUnder(before.v, after.v, rulesOf({ $: { compare: { tolerance } } }), {
+				path: ['v'],
+				written: writtenPair(before, 'v', after)
+			});
 		expect(under(1e-24)).toBe(false);
 		expect(under(1e-22)).toBe(true);
 	});

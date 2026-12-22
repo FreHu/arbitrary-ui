@@ -124,7 +124,10 @@
 	// The host works out the options without the text's comments (documentOptions); only this read has them.
 	const settings = $derived({
 		...doc,
-		auiOptions: withClefColumns(doc.auiOptions, read.comments),
+		auiOptions: withClefColumns(doc.auiOptions, {
+			...doc.fileOptions,
+			...read.comments
+		}),
 		schemaOptions: withComments(
 			read.comments,
 			doc.schemaOptions,

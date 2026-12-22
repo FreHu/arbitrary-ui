@@ -725,7 +725,7 @@ describe('underEach', () => {
 					$: { pageSize: 10 },
 					'$.orders[].id': { hidden: true }
 				},
-				['a', 'b']
+				[{ key: 'a' }, { key: 'b' }]
 			)
 		).toEqual({
 			amount: { label: 'Amount' },
@@ -743,7 +743,7 @@ describe('underEach', () => {
 					$: { compare: { trim: true } },
 					'$.requestId': { compare: false, label: 'Request' }
 				},
-				['a', 'b']
+				[{ key: 'a' }, { key: 'b' }]
 			)
 		).toEqual({
 			'$[]': { compare: { trim: true } },

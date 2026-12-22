@@ -15,7 +15,7 @@ export function itemKeyField(
 	const candidates = keyCandidates(
 		rows as Record<string, unknown>[],
 		rows as Record<string, unknown>[],
-		true
+		{ every: true }
 	);
 	return by !== undefined && candidates.includes(by) ? by : candidates[0];
 }

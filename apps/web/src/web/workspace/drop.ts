@@ -112,13 +112,15 @@ const opens = (name: string) => isDataFile(name) || isAuiFile(name);
 /**
  * Reads the files the dropped entries hold, once: a file as it is, a folder's that open (to a
  * depth and a number, as a folder opened by mistake mustn't walk the disk), named by their path
- * in it so two folders' `data.json` stay apart. `cut` says what those limits left out.
+ * in it so two folders' `data.json` stay apart, and by the dropped folder too where there are several
+ * (`en/` and `cs/`). `cut` says what those limits left out.
  */
 export async function readEntries(
 	entries: FileSystemEntry[]
 ): Promise<{ once: File[]; folders: string[]; cut?: Cut }> {
 	const once: File[] = [];
 	const folders: string[] = [];
+	const several = entries.filter((e) => e.isDirectory).length > 1;
 	let tooMany = false;
 	let tooDeep = false;
 	// `depth` 0 is what was dropped, taken whatever it is; inside a folder, what opens. `at` is the
@@ -173,7 +175,7 @@ export async function readEntries(
 			for (const c of children)
 				await walk(
 					c,
-					depth ? `${prefix}${e.name}/` : '',
+					depth || several ? `${prefix}${e.name}/` : '',
 					depth + 1,
 					depth ? `${at}${at ? '/' : ''}${c.name}` : c.name,
 					here

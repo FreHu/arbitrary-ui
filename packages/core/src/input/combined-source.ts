@@ -1,9 +1,13 @@
 // Maps a value of files compared (combineFiles) back to the file it came from, and back again:
 // every host's Alt+click in a comparison goes to the file, not to the text the files make together.
 import { readerKindOf } from '../infer/file-names';
-import type { Path } from '../infer/aui';
+import { placePath, type Path } from '../infer/aui';
+import { androidStrings } from '../infer/formats/android-strings';
+import { isPlainObject } from '../infer/guards';
+import { stringify } from '../infer/json';
+import { joinedKey, keySteps } from '../infer/plural-forms';
 import { locate, type TextFormat, type TextRange } from '../infer/locate';
-import type { Combined, InputFile } from './combine';
+import { readPart, type Combined, type InputFile } from './combine';
 
 /** Says where a value of files compared sits: in which file, at what path there, and where in its text. */
 export interface SourceHit {
@@ -23,10 +27,24 @@ function formatOfName(name: string): TextFormat {
 	return kind ?? 'json';
 }
 
+/** Tells whether `value` holds something at `path`. */
+const holds = (value: unknown, path: Path): boolean =>
+	path.reduce<{ at: unknown } | undefined>(
+		(v, step) => {
+			if (Array.isArray(v?.at))
+				return Number(step) in v.at ? { at: v.at[Number(step)] } : undefined;
+			return isPlainObject(v?.at) && Object.hasOwn(v.at, step)
+				? { at: v.at[step] }
+				: undefined;
+		},
+		{ at: value }
+	) !== undefined;
+
 /**
- * Maps a path in the document files make together to the file it leads into: under a file's key the
- * rest of the path is that file's; a file alone keeps the path as it is. Undefined off every file,
- * such as a row of a comparison, which every file has.
+ * Maps a path in the document files make together to the file it leads into: at a file's place the
+ * rest of the path is that file's; a file alone keeps the path as it is. Where files of one language
+ * make one tree, it is the last that has the text, whose text shows. Undefined off every file, such as
+ * a row of a comparison, which every file has, or a language of several files.
  */
 export function sourceAt(
 	combined: Pick<Combined, 'sources' | 'reading'>,
@@ -35,18 +53,45 @@ export function sourceAt(
 ): SourceHit | undefined {
 	const { sources } = combined;
 	const whole = sources.length === 1 && sources[0].key === undefined;
-	const source = whole
-		? sources[0]
-		: sources.find((s) => s.key !== undefined && s.key === String(path[0]));
-	if (!source) return undefined;
+	const found = whole
+		? { source: sources[0], rest: path }
+		: partAt(sources, files, path);
+	if (!found) return undefined;
+	const { source, rest } = found;
 	const file = files[source.index];
-	const rest = whole ? path : path.slice(1);
 	return {
 		index: source.index,
 		name: file.name,
 		path: rest,
 		range: locate(file.text, rest, formatOfName(file.name), combined.reading)
 	};
+}
+
+/** Finds the file a path of a comparison leads into, and the path in it. */
+function partAt(
+	sources: Combined['sources'],
+	files: readonly InputFile[],
+	path: Path
+) {
+	const under = sources.flatMap((source) => {
+		if (source.key === undefined) return [];
+		const place = placePath(source);
+		if (!place.every((p, i) => i < path.length && p === String(path[i])))
+			return [];
+		const inside = path.slice(place.length);
+		const rest = source.android
+			? (androidStrings(files[source.index].text)?.places.get(
+					joinedKey(inside.map(String))
+				) ?? [])
+			: [...(source.root === undefined ? [] : [source.root]), ...inside];
+		return [{ source, place: source, inside, rest }];
+	});
+	if (under.length < 2) return under[0];
+	return path.length < 2
+		? undefined
+		: under.findLast((u) =>
+				holds(readPart(files[u.source.index], u.place), u.inside)
+			);
 }
 
 /**
@@ -61,5 +106,17 @@ export function documentPath(
 ): Path {
 	if (name === undefined) return path;
 	const s = combined.sources.find((s) => files[s.index].name === name);
-	return s?.key === undefined ? path : [s.key, ...path];
+	if (s?.key === undefined) return path;
+	if (s.android) {
+		const { places = [] } = androidStrings(files[s.index].text) ?? {};
+		const at = stringify(path);
+		const found = [...places].find(([, p]) => stringify(p) === at);
+		return [s.key, ...(found ? keySteps(found[0]) : [])];
+	}
+	return [
+		...placePath(s),
+		...(s.root !== undefined && s.root === String(path[0])
+			? path.slice(1)
+			: path)
+	];
 }

@@ -26,6 +26,8 @@ export interface LoadedExample {
 	folderAui: FolderAui[];
 	/** Holds what the own aui files of a folder example's files say, each under its file's key (Combined.parts). */
 	parts?: AuiFile;
+	/** Holds what a folder example's files state themselves (Combined.stated). */
+	stated?: AuiFile;
 	schema: string;
 	/** Holds the files its schema's `$ref`s reach, by name (schemaFiles). */
 	schemaFiles: Record<string, string>;
@@ -309,7 +311,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			})),
 			...Object.entries(e.openedFiles ?? {}).map(async ([name, bytes]) => ({
 				name,
-				text: (await readOpened(name, bytes)).text
+				...(await readOpened(name, bytes))
 			}))
 		]);
 		const { combineFiles } = await import('@arbitrary-ui/core/input/combine');
@@ -320,6 +322,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			css: '',
 			folderAui: await above,
 			...(c.parts && { parts: c.parts }),
+			...(c.stated && { stated: c.stated }),
 			schema: '',
 			schemaFiles: {},
 			files

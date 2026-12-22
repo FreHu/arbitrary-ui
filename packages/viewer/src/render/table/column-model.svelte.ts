@@ -71,6 +71,7 @@ import {
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatValue,
+	valueName,
 	type DateFormat,
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
@@ -1326,25 +1327,32 @@ export class ColumnModel {
 		return p === undefined ? undefined : clamp01(p);
 	};
 
-	/** Formats how much a number moved, signed, as `c` formats values; none when it didn't. */
+	/** Formats how much a number moved, signed, as `c` formats values; none when it didn't, or stands for a name. */
 	signed = (
 		c: ColumnKey | 'count',
 		old: unknown,
 		now: unknown,
 		cells?: Record<string, unknown>
-	): Delta | undefined =>
-		signedChange(old, now, (size) =>
-			c === 'count'
-				? formatValue(c, size, cells, this.#host.settings.format).text
-				: formatDerived(
-						c,
-						size,
-						sampleOf(this.rows, c),
-						cells,
-						this.#host.settings.format,
-						this.columnOptions.get(c)
-					).text
+	): Delta | undefined => {
+		const { format } = this.#host.settings;
+		if (c === 'count')
+			return signedChange(
+				old,
+				now,
+				(size) => formatValue(c, size, cells, format).text
+			);
+		const options = this.columnOptions.get(c);
+		// From `warn` (40) to `error` (50) isn't 10 more of anything.
+		if ([old, now].some((v) => valueName(v, options) !== undefined))
+			return undefined;
+		return signedChange(
+			old,
+			now,
+			(size) =>
+				formatDerived(c, size, sampleOf(this.rows, c), cells, format, options)
+					.text
 		);
+	};
 
 	/** Finds a money column whose rows `of` don't share one currency (mixesCurrencies). */
 	mixedMoney = (c: ColumnKey, of: Row[]): boolean =>
