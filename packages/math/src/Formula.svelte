@@ -7,6 +7,13 @@
 
 	/** Temml (about 200 KB) loads with the first formula, not with every page. */
 	const loadTemml = () => (temml ??= import('temml').then((m) => m.default));
+
+	/** Holds the dollars each kind of formula is written between (markdown-math.ts). */
+	const DOLLARS: Record<string, [string, string]> = {
+		math: ['$', '$'],
+		'math-ticks': ['$`', '`$'],
+		'math-display': ['$$', '$$']
+	};
 </script>
 
 <script lang="ts">
@@ -16,9 +23,16 @@
 	/**
 	 * Draws a formula as MathML, which the browser lays out and reads aloud itself. A block, or
 	 * `$$…$$` in a line, is displayed; `$…$` sits in the line. TeX it can't read shows as written,
-	 * marked, in its place; so does all of it while Temml loads.
+	 * its dollars too, marked, in its place; so does all of it while Temml loads.
 	 */
 	let { code, lang, inline = false }: FenceProps = $props();
+
+	const written = $derived.by(() => {
+		// A fenced block of `math` has no dollars.
+		if (!inline && lang === 'math') return code;
+		const [open, close] = DOLLARS[lang];
+		return inline ? open + code + close : `${open}\n${code}\n${close}`;
+	});
 
 	function mathml(temml: Temml): string | undefined {
 		try {
@@ -34,7 +48,7 @@
 </script>
 
 {#await loadTemml()}
-	<code>{code}</code>
+	<code>{written}</code>
 {:then temml}
 	{const drawn = $derived(mathml(temml))}
 	{#if drawn !== undefined}
@@ -45,7 +59,7 @@
 			class="unreadable"
 			title={t('math.unreadable')}
 		>
-			{code}
+			{written}
 		</code>
 	{/if}
 {/await}
@@ -56,6 +70,7 @@
 		.unreadable {
 			text-decoration: underline wavy var(--color-bad);
 			text-underline-offset: 3px;
+			white-space: pre-wrap;
 		}
 	}
 </style>

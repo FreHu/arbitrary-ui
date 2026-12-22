@@ -46,6 +46,7 @@
 ### Markdown
 
 - **Find** searches the files a page embeds, not only their captions, and names the file each match is in. `arbitrary-ui search` does too.
+- Placeholders and prices such as `{$name}`, `"$a"` or `US$5` stay text. Two in a line used to turn what stood between them into a formula and drop the dollar signs.
 
 ## [0.15.0] - 2026-12-22
 

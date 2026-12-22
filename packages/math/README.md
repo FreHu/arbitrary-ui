@@ -11,13 +11,21 @@ It reads formulas the way GitHub, GitLab, Obsidian, Jupyter and Pandoc write the
 - `$$E = mc^2$$` inside a line, displayed on its own line.
 - A block between two `$$` lines, or a fenced block of `math`, displayed.
 
-A single `$` only starts a formula when it is followed by no space. The closing `$` must have no space before it and no digit after it. That way "it costs $5 and $10" stays text. This is Pandoc's rule, and GitHub follows it. `\$` is a plain dollar sign.
+Prices and placeholders stay text: `it costs $5 and $10`, `{$name}`, `$HOME`. What makes a formula is GitHub's rule:
+
+- Before the first `$` stands a space, a `(`, markup such as `**`, or nothing.
+- After the last `$` stands no letter, digit or `_`.
+- A single `$` has no space inside it.
+- The braces in it balance. `\{` and `\}` don't count.
+- It doesn't reach into a code span.
+
+`\$` is a plain dollar sign. ``$`…`$`` is a formula wherever it stands.
 
 Each formula:
 
 - The browser lays it out, and screen readers read it.
 - The TeX stays in it as an annotation.
-- TeX it can't read shows as written, underlined, and its tooltip says so.
+- TeX it can't read shows as written, its dollar signs too, underlined, and its tooltip says so.
 - Chemical formulas and units (`\ce{2H2 + O2 -> 2H2O}`, `\pu{-286 kJ/mol}`, the mhchem package's) and the physics package's shorthand (`\dv`, `\pdv`, `\ket`, `\curl`) draw too.
 - `\href` and the other commands that make links or load anything are left out.
 
