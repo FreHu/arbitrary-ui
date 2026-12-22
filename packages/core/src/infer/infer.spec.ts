@@ -970,7 +970,11 @@ describe('pivot', () => {
 			pivot: 'differs'
 		});
 		expect(
-			detectShape({ 'pt-BR': { a: 'x' }, zh_Hant: { a: 'y' } })
+			detectShape({
+				'pt-BR': { a: 'x' },
+				zh_Hant: { a: 'y' },
+				en_EN: { a: 'z' }
+			})
 		).toMatchObject({
 			pivot: 'missing'
 		});

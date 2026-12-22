@@ -425,8 +425,15 @@ export function shapeFor(
 	}
 }
 
-/** Tells whether a key names a language (`en`, `pt-BR`, `zh_Hant`, `es-419`); `api` and `web` don't. */
-const isLocale = (k: string) => displayName('en', 'language', k) !== undefined;
+/**
+ * Tells whether a key names a language (`en`, `pt-BR`, `zh_Hant`, `es-419`); `api` and `web` don't. One
+ * with a region there is none of (`en_EN`, as projects that want a region everywhere write it) counts
+ * by its language.
+ */
+const isLocale = (k: string) =>
+	displayName('en', 'language', k) !== undefined
+	|| (/^[a-z]{2,3}[-_][A-Z]{2}$/.test(k)
+		&& displayName('en', 'language', k.split(/[-_]/)[0]) !== undefined);
 
 /** Lists keys that name a deployment environment. */
 const ENVIRONMENTS = new Set(
