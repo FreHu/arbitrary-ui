@@ -48,10 +48,13 @@ export const svelteRunes = (
 /** Turns `import X from '~icons/lucide/<name>'` into one Svelte component per Lucide icon used. */
 export const svelteIcons = (): PluginOption => Icons({ compiler: 'svelte' });
 
-/** Gives what a component needs to compile, for a build or a spec that ships nothing: icons and runes. */
-export const componentPlugins = (): PluginOption[] => [
+/**
+ * Gives what a component needs to compile, for a build or a spec that ships nothing: icons and runes.
+ * `asClient` as svelteRunes takes it.
+ */
+export const componentPlugins = (asClient = false): PluginOption[] => [
 	svelteIcons(),
-	svelteRunes()
+	svelteRunes({}, asClient)
 ];
 
 /**

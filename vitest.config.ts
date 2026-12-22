@@ -12,8 +12,8 @@ import RunLogReporter from './scripts/lib/run-log-reporter.ts';
 // Lets specs in node and in Chromium tell a CI run (timing-testing.ts skips wall-clock budgets there).
 process.env.VITE_CI ??= process.env.CI ? '1' : '';
 
-const node = (name: string, root: string, specs = 'src') => ({
-	plugins: plugins(),
+const node = (name: string, root: string, specs = 'src', asClient = false) => ({
+	plugins: plugins(asClient),
 	root,
 	// Binary examples a spec reads whole (`?inline`), which Vite doesn't know as assets.
 	assetsInclude: ['**/*.xlsx', '**/*.parquet'],
@@ -101,7 +101,8 @@ export default defineConfig({
 			node('vscode', 'apps/vscode'),
 			node('orca', 'apps/orca'),
 			node('chrome', 'apps/chrome'),
-			node('cli', 'apps/cli'),
+			// Compiled as the command is built: its report reads a whole table's state.
+			node('cli', 'apps/cli', 'src', true),
 			node('element', 'apps/element'),
 			// Checks on the repository's files rather than a package's code, with Node's types.
 			// Rooted below the config's folder: rooted at it, a shell that names the drive `d:` (Git
