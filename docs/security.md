@@ -89,7 +89,7 @@ A markdown file may hold HTML, as READMEs do. The viewer keeps an allowlist of t
 
 An aui file may come with a file someone sent, so its formulas are treated as untrusted ([`infer/formula/`](../packages/core/src/infer/formula)):
 
-- **Nothing compiles to JavaScript.** A formula runs as the viewer's own functions.
+- **Nothing compiles to JavaScript.** A formula runs as the viewer's own functions. ESLint's `no-eval`, `no-implied-eval` and `no-new-func` keep code made from text out of everything that ships.
 - **A formula reads the item's values and nothing else.** It has no loops and no file or network access.
 - **Size and time are limited.** A formula too long or nested too deep isn't read (`syntax.spec.ts`), and one that runs too long over a table stops. A `matches()` pattern that could backtrack forever isn't run (`patterns.spec.ts`).
 
@@ -111,7 +111,7 @@ An exported page has no CSP of its own. What keeps it local is that its code mak
 
 ### The `<arbitrary-ui>` tag
 
-The tag runs on someone else's page, under that page's policy. The page hands it the data, and it requests only its own files, from where its script is. Web media asks the reader first, unless the page allows sites with `web-media`. The strictest policy it works under is in [embedding.md](embedding.md).
+The tag runs on someone else's page, under that page's policy. The page hands it the data, and it requests only its own files, from where its script is. Web media asks the reader first, unless the page allows sites with `web-media`. The strictest policy it works under is in [embedding.md](embedding.md#what-the-pages-security-policy-must-allow), and is checked in Chromium before each release.
 
 ## The web app
 
@@ -177,7 +177,7 @@ It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.js
 
 - **Reads:** the content of the file you open with it, and the extension of one that isn't text. Orca never gives it the file's name, its path or anything beside it.
 - **Writes:** a value you change, into the open tab's text. Orca saves the file when you save the tab. The plugin's own storage in Orca (`storage:own`) keeps the toolbar's picks and the version What's new last showed.
-- **Network:** none. Orca's frame allows only the plugin's own files and local data, so web media never loads, even when you ask for it.
+- **Network:** none. Orca's frame allows only the plugin's own files and local data, so web media never loads, and the plugin doesn't offer to load it.
 - **Links:** a web or mail link you click opens in your browser through Orca, which asks first for a site you haven't allowed.
 - **Approval:** Orca shows this access and asks before it loads the plugin, and again when a new version asks for more.
 
@@ -215,13 +215,13 @@ Until then, no script of the extension's is in any page. A compromised update co
 
 ### What it does inside a page
 
-A script wraps the page's `fetch` and XHR, and copies each JSON, TOML or XML response as the page receives it ([`hook.js`](../apps/chrome/public/hook.js)). The page still gets its responses unchanged. For the panel, the extension also reads ([`relay.js`](../apps/chrome/public/relay.js)):
+A script wraps the page's `fetch` and XHR, and copies each JSON, TOML, CSV or XML response as the page receives it ([`hook.js`](../apps/chrome/public/hook.js)). The page still gets its responses unchanged. For the panel, the extension also reads ([`relay.js`](../apps/chrome/public/relay.js)):
 
 - the text of a tab that shows a file instead of a page
 - the JSON blocks a page's HTML holds
 - its title, meta tags, links and language
 
-**It copies what responses hold only while a panel watches the tab.** With the panel closed, it notes only which ones loaded. The exception is the first moment of a page on a site you granted, before the script knows whether a panel watches: it copies then too.
+**It reads what responses hold only while a panel watches the tab.** With the panel closed, it notes only which ones loaded. At the start of a page, the script doesn't know yet whether a panel watches. A response that arrives then waits unread until it does.
 
 **The copies stay in the tab's memory and the panel**, up to 40 responses and 32 MB. They are never written to disk or sent anywhere. **Open in app** passes the one you pick to a tab of the web app, through no server.
 

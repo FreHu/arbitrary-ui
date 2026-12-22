@@ -18,7 +18,9 @@ import {
 } from '@arbitrary-ui/core/input/open-together';
 import {
 	auiFilesUsed,
-	documentOptions
+	documentOptions,
+	ownMasks,
+	type UnusedMask
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { inFile, type ShowInSourceDetail } from './show-in-source';
 import type { BrandWarning } from '@arbitrary-ui/viewer/brand-license';
@@ -56,6 +58,13 @@ function tagWarning(w: BrandWarning): string {
 	return w.kind === 'offSite'
 		? `<arbitrary-ui>: this license key is for ${w.sites.join(', ')}, not ${w.host}. It counts as no key here.`
 		: '<arbitrary-ui>: brand, brand-link and no-brand need a valid license key (license-key), and this license allows only part of them. The line stays the product’s own. See https://ui.arbitrary.one/business';
+}
+
+/** Writes that a mask hides nothing, for the page's developer. */
+function unusedMaskWarning({ name, suggestion, file, of }: UnusedMask): string {
+	const where = file === undefined ? 'options' : file;
+	const hint = suggestion === undefined ? '' : ` Did you mean "${suggestion}"?`;
+	return `<${TAG}> ${where}: the mask on "${name}" hides nothing: nothing in ${of ?? 'the document'} has that name or place.${hint}`;
 }
 
 /** Describes a built-in theme, as `ArbitraryUiElement.themes` lists them. */
@@ -350,6 +359,17 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#whenShown((v) => v.revealAt(offset));
 	}
 
+	/** Holds the warnings of masks said, each once however often the text changes. */
+	readonly #maskWarnings = new Set<string>();
+
+	#warnOfMasks(masks: readonly UnusedMask[]) {
+		for (const warning of masks.map(unusedMaskWarning)) {
+			if (this.#maskWarnings.has(warning)) continue;
+			this.#maskWarnings.add(warning);
+			console.warn(warning);
+		}
+	}
+
 	/** Holds what was asked of the view before it showed: it shows a microtask after the document is set. */
 	#asked: ((viewer: ReturnType<typeof mountViewer>) => void)[] = [];
 
@@ -405,6 +425,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		if (this.#viewer) return this.#viewer.update(doc);
 		this.#viewer = mountViewer(this.#page, doc, {
 			brandWarning: (w) => console.warn(tagWarning(w)),
+			maskWarning: (masks) => this.#warnOfMasks(masks),
 			showInSource: (range, path) =>
 				this.dispatchEvent(
 					new CustomEvent<ShowInSourceDetail>('show-in-source', {
@@ -453,6 +474,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			document: `${this.#opens} ${this.#name ?? ''}`,
 			auiOptions: options.auiOptions,
 			auiFiles: auiFilesUsed(options.sources),
+			ownMasks: ownMasks(options.sources),
 			schemaOptions: options.schemaOptions,
 			...(this.#schema && {
 				schema: this.#schema,

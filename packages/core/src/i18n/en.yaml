@@ -1456,6 +1456,17 @@ aui:
   maskUnused: 'The mask on “{pattern}” hides nothing: nothing here has that name or place.'
   # The same with the closest name or path that is there.
   maskUnusedHint: 'The mask on “{pattern}” hides nothing: nothing here has that name or place. Did you mean “{suggestion}”?'
+  # The same for a mask in the aui file of a file the document embeds or links to. {file} is that aui file, {of} the
+  # file it is for, e.g. people.aui.json and people.csv.
+  maskUnusedIn: '{file}: the mask on “{pattern}” hides nothing: nothing in “{of}” has that name or place.'
+  # The same with the closest name or path that is there.
+  maskUnusedInHint: '{file}: the mask on “{pattern}” hides nothing: nothing in “{of}” has that name or place. Did you mean “{suggestion}”?'
+  # Once an export is saved: a mask in a folder's aui file ({file}), looked for in the folder's files. {n} is how
+  # many were checked, formatted.
+  maskFolderUnused: |-
+    {count, plural,
+      one {{file}: the mask on “{pattern}” hides nothing: the one file checked has nothing of that name or place.}
+      other {{file}: the mask on “{pattern}” hides nothing: none of the {n} files checked has anything of that name or place.}}
   # The masks of an entry under "files" in a folder's aui file. {match} is the file name or pattern it is for.
   maskEntryUnused: '{file}: the entry for “{match}” matches no file in its folder, so its masks hide nothing.'
 

@@ -78,7 +78,7 @@ A markdown file's tables, data blocks and embedded files are under `$.blocks`:
   - `"prefix"`: a secret's kind and first characters, `sk_live_51H…`
   - `"email"`: the first letter and the domain, `z•••@example.com`
 
-  **A mask on a formula's column** doesn't hide the fields the formula reads: mask those too. A mask that hides nothing, such as one on a misspelt name, is named above the document and by the command line.
+  **A mask on a formula's column** doesn't hide the fields the formula reads: mask those too. A mask that hides nothing, such as one on a misspelt name, is named above the document and by the command line, also when an embedded file's own aui file sets it. One in a folder's `aui.json` is named with each export and by the command line, once no file of the folder has the field.
 
 - **`collapsed`**: `true` starts a section closed, `false` open. Without it, the top two levels start open.
 - **`title`**, on a list or object: the field that names each item where it shows in one line, such as `"method"` for payments. Without it, a name is guessed, else a code or an ID.

@@ -53,7 +53,7 @@
 - **An exported page carries every file masked**, those it embeds or compares included. Their masked values could be read in the page's source.
 - **In a comparison, one file's mask covers the field in every file.** The other file's column showed it. Two masked values that differ still show as changed.
 - **A mask on `"$"` hides the whole document**, as on any other object. It did nothing. One on a computed column or on a markdown block works too.
-- **A mask that hides nothing is said**, such as one on a misspelt field: above the document, and with each export.
+- **A mask that hides nothing is said**, such as one on a misspelt field: above the document, and with each export. So is one in an embedded file's own aui file. One in a folder's `aui.json` that no file there has a field for is said with each export.
 - A schema made from the data says only the type of a masked field. It listed the field's values.
 - **No search finds a masked value**, and each says that they aren't searched. The web app's search listed them in the clear.
 
@@ -96,6 +96,16 @@
 
 - **Fixed:** in a file with mixed line ends, a change goes to the cell you changed, not the one beside it.
 
+### Browser extension
+
+- **CSV responses are listed** beside JSON, TOML and XML, in the side panel and in DevTools.
+- **Fixed:** what a response holds is read only while the panel is open. On a site you allowed, the first ones of a page were read before the extension knew whether it was.
+- **Fixed:** a response in another encoding than UTF-8 shows its letters right, where its type names the encoding.
+
+### Orca
+
+- **Fixed:** a page no longer offers to show images from the web, which Orca blocks.
+
 ### Command line
 
 - **Fixed:** `export` and `report` warn of a formula with a mistake, and `export` of a field that isn't there.
@@ -104,6 +114,7 @@
 ### `<arbitrary-ui>` tag
 
 - **Fixed:** `localFile` is never asked for a file outside the document's folder.
+- A mask in `options` that hides nothing is logged to the console.
 
 ## [0.16.0] - 2026-12-22
 

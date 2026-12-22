@@ -16,6 +16,7 @@ import { stringify } from '../infer/json';
 import { MarkdownDoc, parseMarkdown } from '../infer/markdown';
 import { placeBlockOptions } from '../infer/markdown/markdown-options';
 import { writtenMasked } from '../infer/masked-text';
+import { unusedMasks } from '../infer/unused-masks';
 import { keepingSpellings } from '../infer/values/written-digits';
 import { parseResponse, type Parsed } from '../infer/wire';
 import { readFile } from './decode';
@@ -23,7 +24,7 @@ import { baseName, fileStem } from './file-name';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
 import { FOLDER_AUI, sidecarNames } from './sidecar';
-import { mergedAui } from './sidecar-options';
+import { mergedAui, ownMasks, type UnusedMask } from './sidecar-options';
 
 /** Marks a file whose masks were applied: nothing else can be carried. */
 declare const MASKED: unique symbol;
@@ -59,13 +60,19 @@ export type ReadBytes = (path: string) => Promise<Uint8Array | undefined>;
 
 /**
  * Reads the options that apply to the file at `path` opened alone, its own aui file's over its folder's
- * `aui.json`, their words in `language`. `unknown` where one of them isn't JSON; `own` holds its own one's text.
+ * `aui.json`, their words in `language`. `unknown` where one of them isn't JSON; `own` holds its own one's text,
+ * and `ownMasks` the keys it masks.
  */
 export async function optionsBeside(
 	path: string,
 	read: ReadBytes,
 	language = uiLanguage()
-): Promise<{ auiOptions: AuiOptions; unknown: boolean; own?: string }> {
+): Promise<{
+	auiOptions: AuiOptions;
+	unknown: boolean;
+	own?: string;
+	ownMasks: string[];
+}> {
 	const at = (name: string) => joinPath(folderOf(path), name);
 	const textOf = async (p: string) => {
 		const bytes = await read(p);
@@ -76,7 +83,7 @@ export async function optionsBeside(
 		textOf(at(sidecarNames(name).aui)),
 		textOf(at(FOLDER_AUI))
 	]);
-	const { file } = mergedAui({
+	const { file, sources } = mergedAui({
 		dataNames: [name],
 		...(folder !== undefined && {
 			folders: [{ path: FOLDER_AUI, text: folder }]
@@ -86,8 +93,57 @@ export async function optionsBeside(
 	return {
 		auiOptions: inLanguage(file, language),
 		...(own !== undefined && { own }),
+		ownMasks: ownMasks(sources),
 		unknown: [own, folder].some((text) => text && readAui(text).invalid)
 	};
+}
+
+/** Lists the masks the own aui file of the file at `path` sets (optionsBeside) that hide nothing in it, `value`. */
+export const unusedMasksOf = (
+	path: string,
+	value: unknown,
+	beside: { auiOptions: AuiOptions; ownMasks: readonly string[] }
+): UnusedMask[] =>
+	beside.ownMasks.length
+		? unusedMasks(beside.ownMasks, value, beside.auiOptions).map((m) => ({
+				...m,
+				file: sidecarNames(baseName(path)).aui,
+				of: baseName(path)
+			}))
+		: [];
+
+/** Holds a data file as read from its bytes: `text` and `parsed` unset for one a plugin reads whole. */
+export interface DataRead {
+	value: unknown;
+	text?: string;
+	parsed?: Parsed;
+	/** Reads another text as this one was read. */
+	parse: (text: string) => Parsed;
+}
+
+/** Reads a data file's bytes under the options that say how its cells read; undefined where it doesn't read. */
+export async function readData(
+	path: string,
+	bytes: Uint8Array,
+	reading: AuiOptions,
+	locale?: string,
+	o?: { whole?: boolean }
+): Promise<DataRead | undefined> {
+	const file = new File([bytes as Uint8Array<ArrayBuffer>], baseName(path), {
+		lastModified: 0
+	});
+	const parse = (t: string): Parsed =>
+		keepingSpellings(() => parseResponse(t, path, cellReading(reading)));
+	const read = await readFile(file, undefined, locale, o);
+	if (read.error !== undefined) return undefined;
+	if (read.value) return { value: read.value, parse };
+	const { text } = read.decoded;
+	try {
+		const parsed = parse(text);
+		return { value: parsed.value, text, parsed, parse };
+	} catch {
+		return undefined;
+	}
 }
 
 /** Keeps the masks of options; undefined where they set none. */
@@ -146,7 +202,7 @@ const under = (value: unknown, masks: readonly AuiOptions[]) =>
 /**
  * Applies `masks` to a file's bytes, in its own format, and adds what they hid to `hidden`; its bytes as
  * they are where they hide nothing in it. Says why where it can't. What is written is read again first, so
- * no file goes out that would read otherwise, or with a value left to mask.
+ * no file goes out that would read otherwise, or with a value left to mask. `onread` gets what it holds, unmasked.
  */
 export async function maskedFile(
 	path: string,
@@ -154,32 +210,19 @@ export async function maskedFile(
 	masks: readonly AuiOptions[],
 	reading: AuiOptions,
 	hidden: HiddenValues,
-	locale?: string
+	locale?: string,
+	onread?: (value: unknown) => void
 ): Promise<CarriedFile | LeftOutFor> {
 	if (!masks.length) return asCarried(bytes);
 	for (const m of masks) hidden.addFields(m);
-	const file = new File([bytes as Uint8Array<ArrayBuffer>], baseName(path), {
-		lastModified: 0
-	});
-	const read = await readFile(file, undefined, locale, { whole: true });
-	if (read.error !== undefined) return 'unreadable';
-	if (read.value) {
-		const shown = under(read.value, masks);
-		hidden.add(read.value, shown);
-		return shown === read.value ? asCarried(bytes) : 'format';
-	}
-	const { text } = read.decoded;
-	const parse = (t: string): Parsed =>
-		keepingSpellings(() => parseResponse(t, path, cellReading(reading)));
-	let parsed: Parsed;
-	try {
-		parsed = parse(text);
-	} catch {
-		return 'unreadable';
-	}
-	const { value } = parsed;
+	const read = await readData(path, bytes, reading, locale, { whole: true });
+	if (!read) return 'unreadable';
+	const { value, text, parsed, parse } = read;
+	onread?.(value);
 	const shown = under(value, masks);
 	hidden.add(value, shown);
+	if (text === undefined || !parsed)
+		return shown === value ? asCarried(bytes) : 'format';
 	// Of a key written twice, the value read is the last: the first could be one to hide.
 	if (shown === value && !parsed.duplicates?.length) return asCarried(bytes);
 	try {

@@ -22,6 +22,7 @@ import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { unusedEntryNotes } from '@arbitrary-ui/core/input/sidecar-options';
+import { unusedFolderMaskNotes } from '@arbitrary-ui/core/input/folder-masks';
 import {
 	comparisonFiles,
 	workFilesWith,
@@ -218,17 +219,28 @@ export class Exporting {
 		warnOf([...(await this.#maskNotes(d)), ...notes]);
 	}
 
-	/** Says which masks hide nothing: those the preview named, and a folder's entries for files that aren't there. */
-	async #maskNotes({ maskNotes = [], work, folder }: ExportedDoc) {
-		const files = (await folder?.())?.files ?? [];
+	/**
+	 * Says which masks hide nothing: those the preview named, a folder's entries for files that aren't there,
+	 * and a folder's masks no file there has a field for.
+	 */
+	async #maskNotes({ maskNotes = [], work, folder, comparison }: ExportedDoc) {
+		const from = await folder?.();
+		const auis = from?.files.length ? (work.folderAui ?? []) : [];
+		const names = from?.files.map((path) => baseName(path)) ?? [];
+		// Files compared may come from several folders, whose others aren't listed.
+		const [aui] = comparison ? [] : auis;
 		return [
 			...maskNotes,
-			...(files.length ? (work.folderAui ?? []) : []).flatMap((f) =>
-				unusedEntryNotes(
-					f,
-					files.map((path) => baseName(path))
-				)
-			)
+			...auis.flatMap((f) => unusedEntryNotes(f, names)),
+			...(from && aui
+				? await unusedFolderMaskNotes(
+						aui,
+						from.files.filter((path) => !path.includes('/')),
+						from.read,
+						work.name,
+						this.#ws.textLocale
+					)
+				: [])
 		];
 	}
 
@@ -328,7 +340,9 @@ export class Exporting {
 }
 
 /** Says which files an export left out, and why: long enough to read, as the page is saved already. */
-function warnOf(notes: readonly string[]) {
+function warnOf(said: readonly string[]) {
+	// The preview and the files carried may name the same mask.
+	const notes = [...new Set(said)];
 	if (notes.length)
 		toast(notes.join(' '), undefined, {
 			tone: 'warn',

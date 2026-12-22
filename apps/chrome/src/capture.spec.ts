@@ -41,8 +41,19 @@ const script = (name: string) =>
 
 type Listener = (e: { source: unknown; data: unknown }) => void;
 
-/** Runs hook.js over a stand-in fetch, told `watch` first unless undefined, and returns what it posts for one response. */
-async function hooked(type: string, body: string, watch?: boolean) {
+/** Counts the response copies hook.js read and let go of, since a spec set them to 0. */
+const bodies = { read: 0, cancelled: 0 };
+
+/**
+ * Runs hook.js over a stand-in fetch and returns what it posts for one response. It is told `watch`
+ * before the response loads, or `later` after it.
+ */
+async function hooked(
+	type: string,
+	body: string | Uint8Array,
+	watch?: boolean,
+	later?: boolean
+) {
 	const posted: { arbitraryUi: string; text?: string; size?: number }[] = [];
 	const listeners: Listener[] = [];
 	const win = {
@@ -52,7 +63,15 @@ async function hooked(type: string, body: string, watch?: boolean) {
 			headers: {
 				get: (h: string) => (h === 'content-type' ? type : String(body.length))
 			},
-			clone: () => ({ text: async () => body })
+			clone: () => ({
+				arrayBuffer: async () => {
+					bodies.read++;
+					return typeof body === 'string'
+						? new TextEncoder().encode(body).buffer
+						: body.buffer;
+				},
+				body: { cancel: async () => void bodies.cancelled++ }
+			})
 		}),
 		addEventListener: (_: string, f: Listener) => listeners.push(f),
 		postMessage: (m: (typeof posted)[number]) => posted.push(m)
@@ -65,24 +84,39 @@ async function hooked(type: string, body: string, watch?: boolean) {
 		{ origin: 'https://example.com' },
 		XMLHttpRequest
 	);
-	if (watch !== undefined)
+	const tell = (on?: boolean) => {
+		if (on === undefined) return;
 		for (const f of listeners)
-			f({ source: win, data: { arbitraryUi: 'watch', on: watch } });
+			f({ source: win, data: { arbitraryUi: 'watch', on } });
+	};
+	tell(watch);
 	await win.fetch();
+	await new Promise((r) => setTimeout(r));
+	if (later !== undefined) {
+		// Nothing is read, nor said, before the answer.
+		expect(posted).toEqual([]);
+		expect(bodies.read).toBe(0);
+	}
+	tell(later);
 	await new Promise((r) => setTimeout(r));
 	return posted;
 }
 
-/** Runs hook.js over a stand-in XHR that loads `response` as `responseType`, and returns what it posts. */
+/**
+ * Runs hook.js over a stand-in XHR that loads `response` as `responseType`, and returns what it posts.
+ * It is told `watch` before the response loads, or, with `late`, after.
+ */
 async function hookedXhr(
 	type: string,
 	responseType: XMLHttpRequestResponseType,
-	response: unknown
+	response: unknown,
+	{ watch = true, late = false } = {}
 ) {
 	const posted: { arbitraryUi: string; text?: string; size?: number }[] = [];
+	const listeners: Listener[] = [];
 	const win = {
 		fetch: async () => undefined,
-		addEventListener: () => {},
+		addEventListener: (_: string, f: Listener) => listeners.push(f),
 		postMessage: (m: (typeof posted)[number]) => posted.push(m)
 	};
 	class XMLHttpRequest {
@@ -91,6 +125,7 @@ async function hookedXhr(
 		responseURL = 'https://example.com/api';
 		responseType = responseType;
 		response = response;
+		responseText = String(response);
 		open() {}
 		addEventListener(_: string, f: () => void) {
 			this.load = f;
@@ -102,9 +137,15 @@ async function hookedXhr(
 		{ origin: 'https://example.com' },
 		XMLHttpRequest
 	);
+	const tell = () => {
+		for (const f of listeners)
+			f({ source: win, data: { arbitraryUi: 'watch', on: watch } });
+	};
+	if (!late) tell();
 	const xhr = new XMLHttpRequest();
 	xhr.open();
 	xhr.load?.();
+	if (late) tell();
 	await new Promise((r) => setTimeout(r));
 	return posted;
 }
@@ -338,7 +379,7 @@ const background = (
 ) => worker(stored).message(msg, tab);
 
 describe('hook.js', () => {
-	it('takes the content types isCaptured does: JSON, TOML, and XML that is data', async () => {
+	it('takes the content types isCaptured does: JSON, TOML, CSV, and XML that is data', async () => {
 		const types = {
 			'application/json': true,
 			'application/json; charset=utf-8': true,
@@ -351,6 +392,9 @@ describe('hook.js', () => {
 			'application/soap+xml; charset=utf-8': true,
 			'application/toml': true,
 			'text/x-toml; charset=utf-8': true,
+			'text/csv; charset=utf-8; header=present': true,
+			'application/csv': true,
+			'text/tab-separated-values': true,
 			'application/xhtml+xml': false,
 			'image/svg+xml': false,
 			'application/xml-dtd': false,
@@ -373,15 +417,15 @@ describe('hook.js', () => {
 	});
 
 	it('lists a body over MAX_BYTES as missed, saying why, not as nothing', async () => {
-		expect(await hooked('application/json', 'x'.repeat(MAX_BYTES + 1))).toEqual(
-			[
-				expect.objectContaining({
-					arbitraryUi: 'missed',
-					size: MAX_BYTES + 1,
-					why: 'tooLarge'
-				})
-			]
-		);
+		expect(
+			await hooked('application/json', 'x'.repeat(MAX_BYTES + 1), true)
+		).toEqual([
+			expect.objectContaining({
+				arbitraryUi: 'missed',
+				size: MAX_BYTES + 1,
+				why: 'tooLarge'
+			})
+		]);
 	});
 
 	it('reads no body while no panel watches: only what was loaded', async () => {
@@ -426,9 +470,41 @@ describe('hook.js', () => {
 		]);
 	});
 
-	it('reads bodies before relay.js has said, as a panel may be waiting', async () => {
-		expect(await hooked('application/json', '{}')).toEqual([
+	it('reads a response that came before relay.js said whether a panel watches only once one does', async () => {
+		bodies.read = bodies.cancelled = 0;
+		expect(await hooked('application/json', '{}', undefined, false)).toEqual([
+			expect.objectContaining({ arbitraryUi: 'missed', size: 2 })
+		]);
+		expect(bodies).toEqual({ read: 0, cancelled: 1 });
+		expect(await hooked('application/json', '{}', undefined, true)).toEqual([
 			expect.objectContaining({ arbitraryUi: 'capture', text: '{}' })
+		]);
+		expect(bodies).toEqual({ read: 1, cancelled: 1 });
+	});
+
+	it('does the same for an XHR; what the page may have changed meanwhile is listed as missed', async () => {
+		const load = async (
+			as: XMLHttpRequestResponseType,
+			response: unknown,
+			watch: boolean
+		) =>
+			(
+				await hookedXhr('application/json', as, response, { watch, late: true })
+			).map((m) => [m.arbitraryUi, m.text]);
+		expect(await load('text', '{}', true)).toEqual([['capture', '{}']]);
+		expect(await load('text', '{}', false)).toEqual([['missed', undefined]]);
+		expect(await load('json', {}, true)).toEqual([['missed', undefined]]);
+	});
+
+	it('decodes a body in the charset its type names', async () => {
+		// "Žilina" as windows-1250 writes it.
+		const body = new Uint8Array([0x8e, 0x69, 0x6c, 0x69, 0x6e, 0x61]);
+		const type = 'text/csv; charset=windows-1250';
+		expect(await hooked(type, body, true)).toEqual([
+			expect.objectContaining({ text: 'Žilina' })
+		]);
+		expect(await hookedXhr(type, 'arraybuffer', body.buffer)).toEqual([
+			expect.objectContaining({ text: 'Žilina' })
 		]);
 	});
 });
@@ -1331,6 +1407,27 @@ describe('relay.js, with blocks picked on the page', () => {
 		expect(readName(toml)).toBe('settings.toml');
 		expect(summarize(toml).read.value).toEqual({ msrv: '1.80' });
 		expect(TEXT_DOCUMENT.test('application/toml')).toBe(true);
+	});
+
+	it('reads a CSV response of one column as a table; an error sent as JSON under its type as JSON', () => {
+		const csv = (text: string): Capture => ({
+			id: 0,
+			method: 'GET',
+			url: 'https://example.com/api/export',
+			status: 200,
+			text,
+			at: 1,
+			count: 1,
+			type: 'text/csv'
+		});
+		expect(readName(csv('sku\nA-1\n'))).toBe('export.csv');
+		expect(summarize(csv('sku\nA-1\nA-2\n'))).toMatchObject({
+			rows: 2,
+			read: { value: [{ sku: 'A-1' }, { sku: 'A-2' }] }
+		});
+		expect(summarize(csv('{"error":"expired"}')).read.value).toEqual({
+			error: 'expired'
+		});
 	});
 
 	it("reads a block picked on a page that shows one data file as that file: a repository's clippy.toml", () => {

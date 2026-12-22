@@ -32,7 +32,7 @@
 	}
 </script>
 
-{#if count && !images.shown && !allowsEveryWeb(s.webMedia)}
+{#if count && !images.shown && !s.webMedia?.blocked && !allowsEveryWeb(s.webMedia)}
 	<div
 		class="au-web-images ask-note offer"
 		role="note"

@@ -5,6 +5,7 @@ import {
 	describe,
 	expect,
 	it,
+	onTestFinished,
 	vi
 } from 'vitest';
 import {
@@ -155,6 +156,23 @@ describe('<arbitrary-ui>', () => {
 		await expect.poll(headings).toEqual(['Kód', 'Price']);
 		el.lang = 'de';
 		await expect.poll(headings).toEqual(['Code', 'Price']);
+	});
+
+	it('logs a mask in its options that hides nothing, once, and shows the page’s readers no note', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		onTestFinished(() => warn.mockRestore());
+		const el = tag();
+		el.options = { prise: { mask: 'redact' }, sku: { mask: 'redact' } };
+		el.text = JSON.stringify(ORDERS);
+		await expect.poll(() => rows(el)).toBe(2);
+		el.text = JSON.stringify([...ORDERS, { sku: 'C-3', price: 30 }]);
+		await expect.poll(() => rows(el)).toBe(3);
+		expect(warn.mock.calls).toEqual([
+			[
+				'<arbitrary-ui> options: the mask on "prise" hides nothing: nothing in the document has that name or place. Did you mean "price"?'
+			]
+		]);
+		expect(shadow(el).querySelector('.au-mask-unused')).toBeNull();
 	});
 
 	it('flags values that break the schema set on it, and takes its titles', async () => {

@@ -95,12 +95,12 @@ export const MAX_BYTES = 20 * 1024 * 1024;
 export const MAX_STORED = 32 * 1024 * 1024;
 
 /**
- * Matches the content types whose responses are captured: JSON (`application/json`, `application/problem+json`)
- * and XML data (`application/xml`, `text/xml`, `application/rss+xml`), not a page's XHTML or an SVG
+ * Matches the content types whose responses are captured: JSON (`application/json`, `application/problem+json`),
+ * TOML, CSV (`text/csv`, `text/tab-separated-values`) and XML data (`application/xml`, `text/xml`, `application/rss+xml`), not a page's XHTML or an SVG
  * drawing (hook.js has the same).
  */
 export const CAPTURED_TYPE =
-	/\bjson\b|\+json|\btoml\b|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
+	/\bjson\b|\+json|\btoml\b|\bcsv\b|\btab-separated-values\b|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
 export const isCaptured = (type?: string | null) =>
 	CAPTURED_TYPE.test(type ?? '');
 
@@ -242,17 +242,23 @@ export function documentCapture(d: PageDocument): Capture | undefined {
 	};
 }
 
-/** Names the format a content type says that the viewer reads only by a file's name: YAML, TOML. */
-function namedKind(type: string | undefined): 'yaml' | 'toml' | undefined {
-	if (/yaml/i.test(type ?? '')) return 'yaml';
-	if (/\btoml\b/i.test(type ?? '')) return 'toml';
+/**
+ * Gives the extension of the format a content type says, where the text alone may not tell: YAML,
+ * TOML, a CSV of one column. An export that failed often answers JSON under its CSV type, so a text that
+ * starts as JSON is left to be read by what it holds.
+ */
+function namedExtension({ type = '', text }: Capture): string | undefined {
+	if (/yaml/i.test(type)) return 'yaml';
+	if (/\btoml\b/i.test(type)) return 'toml';
+	if (/^\s*[[{]/.test(text)) return undefined;
+	if (/\bcsv\b/i.test(type)) return 'csv';
+	if (/\btab-separated-values\b/i.test(type)) return 'tsv';
 	return undefined;
 }
 
 /**
- * Names the text the viewer reads: the capture's own name, or with `.yaml` or `.toml` after it when
- * its content type says YAML or TOML (`application/yaml`, `application/toml`), which read as such
- * by their name. A block picked on a
+ * Names the text the viewer reads: the capture's own name, or with `.yaml`, `.toml` or `.csv` after it
+ * when its content type says that format (`application/yaml`, `text/csv`) and the name doesn't. A block picked on a
  * page that shows one data file (a repository's `…/blob/main/clippy.toml`) takes that file's name, so
  * it reads as the file would; not a markdown file's, whose rendered page holds blocks of other kinds.
  */
@@ -263,10 +269,12 @@ export function readName(c: Capture): string | undefined {
 			? page
 			: undefined;
 	}
-	const kind = namedKind(c.type);
-	if (!kind) return c.name;
+	const extension = namedExtension(c);
+	if (!extension) return c.name;
 	const name = c.name ?? fileName(c.url);
-	return readerKindOf(name) === kind ? name : `${name || 'response'}.${kind}`;
+	return readerKindOf(name) === readerKindOf(`x.${extension}`)
+		? name
+		: `${name || 'response'}.${extension}`;
 }
 
 /**

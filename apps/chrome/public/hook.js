@@ -1,7 +1,7 @@
 // Runs in the page's own JavaScript context and sees every fetch and XHR from then on: before the
 // page's scripts on a site the person granted, from the click on the toolbar button otherwise.
-// While a side panel watches the tab, hands JSON and XML response bodies to relay.js; otherwise only what
-// was loaded, without reading the body again. The page still gets its responses untouched.
+// While a side panel watches the tab, hands the bodies of data responses to relay.js; otherwise only what
+// was loaded, without reading the body. The page still gets its responses untouched.
 // Its messages are PageMessage in src/capture.ts; `npm run check` holds this file to it.
 (() => {
 	// Put in a second time (a click on a site that is granted too), it would wrap its own wrappers.
@@ -15,25 +15,65 @@
 	const MAX_BYTES = 20 * 1024 * 1024;
 	/** relay.js answers at once; without it (the extension reloaded) nothing would ever read them. */
 	const UNANSWERED_MS = 3000;
-	/** Mirrors capture.ts's CAPTURED_TYPE: JSON, and XML that is data. */
+	/** Mirrors capture.ts's CAPTURED_TYPE: JSON, TOML, CSV, and XML that is data. */
 	const CAPTURED_TYPE =
-		/\bjson\b|\+json|\btoml\b|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
+		/\bjson\b|\+json|\btoml\b|\bcsv\b|\btab-separated-values\b|^(?:application|text)\/(?:xml|(?!xhtml\+|svg\+)[\w.-]+\+xml)\s*(?:;|$)/i;
 	/** @param {string | null | undefined} type */
 	const isCaptured = (type) => CAPTURED_TYPE.test(type ?? '');
 
 	/**
-	 * Tells whether a panel watches; unknown until relay.js says, and bodies are read meanwhile, as a panel may be waiting for them.
+	 * Tells whether a panel watches; unknown until relay.js says. A response that loads before waits for
+	 * the answer unread.
 	 * @type {boolean | undefined}
 	 */
 	let watching;
+	/** @type {(() => void)[]} */
+	const waiting = [];
+	/** @param {boolean} on */
+	function setWatching(on) {
+		watching = on;
+		for (const then of waiting.splice(0)) then();
+	}
+	/**
+	 * Runs one of the two: `read` when a panel watches, `pass` when none does. At once when that is known.
+	 * @param {() => void} read
+	 * @param {() => void} pass
+	 */
+	function ifWatching(read, pass) {
+		if (watching === undefined)
+			waiting.push(() => {
+				try {
+					ifWatching(read, pass);
+				} catch {
+					// One response that can't be read doesn't keep the others waiting.
+				}
+			});
+		else if (watching) read();
+		else pass();
+	}
 	window.addEventListener('message', (e) => {
 		/** @type {import('../src/capture').PageMessage | undefined} */
 		const data = e.data;
 		if (e.source === window && data?.arbitraryUi === 'watch')
-			watching = !!data.on;
+			setWatching(!!data.on);
 	});
-	setTimeout(() => (watching ??= false), UNANSWERED_MS);
-	const reading = () => watching !== false;
+	setTimeout(() => {
+		if (watching === undefined) setWatching(false);
+	}, UNANSWERED_MS);
+
+	/**
+	 * Decodes bytes in the charset their content type names, else as UTF-8.
+	 * @param {ArrayBuffer} bytes
+	 * @param {string | null} type
+	 */
+	function decode(bytes, type) {
+		const charset = /\bcharset\s*=\s*"?([\w.:-]+)/i.exec(type ?? '')?.[1];
+		try {
+			return new TextDecoder(charset).decode(bytes);
+		} catch {
+			return new TextDecoder().decode(bytes);
+		}
+	}
 
 	/** @param {import('../src/capture').PageMessage} msg */
 	const postToRelay = (msg) => window.postMessage(msg, location.origin);
@@ -96,20 +136,31 @@
 			if (isCaptured(type)) {
 				const method =
 					init?.method ?? (input instanceof Request ? input.method : 'GET');
-				if (!reading())
+				const missed = () =>
 					postMissed(
 						method,
 						res.url,
 						res.status,
 						Number(res.headers.get('content-length'))
 					);
-				// A copy, so the page can still read the body.
-				else
-					res
-						.clone()
-						.text()
-						.then((t) => post(method, res.url, res.status, t, type))
-						.catch(() => {});
+				if (watching === false) missed();
+				else {
+					// Cloned now, so the page can still read the body, and read only once a panel watches.
+					const own = res.clone();
+					ifWatching(
+						() =>
+							void own
+								.arrayBuffer()
+								.then((bytes) =>
+									post(method, res.url, res.status, decode(bytes, type), type)
+								)
+								.catch(() => {}),
+						() => {
+							own.body?.cancel().catch(() => {});
+							missed();
+						}
+					);
+				}
 			}
 		} catch {
 			// Never break the page over a capture.
@@ -129,48 +180,42 @@
 				const type = this.getResponseHeader('content-type');
 				if (!isCaptured(type)) return;
 				const t = this.responseType;
-				const asText = t === '' || t === 'text';
-				/** @type {ArrayBuffer | Blob | undefined} */
-				const bytes =
-					t === 'arraybuffer' || t === 'blob' ? this.response : undefined;
-				const byteSize = bytes instanceof Blob ? bytes.size : bytes?.byteLength;
-				if (!reading()) {
-					// The page holds the body already: its length costs nothing.
+				// Held by reference, not copied: the page may open this request again before the answer comes.
+				const { status } = this;
+				const from = this.responseURL || url;
+				const body =
+					t === '' || t === 'text' ? this.responseText : this.response;
+				const byteSize = body instanceof Blob ? body.size : body?.byteLength;
+				const missed = () =>
 					postMissed(
 						method,
-						this.responseURL || url,
-						this.status,
-						asText ? this.responseText.length : byteSize
+						from,
+						status,
+						typeof body === 'string' ? body.length : byteSize
 					);
-					return;
-				}
-				// Bytes with a JSON or XML type are that text: read them, unless too large to.
-				if (bytes && byteSize !== undefined) {
-					if (byteSize > MAX_BYTES)
-						return postMissed(
-							method,
-							this.responseURL || url,
-							this.status,
-							byteSize,
-							'tooLarge'
-						);
-					const decoded =
-						bytes instanceof Blob
-							? bytes.text()
-							: Promise.resolve(new TextDecoder().decode(bytes));
-					decoded
-						.then((text) =>
-							post(method, this.responseURL || url, this.status, text, type)
-						)
-						.catch(() => {});
-					return;
-				}
-				let text;
-				if (asText) text = this.responseText;
-				else if (t === 'json') text = JSON.stringify(this.response);
-				else if (t === 'document' && this.responseXML)
-					text = new XMLSerializer().serializeToString(this.responseXML);
-				post(method, this.responseURL || url, this.status, text, type);
+				// Text and blobs never change. The page may change anything else it was given while the answer
+				// is out, and what is read then would not be what was sent.
+				const fixed = typeof body === 'string' || body instanceof Blob;
+				if (watching === undefined && !fixed) return missed();
+				ifWatching(() => {
+					// Bytes with a data type are that text: read them, unless too large to.
+					if (byteSize !== undefined) {
+						if (byteSize > MAX_BYTES)
+							return postMissed(method, from, status, byteSize, 'tooLarge');
+						const bytes =
+							body instanceof Blob ? body.arrayBuffer() : Promise.resolve(body);
+						bytes
+							.then((b) => post(method, from, status, decode(b, type), type))
+							.catch(() => {});
+						return;
+					}
+					let text;
+					if (typeof body === 'string' && t !== 'json') text = body;
+					else if (t === 'json') text = JSON.stringify(body);
+					else if (t === 'document' && this.responseXML)
+						text = new XMLSerializer().serializeToString(this.responseXML);
+					post(method, from, status, text, type);
+				}, missed);
 			} catch {
 				// Never break the page over a capture.
 			}

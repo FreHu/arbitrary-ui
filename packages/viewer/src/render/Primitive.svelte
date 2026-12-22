@@ -23,7 +23,7 @@
 	import { markCut } from './clamped';
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
-	import { allowsWeb } from './web-media';
+	import { allowsWeb, offersWeb } from './web-media';
 	import { enclosingWebImages } from './web-images.svelte';
 	import WebImageWaiting from './WebImageWaiting.svelte';
 	import IconImage from '~icons/lucide/image';
@@ -500,7 +500,7 @@
 			target="_blank"
 			rel="noreferrer noopener"
 			{@attach tooltip(() =>
-				s.webMedia && images
+				offersWeb(s.webMedia) && images
 					? `${t('webMedia.privacy')} ${t('value.imageNotLoadedOffer', { url: f.title ?? f.href ?? '' })}`
 					: t('value.imageNotLoaded', { url: f.title ?? f.href ?? '' })
 			)}
@@ -512,7 +512,7 @@
 			<span class="file-name">{f.text}</span>
 		</a>
 		<!-- One that failed to load stays a link, not offered again. -->
-		{#if s.webMedia && images && f.href && !webFailed}
+		{#if offersWeb(s.webMedia) && images && f.href && !webFailed}
 			<WebImageWaiting
 				{images}
 				url={f.href}

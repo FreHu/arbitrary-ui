@@ -17,6 +17,7 @@ import { parseJson, stringify } from '../infer/json';
 import { withClefColumns } from '../infer/formats/clef';
 import { listOf, t } from '../i18n/language.svelte';
 import { unusedMasks } from '../infer/unused-masks';
+import type { UnknownName } from '../infer/closest-name';
 import { baseName } from './file-name';
 import { schemaOptionsOf } from '../infer/schema/schema';
 import type { FolderAui } from './read-beside';
@@ -183,6 +184,24 @@ export const ownMasks = (sources: AuiSources): string[] =>
 		by.mask?.kind === 'own' ? [key] : []
 	);
 
+/** Holds a mask that hides nothing, with the aui file that sets it and the file it is for where the document shows several. */
+export interface UnusedMask extends UnknownName {
+	file?: string;
+	of?: string;
+}
+
+/** Says that a mask hides nothing, in a sentence. */
+export function unusedMaskText({ name, suggestion, file, of }: UnusedMask) {
+	const about = { pattern: name };
+	if (file !== undefined && of !== undefined)
+		return suggestion === undefined
+			? t('aui.maskUnusedIn', { ...about, file, of })
+			: t('aui.maskUnusedInHint', { ...about, file, of, suggestion });
+	return suggestion === undefined
+		? t('aui.maskUnused', about)
+		: t('aui.maskUnusedHint', { ...about, suggestion });
+}
+
 /** Says which masks among `patterns` hide nothing in `value` (unusedMasks), a sentence each. */
 export const unusedMaskNotes = (
 	patterns: readonly string[],
@@ -190,11 +209,7 @@ export const unusedMaskNotes = (
 	auiOptions: AuiOptions
 ): string[] =>
 	patterns.length
-		? unusedMasks(patterns, value, auiOptions).map(({ name, suggestion }) =>
-				suggestion === undefined
-					? t('aui.maskUnused', { pattern: name })
-					: t('aui.maskUnusedHint', { pattern: name, suggestion })
-			)
+		? unusedMasks(patterns, value, auiOptions).map(unusedMaskText)
 		: [];
 
 /**

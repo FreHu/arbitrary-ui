@@ -15,11 +15,13 @@ import {
 	masksFor,
 	masksOf,
 	optionsBeside,
+	unusedMasksOf,
 	type CarriedFile,
 	type LeftOutFor,
 	type ReadBytes
 } from './masked-file';
 import { AUI_FILE, localSchemaPath, sidecarNames } from './sidecar';
+import { unusedMaskText, type UnusedMask } from './sidecar-options';
 
 /** Caps a text file looked into for the names it holds; a larger one is carried, not read. */
 const SCANNED_BYTES = 8 * 1024 * 1024;
@@ -130,6 +132,8 @@ export interface Carried {
 	left: { path: string; why: LeftOutFor }[];
 	/** Lists the files carried that hold a value in the clear which a mask hides elsewhere. */
 	telling: string[];
+	/** Lists the masks the own aui files of the files carried set that hide nothing in them. */
+	unused: UnusedMask[];
 }
 
 /** Holds a file found, while others that name it may still bring masks of theirs. */
@@ -137,6 +141,7 @@ interface Found {
 	bytes: Uint8Array;
 	masks: Map<string, AuiOptions>;
 	result: CarriedFile | LeftOutFor;
+	unused: UnusedMask[];
 	/** Lists the files it names or that lie beside it. */
 	names: Set<string>;
 }
@@ -179,7 +184,13 @@ export async function carriedFiles(
 		const bytes = found.get(path)?.bytes ?? (await read(path));
 		if (!bytes) return;
 		const names = new Set<string>();
-		const f: Found = { bytes, masks, result: asCarried(bytes), names };
+		const f: Found = {
+			bytes,
+			masks,
+			result: asCarried(bytes),
+			unused: [],
+			names
+		};
 		found.set(path, f);
 		const side = sideOf(path, schemas);
 		const own = side ? undefined : await optionsBeside(path, read);
@@ -193,7 +204,8 @@ export async function carriedFiles(
 				),
 				own.auiOptions,
 				doc.hidden,
-				doc.locale
+				doc.locale,
+				(value) => (f.unused = unusedMasksOf(path, value, own))
 			).catch(() => 'unreadable' as const);
 		if (typeof f.result === 'string') return;
 		const { aui, schema, css } = sidecarNames(path);
@@ -231,7 +243,7 @@ export async function carriedFiles(
 	}
 
 	// Masks found late can hide a name: only what is still named goes.
-	const out: Carried = { files: new Map(), left: [], telling: [] };
+	const out: Carried = { files: new Map(), left: [], telling: [], unused: [] };
 	const seen = new Set<string>();
 	const waiting = [...first];
 	for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
@@ -254,6 +266,7 @@ export async function carriedFiles(
 		)
 			out.telling.push(path);
 		out.files.set(path, result);
+		out.unused.push(...f.unused);
 		waiting.push(...f.names);
 	}
 	return out;
@@ -276,11 +289,16 @@ function withoutHidden(
 	return asCarried(left === text ? bytes : new TextEncoder().encode(left));
 }
 
-/** Says, a sentence each, which files an export leaves out and why, and which show what is masked elsewhere. */
+/**
+ * Says, a sentence each, which files an export leaves out and why, which show what is masked elsewhere, and
+ * which masks of theirs hide nothing.
+ */
 export const carriedNotes = ({
 	left,
-	telling
-}: Pick<Carried, 'left' | 'telling'>): string[] => [
+	telling,
+	unused
+}: Pick<Carried, 'left' | 'telling' | 'unused'>): string[] => [
 	...left.map(({ path, why }) => t(`carried.${why}` as const, { file: path })),
-	...telling.map((path) => t('carried.telling', { file: path }))
+	...telling.map((path) => t('carried.telling', { file: path })),
+	...unused.map(unusedMaskText)
 ];

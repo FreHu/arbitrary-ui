@@ -113,6 +113,7 @@ style-src 'unsafe-inline'; font-src 'self'; img-src data: blob:; worker-src blob
 ```
 
 - `script-src` and `font-src` name where you host the tag's folder: `'self'`, or the CDN's address.
+- Before each release, [`check-element-policy.ts`](../scripts/check-element-policy.ts) shows documents in the tag under this policy, and fails if the browser refuses anything.
 - For images and sounds from the web, add `https:` to `img-src` and `media-src`.
 
 ## From script: `mountViewer`

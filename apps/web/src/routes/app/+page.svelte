@@ -1778,8 +1778,10 @@
 		shown.opened.find((f) => f.name === path)?.file
 		?? (await ws.fileBeside(path))
 		?? (await exampleFile(shown.besideExample, path));
-	/** Holds which masks hide nothing, as the preview says them. */
-	let maskNotes = $state.raw<readonly string[]>([]);
+	/** Holds which masks hide nothing, as the preview says them, and the document it says them of. */
+	let maskNotes = $state.raw<{ of?: typeof shown; notes: readonly string[] }>({
+		notes: []
+	});
 	/** Exports what shows, as it is when an export starts. */
 	const exporting = new Exporting(
 		ws,
@@ -1800,7 +1802,7 @@
 				schemaFiles: shown.schemaRefFiles,
 				folderAui: shown.auiAround.folderAui
 			},
-			maskNotes: settings.ownMasks?.length ? maskNotes : [],
+			maskNotes: maskNotes.of === shown ? maskNotes.notes : [],
 			title: pageTitle(exportOptions, shown.docName),
 			printedName: shown.printedName,
 			settings: {
@@ -2293,7 +2295,7 @@
 				{cells}
 				{rulesFrom}
 				ownMasks={settings.ownMasks}
-				onmasknotes={(notes) => (maskNotes = notes)}
+				onmasknotes={(notes) => (maskNotes = { of: shown, notes })}
 				format={settings.format}
 				paging={settings.paging}
 				theme={settings.theme}

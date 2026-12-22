@@ -36,6 +36,7 @@
 		"dev:vscode": "npm run dev -w arbitrary-ui-vscode",
 		"try:extension": "npm run build:extension && node scripts/try-extension.ts",
 		"check": "node scripts/check.ts types",
+		"check:element": "npm run build:element && node scripts/check-element-policy.ts",
 		"check:export": "npm run build:export && node scripts/check-export.ts",
 		"check:watch": "npm run check:watch -w @arbitrary-ui/web",
 		"lint": "node scripts/check.ts lint",

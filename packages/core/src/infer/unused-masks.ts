@@ -48,6 +48,25 @@ function markdownIn(value: unknown): [Path, MarkdownDoc][] {
 }
 
 /**
+ * Gives a markdown document with the files it embeds in their places, for the masks that reach into them.
+ * `valueAt` gives what the file at `path` holds, embedded by the block at `i`; undefined leaves the embed.
+ */
+export const withFilesRead = (
+	doc: MarkdownDoc,
+	valueAt: (i: number, path: string) => unknown
+): MarkdownDoc =>
+	new MarkdownDoc(
+		doc.frontMatter,
+		doc.blocks.map((b, i) => {
+			if (b.kind !== 'embed') return b;
+			const value = valueAt(i, b.path);
+			return value === undefined
+				? b
+				: { kind: 'data', lang: '', name: b.name, value };
+		})
+	);
+
+/**
  * Lists the patterns among `patterns`, each a mask's, that match no place in `value`, with the closest field.
  * One on a column the options add (`auiOptions`) masks that. What a file embedded in markdown and not read
  * into its place holds can't be told: a field's name then counts as matched, as does a place in that block.

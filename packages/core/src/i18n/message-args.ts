@@ -223,8 +223,11 @@ export interface MessageArgs {
 	'aui.errorUnsupportedMask': { pattern: string | number; value: string | number };
 	'aui.errorUnsupportedValue': { option: string | number; pattern: string | number; value: string | number };
 	'aui.maskEntryUnused': { file: string | number; match: string | number };
+	'aui.maskFolderUnused': { count: number; file: string | number; n: string | number; pattern: string | number };
 	'aui.maskUnused': { pattern: string | number };
 	'aui.maskUnusedHint': { pattern: string | number; suggestion: string | number };
+	'aui.maskUnusedIn': { file: string | number; of: string | number; pattern: string | number };
+	'aui.maskUnusedInHint': { file: string | number; of: string | number; pattern: string | number; suggestion: string | number };
 	'carried.format': { file: string | number };
 	'carried.settings': { file: string | number };
 	'carried.telling': { file: string | number };

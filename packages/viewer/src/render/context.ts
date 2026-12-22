@@ -286,6 +286,8 @@ export interface WebMedia {
 	 * site's images waiting on the page, that many, and "once" means those. Resolves true to load.
 	 */
 	ask?(url: string, kind: MediaKind, onPage?: number): Promise<boolean>;
+	/** Says the host's frame loads nothing from the web, whatever the reader answers (Orca's): nothing is offered. */
+	readonly blocked?: boolean;
 }
 
 export interface Reveal {

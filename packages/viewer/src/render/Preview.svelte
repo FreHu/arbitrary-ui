@@ -73,6 +73,7 @@
 		type Reveal,
 		type KeyMark
 	} from './context';
+	import type { ViewerHost } from '../types';
 	import DocumentHeading from './DocumentHeading.svelte';
 	import DocumentSearch from './find/DocumentSearch.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
@@ -152,6 +153,7 @@
 		rulesFrom,
 		ownMasks = [],
 		onmasknotes,
+		maskWarning,
 		format = {},
 		theme = '',
 		css = '',
@@ -207,6 +209,8 @@
 		ownMasks?: readonly string[];
 		/** Hears which of them hide nothing, a sentence each. */
 		onmasknotes?: (notes: readonly string[]) => void;
+		/** Hears of the masks that hide nothing, in place of the notes above the document (ViewerHost.maskWarning). */
+		maskWarning?: ViewerHost['maskWarning'];
 		format?: FormatOptions;
 		/** Holds a theme's CSS, applied before the file's own. */
 		theme?: string;
@@ -1354,15 +1358,14 @@
 			editable={!!onviewedits}
 		/>
 		<WebImagesOffer {images} />
-		{#if ownMasks.length}
-			<UnusedMasks
-				patterns={ownMasks}
-				{value}
-				auiOptions={shownOptions}
-				embeds={embedded.files}
-				onnotes={onmasknotes}
-			/>
-		{/if}
+		<UnusedMasks
+			patterns={ownMasks}
+			{value}
+			auiOptions={shownOptions}
+			embeds={embedded.files}
+			onnotes={onmasknotes}
+			onunused={maskWarning}
+		/>
 		{#if 'pending' in shown}
 			<p class="au-select au-select-running note">
 				{t('select.running', { query: query! })}

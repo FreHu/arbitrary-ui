@@ -1,6 +1,7 @@
 // Tells a find which files a markdown document's embeds show: each embed adds its file once it is read,
 // and a find searches it with the document, at the place it shows.
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type { UnusedMask } from '@arbitrary-ui/core/input/sidecar-options';
 
 /** Describes a file an embed shows. */
 export interface EmbeddedFile {
@@ -12,6 +13,8 @@ export interface EmbeddedFile {
 	value: unknown;
 	/** Tells whether masks cover any of its values (Searchable). */
 	masks: () => boolean;
+	/** Lists the masks of its own aui file that hide nothing in it. */
+	unusedMasks: readonly UnusedMask[];
 	/** Says its own first heading shows in place of the link's caption. */
 	titled: boolean;
 	/** Holds what the file, its aui file and its schema say, by paths in the document. */

@@ -11,6 +11,7 @@ import {
 } from '@arbitrary-ui/core/infer/markdown';
 import { masked } from '@arbitrary-ui/core/infer/as-shown';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
+import { unusedMaskText } from '@arbitrary-ui/core/input/sidecar-options';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 import {
 	loadEmbed,
@@ -31,7 +32,7 @@ export interface Embedded {
 	auiOptions: AuiOptions;
 	/** Holds what the masks of the embedded files' own aui files hide. */
 	hidden: HiddenValues;
-	/** Lists the embeds that stay links, and why. */
+	/** Lists the embeds that stay links, and why, and the masks of the others' own aui files that hide nothing. */
 	warnings: string[];
 }
 
@@ -62,7 +63,7 @@ export async function withEmbeds(
 		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
 	let auiOptions: AuiOptions = {};
 	// By block, so they read in the file's order whichever embed is read first.
-	const warnings: string[] = [];
+	const warnings: string[][] = [];
 	const blocks = await Promise.all(
 		value.blocks.map(async (b, i): Promise<MarkdownBlock> => {
 			if (!isEmbed(b)) return b;
@@ -83,6 +84,7 @@ export async function withEmbeds(
 				// Masked as the file opened alone is; the document's masks go over them, as in the app.
 				const shown = masked(own, read.beside.masks);
 				hidden.add(own, shown);
+				warnings[i] = read.beside.unusedMasks.map(unusedMaskText);
 				return {
 					kind: 'data',
 					lang: b.path.split('.').at(-1) ?? '',
@@ -91,7 +93,7 @@ export async function withEmbeds(
 					...(read.kind === 'data' && read.table && { table: true as const })
 				};
 			}
-			warnings[i] = `Embedded ${b.path}: ${whyNot(read)}`;
+			warnings[i] = [`Embedded ${b.path}: ${whyNot(read)}`];
 			return b;
 		})
 	);
@@ -100,7 +102,7 @@ export async function withEmbeds(
 		auiOptions,
 		hidden,
 		// Skips the blocks that left none.
-		warnings: Object.values(warnings)
+		warnings: Object.values(warnings).flat()
 	};
 }
 

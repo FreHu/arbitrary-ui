@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
 import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
 import type { WebMedia } from './context';
 import './layout.css';
@@ -97,6 +98,19 @@ describe("the page's offer of images from the web", () => {
 			`From ${OTHER_SITE}…`
 		]);
 		expect(webImgs()).toEqual([]);
+	});
+
+	it('is left out where the host’s frame blocks the web, in a table and in markdown', async () => {
+		const webMedia = media({ blocked: true });
+		const { rerender } = await render(Preview, { value: PHOTOS, webMedia });
+		await expect.element(page.getByText('Ada')).toBeVisible();
+		expect(answers()).toEqual([]);
+		await rerender({
+			value: parseMarkdown(`![Hill](${WEB}${ICON})\n`),
+			webMedia
+		});
+		await expect.element(page.getByText('Hill')).toBeVisible();
+		expect(answers()).toEqual([]);
 	});
 
 	it("shows one site's cell images on this page when answered once", async () => {

@@ -256,6 +256,7 @@
 		choices={edits.choices}
 		{cells}
 		openLink={host.openLink}
+		maskWarning={host.maskWarning}
 		{atHeading}
 		ongo={revealPath}
 		view={doc.view}

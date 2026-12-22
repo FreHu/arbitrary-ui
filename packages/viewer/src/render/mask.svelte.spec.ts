@@ -110,6 +110,44 @@ describe('a mask of the document’s own aui file that hides nothing', () => {
 		expect(heard.at(-1)).toEqual([note]);
 	});
 
+	it('is told to a host that asks for the masks, and not named above the document', async () => {
+		const heard: unknown[] = [];
+		await renderView(Preview, {
+			value: people,
+			auiOptions: { emial: { mask: 'redact' } },
+			ownMasks: ['emial'],
+			maskWarning: (masks) => heard.push(...masks)
+		});
+		await expect
+			.poll(() => heard)
+			.toEqual([{ name: 'emial', suggestion: 'email' }]);
+		expect(said()).toEqual([]);
+	});
+
+	it('is named with its file when an embedded file’s own aui file sets it', async () => {
+		const files: Record<string, string> = {
+			'data/people.json': JSON.stringify(people),
+			'data/people.aui.json':
+				'{ "emial": { "mask": "redact" }, "$[].email": { "mask": "redact" } }'
+		};
+		const heard: (readonly string[])[] = [];
+		await renderView(Preview, {
+			value: parseMarkdown('[People](data/people.json "embed")\n'),
+			auiOptions: {},
+			onmasknotes: (notes) => heard.push(notes),
+			localFile: (path: string) =>
+				Promise.resolve(path in files ? new Blob([files[path]]) : undefined)
+		});
+		const note = t('aui.maskUnusedInHint', {
+			file: 'people.aui.json',
+			pattern: 'emial',
+			of: 'people.json',
+			suggestion: 'email'
+		});
+		await expect.poll(said).toEqual([note]);
+		expect(heard.at(-1)).toEqual([note]);
+	});
+
 	it('is looked for in the files a page embeds once they are read', async () => {
 		await renderView(Preview, {
 			value: parseMarkdown('[People](people.json "embed")\n'),

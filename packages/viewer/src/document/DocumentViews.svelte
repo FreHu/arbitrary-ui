@@ -24,7 +24,7 @@
 	import Preview from '../render/Preview.svelte';
 	import type { TablePart } from '@arbitrary-ui/core/infer/table-parts';
 	import type { DocumentView } from '../render/views';
-	import type { ViewerSettings } from '../types';
+	import type { ViewerHost, ViewerSettings } from '../types';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import { withMaskChoices, type ViewChoices } from './view-choices.svelte';
 	import type { Searchable } from '../render/find/document-find.svelte';
@@ -65,6 +65,7 @@
 		onviewedits,
 		choices,
 		cells,
+		maskWarning,
 		openLink,
 		atHeading,
 		ongo,
@@ -126,6 +127,8 @@
 		choices?: ViewChoices;
 		/** Holds what the reader can choose of how the text's cells are read (see Preview). */
 		cells?: CellChoices;
+		/** Hears of the masks that hide nothing (see ViewerHost.maskWarning). */
+		maskWarning?: ViewerHost['maskWarning'];
 		/** Classes the preview's root, and the box the outline and structure fill. */
 		class?: string;
 	} = $props();
@@ -210,6 +213,7 @@
 		{onviewedits}
 		{choices}
 		{cells}
+		{maskWarning}
 		{openLink}
 		{atHeading}
 		class={cls}

@@ -2,7 +2,10 @@ import type { Catalog } from '@arbitrary-ui/core/i18n/index';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
-import type { AuiFileUsed } from '@arbitrary-ui/core/input/sidecar-options';
+import type {
+	AuiFileUsed,
+	UnusedMask
+} from '@arbitrary-ui/core/input/sidecar-options';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
@@ -227,4 +230,9 @@ export interface ViewerHost {
 	canEdit?(on: boolean): void;
 	/** Says why the license key let `brand` through only in part or not at all, for mountViewer. Unset: the console says it in mountViewer's words. */
 	brandWarning?(w: BrandWarning): void;
+	/**
+	 * Hears of the masks that hide nothing, for a page whose readers can't mend its options. Unset, the
+	 * viewer names each above the document.
+	 */
+	maskWarning?(masks: readonly UnusedMask[]): void;
 }

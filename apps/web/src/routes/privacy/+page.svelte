@@ -29,7 +29,7 @@
 			lead: 'The extension shows the data a website loads, in the browser’s side panel or a DevTools tab.',
 			points: [
 				'It reads a page only when you ask it to: you click its button, choose its item in the right-click menu, or allow it on a site. It asks the browser for each site separately, or for every site only if you choose that.',
-				'It reads the responses the page loads, the page’s own embedded data, and text or blocks you pick. It copies their contents only while its panel is open, and for a moment as a page loads on a site you allowed, until it knows whether a panel is open. With the panel closed, it notes only which responses loaded, until you leave the page.',
+				'It reads the responses the page loads, the page’s own embedded data, and text or blocks you pick. It reads their contents only while its panel is open. With the panel closed, it notes only which responses loaded, until you leave the page.',
 				'What it reads stays in that tab’s memory and in the panel. It is never saved to disk and never sent anywhere. Closing the tab or the panel discards it.',
 				'It stores which tabs have a panel open, in the browser’s session storage, and your settings on your device.',
 				'The use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.'

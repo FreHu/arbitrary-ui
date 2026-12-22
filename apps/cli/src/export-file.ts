@@ -3,7 +3,7 @@
 // go over the sidecars'.
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
@@ -77,6 +77,7 @@ import {
 	builtInTheme,
 	builtInThemes
 } from '@arbitrary-ui/viewer/themes/index';
+import { unusedFolderMaskNotes } from '@arbitrary-ui/core/input/folder-masks';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
@@ -485,6 +486,13 @@ export const fsReader = (dir: string): FolderReader => ({
 	read: (p) => Promise.resolve(textOf(join(dir, p)))
 });
 
+/** Reads a file's bytes by its path from `dir`; undefined where there is no such file. */
+const bytesIn = (dir: string) => (path: string) => {
+	const full = join(dir, path);
+	const file = statSync(full, { throwIfNoEntry: false })?.isFile();
+	return Promise.resolve(file ? new Uint8Array(readFileSync(full)) : undefined);
+};
+
 export async function readDocument(
 	input: DataInput,
 	o: ReadOptions,
@@ -536,8 +544,13 @@ export async function readDocument(
 			})
 		: beside.schemaFiles;
 	const folders = sidecars ? folderAuiOf([join(dir, name)]) : [];
-	for (const f of folders)
-		warnings.push(...unusedEntryNotes(f, readdirSync(dirname(f.path))));
+	for (const f of folders) {
+		const files = readdirSync(dirname(f.path));
+		warnings.push(
+			...unusedEntryNotes(f, files),
+			...(await unusedFolderMaskNotes(f, files, bytesIn(dir), name, locale))
+		);
+	}
 	const fromSidecars = documentOptions({
 		aui: auiText,
 		folders,

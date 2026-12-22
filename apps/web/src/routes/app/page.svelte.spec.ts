@@ -1320,6 +1320,8 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
 		const table = () => document.querySelector('.preview-scroll.listing')!;
+		// The pointer onto the list's heading: one an earlier test left over New file… shows its tooltip here.
+		await userEvent.hover(page.getByRole('heading').first());
 		// Sizes and dates are read after the rows show.
 		await expect.poll(() => table().textContent).toMatch(/\d B/);
 		const rows = table().parentElement!;

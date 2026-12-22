@@ -18,6 +18,9 @@ export type WebMediaAnswer = 'once' | 'no' | string[];
 export const allowsWeb = (m: WebMedia | undefined, url: string | undefined) =>
 	!!m && !!url && allowsSite(m.sites, url);
 
+/** Tells whether the page can offer to load media from the web: the host keeps the choice, and its frame lets it load. */
+export const offersWeb = (m: WebMedia | undefined) => !!m && !m.blocked;
+
 /** Tells whether every site's media loads without asking. */
 export const allowsEveryWeb = (m: WebMedia | undefined) =>
 	!!m && allowsEverySite(m.sites);
@@ -37,7 +40,8 @@ export async function domainFinder(): Promise<(host: string) => string | null> {
  * the list; never every site, which is a choice made in the settings only. A host that asks in its own
  * window (`WebMedia.ask`) asks there. Never loads anything itself. The question goes into the viewer
  * `near` sits in, for its theme and styles: by default where the focus is, the control that asked to
- * play. With `onPage`, it asks about that many images from `url`'s site waiting on the page, not
+ * play. Where the host's frame blocks the web there is nothing to ask: the player tries, and says that it
+ * failed. With `onPage`, it asks about that many images from `url`'s site waiting on the page, not
  * `url` alone: "once" then means those.
  */
 export async function mayLoad(
@@ -48,7 +52,7 @@ export async function mayLoad(
 	onPage?: { count: number; n: string }
 ): Promise<boolean> {
 	const media = s.webMedia;
-	if (allowsWeb(media, url)) return true;
+	if (media?.blocked || allowsWeb(media, url)) return true;
 	if (media?.ask) return media.ask(url, kind, onPage?.count);
 	let choices: SiteChoices | undefined;
 	if (media?.allow) {

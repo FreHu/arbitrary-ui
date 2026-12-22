@@ -98,6 +98,10 @@ export default defineConfig(
 			'no-unneeded-ternary': 'error',
 			'no-useless-rename': 'error',
 			'no-return-assign': 'error',
+			// No text becomes code: docs/security.md says so of formulas.
+			'no-eval': 'error',
+			'no-implied-eval': 'error',
+			'no-new-func': 'error',
 			'prefer-object-spread': 'error',
 			'logical-assignment-operators': 'error',
 			'no-unused-expressions': 'error',
@@ -153,6 +157,9 @@ export default defineConfig(
 			}
 		},
 		rules: {
+			// Sees by its type a string handed to setTimeout from elsewhere, too.
+			'no-implied-eval': 'off',
+			'@typescript-eslint/no-implied-eval': 'error',
 			'@typescript-eslint/no-unnecessary-type-assertion': 'error',
 			// `[object Object]` in a cell or a tooltip: objects go through stringify or rawText.
 			'@typescript-eslint/no-base-to-string': 'error',
@@ -198,6 +205,14 @@ export default defineConfig(
 				}
 			],
 			'@typescript-eslint/no-misused-promises': 'error'
+		}
+	},
+	{
+		// Specs run the extension's plain scripts, which can't be imported, on stand-in globals.
+		files: ['**/*.spec.ts', 'scripts/**'],
+		rules: {
+			'no-new-func': 'off',
+			'@typescript-eslint/no-implied-eval': 'off'
 		}
 	},
 	{

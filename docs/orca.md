@@ -23,7 +23,7 @@ Orca gives the plugin the file's content, but not its name or its folder. So:
 
 - **The files beside it don't apply**: its aui file, its CSS, its schema and the folder's `aui.json`. **Save view** isn't there either.
 - **A markdown embed stays a link**, and a link to another file doesn't open.
-- **Images from the web don't load**, even when you choose **Show them**.
+- **Images from the web don't load.** Click one's link to open it in your browser.
 - **The plugin isn't offered** for images other than GIF, PDFs and videos.
 
 Front matter and data blocks inside a markdown file work.

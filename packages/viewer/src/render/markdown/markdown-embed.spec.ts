@@ -67,7 +67,7 @@ describe('loadEmbed', () => {
 			value: [{ id: 1 }],
 			options: {},
 			// Nothing beside it either: no schema, no CSS.
-			beside: { schemaFiles: {}, schemaOptions: {} }
+			beside: { unusedMasks: [], schemaFiles: {}, schemaOptions: {} }
 		});
 	});
 

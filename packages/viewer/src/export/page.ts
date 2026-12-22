@@ -384,7 +384,12 @@ export async function exportParts(
 					locale: doc.format.locale
 				}
 			)
-		: { files: new Map<string, CarriedFile>(), left: [], telling: [] };
+		: {
+				files: new Map<string, CarriedFile>(),
+				left: [],
+				telling: [],
+				unused: []
+			};
 	const whole = wholeMasked(doc.auiOptions);
 	const carried = {
 		...withoutHidden({ ...doc, value }, hidden),

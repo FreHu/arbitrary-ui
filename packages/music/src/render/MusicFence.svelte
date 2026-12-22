@@ -38,7 +38,9 @@
 	const webPlaying = $derived(
 		!!player.song?.onWeb && !player.failed && web.includes(player.song.src)
 	);
-	const webWaits = $derived(waiting.length > 0 && !webPlaying);
+	const webWaits = $derived(
+		waiting.length > 0 && !webPlaying && !s.webMedia?.blocked
+	);
 
 	/** Finds the visualizer the block names, read as text: the first one it lists. */
 	const shaderPath = $derived(fence.shaderPath);

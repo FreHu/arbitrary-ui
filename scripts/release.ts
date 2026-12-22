@@ -237,6 +237,7 @@ function tag() {
 	const locked = ['scripts/browser-lock.ts', '--wait', '15', '--', 'npm'];
 	run('node', [...locked, 'test']);
 	run('node', [...locked, 'run', 'check:export']);
+	run('node', [...locked, 'run', 'check:element']);
 	if (!git('tag', name).ok) fail([`git couldn't create ${name}`]);
 	console.log(
 		[

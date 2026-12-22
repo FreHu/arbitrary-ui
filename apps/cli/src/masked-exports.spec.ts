@@ -233,6 +233,23 @@ describe('a mask that hides nothing is a warning', () => {
 					'{ "files": [{ "match": "pepole.json", "email": { "mask": "redact" } }] }'
 			},
 			/aui\.json: .*pepole\.json/
+		],
+		[
+			'a folder’s mask on a name in none of its files',
+			'people.json',
+			people,
+			{ 'aui.json': '{ "emial": { "mask": "redact" } }' },
+			/aui\.json: .*“emial”.*one file checked/
+		],
+		[
+			'a name an embedded file’s own aui file misspells',
+			'page.md',
+			'[People](people.json "embed")\n',
+			{
+				'people.json': people,
+				'people.aui.json': '{ "emial": { "mask": "redact" } }'
+			},
+			/people\.aui\.json: .*“emial”.*“people\.json”/
 		]
 	])('%s', async (_, name, data, files, warning) => {
 		expect(await warned(name, data, files)).toMatch(warning);
@@ -242,7 +259,8 @@ describe('a mask that hides nothing is a warning', () => {
 		const files = {
 			'people.json': people,
 			'page.aui.json': '{ "email": { "mask": "redact" } }',
-			'aui.json': '{ "phone": { "mask": "redact" } }'
+			'aui.json': '{ "phone": { "mask": "redact" } }',
+			'phones.json': '[{ "phone": "123" }]'
 		};
 		expect(
 			await warned('page.md', '[People](people.json "embed")\n', files)

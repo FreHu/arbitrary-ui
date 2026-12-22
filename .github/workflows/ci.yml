@@ -127,6 +127,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check:export
+      # The tag runs under the policy its docs give.
+      - run: npm run check:element
 
   # Vitest deals the spec files out by a hash of their paths, each to one shard. How many shards there
   # are is counted from the list below, so a number added here needs no other change.

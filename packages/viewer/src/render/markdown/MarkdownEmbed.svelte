@@ -179,6 +179,7 @@
 			file,
 			value,
 			masks: masksOwn,
+			unusedMasks: read.beside.unusedMasks,
 			titled,
 			auiOptions: read.options,
 			schemaOptions: read.beside.schemaOptions

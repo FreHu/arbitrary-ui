@@ -37,7 +37,9 @@ const orders = Array.from({ length: 30 }, (_, i) => ({
 const page = `<!doctype html><title>Old shop admin</title>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Old shop admin"}</script>
 <pre id="out">loading</pre><script>
-	fetch('/api/orders?page=1').then((r) => r.json()).then((d) => {
+	// A CSV of one column, before the orders: the newest list is the one that opens.
+	fetch('/export').then((r) => r.text())
+		.then(() => fetch('/api/orders?page=1')).then((r) => r.json()).then((d) => {
 		out.textContent = 'page got ' + d.items.length + ' orders';
 	});
 	const x = new XMLHttpRequest();
@@ -143,6 +145,11 @@ await ctx.route(`${SITE}/**`, (route) => {
 					]
 				]
 			]
+		});
+	if (url.pathname === '/export')
+		return route.fulfill({
+			headers: { 'content-type': 'text/csv; charset=utf-8' },
+			body: 'sku\nA-1\nA-2\n'
 		});
 	if (url.pathname === '/api/me')
 		return route.fulfill({ json: { name: 'Frederik', role: 'admin' } });

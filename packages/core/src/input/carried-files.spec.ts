@@ -97,7 +97,7 @@ describe('carriedFiles', () => {
 			read,
 			doc()
 		);
-		expect(said).toEqual({ left: [], telling: [] });
+		expect(said).toEqual({ left: [], telling: [], unused: [] });
 		expect([...carried.keys()].sort()).toEqual(
 			[
 				'sub/notes.md',
@@ -119,7 +119,12 @@ describe('carriedFiles', () => {
 			() => Promise.resolve(undefined),
 			doc()
 		);
-		expect(carried).toEqual({ files: new Map(), left: [], telling: [] });
+		expect(carried).toEqual({
+			files: new Map(),
+			left: [],
+			telling: [],
+			unused: []
+		});
 	});
 
 	describe('with a mask', () => {
@@ -158,8 +163,19 @@ describe('carriedFiles', () => {
 			expect(got).toEqual({
 				files: {},
 				left: [{ path: 'a.csv', why: 'settings' }],
-				telling: []
+				telling: [],
+				unused: []
 			});
+		});
+
+		it('names a mask of a file’s own aui file that hides nothing in it', async () => {
+			const got = await carry(
+				{ 'a.csv': people, 'a.aui.json': '{ "emial": { "mask": "email" } }' },
+				['a.csv']
+			);
+			expect(got.unused).toEqual([
+				{ name: 'emial', suggestion: 'email', file: 'a.aui.json', of: 'a.csv' }
+			]);
 		});
 
 		it('names a file that shows in the clear what another masks', async () => {
