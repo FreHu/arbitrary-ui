@@ -13,10 +13,15 @@ import { delimitedCells, headerNames, widenedHead } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { isPlainObject } from './guards';
 import { cellReading, type AuiOptions } from './aui';
-import { parseJson, stringify } from './json';
+import { asSpelledJson, parseJson, stringify } from './json';
 import { isMarkdownName } from './markdown';
 import { valueText } from './table';
 import { moneyOf } from './values/money';
+import {
+	keepingSpellings,
+	keepWritten,
+	spellingAt
+} from './values/written-digits';
 import { parseResponse, type Parsed } from './wire';
 import { stringifyYaml, yamlDocumentCount } from './formats/yaml';
 
@@ -48,6 +53,7 @@ export const canCopyWithAddedFields = (name: string) =>
 /**
  * Reads `text` as the app reads a file named `name` and returns it again as text with the columns `options` add
  * written into the rows as real fields (see withAddedFields), and any `dropOpts` columns removed.
+ * Numbers keep the spelling the file gives them (`1.50`), where the copy's format has it.
  * Undefined for a file it can't copy (canCopyWithAddedFields). Throws as parseResponse does on text it can't read.
  */
 export function copyWithAddedFields(
@@ -58,6 +64,18 @@ export function copyWithAddedFields(
 	dropOpts?: DropOptions
 ): DataCopy | undefined {
 	if (!canCopyWithAddedFields(name)) return undefined;
+	return keepingSpellings(() =>
+		copyOf(text, name, auiOptions, under, dropOpts)
+	);
+}
+
+function copyOf(
+	text: string,
+	name: string,
+	auiOptions: AuiOptions,
+	under?: AuiOptions,
+	dropOpts?: DropOptions
+): DataCopy {
 	const cells = [under ?? {}, auiOptions].map(cellReading);
 	const parsed = parseResponse(text, name, {
 		versions: cells.flatMap((c) => c.versions),
@@ -110,12 +128,22 @@ export function copyWithAddedFields(
 	}
 	// Guarded or chunked JSON, a CSV whose rows the app read as something else, XML, TOML.
 	if (parsed.unwrapped || parsed.csv || parsed.xml || parsed.toml)
-		return copy('json', `${stringify(value, 2)}\n`, ['format'], '.json');
+		return copy('json', `${spelledJson(value, 2)}\n`, ['format'], '.json');
 	return copy(
 		'json',
-		stringify(value, jsonIndent(text)) + eol,
+		spelledJson(value, jsonIndent(text)) + eol,
 		isJsonc(text) ? ['comments'] : []
 	);
+}
+
+/** Writes JSON with each number as its file spells it; too deeply nested for that, as JavaScript does. */
+function spelledJson(value: unknown, space?: number | string): string {
+	try {
+		return stringify(value, space, asSpelledJson);
+	} catch (e) {
+		if (!(e instanceof RangeError)) throw e;
+		return stringify(value, space);
+	}
 }
 
 /** Finds the indent the text's first nested line uses; none for JSON on one line. */
@@ -140,6 +168,7 @@ function rowValues(rows: unknown[], i: number, fields: readonly string[]) {
 	const row = rows[i];
 	const out: Record<string, unknown> = {};
 	for (const f of fields) out[f] = isPlainObject(row) ? row[f] : null;
+	if (isPlainObject(row)) keepWritten(row, out);
 	return out;
 }
 
@@ -163,8 +192,8 @@ function delimitedCopy(
 	const field = (s: string) => delimitedField(s, delimiter);
 	// An empty text as `""`, apart from a missing value, so the CSV reader tells them apart (quotedEmpties).
 	// Money a formula works out is its amount: a column of numbers, as a spreadsheet adds them up.
-	const valueField = (v: unknown) =>
-		v === '' ? '""' : field(valueText(moneyOf(v)?.amount ?? v));
+	const valueField = (v: unknown, written?: string) =>
+		v === '' ? '""' : field(written ?? valueText(moneyOf(v)?.amount ?? v));
 	const line = (cells: string[]) => cells.join(delimiter);
 	const header = names.flatMap((n, i) => [
 		...(dropSet?.has(n) ? [] : [head[i]]),
@@ -181,7 +210,9 @@ function delimitedCopy(
 				v === read[r][n] && v !== '' ? field(cells[i] ?? '') : valueField(v);
 			return [
 				...(dropSet?.has(n) ? [] : [cell]),
-				...(after.get(n) ?? []).map((f) => valueField(extra[f]))
+				...(after.get(n) ?? []).map((f) =>
+					valueField(extra[f], spellingAt(extra, f))
+				)
 			];
 		});
 		lines.push(line(out));
@@ -211,23 +242,25 @@ function jsonLines(
 	const own = parsed.log === 'json' && lines.length === rows.length;
 	return rows
 		.map((row, i) => {
-			if (!own || !isPlainObject(row)) return stringify(row);
+			if (!own || !isPlainObject(row)) return spelledJson(row);
 			let raw: unknown;
 			try {
 				raw = parseJson(lines[i]);
 			} catch {
-				return stringify(row);
+				return spelledJson(row);
 			}
 			const before = read[i];
-			if (!isPlainObject(raw) || !isPlainObject(before)) return stringify(row);
+			if (!isPlainObject(raw) || !isPlainObject(before))
+				return spelledJson(row);
 			// Each field as written, unless the app changed it (a mask, an unwrapped value).
 			const kept = Object.fromEntries(
 				Object.entries(raw)
 					.filter(([k]) => !dropSet?.has(k))
 					.map(([k, v]) => [k, row[k] === before[k] ? v : row[k]])
 			);
-			if (!root) return stringify(kept);
-			return stringify(
+			keepWritten(raw, kept);
+			if (!root) return spelledJson(kept);
+			return spelledJson(
 				withFields(kept, rowValues(rows, i, root.fields), root.after, dropSet)
 			);
 		})

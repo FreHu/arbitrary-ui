@@ -1,6 +1,6 @@
 import {
+	carryWritten,
 	copyKeepingWritten,
-	rememberWritten,
 	writtenAt
 } from './values/written-digits';
 import {
@@ -257,8 +257,7 @@ export function fillAddedColumns(
 			const parent = valueAt(r.cells, keys.slice(0, -1));
 			const v = isPlainObject(parent) ? parent[keys.at(-1)!] : undefined;
 			cells[p] = v === undefined ? null : v;
-			const written = writtenAt(parent, keys.at(-1)!);
-			if (written !== undefined) rememberWritten(cells, p, written);
+			carryWritten(parent, keys.at(-1)!, cells, p);
 			if (isPlainObject(parent)) map.set(p, parent);
 		}
 		parents.set(r.key, map);

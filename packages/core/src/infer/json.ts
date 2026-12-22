@@ -1,8 +1,11 @@
 import { memoLong } from './memo';
 import {
 	anyWritten,
+	keepsSpellings,
 	losesDigits,
+	rememberSpelling,
 	rememberWritten,
+	spellingAt,
 	writtenAt
 } from './values/written-digits';
 
@@ -104,11 +107,27 @@ function keepAsWritten(
 	return value;
 }
 
+/** Keeps a number as keepAsWritten does, and remembers how it is spelled. */
+function keepSpelled(
+	this: object,
+	key: string,
+	value: unknown,
+	context?: { source?: string }
+): unknown {
+	const kept = keepAsWritten.call(this, key, value, context);
+	if (typeof value === 'number' && context?.source)
+		rememberSpelling(this, key, context.source, kept);
+	return kept;
+}
+
 /** Parses JSON, with the reviver only where the text could hold a number a double can't (keepAsWritten). */
-const plainParse = (text: string): unknown =>
-	hasLongNumber(text) || BIG_EXPONENT.test(text)
+function plainParse(text: string): unknown {
+	if (keepsSpellings())
+		return JSON.parse(text, keepSpelled as Parameters<typeof JSON.parse>[1]);
+	return hasLongNumber(text) || BIG_EXPONENT.test(text)
 		? JSON.parse(text, keepAsWritten as Parameters<typeof JSON.parse>[1])
 		: JSON.parse(text);
+}
 
 const isSpace = (c: string) =>
 	c === ' ' || c === '\n' || c === '\r' || c === '\t';
@@ -190,6 +209,21 @@ function asWrittenJson(this: unknown, key: string, v: unknown): unknown {
 		if (written !== undefined) return rawJSON(written);
 	}
 	return v;
+}
+
+/** Matches a number as JSON may spell it. */
+const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+
+/**
+ * Writes a number as its file spells it (spellingAt), for `stringify`: `1.50`, and `1e400`, which is
+ * held as text. One JSON can't spell (`0x1F`) is the same number as JavaScript writes it.
+ */
+export function asSpelledJson(this: unknown, key: string, v: unknown): unknown {
+	const spelled = rawJSON && spellingAt(this, key);
+	if (spelled === undefined) return v;
+	if (JSON_NUMBER.test(spelled)) return rawJSON!(spelled);
+	// TOML's and YAML's infinity: JSON has none, and would write null.
+	return typeof v === 'number' && !Number.isFinite(v) ? spelled : v;
 }
 
 /** Turns a value on its way into JSON, as JSON.stringify's replacer does; `this` is the object holding it. */
@@ -310,8 +344,11 @@ export function parseJsonStringFresh(s: string): unknown {
 	}
 }
 
+const parseJsonStringOnce = memoLong(parseJsonStringFresh);
+
 /**
  * Remembers `parseJsonStringFresh` for long strings: callers of the same string share one
- * value and must not change it.
+ * value and must not change it. Read anew where spellings are kept, which the shared value may lack.
  */
-export const parseJsonString = memoLong(parseJsonStringFresh);
+export const parseJsonString = (s: string): unknown =>
+	keepsSpellings() ? parseJsonStringFresh(s) : parseJsonStringOnce(s);

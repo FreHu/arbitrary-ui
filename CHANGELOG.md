@@ -25,6 +25,7 @@
 
 ### Command line
 
+- `add-fields` keeps each number's spelling, and so does **The data with the added columns** under Export: `1.50` was written as `1.5`, `1E5` as `100000`, `1e400` as text.
 - `search` finds a value by what the page shows of it too, marked `"shown": true`, and takes `--locale` and `--tz`. Matching field names come in the file's order, not after the values.
 - `diff` on two languages' files, and `report` on a file that holds several, list the translations with wrong placeholders.
 

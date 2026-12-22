@@ -11,6 +11,51 @@ export type DecimalText = `${number}`;
 /** Holds, per object holding such numbers, each one's key and the digits written. */
 const WRITTEN = new WeakMap<object, Map<string, DecimalText>>();
 
+/**
+ * Holds, per object, how each of its numbers is spelled in its file where that isn't how JavaScript
+ * writes it: `1.50`, `1E5`, `0x1F`. Only for writing a file again (data-copy.ts): kept apart from
+ * WRITTEN, as nothing shows or counts by it, and filled only inside keepingSpellings.
+ */
+const SPELLED = new WeakMap<object, Map<string, string>>();
+
+let keeping = false;
+
+/** Runs `run` with the readers of JSON, YAML, TOML and the rest remembering how each number is spelled. */
+export function keepingSpellings<T>(run: () => T): T {
+	const before = keeping;
+	keeping = true;
+	try {
+		return run();
+	} finally {
+		keeping = before;
+	}
+}
+
+/** Tells a reader whether to call rememberSpelling for what it reads (see keepingSpellings). */
+export const keepsSpellings = () => keeping;
+
+/** Remembers that `holder[key]`, read as `value`, is spelled `text`, unless that is how it would be written. */
+export function rememberSpelling(
+	holder: object,
+	key: string | number,
+	text: string,
+	value: unknown
+) {
+	if (text === String(value) && typeof value !== 'string') return;
+	let map = SPELLED.get(holder);
+	if (!map) SPELLED.set(holder, (map = new Map()));
+	map.set(String(key), text);
+}
+
+/** Returns how the number at `holder[key]` is spelled in its file, where that is remembered. */
+export const spellingAt = (
+	holder: unknown,
+	key: string | number
+): string | undefined =>
+	typeof holder === 'object' && holder !== null
+		? SPELLED.get(holder)?.get(String(key))
+		: undefined;
+
 /** Counts the numbers remembered so far: none, and writing JSON out needn't look. */
 let remembered = 0;
 
@@ -49,11 +94,27 @@ export function writtenAt(
  */
 export function keepWritten(from: object, to: object) {
 	const map = WRITTEN.get(from);
-	if (!map) return;
+	const spelled = SPELLED.get(from);
+	if (!map && !spelled) return;
 	const a = from as Record<string, unknown>;
 	const b = to as Record<string, unknown>;
-	for (const [k, text] of map)
-		if (Object.hasOwn(b, k) && b[k] === a[k]) rememberWritten(to, k, text);
+	const kept = (k: string) => Object.hasOwn(b, k) && Object.is(b[k], a[k]);
+	for (const [k, text] of map ?? []) if (kept(k)) rememberWritten(to, k, text);
+	for (const [k, text] of spelled ?? [])
+		if (kept(k)) rememberSpelling(to, k, text, b[k]);
+}
+
+/** Carries how the number `from[key]` was written to `to[as]`, the same number under another name. */
+export function carryWritten(
+	from: unknown,
+	key: string | number,
+	to: Record<string, unknown>,
+	as: string
+) {
+	const written = writtenAt(from, key);
+	if (written !== undefined) rememberWritten(to, as, written);
+	const spelled = spellingAt(from, key);
+	if (spelled !== undefined) rememberSpelling(to, as, spelled, to[as]);
 }
 
 /**

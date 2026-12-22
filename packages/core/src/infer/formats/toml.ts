@@ -6,6 +6,7 @@ import { EVERY, everyPattern, type AuiOptions, type Path } from '../aui';
 import type { TextRange } from '../locate';
 import { memoLong } from '../memo';
 import { setOwn } from '../record';
+import { keepsSpellings, rememberSpelling } from '../values/written-digits';
 
 /**
  * Reads a TOML text: its tables as objects, an integer past 2^53 as a BigInt (exact, as JSON's are), and
@@ -14,8 +15,11 @@ import { setOwn } from '../record';
  */
 export function readToml(text: string): Record<string, unknown> {
 	try {
+		const read = (t: string) =>
+			parse(t, { integersAsBigInt: 'asNeeded', maxDepth: 500 });
 		return written(
-			parse(text, { integersAsBigInt: 'asNeeded', maxDepth: 500 })
+			read(text),
+			keepsSpellings() ? read(markedNumbers(text)) : undefined
 		) as Record<string, unknown>;
 	} catch (e) {
 		if (!(e instanceof TomlError)) throw e;
@@ -57,18 +61,90 @@ export function looksToml(text: string): boolean {
 
 /**
  * Turns TOML's dates back into their text, everywhere in the value. TOML writes the milliseconds a time
- * has; one written without them (`07:32:00`) comes back without them too.
+ * has; one written without them (`07:32:00`) comes back without them too. `marked`, the same value read
+ * from markedNumbers, says how each number is spelled.
  */
-function written(v: unknown): unknown {
+function written(v: unknown, marked?: unknown): unknown {
 	if (v instanceof TomlDate)
 		return v.toISOString().replace(/\.000(?=Z|[+-]\d\d:\d\d|$)/, '');
-	if (Array.isArray(v)) return v.map(written);
-	if (v && typeof v === 'object') {
-		const out: Record<string, unknown> = {};
-		for (const [k, x] of Object.entries(v)) setOwn(out, k, written(x));
+	if (!v || typeof v !== 'object') return v;
+	const at = (k: string | number) =>
+		(marked as Record<string | number, unknown> | undefined)?.[k];
+	const spell = (out: object, k: string | number, x: unknown) => {
+		const m = at(k);
+		if (typeof m === 'string' && m.startsWith(MARK) && typeof x !== 'string')
+			rememberSpelling(out, k, m.slice(MARK.length), x);
+	};
+	if (Array.isArray(v)) {
+		const out = v.map((x, i) => written(x, at(i)));
+		v.forEach((x, i) => spell(out, i, x));
 		return out;
 	}
-	return v;
+	const out: Record<string, unknown> = {};
+	for (const [k, x] of Object.entries(v)) {
+		setOwn(out, k, written(x, at(k)));
+		spell(out, k, x);
+	}
+	return out;
+}
+
+/** Starts the text markedNumbers puts in a number's place: a control character no TOML text may hold. */
+const MARK = '\u0001';
+/** Matches a number where a value starts; a date (`1979-05-27`) and a time go on past it. */
+const NUMBER =
+	/[+-]?(?:0x[\da-f_]+|0o[0-7_]+|0b[01_]+|inf|nan|\d[\d_]*(?:\.[\d_]+)?(?:e[+-]?[\d_]+)?)(?=[\s,\]}#]|$)/iy;
+const QUOTED =
+	/"""[\s\S]*?(?:"""+|$)|'''[\s\S]*?(?:'''+|$)|"(?:\\.|[^"\\\n])*"|'[^'\n]*'/y;
+
+/**
+ * Rewrites a TOML text with every number as a string of its spelling, marked: the parser says nothing of
+ * how a number is written, and read again this way it does.
+ */
+function markedNumbers(text: string): string {
+	let out = '';
+	/** Holds the lists and inline tables open around the place read. */
+	const open: string[] = [];
+	/** Tells a value from a key or a table's header, where digits are a name. */
+	let inValue = false;
+	const take = (re: RegExp, at: number) => {
+		re.lastIndex = at;
+		return re.exec(text)?.[0];
+	};
+	for (let i = 0; i < text.length;) {
+		const c = text[i];
+		let token = c;
+		if (c === '"' || c === "'") token = take(QUOTED, i) ?? c;
+		else if (c === '#') token = text.slice(i, lineEnd(text, i));
+		else if (!inValue) {
+			if (c === '=') inValue = true;
+			else if (c === '}' && open.at(-1) === '{') {
+				open.pop();
+				inValue = true;
+			}
+		} else if (c === '[' || c === '{') {
+			open.push(c);
+			inValue = c === '[';
+		} else if (c === ']' || c === '}') open.pop();
+		else if (c === ',') inValue = open.at(-1) !== '{';
+		else if (c === '\n') inValue = open.length > 0;
+		else if (/[\s=[,]/.test(text[i - 1])) {
+			const number = take(NUMBER, i);
+			if (number) {
+				out += `"\\u0001${number}"`;
+				i += number.length;
+				continue;
+			}
+		}
+		out += token;
+		i += token.length;
+	}
+	return out;
+}
+
+/** Finds the end of the line `at` is on. */
+function lineEnd(text: string, at: number) {
+	const end = text.indexOf('\n', at);
+	return end < 0 ? text.length : end;
 }
 
 /** Holds a key's line or a table's header: the value's path, and where it is written, key to value's end. */

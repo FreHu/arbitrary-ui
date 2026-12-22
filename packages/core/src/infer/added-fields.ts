@@ -208,6 +208,7 @@ function tableFields(
 	for (const r of table.rows) {
 		const values: Record<string, unknown> = {};
 		for (const f of fields) values[f] = r.cells[f] ?? null;
+		keepWritten(r.cells, values);
 		rows.set(r.key, values);
 	}
 	return {
@@ -268,5 +269,6 @@ export function withFields(
 	for (const [f, v] of Object.entries(values))
 		if (!Object.hasOwn(out, f)) setOwn(out, f, v);
 	keepWritten(item, out);
+	keepWritten(values, out);
 	return out;
 }

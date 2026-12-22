@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { copyWithAddedFields } from './data-copy';
 import type { AuiOptions } from './aui';
+import { parseJson, stringify } from './json';
 import { cols } from './infer-testing';
 
 const add: AuiOptions = { $: { columns: cols('...', 'customer.name') } };
@@ -35,6 +36,106 @@ describe('a copy of a data file with the added fields', () => {
 			'- amount: 0.1234567890123456789012\n  customer: { name: Ann }\n';
 		const copy = copyWithAddedFields(text, 'o.yaml', add)!;
 		expect(copy.text).toContain('amount: 0.1234567890123456789012');
+	});
+
+	describe('numbers keep the spelling the file gives them', () => {
+		const rows =
+			'[{"a":1.50,"b":1E5,"c":1e400,"d":-0,"e":10.0,"in":{"n":2.50,"list":[1.10,1e2]}},{"a":2,"b":3,"c":4,"d":5,"e":6,"in":{"n":7}}]';
+		const plus: AuiOptions = {
+			$: { columns: cols('...', 'in.n'), compute: { double: 'a * 2' } }
+		};
+		it('in JSON, a number moved up among them; a formula’s as worked out', () => {
+			expect(copyWithAddedFields(rows, 'o.json', plus)!.text).toBe(
+				'[{"a":1.50,"double":3,"b":1E5,"c":1e400,"d":-0,"e":10.0,"in":{"n":2.50,"list":[1.10,1e2]},"in.n":2.50},{"a":2,"double":4,"b":3,"c":4,"d":5,"e":6,"in":{"n":7},"in.n":7}]'
+			);
+		});
+
+		it('in JSON with no field added, in JSONC and in a table inside a row', () => {
+			expect(copyWithAddedFields(rows, 'o.json', {})!.text).toBe(rows);
+			expect(copyWithAddedFields(`// a\n${rows}`, 'o.jsonc', {})!.text).toBe(
+				rows
+			);
+			const nested =
+				'[{"id":1,"lines":[{"p":1.50,"x":{"y":3.0}},{"p":2.00,"x":{"y":4}}]},{"id":2,"lines":[{"p":3.10,"x":{"y":5}},{"p":4,"x":{"y":6}}]}]';
+			const copy = copyWithAddedFields(nested, 'o.json', {
+				'$[*].lines': { columns: cols('...', 'x.y') }
+			})!;
+			expect(copy.text).toContain('{"p":1.50,"x":{"y":3.0},"x.y":3.0}');
+			expect(copy.text).toContain('{"p":3.10,');
+		});
+
+		it('in JSON lines', () => {
+			const line = '{"level":30,"ms":1.50,"req":{"t":2.0}}';
+			const copy = copyWithAddedFields(`${line}\n${line}\n`, 'a.ndjson', {
+				$: { columns: cols('...', 'req.t') }
+			})!;
+			expect(copy.text.split('\n')[0]).toBe(
+				'{"level":30,"ms":1.50,"req":{"t":2.0},"req.t":2.0}'
+			);
+		});
+
+		it('in YAML, merged and aliased ones too', () => {
+			const text =
+				'- &one\n  a: 1.50\n  b: 0x1F\n  c: 1e400\n  d: 1E5\n  in:\n    n: .inf\n    list:\n      - 2.0\n- <<: *one\n  d: 3.10\n';
+			const copy = copyWithAddedFields(text, 'o.yaml', {
+				$: { columns: cols('...', 'in.n') }
+			})!;
+			expect(copy.text.match(/a: 1\.50\n/g)).toHaveLength(2);
+			expect(copy.text).toContain('b: 0x1F\n');
+			expect(copy.text).toContain('c: 1e400\n');
+			expect(copy.text).toContain('d: 1E5\n');
+			expect(copy.text).toContain('- 2.0\n');
+			expect(copy.text).toContain('in.n: .inf\n');
+			expect(copy.text).toContain('d: 3.10\n');
+		});
+
+		it('from TOML where JSON has the spelling, else as the same number', () => {
+			const text = [
+				'1234 = 1.50 # 2.50',
+				'day = 1979-05-27',
+				'at = 1979-05-27 07:32:00',
+				'text = "= 1.50"',
+				'long = """',
+				'x = 3.10',
+				'"""',
+				'mixed = [1.10, { 5 = 1E5, z = {} }, 0x1F, [2.0],',
+				'  4.0]',
+				'big = 1_000.50',
+				'[[p.1]]',
+				'v = 1.0',
+				'[[p.1]]',
+				'v = +2.0'
+			].join('\n');
+			const out = copyWithAddedFields(text, 'o.toml', {})!.text;
+			expect(out).toContain('"1234": 1.50,');
+			expect(out).toContain('"day": "1979-05-27"');
+			expect(out).toContain('"text": "= 1.50"');
+			expect(out).toContain('"long": "x = 3.10\\n"');
+			expect(out.replace(/\s+/g, '')).toContain(
+				'"mixed":[1.10,{"5":1E5,"z":{}},31,[2.0],4.0]'
+			);
+			expect(out).toContain('"big": 1000.5');
+			expect(out.replace(/\s+/g, '')).toContain('[{"v":1.0},{"v":2}]');
+		});
+
+		it('from XML, whose copy is JSON', () => {
+			const out = copyWithAddedFields(
+				'<o><i w="1.50"><p>2.00</p><q>1.10</q><q>3</q></i><i w="2"><p>3</p><q>4</q></i></o>',
+				'o.xml',
+				{}
+			)!.text.replace(/\s+/g, '');
+			expect(out).toContain('"@w":1.50,"p":2.00,"q":[1.10,3]');
+		});
+
+		it('but a masked one is written masked, and nothing else changes its spelling later', () => {
+			expect(
+				copyWithAddedFields('[{"a":1.50,"b":2.50},{"a":3,"b":4}]', 'o.json', {
+					'$[*].a': { mask: 'redact' }
+				})!.text
+			).toMatch(/^\[\{"a":"[^"]+","b":2\.50\}/);
+			// The copy's readers alone keep spellings: the page's JSON writes the number.
+			expect(stringify(parseJson('{"a":1.50}'))).toBe('{"a":1.5}');
+		});
 	});
 
 	it('JSON on one line stays on one line', () => {

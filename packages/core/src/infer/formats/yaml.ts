@@ -25,8 +25,11 @@ import { valueAt } from '../guards';
 import { hasLongNumber } from '../json';
 import {
 	anyWritten,
+	keepsSpellings,
 	losesDigits,
+	rememberSpelling,
 	rememberWritten,
+	spellingAt,
 	writtenAt
 } from '../values/written-digits';
 
@@ -88,12 +91,51 @@ function rememberAt(value: unknown, longer: [Path, string, Node][]) {
  * Remembers the written digits of each decimal a merge key (`<<: *base`) copies into another map: toJs
  * makes that map an object of its own, which rememberAt, going by where the decimal is written, misses.
  */
-function rememberMerged(
+const rememberMerged = (
 	doc: Document,
 	value: unknown,
 	longer: [Path, string, Node][]
+) =>
+	fileByNode(
+		doc,
+		value,
+		new Map(longer.map(([, source, node]) => [node, source])),
+		rememberWritten
+	);
+
+/** Remembers how each number is spelled, on the objects toJs made of the document. */
+function rememberSpellings(doc: Document, value: unknown, numbers: Node[]) {
+	fileByNode(
+		doc,
+		value,
+		new Map(numbers.map((n) => [n, (n as { source?: string }).source ?? ''])),
+		(js, key, source) =>
+			rememberSpelling(js, key, source, (js as Record<string, unknown>)[key])
+	);
+}
+
+/** Lists the scalars that read as a number. */
+function numbersIn(doc: Document): Node[] {
+	const out: Node[] = [];
+	visit(doc, {
+		Scalar: (_, node) => {
+			if (
+				(typeof node.value === 'number' || typeof node.value === 'bigint')
+				&& node.source
+			)
+				out.push(node);
+		}
+	});
+	return out;
+}
+
+/** Calls `file` with each object that holds a node of `texts` in the document's value, by an alias too. */
+function fileByNode(
+	doc: Document,
+	value: unknown,
+	texts: ReadonlyMap<Node, string>,
+	file: (holder: object, key: string | number, text: string) => void
 ) {
-	const digits = new Map(longer.map(([, source, node]) => [node, source]));
 	const walking = new Set<Node>();
 	const walk = (at: unknown, js: unknown) => {
 		const node = unaliased(at, doc);
@@ -102,8 +144,8 @@ function rememberMerged(
 		walking.add(node);
 		const each = (key: string | number, child: unknown) => {
 			const target = unaliased(child, doc);
-			const source = target && digits.get(target);
-			if (source) rememberWritten(js, key, source);
+			const source = target && texts.get(target);
+			if (source) file(js, key, source);
 			else walk(target, (js as Record<string | number, unknown>)[key]);
 		};
 		if (isMap(node))
@@ -143,6 +185,7 @@ export function readYaml(text: string): {
 	if (!Array.isArray(docs) || !docs.length)
 		return { value: null, duplicates: [] };
 	for (const d of docs) if (d.errors.length) throw d.errors[0];
+	const spelled = keepsSpellings() ? docs.map(numbersIn) : undefined;
 	const longer =
 		NOT_AS_WRITTEN.test(text) || hasLongNumber(text)
 			? docs.map(keepAsWritten)
@@ -154,6 +197,8 @@ export function readYaml(text: string): {
 			if (longer[i].length && text.includes('<<'))
 				rememberMerged(docs[i], v, longer[i]);
 		});
+	if (spelled)
+		values.forEach((v, i) => rememberSpellings(docs[i], v, spelled[i]));
 	const several = values.length > 1;
 	return {
 		value: several ? values : values[0],
@@ -187,8 +232,10 @@ const WRITTEN_TAG: ScalarTag = {
 	stringify: (item) => (item.value as WrittenNumber).text
 };
 
-/** Swaps each number whose written digits are remembered for them (writtenAt). */
+/** Swaps each number whose spelling or written digits are remembered for them (spellingAt, writtenAt). */
 function asWritten(this: unknown, key: unknown, value: unknown) {
+	const spelled = spellingAt(this, key as string | number);
+	if (spelled !== undefined) return new WrittenNumber(spelled);
 	if (typeof value !== 'number') return value;
 	const text = writtenAt(this, key as string | number);
 	return text === undefined ? value : new WrittenNumber(text);
@@ -200,7 +247,7 @@ function asWritten(this: unknown, key: unknown, value: unknown) {
  */
 export function stringifyYaml(value: unknown, documents = false): string {
 	const one = (v: unknown) =>
-		anyWritten()
+		anyWritten() || keepsSpellings()
 			? stringify(v, asWritten, { lineWidth: 0, customTags: [WRITTEN_TAG] })
 			: stringify(v, { lineWidth: 0 });
 	return documents && Array.isArray(value)

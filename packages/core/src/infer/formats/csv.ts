@@ -16,7 +16,12 @@ import { MISSING_WORDS } from '../missing-words';
 import { localNumbers } from '../values/numerals';
 import { recordOf } from '../record';
 import { rememberHeader } from '../header-columns';
-import { losesDigits, rememberWritten } from '../values/written-digits';
+import {
+	keepsSpellings,
+	losesDigits,
+	rememberSpelling,
+	rememberWritten
+} from '../values/written-digits';
 
 /**
  * Holds CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
@@ -1682,10 +1687,12 @@ export function typedRows(
 	const rows = body.map((_, r) => recordOf(names, (c) => columns[c][r]));
 	// A number written with more digits than its double holds keeps them beside it (written-digits.ts).
 	cells.forEach((c, i) => {
-		if (!c.filled.some((t) => t.length > 16)) return;
+		if (!keepsSpellings() && !c.filled.some((t) => t.length > 16)) return;
 		for (let r = 0; r < rows.length; r++) {
 			const v = columns[i][r];
 			const text = body[r][i]?.trim();
+			if (keepsSpellings() && typeof v === 'number' && text)
+				rememberSpelling(rows[r], names[i], text, v);
 			if (typeof v === 'number' && text && losesDigits(text, v))
 				rememberWritten(rows[r], names[i], text);
 		}

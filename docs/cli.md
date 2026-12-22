@@ -232,6 +232,7 @@ arbitrary-ui add-fields orders.csv --options view.aui.json -o flat.csv
   - A cell the table shows empty is `null`. In CSV, it is an empty cell.
   - Tables inside rows (`"$.orders[].lineItems"`) get their columns too.
 - **What stays.** Every field the file had stays, in its order.
+  - A number keeps its spelling: `1.50`, `1E5`, `1e400`. Where the copy is JSON and the file isn't, a spelling JSON doesn't have (`0x1F`, `1_000`) becomes the same number.
   - Fields with a `mask` option are written masked, as an exported page carries them.
   - A column the data already has is never written again. So running it on its own copy changes nothing.
 - **Values, not what the cell shows.** The column's label, format and other options aren't in the copy.

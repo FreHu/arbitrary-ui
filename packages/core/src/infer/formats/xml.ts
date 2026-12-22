@@ -16,7 +16,11 @@ import type { TextRange } from '../locate';
 import { edmTimeOfDay } from './odata';
 import { knownLists } from './xml-formats';
 import { setOwn } from '../record';
-import { rememberWritten } from '../values/written-digits';
+import {
+	keepsSpellings,
+	rememberSpelling,
+	rememberWritten
+} from '../values/written-digits';
 
 /** Tells whether a name is XML data: `.xml`, and feeds (`.rss`, `.atom`). SVG is a drawing, not data. */
 export const isXmlName = (name: string) => readerKindOf(name) === 'xml';
@@ -212,6 +216,13 @@ function edmValue(
 	return { value: text };
 }
 
+/** Remembers how a number in `holder` is spelled, for a copy of the file (keepingSpellings). */
+function spell(holder: object, key: string | number, text?: string) {
+	const value = (holder as Record<string | number, unknown>)[key];
+	if (text !== undefined && keepsSpellings() && typeof value === 'number')
+		rememberSpelling(holder, key, text.trim(), value);
+}
+
 function valueOf(el: Element, key: string, shape: Shape): unknown {
 	const typed = (k: string, value: string) => {
 		const r = shape.reads.get(k);
@@ -223,11 +234,15 @@ function valueOf(el: Element, key: string, shape: Shape): unknown {
 	if (!shape.objects.has(key))
 		return text === undefined ? null : typed(textKey, text);
 	const obj: Record<string, unknown> = {};
+	const put = (field: string, k: string, written: string) => {
+		setOwn(obj, field, typed(k, written));
+		spell(obj, field, written);
+	};
 	for (const [name, value] of el.attributes) {
 		const field = ATTRIBUTE_PREFIX + name;
-		setOwn(obj, field, typed(childKey(key, field), value));
+		put(field, childKey(key, field), value);
 	}
-	if (text !== undefined) setOwn(obj, TEXT_KEY, typed(textKey, text));
+	if (text !== undefined) put(TEXT_KEY, textKey, text);
 	for (const [name, children] of byName(el)) {
 		const k = childKey(key, name);
 		const reads = children.map(
@@ -236,6 +251,8 @@ function valueOf(el: Element, key: string, shape: Shape): unknown {
 		const values = reads.map((r) => r.value);
 		const list = shape.lists.has(k);
 		setOwn(obj, name, list ? values : values[0]);
+		if (list) children.forEach((c, i) => spell(values, i, textOf(c)));
+		else spell(obj, name, textOf(children[0]));
 		// A decimal keeps the digits its feed wrote (`32.3800`), as a JSON file's do.
 		reads.forEach((r, i) => {
 			if (r.written !== undefined && list)
