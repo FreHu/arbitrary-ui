@@ -16,6 +16,10 @@
 - **Items matched by** offers **all their values**.
 - **Copy differences** and `arbitrary-ui diff` write numbers with the decimals of the file: `16.90`, not `16.9`.
 
+### Exported pages
+
+- A page is about 0.36 MB smaller: it leaves out code that only the apps use, such as the Markdown editing field.
+
 ### Fixed: exported pages
 
 - Saving an open exported page from the browser no longer stores the document again. The table showed three times in the copy, and a 2 MB page grew to 6 MB.

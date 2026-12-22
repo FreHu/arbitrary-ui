@@ -236,7 +236,7 @@ In a GitHub Actions job that runs on `pull_request`:
   - Go: `gotestsum --junitfile results.xml`
   - .NET: `dotnet test --logger trx`
 - **Maven and Gradle write a file per test class.** Export reads one file, so pick the one you want.
-- **An artifact holds 3.74 MiB.** The page carries about 2 MB of the viewer, so a run of a few thousand tests fits. A bigger page gets a warning: GitHub answers it with a 503, which looks like an outage.
+- **An artifact holds 3.74 MiB.** The page carries about 1.8 MB of the viewer, so a run of a few thousand tests fits. A bigger page gets a warning: GitHub answers it with a 503, which looks like an outage.
 - **The machine's details stay in the page.** The machine's name and Java's system properties start hidden, but an export carries them. In CI that's the runner's. Exported on your own machine, it carries yours.
 - **Your aui file beside the results wins**, as for any file: `results.aui.json` can rename, hide or sort the columns.
 
