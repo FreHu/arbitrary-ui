@@ -4,26 +4,20 @@
 
 ### Fixed: files changed and wrong figures
 
-- **Save view** no longer drops settings from the aui file after you change the view and change it back. A dragged column brought back every column the file leaves out, and **Table** after **Show as code** removed a graph. Sorts, filters, cards, page size and **Don't compare** did the same.
+- **Save view** no longer drops some settings from the aui file after you change the view and change it back.
 - Editing a file with Windows line ends keeps them. Saving used to rewrite every line of the file.
 - Totals, the smallest and the largest value keep the decimals of their column. They were rounded to the first number's: `1` and `2.375` totaled "3", with "2" as the largest.
-- The smallest and the largest value count numbers written as text (`"19.99"`), as a sum does.
-- A copy with added columns (**The data with the added columns** under Export, and `add-fields`) keeps each number as written. `1.50` became `1.5`, `1E5` became `100000`, and `1e400` became text.
+- The smallest and the largest value count numbers written as text (`"19.99"`).
+- A copy with added columns (**The data with the added columns** under Export, and `add-fields`) - fixed `1.50` turning to `1.5`, `1E5` to `100000`, and `1e400` to text.
 - `-o` on the command line refuses to write over the data file it reads. Only `add-fields` did, and not when the name was typed in another letter case.
-
-### Serilog logs: names to change
-
-- A Serilog log (CLEF) keeps its fields as written: `@t`, `@l`, `@mt`, `@x` and `@i`. They were read as `time`, `level`, `template`, `exception` and `eventId`.
-  - **To change:** a `select` query, a JSON Schema and a formula given to `expr` that use the old names. For `$[?@.level == "Error"]`, write `$[?@["@l"] == "Error"]`.
-  - **Nothing to change:** aui files with the old names keep working, and the table looks the same.
 
 ### Everywhere
 
 - **Show only this**, in the menu of a nested object or list, shows that part alone. The path above it (`$ › data › search › nodes`) leads back out, and Save view keeps it.
-- **Find** also matches what the page shows: "Paid" for a status `P`, "Aug 15" for a date, "€1,234.50" for an amount.
+- **Find** also matches what the page shows, not just the original data: "Paid" for a relabelled status `P`, "Aug 15" for a date, "€1,234.50" for an amount.
 - **Find** lists matching field names however many values match. Past 1,000 values it listed none.
-- **Find** marks matches in a document that `select` narrows to one part. In VS Code and the tag it marked none.
-- The table search looks inside nested objects and lists for their values, not their JSON: `id` no longer keeps every item with a nested ID.
+- **Find** now marks matches in a document that `select` narrows to one part.
+- The table search looks inside nested objects and lists for their values, not their JSON: `id` no longer finds every item with a nested ID.
 - A total says when it leaves cells out: "2 of 3 counted" for `10.50`, `12.25` and `about 20`. So do group totals and a column's charts.
 - Translations side by side mark the ones with wrong placeholders, such as `{cout}` for `{count}`, and **Wrong placeholders** shows these alone. **Source language** in a column's menu picks the language they are compared with.
 - Placeholders in translations are colored, so the words to translate stand out. `"language": "icu"` in the aui file does it for any field.
@@ -40,11 +34,7 @@
 
 - A new visit opens the file you had open when you left. Where the browser asks first, Home offers **Reopen**.
 - **Alt+click** on a value and the path in the header find the right place in a file with Windows line ends.
-- A text above 150 MB opens read-only in the editor, where typing used to freeze the page.
-
-### VS Code
-
-- The offer to show a markdown file's images from the web is visible. It was under the preview's buttons, where it couldn't be clicked, and so was a `heading` from the aui file.
+- A text above 150 MB opens read-only in the code editor, where typing used to freeze the page.
 
 ### Command line
 
