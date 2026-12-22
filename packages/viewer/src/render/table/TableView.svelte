@@ -12,7 +12,7 @@
 
 <script lang="ts">
 	import { inBackground, startInBackground } from '../in-background';
-	import { tooltip } from '../tooltip.svelte.ts';
+	import { sayAt, tooltip } from '../tooltip.svelte.ts';
 	import { oneStopInTree, treeKey } from '../tab-keys';
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
@@ -81,6 +81,8 @@
 	import { dateFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { distributionFilter, weekHourFilter } from './distribution-filter';
 	import * as picking from './picked-copy';
+	import { DoubleClicks, holdsControl } from './double-click';
+	import { TypedNumber } from './typed-number';
 	import { cellMenuFromKeys } from './cursor-cell';
 
 	/** Sets how many rows a table needs before its headings show their value distribution: fewer, and you read the rows. */
@@ -956,6 +958,43 @@
 
 	/** Marks that the table itself has focus, not picking: its arrows move a cursor cell (moveKey). */
 	let browsing = $state(false);
+	/** Takes a number typed over the cells, which would open menus and choose from them. */
+	const numberKeys = new TypedNumber({
+		shown: () => !!menus.menu?.digit,
+		close: () => {
+			menus.dropDigitMenu();
+			sel.focus();
+		}
+	});
+	/** Hands a number's keys to numberKeys, on the table or in the menu a digit of it opened. */
+	function onNumberKey(e: KeyboardEvent) {
+		const onTable = e.target === grid;
+		if (!onTable && !menus.menu?.digit) return;
+		if (!numberKeys.key(e, onTable)) return;
+		e.preventDefault();
+		e.stopPropagation();
+	}
+
+	const doubleClicks = new DoubleClicks();
+	/**
+	 * Opens the one cell double-clicked as a field, Edit values staying off; for one that can't be changed,
+	 * says why. Not where the first click already did something: picked the item, opened a list, followed a
+	 * link. A yes or no has nothing to type, and flips only on Edit values' click.
+	 */
+	function onDoubleClick(e: MouseEvent) {
+		const edit = s.edit;
+		if (!edit || edit.on || pivot || placeOf || sel.on) return;
+		if (!doubleClicks.is(e)) return;
+		const at = sel.cellOf(e.target as Element);
+		if (!at || holdsControl(at.cell)) return;
+		const { row, column, cell } = at;
+		const v = row.cells[column];
+		if (typeof v === 'boolean') return;
+		const why = cellModel.readonlyTitle(column, v);
+		if (why === undefined && editCell(row, column, true)) return;
+		sayAt(cell, why ?? t('table.editPlace'));
+	}
+
 	/** Tells whether a row is the cursor's: while picking rows, or while the table has focus. */
 	const cursorOn = $derived(sel.on || browsing);
 
@@ -1122,14 +1161,14 @@
 	});
 
 	/**
-	 * Opens a data cell as a field holding its value as written in the text, while editing is on. Says
-	 * whether it did: not for a value the text doesn't write by itself, nor in a pivot or a table split
+	 * Opens a data cell as a field holding its value as written in the text, while editing is on, or
+	 * `alone`: this one, double-clicked with editing off, and those Tab goes on to. Says whether it did: not for a value the text doesn't write by itself, nor in a pivot or a table split
 	 * into rows, whose cells aren't the data's. The keyboard's cell goes there, for the arrows to go on
 	 * from once the field closes.
 	 */
-	function editCell(row: Row, c: ColumnKey): boolean {
+	function editCell(row: Row, c: ColumnKey, alone = false): boolean {
 		const edit = s.edit;
-		if (!edit?.on || pivot || placeOf) return false;
+		if (!edit || !(edit.on || alone) || pivot || placeOf) return false;
 		const at = cellModel.cellPath(row, c);
 		const value = edit.written(at);
 		if (value === undefined) return false;
@@ -1233,7 +1272,8 @@
 			const row = navRows[r];
 			if (!row) return;
 			if (opensField(row, columns[c])) {
-				editCell(row, columns[c]);
+				// Also with editing off, from a cell a double-click opened.
+				editCell(row, columns[c], true);
 				return;
 			}
 		}
@@ -1397,6 +1437,7 @@
 <div
 	bind:this={block}
 	class="au-table-block table-block"
+	onkeydowncapture={onNumberKey}
 	{@attach maximize(() => maximized)}
 >
 	{#if activeGroup}
@@ -1592,7 +1633,13 @@
 					onkeydown={onBoxKey}
 					oncopy={onTableCopy}
 					oncontextmenu={(e) => cellMenuFromKeys(e, e.currentTarget)}
-					onmousedown={(e) => sel.startDrag(e)}
+					onpointerdown={doubleClicks.pointerdown}
+					onmousedown={(e) => {
+						doubleClicks.mousedown(e);
+						sel.startDrag(e);
+					}}
+					onmouseup={doubleClicks.mouseup}
+					ondblclick={onDoubleClick}
 					onmouseover={(e) => sel.dragOver(e)}
 					role={cursorOn ? 'grid' : undefined}
 					aria-multiselectable={sel.on || undefined}

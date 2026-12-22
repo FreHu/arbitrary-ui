@@ -40,6 +40,7 @@
 		x={menus.menu.x}
 		y={menus.menu.y}
 		items={menus.items}
+		focusItself={menus.menu.digit}
 		onclose={() => {
 			menus.menu = undefined;
 			onclosed();

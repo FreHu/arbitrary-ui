@@ -156,13 +156,11 @@ export class TableCells {
 	}
 
 	/**
-	 * Says why a cell can't be changed while editing is on: its column is worked out or converted, or
-	 * it holds several values. None for a cell a click opens, or while editing is off.
+	 * Says why a cell can't be changed where the host writes the text: its column is worked out or
+	 * converted, or it holds several values. None for a cell that opens as a field.
 	 */
-	#readonlyTitle(c: ColumnKey, v: unknown): string | undefined {
-		const h = this.#host;
-		if (!h.settings.edit?.on) return undefined;
-		const cm = h.columns;
+	readonlyTitle(c: ColumnKey, v: unknown): string | undefined {
+		const cm = this.#host.columns;
 		if (cm.isFormula(c)) return t('table.editComputed');
 		if (cm.convertedFrom.has(c)) return t('table.editConverted');
 		return typeof v === 'object' && v !== null
@@ -384,7 +382,10 @@ export class TableCells {
 					.filter(Boolean)
 					.join('\n') || undefined,
 			worked: this.#filledTitle(row, c),
-			readonly: pivot ? undefined : this.#readonlyTitle(c, v),
+			readonly:
+				pivot || !this.#host.settings.edit?.on
+					? undefined
+					: this.readonlyTitle(c, v),
 			keyMark: at ? keyMarkAt(s, at) : undefined,
 			dataPath: placed && pathAttr(s, placed),
 			scaleBg: cm.cellScale(c, v, pos, cm.colorRanges[i]),

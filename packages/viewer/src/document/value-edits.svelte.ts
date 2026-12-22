@@ -363,11 +363,13 @@ export class ValueEdits implements ValueEditing {
 	redo = () => this.#step(this.#undone, this.#done, false);
 
 	/**
-	 * Takes Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y while editing is on and no field has the keys (a field's
-	 * undo is its own typing). Says whether the key was its own.
+	 * Takes Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y while editing is on, or a change was made with it off (a cell
+	 * double-clicked), and no field has the keys (a field's undo is its own typing). Says whether the key was its own.
 	 */
 	key(e: KeyboardEvent): boolean {
-		if (!this.on || !(e.ctrlKey || e.metaKey) || e.altKey) return false;
+		const made = this.#done.length + this.#undone.length > 0;
+		if (!this.on && !made) return false;
+		if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
 		if (typingIn(e.target)) return false;
 		const k = e.key.toLowerCase();
 		const redo = (k === 'z' && e.shiftKey) || k === 'y';

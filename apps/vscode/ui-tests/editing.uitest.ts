@@ -63,6 +63,7 @@ describe('editing the data and its options', () => {
 			'crew.json': '[{"name":"Ann"}]',
 			'stock.csv': STOCK,
 			'goods.csv': STOCK,
+			'double.csv': STOCK,
 			'prices.csv': 'sku,price,qty\nA-1,10,2\nB-2,20,1\n',
 			'prices.aui.json': PRICES_AUI,
 			'crew.aui.json': '{}',
@@ -264,6 +265,36 @@ describe('editing the data and its options', () => {
 
 			await step('Ctrl+Z in the preview puts the old price back');
 			// Enter left the keyboard on the table, in the webview: no focus() to lose it.
+			await page.keyboard.press('Control+z');
+			await fileHolds(file, STOCK);
+		}));
+
+	test('a double-click changes one cell with Edit values off, and Ctrl+Z takes it back', () =>
+		vs.run('double-click-cell', async ({ page, folder, step }) => {
+			await step('open double.csv and its preview, Edit values off');
+			await openFile(page, 'double.csv');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			await previewShows(view, 'A-1');
+			const file = join(folder, 'double.csv');
+
+			await step(
+				'double-click the price, type another, Enter: written at once'
+			);
+			await view.locator('td[data-key="price"]').first().dblclick();
+			const field = view.getByRole('textbox', { name: /^Price/ });
+			await field.waitFor();
+			await page.keyboard.type('16.50');
+			await page.keyboard.press('Enter');
+			await fileHolds(file, STOCK.replace('10.50', '16.50'));
+			assert.equal(
+				await view
+					.getByRole('button', { name: 'Edit values' })
+					.getAttribute('aria-pressed'),
+				'false'
+			);
+
+			await step('Ctrl+Z takes it back');
 			await page.keyboard.press('Control+z');
 			await fileHolds(file, STOCK);
 		}));

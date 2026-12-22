@@ -261,7 +261,10 @@ Both ignore case and accents, except a regular expression. Both find a value as 
 
 Where the host can write the document's text, a table's cells and a markdown file's text can be changed in place: in the web app ([web-app.md](web-app.md#changing-values)) and the VS Code preview, for a CSV, TSV, JSON or markdown document.
 
-- **Edit values** turns it on, as does E. A click on a cell, or F2 or Enter on the table's cursor cell, opens the cell as a field. `?` lists these keys.
+- **A double-click on a cell** opens that one cell as a field, its whole value selected, so Ctrl+C still copies it. It needs a mouse: on a touch screen, turn on **Edit values**.
+  - It leaves alone what a click already does something with: a list or a record, a link, an image, a sound, a button. It doesn't flip true and false.
+  - A cell that can't be changed says why, and the word is selected as in any text.
+- **Edit values** makes a single click enough, for changing many. It turns on with the pencil or E. Then a click on a cell, or F2 or Enter on the table's cursor cell, opens the cell as a field. `?` lists these keys.
 - **The field lies over the cell**, as wide as what it holds: the columns don't move.
 - **The field holds the value as written in the file**, such as `10.50` where the table shows `$10.50`.
 - **A date and a number open the way you write one**, and are written back in the file's spelling:
@@ -270,7 +273,7 @@ Where the host can write the document's text, a table's cells and a markdown fil
   - **F2 in the field** shows the value as written in the file, to change a time or anything else, and F2 again shows it the way you write it.
   - **What isn't a date or a number is written as typed**, such as `TBD`.
   - **A date or number whose spelling can't be written back** opens as written in the file: a month written as a word, a number that could be read two ways (`1,234`), a day shown on another day than it is written on.
-- **True or false flips on a click.**
+- **True or false flips on a click**, with **Edit values** on.
 - **Enter or leaving the field writes it.** Esc leaves the cell as it was.
 - **The keys go on as in a spreadsheet.** Enter moves down a row once the value is written, Shift+Enter up. Tab opens the next cell that can be changed, on into the next row, and Shift+Tab the one before. After Enter or Esc, the arrows move from the cell you changed.
 - **Only that value's characters change.** Comments, layout and line ends stay. A CSV field is quoted when it has to be, and a JSON string stays a string.

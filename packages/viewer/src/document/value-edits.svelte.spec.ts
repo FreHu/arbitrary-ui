@@ -8,7 +8,12 @@ import '../render/layout.css';
 import { mountViewer } from '../mount.svelte';
 import type { TextChange, ViewerDoc } from '../types';
 import { viewerDoc } from './doc-testing';
-import { heading, rightClick, withPlugin } from '../render/table-testing';
+import {
+	fromMore,
+	heading,
+	rightClick,
+	withPlugin
+} from '../render/table-testing';
 import FenceTesting from '../render/FenceTesting.svelte';
 
 const CSV = 'sku,price,note\nA-1,10.50,"big, red"\nB-2,20.00,\nC-3,30.00,x\n';
@@ -221,7 +226,7 @@ describe('editing a table’s cell', () => {
 		expect(document.querySelector('.au-table.au-editing')).toBeNull();
 	});
 
-	it('opens no field while editing is off', async () => {
+	it('opens no field on a click while editing is off', async () => {
 		editing(CSV, 'stock.csv', false);
 		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
 		cell(0, 'sku').click();
@@ -262,6 +267,188 @@ describe('editing a table’s cell', () => {
 			expect(widths(), column).toBe(last);
 			await userEvent.keyboard('{Escape}');
 		}
+	});
+});
+
+describe('a double-click with Edit values off', () => {
+	const at = (row: number, key: string) => page.elementLocator(cell(row, key));
+	const anyField = () =>
+		document.querySelector('.au-table input:not([type=checkbox])');
+	const said = () => document.querySelector('.au-tooltip')?.textContent;
+	/** Shows `text` with Edit values off, the table drawn. */
+	async function off(text = CSV, more: Partial<ViewerDoc> = {}, name?: string) {
+		const e = editing(text, name, false, more);
+		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
+		return e;
+	}
+	/** Waits out what a field would need to open. */
+	const wait = () => new Promise((r) => setTimeout(r, 100));
+
+	it('opens that one cell, its whole value selected, and Edit values stays off', async () => {
+		const { host } = await off();
+		await at(0, 'price').dblClick();
+		await expect.element(field('Price')).toHaveFocus();
+		const input = field('Price').element() as HTMLInputElement;
+		expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+		expect(document.querySelector('.au-editing')).toBeNull();
+		await userEvent.keyboard('16.50{Enter}');
+		await expect.poll(() => host.text).toBe(CSV.replace('10.50', '16.50'));
+		expect(anyField()).toBeNull();
+		// Off still: a click opens nothing.
+		await at(1, 'price').click();
+		await wait();
+		expect(anyField()).toBeNull();
+	});
+
+	it('writes nothing for a value left as it was, or on Esc', async () => {
+		const { changes } = await off();
+		await at(0, 'sku').dblClick();
+		await expect.element(field('SKU')).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(anyField).toBeNull();
+		await at(0, 'sku').dblClick();
+		await expect.element(field('SKU')).toHaveFocus();
+		await userEvent.keyboard('Z{Escape}');
+		await expect.poll(anyField).toBeNull();
+		expect(changes).toEqual([]);
+	});
+
+	it('goes on to the next cell on Tab, and Ctrl+Z takes the change back', async () => {
+		const { host } = await off();
+		await at(0, 'sku').dblClick();
+		await expect.element(field('SKU')).toHaveFocus();
+		await userEvent.keyboard('Z-9{Tab}');
+		await expect.element(field('Price')).toHaveFocus();
+		await expect.poll(() => host.text).toBe(CSV.replace('A-1', 'Z-9'));
+		await userEvent.keyboard('{Escape}{Control>}z{/Control}');
+		await expect.poll(() => host.text).toBe(CSV);
+	});
+
+	it('isn’t a drag, nor a click with a key held', async () => {
+		await off();
+		for (const key of ['Shift', 'Control', 'Alt']) {
+			await userEvent.keyboard(`{${key}>}`);
+			await at(0, 'sku').dblClick();
+			await userEvent.keyboard(`{/${key}}`);
+			await wait();
+			expect(anyField()).toBeNull();
+		}
+		// Pressed twice, the second press dragged along the text: it selects.
+		const td = cell(0, 'note');
+		const send = (type: string, detail: number, x: number) =>
+			td.dispatchEvent(
+				new MouseEvent(type, { bubbles: true, detail, clientX: x, clientY: 5 })
+			);
+		send('mousedown', 1, 10);
+		send('mouseup', 1, 10);
+		send('mousedown', 2, 10);
+		send('mouseup', 2, 30);
+		send('dblclick', 2, 30);
+		await wait();
+		expect(anyField()).toBeNull();
+	});
+
+	it('changes nothing for a finger', async () => {
+		await off();
+		const td = cell(0, 'sku');
+		td.dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })
+		);
+		td.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail: 1 }));
+		td.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+		await wait();
+		expect(anyField()).toBeNull();
+	});
+
+	it('leaves a list, a link, and yes or no to the first click', async () => {
+		const text = JSON.stringify([
+			{
+				sku: 'A',
+				tags: { a: 1, b: { c: 2 } },
+				site: 'https://a.test/x',
+				ok: true
+			},
+			{
+				sku: 'B',
+				tags: { a: 2, b: { c: 3 } },
+				site: 'https://b.test/x',
+				ok: false
+			}
+		]);
+		const { changes, target } = await off(text, {}, 'stock.json');
+		target.addEventListener('click', (e) => {
+			if ((e.target as Element).closest('a')) e.preventDefault();
+		});
+		for (const key of ['tags', 'site', 'ok']) {
+			await at(0, key).dblClick();
+			await wait();
+			expect(anyField()).toBeNull();
+			expect(said()).toBeUndefined();
+		}
+		expect(changes).toEqual([]);
+	});
+
+	it('says why on a computed column’s cell, and selects the word', async () => {
+		await off(CSV, {
+			auiOptions: { $: { compute: { double: 'price * 2' } } }
+		});
+		await expect.poll(() => cell(0, 'double')).toBeTruthy();
+		await at(0, 'double').dblClick();
+		await expect.poll(said).toBe(t('table.editComputed'));
+		expect(anyField()).toBeNull();
+		expect(getSelection()?.toString().trim()).not.toBe('');
+		// Gone once the pointer leaves.
+		await at(0, 'sku').hover();
+		await expect.poll(said).toBeUndefined();
+	});
+
+	it('selects the word where the host writes no text, or not this format', async () => {
+		await off(CSV, { writeText: undefined });
+		await at(0, 'note').dblClick({ position: { x: 16, y: 14 } });
+		await wait();
+		expect(anyField()).toBeNull();
+		expect(said()).toBeUndefined();
+		expect(getSelection()?.toString()).not.toBe('');
+	});
+
+	it('picks items as before while selecting them', async () => {
+		// Enough items for the toolbar, whose menu starts selecting.
+		await off(CSV + 'D-4,1.00,\n'.repeat(20));
+		await fromMore(t('table.selectItems'));
+		await at(0, 'sku').dblClick();
+		await wait();
+		expect(anyField()).toBeNull();
+	});
+});
+
+describe('a number typed over a table', () => {
+	it('moves no column: a digit alone opens a menu, a second one closes it', async () => {
+		editing(CSV, undefined, false);
+		await expect.poll(() => cell(0, 'price')).toBeTruthy();
+		const headings = () =>
+			[...document.querySelectorAll<HTMLElement>('.au-table thead th')].map(
+				(h) => h.dataset.key
+			);
+		const menu = () => document.querySelector('[role=menu]');
+		const before = headings();
+		document.querySelector<HTMLElement>('.au-table')!.focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await userEvent.keyboard('2.50{Enter}');
+		await new Promise((r) => setTimeout(r, 200));
+		expect(menu()).toBeNull();
+		expect(headings()).toEqual(before);
+		// A digit alone, then Enter: the menu stays, nothing chosen until an arrow moves into it.
+		await new Promise((r) => setTimeout(r, 1000));
+		await userEvent.keyboard('2');
+		await expect.poll(menu).not.toBeNull();
+		await expect.poll(() => document.activeElement).toBe(menu());
+		await userEvent.keyboard('{Enter}');
+		expect(menu()).not.toBeNull();
+		expect(headings()).toEqual(before);
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement?.getAttribute('role')).toContain('menuitem');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(menu).toBeNull();
 	});
 });
 

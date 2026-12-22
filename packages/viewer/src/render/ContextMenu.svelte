@@ -13,6 +13,7 @@
 		onclose,
 		anchor,
 		centered = false,
+		focusItself = false,
 		label
 	}: {
 		x: number;
@@ -23,6 +24,8 @@
 		anchor?: HTMLElement;
 		/** Centers it on x, under what opened it (see floating). */
 		centered?: boolean;
+		/** The menu takes the keyboard, not its first item: Enter chooses nothing until an arrow moves (see floating). */
+		focusItself?: boolean;
 		/** Says what the menu is, where no title item names it. */
 		label?: string;
 	} = $props();
@@ -96,7 +99,8 @@
 		anchor,
 		centered,
 		focus: ITEM,
-		focusOnlyFromKeyboard: true
+		focusOnlyFromKeyboard: true,
+		focusItself
 	}))}
 	class="au-menu popup menu"
 >

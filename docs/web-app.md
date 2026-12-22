@@ -129,7 +129,7 @@ When another program is writing to a file, the view follows along.
 
 ## Changing values
 
-**Edit values**, the pencil in the header (also E), changes a table's cells in place, and a markdown file's paragraphs, headings and lists, in a CSV, JSON or markdown document you opened or pasted ([viewer.md](viewer.md#changing-values)). Not in files compared, nor a file read from its bytes.
+A double-click on a table's cell changes it in place. **Edit values**, the pencil in the header (also E), makes a click enough, and also changes a markdown file's paragraphs, headings and lists, in a CSV, JSON or markdown document you opened or pasted ([viewer.md](viewer.md#changing-values)). Not in files compared, nor a file read from its bytes.
 
 - **A change leaves the file unsaved**, as typing in the editor does. The editor, open or not, holds it, and keeps your cursor where it was.
 - **Save** in the header, or Ctrl+S, writes the file. The header has Save while the editor is closed; the editor has its own.
@@ -137,7 +137,7 @@ When another program is writing to a file, the view follows along.
   - A character the encoding lacks is written the format's own way: `\u0159` for `ř` in a JSON string, a YAML text in double quotes or a TOML basic string, `&#x159;` in XML and HTML. A line above the page says so.
   - Where the format has none, such as a CSV, a Markdown file or a comment, the app asks before it writes anything: save the file as UTF-8, or go back to the text, where the character is selected.
   - A CSV saved as UTF-8 gets a byte-order mark, which Excel tells UTF-8 by. XML and HTML that state their encoding state the new one.
-- **Some folders can't be saved to**, though their files open. Chrome keeps web pages from writing to the hidden folders in your home folder (such as `.claude`), to `.git` folders, and to the folders that hold programs and their settings. Turning on **Edit values** for such a file asks for write access and then warns you, before you change anything. Change those files in another editor.
+- **Some folders can't be saved to**, though their files open. Chrome keeps web pages from writing to the hidden folders in your home folder (such as `.claude`), to `.git` folders, and to the folders that hold programs and their settings. Turning on **Edit values** for such a file asks for write access and then warns you, before you change anything. With a double-click, that comes at your first change. Change those files in another editor.
 - **Closing or reloading the tab** with unsaved changes asks first.
 - **Ctrl+Z** outside a field takes the last change back, the editor open or not.
 - **A column renamed in the file** is renamed in its aui file too, which is saved beside the file.

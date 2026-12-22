@@ -3038,8 +3038,9 @@ document:
   # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
   # table's cell opens it as a field, and what is typed is written into the file.
   edit: 'Edit values'
-  # Its tooltip: what it does, its key, and that each change goes into the file without asking.
-  editTitle: 'Edit values in the tables (E). Changes save immediately; Ctrl+Z to undo.'
+  # Its tooltip: what it does, its key, the way to change one cell without it, and how to take a change
+  # back. Not when a change is saved: that differs from one place to another.
+  editTitle: 'Edit values in the tables (E). To change one cell, double-click it. Ctrl+Z takes a change back.'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'On this page'
@@ -3409,6 +3410,9 @@ keys:
   # Group of keys for changing a table's values in place, once Edit values is on.
   edit: 'Changing values'
   editToggle: 'Turn Edit values on or off'
+  # In place of a key, in the same list: the mouse's double-click, on a table's cell.
+  doubleClick: 'Double-click'
+  editOne: 'Change one cell, with Edit values off'
   editCell: "Change the cursor's cell; a click changes any cell"
   # Enter and Shift+Enter inside a cell's field.
   editKeep: 'Write what you typed into the file, then go a row down or up'

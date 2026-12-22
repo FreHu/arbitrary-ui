@@ -1188,7 +1188,7 @@
 	"changelog.afterPatch": "Po každé aktualizaci",
 	"changelog.afterNever": "Nikdy",
 	"document.edit": "Upravit hodnoty",
-	"document.editTitle": "Upravovat hodnoty v tabulkách (E). Změny se ukládají hned; Ctrl+Z je vrátí.",
+	"document.editTitle": "Upravovat hodnoty v tabulkách (E). Jednu buňku upravíte dvojklikem. Ctrl+Z vrátí změnu zpět.",
 	"document.onThisPage": "Na této stránce",
 	"document.railHint": "Nadpisy: najeďte pro seznam, kliknutím přejdete na vybraný.",
 	"document.outline": "Osnova",

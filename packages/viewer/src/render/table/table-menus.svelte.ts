@@ -152,6 +152,8 @@ export interface TableMenu {
 	 * (`clash`), or a check some items differ from (`check`).
 	 */
 	formula?: { name: string; offers: 'clash' | 'check' };
+	/** Marks a column's menu a digit opened: the menu itself takes the keyboard, not its first item. */
+	digit?: true;
 	/** Marks a menu opened from the toolbar's columns button: the column list. */
 	columns?: true;
 	/** Holds the right-clicked group line of a tree, for the host's actions on it and opening all below. */
@@ -528,10 +530,20 @@ export class TableMenus {
 
 	/** Opens the column's menu under its heading as a right-click there would. */
 	async headerMenu(column: ColumnKey) {
+		const asked = ++this.#asked;
 		const th = await this.#host.revealColumn(column);
-		if (!th) return;
+		if (!th || asked !== this.#asked) return;
 		const r = th.getBoundingClientRect();
-		this.menu = { x: r.left, y: r.bottom, column };
+		this.menu = { x: r.left, y: r.bottom, column, digit: true };
+	}
+
+	/** Counts the menus asked for by a digit: one asked for before the last, or taken back, doesn't open. */
+	#asked = 0;
+
+	/** Closes the menu a digit opened, or keeps the one it asked for from opening. */
+	dropDigitMenu() {
+		this.#asked++;
+		if (this.menu?.digit) this.menu = undefined;
 	}
 
 	/** Opens Copy as… at the keyboard's cell, else at the top of the table: Ctrl+Shift+C. */

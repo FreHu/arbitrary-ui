@@ -3004,7 +3004,7 @@ document:
   # table's cell opens it as a field, and what is typed is written into the file.
   edit: 'Редагувати значення'
   # Its tooltip: what it does, its key, and that each change goes into the file without asking.
-  editTitle: 'Змінювати значення в таблицях (E). Зміни зберігаються одразу; Ctrl+Z скасовує.'
+  editTitle: 'Змінювати значення в таблицях (E). Одну клітинку можна змінити подвійним клацанням. Ctrl+Z скасовує зміну.'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'На цій сторінці'

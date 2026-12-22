@@ -1959,16 +1959,21 @@ describe('values changed in the preview', () => {
 			'.au-table tbody td[data-key="price"]'
 		)[row];
 
-	it('change the text, unsaved until Save writes the file; Ctrl+Z takes the last one back', async () => {
+	/** Opens stock.csv from its folder, its table shown; gives the field a price opens as. */
+	async function openStock() {
 		await rememberFolder({ 'stock.csv': STOCK });
 		await openApp({ folder: 'page-spec' }, NOTHING_KEPT);
 		await page.getByRole('link', { name: 'stock.csv' }).click();
 		await expect.element(page.getByText('B-2')).toBeVisible();
-		await page.getByRole('button', { name: t('document.edit') }).click();
-		price(0).click();
-		const field = page.getByRole('textbox', {
+		return page.getByRole('textbox', {
 			name: t('table.editCell', { column: 'Price' })
 		});
+	}
+
+	it('change the text, unsaved until Save writes the file; Ctrl+Z takes the last one back', async () => {
+		const field = await openStock();
+		await page.getByRole('button', { name: t('document.edit') }).click();
+		price(0).click();
 		await userEvent.fill(field, '11.255');
 		await userEvent.keyboard('{Enter}');
 		await expect
@@ -1987,6 +1992,24 @@ describe('values changed in the preview', () => {
 		await expect.poll(() => price(1)?.textContent?.trim()).toBe('20.00');
 		await userEvent.keyboard('{Control>}s{/Control}');
 		await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.255'));
+	});
+
+	it('start with a double-click too, Edit values off; a file the browser won’t save says so at the first one', async () => {
+		const field = await openStock();
+		// Refused as Chrome refuses a hidden home folder.
+		const refused = vi
+			.spyOn(FileSystemFileHandle.prototype, 'createWritable')
+			.mockRejectedValue(new DOMException('no', 'SecurityError'));
+		onTestFinished(() => refused.mockRestore());
+		const said = page.getByText(t('files.editBlocked', { name: 'stock.csv' }));
+		await page.elementLocator(price(0)).dblClick();
+		await expect.element(field).toHaveFocus();
+		expect(said.query()).toBeNull();
+		await userEvent.keyboard('16.50{Enter}');
+		await expect.poll(() => price(0)?.textContent?.trim()).toBe('16.50');
+		await expect.element(said).toBeVisible();
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => price(0)?.textContent?.trim()).toBe('10.50');
 	});
 
 	it('aren’t offered for files compared, and are for one file', async () => {

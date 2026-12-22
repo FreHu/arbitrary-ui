@@ -1188,7 +1188,7 @@
 	"changelog.afterPatch": "Після кожного оновлення",
 	"changelog.afterNever": "Ніколи",
 	"document.edit": "Редагувати значення",
-	"document.editTitle": "Змінювати значення в таблицях (E). Зміни зберігаються одразу; Ctrl+Z скасовує.",
+	"document.editTitle": "Змінювати значення в таблицях (E). Одну клітинку можна змінити подвійним клацанням. Ctrl+Z скасовує зміну.",
 	"document.onThisPage": "На цій сторінці",
 	"document.railHint": "Заголовки: наведіть для списку, клацніть для переходу.",
 	"document.outline": "Зміст",

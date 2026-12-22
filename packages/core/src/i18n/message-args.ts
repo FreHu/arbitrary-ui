@@ -773,12 +773,14 @@ export interface MessageArgs {
 	'keys.chartMove': never;
 	'keys.columnMenu': never;
 	'keys.delete': never;
+	'keys.doubleClick': never;
 	'keys.edit': never;
 	'keys.editAsWritten': never;
 	'keys.editCell': never;
 	'keys.editDrop': never;
 	'keys.editKeep': never;
 	'keys.editNext': never;
+	'keys.editOne': never;
 	'keys.editRedo': never;
 	'keys.editToggle': never;
 	'keys.editUndo': never;

@@ -22,6 +22,8 @@
 
 ### Everywhere
 
+- A double-click on a table's cell changes it, without turning on **Edit values** first. In the web app and VS Code.
+- A number typed over a table no longer opens column menus and moves a column. 1 to 9 still open a column's menu; an arrow key then goes into it.
 - Dates with AM or PM in a CSV file (`9/12/2022 10:52:43 AM`) read as dates, so they sort, filter and chart. Where no cell shows whether the day or the month comes first, the month does. Visual Studio's table visualizer writes them so.
 
 ### Markdown

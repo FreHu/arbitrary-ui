@@ -2998,7 +2998,7 @@ document:
   # table's cell opens it as a field, and what is typed is written into the file.
   edit: 'Upraviť hodnoty'
   # Its tooltip: what it does, its key, and that each change goes into the file without asking.
-  editTitle: 'Upravovať hodnoty v tabuľkách (E). Zmeny sa ukladajú hneď; Ctrl+Z ich vráti.'
+  editTitle: 'Upravovať hodnoty v tabuľkách (E). Jednu bunku upravíte dvojklikom. Ctrl+Z vráti zmenu späť.'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'Na tejto stránke'

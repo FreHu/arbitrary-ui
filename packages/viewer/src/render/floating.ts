@@ -44,6 +44,8 @@ export interface FloatingOptions {
 	 * whose first would show its focus ring and tooltip for nothing. The arrow keys still walk it.
 	 */
 	focusOnlyFromKeyboard?: boolean;
+	/** The popup itself takes the keyboard, however it was opened. */
+	focusItself?: boolean;
 }
 
 /**
@@ -78,7 +80,7 @@ export function openFloating(node: HTMLElement, o: FloatingOptions) {
 		inBackground(
 			tick().then(() => {
 				const to =
-					o.focusOnlyFromKeyboard && !fromKeyboard
+					o.focusItself || (o.focusOnlyFromKeyboard && !fromKeyboard)
 						? node
 						: node.querySelector<HTMLElement>(selector);
 				if (to) focusQuietly(to);

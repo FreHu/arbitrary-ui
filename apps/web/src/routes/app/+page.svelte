@@ -1416,7 +1416,12 @@
 	/** Turns Edit values on or off; turned on for a file the browser won't let the page save, says so then. */
 	function setEditing(on: boolean) {
 		editing = on;
-		if (!on || !ws.current) return;
+		if (on) sayIfRefused();
+	}
+
+	/** Says so where the browser won't let the page save the open file. */
+	function sayIfRefused() {
+		if (!ws.current) return;
 		inBackground(
 			ws.saveRefusedHere().then((name) => {
 				if (name)
@@ -1436,6 +1441,8 @@
 	// the text the value was read from, which typing may have left behind; `write` checks the text now.
 	const valueEdits = $derived.by(() => {
 		const doc = shown;
+		// With Edit values off, a cell double-clicked: said at the first change, as turning it on would have.
+		let said = false;
 		return new ValueEdits(() => ({
 			on: editing && canEdit,
 			text: parsed.readFrom ?? '',
@@ -1443,7 +1450,11 @@
 			value: parsed.value,
 			name: doc.dataName,
 			reading: parsed.reading,
-			write: (c) => Promise.resolve(od.write(c)),
+			write: (c) => {
+				if (!editing && !said) sayIfRefused();
+				said = true;
+				return Promise.resolve(od.write(c));
+			},
 			// The options name the column or block: the aui file follows, and is written beside the file as edited.
 			renamed: (r) => (doc.auiText = renamedInAui(doc.auiText, r))
 		}));

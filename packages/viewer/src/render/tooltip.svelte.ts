@@ -26,6 +26,15 @@ let lastLeft = 0;
 let scrolledAt = 0;
 let watching = false;
 
+/** Holds, per element with a tooltip, the way to show other words there at once (sayAt). */
+const says = new WeakMap<Element, (text: string) => void>();
+
+/**
+ * Shows `text` at `el` at once, as its tooltip shows: an answer to what the reader just did there. It goes as a
+ * tooltip does, when the pointer leaves or a press starts. Only on an element that has the tooltip attachment.
+ */
+export const sayAt = (el: Element, text: string) => says.get(el)?.(text);
+
 /** Adds one listener for every tooltip: while the page scrolls, elements pass under a still pointer. */
 function watchScrolling() {
 	if (watching) return;
@@ -124,6 +133,19 @@ export function addTooltip(
 		removeEventListener('resize', hide);
 		removeEventListener('pointerdown', elsewhere, true);
 	}
+
+	says.set(node, (words) => {
+		hide();
+		const own = current;
+		current = words;
+		show();
+		current = own;
+		if (!tip) return;
+		// Said, not only described: the reader hears it without moving to it.
+		tip.role = 'status';
+		node.addEventListener('pointerleave', hide, { once: true });
+		node.addEventListener('pointerdown', hide, { once: true });
+	});
 
 	/** Hides the tooltip when a press starts outside its element; one on it is the element's to judge. */
 	function elsewhere(e: PointerEvent) {

@@ -212,6 +212,21 @@ export class RowSelection {
 		this.activeColumn = at.column;
 	}
 
+	/** Finds the data cell of this table `target` is in, not one of a table inside it: its row, column and element. */
+	cellOf(
+		target: Element
+	): { row: Row; column: ColumnKey; cell: HTMLElement } | undefined {
+		const at = cellAt(target, this.#host.box());
+		const key = at && this.#keyByText.get(at.row);
+		const row =
+			key === undefined
+				? undefined
+				: this.#rowsNow()[this.#index.get(key) ?? -1];
+		return row && at
+			? { row, column: at.column, cell: target.closest('td')! }
+			: undefined;
+	}
+
 	/** Selects from..to (by screen order), replacing what was selected. */
 	#selectRange(from: RowKey, to: RowKey) {
 		const a = this.#index.get(from) ?? 0;
