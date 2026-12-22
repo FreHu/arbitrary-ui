@@ -1,7 +1,7 @@
 {
 	"name": "Arbitrary UI",
 	"short_name": "Arbitrary UI",
-	"description": "A readable view of any data file: tables, charts and formatting, on your own machine.",
+	"description": "Turn data files into interactive documents you can sort, chart, diff and share offline, on your own machine.",
 	"id": "/",
 	"start_url": "/app",
 	"scope": "/",

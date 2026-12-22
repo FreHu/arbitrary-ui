@@ -120,7 +120,7 @@
 </script>
 
 <PageMeta
-	title="Arbitrary UI for companies: self-hosted, embeddable, accessible"
+	title="Arbitrary UI for companies — self-hosted & embeddable"
 	description="Every data file readable by everyone who needs it. Self-host it, embed it in your internal tools, in your readers' languages. No backend, no upload."
 	previewTitle="Arbitrary UI for companies"
 	previewDescription="Every data file your company has, readable by everyone who needs it. Self-hosted, embeddable, and the data never leaves the machine."

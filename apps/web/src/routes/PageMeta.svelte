@@ -7,6 +7,7 @@
 		description,
 		previewTitle,
 		previewDescription,
+		previewImageAlt = 'Arbitrary UI: Interactive docs from any data — an orders.json table with histograms, currencies and status pills beside a synced grouped bar chart',
 		path
 	}: {
 		/** Sets the browser tab's and the search result's. */
@@ -15,6 +16,8 @@
 		/** Sets a link preview's, shorter than the search result's. */
 		previewTitle: string;
 		previewDescription: string;
+		/** Describes og.png for link previews and screen readers. */
+		previewImageAlt?: string;
 		/** Holds the page's path under the site, without the leading slash: '' or 'business'. */
 		path: string;
 	} = $props();
@@ -35,6 +38,10 @@
 	<meta
 		property="og:type"
 		content="website"
+	/>
+	<meta
+		property="og:locale"
+		content="en_US"
 	/>
 	<meta
 		property="og:site_name"
@@ -66,10 +73,26 @@
 	/>
 	<meta
 		property="og:image:alt"
-		content="The Arbitrary UI page: its headline above a table of orders it made from a JSON file"
+		content={previewImageAlt}
 	/>
 	<meta
 		name="twitter:card"
 		content="summary_large_image"
+	/>
+	<meta
+		name="twitter:title"
+		content={previewTitle}
+	/>
+	<meta
+		name="twitter:description"
+		content={previewDescription}
+	/>
+	<meta
+		name="twitter:image"
+		content={PREVIEW_IMAGE}
+	/>
+	<meta
+		name="twitter:image:alt"
+		content={previewImageAlt}
 	/>
 </svelte:head>

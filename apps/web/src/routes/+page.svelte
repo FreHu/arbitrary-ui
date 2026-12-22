@@ -36,8 +36,9 @@
 	const ORCA_DOC =
 		'https://github.com/FreHu/arbitrary-ui/blob/main/docs/orca.md';
 
+	const GITHUB = 'https://github.com/FreHu/arbitrary-ui';
 	const DESCRIPTION =
-		'Drop in JSON, YAML, TOML, CSV, XML or a log and read it like a page: tables that sort, charts, diffs. All in your browser. Your data never leaves it.';
+		'Turn data files into interactive documents you can sort, chart, diff and share offline. Nothing uploaded. JSON, CSV, Parquet and more.';
 	/** Describes what the page is, for search engines that show apps as apps. */
 	const STRUCTURED = JSON.stringify({
 		'@context': 'https://schema.org',
@@ -47,7 +48,16 @@
 		image: PREVIEW_IMAGE,
 		description: DESCRIPTION,
 		applicationCategory: 'DeveloperApplication',
-		operatingSystem: 'Any, in a web browser',
+		operatingSystem: 'Web browser, Windows, macOS, Linux',
+		codeRepository: GITHUB,
+		sameAs: [GITHUB, CHROME_WEB_STORE, VSCODE_MARKETPLACE, OPEN_VSX, NPM],
+		featureList: [
+			'Interactive sortable, filterable, searchable tables',
+			'Grouping, totals, summaries and synced charts',
+			'Side-by-side file comparison and diffs',
+			'Self-contained offline HTML export',
+			'Runs locally in the browser with nothing uploaded'
+		],
 		offers: {
 			'@type': 'Offer',
 			price: '0',
@@ -196,10 +206,10 @@
 </script>
 
 <PageMeta
-	title="Arbitrary UI: arbitrary input, reasonable output"
+	title="Arbitrary UI — Interactive viewer for JSON, CSV, Parquet & more"
 	description={DESCRIPTION}
 	previewTitle="Arbitrary UI"
-	previewDescription="Arbitrary input, reasonable output. Makes any data file readable and interactive, in your browser."
+	previewDescription="Turn data files into interactive documents you can sort, chart, diff and share offline. Nothing uploaded."
 	path=""
 />
 
