@@ -28,6 +28,8 @@ import type { Path, View } from './aui';
 import type { CompareRules } from './compare';
 import { stringify } from './json';
 import { keyWords } from './keys';
+import { listKey, sharedNames } from './match-items';
+import { titleRank } from './title-rank';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { formatMoneyObject, formatValue, isChipListKey } from './values';
 import { parseJsonString } from './json';
@@ -487,32 +489,6 @@ export function flattenLeaves(
 	return out;
 }
 
-/** Lists the fields that name a list item, most telling first. */
-const ID_FIELDS = [
-	'id',
-	'key',
-	'name',
-	'clientId',
-	'alias',
-	'address',
-	'code',
-	'slug',
-	'email'
-];
-
-/**
- * Finds the field that tells items apart in every one of these lists: present on each item as a
- * string or number, and unique within each list. Undefined unless every item is an object.
- */
-export function identityField(lists: unknown[][]): string | undefined {
-	if (
-		!lists.some((l) => l.length)
-		|| !lists.every((l) => l.every(isPlainObject))
-	)
-		return;
-	return ID_FIELDS.find((f) => uniqueIn(lists, f) !== undefined);
-}
-
 const ABSENT = Symbol('absent');
 
 /** Holds a child of an object or list a pivot opens: its value, and the key or position it sits at. */
@@ -541,9 +517,8 @@ function walkTogether(
 ) {
 	const lists = values.filter(Array.isArray);
 	const rule = lists.length ? rules?.(segments) : undefined;
-	const id = lists.length
-		? (uniqueIn(lists, rule?.by) ?? identityField(lists))
-		: undefined;
+	const id = lists.length ? listKey(lists, rule?.by) : undefined;
+	const names = id ? sharedNames(lists, id) : [];
 	// Objects without an identity line up by position: `servers › 0 › url` beats a "1 item" button.
 	const objectLists =
 		lists.some((l) => l.length) && lists.every((l) => l.every(isPlainObject));
@@ -561,13 +536,10 @@ function walkTogether(
 		if (isPlainObject(v) && Object.keys(v).length)
 			return new Map(Object.entries(v).map(([k, x]) => [k, [x, k]]));
 		if (!Array.isArray(v) || !v.length) return;
-		if (id)
-			return new Map(
-				v.map((item, i) => [
-					String((item as Record<string, unknown>)[id]),
-					[item, i]
-				])
-			);
+		if (id) {
+			const named = names[lists.indexOf(v)];
+			return new Map(v.map((item, i) => [named[i], [item, i]]));
+		}
 		if (objectLists)
 			return new Map(inOrder(v).map((child, n) => [String(n), child]));
 	});
@@ -589,8 +561,8 @@ function walkTogether(
 				children[i] || v === ABSENT ? undefined : places[i]
 			)
 		});
-	const names = new Set(children.flatMap((c) => (c ? [...c.keys()] : [])));
-	for (const k of names) {
+	const keys = new Set(children.flatMap((c) => (c ? [...c.keys()] : [])));
+	for (const k of keys) {
 		const here = children.map((c) => c?.get(k));
 		walkTogether(
 			here.map((child) => (child ? child[0] : ABSENT)),
@@ -600,33 +572,6 @@ function walkTogether(
 			rules
 		);
 	}
-}
-
-/**
- * Returns `field` when every item of every list is an object holding it, text or a number, unique. A
- * number past 2^53 (a bigint, as the IDs of Twitter, Discord and other Snowflake systems are) counts.
- */
-export function uniqueIn(lists: unknown[][], field: string | undefined) {
-	if (field === undefined) return undefined;
-	return lists.every((l) => {
-		const seen = new Set<unknown>();
-		return l.every((item) => {
-			const v =
-				isPlainObject(item) && Object.hasOwn(item, field)
-					? item[field]
-					: undefined;
-			const kind = typeof v;
-			if (
-				(kind !== 'string' && kind !== 'number' && kind !== 'bigint')
-				|| seen.has(v)
-			)
-				return false;
-			seen.add(v);
-			return true;
-		});
-	})
-		? field
-		: undefined;
 }
 
 /**
@@ -948,37 +893,6 @@ function preview(o: Record<string, unknown>): string | undefined {
  */
 export const UNSUMMARIZED = '…';
 
-const NAME_WORDS = new Set([
-	'name',
-	'title',
-	'label',
-	'heading',
-	'subject',
-	'summary',
-	'caption'
-]);
-const HANDLE_WORDS = new Set(['username', 'login', 'handle', 'email', 'slug']);
-const CODE_WORDS = new Set([
-	'number',
-	'no',
-	'nr',
-	'code',
-	'sku',
-	'ref',
-	'reference',
-	'serial'
-]);
-const ID_WORDS = new Set(['id', 'uuid', 'guid', 'key']);
-const CATEGORY_WORDS = new Set([
-	'method',
-	'type',
-	'kind',
-	'category',
-	'plan',
-	'tier',
-	'role'
-]);
-
 /** Lists the last words of a key whose value is a person: `customer`, `assignee`, `orderOwner`. */
 const PERSON_WORDS = new Set([
 	'customer',
@@ -1005,20 +919,6 @@ const PERSON_WORDS = new Set([
  */
 export const holdsPerson = (key: string) =>
 	PERSON_WORDS.has(keyWords(key).at(-1) ?? '');
-
-/**
- * Rates how well a field names its object, by the last word of its key: a name beats a handle beats a
- * human-facing code (`orderNumber`) beats a bare id beats a category (`method`). 0 = not a title.
- */
-export function titleRank(key: string): number {
-	const last = keyWords(key).at(-1) ?? '';
-	if (NAME_WORDS.has(last)) return 5;
-	if (HANDLE_WORDS.has(last)) return 4;
-	if (CODE_WORDS.has(last)) return 3;
-	if (ID_WORDS.has(last)) return 2;
-	if (CATEGORY_WORDS.has(last)) return 1;
-	return 0;
-}
 
 const asTitle = (v: unknown) =>
 	(typeof v === 'string' && v.trim() && v.length <= 40) || typeof v === 'number'

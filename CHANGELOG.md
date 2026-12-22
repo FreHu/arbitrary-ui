@@ -7,6 +7,13 @@
 - Saving a file that isn't UTF-8 keeps its encoding when you type a character that encoding lacks. JSON, YAML, TOML and XML take their own escape (`\u0159` for `ř`); for a CSV or Markdown file, the app asks before it saves as UTF-8. It used to turn the whole file into UTF-8 and only say so afterwards.
 - In VS Code, **Edit values** no longer writes `?` for such a character.
 
+### Fixed: comparisons
+
+- Two lists compare by their key even when some items lack it, such as the rows for extra images in a shop's product export. One such row used to match every item by its place, so one product added at the top showed thousands of changes.
+- Lists without any key are matched by what their items hold, not by place.
+- A `compare` rule whose `by` can't be used now says why, in the app and on the command line. It was ignored in silence.
+- **Items matched by** offers **all their values**.
+
 ### Fixed: wrong figures
 
 - Formulas such as `weekday()`, `month()` and `date()` take the day as written for a time with no time zone (`2024-01-02T23:30:00`). Late or early times used to count on the day after or before, depending on your time zone.

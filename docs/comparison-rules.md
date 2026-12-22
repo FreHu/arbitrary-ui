@@ -37,10 +37,24 @@ Calling the same API twice gives two responses that differ in their `requestId` 
 
 - **`false`**: not compared. The field still shows, marked **not compared**, and never counts as a difference. A diff's column says so in its heading.
 - **`unordered`**: a list holds the same items in any order. Lists of objects are matched by their id field where they have one, as they already are side by side. Otherwise they are matched by their values.
-- **`by`**: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, it is the column the items are matched by: the key picked above the diff, which Save view writes here. It applies to that list only.
+- **`by`**: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, it is the column the items are matched by: the key picked above the diff, which Save view writes here. It applies to that list only. See [How items are matched](#how-items-are-matched).
 - **`tolerance`**: numbers at most this far apart are the same: `0.01`. As a share of the larger, write it as text: `"1%"` lets 990 and 1000 pass. Numbers are measured by every digit written, also past the 17 a JavaScript number holds.
 - **`ignoreCase`**: `Shipped` and `SHIPPED` are the same.
 - **`trim`**: text that differs only in spaces, tabs or line breaks at its ends is the same.
+
+### How items are matched
+
+- **By a key**: a field whose values are all different in each list, such as a SKU. `by` names it. Without `by`, a diff of two lists guesses it, and a list inside a document goes by its id field.
+- **Items without the key** are matched among themselves. A shop's product export needs this: extra images get rows of their own, with no SKU. One that changed takes no other with it. They are matched by, in this order:
+  1. the same content
+  2. what else names them, such as a product's handle and an image's position
+  3. their place between items already matched
+- **An item that got its key since** is matched by what else names it.
+- **A diff of two lists with no key** matches all its items that way. A list of objects inside a document, with neither a key nor `unordered`, is compared by position.
+- **The guess** takes a field some items lack only when its name says it is an ID, a code or a handle, and at most a third of the items in either list lack it. A field most items lack usually says what happened to a few of them, such as a return number. Name such a field in `by` to use it.
+- **A key that can't be used is said**, in a note above the comparison and on the command line's stderr: several items have one value of it, or no item has it. The note names the value and what the items are matched by instead.
+
+**Items matched by**, above a diff of two lists, picks another key, **all their values** or **position**. Save view keeps a key you pick, not the other two.
 
 A value a rule lets pass doesn't count as a difference, but it doesn't disappear either.
 
@@ -113,7 +127,7 @@ You compare this month's payroll with last month's, and a raise from 3,000 to 3,
 - **Any other change to the value**, such as 3,000 → 3,600, counts as a change, as it would without the entry.
 - **An expected change that didn't happen**, where the value is still 3,000 or became something else, is named in a note above the diff.
 - **Next month** the value starts at 3,300, so the entry says nothing and clears nothing. It stays in the file until you take it away.
-- Items are found by their key, the column the diff matches them by. `from` and `to` are values as written: text, a number, true, false or null. `3000` matches a CSV's "3000" too.
+- Items are found by their key, the column the diff matches them by. One without it is found by the values that name it, such as `"lamp 3"` for a handle and a position. `from` and `to` are values as written: text, a number, true, false or null. `3000` matches a CSV's "3000" too.
 - **In files opened together**, such as two API responses, a value has no item key. It is kept by its place instead, the path of what holds it, then its field. Right-click the value's line to mark it:
 
   ```json

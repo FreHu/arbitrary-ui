@@ -5,7 +5,8 @@ import { isBranch } from './find';
 import { isPlainObject } from './guards';
 import { EACH, type Path } from './aui';
 import { keyWords } from './keys';
-import { titleOf, titleRank } from './shape';
+import { titleOf } from './shape';
+import { titleRank } from './title-rank';
 import { t } from '../i18n/language.svelte';
 
 /** Names a place in the document by the keys and indexes that lead there. */

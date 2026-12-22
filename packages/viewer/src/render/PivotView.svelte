@@ -13,6 +13,7 @@
 	import CopyDifferences from './table/CopyDifferences.svelte';
 	import {
 		splitExpected,
+		unusedKeyNote,
 		valueChanges,
 		type Compared
 	} from '@arbitrary-ui/core/infer/patch';
@@ -31,7 +32,11 @@
 	} from './table/comparison';
 	import ComparisonNotes from './table/ComparisonNotes.svelte';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
-	import { ruleOptions, sameUnder } from '@arbitrary-ui/core/infer/compare';
+	import {
+		ruleOptions,
+		sameUnder,
+		unusedKeys
+	} from '@arbitrary-ui/core/infer/compare';
 	import { writtenPair } from '@arbitrary-ui/core/infer/values/written-digits';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 
@@ -202,6 +207,17 @@
 		})
 	);
 
+	/** Says why a key stated for a list inside can't be used. */
+	const keyNotes = $derived(
+		unusedKeys(
+			rules.auiOptions,
+			path,
+			rules.rules,
+			Object.fromEntries(Object.entries(value).map(([k, v]) => [k, [v]])),
+			1
+		).map(unusedKeyNote)
+	);
+
 	/** Remembers where the last menu opened, for the box an expected change is written in. */
 	let menuAt = $state({ x: 0, y: 0 });
 	/** Holds the expected change being written: on which place and field, from what to what. */
@@ -228,6 +244,7 @@
 		missed={comparison.missed}
 		passed={comparison.passedCount}
 		fields={alwaysDiffer}
+		{keyNotes}
 		{rules}
 	/>
 	<TableView

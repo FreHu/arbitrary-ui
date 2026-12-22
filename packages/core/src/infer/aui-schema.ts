@@ -779,7 +779,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 					},
 					by: {
 						description:
-							'Names the field that matches a list\'s objects, in any order, for example "sku". On a diff of two lists, it names the column that matches items. It applies to this list only, not to lists inside it.'
+							'Names the field that matches a list\'s objects, in any order, for example "sku". On a diff of two lists, it names the column that matches items. Items without a value in it are matched by what they hold. It applies to this list only, not to lists inside it.'
 					},
 					tolerance: {
 						description:

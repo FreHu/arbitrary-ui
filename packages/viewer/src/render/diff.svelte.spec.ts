@@ -118,9 +118,7 @@ describe('the key two tables are matched by', () => {
 		const select = page.getByRole('combobox', { name: t('diff.matchedBy') });
 		const keys = [
 			...select.element().querySelectorAll<HTMLOptionElement>('option')
-		]
-			.map((o) => o.value)
-			.filter(Boolean);
+		].map((o) => o.value);
 		const other = keys.find(
 			(k) => k !== (select.element() as HTMLSelectElement).value
 		)!;
@@ -130,9 +128,66 @@ describe('the key two tables are matched by', () => {
 			.toEqual([
 				expect.objectContaining({ option: 'compare', value: { by: other } })
 			]);
-		await select.selectOptions('');
+		await select.selectOptions(t('diff.byPosition'));
 		await expect.poll(() => statuses().length).toBeGreaterThan(0);
 		expect(edits.filter((e) => e.option === 'compare')).toHaveLength(1);
+	});
+
+	/** Shows two exports whose rows for extra images have no SKU, one product added, one price changed. */
+	async function showExports(by?: string) {
+		const row = (
+			p: number,
+			position: number,
+			sku?: string,
+			price?: number
+		) => ({
+			handle: `product-${p}`,
+			position,
+			...(sku && { sku, price })
+		});
+		const old = [1, 2, 3, 4].flatMap((p) => [
+			row(p, 1, `S-${p}a`, 10),
+			row(p, 2, `S-${p}b`, 10),
+			row(p, 3)
+		]);
+		const now = [row(9, 1, 'N-1', 5), ...structuredClone(old)];
+		now[2].price = 12;
+		await render(Preview, {
+			value: { old, now },
+			auiOptions: { $: { view: 'diff', ...(by && { compare: { by } }) } }
+		});
+		await expect.poll(() => statuses().length).toBeGreaterThan(0);
+	}
+	const picker = () =>
+		page
+			.getByRole('combobox', { name: t('diff.matchedBy') })
+			.element() as HTMLSelectElement;
+	const notes = () =>
+		[...document.querySelectorAll('.au-key-unused')].map((n) =>
+			n.textContent.trim()
+		);
+
+	it('that a few items lack matches the others, those without it by what they hold', async () => {
+		await showExports('sku');
+		expect(statuses()).toHaveLength(2);
+		expect(picker().value).toBe('sku');
+		expect(notes()).toEqual([]);
+		await page
+			.getByRole('combobox', { name: t('diff.matchedBy') })
+			.selectOptions(t('diff.byPosition'));
+		await expect.poll(() => statuses().length).toBe(13);
+		await page
+			.getByRole('combobox', { name: t('diff.matchedBy') })
+			.selectOptions(t('diff.byValues'));
+		await expect.poll(() => statuses().length).toBe(2);
+	});
+
+	it('that can’t be used is said, with the reason and what matches instead', async () => {
+		await showExports('position');
+		expect(notes()).toEqual([
+			'Items can’t be matched by “position”: 4 items in old have “1”. They are matched by “sku” instead.'
+		]);
+		expect(picker().value).toBe('sku');
 	});
 });
 

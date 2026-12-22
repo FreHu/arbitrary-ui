@@ -108,6 +108,7 @@ export async function diffFiles(
 		warnings.push(
 			`"${key}": its compare rule matches nothing in the files compared, so it leaves nothing out.${hint ? ` A path starts at the comparison: "${hint}".` : ''}`
 		);
+	warnings.push(...(compared.keyNotes ?? []));
 	const translations = translationsFound(
 		masked(value, auiOptions),
 		auiOptions.$

@@ -2,8 +2,9 @@
 	import { tooltip } from './tooltip.svelte.ts';
 	import IconArrowLeftRight from '~icons/lucide/arrow-left-right';
 	import {
+		BY_VALUES,
 		diffRows,
-		keyCandidates,
+		keyChoices,
 		type RowStatus
 	} from '@arbitrary-ui/core/infer/diff';
 	import { internalKey } from '@arbitrary-ui/core/infer/guards';
@@ -20,7 +21,11 @@
 	import TableView from './table/TableView.svelte';
 	import CompareMenu from './table/CompareMenu.svelte';
 	import CopyDifferences from './table/CopyDifferences.svelte';
-	import { expectedSeen, rowChanges } from '@arbitrary-ui/core/infer/patch';
+	import {
+		diffKeyNotes,
+		expectedSeen,
+		rowChanges
+	} from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './table/comparison-rules.svelte';
 	import {
 		compareFieldItems,
@@ -75,26 +80,41 @@
 		sides: 2,
 		values: () => [...lists[1], ...lists[3]]
 	});
-	const candidates = $derived(keyCandidates(before, after));
+	const candidates = $derived(keyChoices(before, after));
+	/** Names the picker's choices that are no column. */
+	const POSITION = internalKey('position');
+	const VALUES = internalKey('values');
 	/**
-	 * Marks the rows matched by their position, as the reader picked: no option says that. A key picked
+	 * Holds the way to match that is no key, as the reader picked it: no option says that. A key picked
 	 * is the comparison's `compare.by`, a choice Save view writes; without either, the best key matches.
 	 */
-	let byPosition = $state(false);
+	let without = $state<typeof POSITION | typeof VALUES>();
+	const how = $derived.by(() => {
+		if (without === POSITION) return null;
+		return without === VALUES ? BY_VALUES : undefined;
+	});
 	const diff = $derived(
-		diffRows(
-			before,
-			after,
-			byPosition ? null : undefined,
-			rules.rules,
-			rules.expected
-		)
+		diffRows(before, after, how, rules.rules, rules.expected)
 	);
-	/** Matches the rows by the field `key`, or with none by their position. */
-	function matchBy(key: string) {
-		byPosition = !key;
-		if (key) rules.set('by', key);
+	/** Holds what the rows are matched by, as the picker names it. */
+	const matchedBy = $derived(
+		diff.key ?? (diff.matchedBy === 'position' ? POSITION : VALUES)
+	);
+	/** Matches the rows by the field `by`, or by what they hold or their position. */
+	function matchBy(by: string) {
+		without = by === POSITION || by === VALUES ? by : undefined;
+		if (!without) rules.set('by', by);
 	}
+	/** Says why a stated key can't be used, here or on a list inside the items. */
+	const keyNotes = $derived(
+		diffKeyNotes(diff, {
+			names: { before: beforeName, after: afterName },
+			auiOptions: rules.auiOptions,
+			at: path,
+			rules: rules.rules,
+			lists: [before, after]
+		})
+	);
 	/** Unchanged rows are hidden until asked for: the changes are the point. */
 	let showSame = $state(false);
 
@@ -254,13 +274,16 @@
 			{t('diff.matchedBy')}
 			<select
 				class={SELECT}
-				value={diff.key ?? ''}
+				value={matchedBy}
 				onchange={(e) => matchBy(e.currentTarget.value)}
 			>
-				{#each candidates as c (c)}<option value={c}>
+				{#each diff.key === undefined || candidates.includes(diff.key) ? candidates : [diff.key, ...candidates] as c (c)}<option
+						value={c}
+					>
 						{keyLabel(c, s.format)}
 					</option>{/each}
-				<option value="">{t('diff.byPosition')}</option>
+				<option value={VALUES}>{t('diff.byValues')}</option>
+				<option value={POSITION}>{t('diff.byPosition')}</option>
 			</select>
 		</label>
 		<span class="counts">
@@ -289,7 +312,7 @@
 			compared={() => ({
 				before: beforeName,
 				after: afterName,
-				changes: rowChanges(before, diff, rules.rules),
+				changes: rowChanges(diff, rules.rules),
 				columns: diff.columns,
 				expected: expectedSeen(diff, rules.expected)
 			})}
@@ -299,6 +322,7 @@
 		missed={comparison.missed}
 		passed={comparison.passedCount}
 		fields={alwaysDiffer}
+		{keyNotes}
 		{rules}
 	/>
 	{#if rows.length}

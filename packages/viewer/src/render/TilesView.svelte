@@ -25,7 +25,8 @@
 		Path,
 		TileIcon
 	} from '@arbitrary-ui/core/infer/aui';
-	import { titleRank, type Row } from '@arbitrary-ui/core/infer/shape';
+	import { type Row } from '@arbitrary-ui/core/infer/shape';
+	import { titleRank } from '@arbitrary-ui/core/infer/title-rank';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import ContextMenu from './ContextMenu.svelte';
 	import { countFormatter, optionsAt, settings } from './context';

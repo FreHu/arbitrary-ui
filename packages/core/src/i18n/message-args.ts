@@ -364,8 +364,15 @@ export interface MessageArgs {
 	'compare.ignoreCase': never;
 	'compare.ignoreMenu': never;
 	'compare.ignoreTitle': never;
+	'compare.keyMissing': { field: string | number; list: string | number };
+	'compare.keyMissingIn': { field: string | number; list: string | number; path: string | number };
+	'compare.keyNoList': { field: string | number };
+	'compare.keyRepeated': { count: number; field: string | number; list: string | number; n: string | number; value: string | number };
+	'compare.keyRepeatedIn': { count: number; field: string | number; list: string | number; n: string | number; path: string | number; value: string | number };
 	'compare.linesAdded': { count: number; n: string | number };
 	'compare.linesRemoved': { count: number; n: string | number };
+	'compare.matchedByField': { field: string | number };
+	'compare.matchedByValues': never;
 	'compare.missed': { count: number; items: string | number; n: string | number };
 	'compare.notCompared': never;
 	'compare.notSaved': never;
@@ -397,6 +404,7 @@ export interface MessageArgs {
 	'count.items': { count: number; n: string | number };
 	'diff.added': never;
 	'diff.byPosition': never;
+	'diff.byValues': never;
 	'diff.changed': never;
 	'diff.columnAdded': { column: string | number };
 	'diff.columnRemoved': { column: string | number };

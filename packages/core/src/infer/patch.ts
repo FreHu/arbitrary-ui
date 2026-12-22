@@ -2,13 +2,16 @@
 // the second, and as a short Markdown list a person pastes into a ticket. Both list what the page
 // shows as differing: under the comparison's rules (compare.ts), lists of objects matched by their
 // id as a pivot lines them up, a diff's rows by its key.
-import { t } from '../i18n/language.svelte';
+import { formatCount } from '../i18n/intl';
+import { t, uiLanguage } from '../i18n/language.svelte';
 import {
 	compareRules,
 	sameUnder,
 	unmatchedRules,
+	unusedKeys,
 	type CompareRules,
-	type UnmatchedRule
+	type UnmatchedRule,
+	type UnusedKey
 } from './compare';
 import {
 	copyKeepingWritten,
@@ -30,7 +33,13 @@ import { stringify } from './json';
 import type { TranslationsFound } from './placeholders';
 import { shorten } from './shorten';
 import type { ExpectedChanges } from './aui';
-import { identityField, uniqueIn } from './shape';
+import {
+	freeName,
+	identityField,
+	itemName as nameIn,
+	listKey,
+	matchItems
+} from './match-items';
 
 /** Describes one difference: where it is in the first side, as a pointer's path and as a label. */
 export interface Change {
@@ -121,18 +130,25 @@ function listChanges(
 	const nested: Change[] = [];
 	const removed: number[] = [];
 	const added: number[] = [];
-	const id = matchedBy([a, b], rule?.by);
+	const id = listKey([a, b], rule?.by);
+	const names: string[] = [];
 	if (id) {
-		const keyOf = (x: unknown) => String((x as Record<string, unknown>)[id]);
-		const after = new Map(b.map((x, j) => [keyOf(x), j]));
+		const { from, nameOf } = matchItems(a, b, id);
+		const taken = new Set<string>();
+		for (const [i, x] of a.entries())
+			names.push(freeName(nameIn(x, id, nameOf, i), taken));
+		const after = new Map(from.map((i, j) => [i, j]));
 		a.forEach((x, i) => {
-			const k = keyOf(x);
-			const j = after.get(k);
-			if (j === undefined) return void removed.push(i);
-			nested.push(...valueChanges(x, b[j], rules, [...path, i], [...label, k]));
-			after.delete(k);
+			const j = after.get(i);
+			if (j === undefined) removed.push(i);
+			else
+				nested.push(
+					...valueChanges(x, b[j], rules, [...path, i], [...label, names[i]])
+				);
 		});
-		added.push(...after.values());
+		from.forEach((i, j) => {
+			if (i < 0) added.push(j);
+		});
 	} else if (rule?.unordered) {
 		const left = b.map((_, j) => j);
 		a.forEach((x, i) => {
@@ -166,10 +182,7 @@ function listChanges(
 				{
 					op: 'remove',
 					path: [...path, i],
-					label: [
-						...label,
-						id ? String((a[i] as Record<string, unknown>)[id]) : String(i)
-					],
+					label: [...label, names[i] ?? String(i)],
 					before: a[i]
 				},
 				writtenPair(a, i, undefined)
@@ -189,10 +202,6 @@ function listChanges(
 	];
 }
 
-/** Finds the field a list's items match by: the rules' `by`, else an id field every item has, unique. */
-const matchedBy = (lists: unknown[][], by: string | undefined) =>
-	uniqueIn(lists, by) ?? identityField(lists);
-
 /** Names an added item as a list does: by its id, else by what it holds. */
 function itemName(x: unknown): string {
 	const id = isPlainObject(x) ? identityField([[x]]) : undefined;
@@ -203,51 +212,31 @@ function itemName(x: unknown): string {
  * Lists a diff's differences, as diffRows found them: each matched row's own (columns only one side
  * has included, so the patch is whole), then removed rows from the end back, then added rows.
  */
-/** Names an item of a diff as its changes are labeled: by its key column and key, or by its place. */
-const rowName = (diff: TableDiff, key: string | number) =>
-	diff.key === undefined ? `[${key}]` : `${diff.key} ${key}`;
-
-export function rowChanges(
-	before: Record<string, unknown>[],
-	diff: TableDiff,
-	rules?: CompareRules
-): Change[] {
-	const name = (key: string | number) => rowName(diff, key);
+export function rowChanges(diff: TableDiff, rules?: CompareRules): Change[] {
 	const nested: Change[] = [];
-	const removed: { i: number; key: string | number }[] = [];
+	const removed: Change[] = [];
 	const added: Change[] = [];
 	for (const r of diff.rows) {
-		const i = r.before ? before.indexOf(r.before) : -1;
-		if (r.status === 'added')
-			added.push({
-				op: 'add',
-				path: ['-'],
-				label: [name(r.key)],
-				after: r.after
-			});
-		else if (r.status === 'removed') removed.push({ i, key: r.key });
+		const label = [r.label];
+		if (r.place === undefined)
+			added.push({ op: 'add', path: ['-'], label, after: r.after });
+		else if (r.status === 'removed')
+			removed.push({ op: 'remove', path: [r.place], label, before: r.before });
 		else
 			nested.push(
-				...valueChanges(r.before, r.after, rules, [], [name(r.key)])
+				...valueChanges(r.before, r.after, rules, [], label)
 					// A change as expected isn't a difference: it is listed apart (expectedSeen).
 					.filter((c) => !r.expected.includes(String(c.path[0])))
 					.map((c) => {
 						const moved = copyKeepingWritten(c);
-						moved.path = [i, ...c.path];
+						moved.path = [r.place!, ...c.path];
 						return moved;
 					})
 			);
 	}
 	return [
 		...nested,
-		...removed
-			.sort((x, y) => y.i - x.i)
-			.map(({ i, key }): Change => ({
-				op: 'remove',
-				path: [i],
-				label: [name(key)],
-				before: before[i]
-			})),
+		...removed.sort((x, y) => Number(y.path[0]) - Number(x.path[0])),
 		...added
 	];
 }
@@ -363,6 +352,8 @@ export interface Compared {
 	expected?: SeenExpected[];
 	/** Lists the paths with a `compare` that match nothing compared, so leave nothing out (unmatchedRules). */
 	unmatched?: UnmatchedRule[];
+	/** Says, for each `by` that can't match the items it is on, why, and what matches a diff's instead. */
+	keyNotes?: string[];
 }
 
 /** Holds a change that happened as an expected change says: where, from what to what, and why. */
@@ -382,7 +373,7 @@ export function expectedSeen(
 		r.expected.map((field) =>
 			change(
 				{
-					label: [rowName(diff, r.key), field],
+					label: [r.label, field],
 					before: r.before?.[field],
 					after: r.after?.[field],
 					note: expected?.[String(r.key)]?.[field]?.note
@@ -412,10 +403,17 @@ export function comparisonOf(
 		return {
 			before,
 			after,
-			changes: rowChanges(a, diff, rules),
+			changes: rowChanges(diff, rules),
 			columns: diff.columns,
 			expected: expectedSeen(diff, root.expected),
-			unmatched: unmatchedRules(auiOptions, [], [...a, ...b], 2)
+			unmatched: unmatchedRules(auiOptions, [], [...a, ...b], 2),
+			keyNotes: diffKeyNotes(diff, {
+				names: { before, after },
+				auiOptions,
+				at: [],
+				rules,
+				lists: [a, b]
+			})
 		};
 	}
 	if (!isPlainObject(value)) return undefined;
@@ -428,8 +426,67 @@ export function comparisonOf(
 		before,
 		after,
 		...splitExpected(valueChanges(a, b, rules), root?.expected),
-		unmatched: unmatchedRules(auiOptions, [], [a, b], 1)
+		unmatched: unmatchedRules(auiOptions, [], [a, b], 1),
+		keyNotes: unusedKeys(
+			auiOptions,
+			[],
+			rules,
+			{ [before]: [a], [after]: [b] },
+			1
+		).map(unusedKeyNote)
 	};
+}
+
+/** Says why a list's items can't be matched by the field its `by` states. */
+export function unusedKeyNote(k: UnusedKey): string {
+	const { at, field, side = '', reason, value = '', count = 0 } = k;
+	if (reason === 'noList') return t('compare.keyNoList', { field });
+	if (reason === 'missing')
+		return at === undefined
+			? t('compare.keyMissing', { field, list: side })
+			: t('compare.keyMissingIn', { path: at, field, list: side });
+	const values = {
+		field,
+		list: side,
+		value: shorten(value, SHOWN_LENGTH),
+		count,
+		n: formatCount(count, uiLanguage())
+	};
+	return at === undefined
+		? t('compare.keyRepeated', values)
+		: t('compare.keyRepeatedIn', { ...values, path: at });
+}
+
+/**
+ * Says why a diff's stated key isn't what its items match by, and what they match by instead; and the same of
+ * the lists inside its items.
+ */
+export function diffKeyNotes(
+	diff: TableDiff,
+	o: {
+		names: { before: string; after: string };
+		auiOptions: AuiOptions;
+		at: Path;
+		rules: CompareRules | undefined;
+		lists: readonly [readonly unknown[], readonly unknown[]];
+	}
+): string[] {
+	const { names, auiOptions, at, rules, lists } = o;
+	const p = diff.keyProblem;
+	const own = p && [
+		unusedKeyNote({ ...p, side: names[p.side] }),
+		diff.key === undefined
+			? t('compare.matchedByValues')
+			: t('compare.matchedByField', { field: diff.key })
+	];
+	const inside = unusedKeys(
+		auiOptions,
+		at,
+		rules,
+		{ [names.before]: lists[0], [names.after]: lists[1] },
+		2
+	);
+	return [...(own ? [own.join(' ')] : []), ...inside.map(unusedKeyNote)];
 }
 
 /**

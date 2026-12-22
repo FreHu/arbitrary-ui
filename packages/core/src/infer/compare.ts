@@ -16,6 +16,7 @@ import {
 	type Path
 } from './aui';
 import { stringify } from './json';
+import { keyFault, listKey, matchItems } from './match-items';
 import { sumOfDecimalTexts } from './exact-sum';
 import {
 	writtenPair,
@@ -136,6 +137,81 @@ export function unmatchedRules(
 			key,
 			...(!open.has(hintOf(key)) && { hint: hintOf(key) })
 		}));
+}
+
+/** Names a list's field stated as its key (`by`) that can't be: where the list is, which side it is wrong in, and why. */
+export interface UnusedKey {
+	/** Holds the pattern of the lists (`$.*.lines`); unset for the sides themselves. */
+	at?: string;
+	field: string;
+	/** Names the side it is wrong in; unset where the sides are no lists. */
+	side?: string;
+	reason: 'missing' | 'repeated' | 'noList';
+	/** Holds the first value several items have, and how many. */
+	value?: string;
+	count?: number;
+}
+
+/**
+ * Lists the `by` rules that can't match the lists they are on in a comparison at `at`: a value of the
+ * field repeats in one, no item of a side has it, or the comparison's own `by` finds no list. `values`
+ * holds each side's values, `sides` levels below the comparison (compareRules): for a diff, its rows.
+ */
+export function unusedKeys(
+	auiOptions: AuiOptions,
+	at: Path,
+	rules: CompareRules | undefined,
+	values: Record<string, readonly unknown[]>,
+	sides: 1 | 2
+): UnusedKey[] {
+	const stated = Object.values(auiOptions).some(
+		(o) => o.compare && o.compare.by
+	);
+	const own = sides === 1 ? rules?.([]).by : undefined;
+	if (!rules || (!stated && own === undefined)) return [];
+	const base = `${pathPattern(at)}.*${sides === 2 ? '[]' : ''}`;
+	const found = new Map<string, UnusedKey>();
+	/** Holds, per place and side, whether some item has the field: missing from one list of many is no fault. */
+	const has = new Map<string, Map<string, boolean>>();
+	const fields = new Map<string, string>();
+	const walk = (v: unknown, path: Path, side: string) => {
+		if (Array.isArray(v)) {
+			const by = path.length || sides === 1 ? rules(path).by : undefined;
+			const place = pathPattern(path);
+			if (by !== undefined && v.length && v.every(isPlainObject)) {
+				fields.set(place, by);
+				const fault = keyFault([v], by);
+				if (fault?.reason === 'repeated' && !found.has(place))
+					found.set(place, {
+						...(path.length && { at: base + place.slice(1) }),
+						field: by,
+						side,
+						reason: 'repeated',
+						value: fault.value,
+						count: fault.count
+					});
+				const here = has.get(place) ?? new Map<string, boolean>();
+				has.set(place, here);
+				here.set(side, !!here.get(side) || fault?.reason !== 'missing');
+			}
+			for (const x of v) walk(x, [...path, EACH], side);
+		} else if (isPlainObject(v))
+			for (const [k, x] of Object.entries(v)) walk(x, [...path, k], side);
+	};
+	for (const [side, list] of Object.entries(values))
+		for (const v of list) walk(v, [], side);
+	for (const [place, bySide] of has)
+		for (const [side, filled] of bySide)
+			if (!filled && !found.has(place))
+				found.set(place, {
+					...(place !== '$' && { at: base + place.slice(1) }),
+					field: fields.get(place)!,
+					side,
+					reason: 'missing'
+				});
+	if (own !== undefined && !fields.has('$'))
+		found.set('$', { field: own, reason: 'noList' });
+	return [...found.values()];
 }
 
 function layer(
@@ -265,7 +341,7 @@ const isSimple = (v: unknown): v is Simple =>
 	v === null || ['string', 'number', 'boolean', 'bigint'].includes(typeof v);
 const simpleText = (v: Simple) => (v === null ? '' : String(v));
 
-/** Compares two lists of one length as sets: each item paired with one the same, in any order. */
+/** Compares two lists of one length whose items match by a field, or as sets: each with one the same, in any order. */
 function sameItems(
 	a: unknown[],
 	b: unknown[],
@@ -274,18 +350,15 @@ function sameItems(
 	path: Path,
 	loose: boolean
 ): boolean {
-	const by = r.by;
-	if (by && [...a, ...b].every((x) => isPlainObject(x) && by in x)) {
-		const others = new Map(
-			(b as Record<string, unknown>[]).map((x) => [stringify(x[by]), x])
+	const key = r.by === undefined ? undefined : listKey([a, b], r.by);
+	if (key !== undefined)
+		return matchItems(a, b, key).from.every(
+			(i, j) => i >= 0 && sameUnder(a[i], b[j], rules, [...path, i], loose)
 		);
-		return (a as Record<string, unknown>[]).every((x, i) => {
-			const key = stringify(x[by]);
-			const y = others.get(key);
-			others.delete(key);
-			return y !== undefined && sameUnder(x, y, rules, [...path, i], loose);
-		});
-	}
+	if (!r.unordered)
+		return a.every((x, i) =>
+			sameUnder(x, b[i], rules, [...path, i], loose, writtenPair(a, i, b))
+		);
 	const left = b.map((_, j) => j);
 	return a.every((x, i) => {
 		const j = left.findIndex((k) =>

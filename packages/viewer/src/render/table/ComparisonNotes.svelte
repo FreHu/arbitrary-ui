@@ -10,13 +10,14 @@
 
 	/**
 	 * Says, above a comparison, what decides its differences that the reader may not have set here: the
-	 * rules an aui file brings, a rule whose path matches nothing, and the fields that always differ,
+	 * rules an aui file brings, a rule whose path matches nothing or whose key can't be one, and the fields that always differ,
 	 * offered to leave out.
 	 */
 	let {
 		missed = [],
 		passed,
 		fields,
+		keyNotes = [],
 		rules
 	}: {
 		/** Lists the expected changes that didn't happen. */
@@ -24,6 +25,8 @@
 		/** Counts the lines or items with a difference the rules let pass. */
 		passed: number;
 		fields: readonly AlwaysDiffering[];
+		/** Says why each key stated for a list can't be used, and what matches its items instead. */
+		keyNotes?: readonly string[];
 		rules: ComparisonRules;
 	} = $props();
 	const s = settings();
@@ -80,6 +83,14 @@
 		{hint
 			? t('compare.unmatchedRuleHint', { path: key, hint })
 			: t('compare.unmatchedRule', { path: key })}
+	</div>
+{/each}
+{#each keyNotes as note (note)}
+	<div
+		class="au-key-unused banner warn screen-only"
+		role="status"
+	>
+		{note}
 	</div>
 {/each}
 <AlwaysDifferBar

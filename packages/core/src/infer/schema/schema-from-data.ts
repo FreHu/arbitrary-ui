@@ -5,7 +5,8 @@
 import { format as formats } from '@cfworker/json-schema';
 import { setOwn } from '../record';
 import { isPlainObject } from '../guards';
-import { detectShape, holdsPerson, titleRank } from '../shape';
+import { detectShape, holdsPerson } from '../shape';
+import { titleRank } from '../title-rank';
 import { formatValue } from '../values';
 import { stringify } from '../json';
 import { keyWords } from '../keys';

@@ -873,6 +873,21 @@ compare:
   # The same, when the path would match written from the comparison instead of from a file's top.
   # {hint} is that path, e.g. $.*.requestId.
   unmatchedRuleHint: 'The compare rule on {path} matches nothing here, so it leaves nothing out. A path starts at the comparison: {hint}.'
+  # Note above a comparison of two lists: the aui file states the field their items are matched by
+  # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
+  # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…
+  # sentences follows.
+  keyRepeated: 'Items can’t be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} in {list} have “{value}”.'
+  # The same for the lists at {path} inside the files compared, e.g. $.*.lines.
+  keyRepeatedIn: 'Items of {path} can’t be matched by “{field}”: {count, plural, one {{n} item} other {{n} items}} of a list in {list} have “{value}”.'
+  # The same, when no item in the file {list} has the field.
+  keyMissing: 'Items can’t be matched by “{field}”: none in {list} has it.'
+  keyMissingIn: 'Items of {path} can’t be matched by “{field}”: none in {list} has it.'
+  # The same, when the files compared aren't lists. “by” is the option's name: don't translate it.
+  keyNoList: 'Nothing is matched by “{field}”: the files compared are objects, not lists. Set “by” on the list’s field.'
+  # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
+  matchedByField: 'They are matched by “{field}” instead.'
+  matchedByValues: 'They are matched by the values they hold instead.'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} holds a different time in every item.} other {{fields} hold a different time in every item.}}'
@@ -906,6 +921,8 @@ diff:
   # Option in the 'Items matched by' drop-down: items are paired by their order (first with first),
   # not by a column's value.
   byPosition: 'position'
+  # Option in the same drop-down: each item is paired with the one that holds the same values, or most of them.
+  byValues: 'all their values'
   # Status label of a row present in both files whose values differ.
   changed: 'changed'
   # Status of an item whose changes were all expected.
