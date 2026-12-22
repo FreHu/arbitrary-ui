@@ -1,115 +1,114 @@
 # Comparison rules
 
-Calling the same API twice gives two responses that differ in their `requestId` and `timestamp` every time. Compared as they are, those two items hide the delivery date that really moved.
+Two answers from the same API differ in their `requestId` and `timestamp` every time, and that hides the delivery date that really moved. Rules say which differences don't count.
 
-`compare`, an option of the [aui file](aui-file.md), says which differences don't count. It works the same in every comparison:
+They work the same for files opened together and for the `pivot` and `diff` views of the [aui file](aui-file.md#layout-view).
 
-- files opened together
-- a `pivot` view
-- a `diff` of two lists
+## Setting rules by clicking
+
+Open the files together, then:
+
+- **Don't compare them**, above the comparison, leaves out the fields that change with every call, when it finds any.
+- **Ignore…** turns on rules for the whole comparison: letter case, spaces at the ends of text, the order of lists, and a tolerance for numbers.
+- **One field's rules** are under **Compare** when you right-click its line, or its column's heading in a diff of two lists.
+
+**Save view** keeps the rules. The first time, it asks which file to keep them in.
+
+Differences a rule lets pass show faintly, and a note above the comparison counts them. The note also says what else isn't compared: comments, the order of keys, and values that read the same, such as `1` and `"1"`. In a diff of two lists, those items count as unchanged: click **show** after that count to see them.
+
+**Copy differences…** copies what still differs, as a Markdown list or a JSON Patch. `arbitrary-ui diff` writes the same ([cli.md](cli.md#the-differences-between-two-files)).
+
+## Writing rules
+
+Rules are the `compare` option:
 
 ```json
 {
-	"$": {
-		"compare": {
-			"tolerance": 0.01,
-			"trim": true
-		}
-	},
-	"requestId": {
-		"compare": false
-	},
-	"timestamp": {
-		"compare": false
-	},
-	"status": {
-		"compare": {
-			"ignoreCase": true
-		}
-	},
-	"warehouses": {
-		"compare": {
-			"unordered": true
-		}
-	}
+	"$": { "compare": { "tolerance": 0.01, "trim": true } },
+	"requestId": { "compare": false },
+	"timestamp": { "compare": false },
+	"status": { "compare": { "ignoreCase": true } },
+	"warehouses": { "compare": { "unordered": true } },
+	"lines": { "compare": { "by": "sku" } }
 }
 ```
 
-- **`false`**: not compared. The field still shows, marked **not compared**, and never counts as a difference. A diff's column says so in its heading.
-- **`unordered`**: a list holds the same items in any order. Lists of objects are matched by their id field where they have one, as they already are side by side. Otherwise they are matched by their values.
-- **`by`**: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, it is the column the items are matched by: the key picked above the diff, which Save view writes here. It applies to that list only. See [How items are matched](#how-items-are-matched).
-- **`tolerance`**: numbers at most this far apart are the same: `0.01`. As a share of the larger, write it as text: `"1%"` lets 990 and 1000 pass. Numbers are measured by every digit written, also past the 17 a JavaScript number holds.
+- **`false`**: the field isn't compared. It still shows, marked **not compared**.
+- **`unordered`**: a list of values, such as tags, holds the same items in any order. Lists of objects need no rule for this.
+- **`by`**: the field a list of objects is matched by. See [How items are matched](#how-items-are-matched).
+- **`tolerance`**: numbers at most this far apart are the same: `0.01`. As text, it is a share of the larger number: `"1%"`. It doesn't apply to masked values.
 - **`ignoreCase`**: `Shipped` and `SHIPPED` are the same.
-- **`trim`**: text that differs only in spaces, tabs or line breaks at its ends is the same.
+- **`trim`**: spaces, tabs and line breaks at the ends of a text don't count.
 
-### How items are matched
+The key says what a rule applies to:
 
-- **By a key**: a field whose values are all different in each list, such as a SKU. `by` names it. Without `by`, a diff of two lists guesses it, and a list inside a document goes by its id field.
-- **Items without the key** are matched among themselves. A shop's product export needs this: extra images get rows of their own, with no SKU. One that changed takes no other with it. They are matched by, in this order:
-  1. the same content
-  2. what else names them, such as a product's handle and an image's position
-  3. their place between items already matched
-- **An item that got its key since** is matched by what else names it.
-- **A diff of two lists with no key** matches all its items that way. A list of objects inside a document, with neither a key nor `unordered`, is compared by position.
-- **The guess** takes a field some items lack only when its name says it is an ID, a code or a handle, and at most a third of the items in either list lack it. A field most items lack usually says what happened to a few of them, such as a return number. Name such a field in `by` to use it.
-- **A key that can't be used is said**, in a note above the comparison and on the command line's stderr: several items have one value of it, or no item has it. The note names the value and what the items are matched by instead.
+- **`$`**: everything in files opened together. For a `pivot` or `diff` view, use the view's path.
+- **A field's name**: that field and what it holds, at any depth. Its rule wins over the one on `$`.
+- **A path**: starts at the comparison, with `*` for each file.
+  - `"$.*.order.id"`: a field of files opened together
+  - `"$.*[].price"`: a column in a diff of two lists
+  - `"$.*.lines[\"A-1\"].price"`: one item, by its key
 
-**Items matched by**, above a diff of two lists, picks another key, **all their values** or **position**. Save view keeps a key you pick, not the other two.
+A note above the comparison names a rule whose path matches nothing.
 
-A value a rule lets pass doesn't count as a difference, but it doesn't disappear either.
+### Where the rules go
 
-- **It shows faintly**, and hovering it says what it differs from.
-- **A note above the comparison** counts them: "The rules let 3 differences pass."
-- **In a diff of two lists**, such an item counts as unchanged. Click **show** after the count of unchanged items to see it.
+- **An aui file of the comparison's own**, opened with the files: any `.aui.json` that isn't named after one of them. `get-order.aui.json` goes with `get-order.first-call.json` and `get-order.second-call.json`. One such file can hold the rules for many comparisons.
+- **The folder's `aui.json`**, for every comparison of files in it. A path there starts at each file: `"$.requestId"`, and `"$"` is all a file holds.
+- **A compared file's own aui file.** Its rules apply to all the files compared, one on `"$"` to all they hold.
 
-Where the rules go:
+When two of the files set different rules for a field, neither applies, and a note says so. Another note names the files the rules come from, so a rule you didn't set can't hide a difference unnoticed.
 
-- **On the comparison itself**, a rule applies to every value. That is `"$"` for files opened together, or the path of a `pivot` or `diff`.
-- **On a field name, at any depth, or a path**, a rule applies to that field and to what it holds. Its options win over the comparison's.
-  - A path starts at the comparison, with `*` for the compared side and `[]` for every item.
-  - `"$.*.meta"` is a path in files opened together, `"$.*[].price"` one in a diff of two lists.
-  - A rule on a path that matches nothing compared leaves nothing out. A note above the comparison names it, with the path meant when that one matches.
-- **Files opened together** read their rules from the comparison's own aui file: an `.aui.json` opened with them that belongs to none of them by name. For example, `get-order.aui.json` beside `get-order.first-call.json` and `get-order.second-call.json`. When its `"$"` names no view, the view the files ask for is added to it.
-  - The `aui.json` in the files' folder can hold rules too. A path there starts at each file (`"$.requestId"`) and applies to every file compared. It is never the comparison's own aui file, so Save view never writes `"$"` or paths into it. Opened or dropped with the files, it applies as their folder's.
-  - **Save view** in a comparison without such a file asks which aui file keeps its rules, and remembers it for those files. From then on it is read with them, so one file can keep the rules of many comparisons, such as `api-rules.aui.json` for every pair of API responses.
-    - In VS Code, it offers the aui files in the files' folders that already hold rules, or a new one.
-    - In the web app, for files picked or dropped together, the browser asks where to save it.
-      - A name without `.aui.json` gets it: `rules.json` becomes `rules.aui.json`. Outside a folder you opened, the browser asks again with that name.
-      - A compared file's own aui file is refused.
-      - An aui file picked with the files is theirs from the start.
-  - A note above the comparison says how many rules apply and which aui files they come from, such as "2 rules from api-rules.aui.json apply to these files": the comparison's own, a compared file's own, or a folder's `aui.json` opened with them. Rules hide differences, so you see that they apply even when you didn't set them here.
-  - Only the `compare` options are written into it, so it serves any comparison. Its other options stay as they are, and a rule you take away is taken out of it.
-  - A `compare` in one compared file's own aui file, such as `get-order.first-call.aui.json`, applies to every file compared. If two of the files set different rules for one field, neither applies, and each is told. The note above the comparison names the file.
+## How items are matched
 
-The comparison has two buttons:
+Two lists, and lists inside compared files, are matched item by item. An item that only moved doesn't count as a difference.
 
-- **Ignore…** turns on rules for letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save view** writes them as the comparison's `compare`.
-- **Copy differences…** copies what differs under the rules, as a Markdown list or a JSON Patch. `arbitrary-ui diff` writes the same ([cli.md](cli.md#the-differences-between-two-files)).
+- **By a key**: a field that is different in every item, such as an ID or a SKU. It is guessed unless you name it with `by`.
+- **Without a key**, items are matched by what they hold, then by their place.
 
-Fields that differ wherever they are compared are offered above the comparison, to leave out with one click: **Don't compare them**. That is one of these:
+> [!WARNING]
+> A wrong key pairs the wrong items, and the differences then mean nothing. When a comparison shows far more changes than you expect, check **Items matched by** above it.
 
-- a field holding a different date and time, or a different ID, in every item of three or more, such as a sync time or an etag
-- a field that differs and whose name says it changes with every call, such as `requestId` or `timestamp`
+To pick another key:
 
-A number, a date alone or a status that changed in every item is the change you came to see, so it is never offered. Nothing is left out until you click, and **Keep comparing** hides the offer.
+- **In a diff of two lists**, use **Items matched by**. **Save view** keeps a key, but not **all their values** or **position**.
+- **For a list inside compared files**, right-click a value in one of its items and use **Match items by**.
 
-A field's own rules are in its menu, under **Compare**. Right-click a line of files opened together, or a column's heading in a diff of two lists.
+If the key you named has the same value twice, or no item has it, a note says so and names what is used instead.
 
-- The menu offers only the rules that would let that field's differences pass, such as letter case for `Shipped` and `SHIPPED`.
-- **Unchanged within** offers two tolerances sized to the values: the smallest round step that covers them, as a difference and as a share. Its field takes any other, such as `0.5` or `1 %`.
-- In a diff, each rule says how many of the changed items it lets pass ("38 of 40"). The tolerance is sized to the middle difference, so one outlier stays a change.
-- **Don't compare** leaves the field out.
-- **Save view** writes it on the field's name, so it applies wherever the field is.
-- When the field's name is at several places, such as `order.id` and `customer.id`, an **Applies** line asks where. **Only here**, the default, writes the rule on the path (`$.*.order.id`). **Every “id”** writes it on the name.
-- **Ignore…** lists every field's rules under **Rules on fields**, those not saved yet marked so.
+Lists of plain values, such as coordinates, are compared in their order unless a rule says `unordered`. In files named by their language, a title or a name that both translate isn't used as a key: name an ID with `by`.
+
+## Translation files
+
+Files named by their language, or in folders named by it, are compared text by text. Missing texts and wrong placeholders are marked.
+
+| Layout             | Files                                         |
+| ------------------ | --------------------------------------------- |
+| Named by language  | `en.json`, `messages.cs.json`                 |
+| Folder by language | `en/common.json`, `cs/common.json`            |
+| Rails              | `en.yml`, `devise.en.yml`                     |
+| Android            | `values/strings.xml`, `values-cs/strings.xml` |
+
+- **Every file or folder needs a language's code.** `cn` is a country, so with one `cn.json` among them the files compare as plain data. Chinese is `zh`.
+- **Open the folder** when the folders name the languages. Files picked in a file dialog come without them.
+- **Paths leave the language out**: `"$.*.title"` is the title in every language. For an Android file, use field names, as paths don't apply.
+- **Android texts that need no translation** aren't counted as missing, such as those with `translatable="false"`.
+
+### Placeholders
+
+A translation whose placeholders differ from the source language's is marked, with the reason on hover: `{cout}` for `{count}`.
+
+- **The styles read** are ICU messages and `{name}`, i18next's `{{name}}`, Rails' `%{name}`, Python's `%(name)s`, and `%s`.
+- **Files that mix styles aren't checked**, so no mark doesn't mean no mistakes there.
+- **The source language** is Android's `values` folder, else English when it is nearly complete, else the language with the fewest missing texts. To set another, pick **Source language** in a column's menu, or write `"sourceLanguage": "de"` on `$`.
 
 ## Expected changes
 
-You compare this month's payroll with last month's, and a raise from 3,000 to 3,300 shows as a change. Mark it as expected and say why:
+You compare this month's payroll with last month's. A raise from 3,000 to 3,300 shows as a change, and it is right. Mark it as expected:
 
-- **Right-click the changed value** in a diff of two lists and pick **This change is expected…**.
-- **Type the reason** and press Enter.
-- **Save view** writes it into the comparison's aui file:
+1. Right-click the changed value and pick **This change is expected…**.
+2. Type the reason and press Enter.
+3. Click **Save view**.
 
 ```json
 {
@@ -123,12 +122,10 @@ You compare this month's payroll with last month's, and a raise from 3,000 to 3,
 }
 ```
 
-- **Exactly that change** isn't counted as a change. The item shows as **expected**, the value with a green wash, the reason on hover. The counts above the diff include "1 expected".
-- **Any other change to the value**, such as 3,000 → 3,600, counts as a change, as it would without the entry.
-- **An expected change that didn't happen**, where the value is still 3,000 or became something else, is named in a note above the diff.
-- **Next month** the value starts at 3,300, so the entry says nothing and clears nothing. It stays in the file until you take it away.
-- Items are found by their key, the column the diff matches them by. One without it is found by the values that name it, such as `"lamp 3"` for a handle and a position. `from` and `to` are values as written: text, a number, true, false or null. `3000` matches a CSV's "3000" too.
-- **In files opened together**, such as two API responses, a value has no item key. It is kept by its place instead, the path of what holds it, then its field. Right-click the value's line to mark it:
+- **That exact change** shows as **expected** and doesn't count. Any other change to the value does: 3,000 to 3,600 still counts.
+- **When it didn't happen**, a note above the comparison says so.
+- **Items go by their key**, `E17` above. `from` and `to` are the values as written.
+- **In files opened together**, a value goes by the path of what holds it, then its field:
 
   ```json
   {
@@ -146,6 +143,6 @@ You compare this month's payroll with last month's, and a raise from 3,000 to 3,
   }
   ```
 
-  A value at the top is under `"$"`.
+  An item of a list is under its key: `"$.lines.A-1"`, or `"$.lines[1]"` for the key 1. Where no item has the key 1, that means the item at that place in the first file.
 
-- **Copy differences** and the command line's `diff` list an expected change apart, under **Expected changes**, with its reason. The JSON Patch leaves it out.
+**Copy differences…** and `arbitrary-ui diff` list expected changes apart, with their reasons. A JSON Patch leaves them out.

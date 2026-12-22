@@ -1,74 +1,46 @@
 # JSON Schema
 
-A JSON Schema for the data is read as options. The [aui file](aui-file.md)'s options win where both say something.
+If your data has a JSON Schema, its titles, descriptions and formats show in the view, and values that break it are marked. The [aui file](aui-file.md) wins where both say something.
 
-- `title` names a field or column. `description` explains it on hover.
-- `format` (`date-time`, `date`, `duration`, `email`, `uri`) settles how values show.
-- `contentMediaType` on a string does too: `image/…` shows its base64 as the image, and `text/markdown` renders it.
-- `type: integer` shows no decimals. `multipleOf` shows as many as it has (`0.01` → two).
-- `minimum` and `maximum` together, or their `exclusive` forms, set the `range` a color scale runs over. One alone sets nothing: `minimum: 0` says a value can't be negative, not where a scale ends.
-- A short `enum` of words shows as chips.
-- Named values show their names: `oneOf: [{ "const": "P", "title": "Paid" }]`, or `enum` with `x-enumNames`.
-- A table's columns follow the order of its `properties`.
-- `$ref`, `allOf` and nullable `anyOf` are followed, and so is each form a `oneOf` or `anyOf` allows.
-  - A field one form describes takes its title and format wherever it appears.
-  - A field several forms describe takes what they agree on. One form's "Amount" against another's "Refunded" gives neither.
-- A `$ref` can point into another file, by its path from the schema's folder (`"defs/money.json#/$defs/amount"`). Generated and OpenAPI schemas split theirs this way. This works when the data is in an opened folder. A file outside that folder, or a URL, is left out.
-  - The **What a JSON Schema adds** example has both: invoices whose schema refers to a shared file of types, and an API response whose schema points into an OpenAPI-style definitions file.
+No schema yet? **Make from the data**, in the web app's **Schema** tab, writes one ([schema-inference.md](schema-inference.md)). The **What a JSON Schema adds** example shows one at work.
 
 ## Where the schema comes from
 
-- `orders.schema.json` beside `orders.json`, opened or dropped with it
-- the data's own `"$schema"`, when that's a path within an opened folder. A `$schema` URL isn't fetched.
+- **`orders.schema.json` beside `orders.json`**, opened with it or in the same folder.
+- **The data's own `"$schema"`**, when it is a path in the opened folder. A web address isn't fetched.
 
-A file a markdown page embeds finds its schema the same way, beside it, and its values are checked against it there too.
+A `$ref` may point into another file (`"defs/money.json#/$defs/amount"`) when the folder is open. One to a web address, or outside the folder, is left out.
 
-A schema that isn't JSON is left out, and the note about it names the file it was read from, in every host and on the command line.
+## What a schema sets
 
-The **What a JSON Schema adds** example shows a terse export made readable this way, types shared across files, and a value a schema refuses. For data without a schema, **Make from the data** in the web app's **Schema** tab writes one ([schema-inference.md](schema-inference.md)).
+| In the schema                                                  | In the view                                       |
+| -------------------------------------------------------------- | ------------------------------------------------- |
+| `title`                                                        | The field's or column's name                      |
+| `description`                                                  | Shown on hover over the name                      |
+| `format`: `date-time`, `date`, `duration`, `email`, `uri`      | How the value shows                               |
+| `contentMediaType`: `image/…`, `text/markdown`                 | Base64 as the image, text as markdown             |
+| `type: integer`, `multipleOf: 0.01`                            | No decimals, two decimals                         |
+| `minimum` and `maximum` together                               | The [range](css.md#color-scales) of a color scale |
+| A short `enum`                                                 | Chips                                             |
+| `oneOf: [{ "const": "P", "title": "Paid" }]`, or `x-enumNames` | The name in place of the value                    |
+| The order of `properties`                                      | The order of a table's columns                    |
 
 ## One of several forms (`oneOf`)
 
-Where the schema says a value takes exactly one of several forms (`oneOf`), the forms show as tabs above the object's fields. The form the value takes is open.
+When a value takes one of several forms, such as a payment by card or by bank transfer, the forms show as tabs above its fields. The one it takes is open. The others tell you on hover what they hold. The **Webhook deliveries** example shows this.
 
-- The other tabs can't be opened. They show what else the value could be. Hovering one gives its `description`, or its fields where the schema neither names nor describes it.
-- A value that takes none of the forms, or fits several, has no tab open, and a note beside or under the tabs says so.
-- In a table, the cell names the form before its summary, and the tabs show when it opens.
-- `anyOf`, where a value may fit several forms at once, shows no tabs.
-
-A tab is named by the first of these that exists:
-
-1. the form's `title`
-2. the value that tells the form apart: `"type": { "const": "bank_transfer" }` → Bank Transfer, or the name the aui file gives that value
-3. the definition it refers to (`#/$defs/BankTransfer`)
-4. a field no other form has
-
-The **Webhook deliveries** example shows a `oneOf`: each event type its own tab.
+Give each form a `title`: it names the tab. Without one, the tab is named by the value that tells the form apart (`"type": { "const": "bank_transfer" }`), or by the definition's name. `anyOf` shows no tabs.
 
 ## Checking the data
 
-The data is checked against the schema too. A value that breaks it carries a red flag, and hovering it says what the schema expects there. Values that break it include:
+A value that breaks the schema has a red flag, and hovering it says what the schema expects. A missing required field is named on the table's heading or the object's title. An exported page checks its data too.
 
-- a wrong type
-- a value the schema doesn't list
-- a number past its `minimum` or `maximum`
-- a required field left out
-
-A required field that has nowhere to show is named where it would be:
-
-- a column no item holds, on the table's header
-- an object's missing fields, on its title, in red
-- the document's own missing fields, above its fields
-
-A large file's flags may show a moment after it. Exported pages carry the schema and check it the same way.
+A schema that isn't valid JSON is left out, and a note says so. Nothing is marked then, even if the data is wrong.
 
 ## The schema over the structure
 
-The Structure pane's **Schema** button lays the schema over the structure. It shows how well the data covers what the schema allows, which flags on single values can't:
+The Structure pane's **Schema** button shows how well the data covers the schema, which flags on single values can't:
 
-- fields the schema names that no object has, as rows of their own
-- fields the data has that the schema doesn't name
-- how many of the values a field may hold the data uses ("3 of 5 allowed"), and the range a number may take
-- a required field some objects lack
-- how many of the forms a `oneOf` offers the data takes ("2 of 3 kinds"), and each form it doesn't take as a faded box of its fields
+- fields no item has, and fields the schema doesn't name
+- how many of the allowed values and forms the data uses
 - how many values at each field break the schema

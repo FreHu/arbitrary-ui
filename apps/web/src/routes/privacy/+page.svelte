@@ -7,7 +7,7 @@
 	import SiteFooter from '../SiteFooter.svelte';
 	import SiteHeader from '../SiteHeader.svelte';
 
-	const UPDATED = '28 November 2026';
+	const UPDATED = '22 December 2026';
 
 	type Part = { id: string; title: string; lead?: string; points: string[] };
 
@@ -29,7 +29,7 @@
 			lead: 'The extension shows the data a website loads, in the browser’s side panel or a DevTools tab.',
 			points: [
 				'It reads a page only when you ask it to: you click its button, choose its item in the right-click menu, or allow it on a site. It asks the browser for each site separately, or for every site only if you choose that.',
-				'It reads the responses the page loads, the page’s own embedded data, and text or blocks you pick. It copies their contents only while its panel is open. With the panel closed, it notes only which responses loaded, until you leave the page.',
+				'It reads the responses the page loads, the page’s own embedded data, and text or blocks you pick. It copies their contents only while its panel is open, and for a moment as a page loads on a site you allowed, until it knows whether a panel is open. With the panel closed, it notes only which responses loaded, until you leave the page.',
 				'What it reads stays in that tab’s memory and in the panel. It is never saved to disk and never sent anywhere. Closing the tab or the panel discards it.',
 				'It stores which tabs have a panel open, in the browser’s session storage, and your settings on your device.',
 				'The use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.'
@@ -40,7 +40,7 @@
 			title: 'The VS Code extension',
 			lead: 'The extension shows the file open in your editor, and reads the files beside it that describe it.',
 			points: [
-				'It reads and writes only inside the workspace folder or the file’s own folder. It writes only when you save a view or create a file.',
+				'It reads and writes only inside the workspace folder or the file’s own folder. It writes when you change a value, save a view, make a schema or create a file, and changes your VS Code settings when you answer “Always”.',
 				'Your settings and display preferences are stored by VS Code. If you use Settings Sync, VS Code carries them to your other machines. No data from your files goes there.',
 				'The extension sends nothing. VS Code has its own telemetry, under Microsoft’s privacy statement and your VS Code settings.'
 			]

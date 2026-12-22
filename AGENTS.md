@@ -2,21 +2,21 @@
 
 Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdown, image + sound files become tables, formatted values, charts, graphs, comparisons.
 
-- hosts: web app, VS Code preview, Orca editor, browser extension, command line, tag for someone else's page - all show same viewer.
+- hosts: web app, VS Code preview, Orca editor, DeepSeek Harness plugin, browser extension, command line, tag for someone else's page - all show same viewer.
 
 ## Where things are written down
 
 - [README.md](README.md): what it is and what it's for, in a few cases a reader recognizes, each part in a line, links to each part's doc. short: no list of features.
 - what each part does for its users. name the kind of thing, not every case ("logs", not each log format; "external links in the data", not images and sounds). the cases belong in aui-file.md and the other customizing docs, cli.md or the specs:
   - [docs/viewer.md](docs/viewer.md): what every host shows alike (formats, values, tables, search, comparing, charts).
-  - [docs/web-app.md](docs/web-app.md), [apps/vscode/README.md](apps/vscode/README.md) (also the Marketplace page), [docs/orca.md](docs/orca.md), [docs/browser-extension.md](docs/browser-extension.md), [docs/cli.md](docs/cli.md), [docs/embedding.md](docs/embedding.md): what each host adds.
+  - [docs/web-app.md](docs/web-app.md), [apps/vscode/README.md](apps/vscode/README.md) (also the Marketplace page), [docs/orca.md](docs/orca.md), [docs/dsh.md](docs/dsh.md), [docs/browser-extension.md](docs/browser-extension.md), [docs/cli.md](docs/cli.md), [docs/embedding.md](docs/embedding.md): what each host adds.
 - [docs/customizing.md](docs/customizing.md): index of the docs on the files beside the data, and the UI's language:
   - [docs/aui-file.md](docs/aui-file.md): the aui file's options (labels among them), currency conversion, folders' `aui.json`.
   - [docs/comparison-rules.md](docs/comparison-rules.md): `compare` rules, expected changes.
   - [docs/json-schema.md](docs/json-schema.md): what a schema sets, checking the data against it.
   - [docs/css.md](docs/css.md): CSS hooks, color scales, themes.
-  - [docs/reading-formats.md](docs/reading-formats.md): YAML comments, how CSV is read, a workbook's number formats, a log's levels, units a format states (traces), test results, how XML is read.
-- [docs/development.md](docs/development.md): running, building, loading each extension, deploying.
+  - [docs/reading-formats.md](docs/reading-formats.md): how each format is read, what to do when one is read wrong.
+- [docs/development.md](docs/development.md): running, building, loading each extension, deploying, releasing.
 - [docs/plugins.md](docs/plugins.md): what a plugin may do, how its package is laid out.
 - [docs/testing.md](docs/testing.md): kinds of spec, how to run them, helpers, tests that share a setup. read before writing or running specs.
 - [docs/security.md](docs/security.md): what each host asks for, what leaves the machine.
@@ -24,13 +24,23 @@ Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdow
 - [CONTRIBUTING.md](CONTRIBUTING.md): issues welcome, what a bug report needs; no pull requests.
 - [docs/schema-inference.md](docs/schema-inference.md), [docs/styling.md](docs/styling.md): `infer-schema`, the styling.
 
+Writing a doc:
+
+- **A sentence stays only if its reader would do something differently for having read it.**
+- start from what the reader wants to do, not from what the feature is.
+- cut what the screen says when it happens, how it works inside, limits, numbers that change.
+- a surprise stays only if it costs data, work or a wrong conclusion: a warning, at most one per section.
+- say what must be on first (**Edit values**). name a button exactly as on screen: check it in `en.yaml`.
+- one example per feature. one fact in one doc, the others link to it.
+- try it in the product before writing it: the code alone misleads.
+
 Keep in step with code:
 
 - new feature -> line in the doc of the part it's in (viewer.md when every host shows it). README only when a part's one-line summary changes.
 - what a host adds changes -> its doc and its page among the examples (`scripts/examples/where-it-runs.ts`, then `npm run examples`). `example-commands.spec.ts` holds the command line page's commands to the CLI; `example-links.spec.ts` holds every `?example=` link to an example that exists.
 - option in the aui file -> line in aui-file.md (`compare` in comparison-rules.md). CSS hook -> line in css.md. a changed option -> `npm run aui-options` rewrites `docs/aui-options.csv`, which aui-file.md embeds (`aui-options-table.spec.ts` fails while it is behind).
 - new permission, CSP source, network request -> changes security.md.
-- plugin's features -> its own README (`packages/music/README.md`), which README's **Media, formulas and diagrams** links (user-facing docs never say "plugin": the reader always has them all).
+- plugin's features -> its own README (`packages/music/README.md`), which the end of README's **Making it yours** links (user-facing docs never say "plugin": the reader always has them all).
 - **A change leaves no doc stale**, even when that touches files it otherwise wouldn't.
   - every doc the change makes wrong is fixed in same change (another package's `AGENTS.md`, a README, `docs/`, a catalog's note to translators). same for a stale line come across on the way.
   - removed feature takes its catalog keys with it.
@@ -117,13 +127,13 @@ npm test
 - no wide run (`--project core --project viewer`) just before the suite: it finds nothing the suite wouldn't.
 - never run again to see the output again: send it to a file the first time, read the file.
 - a run that passed counts until the code changes. a change to docs or the changelog alone needs only the specs that read those files.
-- `--project browser` + `npm test` share one Chromium: one at a time, through `node scripts/browser-lock.ts -- <command>` when other agents may run them ([docs/testing.md](docs/testing.md)).
+- `--project browser` + `npm test` share one Chromium: one at a time, through the browser lock when other agents may run them ([docs/testing.md](docs/testing.md#one-browser-run-at-a-time)).
 - VS Code UI tests + builds = for changes to what they cover, not routine checks.
 - fresh clone: run `npm run examples` once - `fixtures/huge-table.json` (~20 MB) isn't committed.
-- jscpd fails on copied block `.jscpd-baseline.json` doesn't list: move copy into one shared function, don't list it.
+- jscpd fails on a copied block: move the copy into one shared function, don't list it in the baseline ([docs/development.md](docs/development.md#two-checks-that-fail-on-more-than-your-change)).
 - ESLint's cache keeps old verdicts on files a changed type affects until they change too. `npm run check` has no cache. CI keeps the cache between pushes, but a tag push lints from scratch, and so does `npm run lint -- --fresh`, which the release runs.
 - prettier only warns in `npm run lint`: formatting changes nothing that ships. `npm run format` fixes it.
-- Vitest's cache keeps old list of examples after one is added, renamed or removed: delete `node_modules/.vitest-cache/`.
+- an example added, renamed or removed isn't seen by the specs: [docs/testing.md](docs/testing.md#when-the-specs-fail-and-the-code-is-right).
 - renderer change shows in exported pages after `npm run build:export`.
 
 ## Layout
@@ -153,7 +163,7 @@ Each package + app has own `AGENTS.md`: where to start, where each thing lives, 
 - `packages/node/`: Node-only code the CLI and the VS Code host share: files on disk (a change written in place in a large file).
 - `packages/examples/`: app's examples, mostly written by `scripts/generate-examples.ts`.
   - data from other projects or people isn't checked in, whatever its license: generate an example of its shape instead.
-- `apps/web/` (app + landing page), `apps/vscode/` (extension), `apps/orca/` (Orca editor, on the VS Code preview's page), `apps/chrome/` (side panel + DevTools tab that capture a site's JSON), `apps/cli/` (`arbitrary-ui` command), `apps/element/` (the tag).
+- `apps/web/` (app + landing page), `apps/vscode/` (extension), `apps/orca/` (Orca editor, on the VS Code preview's page), `apps/dsh/` (DeepSeek Harness plugin), `apps/chrome/` (side panel + DevTools tab that capture a site's JSON), `apps/cli/` (`arbitrary-ui` command), `apps/element/` (the tag).
 - `plugins/arbitrary-ui/`: the agent skill for the CLI, as a Claude Code plugin (listed by `.claude-plugin/marketplace.json`), with its evals ([docs/testing.md](docs/testing.md#evals-of-the-agent-skill)).
 - `scripts/`: checks against running app + built extension, examples generator, license check, what every build config shares (`vite-common.ts`).
 
@@ -192,7 +202,7 @@ Copy, the words themselves:
   - formats keep their names, in capitals: JSON, CSV, JWT, URL, HTML.
 - **No positions.** Layout moves: "into the editor", never "on the left".
 - **Label is short; tooltip adds what it can't**: scope, consequence, shortcut ("Fill the window with this table; Esc restores it").
-  - tooltip repeating the label goes.
+  - tooltip repeating the label goes. text that may be cut takes `{@attach whenCut()}` (`tooltip.svelte.ts`): its whole, only while it is cut.
   - control whose visible text + `aria-expanded` already say everything gets no tooltip.
 - **Name the object only where nothing else does**: icon-only button that can appear several times on a page, named by what makes it unique, title quoted: "Close “Area against price”". Elsewhere generic verb.
 - **Errors say what went wrong + what to do next**: "Skipped orders.csv: couldn't read it". No "please", no exclamation marks, no "successfully".
@@ -232,4 +242,4 @@ Subject: what changed, in plain words, at most 60 characters.
 
 `CHANGELOG.md` is drafted from commit history before release using the `changelog` skill (`.claude/skills/changelog/SKILL.md`), not per commit (`changelog.spec.ts` enforces its structure).
 
-A `v*` tag releases everything at one version, in two commands the maintainer runs: `npm run release -- <1.2.3>` (version, commit, then CI's checks: audit, examples, check, lint, suite, an exported page; then tag. nothing leaves the machine), then `npm run ship` (push, wait for the tag's checks, then the release workflow: GitHub Release with the VSIX, Chrome zips + CLI tarball, `production`, the branch Cloudflare Pages serves, moved to the tag, then the extensions to each store that is set up). push to main only builds a preview + runs CI ([docs/development.md](docs/development.md), "Deploying", "Releasing"). agents never tag or release.
+Agents never tag or release: the maintainer does ([docs/development.md](docs/development.md#releasing)).

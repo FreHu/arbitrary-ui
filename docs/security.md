@@ -2,392 +2,260 @@
 
 This doc says what Arbitrary UI can read, and what leaves your machine, before you trust it with your data.
 
-- **Everything here is what the code does.** Each claim names the file that does it.
-- **Tests hold most claims.** A test fails the build if a claim stops being true.
+- **Each claim names the file that does it**, and the test that fails the build when it stops being true, where there is one.
 - **Found a way around one?** [SECURITY.md](../SECURITY.md) says how to report it.
-
-Arbitrary UI turns data files into readable pages. It comes as a web app, a VS Code extension and a Chromium browser extension.
 
 ## In short
 
-- **The data never leaves your machine.** There is no backend and no account. The web app is static files. Once loaded, it reads files through the browser and renders them in the page. Its Content Security Policy forbids the page to fetch from, or post a form to, any other origin.
-- **Nothing is fetched because a file was opened.**
-  - **Web media:** media the data links to on the web, and images the file's CSS names there, load only when you ask, or after you turn that on. It is off by default.
-  - **Fonts:** they never load from the web. The policy allows only the app's own fonts and `data:` ones.
-- **Each part asks for as little access as it can, and only when you do something:**
+- **Your data never leaves your machine.** There is no backend, no account, no analytics and no telemetry.
+- **Opening a file fetches nothing from the web.** Images, sounds and videos the data links to load only after you agree.
+- **Each part asks for as little access as it can:**
   - **Web app:** the files and folders you pick.
-  - **VS Code:** the file open in the editor, and the files beside it that describe it.
-  - **Orca:** the text of the file you open with it, nothing else.
+  - **VS Code:** the file you preview, and the files its folder or workspace holds for it.
+  - **Orca:** the content of the file you open with it, nothing else.
+  - **DeepSeek Harness:** the workspace files you open, and the files beside them, through DeepSeek Harness's file service and its file policy. Edits and Save view write only where that policy allows.
   - **Browser extension:** nothing at install. A tab when you click its button or its item in the page's right-click menu; a whole site only if you allow it.
-- **The hosting provider sees what any website's host sees:** requests for the app's files, with your IP address and browser. It never sees the data. A company that minds can host the static files itself.
-- **Every build lists what it ships:** third-party notices, a CycloneDX SBOM, and the license. A dependency under a license that isn't on the allowlist fails the build.
+- **The web app's host sees requests for the app's files**, with your IP address and browser. It never sees your data. A company can [host the app itself](#what-the-hosting-provider-sees).
+- **Every build lists what it ships**: notices, an SBOM and the license.
 
-| Host                | What it can read                                                               | What it asks the browser or editor for                                                   | Network                                                |
-| ------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Web app             | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                               | Its own files from its host; web media only when asked |
-| VS Code extension   | The data shown, and the files beside it that describe it                       | Nothing: VS Code has no extension permissions                                            | Web media only when asked                              |
-| Orca plugin         | The text of the file opened with it                                            | Its own storage, for the toolbar's picks and What's new                                  | None: Orca's frame forbids it                          |
-| Browser extension   | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, storage, scripting, a right-click menu item, the clicked tab; sites optional | None of its own                                        |
-| DevTools-only build | DevTools' network log, while DevTools is open                                  | Nothing                                                                                  | None of its own                                        |
+| Host                    | What it can read                                                               | What it asks the browser or editor for                                                                    | Network                                                |
+| ----------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Web app                 | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                                                | Its own files from its host; web media only when asked |
+| VS Code extension       | The data shown, and the files it uses in the same workspace folder             | Nothing: VS Code has no extension permissions                                                             | Web media only when asked                              |
+| Orca plugin             | The content of the file opened with it                                         | Its own storage, for the toolbar's picks and What's new                                                   | None: Orca's frame forbids it                          |
+| DeepSeek Harness plugin | The workspace files you open, and the files beside them                        | DeepSeek Harness's file service, under the Session's file policy; browser storage for the toolbar's picks | None of its own                                        |
+| Browser extension       | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, storage, scripting, a right-click menu item, the clicked tab; sites optional                  | Web media only when asked                              |
+| DevTools-only build     | DevTools' network log, while DevTools is open                                  | Nothing                                                                                                   | Web media only when asked                              |
 
 ## No data leaves the machine
 
 ### The web app's Content Security Policy
 
-The page carries a Content Security Policy (CSP): the browser's list of where a page may load from or send to. So "nothing leaves the browser" is enforced by the browser, not only promised by the code.
+A Content Security Policy (CSP) is the browser's list of where a page may load from or send to. So the browser enforces this, not only the code.
 
-- The policy is defined in [`apps/web/src/csp.ts`](../apps/web/src/csp.ts).
-- It is written into the page as a `<meta>` tag at build time.
-- The hosted site sends it again as an HTTP header (`scripts/write-headers.ts`). That script also adds `frame-ancestors 'none'`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`.
+- The policy is in [`apps/web/src/csp.ts`](../apps/web/src/csp.ts), and the build writes it into the page.
+- The hosted site also sends it as an HTTP header, with `frame-ancestors 'none'`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff` ([`write-headers.ts`](../scripts/write-headers.ts)).
 
-| Directive              | Allows                                     | Why                                                                                                                                         |
-| ---------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `connect-src`          | `'self'`, `data:`, `blob:`                 | Fetches and XHR, the way a page sends data anywhere: only to its own origin and local data                                                  |
-| `script-src`           | `'self'` and the build's own inline hashes | No script from anywhere else                                                                                                                |
-| `form-action`          | `'none'`                                   | No form posts anywhere                                                                                                                      |
-| `default-src`          | `'self'`                                   | Everything not listed falls back to the page's own origin                                                                                   |
-| `object-src`           | `'none'`                                   | No `<object>` or `<embed>` content                                                                                                          |
-| `style-src`            | `'self'`, `'unsafe-inline'`                | The framework, the editor and your own CSS write inline styles                                                                              |
-| `font-src`             | `'self'`, `data:`                          | Fonts ship with the app                                                                                                                     |
-| `worker-src`           | `'self'`, `blob:`                          | Background work (search, schema checks, a song's quality check, timing a markdown file's reading, laying out big diagrams) in local workers |
-| `img-src`, `media-src` | `'self'`, `data:`, `blob:`, `https:`       | See below                                                                                                                                   |
-| `frame-src`            | `blob:`                                    | A PDF you opened, drawn by the browser's own PDF viewer from the file on your machine. Nothing is framed from the web                       |
+| Directive              | Allows                                     | Why                                                                                |
+| ---------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `connect-src`          | `'self'`, `data:`, `blob:`                 | Fetches, the way a page sends data anywhere: only to its own origin and local data |
+| `script-src`           | `'self'` and the build's own inline hashes | No script from anywhere else                                                       |
+| `form-action`          | `'none'`                                   | No form posts anywhere                                                             |
+| `default-src`          | `'self'`                                   | Everything not listed falls back to the page's own origin                          |
+| `base-uri`             | `'self'`                                   | Nothing can point the page's own addresses at another site                         |
+| `object-src`           | `'none'`                                   | No `<object>` or `<embed>` content                                                 |
+| `style-src`            | `'self'`, `'unsafe-inline'`                | The framework, the editor and your own CSS write inline styles                     |
+| `font-src`             | `'self'`, `data:`                          | Fonts ship with the app                                                            |
+| `worker-src`           | `'self'`, `blob:`                          | Background work, such as search, in local workers                                  |
+| `img-src`, `media-src` | `'self'`, `data:`, `blob:`, `https:`       | [Below](#why-media-may-come-from-https)                                            |
+| `frame-src`            | `blob:`                                    | A PDF you opened, in the browser's own PDF viewer. Nothing is framed from the web  |
 
-[`csp.spec.ts`](../apps/web/src/csp.spec.ts) fails the build in two cases:
+[`csp.spec.ts`](../apps/web/src/csp.spec.ts) fails if a directive other than `img-src` and `media-src` names a remote source, or if `connect-src` changes.
 
-- a directive other than `img-src` and `media-src` names a source beyond the page's own origin and local data
-- `connect-src` changes
+`'self'` is the origin the app is served from. The app requests only its own files there. A self-hosted copy also asks for `license-key.txt`. A license key is checked in the browser, with no request ([`license/key.ts`](../packages/core/src/license/key.ts), `key.spec.ts`).
 
-`'self'` is the origin the app is served from. The app's code sends nothing there. Its only requests to its own origin are for its own files: the service worker, the export renderer, and on a self-hosted copy `license-key.txt`, the company's license key ([web-app.md](web-app.md#license)). The public site doesn't ask for that file.
-
-A license key is checked in the browser, against the public keys built into the app. Checking it makes no request ([`license/key.ts`](../packages/core/src/license/key.ts)).
-
-The CSP alone would not stop a changed version of the app from sending data to its own host. That is one more reason a company that minds should host the app itself ([below](#what-the-hosting-provider-sees)).
+> [!NOTE]
+> The policy can't stop a changed version of the app from sending data to its own host. If that matters to you, host the app yourself.
 
 ### Why media may come from `https:`
 
-Data often links to media by URL, such as a product photo, a text-to-speech result or a video. Only the browser can load those, so `img-src` and `media-src` allow `https:`.
+Data often links to images, sounds and videos on the web. Loading one tells its site that someone opened the file, with your IP address, browser and the time. So the viewer never loads one by itself ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)):
 
-Loading one tells its site that someone opened the file, with the IP address, browser and time. So the viewer never loads one by itself:
+- **An image shows as its link, and a sound asks before it plays.** The question names the site. You can allow it once, always from that site, or always from its domain.
+- **A page with web images offers to show them.** Your answer holds for that document alone.
+- **Load media from every site** is a setting, off by default. The settings also list the sites you allowed.
+- **A document can't change your answer.** In VS Code, a workspace can't either: both settings are read from your user settings only (`"scope": "application"` in [`package.json`](../apps/vscode/package.json)).
 
-- **By default, a web image shows as its link.** A web sound asks in a dialog before it plays, naming the site. A music block with songs on the web says which sites they're on until you agree. You answer "once", "always from this site", "always from its domain and subdomains" (`bbc.co.uk` for `www.bbc.co.uk`, found with the Public Suffix List) or "no".
-- **No answer allows every site.** That is a choice in the settings, where nothing in a page can make it for you.
-- **The sites you allowed load without asking.** The display settings list them, and take one off. In VS Code they are the `arbitraryUi.webMediaSites` setting, and the question is a VS Code dialog, so nothing in the preview can add a site. An entry is written as a Content Security Policy writes a source: `cdn.example.com`, `*.example.com` for its subdomains, `example.com/img/` for a path.
-- **A page says how many images from the web it holds** that aren't from an allowed site: in markdown, in table cells, and named in the file's CSS. It offers to show them on that page, or to ask about one site they come from: that page, the site from now on, or its domain. Until then, a markdown image inside a link shows as its alt text in that link, and the CSS that names one is left out.
-- **Load media from every site**, in the display settings, loads without asking from any site. In VS Code this is the `arbitraryUi.loadWebMedia` setting. It is off by default.
-- **Both are your own settings.** A document can't change them, and neither can a workspace's settings, since VS Code reads them only from your user settings ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
-- **Images inside the data** (base64, `data:` URIs) and files the data names within the folder you opened are read locally. They always show. A markdown file's embedded files are read the same way, and only from beside the file or below it. An embed that names a URL stays a link and fetches nothing.
+A request carries nothing from the file but the address the file already held. It doesn't name the page it came from. In the `<arbitrary-ui>` tag, the page around it decides that.
 
-A request for web media carries no data from the file beyond the URL the file already contains. `connect-src` keeps scripts from reading the response.
-
-- **It never names the page.** The web app, the VS Code preview and exported pages set `no-referrer` for the whole page (`<meta name="referrer">`, and the hosted site's header). Audio and video have no setting of their own. In the `<arbitrary-ui>` tag, the page around it decides.
-- **A tracking pixel is an image.** With loading on, one in the data loads like any other.
-  - Its site learns your IP address, browser and the time, so it learns that the file was opened.
-  - If your browser sends third-party cookies, the site gets its own cookie back too.
-  - Leaving the setting off, and loading one image at a time, avoids this.
+If your browser sends third-party cookies, the site gets its own cookie back. A tracking pixel in the data is an image like any other.
 
 #### CSS that comes with a file
 
-CSS that comes with a file follows the same rule, because the policy can't tell its requests apart from ones you agreed to. This covers:
+CSS beside the data, a theme, and CSS given to the command line or the tag follow the same rule. The viewer takes out every address on a site you haven't allowed, however it is written, and applies the rest ([`web-css.ts`](../packages/viewer/src/render/web-css.ts), `web-css.spec.ts` and `web-css.svelte.spec.ts`).
 
-- `orders.css` beside the data
-- a `name.theme.css` in its folder
-- the command line's `--css` and `--theme`
-- the CSS a page gives the `<arbitrary-ui>` tag
-
-Until you turn on loading from the web, the viewer reads the CSS through the browser's own parser. It takes out every address on another site, wherever it stands:
-
-- `url()`, `image-set()`, `@import` and `@font-face` sources
-- a custom property's value
-- inside `@media`, `@supports`, `@layer` or `@container`
-- written with escapes (`u\72l(`) or without a scheme (`//cdn.example.com/…`)
-
-The rest of the CSS applies. Relative paths, `data:` and `blob:` addresses stay.
-
-Once the setting is on, the CSS applies as written, except for its fonts. `font-src` still refuses a font from the web, so only `data:` fonts and your machine's own fonts reach the page ([`web-css.ts`](../packages/viewer/src/render/web-css.ts)).
-
-Markdown's offer to show its images counts only the images in the text. The CSS's images wait for the setting, which the offer's **Always** turns on.
+In the web app and VS Code, a font never loads from the web, even once you allow every site: `font-src` refuses it.
 
 ### HTML inside markdown
 
-A markdown file, or a markdown field, may hold HTML of its own, as READMEs do: `<details>`, `<kbd>`, `<sub>`, `<picture>`, `<img width>`. The viewer shows that subset. It removes the rest with DOMPurify ([`safe-html.ts`](../packages/viewer/src/render/markdown/safe-html.ts)), using an allowlist of tags and attributes:
+A markdown file may hold HTML, as READMEs do. The viewer keeps an allowlist of tags and attributes, and DOMPurify removes the rest ([`safe-html.ts`](../packages/viewer/src/render/markdown/safe-html.ts), `markdown.svelte.spec.ts`):
 
-- **Nothing that runs.** No `<script>`, no `on…` attributes, no `javascript:` links. Links open in a new tab with no referrer.
-- **Nothing that restyles the page.** No `style` and no `<style>`. No class except the viewer's own markdown classes. No `id` except the ones the viewer gives footnotes, so the text can't take the page's ids.
-- **No form fields** except task lists' checkboxes, which can't be changed.
-- **Its web images follow the rule above.** They stay a link unless you load them, and a `<source>` from the web is dropped.
-- **Its images by a path** (`assets/logo.png`) lose their address before they reach the page. The viewer reads the file through the host, within the folder you opened, and shows it as a `blob:` URL. So the browser never asks the app's own address for it.
-
-Without the sanitizer, in a host with no DOM, the text's HTML shows as written.
+- **Nothing that runs:** no `<script>`, no `on…` attributes, no `javascript:` links.
+- **Nothing that restyles the page or takes its ids:** no `style`, no class or id of the text's own.
+- **No form fields**, except task boxes.
+- **Its web images follow the rule above.** An image by a path is read from the folder you opened, never requested from the app's address.
 
 ### Formulas
 
-An aui file's formulas (`compute`, [aui-file.md](aui-file.md#tables)) are read and run by the viewer's own code ([`infer/formula/`](../packages/core/src/infer/formula)). An aui file may come with a file someone sent, so a formula is treated as untrusted:
+An aui file may come with a file someone sent, so its formulas are treated as untrusted ([`infer/formula/`](../packages/core/src/infer/formula)):
 
-- **Nothing compiles to JavaScript.** A formula becomes a tree of the viewer's functions, which no host's policy needs `unsafe-eval` for. ESLint's `no-eval`, `no-implied-eval` and `no-new-func` keep the product's code from it.
-- **A formula reads the item's values and nothing else.** It has no loops, no functions of its own, no file or network access, and no way to call JavaScript. Keys such as `__proto__` and `constructor` read as missing fields.
-- **Size and time are limited.**
-  - A formula past a length or a nesting limit isn't read.
-  - A formula that runs past its time budget over a table stops.
-  - A `matches()` pattern must be written in the formula itself.
-  - A pattern shaped to backtrack forever isn't run, such as a repeated group that repeats inside, or a backreference. The browser can't stop a regular expression halfway, so a time budget can't catch it.
+- **Nothing compiles to JavaScript.** A formula runs as the viewer's own functions.
+- **A formula reads the item's values and nothing else.** It has no loops and no file or network access.
+- **Size and time are limited.** A formula too long or nested too deep isn't read (`syntax.spec.ts`), and one that runs too long over a table stops. A `matches()` pattern that could backtrack forever isn't run (`patterns.spec.ts`).
 
 ### Exported pages
 
-**Export** saves one self-contained `.html` file. The data and the renderer are inside it, and the fonts when you ask for them. It fetches nothing to open.
+**Export**, and the [command line](cli.md), write one `.html` file with the data and the code inside. It fetches nothing to open: [`check-export.ts`](../scripts/check-export.ts) opens one with the network cut off, before each release.
 
-- Values the options mask (`"mask"`) are masked before the data is written into the file, so the file never carries them.
-- With a `select` option, the file carries only what its query finds. The rest of the document stays behind.
-- A field that is only hidden is still in the file.
-- An exported page has no CSP of its own. What keeps it local is that its code makes no requests. `scripts/check-export.ts` opens one with the network cut off.
-- It opens under a host's policy that allows only inline scripts, such as GitHub's pull request artifacts (`script-src 'unsafe-inline'`). Its code unpacks into an inline script, never a `blob:` one. Where workers are refused, search, selection, diagram layout and a song's quality check run on the page. The schema check and a markdown file's reading time don't run.
-- Web images in it stay links, and web sounds ask first, as in the app. It has no setting to load them without asking.
-- It carries every file at or below the data's folder that the shown document names by its path: embedded files and their aui files, images, songs, lyrics, shaders, an opened PDF. Sending the page sends those files too.
-- A PDF shows in a frame from a `blob:` address, which the browser's own viewer draws. The page gives the blob the type `application/pdf` whatever the file's bytes are, so a `.pdf` that holds HTML can't run as a page in the frame. Where a host sandboxes the page (GitHub's pull request artifacts), Chrome refuses its viewer: the PDF shows as its name and size, with a link to open it in a new tab.
-  - A file is carried only when the document names it. A name that a mask covers or that `select` leaves out doesn't count.
-  - An embedded file over 10 MB (3 MB for a workbook) isn't carried: the page shows it as a link, as the app does.
-  - A file in a folder above the data's isn't carried, and shows as missing.
+What the file holds matters when you send it:
 
-The command line ([cli.md](cli.md)) writes the same page from a terminal. It reads the data file and the files beside it, and writes one file. It makes no network requests. It checks a license key for the brand flags on your machine, from an environment variable or a file in your config folder.
+- **Masked values are not in it**, nor in the files that go with it. Masks are applied before anything is written (`page.spec.ts`, [`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts`).
+- **With `select`, only what the query finds is in it.**
+- **A hidden field is still in it.** Hiding only stops showing it.
+- **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.
+- **A value masked in one file but not in another is in it.** The export names the file that shows it, so you can mask it there too.
 
-The line under an exported page links to the web app's address, or to a licensee's. That is a link you may follow, not a request the page makes. Links other than `http:` and `https:` show as text, because anyone can edit an exported page's settings.
+**Data and settings, zipped** follows the same rules.
+
+An exported page has no CSP of its own. What keeps it local is that its code makes no requests. Web images in it stay links, and web sounds ask first.
 
 ### The `<arbitrary-ui>` tag
 
-The tag ([embedding.md](embedding.md#the-arbitrary-ui-tag)) runs on someone else's page, under that page's policy. It requests only its own files, from where its script is: the page hands it the data.
-
-- Its workers are `blob:` URLs made from code inside the script. Its chunks and fonts are files beside it, from where the page loads it.
-- It renders and searches with no violation reported under this policy, checked in Chromium against the built script, its chunks and fonts loading: `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src data: blob:; worker-src blob:`.
-- It writes two kinds of rule into the page's document: fonts and registered CSS properties. It writes nothing else outside its shadow root.
-- Web media asks the reader first, as in the app. The page can name sites that load without asking, or every site, with `web-media`: it chose to show the data, and it decides what its own page loads. The reader is asked about the rest each time, because the tag keeps nothing in the page's storage.
+The tag runs on someone else's page, under that page's policy. The page hands it the data, and it requests only its own files, from where its script is. Web media asks the reader first, unless the page allows sites with `web-media`. The strictest policy it works under is in [embedding.md](embedding.md).
 
 ## The web app
 
-It is a static site: HTML, JavaScript and CSS, with no server code. It runs in any current browser.
-
-Some features use the File System Access API, so they need Chrome or Edge on a computer. Elsewhere, a file is read once, when you pick or drop it. These features are:
-
-- keeping files listed between visits
-- opening a folder
-- saving back to a file
+It is a static site: HTML, JavaScript and CSS, with no server code and no third-party scripts.
 
 ### Files and folders
 
-You open them with the browser's file picker, or by drag and drop.
+The browser asks before the app may read a folder or write a file, for each one, and you can take that back in the browser.
 
-- **A file opened alone** is read. The browser asks again before the first save writes it back.
-- **A value changed in the preview** with **Edit values** changes the text in the page only. The file is written when you save it. A column renamed in the file is renamed in its aui file too, which is saved beside it as an edit typed into it would be.
-- **A folder** is opened for reading and writing, because aui files and CSS are saved beside its files as you type them.
-- **Create it**, under a link in markdown to a file that isn't there, makes that file, empty, in the opened folder. It does so only on that click.
-- **Each grant** is the browser's own permission prompt, per file or folder. The browser can revoke it.
+- **A data file is written when you save it.**
+- **An aui file, CSS or schema is written as you type it**, into the folder you opened. A column you rename in the data is renamed in its aui file at once.
+- **Create it**, under a link to a missing file, makes that file, empty.
 
 ### Remembered across visits, in this browser only
 
-- the files and folders opened, as browser file handles in IndexedDB. The browser asks for permission again on a later visit.
-- the last text typed, pasted, or opened from a file the browser doesn't remember, with the file's name, in `localStorage`, up to 2 million characters. The text of a remembered file is never copied there, so forgetting the file leaves none of it.
-- display settings, and the newest version What's new has shown
-- for each tab, in `sessionStorage`, whether it shows Home or a document: one word, nothing of a file, gone when the tab closes
-- on a self-hosted copy, a license key pasted into the settings, and whether the license notice was dismissed
-- a freeze recorder's short record of clicks and timings before a page freeze, in IndexedDB. It shows on the next load and is never sent anywhere.
+- **The files and folders you opened**, as the browser's references to them, not their text.
+- **The last text you pasted or typed**, or that came from a file the browser can't open again ([`kept-text.ts`](../apps/web/src/routes/app/kept-text.ts), `kept-text.spec.ts`).
+- **Your settings**, the sites you allowed, and a license key on a self-hosted copy.
+- **A short record of clicks before the page froze**, shown to you on the next load. It is never sent.
+
+**Start over** on the Settings page removes all of it but the license key.
 
 ### Installing it
 
-The browser's "Install app" gives the app a window of its own.
-
-- **Open with:** the operating system lists the app for data files and sounds ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest)).
-  - The data files are JSON, JSONC, NDJSON, YAML, TOML, CSV, TSV, XML, logs, Markdown, Parquet, Excel workbooks and LRC lyrics.
-  - `manifest.spec.ts` holds the list to what the app opens.
-  - Images and video are left to the system's own apps.
-
-A file opened that way reaches the app the same way as a file you pick:
-
-- The app gets a handle to that one file and reads it in the page.
-- Write access is asked for before it is saved.
-- The browser asks once per kind of file before the app may open it at all.
-
-A service worker keeps the app's own files, so the installed app works offline. It handles only requests to the app's own origin. It leaves the rest, such as web media, to the browser.
-
-### No tracking
-
-There are no analytics, no telemetry and no third-party scripts. Fonts and icons ship with the app.
+The installed app is offered for data files and sounds in your system's **Open with** ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest), `manifest.spec.ts`). It gets only the file you open that way. A service worker keeps the app's own files, so it works offline.
 
 ## The VS Code extension
 
-It is declared in [`apps/vscode/package.json`](../apps/vscode/package.json).
+VS Code has no permissions for extensions: like every other, this one runs with the editor's rights. What it does with them is below. It is declared in [`apps/vscode/package.json`](../apps/vscode/package.json).
 
-### Activation
-
-It activates when a preview opens (`onWebviewPanel:arbitraryUi.preview`). That happens from:
-
-- **Open Arbitrary UI to the Side**
-- **Compare in Arbitrary UI** or **Open Folder in Arbitrary UI**
-- opening a file with it (`onCustomEditor:arbitraryUi.file`, or `onCustomEditor:arbitraryUi.text` for markdown, CSV and TSV, and `onCustomEditor:arbitraryUi.largeText` for those over 50 MB). It is offered in **Open With…**, and is never the default unless you make it one.
-
-It also activates when a CSV or TSV file's text opens (`onLanguage:csv`, `onLanguage:tsv`), to color its columns in VS Code's editor. That reads the text the editor already holds and nothing else.
-
-**Browse the Arbitrary UI Examples**, in the Command Palette, opens the examples on the site in your browser. VS Code asks before it opens the address. The extension sends nothing itself.
+It starts when you open a preview, or when a CSV or TSV file opens, to color its columns.
 
 ### Reads
 
-- **The data the preview shows:** the active file, or the files or folder picked for a comparison.
-- **The files beside it that describe it:** `orders.aui.json`, the `aui.json` of its folder, `orders.css`, schema, a song's `.lrc`. It reads them only from within the same workspace folder, or the same folder outside a workspace.
-- **A file the data names by a path**, when the preview asks for it to show or play it. Examples: `clips/intro.mp3`, `../assets/logo.png`, or `/img/a.png` from the workspace folder's root. Outside a workspace, the path is read in the file's own folder.
-- **A path out of that folder is refused**, such as `..` above it, a path on disk or a URL ([`folder-path.ts`](../packages/core/src/input/folder-path.ts)).
-- **The names of the files at and below the file's folder** that the preview can show, when you type `/embed` while editing a markdown file. Only their names and paths, no contents, and a few hundred at most ([`files-below.ts`](../packages/core/src/input/files-below.ts)).
-- **A link in markdown** to a path in the same folder opens that file in a tab of its own when you click it, or selects a folder in the Explorer. The same rule refuses a link out of the folder.
-
-### Rights
-
-VS Code has no permission prompts for extensions. Like every extension, this one runs with the editor's rights. What it does with them is listed here.
+- **The data the preview shows.**
+- **The files that describe it**: its aui file, the folder's `aui.json`, CSS, schema, and a song's lyrics.
+- **Files the data names by a path**, when the preview shows them. A path out of the workspace folder is refused ([`folder-path.ts`](../packages/core/src/input/folder-path.ts), `folder-path.spec.ts`). Outside a workspace, the file's own folder is the limit.
+- **The names of files below the file's folder**, when you insert a file while editing markdown ([`files-below.ts`](../packages/core/src/input/files-below.ts)).
 
 ### Writes
 
-- **`workbench.editorAssociations`**, your setting, only when you answer **Always** to opening every file of a kind with it.
-- **`orders.aui.json` beside the data.** It writes when you click **Save view**, or as you change a table once you have turned on `arbitraryUi.saveViewAutomatically`. Each write is an editor edit that Undo takes back.
-- **`orders.aui.json` again, when you rename a column in the data** with **Edit values** on: the column's name is changed where it is written in the aui file, and the file saved.
-- **The data file itself**, when you change a table's cell, or with **Edit values** on a markdown file's text. In the preview beside a text editor, the one value is written and the file saved, each time. A file with unsaved changes in its editor takes the change among them and isn't saved. A file opened with **Open With… → Arbitrary UI** takes the change unsaved, until you save it. A file over 50 MB has no text editor to hold it: the change is written into its bytes at once. Nothing is written where the file no longer holds what the preview read.
-- **Your user settings:** **Always save** turns on `arbitraryUi.saveViewAutomatically`. **Always from …** in the dialog before media loads adds a site to `arbitraryUi.webMediaSites`. Nothing in the preview turns on `arbitraryUi.loadWebMedia`: only you do, in the settings.
-- **A new, empty file**, when you click **Create it** under a link in markdown to a file that isn't there. It is written within the workspace folder, only on that click.
-- **The extension's global state in VS Code:** the view picked under **Show as**, and the display settings, such as rows per page, fonts, and date and number format. Settings Sync carries them to your other machines. Nothing from the data goes there. It also keeps the extension's version last shown in What's new on this machine, so the preview shows it once after an update; that one stays on the machine.
+- **The data file**, when you change a value. In the preview beside the text and in files over 50 MB, that is at once. In a tab from **Open With…**, it is when you save.
+- **The aui file beside the data**, on **Save view**, on every change of the view once you turn on **Always save**, and when you rename a column.
+- **An aui file you pick**, for the rules of a comparison.
+- **A JSON Schema beside the data**, on **Make JSON Schema from the Data**. It asks before it replaces one.
+- **A new, empty file**, on **Create it** under a link to a missing file.
+- **Your user settings**, when you answer **Always**: `workbench.editorAssociations` and `workbench.diffEditorAssociations` for a kind of file, `arbitraryUi.webMediaSites` for a site, and `arbitraryUi.saveViewAutomatically` for **Always save**.
+- **VS Code's own storage for extensions**: display settings, which questions you answered, and which aui file keeps a comparison's rules. Settings Sync carries the display settings. Nothing from the data goes there.
+
+By default it changes two things in VS Code: a diff of two images opens in it (`workbench.diffEditorAssociations`), and the preview's editor group is locked, so files open beside it (`workbench.editor.autoLockGroups`). Your own settings win over both.
 
 ### The preview
 
-The preview is a webview with a CSP of its own:
-
-- `default-src 'none'`
-- scripts only from the extension: the page's one script tag carries a per-load nonce, and the code it loads later (markdown's live editing) comes from the extension's own files
-- images from the extension, local data (`data:`, `blob:`) and `https:`
-- media from local data and `https:`
-
-It has no `connect-src`, so it can't fetch.
-
-Web media follows the web app's rule ([above](#why-media-may-come-from-https)). Opening a file loads none. An image stays a link, a sound asks before it plays, and markdown offers to show its images. Media from a site in `arbitraryUi.webMediaSites` loads without asking, and from every site once you turn on `arbitraryUi.loadWebMedia`, which is off by default.
-
-[`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) fails if a directive other than `img-src` and `media-src` names a remote source, or if those two name any remote source other than `https:`.
-
-### Settings
-
-- a theme
-- whether the preview follows the cursor
-- whether table changes save into the aui file without asking (off by default)
-- whether media loads from the web without asking (off by default)
-
-It also supplies the aui file's JSON Schema for `*.aui.json` and `aui.json` files, from its own folder.
+The preview has a CSP of its own ([`csp.ts`](../apps/vscode/src/csp.ts)): `default-src 'none'`, scripts only from the extension, and no `connect-src`, so it can't fetch. Images and media may come from `https:`, under [the rule above](#why-media-may-come-from-https). [`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) holds this.
 
 ### Untrusted workspaces
 
-They are supported, because the extension runs nothing from the workspace. A workspace's CSS styles the preview. What the CSS names on the web loads only from a site you allowed, or once you turn on `arbitraryUi.loadWebMedia` ([above](#why-media-may-come-from-https)).
+They are supported, because the extension runs nothing from the workspace. A workspace's CSS styles the preview, and what it names on the web follows the same rule.
 
 ## The Orca plugin
 
-It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.json). It runs as a sandboxed editor (`sandboxed-ui`): only its own page, in a frame Orca isolates, with no worker and no Node process. Big diagrams are laid out on the page there, which holds it up while they are.
+It is declared in [`apps/orca/plugin-source.json`](../apps/orca/plugin-source.json) as `sandboxed-ui`: only its own page, in a frame Orca isolates, with no Node process.
 
-- **Reads:** the text of the file you open with it. Orca never gives it the file's name, its path or anything beside it.
-- **Writes:** a value you change with Edit on, into the open tab's text (`document.applyEdit`). Orca saves it to the file when you save the tab, and refuses it for a read-only tab. Its own storage in Orca (`storage:own`) keeps the toolbar's picks: the view and the display settings. It also keeps the version What's new last showed, and its setting.
-- **Network:** none. Orca's frame policy allows only the plugin's own files and local data (`data:`, `blob:`), so web media never loads, even when asked.
-- **Links:** a web or mail link you click opens in your browser through Orca (`shell.openExternal`), which asks first for a site you haven't allowed for the plugin. The page itself never follows it.
+- **Reads:** the content of the file you open with it, and the extension of one that isn't text. Orca never gives it the file's name, its path or anything beside it.
+- **Writes:** a value you change, into the open tab's text. Orca saves the file when you save the tab. The plugin's own storage in Orca (`storage:own`) keeps the toolbar's picks and the version What's new last showed.
+- **Network:** none. Orca's frame allows only the plugin's own files and local data, so web media never loads, even when you ask for it.
+- **Links:** a web or mail link you click opens in your browser through Orca, which asks first for a site you haven't allowed.
 - **Approval:** Orca shows this access and asks before it loads the plugin, and again when a new version asks for more.
+
+## The DeepSeek Harness plugin
+
+It is declared in [`apps/dsh/package.json`](../apps/dsh/package.json) and has two halves. One shows the viewer in the page. The other reads and writes files in DeepSeek Harness's own process, and answers only the owner ([`host.ts`](../apps/dsh/src/host.ts), `host-files.spec.ts`).
+
+- **Reads:** the files you open and the files beside them, within the Session's workspace. A file from outside the workspace, or opened through a link that leads outside, is held to its own folder. A path or a link in a document that leads out of these is refused ([`host-files.ts`](../apps/dsh/src/host-files.ts), `host-paths.spec.ts`).
+- **Writes:** a value you change, at once, and the aui file when you use **Save view** or rename a column. DeepSeek Harness's file policy for the Session must allow it, and the conversation must be running. A file that changed since it was read is never overwritten unseen.
+- **Storage:** the toolbar's settings, in the page's browser storage.
+- **Network:** none of its own. Web media follows [the rule above](#why-media-may-come-from-https).
 
 ## The browser extension
 
-A Chromium extension (Manifest V3) that shows the JSON a website loads, in the side panel or a DevTools tab. The manifest is [`apps/chrome/public/manifest.json`](../apps/chrome/public/manifest.json).
+It shows the data a website loads, in the side panel or a DevTools tab. The manifest is [`apps/chrome/public/manifest.json`](../apps/chrome/public/manifest.json).
 
-**Installing it grants no site.** The manifest has no `host_permissions` and no `content_scripts`, and doesn't ask for `tabs`. [`capture.spec.ts`](../apps/chrome/src/capture.spec.ts) fails the build if that changes.
+**Installing it grants no site.** The manifest has no `host_permissions` and no `content_scripts`, and doesn't ask for `tabs`. [`capture.spec.ts`](../apps/chrome/src/capture.spec.ts) fails the build if that changes, or if it asks for a permission not listed here.
 
-| Permission                                      | What for                                                                                                                                      |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `activeTab`                                     | A click on the toolbar button or the menu item lends the extension that one tab, until it leaves the site                                     |
-| `contextMenus`                                  | **Show in Arbitrary UI…** in a web page's right-click menu                                                                                    |
-| `scripting`                                     | Putting its page scripts into a lent tab, and registering two of them for sites you granted                                                   |
-| `sidePanel`                                     | Its view                                                                                                                                      |
-| `storage`                                       | Session storage: which tabs have a panel watching them. Local storage: the version last shown in What's new and its setting. No captured data |
-| `optional_host_permissions`: every http(s) site | Asked for only when you pick it, one site or all                                                                                              |
+| Permission                                      | What for                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `activeTab`                                     | A click on the toolbar button or the menu item lends the extension that one tab, until it leaves the site          |
+| `contextMenus`                                  | **Show in Arbitrary UI…** in a web page's right-click menu                                                         |
+| `scripting`                                     | Putting its page scripts into a lent tab, and registering two of them for sites you granted                        |
+| `sidePanel`                                     | Its view                                                                                                           |
+| `storage`                                       | Which tabs have a panel watching them, and the version last shown in What's new with its setting. No captured data |
+| `optional_host_permissions`: every http(s) site | Asked for only when you pick it, one site or all                                                                   |
 
-The browser shows no warning for `contextMenus` at install. The menu item is listed on every web page, but nothing of the extension's goes into a page until you choose it.
+A page is read only after one of these:
 
-A page is read in only one of three ways, and each is your own doing:
+1. **You click the toolbar button, or Show in Arbitrary UI…** This lends the extension that tab. Nothing carries over once the tab leaves the site.
+2. **You click Reload to capture.** The browser asks you to allow that one site. From then on, the scripts run in each of its pages. **Turn off** takes it back.
+3. **You turn on On for every site.** The browser asks for every site.
 
-1. **A click on the toolbar button, or on Show in Arbitrary UI…** in the page's right-click menu, lends the extension that tab.
-   - Its scripts go in.
-   - The responses the page loads from then on are captured while the panel is open.
-   - The browser asks nothing, and nothing carries over once the tab leaves the site.
-2. **Reload to capture**, in the panel, asks the browser for that one site, with the browser's own prompt. From then on the scripts run from the start of each of that site's pages. **Turn off** takes the grant back.
-3. **On for every site** asks the browser for every site, with the same effect everywhere.
-
-Until you do one of these, no script of the extension's is in any page. A compromised update could reach the sites you granted, not every site.
+Until then, no script of the extension's is in any page. A compromised update could reach the sites you granted, not every site.
 
 ### What it does inside a page
 
-A small script in the page wraps `fetch` and XHR, to copy each JSON, TOML or XML response body as the page receives it. The page still gets its responses unchanged.
-
-- Bodies are copied only while a panel watches the tab.
-- The limits are 20 MB per body, 32 MB together, and the most recent 40 responses.
-- With the panel closed, it notes only which responses loaded.
-- The copies stay in that tab's memory and the panel. They are never written to disk or sent anywhere.
-
-This script runs in the page's own context. So the page can see it, and could post messages that look like the script's own. At most, a page can put fake captures into its own list. The extension takes only well-formed messages, and a malformed one breaks nothing after it.
-
-Besides responses, the extension's own script reads three things from the page itself, for a panel that watches it. It reads up to 20 MB of the first two:
+A script wraps the page's `fetch` and XHR, and copies each JSON, TOML or XML response as the page receives it ([`hook.js`](../apps/chrome/public/hook.js)). The page still gets its responses unchanged. For the panel, the extension also reads ([`relay.js`](../apps/chrome/public/relay.js)):
 
 - the text of a tab that shows a file instead of a page
-- an HTML page's JSON blocks (`<script type="application/json">` and `application/ld+json`). These hold the state and data a server-rendered page wrote into itself.
-- what the page's markup says about it: its `<title>`, `<meta>` tags with a name or property, `<link>` tags with a rel, and its language, up to 500 tags of each kind
+- the JSON blocks a page's HTML holds
+- its title, meta tags, links and language
 
-None of it is kept. Each is read again for the next panel.
+**It copies what responses hold only while a panel watches the tab.** With the panel closed, it notes only which ones loaded. The exception is the first moment of a page on a site you granted, before the script knows whether a panel watches: it copies then too.
 
-**Show in Arbitrary UI…** also puts in a third script, the picker, on that one tab and only then. It never runs by itself, not even on sites you granted.
+**The copies stay in the tab's memory and the panel**, up to 40 responses and 32 MB. They are never written to disk or sent anywhere. **Open in app** passes the one you pick to a tab of the web app, through no server.
 
-- With text selected, it takes that text and is done.
-- Otherwise it outlines the block under the pointer until you click one or press Esc. The click goes to the picker, not to the page, so a link under it isn't followed. Then it takes its outline away.
-- What you picked stays in that tab's memory and the panel, beside the captured responses, up to 20 MB. It is never written to disk or sent anywhere.
-- The picker runs in the extension's own context, which the page's scripts can't see or post to.
+The script that copies runs among the page's own scripts. So the page can see it, and can put fake entries into its own list. The extension takes only well-formed messages, so a fake one breaks nothing else (`capture.spec.ts`).
+
+**Show in Arbitrary UI…** puts in one more script, on that tab and only then ([`pick.js`](../apps/chrome/public/pick.js)). It takes the text you selected, or the block you click. The page doesn't see that click, nor this script.
 
 ### DevTools-only build
 
-`npm run build:extension:devtools` builds the DevTools tab alone. It is meant for a company whose review allows no extension that can read a page.
-
-- Its manifest asks for nothing: no permissions, no sites, no side panel, no page scripts.
-- It reads DevTools' own network log, only while DevTools is open.
-
-The Chrome Web Store has the whole extension. The DevTools-only build isn't in the store: you build it from source and load it unpacked.
+`npm run build:extension:devtools` builds the DevTools tab alone, for a company whose review allows no extension that can read a page. Its manifest asks for nothing. It reads DevTools' own network log, while DevTools is open. It isn't in the Chrome Web Store: you build it from source and load it unpacked.
 
 ## What the hosting provider sees
 
 Cloudflare Pages serves the hosted web app, from https://ui.arbitrary.one/app.
 
-Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser (User-Agent), the time and the path. Once the page has loaded, it requests nothing more from its host while files are opened and read. The installed app works offline. File contents are never sent.
+Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser, the time and the path. The app requests nothing more while you open and read files, beyond parts of its own code it hasn't loaded yet.
 
-**No error reports go to Cloudflare.**
+Cloudflare normally asks browsers to report failed requests to it. A rule on the domain removes the headers that do that (`NEL`, `Report-To`). The same app at `arbitrary-ui.pages.dev` still carries them, so use the address above.
 
-- **The headers:** Pages adds Network Error Logging headers (`NEL`, `Report-To`) to every response.
-- **What they would send:** the browser would report failed requests for the site to Cloudflare, with the URL, the IP address and the error.
-- **The fix:** a rule on the domain removes both headers before they reach the browser.
-- **The exception:** the same app at `arbitrary-ui.pages.dev`, Cloudflare's own domain, still carries them.
-
-**Self-hosting** takes the provider out of the picture. A commercial license lets a company host the web app inside its own network ([licensing](https://ui.arbitrary.one/business#licensing)).
+**Self-hosting** takes the provider out of the picture. It needs a commercial license ([licensing](https://ui.arbitrary.one/business#licensing)).
 
 - `npm run build` writes the whole app as static files to `apps/web/build/`. Any static file server will do.
-- The CSP is in the page itself.
-- Also serve the headers in `apps/web/build/_headers`, to add `frame-ancestors 'none'` and the other headers above.
+- The CSP is in the page itself. Serve the headers in `apps/web/build/_headers` too, to add `frame-ancestors 'none'` and the others above.
 
 ## What ships
 
-Every build runs [`scripts/licenses.ts`](../scripts/licenses.ts). That covers the web app, each extension and the command line. It writes these beside the build's output:
+Every build of the web app, the extensions, the command line and the plugins runs [`scripts/licenses.ts`](../scripts/licenses.ts). It writes beside the output:
 
-- `THIRD-PARTY-NOTICES.txt`: every third-party package in the build, with its version, license and license text.
+- `THIRD-PARTY-NOTICES.txt`: every third-party package in the build, with its version and license text.
 - `sbom.cdx.json`: a CycloneDX software bill of materials of exactly what that build ships.
 - `LICENSE.md`: the product's own license.
 
-The build fails on a shipped package whose license isn't on the allowlist in that script.
-
-- **Allowed:** permissive licenses (MIT, ISC, BSD, Apache 2.0 and the like). They ask at most for their notice to come along.
-- **Refused:** copyleft and non-commercial licenses would bind what's shipped. They fail the build until the maintainer decides.
+A package whose license isn't on the script's allowlist fails the build. The list holds permissive licenses (such as MIT, BSD and Apache 2.0). Copyleft and non-commercial ones are not on it.
 
 ## License
 
-Arbitrary UI is source-available. Using the builds LICENSE.md lists is free for everyone, companies included. A company that builds on the code, hosting its own copy or building the viewer into its own tools, pays.
-
-- The license texts are in [LICENSE.md](../LICENSE.md).
-- [The licensing page](https://ui.arbitrary.one/business#licensing) says who needs what, and what a commercial license covers. The license itself is Common Paper's standard [Software License Agreement](https://commonpaper.com/standards/software-license-agreement/), with what a company buys on its cover page.
-
-**Price:** not listed yet. Each commercial license is priced case by case.
+Arbitrary UI is source-available. Using the official builds is free for everyone, companies included. A company that hosts its own copy or builds the viewer into its own tools needs a license. The terms are in [LICENSE.md](../LICENSE.md), and what a license covers is on [the licensing page](https://ui.arbitrary.one/business#licensing).

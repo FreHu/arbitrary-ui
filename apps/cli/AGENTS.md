@@ -9,7 +9,7 @@ Single-file Node 24 CLI (`build/cli.mjs`). Usage: [docs/cli.md](../../docs/cli.m
 - Building requires the export renderer built first (`npm run build:export`, which `npm run build:cli` runs).
 - Pipeable output goes to `stdout`; warnings go to `stderr` (`warn`). `-o` prints the written path to `stdout`.
 - Throw errors with actionable messages; `main`'s catch prints them and exits `1`.
-- Shared flag sets in `src/cli.ts` (`OUT_FLAG`, `SOURCE_FLAGS`, `READ_FLAGS`, `PAGE_FLAGS`) compose via `readOptions` / `pageOptions` — reuse them for new commands.
+- Shared option sets in `src/command-options.ts` (`OUT`, `SOURCE`, `READ`, `PAGE`): reuse them for new commands. `readOptions` / `pageOptions` in `src/cli.ts` read them.
 
 ## Testing
 

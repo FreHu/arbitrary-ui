@@ -1,30 +1,29 @@
 # Orca plugin
 
-Shows a data file in an Orca editor tab, as the app shows it: tables, charts, formatted values, and markdown with its data blocks drawn.
-
-## Opening a file with it
-
-The plugin is offered for JSON, YAML, TOML, CSV, XML, logs and markdown files, among other data formats. It is never the default: Orca's own editor stays it, and you pick **Arbitrary UI** when you open a file.
-
-The toolbar picks the view and the display settings, as in VS Code. The plugin keeps them for the next file.
-
-After the plugin updates, the first file you open with it shows what changed since it last showed, once, over the file. A fresh install shows nothing. **What's new** under **Updates** in the display settings picks after which updates it shows: a major version, new features (the default), every update, or never.
-
-Edit on the toolbar changes values in place, as in VS Code: a table's cells, and markdown's text and blocks. A change goes into the tab's text, and the tab saves as with Orca's own editor. Orca keeps no undo history for a plugin's editor, so Ctrl+Z undoes only inside a markdown field still open.
-
-A web or mail link in the data opens in your browser. Orca asks first for a site you haven't allowed for the plugin.
-
-## What it can't show
-
-Orca gives a plugin's editor the file's text and nothing else: not its name, not its path, not the folder it is in. So:
-
-- **No files beside it.** Its aui file, its CSS, its schema and the folder's `aui.json` don't apply.
-- **No embeds.** A link to a data file in markdown (`[Timings](timings.csv "embed")`) stays a link.
-- **No links to other files.** A click on one says the file wasn't opened from a folder.
-- **Text files only.** Images, sounds, workbooks and Parquet files don't open: Orca's editors for files read as bytes don't show.
-
-A file's own options still apply, such as a markdown file's front matter and its data blocks.
+The plugin shows a data file in an Orca editor tab, as the app shows it ([viewer.md](viewer.md)).
 
 ## Installing it
 
-Install **Arbitrary UI** (`frehu.arbitrary-ui`) from Orca's plugin catalog, or add `https://raw.githubusercontent.com/FreHu/arbitrary-ui/main/orca-catalog.json` as a catalog source. To build and load it from source instead, see [development.md](development.md#orca-plugin). [The Orca example](https://ui.arbitrary.one/app?example=orca) sums up what it adds.
+Install **Arbitrary UI** (`frehu.arbitrary-ui`) from Orca's plugin catalog. If the catalog doesn't list it, add `https://raw.githubusercontent.com/FreHu/arbitrary-ui/main/orca-catalog.json` as a catalog source.
+
+## Opening a file with it
+
+- **Text files**, such as JSON, YAML, CSV, logs and markdown, open in Orca's own editor. Pick **Arbitrary UI** when you open one. GIF images work the same way.
+- **Parquet files, Excel workbooks and sounds** open in Arbitrary UI. You can't change their values.
+
+A web or mail link in the data opens in your browser. Orca asks first for a site you haven't allowed.
+
+## Changing values
+
+Double-click a value, or turn on **Edit values** on the toolbar ([viewer.md](viewer.md#changing-values)). The change goes into the tab's text, and you save the tab as with Orca's own editor.
+
+## What it can't show
+
+Orca gives the plugin the file's content, but not its name or its folder. So:
+
+- **The files beside it don't apply**: its aui file, its CSS, its schema and the folder's `aui.json`. **Save view** isn't there either.
+- **A markdown embed stays a link**, and a link to another file doesn't open.
+- **Images from the web don't load**, even when you choose **Show them**.
+- **The plugin isn't offered** for images other than GIF, PDFs and videos.
+
+Front matter and data blocks inside a markdown file work.

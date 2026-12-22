@@ -1,56 +1,49 @@
 # The browser extension
 
-The browser extension shows the data a website loads the way the app shows a file ([viewer.md](viewer.md)), in the side panel or a DevTools tab. It works in Chromium browsers. For example, an admin page that fetches its grid from an API becomes a table you can search and sort.
+The extension shows the data a website loads as the app shows a file ([viewer.md](viewer.md)). For example, an admin page that fetches its grid from an API becomes a table you can search and sort. It works in Chromium browsers.
 
-Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal). [The Browser extension example](https://ui.arbitrary.one/app?example=browser-extension) sums up what it adds. To try a version before the store has it, build it and load it unpacked ([development.md](development.md#browser-extension)).
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal).
 
-## What it reads, and when
+## Seeing what a page loads
 
-When you install it, it gets access to no site. It reads a tab only after you do one of these:
+1. Click the Arbitrary UI button in the browser's toolbar. The side panel opens and lists the data the page loads from then on.
+2. To see what the page loaded before that, click **Reload to capture**. The browser asks you to allow the site.
+3. Click an item in the list to show it. The panel follows the newest one until you do.
 
-- click its toolbar button on that tab
-- choose **Show in Arbitrary UI…** from the page's right-click menu
-- turn it on for a site
-- turn it on for every site
+**Open in app** hands the item to the web app, where you can edit and export it. It goes from tab to tab, through no server.
 
-After a click, it lists what the page loads until you leave the page. It reads what those responses hold only while its panel is open.
+> [!NOTE]
+> **Reload to capture** allows the site from then on, not only this once. **Turn off** in the panel takes that back.
 
-[security.md](security.md) says what each of these allows.
+## What it may read
+
+It gets access to no site when you install it. It reads a tab only after you do one of these:
+
+- **Click its toolbar button**, or choose **Show in Arbitrary UI…** from the page's right-click menu. That covers the one tab, until it leaves the site.
+- **Click Reload to capture.** That covers the site.
+- **Turn on On for every site.**
+
+It reads what responses hold only while its panel is open. [security.md](security.md#the-browser-extension) says more.
 
 ## What it lists
 
-- **Data responses** the page loads. A CSV response whose content type says `header=absent` or `header=present` reads its first line as it says, not as guessed. A CSV opened by its address doesn't get this: the browser drops the parameter.
-- **Page**, one entry for what the page's markup says without showing it.
-  - It holds the title and description with their length, the language, and links to the page's other versions.
-  - It also holds the instructions to search engines, the cards for social sites, and the other meta tags.
-  - A mark beside a field states a plain fact about it, such as two titles or descriptions, or a canonical link to another address.
-  - A mark beside the language versions says when they leave out the page itself or an x-default.
-  - A line above the fields says when the page has no title.
-- **Data a server-rendered page writes into its HTML**: its JSON-LD, Next.js and Nuxt state, an Apollo cache in either, and SvelteKit's fetched responses. A JSON-LD block that isn't valid JSON is listed too, with why, since search engines ignore it.
-- **A part of the page** you pick yourself.
-
-The panel opens the newest item in the list. It follows new ones until you pick one.
-
-The item shows as every host shows a document ([viewer.md](viewer.md)), as the preview, its outline or its structure. It gets the same notes about its text, such as a key written twice. A response that doesn't read shows as its text, with why in a note; JSON cut off partway shows as far as it goes. A line also says when a guard such as `)]}'` came off its JSON.
-
-## What's new after an update
-
-After the extension updates, the side panel shows what changed since it last showed, once, inside the panel. A fresh install shows nothing. By default only an update with new features shows it; the fixes of the updates before it show along with it. **What's new** under **Updates** in the display settings, the button at the panel's top, picks after which updates it shows, or never.
+- **JSON, TOML and XML responses.** A CSV response isn't listed. Open the CSV by its own address, or pick it from the page.
+- **Data written into the page's HTML**: JSON-LD, and the state that Next.js, Nuxt, Apollo and SvelteKit leave there. A JSON-LD block that isn't valid JSON is marked, since search engines ignore it.
+- **Page**: the title, description, language versions, canonical link and other tags that search engines and social sites read. Marks point out facts such as two titles, or a canonical link to another address.
+- **The file itself**, when the tab shows a data file such as `orders.json`.
+- **A part of the page** you pick.
 
 ## Showing a part of the page
 
-Some data is only on the page, not in anything it loaded: a table, a code block with JSON or CSV in it, a text box. To see it in the panel, right-click the page and choose **Show in Arbitrary UI…**.
+Some data is only on the page: a table, a code block, a text box.
 
-- If you had text selected, the panel shows that text.
-- Otherwise, move the pointer over the page. The block under it gets an outline: the code block, text box or table it is in. Click to show it in the panel. Esc stops without picking anything.
+1. Right-click the page and choose **Show in Arbitrary UI…**.
+2. Click the block you want. The one under the pointer has an outline. Esc stops.
 
-What you pick comes over as follows:
-
-- **A code block or text box** shows as code, with its spacing.
-- **Other text** shows with its lines as written.
-- **On a page that shows one data file**, such as a repository's `…/blob/main/clippy.toml`, what you pick reads as that file: as TOML there. A markdown file's page doesn't count: its blocks are of other kinds.
-- **The block you picked last** is the one the panel opens. It stays in the list until the page changes.
+If you had text selected, the panel shows that text at once.
 
 ## The DevTools tab
 
-An **Arbitrary UI** tab in DevTools does the same, using DevTools' own network log. A build with only this tab reads no page at all. It is meant for companies whose review allows no extension that can read pages.
+The **Arbitrary UI** tab in DevTools lists the same kinds of response from DevTools' own network log. Open DevTools first, then load the page: it sees nothing from before.
+
+If your company's review allows no extension that can read pages, there is a build with this tab alone, which asks for no permissions. You build it from source ([development.md](development.md#browser-extension)).

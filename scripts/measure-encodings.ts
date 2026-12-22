@@ -7,7 +7,19 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { decodeBytes } from '../packages/core/src/input/decode.ts';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { runnerImport } from 'vite';
+
+/** Reads core through Vite: its imports leave out the `.ts`, which Node alone can't resolve. */
+const { decodeBytes } = (
+	await runnerImport<typeof import('../packages/core/src/input/decode.ts')>(
+		'./packages/core/src/input/decode.ts',
+		{
+			configFile: false,
+			plugins: [svelte({ compilerOptions: { runes: true } })]
+		}
+	)
+).module;
 
 const COMMIT = '21024eeaa85d8d54c33422995edd883aa5dec61f';
 const RAW = `https://raw.githubusercontent.com/runk/node-chardet/${COMMIT}`;
