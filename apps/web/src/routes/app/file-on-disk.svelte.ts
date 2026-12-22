@@ -40,6 +40,11 @@ export class FileOnDisk {
 	needsPick = $state<Partial<Record<Sidecar, boolean>>>({});
 	/** Holds the open file as changed on disk while the editor held unsaved edits. */
 	conflict = $state<Loaded>();
+	/**
+	 * Holds the text of each file beside the data that another program changed since it was read, while its
+	 * tab held the reader's own: neither is written over until the reader picks.
+	 */
+	besideConflicts = $state<Partial<Record<Sidecar, string>>>({});
 	/** Holds what the last save wrote with an escape, as the file's encoding has no such character: the first, and how many. */
 	escaped = $state<{
 		encoding: string;
@@ -87,6 +92,7 @@ export class FileOnDisk {
 		this.text = undefined;
 		this.escaped = undefined;
 		this.conflict = undefined;
+		this.besideConflicts = {};
 		this.gone = false;
 		this.rereadFailed = undefined;
 		this.needsPick = {};
@@ -129,16 +135,27 @@ export class FileOnDisk {
 			: undefined;
 	}
 
-	/** Writes the open file's aui file, CSS or schema beside it, or marks them waiting for a file picked. */
-	async saveBeside(kind: Sidecar, src: string) {
+	/**
+	 * Writes the open file's aui file, CSS or schema beside it, or marks them waiting for a file picked,
+	 * or for the reader to pick between theirs and what another program wrote there meanwhile. `over`:
+	 * the text there they saw and chose theirs over.
+	 */
+	async saveBeside(kind: Sidecar, src: string, over?: string) {
 		if (!this.ws.current) return;
-		this.needsPick[kind] =
-			(await this.ws.saveSidecar(kind, src)) === 'needs-pick';
+		const opens = this.#opens;
+		const saved = await this.ws.saveSidecar(kind, src, over);
+		// Another document opened meanwhile: what the save found is about the one before.
+		if (opens !== this.#opens) return;
+		this.needsPick[kind] = saved === 'needs-pick';
+		this.besideConflicts[kind] =
+			typeof saved === 'object' ? saved.changed : undefined;
 	}
 
 	/** Asks the reader for the file to write `kind` into, from a click. */
 	async pickBeside(kind: Sidecar, src: string) {
-		if (await this.ws.pickSidecar(kind, src)) this.needsPick[kind] = false;
+		const saved = await this.ws.pickSidecar(kind, src);
+		if (saved) this.needsPick[kind] = false;
+		if (typeof saved === 'object') this.besideConflicts[kind] = saved.changed;
 	}
 
 	/** Reads the open file again on returning to the page, if it changed meanwhile. */

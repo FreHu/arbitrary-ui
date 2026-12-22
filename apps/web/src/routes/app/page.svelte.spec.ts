@@ -69,6 +69,21 @@ function goBackTo(query: Record<string, string>) {
 const printedName = () =>
 	document.querySelector('header.printed h1')?.textContent ?? '';
 
+/** Finds the heading of a table's Name column. */
+const nameHeading = () =>
+	[...document.querySelectorAll('thead th')].find((th) =>
+		th.textContent.trim().startsWith('Name')
+	);
+
+/** Sorts the table on show by its Name column, as a click on its heading does. */
+async function sortByName() {
+	await expect.poll(nameHeading).toBeTruthy();
+	nameHeading()!.querySelector('button')!.click();
+	await expect
+		.poll(() => nameHeading()?.getAttribute('aria-sort'))
+		.toBe('ascending');
+}
+
 /** Opens `files` with Open files…. */
 function openFiles(files: Record<string, string>) {
 	const input = document.querySelector<HTMLInputElement>('input.file-input')!;
@@ -494,15 +509,7 @@ describe('the data editor', { timeout: 60_000 }, () => {
 			});
 			await expect.poll(printedName).toMatch(/orders/);
 			const comparison = printedName();
-			const byName = () =>
-				[...document.querySelectorAll('thead th')].find((th) =>
-					th.textContent.trim().startsWith('Name')
-				);
-			await expect.poll(byName).toBeTruthy();
-			byName()!.querySelector('button')!.click();
-			await expect
-				.poll(() => byName()?.getAttribute('aria-sort'))
-				.toBe('ascending');
+			await sortByName();
 			const saveView = () =>
 				page
 					.getByRole('button', { name: t('app.saveViewUnsaved'), exact: true })
@@ -519,7 +526,7 @@ describe('the data editor', { timeout: 60_000 }, () => {
 			history.back();
 			await expect.poll(printedName).toBe(comparison);
 			await expect
-				.poll(() => byName()?.getAttribute('aria-sort'))
+				.poll(() => nameHeading()?.getAttribute('aria-sort'))
 				.toBe('ascending');
 			expect(saveView()).toBeTruthy();
 		});
@@ -2187,6 +2194,136 @@ describe('values changed in the preview', () => {
 		expect(edit.query()).toBeNull();
 		openFiles({ 'c.json': '[{"x":3}]' });
 		await expect.element(edit).toBeVisible();
+	});
+});
+
+describe('files beside the data that another program writes meanwhile', () => {
+	const ORDERS = '[{"id":2,"name":"Bo"},{"id":1,"name":"Ann"}]';
+	const folder = async () =>
+		(await navigator.storage.getDirectory()).getDirectoryHandle('page-spec');
+	const onDisk = async (name: string) =>
+		JSON.parse(
+			await (
+				await (await (await folder()).getFileHandle(name)).getFile()
+			).text()
+		) as unknown;
+
+	/** Finds the editor of the tab on show. */
+	const editor = () => {
+		const tab = document.querySelector('[role=tab][aria-selected=true]');
+		return EditorView.findFromDOM(
+			document
+				.getElementById(tab?.getAttribute('aria-controls') ?? '')!
+				.querySelector<HTMLElement>('.cm-editor')!
+		)!;
+	};
+
+	/** Keeps the options' tab as the one the editor shows. */
+	const OPTIONS_TAB = { ...NOTHING_KEPT, 'arbitrary-ui:tab': 'aui' };
+
+	/** Opens orders.json among `files`, sorts it by name, has `write` change the folder, and saves the view. */
+	async function saveSortOver(
+		files: Record<string, string>,
+		write: Record<string, string>
+	) {
+		await rememberFolder({ 'orders.json': ORDERS, ...files });
+		await openApp({ folder: 'page-spec', file: 'orders.json' }, NOTHING_KEPT);
+		await sortByName();
+		const save = page.getByRole('button', {
+			name: t('app.saveViewUnsaved'),
+			exact: true
+		});
+		await expect.element(save).toBeVisible();
+		await writeFiles(await folder(), write);
+		await save.click();
+	}
+
+	it('Save view keeps what was written into the aui file since it was read', async () => {
+		await saveSortOver(
+			{ 'orders.aui.json': '{"id": {"label": "No."}}' },
+			{
+				'orders.aui.json':
+					'{"id": {"label": "No."}, "status": {"label": "State"}}'
+			}
+		);
+		await expect
+			.poll(() => onDisk('orders.aui.json'))
+			.toEqual({
+				id: { label: 'No.' },
+				status: { label: 'State' },
+				$: { sort: [{ by: 'name', dir: 'asc' }] }
+			});
+	});
+
+	it('Save view keeps what was written into the folder’s aui.json, and finds its entry where it moved to', async () => {
+		const orders = (dir: string) => ({
+			match: 'orders*',
+			$: { sort: [{ by: dir === 'desc' ? 'id' : 'name', dir }] }
+		});
+		const refunds = { match: 'refunds*', id: { label: 'Refund' } };
+		await saveSortOver(
+			{ 'aui.json': JSON.stringify({ files: [orders('desc')] }) },
+			{ 'aui.json': JSON.stringify({ files: [refunds, orders('desc')] }) }
+		);
+		await expect
+			.poll(() => onDisk('aui.json'))
+			.toEqual({ files: [refunds, orders('asc')] });
+	});
+
+	it('text typed in the options tab isn’t written over what changed on disk: the reader picks which stays', async () => {
+		await rememberFolder({
+			'orders.json': ORDERS,
+			'orders.aui.json': '{}'
+		});
+		await openApp(
+			{ folder: 'page-spec', file: 'orders.json', panes: 'preview,editor' },
+			OPTIONS_TAB
+		);
+		const type = (text: string) =>
+			editor().dispatch({
+				changes: { from: 0, to: editor().state.doc.length, insert: text }
+			});
+		await expect.poll(() => editor().state.doc.toString()).toBe('{}');
+		const theirs = '{"id": {"label": "Theirs"}}';
+		await writeFiles(await folder(), { 'orders.aui.json': theirs });
+		type('{"id": {"label": "Mine"}}');
+		const said = page.getByText(
+			t('app.conflictBeside', { name: 'orders.aui.json' })
+		);
+		await expect.element(said).toBeVisible();
+		expect(await onDisk('orders.aui.json')).toEqual(JSON.parse(theirs));
+		await page.getByRole('button', { name: t('app.loadFromDisk') }).click();
+		await expect.poll(() => editor().state.doc.toString()).toBe(theirs);
+		expect(said.query()).toBeNull();
+
+		await writeFiles(await folder(), { 'orders.aui.json': '{}' });
+		type('{"id": {"label": "Mine"}}');
+		await page.getByRole('button', { name: t('app.keepMine') }).click();
+		await expect
+			.poll(() => onDisk('orders.aui.json'))
+			.toEqual({ id: { label: 'Mine' } });
+		expect(said.query()).toBeNull();
+	});
+
+	it('options typed just before another file opens are written', async () => {
+		await rememberFolder({
+			'orders.json': ORDERS,
+			'orders.aui.json': '{}',
+			'other.json': '[{"id":9}]'
+		});
+		await openApp(
+			{ folder: 'page-spec', file: 'orders.json', panes: 'preview,editor' },
+			OPTIONS_TAB
+		);
+		await expect.poll(() => editor().state.doc.toString()).toBe('{}');
+		editor().dispatch({
+			changes: { from: 0, to: 2, insert: '{"id": {"label": "Typed"}}' }
+		});
+		goBackTo({ folder: 'page-spec', file: 'other.json' });
+		await expect.poll(printedName).toBe('other.json');
+		await expect
+			.poll(() => onDisk('orders.aui.json'))
+			.toEqual({ id: { label: 'Typed' } });
 	});
 });
 

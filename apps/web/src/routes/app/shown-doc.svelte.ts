@@ -18,7 +18,12 @@ import {
 	loneDataFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
-import type { Current, Workspace } from '#web/workspace/workspace.svelte.ts';
+import {
+	SIDECARS,
+	type Current,
+	type Sidecar,
+	type Workspace
+} from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
 import { namesTogether, type Content } from './files-to-show.ts';
 import type { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
@@ -101,6 +106,25 @@ export const contentOf = (c: Content): ShownInit => ({
 	schemaPath: c.schemaPath,
 	schemaRefFiles: c.schemaFiles ?? {}
 });
+
+/** Names the field that holds the text of each file beside the data, as its tab has it. */
+export const BESIDE_FIELD = {
+	aui: 'auiText',
+	css: 'css',
+	schema: 'schemaText'
+} as const satisfies Record<Sidecar, keyof ShownInit>;
+
+/** Tells whether `src` may be written as the file `kind` beside the data: half-typed JSON there would break its reader. */
+export function fitsBeside(kind: Sidecar, src: string): boolean {
+	if (kind === 'css' || !src.trim()) return true;
+	if (kind === 'aui') return !readAui(src).invalid;
+	try {
+		JSON.parse(src);
+		return true;
+	} catch {
+		return false;
+	}
+}
 
 /**
  * Holds everything about one document: its text and the files beside it, where it came from, what
@@ -290,6 +314,44 @@ export class ShownDoc {
 		this.#auiFrom = this.auiText;
 		this.auiRead = readAui(this.auiText);
 		this.appliedCss = this.css;
+	}
+
+	/**
+	 * Takes the document as read again from disk. A file beside it whose tab holds something else than
+	 * was last read or written (`asRead`) keeps what is typed there, which is in no file.
+	 */
+	readAgain(c: Content, asRead: (kind: Sidecar) => string | undefined) {
+		const { schemaText, schemaPath, schemaRefFiles, ...now } = contentOf(c);
+		const { auiText, arrivedOptions, css, ...rest } = now;
+		const of = {
+			aui: { auiText, arrivedOptions },
+			css: { css },
+			schema: { schemaText, schemaPath, schemaRefFiles }
+		};
+		const taken = SIDECARS.filter(
+			(kind) => this[BESIDE_FIELD[kind]] === asRead(kind)
+		);
+		Object.assign(this, rest, ...taken.map((kind) => of[kind]));
+		this.applyOptions(this.auiText);
+		this.appliedCss = this.css;
+		return taken;
+	}
+
+	/** Gives what the reader wrote here beyond the data, for showing the same files again (another encoding, Back). */
+	get written(): ShownInit {
+		return {
+			compared: this.compared,
+			rulesName: this.rulesName,
+			imageAnswers: this.imageAnswers,
+			css: this.css,
+			schemaText: this.schemaText,
+			schemaPath: this.schemaPath,
+			schemaRefFiles: this.schemaRefFiles,
+			...(this.auiText !== this.arrivedOptions && {
+				auiText: this.auiText,
+				arrivedOptions: this.arrivedOptions
+			})
+		};
 	}
 
 	/** Reads `src` as the options the preview shows; half-typed JSON keeps the last that parsed. */

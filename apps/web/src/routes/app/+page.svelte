@@ -54,9 +54,12 @@
 	import {
 		forgetKeptText,
 		keepText,
+		keptSchema,
 		loadKeptText,
+		schemaToKeep,
 		toKeep
 	} from './kept-text.ts';
+	import { BESIDE_FIELD, fitsBeside } from './shown-doc.svelte.ts';
 	import { keepTabShows, tabShowed } from './tab-shows.ts';
 	import { showOnly } from '@arbitrary-ui/viewer/document/show-only';
 	import ReopenBar from './ReopenBar.svelte';
@@ -134,7 +137,7 @@
 		type AuiFileUsed,
 		documentOptions
 	} from '@arbitrary-ui/core/input/sidecar-options';
-	import { FOLDER_AUI } from '@arbitrary-ui/core/input/sidecar';
+	import { FOLDER_AUI, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -238,6 +241,7 @@
 		auiText: 'arbitrary-ui:aui',
 		auiAround: 'arbitrary-ui:aui-around',
 		css: 'arbitrary-ui:css',
+		schema: 'arbitrary-ui:schema',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		split: 'arbitrary-ui:split',
@@ -355,7 +359,12 @@
 			read: () => parse(shown.text),
 			closed: () => {
 				forgetKeptText();
-				for (const key of [STORE.auiText, STORE.css, STORE.auiAround])
+				for (const key of [
+					STORE.auiText,
+					STORE.css,
+					STORE.schema,
+					STORE.auiAround
+				])
 					remove(key);
 			},
 			locale: () => format.locale,
@@ -373,6 +382,7 @@
 			// The files beside the text come back with it: a remembered file's come from beside it.
 			auiText: (kept && load(STORE.auiText)) || '',
 			css: (kept && load(STORE.css)) || '',
+			...(kept && keptSchema(load(STORE.schema))),
 			auiAround: kept ? loadJson(STORE.auiAround, isPlainObject, {}) : {},
 			// An example names the document only where it shows: loaded, or the text kept from it. A home
 			// visit with nothing kept loads none, and an empty preview named after one would mislead.
@@ -1466,7 +1476,10 @@
 				return Promise.resolve(od.write(c));
 			},
 			// The options name the column or block: the aui file follows, and is written beside the file as edited.
-			renamed: (r) => (doc.auiText = renamedInAui(doc.auiText, r))
+			renamed: (r) => {
+				if (doc === od.shown)
+					inBackground(od.editOptions((text) => renamedInAui(text, r)));
+			}
 		}));
 	});
 
@@ -1479,8 +1492,7 @@
 			const doc = shown;
 			doc.applyOptions(src);
 			keepBeside(STORE.auiText, src);
-			// Beside an open file only once they parse: half-typed JSON there would break its reader.
-			if (!doc.auiRead.invalid) inBackground(onDisk.saveBeside('aui', src));
+			inBackground(od.writeBeside('aui'));
 			const id = doc.exampleId;
 			const own = doc.exampleOptions;
 			if (id && own !== undefined) {
@@ -1495,16 +1507,15 @@
 		(src) => {
 			shown.appliedCss = src;
 			keepBeside(STORE.css, src);
-			inBackground(onDisk.saveBeside('css', src));
+			inBackground(od.writeBeside('css'));
 		}
 	);
-	// Beside an open file only once it parses, as the options: half-typed JSON there would break its reader.
 	debounced(
 		() => shown.schemaText,
 		200,
-		(src) => {
-			if (untrack(() => schemaParses))
-				inBackground(onDisk.saveBeside('schema', src));
+		() => {
+			keepBeside(STORE.schema, schemaToKeep(shown));
+			inBackground(od.writeBeside('schema'));
 		}
 	);
 
@@ -1558,10 +1569,12 @@
 						edits,
 						untrack(() => fromSidecars.sources)
 					);
-			doc.auiText = editAui(doc.auiText, routed.own);
+			if (routed.own.length)
+				inBackground(od.editOptions((text) => editAui(text, routed.own)));
 			for (const [file, into] of routed.folders)
-				saveFolderEdits(doc, file, into);
+				inBackground(saveFolderEdits(doc, file, into));
 			if (how?.always) display.savesView = true;
+			// No file is open then: the options hold the edits by now.
 			if (comparing)
 				inBackground(saveComparisonRules(doc.auiText, !how?.atOnce));
 		}
@@ -1580,24 +1593,33 @@
 			openAui: (f) => inBackground(openAui(f))
 		})
 	);
-	/** Writes Save view's edits into the folder's `aui.json` they came from, and shows it at once. */
-	function saveFolderEdits(doc: typeof shown, file: string, edits: AuiEdit[]) {
-		const folders = doc.auiAround.folderAui ?? [];
-		const at = folders.findIndex((f) => (f.path || FOLDER_AUI) === file);
-		if (at < 0) return;
-		const text = editAui(folders[at].text, edits);
+	/** Writes Save view's edits into the folder's `aui.json` they came from, as it is on disk now, and shows it. */
+	async function saveFolderEdits(
+		doc: typeof shown,
+		file: string,
+		edits: AuiEdit[]
+	) {
+		const isIt = (f: { path?: string }) => (f.path || FOLDER_AUI) === file;
+		const read = doc.auiAround.folderAui?.find(isIt)?.text;
+		if (read === undefined) return;
+
+		const saved = await ws.editFolderAui(edits, read);
+		if ('refused' in saved) {
+			toast(
+				saved.refused === 'folder'
+					? t('app.folderAuiNotSaved', { file })
+					: t('app.folderAuiChanged', { file }),
+				undefined,
+				{ tone: 'error' }
+			);
+			return;
+		}
 		doc.auiAround = {
 			...doc.auiAround,
-			folderAui: folders.map((f, i) => (i === at ? { ...f, text } : f))
+			folderAui: doc.auiAround.folderAui?.map((f) =>
+				isIt(f) ? { ...f, text: saved.written } : f
+			)
 		};
-		inBackground(
-			ws.saveFolderAui(text).then((saved) => {
-				if (!saved)
-					toast(t('app.folderAuiNotSaved', { file }), undefined, {
-						tone: 'error'
-					});
-			})
-		);
 	}
 	const exampleChanged = $derived(
 		!!shown.exampleId
@@ -1923,15 +1945,7 @@
 		{ id: 'schema', label: 'common.schema' }
 	];
 	/** Tells whether the Schema tab's text reads as JSON: only then is it written beside the data. */
-	const schemaParses = $derived.by(() => {
-		if (!shown.schemaText.trim()) return true;
-		try {
-			JSON.parse(shown.schemaText);
-			return true;
-		} catch {
-			return false;
-		}
-	});
+	const schemaParses = $derived(fitsBeside('schema', shown.schemaText));
 	/** Names the tab's file beside the data. */
 	const sidecarOf = (tab: Exclude<Tab, 'data'>): Sidecar => tab;
 	/** Counts how many options apply; nothing when there are none. */
@@ -1982,14 +1996,8 @@
 								: t('app.saveBesideTitle', { kind: tab })
 						)}
 						onclick={startInBackground(async () => {
-							const side = tab;
-							const kind = sidecarOf(side);
-							const src = {
-								aui: shown.auiText,
-								css: shown.css,
-								schema: shown.schemaText
-							}[side];
-							await onDisk.pickBeside(kind, src);
+							const kind = sidecarOf(tab);
+							await onDisk.pickBeside(kind, shown[BESIDE_FIELD[kind]]);
 						})}
 					>
 						{t('app.saveBeside')}
@@ -2216,6 +2224,9 @@
 						<DiskNotices
 							{onDisk}
 							name={shown.printedName}
+							namesBeside={sidecarNames(shown.dataName ?? '')}
+							onsettle={(kind, keep) =>
+								inBackground(od.settleBeside(kind, keep))}
 						/>
 					{/if}
 					{#if shown.guessed.length}

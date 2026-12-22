@@ -7,6 +7,7 @@ import {
 	formatAui,
 	optionAt,
 	withAuiEdits,
+	editsMoved,
 	type AuiEdit
 } from './aui-edit';
 import { parseAui, readAui } from './aui';
@@ -85,6 +86,39 @@ describe('editAui: into a files entry', () => {
 			match: ['statement-*.csv'],
 			file: {}
 		});
+	});
+});
+
+describe('editsMoved', () => {
+	const files = (...match: string[]) =>
+		JSON.stringify({ files: match.map((m) => ({ match: m })) });
+	const at = (entry?: number): AuiEdit => ({
+		pattern: 'id',
+		option: 'label',
+		value: 'No.',
+		...(entry !== undefined && { entry })
+	});
+
+	it('finds an entry by what it matches, wherever it went', () => {
+		const moved = editsMoved(
+			[at(), at(0), at(1)],
+			files('a*', 'b*'),
+			files('new*', 'b*', 'a*')
+		);
+		expect(moved?.map((e) => e.entry)).toEqual([undefined, 2, 1]);
+	});
+
+	it('tells entries with the same patterns apart by their order', () => {
+		const moved = editsMoved(
+			[at(1)],
+			files('a*', 'a*'),
+			files('a*', 'x*', 'a*')
+		);
+		expect(moved?.map((e) => e.entry)).toEqual([2]);
+	});
+
+	it('gives nothing where an entry is gone', () => {
+		expect(editsMoved([at(0)], files('a*'), files('b*'))).toBeUndefined();
 	});
 });
 

@@ -200,6 +200,9 @@ app:
   builtInThemes: 'Built in'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'The file changed on disk while you had unsaved edits.'
+  # Warning banner: a file beside the open one changed on disk while its tab held other text. {name}
+  # is that file's name, e.g. orders.aui.json. Its buttons are loadFromDisk and keepMine.
+  conflictBeside: "{name} changed on disk, and you have changes to it that aren't saved."
   # Warning banner: the open file was deleted, moved or rotated away while open. {name} is its name.
   goneFromDisk: '“{name}” is no longer on disk: what shows is its text as last read.'
   # Warning banner: reading the open file again failed, and keeps failing. {reason} is the browser's own words.
@@ -461,6 +464,8 @@ app:
   keepMine: 'Keep mine'
   # Tooltip on the Keep mine button.
   keepMineTitle: 'Saving overwrites the version on the disk.'
+  # Tooltip on Keep mine in the banner conflictBeside: the file is written at once.
+  keepMineBesideTitle: 'Writes your version over the one on the disk.'
   # Error line under the editor, for a file beside the data that says something wrong: a folder's
   # aui.json, the schema, a file its $refs reach. {file} is its name, e.g. shop/aui.json;
   # {error} is what's wrong, in English.
@@ -547,6 +552,9 @@ app:
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
   # reader's own message, in English, without its final period.
   exampleReadFailed: "Couldn't read the example: {reason}. Pick another example."
+  # Brief message when Save view's changes belong in the folder's aui.json (they came from it), which
+  # another program changed so that they no longer fit. {file} is the file's path, e.g. 2026/aui.json.
+  folderAuiChanged: "Couldn't save the view into {file}: the file changed on disk. Open the file again, then save the view."
   # Brief message when Save view's changes belong in the folder's aui.json (they came from it) but
   # the browser didn't let the app write the folder. {file} is the file's path, e.g. 2026/aui.json.
   folderAuiNotSaved: "Couldn't save the view into {file}: the browser didn't allow writing its folder. Save the view again to be asked."

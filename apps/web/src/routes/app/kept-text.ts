@@ -2,6 +2,8 @@
 // example edited away, or files opened once with no handle to read them again. A file the browser
 // remembers comes back from its handle, or waits for permission; its text is never copied here, so
 // forgetting the file leaves nothing of it behind.
+import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import type { ShownDoc, ShownInit } from './shown-doc.svelte.ts';
 import {
 	load,
 	loadJson,
@@ -62,6 +64,37 @@ export function toKeep(doc: Keepable): KeptText | undefined {
  */
 export function keepText(kept: KeptText | undefined) {
 	if (!kept || !trySave(KEPT_TEXT, JSON.stringify(kept))) remove(KEPT_TEXT);
+}
+
+/** Writes the schema beside `doc`'s text as kept for the next visit, with the files it refers to; '' for none, or one too big. */
+export function schemaToKeep(
+	doc: Pick<ShownDoc, 'schemaText' | 'schemaPath' | 'schemaRefFiles'>
+): string {
+	if (!doc.schemaText.trim()) return '';
+	const kept = JSON.stringify({
+		text: doc.schemaText,
+		path: doc.schemaPath,
+		files: doc.schemaRefFiles
+	});
+	return kept.length > MAX_KEPT_CHARS ? '' : kept;
+}
+
+/** Reads what schemaToKeep wrote back into what a document starts with. */
+export function keptSchema(kept: string | null): ShownInit {
+	if (!kept) return {};
+	try {
+		const { text, path, files } = JSON.parse(kept) as Record<string, unknown>;
+		if (typeof text !== 'string') return {};
+		return {
+			schemaText: text,
+			...(typeof path === 'string' && { schemaPath: path }),
+			...(isPlainObject(files) && {
+				schemaRefFiles: files as Record<string, string>
+			})
+		};
+	} catch {
+		return {};
+	}
 }
 
 /** Forgets the text kept: the document closed. */

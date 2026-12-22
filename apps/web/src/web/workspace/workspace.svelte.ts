@@ -63,6 +63,12 @@ import {
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import { withRulesOf } from '@arbitrary-ui/core/input/rules-files';
 import type { AuiFile, PartPlace } from '@arbitrary-ui/core/infer/aui';
+import {
+	editableAui,
+	editAui,
+	editsMoved,
+	type AuiEdit
+} from '@arbitrary-ui/core/infer/aui-edit';
 
 import {
 	asAuiName,
@@ -246,7 +252,17 @@ interface OpenFile {
 	/** Records when it was last read or written, as versionOf says: a change on disk is a new one. */
 	version: string;
 	disk: Loaded;
+	/**
+	 * Holds each file beside it as the page last took it from disk or wrote it: a file that holds
+	 * something else by now was changed by another program, and what the tab holds beyond it is the
+	 * reader's.
+	 */
+	beside: Record<Sidecar, string>;
 }
+
+/** Says what writing a file beside the data came to; `changed` holds what another program wrote there meanwhile, left as it is. */
+export type BesideSaved =
+	'saved' | 'unchanged' | 'needs-pick' | { changed: string };
 
 export class Workspace {
 	/** Holds what the reader opened; raw, as a folder's files can number tens of thousands. */
@@ -1133,7 +1149,7 @@ export class Workspace {
 	/** Holds the open file as last read or written, to tell the reader's edits from changes on disk. */
 	#open?: OpenFile;
 
-	async #read(at: Current) {
+	async #read(at: Current): Promise<Omit<OpenFile, 'beside'> | undefined> {
 		const o = this.openedOf(at.id);
 		if (!o || o.access !== 'granted') return undefined;
 		if (o.entry.kind === 'file') {
@@ -1212,12 +1228,31 @@ export class Workspace {
 		const n = ++this.#loads;
 		const read = await this.#read(at);
 		if (!read || n !== this.#loads) return undefined;
-		this.#open = read;
+		this.#open = { ...read, beside: textsBeside(read.disk) };
 		this.current = at;
 		return read.disk;
 	}
 
-	/** Reads the open file again, when it changed on disk since it was read or written; `gone` once it isn't there. */
+	/** Gives what the page last took from disk, or wrote, as the open file's `kind`; undefined with no file open. */
+	besideAsRead(kind: Sidecar): string | undefined {
+		return this.#open?.beside[kind];
+	}
+
+	/** Records that the page shows `text`, read from disk, as the open file's `kind`. */
+	tookBeside(kind: Sidecar, text: string) {
+		if (this.#open) this.#open.beside[kind] = text;
+	}
+
+	/** Reads the open file's `kind` where another program changed it since the page took or wrote it. */
+	async besideChanged(kind: Sidecar): Promise<string | undefined> {
+		const open = this.#open;
+		return open && (await changedBeside(open, kind));
+	}
+
+	/**
+	 * Reads the open file again, when it changed on disk since it was read or written; `gone` once it
+	 * isn't there. The files beside it count as before until the page takes them (tookBeside).
+	 */
 	async changedOnDisk(): Promise<Loaded | 'gone' | undefined> {
 		if (!this.#open || !this.current) return undefined;
 		let file: File;
@@ -1228,7 +1263,10 @@ export class Workspace {
 			return isGone(e) ? 'gone' : undefined;
 		}
 		if (versionOf(file) === this.#open.version) return undefined;
-		return this.load(this.current);
+		const { beside } = this.#open;
+		const read = await this.load(this.current);
+		if (read && this.#open) this.#open.beside = beside;
+		return read;
 	}
 
 	/** Reads the open file again as another encoding, which saving then writes. */
@@ -1406,71 +1444,90 @@ export class Workspace {
 		return h?.getFile();
 	}
 
+	/** Holds the last write beside the data: the next waits for it, or it would read a file half its own. */
+	#writing: Promise<unknown> = Promise.resolve();
+
+	/** Runs `write` once the writes beside the data begun before it are done. */
+	#inTurn<T>(write: () => Promise<T>): Promise<T> {
+		const next = this.#writing.then(write, write);
+		this.#writing = next.catch(() => {});
+		return next;
+	}
+
 	/**
 	 * Writes an aui file, CSS or a schema beside the open file: in a folder without asking, for a
 	 * single file to the file picked or saved for it. `needs-pick` when a single file has none
-	 * yet, or one it may only read, which only a click on {@link pickSidecar} can settle.
+	 * yet, or one it may only read, which only a click on {@link pickSidecar} can settle. A file
+	 * another program changed since the page read it is left as it is (`changed`), unless `over` is
+	 * what it holds: the reader saw that and chose their own.
 	 */
-	async saveSidecar(
+	saveSidecar(
 		kind: Sidecar,
-		text: string
-	): Promise<'saved' | 'unchanged' | 'needs-pick'> {
+		text: string,
+		over?: string
+	): Promise<BesideSaved> {
 		const open = this.#open;
-		if (!open || text === (sidecarSlot(kind).text(open.disk) ?? ''))
-			return 'unchanged';
-		if (open.dir) {
-			// The first change asks the browser to write the folder, from the typing; refused, a click asks again.
-			if (!(await writable(open.entry.handle))) return 'needs-pick';
-			await writeSidecar(
-				open.dir,
-				sidecarSlot(kind).name(open.data.name),
-				text
-			);
-		} else {
-			const h = sidecarSlot(kind).handle(open.entry);
-			if (!h) return text.trim() ? 'needs-pick' : 'unchanged';
-			// Picked with its data file, it may only be read; asking needs a click.
-			if ((await h.queryPermission({ mode: 'readwrite' })) !== 'granted')
-				return 'needs-pick';
-			await writeFile(h, text);
-		}
-		this.#wrote(open, kind, text);
-		return 'saved';
+		return this.#inTurn(async () => {
+			if (!open || text === open.beside[kind]) return 'unchanged';
+			if (open.dir) {
+				// The first change asks the browser to write the folder, from the typing; refused, a click asks again.
+				if (!(await writable(open.entry.handle))) return 'needs-pick';
+			} else {
+				const h = sidecarSlot(kind).handle(open.entry);
+				if (!h) return text.trim() ? 'needs-pick' : 'unchanged';
+				// Picked with its data file, it may only be read; asking needs a click.
+				if ((await h.queryPermission({ mode: 'readwrite' })) !== 'granted')
+					return 'needs-pick';
+			}
+			return writeBeside(open, kind, text, over);
+		});
 	}
 
 	/**
-	 * Writes the `aui.json` of the open file's folder: Save view's edits into the `files` entry an option
-	 * came from. Only a file of an opened folder has one. False when the browser may not write the folder.
+	 * Makes Save view's edits in the `aui.json` of the open file's folder, as it is on disk now: `read` is
+	 * the text they were made from. Gives the text written; undefined when the browser may not write
+	 * the folder, or the file no longer has the entry they go into, or no longer reads as JSON. Only a
+	 * file of an opened folder has one.
 	 */
-	async saveFolderAui(text: string): Promise<boolean> {
+	editFolderAui(
+		edits: readonly AuiEdit[],
+		read: string
+	): Promise<{ written: string } | { refused: 'folder' | 'file' }> {
 		const open = this.#open;
-		if (!open?.dir || !(await writable(open.entry.handle))) return false;
-		await writeSidecar(open.dir, FOLDER_AUI, text);
-		return true;
+		return this.#inTurn(async () => {
+			if (!open?.dir || !(await writable(open.entry.handle)))
+				return { refused: 'folder' };
+			const h = await fileAt(open.dir, FOLDER_AUI);
+			const now = h ? await readText(h) : read;
+			const moved = editsMoved(edits, read, now);
+			if (!moved || !editableAui(now)) return { refused: 'file' };
+			const written = editAui(now, moved);
+			if (written !== now || !h)
+				await writeSidecar(open.dir, FOLDER_AUI, written);
+			return { written };
+		});
 	}
 
-	/** Picks where a single file's aui file, CSS or schema go, beside it by default, and writes there. */
-	async pickSidecar(kind: Sidecar, text: string): Promise<boolean> {
+	/**
+	 * Picks where a single file's aui file, CSS or schema go, beside it by default, and writes there.
+	 * False when the browser may not, or the reader cancelled; a file changed meanwhile stays, as in
+	 * {@link saveSidecar}.
+	 */
+	async pickSidecar(
+		kind: Sidecar,
+		text: string
+	): Promise<boolean | { changed: string }> {
 		const open = this.#open;
 		if (!open) return false;
+		const write = async () => {
+			const saved = await this.#inTurn(() => writeBeside(open, kind, text));
+			return typeof saved === 'object' ? saved : true;
+		};
 		// In a folder the place is known: only writing it needs asking, from this click.
-		if (open.dir) {
-			if (!(await writable(open.entry.handle))) return false;
-			await writeSidecar(
-				open.dir,
-				sidecarSlot(kind).name(open.data.name),
-				text
-			);
-			this.#wrote(open, kind, text);
-			return true;
-		}
+		if (open.dir) return (await writable(open.entry.handle)) && write();
 		// Already has one, picked with the data and only readable: asking to write it is enough.
 		const known = sidecarSlot(kind).handle(open.entry);
-		if (known && (await writable(known))) {
-			await writeFile(known, text);
-			this.#wrote(open, kind, text);
-			return true;
-		}
+		if (known && (await writable(known))) return write();
 		let h: FileSystemFileHandle;
 		try {
 			h = await window.showSaveFilePicker({
@@ -1487,18 +1544,62 @@ export class Workspace {
 			o.entry.id === open.entry.id ? { ...o, entry: open.entry } : o
 		);
 		await writeFile(h, text);
-		this.#wrote(open, kind, text);
+		open.beside[kind] = text;
 		return true;
-	}
-
-	/** Records `text` as what the sidecar `kind` of `open` holds on disk, after writing it. */
-	#wrote(open: OpenFile, kind: Sidecar, text: string) {
-		open.disk = sidecarSlot(kind).withText(open.disk, text);
 	}
 }
 
+/** Finds the file beside `open` that holds its `kind`; undefined where there is none. */
+const besideHandle = async (open: OpenFile, kind: Sidecar) =>
+	open.dir
+		? fileAt(open.dir, sidecarSlot(kind).name(open.data.name))
+		: sidecarSlot(kind).handle(open.entry);
+
+/** Reads the `kind` beside `open` where it holds something else than the page last took or wrote; one deleted holds nothing to lose. */
+async function changedBeside(
+	open: OpenFile,
+	kind: Sidecar
+): Promise<string | undefined> {
+	const h = await besideHandle(open, kind);
+	const now = await h
+		?.getFile()
+		.then((f) => f.text())
+		.catch((e: unknown) => {
+			if (isGone(e)) return undefined;
+			throw e;
+		});
+	return now === undefined || now === open.beside[kind] ? undefined : now;
+}
+
+/** Writes the `kind` beside `open`, unless another program changed it to something else than `text` or `over`. */
+async function writeBeside(
+	open: OpenFile,
+	kind: Sidecar,
+	text: string,
+	over?: string
+): Promise<'saved' | 'unchanged' | { changed: string }> {
+	const changed = await changedBeside(open, kind);
+	if (changed !== undefined && changed !== text && changed !== over)
+		return { changed };
+	if (changed !== text) {
+		if (open.dir)
+			await writeSidecar(
+				open.dir,
+				sidecarSlot(kind).name(open.data.name),
+				text
+			);
+		else {
+			const h = sidecarSlot(kind).handle(open.entry);
+			if (h) await writeFile(h, text);
+		}
+	}
+	open.beside[kind] = text;
+	return changed === text ? 'unchanged' : 'saved';
+}
+
 /** Names what can sit beside a data file: its aui file, its CSS, its JSON Schema. */
-export type Sidecar = 'aui' | 'css' | 'schema';
+export const SIDECARS = ['aui', 'css', 'schema'] as const;
+export type Sidecar = (typeof SIDECARS)[number];
 
 /** Names what the save picker offers for a sidecar: its kind of file, by name and extension. */
 function pickerType(kind: Sidecar): FilePickerAcceptType {
@@ -1515,12 +1616,15 @@ function pickerType(kind: Sidecar): FilePickerAcceptType {
 	};
 }
 
-/** Names where each sidecar's text sits in what a file read holds (Loaded). */
-const TEXT_OF = { aui: 'auiText', css: 'css', schema: 'schema' } as const;
+/** Gives the text of each file beside the data in what was read, '' where there is none. */
+const textsBeside = (d: Loaded): Record<Sidecar, string> => ({
+	aui: d.auiText ?? '',
+	css: d.css ?? '',
+	schema: d.schema ?? ''
+});
 
-/** Finds where the sidecar `kind` sits: its handle in an entry, its text in what was read, its name beside a data file. */
+/** Finds where the sidecar `kind` sits: its handle in an entry, its name beside a data file. */
 function sidecarSlot(kind: Sidecar) {
-	const text = TEXT_OF[kind];
 	return {
 		/** Names the file holding it beside the data file `dataName`. */
 		name: (dataName: string) => sidecarNames(dataName)[kind],
@@ -1533,13 +1637,6 @@ function sidecarSlot(kind: Sidecar) {
 		): R => ({
 			...from,
 			[kind]: h
-		}),
-		/** Reads its text out of what was read. */
-		text: (from: Loaded) => from[text],
-		/** Copies what was read with its text replaced. */
-		withText: (from: Loaded, value: string): Loaded => ({
-			...from,
-			[text]: value
 		})
 	};
 }

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed: work lost in the web app
+
+- **Save view keeps what another program wrote into the aui file**, or the folder's `aui.json`, since you opened the data. It used to write over it.
+- Options, CSS or a schema typed in a tab are never written over a file that changed on disk. A note asks which stays.
+- **Options, CSS and a schema you typed stay when the data changes on disk**, though they are in no file yet. So do they when you read files again in another encoding, go **Back** to files you compared, or reload the page.
+- Options typed just before you open another file are saved.
+
 ### Changing values
 
 - **Values change in place outside tables too**: the fields of an object or a config file, of an item opened from a table, and the values on a card. A double-click changes one; with **Edit values** on, a click does. Enter writes it, Tab goes on to the next.

@@ -29,6 +29,7 @@ export interface MessageArgs {
 	'app.colorSchemeLight': never;
 	'app.colorSchemeSystem': never;
 	'app.conflict': never;
+	'app.conflictBeside': { name: string | number };
 	'app.copyReport': never;
 	'app.cssIntro': never;
 	'app.cssIntroTitle': never;
@@ -76,6 +77,7 @@ export interface MessageArgs {
 	'app.filesHere': never;
 	'app.fillPane': never;
 	'app.fillPaneTitle': never;
+	'app.folderAuiChanged': { file: string | number };
 	'app.folderAuiNotSaved': { file: string | number };
 	'app.folderMode': never;
 	'app.folderPath': never;
@@ -105,6 +107,7 @@ export interface MessageArgs {
 	'app.iconsSmall': never;
 	'app.iconsSmallTitle': never;
 	'app.keepMine': never;
+	'app.keepMineBesideTitle': never;
 	'app.keepMineTitle': never;
 	'app.linkMissing': { file: string | number; folder: string | number };
 	'app.linkOpenFolder': never;

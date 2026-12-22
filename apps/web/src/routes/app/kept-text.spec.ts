@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_KEPT_CHARS, toKeep, type Keepable } from './kept-text';
+import {
+	keptSchema,
+	MAX_KEPT_CHARS,
+	schemaToKeep,
+	toKeep,
+	type Keepable
+} from './kept-text';
 
 const doc = (over: Partial<Keepable> = {}): Keepable => ({
 	text: '# Plan',
@@ -7,6 +13,21 @@ const doc = (over: Partial<Keepable> = {}): Keepable => ({
 	fromRemembered: false,
 	name: undefined,
 	...over
+});
+
+describe('the schema beside the text', () => {
+	it('comes back with the files it refers to, and not at all where none was kept', () => {
+		const schema = {
+			schemaText: '{"$ref": "defs.json"}',
+			schemaPath: 'schemas/orders.json',
+			schemaRefFiles: { 'schemas/defs.json': '{}' }
+		};
+		expect(keptSchema(schemaToKeep(schema))).toEqual(schema);
+		const none = { schemaText: ' ', schemaPath: undefined, schemaRefFiles: {} };
+		expect(keptSchema(schemaToKeep(none))).toEqual({});
+		expect(keptSchema(null)).toEqual({});
+		expect(keptSchema('{"text": ')).toEqual({});
+	});
 });
 
 describe('toKeep', () => {

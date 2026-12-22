@@ -586,13 +586,28 @@ describe('the workspace', () => {
 	it('writes the aui.json of the open file’s folder, for Save view’s edits into its entries', async () => {
 		const q3 = await root.getDirectoryHandle('q3', { create: true });
 		await file(q3, 'statement.csv', 'a\n1\n');
-		await file(q3, 'aui.json', '{"files":[]}');
+		const read = '{"files":[{"match":"*.csv"}]}';
+		await file(q3, 'aui.json', read);
 		const ws = await folderWorkspace();
 		await ws.ensureTree('f', '');
 		await ws.load({ id: 'f', path: 'q3/statement.csv' });
-		expect(await ws.saveFolderAui('{"files":[{"match":"*.csv"}]}')).toBe(true);
-		const written = await (await q3.getFileHandle('aui.json')).getFile();
-		expect(await written.text()).toBe('{"files":[{"match":"*.csv"}]}');
+		const edit = {
+			pattern: 'a',
+			option: 'label',
+			value: 'A',
+			entry: 0
+		} as const;
+		const onDisk = async () =>
+			JSON.parse(await readText(await q3.getFileHandle('aui.json'))) as unknown;
+		expect(await ws.editFolderAui([edit], read)).toMatchObject({
+			written: expect.stringContaining('"label": "A"') as string
+		});
+		const made = { match: '*.csv', a: { label: 'A' } };
+		expect(await onDisk()).toEqual({ files: [made] });
+		// An entry gone meanwhile takes no edits, and nothing else is written over.
+		await file(q3, 'aui.json', '{"files":[{"match":"*.json"}]}');
+		expect(await ws.editFolderAui([edit], read)).toEqual({ refused: 'file' });
+		expect(await onDisk()).toEqual({ files: [{ match: '*.json' }] });
 	});
 
 	it('renames a data file’s own aui file with it, not its folder’s', async () => {

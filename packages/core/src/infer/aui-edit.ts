@@ -31,6 +31,41 @@ export function entryOffset(text: string, entry: number): number | undefined {
 	return tree && findNodeAtLocation(tree, ['files', entry])?.offset;
 }
 
+/**
+ * Moves edits into `files` entries from the places those had in the aui text `was` to where `now` has
+ * them: by what they match, as another program may have written an entry above them. Undefined where
+ * `now` has one of them no longer.
+ */
+export function editsMoved(
+	edits: readonly AuiEdit[],
+	was: string,
+	now: string
+): AuiEdit[] | undefined {
+	const matches = (text: string) => {
+		const root: unknown = parse(text, [], { allowTrailingComma: true });
+		const files = isPlainObject(root) ? root.files : undefined;
+		return Array.isArray(files)
+			? files.map((e: unknown) => stringify(isPlainObject(e) ? e.match : e))
+			: [];
+	};
+	const before = matches(was);
+	const after = matches(now);
+	const moved: AuiEdit[] = [];
+	for (const e of edits) {
+		if (e.entry === undefined) {
+			moved.push(e);
+			continue;
+		}
+		const match = before[e.entry];
+		// Of several entries that match the same files, the same one in their order.
+		const nth = before.slice(0, e.entry).filter((m) => m === match).length;
+		const at = after.flatMap((m, i) => (m === match ? [i] : [])).at(nth);
+		if (at === undefined) return undefined;
+		moved.push({ ...e, entry: at });
+	}
+	return moved;
+}
+
 /** Gives where an edit's keys sit in the file: its top level, or inside its `files` entry. */
 const keysAt = (e: Pick<AuiEdit, 'entry'>): (string | number)[] =>
 	e.entry === undefined ? [] : ['files', e.entry];

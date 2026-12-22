@@ -37,7 +37,10 @@ import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 import { selectOnce } from '@arbitrary-ui/viewer/render/table/query-select.svelte.ts';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { PageOptions } from '@arbitrary-ui/viewer/export/page';
-import type { Workspace } from '#web/workspace/workspace.svelte.ts';
+import type {
+	BesideSaved,
+	Workspace
+} from '#web/workspace/workspace.svelte.ts';
 import {
 	downloadDataCopy,
 	downloadPage,
@@ -291,10 +294,20 @@ export class Exporting {
 		inBackground(this.#maskNotes(d).then(warnOf));
 		let beside = false;
 		if (ws.current) {
-			const saved = await ws.saveSidecar('schema', made.text);
-			beside =
-				saved !== 'needs-pick' || (await ws.pickSidecar('schema', made.text));
-			if (!beside) return;
+			let saved: BesideSaved | boolean = await ws.saveSidecar(
+				'schema',
+				made.text
+			);
+			if (saved === 'needs-pick')
+				saved = await ws.pickSidecar('schema', made.text);
+			if (!saved) return;
+			// Another program wrote a schema there since the file was opened.
+			if (typeof saved === 'object') {
+				if (!(await this.#mayReplaceSchema(t('app.schemaReplace', { name }))))
+					return;
+				await ws.saveSidecar('schema', made.text, saved.changed);
+			}
+			beside = true;
 			this.#schemaSaved(made.text);
 		} else
 			downloadFile(name, made.text, 'application/schema+json;charset=utf-8');

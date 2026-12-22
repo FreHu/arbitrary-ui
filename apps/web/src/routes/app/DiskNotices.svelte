@@ -6,15 +6,22 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import Banner from './Banner.svelte';
+	import { SIDECARS, type Sidecar } from '#web/workspace/workspace.svelte.ts';
 	import type { FileOnDisk } from './file-on-disk.svelte.ts';
 
 	let {
 		onDisk,
-		name
+		name,
+		namesBeside,
+		onsettle
 	}: {
 		onDisk: FileOnDisk;
 		/** Names the file, as printed under the document. */
 		name: string;
+		/** Names the files beside it: its aui file, CSS and schema. */
+		namesBeside: Record<Sidecar, string>;
+		/** Ends a conflict over one of those: the reader's text written, or the one on disk shown. */
+		onsettle: (kind: Sidecar, keep: 'mine' | 'theirs') => void;
 	} = $props();
 </script>
 
@@ -37,6 +44,25 @@
 		{/snippet}
 	</Banner>
 {/if}
+{#each SIDECARS.filter((k) => onDisk.besideConflicts[k] !== undefined) as kind (kind)}
+	<Banner
+		tone="warn"
+		centered
+	>
+		{t('app.conflictBeside', { name: namesBeside[kind] })}
+		{#snippet actions()}
+			<button onclick={() => onsettle(kind, 'theirs')}>
+				{t('app.loadFromDisk')}
+			</button>
+			<button
+				{@attach tooltip(() => t('app.keepMineBesideTitle'))}
+				onclick={() => onsettle(kind, 'mine')}
+			>
+				{t('app.keepMine')}
+			</button>
+		{/snippet}
+	</Banner>
+{/each}
 {#if onDisk.gone}
 	<Banner tone="warn">
 		{t('app.goneFromDisk', { name })}
