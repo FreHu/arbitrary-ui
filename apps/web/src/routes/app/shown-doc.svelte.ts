@@ -2,11 +2,11 @@ import type { Example } from '@arbitrary-ui/examples';
 import { WebImageAnswers } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 import {
 	readAui,
+	sameAui,
 	type AuiOptions,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
-import type { Choice } from '@arbitrary-ui/viewer/document/view-choices.svelte.ts';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
@@ -20,6 +20,7 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import {
 	SIDECARS,
+	textsBeside,
 	type Current,
 	type Sidecar,
 	type Workspace
@@ -46,19 +47,43 @@ export interface ShownContext {
 	parsed: DocumentState;
 }
 
+/**
+ * Holds what the reader wrote on a document beyond its data. It goes along whole wherever the document
+ * shows again (another encoding, Back, the next visit, which gets its JSON), so what is added here does too.
+ * Only the answers on images end with the visit (writtenToKeep).
+ */
+export interface Written extends Record<Sidecar, string> {
+	/**
+	 * Names where the schema was read, by path from the data's folder (unset, `name.schema.json`), and
+	 * holds the files its `$ref`s reach, by path from its folder.
+	 */
+	schemaFrom: { path?: string; files: Record<string, string> };
+	/** Names the aui file that keeps the comparison's rules, once Save view wrote it. */
+	rulesName: string | undefined;
+	/** Holds what the reader chose in the view (a sort, a hidden column, a mask) and those choices as edits for Save view. */
+	viewEdits: ViewEdits;
+	/** Holds the reader's answers to the offer to show its images from the web: another document asks again. */
+	imageAnswers: WebImageAnswers;
+}
+
+const nothingWritten = (): Written => ({
+	aui: '',
+	css: '',
+	schema: '',
+	schemaFrom: { files: {} },
+	rulesName: undefined,
+	viewEdits: new ViewEdits(),
+	imageAnswers: new WebImageAnswers()
+});
+
 /** Lists what a document may start with; what it isn't given starts empty. */
 export type ShownInit = Partial<
 	Pick<
 		ShownDoc,
 		| 'text'
-		| 'auiText'
-		| 'css'
-		| 'schemaText'
-		| 'schemaPath'
-		| 'schemaRefFiles'
+		| 'asRead'
 		| 'auiAround'
 		| 'arrived'
-		| 'arrivedOptions'
 		| 'exampleOptions'
 		| 'filesRead'
 		| 'opened'
@@ -67,7 +92,6 @@ export type ShownInit = Partial<
 		| 'aboutOpened'
 		| 'comparison'
 		| 'compared'
-		| 'rulesName'
 		| 'guessed'
 		| 'exampleId'
 		| 'editedFrom'
@@ -82,37 +106,26 @@ export type ShownInit = Partial<
 		| 'documentOptions'
 		| 'partOf'
 		| 'jumpedTo'
-		| 'imageAnswers'
 	>
-> & {
-	/** Holds the reader's choices in the view to start with (see ShownDoc.viewEdits). */
-	choices?: readonly Choice[];
-};
+> & { written?: Partial<Written> };
 
-/** Holds what the editors take from `c`: its text and the files beside it, empty where it has none. */
-export const contentOf = (c: Content): ShownInit => ({
+/** Holds what a document takes from `c`: its text and the files beside it, empty where it has none, under what is `written` already. */
+export const contentOf = (c: Content, written?: Partial<Written>) => ({
 	arrived: c.text,
 	text: c.text,
-	auiText: c.auiText ?? '',
-	arrivedOptions: c.auiText ?? '',
-	css: c.css ?? '',
+	asRead: textsBeside(c),
 	auiAround: {
 		...(c.folderAui && { folderAui: c.folderAui }),
 		...(c.compared && { compared: c.compared }),
 		...(c.parts && { parts: c.parts }),
 		...(c.stated && { stated: c.stated })
 	},
-	schemaText: c.schema ?? '',
-	schemaPath: c.schemaPath,
-	schemaRefFiles: c.schemaFiles ?? {}
+	written: {
+		...textsBeside(c),
+		schemaFrom: { path: c.schemaPath, files: c.schemaFiles ?? {} },
+		...written
+	}
 });
-
-/** Names the field that holds the text of each file beside the data, as its tab has it. */
-export const BESIDE_FIELD = {
-	aui: 'auiText',
-	css: 'css',
-	schema: 'schemaText'
-} as const satisfies Record<Sidecar, keyof ShownInit>;
 
 /** Tells whether `src` may be written as the file `kind` beside the data: half-typed JSON there would break its reader. */
 export function fitsBeside(kind: Sidecar, src: string): boolean {
@@ -138,15 +151,13 @@ export class ShownDoc {
 
 	/** Holds the data editor's text. */
 	text = $state('');
-	/** Holds the aui file's text, as the editor has it. */
-	auiText = $state('');
-	css = $state('');
-	/** Holds the data's JSON Schema, from beside it (see schemaOptions). */
-	schemaText = $state('');
-	/** Names where the schema was read, by path from the data's folder; unset, `name.schema.json`. */
-	schemaPath = $state<string>();
-	/** Holds the files its `$ref`s reach, by path from its folder. */
-	schemaRefFiles = $state.raw<Record<string, string>>({});
+	/** Holds what the reader wrote here beyond the data. */
+	readonly written = $state(nothingWritten());
+	/**
+	 * Holds each file beside the data as last read or written: what a tab holds beyond it is the reader's.
+	 * An open file's is the workspace's own (Workspace.asRead).
+	 */
+	readonly asRead: Record<Sidecar, string> = textsBeside({});
 	/**
 	 * Holds the aui files that apply around the data's own, read only here: its folders' `aui.json`, and
 	 * what files opened together say of their parts, their own aui files' and what they state themselves.
@@ -156,16 +167,8 @@ export class ShownDoc {
 	>({});
 	/** Remembers the text put in the editor whole, by opening rather than typing: it is read with no wait. */
 	arrived = $state<string>();
-	/** Holds the options that came with it, to tell the reader's changes from them. */
-	arrivedOptions = $state<string>();
 	/** Holds the example's own options, to tell the reader's changes from them and to reset to. */
 	exampleOptions = $state<string>();
-	/**
-	 * Holds what the reader chose in the view (a sort, a hidden column, a mask) and those choices as
-	 * edits for Save view. Starts with the choices it is given: those that came back with a comparison
-	 * (OpenDocument.reopenComparison), or the same document's read again in another encoding.
-	 */
-	readonly viewEdits: ViewEdits;
 	/** Holds the files opened or dropped together as read, for another encoding and for Back. */
 	filesRead = $state.raw<FilesRead>();
 
@@ -185,8 +188,6 @@ export class ShownDoc {
 	comparison = $state.raw<Compared>();
 	/** Holds the remembered files compared together, picked or dropped: their rules file is kept by them. */
 	compared = $state.raw<Current[]>([]);
-	/** Names the aui file that keeps the comparison's rules, once Save view wrote it. */
-	rulesName = $state<string>();
 	/** Lists shown files whose encoding was guessed or picked rather than known. */
 	guessed = $state.raw<ReadFile[]>([]);
 	/** Names the example the editor still matches; '' once the text is edited away from it. */
@@ -224,9 +225,6 @@ export class ShownDoc {
 	documentOptions = $state.raw<AuiOptions>();
 	/** Holds the shown file when it was read only in part (a big Parquet file), to read whole when asked. */
 	partOf = $state.raw<ReadFile>();
-
-	/** Holds the reader's answers to the offer to show its images from the web: another document asks again. */
-	imageAnswers = $state.raw(new WebImageAnswers());
 
 	/**
 	 * Holds the value last jumped to, with the name the document had then: the address names it while
@@ -272,7 +270,7 @@ export class ShownDoc {
 	 * with the data, else a folder's `aui.json`, as pasted data would keep it.
 	 */
 	auiName = $derived.by(() => {
-		if (this.rulesName) return this.rulesName;
+		if (this.written.rulesName) return this.written.rulesName;
 		if (this.dataName) return sidecarNames(this.dataName).aui;
 		return this.openedAuiName ?? FOLDER_AUI;
 	});
@@ -303,55 +301,52 @@ export class ShownDoc {
 	/** Holds the name printed under the document, and carried in an export for its print. */
 	printedName = $derived(this.currentName || this.docName);
 
+	/** Says files picked together are compared: Save view writes into their rules file. */
+	get comparing() {
+		return this.compared.length > 1;
+	}
+	/**
+	 * Says a file the browser remembers is behind the document: open, or compared. It comes back from
+	 * there, so nothing of it is kept in page storage, where forgetting the file wouldn't reach.
+	 */
+	get fromRemembered() {
+		return !!this.#ws.current || this.compared.length > 0;
+	}
+	/** Says the example's options were changed here. */
+	exampleChanged = $derived.by(
+		() =>
+			!!this.exampleId
+			&& this.exampleOptions !== undefined
+			&& !sameAui(this.written.aui, this.exampleOptions)
+	);
+
 	/** Starts a document with what `init` gives it, its options and CSS applied at once. */
-	constructor(ctx: ShownContext, init: ShownInit = {}) {
+	constructor(ctx: ShownContext, { written, ...init }: ShownInit = {}) {
 		this.#ws = ctx.ws;
 		this.#examples = ctx.examples;
 		this.#parsed = ctx.parsed;
-		const { choices, ...fields } = init;
-		this.viewEdits = new ViewEdits(choices);
-		Object.assign(this, fields);
-		this.#auiFrom = this.auiText;
-		this.auiRead = readAui(this.auiText);
-		this.appliedCss = this.css;
+		Object.assign(this, init);
+		Object.assign(this.written, written);
+		this.apply();
 	}
 
 	/**
-	 * Takes the document as read again from disk. A file beside it whose tab holds something else than
-	 * was last read or written (`asRead`) keeps what is typed there, which is in no file.
+	 * Takes the files beside the data as read again. One whose tab holds something else than was last read
+	 * or written keeps what is typed there, which is in no file.
 	 */
-	readAgain(c: Content, asRead: (kind: Sidecar) => string | undefined) {
-		const { schemaText, schemaPath, schemaRefFiles, ...now } = contentOf(c);
-		const { auiText, arrivedOptions, css, ...rest } = now;
-		const of = {
-			aui: { auiText, arrivedOptions },
-			css: { css },
-			schema: { schemaText, schemaPath, schemaRefFiles }
-		};
-		const taken = SIDECARS.filter(
-			(kind) => this[BESIDE_FIELD[kind]] === asRead(kind)
-		);
-		Object.assign(this, rest, ...taken.map((kind) => of[kind]));
-		this.applyOptions(this.auiText);
-		this.appliedCss = this.css;
-		return taken;
+	readBesideAgain({ written: now }: ReturnType<typeof contentOf>) {
+		for (const kind of SIDECARS) {
+			if (this.written[kind] !== this.asRead[kind]) continue;
+			this.written[kind] = this.asRead[kind] = now[kind];
+			if (kind === 'schema') this.written.schemaFrom = now.schemaFrom;
+		}
+		this.apply();
 	}
 
-	/** Gives what the reader wrote here beyond the data, for showing the same files again (another encoding, Back). */
-	get written(): ShownInit {
-		return {
-			compared: this.compared,
-			rulesName: this.rulesName,
-			imageAnswers: this.imageAnswers,
-			css: this.css,
-			schemaText: this.schemaText,
-			schemaPath: this.schemaPath,
-			schemaRefFiles: this.schemaRefFiles,
-			...(this.auiText !== this.arrivedOptions && {
-				auiText: this.auiText,
-				arrivedOptions: this.arrivedOptions
-			})
-		};
+	/** Has the preview follow the options and CSS as their tabs hold them. */
+	apply() {
+		this.applyOptions(this.written.aui);
+		this.appliedCss = this.written.css;
 	}
 
 	/** Reads `src` as the options the preview shows; half-typed JSON keeps the last that parsed. */

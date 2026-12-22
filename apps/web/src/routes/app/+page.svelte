@@ -50,16 +50,9 @@
 		type PanelKind,
 		type PanelView
 	} from './panel-layout.ts';
-	import { exampleOptionsKey, OpenDocument } from './open-document.svelte.ts';
-	import {
-		forgetKeptText,
-		keepText,
-		keptSchema,
-		loadKeptText,
-		schemaToKeep,
-		toKeep
-	} from './kept-text.ts';
-	import { BESIDE_FIELD, fitsBeside } from './shown-doc.svelte.ts';
+	import { OpenDocument } from './open-document.svelte.ts';
+	import { loadKeptText, loadKeptWritten } from './kept-text.ts';
+	import { fitsBeside } from './shown-doc.svelte.ts';
 	import { keepTabShows, tabShowed } from './tab-shows.ts';
 	import { showOnly } from '@arbitrary-ui/viewer/document/show-only';
 	import ReopenBar from './ReopenBar.svelte';
@@ -113,31 +106,23 @@
 	import {
 		fieldNamesOf,
 		parseAui,
-		sameAui,
 		cellReading,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import {
-		editAui,
-		withAuiEdits,
-		entryOffset,
-		type AuiEdit
-	} from '@arbitrary-ui/core/infer/aui-edit';
+	import { withAuiEdits, entryOffset } from '@arbitrary-ui/core/infer/aui-edit';
 	import {
 		resolvedLanguage,
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { baseName, extensionOf } from '@arbitrary-ui/core/input/file-name';
-	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import {
 		auiFilesUsed,
 		ownMasks,
-		routedEdits,
 		type AuiFileUsed,
 		documentOptions
 	} from '@arbitrary-ui/core/input/sidecar-options';
-	import { FOLDER_AUI, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -238,10 +223,6 @@
 	onMount(sayUnhandledFailures);
 
 	const STORE = {
-		auiText: 'arbitrary-ui:aui',
-		auiAround: 'arbitrary-ui:aui-around',
-		css: 'arbitrary-ui:css',
-		schema: 'arbitrary-ui:schema',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		split: 'arbitrary-ui:split',
@@ -357,16 +338,6 @@
 				inFiles = false;
 			},
 			read: () => parse(shown.text),
-			closed: () => {
-				forgetKeptText();
-				for (const key of [
-					STORE.auiText,
-					STORE.css,
-					STORE.schema,
-					STORE.auiAround
-				])
-					remove(key);
-			},
 			locale: () => format.locale,
 			askUtf8: async (q) => {
 				if (await askUtf8(q)) return true;
@@ -379,11 +350,8 @@
 		},
 		{
 			text: start.text ?? '',
-			// The files beside the text come back with it: a remembered file's come from beside it.
-			auiText: (kept && load(STORE.auiText)) || '',
-			css: (kept && load(STORE.css)) || '',
-			...(kept && keptSchema(load(STORE.schema))),
-			auiAround: kept ? loadJson(STORE.auiAround, isPlainObject, {}) : {},
+			// What was written on the text comes back with it.
+			...(kept && loadKeptWritten()),
 			// An example names the document only where it shows: loaded, or the text kept from it. A home
 			// visit with nothing kept loads none, and an empty preview named after one would mislead.
 			exampleId: startExample?.id ?? '',
@@ -603,7 +571,6 @@
 			editors.tab === 'data' ? 'aui' : 'data'
 		)
 	);
-	$effect(() => keepBeside(STORE.auiAround, JSON.stringify(shown.auiAround)));
 
 	if (start.example && start.loadsExample)
 		od.startExample(
@@ -1145,7 +1112,9 @@
 		pane.tab = 'aui';
 		await tick();
 		const start =
-			f.entry === undefined ? undefined : entryOffset(shown.auiText, f.entry);
+			f.entry === undefined
+				? undefined
+				: entryOffset(shown.written.aui, f.entry);
 		if (start !== undefined) pane.of.aui?.select(start, start);
 	}
 
@@ -1211,7 +1180,7 @@
 		panes: [panes[0], panes[1]],
 		preview: previewScroller()?.scrollTop,
 		editor: dataEditors().of.data?.place(),
-		comparison: od.keepComparison(viewEdits.choices.list)
+		comparison: od.keepComparison()
 	});
 
 	/** Puts the preview's scroll and the data editor's selection back where `viewNow` found them. */
@@ -1382,41 +1351,9 @@
 		(src) => {
 			// A document that opened was read as it did (OpenDocument's host.read): not again.
 			if (readOf.doc !== shown || readOf.text !== src) parse(src);
-			if (shown.loadedText !== undefined && src !== shown.loadedText) {
-				shown.editedFrom ??= shown.exampleFileName;
-				shown.exampleId = '';
-			}
-			keepShown(src);
+			od.typed();
 		}
 	);
-
-	/**
-	 * Says a file the browser remembers is behind the document: open, or compared. It comes back from
-	 * there, so nothing of it is kept in page storage, where forgetting the file wouldn't reach.
-	 */
-	const fromRemembered = $derived(!!ws.current || shown.compared.length > 0);
-	/** Keeps `src`, the shown text, for the next visit with the name it reads as, or drops what was kept. */
-	function keepShown(src: string) {
-		const doc = shown;
-		keepText(
-			toKeep({
-				text: src,
-				aboutOpened: doc.aboutOpened,
-				fromRemembered,
-				name: doc.editedFrom ?? doc.openedData?.name
-			})
-		);
-	}
-	/** Keeps a file beside the text (its options, CSS) under `key`, as the text is kept: not a remembered file's. */
-	function keepBeside(key: string, src: string) {
-		if (fromRemembered) remove(key);
-		else save(key, src);
-	}
-	// Kept again as what it is changes: a remembered file opened over the text, or a name given to it.
-	$effect(() => {
-		void [fromRemembered, shown.editedFrom, shown.openedData];
-		untrack(() => keepShown(shown.text));
-	});
 
 	// What the text reads as depends on its file's name too (`.md` is markdown). The file a document
 	// is read under can come after its text was read, with the same text, which the parse above never
@@ -1428,7 +1365,7 @@
 	});
 
 	/** Holds what the reader chose in the preview, and those choices as edits: the document's own, so another starts with none. */
-	const viewEdits = $derived(shown.viewEdits);
+	const viewEdits = $derived(shown.written.viewEdits);
 
 	/** Says the reader turned Edit values on; it stays on from one document to the next. */
 	let editing = $state(false);
@@ -1483,100 +1420,26 @@
 		}));
 	});
 
-	// Options and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
-	// What arrives with a document applies at once (ShownDoc's constructor).
-	debounced(
-		() => shown.auiText,
-		200,
-		(src) => {
-			const doc = shown;
-			doc.applyOptions(src);
-			keepBeside(STORE.auiText, src);
-			inBackground(od.writeBeside('aui'));
-			const id = doc.exampleId;
-			const own = doc.exampleOptions;
-			if (id && own !== undefined) {
-				if (sameAui(src, own)) remove(exampleOptionsKey(id));
-				else save(exampleOptionsKey(id), src);
-			}
-		}
-	);
-	debounced(
-		() => shown.css,
-		200,
-		(src) => {
-			shown.appliedCss = src;
-			keepBeside(STORE.css, src);
-			inBackground(od.writeBeside('css'));
-		}
-	);
-	debounced(
-		() => shown.schemaText,
-		200,
-		() => {
-			keepBeside(STORE.schema, schemaToKeep(shown));
-			inBackground(od.writeBeside('schema'));
-		}
-	);
-
 	// An example keeps what the reader changes in its tables at once: there's no file to write, and
 	// its own options are a click away (ExampleChangedBar). A file waits for Save view, unless the
 	// reader chose to save at once. (A folder's table in Files keeps its own, per folder: FilesPane.)
-	/** Tells whether files picked together are compared: Save view writes into their rules file. */
-	const comparing = $derived(shown.compared.length > 1);
+
 	/** Holds the aui file read with the files compared that keeps their rules, and how many it holds. */
-	const rulesFrom = $derived(comparing ? shown.rulesFrom : undefined);
-	/** Names the aui file that keeps the comparison's rules, none until one is picked. */
-	const comparisonRulesName = $derived(
-		comparing
-			? (shown.rulesName ?? ws.rulesFor(shown.compared)?.name)
-			: undefined
+	const rulesFrom = $derived(shown.comparing ? shown.rulesFrom : undefined);
+	/** Names the aui file Save view writes into; a comparison has none until one is picked. */
+	const savesInto = $derived(
+		shown.comparing
+			? (shown.written.rulesName ?? ws.rulesFor(shown.compared)?.name)
+			: shown.auiName
 	);
-
-	/**
-	 * Writes the comparison's rules, its `compare` options, into its rules file: one file keeps the rules
-	 * of many comparisons. `ask`, from a click: asks where when there is none yet.
-	 */
-	async function saveComparisonRules(src: string, ask: boolean) {
-		// The document it is for: another may have opened by the time the write is done.
-		const doc = untrack(() => shown);
-		if (doc.compared.length < 2) return;
-		const r = await ws.saveComparisonRules(doc.compared, src, ask);
-		if (r && 'written' in r) doc.rulesName = r.written;
-		else if (r)
-			toast(
-				t('app.rulesFileOwned', { name: r.ownAui, data: r.of }),
-				undefined,
-				{ tone: 'warn' }
-			);
-	}
-
-	/**
-	 * Keeps what the reader changed in the view in the aui file's text, which its debounce writes
-	 * beside the file. In a comparison, only Save view writes its rules file: the reader's Save, asking
-	 * which when there is none yet, or each change while saving at once is on and the file is known.
-	 */
+	/** In a comparison, only Save view writes its rules file: on a click, or at once while the file is known. */
 	const saveView = $derived<SaveView>({
-		file: comparing ? comparisonRulesName : shown.auiName,
+		file: savesInto,
 		invalid: shown.auiRead.invalid,
 		atOnce: !!shown.exampleId || display.savesView,
 		save: (edits, how) => {
-			const doc = untrack(() => shown);
-			// An option a folder file's `files` entry set goes back into it; a comparison's go to its rules.
-			const routed = comparing
-				? { own: edits, folders: new Map<string, AuiEdit[]>() }
-				: routedEdits(
-						edits,
-						untrack(() => fromSidecars.sources)
-					);
-			if (routed.own.length)
-				inBackground(od.editOptions((text) => editAui(text, routed.own)));
-			for (const [file, into] of routed.folders)
-				inBackground(saveFolderEdits(doc, file, into));
+			untrack(() => od.saveView(edits, fromSidecars.sources, !how?.atOnce));
 			if (how?.always) display.savesView = true;
-			// No file is open then: the options hold the edits by now.
-			if (comparing)
-				inBackground(saveComparisonRules(doc.auiText, !how?.atOnce));
 		}
 	});
 	/** Lists the aui files the shown document's options come from; none for an example. */
@@ -1593,45 +1456,6 @@
 			openAui: (f) => inBackground(openAui(f))
 		})
 	);
-	/** Writes Save view's edits into the folder's `aui.json` they came from, as it is on disk now, and shows it. */
-	async function saveFolderEdits(
-		doc: typeof shown,
-		file: string,
-		edits: AuiEdit[]
-	) {
-		const isIt = (f: { path?: string }) => (f.path || FOLDER_AUI) === file;
-		const read = doc.auiAround.folderAui?.find(isIt)?.text;
-		if (read === undefined) return;
-
-		const saved = await ws.editFolderAui(edits, read);
-		if ('refused' in saved) {
-			toast(
-				saved.refused === 'folder'
-					? t('app.folderAuiNotSaved', { file })
-					: t('app.folderAuiChanged', { file }),
-				undefined,
-				{ tone: 'error' }
-			);
-			return;
-		}
-		doc.auiAround = {
-			...doc.auiAround,
-			folderAui: doc.auiAround.folderAui?.map((f) =>
-				isIt(f) ? { ...f, text: saved.written } : f
-			)
-		};
-	}
-	const exampleChanged = $derived(
-		!!shown.exampleId
-			&& shown.exampleOptions !== undefined
-			&& !sameAui(shown.auiText, shown.exampleOptions)
-	);
-	function resetExample() {
-		if (shown.exampleOptions === undefined) return;
-		shown.auiText = shown.exampleOptions;
-		remove(exampleOptionsKey(shown.exampleId));
-		viewEdits.discard();
-	}
 
 	// Offers each opened folder's own themes beside the built-in ones.
 	$effect(() => {
@@ -1699,13 +1523,13 @@
 			compared: shown.auiAround.compared,
 			parts: shown.auiAround.parts,
 			stated: shown.auiAround.stated,
-			schema: shown.schemaText,
-			schemaFiles: shown.schemaRefFiles,
+			schema: shown.written.schema,
+			schemaFiles: shown.written.schemaFrom.files,
 			language,
 			names: {
 				data: shown.dataName ?? 'data.json',
 				aui: shown.auiName,
-				schema: shown.schemaPath
+				schema: shown.written.schemaFrom.path
 			},
 			comments: parsed.comments,
 			fileOptions: shown.documentOptions
@@ -1733,8 +1557,8 @@
 		// An exported comparison says what its rules leave out, as the app does.
 		rulesFrom,
 		schemaOptions: underOptions,
-		schema: shown.schemaText || undefined,
-		schemaFiles: shown.schemaRefFiles,
+		schema: shown.written.schema || undefined,
+		schemaFiles: shown.written.schemaFrom.files,
 		format,
 		paging: display.paging,
 		theme: display.themeCss,
@@ -1818,10 +1642,10 @@
 				},
 				value: parsed.value,
 				auiOptions: exportOptions,
-				auiText: shown.auiText,
-				css: shown.css,
-				schema: shown.schemaText,
-				schemaFiles: shown.schemaRefFiles,
+				auiText: shown.written.aui,
+				css: shown.written.css,
+				schema: shown.written.schema,
+				schemaFiles: shown.written.schemaFrom.files,
 				folderAui: shown.auiAround.folderAui
 			},
 			maskNotes: maskNotes.of === shown ? maskNotes.notes : [],
@@ -1851,9 +1675,8 @@
 			})
 		}),
 		(schema) => {
-			shown.schemaText = schema;
-			shown.schemaPath = undefined;
-			shown.schemaRefFiles = {};
+			shown.written.schema = schema;
+			shown.written.schemaFrom = { files: {} };
 		}
 	);
 	// Before rendering, so the page doesn't draw once in the old language.
@@ -1945,7 +1768,7 @@
 		{ id: 'schema', label: 'common.schema' }
 	];
 	/** Tells whether the Schema tab's text reads as JSON: only then is it written beside the data. */
-	const schemaParses = $derived(fitsBeside('schema', shown.schemaText));
+	const schemaParses = $derived(fitsBeside('schema', shown.written.schema));
 	/** Names the tab's file beside the data. */
 	const sidecarOf = (tab: Exclude<Tab, 'data'>): Sidecar => tab;
 	/** Counts how many options apply; nothing when there are none. */
@@ -1962,7 +1785,7 @@
 	/** Marks the Schema tab: `!` where its text isn't JSON, `•` where it holds a schema. */
 	function schemaBadge() {
 		if (!schemaParses) return '!';
-		return shown.schemaText.trim() ? '•' : undefined;
+		return shown.written.schema.trim() ? '•' : undefined;
 	}
 </script>
 
@@ -1997,7 +1820,7 @@
 						)}
 						onclick={startInBackground(async () => {
 							const kind = sidecarOf(tab);
-							await onDisk.pickBeside(kind, shown[BESIDE_FIELD[kind]]);
+							await onDisk.pickBeside(kind, shown.written[kind]);
 						})}
 					>
 						{t('app.saveBeside')}
@@ -2026,7 +1849,7 @@
 					</button>
 				{/if}
 				<!-- Empty, the tab offers the same in its own middle. -->
-				{#if tab === 'schema' && shown.schemaText.trim()}
+				{#if tab === 'schema' && shown.written.schema.trim()}
 					<button
 						class="file-action small-label"
 						disabled={!exporting.canSchema}
@@ -2070,7 +1893,7 @@
 					/>
 				{:else if id === 'aui'}
 					<AuiPane
-						bind:text={shown.auiText}
+						bind:text={shown.written.aui}
 						bind:editor={pane.of.aui}
 						suggest={suggestKeys}
 						starters={() => auiStarters(dataShape())}
@@ -2085,19 +1908,19 @@
 					<CodeEditor
 						bind:this={pane.of.css}
 						share="css"
-						bind:value={shown.css}
+						bind:value={shown.written.css}
 						{dark}
 						measureKey="{display.theme} {fonts}"
 						language="css"
 						suggest={suggestCss}
 					/>
-					{#if !shown.css.trim()}
+					{#if !shown.written.css.trim()}
 						<EditorIntro
 							title={t('app.cssIntroTitle')}
 							about={t('app.cssIntro')}
 							starters={cssStarters(dataShape())}
 							onpick={(picked) => {
-								shown.css = picked;
+								shown.written.css = picked;
 								pane.of.css?.select(picked.length, picked.length);
 							}}
 						/>
@@ -2107,12 +1930,12 @@
 						<CodeEditor
 							bind:this={pane.of.schema}
 							share="schema"
-							bind:value={shown.schemaText}
+							bind:value={shown.written.schema}
 							{dark}
 							measureKey="{display.theme} {fonts}"
 							language="json"
 						/>
-						{#if !shown.schemaText.trim()}
+						{#if !shown.written.schema.trim()}
 							<div class="schema-empty">
 								<p>{t('app.schemaEmpty')}</p>
 								<button
@@ -2261,8 +2084,8 @@
 							ondismiss={() => (exporting.schemaMade = undefined)}
 						/>
 					{/if}
-					{#if exampleChanged}
-						<ExampleChangedBar onreset={resetExample} />
+					{#if shown.exampleChanged}
+						<ExampleChangedBar onreset={() => od.resetExample()} />
 					{/if}
 					<SidecarProblems
 						file={shown.auiName}
@@ -2324,7 +2147,7 @@
 				ownSearch={false}
 				{find}
 				{webMedia}
-				imageAnswers={shown.imageAnswers}
+				imageAnswers={shown.written.imageAnswers}
 				localFile={readBeside}
 				filesBeside={() => ws.filesBeside()}
 				class="preview-fill fills"
@@ -2675,8 +2498,8 @@
 								locale={format.locale}
 								reveal={structureReveal}
 								markPaths
-								schema={shown.schemaText || undefined}
-								schemaFiles={shown.schemaRefFiles}
+								schema={shown.written.schema || undefined}
+								schemaFiles={shown.written.schemaFrom.files}
 								onshowonly={showOnlyPart}
 							/>
 						{:else}

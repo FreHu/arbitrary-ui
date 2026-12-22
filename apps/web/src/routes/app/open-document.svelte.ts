@@ -1,11 +1,11 @@
 // Owns the document the app page shows: each way of opening one is one call here that puts a new
 // ShownDoc in place of the old, so nothing of the document before stays behind.
+import { untrack } from 'svelte';
 import {
 	loadExample,
 	type Example,
 	type LoadedExample
 } from '@arbitrary-ui/examples';
-import type { Choice } from '@arbitrary-ui/viewer/document/view-choices.svelte.ts';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import {
 	readAs,
@@ -15,11 +15,20 @@ import {
 	type ReadFile
 } from '@arbitrary-ui/core/input/decode';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
-import { loneDataFile } from '@arbitrary-ui/core/input/sidecar';
-import { editableAui } from '@arbitrary-ui/core/infer/aui-edit';
+import { FOLDER_AUI, loneDataFile } from '@arbitrary-ui/core/input/sidecar';
+import {
+	editableAui,
+	editAui,
+	type AuiEdit
+} from '@arbitrary-ui/core/infer/aui-edit';
+import {
+	routedEdits,
+	type AuiSources
+} from '@arbitrary-ui/core/input/sidecar-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
-import { load } from '@arbitrary-ui/core/input/storage';
+import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
+import { load, remove, save } from '@arbitrary-ui/core/input/storage';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { WebImageAnswers } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
@@ -33,16 +42,20 @@ import {
 	type Sidecar,
 	type Workspace
 } from '#web/workspace/workspace.svelte.ts';
-import type { Compared } from './exporting.svelte.ts';
 import { sayExampleFailed } from './example-error.ts';
 import { FileOnDisk, type Unfit } from './file-on-disk.svelte.ts';
 import { filesToShow } from './files-to-show.ts';
 import {
-	BESIDE_FIELD,
+	keep,
+	keepText,
+	KEPT_WRITTEN,
+	toKeep,
+	writtenToKeep
+} from './kept-text.ts';
+import {
 	contentOf,
 	fitsBeside,
 	ShownDoc,
-	type FilesRead,
 	type ShownContext,
 	type ShownInit
 } from './shown-doc.svelte.ts';
@@ -53,26 +66,14 @@ export interface OpenDocumentHost {
 	opened(): void;
 	/** Reads the document's text at once: on opening, and when its file was read again. */
 	read(): void;
-	/** Forgets what the browser keeps of a document closed, so it doesn't come back on the next visit. */
-	closed(): void;
 	/** Gives the locale numbers and lists are written in, for a note about the files. */
 	locale(): string | undefined;
 	/** Asks whether to save the open file as UTF-8 (FileOnDiskHost.askUtf8). */
 	askUtf8(q: Unfit): Promise<boolean>;
 }
 
-/** Holds files compared that a jump left, to show again on Back as they were. */
-export interface KeptComparison {
-	/** Holds the comparison as it showed, to tell whether it still does. */
-	comparison: Compared;
-	files: FilesRead;
-	/** Holds what the reader wrote there (ShownDoc.written) and their choices in the view, not saved yet. */
-	written: ShownInit;
-}
-
 /** Names where an example's options, as this browser changed them, are kept: they come back with it. */
-export const exampleOptionsKey = (id: string) =>
-	`arbitrary-ui:example-aui:${id}`;
+const exampleOptionsKey = (id: string) => `arbitrary-ui:example-aui:${id}`;
 
 /**
  * Returns an example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
@@ -81,13 +82,17 @@ export const exampleOptionsKey = (id: string) =>
 const editorText = (s: string) => s.replace(/^\uFEFF/, '');
 
 /** Holds what an example opens with: its text, the files beside it, and the options this browser kept for it. */
-function exampleContent(l: LoadedExample, id: string): ShownInit {
+function exampleContent(
+	l: LoadedExample,
+	e: Example,
+	imageAnswers: WebImageAnswers
+): ShownInit {
 	const body = editorText(l.text);
-	const auiText = load(exampleOptionsKey(id)) || l.auiText;
+	const auiText = load(exampleOptionsKey(e.id)) || l.auiText;
 	return {
-		...contentOf({ ...l, text: body }),
-		auiText,
-		arrivedOptions: auiText,
+		exampleId: e.id,
+		besideExample: e,
+		...contentOf({ ...l, text: body, auiText }, { imageAnswers }),
 		exampleOptions: l.auiText,
 		loadedText: body,
 		comparison: l.files && {
@@ -134,10 +139,8 @@ export class OpenDocument {
 	 * files load later is dropped, not shown over what opened since.
 	 */
 	#examplePicked = $state('');
-	/** Holds files compared that a jump left, by the number a history entry names them by. */
-	// Not state: only Back reads it, nothing draws from it.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	#kept = new Map<number, KeptComparison>();
+	/** Holds the documents of files compared that a jump left; a history entry names one by its place, from 1. */
+	#kept: ShownDoc[] = [];
 
 	/**
 	 * Holds the reader's answers on the images from the web of each document that can be opened again (a
@@ -160,6 +163,24 @@ export class OpenDocument {
 			askUtf8: (q) => host.askUtf8(q),
 			guessed: (files) => (this.shown.guessed = files)
 		});
+		// Options and CSS are small and edited in short bursts; a short pause keeps typing smooth.
+		for (const kind of SIDECARS)
+			debounced(
+				() => this.shown.written[kind],
+				200,
+				() => this.#put(kind)
+			);
+		debounced(
+			() => writtenToKeep(this.shown),
+			200,
+			(kept) => keep(KEPT_WRITTEN, kept)
+		);
+		// Kept again as what it is changes: a remembered file opened over the text, or a name given to it.
+		$effect(() => {
+			const s = this.shown;
+			void [s.fromRemembered, s.editedFrom, s.openedData];
+			untrack(() => this.#keepText());
+		});
 		// A file deleted here, or the folder it is in forgotten, closes with it.
 		ctx.ws.onClosed(() => this.close());
 		// Files compared together close when one of them, or the folder it is in, is forgotten.
@@ -180,8 +201,10 @@ export class OpenDocument {
 	#replace(next: ShownDoc, how: { fromDisk?: Loaded; shows?: boolean } = {}) {
 		// Whatever opens now wins over an example still loading.
 		this.#examplePicked = '';
-		if (!how.fromDisk) this.#writeWaiting();
-		if (!how.fromDisk) this.#ws.current = undefined;
+		if (!how.fromDisk) {
+			this.#putAll();
+			this.#ws.current = undefined;
+		}
 		this.onDisk.forget();
 		if (how.fromDisk) this.onDisk.read(how.fromDisk);
 		this.#ctx.parsed.opened();
@@ -204,18 +227,114 @@ export class OpenDocument {
 		return new ShownDoc(this.#ctx, init);
 	}
 
-	/** Writes the shown document's `kind` beside the open file, once it reads as what it is. */
-	async writeBeside(kind: Sidecar) {
-		const src = this.shown[BESIDE_FIELD[kind]];
-		if (fitsBeside(kind, src)) await this.onDisk.saveBeside(kind, src);
+	/** Has the preview follow the tab of `kind`, and puts what it holds where it goes: beside the open file, or with its example. */
+	#put(kind: Sidecar) {
+		const s = this.shown;
+		s.apply();
+		if (this.#ws.current) {
+			// Half-typed JSON isn't written: it would break what reads the file.
+			if (fitsBeside(kind, s.written[kind]))
+				inBackground(this.onDisk.saveBeside(kind, s.written[kind]));
+		} else if (
+			kind === 'aui'
+			&& s.exampleId
+			&& s.exampleOptions !== undefined
+		) {
+			const key = exampleOptionsKey(s.exampleId);
+			if (s.exampleChanged) save(key, s.written.aui);
+			else remove(key);
+		}
 	}
 
-	/** Writes what was typed beside the open file and still waits for a pause in typing, before another file is the open one. */
-	#writeWaiting() {
-		if (!this.#ws.current) return;
-		for (const kind of SIDECARS)
-			if (this.shown[BESIDE_FIELD[kind]] !== this.#ws.besideAsRead(kind))
-				inBackground(this.writeBeside(kind));
+	/** Puts away what was typed and still waits for a pause in typing, before another document takes this one's place. */
+	#putAll() {
+		SIDECARS.forEach((kind) => this.#put(kind));
+	}
+
+	/** Goes on with the text as typed, once typing pauses: an example changed is no longer it, and the next visit gets it. */
+	typed() {
+		const s = this.shown;
+		if (s.loadedText !== undefined && s.text !== s.loadedText) {
+			s.editedFrom ??= s.exampleFileName;
+			s.exampleId = '';
+		}
+		this.#keepText();
+	}
+
+	/** Keeps the shown text for the next visit with the name it reads as, or drops what was kept. */
+	#keepText() {
+		const { text, aboutOpened, fromRemembered, editedFrom, openedData } =
+			this.shown;
+		const name = editedFrom ?? openedData?.name;
+		keepText(toKeep({ text, aboutOpened, fromRemembered, name }));
+	}
+
+	/** Puts the example's own options back, the reader's choices in the view gone. */
+	resetExample() {
+		const { written, exampleOptions } = this.shown;
+		if (exampleOptions === undefined) return;
+		written.aui = exampleOptions;
+		written.viewEdits.discard();
+		this.#put('aui');
+	}
+
+	/**
+	 * Keeps what the reader changed in the view in the options' text, which goes on as typing does. An option
+	 * a folder's `aui.json` set (`sources`) goes back into it. A comparison's go to its rules file: `ask`,
+	 * from a click, asks which where there is none yet.
+	 */
+	saveView(edits: AuiEdit[], sources: AuiSources, ask: boolean) {
+		const s = this.shown;
+		const { own, folders } = s.comparing
+			? { own: edits, folders: [] }
+			: routedEdits(edits, sources);
+		if (own.length)
+			inBackground(this.editOptions((text) => editAui(text, own)));
+		for (const [file, into] of folders)
+			inBackground(this.#saveFolderEdits(s, file, into));
+		// No file is open then: the options hold the edits by now.
+		if (s.comparing) inBackground(this.#saveRules(s, ask));
+	}
+
+	/** Writes the comparison's rules, its `compare` options, into its rules file: one file keeps the rules of many. */
+	async #saveRules(doc: ShownDoc, ask: boolean) {
+		const r = await this.#ws.saveComparisonRules(
+			doc.compared,
+			doc.written.aui,
+			ask
+		);
+		if (r && 'written' in r) doc.written.rulesName = r.written;
+		else if (r)
+			toast(
+				t('app.rulesFileOwned', { name: r.ownAui, data: r.of }),
+				undefined,
+				{ tone: 'warn' }
+			);
+	}
+
+	/** Writes edits into the folder's `aui.json` they came from, as it is on disk now, and shows it. */
+	async #saveFolderEdits(doc: ShownDoc, file: string, edits: AuiEdit[]) {
+		const isIt = (f: FolderAui) => (f.path || FOLDER_AUI) === file;
+		const { folderAui } = doc.auiAround;
+		const read = folderAui?.find(isIt)?.text;
+		if (read === undefined) return;
+		const saved = await this.#ws.editFolderAui(edits, read);
+		if ('refused' in saved) {
+			toast(
+				saved.refused === 'folder'
+					? t('app.folderAuiNotSaved', { file })
+					: t('app.folderAuiChanged', { file }),
+				undefined,
+				{ tone: 'error' }
+			);
+			return;
+		}
+		doc.auiAround = {
+			...doc.auiAround,
+			folderAui: doc.auiAround.folderAui?.map((f) =>
+				isIt(f) ? { ...f, text: saved.written } : f
+			)
+		};
 	}
 
 	/**
@@ -225,30 +344,26 @@ export class OpenDocument {
 	 */
 	async editOptions(edit: (text: string) => string) {
 		const s = this.shown;
-		if (this.#ws.current && s.auiText === this.#ws.besideAsRead('aui')) {
-			const now = await this.#ws.besideChanged('aui');
-			const same =
-				s === this.shown && s.auiText === this.#ws.besideAsRead('aui');
-			if (now !== undefined && same && editableAui(now)) {
-				this.#ws.tookBeside('aui', now);
-				s.auiText = now;
-			}
+		const untouched = () => s === this.shown && s.written.aui === s.asRead.aui;
+		if (this.#ws.current && untouched()) {
+			const now = await this.#ws.besideNow('aui');
+			if (now !== undefined && untouched() && editableAui(now))
+				s.written.aui = s.asRead.aui = now;
 		}
-		s.auiText = edit(s.auiText);
+		s.written.aui = edit(s.written.aui);
 	}
 
 	/** Ends a conflict over the file `kind` beside the data: with the reader's text written over the one there, or that one shown. */
-	async settleBeside(kind: Sidecar, keep: 'mine' | 'theirs') {
+	async settleBeside(kind: Sidecar, choice: 'mine' | 'theirs') {
 		const theirs = this.onDisk.besideConflicts[kind];
 		if (theirs === undefined) return;
-		const s = this.shown;
-		if (keep === 'mine') {
-			await this.onDisk.saveBeside(kind, s[BESIDE_FIELD[kind]], theirs);
+		const { written, asRead } = this.shown;
+		if (choice === 'mine') {
+			await this.onDisk.saveBeside(kind, written[kind], theirs);
 			return;
 		}
 		this.onDisk.besideConflicts[kind] = undefined;
-		this.#ws.tookBeside(kind, theirs);
-		s[BESIDE_FIELD[kind]] = theirs;
+		written[kind] = asRead[kind] = theirs;
 	}
 
 	/** Opens a file from disk, with the options and CSS beside it; false where it couldn't be read. */
@@ -256,14 +371,13 @@ export class OpenDocument {
 		at: Current,
 		extra: Pick<ShownInit, 'linkedHeading'> = {}
 	): Promise<boolean> {
-		this.#writeWaiting();
-		const d = await this.#ws.load(at);
+		const d = await this.#ws.load(at, () => this.#putAll());
 		if (!d) return false;
 		const next = this.#make({
-			...contentOf(d),
+			...contentOf(d, { imageAnswers: this.#answersFor([at]) }),
+			asRead: this.#ws.asRead,
 			skippedFiles: d.unreadable ?? [],
 			guessed: d.file && uncertain(d.file.decoded) ? [d.file] : [],
-			imageAnswers: this.#answersFor([at]),
 			...extra
 		});
 		next.readFromBytes(d.file);
@@ -278,22 +392,23 @@ export class OpenDocument {
 		s.guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
 		this.onDisk.read(d);
 		const now = contentOf(d);
-		for (const kind of s.readAgain(d, (k) => this.#ws.besideAsRead(k)))
-			this.#ws.tookBeside(kind, now[BESIDE_FIELD[kind]] ?? '');
+		s.text = s.arrived = now.text;
+		s.auiAround = now.auiAround;
+		s.readBesideAgain(now);
 		this.#host.read();
 	}
 
 	/**
 	 * Shows files opened or dropped together, as filesToShow decides; where none reads, says why and
-	 * leaves what shows. `extra` is what the caller knows of them beyond their bytes.
+	 * leaves what shows. `compared`: the remembered files they are, compared by their rules file. `again`:
+	 * the document they show already, read again: what the reader wrote on it goes along.
 	 */
 	openRead(
 		read: ReadFile[],
 		unreadable: SkippedFile[] = [],
 		folder?: string,
 		folderAui?: FolderAui[],
-		extra: ShownInit = {},
-		how: { shows?: boolean } = {}
+		{ again, compared }: { again?: ShownDoc; compared?: Current[] } = {}
 	): boolean {
 		const s = filesToShow(read, unreadable, folder, folderAui);
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
@@ -309,8 +424,13 @@ export class OpenDocument {
 			if (s.skipped) this.shown.skippedFiles = s.skipped;
 			return false;
 		}
+		again?.readBesideAgain(contentOf(s.content));
+		const written =
+			again?.written
+			?? (compared && { imageAnswers: this.#answersFor(compared) });
 		const next = this.#make({
-			...contentOf(s.content),
+			...contentOf(s.content, written),
+			compared: again?.compared ?? compared ?? [],
 			filesRead: { read, unreadable, folder, folderAui },
 			opened: s.opened,
 			openedFolder: s.openedFolder,
@@ -321,17 +441,14 @@ export class OpenDocument {
 			openedAuiName: s.auiName,
 			rulesFrom: s.rules,
 			comparison: s.comparison,
-			aboutOpened: s.aboutOpened,
-			...(extra.compared && {
-				imageAnswers: this.#answersFor(extra.compared)
-			}),
-			...extra
+			aboutOpened: s.aboutOpened
 		});
 		// One file read from its bytes shows as its value and keeps what it states, its aui file
 		// beside it or not; files compared together don't.
 		const lone = loneDataFile(read);
 		if (lone) next.readFromBytes(lone, s.content.text);
-		this.#replace(next, how);
+		this.#kept = this.#kept.map((doc) => (doc === again ? next : doc));
+		this.#replace(next, { shows: !again });
 		return true;
 	}
 
@@ -388,12 +505,7 @@ export class OpenDocument {
 		}
 		if (this.#examplePicked !== e.id) return;
 		this.#replace(
-			this.#make({
-				exampleId: e.id,
-				besideExample: e,
-				imageAnswers: this.#answersFor({ example: e.id }),
-				...exampleContent(l, e.id)
-			})
+			this.#make(exampleContent(l, e, this.#answersFor({ example: e.id })))
 		);
 	}
 
@@ -415,12 +527,7 @@ export class OpenDocument {
 			this.shown.exampleOptions = l.auiText;
 		} else
 			this.#replace(
-				this.#make({
-					exampleId: e.id,
-					besideExample: e,
-					imageAnswers: this.#answersFor({ example: e.id }),
-					...exampleContent(l, e.id)
-				}),
+				this.#make(exampleContent(l, e, this.#answersFor({ example: e.id }))),
 				{ shows: false }
 			);
 		return true;
@@ -445,7 +552,6 @@ export class OpenDocument {
 	/** Closes the document: nothing shows, and nothing of it is kept for the next visit. */
 	close() {
 		this.#replace(this.#make({}), { shows: false });
-		this.#host.closed();
 	}
 
 	/** Reads a shown file again as another encoding: the same document, the reader's changes kept. */
@@ -467,8 +573,7 @@ export class OpenDocument {
 			files.unreadable,
 			files.folder,
 			files.folderAui,
-			{ ...was.written, choices: was.viewEdits.choices.list },
-			{ shows: false }
+			{ again: was }
 		);
 	}
 
@@ -492,27 +597,19 @@ export class OpenDocument {
 	}
 
 	/**
-	 * Keeps the files compared that show, with their rules file, options and `choices` (the view choices
-	 * not saved yet), for Back to show again: in memory, as files dropped can't go into a history entry.
-	 * Returns the number they are kept by; none where no files compared show.
+	 * Keeps the document of files compared that shows, for Back to show again: in memory, as files dropped
+	 * can't go into a history entry. Returns the number it is kept by; none where no files compared show.
 	 */
-	keepComparison(choices: Choice[]): number | undefined {
+	keepComparison(): number | undefined {
 		const s = this.shown;
 		if (!s.comparison || !s.filesRead) return undefined;
-		const id = this.#kept.size + 1;
-		this.#kept.set(id, {
-			comparison: s.comparison,
-			files: s.filesRead,
-			written: { ...s.written, choices }
-		});
-		return id;
+		if (!this.#kept.includes(s)) this.#kept.push(s);
+		return this.#kept.indexOf(s) + 1;
 	}
 
-	/** Shows files compared that a jump left (keepComparison) again, as they were, unless they still show. */
+	/** Shows the files compared that a jump left (keepComparison) again, the same document, unless it still shows. */
 	reopenComparison(id: number) {
-		const k = this.#kept.get(id);
-		if (!k || this.shown.comparison === k.comparison) return;
-		const { read, unreadable, folder, folderAui } = k.files;
-		this.openRead(read, unreadable, folder, folderAui, k.written);
+		const doc = this.#kept.at(id - 1);
+		if (doc && doc !== this.shown) this.#replace(doc);
 	}
 }

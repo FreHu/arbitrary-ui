@@ -7,7 +7,8 @@
 - **Save view keeps what another program wrote into the aui file**, or the folder's `aui.json`, since you opened the data. It used to write over it.
 - Options, CSS or a schema typed in a tab are never written over a file that changed on disk. A note asks which stays.
 - **Options, CSS and a schema you typed stay when the data changes on disk**, though they are in no file yet. So do they when you read files again in another encoding, go **Back** to files you compared, or reload the page.
-- Options typed just before you open another file are saved.
+- Options typed just before you open another file or example are saved.
+- **Sorting, hidden columns and other changes to the view stay when you reload the page** with text you pasted. **Back** to compared files shows them in the encoding you picked.
 
 ### Changing values
 

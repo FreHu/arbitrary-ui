@@ -11,6 +11,8 @@ Static SvelteKit app (`adapter-static`): site pages (`/`, `/business`, `/privacy
 - `npm run dev` and `npm run build` build `static/export/` (`build:export`) and `static/embed/` (`build:tag`) first.
 - `CodeEditor.svelte` drops to plain text (no syntax highlighting, checks, or bracket matching) for documents over ~1 MB or lines over 20,000 chars.
 - What belongs to one document (its text, the files beside it, where it came from) is a field of `ShownDoc` (`shown-doc.svelte.ts`). `OpenDocument` (`open-document.svelte.ts`) builds a new one on every open, so a new field starts empty for each document. A new way to open a document is a method there, not code in `+page.svelte`.
+- What the reader writes on a document beyond its data (options, CSS, schema, choices in the view) is a field of `Written` (`shown-doc.svelte.ts`), handed on whole wherever the document shows again. Never list its fields to copy them. Only the answers on images from the web end with the visit: a yes given once must not load images later, unasked. `OpenDocument` decides where each goes and writes it: beside the file, into the rules file, with an example, or into page storage for the next visit (`kept-text.ts`).
+- Every write beside the data goes through `rewrite` (`src/web/workspace/folder.ts`), which reads the file again first: another program may have written there since.
 - Service worker (`src/service-worker/`) has its own `tsconfig.json`.
 - `static/hero/` and `static/og.png` are written by scripts (`npm run hero-frames`, `scripts/og-image.ts`), not by hand: docs/development.md, "The site's pictures".
 
@@ -18,6 +20,6 @@ Static SvelteKit app (`adapter-static`): site pages (`/`, `/business`, `/privacy
 
 - `web/workspace/workspace.svelte.spec.ts` runs against OPFS via `web/workspace/opfs-testing.ts` (`freshFolder`, `writeFile`, `writeFiles`) and a fake `decks` plugin (`web/workspace/test-plugin.ts`).
 - A spec that exports mocks `export/download.ts` with `export/download-testing.ts` (`vi.mock('…/download.ts', () => import('…/download-testing'))`), which saves nothing and keeps each page in `exported`.
-- `routes/app/open-document.svelte.spec.ts` opens every way in after a document that set every field, against OPFS: a new way to open a document adds a row to its `WAYS`.
+- `routes/app/open-document.svelte.spec.ts` opens every way in after a document that set every field, against OPFS: a new way to open a document adds a row to its `WAYS`, a new way to show the same one again a row to `AGAIN`. A field added to `Written` fails its types until `WRITE` sets it.
 - Browser specs run without SvelteKit; `src/kit-testing/` stubs `$app/navigation`, `$app/paths`, and `$app/state` (aliased in `vitest.config.ts`).
 - `export/bundle.spec.ts` shells out to `git check-ignore` to verify `static/export/` stays gitignored.

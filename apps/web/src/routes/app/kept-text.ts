@@ -3,8 +3,11 @@
 // remembers comes back from its handle, or waits for permission; its text is never copied here, so
 // forgetting the file leaves nothing of it behind.
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-import type { ShownDoc, ShownInit } from './shown-doc.svelte.ts';
+import { stringify } from '@arbitrary-ui/core/infer/json';
+import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
+import type { ShownDoc, ShownInit, Written } from './shown-doc.svelte.ts';
 import {
+	arrayOf,
 	load,
 	loadJson,
 	remove,
@@ -13,6 +16,14 @@ import {
 
 /** Names where the text is kept, with the name it reads as. */
 export const KEPT_TEXT = 'arbitrary-ui:own-text';
+/** Names where what the reader wrote on that text is kept (Written), with the aui files around it. */
+export const KEPT_WRITTEN = 'arbitrary-ui:own-written';
+/** Names where older versions kept the text's options, its CSS and the aui files around it, each by itself. */
+const OLD_WRITTEN = {
+	aui: 'arbitrary-ui:aui',
+	css: 'arbitrary-ui:css',
+	around: 'arbitrary-ui:aui-around'
+};
 /**
  * Lists the keys older versions kept the text and its name under. They copied a remembered file's
  * text too, which a later Forget never removed, so what they hold is dropped rather than trusted.
@@ -59,43 +70,60 @@ export function toKeep(doc: Keepable): KeptText | undefined {
 }
 
 /**
- * Keeps `kept` for the next visit, or removes what was kept: an older text mustn't come back when
- * this one isn't kept (too big, storage full, a remembered file's).
+ * Keeps `kept` under `key` for the next visit, or removes what was kept: an older one mustn't come back
+ * when this one isn't kept (too big, storage full, a remembered file's).
  */
-export function keepText(kept: KeptText | undefined) {
-	if (!kept || !trySave(KEPT_TEXT, JSON.stringify(kept))) remove(KEPT_TEXT);
+export function keep(key: string, kept: string | undefined) {
+	if (kept === undefined || !trySave(key, kept)) remove(key);
 }
 
-/** Writes the schema beside `doc`'s text as kept for the next visit, with the files it refers to; '' for none, or one too big. */
-export function schemaToKeep(
-	doc: Pick<ShownDoc, 'schemaText' | 'schemaPath' | 'schemaRefFiles'>
-): string {
-	if (!doc.schemaText.trim()) return '';
-	const kept = JSON.stringify({
-		text: doc.schemaText,
-		path: doc.schemaPath,
-		files: doc.schemaRefFiles
+/** Keeps the text for the next visit. */
+export const keepText = (kept: KeptText | undefined) =>
+	keep(KEPT_TEXT, kept && JSON.stringify(kept));
+
+/**
+ * Writes what the reader wrote on `doc`, whole, for the next visit; undefined keeps nothing. The answers on
+ * images from the web stay out: a yes given once would load them on a later visit, unasked.
+ */
+export const writtenToKeep = (
+	doc: Pick<ShownDoc, 'fromRemembered' | 'written' | 'auiAround'>
+): string | undefined =>
+	doc.fromRemembered
+		? undefined
+		: stringify({
+				written: { ...doc.written, imageAnswers: undefined },
+				auiAround: doc.auiAround
+			});
+
+/** Holds what writtenToKeep writes: Written as its JSON has it. */
+interface KeptWritten {
+	written: Partial<Omit<Written, 'viewEdits' | 'imageAnswers'>> & {
+		viewEdits?: ReturnType<ViewEdits['toJSON']>;
+	};
+	auiAround: ShownDoc['auiAround'];
+}
+
+const isWritten = (v: unknown): v is KeptWritten =>
+	isPlainObject(v)
+	&& isPlainObject(v.written)
+	&& isPlainObject(v.auiAround)
+	&& arrayOf(isPlainObject)(v.written.viewEdits ?? []);
+
+/** Reads what writtenToKeep wrote back into what a document starts with. */
+export function loadKeptWritten(): ShownInit {
+	const { written, auiAround } = loadJson(KEPT_WRITTEN, isWritten, {
+		written: {
+			aui: load(OLD_WRITTEN.aui) ?? '',
+			css: load(OLD_WRITTEN.css) ?? ''
+		},
+		auiAround: loadJson(OLD_WRITTEN.around, isPlainObject, {})
 	});
-	return kept.length > MAX_KEPT_CHARS ? '' : kept;
+	Object.values(OLD_WRITTEN).forEach(remove);
+	return {
+		auiAround,
+		written: {
+			...written,
+			viewEdits: new ViewEdits(written.viewEdits)
+		}
+	};
 }
-
-/** Reads what schemaToKeep wrote back into what a document starts with. */
-export function keptSchema(kept: string | null): ShownInit {
-	if (!kept) return {};
-	try {
-		const { text, path, files } = JSON.parse(kept) as Record<string, unknown>;
-		if (typeof text !== 'string') return {};
-		return {
-			schemaText: text,
-			...(typeof path === 'string' && { schemaPath: path }),
-			...(isPlainObject(files) && {
-				schemaRefFiles: files as Record<string, string>
-			})
-		};
-	} catch {
-		return {};
-	}
-}
-
-/** Forgets the text kept: the document closed. */
-export const forgetKeptText = () => remove(KEPT_TEXT);

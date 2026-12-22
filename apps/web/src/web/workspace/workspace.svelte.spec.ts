@@ -7,7 +7,7 @@ import {
 	readSidecars,
 	readText,
 	walkBelow,
-	writeSidecar,
+	rewrite,
 	type Level
 } from './folder';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
@@ -192,7 +192,7 @@ describe('a folder', () => {
 			schemaFiles: {}
 		});
 		const { css } = sidecarNames('orders.json');
-		await writeSidecar(root, css, '.au-td { color: red }');
+		await rewrite({ dir: root, name: css }, () => '.au-td { color: red }');
 		expect(await readText(await root.getFileHandle('orders.css'))).toBe(
 			'.au-td { color: red }'
 		);
@@ -214,7 +214,7 @@ describe('a folder', () => {
 		expect(read.schemaPath).toBe('schemas/orders.json');
 	});
 	it('clearing options that were never saved leaves no empty file', async () => {
-		await writeSidecar(root, 'orders.aui.json', '  ');
+		await rewrite({ dir: root, name: 'orders.aui.json' }, () => '  ');
 		await expect(root.getFileHandle('orders.aui.json')).rejects.toThrow();
 	});
 });

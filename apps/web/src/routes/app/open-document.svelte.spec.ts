@@ -9,9 +9,10 @@ import {
 	writeFiles
 } from '#web/workspace/opfs-testing.ts';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
-import { Workspace } from '#web/workspace/workspace.svelte.ts';
+import { SIDECARS, Workspace } from '#web/workspace/workspace.svelte.ts';
 import { OpenDocument } from './open-document.svelte.ts';
-import { BESIDE_FIELD, ShownDoc } from './shown-doc.svelte.ts';
+import { KEPT_WRITTEN, loadKeptWritten } from './kept-text.ts';
+import { ShownDoc, type ShownInit, type Written } from './shown-doc.svelte.ts';
 
 const allExamples = examples([]);
 
@@ -46,10 +47,13 @@ beforeEach(async () => {
 			openedAt: 1
 		});
 });
-afterEach(() => stop());
+afterEach(() => {
+	stop();
+	localStorage.clear();
+});
 
-/** Starts an OpenDocument over the workspace remembered above, its host's calls counted. */
-async function start() {
+/** Starts an OpenDocument over the workspace remembered above, on `init`, its host's calls counted. */
+async function start(init?: ShownInit) {
 	const ws = new Workspace();
 	await ws.init();
 	const parsed = new DocumentState();
@@ -62,13 +66,12 @@ async function start() {
 				fromBytes: od.shown.fromBytes
 			})
 		),
-		closed: vi.fn(),
 		locale: () => undefined,
 		askUtf8: () => Promise.resolve(false)
 	};
 	let od!: OpenDocument;
 	stop = $effect.root(() => {
-		od = new OpenDocument({ ws, examples: allExamples, parsed }, host);
+		od = new OpenDocument({ ws, examples: allExamples, parsed }, host, init);
 	});
 	return { od, ws, host, parsed };
 }
@@ -77,13 +80,13 @@ async function start() {
 const MARK = Object.freeze({ mark: 'the document before' });
 /** Marks the files beside the data, which are written as text when another document opens. */
 const TEXT_MARK = 'the document before';
-const BESIDE: readonly string[] = Object.values(BESIDE_FIELD);
+const BESIDE: readonly string[] = SIDECARS;
 
-/** Lists ShownDoc's fields: every accessor that can be set, so a field added later is checked too. */
+/** Lists ShownDoc's fields: every accessor that can be set, so a field added later is checked too. `written` has its own. */
 const FIELDS = Object.entries(
 	Object.getOwnPropertyDescriptors(ShownDoc.prototype)
 )
-	.filter(([, d]) => d.set)
+	.filter(([name, d]) => d.set && name !== 'written')
 	.map(([name]) => name);
 
 /** Holds each way of opening a document, and what it alone brings. */
@@ -164,7 +167,6 @@ describe('what opens', () => {
 			expect(FIELDS).toEqual(
 				expect.arrayContaining([
 					'text',
-					'auiText',
 					'opened',
 					'auiRead',
 					'jumpedTo',
@@ -174,17 +176,19 @@ describe('what opens', () => {
 				])
 			);
 			const before = od.shown as unknown as Record<string, unknown>;
-			for (const f of FIELDS) before[f] = BESIDE.includes(f) ? TEXT_MARK : MARK;
+			const written = od.shown.written as unknown as Record<string, unknown>;
+			for (const f of FIELDS) before[f] = MARK;
+			for (const f of Object.keys(written))
+				written[f] = BESIDE.includes(f) ? TEXT_MARK : MARK;
 			host.read.mockClear();
 			// What is beside the file before is written as it is left: not here, where it holds marks.
 			ws.saveSidecar = () => Promise.resolve('saved');
 			await open(od);
 			const now = od.shown as unknown as Record<string, unknown>;
 			expect(now).not.toBe(before);
-			for (const f of FIELDS) {
-				expect(now[f], f).not.toBe(MARK);
-				expect(now[f], f).not.toBe(TEXT_MARK);
-			}
+			for (const f of FIELDS) expect(now[f], f).not.toBe(MARK);
+			for (const [f, v] of Object.entries(od.shown.written))
+				expect([TEXT_MARK, MARK], f).not.toContain(v);
 			brings(od, ws);
 			// Read once, as it opened, not after a typing pause.
 			expect(host.read).toHaveBeenCalledOnce();
@@ -195,7 +199,7 @@ describe('what opens', () => {
 		const { od } = await start();
 		const answersTo = async (open: () => unknown) => {
 			await open();
-			return od.shown.imageAnswers;
+			return od.shown.written.imageAnswers;
 		};
 		const example = (id: string) =>
 			od.openExample(allExamples.find((e) => e.id === id)!);
@@ -230,7 +234,7 @@ describe('what opens', () => {
 				new File(['{"n": 2}'], 'y.json')
 			])
 		);
-		const kept = od.keepComparison([])!;
+		const kept = od.keepComparison()!;
 		od.openText('[1]');
 		expect(await answersTo(() => od.reopenComparison(kept))).toBe(dropped);
 		expect(await answersTo(() => od.readAs('x.json', 'windows-1250'))).toBe(
@@ -318,48 +322,223 @@ describe('saving the open file', () => {
 });
 
 describe('the open file going', () => {
+	/** Gives all page storage holds for the next visit, once it is kept. */
+	async function keptNextVisit() {
+		await expect.poll(() => localStorage.getItem(KEPT_WRITTEN)).toBeTruthy();
+		return Object.values(localStorage).join('\n');
+	}
+
 	it('deleted here, closes: nothing of it shows or is kept', async () => {
-		const { od, ws, host } = await start();
+		const { od, ws } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });
 		await ws.remove('f', 'a.json');
 		expect(od.shown.text).toBe('');
-		expect(od.shown.auiText).toBe('');
-		expect(od.shown.css).toBe('');
-		expect(host.closed).toHaveBeenCalledOnce();
+		expect(od.shown.written.aui).toBe('');
+		expect(od.shown.written.css).toBe('');
+		expect(await keptNextVisit()).not.toMatch(/"a"|Name of a|\.a/);
 	});
 
 	it('its folder forgotten, closes', async () => {
-		const { od, ws, host } = await start();
+		const { od, ws } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });
 		await ws.forget('f');
 		expect(od.shown.text).toBe('');
-		expect(host.closed).toHaveBeenCalledOnce();
+		expect(await keptNextVisit()).not.toMatch(/"a"|Name of a|\.a/);
 	});
 
 	it('one of files compared forgotten, closes them: nothing of either shows or is kept', async () => {
-		const { od, ws, host } = await start();
+		const { od, ws } = await start();
 		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
 		expect(od.shown.compared).toHaveLength(2);
 		await ws.forget('c.json');
 		expect(od.shown.text).toBe('');
 		expect(od.shown.compared).toEqual([]);
-		expect(host.closed).toHaveBeenCalledOnce();
+		expect(await keptNextVisit()).not.toMatch(/"a"|Name of a|\.a/);
 	});
 
 	it('a file forgotten that isn’t shown leaves what shows', async () => {
-		const { od, ws, host } = await start();
+		const { od, ws } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });
 		await ws.forget('c.json');
 		expect(od.shown.text).toBe('{"name": "a"}');
-		expect(host.closed).not.toHaveBeenCalled();
 	});
 
 	it('another file deleted leaves it open', async () => {
-		const { od, ws, host } = await start();
+		const { od, ws } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });
 		await ws.remove('f', 'c.json');
 		expect(od.shown.text).toBe('{"name": "a"}');
-		expect(host.closed).not.toHaveBeenCalled();
+	});
+});
+
+/** Sets each field of what the reader writes on a document: one added there has no way to set it here until it is written. */
+const WRITE: { [K in keyof Written]: (w: Written) => void } = {
+	aui: (w) => (w.aui = '{"name": {"label": "Typed"}}'),
+	css: (w) => (w.css = '.typed {}'),
+	schema: (w) => (w.schema = '{"$ref": "defs.json"}'),
+	schemaFrom: (w) =>
+		(w.schemaFrom = {
+			path: 'schemas/a.json',
+			files: { 'schemas/defs.json': '{}' }
+		}),
+	rulesName: (w) => (w.rulesName = 'calls.aui.json'),
+	viewEdits: (w) => w.viewEdits.choices.set(['name'], 'hidden', true),
+	imageAnswers: (w) => {
+		w.imageAnswers.shown = true;
+		w.imageAnswers.sites.add('example.com');
+	}
+};
+
+/** Holds each way the same document shows again: how it opens first, and what shows it again. */
+const AGAIN: {
+	way: string;
+	open: (od: OpenDocument) => unknown;
+	again: (od: OpenDocument) => unknown;
+}[] = [
+	{
+		way: 'its file changed on disk',
+		open: (od) => od.openFile({ id: 'c.json' }),
+		again: async (od) => {
+			await writeFile(root, 'c.json', '{"name": "c, a line longer"}');
+			await od.onDisk.reloadIfChanged();
+			expect(od.shown.text).toBe('{"name": "c, a line longer"}');
+		}
+	},
+	{
+		way: 'its file in another encoding',
+		open: (od) => od.openFile({ id: 'c.json' }),
+		again: (od) => od.readAs('c.json', 'windows-1252')
+	},
+	{
+		way: 'files compared in another encoding',
+		open: (od) => od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]),
+		again: (od) => od.readAs('c.json', 'windows-1252')
+	},
+	{
+		way: 'a file opened once in another encoding',
+		open: (od) => od.openFiles([new File(['{"n": 1}'], 'x.json')]),
+		again: (od) => od.readAs('x.json', 'windows-1252')
+	},
+	{
+		way: 'files compared, on Back',
+		open: (od) => od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]),
+		again: async (od) => {
+			const id = od.keepComparison()!;
+			await od.openFile({ id: 'f', path: 'a.json' });
+			od.reopenComparison(id);
+			expect(od.shown.compared).toEqual([{ id: 'a.json' }, { id: 'c.json' }]);
+		}
+	},
+	{
+		way: 'files compared in another encoding, on Back',
+		open: (od) =>
+			od.openFiles([
+				new File(['{"n": 1}'], 'x.json'),
+				new File(['{"n": 2}'], 'y.json')
+			]),
+		again: (od) => {
+			const id = od.keepComparison()!;
+			od.readAs('x.json', 'windows-1252');
+			od.openText('{}');
+			od.reopenComparison(id);
+			expect(od.shown.opened[0].decoded.encoding).toBe('windows-1252');
+		}
+	}
+];
+
+describe('a document that shows again keeps everything the reader wrote on it', () => {
+	/** Gives what is written on the document shown as plain data, to compare whole. */
+	const writtenOn = (od: OpenDocument): Record<string, unknown> => {
+		const { shown, sites } = od.shown.written.imageAnswers;
+		return {
+			...(JSON.parse(JSON.stringify(od.shown.written)) as object),
+			imageAnswers: { shown, sites: [...sites] }
+		};
+	};
+
+	/** Writes every field of the document shown, and gives them all. */
+	function writeAll(od: OpenDocument) {
+		const before = writtenOn(od);
+		for (const write of Object.values(WRITE)) write(od.shown.written);
+		const after = writtenOn(od);
+		for (const f of Object.keys(WRITE))
+			expect(after[f], f).not.toEqual(before[f]);
+		return after;
+	}
+
+	it.each(AGAIN)('$way', async ({ open, again }) => {
+		const { od } = await start();
+		await open(od);
+		const written = writeAll(od);
+		await again(od);
+		expect(writtenOn(od)).toEqual(written);
+		await expect.poll(() => od.shown.appliedCss).toBe('.typed {}');
+		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
+	});
+
+	it('text pasted, on the next visit: all but the answers on images from the web, which end with the visit', async () => {
+		const { od } = await start();
+		od.openText('[1]');
+		const written = writeAll(od);
+		await expect
+			.poll(() => localStorage.getItem(KEPT_WRITTEN))
+			.toContain('calls.aui.json');
+		// Left out on purpose: a yes given once would load images on a later visit, unasked.
+		expect(localStorage.getItem(KEPT_WRITTEN)).not.toMatch(
+			/imageAnswers|example\.com/
+		);
+		stop();
+		const next = await start({ text: '[1]', ...loadKeptWritten() });
+		expect(writtenOn(next.od)).toEqual({
+			...written,
+			imageAnswers: { shown: false, sites: [] }
+		});
+		expect(next.od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
+	});
+
+	it('on the next visit after an update: options, CSS and folder options as older versions kept them', async () => {
+		localStorage.setItem('arbitrary-ui:aui', '{"n": {"label": "Kept"}}');
+		localStorage.setItem('arbitrary-ui:css', '.kept {}');
+		localStorage.setItem('arbitrary-ui:aui-around', '{"folderAui": []}');
+		const { od } = await start(loadKeptWritten());
+		expect(od.shown.written.aui).toBe('{"n": {"label": "Kept"}}');
+		expect(od.shown.appliedCss).toBe('.kept {}');
+		expect(od.shown.auiAround).toEqual({ folderAui: [] });
+		expect(localStorage.getItem('arbitrary-ui:aui')).toBeNull();
+	});
+
+	it('starts with nothing written where what was kept doesn’t read', async () => {
+		localStorage.setItem(KEPT_WRITTEN, '{"written": {"viewEdits": 1}}');
+		const { od } = await start(loadKeptWritten());
+		expect(writtenOn(od)).toEqual(writtenOn((await start()).od));
+	});
+});
+
+describe('what was typed just before another document opens', () => {
+	it('an example’s options come back with it', async () => {
+		const { od } = await start();
+		const example = (id: string) =>
+			od.openExample(allExamples.find((e) => e.id === id)!);
+		await example('orders');
+		od.shown.written.aui = '{"name": {"label": "Typed"}}';
+		await example('csv-export');
+		await example('orders');
+		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
+	});
+
+	it('options typed while the next file is still read are written', async () => {
+		const { od, ws } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		const opening = od.openFile({ id: 'f', path: 'c.json' });
+		od.shown.written.aui = '{"name": {"label": "Typed"}}';
+		await opening;
+		await expect
+			.poll(async () =>
+				(await (await root.getFileHandle('a.aui.json')).getFile()).text()
+			)
+			.toBe('{"name": {"label": "Typed"}}');
+		expect(ws.current).toEqual({ id: 'f', path: 'c.json' });
+		expect(od.shown.written.aui).toBe('');
 	});
 });
 
@@ -368,32 +547,32 @@ describe('the open file changed on disk', () => {
 		const { od } = await start();
 		// Opened by itself: no aui file, CSS or schema until the reader picks one.
 		await od.openFile({ id: 'c.json' });
-		od.shown.auiText = '{"name": {"label": "Typed"}}';
-		od.shown.applyOptions(od.shown.auiText);
-		od.shown.css = '.typed {}';
-		od.shown.schemaText = '{"type": "object"}';
+		od.shown.written.aui = '{"name": {"label": "Typed"}}';
+		od.shown.applyOptions(od.shown.written.aui);
+		od.shown.written.css = '.typed {}';
+		od.shown.written.schema = '{"type": "object"}';
 		await writeFile(root, 'c.json', '{"name": "c, a line longer"}');
 		await od.onDisk.reloadIfChanged();
 		expect(od.shown.text).toBe('{"name": "c, a line longer"}');
-		expect(od.shown.auiText).toBe('{"name": {"label": "Typed"}}');
+		expect(od.shown.written.aui).toBe('{"name": {"label": "Typed"}}');
 		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
-		expect(od.shown.css).toBe('.typed {}');
-		expect(od.shown.schemaText).toBe('{"type": "object"}');
+		expect(od.shown.written.css).toBe('.typed {}');
+		expect(od.shown.written.schema).toBe('{"type": "object"}');
 	});
 
 	it('takes from the disk each file beside it that the reader left as it was', async () => {
 		const { od } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });
 		// Half-typed: never written, so the disk holds another.
-		od.shown.auiText = '{"name": ';
+		od.shown.written.aui = '{"name": ';
 		await writeFiles(root, {
 			'a.json': '{"name": "a, changed"}',
 			'a.css': '.changed {}'
 		});
 		await od.onDisk.reloadIfChanged();
 		expect(od.shown.text).toBe('{"name": "a, changed"}');
-		expect(od.shown.auiText).toBe('{"name": ');
-		expect(od.shown.css).toBe('.changed {}');
+		expect(od.shown.written.aui).toBe('{"name": ');
+		expect(od.shown.written.css).toBe('.changed {}');
 		expect(od.shown.appliedCss).toBe('.changed {}');
 	});
 });
@@ -403,19 +582,19 @@ describe('files compared, read again', () => {
 		const { od, host } = await start();
 		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
 		const compared = od.shown.compared;
-		od.shown.rulesName = 'calls.aui.json';
-		od.shown.auiText = '{"name": {"label": "Typed"}}';
-		od.shown.css = '.typed {}';
-		od.shown.schemaText = '{"type": "object"}';
-		od.shown.viewEdits.choices.set(['name'], 'hidden', true);
+		od.shown.written.rulesName = 'calls.aui.json';
+		od.shown.written.aui = '{"name": {"label": "Typed"}}';
+		od.shown.written.css = '.typed {}';
+		od.shown.written.schema = '{"type": "object"}';
+		od.shown.written.viewEdits.choices.set(['name'], 'hidden', true);
 		host.opened.mockClear();
 		od.readAs('c.json', 'windows-1252');
 		expect(od.shown.compared).toBe(compared);
-		expect(od.shown.rulesName).toBe('calls.aui.json');
-		expect(od.shown.auiText).toBe('{"name": {"label": "Typed"}}');
-		expect(od.shown.css).toBe('.typed {}');
-		expect(od.shown.schemaText).toBe('{"type": "object"}');
-		expect(od.shown.viewEdits.choices.list).toHaveLength(1);
+		expect(od.shown.written.rulesName).toBe('calls.aui.json');
+		expect(od.shown.written.aui).toBe('{"name": {"label": "Typed"}}');
+		expect(od.shown.written.css).toBe('.typed {}');
+		expect(od.shown.written.schema).toBe('{"type": "object"}');
+		expect(od.shown.written.viewEdits.choices.list).toHaveLength(1);
 		expect(od.shown.guessed.map((f) => f.name)).toContain('c.json');
 		expect(host.opened).not.toHaveBeenCalled();
 	});
@@ -423,31 +602,11 @@ describe('files compared, read again', () => {
 	it('Back keeps only files compared that show: an example’s files aren’t the ones read before', async () => {
 		const { od } = await start();
 		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
-		expect(od.keepComparison([])).toBe(1);
+		expect(od.keepComparison()).toBe(1);
 		await od.openExample(
 			allExamples.find((e) => e.id === 'arbitrary-ui-translations')!
 		);
 		expect(od.shown.comparison).toBeDefined();
-		expect(od.keepComparison([])).toBeUndefined();
-	});
-
-	it('Back shows them again as kept: rules file, options, CSS, schema and view choices', async () => {
-		const { od } = await start();
-		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
-		od.shown.rulesName = 'calls.aui.json';
-		od.shown.auiText = '{"name": {"label": "Typed"}}';
-		od.shown.css = '.typed {}';
-		od.shown.schemaText = '{"type": "object"}';
-		const id = od.keepComparison([
-			{ path: ['name'], option: 'hidden', value: true }
-		])!;
-		od.openText('{}');
-		od.reopenComparison(id);
-		expect(od.shown.compared).toEqual([{ id: 'a.json' }, { id: 'c.json' }]);
-		expect(od.shown.rulesName).toBe('calls.aui.json');
-		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
-		expect(od.shown.appliedCss).toBe('.typed {}');
-		expect(od.shown.schemaText).toBe('{"type": "object"}');
-		expect(od.shown.viewEdits.choices.list).toHaveLength(1);
+		expect(od.keepComparison()).toBeUndefined();
 	});
 });

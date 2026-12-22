@@ -14,7 +14,7 @@ import {
 import {
 	readBeside,
 	readFolderAui as readFolderAuiIn,
-	type Beside,
+	type Beside as ReadBeside,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
 import { GIT_DIR, ignored, readIgnore, type IgnoreFile } from './gitignore.ts';
@@ -185,6 +185,10 @@ async function fileIn(
 	}
 }
 
+/** Tells whether a file or folder isn't there any more: a drive taken away, a move, a delete. */
+export const isGone = (e: unknown) =>
+	e instanceof DOMException && e.name === 'NotFoundError';
+
 export const readText = async (h: FileSystemFileHandle) =>
 	(await h.getFile()).text();
 
@@ -207,7 +211,7 @@ export async function readSidecars(
 	dataName: string,
 	/** Holds the data's text, for a `$schema` it names. */
 	dataText = ''
-): Promise<Beside> {
+): Promise<ReadBeside> {
 	return readBeside(reader(dir), dataName, dataText);
 }
 
@@ -404,20 +408,44 @@ export async function writeBlocked(h: FileSystemFileHandle) {
 	}
 }
 
-/**
- * Writes beside a data file, creating the file on first write. Empty text writes nothing when
- * the file doesn't exist yet: clearing the aui file's tab of a file that never had any leaves no
- * empty file behind.
- */
-export async function writeSidecar(
-	dir: FileSystemDirectoryHandle,
-	name: string,
-	text: string
-) {
-	const existing = await fileIn(dir, name);
-	if (!existing && !text.trim()) return;
-	await writeFile(
-		existing ?? (await dir.getFileHandle(name, { create: true })),
-		text
+/** Names a file beside the data: a file picked, or one in the data's folder, where it may not be yet. */
+export type Beside =
+	FileSystemFileHandle | { dir: FileSystemDirectoryHandle; name: string };
+
+const handleOf = async (at: Beside) =>
+	'dir' in at ? fileIn(at.dir, at.name) : at;
+
+/** Reads a file beside the data as it is now; undefined where there is none, or none any more. */
+export const readNow = async (at: Beside) => {
+	const h = await handleOf(at);
+	return (
+		h
+		&& readText(h).catch((e: unknown) => {
+			if (isGone(e)) return undefined;
+			throw e;
+		})
 	);
+};
+
+/**
+ * Writes a file beside the data, as every write there does: reads it again and writes what `change` makes
+ * of it, so what another program wrote there meanwhile is `change`'s to keep. Undefined leaves the file.
+ * Empty text makes no file where there is none: clearing a tab that never had one leaves none behind.
+ */
+export async function rewrite(
+	at: Beside,
+	change: (now: string | undefined) => string | undefined
+) {
+	const was = await readNow(at);
+	const written = change(was);
+	if (
+		written !== undefined
+		&& written !== was
+		&& (was !== undefined || written.trim())
+	)
+		await writeFile(
+			'dir' in at ? await at.dir.getFileHandle(at.name, { create: true }) : at,
+			written
+		);
+	return { was, written };
 }

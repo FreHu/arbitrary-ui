@@ -26,7 +26,7 @@ export class ViewEdits {
 	edits = $state.raw<AuiEdit[]>([]);
 	run = $state(0);
 
-	/** Starts with `choices`: the ones Back to a comparison brings with it. */
+	/** Starts with `choices`: the ones a visit before left (toJSON). */
 	constructor(choices: readonly Choice[] = []) {
 		this.choices = new ViewChoices(choices);
 	}
@@ -35,6 +35,11 @@ export class ViewEdits {
 	take = (edits: AuiEdit[]) => {
 		this.edits = $state.snapshot<AuiEdit[]>(edits);
 	};
+
+	/** Gives the choices to keep for the next visit. */
+	toJSON() {
+		return this.choices.list;
+	}
 
 	discard() {
 		this.choices.reset();
