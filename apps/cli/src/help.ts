@@ -65,6 +65,9 @@ report options:
   --compute              As for export: the numbers are the page's export would write
 
 expr options:
+  --root                 Run the formula once against the root document (@) and print its value
+  --values               Print every computed row value instead of the trial summary
+  --lines                One array item a line (JSON Lines), for piping with --root or --values
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options, --schema, --data-only, --lang, --locale, --tz, --keys, --select,
   --compute              As for export: the formula can read the columns those compute

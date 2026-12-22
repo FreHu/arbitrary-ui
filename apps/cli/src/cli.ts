@@ -35,6 +35,7 @@ import { brandUnderKey, readLicenseKey } from './license';
 import { asksHelp, commandHelp, HELP } from './help';
 import { withInput } from './stdin-file';
 import { completionScript, SHELLS } from './completion';
+import { evalRootFormula } from './eval-formula';
 
 /** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */
 const writtenInPlace = (value: string) => value.trimStart().startsWith('{');
@@ -313,17 +314,36 @@ async function tablesOf<T extends { path: string; warnings?: string[] }>(
 
 /**
  * Tries a formula on the data's tables, as JSON: what it holds, its first values, the items it fails
- * for, and every column it can read with what each holds. An agent iterates on a formula here before
- * writing it into the aui file.
+ * for, and every column it can read with what each holds. With `--values`, prints all computed
+ * values; with `--root`, runs the formula once against the whole document (`@`).
  */
 async function exprCommand(args: string[]) {
-	const { values, positionals } = parse(args, PAGE_FLAGS);
+	const { values, positionals } = parse(args, {
+		...PAGE_FLAGS,
+		root: { type: 'boolean' },
+		values: { type: 'boolean' },
+		lines: { type: 'boolean' }
+	});
 	if (positionals.length !== 2)
 		throw new Error(
 			`expr takes a data file and a formula.\n\n${commandHelp('expr')}`
 		);
 	const [file, formula] = positionals;
 	await withInput('expr', file, values, async (path) => {
+		if (values.root) {
+			const options = pageOptions(values);
+			await loadLanguage(options.language);
+			useLanguage(options.language);
+			const { doc, warnings } = await exportWithEmbeds(path, options);
+			warn(warnings);
+			const result = evalRootFormula(formula, doc.value, options.timeZone);
+			const text =
+				values.lines && Array.isArray(result)
+					? jsonOut(result, true)
+					: `${stringify(result, 2)}\n`;
+			emit(text, values.out);
+			return;
+		}
 		const tables = await tablesOf(path, values, (doc) =>
 			formulaTrialOf(
 				formula,
@@ -331,9 +351,25 @@ async function exprCommand(args: string[]) {
 				doc.auiOptions,
 				doc.format,
 				doc.schemaOptions,
-				doc.path
+				doc.path,
+				values.values ? Infinity : undefined
 			)
 		);
+		if (values.values) {
+			if (tables.length === 1 && tables[0].error) {
+				const err = tables[0].error;
+				throw new Error(`expr: ${err.code}${err.name ? ` (${err.name})` : ''}`);
+			}
+			const rows =
+				tables.length === 1
+					? tables[0].values.map((v) => v.value)
+					: tables.map((t) => ({
+							path: t.path,
+							values: t.values.map((v) => v.value)
+						}));
+			emit(jsonOut(rows, values.lines), values.out);
+			return;
+		}
 		emit(
 			`${stringify({ file: basename(path), formula, tables }, 2)}\n`,
 			values.out

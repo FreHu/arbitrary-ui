@@ -399,7 +399,8 @@ export function formulaTrialOf(
 	auiOptions: AuiOptions,
 	format: FormatOptions,
 	schemaOptions?: AuiOptions,
-	at: Path = []
+	at: Path = [],
+	first?: number
 ): TableTrial[] {
 	const clock = { timeZone: format.timeZone };
 	return eachTable(
@@ -422,7 +423,7 @@ export function formulaTrialOf(
 				drawn.columns.filter((c) => !isIdColumn(c, ids)),
 				formula,
 				(c) => optionsAt([...place.path, EACH, c]),
-				{ ...clock, computed: drawn.computed }
+				{ ...clock, computed: drawn.computed, first }
 			);
 			return {
 				path: patternOf(place.path),
