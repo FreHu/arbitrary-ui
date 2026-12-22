@@ -2,18 +2,19 @@
 // added-fields.ts), in the file's own format where that can be written: JSON, YAML, CSV and TSV,
 // JSON lines. A CSV's and a JSON-lines file's own cells are kept as written.
 import { fileTypeOf } from '../plugins';
+import { withAddedFields, withFields, type AddedFields } from './added-fields';
 import {
-	withAddedFields,
-	withFields,
-	type AddedFields,
+	withoutFields,
+	everyItem,
 	type DropOptions,
 	type DroppedFields
-} from './added-fields';
+} from './drop-fields';
 import { delimitedCells, headerNames, widenedHead } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { isPlainObject } from './guards';
-import { cellReading, type AuiOptions } from './aui';
+import { cellReading, type AuiOptions, type Path } from './aui';
 import { asSpelledJson, parseJson, stringify } from './json';
+import { isLogName } from './formats/logs';
 import { isMarkdownName } from './markdown';
 import { valueText } from './table';
 import { moneyOf } from './values/money';
@@ -43,6 +44,8 @@ export interface DataCopy {
 	added: AddedFields[];
 	/** Lists the tables that lost fields. */
 	dropped: DroppedFields[];
+	/** Says the names to drop or keep had nothing to be checked against, as the data holds no item. */
+	unchecked?: true;
 	lost: CopyLoss[];
 }
 
@@ -81,11 +84,13 @@ function copyOf(
 		versions: cells.flatMap((c) => c.versions),
 		lists: Object.assign({}, ...cells.map((c) => c.lists))
 	});
-	const { value, added, dropped } = withAddedFields(
-		parsed.value,
-		auiOptions,
-		under,
-		dropOpts
+	const { value, added, dropped, unchecked } = without(
+		withAddedFields(parsed.value, auiOptions, under),
+		dropOpts,
+		[auiOptions, under],
+		parsed.csv ? sameHeading(text) : undefined,
+		// One line of JSON lines reads as its object: an item like any other line's.
+		isLogName(name) && isPlainObject(parsed.value)
 	);
 	const ext = /\.[^.]+$/.exec(name)?.[0] ?? '';
 	const stem = ext ? name.slice(0, -ext.length) : name;
@@ -100,6 +105,7 @@ function copyOf(
 		name: `${stem}.with-fields${extension}`,
 		added,
 		dropped,
+		...(unchecked && { unchecked }),
 		lost
 	});
 	const eol = text.endsWith('\n') ? '\n' : '';
@@ -134,6 +140,69 @@ function copyOf(
 		spelledJson(value, jsonIndent(text)) + eol,
 		isJsonc(text) ? ['comments'] : []
 	);
+}
+
+/**
+ * Leaves out of a copy what `o` says (withoutFields). A field the options added and `o` leaves out again
+ * is told as neither added nor dropped: the file never had it.
+ */
+function without(
+	{ value, added, optionsAt }: ReturnType<typeof withAddedFields>,
+	o: DropOptions | undefined,
+	layers: readonly (AuiOptions | undefined)[],
+	alike: ((name: string) => readonly string[]) | undefined,
+	oneItem: boolean
+): {
+	value: unknown;
+	added: AddedFields[];
+	dropped: DroppedFields[];
+	unchecked?: true;
+} {
+	if (!o) return { value, added, dropped: [] };
+	const left = withoutFields(
+		oneItem ? [value] : value,
+		o,
+		oneItem ? (path) => optionsAt(path.slice(1)) ?? optionsAt(path) : optionsAt,
+		layers,
+		alike
+	);
+	const newAt = new Map<string, Set<string>>();
+	const place = (path: Path) => stringify(everyItem(path));
+	for (const a of added) {
+		const at = newAt.get(place(a.path)) ?? new Set();
+		for (const f of a.fields) at.add(f);
+		newAt.set(place(a.path), at);
+	}
+	const goneAt = new Map(
+		left.dropped.map((d) => [stringify(d.path), new Set(d.fields)])
+	);
+	return {
+		value: oneItem ? (left.value as unknown[])[0] : left.value,
+		added: added.flatMap((a) => {
+			const gone = goneAt.get(place(a.path));
+			if (!gone) return [a];
+			const fields = a.fields.filter((f) => !gone.has(f));
+			return fields.length ? [{ ...a, fields }] : [];
+		}),
+		dropped: left.dropped.flatMap((d) => {
+			const own = d.fields.filter((f) => !newAt.get(stringify(d.path))?.has(f));
+			return own.length ? [{ ...d, fields: own }] : [];
+		}),
+		...(left.unchecked && { unchecked: true as const })
+	};
+}
+
+/** Gives a CSV's columns under one heading, which the app tells apart (`email`, `email (2)`), by that heading. */
+function sameHeading(text: string): (name: string) => readonly string[] {
+	const { head, body } = delimitedCells(text);
+	const wide = widenedHead(head, body);
+	const names = headerNames(wide);
+	const by = new Map<string, string[]>();
+	names.forEach((n, i) => {
+		const heading = wide[i]?.trim();
+		if (heading) by.set(heading, [...(by.get(heading) ?? []), n]);
+	});
+	return (name) => by.get(name) ?? [name];
 }
 
 /** Writes JSON with each number as its file spells it; too deeply nested for that, as JavaScript does. */
@@ -189,6 +258,8 @@ function delimitedCopy(
 	const dropSet = droppedRoot ? new Set<string>(droppedRoot.fields) : undefined;
 	const fields = root?.fields ?? [];
 	const after = root?.after ?? new Map<string, string[]>();
+	const addedAfter = (n: string) =>
+		(after.get(n) ?? []).filter((f) => fields.some((x) => x === f));
 	const field = (s: string) => delimitedField(s, delimiter);
 	// An empty text as `""`, apart from a missing value, so the CSV reader tells them apart (quotedEmpties).
 	// Money a formula works out is its amount: a column of numbers, as a spreadsheet adds them up.
@@ -197,7 +268,7 @@ function delimitedCopy(
 	const line = (cells: string[]) => cells.join(delimiter);
 	const header = names.flatMap((n, i) => [
 		...(dropSet?.has(n) ? [] : [head[i]]),
-		...(after.get(n) ?? [])
+		...addedAfter(n)
 	]);
 	const lines = [line(header.map((h) => field(h ?? '')))];
 	body.forEach((cells, r) => {
@@ -210,9 +281,7 @@ function delimitedCopy(
 				v === read[r][n] && v !== '' ? field(cells[i] ?? '') : valueField(v);
 			return [
 				...(dropSet?.has(n) ? [] : [cell]),
-				...(after.get(n) ?? []).map((f) =>
-					valueField(extra[f], spellingAt(extra, f))
-				)
+				...addedAfter(n).map((f) => valueField(extra[f], spellingAt(extra, f)))
 			];
 		});
 		lines.push(line(out));
@@ -254,15 +323,22 @@ function jsonLines(
 				return spelledJson(row);
 			// Each field as written, unless the app changed it (a mask, an unwrapped value).
 			const kept = Object.fromEntries(
-				Object.entries(raw)
-					.filter(([k]) => !dropSet?.has(k))
-					.map(([k, v]) => [k, row[k] === before[k] ? v : row[k]])
+				Object.entries(raw).map(([k, v]) => [
+					k,
+					row[k] === before[k] || dropSet?.has(k) ? v : row[k]
+				])
 			);
 			keepWritten(raw, kept);
-			if (!root) return spelledJson(kept);
-			return spelledJson(
-				withFields(kept, rowValues(rows, i, root.fields), root.after, dropSet)
+			const full = root
+				? withFields(kept, rowValues(rows, i, root.fields), root.after)
+				: kept;
+			if (!dropSet) return spelledJson(full);
+			// Dropped last, so a new field sits where the one it is worked out from was.
+			const left = Object.fromEntries(
+				Object.entries(full).filter(([k]) => !dropSet.has(k))
 			);
+			keepWritten(full, left);
+			return spelledJson(left);
 		})
 		.join('\n');
 }

@@ -20,12 +20,12 @@ function leavesColumnOut(
 	return missing.size > 0;
 }
 
-/** Remembers `names` as the header of `rows`, where they have rows and leave one of its columns out. */
+/** Remembers `names` as the header of `rows`, where they leave one of its columns out; without rows, all of them. */
 export function rememberHeader(
 	rows: readonly Record<string, unknown>[],
 	names: readonly string[]
 ): void {
-	if (rows.length && leavesColumnOut(names, rows)) HEADERS.set(rows, names);
+	if (leavesColumnOut(names, rows)) HEADERS.set(rows, names);
 }
 
 /** Gives the header's columns of rows that leave one of them out (rememberHeader); undefined for any other value. */

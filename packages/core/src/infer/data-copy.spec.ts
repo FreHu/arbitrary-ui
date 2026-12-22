@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { copyWithAddedFields } from './data-copy';
-import type { AuiOptions } from './aui';
+import { EACH, type AuiOptions } from './aui';
+import type { DropOptions } from './drop-fields';
 import { parseJson, stringify } from './json';
 import { cols } from './infer-testing';
 
@@ -367,8 +368,7 @@ describe('a copy of a data file with the added fields', () => {
 		);
 		expect(rootDropped.dropped).toEqual([
 			{ path: [], fields: ['id', 'email'] },
-			{ path: [0, 'lineItems'], fields: ['email'] },
-			{ path: [1, 'lineItems'], fields: ['email'] }
+			{ path: [EACH, 'lineItems'], fields: ['email'] }
 		]);
 	});
 
@@ -463,6 +463,213 @@ describe('a copy of a data file with the added fields', () => {
 				tables: ['orders'],
 				drop: ['email']
 			})
-		).toThrow('Invalid table path "orders"');
+		).toThrow('--table: orders? A path such as $, $.orders');
+	});
+
+	describe('leaves out what the names and the data say, however many items there are', () => {
+		const drop = (
+			text: string,
+			name: string,
+			o: DropOptions,
+			auiOptions: AuiOptions = {}
+		) => copyWithAddedFields(text, name, auiOptions, undefined, o)!;
+		const line = (sku: string, email: string) => ({ sku, email });
+		const order = (id: number, n: number) => ({
+			id,
+			email: `${id}@x`,
+			lines: Array.from({ length: n }, (_, i) => line(`S${i}`, 'l@x'))
+		});
+
+		it('from one item as from two: JSON, CSV, JSON lines and YAML', () => {
+			for (const orders of [[order(1, 2)], [order(1, 1), order(2, 2)]]) {
+				const kept = orders.map(({ id, lines }) => ({ id, lines }));
+				const json = JSON.stringify(orders);
+				for (const o of [{ drop: ['email'] }, { pick: ['id,lines'] }]) {
+					const copy = drop(json, 'o.json', o);
+					expect(JSON.parse(copy.text)).toEqual(kept);
+					expect(copy.dropped).toEqual([{ path: [], fields: ['email'] }]);
+				}
+				const lines = orders.map((x) => `${JSON.stringify(x)}\n`).join('');
+				expect(
+					drop(lines, 'o.jsonl', { drop: ['email'] })
+						.text.trim()
+						.split('\n')
+						.map((l) => JSON.parse(l) as unknown)
+				).toEqual(kept);
+				const yaml = drop(json, 'o.yaml', { drop: ['email'] }).text;
+				expect(yaml.match(/email/g)).toHaveLength(
+					orders.flatMap((x) => x.lines).length
+				);
+			}
+			expect(drop('id,email\n1,a@x\n', 'o.csv', { drop: ['email'] }).text).toBe(
+				'id\n1\n'
+			);
+		});
+
+		it('from a list the page draws another way, and one that holds more than objects', () => {
+			const graph = JSON.stringify({
+				'@graph': [
+					{ '@id': 'a', '@type': 'Person', knows: { '@id': 'b' } },
+					{ '@id': 'b', '@type': 'Person', knows: { '@id': 'a' } }
+				]
+			});
+			expect(drop(graph, 'g.json', { drop: ['@type'] }).text).not.toContain(
+				'@type'
+			);
+			expect(
+				drop('[{"a":1,"e":2},"text",{"e":3}]', 'm.json', { drop: ['e'] }).text
+			).toBe('[{"a":1},"text",{}]');
+		});
+
+		it('hidden fields wherever they are, told by their place', () => {
+			const orders = {
+				email: 'top@x',
+				orders: [
+					{
+						id: 1,
+						customer: { name: 'Ann', email: 'a@x' },
+						lines: [line('A', 'l')]
+					},
+					{ id: 2, customer: { name: 'Ben', email: 'b@x' }, lines: [] }
+				]
+			};
+			const copy = drop(
+				JSON.stringify(orders),
+				'o.json',
+				{ hidden: true },
+				{ email: { hidden: true } }
+			);
+			expect(copy.text).not.toContain('email');
+			expect(copy.dropped).toEqual([
+				{ path: [], fields: ['email'] },
+				{ path: ['orders', EACH, 'customer'], fields: ['email'] },
+				{ path: ['orders', EACH, 'lines'], fields: ['email'] }
+			]);
+			const one = drop(
+				JSON.stringify(orders),
+				'o.json',
+				{ hidden: true },
+				{ '$.orders[].customer.email': { hidden: true } }
+			);
+			expect(one.text.match(/email/g)).toHaveLength(2);
+		});
+
+		it('records keyed by id by their fields, the page’s key column no field of theirs', () => {
+			const people =
+				'{"u1":{"name":"Ann","email":"a"},"u2":{"name":"Ben","email":"b"}}';
+			const copy = drop(people, 'p.json', { pick: ['name'] });
+			expect(copy.text).toBe('{"u1":{"name":"Ann"},"u2":{"name":"Ben"}}');
+			expect(copy.dropped).toEqual([{ path: [], fields: ['email'] }]);
+			// Not records: an object of parts, whose list is what the name is in.
+			expect(
+				drop(
+					'{"data":{"orders":[{"id":1,"email":"a"}]},"meta":{"page":1}}',
+					'd.json',
+					{ drop: ['email'] }
+				).text
+			).toBe('{"data":{"orders":[{"id":1}]},"meta":{"page":1}}');
+		});
+
+		it('both CSV columns under one heading', () => {
+			const copy = drop('id,email,email\n1,a,b\n2,c,d\n', 'o.csv', {
+				drop: ['email']
+			});
+			expect(copy.text).toBe('id\n1\n2\n');
+			expect(copy.dropped).toEqual([
+				{ path: [], fields: ['email', 'email (2)'] }
+			]);
+		});
+
+		it('a column whose name holds a comma, and a CSV’s that no row fills', () => {
+			expect(
+				drop('"Last, First",id,note\n"Berg, Ann",1,\n', 'o.csv', {
+					drop: ['Last, First', 'note']
+				}).text
+			).toBe('id\n1\n');
+		});
+
+		it('from a CSV with a header and no rows, as from one with rows', () => {
+			expect(drop('id,email\n', 'o.csv', { drop: ['email'] })).toMatchObject({
+				text: 'id\n',
+				dropped: [{ path: [], fields: ['email'] }]
+			});
+			expect(() => drop('id,email\n', 'o.csv', { drop: ['emial'] })).toThrow(
+				'did you mean "email"?'
+			);
+		});
+
+		it('refuses a name that is no column, with the closest one, whatever else matched', () => {
+			const two =
+				'[{"id":1,"email":"a","total":2},{"id":2,"email":"b","total":3}]';
+			const said =
+				(o: DropOptions, text = two) =>
+				() =>
+					drop(text, 'o.json', o);
+			expect(said({ drop: ['emial'] })).toThrow(
+				'--drop: no column "emial" at $ (did you mean "email"?).'
+			);
+			expect(said({ drop: ['Email'] })).toThrow('did you mean "email"?');
+			expect(said({ drop: ['email,totl'] })).toThrow('no column "totl"');
+			expect(said({ pick: ['idd'] })).toThrow('--pick: no column "idd"');
+			expect(said({ drop: ['quantity'] })).toThrow(
+				'no column "quantity" at $. Its columns: id, email, total.'
+			);
+			expect(said({ drop: ['id email'] })).toThrow(
+				"PowerShell takes a comma for a list: write --drop 'id,email'."
+			);
+			expect(said({ drop: ['email'], tables: ['$.orders'] })).toThrow(
+				'--table: no list of objects at $.orders. Lists in the data: $.'
+			);
+			expect(said({ drop: ['a'] }, '{"a":1}')).toThrow(
+				'--drop: the data holds no list of objects'
+			);
+		});
+
+		it('asks which list to pick from where there are several; a drop goes for each', () => {
+			const two =
+				'{"a":[{"id":1,"k":2},{"id":2,"k":3}],"b":[{"id":1,"z":2},{"id":2,"z":3}]}';
+			expect(() => drop(two, 'o.json', { pick: ['k'] })).toThrow(
+				'--pick: the data has several lists ($.a, $.b). Name the one to pick from with --table.'
+			);
+			expect(drop(two, 'o.json', { drop: ['id'] }).text).toBe(
+				'{"a":[{"k":2},{"k":3}],"b":[{"z":2},{"z":3}]}'
+			);
+			expect(drop(two, 'o.json', { drop: ['k'] }).dropped).toEqual([
+				{ path: ['a'], fields: ['k'] }
+			]);
+		});
+
+		it('says it had nothing to check the names against in an empty list', () => {
+			const copy = drop('{"orders":[]}', 'o.json', { drop: ['email'] });
+			expect(copy).toMatchObject({
+				text: '{"orders":[]}',
+				dropped: [],
+				unchecked: true
+			});
+		});
+
+		it('an added field left out again is neither added nor dropped, one kept takes its source’s place', () => {
+			const rows = '{"a":2,"b":3,"c":1}\n{"a":4,"b":5,"c":1}\n';
+			const auiOptions: AuiOptions = {
+				$: { compute: { area: 'a * b', twice: 'a * 2' } }
+			};
+			const copy = drop(
+				rows,
+				'o.jsonl',
+				{ drop: ['a', 'b', 'twice'] },
+				auiOptions
+			);
+			expect(copy.text).toBe('{"area":6,"c":1}\n{"area":20,"c":1}\n');
+			expect(copy.added.map((x) => x.fields)).toEqual([['area']]);
+			expect(copy.dropped).toEqual([{ path: [], fields: ['a', 'b'] }]);
+			expect(
+				drop(
+					'a,b,c\n2,3,1\n4,5,1\n',
+					'o.csv',
+					{ drop: ['a', 'b', 'twice'] },
+					auiOptions
+				).text
+			).toBe('area,c\n6,1\n20,1\n');
+		});
 	});
 });

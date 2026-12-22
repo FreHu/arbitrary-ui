@@ -1,6 +1,6 @@
 // Writes a data file back to disk with the columns its options add as real fields (see
 // core's data-copy.ts), using the same options the export would, and nothing beside the copy.
-import type { DropOptions } from '@arbitrary-ui/core/infer/added-fields';
+import type { DropOptions } from '@arbitrary-ui/core/infer/drop-fields';
 import {
 	copyWithAddedFields,
 	type DataCopy
@@ -40,9 +40,15 @@ export async function addFieldsFile(
 		warnings.push(
 			`${read.name}: its format can't be written back, so the copy is ${copy.format === 'ndjson' ? 'JSON lines' : 'JSON'}.`
 		);
-	if (!copy.added.length && !copy.dropped.length)
+	if (copy.unchecked)
 		warnings.push(
-			'No option adds a column to a table: the copy holds the data as it is.'
+			`${read.name}: its lists are empty, so the names given with --drop, --pick and --table weren't checked.`
+		);
+	else if (!copy.added.length && !copy.dropped.length)
+		warnings.push(
+			drop?.hidden && !drop.drop && !drop.pick
+				? 'No option hides a field the data has: the copy leaves nothing out.'
+				: 'No option adds a column to a table: the copy holds the data as it is.'
 		);
 	return { copy, warnings };
 }

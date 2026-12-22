@@ -415,15 +415,6 @@ async function inferSchemaCommand(args: string[]) {
 	});
 }
 
-/** Splits repeatable comma-separated column flags (`--drop a,b --drop c`). */
-const columnList = (values?: string[]): string[] | undefined => {
-	const list = (values ?? [])
-		.flatMap((v) => v.split(','))
-		.map((s) => s.trim())
-		.filter(Boolean);
-	return list.length ? list : undefined;
-};
-
 async function addFieldsCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
 		...READ_FLAGS,
@@ -435,8 +426,8 @@ async function addFieldsCommand(args: string[]) {
 	const path = oneFile('add-fields', positionals);
 	const drop = {
 		hidden: values['drop-hidden'],
-		drop: columnList(values.drop),
-		pick: columnList(values.pick),
+		drop: values.drop,
+		pick: values.pick,
 		tables: values.table
 	};
 	if (drop.tables?.length && !drop.drop && !drop.pick)

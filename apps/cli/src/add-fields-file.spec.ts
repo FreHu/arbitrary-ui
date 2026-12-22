@@ -94,6 +94,10 @@ describe('addFieldsFile', () => {
 			]),
 			'orders.aui.json': '{ "secret": { "hidden": true } }'
 		});
+		// A comma-separated text names each column, as the command line gives it.
+		expect(
+			(await addFieldsFile(path, o(), { drop: ['price,qty,secret'] })).copy.text
+		).toBe('[{"id":1},{"id":2}]');
 		const { copy, warnings } = await addFieldsFile(
 			path,
 			o({ compute: ['total=price * qty'] }),
@@ -112,6 +116,44 @@ describe('addFieldsFile', () => {
 			{ id: 1, qty: 3 },
 			{ id: 2, qty: 4 }
 		]);
+	});
+
+	it('drops from one item as from two, and hidden fields of nested objects, each told by its place', async () => {
+		const one = {
+			id: 1,
+			customer: { name: 'Ann', email: 'a@x' },
+			lines: [{ sku: 'A', cost: 5 }]
+		};
+		const path = write({
+			'one.json': JSON.stringify([one]),
+			'one.aui.json':
+				'{ "email": { "hidden": true }, "cost": { "hidden": true } }'
+		});
+		const { copy } = await addFieldsFile(path, o(), {
+			hidden: true,
+			drop: ['id']
+		});
+		expect(copy.text).toBe(
+			'[{"customer":{"name":"Ann"},"lines":[{"sku":"A"}]}]'
+		);
+		expect(droppedLines(copy)).toEqual([
+			'$: id',
+			'$[].customer: email',
+			'$[].lines: cost'
+		]);
+	});
+
+	it('says when nothing is hidden, and when empty lists leave the names unchecked', async () => {
+		const path = write({ 'one.json': '[{"id":1}]', 'none.json': '[]' });
+		expect((await addFieldsFile(path, o(), { hidden: true })).warnings).toEqual(
+			['No option hides a field the data has: the copy leaves nothing out.']
+		);
+		const none = path.replace('one.json', 'none.json');
+		expect((await addFieldsFile(none, o(), { drop: ['id'] })).warnings).toEqual(
+			[
+				"none.json: its lists are empty, so the names given with --drop, --pick and --table weren't checked."
+			]
+		);
 	});
 
 	it('targets only tables matching tables patterns when given', async () => {
