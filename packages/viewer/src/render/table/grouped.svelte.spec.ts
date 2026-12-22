@@ -363,7 +363,7 @@ describe('the pie chart example', () => {
 			document.querySelectorAll('figure.au-pie svg .slice.dim')
 		).toHaveLength(2);
 
-		// Sums are the group's own calculation: marked, as Σ. The count is in the items cell, not a column.
+		// Sums are the group's own calculation: marked, as ∑. The count is in the items cell, not a column.
 		const calculated = [...document.querySelectorAll('thead th')]
 			.filter((th) =>
 				th.querySelector(`.au-derived[aria-label="${t('table.calculated')}"]`)
@@ -440,7 +440,7 @@ describe('the treemap example', () => {
 		// The smallest is too small for words; its name is on hover.
 		expect(cells().at(-1)!.querySelector('.name')).toBeNull();
 		expect(figure().querySelector('.chart-title')?.textContent?.trim()).toBe(
-			'Σ Cost by service'
+			'∑ Cost by service'
 		);
 	});
 

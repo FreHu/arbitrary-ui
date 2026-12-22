@@ -1254,7 +1254,6 @@ export interface MessageArgs {
 	'table.statedDiffers': { sum: string | number };
 	'table.statedTotals': never;
 	'table.sumOf': { column: string | number };
-	'table.sumSign': never;
 	'table.summarizeColumns': never;
 	'table.summaryColumn': never;
 	'table.summaryOf': { columnCount: number; columns: string | number; rowCount: number; rows: string | number };

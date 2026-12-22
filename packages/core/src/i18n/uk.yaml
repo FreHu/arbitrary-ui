@@ -2292,7 +2292,7 @@ table:
   # Title of a histogram. {column} is a column heading, e.g. Distribution of price.
   distribution: 'Розподіл: {column}'
   # One currency's part of a money column whose rows use several, in a chart's or a summary's
-  # name. {measure} is the column heading or its sum, {currency} a currency code: Σ Amount in EUR.
+  # name. {measure} is the column heading or its sum, {currency} a currency code: ∑ Amount in EUR.
   inCurrency: '{measure} у {currency}'
   # Button in the selection bar: leaves selection mode.
   doneSelecting: 'Готово'
@@ -2520,11 +2520,8 @@ table:
   # Tooltip of a bar of the strip under a number column's heading that holds one value alone.
   # {value} is the value, {n} its rows, e.g. 3 · 1,204.
   distributionValue: '{value} · {n}'
-  # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
-  sumOf: 'Σ {column}'
-  # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
-  # uses another.
-  sumSign: 'Σ'
+  # Name of a calculated column: the sum of a column. {column} is a heading, e.g. ∑ Revenue.
+  sumOf: '∑ {column}'
   # Tooltip on a footer line of a CSV file's table: the totals row the file writes after its rows,
   # shown apart from them so the page's sums don't count it.
   statedTotals: 'Підсумки, як їх записано у файлі після рядків.'

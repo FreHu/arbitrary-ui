@@ -196,7 +196,7 @@
 		line-height: var(--text-sm--line-height);
 	}
 
-	/* Controls that read as one phrase (Σ Revenue by channel, Price by city): a wrapping row moves them to the next line together. */
+	/* Controls that read as one phrase (∑ Revenue by channel, Price by city): a wrapping row moves them to the next line together. */
 	.wrap-together {
 		display: inline-flex;
 		align-items: center;

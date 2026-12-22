@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import csText from '@arbitrary-ui/core/i18n/cs.json?raw';
+import enText from '@arbitrary-ui/core/i18n/en.json?raw';
+import skText from '@arbitrary-ui/core/i18n/sk.json?raw';
 import { unicodeRanges, withoutFonts, withUsedFonts } from './fonts';
 
 const face = (name: string, range: string) =>
@@ -37,6 +40,12 @@ describe('withUsedFonts', () => {
 		expect(withUsedFonts(css, '{"city":"Brno"}', ['en', 'cs'])).toBe(
 			`.a{color:red}${LATIN}${LATIN_EXT}.b{}`
 		);
+	});
+	it('finds no other script in the UI’s own words, which every page carries', () => {
+		for (const words of [enText, csText, skText])
+			expect(withUsedFonts(css, words, ['en'])).toBe(
+				`.a{color:red}${LATIN}${LATIN_EXT}.b{}`
+			);
 	});
 	it('keeps a script the content uses', () => {
 		expect(withUsedFonts(css, '{"city":"Москва"}', ['en'])).toBe(

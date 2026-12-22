@@ -11,6 +11,7 @@
 	} from './table-view';
 	import { t as tr } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter } from '../context';
+	import IconSigma from '~icons/lucide/sigma';
 	import type { PinOffsets } from './pins.svelte';
 	import type { StatedTotal } from './row-view.svelte';
 
@@ -71,13 +72,18 @@
 			<span class="parts">
 				<span class="aggregate">
 					{#if t.fn === 'sum'}
-						<!-- As a sum's column is named: Σ Revenue. -->
-						<abbr
+						<!-- As a sum's column is named: ∑ Revenue. -->
+						<span
 							class="sum"
+							role="img"
+							aria-label={aggLabel(t.fn, c)}
 							{@attach tooltip(() => aggLabel(t.fn, c))}
 						>
-							{tr('table.sumSign')}
-						</abbr>
+							<IconSigma
+								class="line-icon"
+								aria-hidden="true"
+							/>
+						</span>
 					{:else}
 						{aggLabel(t.fn, c)}
 					{/if}
@@ -205,7 +211,6 @@
 		.sum {
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
-			text-decoration-line: none;
 		}
 		.delta {
 			font-size: var(--text-xs);

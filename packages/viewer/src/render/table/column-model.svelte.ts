@@ -1183,12 +1183,12 @@ export class ColumnModel {
 		});
 	}
 
-	/** Names an offered formula's column as its heading reads: `Line Items · Σ Total`, `Time since previous Placed`. */
+	/** Names an offered formula's column as its heading reads: `Line Items · ∑ Total`, `Time since previous Placed`. */
 	#offerName(o: FormulaOffer): string {
 		const name = this.#fieldLabel;
 		switch (o.of) {
 			case 'sum':
-				return `${name(o.list.at(-1)!)} · Σ ${o.field.map(name).join(' · ')}`;
+				return `${name(o.list.at(-1)!)} · ∑ ${o.field.map(name).join(' · ')}`;
 			case 'span':
 				return t('column.listSpan', {
 					list: name(o.list.at(-1)!),

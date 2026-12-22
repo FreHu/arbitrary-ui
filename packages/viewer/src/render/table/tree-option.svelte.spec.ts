@@ -129,7 +129,7 @@ describe('a tree option', () => {
 		// src 75, docs 60, README 40: the biggest first; the groups hold their own cells.
 		await expect.poll(outer).toEqual(['src', 'docs', 'README.md']);
 		expect(figure()!.querySelectorAll('.cell.inner').length).toBe(4);
-		expect(figure()!.querySelector('.chart-title')?.textContent).toBe('Σ Size');
+		expect(figure()!.querySelector('.chart-title')?.textContent).toBe('∑ Size');
 
 		// By the keyboard, as by a click: Enter on the group's rectangle.
 		page.getByRole('button', { name: 'Open “docs”' }).element().focus();

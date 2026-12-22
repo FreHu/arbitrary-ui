@@ -325,7 +325,7 @@ describe('sorting', () => {
 			'tfoot td[data-key="amount"]'
 		)!;
 		expect(total.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-			'Σ CZK 930.00 · €70.00'
+			'CZK 930.00 · €70.00'
 		);
 		expect(total.dataset.tooltip).toBe(t('table.mixedCurrenciesTotal'));
 		// The report gives each currency's total too, as shown on the page.
@@ -1621,10 +1621,10 @@ describe('orders with exchange rates', () => {
 		);
 		expect(
 			cells.map((td) => td.textContent?.replace(/\s+/g, ' ').trim())
-		).toEqual(['Σ €39,974.37']);
-		expect(cells[0].querySelector('abbr')?.dataset.tooltip).toBe(
-			t('aggregate.sum')
-		);
+		).toEqual(['€39,974.37']);
+		const sign = cells[0].querySelector<HTMLElement>('[role="img"]')!;
+		expect(sign.getAttribute('aria-label')).toBe(t('aggregate.sum'));
+		expect(sign.dataset.tooltip).toBe(t('aggregate.sum'));
 		const style = getComputedStyle(cells[0]);
 		expect([style.position, style.bottom, style.textAlign]).toEqual([
 			'sticky',

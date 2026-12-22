@@ -105,18 +105,18 @@ describe('a column’s New column, by formula', () => {
 			})
 			.click();
 		await expect
-			.poll(() => cells('Lines · Σ Total'))
+			.poll(() => cells('Lines · ∑ Total'))
 			.toEqual(['€5.00', '€4.00']);
 		const headings = [...table().querySelectorAll('thead th')].map((th) =>
 			th.textContent?.trim()
 		);
-		expect(headings.indexOf('Lines · Σ Total')).toBe(
+		expect(headings.indexOf('Lines · ∑ Total')).toBe(
 			headings.findIndex((h) => h?.startsWith('Lines')) + 1
 		);
 		expect(edits).toContainEqual({
 			pattern: '$',
 			option: 'compute',
-			value: { 'Lines · Σ Total': 'sum(lines[].total)' }
+			value: { 'Lines · ∑ Total': 'sum(lines[].total)' }
 		});
 	});
 });

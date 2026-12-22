@@ -112,7 +112,7 @@
 					{name}
 				</option>{/each}
 		</select>
-		<!-- What is added up and what splits it read as one phrase (Σ Revenue by channel): they wrap together. -->
+		<!-- What is added up and what splits it read as one phrase (∑ Revenue by channel): they wrap together. -->
 		<span class="wrap-together">
 			{#if chart && measures.length > 1}
 				<!-- A column in several currencies is measured per currency: its first stands for it. -->
