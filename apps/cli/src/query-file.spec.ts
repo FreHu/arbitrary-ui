@@ -265,4 +265,76 @@ describe('searchFile', () => {
 		const [selected] = await selectFile(path, text.found[0].path, o());
 		expect(selected.value).toContain('front light');
 	});
+
+	describe('in a markdown file that embeds others', () => {
+		const REPORT = {
+			'report.md':
+				'# Report\n\n## Timings\n\n[Steps](data/steps.csv "embed")\n\n[Part](part.md "embed")\n\n[Gone](gone.csv "embed")\n',
+			'data/steps.csv': 'step,state,who\nbuild,P,ada@x.cz\ntest,F,bob@x.cz\n',
+			'data/steps.aui.json':
+				'{ "state": { "values": { "F": "Failed" } }, "who": { "mask": "redact" } }',
+			'part.md':
+				'# Part\n\n## Costs\n\nLamps from Vienna.\n\n[Inner steps](data/steps.csv "embed")\n'
+		};
+		const search = (text: string, more: object = {}, so = s()) =>
+			searchFile(write(REPORT), { text, ...more }, so);
+
+		it('finds what an embedded file holds, naming the file and the place in it', async () => {
+			const { found, total, warnings } = await search('failed');
+			expect(total).toBe(1);
+			expect(found).toEqual([
+				expect.objectContaining({
+					path: '$.blocks[1].value[1].state',
+					line: 5,
+					section: 'Timings',
+					shown: true,
+					text: 'Failed',
+					embed: { file: 'data/steps.csv', path: '$[1].state', line: 3 }
+				})
+			]);
+			expect(warnings).toEqual([
+				'Embedded gone.csv: not found, so it stays a link.'
+			]);
+		});
+
+		it('finds an embedded markdown file’s text, and its own embeds as links', async () => {
+			expect((await search('vienna')).found).toMatchObject([
+				{
+					line: 7,
+					section: 'Timings',
+					embed: {
+						file: 'part.md',
+						path: '$.blocks[0].text',
+						line: 5,
+						section: 'Costs'
+					}
+				}
+			]);
+			const steps = (await search('steps')).found;
+			expect(steps.map((f) => [f.text, f.line, f.embed?.file])).toEqual([
+				['Steps', 5, undefined],
+				['Inner steps', 7, 'part.md']
+			]);
+		});
+
+		it('names the item of a match of each word, and a field', async () => {
+			expect(
+				(await search('test failed', { words: true })).found
+			).toMatchObject([
+				{ embed: { path: '$[1]', line: 3 }, parts: { length: 2 } }
+			]);
+			expect((await search('state', { keys: true })).found).toMatchObject([
+				{ key: true, count: 2, embed: { path: '$[0].state' } }
+			]);
+		});
+
+		it('finds nothing an embedded file’s mask covers', async () => {
+			expect((await search('ada@x.cz')).total).toBe(0);
+		});
+
+		it('stays in the markdown file with a selection', async () => {
+			const r = await search('failed', {}, s({ select: '$.blocks[*]' }));
+			expect(r).toEqual({ found: [], total: 0, warnings: [] });
+		});
+	});
 });

@@ -36,6 +36,7 @@ import {
 import type { PagerPlace } from '@arbitrary-ui/core/infer/aui';
 import type { WebSites } from '@arbitrary-ui/core/infer/web-sites';
 import type { MediaKind } from './web-media';
+import type { EmbeddedFiles } from './find/embedded-files.svelte';
 import type { HiddenMatches } from './find/hidden-matches.svelte';
 
 export { PAGER_PLACES, type PagerPlace } from '@arbitrary-ui/core/infer/aui';
@@ -131,6 +132,8 @@ export interface RenderSettings {
 	readonly reveal?: Reveal;
 	/** Holds the tables whose filter or search hides rows at the moment, for a find to mark its matches in them. */
 	readonly hiding?: HiddenMatches;
+	/** Holds the files a markdown document's embeds show at the moment, for a find to search them with it. */
+	readonly embedded?: EmbeddedFiles;
 	/** Holds what the document's JSON Schema says (see schemaOptions), under the reader's options. */
 	readonly schemaOptions?: AuiOptions;
 	/** Holds where the document breaks its JSON Schema, by pathKey; unset until checked, or without a schema. */

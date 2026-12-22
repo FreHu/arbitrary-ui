@@ -574,6 +574,9 @@ It is the app's search.
   - `text` is the value. For a long value, it is the 160 characters around its first match, with `cutStart` or `cutEnd` when it is cut there.
   - `ranges` says where the matches are in `text`, as `[start, end)`.
   - `"shown": true` marks a match of the text the page shows and the file doesn't hold. `text` is then as shown; `select` with the path gives the value as written.
+- **Files a markdown file embeds** are searched too, each with its own aui file. Such a match has `embed`, which says where it is in that file: `{ file, path, line, section }`. `arbitrary-ui select <file> <path>` gives the value. The match's own `path`, `line` and `section` are the embed's place in the markdown file.
+  - Stderr names each embed it couldn't read. An embed inside an embedded file is a link, as on the page.
+  - With `--select`, only the markdown file itself is searched.
 - Matches come in the file's order. A field name that matches comes once per place in the data. It has `"key": true`, and `count`, how many items have it.
 - `--max <n>` lists the first n matches, the field names among those found first. The default is 1000. Stderr says how many there are in all.
 - Nothing found stops it with exit code 1.
@@ -591,7 +594,7 @@ It is the app's search.
   | a table's cell       | `$.blocks[1].rows[4].day`                                                                                                                      |
   | the front matter     | `$.frontMatter`                                                                                                                                |
   | a code block of data | `$.blocks[3].value`. Options also reach it by the name on its fence (`$.blocks.sales`, see [aui-file.md](aui-file.md#keys-in-a-markdown-file)) |
-  | an embedded file     | `$.blocks[4]`: its `path` and `caption`. `select` and `search` don't read the file: query it on its own. `report` and `expr` do                |
+  | an embedded file     | `$.blocks[4]`: its `path` and `caption`. `select` doesn't read the file: query it on its own. `search`, `report` and `expr` do                 |
 
 - **`section`**, in a markdown file, is the headings a match sits under, outermost first, without the document's title. For example: `"section": "[3.4.2] - 2026-11-11 › Fixed"`.
   - A text block can hold the end of one section and the start of the next. So a search's match is named by where in the block it lies.

@@ -122,6 +122,7 @@
 	import { SchemaCheck } from './schema-check.svelte';
 	import { FindHighlights } from './find/find-highlights';
 	import type { DocumentFind, FindScope } from './find/document-find.svelte';
+	import { EmbeddedFiles } from './find/embedded-files.svelte';
 	import { HiddenMatches } from './find/hidden-matches.svelte';
 	import { pathKey, type SchemaErrors } from './schema-index';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
@@ -423,6 +424,8 @@
 	);
 	/** Holds the tables whose filter or search hides rows, for a find to mark its matches in them. */
 	const hiding = new HiddenMatches();
+	/** Holds the files a markdown document's embeds show, for a find to search them with it. */
+	const embedded = new EmbeddedFiles();
 	/** Holds the latest of the host's reveals and the document search's. */
 	let revealed = $state.raw<Reveal>();
 	/**
@@ -524,6 +527,7 @@
 			return revealed;
 		},
 		hiding,
+		embedded,
 		get schemaOptions() {
 			return schemaOptions;
 		},
@@ -1059,9 +1063,15 @@
 	const showing = $derived.by(
 		sameWhileEqual(() => ({
 			options: {
-				auiOptions: valueOptions(rendering.auiOptions),
-				schemaOptions:
-					rendering.schemaOptions && valueOptions(rendering.schemaOptions)
+				// An embedded file's, at the places it shows, under the document's own.
+				auiOptions: valueOptions({
+					...embedded.auiOptions,
+					...rendering.auiOptions
+				}),
+				schemaOptions: valueOptions({
+					...embedded.schemaOptions,
+					...rendering.schemaOptions
+				})
 			},
 			format: rendering.format,
 			language: uiLanguage(),
@@ -1088,6 +1098,11 @@
 				}
 			})
 		);
+	});
+	$effect(() => {
+		const f = marking;
+		const { files } = embedded;
+		return untrack(() => f?.showEmbeds(files));
 	});
 	/** Holds where the host's find matched, as the views show it: it searched the document as read. */
 	const hostFound = $derived(find?.found?.paths.map(asShown));

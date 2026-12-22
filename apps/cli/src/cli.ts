@@ -571,7 +571,8 @@ async function searchCommand(args: string[]) {
 				);
 			throw e;
 		}
-		const { found, total } = result;
+		const { found, total, warnings } = result;
+		warn(warnings);
 		if (!total)
 			throw new Error(`search: nothing in ${nameOf(input)} matches ${text}.`);
 		emit(jsonOut(found, values.lines), values.out, input);

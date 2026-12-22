@@ -14,6 +14,8 @@ import {
 import { tick, untrack } from 'svelte';
 import { HiddenMatches, type HiddenBy } from './hidden-matches.svelte';
 import type { ShownBy } from '@arbitrary-ui/core/infer/shown-texts';
+import type { EmbeddedFile } from './embedded-files.svelte';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { DocSource } from '../doc-source';
 import { wrapIndex } from '../clamp';
 import { inBackground } from '../in-background';
@@ -128,6 +130,25 @@ export class DocumentFind {
 	 */
 	current = $state<{ path: Path; occurrence: number; seq: number }>();
 
+	/** Holds the files each view shows inside the markdown document searched (showEmbeds). */
+	#embedLists = $state.raw<(readonly EmbeddedFile[])[]>([]);
+	/** Holds those files once each, by the place it shows at. */
+	readonly #embeds: ReadonlyMap<string, EmbeddedFile> = $derived.by(
+		// Made whole each time and only read: the derived is what changes.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		() => new Map(this.#embedLists.flat().map((e) => [stringify(e.path), e]))
+	);
+	/**
+	 * Holds the match in view while the document is searched again with a file read since: the one it was,
+	 * found again by its path, so the views stay where they are.
+	 */
+	#keep = $state.raw<{
+		path: Path;
+		key?: true;
+		occurrence: number;
+		at: number;
+	}>();
+
 	readonly #search: ValueSearch;
 	/** Holds the query the search was last given: its hits are the last query's until typing pauses. */
 	#searched = $state('');
@@ -213,6 +234,7 @@ export class DocumentFind {
 			const re = this.regex;
 			const words = this.words;
 			this.at = undefined;
+			this.#keep = undefined;
 			this.offered = undefined;
 			this.occurrence = 0;
 			this.stopped = false;
@@ -235,8 +257,17 @@ export class DocumentFind {
 		});
 		// The first match comes into view as soon as it is found.
 		$effect(() => {
-			if (this.at === undefined && this.found?.paths.length)
+			if (this.at === undefined && !this.#keep && this.found?.paths.length)
 				untrack(() => this.go(0));
+		});
+		// A file read into the page is searched too, from then on.
+		$effect(() => {
+			const embeds = this.#embeds;
+			untrack(() => this.#searchEmbeds(embeds));
+		});
+		$effect(() => {
+			const { found, searching } = this;
+			if (this.#keep) untrack(() => this.#findKept(found, searching));
 		});
 	}
 
@@ -249,9 +280,80 @@ export class DocumentFind {
 		this.document = value;
 		this.#scope = scope;
 		if (scope) this.#search.setDocument(scope.value);
-		else if (value instanceof MarkdownDoc)
-			this.#search.setDocument(markdownSearchShape(value));
+		else if (value instanceof MarkdownDoc) this.#setMarkdown(value);
 		else this.#search.setDocument(value, source);
+	}
+
+	/** Holds the files the document was last searched with. */
+	#searchedEmbeds?: ReadonlyMap<string, EmbeddedFile>;
+
+	#setMarkdown(doc: MarkdownDoc) {
+		this.#searchedEmbeds = this.#embeds;
+		// Handed to the search as it is, never drawn from.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const files = new Map<number, EmbeddedFile>();
+		for (const e of this.#embeds.values()) {
+			const i = Number(e.path[1]);
+			const block = doc.blocks[i];
+			// A document read again may hold another block there until the views show it.
+			if (block?.kind === 'embed' && block.path === e.file) files.set(i, e);
+		}
+		this.#search.setDocument(markdownSearchShape(doc, files));
+	}
+
+	/**
+	 * Adds the files a view shows inside the markdown document: their values are searched as the document's
+	 * own, at the places they show. Returns what takes them out again.
+	 */
+	showEmbeds(files: readonly EmbeddedFile[]): () => void {
+		this.#embedLists = [...this.#embedLists, files];
+		return () =>
+			(this.#embedLists = this.#embedLists.filter((l) => l !== files));
+	}
+
+	/** Finds the embedded file a match is in: under its value, or the whole block of one matched by its words. */
+	embedAt({ path, parts }: Pick<ValueHit, 'path' | 'parts'>) {
+		const at = path.length === 2 ? (parts?.at(-1) ?? path) : path;
+		return at[2] === 'value'
+			? this.#embeds.get(stringify(at.slice(0, 3)))
+			: undefined;
+	}
+
+	#searchEmbeds(embeds: ReadonlyMap<string, EmbeddedFile>) {
+		const { document } = this;
+		if (this.#scope || !(document instanceof MarkdownDoc)) return;
+		const last = this.#searchedEmbeds;
+		if (
+			embeds.size === (last?.size ?? 0)
+			&& [...embeds].every(([at, e]) => last?.get(at)?.value === e.value)
+		)
+			return;
+		const inView = this.at === undefined ? undefined : this.#hit(this.at)?.hit;
+		if (inView)
+			this.#keep = {
+				path: inView.path,
+				key: inView.key,
+				occurrence: this.occurrence,
+				at: this.at!
+			};
+		this.at = undefined;
+		this.offered = undefined;
+		this.#setMarkdown(document);
+	}
+
+	/** Finds the match kept in view among those found again; one that is gone, or past the ones listed, leaves its position. */
+	#findKept(found: Found | undefined, searching: boolean) {
+		const keep = this.#keep!;
+		const at = stringify(keep.path);
+		const k =
+			found?.hits.findIndex(
+				(h) => h.key === keep.key && stringify(h.path) === at
+			) ?? -1;
+		if (k < 0 && searching) return;
+		this.#keep = undefined;
+		if (!found?.total) return;
+		this.at = k < 0 ? Math.min(keep.at, found.total - 1) : found.listed[k];
+		this.occurrence = k < 0 ? 0 : keep.occurrence;
 	}
 
 	/**
@@ -319,6 +421,7 @@ export class DocumentFind {
 	}
 
 	#land(at: number, last: boolean) {
+		this.#keep = undefined;
 		this.at = at;
 		this.offered = undefined;
 		this.#goTo(last ? this.#hit(at)!.hit.times - 1 : 0);
@@ -334,6 +437,7 @@ export class DocumentFind {
 			this.go(i);
 			return;
 		}
+		this.#keep = undefined;
 		this.at = i;
 		this.occurrence = 0;
 		this.offered = i;
@@ -380,6 +484,7 @@ export class DocumentFind {
 	step(by: 1 | -1) {
 		const found = this.found;
 		if (!found?.hits.length) return;
+		if (this.#keep) return;
 		if (this.at === undefined) {
 			this.go(by > 0 ? 0 : -1, by < 0);
 			return;

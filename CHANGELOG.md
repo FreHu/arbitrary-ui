@@ -7,6 +7,10 @@
 - Saving a file that isn't UTF-8 keeps its encoding when you type a character that encoding lacks. JSON, YAML, TOML and XML take their own escape (`\u0159` for `ř`); for a CSV or Markdown file, the app asks before it saves as UTF-8. It used to turn the whole file into UTF-8 and only say so afterwards.
 - In VS Code, **Edit values** no longer writes `?` for such a character.
 
+### Markdown
+
+- **Find** searches the files a page embeds, not only their captions, and names the file each match is in. `arbitrary-ui search` does too.
+
 ## [0.15.0] - 2026-12-22
 
 ### Fixed: files changed and wrong figures

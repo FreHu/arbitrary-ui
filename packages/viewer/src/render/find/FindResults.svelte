@@ -9,7 +9,8 @@
 	import { rootOf } from '../shadow';
 	import { optionsAt, settings, type RenderSettings } from '../context';
 	import type { DocumentFind } from './document-find.svelte';
-	import { markdownHitName } from '../markdown/markdown-names';
+	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import { embeddedHitName, markdownHitName } from '../markdown/markdown-names';
 
 	/**
 	 * Lists what a find found, each match with where it is, the one in view marked; choosing one goes
@@ -63,15 +64,24 @@
 	function where(hit: ValueHit): string {
 		const { path } = hit;
 		if (!path.length) return t('find.wholeDocument');
+		const embed = find.embedAt(hit);
+		if (embed && find.document instanceof MarkdownDoc)
+			return embeddedHitName(find.document, hit, embed, (p, at) =>
+				segment(p, at, embed)
+			);
 		return (
 			markdownHitName(find.document, hit, segment)
 			?? path.map((p, i) => segment(p, path.slice(0, i + 1))).join(' › ')
 		);
 	}
-	const segment = (p: string | number, at: Path) =>
+	const segment = (
+		p: string | number,
+		at: Path,
+		by: Pick<RenderSettings, 'auiOptions' | 'schemaOptions'> = words
+	) =>
 		typeof p === 'number'
 			? t('find.item', { n: fmt(p + 1) })
-			: keyLabel(p, words.format, optionsAt(words, at)?.label);
+			: keyLabel(p, words.format, optionsAt(by, at)?.label);
 
 	/**
 	 * Arrows move between the matches as in a menu, Home and End to the first and last; up from

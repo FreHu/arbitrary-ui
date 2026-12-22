@@ -11,7 +11,12 @@
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { untrack } from 'svelte';
-	import { setSettings, settings, type RenderSettings } from '../context';
+	import {
+		pathAttr,
+		setSettings,
+		settings,
+		type RenderSettings
+	} from '../context';
 	import { AsyncValue } from '../async-value.svelte';
 	import { localFileProblem } from '../local-file-note';
 	import { loadEmbed, readerFrom, type EmbedState } from './markdown-embed';
@@ -145,9 +150,25 @@
 			? (masked(read.doc, auiOptions, path) as MarkdownDoc)
 			: undefined
 	);
+	// The find searches what shows here with the document, and names it by the file.
+	$effect(() => {
+		const value = shownDoc ?? shown;
+		if (!('options' in read) || !s.embedded) return;
+		const embedded = {
+			path: JSON.parse(place) as Path,
+			file,
+			value,
+			titled,
+			auiOptions: read.options,
+			schemaOptions: read.beside.schemaOptions
+		};
+		return untrack(() => s.embedded!.add(embedded));
+	});
 	const shift = $derived(shownDoc ? embedShift(above, shownDoc) : 0);
 	/** Tells whether the file's own first heading names it, in place of the caption. */
 	const titled = $derived(!!shownDoc && opensWithHeading(shownDoc));
+
+	const captionPath = $derived(pathAttr(s, [...path.slice(0, -1), 'caption']));
 
 	let figure = $state<HTMLElement>();
 	$effect(() => {
@@ -193,11 +214,17 @@
 </script>
 
 {#if link || read.kind === 'self'}
-	<p class="au-markdown-embed text">
+	<p
+		class="au-markdown-embed text"
+		data-path={captionPath}
+	>
 		<a href={block.href}>{block.caption}</a>
 	</p>
 {:else if problem}
-	<p class="au-markdown-embed text">
+	<p
+		class="au-markdown-embed text"
+		data-path={captionPath}
+	>
 		<a
 			class="missing"
 			href={block.href}
@@ -215,7 +242,10 @@
 		aria-label={titled ? block.caption : undefined}
 	>
 		{#if !titled}
-			<figcaption class="caption">
+			<figcaption
+				class="caption"
+				data-path={captionPath}
+			>
 				<a href={block.href}>{block.caption}</a>
 			</figcaption>
 		{/if}

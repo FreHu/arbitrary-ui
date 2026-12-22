@@ -552,17 +552,23 @@ export function parseMarkdown(
 	return readOnce(text, options).doc;
 }
 
-/**
- * Holds where a markdown file's parts sit in its text, by the paths `MarkdownDoc` gives them: for
- * finding a value in the text (Alt+click) and the value at a place in it (a cursor).
- */
+/** Holds the file an embed shows; `titled` says its own first heading shows in place of the caption. */
+export interface EmbedShown {
+	value: unknown;
+	titled?: boolean;
+}
+
 /**
  * Lays a markdown file out for the search: each text block's text as a list of its top-level elements'
  * text (a heading, a paragraph, a list, a quote), so a match names the element it is in, at the path
  * that element carries when rendered (`['blocks', 2, 'text', 1]`). Tables and the front matter stay as
- * they are; an embed is its caption alone, as the file it shows is read on the page, not here.
+ * they are. An embed is its caption, and the file it shows where `embeds` has it, by the block's index; an
+ * embedded markdown file is laid out the same way, its own embeds staying links.
  */
-export function markdownSearchShape(doc: MarkdownDoc): {
+export function markdownSearchShape(
+	doc: MarkdownDoc,
+	embeds?: ReadonlyMap<number, EmbedShown>
+): {
 	frontMatter: unknown;
 	blocks: unknown[];
 } {
@@ -570,7 +576,19 @@ export function markdownSearchShape(doc: MarkdownDoc): {
 	return {
 		frontMatter: doc.frontMatter,
 		blocks: doc.blocks.map((b, i) => {
-			if (b.kind === 'embed') return { caption: b.caption };
+			if (b.kind === 'embed') {
+				const file = embeds?.get(i);
+				return {
+					kind: 'embed',
+					...(!file?.titled && { caption: b.caption }),
+					...(file && {
+						value:
+							file.value instanceof MarkdownDoc
+								? markdownSearchShape(file.value)
+								: file.value
+					})
+				};
+			}
 			// The headings it lists are found where they are.
 			if (b.kind === 'contents') return {};
 			return b.kind === 'text' && parts[i]?.length
@@ -583,6 +601,10 @@ export function markdownSearchShape(doc: MarkdownDoc): {
 	};
 }
 
+/**
+ * Holds where a markdown file's parts sit in its text, by the paths `MarkdownDoc` gives them: for
+ * finding a value in the text (Alt+click) and the value at a place in it (a cursor).
+ */
 export interface MarkdownLayout {
 	/** Holds the front matter's YAML or TOML, without its `---` or `+++` lines. */
 	frontMatter?: TextRange;

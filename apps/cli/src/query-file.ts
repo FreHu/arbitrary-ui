@@ -1,6 +1,7 @@
 // Gives a data file's parts as data, for an agent or a pipe: what a JSONPath query selects (`select`),
 // and what a search over every key and value finds, as the app's Find matches (`search`). Each
 // with its path as shown in the app (`$.orders[2].total`) and the line of the file it's on.
+import { join } from 'node:path';
 import {
 	layered,
 	pathPattern,
@@ -37,7 +38,9 @@ import {
 } from '@arbitrary-ui/core/infer/value-search';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { formatOf } from '@arbitrary-ui/viewer/source';
-import type { DataInput } from './data-input';
+import { opensWithHeading } from '@arbitrary-ui/viewer/render/markdown/markdown-contents';
+import { bytesOf, folderOfInput, type DataInput } from './data-input';
+import { withEmbeds } from './embedded-files';
 import { queryMatches, readDocument, type ReadOptions } from './export-file';
 
 export interface Selected {
@@ -70,8 +73,22 @@ export interface Found {
 	/** `text` starts after the value's start, or ends before its end. */
 	cutStart?: true;
 	cutEnd?: true;
+	/** Says where in an embedded file the match is; `path`, `line` and `section` are then the embed's place in this file. */
+	embed?: FoundInEmbed;
 	/** Lists, for a match of each word anywhere (`--words`), the paths of the row's values holding a word. */
 	parts?: string[];
+}
+
+/** Places a match in a file the markdown file embeds. */
+export interface FoundInEmbed {
+	/** Holds the embedded file, from the markdown file's folder, as the link writes it. */
+	file: string;
+	/** Holds the match's path in that file, which `select` on it takes. */
+	path: string;
+	/** Holds the line of that file it is on. */
+	line?: number;
+	/** Lists the headings of an embedded markdown file it sits under. */
+	section?: string;
 }
 
 export interface SearchOptions extends ReadOptions {
@@ -95,7 +112,9 @@ async function readValue(input: DataInput, o: ReadOptions) {
 	const { auiOptions } = read;
 	return {
 		name: read.name,
+		value,
 		auiOptions,
+		schemaOptions: read.schemaOptions,
 		optionsAt: optionsOf(placedOptions(value, auiOptions), read.schemaOptions),
 		markdown,
 		parts: (query: string | undefined, from: string): Match[] =>
@@ -108,14 +127,102 @@ async function readValue(input: DataInput, o: ReadOptions) {
 						auiOptions
 					),
 		lineOf: lines(read.text, read.parsed, read.name, read.reading),
-		sectionOf: (path: Path, hit?: ValueHit) => {
-			if (!markdown) return undefined;
-			const block = value.blocks[Number(path[1])];
-			const offset =
-				hit && path[2] === 'text' && block?.kind === 'text'
-					? matchOffset(block.text, hit)
-					: undefined;
-			return markdownSection(value, path, offset);
+		sectionOf: (path: Path, hit?: ValueHit) => sectionIn(value, path, hit)
+	};
+}
+
+/** Lists the headings a path of a markdown file sits under; none in any other file. */
+function sectionIn(value: unknown, path: Path, hit?: ValueHit) {
+	if (!(value instanceof MarkdownDoc)) return undefined;
+	const block = value.blocks[Number(path[1])];
+	const offset =
+		hit && path[2] === 'text' && block?.kind === 'text'
+			? matchOffset(block.text, hit)
+			: undefined;
+	return markdownSection(value, path, offset);
+}
+
+/**
+ * Reads the files a markdown file embeds for the search: the document with each in its embed's place, how
+ * its values show there, and where in its own file a match is.
+ */
+async function searchedEmbeds(
+	input: DataInput,
+	{ value, auiOptions, schemaOptions }: Awaited<ReturnType<typeof readValue>>,
+	o: SearchOptions
+) {
+	const dir = folderOfInput(input);
+	const read = await withEmbeds(value, dir, {
+		own: bytesOf(input).toString('utf8'),
+		locale: o.format?.locale ?? o.language
+	});
+	const options = { ...read.auiOptions, ...placedOptions(value, auiOptions) };
+	const { frontMatter, blocks } = masked(read.value, options) as MarkdownDoc;
+	const embeds = new Map(
+		(value as MarkdownDoc).blocks.flatMap((b, i) =>
+			b.kind === 'embed' ? [[i, b] as const] : []
+		)
+	);
+	const lineOfFile = new Map<string, Promise<ReturnType<typeof lines>>>();
+	const linesOf = (file: string) => {
+		let of = lineOfFile.get(file);
+		if (!of) {
+			of = readDocument(join(dir ?? '', file), o).then(
+				(r) => lines(r.text, r.parsed, r.name, r.reading),
+				() => () => undefined
+			);
+			lineOfFile.set(file, of);
+		}
+		return of;
+	};
+	return {
+		warnings: read.warnings,
+		optionsAt: optionsOf(options, schemaOptions),
+		part: {
+			path: [],
+			value: {
+				frontMatter,
+				blocks: blocks.map((b, i) => {
+					const embed = embeds.get(i);
+					if (!embed) return b;
+					const file = b.kind === 'data' ? { value: b.value } : undefined;
+					// A markdown file's own first heading shows in place of the caption.
+					const titled =
+						file?.value instanceof MarkdownDoc && opensWithHeading(file.value);
+					return {
+						kind: 'embed',
+						...(!titled && { caption: embed.caption }),
+						...file
+					};
+				})
+			}
+		},
+		/** Places a match in the embedded file it is in; undefined for one in the document's own text. */
+		async placeOf(hit: ValueHit): Promise<FoundInEmbed | undefined> {
+			// A block matched by its words is in the file its last one is in.
+			const at =
+				hit.path.length === 2 ? (hit.parts?.at(-1) ?? hit.path) : hit.path;
+			const i = Number(at[1]);
+			const embed = embeds.get(i);
+			if (!embed || at[2] !== 'value') return undefined;
+			const inside = hit.path.slice(3);
+			const first = hit.parts?.find((p) => p[2] === 'value')?.slice(3);
+			const lineOf = await linesOf(embed.path);
+			const block = blocks[i];
+			return {
+				file: embed.path,
+				path: pathPattern(inside),
+				...defined(
+					'line',
+					first ? lineOf(first) : lineOf(inside, matched(hit))
+				),
+				...defined(
+					'section',
+					hit.key || block.kind !== 'data'
+						? undefined
+						: sectionIn(block.value, inside, hit)
+				)
+			};
 		}
 	};
 }
@@ -181,19 +288,24 @@ export async function selectFile(
 /**
  * Finds every key and value of the file matching `query`, as the app's Find matches them, in the
  * file's order: the first `max`, and how many there are. With a selection, only within what it
- * finds, each match still by its path in the file.
+ * finds, each match still by its path in the file. With none, the files a markdown file embeds are
+ * searched too; `warnings` say which couldn't be.
  */
 export async function searchFile(
 	input: DataInput,
 	query: ValueQuery,
 	o: SearchOptions
-): Promise<{ found: Found[]; total: number }> {
+): Promise<{ found: Found[]; total: number; warnings: string[] }> {
 	const read = await readValue(input, o);
 	const select = o.select ?? selectQuery(read.auiOptions, read.markdown);
-	const parts = read.parts(
-		select,
-		o.select === undefined ? '"$".select' : '--select'
-	);
+	const embeds =
+		select === undefined && read.markdown
+			? await searchedEmbeds(input, read, o)
+			: undefined;
+	const parts: Match[] = embeds
+		? [embeds.part]
+		: read.parts(select, o.select === undefined ? '"$".select' : '--select');
+	const { optionsAt } = embeds ?? read;
 	const found: Found[] = [];
 	let total = 0;
 	for (const part of parts) {
@@ -204,22 +316,27 @@ export async function searchFile(
 			() =>
 				new ShownTexts(part.value, {
 					format: o.format ?? {},
-					optionsAt: (at) => read.optionsAt([...part.path, ...at])
+					optionsAt: (at) => optionsAt([...part.path, ...at])
 				}).step()
 		);
 		total += r.total;
 		for (const hit of firstOf(r.hits, o.max - found.length)) {
 			const at = [...part.path, ...hit.path];
+			const embed = await embeds?.placeOf(hit);
+			// A row's line is its first value's holding a word.
+			const first = hit.parts?.[0];
+			let line: number | undefined;
+			// What an embed shows is in another file: the embed's own line.
+			if (embed || at[2] === 'caption') line = read.lineOf(at.slice(0, 2));
+			else if (first) line = read.lineOf([...part.path, ...first]);
+			else line = read.lineOf(at, matched(hit));
 			found.push({
-				...foundOf(
-					hit,
-					pathPattern(at),
-					// A row's line is its first value's holding a word.
-					hit.parts?.length
-						? read.lineOf([...part.path, ...hit.parts[0]])
-						: read.lineOf(at, matched(hit))
+				...foundOf(hit, pathPattern(at), line),
+				...defined(
+					'section',
+					hit.key && !embed ? undefined : read.sectionOf(at, hit)
 				),
-				...defined('section', hit.key ? undefined : read.sectionOf(at, hit)),
+				...defined('embed', embed),
 				...defined(
 					'parts',
 					hit.parts?.map((p) => pathPattern([...part.path, ...p]))
@@ -227,7 +344,7 @@ export async function searchFile(
 			});
 		}
 	}
-	return { found, total };
+	return { found, total, warnings: embeds?.warnings ?? [] };
 }
 
 /** Keeps `max` of the matches listed, the field names among them first: there are few, and one is most often what was looked for. */

@@ -26,6 +26,8 @@ interface ShownPlace {
 	/** Names the field the values are under, which their format goes by; a list's items go by the list's. */
 	key: string | undefined;
 	options: FieldOptions | undefined;
+	/** Holds the options of the document it is in, or of the data a markdown file holds or embeds there. */
+	root: FieldOptions | undefined;
 	/** Marks a place whose values show as written, or not at all: a mask covers them, an option hides them. */
 	asWritten: boolean;
 	fields: Map<string | number, ShownPlace>;
@@ -90,6 +92,7 @@ export class ShownTexts {
 			path,
 			key,
 			options,
+			root: up ? up.root : options,
 			asWritten: !!up?.asWritten || !!options?.mask || !!options?.hidden,
 			fields: new Map(),
 			texts: new Map()
@@ -103,7 +106,7 @@ export class ShownTexts {
 		key: string | number
 	) => {
 		const up = parent === -1 ? undefined : this.#branches[parent];
-		const place = up ? this.#below(up.place, key) : this.#root;
+		const place = up ? this.#below(up.place, key, parent) : this.#root;
 		if (isBranch(value))
 			this.#branches[at] = {
 				value,
@@ -127,8 +130,11 @@ export class ShownTexts {
 	};
 
 	/** Finds the place `key` below `up`: one for every item of a list, but one for each block of a markdown file. */
-	#below(up: ShownPlace, key: string | number): ShownPlace {
-		const inFile = this.#walk.markdown ? up.path.length : 0;
+	#below(up: ShownPlace, key: string | number, parent: number): ShownPlace {
+		const walk = this.#walk;
+		// How deep in a markdown file's own structure: its front matter holds the reader's fields.
+		const inFile =
+			walk.markdown && !walk.inFront[parent] ? walk.depth[parent] : 0;
 		if (typeof key === 'number' && inFile !== 1)
 			return (up.items ??= this.#place([...up.path, key], up.key, up));
 		let below = up.fields.get(key);
@@ -139,7 +145,9 @@ export class ShownTexts {
 				up
 			);
 			// A markdown file's own text shows as it reads, not as a value.
-			if (inFile === 2 && key === 'text') below.asWritten = true;
+			if (inFile === 2 && (key === 'text' || key === 'caption'))
+				below.asWritten = true;
+			if (inFile === 2 && key === 'value') below.root = below.options;
 			up.fields.set(key, below);
 		}
 		return below;
@@ -158,7 +166,7 @@ export class ShownTexts {
 		if (
 			typeof value === 'string'
 			&& isPlainObject(up?.value)
-			&& isClefTemplate(place.key, this.#root.options)
+			&& isClefTemplate(place.key, place.root)
 		)
 			return fillTemplate(value, up.value, up.value['@r']);
 		const known = place.texts.get(written);

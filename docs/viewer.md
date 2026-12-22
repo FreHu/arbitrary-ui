@@ -242,6 +242,11 @@ Both ignore case and accents, except a regular expression. Both find a value as 
 - **A match a table's filter or search hides** is marked hidden in the list, and the count says how many are. The position counts only the matches on show: "1 of 2, 1 hidden" for three matches. With every match hidden, it reads "3 matches, all hidden". The arrows and Enter skip hidden matches. Pick one in the list to clear the filter or search that hides it. Nothing is cleared unless you ask, since the filter is part of the view you saved.
 - **On a big file**, matches come in as they are found. **Stop** ends the search and keeps what it found. The first search takes longest, as it works out what every value shows.
 - **In markdown**, each match is named by the paragraph, list or heading it is in.
+- **Embedded files** are searched with the markdown file, as far as the page shows them. The list names the file: `Timings › steps.csv › #2 › Step`.
+  - A file is searched once it is read into the page. Until then only its caption is.
+  - A big Parquet file is searched in the rows shown.
+  - An embed inside an embedded file is a link, so only its text is searched. The same goes for a file that can't show.
+  - A masked value in an embedded file isn't found.
 - **A number typed as written in a file**, such as `1.50`, `1e3` or YAML's `0x1F`, finds the numbers of that value. A number with more digits than a JavaScript number holds, such as `0.1234567890123456789012`, is found by every digit written.
 - **A value that matches only as written**, such as a date shown in another form, is marked as a whole. One that matches only as shown is listed as shown.
 - **Masked values** are found by their value as written. The match list shows that value, and the preview keeps the mask. An exported page doesn't hold the value, so it isn't found there.

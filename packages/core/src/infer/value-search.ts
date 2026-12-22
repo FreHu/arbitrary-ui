@@ -8,10 +8,14 @@ import { losesDigits, writtenIn } from './values/written-digits';
 import { fold, hasEveryWord, queryWords } from './fold';
 import type { Path } from './aui';
 
-/** Names the field of each markdown block that holds what the reader sees; a text block's is `text`. */
-const MARKDOWN_BLOCK_VALUE: Record<string, string> = {
-	table: 'rows',
-	data: 'value'
+/**
+ * Names the fields of each markdown block that hold what the reader sees; a text block's is `text`. An embed's
+ * are there where the page shows them (markdownSearchShape): a file not read yet leaves its caption alone.
+ */
+const MARKDOWN_BLOCK_VALUE: Record<string, string[]> = {
+	table: ['rows'],
+	data: ['value'],
+	embed: ['caption', 'value']
 };
 
 /**
@@ -99,6 +103,8 @@ export class DocumentWalk {
 	readonly markdown: boolean;
 	readonly depth: number[] = [];
 	readonly inFront: boolean[] = [];
+	/** Holds the walked entries that are embeds: a markdown file one shows is walked as a file of its own, its depth from 0. */
+	readonly #embeds = new Set<number>();
 
 	constructor(root: unknown) {
 		this.#todo = [root];
@@ -148,10 +154,16 @@ export class DocumentWalk {
 			const key = todoKey.pop()!;
 			const at = this.#at++;
 			if (this.markdown) {
-				this.depth[at] = parent === -1 ? 0 : this.depth[parent] + 1;
+				const file =
+					parent === -1
+					|| (this.#embeds.has(parent)
+						&& key === 'value'
+						&& isMarkdownShaped(value));
+				this.depth[at] = file ? 0 : this.depth[parent] + 1;
 				this.inFront[at] =
-					parent !== -1
-					&& (this.inFront[parent] || (parent === 0 && key === 'frontMatter'));
+					!file
+					&& (this.inFront[parent]
+						|| (this.depth[parent] === 0 && key === 'frontMatter'));
 			}
 			visit(at, value, parent, key);
 			if (!isBranch(value)) continue;
@@ -167,9 +179,13 @@ export class DocumentWalk {
 			else {
 				const block =
 					this.markdown && !this.inFront[at] && this.depth[at] === 2;
-				const keys = block
-					? [MARKDOWN_BLOCK_VALUE[(value as { kind: string }).kind] ?? 'text']
+				const { kind } = value as { kind?: string };
+				const embed = block && kind === 'embed';
+				if (embed) this.#embeds.add(at);
+				let keys = block
+					? (MARKDOWN_BLOCK_VALUE[kind ?? ''] ?? ['text'])
 					: Object.keys(value);
+				if (embed) keys = keys.filter((k) => k in value);
 				for (let i = keys.length - 1; i >= 0; i--) {
 					todo.push(
 						written?.get(keys[i]) ?? (value as Record<string, unknown>)[keys[i]]

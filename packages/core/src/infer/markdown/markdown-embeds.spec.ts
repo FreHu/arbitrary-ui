@@ -13,7 +13,8 @@ import {
 	embedTarget
 } from './markdown-embeds';
 import { placeBlockOptions } from './markdown-options';
-import { parseAui } from '../aui';
+import { parseAui, pathPattern } from '../aui';
+import { searchValues } from '../value-search';
 
 /** Lists the embeds a text reads as. */
 const embedsIn = (text: string) =>
@@ -198,9 +199,41 @@ describe('markdown embeds', () => {
 		expect(embedsMarkdown({ path: 'part.yaml' })).toBe(false);
 	});
 
-	it('is searched by its caption alone', () => {
+	it('is searched by its caption, and by what its file holds once that is read', () => {
 		const doc = parseMarkdown('[Timings](timings.csv "embed")');
-		expect(markdownSearchShape(doc).blocks).toEqual([{ caption: 'Timings' }]);
+		const found = (text: string, value?: unknown) =>
+			searchValues(
+				markdownSearchShape(doc, value ? new Map([[0, { value }]]) : undefined),
+				{ text, keys: true }
+			).hits.map((h) => pathPattern(h.path));
+		expect(found('timings')).toEqual(['$.blocks[0].caption']);
+		expect(found('3400')).toEqual([]);
+		const rows = [{ step: 'test', ms: 3400 }];
+		expect(found('3400', rows)).toEqual(['$.blocks[0].value[0].ms']);
+		expect(found('step', rows)).toEqual(['$.blocks[0].value[0].step']);
+		// Its own structure is no field to find, whichever file it is in.
+		expect(found('value', rows)).toEqual([]);
+	});
+
+	it('is searched part by part where its file is markdown, whose own embeds stay links', () => {
+		const doc = parseMarkdown('[Part](part.md "embed")');
+		const part = parseMarkdown(
+			'---\nowner: Ada\n---\n\n# Costs\n\nIn Vienna.\n\n| city | n |\n|---|---|\n| Vienna | 2 |\n\n[Vienna](v.csv "embed")\n'
+		);
+		const found = (text: string) =>
+			searchValues(markdownSearchShape(doc, new Map([[0, { value: part }]])), {
+				text,
+				keys: true
+			}).hits.map((h) => pathPattern(h.path));
+		expect(found('vienna')).toEqual([
+			'$.blocks[0].value.blocks[0].text[1]',
+			'$.blocks[0].value.blocks[1].rows[0].city',
+			'$.blocks[0].value.blocks[2].caption'
+		]);
+		expect(found('ada')).toEqual(['$.blocks[0].value.frontMatter.owner']);
+		// How markdown is kept is no field.
+		expect(found('blocks')).toEqual([]);
+		expect(found('rows')).toEqual([]);
 	});
 });
 

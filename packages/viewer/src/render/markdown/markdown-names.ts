@@ -1,5 +1,6 @@
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
 	markdownPartAt,
 	markdownSection,
@@ -54,16 +55,48 @@ export function markdownPlaceName(
 	return [section, ...more].join(SECTION_SEPARATOR);
 }
 
+/** Describes a search's match, as far as its name needs. */
+interface NamedHit {
+	path: Path;
+	key?: true;
+	text: string;
+	ranges: [number, number][];
+	cutStart?: boolean;
+}
+
+/**
+ * Names where a match is in a file the document embeds: the headings over the embed, the file's name, then
+ * the place in it ("Timings › steps.csv › Item 2 › Took"). `segment` takes paths in the document.
+ */
+export function embeddedHitName(
+	doc: MarkdownDoc,
+	hit: NamedHit,
+	embed: { file: string; value: unknown },
+	segment: (p: string | number, at: Path) => string
+): string {
+	const under = hit.path.slice(0, 3);
+	const inside = hit.path.slice(3);
+	const inFile = (p: string | number, at: Path) =>
+		segment(p, [...under, ...at]);
+	// Text above the file's first heading: its name says where that is.
+	const above =
+		embed.value instanceof MarkdownDoc && !hit.key && inside[0] === 'blocks';
+	const place =
+		markdownHitName(embed.value, { ...hit, path: inside }, inFile)
+		?? (above
+			? undefined
+			: inside
+					.map((p, i) => inFile(p, inside.slice(0, i + 1)))
+					.join(SECTION_SEPARATOR));
+	return [markdownSection(doc, under), baseName(embed.file), place]
+		.filter(Boolean)
+		.join(SECTION_SEPARATOR);
+}
+
 /** Names where a search's match is in a markdown file (see markdownPlaceName). */
 export function markdownHitName(
 	doc: unknown,
-	hit: {
-		path: Path;
-		key?: true;
-		text: string;
-		ranges: [number, number][];
-		cutStart?: boolean;
-	},
+	hit: NamedHit,
 	segment: (p: string | number, at: Path) => string
 ): string | undefined {
 	if (!(doc instanceof MarkdownDoc) || hit.key) return undefined;
