@@ -113,4 +113,39 @@ describe('addFieldsFile', () => {
 			{ id: 2, qty: 4 }
 		]);
 	});
+
+	it('targets only tables matching tables patterns when given', async () => {
+		const path = write({
+			'shop.json': JSON.stringify({
+				orders: [
+					{
+						id: 1,
+						email: 'a@x',
+						lines: [
+							{ id: 10, sku: 'x', email: 'la@x' },
+							{ id: 11, sku: 'y', email: 'lb@x' }
+						]
+					},
+					{
+						id: 2,
+						email: 'b@x',
+						lines: [
+							{ id: 20, sku: 'z', email: 'lc@x' },
+							{ id: 21, sku: 'w', email: 'ld@x' }
+						]
+					}
+				]
+			})
+		});
+		const { copy } = await addFieldsFile(path, o(), {
+			tables: ['$.orders[].lines'],
+			drop: ['email']
+		});
+		expect(droppedLines(copy)).toEqual(['$.orders[].lines: email']);
+		const parsed = JSON.parse(copy.text) as {
+			orders: { email: string; lines: Record<string, unknown>[] }[];
+		};
+		expect(parsed.orders.map((ord) => ord.email)).toEqual(['a@x', 'b@x']);
+		expect(parsed.orders[0].lines[0]).toEqual({ id: 10, sku: 'x' });
+	});
 });

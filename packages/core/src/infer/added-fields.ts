@@ -2,7 +2,7 @@
 // converted money) into the data as real fields, for software that can't read the
 // nesting. Computed by the code that fills the table, so the copy holds what the table shows.
 import { isPlainObject } from './guards';
-import { EACH, type AuiOptions, type Path } from './aui';
+import { EACH, matches, parsePattern, type AuiOptions, type Path } from './aui';
 import { setOwn } from './record';
 import { keepWritten } from './values/written-digits';
 import type { ColumnKey, RowKey } from './shape';
@@ -34,6 +34,8 @@ export interface DropOptions {
 	drop?: readonly string[];
 	/** Keeps only these column names in tables (applied before `drop` and `hidden`). */
 	pick?: readonly string[];
+	/** Limits `drop` and `pick` to tables matching these path patterns (e.g. `$`, `$.orders`, `$.orders[].lines`). Default: outermost table(s). */
+	tables?: readonly string[];
 }
 
 /** Holds the fields dropped from one table. */
@@ -66,6 +68,16 @@ export function withAddedFields(
 	dropOpts?: DropOptions
 ): WithAddedFields {
 	const { doc, optionsAt } = readAsShown(value, auiOptions, under);
+	const tablePatterns = dropOpts?.tables?.length
+		? dropOpts.tables.map((raw) => {
+				const segments = parsePattern(raw);
+				if (segments === undefined)
+					throw new Error(
+						`Invalid table path "${raw}" (use $, $.orders, $.orders[].lines, ...).`
+					);
+				return segments;
+			})
+		: undefined;
 	const added: AddedFields[] = [];
 	const dropped: DroppedFields[] = [];
 
@@ -76,7 +88,17 @@ export function withAddedFields(
 	): unknown => {
 		// Past this, nesting is copied as it is.
 		if (!mayHoldTables(v, place)) return v;
-		const table = tableFields(v, place, optionsAt, dropOpts, allowNameDrop);
+		const explicitMatch = tablePatterns
+			? tablePatterns.some((segments) => matches(segments, place.path))
+			: false;
+		const table = tableFields(
+			v,
+			place,
+			optionsAt,
+			dropOpts,
+			tablePatterns ? explicitMatch : allowNameDrop,
+			explicitMatch
+		);
 		const childAllowNameDrop = allowNameDrop && !table.isTable;
 		let changed = false;
 		const inner = innerPlaces(v, place).map(([k, x, at]) => {
@@ -126,15 +148,16 @@ export function withAddedFields(
 
 /**
  * Returns the added and dropped fields of the table at `path`. `drop` and `pick` apply only when
- * `allowNameDrop` is true (outermost table, never nested tables inside rows); `hidden` applies at
- * every table because `.aui.json` scopes it by path.
+ * `allowNameDrop` is true (outermost table by default, or tables matching `dropOpts.tables`);
+ * `hidden` applies at every table because `.aui.json` scopes it by path.
  */
 function tableFields(
 	value: unknown,
 	{ path, key, parent }: TablePlace,
 	optionsAt: OptionsAt,
 	dropOpts: DropOptions | undefined,
-	allowNameDrop: boolean
+	allowNameDrop: boolean,
+	explicitMatch: boolean
 ): {
 	isTable: boolean;
 	fields?: AddedFields;
@@ -142,7 +165,16 @@ function tableFields(
 	rows: Map<RowKey, Record<string, unknown>>;
 } {
 	const table = shownTable(value, key, parent, path, optionsAt);
-	if (!table) return { isTable: false, rows: new Map() };
+	if (!table) {
+		const fallback =
+			explicitMatch
+			&& Array.isArray(value)
+			&& value.length > 0
+			&& value.every(isPlainObject)
+				? plainArrayDrop(value, path, optionsAt, dropOpts)
+				: undefined;
+		return { isTable: false, rows: new Map(), ...fallback };
+	}
 	const base = table.shape.columns;
 	const columns = table.columns;
 	const pickSet =
@@ -183,6 +215,38 @@ function tableFields(
 		fields: fields.length ? { path, fields, after } : undefined,
 		dropped: droppedCols.length ? { path, fields: droppedCols } : undefined,
 		rows
+	};
+}
+
+/**
+ * Drops columns from a plain-object array explicitly named by `dropOpts.tables` even when
+ * `shownTable` skips it (for example a single-item `lineItems` array inside one order row).
+ */
+function plainArrayDrop(
+	value: Record<string, unknown>[],
+	path: Path,
+	optionsAt: OptionsAt,
+	dropOpts: DropOptions | undefined
+):
+	| { dropped: DroppedFields; rows: Map<RowKey, Record<string, unknown>> }
+	| undefined {
+	const pickSet = dropOpts?.pick?.length ? new Set(dropOpts.pick) : undefined;
+	const dropSet = dropOpts?.drop?.length ? new Set(dropOpts.drop) : undefined;
+	if (!pickSet && !dropSet && !dropOpts?.hidden) return undefined;
+	const columns = [...new Set(value.flatMap((item) => Object.keys(item)))];
+	const droppedCols = columns
+		.filter(
+			(c) =>
+				(pickSet ? !pickSet.has(c) : false)
+				|| !!dropSet?.has(c)
+				|| (!!dropOpts?.hidden
+					&& optionsAt([...path, EACH, c])?.hidden === true)
+		)
+		.map((c) => c as ColumnKey);
+	if (!droppedCols.length) return undefined;
+	return {
+		dropped: { path, fields: droppedCols },
+		rows: new Map(value.map((_, i) => [i, {}]))
 	};
 }
 

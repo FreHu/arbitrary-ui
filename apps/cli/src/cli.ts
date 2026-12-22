@@ -429,14 +429,18 @@ async function addFieldsCommand(args: string[]) {
 		...READ_FLAGS,
 		'drop-hidden': { type: 'boolean' },
 		drop: { type: 'string', multiple: true },
-		pick: { type: 'string', multiple: true }
+		pick: { type: 'string', multiple: true },
+		table: { type: 'string', multiple: true }
 	});
 	const path = oneFile('add-fields', positionals);
 	const drop = {
 		hidden: values['drop-hidden'],
 		drop: columnList(values.drop),
-		pick: columnList(values.pick)
+		pick: columnList(values.pick),
+		tables: values.table
 	};
+	if (drop.tables?.length && !drop.drop && !drop.pick)
+		throw new Error('--table needs --drop or --pick.');
 	const { copy, warnings } = await addFieldsFile(
 		path,
 		{

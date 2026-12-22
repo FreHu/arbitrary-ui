@@ -104,6 +104,8 @@ add-fields options:
   --drop-hidden          Drop columns whose options set hidden: true
   --drop <cols>          Drop these columns (comma-separated; repeatable)
   --pick <cols>          Keep only these columns (comma-separated; repeatable)
+  --table <path>         Table path(s) --drop and --pick apply to, e.g. $.orders[].lines
+                         (repeatable; default: outermost table(s))
   --options, --schema, --data-only, --compute    As for export
 
 set options:

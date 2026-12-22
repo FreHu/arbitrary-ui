@@ -270,4 +270,98 @@ describe('a copy of a data file with the added fields', () => {
 			{ path: [1, 'lineItems'], fields: ['email'] }
 		]);
 	});
+
+	it('targets explicit tables with tables patterns, including nested tables and sibling tables', () => {
+		const orders = [
+			{
+				id: 1,
+				email: 'ann@example.com',
+				lineItems: [
+					{ id: 10, sku: 'A-1', email: 'drop1@example.com' },
+					{ id: 11, sku: 'A-2', email: 'drop2@example.com' }
+				]
+			},
+			{
+				id: 2,
+				email: 'ben@example.com',
+				lineItems: [
+					{ id: 20, sku: 'B-1', email: 'drop3@example.com' },
+					{ id: 21, sku: 'B-2', email: 'drop4@example.com' }
+				]
+			}
+		];
+		const customers = [
+			{ id: 'c1', email: 'c1@example.com' },
+			{ id: 'c2', email: 'c2@example.com' }
+		];
+		const nested = JSON.stringify({ orders, customers });
+
+		// Nested table only: outer orders and sibling customers keep email.
+		const innerOnly = copyWithAddedFields(nested, 'shop.json', {}, undefined, {
+			tables: ['$.orders[].lineItems'],
+			drop: ['email']
+		})!;
+		expect(JSON.parse(innerOnly.text)).toEqual({
+			orders: orders.map((o) => ({
+				...o,
+				lineItems: o.lineItems.map(({ id, sku }) => ({ id, sku }))
+			})),
+			customers
+		});
+
+		// One sibling table only with pick: orders stays untouched.
+		const oneSibling = copyWithAddedFields(nested, 'shop.json', {}, undefined, {
+			tables: ['$.customers'],
+			pick: ['id']
+		})!;
+		expect(JSON.parse(oneSibling.text)).toEqual({
+			orders,
+			customers: [{ id: 'c1' }, { id: 'c2' }]
+		});
+
+		// Nested table only (including a 1-item array that shownTable skips): outer orders and sibling customers keep email.
+		const withSingleItem = JSON.stringify({
+			orders: [
+				{
+					id: 1,
+					email: 'ann@example.com',
+					lineItems: [{ id: 10, sku: 'A-1', email: 'drop-single@example.com' }]
+				},
+				orders[1]
+			],
+			customers
+		});
+		const singleInner = copyWithAddedFields(
+			withSingleItem,
+			'shop.json',
+			{},
+			undefined,
+			{
+				tables: ['$.orders[].lineItems'],
+				drop: ['email']
+			}
+		)!;
+		expect(JSON.parse(singleInner.text)).toEqual({
+			orders: [
+				{
+					id: 1,
+					email: 'ann@example.com',
+					lineItems: [{ id: 10, sku: 'A-1' }]
+				},
+				{
+					...orders[1],
+					lineItems: orders[1].lineItems.map(({ id, sku }) => ({ id, sku }))
+				}
+			],
+			customers
+		});
+
+		// Bare field name is not a path pattern.
+		expect(() =>
+			copyWithAddedFields(nested, 'shop.json', {}, undefined, {
+				tables: ['orders'],
+				drop: ['email']
+			})
+		).toThrow('Invalid table path "orders"');
+	});
 });
