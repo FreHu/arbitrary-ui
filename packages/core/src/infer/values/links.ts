@@ -1,6 +1,7 @@
 // Links values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
 // phone numbers to a call, a value to the address a `link` option's formula gives; addresses written
 // without scheme and query.
+import type { CompileOptions } from '../formula/compile';
 import { compileLink } from '../formula/link';
 import {
 	finiteNumber,
@@ -171,13 +172,14 @@ export function linkItem(
 /**
  * Builds the link a `link` option's formula makes for an item (linkItem): the formula reads its fields
  * as written. Undefined when the formula can't run, a value it needs is empty, or it gives no address
- * linkTo takes.
+ * linkTo takes. `clock` is the formula's (formulaClock).
  */
 export function linkFor(
 	formula: string,
-	item: Record<string, unknown>
+	item: Record<string, unknown>,
+	clock?: CompileOptions
 ): { href: string; title: string } | undefined {
-	const f = compileLink(formula);
+	const f = compileLink(formula, clock);
 	if ('error' in f) return undefined;
 	// A field the `mask` option bulleted would only lead to a wrong address.
 	if (

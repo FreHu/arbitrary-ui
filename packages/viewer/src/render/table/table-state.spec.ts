@@ -21,12 +21,16 @@ const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 function tableOf(
 	data: Record<string, unknown>[],
 	auiOptions: AuiOptions = {},
-	o: { scope?: string; choices?: ViewChoices } = {}
+	o: { scope?: string; choices?: ViewChoices; format?: FormatOptions } = {}
 ) {
 	const rows: Row[] = data.map((cells, key) => ({ key, cells }));
 	const choices = o.choices ?? new ViewChoices();
 	const settings = {
-		...settingsApart({ auiOptions, format: FORMAT, ids: new Map() }),
+		...settingsApart({
+			auiOptions,
+			format: o.format ?? FORMAT,
+			ids: new Map()
+		}),
 		choices,
 		fileOptions: auiOptions,
 		get auiOptions() {
@@ -70,6 +74,30 @@ describe('a table’s columns as shown', () => {
 			format: 'duration',
 			sourceUnit: 'ms'
 		});
+	});
+
+	it('work formulas out for the day the format fixes, as an exported page does', () => {
+		const t = tableOf(
+			[{ at: '2026-12-20', due: '2026-12-22', late: '2026-12-01' }],
+			{
+				$: {
+					compute: { day: 'today()', open: 'at < today()' },
+					check: { due: 'today()', late: 'today()' }
+				}
+			},
+			{
+				format: {
+					...FORMAT,
+					clock: { today: '2026-12-22', now: '2026-12-22T13:00:00Z' }
+				}
+			}
+		);
+		expect(t.columns.computed?.rows[0].cells).toMatchObject({
+			day: '2026-12-22',
+			open: true
+		});
+		const wrong = (c: string) => t.columns.checked?.checks.get(c)?.differ.size;
+		expect([wrong('due'), wrong('late')]).toEqual([0, 1]);
 	});
 
 	it('head a computed column with its name as written, a label over it winning', () => {

@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { Row } from '../shape';
 import {
 	compileFormula,
+	formulaClock,
 	type CompileOptions,
 	type Formula,
 	type FormulaError
 } from './compile';
+import { clockText, fixedClock } from './fixed-clock';
 import { computeColumn, keepRows } from './run';
 import { asData } from './values';
 
@@ -414,6 +416,47 @@ describe('dates', () => {
 		expect(lastHours.asOf).toEqual({ day: '2026-12-05', moment: now });
 		expect(lastHours.run({ at: '2026-12-05T13:00:00Z' })).toBe(true);
 		expect(formula('placed.month() == 12').asOf).toBeUndefined();
+	});
+
+	it('keeps the day of the zone it was fixed in, wherever it runs after', () => {
+		const at = new Date('2026-12-22T23:30:00Z');
+		const clock = fixedClock(at, 'Europe/Prague');
+		expect(clock).toEqual({
+			today: '2026-12-23',
+			now: '2026-12-23T00:30:00.000+01:00'
+		});
+		const o = formulaClock({ timeZone: 'America/New_York', clock });
+		expect(formula('today()', o).asOf).toEqual({ day: '2026-12-23' });
+		expect(formula('now()', o).asOf?.moment).toEqual(at);
+		// A moment in the data still falls on its day in the zone the page shows.
+		expect(formula('date(at)', o).run({ at: '2026-12-22T23:30:00Z' })).toEqual(
+			formula("date('2026-12-22')").run({})
+		);
+	});
+
+	it('says the day it was fixed on, and its time where the page shows another zone', () => {
+		const clock = fixedClock(new Date('2026-12-22T23:30:00Z'), 'Europe/Prague');
+		const text = (moment: boolean, timeZone: string) =>
+			clockText(clock, { moment, locale: 'en-US', timeZone }).replace(
+				/\u202f/g,
+				' '
+			);
+		// Midday to midnight apart, the day stays the one today() gives.
+		expect(text(false, 'America/New_York')).toBe('Dec 23, 2026');
+		expect(text(true, 'Europe/Vienna')).toBe('Dec 23, 2026, 12:30 AM');
+		expect(text(true, 'America/New_York')).toBe(
+			'Dec 23, 2026, 12:30 AM UTC+01:00'
+		);
+	});
+
+	it('tells when a formula reads the clock, and whether its time', () => {
+		const told: boolean[] = [];
+		const onclock = (moment: boolean) => told.push(moment);
+		formula('total * 2', { onclock });
+		expect(told).toEqual([]);
+		formula('today() - at', { onclock });
+		formula('now() - at', { onclock });
+		expect(told).toEqual([false, true]);
 	});
 
 	it('counts the time since the item before, in time order', () => {

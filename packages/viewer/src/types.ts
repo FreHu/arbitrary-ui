@@ -31,7 +31,7 @@ export interface ViewerSettings {
 	schema?: string;
 	/** Holds the files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
 	schemaFiles?: Record<string, string>;
-	format: Omit<FormatOptions, 'now'>;
+	format: Omit<FormatOptions, 'now' | 'onclock'>;
 	/**
 	 * Lists the words that mean a missing value in a table's column of numbers or dates (a CSV's `NULL`,
 	 * `NA`); unset, core's MISSING_WORDS.

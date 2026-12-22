@@ -9,6 +9,7 @@ import {
 	type FormulaProblem,
 	type FormulaTrial
 } from '@arbitrary-ui/core/infer/formula/table';
+import { formulaClock } from '@arbitrary-ui/core/infer/formula/compile';
 import { problemText } from '@arbitrary-ui/core/infer/formula/words';
 import {
 	EACH,
@@ -445,7 +446,7 @@ export function formulaTrialOf(
 	o: TrialOptions = {}
 ): TableTrial[] {
 	const clock = {
-		timeZone: format.timeZone,
+		...formulaClock(format),
 		...(o.every && { budgetMs: Infinity })
 	};
 	const asked = o.table === undefined ? undefined : parsePattern(o.table);
@@ -527,7 +528,7 @@ export function scattersWithoutDots(
 				place.parent,
 				place.path,
 				optionsAt,
-				{ timeZone: format.timeZone }
+				formulaClock(format)
 			);
 			const sc = drawn?.fieldOptions?.scatter;
 			if (!sc) return undefined;
@@ -580,9 +581,7 @@ function tableReport(
 		place.parent,
 		place.path,
 		optionsAt,
-		{
-			timeZone: format.timeZone
-		}
+		formulaClock(format)
 	);
 	if (!drawn) return undefined;
 	const state = stateOf(drawn, place, settings);

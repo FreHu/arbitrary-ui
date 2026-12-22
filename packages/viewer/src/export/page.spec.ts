@@ -7,7 +7,7 @@ import {
 	markdownHeadings,
 	parseMarkdown
 } from '@arbitrary-ui/core/infer/markdown';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
 import {
 	CODE_ID,
 	COLUMNS_TYPE,
@@ -27,11 +27,13 @@ import {
 	type JsonSafe
 } from './page';
 
+const CLOCK = { today: '2026-12-22', now: '2026-12-22T14:00:00.000+01:00' };
+
 const doc = (value: unknown): ExportedDoc => ({
 	title: 'orders </title><b>',
 	value,
 	auiOptions: { $: { title: '</script><script>alert(1)</script>' } },
-	format: { locale: 'en' },
+	format: { locale: 'en', clock: CLOCK },
 	theme: '',
 	css: '',
 	language: 'en'
@@ -65,6 +67,21 @@ describe('exportHtml', () => {
 				catalogs: { 'zh-CN': { 'common.copy': '复制' } }
 			})
 		).toContain('<html lang="zh-CN">');
+	});
+
+	it('fixes the day its formulas read to the day of the export, in its time zone', async () => {
+		vi.useFakeTimers({ now: new Date('2026-12-22T23:30:00Z') });
+		onTestFinished(() => void vi.useRealTimers());
+		const html = await exportHtml(
+			{ js: '', css: '' },
+			{ ...doc([]), format: { timeZone: 'Europe/Prague' } },
+			readable
+		);
+		expect(await readBack(html)).toMatchObject({
+			format: {
+				clock: { today: '2026-12-23', now: '2026-12-23T00:30:00.000+01:00' }
+			}
+		});
 	});
 
 	it('carries the document compressed, and reads it back as it was', async () => {

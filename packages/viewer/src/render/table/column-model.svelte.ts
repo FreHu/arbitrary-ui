@@ -82,6 +82,7 @@ import {
 	linkProblems,
 	placeComputed
 } from '@arbitrary-ui/core/infer/formula/table';
+import { formulaClock } from '@arbitrary-ui/core/infer/formula/compile';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	optionsAt,
@@ -455,7 +456,7 @@ export class ColumnModel {
 			this.#withConversions,
 			compute,
 			(c) => this.resolveColumnOptions(columnKey(c)),
-			{ timeZone: this.#host.settings.format.timeZone }
+			formulaClock(this.#host.settings.format)
 		);
 	});
 
@@ -491,7 +492,7 @@ export class ColumnModel {
 			this.#withConversions,
 			compute,
 			(c) => this.resolveColumnOptions(columnKey(c)),
-			{ timeZone: this.#host.settings.format.timeZone }
+			formulaClock(this.#host.settings.format)
 		);
 		const after = new Map(computed.rows.map((r) => [r.key, r.cells]));
 		const changed = new Map<RowKey, Record<string, unknown>>();
@@ -565,7 +566,7 @@ export class ColumnModel {
 			check,
 			(c) => this.resolveColumnOptions(columnKey(c)),
 			{
-				timeZone: this.#host.settings.format.timeZone,
+				...formulaClock(this.#host.settings.format),
 				computed: computed?.kinds
 			}
 		);

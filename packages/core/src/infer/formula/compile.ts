@@ -15,6 +15,7 @@ import {
 import { isPlainObject } from '../guards';
 import { oneLine, shorten } from '../shorten';
 import { formulaFunction, takesList, type FormulaFunction } from './functions';
+import type { FixedClock } from './fixed-clock';
 import { dayIn, LIBRARY, type Clock } from './library';
 import { riskyPattern } from './patterns';
 import { marksMany } from './shapes';
@@ -95,7 +96,24 @@ export interface CompileOptions {
 	now?: Date;
 	/** Names the zone a moment's day is taken in: the display time zone. */
 	timeZone?: string;
+	/** Told as a formula that reads the clock is compiled; `moment` when it reads `now()`, not `today()` alone. */
+	onclock?: (moment: boolean) => void;
 }
+
+/** Gives the clock formulas run on for a document's format: the one it fixes, else the reader's. */
+export const formulaClock = ({
+	timeZone,
+	clock,
+	onclock
+}: {
+	timeZone?: string;
+	clock?: FixedClock;
+	onclock?: CompileOptions['onclock'];
+}): CompileOptions => ({
+	timeZone,
+	onclock,
+	...(clock && { today: clock.today, now: new Date(clock.now) })
+});
 
 /** Holds what a closure reads: the item names are fields of, the table's item, its place. */
 interface Env {
@@ -147,6 +165,7 @@ export function compileFormula(
 		reads: [...c.reads],
 		windows: c.windows
 	};
+	if (c.readsClock) options.onclock?.(c.readsNow);
 	if (c.readsClock)
 		formula.asOf = c.readsNow
 			? { day: clock.today.iso, moment: now }

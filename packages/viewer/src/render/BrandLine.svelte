@@ -46,15 +46,6 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.brand {
-			padding: 0.5rem 0.625rem 0.75rem;
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
-			@media (width >= 48rem) {
-				padding-inline: 1rem;
-			}
-		}
 		.home {
 			@media (hover: hover) {
 				&:hover {

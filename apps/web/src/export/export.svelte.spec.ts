@@ -144,6 +144,53 @@ describe('an exported page', () => {
 		);
 	});
 
+	it('says which day its formulas were worked out for, only where one reads the clock', async () => {
+		const clock = {
+			today: '2026-12-22',
+			now: '2026-12-22T14:05:00.000+00:00'
+		};
+		const note = async (compute: Record<string, string>, fixed = true) => {
+			const shown = await render(ValueViewer, {
+				value: [
+					{ id: 1, at: '2026-12-20' },
+					{ id: 2, at: '2026-12-21' }
+				],
+				settings: {
+					auiOptions: { $: { compute } },
+					format: {
+						locale: 'en-US',
+						timeZone: 'UTC',
+						...(fixed && { clock })
+					},
+					theme: '',
+					css: '',
+					language: 'en',
+					brand: false,
+					catalogs: { en: JSON.parse(enText) as Catalog }
+				}
+			});
+			await expect
+				.poll(() => document.querySelectorAll('.au-table tbody tr').length)
+				.toBe(2);
+			await new Promise((done) => setTimeout(done, 50));
+			const said = document
+				.querySelector('.au-formulas-as-of')
+				?.textContent.trim()
+				.replace(/\u202f/g, ' ');
+			await shown.unmount();
+			return said;
+		};
+		expect(await note({ age: 'today() - at' })).toBe(
+			'Formulas as of Dec 22, 2026'
+		);
+		expect(await note({ age: 'now() - at' })).toBe(
+			'Formulas as of Dec 22, 2026, 2:05 PM'
+		);
+		expect(await note({ twice: 'id * 2' })).toBeUndefined();
+		// The app's formulas read today's date.
+		expect(await note({ age: 'today() - at' }, false)).toBeUndefined();
+	});
+
 	it('heads the printed page with its file’s name and where it was exported from, above the document', async () => {
 		await render(ValueViewer, {
 			value: [{ id: 1 }],

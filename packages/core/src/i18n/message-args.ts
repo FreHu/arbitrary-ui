@@ -440,6 +440,7 @@ export interface MessageArgs {
 	'document.exportDamaged': never;
 	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
+	'document.formulasAsOf': { when: string | number };
 	'document.keyRepeated': { count: number; n: string | number };
 	'document.longRow': { count: number; line: string | number; n: string | number };
 	'document.longRows': { count: number; n: string | number };

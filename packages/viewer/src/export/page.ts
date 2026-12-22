@@ -4,6 +4,7 @@ import {
 } from '@arbitrary-ui/core/infer/formats/base64';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import { fixedClock } from '@arbitrary-ui/core/infer/formula/fixed-clock';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { packColumns } from '@arbitrary-ui/core/infer/json-columns/pack';
 import { unpackColumns } from '@arbitrary-ui/core/infer/json-columns/unpack';
@@ -357,6 +358,13 @@ export async function exportParts(
 		...doc,
 		value: masked(doc.value, doc.auiOptions, doc.path),
 		...(doc.value instanceof MarkdownDoc && { markdown: true })
+	};
+	const { format } = doc;
+	// The page's data can't change, so neither does the day its formulas read: the exporter's, in the
+	// page's own time zone or, without one, theirs.
+	carried.format = {
+		...format,
+		clock: format.clock ?? fixedClock(new Date(), format.timeZone)
 	};
 	const nonFinite = nonFiniteOf(carried.value);
 	const json = (readable ? scriptJson : stringify)(

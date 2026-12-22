@@ -2,7 +2,11 @@
 // structure and stays as written; every value from the data is encoded for where it lands (a path,
 // the query, the fragment), so whatever characters it holds, it arrives in the link as written.
 import { hasScheme } from '../guards';
-import { compileFormula, type FormulaError } from './compile';
+import {
+	compileFormula,
+	type CompileOptions,
+	type FormulaError
+} from './compile';
 import { parseFormula, type Node } from './syntax';
 import { Day, isBlank, Money, Moment, textOf } from './values';
 
@@ -48,15 +52,20 @@ function linkText(v: unknown): string | undefined {
 }
 
 /** Builds the pieces of `node`, compiling each part that comes from the data as a formula of its own. */
-function build(node: Node, text: string, reads: Set<string>): Pieces {
+function build(
+	node: Node,
+	text: string,
+	reads: Set<string>,
+	clock: CompileOptions
+): Pieces {
 	if (node.type === 'text') {
 		const piece = [{ text: node.value, literal: true }];
 		return () => piece;
 	}
 	if (node.type === 'null') return () => null;
 	if (joinsText(node) && node.type === 'binary') {
-		const left = build(node.left, text, reads);
-		const right = build(node.right, text, reads);
+		const left = build(node.left, text, reads, clock);
+		const right = build(node.right, text, reads, clock);
 		return (cells) => {
 			const a = left(cells);
 			const b = a && right(cells);
@@ -64,16 +73,16 @@ function build(node: Node, text: string, reads: Set<string>): Pieces {
 		};
 	}
 	if (node.type === 'ternary') {
-		const test = data(node.test, text, reads);
-		const then = build(node.then, text, reads);
-		const otherwise = build(node.otherwise, text, reads);
+		const test = data(node.test, text, reads, clock);
+		const then = build(node.then, text, reads, clock);
+		const otherwise = build(node.otherwise, text, reads, clock);
 		return (cells) => {
 			const c = test(cells);
 			if (c === true) return then(cells);
 			return c === false || isBlank(c) ? otherwise(cells) : null;
 		};
 	}
-	const value = data(node, text, reads);
+	const value = data(node, text, reads, clock);
 	return (cells) => {
 		const t = linkText(value(cells));
 		return t === undefined ? null : [{ text: t, literal: false }];
@@ -84,9 +93,10 @@ function build(node: Node, text: string, reads: Set<string>): Pieces {
 function data(
 	node: Node,
 	text: string,
-	reads: Set<string>
+	reads: Set<string>,
+	clock: CompileOptions
 ): (cells: Record<string, unknown>) => unknown {
-	const f = compileFormula(text.slice(node.start, node.end));
+	const f = compileFormula(text.slice(node.start, node.end), clock);
 	if ('error' in f)
 		throw new Refused({
 			...f.error,
@@ -135,13 +145,19 @@ export function joinedLink(pieces: readonly Piece[]): string {
 	return out;
 }
 
-/** Remembers each link formula compiled, by its text: the same option runs for every cell. */
+/** Remembers each link formula compiled, by its text and clock: the same option runs for every cell. */
 const COMPILED = new Map<string, LinkFormula>();
 const MAX_COMPILED = 200;
 
 /** Compiles a `link` option's formula, or says why it can't run. */
-export function compileLink(text: string): LinkFormula {
-	const known = COMPILED.get(text);
+export function compileLink(
+	text: string,
+	clock: CompileOptions = {}
+): LinkFormula {
+	const id = [clock.today, clock.now?.getTime(), clock.timeZone, text].join(
+		'\n'
+	);
+	const known = COMPILED.get(id);
 	if (known) return known;
 	let out: LinkFormula;
 	const { node, problems } = parseFormula(text);
@@ -151,7 +167,7 @@ export function compileLink(text: string): LinkFormula {
 	} else {
 		const reads = new Set<string>();
 		try {
-			const pieces = build(node, text, reads);
+			const pieces = build(node, text, reads, clock);
 			out = {
 				run: (cells) => {
 					const ps = pieces(cells);
@@ -165,6 +181,6 @@ export function compileLink(text: string): LinkFormula {
 		}
 	}
 	if (COMPILED.size >= MAX_COMPILED) COMPILED.clear();
-	COMPILED.set(text, out);
+	COMPILED.set(id, out);
 	return out;
 }

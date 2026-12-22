@@ -91,6 +91,8 @@ import {
 	type DecimalText
 } from './values/written-digits';
 import { unitOf } from './values/units';
+import { formulaClock } from './formula/compile';
+import type { FixedClock } from './formula/fixed-clock';
 import { t } from '../i18n/language.svelte';
 
 type BuiltinKind =
@@ -202,6 +204,10 @@ export interface FormatOptions {
 	dates?: 'absolute' | 'relative';
 	/** Sets "now" for relative dates, in ms; fixed in tests, else the moment of formatting. */
 	now?: number;
+	/** Fixes the day and moment formulas read (`today()`, `now()`): an exported page's. Unset, the reader's. */
+	clock?: FixedClock;
+	/** Told as a formula that reads the clock is compiled (CompileOptions): an exported page then says its day. */
+	onclock?: (moment: boolean) => void;
 	/** Chooses headings as readable labels ("Order Number") or the property names ("orderNumber"). */
 	keys?: 'labels' | 'names';
 	/**
@@ -595,7 +601,11 @@ export function formatValue(
 	// href is its source, so a link would replace the image.
 	const link =
 		typeof fieldOptions?.link === 'string' && f.kind !== 'image'
-			? linkFor(fieldOptions.link, linkItem(parent, key, value))
+			? linkFor(
+					fieldOptions.link,
+					linkItem(parent, key, value),
+					formulaClock(o)
+				)
 			: undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
 	let title = named !== undefined && !apart ? f.text : f.title;

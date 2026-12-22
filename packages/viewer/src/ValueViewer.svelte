@@ -4,6 +4,8 @@
 	import DocumentViews from './document/DocumentViews.svelte';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
+	import FormulasAsOf from './render/FormulasAsOf.svelte';
+	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import {
 		followColorScheme,
 		useFonts,
@@ -30,7 +32,21 @@
 		/** Points to the element carrying the color scheme and fonts (`data-color-scheme`); unset, the page's html. */
 		scheme?: HTMLElement;
 	} = $props();
-	const settings = $derived(views.settings);
+	/** Holds how far a formula shown reads the clock: its day, or its time too. Unset, none does. */
+	let clockRead = $state<'day' | 'moment'>();
+	/** Notes that one does, once what compiles it is done: a formula is compiled while the page works itself out. */
+	const onclock = (moment: boolean) =>
+		queueMicrotask(() => {
+			if (moment) clockRead = 'moment';
+			else clockRead ??= 'day';
+		});
+	/** Holds the settings; under a fixed clock, formulas tell when they read it. */
+	const settings = $derived.by(() => {
+		const { format } = views.settings;
+		if (!format.clock) return views.settings;
+		const told: FormatOptions = { ...format, onclock };
+		return { ...views.settings, format: told };
+	});
 
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
 	$effect(() => followColorScheme(settings.colorScheme, scheme));
@@ -49,12 +65,23 @@
 {/if}
 <DocumentViews
 	{...views}
+	{settings}
 	class="viewer-root {printedName ? 'printed' : ''} {fills ? 'fills' : ''}"
 />
-<BrandLine
-	brand={settings.brand}
-	licensee={settings.licensee}
-/>
+<div class="foot">
+	<BrandLine
+		brand={settings.brand}
+		licensee={settings.licensee}
+	/>
+	{#if settings.format.clock && clockRead}
+		<FormulasAsOf
+			clock={settings.format.clock}
+			moment={clockRead === 'moment'}
+			locale={settings.format.locale}
+			timeZone={settings.format.timeZone}
+		/>
+	{/if}
+</div>
 
 <style>
 	@layer reset, base, components;
@@ -69,6 +96,25 @@
 		@media print {
 			:global(.au-root.viewer-root.printed) {
 				min-height: 0;
+			}
+		}
+		.foot {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			justify-content: space-between;
+			/* The brand line and the formulas' day: small, and quiet. */
+			> :global(*) {
+				padding: 0.5rem 0.625rem 0.75rem;
+				font-size: var(--text-xs);
+				line-height: var(--text-xs--line-height);
+				color: var(--color-muted);
+				@media (width >= 48rem) {
+					padding-inline: 1rem;
+				}
+				@media print {
+					padding-inline: 0;
+				}
 			}
 		}
 		/* Sits above the document, where the viewer's padding would put its first line. */
