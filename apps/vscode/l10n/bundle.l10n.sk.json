@@ -15,6 +15,7 @@
 	"Last commit": "Posledný commit",
 	"{name} changed since the preview read it. Change the value again.": "{name} sa zmenil odvtedy, čo ho náhľad prečítal. Zmeňte hodnotu znova.",
 	"Couldn't write {name}.": "Do {name} sa nepodarilo zapísať.",
+	"{name} is saved in {encoding}, which has no “{char}”. Click the encoding in the status bar, pick Save with Encoding and UTF-8, then change the value again.": "Súbor {name} je uložený v kódovaní {encoding}, ktoré nemá znak „{char}“. Kliknite na kódovanie v stavovom riadku, vyberte Save with Encoding a UTF-8 a potom hodnotu zmeňte znova.",
 	"Arbitrary UI: couldn't write the view into {name}.": "Arbitrary UI: zobrazenie sa nepodarilo zapísať do súboru {name}.",
 	"Arbitrary UI: couldn't write the view into {name}: {reason}": "Arbitrary UI: zobrazenie sa nepodarilo zapísať do súboru {name}: {reason}",
 	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: zobrazenie je zapísané v súbore {name}, ktorý má neuložené zmeny; uložte ho a náhľad ho ukáže.",
