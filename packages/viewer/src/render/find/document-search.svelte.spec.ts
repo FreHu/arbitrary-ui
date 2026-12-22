@@ -339,7 +339,8 @@ describe('searching the whole document', () => {
 		};
 		const { find, stop, shown } = await withHostFind(value, (find) => ({
 			auiOptions: { $: { select: '$.orders' } },
-			onscope: (scope) => find.setDocument(value, undefined, scope)
+			onsearchable: (s) =>
+				find.setDocument(s.value, undefined, s.scope, s.masks)
 		}));
 		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 		find.query = 'brno';

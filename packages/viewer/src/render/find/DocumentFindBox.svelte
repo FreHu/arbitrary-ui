@@ -36,6 +36,7 @@
 		| 'status'
 		| 'busy'
 		| 'problem'
+		| 'note'
 		| 'canStep'
 		| 'onstep'
 		| 'onstop'
@@ -51,6 +52,7 @@
 	status={status ?? find.status(count)}
 	busy={find.searching}
 	problem={find.problem}
+	note={find.maskedNote}
 	canStep={canStep ?? !!find.found?.paths.length}
 	onstep={onstep ?? ((by) => find.step(by))}
 	onstop={stoppable ? () => find.stopSearch() : undefined}

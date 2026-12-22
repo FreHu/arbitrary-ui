@@ -145,6 +145,59 @@ describe('maskValue', () => {
 		]);
 	});
 
+	it.each<[string, unknown]>([
+		['a list', [{ id: 1, name: 'Ann' }]],
+		['an object', { id: 1, users: [{ name: 'Ann' }] }],
+		['a markdown file', parseMarkdown('---\na: 1\n---\n\n# Ann\n')],
+		['a text', 'Ann']
+	])('masks %s whole under a mask on "$", whatever the mask', (_, doc) => {
+		for (const mask of ['redact', 'ends', 'prefix', 'email']) {
+			const options = auiOptions(`{"$": {"mask": "${mask}"}}`);
+			const shown = maskValue(doc, options);
+			if (typeof doc !== 'string' || mask === 'redact')
+				expect(shown).toBe(REDACTED);
+			else expect(shown).not.toContain('Ann');
+			// An exported page masks again what the app masked.
+			expect(maskValue(shown, options)).toBe(shown);
+			// Any part of it is hidden with it.
+			expect(maskValue('Ann', options, ['users', 0, 'name'])).toBe(REDACTED);
+		}
+		const empty = auiOptions('{"$": {"mask": "redact"}}');
+		expect(maskValue(null, empty)).toBe(null);
+	});
+
+	it('masks a markdown block the options name whole, a text one by its text too', () => {
+		const doc = parseMarkdown(
+			[
+				'Written by Ann.',
+				'',
+				'| name |',
+				'| - |',
+				'| Ann |',
+				'',
+				'```json #people',
+				'[{ "name": "Ann" }]',
+				'```',
+				'',
+				'Seen by Bob.'
+			].join('\n')
+		);
+		const shown = maskValue(
+			doc,
+			auiOptions(
+				'{"$.blocks[0].text": {"mask": "redact"}, "$.blocks[1]": {"mask": "redact"}, "$.blocks.people": {"mask": "redact"}}'
+			)
+		) as MarkdownDoc;
+		expect(JSON.stringify(shown)).not.toContain('Ann');
+		expect(shown.blocks.map((b) => b.kind)).toEqual([
+			'text',
+			'text',
+			'data',
+			'text'
+		]);
+		expect(shown.blocks[3]).toEqual(doc.blocks[3]);
+	});
+
 	it('leaves the value as it was: untouched without a mask, and never changed in place', () => {
 		const doc = {
 			a: { b: 1 },
@@ -223,14 +276,34 @@ describe('maskValue', () => {
 			}
 	});
 
+	it('keeps the number that tells it from another, masked again', () => {
+		for (const mask of ['redact', 'ends', 'prefix', 'email'])
+			for (const sample of ['4242 4242 4242 4242', 'zofie@example.com']) {
+				const numbered = `${one(mask, sample)} (2)`;
+				expect(one(mask, numbered)).toBe(numbered);
+			}
+		// Text that only ends so is masked as any other.
+		expect(one('redact', 'Ann (2)')).toBe(REDACTED);
+		expect(one('redact', '• Ann (2)')).toBe(REDACTED);
+	});
+
 	it('a list or object is redacted whole, whatever the mask', () => {
 		for (const mask of ['ends', 'prefix', 'email'])
 			expect(one(mask, { card: '4242' })).toBe(REDACTED);
 	});
 
-	it('takes only masks it knows', () => {
-		const { auiOptions: h, errors } = parseAui('{"card": {"mask": "shuffle"}}');
-		expect(h.card?.mask).toBeUndefined();
-		expect(errors).toHaveLength(1);
+	it.each(['"shuffle"', 'true', '1', '{}'])(
+		'hides whole what a mask it doesn’t know is on, %s, and says so',
+		(mask) => {
+			const read = parseAui(`{"card": {"mask": ${mask}}}`);
+			expect(read.auiOptions.card?.mask).toBe('redact');
+			expect(read.errors).toHaveLength(1);
+		}
+	);
+
+	it('takes false for no mask, and says so', () => {
+		const read = parseAui('{"card": {"mask": false}}');
+		expect(read.auiOptions.card?.mask).toBeUndefined();
+		expect(read.errors).toHaveLength(1);
 	});
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HiddenValues } from './hidden-values';
 import {
 	carriedFiles,
 	filesNamedIn,
@@ -83,13 +84,20 @@ describe('carriedFiles', () => {
 		'unrelated.csv': enc.encode('x')
 	};
 	const read = (p: string) => Promise.resolve(folder[p]);
+	const doc = () => ({
+		value: undefined,
+		auiOptions: {},
+		hidden: new HiddenValues()
+	});
 
 	it('carries what the document names, the aui file, schema and CSS beside each, and what they name', async () => {
-		const carried = await carriedFiles(
+		const { files: carried, ...said } = await carriedFiles(
 			['[T](timings.csv "embed")\n[N](sub/notes.md "embed")'],
 			Object.keys(folder),
-			read
+			read,
+			doc()
 		);
+		expect(said).toEqual({ left: [], telling: [] });
 		expect([...carried.keys()].sort()).toEqual(
 			[
 				'sub/notes.md',
@@ -105,9 +113,79 @@ describe('carriedFiles', () => {
 	});
 
 	it('leaves out a file it can’t read', async () => {
-		const carried = await carriedFiles(['gone.csv'], ['gone.csv'], () =>
-			Promise.resolve(undefined)
+		const carried = await carriedFiles(
+			['gone.csv'],
+			['gone.csv'],
+			() => Promise.resolve(undefined),
+			doc()
 		);
-		expect(carried.size).toBe(0);
+		expect(carried).toEqual({ files: new Map(), left: [], telling: [] });
+	});
+
+	describe('with a mask', () => {
+		const carry = async (files: Record<string, string>, texts: string[]) => {
+			const { files: carried, ...said } = await carriedFiles(
+				texts,
+				Object.keys(files),
+				(p) =>
+					Promise.resolve(
+						files[p] === undefined ? undefined : enc.encode(files[p])
+					),
+				doc()
+			);
+			return {
+				...said,
+				files: Object.fromEntries(
+					[...carried].map(([p, f]) => [p, new TextDecoder().decode(f.bytes)])
+				)
+			};
+		};
+		const people = 'name,email\nAnn,ann@example.com\n';
+
+		it('gives a file as it is where its masks hide nothing in it', async () => {
+			const files = {
+				'a.csv': '"name" , "x"\n"Ann" , 1\n',
+				'a.aui.json': '{ "email" : { "mask": "email" } }'
+			};
+			expect((await carry(files, ['a.csv'])).files).toEqual(files);
+		});
+
+		it('leaves out one whose aui file isn’t JSON, with what only it names', async () => {
+			const got = await carry(
+				{ 'a.csv': people, 'a.aui.json': '{ "email": ' },
+				['a.csv']
+			);
+			expect(got).toEqual({
+				files: {},
+				left: [{ path: 'a.csv', why: 'settings' }],
+				telling: []
+			});
+		});
+
+		it('names a file that shows in the clear what another masks', async () => {
+			const got = await carry(
+				{
+					'a.csv': people,
+					'a.aui.json': '{ "email": { "mask": "email" } }',
+					'orders.csv': 'id,buyer\n1,ann@example.com\n'
+				},
+				['a.csv orders.csv']
+			);
+			expect(got.telling).toEqual(['orders.csv']);
+			expect(got.files['a.csv']).toBe('name,email\nAnn,a•••@example.com\n');
+		});
+
+		it('masks a file by the masks of every file that names it, whichever comes first', async () => {
+			const got = await carry(
+				{
+					'one.md': '[P](people.csv)',
+					'two.md': '[P](people.csv)',
+					'two.aui.json': '{ "email": { "mask": "redact" } }',
+					'people.csv': people
+				},
+				['one.md two.md']
+			);
+			expect(got.files['people.csv']).not.toContain('ann@');
+		});
 	});
 });

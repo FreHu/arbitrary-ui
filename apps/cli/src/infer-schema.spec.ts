@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TempFolder } from './files-testing';
 import { dataSchemaFile } from './infer-schema';
 
 describe('dataSchemaFile', () => {
@@ -87,5 +88,26 @@ describe('dataSchemaFile', () => {
 			},
 			required: ['id', 'day']
 		});
+	});
+});
+
+describe('the masks beside a data file', () => {
+	const folder = new TempFolder();
+	const rows = JSON.stringify(
+		Array.from({ length: 40 }, (_, i) => ({ status: ['paid', 'due'][i % 2] }))
+	);
+
+	it('keep a masked field’s values out of its schema', async () => {
+		const path = folder.write({
+			'o.json': rows,
+			'o.aui.json': '{ "status": { "mask": "redact" } }'
+		});
+		const { text } = await dataSchemaFile(path);
+		expect(text).not.toMatch(/paid|due/);
+	});
+
+	it('stop it where they aren’t known', async () => {
+		const path = folder.write({ 'o.json': rows, 'aui.json': '{ "status": ' });
+		await expect(dataSchemaFile(path)).rejects.toThrow(/masks aren't known/);
 	});
 });

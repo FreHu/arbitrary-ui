@@ -16,7 +16,7 @@
 	import IconSquareFunction from '~icons/lucide/square-function';
 	import IconX from '~icons/lucide/x';
 	import type { ColumnModel } from './column-model.svelte';
-	import { countFormatter } from '../context';
+	import { countFormatter, settings } from '../context';
 	import FilterChips from './FilterChips.svelte';
 	import { below } from '../floating';
 	import type { RowView } from './row-view.svelte';
@@ -98,6 +98,7 @@
 		note?: ToolbarNote;
 	} = $props();
 
+	const s = settings();
 	const fmtCount = countFormatter();
 	const filters = $derived(rv.filters);
 	/** Names the search box, for a screen reader too: a placeholder alone goes once typed in. */
@@ -216,6 +217,10 @@
 			>
 				{searchReadout}
 			</span>
+			<!-- Whatever was found: said for some words alone, it would tell that a masked value holds them. -->
+			{#if s.masks && rv.query.trim()}
+				<span class="au-find-note matches readout">{t('find.masked')}</span>
+			{/if}
 			{#if rv.searched.progress !== undefined}
 				<button
 					class="{BUTTON} stop-search"

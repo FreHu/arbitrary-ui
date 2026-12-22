@@ -3,7 +3,7 @@
 // go over the sidecars'.
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
@@ -29,7 +29,12 @@ import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
 import { withClefColumns } from '@arbitrary-ui/core/infer/formats/clef';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
-import { exportedPart, selectMatches } from '@arbitrary-ui/core/infer/as-shown';
+import {
+	exportedPart,
+	masked,
+	selectMatches
+} from '@arbitrary-ui/core/infer/as-shown';
+import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { pointAt, type Match } from '@arbitrary-ui/core/infer/jsonpath';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -62,6 +67,8 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import {
 	documentOptions,
+	unusedEntryNotes,
+	unusedMaskNotes,
 	type AuiSources
 } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
@@ -113,8 +120,18 @@ export interface ExportOptions extends ReadOptions {
 
 export interface Exported {
 	doc: ExportedDoc;
+	/** Holds what masks hide in the document, for the page to hold none of it (PageOptions.hidden). */
+	hidden: HiddenValues;
 	/** Lists what the reader would see flagged in the app: option errors, a theme not found. */
 	warnings: string[];
+	/** Holds the options written for this file alone, by where they are from: its aui file, --options. */
+	own: OwnOptions[];
+}
+
+/** Holds the text of options written for one file alone, and where it is from. */
+export interface OwnOptions {
+	from: string;
+	text: string | undefined;
 }
 
 const textOf = (path: string) =>
@@ -150,7 +167,7 @@ export function overFlagOptions(
  * Says which keys of the aui files written for this file alone match nothing in `value`, and which
  * options do nothing where they are, as warning lines: `--options: "amount" (did you mean "Amount"?) matches no field, so its options do nothing.`
  * A folder's aui.json is left out: its keys may be meant for the folder's other files. A markdown
- * file's keys name its blocks, which unmatchedKeys doesn't read.
+ * file's keys name its blocks, which unmatchedKeys doesn't read: of those, only the masks are checked.
  */
 function unmatchedKeyWarnings(
 	value: unknown,
@@ -164,7 +181,10 @@ function unmatchedKeyWarnings(
 	}[],
 	format: FormatOptions
 ): string[] {
-	if (value instanceof MarkdownDoc) return [];
+	if (value instanceof MarkdownDoc)
+		return files.flatMap(({ from, text }) =>
+			maskWarnings(from, text, value, auiOptions)
+		);
 	let tables: TablePlace[] | undefined;
 	let dotless: ReturnType<typeof scattersWithoutDots> | undefined;
 	return files.flatMap((file) => {
@@ -212,6 +232,19 @@ function unmatchedKeyWarnings(
 		});
 		return [...unmatched, ...offTable];
 	});
+}
+
+/** Says which masks the aui file `from` sets hide nothing in `value`, as warning lines. */
+export function maskWarnings(
+	from: string,
+	text: string | undefined,
+	value: unknown,
+	auiOptions: AuiOptions
+): string[] {
+	const masks = Object.entries(readAui(text ?? '').file).flatMap(([k, o]) =>
+		o.mask ? [k] : []
+	);
+	return unusedMaskNotes(masks, value, auiOptions).map((w) => `${from}: ${w}`);
 }
 
 /** Says why a scatter draws no dot, and what it needs. */
@@ -433,6 +466,8 @@ export interface ReadDocument {
 	css?: string;
 	/** Lists option errors and schema files not found. */
 	warnings: string[];
+	/** Holds the options written for this file alone, by where they are from. */
+	own: OwnOptions[];
 }
 
 /** Reads the `aui.json` in the folder of each of `paths`, each folder once, by its full path. */
@@ -500,9 +535,12 @@ export async function readDocument(
 				return Promise.resolve(t);
 			})
 		: beside.schemaFiles;
+	const folders = sidecars ? folderAuiOf([join(dir, name)]) : [];
+	for (const f of folders)
+		warnings.push(...unusedEntryNotes(f, readdirSync(dirname(f.path))));
 	const fromSidecars = documentOptions({
 		aui: auiText,
-		folders: sidecars ? folderAuiOf([join(dir, name)]) : [],
+		folders,
 		schema: schema?.text,
 		schemaFiles: schemaRefs,
 		language: o.language,
@@ -540,19 +578,17 @@ export async function readDocument(
 	const { versions, lists, header } = cellReading(auiOptions);
 	if (versions.length || Object.keys(lists).length || header !== undefined)
 		parsed = parseResponse(text, name, { versions, lists, header });
+	const own = [
+		{ from: sidecarNames(name).aui, text: auiText },
+		{ from: '--options', text: flagText, written: o.auiText }
+	];
 	warnings.push(
-		...unmatchedKeyWarnings(
-			parsed.value,
-			auiOptions,
-			schemaOptions,
-			[
-				{ from: sidecarNames(name).aui, text: auiText },
-				{ from: '--options', text: flagText, written: o.auiText }
-			],
-			{ locale }
-		)
+		...unmatchedKeyWarnings(parsed.value, auiOptions, schemaOptions, own, {
+			locale
+		})
 	);
 	return {
+		own,
 		name,
 		dir,
 		text,
@@ -616,7 +652,11 @@ export async function exportFile(
 				)
 	);
 
+	const hidden = new HiddenValues();
+	hidden.add(parsed.value, masked(parsed.value, auiOptions));
 	return {
+		hidden,
+		own: read.own,
 		doc: {
 			title: o.title ?? pageTitle(auiOptions, fileStem(name)),
 			fileName: name,

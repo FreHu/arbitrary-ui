@@ -1,6 +1,11 @@
 import { type AuiOptions } from '../infer/aui';
 import { stringify } from '../infer/json';
-import { masked } from '../infer/as-shown';
+import { masked, wholeMasked } from '../infer/as-shown';
+import { MarkdownDoc } from '../infer/markdown';
+import { writtenMasked } from '../infer/masked-text';
+import { carriedFiles, carriedNotes } from './carried-files';
+import { HiddenValues } from './hidden-values';
+import type { ReadBytes } from './masked-file';
 import type { FolderAui } from './read-beside';
 import { dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
@@ -28,26 +33,39 @@ export interface WorkDoc {
 /**
  * Builds the files to hand over for someone to keep working on: the data and its aui file, CSS and
  * schema, under the names the app finds them by, and its folder's `aui.json` beside them, each as
- * written, so no wording is lost to merging them. Data a `mask` option covers goes masked, as JSON (a
- * CSV or YAML file can't be masked as itself); otherwise as written.
+ * written, so no wording is lost to merging them. Data a `mask` option covers goes masked, as JSON, a markdown
+ * file as itself; otherwise as written. What lies beside it goes without the values the masks hide,
+ * those in `hidden` among them.
  */
-export function workFiles(doc: WorkDoc): ZipFile[] {
-	const data = masked(doc.value, doc.auiOptions);
-	const name = data === doc.value ? doc.name : `${dataStem(doc.name)}.json`;
+export function workFiles(
+	doc: WorkDoc,
+	hidden = new HiddenValues()
+): ZipFile[] {
+	const { name, data } = maskedWork(doc, hidden);
 	const side = sidecarNames(name);
+	const whole = wholeMasked(doc.auiOptions);
+	// Its other options and its schemas tell what a document hidden whole holds.
+	if (whole)
+		return [
+			{ name, data },
+			{
+				name: side.aui,
+				data: `${stringify(hidden.inOptions(whole), '\t')}\n`
+			},
+			{ name: side.css, data: hidden.inText(doc.css) }
+		].filter((f) => f.data.trim());
 	const folder = doc.folderAui?.[0];
+	const aui = (text: string) => hidden.inAuiText(text) ?? '';
+	const schema = (text: string) => hidden.inSchemaText(text) ?? '';
 	const files: ZipFile[] = [
-		{
-			name,
-			data: data === doc.value ? doc.text : `${stringify(data, 2)}\n`
-		},
-		{ name: side.aui, data: doc.auiText },
-		{ name: side.css, data: doc.css },
-		{ name: side.schema, data: doc.schema },
-		...(folder ? [{ name: FOLDER_AUI, data: folder.text }] : []),
-		...Object.entries(doc.schemaFiles).map(([path, data]) => ({
+		{ name, data },
+		{ name: side.aui, data: aui(doc.auiText) },
+		{ name: side.css, data: hidden.inText(doc.css) },
+		{ name: side.schema, data: schema(doc.schema) },
+		...(folder ? [{ name: FOLDER_AUI, data: aui(folder.text) }] : []),
+		...Object.entries(doc.schemaFiles).map(([path, text]) => ({
 			name: path,
-			data
+			data: schema(text)
 		}))
 	];
 	const seen = new Set<string>();
@@ -57,6 +75,50 @@ export function workFiles(doc: WorkDoc): ZipFile[] {
 			&& !seen.has(f.name)
 			&& seen.add(f.name)
 	);
+}
+
+/** Writes the data with its masks applied, and adds what they hid to `hidden`. */
+function maskedWork(
+	{ name, text, value, auiOptions }: WorkDoc,
+	hidden: HiddenValues
+): { name: string; data: string; value: unknown } {
+	const shown = masked(value, auiOptions);
+	hidden.addFields(auiOptions);
+	if (shown === value) return { name, data: text, value };
+	hidden.add(value, shown);
+	return value instanceof MarkdownDoc && shown instanceof MarkdownDoc
+		? { name, data: writtenMasked(text, value, shown), value: shown }
+		: {
+				name: `${dataStem(name)}.json`,
+				data: `${stringify(shown, 2)}\n`,
+				value: shown
+			};
+}
+
+/**
+ * Builds what workFiles does, with the files of `folder` the data names by path (a markdown page's embeds
+ * and their aui files, images, songs) as an exported page carries them (carriedFiles): unzipped, the page
+ * reads them where it names them. `notes` says which stay behind, and why.
+ */
+export async function workFilesWith(
+	doc: WorkDoc,
+	folder: { files: readonly string[]; read: ReadBytes } | undefined,
+	locale?: string
+): Promise<{ files: ZipFile[]; notes: string[] }> {
+	if (!folder?.files.length) return { files: workFiles(doc), notes: [] };
+	const hidden = new HiddenValues();
+	const { data, value } = maskedWork(doc, hidden);
+	const carried = await carriedFiles(
+		[data, doc.auiText],
+		folder.files,
+		folder.read,
+		{ value, auiOptions: doc.auiOptions, hidden, locale }
+	);
+	const files = workFiles(doc, hidden);
+	const zipped = new Set(files.map((f) => f.name));
+	for (const [name, { bytes }] of carried.files)
+		if (!zipped.has(name)) files.push({ name, data: bytes });
+	return { files, notes: carriedNotes(carried) };
 }
 
 /** Holds several files opened as one comparison: the files, and the text and options combining them made. */

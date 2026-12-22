@@ -1,6 +1,6 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
 // the rules of their aui files, and the differences written as Markdown or a JSON Patch.
-import { masked, maskedText } from '@arbitrary-ui/core/infer/as-shown';
+import { masked, maskedPair } from '@arbitrary-ui/core/infer/as-shown';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import {
 	comparisonOf,
@@ -13,7 +13,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { textPair } from '@arbitrary-ui/core/infer/diff';
 import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
 import { overFlagOptions } from './export-file';
-import { filesTogether } from './files-together';
+import { filesTogether, ownMaskWarnings } from './files-together';
 import type { DIFF_FORMATS } from './command-options';
 import { keepingSpellings } from '@arbitrary-ui/core/infer/values/written-digits';
 
@@ -48,17 +48,21 @@ export async function diffFiles(
 		o.language
 	);
 	const value = keepingSpellings(() => parseResponse(c.text).value);
+	warnings.push(...ownMaskWarnings(c, o.auiText, value, auiOptions));
 	// Two texts (markdown): each masked as written, then their difference line by line, as `git diff`
 	// writes it.
 	const texts = textPair(value);
 	if (texts) {
 		const [a, b] = c.sources.map((s) => files[s.index].name);
-		const shown = ([key, text]: [string, string], name: string) =>
-			maskedText(text, key, isMarkdownName(name), auiOptions);
-		return {
-			text: unifiedDiff(a, b, shown(texts.before, a), shown(texts.after, b)),
-			warnings
-		};
+		const [before, after] = maskedPair(
+			[texts.before, texts.after].map(([key, text], i) => ({
+				key,
+				text,
+				markdown: isMarkdownName([a, b][i])
+			})),
+			auiOptions
+		);
+		return { text: unifiedDiff(a, b, before, after), warnings };
 	}
 	// Masked as the app shows the comparison; not unwrapped, so a patch's paths stay the files'.
 	const compared = comparisonOf(
@@ -66,6 +70,11 @@ export async function diffFiles(
 		auiOptions,
 		c.statedIn(o.language)
 	);
+	const whole = auiOptions.$?.mask ?? auiOptions['$[]']?.mask;
+	if (!compared && whole)
+		throw new Error(
+			'A mask on "$" hides these files whole, so there is nothing to compare.'
+		);
 	if (!compared)
 		throw new Error(
 			'diff compares two objects, or two lists of rows; these files are neither.'

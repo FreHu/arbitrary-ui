@@ -220,7 +220,7 @@ async function exportCommand(args: string[]) {
 		if (licensed.warning) warn([licensed.warning]);
 		o.brand = licensed.brand;
 		o.licensee = licensed.licensee;
-		const { doc, warnings } = await exportWithEmbeds(input, o);
+		const { doc, hidden, warnings } = await exportWithEmbeds(input, o);
 		warn([
 			...warnings,
 			...formulaWarningsOf(
@@ -232,10 +232,12 @@ async function exportCommand(args: string[]) {
 			)
 		]);
 		const dir = folderOfInput(input);
-		const parts = await exportParts(runtime, doc, {
+		const { parts, notes } = await exportParts(runtime, doc, {
+			hidden,
 			readable: values['readable-data'],
 			folder: dir === undefined ? undefined : await folderOf(dir)
 		});
+		warn(notes);
 		const tooBig = pageSizeWarning(
 			parts.reduce((n, part) => n + Buffer.byteLength(part), 0)
 		);
@@ -544,10 +546,11 @@ async function selectCommand(args: string[]) {
 			`select takes a data file and a JSONPath query.\n\n${commandHelp('select')}`
 		);
 	await withInput('select', positionals[0], values, async (input) => {
-		const matches = await selectFile(input, positionals[1], {
+		const { matches, warnings } = await selectFile(input, positionals[1], {
 			...readOptions(values),
 			language: 'en'
 		});
+		warn(warnings);
 		emit(
 			jsonOut(
 				values.values ? matches.map((m) => m.value) : matches,
@@ -624,10 +627,15 @@ async function searchCommand(args: string[]) {
 				);
 			throw e;
 		}
-		const { found, total, warnings } = result;
+		const { found, total, masks, warnings } = result;
 		warn(warnings);
+		// Said whatever was found: said for some words alone, it would tell that a masked value holds them.
+		const unsearched = "Masked values aren't searched.";
 		if (!total)
-			throw new Error(`search: nothing in ${nameOf(input)} matches ${text}.`);
+			throw new Error(
+				`search: nothing in ${nameOf(input)} matches ${text}.${masks ? ` ${unsearched}` : ''}`
+			);
+		if (masks) console.error(unsearched);
 		emit(jsonOut(found, values.lines), values.out, input);
 		if (total > found.length)
 			console.error(

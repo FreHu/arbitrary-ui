@@ -18,7 +18,7 @@
 		type Line
 	} from './outline-model.svelte';
 	import { copyText } from '../clipboard';
-	import { DocumentFind } from '../find/document-find.svelte';
+	import { DocumentFind, type Searchable } from '../find/document-find.svelte';
 	import DocumentFindBox from '../find/DocumentFindBox.svelte';
 	import ContextMenu from '../ContextMenu.svelte';
 	import { settings, type Reveal } from '../context';
@@ -42,6 +42,7 @@
 		markPaths = false,
 		spellings,
 		find: shared,
+		searchable,
 		ongo,
 		onshowonly,
 		locale
@@ -62,6 +63,8 @@
 		spellings?: (path: Path, limit: number) => Map<string, string> | undefined;
 		/** Takes a find shared with other views of the document, which its host gives the document to: no box of the outline's own. */
 		find?: DocumentFind;
+		/** Holds the document as its own find searches it, masks applied; unset, `value`. */
+		searchable?: Searchable;
 		/** Goes to a markdown heading, by its path, where the host shows the document (see MarkdownOutline). */
 		ongo?: (path: Path) => void;
 	} = $props();
@@ -180,8 +183,9 @@
 	const fmt = (n: number) => formatCount(n, locale ?? s.format.locale);
 	$effect(() => {
 		if (shared || value instanceof MarkdownDoc) return;
-		const v = value;
-		untrack(() => find.setDocument(v));
+		const s = searchable;
+		const v = s ? s.value : value;
+		untrack(() => find.setDocument(v, undefined, undefined, s?.masks));
 	});
 	const found = $derived(find.found);
 	/** Holds the lines that match, by id, for the shown matches. */

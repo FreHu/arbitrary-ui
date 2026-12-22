@@ -2,6 +2,7 @@
 // to and named by its file, as soon as the file is read.
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { renderView } from '../table-testing';
@@ -120,6 +121,9 @@ describe('the find in a report that embeds files', () => {
 		await start();
 		await find('ada@x.cz');
 		await expect.poll(status).toBe('No matches');
+		expect(document.querySelector('.au-find-note')?.textContent).toBe(
+			t('find.masked')
+		);
 	});
 
 	it('takes in a file that is read later, the match in view staying in view', async () => {

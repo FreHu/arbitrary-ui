@@ -1,6 +1,6 @@
 // Turns a parsed document into what the page shows: blocks -> select -> masks -> unwrap -> $ref.
 // Every host and command goes through here so masking is consistent; select runs in a worker when needed.
-import { type AuiOptions, type Path } from './aui';
+import { resolveOptions, type AuiOptions, type Path } from './aui';
 import { isPlainObject, valueAt } from './guards';
 import { runQuery, type Match, type QueryResult } from './jsonpath';
 import { isMarkdownName, MarkdownDoc, parseMarkdown } from './markdown';
@@ -8,7 +8,8 @@ import { writtenMasked } from './masked-text';
 import { placeBlockOptions } from './markdown/markdown-options';
 import { normalize } from './formats/normalize';
 import { normalizeRefs } from './schema/refs';
-import { maskOne, maskValue, REDACTED } from './values/mask';
+import { comparedByName } from './shape';
+import { maskValue, REDACTED } from './values/mask';
 
 /** Holds what the select option leaves to show, and where it sits in the document. */
 export interface ShownPart {
@@ -53,70 +54,141 @@ export const selectMatches = (value: unknown, query: string): QueryResult =>
 
 /**
  * Masks `value` as the options say, where it sits at `path` in the document they name (M); placed
- * for a markdown file. `value` itself where nothing is masked.
+ * for a markdown file. `value` itself where nothing is masked. Where it is a comparison, or holds one, two
+ * values of a field that differ don't look the same.
  */
 export const masked = (
 	value: unknown,
 	auiOptions: AuiOptions | undefined,
 	path: Path = []
-): unknown => {
-	const shown = maskValue(value, auiOptions, path);
-	return path.length ? shown : maskedTexts(shown, auiOptions);
-};
+): unknown =>
+	(path.length ? undefined : textsMasked(value, auiOptions))
+	?? maskValue(value, auiOptions, path, (v, at) => compares(v, at, auiOptions));
 
 /**
- * Masks the two texts a comparison of text files shows (`"view": "diff"` over two strings, each under
- * its file's key), each as written (maskedText): masked as values, a markdown file's front matter and
- * table cells would stay in the clear inside its text. A pair with nothing masked comes back as it is.
+ * Tells whether masks cover any value of `value`, masked already or not: an exported page holds only the masks.
+ * `path` as in masked.
  */
-function maskedTexts(
+export function holdsMasked(
 	value: unknown,
-	auiOptions: AuiOptions | undefined
-): unknown {
-	const root = auiOptions?.$;
-	if (root?.view !== 'diff' || !isPlainObject(value)) return value;
-	const entries = Object.entries(value);
-	if (entries.length !== 2 || !entries.every(([, v]) => typeof v === 'string'))
-		return value;
-	const markdown =
-		typeof root.language === 'string'
-		&& isMarkdownName(`text.${root.language}`);
-	const texts = entries.map(([key, text]) => [
-		key,
-		maskedText(text as string, key, markdown, auiOptions)
-	]);
-	return texts.every(([, text], i) => text === entries[i][1])
-		? value
-		: Object.fromEntries(texts);
+	auiOptions: AuiOptions | undefined,
+	path: Path = []
+): boolean {
+	if (!Object.values(auiOptions ?? {}).some((o) => o.mask)) return false;
+	let any = false;
+	maskValue(value, auiOptions, path, undefined, () => (any = true));
+	return any || (!path.length && masked(value, auiOptions) !== value);
 }
 
 /**
- * Masks text file `text`, which sits under `key` in the document the options name (a compared file's
- * key). A markdown file's parts are masked as the app masks them, each written over its place in the
- * text (writtenMasked). Any other text has no parts: a mask on it (`$`, or its key) masks it whole.
- * A text with nothing masked comes back as it was.
+ * Gives the options left of a document its mask on `$` hides whole: the mask, and the heading its writer gave it.
+ * The rest names columns, items and values nobody sees. Undefined where no mask hides the whole.
  */
-export function maskedText(
-	text: string,
-	key: string,
-	markdown: boolean,
+export function wholeMasked(auiOptions: AuiOptions): AuiOptions | undefined {
+	const { mask, heading } = auiOptions.$ ?? {};
+	return mask && { $: { mask, ...(heading !== undefined && { heading }) } };
+}
+
+/** Tells whether the value at `path` shows as a comparison of its own values: by its `view`, or by their names. */
+function compares(
+	value: unknown,
+	path: Path,
 	auiOptions: AuiOptions | undefined
-): string {
-	if (!auiOptions) return text;
+): boolean {
+	if (!isPlainObject(value) || Object.keys(value).length < 2) return false;
+	const view = (path.length ? resolveOptions(auiOptions, path) : auiOptions?.$)
+		?.view;
+	if (view && view !== 'auto') return view === 'pivot' || view === 'diff';
+	return comparedByName(value);
+}
+
+/**
+ * Masks the two texts a comparison of text files shows (`"view": "diff"` over two strings, each under
+ * its file's key), each as written (maskedPair): masked as values, a markdown file's front matter and
+ * table cells would stay in the clear inside its text. A pair with nothing masked comes back as it is;
+ * undefined for any other value.
+ */
+function textsMasked(
+	value: unknown,
+	auiOptions: AuiOptions | undefined
+): unknown {
+	const pair = textsCompared(value, auiOptions);
+	if (!pair) return undefined;
+	const texts = maskedPair(pair, auiOptions);
+	return texts.every((text, i) => text === pair[i].text)
+		? value
+		: Object.fromEntries(texts.map((text, i) => [pair[i].key, text]));
+}
+
+/** Gives the two texts a comparison of text files shows, each under its file's key; undefined for any other value. */
+function textsCompared(
+	value: unknown,
+	auiOptions: AuiOptions | undefined
+): { key: string; text: string; markdown: boolean }[] | undefined {
+	const root = auiOptions?.$;
+	if (root?.view !== 'diff' || !isPlainObject(value)) return undefined;
+	const entries = Object.entries(value);
+	if (entries.length !== 2) return undefined;
+	const markdown =
+		typeof root.language === 'string'
+		&& isMarkdownName(`text.${root.language}`);
+	const texts = entries.flatMap(([key, text]) =>
+		typeof text === 'string' ? [{ key, text, markdown }] : []
+	);
+	return texts.length === 2 ? texts : undefined;
+}
+
+/** Gives the two texts compared as a mask names their parts, a markdown file read; undefined for any other value. */
+export const comparedTexts = (
+	value: unknown,
+	auiOptions: AuiOptions
+): Record<string, unknown> | undefined => {
+	const pair = textsCompared(value, auiOptions);
+	return (
+		pair
+		&& Object.fromEntries(
+			pair.map((t) => [t.key, t.markdown ? parseMarkdown(t.text) : t.text])
+		)
+	);
+};
+
+/**
+ * Masks the texts of files compared, each under its `key` in the document the options name. A markdown
+ * file's parts are masked as the app masks them, each written over its place in the text (writtenMasked).
+ * Any other text has no parts: a mask on it (`$`, or its key) masks it whole. A text with nothing masked
+ * comes back as it was. Values that differ between them don't look the same.
+ */
+export function maskedPair(
+	texts: readonly { key: string; text: string; markdown: boolean }[],
+	auiOptions: AuiOptions | undefined
+): string[] {
+	const written = texts.map((t) => t.text);
+	if (!auiOptions) return written;
 	// The comparison's `$` holds both texts: a mask there masks each whole.
 	const whole = auiOptions.$?.mask;
-	if (whole) return text && maskOne(text, whole);
-	const value: unknown = markdown ? parseMarkdown(text) : text;
-	const shown = (
-		maskValue(
-			{ [key]: value },
-			placedOptions(value, auiOptions, [key])
-		) as Record<string, unknown>
-	)[key];
-	if (shown === value) return text;
-	if (!(shown instanceof MarkdownDoc) || !(value instanceof MarkdownDoc))
-		return typeof shown === 'string' ? shown : REDACTED;
-	return writtenMasked(text, value, shown);
+	const values = texts.map((t): unknown =>
+		t.markdown && !whole ? parseMarkdown(t.text) : t.text
+	);
+	const placed = whole
+		? { '$[]': { mask: whole } }
+		: values.reduce<AuiOptions>(
+				(o, value, i) => placedOptions(value, o, [texts[i].key]),
+				auiOptions
+			);
+	const shown = maskValue(
+		Object.fromEntries(texts.map((t, i) => [t.key, values[i]])),
+		placed,
+		[],
+		(_, at) => !at.length
+	) as Record<string, unknown>;
+	return texts.map(({ key, text }, i) => {
+		const value = values[i];
+		const now = shown[key];
+		if (now === value) return text;
+		if (!(now instanceof MarkdownDoc) || !(value instanceof MarkdownDoc))
+			return typeof now === 'string' ? now : REDACTED;
+		return writtenMasked(text, value, now);
+	});
 }
 
 /**
@@ -167,7 +239,9 @@ export function shownPart(
 	matches: readonly Match[] | undefined,
 	auiOptions: AuiOptions | undefined
 ): ShownPart {
-	if (!matches) return { value: masked(value, auiOptions, path), path };
+	// Hidden whole, it has no parts to pick from: how many there are, and where, would tell what it holds.
+	if (!matches || auiOptions?.$?.mask)
+		return { value: masked(value, auiOptions, path), path };
 	const found = maskedMatches(value, path, matches, auiOptions);
 	if (found.length === 1)
 		return { value: found[0].value, path: found[0].path, count: 1 };
@@ -232,11 +306,14 @@ export function exportedPart(
 	path: Path,
 	matches: readonly Match[] | undefined
 ): { value: unknown; path?: Path; auiOptions: AuiOptions } {
-	if (matches && !matches.length) return { value: null, auiOptions };
+	const whole = wholeMasked(auiOptions);
+	if (matches && !matches.length)
+		return { value: null, auiOptions: whole ?? auiOptions };
 	const part = shownPart(value, path, matches, auiOptions);
 	return {
 		value: part.value,
-		...(part.path && { path: part.path }),
-		auiOptions: matches ? withoutSelect(auiOptions) : auiOptions
+		// Hidden whole, the part has no place to tell of either.
+		...(part.path && !whole && { path: part.path }),
+		auiOptions: whole ?? (matches ? withoutSelect(auiOptions) : auiOptions)
 	};
 }

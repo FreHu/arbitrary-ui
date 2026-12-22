@@ -23,7 +23,7 @@ import type { Compared } from './exporting.svelte.ts';
 import { namesTogether, type Content } from './files-to-show.ts';
 import type { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 import type { FromBytes } from '@arbitrary-ui/viewer/document/read';
-import type { FindScope } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
+import type { Searchable } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
 
 /** Holds the files opened or dropped together as read, to show them again (another encoding, Back). */
@@ -212,7 +212,7 @@ export class ShownDoc {
 	/** Holds where the data editor's cursor rests, as a path into the data, for the header. */
 	cursorPath = $state.raw<Path>();
 	/** Holds the part of the document the preview shows (the select option), for the value it was found on. */
-	findScope = $state.raw<{ of: unknown; scope: FindScope | undefined }>();
+	searchable = $state.raw<{ of: unknown } & Searchable>();
 	/** Holds where the preview's last schema check found the data breaks its schema. */
 	schemaErrors = $state.raw<SchemaErrors>();
 

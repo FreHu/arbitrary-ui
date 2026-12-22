@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Row } from '../shape';
+import { addConvertedColumns } from '../values/convert';
+import { REDACTED } from '../values/mask-one';
 import { checkColumns, computeColumns, tryFormula } from './table';
 
 const rows = (...cells: Record<string, unknown>[]): Row[] =>
@@ -377,5 +379,39 @@ describe('tryFormula', () => {
 			name: 'lead time',
 			kind: 'duration'
 		});
+	});
+});
+
+describe('a mask on a column a table works out', () => {
+	const rows: Row[] = [
+		{
+			key: 0,
+			cells: { first: 'Ann', card: '4242 1111', amount: 5, currency: 'USD' }
+		},
+		{ key: 1, cells: { first: 'Bob' } }
+	];
+	const MASK = { mask: 'redact' } as const;
+
+	it('masks what its formula gives, for the formulas after it too', () => {
+		const run = computeColumns(
+			rows,
+			['first', 'card', 'amount'],
+			{ both: 'first + card', again: 'both + "!"' },
+			(c) => (c === 'both' ? MASK : undefined)
+		);
+		expect(run.rows[0].cells).toMatchObject({
+			both: REDACTED,
+			again: `${REDACTED}!`
+		});
+	});
+
+	it('masks a converted one', () => {
+		const { rows: converted } = addConvertedColumns(
+			rows,
+			new Map([['amount', { to: 'EUR', rates: { USD: 2 } }]]),
+			(c) => (c === 'amount_EUR' ? MASK : undefined)
+		);
+		expect(converted[0].cells.amount_EUR).toBe(REDACTED);
+		expect(converted[1].cells.amount_EUR).toBeNull();
 	});
 });

@@ -73,6 +73,8 @@ function onColumns(file: AuiFile, rows: readonly unknown[]): AuiFile {
 		const options = { ...written };
 		// A rule applies to the whole comparison already (agreedRules).
 		delete options.compare;
+		// So does a mask (sharedMasks).
+		delete options.mask;
 		const named = parsePattern(pattern) === undefined;
 		for (const p of rootPattern(pattern, [], () => rows)) {
 			const segments = parsePattern(p);

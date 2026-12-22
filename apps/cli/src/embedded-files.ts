@@ -9,19 +9,28 @@ import {
 	MarkdownDoc,
 	type MarkdownBlock
 } from '@arbitrary-ui/core/infer/markdown';
+import { masked } from '@arbitrary-ui/core/infer/as-shown';
+import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
 import {
 	loadEmbed,
 	type EmbedState
 } from '@arbitrary-ui/viewer/render/markdown/markdown-embed';
 import { bytesOf, folderOfInput, type DataInput } from './data-input';
-import { exportFile, type Exported, type ExportOptions } from './export-file';
+import {
+	exportFile,
+	maskWarnings,
+	type Exported,
+	type ExportOptions
+} from './export-file';
 
 export interface Embedded {
 	/** Holds the document with each embed read in as a data block of the same name, at the same place. */
 	value: unknown;
 	/** Holds the options the embedded files and their aui files state, at the embeds' places. */
 	auiOptions: AuiOptions;
+	/** Holds what the masks of the embedded files' own aui files hide. */
+	hidden: HiddenValues;
 	/** Lists the embeds that stay links, and why. */
 	warnings: string[];
 }
@@ -46,8 +55,9 @@ export async function withEmbeds(
 	dir: string | undefined,
 	{ own, locale }: { own: string; locale?: string }
 ): Promise<Embedded> {
+	const hidden = new HiddenValues();
 	if (!(value instanceof MarkdownDoc) || !value.blocks.some(isEmbed))
-		return { value, auiOptions: {}, warnings: [] };
+		return { value, auiOptions: {}, hidden, warnings: [] };
 	const localFile =
 		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
 	let auiOptions: AuiOptions = {};
@@ -69,11 +79,15 @@ export async function withEmbeds(
 					...read.beside.schemaOptions,
 					...read.options
 				};
+				const own = read.kind === 'data' ? read.value : read.doc;
+				// Masked as the file opened alone is; the document's masks go over them, as in the app.
+				const shown = masked(own, read.beside.masks);
+				hidden.add(own, shown);
 				return {
 					kind: 'data',
 					lang: b.path.split('.').at(-1) ?? '',
 					name: b.name,
-					value: read.kind === 'data' ? read.value : read.doc,
+					value: shown,
 					...(read.kind === 'data' && read.table && { table: true as const })
 				};
 			}
@@ -84,6 +98,7 @@ export async function withEmbeds(
 	return {
 		value: new MarkdownDoc(value.frontMatter, blocks),
 		auiOptions,
+		hidden,
 		// Skips the blocks that left none.
 		warnings: Object.values(warnings)
 	};
@@ -97,18 +112,32 @@ export async function exportWithEmbeds(
 	input: DataInput,
 	o: ExportOptions
 ): Promise<Exported> {
-	const { doc, warnings } = await exportFile(input, o);
+	const { doc, hidden, warnings, own } = await exportFile(input, o);
 	const embedded = await withEmbeds(doc.value, folderOfInput(input), {
 		own: bytesOf(input).toString('utf8'),
 		locale: o.locale ?? o.language
 	});
+	hidden.addAll(embedded.hidden);
 	return {
+		hidden,
+		own,
 		doc: {
 			...doc,
 			value: embedded.value,
 			auiOptions: { ...embedded.auiOptions, ...doc.auiOptions }
 		},
-		warnings: [...warnings, ...embedded.warnings]
+		warnings: [
+			...new Set([
+				...warnings,
+				...embedded.warnings,
+				// Which masks reach nothing is known once the files are in their places.
+				...(embedded.value === doc.value
+					? []
+					: own.flatMap(({ from, text }) =>
+							maskWarnings(from, text, embedded.value, doc.auiOptions)
+						))
+			])
+		]
 	};
 }
 

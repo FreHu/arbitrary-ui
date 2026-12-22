@@ -162,7 +162,7 @@ describe('what opens', () => {
 					'auiRead',
 					'jumpedTo',
 					'cursorPath',
-					'findScope',
+					'searchable',
 					'schemaErrors'
 				])
 			);

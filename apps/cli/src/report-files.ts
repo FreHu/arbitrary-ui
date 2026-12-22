@@ -5,7 +5,7 @@ import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { documentReport } from '@arbitrary-ui/viewer/report';
 import { overFlagOptions, type ReadOptions } from './export-file';
-import { filesTogether } from './files-together';
+import { filesTogether, ownMaskWarnings } from './files-together';
 
 /** Counts what the page counts of the files compared, in the order given, with their names. */
 export async function reportFiles(
@@ -29,6 +29,7 @@ export async function reportFiles(
 		o.language
 	);
 	const value = keepingSpellings(() => parseResponse(together.text).value);
+	warnings.push(...ownMaskWarnings(together, o.auiText, value, auiOptions));
 	return {
 		files: together.sources.map((s) => files[s.index].name),
 		report: documentReport(

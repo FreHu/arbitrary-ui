@@ -37,7 +37,7 @@ function leadsSomewhere(segments: readonly string[], value: unknown): boolean {
 }
 
 /** Lists the columns the options add, which a key may name as it names a field: computed and converted ones. */
-function addedNames(auiOptions: AuiOptions): Set<string> {
+export function addedNames(auiOptions: AuiOptions): Set<string> {
 	const out = new Set<string>();
 	for (const [key, options] of Object.entries(auiOptions)) {
 		for (const name of Object.keys(options.compute ?? {})) out.add(name);

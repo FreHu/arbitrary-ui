@@ -26,6 +26,7 @@ import {
 	readBeside,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
+import { masksOf, optionsBeside } from '@arbitrary-ui/core/input/masked-file';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { LocalFile } from '../context';
@@ -53,6 +54,8 @@ export interface EmbedBeside {
 	css?: string;
 	/** Holds what the schema says (titles, names of codes), under the embed's place. */
 	schemaOptions: AuiOptions;
+	/** Holds the masks of its own aui file and its folder's, by paths from the file: undefined where they set none. */
+	masks?: AuiOptions;
 }
 
 /** Says what became of an embed's file. */
@@ -131,7 +134,12 @@ export async function loadEmbed(
 	// Its own aui file says which of its columns read as versions or as lists, and wins over what the
 	// file states.
 	const beside = found.auiText ? parseAui(found.auiText).auiOptions : undefined;
+	const alone = await optionsBeside(embed.path, async (path) => {
+		const file = await localFile?.(path).catch(() => undefined);
+		return file && new Uint8Array(await file.arrayBuffer());
+	});
 	const besideFor = (value: unknown): EmbedBeside => ({
+		masks: masksOf(alone.auiOptions),
 		schema: found.schema,
 		schemaFiles: found.schemaFiles,
 		css: found.css,

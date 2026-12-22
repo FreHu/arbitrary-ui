@@ -26,7 +26,9 @@
 	import type { DocumentView } from '../render/views';
 	import type { ViewerSettings } from '../types';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
-	import type { ViewChoices } from './view-choices.svelte';
+	import { withMaskChoices, type ViewChoices } from './view-choices.svelte';
+	import type { Searchable } from '../render/find/document-find.svelte';
+	import { holdsMasked, masked } from '@arbitrary-ui/core/infer/as-shown';
 	import type { CellChoices } from './cell-choices';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
@@ -128,6 +130,17 @@
 		class?: string;
 	} = $props();
 
+	/** Holds what the outline's or the structure's own find searches: as the preview shows it, masks applied. */
+	const searchable = $derived.by((): Searchable | undefined => {
+		if (view === 'preview') return undefined;
+		const { auiOptions, schemaOptions } = settings;
+		const options = withMaskChoices(auiOptions, schemaOptions, choices);
+		return {
+			value: masked(value, options, path),
+			masks: () => holdsMasked(value, options, path)
+		};
+	});
+
 	/**
 	 * Shows only a part of the document picked in the outline or the structure, which the preview then
 	 * shows; not in markdown, which select doesn't reach, nor where no choices are kept.
@@ -145,6 +158,7 @@
 	<div class="au-root pane-root {cls}">
 		<Outline
 			{value}
+			{searchable}
 			{reveal}
 			{markPaths}
 			{spellings}
@@ -157,6 +171,7 @@
 	<div class="au-root pane-root {cls}">
 		<DocumentStructure
 			{value}
+			{searchable}
 			locale={settings.format.locale}
 			schema={settings.schema}
 			schemaFiles={settings.schemaFiles}
@@ -168,6 +183,7 @@
 		{path}
 		auiOptions={settings.auiOptions}
 		rulesFrom={settings.rulesFrom}
+		ownMasks={settings.ownMasks}
 		schemaOptions={settings.schemaOptions}
 		schema={settings.schema}
 		schemaFiles={settings.schemaFiles}

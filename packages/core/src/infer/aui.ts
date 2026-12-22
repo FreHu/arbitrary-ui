@@ -649,7 +649,13 @@ function readPatterns(
 			}
 			const value = option.read(v);
 			if (value instanceof Refusal) errors.push(value.messageFor(pattern));
-			else if (value === undefined)
+			else if (name === 'mask' && value === undefined && v) {
+				// Whoever wrote it wants the value hidden.
+				fieldOptions.mask = 'redact';
+				errors.push(
+					t('aui.errorUnsupportedMask', { pattern, value: stringify(v) })
+				);
+			} else if (value === undefined)
 				errors.push(
 					t('aui.errorUnsupportedValue', {
 						pattern,

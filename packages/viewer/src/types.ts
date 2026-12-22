@@ -23,6 +23,8 @@ export interface ViewerSettings {
 	auiOptions: AuiOptions;
 	/** Lists the aui files options come from, each with how many it sets (auiFilesUsed): named when more than one. */
 	auiFiles?: readonly AuiFileUsed[];
+	/** Lists the keys of the masks the document's own aui file sets (ownMasks): one that hides nothing is said. */
+	ownMasks?: readonly string[];
 	/** Holds the aui file a comparison's rules come from, and how many it holds. */
 	rulesFrom?: RulesFrom;
 	/** Holds what the document's JSON Schema says, under `options`. */

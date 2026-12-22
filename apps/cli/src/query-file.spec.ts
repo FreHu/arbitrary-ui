@@ -4,6 +4,10 @@ import { type ReadOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
 import { searchFile, selectFile, type SearchOptions } from './query-file';
 
+/** Lists what a query selects. */
+const selected = async (...a: Parameters<typeof selectFile>) =>
+	(await selectFile(...a)).matches;
+
 const folder = new TempFolder();
 const write = (files: Record<string, string>) => folder.write(files);
 const o = options<ReadOptions>;
@@ -34,7 +38,7 @@ Station Nové sady has no front light.
 describe('selectFile', () => {
 	it('prints each match’s path as shown in the app, the line it is on and its value', async () => {
 		const path = write({ 'shop.json': SHOP });
-		expect(await selectFile(path, '$.orders[?@.total > 100]', o())).toEqual([
+		expect(await selected(path, '$.orders[?@.total > 100]', o())).toEqual([
 			{
 				path: '$.orders[0]',
 				line: 3,
@@ -45,7 +49,7 @@ describe('selectFile', () => {
 				}
 			}
 		]);
-		expect(await selectFile(path, '$..total', o())).toEqual([
+		expect(await selected(path, '$..total', o())).toEqual([
 			{
 				path: '$.orders[0].total',
 				line: 3,
@@ -64,15 +68,15 @@ describe('selectFile', () => {
 			'shop.json': SHOP,
 			'shop.aui.json': '{ "email": { "mask": "redact" } }'
 		});
-		const [m] = await selectFile(path, '$.orders[1]', o());
+		const [m] = await selected(path, '$.orders[1]', o());
 		expect(m.value).toMatchObject({ email: REDACTED });
-		const [bare] = await selectFile(path, '$..email', o({ sidecars: false }));
+		const [bare] = await selected(path, '$..email', o({ sidecars: false }));
 		expect(bare.value).toBe('petr@example.com');
 	});
 
 	it('selects in a markdown file by the parts the app walks: its blocks and their tables’ rows', async () => {
 		const path = write({ 'query-log.md': LOG });
-		expect(await selectFile(path, '$.blocks[*].rows[*].rides', o())).toEqual([
+		expect(await selected(path, '$.blocks[*].rows[*].rides', o())).toEqual([
 			{
 				path: '$.blocks[1].rows[0].rides',
 				line: 7,
@@ -91,27 +95,27 @@ describe('selectFile', () => {
 	it('says a valid query went deeper than it can search, not that it is invalid', async () => {
 		const deep = `${'{"a":'.repeat(120)}{"x":1}${'}'.repeat(120)}`;
 		const path = write({ 'deep.json': deep });
-		await expect(selectFile(path, '$..x', o())).rejects.toThrow(
+		await expect(selected(path, '$..x', o())).rejects.toThrow(
 			/^select: \$\.\.x goes more than \d+ levels deep into deep\.json, further than a query can search\./
 		);
 	});
 
 	it('names no section above the first heading', async () => {
 		const path = write({ 'query-log.md': `Before.\n\n${LOG}` });
-		const [before] = await selectFile(path, '$.blocks[0].text', o());
+		const [before] = await selected(path, '$.blocks[0].text', o());
 		expect(before).not.toHaveProperty('section');
 	});
 
 	it('refuses a query that finds nothing, one that isn’t JSONPath, and a file cut short', async () => {
 		const path = write({ 'shop.json': SHOP });
-		await expect(selectFile(path, '$.products', o())).rejects.toThrow(
+		await expect(selected(path, '$.products', o())).rejects.toThrow(
 			'select: nothing in shop.json matches $.products.'
 		);
-		await expect(selectFile(path, '$.orders[', o())).rejects.toThrow(
+		await expect(selected(path, '$.orders[', o())).rejects.toThrow(
 			'select: unexpected end of query\n$.orders[\n         ^'
 		);
 		const cut = write({ 'cut.json': SHOP.slice(0, 80) });
-		await expect(selectFile(cut, '$..id', o())).rejects.toThrow(
+		await expect(selected(cut, '$..id', o())).rejects.toThrow(
 			/^cut\.json: couldn't read it\. /
 		);
 	});
@@ -122,7 +126,7 @@ describe('selectFile', () => {
 			'shop.aui.json': '{ "email": { "mask": "redact" } }'
 		});
 		expect(
-			await selectFile(path, "$.orders[?@.email=='petr@example.com']", o())
+			await selected(path, "$.orders[?@.email=='petr@example.com']", o())
 		).toEqual([
 			expect.objectContaining({
 				path: '$.orders[1]',
@@ -146,21 +150,31 @@ describe('selectFile', () => {
 			'team.aui.json':
 				'{ "$.blocks.people[].email": { "mask": "redact" }, "$.blocks[1].rows[].email": { "mask": "redact" } }'
 		});
-		const selected = await selectFile(path, '$.blocks[*]', o());
-		expect(selected[0].value).toMatchObject({
+		const blocks = await selected(path, '$.blocks[*]', o());
+		expect(blocks[0].value).toMatchObject({
 			value: [{ name: 'Ann', email: REDACTED }]
 		});
-		expect(JSON.stringify(selected)).not.toMatch(/ann@|bo@/);
-		const { found } = await searchFile(path, { text: 'example.com' }, s());
+		expect(JSON.stringify(blocks)).not.toMatch(/ann@|bo@/);
+		const { found, masks } = await searchFile(
+			path,
+			{ text: 'example.com' },
+			s()
+		);
 		expect(found).toEqual([]);
+		expect(masks).toBe(true);
 	});
 });
 
 describe('searchFile', () => {
 	it('matches keys and values as the app’s search does: every word, case and accents aside', async () => {
 		const path = write({ 'shop.json': SHOP });
-		const { found, total } = await searchFile(path, { text: 'novak' }, s());
+		const { found, total, masks } = await searchFile(
+			path,
+			{ text: 'novak' },
+			s()
+		);
 		expect(total).toBe(2);
+		expect(masks).toBe(false);
 		expect(found).toEqual([
 			{
 				path: '$.orders[0].customer',
@@ -262,8 +276,8 @@ describe('searchFile', () => {
 			})
 		]);
 		// The path a search prints selects the same part.
-		const [selected] = await selectFile(path, text.found[0].path, o());
-		expect(selected.value).toContain('front light');
+		const [same] = await selected(path, text.found[0].path, o());
+		expect(same.value).toContain('front light');
 	});
 
 	describe('in a markdown file that embeds others', () => {
@@ -334,7 +348,36 @@ describe('searchFile', () => {
 
 		it('stays in the markdown file with a selection', async () => {
 			const r = await search('failed', {}, s({ select: '$.blocks[*]' }));
-			expect(r).toEqual({ found: [], total: 0, warnings: [] });
+			expect(r).toEqual({
+				found: [],
+				total: 0,
+				masks: false,
+				warnings: []
+			});
 		});
+	});
+});
+
+describe('a file a mask on "$" hides whole', () => {
+	const files = {
+		'shop.json': SHOP,
+		'shop.aui.json': '{ "$": { "mask": "redact" } }'
+	};
+
+	it('is one mask to select, with no parts to find', async () => {
+		const path = write(files);
+		expect((await selected(path, '$', o())).map((m) => m.value)).toEqual([
+			REDACTED
+		]);
+		await expect(selected(path, '$..*', o())).rejects.toThrow(/nothing in/);
+	});
+
+	it('holds nothing to search, and says that masked values aren’t searched', async () => {
+		const { found, masks } = await searchFile(
+			write(files),
+			{ text: 'novak', keys: true },
+			s()
+		);
+		expect([found, masks]).toEqual([[], true]);
 	});
 });

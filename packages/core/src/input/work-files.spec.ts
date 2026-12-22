@@ -140,3 +140,32 @@ describe('comparisonFiles', () => {
 		).toEqual(['a.json', 'a (2).json']);
 	});
 });
+
+describe('a document a mask on "$" hides whole', () => {
+	it('goes as the mask, with nothing beside it that tells what it holds', () => {
+		const files = workFiles(
+			doc({
+				auiText: '{ "$": { "mask": "redact", "notes": { "Ann": "Left" } } }',
+				auiOptions: {
+					$: { mask: 'redact', heading: 'Orders', notes: { Ann: 'Left' } },
+					name: { label: 'Ann or Bob' }
+				},
+				folderAui: [
+					{ path: 'aui.json', text: '{ "name": { "label": "Ann" } }' }
+				],
+				schema:
+					'{ "items": { "properties": { "name": { "enum": ["Ann"] } } } }',
+				css: 'td { color: red }'
+			})
+		);
+		expect(files.map((f) => f.name)).toEqual([
+			'orders.json',
+			'orders.aui.json',
+			'orders.css'
+		]);
+		expect(files[0].data).toBe('"••••••••"\n');
+		expect(parseJson(String(files[1].data))).toEqual({
+			$: { mask: 'redact', heading: 'Orders' }
+		});
+	});
+});

@@ -1449,6 +1449,15 @@ aui:
   # {pattern} is a field name or path, {option} an option name such as currency, {value} the rejected
   # JSON value, e.g. 42 or "abc".
   errorUnsupportedValue: '"{pattern}".{option}: unsupported value {value}.'
+  # The same for the "mask" option, which then hides the value whole. The words in quotes are its values.
+  errorUnsupportedMask: '"{pattern}".mask: unsupported value {value}, so the whole value is hidden. Use "redact", "ends", "prefix" or "email".'
+  # Above a document, and once an export of it is saved: its aui file masks something the document doesn't have.
+  # {pattern} is the key the mask is under: a field's name, or a path such as $.blocks.sales[].email.
+  maskUnused: 'The mask on “{pattern}” hides nothing: nothing here has that name or place.'
+  # The same with the closest name or path that is there.
+  maskUnusedHint: 'The mask on “{pattern}” hides nothing: nothing here has that name or place. Did you mean “{suggestion}”?'
+  # The masks of an entry under "files" in a folder's aui file. {match} is the file name or pattern it is for.
+  maskEntryUnused: '{file}: the entry for “{match}” matches no file in its folder, so its masks hide nothing.'
 
 # Notes on a table's items and values, kept in the aui file by each item's key (the notes option).
 notes:
@@ -1892,6 +1901,9 @@ find:
   noMatches: 'No matches'
   # Beside the search box: how many values and field names match, e.g. 120 matches.
   count: '{count, plural, one {{n} match} other {{n} matches}}'
+  # Under the search box while something is typed, in a document with masked values (the mask option), found or not:
+  # it must not say whether one of them would match, as that would give the value away.
+  masked: 'Masked values aren’t searched.'
   # Under the list of matches when there are more than it holds: {listed} of {n}.
   listed: '{listed} of {n} are listed.'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
@@ -3133,6 +3145,17 @@ changelog:
   afterPatch: 'After every update'
   # Choice of it: never shows by itself.
   afterNever: 'Never'
+
+# Said once an exported page or a zip is saved, of the files the document names. {file} is the path of one.
+carried:
+  # A mask (the "mask" option) hides a value in the file, and the app can't write that kind of file with the
+  # value masked: an Excel workbook, XML, TOML.
+  format: "“{file}” was left out: it holds values a mask hides, and this kind of file can't be written with them masked."
+  unreadable: "“{file}” was left out: it couldn't be read, so its masks couldn't be applied."
+  # The aui file beside it, or its folder's, isn't JSON.
+  settings: "“{file}” was left out: the aui file beside it isn't JSON, so its masks aren't known."
+  # The file went along. One of its fields that nothing masks holds a value that is masked in another place.
+  telling: '“{file}” shows a value that a mask hides in another place. Mask the field there too to hide it.'
 
 # The whole document, as shown in the preview.
 document:

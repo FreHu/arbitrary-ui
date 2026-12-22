@@ -257,7 +257,17 @@ describe('diffFiles', () => {
 					md('sk_live_bbbbbbbbbbbbbbbb'),
 					'{ "token": { "mask": "redact" } }'
 				)
-			).toBe(hunk([]));
+			).toBe(
+				hunk([
+					'@@ -1,5 +1,5 @@',
+					' ---',
+					' title: Keys',
+					'-token: "••••••••"',
+					'+token: "•••••••• (2)"',
+					' ---',
+					' # Keys'
+				])
+			);
 			const text = await diffMd(
 				md('sk_live_aaaaaaaaaaaaaaaa'),
 				md('sk_live_bbbbbbbbbbbbbbbb'),
@@ -322,7 +332,17 @@ describe('diffFiles', () => {
 				md('5678'),
 				'{ "pin": { "mask": "redact" } }'
 			);
-			expect(text).toBe(hunk([]));
+			expect(text).toBe(
+				hunk([
+					'@@ -1,5 +1,5 @@',
+					' +++',
+					'-••••••••',
+					'+•••••••• (2)',
+					' other = 1',
+					' +++',
+					' Text'
+				])
+			);
 		});
 
 		it('a plain text masked on $ is masked whole: its own aui file’s, or the comparison’s for both', async () => {
@@ -332,9 +352,10 @@ describe('diffFiles', () => {
 				'a.txt.aui.json': '{ "$": { "mask": "redact" } }'
 			});
 			const { text } = await diffFiles([a, b], { ...o, format: 'markdown' });
-			expect(text).not.toContain('secret one');
+			// One file's mask hides the other's text too: a difference would show what it hides.
+			expect(text).not.toContain('secret');
 			expect(text).toContain('-••••••••\n');
-			expect(text).toContain('+secret two');
+			expect(text).toContain('+•••••••• (2)\n');
 			const both = await diffFiles([a, b], {
 				...o,
 				format: 'markdown',

@@ -3,6 +3,7 @@ import { parseAui } from './aui';
 import {
 	asShown,
 	exportedPart,
+	masked,
 	maskedMatches,
 	selectMatches,
 	shownPart
@@ -140,6 +141,46 @@ describe('the document as shown', () => {
 	});
 });
 
+describe('a comparison with masks', () => {
+	const options = (view: object = {}) =>
+		auiOptions(JSON.stringify({ $: view, pin: { mask: 'redact' } }));
+	const sides = {
+		a: { ann: { pin: 1234 }, bob: { pin: 5 }, list: [{ pin: 7 }, { pin: 8 }] },
+		b: { ann: { pin: 4321 }, bob: { pin: 5 }, list: [{ pin: 8 }] }
+	};
+
+	it('tells apart values that look the same, and no others', () => {
+		expect(masked(sides, options({ view: 'pivot' }))).toEqual({
+			a: {
+				ann: { pin: REDACTED },
+				bob: { pin: REDACTED },
+				list: [{ pin: REDACTED }, { pin: `${REDACTED} (2)` }]
+			},
+			b: {
+				ann: { pin: `${REDACTED} (2)` },
+				bob: { pin: REDACTED },
+				list: [{ pin: `${REDACTED} (2)` }]
+			}
+		});
+	});
+
+	it('does so for environments in one file, and not in a table', () => {
+		const envs = { dev: { pin: 1 }, prod: { pin: 2 } };
+		expect(masked({ envs }, options())).toEqual({
+			envs: { dev: { pin: REDACTED }, prod: { pin: `${REDACTED} (2)` } }
+		});
+		expect(masked([{ pin: 1 }, { pin: 2 }], options())).toEqual([
+			{ pin: REDACTED },
+			{ pin: REDACTED }
+		]);
+	});
+
+	it('comes out the same masked again, as an exported page does', () => {
+		const once = masked(sides, options({ view: 'pivot' }));
+		expect(masked(once, options({ view: 'pivot' }))).toEqual(once);
+	});
+});
+
 describe('two texts compared', () => {
 	const md = (token: string) => `---\ntoken: "${token}"\n---\n# Keys\n`;
 	const pair = { a: md('sk_live_aaaaaaaaaaaa'), b: md('sk_live_bbbbbbbbbbbb') };
@@ -153,7 +194,7 @@ describe('two texts compared', () => {
 			string
 		>;
 		expect(part.a).toBe(md(REDACTED));
-		expect(part.b).toBe(md(REDACTED));
+		expect(part.b).toBe(md(`${REDACTED} (2)`));
 	});
 
 	it('leaves a pair with nothing masked as it is', () => {

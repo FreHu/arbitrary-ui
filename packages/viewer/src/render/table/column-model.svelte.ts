@@ -358,8 +358,10 @@ export class ColumnModel {
 
 	/** Each conversion adds a column beside its source, e.g. `amount_EUR`; the source is left as is. */
 	readonly converted = $derived(
-		addConvertedColumns(this.filled.rows, this.conversions, (c) =>
-			this.baseOptions.get(columnKey(c))
+		addConvertedColumns(
+			this.filled.rows,
+			this.conversions,
+			(c) => this.baseOptions.get(c) ?? this.resolveColumnOptions(columnKey(c))
 		)
 	);
 

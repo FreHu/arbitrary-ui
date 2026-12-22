@@ -5,8 +5,12 @@ import {
 	type CommentPlace
 } from '@arbitrary-ui/core/infer/schema/schema-file';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { nameOf, PipedData, type DataInput } from './data-input';
-import { breaksText, readData } from './export-file';
+import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { folderOfInput, nameOf, PipedData, type DataInput } from './data-input';
+import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import { breaksText, maskWarnings, readData } from './export-file';
 
 export interface DataSchemaFile {
 	/** Holds the schema as JSON text, ending in a newline. */
@@ -17,6 +21,10 @@ export interface DataSchemaFile {
 	comments: string[];
 }
 
+const bytesAt = (path: string) =>
+	existsSync(path) ? new Uint8Array(readFileSync(path)) : undefined;
+
+/** Makes the schema of a data file. The aui files beside it say which fields are masked: of those it holds the type alone. */
 export async function dataSchemaFile(
 	input: DataInput,
 	comments: CommentPlace = 'schema'
@@ -24,10 +32,24 @@ export async function dataSchemaFile(
 	const text = await readData(input);
 	const { value } = parseResponse(text, nameOf(input));
 	if (input instanceof PipedData) input.readAs(value, text);
-	const file = schemaFile(value, comments);
+	const dir = folderOfInput(input);
+	const { auiOptions, unknown, own } =
+		dir === undefined
+			? { auiOptions: {}, unknown: false, own: undefined }
+			: await optionsBeside(nameOf(input), (name) =>
+					Promise.resolve(bytesAt(join(dir, name)))
+				);
+	if (unknown)
+		throw new Error(
+			`${nameOf(input)}: the aui file beside it isn't JSON, so its masks aren't known. A schema could tell what they hide.`
+		);
+	const file = schemaFile(value, { comments, auiOptions });
 	return {
 		text: file.text,
-		warnings: breaksText(file),
+		warnings: [
+			...maskWarnings(sidecarNames(nameOf(input)).aui, own, value, auiOptions),
+			...breaksText(file)
+		],
 		comments: file.comments
 	};
 }

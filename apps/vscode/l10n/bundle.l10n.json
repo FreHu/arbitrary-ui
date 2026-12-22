@@ -32,6 +32,7 @@
 	"Which aui file keeps the rules for these files?": "Which aui file keeps the rules for these files?",
 	"Arbitrary UI: {name} is {data}'s own aui file. Put comparison rules in another aui file.": "Arbitrary UI: {name} is {data}'s own aui file. Put comparison rules in another aui file.",
 	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: couldn't make a schema from {name}: {reason}",
+	"The aui file beside it isn't JSON, so its masks aren't known.": "The aui file beside it isn't JSON, so its masks aren't known.",
 	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.",
 	"Load this one": "Load this one",
 	"Always from {site}": "Always from {site}",

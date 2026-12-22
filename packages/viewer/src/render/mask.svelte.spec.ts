@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
-import { show } from './table-testing';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import Preview from './Preview.svelte';
+import { renderView, show } from './table-testing';
 
 const customers = Array.from({ length: 30 }, (_, i) => ({
 	name: `Customer ${i}`,
@@ -26,5 +30,100 @@ describe('a masked column', () => {
 		await expect
 			.poll(rows)
 			.toEqual([expect.stringMatching(/^No matches\s*Clear search$/)]);
+	});
+});
+
+describe('a document a mask on "$" hides whole', () => {
+	const people = [
+		{ name: 'Ann', email: 'ann.secret@x.cz' },
+		{ name: 'Bob', email: 'bob@x.cz' }
+	];
+	const mask = { $: { mask: 'redact' } } as const;
+	const shown = () => document.querySelector('.au-doc')?.textContent ?? '';
+
+	it.each<[string, unknown, AuiOptions]>([
+		['a list', people, mask],
+		['an object', { people, count: 2 }, mask],
+		[
+			'a file read as markdown',
+			parseMarkdown('# Of Ann\n\nann.secret@x.cz\n'),
+			mask
+		],
+		[
+			'a selected part',
+			{ people },
+			{ $: { mask: 'redact', select: '$.people' } }
+		],
+		[
+			'several matches',
+			{ people },
+			{ $: { mask: 'redact', select: '$.people[?@.name]' } }
+		],
+		[
+			'files compared, one of them masked',
+			{ a: people, b: people },
+			{ $: { view: 'diff' }, '$[]': mask.$ }
+		]
+	])('shows nothing of %s', async (_, value, auiOptions) => {
+		await renderView(Preview, { value, auiOptions });
+		await expect.poll(shown).toContain(REDACTED);
+		expect(document.body.textContent).not.toMatch(/Ann|secret|Bob/);
+	});
+
+	it('shows nothing of a block, a table or a text masked whole', async () => {
+		const value = parseMarkdown(
+			'By Ann\n\n| name |\n| - |\n| Ann |\n\n```json\n[{"name":"Ann"},{"name":"Bob"}]\n```\n\nThe end.\n'
+		);
+		await renderView(Preview, {
+			value,
+			auiOptions: {
+				'$.blocks[0]': { mask: 'redact' },
+				'$.blocks[1]': { mask: 'redact' },
+				'$.blocks[2]': { mask: 'redact' }
+			}
+		});
+		await expect.poll(shown).toContain('The end.');
+		expect(document.body.textContent).not.toMatch(/Ann|Bob/);
+	});
+});
+
+describe('a mask of the document’s own aui file that hides nothing', () => {
+	const said = () =>
+		[...document.querySelectorAll('.au-mask-unused')].map((e) =>
+			e.textContent?.trim()
+		);
+	const people = [{ email: 'a@x.cz' }, { email: 'b@x.cz' }];
+
+	it('is named above the document, with the closest field, and told to the host', async () => {
+		const heard: (readonly string[])[] = [];
+		await renderView(Preview, {
+			value: people,
+			auiOptions: { emial: { mask: 'redact' }, email: { mask: 'redact' } },
+			ownMasks: ['emial', 'email'],
+			onmasknotes: (notes) => heard.push(notes)
+		});
+		const note = t('aui.maskUnusedHint', {
+			pattern: 'emial',
+			suggestion: 'email'
+		});
+		await expect.poll(said).toEqual([note]);
+		expect(heard.at(-1)).toEqual([note]);
+	});
+
+	it('is looked for in the files a page embeds once they are read', async () => {
+		await renderView(Preview, {
+			value: parseMarkdown('[People](people.json "embed")\n'),
+			auiOptions: { email: { mask: 'redact' }, phone: { mask: 'redact' } },
+			ownMasks: ['email', 'phone'],
+			localFile: (path: string) =>
+				Promise.resolve(
+					path === 'people.json'
+						? new Blob([JSON.stringify(people)])
+						: undefined
+				)
+		});
+		await expect
+			.poll(said)
+			.toEqual([t('aui.maskUnused', { pattern: 'phone' })]);
 	});
 });

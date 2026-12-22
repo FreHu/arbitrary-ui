@@ -14,6 +14,10 @@ import { options, TempFolder } from './files-testing';
 import { dataSchemaFile } from './infer-schema';
 import { selectFile } from './query-file';
 
+/** Lists what a query selects. */
+const selected = async (...a: Parameters<typeof selectFile>) =>
+	(await selectFile(...a)).matches;
+
 const folder = new TempFolder();
 const o = options<ExportOptions>;
 const piped = (text: string, name?: string) =>
@@ -53,7 +57,7 @@ describe('dataInput', () => {
 describe('data from stdin', () => {
 	const yaml = 'orders:\n  - id: 1\n';
 	const first = async (input: PipedData, query: string) =>
-		(await selectFile(input, query, o()))[0].value;
+		(await selected(input, query, o()))[0].value;
 
 	it('reads as the name given says', async () => {
 		expect(await first(piped(yaml, 'day/orders.yaml'), '$.orders[0].id')).toBe(
@@ -66,7 +70,7 @@ describe('data from stdin', () => {
 
 	it('notes text read as nothing but text, unless a name says it is that', async () => {
 		const notes = async (input: PipedData) => {
-			await selectFile(input, '$', o());
+			await selected(input, '$', o());
 			return input.notes;
 		};
 		expect(await notes(piped(yaml))).toEqual([

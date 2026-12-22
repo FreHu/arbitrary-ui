@@ -358,3 +358,16 @@ export const shownOptions = (
 	auiOptions: AuiOptions,
 	edits: readonly AuiEdit[]
 ): AuiOptions => (edits.length ? withAuiEdits(auiOptions, edits) : auiOptions);
+
+/** Lays the masks the reader picked in the view over the file's options: what a view that shows no choices masks by. */
+export const withMaskChoices = (
+	auiOptions: AuiOptions,
+	schemaOptions: AuiOptions | undefined,
+	choices: ViewChoices | undefined
+): AuiOptions =>
+	shownOptions(
+		auiOptions,
+		choiceEdits(choices?.list ?? [], { auiOptions, schemaOptions }).filter(
+			(e) => e.option === 'mask'
+		)
+	);

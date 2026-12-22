@@ -6,7 +6,24 @@ import {
 	type TogetherFile
 } from '@arbitrary-ui/core/input/open-together';
 import { isAuiFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { folderAuiOf, fsReader, readDataFile } from './export-file';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import {
+	folderAuiOf,
+	fsReader,
+	maskWarnings,
+	readDataFile
+} from './export-file';
+
+/** Says which masks of the comparison's own aui file, or of --options, hide nothing in it, as warning lines. */
+export const ownMaskWarnings = (
+	{ auiName = '', auiText }: Pick<Together, 'auiName' | 'auiText'>,
+	flag: string | undefined,
+	value: unknown,
+	auiOptions: AuiOptions
+): string[] => [
+	...maskWarnings(auiName, auiText, value, auiOptions),
+	...maskWarnings('--options', flag, value, auiOptions)
+];
 
 /**
  * Opens the files `paths` name together, in the order given. An aui file among them is the comparison's; with

@@ -1854,6 +1854,75 @@ describe('a folder', { timeout: 60_000 }, () => {
 		).toBeNull();
 	});
 
+	it('names a mask that hides nothing above the document, and none that does', async () => {
+		await openFolderApp();
+		openFiles({
+			'one.json': '[{"email":"ada@secret.cz"},{"email":"bob@secret.cz"}]',
+			'one.aui.json':
+				'{ "emial": { "mask": "redact" }, "email": { "mask": "redact" } }'
+		});
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-mask-unused')].map((e) =>
+					e.textContent?.trim()
+				)
+			)
+			.toEqual([
+				t('aui.maskUnusedHint', { pattern: 'emial', suggestion: 'email' })
+			]);
+	});
+
+	it.each([
+		['closed', false],
+		['open', true]
+	])(
+		'finds no masked value with the editor %s, in a file or a comparison, and says so',
+		async (_, open) => {
+			await openFolderApp();
+			const masks = '{ "email": { "mask": "redact" } }';
+			const person = (id: number) =>
+				JSON.stringify([{ id, name: 'Ada', email: 'ada@secret.cz' }]);
+			const input = () =>
+				document.querySelector<HTMLInputElement>('.au-status-find input')!;
+			const find = async (text: string) => {
+				await expect.poll(input).toBeTruthy();
+				await userEvent.fill(input(), text);
+			};
+			const status = () =>
+				document.querySelector('.au-find-status')?.textContent?.trim();
+			const said = () => document.querySelector('.au-find-note')?.textContent;
+			const nothing = async () => {
+				await find('ada@secret.cz');
+				await expect.poll(status).toBe(t('find.noMatches'));
+				expect(said()).toBe(t('find.masked'));
+				await find('Ada');
+				await expect.poll(status).not.toBe(t('find.noMatches'));
+				expect(said()).toBe(t('find.masked'));
+			};
+			openFiles({ 'one.json': person(1), 'one.aui.json': masks });
+			await expect.poll(printedName).toBe('one');
+			await nothing();
+			const editor = () =>
+				[...document.querySelectorAll('.cm-editor')].some((e) =>
+					e.checkVisibility()
+				);
+			if (open && !editor())
+				await page
+					.getByRole('navigation', { name: t('app.panels') })
+					.getByRole('button', { name: t('app.paneEditor'), exact: true })
+					.click();
+			await expect.poll(editor).toBe(open);
+			await nothing();
+			openFiles({
+				'one.json': person(1),
+				'two.json': person(2),
+				'one.aui.json': masks
+			});
+			await expect.poll(printedName).not.toBe('one');
+			await nothing();
+		}
+	);
+
 	it.each([
 		['Home', {}],
 		['a folder of files', { folder: 'page-spec' }]

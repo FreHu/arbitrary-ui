@@ -10,13 +10,15 @@ import { packColumns } from '@arbitrary-ui/core/infer/json-columns/pack';
 import { unpackColumns } from '@arbitrary-ui/core/infer/json-columns/unpack';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
-import { masked } from '@arbitrary-ui/core/infer/as-shown';
+import { masked, wholeMasked } from '@arbitrary-ui/core/infer/as-shown';
 import { resolvedLanguage, translator } from '@arbitrary-ui/core/i18n/index';
 import {
 	carriedFiles,
-	stringsIn,
-	type CarriedFile
+	carriedNotes,
+	stringsIn
 } from '@arbitrary-ui/core/input/carried-files';
+import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
+import type { CarriedFile } from '@arbitrary-ui/core/input/masked-file';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
 
@@ -321,8 +323,17 @@ export async function docText(
 		: unpacked.text();
 }
 
+/** Holds an exported page, and what to say of the files its document names (carriedNotes). */
+export interface ExportedPage {
+	/** Holds the page's text in parts, to write one after another. */
+	parts: string[];
+	notes: string[];
+}
+
 /** Says how to build an exported page. */
 export interface PageOptions {
+	/** Holds what masks hide in the document, where the host masked the value it hands over (exportedPart). */
+	hidden?: HiddenValues;
 	/** Leaves the document as JSON a text editor can read, not gzipped. */
 	readable?: boolean;
 	/**
@@ -340,24 +351,51 @@ export const exportHtml = async (
 	runtime: { js: string; css: string },
 	doc: ExportedDoc,
 	o: PageOptions = {}
-): Promise<string> => (await exportParts(runtime, doc, o)).join('');
+): Promise<string> => (await exportParts(runtime, doc, o)).parts.join('');
 
 /**
  * Builds one self-contained page: the renderer's fonts inline, its styles and code gzipped, the document
  * beside them, packed by column and gzipped too (documentScript), unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one
  * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
+ *
+ * No value a mask hides is anywhere in it: the document and each file go masked, and the options, the
+ * schemas and the CSS without the values that name one (HiddenValues).
  */
 export async function exportParts(
 	runtime: { js: string; css: string },
 	doc: ExportedDoc,
-	{ readable = false, folder }: PageOptions = {}
-): Promise<string[]> {
+	{ readable = false, folder, hidden = new HiddenValues() }: PageOptions = {}
+): Promise<ExportedPage> {
 	// Masked here too, so no host can export a value its options mask. A host hands over the part
 	// it selected, masked (exportedPart); masking that again changes nothing.
+	const value = masked(doc.value, doc.auiOptions, doc.path);
+	hidden.add(doc.value, value);
+	hidden.addFields(doc.auiOptions);
+	// Found in what the page shows, masked: a file a mask hides the name of stays behind.
+	const { files, ...said } = folder?.files.length
+		? await carriedFiles(
+				[...stringsIn(value), ...stringsIn(doc.auiOptions), doc.css],
+				folder.files,
+				folder.read,
+				{
+					value,
+					auiOptions: doc.auiOptions,
+					hidden,
+					locale: doc.format.locale
+				}
+			)
+		: { files: new Map<string, CarriedFile>(), left: [], telling: [] };
+	const whole = wholeMasked(doc.auiOptions);
 	const carried = {
-		...doc,
-		value: masked(doc.value, doc.auiOptions, doc.path),
-		...(doc.value instanceof MarkdownDoc && { markdown: true })
+		...withoutHidden({ ...doc, value }, hidden),
+		// Its other options and its schemas tell what a document hidden whole holds.
+		...(whole && {
+			auiOptions: hidden.inOptions(whole),
+			schemaOptions: undefined,
+			schema: undefined,
+			schemaFiles: undefined
+		}),
+		...(value instanceof MarkdownDoc && { markdown: true })
 	};
 	const { format } = doc;
 	// The page's data can't change, so neither does the day its formulas read: the exporter's, in the
@@ -390,18 +428,6 @@ export async function exportParts(
 		? `<script type="application/json" id="${DOC_ID}">${json}</script>`
 		: await documentScript(json);
 	const lang = resolvedLanguage(doc.language, doc.catalogs);
-	// Found in what the page shows, masked: a file a mask hides the name of stays behind.
-	const files = folder?.files.length
-		? await carriedFiles(
-				[
-					...stringsIn(carried.value),
-					...stringsIn(doc.auiOptions),
-					doc.css ?? ''
-				],
-				folder.files,
-				folder.read
-			)
-		: new Map<string, CarriedFile>();
 	// An embed's file too large to show in place would only show as a link: it isn't carried.
 	if (carried.value instanceof MarkdownDoc)
 		for (const b of carried.value.blocks)
@@ -413,14 +439,14 @@ export async function exportParts(
 	const fileParts: string[] = [];
 	for (const [path, file] of files)
 		fileParts.push(await fileScript(path, file));
-	return [
+	const parts = [
 		`<!doctype html>
 <html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>${escapeHtml(doc.title)}</title>
+<title>${escapeHtml(carried.title)}</title>
 <script>${guard(translator(doc.language, doc.catalogs)('document.exportDamaged'))}</script>
 <style id="${FONTS_ID}">${blank}${faces.join('').replace(/<\/style/gi, '<\\/style')}</style>
 </head>
@@ -437,4 +463,44 @@ ${docScript}
 </html>
 `
 	];
+	return { parts, notes: carriedNotes(said) };
 }
+
+/** Leaves the values masks hide out of what a page carries beside its document. */
+function withoutHidden(doc: ExportedDoc, hidden: HiddenValues): ExportedDoc {
+	if (!hidden.any) return doc;
+	// A schema that isn't JSON says nothing the page could use.
+	const schema = (text: string) => hidden.inSchemaText(text) ?? '';
+	return {
+		...doc,
+		value: withoutComments(doc.value, hidden),
+		title: hidden.inText(doc.title),
+		...(doc.fileName !== undefined && {
+			fileName: hidden.inText(doc.fileName)
+		}),
+		auiOptions: hidden.inOptions(doc.auiOptions),
+		...(doc.schemaOptions && {
+			schemaOptions: hidden.inOptions(doc.schemaOptions)
+		}),
+		...(doc.schema !== undefined && { schema: schema(doc.schema) }),
+		...(doc.schemaFiles && {
+			schemaFiles: Object.fromEntries(
+				Object.entries(doc.schemaFiles).map(([p, text]) => [p, schema(text)])
+			)
+		}),
+		css: hidden.inText(doc.css)
+	};
+}
+
+/** Leaves the values masks hide out of what a markdown file's data blocks state themselves: a YAML comment. */
+const withoutComments = (value: unknown, hidden: HiddenValues): unknown =>
+	value instanceof MarkdownDoc
+		? new MarkdownDoc(
+				value.frontMatter,
+				value.blocks.map((b) =>
+					b.kind === 'data' && b.comments
+						? { ...b, comments: hidden.inOptions(b.comments) }
+						: b
+				)
+			)
+		: value;

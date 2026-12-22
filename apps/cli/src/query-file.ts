@@ -25,6 +25,7 @@ import {
 	matchOffset
 } from '@arbitrary-ui/core/infer/markdown/markdown-sections';
 import {
+	holdsMasked,
 	masked,
 	maskedMatches,
 	placedOptions,
@@ -41,7 +42,12 @@ import { formatOf } from '@arbitrary-ui/viewer/source';
 import { opensWithHeading } from '@arbitrary-ui/viewer/render/markdown/markdown-contents';
 import { bytesOf, folderOfInput, type DataInput } from './data-input';
 import { withEmbeds } from './embedded-files';
-import { queryMatches, readDocument, type ReadOptions } from './export-file';
+import {
+	maskWarnings,
+	queryMatches,
+	readDocument,
+	type ReadOptions
+} from './export-file';
 
 export interface Selected {
 	/** Holds where the value is, as a JSONPath that finds it alone. */
@@ -112,22 +118,33 @@ async function readValue(input: DataInput, o: ReadOptions) {
 	const { auiOptions } = read;
 	return {
 		name: read.name,
+		warnings: read.warnings,
+		own: read.own,
 		value,
 		auiOptions,
 		schemaOptions: read.schemaOptions,
 		optionsAt: optionsOf(placedOptions(value, auiOptions), read.schemaOptions),
 		markdown,
+		masks: holdsMasked(value, auiOptions),
 		parts: (query: string | undefined, from: string): Match[] =>
 			query === undefined
 				? [{ value: queried(masked(value, auiOptions)), path: [] }]
 				: maskedMatches(
 						value,
 						[],
-						queryMatches(value, query, read.name, from),
+						queryMatches(
+							// Hidden whole, it has no parts to find.
+							auiOptions.$?.mask ? masked(value, auiOptions) : value,
+							query,
+							read.name,
+							from
+						),
 						auiOptions
 					),
 		lineOf: lines(read.text, read.parsed, read.name, read.reading),
-		sectionOf: (path: Path, hit?: ValueHit) => sectionIn(value, path, hit)
+		// The headings are in what a mask on the whole file hides.
+		sectionOf: (path: Path, hit?: ValueHit) =>
+			auiOptions.$?.mask ? undefined : sectionIn(value, path, hit)
 	};
 }
 
@@ -148,7 +165,12 @@ function sectionIn(value: unknown, path: Path, hit?: ValueHit) {
  */
 async function searchedEmbeds(
 	input: DataInput,
-	{ value, auiOptions, schemaOptions }: Awaited<ReturnType<typeof readValue>>,
+	{
+		value,
+		auiOptions,
+		schemaOptions,
+		own
+	}: Awaited<ReturnType<typeof readValue>>,
 	o: SearchOptions
 ) {
 	const dir = folderOfInput(input);
@@ -157,7 +179,9 @@ async function searchedEmbeds(
 		locale: o.format?.locale ?? o.language
 	});
 	const options = { ...read.auiOptions, ...placedOptions(value, auiOptions) };
-	const { frontMatter, blocks } = masked(read.value, options) as MarkdownDoc;
+	const shown = masked(read.value, options);
+	if (!(shown instanceof MarkdownDoc)) return undefined;
+	const { frontMatter, blocks } = shown;
 	const embeds = new Map(
 		(value as MarkdownDoc).blocks.flatMap((b, i) =>
 			b.kind === 'embed' ? [[i, b] as const] : []
@@ -176,7 +200,13 @@ async function searchedEmbeds(
 		return of;
 	};
 	return {
-		warnings: read.warnings,
+		warnings: [
+			...read.warnings,
+			...own.flatMap(({ from, text }) =>
+				maskWarnings(from, text, read.value, auiOptions)
+			)
+		],
+		masks: read.hidden.any || holdsMasked(read.value, options),
 		optionsAt: optionsOf(options, schemaOptions),
 		part: {
 			path: [],
@@ -275,14 +305,17 @@ export async function selectFile(
 	input: DataInput,
 	query: string,
 	o: ReadOptions
-): Promise<Selected[]> {
+): Promise<{ matches: Selected[]; warnings: string[] }> {
 	const read = await readValue(input, o);
-	return read.parts(query, 'select').map((m) => ({
-		path: pathPattern(m.path),
-		...defined('line', read.lineOf(m.path)),
-		...defined('section', read.sectionOf(m.path)),
-		value: m.value
-	}));
+	return {
+		matches: read.parts(query, 'select').map((m) => ({
+			path: pathPattern(m.path),
+			...defined('line', read.lineOf(m.path)),
+			...defined('section', read.sectionOf(m.path)),
+			value: m.value
+		})),
+		warnings: read.warnings
+	};
 }
 
 /**
@@ -295,7 +328,13 @@ export async function searchFile(
 	input: DataInput,
 	query: ValueQuery,
 	o: SearchOptions
-): Promise<{ found: Found[]; total: number; warnings: string[] }> {
+): Promise<{
+	found: Found[];
+	total: number;
+	/** Says masks cover some of the values, which aren't searched. */
+	masks: boolean;
+	warnings: string[];
+}> {
 	const read = await readValue(input, o);
 	const select = o.select ?? selectQuery(read.auiOptions, read.markdown);
 	const embeds =
@@ -344,7 +383,12 @@ export async function searchFile(
 			});
 		}
 	}
-	return { found, total, warnings: embeds?.warnings ?? [] };
+	return {
+		found,
+		total,
+		masks: read.masks || !!embeds?.masks,
+		warnings: [...new Set([...read.warnings, ...(embeds?.warnings ?? [])])]
+	};
 }
 
 /** Keeps `max` of the matches listed, the field names among them first: there are few, and one is most often what was looked for. */

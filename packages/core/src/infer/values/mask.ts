@@ -2,6 +2,13 @@
 // it's drawn: what's masked is then masked everywhere downstream, in search, copies, charts and
 // exported pages, which carry the document as JSON.
 import { mapChildren } from '../children';
+import {
+	cutShortBase64Json,
+	parseBase64Json,
+	parseJwt
+} from '../formats/encoded';
+import { repairCutJson } from '../formats/cut-json';
+import { parseJsonString, stringify } from '../json';
 import { MarkdownDoc, type MarkdownBlock } from '../markdown';
 import { placeBlockOptions } from '../markdown/markdown-options';
 import {
@@ -11,55 +18,10 @@ import {
 	type Mask,
 	type Path
 } from '../aui';
+import { isEmpty, maskOne, REDACTED } from './mask-one';
+import { writtenAt } from './written-digits';
 
-/**
- * Holds what a redacted value becomes: always the same length, so the mask says nothing of the
- * value's own (a 4-digit PIN and a 40-character key look alike).
- */
-export const REDACTED = '••••••••';
-
-const ALNUM = /[\p{L}\p{N}]/u;
-
-/** Gives a quarter of the letters and digits, at most 4: a card or IBAN shows 4, a short code next to none. */
-const shown = (n: number) => Math.min(4, Math.floor(n / 4));
-
-/**
- * Turns a value into `•••• •••• •••• 4242`: the last letters and digits kept (see shown), the rest bulleted, the
- * separators where they were, so the value is still recognizable by its end and its layout. Bullets count
- * as characters, so masking the result again changes nothing (an export masks what the app masked).
- */
-function keepEnd(s: string): string {
-	const chars = [...s];
-	let keep = shown(chars.filter((c) => c === '•' || ALNUM.test(c)).length);
-	for (let i = chars.length - 1; i >= 0; i--)
-		if (ALNUM.test(chars[i])) {
-			if (keep > 0) keep--;
-			else chars[i] = '•';
-		}
-	return chars.join('');
-}
-
-/** Matches a secret's kind, as services write it before the secret: `sk_live_`, `ghp_`, `xoxb-`. */
-const SECRET_KIND = /^(?:[A-Za-z]{1,12}[_-])+/;
-
-/**
- * Turns a secret into `sk_live_51Hx…`: the kind of secret and its first few characters (see shown), then a fixed
- * ending, so which key it is shows and how long it is doesn't. Without a kind, just the first few. A value
- * already ending so is one masked before, and stays as it is.
- */
-function keepPrefix(s: string): string {
-	if (s.endsWith('…')) return s;
-	const kind = SECRET_KIND.exec(s)?.[0] ?? '';
-	const body = [...s.slice(kind.length)];
-	return `${kind}${body.slice(0, shown(body.length)).join('')}…`;
-}
-
-/** Turns an email into `j•••@example.com`: the first letter and the domain; anything else that isn't an email is redacted. */
-function keepEmail(s: string): string {
-	const at = s.lastIndexOf('@');
-	if (at < 1 || at === s.length - 1) return REDACTED;
-	return `${[...s][0]}•••${s.slice(at)}`;
-}
+export { maskOne, REDACTED };
 
 /**
  * Keeps a markdown table's markup only for cells whose text is still in the rows. The markup is keyed
@@ -79,31 +41,71 @@ function markupLeft(
 	return left;
 }
 
-/** Masks one value as its mask says; not for an empty one, which hides nothing. */
-export function maskOne(v: unknown, mask: Mask): string {
-	const s =
-		typeof v === 'string' || typeof v === 'number' || typeof v === 'bigint'
-			? String(v)
-			: undefined;
-	// A list or object, a boolean: there's no end or prefix to keep of it.
-	if (s === undefined || mask === 'redact') return REDACTED;
-	if (mask === 'ends') return keepEnd(s);
-	if (mask === 'prefix') return keepPrefix(s);
-	return keepEmail(s);
+/**
+ * Opens a text that holds JSON, as the app shows it: as it is, as base64 or cut short, or a JSON Web Token's
+ * payload and header. `plain`: it can be written back as JSON. Undefined for any other text.
+ */
+export function openedText(
+	s: string
+): { parts: unknown[]; plain: boolean } | undefined {
+	const plain = parseJsonString(s);
+	if (plain !== undefined) return { parts: [plain], plain: true };
+	const jwt = parseJwt(s);
+	if (jwt) return { parts: [jwt.payload, jwt.header], plain: false };
+	const value =
+		parseBase64Json(s) ?? repairCutJson(cutShortBase64Json(s) ?? s)?.value;
+	return value === undefined ? undefined : { parts: [value], plain: false };
 }
 
 /**
- * Returns `value` with every value a `mask` option covers replaced, a list or object whole; an empty value
- * (null, missing, '') stays empty, as it hides nothing. A new value where anything is masked;
+ * Tells apart the values of one comparison that look the same once masked: `••••••••`, `•••••••• (2)`. So a
+ * value that changed reads as changed, and one that didn't as the same, without showing either. Values are
+ * numbered field by field, wherever their items stand.
+ */
+class Scope {
+	/** Holds the place of the comparison: its sides are a level below. */
+	readonly #depth: number;
+	readonly #seen = new Map<string, string[]>();
+
+	constructor(depth: number) {
+		this.#depth = depth;
+	}
+
+	/** Numbers `mask`, what shows for `value` at `path`, where another value there has the same. */
+	numbered(value: string, mask: string, path: Path): string {
+		const field = path
+			.slice(this.#depth + 1)
+			.map((p) => (typeof p === 'number' ? '*' : p));
+		const key = [...field, mask].join('\u0000');
+		const seen = this.#seen.get(key) ?? [];
+		this.#seen.set(key, seen);
+		let n = seen.indexOf(value);
+		if (n < 0) n = seen.push(value) - 1;
+		return n ? `${mask} (${n + 1})` : mask;
+	}
+}
+
+/**
+ * Returns `value` with every value a `mask` option covers replaced, a list or object whole: the whole document
+ * under a mask on `$`. An empty value (null, missing, '') stays empty, as it hides nothing. A new value where anything is masked;
  * `value` itself, untouched, where nothing is. `path`: where `value` sits in the document the
- * options name, when it is a part selected from one.
+ * options name, when it is a part selected from one. `compares` tells where an object's values are the
+ * sides of a comparison, whose masked values are told apart (Scope). `onmasked` hears of each value masked.
  */
 export function maskValue(
 	value: unknown,
 	auiOptions: AuiOptions | undefined,
-	path: Path = []
+	path: Path = [],
+	compares: (value: unknown, path: Path) => boolean = () => false,
+	onmasked?: () => void
 ): unknown {
 	if (!auiOptions) return value;
+	if (auiOptions.$?.mask) {
+		if (isEmpty(value)) return value;
+		onmasked?.();
+		// Of a part of it no mask's end or start shows: it belongs to the whole.
+		return path.length ? REDACTED : maskOne(value, auiOptions.$.mask);
+	}
 	// A markdown file's blocks named in the options (`$.blocks.sales`) are masked at their places.
 	if (value instanceof MarkdownDoc)
 		auiOptions = placeBlockOptions(auiOptions, value);
@@ -112,7 +114,9 @@ export function maskValue(
 	for (const [pattern, fieldOptions] of Object.entries(auiOptions)) {
 		if (!fieldOptions.mask) continue;
 		const segments = parsePattern(pattern);
-		if (segments?.length === 1 && segments[0] !== '$') names.add(segments[0]);
+		// `$.email`, not `$[]` or `$[0]`.
+		if (segments?.length === 1 && !/^(?:[$*]|\d+)$/.test(segments[0]))
+			names.add(segments[0]);
 		else byPath = true;
 	}
 	if (!names.size && !byPath) return value;
@@ -123,6 +127,7 @@ export function maskValue(
 			return undefined;
 		return resolveOptions(auiOptions, path)?.mask;
 	};
+	let scope: Scope | undefined;
 	const walk = (
 		v: unknown,
 		path: (string | number)[],
@@ -130,7 +135,32 @@ export function maskValue(
 	): unknown => {
 		if (depth > 500) return v;
 		if (v instanceof MarkdownDoc) return markdown(v, path, depth);
-		return mapChildren(v, (x, k) => visit(x, [...path, k], depth));
+		const outer = scope;
+		if (!scope && compares(v, path)) scope = new Scope(path.length);
+		const out = mapChildren(v, (x, k) =>
+			visit(x, [...path, k], depth, writtenAt(v, k))
+		);
+		scope = outer;
+		return out;
+	};
+	/**
+	 * Masks a block the options name whole (`$.blocks[2]`), or a text one by its text: as one of text, or a data block
+	 * of its kind. Undefined for a block no mask names so.
+	 */
+	const blockMasked = (
+		b: MarkdownBlock,
+		at: (string | number)[]
+	): MarkdownBlock | undefined => {
+		const field = b.kind === 'table' ? 'rows' : 'text';
+		const named =
+			maskAt(at)
+			?? (b.kind === 'table' || b.kind === 'text'
+				? maskAt([...at, field])
+				: undefined);
+		if (!named || b.kind === 'contents') return undefined;
+		if (b.kind === 'data')
+			return { ...b, value: REDACTED, comments: undefined };
+		return { kind: 'text', text: REDACTED };
 	};
 	/**
 	 * Masks a markdown file's data where the options name it: its front matter, a data block's value,
@@ -145,6 +175,12 @@ export function maskValue(
 		let changed = frontMatter !== doc.frontMatter;
 		const blocks = doc.blocks.map((b, i): MarkdownBlock => {
 			const at = [...path, 'blocks', i];
+			const whole = byPath && blockMasked(b, at);
+			if (whole) {
+				changed = true;
+				onmasked?.();
+				return whole;
+			}
 			if (b.kind === 'data') {
 				const value = visit(b.value, [...at, 'value'], depth);
 				if (value === b.value) return b;
@@ -164,19 +200,29 @@ export function maskValue(
 	const visit = (
 		v: unknown,
 		path: (string | number)[],
-		depth: number
+		depth: number,
+		written?: string
 	): unknown => {
 		const mask = path.length ? maskAt(path) : undefined;
-		if (mask)
-			return v === null || v === undefined || v === '' ? v : maskOne(v, mask);
+		if (mask) {
+			if (isEmpty(v)) return v;
+			onmasked?.();
+			const shown = maskOne(v, mask);
+			return scope?.numbered(written ?? stringify(v), shown, path) ?? shown;
+		}
+		// A field inside a text of JSON is masked as any other: the app opens such a text.
+		const opened = typeof v === 'string' ? openedText(v) : undefined;
+		if (opened) {
+			const shown = opened.parts.map((x) => walk(x, path, depth + 1));
+			if (shown.every((x, i) => x === opened.parts[i])) return v;
+			if (opened.plain) return stringify(shown[0]);
+			return scope?.numbered(v as string, REDACTED, path) ?? REDACTED;
+		}
 		return walk(v, path, depth + 1);
 	};
 	// A part from inside a value masked whole (`$.users[0].card.number` under a mask on `card`)
 	// is redacted with it: selecting it mustn't show what the mask hides.
 	for (let i = 1; i < path.length; i++)
-		if (maskAt(path.slice(0, i)))
-			return value === null || value === undefined || value === ''
-				? value
-				: REDACTED;
+		if (maskAt(path.slice(0, i))) return isEmpty(value) ? value : REDACTED;
 	return visit(value, [...path], 0);
 }

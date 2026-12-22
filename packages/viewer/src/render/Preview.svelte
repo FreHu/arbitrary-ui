@@ -33,7 +33,13 @@
 	import { pageCss, rootScope } from './web-css';
 	import { pageWebImages, WebImageAnswers } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
-	import { placedOptions, readied } from '@arbitrary-ui/core/infer/as-shown';
+	import UnusedMasks from './UnusedMasks.svelte';
+	import {
+		holdsMasked,
+		masked as maskedValue,
+		placedOptions,
+		readied
+	} from '@arbitrary-ui/core/infer/as-shown';
 	import { blockEditPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 	import { shownPath as pathAsShown } from '@arbitrary-ui/core/infer/formats/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -124,7 +130,11 @@
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
 	import { FindHighlights } from './find/find-highlights';
-	import type { DocumentFind, FindScope } from './find/document-find.svelte';
+	import type {
+		DocumentFind,
+		FindScope,
+		Searchable
+	} from './find/document-find.svelte';
 	import { EmbeddedFiles } from './find/embedded-files.svelte';
 	import { HiddenMatches } from './find/hidden-matches.svelte';
 	import { pathKey, type SchemaErrors } from './schema-index';
@@ -140,6 +150,8 @@
 		path = [],
 		auiOptions: givenOptions = {},
 		rulesFrom,
+		ownMasks = [],
+		onmasknotes,
 		format = {},
 		theme = '',
 		css = '',
@@ -172,7 +184,7 @@
 		choices: givenChoices,
 		cells,
 		onschemaerrors,
-		onscope,
+		onsearchable,
 		duplicates,
 		keyNotes,
 		openLink,
@@ -191,6 +203,10 @@
 		auiOptions?: AuiOptions;
 		/** Holds the aui file a comparison's rules come from, and how many it holds. */
 		rulesFrom?: RulesFrom;
+		/** Lists the keys of the masks the document's own aui file sets (ownMasks). */
+		ownMasks?: readonly string[];
+		/** Hears which of them hide nothing, a sentence each. */
+		onmasknotes?: (notes: readonly string[]) => void;
 		format?: FormatOptions;
 		/** Holds a theme's CSS, applied before the file's own. */
 		theme?: string;
@@ -269,10 +285,10 @@
 		/** Reports where the value breaks its schema, each time a check finishes: for a host that marks them in its text. */
 		onschemaerrors?: (errors: SchemaErrors | undefined) => void;
 		/**
-		 * Reports the part of the document the views show, where the select option leaves only a part: for
-		 * a host whose find searches what shows (FindScope), and undefined for all of it.
+		 * Hands over what a host's own find may search: the document masked as the views show it, and the part
+		 * they show, where the select option leaves only one.
 		 */
-		onscope?: (scope: FindScope | undefined) => void;
+		onsearchable?: (searchable: Searchable) => void;
 		/** Lists the keys written more than once in an object of the text: each is marked beside it. */
 		duplicates?: DuplicateKey[];
 		/** Lists what the host points out about keys, such as a page's two titles: each is marked beside its key. */
@@ -369,7 +385,7 @@
 	);
 
 	/**
-	 * Lists what the select option found, unmasked, each by its path in the document; undefined where
+	 * Lists what the select option found, as read, each by its path in the document; undefined where
 	 * the whole document shows (no query, or one that failed and leaves it).
 	 */
 	const selected = $derived.by(() => {
@@ -388,24 +404,36 @@
 	const listedPaths = $derived(
 		listed && selected ? stringify(selected.map((m) => m.path)) : undefined
 	);
-	/** Holds what a host's find searches: the part shown, its paths read in the document. */
+	/** Holds what a host's find searches: the part shown, masked, its paths read in the document. */
 	const scope = $derived.by((): FindScope | undefined => {
 		const parts = selected;
-		if (!parts) return undefined;
+		if (!parts || !('value' in shown)) return undefined;
 		if (parts.length === 1) {
-			const [{ value: one, path: at }] = parts;
-			return { value: one, toDocument: (p) => [...at, ...p] };
+			const [{ path: at }] = parts;
+			return { value: shown.value, toDocument: (p) => [...at, ...p] };
 		}
 		return {
-			value: parts.map((m) => m.value),
+			value: shown.value,
 			toDocument: (p) =>
 				p.length ? [...parts[Number(p[0])].path, ...p.slice(1)] : p
 		};
 	});
+	/** Tells whether masks cover any value of the document. */
+	const masksAny = () => holdsMasked(value, maskOptions, path);
+	const searchable = $derived<Searchable>({
+		// While a query runs, or where one fails, nothing masked is at hand yet.
+		value:
+			!query && 'value' in shown
+				? shown.value
+				: maskedValue(value, maskOptions, path),
+		masks: masksAny,
+		scope
+	});
 	// Untracked: what the host reads to take it in is no part of this effect.
 	$effect(() => {
-		const s = scope;
-		untrack(() => onscope?.(s));
+		if (!onsearchable) return;
+		const s = searchable;
+		untrack(() => onsearchable(s));
 	});
 
 	/** Holds the value with the masks applied: itself where nothing is masked. */
@@ -611,6 +639,9 @@
 				valueAt(doc.value, inside),
 				valueAt(unmaskedDoc.value, inside)
 			);
+		},
+		get masks() {
+			return masksAny();
 		},
 		get choices() {
 			return choices;
@@ -1304,6 +1335,7 @@
 				value={doc.value}
 				source={searchSource}
 				scope={searchScope}
+				masks={masksAny}
 				onreveal={revealFound}
 				onfind={(f) => (ownFind = f)}
 				tools={maximizable || outlined ? docTools : undefined}
@@ -1322,6 +1354,15 @@
 			editable={!!onviewedits}
 		/>
 		<WebImagesOffer {images} />
+		{#if ownMasks.length}
+			<UnusedMasks
+				patterns={ownMasks}
+				{value}
+				auiOptions={shownOptions}
+				embeds={embedded.files}
+				onnotes={onmasknotes}
+			/>
+		{/if}
 		{#if 'pending' in shown}
 			<p class="au-select au-select-running note">
 				{t('select.running', { query: query! })}

@@ -10,6 +10,7 @@ import { stringify } from '../json';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
 import { inSourceZone, namesMoment, toDate } from '../values/dates';
+import { isEmpty, maskOne } from '../values/mask-one';
 import {
 	CENTS_LAST,
 	currencyIn,
@@ -323,13 +324,16 @@ export function computeColumns(
 		}
 		asOf ??= f.asOf;
 		const run = computeColumn(inputs, f, o.budgetMs);
+		const mask = optionsFor(name)?.mask;
 		run.values.forEach((v, i) => {
 			// An empty result, or a failure, leaves the item without the field: nothing wrote null there.
-			if (v !== null) out[i].cells[name] = v;
-			inputs[i].cells[name] = run.given[i];
+			const hidden = mask && !isEmpty(v) ? maskOne(v, mask) : undefined;
+			if (v !== null) out[i].cells[name] = hidden ?? v;
+			// A formula after it reads the mask, as it does a masked field of the data.
+			inputs[i].cells[name] = hidden ?? run.given[i];
 		});
 		added.push(columnKey(name));
-		kinds.set(name, run.kind);
+		kinds.set(name, mask ? 'text' : run.kind);
 		reads.set(name, f.reads);
 		const problem = runProblem(name, text, rows, run, f.reads, known);
 		if (problem) problems.push(problem);

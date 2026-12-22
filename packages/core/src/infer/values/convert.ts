@@ -3,6 +3,7 @@ import { amountOf, isFiniteNumber } from '../guards';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row } from '../shape';
 import type { FieldOptions } from '../aui';
+import { maskOne } from './mask-one';
 import { currencyOf, minorDigits } from './money';
 import { shownNumber } from './multiplier';
 
@@ -59,7 +60,7 @@ export const convertedKey = (source: string, c: Conversion): ColumnKey =>
  * Adds one converted column per conversion, next to its source; the source stays untouched.
  * Values that can't be converted are null, so totals skip them instead of adding the wrong unit.
  * If rows already carry the converted column (nested tables of converted rows), it is reused. `optionsOf`
- * gives a source column's options.
+ * gives a column's options, a converted one's among them.
  */
 export function addConvertedColumns(
 	rows: Row[],
@@ -77,9 +78,13 @@ export function addConvertedColumns(
 		columns,
 		rows: rows.map((r) => {
 			const cells = copyKeepingWritten(r.cells);
-			for (const [src, c] of missing)
-				cells[columns.get(src)!] =
+			for (const [src, c] of missing) {
+				const to = columns.get(src)!;
+				const v =
 					convertValue(r.cells[src], r.cells, c, optionsOf(src)) ?? null;
+				const mask = optionsOf(to)?.mask;
+				cells[to] = mask && v !== null ? maskOne(v, mask) : v;
+			}
 			return { key: r.key, cells };
 		})
 	};

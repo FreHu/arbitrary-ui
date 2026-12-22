@@ -22,15 +22,17 @@ async function runtime(): Promise<{ js: string; css: string }> {
 
 /**
  * Saves the document as one page that shows it as the app does, without the app, carrying the files
- * of `folder` it names.
+ * of `folder` it names. Returns what to say of those (ExportedPage.notes).
  */
 export async function downloadPage(
 	doc: ExportedDoc,
-	folder?: PageOptions['folder']
-) {
+	o?: Pick<PageOptions, 'folder' | 'hidden'>
+): Promise<string[]> {
+	const { parts, notes } = await exportParts(await runtime(), doc, o);
 	// A Blob of the parts: the files a page carries can be more text than one string holds.
-	const html = new Blob(await exportParts(await runtime(), doc, { folder }));
+	const html = new Blob(parts);
 	downloadFile(`${doc.title}.html`, html, 'text/html;charset=utf-8');
+	return notes;
 }
 
 const COPY_TYPES: Record<DataCopy['format'], string> = {

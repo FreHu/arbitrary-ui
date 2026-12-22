@@ -12,7 +12,11 @@
 	import '../palette.css';
 	import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
-	import { DocumentFind, findStatus } from '../find/document-find.svelte';
+	import {
+		DocumentFind,
+		findStatus,
+		type Searchable
+	} from '../find/document-find.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
@@ -91,6 +95,7 @@
 	let {
 		value,
 		find: shared,
+		searchable,
 		locale,
 		reveal,
 		markPaths = false,
@@ -112,6 +117,8 @@
 		locale?: string;
 		/** Takes a find shared with other views of the document, which its host gives the document to: this view marks its matches and follows it. */
 		find?: DocumentFind;
+		/** Holds the document as its own find searches it, masks applied; unset, `value`. */
+		searchable?: Searchable;
 		/** Holds a place in the document to point at: the box that draws it opens, comes into view and marks the row. */
 		reveal?: Reveal;
 		/**
@@ -358,8 +365,9 @@
 	const find = shared ?? new DocumentFind();
 	$effect(() => {
 		if (shared) return;
-		const v = value;
-		untrack(() => find.setDocument(v));
+		const s = searchable;
+		const v = s ? s.value : value;
+		untrack(() => find.setDocument(v, undefined, undefined, s?.masks));
 	});
 	/** Counts matches per row, by the shape of its box ('' for a box's own key), and the rows in the order found. */
 	const tally = $derived(

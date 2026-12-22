@@ -8,6 +8,7 @@ import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { skipped } from '@arbitrary-ui/core/input/settle';
 import {
 	auiFilesUsed,
+	ownMasks,
 	type AuiSources,
 	documentOptions
 } from '@arbitrary-ui/core/input/sidecar-options';
@@ -113,6 +114,7 @@ export async function docShown(m: DocMessage, whole = false): Promise<Shown> {
 		doc: {
 			...fromSidecars,
 			auiFiles: auiFilesUsed(sources),
+			ownMasks: ownMasks(sources),
 			fileOptions: opened.auiOptions,
 			auiInvalid: !!readAui(m.auiText ?? '').invalid,
 			schema: m.schema,
@@ -153,6 +155,7 @@ export function filesShown(m: FilesMessage): Shown {
 			auiInvalid: together.auiInvalid,
 			auiName: m.auiName,
 			auiFiles: auiFilesUsed(together.optionSources),
+			ownMasks: ownMasks(together.optionSources),
 			...(together.rules && { rulesFrom: together.rules })
 		},
 		replies: [

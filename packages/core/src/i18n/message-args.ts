@@ -220,7 +220,15 @@ export interface MessageArgs {
 	'aui.errorRootOnly': { option: string | number; pattern: string | number };
 	'aui.errorSelect': { at: string | number; message: string | number };
 	'aui.errorUnknownOption': { option: string | number; pattern: string | number };
+	'aui.errorUnsupportedMask': { pattern: string | number; value: string | number };
 	'aui.errorUnsupportedValue': { option: string | number; pattern: string | number; value: string | number };
+	'aui.maskEntryUnused': { file: string | number; match: string | number };
+	'aui.maskUnused': { pattern: string | number };
+	'aui.maskUnusedHint': { pattern: string | number; suggestion: string | number };
+	'carried.format': { file: string | number };
+	'carried.settings': { file: string | number };
+	'carried.telling': { file: string | number };
+	'carried.unreadable': { file: string | number };
 	'cell.openImageFields': never;
 	'cell.openText': never;
 	'cell.openTextNamed': { text: string | number };
@@ -616,6 +624,7 @@ export interface MessageArgs {
 	'find.list': never;
 	'find.listTitle': never;
 	'find.listed': { listed: string | number; n: string | number };
+	'find.masked': never;
 	'find.matchAt': { at: string | number; n: string | number };
 	'find.matchAtHidden': { at: string | number; hidden: string | number; n: string | number };
 	'find.nextMatch': never;

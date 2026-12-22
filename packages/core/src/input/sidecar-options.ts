@@ -15,7 +15,9 @@ import { jsonErrorAt, type AuiEdit } from '../infer/aui-edit';
 import { messageOf } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { withClefColumns } from '../infer/formats/clef';
-import { t } from '../i18n/language.svelte';
+import { listOf, t } from '../i18n/language.svelte';
+import { unusedMasks } from '../infer/unused-masks';
+import { baseName } from './file-name';
 import { schemaOptionsOf } from '../infer/schema/schema';
 import type { FolderAui } from './read-beside';
 import { matchesName } from './file-pattern';
@@ -175,6 +177,46 @@ function layersOf(
 		: layers;
 }
 
+/** Lists the keys whose mask the document's own aui file sets: a folder's may be meant for its other files. */
+export const ownMasks = (sources: AuiSources): string[] =>
+	Object.entries(sources).flatMap(([key, by]) =>
+		by.mask?.kind === 'own' ? [key] : []
+	);
+
+/** Says which masks among `patterns` hide nothing in `value` (unusedMasks), a sentence each. */
+export const unusedMaskNotes = (
+	patterns: readonly string[],
+	value: unknown,
+	auiOptions: AuiOptions
+): string[] =>
+	patterns.length
+		? unusedMasks(patterns, value, auiOptions).map(({ name, suggestion }) =>
+				suggestion === undefined
+					? t('aui.maskUnused', { pattern: name })
+					: t('aui.maskUnusedHint', { pattern: name, suggestion })
+			)
+		: [];
+
+/**
+ * Says which entries of a folder's `aui.json` that mask something match none of the folder's files, `names`:
+ * a file renamed since would show what they hid.
+ */
+export const unusedEntryNotes = (
+	{ path, text }: FolderAui,
+	names: readonly string[]
+): string[] =>
+	(readAui(text).entries ?? []).flatMap(({ match, file }) =>
+		Object.values(file).some((o) => o.mask)
+		&& !names.some((n) => matchesName(match, n))
+			? [
+					t('aui.maskEntryUnused', {
+						file: baseName(path) || FOLDER_AUI,
+						match: listOf([match].flat(), 'disjunction')
+					})
+				]
+			: []
+	);
+
 /** Records, layer by layer, the source of each option a layer sets over those below it. */
 function recordSources(sources: AuiSources, layers: readonly Layer[]) {
 	for (const { file, source } of layers)
@@ -233,7 +275,7 @@ export function mergedAui(
 /**
  * Lays several folders' aui files together, leaving out each option two of them set differently, and
  * says so in each of those files' problems: no folder wins by the order the files were picked in. An
- * option left out has no source.
+ * option left out has no source. A `mask` never goes: two that differ hide the value whole.
  */
 function agreed(
 	folders: readonly { name: string; file: AuiFile }[],
@@ -251,6 +293,10 @@ function agreed(
 				setting.map((f) => stringify(f.file[pattern][option]))
 			);
 			if (values.size < 2) continue;
+			if (option === 'mask') {
+				options.mask = 'redact';
+				continue;
+			}
 			delete options[option];
 			delete sources[pattern][option];
 			for (const f of setting)

@@ -129,6 +129,7 @@
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import {
 		auiFilesUsed,
+		ownMasks,
 		routedEdits,
 		type AuiFileUsed,
 		documentOptions
@@ -1242,11 +1243,11 @@
 	 */
 	const find = new DocumentFind();
 	$effect(() => {
-		const v = parsed.value;
-		// The find covers what the preview shows: a match outside the selected part couldn't be shown.
-		const { findScope } = shown;
-		const scope = findScope && findScope.of === v ? findScope.scope : undefined;
-		untrack(() => find.setDocument(v, undefined, scope));
+		// The find covers what the preview shows: a match outside the selected part couldn't be shown, and one a
+		// mask covers would tell what it hides. Until the preview has a new document's, the last one's stays.
+		const s = shown.searchable;
+		if (!s || s.of !== parsed.value) return;
+		untrack(() => find.setDocument(s.value, undefined, s.scope, s.masks));
 	});
 	$effect(() => {
 		const c = find.current;
@@ -1706,6 +1707,7 @@
 	/** Holds how the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
 		auiOptions: shownOptions,
+		ownMasks: ownMasks(fromSidecars.sources),
 		// An exported comparison says what its rules leave out, as the app does.
 		rulesFrom,
 		schemaOptions: underOptions,
@@ -1776,6 +1778,8 @@
 		shown.opened.find((f) => f.name === path)?.file
 		?? (await ws.fileBeside(path))
 		?? (await exampleFile(shown.besideExample, path));
+	/** Holds which masks hide nothing, as the preview says them. */
+	let maskNotes = $state.raw<readonly string[]>([]);
 	/** Exports what shows, as it is when an export starts. */
 	const exporting = new Exporting(
 		ws,
@@ -1796,6 +1800,7 @@
 				schemaFiles: shown.schemaRefFiles,
 				folderAui: shown.auiAround.folderAui
 			},
+			maskNotes: settings.ownMasks?.length ? maskNotes : [],
 			title: pageTitle(exportOptions, shown.docName),
 			printedName: shown.printedName,
 			settings: {
@@ -2276,7 +2281,7 @@
 				maximizable={false}
 				onviewedits={viewEdits.take}
 				onschemaerrors={(e) => (shown.schemaErrors = e)}
-				onscope={(scope) => (shown.findScope = { of: parsed.value, scope })}
+				onsearchable={(s) => (shown.searchable = { of: parsed.value, ...s })}
 				duplicates={parsed.duplicates}
 				openLink={async (href) =>
 					(await followExampleLink(shown.besideExample?.beside, href, (files) =>
@@ -2287,6 +2292,8 @@
 				choices={viewEdits.choices}
 				{cells}
 				{rulesFrom}
+				ownMasks={settings.ownMasks}
+				onmasknotes={(notes) => (maskNotes = notes)}
 				format={settings.format}
 				paging={settings.paging}
 				theme={settings.theme}

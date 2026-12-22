@@ -41,7 +41,7 @@ describe('schemaFile', () => {
 		).toBe('In all 2 items. All are whole numbers');
 		expect(inline.comments).toEqual([]);
 
-		const listed = schemaFile(value, 'stdout');
+		const listed = schemaFile(value, { comments: 'stdout' });
 		expect(listed.text).not.toContain('$comment');
 		expect(listed.comments).toEqual([
 			'$.orders[].id: In all 2 items. All are whole numbers',
@@ -50,7 +50,7 @@ describe('schemaFile', () => {
 			'$.locales.*.decimal: In all 2 entries'
 		]);
 
-		const none = schemaFile(value, 'none');
+		const none = schemaFile(value, { comments: 'none' });
 		expect(none.text).toBe(listed.text);
 		expect(none.comments).toEqual([]);
 	});
@@ -93,5 +93,39 @@ describe('breakLines', () => {
 			lines: ['$.a: Expected a number'],
 			more: 9
 		});
+	});
+});
+
+describe('a masked field', () => {
+	const rows = Array.from({ length: 1000 }, (_, i) => ({
+		status: ['paid', 'due'][i % 2],
+		owner: { salary: 43_000 + (i % 7) }
+	}));
+	rows[7].status = 'dueee';
+
+	it('is told by its type alone, and no value of it as a mistake', () => {
+		const auiOptions = {
+			status: { mask: 'redact' },
+			'$[].owner.salary': { mask: 'redact' }
+		} as const;
+		const { text, breaks, comments } = schemaFile(rows, {
+			auiOptions,
+			comments: 'stdout'
+		});
+		const { properties } = JSON.parse(text).items;
+		expect(properties.status).toEqual({ type: 'string' });
+		expect(properties.owner.properties.salary).toEqual({ type: 'integer' });
+		expect(breaks).toEqual([]);
+		expect([text, ...comments].join('\n')).not.toMatch(/paid|due|43/);
+	});
+
+	it('on "$", leaves the type of the whole alone', () => {
+		const { text } = schemaFile(rows, {
+			auiOptions: { $: { mask: 'redact' } }
+		});
+		expect(Object.keys(JSON.parse(text)).toSorted()).toEqual([
+			'$schema',
+			'type'
+		]);
 	});
 });

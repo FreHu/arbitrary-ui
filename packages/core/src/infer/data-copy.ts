@@ -160,6 +160,28 @@ function copyOf(
 }
 
 /**
+ * Writes `value` in the format of `text`, which read as `parsed`: `value` is that with some values replaced,
+ * masked ones. What the format holds beside its values (comments, a CSV's notes) is left out. Undefined where
+ * the format can't be written back: XML, TOML, a log of plain lines.
+ */
+export function textWithValue(
+	text: string,
+	parsed: Parsed,
+	value: unknown
+): string | undefined {
+	const eol = text.endsWith('\n') ? '\n' : '';
+	if (parsed.csv !== undefined)
+		return delimitedCopy(text, parsed, value, [], []);
+	if (parsed.log)
+		return parsed.log === 'json'
+			? jsonLines(text, parsed, value, [], []) + eol
+			: undefined;
+	if (parsed.xml || parsed.toml) return undefined;
+	if (parsed.yaml) return stringifyYaml(value, yamlDocumentCount(text) > 1);
+	return spelledJson(value, jsonIndent(text)) + eol;
+}
+
+/**
  * Leaves out of a copy what `o` says (withoutFields). A field the options added and `o` leaves out again
  * is told as neither added nor dropped: the file never had it.
  */

@@ -22,6 +22,7 @@
 		value,
 		source,
 		scope,
+		masks,
 		onreveal,
 		onfind,
 		stallMs,
@@ -40,6 +41,8 @@
 		source?: DocSource;
 		/** Holds the part of the document `value` is, where it is one: matches are named by their paths in the document (FindScope). */
 		scope?: FindScope;
+		/** Tells whether masks cover any of its values (Searchable). */
+		masks?: () => boolean;
 		onreveal: (path: Path, occurrence: number) => void;
 		/** Hands over the find it runs, for the preview to mark its words. */
 		onfind?: (find: DocumentFind) => void;
@@ -52,8 +55,8 @@
 	const find = new DocumentFind(stallMs);
 	$effect(() => onfind?.(find));
 	$effect(() => {
-		const [v, src, sc] = [value, source, scope];
-		untrack(() => find.setDocument(v, sc ? undefined : src, sc));
+		const [v, src, sc, m] = [value, source, scope, masks];
+		untrack(() => find.setDocument(v, sc ? undefined : src, sc, m));
 	});
 	$effect(() => {
 		const c = find.current;

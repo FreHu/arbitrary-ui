@@ -1,15 +1,28 @@
 // Finds the files beside a document that an exported page carries: every file the document names by
 // its path (an embed, an image, a song, a shader), the aui file, schema and CSS beside each, and what
-// each text file among them names in turn. Names are found in the text as written, so a part that reads a file beside the
+// each text file among them names in turn, each with its masks applied (masked-file.ts). Names are found in the text as written, so a part that reads a file beside the
 // document needs no list of its own here: naming the file is enough.
+import { t } from '../i18n/language.svelte';
+import type { AuiOptions } from '../infer/aui';
+import { stringify } from '../infer/json';
+import { isMarkdownName, parseMarkdown } from '../infer/markdown';
 import { extensionOf } from './file-name';
-import { folderOf } from './folder-path';
-import { sidecarNames } from './sidecar';
+import { folderOf, joinPath } from './folder-path';
+import type { HiddenValues } from './hidden-values';
+import {
+	asCarried,
+	maskedFile,
+	masksFor,
+	masksOf,
+	optionsBeside,
+	type CarriedFile,
+	type LeftOutFor,
+	type ReadBytes
+} from './masked-file';
+import { AUI_FILE, localSchemaPath, sidecarNames } from './sidecar';
 
 /** Caps a text file looked into for the names it holds; a larger one is carried, not read. */
 const SCANNED_BYTES = 8 * 1024 * 1024;
-/** Holds the bytes a file's start is checked for a NUL in, which no text file holds. */
-const SNIFFED_BYTES = 8 * 1024;
 
 /** Matches a character that continues a path, so a name next to one is part of a longer name. */
 const PATH_CHAR = /[\p{L}\p{N}_\-./\\%~]/u;
@@ -99,51 +112,175 @@ export function stringsIn(value: unknown): string[] {
 	return out;
 }
 
-/** Tells whether bytes read as text: no NUL in their start. */
-const isText = (bytes: Uint8Array) =>
-	!bytes.subarray(0, SNIFFED_BYTES).includes(0);
+/** Holds the document an export carries files for. */
+export interface CarryingDocument {
+	/** Holds its value as the export writes it, masked, and the options that show it, whose masks reach its files. */
+	value: unknown;
+	auiOptions: AuiOptions;
+	/** Holds what its masks hide, and gets what the files' own hide. */
+	hidden: HiddenValues;
+	/** Holds the reader's locale, which an old encoding is guessed by. */
+	locale?: string;
+}
 
-/** Describes a file an exported page carries. */
-export interface CarriedFile {
+/** Holds the files an export carries, and what it says of the others. */
+export interface Carried {
+	files: Map<string, CarriedFile>;
+	/** Lists the files the document names that stay behind, and why. */
+	left: { path: string; why: LeftOutFor }[];
+	/** Lists the files carried that hold a value in the clear which a mask hides elsewhere. */
+	telling: string[];
+}
+
+/** Holds a file found, while others that name it may still bring masks of theirs. */
+interface Found {
 	bytes: Uint8Array;
-	/** Marks a file whose bytes are text, which packs smaller. */
-	text: boolean;
+	masks: Map<string, AuiOptions>;
+	result: CarriedFile | LeftOutFor;
+	/** Lists the files it names or that lie beside it. */
+	names: Set<string>;
+}
+
+/** Tells what a file beside the data is: its options, its schema or CSS. Any other is data. */
+function sideOf(
+	path: string,
+	schemas: ReadonlySet<string>
+): 'aui' | 'schema' | 'css' | undefined {
+	if (AUI_FILE.test(path)) return 'aui';
+	if (/\.schema\.json$/i.test(path) || schemas.has(path)) return 'schema';
+	return /\.css$/i.test(path) ? 'css' : undefined;
 }
 
 /**
  * Reads the files among `files` (paths from the document's folder) that `texts` name, with the aui
- * file, schema and CSS beside each, and what each text file among them names from its own folder, to any depth. `read`
- * gives undefined for a file it can't read, which is left out.
+ * file, schema and CSS beside each, and what each text file among them names from its own folder, to any depth.
+ * Each goes with its masks applied (maskedFile): its own aui file's, its folder's, and those of what names
+ * it. What lies beside the data goes without the values any mask hides. `read` gives undefined for
+ * a file that isn't there, which is left out.
  */
 export async function carriedFiles(
 	texts: readonly string[],
 	files: readonly string[],
-	read: (path: string) => Promise<Uint8Array | undefined>
-): Promise<Map<string, CarriedFile>> {
+	read: ReadBytes,
+	doc: CarryingDocument
+): Promise<Carried> {
 	const listed = new Set(files);
-	const carried = new Map<string, CarriedFile>();
 	const decoder = new TextDecoder();
-	let next = filesNamedIn(texts.join('\n'), '', files);
-	while (next.size) {
-		const named = new Set<string>();
-		for (const path of next) {
-			if (carried.has(path)) continue;
-			const bytes = await read(path).catch(() => undefined);
-			if (!bytes) continue;
-			const text = isText(bytes);
-			carried.set(path, { bytes, text });
-			const { aui, schema, css } = sidecarNames(path);
-			for (const beside of [aui, schema, css])
-				if (listed.has(beside) && !carried.has(beside)) named.add(beside);
-			if (text && bytes.length <= SCANNED_BYTES)
-				for (const f of filesNamedIn(
-					decoder.decode(bytes),
-					folderOf(path),
-					files
-				))
-					named.add(f);
-		}
-		next = named;
+	const found = new Map<string, Found>();
+	const unreadable = new Set<string>();
+	const schemas = new Set<string>();
+	const first = filesNamedIn(texts.join('\n'), '', files);
+	const queue: { path: string; masks?: AuiOptions }[] = [...first].map(
+		(path) => ({ path, masks: masksFor(path, { ...doc, dir: '' }) })
+	);
+
+	/** Reads a file and what it names, under the masks known for it so far. */
+	const visit = async (path: string, masks: Found['masks']) => {
+		const bytes = found.get(path)?.bytes ?? (await read(path));
+		if (!bytes) return;
+		const names = new Set<string>();
+		const f: Found = { bytes, masks, result: asCarried(bytes), names };
+		found.set(path, f);
+		const side = sideOf(path, schemas);
+		const own = side ? undefined : await optionsBeside(path, read);
+		if (own?.unknown) f.result = 'settings';
+		else if (own)
+			f.result = await maskedFile(
+				path,
+				bytes,
+				[masksOf(own.auiOptions), ...masks.values()].filter(
+					(m) => m !== undefined
+				),
+				own.auiOptions,
+				doc.hidden,
+				doc.locale
+			).catch(() => 'unreadable' as const);
+		if (typeof f.result === 'string') return;
+		const { aui, schema, css } = sidecarNames(path);
+		for (const beside of side ? [] : [aui, schema, css])
+			if (listed.has(beside)) names.add(beside);
+		const carried = f.result;
+		if (!carried.text || carried.bytes.length > SCANNED_BYTES) return;
+		const text = decoder.decode(carried.bytes);
+		for (const n of filesNamedIn(text, folderOf(path), files)) names.add(n);
+		const named = side ? undefined : localSchemaPath(text);
+		if (named) schemas.add(joinPath(folderOf(path), named));
+		// A schema's own files are parts of it.
+		if (side === 'schema') for (const n of names) schemas.add(n);
+		const shown = isMarkdownName(path) ? parseMarkdown(text) : undefined;
+		for (const n of names)
+			queue.push({
+				path: n,
+				// What a document masks is masked in the files of its files too.
+				masks: Object.assign(
+					{},
+					...[own?.auiOptions ?? {}, ...masks.values()].map((auiOptions) =>
+						masksFor(n, { value: shown, auiOptions, dir: folderOf(path) })
+					)
+				) as AuiOptions
+			});
+	};
+
+	for (let next = queue.shift(); next; next = queue.shift()) {
+		const { path, masks } = next;
+		const known = found.get(path);
+		const all = new Map(known?.masks);
+		if (masks && Object.keys(masks).length) all.set(stringify(masks), masks);
+		if (known && all.size === known.masks.size) continue;
+		await visit(path, all).catch(() => unreadable.add(path));
 	}
-	return carried;
+
+	// Masks found late can hide a name: only what is still named goes.
+	const out: Carried = { files: new Map(), left: [], telling: [] };
+	const seen = new Set<string>();
+	const waiting = [...first];
+	for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
+		if (seen.has(path)) continue;
+		seen.add(path);
+		if (unreadable.has(path)) out.left.push({ path, why: 'unreadable' });
+		const f = found.get(path);
+		if (!f) continue;
+		const side = sideOf(path, schemas);
+		const result = side ? withoutHidden(side, f.bytes, doc.hidden) : f.result;
+		if (typeof result === 'string') {
+			out.left.push({ path, why: result });
+			continue;
+		}
+		if (
+			!side
+			&& result.text
+			&& result.bytes.length <= SCANNED_BYTES
+			&& doc.hidden.tellsIn(decoder.decode(result.bytes))
+		)
+			out.telling.push(path);
+		out.files.set(path, result);
+		waiting.push(...f.names);
+	}
+	return out;
 }
+
+/** Leaves the values masks hide out of what lies beside the data. */
+function withoutHidden(
+	side: 'aui' | 'schema' | 'css',
+	bytes: Uint8Array,
+	hidden: HiddenValues
+): CarriedFile | LeftOutFor {
+	if (!hidden.any) return asCarried(bytes);
+	const text = new TextDecoder().decode(bytes);
+	const left = {
+		aui: () => hidden.inAuiText(text),
+		schema: () => hidden.inSchemaText(text),
+		css: () => hidden.inText(text)
+	}[side]();
+	if (left === undefined) return 'unreadable';
+	return asCarried(left === text ? bytes : new TextEncoder().encode(left));
+}
+
+/** Says, a sentence each, which files an export leaves out and why, and which show what is masked elsewhere. */
+export const carriedNotes = ({
+	left,
+	telling
+}: Pick<Carried, 'left' | 'telling'>): string[] => [
+	...left.map(({ path, why }) => t(`carried.${why}` as const, { file: path })),
+	...telling.map((path) => t('carried.telling', { file: path }))
+];

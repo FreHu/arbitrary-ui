@@ -99,6 +99,15 @@ export interface FindScope {
 	toDocument: (path: Path) => Path;
 }
 
+/** Holds what a find searches of a document: its values as the views show them, masks applied. */
+export interface Searchable {
+	value: unknown;
+	/** Tells whether masks cover any of its values, for the find to say that those aren't searched. */
+	masks: () => boolean;
+	/** Holds the part searched, where the views show only that. */
+	scope?: FindScope;
+}
+
 /** Gives a hit its path in the document, and its parts theirs, where the search ran over a part of it. */
 const inDocument = (hit: ValueHit, scope: FindScope | undefined): ValueHit =>
 	scope
@@ -274,15 +283,34 @@ export class DocumentFind {
 	/**
 	 * Sets the document to search: `source` is text that parses to `value`, cheaper to hand over (see
 	 * DocSource). A markdown file is searched element by element (markdownSearchShape), so a match
-	 * names the paragraph or list it is in, not the run of text between two tables.
+	 * names the paragraph or list it is in, not the run of text between two tables. `masks` as in Searchable:
+	 * `value` comes masked, as a match alone would tell what a mask hides.
 	 */
-	setDocument(value: unknown, source?: DocSource, scope?: FindScope) {
+	setDocument(
+		value: unknown,
+		source?: DocSource,
+		scope?: FindScope,
+		masks?: () => boolean
+	) {
 		this.document = value;
 		this.#scope = scope;
+		this.#masks = masks;
 		if (scope) this.#search.setDocument(scope.value);
 		else if (value instanceof MarkdownDoc) this.#setMarkdown(value);
 		else this.#search.setDocument(value, source);
 	}
+
+	#masks = $state.raw<() => boolean>();
+	/**
+	 * Says that masked values aren't searched: whatever was found, once something is typed. Said only when nothing
+	 * matches, or fewer than the file holds, it would tell that a masked value does.
+	 */
+	readonly maskedNote = $derived.by(() => {
+		if (!this.query.trim()) return undefined;
+		const masks =
+			this.#masks?.() || [...this.#embeds.values()].some((e) => e.masks());
+		return masks ? t('find.masked') : undefined;
+	});
 
 	/** Holds the files the document was last searched with. */
 	#searchedEmbeds?: ReadonlyMap<string, EmbeddedFile>;

@@ -11,7 +11,10 @@ import {
 } from '@arbitrary-ui/core/infer/aui-rename';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
-import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
+import {
+	ownMasks,
+	routedEdits
+} from '@arbitrary-ui/core/input/sidecar-options';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
@@ -682,6 +685,7 @@ export class DocumentViewer {
 			schema: loaded.sidecars.schema,
 			schemaFiles: loaded.sidecars.schemaFiles,
 			auiFiles: loaded.sidecars.auiFiles,
+			ownMasks: ownMasks(loaded.sidecars.sources),
 			auiInvalid: loaded.sidecars.auiInvalid,
 			savesView: this.#kept.load(SAVE_VIEW_ALWAYS_KEY) === 'true',
 			readWhole: loaded.part ? () => this.#hooks.onReadWhole?.() : undefined,

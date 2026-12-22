@@ -518,6 +518,14 @@ export function comparesLanguages(sides: Record<string, unknown>): boolean {
 	return leaves > 0 && text / leaves >= MOSTLY_TEXT;
 }
 
+/** Tells whether an object's values read as the sides of a comparison by their names: languages, environments. */
+export function comparedByName(value: Record<string, unknown>): boolean {
+	// The values first: cheap for the many objects that are no comparison.
+	if (!Object.values(value).every(isPlainObject)) return false;
+	const entries = Object.entries(value);
+	return looksLikeEnvironments(entries) || looksLikeTranslations(entries);
+}
+
 /** Lists every primitive (or array) inside an object, by dotted path: `{a:{b:1}}` → `a.b` = 1. */
 export function flattenLeaves(
 	o: Record<string, unknown>,

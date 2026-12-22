@@ -5,7 +5,7 @@
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
-	import { masked } from '@arbitrary-ui/core/infer/as-shown';
+	import { holdsMasked, masked } from '@arbitrary-ui/core/infer/as-shown';
 	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { type MarkdownEmbed } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -20,7 +20,12 @@
 	} from '../context';
 	import { AsyncValue } from '../async-value.svelte';
 	import { localFileProblem } from '../local-file-note';
-	import { loadEmbed, readerFrom, type EmbedState } from './markdown-embed';
+	import {
+		loadEmbed,
+		readerFrom,
+		type EmbedBeside,
+		type EmbedState
+	} from './markdown-embed';
 	import { SchemaCheck } from '../schema-check.svelte';
 	import { errorsUnder, variantsUnder } from '../schema-index';
 	import { pageCss } from '../web-css';
@@ -114,6 +119,7 @@
 		Object.create(s, {
 			auiOptions: { get: () => auiOptions },
 			localFile: { get: () => localFile },
+			masks: { get: () => s.masks || masksOwn() },
 			schemaOptions: { get: () => schemaOptions },
 			schemaErrors: {
 				get: () =>
@@ -143,23 +149,36 @@
 		styleParent(figure).append(el);
 		return () => el.remove();
 	});
-	/** Holds the file's value with the masks applied, as the document's own values are. */
+	/** Applies the masks the file has opened alone, then the document's, as to its own values: neither lifts the other. */
+	const asShown = (value: unknown, beside: EmbedBeside) =>
+		masked(masked(value, beside.masks), s.auiOptions, path);
 	const shown = $derived(
-		read.kind === 'data' ? masked(read.value, auiOptions, path) : undefined
+		read.kind === 'data' ? asShown(read.value, read.beside) : undefined
 	);
 	const shownDoc = $derived(
 		read.kind === 'markdown'
-			? (masked(read.doc, auiOptions, path) as MarkdownDoc)
+			? (asShown(read.doc, read.beside) as MarkdownDoc)
 			: undefined
 	);
+	/** Tells whether masks, its own or the document's, cover any of the file's values. */
+	const masksOwn = () => {
+		const value = shownDoc ?? shown;
+		return (
+			'beside' in read
+			&& (holdsMasked(value, read.beside.masks)
+				|| holdsMasked(value, s.auiOptions, path))
+		);
+	};
 	// The find searches what shows here with the document, and names it by the file.
 	$effect(() => {
 		const value = shownDoc ?? shown;
 		if (!('options' in read) || !s.embedded) return;
+		const at = JSON.parse(place) as Path;
 		const embedded = {
-			path: JSON.parse(place) as Path,
+			path: at,
 			file,
 			value,
+			masks: masksOwn,
 			titled,
 			auiOptions: read.options,
 			schemaOptions: read.beside.schemaOptions

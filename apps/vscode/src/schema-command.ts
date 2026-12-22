@@ -10,6 +10,7 @@ import {
 } from '@arbitrary-ui/core/infer/schema/schema-file';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
+import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import * as vscode from 'vscode';
 import { exists, fileName } from './files';
@@ -61,7 +62,21 @@ export async function writeDataSchema(uri: vscode.Uri) {
 	let made: ReturnType<typeof schemaFile>;
 	// A data file deleted since the click, or one that doesn't read as its format.
 	try {
-		made = schemaFile(parseResponse(await readData(uri), name).value);
+		const { value } = parseResponse(await readData(uri), name);
+		const { auiOptions, unknown } = await optionsBeside(
+			name,
+			(beside) =>
+				vscode.workspace.fs
+					.readFile(vscode.Uri.joinPath(uri, '..', beside))
+					.then(undefined, () => undefined) as Promise<Uint8Array | undefined>
+		);
+		if (unknown)
+			throw new Error(
+				vscode.l10n.t(
+					"The aui file beside it isn't JSON, so its masks aren't known."
+				)
+			);
+		made = schemaFile(value, { auiOptions });
 	} catch (e) {
 		vscode.window.showWarningMessage(
 			vscode.l10n.t(

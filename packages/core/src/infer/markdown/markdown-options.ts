@@ -79,7 +79,8 @@ const patternOf = (segments: readonly (string | number)[]): string =>
  * Returns the options with each key that names a block (`$.blocks.sales`, `$.blocks["#over-time"].city`)
  * turned into the block's place (`$.blocks[3].value`, `$.blocks[5].rows.city`); the options themselves
  * where none does. A name no block has stays as it was, reaching nothing. `under`: where `doc` sits
- * in the document the options name, as a compared file sits under its key (`$.first.blocks.sales`).
+ * in the document the options name, as a compared file sits under its key (`$.first.blocks.sales`). A key
+ * for every side (`$[].blocks.sales`) stays too, for the next.
  */
 export function placeBlockOptions(
 	auiOptions: AuiOptions,
@@ -90,7 +91,8 @@ export function placeBlockOptions(
 	if (!placed.size) return auiOptions;
 	const out = { ...auiOptions };
 	for (const [key, at] of placed) {
-		delete out[key];
+		if (under.every((s, i) => parsePattern(key)![i] === String(s)))
+			delete out[key];
 		out[at] = { ...out[at], ...auiOptions[key] };
 	}
 	return out;
@@ -110,7 +112,7 @@ function namedKeys(
 	for (const key of Object.keys(auiOptions)) {
 		const all = parsePattern(key);
 		const segments =
-			all && under.every((s, i) => all[i] === String(s))
+			all && under.every((s, i) => all[i] === String(s) || all[i] === '*')
 				? all.slice(under.length)
 				: undefined;
 		const name = segments?.[0] === 'blocks' ? segments[1] : undefined;

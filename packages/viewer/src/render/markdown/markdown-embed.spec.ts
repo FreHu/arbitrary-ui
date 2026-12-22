@@ -41,6 +41,21 @@ describe('loadEmbed', () => {
 		});
 	});
 
+	it('brings the masks of its folder’s aui.json, as opened alone', async () => {
+		const read = await loadEmbed(
+			folder({
+				'in/people.csv': 'email\nann@example.com\n',
+				'in/people.aui.json': '{ "email": { "label": "Mail" } }',
+				'in/aui.json': '{ "email": { "mask": "email" } }'
+			}),
+			{ path: 'in/people.csv' },
+			under
+		);
+		expect('beside' in read && read.beside.masks).toEqual({
+			email: { mask: 'email' }
+		});
+	});
+
 	it('reads JSON as its value, with no aui file beside it', async () => {
 		const read = await loadEmbed(
 			folder({ 'orders.json': '[{ "id": 1 }]' }),

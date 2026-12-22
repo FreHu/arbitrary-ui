@@ -203,6 +203,8 @@ export interface RenderSettings {
 	readonly spellNumbers?: () => void;
 	/** Edits a value in place (ValueEditing), where the host writes the text and the page shows its values, some masked. */
 	readonly edit?: ValueEditing;
+	/** Tells whether masks cover any value of the document: a search says that those aren't searched. */
+	readonly masks?: boolean;
 	/** Tells whether a mask hides the value at a path, or part of it: it can't be changed. Unset, none does. */
 	readonly maskedAt?: (path: Path) => boolean;
 	/**

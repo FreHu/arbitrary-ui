@@ -1,7 +1,14 @@
 // Builds a data file's JSON Schema as a file to write: the schema the data shows (schemaFromData), its
 // `$comment`s kept, listed apart or left out, and the values that break it, each by its path. The
 // command line's `infer-schema`, the web app's Export and VS Code's command all write this.
-import { pathPattern, type Path } from '../aui';
+import {
+	EACH,
+	pathPattern,
+	resolveOptions,
+	type AuiOptions,
+	type Path
+} from '../aui';
+import { isPlainObject } from '../guards';
 import { schemaErrorText } from './schema-errors';
 import { schemaFromData, type JsonSchema } from './schema-from-data';
 import { validate } from './validate';
@@ -83,13 +90,19 @@ export interface SchemaFile extends SchemaBreaks {
 
 /**
  * Writes the schema of `value` as a file's text, and where the data breaks it: the values the schema
- * leaves out as likely mistakes, which its comments count.
+ * leaves out as likely mistakes, which its comments count. Of a field `auiOptions` mask it says the type alone.
  */
 export function schemaFile(
 	value: unknown,
-	comments: CommentPlace = 'schema'
+	{
+		comments = 'schema',
+		auiOptions = {}
+	}: { comments?: CommentPlace; auiOptions?: AuiOptions } = {}
 ): SchemaFile {
-	const { schema } = schemaFromData(value);
+	const made = schemaFromData(value).schema;
+	const isMasked = (path: Path) =>
+		!!(path.length ? resolveOptions(auiOptions, path) : auiOptions.$)?.mask;
+	const schema = typesOfMasked(made, [], isMasked);
 	const listed: string[] = [];
 	const written =
 		comments === 'schema' ? schema : withoutComments(schema, '$', listed);
@@ -98,6 +111,34 @@ export function schemaFile(
 		comments: comments === 'stdout' ? listed : [],
 		...schemaBreaks(value, schema)
 	};
+}
+
+/** Leaves of a masked field's schema its type: the values it takes, its lowest and highest would tell what the mask hides. */
+function typesOfMasked(
+	schema: JsonSchema,
+	path: Path,
+	isMasked: (path: Path) => boolean
+): JsonSchema {
+	if (isMasked(path)) {
+		const { $schema, type } = schema;
+		return {
+			...($schema !== undefined && { $schema }),
+			...(type !== undefined && { type })
+		};
+	}
+	const inside = (s: unknown, at: Path) =>
+		isPlainObject(s) ? typesOfMasked(s, at, isMasked) : s;
+	const out: JsonSchema = { ...schema };
+	for (const [k, s] of Object.entries(schema))
+		if (k === 'items' || k === 'additionalProperties')
+			out[k] = inside(s, [...path, EACH]);
+		else if (k === 'properties' && isPlainObject(s))
+			out[k] = Object.fromEntries(
+				Object.entries(s).map(([f, x]) => [f, inside(x, [...path, f])])
+			);
+		else if (['anyOf', 'oneOf', 'allOf'].includes(k) && Array.isArray(s))
+			out[k] = s.map((x) => inside(x, path));
+	return out;
 }
 
 /** Matches the schema's own note that its comments say what each rule rests on: not a rule's. */

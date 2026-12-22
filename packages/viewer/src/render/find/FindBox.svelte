@@ -22,6 +22,7 @@
 		status,
 		busy = false,
 		problem,
+		note,
 		canStep,
 		disabled = false,
 		onstep,
@@ -46,6 +47,8 @@
 		busy?: boolean;
 		/** Says why nothing can be found: a pattern that isn't one, one that ran too long. */
 		problem?: string;
+		/** Says what isn't searched, under the box. */
+		note?: string;
 		canStep: boolean;
 		/** Disables typing in the box when nothing is shown that it could find in. */
 		disabled?: boolean;
@@ -206,6 +209,9 @@
 			{problem}
 		</p>
 	{/if}
+	{#if typed && note}
+		<p class="au-find-note note-line readout">{note}</p>
+	{/if}
 	{#if !list || list.shown}{@render below?.()}{/if}
 </div>
 
@@ -262,7 +268,8 @@
 			width: 0.875rem;
 			height: 0.875rem;
 		}
-		.problem {
+		.problem,
+		.note-line {
 			padding-top: 0.25rem;
 		}
 	}

@@ -10,6 +10,8 @@ export interface EmbeddedFile {
 	file: string;
 	/** Holds its value as shown, masks applied: a big Parquet file's first rows, a markdown file as its MarkdownDoc. */
 	value: unknown;
+	/** Tells whether masks cover any of its values (Searchable). */
+	masks: () => boolean;
 	/** Says its own first heading shows in place of the link's caption. */
 	titled: boolean;
 	/** Holds what the file, its aui file and its schema say, by paths in the document. */

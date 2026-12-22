@@ -279,3 +279,24 @@ describe('addFieldsFile', () => {
 		expect(parsed.orders[0].lines[0]).toEqual({ id: 10, sku: 'x' });
 	});
 });
+
+it.each(['orders.json', 'orders.ndjson', 'orders.csv', 'orders.yaml'])(
+	'writes %s, masked whole, as the mask alone',
+	async (name) => {
+		const text: Record<string, string> = {
+			'orders.json': orders,
+			'orders.ndjson': '{"id":1,"name":"Ann"}\n{"id":2,"name":"Ben"}\n',
+			'orders.csv': 'id,name\n1,Ann\n2,Ben\n',
+			'orders.yaml': '- name: Ann\n- name: Ben\n'
+		};
+		const { copy } = await addFieldsFile(
+			write({
+				[name]: text[name],
+				'orders.aui.json': '{ "$": { "mask": "redact" } }'
+			}),
+			o()
+		);
+		expect(copy.text).not.toMatch(/Ann|Ben|name/);
+		expect(copy.text).toContain('••••••••');
+	}
+);

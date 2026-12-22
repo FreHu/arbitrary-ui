@@ -5,7 +5,7 @@ import {
 	canCopyWithAddedFields,
 	copyWithAddedFields
 } from '@arbitrary-ui/core/infer/data-copy';
-import { exportedPart } from '@arbitrary-ui/core/infer/as-shown';
+import { exportedPart, masked } from '@arbitrary-ui/core/infer/as-shown';
 import { selectQuery, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
@@ -19,16 +19,19 @@ import {
 	type TogetherFile
 } from '@arbitrary-ui/core/input/open-together';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import { unusedEntryNotes } from '@arbitrary-ui/core/input/sidecar-options';
 import {
 	comparisonFiles,
-	workFiles,
+	workFilesWith,
 	type WorkDoc
 } from '@arbitrary-ui/core/input/work-files';
-import { carriedFiles } from '@arbitrary-ui/core/input/carried-files';
+import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import type { ZipFile } from '@arbitrary-ui/core/input/zip';
 import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import { toast } from '@arbitrary-ui/viewer/render/toast';
 import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 import { selectOnce } from '@arbitrary-ui/viewer/render/table/query-select.svelte.ts';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
@@ -66,6 +69,8 @@ export interface ExportedDoc {
 	format: TextFormat;
 	/** Holds why the text doesn't read, while it is half typed. */
 	error?: string;
+	/** Says which masks hide nothing in it, a sentence each. */
+	maskNotes?: readonly string[];
 	/** Holds what goes under the reader's options: the schema's, a YAML file's comments. */
 	underOptions?: AuiOptions;
 	comparison?: Compared;
@@ -164,19 +169,22 @@ export class Exporting {
 			found && !('error' in found) ? found.matches : undefined
 		);
 		const selected = part.auiOptions !== auiOptions;
-		await downloadPage(
+		const hidden = new HiddenValues();
+		hidden.add(value, masked(value, auiOptions));
+		const notes = await downloadPage(
 			{
 				...d.settings,
 				// The schema describes the whole file: the page would flag the part against it.
 				...(selected && { schema: undefined, schemaFiles: undefined }),
-				title: d.title,
+				title: hidden.inText(d.title),
 				fileName: d.printedName,
 				...part,
 				log: d.format === 'log',
 				catalogs: { [language]: resolvedCatalog(language, this.#ws.catalogs) }
 			},
-			await d.folder?.()
+			{ hidden, folder: await d.folder?.() }
 		);
+		warnOf([...(await this.#maskNotes(d)), ...notes]);
 	}
 
 	/**
@@ -185,8 +193,10 @@ export class Exporting {
 	 * carries them: unzipped, the page reads them where it names them.
 	 */
 	async #files() {
-		const { work, title, comparison: c, folder } = this.#doc();
+		const d = this.#doc();
+		const { work, title, comparison: c, folder } = d;
 		if (c) {
+			warnOf(await this.#maskNotes(d));
 			// Files of one name keep their folders, which may say their languages.
 			const names = namesApart(c.files);
 			const files = await Promise.all(c.files.map(zipped));
@@ -199,24 +209,34 @@ export class Exporting {
 			);
 			return;
 		}
-		const files = workFiles(work);
-		const beside = await folder?.();
-		if (beside?.files.length) {
-			const named = await carriedFiles(
-				[work.text, work.auiText],
-				beside.files,
-				beside.read
-			);
-			const zippedNames = files.map((f) => f.name);
-			for (const [name, { bytes }] of named)
-				if (!zippedNames.includes(name)) files.push({ name, data: bytes });
-		}
+		const { files, notes } = await workFilesWith(
+			work,
+			await folder?.(),
+			this.#ws.textLocale
+		);
 		await downloadWorkFiles(title, files);
+		warnOf([...(await this.#maskNotes(d)), ...notes]);
+	}
+
+	/** Says which masks hide nothing: those the preview named, and a folder's entries for files that aren't there. */
+	async #maskNotes({ maskNotes = [], work, folder }: ExportedDoc) {
+		const files = (await folder?.())?.files ?? [];
+		return [
+			...maskNotes,
+			...(files.length ? (work.folderAui ?? []) : []).flatMap((f) =>
+				unusedEntryNotes(
+					f,
+					files.map((path) => baseName(path))
+				)
+			)
+		];
 	}
 
 	/** Exports the data again, in its format, with the columns its options add as real fields. */
 	#addedFields() {
-		const { work, underOptions } = this.#doc();
+		const d = this.#doc();
+		const { work, underOptions } = d;
+		inBackground(this.#maskNotes(d).then(warnOf));
 		const copy = copyWithAddedFields(
 			work.text,
 			work.name,
@@ -245,7 +265,8 @@ export class Exporting {
 	 * reads it at once, else downloaded.
 	 */
 	async #schema() {
-		const { work } = this.#doc();
+		const d = this.#doc();
+		const { work } = d;
 		const ws = this.#ws;
 		const name = sidecarNames(work.name).schema;
 		if (
@@ -254,7 +275,8 @@ export class Exporting {
 			&& !(await this.#mayReplaceSchema(t('app.schemaReplace', { name })))
 		)
 			return;
-		const made = checkedSchemaFile(work.value);
+		const made = checkedSchemaFile(work);
+		inBackground(this.#maskNotes(d).then(warnOf));
 		let beside = false;
 		if (ws.current) {
 			const saved = await ws.saveSidecar('schema', made.text);
@@ -277,7 +299,8 @@ export class Exporting {
 	 * writes it beside an open file, as it writes what is typed into it.
 	 */
 	async makeSchemaInTab() {
-		const { work } = this.#doc();
+		const d = this.#doc();
+		const { work } = d;
 		const name = sidecarNames(work.name).schema;
 		const onDisk = !!this.#ws.current;
 		if (
@@ -287,7 +310,8 @@ export class Exporting {
 			))
 		)
 			return;
-		const made = checkedSchemaFile(work.value);
+		const made = checkedSchemaFile(work);
+		inBackground(this.#maskNotes(d).then(warnOf));
 		this.#schemaSaved(made.text);
 		// The reader watched the tab fill: a bar would only repeat it, unless it has values to point at.
 		if (!onDisk && !made.breaks.length && !made.more) {
@@ -303,12 +327,21 @@ export class Exporting {
 	}
 }
 
+/** Says which files an export left out, and why: long enough to read, as the page is saved already. */
+function warnOf(notes: readonly string[]) {
+	if (notes.length)
+		toast(notes.join(' '), undefined, {
+			tone: 'warn',
+			ms: 8000 + 4000 * notes.length
+		});
+}
+
 /**
  * Makes the data's schema file, logging a check of the data against it that couldn't run: the schema
  * was made from this data, so only a bug in the generator or the checker stops it.
  */
-function checkedSchemaFile(value: unknown) {
-	const made = schemaFile(value);
+function checkedSchemaFile({ value, auiOptions }: WorkDoc) {
+	const made = schemaFile(value, { auiOptions });
 	if (made.unchecked !== undefined)
 		console.error('Schema self-check threw:', made.unchecked);
 	return made;

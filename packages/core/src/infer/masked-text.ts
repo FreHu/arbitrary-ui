@@ -1,6 +1,6 @@
 // Writes a markdown file's masked parts over the text as written, for what prints or shows the text
 // itself (a comparison of two texts): front matter, table cells and data blocks each written over
-// their own place, the rest kept byte for byte. as-shown.ts's maskedText decides what is masked.
+// their own place, the rest kept byte for byte. as-shown.ts's maskedPair decides what is masked.
 import type { Path } from './aui';
 import { isPlainObject } from './guards';
 import { locate, valueRange, type TextRange } from './locate';
@@ -59,6 +59,8 @@ function changes(doc: MarkdownDoc, shown: MarkdownDoc): Change[] {
 /** Holds text to write over a range of the original. */
 interface Edit extends TextRange {
 	text: string;
+	/** Holds what its value shows as, for a whole line written over: two that differ still differ. */
+	mask: string;
 }
 
 /**
@@ -69,12 +71,12 @@ function writtenOver(text: string, found: Change[]): string {
 	const edits: Edit[] = found.map(({ path, value }) => {
 		const exact = valueRange(text, path, 'markdown');
 		const shown = typeof value === 'string' ? value : REDACTED;
-		if (exact) return { ...exact, text: shown };
+		if (exact) return { ...exact, text: shown, mask: shown };
 		const near = locate(text, path, 'markdown') ?? {
 			start: 0,
 			end: text.length
 		};
-		return redactedLines(text, near);
+		return redactedLines(text, near, shown);
 	});
 	edits.sort((a, b) => a.start - b.start || b.end - a.end);
 	// Overlapping edits (a cell's value inside its row's lines) become the lines that hold them both.
@@ -82,10 +84,11 @@ function writtenOver(text: string, found: Change[]): string {
 	for (const e of edits) {
 		const last = merged.at(-1);
 		if (last && e.start < last.end)
-			merged[merged.length - 1] = redactedLines(text, {
-				start: last.start,
-				end: Math.max(last.end, e.end)
-			});
+			merged[merged.length - 1] = redactedLines(
+				text,
+				{ start: last.start, end: Math.max(last.end, e.end) },
+				`${last.mask} ${e.mask}`
+			);
 		else merged.push(e);
 	}
 	let out = text;
@@ -94,8 +97,8 @@ function writtenOver(text: string, found: Change[]): string {
 	return out;
 }
 
-/** Makes an edit that writes REDACTED over each line `r` touches, keeping the line breaks. */
-function redactedLines(text: string, r: TextRange): Edit {
+/** Makes an edit that writes `mask` over each line `r` touches, keeping the line breaks. */
+function redactedLines(text: string, r: TextRange, mask: string): Edit {
 	const start = text.lastIndexOf('\n', r.start - 1) + 1;
 	const next = text.indexOf('\n', Math.max(r.end - 1, start));
 	const end = next < 0 ? text.length : next;
@@ -103,8 +106,7 @@ function redactedLines(text: string, r: TextRange): Edit {
 	return {
 		start,
 		end,
-		text: lines
-			.map((l) => (l.endsWith('\r') ? `${REDACTED}\r` : REDACTED))
-			.join('\n')
+		mask,
+		text: lines.map((l) => mask + (l.endsWith('\r') ? '\r' : '')).join('\n')
 	};
 }
