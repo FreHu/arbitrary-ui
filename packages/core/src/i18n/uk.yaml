@@ -220,6 +220,11 @@ app:
   linkOpenFolder: 'Відкрити теку…'
   # Warning banner: a link names a file the folder doesn't hold (moved, renamed or deleted).
   linkMissing: 'Посилання відкриває {file} у теці «{folder}», але такого файлу в ній немає.'
+  # Strip on Home on a new visit: {name} is the remembered file shown when the reader left, which the
+  # browser asks about before the page reads it again. Followed by the button reopenLastButton.
+  reopenLast: 'Минулого разу тут був відкритий файл {name}. Перш ніж сторінка прочитає його знову, браузер запитає дозвіл.'
+  # Button on that strip: asks the browser for access and opens the file.
+  reopenLastButton: 'Відкрити знову {name}'
   # Warning banner: a link names a file in a folder, in a browser that can't open folders.
   linkUnsupported: 'Посилання відкриває {file} у теці «{folder}»: відкрити теку можна в Chrome або Edge на комп’ютері.'
   # Brief message after folders were dropped in a browser that can only read them: their files
@@ -385,6 +390,9 @@ app:
   format: 'Форматувати'
   # Tooltip on the Format button.
   formatTitle: 'Упорядкувати відступи й пробіли в тексті поточної вкладки.'
+  # Shown above the raw text editor when a file is too large to edit safely in the browser.
+  # The text can still be viewed, searched and copied.
+  editorReadOnly: 'Лише для читання: файл завеликий, щоб редагувати його тут. Переглядати його, шукати в ньому й копіювати можна й далі.'
   # Toggle button above the aui file's editor: shows or hides the reference of every option beside
   # it. A noun.
   optionReference: 'Довідник'
@@ -586,6 +594,16 @@ chart:
   # Caption on a scatter chart: the correlation coefficient of the two axes. {r} is a number between
   # -1 and 1 with two decimals, e.g. 0.87.
   correlation: 'кореляція {r}'
+  # Heading of a graph drawn from two columns, before the drop-downs that name them.
+  graphName: 'Граф'
+  # The same where the items make a tree, each pointing at its parent.
+  treeName: 'Дерево'
+  # Name and tooltip of a drop-down above a graph that picks the column its links start at.
+  graphFrom: "Початок зв'язків"
+  # Name and tooltip of a drop-down above a graph that picks the column its links end at.
+  graphTo: "Кінець зв'язків"
+  # In place of a graph drawn from two columns, when the items join fewer than three different values.
+  graphTooFew: 'Для графа тут замало значень. Виберіть інший стовпець або скиньте фільтри.'
   # Caption above a graph of nodes joined by links. {nodeCount} and {edgeCount} are raw numbers for
   # plurals, {nodes} and {edges} the same formatted. {colored} is yes when nodes are colored by a
   # column named {group}. Example: 24 nodes · 31 links · colored by Team.
@@ -606,6 +624,18 @@ chart:
   lineLabel: '{title}: від {from} до {to}'
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: 'Значення, що не є числами, пропущено.'
+  # Note under a chart whose author stated the value axis' range (a Mermaid XY chart's y-axis
+  # 0 --> 1200) and has values past it: the axis was widened to fit them. {min} and {max} are the ends
+  # stated, {from} and {to} the ends drawn, formatted. {end} says which end moved: top, start, or both.
+  # {values} is a list of widenedSeriesValue and widenedValue, e.g. March (1,450) and Target in April (1,300).
+  widened: 'Для осі задано діапазон від {min} до {max}; вона {end, select, start {починається з {from}} both {сягає від {from} до {to}} top {сягає {to}} other {сягає {to}}}, щоб умістилися значення: {values}.'
+  # One value in that list, by its category, e.g. March (1,450).
+  widenedValue: '{category} ({value})'
+  # The same where the chart has several series. {series} is the series' name, e.g. Target in April (1,300).
+  widenedSeriesValue: '{series} · {category} ({value})'
+  # Last in that list when there are many: how many values aren't named. {count} is the number, {n} the
+  # same formatted.
+  widenedMore: '{count, plural, other {ще {n}}}'
   # Option in the scatter chart's color drop-down: all dots get the same color.
   noColor: 'Один колір'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
@@ -1533,6 +1563,11 @@ menu:
   groupTitle: 'Згрупувати елементи за цим стовпцем'
   # Item in a table's … menu that opens, in place, the list of columns to group the items by.
   groupBy: 'Згрупувати за'
+  # Item in a column's menu, for a CSV column whose cells pack a list into text (gift;priority): reads
+  # each cell as a list. {separator} is the character between the items: ; , or |.
+  splitList: 'Розділити на список за {separator}'
+  # Its tooltip.
+  splitListTitle: 'Кожна клітинка тоді містить список елементів замість одного тексту.'
   # Item in a column's menu: hides the column. 'Hide' is a verb.
   hide: 'Сховати'
   # Tooltip of the Hide item in a column's menu.
@@ -1617,6 +1652,16 @@ menu:
 select:
   # Caption above what the query found. {count} is the number of matches, {n} the same formatted.
   caption: 'Лише «{query}» · {count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}}'
+  # Screen-reader name of the path above a document the select option narrows to one place:
+  # $ › data › search › nodes, each step a button that shows the document from there.
+  trail: 'Яку частину документа показано'
+  # Tooltip on that path's "$": shows the whole document again.
+  everything: 'Показати весь документ'
+  # Tooltip on a step of that path. {path} is where it leads, as JSONPath, e.g. $.data.search.
+  widen: 'Показати все в {path}'
+  # Menu item on a nested object or list (a table cell, an outline line, a structure box): the view
+  # shows only that part of the document, with the path above it to go back.
+  showOnly: 'Показати лише це'
   # Shown where the document goes while the query runs.
   running: 'Вибираю «{query}»…'
   # Shown in place of the document when the query is valid but the document is nested deeper than a
@@ -1835,6 +1880,33 @@ patch:
   asMarkdown: 'Маркований список Markdown'
   # Item in the 'Copy differences…' menu. RFC 6902 is the standard's number.
   asJsonPatch: 'JSON Patch (RFC 6902)'
+# What is wrong with a translation's placeholders, such as {name}, held to the source language's: the
+# tooltip of its mark, and a line of the command line's diff. In every message, {source} is the source
+# language, e.g. English (en). The other values are placeholders as the texts write them: {count}, <b>.
+placeholders:
+  # {name} is in the translation only.
+  unknown: 'У мові {source} немає заповнювача {name}.'
+  # The same, where the source has a placeholder of almost the same name, {meant}.
+  misspelled: 'У мові {source} немає заповнювача {name}. Можливо, мало бути {meant}?'
+  # {name} is in the source's text only.
+  missing: 'Бракує {name}, у мові {source} він є.'
+  # The same placeholder used as another kind of value: {written} in the translation, {expected} in the
+  # source, e.g. {count, select} and {count, plural}.
+  type: 'Записано як {written}, у мові {source} — {expected}.'
+  # A message that picks its words by {name}, an ICU select. {branches} are the values the translation
+  # has no words for, joined into a list.
+  branchesMissing: 'Заповнювач {name} не має варіанта для {branches}, у мові {source} має.'
+  # The other way round: {branches} are values only the translation has words for.
+  branchesUnknown: 'Заповнювач {name} має варіант для {branches}, у мові {source} не має.'
+  # {at} is the text up to where it stops making sense.
+  broken: 'Після «{at}» повідомлення вже не вдається прочитати.'
+  # An ICU plural or select without the branch named other, which it has to have.
+  noOther: 'Повідомлення не вдається прочитати: у plural або select немає варіанта «other».'
+  # Added where every translation of the text differs from the source in the same way: either the
+  # source is wrong, or its text changed and no translation followed.
+  allAlike: 'Усі переклади відрізняються однаково: можливо, помилка в мові {source} або її текст новіший за переклади.'
+  # Heading in the command line's list of differences, above the translations with such a problem.
+  heading: 'Неправильні заповнювачі'
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
   # Box heading: the box shows {n} objects of one kind, merged.
@@ -2269,12 +2341,35 @@ table:
   lastPage: 'Остання сторінка'
   # Tooltip of that icon: why the cell is tinted.
   missingCellTitle: 'В інших цей запис є, тут його немає.'
+  # Badge on a group line of a translation table, beside "3 missing": {n} (count) texts there have a
+  # placeholder that differs from the source language's.
+  groupWrongPlaceholders: |-
+    {count, plural,
+      one {{n} неправильний заповнювач}
+      few {{n} неправильні заповнювачі}
+      many {{n} неправильних заповнювачів}
+      other {{n} неправильного заповнювача}}
+  # Toggle beside Missing only, over a translation table: shows only the items with a translation whose
+  # placeholders differ from the source language's. {n} is how many there are.
+  wrongPlaceholdersOnly: 'Неправильні заповнювачі ({n})'
+  # Screen-reader name of the mark on a translation whose placeholders differ from the source
+  # language's. {problems} says how, in the messages under placeholders.
+  wrongPlaceholdersMark: 'Неправильні заповнювачі. {problems}'
+  # Item in the menu of a language's column, checked for the language the others are compared with, and
+  # the screen-reader name of the line that marks its heading.
+  sourceLanguage: 'Мова оригіналу'
+  # Tooltip on the heading of that language's column.
+  sourceLanguageTitle: 'Мова оригіналу: з її заповнювачами порівнюються інші мови.'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Лише неповні ({n})'
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Суми в різних валютах не додаються, тому кожна валюта має власну суму.'
+  # Beside a total, a group's total and in a chart's caption, where the column holds cells they can't
+  # count, such as “about 20” among numbers: {counted} of the column's {total} filled cells are in the
+  # figure, e.g. 2 of 3 counted.
+  countedOf: 'враховано {counted} з {total}'
   # Tooltip on a footer total: some filled cells hold no number (or date) and aren't counted.
   # {values} are the first few distinct values they hold, each quoted with common.quoted and joined
   # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
@@ -2447,6 +2542,12 @@ table:
   timeUntil: 'До {field}'
   # Toolbar toggle label: switches to a tree view that groups keys by their path.
   tree: 'Дерево'
+  # Line in a table's … menu, ticked while a small chart under each column heading shows what the column
+  # holds.
+  headingCharts: 'Графіки під заголовками стовпців'
+  # Line in a CSV table's … menu, ticked while the file's first line shows as the first item and the
+  # columns are numbered; not ticked, the first line names the columns.
+  firstLineIsData: 'Перший рядок — це дані'
   # Tooltip of the toolbar toggle that switches to the tree view.
   treeModeTitle: 'Групувати ключі за шляхом'
   # Title of a tree drawn from two columns. {from} and {to} are column headings, e.g. Tree: Parent →
@@ -2742,6 +2843,14 @@ value:
   moreItems: '{count, plural, other {… ще {n}}}'
   # An opened object whose every field the aui file hides. {n} is how many, formatted.
   allFieldsHidden: '{count, plural, one {Його єдине поле приховане.} few {Усі {n} його поля приховані.} many {Усі {n} його полів приховано.} other {Усі {n} його поля приховані.}}'
+  # Line under an object's fields, in a view the reader can change: opens the list of the fields that
+  # are hidden, to show them again. {n} is how many, formatted.
+  hiddenFields: '{count, plural, one {{n} приховане поле} few {{n} приховані поля} many {{n} прихованих полів} other {{n} прихованого поля}}'
+  # The same in the menu of a field that holds an object: the object's own hidden fields. {name} is the
+  # field's name, e.g. 2 hidden fields in Customer.
+  hiddenFieldsIn: '{count, plural, one {{n} приховане поле в полі {name}} few {{n} приховані поля в полі {name}} many {{n} прихованих полів у полі {name}} other {{n} прихованого поля в полі {name}}}'
+  # Screen-reader name of a field in that list: a click shows it again. {field} is its name.
+  showField: 'Показати {field}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Вкладено на {depth}+ рівнів · показати'
   'no': 'Ні'
@@ -2969,6 +3078,11 @@ document:
   # hold numbers in the first line too (a list of ranked websites, `1,google.com`). The first line is
   # shown as the first row, and the columns are named by their place (Column 1, Column 2).
   noHeader: 'Прочитано без заголовка: перший рядок схожий на дані, тож він показаний як перший рядок таблиці, а стовпці пронумеровано. Якщо він містить назви стовпців, задайте "header": true у файлі aui.'
+  # The same warning, with a button after it that reads the first line as the column names
+  # (useFirstLine).
+  noHeaderGuessed: 'Прочитано без заголовка: перший рядок схожий на дані, тож він показаний як перший рядок таблиці, а стовпці пронумеровано.'
+  # Button after that warning: the first line then names the columns.
+  useFirstLine: 'Узяти назви з першого рядка'
   # Warning above a file named as CSV that is shown as its grid of cells (rows under the letters A, B, C), not
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is

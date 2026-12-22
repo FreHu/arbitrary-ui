@@ -222,6 +222,11 @@ app:
   linkOpenFolder: 'Otevřít složku…'
   # Warning banner: a link names a file the folder doesn't hold (moved, renamed or deleted).
   linkMissing: 'Odkaz otevírá {file} ve složce „{folder}“, takový soubor v ní ale není.'
+  # Strip on Home on a new visit: {name} is the remembered file shown when the reader left, which the
+  # browser asks about before the page reads it again. Followed by the button reopenLastButton.
+  reopenLast: 'Naposledy jste tu měli otevřený soubor {name}. Než ho stránka znovu načte, prohlížeč se zeptá.'
+  # Button on that strip: asks the browser for access and opens the file.
+  reopenLastButton: 'Znovu otevřít {name}'
   # Warning banner: a link names a file in a folder, in a browser that can't open folders.
   linkUnsupported: 'Odkaz otevírá {file} ve složce „{folder}“: otevřít složku umí Chrome nebo Edge na počítači.'
   # Brief message after folders were dropped in a browser that can only read them: their files
@@ -387,6 +392,9 @@ app:
   format: 'Formátovat'
   # Tooltip on the Format button.
   formatTitle: 'Upravit odsazení a mezery v textu aktuální karty.'
+  # Shown above the raw text editor when a file is too large to edit safely in the browser.
+  # The text can still be viewed, searched and copied.
+  editorReadOnly: 'Jen pro čtení: soubor je na úpravy tady příliš velký. Prohlížet, prohledávat a kopírovat ho můžete dál.'
   # Toggle button above the aui file's editor: shows or hides the reference of every option beside
   # it. A noun.
   optionReference: 'Příručka'
@@ -589,6 +597,16 @@ chart:
   # Caption on a scatter chart: the correlation coefficient of the two axes. {r} is a number between
   # -1 and 1 with two decimals, e.g. 0.87.
   correlation: 'korelace {r}'
+  # Heading of a graph drawn from two columns, before the drop-downs that name them.
+  graphName: 'Graf'
+  # The same where the items make a tree, each pointing at its parent.
+  treeName: 'Strom'
+  # Name and tooltip of a drop-down above a graph that picks the column its links start at.
+  graphFrom: 'Začátek vazeb'
+  # Name and tooltip of a drop-down above a graph that picks the column its links end at.
+  graphTo: 'Konec vazeb'
+  # In place of a graph drawn from two columns, when the items join fewer than three different values.
+  graphTooFew: 'Na graf je tu příliš málo hodnot. Vyberte jiný sloupec, nebo zrušte filtry.'
   # Caption above a graph of nodes joined by links. {nodeCount} and {edgeCount} are raw numbers for
   # plurals, {nodes} and {edges} the same formatted. {colored} is yes when nodes are colored by a
   # column named {group}. Example: 24 nodes · 31 links · colored by Team.
@@ -609,6 +627,18 @@ chart:
   lineLabel: '{title}: od {from} do {to}'
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: 'Hodnoty, které nejsou čísla, jsou vynechány.'
+  # Note under a chart whose author stated the value axis' range (a Mermaid XY chart's y-axis
+  # 0 --> 1200) and has values past it: the axis was widened to fit them. {min} and {max} are the ends
+  # stated, {from} and {to} the ends drawn, formatted. {end} says which end moved: top, start, or both.
+  # {values} is a list of widenedSeriesValue and widenedValue, e.g. March (1,450) and Target in April (1,300).
+  widened: 'Osa má zadaný rozsah {min} až {max}; {end, select, start {začíná na {from}} both {sahá od {from} do {to}} top {sahá do {to}} other {sahá do {to}}}, aby se vešly hodnoty: {values}.'
+  # One value in that list, by its category, e.g. March (1,450).
+  widenedValue: '{category} ({value})'
+  # The same where the chart has several series. {series} is the series' name, e.g. Target in April (1,300).
+  widenedSeriesValue: '{series} · {category} ({value})'
+  # Last in that list when there are many: how many values aren't named. {count} is the number, {n} the
+  # same formatted.
+  widenedMore: '{count, plural, one {{n} další} few {{n} další} other {{n} dalších}}'
   # Option in the scatter chart's color drop-down: all dots get the same color.
   noColor: 'Jedna barva'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
@@ -1526,6 +1556,11 @@ menu:
   groupTitle: 'Seskupit položky podle tohoto sloupce'
   # Item in a table's … menu that opens, in place, the list of columns to group the items by.
   groupBy: 'Seskupit podle'
+  # Item in a column's menu, for a CSV column whose cells pack a list into text (gift;priority): reads
+  # each cell as a list. {separator} is the character between the items: ; , or |.
+  splitList: 'Rozdělit na seznam podle {separator}'
+  # Its tooltip.
+  splitListTitle: 'Každá buňka pak obsahuje seznam položek místo jednoho textu.'
   # Item in a column's menu: hides the column. 'Hide' is a verb.
   hide: 'Skrýt'
   # Tooltip of the Hide item in a column's menu.
@@ -1610,6 +1645,16 @@ menu:
 select:
   # Caption above what the query found. {count} is the number of matches, {n} the same formatted.
   caption: 'Jen „{query}“ · {count, plural, one {{n} shoda} few {{n} shody} many {{n} shody} other {{n} shod}}'
+  # Screen-reader name of the path above a document the select option narrows to one place:
+  # $ › data › search › nodes, each step a button that shows the document from there.
+  trail: 'Která část dokumentu se zobrazuje'
+  # Tooltip on that path's "$": shows the whole document again.
+  everything: 'Zobrazit celý dokument'
+  # Tooltip on a step of that path. {path} is where it leads, as JSONPath, e.g. $.data.search.
+  widen: 'Zobrazit celé {path}'
+  # Menu item on a nested object or list (a table cell, an outline line, a structure box): the view
+  # shows only that part of the document, with the path above it to go back.
+  showOnly: 'Zobrazit jen toto'
   # Shown where the document goes while the query runs.
   running: 'Vybírám „{query}“…'
   # Shown in place of the document when the query is valid but the document is nested deeper than a
@@ -1830,6 +1875,33 @@ patch:
   asMarkdown: 'Odrážky v Markdownu'
   # Item in the 'Copy differences…' menu. RFC 6902 is the standard's number.
   asJsonPatch: 'JSON Patch (RFC 6902)'
+# What is wrong with a translation's placeholders, such as {name}, held to the source language's: the
+# tooltip of its mark, and a line of the command line's diff. In every message, {source} is the source
+# language, e.g. English (en). The other values are placeholders as the texts write them: {count}, <b>.
+placeholders:
+  # {name} is in the translation only.
+  unknown: 'V jazyce {source} parametr {name} není.'
+  # The same, where the source has a placeholder of almost the same name, {meant}.
+  misspelled: 'V jazyce {source} parametr {name} není. Nemá tu být {meant}?'
+  # {name} is in the source's text only.
+  missing: 'Chybí {name}, v jazyce {source} je.'
+  # The same placeholder used as another kind of value: {written} in the translation, {expected} in the
+  # source, e.g. {count, select} and {count, plural}.
+  type: 'Zapsáno jako {written}, v jazyce {source} je {expected}.'
+  # A message that picks its words by {name}, an ICU select. {branches} are the values the translation
+  # has no words for, joined into a list.
+  branchesMissing: 'Parametr {name} nemá variantu pro {branches}, v jazyce {source} ji má.'
+  # The other way round: {branches} are values only the translation has words for.
+  branchesUnknown: 'Parametr {name} má variantu pro {branches}, v jazyce {source} ji nemá.'
+  # {at} is the text up to where it stops making sense.
+  broken: 'Za „{at}“ už se zpráva nedá přečíst.'
+  # An ICU plural or select without the branch named other, which it has to have.
+  noOther: 'Zpráva se nedá přečíst: plural nebo select nemá variantu „other“.'
+  # Added where every translation of the text differs from the source in the same way: either the
+  # source is wrong, or its text changed and no translation followed.
+  allAlike: 'Všechny překlady se liší stejně: možná je chyba v jazyce {source}, nebo je jeho text novější než překlady.'
+  # Heading in the command line's list of differences, above the translations with such a problem.
+  heading: 'Chybné parametry'
 # The structure view: the document's shape as boxes, one per kind of object.
 structure:
   # Box heading: the box shows {n} objects of one kind, merged.
@@ -2265,12 +2337,34 @@ table:
   lastPage: 'Poslední stránka'
   # Tooltip of that icon: why the cell is tinted.
   missingCellTitle: 'Ostatní tuto položku mají, tady chybí.'
+  # Badge on a group line of a translation table, beside "3 missing": {n} (count) texts there have a
+  # placeholder that differs from the source language's.
+  groupWrongPlaceholders: |-
+    {count, plural,
+      one {{n} chybný parametr}
+      few {{n} chybné parametry}
+      other {{n} chybných parametrů}}
+  # Toggle beside Missing only, over a translation table: shows only the items with a translation whose
+  # placeholders differ from the source language's. {n} is how many there are.
+  wrongPlaceholdersOnly: 'Chybné parametry ({n})'
+  # Screen-reader name of the mark on a translation whose placeholders differ from the source
+  # language's. {problems} says how, in the messages under placeholders.
+  wrongPlaceholdersMark: 'Chybné parametry. {problems}'
+  # Item in the menu of a language's column, checked for the language the others are compared with, and
+  # the screen-reader name of the line that marks its heading.
+  sourceLanguage: 'Zdrojový jazyk'
+  # Tooltip on the heading of that language's column.
+  sourceLanguageTitle: 'Zdrojový jazyk: s jeho parametry se porovnávají ostatní jazyky.'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Jen chybějící ({n})'
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Částky v různých měnách se nedají sečíst, a tak má každá měna vlastní součet.'
+  # Beside a total, a group's total and in a chart's caption, where the column holds cells they can't
+  # count, such as “about 20” among numbers: {counted} of the column's {total} filled cells are in the
+  # figure, e.g. 2 of 3 counted.
+  countedOf: 'započteno {counted} z {total}'
   # Tooltip on a footer total: some filled cells hold no number (or date) and aren't counted.
   # {values} are the first few distinct values they hold, each quoted with common.quoted and joined
   # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
@@ -2446,6 +2540,12 @@ table:
   timeUntil: 'Čas do {field}'
   # Toolbar toggle label: switches to a tree view that groups keys by their path.
   tree: 'Strom'
+  # Line in a table's … menu, ticked while a small chart under each column heading shows what the column
+  # holds.
+  headingCharts: 'Grafy pod záhlavím sloupců'
+  # Line in a CSV table's … menu, ticked while the file's first line shows as the first item and the
+  # columns are numbered; not ticked, the first line names the columns.
+  firstLineIsData: 'První řádek jsou data'
   # Tooltip of the toolbar toggle that switches to the tree view.
   treeModeTitle: 'Seskupit klíče podle cesty'
   # Title of a tree drawn from two columns. {from} and {to} are column headings, e.g. Tree: Parent →
@@ -2738,6 +2838,14 @@ value:
   moreItems: '{count, plural, one {… další {n}} few {… další {n}} other {… dalších {n}}}'
   # An opened object whose every field the aui file hides. {n} is how many, formatted.
   allFieldsHidden: '{count, plural, one {Jeho jediné pole je skryté.} few {Všechna {n} jeho pole jsou skrytá.} many {Všech {n} jeho polí je skrytých.} other {Všech {n} jeho polí je skrytých.}}'
+  # Line under an object's fields, in a view the reader can change: opens the list of the fields that
+  # are hidden, to show them again. {n} is how many, formatted.
+  hiddenFields: '{count, plural, one {{n} skryté pole} few {{n} skrytá pole} other {{n} skrytých polí}}'
+  # The same in the menu of a field that holds an object: the object's own hidden fields. {name} is the
+  # field's name, e.g. 2 hidden fields in Customer.
+  hiddenFieldsIn: '{count, plural, one {{n} skryté pole v poli {name}} few {{n} skrytá pole v poli {name}} other {{n} skrytých polí v poli {name}}}'
+  # Screen-reader name of a field in that list: a click shows it again. {field} is its name.
+  showField: 'Zobrazit {field}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Vnořeno {depth}+ úrovní · zobrazit'
   'no': 'Ne'
@@ -2964,6 +3072,11 @@ document:
   # hold numbers in the first line too (a list of ranked websites, `1,google.com`). The first line is
   # shown as the first row, and the columns are named by their place (Column 1, Column 2).
   noHeader: 'Načteno bez záhlaví: první řádek vypadá jako data, takže se zobrazuje jako první řádek tabulky a sloupce jsou očíslované. Pokud obsahuje názvy sloupců, nastavte v souboru aui "header": true.'
+  # The same warning, with a button after it that reads the first line as the column names
+  # (useFirstLine).
+  noHeaderGuessed: 'Načteno bez záhlaví: první řádek vypadá jako data, takže se zobrazuje jako první řádek tabulky a sloupce jsou očíslované.'
+  # Button after that warning: the first line then names the columns.
+  useFirstLine: 'Použít první řádek jako názvy'
   # Warning above a file named as CSV that is shown as its grid of cells (rows under the letters A, B, C), not
   # as a table, because most of its rows have more
   # fields than its header row, or only one. The line of the first such row follows it. {count} is
