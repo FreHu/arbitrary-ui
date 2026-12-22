@@ -35,6 +35,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'github-pull-requests',
 		'browser-extension',
 		'orca',
+		'deepseek-harness',
 		'in-your-own-page'
 	],
 	tables: [

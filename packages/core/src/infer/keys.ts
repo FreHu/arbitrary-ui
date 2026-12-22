@@ -47,7 +47,9 @@ const SPELLED: Record<string, string> = {
 	gtin14: 'GTIN-14',
 	github: 'GitHub',
 	vscode: 'VS Code',
-	shopify: 'Shopify'
+	shopify: 'Shopify',
+	deepseek: 'DeepSeek',
+	harness: 'Harness'
 };
 
 /**

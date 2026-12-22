@@ -1,6 +1,6 @@
 /**
- * Prepares a release of every part: the site, the VS Code extension, the browser extension and the
- * command line. `release` and `ship` are run by hand; the release workflow
+ * Prepares a release of every part: the site, the VS Code extension, the browser extension, the
+ * command line and the DeepSeek Harness plugin. `release` and `ship` are run by hand; the release workflow
  * (.github/workflows/release.yml) runs `check`, `pack` and `notes` when dispatched from the tag.
  * See "Releasing" in docs/development.md.
  *
@@ -111,7 +111,9 @@ function setVersion(version: string) {
 		'-w',
 		'arbitrary-ui',
 		'-w',
-		'@arbitrary-ui/orca'
+		'@arbitrary-ui/orca',
+		'-w',
+		'dsh-arbitrary-ui'
 	]);
 	// The manifests npm doesn't know: the Chrome extension's and the Orca plugin's.
 	for (const file of [
@@ -166,11 +168,18 @@ function pack() {
 		join(out, `arbitrary-ui-cli-${version}.tgz`)
 	);
 
+	run('npm', ['run', 'pack:dsh']);
+	copyFileSync(
+		join(root, `apps/dsh/build/dsh-arbitrary-ui-${version}.tgz`),
+		join(out, `dsh-arbitrary-ui-${version}.tgz`)
+	);
+
 	const files = [
 		`arbitrary-ui-vscode-${version}.vsix`,
 		`arbitrary-ui-chrome-${version}.zip`,
 		`arbitrary-ui-chrome-devtools-${version}.zip`,
-		`arbitrary-ui-cli-${version}.tgz`
+		`arbitrary-ui-cli-${version}.tgz`,
+		`dsh-arbitrary-ui-${version}.tgz`
 	];
 	// The format `sha256sum -c` reads.
 	const sums = files.map((f) => {

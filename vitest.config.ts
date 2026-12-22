@@ -100,6 +100,7 @@ export default defineConfig({
 			node('web', 'apps/web'),
 			node('vscode', 'apps/vscode'),
 			node('orca', 'apps/orca'),
+			node('dsh', 'apps/dsh'),
 			node('chrome', 'apps/chrome'),
 			// Compiled as the command is built: its report reads a whole table's state.
 			node('cli', 'apps/cli', 'src', true),

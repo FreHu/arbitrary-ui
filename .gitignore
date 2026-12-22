@@ -12,6 +12,8 @@ node_modules
 /apps/*/build
 /apps/vscode/vsix
 /apps/cli/LICENSE.md
+/apps/dsh/LICENSE.md
+/apps/dsh/THIRD-PARTY-NOTICES.txt
 
 # Screenshots and recordings that scripts and UI tests write for looking at (scripts/lib/screenshot-dir.ts)
 /screenshots

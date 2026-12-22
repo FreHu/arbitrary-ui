@@ -1,0 +1,28 @@
+# apps/dsh
+
+DeepSeek Harness plugin (`dsh-arbitrary-ui`). [docs/dsh.md](../../docs/dsh.md) says what it does for the reader; [docs/development.md](../../docs/development.md#deepseek-harness-plugin) says how to build and load it.
+
+## Where things are
+
+- `src/client.ts`: registers document previews, Better Sidebar's viewer and actions, and the plugin's own page type; creates the Host RPC services and the kept display settings store.
+- `src/document-viewer.ts`: one shadow root per file, the shared toolbar, Edit, Save view, rename, Read all and light/dark scheme.
+- `src/loader.ts`: reads files through `workspaceFiles` and the decoder (`docShown`), and calls the Host for sidecars; `src/services.ts` is the viewer's service interface; `src/resolved.ts` is the link result type.
+- `src/host-files.ts`: file reads, path confinement, sidecar and schema resolution, links, and versioned writes. `src/host.ts`: the owner-only Connection RPC channel (`/arbitrary-ui`). `src/file-types.ts`: definitions taken from the registry; `src/sidecars.ts`: sidecar names and companion lookup.
+- `vite.config.ts` builds `build/client.js` as one file loaded by `window.__ModuleLoader__`; `vite.host.config.ts` builds the Node ESM Host bundle `build/index.js`; `scripts/package-files.ts` copies the root `LICENSE.md` and `THIRD-PARTY-NOTICES.txt`; `cordis.patch.yml` inserts the plugin row; `locale/en.json`, `docs/DETAIL.md` and `icon.svg` are the package's display metadata.
+- Shared host code from `apps/vscode/src/webview/`: `toolbar.ts`, `kept.ts`, `message-shown.ts`. `apps/element/src/styles.ts` supplies `sheetOf` for the shadow-root stylesheet.
+
+## Rules here
+
+- **The Host RPC is owner-only and confined.** Every resolved path for a read, listing or write stays within the Session's workspace, or within the data file's folder when a file opens outside the workspace. A file opened through a link or linked folder is treated as outside, within its own folder; links written in a document stay refused. A path segment with a colon is refused on Windows. Writes carry the version the viewer read and use `replaceIfVersion` or `createIfAbsent`; a stale or missing version fails with `arbitrary-ui/stale` and touches nothing. `writeAui` checks every target's version before the first write and returns the versions it did write when a later write fails; a queued aui write times out after 30 seconds with a message. A timed-out rename reloads the aui file and keeps the rename when it already holds the new name. A Windows replace refusal (1175) waits 50 ms, retries once, then reports plain words. Writes for a conversation that isn't running are refused with a message to resume it.
+- **Text is read whole and kept exact.** `workspaceFiles.readBytes` and `ctx.fs.readBytes` read complete files, up to DeepSeek Harness's 32 MiB limit; a larger file is refused with a message, never cut. Decoding is strict UTF-8 (`src/text.ts`) with `ignoreBOM: true`, so a second mark stays in the text. A byte order mark is taken off the text and written back from the file being replaced. Only a document with `whole: true` may be written, checked in `writeText` and for aui files too. `writeText` places `TextChange` in the text it holds now with `rangeAfter(change, change.of, text)` and writes nothing without a certain place. A slow text write that returns after another version is shown reads the file again; `show` compares the files beside the data too.
+- **Pictures in markdown get their media type.** `blobOf` sets the Blob type, including `image/svg+xml`; SVG images are shown through an image, where scripts don't run.
+- **The viewer mounts directly**, not through the `<arbitrary-ui>` tag. As a host built in this repository, it calls `mountOwnViewer`: no brand options and no credit line.
+- **File types come from the registry**, not a second hard-coded list. Data and sound files default to Arbitrary UI; markdown, pictures, video and PDF keep DeepSeek Harness's default preview and offer Arbitrary UI in the viewer menu.
+- **The client is one bundle.** No new dependency without asking. Do not add client chunks or runtime assets to the Host bundle; the Host half imports only Node and the small core helpers it needs.
+- **The version is the release version.** `apps/dsh/package.json` is in `VERSION_FILES`, and every release packs `dsh-arbitrary-ui-<version>.tgz`.
+- **Public files** (README, DETAIL, locale, docs, package comments) use short sentences and American spelling, and name no local machine paths.
+
+## Testing
+
+- Node specs: `npx vitest run --project dsh apps/dsh/src` covers the manifest, registry file types, and Host file operations and RPC. `src/host-files.spec.ts` runs against a fake filesystem.
+- Smoke test in a real DSH profile: build, pack, install the tarball with `dsh plugin --profile <profile> add`, start `dsh web`, then open a file from the workspace sidebar. There is no browser spec here; the viewer's own specs cover rendering.

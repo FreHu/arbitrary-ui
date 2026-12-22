@@ -13,6 +13,7 @@
 	import IconBlocks from '~icons/lucide/blocks';
 	import IconPanelLeft from '~icons/lucide/panel-left';
 	import IconPuzzle from '~icons/lucide/puzzle';
+	import IconMessageSquare from '~icons/lucide/message-square';
 	import { onMount } from 'svelte';
 	import { afterLoad, whenNear } from './watch';
 	import Descent from './Descent.svelte';
@@ -35,6 +36,7 @@
 		'https://chromewebstore.google.com/detail/arbitrary-ui/kdodmbhblhhlmfemnnealelcagfpmlal';
 	const ORCA_DOC =
 		'https://github.com/FreHu/arbitrary-ui/blob/main/docs/orca.md';
+	const DSH_DOC = 'https://github.com/FreHu/arbitrary-ui/blob/main/docs/dsh.md';
 
 	const GITHUB = 'https://github.com/FreHu/arbitrary-ui';
 	const DESCRIPTION =
@@ -136,7 +138,7 @@
 		{
 			title: 'One viewer everywhere, zero backend',
 			wide: true,
-			text: 'The same viewer in the web app, VS Code, Chrome, the terminal, Orca and the `<arbitrary-ui>` tag. No server, no login and a Content Security Policy that forbids uploads.'
+			text: 'The same viewer in the web app, VS Code, Chrome, the terminal, Orca, DeepSeek Harness and the `<arbitrary-ui>` tag. No server, no login and a Content Security Policy that forbids uploads.'
 		}
 	];
 
@@ -404,8 +406,8 @@
 				<h2 class="site-heading">Wherever you need it</h2>
 				<p class="site-lead">
 					Browser, phone, desktop: the web app runs on all of them. Your editor,
-					your terminal and your browser have one of their own, and so can your
-					own page.
+					your terminal, your browser and DeepSeek Harness have one of their
+					own, and so can your own page.
 				</p>
 				<div class="hosts">
 					<article class="site-card surface">
@@ -597,6 +599,34 @@
 							</a>
 						</p>
 					</article>
+					<article class="site-card surface">
+						<div class="site-card-head">
+							<IconMessageSquare />
+							<h3 class="card-title">DeepSeek Harness</h3>
+						</div>
+						<p class="site-card-text">
+							Open JSON, YAML, TOML, CSV, XML, logs and markdown as interactive
+							tables and charts inside a DeepSeek Harness document tab.
+						</p>
+						<ul class="site-points points">
+							<li>Edit table cells and markdown blocks in place</li>
+							<li>Reads aui files, CSS, schema and links beside the file</li>
+						</ul>
+						<p class="host-links">
+							<a
+								href={DSH_DOC}
+								class="link surface-link"
+							>
+								Install in DeepSeek Harness
+							</a>
+							<a
+								href="{resolve('/app')}?example=deepseek-harness"
+								class="link surface-link"
+							>
+								See what it adds
+							</a>
+						</p>
+					</article>
 				</div>
 			</div>
 		</section>
@@ -653,9 +683,10 @@
 						<h3 class="card-title">Using it</h3>
 						<p class="site-price">Free</p>
 						<p class="site-card-text">
-							The web app on this site, both extensions, the Orca plugin, the
-							command line tool and the pages they export. For anyone and any
-							purpose, companies included, in scripts and CI too. That’s it.
+							The web app on this site, both extensions, the Orca and DeepSeek
+							Harness plugins, the command line tool and the pages they export.
+							For anyone and any purpose, companies included, in scripts and CI
+							too. That’s it.
 						</p>
 					</article>
 					<article class="site-card featured">

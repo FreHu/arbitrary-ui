@@ -16,6 +16,7 @@ export const VERSION_FILES = [
 	'apps/chrome/package.json',
 	'apps/chrome/public/manifest.json',
 	'apps/cli/package.json',
+	'apps/dsh/package.json',
 	'apps/orca/package.json',
 	'apps/orca/plugin-source.json',
 	// The built plugin Orca installs from a tag, committed by the release.

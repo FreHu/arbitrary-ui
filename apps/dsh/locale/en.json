@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Arbitrary UI preview",
+		"description": "Shows data, sound and picture files as pages in DeepSeek Harness: tables, charts, values, waveforms and images, with options, schemas, styles, embeds, links and editing beside the file.",
+		"detail": "docs/DETAIL.md"
+	}
+}

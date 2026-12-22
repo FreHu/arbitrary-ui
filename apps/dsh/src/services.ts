@@ -1,0 +1,59 @@
+// What the mounted viewer asks of the Host: files beside the document and links to other files.
+import type { LinkHow, LinkOpened } from '@arbitrary-ui/viewer/render/links';
+import { embedsByName } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
+import type { LoadedDocument } from './loader';
+
+export interface ViewerServices {
+	/** Reads a file the data names (an image, a sound, an embedded data file). */
+	localFile(
+		file: LoadedDocument,
+		path: string,
+		signal?: AbortSignal
+	): Promise<Blob | undefined>;
+	/** Lists the files at and below the document's folder the viewer can embed. */
+	filesBeside(file: LoadedDocument, signal?: AbortSignal): Promise<string[]>;
+	/** Opens a path link in the document. */
+	openLink(
+		file: LoadedDocument,
+		href: string,
+		how?: LinkHow,
+		signal?: AbortSignal
+	): Promise<LinkOpened>;
+	/** Reads the file again, whole for a big file the reader chose Read all for. */
+	reload(
+		file: LoadedDocument,
+		options?: { whole?: boolean },
+		signal?: AbortSignal
+	): Promise<LoadedDocument>;
+	/** Writes the data file's new text against the version the viewer read. */
+	writeText(
+		file: LoadedDocument,
+		text: string,
+		signal?: AbortSignal
+	): Promise<{ version?: string }>;
+	/** Writes the view's new aui text beside the data file and its folder aui files. */
+	writeAui(
+		file: LoadedDocument,
+		request: {
+			auiName: string;
+			own?: { text: string; version?: string; whole?: boolean };
+			folders: {
+				path: string;
+				text: string;
+				version?: string;
+				whole?: boolean;
+			}[];
+		},
+		signal?: AbortSignal
+	): Promise<{
+		own?: { version?: string };
+		folders: Record<string, { version?: string }>;
+		failed?: { code?: string; message: string };
+	}>;
+}
+
+export type { ResolvedFile as HostResolved } from './resolved';
+
+/** Keeps the files the viewer can embed from a folder listing. */
+export const embedsBeside = (paths: readonly string[]) =>
+	paths.filter((path) => embedsByName(path));

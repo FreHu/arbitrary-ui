@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Arbitrary UI preview">
+  <rect width="64" height="64" rx="14" fill="#17181c"/>
+  <rect x="12" y="16" width="40" height="7" rx="3.5" fill="#8ab4ff"/>
+  <rect x="12" y="28" width="26" height="7" rx="3.5" fill="#5b8def"/>
+  <rect x="12" y="40" width="34" height="7" rx="3.5" fill="#3f6fd6"/>
+  <circle cx="48" cy="44" r="6" fill="#c7d8ff"/>
+</svg>

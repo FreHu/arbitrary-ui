@@ -19,6 +19,7 @@ describe('Where it runs', () => {
 			'GitHub pull requests',
 			'Browser extension',
 			'Orca',
+			'DeepSeek Harness',
 			'In your own page'
 		]);
 	});

@@ -342,6 +342,7 @@ export default defineConfig(
 			'apps/web/src/export/**',
 			'apps/vscode/src/**',
 			'apps/orca/src/**',
+			'apps/dsh/src/**',
 			'apps/cli/src/**',
 			'apps/element/src/**'
 		],

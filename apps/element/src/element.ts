@@ -41,7 +41,7 @@ import {
 	type ViewerDoc
 } from '@arbitrary-ui/viewer/types';
 import css from './element.css?inline';
-import { documentRules, PAGE_CLASS, pageFamilies, scoped } from './styles';
+import { PAGE_CLASS, scoped, sheetOf } from './styles';
 import { EVERY_SITE, readSite } from '@arbitrary-ui/core/infer/web-sites';
 
 export const TAG = 'arbitrary-ui';
@@ -81,20 +81,8 @@ const PROPERTIES = [
 	'text'
 ] as const;
 
-/** Holds one stylesheet for every tag on the page; the rules only the document honours go there once. */
-let sheet: CSSStyleSheet | undefined;
 function viewerSheet(): CSSStyleSheet {
-	if (sheet) return sheet;
-	sheet = new CSSStyleSheet();
-	sheet.replaceSync(scoped(css));
-	const page = new CSSStyleSheet();
-	// A page that declares the viewer's fonts itself (the site's own pages) keeps its faces: the files
-	// are fetched once, not once per name's owner.
-	page.replaceSync(
-		documentRules(sheet.cssRules, pageFamilies(document.fonts)).join('\n')
-	);
-	document.adoptedStyleSheets = [...document.adoptedStyleSheets, page];
-	return sheet;
+	return sheetOf(css);
 }
 
 const oneOf = <T extends string>(v: string | null, allowed: readonly T[]) =>

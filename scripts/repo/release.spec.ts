@@ -72,6 +72,18 @@ describe('readVersions', () => {
 			'git+https://github.com/FreHu/arbitrary-ui.git'
 		);
 	});
+
+	it('names the repository npm checks the DeepSeek Harness plugin against', () => {
+		const dsh = JSON.parse(
+			readFileSync(
+				join(import.meta.dirname, '..', '..', 'apps/dsh/package.json'),
+				'utf8'
+			)
+		) as { repository?: { url?: string } };
+		expect(dsh.repository?.url).toBe(
+			'git+https://github.com/FreHu/arbitrary-ui.git'
+		);
+	});
 });
 
 describe('zipFolder', () => {

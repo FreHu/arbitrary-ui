@@ -1,0 +1,63 @@
+{
+	"name": "dsh-arbitrary-ui",
+	"version": "0.16.0",
+	"description": "Previews, edits and saves data files in DeepSeek Harness with Arbitrary UI.",
+	"license": "SEE LICENSE IN LICENSE.md",
+	"type": "module",
+	"main": "./build/index.js",
+	"homepage": "https://ui.arbitrary.one/",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/FreHu/arbitrary-ui.git",
+		"directory": "apps/dsh"
+	},
+	"exports": {
+		".": "./build/index.js",
+		"./client": "./build/client.js",
+		"./locale/*.json": "./locale/*.json",
+		"./icon": "./icon.svg",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"build/index.js",
+		"build/client.js",
+		"cordis.patch.yml",
+		"locale/*.json",
+		"docs",
+		"icon.svg",
+		"README.md",
+		"LICENSE.md",
+		"THIRD-PARTY-NOTICES.txt"
+	],
+	"engines": {
+		"dsh": "^0.3.0-rc.4"
+	},
+	"dsh": {
+		"manifestVersion": 1,
+		"bundle": {
+			"patch": "./cordis.patch.yml"
+		},
+		"client": {
+			"platform": "web",
+			"inject": [
+				"@deepseek-ai/dsh-client-connection",
+				"@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
+			]
+		}
+	},
+	"scripts": {
+		"build:host": "vite build --config vite.host.config.ts",
+		"build:client": "vite build",
+		"build": "npm run build:host && npm run build:client && node scripts/package-files.ts",
+		"pack": "npm run build && npm pack --pack-destination build"
+	},
+	"devDependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/shipped": "*",
+		"@arbitrary-ui/viewer": "*",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
+		"svelte": "5.63.0",
+		"unplugin-icons": "24.0.1",
+		"vite": "8.4.5"
+	}
+}

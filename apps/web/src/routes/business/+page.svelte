@@ -27,7 +27,7 @@
 		},
 		{
 			title: 'Licensing without the hassle',
-			text: 'The web app, the extensions and the command line are free at any size. When you build on it, there are no seats to count, no user list to keep, no audit of who opened what.'
+			text: 'The web app, the extensions, the Orca and DeepSeek Harness plugins and the command line are free at any size. When you build on it, there are no seats to count, no user list to keep, no audit of who opened what.'
 		}
 	];
 
@@ -277,8 +277,9 @@
 					<p class="site-price">Free</p>
 					<p class="site-card-text">
 						For everyone, companies of any size included: the web app on this
-						site, both extensions, the Orca plugin, the command line tool, and
-						the pages they export, shared with anyone. Scripts and CI too.
+						site, both extensions, the Orca and DeepSeek Harness plugins, the
+						command line tool, and the pages they export, shared with anyone.
+						Scripts and CI too.
 					</p>
 				</article>
 				<article class="site-card">

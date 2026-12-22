@@ -4,7 +4,8 @@
 # 2. Running this workflow by hand from the tag is the decision to release. It confirms that the
 #    tag push's checks passed for this commit, without running them again, then one job builds
 #    the VS Code extension, the browser extension
-#    (whole, and the DevTools tab alone) and the command line, attaches them to a GitHub Release
+#    (whole, and the DevTools tab alone), the command line and the DeepSeek Harness plugin,
+#    attaches them to a GitHub Release
 #    whose notes are the version's CHANGELOG.md lines, moves `production`, the branch
 #    Cloudflare Pages serves, to the tag, and publishes the same files to each store set up for it
 #    (docs/development.md, "The stores"): the VS Code extension to the Marketplace and Open VSX,
@@ -165,6 +166,18 @@ jobs:
             echo "npm already has arbitrary-ui ${TAG#v}"
           else
             npm publish "./release/arbitrary-ui-cli-${TAG#v}.tgz" --access public
+          fi
+      # The DSH plugin is a package of its own on npm. DSH_PUBLISH (a variable) turns the step on
+      # once its trusted publisher exists. A re-run skips a version npm already has.
+      - name: Publish the DSH plugin to npm
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.DSH_PUBLISH == 'true' }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "$(npm view "dsh-arbitrary-ui@${TAG#v}" version 2>/dev/null)" = "${TAG#v}" ]; then
+            echo "npm already has dsh-arbitrary-ui ${TAG#v}"
+          else
+            npm publish "./release/dsh-arbitrary-ui-${TAG#v}.tgz" --access public
           fi
 
   # Apart from the other stores, to run again alone: Chrome takes no version while an earlier one is

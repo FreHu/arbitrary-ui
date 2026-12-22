@@ -36,3 +36,19 @@ export const familyName = (family: string) =>
 /** Lists the font families the page declares itself (its stylesheets' `@font-face`), by name. */
 export const pageFamilies = (fonts: Iterable<FontFace>): Set<string> =>
 	new Set([...fonts].map((f) => familyName(f.family)));
+
+/** Holds one stylesheet for every viewer on the page; rules only the document honours go there once. */
+let cached: { cssText: string; sheet: CSSStyleSheet } | undefined;
+export function sheetOf(cssText: string): CSSStyleSheet {
+	if (cached?.cssText === cssText) return cached.sheet;
+	const sheet = new CSSStyleSheet();
+	sheet.replaceSync(scoped(cssText));
+	const page = new CSSStyleSheet();
+	page.replaceSync(
+		documentRules(sheet.cssRules, pageFamilies(document.fonts)).join('\n')
+	);
+	if (!document.adoptedStyleSheets.includes(page))
+		document.adoptedStyleSheets = [...document.adoptedStyleSheets, page];
+	cached = { cssText, sheet };
+	return sheet;
+}
