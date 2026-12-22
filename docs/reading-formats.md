@@ -63,8 +63,7 @@ A log in Serilog's compact format (CLEF, `.clef`) names its own fields with `@`:
 
 - **Each field shows under its name:** `@t` as Time, `@x` as Exception, `@mt` as Template, `@i` as Event ID, `@tr` as Trace ID.
 - **Two columns are worked out,** and marked so. `message` is the template filled in from the event's fields (or `@m`). `level` is `@l`, or Information where a line leaves it out.
-- **An aui file may use either name.** `time` and `eventId` mean `@t` and `@i` in its keys, its table options and its formulas.
-- **A query, a schema and a comparison read the file's own names:** `"select": "$[?@['@l'] == 'Error']"`.
+- **Name the fields as the file does** in an aui file, a formula, a query or a schema: `"select": "$[?@['@l'] == 'Error']"`. Options for the two columns go under `message` and `level`.
 
 Your aui file wins, and so does the schema.
 

@@ -475,6 +475,23 @@ describe('exportFile', () => {
 		]);
 	});
 
+	it('takes options for the columns a Serilog log states, and warns of a name its fields lack', async () => {
+		const path = write({
+			'app.clef':
+				'{"@t":"2026-10-12T04:20:58Z","@mt":"Order {Id}","Id":1}\n{"@t":"2026-10-12T04:20:59Z","@mt":"Failed","@l":"Error"}\n'
+		});
+		const { warnings } = await exportFile(
+			path,
+			o({
+				auiText:
+					'{ "level": { "label": "Severity" }, "@t": { "label": "When" }, "time": { "label": "When" } }'
+			})
+		);
+		expect(warnings).toEqual([
+			'--options: "time" matches no field, so its options do nothing.'
+		]);
+	});
+
 	it('warns of a key in the options for this file that matches no field, with the closest one', async () => {
 		const path = write({
 			'statement.csv': 'Date;Amount\n01.07.2026;-59,21\n02.07.2026;10,00\n',

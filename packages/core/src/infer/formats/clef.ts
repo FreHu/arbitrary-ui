@@ -2,13 +2,11 @@
 // as written; the log states how they show: a name for each field, the message filled in from its
 // template, and the level CLEF means where a line leaves it out.
 import { EACH, pathPattern, type AuiOptions, type FieldOptions } from '../aui';
-import { renameColumnInAui } from '../aui-rename';
 import { isPlainObject } from '../guards';
-import { stringify } from '../json';
 import { humanizeKey } from '../keys';
 import { columnKey } from '../shape';
 
-/** Names what each of CLEF's own fields holds; an aui file may call the field by this name too. */
+/** Names what each of CLEF's own fields holds. */
 const FIELDS: readonly (readonly [
 	field: string,
 	name: string,
@@ -92,28 +90,21 @@ export const isClefTemplate = (
 ) => key === '@mt' && !!root?.compute?.message?.includes('fill(@mt, row');
 
 /**
- * Follows the names an aui file may call CLEF's fields by (`time`, `eventId`) to the fields themselves
- * (`@t`, `@i`), where the document's `stated` options are a CLEF log's: its keys, and the columns
- * its table options and formulas name. Formulas of its own join the log's `message` and `level`.
+ * Keeps the `message` and `level` a CLEF log states (`stated`) beside the formulas of an aui file, which would
+ * replace them, option for option: the message would be gone.
  */
-export function withClefNames(
+export function withClefColumns(
 	auiOptions: AuiOptions,
 	stated: AuiOptions | undefined
 ): AuiOptions {
-	const at = (key: string) => pathPattern([EACH, key]);
 	const own = stated?.$?.compute;
-	if (!stated?.[at('@t')] || !(own?.message ?? own?.level)) return auiOptions;
-	const names = FIELDS.filter(
-		([field, name]) => stated[at(field)]?.label === humanizeKey(name)
-	);
-	const before = stringify(auiOptions);
-	let text = before;
-	for (const [field, name] of names)
-		text = renameColumnInAui(text, [], name, field);
-	const out = text === before ? auiOptions : (JSON.parse(text) as AuiOptions);
-	const compute = out.$?.compute;
-	// Its own formulas would replace the log's, option for option: the message would be gone.
+	if (!stated?.[pathPattern([EACH, '@t'])] || !(own?.message ?? own?.level))
+		return auiOptions;
+	const compute = auiOptions.$?.compute;
 	return isPlainObject(compute) && !compute.message && !compute.level
-		? { ...out, $: { ...out.$, compute: { ...own, ...compute } } }
-		: out;
+		? {
+				...auiOptions,
+				$: { ...auiOptions.$, compute: { ...own, ...compute } }
+			}
+		: auiOptions;
 }

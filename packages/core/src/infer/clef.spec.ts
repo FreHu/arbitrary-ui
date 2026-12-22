@@ -2,7 +2,7 @@
 // up in the shapes CLEF's format documents.
 import { describe, expect, it } from 'vitest';
 import type { AuiOptions } from './aui';
-import { withClefNames } from './formats/clef';
+import { withClefColumns } from './formats/clef';
 import { cols } from './infer-testing';
 import { schemaFromData } from './schema/schema-from-data';
 import { shownTable, readAsShown } from './shown-table';
@@ -22,7 +22,7 @@ const events = () =>
 /** Reads a log and gives its table as the page draws it, the aui options over what the log states. */
 function table(text = CLEF, auiOptions: AuiOptions = {}) {
 	const { value, comments } = parseResponse(text, 'app.clef');
-	const own = withClefNames(auiOptions, comments);
+	const own = withClefColumns(auiOptions, comments);
 	const { doc, optionsAt } = readAsShown(value, own, comments);
 	const shown = shownTable(doc, undefined, undefined, [], optionsAt)!;
 	return {
@@ -95,28 +95,26 @@ describe('CLEF', () => {
 		expect(optionsAt([0, '@l'])?.hidden).toBeUndefined();
 	});
 
-	it('follows an aui file that calls the fields by their names here, its formulas beside the log’s', () => {
+	it('takes an aui file’s options by the fields’ own names, its formulas beside the log’s', () => {
 		const { cells, optionsAt, problems } = table(CLEF, {
 			$: {
-				columns: cols('time', 'level', 'traceId', 'late'),
-				sort: [{ by: cols('time')[0], dir: 'desc' }],
-				compute: { late: 'date(time) > date("2026-10-01")' }
+				columns: cols('@t', 'level', 'message', 'late'),
+				compute: { late: 'date(@t) > date("2026-10-01")' }
 			},
-			'$[].time': { dateFormat: 'time' },
-			traceId: { hidden: true }
+			'$[].@t': { dateFormat: 'time' },
+			level: { label: 'Severity' }
 		});
 		expect(problems).toEqual([]);
-		expect(optionsAt([])?.columns).toEqual(['@t', 'level', '@tr', 'late']);
-		expect(cells[2]).toMatchObject({ level: 'Error', late: true });
-		expect(optionsAt([])?.sort).toEqual([{ by: '@t', dir: 'desc' }]);
+		expect(cells[2]).toMatchObject({
+			level: 'Error',
+			message: 'Payment failed',
+			late: true
+		});
 		expect(optionsAt([0, '@t'])).toMatchObject({
 			label: 'Time',
 			dateFormat: 'time'
 		});
-		expect(optionsAt([0, '@tr'])?.hidden).toBe(true);
-		// Another file's `time` is its own.
-		const other = { time: { dateFormat: 'time' } } as AuiOptions;
-		expect(withClefNames(other, undefined)).toBe(other);
+		expect(optionsAt([0, 'level'])?.label).toBe('Severity');
 	});
 
 	it('finds a message by the words it shows', () => {

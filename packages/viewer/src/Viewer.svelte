@@ -6,7 +6,7 @@
 	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
 	import { untrack } from 'svelte';
 	import type { Reveal } from './render/context';
-	import { withClefNames } from '@arbitrary-ui/core/infer/formats/clef';
+	import { withClefColumns } from '@arbitrary-ui/core/infer/formats/clef';
 	import { withComments } from '@arbitrary-ui/core/input/sidecar-options';
 	import type { ViewerDoc, ViewerHost } from './types';
 	import ValueViewer from './ValueViewer.svelte';
@@ -115,7 +115,7 @@
 	// The host works out the options without the text's comments (documentOptions); only this read has them.
 	const settings = $derived({
 		...doc,
-		auiOptions: withClefNames(doc.auiOptions, read.comments),
+		auiOptions: withClefColumns(doc.auiOptions, read.comments),
 		schemaOptions: withComments(
 			read.comments,
 			doc.schemaOptions,

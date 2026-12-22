@@ -26,7 +26,7 @@ import {
 import { hasEmptyList, withFormulaFlags } from './formula-flags';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
-import { withClefNames } from '@arbitrary-ui/core/infer/formats/clef';
+import { withClefColumns } from '@arbitrary-ui/core/infer/formats/clef';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
 import { exportedPart, selectMatches } from '@arbitrary-ui/core/infer/as-shown';
@@ -155,8 +155,6 @@ function unmatchedKeyWarnings(
 	value: unknown,
 	auiOptions: AuiOptions,
 	schemaOptions: AuiOptions | undefined,
-	/** Holds the options the data states itself (Parsed.comments): a CLEF log's fields go by other names too. */
-	stated: AuiOptions | undefined,
 	files: readonly {
 		from: string;
 		text: string | undefined;
@@ -173,9 +171,10 @@ function unmatchedKeyWarnings(
 		const read = readAui(text);
 		if (read.invalid) return [];
 		const unmatched = unmatchedKeys(
-			Object.keys(withClefNames(read.file as AuiOptions, stated)),
+			Object.keys(read.file),
 			value,
-			auiOptions
+			// The columns the data states are fields too: a Serilog log's level.
+			overOptions(schemaOptions ?? {}, auiOptions)
 		).map(
 			(k) =>
 				`${from}: ${unknownNameText(k)} matches no field, so its options do nothing.`
@@ -498,7 +497,7 @@ export async function readDocument(
 				)
 			)
 		: o.auiText;
-	const auiOptions = withClefNames(
+	const auiOptions = withClefColumns(
 		overFlagOptions(fromSidecars.auiOptions, flagText, warnings, o.language),
 		parsed.comments
 	);
@@ -508,16 +507,10 @@ export async function readDocument(
 	if (versions.length || Object.keys(lists).length || header !== undefined)
 		parsed = parseResponse(text, name, { versions, lists, header });
 	warnings.push(
-		...unmatchedKeyWarnings(
-			parsed.value,
-			auiOptions,
-			schemaOptions,
-			parsed.comments,
-			[
-				{ from: sidecarNames(name).aui, text: auiText },
-				{ from: '--options', text: flagText, written: o.auiText }
-			]
-		)
+		...unmatchedKeyWarnings(parsed.value, auiOptions, schemaOptions, [
+			{ from: sidecarNames(name).aui, text: auiText },
+			{ from: '--options', text: flagText, written: o.auiText }
+		])
 	);
 	return {
 		name,
