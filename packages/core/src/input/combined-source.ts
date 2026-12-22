@@ -7,7 +7,8 @@ import { isPlainObject } from '../infer/guards';
 import { stringify } from '../infer/json';
 import { joinedKey, keySteps } from '../infer/plural-forms';
 import { locate, type TextFormat, type TextRange } from '../infer/locate';
-import { readPart, type Combined, type InputFile } from './combine';
+import type { Combined, InputFile } from './combine';
+import { readPart } from './read-part';
 
 /** Says where a value of files compared sits: in which file, at what path there, and where in its text. */
 export interface SourceHit {

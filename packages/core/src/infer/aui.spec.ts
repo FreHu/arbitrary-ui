@@ -17,7 +17,7 @@ import {
 	sameAui,
 	readAui,
 	auiFor,
-	underEach,
+	intoComparison,
 	mergeAui,
 	inLanguage,
 	writeAui,
@@ -760,10 +760,10 @@ describe('readAui: files entries', () => {
 	});
 });
 
-describe('underEach', () => {
+describe('intoComparison', () => {
 	it('keeps a field name, and lays "$" and paths under each compared file’s key', () => {
 		expect(
-			underEach(
+			intoComparison(
 				{
 					amount: { label: 'Amount' },
 					$: { pageSize: 10 },
@@ -782,7 +782,7 @@ describe('underEach', () => {
 
 	it('lays a `compare` on "$" or a path under every side at once, its other options under each key', () => {
 		expect(
-			underEach(
+			intoComparison(
 				{
 					$: { compare: { trim: true } },
 					'$.requestId': { compare: false, label: 'Request' }
@@ -795,6 +795,27 @@ describe('underEach', () => {
 			'$.a.requestId': { label: 'Request' },
 			'$.b.requestId': { label: 'Request' }
 		});
+	});
+
+	it('lays a name and a path to one field together, the path over the name in either order', () => {
+		const name = { amount: { label: 'Any', format: 'money' } } as const;
+		const path = { '$.amount': { label: 'Paid' } };
+		for (const file of [
+			{ ...name, ...path },
+			{ ...path, ...name }
+		])
+			expect(
+				intoComparison(file, [{ key: 'a' }], () => ({ amount: 1 }))
+			).toEqual({ '$.a.amount': { label: 'Paid', format: 'money' } });
+	});
+
+	it('keeps the mask of a name written with spaces around it beside its rule', () => {
+		expect(
+			intoComparison(
+				{ ' email ': { mask: 'redact', compare: { trim: true } } },
+				[{ key: 'a' }, { key: 'b' }]
+			)
+		).toEqual({ email: { mask: 'redact', compare: { trim: true } } });
 	});
 });
 

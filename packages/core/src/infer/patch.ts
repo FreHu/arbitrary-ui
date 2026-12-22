@@ -33,6 +33,7 @@ import {
 	type TableDiff
 } from './diff';
 import { isPlainObject, pointerOf as pointer } from './guards';
+import { own } from './record';
 import {
 	EACH,
 	layered,
@@ -47,10 +48,15 @@ import type { TranslationsFound } from './placeholders';
 import { shorten } from './shorten';
 import type { ExpectedChanges } from './aui';
 import { ExpectedPlaces } from './expected-places';
-import { NOT_IN_FIRST, pairAnyOrder, sharedNames } from './match-items';
+import { NOT_IN_FIRST } from './match-items';
 import { namedLeftOut } from './left-out';
 import { comparesLanguages } from './shape';
-import { areObjectLists, listKey, listKeys, type ListKeys } from './list-keys';
+import {
+	areObjectLists,
+	listKeys,
+	pairLists,
+	type ListKeys
+} from './list-keys';
 
 /** Describes one difference: where it is in the first side, as a pointer's path and as a label. */
 export interface Change {
@@ -138,7 +144,7 @@ function leaveOut(a: unknown, b: unknown, at: At, written?: WrittenPair) {
 }
 
 /** Says what the rules leave out of a comparison (At.leftOut): how many differences, and in which fields. */
-export function leftOutByRules(leftOut: readonly string[]): string[] {
+function leftOutByRules(leftOut: readonly string[]): string[] {
 	if (!leftOut.length) return [];
 	if (leftOut.includes('')) return [t('compare.leftOutAll')];
 	return [
@@ -232,7 +238,7 @@ function changesAt(
 		const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
 		return keys.flatMap((k) =>
 			spellOwn(
-				changesAt(a[k], b[k], into(at, k), writtenPair(a, k, b)),
+				changesAt(own(a, k), own(b, k), into(at, k), writtenPair(a, k, b)),
 				path.length + 1,
 				a,
 				k,
@@ -261,90 +267,67 @@ function changesAt(
 
 function listChanges(a: unknown[], b: unknown[], at: At): Change[] {
 	const rule = ruleAt(at);
-	const byPlace = rule?.match === 'position';
-	const objects = !byPlace && areObjectLists([a, b]);
-	// Holds which items are the same at their place: most are, and need no look inside.
-	const still = objects ? a.map((x, i) => sameText(x, b[i])) : [];
 	if (
-		objects ? a.length === b.length && still.every(Boolean) : same(a, b, at)
+		rule?.match !== 'position' && areObjectLists([a, b])
+			? a.length === b.length && a.every((x, i) => sameText(x, b[i]))
+			: same(a, b, at)
 	) {
 		leaveOut(a, b, at);
 		return [];
 	}
 	const { path, label } = at;
 	const nested: Change[] = [];
-	const removed: number[] = [];
-	const added: number[] = [];
-	const id = objects
-		? listKey([a, b], rule, () => at.keys.guess(path))
-		: undefined;
-	let names: string[] = [];
-	let namesAdded: (string | undefined)[] = [];
-	if (objects && (id !== undefined || !rule?.unordered)) {
-		const shared = sharedNames([a, b], id, at.keys.languages);
-		const [before, after] = shared.names;
-		names = before;
-		namesAdded = after.map((n) => (shared.placed.has(n) ? undefined : n));
-		const places = new Map(after.map((n, j) => [n, j]));
-		const known = new Set(before);
-		a.forEach((x, i) => {
-			const j = places.get(names[i]);
-			if (j === undefined) removed.push(i);
-			else if (j !== i || !still[i])
+	const removed: [number, string][] = [];
+	const added: [number, string | undefined][] = [];
+	const { by, items, placed } = pairLists([a, b], rule, {
+		path,
+		named: label.slice(at.above),
+		keys: at.keys,
+		same: at.rules?.same
+	});
+	for (const [name, [i, j]] of items)
+		if (i === undefined)
+			added.push([j!, by === 'name' && !placed.has(name) ? name : undefined]);
+		else if (j === undefined) removed.push([i, name]);
+		else {
+			const inside = into(at, i, name);
+			const written = writtenPair(a, i, b, j);
+			if (by === 'sameness') leaveOut(a[i], b[j], inside, written);
+			else if (!sameText(a[i], b[j]))
 				nested.push(
-					...changesAt(x, b[j], into(at, i, names[i]), writtenPair(a, i, b, j))
+					...spellOwn(
+						changesAt(a[i], b[j], inside, written),
+						path.length + 1,
+						a,
+						i,
+						b,
+						j
+					)
 				);
-		});
-		after.forEach((n, j) => {
-			if (!known.has(n)) added.push(j);
-		});
-	} else if (rule?.unordered && !byPlace) {
-		const from = pairAnyOrder(a, b, (i, j) =>
-			same(a[i], b[j], into(at, i), writtenPair(a, i, b, j))
-		);
-		const places = new Map(from.map((i, j) => [i, j]));
-		a.forEach((x, i) => {
-			const j = places.get(i);
-			if (j === undefined) removed.push(i);
-			else leaveOut(x, b[j], into(at, i), writtenPair(a, i, b, j));
-		});
-		added.push(...b.keys().filter((j) => from[j] < 0));
-	} else {
-		const both = Math.min(a.length, b.length);
-		for (let i = 0; i < both; i++)
-			nested.push(
-				...spellOwn(
-					changesAt(a[i], b[i], into(at, i), writtenPair(a, i, b)),
-					path.length + 1,
-					a,
-					i,
-					b
-				)
-			);
-		for (let i = both; i < a.length; i++) removed.push(i);
-		for (let j = both; j < b.length; j++) added.push(j);
-	}
+		}
 	/** Keeps the items only one side has that the rules compare; the others go to what is left out. */
 	const kept = (item: unknown, inside: At, inFirst: boolean) => {
 		const has = listed(item, inside, inFirst);
 		if (!has) leaveOut(item, undefined, inside);
 		return has;
 	};
-	const gone = removed.filter((i) => kept(a[i], into(at, i, names[i]), true));
-	const come = added.filter((j) =>
-		kept(b[j], into(at, NOT_IN_FIRST, namesAdded[j] ?? String(j)), false)
+	const gone = removed.filter(([i, name]) =>
+		kept(a[i], into(at, i, name), true)
+	);
+	const come = added.filter(([j, name]) =>
+		kept(b[j], into(at, NOT_IN_FIRST, name ?? String(j)), false)
 	);
 	return [
 		...nested,
 		...gone.reverse().map(
-			(i) =>
+			([i, name]) =>
 				spellOwn(
 					[
 						change(
 							{
 								op: 'remove',
 								path: [...path, i],
-								label: [...label, names[i] ?? String(i)],
+								label: [...label, name],
 								before: a[i]
 							},
 							writtenPair(a, i, undefined)
@@ -357,14 +340,14 @@ function listChanges(a: unknown[], b: unknown[], at: At): Change[] {
 				)[0]
 		),
 		...come.map(
-			(j) =>
+			([j, name]) =>
 				spellOwn(
 					[
 						change(
 							{
 								op: 'add',
 								path: [...path, '-'],
-								label: [...label, namesAdded[j] ?? shownAt(b, j)],
+								label: [...label, name ?? shownAt(b, j)],
 								after: b[j]
 							},
 							writtenPair(undefined, j, b)
@@ -384,7 +367,7 @@ function listChanges(a: unknown[], b: unknown[], at: At): Change[] {
  * has included, so the patch is whole), then removed rows from the end back, then added rows. `leftOut` as in
  * valueChanges.
  */
-export function rowChanges(
+function rowChanges(
 	diff: TableDiff,
 	rules?: CompareRules,
 	leftOut?: string[]
@@ -626,7 +609,7 @@ export interface SeenExpected {
  * Names the values of a comparison's changes as the page shows them. `optionsOf` gives the options of a field by
  * the side it is on and its path there, as a Change has it.
  */
-export function withNames(
+function withNames(
 	compared: Compared,
 	optionsOf: (side: string, path: Path) => FieldOptions | undefined
 ): Compared {
@@ -640,7 +623,7 @@ export function withNames(
 }
 
 /** Lists the changes a diff found as expected, each with the reason `expected` gives it. */
-export function expectedSeen(
+function expectedSeen(
 	diff: TableDiff,
 	expected: ExpectedChanges | undefined
 ): SeenExpected[] {
@@ -677,40 +660,23 @@ export function comparisonOf(
 	under?: AuiOptions
 ): Compared | undefined {
 	const root = auiOptions.$;
-	const optionsAt = (path: Path) =>
-		layered(resolveOptions(under, path), resolveOptions(auiOptions, path));
+	const given = {
+		at: [],
+		auiOptions,
+		expected: root?.expected,
+		optionsAt: (path: Path) =>
+			layered(resolveOptions(under, path), resolveOptions(auiOptions, path))
+	};
 	if (root?.view === 'diff') {
 		const lists = rowLists(value);
 		if (!lists) return undefined;
 		const [before, a, after, b] = lists;
 		const rules = compareRules(auiOptions, [], root, 2);
-		const diff = diffRows(
-			a,
-			b,
-			undefined,
-			rules,
-			root.expected,
-			comparesLanguages(value as Record<string, unknown>)
+		const languages = comparesLanguages(value as Record<string, unknown>);
+		return comparedLists(
+			diffRows(a, b, undefined, rules, root.expected, languages),
+			{ ...given, names: [before, after], values: [a, b], rules }
 		);
-		const leftOut: string[] = [];
-		const compared: Compared = {
-			before,
-			after,
-			changes: rowChanges(diff, rules, leftOut),
-			leftOut: leftOutByRules(leftOut),
-			columns: comparedColumns(diff),
-			expected: expectedSeen(diff, root.expected),
-			missed: diff.missed,
-			unmatched: unmatchedRules(auiOptions, [], [...a, ...b], 2),
-			keyNotes: diffKeyNotes(diff, {
-				names: { before, after },
-				auiOptions,
-				at: [],
-				rules,
-				lists: [a, b]
-			})
-		};
-		return withNames(compared, (_, path) => optionsAt(sharedField(path)));
 	}
 	if (!isPlainObject(value)) return undefined;
 	const sides = Object.entries(value);
@@ -719,36 +685,75 @@ export function comparisonOf(
 	const [[before, a], [after, b]] = sides;
 	const rules = compareRules(auiOptions, [], root, 1);
 	const keys = listKeys(() => [[a, b]], rules, comparesLanguages(value));
-	const leftOut: string[] = [];
-	const compared: Compared = {
-		before,
-		after,
-		...splitExpected(
-			valueChanges(a, b, rules, { keys, leftOut }),
-			root?.expected && new ExpectedPlaces(root.expected, [a, b], rules, keys)
-		),
-		leftOut: leftOutByRules(leftOut),
-		unmatched: unmatchedRules(auiOptions, [], [a, b], 1),
-		keyNotes: unusedKeys(
-			auiOptions,
-			[],
-			rules,
-			{ [before]: [a], [after]: [b] },
-			1
-		).map(unusedKeyNote)
-	};
-	return withNames(compared, (side, path) => optionsAt([side, ...path]));
+	return comparedObjects(keys, {
+		...given,
+		names: [before, after],
+		values: [a, b],
+		rules
+	});
 }
 
-/** Lists a diff's columns but those the rules leave out, for markdownOf. */
-export const comparedColumns = (diff: TableDiff) =>
-	diff.columns.filter((c) => !diff.notCompared.includes(c.name));
+/** Holds the two sides of a comparison, and what it is under. */
+export interface ComparedSides<T = unknown> {
+	names: readonly [before: string, after: string];
+	values: readonly [before: T, after: T];
+	/** Says where the comparison is in the document `auiOptions` are of. */
+	at: Path;
+	auiOptions: AuiOptions;
+	rules: CompareRules | undefined;
+	expected?: ExpectedChanges;
+	/** Gives the options at a path inside the comparison, its side first. */
+	optionsAt: (path: Path) => FieldOptions | undefined;
+}
 
-/** Gives where a diff's options reach the field at `path`, a row's place first: its column, in every row. */
-export const sharedField = (path: Path): Path => [EACH, ...path.slice(1)];
+/** Says all that a diff of two lists hands on. */
+export function comparedLists(
+	diff: TableDiff,
+	o: ComparedSides<readonly unknown[]>
+): Compared {
+	const { names, values, at, auiOptions, rules, expected } = o;
+	const leftOut: string[] = [];
+	return withNames(
+		{
+			before: names[0],
+			after: names[1],
+			changes: rowChanges(diff, rules, leftOut),
+			leftOut: leftOutByRules(leftOut),
+			columns: diff.columns.filter((c) => !diff.notCompared.includes(c.name)),
+			expected: expectedSeen(diff, expected),
+			missed: diff.missed,
+			unmatched: unmatchedRules(auiOptions, at, values.flat(), 2),
+			keyNotes: diffKeyNotes(diff, o)
+		},
+		// A change's path starts at its row: the options of a column are those of every row.
+		(_, path) => o.optionsAt([EACH, ...path.slice(1)])
+	);
+}
+
+/** Says all that a comparison of two objects hands on. `keys`: what the lists inside them match by. */
+export function comparedObjects(keys: ListKeys, o: ComparedSides): Compared {
+	const { names, values, at, auiOptions, rules, expected } = o;
+	const [before, after] = names;
+	const [a, b] = values;
+	const leftOut: string[] = [];
+	return withNames(
+		{
+			before,
+			after,
+			...splitExpected(
+				valueChanges(a, b, rules, { keys, leftOut }),
+				expected && new ExpectedPlaces(expected, [a, b], rules, keys)
+			),
+			leftOut: leftOutByRules(leftOut),
+			unmatched: unmatchedRules(auiOptions, at, values, 1),
+			keyNotes: pivotKeyNotes({ [before]: a, [after]: b }, o)
+		},
+		(side, path) => o.optionsAt([side, ...path])
+	);
+}
 
 /** Says why a list's items can't be matched by the field its `by` states. */
-export function unusedKeyNote(k: UnusedKey): string {
+function unusedKeyNote(k: UnusedKey): string {
 	const { at, field, side = '', reason, value = '', count = 0 } = k;
 	if (reason === 'noList') return t('compare.keyNoList', { field });
 	if (reason === 'missing')
@@ -773,18 +778,11 @@ export function unusedKeyNote(k: UnusedKey): string {
  */
 export function diffKeyNotes(
 	diff: TableDiff,
-	o: {
-		names: { before: string; after: string };
-		auiOptions: AuiOptions;
-		at: Path;
-		rules: CompareRules | undefined;
-		lists: readonly [readonly unknown[], readonly unknown[]];
-	}
+	{ names, values, auiOptions, at, rules }: ComparedSides<readonly unknown[]>
 ): string[] {
-	const { names, auiOptions, at, rules, lists } = o;
 	const p = diff.keyProblem;
 	const own = p && [
-		unusedKeyNote({ ...p, side: names[p.side] }),
+		unusedKeyNote({ ...p, side: names[p.side === 'before' ? 0 : 1] }),
 		diff.key === undefined
 			? t(
 					diff.matchedBy === 'position'
@@ -797,17 +795,30 @@ export function diffKeyNotes(
 		auiOptions,
 		at,
 		rules,
-		{ [names.before]: lists[0], [names.after]: lists[1] },
+		{ [names[0]]: values[0], [names[1]]: values[1] },
 		2
 	);
 	return [...(own ? [own.join(' ')] : []), ...inside.map(unusedKeyNote)];
 }
 
+/** Says why the lists inside objects side by side, `sides` by name, can't match by the field stated for them. */
+export const pivotKeyNotes = (
+	sides: Record<string, unknown>,
+	{ auiOptions, at, rules }: Pick<ComparedSides, 'auiOptions' | 'at' | 'rules'>
+): string[] =>
+	unusedKeys(
+		auiOptions,
+		at,
+		rules,
+		Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, [v]])),
+		1
+	).map(unusedKeyNote);
+
 /**
  * Sets apart, of the changes between two objects, those an expected change names exactly (ExpectedPlaces):
  * they aren't differences, and are listed with their reasons, and so are those that didn't happen.
  */
-export function splitExpected(
+function splitExpected(
 	changes: Change[],
 	expected: ExpectedPlaces | undefined
 ): Required<Pick<Compared, 'changes' | 'expected' | 'missed'>> {

@@ -61,6 +61,11 @@
 - **The page and `arbitrary-ui diff` find the same differences.** The page could say that two files agree though `"a.b"` had changed, where `a` also holds a `b`. It marked an object whose keys are in another order, and every item of a list compared in any order after one was added.
 - **Expected changes that didn't happen** are listed by **Copy differences** and `arbitrary-ui diff` too. Only the page said so.
 - An expected change on one item of a plain list, such as tags, shows as expected.
+- An item of a list without a key is no longer removed and added when only the order inside it changed.
+- A list inside a list matches its items by the same field on the page as in `arbitrary-ui diff`.
+- `arbitrary-ui diff --format patch` removes a field named `constructor`. It wrote a change without a value.
+- In a comparison, options set on a field by its name and by its path both apply, as in the file opened alone. The one written first was lost.
+- **A mask on a field name written with spaces around it hides the field in a comparison** when a `compare` rule stands beside it. The other file's value showed in full.
 
 ### Fixed: credit line
 

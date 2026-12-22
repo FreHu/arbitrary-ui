@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAui } from './aui';
 import { compareRules, differingCells, sameUnder } from './compare';
 import { diffRows, keyCandidates } from './diff';
+import { pairLists } from './list-keys';
 import { itemKeyField } from './notes';
 import { comparisonOf, markdownOf } from './patch';
 import { pivotShape } from './shape';
@@ -41,6 +42,74 @@ const keyOf = (a: Rows, b: Rows) => diffRows(a, b).key;
 
 const lines = (...skus: string[]) =>
 	skus.map((SKU, i) => ({ SKU, price: (i + 1) * 10 }));
+
+describe('pairLists', () => {
+	const a = [
+		{ sku: 'A', n: 1 },
+		{ sku: 'B', n: 2 }
+	];
+	const b = [
+		{ sku: 'B', n: 1 },
+		{ sku: 'C', n: 3 },
+		{ sku: 'A', n: 2 }
+	];
+	const keys = { guess: () => 'sku', languages: false };
+	const rules = compareRules(
+		optionsOf({ $: { compare: { unordered: true, tolerance: 1 } } }),
+		[],
+		{ compare: { unordered: true, tolerance: 1 } },
+		1
+	);
+
+	it.each([
+		['the key guessed', undefined, 'name', ['A 0 2', 'B 1 0', 'C - 1']],
+		['a field stated', { by: 'n' }, 'name', ['1 0 0', '2 1 2', '3 - 1']],
+		['place', { match: 'position' }, 'place', ['0 0 0', '1 1 1', '2 - 2']],
+		[
+			'a key though in any order',
+			{ unordered: true },
+			'name',
+			['A 0 2', 'B 1 0', 'C - 1']
+		],
+		[
+			'what they are the same as',
+			{ match: 'values', unordered: true },
+			'sameness',
+			['0 0 2', '1 1 0', '2 - 1']
+		]
+	] as const)('pairs items by %s', (_, rule, by, items) => {
+		const same = rules!.same;
+		const pairs = pairLists([a, b], rule, { keys, same });
+		expect(pairs.by).toBe(by);
+		expect(
+			[...pairs.items].map(([name, at]) =>
+				[name, ...at.map((i) => i ?? '-')].join(' ')
+			)
+		).toEqual(items);
+	});
+
+	it('pairs values that are no objects by their place, or in any order as the rules find them the same', () => {
+		const pairs = (rule: object) =>
+			[
+				...pairLists(
+					[
+						[1, 5],
+						[5.5, 1]
+					],
+					rule,
+					{ same: rules!.same }
+				).items
+			].map(([, at]) => at);
+		expect(pairs({})).toEqual([
+			[0, 0],
+			[1, 1]
+		]);
+		expect(pairs({ unordered: true })).toEqual([
+			[0, 1],
+			[1, 0]
+		]);
+	});
+});
 
 describe('a list inside a compared file', () => {
 	const before = { sheet: 'May', lines: lines('A-1', 'B-2', 'C-3') };

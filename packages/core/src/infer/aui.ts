@@ -1,5 +1,5 @@
 import { keySteps } from './plural-forms';
-import { setOwn } from './record';
+import { own, setOwn } from './record';
 import { EACH, isPlainObject, messageOf, order } from './guards';
 import { jsonString, parseJson, stringify } from './json';
 import { jsonErrorAt } from './aui-edit';
@@ -282,7 +282,7 @@ export function partPatterns(
  * the other files would show what it hides; an item's place as every item, since its match may stand
  * elsewhere in another file. A path into an Android file's XML goes to the names of the texts there.
  */
-export function maskedPlaces(pattern: string, place: PartPlace): string[] {
+function maskedPlaces(pattern: string, place: PartPlace): string[] {
 	const steps = parsePattern(pattern.trim());
 	if (!steps) return [pattern.trim()];
 	if (place.android && steps.length)
@@ -297,7 +297,7 @@ export function maskedPlaces(pattern: string, place: PartPlace): string[] {
 }
 
 /** Sets `mask` at `pattern` in `file`, beside its other options; one there that differs hides the value whole. */
-export function addMask(file: AuiFile, pattern: string, mask: Mask) {
+function addMask(file: AuiFile, pattern: string, mask: Mask) {
 	const was = Object.hasOwn(file, pattern) ? file[pattern] : undefined;
 	const apart = was?.mask !== undefined && was.mask !== mask;
 	setOwn(file, pattern, { ...was, mask: apart ? 'redact' : mask });
@@ -337,34 +337,45 @@ export function settledMasks(files: readonly AuiFile[]): AuiFile {
 	return out;
 }
 
+/** Finds where a `compare` on `pattern` applies in the comparison: a path under every side at once, as its rules match them (compareRules). */
+export const comparedPlaces = (pattern: string, place: PartPlace): string[] =>
+	parsePattern(pattern) === undefined
+		? [pattern.trim()]
+		: partPatterns(pattern, place, () => undefined, EACH);
+
 /**
- * Lays an aui file written for each of several documents over the comparison they make, each at its
- * place: a field name matches at any depth and stays, `"$"` and paths go under every key. A `compare`
- * on `"$"` or a path goes under every compared side at once (`$.total` → `$[].total`), as a
- * comparison's rules match its sides (compareRules), never one side by its key. So does a `mask`
- * (maskedPlaces).
+ * Moves an aui file written for one document, or for each of several, into the comparison they make: `"$"` and
+ * paths go under the key of each of `places`, but for a `compare` and a `mask`, which go under every side
+ * (comparedPlaces, maskedPlaces). A field name matches at any depth and stays; `value` gives what a file's
+ * part holds where its names are to stay inside it, and they become the paths they have there.
  */
-export function underEach(
+export function intoComparison(
 	file: AuiFile,
-	places: readonly PartPlace[]
+	places: readonly PartPlace[],
+	value?: () => unknown
 ): AuiFile {
 	const out: AuiFile = {};
-	for (const [pattern, options] of Object.entries(file)) {
-		if (parsePattern(pattern.trim()) === undefined) {
-			setOwn(out, pattern, options);
-			continue;
-		}
-		const { compare, mask, ...rest } = options;
-		const lay = (p: string, o: AuiFile[string]) =>
-			setOwn(out, p, { ...(Object.hasOwn(out, p) && out[p]), ...o });
+	for (const [pattern, { compare, mask, ...rest }] of Object.entries(file)) {
+		const isName = parsePattern(pattern) === undefined;
+		const lay = (at: readonly string[], o: AuiFile[string]) => {
+			for (const p of at) {
+				const was = own(out, p);
+				// A name's options lie under those of a path to the same field, whichever is written first.
+				setOwn(out, p, isName ? { ...o, ...was } : { ...was, ...o });
+			}
+		};
 		for (const place of places) {
 			if (compare !== undefined)
-				for (const p of partPatterns(pattern, place, () => null, EACH))
-					lay(p, { compare });
+				lay(comparedPlaces(pattern, place), { compare });
 			if (mask)
 				for (const p of maskedPlaces(pattern, place)) addMask(out, p, mask);
 			if (Object.keys(rest).length)
-				for (const p of partPatterns(pattern, place, () => null)) lay(p, rest);
+				lay(
+					isName && !value
+						? [pattern.trim()]
+						: partPatterns(pattern, place, value ?? (() => undefined)),
+					rest
+				);
 		}
 	}
 	return out;

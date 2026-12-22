@@ -1,7 +1,5 @@
-import {
-	aloneAuiFile,
-	type SkippedFile
-} from '@arbitrary-ui/core/input/combine';
+import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
+import { aloneAuiFile } from '@arbitrary-ui/core/input/compared-aui';
 import {
 	namesApart,
 	openTogether,

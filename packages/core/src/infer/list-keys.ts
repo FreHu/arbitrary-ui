@@ -1,11 +1,18 @@
-// Picks the field the items of compared lists are matched by. A comparison asks here for the two lists it
-// is and for every list inside, so all are matched by one ranking; matchItems (match-items.ts) then pairs
-// the items.
+// Picks what the items of compared lists are matched by, and pairs them (pairLists). A comparison asks here
+// for every list inside its sides, so the page, a diff and a patch hold the same items beside each other.
 import type { Path } from './aui';
-import type { CompareRule, CompareRules } from './compare';
+import type { CompareRule, CompareRules, Inside } from './compare';
 import { EACH, isPlainObject } from './guards';
-import { isTranslated, keyFault, keyIn, sharedNames } from './match-items';
+import {
+	isTranslated,
+	keyFault,
+	keyIn,
+	NOT_IN_FIRST,
+	pairAnyOrder,
+	sharedNames
+} from './match-items';
 import { namesPlace, titleRank } from './title-rank';
+import { writtenPair } from './values/written-digits';
 
 type List = readonly unknown[];
 
@@ -313,24 +320,11 @@ export function listKeys(
 	};
 	const itemsBeside = (group: Beside<unknown>, path: Path) => {
 		const lists = group.map((v) => (Array.isArray(v) ? (v as List) : []));
-		const rule = rules?.(path);
-		const names =
-			areObjectLists(lists) && rule?.match !== 'position'
-				? sharedNames(
-						lists,
-						listKey(lists, rule, () => guess(path)),
-						languages
-					).names
-				: lists.map((l) => l.map((_, i) => String(i)));
-		const items = new Map<string, unknown[]>();
-		for (const [side, list] of lists.entries())
-			for (const [i, item] of list.entries()) {
-				const name = names[side][i];
-				const beside = items.get(name) ?? lists.map(() => undefined);
-				beside[side] = item;
-				items.set(name, beside);
-			}
-		return [...items.values()];
+		const keys = { guess, languages };
+		const { items } = pairLists(lists, rules?.(path), { path, keys });
+		return [...items].map(([, at]) =>
+			at.map((i, side) => (i === undefined ? undefined : lists[side][i]))
+		);
 	};
 	const listsAt = (path: Path) =>
 		at(path).map((g) =>
@@ -367,7 +361,7 @@ function fieldBeside(
  * of these lists, else the key guessed. Undefined where neither tells them apart, or the reader asked so:
  * they match by what they hold.
  */
-export function listKey(
+function listKey(
 	lists: readonly List[],
 	rule: Pick<CompareRule, 'by' | 'match'> | undefined,
 	guess: () => string | undefined
@@ -378,4 +372,88 @@ export function listKey(
 		by !== undefined
 		&& !lists.some((l) => keyFault([l], by)?.reason === 'repeated');
 	return usable ? by : guess();
+}
+
+/** Names an item of lists put side by side, with its place in each; undefined where a list lacks it. */
+type Paired = readonly [name: string, at: readonly (number | undefined)[]];
+
+/** Holds how the items of lists put side by side pair. */
+export interface PairedLists {
+	/** Says what pairs them: a key or what else names them, their place, or another item they are the same as. */
+	by: 'name' | 'place' | 'sameness';
+	/** Lists the items as first met, the first list's before those only a later one has. */
+	items: Iterable<Paired>;
+	/** Holds the names, of items paired by them, that only say an item's place. */
+	placed: ReadonlySet<string>;
+}
+
+/**
+ * Pairs the items of lists put side by side under the `rule` on them: lists of objects by the rule's `by`, a
+ * key guessed or what else names an item; by what the rules find the same where the rule lets items stand in
+ * any order and no key names them; by their place where the reader asked so, and any other list. `same`
+ * compares two items under the rules; left out, items in any order pair by what they hold.
+ */
+export function pairLists(
+	lists: readonly List[],
+	rule: Pick<CompareRule, 'by' | 'match' | 'unordered'> | undefined,
+	o: Inside & { same?: CompareRules['same'] }
+): PairedLists {
+	const { path = [], keys, same } = o;
+	const objects = areObjectLists(lists);
+	if (rule?.match === 'position' || !(objects || rule?.unordered))
+		return { by: 'place', items: byPlace(lists), placed: new Set() };
+	const key = objects
+		? listKey(lists, rule, () => keys?.guess(path))
+		: undefined;
+	const by = key === undefined && rule?.unordered ? 'sameness' : 'name';
+	const { names, placed } =
+		by === 'sameness' && same
+			? { names: namesOfSame(lists, o, same), placed: new Set<string>() }
+			: sharedNames(lists, key, keys?.languages);
+	const items = new Map<string, (number | undefined)[]>();
+	for (const [side, own] of names.entries())
+		for (const [i, name] of own.entries()) {
+			let at = items.get(name);
+			if (!at) items.set(name, (at = lists.map(() => undefined)));
+			at[side] = i;
+		}
+	return { by, items, placed };
+}
+
+/** Pairs items by their place, each when asked for: most comparisons stop at the first that differs. */
+function* byPlace(lists: readonly List[]): Generator<Paired> {
+	const most = Math.max(...lists.map((l) => l.length));
+	for (let i = 0; i < most; i++)
+		yield [String(i), lists.map((l) => (i < l.length ? i : undefined))];
+}
+
+/** Names each item by the first the rules find it the same as, counted through the lists. */
+function namesOfSame(
+	lists: readonly List[],
+	o: Inside,
+	same: CompareRules['same']
+): string[][] {
+	const { path = [], named } = o;
+	const known: { list: List; at: number }[] = [];
+	return lists.map((list) => {
+		const from = pairAnyOrder(
+			known.map((k) => k.list[k.at]),
+			list,
+			(i) => {
+				const k = known[i];
+				const at: Inside = {
+					...o,
+					path: [...path, k.list === lists[0] ? k.at : NOT_IN_FIRST],
+					named: named && [...named, String(i)]
+				};
+				return (j) => {
+					at.written = writtenPair(k.list, k.at, list, j);
+					return same(k.list[k.at], list[j], at);
+				};
+			}
+		);
+		return from.map((i, at) =>
+			String(i < 0 ? known.push({ list, at }) - 1 : i)
+		);
+	});
 }

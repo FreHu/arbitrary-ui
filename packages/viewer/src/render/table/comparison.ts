@@ -21,6 +21,7 @@ import {
 } from '@arbitrary-ui/core/infer/diff';
 import type { ExpectedChanges, Path } from '@arbitrary-ui/core/infer/aui';
 import type { ExpectedPlaces } from '@arbitrary-ui/core/infer/expected-places';
+import type { ListKeys } from '@arbitrary-ui/core/infer/list-keys';
 import {
 	alwaysDiffering,
 	type ComparedPlace
@@ -190,25 +191,31 @@ export function pivotComparison(p: {
 	placed?: Map<string, Path>;
 	rules?: CompareRules;
 	expected?: ExpectedPlaces;
+	/** Gives what the items of the lists inside match by, as the lines were made with (listKeys). */
+	keys?: ListKeys;
 }): Comparison {
-	const { rows, sides, kind, rules, expected } = p;
+	const { rows, sides, kind, rules, expected, keys } = p;
 	const at = (key: RowKey) => lineAt(p, key);
 	const isCompared = (key: RowKey) => {
 		const { path, named } = at(key);
 		return !rules || rules(path, named).compared;
 	};
-	const sameAt = (key: RowKey) => {
-		if (!rules) return undefined;
+	const sameWith = (under: CompareRules | undefined) => (key: RowKey) => {
+		if (!under && !keys) return undefined;
 		const line = at(key);
 		return (a: unknown, b: unknown, written?: WrittenPair) =>
-			sameUnder(a, b, rules, { ...line, loose: true, written });
+			sameUnder(a, b, under, { ...line, loose: true, written, keys });
 	};
+	const sameAt = sameWith(rules);
 	const [first, ...others] = sides;
 	const [second] = others;
 
 	const passed = new Map<RowKey, Cells>();
 	if (rules && kind === 'differs' && sides.length >= 2) {
-		const raw = pivotDiffs(rows, sides, 'differs');
+		const raw = pivotDiffs(rows, sides, 'differs', {
+			isCompared: () => true,
+			sameAt: sameWith(undefined)
+		});
 		const ruled = pivotDiffs(rows, sides, 'differs', { isCompared, sameAt });
 		for (const line of rows) {
 			if (!isCompared(line.key)) continue;
@@ -234,7 +241,8 @@ export function pivotComparison(p: {
 					c in line.cells === first in line.cells
 					&& sameUnder(line.cells[first], line.cells[c], under, {
 						...at(line.key),
-						written: writtenPair(line.cells, first, line.cells, c)
+						written: writtenPair(line.cells, first, line.cells, c),
+						keys
 					})
 			);
 		if (same(undefined)) continue;
@@ -247,7 +255,7 @@ export function pivotComparison(p: {
 	if (expected && sides.length === 2)
 		for (const line of rows) {
 			const [a, b] = [line.cells[first], line.cells[second]];
-			const e = metAt(expected, at(line.key), a, b, rules);
+			const e = metAt(expected, at(line.key), a, b, rules, keys);
 			if (e) met.set(line.key, { [first]: e.note, [second]: e.note });
 		}
 
@@ -275,7 +283,8 @@ function metAt(
 	line: { path: Path; named: string[] },
 	a: unknown,
 	b: unknown,
-	rules: CompareRules | undefined
+	rules: CompareRules | undefined,
+	keys: ListKeys | undefined
 ): { note: string | undefined } | undefined {
 	const own = expected.at(line.path, a);
 	if (own && sameCellValue(b, own.to)) return { note: own.note };
@@ -286,7 +295,8 @@ function metAt(
 		const path = [...line.path, i];
 		const now: unknown = b[i];
 		const written = writtenPair(a, i, b);
-		if (sameUnder(item, now, rules, { path, loose: true, written })) continue;
+		if (sameUnder(item, now, rules, { path, loose: true, written, keys }))
+			continue;
 		const e = expected.at(path, item);
 		if (!e || !sameCellValue(now, e.to)) return undefined;
 		notes.push(e.note);

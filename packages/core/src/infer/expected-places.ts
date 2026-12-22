@@ -13,8 +13,7 @@ import type { CompareRules } from './compare';
 import { sameCellValue, type MissedChange } from './diff';
 import { isPlainObject } from './guards';
 import { stringify } from './json';
-import { areObjectLists, listKey, type ListKeys } from './list-keys';
-import { sharedNames, type SharedNames } from './match-items';
+import { pairLists, type ListKeys, type PairedLists } from './list-keys';
 
 /** Holds where an expected change is kept: the place that holds the value, as written, and its field. */
 export interface ExpectedPlace {
@@ -33,6 +32,10 @@ const child = (v: unknown, k: string | number): unknown => {
 	if (Array.isArray(v)) return v[Number(k)];
 	return isPlainObject(v) && Object.hasOwn(v, k) ? v[k] : undefined;
 };
+
+/** Finds an item by its place in the first list; undefined where nothing names the items. */
+const itemAt = (names: PairedLists | undefined, step: string | number) =>
+	names && [...names.items].find(([, [i]]) => i === Number(step));
 
 export class ExpectedPlaces {
 	readonly #sides: readonly [unknown, unknown];
@@ -100,7 +103,7 @@ export class ExpectedPlaces {
 		let here = this.#top();
 		for (const step of path.slice(0, -1)) {
 			const names = this.#namesAt(here);
-			const name = names?.names[0]?.[Number(step)];
+			const name = itemAt(names, step)?.[0];
 			out.push(name === undefined || names!.placed.has(name) ? step : name);
 			here = this.#into(here, step, names);
 		}
@@ -109,26 +112,25 @@ export class ExpectedPlaces {
 
 	#top = (): Beside => ({ sides: this.#sides, path: [], named: [] });
 
-	/** Names the items of the lists that stand beside each other, as the comparison does; undefined for what is no list of objects. */
-	#namesAt({ sides, path, named }: Beside): SharedNames | undefined {
+	/** Pairs the items of the lists that stand beside each other, as the comparison does; undefined where only their place, or nothing, names one. */
+	#namesAt({ sides, path, named }: Beside): PairedLists | undefined {
 		const lists = sides.map((v) => (Array.isArray(v) ? (v as unknown[]) : []));
-		if (!areObjectLists(lists)) return undefined;
-		const rule = this.#rules?.(path, named);
-		const key = listKey(lists, rule, () => this.#keys.guess(path));
-		// Such items are told apart by nothing: only their place names one.
-		if (rule?.match === 'position' || (key === undefined && rule?.unordered))
-			return undefined;
-		return sharedNames(lists, key, this.#keys.languages);
+		const pairs = pairLists(lists, this.#rules?.(path, named), {
+			path,
+			named,
+			keys: this.#keys
+		});
+		return pairs.by === 'name' ? pairs : undefined;
 	}
 
 	#into(
 		{ sides, path, named }: Beside,
 		step: string | number,
-		names: SharedNames | undefined
+		names: PairedLists | undefined
 	): Beside {
 		const [a, b] = sides;
-		const name = names?.names[0]?.[Number(step)];
-		const other = name === undefined ? step : names!.names[1].indexOf(name);
+		const [name, at] = itemAt(names, step) ?? [];
+		const other = at ? (at[1] ?? -1) : step;
 		return {
 			sides: [child(a, step), child(b, other)],
 			path: [...path, step],
@@ -144,10 +146,12 @@ export class ExpectedPlaces {
 			const list = Array.isArray(here.sides[0]) ? here.sides[0] : undefined;
 			let to: string | number = String(step);
 			if (list) {
-				const byName = names?.names[0].indexOf(String(step)) ?? -1;
-				const place = byName < 0 ? Number(step) : byName;
+				const named = [...(names?.items ?? [])].find(
+					([name, [i]]) => name === String(step) && i !== undefined
+				);
+				const place = named?.[1][0] ?? Number(step);
 				// A key as text that no item has is another item's: it is gone.
-				if (byName < 0 && names && typeof step !== 'number') return undefined;
+				if (!named && names && typeof step !== 'number') return undefined;
 				if (!(place < list.length)) return undefined;
 				to = place;
 			}

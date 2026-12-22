@@ -2,8 +2,8 @@
 // folders' under the data's own, in the reader's language, and what the data's JSON Schema says beneath.
 // What they say wrong comes with them, by file, for every host to show.
 import {
-	underEach,
 	inLanguage,
+	intoComparison,
 	keyFor,
 	mergeAui,
 	readAui,
@@ -176,7 +176,7 @@ function layersOf(
 			.map((e) => ({ file: e.file, source: { ...source, entry: e.at } }))
 	];
 	return compared
-		? layers.map((l) => ({ ...l, file: underEach(l.file, compared) }))
+		? layers.map((l) => ({ ...l, file: intoComparison(l.file, compared) }))
 		: layers;
 }
 

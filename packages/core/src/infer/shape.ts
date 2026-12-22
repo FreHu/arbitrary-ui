@@ -3,8 +3,7 @@ import {
 	copyKeepingWritten,
 	keepWritten,
 	rememberWritten,
-	writtenAt,
-	writtenPair
+	writtenAt
 } from './values/written-digits';
 import {
 	cutShortBase64Json,
@@ -29,8 +28,13 @@ import type { CompareRules } from './compare';
 import { isBranch } from './find';
 import { stringify } from './json';
 import { keyWords } from './keys';
-import { NOT_IN_FIRST, pairAnyOrder, sharedNames } from './match-items';
-import { areObjectLists, listKey, listKeys, type ListKeys } from './list-keys';
+import { NOT_IN_FIRST } from './match-items';
+import {
+	areObjectLists,
+	listKeys,
+	pairLists,
+	type ListKeys
+} from './list-keys';
 import { titleRank } from './title-rank';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { formatMoneyObject, formatValue, isChipListKey } from './values';
@@ -577,45 +581,17 @@ function namedItems(
 	lists: unknown[][],
 	o: { path: Path; named: string[]; rules?: CompareRules; keys: ListKeys }
 ): Map<string, Child>[] {
-	const { path, named, rules, keys } = o;
-	const rule = rules?.(path, named);
-	if (rule?.match === 'position')
-		return lists.map(
-			(l) => new Map(l.map((item, i) => [String(i), [item, i]]))
-		);
-	const id = listKey(lists, rule, () => keys.guess(path));
-	if (id === undefined && rule?.unordered) {
-		/** Holds each item no other so far is the same as: its place names it, among the first list's and those only later ones have. */
-		const known: { list: unknown[]; at: number }[] = [];
-		return lists.map((list, side) => {
-			const from = pairAnyOrder(
-				known.map((k) => k.list[k.at]),
-				list,
-				(i, j) => {
-					const k = known[i];
-					const place = k.list === lists[0] ? k.at : NOT_IN_FIRST;
-					return rules!.same(k.list[k.at], list[j], {
-						path: [...path, place],
-						named: [...named, String(i)],
-						loose: true,
-						keys,
-						written: writtenPair(k.list, k.at, list, j)
-					});
-				}
-			);
-			return new Map(
-				list.map((item, j): [string, Child] => {
-					const name = side && from[j] >= 0 ? from[j] : known.length;
-					if (name === known.length) known.push({ list, at: j });
-					return [String(name), [item, j]];
-				})
-			);
-		});
-	}
-	const { names } = sharedNames(lists, id, keys.languages);
-	return lists.map(
-		(l, side) => new Map(l.map((item, i) => [names[side][i], [item, i]]))
-	);
+	const { path, named, rules } = o;
+	const { items } = pairLists(lists, rules?.(path, named), {
+		...o,
+		loose: true,
+		same: rules?.same
+	});
+	const out = lists.map(() => new Map<string, Child>());
+	for (const [name, at] of items)
+		for (const [side, i] of at.entries())
+			if (i !== undefined) out[side].set(name, [lists[side][i], i]);
+	return out;
 }
 
 /** Gives the step to a child: its key, or a list item's place in the first column, which may lack it. */

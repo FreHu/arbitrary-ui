@@ -23,13 +23,9 @@
 	import CompareMenu from './table/CompareMenu.svelte';
 	import CopyDifferences from './table/CopyDifferences.svelte';
 	import {
+		comparedLists,
 		diffKeyNotes,
-		comparedColumns,
-		expectedSeen,
-		leftOutByRules,
-		rowChanges,
-		sharedField,
-		withNames
+		type ComparedSides
 	} from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './table/comparison-rules.svelte';
 	import {
@@ -115,16 +111,16 @@
 		without = by === POSITION || by === VALUES ? by : undefined;
 		if (!without) rules.set('by', by);
 	}
-	/** Says why a stated key can't be used, here or on a list inside the items. */
-	const keyNotes = $derived(
-		diffKeyNotes(diff, {
-			names: { before: beforeName, after: afterName },
-			auiOptions: rules.auiOptions,
-			at: path,
-			rules: rules.rules,
-			lists: [before, after]
-		})
-	);
+	/** Holds the lists as the reader compares them, for what the comparison says beside its table. */
+	const sides = $derived<ComparedSides<readonly unknown[]>>({
+		names: [beforeName, afterName],
+		values: [before, after],
+		at: path,
+		auiOptions: rules.auiOptions,
+		rules: rules.rules,
+		expected: rules.expected,
+		optionsAt: (at) => optionsAt(s, [...path, ...at])
+	});
 	/** Unchanged rows are hidden until asked for: the changes are the point. */
 	let showSame = $state(false);
 
@@ -265,23 +261,6 @@
 		namesInside([...before, ...after].flatMap((r) => Object.values(r)))
 	);
 
-	/** Lists the differences, for Copy differences. */
-	const compared = () => {
-		const leftOut: string[] = [];
-		return withNames(
-			{
-				before: beforeName,
-				after: afterName,
-				changes: rowChanges(diff, rules.rules, leftOut),
-				columns: comparedColumns(diff),
-				expected: expectedSeen(diff, rules.expected),
-				missed: diff.missed,
-				leftOut: leftOutByRules(leftOut)
-			},
-			(_, at) => optionsAt(s, [...path, ...sharedField(at)])
-		);
-	};
-
 	/** Columns only one side has, or not compared, say so in their heading. */
 	const labels = $derived({
 		[STATUS]: t('diff.status'),
@@ -362,13 +341,13 @@
 			{/if}
 		</span>
 		<CompareMenu {rules} />
-		<CopyDifferences {compared} />
+		<CopyDifferences compared={() => comparedLists(diff, sides)} />
 	</div>
 	<ComparisonNotes
 		{comparison}
 		{path}
 		fields={alwaysDiffer}
-		{keyNotes}
+		keyNotes={diffKeyNotes(diff, sides)}
 		{rules}
 	/>
 	{#if rows.length}

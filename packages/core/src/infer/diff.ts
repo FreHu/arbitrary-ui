@@ -1,4 +1,5 @@
 import { isPlainObject } from './guards';
+import { own } from './record';
 import type { ExpectedChange, ExpectedChanges } from './aui';
 import { stringify } from './json';
 import { sameUnder, type CompareRules } from './compare';
@@ -225,7 +226,7 @@ export function diffRows(
 		const id = name.key;
 		const changed = shared.filter(
 			(c) =>
-				!sameUnder(b[c], r[c], rules, {
+				!sameUnder(own(b, c), own(r, c), rules, {
 					path: [c],
 					written: writtenPair(b, c, r),
 					keys
@@ -235,7 +236,7 @@ export function diffRows(
 			? shared.filter(
 					(c) =>
 						!changed.includes(c)
-						&& !sameUnder(b[c], r[c], undefined, {
+						&& !sameUnder(own(b, c), own(r, c), undefined, {
 							path: [c],
 							written: writtenPair(b, c, r),
 							keys

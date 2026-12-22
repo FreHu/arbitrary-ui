@@ -131,7 +131,12 @@ export function matchItems(
 	const free = (rows: number[], side: 0 | 1) =>
 		rows.filter((i) => (side ? from : to)[i] < 0);
 
-	if (!languages) pairSame(a, b, keyless, names, pair);
+	if (!languages) {
+		pairSame(a, b, keyless, names, pair, textOf);
+		// Slower, so for what is left: the same in another order inside.
+		const left = [free(keyless[0], 0), free(keyless[1], 1)] as const;
+		pairSame(a, b, left, names, pair, orderlessText);
+	}
 	let told: ReturnType<typeof tellingFields> | undefined;
 	// Worked out when asked: two lists that hold the same need it for nothing but names.
 	const telling = () => (told ??= tellingFields([a, b], keyless, others));
@@ -212,30 +217,46 @@ function textOf(v: unknown): string {
 	return v === undefined ? '' : stringify(v);
 }
 
-const contentOf = (item: unknown, fields: readonly string[]) =>
-	isPlainObject(item)
-		? fields.map((f) => textOf(item[f])).join('\u0000')
-		: textOf(item);
+/** Writes a value as textOf does, two alike whatever the order of an object's keys and of a list's objects: they hold the same. */
+function orderlessText(v: unknown): string {
+	if (Array.isArray(v)) {
+		const items = v.map(orderlessText);
+		return `[${(v.every(isPlainObject) ? items.sort() : items).join()}]`;
+	}
+	if (!isPlainObject(v)) return v === undefined ? '' : stringify(v);
+	const fields = Object.keys(v).sort();
+	return `{${fields.map((k) => `${stringify(k)}:${orderlessText(v[k])}`).join()}}`;
+}
 
-/** Pairs items that hold the same, those alike in their order. */
+const contentOf = (
+	item: unknown,
+	fields: readonly string[],
+	text: (v: unknown) => string
+) =>
+	isPlainObject(item)
+		? fields.map((f) => text(item[f])).join('\u0000')
+		: text(item);
+
+/** Pairs items that hold the same as `write` writes them, those alike in their order. */
 function pairSame(
 	a: readonly unknown[],
 	b: readonly unknown[],
 	[ra, rb]: Sides<number[]>,
 	fields: readonly string[],
-	pair: Pair
+	pair: Pair,
+	write: (v: unknown) => string
 ) {
 	if (!ra.length || !rb.length) return;
 	const waiting = new Map<string, number[]>();
 	// Last first, so the first comes off the end.
 	for (let n = ra.length - 1; n >= 0; n--) {
-		const text = contentOf(a[ra[n]], fields);
+		const text = contentOf(a[ra[n]], fields, write);
 		const same = waiting.get(text);
 		if (same) same.push(ra[n]);
 		else waiting.set(text, [ra[n]]);
 	}
 	for (const j of rb) {
-		const i = waiting.get(contentOf(b[j], fields))?.pop();
+		const i = waiting.get(contentOf(b[j], fields, write))?.pop();
 		if (i !== undefined) pair(i, j);
 	}
 }
@@ -426,16 +447,15 @@ function inOrder(
 	return out;
 }
 
-/** Holds the names of the items of lists put side by side, matched items alike and no two others. */
 /**
  * Pairs items of two lists that hold the same, whatever their order: per item of `b`, its pair's place in
- * `a`, -1 for none. `same` compares `a[i]` with `b[j]` under the comparison's rules; items alike to the letter
+ * `a`, -1 for none. `same(i)(j)` compares `a[i]` with `b[j]` under the comparison's rules; items alike to the letter
  * pair first, so a tolerance never takes an item's exact match away.
  */
 export function pairAnyOrder(
 	a: readonly unknown[],
 	b: readonly unknown[],
-	same: (i: number, j: number) => boolean
+	same: (i: number) => (j: number) => boolean
 ): number[] {
 	const from = new Array<number>(b.length).fill(-1);
 	const left = new Set(a.keys());
@@ -452,16 +472,19 @@ export function pairAnyOrder(
 		}
 	}
 	const free = new Set(b.keys().filter((j) => from[j] < 0));
-	for (const i of left)
+	for (const i of left) {
+		const sameAs = same(i);
 		for (const j of free)
-			if (same(i, j)) {
+			if (sameAs(j)) {
 				take(i, j);
 				free.delete(j);
 				break;
 			}
+	}
 	return from;
 }
 
+/** Holds the names of the items of lists put side by side, matched items alike and no two others. */
 export interface SharedNames {
 	/** Holds each item's name, list by list. */
 	names: string[][];

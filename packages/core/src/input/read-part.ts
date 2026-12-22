@@ -1,0 +1,88 @@
+// Reads one of several files opened together into a value: all of it, or what the document they make holds of it.
+import type { AuiOptions, PartPlace } from '../infer/aui';
+import { jsonDuplicates, type DuplicateKey } from '../infer/duplicates';
+import { readerKindOf } from '../infer/file-names';
+import { androidStrings } from '../infer/formats/android-strings';
+import {
+	parseDelimited,
+	readsAsProse,
+	tableOptions,
+	type ReadOptions
+} from '../infer/formats/csv';
+import { readYaml, yamlComments } from '../infer/formats/yaml';
+import { parseJson } from '../infer/json';
+import {
+	parseResponse,
+	readTomlText,
+	readXml,
+	type Parsed
+} from '../infer/wire';
+import { t } from '../i18n/language.svelte';
+import { fileTypeOf } from '../plugins';
+import type { InputFile } from './combine';
+
+/** Tells whether a plugin's text file is read as text for its value kinds to recognize. */
+export function isTextType(name: string) {
+	const type = fileTypeOf(name);
+	return !!type && !type.document;
+}
+
+/** Holds a file parsed. */
+export interface ParsedFile {
+	value: unknown;
+	/** Marks one that isn't JSON, so it is written into a combined document as JSON rather than as is. */
+	converted?: boolean;
+	/** Holds the options its text states (Parsed.comments). */
+	comments?: AuiOptions;
+	/** Lists the keys its text writes more than once in one object: only the last is in `value`. */
+	duplicates?: DuplicateKey[];
+}
+
+const pickRead = ({ value, comments }: Parsed) => ({ value, comments });
+
+/** Parses a file into a value, with what its text states about how it shows. */
+export function parseFile(f: InputFile, reading: ReadOptions = {}): ParsedFile {
+	const kind = readerKindOf(f.name);
+	if (kind === 'markdown') throw new Error(t('wire.markdownAlone'));
+	if (isTextType(f.name)) return { value: f.text, converted: true };
+	switch (kind) {
+		case 'yaml':
+			return {
+				...readYaml(f.text),
+				converted: true,
+				comments: f.text.includes('#') ? yamlComments(f.text) : undefined
+			};
+		case 'delimited': {
+			const read = parseDelimited(f.text, reading);
+			return {
+				value: read.rows,
+				converted: true,
+				comments: tableOptions([], read, readsAsProse)
+			};
+		}
+		case 'xml':
+			return { ...pickRead(readXml(f.text)), converted: true };
+		case 'log':
+			return { ...pickRead(parseResponse(f.text)), converted: true };
+		case 'toml':
+			return { ...pickRead(readTomlText(f.text)), converted: true };
+		case 'json':
+		case undefined: {
+			const value = parseJson(f.text);
+			return { value, duplicates: jsonDuplicates(f.text, value) };
+		}
+		default:
+			// Every reader has its case: a kind added without one is a type error here, not a file
+			// read as JSON and skipped with JSON's error.
+			return kind satisfies never;
+	}
+}
+
+/** Reads what a file holds for its place in the document: all of it, what is under its language's key, or its texts. */
+export function readPart(f: InputFile, place: PartPlace): unknown {
+	if (place.android) return androidStrings(f.text)?.texts ?? {};
+	const { value } = parseFile(f);
+	return place.root === undefined
+		? value
+		: ((value as Record<string, unknown>)[place.root] ?? {});
+}

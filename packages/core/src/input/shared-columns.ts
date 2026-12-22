@@ -71,7 +71,7 @@ function onColumns(file: AuiFile, rows: readonly unknown[]): AuiFile {
 	const byPath: AuiFile[] = [];
 	for (const [pattern, written] of Object.entries(file)) {
 		const options = { ...written };
-		// A rule applies to the whole comparison already (agreedRules).
+		// A rule applies to the whole comparison already (partsAui).
 		delete options.compare;
 		// So does a mask (settledMasks).
 		delete options.mask;

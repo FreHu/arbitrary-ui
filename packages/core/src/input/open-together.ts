@@ -10,14 +10,12 @@ import {
 } from '../infer/aui';
 import {
 	combineFiles,
-	compareRulesOf,
-	placesOf,
 	type Combined,
 	type InputFile,
-	type RuleSource,
 	type SkippedFile,
 	type Source
 } from './combine';
+import { compareRulesOf, placesOf, type RuleSource } from './compared-aui';
 import { documentPath, sourceAt, type SourceHit } from './combined-source';
 import type { FolderAui } from './read-beside';
 import { baseName } from './file-name';

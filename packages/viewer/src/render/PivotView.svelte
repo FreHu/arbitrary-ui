@@ -13,12 +13,8 @@
 	import CompareMenu from './table/CompareMenu.svelte';
 	import CopyDifferences from './table/CopyDifferences.svelte';
 	import {
-		leftOutByRules,
-		splitExpected,
-		unusedKeyNote,
-		valueChanges,
-		withNames,
-		type Compared
+		comparedObjects,
+		pivotKeyNotes
 	} from '@arbitrary-ui/core/infer/patch';
 	import { keyNoteAt, optionsAt, settings } from './context';
 	import TableView from './table/TableView.svelte';
@@ -41,11 +37,7 @@
 	} from './table/comparison';
 	import ComparisonNotes from './table/ComparisonNotes.svelte';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
-	import {
-		ruleOptions,
-		sameUnder,
-		unusedKeys
-	} from '@arbitrary-ui/core/infer/compare';
+	import { ruleOptions, sameUnder } from '@arbitrary-ui/core/infer/compare';
 	import { writtenPair } from '@arbitrary-ui/core/infer/values/written-digits';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 
@@ -111,6 +103,14 @@
 			keys
 		)
 	);
+	/** Tells whether two sides hold the same on a line, under the rules. */
+	const sameOn = (line: Row, a: ColumnKey, b: ColumnKey) =>
+		sameUnder(line.cells[a], line.cells[b], rules.rules, {
+			...lineAt(shape, line.key),
+			loose: true,
+			written: writtenPair(line.cells, a, line.cells, b),
+			keys
+		});
 	/**
 	 * Lists the Compare section for a pivot's line: the field it names, the values its sides hold apart
 	 * from the first's, the pair the reader pointed at first.
@@ -124,14 +124,7 @@
 		if (!line) return [];
 		const [first, ...others] = sides;
 		const pairs = others
-			.filter(
-				(c) =>
-					!sameUnder(line.cells[first], line.cells[c], rules.rules, {
-						...at,
-						loose: true,
-						written: writtenPair(line.cells, first, line.cells, c)
-					})
-			)
+			.filter((c) => !sameOn(line, first, c))
 			.map((c) => [line.cells[first], line.cells[c]] as const);
 		return compareFieldItems({
 			rules,
@@ -196,7 +189,9 @@
 		if (
 			!was
 			&& sameUnder(from, to, undefined, {
-				written: writtenPair(line.cells, first, line.cells, second)
+				path: at.path,
+				written: writtenPair(line.cells, first, line.cells, second),
+				keys
 			})
 		)
 			return [];
@@ -231,14 +226,7 @@
 			if (a !== null && typeof a === 'object') continue;
 			places.push({
 				field,
-				differs: others.some(
-					(c) =>
-						!sameUnder(a, line.cells[c], rules.rules, {
-							...at,
-							loose: true,
-							written: writtenPair(line.cells, first, line.cells, c)
-						})
-				),
+				differs: others.some((c) => !sameOn(line, first, c)),
 				values: [a, line.cells[others[0]]]
 			});
 		}
@@ -257,42 +245,33 @@
 			segments: shape.segments,
 			placed: shape.placed,
 			rules: rules.rules,
-			expected: rules.expected && expected
+			expected: rules.expected && expected,
+			keys
 		})
 	);
 
-	/** Says why a key stated for a list inside can't be used. */
-	const keyNotes = $derived(
-		unusedKeys(
-			rules.auiOptions,
-			path,
-			rules.rules,
-			Object.fromEntries(Object.entries(value).map(([k, v]) => [k, [v]])),
-			1
-		).map(unusedKeyNote)
-	);
+	/** Holds what the comparison is under, for what it says beside its table. */
+	const under = $derived({
+		at: path,
+		auiOptions: rules.auiOptions,
+		rules: rules.rules
+	});
 
 	/** Remembers where the last menu opened, for the box an expected change is written in. */
 	let menuAt = $state({ x: 0, y: 0 });
 	/** Holds the expected change being written: on which place and field, from what to what. */
 	let expecting = $state<ExpectTarget>();
 
-	const compared = (): Compared => {
+	/** Lists the differences between two sides, for Copy differences. */
+	const compared = () => {
 		const [before, after] = sides;
-		const leftOut: string[] = [];
-		const changes = valueChanges(value[before], value[after], rules.rules, {
-			keys,
-			leftOut
+		return comparedObjects(keys, {
+			...under,
+			names: [before, after],
+			values: [value[before], value[after]],
+			expected: rules.expected,
+			optionsAt: (at) => optionsAt(s, [...path, ...at])
 		});
-		return withNames(
-			{
-				before,
-				after,
-				...splitExpected(changes, rules.expected && expected),
-				leftOut: leftOutByRules(leftOut)
-			},
-			(side, at) => optionsAt(s, [...path, side, ...at])
-		);
 	};
 </script>
 
@@ -304,7 +283,7 @@
 		{comparison}
 		{path}
 		fields={alwaysDiffer}
-		{keyNotes}
+		keyNotes={pivotKeyNotes(value, under)}
 		{rules}
 	/>
 	<TableView

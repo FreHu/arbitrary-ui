@@ -2,9 +2,9 @@
 // order, numbers within a tolerance, text whatever its case or the spaces at its ends. Every kind
 // of comparison asks here: files opened together and pivots (differingCells), diffs of two lists
 // (diffRows), and the differences handed on (patch.ts).
-import { internalKey, isNumeric, isPlainObject } from './guards';
-import { isPrimitive, type Row } from './shape';
-import { valueText } from './table';
+import { isNumeric, isPlainObject } from './guards';
+import { own } from './record';
+import type { Row } from './shape';
 import {
 	EACH,
 	matches,
@@ -18,19 +18,15 @@ import {
 	type Path
 } from './aui';
 import { stringify } from './json';
-import { areObjectLists, listKey, listKeys, type ListKeys } from './list-keys';
 import {
-	keyFault,
-	keyIn,
-	matchLists,
-	NOT_IN_FIRST,
-	pairAnyOrder,
-	sharedNames
-} from './match-items';
+	areObjectLists,
+	listKeys,
+	pairLists,
+	type ListKeys
+} from './list-keys';
+import { keyFault, keyIn, NOT_IN_FIRST } from './match-items';
 import { sumOfDecimalTexts } from './exact-sum';
 import {
-	anyWritten,
-	writtenAt,
 	writtenPair,
 	canonical,
 	type WrittenPair,
@@ -330,48 +326,10 @@ function layer(
 const exactText = (n: number | bigint, text: DecimalText | undefined) =>
 	canonical(text ?? String(n));
 
-/**
- * Compares values for a comparison without rules: by their JSON, but for the order of an object's keys.
- * A list of objects inside is the same in any order, as a list compared by itself is.
- */
-function plainSame(a: unknown, b: unknown, o: Inside): boolean {
-	if (o.written && isNumeric(a) && isNumeric(b))
-		return exactText(a, o.written[0]) === exactText(b, o.written[1]);
-	if (a === b) return true;
-	if (a === undefined || b === undefined) return false;
-	if (o.loose && isSimple(a) && isSimple(b))
-		return simpleText(a) === simpleText(b);
-	if (stringify(a) === stringify(b)) return true;
-	return plainInside(a, b, { ...o, loose: false });
-}
-
-/** Compares two values whose JSON differs: the same only where keys, or items of lists of objects, in them are in another order. */
-function plainInside(a: unknown, b: unknown, o: Inside): boolean {
-	if (Array.isArray(a) && Array.isArray(b))
-		return (
-			a.length === b.length
-			&& (areObjectLists([a, b])
-				? sameMatched(a, b, undefined, undefined, o)
-				: a.every((x, i) =>
-						plainSame(x, b[i], into(o, i, writtenPair(a, i, b)))
-					))
-		);
-	if (!isPlainObject(a) || !isPlainObject(b)) return false;
-	const keys = Object.keys(a);
-	return (
-		keys.length === Object.keys(b).length
-		&& keys.every(
-			(k) =>
-				Object.hasOwn(b, k)
-				&& plainSame(a[k], b[k], into(o, k, writtenPair(a, k, b)))
-		)
-	);
-}
-
 /** Returns text ready for the rule to compare: trimmed, its case folded (ß and SS alike). */
-function textOf(s: string, r: CompareOption): string {
-	const t = r.trim ? s.trim() : s;
-	return r.ignoreCase ? t.toUpperCase().toLowerCase() : t;
+function textOf(s: string, r: CompareOption | undefined): string {
+	const t = r?.trim ? s.trim() : s;
+	return r?.ignoreCase ? t.toUpperCase().toLowerCase() : t;
 }
 
 /**
@@ -408,7 +366,7 @@ function distance(
 function closeEnough(
 	x: number | bigint,
 	y: number | bigint,
-	r: CompareOption,
+	r: CompareOption | undefined,
 	written?: WrittenPair
 ): boolean {
 	if (written && exactText(x, written[0]) === exactText(y, written[1]))
@@ -420,7 +378,7 @@ function closeEnough(
 	// A hair over the tolerance, as 10.001 − 10 is in binary, still passes. An exact difference needs none.
 	const slack = exact ? 0 : 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 	return (
-		r.tolerance !== undefined
+		r?.tolerance !== undefined
 		&& d <= toleranceBetween(r.tolerance, a, b) + slack
 	);
 }
@@ -446,12 +404,14 @@ const into = (
 	o: Inside,
 	key: string | number,
 	written?: WrittenPair,
-	name: string | number = key
+	name = String(key)
 ): Inside => ({
 	...o,
 	path: [...(o.path ?? []), key],
 	named:
-		o.named || name !== key ? [...(o.named ?? o.path ?? []), name] : undefined,
+		o.named || name !== String(key)
+			? [...(o.named ?? o.path ?? []), name]
+			: undefined,
 	written
 });
 
@@ -471,21 +431,18 @@ export function anyCompared(
 	const r = rules(path, named);
 	if (!r.compared) return false;
 	if (Array.isArray(v) && v.length && areObjectLists([v])) {
-		const byPlace = r.match === 'position';
-		const key = byPlace
-			? undefined
-			: listKey([v], r, () => o.keys?.guess(path));
-		const [names] = byPlace
-			? [[]]
-			: sharedNames([v], key, o.keys?.languages).names;
-		return v.some((x, i) =>
-			anyCompared(
-				x,
-				rules,
-				into(o, inFirst ? i : NOT_IN_FIRST, undefined, names[i] ?? i),
-				inFirst
+		const { items } = pairLists([v], r, { ...o, same: rules.same });
+		for (const [name, [i]] of items)
+			if (
+				anyCompared(
+					v[i!],
+					rules,
+					into(o, inFirst ? i! : NOT_IN_FIRST, undefined, name),
+					inFirst
+				)
 			)
-		);
+				return true;
+		return false;
 	}
 	if (!isPlainObject(v) || !Object.keys(v).length) return true;
 	return Object.entries(v).some(([k, x]) =>
@@ -494,8 +451,9 @@ export function anyCompared(
 }
 
 /**
- * Decides whether two values are the same under the rules; without any, by their JSON. Lists of objects
- * are the same in any order, their items matched as a diff of two lists matches its rows (listKey).
+ * Decides whether two values are the same under the rules; without any, where they hold the same. The order of
+ * an object's keys never counts, nor that of a list of objects: its items are matched as a diff of two
+ * lists matches its rows (pairLists).
  */
 export function sameUnder(
 	a: unknown,
@@ -503,147 +461,87 @@ export function sameUnder(
 	rules: CompareRules | undefined,
 	o: Inside = {}
 ): boolean {
-	if (!rules) return plainSame(a, b, o);
 	const { path = [], named, loose, written } = o;
-	const r = rules(path, named);
-	if (!r.compared) return true;
-	if (written && isNumeric(a) && isNumeric(b))
-		return closeEnough(a, b, r, written);
-	if (a === b) return true;
+	const r = rules?.(path, named);
+	if (r && !r.compared) return true;
+	if (Object.is(a, b) && !written) return true;
+	if (isNumeric(a) && isNumeric(b)) return closeEnough(a, b, r, written);
 	if (a === undefined || b === undefined)
 		return !anyCompared(a ?? b, rules, o, b === undefined);
-	if (isNumeric(a) && isNumeric(b)) return closeEnough(a, b, r);
 	if (typeof a === 'string' && typeof b === 'string')
 		return textOf(a, r) === textOf(b, r);
-	if (Array.isArray(a) && Array.isArray(b)) {
-		const byPlace = r.match === 'position';
-		if (!byPlace && areObjectLists([a, b])) {
-			return sameMatched(a, b, r, rules, o);
-		}
-		if (r.unordered && !byPlace) return sameAnyOrder(a, b, rules, o);
-		return (
-			a.every((x, i) =>
-				i < b.length
-					? sameUnder(x, b[i], rules, into(o, i, writtenPair(a, i, b)))
-					: !anyCompared(x, rules, into(o, i), true)
-			) && noneCompared(b.slice(a.length), rules, o)
-		);
-	}
-	if (isPlainObject(a) && isPlainObject(b)) {
-		const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-		return [...keys].every((k) =>
-			sameUnder(a[k], b[k], rules, into(o, k, writtenPair(a, k, b)))
-		);
-	}
 	if (loose && isSimple(a) && isSimple(b))
 		return simpleText(a) === simpleText(b);
-	return stringify(a) === stringify(b);
-}
-
-/** Tells whether the rules leave out every one of the items the first side doesn't have. */
-const noneCompared = (
-	items: readonly unknown[],
-	rules: CompareRules | undefined,
-	o: Inside,
-	nameOf: (item: unknown) => string | undefined = () => undefined
-) =>
-	items.every(
-		(x) =>
-			!anyCompared(
-				x,
-				rules,
-				into(o, NOT_IN_FIRST, undefined, nameOf(x) ?? NOT_IN_FIRST),
-				false
-			)
+	if (typeof a !== 'object' || typeof b !== 'object')
+		return stringify(a) === stringify(b);
+	if ((!rules || Array.isArray(a)) && sameText(a, b)) return true;
+	// Without rules only the value itself compares as its text, not one inside it.
+	const at = rules ? o : { ...o, loose: false };
+	if (Array.isArray(a) && Array.isArray(b))
+		return sameLists(a, b, r, rules, at);
+	if (!isPlainObject(a) || !isPlainObject(b))
+		return stringify(a) === stringify(b);
+	return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) =>
+		sameUnder(own(a, k), own(b, k), rules, into(at, k, writtenPair(a, k, b)))
 	);
+}
 
 type Simple = string | number | boolean | bigint | null;
 const isSimple = (v: unknown): v is Simple =>
 	v === null || ['string', 'number', 'boolean', 'bigint'].includes(typeof v);
 const simpleText = (v: Simple) => (v === null ? '' : String(v));
 
-/** Compares two lists of objects, each item with the one it matches; without rules, two of one length. */
-function sameMatched(
+/** Compares two lists, each item with the one it pairs with (pairLists); without rules, two of one length. */
+function sameLists(
 	a: unknown[],
 	b: unknown[],
 	r: CompareRule | undefined,
 	rules: CompareRules | undefined,
 	o: Inside
 ): boolean {
-	// Items the same at their place need no matching, which most are.
-	const left = a.flatMap((x, i) => (sameText(x, b[i]) ? [] : [i]));
-	const alike = a.length === b.length;
-	if (!left.length && alike) return true;
-	const { path = [], keys = listKeysOf(a, b, path) } = o;
-	const key =
-		rules || left.length > 1
-			? listKey([a, b], r, () => keys.guess(path))
-			: undefined;
-	const nameOf = (i: number) =>
-		key === undefined ? i : (keyIn(a[i], key) ?? i);
-	if (left.length === 1 && alike) {
-		const [i] = left;
-		const at = into(o, i, writtenPair(a, i, b), nameOf(i));
-		return sameUnder(a[i], b[i], rules, at);
+	if (!rules) {
+		if (a.length !== b.length) return false;
+		// Items the same at their place need no matching, which most are: one that is left has no other to match.
+		const differs = (x: unknown, i: number) => !sameText(x, b[i]);
+		const i = a.findIndex(differs);
+		if (i === a.findLastIndex(differs))
+			return sameUnder(a[i], b[i], rules, into(o, i, writtenPair(a, i, b)));
 	}
-	if (key === undefined && r?.unordered && rules)
-		return sameAnyOrder(a, b, rules, o);
-	const { from } = matchLists(a, b, key, keys);
-	const known = new Set(from);
-	return (
-		from.every(
-			(i, j) =>
-				i < 0
-				|| sameUnder(
-					a[i],
-					b[j],
-					rules,
-					into(o, i, writtenPair(a, i, b, j), nameOf(i))
-				)
+	const { path = [], keys = listKeysOf(a, b, path) } = o;
+	const { by, items } = pairLists([a, b], r, {
+		...o,
+		keys,
+		same: rules?.same
+	});
+	for (const [name, [i, j]] of items) {
+		if (i !== undefined && j !== undefined) {
+			if (by === 'sameness' || sameText(a[i], b[j])) continue;
+			const at = into(o, i, writtenPair(a, i, b, j), name);
+			if (!sameUnder(a[i], b[j], rules, at)) return false;
+		} else if (
+			anyCompared(
+				i === undefined ? b[j!] : a[i],
+				rules,
+				into(o, i ?? NOT_IN_FIRST, undefined, name),
+				i !== undefined
+			)
 		)
-		&& a.every(
-			(x, i) =>
-				known.has(i)
-				|| !anyCompared(x, rules, into(o, i, undefined, nameOf(i)), true)
-		)
-		&& noneCompared(
-			b.filter((_, j) => from[j] < 0),
-			rules,
-			o,
-			(x) => (key === undefined ? undefined : keyIn(x, key))
-		)
-	);
+			return false;
+	}
+	return true;
 }
 
-/** Tells whether two items hold the same: by their JSON, unless some number was written with digits it lacks. */
+/**
+ * Tells whether two items hold the same to the letter, which makes them the same under any rule. Never says so of a
+ * number: alone, it doesn't show digits it was written with that a double lacks.
+ */
 export const sameText = (a: unknown, b: unknown) =>
-	!anyWritten() && stringify(a) === stringify(b);
+	typeof a !== 'number' && stringify(a) === stringify(b);
 
 /** Guesses keys from two lists alone, at `path`: for a comparison of just these. */
 function listKeysOf(a: unknown[], b: unknown[], path: Path): InsideKeys {
 	const keys = listKeys(() => [[a, b]]);
 	return { ...keys, guess: (p) => keys.guess(p.slice(path.length)) };
-}
-
-/** Compares two lists as sets: each item with one the same, in any order. */
-function sameAnyOrder(
-	a: unknown[],
-	b: unknown[],
-	rules: CompareRules,
-	o: Inside
-): boolean {
-	const from = pairAnyOrder(a, b, (i, j) =>
-		sameUnder(a[i], b[j], rules, into(o, i, writtenPair(a, i, b, j)))
-	);
-	const met = new Set(from);
-	return (
-		a.every((x, i) => met.has(i) || !anyCompared(x, rules, into(o, i), true))
-		&& noneCompared(
-			b.filter((_, j) => from[j] < 0),
-			rules,
-			o
-		)
-	);
 }
 
 /**
@@ -656,44 +554,15 @@ function sameAnyOrder(
 export function differingCells(
 	row: Row,
 	columns: readonly string[],
-	same?: (a: unknown, b: unknown, written?: WrittenPair) => boolean
-): Set<string> {
-	if (same) return differingBy(row, columns, same);
-	const keyOf = (c: string) =>
-		c in row.cells
-			? (writtenAt(row.cells, c) ?? valueText(row.cells[c]))
-			: internalKey('missing');
-	const counts = new Map<string, number>();
-	for (const c of columns)
-		counts.set(keyOf(c), (counts.get(keyOf(c)) ?? 0) + 1);
-	if (counts.size <= 1) return new Set();
-	// Values whose text differs can still be the same: keys in another order, a zero more at the end.
-	if (
-		columns.some(
-			(c) =>
-				c in row.cells
-				&& (!isPrimitive(row.cells[c]) || writtenAt(row.cells, c))
-		)
-	)
-		return differingBy(row, columns, (a, b, written) =>
-			sameUnder(a, b, undefined, { loose: true, written })
-		);
-	const top = Math.max(...counts.values());
-	const majority = [...counts].filter(([, n]) => n === top);
-	if (majority.length > 1) return new Set(columns);
-	const mode = majority[0][0];
-	return new Set(columns.filter((c) => keyOf(c) !== mode));
-}
-
-/** Runs differingCells with values grouped by `same`, which a tolerance makes no key can stand for. */
-function differingBy(
-	row: Row,
-	columns: readonly string[],
-	same: (a: unknown, b: unknown, written?: WrittenPair) => boolean
+	same: (a: unknown, b: unknown, written?: WrittenPair) => boolean = (
+		a,
+		b,
+		written
+	) => sameUnder(a, b, undefined, { loose: true, written })
 ): Set<string> {
 	const groups: { value: unknown; missing: boolean; columns: string[] }[] = [];
 	for (const c of columns) {
-		const missing = !(c in row.cells);
+		const missing = !Object.hasOwn(row.cells, c);
 		const v = row.cells[c];
 		const g = groups.find(
 			(g) =>
