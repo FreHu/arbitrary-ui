@@ -275,6 +275,10 @@ export interface MessageArgs {
 	'chart.scatterAcross': never;
 	'chart.scatterAgainst': never;
 	'chart.scatterLabel': { count: number; title: string | number; x: string | number; y: string | number };
+	'chart.scatterNoAcross': { column: string | number };
+	'chart.scatterNoColumn': { column: string | number };
+	'chart.scatterNoPairs': { x: string | number; y: string | number };
+	'chart.scatterNoUp': { column: string | number };
 	'chart.scatterTitle': { x: string | number; y: string | number };
 	'chart.total': { total: string | number };
 	'chart.treeName': never;

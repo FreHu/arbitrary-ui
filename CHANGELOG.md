@@ -36,6 +36,9 @@
 
 ### Everywhere
 
+- **A scatter plot takes a date across**, on an axis of time. The table's **Chart** button offers one where the table has a date and a single number column.
+- A scatter plot with no dot to draw says why, and names the column. So does the command line.
+- A printed scatter plot fits the page. Its right end was cut off.
 - A double-click on a table's cell changes it, without turning on **Edit values** first. In the web app and VS Code.
 - A number typed over a table no longer opens column menus and moves a column. 1 to 9 still open a column's menu; an arrow key then goes into it.
 - New example: **A Shopify product export**, with a price to change by a double-click and the next export compared with it. It takes the place of **Price list changes**.

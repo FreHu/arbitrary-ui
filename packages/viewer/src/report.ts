@@ -61,6 +61,12 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import type { RenderSettings } from './render/context';
+import {
+	scatterPoints,
+	timesIn,
+	whyNoDots,
+	type NoDots
+} from './render/charts/scatter-points';
 import { isDateColumn } from './render/table/table-columns';
 import {
 	aggregatedColumns,
@@ -488,6 +494,72 @@ function leftOutBy(rows: Row[], column: string, fn: Aggregate) {
 	return out && { leftOut: out.count };
 }
 
+/** Builds the state the page draws a table from. */
+const stateOf = (
+	drawn: NonNullable<ReturnType<typeof shownTable>>,
+	place: TablePlace,
+	settings: RenderSettings
+) =>
+	new TableState({
+		rows: () => drawn.shape.rows,
+		columns: () => drawn.shape.columns,
+		options: () => drawn.fieldOptions,
+		path: () => place.path,
+		settings
+	});
+
+/** Lists the tables whose `scatter` option draws no dot, each by its path, and why. */
+export function scattersWithoutDots(
+	value: unknown,
+	auiOptions: AuiOptions,
+	format: FormatOptions,
+	schemaOptions?: AuiOptions
+): { path: string; x: string; y: string; no: NoDots }[] {
+	return eachTable(
+		value,
+		auiOptions,
+		schemaOptions,
+		[],
+		(v, place, optionsAt, { patternOf, ...shown }) => {
+			const drawn = shownTable(
+				v,
+				place.key,
+				place.parent,
+				place.path,
+				optionsAt,
+				{ timeZone: format.timeZone }
+			);
+			const sc = drawn?.fieldOptions?.scatter;
+			if (!sc) return undefined;
+			const state = stateOf(
+				drawn,
+				place,
+				settingsApart({ ...shown, schemaOptions, format })
+			);
+			const { rows, columnOptions } = state.columns;
+			const { x, y } = sc;
+			const options = columnOptions.get(x);
+			const timeOf = isDateColumn(rows, x, format, options)
+				? timesIn(x, format, options)
+				: undefined;
+			const { points } = scatterPoints(state.rows.filtered, x, y, {
+				labelOf: () => '',
+				timeOf,
+				other: ''
+			});
+			if (points.length) return undefined;
+			const has = (c: ColumnKey) =>
+				columnOptions.has(c) || rows.some((r) => Object.hasOwn(r.cells, c));
+			return {
+				path: patternOf(place.path),
+				x,
+				y,
+				no: whyNoDots(rows, x, y, has, timeOf)
+			};
+		}
+	);
+}
+
 /**
  * Reports one table as the page draws it: a TableState built from the same rows and options, read
  * instead of drawn. Its filters, totals and formula problems are the page's own; the groups are
@@ -513,13 +585,7 @@ function tableReport(
 		}
 	);
 	if (!drawn) return undefined;
-	const state = new TableState({
-		rows: () => drawn.shape.rows,
-		columns: () => drawn.shape.columns,
-		options: () => drawn.fieldOptions,
-		path: () => place.path,
-		settings
-	});
+	const state = stateOf(drawn, place, settings);
 	const cm = state.columns;
 	// Each read once: the command line compiles the state for the server, where a value derived
 	// outside a render is worked out again on every read.

@@ -569,7 +569,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	scatter: {
 		properties: {
-			x: { description: 'The number column across.' },
+			x: { description: 'The number or date column across.' },
 			y: { description: 'The number column up.' },
 			color: { description: 'The column the dots are colored by.' },
 			quadrants: {
@@ -582,11 +582,11 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 					y: { description: 'The value up where the plot splits.' }
 				},
 				description:
-					'Sets where each axis splits. Use it with "quadrants". Without it, an axis splits in the middle of the scale its values are on, such as 0–1, 1–5, 0–10 or 0–100. If none fits, it splits in the middle of their range.'
+					'Sets where each axis splits. Use it with "quadrants". Without it, an axis splits in the middle of the scale its values are on, such as 0–1, 1–5, 0–10 or 0–100. If none fits, it splits in the middle of their range. Dates across always split in the middle of their span.'
 			}
 		},
 		description:
-			'Plots the table\'s items as dots above it, one number column against another. Set it on the table. With "quadrants", it becomes a quadrant chart.'
+			'Plots the table\'s items as dots above it: a number or date column across, a number column up. Set it on the table. With "quadrants", it becomes a quadrant chart.'
 	},
 	values: {
 		additionalProperties: wording('The text the value shows as.'),

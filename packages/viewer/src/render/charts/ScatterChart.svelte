@@ -14,6 +14,7 @@
 		correlation,
 		quadrantScale
 	} from '@arbitrary-ui/core/infer/shapes/scatter';
+	import { timeAxis } from '@arbitrary-ui/core/infer/shapes/time-axis';
 	import { textWidth } from './chart-rows.svelte';
 	import { placeLabels, type Box } from './point-labels';
 	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
@@ -30,6 +31,9 @@
 
 	let {
 		points,
+		nothing,
+		formatDate,
+		locale,
 		series,
 		title,
 		xLabel,
@@ -51,6 +55,12 @@
 		onclose
 	}: {
 		points: ScatterPoint[];
+		/** Says why there is no dot, in the plot's place; unset, a plot without dots is drawn empty. */
+		nothing?: string;
+		/** Writes a dot's `date`; set, the axis across is one of time (`x` on the clock shown, see shownTime). */
+		formatDate?: (date: unknown) => string;
+		/** Names the language the time axis is written in. */
+		locale?: string;
 		/** Lists the color column's values, in palette order; empty without one. */
 		series: string[];
 		title: string;
@@ -112,8 +122,10 @@
 	const plotH = $derived(quadrants ? plotW : 260 - PAD.top - PAD.bottom);
 	/** Holds the plot's left edge: past the ticks, and centered where it's narrower than the pane. */
 	const left = $derived(padLeft + (room - plotW) / 2);
-	/** Holds the room under the plot: the ticks, and the axis's ends under them when there are any. */
-	const bottom = $derived(PAD.bottom + (ends?.x?.length ? 16 : 0));
+	/** Holds the room under the plot: the ticks, and the axis's ends or the day under them when there are any. */
+	const bottom = $derived.by(
+		() => PAD.bottom + (ends?.x?.length || xAxis.days ? 16 : 0)
+	);
 	const H = $derived(PAD.top + plotH + bottom);
 
 	/** Spread into Math.min, a column's every value overflows the stack. */
@@ -123,12 +135,24 @@
 	};
 	const xs = $derived(points.map((p) => p.x));
 	const ys = $derived(points.map((p) => p.y));
-	const xAxis = $derived(quadrants ? quadrantScale(xs) : axisOver(xs));
+	const xAxis = $derived.by(() => {
+		if (formatDate) {
+			const e = extentOrZero(xs);
+			return timeAxis(e.min, e.max, plotW, measure, locale);
+		}
+		const { min, max, ticks } = quadrants ? quadrantScale(xs) : axisOver(xs);
+		return {
+			min,
+			max,
+			ticks: ticks.map((at) => ({ at, label: formatX(at) })),
+			days: undefined
+		};
+	});
 	const yAxis = $derived(quadrants ? quadrantScale(ys) : axisOver(ys));
-	/** Holds where a quadrant chart splits: `split`, else the middle of each axis's scale. */
+	/** Holds where a quadrant chart splits: `split`, else the middle of each axis's scale; dates in the middle. */
 	const at = $derived(
 		quadrants && {
-			x: split?.x ?? (xAxis.min + xAxis.max) / 2,
+			x: (formatDate ? undefined : split?.x) ?? (xAxis.min + xAxis.max) / 2,
 			y: split?.y ?? (yAxis.min + yAxis.max) / 2
 		}
 	);
@@ -233,8 +257,9 @@
 	const fill = (i: number) =>
 		series.length ? seriesFill(i, series.length, false) : 'var(--cat-1)';
 
-	/** The end labels stay inside the plot; the rest center on their tick. */
+	/** The end labels stay inside the plot; the rest center on their tick, as all do on a time axis. */
 	function anchor(i: number, n: number) {
+		if (formatDate) return 'middle';
 		if (i === 0) return 'start';
 		return i === n - 1 ? 'end' : 'middle';
 	}
@@ -248,7 +273,12 @@
 		return headedRows(
 			[t('common.name'), xLabel, yLabel, ...(by ? [by] : [])],
 			points,
-			(p) => [p.label, p.x, p.y, ...(by ? [series[p.series] ?? ''] : [])]
+			(p) => [
+				p.label,
+				p.date ?? p.x,
+				p.y,
+				...(by ? [series[p.series] ?? ''] : [])
+			]
 		);
 	};
 </script>
@@ -273,7 +303,9 @@
 	<div class="chart-header">
 		<span class="chart-title">{title}</span>
 		<span>
-			· {t('count.items', { count: points.length, n: count(points.length) })}
+			{#if !nothing}
+				· {t('count.items', { count: points.length, n: count(points.length) })}
+			{/if}
 			{#if shown.length < points.length}
 				· <span
 					class="sampled"
@@ -329,7 +361,7 @@
 			/>
 		{/if}
 	</div>
-	{#if series.length}
+	{#if series.length && !nothing}
 		<ChartLegend
 			items={series.map((s, i) => ({
 				label: s,
@@ -338,15 +370,19 @@
 			}))}
 		/>
 	{/if}
+	{#if nothing}
+		<p class="note small-note">{nothing}</p>
+	{/if}
 	<div
 		bind:this={tip.box}
 		bind:clientWidth={width}
 		class="plot"
 	>
-		{#if width}
+		{#if width && !nothing}
 			<svg
 				{width}
 				height={H}
+				viewBox="0 0 {width} {H}"
 				role="img"
 				aria-label={described?.title
 					|| t('chart.scatterLabel', {
@@ -391,16 +427,27 @@
 						bind:room={yRoom}
 					/>
 				{/if}
-				{#each numbered ? xAxis.ticks : [] as v, i (v)}
+				{#each numbered ? xAxis.ticks : [] as tick, i (tick.at)}
 					<text
-						x={px(v)}
+						x={px(tick.at)}
 						y={PAD.top + plotH + 16}
 						text-anchor={anchor(i, xAxis.ticks.length)}
 						class="axis tick"
 					>
-						{formatX(v)}
+						{tick.label}
 					</text>
 				{/each}
+				{#if xAxis.days}
+					<!-- In the drawing, not under it: an image of the chart keeps its day. -->
+					<text
+						x={left + plotW / 2}
+						y={PAD.top + plotH + 32}
+						text-anchor="middle"
+						class="axis days"
+					>
+						{xAxis.days}
+					</text>
+				{/if}
 				<!-- Each axis's ends as words, under (beside) its two halves: Slow, Fast; Expensive, Cheap. -->
 				{#each ends?.x ?? [] as end, i (i)}
 					{const halves = $derived(ends!.x!.length)}
@@ -523,7 +570,7 @@
 		>
 			<div class="tip-head">{p.label}</div>
 			<div class="tip-line">
-				{xLabel}: {formatX(p.x)}
+				{xLabel}: {formatDate ? formatDate(p.date) : formatX(p.x)}
 			</div>
 			<div class="tip-line">
 				{yLabel}: {formatY(p.y)}
@@ -546,6 +593,16 @@
 		.plot {
 			position: relative;
 			width: 100%;
+		}
+		/* On paper the pane is narrower than the plot was measured for: it shrinks to fit, not cut off. */
+		@media print {
+			.plot > svg {
+				max-width: 100%;
+				height: auto;
+			}
+			.axes {
+				max-width: 100%;
+			}
 		}
 		.axes {
 			display: flex;

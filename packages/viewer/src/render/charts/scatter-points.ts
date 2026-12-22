@@ -1,7 +1,11 @@
 // Turns a table's rows into a scatter's dots: what TableView hands ScatterChart.
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 import { amountIn } from '@arbitrary-ui/core/infer/values/money';
+import { holdsValue } from '@arbitrary-ui/core/infer/table';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { shownTime } from '@arbitrary-ui/core/infer/shapes/time-axis';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { quantileOf } from '@arbitrary-ui/core/infer/summary';
 
 /** Counts the palette slots before they run out: past them, the rarer values share the neutral "Other". */
@@ -14,10 +18,12 @@ export interface ScatterPoint {
 	series: number;
 	/** Names what the row is, for the tooltip. */
 	label: string;
+	/** Holds the date across as its cell is written; unset where numbers go across. */
+	date?: string | number;
 }
 
 /**
- * Makes one dot per row with a number in both columns. With `colorOf`, dots are colored by its text:
+ * Makes one dot per row with a number in both columns, or with `timeOf` a date across (shownTime). With `colorOf`, dots are colored by its text:
  * the commonest values get a slot each, the rest share the last one, named `other`.
  */
 export function scatterPoints(
@@ -27,10 +33,11 @@ export function scatterPoints(
 	opts: {
 		labelOf: (r: Row) => string;
 		colorOf?: (r: Row) => string;
+		timeOf?: (r: Row) => number | undefined;
 		other: string;
 	}
 ): { points: ScatterPoint[]; series: string[] } {
-	const { colorOf } = opts;
+	const { colorOf, timeOf } = opts;
 	const counts = new Map<string, number>();
 	if (colorOf)
 		for (const r of rows) {
@@ -46,7 +53,7 @@ export function scatterPoints(
 		ranked.map((k, i) => [k, Math.min(i, series.length - 1)])
 	);
 	const points = rows.flatMap((r) => {
-		const px = amountIn(r.cells[x]);
+		const px = timeOf ? timeOf(r) : amountIn(r.cells[x]);
 		const py = amountIn(r.cells[y]);
 		if (px === undefined || py === undefined) return [];
 		return [
@@ -54,11 +61,47 @@ export function scatterPoints(
 				x: px,
 				y: py,
 				series: colorOf ? (slot.get(colorOf(r)) ?? 0) : 0,
-				label: opts.labelOf(r)
+				label: opts.labelOf(r),
+				...(timeOf && { date: r.cells[x] as string | number })
 			}
 		];
 	});
 	return { points, series: colorOf ? series : [] };
+}
+
+/** Builds what reads column `c`'s cells as the times they show, for `timeOf`. */
+export const timesIn =
+	(c: ColumnKey, format: FormatOptions, options: FieldOptions | undefined) =>
+	(r: Row): number | undefined =>
+		shownTime(c, r.cells[c], r.cells, format, options);
+
+/**
+ * Says why a scatter of `rows` has no dot: a column the table lacks, one `across` with no number or
+ * date (`timeOf` reads dates), one up with no number, or no item with both.
+ */
+export type NoDots =
+	{ why: 'missing' | 'across' | 'up'; column: ColumnKey } | { why: 'pairs' };
+
+/**
+ * Finds why no item makes a dot, from every row of the table, `rows`, whatever a filter leaves. Call it
+ * where there is none.
+ */
+export function whyNoDots(
+	rows: Row[],
+	x: ColumnKey,
+	y: ColumnKey,
+	has: (c: ColumnKey) => boolean,
+	timeOf?: (r: Row) => number | undefined
+): NoDots {
+	const missing = [x, y].find((c) => !has(c));
+	if (missing !== undefined) return { why: 'missing', column: missing };
+	const lacks = (c: ColumnKey, read: (r: Row) => number | undefined) =>
+		rows.some((r) => holdsValue(r.cells[c]))
+		&& !rows.some((r) => read(r) !== undefined);
+	const amountOf = (c: ColumnKey) => (r: Row) => amountIn(r.cells[c]);
+	if (lacks(x, timeOf ?? amountOf(x))) return { why: 'across', column: x };
+	if (lacks(y, amountOf(y))) return { why: 'up', column: y };
+	return { why: 'pairs' };
 }
 
 /**

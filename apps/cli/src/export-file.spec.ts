@@ -435,6 +435,37 @@ describe('exportFile', () => {
 		]);
 	});
 
+	it('warns of a scatter that draws no dot, and why', async () => {
+		const path = write({
+			'runs.json':
+				'[{ "at": "2026-01-05T09:00:00Z", "ms": 40, "who": "Ann" }, { "at": "2026-01-06T10:00:00Z", "ms": 60, "who": "Bob" }, { "at": "2026-01-07T11:00:00Z", "ms": 80, "who": "Cyd" }]'
+		});
+		const warned = async (x: string, y: string, more = '') =>
+			(
+				await exportFile(
+					path,
+					o({
+						auiText: `{ "$": { "scatter": { "x": "${x}", "y": "${y}" } }${more} }`
+					})
+				)
+			).warnings;
+		expect(await warned('at', 'ms')).toEqual([]);
+		const needs = 'It needs numbers or dates across (x) and numbers up (y).';
+		const lead = '--options: the scatter of "$" draws no dot:';
+		expect(await warned('who', 'ms')).toEqual([
+			`${lead} "who" holds no numbers or dates. ${needs}`
+		]);
+		expect(await warned('ms', 'at')).toEqual([
+			`${lead} "at" holds no numbers. ${needs}`
+		]);
+		expect(await warned('time', 'ms')).toEqual([
+			`${lead} the table has no column "time".`
+		]);
+		expect(
+			await warned('at', 'ms', ', "$[].ms": { "filter": { "min": 1000 } }')
+		).toEqual([`${lead} no item shown has both "at" and "ms".`]);
+	});
+
 	it('picks the table a --compute formula reads, among several', async () => {
 		const path = write({
 			'shop.json':

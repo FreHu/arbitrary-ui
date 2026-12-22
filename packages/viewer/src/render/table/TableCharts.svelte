@@ -82,10 +82,9 @@
 			: undefined;
 	});
 
-	/** Lists the columns a scatter's axis can take: any amount but the other axis's. */
-	const axisChoices = (other: ColumnKey) =>
-		charts
-			.plottable()
+	/** Lists the columns a scatter's axis can take: any amount but the other axis's, and `more`. */
+	const axisChoices = (other: ColumnKey, more: ColumnKey[] = []) =>
+		[...charts.plottable(), ...more]
 			.filter((c) => c !== other)
 			.map((c) => ({ key: c, label: labelOf(c) }));
 
@@ -144,6 +143,9 @@
 {#each charts.scatterOf ? scatters : [] as scatter (scatter.key)}
 	<ScatterChart
 		points={scatter.points}
+		nothing={scatter.nothing}
+		formatDate={scatter.formatDate}
+		locale={charts.locale}
 		series={scatter.series}
 		title={scatter.title}
 		xLabel={labelOf(scatter.x)}
@@ -152,7 +154,7 @@
 		split={scatter.split}
 		formatX={scatter.formatX}
 		formatY={scatter.formatY}
-		xOptions={axisChoices(scatter.y)}
+		xOptions={axisChoices(scatter.y, charts.dateColumns())}
 		bind:x={
 			() => scatter.x,
 			(v) => (charts.scatterOf = { ...charts.scatterOf!, x: v as ColumnKey })

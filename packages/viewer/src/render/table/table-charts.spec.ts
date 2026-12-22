@@ -108,6 +108,30 @@ describe('TableChartState.scatter', () => {
 		);
 	});
 
+	it('says why it has no dot, with nothing counted in its title', () => {
+		const plotOf = (x: string, y: string, cells: Record<string, unknown>[]) =>
+			new TableChartState({
+				...hostOf(rowsOf(cells), false, { x: columnKey(x), y: columnKey(y) }),
+				labelOf: (c) => asLabel(c)
+			}).scatter[0];
+		const cells = [{ amount: 1, cost: 'n' }];
+		const up = plotOf('amount', 'cost', cells);
+		expect(up.nothing).toBe(t('chart.scatterNoUp', { column: 'cost' }));
+		expect(up.title).toBe(t('chart.scatterTitle', { x: 'amount', y: 'cost' }));
+		expect(plotOf('cost', 'amount', cells).nothing).toBe(
+			t('chart.scatterNoAcross', { column: 'cost' })
+		);
+		expect(plotOf('amuont', 'cost', cells).nothing).toBe(
+			t('chart.scatterNoColumn', { column: 'amuont' })
+		);
+		expect(
+			plotOf('amount', 'cost', [
+				{ amount: 1, cost: null },
+				{ amount: null, cost: 2 }
+			]).nothing
+		).toBe(t('chart.scatterNoPairs', { x: 'amount', y: 'cost' }));
+	});
+
 	it('draws nothing until two columns are chosen', () => {
 		expect(new TableChartState(hostOf(orders, true)).scatter).toEqual([]);
 	});
@@ -219,11 +243,32 @@ describe('TableChartState.choices', () => {
 		const { charts } = chartsOf();
 		expect(labels(charts, amount)).toEqual([
 			['scatter', scatterTitle('Amount', 'cost')],
+			['scatter', scatterTitle('At', 'amount')],
 			['histogram', distribution('amount')]
 		]);
+	});
+
+	it('offers a date across: for the table only where it has one amount, for a column beside the rest', () => {
+		const { charts } = chartsOf();
 		expect(labels(charts, at)).toEqual([
+			['scatter', scatterTitle('At', 'amount')],
+			['scatter', scatterTitle('At', 'cost')],
 			['weekHours', t('chart.weekHoursTitle', { column: 'At' })]
 		]);
+		const one = new TableChartState({
+			...hostOf(rows, false),
+			columns: () => [amount, at],
+			numberColumns: () => [amount],
+			labelOf: (c) => asLabel(c === at ? 'At' : 'Amount'),
+			isDateColumn: (c) => c === at
+		});
+		expect(labels(one)[0]).toEqual(['scatter', scatterTitle('At', 'amount')]);
+		// Shown on its date, the table's line says so.
+		const over = chartsOf({ x: at, y: cost }).charts.choices()[0];
+		expect(over).toMatchObject({
+			label: scatterTitle('At', 'cost'),
+			shown: true
+		});
 	});
 
 	it('offers a comparison no chart', () => {

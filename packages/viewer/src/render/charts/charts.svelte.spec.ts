@@ -343,6 +343,69 @@ const copyCsv = async (chart: Element) => {
 		.click();
 };
 
+describe('a scatter plot with a date across', () => {
+	const figure = () => document.querySelector('figure.au-scatter')!;
+	const ticks = () =>
+		[...figure().querySelectorAll('text.tick[text-anchor="middle"]')].map((n) =>
+			n.textContent?.trim()
+		);
+	const over = (dates: string[], more = '') =>
+		show(
+			dates.map((time, i) => ({ name: `Run ${i}`, time, wall: i * i })),
+			auiOf(
+				`{ "$": { "title": "name", "scatter": { "x": "time", "y": "wall"${more} } } }`
+			)
+		);
+
+	it('names calendar years, and the dot’s date as its cell shows it; its CSV as written', async () => {
+		const dates = ['2020-02-03', '2022-07-08', '2025-11-12'];
+		await over(dates);
+		await expect.poll(ticks).toEqual(['2021', '2022', '2023', '2024', '2025']);
+		const dot = figure().querySelectorAll('circle')[1];
+		pointer(dot, 'pointermove', 'mouse');
+		await expect
+			.poll(() => figure().querySelector('.au-chart-tip')?.textContent)
+			.toContain('Jul 8, 2022');
+		const text = copied();
+		await copyCsv(figure());
+		await expect.poll(text).toContain('Run 1,2022-07-08,1');
+	});
+
+	it('names times and their day within one day, in the drawing, a time with no zone as written', async () => {
+		await over([
+			'2026-03-05T08:10:00',
+			'2026-03-05T12:00:00',
+			'2026-03-05T17:40:00'
+		]);
+		await expect
+			.poll(() => figure().querySelector('svg text.days')?.textContent?.trim())
+			.toBe('Mar 5, 2026');
+		expect(ticks().join()).toContain('12:00');
+	});
+
+	it('splits a quadrant chart in the middle of the span', async () => {
+		await over(
+			['2020-02-03', '2022-07-08', '2025-11-12'],
+			', "quadrants": true'
+		);
+		await expect.poll(() => figure()?.querySelector('line.split')).toBeTruthy();
+		const [first, , last] = [...figure().querySelectorAll('circle')].map((c) =>
+			Number(c.getAttribute('cx'))
+		);
+		expect(
+			Number(figure().querySelector('line.split')!.getAttribute('x1'))
+		).toBeCloseTo((first + last) / 2, 0);
+	});
+
+	it('says why it has no dot in the plot’s place', async () => {
+		await over(['soon', 'later', 'never']);
+		await expect
+			.element(page.getByText(t('chart.scatterNoAcross', { column: 'Time' })))
+			.toBeVisible();
+		expect(figure().querySelector('svg[role=img]')).toBe(null);
+	});
+});
+
 describe('the quadrant chart example', () => {
 	renderOnce(async () => {
 		await show(ideas, auiOf(ideasOptions));

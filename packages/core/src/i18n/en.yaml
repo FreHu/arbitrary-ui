@@ -710,6 +710,17 @@ chart:
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
   scatterLabel: '{title}: {count, plural, one {# item} other {# items}}, {x} across, {y} up'
+  # In place of a scatter chart with no dot to draw: the options name a column the table doesn't have.
+  # {column} is the name as the options write it.
+  scatterNoColumn: 'No dots to draw: this table has no column “{column}”.'
+  # In place of a scatter chart with no dot to draw: the column on the horizontal axis holds only
+  # text. {column} is its name.
+  scatterNoAcross: 'No dots to draw: “{column}” holds no numbers or dates. A scatter plot needs a column of numbers or dates across, and one of numbers up.'
+  # The same for the column on the vertical axis, which takes numbers only.
+  scatterNoUp: 'No dots to draw: “{column}” holds no numbers. A scatter plot needs a column of numbers or dates across, and one of numbers up.'
+  # In place of a scatter chart with no dot to draw: no item the filters leave has a value in both
+  # columns. {x} is the column on the horizontal axis, {y} the one on the vertical axis.
+  scatterNoPairs: 'No dots to draw: no item shown here has both “{x}” and “{y}”.'
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
   scatterTitle: '{x} against {y}'

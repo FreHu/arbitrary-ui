@@ -14,7 +14,7 @@ import {
 	pathPattern,
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
-import { tablePaths } from '@arbitrary-ui/viewer/report';
+import { scattersWithoutDots, tablePaths } from '@arbitrary-ui/viewer/report';
 import {
 	bytesOf,
 	folderOfInput,
@@ -70,6 +70,7 @@ import {
 	builtInTheme,
 	builtInThemes
 } from '@arbitrary-ui/viewer/themes/index';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ReadOptions {
@@ -146,8 +147,8 @@ export function overFlagOptions(
 }
 
 /**
- * Says which keys of the aui files written for this file alone match nothing in `value`, as warning
- * lines: `--options: "amount" (did you mean "Amount"?) matches no field, so its options do nothing.`
+ * Says which keys of the aui files written for this file alone match nothing in `value`, and which
+ * options do nothing where they are, as warning lines: `--options: "amount" (did you mean "Amount"?) matches no field, so its options do nothing.`
  * A folder's aui.json is left out: its keys may be meant for the folder's other files. A markdown
  * file's keys name its blocks, which unmatchedKeys doesn't read.
  */
@@ -160,10 +161,12 @@ function unmatchedKeyWarnings(
 		text: string | undefined;
 		/** Holds the options as their writer wrote them, without what flags add: the table check reads these. */
 		written?: string;
-	}[]
+	}[],
+	format: FormatOptions
 ): string[] {
 	if (value instanceof MarkdownDoc) return [];
 	let tables: TablePlace[] | undefined;
+	let dotless: ReturnType<typeof scattersWithoutDots> | undefined;
 	return files.flatMap((file) => {
 		const { from, text } = file;
 		const written = 'written' in file ? file.written : text;
@@ -188,7 +191,19 @@ function unmatchedKeyWarnings(
 			);
 			if (!set.length || !key.startsWith('$') || /[*[\]]/.test(key)) return [];
 			tables ??= tablePaths(value, auiOptions, schemaOptions);
-			if (tables.some((t) => t.path === key)) return [];
+			if (tables.some((t) => t.path === key)) {
+				if (!set.includes('scatter')) return [];
+				dotless ??= scattersWithoutDots(
+					value,
+					auiOptions,
+					format,
+					schemaOptions
+				);
+				const found = dotless.find((d) => d.path === key);
+				return found
+					? [`${from}: the scatter of ${stringify(key)} ${noDotsText(found)}`]
+					: [];
+			}
 			const fits = tablesNaming(tables, stringify(options));
 			const where = tableHint(tables, fits, set.length);
 			return [
@@ -197,6 +212,25 @@ function unmatchedKeyWarnings(
 		});
 		return [...unmatched, ...offTable];
 	});
+}
+
+/** Says why a scatter draws no dot, and what it needs. */
+function noDotsText({
+	x,
+	y,
+	no
+}: ReturnType<typeof scattersWithoutDots>[number]): string {
+	const needs = 'It needs numbers or dates across (x) and numbers up (y).';
+	switch (no.why) {
+		case 'missing':
+			return `draws no dot: the table has no column ${stringify(no.column)}.`;
+		case 'across':
+			return `draws no dot: ${stringify(no.column)} holds no numbers or dates. ${needs}`;
+		case 'up':
+			return `draws no dot: ${stringify(no.column)} holds no numbers. ${needs}`;
+		case 'pairs':
+			return `draws no dot: no item shown has both ${stringify(x)} and ${stringify(y)}.`;
+	}
 }
 
 /** Holds a table's place as an options key names it, and its columns. */
@@ -507,10 +541,16 @@ export async function readDocument(
 	if (versions.length || Object.keys(lists).length || header !== undefined)
 		parsed = parseResponse(text, name, { versions, lists, header });
 	warnings.push(
-		...unmatchedKeyWarnings(parsed.value, auiOptions, schemaOptions, [
-			{ from: sidecarNames(name).aui, text: auiText },
-			{ from: '--options', text: flagText, written: o.auiText }
-		])
+		...unmatchedKeyWarnings(
+			parsed.value,
+			auiOptions,
+			schemaOptions,
+			[
+				{ from: sidecarNames(name).aui, text: auiText },
+				{ from: '--options', text: flagText, written: o.auiText }
+			],
+			{ locale }
+		)
 	);
 	return {
 		name,

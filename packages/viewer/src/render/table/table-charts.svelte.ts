@@ -32,7 +32,7 @@ import {
 	holdsTimes,
 	weekHourCounts
 } from '@arbitrary-ui/core/infer/shapes/week-hours';
-import { scatterPoints } from '../charts/scatter-points';
+import { scatterPoints, timesIn, whyNoDots } from '../charts/scatter-points';
 import { byCurrency } from './table-figures';
 import { captionCounted } from './table-view';
 
@@ -95,7 +95,7 @@ export class TableChartState {
 	#host: ChartsHost;
 
 	histColumn = $state<ColumnKey>();
-	/** Holds the rows as dots, one number column against another, as the `scatter` option shown says. */
+	/** Holds the rows as dots, a number or date column across and a number column up, as the `scatter` option shown says. */
 	get scatterOf(): Scatter | undefined {
 		return this.#host.fieldOptions()?.scatter;
 	}
@@ -129,6 +129,11 @@ export class TableChartState {
 
 	constructor(host: ChartsHost) {
 		this.#host = host;
+	}
+
+	/** Names the language the page's dates are written in. */
+	get locale(): string | undefined {
+		return this.#host.format().locale;
 	}
 
 	/** Tells whether the rows have a column, shown or hidden. */
@@ -308,7 +313,8 @@ export class TableChartState {
 	/**
 	 * Lists the charts the picker offers, each named as the chart's own heading: the table's, or with
 	 * `column` those about it alone. The table's scatter is the one showing, else its first two
-	 * amounts; one column's is one against each other amount. A comparison's columns hold unrelated
+	 * amounts, else its first date and its amount; one column's is one against each other amount, and
+	 * an amount's over the table's first date. A comparison's columns hold unrelated
 	 * fields' values: it offers none.
 	 */
 	choices(column?: ColumnKey, comparison = false): ChartChoice[] {
@@ -318,15 +324,23 @@ export class TableChartState {
 		const scoped = column === undefined ? h.columns() : [column];
 		const choices: ChartChoice[] = [];
 		const sc = this.scatterOf;
-		if (column === undefined && amounts.length >= 2)
-			choices.push(
-				sc && amounts.includes(sc.x) && amounts.includes(sc.y)
-					? this.#scatterChoice(sc.x, sc.y)
-					: this.#scatterChoice(amounts[0], amounts[1])
-			);
-		if (column !== undefined && amounts.includes(column))
-			for (const y of amounts)
-				if (y !== column) choices.push(this.#scatterChoice(column, y));
+		const dates = this.dateColumns();
+		const across = [...amounts, ...dates];
+		if (column === undefined) {
+			const first = amounts.length >= 2 ? amounts : [dates[0], amounts[0]];
+			const [x, y] =
+				sc && across.includes(sc.x) && amounts.includes(sc.y)
+					? [sc.x, sc.y]
+					: first;
+			if (x !== undefined && y !== undefined)
+				choices.push(this.#scatterChoice(x, y));
+		} else {
+			if (across.includes(column))
+				for (const y of amounts)
+					if (y !== column) choices.push(this.#scatterChoice(column, y));
+			if (amounts.includes(column) && dates.length)
+				choices.push(this.#scatterChoice(dates[0], column));
+		}
 		for (const c of scoped.filter((c) => amounts.includes(c)))
 			choices.push({
 				kind: 'histogram',
@@ -343,6 +357,11 @@ export class TableChartState {
 				});
 		}
 		return choices;
+	}
+
+	/** Lists the date columns, which a scatter takes across. */
+	dateColumns(): ColumnKey[] {
+		return this.#host.columns().filter((c) => this.#host.isDateColumn(c));
 	}
 
 	/** Lists the number columns a scatter offers: amounts, not identifiers. */
@@ -425,17 +444,52 @@ export class TableChartState {
 	 */
 	readonly scatter = $derived.by(() => {
 		const sc = this.scatterOf;
-		const columns = this.#host.columns();
-		if (!sc || !columns.includes(sc.x) || !columns.includes(sc.y)) return [];
+		if (!sc) return [];
+		const timeOf = this.#timeOf(sc.x);
 		return this.#inCurrencies(sc.x, this.#host.filtered()).flatMap((px) =>
 			this.#inCurrencies(sc.y, px.rows).map((py) =>
-				this.#scatterPart(sc, py.rows, px.currency, py.currency)
+				this.#scatterPart(sc, py.rows, px.currency, py.currency, timeOf)
 			)
 		);
 	});
 
-	/** Builds one plot of `rows`, its axes' amounts in currencies `cx` and `cy` (empty: one, or none). */
-	#scatterPart(sc: Scatter, rows: Row[], cx: string, cy: string) {
+	/** Builds what reads `c`'s cells as the times they show; undefined for a column that isn't dates. */
+	#timeOf(c: ColumnKey) {
+		const h = this.#host;
+		if (!h.isDateColumn(c)) return undefined;
+		return timesIn(c, h.format(), h.optionsForColumn(c));
+	}
+
+	/** Says why a scatter has no dot, and what it needs. */
+	#noDots(sc: Scatter, timeOf?: (r: Row) => number | undefined): string {
+		const h = this.#host;
+		const no = whyNoDots(h.rows(), sc.x, sc.y, this.has, timeOf);
+		switch (no.why) {
+			case 'missing':
+				return t('chart.scatterNoColumn', { column: no.column });
+			case 'across':
+				return t('chart.scatterNoAcross', { column: h.labelOf(no.column) });
+			case 'up':
+				return t('chart.scatterNoUp', { column: h.labelOf(no.column) });
+			case 'pairs':
+				return t('chart.scatterNoPairs', {
+					x: h.labelOf(sc.x),
+					y: h.labelOf(sc.y)
+				});
+		}
+	}
+
+	/**
+	 * Builds one plot of `rows`, its axes' amounts in currencies `cx` and `cy` (empty: one, or none).
+	 * With `timeOf`, dates go across.
+	 */
+	#scatterPart(
+		sc: Scatter,
+		rows: Row[],
+		cx: string,
+		cy: string,
+		timeOf?: (r: Row) => number | undefined
+	) {
 		const h = this.#host;
 		const color =
 			sc.color && this.colorColumns.includes(sc.color) ? sc.color : undefined;
@@ -454,6 +508,7 @@ export class TableChartState {
 							h.optionsForColumn(color)
 						).text
 				: undefined,
+			timeOf,
 			other: t('chart.other')
 		});
 		const filled = rows.filter(
@@ -475,13 +530,20 @@ export class TableChartState {
 					x: named(h.labelOf(sc.x), cx),
 					y: named(inSentence(h.labelOf(sc.y)), cy)
 				}),
-				// An item is a dot where both its cells are amounts.
-				filled > points.length
+				// An item is a dot where both its cells are amounts, or a date across. With no dot, `nothing` says why.
+				points.length && filled > points.length
 					? { of: filled, count: filled - points.length }
 					: undefined,
 				h.count
 			),
 			points,
+			nothing: points.length ? undefined : this.#noDots(sc, timeOf),
+			/** Writes a dot's date as its cell shows it; unset where numbers go across. */
+			formatDate:
+				timeOf
+				&& ((date: unknown) =>
+					formatValue(sc.x, date, shared, h.format(), h.optionsForColumn(sc.x))
+						.text),
 			series,
 			x: sc.x,
 			y: sc.y,
