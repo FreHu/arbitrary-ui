@@ -8,6 +8,7 @@ import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { watchCopies } from './clipboard-testing';
 import Preview from './Preview.svelte';
 import './layout.css';
 
@@ -180,6 +181,30 @@ describe('the key two tables are matched by', () => {
 			.getByRole('combobox', { name: t('diff.matchedBy') })
 			.selectOptions(t('diff.byValues'));
 		await expect.poll(() => statuses().length).toBe(2);
+	});
+
+	it('copies what differs with the decimals of the files', async () => {
+		const c = combineFiles([
+			{ name: 'old.csv', text: 'sku,price\nA,16.90\nB,2.00\n' },
+			{ name: 'pro.csv', text: 'sku,price\nA,17.40\nB,2.00\n' }
+		]);
+		const { copies, restore } = watchCopies();
+		try {
+			await render(Preview, {
+				value: parseJson(c.text),
+				text: { text: c.text, format: 'json' },
+				auiOptions: parseAui(c.auiText!).auiOptions
+			});
+			for (const as of ['patch.asMarkdown', 'patch.asJsonPatch'] as const) {
+				await page.getByRole('button', { name: t('patch.copy') }).click();
+				await page.getByRole('menuitem', { name: t(as) }).click();
+			}
+			await expect.poll(() => copies.length).toBe(2);
+			expect(copies[0].text).toContain('`16.90` → `17.40`');
+			expect(copies[1].text).toContain('"value": 17.40\n');
+		} finally {
+			restore();
+		}
 	});
 
 	it('that can’t be used is said, with the reason and what matches instead', async () => {

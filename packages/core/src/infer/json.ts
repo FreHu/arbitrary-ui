@@ -216,14 +216,29 @@ const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
 
 /**
  * Writes a number as its file spells it (spellingAt), for `stringify`: `1.50`, and `1e400`, which is
- * held as text. One JSON can't spell (`0x1F`) is the same number as JavaScript writes it.
+ * held as text. One JSON can't spell keeps its decimals (`1 004,40` is `1004.40`), else it is the same number
+ * as JavaScript writes it (`0x1F`).
  */
 export function asSpelledJson(this: unknown, key: string, v: unknown): unknown {
 	const spelled = rawJSON && spellingAt(this, key);
 	if (spelled === undefined) return v;
 	if (JSON_NUMBER.test(spelled)) return rawJSON!(spelled);
+	const decimals = typeof v === 'number' && withDecimalsOf(v, spelled);
+	if (decimals) return rawJSON!(decimals);
 	// TOML's and YAML's infinity: JSON has none, and would write null.
 	return typeof v === 'number' && !Number.isFinite(v) ? spelled : v;
+}
+
+/**
+ * Writes `n` with as many decimals as `text`, a number in a locale's spelling. Undefined where its last
+ * separator groups digits (`1,234`): the digits then differ.
+ */
+function withDecimalsOf(n: number, text: string): string | undefined {
+	const decimals = /[.,](\d{1,20})$/.exec(text)?.[1].length;
+	if (!decimals) return undefined;
+	const out = n.toFixed(decimals);
+	const digits = (s: string) => s.replace(/\D/g, '');
+	return digits(out) === digits(text) ? out : undefined;
 }
 
 /** Turns a value on its way into JSON, as JSON.stringify's replacer does; `this` is the object holding it. */

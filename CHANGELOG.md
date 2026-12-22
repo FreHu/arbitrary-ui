@@ -13,6 +13,7 @@
 - Lists without any key are matched by what their items hold, not by place.
 - A `compare` rule whose `by` can't be used now says why, in the app and on the command line. It was ignored in silence.
 - **Items matched by** offers **all their values**.
+- **Copy differences** and `arbitrary-ui diff` write numbers with the decimals of the file: `16.90`, not `16.9`.
 
 ### Fixed: wrong figures
 

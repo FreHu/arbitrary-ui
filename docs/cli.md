@@ -378,6 +378,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - **Two languages' translations** (`en.json` and `cs.json`) also list, under **Wrong placeholders**, each translation whose placeholders differ from the source language's (`{cout}` for `{count}`). With `--format patch` they go to stderr. The [`sourceLanguage`](aui-file.md) option names the source.
 - **Expected changes** ([comparison-rules.md](comparison-rules.md#expected-changes)) aren't differences. The list names them apart, under **Expected changes**, each with its reason. The patch leaves them out.
 - **The patch** lists each value's change first. Then come removals, from the end of a list back. Then come additions at its end. So it applies in order. It doesn't reorder: a list matched by id or as a set comes out in the first file's order, with additions at the end.
+- **Numbers** are written with the decimals the files have, `16.90` or `5.00`, in both formats. In the patch they stay numbers. One written with a comma (`16,90`) comes out as `16.90`.
 - **`--lang`** sets the list's language (`en`, `cs`, `sk`, `uk`).
 - **Output.** It prints the text, or with `-o` writes it and prints the path.
 - **Errors.** It stops with exit code 1 when it gets more or fewer than two files that can be read, or files that aren't two objects or two lists of items.

@@ -27,7 +27,7 @@ import {
 	type LogFormat,
 	type ParsedLog
 } from './formats/logs';
-import { readYaml, yamlComments } from './formats/yaml';
+import { parseYaml, readYaml, yamlComments } from './formats/yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
 import {
 	layered,
@@ -47,7 +47,8 @@ import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
 import { statedUnits } from './formats/stated-units';
 import { testReportOptions } from './formats/test-reports';
 import { looksToml, readToml, tomlComments } from './formats/toml';
-import type { TextReading } from './locate';
+import type { TextFormat, TextReading } from './locate';
+import { keepingSpellings } from './values/written-digits';
 
 /** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
 const GUARD =
@@ -89,6 +90,13 @@ export interface Parsed {
 	 */
 	tables?: TablePart[];
 }
+
+/** Reads the value of a text again with how its numbers are spelled remembered beside it (spellingAt). */
+export const parseSpelled = (text: string, format: TextFormat): unknown =>
+	keepingSpellings(() => {
+		if (format === 'yaml') return parseYaml(text);
+		return format === 'toml' ? readToml(text) : parseResponse(text).value;
+	});
 
 /**
  * Gives how `parsed` was read where its format leaves a choice, for finding places in its text as the

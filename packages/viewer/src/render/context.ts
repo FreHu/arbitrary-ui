@@ -183,6 +183,8 @@ export interface RenderSettings {
 	 * (nothing masked or selected): what `view: "code"` shows of a value.
 	 */
 	readonly text?: DocumentText;
+	/** Reads the text again for how its numbers are spelled (`16.90`), for what writes the values shown out as text. */
+	readonly spellNumbers?: () => void;
 	/** Edits a value in place (ValueEditing), where the host writes the text and the page shows its values unchanged. */
 	readonly edit?: ValueEditing;
 	/**

@@ -1,6 +1,10 @@
 import { isPlainObject, messageOf, NUMBER } from '../infer/guards';
 import { setOwn } from '../infer/record';
-import { parseJson, stringify } from '../infer/json';
+import { asSpelledJson, parseJson, stringify } from '../infer/json';
+import {
+	keepingSpellings,
+	rememberSpelling
+} from '../infer/values/written-digits';
 import { isYamlName, parseYaml } from '../infer/formats/yaml';
 import {
 	isDelimitedName,
@@ -494,7 +498,9 @@ function numbersAlike(a: Row[], b: Row[]) {
 				continue;
 			for (const r of text) {
 				const v = r[key];
-				if (typeof v === 'string' && NUMBER.test(v)) r[key] = Number(v);
+				if (typeof v !== 'string' || !NUMBER.test(v)) continue;
+				r[key] = Number(v);
+				rememberSpelling(r, key, v, r[key]);
 			}
 		}
 }
@@ -535,7 +541,8 @@ function combineData(
 		try {
 			ok.push({
 				...f,
-				...parseFile(f, reading),
+				// Its numbers keep their spelling in the combined text: `16.90`, not `16.9`.
+				...keepingSpellings(() => parseFile(f, reading)),
 				index
 			});
 		} catch (e) {
@@ -631,7 +638,7 @@ function combineData(
 		: ok
 				.map(
 					(f, i) =>
-						`\t${stringify(keys[i])}: ${indent(f.converted ? stringify(f.value, '\t') : f.text, '\t')}`
+						`\t${stringify(keys[i])}: ${indent(f.converted ? stringify(f.value, '\t', asSpelledJson) : f.text, '\t')}`
 				)
 				.join(',\n');
 	const allObjects = ok.every(

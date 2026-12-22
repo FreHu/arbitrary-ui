@@ -3,14 +3,14 @@
 	import { below } from '../floating';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
-		jsonPatch,
 		markdownOf,
+		patchText,
 		type Compared
 	} from '@arbitrary-ui/core/infer/patch';
 	import { copyText } from '../clipboard';
 	import ContextMenu from '../ContextMenu.svelte';
 	import { BUTTON } from './table-view';
-	import { stringify } from '@arbitrary-ui/core/infer/json';
+	import { settings } from '../context';
 
 	/**
 	 * Offers a comparison's "Copy differences…" button: what differs under its rules, as a Markdown list
@@ -23,15 +23,17 @@
 		compared: () => Compared;
 	} = $props();
 
+	const s = settings();
 	let at = $state<{ x: number; y: number }>();
 	let button = $state<HTMLButtonElement>();
 
 	function copy(as: 'markdown' | 'patch') {
+		s.spellNumbers?.();
 		const c = compared();
 		const text =
 			as === 'markdown'
 				? markdownOf(c.changes, c, c.columns, c.expected)
-				: `${stringify(jsonPatch(c.changes), 2)}\n`;
+				: patchText(c.changes);
 		at = undefined;
 		copyText(text, button);
 	}

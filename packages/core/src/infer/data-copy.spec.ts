@@ -90,7 +90,7 @@ describe('a copy of a data file with the added fields', () => {
 			expect(copy.text).toContain('d: 3.10\n');
 		});
 
-		it('from TOML where JSON has the spelling, else as the same number', () => {
+		it('from TOML where JSON has the spelling, else with the same decimals', () => {
 			const text = [
 				'1234 = 1.50 # 2.50',
 				'day = 1979-05-27',
@@ -115,8 +115,8 @@ describe('a copy of a data file with the added fields', () => {
 			expect(out.replace(/\s+/g, '')).toContain(
 				'"mixed":[1.10,{"5":1E5,"z":{}},31,[2.0],4.0]'
 			);
-			expect(out).toContain('"big": 1000.5');
-			expect(out.replace(/\s+/g, '')).toContain('[{"v":1.0},{"v":2}]');
+			expect(out).toContain('"big": 1000.50');
+			expect(out.replace(/\s+/g, '')).toContain('[{"v":1.0},{"v":2.0}]');
 		});
 
 		it('from XML, whose copy is JSON', () => {

@@ -15,7 +15,9 @@ import {
 } from './compare';
 import {
 	copyKeepingWritten,
+	rememberSpelling,
 	rememberWritten,
+	spellingAt,
 	writtenAt,
 	writtenPair,
 	type WrittenPair
@@ -29,7 +31,7 @@ import {
 } from './diff';
 import { isPlainObject, pointerOf as pointer } from './guards';
 import type { AuiOptions, Path } from './aui';
-import { stringify } from './json';
+import { asSpelledJson, stringify } from './json';
 import type { TranslationsFound } from './placeholders';
 import { shorten } from './shorten';
 import type { ExpectedChanges } from './aui';
@@ -67,6 +69,34 @@ function change<T extends Change | SeenExpected>(
 	return c;
 }
 
+/** Remembers on a change how its `before` and `after` are spelled where they stand, `a[ka]` and `b[kb]`; returns it. */
+function spell<T extends Change | SeenExpected>(
+	c: T,
+	a: unknown,
+	ka: string | number,
+	b: unknown,
+	kb: string | number = ka
+): T {
+	for (const [side, holder, key] of [
+		['before', a, ka],
+		['after', b, kb]
+	] as const) {
+		const text = spellingAt(holder, key);
+		if (text !== undefined) rememberSpelling(c, side, text, c[side]);
+	}
+	return c;
+}
+
+/** Spells the change of a value itself, among those found at and below it: the ones below are spelled where they are found. */
+const spellOwn = (
+	changes: Change[],
+	depth: number,
+	...where: [unknown, string | number, unknown, (string | number)?]
+) => {
+	for (const c of changes) if (c.path.length === depth) spell(c, ...where);
+	return changes;
+};
+
 /**
  * Lists what turns `a` into `b`, under `rules` (paths inside a side). Within one list, its items'
  * own changes come first, then removals from the end back, then additions, so every index
@@ -90,13 +120,19 @@ export function valueChanges(
 	if (isPlainObject(a) && isPlainObject(b)) {
 		const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
 		return keys.flatMap((k) =>
-			valueChanges(
-				a[k],
-				b[k],
-				rules,
-				[...path, k],
-				[...label, k],
-				writtenPair(a, k, b)
+			spellOwn(
+				valueChanges(
+					a[k],
+					b[k],
+					rules,
+					[...path, k],
+					[...label, k],
+					writtenPair(a, k, b)
+				),
+				path.length + 1,
+				a,
+				k,
+				b
 			)
 		);
 	}
@@ -163,13 +199,19 @@ function listChanges(
 		const both = Math.min(a.length, b.length);
 		for (let i = 0; i < both; i++)
 			nested.push(
-				...valueChanges(
-					a[i],
-					b[i],
-					rules,
-					[...path, i],
-					[...label, String(i)],
-					writtenPair(a, i, b)
+				...spellOwn(
+					valueChanges(
+						a[i],
+						b[i],
+						rules,
+						[...path, i],
+						[...label, String(i)],
+						writtenPair(a, i, b)
+					),
+					path.length + 1,
+					a,
+					i,
+					b
 				)
 			);
 		for (let i = both; i < a.length; i++) removed.push(i);
@@ -177,35 +219,54 @@ function listChanges(
 	}
 	return [
 		...nested,
-		...removed.reverse().map((i) =>
-			change(
-				{
-					op: 'remove',
-					path: [...path, i],
-					label: [...label, names[i] ?? String(i)],
-					before: a[i]
-				},
-				writtenPair(a, i, undefined)
-			)
+		...removed.reverse().map(
+			(i) =>
+				spellOwn(
+					[
+						change(
+							{
+								op: 'remove',
+								path: [...path, i],
+								label: [...label, names[i] ?? String(i)],
+								before: a[i]
+							},
+							writtenPair(a, i, undefined)
+						)
+					],
+					path.length + 1,
+					a,
+					i,
+					undefined
+				)[0]
 		),
-		...added.map((j) =>
-			change(
-				{
-					op: 'add',
-					path: [...path, '-'],
-					label: [...label, itemName(b[j])],
-					after: b[j]
-				},
-				writtenPair(undefined, j, b)
-			)
+		...added.map(
+			(j) =>
+				spellOwn(
+					[
+						change(
+							{
+								op: 'add',
+								path: [...path, '-'],
+								label: [...label, itemName(b, j)],
+								after: b[j]
+							},
+							writtenPair(undefined, j, b)
+						)
+					],
+					path.length + 1,
+					undefined,
+					j,
+					b
+				)[0]
 		)
 	];
 }
 
 /** Names an added item as a list does: by its id, else by what it holds. */
-function itemName(x: unknown): string {
+function itemName(list: unknown[], j: number): string {
+	const x = list[j];
 	const id = isPlainObject(x) ? identityField([[x]]) : undefined;
-	return id ? String((x as Record<string, unknown>)[id]) : shown(x);
+	return id ? String((x as Record<string, unknown>)[id]) : shownAt(list, j);
 }
 
 /**
@@ -241,24 +302,45 @@ export function rowChanges(diff: TableDiff, rules?: CompareRules): Change[] {
 	];
 }
 
+/** Lists the changes as JSON Patch operations; written out by patchText, so numbers keep their decimals. */
 export function jsonPatch(changes: Change[]): PatchOperation[] {
 	return changes.map((c): PatchOperation => {
 		if (c.op === 'remove') return { op: 'remove', path: pointer(c.path) };
 		const op = { op: c.op, path: pointer(c.path), value: c.after };
 		const written = writtenAt(c, 'after');
 		if (written) rememberWritten(op, 'value', written);
+		const spelled = spellingAt(c, 'after');
+		if (spelled !== undefined) rememberSpelling(op, 'value', spelled, c.after);
 		return op;
 	});
 }
 
+/** Writes the changes as a JSON Patch, each number as its file spells it: `16.90`, still a number. */
+export const patchText = (changes: Change[]) =>
+	`${stringify(jsonPatch(changes), 2, asSpelledJson)}\n`;
+
 /** Sets the length past which a value in the list is cut and ends in `…`. */
 const SHOWN_LENGTH = 60;
 
-/** Writes a value for the list: text as it is, anything else as JSON, cut short. */
-function shown(v: unknown, written?: string): string {
-	const s = written ?? (typeof v === 'string' ? v : (stringify(v) ?? 'null'));
-	return shorten(s, SHOWN_LENGTH);
+/** Writes the value at `holder[key]` for the list: text as it is, anything else as JSON, a number as its file spells it; cut short. */
+function shownAt(holder: object, key: string | number): string {
+	const v = (holder as Record<string | number, unknown>)[key];
+	if (typeof v === 'string') return shorten(v, SHOWN_LENGTH);
+	// A list of one: a number's spelling is kept by what holds it.
+	const alone = [v];
+	const written = writtenAt(holder, key);
+	if (written) rememberWritten(alone, 0, written);
+	const spelled = spellingAt(holder, key);
+	if (spelled !== undefined) rememberSpelling(alone, 0, spelled, v);
+	return shorten(
+		stringify(alone, undefined, asSpelledJson).slice(1, -1),
+		SHOWN_LENGTH
+	);
 }
+
+/** Writes one side of a change for the list. */
+const shown = (c: Change | SeenExpected, side: 'before' | 'after') =>
+	shownAt(c, side);
 
 /** Wraps any text in a markdown code fence, using more backticks than the longest run inside it. */
 function code(s: string): string {
@@ -295,17 +377,17 @@ export function markdownOf(
 				if (c.op === 'add')
 					return t('patch.added', {
 						path,
-						value: code(shown(c.after, writtenAt(c, 'after')))
+						value: code(shown(c, 'after'))
 					});
 				if (c.op === 'remove')
 					return t('patch.removed', {
 						path,
-						value: code(shown(c.before, writtenAt(c, 'before')))
+						value: code(shown(c, 'before'))
 					});
 				return t('patch.changed', {
 					path,
-					before: code(shown(c.before, writtenAt(c, 'before'))),
-					after: code(shown(c.after, writtenAt(c, 'after')))
+					before: code(shown(c, 'before')),
+					after: code(shown(c, 'after'))
 				});
 			})
 	];
@@ -331,8 +413,8 @@ function expectedList(expected: SeenExpected[]): string {
 	const lines = expected.map((e) => {
 		const values = {
 			path: code(e.label.join('.')),
-			before: code(shown(e.before, writtenAt(e, 'before'))),
-			after: code(shown(e.after, writtenAt(e, 'after')))
+			before: code(shown(e, 'before')),
+			after: code(shown(e, 'after'))
 		};
 		return e.note
 			? t('patch.expectedNoted', { ...values, note: e.note })
@@ -371,14 +453,19 @@ export function expectedSeen(
 ): SeenExpected[] {
 	return diff.rows.flatMap((r) =>
 		r.expected.map((field) =>
-			change(
-				{
-					label: [r.label, field],
-					before: r.before?.[field],
-					after: r.after?.[field],
-					note: expected?.[String(r.key)]?.[field]?.note
-				},
-				writtenPair(r.before, field, r.after)
+			spell(
+				change(
+					{
+						label: [r.label, field],
+						before: r.before?.[field],
+						after: r.after?.[field],
+						note: expected?.[String(r.key)]?.[field]?.note
+					},
+					writtenPair(r.before, field, r.after)
+				),
+				r.before,
+				field,
+				r.after
 			)
 		)
 	);
@@ -507,9 +594,15 @@ export function splitExpected(
 		if (!e || !sameCellValue(c.before, e.from) || !sameCellValue(c.after, e.to))
 			return true;
 		seen.push(
-			change(
-				{ label: c.label, before: c.before, after: c.after, note: e.note },
-				[writtenAt(c, 'before'), writtenAt(c, 'after')]
+			spell(
+				change(
+					{ label: c.label, before: c.before, after: c.after, note: e.note },
+					[writtenAt(c, 'before'), writtenAt(c, 'after')]
+				),
+				c,
+				'before',
+				c,
+				'after'
 			)
 		);
 		return false;

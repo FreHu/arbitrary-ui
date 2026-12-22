@@ -355,6 +355,43 @@ describe('diffFiles', () => {
 		]);
 	});
 
+	it('writes numbers with their decimals as in the files, in the list and the patch', async () => {
+		const files = {
+			'old.csv': 'sku;price;note\nA;16,90;x\nB;2,00;x\nC;1 004,40;x\n',
+			'new.csv': 'sku;price;note\nN;5,00;x\nA;17,40;x\nB;2,00;x\n'
+		};
+		const comma = await diffFiles(write(files), { ...o, format: 'markdown' });
+		const list = [
+			'- `sku A.price`: `16.90` → `17.40`',
+			'- `sku C` removed, was `{"sku":"C","price":1004.40,"note":"x"}`',
+			'- `sku N` added: `{"sku":"N","price":5.00,"note":"x"}`'
+		];
+		expect(comma.text.trim().split('\n').slice(2)).toEqual(list);
+		const patch = await diffFiles(write(files), { ...o, format: 'patch' });
+		expect(patch.text).toContain('"value": 17.40\n');
+		expect(patch.text).toContain('"price": 5.00');
+		expect(JSON.parse(patch.text)[0].value).toBe(17.4);
+		// JSON files, lists inside them, and a change that was expected.
+		const json = await diffFiles(
+			write({
+				'a.json': '{ "total": 16.90, "rates": [1.50, 2], "fee": 1.10 }',
+				'b.json': '{ "total": 17.00, "rates": [1.70, 2, 3.00], "fee": 1.20 }'
+			}),
+			{
+				...o,
+				format: 'markdown',
+				auiText:
+					'{ "$": { "expected": { "$": { "fee": { "from": 1.1, "to": 1.2 } } } } }'
+			}
+		);
+		expect(json.text.split('\n').filter((l) => l.startsWith('- '))).toEqual([
+			'- `total`: `16.90` → `17.00`',
+			'- `rates.0`: `1.50` → `1.70`',
+			'- `rates.3.00` added: `3.00`',
+			'- `fee`: `1.10` → `1.20`'
+		]);
+	});
+
 	it('two CSV exports: a number counts by its value, however many decimals are written in either file', async () => {
 		// `2.30` beside `1.5` alone reads as a version; beside the other file's numbers, as a number.
 		const paths = write({

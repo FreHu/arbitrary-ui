@@ -5,8 +5,8 @@ import { masked, maskedText } from '@arbitrary-ui/core/infer/as-shown';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import {
 	comparisonOf,
-	jsonPatch,
-	markdownOf
+	markdownOf,
+	patchText
 } from '@arbitrary-ui/core/infer/patch';
 import { translationsFound } from '@arbitrary-ui/core/infer/placeholders';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -24,7 +24,7 @@ import {
 	readData
 } from './export-file';
 import type { DIFF_FORMATS } from './command-options';
-import { stringify } from '@arbitrary-ui/core/infer/json';
+import { keepingSpellings } from '@arbitrary-ui/core/infer/values/written-digits';
 
 export interface DiffOptions {
 	/** Lays over the aui files, as `export --options` does. */
@@ -85,7 +85,7 @@ export async function diffFiles(
 		warnings,
 		o.language
 	);
-	const value = parseResponse(c.text).value;
+	const value = keepingSpellings(() => parseResponse(c.text).value);
 	// Two texts (markdown): each masked as written, then their difference line by line, as `git diff`
 	// writes it.
 	const texts = textPair(value);
@@ -119,7 +119,7 @@ export async function diffFiles(
 			warnings.push(`${w.key} (${w.language}): ${w.problems.join(' ')}`);
 	const text =
 		o.format === 'patch'
-			? `${stringify(jsonPatch(compared.changes), 2)}\n`
+			? patchText(compared.changes)
 			: markdownOf(
 					compared.changes,
 					compared,

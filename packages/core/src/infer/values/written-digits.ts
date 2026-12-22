@@ -13,8 +13,8 @@ const WRITTEN = new WeakMap<object, Map<string, DecimalText>>();
 
 /**
  * Holds, per object, how each of its numbers is spelled in its file where that isn't how JavaScript
- * writes it: `1.50`, `1E5`, `0x1F`. Only for writing a file again (data-copy.ts): kept apart from
- * WRITTEN, as nothing shows or counts by it, and filled only inside keepingSpellings.
+ * writes it: `1.50`, `1E5`, `0x1F`. Only for writing a file again (data-copy.ts), or a comparison's
+ * differences (patch.ts): kept apart from WRITTEN, as nothing shows or counts by it, and filled only inside keepingSpellings.
  */
 const SPELLED = new WeakMap<object, Map<string, string>>();
 
@@ -115,6 +115,23 @@ export function carryWritten(
 	if (written !== undefined) rememberWritten(to, as, written);
 	const spelled = spellingAt(from, key);
 	if (spelled !== undefined) rememberSpelling(to, as, spelled, to[as]);
+}
+
+/**
+ * Gives the numbers of `to` the spelling the same numbers have in `from`, the same document read inside
+ * keepingSpellings: for a document read without, once something writes it out.
+ */
+export function carrySpellings(from: unknown, to: unknown) {
+	if (typeof from !== 'object' || typeof to !== 'object' || !from || !to)
+		return;
+	const target = to as Record<string, unknown>;
+	for (const [k, v] of Object.entries(from)) {
+		if (typeof v === 'object') carrySpellings(v, target[k]);
+		else if (typeof v === 'number' && Object.is(target[k], v)) {
+			const text = spellingAt(from, k);
+			if (text !== undefined) rememberSpelling(to, k, text, v);
+		}
+	}
 }
 
 /**

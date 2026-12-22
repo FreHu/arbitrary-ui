@@ -15,6 +15,8 @@
 		type AuiEdit
 	} from '@arbitrary-ui/core/infer/aui-edit';
 	import { valueAt } from '@arbitrary-ui/core/infer/guards';
+	import { carrySpellings } from '@arbitrary-ui/core/infer/values/written-digits';
+	import { parseSpelled } from '@arbitrary-ui/core/infer/wire';
 	import { SvelteMap } from 'svelte/reactivity';
 	import {
 		choiceBase,
@@ -578,6 +580,11 @@
 		},
 		get text() {
 			return doc.value === value ? text : undefined;
+		},
+		spellNumbers() {
+			if (!text || listed) return;
+			const read = parseSpelled(text.text, text.format);
+			carrySpellings(valueAt(read, shownPath), doc.value);
 		},
 		// A masked or selected value isn't the text's: nothing of it is edited.
 		get edit() {
