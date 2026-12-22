@@ -1,9 +1,9 @@
 // Leaves fields out of a copy of the data (added-fields.ts adds them): the ones named, and the ones the
 // options hide. What goes is decided by the data and the names given, never by how the page draws a
 // list or how many items it has: a file with one order loses what a file with two does.
+import { everyItem } from './added-fields';
 import {
 	pathPattern,
-	EACH,
 	matches,
 	parsePattern,
 	type AuiOptions,
@@ -52,9 +52,6 @@ interface List {
 	header: readonly string[];
 }
 
-/** Turns a path's list positions into every item's. */
-export const everyItem = (path: Path): Path =>
-	path.map((p) => (typeof p === 'number' ? EACH : p));
 const placeOf = (path: Path) =>
 	pathPattern(everyItem(path)).replaceAll('[*]', '[]');
 
@@ -106,7 +103,30 @@ function outermost(
 	return out;
 }
 
-/** Finds the lists at the places `tables` names, and every list's place for a name that is close. */
+/** Lists the places of the data's lists of objects, at any depth, the items of a list as one: `$.orders[].lines`. */
+export function listPlaces(value: unknown): string[] {
+	const out = new Set<string>();
+	eachBranch(value, (v, path) => {
+		if (listOfObjects(v, path)) out.add(placeOf(path));
+	});
+	return [...out];
+}
+
+/** Visits every list and object of the data, outer before inner, each with its path. */
+export function eachBranch(
+	value: unknown,
+	visit: (v: unknown[] | Record<string, unknown>, path: Path) => void,
+	path: Path = []
+): void {
+	if (!Array.isArray(value) && !isPlainObject(value)) return;
+	visit(value, path);
+	for (const [k, x] of Array.isArray(value)
+		? value.entries()
+		: Object.entries(value))
+		eachBranch(x, visit, [...path, k]);
+}
+
+/** Finds the lists at the places `tables` names. */
 function listsAt(value: unknown, tables: readonly string[]) {
 	const wanted = tables.map((raw) => {
 		const segments = parsePattern(raw);
@@ -117,31 +137,24 @@ function listsAt(value: unknown, tables: readonly string[]) {
 		return { raw, segments, met: false };
 	});
 	const found: Found = { lists: [], empty: false };
-	const places = new Set<string>();
-	const walk = (v: unknown, path: Path) => {
-		if (typeof v !== 'object' || v === null) return;
-		const list = listOfObjects(v, path);
-		if (list) places.add(placeOf(path));
+	eachBranch(value, (v, path) => {
 		const asked = wanted.filter((w) => matches(w.segments, path));
-		if (asked.length) {
-			const named =
-				list
-				?? (isRecords(v)
-					? { path, items: Object.values(v), header: [] }
-					: undefined);
-			if (named) found.lists.push(named);
-			else if (Array.isArray(v) && !v.length) found.empty = true;
-			if (named ?? (Array.isArray(v) && !v.length))
-				for (const w of asked) w.met = true;
-		}
-		if (Array.isArray(v)) v.forEach((x, i) => walk(x, [...path, i]));
-		else for (const [k, x] of Object.entries(v)) walk(x, [...path, k]);
-	};
-	walk(value, []);
+		if (!asked.length) return;
+		const named =
+			listOfObjects(v, path)
+			?? (isRecords(v)
+				? { path, items: Object.values(v), header: [] }
+				: undefined);
+		if (named) found.lists.push(named);
+		else if (Array.isArray(v) && !v.length) found.empty = true;
+		else return;
+		for (const w of asked) w.met = true;
+	});
 	const missed = wanted.find((w) => !w.met);
 	if (missed) {
+		const places = listPlaces(value);
 		const close = closestName(missed.raw, places);
-		const all = [...places].slice(0, 10).join(', ');
+		const all = places.slice(0, 10).join(', ');
 		throw new Error(
 			`--table: no list of objects at ${missed.raw}${close ? ` (did you mean ${close}?)` : ''}. ${all ? `Lists in the data: ${all}.` : 'The data has none.'}`
 		);

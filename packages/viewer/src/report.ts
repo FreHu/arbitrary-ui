@@ -5,12 +5,16 @@
 import {
 	columnKinds,
 	tryFormula,
+	type FormulaOptions,
 	type FormulaProblem,
 	type FormulaTrial
 } from '@arbitrary-ui/core/infer/formula/table';
+import { problemText } from '@arbitrary-ui/core/infer/formula/words';
 import {
 	EACH,
+	matches,
 	measureParts,
+	parsePattern,
 	pathPattern,
 	writtenMeasure,
 	type FieldOptions,
@@ -248,19 +252,37 @@ export function tablePaths(
 		schemaOptions,
 		[],
 		(v, place, optionsAt, { patternOf }) => {
-			const drawn = shownTable(
-				v,
-				place.key,
-				place.parent,
-				place.path,
-				optionsAt
-			);
+			const table = tableOfItems(v, place, optionsAt);
 			return (
-				drawn && { path: patternOf(place.path), columns: [...drawn.columns] }
+				table && { path: patternOf(place.path), columns: [...table.columns] }
 			);
 		}
 	);
 }
+
+/**
+ * Reads a list of objects as the table a `compute` option makes it, however few its items: a formula
+ * works on one order as on two, though the page draws one as its fields.
+ */
+const tableOfItems = (
+	v: unknown,
+	place: TablePlace,
+	optionsAt: OptionsAt,
+	clock?: FormulaOptions
+) =>
+	shownTable(
+		v,
+		place.key,
+		place.parent,
+		place.path,
+		(path) => {
+			const given = optionsAt(path);
+			return path.length === place.path.length
+				? { ...given, compute: given?.compute ?? {} }
+				: given;
+		},
+		clock
+	);
 
 /**
  * Calls `visit` on every place at the top of the document's nesting that may be a table, as the page
@@ -391,6 +413,17 @@ function unknownFieldsWarning(
 	return `${formula} reads no column ${unknown.map(unknownNameText).join(', ')}, so it gives nothing from ${them}.`;
 }
 
+/** Says which tables a formula is tried on, and how much of what it gives comes back. */
+export interface TrialOptions {
+	/** Names the one table to try it on, at any depth (`$.orders[].lines`); unset, every outermost one. */
+	table?: string;
+	/**
+	 * Asks for every item's value, `null` where the formula failed, however long it takes. The caller tells
+	 * what the formula reads that isn't there: one table's `warnings` say only what other formulas got wrong.
+	 */
+	every?: boolean;
+}
+
 /**
  * Tries a formula on every table the page shows at the top of the document's nesting, as the
  * `compute` option would run it there: what it gives, its first values, the items it fails for, and
@@ -403,37 +436,47 @@ export function formulaTrialOf(
 	format: FormatOptions,
 	schemaOptions?: AuiOptions,
 	at: Path = [],
-	first?: number
+	o: TrialOptions = {}
 ): TableTrial[] {
-	const clock = { timeZone: format.timeZone };
+	const clock = {
+		timeZone: format.timeZone,
+		...(o.every && { budgetMs: Infinity })
+	};
+	const asked = o.table === undefined ? undefined : parsePattern(o.table);
 	return eachTable(
 		value,
 		auiOptions,
 		schemaOptions,
 		at,
 		(v, place, optionsAt, { ids, patternOf }) => {
-			const drawn = shownTable(
-				v,
-				place.key,
-				place.parent,
-				place.path,
-				optionsAt,
-				clock
-			);
+			// A markdown block goes by its name too.
+			if (
+				o.table !== undefined
+				&& !(asked && matches(asked, place.path))
+				&& patternOf(place.path) !== o.table
+			)
+				return undefined;
+			const drawn = tableOfItems(v, place, optionsAt, clock);
 			if (!drawn) return undefined;
 			const trial = tryFormula(
 				drawn.rows,
 				drawn.columns.filter((c) => !isIdColumn(c, ids)),
 				formula,
 				(c) => optionsAt([...place.path, EACH, c]),
-				{ ...clock, computed: drawn.computed, first }
+				{ ...clock, computed: drawn.computed, every: o.every }
 			);
+			const warnings = [
+				...(trial.unknown && !o.every
+					? [unknownFieldsWarning('The formula', trial.unknown)]
+					: []),
+				...drawn.formulaProblems
+					.filter((p) => !p.link && trial.reads.includes(p.name))
+					.map((p) => problemText(p, p.name))
+			];
 			return {
 				path: patternOf(place.path),
 				...trial,
-				...(trial.unknown && {
-					warnings: [unknownFieldsWarning('The formula', trial.unknown)]
-				})
+				...(warnings.length && { warnings })
 			};
 		}
 	);

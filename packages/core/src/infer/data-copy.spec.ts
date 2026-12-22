@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { copyWithAddedFields } from './data-copy';
 import { EACH, type AuiOptions } from './aui';
 import type { DropOptions } from './drop-fields';
@@ -596,6 +596,27 @@ describe('a copy of a data file with the added fields', () => {
 			expect(() => drop('id,email\n', 'o.csv', { drop: ['emial'] })).toThrow(
 				'did you mean "email"?'
 			);
+		});
+
+		it('a formula’s source columns, worked out past the time a page gives it', () => {
+			vi.spyOn(performance, 'now').mockImplementation(
+				(
+					(t) => () =>
+						(t += 5000)
+				)(0)
+			);
+			const rows = Array.from({ length: 3000 }, (_, a) => ({ a }));
+			const copy = drop(
+				JSON.stringify(rows),
+				'o.json',
+				{ drop: ['a'] },
+				{ $: { compute: { r: 'a + 1' } } }
+			);
+			vi.restoreAllMocks();
+			expect(copy.text).not.toContain('null');
+			expect(copy.formulas).toEqual([
+				{ path: [], name: 'r', formula: 'a + 1', items: 3000, failed: 0 }
+			]);
 		});
 
 		it('refuses a name that is no column, with the closest one, whatever else matched', () => {

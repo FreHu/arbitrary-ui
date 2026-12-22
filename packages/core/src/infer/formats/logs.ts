@@ -300,3 +300,7 @@ export function pinoLevelOptions(rows: Record<string, unknown>[]): AuiOptions {
 
 /** Tells whether a name says a log: `.log`, or JSON lines (`.jsonl`, `.ndjson`, `.clef`). */
 export const isLogName = (name: string) => readerKindOf(name) === 'log';
+
+/** Gives a log's items: one line of JSON lines reads as its object, an item as any other line's. */
+export const logItems = (name: string, value: unknown): unknown =>
+	isLogName(name) && isPlainObject(value) ? [value] : value;

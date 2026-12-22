@@ -149,8 +149,8 @@ function wantsTable(value: unknown, fieldOptions: FieldOptions | undefined) {
 }
 
 /**
- * Gives an empty list a table of no rows when the options name its columns, as a CSV of a header
- * alone does (readDelimited): its headings show, not `[]`.
+ * Gives an empty list a table of no rows when the options name its columns, or compute some beside a CSV's
+ * header: its headings show, not `[]`.
  */
 function emptyTable(
 	value: unknown,
@@ -160,11 +160,13 @@ function emptyTable(
 	if (
 		!Array.isArray(value)
 		|| value.length
-		|| !fieldOptions?.columns?.length
 		|| (view !== 'auto' && view !== 'table')
 	)
 		return undefined;
-	return { kind: 'table', columns: [...fieldOptions.columns], rows: [] };
+	const columns = fieldOptions?.columns?.length
+		? fieldOptions.columns
+		: fieldOptions?.compute && headerColumns(value)?.map(columnKey);
+	return columns && { kind: 'table', columns: [...columns], rows: [] };
 }
 
 /**

@@ -28,6 +28,12 @@ export function rememberHeader(
 	if (leavesColumnOut(names, rows)) HEADERS.set(rows, names);
 }
 
+/** Remembers the header of `rows` for the copy of them, `copy`, too. */
+export function keepHeader(rows: object, copy: object): void {
+	const names = HEADERS.get(rows);
+	if (names) HEADERS.set(copy, names);
+}
+
 /** Gives the header's columns of rows that leave one of them out (rememberHeader); undefined for any other value. */
 export const headerColumns = (rows: unknown): readonly string[] | undefined =>
 	typeof rows === 'object' && rows !== null ? HEADERS.get(rows) : undefined;

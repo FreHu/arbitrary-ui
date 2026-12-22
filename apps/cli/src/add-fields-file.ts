@@ -6,7 +6,16 @@ import {
 	type DataCopy
 } from '@arbitrary-ui/core/infer/data-copy';
 import { everyRowPattern } from '@arbitrary-ui/viewer/render/view-edits';
+import { EACH, type Path } from '@arbitrary-ui/core/infer/aui';
+import { compileFormula } from '@arbitrary-ui/core/infer/formula/compile';
+import {
+	failedText,
+	mistakeText,
+	noTableText,
+	unknownText
+} from './eval-formula';
 import { readDocument, type ReadOptions } from './export-file';
+import { hasEmptyList } from './formula-flags';
 
 export interface AddedFieldsFile {
 	copy: DataCopy;
@@ -31,7 +40,16 @@ export async function addFieldsFile(
 		throw new Error(
 			`${read.name}: no tables to add fields to in a file of this kind.`
 		);
-	const warnings = [...read.warnings];
+	const warnings = [...read.warnings, ...formulaWarnings(copy)];
+	for (const flag of o.compute ?? []) {
+		const name = flag.slice(0, flag.indexOf('=')).trim();
+		const at = o.computeAt?.table;
+		if (
+			!copy.formulas.some((f) => f.name === name)
+			&& !hasEmptyList(read.parsed.value, at)
+		)
+			throw new Error(noTableText('--compute', at, read.parsed.value));
+	}
 	if (copy.lost.includes('comments'))
 		warnings.push(
 			`${read.name}: its comments aren't in the copy${read.parsed.yaml ? ', nor its anchors and quoting' : ''}.`
@@ -44,7 +62,7 @@ export async function addFieldsFile(
 		warnings.push(
 			`${read.name}: its lists are empty, so the names given with --drop, --pick and --table weren't checked.`
 		);
-	else if (!copy.added.length && !copy.dropped.length)
+	else if (!copy.added.length && !copy.dropped.length && !o.compute?.length)
 		warnings.push(
 			drop?.hidden && !drop.drop && !drop.pick
 				? 'No option hides a field the data has: the copy leaves nothing out.'
@@ -52,6 +70,42 @@ export async function addFieldsFile(
 		);
 	return { copy, warnings };
 }
+
+/**
+ * Warns of each formula that gives `null` for some items. Throws where one can't run, reads a field that
+ * isn't there, or fails while a column it reads is left out: the copy would hold neither.
+ */
+function formulaWarnings(copy: DataCopy): string[] {
+	return copy.formulas.flatMap((f) => {
+		const at = everyRowPattern(f.path);
+		if (f.error)
+			throw new Error(
+				mistakeText(`${f.name} at ${at}`, f.formula, f.error, f.name)
+			);
+		if (f.unknown)
+			throw new Error(unknownText(f.name, 'column', f.unknown, at));
+		if (!f.fault) return [];
+		const said = failedText(f.name, at, f.failed, f.items, f.fault);
+		const compiled = compileFormula(f.formula);
+		const reads = 'error' in compiled ? [] : compiled.reads;
+		// A column left out, or a field inside one (a list's hidden price).
+		const gone = reads.filter((name) =>
+			copy.dropped.some((d) =>
+				d.path.length === f.path.length
+					? isUnder(d.path, f.path) && d.fields.includes(name)
+					: isUnder(d.path, [...f.path, EACH, name])
+			)
+		);
+		if (gone.length)
+			throw new Error(
+				`${said}. The copy leaves out ${gone.join(', ')}, so those items would lose both. Keep ${gone.length > 1 ? 'them' : 'it'}, or write a formula that gives a value for every item.`
+			);
+		return [said];
+	});
+}
+
+/** Tells whether a path is at another or inside it. */
+const isUnder = (path: Path, at: Path) => at.every((p, i) => path[i] === p);
 
 function groupByTable(
 	entries: readonly {

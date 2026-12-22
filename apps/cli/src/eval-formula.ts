@@ -1,20 +1,49 @@
-// Evaluates a safe Arbitrary UI formula once against the root document (`@`), returning the JSON
-// value so the CLI can answer pipeline queries without eval or arbitrary JavaScript.
+// Runs formulas where a script reads the answer: once over the whole document (`expr --root`), or for
+// every item of one table (`expr --values`). A mistake in the formula, or a field that isn't there,
+// throws: nothing on stdout looks like an answer that isn't one.
+import {
+	closestName,
+	unknownNames,
+	unknownNameText,
+	type UnknownName
+} from '@arbitrary-ui/core/infer/closest-name';
 import {
 	compileFormula,
 	type FormulaError
 } from '@arbitrary-ui/core/infer/formula/compile';
+import type { FormulaProblem } from '@arbitrary-ui/core/infer/formula/table';
 import { asData, FormulaFault } from '@arbitrary-ui/core/infer/formula/values';
+import { errorText, faultText } from '@arbitrary-ui/core/infer/formula/words';
+import { listPlaces } from '@arbitrary-ui/core/infer/drop-fields';
+import type { TableTrial } from '@arbitrary-ui/viewer/report';
+import { hasEmptyList } from './formula-flags';
 
-function formatCompileError(formula: string, error: FormulaError): string {
-	const name = error.name ? ` (${error.name})` : '';
+/** Says what is wrong with a formula, and marks the place: `expr: No function "sumn". (unknown_function)`. */
+export function mistakeText(
+	what: string,
+	formula: string,
+	error: FormulaError | NonNullable<FormulaProblem['error']>,
+	name = ''
+): string {
+	const said = `${what}: ${errorText(error, name)} (${error.code})`;
+	if (error.end === 0) return said;
 	const caret = `${' '.repeat(error.start)}${'^'.repeat(Math.max(1, error.end - error.start))}`;
-	return `expr: ${error.code}${name}\n  ${formula}\n  ${caret}`;
+	return `${said}\n  ${formula}\n  ${caret}`;
 }
+
+/** Says a formula reads fields that aren't there, each with the closest one: `no column "amuont" at $ (…)`. */
+export const unknownText = (
+	what: string,
+	kind: 'column' | 'field',
+	unknown: readonly UnknownName[],
+	at: string
+) =>
+	`${what}: no ${kind}${unknown.length > 1 ? 's' : ''} ${unknown.map(unknownNameText).join(', ')} at ${at}.`;
 
 /**
  * Compiles and runs `formula` once against `value` (`@` is the root value; top-level keys of an
- * object are also in scope). Throws on syntax/compile errors or runtime `FormulaFault`s.
+ * object are also in scope). Throws on a mistake, a name the document has no field of, and a formula
+ * that fails.
  */
 export function evalRootFormula(
 	formula: string,
@@ -23,12 +52,113 @@ export function evalRootFormula(
 ): unknown {
 	const compiled = compileFormula(formula, { timeZone });
 	if ('error' in compiled)
-		throw new Error(formatCompileError(formula, compiled.error));
+		throw new Error(mistakeText('expr', formula, compiled.error));
+	const isList = Array.isArray(value);
+	const fields =
+		typeof value === 'object' && value !== null && !isList
+			? Object.keys(value)
+			: [];
+	const unknown = unknownNames(compiled.reads, new Set(fields));
+	if (unknown.length)
+		throw new Error(
+			unknownText('expr', 'field', unknown, '$')
+				+ (isList
+					? ` The data is a list: read its items through @, as in @[].${unknown[0].name}.`
+					: '')
+		);
 	try {
 		return asData(compiled.run(value as Record<string, unknown>));
 	} catch (e) {
 		if (e instanceof FormulaFault)
-			throw new Error(`expr: ${e.code} (${formula})`, { cause: e });
+			throw new Error(`expr: ${faultText(e)} (${e.code})\n  ${formula}`, {
+				cause: e
+			});
 		throw e;
 	}
+}
+
+export interface FormulaValues {
+	/** Holds one value per item, in order, `null` where the formula failed. */
+	values: unknown[];
+	warnings: string[];
+}
+
+/**
+ * Takes the values of a formula tried on one table (`formulaTrialOf` with `every`). Throws on a mistake, a
+ * field no item has, and where the data has several tables and none was named, or none at all.
+ */
+export function formulaValues(
+	trials: readonly TableTrial[],
+	formula: string,
+	o: {
+		/** Holds the table --table names. */
+		table?: string;
+		/** Holds the data the formula was tried on. */
+		value: unknown;
+	}
+): FormulaValues {
+	if (!trials.length) {
+		// No items today, so no values.
+		if (hasEmptyList(o.value, o.table)) return { values: [], warnings: [] };
+		throw new Error(noTableText('expr', o.table, o.value));
+	}
+	const paths = [...new Set(trials.map((t) => t.path))];
+	if (paths.length > 1)
+		throw new Error(
+			`expr: the data has several tables (${paths.join(', ')}). Pick one with --table.`
+		);
+	const [{ path, error }] = trials;
+	if (error) throw new Error(mistakeText('expr', formula, error));
+	// A field only some orders' lines have is known.
+	const unknown = (trials[0].unknown ?? []).filter((u) =>
+		trials.every((t) => t.unknown?.some((x) => x.name === u.name))
+	);
+	if (unknown.length)
+		throw new Error(unknownText('expr', 'column', unknown, path));
+	const values = trials.flatMap((t) => t.values.map((v) => v.value));
+	const failed = trials.reduce((n, t) => n + t.failed, 0);
+	const first = trials.find((t) => t.failures.length)?.failures[0];
+	return {
+		values,
+		warnings: [
+			...(first
+				? [
+						failedText(
+							'the formula',
+							path,
+							failed,
+							values.length,
+							new FormulaFault(first.code as FormulaFault['code'], first.detail)
+						)
+					]
+				: []),
+			...new Set(
+				trials.flatMap((t) => (t.warnings ?? []).map((w) => `${path}: ${w}`))
+			)
+		]
+	};
+}
+
+/** Says for how many items a formula failed, and why for the first: their value is `null`. */
+export const failedText = (
+	what: string,
+	at: string,
+	failed: number,
+	items: number,
+	fault: FormulaFault
+) =>
+	`${at}: ${what} gives null for ${failed} of ${items} items. The first: ${faultText(fault)}`;
+
+/** Says there is no table to work a formula out for: at the place named, or in the data at all. */
+export function noTableText(
+	what: string,
+	table: string | undefined,
+	/** Holds the data, whose lists the message names. */
+	value: unknown
+): string {
+	if (table === undefined)
+		return `${what}: the data holds no table.${what === 'expr' ? ' Work the formula out once for the whole document with --root.' : ''}`;
+	const tables = listPlaces(value).slice(0, 10);
+	const close = closestName(table, tables);
+	return `--table: no table at ${table}${close ? ` (did you mean ${close}?)` : ''}. ${tables.length ? `Tables in the data: ${tables.join(', ')}.` : 'The data has none.'}`;
 }

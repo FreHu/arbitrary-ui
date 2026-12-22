@@ -15,10 +15,11 @@ import {
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
 import { tablePaths } from '@arbitrary-ui/viewer/report';
-import { withFormulaFlags } from './formula-flags';
+import { hasEmptyList, withFormulaFlags } from './formula-flags';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
 import { withClefNames } from '@arbitrary-ui/core/infer/formats/clef';
+import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 import { unmatchedKeys } from '@arbitrary-ui/core/infer/unmatched-keys';
 import { exportedPart, selectMatches } from '@arbitrary-ui/core/infer/as-shown';
 import { pointAt, type Match } from '@arbitrary-ui/core/infer/jsonpath';
@@ -68,6 +69,11 @@ export interface ReadOptions {
 	auiText?: string;
 	/** Lists --compute's `name=formula` flags: columns added to the data's one table, or to the one `select` picks. */
 	compute?: readonly string[];
+	/**
+	 * Says the command takes --table and writes what the formulas give as data: `table` is where they go when
+	 * named, and with nowhere or several places to go the command stops, instead of leaving them out.
+	 */
+	computeAt?: { table?: string };
 	/** Holds a JSONPath query (RFC 9535): the page shows and carries only what it finds. */
 	select?: string;
 	/** Replaces the one beside the data with a JSON Schema of the data; `$ref`s resolve from `dir`. */
@@ -311,7 +317,8 @@ export function queryMatches(
 /**
  * Picks the table --compute adds its columns to, as an options key: the part `select` finds when it
  * finds one, else the data's one table. With several tables and no `select`, warns with their paths
- * and takes `$`, where a formula adds nothing unless the document is itself the table.
+ * and takes `$`, where a formula adds nothing unless the document is itself the table; for a command
+ * that writes the values as data (`at`), that throws.
  */
 function computeTarget(
 	value: unknown,
@@ -321,19 +328,26 @@ function computeTarget(
 	name: string,
 	warnings: string[],
 	/** Holds the formulas --compute gives, whose column names pick the table among several. */
-	formulas: readonly string[] = []
+	formulas: readonly string[] = [],
+	at?: ReadOptions['computeAt']
 ): string {
+	if (at?.table !== undefined) return at.table;
 	if (select !== undefined) {
 		const found = queryMatches(value, select, name, '--select');
 		return found.length === 1 ? pathPattern(found[0].path) : '$';
 	}
-	const tables = tablePaths(value, auiOptions, schemaOptions);
+	const tables = tablePaths(logItems(name, value), auiOptions, schemaOptions);
 	const reading = tablesNaming(tables, formulas.join(' '));
 	if (reading.length === 1) return reading[0].path;
+	const problem = tables.length
+		? `--compute: ${name} holds ${tables.length} tables (${tables.map((t) => t.path).join(', ')}). Pick one with ${at ? '--table' : '--select'}.`
+		: `--compute: ${name} holds no table to add a column to.`;
+	const empty = !tables.length && hasEmptyList(value);
+	if (at && !empty) throw new Error(problem);
 	warnings.push(
-		tables.length
-			? `--compute: ${name} holds ${tables.length} tables (${tables.map((t) => t.path).join(', ')}). Pick one with --select.`
-			: `--compute: ${name} holds no table to add a column to.`
+		empty
+			? `${name}: its lists are empty, so --compute adds no column.`
+			: problem
 	);
 	return '$';
 }
@@ -464,7 +478,8 @@ export async function readDocument(
 					o.select,
 					name,
 					warnings,
-					o.compute
+					o.compute,
+					o.computeAt
 				)
 			)
 		: o.auiText;

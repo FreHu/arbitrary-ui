@@ -1,5 +1,68 @@
 import { describe, expect, it } from 'vitest';
-import { evalRootFormula } from './eval-formula';
+import { formulaTrialOf } from '@arbitrary-ui/viewer/report';
+import { evalRootFormula, formulaValues } from './eval-formula';
+
+/** Takes a formula's values from data as `expr --values` does. */
+const valuesOf = (formula: string, value: unknown, table?: string) =>
+	formulaValues(
+		formulaTrialOf(formula, value, {}, {}, undefined, [], {
+			table,
+			every: true
+		}),
+		formula,
+		{ table, value }
+	);
+
+describe('formulaValues', () => {
+	const rows = [
+		{ id: 1, a: 10, b: 2 },
+		{ id: 2, a: 5, b: 0 },
+		{ id: 3, a: 9, b: 3 }
+	];
+
+	it('gives one value per item, in order, null where the formula failed, and says how many and why', () => {
+		expect(valuesOf('a / b', rows)).toEqual({
+			values: [5, null, 3],
+			warnings: [
+				'$: the formula gives null for 1 of 3 items. The first: Division by zero'
+			]
+		});
+	});
+
+	it('gives a list whether there is one item, none, or more than a page shows', () => {
+		expect(valuesOf('a * 2', rows.slice(0, 1)).values).toEqual([20]);
+		expect(valuesOf('a * 2', { orders: rows.slice(0, 1) }).values).toEqual([
+			20
+		]);
+		expect(valuesOf('a * 2', { orders: [] }).values).toEqual([]);
+		const many = Array.from({ length: 3000 }, (_, i) => ({ a: i }));
+		expect(valuesOf('a * 2', many).values).toHaveLength(3000);
+	});
+
+	it('takes several tables only with one named, an inner one’s items in order', () => {
+		const two = { a: [{ k: 1 }], b: [{ k: 2 }, { k: 3 }] };
+		expect(() => valuesOf('k', two)).toThrow(
+			'expr: the data has several tables ($.a, $.b). Pick one with --table.'
+		);
+		expect(valuesOf('k', two, '$.b').values).toEqual([2, 3]);
+		expect(() => valuesOf('k', two, '$.c')).toThrow('did you mean $.a?');
+		const orders = [
+			{ id: 1, lines: [{ q: 1, d: 5 }] },
+			{ id: 2, lines: [{ q: 2 }, { q: 3 }] }
+		];
+		expect(valuesOf('q * 2', orders, '$[].lines').values).toEqual([2, 4, 6]);
+		// Only the first order's line has it: a field all the same.
+		expect(valuesOf('d', orders, '$[].lines').values).toEqual([5, null, null]);
+	});
+
+	it('refuses a mistake, a column that isn’t there and data without a table', () => {
+		expect(() => valuesOf('a +', rows)).toThrow(/missing here[\s\S]*\n {5}\^/);
+		expect(() => valuesOf('aa * 2', rows)).toThrow(
+			'expr: no column "aa" (did you mean "a"?) at $.'
+		);
+		expect(() => valuesOf('a', { a: 1 })).toThrow('with --root');
+	});
+});
 
 describe('evalRootFormula', () => {
 	it('evaluates filter and aggregate expressions against a root array via @', () => {
@@ -44,9 +107,18 @@ describe('evalRootFormula', () => {
 
 	it('reports compile errors with a caret and runtime faults clearly', () => {
 		expect(() => evalRootFormula('unknownFn(1)', {})).toThrow(
-			/unknown_function \(unknownFn\)/
+			/“unknownFn” \(unknown_function\)/
 		);
 		expect(() => evalRootFormula('1 +', {})).toThrow(/syntax[\s\S]*\^/);
 		expect(() => evalRootFormula('1 / 0', {})).toThrow(/divide_by_zero/);
+	});
+
+	it('refuses a name the document has no field of, with the closest one', () => {
+		expect(() =>
+			evalRootFormula('count(peeple)', { people: [{ id: 1 }] })
+		).toThrow('expr: no field "peeple" (did you mean "people"?) at $.');
+		expect(() => evalRootFormula('id', [{ id: 1 }])).toThrow(
+			'read its items through @, as in @[].id.'
+		);
 	});
 });

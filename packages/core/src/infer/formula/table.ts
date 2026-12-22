@@ -376,7 +376,7 @@ export interface FormulaTrial {
 	reads: string[];
 	/** Lists the fields it reads that no column has, each with the closest column; absent when none. */
 	unknown?: UnknownName[];
-	/** Gives its value for the first items, as data holds it. */
+	/** Gives its value for the first items it didn't fail for, as data holds it; with `every`, for all, `null` where it failed. */
 	values: { key: RowKey; value: unknown }[];
 	/** Counts the items it failed for. */
 	failed: number;
@@ -412,6 +412,8 @@ export function tryFormula(
 	optionsFor: OptionsFor,
 	o: FormulaOptions & {
 		first?: number;
+		/** Asks for every item's value, in order. */
+		every?: boolean;
 		/** Holds what each computed column holds, as computeColumns says: a duration's cells hold ms. */
 		computed?: ReadonlyMap<string, ResultKind>;
 	} = {}
@@ -433,8 +435,8 @@ export function tryFormula(
 	const first = o.first ?? 10;
 	const run = computeColumn(inputs, f, o.budgetMs);
 	const values: FormulaTrial['values'] = [];
-	for (let i = 0; i < rows.length && values.length < first; i++)
-		if (!run.errors.has(i))
+	for (let i = 0; i < rows.length && (o.every || values.length < first); i++)
+		if (o.every || !run.errors.has(i))
 			values.push({ key: rows[i].key, value: run.values[i] });
 	const unknown = unknownNames(f.reads, new Set(columns));
 	return {

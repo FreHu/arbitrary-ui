@@ -156,6 +156,94 @@ describe('addFieldsFile', () => {
 		);
 	});
 
+	describe('with a formula', () => {
+		const div = JSON.stringify([
+			{ id: 1, a: 10, b: 2 },
+			{ id: 2, a: 5, b: 0 }
+		]);
+		const run = (
+			compute: string,
+			drop?: string[],
+			text = div,
+			table?: string
+		) =>
+			addFieldsFile(
+				write({ 'div.json': text }),
+				o({ compute: [compute], computeAt: { table } }),
+				drop && { drop }
+			);
+
+		it('stops at a mistake, a field that isn’t there and a name taken', async () => {
+			await expect(run('r=a +')).rejects.toThrow(
+				/^r at \$: A value is missing here/
+			);
+			await expect(run('r=aa * 2')).rejects.toThrow(
+				'r: no column "aa" (did you mean "a"?) at $.'
+			);
+			await expect(run('a=b * 2')).rejects.toThrow('already has a column');
+		});
+
+		it('writes null where it fails and says so, but not beside the columns it reads left out', async () => {
+			const { copy, warnings } = await run('r=a / b', ['id']);
+			expect(copy.text).toBe('[{"a":10,"r":5,"b":2},{"a":5,"r":null,"b":0}]');
+			expect(warnings).toEqual([
+				'$: r gives null for 1 of 2 items. The first: Division by zero'
+			]);
+			await expect(run('r=a / b', ['a,b'])).rejects.toThrow(
+				'The copy leaves out a, b, so those items would lose both.'
+			);
+			const nested =
+				'[{"id":1,"lines":[{"q":"x"}]},{"id":2,"lines":[{"q":1}]}]';
+			await expect(
+				addFieldsFile(
+					write({ 'n.json': nested }),
+					o({
+						compute: ['s=sum(lines[].q)'],
+						auiText: '{ "$[].lines[].q": { "hidden": true } }'
+					}),
+					{ hidden: true }
+				)
+			).rejects.toThrow('The copy leaves out lines');
+		});
+
+		it('works on one item, one line and a header alone as on many', async () => {
+			const one = '[{"a":1,"lines":[{"a":5},{"a":6}]}]';
+			expect((await run('r=a * 2', ['a'], one)).copy.text).toBe(
+				'[{"r":2,"lines":[{"a":5},{"a":6}]}]'
+			);
+			const of = async (name: string, text: string) =>
+				(
+					await addFieldsFile(
+						write({ [name]: text }),
+						o({ compute: ['r=a * 2'], computeAt: {} }),
+						{ drop: ['a'] }
+					)
+				).copy.text;
+			expect(await of('one.jsonl', '{"a":1,"b":2}\n')).toBe('{"r":2,"b":2}\n');
+			expect(await of('head.csv', 'a,b\n')).toBe('r,b\n');
+		});
+
+		it('goes to the table named, stops where there are several or none, and lets an empty list be', async () => {
+			const two = '{"x":[{"a":1}],"y":[{"a":2}]}';
+			await expect(run('r=a * 2', undefined, two)).rejects.toThrow(
+				'Pick one with --table.'
+			);
+			expect((await run('r=a * 2', undefined, two, '$.y')).copy.text).toBe(
+				'{"x":[{"a":1}],"y":[{"a":2,"r":4}]}'
+			);
+			await expect(run('r=a * 2', undefined, two, '$.z')).rejects.toThrow(
+				'--table: no table at $.z'
+			);
+			await expect(run('r=a * 2', undefined, '{"a":1}')).rejects.toThrow(
+				'holds no table'
+			);
+			const none = await run('r=a * 2', undefined, '{"x":[]}');
+			expect(none.warnings).toEqual([
+				'div.json: its lists are empty, so --compute adds no column.'
+			]);
+		});
+	});
+
 	it('targets only tables matching tables patterns when given', async () => {
 		const path = write({
 			'shop.json': JSON.stringify({

@@ -2,7 +2,11 @@
 // converted money) into the data as real fields, for software that can't read the
 // nesting. Computed by the code that fills the table, so the copy holds what the table shows.
 import { isPlainObject } from './guards';
-import type { AuiOptions, Path } from './aui';
+import { EACH, pathPattern, type AuiOptions, type Path } from './aui';
+import type { UnknownName } from './closest-name';
+import type { FormulaProblem } from './formula/table';
+import type { FormulaFault } from './formula/values';
+import { keepHeader } from './header-columns';
 import { setOwn } from './record';
 import { keepWritten } from './values/written-digits';
 import type { ColumnKey, RowKey } from './shape';
@@ -13,6 +17,7 @@ import {
 	shownTable,
 	topPlace,
 	type OptionsAt,
+	type ShownTable,
 	type TablePlace
 } from './shown-table';
 
@@ -26,11 +31,35 @@ export interface AddedFields {
 	after: Map<string, ColumnKey[]>;
 }
 
+/** Tells how one formula of the `compute` option went, over every table at its place (each order's lines). */
+export interface FormulaOutcome {
+	/** Gives the place, every item of a list as one. */
+	path: Path;
+	name: string;
+	formula: string;
+	/** Says why it can't run at all. */
+	error?: FormulaProblem['error'];
+	/** Lists the fields it reads that none of the tables there has; absent when it reads none. */
+	unknown?: UnknownName[];
+	/** Counts the tables' items. */
+	items: number;
+	/** Counts the items it failed for, whose field is `null`. */
+	failed: number;
+	/** Says why it failed for the first of them. */
+	fault?: FormulaFault;
+}
+
+/** Turns a path's list positions into every item's. */
+export const everyItem = (path: Path): Path =>
+	path.map((p) => (typeof p === 'number' ? EACH : p));
+
 export interface WithAddedFields {
 	/** Holds the document with the new fields in every row of their tables. */
 	value: unknown;
 	/** Lists the tables that gained fields, outer before inner. */
 	added: AddedFields[];
+	/** Tells how each formula went: a copy has no chip above a table to say it. */
+	formulas: FormulaOutcome[];
 	/** Gives the options at a place in `value`. */
 	optionsAt: OptionsAt;
 }
@@ -38,7 +67,8 @@ export interface WithAddedFields {
 /**
  * Reads `value` as the viewer reads it (masks applied, wrappers unwrapped) and writes each column the
  * options add to a table into that table's rows, right after the field it comes from. The
- * rows' own fields stay. A cell the table shows empty is `null`, so every row has every field.
+ * rows' own fields stay. A cell the table shows empty is `null`, so every row has every field. The
+ * formulas run to the end, past the time a page gives them: a copy cut off would hold gaps for good.
  * `under` is a schema's options and a YAML file's comments, which `options` override.
  */
 export function withAddedFields(
@@ -48,11 +78,23 @@ export function withAddedFields(
 ): WithAddedFields {
 	const { doc, optionsAt } = readAsShown(value, auiOptions, under);
 	const added: AddedFields[] = [];
+	const outcomes = new Outcomes();
 
 	const walk = (v: unknown, place: TablePlace): unknown => {
 		// Past this, nesting is copied as it is.
 		if (!mayHoldTables(v, place)) return v;
-		const table = tableFields(v, place, optionsAt);
+		const shown = shownTable(
+			v,
+			place.key,
+			place.parent,
+			place.path,
+			optionsAt,
+			{
+				budgetMs: Infinity
+			}
+		);
+		if (shown) outcomes.add(place.path, shown);
+		const table = shown && tableFields(shown, place.path);
 		let changed = false;
 		const inner = innerPlaces(v, place).map(([k, x, at]) => {
 			const y = walk(x, at);
@@ -67,6 +109,7 @@ export function withAddedFields(
 			out = o;
 		}
 		keepWritten(v, out);
+		keepHeader(v, out);
 		if (table) {
 			added.push(table.fields);
 			const rows = out as Record<RowKey, unknown>;
@@ -82,19 +125,53 @@ export function withAddedFields(
 	const out = walk(doc, topPlace());
 	// Outer tables first, as a reader meets them.
 	added.sort((a, b) => a.path.length - b.path.length);
-	return { value: out, added, optionsAt };
+	return { value: out, added, formulas: outcomes.list, optionsAt };
 }
 
-/** Returns the values a table adds to each row, when the value at `path` shows as one and gains any. */
+/** Collects how the formulas went, the tables at one place as one: a field only some orders' lines have is known. */
+class Outcomes {
+	readonly #by = new Map<string, FormulaOutcome>();
+	add(path: Path, table: ShownTable) {
+		const at = everyItem(path);
+		for (const [name, formula] of Object.entries(
+			table.fieldOptions?.compute ?? {}
+		)) {
+			const problem = table.formulaProblems.find(
+				(p) => p.name === name && !p.link
+			);
+			const key = pathPattern([...at, name]);
+			const before = this.#by.get(key);
+			const unknown = before
+				? before.unknown?.filter((u) =>
+						problem?.unknown?.some((p) => p.name === u.name)
+					)
+				: problem?.unknown;
+			const error = before?.error ?? problem?.error;
+			const fault = before?.fault ?? problem?.example?.fault;
+			this.#by.set(key, {
+				path: at,
+				name,
+				formula,
+				...(error && { error }),
+				...(unknown?.length && { unknown }),
+				items: (before?.items ?? 0) + table.rows.length,
+				failed: (before?.failed ?? 0) + (problem?.failed ?? 0),
+				...(fault && { fault })
+			});
+		}
+	}
+	get list() {
+		return [...this.#by.values()];
+	}
+}
+
+/** Returns the values a table adds to each row, when it gains any. */
 function tableFields(
-	value: unknown,
-	{ path, key, parent }: TablePlace,
-	optionsAt: OptionsAt
+	table: ShownTable,
+	path: Path
 ):
 	| { fields: AddedFields; rows: Map<RowKey, Record<string, unknown>> }
 	| undefined {
-	const table = shownTable(value, key, parent, path, optionsAt);
-	if (!table) return undefined;
 	const base = table.shape.columns;
 	const columns = table.columns;
 	const fields = columns.filter((c) => !base.includes(c));

@@ -35,7 +35,9 @@ import { brandUnderKey, readLicenseKey } from './license';
 import { asksHelp, commandHelp, HELP } from './help';
 import { withInput } from './stdin-file';
 import { completionScript, SHELLS } from './completion';
-import { evalRootFormula } from './eval-formula';
+import { evalRootFormula, formulaValues, noTableText } from './eval-formula';
+import { hasEmptyList } from './formula-flags';
+import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
 
 /** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */
 const writtenInPlace = (value: string) => value.trimStart().startsWith('{');
@@ -274,7 +276,7 @@ async function reportCommand(args: string[]) {
 			fields: [],
 			moreFields: 0
 		};
-		const tables = await tablesOf(path, values, (doc) => {
+		const tables = await tablesOf(path, pageOptions(values), (doc) => {
 			const { tables, ...rest } = documentReport(
 				doc.value,
 				doc.auiOptions,
@@ -293,20 +295,30 @@ async function reportCommand(args: string[]) {
 	});
 }
 
+/** Speaks `language` in what the command says from here on. */
+async function speak(language: string) {
+	await loadLanguage(language);
+	useLanguage(language);
+}
+
+/** Reads the data file as its page would, and warns of what the read found. */
+async function pageDocument(path: string, options: ExportOptions) {
+	await speak(options.language);
+	const { doc, warnings } = await exportWithEmbeds(path, options);
+	warn(warnings);
+	return doc;
+}
+
 /**
  * Reads the data file as its page would, warns of what the read and each table found, and returns
  * the tables `make` builds from the document: what report and expr print.
  */
 async function tablesOf<T extends { path: string; warnings?: string[] }>(
 	path: string,
-	values: Parameters<typeof pageOptions>[0],
+	options: ExportOptions,
 	make: (doc: Awaited<ReturnType<typeof exportWithEmbeds>>['doc']) => T[]
 ): Promise<T[]> {
-	const options = pageOptions(values);
-	await loadLanguage(options.language);
-	useLanguage(options.language);
-	const { doc, warnings } = await exportWithEmbeds(path, options);
-	warn(warnings);
+	const doc = await pageDocument(path, options);
 	const tables = make(doc);
 	warn(tables.flatMap((t) => (t.warnings ?? []).map((w) => `${t.path}: ${w}`)));
 	return tables;
@@ -314,62 +326,79 @@ async function tablesOf<T extends { path: string; warnings?: string[] }>(
 
 /**
  * Tries a formula on the data's tables, as JSON: what it holds, its first values, the items it fails
- * for, and every column it can read with what each holds. With `--values`, prints all computed
- * values; with `--root`, runs the formula once against the whole document (`@`).
+ * for, and every column it can read with what each holds. With `--values`, prints one table's values, one
+ * per item; with `--root`, runs the formula once against the whole document (`@`).
  */
 async function exprCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
 		...PAGE_FLAGS,
 		root: { type: 'boolean' },
 		values: { type: 'boolean' },
-		lines: { type: 'boolean' }
+		lines: { type: 'boolean' },
+		table: { type: 'string' }
 	});
 	if (positionals.length !== 2)
 		throw new Error(
 			`expr takes a data file and a formula.\n\n${commandHelp('expr')}`
 		);
+	if (values.lines && !values.values && !values.root)
+		throw new Error('--lines needs --values or --root.');
+	if (values.root) {
+		const other = (['values', 'compute', 'table'] as const).find(
+			(flag) => values[flag] !== undefined
+		);
+		if (other)
+			throw new Error(
+				`--root and --${other}: pick one. --root works the formula out once for the whole document, not for a table's items.`
+			);
+	}
 	const [file, formula] = positionals;
+	const options: ExportOptions = {
+		...pageOptions(values),
+		computeAt: { table: values.table }
+	};
 	await withInput('expr', file, values, async (path) => {
 		if (values.root) {
-			const options = pageOptions(values);
-			await loadLanguage(options.language);
-			useLanguage(options.language);
-			const { doc, warnings } = await exportWithEmbeds(path, options);
-			warn(warnings);
+			const doc = await pageDocument(path, options);
 			const result = evalRootFormula(formula, doc.value, options.timeZone);
-			const text =
-				values.lines && Array.isArray(result)
-					? jsonOut(result, true)
-					: `${stringify(result, 2)}\n`;
-			emit(text, values.out);
+			emit(
+				values.lines
+					? jsonOut(Array.isArray(result) ? result : [result], true)
+					: `${stringify(result, 2)}\n`,
+				values.out
+			);
 			return;
 		}
-		const tables = await tablesOf(path, values, (doc) =>
-			formulaTrialOf(
+		const trials = (doc: Awaited<ReturnType<typeof pageDocument>>) => {
+			const value = logItems(basename(path), doc.value);
+			const found = formulaTrialOf(
 				formula,
-				doc.value,
+				value,
 				doc.auiOptions,
 				doc.format,
 				doc.schemaOptions,
 				doc.path,
-				values.values ? Infinity : undefined
+				{ table: values.table, every: values.values }
+			);
+			if (
+				!found.length
+				&& values.table !== undefined
+				&& !hasEmptyList(value, values.table)
 			)
-		);
+				throw new Error(noTableText('expr', values.table, value));
+			return { found, value };
+		};
 		if (values.values) {
-			if (tables.length === 1 && tables[0].error) {
-				const err = tables[0].error;
-				throw new Error(`expr: ${err.code}${err.name ? ` (${err.name})` : ''}`);
-			}
-			const rows =
-				tables.length === 1
-					? tables[0].values.map((v) => v.value)
-					: tables.map((t) => ({
-							path: t.path,
-							values: t.values.map((v) => v.value)
-						}));
-			emit(jsonOut(rows, values.lines), values.out);
+			const { found, value } = trials(await pageDocument(path, options));
+			const given = formulaValues(found, formula, {
+				table: values.table,
+				value
+			});
+			warn(given.warnings);
+			emit(jsonOut(given.values, values.lines), values.out);
 			return;
 		}
+		const tables = await tablesOf(path, options, (doc) => trials(doc).found);
 		emit(
 			`${stringify({ file: basename(path), formula, tables }, 2)}\n`,
 			values.out
@@ -430,13 +459,20 @@ async function addFieldsCommand(args: string[]) {
 		pick: values.pick,
 		tables: values.table
 	};
-	if (drop.tables?.length && !drop.drop && !drop.pick)
-		throw new Error('--table needs --drop or --pick.');
+	if (drop.tables && !drop.drop && !drop.pick && !values.compute)
+		throw new Error('--table needs --drop, --pick or --compute.');
+	if (drop.tables && drop.tables.length > 1 && values.compute)
+		throw new Error(
+			'--compute goes to one table: name one with --table, and add the others’ columns in a second run.'
+		);
+	const language = systemLanguage();
+	await speak(language);
 	const { copy, warnings } = await addFieldsFile(
 		path,
 		{
 			...readOptions(values),
-			language: systemLanguage()
+			computeAt: { table: drop.tables?.[0] },
+			language
 		},
 		drop.hidden || drop.drop || drop.pick ? drop : undefined
 	);
@@ -478,8 +514,7 @@ async function diffCommand(args: string[]) {
 	if (positionals.length < 2)
 		throw new Error(`diff takes two data files.\n\n${commandHelp('diff')}`);
 	const language = values.lang ?? systemLanguage();
-	await loadLanguage(language);
-	useLanguage(language);
+	await speak(language);
 	const { text, warnings } = await diffFiles(
 		positionals.map((p) => resolve(p)),
 		{
@@ -538,8 +573,7 @@ async function optionsCommand(args: string[]) {
 	});
 	const raw = oneFileArg('options', positionals);
 	const language = values.lang ?? systemLanguage();
-	await loadLanguage(language);
-	useLanguage(language);
+	await speak(language);
 	await withInput('options', raw, values, async (path) => {
 		const { options, warnings } = await optionsOf(path, {
 			...readOptions(values),

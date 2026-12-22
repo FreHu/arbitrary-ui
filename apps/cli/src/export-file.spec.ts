@@ -448,6 +448,19 @@ describe('exportFile', () => {
 		expect(doc.auiOptions['$.orders']?.compute).toBeDefined();
 	});
 
+	it('takes a list of one item as the table --compute adds to, not the list inside it', async () => {
+		const path = write({
+			'one.json':
+				'{ "orders": [{ "qty": 2, "lines": [{ "qty": 1 }, { "qty": 1 }] }] }'
+		});
+		const { doc, warnings } = await exportFile(
+			path,
+			o({ compute: ['double=qty*2'] })
+		);
+		expect(warnings).toEqual([]);
+		expect(doc.auiOptions['$.orders']?.compute).toBeDefined();
+	});
+
 	it('warns where --compute has several tables to choose from', async () => {
 		const path = write({
 			'shop.json':

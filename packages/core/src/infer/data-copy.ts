@@ -2,10 +2,15 @@
 // added-fields.ts), in the file's own format where that can be written: JSON, YAML, CSV and TSV,
 // JSON lines. A CSV's and a JSON-lines file's own cells are kept as written.
 import { fileTypeOf } from '../plugins';
-import { withAddedFields, withFields, type AddedFields } from './added-fields';
+import {
+	everyItem,
+	withAddedFields,
+	withFields,
+	type AddedFields,
+	type FormulaOutcome
+} from './added-fields';
 import {
 	withoutFields,
-	everyItem,
 	type DropOptions,
 	type DroppedFields
 } from './drop-fields';
@@ -14,8 +19,9 @@ import { delimitedField } from './formats/csv-field';
 import { isPlainObject } from './guards';
 import { cellReading, type AuiOptions, type Path } from './aui';
 import { asSpelledJson, parseJson, stringify } from './json';
-import { isLogName } from './formats/logs';
+import { logItems } from './formats/logs';
 import { isMarkdownName } from './markdown';
+import { readAsShown } from './shown-table';
 import { valueText } from './table';
 import { moneyOf } from './values/money';
 import {
@@ -44,6 +50,8 @@ export interface DataCopy {
 	added: AddedFields[];
 	/** Lists the tables that lost fields. */
 	dropped: DroppedFields[];
+	/** Tells how each `compute` formula went: the copy holds `null` where one failed. */
+	formulas: FormulaOutcome[];
 	/** Says the names to drop or keep had nothing to be checked against, as the data holds no item. */
 	unchecked?: true;
 	lost: CopyLoss[];
@@ -84,13 +92,19 @@ function copyOf(
 		versions: cells.flatMap((c) => c.versions),
 		lists: Object.assign({}, ...cells.map((c) => c.lists))
 	});
+	const items = logItems(name, parsed.value);
+	const read =
+		items === parsed.value
+			? items
+			: // Masked by the one line's own paths first.
+				[readAsShown(parsed.value, auiOptions, under).doc];
+	const withAdded = withAddedFields(read, auiOptions, under);
+	const { formulas } = withAdded;
 	const { value, added, dropped, unchecked } = without(
-		withAddedFields(parsed.value, auiOptions, under),
+		withAdded,
 		dropOpts,
 		[auiOptions, under],
-		parsed.csv ? sameHeading(text) : undefined,
-		// One line of JSON lines reads as its object: an item like any other line's.
-		isLogName(name) && isPlainObject(parsed.value)
+		parsed.csv ? sameHeading(text) : undefined
 	);
 	const ext = /\.[^.]+$/.exec(name)?.[0] ?? '';
 	const stem = ext ? name.slice(0, -ext.length) : name;
@@ -105,6 +119,7 @@ function copyOf(
 		name: `${stem}.with-fields${extension}`,
 		added,
 		dropped,
+		formulas,
 		...(unchecked && { unchecked }),
 		lost
 	});
@@ -123,21 +138,23 @@ function copyOf(
 			own ? ext : '.ndjson'
 		);
 	}
+	// Not one line of JSON lines after all: one object over several lines.
+	const whole = read === items ? value : (value as unknown[])[0];
 	if (parsed.yaml) {
 		const documents = yamlDocumentCount(text) > 1;
 		const comments = !!parsed.comments || /^\s*#/m.test(text);
 		return copy(
 			'yaml',
-			stringifyYaml(value, documents),
+			stringifyYaml(whole, documents),
 			comments ? ['comments'] : []
 		);
 	}
 	// Guarded or chunked JSON, a CSV whose rows the app read as something else, XML, TOML.
 	if (parsed.unwrapped || parsed.csv || parsed.xml || parsed.toml)
-		return copy('json', `${spelledJson(value, 2)}\n`, ['format'], '.json');
+		return copy('json', `${spelledJson(whole, 2)}\n`, ['format'], '.json');
 	return copy(
 		'json',
-		spelledJson(value, jsonIndent(text)) + eol,
+		spelledJson(whole, jsonIndent(text)) + eol,
 		isJsonc(text) ? ['comments'] : []
 	);
 }
@@ -150,8 +167,7 @@ function without(
 	{ value, added, optionsAt }: ReturnType<typeof withAddedFields>,
 	o: DropOptions | undefined,
 	layers: readonly (AuiOptions | undefined)[],
-	alike: ((name: string) => readonly string[]) | undefined,
-	oneItem: boolean
+	alike: ((name: string) => readonly string[]) | undefined
 ): {
 	value: unknown;
 	added: AddedFields[];
@@ -159,13 +175,7 @@ function without(
 	unchecked?: true;
 } {
 	if (!o) return { value, added, dropped: [] };
-	const left = withoutFields(
-		oneItem ? [value] : value,
-		o,
-		oneItem ? (path) => optionsAt(path.slice(1)) ?? optionsAt(path) : optionsAt,
-		layers,
-		alike
-	);
+	const left = withoutFields(value, o, optionsAt, layers, alike);
 	const newAt = new Map<string, Set<string>>();
 	const place = (path: Path) => stringify(everyItem(path));
 	for (const a of added) {
@@ -177,7 +187,7 @@ function without(
 		left.dropped.map((d) => [stringify(d.path), new Set(d.fields)])
 	);
 	return {
-		value: oneItem ? (left.value as unknown[])[0] : left.value,
+		value: left.value,
 		added: added.flatMap((a) => {
 			const gone = goneAt.get(place(a.path));
 			if (!gone) return [a];
@@ -306,7 +316,7 @@ function jsonLines(
 	const root = added.find((a) => a.path.length === 0);
 	const droppedRoot = dropped.find((d) => d.path.length === 0);
 	const dropSet = droppedRoot ? new Set<string>(droppedRoot.fields) : undefined;
-	const read = parsed.value as unknown[];
+	const read = Array.isArray(parsed.value) ? parsed.value : [parsed.value];
 	const lines = text.split(/\r?\n/).filter((l) => l.trim());
 	const own = parsed.log === 'json' && lines.length === rows.length;
 	return rows
