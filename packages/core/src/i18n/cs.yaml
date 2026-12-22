@@ -709,6 +709,17 @@ chart:
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
   scatterLabel: '{title}: {count, plural, one {# položka} few {# položky} other {# položek}}, {x} vodorovně, {y} svisle'
+  # In place of a scatter chart with no dot to draw: the options name a column the table doesn't have.
+  # {column} is the name as the options write it.
+  scatterNoColumn: 'Není co vykreslit: tabulka nemá sloupec „{column}“.'
+  # In place of a scatter chart with no dot to draw: the column on the horizontal axis holds only
+  # text. {column} is its name.
+  scatterNoAcross: 'Není co vykreslit: ve sloupci „{column}“ nejsou čísla ani datumy. Bodový graf potřebuje sloupec s čísly nebo datumy na vodorovnou osu a sloupec s čísly na svislou.'
+  # The same for the column on the vertical axis, which takes numbers only.
+  scatterNoUp: 'Není co vykreslit: ve sloupci „{column}“ nejsou čísla. Bodový graf potřebuje sloupec s čísly nebo datumy na vodorovnou osu a sloupec s čísly na svislou.'
+  # In place of a scatter chart with no dot to draw: no item the filters leave has a value in both
+  # columns. {x} is the column on the horizontal axis, {y} the one on the vertical axis.
+  scatterNoPairs: 'Není co vykreslit: žádná ze zobrazených položek nemá „{x}“ i „{y}“.'
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
   scatterTitle: '{y} podle {x}'
@@ -863,6 +874,21 @@ compare:
   # The same, when the path would match written from the comparison instead of from a file's top.
   # {hint} is that path, e.g. $.*.requestId.
   unmatchedRuleHint: 'Pravidlo porovnání pro {path} tu ničemu neodpovídá, a tak nic nevynechá. Cesta se píše od porovnání: {hint}.'
+  # Note above a comparison of two lists: the aui file states the field their items are matched by
+  # ("by"), and it can't be used, as several items have one value of it. {field} is its name, e.g. SKU;
+  # {list} the file it is wrong in; {n} how many items have {value}, formatted. One of the matchedBy…
+  # sentences follows.
+  keyRepeated: 'Položky nejde spárovat podle „{field}“: v souboru {list} {count, plural, one {má {n} položka} few {mají {n} položky} other {má {n} položek}} hodnotu „{value}“.'
+  # The same for the lists at {path} inside the files compared, e.g. $.*.lines.
+  keyRepeatedIn: 'Položky v {path} nejde spárovat podle „{field}“: v jednom ze seznamů v souboru {list} {count, plural, one {má {n} položka} few {mají {n} položky} other {má {n} položek}} hodnotu „{value}“.'
+  # The same, when no item in the file {list} has the field.
+  keyMissing: 'Položky nejde spárovat podle „{field}“: v souboru {list} toto pole žádná nemá.'
+  keyMissingIn: 'Položky v {path} nejde spárovat podle „{field}“: v souboru {list} toto pole žádná nemá.'
+  # The same, when the files compared aren't lists. “by” is the option's name: don't translate it.
+  keyNoList: 'Podle „{field}“ se nic nepáruje: porovnávané soubory jsou objekty, ne seznamy. Nastavte „by“ u pole, které seznam obsahuje.'
+  # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
+  matchedByField: 'Místo toho se párují podle „{field}“.'
+  matchedByValues: 'Místo toho se párují podle svých hodnot.'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} má v každé položce jiný čas.} few {{fields} mají v každé položce jiný čas.} other {{fields} mají v každé položce jiný čas.}}'
@@ -897,6 +923,8 @@ diff:
   # Option in the 'Items matched by' drop-down: items are paired by their order (first with first),
   # not by a column's value.
   byPosition: 'pořadí'
+  # Option in the same drop-down: each item is paired with the one that holds the same values, or most of them.
+  byValues: 'všech hodnot'
   # Status label of a row present in both files whose values differ.
   changed: 'změněno'
   # Status of an item whose changes were all expected.
@@ -1002,8 +1030,23 @@ encoding:
   # Tooltip on a line of text from the file, shown as decoded. Garbled means wrong characters, such
   # as Ã© instead of é.
   sampleTitle: 'První řádek se znaky mimo ASCII, jak byl přečten: je-li rozsypaný, zvolte jiné kódování.'
+  # Shown after saving a file that isn't UTF-8, when the edited text has a character its encoding
+  # can't hold and the format has another way to write it. {char} is the character, {as} what is in the
+  # file for it, e.g. \u0159 or &#x159;, {encoding} an encoding name, e.g. windows-1250. {more} is how many
+  # other characters went the same way, {n} the same formatted.
+  escaped: 'Znak „{char}“ se uložil jako {as}{more, plural, =0 {} one { a stejně tak {n} další znak} few { a stejně tak {n} další znaky} other { a stejně tak {n} dalších znaků}}: kódování {encoding} takový znak nemá.'
   # Note shown beside the encoding dropdown: saving writes the file in the encoding picked there.
   savesAs: 'Uložení toto kódování zachová.'
+  # Title of the question before saving a file whose encoding can't hold a character typed into it.
+  # {file} is a file name, e.g. orders.csv.
+  unfitTitle: 'Uložit {file} v UTF-8?'
+  # Its text. {encoding} is an encoding name, e.g. windows-1250; {char} the character, {code} its
+  # Unicode code point, e.g. U+0159.
+  unfit: 'Soubor je v kódování {encoding}, které nemá znak „{char}“ ({code}). V UTF-8 jdou zapsat všechny znaky, ale program, který čeká {encoding}, může soubor přečíst špatně.'
+  # Its buttons: save in UTF-8 from now on, or close the question with the character selected in the
+  # text, nothing saved.
+  unfitSave: 'Uložit v UTF-8'
+  unfitBack: 'Zpět k textu'
 
 # The browser extension's side panel and DevTools tab, which list the JSON responses captured from
 # a page.
@@ -2062,6 +2105,11 @@ settings:
   browserLanguage: 'Jazyk prohlížeče'
   # Section of the settings: light or dark, theme, fonts, text size.
   sectionAppearance: 'Vzhled'
+  # Checkbox under the fonts dropdown, on by default. An exported page is the standalone HTML page the
+  # Export button saves.
+  exportSystemFonts: 'Exportovat se systémovým písmem'
+  # Tooltip on that checkbox. The names are the fonts the app brings along.
+  exportSystemFontsTitle: 'Exportované stránky použijí písmo toho, kdo je otevře, takže jsou menší. Po vypnutí bude v každé stránce Inter a JetBrains Mono.'
   # Section of the settings: the app’s language, how numbers and dates are written, time zone.
   sectionLanguage: 'Jazyk a formáty'
   # Section of the settings: whether media loads from the web.
@@ -3091,6 +3139,9 @@ document:
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Exportováno z {brand}'
+  # Warning at the top of an exported page whose file is damaged, or was cut off on its way, as in a mail:
+  # its data then doesn't show, or a part of it is missing.
+  exportDamaged: 'Tento soubor je poškozený nebo neúplný, takže v něm data chybí nebo nejsou všechna. Stáhněte ho znovu nebo požádejte o novou kopii.'
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader
@@ -3360,6 +3411,9 @@ keys:
   # Group of keys for changing a table's values in place, once Edit values is on.
   edit: 'Úpravy hodnot'
   editToggle: 'Zapnout nebo vypnout úpravy hodnot'
+  # In place of a key, in the same list: the mouse's double-click, on a table's cell.
+  doubleClick: 'Dvojklik'
+  editOne: 'Upravit jednu buňku, i když jsou úpravy hodnot vypnuté'
   editCell: 'Upravit buňku pod kurzorem; kliknutím upravíte kteroukoli buňku'
   # Enter and Shift+Enter inside a cell's field.
   editKeep: 'Zapsat napsané do souboru a přejít o řádek níž nebo výš'
