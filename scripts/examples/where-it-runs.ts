@@ -95,7 +95,9 @@ What the extension adds, in full: [its README](apps/vscode/README.md), which is 
 - **export**: one \`.html\` page that opens offline, as the app's **Export** saves it.
 - **report**: the page's numbers as JSON: each table's items, totals and groups, counted over every row.
 - **select**, **search** and **expr**: a part of the file, every match of a text, what a formula gives.
+- **add-fields**: a copy of the data with columns added by formula, or left out.
 - **infer-schema**, **diff**, **set** and **page**: a schema from the data, two files' differences, one value changed in place, what a saved web page says about itself.
+- **Pipes**: \`-\` reads the data from stdin, \`-o -\` prints the result.
 - **An agent skill** for Claude Code, which holds the rules for using it.
 
 ## Getting it

@@ -23,6 +23,25 @@ Options are a JSON object. Each key is a field name, or a JSONPath for a table (
 - A line's total, the days between two dates: try it with `arbitrary-ui expr <file> 'amount / items'` until the kind and the first values look right.
 - A formula naming a field that isn't there gives nothing, and a `warning:` with the closest column.
 - Then use it with `--compute name=formula` on `report` or `export`, or as `compute` on the table in the options.
+- **Every value, for a script**: `expr orders.json 'price * qty' --values` prints `[30, null, 20]`, one per item in order. `null` is an item it failed for; stderr says how many and why. `--lines` prints one a line. With several tables, name one: `--table '$.orders'`.
+- **One answer for the whole file**: `expr shop.json 'sum(orders[status == "paid"].total)' --root` prints `1204.5`. `@` is the document: `'count(@[total > 100])'`.
+- With `--values` and `--root`, a mistake or an unknown field exits 1.
+
+## A copy with columns added or left out
+
+`add-fields <file>` writes a copy in the file's own format, `<name>.with-fields.<ext>`, or prints it with `-o -`. The file itself never changes.
+
+```sh
+arbitrary-ui add-fields orders.json --compute 'total=price * qty' --drop 'price,qty' -o -   # [{"id":1,"total":30}]
+```
+
+- `--drop 'a,b'` leaves out these columns, `--pick 'a,b'` all but these, on the outermost lists; `--table '$.orders[].lines'` names another list. Quote the names.
+- `--drop-hidden` leaves out every field the options hide, at any depth. To share a file without its personal data, use this or `--drop`, then read stderr: `dropped $[].customer: email` says what went where.
+- A name that matches nothing exits 1 with the closest one and writes nothing. So does leaving out a column that a failed formula reads.
+
+## Data from a pipe
+
+`-` as the data file reads stdin, in every command but `set` and `diff`: `curl -s <url> | arbitrary-ui report -`. For YAML and Markdown say what it is, `--stdin-name orders.yaml`: they are told by name, and read as plain text without one. `-o -` prints to stdout in every command. Empty stdin exits 1.
 
 ## Comparing two files
 
@@ -45,7 +64,7 @@ Options are a JSON object. Each key is a field name, or a JSONPath for a table (
 
 ## Before writing code against unknown data
 
-`infer-schema <file>` writes a JSON Schema: types, formats, enums, required fields. Its warnings are values that look like mistakes. Pass a schema you have to any command with `--schema`. On a Serilog log (CLEF), check a few lines against it before coding: its fields come out under the names shown (`time` for `@t`), not as written.
+`infer-schema <file>` writes a JSON Schema: types, formats, enums, required fields. Its warnings are values that look like mistakes. Pass a schema you have to any command with `--schema`.
 
 ## Pages
 

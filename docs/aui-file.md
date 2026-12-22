@@ -304,7 +304,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `["departments", "projects"]` on a table of companies gives one item per project of each department.
   - Each item starts with a column per list it sits under: the company, then the department.
   - Each such column names its parent by the `title` set on that list's items. Else by a name or a path at any length (`name`, `title`, `filePath`), so a test report's files show by their paths. Else by a guessed title as above, else by its first short text. A category comes last.
-- Columns added from nested fields, or converted, aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
+- Columns added from nested fields, or converted, aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-columns-added-or-left-out)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - **`pinned`**: keep a column at an edge while the table scrolls sideways. The column menu sets it too.
   - `"start"` pins it to the edge the table starts from, the left.

@@ -27,9 +27,18 @@
 ### Web app
 
 - A new visit opens the file you had open when you left, beside Home. Where the browser asks first, Home names it with **Reopen**. A refresh on Home stays on Home.
+- A file with Windows line ends keeps them when you edit it, and Alt+click on a value, the path in the header, marks and hovers find the right characters in it: they were off by one a line.
+- A text above 150 MB opens read-only in the editor, where typing used to freeze the page. It still scrolls, copies and searches by keyboard, and undo takes back a paste that made it too large.
 
 ### Command line
 
+- `add-fields` leaves columns out of the copy too: `--drop 'price,qty'`, `--pick 'id,total'`, or `--drop-hidden` for every field the options hide. `--table` names another list than the outermost. A name that matches nothing stops it.
+- `add-fields` and `expr` take a list of one item as the table it is: `--compute` on a file with one order added its column to the order's lines, or found no table.
+- `add-fields` stops at a formula with a mistake or a field that isn't there, and says for how many items a formula failed. Both passed without a word.
+- `expr --values` prints a formula's value for every item as a JSON array (`[30, null, 20]`), and `--root` works it out once for the whole document: `expr shop.json 'count(orders)' --root`. `--lines` prints one a line, `--table` picks the table.
+- `-` as the data file reads stdin, and `--stdin-name orders.yaml` says what it is: `curl -s … | arbitrary-ui report -`. `-o -` prints to stdout in every command.
+- `-o` refuses the data file by any name for it, such as another letter case on Windows, which wrote over the data.
+- `completion <shell>` prints a completion script for bash, zsh, fish or PowerShell.
 - `report` gives `leftOut` with a figure that leaves cells out: how many.
 - `add-fields` keeps each number's spelling, and so does **The data with the added columns** under Export: `1.50` was written as `1.5`, `1E5` as `100000`, `1e400` as text.
 - `search` finds a value by what the page shows of it too, marked `"shown": true`, and takes `--locale` and `--tz`. Matching field names come in the file's order, not after the values.

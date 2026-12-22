@@ -14,6 +14,7 @@ arbitrary-ui search shop.json "nováková"
 arbitrary-ui diff config.test.json config.prod.json --format patch
 arbitrary-ui page saved-page.html
 arbitrary-ui schema > aui.schema.json
+curl -s https://api.example.com/orders | arbitrary-ui add-fields - --drop email -o -
 ```
 
 It prints the path of the page it wrote.
@@ -25,6 +26,36 @@ It prints the path of the page it wrote.
 - **Data it can't read, or an aui file that isn't JSON,** stop it with exit code 1.
 
 `arbitrary-ui <command> --help`, `-h` or `arbitrary-ui help <command>` prints that command's usage and options alone.
+
+## Data from a pipe
+
+Give `-` as the data file to read stdin. Every command takes it but `set` and `diff`, which work on files.
+
+```sh
+curl -s https://api.example.com/orders | arbitrary-ui select - '$.orders[*].id' --values --lines
+kubectl get pods -o yaml | arbitrary-ui report - --stdin-name pods.yaml
+```
+
+- **`--stdin-name <name>` says what the data is.** JSON, JSON Lines, CSV, XML, TOML, Excel and Parquet are told by their content. YAML, Markdown and source code are told by a file's name, so give one: `orders.yaml`. `export` takes its title and its file name from it, so `--stdin-name orders.yaml` writes `orders.html`; without it, `stdin.html`.
+- **Text that reads as nothing but text** gets a `warning:`, unless you named it.
+- **Empty stdin** stops with exit code 1. The command before it in the pipe has usually failed.
+- **Nothing is read beside it**, and no copy is written to disk: the data stays in memory.
+- **`-o -` prints to stdout** in every command, `export` and `add-fields` included, which write a file by default. Warnings go to stderr, so they never mix with the data.
+- **`-o` never writes over the data file**, by whatever name you give it: another letter case or a link is the same file.
+- **Windows PowerShell 5.1** turns letters outside ASCII into `?` when it pipes text to any program. Pass a file there, or use PowerShell 7.
+
+## Completion in your shell
+
+`arbitrary-ui completion <shell>` prints a completion script for `bash`, `zsh`, `fish` or `pwsh`. It completes commands, each command's own options, and the values of options that take one of a few. Load it from your shell's startup file:
+
+| Shell      | The line to add                                                   |
+| ---------- | ----------------------------------------------------------------- |
+| bash       | `eval "$(arbitrary-ui completion bash)"`                          |
+| zsh        | `source <(arbitrary-ui completion zsh)`, after `compinit`         |
+| fish       | `arbitrary-ui completion fish \| source`                          |
+| PowerShell | `arbitrary-ui completion pwsh \| Out-String \| Invoke-Expression` |
+
+It works for `aui` too.
 
 ## Installing
 
@@ -65,7 +96,7 @@ It reads the files beside the data, by the same names the app uses:
 
 A YAML file's comments describe its values. `--data-only` reads the data file alone, none of the files in this list.
 
-`--compute name=formula` is the `compute` option without writing JSON. It goes on the table `--select` picks, else on the data's table wherever it sits (`$.data.orders` in an API response). Where the data holds several tables, it takes the one whose columns the formulas read; when that doesn't settle it, it warns with their paths: pick one with `--select`. It may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [aui-file.md](aui-file.md#tables).
+`--compute name=formula` is the `compute` option without writing JSON. It goes on the table `--select` picks, else on the data's table wherever it sits (`$.data.orders` in an API response). Where the data holds several tables, it takes the one whose columns the formulas read; when that doesn't settle it, it warns with their paths: pick one with `--select`. In `add-fields` and `expr`, pick it with `--table`; there, a formula with nowhere to go stops the command. A list with one item is a table like any other. It may be repeated: `--compute "total=price * qty" --compute "with VAT=round(total * 1.21, 2)"`. Formulas are written as in [aui-file.md](aui-file.md#tables).
 
 ### 3. `--schema`
 
@@ -211,7 +242,7 @@ In a GitHub Actions job that runs on `pull_request`:
 
 [The GitHub pull requests example](https://ui.arbitrary.one/app?example=github-pull-requests) sums up what a pull request shows.
 
-## A copy with the added columns
+## A copy with columns added or left out
 
 Options can add columns that aren't in the file. The app marks them as calculated. Examples:
 
@@ -225,24 +256,45 @@ Options can add columns that aren't in the file. The app marks them as calculate
 ```sh
 arbitrary-ui add-fields orders.json                         # writes orders.with-fields.json here
 arbitrary-ui add-fields orders.csv --options view.aui.json -o flat.csv
+arbitrary-ui add-fields orders.json --compute 'total=price * qty' --drop 'price,qty' -o -
+```
+
+The last one prints a copy where `total` has taken the place of the two columns it is worked out from:
+
+```json
+[
+	{ "id": 1, "total": 30 },
+	{ "id": 2, "total": 20 }
+]
 ```
 
 - **What it adds.** Each column the options add to a table, as the table shows it.
   - Each column goes right after the field it comes from, under the column's key (`customer.name`, `amount_EUR`), or a formula's name (`subtotal`), in every row of the table.
   - A cell the table shows empty is `null`. In CSV, it is an empty cell.
   - Tables inside rows (`"$.orders[].lineItems"`) get their columns too.
-- **What stays.** Every field the file had stays, in its order.
+- **When a formula fails.**
+  - For some items: the copy has `null` there, and stderr says for how many and why: `$: r gives null for 1 of 3 items. The first: Division by zero`.
+  - A mistake in the formula, or a column that isn't there, stops it with exit code 1 and nothing is written.
+  - So does leaving out a column that a failed formula reads: those items would lose both.
+  - There is no time limit, unlike on the page.
+- **What stays.** Every field the file had stays, in its order, but the ones you leave out.
   - A number keeps its spelling: `1.50`, `1E5`, `1e400`. Where the copy is JSON and the file isn't, a spelling JSON doesn't have (`0x1F`, `1_000`) becomes the same number.
   - Fields with a `mask` option are written masked, as an exported page carries them.
   - A column the data already has is never written again. So running it on its own copy changes nothing.
+- **What you leave out.**
+  - `--drop 'email,phone'` leaves out these columns. `--pick 'id,total'` leaves out all but these. Both can be repeated, and both see the added columns too. Quote the list: PowerShell splits it at the commas otherwise. A column with a comma in its name works as it is: `--drop 'Last, First'`.
+  - They apply to the outermost lists of objects in the data, whether a list has one item or a thousand. `--table '$.orders[].lines'` names another one, and can be repeated. When the data has several outermost lists, `--pick` needs it.
+  - `--drop-hidden` leaves out every field whose options set `hidden`, wherever it is: in a table, in a nested object, at the top.
+  - A name or a `--table` that matches nothing stops it with exit code 1 and the closest one: `--drop: no column "emial" at $ (did you mean "email"?).` Nothing is written.
+  - Two CSV columns with the same heading both go.
 - **Values, not what the cell shows.** The column's label, format and other options aren't in the copy.
   - A converted amount is a number rounded to its currency's cents.
   - A time between dates is in milliseconds.
   - A joined list is text (`Shoes, Coffee`).
 - **The same options as export.** It reads the aui files beside the data, `--options` over them, `--schema` in place of the schema beside it, and `--data-only` for none. Nothing is written beside the copy: no aui file, CSS or schema.
-- **What it prints.** The path of the copy, and to stderr each table's new fields (`added $: customer.name, subtotal`).
+- **What it prints.** The path of the copy, or with `-o -` the copy itself. To stderr, what each place gained and lost: `added $: customer.name, subtotal`, `dropped $.orders[].customer: email`.
   - When no option adds a column, the copy holds the data as it is, and a warning says so.
-  - It refuses to write over the file it reads.
+  - When the lists are empty, there is nothing to check names against: a warning says that too.
 
 The copy is in the file's own format. It loses what that format's writer can't carry:
 
@@ -431,7 +483,31 @@ arbitrary-ui expr orders.json "deliveredAt - placedAt"
 arbitrary-ui expr orders.json "count(lineItems[quantity > 1])"
 ```
 
-It takes the same options as report, `--compute` included, so a formula can read the columns other formulas compute. A duration is in milliseconds, as the table holds it.
+It takes the same options as report, `--compute` included, so a formula can read the columns other formulas compute. A duration is in milliseconds, as the table holds it. `--table '$.orders[].lines'` tries it on that table alone.
+
+### The values alone, for a script
+
+`--values` prints what the formula gives for every item of one table, in order, as a JSON array:
+
+```sh
+arbitrary-ui expr orders.json 'price * qty' --values          # [30, null, 20]
+arbitrary-ui expr orders.json 'price * qty' --values --lines  # one value a line
+```
+
+- **`null` is an item it failed for**, or one it gives nothing for. Stderr says how many failed, and why.
+- **When the data has several tables**, name one with `--table`.
+- **There is no time limit**, and an empty list gives `[]`.
+
+`--root` works the formula out once, for the whole document. The top object's fields go by name, and `@` is the document itself:
+
+```sh
+arbitrary-ui expr shop.json 'sum(orders[status == "paid"].total)' --root   # 1204.5
+arbitrary-ui expr orders.json 'count(@[total > 100])' --root               # 17
+```
+
+`--lines` with it prints a list one item a line. `--values`, `--compute` and `--table` don't go with `--root`.
+
+With `--values` and `--root`, a mistake in the formula or a field that isn't there stops with exit code 1, with the place marked or the closest name. Without them, the JSON above says it and the exit code is 0.
 
 ## What a web page says about itself
 
@@ -481,8 +557,8 @@ arbitrary-ui search app.log 'timeout|refused' --regex --lines
 ### `select <file> <jsonpath>`
 
 - It prints each match in the [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535) order, as `{ path, line, value }`.
-- `--values` prints the values alone.
-- `--lines` prints one match per line (JSON Lines).
+- `--values` prints the values alone, as a JSON array.
+- `--lines` prints one match per line (JSON Lines), or with `--values` one value.
 - A query that isn't JSONPath stops it, with a caret under where it went wrong. A query that finds nothing stops it too. Both exit with code 1.
 - A filter's `match()` and `search()` run with no time limit, as with export's `--select`.
 
