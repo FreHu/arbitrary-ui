@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 import { editValue, type EditRefusal } from '@arbitrary-ui/core/infer/edit';
+import { jsonString } from '@arbitrary-ui/core/infer/json';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
@@ -49,7 +50,12 @@ export function placeNamed(query: string): Path | undefined {
 		if (!m) return undefined;
 		const [, name, index, single, double] = m;
 		if (index !== undefined) path.push(Number(index));
-		else path.push(name ?? (single ?? double).replace(/\\(.)/g, '$1'));
+		else if (double !== undefined) {
+			// As pathPattern writes a key: its escapes are JSON's.
+			const key = jsonString(`"${double}"`);
+			if (key === undefined) return undefined;
+			path.push(key);
+		} else path.push(name ?? single.replace(/\\(.)/g, '$1'));
 	}
 	return path;
 }

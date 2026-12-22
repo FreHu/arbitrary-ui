@@ -14,7 +14,7 @@ import {
 import { isPlainObject } from './guards';
 import { uiLanguage } from '../i18n/language.svelte';
 import { stringify } from './json';
-import type { AuiOptions, FieldOptions } from './aui';
+import { keyFor, type AuiOptions, type FieldOptions } from './aui';
 
 /** Sets one option of one options key to a value, or removes it with `undefined`. */
 export interface AuiEdit {
@@ -123,7 +123,8 @@ export function withAuiEdits(
 	edits: readonly AuiEdit[]
 ): AuiOptions {
 	const out: AuiOptions = { ...auiOptions };
-	for (const { pattern, option, value } of edits) {
+	for (const { pattern: named, option, value } of edits) {
+		const pattern = keyFor(out, named);
 		const entry: Record<string, unknown> = { ...out[pattern] };
 		if (value === undefined) delete entry[option];
 		else entry[option] = value;
@@ -182,8 +183,17 @@ export function editAui(
 		if (isPlainObject(left) && !Object.keys(left).length)
 			write(path, undefined);
 	};
-	for (const e of edits) {
-		const key = [...keysAt(e), e.pattern];
+	/** Holds each edit's key, in the spelling the file has for its place. */
+	const keys = edits.map((e) => {
+		const here = keysAt(e);
+		const options = written(here);
+		return [
+			...here,
+			isPlainObject(options) ? keyFor(options, e.pattern) : e.pattern
+		];
+	});
+	for (const [i, e] of edits.entries()) {
+		const key = keys[i];
 		if (
 			e.option === 'label'
 			&& (typeof e.value === 'string' || e.value === undefined)
@@ -210,15 +220,14 @@ export function editAui(
 		? ' '.repeat(formattingOptions.tabSize ?? 2)
 		: '\t';
 	const laid = new Set<string>();
-	for (const e of edits) {
-		const key = [...keysAt(e), e.pattern];
+	for (const key of keys) {
 		if (laid.has(stringify(key))) continue;
 		laid.add(stringify(key));
 		out = laidOutAt(out, key, unit);
 	}
 	// A key holding a comment stays as written: its options edited are laid out each by itself.
-	for (const e of edits)
-		out = laidOutAt(out, [...keysAt(e), e.pattern, e.option], unit);
+	for (const [i, e] of edits.entries())
+		out = laidOutAt(out, [...keys[i], e.option], unit);
 	return out;
 }
 

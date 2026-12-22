@@ -5,6 +5,7 @@ import {
 	order,
 	isEmpty,
 	isNumeric,
+	NUMERIC_STRING,
 	type Brand,
 	type Extent
 } from './guards';
@@ -32,7 +33,12 @@ import type { FieldOptions } from './aui';
 import type { Label } from './keys';
 import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
-import { isoMoment, momentWriter, toDate } from './values/dates';
+import {
+	dateReader,
+	isoMoment,
+	momentWriter,
+	type DateReader
+} from './values/dates';
 import { isDateText, msDateMoment } from './values/date-text';
 import { amountIn, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
@@ -452,8 +458,12 @@ export function aggregatesFor(kind: ColumnKind): Aggregate[] {
  * writes its dates (momentWriter). Undefined with too few values (one for a
  * standard deviation, valuesFor for a percentile) or none.
  */
-function statistic(values: unknown[], fn: Aggregate): unknown {
-	const amounts = summarizeNumbers(values, amountIn);
+function statistic(
+	values: unknown[],
+	fn: Aggregate,
+	dates: DateReader | undefined
+): unknown {
+	const amounts = dates ? undefined : summarizeNumbers(values, amountIn);
 	if (amounts) {
 		// A computed figure keeps one decimal more than the values have (summarize), not every digit
 		// a division leaves; the range is exact, as its ends are.
@@ -466,9 +476,13 @@ function statistic(values: unknown[], fn: Aggregate): unknown {
 		return p === undefined ? undefined : rounded(amounts.percentiles[p]);
 	}
 	if (fn !== 'median') return undefined;
-	const moments = summarizeNumbers(values, (v) => toDate(v)?.getTime());
-	return moments && momentWriter(values)(moments.median);
+	const read = dates ?? readDateAlone;
+	const moments = summarizeNumbers(values, (v) => read(v)?.ms);
+	return moments && momentWriter(values, read)(moments.median);
 }
+
+/** Reads a date by itself, with no key nor options to say more of it. */
+const readDateAlone = dateReader([], undefined);
 
 /** Decides a column's kind from how its values format: `number`, `money` → measure; `plain` IDs aren't. */
 export function columnKind(formattedKind: string | undefined): ColumnKind {
@@ -525,8 +539,14 @@ const ranks = (v: unknown, key = rankKey(v)) =>
  * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
  * decimals they're written as (exactTotal): a sum past 2^53 is a bigint, or its text where it has
  * more digits than a double holds. Min/max use the table's sort order, so dates and text work too. Returns undefined when there is nothing to aggregate.
+ * `dates` reads a column of dates: digits there are days or moments, never amounts.
  */
-export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
+export function aggregate(
+	rows: Row[],
+	column: string,
+	fn: Aggregate,
+	dates?: DateReader
+): unknown {
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
 	switch (fn) {
 		case 'count':
@@ -571,7 +591,7 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 			return best.v;
 		}
 		default:
-			return statistic(values, fn);
+			return statistic(values, fn, dates);
 	}
 }
 
@@ -635,14 +655,16 @@ export const holdsValue = (v: unknown) =>
 function counterOf(
 	rows: Row[],
 	column: string,
-	fn: Aggregate
+	fn: Aggregate,
+	dates: DateReader | undefined
 ): ((v: unknown) => boolean) | undefined {
 	const isAmount = (v: unknown) => amountIn(v) !== undefined;
 	if (AMOUNT_TOTALS.has(fn)) return isAmount;
-	if (fn === 'median')
-		return rows.some((r) => isAmount(r.cells[column]))
-			? isAmount
-			: (v) => toDate(v) !== undefined;
+	if (fn === 'median') {
+		if (!dates && rows.some((r) => isAmount(r.cells[column]))) return isAmount;
+		const read = dates ?? readDateAlone;
+		return (v) => read(v) !== undefined;
+	}
 	if (fn === 'min' || fn === 'max')
 		return (v) =>
 			(typeof v !== 'object' || moneyOf(v) !== undefined) && ranks(v);
@@ -652,14 +674,15 @@ function counterOf(
 /**
  * Finds the column's filled cells `fn` leaves out (see aggregate): a sum, an average or a figure of
  * how they spread those that aren't amounts; the smallest, the largest and a median those that are no
- * dates either; a count none. Undefined when it leaves none out.
+ * dates either; a count none. Undefined when it leaves none out. `dates` reads a column of dates.
  */
 export function leftOutOf(
 	rows: Row[],
 	column: string,
-	fn: Aggregate
+	fn: Aggregate,
+	dates?: DateReader
 ): LeftOut | undefined {
-	const counts = counterOf(rows, column, fn);
+	const counts = counterOf(rows, column, fn, dates);
 	if (!counts) return undefined;
 	let of = 0;
 	let count = 0;
@@ -772,6 +795,8 @@ export function percentScaleOf(
 	const numberWhere = (test: (n: number) => boolean) =>
 		rows.find((x) => {
 			const v = x.cells[column];
+			if (typeof v === 'string')
+				return NUMERIC_STRING.test(v) && test(Number(v));
 			return typeof v === 'number' && test(v);
 		});
 	const scaleOf = (r: Row | undefined) =>
@@ -786,6 +811,18 @@ export function percentScaleOf(
 		? { ...fieldOptions, format: 'number' }
 		: fieldOptions;
 }
+
+/**
+ * Gives the options a column shows with, once its values settle how it reads as a whole: the scale of its
+ * percentages (percentScaleOf), whether its clocks count minutes (clockReadingOf).
+ */
+export const settledOptions = (
+	rows: Row[],
+	column: ColumnKey,
+	o: FormatOptions,
+	fieldOptions?: FieldOptions
+): FieldOptions | undefined =>
+	clockReadingOf(rows, column, percentScaleOf(rows, column, o, fieldOptions));
 
 /**
  * Lists the primitive fields whose value is the same in every row, e.g. a shared `currency`.
@@ -879,7 +916,9 @@ export function groupRows(
 	by?: {
 		key: (v: unknown) => string | undefined;
 		label: (key: string) => string;
-	}
+	},
+	/** Gives the reader of a column of dates, for a median over it. */
+	datesOf: (c: string) => DateReader | undefined = () => undefined
 ): { columns: ColumnKey[]; rows: Row[] } {
 	const groups = new Map<string, Row[]>();
 	for (const r of rows) {
@@ -919,7 +958,7 @@ export function groupRows(
 				cells,
 				key,
 				key === c
-					? inCurrencyOf(members, c, aggregate(members, c, fn))
+					? inCurrencyOf(members, c, aggregate(members, c, fn, datesOf(c)))
 					: (aggregate(members, c, fn) ?? null)
 			);
 		cells[GROUP_ROWS] = members.map((m) => m.cells);

@@ -1856,8 +1856,6 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 	readOrWhy(uri, async (u) => {
 		const bytes = await readBytes(u);
-		if (!fileTypeOf(name)?.document)
-			return decodeBytes(bytes, vscode.env.language).text;
 		const read = await readFile(
 			new File([bytes], name, { lastModified: await modifiedOf(u) }),
 			undefined,
@@ -1865,7 +1863,11 @@ const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 			// A comparison takes every item: compared in part, a part would stand for the file.
 			{ whole: true }
 		);
-		return { text: read.decoded.text, auiOptions: read.auiOptions };
+		return {
+			text: read.decoded.text,
+			auiOptions: read.auiOptions,
+			fromBytes: !!read.value
+		};
 	});
 
 /** Finds when a file last changed, in ms, or 0 where its file system doesn't say (see readFile). */

@@ -4,6 +4,7 @@
 import {
 	underEach,
 	inLanguage,
+	keyFor,
 	mergeAui,
 	readAui,
 	settledMasks,
@@ -140,7 +141,7 @@ export function routedEdits(
 ): RoutedEdits {
 	const routed: RoutedEdits = { own: [], folders: new Map() };
 	for (const e of edits) {
-		const from = sources[e.pattern]?.[e.option];
+		const from = sources[keyFor(sources, e.pattern)]?.[e.option];
 		if (from?.kind !== 'folder' || from.entry === undefined || !from.file) {
 			routed.own.push(e);
 			continue;

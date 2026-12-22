@@ -1,6 +1,9 @@
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { amountIn } from '@arbitrary-ui/core/infer/values/money';
-import { momentWriter, toDate } from '@arbitrary-ui/core/infer/values/dates';
+import {
+	momentWriter,
+	type DateReader
+} from '@arbitrary-ui/core/infer/values/dates';
 import {
 	columnKey,
 	type ColumnKey,
@@ -28,8 +31,12 @@ export const SUMMARY_COLUMNS = [
 ].map(columnKey);
 
 /** Sums up a column's values by their kind: amounts, or dates by their moment; other kinds give none. */
-function summaryOf(values: unknown[], kind: ColumnKind) {
-	if (kind === 'date') return summarize(values, (v) => toDate(v)?.getTime());
+function summaryOf(
+	values: unknown[],
+	kind: ColumnKind,
+	dates: DateReader | undefined
+) {
+	if (dates) return summarize(values, (v) => dates(v)?.ms);
 	if (kind === 'measure') return summarize(values, amountIn);
 	return undefined;
 }
@@ -50,6 +57,8 @@ export function columnSummaryRows(o: {
 	columns: readonly ColumnKey[];
 	labelOf: (c: ColumnKey) => string;
 	kindOf: (c: ColumnKey) => ColumnKind;
+	/** Gives the reader of a column of dates. */
+	datesOf: (c: ColumnKey) => DateReader | undefined;
 	/** Writes a figure as column `c` writes its values over `rows`: an amount, or a moment written as its values are. */
 	text: (c: ColumnKey, v: number | string, rows: Row[]) => string;
 	/** Splits a column's rows by currency, where they are amounts in several; else gives none. */
@@ -88,11 +97,10 @@ function summaryRow(
 		empty: values.length - filled.length,
 		distinct: new Set(filled.map(valueText)).size
 	};
-	const kind = o.kindOf(c);
-	const dates = kind === 'date';
-	const s = summaryOf(values, kind);
+	const dates = o.datesOf(c);
+	const s = summaryOf(values, o.kindOf(c), dates);
 	if (s) {
-		const written = dates ? momentWriter(filled) : undefined;
+		const written = dates && momentWriter(filled, dates);
 		const figures = {
 			mean: s.mean,
 			stdev: s.stdev,

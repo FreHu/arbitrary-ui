@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { MarkdownBlock } from '@arbitrary-ui/core/infer/markdown';
-	import { optionsAt, markCellMarkup, settings } from '../context';
+	import { rememberMarkup } from '@arbitrary-ui/core/infer/values/written-digits';
+	import { optionsAt, settings } from '../context';
 	import Value from '../Value.svelte';
 
 	/**
@@ -15,7 +16,11 @@
 	}: { table: Extract<MarkdownBlock, { kind: 'table' }>; path: Path } =
 		$props();
 
-	markCellMarkup(() => table.markup);
+	/** Holds the rows, each knowing the markdown its cells were written as. */
+	const rows = $derived.by(() => {
+		rememberMarkup(table.rows, table.markup);
+		return table.rows;
+	});
 	const s = settings();
 	const fieldOptions = $derived.by(() => {
 		const given = optionsAt(s, path);
@@ -26,7 +31,7 @@
 </script>
 
 <Value
-	value={table.rows}
+	value={rows}
 	{path}
 	{fieldOptions}
 />

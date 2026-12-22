@@ -4,7 +4,6 @@ import '@arbitrary-ui/shipped/install';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { kept, type Kept } from '../../vscode/src/webview/kept';
 import {
-	blobOf,
 	definitions,
 	ID,
 	isPreviewablePath,
@@ -454,7 +453,7 @@ function createServices(ctx: DshContext): ViewerServices {
 			);
 			const value = remoteValue<WorkspaceFileBytes>(result);
 			if (!value) return undefined;
-			return blobOf(path, value.data);
+			return new Blob([value.data]);
 		},
 		async filesBeside(file, signal) {
 			const paths = await callHost<string[]>(

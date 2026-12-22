@@ -138,18 +138,40 @@ export function parsePattern(pattern: string): string[] | undefined {
 		: segments;
 }
 
+/** Matches a key a JSONPath query takes without quotes (RFC 9535's member-name-shorthand): `dist-tags`, `$ref` and `1st` need them. */
+const BARE_KEY =
+	/^[A-Za-z_\u0080-\uD7FF\uE000-\u{10FFFF}][\w\u0080-\uD7FF\uE000-\u{10FFFF}]*$/u;
+
 /**
- * Turns a path into a pattern that matches it alone: `["orders", 0, "a.b"]` → `$.orders[0]["a.b"]`;
- * EACH, a table's every row, as `[]`.
+ * Turns a path into a pattern that matches it alone, which reads as a JSONPath query too:
+ * `["orders", 0, "a.b"]` → `$.orders[0]["a.b"]`; EACH, a table's every row, as `[]`.
  */
 export function pathPattern(path: Path): string {
 	const segment = (p: string | number) => {
 		if (typeof p === 'number') return `[${p}]`;
 		if (p === EACH) return '[]';
-		const plain = /^[^.[\]'"*\s]+$/.test(p) && !/^\d+$/.test(p);
-		return plain ? `.${p}` : `[${stringify(p)}]`;
+		return BARE_KEY.test(p) && !/\s/.test(p) ? `.${p}` : `[${stringify(p)}]`;
 	};
 	return `$${path.map(segment).join('')}`;
+}
+
+/**
+ * Finds the key of `options` for the place `pattern` names, whatever its spelling: `$.dist-tags` for
+ * `$["dist-tags"]`. `pattern` itself where it is a key there, or none is that place's.
+ */
+export function keyFor(
+	options: Readonly<Record<string, unknown>>,
+	pattern: string
+): string {
+	if (Object.hasOwn(options, pattern)) return pattern;
+	const steps = parsePattern(pattern);
+	const same = (key: string) => {
+		const own = parsePattern(key);
+		return (
+			own?.length === steps!.length && own.every((s, i) => s === steps![i])
+		);
+	};
+	return (steps && Object.keys(options).find(same)) ?? pattern;
 }
 
 /**

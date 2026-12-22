@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { pathPattern } from '@arbitrary-ui/core/infer/aui';
 import { TempFolder } from './files-testing';
 import { placeNamed, setValue } from './set-value';
 
@@ -24,6 +25,8 @@ describe('placeNamed', () => {
 			'Took (s)'
 		]);
 		expect(placeNamed('$')).toEqual([]);
+		for (const key of ['dist-tags', '@type', '$ref', 'a "b"', 'two\nlines'])
+			expect(placeNamed(pathPattern(['x', key]))).toEqual(['x', key]);
 		expect(placeNamed('$[*].total')).toBeUndefined();
 		expect(placeNamed('$..total')).toBeUndefined();
 		expect(placeNamed('$[?@.id == 2].total')).toBeUndefined();

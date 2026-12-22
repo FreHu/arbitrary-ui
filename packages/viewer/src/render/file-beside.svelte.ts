@@ -1,6 +1,7 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { AsyncValue } from './async-value.svelte';
 import type { RenderSettings } from './context';
+import { typedBlob } from './media-type';
 
 type Read = { blob: Blob; url: string } | 'missing';
 
@@ -10,8 +11,8 @@ type Read = { blob: Blob; url: string } | 'missing';
  * folder or no such file, or `failed` with why when the host couldn't read it. Create it in a
  * component; the URL goes when the path changes or the component does.
  *
- * `type` gives the blob that media type whatever the host gave it: an exported page's carried file
- * has none, a picked file the system's. A frame that shows a blob by its type then can't be handed
+ * A file the host gives no media type gets the one its name says (typedBlob). `type` gives the blob that one
+ * whatever the host gave it: a picked file has the system's. A frame that shows a blob by its type then can't be handed
  * HTML named `.pdf`, which would run in the page's own origin.
  */
 export class FileBeside {
@@ -31,7 +32,9 @@ export class FileBeside {
 				return read.then((found) => {
 					if (!found) return 'missing';
 					// Copies nothing: a slice shares the bytes.
-					const blob = type ? found.slice(0, found.size, type) : found;
+					const blob = type
+						? found.slice(0, found.size, type)
+						: typedBlob(found, p);
 					return { blob, url: URL.createObjectURL(blob) };
 				});
 			},

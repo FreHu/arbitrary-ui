@@ -48,6 +48,7 @@ import {
 	readDocument,
 	type ReadOptions
 } from './export-file';
+import { textIn } from './text-input';
 
 export interface Selected {
 	/** Holds where the value is, as a JSONPath that finds it alone. */
@@ -175,7 +176,7 @@ async function searchedEmbeds(
 ) {
 	const dir = folderOfInput(input);
 	const read = await withEmbeds(value, dir, {
-		own: bytesOf(input).toString('utf8'),
+		own: textIn(bytesOf(input)),
 		locale: o.format?.locale ?? o.language
 	});
 	const options = { ...read.auiOptions, ...placedOptions(value, auiOptions) };

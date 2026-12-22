@@ -4,7 +4,10 @@ import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { CsvProblems } from '@arbitrary-ui/core/infer/formats/csv';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
-import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
+import { isPlainObject, valueAt } from '@arbitrary-ui/core/infer/guards';
+import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
+import { columnKey, isPrimitive } from '@arbitrary-ui/core/infer/shape';
+import { settledOptions } from '@arbitrary-ui/core/infer/table';
 import {
 	layered,
 	resolveOptions,
@@ -205,10 +208,23 @@ export function explainAt(
 	}
 	if (!isPrimitive(v)) return null;
 	const key = path.findLast((s) => typeof s === 'string');
-	const fieldOptions = layered(
+	const own = layered(
 		resolveOptions(auiOptions.under, path),
 		resolveOptions(auiOptions.over, path)
 	);
+	// A field of a list's items reads as its column does, which its other values may settle.
+	const list = valueAt(value, path.slice(0, -2));
+	const fieldOptions =
+		Array.isArray(list) && typeof path.at(-1) === 'string'
+			? settledOptions(
+					firstSample(list as unknown[]).flatMap((cells, i) =>
+						isPlainObject(cells) ? [{ key: i, cells }] : []
+					),
+					columnKey(path.at(-1) as string),
+					options,
+					own
+				)
+			: own;
 	const kind = fieldKind(key, v, parent, options, fieldOptions);
 	if (!kind || kind === 'text' || kind === 'other') return null;
 	const shown = formatValue(key, v, parent, options, fieldOptions).text;

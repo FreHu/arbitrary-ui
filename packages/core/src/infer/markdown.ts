@@ -76,10 +76,10 @@ export type MarkdownBlock =
 			kind: 'table';
 			rows: Record<string, unknown>[];
 			/**
-			 * Holds each column's cells written with markup (`**GitLens**`, a link): the text they show
+			 * Holds each column's cells written with markup (`**GitLens**`, a link): the place of a cell's row
 			 * → the markdown to render. The rows hold the text, for sorting and filtering.
 			 */
-			markup: Record<string, Record<string, string>>;
+			markup: Record<string, Record<number, string>>;
 			/** Lists its columns' names, as the rows key them, in the order its header writes them. */
 			names: string[];
 			/** Holds columns of numbers all written with the same digits after the point (see TypedRows). */
@@ -1349,11 +1349,11 @@ function blocks(
 			columns: names
 		});
 		outParts.push(undefined);
-		const markup: Record<string, Record<string, string>> = {};
-		for (const r of body)
+		const markup: Record<string, Record<number, string>> = {};
+		for (const [row, r] of body.entries())
 			r.forEach((c, i) => {
 				if (names[i] !== undefined && c.markdown && c.markdown !== shown(c))
-					(markup[names[i]] ??= {})[shown(c)] = c.markdown;
+					(markup[names[i]] ??= {})[row] = c.markdown;
 			});
 		out.push({
 			kind: 'table',

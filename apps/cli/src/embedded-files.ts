@@ -24,6 +24,7 @@ import {
 	type Exported,
 	type ExportOptions
 } from './export-file';
+import { textIn } from './text-input';
 
 export interface Embedded {
 	/** Holds the document with each embed read in as a data block of the same name, at the same place. */
@@ -116,7 +117,7 @@ export async function exportWithEmbeds(
 ): Promise<Exported> {
 	const { doc, hidden, warnings, own } = await exportFile(input, o);
 	const embedded = await withEmbeds(doc.value, folderOfInput(input), {
-		own: bytesOf(input).toString('utf8'),
+		own: textIn(bytesOf(input)),
 		locale: o.locale ?? o.language
 	});
 	hidden.addAll(embedded.hidden);

@@ -63,6 +63,7 @@
 		HEADER_HEIGHT,
 		ROW_HEIGHT,
 		matchAt,
+		showRowsTo,
 		firstPlace,
 		rowPattern,
 		shapesUnder,
@@ -165,6 +166,7 @@
 		dataDrawn.clear();
 		usedByOpen.clear();
 		dataAllRows.clear();
+		alsoRows.clear();
 		for (const shape of firstDataShapes(m, from)) dataDrawn.add(shape);
 	}
 	$effect.pre(() => {
@@ -234,6 +236,7 @@
 			? layOutData(model, {
 					drawn: dataDrawn,
 					allRows: dataAllRows,
+					alsoRows,
 					usedBy: usedByOpen,
 					start,
 					chips: chipsOf
@@ -423,8 +426,7 @@
 		for (const shape of m.path) open.add(shape);
 		const shape = m.path.at(-1)!;
 		// A row far down a long box joins its first ones, rather than opening all of them.
-		if (m.row !== undefined)
-			alsoRows.set(shape, new Set([...(alsoRows.get(shape) ?? []), m.row]));
+		showRowsTo(m, alsoRows);
 		await tick();
 		const box = boxes.find((b) => b.shape === shape);
 		if (box) show(box);

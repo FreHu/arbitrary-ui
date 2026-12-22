@@ -708,6 +708,21 @@ describe('what exporters write', () => {
 			'spaces after the commas',
 			'39, State-gov, 77516\n50, Self-emp-not-inc, 83311\n',
 			{ 'column 1': 39, 'column 2': ' State-gov', 'column 3': 77516 }
+		],
+		[
+			'amounts grouped by spaces, with comma decimals',
+			'Prague;1 004,40;x\nBrno;2 100,00;y\nOstrava;3 050,10;z\n',
+			{ 'column 1': 'Prague', 'column 2': 1004.4, 'column 3': 'x' }
+		],
+		[
+			'amounts grouped by commas, in quotes',
+			'Prague,"1,004.40"\nBrno,"2,100.00"\nOstrava,"3,050.10"\n',
+			{ 'column 1': 'Prague', 'column 2': 1004.4 }
+		],
+		[
+			'a grouped amount first, small ones below',
+			'Prague;1 004,40;x\nBrno;21,00;y\nOstrava;30,10;z\n',
+			{ 'column 1': 'Prague', 'column 2': 1004.4, 'column 3': 'x' }
 		]
 	])('headerless as published, %s: the first row is data', (_, text, first) => {
 		expect(parseDelimited(text).rows[0]).toEqual(first);
@@ -718,6 +733,10 @@ describe('what exporters write', () => {
 		[
 			'years over amounts',
 			'region,2022,2023\nNorth,1200,1350\nSouth,800,950\n'
+		],
+		[
+			'years over grouped amounts',
+			'region;2022;2023\nNorth;1 200,50;1 350,00\nSouth;1 800,00;1 950,10\n'
 		],
 		[
 			'text alone, where nothing tells a header from data',

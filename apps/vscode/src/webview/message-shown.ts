@@ -3,7 +3,7 @@
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { readAui } from '@arbitrary-ui/core/infer/aui';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
-import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import { readFile } from '@arbitrary-ui/core/input/decode';
 import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { skipped } from '@arbitrary-ui/core/input/settle';
 import {
@@ -12,7 +12,7 @@ import {
 	type AuiSources,
 	documentOptions
 } from '@arbitrary-ui/core/input/sidecar-options';
-import { fileTypeOf, type DocumentPart } from '@arbitrary-ui/core/plugins';
+import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { DocMessage, FilesMessage, ToHost } from '../protocol';
 
@@ -32,9 +32,6 @@ export interface Shown {
 	sourceOf(range: TextRange | undefined, path: Path): SourceTarget;
 }
 
-/** Tells whether a file opens as what its bytes say (an image, a sound), not as its text. */
-export const fromBytes = (name: string) => !!fileTypeOf(name)?.document;
-
 /** Holds what a file opens as: its text, or a document read from its bytes with what its file states. */
 interface Opened {
 	text: string;
@@ -50,18 +47,18 @@ interface Opened {
  * states about how it shows (a workbook's number formats). `whole` reads every item of a big file
  * (FileFacts.whole); without it, a document says when it holds only the first (`part`). A
  * document read from bytes comes as its `value`, with no text: nothing here shows or selects in it,
- * and writing it as JSON for the viewer to parse back cost seconds on a million rows.
+ * and writing it as JSON for the viewer to parse back cost seconds on a million rows. The bytes say which
+ * it is, not the name: a workbook may be called `export.csv`.
  */
 async function openedOf(m: DocMessage, whole: boolean): Promise<Opened> {
 	if (typeof m.text === 'string') return { text: m.text };
-	if (!fromBytes(m.name))
-		return { text: decodeBytes(m.text, navigator.language).text };
 	const read = await readFile(
 		new File([m.text], m.name, { lastModified: m.modified }),
 		m.companion,
 		navigator.language,
 		{ whole }
 	);
+	if (!read.value) return { text: read.decoded.text };
 	return {
 		text: '',
 		value: read.value,
@@ -131,7 +128,7 @@ export async function docShown(m: DocMessage, whole = false): Promise<Shown> {
 		replies: [{ type: 'problems', files: problems }],
 		sources,
 		sourceOf: (range, path) => {
-			if (fromBytes(m.name)) return { reveal: path };
+			if (opened.value) return { reveal: path };
 			return range && { type: 'showInSource', ...range };
 		}
 	};
@@ -166,7 +163,7 @@ export function filesShown(m: FilesMessage): Shown {
 		],
 		sourceOf: (_, path) => {
 			const hit = together.sourceAt(path);
-			if (hit && fromBytes(m.files[hit.index].name)) return { reveal: path };
+			if (hit && m.files[hit.index].fromBytes) return { reveal: path };
 			return (
 				hit?.range && { type: 'showInSource', file: hit.index, ...hit.range }
 			);

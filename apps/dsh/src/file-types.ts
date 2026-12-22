@@ -1,6 +1,11 @@
 // File types the viewer opens in DeepSeek Harness, taken from arbitrary-ui's own registry.
 import { pickerTypes, readerKindOf } from '@arbitrary-ui/core/infer/file-names';
-import { fileTypeOf, fileTypes } from '@arbitrary-ui/core/plugins';
+import {
+	fileTypeOf,
+	fileTypeOfBytes,
+	fileTypes,
+	SNIFF_BYTES
+} from '@arbitrary-ui/core/plugins';
 import type { DocumentPreviewDefinition } from './types';
 
 export const ID = 'dsh-arbitrary-ui';
@@ -98,44 +103,10 @@ export function isBinaryName(name: string): boolean {
 	return fileTypeOf(name)?.document !== undefined;
 }
 
-const MIME_BY_EXTENSION: Record<string, string> = {
-	svg: 'image/svg+xml',
-	png: 'image/png',
-	jpg: 'image/jpeg',
-	jpeg: 'image/jpeg',
-	gif: 'image/gif',
-	webp: 'image/webp',
-	avif: 'image/avif',
-	bmp: 'image/bmp',
-	ico: 'image/x-icon',
-	tif: 'image/tiff',
-	tiff: 'image/tiff',
-	heic: 'image/heic',
-	heif: 'image/heif',
-	mp3: 'audio/mpeg',
-	wav: 'audio/wav',
-	ogg: 'audio/ogg',
-	opus: 'audio/ogg',
-	m4a: 'audio/mp4',
-	flac: 'audio/flac',
-	aac: 'audio/aac',
-	mp4: 'video/mp4',
-	webm: 'video/webm',
-	mov: 'video/quicktime',
-	pdf: 'application/pdf'
-};
-
-export function mimeOfPath(path: string): string | undefined {
-	const clean = String(path).split(/[?#]/)[0];
-	const known = MIME_BY_EXTENSION[extensionOf(clean)];
-	if (known) return known;
-	const mime = fileTypeOf(clean)?.mime;
-	return mime && !mime.includes('*') ? mime : undefined;
-}
-
-export function blobOf(path: string, data: Uint8Array<ArrayBuffer>): Blob {
-	const type = mimeOfPath(path);
-	return new Blob([data], type ? { type } : undefined);
+/** Tells whether a file opens as what its bytes say, whatever its name. */
+export function isBinaryFile(name: string, bytes: Uint8Array): boolean {
+	const head = bytes.subarray(0, SNIFF_BYTES);
+	return fileTypeOfBytes(name, head).type?.document !== undefined;
 }
 
 export function extensionOf(name: string): string {

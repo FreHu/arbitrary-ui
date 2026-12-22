@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import '../install-core';
 import type { DocMessage, FilesMessage } from '../protocol';
@@ -30,6 +32,17 @@ const filesMessage = (m: Partial<FilesMessage>): FilesMessage => ({
 	...settings,
 	...m
 });
+
+/** Reads a workbook's bytes. */
+const workbook = () =>
+	new Uint8Array(
+		readFileSync(
+			join(
+				import.meta.dirname,
+				'../../../../packages/spreadsheets/src/examples/tables/excel-workbook.xlsx'
+			)
+		)
+	);
 
 describe('docOptions', () => {
 	const doc = { name: 'orders.json', language: 'en' };
@@ -76,6 +89,16 @@ describe('docShown', () => {
 			end: 9
 		});
 		expect(s.sourceOf(undefined, [0, 'id'])).toBeUndefined();
+	});
+
+	it('opens a workbook named .csv as the workbook it is, and selects nothing in its bytes', async () => {
+		const s = await docShown(
+			docMessage({ name: 'export.csv', text: workbook() })
+		);
+		expect(s.doc?.text).toBe('');
+		expect(Object.keys(s.doc?.value as object)).toContain('Orders');
+		const path = ['Orders', 0, 'Amount'];
+		expect(s.sourceOf({ start: 2, end: 9 }, path)).toEqual({ reveal: path });
 	});
 
 	it('shows a file its format can’t read as what is wrong with it', async () => {
@@ -128,6 +151,14 @@ describe('filesShown', () => {
 			).doc?.fileOptions
 		).toMatchObject({ '$[].n': { sourceDecimals: 2 } });
 		expect(filesShown(filesMessage({})).doc?.name).toBeUndefined();
+	});
+
+	it('reveals an Alt+click in a file read from its bytes, whatever its name', () => {
+		const [a, b] = filesMessage({}).files;
+		const s = filesShown(
+			filesMessage({ files: [a, { ...b, fromBytes: true }] })
+		);
+		expect(s.sourceOf(undefined, ['b', 'id'])).toEqual({ reveal: ['b', 'id'] });
 	});
 
 	it('selects an Alt+click in the file the value came from, by its place among the files sent', () => {

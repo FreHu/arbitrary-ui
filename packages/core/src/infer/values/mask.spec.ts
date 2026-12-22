@@ -94,7 +94,7 @@ describe('maskValue', () => {
 		) as MarkdownDoc;
 		expect(JSON.stringify(oneRow)).not.toContain('ann@x.com');
 		expect(oneRow.blocks[0]).toMatchObject({
-			markup: { email: { 'bob@x.com': '[bob@x.com](mailto:bob@x.com)' } }
+			markup: { email: { 1: '[bob@x.com](mailto:bob@x.com)' } }
 		});
 	});
 

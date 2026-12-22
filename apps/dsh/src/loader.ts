@@ -14,7 +14,7 @@ import {
 import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { docShown } from '../../vscode/src/webview/message-shown';
 import type { DocMessage } from '../../vscode/src/protocol';
-import { isBinaryName } from './file-types';
+import { isBinaryFile, isBinaryName } from './file-types';
 import type { DshContext, RemoteResult, WorkspaceFileBytes } from './types';
 import { decodeUtf8Text, TEXT_LIMIT } from './text';
 import type { BesideResult, SidecarVersions } from './host-files';
@@ -305,7 +305,7 @@ export async function loadDocument(
 	options: { whole?: boolean } = {}
 ): Promise<LoadedDocument> {
 	const name = fileNameOfPath(path);
-	const binary = isBinaryName(name);
+	let binary = isBinaryName(name);
 	const names = sidecarNames(name);
 	const companion = companionName(name);
 	const readBeside = (head: string) =>
@@ -325,14 +325,21 @@ export async function loadDocument(
 		| { text: string; version: string; bom: boolean }
 		| { data: Uint8Array<ArrayBuffer>; version: string };
 	let beside: BesideResult;
-	if (binary) {
+	if (isBinaryName(name)) {
 		[body, beside] = await Promise.all([
 			readWholeBytes(ctx, sessionId, path, signal),
 			readBeside('')
 		]);
 	} else {
-		body = await readWholeText(ctx, sessionId, path, signal);
-		beside = await readBeside(body.text.slice(0, 4096));
+		const read = await readWholeBytes(ctx, sessionId, path, signal);
+		// The bytes say what it is, not the name: a workbook may be called `export.csv`.
+		binary = isBinaryFile(name, read.data);
+		if (binary) body = read;
+		else {
+			const { text, bom } = decodeUtf8Text(read.data, name);
+			body = { text, bom, version: read.version };
+		}
+		beside = await readBeside('text' in body ? body.text.slice(0, 4096) : '');
 	}
 	const sidecars = sidecarsOf(name, beside);
 	const message: DocMessage = {

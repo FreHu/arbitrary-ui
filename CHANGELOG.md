@@ -36,6 +36,13 @@
 - It reads aui files, CSS, JSON Schema and companions beside the file, embeds and pictures in markdown, and links to other files in the workspace.
 - **Edit values**, **Save view**, **Read all** and the toolbar's kept display settings work as in the other hosts, and a file changed on disk since it was read is never overwritten.
 
+### Fixed: wrong figures
+
+- The median of dates written as digits, such as `20231231`, is a date. It read `20,235,666`. The summary of every column counts such dates too.
+- A CSV file without a header keeps its first row when its numbers are grouped (`1 004,40`).
+- Sizes, units and shares written as text (`"sizeBytes": "1048576"`) show as the same numbers do: `1 MB`.
+- The editor's tooltip explains a value as its table shows it: `0.8` in a column that also holds `3.5`, not 80%.
+
 ### Fixed: comparisons
 
 - **Lists inside compared files match by their key**, as two lists do: the lines of an order, the items of an API response. One line added at the top is one difference. It used to change every line below it.
@@ -80,10 +87,16 @@
 - **Fixed:** a total counts its column's `multiplier`.
 - **The note offering images from the web** has the colors of the other notes, and in a narrow pane its buttons go below its text.
 - **A tooltip that repeats its text shows only where the text is cut**, such as a field's values in the structure diagram. It used to show over text you could already read.
+- **Fixed:** in a Markdown table, each cell opens its own link. Cells that read the same, such as "Open", all went to the last row's.
+- **Fixed:** **Show only this** works on keys such as `dist-tags`, `$ref` or `@type`. Copied paths put such keys in quotes, so `select` and `set` take them.
+- **Fixed:** in the structure's **Objects** view, **Find** goes to matches past the 24th item of a list. So does **Overview** for fields.
+- **Fixed:** filtering from a cell's menu goes back to the first page.
+- **Fixed:** a click on true or false in a JSON or YAML table says why it couldn't be changed.
 
 ### Exported pages
 
 - **Formulas that read `today()` or `now()` keep the day and moment of the export**, and a note at the bottom of the page says which. An age of 2 days used to grow each day, though the page's data can't change.
+- **Fixed:** SVG pictures in Markdown and in data show, in VS Code too.
 
 ### Web app: folders
 
@@ -108,6 +121,7 @@
 ### VS Code
 
 - **Fixed:** in a file with mixed line ends, a change goes to the cell you changed, not the one beside it.
+- **Fixed:** a file opens as what it holds, whatever its name: a workbook saved as `export.csv` shows its sheets. In DeepSeek Harness too.
 
 ### Browser extension
 
@@ -123,6 +137,8 @@
 
 - **Fixed:** `export` and `report` warn of a formula with a mistake, and `export` of a field that isn't there.
 - **Fixed:** `set` suggests a path it takes, and `report` names the columns of a one-row CSV.
+- **Fixed:** aui files, CSS and schemas saved by Windows PowerShell are read. Their byte order mark stopped every command.
+- **Fixed:** `search` and `select` print paths that `select` and `set` take, for keys such as `dist-tags`.
 
 ### `<arbitrary-ui>` tag
 

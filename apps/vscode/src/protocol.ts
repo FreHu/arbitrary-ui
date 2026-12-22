@@ -89,7 +89,10 @@ export interface FilesMessage {
 	 * Holds the files compared, then the rules file picked for them and the data files' own aui files
 	 * beside them, each with its path in the workspace folder where it has one.
 	 */
-	files: TogetherFile[];
+	files: (TogetherFile & {
+		/** Marks one read from its bytes (a workbook, an image): it has no text to select in. */
+		fromBytes?: boolean;
+	})[];
 	/** Keeps the files in the order sent instead of by name: a diff's old side, then its new one. */
 	inOrder?: boolean;
 	/** Holds the `aui.json` in the compared files' folders, in their workspace folder. */

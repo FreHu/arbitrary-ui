@@ -764,6 +764,7 @@
 		path: () => path,
 		pivot: () => pivot,
 		placeOf: () => placeOf,
+		elsewhere: elsewhere === 'elsewhere',
 		comparison: () => cm.comparison,
 		cellText: () => cellText,
 		noteText: (row, c) => menus.noteText(row, c),
@@ -957,7 +958,6 @@
 					if (!row) return;
 					if (by === 'search') closeSearch();
 					else for (const [c] of filtersHiding(row)) filters.set(c, undefined);
-					rv.page = 0;
 				}
 			})
 		);
@@ -1592,18 +1592,15 @@
 			return;
 		}
 		filters.toggle(c, distributionFilter(filters.active.get(c), p));
-		rv.page = 0;
 	}
 
 	function removeFilter(column: ColumnKey) {
 		filters.set(column, undefined);
-		rv.page = 0;
 	}
 
 	/** Removes every filter that narrows the rows: the empty table's Clear filters. */
 	function clearFilters() {
 		for (const c of [...filters.shown.keys()]) filters.set(c, undefined);
-		rv.page = 0;
 	}
 
 	/**
@@ -1672,6 +1669,7 @@
 			{labelOf}
 			{isDateColumn}
 			optionsOf={(c) => cm.columnOptions.get(c)}
+			datesOf={cm.datesOf}
 			{mixedMoney}
 			overrides={groupOverrides}
 			pageSize={fieldOptions?.pageSize}
@@ -1689,7 +1687,6 @@
 			ongroup={groupOn}
 			onfiltergroup={(picked) => {
 				for (const [c, f] of picked) filters.set(c, f);
-				rv.page = 0;
 				groupOn(undefined);
 			}}
 		>
@@ -1713,6 +1710,7 @@
 			columns={cm.columns}
 			{labelOf}
 			{kindOf}
+			datesOf={cm.datesOf}
 			optionsOf={(c) => cm.columnOptions.get(c)}
 			{path}
 			{depth}
@@ -1737,12 +1735,10 @@
 					c,
 					distributionFilter(filters.active.get(c), { kind: 'bin', ...bin })
 				);
-				rv.page = 0;
 			}}
 			filterOf={(c) => filters.active.get(c)}
 			onpickweek={(c, weekday, hour) => {
 				filters.toggle(c, weekHourFilter(filters.active.get(c), weekday, hour));
-				rv.page = 0;
 			}}
 		/>
 		{#if treemap && treeMeasure}
@@ -2087,16 +2083,18 @@
 				</p>
 			{/if}
 
-			{#if pagerAt.below || pickFigures || editable}<div
+			{#if pagerAt.below || pickFigures || editable || changeProblem}<div
 					class="screen-only pager-row"
 					bind:offsetHeight={pagerRowHeight}
 				>
-					{#if editable}
+					{#if editable || changeProblem}
 						<!-- At the start of the row under the table while its rows and columns can be
 						     changed: a new item, and the field that asks for its first value or a
-						     column's name. -->
+						     column's name. Under any table, why the last change wasn't made. -->
 						<div class="au-table-edit table-edit">
-							{#if asking}
+							{#if !editable}
+								<!-- Nothing to add to. -->
+							{:else if asking}
 								<span class="asked">{asking.label}</span>
 								{#key asking}
 									<RenameField
@@ -2160,10 +2158,7 @@
 			optionsOf={(c) => cm.columnOptions.get(c)}
 			{mixedMoney}
 			edgeText={distributionEdge}
-			onfilter={(c, f) => {
-				filters.set(c, f);
-				rv.page = 0;
-			}}
+			onfilter={(c, f) => filters.set(c, f)}
 			onclosed={refocus}
 		/>
 	{/if}

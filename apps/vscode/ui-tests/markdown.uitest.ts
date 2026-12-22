@@ -121,11 +121,14 @@ describe('markdown files', () => {
 			await step('three images read from the folder; the missing one says so');
 			const view = preview(page);
 			await previewShows(view, 'Missing image: Gone');
-			for (const name of ['Beside', 'Up', 'Root'])
-				await view
+			for (const name of ['Beside', 'Up', 'Root']) {
+				const image = view
 					.getByRole('img', { name, exact: true })
-					.and(view.locator('[src^="blob:"]'))
-					.waitFor({ timeout: 20_000 });
+					.and(view.locator('[src^="blob:"]'));
+				await image.waitFor({ timeout: 20_000 });
+				// An address alone says nothing: a picture the browser can't draw has one too.
+				await image.evaluate((img: HTMLImageElement) => img.decode());
+			}
 		}));
 
 	test("the outline's rail runs under none of the top line's buttons, Save view's split button among them", () =>

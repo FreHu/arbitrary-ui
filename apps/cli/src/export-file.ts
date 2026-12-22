@@ -3,7 +3,7 @@
 // go over the sidecars'.
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
@@ -24,6 +24,7 @@ import {
 	type DataInput
 } from './data-input';
 import { hasEmptyList, withFormulaFlags } from './formula-flags';
+import { textOf } from './text-input';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
 import { withClefColumns } from '@arbitrary-ui/core/infer/formats/clef';
@@ -134,9 +135,6 @@ export interface OwnOptions {
 	from: string;
 	text: string | undefined;
 }
-
-const textOf = (path: string) =>
-	existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 
 /** Lets `over`'s options win, option by option, where both have a pattern. */
 export function overOptions(base: AuiOptions, over: AuiOptions): AuiOptions {

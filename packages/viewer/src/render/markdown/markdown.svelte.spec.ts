@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import Preview from '../Preview.svelte';
-import { fromMore, show, showMarkdown } from '../table-testing';
+import { fromMore, show, showMarkdown, showWithFiles } from '../table-testing';
 import '../layout.css';
 
 const description =
@@ -113,6 +115,60 @@ describe('markdown', () => {
 		await expect.element(badge).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(asWritten).toBeVisible();
 		await expect.element(decoded).not.toBeVisible();
+	});
+
+	it.each<[string, AuiOptions, string[]]>([
+		['as written', {}, ['a.md', 'b.md', 'c.md']],
+		[
+			'sorted, with a column worked out',
+			{
+				'$.blocks[0].rows': {
+					sort: [{ by: columnKey('n'), dir: 'desc' }],
+					compute: { twice: 'n * 2' }
+				}
+			},
+			['c.md', 'b.md', 'a.md']
+		],
+		[
+			'filtered',
+			{ '$.blocks[0].rows[].n': { filter: { min: 2 } } },
+			['b.md', 'c.md']
+		]
+	])(
+		'cells of a table that read the same link where each was written to, %s',
+		async (_, auiOptions, links) => {
+			await render(Preview, {
+				value: parseMarkdown(
+					'| doc | n |\n| --- | - |\n| [Open](a.md) | 1 |\n| [Open](b.md) | 2 |\n| [Open](c.md) | 3 |\n'
+				),
+				auiOptions
+			});
+			await expect
+				.poll(() =>
+					[...document.querySelectorAll('tbody td[data-key="doc"] a')].map(
+						(a) => a.getAttribute('href')
+					)
+				)
+				.toEqual(links);
+		}
+	);
+
+	it('draws an SVG beside the file, as an image and in a list of data, from a host that says no media type', async () => {
+		const svg =
+			'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/></svg>';
+		await showWithFiles(
+			parseMarkdown(
+				'![Logo](logo.svg)\n\n```json\n[{"id": 1, "image": "logo.svg"}, {"id": 2, "image": "logo.svg"}]\n```\n'
+			),
+			{ 'logo.svg': new Blob([svg]) }
+		);
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll<HTMLImageElement>('.au-root img')].map(
+					(img) => img.complete && img.naturalWidth
+				)
+			)
+			.toEqual([40, 40, 40]);
 	});
 
 	it('names base64 JSON a tool cut short in a table cell, without its base64', async () => {

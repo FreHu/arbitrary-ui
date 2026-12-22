@@ -189,7 +189,7 @@ describe('parseXml', () => {
 
 	it('opens the sections a JSON document would have in its top two levels: the root costs none', () => {
 		expect(feed.comments).toEqual({
-			'$.rss.channel.atom:link': { collapsed: false },
+			'$.rss.channel["atom:link"]': { collapsed: false },
 			'$.rss.channel.item': { collapsed: false }
 		});
 		// Under a list are a table's cells: nothing is opened there.
@@ -225,7 +225,7 @@ describe('parseXml', () => {
 	it('options name attributes and prefixed elements by path, as written in the docs', () => {
 		const auiOptions = {
 			'$.testsuites.testsuite[].testcase[].@time': { label: 'Seconds' },
-			'$.rss.channel.atom:link': { hidden: true },
+			'$.rss.channel["atom:link"]': { hidden: true },
 			'$.rss.channel.item[].guid["#text"]': { format: 'link' }
 		};
 		expect(
@@ -239,7 +239,7 @@ describe('parseXml', () => {
 			])
 		).toEqual(['$.testsuites.testsuite[].testcase[].@time']);
 		expect(matchingKeys(auiOptions, ['rss', 'channel', 'atom:link'])).toEqual([
-			'$.rss.channel.atom:link'
+			'$.rss.channel["atom:link"]'
 		]);
 		expect(
 			matchingKeys(auiOptions, ['rss', 'channel', 'item', 1, 'guid', '#text'])

@@ -143,6 +143,33 @@ describe.each(ZONES)('dates read in %s', (timeZone) => {
 		expect(median(DAYS)).toBe('Jan 5, 2026');
 	});
 
+	it.each<[string, unknown[], string]>([
+		['order_date', [20231231, 20240102], 'Jan 1, 2024'],
+		['order_date', ['20231231', '20240102'], 'Jan 1, 2024'],
+		['order_date', ['2023年12月31日', '2024年1月2日'], 'Jan 1, 2024'],
+		[
+			'startMicros',
+			['1704110400000000', '1704110520000000'],
+			timeZone === 'Europe/Prague'
+				? 'Jan 1, 2024, 1:01 PM'
+				: 'Jan 1, 2024, 7:01 AM'
+		]
+	])(
+		'take the median of %s written %j as the date its cells show',
+		(key, values, median) => {
+			const table = reportOf(
+				values.map((v) => ({ [key]: v, shop: 'a' })),
+				{ $: { groupBy: columnKey('shop') }, [key]: { aggregate: 'median' } },
+				{ locale: 'en-US', timeZone }
+			)[0];
+			const totals = [table.totals, table.groups!.list[0].totals];
+			for (const [total] of totals) {
+				expect(total.text.replace(/\s/gu, ' ')).toBe(median);
+				expect(total.leftOut).toBeUndefined();
+			}
+		}
+	);
+
 	it.each<{ written: string; values: unknown[]; own?: FieldOptions }>([
 		{ written: 'times with no zone', values: NAIVE },
 		{ written: 'days', values: DAYS },

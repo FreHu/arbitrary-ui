@@ -307,10 +307,7 @@ export function layOut(
 		const [shape, key, from, depth, form] = queue[q];
 		const id = boxes.length;
 		const { fields, over } = rowsOf(shape);
-		const also = alsoRows.get(shape);
-		const shown = allRows.has(shape)
-			? fields
-			: fields.filter(([k], i) => i < ROWS_SHOWN || also?.has(k));
+		const shown = shownRows(fields, allRows.has(shape), alsoRows.get(shape));
 		const rows: Row[] = shown.map(([k, field]) => ({
 			key: k,
 			field,
@@ -502,6 +499,7 @@ export function matchAt(
 	let shape = boxedShape(root);
 	if (!shape) return undefined;
 	const shapes: MergedShape[] = [shape];
+	const through: string[] = [];
 	let row: string | undefined;
 	let field: Field | undefined;
 	/** The box's own index or key is taken: what follows is a field of its items. */
@@ -513,6 +511,7 @@ export function matchAt(
 			if (!inner) break;
 			shape = inner;
 			shapes.push(inner);
+			through.push(row);
 			row = undefined;
 			item = false;
 		}
@@ -534,8 +533,33 @@ export function matchAt(
 		field = next;
 		pattern.push(segment);
 	}
-	return { path: shapes, row, pattern };
+	return { path: shapes, through, row, pattern };
 }
+
+/**
+ * Adds to `also` (rows shown past a box's first ones) each row on the way to a match and its own, so every box
+ * that leads to it is drawn.
+ */
+export function showRowsTo(
+	m: StructureMatch,
+	also: Map<MergedShape, ReadonlySet<string>>
+) {
+	for (const [i, shape] of m.path.entries()) {
+		const row = m.through[i] ?? m.row;
+		if (row !== undefined)
+			also.set(shape, new Set([...(also.get(shape) ?? []), row]));
+	}
+}
+
+/** Picks which of a box's entries it shows as rows: its first ones, those asked for by key (`also`), or `all`. */
+export const shownRows = <E extends readonly [string | number, unknown]>(
+	entries: readonly E[],
+	all: boolean,
+	also: ReadonlySet<string> | undefined
+): readonly E[] =>
+	all
+		? entries
+		: entries.filter(([k], i) => i < ROWS_SHOWN || also?.has(String(k)));
 
 /**
  * Finds the pattern a place in the document stands in, as drawn in the structure: its field names,
@@ -562,6 +586,8 @@ export function shapeOfMatch(m: StructureMatch): MergedShape | undefined {
 export interface StructureMatch {
 	/** Lists the shapes of the boxes from the top down to the one that holds the match. */
 	path: MergedShape[];
+	/** Holds, for each of those boxes but the last, the key of the row that opens the next. */
+	through: string[];
 	/** Holds the matching row's key; undefined where the box's own key matches. */
 	row?: string;
 }
@@ -657,7 +683,10 @@ export function refTargets(
 		const inner = shapeOfMatch(found);
 		const match: StructureMatch =
 			found.row !== undefined && inner && inner !== found.path.at(-1)
-				? { path: [...found.path, inner] }
+				? {
+						path: [...found.path, inner],
+						through: [...found.through, found.row]
+					}
 				: found;
 		const name = found.row ?? String(segments.at(-2) ?? '$');
 		const box = match.path.at(-1)!;

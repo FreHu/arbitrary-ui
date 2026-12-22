@@ -15,7 +15,7 @@ import {
 	patternOf,
 	stackRows,
 	ROW_HEIGHT,
-	ROWS_SHOWN,
+	shownRows,
 	type Box,
 	type LayoutExtras,
 	type MergedShape,
@@ -230,6 +230,8 @@ const FIRST_CHILDREN = 6;
 export interface DataDrawing {
 	drawn: Pick<ReadonlySet<MergedShape>, 'has'>;
 	allRows?: Pick<ReadonlySet<MergedShape>, 'has'>;
+	/** Lists rows shown past a box's first ones, by key. */
+	alsoRows?: ReadonlyMap<MergedShape, ReadonlySet<string>>;
 	usedBy?: ReadonlyMap<MergedShape, readonly Place[]>;
 	/** Names the object the first box draws: the top unless the reader picked another. */
 	start?: Place;
@@ -246,6 +248,7 @@ export function layOutData(
 	{
 		drawn,
 		allRows = new Set(),
+		alsoRows = new Map(),
 		usedBy = new Map(),
 		start = [],
 		chips
@@ -275,10 +278,10 @@ export function layOutData(
 	for (let id = 0; id < queue.length; id++) {
 		const { value, place, key, from, usedBy: refersHere } = queue[id];
 		const shape = model.shapeOf(value)!;
-		const entries = Array.isArray(value)
+		const entries: [string | number, unknown][] = Array.isArray(value)
 			? value.map((c, i): [number, unknown] => [i, c])
 			: Object.entries(value as object);
-		const shown = allRows.has(shape) ? entries : entries.slice(0, ROWS_SHOWN);
+		const shown = shownRows(entries, allRows.has(shape), alsoRows.get(shape));
 		const rows: Row[] = shown.map(([k, c]) => ({
 			key: String(k),
 			field: model.fieldOf(c),
@@ -362,6 +365,7 @@ export function dataMatchAt(
 	const top = model.shapeOf(v);
 	if (!top) return undefined;
 	const shapes: MergedShape[] = [top];
+	const through: string[] = [];
 	let row: string | undefined;
 	for (const segment of path.slice(start.length)) {
 		if (row !== undefined) {
@@ -369,10 +373,11 @@ export function dataMatchAt(
 			const s = model.shapeOf(v);
 			if (!s) break;
 			shapes.push(s);
+			through.push(row);
 			row = undefined;
 		}
 		if (!isBranch(v) || !Object.hasOwn(v, segment)) break;
 		row = String(segment);
 	}
-	return { path: shapes, row };
+	return { path: shapes, through, row };
 }

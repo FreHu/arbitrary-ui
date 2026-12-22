@@ -25,9 +25,8 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import {
-	clockReadingOf,
 	columnKind,
-	percentScaleOf,
+	settledOptions,
 	type ColumnKind
 } from '@arbitrary-ui/core/infer/table';
 import { odataColumns } from '@arbitrary-ui/core/infer/formats/odata';
@@ -190,11 +189,7 @@ export function shownColumnOptions(
 	return new Map(
 		columns.map((c) => [
 			c as string,
-			clockReadingOf(
-				sample,
-				c,
-				percentScaleOf(sample, c, o.format, optionsForColumn(c, o))
-			)
+			settledOptions(sample, c, o.format, optionsForColumn(c, o))
 		])
 	);
 }

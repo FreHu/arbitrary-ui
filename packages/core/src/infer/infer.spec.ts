@@ -39,6 +39,7 @@ import {
 	histogram,
 	numericRange,
 	percentScaleOf,
+	settledOptions,
 	rangePosition,
 	valueText,
 	sortRows,
@@ -1185,6 +1186,42 @@ describe('summarize', () => {
 	it('a title option field wins when it holds a value', () => {
 		expect(titleOf({ name: 'Cleo', tier: 'gold' }, 'tier')).toBe('gold');
 		expect(titleOf({ name: 'Cleo', tier: null }, 'tier')).toBe('Cleo');
+	});
+});
+
+describe('a number written as text', () => {
+	it.each([
+		['sizeBytes', 1048576],
+		['content_length', 2048],
+		['bitrate', 128000],
+		['weightKg', 5],
+		['speed_kmh', 12.5],
+		['conversionRate', 0.25],
+		['probability', 0.8],
+		['durationMs', 1500],
+		['cpuPercent', 40],
+		['retry_count', 12000],
+		['price', 12.5]
+	])('reads for what its key names, as the number does: %s', (key, n) => {
+		const text = (v: unknown) => formatValue(key, v, {}, EN_UTC).text;
+		expect(text(String(n))).toBe(text(n));
+		expect(text(n)).not.toBe(String(n));
+	});
+
+	it.each([
+		['id', '1048576'],
+		['zip', '02139'],
+		['code', '12345'],
+		['reference', '1048576'],
+		['value', '12.50']
+	])('stays as written where its key names no kind: %s', (key, s) => {
+		expect(formatValue(key, s, {}, EN_UTC).text).toBe(s);
+	});
+
+	it('settles a column of fractions by one above 1, as numbers do', () => {
+		const odds = columnKey('probability');
+		const rows = rowsOf([{ probability: '0.8' }, { probability: '3.5' }]);
+		expect(settledOptions(rows, odds, EN_UTC)).toEqual({ format: 'number' });
 	});
 });
 

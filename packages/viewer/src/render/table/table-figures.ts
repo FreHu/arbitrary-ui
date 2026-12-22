@@ -18,7 +18,11 @@ import {
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { order } from '@arbitrary-ui/core/infer/guards';
 import { currencyIn, moneyOf } from '@arbitrary-ui/core/infer/values/money';
-import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+import {
+	columnKey,
+	type ColumnKey,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
 	commonFields,
@@ -31,6 +35,7 @@ import {
 	type ColumnKind,
 	type LeftOut
 } from '@arbitrary-ui/core/infer/table';
+import type { DateReader } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	formatDerived,
 	formatValue,
@@ -216,7 +221,7 @@ export function groupBucket(
 
 /**
  * Groups the rows by `group`'s value, or when there is a `bucket` by the period its cells show.
- * `fieldOptions`: the group column's.
+ * `fieldOptions`: the group column's. `datesOf`: the reader of a column of dates.
  */
 export function groupedRows(
 	rows: Row[],
@@ -224,7 +229,8 @@ export function groupedRows(
 	aggs: [ColumnKey, Aggregate][],
 	bucket: DateBucket | undefined,
 	format: FormatOptions,
-	fieldOptions: FieldOptions | undefined
+	fieldOptions: FieldOptions | undefined,
+	datesOf: (c: ColumnKey) => DateReader | undefined
 ) {
 	const timeOf = shownTimes(group, format, fieldOptions);
 	return groupRows(
@@ -237,7 +243,8 @@ export function groupedRows(
 				return time === undefined ? undefined : periodKey(time, bucket);
 			},
 			label: (k) => bucketLabel(k, bucket, format.locale)
-		}
+		},
+		(c) => datesOf(columnKey(c))
 	);
 }
 
@@ -256,7 +263,8 @@ export function groupFiguresLeftOut(
 	groups: Row[],
 	aggs: [ColumnKey, Aggregate][],
 	format: FormatOptions,
-	optionsOf: (c: ColumnKey) => FieldOptions | undefined
+	optionsOf: (c: ColumnKey) => FieldOptions | undefined,
+	datesOf: (c: ColumnKey) => DateReader | undefined
 ): Map<
 	Row['key'],
 	Map<ColumnKey, { fn: Aggregate; text: string; leftOut: LeftOut }>
@@ -268,9 +276,9 @@ export function groupFiguresLeftOut(
 	for (const r of groups) {
 		const members = itemsOfGroup(r);
 		for (const [c, fn] of aggs) {
-			const leftOut = leftOutOf(members, c, fn);
+			const leftOut = leftOutOf(members, c, fn, datesOf(c));
 			if (!leftOut) continue;
-			const v = aggregate(members, c, fn);
+			const v = aggregate(members, c, fn, datesOf(c));
 			const text =
 				v === undefined
 					? '—'

@@ -477,14 +477,17 @@ const readDateString = (
 		? readIso(s, fieldOptions)
 		: (readMsDate(s) ?? readDateLike(s, CHINESE_DATE, fieldOptions));
 
+/** Reads a value of a column of dates; undefined for one that is no date. */
+export type DateReader = (v: unknown) => ReadDate | undefined;
+
 /**
  * Builds the reader of the dates in a column of dates, whose key has these words: each value as its
- * cell reads it, a month or week as its first day. Undefined for a value that is no date.
+ * cell reads it, a month or week as its first day.
  */
 export function dateReader(
 	words: readonly string[],
 	fieldOptions: FieldOptions | undefined
-): (v: unknown) => ReadDate | undefined {
+): DateReader {
 	const named =
 		fieldOptions?.format === 'date'
 			? optionNumberReader(words, fieldOptions)
@@ -528,12 +531,12 @@ export function inSourceZone(
 /**
  * Builds what writes a moment worked out from `values` (their median, a quartile) the way they are
  * written: a day among days, a time with no zone among those, else an ISO date-time in UTC. Its cell
- * then shows it on the clock theirs show.
+ * then shows it on the clock theirs show. `read` is their column's reader.
  */
 export function momentWriter(
-	values: readonly unknown[]
+	values: readonly unknown[],
+	read: DateReader
 ): (ms: number) => string {
-	const read = dateReader([], undefined);
 	let time = false;
 	let zoned = false;
 	for (const v of values) {

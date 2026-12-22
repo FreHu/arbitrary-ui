@@ -24,18 +24,18 @@ import { writtenAt } from './written-digits';
 export { maskOne, REDACTED };
 
 /**
- * Keeps a markdown table's markup only for cells whose text is still in the rows. The markup is keyed
- * by the cell's original text (`ann@x.com` → `[ann@x.com](mailto:…)`), so a masked cell's entry would
- * carry the value its mask hides into exports and copies.
+ * Keeps a markdown table's markup only for cells no mask changed: a masked cell's (`[ann@x.com](mailto:…)`)
+ * would carry the value its mask hides into exports and copies.
  */
 function markupLeft(
-	markup: Record<string, Record<string, string>>,
-	rows: Record<string, unknown>[]
-): Record<string, Record<string, string>> {
-	const left: Record<string, Record<string, string>> = {};
+	{ markup, rows }: Extract<MarkdownBlock, { kind: 'table' }>,
+	masked: Record<string, unknown>[]
+): Record<string, Record<number, string>> {
+	const left: Record<string, Record<number, string>> = {};
 	for (const [column, cells] of Object.entries(markup)) {
-		const texts = new Set(rows.map((r) => String(r[column])));
-		const kept = Object.entries(cells).filter(([text]) => texts.has(text));
+		const kept = Object.entries(cells).filter(
+			([row]) => rows[Number(row)]?.[column] === masked[Number(row)]?.[column]
+		);
 		if (kept.length) left[column] = Object.fromEntries(kept);
 	}
 	return left;
@@ -191,7 +191,7 @@ export function maskValue(
 				const rows = visit(b.rows, [...at, 'rows'], depth) as typeof b.rows;
 				if (rows === b.rows) return b;
 				changed = true;
-				return { ...b, rows, markup: markupLeft(b.markup, rows) };
+				return { ...b, rows, markup: markupLeft(b, rows) };
 			}
 			return b;
 		});

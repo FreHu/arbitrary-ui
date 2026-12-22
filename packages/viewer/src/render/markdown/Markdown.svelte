@@ -74,6 +74,7 @@
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
 	import { getAllContexts, mount, unmount } from 'svelte';
 	import { urlPath } from '@arbitrary-ui/core/input/folder-path';
+	import { typedBlob } from '../media-type';
 	import { pathAttr, settings } from '../context';
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
@@ -130,7 +131,7 @@
 			const path = urlPath(raw);
 			const blob = path === undefined ? undefined : await s.localFile?.(path);
 			if (!blob || gone) return undefined;
-			const url = URL.createObjectURL(blob);
+			const url = URL.createObjectURL(typedBlob(blob, path!));
 			made.push(url);
 			const hash = raw.indexOf('#');
 			return hash < 0 ? url : url + raw.slice(hash);

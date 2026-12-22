@@ -34,7 +34,6 @@
 	import { FileBeside } from './file-beside.svelte';
 	import Chip from './Chip.svelte';
 	import {
-		cellMarkup,
 		countFormatter,
 		cutAt,
 		inOpenApi,
@@ -44,6 +43,7 @@
 		shownLarge
 	} from './context';
 	import { markdownGlimpse } from '@arbitrary-ui/core/infer/markdown';
+	import { markupAt } from '@arbitrary-ui/core/infer/values/written-digits';
 	import { openApiOptions } from '@arbitrary-ui/core/infer/formats/openapi';
 	import JsonDocument from './JsonDocument.svelte';
 	import Markdown from './markdown/Markdown.svelte';
@@ -99,8 +99,15 @@
 	/** Holds the page's images from the web that wait, and what the reader answered its offer. */
 	const images = enclosingWebImages();
 	const openApi = inOpenApi();
-	const markupOf = cellMarkup();
-	const markup = $derived(markupOf(key, value));
+	/** Holds the markdown a markdown table's cell was written as. */
+	const markup = $derived.by(() => {
+		if (key === undefined) return undefined;
+		const own = markupAt(parent, key);
+		return own !== undefined
+			&& (parent as Record<string, unknown>)[key] === value
+			? own
+			: undefined;
+	});
 	const formatCount = countFormatter();
 	const f = $derived.by(() => {
 		const formatted = formatValue(

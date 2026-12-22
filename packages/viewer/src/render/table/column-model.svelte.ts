@@ -30,6 +30,7 @@ import {
 import {
 	asLabel,
 	keyLabel,
+	keyWords,
 	prefixNeeded,
 	type Label
 } from '@arbitrary-ui/core/infer/keys';
@@ -69,6 +70,10 @@ import {
 	type ColumnKind,
 	sampleOf
 } from '@arbitrary-ui/core/infer/table';
+import {
+	dateReader,
+	type DateReader
+} from '@arbitrary-ui/core/infer/values/dates';
 import {
 	formatValue,
 	valueName,
@@ -1273,6 +1278,12 @@ export class ColumnModel {
 	);
 
 	kindOf = (c: ColumnKey): ColumnKind => this.#kinds.get(c) ?? 'other';
+
+	/** Gives the reader of column `c`'s dates as its cells show them, for the figures over it; none where it holds no dates. */
+	datesOf = (c: ColumnKey): DateReader | undefined =>
+		this.kindOf(c) === 'date'
+			? dateReader(keyWords(c), this.columnOptions.get(c))
+			: undefined;
 
 	/** Decides, per shown column, whether it holds amounts: right-aligned, colored, charted. */
 	readonly numeric = $derived(

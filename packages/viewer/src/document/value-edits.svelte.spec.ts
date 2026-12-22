@@ -136,6 +136,38 @@ describe('editing a table’s cell', () => {
 		await expect.element(field('Email')).toHaveValue('ann@example.com');
 	});
 
+	it.each([
+		[
+			'stock.json',
+			'[{"sku": "A-1", "sold": true}, {"sku": "B-2", "sold": false}]'
+		],
+		['stock.csv', 'sku,sold\nA-1,true\nB-2,false\n']
+	])(
+		'says why a yes or no the host refuses stayed as it was, in %s',
+		async (name, text) => {
+			editing(text, name, true, {
+				writeText: () => Promise.resolve('The file is locked.')
+			});
+			await expect.poll(() => cell(0, 'sold')).toBeTruthy();
+			cell(0, 'sold').click();
+			await expect
+				.element(page.getByRole('alert'))
+				.toHaveTextContent('The file is locked.');
+			expect(page.getByText('The file is locked.').elements()).toHaveLength(1);
+		}
+	);
+
+	it('says on the cells of a table inside JSON kept in a text that they can’t be changed', async () => {
+		const inner = JSON.stringify([
+			{ sku: 'A-1', qty: 1 },
+			{ sku: 'B-2', qty: 2 }
+		]);
+		editing(JSON.stringify({ id: 1, payload: inner }), 'log.json');
+		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
+		expect(cell(0, 'sku').classList.contains('au-readonly')).toBe(true);
+		expect(cell(0, 'sku').dataset.tooltip).toBe(t('table.editPlace'));
+	});
+
 	it('says why a computed column’s cell can’t be changed, and opens no field on it', async () => {
 		const target = document.createElement('div');
 		document.body.append(target);

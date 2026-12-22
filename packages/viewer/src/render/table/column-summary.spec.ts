@@ -4,7 +4,9 @@ import {
 	type ColumnKey,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
+import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import type { ColumnKind } from '@arbitrary-ui/core/infer/table';
+import { dateReader } from '@arbitrary-ui/core/infer/values/dates';
 import { columnSummaryRows } from './column-summary';
 
 const rowsOf = (list: Record<string, unknown>[]): Row[] =>
@@ -23,6 +25,8 @@ function summary(
 		columns: Object.keys(kinds).map(columnKey),
 		labelOf: (c) => c.toUpperCase(),
 		kindOf: (c) => kinds[c],
+		datesOf: (c) =>
+			kinds[c] === 'date' ? dateReader(keyWords(c), undefined) : undefined,
 		text: (c, v) => `${c}=${v}`,
 		currencies,
 		labelIn: (c, currency) => `${c.toUpperCase()} in ${currency}`
@@ -30,6 +34,18 @@ function summary(
 }
 
 describe('columnSummaryRows', () => {
+	it('reads dates written as digits as the days they are', () => {
+		const [row] = summary(
+			rowsOf([{ order_date: '20231231' }, { order_date: '20240102' }]),
+			{ order_date: 'date' }
+		);
+		expect(row.cells).toMatchObject({
+			min: 'order_date=2023-12-31',
+			median: 'order_date=2024-01-01',
+			max: 'order_date=2024-01-02'
+		});
+	});
+
 	it('counts the values, the empty ones and the different ones, as numbers', () => {
 		const [row] = summary(
 			rowsOf([

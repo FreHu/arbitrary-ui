@@ -47,6 +47,8 @@ export interface TableCellsHost {
 	pivot: () => PivotKind | false | undefined;
 	/** Finds where a gathered row's cell sits in the document; unset, at the table's path. */
 	placeOf: () => ((row: RowKey, c: ColumnKey) => Path | undefined) | undefined;
+	/** Says that the table's values aren't written in the document's text by themselves (NotInPlace). */
+	elsewhere: boolean;
 	/** Gives what a diff or pivot says of each cell: changed from what, let pass by a rule, expected. */
 	comparison: () => Comparison | undefined;
 	/** Gives the text a cell shows in place of its value's, where the caller has one. */
@@ -182,6 +184,7 @@ export class TableCells {
 	 */
 	readonlyTitle(c: ColumnKey, v: unknown): string | undefined {
 		const cm = this.#host.columns;
+		if (this.#host.elsewhere) return t('table.editPlace');
 		if (cm.isFormula(c)) return t('table.editComputed');
 		if (cm.convertedFrom.has(c)) return t('table.editConverted');
 		return typeof v === 'object' && v !== null

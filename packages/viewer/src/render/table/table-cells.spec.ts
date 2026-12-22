@@ -68,6 +68,7 @@ function cellsOf(
 		path: () => [],
 		pivot: () => o.pivot ?? false,
 		placeOf: () => undefined,
+		elsewhere: false,
 		comparison: () => undefined,
 		cellText: () => undefined,
 		noteText: () => undefined

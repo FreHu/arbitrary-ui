@@ -6,6 +6,7 @@
 		commonFields,
 		type ColumnKind
 	} from '@arbitrary-ui/core/infer/table';
+	import type { DateReader } from '@arbitrary-ui/core/infer/values/dates';
 	import { columnSummaryRows, SUMMARY_COLUMNS } from './column-summary';
 	import { countFormatter, settings } from '../context';
 	import { currencySplit, totalText } from './table-figures';
@@ -21,6 +22,7 @@
 		columns,
 		labelOf,
 		kindOf,
+		datesOf,
 		optionsOf,
 		path,
 		depth,
@@ -31,6 +33,8 @@
 		columns: ColumnKey[];
 		labelOf: (c: ColumnKey) => string;
 		kindOf: (c: ColumnKey) => ColumnKind;
+		/** Gives the reader of a column of dates. */
+		datesOf: (c: ColumnKey) => DateReader | undefined;
 		optionsOf: (c: ColumnKey) => FieldOptions | undefined;
 		path: Path;
 		depth: number;
@@ -55,6 +59,7 @@
 			columns,
 			labelOf,
 			kindOf,
+			datesOf,
 			// Written as the column writes its totals: a price with its currency, a duration in its unit.
 			text: (c, v, of) =>
 				totalText(c, 'avg', v, of, sharedOf(of), s.format, optionsOf(c)).text,

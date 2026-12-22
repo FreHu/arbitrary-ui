@@ -57,6 +57,7 @@ import {
 	leftOutOf,
 	type Aggregate
 } from '@arbitrary-ui/core/infer/table';
+import type { DateReader } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	formatValue,
 	type FormatOptions
@@ -537,8 +538,13 @@ export function formulaTrialOf(
 }
 
 /** Counts what a figure over `rows` leaves out, for a Figure to say. */
-function leftOutBy(rows: Row[], column: string, fn: Aggregate) {
-	const out = leftOutOf(rows, column, fn);
+function leftOutBy(
+	rows: Row[],
+	column: string,
+	fn: Aggregate,
+	dates?: DateReader
+) {
+	const out = leftOutOf(rows, column, fn, dates);
 	return out && { leftOut: out.count };
 }
 
@@ -642,11 +648,13 @@ function tableReport(
 	const labelOf = (c: string) => keyLabel(c, format, optionsOf(c)?.label);
 	const shown = state.rows.filtered;
 	const aggs = aggregatedColumns(cm.columns, cm.aggregateOf);
+	const dates = new Map(aggs.map(([c]) => [c, cm.datesOf(c)]));
+	const datesOf = (c: ColumnKey) => dates.get(c);
 	const fieldOptions = state.fieldOptions;
 	const totalsOver = (of: Row[]) => {
 		const shared = commonFields(of);
 		return aggs.flatMap(([c, fn]): ReportTotal[] => {
-			const v = aggregate(of, c, fn);
+			const v = aggregate(of, c, fn, datesOf(c));
 			if (v === undefined) return [];
 			const { text, mixed } = totalText(
 				c,
@@ -665,7 +673,7 @@ function tableReport(
 					// Over several currencies, each currency's total by its code: they don't add up.
 					value: mixed ?? v,
 					text,
-					...leftOutBy(of, c, fn)
+					...leftOutBy(of, c, fn, datesOf(c))
 				}
 			];
 		});
@@ -721,6 +729,7 @@ function tableReport(
 		table.groups = groupsOf(group, fieldOptions, shown, aggs, {
 			optionsOf,
 			labelOf,
+			datesOf,
 			totalsOver,
 			format
 		});
@@ -737,6 +746,7 @@ function groupsOf(
 	o: {
 		optionsOf: (c: string) => FieldOptions | undefined;
 		labelOf: (c: string) => string;
+		datesOf: (c: ColumnKey) => DateReader | undefined;
 		totalsOver: (of: Row[]) => ReportTotal[];
 		format: FormatOptions;
 	}
@@ -751,7 +761,15 @@ function groupsOf(
 		format,
 		groupOptions
 	);
-	const g = groupedRows(shown, group, aggs, bucket, format, groupOptions);
+	const g = groupedRows(
+		shown,
+		group,
+		aggs,
+		bucket,
+		format,
+		groupOptions,
+		o.datesOf
+	);
 	const measure = fieldOptions.measure ?? GROUP_COUNT;
 	const byCount = measure === GROUP_COUNT;
 	const { column, currency } = measureParts(measure);

@@ -514,27 +514,6 @@ export const markOpenApi = (is: () => boolean) => setOpenApi(is);
 export const inOpenApi = (): (() => boolean) =>
 	contextOr(getOpenApi, hasOpenApi, () => () => false);
 
-type Markup = Record<string, Record<string, string>>;
-const [getCellMarkup, setCellMarkup, hasCellMarkup] =
-	createContext<() => Markup>();
-/** Marks what renders below as a markdown table: its cells written with markup (see MarkdownBlock). */
-export const markCellMarkup = (markup: () => Markup) => setCellMarkup(markup);
-/** Finds the markdown a cell was written as, by its column and the text it shows; outside a markdown table, none. */
-export function cellMarkup(): (
-	key: string | undefined,
-	value: unknown
-) => string | undefined {
-	const markup = contextOr<(() => Markup) | undefined>(
-		getCellMarkup,
-		hasCellMarkup,
-		() => undefined
-	);
-	return markup
-		? (key, value) =>
-				key === undefined ? undefined : markup()[key]?.[String(value)]
-		: () => undefined;
-}
-
 const [getCutAt, setCutAt, hasCutAt] = createContext<() => Path | undefined>();
 /** Marks what renders below as JSON cut short: the path of the value the cut fell inside. */
 export const markCutAt = (at: () => Path | undefined) => setCutAt(at);

@@ -50,6 +50,27 @@ function tableOf(
 	});
 }
 
+describe('the page on show', () => {
+	it('goes back to the first when a cell’s menu filters the rows', () => {
+		const cities = ['Brno', 'Praha'];
+		const t = tableOf(
+			Array.from({ length: 200 }, (_, i) => ({ id: i, city: cities[i % 2] }))
+		);
+		const city = columnKey('city');
+		const line = () => t.rows.filters.menuLine(city, 'Brno', {})!;
+		for (const click of [
+			() => line().cell!.only(),
+			() => line().clear(),
+			() => line().cell!.without()
+		]) {
+			t.rows.page = 2;
+			click();
+			expect(t.rows.page).toBe(0);
+		}
+		t.rows.dispose();
+	});
+});
+
 describe('a table’s columns as shown', () => {
 	it('settle a percent column on 0–100 by one value above 1', () => {
 		const t = tableOf([

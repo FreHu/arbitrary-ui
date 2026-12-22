@@ -23,6 +23,7 @@ import {
 	type Aggregate,
 	type SortDir
 } from '@arbitrary-ui/core/infer/table';
+import type { DateReader } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	buildTree,
 	visibleNodes,
@@ -91,17 +92,18 @@ function sortByTotals(
 	nodes: TreeNode[],
 	column: ColumnKey,
 	fn: Aggregate,
-	sign: 1 | -1
+	sign: 1 | -1,
+	dates: DateReader | undefined
 ): TreeNode[] {
 	const valued = nodes.map((n) => ({
 		n:
 			n.kind === 'group'
-				? { ...n, children: sortByTotals(n.children, column, fn, sign) }
+				? { ...n, children: sortByTotals(n.children, column, fn, sign, dates) }
 				: n,
 		v:
 			n.kind === 'leaf'
 				? n.row.cells[column]
-				: aggregate(leavesOf(n), column, fn)
+				: aggregate(leavesOf(n), column, fn, dates)
 	}));
 	const empty = (v: unknown) => v === undefined || v === null || v === '';
 	return valued
@@ -253,8 +255,15 @@ export class RowView {
 			format: () => host.settings.format,
 			shown: (c, v, cells) => cm.formatted(c, v, cells).text,
 			fromOptions: () => this.#filtersFromOptions,
-			choose: (c, filter) => cm.setColumnOption(c, 'filter', filter),
-			putBack: (c) => cm.putBackColumnOption(c, 'filter')
+			// Other rows show from here on: from the first of them.
+			choose: (c, filter) => {
+				cm.setColumnOption(c, 'filter', filter);
+				this.page = 0;
+			},
+			putBack: (c) => {
+				cm.putBackColumnOption(c, 'filter');
+				this.page = 0;
+			}
 		});
 	}
 
@@ -566,14 +575,15 @@ export class RowView {
 			const fromItems = items?.some((r) => c in r.cells);
 			const over = fromItems ? items! : (sides?.after ?? filtered);
 			const shared = fromItems ? itemsShared! : shownShared;
-			const v = aggregate(over, c, fn);
+			const dates = cm.datesOf(c);
+			const v = aggregate(over, c, fn, dates);
 			if (v === undefined) {
 				// A percentile over too few values says how many it needs.
 				const needed = valuesNeeded(fn);
 				const count = over.filter(
 					(r) => amountIn(r.cells[c]) !== undefined
 				).length;
-				const none = leftOutOf(over, c, fn);
+				const none = leftOutOf(over, c, fn, dates);
 				return {
 					fn,
 					text: '—',
@@ -582,7 +592,7 @@ export class RowView {
 						&& count < needed && { needs: { needed, count } })
 				};
 			}
-			const old = sides && aggregate(sides.before, c, fn);
+			const old = sides && aggregate(sides.before, c, fn, dates);
 			const { text, mixed } = totalText(
 				c,
 				fn,
@@ -598,11 +608,8 @@ export class RowView {
 					text,
 					delta: cm.signed('count', old, v)
 				};
-			const delta =
-				mixed || cm.kindOf(c) === 'date'
-					? undefined
-					: cm.signed(c, old, v, shared);
-			const leftOut = leftOutOf(over, c, fn);
+			const delta = mixed || dates ? undefined : cm.signed(c, old, v, shared);
+			const leftOut = leftOutOf(over, c, fn, dates);
 			return {
 				fn,
 				text,
@@ -669,8 +676,9 @@ export class RowView {
 		const out = cm.columns.map((c): Total | undefined => {
 			const fn = cm.aggregateOf(c);
 			if (!fn) return undefined;
-			const v = aggregate(rows, c, fn);
-			const leftOut = leftOutOf(rows, c, fn);
+			const dates = cm.datesOf(c);
+			const v = aggregate(rows, c, fn, dates);
+			const leftOut = leftOutOf(rows, c, fn, dates);
 			if (v === undefined) return leftOut && { fn, text: '—', leftOut };
 			const { text, mixed } = totalText(
 				c,
@@ -785,9 +793,16 @@ export class RowView {
 		// Sorted by a column the table totals, groups rank by their totals among their siblings, as
 		// a folder's size ranks it beside its files; otherwise by their first row, as they come.
 		const on = this.activeSort;
-		const fn = on && this.#host.columns.aggregateOf(on.column);
+		const cm = this.#host.columns;
+		const fn = on && cm.aggregateOf(on.column);
 		return on && fn && !this.#host.pivot()
-			? sortByTotals(nodes, on.column, fn, on.dir === 'asc' ? 1 : -1)
+			? sortByTotals(
+					nodes,
+					on.column,
+					fn,
+					on.dir === 'asc' ? 1 : -1,
+					cm.datesOf(on.column)
+				)
 			: nodes;
 	});
 

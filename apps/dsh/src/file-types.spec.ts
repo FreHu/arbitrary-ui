@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { install } from '@arbitrary-ui/core/plugins';
 import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
@@ -8,7 +10,7 @@ import {
 	ID,
 	definitions,
 	extensionGroups,
-	blobOf,
+	isBinaryFile,
 	isBinaryName,
 	isPreviewablePath,
 	viewerExtensions
@@ -101,13 +103,18 @@ describe('the file types the DSH plugin opens', () => {
 		).toEqual(['data/sales.csv', 'data/orders.parquet', 'book.xlsx']);
 	});
 
-	it('gives a picture handed to markdown its media type, including SVG', () => {
-		expect(blobOf('pics/pic.svg', new Uint8Array([1])).type).toBe(
-			'image/svg+xml'
+	it('takes a file for what its bytes are, not its name', () => {
+		const zip = new Uint8Array(
+			readFileSync(
+				join(
+					import.meta.dirname,
+					'../../../packages/spreadsheets/src/examples/tables/excel-workbook.xlsx'
+				)
+			)
 		);
-		expect(blobOf('pics/dot.png', new Uint8Array([1])).type).toBe('image/png');
-		expect(blobOf('pics/pic.svg?v=2', new Uint8Array([1])).type).toBe(
-			'image/svg+xml'
-		);
+		expect(isBinaryFile('export.csv', zip)).toBe(true);
+		expect(
+			isBinaryFile('export.csv', new TextEncoder().encode('id,n\n1,2\n'))
+		).toBe(false);
 	});
 });

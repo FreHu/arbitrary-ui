@@ -9,7 +9,14 @@ import {
 	placeName,
 	valueAtPlace
 } from './data-layout';
-import type { Box, MergedShape } from './structure-layout';
+import {
+	layOut,
+	matchAt,
+	showRowsTo,
+	type Box,
+	type MergedShape,
+	type StructureMatch
+} from './structure-layout';
 import { structureOf } from '@arbitrary-ui/core/infer/structure';
 import { EACH } from '@arbitrary-ui/core/infer/aui';
 
@@ -162,6 +169,44 @@ describe('the data drawn as boxes', () => {
 		expect(partway.path.at(-1)).toBe(model.shapeOf(api.components));
 	});
 
+	it('shows the way to a match far down a long list, or past a box’s first fields', () => {
+		const wide = Object.fromEntries(
+			Array.from({ length: 30 }, (_, i) => [`f${i}`, i])
+		);
+		const value = {
+			orders: Array.from({ length: 40 }, (_, i) => ({ id: i, name: `n${i}` })),
+			...wide,
+			last: { x: 1 }
+		};
+		const model = new DataModel(value);
+		const structure = structureOf(value);
+		const keysOf = (boxes: Box[], m: StructureMatch) =>
+			boxes.find((b) => b.shape === m.path.at(-1))?.rows.map((r) => r.key);
+		const drawnFor = (m: StructureMatch) => {
+			const alsoRows = new Map<MergedShape, ReadonlySet<string>>();
+			showRowsTo(m, alsoRows);
+			return { drawn: new Set(m.path), alsoRows };
+		};
+		for (const path of [
+			['orders', 3, 'name'],
+			['orders', 27, 'name'],
+			['orders', 27],
+			['f27'],
+			['last', 'x']
+		]) {
+			const m = dataMatchAt(model, path)!;
+			const row = String(path.at(-1));
+			expect(keysOf(layOutData(model, drawnFor(m)), m), row).toContain(row);
+		}
+		for (const path of [['orders', 27, 'name'], ['f27'], ['last', 'x']]) {
+			const m = matchAt(structure, path)!;
+			const { drawn, alsoRows } = drawnFor(m);
+			expect(
+				keysOf(layOut(structure, drawn, new Set(), alsoRows), m)
+			).toContain(path.at(-1));
+		}
+	});
+
 	it('lists what references point to, the most referred to first, and starts the boxes from one of them', () => {
 		const model = new DataModel(api);
 		expect(model.targets()).toEqual([
@@ -183,6 +228,7 @@ describe('the data drawn as boxes', () => {
 		// A place inside it is found from there; one outside isn't drawn.
 		expect(dataMatchAt(model, [...start, 'type'], start)).toEqual({
 			path: [model.shapeOf(api.components.schemas.Order)],
+			through: [],
 			row: 'type'
 		});
 		expect(dataMatchAt(model, ['info', 'title'], start)).toBeUndefined();

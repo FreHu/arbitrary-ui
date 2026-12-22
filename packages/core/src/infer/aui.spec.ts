@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
+import { runQuery } from './jsonpath';
 import { REST } from './shape';
 import {
 	EACH,
@@ -29,6 +30,49 @@ import {
 import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
 import { EN_UTC } from './infer-testing';
 import { formatValue } from './values';
+
+describe('pathPattern', () => {
+	it.each([
+		'name',
+		'dist-tags',
+		'$ref',
+		'@type',
+		'dc:title',
+		'x/y',
+		'1st',
+		'2026',
+		'a.b',
+		'unit price',
+		'*',
+		'#top',
+		"it's",
+		'say "hi"',
+		'back\\slash',
+		'line\nbreak',
+		'cena_Kč',
+		'名前',
+		'😀',
+		''
+	])(
+		'writes a path through the key %j that a query finds, and reads back',
+		(key) => {
+			const value = { list: [{ [key]: { x: 1 } }] };
+			const path = ['list', 0, key, 'x'];
+			const pattern = pathPattern(path);
+			expect(runQuery(value, pattern)).toEqual({
+				matches: [{ path, value: 1 }]
+			});
+			expect(patternPath(pattern)).toEqual(path);
+			expect(parsePattern(pattern)).toEqual(['list', '0', key, 'x']);
+		}
+	);
+
+	it('leaves a key bare where a query takes it so', () => {
+		expect(pathPattern(['orders', 'cena_Kč', 'dist-tags'])).toBe(
+			'$.orders.cena_Kč["dist-tags"]'
+		);
+	});
+});
 
 describe('versionColumns', () => {
 	it('names the columns formatted as versions: by name, or a path by its last field, once each', () => {

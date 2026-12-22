@@ -4,6 +4,8 @@
 // holding the number and its key, as the parsers that make those objects know them. Code that copies
 // an object holding numbers carries them over with keepWritten or copyKeepingWritten. A copy made
 // elsewhere (sent to a worker, a reactive snapshot) has new objects and so shows the double.
+//
+// The markdown a table's cell was written as (`[Open](a.md)`, shown as `Open`) is kept and carried the same way.
 
 /** Marks a decimal number's text, which Intl.NumberFormat formats digit for digit. */
 export type DecimalText = `${number}`;
@@ -17,6 +19,31 @@ const WRITTEN = new WeakMap<object, Map<string, DecimalText>>();
  * differences (patch.ts): kept apart from WRITTEN, as nothing shows or counts by it, and filled only inside keepingSpellings.
  */
 const SPELLED = new WeakMap<object, Map<string, string>>();
+
+/** Holds, per row of a markdown table, the markdown its cells were written as, by column. */
+const MARKUP = new WeakMap<object, Map<string, string>>();
+
+/** Remembers the markdown the cells of a markdown table's rows were written as: by column, then the row's place (MarkdownBlock). */
+export function rememberMarkup(
+	rows: readonly object[],
+	markup: Record<string, Record<number, string>>
+) {
+	for (const [column, cells] of Object.entries(markup))
+		for (const [at, markdown] of Object.entries(cells))
+			keepMarkup(rows[Number(at)], column, markdown);
+}
+
+function keepMarkup(row: object, column: string, markdown: string) {
+	let map = MARKUP.get(row);
+	if (!map) MARKUP.set(row, (map = new Map()));
+	map.set(column, markdown);
+}
+
+/** Returns the markdown the cell `holder[key]` of a markdown table was written as, where it isn't what it shows. */
+export const markupAt = (holder: unknown, key: string): string | undefined =>
+	typeof holder === 'object' && holder !== null
+		? MARKUP.get(holder)?.get(key)
+		: undefined;
 
 let keeping = false;
 
@@ -89,19 +116,22 @@ export function writtenAt(
 }
 
 /**
- * Carries the written digits of `from`'s numbers to `to`, a copy of it, for each key whose value the
+ * Carries the written digits of `from`'s numbers, and its cells' markdown, to `to`, a copy of it, for each key whose value the
  * copy keeps unchanged: they are kept by the object holding the number, so a copy loses them otherwise.
  */
 export function keepWritten(from: object, to: object) {
 	const map = WRITTEN.get(from);
 	const spelled = SPELLED.get(from);
-	if (!map && !spelled) return;
+	const markup = MARKUP.get(from);
+	if (!map && !spelled && !markup) return;
 	const a = from as Record<string, unknown>;
 	const b = to as Record<string, unknown>;
 	const kept = (k: string) => Object.hasOwn(b, k) && Object.is(b[k], a[k]);
 	for (const [k, text] of map ?? []) if (kept(k)) rememberWritten(to, k, text);
 	for (const [k, text] of spelled ?? [])
 		if (kept(k)) rememberSpelling(to, k, text, b[k]);
+	for (const [k, markdown] of markup ?? [])
+		if (kept(k)) keepMarkup(to, k, markdown);
 }
 
 /** Carries how the number `from[key]` was written to `to[as]`, the same number under another name. */

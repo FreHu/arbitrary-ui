@@ -78,6 +78,26 @@ describe('explainAt', () => {
 		expect(explain('Ada')).toBeNull();
 	});
 
+	it.each([
+		['probability', '0.8', '3.5', '0.8'],
+		['cpuPercent', '0.4', '3', '0.4%'],
+		['duration', '"45:00"', '"1:00:00"', '45 min']
+	])(
+		'explains a %s as its column reads it, settled by its other values',
+		(key, one, other, shown) => {
+			const list = `[{"${key}": ${one}}, {"${key}": ${other}}]`;
+			const said = explainAt(
+				list,
+				'json',
+				JSON.parse(list),
+				{},
+				{ locale: 'en', timeZone: 'UTC' },
+				list.indexOf(one)
+			);
+			expect(said?.text.split(' · ')[1]).toBe(shown);
+		}
+	);
+
 	it("explains a CSV's cell, as the table reads it", () => {
 		const csv =
 			'name,paid\nAda,2024-11-25T14:00:00Z\nBob,2024-11-26T09:00:00Z\n';

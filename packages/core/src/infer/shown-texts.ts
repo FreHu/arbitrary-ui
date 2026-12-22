@@ -7,7 +7,7 @@ import { isBranch, leafText } from './find';
 import { isPlainObject } from './guards';
 import { sampleSize } from './sample.svelte';
 import { columnKey, type Row } from './shape';
-import { clockReadingOf, percentScaleOf } from './table';
+import { settledOptions } from './table';
 import { isTwoPartClock } from './values/durations';
 import { formatValue, type FormatOptions } from './values';
 import { fillTemplate } from './values/message-template';
@@ -58,7 +58,7 @@ export class ShownTexts {
 	/** Holds, per walked entry, the branch it is; a value has none. */
 	readonly #branches: (ShownBranch | undefined)[] = [];
 	readonly #root: ShownPlace;
-	/** Holds what a list's items settle for a field of theirs (percentScaleOf, clockReadingOf), once asked. */
+	/** Holds what a list's items settle for a field of theirs (settledOptions), once asked. */
 	readonly #settled = new WeakMap<
 		readonly unknown[],
 		{ rows: Row[]; options: Map<ShownPlace, FieldOptions | undefined> }
@@ -211,11 +211,7 @@ export class ShownTexts {
 			const c = columnKey(place.key ?? '');
 			of.options.set(
 				place,
-				clockReadingOf(
-					of.rows,
-					c,
-					percentScaleOf(of.rows, c, this.#by.format, place.options)
-				)
+				settledOptions(of.rows, c, this.#by.format, place.options)
 			);
 		}
 		return of.options.get(place);

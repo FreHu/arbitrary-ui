@@ -1085,6 +1085,12 @@ const YEAR = /^(19|20)\d\d$|^2100$/;
 const isNumber = (c: string, delimiter: string) =>
 	NUMBER.test(c) || (delimiter !== ',' && COMMA_DECIMAL.test(c));
 
+/** Tells whether a column's filled cells all read as numbers, as typing it reads them: grouped digits (`1 004,40`) too. */
+const areNumbers = (filled: string[], delimiter: string) =>
+	filled.length > 0
+	&& (filled.every((c) => isNumber(c, delimiter))
+		|| !!localNumbers(filled, { commaDecimal: delimiter !== ',' }));
+
 /**
  * Tells whether a CSV's first row is data, not a header, from `rows`: the first row and some after
  * it. Domain lists (`1,google.com`) and datasets such as UCI's iris (`5.1,3.5,1.4,0.2,Iris-setosa`)
@@ -1102,25 +1108,21 @@ export function firstRowIsData(
 ): boolean {
 	const [first, ...below] = rows;
 	if (!first || !below.length) return false;
-	const numeric: number[] = [];
+	/** Holds the columns of numbers: the first row's cell, and the filled ones below it. */
+	const numeric: { head: string; filled: string[] }[] = [];
 	for (let c = 0; c < first.length; c++) {
 		const filled = below
 			.map((r) => r[c]?.trim())
 			.filter((t): t is string => !!t && !missing.has(t));
-		if (filled.length && filled.every((t) => isNumber(t, delimiter)))
-			numeric.push(c);
+		if (areNumbers(filled, delimiter))
+			numeric.push({ head: first[c].trim(), filled });
 	}
 	if (!numeric.length) return false;
-	const heads = numeric.map((c) => first[c]?.trim() ?? '');
-	if (!heads.every((h) => isNumber(h, delimiter))) return false;
+	if (!numeric.every((n) => areNumbers([n.head, ...n.filled], delimiter)))
+		return false;
 	const yearsOverOthers =
-		heads.every((h) => YEAR.test(h))
-		&& numeric.some((c) =>
-			below.some((r) => {
-				const t = r[c]?.trim();
-				return !!t && isNumber(t, delimiter) && !YEAR.test(t);
-			})
-		);
+		numeric.every((n) => YEAR.test(n.head))
+		&& numeric.some((n) => n.filled.some((t) => !YEAR.test(t)));
 	return !yearsOverOthers;
 }
 
@@ -1161,7 +1163,7 @@ export function secondRowLabels(
 		const filled = below
 			.map((r) => r[c]?.trim())
 			.filter((t): t is string => !!t && !missing.has(t));
-		return filled.length >= 5 && filled.every((t) => isNumber(t, delimiter));
+		return filled.length >= 5 && areNumbers(filled, delimiter);
 	});
 }
 

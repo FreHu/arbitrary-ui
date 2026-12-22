@@ -1,7 +1,6 @@
 // Runs the `arbitrary-ui` command: data files as pages, reports, queries, diffs and schemas. HELP lists
 // what each command does.
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -52,18 +51,8 @@ import {
 } from './command-options';
 import { evalRootFormula, formulaValues, noTableText } from './eval-formula';
 import { hasEmptyList } from './formula-flags';
+import { textArg, textIn, writtenInPlace } from './text-input';
 import { logItems } from '@arbitrary-ui/core/infer/formats/logs';
-
-/** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */
-const writtenInPlace = (value: string) => value.trimStart().startsWith('{');
-
-/** Reads text from a file, stdin (`-`), or written in place when `inline` allows it. */
-function textArg(value: string | undefined, inline: boolean) {
-	if (value === undefined) return undefined;
-	if (value === '-') return readFileSync(0, 'utf8');
-	if (inline && writtenInPlace(value)) return value;
-	return readFileSync(value, 'utf8');
-}
 
 /** Reads a schema with textArg; its `$ref`s resolve from its file's folder, else from here. */
 function schemaArg(value: string | undefined) {
@@ -438,7 +427,7 @@ async function pageCommand(args: string[]) {
 	const raw = oneFileArg('page', positionals);
 	await withInput('page', raw, {}, (input) => {
 		const report = pageReport(
-			bytesOf(input).toString('utf8'),
+			textIn(bytesOf(input)),
 			values.url ?? pathToFileURL(resolve(nameOf(input))).href
 		);
 		emit(

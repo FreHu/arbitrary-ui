@@ -999,6 +999,48 @@ function versionTag(s: string): Formatted {
 	};
 }
 
+/** Shows a number whose key says it is a share of one (`conversionRate`), or a size in bytes; undefined for any other. */
+function fractionOrBytes(
+	n: number,
+	raw: string,
+	words: readonly string[],
+	o: FormatOptions
+): Formatted | undefined {
+	const last = words.at(-1) ?? '';
+	const names =
+		FRACTION_LAST.has(last)
+		|| (last === 'rate' && words.some((w) => RATE_OF.has(w)));
+	if (names && Math.abs(n) <= 1) return percentText(n, 'fraction', raw, o);
+	return namesBytes(words) ? bytesText(n, raw, o) : undefined;
+}
+
+/** Shows a number whose key names its unit (`weightKg`) with it; undefined for any other. */
+function inUnit(
+	n: number,
+	raw: string,
+	words: readonly string[],
+	o: FormatOptions,
+	fieldOptions: FieldOptions | undefined,
+	written?: DecimalText
+): Formatted | undefined {
+	const unit = words.some((w) => SPAN_ANY.has(w)) ? undefined : unitOf(words);
+	return (
+		unit && {
+			kind: 'number',
+			text:
+				'intl' in unit
+					? numberFormat(o.locale, {
+							style: 'unit',
+							unit: unit.intl,
+							...decimalsOf(fieldOptions, 2)
+						}).format(n)
+					: `${formatNumber(written ?? n, o, fieldOptions)} ${unit.label}`,
+			title: raw,
+			align: 'right'
+		}
+	);
+}
+
 function guess(
 	words: readonly string[],
 	value: unknown,
@@ -1107,12 +1149,8 @@ function guess(
 			fieldOptions
 		});
 		if (claimed) return claimed;
-		if (
-			(FRACTION_LAST.has(last) || (last === 'rate' && any(RATE_OF)))
-			&& Math.abs(n) <= 1
-		)
-			return percentText(n, 'fraction', raw, o);
-		if (namesBytes(words)) return bytesText(n, raw, o);
+		const share = fractionOrBytes(n, raw, words, o);
+		if (share) return share;
 		const duration = numberAsDuration(n, words, o, fieldOptions);
 		if (duration) return duration;
 		if (namesAmount(words, fieldOptions))
@@ -1126,21 +1164,8 @@ function guess(
 				false,
 				written
 			);
-		const unit = any(SPAN_ANY) ? undefined : unitOf(words);
-		if (unit)
-			return {
-				kind: 'number',
-				text:
-					'intl' in unit
-						? numberFormat(o.locale, {
-								style: 'unit',
-								unit: unit.intl,
-								...decimalsOf(fieldOptions, 2)
-							}).format(n)
-						: `${formatNumber(written ?? n, o, fieldOptions)} ${unit.label}`,
-				title: raw,
-				align: 'right'
-			};
+		const measured = inUnit(n, raw, words, o, fieldOptions, written);
+		if (measured) return measured;
 		return {
 			kind: 'number',
 			text: formatNumber(written ?? n, o, fieldOptions),
@@ -1211,8 +1236,17 @@ function guess(
 		// A moment as digits, as protobuf JSON writes its int64 fields (OpenTelemetry's
 		// startTimeUnixNano, a gRPC gateway's timestamp).
 		if (s.length <= 21 && NUMERIC_STRING.test(s)) {
-			const moment = numberAsMoment(Number(s), s, words, o, fieldOptions);
+			const n = Number(s);
+			const moment = numberAsMoment(n, s, words, o, fieldOptions);
 			if (moment) return moment;
+			// Its key says what it measures, as it does of the same number: a 64-bit size, as protobuf JSON
+			// writes it. One whose key names no kind stays as written: it may be an ID.
+			if (!PLAIN_LAST.has(last) && !namesRecord(words, n)) {
+				const measured =
+					bitrateOf(n, s, words, o, fieldOptions)
+					?? fractionOrBytes(n, s, words, o);
+				if (measured) return measured;
+			}
 		}
 		const duration = stringAsDuration(s, words, o, fieldOptions);
 		if (duration) return duration;
@@ -1267,6 +1301,14 @@ function guess(
 				false,
 				s as DecimalText
 			);
+		if (
+			NUMERIC_STRING.test(s)
+			&& !PLAIN_LAST.has(last)
+			&& !namesRecord(words, Number(s))
+		) {
+			const measured = inUnit(Number(s), s, words, o, fieldOptions);
+			if (measured) return measured;
+		}
 		// OData v2 and v3 write decimals as text, typed only in a $metadata seldom saved beside them:
 		// read as the number they are, an amount as money, as the same value written as a number is.
 		if (isODataRecord(parent) && !PLAIN_LAST.has(last) && ODATA_DECIMAL.test(s))

@@ -168,7 +168,8 @@ describe('groupFiguresPerCurrency', () => {
 		[[amount, 'sum']],
 		undefined,
 		FORMAT,
-		undefined
+		undefined,
+		() => undefined
 	).rows;
 	const byCity = (out: Map<Row['key'], Map<string, string>>) =>
 		Object.fromEntries(

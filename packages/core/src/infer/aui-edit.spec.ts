@@ -296,6 +296,32 @@ describe('editAui on words given per language', () => {
 	});
 });
 
+describe('a place the file names in another spelling', () => {
+	const edit = {
+		pattern: '$["dist-tags"]',
+		option: 'label',
+		value: 'Tags'
+	} as const;
+
+	it('is edited under the key the file has, not beside it', () => {
+		const text = '{ "$.dist-tags": { "description": "npm" } }';
+		expect(parseAui(editAui(text, [edit])).auiOptions).toEqual({
+			'$.dist-tags': { description: 'npm', label: 'Tags' }
+		});
+		expect(
+			withAuiEdits({ '$.dist-tags': { description: 'npm' } }, [edit])
+		).toEqual({ '$.dist-tags': { description: 'npm', label: 'Tags' } });
+	});
+
+	it('is edited under its own key where the file has both', () => {
+		const text =
+			'{ "$.dist-tags": { "hidden": true }, "$[\\"dist-tags\\"]": {} }';
+		expect(
+			parseAui(editAui(text, [edit])).auiOptions['$["dist-tags"]']
+		).toEqual({ label: 'Tags' });
+	});
+});
+
 describe('withAuiEdits', () => {
 	it('says what the options will once the edits are saved, as editAui writes them', () => {
 		const text =
