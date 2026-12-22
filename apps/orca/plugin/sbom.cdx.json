@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "arbitrary-ui-repo",
       "name": "arbitrary-ui-repo",
-      "version": "0.14.1",
+      "version": "0.15.0",
       "licenses": [
         {
           "expression": "PolyForm-Noncommercial-1.0.0"
