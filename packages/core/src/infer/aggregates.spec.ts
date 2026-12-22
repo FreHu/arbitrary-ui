@@ -39,7 +39,7 @@ describe('how values spread', () => {
 	// 1 to 20, and one cell that isn't a number.
 	const rows = rowsOf([
 		...Array.from({ length: 20 }, (_, i) => ({ ms: i + 1 })),
-		{ ms: 'n/a' }
+		{ ms: 'failed' }
 	]);
 	const of = (fn: Aggregate) => aggregate(rows, 'ms', fn);
 

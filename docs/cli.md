@@ -406,6 +406,7 @@ arbitrary-ui report sales.json --options sales.aui.json
   - `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`.
   - `text` writes them as shown: `CZK 900.00 · €50.00`.
   - A `measure` of one currency's amounts is named in the aui file's form, `{ "column": "amount", "currency": "EUR" }`. Each group's measure then sums that currency's amounts alone.
+- **Cells a figure can't count.** `leftOut` says how many filled cells a total or a group's `measure` leaves out, such as `about 20` among numbers. It is there only when some are. Empty cells and words for no value (`N/A`, `NULL`) don't count as left out.
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
 - **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.

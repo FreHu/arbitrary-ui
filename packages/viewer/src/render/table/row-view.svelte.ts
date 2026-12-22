@@ -573,9 +573,11 @@ export class RowView {
 				const count = over.filter(
 					(r) => amountIn(r.cells[c]) !== undefined
 				).length;
+				const none = leftOutOf(over, c, fn);
 				return {
 					fn,
 					text: '—',
+					...(none && { leftOut: none }),
 					...(needed !== undefined
 						&& count < needed && { needs: { needed, count } })
 				};
@@ -666,8 +668,10 @@ export class RowView {
 		const shared = commonFields(rows);
 		const out = cm.columns.map((c): Total | undefined => {
 			const fn = cm.aggregateOf(c);
-			const v = fn && aggregate(rows, c, fn);
-			if (!fn || v === undefined) return undefined;
+			if (!fn) return undefined;
+			const v = aggregate(rows, c, fn);
+			const leftOut = leftOutOf(rows, c, fn);
+			if (v === undefined) return leftOut && { fn, text: '—', leftOut };
 			const { text, mixed } = totalText(
 				c,
 				fn,
@@ -680,7 +684,8 @@ export class RowView {
 			return {
 				fn,
 				text,
-				...(mixed && { perCurrency: true })
+				...(mixed && { perCurrency: true }),
+				...(leftOut && { leftOut })
 			};
 		});
 		cache.set(g, out);

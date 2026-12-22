@@ -931,7 +931,7 @@
 	"table.missingCellTitle": "В інших цей запис є, тут його немає.",
 	"table.missingOnly": "Лише неповні ({n})",
 	"table.mixedCurrenciesTotal": "Суми в різних валютах не додаються, тому кожна валюта має власну суму.",
-	"table.totalLeftOutValues": "{more, plural,\n  =0 {{count, plural,\n    one {Значення, яке не є числом, не враховано: {values}.}\n    few {Не враховано {n} значення, які не є числами: {values}.}\n    many {Не враховано {n} значень, які не є числами: {values}.}\n    other {Не враховано {n} значення, які не є числами: {values}.}}}\n  other {{count, plural,\n    few {Не враховано {n} значення, які не є числами: {values} і ще {others}.}\n    many {Не враховано {n} значень, які не є числами: {values} і ще {others}.}\n    other {Не враховано {n} значення, які не є числами: {values} і ще {others}.}}}}",
+	"table.totalLeftOutValues": "{more, plural,\n  =0 {{count, plural,\n    one {Значення не враховано: {values}.}\n    few {Не враховано {n} значення: {values}.}\n    many {Не враховано {n} значень: {values}.}\n    other {Не враховано {n} значення: {values}.}}}\n  other {{count, plural,\n    few {Не враховано {n} значення: {values} і ще {others}.}\n    many {Не враховано {n} значень: {values} і ще {others}.}\n    other {Не враховано {n} значення: {values} і ще {others}.}}}}",
 	"table.totalNeedsValues": "{figure} потребує {needed} значень; {count, plural, one {тут # значення} few {тут {n} значення} many {тут {n} значень} other {тут {n} значення}}.",
 	"table.sortedByCurrency": "Упорядковано за валютою, потім за сумою: суми в різних валютах не порівнюються.",
 	"table.nextPage": "Наступна сторінка",

@@ -25,6 +25,7 @@ const hostOf = (
 	kindOf: () => 'measure',
 	labelOf: (c) => asLabel(c === cost ? 'Cost' : 'Amount'),
 	optionsForColumn: () => undefined,
+	count: String,
 	format: () => TEST_FORMAT,
 	mixedMoney: () => mixedMoney,
 	setScatter: () => {},

@@ -301,10 +301,10 @@ describe('sorting', () => {
 		await show(
 			[
 				{ id: 'a', price: 10 },
-				{ id: 'b', price: 'n/a' },
+				{ id: 'b', price: 'about 20' },
 				{ id: 'c', price: 5 },
 				{ id: 'd', price: 'TBD' },
-				{ id: 'e', price: 'n/a' }
+				{ id: 'e', price: 'about 20' }
 			],
 			auiOf(JSON.stringify({ price: { aggregate: 'sum' } }))
 		);
@@ -312,7 +312,7 @@ describe('sorting', () => {
 			'tfoot td[data-key="price"]'
 		)!;
 		expect(total.dataset.tooltip).toBe(
-			"3 values aren't numbers and are left out: “n/a” and “TBD”."
+			'3 values are left out: “about 20” and “TBD”.'
 		);
 	});
 

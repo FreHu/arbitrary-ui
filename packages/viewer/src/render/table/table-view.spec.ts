@@ -33,27 +33,25 @@ describe('totalTitle', () => {
 			{
 				fn: 'avg',
 				text: '',
-				leftOut: { count: n, values, more }
+				leftOut: { count: n, of: n + 1, values, more }
 			},
 			'Average',
 			count
 		);
 
 	it('counts the cells left out and names what they hold', () => {
-		expect(leftOut(['n/a'], 1, 0)).toBe(
-			"#1 value isn't a number and is left out: “n/a”."
-		);
+		expect(leftOut(['n/a'], 1, 0)).toBe('#1 value is left out: “n/a”.');
 		expect(leftOut(['n/a', 'TBD'], 3, 0)).toBe(
-			"#3 values aren't numbers and are left out: “n/a” and “TBD”."
+			'#3 values are left out: “n/a” and “TBD”.'
 		);
 	});
 
 	it('names the first few values left out and counts the others', () => {
 		expect(leftOut(['n/a', 'TBD', '-'], 9, 1)).toBe(
-			"#9 values aren't numbers and are left out: “n/a”, “TBD”, “-” and #1 other."
+			'#9 values are left out: “n/a”, “TBD”, “-” and #1 other.'
 		);
 		expect(leftOut(['n/a', 'TBD', '-'], 9, 4)).toBe(
-			"#9 values aren't numbers and are left out: “n/a”, “TBD”, “-” and #4 others."
+			'#9 values are left out: “n/a”, “TBD”, “-” and #4 others.'
 		);
 	});
 

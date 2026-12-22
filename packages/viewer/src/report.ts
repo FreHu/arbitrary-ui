@@ -49,6 +49,7 @@ import {
 	commonFields,
 	GROUP_COUNT,
 	GROUP_ROWS,
+	leftOutOf,
 	type Aggregate
 } from '@arbitrary-ui/core/infer/table';
 import {
@@ -69,6 +70,8 @@ import { everyRowPattern } from './render/view-edits';
 export interface Figure {
 	value: unknown;
 	text: string;
+	/** Counts the filled cells the figure leaves out, as they hold no amount: unset where it counts every one. */
+	leftOut?: number;
 }
 
 export interface ReportTotal extends Figure {
@@ -436,6 +439,12 @@ export function formulaTrialOf(
 	);
 }
 
+/** Counts what a figure over `rows` leaves out, for a Figure to say. */
+function leftOutBy(rows: Row[], column: string, fn: Aggregate) {
+	const out = leftOutOf(rows, column, fn);
+	return out && { leftOut: out.count };
+}
+
 /**
  * Reports one table as the page draws it: a TableState built from the same rows and options, read
  * instead of drawn. Its filters, totals and formula problems are the page's own; the groups are
@@ -498,7 +507,8 @@ function tableReport(
 					aggregate: fn,
 					// Over several currencies, each currency's total by its code: they don't add up.
 					value: mixed ?? v,
-					text
+					text,
+					...leftOutBy(of, c, fn)
 				}
 			];
 		});
@@ -648,7 +658,8 @@ function groupsOf(
 									commonFields(summed),
 									format,
 									columnOptions
-								).text
+								).text,
+							...leftOutBy(summed, column, 'sum')
 						},
 				totals: o.totalsOver(members)
 			};

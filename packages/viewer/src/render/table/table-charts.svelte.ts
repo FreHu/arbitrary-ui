@@ -18,6 +18,8 @@ import {
 import {
 	commonFields,
 	histogram,
+	holdsValue,
+	leftOutOf,
 	type ColumnKind,
 	sampleOf
 } from '@arbitrary-ui/core/infer/table';
@@ -32,6 +34,7 @@ import {
 } from '@arbitrary-ui/core/infer/shapes/week-hours';
 import { scatterPoints } from '../charts/scatter-points';
 import { byCurrency } from './table-figures';
+import { captionCounted } from './table-view';
 
 /** Describes what a table hands its charts: its rows and columns, and how it names and shows them. */
 export interface ChartsHost {
@@ -47,6 +50,8 @@ export interface ChartsHost {
 	labelOf: (c: ColumnKey) => Label;
 	optionsForColumn: (c: ColumnKey) => FieldOptions | undefined;
 	format: () => FormatOptions;
+	/** Writes a count in the reader's format. */
+	count: (n: number) => string;
 	/** Tells whether the column's amounts are in more than one currency. */
 	mixedMoney: (c: ColumnKey) => boolean;
 	/** Sets the `scatter` option as the reader chose it; `null` closes the dots. */
@@ -369,11 +374,15 @@ export class TableChartState {
 				{
 					key: currency,
 					data,
-					title: t('table.distribution', {
-						column: currency
-							? t('table.inCurrency', { measure: column, currency })
-							: column
-					}),
+					title: captionCounted(
+						t('table.distribution', {
+							column: currency
+								? t('table.inCurrency', { measure: column, currency })
+								: column
+						}),
+						leftOutOf(rows, c, 'sum'),
+						h.count
+					),
 					format: (n: number) =>
 						formatDerived(
 							c,
@@ -447,6 +456,9 @@ export class TableChartState {
 				: undefined,
 			other: t('chart.other')
 		});
+		const filled = rows.filter(
+			(r) => holdsValue(r.cells[sc.x]) && holdsValue(r.cells[sc.y])
+		).length;
 		const fmt = (c: ColumnKey) => (n: number) =>
 			formatDerived(
 				c,
@@ -458,10 +470,17 @@ export class TableChartState {
 			).text;
 		return {
 			key: `${cx}\u0000${cy}`,
-			title: t('chart.scatterTitle', {
-				x: named(h.labelOf(sc.x), cx),
-				y: named(inSentence(h.labelOf(sc.y)), cy)
-			}),
+			title: captionCounted(
+				t('chart.scatterTitle', {
+					x: named(h.labelOf(sc.x), cx),
+					y: named(inSentence(h.labelOf(sc.y)), cy)
+				}),
+				// An item is a dot where both its cells are amounts.
+				filled > points.length
+					? { of: filled, count: filled - points.length }
+					: undefined,
+				h.count
+			),
 			points,
 			series,
 			x: sc.x,

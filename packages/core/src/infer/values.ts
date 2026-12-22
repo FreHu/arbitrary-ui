@@ -738,6 +738,14 @@ function percentOf(
 	});
 }
 
+/** Holds one of a column's numbers, in its row. */
+export interface Sample {
+	value: unknown;
+	parent: unknown;
+	/** Finds the column's number with the most decimals, for a figure that adds them up. */
+	precise?: () => Omit<Sample, 'precise'> | undefined;
+}
+
 /**
  * Formats a number computed from a column (its total, an average, a chart's tick), in the kind and scale
  * the column's values settled on: `sample`, one of them in its row. Guessed afresh from its own
@@ -747,7 +755,7 @@ function percentOf(
 export function formatDerived(
 	key: string,
 	n: number,
-	sample: { value: unknown; parent: unknown } | undefined,
+	sample: Sample | undefined,
 	parent: unknown,
 	o: FormatOptions = {},
 	fieldOptions?: FieldOptions
@@ -759,9 +767,16 @@ export function formatDerived(
 			? formatValue(key, sample.value, sample.parent, o, fieldOptions)
 			: undefined;
 	// The total and the ticks keep the column's digits, not their own size's.
-	const digits = sample
+	let digits = sample
 		? digitsFor(fieldOptions, words, sample.parent, sample.value)
 		: undefined;
+	// A total has the digits of its most precise value: 1 and 2.375 add up to 3.375, not 3.
+	const precise = digits === undefined ? undefined : sample?.precise?.();
+	if (precise)
+		digits = Math.max(
+			digits!,
+			digitsFor(fieldOptions, words, precise.parent, precise.value) ?? 0
+		);
 	const decimals = fieldOptions?.decimals ?? digits;
 	switch (settled?.kind) {
 		case 'number':

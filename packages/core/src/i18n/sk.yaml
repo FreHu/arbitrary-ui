@@ -2271,25 +2271,25 @@ table:
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Sumy v rôznych menách sa nedajú sčítať, a tak má každá mena vlastný súčet.'
-  # Tooltip on a footer sum or average: some filled cells aren't numbers and aren't counted.
+  # Tooltip on a footer total: some filled cells hold no number (or date) and aren't counted.
   # {values} are the first few distinct values they hold, each quoted with common.quoted and joined
   # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
   # more distinct values there are, 0 when {values} has them all.
   totalLeftOutValues: |-
     {more, plural,
       =0 {{count, plural,
-        one {Hodnota, ktorá nie je číslo, sa nepočíta: {values}.}
-        few {Nepočítajú sa {n} hodnoty, ktoré nie sú čísla: {values}.}
-        other {Nepočíta sa {n} hodnôt, ktoré nie sú čísla: {values}.}}}
+        one {Hodnota sa nepočíta: {values}.}
+        few {Nepočítajú sa {n} hodnoty: {values}.}
+        other {Nepočíta sa {n} hodnôt: {values}.}}}
       one {{count, plural,
-        few {Nepočítajú sa {n} hodnoty, ktoré nie sú čísla: {values} a {others} ďalšia.}
-        other {Nepočíta sa {n} hodnôt, ktoré nie sú čísla: {values} a {others} ďalšia.}}}
+        few {Nepočítajú sa {n} hodnoty: {values} a {others} ďalšia.}
+        other {Nepočíta sa {n} hodnôt: {values} a {others} ďalšia.}}}
       few {{count, plural,
-        few {Nepočítajú sa {n} hodnoty, ktoré nie sú čísla: {values} a {others} ďalšie.}
-        other {Nepočíta sa {n} hodnôt, ktoré nie sú čísla: {values} a {others} ďalšie.}}}
+        few {Nepočítajú sa {n} hodnoty: {values} a {others} ďalšie.}
+        other {Nepočíta sa {n} hodnôt: {values} a {others} ďalšie.}}}
       other {{count, plural,
-        few {Nepočítajú sa {n} hodnoty, ktoré nie sú čísla: {values} a {others} ďalších.}
-        other {Nepočíta sa {n} hodnôt, ktoré nie sú čísla: {values} a {others} ďalších.}}}}
+        few {Nepočítajú sa {n} hodnoty: {values} a {others} ďalších.}
+        other {Nepočíta sa {n} hodnôt: {values} a {others} ďalších.}}}}
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} potrebuje {needed} hodnôt; {count, plural, one {tu je # hodnota} few {tu sú {n} hodnoty} many {tu je {n} hodnoty} other {tu je {n} hodnôt}}.'

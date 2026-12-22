@@ -59,8 +59,10 @@
 		aggregatedColumns,
 		groupBucket,
 		groupedRows,
+		groupFiguresLeftOut,
 		groupFiguresPerCurrency
 	} from './table-figures';
+	import { countedOf, totalTitle } from './table-view';
 
 	/**
 	 * Groups a table by one column: one row per value (or per period of a date column), its
@@ -177,6 +179,12 @@
 			...g,
 			labels: names,
 			calculated,
+			leftOut: groupFiguresLeftOut(
+				g.rows,
+				aggs.filter(([c]) => c !== group),
+				s.format,
+				optionsOf
+			),
 			perCurrency: groupFiguresPerCurrency(
 				g.rows,
 				aggs.filter(([c]) => c !== group && mixedMoney(c)),
@@ -233,8 +241,14 @@
 		}
 	};
 
-	/** Gives a group's figure over amounts in several currencies as text, one per currency. */
-	const perCurrencyText = (r: Row, c: ColumnKey) => {
+	/** Gives a group's figure as text where its cell says too little: cells left out, amounts in several currencies. */
+	const figureText = (r: Row, c: ColumnKey) => {
+		const short = grouped.leftOut.get(r.key)?.get(c);
+		if (short)
+			return {
+				text: `${short.text} · ${countedOf(short.leftOut, count)}`,
+				title: totalTitle(short, aggLabel(short.fn, c), count)
+			};
 		const text = grouped.perCurrency.get(r.key)?.get(c);
 		return text === undefined
 			? undefined
@@ -436,7 +450,7 @@
 		{path}
 		labels={grouped.labels}
 		calculated={grouped.calculated}
-		cellText={perCurrencyText}
+		cellText={figureText}
 		groupable={false}
 		columnOverrides={barred}
 		{depth}

@@ -11,6 +11,9 @@
 - Translations side by side mark one whose placeholders differ from the source language's, such as `{cout}` for `{count}`, or that can't be read. The mark says what is wrong, and **Wrong placeholders** shows these alone. English is the source where it is nearly complete, else the most complete language; **Source language** in a column's menu picks another.
 - A Serilog log (CLEF) keeps its fields as written: `@t` was read as `time`, `@i` as `eventId`, and a line without a level got one. A schema made from it, a comparison and `search` now see the file's own fields. The table shows the same names, and an aui file that uses them keeps working. In a `select` query, write `@t`, `@l` and `@mt` instead of `time`, `level` and `template`.
 - `fill(template, row)` in a formula fills a text's `{holes}` from the item's fields.
+- A total says how many cells it counts when it leaves some out: "2 of 3 counted" for `10.50`, `12.25` and `about 20`, with what it leaves out on hover. So do a group's total, the charts of the column, and the smallest, the largest and the median, which said nothing before.
+- A total keeps the decimals its column is written with. `1` and `2.375` under `amount` totaled "3", and `10.50`, `12.25`, `10.75` beside a word totaled "33.5".
+- The smallest and the largest value count numbers written as text (`"19.99"`), as a sum does.
 - **Show only this**, in the menu of a nested object or list (a table cell, the outline, the structure), shows that part alone, with a path above it (`$ › data › search › nodes`) whose steps widen it again. Save view writes it as the `select` option.
 - A Mermaid XY chart keeps the y range its author stated, widened only at an end a value goes past, and a note under the chart says so ("The axis is stated as 0 to 1,200; it runs to 1,500 to fit March (1,450)."). It used to drop the range without a word.
 
@@ -27,6 +30,7 @@
 
 ### Command line
 
+- `report` gives `leftOut` with a figure that leaves cells out: how many.
 - `add-fields` keeps each number's spelling, and so does **The data with the added columns** under Export: `1.50` was written as `1.5`, `1E5` as `100000`, `1e400` as text.
 - `search` finds a value by what the page shows of it too, marked `"shown": true`, and takes `--locale` and `--tz`. Matching field names come in the file's order, not after the values.
 - `diff` on two languages' files, and `report` on a file that holds several, list the translations with wrong placeholders.

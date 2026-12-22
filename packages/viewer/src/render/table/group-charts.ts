@@ -27,6 +27,7 @@ import {
 	commonFields,
 	GROUP_COUNT,
 	GROUP_ROWS,
+	leftOutOf,
 	type Aggregate
 } from '@arbitrary-ui/core/infer/table';
 import {
@@ -36,6 +37,7 @@ import {
 import { spread } from '@arbitrary-ui/core/infer/shapes/spread';
 import { foldSlices, type Slice } from '../charts/pie-slices';
 import { byCurrency } from './table-figures';
+import { captionCounted } from './table-view';
 
 /** Holds what a grouped table's charts are drawn from. */
 export interface GroupChartInputs {
@@ -296,6 +298,19 @@ function groupFilterKey(i: GroupChartInputs, r: Row): string {
 	return String(r.key);
 }
 
+/** Adds to a chart's title how many of the cells it measures it counts, where it leaves some out. */
+function counted(i: GroupChartInputs, m: Measured, title: string): string {
+	if (m.column === GROUP_COUNT) return title;
+	const rows =
+		m.currency === undefined
+			? i.filtered
+			: i.filtered.filter(
+					(r) =>
+						currencyIn(m.column, r.cells, i.optionsOf(m.column)) === m.currency
+				);
+	return captionCounted(title, leftOutOf(rows, m.column, 'sum'), i.count);
+}
+
 /** Draws each group's spread of one number column: periods in time order, categories by median. */
 export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 	const c = column.column;
@@ -310,10 +325,14 @@ export function spreadChartOf(i: GroupChartInputs, column: Measured) {
 	if (!i.bucket) groups.sort((a, b) => b.spread.median - a.spread.median);
 	return {
 		groups,
-		title: t('group.chartTitle', {
-			measure: column.label,
-			group: inSentence(i.labelOf(i.group))
-		}),
+		title: counted(
+			i,
+			column,
+			t('group.chartTitle', {
+				measure: column.label,
+				group: inSentence(i.labelOf(i.group))
+			})
+		),
 		format: (n: number) =>
 			formatValue(c, n, column.shared, i.format, statedIn(i, column)).text
 	};
@@ -334,10 +353,14 @@ export function sharesOf(
 				display: measureText(i, m, n, r.cells)
 			};
 		}),
-		title: t('group.chartTitle', {
-			measure: m.label,
-			group: inSentence(i.labelOf(i.group))
-		})
+		title: counted(
+			i,
+			m,
+			t('group.chartTitle', {
+				measure: m.label,
+				group: inSentence(i.labelOf(i.group))
+			})
+		)
 	};
 }
 
@@ -405,11 +428,15 @@ export function barsOf(
 		// The summed rows' shared fields, e.g. one currency for every total.
 		format: (n: number) => measureText(i, m, n, m.shared),
 		vertical: drawn === 'column',
-		title: sp
-			? t('group.chartTitleSplit', {
-					...names,
-					split: inSentence(i.labelOf(sp))
-				})
-			: t('group.chartTitle', names)
+		title: counted(
+			i,
+			m,
+			sp
+				? t('group.chartTitleSplit', {
+						...names,
+						split: inSentence(i.labelOf(sp))
+					})
+				: t('group.chartTitle', names)
+		)
 	};
 }

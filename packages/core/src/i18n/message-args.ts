@@ -1147,6 +1147,7 @@ export interface MessageArgs {
 	'table.copyMarkdownAsWritten': never;
 	'table.copyTableTitle': never;
 	'table.countOfItems': never;
+	'table.countedOf': { counted: string | number; total: string | number };
 	'table.csv': never;
 	'table.deleteColumn': never;
 	'table.deleteItem': never;

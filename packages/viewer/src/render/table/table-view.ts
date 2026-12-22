@@ -71,6 +71,23 @@ export interface Total {
 	delta?: Delta;
 }
 
+/** Says how many of a column's filled cells a figure counts, where it leaves some out: "2 of 3 counted". */
+export const countedOf = (
+	out: Pick<LeftOut, 'count' | 'of'>,
+	count: (n: number) => string
+) =>
+	t('table.countedOf', {
+		counted: count(out.of - out.count),
+		total: count(out.of)
+	});
+
+/** Adds what a chart leaves out of the column it draws to its caption. */
+export const captionCounted = (
+	title: string,
+	out: Pick<LeftOut, 'count' | 'of'> | undefined,
+	count: (n: number) => string
+) => (out ? `${title} · ${countedOf(out, count)}` : title);
+
 /**
  * Says why a footer total isn't the plain sum of what shows above it: one per currency, cells left
  * out; or why a percentile shows none. `figure` names the total as its column does.

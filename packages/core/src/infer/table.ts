@@ -12,6 +12,7 @@ import { csvField } from './formats/csv-field';
 import { exactAmountOf, exactTotal, sumOfDecimalTexts } from './exact-sum';
 import {
 	anyWritten,
+	decimalPlacesIn,
 	writtenAt,
 	writtenPair,
 	type WrittenPair
@@ -31,10 +32,12 @@ import {
 } from './shape';
 import type { FieldOptions } from './aui';
 import type { Label } from './keys';
-import { formatValue, type FormatOptions } from './values';
+import { formatValue, type FormatOptions, type Sample } from './values';
+import { ownDecimals } from './values/number-format';
 import { isoMoment, toDate } from './values/dates';
 import { isDateText, msDateMoment } from './values/date-text';
 import { amountIn, moneyOf } from './values/money';
+import { MISSING_WORDS } from './missing-words';
 import {
 	summarize as summarizeNumbers,
 	valuesFor,
@@ -514,6 +517,17 @@ function writtenAmount(v: unknown): unknown {
 	return o.amount ?? o.value;
 }
 
+/** Gives what min and max rank a cell by: digits in a string as the amount they are, as a sum reads them. */
+const rankKey = (v: unknown) =>
+	sortKey(typeof v === 'string' ? (amountIn(v) ?? v) : v);
+
+/** Decides whether min and max rank a value: amounts, durations and dates only, as the alphabetically first text answers nothing anyone asks. */
+const ranks = (v: unknown, key = rankKey(v)) =>
+	key.numeric
+	|| key.money !== undefined
+	|| key.ms !== undefined
+	|| (typeof v === 'string' && isDateText(v));
+
 /**
  * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
  * decimals they're written as (exactTotal): a sum past 2^53 is a bigint, or its text where it has
@@ -552,16 +566,9 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 				for (const v of comparable) if (fn === 'min' ? v < m : v > m) m = v;
 				return m;
 			}
-			// Amounts, durations and dates only: the alphabetically first text answers nothing anyone asks.
 			const ranked = comparable
-				.map((v) => ({ v, key: sortKey(v) }))
-				.filter(
-					({ v, key }) =>
-						key.numeric
-						|| key.money !== undefined
-						|| key.ms !== undefined
-						|| (typeof v === 'string' && isDateText(v))
-				);
+				.map((v) => ({ v, key: rankKey(v) }))
+				.filter(({ v, key }) => ranks(v, key));
 			if (ranked.length === 0) return undefined;
 			let best = ranked[0];
 			for (const r of ranked) {
@@ -617,28 +624,58 @@ export const LEFT_OUT_LENGTH = 40;
 /** Describes the filled cells a total leaves out: how many, and which values they hold. */
 export interface LeftOut {
 	count: number;
+	/** Counts the column's filled cells, the ones left out among them. */
+	of: number;
 	/** Holds the first few distinct values left out, as written, in row order: on one line, a long one cut short. */
 	values: string[];
 	/** Counts the distinct values left out beyond `values`. */
 	more: number;
 }
 
+const MISSING = new Set(MISSING_WORDS);
+
+/** Tells whether a cell holds a value: not an empty one, nor a word exporters write for none (`N/A`). */
+export const holdsValue = (v: unknown) =>
+	!isEmpty(v) && !(typeof v === 'string' && MISSING.has(v.trim()));
+
+/** Finds what `fn` counts a cell by (see aggregate); undefined for a count, which takes every one. */
+function counterOf(
+	rows: Row[],
+	column: string,
+	fn: Aggregate
+): ((v: unknown) => boolean) | undefined {
+	const isAmount = (v: unknown) => amountIn(v) !== undefined;
+	if (AMOUNT_TOTALS.has(fn)) return isAmount;
+	if (fn === 'median')
+		return rows.some((r) => isAmount(r.cells[column]))
+			? isAmount
+			: (v) => toDate(v) !== undefined;
+	if (fn === 'min' || fn === 'max')
+		return (v) =>
+			(typeof v !== 'object' || moneyOf(v) !== undefined) && ranks(v);
+	return undefined;
+}
+
 /**
  * Finds the column's filled cells `fn` leaves out (see aggregate): a sum, an average or a figure of
- * how they spread those that aren't amounts; a count, the earliest, the latest and a median none, since
- * they take dates too. Undefined when it leaves none out.
+ * how they spread those that aren't amounts; the smallest, the largest and a median those that are no
+ * dates either; a count none. Undefined when it leaves none out.
  */
 export function leftOutOf(
 	rows: Row[],
 	column: string,
 	fn: Aggregate
 ): LeftOut | undefined {
-	if (!AMOUNT_TOTALS.has(fn)) return undefined;
+	const counts = counterOf(rows, column, fn);
+	if (!counts) return undefined;
+	let of = 0;
 	let count = 0;
 	const distinct = new Set<ValueText>();
 	for (const r of rows) {
 		const v = r.cells[column];
-		if (isEmpty(v) || amountIn(v) !== undefined) continue;
+		if (!holdsValue(v)) continue;
+		of++;
+		if (counts(v)) continue;
 		count++;
 		distinct.add(valueText(v));
 	}
@@ -646,16 +683,61 @@ export function leftOutOf(
 	const values = [...distinct]
 		.slice(0, LEFT_OUT_NAMED)
 		.map((v) => shorten(oneLine(v), LEFT_OUT_LENGTH));
-	return { count, values, more: distinct.size - values.length };
+	return { count, of, values, more: distinct.size - values.length };
 }
 
 /** Finds a column's first number, in its row: what its totals and ticks are formatted like (formatDerived). */
-export function sampleOf(
+export function sampleOf(rows: Row[], column: ColumnKey): Sample | undefined {
+	const r = rows.find((x) => typeof x.cells[column] === 'number');
+	return (
+		r && {
+			value: r.cells[column],
+			parent: r.cells
+		}
+	);
+}
+
+/**
+ * Counts the decimals a column's amounts are written with where its cells are text, the most any has:
+ * `10.50` beside `about 20` is 2. Undefined where a cell holds a number, or none has decimals.
+ */
+export function textDecimalsOf(
 	rows: Row[],
 	column: ColumnKey
-): { value: unknown; parent: unknown } | undefined {
-	const r = rows.find((x) => typeof x.cells[column] === 'number');
-	return r && { value: r.cells[column], parent: r.cells };
+): number | undefined {
+	let most = 0;
+	for (const r of rows) {
+		const v = r.cells[column];
+		if (typeof v === 'number') return undefined;
+		if (typeof v === 'string' && amountIn(v) !== undefined)
+			most = Math.max(most, decimalPlacesIn(v));
+	}
+	return most || undefined;
+}
+
+/** Finds a column's first number as sampleOf does, and its most precise one for a total's digits. */
+export function totalSampleOf(
+	rows: Row[],
+	column: ColumnKey
+): Sample | undefined {
+	const first = sampleOf(rows, column);
+	return (
+		first && {
+			...first,
+			precise: () => {
+				let best: Row | undefined;
+				let most = 0;
+				for (const r of rows) {
+					const v = r.cells[column];
+					const n = typeof v === 'string' ? amountIn(v) : v;
+					if (typeof n !== 'number' || Number.isInteger(n)) continue;
+					const d = ownDecimals(n);
+					if (d > most) [best, most] = [r, d];
+				}
+				return best && { value: best.cells[column], parent: best.cells };
+			}
+		}
+	);
 }
 
 /**

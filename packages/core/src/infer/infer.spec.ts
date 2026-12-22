@@ -1306,26 +1306,34 @@ describe('table ops', () => {
 		const prices = rowsOf([
 			{ price: '19.99' },
 			{ price: 5 },
+			{ price: 'about 20' },
 			{ price: 'n/a' },
 			{ price: null }
 		]);
 		expect(aggregate(prices, 'price', 'sum')).toBe(24.99);
 		expect(aggregate(prices, 'price', 'avg')).toBeCloseTo(12.495, 3);
-		expect(leftOutOf(prices, 'price', 'sum')).toEqual({
-			count: 1,
-			values: ['n/a'],
-			more: 0
-		});
+		// "n/a" is a word for no value, as an empty cell is.
+		for (const fn of ['sum', 'avg', 'min', 'max', 'median', 'p95'] as const)
+			expect(leftOutOf(prices, 'price', fn), fn).toEqual({
+				count: 1,
+				of: 3,
+				values: ['about 20'],
+				more: 0
+			});
+		expect(leftOutOf(prices, 'price', 'count')).toBeUndefined();
+		expect(aggregate(prices, 'price', 'max')).toBe('19.99');
+		expect(aggregate(prices, 'price', 'min')).toBe(5);
 	});
 	it('names the first few distinct values a total leaves out, in row order, and counts the rest', () => {
 		const prices = rowsOf(
-			['n/a', 3, 'TBD', 'n/a', '-', true, '?', 'TBD'].map((price) => ({
+			['~4', 3, 'TBD', '~4', '-', true, '?', 'TBD', 'N/A'].map((price) => ({
 				price
 			}))
 		);
 		expect(leftOutOf(prices, 'price', 'avg')).toEqual({
 			count: 7,
-			values: ['n/a', 'TBD', '-'],
+			of: 8,
+			values: ['~4', 'TBD', '-'],
 			more: 2
 		});
 	});
@@ -1336,6 +1344,7 @@ describe('table ops', () => {
 		]);
 		expect(leftOutOf(notes, 'p', 'sum')).toEqual({
 			count: 1,
+			of: 2,
 			values: ['pending review by the regional offices…'],
 			more: 0
 		});
@@ -1349,6 +1358,9 @@ describe('table ops', () => {
 		expect(aggregate(files, 'modified', 'max')).toBe('2026-11-22T09:30:00Z');
 		for (const fn of ['min', 'max', 'count', 'distinct'] as const)
 			expect(leftOutOf(files, 'modified', fn)).toBeUndefined();
+		const some = rowsOf([{ d: '2026-11-21' }, { d: 'soon' }, { d: '' }]);
+		for (const fn of ['min', 'max', 'median'] as const)
+			expect(leftOutOf(some, 'd', fn), fn).toMatchObject({ count: 1, of: 2 });
 	});
 	it('sums drop float noise, as a summed list does', () => {
 		const prices = rowsOf([{ p: 0.1 }, { p: 0.2 }]);

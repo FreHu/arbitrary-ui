@@ -2356,17 +2356,21 @@ table:
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: "Amounts in different currencies don't add up, so each currency has its own total."
-  # Tooltip on a footer sum or average: some filled cells aren't numbers and aren't counted.
+  # Beside a total, a group's total and in a chart's caption, where the column holds cells they can't
+  # count, such as “about 20” among numbers: {counted} of the column's {total} filled cells are in the
+  # figure, e.g. 2 of 3 counted.
+  countedOf: '{counted} of {total} counted'
+  # Tooltip on a footer total: some filled cells hold no number (or date) and aren't counted.
   # {values} are the first few distinct values they hold, each quoted with common.quoted and joined
   # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
   # more distinct values there are, 0 when {values} has them all.
   totalLeftOutValues: |-
     {more, plural,
       =0 {{count, plural,
-        one {{n} value isn't a number and is left out: {values}.}
-        other {{n} values aren't numbers and are left out: {values}.}}}
-      one {{n} values aren't numbers and are left out: {values} and {others} other.}
-      other {{n} values aren't numbers and are left out: {values} and {others} others.}}
+        one {{n} value is left out: {values}.}
+        other {{n} values are left out: {values}.}}}
+      one {{n} values are left out: {values} and {others} other.}
+      other {{n} values are left out: {values} and {others} others.}}
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} needs {needed} values; {count, plural, one {there is # here} other {there are {n} here}}.'

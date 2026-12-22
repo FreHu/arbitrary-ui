@@ -2275,21 +2275,21 @@ table:
   # Tooltip on a footer total of a money column whose rows use different currencies: it shows
   # one total per currency, e.g. CZK 930.00 · €70.00.
   mixedCurrenciesTotal: 'Суми в різних валютах не додаються, тому кожна валюта має власну суму.'
-  # Tooltip on a footer sum or average: some filled cells aren't numbers and aren't counted.
+  # Tooltip on a footer total: some filled cells hold no number (or date) and aren't counted.
   # {values} are the first few distinct values they hold, each quoted with common.quoted and joined
   # into a list, e.g. “n/a”, “TBD” and “-”. {n} (count) is how many cells; {others} (more) how many
   # more distinct values there are, 0 when {values} has them all.
   totalLeftOutValues: |-
     {more, plural,
       =0 {{count, plural,
-        one {Значення, яке не є числом, не враховано: {values}.}
-        few {Не враховано {n} значення, які не є числами: {values}.}
-        many {Не враховано {n} значень, які не є числами: {values}.}
-        other {Не враховано {n} значення, які не є числами: {values}.}}}
+        one {Значення не враховано: {values}.}
+        few {Не враховано {n} значення: {values}.}
+        many {Не враховано {n} значень: {values}.}
+        other {Не враховано {n} значення: {values}.}}}
       other {{count, plural,
-        few {Не враховано {n} значення, які не є числами: {values} і ще {others}.}
-        many {Не враховано {n} значень, які не є числами: {values} і ще {others}.}
-        other {Не враховано {n} значення, які не є числами: {values} і ще {others}.}}}}
+        few {Не враховано {n} значення: {values} і ще {others}.}
+        many {Не враховано {n} значень: {values} і ще {others}.}
+        other {Не враховано {n} значення: {values} і ще {others}.}}}}
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} потребує {needed} значень; {count, plural, one {тут # значення} few {тут {n} значення} many {тут {n} значень} other {тут {n} значення}}.'

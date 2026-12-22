@@ -133,8 +133,10 @@
 		toggleOnShortcut
 	} from '../maximize.svelte.ts';
 	import {
+		countedOf,
 		PIN_INDEX,
 		PIN_SELECT,
+		totalTitle,
 		treeIndent,
 		type Strip,
 		type TableMode,
@@ -514,6 +516,7 @@
 		labelOf: (c) => labelOf(c),
 		optionsForColumn: (c) => cm.columnOptions.get(c),
 		format: () => s.format,
+		count: fmtCount,
 		mixedMoney: (c) => mixedMoney(c),
 		setScatter: (sc) => cm.setTableOption('scatter', sc),
 		fileScatter: () => cm.fileOption('scatter'),
@@ -1976,6 +1979,16 @@
 				style:right={pinEnd(c)}
 			>
 				{sub?.text ?? ''}
+				{#if sub?.leftOut}
+					<span
+						class="au-counted"
+						{@attach tooltip(() =>
+							totalTitle(sub, aggLabel(sub.fn, c), fmtCount)
+						)}
+					>
+						{countedOf(sub.leftOut, fmtCount)}
+					</span>
+				{/if}
 			</td>
 		{/if}
 	{/snippet}

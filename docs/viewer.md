@@ -117,7 +117,7 @@ The column footer can total the column, or say how its values spread.
 - **Spread** is the median, the standard deviation, the range or a percentile.
 - **Money in several currencies** gets one total per currency, in the footer and in each group row. Its histogram, scatter plot and grouped charts split by currency too.
 - **A percentile with too few values** shows none, and says how many it needs.
-- **Values that aren't numbers**, such as "n/a" or "TBD", are left out of a sum or average. Point at the total to see which.
+- **Values a total can't count**, such as "about 20" among numbers, are left out, and the total says so: "2 of 3 counted". A group's total and a chart of the column say it too. Point at the total to see which. Empty cells and words for no value ("N/A") aren't counted as left out.
 - **A total the file writes itself**, as a CSV's totals row, shows under the footer as written. Where you total the same column, a figure the rows don't add up to is marked, and pointing at it shows the rows' sum.
 
 The column right-click menu says what the values were read as, such as an identifier or a date.

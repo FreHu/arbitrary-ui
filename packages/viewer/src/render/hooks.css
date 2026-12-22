@@ -1198,6 +1198,14 @@
 	.au-row > .au-td.au-scaled * {
 		color: inherit;
 	}
+	/* How many cells a total counts, where the column holds some it can't ("2 of 3 counted"). */
+	.au-counted {
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		font-weight: 400;
+		white-space: nowrap;
+		color: var(--color-warn-ink);
+	}
 	.au-diff,
 	.au-wrong-placeholders,
 	.au-passed,

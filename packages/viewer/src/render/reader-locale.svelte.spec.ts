@@ -15,7 +15,7 @@ const german = {
 };
 const rows = Array.from({ length: 1200 }, (_, i) => ({
 	id: i,
-	hours: i < 3 ? i : 'n/a'
+	hours: i < 3 ? i : 'soon'
 }));
 
 describe("counts in the reader's number format", () => {
@@ -52,7 +52,7 @@ describe("counts in the reader's number format", () => {
 			view: 'outline',
 			settings: german
 		});
-		await page.getByRole('searchbox').fill('n/a');
+		await page.getByRole('searchbox').fill('soon');
 		await expect
 			.poll(() => document.querySelector('.au-find-status')?.textContent)
 			.toContain('1.197');

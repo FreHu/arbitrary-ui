@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { MarkdownDoc, parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { documentReport, formulaTrialOf, reportOf } from './report';
 import {
 	euroGroupMeasures,
@@ -77,6 +78,55 @@ describe('reportOf', () => {
 		expect(documentReport(many, auiOf({}), FORMAT).moreFields).toBe(10);
 		const md = parseMarkdown('# Title\n\nSome text.\n');
 		expect(documentReport(md, auiOf({}), FORMAT).fields).toEqual([]);
+	});
+
+	it('a figure says how many cells it leaves out, and keeps the decimals its column writes', () => {
+		const { value, comments } = parseResponse(
+			'item,amount\na,10.50\nb,12.25\nb,about 20\na,10.75\nc,\nc,N/A\nd,~3\n',
+			'a.csv'
+		);
+		const [table] = reportOf(
+			value,
+			auiOf({
+				$: { groupBy: 'item', measure: 'amount' },
+				'$[].amount': { aggregate: 'sum' }
+			}),
+			FORMAT,
+			comments
+		);
+		expect(table.totals).toEqual([
+			{
+				column: 'amount',
+				label: 'Amount',
+				aggregate: 'sum',
+				value: 33.5,
+				text: '33.50',
+				leftOut: 2
+			}
+		]);
+		const groups = table.groups!.list.map((g) => [g.label, g.measure]);
+		expect(groups).toEqual([
+			['a', { value: 21.25, text: '21.25' }],
+			['b', { value: 12.25, text: '12.25', leftOut: 1 }],
+			['c', expect.not.objectContaining({ leftOut: expect.anything() })],
+			['d', expect.objectContaining({ leftOut: 1 })]
+		]);
+	});
+
+	it('a total has the decimals of its most precise cell, not of its first', () => {
+		const text = (aggregate: string) =>
+			reportOf(
+				[
+					{ id: 1, amount: 1 },
+					{ id: 2, amount: 2.375 },
+					{ id: 3, amount: 0.5 }
+				],
+				auiOf({ '$[].amount': { aggregate } }),
+				FORMAT
+			)[0].totals[0].text;
+		expect(text('sum')).toBe('3.875');
+		expect(text('max')).toBe('2.375');
+		expect(text('avg')).toBe('1.292');
 	});
 
 	it('translations are listed with what they lack and get wrong, wherever they sit', () => {

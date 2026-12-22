@@ -24,9 +24,12 @@ import {
 	commonFields,
 	groupRows,
 	GROUP_ROWS,
-	sampleOf,
+	leftOutOf,
+	textDecimalsOf,
+	totalSampleOf,
 	type Aggregate,
-	type ColumnKind
+	type ColumnKind,
+	type LeftOut
 } from '@arbitrary-ui/core/infer/table';
 import {
 	formatDerived,
@@ -152,10 +155,19 @@ export function totalText(
 			? { decimals: fieldOptions?.decimals, currency: [...objects][0] }
 			: fieldOptions;
 	// In the kind and scale its cells settled on, not guessed again from the total's size.
-	const f =
+	const shown = (o: FieldOptions | undefined) =>
 		typeof v === 'number'
-			? formatDerived(c, v, sampleOf(rows, c), shared, format, options)
-			: formatValue(c, v, shared, format, options);
+			? formatDerived(c, v, totalSampleOf(rows, c), shared, format, o)
+			: formatValue(c, v, shared, format, o);
+	let f = shown(options);
+	// Amounts in a column that stays text, as one cell isn't a number: the decimals they are written with.
+	const decimals =
+		typeof v === 'number'
+		&& options?.decimals === undefined
+		&& (f.kind === 'number' || f.kind === 'money')
+			? textDecimalsOf(rows, c)
+			: undefined;
+	if (decimals !== undefined) f = shown({ ...options, decimals });
 	// A money total formats differently with the first row's currency than with the shared
 	// fields only when rows disagree on currency.
 	const first = rows[0] && formatValue(c, v, rows[0].cells, format, options);
@@ -221,6 +233,56 @@ export const groupedRows = (
 		}
 	);
 
+/** Gives the items of a group (one of groupedRows' rows) as rows. */
+const itemsOfGroup = (group: Row): Row[] =>
+	(group.cells[GROUP_ROWS] as Record<string, unknown>[]).map((cells, i) => ({
+		key: i,
+		cells
+	}));
+
+/**
+ * Finds, by group (groupedRows' rows) and column, what each figure leaves out of its group's cells, with
+ * the figure as shown: `—` where it counts none.
+ */
+export function groupFiguresLeftOut(
+	groups: Row[],
+	aggs: [ColumnKey, Aggregate][],
+	format: FormatOptions,
+	optionsOf: (c: ColumnKey) => FieldOptions | undefined
+): Map<
+	Row['key'],
+	Map<ColumnKey, { fn: Aggregate; text: string; leftOut: LeftOut }>
+> {
+	const out = new Map<
+		Row['key'],
+		Map<ColumnKey, { fn: Aggregate; text: string; leftOut: LeftOut }>
+	>();
+	for (const r of groups) {
+		const members = itemsOfGroup(r);
+		for (const [c, fn] of aggs) {
+			const leftOut = leftOutOf(members, c, fn);
+			if (!leftOut) continue;
+			const v = aggregate(members, c, fn);
+			const text =
+				v === undefined
+					? '—'
+					: totalText(
+							c,
+							fn,
+							v,
+							members,
+							commonFields(members),
+							format,
+							optionsOf(c)
+						).text;
+			let figures = out.get(r.key);
+			if (!figures) out.set(r.key, (figures = new Map()));
+			figures.set(c, { fn, text, leftOut });
+		}
+	}
+	return out;
+}
+
 /**
  * Writes, by group (groupedRows' rows) and column, each figure over amounts in several currencies as
  * the footer writes it, one per currency: the group's cell holds the raw figure, which adds them up.
@@ -236,9 +298,7 @@ export function groupFiguresPerCurrency(
 	const amounts = aggs.filter(([, fn]) => fn !== 'count' && fn !== 'distinct');
 	if (!amounts.length) return out;
 	for (const r of groups) {
-		const members = (r.cells[GROUP_ROWS] as Record<string, unknown>[]).map(
-			(cells, i): Row => ({ key: i, cells })
-		);
+		const members = itemsOfGroup(r);
 		const shared = commonFields(members);
 		for (const [c, fn] of amounts) {
 			const v = r.cells[c];

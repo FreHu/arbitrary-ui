@@ -4,6 +4,7 @@
 	import {
 		PIN_INDEX,
 		PIN_SELECT,
+		countedOf,
 		totalTitle,
 		type Strip,
 		type Total
@@ -82,6 +83,9 @@
 					{/if}
 				</span>
 				<span>{t.text}</span>
+				{#if t.leftOut}
+					<span class="au-counted">{countedOf(t.leftOut, count)}</span>
+				{/if}
 				{#if t.delta}
 					<span class={['au-delta delta', { up: t.delta.up }]}>
 						{t.delta.text}
