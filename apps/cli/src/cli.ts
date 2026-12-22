@@ -17,7 +17,7 @@ import { folderOf } from './folder-files';
 import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
-import { addedLines, addFieldsFile } from './add-fields-file';
+import { addedLines, addFieldsFile, droppedLines } from './add-fields-file';
 import { pageSizeWarning, type ExportOptions } from './export-file';
 import { exportWithEmbeds } from './embedded-files';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
@@ -415,19 +415,47 @@ async function inferSchemaCommand(args: string[]) {
 	});
 }
 
+/** Splits repeatable comma-separated column flags (`--drop a,b --drop c`). */
+const columnList = (values?: string[]): string[] | undefined => {
+	const list = (values ?? [])
+		.flatMap((v) => v.split(','))
+		.map((s) => s.trim())
+		.filter(Boolean);
+	return list.length ? list : undefined;
+};
+
 async function addFieldsCommand(args: string[]) {
-	const { values, positionals } = parse(args, READ_FLAGS);
-	const path = oneFile('add-fields', positionals);
-	const { copy, warnings } = await addFieldsFile(path, {
-		...readOptions(values),
-		language: systemLanguage()
+	const { values, positionals } = parse(args, {
+		...READ_FLAGS,
+		'drop-hidden': { type: 'boolean' },
+		drop: { type: 'string', multiple: true },
+		pick: { type: 'string', multiple: true }
 	});
+	const path = oneFile('add-fields', positionals);
+	const drop = {
+		hidden: values['drop-hidden'],
+		drop: columnList(values.drop),
+		pick: columnList(values.pick)
+	};
+	const { copy, warnings } = await addFieldsFile(
+		path,
+		{
+			...readOptions(values),
+			language: systemLanguage()
+		},
+		drop.hidden || drop.drop || drop.pick ? drop : undefined
+	);
 	warn(warnings);
+	for (const line of addedLines(copy)) console.error(`added ${line}`);
+	for (const line of droppedLines(copy)) console.error(`dropped ${line}`);
+	if (values.out === '-') {
+		process.stdout.write(copy.text);
+		return;
+	}
 	const out = resolve(values.out ?? copy.name);
 	if (out === path)
 		throw new Error(`${basename(path)}: the copy can't overwrite the file.`);
 	writeFileSync(out, copy.text);
-	for (const line of addedLines(copy)) console.error(`added ${line}`);
 	console.log(out);
 }
 

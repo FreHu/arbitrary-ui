@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedLines, addFieldsFile } from './add-fields-file';
+import { addedLines, addFieldsFile, droppedLines } from './add-fields-file';
 import type { ReadOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
 
@@ -84,5 +84,33 @@ describe('addFieldsFile', () => {
 		await expect(addFieldsFile(path, o())).rejects.toThrow(
 			'notes.md: no tables to add fields to'
 		);
+	});
+
+	it('drops hidden, dropped and unpicked columns, and can compute from a dropped source column', async () => {
+		const path = write({
+			'orders.json': JSON.stringify([
+				{ id: 1, price: 10, qty: 3, secret: 'x' },
+				{ id: 2, price: 5, qty: 4, secret: 'y' }
+			]),
+			'orders.aui.json': '{ "secret": { "hidden": true } }'
+		});
+		const { copy, warnings } = await addFieldsFile(
+			path,
+			o({ compute: ['total=price * qty'] }),
+			{ hidden: true, drop: ['price', 'qty'] }
+		);
+		expect(warnings).toEqual([]);
+		expect(JSON.parse(copy.text)).toEqual([
+			{ id: 1, total: 30 },
+			{ id: 2, total: 20 }
+		]);
+		expect(addedLines(copy)).toEqual(['$: total']);
+		expect(droppedLines(copy)).toEqual(['$: price, qty, secret']);
+
+		const picked = await addFieldsFile(path, o(), { pick: ['id', 'qty'] });
+		expect(JSON.parse(picked.copy.text)).toEqual([
+			{ id: 1, qty: 3 },
+			{ id: 2, qty: 4 }
+		]);
 	});
 });

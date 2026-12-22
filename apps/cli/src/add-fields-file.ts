@@ -1,5 +1,6 @@
 // Writes a data file back to disk with the columns its options add as real fields (see
 // core's data-copy.ts), using the same options the export would, and nothing beside the copy.
+import type { DropOptions } from '@arbitrary-ui/core/infer/added-fields';
 import {
 	copyWithAddedFields,
 	type DataCopy
@@ -15,14 +16,16 @@ export interface AddedFieldsFile {
 
 export async function addFieldsFile(
 	path: string,
-	o: ReadOptions
+	o: ReadOptions,
+	drop?: DropOptions
 ): Promise<AddedFieldsFile> {
 	const read = await readDocument(path, o);
 	const copy = copyWithAddedFields(
 		read.text,
 		read.name,
 		read.auiOptions,
-		read.schemaOptions
+		read.schemaOptions,
+		drop
 	);
 	if (!copy)
 		throw new Error(
@@ -37,24 +40,36 @@ export async function addFieldsFile(
 		warnings.push(
 			`${read.name}: its format can't be written back, so the copy is ${copy.format === 'ndjson' ? 'JSON lines' : 'JSON'}.`
 		);
-	if (!copy.added.length)
+	if (!copy.added.length && !copy.dropped.length)
 		warnings.push(
 			'No option adds a column to a table: the copy holds the data as it is.'
 		);
 	return { copy, warnings };
 }
 
-/**
- * Lists what the tables gained, a line per table, the tables in every row as one:
- * `$.orders: customer.name`, `$.orders[].lines: total_EUR`.
- */
-export function addedLines(copy: DataCopy): string[] {
+function groupByTable(
+	entries: readonly {
+		path: readonly (string | number)[];
+		fields: readonly string[];
+	}[]
+): string[] {
 	const byTable = new Map<string, Set<string>>();
-	for (const a of copy.added) {
-		const key = everyRowPattern(a.path);
+	for (const entry of entries) {
+		const key = everyRowPattern([...entry.path]);
 		const fields = byTable.get(key) ?? new Set();
-		for (const f of a.fields) fields.add(f);
+		for (const f of entry.fields) fields.add(f);
 		byTable.set(key, fields);
 	}
 	return [...byTable].map(([t, f]) => `${t}: ${[...f].join(', ')}`);
 }
+
+/**
+ * Lists what the tables gained, a line per table, the tables in every row as one:
+ * `$.orders: customer.name`, `$.orders[].lines: total_EUR`.
+ */
+export const addedLines = (copy: DataCopy): string[] =>
+	groupByTable(copy.added);
+
+/** Lists what the tables lost, a line per table, the tables in every row as one. */
+export const droppedLines = (copy: DataCopy): string[] =>
+	groupByTable(copy.dropped);

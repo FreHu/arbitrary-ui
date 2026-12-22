@@ -175,4 +175,41 @@ describe('a copy of a data file with the added fields', () => {
 	it("markdown has no tables to add to: there's no copy", () => {
 		expect(copyWithAddedFields('# Hi', 'notes.md', add)).toBe(undefined);
 	});
+
+	it('drops columns with pick, drop and hidden across JSON, CSV and JSON lines', () => {
+		const json = JSON.stringify([
+			{ id: 1, name: 'Ann', email: 'ann@example.com', secret: 'x' },
+			{ id: 2, name: 'Ben', email: 'ben@example.com', secret: 'y' }
+		]);
+		const dropped = copyWithAddedFields(
+			json,
+			'orders.json',
+			{ secret: { hidden: true } },
+			undefined,
+			{ hidden: true, drop: ['email'] }
+		)!;
+		expect(JSON.parse(dropped.text)).toEqual([
+			{ id: 1, name: 'Ann' },
+			{ id: 2, name: 'Ben' }
+		]);
+		expect(dropped.dropped).toEqual([
+			{ path: [], fields: ['email', 'secret'] }
+		]);
+
+		const csv = 'id,zip,email\n1,00100,a@x\n2,01234,b@x\n';
+		const csvCopy = copyWithAddedFields(csv, 'orders.csv', {}, undefined, {
+			pick: ['id', 'zip']
+		})!;
+		// Kept CSV cells stay verbatim, leading zeros included.
+		expect(csvCopy.text).toBe('id,zip\n1,00100\n2,01234\n');
+
+		const ndjson =
+			'{"level":30,"msg":"ok","token":"abc"}\n{"level":50,"msg":"err","token":"def"}\n';
+		const ndCopy = copyWithAddedFields(ndjson, 'app.jsonl', {}, undefined, {
+			drop: ['token']
+		})!;
+		expect(ndCopy.text).toBe(
+			'{"level":30,"msg":"ok"}\n{"level":50,"msg":"err"}\n'
+		);
+	});
 });

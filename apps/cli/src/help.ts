@@ -100,7 +100,10 @@ search options:
   --lines, -o, --options, --data-only    As for select
 
 add-fields options:
-  -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
+  -o, --out <file|->     Where to write the copy (- writes stdout; default: <name>.with-fields.<ext> here)
+  --drop-hidden          Drop columns whose options set hidden: true
+  --drop <cols>          Drop these columns (comma-separated; repeatable)
+  --pick <cols>          Keep only these columns (comma-separated; repeatable)
   --options, --schema, --data-only, --compute    As for export
 
 set options:

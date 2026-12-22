@@ -2,7 +2,13 @@
 // added-fields.ts), in the file's own format where that can be written: JSON, YAML, CSV and TSV,
 // JSON lines. A CSV's and a JSON-lines file's own cells are kept as written.
 import { fileTypeOf } from '../plugins';
-import { withAddedFields, withFields, type AddedFields } from './added-fields';
+import {
+	withAddedFields,
+	withFields,
+	type AddedFields,
+	type DropOptions,
+	type DroppedFields
+} from './added-fields';
 import { delimitedCells, headerNames, widenedHead } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { isPlainObject } from './guards';
@@ -28,8 +34,10 @@ export interface DataCopy {
 	format: CopyFormat;
 	/** Gives the copy's file name: the original's stem, `.with-fields`, the format's extension. */
 	name: string;
-	/** Lists the tables that gained fields; none, and the copy holds the data as it was. */
+	/** Lists the tables that gained fields; none, and the copy holds the data as it was (unless `dropped` has entries). */
 	added: AddedFields[];
+	/** Lists the tables that lost fields. */
+	dropped: DroppedFields[];
 	lost: CopyLoss[];
 }
 
@@ -39,14 +47,15 @@ export const canCopyWithAddedFields = (name: string) =>
 
 /**
  * Reads `text` as the app reads a file named `name` and returns it again as text with the columns `options` add
- * written into the rows as real fields (see withAddedFields). Undefined for a file it can't copy
- * (canCopyWithAddedFields). Throws as parseResponse does on text it can't read.
+ * written into the rows as real fields (see withAddedFields), and any `dropOpts` columns removed.
+ * Undefined for a file it can't copy (canCopyWithAddedFields). Throws as parseResponse does on text it can't read.
  */
 export function copyWithAddedFields(
 	text: string,
 	name: string,
 	auiOptions: AuiOptions,
-	under?: AuiOptions
+	under?: AuiOptions,
+	dropOpts?: DropOptions
 ): DataCopy | undefined {
 	if (!canCopyWithAddedFields(name)) return undefined;
 	const cells = [under ?? {}, auiOptions].map(cellReading);
@@ -54,7 +63,12 @@ export function copyWithAddedFields(
 		versions: cells.flatMap((c) => c.versions),
 		lists: Object.assign({}, ...cells.map((c) => c.lists))
 	});
-	const { value, added } = withAddedFields(parsed.value, auiOptions, under);
+	const { value, added, dropped } = withAddedFields(
+		parsed.value,
+		auiOptions,
+		under,
+		dropOpts
+	);
 	const ext = /\.[^.]+$/.exec(name)?.[0] ?? '';
 	const stem = ext ? name.slice(0, -ext.length) : name;
 	const copy = (
@@ -67,19 +81,20 @@ export function copyWithAddedFields(
 		format,
 		name: `${stem}.with-fields${extension}`,
 		added,
+		dropped,
 		lost
 	});
 	const eol = text.endsWith('\n') ? '\n' : '';
 
 	if (parsed.csv) {
-		const out = delimitedCopy(text, parsed, value, added);
+		const out = delimitedCopy(text, parsed, value, added, dropped);
 		if (out !== undefined) return copy('csv', out);
 	}
 	if (parsed.log) {
 		const own = parsed.log === 'json';
 		return copy(
 			'ndjson',
-			jsonLines(text, parsed, value, added) + eol,
+			jsonLines(text, parsed, value, added, dropped) + eol,
 			own ? [] : ['format'],
 			own ? ext : '.ndjson'
 		);
@@ -133,13 +148,16 @@ function delimitedCopy(
 	text: string,
 	parsed: Parsed,
 	value: unknown,
-	added: AddedFields[]
+	added: AddedFields[],
+	dropped: DroppedFields[]
 ): string | undefined {
 	const read = parsed.value as Record<string, unknown>[];
 	if (!Array.isArray(value) || value.length !== read.length) return undefined;
 	const { head, body, delimiter } = delimitedCells(text);
 	const names = headerNames(widenedHead(head, body));
 	const root = added.find((a) => a.path.length === 0);
+	const droppedRoot = dropped.find((d) => d.path.length === 0);
+	const dropSet = droppedRoot ? new Set<string>(droppedRoot.fields) : undefined;
 	const fields = root?.fields ?? [];
 	const after = root?.after ?? new Map<string, string[]>();
 	const field = (s: string) => delimitedField(s, delimiter);
@@ -148,7 +166,10 @@ function delimitedCopy(
 	const valueField = (v: unknown) =>
 		v === '' ? '""' : field(valueText(moneyOf(v)?.amount ?? v));
 	const line = (cells: string[]) => cells.join(delimiter);
-	const header = names.flatMap((n, i) => [head[i], ...(after.get(n) ?? [])]);
+	const header = names.flatMap((n, i) => [
+		...(dropSet?.has(n) ? [] : [head[i]]),
+		...(after.get(n) ?? [])
+	]);
 	const lines = [line(header.map((h) => field(h ?? '')))];
 	body.forEach((cells, r) => {
 		const row = value[r] as Record<string, unknown>;
@@ -158,7 +179,10 @@ function delimitedCopy(
 			// Masked: the mask; otherwise the cell as written.
 			const cell =
 				v === read[r][n] && v !== '' ? field(cells[i] ?? '') : valueField(v);
-			return [cell, ...(after.get(n) ?? []).map((f) => valueField(extra[f]))];
+			return [
+				...(dropSet?.has(n) ? [] : [cell]),
+				...(after.get(n) ?? []).map((f) => valueField(extra[f]))
+			];
 		});
 		lines.push(line(out));
 	});
@@ -175,10 +199,13 @@ function jsonLines(
 	text: string,
 	parsed: Parsed,
 	value: unknown,
-	added: AddedFields[]
+	added: AddedFields[],
+	dropped: DroppedFields[]
 ): string {
 	const rows = Array.isArray(value) ? value : [value];
 	const root = added.find((a) => a.path.length === 0);
+	const droppedRoot = dropped.find((d) => d.path.length === 0);
+	const dropSet = droppedRoot ? new Set<string>(droppedRoot.fields) : undefined;
 	const read = parsed.value as unknown[];
 	const lines = text.split(/\r?\n/).filter((l) => l.trim());
 	const own = parsed.log === 'json' && lines.length === rows.length;
@@ -195,14 +222,13 @@ function jsonLines(
 			if (!isPlainObject(raw) || !isPlainObject(before)) return stringify(row);
 			// Each field as written, unless the app changed it (a mask, an unwrapped value).
 			const kept = Object.fromEntries(
-				Object.entries(raw).map(([k, v]) => [
-					k,
-					row[k] === before[k] ? v : row[k]
-				])
+				Object.entries(raw)
+					.filter(([k]) => !dropSet?.has(k))
+					.map(([k, v]) => [k, row[k] === before[k] ? v : row[k]])
 			);
 			if (!root) return stringify(kept);
 			return stringify(
-				withFields(kept, rowValues(rows, i, root.fields), root.after)
+				withFields(kept, rowValues(rows, i, root.fields), root.after, dropSet)
 			);
 		})
 		.join('\n');

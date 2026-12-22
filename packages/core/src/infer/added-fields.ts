@@ -2,7 +2,7 @@
 // converted money) into the data as real fields, for software that can't read the
 // nesting. Computed by the code that fills the table, so the copy holds what the table shows.
 import { isPlainObject } from './guards';
-import type { AuiOptions, Path } from './aui';
+import { EACH, type AuiOptions, type Path } from './aui';
 import { setOwn } from './record';
 import { keepWritten } from './values/written-digits';
 import type { ColumnKey, RowKey } from './shape';
@@ -26,31 +26,53 @@ export interface AddedFields {
 	after: Map<string, ColumnKey[]>;
 }
 
+/** Says which columns to remove from each table when writing a copy. */
+export interface DropOptions {
+	/** Drops columns whose resolved option sets `hidden: true`. */
+	hidden?: boolean;
+	/** Drops these column names from tables. */
+	drop?: readonly string[];
+	/** Keeps only these column names in tables (applied before `drop` and `hidden`). */
+	pick?: readonly string[];
+}
+
+/** Holds the fields dropped from one table. */
+export interface DroppedFields {
+	/** Gives the table's place in the document. */
+	path: Path;
+	/** Lists the dropped fields, in the table's column order. */
+	fields: ColumnKey[];
+}
+
 export interface WithAddedFields {
-	/** Holds the document with the new fields in every row of their tables. */
+	/** Holds the document with the new fields added (and dropped ones removed) in every row of their tables. */
 	value: unknown;
 	/** Lists the tables that gained fields, outer before inner. */
 	added: AddedFields[];
+	/** Lists the tables that lost fields, outer before inner. */
+	dropped: DroppedFields[];
 }
 
 /**
  * Reads `value` as the viewer reads it (masks applied, wrappers unwrapped) and writes each column the
- * options add to a table into that table's rows, right after the field it comes from. The
- * rows' own fields stay. A cell the table shows empty is `null`, so every row has every field.
+ * options add to a table into that table's rows, right after the field it comes from. When `dropOpts`
+ * is given, also removes columns excluded by `pick`, `drop`, or `hidden: true`.
  * `under` is a schema's options and a YAML file's comments, which `options` override.
  */
 export function withAddedFields(
 	value: unknown,
 	auiOptions: AuiOptions,
-	under?: AuiOptions
+	under?: AuiOptions,
+	dropOpts?: DropOptions
 ): WithAddedFields {
 	const { doc, optionsAt } = readAsShown(value, auiOptions, under);
 	const added: AddedFields[] = [];
+	const dropped: DroppedFields[] = [];
 
 	const walk = (v: unknown, place: TablePlace): unknown => {
 		// Past this, nesting is copied as it is.
 		if (!mayHoldTables(v, place)) return v;
-		const table = tableFields(v, place, optionsAt);
+		const table = tableFields(v, place, optionsAt, dropOpts);
 		let changed = false;
 		const inner = innerPlaces(v, place).map(([k, x, at]) => {
 			const y = walk(x, at);
@@ -66,12 +88,25 @@ export function withAddedFields(
 		}
 		keepWritten(v, out);
 		if (table) {
-			added.push(table.fields);
+			if (table.fields) added.push(table.fields);
+			if (table.dropped) dropped.push(table.dropped);
 			const rows = out as Record<RowKey, unknown>;
+			const dropSet = table.dropped
+				? new Set<string>(table.dropped.fields)
+				: undefined;
 			for (const [rowKey, values] of table.rows) {
 				const item = rows[rowKey];
 				if (!isPlainObject(item)) continue;
-				setOwn(rows, rowKey, withFields(item, values, table.fields.after));
+				setOwn(
+					rows,
+					rowKey,
+					withFields(
+						item,
+						values,
+						table.fields?.after ?? new Map<string, ColumnKey[]>(),
+						dropSet
+					)
+				);
 			}
 			return out;
 		}
@@ -80,29 +115,47 @@ export function withAddedFields(
 	const out = walk(doc, topPlace());
 	// Outer tables first, as a reader meets them.
 	added.sort((a, b) => a.path.length - b.path.length);
-	return { value: out, added };
+	dropped.sort((a, b) => a.path.length - b.path.length);
+	return { value: out, added, dropped };
 }
 
-/** Returns the values a table adds to each row, when the value at `path` shows as one and gains any. */
+/** Returns the added and dropped fields of the table at `path`, when it gains or loses any. */
 function tableFields(
 	value: unknown,
 	{ path, key, parent }: TablePlace,
-	optionsAt: OptionsAt
+	optionsAt: OptionsAt,
+	dropOpts?: DropOptions
 ):
-	| { fields: AddedFields; rows: Map<RowKey, Record<string, unknown>> }
+	| {
+			fields?: AddedFields;
+			dropped?: DroppedFields;
+			rows: Map<RowKey, Record<string, unknown>>;
+	  }
 	| undefined {
 	const table = shownTable(value, key, parent, path, optionsAt);
 	if (!table) return undefined;
 	const base = table.shape.columns;
 	const columns = table.columns;
-	const fields = columns.filter((c) => !base.includes(c));
-	if (!fields.length) return undefined;
+	const hasDropRule =
+		dropOpts
+		&& (dropOpts.hidden || !!dropOpts.drop?.length || !!dropOpts.pick?.length);
+	const pickSet = dropOpts?.pick?.length ? new Set(dropOpts.pick) : undefined;
+	const dropSet = dropOpts?.drop?.length ? new Set(dropOpts.drop) : undefined;
+	const isDropped = (c: ColumnKey) => {
+		if (!hasDropRule) return false;
+		if (pickSet && !pickSet.has(c)) return true;
+		if (dropSet?.has(c)) return true;
+		return !!dropOpts?.hidden && optionsAt([...path, EACH, c])?.hidden === true;
+	};
+	const droppedCols = hasDropRule ? columns.filter(isDropped) : [];
+	const fields = columns.filter((c) => !base.includes(c) && !isDropped(c));
+	if (!fields.length && !droppedCols.length) return undefined;
 
 	const after = new Map<string, ColumnKey[]>();
 	let anchor: string | undefined;
 	for (const c of columns) {
 		if (base.includes(c)) anchor = c;
-		else if (anchor !== undefined)
+		else if (anchor !== undefined && fields.includes(c))
 			after.set(anchor, [...(after.get(anchor) ?? []), c]);
 	}
 	const rows = new Map<RowKey, Record<string, unknown>>();
@@ -112,27 +165,25 @@ function tableFields(
 		rows.set(r.key, values);
 	}
 	return {
-		fields: {
-			path,
-			fields,
-			after
-		},
+		fields: fields.length ? { path, fields, after } : undefined,
+		dropped: droppedCols.length ? { path, fields: droppedCols } : undefined,
 		rows
 	};
 }
 
 /**
- * Returns `item`'s fields in their order, each followed by the new fields `after` puts there; new fields
- * whose column this row lacks go last.
+ * Returns `item`'s fields in their order (less any in `drop`), each followed by the new fields
+ * `after` puts there; new fields whose column this row lacks (or was dropped) go last.
  */
 export function withFields(
 	item: Record<string, unknown>,
 	values: Record<string, unknown>,
-	after: ReadonlyMap<string, readonly string[]>
+	after: ReadonlyMap<string, readonly string[]>,
+	drop?: ReadonlySet<string>
 ): Record<string, unknown> {
 	const out: Record<string, unknown> = {};
 	for (const [k, v] of Object.entries(item)) {
-		setOwn(out, k, v);
+		if (!drop?.has(k)) setOwn(out, k, v);
 		for (const f of after.get(k) ?? []) setOwn(out, f, values[f]);
 	}
 	for (const [f, v] of Object.entries(values))
