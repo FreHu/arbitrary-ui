@@ -1,35 +1,12 @@
 /**
  * An axis of time under a chart whose marks sit at their own moments (a scatter's dots), not one per
  * period: where its ticks go, on calendar boundaries, and their labels, named as a chart's periods are
- * (buckets.ts). Positions are times on the clock the cells show, read in UTC (`wallTime`).
+ * (buckets.ts). Positions are times on the clock the cells show, read in UTC (`shownTimes`).
  */
 import { dateFormat } from '../../i18n/intl';
-import type { FieldOptions } from '../aui';
-import { formatValue, type FormatOptions } from '../values';
-import { toDate } from '../values/dates';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '../values/time-units';
-import { bucketKey, bucketLabel, wallTime } from './buckets';
-
-/**
- * Reads a cell of column `key` as the time it shows, in ms on that clock (see `wallTime`): a time with
- * no zone and a day alone as written, any other moment in the zone dates are shown in. Undefined for
- * a cell that shows no date.
- */
-export function shownTime(
-	key: string,
-	v: unknown,
-	parent: unknown,
-	format: FormatOptions,
-	fieldOptions?: FieldOptions
-): number | undefined {
-	if (typeof v !== 'string' && typeof v !== 'number') return undefined;
-	const shown = formatValue(key, v, parent, format, fieldOptions);
-	if (shown.kind !== 'date') return undefined;
-	// A month or a week names no moment: it sits at its first day.
-	return shown.moment
-		? wallTime(new Date(shown.moment.ms), shown.moment.zone)
-		: toDate(v)?.getTime();
-}
+import { utcDay } from '../values/wall-time';
+import { bucketLabel, periodKey } from './buckets';
 
 /** Holds a tick: where it sits, and its label. */
 export interface TimeTick {
@@ -86,8 +63,7 @@ function momentsOf({ unit, every }: Step, min: number, max: number): number[] {
 	const from = new Date(min);
 	const month = from.getUTCFullYear() * 12 + from.getUTCMonth();
 	for (let m = Math.floor(month / months) * months; ; m += months) {
-		// setUTCFullYear, not Date.UTC, which reads years 0–99 as 1900–1999.
-		const at = new Date(0).setUTCFullYear(Math.floor(m / 12), m % 12, 1);
+		const at = utcDay(Math.floor(m / 12), (m % 12) + 1, 1);
 		if (at > max) return out;
 		if (at >= min) out.push(at);
 	}
@@ -95,17 +71,16 @@ function momentsOf({ unit, every }: Step, min: number, max: number): number[] {
 
 /** Names a tick by its step: its day, month or year; within a day its time, and midnight by its day. */
 function labelOf({ unit, every }: Step, at: number, locale?: string): string {
-	const d = new Date(at);
 	const midnight = at % DAY_MS === 0 ? 'day' : undefined;
 	const bucket = unit === 'ms' ? midnight : unit;
-	if (bucket) return bucketLabel(bucketKey(d, bucket, 'UTC'), bucket, locale);
+	if (bucket) return bucketLabel(periodKey(at, bucket), bucket, locale);
 	return dateFormat(locale, {
 		hour: 'numeric',
 		minute: '2-digit',
 		...(every < MINUTE_MS && { second: '2-digit' }),
 		...(every < 1000 && { fractionalSecondDigits: 3 as const }),
 		timeZone: 'UTC'
-	}).format(d);
+	}).format(at);
 }
 
 /** Holds an axis of time: its ends and its ticks. */

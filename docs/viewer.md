@@ -155,7 +155,7 @@ Under each column heading, a small chart shows what the column holds:
 
 - **A column of a few values** gets a bar of their shares, in their colors.
 - **Numbers and dates** get bars of how they spread, with the median and quartiles marked. Hover for the count, the lowest, average and highest, and the like.
-- **Dates** are counted on your clock in whole days, or in hours, minutes or seconds when they span less than two days: a morning of requests gets a bar per hour, not one for the day. A bar ends on its last day or minute (`9:00 – 9:59 AM`), and so does the filter a click on it makes.
+- **Dates** are counted as their cells show them, in whole days, or in hours, minutes or seconds when they span less than two days: a morning of requests gets a bar per hour, not one for the day. A bar ends on its last day or minute (`9:00 – 9:59 AM`), and so does the filter a click on it makes.
 - **Click a part** to filter to it, and again to undo that: a filter the aui file sets comes back. What the column's own filter leaves out stays there, faint.
 - **It shows on tables of 20 to 5,000 items.** The 5,000 is the display setting **Items read to judge columns**, and **Charts under headings** in the table's **…** menu turns them off or on for one table. **Save view** keeps that as the `valueDistribution` option ([aui-file.md](aui-file.md#tables)).
 - **No chart** where it would say nothing: a column where every value differs (identifiers), lists of objects, amounts in several currencies, and a comparison's columns.

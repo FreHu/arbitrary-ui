@@ -17,21 +17,6 @@ export interface TypedEdit {
 	written(typed: string): string | undefined;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** Names the day a moment falls on in a time zone, `yyyy-mm-dd`. */
-export function dayIn(moment: Date, timeZone: string | undefined): string {
-	const parts = new Intl.DateTimeFormat('en-US', {
-		timeZone,
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric'
-	}).formatToParts(moment);
-	const of = (type: string) =>
-		Number(parts.find((p) => p.type === type)?.value);
-	return `${of('year')}-${pad(of('month'))}-${pad(of('day'))}`;
-}
-
 /**
  * Lets the day of a date be changed: `was` is the cell as written (a number for seconds or
  * milliseconds), `day` the day it shows (`yyyy-mm-dd`). The field holds the day in the order the

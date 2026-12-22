@@ -6,6 +6,25 @@ const rows = (...cells: Record<string, unknown>[]): Row[] =>
 	cells.map((c, key) => ({ key, cells: c }));
 const none = () => undefined;
 
+describe('a time with no zone', () => {
+	const times = rows({ at: '2026-02-01T00:30:00' });
+	const dayIn = (timeZone: string, sourceZone?: string) =>
+		computeColumns(
+			times,
+			['at'],
+			{ day: 'date(at)' },
+			() => (sourceZone ? { sourceZone } : undefined),
+			{ timeZone }
+		).rows[0].cells.day;
+
+	it('falls on the day written, or on the day it shows where sourceZone names its zone', () => {
+		for (const zone of ['Europe/Prague', 'America/New_York']) {
+			expect(dayIn(zone)).toBe('2026-02-01');
+			expect(dayIn(zone, 'Asia/Tokyo')).toBe('2026-01-31');
+		}
+	});
+});
+
 describe('checkColumns', () => {
 	const orders = rows(
 		{ qty: 2, price: 10, total: 999 },

@@ -91,6 +91,14 @@ describe('columnSummaryRows', () => {
 		expect(row.cells).not.toHaveProperty('stdev');
 	});
 
+	it('writes the figures of days as days, and of times with no zone with none', () => {
+		const median = (...values: string[]) =>
+			summary(rowsOf(values.map((at) => ({ at }))), { at: 'date' })[0].cells
+				.median;
+		expect(median('2026-01-01', '2026-01-03')).toBe('at=2026-01-02');
+		expect(median('2026-01-31T23:30:00')).toBe('at=2026-01-31T23:30:00.000');
+	});
+
 	it('gives a column of other values its counts alone', () => {
 		const [row] = summary(rowsOf([{ n: 1 }, { n: 2 }]), { n: 'other' });
 		expect(Object.keys(row.cells)).toEqual([

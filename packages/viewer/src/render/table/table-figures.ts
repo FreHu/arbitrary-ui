@@ -4,12 +4,12 @@
  * so the report quotes what the page shows.
  */
 import {
-	bucketKey,
 	bucketLabel,
+	periodKey,
 	pickBucket,
 	type DateBucket
 } from '@arbitrary-ui/core/infer/shapes/buckets';
-import { toDate } from '@arbitrary-ui/core/infer/values/dates';
+import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import {
 	columnValueKeys,
 	filterFromOption,
@@ -204,34 +204,42 @@ export function groupBucket(
 	rows: Row[],
 	group: ColumnKey,
 	period: DateBucket | 'exact' | undefined,
-	isDate: boolean
+	isDate: boolean,
+	format: FormatOptions,
+	fieldOptions: FieldOptions | undefined
 ): DateBucket | undefined {
 	if (period === 'exact' || !isDate) return undefined;
-	return (
-		period ?? pickBucket(rows.flatMap((r) => toDate(r.cells[group]) ?? []))
-	);
+	if (period) return period;
+	const timeOf = shownTimes(group, format, fieldOptions);
+	return pickBucket(rows.flatMap((r) => timeOf(r.cells[group]) ?? []));
 }
 
-/** Groups the rows by `group`'s value, or by its period when there is a `bucket`. */
-export const groupedRows = (
+/**
+ * Groups the rows by `group`'s value, or when there is a `bucket` by the period its cells show.
+ * `fieldOptions`: the group column's.
+ */
+export function groupedRows(
 	rows: Row[],
 	group: ColumnKey,
 	aggs: [ColumnKey, Aggregate][],
 	bucket: DateBucket | undefined,
-	format: FormatOptions
-) =>
-	groupRows(
+	format: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+) {
+	const timeOf = shownTimes(group, format, fieldOptions);
+	return groupRows(
 		rows,
 		group,
 		aggs,
 		bucket && {
 			key: (v) => {
-				const d = toDate(v);
-				return d && bucketKey(d, bucket, format.timeZone);
+				const time = timeOf(v);
+				return time === undefined ? undefined : periodKey(time, bucket);
 			},
 			label: (k) => bucketLabel(k, bucket, format.locale)
 		}
 	);
+}
 
 /** Gives the items of a group (one of groupedRows' rows) as rows. */
 const itemsOfGroup = (group: Row): Row[] =>

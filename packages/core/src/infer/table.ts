@@ -34,7 +34,7 @@ import type { FieldOptions } from './aui';
 import type { Label } from './keys';
 import { formatValue, type FormatOptions, type Sample } from './values';
 import { ownDecimals } from './values/number-format';
-import { isoMoment, toDate } from './values/dates';
+import { isoMoment, momentWriter, toDate } from './values/dates';
 import { isDateText, msDateMoment } from './values/date-text';
 import { amountIn, moneyOf } from './values/money';
 import { MISSING_WORDS } from './missing-words';
@@ -451,7 +451,7 @@ export function aggregatesFor(kind: ColumnKind): Aggregate[] {
 /**
  * Computes a total that describes how a column's values spread, from summarize: the median, the sample
  * standard deviation, the range, a percentile. Dates give the median moment, written as the column
- * writes its days (a day alone, or an ISO date-time). Undefined with too few values (one for a
+ * writes its dates (momentWriter). Undefined with too few values (one for a
  * standard deviation, valuesFor for a percentile) or none.
  */
 function statistic(values: unknown[], fn: Aggregate): unknown {
@@ -469,12 +469,7 @@ function statistic(values: unknown[], fn: Aggregate): unknown {
 	}
 	if (fn !== 'median') return undefined;
 	const moments = summarizeNumbers(values, (v) => toDate(v)?.getTime());
-	if (!moments) return undefined;
-	const iso = new Date(Math.round(moments.median)).toISOString();
-	const daysOnly = values.every(
-		(v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.trim())
-	);
-	return daysOnly ? iso.slice(0, 10) : iso;
+	return moments && momentWriter(values)(moments.median);
 }
 
 /** Decides a column's kind from how its values format: `number`, `money` → measure; `plain` IDs aren't. */

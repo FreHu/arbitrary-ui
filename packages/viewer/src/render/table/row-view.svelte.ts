@@ -2,10 +2,7 @@ import { keepWritten } from '@arbitrary-ui/core/infer/values/written-digits';
 import { untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import {
-	applyFilters,
-	type ColumnFilter
-} from '@arbitrary-ui/core/infer/filters';
+import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
 	columnKey,
@@ -252,6 +249,7 @@ export class RowView {
 			available: () => cm.available,
 			rows: () => cm.rows,
 			kindOf: (c) => cm.kindOf(c),
+			optionsOf: (c) => cm.columnOptions.get(c),
 			format: () => host.settings.format,
 			shown: (c, v, cells) => cm.formatted(c, v, cells).text,
 			fromOptions: () => this.#filtersFromOptions,
@@ -512,7 +510,7 @@ export class RowView {
 
 	/** Holds the rows matching the search, the filters and the differences toggle. */
 	readonly filtered = $derived.by(() =>
-		applyFilters(
+		this.filters.keep(
 			(this.differencesOnly && this.diffs) || this.wrongOnly
 				? this.searched.rows.filter(
 						(r) =>
@@ -520,8 +518,7 @@ export class RowView {
 							|| (this.wrongOnly && this.isWrong(r))
 					)
 				: this.searched.rows,
-			this.filters.active,
-			this.#host.settings.format.timeZone
+			this.filters.active
 		)
 	);
 

@@ -30,7 +30,7 @@ export function momentEnd(bound: string): number {
 export interface BarSpan {
 	from: number;
 	to: number;
-	/** Marks bars of dates: edges are times on the reader's clock, read in UTC (wallTime). */
+	/** Marks bars of dates: edges are times on the clock the cells show, read in UTC (shownTimes). */
 	dates: boolean;
 	/** Names the unit the bars of dates count in; days when unset. */
 	step?: DateStep;

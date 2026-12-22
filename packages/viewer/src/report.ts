@@ -700,13 +700,16 @@ function groupsOf(
 	}
 ): ReportTable['groups'] {
 	const { format } = o;
+	const groupOptions = o.optionsOf(group);
 	const bucket = groupBucket(
 		shown,
 		group,
 		fieldOptions.period,
-		isDateColumn(shown, group, format, o.optionsOf(group))
+		isDateColumn(shown, group, format, groupOptions),
+		format,
+		groupOptions
 	);
-	const g = groupedRows(shown, group, aggs, bucket, format);
+	const g = groupedRows(shown, group, aggs, bucket, format, groupOptions);
 	const measure = fieldOptions.measure ?? GROUP_COUNT;
 	const byCount = measure === GROUP_COUNT;
 	const { column, currency } = measureParts(measure);
@@ -733,7 +736,7 @@ function groupsOf(
 			const periodLabel = typeof v === 'string' ? v : '';
 			const label = bucket
 				? periodLabel
-				: formatValue(group, v, r.cells, format, o.optionsOf(group)).text;
+				: formatValue(group, v, r.cells, format, groupOptions).text;
 			const count = r.cells[GROUP_COUNT] as number;
 			const sum = byCount ? undefined : aggregate(summed, column, 'sum');
 			// An amount in several currencies is one sum per currency, as shown on the page.

@@ -17,7 +17,11 @@
 		bucketDateRange,
 		type DateBucket
 	} from '@arbitrary-ui/core/infer/shapes/buckets';
-	import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
+	import {
+		valueKey,
+		type ColumnFilter
+	} from '@arbitrary-ui/core/infer/filters';
+	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import type {
 		ChartKind,
 		FieldOptions,
@@ -141,14 +145,16 @@
 			filtered,
 			group,
 			dateBucket,
-			dateBucket !== 'exact' && isDateColumn(group)
+			dateBucket !== 'exact' && isDateColumn(group),
+			s.format,
+			optionsOf(group)
 		)
 	);
 
 	const grouped = $derived.by(() => {
 		const aggs = aggregatedColumns(columns, aggregateOf);
 		const b = bucket;
-		const g = groupedRows(filtered, group, aggs, b, s.format);
+		const g = groupedRows(filtered, group, aggs, b, s.format, optionsOf(group));
 		const names: Record<string, string> = {
 			[GROUP_ROWS]: t('common.items')
 		};
@@ -329,6 +335,16 @@
 		)
 	});
 
+	/** Makes the filter that keeps the group of no period: the empty cells, and any text that is no date. */
+	function undatedFilter(): ColumnFilter {
+		const undated = grouped.rows.find((r) => isEmpty(r.cells[group]));
+		const members = (undated?.cells[GROUP_ROWS] ?? []) as Row['cells'][];
+		const keep = new Set(members.map((m) => valueKey(m[group])));
+		return [...keep].some(Boolean)
+			? { kind: 'values', keep }
+			: { kind: 'empty' };
+	}
+
 	function groupFilterFor(
 		key: string | undefined,
 		foldedKeys?: string[]
@@ -338,7 +354,7 @@
 			return { kind: 'values', keep: new Set(foldedKeys as ValueText[]) };
 		}
 		if (key === undefined) return undefined;
-		if (key === '') return { kind: 'empty' };
+		if (key === '') return bucket ? undatedFilter() : { kind: 'empty' };
 		if (bucket) {
 			const r = bucketDateRange(key, bucket);
 			return r ? { kind: 'dates', from: r.from, to: r.to } : undefined;

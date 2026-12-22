@@ -52,7 +52,8 @@ function inputsOf(
 			group,
 			aggregatedColumns(columns, aggregateOf),
 			undefined,
-			FORMAT
+			FORMAT,
+			undefined
 		).rows,
 		bucket: undefined,
 		aggregateOf,
@@ -251,7 +252,8 @@ describe('bars and lines', () => {
 				daily.group,
 				aggregatedColumns(daily.columns, daily.aggregateOf),
 				'month',
-				FORMAT
+				FORMAT,
+				undefined
 			).rows
 		};
 		const bars = barsOf(

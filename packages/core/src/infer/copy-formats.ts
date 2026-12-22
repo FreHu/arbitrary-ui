@@ -5,7 +5,7 @@
  * HTML takes the value under the text, where the cell gives one.
  */
 import { stringify } from './json';
-import { dateFormat } from '../i18n/intl';
+import { wallTime } from './values/wall-time';
 
 /**
  * Describes a cell as it shows: its text, whether it lines up as a number does, and the value under it
@@ -71,34 +71,6 @@ export function numberFormatOf(
 	return `${literal(text.slice(0, m.index))}${digits}${literal(text.slice(m.index + m[0].length))}`;
 }
 
-/** Holds the moment's date and time on the clock of its zone (the reader's own when none), as UTC fields. */
-function wallClock(ms: number, zone: string | undefined): number {
-	if (!zone) return ms - new Date(ms).getTimezoneOffset() * 60_000;
-	const parts = Object.fromEntries(
-		dateFormat('en-US', {
-			timeZone: zone,
-			hourCycle: 'h23',
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit',
-			hour: '2-digit',
-			minute: '2-digit',
-			second: '2-digit'
-		})
-			.formatToParts(ms)
-			.map((p) => [p.type, Number(p.value)])
-	);
-	return Date.UTC(
-		parts.year,
-		parts.month - 1,
-		parts.day,
-		parts.hour,
-		parts.minute,
-		parts.second,
-		ms % 1000
-	);
-}
-
 /** Counts days since 1899-12-30, as Excel and Sheets store a date: the time of day is the fraction. */
 const EPOCH_1899 = Date.UTC(1899, 11, 30);
 const DAY = 86_400_000;
@@ -130,7 +102,7 @@ function spreadsheetValue({ value, format }: ShownCell): {
 		};
 	}
 	if (!value) return { attrs: '' };
-	const serial = (wallClock(value.ms, value.zone) - EPOCH_1899) / DAY;
+	const serial = (wallTime(value.ms, value.zone) - EPOCH_1899) / DAY;
 	const pattern = value.time ? 'yyyy-mm-dd hh:mm' : 'yyyy-mm-dd';
 	return {
 		attrs: ` x:num="${serial}" data-sheets-value='{"1":3,"3":${serial}}' data-sheets-numberformat='{"1":5,"2":"${pattern}","3":1}'`,

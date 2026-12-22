@@ -1,7 +1,7 @@
 import {
-	bucketKey,
 	bucketLabel,
-	momentLabel
+	momentLabel,
+	periodKey
 } from '@arbitrary-ui/core/infer/shapes/buckets';
 import {
 	applyFilters,
@@ -21,7 +21,7 @@ import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
+import { extent, isEmpty, type Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	isPrimitive,
 	type ColumnKey,
@@ -33,7 +33,7 @@ import {
 	type ColumnKind
 } from '@arbitrary-ui/core/infer/table';
 import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
-import { toDate } from '@arbitrary-ui/core/infer/values/dates';
+import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import {
 	valueDistribution,
 	type ValueDistribution
@@ -46,6 +46,7 @@ export interface FiltersHost {
 	/** Holds the rows before any filter. */
 	rows: () => Row[];
 	kindOf: (c: ColumnKey) => ColumnKind;
+	optionsOf: (c: ColumnKey) => FieldOptions | undefined;
 	format: () => FormatOptions;
 	/** Formats a value as shown in its column: `true` as "Yes", a status as its chip's text. */
 	shown: (c: ColumnKey, value: unknown, cells: Row['cells']) => string;
@@ -103,9 +104,23 @@ export class ColumnFilters {
 	/** Lists the filters that actually narrow the rows: chips and blue funnels. */
 	readonly shown = $derived(only(this.active, (_, f) => !filtersNothing(f)));
 	/** Holds the rows every filter keeps: the pool of each column without a filter of its own. */
-	readonly #kept = $derived.by(() =>
-		applyFilters(this.#host.rows(), this.active, this.#host.format().timeZone)
-	);
+	readonly #kept = $derived.by(() => this.keep(this.#host.rows(), this.active));
+
+	/** Keeps the rows `filters` keep, their dates read as this table shows them. */
+	keep = (rows: Row[], filters: ReadonlyMap<ColumnKey, ColumnFilter>): Row[] =>
+		applyFilters(
+			rows,
+			filters,
+			this.#host.format().timeZone,
+			this.#host.optionsOf
+		);
+
+	/** Names the day a cell of column `c` shows, `yyyy-mm-dd`; undefined for one that shows no date. */
+	dayShown(c: ColumnKey, cell: unknown): string | undefined {
+		const timeOf = shownTimes(c, this.#host.format(), this.#host.optionsOf(c));
+		const time = timeOf(cell);
+		return time === undefined ? undefined : periodKey(time, 'day');
+	}
 
 	/**
 	 * Lists the rows column `c`'s filter menu offers values from: what every other filter keeps, as
@@ -114,11 +129,7 @@ export class ColumnFilters {
 	poolFor(c: ColumnKey): Row[] {
 		if (!this.active.has(c)) return this.#kept;
 		const others = only(this.active, (k) => k !== c);
-		return applyFilters(
-			this.#host.rows(),
-			others,
-			this.#host.format().timeZone
-		);
+		return this.keep(this.#host.rows(), others);
 	}
 
 	/**
@@ -133,11 +144,12 @@ export class ColumnFilters {
 		const kept =
 			own
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			&& new Set(applyFilters(pool, new Map([[c, own]]), timeZone));
+			&& new Set(this.keep(pool, new Map([[c, own]])));
 		return valueDistribution(pool, c, this.#host.kindOf(c), {
 			keeps: kept ? (r) => kept.has(r) : undefined,
 			locale,
 			timeZone,
+			options: this.#host.optionsOf(c),
 			all: this.#host.rows()
 		});
 	}
@@ -146,7 +158,7 @@ export class ColumnFilters {
 	readonly choices = $derived.by(() => {
 		if (!this.popup) return undefined;
 		const c = this.popup.column;
-		const { timeZone, locale } = this.#host.format();
+		const { locale } = this.#host.format();
 		const pool = this.poolFor(c);
 		// A list of objects reads "3 items": it filters by how many, from–to, as numbers do.
 		const counted = pool.some((r) => itemCount(r.cells[c]) !== undefined);
@@ -157,14 +169,16 @@ export class ColumnFilters {
 		if (kind === 'measure')
 			range = numericRange(pool, c, counted ? itemCount : undefined);
 		if (kind === 'date') {
-			const keys = pool.flatMap((r) => {
-				const d = toDate(r.cells[c]);
-				return d ? [bucketKey(d, 'day', timeZone)] : [];
-			});
-			if (keys.length)
+			const timeOf = shownTimes(
+				c,
+				this.#host.format(),
+				this.#host.optionsOf(c)
+			);
+			const span = extent(pool.flatMap((r) => timeOf(r.cells[c]) ?? []));
+			if (span)
 				days = {
-					min: keys.reduce((a, b) => (a < b ? a : b)),
-					max: keys.reduce((a, b) => (a > b ? a : b))
+					min: periodKey(span.min, 'day'),
+					max: periodKey(span.max, 'day')
 				};
 		}
 		// An ID column: count what repeats, the one find a checklist of uniques can't show.
@@ -274,10 +288,9 @@ export class ColumnFilters {
 			};
 		}
 		if (kind === 'date') {
-			const d = toDate(cell);
-			if (!d) return line;
-			const { timeZone, locale } = this.#host.format();
-			const day = bucketKey(d, 'day', timeZone);
+			const day = this.dayShown(column, cell);
+			if (day === undefined) return line;
+			const { locale } = this.#host.format();
 			return {
 				...line,
 				cell: {

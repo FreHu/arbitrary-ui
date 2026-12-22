@@ -607,7 +607,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	period: {
 		intro:
-			'Sets the period each group spans, when `"groupBy"` names a date column. Periods follow the time zone the dates are shown in. The chart above draws one bar or point per period, in time order. Without it, the period is the one that gives a handful to a few dozen groups over the span of the dates. That is a day up to 45 days, a week up to 26 weeks, a month up to 4 years, a quarter up to 12 years, and a year beyond. It is ignored unless the grouped column holds dates.',
+			'Sets the period each group spans, when `"groupBy"` names a date column. Each date counts in the period its cell shows. The chart above draws one bar or point per period, in time order. Without it, the period is the one that gives a handful to a few dozen groups over the span of the dates. That is a day up to 45 days, a week up to 26 weeks, a month up to 4 years, a quarter up to 12 years, and a year beyond. It is ignored unless the grouped column holds dates.',
 		each: {
 			day: 'A calendar day',
 			week: 'An ISO week, starting on Monday',

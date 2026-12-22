@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shownTime, timeAxis } from './time-axis';
+import { timeAxis } from './time-axis';
 
 const at = (iso: string) => Date.parse(iso.length > 10 ? `${iso}Z` : iso);
 const axisOf = (lo: string, hi: string, width = 600) =>
@@ -69,28 +69,5 @@ describe('timeAxis', () => {
 		expect(one.min).toBeLessThan(one.max);
 		expect(one.ticks.length).toBeGreaterThan(0);
 		expect(labels('0001-01-01', '2026-01-01').length).toBeGreaterThan(1);
-	});
-});
-
-describe('shownTime', () => {
-	const read = (v: unknown, timeZone: string, key = 'at') =>
-		shownTime(key, v, {}, { timeZone });
-	it('keeps a day and a time with no zone as written, and moves a moment to the zone shown', () => {
-		for (const zone of ['UTC', 'Europe/Prague', 'America/New_York']) {
-			expect(read('2026-03-05', zone)).toBe(at('2026-03-05'));
-			expect(read('2026-03-05T23:30:00', zone)).toBe(at('2026-03-05T23:30'));
-			expect(read('2026-03', zone)).toBe(at('2026-03-01'));
-		}
-		expect(read('2026-03-05T23:30:00Z', 'Europe/Prague')).toBe(
-			at('2026-03-06T00:30')
-		);
-		expect(read(at('2026-03-05T23:30') / 1000, 'Europe/Prague')).toBe(
-			at('2026-03-06T00:30')
-		);
-	});
-	it('reads no time in what shows no date', () => {
-		expect(read('soon', 'UTC')).toBeUndefined();
-		expect(read(12, 'UTC', 'price')).toBeUndefined();
-		expect(read(null, 'UTC')).toBeUndefined();
 	});
 });

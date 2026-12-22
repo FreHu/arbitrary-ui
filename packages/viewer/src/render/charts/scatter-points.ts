@@ -4,7 +4,7 @@ import { amountIn } from '@arbitrary-ui/core/infer/values/money';
 import { holdsValue } from '@arbitrary-ui/core/infer/table';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
-import { shownTime } from '@arbitrary-ui/core/infer/shapes/time-axis';
+import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { quantileOf } from '@arbitrary-ui/core/infer/summary';
 
@@ -23,7 +23,7 @@ export interface ScatterPoint {
 }
 
 /**
- * Makes one dot per row with a number in both columns, or with `timeOf` a date across (shownTime). With `colorOf`, dots are colored by its text:
+ * Makes one dot per row with a number in both columns, or with `timeOf` a date across (timesIn). With `colorOf`, dots are colored by its text:
  * the commonest values get a slot each, the rest share the last one, named `other`.
  */
 export function scatterPoints(
@@ -70,10 +70,14 @@ export function scatterPoints(
 }
 
 /** Builds what reads column `c`'s cells as the times they show, for `timeOf`. */
-export const timesIn =
-	(c: ColumnKey, format: FormatOptions, options: FieldOptions | undefined) =>
-	(r: Row): number | undefined =>
-		shownTime(c, r.cells[c], r.cells, format, options);
+export function timesIn(
+	c: ColumnKey,
+	format: FormatOptions,
+	options: FieldOptions | undefined
+): (r: Row) => number | undefined {
+	const timeOf = shownTimes(c, format, options);
+	return (r) => timeOf(r.cells[c]);
+}
 
 /**
  * Says why a scatter of `rows` has no dot: a column the table lacks, one `across` with no number or

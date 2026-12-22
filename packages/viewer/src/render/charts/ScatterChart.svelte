@@ -57,7 +57,7 @@
 		points: ScatterPoint[];
 		/** Says why there is no dot, in the plot's place; unset, a plot without dots is drawn empty. */
 		nothing?: string;
-		/** Writes a dot's `date`; set, the axis across is one of time (`x` on the clock shown, see shownTime). */
+		/** Writes a dot's `date`; set, the axis across is one of time (`x` on the clock shown, see shownTimes). */
 		formatDate?: (date: unknown) => string;
 		/** Names the language the time axis is written in. */
 		locale?: string;

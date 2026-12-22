@@ -1,7 +1,7 @@
 import { stringify } from './json';
 import { listOf, t, uiLanguage } from '../i18n/language.svelte';
 import { dateFormat } from '../i18n/intl';
-import { bucketKey, wallTime } from './shapes/buckets';
+import { periodKey } from './shapes/buckets';
 import { weekHourOf } from './shapes/week-hours';
 import { fold } from './fold';
 import { isEmpty } from './guards';
@@ -9,6 +9,7 @@ import { isPrimitive, summarize, type Row } from './shape';
 import {
 	EMPTY_KINDS,
 	type EmptyKind,
+	type FieldOptions,
 	type FilterOption,
 	type FilterValue
 } from './aui';
@@ -19,7 +20,7 @@ import {
 	type ColumnKind,
 	type ValueText
 } from './table';
-import { toDate } from './values/dates';
+import { shownTimes, type TimeReader } from './values/shown-time';
 
 /**
  * Describes per-column filters, like a spreadsheet's AutoFilter: a checklist of values for text, a range
@@ -204,10 +205,15 @@ export function isMostlyUnique(distinct: number, rows: number): boolean {
 	return distinct > 50 && distinct >= rows * 0.9;
 }
 
+/**
+ * Tells whether a filter keeps a cell. `timeOf` reads the column's dates as its cells show them: a
+ * filter of days goes by those.
+ */
 export function matchesFilter(
 	v: unknown,
 	f: ColumnFilter,
-	timeZone?: string
+	timeZone?: string,
+	timeOf?: TimeReader
 ): boolean {
 	switch (f.kind) {
 		case 'values':
@@ -235,13 +241,13 @@ export function matchesFilter(
 				)
 					return false;
 			}
-			const d = toDate(v);
-			if (!d) return !f.from && !f.to;
-			const day = bucketKey(d, 'day', timeZone);
+			const time = (timeOf ?? shownTimes('', { timeZone }))(v);
+			if (time === undefined) return !f.from && !f.to;
+			const day = periodKey(time, 'day');
 			// A bound with a time (`2026-11-24T08:10`) is read on the clock, to its minute or second.
 			const at =
 				(f.from?.length ?? 0) > 10 || (f.to?.length ?? 0) > 10
-					? new Date(wallTime(d, timeZone)).toISOString()
+					? new Date(time).toISOString()
 					: day;
 			return (
 				(!f.from || at.slice(0, f.from.length) >= f.from)
@@ -300,13 +306,27 @@ export function sameFilter(
 	return plain(a) === plain(b);
 }
 
-export function applyFilters(
+/**
+ * Keeps the rows every filter keeps. `optionsOf` gives a column's options, which can say how its dates
+ * are written.
+ */
+export function applyFilters<C extends string>(
 	rows: Row[],
-	filters: ReadonlyMap<string, ColumnFilter>,
-	timeZone?: string
+	filters: ReadonlyMap<C, ColumnFilter>,
+	timeZone?: string,
+	optionsOf?: (c: C) => FieldOptions | undefined
 ): Row[] {
 	if (!filters.size) return rows;
-	const list = [...filters];
+	const list = [...filters].map(
+		([c, f]) =>
+			[
+				c,
+				f,
+				f.kind === 'dates'
+					? shownTimes(c, { timeZone }, optionsOf?.(c))
+					: undefined
+			] as const
+	);
 	// Duplicates are counted over the rows coming in, before any filter narrows them.
 	const dupes = new Map(
 		list
@@ -314,11 +334,11 @@ export function applyFilters(
 			.map(([c]) => [c, duplicateKeys(rows, c)])
 	);
 	return rows.filter((r) =>
-		list.every(([c, f]) => {
+		list.every(([c, f, timeOf]) => {
 			const v = r.cells[c];
 			if (f.kind === 'duplicates')
 				return !isEmpty(v) && dupes.get(c)!.has(valueText(v));
-			return matchesFilter(v, f, timeZone);
+			return matchesFilter(v, f, timeZone, timeOf);
 		})
 	);
 }

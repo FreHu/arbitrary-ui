@@ -6,6 +6,7 @@
 import { t } from '../../i18n/language.svelte';
 import { extent, twoDigits } from '../guards';
 import { DAY_MS } from '../values/time-units';
+import { utcDay, wallTime } from '../values/wall-time';
 import { dateFormat } from '../../i18n/intl';
 
 export type DateBucket = 'day' | 'week' | 'month' | 'quarter' | 'year';
@@ -17,10 +18,10 @@ export const DATE_BUCKETS: readonly DateBucket[] = [
 	'year'
 ];
 
-/** Picks the period that gives a handful to a few dozen groups over this span of dates. */
-export function pickBucket(dates: Date[]): DateBucket {
-	if (dates.length < 2) return 'day';
-	const { min, max } = extent(dates.map((d) => d.getTime()))!;
+/** Picks the period that gives a handful to a few dozen groups over this span of times, in ms. */
+export function pickBucket(times: number[]): DateBucket {
+	if (times.length < 2) return 'day';
+	const { min, max } = extent(times)!;
 	const days = (max - min) / DAY_MS;
 	if (days <= 45) return 'day';
 	if (days <= 26 * 7) return 'week';
@@ -29,103 +30,16 @@ export function pickBucket(dates: Date[]): DateBucket {
 	return 'year';
 }
 
-/** Names the zone the browser runs in: its dates' own getters read the calendar there. */
-const LOCAL_ZONE = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-const UTC_ZONES = new Set(['UTC', 'Etc/UTC', 'GMT', 'Etc/GMT']);
-
-/**
- * Returns the calendar year, month and day of `d` where the reader is (or in `timeZone`). The
- * reader's zone and UTC come from the date's own getters; another zone goes through Intl, which
- * is about a hundred times slower: a column of a million dates takes 1.4 s that way.
- */
-export function calendar(d: Date, timeZone?: string) {
-	if (timeZone === undefined || timeZone === LOCAL_ZONE)
-		return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() };
-	if (UTC_ZONES.has(timeZone))
-		return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
-	const f = dateFormat('en-US', {
-		timeZone,
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric'
-	});
-	const p = Object.fromEntries(
-		f.formatToParts(d).map((x) => [x.type, x.value])
-	);
-	return {
-		y: Number(p.year),
-		m: Number(p.month),
-		d: Number(p.day)
-	};
-}
-
 /** Holds a moment's weekday, 1 for Monday to 7 for Sunday as ISO 8601 numbers them, and its hour, 0–23. */
 export interface WeekHour {
 	weekday: number;
 	hour: number;
 }
 
-const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-/** Returns the weekday and hour on the clock of `d` where the reader is (or in `timeZone`), fast as `calendar`. */
+/** Returns the weekday and hour on the clock of `d` where the reader is (or in `timeZone`). */
 export function weekHourIn(d: Date, timeZone?: string): WeekHour {
-	if (timeZone === undefined || timeZone === LOCAL_ZONE)
-		return { weekday: d.getDay() || 7, hour: d.getHours() };
-	if (UTC_ZONES.has(timeZone))
-		return { weekday: d.getUTCDay() || 7, hour: d.getUTCHours() };
-	const p = Object.fromEntries(
-		dateFormat('en-US', {
-			timeZone,
-			weekday: 'short',
-			hour: 'numeric',
-			hourCycle: 'h23'
-		})
-			.formatToParts(d)
-			.map((x) => [x.type, x.value])
-	);
-	return {
-		weekday: WEEKDAY_NAMES.indexOf(p.weekday) + 1,
-		hour: Number(p.hour) % 24
-	};
-}
-
-/**
- * Reads the clock where the reader is (or in `timeZone`) at `d`, as milliseconds since 1970 read in
- * UTC: 9:30 on Nov 24 there is `2026-11-24T09:30Z`. Counting in it, a bar of an hour holds that hour
- * on the wall, and `Math.floor(wall / DAY_MS)` is dayNumber.
- */
-export function wallTime(d: Date, timeZone?: string): number {
-	if (timeZone === undefined || timeZone === LOCAL_ZONE)
-		return d.getTime() - d.getTimezoneOffset() * 60_000;
-	if (UTC_ZONES.has(timeZone)) return d.getTime();
-	const p = Object.fromEntries(
-		dateFormat('en-US', {
-			timeZone,
-			hourCycle: 'h23',
-			year: 'numeric',
-			month: 'numeric',
-			day: 'numeric',
-			hour: 'numeric',
-			minute: 'numeric',
-			second: 'numeric'
-		})
-			.formatToParts(d)
-			.map((x) => [x.type, x.value])
-	);
-	const t = new Date(0);
-	// setUTCFullYear, not Date.UTC, which reads years 0–99 as 1900–1999.
-	t.setUTCFullYear(Number(p.year), Number(p.month) - 1, Number(p.day));
-	t.setUTCHours(Number(p.hour), Number(p.minute), Number(p.second));
-	return t.getTime() + d.getUTCMilliseconds();
-}
-
-/** Counts the days from 1970-01-01 to the calendar day `d` falls on, where the reader is (or in `timeZone`). */
-export function dayNumber(d: Date, timeZone?: string): number {
-	const c = calendar(d, timeZone);
-	const t = new Date(0);
-	// setUTCFullYear, not Date.UTC, which reads years 0–99 as 1900–1999.
-	t.setUTCFullYear(c.y, c.m - 1, c.d);
-	return t.getTime() / DAY_MS;
+	const wall = new Date(wallTime(d.getTime(), timeZone));
+	return { weekday: wall.getUTCDay() || 7, hour: wall.getUTCHours() };
 }
 
 /** Computes the ISO 8601 week: weeks start on Monday, week 1 holds the year's first Thursday. */
@@ -134,37 +48,63 @@ function isoWeek(
 	m: number,
 	d: number
 ): { year: number; week: number } {
-	const t = new Date(Date.UTC(y, m - 1, d));
+	const t = new Date(utcDay(y, m, d));
 	const weekday = t.getUTCDay() || 7;
 	t.setUTCDate(t.getUTCDate() + 4 - weekday);
-	const start = Date.UTC(t.getUTCFullYear(), 0, 1);
+	const start = utcDay(t.getUTCFullYear(), 1, 1);
 	return {
 		year: t.getUTCFullYear(),
 		week: Math.ceil(((t.getTime() - start) / DAY_MS + 1) / 7)
 	};
 }
 
-export function bucketKey(
+const fourDigits = (y: number) => String(y).padStart(4, '0');
+
+/** Holds the names of the periods asked for so far, by day: a column of a million dates has few days. */
+const periods: Record<DateBucket, Map<number, string>> = {
+	day: new Map(),
+	week: new Map(),
+	month: new Map(),
+	quarter: new Map(),
+	year: new Map()
+};
+
+/** Names the period a time falls in, on the clock it is read on (see shownTimes, wallTime). */
+export function periodKey(wall: number, bucket: DateBucket): string {
+	const day = Math.floor(wall / DAY_MS);
+	const known = periods[bucket];
+	let key = known.get(day);
+	if (key === undefined)
+		known.set(day, (key = periodOf(new Date(wall), bucket)));
+	return key;
+}
+
+/** Names the period a time read in UTC falls in. */
+function periodOf(at: Date, bucket: DateBucket): string {
+	const y = at.getUTCFullYear();
+	const m = at.getUTCMonth() + 1;
+	switch (bucket) {
+		case 'day':
+			return `${fourDigits(y)}-${twoDigits(m)}-${twoDigits(at.getUTCDate())}`;
+		case 'week': {
+			const w = isoWeek(y, m, at.getUTCDate());
+			return `${fourDigits(w.year)}-W${twoDigits(w.week)}`;
+		}
+		case 'month':
+			return `${fourDigits(y)}-${twoDigits(m)}`;
+		case 'quarter':
+			return `${fourDigits(y)}-Q${Math.ceil(m / 3)}`;
+		case 'year':
+			return fourDigits(y);
+	}
+}
+
+/** Names the period a moment falls in where the reader is (or in `timeZone`). */
+export const bucketKey = (
 	d: Date,
 	bucket: DateBucket,
 	timeZone?: string
-): string {
-	const c = calendar(d, timeZone);
-	switch (bucket) {
-		case 'day':
-			return `${c.y}-${twoDigits(c.m)}-${twoDigits(c.d)}`;
-		case 'week': {
-			const w = isoWeek(c.y, c.m, c.d);
-			return `${w.year}-W${twoDigits(w.week)}`;
-		}
-		case 'month':
-			return `${c.y}-${twoDigits(c.m)}`;
-		case 'quarter':
-			return `${c.y}-Q${Math.ceil(c.m / 3)}`;
-		case 'year':
-			return String(c.y);
-	}
-}
+): string => periodKey(wallTime(d.getTime(), timeZone), bucket);
 
 /**
  * Writes a date filter's bound in the reader's language: `2026-11-24` as "Nov 24, 2026", a bound with a
@@ -185,13 +125,14 @@ export function bucketLabel(
 	bucket: DateBucket,
 	locale?: string
 ): string {
-	const [y, rest] = key.split('-');
+	const [year, rest, day] = key.split('-');
+	const y = String(Number(year));
 	switch (bucket) {
 		case 'day':
 			return dateFormat(locale, {
 				dateStyle: 'medium',
 				timeZone: 'UTC'
-			}).format(new Date(`${key}T00:00:00Z`));
+			}).format(utcDay(Number(y), Number(rest), Number(day)));
 		case 'week':
 			return t('value.week', { week: Number(rest.slice(1)), year: y });
 		case 'month':
@@ -199,7 +140,7 @@ export function bucketLabel(
 				month: 'short',
 				year: 'numeric',
 				timeZone: 'UTC'
-			}).format(new Date(Date.UTC(Number(y), Number(rest) - 1, 1)));
+			}).format(utcDay(Number(y), Number(rest), 1));
 		case 'quarter':
 			return t('group.quarterOfYear', {
 				quarter: Number(rest.slice(1)),
@@ -209,9 +150,6 @@ export function bucketLabel(
 			return y;
 	}
 }
-
-const isoDay = (d: Date) =>
-	`${d.getUTCFullYear()}-${twoDigits(d.getUTCMonth() + 1)}-${twoDigits(d.getUTCDate())}`;
 
 /** Returns the inclusive `yyyy-mm-dd` range for a key from `bucketKey`, or `undefined` when empty. */
 export function bucketDateRange(
@@ -226,22 +164,23 @@ export function bucketDateRange(
 			return { from: key, to: key };
 		case 'week': {
 			const w = Number(rest.slice(1));
-			const jan4 = new Date(Date.UTC(y, 0, 4));
-			const weekday = jan4.getUTCDay() || 7;
-			const start = new Date(Date.UTC(y, 0, 4 - (weekday - 1) + (w - 1) * 7));
-			const end = new Date(start.getTime() + 6 * DAY_MS);
-			return { from: isoDay(start), to: isoDay(end) };
+			const weekday = new Date(utcDay(y, 1, 4)).getUTCDay() || 7;
+			const start = utcDay(y, 1, 4 - (weekday - 1) + (w - 1) * 7);
+			return {
+				from: periodKey(start, 'day'),
+				to: periodKey(start + 6 * DAY_MS, 'day')
+			};
 		}
 		case 'month': {
 			const m = Number(rest);
-			const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+			const last = new Date(utcDay(y, m + 1, 0)).getUTCDate();
 			return { from: `${key}-01`, to: `${key}-${twoDigits(last)}` };
 		}
 		case 'quarter': {
 			const q = Number(rest.slice(1));
 			const m0 = (q - 1) * 3 + 1;
 			const m1 = q * 3;
-			const last = new Date(Date.UTC(y, m1, 0)).getUTCDate();
+			const last = new Date(utcDay(y, m1 + 1, 0)).getUTCDate();
 			return {
 				from: `${yText}-${twoDigits(m0)}-01`,
 				to: `${yText}-${twoDigits(m1)}-${twoDigits(last)}`

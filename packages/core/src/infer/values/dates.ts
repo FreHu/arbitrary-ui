@@ -10,6 +10,7 @@ import { asWritten } from './number-format';
 import { isoOfParts } from './numeric-dates';
 import { parsePeriod, periodEnd, type Period } from './periods';
 import { DAY_MS } from './time-units';
+import { wallTime } from './wall-time';
 import { dateFormat, relativeFormat } from '../../i18n/intl';
 import { t } from '../../i18n/language.svelte';
 
@@ -159,26 +160,74 @@ function epochScale(words: readonly string[]): number | undefined {
 }
 
 /**
- * Returns the moment a number under a date option names: in the unit sourceUnit or the key states
- * (`startMicros`, `time_ns`), else seconds or milliseconds in the epoch window. Undefined
- * otherwise: `20231114` isn't 1970, nor a microsecond epoch the year 55,800.
+ * Holds a date as read from a cell. One that states no zone is its wall clock read as UTC (isoDate),
+ * and one with no time of day its midnight in UTC: both are shown as written, wherever they are read.
  */
-function epochFromOptions(
-	n: number,
+export interface ReadDate {
+	ms: number;
+	/** Tells whether the cell carries a time of day. */
+	time: boolean;
+	/** Tells whether it names a moment, shown on the clock of the reader's zone. */
+	zoned: boolean;
+}
+
+const momentAt = (ms: number): ReadDate => ({ ms, time: true, zoned: true });
+
+/** Reads a number as a date; `raw` holds its digits as written, where they could be a calendar date. */
+type NumberReader = (n: number, raw?: string) => ReadDate | undefined;
+
+/**
+ * Builds the reader of numbers under a date option: in the unit sourceUnit or the key states
+ * (`startMicros`, `time_ns`), else seconds or milliseconds in the epoch window. It reads nothing
+ * else: `20231114` isn't 1970, nor a microsecond epoch the year 55,800.
+ */
+function optionNumberReader(
 	words: readonly string[],
 	fieldOptions: FieldOptions
-): Date | undefined {
-	if (isDurationUnit(fieldOptions.sourceUnit))
-		return new Date(n * UNIT_MS[fieldOptions.sourceUnit]);
+): NumberReader {
+	const unit = fieldOptions.sourceUnit;
 	const scale = epochScale(words);
-	return scale ? new Date(n / scale) : epochToDate(n);
+	return (n) => {
+		if (isDurationUnit(unit)) return momentAt(n * UNIT_MS[unit]);
+		return scale ? momentAt(n / scale) : epochMoment(n);
+	};
+}
+
+/**
+ * Builds the reader of numbers whose key names a moment: a calendar date as digits, else epoch seconds
+ * or milliseconds, or the unit its key states. Undefined under a key that names none, or measures a
+ * span.
+ */
+function namedNumberReader(
+	words: readonly string[],
+	fieldOptions: FieldOptions | undefined
+): NumberReader | undefined {
+	if (!namesMoment(words) || words.some((w) => SPAN_ANY.has(w)))
+		return undefined;
+	// A unit stated beside the data, by an option or the file's format, overrules the key: a trace's
+	// `ts` in microseconds is a date only in the epoch window as milliseconds, else a span.
+	const stated = fieldOptions?.sourceUnit;
+	if (stated !== undefined) {
+		if (!isDurationUnit(stated)) return undefined;
+		return (n) => {
+			const ms = n * UNIT_MS[stated];
+			return ms >= 1e11 && ms < 4e12 ? momentAt(ms) : undefined;
+		};
+	}
+	const scale = epochScale(words);
+	return (n, raw) =>
+		// A calendar date as digits, before the epoch window can read it as seconds.
+		(raw === undefined
+			? undefined
+			: readDateLike(raw, DIGIT_DATE, fieldOptions))
+		?? epochMoment(scale ? n / scale : n);
 }
 
 function formatDate(d: Date, withTime: boolean, o: FormatOptions): string {
 	return dateFormat(o.locale, {
 		dateStyle: 'medium',
 		timeStyle: withTime ? 'short' : undefined,
-		timeZone: withTime ? o.timeZone : 'UTC'
+		timeZone: o.timeZone
 	}).format(d);
 }
 
@@ -209,44 +258,33 @@ export function relativeTime(d: Date, now: number, locale?: string): string {
 }
 
 /**
- * Writes a date in the requested style. `hasTime` says whether the source carried a time of day;
- * the tooltip always holds what the text leaves out (the absolute date, or the raw value).
- * A `naive` date-time, which states no zone, shows its wall clock (read as UTC by isoDate) and
- * never as "3 hours ago": its moment is unknown.
+ * Writes a date in the requested style. The tooltip always holds what the text leaves out (the
+ * absolute date, or the raw value). A date-time that states no zone shows its wall clock and never
+ * as "3 hours ago": its moment is unknown.
  */
 function dateText(
-	d: Date,
-	hasTime: boolean,
+	{ ms, time, zoned }: ReadDate,
 	raw: string,
-	o: FormatOptions,
-	style: DateFormat | undefined,
-	naive = false
+	format: FormatOptions,
+	style: DateFormat | undefined
 ): Formatted {
-	const s = style ?? (o.dates === 'relative' ? 'relative' : 'auto');
-	if (naive) {
-		const shown = dateText(
-			d,
-			hasTime,
-			raw,
-			{ ...o, timeZone: 'UTC' },
-			s === 'relative' ? 'auto' : s
-		);
-		const unclear = t('value.zoneUnclear');
-		return {
-			...shown,
-			text: s === 'iso' ? shown.text.replace(/Z$/, '') : shown.text,
-			title: `${shown.title} · ${unclear}`,
-			unclear,
-			unclearFix: { option: 'sourceZone' }
-		};
-	}
+	// A moment's calendar day depends on the zone; a day alone and a time as written have none.
+	const o = zoned ? format : { ...format, timeZone: 'UTC' };
+	const naive = time && !zoned;
+	let s = style ?? (o.dates === 'relative' ? 'relative' : 'auto');
+	if (naive && s === 'relative') s = 'auto';
+	const shown: Formatted = {
+		...styledDate(new Date(ms), time, raw, o, s),
+		moment: { ms, time, zone: o.timeZone }
+	};
+	if (!naive) return shown;
+	const unclear = t('value.zoneUnclear');
 	return {
-		...styledDate(d, hasTime, raw, o, s),
-		moment: {
-			ms: d.getTime(),
-			time: hasTime,
-			zone: hasTime ? o.timeZone : 'UTC'
-		}
+		...shown,
+		text: s === 'iso' ? shown.text.replace(/Z$/, '') : shown.text,
+		title: `${shown.title} · ${unclear}`,
+		unclear,
+		unclearFix: { option: 'sourceZone' }
 	};
 }
 
@@ -276,11 +314,7 @@ function styledDate(
 		case 'date':
 			return {
 				kind: 'date',
-				// A timestamp's calendar day depends on the zone; a bare date string has none.
-				text: dateFormat(o.locale, {
-					dateStyle: 'medium',
-					timeZone: hasTime ? o.timeZone : 'UTC'
-				}).format(d),
+				text: formatDate(d, false, o),
 				title: raw
 			};
 		case 'datetime':
@@ -292,12 +326,11 @@ function styledDate(
 		case 'month':
 			return {
 				kind: 'date',
-				// "Jan 2026", as a month's group is named. As with `date`, a timestamp's month depends on the
-				// zone; a bare date string has none.
+				// "Jan 2026", as a month's group is named.
 				text: dateFormat(o.locale, {
 					month: 'short',
 					year: 'numeric',
-					timeZone: hasTime ? o.timeZone : 'UTC'
+					timeZone: o.timeZone
 				}).format(d),
 				title: raw
 			};
@@ -347,8 +380,14 @@ function periodText(p: Period, raw: string, o: FormatOptions): Formatted {
  * and `20231114`-style dates would read as August 1970.
  */
 function epochToDate(n: number): Date | undefined {
-	if (n >= 1e8 && n < 4e9) return new Date(n * 1000);
-	if (n >= 1e11 && n < 4e12) return new Date(n);
+	const at = epochMoment(n);
+	return at && new Date(at.ms);
+}
+
+/** Reads a number as epochToDate does. */
+function epochMoment(n: number): ReadDate | undefined {
+	if (n >= 1e8 && n < 4e9) return momentAt(n * 1000);
+	if (n >= 1e11 && n < 4e12) return momentAt(n);
 	return undefined;
 }
 
@@ -372,23 +411,11 @@ export function isTimeZone(v: unknown): v is string {
 	}
 }
 
-/** Returns the zone's offset from UTC at that moment, in ms: +2 h for Prague in summer. */
-function zoneOffset(zone: string, at: number): number {
-	const name =
-		dateFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
-			.formatToParts(at)
-			.find((p) => p.type === 'timeZoneName')?.value ?? '';
-	const m = /([+-])(\d{2}):(\d{2})/.exec(name);
-	if (!m) return 0;
-	return (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) * 60_000;
-}
-
-/** Moves a wall clock read as UTC (isoDate) to the moment it names in `zone`. */
-function inZone(wall: Date, zone: string): Date {
-	const t = wall.getTime();
-	const guess = t - zoneOffset(zone, t);
+/** Moves a wall clock read as UTC (isoDate) to the moment it names in `zone`, in ms. */
+function inZone(wall: number, zone: string): number {
+	const offset = (ms: number) => wallTime(ms, zone) - ms;
 	// Near a daylight-saving change the offset at the guess is the one that holds.
-	return new Date(t - zoneOffset(zone, guess));
+	return wall - offset(wall - offset(wall));
 }
 
 /** Turns `20240105`, `20240105143000` or `2024年3月5日` into ISO; returns undefined unless a real day. */
@@ -405,19 +432,122 @@ function isoOfDateLike(s: string, pattern: RegExp): string | undefined {
 }
 
 /**
- * Returns a date or date-time string's moment, as shown in its cell, with `naive` for a date-time that
- * states no zone: its wall clock, unless a `sourceZone` option names the zone it was written in.
+ * Reads an ISO 8601 date or date-time. One that states no zone is its wall clock, unless a
+ * `sourceZone` option names the zone it was written in.
  */
-function isoDateIn(
+function readIso(
 	s: string,
-	fieldOptions?: FieldOptions
-): { d: Date; naive: boolean } | undefined {
-	const d = isoDate(s);
-	if (isNaN(d.getTime())) return undefined;
-	if (!NAIVE_TIME.test(s)) return { d, naive: false };
+	fieldOptions: FieldOptions | undefined
+): ReadDate | undefined {
+	const ms = isoDate(s).getTime();
+	if (Number.isNaN(ms)) return undefined;
+	if (s.length === 10) return { ms, time: false, zoned: false };
+	if (!NAIVE_TIME.test(s)) return momentAt(ms);
 	return fieldOptions?.sourceZone
-		? { d: inZone(d, fieldOptions.sourceZone), naive: false }
-		: { d, naive: true };
+		? momentAt(inZone(ms, fieldOptions.sourceZone))
+		: { ms, time: true, zoned: false };
+}
+
+/** Reads the calendar date `pattern` finds in `raw`; returns undefined unless a real day. */
+function readDateLike(
+	raw: string,
+	pattern: RegExp,
+	fieldOptions: FieldOptions | undefined
+): ReadDate | undefined {
+	const iso = isoOfDateLike(raw, pattern);
+	return iso === undefined ? undefined : readIso(iso, fieldOptions);
+}
+
+/**
+ * Reads a `/Date(ms)/` string, as a day alone when it falls on midnight UTC: OData v2 has no type for a
+ * day, so SAP and SharePoint send one as that midnight. Undefined for anything else.
+ */
+function readMsDate(s: string): ReadDate | undefined {
+	const ms = msDateMoment(s);
+	if (ms === undefined) return undefined;
+	return ms % DAY_MS === 0 ? { ms, time: false, zoned: false } : momentAt(ms);
+}
+
+/** Reads a string that is written as a date: ISO 8601, Microsoft's `/Date(ms)/`, or a Chinese date. */
+const readDateString = (
+	s: string,
+	fieldOptions: FieldOptions | undefined
+): ReadDate | undefined =>
+	ISO_DATE.test(s)
+		? readIso(s, fieldOptions)
+		: (readMsDate(s) ?? readDateLike(s, CHINESE_DATE, fieldOptions));
+
+/**
+ * Builds the reader of the dates in a column of dates, whose key has these words: each value as its
+ * cell reads it, a month or week as its first day. Undefined for a value that is no date.
+ */
+export function dateReader(
+	words: readonly string[],
+	fieldOptions: FieldOptions | undefined
+): (v: unknown) => ReadDate | undefined {
+	const named =
+		fieldOptions?.format === 'date'
+			? optionNumberReader(words, fieldOptions)
+			: namedNumberReader(words, fieldOptions);
+	const readNumber = named ?? epochMoment;
+	return (v) => {
+		if (typeof v === 'string') {
+			const date = readDateString(v, fieldOptions);
+			if (date) return date;
+			const period = parsePeriod(v);
+			if (period)
+				return { ms: period.start.getTime(), time: false, zoned: false };
+			return DIGITS.test(v) ? named?.(Number(v), v) : undefined;
+		}
+		if (typeof v !== 'number' && typeof v !== 'bigint') return undefined;
+		const n = Number(v);
+		return readNumber(n, mayBeDigitDate(n) ? String(v) : undefined);
+	};
+}
+
+/** Matches a moment written as digits in a string, as protobuf JSON writes its int64 fields. */
+const DIGITS = /^\d{8,20}(?:\.\d+)?$/;
+
+/** Tells whether a number has as many digits as a calendar date, or one with its time (DIGIT_DATE). */
+const mayBeDigitDate = (n: number) =>
+	(n >= 1e7 && n < 1e8) || (n >= 1e13 && n < 1e14);
+
+/**
+ * Returns a string's moment as an ISO date-time in UTC, where it states no zone and the `sourceZone`
+ * option names it; undefined for any other string.
+ */
+export function inSourceZone(
+	s: string,
+	fieldOptions: FieldOptions
+): string | undefined {
+	if (!fieldOptions.sourceZone || !NAIVE_TIME.test(s)) return undefined;
+	const at = readIso(s, fieldOptions);
+	return at && new Date(at.ms).toISOString();
+}
+
+/**
+ * Builds what writes a moment worked out from `values` (their median, a quartile) the way they are
+ * written: a day among days, a time with no zone among those, else an ISO date-time in UTC. Its cell
+ * then shows it on the clock theirs show.
+ */
+export function momentWriter(
+	values: readonly unknown[]
+): (ms: number) => string {
+	const read = dateReader([], undefined);
+	let time = false;
+	let zoned = false;
+	for (const v of values) {
+		const date = read(v);
+		if (!date) continue;
+		time ||= date.time;
+		zoned ||= date.zoned;
+		if (zoned) break;
+	}
+	return (ms) => {
+		const iso = new Date(Math.round(ms)).toISOString();
+		if (zoned) return iso;
+		return time ? iso.slice(0, -1) : iso.slice(0, 10);
+	};
 }
 
 /**
@@ -443,27 +573,6 @@ export function toDate(v: unknown): Date | undefined {
 	if (ISO_DATE.test(v)) return validIsoDate(v);
 	const ms = msDateMoment(v);
 	return ms === undefined ? parsePeriod(v)?.start : new Date(ms);
-}
-
-/**
- * Shows a `/Date(ms)/` string as a date, the day alone when it falls on midnight UTC: OData v2 has no
- * type for a day, so SAP and SharePoint send one as that midnight. Undefined for anything else.
- */
-function msDateText(
-	s: string,
-	o: FormatOptions,
-	style: DateFormat | undefined
-): Formatted | undefined {
-	const ms = msDateMoment(s);
-	if (ms === undefined) return undefined;
-	const onTheDay = ((ms % DAY_MS) + DAY_MS) % DAY_MS === 0;
-	return dateText(
-		new Date(ms),
-		!onTheDay,
-		s,
-		onTheDay ? { ...o, timeZone: 'UTC' } : o,
-		style
-	);
 }
 
 /**
@@ -495,32 +604,9 @@ export function zoneNow(
 	}
 }
 
-/** Turns `raw` into the calendar date `pattern` reads in it, as shown in its cell; returns undefined unless a real day. */
-function dateLikeText(
-	raw: string,
-	pattern: RegExp,
-	o: FormatOptions,
-	fieldOptions: FieldOptions | undefined
-): Formatted | undefined {
-	const iso = isoOfDateLike(raw, pattern);
-	if (!iso) return undefined;
-	const at = isoDateIn(iso, fieldOptions);
-	return (
-		at
-		&& dateText(
-			at.d,
-			iso.includes('T'),
-			raw,
-			o,
-			fieldOptions?.dateFormat,
-			at.naive
-		)
-	);
-}
-
 /**
- * Reads a number whose key names a moment as a date: a calendar date as digits, else epoch seconds or
- * milliseconds, or the unit its key states. Undefined under a key that measures a span.
+ * Shows a number whose key names a moment as a date (namedNumberReader). Undefined for any other
+ * number.
  */
 export function numberAsMoment(
 	n: number,
@@ -529,24 +615,8 @@ export function numberAsMoment(
 	o: FormatOptions,
 	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
-	if (!namesMoment(words) || words.some((w) => SPAN_ANY.has(w)))
-		return undefined;
-	// A unit stated beside the data, by an option or the file's format, overrules the key: a trace's
-	// `ts` in microseconds is a date only in the epoch window as milliseconds, else a span.
-	const stated = fieldOptions?.sourceUnit;
-	if (stated !== undefined) {
-		if (!isDurationUnit(stated)) return undefined;
-		const ms = n * UNIT_MS[stated];
-		return ms >= 1e11 && ms < 4e12
-			? dateText(new Date(ms), true, raw, o, fieldOptions?.dateFormat)
-			: undefined;
-	}
-	// A calendar date as digits, before the epoch window can read it as seconds.
-	const digits = dateLikeText(raw, DIGIT_DATE, o, fieldOptions);
-	if (digits) return digits;
-	const scale = epochScale(words);
-	const d = epochToDate(scale ? n / scale : n);
-	return d && dateText(d, true, raw, o, fieldOptions?.dateFormat);
+	const date = namedNumberReader(words, fieldOptions)?.(n, raw);
+	return date && dateText(date, raw, o, fieldOptions?.dateFormat);
 }
 
 /**
@@ -558,24 +628,10 @@ export function stringAsDate(
 	o: FormatOptions,
 	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
-	const ms = msDateText(s, o, fieldOptions?.dateFormat);
-	if (ms) return ms;
 	const period = parsePeriod(s);
 	if (period) return periodText(period, s, o);
-	// The date Chinese documents write, with or without its time.
-	const chinese = dateLikeText(s, CHINESE_DATE, o, fieldOptions);
-	if (chinese) return chinese;
-	const iso = ISO_DATE.test(s) ? isoDateIn(s, fieldOptions) : undefined;
-	if (iso)
-		return dateText(
-			iso.d,
-			s.length > 10,
-			s,
-			o,
-			fieldOptions?.dateFormat,
-			iso.naive
-		);
-	return undefined;
+	const date = readDateString(s, fieldOptions);
+	return date && dateText(date, s, o, fieldOptions?.dateFormat);
 }
 
 /**
@@ -591,28 +647,16 @@ export function dateFromOptions(
 	fieldOptions: FieldOptions
 ): Formatted | undefined {
 	if (typeof value === 'string') {
-		const ms = msDateText(value, o, fieldOptions.dateFormat);
-		if (ms) return ms;
-	}
-	if (typeof value === 'string' && ISO_DATE.test(value)) {
-		const iso = isoDateIn(value, fieldOptions);
-		return (
-			iso
-			&& dateText(
-				iso.d,
-				value.length > 10,
-				raw,
-				o,
-				fieldOptions.dateFormat,
-				iso.naive
-			)
-		);
+		const isIso = ISO_DATE.test(value);
+		const date = isIso ? readIso(value, fieldOptions) : readMsDate(value);
+		if (date) return dateText(date, raw, o, fieldOptions.dateFormat);
+		if (isIso) return undefined;
 	}
 	// "05/03/2024" is May 3 to Date and March 5 in the UK: not read.
 	if (n === undefined || !Number.isFinite(n)) return undefined;
-	const d = epochFromOptions(n, words, fieldOptions);
-	return d
-		? dateText(d, true, raw, o, fieldOptions.dateFormat)
+	const date = optionNumberReader(words, fieldOptions)(n);
+	return date
+		? dateText(date, raw, o, fieldOptions.dateFormat)
 		: asWritten(n, t('value.dateUnitUnclear'), o, {
 				option: 'sourceUnit',
 				values: ['s', 'ms']

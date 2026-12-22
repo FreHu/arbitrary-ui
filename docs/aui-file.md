@@ -330,7 +330,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `["paid", "shipped"]`: these values. `null` keeps empty cells.
   - `{ "except": ["Vienna"] }`: every value but these. On a number or date column, give numbers or `yyyy-mm-dd` days.
   - `{ "min": 100, "max": 500 }`, or either alone. Add `except` for numbers inside the range to leave out.
-  - `{ "from": "2026-03-01", "to": "2026-03-31" }`: days in the display time zone, or either alone. A bound may carry a time, to the minute or second: `"2026-03-01T08:00"` to `"2026-03-01T08:59"` keeps that hour. Add `except` for days to leave out.
+  - `{ "from": "2026-03-01", "to": "2026-03-31" }`: days as the cells show them, or either alone. A bound may carry a time, to the minute or second: `"2026-03-01T08:00"` to `"2026-03-01T08:59"` keeps that hour. Add `except` for days to leave out.
   - `{ "weekday": 1, "hour": 3 }`: moments on a weekday (1 is Monday, 7 Sunday) in an hour (0 to 23), or either alone, with days or without. A time written with an offset counts on its own clock, as in [`weekHours`](#charts). Clicking a cell of that heatmap sets this filter.
   - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text. `contains` ignores case and accents, so `"zofie"` keeps `Žofie`. `equals` ignores case only.
   - `"duplicates"`: items whose value appears more than once.
@@ -410,7 +410,7 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
 
   This charts items by city: each slice is the sum of `items` over that city's orders.
 
-- **`period`**, when `groupBy` names a date column: what each group spans, in the time zone the dates are shown in.
+- **`period`**, when `groupBy` names a date column: what each group spans. Each date counts in the period its cell shows: a time written without a time zone as written, any other in the time zone the dates are shown in.
   - `day`, `week` (ISO weeks, from Monday), `month`, `quarter` or `year`.
   - `exact` makes each distinct value its own group.
   - Unset, it is the period that gives a handful to a few dozen groups over the dates' span.

@@ -4,10 +4,10 @@ import {
 	type Stack
 } from '@arbitrary-ui/core/infer/shapes/bars';
 import {
-	bucketKey,
+	periodKey,
 	type DateBucket
 } from '@arbitrary-ui/core/infer/shapes/buckets';
-import { toDate } from '@arbitrary-ui/core/infer/values/dates';
+import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { sumOfAmounts } from '@arbitrary-ui/core/infer/exact-sum';
 import {
@@ -292,8 +292,9 @@ function groupFilterKey(i: GroupChartInputs, r: Row): string {
 	if (isEmpty(r.cells[i.group])) return '';
 	if (i.bucket) {
 		const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
-		const d = toDate(members[0]?.[i.group]);
-		return d ? bucketKey(d, i.bucket, i.format.timeZone) : '';
+		const timeOf = shownTimes(i.group, i.format, i.optionsOf(i.group));
+		const time = timeOf(members[0]?.[i.group]);
+		return time === undefined ? '' : periodKey(time, i.bucket);
 	}
 	return String(r.key);
 }

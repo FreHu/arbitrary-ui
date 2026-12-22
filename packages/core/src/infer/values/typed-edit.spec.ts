@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	dayIn,
 	numberText,
 	readTypedNumber,
 	typedDay,
@@ -39,14 +38,6 @@ describe('typedDay', () => {
 		expect(
 			typedDay('2026-07-12T00:30:00Z', '2026-07-11', 'en-US', 2026)
 		).toBeUndefined();
-	});
-});
-
-describe('dayIn', () => {
-	it('names the day a moment falls on in a zone', () => {
-		const moment = new Date('2026-07-12T00:30:00Z');
-		expect(dayIn(moment, 'UTC')).toBe('2026-07-12');
-		expect(dayIn(moment, 'America/New_York')).toBe('2026-07-11');
 	});
 });
 

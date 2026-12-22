@@ -1,6 +1,6 @@
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { amountIn } from '@arbitrary-ui/core/infer/values/money';
-import { toDate } from '@arbitrary-ui/core/infer/values/dates';
+import { momentWriter, toDate } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	columnKey,
 	type ColumnKey,
@@ -50,7 +50,7 @@ export function columnSummaryRows(o: {
 	columns: readonly ColumnKey[];
 	labelOf: (c: ColumnKey) => string;
 	kindOf: (c: ColumnKey) => ColumnKind;
-	/** Writes a figure as column `c` writes its values over `rows`: an amount, or a moment as an ISO string. */
+	/** Writes a figure as column `c` writes its values over `rows`: an amount, or a moment written as its values are. */
 	text: (c: ColumnKey, v: number | string, rows: Row[]) => string;
 	/** Splits a column's rows by currency, where they are amounts in several; else gives none. */
 	currencies: (c: ColumnKey) => { currency: string; rows: Row[] }[] | undefined;
@@ -92,6 +92,7 @@ function summaryRow(
 	const dates = kind === 'date';
 	const s = summaryOf(values, kind);
 	if (s) {
+		const written = dates ? momentWriter(filled) : undefined;
 		const figures = {
 			mean: s.mean,
 			stdev: s.stdev,
@@ -105,8 +106,8 @@ function summaryRow(
 			const v = figures[f];
 			if (v === undefined || (dates && (f === 'mean' || f === 'stdev')))
 				continue;
-			cells[f] = dates
-				? o.text(c, new Date(Math.round(v)).toISOString(), rows)
+			cells[f] = written
+				? o.text(c, written(v), rows)
 				: // A computed figure keeps one decimal more than the values have (summarize).
 					o.text(c, Number(v.toFixed(s.decimals)), rows);
 		}

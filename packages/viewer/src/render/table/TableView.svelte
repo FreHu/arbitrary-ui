@@ -58,10 +58,8 @@
 	} from '@arbitrary-ui/core/infer/aui';
 	import { showsNothing } from '@arbitrary-ui/core/infer/guards';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
-	import { toDate } from '@arbitrary-ui/core/infer/values/dates';
 	import { booleanWrittenAs } from '@arbitrary-ui/core/infer/values/written-as';
 	import {
-		dayIn,
 		typedDay,
 		typedNumber,
 		type TypedEdit
@@ -164,7 +162,6 @@
 	import { RowWindow } from './row-window.svelte';
 	import Sparkline from '../charts/Sparkline.svelte';
 	import { placedAt, type Gathered, type PlaceOf } from './cells';
-	import { applyFilters } from '@arbitrary-ui/core/infer/filters';
 	import type { HiddenBy } from '../find/hidden-matches.svelte';
 
 	import Value from '../Value.svelte';
@@ -900,8 +897,7 @@
 	/** Lists the filters that leave `row` out. */
 	const filtersHiding = (row: Row) =>
 		[...filters.active].filter(
-			([c, f]) =>
-				!applyFilters([row], new Map([[c, f]]), s.format.timeZone).length
+			([c, f]) => !filters.keep([row], new Map([[c, f]])).length
 		);
 	/** Says what hides the value at `at`, where it is in one of this table's rows the reader left out. */
 	function hiddenBy(at: Path): HiddenBy | undefined {
@@ -1210,15 +1206,10 @@
 		written: string,
 		cells: Row['cells']
 	): TypedEdit | undefined {
-		const { locale, timeZone } = s.format;
+		const { locale } = s.format;
 		if (cm.formatted(c, held, cells).kind === 'date') {
-			const moment = toDate(held);
-			if (!moment) return undefined;
-			// A day written without a time is that day wherever it is read.
-			const day =
-				typeof held === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(held)
-					? held
-					: dayIn(moment, timeZone);
+			const day = filters.dayShown(c, held);
+			if (day === undefined) return undefined;
 			return typedDay(
 				typeof held === 'number' ? held : written,
 				day,

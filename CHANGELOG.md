@@ -32,6 +32,7 @@
 ### Fixed: wrong figures
 
 - Formulas such as `weekday()`, `month()` and `date()` take the day as written for a time with no time zone (`2024-01-02T23:30:00`). Late or early times used to count on the day after or before, depending on your time zone.
+- Groups, date filters, charts and medians count such a time on the day its cell shows, in the app and on the command line. `2026-01-31T23:30:00` could land in February, so a monthly sum was wrong. In time zones behind UTC, dates without a time counted a day early.
 - A date .NET never set (`0001-01-01T00:00:00`) no longer stops every formula that reads its day.
 
 ### Everywhere

@@ -581,6 +581,25 @@ describe('clicking a grouped chart filters the table to its rows', () => {
 		expect(row).toContain('EU');
 	});
 
+	it('a click on the bar of no date keeps every row counted there, text that is no date too', async () => {
+		const dates = ['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08'];
+		const rows = [...dates, '2026-02-01', 'to be set', ''].map((date, id) => ({
+			id,
+			date
+		}));
+		const options = { groupBy: 'date', period: 'month', chart: 'bar' };
+		await show(rows, auiOf(JSON.stringify({ $: options })));
+		const bars = () => document.querySelectorAll('figure.au-bars .seg');
+		await expect.poll(() => bars().length).toBe(3);
+		bars()[2].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		await expect
+			.poll(() => document.querySelector('figure.au-bars'))
+			.toBeNull();
+		await expect
+			.poll(() => document.querySelectorAll('tbody tr').length)
+			.toBe(2);
+	});
+
 	it('a click on a date-bucketed line chart filters to that period and ungroups', async () => {
 		const refundsLine = {
 			groupBy: 'date',

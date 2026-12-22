@@ -2,8 +2,8 @@
 // numbers or dates spread. The same rows as the column's filter menu (every other filter applied),
 // so the two give the same numbers; what the column's own filter drops is counted apart.
 import { MAX_SERIES } from './shapes/bars';
-import { wallTime } from './shapes/buckets';
-import { toDate } from './values/dates';
+import type { FieldOptions } from './aui';
+import { shownTimes } from './values/shown-time';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from './values/time-units';
 import { extent } from './guards';
 import {
@@ -83,7 +83,7 @@ export type ValueDistribution =
 			kind: 'bins';
 			/**
 			 * Holds the bins' edges: bin `i` runs from `edges[i]` to `edges[i + 1]`. For dates, each edge is
-			 * a time on the reader's clock (wallTime), whole `step`s: read it back in UTC.
+			 * a time on the clock its cells show (shownTimes), whole `step`s: read it back in UTC.
 			 */
 			edges: number[];
 			/** Names the unit a column of dates is counted in; undefined for amounts. */
@@ -96,7 +96,7 @@ export type ValueDistribution =
 			discrete: boolean;
 			/**
 			 * Sums up the same rows the bars count: what hovering the value distribution says (median, spread), and
-			 * where its ticks mark the quartiles. Dates as times on the reader's clock (wallTime), as the edges.
+			 * where its ticks mark the quartiles. Dates as times on the clock their cells show (shownTimes), as the edges.
 			 */
 			summary: Summary;
 	  };
@@ -109,7 +109,7 @@ const MAX_BINS = 24;
  * column's own filter keeps a row; without one, every row is kept. Returns undefined where a value distribution
  * would say nothing: no rows, a column of identifiers, or rows left that each hold their own value.
  * `all` holds every row of the table: a column is judged an identifier by them (its first rows, in
- * a big table), whatever the filters leave. Dates are counted on the clock in `timeZone`, in whole
+ * a big table), whatever the filters leave. Dates are counted on the clock their cells show, in whole
  * days, hours, minutes or seconds as their span calls for (dateStep).
  */
 export function valueDistribution(
@@ -120,19 +120,17 @@ export function valueDistribution(
 		keeps?: (r: Row) => boolean;
 		locale?: string;
 		timeZone?: string;
+		/** Holds the column's options, which can say how its dates are written. */
+		options?: FieldOptions;
 		all?: Row[];
 	} = {}
 ): ValueDistribution | undefined {
 	if (!pool.length) return undefined;
-	const { keeps, locale, timeZone, all = pool } = o;
+	const { keeps, locale, timeZone, options, all = pool } = o;
 	const kept = keeps ?? (() => true);
 	if (kind === 'measure' || kind === 'date') {
 		const dates = kind === 'date';
-		const wall = (v: unknown) => {
-			const d = toDate(v);
-			return d && wallTime(d, timeZone);
-		};
-		const read = dates ? wall : amountIn;
+		const read = dates ? shownTimes(c, { timeZone }, options) : amountIn;
 		const values = pool.flatMap((r) => {
 			const n = read(r.cells[c]);
 			return n === undefined || !Number.isFinite(n)

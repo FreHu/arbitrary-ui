@@ -9,7 +9,7 @@ import { isFiniteNumber, NUMBER } from '../guards';
 import { stringify } from '../json';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row, type RowKey } from '../shape';
-import { namesMoment, toDate } from '../values/dates';
+import { inSourceZone, namesMoment, toDate } from '../values/dates';
 import {
 	CENTS_LAST,
 	currencyIn,
@@ -138,6 +138,16 @@ function momentColumns(
 	});
 }
 
+/** Finds the columns whose `sourceZone` option names the zone their times were written in. */
+const sourceZoneColumns = (
+	columns: readonly string[],
+	optionsFor: OptionsFor
+): { column: string; options: FieldOptions }[] =>
+	columns.flatMap((column) => {
+		const options = optionsFor(column);
+		return options?.sourceZone ? [{ column, options }] : [];
+	});
+
 /** Counts the faults that say the same as `like`: the same code, about the same parts and kinds. */
 function countAlike(
 	faults: Iterable<FormulaFault>,
@@ -153,15 +163,23 @@ function countAlike(
 
 /**
  * Gives the cells a formula reads: an amount whose currency sits beside it as money, a moment named
- * so as an ISO moment, a computed duration's ms as a duration.
+ * so as an ISO moment, a time with no zone as the moment it is in the zone `sourceZone` names, a
+ * computed duration's ms as a duration.
  */
 function formulaCells(
 	cells: Record<string, unknown>,
 	money: readonly { column: string; options?: FieldOptions }[],
-	moments: readonly string[] = [],
+	moments: readonly string[],
+	sourceZones: readonly { column: string; options: FieldOptions }[],
 	durations: readonly string[] = []
 ): Record<string, unknown> {
-	if (!money.length && !moments.length && !durations.length) return cells;
+	if (
+		!money.length
+		&& !moments.length
+		&& !sourceZones.length
+		&& !durations.length
+	)
+		return cells;
 	const out = { ...cells };
 	rememberGiven(out, cells);
 	for (const column of durations) {
@@ -171,6 +189,11 @@ function formulaCells(
 	for (const column of moments) {
 		const d = isFiniteNumber(cells[column]) ? toDate(cells[column]) : undefined;
 		if (d) out[column] = d.toISOString();
+	}
+	for (const { column, options } of sourceZones) {
+		const v = cells[column];
+		const at = typeof v === 'string' ? inSourceZone(v, options) : undefined;
+		if (at) out[column] = at;
 	}
 	for (const { column, options } of money) {
 		const amount = cells[column];
@@ -240,12 +263,13 @@ function formulaInputs(
 	const plain = columns.filter((c) => !computed.has(c));
 	const money = moneyColumns(rows, plain, optionsFor);
 	const moments = momentColumns(rows, plain);
+	const sourceZones = sourceZoneColumns(plain, optionsFor);
 	const durations = [...computed].flatMap(([c, k]) =>
 		k === 'duration' ? [c] : []
 	);
 	return rows.map((r) => ({
 		key: r.key,
-		cells: formulaCells(r.cells, money, moments, durations)
+		cells: formulaCells(r.cells, money, moments, sourceZones, durations)
 	}));
 }
 
@@ -282,12 +306,13 @@ export function computeColumns(
 	}));
 	const money = moneyColumns(rows, columns, optionsFor);
 	const moments = momentColumns(rows, columns);
+	const sourceZones = sourceZoneColumns(columns, optionsFor);
 	// What the formulas read: the money columns as money, moments as moments, the computed columns as
 	// their formulas gave them, so a duration held in ms still reads as a duration.
 	const inputs = out.map((r) => ({
 		key: r.key,
 		// A copy of its own: it holds the computed values as given, `out` as data holds them.
-		cells: formulaCells({ ...r.cells }, money, moments)
+		cells: formulaCells({ ...r.cells }, money, moments, sourceZones)
 	}));
 	let asOf: AsOf | undefined;
 	for (const [i, [name, text]] of entries.entries()) {
