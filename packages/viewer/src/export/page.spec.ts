@@ -151,7 +151,7 @@ describe('exportHtml', () => {
 
 	it('carries no fonts when drawn in the reader’s own', async () => {
 		const face = (range: string) =>
-			`@font-face{font-family:Inter;src:url(data:font/woff2;base64,AAAA);unicode-range:${range}}`;
+			`@font-face{font-family:Inter Variable;src:url(data:font/woff2;base64,AAAA);unicode-range:${range}}`;
 		const css = `${face('U+0-FF')}${face('U+400-45F')}.a{color:red}`;
 		const html = (fonts?: 'app' | 'system') =>
 			exportHtml({ js: '', css }, { ...doc([]), fonts });

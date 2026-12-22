@@ -127,7 +127,7 @@
 			border-radius: var(--radius-sm);
 			background-color: var(--color-tint);
 			color: var(--color-ink-soft);
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			letter-spacing: normal;
 			text-transform: none;
 		}

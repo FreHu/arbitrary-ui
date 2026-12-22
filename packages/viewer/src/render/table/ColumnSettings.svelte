@@ -334,7 +334,7 @@
 		.choice {
 			min-width: 0;
 			overflow: hidden;
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
@@ -415,7 +415,7 @@
 				border-color: var(--color-accent-line);
 				background-color: var(--color-accent-soft);
 				color: var(--color-accent);
-				font-weight: 500;
+				font-weight: var(--weight-medium);
 			}
 			&:disabled {
 				color: var(--color-faint);

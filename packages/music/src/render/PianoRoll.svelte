@@ -347,7 +347,7 @@
 			display: inline-flex;
 			align-items: center;
 			gap: 0.25rem;
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			color: var(--color-muted);
 			@media (hover: hover) {
 				&:hover {

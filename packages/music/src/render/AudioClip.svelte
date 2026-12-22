@@ -449,7 +449,7 @@
 			min-height: 1.5em;
 			font-size: var(--text-base);
 			line-height: var(--text-base--line-height);
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			color: var(--color-ink);
 		}
 		.stage .sung {

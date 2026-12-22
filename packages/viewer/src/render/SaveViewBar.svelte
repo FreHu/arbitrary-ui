@@ -73,7 +73,7 @@
 	@layer reset, base, components;
 	@layer components {
 		.save {
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 		}
 	}
 </style>

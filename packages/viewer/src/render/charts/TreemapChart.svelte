@@ -351,7 +351,7 @@
 			color: var(--color-link, var(--color-accent));
 			&[aria-current] {
 				color: var(--color-ink);
-				font-weight: 500;
+				font-weight: var(--weight-medium);
 			}
 		}
 		.plot {

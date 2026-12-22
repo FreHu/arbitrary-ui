@@ -29,6 +29,7 @@
 		settings,
 		addedLanguages = [],
 		savesView = false,
+		exportsPages = false,
 		omit = [],
 		hostSettings
 	}: {
@@ -37,6 +38,8 @@
 		addedLanguages?: string[];
 		/** The host writes table changes into options, so it offers to do so at once. */
 		savesView?: boolean;
+		/** The host exports pages, so it offers what an exported page is drawn in. */
+		exportsPages?: boolean;
 		/**
 		 * Lists settings the host keeps in a place of its own, not offered here: VS Code's color theme,
 		 * fonts, display language and settings.
@@ -188,6 +191,20 @@
 				</select>
 			</label>
 		</div>
+		<!-- With the system's fonts picked above, every page is exported with them. -->
+		{#if exportsPages && settings.fonts !== 'system'}
+			<label
+				class="check-label check"
+				{@attach tooltip(() => t('settings.exportSystemFontsTitle'))}
+			>
+				<input
+					type="checkbox"
+					bind:checked={settings.exportSystemFonts}
+					class="checkbox"
+				/>
+				{t('settings.exportSystemFonts')}
+			</label>
+		{/if}
 	</fieldset>
 
 	<fieldset class="section">

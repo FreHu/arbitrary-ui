@@ -394,7 +394,7 @@
 		.name {
 			max-width: 60%;
 			flex-shrink: 0;
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 		}
 		.times,
 		.status {

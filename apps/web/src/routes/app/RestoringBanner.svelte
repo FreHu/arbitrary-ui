@@ -63,7 +63,7 @@
 			}
 			& > .skip-restore {
 				flex-shrink: 0;
-				font-weight: 500;
+				font-weight: var(--weight-medium);
 			}
 		}
 	}

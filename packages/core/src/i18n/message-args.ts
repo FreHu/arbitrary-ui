@@ -1048,6 +1048,8 @@ export interface MessageArgs {
 	'select.widen': { path: string | number };
 	'settings.browserLanguage': never;
 	'settings.dataFormat': never;
+	'settings.exportSystemFonts': never;
+	'settings.exportSystemFontsTitle': never;
 	'settings.formatsAsLanguage': never;
 	'settings.missingWords': never;
 	'settings.missingWordsTitle': never;

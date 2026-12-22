@@ -82,7 +82,7 @@
 			min-width: 12rem;
 		}
 		.apply {
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 		}
 	}
 </style>

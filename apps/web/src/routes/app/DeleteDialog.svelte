@@ -32,7 +32,7 @@
 			border-radius: var(--radius-md);
 			background-color: var(--color-bad-solid);
 			color: var(--color-on-accent);
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			@media (hover: hover) {
 				&:hover {
 					opacity: 0.9;

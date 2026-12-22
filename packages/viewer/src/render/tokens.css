@@ -20,6 +20,8 @@
 		--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 		--font-mono:
 			'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', monospace;
+		/* Text a step heavier than the rest: a chip, a picked item. */
+		--weight-medium: 500;
 
 		--text-xs: 0.75rem;
 		--text-xs--line-height: calc(1 / 0.75);
@@ -310,8 +312,10 @@
 	}
 	/* The reader's own fonts, in place of the bundled ones. */
 	:root[data-fonts='system'] {
+		/* Segoe UI has no 500 and would draw it as 400: its next one up is 600. */
+		--weight-medium: 600;
 		--font-sans: system-ui, sans-serif;
-		--font-mono:
-			ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+		/* Consolas, not Cascadia Code: beside Segoe UI, that one's regular weight reads as bold. */
+		--font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 	}
 }

@@ -189,7 +189,7 @@
 			display: flex;
 			align-items: center;
 			padding: 0 0 0 0.5rem;
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			&:has(.field:focus-visible) {
 				outline: 2px solid var(--color-accent);
 				outline-offset: -1px;

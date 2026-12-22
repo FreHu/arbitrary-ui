@@ -227,8 +227,9 @@ const FONTS_WAIT = 1000;
 
 /**
  * Unpacks the styles and the code, puts the styles in and at once runs the code as a script element whose
- * text it is: nothing is drawn without its styles. The page takes its color scheme with them, so no light
- * page shows before a dark one while a long document is still unpacked. A policy that allows only inline scripts and styles (`script-src 'unsafe-inline'`, as GitHub's
+ * text it is: nothing is drawn without its styles. The page takes its color scheme and its fonts with them:
+ * no light page shows before a dark one while a long document is still unpacked, and a chart measures its
+ * text in the font that draws it. A policy that allows only inline scripts and styles (`script-src 'unsafe-inline'`, as GitHub's
  * pull request artifacts have) runs that, where it refuses a `blob:` script, `eval` and `new Function`.
  *
  * The code waits for the fonts the page carries: a chart measures its text as it draws. One that fails to
@@ -239,14 +240,15 @@ const FONTS_WAIT = 1000;
  * beside the loader's next one. Kept in step with fromBase64 and docText.
  */
 const loader = (
-	scheme: ExportedDoc['colorScheme']
+	scheme: ExportedDoc['colorScheme'],
+	fonts: ExportedDoc['fonts']
 ) => `(()=>{const $=i=>document.getElementById(i),u=i=>{const t=$(i).textContent.trim();
 const b=Uint8Array.fromBase64?Uint8Array.fromBase64(t):Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
 const f=Promise.race([Promise.allSettled([...document.fonts].map(x=>x.load())),new Promise(r=>setTimeout(r,${FONTS_WAIT}))]);
 Promise.all([u('${CSS_ID}'),u('${CODE_ID}')]).then(async([css,js])=>{
 await f;const c=$('${STYLE_ID}')??document.head.appendChild(document.createElement('style'));c.id='${STYLE_ID}';c.textContent=css;
-document.documentElement.dataset.colorScheme=${scheme ? `'${scheme}'` : `matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'`};
+const d=document.documentElement.dataset;d.fonts='${fonts === 'system' ? 'system' : 'app'}';d.colorScheme=${scheme ? `'${scheme}'` : `matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'`};
 const s=document.createElement('script');s.textContent=js;document.body.append(s);s.remove()})})()`;
 
 /** Returns a packed script's text, or a plain one's as it is. */
@@ -360,7 +362,7 @@ export async function exportParts(
 ${docScript}
 <script type="${PACKED_TYPE}" id="${CSS_ID}">${await pack(rules)}</script>
 <script type="${PACKED_TYPE}" id="${CODE_ID}">${await pack(runtime.js)}</script>
-<script>${loader(scheme)}</script>
+<script>${loader(scheme, doc.fonts)}</script>
 `,
 		...fileParts,
 		`</body>

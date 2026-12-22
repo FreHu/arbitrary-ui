@@ -50,7 +50,7 @@
 	@layer reset, base, components;
 	@layer components {
 		.read-all {
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 		}
 	}
 </style>

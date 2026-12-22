@@ -183,7 +183,7 @@
 		.top-line :global(.top-button) {
 			box-sizing: border-box;
 			height: 1.625rem;
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			color: var(--color-ink-soft);
 			@media (hover: hover) {
 				&:hover {

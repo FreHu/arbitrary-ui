@@ -69,6 +69,7 @@
 			settings={display}
 			{addedLanguages}
 			savesView
+			exportsPages
 		>
 			{#snippet hostSettings()}
 				<WhatsNewField bind:after={whatsNew.after} />

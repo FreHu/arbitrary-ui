@@ -355,7 +355,7 @@
 		border-radius: 9999px;
 		font-size: var(--text-xs);
 		line-height: 1;
-		font-weight: 500;
+		font-weight: var(--weight-medium);
 		white-space: nowrap;
 		text-box: trim-both cap alphabetic;
 		box-shadow: inset 0 0 0 1px
@@ -385,7 +385,7 @@
 	/* The small capitals over a group of entries in a menu or the sidebar. */
 	.group-heading {
 		font-size: 11px;
-		font-weight: 500;
+		font-weight: var(--weight-medium);
 		letter-spacing: 0.025em;
 		text-transform: uppercase;
 		color: var(--color-muted);
@@ -395,7 +395,7 @@
 	.small-label {
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
-		font-weight: 500;
+		font-weight: var(--weight-medium);
 	}
 
 	/* Small, muted words about what they sit beside: a count, a byline, a note under a chart. */

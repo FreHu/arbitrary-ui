@@ -293,7 +293,7 @@ The site's own pages show data through the `<arbitrary-ui>` tag, as a customer's
 
 A page holds these elements, in this order:
 
-- **`#au-fonts`**: the fonts, inline. They are packed already.
+- **`#au-fonts`**: the fonts, inline. They are packed already. By default that is only the one formulas take script letters from: the text is in the fonts of whoever opens the page.
 - **`#app`**: where the document shows. The page is blank until then, in the color scheme it will draw in.
 - **`#au-doc`**: the document and its settings as JSON, gzipped. `--readable-data` leaves it as text.
 - **`#au-css` and `#au-code`**: the renderer's styles and code, gzipped.

@@ -151,7 +151,7 @@ Export options:
   --dates <absolute|relative>
   --keys <labels|names>  Headings from the keys' labels or as written
   --dark, --light        Default: as the reader's device is set
-  --fonts <app|system>   system: the reader's fonts, and the page carries none (smaller)
+  --fonts <system|app>   The reader's own fonts (default), or Inter and JetBrains Mono in the page (bigger)
   --title <text>         Default: the heading option, else the file's name
   --brand <text>         The line under the page (default: Arbitrary UI, linking to its site)
   --brand-link <url>     Where --brand links: an http or https address (default: no link)

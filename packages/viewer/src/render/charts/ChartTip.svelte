@@ -39,7 +39,7 @@
 		}
 		/* The lines are the chart's markup, rendered here: scoping doesn't reach them. */
 		.tip :global(.tip-head) {
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			color: var(--color-ink);
 			font-variant-numeric: tabular-nums;
 		}

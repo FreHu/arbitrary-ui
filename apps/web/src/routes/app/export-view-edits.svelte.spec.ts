@@ -60,5 +60,7 @@ describe('exporting a view changed and not saved', () => {
 		});
 		expect(html).not.toContain('4242');
 		expect(exported[0].auiOptions['$[].card']).toEqual({ mask: 'redact' });
+		// The app is drawn in its own fonts here; the page goes out in the reader's.
+		expect(exported[0].fonts).toBe('system');
 	});
 });

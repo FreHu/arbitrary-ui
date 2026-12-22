@@ -371,8 +371,8 @@ app:
   fontsApp: 'Inter і JetBrains Mono'
   # Option in the fonts dropdown: the fonts installed on the reader's device.
   fontsSystem: 'Системний шрифт'
-  # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
-  fontsTitle: 'Системний шрифт бере шрифти вашого пристрою; експортовані сторінки тоді не містять шрифтів і тому менші.'
+  # Tooltip on the fonts dropdown.
+  fontsTitle: 'Системний шрифт — це шрифт вашого пристрою. Експортовані сторінки тоді беруть шрифт того, хто їх відкриває.'
   # Label above the dropdown in the display settings that picks how large the text is.
   textSize: 'Розмір тексту'
   # Tooltip on that dropdown.

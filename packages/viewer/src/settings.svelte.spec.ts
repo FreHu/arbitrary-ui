@@ -9,6 +9,7 @@ import {
 	setSampleSize
 } from '@arbitrary-ui/core/infer/sample.svelte';
 import './render/layout.css';
+import DisplaySettingsFields from './render/DisplaySettingsFields.svelte';
 import DisplaySettingsMenu from './render/DisplaySettingsMenu.svelte';
 import { DisplaySettings, type SettingsStore } from './settings.svelte';
 
@@ -133,6 +134,23 @@ describe('display settings kept by the host', () => {
 		expect(remove.element().getBoundingClientRect().height).toBeLessThan(40);
 		await remove.click();
 		expect(settings.webMediaSites).toEqual(['cdn.example.com']);
+	});
+
+	it('export pages in the system’s fonts until the reader turns that off', async () => {
+		const { store } = hostStore();
+		const settings = new DisplaySettings(store);
+		await render(DisplaySettingsFields, { settings, exportsPages: true });
+		const box = page.getByRole('checkbox', {
+			name: t('settings.exportSystemFonts')
+		});
+		await expect.element(box).toBeChecked();
+		expect(settings.exportFonts).toBe('system');
+		await box.click();
+		expect(settings.exportFonts).toBe('app');
+		// Drawn in the system's fonts, the app has no others to export.
+		settings.fonts = 'system';
+		await expect.element(box).not.toBeInTheDocument();
+		expect(settings.exportFonts).toBe('system');
 	});
 
 	it('leave out of the menu what the host sets in its own place', async () => {

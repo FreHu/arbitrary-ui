@@ -41,7 +41,7 @@
 			display: flex;
 			align-items: baseline;
 			gap: 0.5rem;
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			color: var(--color-ink);
 		}
 		.note {

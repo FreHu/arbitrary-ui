@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { unicodeRanges, withUsedFonts } from './fonts';
+import { unicodeRanges, withoutFonts, withUsedFonts } from './fonts';
 
 const face = (name: string, range: string) =>
 	`@font-face{font-family:${name};src:url(data:font/woff2;base64,AAAA);unicode-range:${range}}`;
@@ -17,6 +17,18 @@ describe('unicodeRanges', () => {
 			[0x400, 0x45f],
 			[0x400, 0x4ff]
 		]);
+	});
+});
+
+describe('withoutFonts', () => {
+	it('drops the fonts of the text, and keeps the one formulas take signs from', () => {
+		const temml =
+			'@font-face{font-family:"Temml";src:url(data:font/woff2;base64,AAAA)}';
+		expect(
+			withoutFonts(
+				`.a{}${face("'Inter Variable'", 'U+0-FF')}${face('JetBrains Mono Variable', 'U+0-FF')}${temml}`
+			)
+		).toBe(`.a{}${temml}`);
 	});
 });
 

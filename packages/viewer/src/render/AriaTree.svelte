@@ -93,7 +93,7 @@
 			word-break: break-all;
 		}
 		.name {
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 		}
 		.attr {
 			padding-inline: 0.25rem;

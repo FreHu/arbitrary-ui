@@ -1785,7 +1785,11 @@
 			},
 			title: pageTitle(exportOptions, shown.docName),
 			printedName: shown.printedName,
-			settings: { ...settings, auiOptions: exportOptions },
+			settings: {
+				...settings,
+				auiOptions: exportOptions,
+				fonts: display.exportFonts
+			},
 			format: parsed.format,
 			error: parsed.error,
 			underOptions,
@@ -2778,7 +2782,7 @@
 		}
 		/* Export and its choices: in medium weight. */
 		.tools :global(.header-button) {
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			@media (hover: hover) {
 				&:hover {
 					background-color: var(--color-subtle);

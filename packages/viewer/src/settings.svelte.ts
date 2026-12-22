@@ -60,6 +60,7 @@ const STORE = {
 	colorScheme: COLOR_SCHEME_KEY,
 	theme: 'arbitrary-ui:theme',
 	fonts: 'arbitrary-ui:fonts',
+	exportSystemFonts: 'arbitrary-ui:export-system-fonts',
 	textSize: 'arbitrary-ui:text-size',
 	pageWidth: 'arbitrary-ui:page-width',
 	pickedLanguage: 'arbitrary-ui:language',
@@ -118,6 +119,12 @@ export class DisplaySettings {
 	);
 
 	fonts = $state<Fonts>('app');
+	/** Exported pages use the fonts of whoever opens them, whatever the app itself is drawn in. */
+	exportSystemFonts = $state(true);
+	/** Holds the fonts an exported page is drawn in. */
+	readonly exportFonts: Fonts = $derived(
+		this.exportSystemFonts ? 'system' : this.fonts
+	);
 	textSize = $state<TextSize>('default');
 	pageWidth = $state<PageWidth>('column');
 	/** Holds the reader's language; empty follows the browser's. */
@@ -235,6 +242,7 @@ export class DisplaySettings {
 				? theme
 				: DEFAULT_THEME;
 		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
+		this.exportSystemFonts = read(STORE.exportSystemFonts) !== 'off';
 		this.textSize = oneOf(read(STORE.textSize), TEXT_SIZES, 'default');
 		this.pageWidth = oneOf(read(STORE.pageWidth), PAGE_WIDTHS, 'column');
 		this.pickedLanguage = read(STORE.pickedLanguage) ?? '';
@@ -303,6 +311,9 @@ export class DisplaySettings {
 		$effect(() => save(STORE.colorScheme, this.colorScheme));
 		$effect(() => save(STORE.theme, this.theme));
 		$effect(() => save(STORE.fonts, this.fonts));
+		$effect(() =>
+			save(STORE.exportSystemFonts, this.exportSystemFonts ? 'on' : 'off')
+		);
 		$effect(() => save(STORE.textSize, this.textSize));
 		$effect(() => save(STORE.pageWidth, this.pageWidth));
 		$effect(() => save(STORE.pickedLanguage, this.pickedLanguage));

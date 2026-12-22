@@ -75,7 +75,7 @@
 			}
 		}
 		li.current {
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 		}
 	}
 </style>

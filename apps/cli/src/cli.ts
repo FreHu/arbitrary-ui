@@ -204,7 +204,7 @@ async function exportCommand(args: string[]) {
 		theme: values.theme,
 		dates: oneOf('dates', values.dates, CHOICES.dates),
 		colorScheme: colorSchemeArg(values.dark, values.light),
-		fonts: oneOf('fonts', values.fonts, CHOICES.fonts),
+		fonts: oneOf('fonts', values.fonts, CHOICES.fonts) ?? 'system',
 		title: values.title,
 		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])
 	};

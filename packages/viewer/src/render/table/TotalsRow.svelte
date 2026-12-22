@@ -183,7 +183,7 @@
 		}
 		.total {
 			padding: 0.375rem 0.75rem;
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			white-space: nowrap;
 			font-variant-numeric: tabular-nums;
 			&.right {

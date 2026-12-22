@@ -57,7 +57,7 @@
 			);
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			color: var(--color-accent);
 		}
 	}

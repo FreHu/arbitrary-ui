@@ -219,7 +219,7 @@
 		padding: 0.5rem 0.75rem;
 		vertical-align: top;
 		text-align: start;
-		font-weight: 500;
+		font-weight: var(--weight-medium);
 		white-space: nowrap;
 		color: var(--color-ink-soft);
 	}

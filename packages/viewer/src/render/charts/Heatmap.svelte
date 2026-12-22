@@ -348,7 +348,7 @@
 			font-variant-numeric: tabular-nums;
 		}
 		.title {
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 		}
 		.cursor {
 			fill: none;

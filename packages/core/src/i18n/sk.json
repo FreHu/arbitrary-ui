@@ -164,7 +164,7 @@
 	"app.fonts": "Písmo",
 	"app.fontsApp": "Inter a JetBrains Mono",
 	"app.fontsSystem": "Systémové písmo",
-	"app.fontsTitle": "Systémové písmo použije písma vášho zariadenia; exportované stránky potom žiadne písma neobsahujú, a sú preto menšie.",
+	"app.fontsTitle": "Systémové písmo je to, ktoré máte v zariadení. Exportované stránky potom použijú písmo toho, kto ich otvorí.",
 	"app.textSize": "Veľkosť textu",
 	"app.textSizeTitle": "S ňou sa zväčší alebo zmenší všetko v náhľade, aj tabuľky a grafy.",
 	"app.textSizeSmall": "Malá",

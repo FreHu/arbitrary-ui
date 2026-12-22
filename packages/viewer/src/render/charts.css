@@ -21,7 +21,7 @@
 	.chart-title {
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
-		font-weight: 500;
+		font-weight: var(--weight-medium);
 		color: var(--color-muted);
 	}
 	/* The line over a chart a table opened: its title, its counts, its controls and close button. */

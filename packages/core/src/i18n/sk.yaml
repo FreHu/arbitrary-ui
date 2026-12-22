@@ -373,8 +373,8 @@ app:
   fontsApp: 'Inter a JetBrains Mono'
   # Option in the fonts dropdown: the fonts installed on the reader's device.
   fontsSystem: 'Systémové písmo'
-  # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
-  fontsTitle: 'Systémové písmo použije písma vášho zariadenia; exportované stránky potom žiadne písma neobsahujú, a sú preto menšie.'
+  # Tooltip on the fonts dropdown.
+  fontsTitle: 'Systémové písmo je to, ktoré máte v zariadení. Exportované stránky potom použijú písmo toho, kto ich otvorí.'
   # Label above the dropdown in the display settings that picks how large the text is.
   textSize: 'Veľkosť textu'
   # Tooltip on that dropdown.

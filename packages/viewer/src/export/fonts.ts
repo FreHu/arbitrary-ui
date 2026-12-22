@@ -60,6 +60,15 @@ export function fontFaces(css: string): { faces: string[]; rules: string } {
 	return { faces, rules };
 }
 
-/** Returns `css` without any @font-face: a page drawn in the reader's own fonts carries none. */
+/** Names the families text is drawn in unless the page uses the reader's own (tokens.css). */
+const TEXT_FONTS = ['Inter Variable', 'JetBrains Mono Variable'];
+
+/**
+ * Returns `css` without the fonts text is drawn in, for a page in the reader's own. A font that is there for
+ * its signs stays: formulas take script letters and primes from Temml's, which no device has.
+ */
 export const withoutFonts = (css: string) =>
-	css.replace(/@font-face\{[^}]*\}/g, '');
+	css.replace(/@font-face\{[^}]*\}/g, (face) => {
+		const family = /font-family:\s*["']?([^;"'}]+)/.exec(face)?.[1].trim();
+		return family && TEXT_FONTS.includes(family) ? '' : face;
+	});

@@ -2688,7 +2688,7 @@
 			vertical-align: top;
 			padding: 0.5rem 0.75rem;
 			text-align: right;
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			color: var(--color-muted);
 		}
 		.gap {
@@ -2914,7 +2914,7 @@
 			margin-right: 0.375rem;
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
-			font-weight: 500;
+			font-weight: var(--weight-medium);
 			color: var(--color-muted);
 		}
 		/* A box for the card's grid; on a line it lays out as if it weren't there. */

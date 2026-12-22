@@ -71,6 +71,7 @@ arbitrary-ui add-fields orders.json --compute 'total=price * qty' --drop 'price,
 - `export <file> -o <name>.html` writes one page that opens offline: tables, charts, sorting, filtering. `--open` opens it.
 - Export first without options, and look at what the page does on its own. Add options only for what it gets wrong.
 - `--select '<jsonpath>'` puts one part of a large file on the page. `--title` names the page.
+- The page uses the fonts of whoever opens it. `--fonts app` puts Inter and JetBrains Mono into it, for the same look everywhere and about 0.3 MB more.
 - A markdown file carries the files it embeds into its page, each with its own aui file. The markdown file's own aui file reaches an embed by its name: `"$.blocks.invoices"` for `[Invoices](invoices.csv "embed")`.
 
 ## Options beside the data

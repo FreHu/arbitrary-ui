@@ -18,7 +18,8 @@
 
 ### Exported pages
 
-- A page is about 0.48 MB smaller. It leaves out code that only the apps use, such as the Markdown editing field, and packs its styles.
+- **Exported pages use the fonts of whoever opens them.** That takes another 0.3 MB off each page. To carry Inter and JetBrains Mono as before, turn off **Export with system fonts** in Settings, or use `--fonts app` on the command line.
+- A page is about 0.48 MB smaller whatever its fonts. It leaves out code that only the apps use, such as the Markdown editing field, and packs its styles.
 - A dark page no longer shows light while it opens.
 - Columns and diagrams get their width from the font they show in. They used to come out a few pixels off.
 

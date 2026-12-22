@@ -100,7 +100,7 @@ export const CHOICES = {
 		.filter((name): name is string => name !== undefined),
 	dates: ['absolute', 'relative'],
 	keys: ['labels', 'names'],
-	fonts: ['app', 'system'],
+	fonts: ['system', 'app'],
 	lang: ['en', 'cs', 'sk', 'uk'],
 	comments: COMMENT_PLACES,
 	format: DIFF_FORMATS

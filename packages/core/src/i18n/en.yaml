@@ -375,8 +375,8 @@ app:
   fontsApp: 'Inter and JetBrains Mono'
   # Option in the fonts dropdown: the fonts installed on the reader's device.
   fontsSystem: 'System fonts'
-  # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
-  fontsTitle: 'System fonts use the fonts on your device; exported pages then carry no fonts, so they are smaller.'
+  # Tooltip on the fonts dropdown.
+  fontsTitle: 'System fonts are the ones on your device. Exported pages then use the fonts of whoever opens them.'
   # Label above the dropdown in the display settings that picks how large the text is.
   textSize: 'Text size'
   # Tooltip on that dropdown.
@@ -2098,6 +2098,11 @@ settings:
   browserLanguage: 'Browser language'
   # Section of the settings: light or dark, theme, fonts, text size.
   sectionAppearance: 'Appearance'
+  # Checkbox under the fonts dropdown, on by default. An exported page is the standalone HTML page the
+  # Export button saves.
+  exportSystemFonts: 'Export with system fonts'
+  # Tooltip on that checkbox. The names are the fonts the app brings along.
+  exportSystemFontsTitle: 'Exported pages use the fonts of whoever opens them, so they are smaller. When off, each page carries Inter and JetBrains Mono.'
   # Section of the settings: the app’s language, how numbers and dates are written, time zone.
   sectionLanguage: 'Language and formats'
   # Section of the settings: whether media loads from the web.
