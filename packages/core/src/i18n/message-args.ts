@@ -431,6 +431,7 @@ export interface MessageArgs {
 	'document.csvAsCellsNoRows': never;
 	'document.edit': never;
 	'document.editTitle': never;
+	'document.exportDamaged': never;
 	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
 	'document.keyRepeated': { count: number; n: string | number };

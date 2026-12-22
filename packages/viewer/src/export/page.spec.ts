@@ -10,6 +10,7 @@ import {
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
 	CODE_ID,
+	COLUMNS_TYPE,
 	CSS_ID,
 	DOC_ID,
 	carriedFile,
@@ -83,6 +84,22 @@ describe('exportHtml', () => {
 		expect(await readBack(plain)).toEqual(d);
 	});
 
+	it('packs a table by column, and a document that is smaller without it as it is', async () => {
+		const rows = Array.from({ length: 500 }, (_, i) => ({
+			id: 9007199254740993n + BigInt(i),
+			at: new Date(1.7e12 + i * 86_400_123).toISOString(),
+			note: i % 7 ? null : '</script>'
+		}));
+		const table = await exportHtml({ js: '', css: '' }, doc(rows));
+		expect(docScript(table).getAttribute('type')).toBe(COLUMNS_TYPE);
+		expect(parseJson(await docOf(table))).toEqual(doc(rows));
+		// Nested too deeply to pack by column.
+		const deep = JSON.parse('['.repeat(700) + ']'.repeat(700)) as unknown;
+		const nested = await exportHtml({ js: '', css: '' }, doc(deep));
+		expect(docScript(nested).getAttribute('type')).toBe(PACKED_TYPE);
+		expect(await readBack(nested)).toEqual(doc(deep));
+	});
+
 	it('carries no value a mask option covers, anywhere in the page', async () => {
 		const secret = 'sk_live_51Hx9ZqA7b';
 		const html = await exportHtml(
@@ -113,8 +130,9 @@ describe('exportHtml', () => {
 				o
 			);
 			expect(await readBack(html)).toEqual(d);
-			// The document's script, the renderer's styles and code, the loader, nothing else.
-			expect(html.match(/<\/script/gi)).toHaveLength(4);
+			// What says the file is damaged, the document, the renderer's styles and code, the loader and
+			// the file's end, nothing else.
+			expect(html.match(/<\/script/gi)).toHaveLength(6);
 		}
 	});
 

@@ -288,17 +288,21 @@ The renderer leaves out what only a host gives a page a way to, such as the edit
 
 The site's own pages show data through the `<arbitrary-ui>` tag, as a customer's page would. `npm run build:tag -w @arbitrary-ui/web` builds the tag's script into `apps/web/static/embed/` (gitignored), without the demo page (`--mode site`). `npm run dev` and `npm run build` run it first. It builds beside, in `apps/web/.embed-next/`, then moves the files over (`scripts/replace-dir.ts`), so a dev server serving the folder never meets it empty or half-written.
 
-- `npm run check:export` builds the renderer, exports an example and opens the file with the network cut off. It fails unless the page shows the rows the app shows, sorts and prints them, and shows them once after a browser saved it twice over. `npm run release` and CI run it.
+- `npm run check:export` builds the renderer, exports an example and opens the file with the network cut off. It fails unless the page shows the rows the app shows, sorts and prints them, and shows them once after a browser saved it twice over. A copy that is cut off or changed has to say that it is damaged. `npm run release` and CI run it.
 - `node scripts/measure-export-size.ts` breaks down what the page adds on top of the data. Given data files, it exports each with the built command line and says how large its page is.
 
 A page holds these elements, in this order:
 
 - **`#au-fonts`**: the fonts, inline. They are packed already. By default that is only the one formulas take script letters from: the text is in the fonts of whoever opens the page.
 - **`#app`**: where the document shows. The page is blank until then, in the color scheme it will draw in.
-- **`#au-doc`**: the document and its settings as JSON, gzipped. `--readable-data` leaves it as text.
+- **`#au-doc`**: the document and its settings as JSON, packed by column and then gzipped. A document that is smaller gzipped alone is stored so. `--readable-data` leaves it as text.
+  - `format.ts` in `packages/core/src/infer/json-columns/` describes the packing. It works on the JSON text, so unpacking gives back the same text, character for character.
+  - The export unpacks what it packed and compares. A page never goes out with data that reads back differently.
+  - A page carries the code that reads it, so the format can change without breaking pages exported before. Nothing else reads a page's data back.
 - **`#au-css` and `#au-code`**: the renderer's styles and code, gzipped.
 - **The loader**, a short script. It waits up to a second for the fonts, because charts measure their text. Then it puts the styles in and runs the code, both at once.
 - **The files the document names**, one script each.
+- **`#au-end`**: the last element. A short script at the top looks for it once the page has loaded. Without it, the file was cut off, and the page says that it is damaged. It says so too when something in it can't be unpacked.
 
 A browser that saves the open page stores what was drawn too. `asExported` (`export/page.ts`) clears it when the copy opens.
 

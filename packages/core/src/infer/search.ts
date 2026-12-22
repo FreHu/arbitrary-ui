@@ -1,6 +1,7 @@
 // Incremental column-store table search (tests distinct values once, raw text before formatted text).
 // A nested cell is searched by the values in it, never by its JSON: each place inside a column's cells
 // (`customer.name`) is a column of its own.
+import { Numbers } from './numbers';
 import { EACH, type FieldOptions, type Path } from './aui';
 import { fold, queryWords } from './fold';
 import { isBranch } from './find';
@@ -96,23 +97,6 @@ interface NestedPlace {
 	items?: NestedPlace;
 	/** Holds its values' place among the index's; unset until it has one. */
 	at?: number;
-}
-
-/** Holds whole numbers, one after another, in as little memory as they take. */
-class Numbers {
-	#held = new Uint32Array(1024);
-	length = 0;
-	push(n: number) {
-		if (this.length === this.#held.length) {
-			const grown = new Uint32Array(this.length * 2);
-			grown.set(this.#held);
-			this.#held = grown;
-		}
-		this.#held[this.length++] = n;
-	}
-	get(i: number) {
-		return this.#held[i];
-	}
 }
 
 /** Limits how deep in a cell options are looked up: a path per level would cost the square of the depth. */

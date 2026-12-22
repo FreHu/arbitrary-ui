@@ -39,7 +39,9 @@ export function withUsedFonts(
 ): string {
 	if (!locales.every(latinScript)) return css;
 	const used = new Set<number>();
-	for (const ch of content) used.add(ch.codePointAt(0)!);
+	// Latin always stays, so only what lies past its 256 characters is looked for.
+	for (const [ch] of content.matchAll(/[^\0-\u00ff]/gu))
+		used.add(ch.codePointAt(0)!);
 	return css.replace(/@font-face\{[^}]*\}/g, (face) => {
 		const range = /unicode-range:([^;}]+)/.exec(face)?.[1];
 		if (!range) return face;

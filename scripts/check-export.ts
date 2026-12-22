@@ -1,14 +1,14 @@
 /**
  * Exports the price-list comparison as an HTML page, opens the file with the network cut off and
  * fails unless it shows the same rows as the app and still sorts them, prints them, and shows them once
- * after a browser has saved the open page, twice over.
+ * after a browser has saved the open page, twice over. A damaged copy has to say that it is.
  *
  * The release runs it, and CI, as `npm run check:export`, which builds the page's renderer first. Uses the
  * dev server that runs, or starts one of its own.
  *
  *   node scripts/check-export.ts
  */
-import { mkdtempSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -50,6 +50,31 @@ async function savedProblems(page: Page, file: string, rows: string[]) {
 	console.log(`saved: ${sizes.map((n) => Math.round(n / 1024)).join(', ')} KB`);
 	if (sizes[2] > sizes[1] * 1.01 || sizes[1] > first * 1.3)
 		out.push(`grows with each save: ${sizes.join(', ')} bytes`);
+	return out;
+}
+
+/**
+ * Opens copies of the page as a mail or a download may leave them, cut off or with its data changed, and
+ * says which of them doesn't tell the reader so.
+ */
+async function damagedProblems(page: Page, file: string) {
+	const html = readFileSync(file, 'utf8');
+	const data = html.indexOf('>', html.indexOf('id="au-doc"')) + 1;
+	const damaged = {
+		'cut off in its data': html.slice(0, data + 1000),
+		'cut off in its code': html.slice(0, html.length >> 1),
+		'with its data changed': `${html.slice(0, data + 1000)}AAAAAAAA${html.slice(data + 1008)}`
+	};
+	const out: string[] = [];
+	for (const [how, text] of Object.entries(damaged)) {
+		const copy = file.replace(/\.html$/, ' damaged.html');
+		writeFileSync(copy, text);
+		await page.goto(pathToFileURL(copy).href);
+		await page
+			.getByRole('alert')
+			.waitFor({ timeout: 5000 })
+			.catch(() => out.push(`${how}, says nothing`));
+	}
 	return out;
 }
 
@@ -120,6 +145,7 @@ async function check(browser: Browser) {
 		fail.push('sorting by price changed nothing');
 	if (requests.length) fail.push(`fetched: ${requests.join(', ')}`);
 	if (errors.length) fail.push(`errors: ${errors.join('; ')}`);
+	fail.push(...(await damagedProblems(page, file)));
 	console.log(
 		`${download.suggestedFilename()} (${Math.round(statSync(file).size / 1024)} KB): ${exported.length} rows, sorted ${sorted.join(',')}`
 	);

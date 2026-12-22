@@ -191,7 +191,7 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 | `--brand <text>`               | Arbitrary UI, linking to its site: the small line under the page. Needs a license key ([below](#a-license-key-for-the-brand-flags)) |
 | `--brand-link <url>`           | none: `--brand`'s text links nowhere; http or https only                                                                            |
 | `--no-brand`                   | off: no line under the page                                                                                                         |
-| `--readable-data`              | off: the data is compressed, about 5× smaller                                                                                       |
+| `--readable-data`              | off: the data is compressed, which makes a table many times smaller                                                                 |
 | `--open`                       | off: opens the page in the default browser                                                                                          |
 
 ### A license key for the brand flags
@@ -236,7 +236,7 @@ In a GitHub Actions job that runs on `pull_request`:
   - Go: `gotestsum --junitfile results.xml`
   - .NET: `dotnet test --logger trx`
 - **Maven and Gradle write a file per test class.** Export reads one file, so pick the one you want.
-- **An artifact holds 3.74 MiB.** The page carries about 1.4 MB of the viewer, so a run of a few thousand tests fits. A bigger page gets a warning: GitHub answers it with a 503, which looks like an outage.
+- **An artifact holds 3.74 MiB.** The page carries about 1.4 MB of the viewer, which leaves room for about 200,000 rows of short values, or 30,000 with a paragraph of text each. A bigger page gets a warning: GitHub answers it with a 503, which looks like an outage.
 - **The machine's details stay in the page.** The machine's name and Java's system properties start hidden, but an export carries them. In CI that's the runner's. Exported on your own machine, it carries yours.
 - **Your aui file beside the results wins**, as for any file: `results.aui.json` can rename, hide or sort the columns.
 

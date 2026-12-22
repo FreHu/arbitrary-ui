@@ -20,6 +20,8 @@
 
 - **Exported pages use the fonts of whoever opens them.** That takes another 0.3 MB off each page. To carry Inter and JetBrains Mono as before, turn off **Export with system fonts** in Settings, or use `--fonts app` on the command line.
 - A page is about 0.48 MB smaller whatever its fonts, and 0.52 MB with the app's. It leaves out code that only the apps use, such as the Markdown editing field, and packs its styles.
+- **Large tables take far less room.** The page of 100,000 orders goes from 5.8 to 2.6 MB, and free text shrinks by about a quarter. About 200,000 short rows now fit in a GitHub pull request artifact, up from 48,000. Exporting a million rows takes about 4 seconds longer.
+- A page that is damaged, or was cut off in a mail, says so. It used to stay blank.
 - A dark page no longer shows light while it opens.
 - Columns and diagrams get their width from the font they show in. They used to come out a few pixels off.
 

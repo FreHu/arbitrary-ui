@@ -159,7 +159,7 @@ Export options:
                          The brand flags need a license key: ARBITRARY_UI_LICENSE_KEY,
                          or the file license-key in your config folder (see docs/cli.md)
   --select <jsonpath>    Only what this JSONPath query (RFC 9535) finds: one match, or a list of them
-  --readable-data        The data as JSON a text editor can read (default: compressed, about 5x smaller)
+  --readable-data        The data as JSON a text editor can read (default: compressed, many times smaller)
   --open                 Open the page in the default browser
 
 aui is the same command, shorter: aui export orders.json

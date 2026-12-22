@@ -5,10 +5,12 @@ import {
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { packColumns } from '@arbitrary-ui/core/infer/json-columns/pack';
+import { unpackColumns } from '@arbitrary-ui/core/infer/json-columns/unpack';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { embedMaxBytes } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { masked } from '@arbitrary-ui/core/infer/as-shown';
-import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
+import { resolvedLanguage, translator } from '@arbitrary-ui/core/i18n/index';
 import {
 	carriedFiles,
 	stringsIn,
@@ -114,6 +116,10 @@ export const pageTitle = (auiOptions: AuiOptions, name: string) =>
 export const DOC_ID = 'au-doc';
 /** Names the element the renderer's code sits in, packed. */
 export const CODE_ID = 'au-code';
+/** Names the last element of the page: without it, the file was cut off. */
+export const END_ID = 'au-end';
+/** Names the element that says the file is damaged. */
+export const DAMAGED_ID = 'au-damaged';
 /** Names the element the page shows the document in. */
 export const APP_ID = 'app';
 /** Names the element the renderer's styles sit in, packed. */
@@ -134,7 +140,8 @@ export function asExported(page: Document): HTMLElement {
 	for (const el of page.head.querySelectorAll('style'))
 		if (el.id !== FONTS_ID && el.id !== STYLE_ID) el.remove();
 	for (const el of [...page.body.children])
-		if (el !== app && el.localName !== 'script') el.remove();
+		if (el !== app && el.localName !== 'script' && el.id !== DAMAGED_ID)
+			el.remove();
 	return app;
 }
 
@@ -145,8 +152,10 @@ export function asExported(page: Document): HTMLElement {
 export const scriptJson = (value: unknown) =>
 	stringify(value).replaceAll('<', '\\' + 'u003c');
 
-/** Holds the script type of a document packed as gzip in base64 text. */
+/** Holds the script type of text packed as gzip in base64 text. */
 export const PACKED_TYPE = 'application/gzip+base64';
+/** Holds the script type of JSON packed by column (json-columns), then as PACKED_TYPE. */
+export const COLUMNS_TYPE = 'application/vnd.arbitrary-ui.columns+gzip+base64';
 
 function toBase64(bytes: Uint8Array): string {
 	const native = (bytes as { toBase64?: () => string }).toBase64;
@@ -165,10 +174,40 @@ const through = async (
 	stream: CompressionStream | DecompressionStream
 ) => new Response(new Blob([bytes]).stream().pipeThrough(stream));
 
-/** Gzips `text` or bytes, as base64. */
-export async function pack(text: BlobPart): Promise<string> {
+async function gzip(text: BlobPart): Promise<Uint8Array> {
 	const r = await through(text, new CompressionStream('gzip'));
-	return toBase64(new Uint8Array(await r.arrayBuffer()));
+	return new Uint8Array(await r.arrayBuffer());
+}
+
+/** Gzips `text` or bytes, as base64. */
+export const pack = async (text: BlobPart): Promise<string> =>
+	toBase64(await gzip(text));
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+	if (a.length !== b.length) return false;
+	// A loop, not every(): a million rows are 200 MB.
+	for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+	return true;
+}
+
+/**
+ * Writes the document's script: packed by column, or gzipped as it is where that is smaller. What is packed
+ * is unpacked and compared first, so a page never goes out with data that doesn't read back as it was.
+ */
+async function documentScript(json: string): Promise<string> {
+	const text = new TextEncoder().encode(json);
+	const packed = packColumns(json, text.length);
+	const columns =
+		packed && sameBytes(unpackColumns(packed), text) ? packed : undefined;
+	const [plain, small] = await Promise.all([
+		gzip(text),
+		columns && gzip(columns)
+	]);
+	const [type, bytes] =
+		small && small.length < plain.length
+			? [COLUMNS_TYPE, small]
+			: [PACKED_TYPE, plain];
+	return `<script type="${type}" id="${DOC_ID}">${toBase64(bytes)}</script>`;
 }
 
 /** Holds the script type of a file the page carries as base64 of its bytes, unpacked: a song, an image. */
@@ -222,6 +261,18 @@ export function carriedFile(
 	};
 }
 
+/**
+ * Writes what tells the reader that the file is damaged, in `message`: `auDamaged()`, called where something
+ * in it can't be unpacked, and by itself where the file ends early, as one cut off in a mail does. It comes
+ * before everything that is long, and needs nothing of what may be missing.
+ */
+const guard = (
+	message: string
+) => `(()=>{const d=document;globalThis.auDamaged=()=>{
+if(d.getElementById('${DAMAGED_ID}'))return;const p=d.createElement('p');p.id='${DAMAGED_ID}';p.setAttribute('role','alert');p.textContent=${scriptJson(message)};
+p.style.cssText='margin:0;padding:1rem;font:1rem/1.5 system-ui,sans-serif;background:#fdecea;color:#7a1410';d.body.prepend(p)};
+d.addEventListener('DOMContentLoaded',()=>{if(!d.getElementById('${END_ID}'))auDamaged()})})()`;
+
 /** Sets how long the page waits for its fonts before it draws without them, in milliseconds. */
 const FONTS_WAIT = 1000;
 
@@ -249,16 +300,24 @@ const f=Promise.race([Promise.allSettled([...document.fonts].map(x=>x.load())),n
 Promise.all([u('${CSS_ID}'),u('${CODE_ID}')]).then(async([css,js])=>{
 await f;const c=$('${STYLE_ID}')??document.head.appendChild(document.createElement('style'));c.id='${STYLE_ID}';c.textContent=css;
 const d=document.documentElement.dataset;d.fonts='${fonts === 'system' ? 'system' : 'app'}';d.colorScheme=${scheme ? `'${scheme}'` : `matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'`};
-const s=document.createElement('script');s.textContent=js;document.body.append(s);s.remove()})})()`;
+const s=document.createElement('script');s.textContent=js;document.body.append(s);s.remove()}).catch(e=>{console.error(e);auDamaged()})})()`;
 
 /** Returns a packed script's text, or a plain one's as it is. */
 export async function docText(
 	script: Pick<HTMLElement, 'textContent' | 'getAttribute'>
 ): Promise<string> {
 	const text = script.textContent ?? '';
-	if (script.getAttribute('type') !== PACKED_TYPE) return text;
-	const bytes = fromBase64(text.trim());
-	return (await through(bytes, new DecompressionStream('gzip'))).text();
+	const type = script.getAttribute('type');
+	if (type !== PACKED_TYPE && type !== COLUMNS_TYPE) return text;
+	const unpacked = await through(
+		fromBase64(text.trim()),
+		new DecompressionStream('gzip')
+	);
+	return type === COLUMNS_TYPE
+		? new TextDecoder().decode(
+				unpackColumns(new Uint8Array(await unpacked.arrayBuffer()))
+			)
+		: unpacked.text();
 }
 
 /** Says how to build an exported page. */
@@ -284,8 +343,7 @@ export const exportHtml = async (
 
 /**
  * Builds one self-contained page: the renderer's fonts inline, its styles and code gzipped, the document
- * beside them, gzipped too (a fifth of the size, and no slower to open: measured on 100k and 1M rows)
- * unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one
+ * beside them, packed by column and gzipped too (documentScript), unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one
  * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
  */
 export async function exportParts(
@@ -301,7 +359,7 @@ export async function exportParts(
 		...(doc.value instanceof MarkdownDoc && { markdown: true })
 	};
 	const nonFinite = nonFiniteOf(carried.value);
-	const json = scriptJson(
+	const json = (readable ? scriptJson : stringify)(
 		nonFinite.length ? { ...carried, nonFinite } : carried
 	);
 	// An unset format locale is the reader's, unknown here: what it writes in another script falls
@@ -322,7 +380,7 @@ export async function exportParts(
 	const blank = `@layer blank{:root{color-scheme:${scheme ?? 'light dark'}}}`;
 	const docScript = readable
 		? `<script type="application/json" id="${DOC_ID}">${json}</script>`
-		: `<script type="${PACKED_TYPE}" id="${DOC_ID}">${await pack(json)}</script>`;
+		: await documentScript(json);
 	const lang = resolvedLanguage(doc.language, doc.catalogs);
 	// Found in what the page shows, masked: a file a mask hides the name of stays behind.
 	const files = folder?.files.length
@@ -355,6 +413,7 @@ export async function exportParts(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${escapeHtml(doc.title)}</title>
+<script>${guard(translator(doc.language, doc.catalogs)('document.exportDamaged'))}</script>
 <style id="${FONTS_ID}">${blank}${faces.join('').replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body class="viewer-page">
@@ -365,7 +424,8 @@ ${docScript}
 <script>${loader(scheme, doc.fonts)}</script>
 `,
 		...fileParts,
-		`</body>
+		`<script type="text/plain" id="${END_ID}"></script>
+</body>
 </html>
 `
 	];

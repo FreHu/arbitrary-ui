@@ -6,6 +6,8 @@ import {
 	APP_ID,
 	asExported,
 	exportHtml,
+	CODE_ID,
+	DAMAGED_ID,
 	FONTS_ID,
 	STYLE_ID
 } from '@arbitrary-ui/viewer/export/page';
@@ -47,9 +49,9 @@ describe('a page a browser saved while it was open', () => {
 describe('the loader of an exported page', () => {
 	const face = (family: string, data: string) =>
 		`@font-face{font-family:${family};src:url(data:font/woff2;base64,${data})}`;
-	/** Opens a page whose code writes down the color it finds itself drawn in, `head` added before the rest. */
-	async function opened(css: string, head = '') {
-		const html = await exportHtml(
+	/** Makes a page whose code writes down the color it finds itself drawn in. */
+	const made = (css: string) =>
+		exportHtml(
 			{
 				js: `const app = document.getElementById('${APP_ID}'); app.textContent = 'drawn'; app.title = getComputedStyle(app).color;`,
 				css: `${css}#${APP_ID}{color:rgb(1, 2, 3)}`
@@ -64,10 +66,16 @@ describe('the loader of an exported page', () => {
 				language: 'en'
 			}
 		);
+	function show(html: string) {
 		const frame = document.createElement('iframe');
-		frame.srcdoc = html.replace('<head>', `<head>${head}`);
+		frame.srcdoc = html;
 		document.body.append(frame);
 		onTestFinished(() => frame.remove());
+		return frame;
+	}
+	/** Opens such a page, `head` added before the rest. */
+	async function opened(css: string, head = '') {
+		const frame = show((await made(css)).replace('<head>', `<head>${head}`));
 		await expect
 			.poll(() => frame.contentDocument?.getElementById(APP_ID)?.textContent, {
 				timeout: 4000
@@ -79,8 +87,24 @@ describe('the loader of an exported page', () => {
 	it('puts the styles in before the code draws', async () => {
 		const page = await opened('');
 		expect(page.getElementById(APP_ID)!.title).toBe('rgb(1, 2, 3)');
-		// The unpacked code doesn't stay in the page.
-		expect(page.querySelectorAll('script:not([type])')).toHaveLength(1);
+		// The unpacked code doesn't stay in the page: only what says the file is damaged, and the loader.
+		expect(page.querySelectorAll('script:not([type])')).toHaveLength(2);
+	});
+
+	it('says so when the file was cut off, or its code can’t be unpacked', async () => {
+		const html = await made('');
+		expect((await opened('')).getElementById(DAMAGED_ID)).toBe(null);
+		const code = html.indexOf(`id="${CODE_ID}">`) + CODE_ID.length + 5;
+		for (const damaged of [
+			html.slice(0, code + 40),
+			html.slice(0, html.lastIndexOf('<script')),
+			`${html.slice(0, code + 40)}AAAA${html.slice(code + 44)}`
+		]) {
+			const frame = show(damaged);
+			await expect
+				.poll(() => frame.contentDocument?.getElementById(DAMAGED_ID))
+				.toBeTruthy();
+		}
 	});
 
 	it('draws when a font can’t be read, and when one never loads', async () => {

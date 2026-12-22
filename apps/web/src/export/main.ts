@@ -14,10 +14,24 @@ import {
 import './export.css';
 import '@arbitrary-ui/shipped/install';
 
+/** Reads the document the page carries; says so where the file is damaged, and gives nothing. */
+async function carriedDoc() {
+	try {
+		const text = await docText(document.getElementById(DOC_ID)!);
+		return { text, doc: parseJson(text) as ExportedDoc };
+	} catch (e) {
+		console.error(e);
+		(globalThis as unknown as { auDamaged(): void }).auDamaged();
+		return undefined;
+	}
+}
+
 inBackground(
-	docText(document.getElementById(DOC_ID)!).then((text) => {
+	carriedDoc().then((carried) => {
+		if (!carried) return;
+		const { text, doc } = carried;
 		const { value, path, nonFinite, fileName, log, markdown, ...settings } =
-			parseJson(text) as ExportedDoc;
+			doc;
 		mount(ValueViewer, {
 			target: asExported(document),
 			props: {

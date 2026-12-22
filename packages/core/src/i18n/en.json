@@ -1231,6 +1231,7 @@
 	"document.tooComplexRepeats": "Parts repeat until the file expands too far to read safely. Rendering it would eat your memory. Nothing in it ran; ask the sender how it was made.",
 	"document.tooComplexNests": "It nests too deeply or references itself too often to read safely. Rendering it would eat your memory. Nothing in it ran; ask the sender how it was made.",
 	"document.exportedFrom": "Exported from {brand}",
+	"document.exportDamaged": "This file is damaged or incomplete, so its data is missing or not all here. Download it again, or ask for a new copy.",
 	"link.missing": "“{file}” isn't in the opened folder.",
 	"link.several": "“{file}” isn't in the opened folder; these are, in other letter case:",
 	"link.create": "Create it",
