@@ -33,6 +33,7 @@ import { stringify } from '@arbitrary-ui/core/infer/json';
 import { pageReport } from './page-file';
 import { brandUnderKey, readLicenseKey } from './license';
 import { asksHelp, commandHelp, HELP } from './help';
+import { withInput } from './stdin-file';
 
 /** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */
 const writtenInPlace = (value: string) => value.trimStart().startsWith('{');
@@ -113,13 +114,21 @@ const parse = <O extends ParseArgsOptionsConfig>(args: string[], options: O) =>
 		options
 	});
 
-/** Resolves the one data file a command takes. */
-function oneFile(command: string, positionals: string[]) {
+/** Returns the one data file argument a command takes (or `-` for stdin). */
+function oneFileArg(command: string, positionals: string[]) {
 	if (positionals.length !== 1)
 		throw new Error(
 			`${command} takes one data file.\n\n${commandHelp(command)}`
 		);
-	return resolve(positionals[0]);
+	return positionals[0];
+}
+
+/** Resolves the one data file a command takes on disk. */
+function oneFile(command: string, positionals: string[]) {
+	const arg = oneFileArg(command, positionals);
+	if (arg === '-')
+		throw new Error(`${command}: stdin (-) isn't supported; pass a file path.`);
+	return resolve(arg);
 }
 
 /** Returns the system's language, for what the command says when --lang doesn't. */
@@ -213,7 +222,7 @@ async function exportCommand(args: string[]) {
 		'readable-data': { type: 'boolean' },
 		open: { type: 'boolean' }
 	});
-	const path = oneFile('export', positionals);
+	const raw = oneFileArg('export', positionals);
 	const o: ExportOptions = {
 		...pageOptions(values),
 		css: textArg(values.css, false),
@@ -224,29 +233,31 @@ async function exportCommand(args: string[]) {
 		title: values.title,
 		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])
 	};
-	const licensed = await brandUnderKey(o.brand, await readLicenseKey());
-	if (licensed.warning) warn([licensed.warning]);
-	o.brand = licensed.brand;
-	o.licensee = licensed.licensee;
-	const { doc, warnings } = await exportWithEmbeds(path, o);
-	warn(warnings);
-	const out = resolve(values.out ?? `${fileStem(basename(path))}.html`);
-	const parts = await exportParts(runtime, doc, {
-		readable: values['readable-data'],
-		folder: await folderOf(dirname(resolve(path)))
+	await withInput('export', raw, values, async (path) => {
+		const licensed = await brandUnderKey(o.brand, await readLicenseKey());
+		if (licensed.warning) warn([licensed.warning]);
+		o.brand = licensed.brand;
+		o.licensee = licensed.licensee;
+		const { doc, warnings } = await exportWithEmbeds(path, o);
+		warn(warnings);
+		const out = resolve(values.out ?? `${fileStem(basename(path))}.html`);
+		const parts = await exportParts(runtime, doc, {
+			readable: values['readable-data'],
+			folder: await folderOf(dirname(resolve(path)))
+		});
+		// Part by part: the files a page carries can be more text than one string holds.
+		const fd = openSync(out, 'w');
+		let bytes = 0;
+		try {
+			for (const part of parts) bytes += writeSync(fd, part);
+		} finally {
+			closeSync(fd);
+		}
+		const tooBig = pageSizeWarning(bytes);
+		if (tooBig) warn([tooBig]);
+		console.log(out);
+		if (values.open) open(out);
 	});
-	// Part by part: the files a page carries can be more text than one string holds.
-	const fd = openSync(out, 'w');
-	let bytes = 0;
-	try {
-		for (const part of parts) bytes += writeSync(fd, part);
-	} finally {
-		closeSync(fd);
-	}
-	const tooBig = pageSizeWarning(bytes);
-	if (tooBig) warn([tooBig]);
-	console.log(out);
-	if (values.open) open(out);
 }
 
 /**
@@ -255,27 +266,29 @@ async function exportCommand(args: string[]) {
  */
 async function reportCommand(args: string[]) {
 	const { values, positionals } = parse(args, PAGE_FLAGS);
-	const path = oneFile('report', positionals);
-	let beside: Omit<ReturnType<typeof documentReport>, 'tables'> = {
-		fields: [],
-		moreFields: 0
-	};
-	const tables = await tablesOf(path, values, (doc) => {
-		const { tables, ...rest } = documentReport(
-			doc.value,
-			doc.auiOptions,
-			doc.format,
-			doc.schemaOptions,
-			doc.path
+	const raw = oneFileArg('report', positionals);
+	await withInput('report', raw, values, async (path) => {
+		let beside: Omit<ReturnType<typeof documentReport>, 'tables'> = {
+			fields: [],
+			moreFields: 0
+		};
+		const tables = await tablesOf(path, values, (doc) => {
+			const { tables, ...rest } = documentReport(
+				doc.value,
+				doc.auiOptions,
+				doc.format,
+				doc.schemaOptions,
+				doc.path
+			);
+			beside = rest;
+			return tables;
+		});
+		const { translations, fields, moreFields } = beside;
+		emit(
+			`${stringify({ file: basename(path), tables, ...(translations && { translations }), ...(fields.length && { fields }), ...(moreFields && { moreFields }) }, 2)}\n`,
+			values.out
 		);
-		beside = rest;
-		return tables;
 	});
-	const { translations, fields, moreFields } = beside;
-	emit(
-		`${stringify({ file: basename(path), tables, ...(translations && { translations }), ...(fields.length && { fields }), ...(moreFields && { moreFields }) }, 2)}\n`,
-		values.out
-	);
 }
 
 /**
@@ -309,21 +322,22 @@ async function exprCommand(args: string[]) {
 			`expr takes a data file and a formula.\n\n${commandHelp('expr')}`
 		);
 	const [file, formula] = positionals;
-	const path = resolve(file);
-	const tables = await tablesOf(path, values, (doc) =>
-		formulaTrialOf(
-			formula,
-			doc.value,
-			doc.auiOptions,
-			doc.format,
-			doc.schemaOptions,
-			doc.path
-		)
-	);
-	emit(
-		`${stringify({ file: basename(path), formula, tables }, 2)}\n`,
-		values.out
-	);
+	await withInput('expr', file, values, async (path) => {
+		const tables = await tablesOf(path, values, (doc) =>
+			formulaTrialOf(
+				formula,
+				doc.value,
+				doc.auiOptions,
+				doc.format,
+				doc.schemaOptions,
+				doc.path
+			)
+		);
+		emit(
+			`${stringify({ file: basename(path), formula, tables }, 2)}\n`,
+			values.out
+		);
+	});
 }
 
 /**
@@ -335,12 +349,14 @@ async function pageCommand(args: string[]) {
 		...OUT_FLAG,
 		url: { type: 'string' }
 	});
-	const path = oneFile('page', positionals);
-	const report = pageReport(
-		readFileSync(path, 'utf8'),
-		values.url ?? pathToFileURL(path).href
-	);
-	emit(`${stringify({ file: basename(path), ...report }, 2)}\n`, values.out);
+	const raw = oneFileArg('page', positionals);
+	await withInput('page', raw, {}, async (path) => {
+		const report = pageReport(
+			readFileSync(path, 'utf8'),
+			values.url ?? pathToFileURL(path).href
+		);
+		emit(`${stringify({ file: basename(path), ...report }, 2)}\n`, values.out);
+	});
 }
 
 async function inferSchemaCommand(args: string[]) {
@@ -348,16 +364,18 @@ async function inferSchemaCommand(args: string[]) {
 		...OUT_FLAG,
 		comments: { type: 'string' }
 	});
-	const path = oneFile('infer-schema', positionals);
+	const raw = oneFileArg('infer-schema', positionals);
 	const place = oneOf('comments', values.comments, COMMENT_PLACES);
 	// The list on stdout beside the schema on stdout would break whatever reads the JSON.
 	if (place === 'stdout' && !values.out)
 		throw new Error(
 			'--comments stdout needs -o: the schema goes to the file, its comments here.'
 		);
-	const { text, warnings, comments } = await dataSchemaFile(path, place);
-	warn(warnings);
-	if (emit(text, values.out)) for (const c of comments) console.log(c);
+	await withInput('infer-schema', raw, {}, async (path) => {
+		const { text, warnings, comments } = await dataSchemaFile(path, place);
+		warn(warnings);
+		if (emit(text, values.out)) for (const c of comments) console.log(c);
+	});
 }
 
 async function addFieldsCommand(args: string[]) {
@@ -384,6 +402,8 @@ async function setCommand(args: string[]) {
 			`set takes a data file, a JSONPath query and the value.\n\n${commandHelp('set')}`
 		);
 	const [file, query, to] = positionals;
+	if (file === '-')
+		throw new Error("set: stdin (-) isn't supported; pass a file path.");
 	const set = await setValue(resolve(file), query, to, values.locale);
 	if (set.unchanged) console.error(`${basename(file)} has that value already.`);
 	console.log(stringify({ file: basename(file), ...set }, 2));
@@ -432,17 +452,19 @@ async function selectCommand(args: string[]) {
 		throw new Error(
 			`select takes a data file and a JSONPath query.\n\n${commandHelp('select')}`
 		);
-	const matches = await selectFile(resolve(positionals[0]), positionals[1], {
-		...readOptions(values),
-		language: 'en'
+	await withInput('select', positionals[0], values, async (path) => {
+		const matches = await selectFile(path, positionals[1], {
+			...readOptions(values),
+			language: 'en'
+		});
+		emit(
+			jsonOut(
+				values.values ? matches.map((m) => m.value) : matches,
+				values.lines
+			),
+			values.out
+		);
 	});
-	emit(
-		jsonOut(
-			values.values ? matches.map((m) => m.value) : matches,
-			values.lines
-		),
-		values.out
-	);
 }
 
 /**
@@ -454,16 +476,18 @@ async function optionsCommand(args: string[]) {
 		...SOURCE_FLAGS,
 		lang: { type: 'string' }
 	});
-	const path = oneFile('options', positionals);
+	const raw = oneFileArg('options', positionals);
 	const language = values.lang ?? systemLanguage();
 	await loadLanguage(language);
 	useLanguage(language);
-	const { options, warnings } = await optionsOf(path, {
-		...readOptions(values),
-		language
+	await withInput('options', raw, values, async (path) => {
+		const { options, warnings } = await optionsOf(path, {
+			...readOptions(values),
+			language
+		});
+		warn(warnings);
+		emit(`${stringify({ file: basename(path), options }, 2)}\n`, values.out);
 	});
-	warn(warnings);
-	emit(`${stringify({ file: basename(path), options }, 2)}\n`, values.out);
 }
 
 /** Finds every key and value matching, as the app's Find matches them, each with where it is. */
@@ -486,43 +510,45 @@ async function searchCommand(args: string[]) {
 	const max = values.max === undefined ? 1000 : Number(values.max);
 	if (!Number.isInteger(max) || max < 1)
 		throw new Error(`--max: ${values.max}? A whole number, 1 or more.`);
-	let result;
-	try {
-		result = await searchFile(
-			resolve(file),
-			{
-				text,
-				regex: values.regex,
-				words: values.words,
-				keys: true
-			},
-			{
-				...readOptions(values),
-				language: 'en',
-				select: values.select,
-				max,
-				format: {
-					locale: values.locale ?? systemLanguage(),
-					timeZone: values.tz
+	await withInput('search', file, values, async (path) => {
+		let result;
+		try {
+			result = await searchFile(
+				path,
+				{
+					text,
+					regex: values.regex,
+					words: values.words,
+					keys: true
+				},
+				{
+					...readOptions(values),
+					language: 'en',
+					select: values.select,
+					max,
+					format: {
+						locale: values.locale ?? systemLanguage(),
+						timeZone: values.tz
+					}
 				}
-			}
-		);
-	} catch (e) {
-		if (e instanceof SyntaxError && values.regex)
-			throw new Error(
-				`--regex: ${text} isn't a regular expression. ${e.message}`,
-				{ cause: e }
 			);
-		throw e;
-	}
-	const { found, total } = result;
-	if (!total)
-		throw new Error(`search: nothing in ${basename(file)} matches ${text}.`);
-	emit(jsonOut(found, values.lines), values.out);
-	if (total > found.length)
-		console.error(
-			`The first ${found.length} of ${total} matches are listed; --max ${total} lists them all.`
-		);
+		} catch (e) {
+			if (e instanceof SyntaxError && values.regex)
+				throw new Error(
+					`--regex: ${text} isn't a regular expression. ${e.message}`,
+					{ cause: e }
+				);
+			throw e;
+		}
+		const { found, total } = result;
+		if (!total)
+			throw new Error(`search: nothing in ${basename(path)} matches ${text}.`);
+		emit(jsonOut(found, values.lines), values.out);
+		if (total > found.length)
+			console.error(
+				`The first ${found.length} of ${total} matches are listed; --max ${total} lists them all.`
+			);
+	});
 }
 
 /** Prints the whole help, or with a command's name after it (`help report`), that command's part. */

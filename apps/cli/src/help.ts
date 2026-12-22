@@ -41,6 +41,9 @@ export const HELP = `Usage:
   arbitrary-ui <command> --help    Print that command's help
   arbitrary-ui --version           Print the version
 
+Use - for <data file> to read from stdin (export, report, expr, page, select, search,
+options, infer-schema). Default output for export - is stdin.html.
+
 infer-schema options:
   -o, --out <file>       Write the schema there and print its path (default: to stdout)
   --comments <where>     What each rule rests on: schema, as $comment in it (default);
