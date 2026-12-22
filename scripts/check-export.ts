@@ -1,19 +1,57 @@
 /**
  * Exports the price-list comparison as an HTML page, opens the file with the network cut off and
- * fails unless it shows the same rows as the app and still sorts them.
+ * fails unless it shows the same rows as the app and still sorts them, prints them, and shows them once
+ * after a browser has saved the open page, twice over.
  *
  * The release runs it, and CI, as `npm run check:export`, which builds the page's renderer first. Uses the
  * dev server that runs, or starts one of its own.
  *
  *   node scripts/check-export.ts
  */
-import { mkdtempSync, statSync } from 'node:fs';
+import { mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Browser, Page } from 'playwright';
 import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
 import { withDevServer } from './lib/dev-server.ts';
+
+/**
+ * Saves the open page as a browser's "Webpage, complete" writes it, its DOM as it stands, opens the copy
+ * and saves that, and says what is wrong with either: the document shown more than once, other rows, or a
+ * file grown by more than what one page draws.
+ */
+async function savedProblems(page: Page, file: string, rows: string[]) {
+	const out: string[] = [];
+	const first = statSync(file).size;
+	const sizes = [first];
+	for (const time of [1, 2]) {
+		const html = await page.evaluate(() => {
+			// Tells what was drawn before the save from what the copy draws.
+			const was = document.createElement('i');
+			was.id = 'was-drawn';
+			document.getElementById('app')!.append(was);
+			return `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
+		});
+		const copy = file.replace(/\.html$/, ` saved ${time}.html`);
+		writeFileSync(copy, html);
+		sizes.push(statSync(copy).size);
+		await page.goto(pathToFileURL(copy).href);
+		// What was drawn before is there at once: the code clears it, then draws.
+		await page.locator('#was-drawn').waitFor({ state: 'detached' });
+		await page.locator('.au-diff-view tbody tr').first().waitFor();
+		const viewers = await page.locator('.au-root').count();
+		if (viewers !== 1)
+			out.push(`saved ${time} time(s), shows ${viewers} times`);
+		const now = await skus(page);
+		if (JSON.stringify(now) !== JSON.stringify(rows))
+			out.push(`saved ${time} time(s), shows ${now.join(',')}`);
+	}
+	console.log(`saved: ${sizes.map((n) => Math.round(n / 1024)).join(', ')} KB`);
+	if (sizes[2] > sizes[1] * 1.01 || sizes[1] > first * 1.3)
+		out.push(`grows with each save: ${sizes.join(', ')} bytes`);
+	return out;
+}
 
 const skus = (page: Page) =>
 	page
@@ -63,7 +101,17 @@ async function check(browser: Browser) {
 		.click();
 	const sorted = await skus(page);
 
+	const printed = await page.evaluate(() => {
+		dispatchEvent(new Event('beforeprint'));
+		const shown = document.querySelectorAll('.au-diff-view tbody tr').length;
+		dispatchEvent(new Event('afterprint'));
+		return shown;
+	});
+
 	const fail: string[] = [];
+	if (printed !== exported.length)
+		fail.push(`prints ${printed} rows of ${exported.length}`);
+	fail.push(...(await savedProblems(page, file, exported)));
 	if (JSON.stringify(exported) !== JSON.stringify(shown))
 		fail.push(
 			`rows differ: app ${shown.join(',')} / export ${exported.join(',')}`

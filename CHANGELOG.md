@@ -16,6 +16,10 @@
 - **Items matched by** offers **all their values**.
 - **Copy differences** and `arbitrary-ui diff` write numbers with the decimals of the file: `16.90`, not `16.9`.
 
+### Fixed: exported pages
+
+- Saving an open exported page from the browser no longer stores the document again. The table showed three times in the copy, and a 2 MB page grew to 6 MB.
+
 ### Fixed: wrong figures
 
 - Formulas such as `weekday()`, `month()` and `date()` take the day as written for a time with no time zone (`2024-01-02T23:30:00`). Late or early times used to count on the day after or before, depending on your time zone.

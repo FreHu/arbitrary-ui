@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { resolvedCatalog, type Catalog } from '@arbitrary-ui/core/i18n/index';
 import enText from '@arbitrary-ui/core/i18n/en.json?raw';
+import { APP_ID, asExported, STYLE_ID } from '@arbitrary-ui/viewer/export/page';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
@@ -11,6 +12,30 @@ vi.mock('@arbitrary-ui/core/i18n/en.json', () => ({ default: {} }));
 vi.mock('@arbitrary-ui/core/i18n/cs.json', () => ({ default: {} }));
 vi.mock('@arbitrary-ui/core/i18n/sk.json', () => ({ default: {} }));
 vi.mock('@arbitrary-ui/core/i18n/uk.json', () => ({ default: {} }));
+
+describe('a page a browser saved while it was open', () => {
+	it('drops what was drawn and the styles added to it, and keeps what was exported', () => {
+		const page = new DOMParser().parseFromString(
+			`<html><head><title>t</title><style id="${STYLE_ID}">a{}</style>
+<style data-arbitrary-ui="custom">b{}</style><style>@page{}</style></head>
+<body class="viewer-page"><div id="${APP_ID}"><div class="au-root">drawn</div></div>
+<script type="application/json" id="au-doc">1</script><div popover>left open</div>
+<script data-path="a.png">x</script></body></html>`,
+			'text/html'
+		);
+		const app = asExported(page);
+		expect(app.childNodes).toHaveLength(0);
+		expect([...page.head.children].map((e) => e.id || e.localName)).toEqual([
+			'title',
+			STYLE_ID
+		]);
+		expect([...page.body.children].map((e) => e.localName)).toEqual([
+			'div',
+			'script',
+			'script'
+		]);
+	});
+});
 
 describe('an exported page', () => {
 	it('shows its UI in the language it carries, without the bundled catalogs', async () => {

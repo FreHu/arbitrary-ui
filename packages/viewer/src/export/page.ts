@@ -114,6 +114,25 @@ export const pageTitle = (auiOptions: AuiOptions, name: string) =>
 export const DOC_ID = 'au-doc';
 /** Names the element the renderer's code sits in, packed. */
 export const CODE_ID = 'au-code';
+/** Names the element the page shows the document in. */
+export const APP_ID = 'app';
+/** Names the element the page's own styles sit in. */
+export const STYLE_ID = 'au-style';
+
+/**
+ * Clears what a browser saved with the page ("Webpage, complete" writes the page out as it stands): the
+ * document as it was drawn, the styles the viewer added, anything it left beside. Drawn over, the page would
+ * show it all twice, and grow with each save. Returns the element to show the document in.
+ */
+export function asExported(page: Document): HTMLElement {
+	const app = page.getElementById(APP_ID)!;
+	app.replaceChildren();
+	for (const el of page.head.querySelectorAll(`style:not(#${STYLE_ID})`))
+		el.remove();
+	for (const el of [...page.body.children])
+		if (el !== app && el.localName !== 'script') el.remove();
+	return app;
+}
 
 /**
  * Writes JSON that can't end the script element it sits in: `<` is escaped, so neither `</script>` nor
@@ -202,13 +221,14 @@ export function carriedFile(
 /**
  * Unpacks the code and runs it as a script element whose text it is. A policy that allows only
  * inline scripts (`script-src 'unsafe-inline'`, as GitHub's pull request artifacts have) runs that,
- * where it refuses a `blob:` script, `eval` and `new Function`. Packed, the file is 0.5 MB smaller
+ * where it refuses a `blob:` script, `eval` and `new Function`. The element goes once it has run: saved
+ * with the page, it would run beside the loader's next one. Packed, the file is 0.5 MB smaller
  * than with the code inline as written. Kept in step with fromBase64 and docText.
  */
 const LOADER = `(()=>{const t=document.getElementById('${CODE_ID}').textContent.trim();
 const b=Uint8Array.fromBase64?Uint8Array.fromBase64(t):Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(js=>{
-const s=document.createElement('script');s.textContent=js;document.body.append(s)})})()`;
+const s=document.createElement('script');s.textContent=js;document.body.append(s);s.remove()})})()`;
 
 /** Returns a packed script's text, or a plain one's as it is. */
 export async function docText(
@@ -307,10 +327,10 @@ export async function exportParts(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${escapeHtml(doc.title)}</title>
-<style>${css.replace(/<\/style/gi, '<\\/style')}</style>
+<style id="${STYLE_ID}">${css.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body class="viewer-page">
-<div id="app"></div>
+<div id="${APP_ID}"></div>
 ${docScript}
 <script type="${PACKED_TYPE}" id="${CODE_ID}">${await pack(runtime.js)}</script>
 <script>${LOADER}</script>

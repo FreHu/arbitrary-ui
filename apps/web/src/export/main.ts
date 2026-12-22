@@ -4,6 +4,7 @@ import { parseJson } from '@arbitrary-ui/core/infer/json';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import { mount } from 'svelte';
 import {
+	asExported,
 	carriedFile,
 	DOC_ID,
 	docText,
@@ -18,7 +19,7 @@ inBackground(
 		const { value, path, nonFinite, fileName, log, markdown, ...settings } =
 			parseJson(text) as ExportedDoc;
 		mount(ValueViewer, {
-			target: document.getElementById('app')!,
+			target: asExported(document),
 			props: {
 				value: exportedValue({
 					value,

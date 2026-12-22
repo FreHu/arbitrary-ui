@@ -286,7 +286,7 @@ Chrome installs an extension from outside its store only unpacked. Unzip the `.z
 
 The site's own pages show data through the `<arbitrary-ui>` tag, as a customer's page would. `npm run build:tag -w @arbitrary-ui/web` builds the tag's script into `apps/web/static/embed/` (gitignored), without the demo page (`--mode site`). `npm run dev` and `npm run build` run it first. It builds beside, in `apps/web/.embed-next/`, then moves the files over (`scripts/replace-dir.ts`), so a dev server serving the folder never meets it empty or half-written.
 
-- `npm run check:export` builds the renderer, exports an example and opens the file with the network cut off. It fails unless the page shows the rows the app shows and sorts them. `npm run release` and CI run it.
+- `npm run check:export` builds the renderer, exports an example and opens the file with the network cut off. It fails unless the page shows the rows the app shows, sorts and prints them, and shows them once after a browser saved it twice over. `npm run release` and CI run it.
 - `node scripts/measure-export-size.ts` breaks down what the page adds on top of the data.
 
 ## Command line
