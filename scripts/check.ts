@@ -7,7 +7,12 @@
  */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { appendRun, runContext, type RunKind } from './lib/run-log.ts';
+import {
+	appendRun,
+	runContext,
+	watchSleep,
+	type RunKind
+} from './lib/run-log.ts';
 
 const root = join(import.meta.dirname, '..');
 const bin = (path: string) => join(root, 'node_modules', path);
@@ -27,6 +32,7 @@ const tsc =
 			[bin('@typescript/native/bin/tsc'), '--runExternalCode']
 		: [bin('typescript/bin/tsc')];
 const fresh = process.argv.includes('--fresh');
+const sleptSince = watchSleep();
 
 interface Step {
 	name: string;
@@ -219,12 +225,17 @@ console.log(
 	`${which}: ${seconds(wallMs)}${failed.length ? `, ${failed.length} failed` : ''}`
 );
 // The run's line in the run log, each step's time a part of it.
-appendRun({
-	...runContext(),
-	kind: which === 'types' ? 'check' : (which as RunKind),
-	scope: fresh ? '--fresh' : 'full',
-	wallMs: Math.round(wallMs),
-	ok: !failed.length,
-	parts: Object.fromEntries(results.map((r) => [r.step.name, Math.round(r.ms)]))
-});
+appendRun(
+	{
+		...runContext(),
+		kind: which === 'types' ? 'check' : (which as RunKind),
+		scope: fresh ? '--fresh' : 'full',
+		wallMs: Math.round(wallMs),
+		ok: !failed.length,
+		parts: Object.fromEntries(
+			results.map((r) => [r.step.name, Math.round(r.ms)])
+		)
+	},
+	sleptSince()
+);
 process.exitCode = failed.length ? 1 : 0;

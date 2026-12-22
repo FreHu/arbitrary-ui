@@ -2,7 +2,7 @@
 // project's time, Vitest's split of it, the counts and the slowest files. Wired into vitest.config.ts.
 import { relative } from 'node:path';
 import type { Reporter, TestModule, Vitest } from 'vitest/node';
-import { appendRun, runContext, type RunLine } from './run-log.ts';
+import { appendRun, runContext, watchSleep, type RunLine } from './run-log.ts';
 
 /** Describes one spec file as it ran, what a run's line is made of. */
 export interface FileRun {
@@ -41,12 +41,16 @@ export function scopeOf(args: readonly string[]): string {
 	return given.length ? given.join(' ') : 'full';
 }
 
-/** Builds a test run's line from its files; `context` is where and on what it ran (runContext). */
+/**
+ * Builds a test run's line from its files; `context` is where and on what it ran (runContext), and
+ * `errors` counts what broke outside the tests, such as a browser that never answered.
+ */
 export function testRunLine(
 	files: readonly FileRun[],
 	wallMs: number,
 	scope: string,
-	context: ReturnType<typeof runContext>
+	context: ReturnType<typeof runContext>,
+	errors = 0
 ): RunLine {
 	const sum = (pick: (f: FileRun) => number) =>
 		round(files.reduce((n, f) => n + pick(f), 0));
@@ -67,7 +71,7 @@ export function testRunLine(
 		kind: 'test',
 		scope,
 		wallMs: round(wallMs),
-		ok: count('failed') === 0,
+		ok: count('failed') === 0 && !errors,
 		parts,
 		projects,
 		split: {
@@ -129,19 +133,22 @@ function fileRun(
 export default class RunLogReporter implements Reporter {
 	#vitest?: Vitest;
 	#start = performance.now();
+	#slept = watchSleep();
 	/** Holds when each file ended, by its id: Vitest doesn't say. */
 	readonly #ends = new Map<string, number>();
 
 	onInit(vitest: Vitest) {
 		this.#vitest = vitest;
 		this.#start = performance.now();
+		this.#slept();
+		this.#slept = watchSleep();
 	}
 
 	onTestModuleEnd(m: TestModule) {
 		this.#ends.set(m.moduleId, Date.now());
 	}
 
-	onTestRunEnd(modules: readonly TestModule[]) {
+	onTestRunEnd(modules: readonly TestModule[], errors: readonly unknown[]) {
 		const v = this.#vitest;
 		if (!v || v.config.watch) return;
 		const root = v.config.root;
@@ -150,8 +157,10 @@ export default class RunLogReporter implements Reporter {
 				modules.map((m) => fileRun(m, root, this.#ends.get(m.moduleId))),
 				performance.now() - this.#start,
 				scopeOf(process.argv.slice(2)),
-				runContext()
-			)
+				runContext(),
+				errors.length
+			),
+			this.#slept()
 		);
 	}
 }

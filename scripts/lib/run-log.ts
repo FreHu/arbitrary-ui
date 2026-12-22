@@ -78,8 +78,41 @@ export function runContext(env: NodeJS.ProcessEnv = process.env) {
 	};
 }
 
-/** Appends `line` to the log; a run that can't write it still passes. */
-export function appendRun(run: RunLine, file = RUN_LOG) {
+/** Sets how often the clock is looked at during a run, and how late a look may be before the machine must have slept. */
+const LOOK_MS = 5_000;
+const ASLEEP_MS = 60_000;
+
+/**
+ * Watches the clock during a run. The function it returns stops it and tells whether the machine slept
+ * meanwhile: a look that comes a minute late or more. The parts of such a run are as stretched as its
+ * wall time, so comparing those wouldn't tell.
+ */
+export function watchSleep(now: () => number = Date.now): () => boolean {
+	let last = now();
+	let slept = false;
+	const look = () => {
+		const at = now();
+		slept ||= at - last > LOOK_MS + ASLEEP_MS;
+		last = at;
+	};
+	const timer = setInterval(look, LOOK_MS);
+	timer.unref();
+	return () => {
+		clearInterval(timer);
+		look();
+		return slept;
+	};
+}
+
+/**
+ * Appends `line` to the log; a run that can't write it still passes. One the machine slept through is
+ * left out: its times say nothing, and hours of them flatten the chart.
+ */
+export function appendRun(run: RunLine, slept: boolean, file = RUN_LOG) {
+	if (slept) {
+		console.warn("The machine slept during this run: its time isn't logged.");
+		return;
+	}
 	// What the chart beside the log colors by: the same command on the same machine, over time.
 	const line = { ...run, series: `${run.kind} ${run.scope} · ${run.machine}` };
 	try {

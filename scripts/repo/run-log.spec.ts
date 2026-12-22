@@ -1,10 +1,10 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseAui } from '../../packages/core/src/infer/aui.ts';
 import { scopeOf, testRunLine, type FileRun } from '../lib/run-log-reporter.ts';
-import { appendRun, RUN_LOG } from '../lib/run-log.ts';
+import { appendRun, RUN_LOG, watchSleep } from '../lib/run-log.ts';
 
 const context = {
 	time: '2026-12-21T20:00:00.000Z',
@@ -77,6 +77,11 @@ describe('a test run’s line', () => {
 		});
 	});
 
+	it('says a run failed where something broke outside its tests', () => {
+		expect(testRunLine([], 100, 'full', context).ok).toBe(true);
+		expect(testRunLine([], 100, 'full', context, 1).ok).toBe(false);
+	});
+
 	it('says what of the suite ran', () => {
 		expect(scopeOf(['--run'])).toBe('full');
 		expect(scopeOf(['run', '--project', 'browser', 'packages/viewer'])).toBe(
@@ -86,17 +91,44 @@ describe('a test run’s line', () => {
 });
 
 describe('the run log', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	});
+
 	it('appends a line a run, with the series its chart colors by', () => {
 		const to = join(mkdtempSync(join(tmpdir(), 'run-log-')), 'runs.ndjson');
 		const run = testRunLine([file({})], 100, 'full', context);
-		appendRun(run, to);
-		appendRun({ ...run, kind: 'lint', parts: { eslint: 50 } }, to);
+		appendRun(run, false, to);
+		appendRun({ ...run, kind: 'lint', parts: { eslint: 50 } }, false, to);
+		const said = vi.spyOn(console, 'warn').mockReturnValue();
+		appendRun({ ...run, wallMs: 15_216_265 }, true, to);
+		expect(said).toHaveBeenCalledOnce();
 		const lines = readFileSync(to, 'utf8')
 			.trim()
 			.split('\n')
 			.map((l) => JSON.parse(l) as { kind: string; series: string });
 		expect(lines.map((l) => l.kind)).toEqual(['test', 'lint']);
 		expect(lines[0].series).toBe('test full · Test CPU ×4');
+	});
+
+	it('knows a run the machine slept through from a busy one', () => {
+		vi.useFakeTimers();
+		let at = 0;
+		const run = (pauses: number[]) => {
+			const slept = watchSleep(() => at);
+			for (const ms of pauses) {
+				at += ms;
+				vi.advanceTimersByTime(5_000);
+			}
+			return slept();
+		};
+		expect(run([5_000, 5_200, 30_000, 5_000])).toBe(false);
+		expect(run([5_000, 15_000_000, 5_000])).toBe(true);
+		// Asleep after the last look.
+		const slept = watchSleep(() => at);
+		at += 15_000_000;
+		expect(slept()).toBe(true);
 	});
 
 	it('has an aui file beside it that reads without a problem', () => {

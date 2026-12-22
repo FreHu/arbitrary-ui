@@ -70,7 +70,7 @@ A line holds:
 - **How long:** `wallMs`, and `parts`: a test run's node and browser phases, or each step of a lint or check (prettier, ESLint, each svelte-check program).
 - **For tests:** each project's files' time added up, Vitest's split of it (environment, setup, import, tests), the passed, failed and skipped counts, and the ten slowest files.
 
-The reporter is `scripts/lib/run-log-reporter.ts`, wired into `vitest.config.ts`; `scripts/check.ts` writes the lint's and the check's lines. Watch mode logs nothing. CI writes the line too, but keeps no file between runs: GitHub's run history has those times.
+The reporter is `scripts/lib/run-log-reporter.ts`, wired into `vitest.config.ts`; `scripts/check.ts` writes the lint's and the check's lines. Watch mode logs nothing, and neither does a run the machine slept through: its times would flatten the chart. CI writes the line too, but keeps no file between runs: GitHub's run history has those times.
 
 ## Accessibility
 
