@@ -28,7 +28,7 @@ import type {
 } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
 import { sayExampleFailed } from './example-error.ts';
-import { FileOnDisk } from './file-on-disk.svelte.ts';
+import { FileOnDisk, type Unfit } from './file-on-disk.svelte.ts';
 import { filesToShow } from './files-to-show.ts';
 import {
 	contentOf,
@@ -48,6 +48,8 @@ export interface OpenDocumentHost {
 	closed(): void;
 	/** Gives the locale numbers and lists are written in, for a note about the files. */
 	locale(): string | undefined;
+	/** Asks whether to save the open file as UTF-8 (FileOnDiskHost.askUtf8). */
+	askUtf8(q: Unfit): Promise<boolean>;
 }
 
 /** Holds files compared that a jump left, to show again on Back as they were. */
@@ -141,6 +143,8 @@ export class OpenDocument {
 		this.onDisk = new FileOnDisk(ctx.ws, {
 			text: () => this.shown.text,
 			show: (d) => this.reread(d),
+			saved: (text) => (this.shown.text = text),
+			askUtf8: (q) => host.askUtf8(q),
 			guessed: (files) => (this.shown.guessed = files)
 		});
 		// A file deleted here, or the folder it is in forgotten, closes with it.

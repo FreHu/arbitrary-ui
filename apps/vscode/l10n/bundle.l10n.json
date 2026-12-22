@@ -15,6 +15,7 @@
 	"Last commit": "Last commit",
 	"{name} changed since the preview read it. Change the value again.": "{name} changed since the preview read it. Change the value again.",
 	"Couldn't write {name}.": "Couldn't write {name}.",
+	"{name} is saved in {encoding}, which has no “{char}”. Click the encoding in the status bar, pick Save with Encoding and UTF-8, then change the value again.": "{name} is saved in {encoding}, which has no “{char}”. Click the encoding in the status bar, pick Save with Encoding and UTF-8, then change the value again.",
 	"Arbitrary UI: couldn't write the view into {name}.": "Arbitrary UI: couldn't write the view into {name}.",
 	"Arbitrary UI: couldn't write the view into {name}: {reason}": "Arbitrary UI: couldn't write the view into {name}: {reason}",
 	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.",

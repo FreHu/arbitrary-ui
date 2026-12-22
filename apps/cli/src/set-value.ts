@@ -7,7 +7,7 @@ import { stringify } from '@arbitrary-ui/core/infer/json';
 import { editValue, type EditRefusal } from '@arbitrary-ui/core/infer/edit';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
-import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import { formatOf } from '@arbitrary-ui/viewer/source';
 import { queryMatches, readDocument } from './export-file';
@@ -76,7 +76,8 @@ export async function setValue(
 	locale?: string
 ): Promise<ValueSet> {
 	const name = basename(path);
-	const decoded = decodeBytes(new Uint8Array(readFileSync(path)), locale);
+	const bytes = new Uint8Array(readFileSync(path));
+	const decoded = decodeBytes(bytes, locale);
 	const { text } = decoded;
 	// Read as query and export read it, its aui file included: a CSV whose aui file says it has no
 	// header numbers its rows from the first line.
@@ -110,11 +111,17 @@ export async function setValue(
 		if (done === 'changed')
 			throw new Error(`set: ${name} changed while it was read. Run set again.`);
 	}
-	const encoded = encodeAs(edit.text, decoded);
-	if (!encoded.bytes)
+	const saved = encodeForSave(edit.text, { name, decoded, bytes });
+	if (!saved.bytes)
 		throw new Error(
-			`set: ${name} is written in ${decoded.encoding}, which has no "${encoded.missing}".`
+			`set: ${name} is written in ${decoded.encoding}, which has no "${saved.missing}".`
 		);
-	writeFileSync(path, encoded.bytes);
-	return { ...shown, unchanged: false };
+	writeFileSync(path, saved.bytes);
+	// A character the encoding lacks went as an escape: what the file holds says so.
+	const longer = saved.decoded.text.length - edit.text.length;
+	return {
+		...shown,
+		now: saved.decoded.text.slice(edit.range.start, edit.range.end + longer),
+		unchanged: false
+	};
 }

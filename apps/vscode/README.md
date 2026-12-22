@@ -85,6 +85,7 @@ A folder of settings files, compared:
 **Edit values**, the pencil on the preview's top line (also E), changes a table's cells in place, in a CSV, TSV, JSON or markdown file. `?` lists the keys that change them. In a markdown file, a click on a paragraph, heading or list opens its markdown in its place, the front matter its YAML, and leaving the field writes it. A task's box ticks on a click.
 
 - In a CSV, TSV or markdown file opened with **Open With… → Arbitrary UI**, a change leaves the tab unsaved, as typing does, and Ctrl+S saves it.
+- In a file VS Code has open in another encoding than UTF-8, a character that encoding lacks is written with JSON's, YAML's, TOML's or XML's own escape. In a CSV or Markdown file, which have none, the change isn't made, and the preview says why. VS Code's own editor saves such a character as `?`, without asking.
 - In the preview beside a text editor, each change is written into the file and saved at once. A file with unsaved changes in its editor takes the change among them, unsaved: save it as you would.
 - In a file over 50 MB, each change is written into the file at once, wherever you make it.
 - Ctrl+Z in the preview takes the last change back.

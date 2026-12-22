@@ -998,6 +998,102 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		expect(page.getByText('Brno').query()).toBeNull();
 	});
 
+	it('saving a character the file’s encoding lacks: a CSV asks first, JSON takes its escape', async () => {
+		await rememberFolder({ 'a.json': '[]', 'b.csv': '' });
+		const root = await navigator.storage.getDirectory();
+		const dir = await root.getDirectoryHandle('page-spec');
+		const file = async (name: string) =>
+			(await dir.getFileHandle(name)).getFile();
+		const latin = (text: string) =>
+			Uint8Array.from(text, (c) => c.charCodeAt(0));
+		const put = async (name: string, text: string) => {
+			const w = await (await dir.getFileHandle(name)).createWritable();
+			await w.write(latin(text));
+			await w.close();
+		};
+		const names = 'Zoë Müller,Bjørn,François,Peña,naïve café,Düsseldorf';
+		const csv = `name\n${names.replaceAll(',', '\n')}\n`;
+		await put('b.csv', csv);
+		const json = JSON.stringify(names.split(',').map((name) => ({ name })));
+		await put('a.json', json);
+		const bytes = async (name: string) =>
+			new Uint8Array(await (await file(name)).arrayBuffer());
+		const save = () =>
+			document.body.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true })
+			);
+		const editor = () =>
+			[...document.querySelectorAll<HTMLElement>('.cm-editor')]
+				.map((el) => EditorView.findFromDOM(el)!)
+				.find((v) => v.state.doc.toString().includes('Bj'))!;
+		const append = (after: string, insert: string) =>
+			editor().dispatch({
+				changes: {
+					from: editor().state.doc.toString().indexOf(after) + after.length,
+					insert
+				},
+				userEvent: 'input.type'
+			});
+		const dialog = () => document.querySelector('dialog[open]');
+		const answer = (name: string) =>
+			page.getByRole('button', { name, exact: true }).click();
+
+		await openApp({
+			folder: 'page-spec',
+			file: 'b.csv',
+			layout: 'side',
+			panes: 'editor,preview'
+		});
+		await expect.poll(() => !!editor()).toBe(true);
+		append('Bjørn', ' ř');
+		save();
+		await expect
+			.poll(() => dialog()?.textContent)
+			.toContain('has no “ř” (U+0159)');
+		await answer(t('encoding.unfitBack'));
+		await expect.poll(dialog).toBeNull();
+		expect(await bytes('b.csv')).toEqual(latin(csv));
+		// The character that doesn't fit is selected, the edit still there.
+		await expect
+			.poll(() => {
+				const { from, to } = editor().state.selection.main;
+				return editor().state.sliceDoc(from, to);
+			})
+			.toBe('ř');
+		save();
+		await expect.poll(dialog).not.toBeNull();
+		await answer(t('encoding.unfitSave'));
+		const utf8 = `\ufeff${csv.replace('Bjørn', 'Bjørn ř')}`;
+		await expect
+			.poll(async () =>
+				new TextDecoder('utf-8', { ignoreBOM: true }).decode(
+					await bytes('b.csv')
+				)
+			)
+			.toBe(utf8);
+		// UTF-8 from here on: nothing to ask.
+		append('Bjørn ř', ' č');
+		save();
+		await expect
+			.poll(async () => (await file('b.csv')).size)
+			.toBe(new TextEncoder().encode(utf8).length + 3);
+		expect(dialog()).toBeNull();
+
+		goBackTo({ folder: 'page-spec', file: 'a.json' });
+		await expect
+			.poll(() => editor()?.state.doc.toString().startsWith('['))
+			.toBe(true);
+		append('François', ' я');
+		save();
+		await expect
+			.poll(() => document.querySelector('.banner.note')?.textContent ?? '')
+			.toMatch(/Saved “я” as \\u044f: \S+ has no such character\./);
+		expect(editor().state.doc.toString()).toContain('François \\u044f');
+		expect(await bytes('a.json')).toEqual(
+			latin(json.replace('François', 'François \\u044f'))
+		);
+	});
+
 	it('a file in a remembered folder, then files picked: the folder’s file is no longer the open one', async () => {
 		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
 		await openApp({ folder: 'page-spec', file: 'cities.json' });

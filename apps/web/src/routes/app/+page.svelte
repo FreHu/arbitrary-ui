@@ -102,6 +102,8 @@
 	import { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER, type ShownFolder } from './folder-view';
 	import DeleteDialog from './DeleteDialog.svelte';
+	import Utf8Dialog from './Utf8Dialog.svelte';
+	import { askUtf8 } from './ask-utf8.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import { examples, exampleGroups } from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
@@ -355,7 +357,15 @@
 				for (const key of [STORE.auiText, STORE.css, STORE.auiAround])
 					remove(key);
 			},
-			locale: () => format.locale
+			locale: () => format.locale,
+			askUtf8: async (q) => {
+				if (await askUtf8(q)) return true;
+				// Back to the text, at the character that doesn't fit.
+				inBackground(
+					selectInEditor({ start: q.at, end: q.at + q.char.length })
+				);
+				return false;
+			}
 		},
 		{
 			text: start.text ?? '',
@@ -1098,7 +1108,7 @@
 			: editors;
 
 	/** Selects `range` in the data editor, opening it beside the pane `from` sits in if it's hidden. */
-	async function selectInEditor(range: TextRange, from: Element) {
+	async function selectInEditor(range: TextRange, from?: Element) {
 		panes = withJumpTarget(panes, 'editor', slotOf(from), !wide);
 		const pane = dataEditors();
 		pane.tab = 'data';
@@ -2171,14 +2181,15 @@
 							onpick={(name, encoding) => od.readAs(name, encoding)}
 						/>
 					{/if}
-					{#if onDisk.savedAsUtf8 && ws.current}
-						<Banner tone="warn">
-							{t('encoding.savedAsUtf8', {
-								...onDisk.savedAsUtf8,
-								code: `U+${onDisk.savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+					{#if onDisk.escaped && ws.current}
+						<Banner tone="note">
+							{t('encoding.escaped', {
+								...onDisk.escaped,
+								more: onDisk.escaped.count - 1,
+								n: formatCount(onDisk.escaped.count - 1, format.locale)
 							})}
 							{#snippet actions()}
-								<button onclick={() => (onDisk.savedAsUtf8 = undefined)}>
+								<button onclick={() => (onDisk.escaped = undefined)}>
 									{t('app.dismiss')}
 								</button>
 							{/snippet}
@@ -2638,6 +2649,7 @@
 	/>
 	<!-- Asks before files or folders are deleted: one question at a time, above everything. -->
 	<DeleteDialog />
+	<Utf8Dialog />
 </div>
 
 <style>

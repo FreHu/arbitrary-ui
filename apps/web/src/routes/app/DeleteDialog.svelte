@@ -2,57 +2,31 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { deleteAsk } from './ask-delete.svelte';
-
-	const title = $props.id();
-
-	/** Puts the dialog in the top layer, above everything; Esc answers Cancel. */
-	function modal(node: HTMLDialogElement) {
-		node.showModal();
-	}
+	import QuestionDialog from './QuestionDialog.svelte';
 </script>
 
 {#if deleteAsk.current}
 	{const ask = $derived(deleteAsk.current)}
-	<dialog
-		{@attach modal}
-		class="modal question"
-		aria-labelledby={title}
-		onclose={() => ask.answer(false)}
+	<QuestionDialog
+		title={t('folders.deleteTitle')}
+		body={ask.message}
+		no={t('common.cancel')}
+		onanswer={ask.answer}
 	>
-		<h2
-			id={title}
-			class="question-title"
-		>
-			{t('folders.deleteTitle')}
-		</h2>
-		<p class="question-body">{ask.message}</p>
-		<div class="answers">
-			<!-- svelte-ignore a11y_autofocus -->
-			<button
-				class="secondary-button"
-				autofocus
-				onclick={() => ask.answer(false)}
-			>
-				{t('common.cancel')}
-			</button>
+		{#snippet yes(answer)}
 			<button
 				class="danger"
-				onclick={() => ask.answer(true)}
+				onclick={answer}
 			>
 				{t('folders.deleteNow')}
 			</button>
-		</div>
-	</dialog>
+		{/snippet}
+	</QuestionDialog>
 {/if}
 
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.answers {
-			display: flex;
-			justify-content: flex-end;
-			gap: 0.5rem;
-		}
 		.danger {
 			padding: 0.375rem 0.75rem;
 			border-radius: var(--radius-md);

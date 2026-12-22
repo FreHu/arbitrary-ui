@@ -22,7 +22,7 @@ import {
 	type ReadFile
 } from '@arbitrary-ui/core/input/decode';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
-import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
 	folderOf,
@@ -1246,14 +1246,21 @@ export class Workspace {
 	}
 
 	/**
-	 * Writes the data in the encoding it was read as. Text that encoding can't hold is written as
-	 * UTF-8, and `missing` names that encoding and the first character it lacks.
+	 * Writes the data in the encoding it was read as, a character it lacks with the format's own escape
+	 * (encodeForSave). Where the format has none, writes nothing and names the character, unless `utf8`
+	 * says the reader chose UTF-8 for the file.
 	 */
-	async saveData(text: string): Promise<
+	async saveData(
+		text: string,
+		utf8 = false
+	): Promise<
 		| {
 				file: ReadFile;
-				missing?: { encoding: string; char: string };
+				/** Lists the characters written with an escape, which the file's text now holds. */
+				written: { char: string; as: string }[];
+				missing?: undefined;
 		  }
+		| { missing: string; at: number; encoding: string; file?: undefined }
 		| 'refused'
 		| undefined
 	> {
@@ -1265,35 +1272,28 @@ export class Workspace {
 			|| fileTypeOf(open.data.name)?.document
 		)
 			return;
+		const { name } = open.data;
+		const saved = encodeForSave(
+			text,
+			open.disk.file ?? {
+				name,
+				bytes: new TextEncoder().encode(open.disk.text),
+				decoded: { text: open.disk.text, encoding: 'utf-8', by: 'utf-8' }
+			},
+			{ utf8 }
+		);
+		if (!saved.bytes) return saved;
 		if (!(await writable(open.data))) return 'refused';
-		const was = open.disk.file?.decoded ?? { encoding: 'utf-8', by: 'utf-8' };
-		const encoded = encodeAs(text, was);
-		const bytes = encoded.bytes ?? new TextEncoder().encode(text);
+		const { bytes, decoded, written } = saved;
 		await writeFile(open.data, bytes);
-		const file: ReadFile = {
-			name: open.data.name,
-			bytes,
-			decoded: encoded.bytes
-				? { ...was, text }
-				: {
-						text,
-						encoding: 'utf-8',
-						by: 'utf-8'
-					}
-		};
+		const file: ReadFile = { name, bytes, decoded };
 		open.disk = {
 			...open.disk,
-			text,
+			text: decoded.text,
 			file
 		};
 		open.version = versionOf(await open.data.getFile());
-		return {
-			file,
-			missing:
-				encoded.missing === undefined
-					? undefined
-					: { encoding: was.encoding, char: encoded.missing }
-		};
+		return { file, written };
 	}
 
 	/**

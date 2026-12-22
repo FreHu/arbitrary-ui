@@ -71,7 +71,8 @@
 		type EditorPlace
 	} from './codemirror';
 	import { forceLinting } from '@codemirror/lint';
-	import { changedRange, FileText } from './file-text';
+	import { changedRange } from '@arbitrary-ui/core/input/changed-range';
+	import { FileText } from './file-text';
 	import { forget, formatEdits } from './json-service';
 
 	let {

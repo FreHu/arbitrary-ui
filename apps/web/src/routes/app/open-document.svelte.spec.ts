@@ -59,7 +59,8 @@ async function start() {
 			})
 		),
 		closed: vi.fn(),
-		locale: () => undefined
+		locale: () => undefined,
+		askUtf8: () => Promise.resolve(false)
 	};
 	let od!: OpenDocument;
 	stop = $effect.root(() => {
@@ -242,9 +243,9 @@ describe('saving the open file', () => {
 		// The write waits until the other file has opened.
 		const opened = Promise.withResolvers<void>();
 		const saveData = ws.saveData.bind(ws);
-		ws.saveData = async (text) => {
+		ws.saveData = async (text, utf8) => {
 			await opened.promise;
-			return saveData(text);
+			return saveData(text, utf8);
 		};
 		od.shown.text = '{"name": "a, edited"}';
 		const saving = od.onDisk.save();

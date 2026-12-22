@@ -507,7 +507,7 @@ describe('the workspace', () => {
 			proto.requestPermission = request;
 		}
 	});
-	it('saves data in the encoding it was read as, and as UTF-8 what that encoding can’t hold', async () => {
+	it('saves data in the encoding it was read as; what it can’t hold, only once the reader chooses UTF-8', async () => {
 		const table = new TextDecoder('windows-1250').decode(
 			Uint8Array.from({ length: 256 }, (_, i) => i)
 		);
@@ -522,17 +522,40 @@ describe('the workspace', () => {
 			new Uint8Array(await (await data.getFile()).arrayBuffer());
 
 		expect(await ws.saveData('jméno\nŽofie\nŠárka\n')).toMatchObject({
-			missing: undefined
+			written: []
 		});
 		expect(await bytes()).toEqual(cp1250('jméno\nŽofie\nŠárka\n'));
 
-		expect(await ws.saveData('jméno\nŽofie\nŠárka\n日本\n')).toMatchObject({
-			file: { decoded: { encoding: 'utf-8' } },
-			missing: { encoding: 'windows-1250', char: '日' }
+		const beyond = 'jméno\nŽofie\nŠárka\n日本\n';
+		expect(await ws.saveData(beyond)).toEqual({
+			missing: '日',
+			at: beyond.indexOf('日'),
+			encoding: 'windows-1250'
 		});
-		expect(new TextDecoder().decode(await bytes())).toBe(
-			'jméno\nŽofie\nŠárka\n日本\n'
+		expect(await bytes()).toEqual(cp1250('jméno\nŽofie\nŠárka\n'));
+
+		// A CSV gets the mark Excel tells UTF-8 by, and stays UTF-8.
+		expect(await ws.saveData(beyond, true)).toMatchObject({
+			file: { decoded: { encoding: 'utf-8', by: 'bom' } }
+		});
+		const marked = new TextDecoder('utf-8', { ignoreBOM: true });
+		expect(marked.decode(await bytes())).toBe(`\ufeff${beyond}`);
+		await ws.saveData(`${beyond}語\n`);
+		expect(marked.decode(await bytes())).toBe(`\ufeff${beyond}語\n`);
+	});
+	it('saves a character the encoding lacks with JSON’s escape, the rest of the bytes as they were', async () => {
+		const { ws, handle: data } = await openedFile(
+			'a.json',
+			Uint8Array.from([0x22, 0xe9, 0x22])
 		);
+		ws.readAs('windows-1252');
+		expect(await ws.saveData('"éř"')).toMatchObject({
+			file: { decoded: { text: '"é\\u0159"', encoding: 'windows-1252' } },
+			written: [{ char: 'ř', as: '\\u0159' }]
+		});
+		expect([
+			...new Uint8Array(await (await data.getFile()).arrayBuffer())
+		]).toEqual([0x22, 0xe9, ...new TextEncoder().encode('\\u0159"')]);
 	});
 	it('reads a file’s own aui file, and the aui.json in its folder only', async () => {
 		const opfs = await navigator.storage.getDirectory();

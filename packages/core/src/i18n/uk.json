@@ -400,7 +400,6 @@
 	"encoding.guessed": "{file} не в UTF-8. Імовірно, це",
 	"encoding.likely": "Найвідповідніші",
 	"encoding.sampleTitle": "Перший рядок із літерами поза ASCII, як його прочитано: якщо він спотворений, виберіть інше кодування.",
-	"encoding.savedAsUtf8": "Файл {file} збережено в UTF-8: у {encoding} немає «{char}» ({code}).",
 	"encoding.savesAs": "Збереження залишить це кодування.",
 	"extension.captured": "Перехоплені відповіді",
 	"extension.devtoolsEmpty": "Відколи відкрито DevTools, сторінка не завантажила жодних даних. Перезавантажте її, щоб побачити, що вона завантажує.",

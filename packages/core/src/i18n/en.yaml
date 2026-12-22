@@ -1007,12 +1007,23 @@ encoding:
   # Tooltip on a line of text from the file, shown as decoded. Garbled means wrong characters, such
   # as Ã© instead of é.
   sampleTitle: "The first line with letters beyond ASCII, as read: if it's garbled, pick another encoding."
-  # Shown after saving a file that was not UTF-8, when the edited text has a character its encoding
-  # cannot hold. {file} is a file name, e.g. orders.csv; {encoding} an encoding name, e.g.
-  # windows-1250; {char} the character, {code} its Unicode code point, e.g. U+0159. UTF-8 stays.
-  savedAsUtf8: 'Saved {file} as UTF-8: {encoding} has no “{char}” ({code}).'
+  # Shown after saving a file that isn't UTF-8, when the edited text has a character its encoding
+  # can't hold and the format has another way to write it. {char} is the character, {as} what is in the
+  # file for it, e.g. \u0159 or &#x159;, {encoding} an encoding name, e.g. windows-1250. {more} is how many
+  # other characters went the same way, {n} the same formatted.
+  escaped: 'Saved “{char}” as {as}{more, plural, =0 {} one { and {n} more character the same way} other { and {n} more characters the same way}}: {encoding} has no such character.'
   # Note shown beside the encoding dropdown: saving writes the file in the encoding picked there.
   savesAs: 'Saving keeps this encoding.'
+  # Title of the question before saving a file whose encoding can't hold a character typed into it.
+  # {file} is a file name, e.g. orders.csv.
+  unfitTitle: 'Save {file} as UTF-8?'
+  # Its text. {encoding} is an encoding name, e.g. windows-1250; {char} the character, {code} its
+  # Unicode code point, e.g. U+0159.
+  unfit: 'The file is in {encoding}, which has no “{char}” ({code}). As UTF-8 it holds every character, but a program that expects {encoding} may misread it.'
+  # Its buttons: save in UTF-8 from now on, or close the question with the character selected in the
+  # text, nothing saved.
+  unfitSave: 'Save as UTF-8'
+  unfitBack: 'Back to the text'
 
 # The browser extension's side panel and DevTools tab, which list the JSON responses captured from
 # a page.

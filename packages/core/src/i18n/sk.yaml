@@ -1002,10 +1002,6 @@ encoding:
   # Tooltip on a line of text from the file, shown as decoded. Garbled means wrong characters, such
   # as Ã© instead of é.
   sampleTitle: 'Prvý riadok so znakmi mimo ASCII, ako bol prečítaný: ak je rozsypaný, zvoľte iné kódovanie.'
-  # Shown after saving a file that was not UTF-8, when the edited text has a character its encoding
-  # cannot hold. {file} is a file name, e.g. orders.csv; {encoding} an encoding name, e.g.
-  # windows-1250; {char} the character, {code} its Unicode code point, e.g. U+0159. UTF-8 stays.
-  savedAsUtf8: 'Súbor {file} sa uložil v UTF-8: {encoding} nemá znak „{char}“ ({code}).'
   # Note shown beside the encoding dropdown: saving writes the file in the encoding picked there.
   savesAs: 'Uloženie toto kódovanie zachová.'
 

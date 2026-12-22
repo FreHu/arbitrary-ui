@@ -80,6 +80,21 @@ describe('setValue', () => {
 		expect(new TextDecoder().decode(bytes.subarray(3))).toBe('n\nkáva\n');
 	});
 
+	it('writes a character the file’s encoding lacks with the format’s escape, or says it can’t', async () => {
+		const latin = (text: string) =>
+			Uint8Array.from(text, (c) => c.charCodeAt(0));
+		const text = '{"a":"Zoë Müller","b":"naïve café, Bjørn, François"}';
+		const json = file('a.json', latin(text));
+		expect((await setValue(json, '$.a', 'ř')).now).toBe('\\u0159');
+		expect(new Uint8Array(readFileSync(json))).toEqual(
+			latin(text.replace('Zoë Müller', '\\u0159'))
+		);
+		const csv = file('a.csv', latin('a\nnaïve café Bjørn François\n'));
+		await expect(setValue(csv, '$[0].a', 'ř')).rejects.toThrow(
+			/written in windows-125\d, which has no "ř"/
+		);
+	});
+
 	it('changes nothing for a query that finds several values, or a value the file doesn’t write', async () => {
 		const text = 'id,total\n1,10\n2,7\n';
 		const path = file('orders.csv', text);

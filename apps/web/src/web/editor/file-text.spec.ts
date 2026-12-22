@@ -1,6 +1,7 @@
 import { EditorState, type ChangeSpec } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
-import { changedRange, FileText } from './file-text';
+import { changedRange } from '@arbitrary-ui/core/input/changed-range';
+import { FileText } from './file-text';
 
 const TEXTS = {
 	'Unix line ends': '{\n"a": 1,\n"b": 2\n}',

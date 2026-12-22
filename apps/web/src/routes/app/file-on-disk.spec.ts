@@ -16,6 +16,8 @@ function fileOnDisk(
 	const file = new FileOnDisk(ws, {
 		text: () => text.now,
 		show,
+		saved: (t) => (text.now = t),
+		askUtf8: () => Promise.resolve(false),
 		guessed: () => {}
 	});
 	return { file, show };

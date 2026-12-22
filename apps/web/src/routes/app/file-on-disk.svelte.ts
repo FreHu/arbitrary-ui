@@ -3,6 +3,7 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { followDisk } from '#web/workspace/follow.ts';
 import type {
@@ -16,8 +17,20 @@ export interface FileOnDiskHost {
 	text(): string;
 	/** Shows the open file read again from disk, as on opening it. */
 	show(d: Loaded): void;
+	/** Puts the text as saved in the editor, its cursor kept: a character went as an escape. */
+	saved(text: string): void;
+	/** Asks whether to save the file as UTF-8, as its encoding lacks a character; false goes back to the text. */
+	askUtf8(q: Unfit): Promise<boolean>;
 	/** Says which files' encoding was guessed rather than known, after a save. */
 	guessed(files: ReadFile[]): void;
+}
+
+/** Holds a character the open file's encoding lacks, and its place in the text. */
+export interface Unfit {
+	file: string;
+	encoding: string;
+	char: string;
+	at: number;
 }
 
 export class FileOnDisk {
@@ -27,8 +40,13 @@ export class FileOnDisk {
 	needsPick = $state<Partial<Record<Sidecar, boolean>>>({});
 	/** Holds the open file as changed on disk while the editor held unsaved edits. */
 	conflict = $state<Loaded>();
-	/** Holds what the last save lacked: the file's encoding has no such character, so it went as UTF-8. */
-	savedAsUtf8 = $state<{ file: string; encoding: string; char: string }>();
+	/** Holds what the last save wrote with an escape, as the file's encoding has no such character: the first, and how many. */
+	escaped = $state<{
+		encoding: string;
+		char: string;
+		as: string;
+		count: number;
+	}>();
 	/** Says the open file isn't on disk any more: what shows is the text as last read. */
 	gone = $state(false);
 	/** Holds why reading the open file again failed, while it keeps failing (a sidecar deleted mid-read). */
@@ -56,7 +74,7 @@ export class FileOnDisk {
 
 	/** Takes `d` as the file on disk now: read, or read again. */
 	read(d: Loaded) {
-		this.savedAsUtf8 = undefined;
+		this.escaped = undefined;
 		this.text = d.text;
 	}
 
@@ -67,7 +85,7 @@ export class FileOnDisk {
 	forget() {
 		this.#opens++;
 		this.text = undefined;
-		this.savedAsUtf8 = undefined;
+		this.escaped = undefined;
 		this.conflict = undefined;
 		this.gone = false;
 		this.rereadFailed = undefined;
@@ -78,18 +96,37 @@ export class FileOnDisk {
 		if (!this.dirty) return;
 		const t = this.host.text();
 		const opens = this.#opens;
-		const saved = await this.ws.saveData(t);
+		let saved = await this.ws.saveData(t);
+		if (saved && saved !== 'refused' && saved.missing !== undefined) {
+			const { missing: char, at, encoding } = saved;
+			const file = baseName(this.ws.current?.path ?? '');
+			const utf8 =
+				opens === this.#opens
+				&& (await this.host.askUtf8({ file, encoding, char, at }));
+			// Back to the text, or on to another file: nothing is written.
+			if (!utf8 || opens !== this.#opens) return;
+			saved = await this.ws.saveData(t, true);
+		}
 		// Another document opened meanwhile: what the save found is about the one before.
 		if (opens !== this.#opens) return;
 		// Writing was refused in the browser's question: the edits stay unsaved.
 		if (saved === 'refused') return;
-		this.text = t;
-		if (!saved) return;
-		this.host.guessed(uncertain(saved.file.decoded) ? [saved.file] : []);
-		this.savedAsUtf8 = saved.missing && {
-			file: saved.file.name,
-			...saved.missing
-		};
+		if (!saved?.file) {
+			this.text = t;
+			return;
+		}
+		const { file, written } = saved;
+		this.text = file.decoded.text;
+		// Typed on meanwhile: that text stays, to be saved next.
+		if (this.text !== t && this.host.text() === t) this.host.saved(this.text);
+		this.host.guessed(uncertain(file.decoded) ? [file] : []);
+		this.escaped = written.length
+			? {
+					encoding: file.decoded.encoding,
+					...written[0],
+					count: written.length
+				}
+			: undefined;
 	}
 
 	/** Writes the open file's aui file, CSS or schema beside it, or marks them waiting for a file picked. */

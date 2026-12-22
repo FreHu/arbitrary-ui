@@ -400,7 +400,6 @@
 	"encoding.guessed": "{file} nie je v UTF-8. Odhadnuté kódovanie",
 	"encoding.likely": "Pravdepodobné",
 	"encoding.sampleTitle": "Prvý riadok so znakmi mimo ASCII, ako bol prečítaný: ak je rozsypaný, zvoľte iné kódovanie.",
-	"encoding.savedAsUtf8": "Súbor {file} sa uložil v UTF-8: {encoding} nemá znak „{char}“ ({code}).",
 	"encoding.savesAs": "Uloženie toto kódovanie zachová.",
 	"extension.captured": "Zachytené odpovede",
 	"extension.devtoolsEmpty": "Od otvorenia DevTools stránka nenačítala žiadne dáta. Obnovte ju a uvidíte, čo načítava.",

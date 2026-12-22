@@ -457,11 +457,15 @@ export interface MessageArgs {
 	'encoding.candidate': { confidence: string | number; encoding: string | number };
 	'encoding.candidateLang': { confidence: string | number; encoding: string | number; lang: string | number };
 	'encoding.chosen': { file: string | number };
+	'encoding.escaped': { as: string | number; char: string | number; encoding: string | number; more: number; n: string | number };
 	'encoding.guessed': { file: string | number };
 	'encoding.likely': never;
 	'encoding.sampleTitle': never;
-	'encoding.savedAsUtf8': { char: string | number; code: string | number; encoding: string | number; file: string | number };
 	'encoding.savesAs': never;
+	'encoding.unfit': { char: string | number; code: string | number; encoding: string | number };
+	'encoding.unfitBack': never;
+	'encoding.unfitSave': never;
+	'encoding.unfitTitle': { file: string | number };
 	'extension.alwaysOnFor': { site: string | number };
 	'extension.canonicalElsewhere': never;
 	'extension.captureFromStartTitle': { site: string | number };

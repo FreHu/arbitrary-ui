@@ -35,7 +35,12 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
-import { encodeAs } from '@arbitrary-ui/core/input/encode';
+import {
+	encodeForSave,
+	escapesOf,
+	escapeUnfit,
+	saveFormat
+} from '@arbitrary-ui/core/input/fit-encoding';
 import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import { filesBelow } from '@arbitrary-ui/core/input/files-below';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
@@ -58,6 +63,7 @@ import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
 import { askWebMedia, webMediaSites } from './web-media';
 import { exists, fileName } from './files';
+import { holdsIn } from './encodings';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
 import { writeDataSchema } from './schema-command';
@@ -1614,11 +1620,28 @@ async function writeRange(
 			'{name} changed since the preview read it. Change the value again.',
 			{ name }
 		);
+	// VS Code saves the file in its encoding, and a character that lacks would go as a question mark.
+	let { text } = c;
+	const holds = holdsIn(doc.encoding);
+	if (holds) {
+		const was = doc.getText();
+		const whole = was.slice(0, c.start) + c.text + was.slice(c.end);
+		const fit = escapeUnfit(whole, holds, escapesOf(saveFormat(name, whole)), {
+			from: c.start,
+			to: c.start + c.text.length
+		});
+		if (fit.text === undefined)
+			return unfitText(name, doc.encoding, fit.missing);
+		text = fit.text.slice(
+			c.start,
+			fit.text.length - (whole.length - c.start - c.text.length)
+		);
+	}
 	const edit = new vscode.WorkspaceEdit();
 	edit.replace(
 		uri,
 		new vscode.Range(doc.positionAt(c.start), doc.positionAt(c.end)),
-		c.text
+		text
 	);
 	if (
 		!(await vscode.workspace.applyEdit(edit))
@@ -1627,6 +1650,13 @@ async function writeRange(
 		return vscode.l10n.t("Couldn't write {name}.", { name });
 	return undefined;
 }
+
+/** Says a value can't be written, as the file's encoding has no such character, and what to do. */
+const unfitText = (name: string, encoding: string, char: string) =>
+	vscode.l10n.t(
+		'{name} is saved in {encoding}, which has no “{char}”. Click the encoding in the status bar, pick Save with Encoding and UTF-8, then change the value again.',
+		{ name, encoding, char }
+	);
 
 /**
  * Holds the size past which VS Code gives no extension a file's text document (its "Files above
@@ -1655,15 +1685,17 @@ async function writeBytesRange(
 		if (done === 'written') return undefined;
 		if (done === 'changed') return changed;
 	}
-	const decoded = decodeBytes(await readBytes(uri), vscode.env.language);
+	const bytes = await readBytes(uri);
+	const decoded = decodeBytes(bytes, vscode.env.language);
 	const { text } = decoded;
 	if (text.slice(c.start, c.end) !== c.was) return changed;
-	const encoded = encodeAs(
+	const saved = encodeForSave(
 		text.slice(0, c.start) + c.text + text.slice(c.end),
-		decoded
+		{ name, decoded, bytes },
+		{ edited: { from: c.start, to: c.start + c.text.length } }
 	);
-	if (!encoded.bytes) return vscode.l10n.t("Couldn't write {name}.", { name });
-	await vscode.workspace.fs.writeFile(uri, encoded.bytes);
+	if (!saved.bytes) return unfitText(name, saved.encoding, saved.missing);
+	await vscode.workspace.fs.writeFile(uri, saved.bytes);
 	return undefined;
 }
 
