@@ -112,6 +112,22 @@ jobs:
         env:
           VITE_CHECK_TRANSLATIONS: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
 
+  # An exported page opens from disk with no network, shows what the app shows and still sorts.
+  exported-page:
+    needs: tagged
+    if: ${{ !cancelled() && needs.tagged.outputs.tag == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:export
+
   # Vitest deals the spec files out by a hash of their paths, each to one shard. How many shards there
   # are is counted from the list below, so a number added here needs no other change.
   browser-specs:

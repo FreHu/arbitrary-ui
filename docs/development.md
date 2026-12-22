@@ -135,7 +135,7 @@ npm run ship               # pushes main and the tag, waits for the tag's checks
    - It builds the Orca plugin into `apps/orca/plugin/`, the folder Orca installs from the tag.
    - It commits those files alone as "Release 0.2.0".
    - It lists that commit's plugin as the newest release in `orca-catalog.json` and commits it as "Orca catalog lists 0.2.0". This step needs the `orca` command on your PATH.
-   - It runs what CI runs on the tag: `node scripts/release.ts orca-check` (the committed plugin is exactly what the commit builds, and the catalog lists its version), `npm run audit`, `npm run examples`, `npm run check`, `npm run lint -- --fresh` (without ESLint's cache, as CI lints a tag) and `npm test` (through the browser lock). Then it tags the commit.
+   - It runs what CI runs on the tag: `node scripts/release.ts orca-check` (the committed plugin is exactly what the commit builds, and the catalog lists its version), `npm run audit`, `npm run examples`, `npm run check`, `npm run lint -- --fresh` (without ESLint's cache, as CI lints a tag) `npm test` and `npm run check:export` (both through the browser lock). Then it tags the commit.
    - It refuses when CHANGELOG.md has nothing under Unreleased, or when the tag exists on another commit.
    - Run it again after stopping it halfway: a step already done is skipped, such as a changelog already cut for the version or a commit already made.
    - You can read the commit and the tag before anything is pushed.
@@ -286,7 +286,7 @@ Chrome installs an extension from outside its store only unpacked. Unzip the `.z
 
 The site's own pages show data through the `<arbitrary-ui>` tag, as a customer's page would. `npm run build:tag -w @arbitrary-ui/web` builds the tag's script into `apps/web/static/embed/` (gitignored), without the demo page (`--mode site`). `npm run dev` and `npm run build` run it first. It builds beside, in `apps/web/.embed-next/`, then moves the files over (`scripts/replace-dir.ts`), so a dev server serving the folder never meets it empty or half-written.
 
-- `node scripts/check-export.ts` exports an example and opens the file with the network cut off.
+- `npm run check:export` builds the renderer, exports an example and opens the file with the network cut off. It fails unless the page shows the rows the app shows and sorts them. `npm run release` and CI run it.
 - `node scripts/measure-export-size.ts` breaks down what the page adds on top of the data.
 
 ## Command line

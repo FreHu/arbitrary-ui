@@ -19,7 +19,7 @@ import {
 	type Conversion
 } from '@arbitrary-ui/core/infer/values/convert';
 import type { NestedOptions } from '@arbitrary-ui/core/infer/search';
-import type { Extent } from '@arbitrary-ui/core/infer/guards';
+import { isInternalKey, type Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
 	valueOptions,
@@ -731,7 +731,7 @@ export class ColumnModel {
 			&& stringify(order) === stringify(this.#listedBy(file))
 		)
 			return this.setTableOption('columns', undefined);
-		const next = this.#keepUnseen(order.filter((c) => c !== KEY_COLUMN));
+		const next = this.#keepUnseen(order.filter((c) => !isInternalKey(c)));
 		this.#setColumns(
 			this.#columnsListed.includes(REST) ? [...next, REST] : next
 		);

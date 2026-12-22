@@ -132,6 +132,18 @@
 			cells: { [STATUS]: r.status, ...(r.after ?? r.before) }
 		}))
 	);
+	/**
+	 * Holds the options of the table of items: the comparison's own, where the reader's choices on the table (its
+	 * sort, its cards) are kept too. A `columns` list names fields, so the Change column stays before them. A
+	 * `compute` is worked out on each file's items, then compared as the rest are (ColumnModel.computedBefore).
+	 */
+	const tableOptions = $derived<FieldOptions>({
+		...fieldOptions,
+		...(fieldOptions?.columns && {
+			columns: [STATUS, ...fieldOptions.columns.filter((c) => c !== STATUS)]
+		}),
+		compare: diff.key === undefined ? undefined : { by: diff.key }
+	});
 	/** Holds what the diff says of each item and cell, for the table to mark. */
 	const comparison = $derived(diffComparison(diff, rules.expected));
 
@@ -335,12 +347,7 @@
 			{comparison}
 			columnOverrides={{ [STATUS]: statusOptions }}
 			{compareItems}
-			fieldOptions={{
-				...(fieldOptions?.notes && { notes: fieldOptions.notes }),
-				// Worked out on each file's items, then compared as the rest are (ColumnModel.computedBefore).
-				...(fieldOptions?.compute && { compute: fieldOptions.compute }),
-				...(diff.key !== undefined && { compare: { by: diff.key } })
-			}}
+			fieldOptions={tableOptions}
 		/>
 	{:else}
 		<p class="none">{t('diff.noChanges')}</p>

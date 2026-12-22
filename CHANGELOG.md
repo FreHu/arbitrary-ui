@@ -9,6 +9,7 @@
 
 ### Fixed: comparisons
 
+- The table of a comparison sorts again by a click on a heading. Its cards, grouping and column order work too; they did nothing.
 - Two lists compare by their key even when some items lack it, such as the rows for extra images in a shop's product export. One such row used to match every item by its place, so one product added at the top showed thousands of changes.
 - Lists without any key are matched by what their items hold, not by place.
 - A `compare` rule whose `by` can't be used now says why, in the app and on the command line. It was ignored in silence.

@@ -2,21 +2,27 @@
  * Exports the price-list comparison as an HTML page, opens the file with the network cut off and
  * fails unless it shows the same rows as the app and still sorts them.
  *
+ * The release runs it, and CI, as `npm run check:export`, which builds the page's renderer first. Uses the
+ * dev server that runs, or starts one of its own.
+ *
  *   node scripts/check-export.ts
  */
 import { mkdtempSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
+import { withDevServer } from './lib/dev-server.ts';
 
 const skus = (page: Page) =>
 	page
 		.locator('.au-diff-view tbody td[data-key="sku"]')
 		.evaluateAll((tds) => tds.map((td) => td.textContent.trim()));
 
-await withBrowser(async (browser) => {
+await withDevServer(() => withBrowser(check));
+
+async function check(browser: Browser) {
 	const app = await newAppPage(browser, { acceptDownloads: true });
 	await loadExample(app, 'price-list-changes');
 	await app.locator('.au-diff-view tbody tr').first().waitFor();
@@ -71,4 +77,4 @@ await withBrowser(async (browser) => {
 	);
 	for (const f of fail) console.error(f);
 	if (fail.length) process.exitCode = 1;
-});
+}

@@ -225,7 +225,9 @@ function tag() {
 	run('npm', ['run', 'check']);
 	run('npm', ['run', 'lint', '--', '--fresh']);
 	process.env.VITE_CHECK_TRANSLATIONS = '1';
-	run('node', ['scripts/browser-lock.ts', '--wait', '15', '--', 'npm', 'test']);
+	const locked = ['scripts/browser-lock.ts', '--wait', '15', '--', 'npm'];
+	run('node', [...locked, 'test']);
+	run('node', [...locked, 'run', 'check:export']);
 	if (!git('tag', name).ok) fail([`git couldn't create ${name}`]);
 	console.log(
 		[

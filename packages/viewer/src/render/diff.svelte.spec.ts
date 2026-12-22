@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import september from '@arbitrary-ui/examples/fixtures/price-list-changes/price-list.2026-09.csv?raw';
 import october from '@arbitrary-ui/examples/fixtures/price-list-changes/price-list.2026-10.csv?raw';
-import { parseAui } from '@arbitrary-ui/core/infer/aui';
+import { parseAui, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
@@ -213,6 +214,86 @@ describe('the key two tables are matched by', () => {
 			'Items can’t be matched by “position”: 4 items in old have “1”. They are matched by “sku” instead.'
 		]);
 		expect(picker().value).toBe('sku');
+	});
+});
+
+describe('the reader’s choices on a comparison’s table', () => {
+	const old = [
+		{ sku: 'A', name: 'Lamp', price: 30 },
+		{ sku: 'B', name: 'Desk', price: 20 },
+		{ sku: 'C', name: 'Chair', price: 10 }
+	];
+	const now = [
+		{ sku: 'A', name: 'Lamp', price: 31 },
+		{ sku: 'B', name: 'Desk', price: 21 },
+		{ sku: 'C', name: 'Chair', price: 11 }
+	];
+	const skus = () =>
+		[
+			...document.querySelectorAll('.au-diff-view tbody td[data-key="sku"]')
+		].map((td) => td.textContent.trim());
+	const headings = () =>
+		[...document.querySelectorAll<HTMLElement>('.au-diff-view thead th')].map(
+			(th) => th.innerText.trim()
+		);
+
+	/** Shows the two lists compared; gives the edits Save view would write. */
+	async function compared() {
+		let edits: AuiEdit[] = [];
+		await render(Preview, {
+			value: { old, now },
+			auiOptions: { $: { view: 'diff' } },
+			onviewedits: (e: AuiEdit[]) => (edits = e)
+		});
+		await expect.poll(skus).toEqual(['A', 'B', 'C']);
+		return () => edits;
+	}
+
+	it('sort by a click on a heading, kept by Save view', async () => {
+		const edits = await compared();
+		await page.getByRole('button', { name: 'Price', exact: true }).click();
+		await expect.poll(skus).toEqual(['C', 'B', 'A']);
+		await page.getByRole('button', { name: 'Price', exact: true }).click();
+		await expect.poll(skus).toEqual(['A', 'B', 'C']);
+		expect(edits()).toEqual([
+			expect.objectContaining({
+				option: 'sort',
+				value: [{ by: 'price', dir: 'desc' }]
+			})
+		]);
+	});
+
+	it('show as cards, and group', async () => {
+		const shown = (options: FieldOptions) =>
+			render(Preview, {
+				value: { old, now },
+				auiOptions: { $: { view: 'diff', ...options } }
+			});
+		await shown({ cards: true });
+		await expect
+			.poll(() => document.querySelector('.au-diff-view .au-cards'))
+			.not.toBeNull();
+		cleanup();
+		await shown({ groupBy: columnKey('name') });
+		await expect
+			.poll(() => document.querySelector('.au-diff-view')?.textContent)
+			.toContain('Desk');
+		expect(skus()).toEqual([]);
+	});
+
+	it('order the columns, the Change column before them', async () => {
+		await render(Preview, {
+			value: { old, now },
+			auiOptions: {
+				$: {
+					view: 'diff',
+					columns: ['price', 'sku', '...'].map(columnKey)
+				}
+			}
+		});
+		await expect
+			.poll(headings)
+			.toEqual([t('diff.status'), 'Price', 'SKU', 'Name']);
 	});
 });
 

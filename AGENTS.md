@@ -84,6 +84,7 @@ npx vitest run --project browser packages/viewer   # rendering specs, all packag
 npm run check                      # svelte-check over everything, and the packages again without Node's types (tsconfig.browser.json)
 npm run lint                       # prettier, ESLint with type-aware rules, jscpd (copied code)
 npm run lint:fast                  # the same without the rules that need types (eslint.fast.config.js): ~4x faster cold
+npm run check:export               # an exported page opens offline, shows the app's rows, sorts (also in the release + CI)
 npm run audit                      # npm audit less the advisories audit-reviewed.json says don't apply here
 npm run format                     # prettier --write over everything, the examples included
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked
@@ -228,4 +229,4 @@ Subject: what changed, in plain words, at most 60 characters.
 
 `CHANGELOG.md` is drafted from commit history before release using the `changelog` skill (`.claude/skills/changelog/SKILL.md`), not per commit (`changelog.spec.ts` enforces its structure).
 
-A `v*` tag releases everything at one version, in two commands the maintainer runs: `npm run release -- <1.2.3>` (version, commit, then CI's checks: audit, examples, check, lint, suite; then tag. nothing leaves the machine), then `npm run ship` (push, wait for the tag's checks, then the release workflow: GitHub Release with the VSIX, Chrome zips + CLI tarball, `production`, the branch Cloudflare Pages serves, moved to the tag, then the extensions to each store that is set up). push to main only builds a preview + runs CI ([docs/development.md](docs/development.md), "Deploying", "Releasing"). agents never tag or release.
+A `v*` tag releases everything at one version, in two commands the maintainer runs: `npm run release -- <1.2.3>` (version, commit, then CI's checks: audit, examples, check, lint, suite, an exported page; then tag. nothing leaves the machine), then `npm run ship` (push, wait for the tag's checks, then the release workflow: GitHub Release with the VSIX, Chrome zips + CLI tarball, `production`, the branch Cloudflare Pages serves, moved to the tag, then the extensions to each store that is set up). push to main only builds a preview + runs CI ([docs/development.md](docs/development.md), "Deploying", "Releasing"). agents never tag or release.
