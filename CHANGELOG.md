@@ -2,47 +2,59 @@
 
 ## [Unreleased]
 
+### Fixed: files changed and wrong figures
+
+- **Save view** no longer drops settings from the aui file after you change the view and change it back. A dragged column brought back every column the file leaves out, and **Table** after **Show as code** removed a graph. Sorts, filters, cards, page size and **Don't compare** did the same.
+- Editing a file with Windows line ends keeps them. Saving used to rewrite every line of the file.
+- Totals, the smallest and the largest value keep the decimals of their column. They were rounded to the first number's: `1` and `2.375` totaled "3", with "2" as the largest.
+- The smallest and the largest value count numbers written as text (`"19.99"`), as a sum does.
+- A copy with added columns (**The data with the added columns** under Export, and `add-fields`) keeps each number as written. `1.50` became `1.5`, `1E5` became `100000`, and `1e400` became text.
+- `-o` on the command line refuses to write over the data file it reads. Only `add-fields` did, and not when the name was typed in another letter case.
+
+### Serilog logs: names to change
+
+- A Serilog log (CLEF) keeps its fields as written: `@t`, `@l`, `@mt`, `@x` and `@i`. They were read as `time`, `level`, `template`, `exception` and `eventId`.
+  - **To change:** a `select` query, a JSON Schema and a formula given to `expr` that use the old names. For `$[?@.level == "Error"]`, write `$[?@["@l"] == "Error"]`.
+  - **Nothing to change:** aui files with the old names keep working, and the table looks the same.
+
 ### Everywhere
 
-- A table's search box finds the values inside nested objects and lists, not the JSON they are written in: `id` no longer keeps every item with a nested ID, `true` none, and `4` a nested 4 but not 14. A nested value is found by what it shows, such as a renamed status.
-- **Find** matches what you read on the page as well as what the file holds: "Paid" for a status `P` the aui file names so, "Aug 15" for a date, "€1,234.50" for an amount. One value is still one match.
-- **Find** lists a matching field name in its place in the document, however many values match. Past 1,000 matching values, no field name was listed.
-- Placeholders in translations are colored, the words between them stay plain: `{count, plural, one {# order} other {# orders}}`. Messages with such branches are colored in any data, `"language": "icu"` in the aui file colors the rest, and a markdown block can be named `icu`.
-- Translations side by side mark one whose placeholders differ from the source language's, such as `{cout}` for `{count}`, or that can't be read. The mark says what is wrong, and **Wrong placeholders** shows these alone. English is the source where it is nearly complete, else the most complete language; **Source language** in a column's menu picks another.
-- A Serilog log (CLEF) keeps its fields as written: `@t` was read as `time`, `@i` as `eventId`, and a line without a level got one. A schema made from it, a comparison and `search` now see the file's own fields. The table shows the same names, and an aui file that uses them keeps working. In a `select` query, write `@t`, `@l` and `@mt` instead of `time`, `level` and `template`.
-- `fill(template, row)` in a formula fills a text's `{holes}` from the item's fields.
-- A total says how many cells it counts when it leaves some out: "2 of 3 counted" for `10.50`, `12.25` and `about 20`, with what it leaves out on hover. So do a group's total, the charts of the column, and the smallest, the largest and the median, which said nothing before.
-- A total keeps the decimals its column is written with. `1` and `2.375` under `amount` totaled "3", and `10.50`, `12.25`, `10.75` beside a word totaled "33.5".
-- The smallest and the largest value count numbers written as text (`"19.99"`), as a sum does.
-- **Show only this**, in the menu of a nested object or list (a table cell, the outline, the structure), shows that part alone, with a path above it (`$ › data › search › nodes`) whose steps widen it again. Save view writes it as the `select` option.
-- A Mermaid XY chart keeps the y range its author stated, widened only at an end a value goes past, and a note under the chart says so ("The axis is stated as 0 to 1,200; it runs to 1,500 to fit March (1,450)."). It used to drop the range without a word.
-
-- Save view keeps a graph opened from a column's menu, and two drop-downs in its heading pick the columns it links.
-- **Hide** in the menu of an object's field hides it, and the same menu lists the hidden ones to bring back, as does a line under the fields ("3 hidden fields") of an object that isn't a list's item. A field's settings have **Dates** and **Show label**, as a column's do.
-- A CSV file's first line can be read the other way by clicking: **Use the first line as names** in the warning above the table, or **The first line is data** in the table's … menu. A sort, filter or label you had set stays with its column.
-- **Split into a list by ;** in a column's menu reads cells such as `gift;priority` as lists, in CSV files and markdown tables.
-- **Charts under headings**, in a table's … menu, turns the small charts under the column headings off or on for that table.
-- Changing the view and back no longer drops what the aui file says. Dragging a column in the side panel keeps the columns the file leaves out hidden (they all came back). **Table** after **Show as code** gives the file's own view again, such as a graph. The same goes for a sort or a filter clicked and clicked away, cards, a page size, and **Don't compare**.
+- **Show only this**, in the menu of a nested object or list, shows that part alone. The path above it (`$ › data › search › nodes`) leads back out, and Save view keeps it.
+- **Find** also matches what the page shows: "Paid" for a status `P`, "Aug 15" for a date, "€1,234.50" for an amount.
+- **Find** lists matching field names however many values match. Past 1,000 values it listed none.
+- **Find** marks matches in a document that `select` narrows to one part. In VS Code and the tag it marked none.
+- The table search looks inside nested objects and lists for their values, not their JSON: `id` no longer keeps every item with a nested ID.
+- A total says when it leaves cells out: "2 of 3 counted" for `10.50`, `12.25` and `about 20`. So do group totals and a column's charts.
+- Translations side by side mark the ones with wrong placeholders, such as `{cout}` for `{count}`, and **Wrong placeholders** shows these alone. **Source language** in a column's menu picks the language they are compared with.
+- Placeholders in translations are colored, so the words to translate stand out. `"language": "icu"` in the aui file does it for any field.
+- Languages named with a made-up region, such as `en_EN`, show side by side as translations.
+- **Hide** in a field's menu hides a field of an object, and the same menu brings it back. A field's settings have **Dates** and **Show label**, as a column's do.
+- **Save view** keeps a graph opened from a column's menu, and drop-downs above the graph pick its columns.
+- **Use the first line as names** and **The first line is data** set by a click whether a CSV file has a header.
+- **Split into a list by ;** in a column's menu reads cells such as `gift;priority` as lists.
+- **Charts under headings** in a table's `…` menu turns the small charts on or off.
+- A Mermaid XY chart keeps the y range its author stated. Where a value goes past it, the axis gets longer and a note says so.
+- New `fill(template, row)` formula fills a text's `{holes}` with the item's fields.
 
 ### Web app
 
-- A new visit opens the file you had open when you left, beside Home. Where the browser asks first, Home names it with **Reopen**. A refresh on Home stays on Home.
-- A file with Windows line ends keeps them when you edit it, and Alt+click on a value, the path in the header, marks and hovers find the right characters in it: they were off by one a line.
-- A text above 150 MB opens read-only in the editor, where typing used to freeze the page. It still scrolls, copies and searches by keyboard, and undo takes back a paste that made it too large.
+- A new visit opens the file you had open when you left. Where the browser asks first, Home offers **Reopen**.
+- **Alt+click** on a value and the path in the header find the right place in a file with Windows line ends.
+- A text above 150 MB opens read-only in the editor, where typing used to freeze the page.
 
 ### Command line
 
-- `add-fields` leaves columns out of the copy too: `--drop 'price,qty'`, `--pick 'id,total'`, or `--drop-hidden` for every field the options hide. `--table` names another list than the outermost. A name that matches nothing stops it.
-- `add-fields` and `expr` take a list of one item as the table it is: `--compute` on a file with one order added its column to the order's lines, or found no table.
-- `add-fields` stops at a formula with a mistake or a field that isn't there, and says for how many items a formula failed. Both passed without a word.
-- `expr --values` prints a formula's value for every item as a JSON array (`[30, null, 20]`), and `--root` works it out once for the whole document: `expr shop.json 'count(orders)' --root`. `--lines` prints one a line, `--table` picks the table.
-- `-` as the data file reads stdin, and `--stdin-name orders.yaml` says what it is: `curl -s … | arbitrary-ui report -`. `-o -` prints to stdout in every command.
-- `-o` refuses the data file by any name for it, such as another letter case on Windows, which wrote over the data.
+- `add-fields` can leave columns out: `--drop 'price,qty'`, `--pick 'id,total'`, or `--drop-hidden` for every field the options hide. A misspelled name stops it.
+- `add-fields` stops at a formula with a mistake, and says for how many items a formula failed. Both used to pass without a word.
+- `add-fields` and `expr` work on a list with one item. `--compute` on a file with one order put its column on the order's lines, or found no table.
+- `expr --values` prints a formula's value for every item (`[30, null, 20]`), and `expr --root` one answer for the whole file. `--lines` prints one a line.
+- `--table '$.orders[].lines'` picks the table `add-fields` and `expr` work on.
+- `-` reads the data from a pipe: `curl -s … | arbitrary-ui report -`. Name YAML or Markdown with `--stdin-name orders.yaml`.
+- `-o -` prints to stdout in every command.
 - `completion <shell>` prints a completion script for bash, zsh, fish or PowerShell.
-- `report` gives `leftOut` with a figure that leaves cells out: how many.
-- `add-fields` keeps each number's spelling, and so does **The data with the added columns** under Export: `1.50` was written as `1.5`, `1E5` as `100000`, `1e400` as text.
-- `search` finds a value by what the page shows of it too, marked `"shown": true`, and takes `--locale` and `--tz`. Matching field names come in the file's order, not after the values.
-- `diff` on two languages' files, and `report` on a file that holds several, list the translations with wrong placeholders.
+- `search` finds what the page shows of a value too, marked `"shown": true`, and takes `--locale` and `--tz`.
+- `report` counts the cells a figure leaves out (`leftOut`).
+- `report` and `diff` list translations with wrong placeholders.
 
 ## [0.14.1] - 2026-12-21
 
