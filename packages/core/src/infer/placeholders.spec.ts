@@ -77,13 +77,28 @@ describe('a translation’s placeholders', () => {
 	});
 
 	it('are wrong where a tag is missing or unknown', () => {
-		expect(problems('See <b>this</b>', 'Viz <i>tohle</i>')).toEqual([
-			'English has no <i>. Did you mean <b>?'
+		expect(problems('See <docs>this</docs>', 'Viz <doc>tohle</doc>')).toEqual([
+			'English has no <doc>. Did you mean <docs>?'
 		]);
 		expect(problems('See <link>this</link><br>', 'Viz tohle<br/>')).toEqual([
 			'<link> is missing, English has it.'
 		]);
 		expect(problems('I <3 you, 1 < 2', 'Miluju tě')).toEqual([]);
+	});
+
+	it('are no matter where a tag only dresses the text, or is words in angle brackets', () => {
+		const catalog = (en: string, cs: string) =>
+			found({ en: { a: en, b: '{n}' }, cs: { a: cs, b: '{n}' } });
+		expect(catalog('Now', '<strong>Teď</strong><br>')).toEqual([]);
+		expect(catalog('<b>Tip:</b> wait', 'Tip: čekejte')).toEqual([]);
+		expect(catalog('<empty text>', '<prázdný text>')).toEqual([]);
+		expect(catalog('<space>', '<leer>')).toEqual([]);
+		// A link is more than looks.
+		expect(catalog('Text. <a>More</a>', 'Text.')).toEqual([
+			'a cs: <a> is missing, English has it.'
+		]);
+		// An ICU library asks the code what `<b>` is, and has no answer.
+		expect(problems('Now', '<b>Teď</b>')).toEqual(['English has no <b>.']);
 	});
 
 	it('are wrong where the message can’t be read', () => {
@@ -136,8 +151,8 @@ describe('a translation’s placeholders', () => {
 				sk: { a: 'zostáva {count}', b: '{m}' }
 			})
 		).toEqual([
-			'a cs: English has no {count}. Did you mean {cuont}? | All the translations differ in the same way: English may be the one to fix.',
-			'a sk: English has no {count}. Did you mean {cuont}? | All the translations differ in the same way: English may be the one to fix.',
+			'a cs: English has no {count}. Did you mean {cuont}? | All the translations differ in the same way: English may be wrong, or newer than they are.',
+			'a sk: English has no {count}. Did you mean {cuont}? | All the translations differ in the same way: English may be wrong, or newer than they are.',
 			'b sk: English has no {m}. Did you mean {n}?'
 		]);
 	});
@@ -194,6 +209,38 @@ describe('the ways a catalog writes placeholders', () => {
 		]);
 	});
 
+	it('Go’s %[1]s are printf’s by place, and one without its letter is wrong', () => {
+		expect(
+			found({
+				en: { a: '%s of %s', b: '%[1]d in %[2]s', c: '%[1]s left' },
+				ja: { a: '%[2]s の %[1]s', b: '%d %s', c: '%[1] 残り' }
+			})
+		).toEqual(['c ja: %[1]s is missing, English has it.']);
+	});
+
+	it('Python’s %(name)s', () => {
+		expect(catalogStyle(['Hi %(name)s', '%(n)d left'])).toBe('named');
+		expect(
+			found({
+				en: { a: '%(user)s left', b: '%(count)s of %(all)s' },
+				fr: { a: '%(usr)s est parti', b: '%(all)s : %(count)s' }
+			})
+		).toEqual(['a fr: English has no %(usr)s. Did you mean %(user)s?']);
+	});
+
+	it('vue-i18n’s {’{’} is a brace shown, not one left open', () => {
+		expect(
+			found({
+				en: { a: "Write {'{'}{'{'}key{'}'}{'}'} for {name}", b: '{n}' },
+				de: { a: "{'{'}{'{'}key{'}'}{'}'} für {name}", b: '{n' }
+			})
+		).toEqual(["b de: Can't be read as a message past “{n”."]);
+	});
+
+	it('a browser extension’s $NAME$ is not read, so such a catalog is left alone', () => {
+		expect(catalogStyle(['Hi $NAME$', '$COUNT$ left', '{0}'])).toBeUndefined();
+	});
+
 	it('an apostrophe quotes in ICU, and is one where names in braces are all there is', () => {
 		expect(found({ en: { a: 'the {name}' }, fr: { a: "l'{name}" } })).toEqual(
 			[]
@@ -226,6 +273,53 @@ describe('the ways a catalog writes placeholders', () => {
 		).toEqual(['items.other cs: English has no %{x}.']);
 	});
 
+	it('a form for none, one or two may be words alone, i18next’s older base key among them', () => {
+		expect(
+			found({
+				en: { tags: { one: '%{who}: a tag', other: '%{who}: %{count} tags' } },
+				ar: { tags: { zero: 'لا وسوم', two: 'وسمان', few: '%{count} وسوم' } }
+			})
+		).toEqual(['tags.few ar: %{who} is missing, English has it.']);
+		expect(
+			found({
+				en: {
+					team: 'Moving {{count}} team',
+					team_plural: 'Moving {{count}} teams'
+				},
+				ar: { team: 'نقل فريق واحد', team_plural: 'نقل {{cout}} فرق' }
+			})
+		).toEqual([
+			'team_plural ar: English has no {{cout}}. Did you mean {{count}}?'
+		]);
+	});
+
+	it('a form that writes an ICU plural where the library reads none is wrong', () => {
+		// Enough in i18next's style that one message of another doesn't make it unclear.
+		const others = Object.fromEntries(
+			Array.from({ length: 10 }, (_, i) => [`k${i}`, '{{x}}'])
+		);
+		expect(
+			found({
+				en: { ...others, t: '{{count}} team', t_plural: '{{count}} teams' },
+				fr: {
+					t: '{count, plural, one {# équipe} other {# équipes}}',
+					t_plural: '{{count}} équipes'
+				}
+			})
+		).toEqual(['t fr: {{count}} is missing, English has it.']);
+	});
+
+	it('a count several languages know by another name is that count, one alone a mistake', () => {
+		expect(
+			found({
+				en: { views: { one: 'once', other: '%{count} times' } },
+				fr: { views: { other: '%{number} fois' } },
+				pl: { views: { few: '%{number} razy', other: '%{number} razy' } },
+				cs: { views: { other: '%{pocet}krát' } }
+			})
+		).toEqual(['views.other cs: English has no %{pocet}.']);
+	});
+
 	it('mixed ways say nothing', () => {
 		expect(
 			found({ en: { a: '%s', b: '{x}' }, cs: { a: 'nic', b: '{y}' } })
@@ -240,7 +334,36 @@ describe('the source language', () => {
 	);
 	if (shape.kind !== 'table') throw new Error('not a table');
 	const columns = shape.columns.slice(1);
-	it('is the one named, else the most complete, the first of equals', () => {
+	/** Finds the source among languages holding the keys their text lists. */
+	const sourceAmong = (held: Record<string, string>) => {
+		const s = pivotShape(
+			Object.fromEntries(
+				Object.entries(held).map(([c, keys]) => [
+					c,
+					Object.fromEntries(keys.split(' ').map((k) => [k, 'x']))
+				])
+			),
+			'missing'
+		);
+		if (s.kind !== 'table') throw new Error('not a table');
+		return sourceOf(s.rows, s.columns.slice(1), undefined);
+	};
+	it('is English though others hold more: extra plural forms, texts it dropped, a tie', () => {
+		expect(
+			sourceAmong({
+				ar: 'a n_zero n_one n_two n_few n_many n_other',
+				en: 'a n_one n_other'
+			})
+		).toBe('en');
+		expect(sourceAmong({ cs: 'a b', de: 'a b', 'en-US': 'a b' })).toBe('en-US');
+		const twenty = 'a b c d e f g h i j k l m n o p q r s';
+		expect(sourceAmong({ de: `${twenty} old`, en_GB: twenty })).toBe('en_GB');
+	});
+	it('is the most complete where English is a translation far behind, or absent', () => {
+		expect(sourceAmong({ cs: 'a b', de: 'a b c d', en: 'a b' })).toBe('de');
+		expect(sourceAmong({ cs: 'a b', de: 'a b c', fr: 'a b c' })).toBe('de');
+	});
+	it('is the one named', () => {
 		expect(sourceOf(shape.rows, columns, undefined)).toBe('en');
 		expect(sourceOf(shape.rows, columns, columnKey('sk'))).toBe('sk');
 		expect(sourceOf(shape.rows, columns, columnKey('de'))).toBe('en');

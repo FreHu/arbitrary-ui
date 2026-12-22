@@ -756,7 +756,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	sourceLanguage: {
 		description:
-			'Names the source language of translations, for example "en": the placeholders of the other languages are compared with this one\'s. Set it on the object that holds the languages, or on "$" for files opened together. Without it, the language with the fewest missing texts is the source, and the first of equals.'
+			'Names the source language of translations, for example "en": the placeholders of the other languages are compared with this one\'s. Set it on the object that holds the languages, or on "$" for files opened together. Without it, English is the source where it is nearly complete, else the language with the fewest missing texts.'
 	},
 	from: {
 		description:

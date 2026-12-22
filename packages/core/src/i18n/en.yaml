@@ -397,6 +397,9 @@ app:
   format: 'Format'
   # Tooltip on the Format button.
   formatTitle: "Tidy the indentation and spacing of the current tab's text."
+  # Shown above the raw text editor when a file is too large to edit safely in the browser.
+  # The text can still be viewed, searched and copied.
+  editorReadOnly: 'Read-only: this file is too large to edit here. You can still view, search and copy it.'
   # Toggle button above the aui file's editor: shows or hides the reference of every option beside
   # it. A noun.
   optionReference: 'Reference'
@@ -1886,8 +1889,9 @@ placeholders:
   broken: "Can't be read as a message past “{at}”."
   # An ICU plural or select without the branch named other, which it has to have.
   noOther: "Can't be read as a message: a plural or select has no “other” branch."
-  # Added where every translation of the text differs from the source in the same way.
-  allAlike: 'All the translations differ in the same way: {source} may be the one to fix.'
+  # Added where every translation of the text differs from the source in the same way: either the
+  # source is wrong, or its text changed and no translation followed.
+  allAlike: 'All the translations differ in the same way: {source} may be wrong, or newer than they are.'
   # Heading in the command line's list of differences, above the translations with such a problem.
   heading: 'Wrong placeholders'
 # The structure view: the document's shape as boxes, one per kind of object.

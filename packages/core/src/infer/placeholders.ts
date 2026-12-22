@@ -38,10 +38,10 @@ export interface WrongPlaceholders {
 
 /**
  * Names how a catalog writes its placeholders: ICU messages; bare `{name}`, where an apostrophe is only
- * that; i18next's `{{name}}` and `$t(key)`; Rails' `%{name}`; printf's `%s`.
+ * that; i18next's `{{name}}` and `$t(key)`; Rails' `%{name}`; Python's `%(name)s`; printf's `%s`.
  */
 export type PlaceholderStyle =
-	'icu' | 'braces' | 'double' | 'percent' | 'printf';
+	'icu' | 'braces' | 'double' | 'percent' | 'named' | 'printf';
 
 /** Holds a message's placeholders, a tag (`<b>`) among them, each by the name it is told apart by. */
 interface Message {
@@ -74,23 +74,39 @@ const BRACED = new RegExp(String.raw`\{\s*(${NAME})\s*\}`, 'gu');
 const DOUBLED =
 	/\{\{-?\s*([^{},]+?)\s*(?:,\s*([^{}]+?)\s*)?\}\}|\$t\(\s*([^(),]+)/g;
 const PERCENTED = /%\{\s*([^{}]+?)\s*\}/g;
+const NAMED = /%\((\w+)\)[sdifr]?/g;
+/** Matches printf's placeholders, one by its place as C writes it (`%1$s`) or Go (`%[1]s`). */
 const PRINTED =
-	/%(?:(\d+)\$)?[-+0#]*\d*(?:\.\d+)?(?:hh|ll|[hlqLzj])?([sdiufFeEgGxXoc@])|%%/g;
+	/%(?:(\d+)\$|\[(\d+)\])?[-+0#]*\d*(?:\.\d+)?(?:hh|ll|[hlqLzj])?([sdiufFeEgGxXoc@])|%%/g;
 /** Matches a placeholder another tool formats as it fills it in: `{0:N2}`, `{name!r}`. */
 const FORMATTED = /\{\s*[\w.]+\s*[:!][^{}]*\}/;
+/** Matches a browser extension's placeholder: `$NAME$`. */
+const DOLLARED = /\$\w+\$/;
+/** Matches text vue-i18n shows as written: `{'{'}` is a brace, `{'@'}` an at sign. */
+const LITERAL = /\{\s*'[^']*'\s*\}/g;
+/** Matches what makes a name in angle brackets a tag: it closes. "<empty>" alone is words. */
+const CLOSED = /<\/([a-z][\w-]*|\d+)\s*>|<([a-z][\w-]*|\d+)(?:\s[^<>]*)?\/>/gi;
+/** Lists HTML's tags that only dress text: a language does without them, or adds its own. */
+const DRESSING = new Set(
+	'b big br center code del em font h1 h2 h3 h4 h5 h6 hr i ins kbd li mark ol p pre s small span strike strong sub sup tt u ul wbr'
+		.split(' ')
+		.map((tag) => `<${tag}>`)
+);
+const VOID = new Set(['<br>', '<hr>', '<wbr>']);
 const TAG = /<\/?([a-z][\w-]*)(?=[\s/>])|<\/?(\d+)\s*\/?>/gi;
 /** Matches a character without which a text holds no placeholder and no tag. */
 const MAY_HOLD = /[{}<%]|\$t\(/;
+const MAY_HAVE_STYLE = /[{}<%$]/;
 
 const COUNTING = new Set(['plural', 'selectordinal']);
 
 /** Tells which style one text's placeholders are in; undefined for none, `other` for one not read here. */
 function styleOf(text: string): PlaceholderStyle | 'other' | undefined {
 	if (BRANCHED.test(text)) return 'icu';
-	if (FORMATTED.test(text)) return 'other';
+	if (FORMATTED.test(text) || DOLLARED.test(text)) return 'other';
 	const has = (re: RegExp) => text.search(re) >= 0;
 	const styles: PlaceholderStyle[] = [];
-	let rest = text;
+	let rest = text.replace(LITERAL, '');
 	// "{{name}" is one of these with a brace lost: ICU has two only around a branch's first argument.
 	if (has(DOUBLED) || text.includes('{{')) {
 		styles.push('double');
@@ -100,17 +116,25 @@ function styleOf(text: string): PlaceholderStyle | 'other' | undefined {
 		styles.push('percent');
 		rest = rest.replace(PERCENTED, '');
 	}
+	if (has(NAMED)) {
+		styles.push('named');
+		rest = rest.replace(NAMED, '');
+	}
 	if (TYPED.test(rest)) styles.push('icu');
 	else if (rest.search(BRACED) >= 0) styles.push('braces');
 	for (const m of rest.matchAll(PRINTED))
-		if (m[2]) {
+		if (m[3]) {
 			styles.push('printf');
 			break;
 		}
 	return styles.length > 1 ? 'other' : styles[0];
 }
 
-/** Holds the share of a catalog's messages with placeholders that must agree on a style to go by it. */
+/**
+ * Holds the share of a catalog's messages with placeholders that must agree on a style to go by it. In
+ * the catalogs of open-source projects tried, one style had 97 % or more ("100 % done" and an example
+ * in braces make the rest), and three that mix styles on purpose had 48 to 63 %.
+ */
 const CLEAR = 0.9;
 
 /**
@@ -123,7 +147,7 @@ export function catalogStyle(
 	const counts = new Map<string, number>();
 	let all = 0;
 	for (const text of texts) {
-		const style = MAY_HOLD.test(text) ? styleOf(text) : undefined;
+		const style = MAY_HAVE_STYLE.test(text) ? styleOf(text) : undefined;
 		if (!style) continue;
 		all++;
 		counts.set(style, (counts.get(style) ?? 0) + 1);
@@ -141,9 +165,21 @@ export function catalogStyle(
 		: (style as PlaceholderStyle);
 }
 
+const tagName = (tag: string) => `<${tag.toLowerCase()}>`;
+
 /** Collects a message's placeholders, by name. */
 class Finder {
 	readonly found = new Map<string, Found>();
+	readonly #closed: ReadonlySet<string>;
+
+	/** Takes the whole message, whose pieces `tags` reads: a tag may close in another one. */
+	constructor(message: string) {
+		this.#closed = new Set(
+			message.includes('<')
+				? [...message.matchAll(CLOSED)].map((m) => tagName(m[1] ?? m[2]))
+				: []
+		);
+	}
 
 	add(name: string, use: string, shown: string, written: string) {
 		let f = this.found.get(name);
@@ -154,11 +190,12 @@ class Finder {
 
 	/** Adds the tags in a piece of text, and returns their names. */
 	tags(text: string): string[] {
-		if (!text.includes('<')) return [];
-		return [...text.matchAll(TAG)].map((m) => {
-			const name = `<${(m[1] ?? m[2]).toLowerCase()}>`;
+		if (!this.#closed.size) return [];
+		return [...text.matchAll(TAG)].flatMap((m) => {
+			const name = tagName(m[1] ?? m[2]);
+			if (!this.#closed.has(name)) return [];
 			this.add(name, '', name, name);
-			return name;
+			return [name];
 		});
 	}
 }
@@ -220,7 +257,7 @@ function addBraced(text: string, into: Finder) {
 
 /** Reads an ICU message; one that breaks says where. */
 function readIcu(text: string): Message {
-	const into = new Finder();
+	const into = new Finder(text);
 	if (BARE.test(text)) {
 		addBraced(text, into);
 		return { found: into.found, always: new Set(into.found.keys()) };
@@ -258,11 +295,12 @@ function strayBrace(text: string, whole: RegExp, open: string) {
 /** Reads a message's placeholders in the catalog's style. */
 function readMessage(text: string, style: PlaceholderStyle | 'none'): Message {
 	if (style === 'icu') return readIcu(text);
-	const into = new Finder();
+	const into = new Finder(text);
 	let broken: string | undefined;
 	if (style === 'braces') {
-		addBraced(text, into);
-		broken = strayBrace(text, /\{[^{}]*\}/g, '{');
+		const read = text.replace(LITERAL, '');
+		addBraced(read, into);
+		broken = strayBrace(read, /\{[^{}]*\}/g, '{');
 	} else if (style === 'double') {
 		for (const [, name, format, key] of text.matchAll(DOUBLED)) {
 			const shown = key ? `$t(${key.trim()})` : `{{${name}}}`;
@@ -278,10 +316,14 @@ function readMessage(text: string, style: PlaceholderStyle | 'none'): Message {
 		for (const [, name] of text.matchAll(PERCENTED))
 			into.add(name, '', `%{${name}}`, `%{${name}}`);
 		broken = strayBrace(text, PERCENTED, '%{');
+	} else if (style === 'named') {
+		for (const [written, name] of text.matchAll(NAMED))
+			into.add(name, '', written, written);
 	} else if (style === 'printf') {
 		// "%s of %s" are the first and the second argument, as "%1$s of %2$s".
 		let next = 1;
-		for (const [written, place, letter] of text.matchAll(PRINTED)) {
+		for (const [written, c, go, letter] of text.matchAll(PRINTED)) {
+			const place = c ?? go;
 			if (!letter) continue;
 			const use = 'iu'.includes(letter) ? 'd' : letter;
 			into.add(place ?? String(next++), use, written, written);
@@ -311,17 +353,30 @@ function sameUse(use: string, source: ReadonlySet<string>) {
 interface Expected {
 	found: Map<string, Found>;
 	required: ReadonlySet<string>;
+	/** Names the count, which a plural's form may leave out unless it writes a plural of its own. */
+	counted?: string;
+	/** Tells whether a name the source lacks is the count under another name (see countNames). */
+	standsForCount?: (name: string, message: Message) => boolean;
 }
 
 /** Lists what is wrong with a translation, held to the source's placeholders. */
-function problemsIn(message: Message, expected: Expected) {
+function problemsIn(
+	message: Message,
+	expected: Expected,
+	style: PlaceholderStyle | 'none'
+) {
 	const out: PlaceholderProblem[] = [];
 	const lacks = new Set(
-		[...expected.required].filter((name) => !message.found.has(name))
+		[...expected.required].filter(
+			(name) => !message.found.has(name) && !DRESSING.has(name)
+		)
 	);
 	for (const [name, f] of message.found) {
 		const source = expected.found.get(name);
 		if (!source) {
+			// An ICU library asks the code for every pair of tags, `<b>` too; elsewhere it is HTML.
+			if (DRESSING.has(name) && (style !== 'icu' || VOID.has(name))) continue;
+			if (expected.standsForCount?.(name, message)) continue;
 			// Close to one that is missing, else to any: "cout" where "count" is nowhere is that one misspelled.
 			const near =
 				closestName(name, lacks) ?? closestName(name, expected.found.keys());
@@ -355,17 +410,29 @@ function problemsIn(message: Message, expected: Expected) {
 	return out;
 }
 
-/** Matches a key of one plural form: `items_other` (i18next), or `other` under `items` (Rails). */
-const PLURAL_FORM = /^(?:(.*)_)?(zero|one|two|few|many|other)$/;
-const FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'];
+/**
+ * Matches a key of one plural form: `items_other` (i18next), or `other` under `items` (Rails).
+ * `items_plural` is i18next's older form, beside `items` for one.
+ */
+const PLURAL_FORM = /^(?:(.*)_)?(zero|one|two|few|many|other|plural)$/;
+const FORMS = ['zero', 'one', 'two', 'few', 'many', 'other', 'plural'];
+/** Matches the name a plural is picked by, which the forms may leave out. */
+const COUNT = /^\W*(?:count|n|1)\W*$/i;
+/** Lists the forms that may be words alone ("no items", "an item of theirs"). */
+const NUMBERLESS = new Set(['zero', 'one', 'two']);
 
-/** Writes the key a plural's forms share, from one form's segments; undefined for any other key. */
-function pluralOf(segments: readonly string[]) {
-	const m = PLURAL_FORM.exec(segments.at(-1) ?? '');
-	if (!m) return undefined;
-	const path = segments.slice(0, -1).join('\u0000');
-	return (form: string) =>
-		`${path}\u0000${m[1] === undefined ? form : `${m[1]}_${form}`}`;
+const joined = (segments: readonly string[]) => segments.join('\u0000');
+
+/** Finds the plural form a key is of, and the keys of all its forms; undefined for any other key. */
+function pluralOf(segments: readonly string[], has: (key: string) => boolean) {
+	const last = segments.at(-1) ?? '';
+	const at = (key: string) => joined([...segments.slice(0, -1), key]);
+	const [, name, form] = PLURAL_FORM.exec(last) ?? [];
+	const base = form ? name : last;
+	const older = base !== undefined && has(at(`${base}_plural`));
+	if (!form && !older) return undefined;
+	const keys = FORMS.map((f) => at(base === undefined ? f : `${base}_${f}`));
+	return { form: form ?? 'one', keys: older ? [at(base), ...keys] : keys };
 }
 
 /**
@@ -400,39 +467,64 @@ export function wrongPlaceholders(
 		MAY_HOLD.test(text) ? readMessage(text, style) : NONE;
 
 	// Where each plural form has a key of its own, a language has forms the source lacks.
-	const formKeys =
-		style === 'icu' || style === 'none' ? undefined : new Map<string, string>();
-	if (formKeys)
-		for (const row of rows) {
-			const text = textOf(row, source);
-			const at = segments(row.key);
-			if (text && PLURAL_FORM.test(at.at(-1) ?? ''))
-				formKeys.set(
-					`${at.slice(0, -1).join('\u0000')}\u0000${at.at(-1)}`,
-					text
-				);
+	const byKey =
+		style === 'icu' || style === 'none'
+			? undefined
+			: new Map(rows.map((row) => [joined(segments(row.key)), row]));
+	const sourceAt = (key: string) => {
+		const row = byKey?.get(key);
+		return row && textOf(row, source);
+	};
+	/**
+	 * Finds, once per plural, the names two languages or more use that the source lacks: "%{number}" for
+	 * "%{count}", which the code hands over too, written out.
+	 */
+	const countNames = new Map<string, ReadonlySet<string>>();
+	const countNamesOf = (keys: string[], found: ReadonlyMap<string, Found>) => {
+		const known = countNames.get(keys[0]);
+		if (known) return known;
+		const users = new Map<string, Set<string>>();
+		for (const key of keys) {
+			const row = byKey!.get(key);
+			for (const c of row ? columns : []) {
+				const text = textOf(row!, c);
+				for (const name of text ? read(text).found.keys() : [])
+					if (!found.has(name))
+						users.set(name, (users.get(name) ?? new Set()).add(c));
+			}
 		}
+		const names = new Set(
+			[...users].filter(([, by]) => by.size > 1).map(([name]) => name)
+		);
+		countNames.set(keys[0], names);
+		return names;
+	};
 
 	/** Finds what the row's translations are held to; undefined where the source has no text, or a broken one. */
 	const expectedFor = (row: Row, message: Message | undefined) => {
-		const siblings = formKeys && pluralOf(segments(row.key));
-		const forms = siblings
-			? FORMS.flatMap((f) => {
-					const text = formKeys.get(siblings(f));
-					return text ? [read(text)] : [];
-				})
-			: [];
-		if (forms.length > 1) {
+		const plural =
+			byKey && pluralOf(segments(row.key), (key) => !!sourceAt(key));
+		const forms = (plural?.keys ?? []).flatMap((key) => {
+			const text = sourceAt(key);
+			return text ? [read(text)] : [];
+		});
+		if (plural && forms.length > 1) {
 			const found = new Map(forms.flatMap((m) => [...m.found]));
 			// "One item" beside "{{count}} items": a form may leave the count out.
 			const required = new Set(
 				[...found.keys()].filter(
 					(name) =>
-						!/^\W*(?:count|n|1)\W*$/i.test(name)
+						!NUMBERLESS.has(plural.form)
+						&& !COUNT.test(name)
 						&& forms.every((m) => m.found.has(name))
 				)
 			);
-			return { found, required };
+			const counted = [...found.keys()].find((name) => COUNT.test(name));
+			const standsForCount = (name: string, m: Message) =>
+				counted !== undefined
+				&& !m.found.has(counted)
+				&& countNamesOf(plural.keys, found).has(name);
+			return { found, required, counted, standsForCount };
 		}
 		if (!message || message.broken !== undefined) return undefined;
 		return { found: message.found, required: message.always };
@@ -454,8 +546,20 @@ export function wrongPlaceholders(
 			let problems: PlaceholderProblem[] = [];
 			if (message.broken !== undefined)
 				problems = [{ kind: 'broken', at: message.broken }];
-			else if (c !== source && expected)
-				problems = problemsIn(message, expected);
+			else if (c !== source && expected) {
+				problems = problemsIn(message, expected, style);
+				// "{count, plural, …}" where the library reads "{{count}}" shows as it is written.
+				const { counted } = expected;
+				if (
+					counted !== undefined
+					&& !problems.length
+					&& !message.found.has(counted)
+					&& BRANCHED.test(String(row.cells[c]))
+				)
+					problems = [
+						{ kind: 'missing', name: expected.found.get(counted)!.shown }
+					];
+			}
 			if (problems.length) wrong.set(c, { problems });
 		}
 		if (!wrong.size) continue;
@@ -577,8 +681,10 @@ export const wrongPlaceholdersText = (
 	].join('\n');
 
 /**
- * Finds the language the others are held to: the one `named`, where it is among them, else the one that
- * lacks the fewest texts, and the first of equals.
+ * Finds the language the others are held to: the one `named`, where it is among them, else English where
+ * it has nine tenths of the texts the most complete one has, else that one, the first of equals. English
+ * is the source of most catalogs, though seldom their most complete language: the others keep texts it
+ * dropped, and the plural forms it has no use for don't count here.
  */
 export const sourceOf = (
 	rows: readonly Row[],
@@ -587,21 +693,36 @@ export const sourceOf = (
 ): ColumnKey | undefined =>
 	named !== undefined && columns.includes(named)
 		? named
-		: mostComplete(rows, columns);
+		: likelySource(rows, columns);
 
-function mostComplete(
+/** Holds the share of the most complete language's texts English must have to be taken for the source. */
+const ENGLISH_HAS = 0.9;
+/** Matches the key of a plural form English has no use for. */
+const MORE_FORMS = /(?:^|[._])(?:zero|two|few|many)$/;
+
+function likelySource(
 	rows: readonly Row[],
 	columns: readonly ColumnKey[]
 ): ColumnKey | undefined {
-	let best: ColumnKey | undefined;
-	let most = -1;
-	for (const c of columns) {
-		let n = 0;
-		for (const r of rows) {
+	const texts = new Map(columns.map((c) => [c, 0]));
+	for (const r of rows) {
+		if (MORE_FORMS.test(String(r.key))) continue;
+		for (const c of columns) {
 			const v = r.cells[c];
-			if (v !== undefined && v !== null && v !== '') n++;
+			if (v !== undefined && v !== null && v !== '')
+				texts.set(c, texts.get(c)! + 1);
 		}
-		if (n > most) [best, most] = [c, n];
 	}
-	return best;
+	const mostOf = (of: readonly ColumnKey[]) =>
+		of.reduce<ColumnKey | undefined>(
+			(best, c) =>
+				best === undefined || texts.get(c)! > texts.get(best)! ? c : best,
+			undefined
+		);
+	const most = mostOf(columns);
+	const english = mostOf(columns.filter((c) => /^en(?:[-_]|$)/i.test(c)));
+	return english !== undefined
+		&& texts.get(english)! >= texts.get(most!)! * ENGLISH_HAS
+		? english
+		: most;
 }

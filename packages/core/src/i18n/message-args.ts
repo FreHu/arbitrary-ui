@@ -48,6 +48,7 @@ export interface MessageArgs {
 	'app.dropFiles': never;
 	'app.droppedFolderCut': { cut: 'both' | 'deep' | 'files'; depth: string | number; n: string | number; names: string | number };
 	'app.droppedFolderOnce': { names: string | number };
+	'app.editorReadOnly': never;
 	'app.editors': never;
 	'app.empty': never;
 	'app.exactDates': never;

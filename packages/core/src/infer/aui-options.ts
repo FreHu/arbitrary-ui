@@ -1265,7 +1265,7 @@ export const OPTIONS = {
 	split: column(),
 	/**
 	 * On translations compared: names the language the others' placeholders are held to, e.g. "en". Unset,
-	 * the one that lacks the fewest texts (mostComplete).
+	 * sourceOf finds one.
 	 */
 	sourceLanguage: column(),
 	/** With `view: "graph"`: names the column each row joins from, e.g. "origin". */

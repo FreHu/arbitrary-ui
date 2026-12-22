@@ -315,8 +315,8 @@ When you open several files together, they become one document:
 - **Configs and translations** show side by side, one item per key.
   - The placeholders in a translation are colored (`{name}`, `{count, plural, one {# order} …}`), so the words to translate stand out. A message with plural or select branches is colored in any other data too.
   - A translation whose placeholders differ from the source language's is marked, with what is wrong on hover: French says `{cout}` where English says `{count}`. So is a message that can't be read, such as one with a brace left open. **Wrong placeholders** above the table shows these alone.
-  - Another order and other plural forms are no mistake. ICU messages, `{name}`, `{{name}}`, `%{name}` and `%s` are read, one of them per set of translations. Where a set mixes them, nothing is marked.
-  - The source language is the one with the fewest missing texts, underlined in the heading. **Source language** in a column's menu picks another, and **Save view** keeps it.
+  - Another order and other plural forms are no mistake. ICU messages, `{name}`, `{{name}}`, `%{name}`, `%(name)s` and `%s` are read, one of them per set of translations. Where a set mixes them, nothing is marked. HTML that only dresses the text (`<strong>`, `<br>`) may differ.
+  - The source language is underlined in the heading. It is English where English is nearly complete, else the language with the fewest missing texts. **Source language** in a column's menu picks another, and **Save view** keeps it.
 - **Two tables** are compared item by item. What fails only in the first file shows as a chip above the table.
   - In two CSV files, a column of numbers in one compares by value in the other, however they are written in each file (`2.30`, `2.3`), even where a word among them keeps that file's column text.
 - **Two texts**, such as markdown or source code, are compared side by side and line by line.
