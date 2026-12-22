@@ -31,7 +31,7 @@
 	import SelectTrail from './SelectTrail.svelte';
 	import { styleParent } from './shadow';
 	import { pageCss, rootScope } from './web-css';
-	import { pageWebImages } from './web-images.svelte';
+	import { pageWebImages, WebImageAnswers } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
 	import { placedOptions, readied } from '@arbitrary-ui/core/infer/as-shown';
 	import { blockEditPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
@@ -160,6 +160,7 @@
 		localFile,
 		filesBeside,
 		webMedia,
+		imageAnswers,
 		paging,
 		tableTools,
 		dataTools = true,
@@ -235,6 +236,11 @@
 		filesBeside?: FilesBeside;
 		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
+		/**
+		 * Holds the reader's answers to the offer to show this document's images from the web, for a host
+		 * whose preview goes on to another document. Unset, they last as long as the preview.
+		 */
+		imageAnswers?: WebImageAnswers;
 		/** Sets how the reader wants tables paged; unset, each starts with its own default and both controls. */
 		paging?: Paging;
 		/** Puts the host's own layout buttons in the top table's toolbar, in place of Table, Cards and Code. */
@@ -506,7 +512,8 @@
 
 	markOpenApi(() => isOpenApi(doc.value));
 	/** Holds the page's images and CSS from the web that wait for the reader, offered once above it. */
-	const images = pageWebImages();
+	const ownAnswers = new WebImageAnswers();
+	const images = pageWebImages(() => imageAnswers ?? ownAnswers);
 	/** Shows only the value at `at`, a path in the document (Show only this). */
 	const onlyThis = (at: Path) => showOnly(choices, at);
 	const rendering: RenderSettings = {

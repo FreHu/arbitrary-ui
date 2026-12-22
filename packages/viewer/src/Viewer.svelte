@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { WebImageAnswers } from './render/web-images.svelte';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import { cellReading, type Path } from '@arbitrary-ui/core/infer/aui';
@@ -60,6 +61,14 @@
 	const edits = $derived.by(() => {
 		void docName;
 		return new ViewEdits();
+	});
+
+	/** Names the document open, as DocumentReader tells documents apart. */
+	const documentName = $derived(doc.document ?? doc.name);
+	/** Holds the reader's answers on the document's images from the web: another document asks again. */
+	const imageAnswers = $derived.by(() => {
+		void documentName;
+		return new WebImageAnswers();
 	});
 
 	// Not state: `read` alone asks it, and it keeps what it showed between reads.
@@ -235,6 +244,7 @@
 		localFile={host.localFile}
 		filesBeside={host.filesBeside}
 		webMedia={doc.webMedia}
+		{imageAnswers}
 		maximizable={!host.fillsWindow}
 		fills={host.fillsWindow}
 		searchOpener={!host.opensSearch}

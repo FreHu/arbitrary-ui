@@ -110,7 +110,10 @@
 			: {
 					...formatted,
 					text,
-					title: title ?? formatted.title ?? formatted.text
+					title:
+						title
+						?? formatted.title
+						?? (formatted.text === text ? undefined : formatted.text)
 				};
 	});
 	/** Holds the component that shows a plugin's kind. */

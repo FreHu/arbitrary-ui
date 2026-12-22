@@ -31,6 +31,7 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import type { WebImageAnswers } from '../render/web-images.svelte';
 	import { showOnly } from './show-only';
 
 	/**
@@ -49,6 +50,7 @@
 		localFile,
 		filesBeside,
 		webMedia,
+		imageAnswers,
 		source,
 		text,
 		edit,
@@ -102,6 +104,8 @@
 		filesBeside?: FilesBeside;
 		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
+		/** Holds the reader's answers on this document's images from the web (see Preview). */
+		imageAnswers?: WebImageAnswers;
 		/** Holds text that parses to `value` (see DocSource): the schema check copies that, not the value. */
 		source?: DocSource;
 		/** Holds the text `value` was read from (see Preview): what a value shown as code shows. */
@@ -183,6 +187,7 @@
 		{localFile}
 		{filesBeside}
 		{webMedia}
+		{imageAnswers}
 		{maximizable}
 		{searchOpener}
 		{openSearch}

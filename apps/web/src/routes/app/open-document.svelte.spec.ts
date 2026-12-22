@@ -179,6 +179,53 @@ describe('what opens', () => {
 		}
 	);
 
+	it('keeps the answers on images from the web by document: back at it they hold, another asks', async () => {
+		const { od } = await start();
+		const answersTo = async (open: () => unknown) => {
+			await open();
+			return od.shown.imageAnswers;
+		};
+		const example = (id: string) =>
+			od.openExample(allExamples.find((e) => e.id === id)!);
+		const both = [{ id: 'a.json' }, { id: 'c.json' }];
+		const again: (() => unknown)[] = [
+			() => od.openFile({ id: 'f', path: 'a.json' }),
+			() => od.openFile({ id: 'f', path: 'b.json' }),
+			() => od.openFile({ id: 'a.json' }),
+			() => example('orders'),
+			() => example('csv-export'),
+			() => od.openRemembered(both)
+		];
+		const first = [];
+		for (const open of again) first.push(await answersTo(open));
+		expect(new Set(first).size).toBe(again.length);
+		for (const [i, open] of again.entries())
+			expect(await answersTo(open)).toBe(first[i]);
+		// Text and files the browser doesn't remember are a new document each time.
+		const once: (() => unknown)[] = [
+			() => od.openText('[1]'),
+			() => od.openText('[1]'),
+			() => od.openFiles([new File(['[1]'], 'x.json')]),
+			() => od.openFiles([new File(['[1]'], 'x.json')])
+		];
+		const each = [];
+		for (const open of once) each.push(await answersTo(open));
+		expect(new Set([...first, ...each]).size).toBe(first.length + each.length);
+		// Dropped files compared come back with their answers, and so does a file read in another encoding.
+		const dropped = await answersTo(() =>
+			od.openFiles([
+				new File(['{"n": 1}'], 'x.json'),
+				new File(['{"n": 2}'], 'y.json')
+			])
+		);
+		const kept = od.keepComparison([])!;
+		od.openText('[1]');
+		expect(await answersTo(() => od.reopenComparison(kept))).toBe(dropped);
+		expect(await answersTo(() => od.readAs('x.json', 'windows-1250'))).toBe(
+			dropped
+		);
+	});
+
 	it('a file from disk brings its options and CSS, applied at once; the next one’s broken options show none of them', async () => {
 		const { od } = await start();
 		await od.openFile({ id: 'f', path: 'a.json' });

@@ -1,24 +1,24 @@
-<!-- Delete confirmation dialog. -->
+<!-- Shows the question `ask` holds: a delete, a schema replaced, a file saved as UTF-8, starting over. -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { deleteAsk } from './ask-delete.svelte';
+	import { asked } from './ask.svelte';
 	import QuestionDialog from './QuestionDialog.svelte';
 </script>
 
-{#if deleteAsk.current}
-	{const ask = $derived(deleteAsk.current)}
+{#if asked.current}
+	{const question = $derived(asked.current)}
 	<QuestionDialog
-		title={t('folders.deleteTitle')}
-		body={ask.message}
-		no={t('common.cancel')}
-		onanswer={ask.answer}
+		title={question.title}
+		body={question.body}
+		no={question.no ?? t('common.cancel')}
+		onanswer={question.answer}
 	>
 		{#snippet yes(answer)}
 			<button
-				class="danger"
+				class={question.danger ? 'danger' : 'primary-button'}
 				onclick={answer}
 			>
-				{t('folders.deleteNow')}
+				{question.yes}
 			</button>
 		{/snippet}
 	</QuestionDialog>

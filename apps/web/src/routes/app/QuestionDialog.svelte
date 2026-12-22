@@ -1,4 +1,5 @@
-<!-- A question that waits for an answer: the safe answer first and focused, which Escape gives too. -->
+<!-- A question that waits for an answer: the safe answer first, which Escape gives too, and focused unless
+     the question holds a field. Closed, it gives the focus back to what had it. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
@@ -7,22 +8,30 @@
 		body,
 		no,
 		yes,
+		children,
 		onanswer
 	}: {
 		title: string;
-		body: string;
+		body?: string;
 		/** Words the safe answer's button. */
 		no: string;
 		/** Draws the other answer's button, which calls what it is given. */
 		yes: Snippet<[answer: () => void]>;
+		/** Draws what the question asks to fill in, which takes the focus itself. */
+		children?: Snippet;
 		onanswer: (yes: boolean) => void;
 	} = $props();
 
 	const heading = $props.id();
 
-	/** Puts the dialog in the top layer, above everything. */
+	/** Puts the dialog in the top layer, above everything, until it goes. */
 	function modal(node: HTMLDialogElement) {
+		const before = document.activeElement;
 		node.showModal();
+		return () => {
+			// Taken off the page rather than closed, a dialog leaves the focus nowhere.
+			if (before instanceof HTMLElement && before.isConnected) before.focus();
+		};
 	}
 </script>
 
@@ -38,12 +47,13 @@
 	>
 		{title}
 	</h2>
-	<p class="question-body">{body}</p>
+	{#if body}<p class="question-body">{body}</p>{/if}
+	{@render children?.()}
 	<div class="answers">
 		<!-- svelte-ignore a11y_autofocus -->
 		<button
 			class="secondary-button"
-			autofocus
+			autofocus={!children}
 			onclick={() => onanswer(false)}
 		>
 			{no}

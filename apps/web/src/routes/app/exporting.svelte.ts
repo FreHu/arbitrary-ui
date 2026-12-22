@@ -1,4 +1,5 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { ask } from './ask.svelte';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	canCopyWithAddedFields,
@@ -218,6 +219,20 @@ export class Exporting {
 		if (copy) downloadDataCopy(copy);
 	}
 
+	/** Asks before a schema is replaced; no too where Back opened another document while the question was open. */
+	async #mayReplaceSchema(body: string): Promise<boolean> {
+		const { work } = this.#doc();
+		const { current } = this.#ws;
+		const yes = await ask({
+			title: t('app.schemaReplaceTitle'),
+			body,
+			yes: t('app.schemaReplaceNow')
+		});
+		return (
+			yes && this.#ws.current === current && this.#doc().work.text === work.text
+		);
+	}
+
 	/**
 	 * Exports the data's JSON Schema, as `infer-schema` writes it: beside the open file, where the page
 	 * reads it at once, else downloaded.
@@ -229,7 +244,7 @@ export class Exporting {
 		if (
 			ws.current
 			&& work.schema.trim()
-			&& !confirm(t('app.schemaReplace', { name }))
+			&& !(await this.#mayReplaceSchema(t('app.schemaReplace', { name })))
 		)
 			return;
 		const made = checkedSchemaFile(work.value);
@@ -254,15 +269,15 @@ export class Exporting {
 	 * Makes the data's JSON Schema in the Schema tab, asking before it replaces the one there. The tab
 	 * writes it beside an open file, as it writes what is typed into it.
 	 */
-	makeSchemaInTab() {
+	async makeSchemaInTab() {
 		const { work } = this.#doc();
 		const name = sidecarNames(work.name).schema;
 		const onDisk = !!this.#ws.current;
 		if (
 			work.schema.trim()
-			&& !confirm(
+			&& !(await this.#mayReplaceSchema(
 				onDisk ? t('app.schemaReplace', { name }) : t('app.schemaReplaceTab')
-			)
+			))
 		)
 			return;
 		const made = checkedSchemaFile(work.value);

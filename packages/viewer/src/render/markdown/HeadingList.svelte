@@ -5,6 +5,7 @@
 	import type { MarkdownHeading } from '@arbitrary-ui/core/infer/markdown';
 	import { tick } from 'svelte';
 	import { inBackground } from '../in-background';
+	import { whenCut } from '../tooltip.svelte.ts';
 
 	/**
 	 * Shows a markdown file's headings as a list to go to, indented by level, the one being read marked,
@@ -117,7 +118,7 @@
 				aria-current={i === current ? 'location' : undefined}
 				data-heading={i}
 				data-path={pathOf?.(i)}
-				title={h.text.length > 60 ? h.text : undefined}
+				{@attach whenCut()}
 				onclick={() => onpick(i)}
 			>
 				{@render hiddenText(h.text)}

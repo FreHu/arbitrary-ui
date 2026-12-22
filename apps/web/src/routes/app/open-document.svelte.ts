@@ -16,9 +16,11 @@ import {
 } from '@arbitrary-ui/core/input/decode';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import { loneDataFile } from '@arbitrary-ui/core/input/sidecar';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { load } from '@arbitrary-ui/core/input/storage';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { WebImageAnswers } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
 import type { TextChange } from '@arbitrary-ui/viewer/types';
 import type {
@@ -63,6 +65,8 @@ export interface KeptComparison {
 	arrivedOptions: string | undefined;
 	/** Holds the reader's choices in the view, not saved yet: they come back as they were. */
 	choices: Choice[];
+	/** Holds the reader's answers on its images from the web. */
+	imageAnswers: WebImageAnswers;
 }
 
 /** Names where an example's options, as this browser changed them, are kept: they come back with it. */
@@ -134,6 +138,14 @@ export class OpenDocument {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	#kept = new Map<number, KeptComparison>();
 
+	/**
+	 * Holds the reader's answers on the images from the web of each document that can be opened again (a
+	 * file, an example, remembered files compared), until the page is left: going back doesn't ask twice.
+	 */
+	// Not state: read once as a document opens.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	#imageAnswers = new Map<string, WebImageAnswers>();
+
 	/** Starts on `init`, what the last visit left or nothing. */
 	constructor(ctx: ShownContext, host: OpenDocumentHost, init: ShownInit = {}) {
 		this.#ctx = ctx;
@@ -176,6 +188,16 @@ export class OpenDocument {
 		if (how.shows !== false) this.#host.opened();
 	}
 
+	/** Finds the answers kept for the document `id` names (its files, or its example), or starts them. */
+	#answersFor(id: Current[] | { example: string }): WebImageAnswers {
+		const key = stringify(
+			Array.isArray(id) ? id.map((f) => [f.id, f.path ?? null]) : id
+		);
+		const kept = this.#imageAnswers.get(key) ?? new WebImageAnswers();
+		this.#imageAnswers.set(key, kept);
+		return kept;
+	}
+
 	#make(init: ShownInit) {
 		return new ShownDoc(this.#ctx, init);
 	}
@@ -191,6 +213,7 @@ export class OpenDocument {
 			...contentOf(d),
 			skippedFiles: d.unreadable ?? [],
 			guessed: d.file && uncertain(d.file.decoded) ? [d.file] : [],
+			imageAnswers: this.#answersFor([at]),
 			...extra
 		});
 		next.readFromBytes(d.file);
@@ -249,6 +272,9 @@ export class OpenDocument {
 			rulesFrom: s.rules,
 			comparison: s.comparison,
 			aboutOpened: s.aboutOpened,
+			...(extra.compared && {
+				imageAnswers: this.#answersFor(extra.compared)
+			}),
 			...extra
 		});
 		// One file read from its bytes shows as its value and keeps what it states, its aui file
@@ -315,6 +341,7 @@ export class OpenDocument {
 			this.#make({
 				exampleId: e.id,
 				besideExample: e,
+				imageAnswers: this.#answersFor({ example: e.id }),
 				...exampleContent(l, e.id)
 			})
 		);
@@ -341,6 +368,7 @@ export class OpenDocument {
 				this.#make({
 					exampleId: e.id,
 					besideExample: e,
+					imageAnswers: this.#answersFor({ example: e.id }),
 					...exampleContent(l, e.id)
 				}),
 				{ shows: false }
@@ -392,6 +420,7 @@ export class OpenDocument {
 				compared: was.compared,
 				rulesName: was.rulesName,
 				choices: was.viewEdits.choices.list,
+				imageAnswers: was.imageAnswers,
 				css: was.css,
 				...(edited && {
 					auiText: was.auiText,
@@ -437,7 +466,8 @@ export class OpenDocument {
 			rulesName: s.rulesName,
 			auiText: s.auiText,
 			arrivedOptions: s.arrivedOptions,
-			choices
+			choices,
+			imageAnswers: s.imageAnswers
 		});
 		return id;
 	}
@@ -452,7 +482,8 @@ export class OpenDocument {
 			rulesName: k.rulesName,
 			auiText: k.auiText,
 			arrivedOptions: k.arrivedOptions,
-			choices: k.choices
+			choices: k.choices,
+			imageAnswers: k.imageAnswers
 		});
 	}
 }

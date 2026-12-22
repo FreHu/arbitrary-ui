@@ -201,6 +201,12 @@ export default defineConfig(
 		}
 	},
 	{
+		// The app asks in its own dialogs (ask.svelte.ts). The browser's look foreign, and closing one gives the
+		// window its focus back, which lists the open folder again.
+		files: ['apps/web/src/**'],
+		rules: { 'no-alert': 'error' }
+	},
+	{
 		// Files on disk change under the page: one gone since it was listed mustn't sink the rest.
 		files: ['apps/web/src/web/workspace/**'],
 		rules: {

@@ -26,11 +26,11 @@ import {
 	type FolderMode
 } from '#web/workspace/listing.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
-import { askToDelete } from './ask-delete.svelte';
+import { askToDelete } from './ask.svelte';
 import {
 	confirmRemove,
-	promptCreate,
-	promptRename,
+	askCreate,
+	askRename,
 	renameEdit
 } from './file-actions';
 
@@ -133,7 +133,7 @@ function onDiskCommands(
 			? (['file', 'folder'] as const).map((kind) => ({
 					label: t(kind === 'file' ? 'folders.newFile' : 'folders.newFolder'),
 					icon: kind === 'file' ? IconFilePlus : IconFolderPlus,
-					run: attempt(() => promptCreate(c.ws, c.id, path, kind))
+					run: attempt(() => askCreate(c.ws, c.id, path, kind))
 				}))
 			: []),
 		inPlace
@@ -146,7 +146,7 @@ function onDiskCommands(
 			: {
 					label: t('folders.rename'),
 					icon: IconPencil,
-					run: attempt(() => promptRename(c.ws, c.id, path))
+					run: attempt(() => askRename(c.ws, c.id, path))
 				},
 		...(folder
 			? []

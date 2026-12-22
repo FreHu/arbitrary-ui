@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
+	import {
+		tooltip,
+		whenCut
+	} from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import IconExternalLink from '~icons/lucide/external-link';
 	import {
@@ -240,7 +243,7 @@
 		<div class="actions">
 			<span
 				class="address"
-				{@attach tooltip(() => current.url)}
+				{@attach whenCut()}
 			>
 				{current.method}
 				{current.url}

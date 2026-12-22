@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { DELAY, addTooltip } from './tooltip.svelte.ts';
+import { DELAY, addTooltip, cutsText } from './tooltip.svelte.ts';
 import './layout.css';
 
 let cleanup: (() => void)[] = [];
@@ -256,3 +256,98 @@ describe('a tooltip', () => {
 });
 
 const DELAY_AND_MORE = DELAY + 500;
+
+describe('a tooltip only for text that is cut', () => {
+	/** Puts a line of text `style`d on the page, with the tooltip. */
+	function line(style: string, text = 'unitPrice text, 9–20 chars · 6 unique') {
+		const scaled = document.createElement('div');
+		const el = document.createElement('div');
+		el.textContent = text;
+		el.tabIndex = 0;
+		el.style.cssText = `font: 16px/1.5 monospace; overflow: hidden; ${style}`;
+		scaled.append(el);
+		document.body.append(scaled);
+		const tip = addTooltip(el, undefined, { whenCut: true });
+		cleanup.push(() => {
+			tip.destroy();
+			scaled.remove();
+		});
+		return { el, scaled };
+	}
+	const ONE = 'white-space: nowrap; text-overflow: ellipsis;';
+	const shown = () => document.querySelector('[role=tooltip]')?.textContent;
+	function hover(el: Element) {
+		scrollTo(0, 0);
+		enter(el);
+		vi.advanceTimersByTime(DELAY * 3);
+		const text = shown();
+		leave(el);
+		return text;
+	}
+
+	it('shows the whole while it is cut, measured anew each time', async () => {
+		await pause(DELAY);
+		stopClock();
+		const { el } = line(`${ONE} width: 120px`);
+		expect(hover(el)).toBe(el.textContent);
+		el.style.width = '600px';
+		expect(hover(el)).toBeUndefined();
+		// Nothing for a screen reader: it hears the text whole.
+		expect(el.hasAttribute('aria-description')).toBe(false);
+	});
+
+	it('shows on keyboard focus and on a long press', async () => {
+		await pause(DELAY);
+		const { el } = line(`${ONE} width: 120px`);
+		const before = document.createElement('input');
+		el.before(before);
+		before.focus();
+		await userEvent.keyboard('{Tab}');
+		expect(shown()).toBe(el.textContent);
+		el.blur();
+		expect(shown()).toBeUndefined();
+		stopClock();
+		touch(el, 'pointerdown');
+		vi.advanceTimersByTime(600);
+		expect(shown()).toBe(el.textContent);
+	});
+
+	it('counts lines hidden by a clamp, not letters that reach past a tight line', () => {
+		const clamp = (lines: number) =>
+			line(
+				`width: 120px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: ${lines}`
+			).el;
+		expect(cutsText(clamp(2))).toBe(true);
+		expect(cutsText(clamp(9))).toBe(false);
+		expect(
+			cutsText(line('width: max-content; line-height: 0.9', 'gjpqy').el)
+		).toBe(false);
+	});
+
+	it('is right to a fraction of a pixel, at any zoom and scale', () => {
+		const { el, scaled } = line(`${ONE} padding: 0 4px; border: 1px solid`);
+		el.style.boxSizing = 'border-box';
+		for (const how of [
+			'',
+			'transform: scale(0.37)',
+			'transform: scale(2.3)',
+			'zoom: 0.9',
+			'zoom: 1.25'
+		]) {
+			scaled.style.cssText = `width: 900px; transform-origin: 0 0; ${how}`;
+			// Letters take their own widths at each zoom.
+			el.style.width = 'max-content';
+			const whole = parseFloat(getComputedStyle(el).width);
+			for (const [by, cut] of [
+				[-20, true],
+				[-0.4, true],
+				[0, false],
+				[0.4, false],
+				[30, false]
+			] as const) {
+				el.style.width = `${whole + by}px`;
+				expect(cutsText(el), `${how} ${by}`).toBe(cut);
+			}
+		}
+	});
+});

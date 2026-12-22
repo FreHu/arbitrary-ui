@@ -1,7 +1,7 @@
 // Builds the Orca plugin into build/: the editor's one script and stylesheet into build/editor,
 // beside the manifest and a page per suffix (src/plugin-files.ts). The bundled fonts are left out:
-// the editor reads in Orca's. So are exifr, which reads image files, and chardet, which guesses the
-// encoding of bytes: Orca gives the editor decoded text only.
+// the editor reads in Orca's. So are exifr, which reads photos, and chardet, which guesses a
+// text's encoding: the plugin opens no photos, and Orca gives it text already decoded.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';

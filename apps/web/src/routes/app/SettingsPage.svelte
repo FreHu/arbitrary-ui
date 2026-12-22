@@ -6,7 +6,11 @@
 	 */
 	import { dateFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+	import {
+		inBackground,
+		startInBackground
+	} from '@arbitrary-ui/viewer/render/in-background';
+	import { ask } from './ask.svelte';
 	import DisplaySettingsFields from '@arbitrary-ui/viewer/render/DisplaySettingsFields.svelte';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import type { License } from '#web/license.svelte.ts';
@@ -131,13 +135,18 @@
 			<p class="hint">{t('settings.startOverHint')}</p>
 			<button
 				class="secondary-button own-width"
-				onclick={() => {
-					if (!confirm(t('settings.startOverConfirm'))) return;
+				onclick={startInBackground(async () => {
+					const yes = await ask({
+						title: t('settings.startOver'),
+						body: t('settings.startOverConfirm'),
+						yes: t('settings.startOver'),
+						danger: true
+					});
+					if (!yes) return;
+					await startOver();
 					// Reloads without the address's query, so nothing it names opens again.
-					inBackground(
-						startOver().then(() => location.assign(location.pathname))
-					);
-				}}
+					location.assign(location.pathname);
+				})}
 			>
 				{t('settings.startOver')}
 			</button>

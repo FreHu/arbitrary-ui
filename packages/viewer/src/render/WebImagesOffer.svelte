@@ -28,7 +28,7 @@
 	) {
 		const onPage = { count: one.count, n: formatCount(one.count) };
 		if (!(await mayLoad(s, one.url, 'image', button, onPage))) return;
-		if (!allowsWeb(s.webMedia, one.url)) images.shownSites.add(one.site);
+		if (!allowsWeb(s.webMedia, one.url)) images.showSite(one.site);
 	}
 </script>
 
@@ -41,7 +41,7 @@
 		<div class="answers">
 			<button
 				class="secondary-button"
-				onclick={() => (images.shown = true)}
+				onclick={() => images.showAll()}
 			>
 				{t('webMedia.imagesShow', { count })}
 			</button>

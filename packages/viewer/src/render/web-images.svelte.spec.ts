@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { loadLanguage } from '@arbitrary-ui/core/i18n/index';
+import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import Preview from './Preview.svelte';
 import type { WebMedia } from './context';
 import './layout.css';
@@ -45,6 +46,44 @@ const answers = () =>
 	);
 
 describe("the page's offer of images from the web", () => {
+	it('puts its answers below the text rather than beside more than two lines of it', async () => {
+		await page.viewport(1300, 800);
+		const { container } = await render(Preview, {
+			value: PHOTOS,
+			webMedia: media()
+		});
+		await expect.poll(answers).toHaveLength(3);
+		const offer = document.querySelector<HTMLElement>('.au-web-images')!;
+		const text = offer.querySelector('p')!;
+		const buttons = offer.querySelector('.answers')!;
+		const seen = new Set<string>();
+		try {
+			for (const language of ['en', 'cs', 'sk', 'uk']) {
+				await loadLanguage(language);
+				useLanguage(language);
+				await expect
+					.poll(() => text.textContent)
+					.toContain(t('webMedia.privacy'));
+				// The note's own width counts, not the window's.
+				for (let width = 280; width <= 1280; width += 40) {
+					container.style.width = `${width}px`;
+					const lines = Math.round(
+						text.offsetHeight / parseFloat(getComputedStyle(text).lineHeight)
+					);
+					const beside =
+						buttons.getBoundingClientRect().top
+						< text.getBoundingClientRect().bottom;
+					seen.add(beside ? 'beside' : 'below');
+					if (beside) expect(lines, `${language} at ${width}`).toBeLessThan(3);
+					expect(offer.scrollWidth).toBeLessThanOrEqual(offer.clientWidth);
+				}
+			}
+		} finally {
+			useLanguage('en');
+		}
+		expect([...seen].sort()).toEqual(['below', 'beside']);
+	});
+
 	it('counts the images in table cells and offers their sites', async () => {
 		await render(Preview, { value: PHOTOS, webMedia: media() });
 		await expect

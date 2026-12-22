@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
+	import {
+		tooltip,
+		whenCut
+	} from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { t } from '../i18n/index';
 	import { clock } from './audio';
 	import ClockTime from './ClockTime.svelte';
@@ -30,11 +33,14 @@
 		[song?.artist, song?.album].filter(Boolean).join(' · ')
 	);
 	/** Says why the song didn't play, where its byline says it didn't; else the title and byline in full. */
-	const namesTitle = $derived.by(() => {
-		if (song && player.failure)
-			return failureTitle(player.failure, song.src, song.onWeb);
-		return song && byline ? `${song.title} · ${byline}` : undefined;
-	});
+	/** Says why the song didn't play. */
+	const failure = $derived(
+		song && player.failure && failureTitle(player.failure, song.src, song.onWeb)
+	);
+	/** Gives both names as they show, CSS drawing the dot between them. */
+	const names = $derived(
+		song && byline ? `${song.title} · ${byline}` : song?.title
+	);
 </script>
 
 {#if song}
@@ -60,7 +66,7 @@
 		<div class="what">
 			<span
 				class="names"
-				{@attach tooltip(() => namesTitle)}
+				{@attach failure ? tooltip(() => failure) : whenCut(() => names)}
 			>
 				<span class="title">{song.title}</span>
 				{#if player.failed}

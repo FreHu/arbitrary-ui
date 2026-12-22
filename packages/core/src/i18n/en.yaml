@@ -311,7 +311,8 @@ app:
   # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
   empty: 'Open a file, drop one here, or pick an example.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
-  exactDates: 'Exact dates'
+  # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
+  exactDates: 'Exact'
   # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
   # document as a standalone page.
   exportPage: 'Export'
@@ -341,6 +342,10 @@ app:
   exportAsSchema: 'JSON Schema of this data'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsSchemaHint: 'Written from what the viewer detected. Values that look like mistakes are left outside it.'
+  # Heading of the dialog that asks before a schema made from the data replaces the one there.
+  schemaReplaceTitle: 'Replace the schema'
+  # Button in that dialog: replaces it. A verb.
+  schemaReplaceNow: 'Replace schema'
   # Asked before a schema made from the data replaces the data's schema file.
   schemaReplace: 'The data already has a schema. Write one made from the data over “{name}”?'
   # After the schema was written beside the data file.
@@ -373,8 +378,8 @@ app:
   fonts: 'Fonts'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
   fontsApp: 'Inter and JetBrains Mono'
-  # Option in the fonts dropdown: the fonts installed on the reader's device.
-  fontsSystem: 'System fonts'
+  # Option in the fonts dropdown: the fonts installed on the reader's device. The label says "fonts" already.
+  fontsSystem: 'System'
   # Tooltip on the fonts dropdown.
   fontsTitle: 'System fonts are the ones on your device. Exported pages then use the fonts of whoever opens them.'
   # Label above the dropdown in the display settings that picks how large the text is.
@@ -392,7 +397,7 @@ app:
   pageWidthTitle: 'How wide a markdown page runs: its text and tables in a column in the middle, or across the whole page, which gives wide tables room.'
   # Options in that dropdown: a column of a readable width in the middle, or the whole width.
   pageWidthColumn: 'Column'
-  pageWidthFull: 'Full width'
+  pageWidthFull: 'Full'
   # Button label above the editor. A verb: reformats the text.
   format: 'Format'
   # Tooltip on the Format button.
@@ -461,7 +466,8 @@ app:
   # disk.
   loadFromDisk: 'Load from disk'
   # Option in the time zone dropdown: use the computer's own time zone. The other option is UTC.
-  localTime: 'Local time'
+  # The dropdown's label (timeZone) says of what: the option doesn't repeat it, and agrees with it in gender.
+  localTime: 'Local'
   # Last line of an error list. # is how many errors are not shown.
   moreErrors: '{count, plural, other {…and # more}}'
   # Tile on the home page. A verb: opens the file picker.
@@ -495,7 +501,8 @@ app:
   # the structure, also a panel and its toggle on the rail.
   preview: 'Preview'
   # Option in the date style dropdown: dates shown as time from now, e.g. "3 days ago".
-  relativeDates: 'Relative dates'
+  # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
+  relativeDates: 'Relative'
   # Screen-reader name of the draggable divider between the editor (above) and the preview (below).
   resizeRows: 'Resize editor and preview, one above the other'
   # Screen-reader name of the line above the list of matches, dragged to make the list taller.
@@ -2136,11 +2143,14 @@ settings:
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Page controls'
   # Option in that dropdown: the page buttons sit above the table.
-  pagerTop: 'Above the table'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerTop: 'Above'
   # Option in that dropdown: the page buttons sit below the table.
-  pagerBottom: 'Below the table'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerBottom: 'Below'
   # Option in that dropdown: the page buttons sit above and below the table.
-  pagerBoth: 'Above and below the table'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerBoth: 'Above and below'
   # Tooltip on that dropdown: what the page buttons hold.
   pagerTitle: 'Where a table puts its page buttons and the choice of items per page.'
   # Heading of the web app's settings section that puts the app back as on a first visit, and the
@@ -2188,8 +2198,10 @@ folders:
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Rename…'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
+  # Button in the dialog that asks for a folder's new name: renames it. A verb.
+  renameNow: 'Rename'
   # Screen-reader name of the field a file or folder's new name is typed into, in place of its
-  # name. {name} is the current name.
+  # name, and the heading of the dialog that asks for a folder's. {name} is the current name.
   renameTo: 'New name for “{name}”'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Examples'
@@ -2212,12 +2224,16 @@ folders:
   walking: '{count, plural, =0 {Listing the files in all subfolders…} other {Listing the files in all subfolders: {n} so far…}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'New file…'
-  # Question in the browser dialog that asks for the new file's name.
+  # Heading of the dialog that asks for the new file's name, and the screen-reader name of its field.
   newFileName: 'Name of the new file'
+  # Button in that dialog: makes the file. A verb.
+  createFile: 'Create file'
   # Button under an opened folder's table: asks for a name and makes an empty subfolder of it there.
   newFolder: 'New folder…'
-  # Question in the browser dialog that asks for the new folder's name.
+  # Heading of the dialog that asks for the new folder's name, and the screen-reader name of its field.
   newFolderName: 'Name of the new folder'
+  # Button in that dialog: makes the folder. A verb.
+  createFolder: 'Create folder'
   # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
   openHere: 'Open here'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
@@ -3012,7 +3028,7 @@ webMedia:
   # Button: the same for a domain and every site under it. {domain} is the domain, e.g. example.com.
   alwaysDomain: 'Always from {domain} and its subdomains'
   # Under those buttons.
-  alwaysNote: 'The settings list the sites you allowed, and take one off again.'
+  alwaysNote: 'The settings list the sites you allowed, and let you remove them.'
   # Checkbox in the display settings.
   setting: 'Load media from every site'
   # Tooltip on that checkbox.

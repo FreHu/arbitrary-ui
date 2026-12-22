@@ -7,7 +7,9 @@ import {
 	FOLDER_MODES,
 	fileRows,
 	fileTableOptions,
-	levelRows
+	levelRows,
+	withRead,
+	type FileDetails
 } from './listing.ts';
 
 /** Builds files as listed in a folder; the rows read only their paths and names. */
@@ -137,5 +139,27 @@ describe("the listing's own options", () => {
 				for (const f of formulas)
 					expect(checkFormula(f, shape), `${mode} ${key}: ${f}`).toEqual([]);
 			}
+	});
+});
+
+describe('what is read of files again', () => {
+	const files = listed('a.jpg', 'b.jpg');
+	const photo = { camera: 'Pixel 9', taken: '2026-05-01' };
+	const known: FileDetails = new Map([
+		['a.jpg', { size: 10, ...photo }],
+		['b.jpg', { size: 20, ...photo }]
+	]);
+	const columns = () => ['camera', 'taken'];
+	const read = (d: FileDetails, some = files) =>
+		withRead(known, some, { columns, read: async () => d }, d);
+
+	it('goes where a file says it no longer, what else is known of it staying', () => {
+		const now = read(new Map([['a.jpg', { taken: '2026-05-01' }]]), [files[0]]);
+		expect(now.get('a.jpg')).toEqual({ size: 10, taken: '2026-05-01' });
+		expect(now.get('b.jpg')).toEqual({ size: 20, ...photo });
+	});
+
+	it('goes whole of a file that can no longer be read', () => {
+		expect(read(new Map()).get('b.jpg')).toEqual({ size: 20 });
 	});
 });

@@ -143,8 +143,9 @@
 		}
 	}
 
-	/* A note on a tint that asks the reader about something: a sentence filling the row and its answers
-	   as small buttons (the web images offer, the music block's web songs). */
+	/* A note that asks the reader about something, in a note's colors: a sentence filling the row and
+	   its answers as small buttons (the web images offer, the music block's web songs). The answers go
+	   below where the note leaves the sentence less than its basis: about two lines of it. */
 	.ask-note {
 		display: flex;
 		flex-wrap: wrap;
@@ -152,12 +153,13 @@
 		gap: 0.5rem 1rem;
 		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-lg);
-		background-color: var(--color-subtle);
-		color: var(--color-muted);
+		background-color: var(--color-accent-soft);
+		color: var(--color-ink-soft);
 		font-size: var(--text-sm);
 		line-height: var(--text-sm--line-height);
 		& p {
-			flex: 1 1 20rem;
+			flex: 1 1 36rem;
+			min-width: 0;
 		}
 		& button {
 			padding-block: 0.125rem;

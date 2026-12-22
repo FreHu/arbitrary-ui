@@ -145,8 +145,8 @@
 				</label>
 			{/if}
 		</div>
-		<!-- The fonts, then their size, on one line. -->
-		<div class="pair">
+		<!-- The fonts, then whether an export carries them, on one line; under it the text's size and the page's width. -->
+		<div class="pair wide">
 			{#if offered('fonts')}
 				<label
 					class="field small-label"
@@ -162,6 +162,22 @@
 					</select>
 				</label>
 			{/if}
+			<!-- With the system's fonts picked above, every page is exported with them. -->
+			{#if exportsPages && settings.fonts !== 'system'}
+				<label
+					class="check-label check beside-field"
+					{@attach tooltip(() => t('settings.exportSystemFontsTitle'))}
+				>
+					<input
+						type="checkbox"
+						bind:checked={settings.exportSystemFonts}
+						class="checkbox"
+					/>
+					{t('settings.exportSystemFonts')}
+				</label>
+			{/if}
+		</div>
+		<div class="pair wide">
 			<label
 				class="field small-label"
 				{@attach tooltip(() => t('app.textSizeTitle'))}
@@ -191,20 +207,6 @@
 				</select>
 			</label>
 		</div>
-		<!-- With the system's fonts picked above, every page is exported with them. -->
-		{#if exportsPages && settings.fonts !== 'system'}
-			<label
-				class="check-label check"
-				{@attach tooltip(() => t('settings.exportSystemFontsTitle'))}
-			>
-				<input
-					type="checkbox"
-					bind:checked={settings.exportSystemFonts}
-					class="checkbox"
-				/>
-				{t('settings.exportSystemFonts')}
-			</label>
-		{/if}
 	</fieldset>
 
 	<fieldset class="section">
@@ -408,6 +410,7 @@
 	@layer reset, base, components;
 	@layer components {
 		.settings-fields {
+			container-type: inline-size;
 			display: flex;
 			flex-direction: column;
 			gap: 1.25rem;
@@ -436,15 +439,25 @@
 				color: var(--color-ink);
 			}
 		}
-		/* Two fields side by side, each half; one alone takes the line. */
-		/* Two related picks side by side where there is room for both (a settings page), one above the
-		   other where there isn't (VS Code's popup). */
+		/* Two related picks side by side, each half, where there is room for both (a settings page), one above
+		   the other where there isn't (VS Code's popup). One alone takes the line. */
 		.pair {
 			display: grid;
 			grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 			gap: 0.75rem;
 			&:empty {
 				display: none;
+			}
+		}
+		/* Picks with long words, a font's names: on a phone, one above the other. */
+		.pair.wide {
+			grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		}
+		/* Side by side (two columns of 12rem and their gap), its first line is level with the text of the field
+		   beside it: under that field's label. */
+		@container (width >= 24.75rem) {
+			.beside-field {
+				padding-top: calc(1lh + 0.5625rem);
 			}
 		}
 		.check {

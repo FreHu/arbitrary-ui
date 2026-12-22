@@ -13,7 +13,7 @@ import { decks } from '#web/workspace/test-plugin.ts';
 import { handOver, takeHandedOver } from '#web/workspace/handover.ts';
 import { EditorView } from '@codemirror/view';
 import Page from './+page.svelte';
-import { deleteAsk } from './ask-delete.svelte';
+import { asked, nameAsked } from './ask.svelte';
 import { KEPT_TEXT } from './kept-text';
 import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
 import {
@@ -34,7 +34,8 @@ const NOTHING_KEPT = { [KEPT_TEXT]: '{"text":""}' };
 
 afterEach(async () => {
 	// A question left open would open again over the next test's page.
-	deleteAsk.current?.answer(false);
+	asked.current?.answer(false);
+	nameAsked.current?.close();
 	history.replaceState(null, '', testAddress);
 	localStorage.clear();
 	sessionStorage.clear();
@@ -132,6 +133,18 @@ const trailNames = () =>
 	[...document.querySelectorAll('#trail li')].map((li) =>
 		li.textContent.trim()
 	);
+
+/** Finds the dialog that asks for a name, once it shows: its field and the button that uses it. */
+async function nameDialog(yes: string) {
+	const field = page.getByRole('dialog').getByRole('textbox');
+	await expect.element(field).toHaveFocus();
+	return {
+		field,
+		use: page.getByRole('dialog').getByRole('button', { name: yes }),
+		problem: () =>
+			document.querySelector('dialog [role=alert]')?.textContent.trim()
+	};
+}
 
 const skipped = () => page.getByText(/^Skipped/);
 
@@ -1257,31 +1270,90 @@ describe('a folder', { timeout: 60_000 }, () => {
 	it('makes a file and a folder in the folder on show, asking their names: the folder, empty, a row of its own', async () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
-		const answers = ['made.json', 'drafts'];
-		const asked = vi
-			.spyOn(window, 'prompt')
-			.mockImplementation(() => answers.shift() ?? null);
-		try {
-			await page.getByRole('button', { name: t('folders.newFile') }).click();
-			await expect
-				.element(page.getByRole('link', { name: 'made.json' }))
-				.toBeVisible();
-			await page.getByRole('button', { name: t('folders.newFolder') }).click();
-			// A folder line like the others', with nothing to open.
-			await expect
-				.poll(() =>
-					[...document.querySelectorAll('tr.au-group .group-label')].map((l) =>
-						l.textContent?.trim()
-					)
+		await page.getByRole('button', { name: t('folders.newFile') }).click();
+		const file = await nameDialog(t('folders.createFile'));
+		await file.field.fill('made.json');
+		await file.use.click();
+		await expect
+			.element(page.getByRole('link', { name: 'made.json' }))
+			.toBeVisible();
+		await page.getByRole('button', { name: t('folders.newFolder') }).click();
+		await nameDialog(t('folders.createFolder'));
+		await userEvent.keyboard('drafts{Enter}');
+		// A folder line like the others', with nothing to open.
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('tr.au-group .group-label')].map((l) =>
+					l.textContent?.trim()
 				)
-				.toContain('drafts');
-			expect(asked.mock.calls.map(([q]) => q)).toEqual([
-				t('folders.newFileName'),
-				t('folders.newFolderName')
-			]);
-		} finally {
-			asked.mockRestore();
-		}
+			)
+			.toContain('drafts');
+	});
+
+	it('says under the field a new file’s name that is taken or not allowed; Escape makes nothing and gives the focus back', async () => {
+		await rememberFolder(FILES);
+		await openFolderApp({ folder: 'page-spec' });
+		const button = page.getByRole('button', { name: t('folders.newFile') });
+		await button.click();
+		const { field, problem } = await nameDialog(t('folders.createFile'));
+		await userEvent.keyboard('cities.json{Enter}');
+		await expect
+			.poll(problem)
+			.toBe(t('folders.nameTaken', { name: 'cities.json' }));
+		await expect.element(field).toHaveValue('cities.json');
+		await expect.element(field).toHaveFocus();
+		await field.fill('a/b');
+		await expect.poll(problem).toBe('');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(problem).toBe(t('folders.nameInvalid'));
+		await field.fill('new.json');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => document.querySelector('dialog')).toBeNull();
+		await expect.element(button).toHaveFocus();
+		const top = await (
+			await navigator.storage.getDirectory()
+		).getDirectoryHandle('page-spec');
+		await expect(top.getFileHandle('new.json')).rejects.toThrow();
+	});
+
+	it('listed again as the window gets the focus back: nothing moves where nothing changed, and a file saved meanwhile shows', async () => {
+		await rememberFolder(FILES);
+		await openFolderApp({ folder: 'page-spec' });
+		const table = () => document.querySelector('.preview-scroll.listing')!;
+		// Sizes and dates are read after the rows show.
+		await expect.poll(() => table().textContent).toMatch(/\d B/);
+		const rows = table().parentElement!;
+		let changes = 0;
+		const watch = new MutationObserver((m) => (changes += m.length));
+		watch.observe(rows, {
+			childList: true,
+			subtree: true,
+			characterData: true,
+			attributes: true
+		});
+		onTestFinished(() => watch.disconnect());
+		// The first listing is over once nothing has moved for a while.
+		await expect
+			.poll(
+				async () => {
+					changes = 0;
+					await new Promise((done) => setTimeout(done, 300));
+					return changes;
+				},
+				{ timeout: 5000 }
+			)
+			.toBe(0);
+		dispatchEvent(new Event('focus'));
+		await new Promise((done) => setTimeout(done, 500));
+		expect(changes).toBe(0);
+		const top = await (
+			await navigator.storage.getDirectory()
+		).getDirectoryHandle('page-spec');
+		await writeFile(top, 'saved-elsewhere.json', '{}');
+		dispatchEvent(new Event('focus'));
+		await expect
+			.element(page.getByRole('link', { name: 'saved-elsewhere.json' }))
+			.toBeVisible();
 	});
 
 	it('renames a file in a subfolder in place, its name a field, where the file is', async () => {
@@ -1615,16 +1687,16 @@ describe('a folder', { timeout: 60_000 }, () => {
 			t('common.collapseAll')
 		]);
 		const copied = watchCopies();
-		const asked = vi.spyOn(window, 'prompt');
 		try {
 			await page.getByRole('menuitem', { name: t('common.copyPath') }).click();
 			await expect.poll(copied.lastText).toBe('notes');
 
-			asked.mockReturnValueOnce('drafts');
 			rightClick(line('notes')!);
 			await page
 				.getByRole('menuitem', { name: t('folders.newFolder') })
 				.click();
+			await nameDialog(t('folders.createFolder'));
+			await userEvent.keyboard('drafts{Enter}');
 			const top = await (
 				await navigator.storage.getDirectory()
 			).getDirectoryHandle('page-spec');
@@ -1638,12 +1710,12 @@ describe('a folder', { timeout: 60_000 }, () => {
 				)
 				.toBe(true);
 
-			asked.mockReturnValueOnce('plans');
 			rightClick(line('notes')!);
 			await page.getByRole('menuitem', { name: t('folders.rename') }).click();
-			expect(asked.mock.calls.at(-1)?.[0]).toBe(
-				t('folders.renameTo', { name: 'notes' })
-			);
+			const { field } = await nameDialog(t('folders.renameNow'));
+			await expect.element(field).toHaveValue('notes');
+			// The whole name starts picked: typing takes its place.
+			await userEvent.keyboard('plans{Enter}');
 			await expect.poll(() => line('plans')).toBeTruthy();
 
 			rightClick(line('plans')!);
@@ -1653,7 +1725,6 @@ describe('a folder', { timeout: 60_000 }, () => {
 				.toEqual([t('app.home'), 'page-spec', 'plans']);
 		} finally {
 			copied.restore();
-			asked.mockRestore();
 		}
 	});
 
@@ -1781,6 +1852,31 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(
 			document.querySelector('.banner:not(.au-license-notice)')
 		).toBeNull();
+	});
+
+	it.each([
+		['Home', {}],
+		['a folder of files', { folder: 'page-spec' }]
+	])('a broken file opened from %s is named there, with why', async (_, at) => {
+		await rememberFolder(FILES);
+		await openFolderApp(at);
+		await expect
+			.element(
+				page.getByRole('link', { name: /page-spec|cities.json/ }).first()
+			)
+			.toBeVisible();
+		openFiles({ 'half.json': '{"rows": [1, 2' });
+		await expect
+			.element(page.getByText(/^Skipped half\.json: \S/))
+			.toBeVisible();
+		await page.getByRole('button', { name: t('app.dismiss') }).click();
+		await expect.element(skipped()).not.toBeInTheDocument();
+		// The next one that reads opens, with nothing said of the one before.
+		openFiles({ 'half.json': '{"rows": [1, 2' });
+		await expect.element(skipped()).toBeVisible();
+		openFiles({ 'whole.json': '[{"city":"Ostrava"}]' });
+		await expect.element(page.getByText('Ostrava')).toBeVisible();
+		await expect.element(skipped()).not.toBeInTheDocument();
 	});
 
 	it('the home page tips how to open data and has no search; data pasted on the page opens', async () => {
@@ -2020,5 +2116,74 @@ describe('values changed in the preview', () => {
 		expect(edit.query()).toBeNull();
 		openFiles({ 'c.json': '[{"x":3}]' });
 		await expect.element(edit).toBeVisible();
+	});
+});
+
+describe('“Show them” for images from the web', { timeout: 60_000 }, () => {
+	const md = (name: string) =>
+		`# ${name}\n\n![${name}](https://img.example.invalid/${name}.png)\n`;
+	const offer = () => document.querySelector('.au-web-images');
+	const loads = () => !!document.querySelector('.au-root img[src^="https:"]');
+	/** Waits for the document headed `name`, then tells whether its image asks or loads. */
+	async function answered(name: string) {
+		await expect
+			.poll(() => document.querySelector('.au-root h1')?.textContent)
+			.toContain(name);
+		await expect.poll(() => !!offer() || loads()).toBe(true);
+		return loads() ? 'loads' : 'asks';
+	}
+	const showThem = () =>
+		page
+			.getByRole('button', { name: t('webMedia.imagesShow', { count: 1 }) })
+			.click();
+	function paste(text: string) {
+		const data = new DataTransfer();
+		data.setData('text/plain', text);
+		document.body.dispatchEvent(
+			new ClipboardEvent('paste', {
+				clipboardData: data,
+				bubbles: true,
+				cancelable: true
+			})
+		);
+	}
+
+	it('holds for a folder’s file, also after going back to it, and the next file asks', async () => {
+		await rememberFolder({ 'one.md': md('one'), 'two.md': md('two') });
+		await openApp({ folder: 'page-spec', file: 'one.md' }, NOTHING_KEPT);
+		expect(await answered('one')).toBe('asks');
+		await showThem();
+		expect(await answered('one')).toBe('loads');
+		goBackTo({ folder: 'page-spec', file: 'two.md' });
+		expect(await answered('two')).toBe('asks');
+		goBackTo({ folder: 'page-spec', file: 'one.md' });
+		expect(await answered('one')).toBe('loads');
+	});
+
+	it('ends with files picked and with text pasted', async () => {
+		await openApp({}, NOTHING_KEPT);
+		openFiles({ 'one.md': md('one') });
+		expect(await answered('one')).toBe('asks');
+		await showThem();
+		expect(await answered('one')).toBe('loads');
+		openFiles({ 'two.md': md('two') });
+		expect(await answered('two')).toBe('asks');
+		await showThem();
+		expect(await answered('two')).toBe('loads');
+		const pasted = (name: string) =>
+			JSON.stringify([
+				{ name, photo: `https://img.example.invalid/${name}.png` }
+			]);
+		for (const name of ['three', 'four']) {
+			paste(pasted(name));
+			await expect
+				.poll(() => document.querySelector('.au-root')?.textContent)
+				.toContain(name);
+			await expect.poll(() => !!offer()).toBe(true);
+			expect(loads()).toBe(false);
+			await showThem();
+			// Not the image itself: in a cell, one that fails to load turns back into a link, at once here.
+			await expect.poll(() => !!offer()).toBe(false);
+		}
 	});
 });

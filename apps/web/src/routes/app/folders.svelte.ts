@@ -36,9 +36,11 @@ import {
 	FOLDER_MODES,
 	isFolderRow,
 	listsAllBelow,
-	readColumns,
-	readDetails,
+	DETAILS,
+	KIND_COLUMNS,
 	readOnShow,
+	withRead,
+	type DetailsReader,
 	type FileDetails,
 	type FileRow,
 	type FolderMode,
@@ -50,7 +52,7 @@ import {
 	type Workspace
 } from '#web/workspace/workspace.svelte.ts';
 import type { FolderPlace } from './address.ts';
-import { changeFailed, promptCreate } from './file-actions';
+import { askCreate } from './file-actions';
 import {
 	examplesKind,
 	openedKind,
@@ -159,9 +161,10 @@ export class Folders implements KindHost {
 
 	/**
 	 * Holds what was read of the files shown (sizes and dates, their kind's own columns), by folder id,
-	 * then by the file as listed: a file listed again (after a change on disk) is read again.
+	 * then by path. A file listed again is read again, and shows what is known of it until then: a folder
+	 * listed again with nothing changed on disk changes nothing on screen.
 	 */
-	#details = new SvelteMap<string, Map<DiskFile, Record<string, unknown>>>();
+	#details = new SvelteMap<string, Map<string, Record<string, unknown>>>();
 
 	/** Holds the files whose sizes and dates are being read or were; not state. */
 	#detailsAsked = new WeakSet<DiskFile>();
@@ -270,11 +273,7 @@ export class Folders implements KindHost {
 		const at = this.changeable;
 		if (!at) return;
 		this.failure = undefined;
-		try {
-			await promptCreate(this.ws, at.id, at.dir, kind);
-		} catch (e) {
-			this.failure = changeFailed(e);
-		}
+		await askCreate(this.ws, at.id, at.dir, kind);
 	}
 
 	/** Builds the commands on a row of what shows, on its menu, its keys and a click on its name: the kind's. */
@@ -437,7 +436,7 @@ export class Folders implements KindHost {
 			const rows = kind.rows(at.dir, at.mode);
 			if (kind.onDisk)
 				untrack(() => {
-					this.#readFiles(at.id, rows, this.#detailsAsked, readDetails);
+					this.#readFiles(at.id, rows, this.#detailsAsked, DETAILS);
 					this.#readShownColumns(kind, at, rows);
 				});
 			const json = JSON.stringify(rows);
@@ -514,14 +513,14 @@ export class Folders implements KindHost {
 			out.set(path, { ...out.get(path), ...d });
 		if (known)
 			for (const f of o?.files ?? []) {
-				const d = known.get(f);
+				const d = known.get(f.path);
 				if (d) add(f.path, d);
 			}
 		for (const [key, read] of this.#ignored) {
 			const [of, dir] = key.split('\n');
-			if (of !== id || !o || !sameFiles(read.files, levelFiles(o, dir)))
-				continue;
-			for (const f of read.files)
+			if (of !== id || !o) continue;
+			// Listed again since, what was found then stays until it is found anew (#readIgnored).
+			for (const f of levelFiles(o, dir))
 				add(f.path, { ignored: read.paths.has(f.path) });
 			for (const d of o.dirs ?? [])
 				if (folderOf(d) === dir) add(d, { ignored: read.paths.has(d) });
@@ -530,14 +529,14 @@ export class Folders implements KindHost {
 	}
 
 	/**
-	 * Reads with `read` what the files among `rows` of the folder `id` haven't had read yet (`asked`
+	 * Reads with `reader` what the files among `rows` of the folder `id` haven't had read yet (`asked`
 	 * holds those that have), and keeps it with what was read of them before.
 	 */
 	#readFiles(
 		id: string,
 		rows: readonly FileRow[],
 		asked: WeakSet<DiskFile>,
-		read: (files: readonly DiskFile[]) => Promise<FileDetails>
+		reader: DetailsReader
 	) {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
 		const keys = new Set(rows.flatMap((r) => (isFolderRow(r) ? [] : [r.key])));
@@ -547,19 +546,20 @@ export class Folders implements KindHost {
 		if (!files.length) return;
 		for (const f of files) asked.add(f);
 		inBackground(
-			read(files).then((d) => {
-				// Files listed again since let go of what was read of them.
+			reader.read(files).then((d) => {
+				const now = this.ws.openedOf(id)?.files ?? [];
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
-				const listed = new Set(this.ws.openedOf(id)?.files);
+				const listed = new Set(now);
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
-				const next = new Map(
-					[...(this.#details.get(id) ?? [])].filter(([f]) => listed.has(f))
+				const paths = new Set(now.map((f) => f.path));
+				// What was read of a file no longer listed goes.
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
+				const known = new Map(
+					[...(this.#details.get(id) ?? [])].filter(([path]) => paths.has(path))
 				);
-				for (const f of files) {
-					const got = d.get(f.path);
-					if (got && listed.has(f)) next.set(f, { ...next.get(f), ...got });
-				}
-				this.#details.set(id, next);
+				// One listed again meanwhile is read again: this would be the older answer.
+				const still = files.filter((f) => listed.has(f));
+				this.#details.set(id, withRead(known, still, reader, d));
 			})
 		);
 	}
@@ -589,7 +589,7 @@ export class Folders implements KindHost {
 		if (shown.has('ignored') && !listsAllBelow(at.mode))
 			this.#readIgnored(at.id, at.dir);
 		if (fileColumns().some((c) => shown.has(c.key)))
-			this.#readFiles(at.id, rows, this.#columnsAsked, readColumns);
+			this.#readFiles(at.id, rows, this.#columnsAsked, KIND_COLUMNS);
 	}
 
 	/** Reads what `.gitignore` leaves out of `dir` of the folder `id`, unless read for it as listed now. */

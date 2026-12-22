@@ -228,8 +228,8 @@ describe('grouped tables', () => {
 			.poll(() => document.querySelector('figure.au-bars'))
 			.toBeTruthy();
 		const labels = [
-			...document.querySelectorAll('figure.au-bars [data-tooltip]')
-		].map((e) => e.getAttribute('data-tooltip'));
+			...document.querySelectorAll('figure.au-bars .row-name:not(.probe)')
+		].map((e) => e.textContent.trim());
 		expect(labels).toContain(nested[0].customer.name);
 		expect(labels.join()).not.toContain('[object Object]');
 	});

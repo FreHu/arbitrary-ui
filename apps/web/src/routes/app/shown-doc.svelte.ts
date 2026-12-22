@@ -1,4 +1,5 @@
 import type { Example } from '@arbitrary-ui/examples';
+import { WebImageAnswers } from '@arbitrary-ui/viewer/render/web-images.svelte.ts';
 import {
 	readAui,
 	type AuiOptions,
@@ -76,6 +77,7 @@ export type ShownInit = Partial<
 		| 'documentOptions'
 		| 'partOf'
 		| 'jumpedTo'
+		| 'imageAnswers'
 	>
 > & {
 	/** Holds the reader's choices in the view to start with (see ShownDoc.viewEdits). */
@@ -194,6 +196,9 @@ export class ShownDoc {
 	documentOptions = $state.raw<AuiOptions>();
 	/** Holds the shown file when it was read only in part (a big Parquet file), to read whole when asked. */
 	partOf = $state.raw<ReadFile>();
+
+	/** Holds the reader's answers to the offer to show its images from the web: another document asks again. */
+	imageAnswers = $state.raw(new WebImageAnswers());
 
 	/**
 	 * Holds the value last jumped to, with the name the document had then: the address names it while

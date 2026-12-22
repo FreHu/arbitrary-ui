@@ -309,7 +309,8 @@ app:
   # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
   empty: 'Otevřete soubor, přetáhněte ho sem, nebo vyberte příklad.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
-  exactDates: 'Přesná data'
+  # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
+  exactDates: 'Přesný'
   # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
   # document as a standalone page.
   exportPage: 'Exportovat'
@@ -371,8 +372,8 @@ app:
   fonts: 'Písmo'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
   fontsApp: 'Inter a JetBrains Mono'
-  # Option in the fonts dropdown: the fonts installed on the reader's device.
-  fontsSystem: 'Systémové písmo'
+  # Option in the fonts dropdown: the fonts installed on the reader's device. The label says "fonts" already.
+  fontsSystem: 'Systémové'
   # Tooltip on the fonts dropdown.
   fontsTitle: 'Systémové písmo je to, které máte v zařízení. Exportované stránky pak použijí písmo toho, kdo je otevře.'
   # Label above the dropdown in the display settings that picks how large the text is.
@@ -387,7 +388,7 @@ app:
   pageWidth: 'Šířka stránky'
   pageWidthTitle: 'Jak široce se zobrazí stránka v Markdownu: text a tabulky ve sloupci uprostřed, nebo přes celou šířku, kde mají široké tabulky místo.'
   pageWidthColumn: 'Sloupec'
-  pageWidthFull: 'Celá šířka'
+  pageWidthFull: 'Celá'
   # Button label above the editor. A verb: reformats the text.
   format: 'Formátovat'
   # Tooltip on the Format button.
@@ -456,7 +457,8 @@ app:
   # disk.
   loadFromDisk: 'Načíst z disku'
   # Option in the time zone dropdown: use the computer's own time zone. The other option is UTC.
-  localTime: 'Místní čas'
+  # The dropdown's label (timeZone) says of what: the option doesn't repeat it, and agrees with it in gender.
+  localTime: 'Místní'
   # Last line of an error list. # is how many errors are not shown.
   moreErrors: |-
     {count, plural,
@@ -494,7 +496,8 @@ app:
   # the structure, also a panel and its toggle on the rail.
   preview: 'Náhled'
   # Option in the date style dropdown: dates shown as time from now, e.g. "3 days ago".
-  relativeDates: 'Relativní datumy'
+  # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
+  relativeDates: 'Relativní'
   # Screen-reader name of the draggable divider between the editor (above) and the preview (below).
   resizeRows: 'Změnit poměr editoru a náhledu nad sebou'
   # Screen-reader name of the line above the list of matches, dragged to make the list taller.
@@ -554,7 +557,7 @@ app:
   # Option in the light-or-dark dropdown.
   colorSchemeDark: 'Tmavý'
   # Label above the dropdown that chooses the time zone used to show dates.
-  timeZone: 'Časové pásmo pro data'
+  timeZone: 'Časové pásmo pro datumy'
 
 # Control inside a table cell that holds long text.
 cell:
@@ -2132,11 +2135,14 @@ settings:
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Ovládání stránek'
   # Option in that dropdown: the page buttons sit above the table.
-  pagerTop: 'Nad tabulkou'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerTop: 'Nahoře'
   # Option in that dropdown: the page buttons sit below the table.
-  pagerBottom: 'Pod tabulkou'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerBottom: 'Dole'
   # Option in that dropdown: the page buttons sit above and below the table.
-  pagerBoth: 'Nad tabulkou i pod ní'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerBoth: 'Nahoře i dole'
   # Tooltip on that dropdown: what the page buttons hold.
   pagerTitle: 'Kam tabulka umístí tlačítka stránek a volbu počtu položek na stránku.'
   # Heading of the web app's settings section that puts the app back as on a first visit, and the

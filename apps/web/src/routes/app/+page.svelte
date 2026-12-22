@@ -101,9 +101,9 @@
 	} from './pane-cycle.ts';
 	import { Folders } from './folders.svelte.ts';
 	import { HOME_FOLDER, type ShownFolder } from './folder-view';
-	import DeleteDialog from './DeleteDialog.svelte';
-	import Utf8Dialog from './Utf8Dialog.svelte';
-	import { askUtf8 } from './ask-utf8.svelte';
+	import AskDialog from './AskDialog.svelte';
+	import NameDialog from './NameDialog.svelte';
+	import { askUtf8 } from './ask-utf8';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import { examples, exampleGroups } from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
@@ -1251,6 +1251,12 @@
 	});
 	/** Says the Files pane shows: the folder being browsed. */
 	const filesShown = $derived(arranged.includes('files'));
+	/** Picks where the files that couldn't be read are named: over the document, else over Files, else over all. */
+	const skippedIn = $derived.by(() => {
+		if (folders.settingsOpen) return 'top';
+		if (shownPanes.includes('preview')) return 'preview';
+		return shownPanes.includes('files') ? 'files' : 'top';
+	});
 	/** Says a pane shows the document: the editor, the preview, the outline or the structure. */
 	const documentShown = $derived(
 		arranged.some((p) => p !== 'none' && p !== 'files')
@@ -2002,7 +2008,7 @@
 					<button
 						class="file-action small-label"
 						disabled={!exporting.canSchema}
-						onclick={() => exporting.makeSchemaInTab()}
+						onclick={startInBackground(() => exporting.makeSchemaInTab())}
 					>
 						{t('app.makeSchema')}
 					</button>
@@ -2090,7 +2096,7 @@
 								<button
 									class="tool-button"
 									disabled={!exporting.canSchema}
-									onclick={() => exporting.makeSchemaInTab()}
+									onclick={startInBackground(() => exporting.makeSchemaInTab())}
 								>
 									{t('app.makeSchema')}
 								</button>
@@ -2136,6 +2142,15 @@
 			name={reopenOffer.name}
 			onreopen={startInBackground(takeReopenOffer)}
 			ondismiss={() => (reopenOffer = undefined)}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet skippedFiles()}
+	{#if shown.skippedFiles.length}
+		<SkippedFiles
+			files={shown.skippedFiles}
+			ondismiss={() => (shown.skippedFiles = [])}
 		/>
 	{/if}
 {/snippet}
@@ -2210,11 +2225,8 @@
 							{/snippet}
 						</Banner>
 					{/if}
-					{#if shown.skippedFiles.length}
-						<SkippedFiles
-							files={shown.skippedFiles}
-							ondismiss={() => (shown.skippedFiles = [])}
-						/>
+					{#if skippedIn === 'preview'}
+						{@render skippedFiles()}
 					{/if}
 					{#if exporting.schemaMade && exporting.schemaMade.of === exportName}
 						<SchemaMadeBar
@@ -2285,6 +2297,7 @@
 				ownSearch={false}
 				{find}
 				{webMedia}
+				imageAnswers={shown.imageAnswers}
 				localFile={readBeside}
 				filesBeside={() => ws.filesBeside()}
 				class="preview-fill fills"
@@ -2510,6 +2523,9 @@
 					folders.settingsOpen ? folders.showHome() : folders.showSettings()}
 			/>
 		{/if}
+		{#if skippedIn === 'top'}
+			{@render skippedFiles()}
+		{/if}
 		{#if folders.settingsOpen}
 			<SettingsPage
 				{display}
@@ -2591,6 +2607,7 @@
 								followLink(ws, href, openLinked, folders.onShow)}
 							toolsAbove={folderToolsAbove}
 							homeNotice={reopenOffer ? reopenBar : undefined}
+							notice={skippedIn === 'files' ? skippedFiles : undefined}
 						/>
 					</section>
 				{:else if pane === 'outline'}
@@ -2663,8 +2680,8 @@
 		onlicense={() => folders.showSettings()}
 	/>
 	<!-- Asks before files or folders are deleted: one question at a time, above everything. -->
-	<DeleteDialog />
-	<Utf8Dialog />
+	<AskDialog />
+	<NameDialog />
 </div>
 
 <style>

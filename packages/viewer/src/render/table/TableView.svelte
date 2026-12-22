@@ -2219,12 +2219,17 @@
 					/>
 				{/if}
 				{#if shows.as === 'treeKey'}
+					{const keyShown = $derived(
+						line.label.length ? line.label.join(' › ') : t('table.rootValue')
+					)}
 					<!-- The group lines above carry the rest of the path. -->
 					<span
 						class="key-path"
-						{@attach tooltip(() => String(row.key))}
+						{@attach tooltip(() =>
+							keyShown === String(row.key) ? undefined : String(row.key)
+						)}
 					>
-						{line.label.length ? line.label.join(' › ') : t('table.rootValue')}
+						{keyShown}
 					</span>
 				{:else if shows.as === 'missing'}
 					<!-- The cell is tinted (td:has(.missing)); the icon says what the tint means. -->

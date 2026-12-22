@@ -205,10 +205,36 @@ export const folderRows = (
 		? fileRows(listed, details, dir)
 		: levelRows(listed, details, dir);
 
+/** Reads some of what a folder's table shows of its files, always the same columns. */
+export interface DetailsReader {
+	/** Lists the columns it fills, those a file has nothing for among them. */
+	columns: () => readonly string[];
+	read: (files: readonly FolderFile[]) => Promise<FileDetails>;
+}
+
+/**
+ * Keeps what `reader` read of `files` with what is known of them. What it says nothing of any more goes: a
+ * photo's camera taken out of the file, all its columns where the file couldn't be read.
+ */
+export function withRead(
+	known: FileDetails,
+	files: readonly FolderFile[],
+	reader: DetailsReader,
+	read: FileDetails
+): FileDetails {
+	const columns = new Set(reader.columns());
+	const out = new Map(known);
+	for (const { path } of files) {
+		const others = Object.entries(known.get(path) ?? {}).filter(
+			([k]) => !columns.has(k)
+		);
+		out.set(path, { ...Object.fromEntries(others), ...read.get(path) });
+	}
+	return out;
+}
+
 /** Reads each file's size and when it last changed; a file gone since it was listed is left out. */
-export async function readDetails(
-	files: readonly FolderFile[]
-): Promise<FileDetails> {
+async function readDetails(files: readonly FolderFile[]): Promise<FileDetails> {
 	const { read } = await settleAll(
 		files,
 		(f) => f.path,
@@ -230,9 +256,7 @@ export async function readDetails(
  * Reads the columns each file's kind adds (FileColumns), for files whose kind adds any; a file gone
  * since it was listed, or one its kind can't read, is left out.
  */
-export async function readColumns(
-	files: readonly FolderFile[]
-): Promise<FileDetails> {
+async function readColumns(files: readonly FolderFile[]): Promise<FileDetails> {
 	const { read } = await settleAll(
 		files.filter((f) => fileTypeOf(f.name)?.columns),
 		(f) => f.path,
@@ -244,6 +268,15 @@ export async function readColumns(
 	);
 	return new Map(read);
 }
+
+export const DETAILS: DetailsReader = {
+	columns: () => ['size', 'modified'],
+	read: readDetails
+};
+export const KIND_COLUMNS: DetailsReader = {
+	columns: () => fileColumns().map((c) => c.key),
+	read: readColumns
+};
 
 /** Lists the keys of the columns that start hidden and are read only once shown. */
 export const readOnShow = () => ['ignored', ...fileColumns().map((c) => c.key)];

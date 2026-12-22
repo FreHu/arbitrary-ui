@@ -44,6 +44,49 @@ function watchScrolling() {
 	addEventListener('wheel', mark, { capture: true, passive: true });
 }
 
+/** Lists how the page may hide what runs past an element's edge. */
+const HIDES = new Set(['hidden', 'clip']);
+
+/**
+ * Tells whether an element cuts its own text: at its end with an ellipsis, or after a number of lines. Reads
+ * the layout, so ask only when it matters. The page's zoom and a drawing's scale change nothing: both sides
+ * of each comparison are measured alike.
+ */
+export function cutsText(el: Element): boolean {
+	const style = getComputedStyle(el);
+	if (HIDES.has(style.overflowX)) {
+		if (el.scrollWidth > el.clientWidth) return true;
+		// Those are whole pixels: a text cut by a fraction of one already ends in an ellipsis.
+		if (style.textOverflow === 'ellipsis' && style.whiteSpace !== 'normal') {
+			const text = document.createRange();
+			text.selectNodeContents(el);
+			const box = el.getBoundingClientRect();
+			const scale = box.width / ((el as HTMLElement).offsetWidth || box.width);
+			const px = (length: string) => (parseFloat(length) || 0) * scale;
+			const room =
+				box.width
+				- px(style.paddingLeft)
+				- px(style.paddingRight)
+				- px(style.borderLeftWidth)
+				- px(style.borderRightWidth);
+			if (text.getBoundingClientRect().width > room + 0.05 * scale) return true;
+		}
+	}
+	if (!HIDES.has(style.overflowY)) return false;
+	// Letters reach a little past a tight line without being cut: only a hidden line counts.
+	const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize);
+	return el.scrollHeight - el.clientHeight > line / 2;
+}
+
+/** Says how a tooltip decides to show. */
+interface TooltipOptions {
+	/**
+	 * Shows only while the element cuts its text (cutsText), measured as the tooltip is about to show. Without
+	 * text of its own, it shows the element's. Screen readers hear a cut text whole, so they get no description.
+	 */
+	whenCut?: boolean;
+}
+
 /**
  * Adds a tooltip that shows on hover, on keyboard focus and on a long press, unlike `title`, which
  * shows on hover alone. On something a tap does nothing else to (a badge, a value), a tap shows it
@@ -55,11 +98,14 @@ function watchScrolling() {
  */
 export function addTooltip(
 	el: HTMLElement | SVGElement,
-	text: string | undefined
+	text: string | undefined,
+	{ whenCut = false }: TooltipOptions = {}
 ) {
 	// An SVG element takes the same events; the DOM types only list them on HTML elements.
 	const node = el as HTMLElement;
 	let current = text;
+	/** Holds words to show in place of the tooltip's own (sayAt), while they are shown. */
+	let said: string | undefined;
 	let tip: HTMLDivElement | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	watchScrolling();
@@ -67,6 +113,7 @@ export function addTooltip(
 	// Not when it only repeats the name (an icon button's label): a screen reader would say it twice.
 	function describe() {
 		node.removeAttribute('title');
+		if (whenCut) return;
 		// Most cells of a table have no tooltip: nothing to describe, nor a name to read for it.
 		if (!current) {
 			delete node.dataset.tooltip;
@@ -105,15 +152,26 @@ export function addTooltip(
 		tip.style.transformOrigin = top === below ? 'top center' : 'bottom center';
 	}
 
+	/** Gives the words to show now, if any. */
+	function words(): string | undefined {
+		if (said !== undefined) return said;
+		if (!whenCut) return current;
+		return cutsText(node)
+			? (current ?? (node.innerText || node.textContent || '').trim())
+			: undefined;
+	}
+
 	function show() {
 		clearTimeout(timer);
-		if (!current || tip || !node.isConnected) return;
+		if (tip || !node.isConnected) return;
+		const shown = words();
+		if (!shown) return;
 		tip = document.createElement('div');
 		tip.popover = 'manual';
 		tip.role = 'tooltip';
 		// Its looks are in hooks.css.
 		tip.className = 'au-tooltip';
-		tip.textContent = current;
+		tip.textContent = shown;
 		(node.closest('.au-root') ?? shadowOf(node) ?? document.body).append(tip);
 		tip.showPopover();
 		place();
@@ -134,12 +192,11 @@ export function addTooltip(
 		removeEventListener('pointerdown', elsewhere, true);
 	}
 
-	says.set(node, (words) => {
+	says.set(node, (text) => {
 		hide();
-		const own = current;
-		current = words;
+		said = text;
 		show();
-		current = own;
+		said = undefined;
 		if (!tip) return;
 		// Said, not only described: the reader hears it without moving to it.
 		tip.role = 'status';
@@ -264,7 +321,7 @@ export function addTooltip(
 	/** Listens once there is text to show: a table's cells mostly have none, and a page has thousands. */
 	let listening = false;
 	function listen() {
-		if (listening || !current) return;
+		if (listening || !(current || whenCut)) return;
 		listening = true;
 		node.addEventListener('pointerenter', onpointerenter);
 		node.addEventListener('pointerleave', onpointerleave);
@@ -280,7 +337,7 @@ export function addTooltip(
 			current = next;
 			listen();
 			describe();
-			if (!current) hide();
+			if (whenCut || !current) hide();
 			else if (tip) {
 				tip.textContent = current;
 				place();
@@ -315,6 +372,22 @@ export function tooltip(
 			shown = next;
 			tip.update(next);
 		});
+		return tip.destroy;
+	};
+}
+
+/**
+ * Shows an element's whole text as its tooltip, only while the element cuts it: `{@attach whenCut()}` in place of
+ * a `tooltip` that would repeat what already shows. `text` gives the whole where the element's own text isn't it,
+ * such as a separator drawn by CSS. Nothing is measured until the tooltip is about to show, so a wider column
+ * or another zoom is right at once.
+ */
+export function whenCut(
+	text?: () => string | undefined
+): Attachment<HTMLElement | SVGElement> {
+	return (el) => {
+		const tip = untrack(() => addTooltip(el, text?.(), { whenCut: true }));
+		if (text) $effect.pre(() => tip.update(text()));
 		return tip.destroy;
 	};
 }

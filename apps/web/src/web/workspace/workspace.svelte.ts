@@ -465,7 +465,8 @@ export class Workspace {
 	/**
 	 * Walks below `dir` of the folder `id` into the tree at `at` (`dir` itself unless it's in another
 	 * folder's tree), showing what it found every SHOW_EVERY ms. Stops once the tree is no longer
-	 * wanted: the folder forgotten or listed afresh.
+	 * wanted: the folder forgotten or listed afresh. A tree walked before stays whole meanwhile: what
+	 * changed on disk takes its place, and nothing says it is being listed.
 	 */
 	async #walk(id: string, dir: string, at = dir) {
 		const g = this.#granted(id, { listed: true });
@@ -473,6 +474,7 @@ export class Workspace {
 		const { root } = g;
 		const asked = this.#relists[id] ?? 0;
 		const own = at === dir;
+		const again = own && !!this.openedOf(id)?.trees?.[at]?.done;
 		let seen = 0;
 		const skipped: string[] = [];
 		const unlisted: SkippedFile[] = [];
@@ -487,21 +489,26 @@ export class Workspace {
 			const before = (was?.skipped ?? []).filter(
 				(s) => !done || !atOrIn(dir, s)
 			);
+			const under = again && !done;
 			this.#put({
 				...merged,
 				trees: {
 					...merged.trees,
 					[at]: {
-						done: own ? done : !!was?.done,
-						seen: (own ? 0 : (was?.seen ?? 0)) + seen,
+						done: own ? done || again : !!was?.done,
+						seen: under
+							? (was?.seen ?? 0)
+							: (own ? 0 : (was?.seen ?? 0)) + seen,
 						// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
 						skipped: [...new Set([...before, ...skipped])]
 					}
 				},
-				unlisted: [
-					...(now.unlisted ?? []).filter((u) => !atOrIn(dir, u.name)),
-					...unlisted
-				]
+				unlisted: under
+					? now.unlisted
+					: [
+							...(now.unlisted ?? []).filter((u) => !atOrIn(dir, u.name)),
+							...unlisted
+						]
 			});
 			if (!own) seen = 0;
 			batch = [];

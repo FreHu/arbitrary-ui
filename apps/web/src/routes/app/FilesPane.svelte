@@ -30,7 +30,8 @@
 		onkeydown,
 		openLink,
 		toolsAbove = false,
-		homeNotice
+		homeNotice,
+		notice
 	}: {
 		folders: Folders;
 		/** Shows the folder's path over the table: the top bar names the document open beside it. */
@@ -52,6 +53,8 @@
 		toolsAbove?: boolean;
 		/** Shows on Home, over its tiles: the last file offered again. */
 		homeNotice?: Snippet;
+		/** Shows over any folder: the files just opened that couldn't be read. */
+		notice?: Snippet;
 	} = $props();
 
 	// The listing names files and folders by ids of the app's own: two folders of one name show
@@ -98,6 +101,7 @@
 		/>
 	</div>
 {/if}
+{@render notice?.()}
 {#if folders.failure}
 	<Banner tone="warn">{folders.failure}</Banner>
 {/if}

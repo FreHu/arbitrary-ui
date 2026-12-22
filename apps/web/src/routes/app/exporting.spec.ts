@@ -4,6 +4,7 @@ import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { exported, zipped } from '../../export/download-testing';
+import { asked } from './ask.svelte';
 import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
 
 vi.mock(
@@ -48,10 +49,10 @@ describe('Exporting', () => {
 		expect(over(compared).canSchema).toBe(false);
 	});
 
-	it('makes the schema in the Schema tab, with no file to write, asking before it replaces one there', () => {
+	it('makes the schema in the Schema tab, with no file to write, asking before it replaces one there', async () => {
 		const saved = vi.fn<(text: string) => void>();
 		const ex = new Exporting({} as Workspace, () => doc(), saved);
-		ex.makeSchemaInTab();
+		await ex.makeSchemaInTab();
 		expect(JSON.parse(saved.mock.calls[0][0])).toMatchObject({ type: 'array' });
 		// Nothing to say beyond what the tab shows: no bar.
 		expect(ex.schemaMade).toBeUndefined();
@@ -65,7 +66,7 @@ describe('Exporting', () => {
 			() => doc({ work: { ...doc().work, value: statuses } }),
 			() => {}
 		);
-		typo.makeSchemaInTab();
+		await typo.makeSchemaInTab();
 		expect(typo.schemaMade).toMatchObject({
 			name: 'orders.schema.json',
 			went: 'tab',
@@ -73,21 +74,20 @@ describe('Exporting', () => {
 			breaks: [{ path: '$[7].status' }]
 		});
 
-		const ask = vi.fn(() => false);
-		vi.stubGlobal('confirm', ask);
-		try {
-			const had = new Exporting(
-				{} as Workspace,
-				() => doc({ work: { ...doc().work, schema: '{"type":"array"}' } }),
-				saved
-			);
-			had.makeSchemaInTab();
-			expect(ask).toHaveBeenCalledWith(t('app.schemaReplaceTab'));
-			expect(saved).toHaveBeenCalledTimes(1);
-			expect(had.schemaMade).toBeUndefined();
-		} finally {
-			vi.unstubAllGlobals();
-		}
+		const had = new Exporting(
+			{} as Workspace,
+			() => doc({ work: { ...doc().work, schema: '{"type":"array"}' } }),
+			saved
+		);
+		const refused = had.makeSchemaInTab();
+		expect(asked.current?.body).toBe(t('app.schemaReplaceTab'));
+		asked.current?.answer(false);
+		await refused;
+		expect(saved).toHaveBeenCalledTimes(1);
+		const agreed = had.makeSchemaInTab();
+		asked.current?.answer(true);
+		await agreed;
+		expect(saved).toHaveBeenCalledTimes(2);
 	});
 
 	it('writes the schema beside the open file and hands it to the page', async () => {

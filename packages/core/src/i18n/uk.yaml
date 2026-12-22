@@ -307,7 +307,8 @@ app:
   # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
   empty: 'Відкрийте файл, перетягніть його сюди або виберіть приклад.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
-  exactDates: 'Точні дати'
+  # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
+  exactDates: 'Точний'
   # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the
   # document as a standalone page.
   exportPage: 'Експортувати'
@@ -369,8 +370,8 @@ app:
   fonts: 'Шрифт'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
   fontsApp: 'Inter і JetBrains Mono'
-  # Option in the fonts dropdown: the fonts installed on the reader's device.
-  fontsSystem: 'Системний шрифт'
+  # Option in the fonts dropdown: the fonts installed on the reader's device. The label says "fonts" already.
+  fontsSystem: 'Системний'
   # Tooltip on the fonts dropdown.
   fontsTitle: 'Системний шрифт — це шрифт вашого пристрою. Експортовані сторінки тоді беруть шрифт того, хто їх відкриває.'
   # Label above the dropdown in the display settings that picks how large the text is.
@@ -385,7 +386,7 @@ app:
   pageWidth: 'Ширина сторінки'
   pageWidthTitle: 'Наскільки широко показано сторінку Markdown: текст і таблиці в стовпці посередині або на всю ширину, де широким таблицям є місце.'
   pageWidthColumn: 'Стовпець'
-  pageWidthFull: 'На всю ширину'
+  pageWidthFull: 'Повна'
   # Button label above the editor. A verb: reformats the text.
   format: 'Форматувати'
   # Tooltip on the Format button.
@@ -454,7 +455,8 @@ app:
   # disk.
   loadFromDisk: 'Завантажити з диска'
   # Option in the time zone dropdown: use the computer's own time zone. The other option is UTC.
-  localTime: 'Місцевий час'
+  # The dropdown's label (timeZone) says of what: the option doesn't repeat it, and agrees with it in gender.
+  localTime: 'Місцевий'
   # Last line of an error list. # is how many errors are not shown.
   moreErrors: '{count, plural, other {…і ще #}}'
   # Tile on the home page. A verb: opens the file picker.
@@ -488,7 +490,8 @@ app:
   # the structure, also a panel and its toggle on the rail.
   preview: 'Перегляд'
   # Option in the date style dropdown: dates shown as time from now, e.g. "3 days ago".
-  relativeDates: 'Відносні дати'
+  # The dropdown's label (dateStyle) says of what: the option doesn't repeat it, and agrees with it in gender.
+  relativeDates: 'Відносний'
   # Screen-reader name of the draggable divider between the editor (above) and the preview (below).
   resizeRows: "Змінити розмір редактора й прев'ю, розташованих один над одним"
   # Screen-reader name of the line above the list of matches, dragged to make the list taller.
@@ -2137,11 +2140,14 @@ settings:
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Керування сторінками'
   # Option in that dropdown: the page buttons sit above the table.
-  pagerTop: 'Над таблицею'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerTop: 'Зверху'
   # Option in that dropdown: the page buttons sit below the table.
-  pagerBottom: 'Під таблицею'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerBottom: 'Знизу'
   # Option in that dropdown: the page buttons sit above and below the table.
-  pagerBoth: 'Над таблицею і під нею'
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerBoth: 'Зверху і знизу'
   # Tooltip on that dropdown: what the page buttons hold.
   pagerTitle: 'Де таблиця показує кнопки сторінок і вибір кількості елементів на сторінку.'
   # Heading of the web app's settings section that puts the app back as on a first visit, and the

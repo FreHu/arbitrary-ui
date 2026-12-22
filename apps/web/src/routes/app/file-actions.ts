@@ -3,7 +3,7 @@ import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { baseName, extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { badName } from '#web/workspace/folder.ts';
-import { askToDelete } from './ask-delete.svelte';
+import { askName, askToDelete } from './ask.svelte';
 import type { RowEdit } from '@arbitrary-ui/viewer/render/table/row-commands';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
@@ -30,32 +30,17 @@ export async function confirmRemove(
 	);
 }
 
-/**
- * Asks `question` for a name, starting from `typed`, and hands it to `use`, asking again while the
- * name can't be used (`use` answers `taken`). Returns what `use` did, or undefined when the reader
- * gave up or kept `typed`.
- */
-async function askName(
-	question: string,
-	typed: string,
-	use: (name: string) => Promise<string | 'taken' | undefined>
+/** Uses `name` for a file or folder through `use`; resolves to what is wrong with it, for under its field. */
+async function named(
+	name: string,
+	use: (name: string) => Promise<string | undefined>
 ): Promise<string | undefined> {
-	const was = typed;
-	let problem = '';
-	for (;;) {
-		const name = prompt(
-			[problem, question].filter(Boolean).join('\n'),
-			typed
-		)?.trim();
-		if (!name || name === was) return undefined;
-		typed = name;
-		if (badName(name)) {
-			problem = t('folders.nameInvalid');
-			continue;
-		}
+	if (badName(name)) return t('folders.nameInvalid');
+	try {
 		const done = await use(name);
-		if (done !== 'taken') return done;
-		problem = t('folders.nameTaken', { name });
+		return done === 'taken' ? t('folders.nameTaken', { name }) : undefined;
+	} catch (e) {
+		return changeFailed(e);
 	}
 }
 
@@ -70,39 +55,39 @@ export function renameEdit(ws: Workspace, id: string, path: string): RowEdit {
 		value: was,
 		label: t('folders.renameTo', { name: was }),
 		select: [0, extensionStart(was)],
-		async save(name) {
-			if (badName(name)) return t('folders.nameInvalid');
-			try {
-				const done = await ws.rename(id, path, name);
-				return done === 'taken' ? t('folders.nameTaken', { name }) : undefined;
-			} catch (e) {
-				return changeFailed(e);
-			}
-		}
+		save: (name) => named(name, (n) => ws.rename(id, path, n))
 	};
 }
 
 /**
- * Asks for a new name for `path` and renames it, where it can't be renamed in place (a folder that
- * shows as a tree's group line, with no cell to turn into a field). Returns the new path, or undefined.
+ * Asks for a new name for the folder at `path` and renames it, where it can't be renamed in place (one that
+ * shows as a tree's group line, with no cell to turn into a field).
  */
-export function promptRename(ws: Workspace, id: string, path: string) {
+export function askRename(ws: Workspace, id: string, path: string) {
 	const was = baseName(path);
-	return askName(t('folders.renameTo', { name: was }), was, (name) =>
-		ws.rename(id, path, name)
-	);
+	return askName({
+		title: t('folders.renameTo', { name: was }),
+		yes: t('folders.renameNow'),
+		typed: was,
+		picked: was.length,
+		use: (name) =>
+			name === was
+				? Promise.resolve(undefined)
+				: named(name, (n) => ws.rename(id, path, n))
+	});
 }
 
-/** Asks for a name and makes an empty file or folder of it in `dir`. Returns its path, or undefined when the reader gave up. */
-export function promptCreate(
+/** Asks for a name and makes an empty file or folder of it in `dir`. */
+export const askCreate = (
 	ws: Workspace,
 	id: string,
 	dir: string,
 	kind: 'file' | 'folder'
-) {
-	return askName(
-		t(kind === 'file' ? 'folders.newFileName' : 'folders.newFolderName'),
-		'',
-		(name) => ws.create(id, dir, name, kind)
-	);
-}
+) =>
+	askName({
+		title: t(kind === 'file' ? 'folders.newFileName' : 'folders.newFolderName'),
+		yes: t(kind === 'file' ? 'folders.createFile' : 'folders.createFolder'),
+		typed: '',
+		picked: 0,
+		use: (name) => named(name, (n) => ws.create(id, dir, n, kind))
+	});

@@ -49,7 +49,7 @@
 	{:else}
 		<span
 			class="path missing"
-			{@attach tooltip(() => ref)}
+			{@attach tooltip(() => (target.label === ref ? undefined : ref))}
 		>
 			<IconArrowRight
 				class="icon"

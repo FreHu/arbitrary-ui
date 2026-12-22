@@ -178,7 +178,9 @@ export interface MessageArgs {
 	'app.schemaDownloaded': { name: string | number };
 	'app.schemaEmpty': never;
 	'app.schemaReplace': { name: string | number };
+	'app.schemaReplaceNow': never;
 	'app.schemaReplaceTab': never;
+	'app.schemaReplaceTitle': never;
 	'app.schemaWritten': { name: string | number };
 	'app.skippedFile': { error: string | number; name: string | number };
 	'app.starterBold': never;
@@ -620,6 +622,8 @@ export interface MessageArgs {
 	'folders.changeFailed': { reason: string | number };
 	'folders.changedColumn': never;
 	'folders.compare': never;
+	'folders.createFile': never;
+	'folders.createFolder': never;
 	'folders.delete': never;
 	'folders.deleteConfirm': { kind: 'file' | 'folder'; name: string | number };
 	'folders.deleteConfirmPicked': { count: number; n: string | number };
@@ -640,6 +644,7 @@ export interface MessageArgs {
 	'folders.openFolder': never;
 	'folders.openHere': never;
 	'folders.rename': never;
+	'folders.renameNow': never;
 	'folders.renameTo': { name: string | number };
 	'folders.sizeColumn': never;
 	'folders.tileState': { state: 'failed' | 'gone' | 'new' | 'reconnect' };

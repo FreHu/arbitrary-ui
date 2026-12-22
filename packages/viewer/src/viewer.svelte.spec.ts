@@ -173,6 +173,24 @@ describe('a viewer', () => {
 		expect(target.querySelector('[role=search]')).toBeNull();
 	});
 
+	it('shows a document’s images from the web once asked to, through its changes; another document asks again', async () => {
+		const md = (alt: string) =>
+			`![${alt}](https://img.example.invalid/a.png)\n`;
+		const v = mounted(doc(md('one'), { name: 'a.md', document: '1' }));
+		const show = page.getByRole('button', {
+			name: t('webMedia.imagesShow', { count: 1 })
+		});
+		await show.click();
+		const image = (alt: string) =>
+			document.querySelector(`img[src^="https:"][alt="${alt}"]`);
+		await expect.poll(() => image('one')).toBeTruthy();
+		v.update({ text: md('two') });
+		await expect.poll(() => image('two')).toBeTruthy();
+		v.update({ text: md('three'), document: '2' });
+		await expect.element(show).toBeVisible();
+		expect(image('three')).toBeNull();
+	});
+
 	it('reads a table’s cells by the host’s words for a missing value, again when they change', async () => {
 		const v = mounted(doc('item,price\na,10\nb,-\nc,30\n', { name: 'x.csv' }));
 		const dash = () =>

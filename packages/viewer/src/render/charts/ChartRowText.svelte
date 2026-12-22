@@ -29,7 +29,9 @@
 		class="row-name"
 		x="0"
 		y={mid(i)}
-		{@attach tooltip(() => row.name)}
+		{@attach tooltip(() =>
+			layout.fit(row.name) === row.name ? undefined : row.name
+		)}
 	>
 		{layout.fit(row.name)}
 	</text>

@@ -2,7 +2,7 @@
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { inBackground } from '../in-background';
 	import { wrapIndex } from '../clamp';
-	import { tooltip } from '../tooltip.svelte.ts';
+	import { tooltip, whenCut } from '../tooltip.svelte.ts';
 	import DocumentFindBox from '../find/DocumentFindBox.svelte';
 	import FieldIcon from '../FieldIcon.svelte';
 	import IconSprite from '../IconSprite.svelte';
@@ -1236,7 +1236,9 @@
 										class="link jump"
 										aria-expanded={!row.closed}
 										aria-label={row.target && refersTo(row.target.name)}
-										{@attach tooltip(() => jumpTip(row, box))}
+										{@attach row.target
+											? tooltip(() => jumpTip(row, box))
+											: whenCut()}
 										onclick={() =>
 											row.closed ? open.add(shape) : open.delete(shape)}
 									>
@@ -1266,9 +1268,7 @@
 								{:else if !row.chips}
 									<span
 										class="values {valueClass(row.field)}"
-										{@attach tooltip(() =>
-											summary(row.field, row.key || box.key, n, numbersFormat)
-										)}
+										{@attach whenCut()}
 									>
 										{summary(row.field, row.key || box.key, n, numbersFormat)}
 									</span>

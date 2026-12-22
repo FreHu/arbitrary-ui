@@ -1,5 +1,5 @@
 // Runs the Orca custom editor: shows the file Orca opens with the viewer, in Orca's light or dark.
-// Orca gives the editor the file's text, never its name or path: nothing beside the file (its aui
+// Orca gives the editor the file's text or bytes, never its name or path: nothing beside the file (its aui
 // file, embeds, links to other files) can be read, and the page names the file's type
 // (src/plugin-files.ts).
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
