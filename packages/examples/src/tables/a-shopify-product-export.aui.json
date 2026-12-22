@@ -1,0 +1,32 @@
+{
+	"Description": {
+		"hidden": true
+	},
+	"Vendor": {
+		"hidden": true
+	},
+	"Product category": {
+		"hidden": true
+	},
+	"Type": {
+		"hidden": true
+	},
+	"Published on online store": {
+		"hidden": true
+	},
+	"Status": {
+		"hidden": true
+	},
+	"Option1 name": {
+		"hidden": true
+	},
+	"Product image URL": {
+		"hidden": true
+	},
+	"$.blocks.two-exports[].Barcodes": {
+		"hidden": true
+	},
+	"$.blocks.products": {
+		"valueDistribution": false
+	}
+}

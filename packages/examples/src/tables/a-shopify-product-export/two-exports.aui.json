@@ -1,0 +1,11 @@
+{
+	"$": {
+		"view": "diff",
+		"compare": {
+			"by": "SKU"
+		}
+	},
+	"Price": {
+		"decimals": 2
+	}
+}

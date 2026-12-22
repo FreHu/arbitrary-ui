@@ -195,7 +195,7 @@ describe('parseDelimited', () => {
 				[
 					'tables/csv-export.csv',
 					'blocks/how-values-show/register.csv',
-					'comparisons/price-list-changes/price-list.2026-09.csv'
+					'fixtures/price-list-changes/price-list.2026-09.csv'
 				].map(exampleText)
 			)),
 			'a\tb\n1\t2\n',

@@ -37,6 +37,18 @@ export const { formatAui } = (
 	})
 ).module;
 
+// Combines files as the app does when they are opened together, for a comparison a page embeds.
+export const { combineFiles } = (
+	await runnerImport<typeof import('../../packages/core/src/input/combine.ts')>(
+		'./packages/core/src/input/combine.ts',
+		{
+			configFile: false,
+			logLevel: 'silent',
+			plugins: [svelte({ compilerOptions: { runes: true } })]
+		}
+	)
+).module;
+
 // Reads a data file as the app does (wire.ts), for the fields each category's examples hold.
 export const { parseResponse } = (
 	await runnerImport<typeof import('../../packages/core/src/infer/wire.ts')>(

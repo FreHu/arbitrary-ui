@@ -31,3 +31,5 @@ apps/vscode/ui-tests/fixtures/
 apps/orca/plugin/
 # PapaParse as the product used it, the oracle papaparse-oracle.spec.ts compares with
 packages/core/src/vendor/papaparse/oracle-5.7.2.js
+# Its prices keep their zeros (19.50), which Prettier takes off.
+packages/examples/src/tables/a-shopify-product-export/two-exports.json

@@ -46,7 +46,8 @@ const SPELLED: Record<string, string> = {
 	gtin13: 'GTIN-13',
 	gtin14: 'GTIN-14',
 	github: 'GitHub',
-	vscode: 'VS Code'
+	vscode: 'VS Code',
+	shopify: 'Shopify'
 };
 
 /**
@@ -196,5 +197,7 @@ export function keyLabel(
 
 /** Lowers a label for mid-sentence use ("Sum of order total"): title-cased words lowered, acronyms kept. */
 export function inSentence(label: string): string {
-	return label.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase());
+	return label.replace(/\b[A-Z][a-z]+\b/g, (w) =>
+		SPELLED[w.toLowerCase()] === w ? w : w.toLowerCase()
+	);
 }

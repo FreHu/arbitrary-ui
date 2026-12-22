@@ -89,6 +89,7 @@ import {
 	requestTimings,
 	totalsAcrossCurrencies
 } from './examples/option-pages.ts';
+import { shopifyProductExport } from './examples/shopify-export.ts';
 import { whereItRuns } from './examples/where-it-runs.ts';
 
 const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
@@ -280,7 +281,7 @@ const examples: Example[] = [
 	},
 	{
 		// Two exports of a table: rows matched by SKU, not position; changed cells, added and removed rows.
-		file: 'comparisons/price-list-changes',
+		file: 'fixtures/price-list-changes',
 		files: (() => {
 			const { september, october } = priceLists();
 			return {
@@ -531,6 +532,7 @@ const examples: Example[] = [
 	},
 	// A spreadsheet export read natively: types per column, JSON cells opened, and the tags packed
 	// into a cell read as a list at the separator its aui file names.
+	shopifyProductExport(),
 	{
 		file: 'tables/csv-export',
 		raw: { ext: 'csv', text: shopExportCsv() },
@@ -925,7 +927,8 @@ async function writeBeside(dir: string, files: Record<string, BlockFile>) {
 	mkdirSync(dir, { recursive: true });
 	for (const [name, file] of Object.entries(files)) {
 		const path = join(dir, name);
-		if (/\.(json|ya?ml)$/.test(name)) await write(path, file.text);
+		if (/\.(json|ya?ml)$/.test(name) && !file.asBuilt)
+			await write(path, file.text);
 		else writeFileSync(path, file.text);
 	}
 }

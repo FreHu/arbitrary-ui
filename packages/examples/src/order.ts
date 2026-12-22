@@ -44,6 +44,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'2000-orders',
 		'wide-table-with-pinned-columns',
 		'csv-export',
+		'a-shopify-product-export',
 		'bank-statement'
 	],
 	'options-and-schemas': [
@@ -63,7 +64,6 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'translations',
 		'config-per-environment',
 		'api-versions',
-		'price-list-changes',
 		'order-does-not-count',
 		'api-responses-and-their-noise',
 		'expected-changes'

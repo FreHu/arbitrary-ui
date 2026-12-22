@@ -17,6 +17,8 @@ export interface MarkdownBlock {
 export interface BlockFile {
 	text: string;
 	auiOptions?: Record<string, unknown>;
+	/** Writes the text as it is: Prettier takes the zeros off a number (`19.50`). List the file in .prettierignore too. */
+	asBuilt?: true;
 }
 
 /**

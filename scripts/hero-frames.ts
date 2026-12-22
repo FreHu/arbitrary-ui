@@ -1,5 +1,5 @@
 /**
- * Writes the home page's hero frames into apps/web/static/hero/: the example "Price list changes"
+ * Writes the home page's hero frames into apps/web/static/hero/: the fixture "Price list changes"
  * shown by the <arbitrary-ui> tag as it opens, sorted, grouped with a chart, and compared with
  * last month's. Each frame is taken light and dark, at 1x and 2x, as WebP. The phone's one frame
  * is taken again in a narrower window. Which frames there are, and their words, is
@@ -24,10 +24,7 @@ import {
 const SITE = process.env.URL ?? 'http://localhost:5317/';
 const root = join(import.meta.dirname, '..');
 const OUT = join(root, 'apps/web/static/hero');
-const EXAMPLE = join(
-	root,
-	'packages/examples/src/comparisons/price-list-changes'
-);
+const EXAMPLE = join(root, 'packages/examples/src/fixtures/price-list-changes');
 const read = (name: string) => readFileSync(join(EXAMPLE, name), 'utf8');
 const BEFORE = {
 	name: 'price-list.2026-09.csv',

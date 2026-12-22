@@ -465,7 +465,7 @@ npm run hero-frames           # apps/web/static/hero/: the hero's frames
 node scripts/og-image.ts      # apps/web/static/og.png: the picture a link to the site shows
 ```
 
-- **The hero's frames** show the example **Price list changes** in the `<arbitrary-ui>` tag: as it opens, sorted, grouped with a chart, and compared with last month's. Each is WebP, light and dark, at 1x and 2x, plus one narrower frame for phones. Their words and alt texts are in `hero-frames.ts`, beside the page.
+- **The hero's frames** show a price list (`fixtures/price-list-changes/` among the examples) in the `<arbitrary-ui>` tag: as it opens, sorted, grouped with a chart, and compared with last month's. Each is WebP, light and dark, at 1x and 2x, plus one narrower frame for phones. Their words and alt texts are in `hero-frames.ts`, beside the page.
 - **The link picture** is the first screen, light, with the hero's still frame. Take it after the frames.
 - **The app's service worker doesn't keep the frames**: the landing page isn't kept offline either.
 
