@@ -42,6 +42,10 @@
 - **Alt+click** on a value and the path in the header find the right place in a file with Windows line ends.
 - A text above 150 MB opens read-only in the editor, where typing used to freeze the page.
 
+### VS Code
+
+- The offer to show a markdown file's images from the web is visible. It was under the preview's buttons, where it couldn't be clicked, and so was a `heading` from the aui file.
+
 ### Command line
 
 - `add-fields` can leave columns out: `--drop 'price,qty'`, `--pick 'id,total'`, or `--drop-hidden` for every field the options hide. A misspelled name stops it.

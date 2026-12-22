@@ -69,6 +69,7 @@ describe('editing the data and its options', () => {
 			'review.md':
 				'# Review\n\n| Key | Current | Proposed |\n|---|---|---|\n| `app.a` | one | two |\n| `app.b` | three | four |\n',
 			'count.md': COUNT,
+			'embed.md': COUNT,
 			'notes.md': COUNT
 		}
 	});
@@ -138,8 +139,8 @@ describe('editing the data and its options', () => {
 
 	test('/embed in a new field offers the files beside the markdown file, and writes the link to one', () =>
 		vs.run('embed-files', async ({ page, folder, step }) => {
-			await step('open notes.md and its preview, editing on');
-			await openFile(page, 'notes.md');
+			await step('open embed.md and its preview, editing on');
+			await openFile(page, 'embed.md');
 			await runCommand(page, 'Open Arbitrary UI to the Side');
 			const view = preview(page);
 			await previewShows(view, 'Count every shelf');
@@ -162,7 +163,7 @@ describe('editing the data and its options', () => {
 			await field.press('Enter');
 			await field.press('Control+Enter');
 			await fileHolds(
-				join(folder, 'notes.md'),
+				join(folder, 'embed.md'),
 				`${COUNT}\n[stock](stock.csv "embed")\n`
 			);
 		}));

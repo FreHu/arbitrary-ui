@@ -85,9 +85,17 @@ body:has(.webview-top-line.markdown) {
 			min-height: 1.625rem;
 		}
 	}
-	/* The text starts under the row, not beside it. */
+	/* What the page starts with goes under the row, not beside or below it: its heading or the offer to
+	   show its web images, where it has them, else the text. */
 	& .au-markdown-doc > .body {
 		padding-top: calc(1.625rem + 0.5rem);
+	}
+	& .au-doc > :is(.au-heading, .au-web-images):not(.au-heading ~ *) {
+		margin-top: calc(1.625rem + 0.5rem);
+	}
+	& .au-doc > :is(.au-heading, .au-web-images) ~ .au-markdown-doc > .body,
+	& .au-doc > :is(.au-heading, .au-web-images) ~ * .au-markdown-doc > .body {
+		padding-top: 0.75rem;
 	}
 	/* The rail starts under the strip the top line lays across the page: its padding and the
 	   buttons' 1.625rem. Unlayered, it wins over the viewer's count of stacked corner buttons. */

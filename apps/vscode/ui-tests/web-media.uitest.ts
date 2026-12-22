@@ -101,7 +101,7 @@ describe('images from the web', () => {
 			const view = preview(page);
 
 			await step(
-				'its badges are not loaded: the preview offers to show them, on this page only'
+				'its badges are not loaded: the preview offers to show them on this page, or from one site'
 			);
 			await previewShows(view, "images from the web aren't shown");
 			assert.equal(await webImages(view).count(), 0);
@@ -110,7 +110,7 @@ describe('images from the web', () => {
 				(await offer.getByRole('button').allTextContents()).map((s) =>
 					s.trim()
 				),
-				['Show them']
+				['Show them', 'From img.shields.io…', 'From codecov.io…']
 			);
 			await previewFrame(page).screenshot({
 				path: join(shots, 'readme-before.png')
