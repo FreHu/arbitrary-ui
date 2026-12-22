@@ -685,7 +685,7 @@ function withUnits(op: BinaryOp, x: unknown, y: unknown): unknown {
 		throw new FormulaFault('moment_and_day');
 	if ((op === '+' || op === '-') && y instanceof Duration) {
 		const ms = op === '+' ? y.ms : -y.ms;
-		if (x instanceof Moment) return new Moment(x.ms + ms);
+		if (x instanceof Moment) return x.plus(ms);
 		if (x instanceof Duration) return new Duration(x.ms + ms);
 		if (x instanceof Day) {
 			if (ms % DAY_MS) throw new FormulaFault('not_whole_days');

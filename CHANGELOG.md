@@ -7,6 +7,11 @@
 - Saving a file that isn't UTF-8 keeps its encoding when you type a character that encoding lacks. JSON, YAML, TOML and XML take their own escape (`\u0159` for `ř`); for a CSV or Markdown file, the app asks before it saves as UTF-8. It used to turn the whole file into UTF-8 and only say so afterwards.
 - In VS Code, **Edit values** no longer writes `?` for such a character.
 
+### Fixed: wrong figures
+
+- Formulas such as `weekday()`, `month()` and `date()` take the day as written for a time with no time zone (`2024-01-02T23:30:00`). Late or early times used to count on the day after or before, depending on your time zone.
+- A date .NET never set (`0001-01-01T00:00:00`) no longer stops every formula that reads its day.
+
 ### Everywhere
 
 - Dates with AM or PM in a CSV file (`9/12/2022 10:52:43 AM`) read as dates, so they sort, filter and chart. Where no cell shows whether the day or the month comes first, the month does. Visual Studio's table visualizer writes them so.

@@ -24,17 +24,35 @@ export class Day {
 		return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
 	}
 	static of(y: number, m: number, d: number): Day {
-		return new Day(Date.UTC(y, m - 1, d) / DAY_MS);
+		// Date.UTC reads a year below 100 as one of the 1900s: .NET writes a date never set as year 1.
+		return new Day(new Date(0).setUTCFullYear(y, m - 1, d) / DAY_MS);
 	}
 }
 
-/** Holds a moment in time, in ms since 1970. */
+/**
+ * Holds a moment in time, in ms since 1970. One written with no time zone is its wall clock, read as UTC
+ * (`wall`): its day is the one written, in whatever zone the reader is.
+ */
 export class Moment {
 	readonly ms: number;
-	constructor(ms: number) {
+	readonly wall: boolean;
+	constructor(ms: number, wall = false) {
 		this.ms = ms;
+		this.wall = wall;
+	}
+	/** Gives the moment as ISO text, with no zone where none was written. */
+	get iso(): string {
+		const iso = new Date(this.ms).toISOString();
+		return this.wall ? iso.slice(0, -1).replace(/\.000$/, '') : iso;
+	}
+	/** Gives the moment `ms` later. */
+	plus(ms: number): Moment {
+		return new Moment(this.ms + ms, this.wall);
 	}
 }
+
+/** Matches the zone at the end of an ISO moment: `Z`, or an offset. */
+const ZONED = /(?:Z|[+-]\d{2}:?\d{2})$/;
 
 /** Holds a length of time in ms, as the product's duration cells hold it. */
 export class Duration {
@@ -135,7 +153,7 @@ export function asMoment(v: unknown): Moment | undefined {
 	if (v instanceof Moment) return v;
 	if (typeof v !== 'string' || DAY_TEXT.test(v)) return undefined;
 	const ms = isoMoment(v);
-	return ms === undefined ? undefined : new Moment(ms);
+	return ms === undefined ? undefined : new Moment(ms, !ZONED.test(v));
 }
 
 /** Reads a value as money where it is: Money, or an amount with its currency as one object. */
@@ -264,8 +282,7 @@ export const asGiven = (item: Record<string, unknown>) =>
 /** Writes a value as text, for `string()` and joining: numbers and dates as written in data, not formatted. */
 export function textOf(v: unknown): string {
 	if (isBlank(v)) return '';
-	if (v instanceof Day) return v.iso;
-	if (v instanceof Moment) return new Date(v.ms).toISOString();
+	if (v instanceof Day || v instanceof Moment) return v.iso;
 	if (v instanceof Duration) return `${v.ms / 1000}s`;
 	if (v instanceof Money) return `${v.amount} ${v.currency}`;
 	if (Array.isArray(v)) return v.map(textOf).join(', ');
@@ -281,8 +298,7 @@ export function textOf(v: unknown): string {
  */
 export function asData(v: unknown): unknown {
 	if (v === undefined) return null;
-	if (v instanceof Day) return v.iso;
-	if (v instanceof Moment) return new Date(v.ms).toISOString();
+	if (v instanceof Day || v instanceof Moment) return v.iso;
 	if (v instanceof Duration) return v.ms;
 	if (v instanceof Money) return { amount: v.amount, currency: v.currency };
 	if (Array.isArray(v)) return v.map(asData);

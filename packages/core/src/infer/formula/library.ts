@@ -139,8 +139,12 @@ const minMax =
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-/** Gives the day a moment falls on in a time zone; the system's zone when none is given. */
-export function dayIn(m: Moment, timeZone?: string): Day {
+/**
+ * Gives the day a moment falls on in a time zone, the system's when none is given; one written with no
+ * zone falls on the day written.
+ */
+export function dayIn(m: Moment, zone?: string): Day {
+	const timeZone = m.wall ? 'UTC' : zone;
 	const key = timeZone ?? '';
 	let f = formatters.get(key);
 	if (!f) {
@@ -152,7 +156,8 @@ export function dayIn(m: Moment, timeZone?: string): Day {
 		});
 		formatters.set(key, f);
 	}
-	return asDay(f.format(new Date(m.ms)))!;
+	const [year, month, day] = f.format(new Date(m.ms)).split('-').map(Number);
+	return Day.of(year, month, day);
 }
 
 /** Reads a value as a day: a day, or the day a moment falls on in the clock's zone. */
@@ -265,7 +270,7 @@ export const LIBRARY: Record<string, Impl> = {
 	addDays: ([v, n], clock) => {
 		if (isBlank(v)) return null;
 		const m = asMoment(v);
-		if (m) return new Moment(m.ms + count('addDays', n) * DAY_MS);
+		if (m) return m.plus(count('addDays', n) * DAY_MS);
 		return new Day(dayOf('addDays', v, clock).n + count('addDays', n));
 	},
 	addMonths: onDay('addMonths', (d, [n]) =>

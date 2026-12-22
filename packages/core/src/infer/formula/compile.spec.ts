@@ -382,6 +382,25 @@ describe('dates', () => {
 		).toBe(true);
 	});
 
+	it('takes the day of a moment written with no zone as written, whatever the display zone', () => {
+		const at = { at: '2026-12-05T23:30:00' };
+		for (const timeZone of ['UTC', 'Europe/Prague', 'America/New_York']) {
+			expect(run('date(at)', at, { timeZone })).toBe('2026-12-05');
+			expect(run('weekday(at)', at, { timeZone })).toBe(6);
+			// Still with no zone, so the page shows it as written too.
+			expect(run('addDays(at, 1)', at, { timeZone })).toBe(
+				'2026-12-06T23:30:00'
+			);
+		}
+	});
+
+	it('takes the day of a date .NET never set, in year 1', () => {
+		for (const at of ['0001-01-01T00:00:00', '0001-01-01']) {
+			expect(run('year(at)', { at })).toBe(1);
+			expect(run('date(at)', { at })).toBe('0001-01-01');
+		}
+	});
+
 	it('says what today() and now() stood for, fixed for every item', () => {
 		const now = new Date('2026-12-05T14:30:00Z');
 		const lastMonth = formula(
