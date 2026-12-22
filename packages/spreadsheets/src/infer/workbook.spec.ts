@@ -61,7 +61,7 @@ describe('readWorkbook', () => {
 	});
 });
 
-describe('the patched read-excel-file', () => {
+describe('read-excel-file', () => {
 	it('returns sheets as before when the detail is not asked for', async () => {
 		const sheets = await readXlsxFile(workbook);
 		expect(sheets[1]).toEqual({ sheet: 'Notes', data: [['Checked', 7]] });

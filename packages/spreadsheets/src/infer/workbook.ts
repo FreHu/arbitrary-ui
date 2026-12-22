@@ -1,10 +1,7 @@
 // Reads an .xlsx workbook into its sheets' rows, with each cell's number format.
 //
 // `read-excel-file`'s `detailed` output gives each cell's format: the code of a custom one, the ID of
-// a built-in one, which `BUILT_IN_FORMATS` turns into its code. It is patched
-// (`patches/read-excel-file+*.patch` at the repo root) where that output falls short: a style
-// without `numFmtId` throws, and a custom code under an ID below 164 comes back as the bare ID. Drop
-// the patch once upstream handles both.
+// a built-in one, which `BUILT_IN_FORMATS` turns into its code.
 //
 // The `universal` entry parses on the page's own thread; fflate unzips a workbook over 512 KB in
 // `blob:` workers, which each host's policy allows. The `browser` entry starts a worker of its own
