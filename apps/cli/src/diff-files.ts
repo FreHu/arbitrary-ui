@@ -23,9 +23,8 @@ import {
 	overFlagOptions,
 	readData
 } from './export-file';
+import type { DIFF_FORMATS } from './command-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
-
-export const DIFF_FORMATS = ['markdown', 'patch'] as const;
 
 export interface DiffOptions {
 	/** Lays over the aui files, as `export --options` does. */

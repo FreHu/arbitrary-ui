@@ -8,11 +8,6 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { nameOf, PipedData, type DataInput } from './data-input';
 import { breaksText, readData } from './export-file';
 
-export {
-	COMMENT_PLACES,
-	type CommentPlace
-} from '@arbitrary-ui/core/infer/schema/schema-file';
-
 export interface DataSchemaFile {
 	/** Holds the schema as JSON text, ending in a newline. */
 	text: string;

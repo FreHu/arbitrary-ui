@@ -1,45 +1,103 @@
+import { spawnSync } from 'node:child_process';
+import { dirname } from 'node:path';
+import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { completionScript, SHELLS } from './completion';
+import { COMMAND_OPTIONS, COMMANDS, SHELLS } from './command-options';
+import { completionScript } from './completion';
+import { TempFolder } from './files-testing';
+
+const folder = new TempFolder();
+const hasBash = spawnSync('bash', ['-c', 'type complete']).status === 0;
+
+/** Asks the bash script what it offers after each line's words, the last one being typed. */
+function offers(lines: string[][]): string[][] {
+	const script = folder.write({
+		'try.sh': `${completionScript('bash')}
+try() { COMP_WORDS=("$@"); COMP_CWORD=$(($# - 1)); _arbitrary_ui; echo "\${COMPREPLY[*]}"; }
+${lines.map((words) => `try ${words.map((w) => `'${w}'`).join(' ')}`).join('\n')}
+`
+	});
+	const said = spawnSync('bash', ['try.sh'], {
+		cwd: dirname(script),
+		encoding: 'utf8'
+	});
+	expect(said.stderr).toBe('');
+	return said.stdout
+		.split('\n')
+		.slice(0, lines.length)
+		.map((l) => l.split(' ').filter(Boolean));
+}
 
 describe('completionScript', () => {
-	it('generates completions for every supported shell covering both binaries, commands, flags and choices', () => {
+	it.runIf(hasBash)(
+		'offers each command the options it takes, and no other',
+		() => {
+			const offered = offers(COMMANDS.map((c) => ['aui', c, '-']));
+			COMMANDS.forEach((c, i) => {
+				const options: ParseArgsOptionsConfig = COMMAND_OPTIONS[c];
+				const own = offered[i].filter((f) => f !== '--help' && f !== '-h');
+				for (const flag of own) {
+					const { tokens } = parseArgs({
+						args: [flag],
+						options,
+						strict: false,
+						tokens: true
+					});
+					const [token] = tokens;
+					expect(
+						token.kind === 'option' && Object.hasOwn(options, token.name),
+						`${c} ${flag}`
+					).toBe(true);
+				}
+				expect(own.filter((f) => f.startsWith('--'))).toHaveLength(
+					Object.keys(options).length
+				);
+			});
+		}
+	);
+
+	it.runIf(hasBash)(
+		'offers commands, values and what help and completion take; file names are the shell’s',
+		() => {
+			expect(
+				offers([
+					['aui', 're'],
+					['aui', 'export', '--theme', 'pa'],
+					['aui', 'diff', '--format', ''],
+					['aui', 'infer-schema', '--comments', 's'],
+					['aui', 'completion', 'p'],
+					['aui', 'help', 'inf'],
+					['aui', 'help', 'infer-schema', ''],
+					['aui', 'report', 'ord']
+				])
+			).toEqual([
+				['report'],
+				['paper'],
+				['markdown', 'patch'],
+				['schema', 'stdout'],
+				['pwsh'],
+				['infer-schema'],
+				[],
+				[]
+			]);
+			expect(completionScript('bash')).toContain('complete -o default -F');
+		}
+	);
+
+	it('covers both names, every command and its options in each shell', () => {
 		for (const shell of SHELLS) {
 			const script = completionScript(shell);
-			expect(script).toContain('arbitrary-ui');
-			expect(script).toContain('aui');
-			for (const cmd of [
-				'export',
-				'report',
-				'expr',
-				'page',
-				'select',
-				'search',
-				'options',
-				'add-fields',
-				'set',
-				'diff',
-				'schema',
-				'infer-schema'
-			])
-				expect(script).toContain(cmd);
-			expect(script).toContain('compute');
-			expect(script).toContain('theme');
-			expect(script).toContain('paper');
-			expect(script).toContain('markdown');
-			expect(script).toContain('patch');
-			expect(script).toContain('pwsh');
+			for (const word of ['arbitrary-ui', 'aui', ...COMMANDS, 'pwsh', 'paper'])
+				expect(script, shell).toContain(word);
+			for (const c of COMMANDS)
+				for (const option of Object.keys(COMMAND_OPTIONS[c]))
+					expect(script, shell).toContain(option);
 		}
 	});
 
-	it('includes bash syntax markers and rejects unknown shells', () => {
-		expect(completionScript('bash')).toContain(
-			'complete -F _arbitrary_ui arbitrary-ui aui'
-		);
-		expect(completionScript('zsh')).toContain('#compdef arbitrary-ui aui');
-		expect(completionScript('fish')).toContain('complete -c arbitrary-ui');
-		expect(completionScript('pwsh')).toContain('Register-ArgumentCompleter');
+	it('refuses a shell it has no script for', () => {
 		expect(() => completionScript('tcsh')).toThrow(
-			/--comp: tcsh\? One of bash, zsh, fish, pwsh\./
+			'completion: tcsh? One of bash, zsh, fish, pwsh.'
 		);
 	});
 });

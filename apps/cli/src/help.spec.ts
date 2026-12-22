@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { COMMAND_OPTIONS, COMMANDS } from './command-options';
 import { asksHelp, commandHelp, HELP } from './help';
 
 /** Lists the commands HELP's usage names. */
@@ -37,6 +38,23 @@ describe('commandHelp', () => {
 		expect(commandHelp('schema')).toBe(
 			'Usage:\n  arbitrary-ui schema              Print the JSON Schema of an aui file\n'
 		);
+	});
+
+	it('names every command and each option it takes, and no other', () => {
+		expect(new Set(commands)).toEqual(
+			new Set(COMMANDS.filter((c) => c !== 'help'))
+		);
+		const known = new Set<string>(
+			COMMANDS.flatMap((c) => Object.keys(COMMAND_OPTIONS[c]))
+		);
+		for (const c of COMMANDS) {
+			const help = commandHelp(c) ?? '';
+			for (const option of Object.keys(COMMAND_OPTIONS[c]))
+				expect(help, c).toContain(`--${option}`);
+		}
+		for (const [, option] of HELP.matchAll(/--([a-z][\w-]*)/g))
+			if (option !== 'help' && option !== 'version')
+				expect(known).toContain(option);
 	});
 
 	it('knows no command HELP leaves out', () => {

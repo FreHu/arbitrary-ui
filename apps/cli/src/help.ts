@@ -11,7 +11,8 @@ export const HELP = `Usage:
   arbitrary-ui expr <data file> <formula> [options]
                                    What a formula gives on each table, as JSON: what it holds,
                                    its first values, the items it fails for, and the columns it
-                                   can read with what each holds
+                                   can read with what each holds. With --values or --root, what
+                                   it gives alone, for a script
   arbitrary-ui page <saved page.html> [options]
                                    What a web page says about itself, as JSON: its title,
                                    meta tags, canonical and hreflang links, its JSON-LD (and
@@ -27,7 +28,8 @@ export const HELP = `Usage:
                                    key, its value, and the aui file it comes from, with the
                                    "files" entry when one set it
   arbitrary-ui add-fields <data file> [options]
-                                   A copy of the data with the columns its options add as real fields
+                                   A copy of the data with the columns its options add as real
+                                   fields, and without the ones you leave out
   arbitrary-ui set <data file> <jsonpath> <value>
                                    Change the one value the query finds, in the file itself:
                                    a cell of a CSV or a markdown table, a value of a JSON file
@@ -38,18 +40,24 @@ export const HELP = `Usage:
   arbitrary-ui infer-schema <data file> [-o <file>] [--comments <schema|stdout|none>]
                                    Write a JSON Schema of the data, inferred from it: types,
                                    formats, enums, required fields (default: to stdout)
+  arbitrary-ui completion <shell>  Print a completion script: bash, zsh, fish, pwsh.
+                                   For bash: eval "$(arbitrary-ui completion bash)"
   arbitrary-ui <command> --help    Print that command's help
-  arbitrary-ui --comp <shell>      Print a shell completion script: bash, zsh, fish, pwsh
   arbitrary-ui --version           Print the version
 
-Use - for <data file> to read from stdin (export, report, expr, page, select, search,
-options, infer-schema). Default output for export - is stdin.html.
+Use - for <data file> to read stdin, in every command but set and diff. The data stays in
+memory, and nothing beside it is read. JSON, JSON Lines, CSV, XML, TOML and binary files are
+told by their content. For YAML, Markdown and others known by their name, give one:
+  --stdin-name <name>    What the data is, such as orders.yaml; also export's title and file name
+
+With -o -, any command that takes -o prints to stdout. -o never writes over the data file.
 
 infer-schema options:
   -o, --out <file>       Write the schema there and print its path (default: to stdout)
   --comments <where>     What each rule rests on: schema, as $comment in it (default);
                          stdout, listed by data path after the path, the schema without
-                         them (needs -o); none, left out
+                         them (needs -o <file>); none, left out
+  --stdin-name <name>    What the data from stdin is, such as orders.yaml
 
 diff options:
   --format <markdown|patch>  A list for a ticket, or a JSON Patch (RFC 6902) from the first
@@ -62,15 +70,22 @@ diff options:
 report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options, --schema, --data-only, --lang, --locale, --tz, --keys, --select,
-  --compute              As for export: the numbers are the page's export would write
+  --compute, --stdin-name  As for export: the numbers are the page's export would write
 
 expr options:
-  --root                 Run the formula once against the root document (@) and print its value
-  --values               Print every computed row value instead of the trial summary
-  --lines                One array item a line (JSON Lines), for piping with --root or --values
+  --values               Print one table's values as a JSON array, one per item, in order:
+                         [21, null, 40]. null is an item the formula failed for; stderr says
+                         how many and why
+  --root                 Work the formula out once for the whole document and print what it
+                         gives: count(orders), or count(@) for a list
+  --table <path>         The table to use, such as $.orders or $.orders[].lines
+                         (needed for --values where the data has several)
+  --lines                With --values or --root: one value a line (JSON Lines), for piping
+                         A mistake in the formula or a field that isn't there exits 1 with
+                         --values and --root; without them, the JSON says it
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options, --schema, --data-only, --lang, --locale, --tz, --keys, --select,
-  --compute              As for export: the formula can read the columns those compute
+  --compute, --stdin-name  As for export: the formula can read the columns those compute
 
 page options:
   --url <address>        The page's address, which its relative links resolve against
@@ -81,12 +96,14 @@ select options:
   --values               Print the values only, without paths and lines
   --lines                One match a line (JSON Lines), for piping
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --data-only  As for export: values the options mask stay masked
+  --options, --data-only, --stdin-name
+                         As for export: values the options mask stay masked
 
 options options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options <file|-|json>  Options laid over the aui files; each one it sets says --options
   --data-only            Read the data file alone: no aui file beside it
+  --stdin-name <name>    What the data from stdin is, such as orders.yaml
   --lang <tag>           The labels' language: en, cs, sk, uk (default: the system's)
 
 search options:
@@ -97,22 +114,30 @@ search options:
   --max <n>              List the first n matches, count the rest (default: 1000)
   --locale <tag>, --tz <zone>  How numbers and dates read, which matches too
                          (default: the system's)
-  --lines, -o, --options, --data-only    As for select
+  --lines, -o, --options, --data-only, --stdin-name    As for select
 
 add-fields options:
-  -o, --out <file|->     Where to write the copy (- writes stdout; default: <name>.with-fields.<ext> here)
-  --drop-hidden          Drop columns whose options set hidden: true
-  --drop <cols>          Drop these columns (comma-separated; repeatable)
-  --pick <cols>          Keep only these columns (comma-separated; repeatable)
-  --table <path>         Table path(s) --drop and --pick apply to, e.g. $.orders[].lines
-                         (repeatable; default: outermost table(s))
-  --options, --schema, --data-only, --compute    As for export
+  -o, --out <file|->     Where to write the copy (default: <name>.with-fields.<ext> here).
+                         stderr says what each table gained and lost: dropped $.orders: email
+  --compute <name=formula>  Add a column worked out by a formula; repeat it for more. Where it
+                         fails for an item, the copy has null and stderr says how many and why.
+                         A mistake, or a column that isn't there, exits 1
+  --drop <names>         Leave these columns out: --drop 'price,qty', quoted, as PowerShell
+                         splits at commas. Repeatable
+  --pick <names>         Leave out all but these
+  --drop-hidden          Leave out every field whose options set hidden, wherever it is
+  --table <path>         The list --drop, --pick and --compute apply to, such as
+                         $.orders[].lines (default: the outermost lists). Repeatable
+                         A name or table that matches nothing exits 1 and writes nothing. A
+                         column a failed formula reads isn't left out: that exits 1 too
+  --options, --schema, --data-only, --stdin-name    As for export
 
 set options:
   --locale <tag>         As for export: how a file that isn't UTF-8 is read
 
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
+  --stdin-name <name>    What the data from stdin is, such as orders.yaml
   --options <file|-|json>  Options laid over the ones beside the data; - reads stdin
   --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
   --compute <name=formula>  A column worked out by a formula, on the data's one table (or the

@@ -1,17 +1,17 @@
 // Writes what a command gives: to stdout for a pipe, or to a file, whose path stdout then says.
 import { closeSync, openSync, writeSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
-import { isSameFile, type DataInput } from './data-input';
+import { resolve } from 'node:path';
+import { isSameFile, nameOf, type DataInput } from './data-input';
 
 /**
  * Writes `text` to the file `out` names, saying where it went; without one, or with `-`, to stdout.
  * Returns the path written, if any. A page's parts are written one by one: the files it carries can be more
- * text than one string holds. Refuses the file the data is in.
+ * text than one string holds. Refuses a file the data is in.
  */
 export function emit(
 	text: string | Iterable<string>,
 	out: string | undefined,
-	input?: DataInput
+	...inputs: readonly DataInput[]
 ): string | undefined {
 	const parts = typeof text === 'string' ? [text] : text;
 	if (!out || out === '-') {
@@ -19,9 +19,10 @@ export function emit(
 		return undefined;
 	}
 	const path = resolve(out);
-	if (typeof input === 'string' && isSameFile(path, input))
+	const over = inputs.find((i) => typeof i === 'string' && isSameFile(path, i));
+	if (over)
 		throw new Error(
-			`-o ${out}: that is the data file, ${basename(input)}. Give another name.`
+			`-o ${out}: that is the data file, ${nameOf(over)}. Give another name.`
 		);
 	const fd = openSync(path, 'w');
 	try {
