@@ -8,7 +8,7 @@
 #    whose notes are the version's CHANGELOG.md lines, moves `production`, the branch
 #    Cloudflare Pages serves, to the tag, and publishes the same files to each store set up for it
 #    (docs/development.md, "The stores"): the VS Code extension to the Marketplace and Open VSX,
-#    the browser extension to the Chrome Web Store, and the command line to npm.
+#    and the command line to npm. A second job submits the browser extension to the Chrome Web Store.
 #
 # See "Releasing" in docs/development.md.
 name: Release
@@ -50,6 +50,8 @@ jobs:
     timeout-minutes: 30
     # Lets only v* tags release (Settings → Environments)
     environment: release
+    outputs:
+      site: ${{ steps.site.outcome }}
     permissions:
       contents: write
       # Reads the tag push's run, to see its checks passed.
@@ -164,12 +166,39 @@ jobs:
           else
             npm publish "./release/arbitrary-ui-cli-${TAG#v}.tgz" --access public
           fi
-      # No key for the Chrome Web Store either: the script trades this job's OIDC token for a
-      # Google service account's through Workload Identity Federation, whose provider accepts only
-      # this repository's `release` environment. CHROME_PUBLISH (a variable) turns the step on.
-      # Chrome reviews each version; a re-run skips one the store already has.
+
+  # Apart from the other stores, to run again alone: Chrome takes no version while an earlier one is
+  # in review. The script then warns and passes, as the release itself is done; it fails for any other
+  # reason. Runs once the site is live, whatever another store did, and takes the zip from the
+  # GitHub Release, so a re-run submits the same file.
+  # No key here either: the script trades this job's OIDC token for a Google service account's through
+  # Workload Identity Federation, whose provider accepts only this repository's `release`
+  # environment. CHROME_PUBLISH (a variable of that environment) turns the submission on.
+  # A re-run skips a version the store already has.
+  chrome:
+    name: Chrome Web Store
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.site == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Take the zip from the release
+        if: ${{ vars.CHROME_PUBLISH == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release download "$TAG" --dir release --pattern "arbitrary-ui-chrome-${TAG#v}.zip"
       - name: Submit to the Chrome Web Store
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.CHROME_PUBLISH == 'true' }}
+        if: ${{ vars.CHROME_PUBLISH == 'true' }}
         env:
           CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
           CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID }}

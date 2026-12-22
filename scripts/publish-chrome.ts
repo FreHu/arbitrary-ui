@@ -17,9 +17,12 @@
  * - ACTIONS_ID_TOKEN_REQUEST_URL and _TOKEN, which GitHub sets for a job with `id-token: write`.
  *
  * A version the store already has, published or in review, is skipped, so a re-run of a tag passes.
+ * While an earlier version is in review the store takes no other: it warns, saying how to submit this
+ * one later, and passes. Anything else that goes wrong fails.
  * The item must exist: the first version, with its listing and privacy answers, is uploaded by hand.
  */
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { waitsForReview } from './lib/chrome-store.ts';
 
 const STORE = 'https://chromewebstore.googleapis.com';
 const SCOPE = 'https://www.googleapis.com/auth/chromewebstore';
@@ -34,12 +37,24 @@ function env(name: string): string {
 	return value;
 }
 
+/** Holds a service's refusal: `answer` is its body as sent. */
+class RefusedError extends Error {
+	readonly answer: string;
+	constructor(message: string, answer: string) {
+		super(`${message} ${answer}`);
+		this.answer = answer;
+	}
+}
+
 /** Sends a request and returns its JSON body, or throws with the service's own answer. */
 async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
 	const res = await fetch(url, init);
 	const text = await res.text();
 	if (!res.ok)
-		throw new Error(`${init.method ?? 'GET'} ${url}: ${res.status} ${text}`);
+		throw new RefusedError(
+			`${init.method ?? 'GET'} ${url}: ${res.status}`,
+			text
+		);
 	return (text ? JSON.parse(text) : {}) as T;
 }
 
@@ -128,10 +143,21 @@ if (
 	process.exit(0);
 }
 
+/** Ends the run as passed where the store refused because an earlier version is in review; throws on anything else. */
+function endIfInReview(e: unknown): never {
+	if (!(e instanceof RefusedError) || !waitsForReview(e.answer)) throw e;
+	const text = `${version} was not submitted: an earlier version is still in review. Once that review ends, run this job again.`;
+	// GitHub shows it on the run's page.
+	console.log(`::warning title=Chrome Web Store::${text}`);
+	const summary = process.env.GITHUB_STEP_SUMMARY;
+	if (summary) appendFileSync(summary, `${text}\n`);
+	process.exit(0);
+}
+
 const upload = await call<{ uploadState?: UploadState }>(
 	`${STORE}/upload/v2/${item}:upload`,
 	{ method: 'POST', headers: auth, body: readFileSync(zip) }
-);
+).catch(endIfInReview);
 let state = upload.uploadState;
 for (let i = 0; state === 'IN_PROGRESS' && i < 60; i++) {
 	await new Promise((r) => setTimeout(r, 5000));
@@ -148,7 +174,7 @@ const published = await call<{ state?: string }>(
 		headers: { ...auth, 'Content-Type': 'application/json' },
 		body: '{}'
 	}
-);
+).catch(endIfInReview);
 console.log(
 	`Submitted ${version} for review (${published.state ?? 'no state given'}). The store publishes it once the review passes.`
 );

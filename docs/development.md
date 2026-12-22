@@ -148,7 +148,8 @@ npm run ship               # pushes main and the tag, waits for the tag's checks
    - Then one job releases. It runs in the `release` environment (Settings → Environments), which only `v*` tags may use. It:
      - builds every artifact and attaches them to a GitHub Release of this repository
      - moves `production` to the tag, which puts the site live
-     - publishes the extensions to the stores
+     - publishes to the stores, all but Chrome's
+   - A second job submits the browser extension to the Chrome Web Store, once the site is live.
    - Options after `--` go to the workflow: `npm run ship -- -f ovsx-registration-code=<code>`.
 
 The steps it takes by hand, for a release that needs one of them alone:
@@ -207,7 +208,7 @@ The workflow stops when the tag and any of them differ, or when CHANGELOG.md has
 
 ### The stores
 
-The release job publishes the files it attached to the release, so each store gets exactly what `SHA256SUMS.txt` lists. A store that isn't set up yet, with no switch variable, is skipped. No store takes a stored key: each trusts this workflow through a policy on its side.
+The workflow publishes the files attached to the release, so each store gets exactly what `SHA256SUMS.txt` lists. A store that isn't set up yet, with no switch variable, is skipped. No store takes a stored key: each trusts this workflow through a policy on its side.
 
 | Store                                 | What goes there                                                 | Set in the `release` environment                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -220,11 +221,28 @@ The release job publishes the files it attached to the release, so each store ge
 - **The first npm publish is made by hand** (`npm publish arbitrary-ui-cli-<version>.tgz --access public`, signed in with 2FA): a trusted publisher can only be set on a package that exists.
 - **npm checks where the package was built.** A public repository's publish carries provenance, and npm refuses it unless `repository.url` in `apps/cli/package.json` names this repository (`release.spec.ts` holds it to that).
 - **The first Chrome Web Store version is uploaded by hand** in its Developer Dashboard, with its listing and privacy answers. The API only updates an item that exists. `scripts/publish-chrome.ts` uploads the zip and submits it for review.
-- **Chrome reviews each version** before it goes live. A re-run of a tag skips a store that already has that version.
+- **Chrome reviews each version** before it goes live, and takes no new one while an earlier one is in review ([Submitting to Chrome again](#submitting-to-chrome-again)). A re-run of a tag skips a store that already has that version.
+
+#### Submitting to Chrome again
+
+The Chrome Web Store refuses a version while an earlier one is in review. The **Chrome Web Store** job then passes with a warning on the run's page, and the version isn't submitted. Any other refusal fails the job.
+
+Once the review ends, run that job again. It takes the zip from the GitHub Release, and nothing else runs:
+
+- **On GitHub:** open the release's run under Actions, point at **Chrome Web Store** in the list of jobs, and click its re-run button.
+- **From a terminal:**
+
+  ```sh
+  gh run list --workflow release.yml --event workflow_dispatch --branch v0.2.0   # the run's ID
+  gh run view <run-id> --json jobs --jq '.jobs[] | "\(.databaseId) \(.name)"'     # the job's ID
+  gh run rerun --job <job-id>
+  ```
+
+GitHub lets you run a job again for 30 days. After that, run the whole workflow from the tag: the site and the other stores already have that version and are skipped. If a newer version has been released since, submit that one instead.
 
 #### The Chrome Web Store
 
-The release job signs in to the store's API as a Google service account, with no key stored anywhere. Google's Workload Identity Federation trusts the job's GitHub OIDC token, as npm does, and only from this repository's `release` environment. You set it up once:
+The Chrome job signs in to the store's API as a Google service account, with no key stored anywhere. Google's Workload Identity Federation trusts the job's GitHub OIDC token, as npm does, and only from this repository's `release` environment. You set it up once:
 
 1. **A Google Cloud project** with these APIs enabled: Chrome Web Store API, IAM Service Account Credentials API, Security Token Service API.
 2. **A service account** in that project, with no roles. Add its email in the Developer Dashboard, Publisher → Settings: a publisher takes one service account.
