@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "arbitrary-ui-repo",
       "name": "arbitrary-ui-repo",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "licenses": [
         {
           "expression": "PolyForm-Noncommercial-1.0.0"
@@ -1245,10 +1245,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/read-excel-file@9.3.31",
+      "bom-ref": "pkg:npm/read-excel-file@9.3.32",
       "name": "read-excel-file",
-      "version": "9.3.31",
-      "purl": "pkg:npm/read-excel-file@9.3.31",
+      "version": "9.3.32",
+      "purl": "pkg:npm/read-excel-file@9.3.32",
       "licenses": [
         {
           "expression": "MIT"
@@ -1490,7 +1490,7 @@
         "pkg:npm/micromark-util-subtokenize@2.1.0",
         "pkg:npm/papaparse@5.7.2",
         "pkg:npm/pixelmatch@8.0.0",
-        "pkg:npm/read-excel-file@9.3.31",
+        "pkg:npm/read-excel-file@9.3.32",
         "pkg:npm/saxes@6.0.0",
         "pkg:npm/smol-toml@1.9.1",
         "pkg:npm/statuses@3.0.0",
@@ -1799,7 +1799,7 @@
       "ref": "pkg:npm/pixelmatch@8.0.0"
     },
     {
-      "ref": "pkg:npm/read-excel-file@9.3.31"
+      "ref": "pkg:npm/read-excel-file@9.3.32"
     },
     {
       "ref": "pkg:npm/saxes@6.0.0"

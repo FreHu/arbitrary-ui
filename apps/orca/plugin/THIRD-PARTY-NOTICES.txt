@@ -2598,7 +2598,7 @@ THIS SOFTWARE.
 
 ------------------------------------------------------------------------
 
-read-excel-file 9.3.31 (MIT)
+read-excel-file 9.3.32 (MIT)
 
 MIT License
 
