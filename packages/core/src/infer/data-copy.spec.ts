@@ -212,4 +212,62 @@ describe('a copy of a data file with the added fields', () => {
 			'{"level":30,"msg":"ok"}\n{"level":50,"msg":"err"}\n'
 		);
 	});
+
+	it('applies pick and drop only to the outermost table, leaving nested tables intact', () => {
+		const orders = [
+			{
+				id: 1,
+				email: 'ann@example.com',
+				lineItems: [
+					{ id: 10, sku: 'A-1', qty: 2, email: 'keep1@example.com' },
+					{ id: 11, sku: 'A-2', qty: 1, email: 'keep2@example.com' }
+				]
+			},
+			{
+				id: 2,
+				email: 'ben@example.com',
+				lineItems: [
+					{ id: 20, sku: 'B-1', qty: 3, email: 'keep3@example.com' },
+					{ id: 21, sku: 'B-2', qty: 4, email: 'keep4@example.com' }
+				]
+			}
+		];
+		const nested = JSON.stringify({ orders });
+		const picked = copyWithAddedFields(nested, 'shop.json', {}, undefined, {
+			pick: ['id', 'lineItems']
+		})!;
+		expect(JSON.parse(picked.text)).toEqual({
+			orders: orders.map(({ id, lineItems }) => ({ id, lineItems }))
+		});
+		expect(picked.dropped).toEqual([{ path: ['orders'], fields: ['email'] }]);
+
+		const dropped = copyWithAddedFields(nested, 'shop.json', {}, undefined, {
+			drop: ['id', 'email']
+		})!;
+		expect(JSON.parse(dropped.text)).toEqual({
+			orders: orders.map(({ lineItems }) => ({ lineItems }))
+		});
+		expect(dropped.dropped).toEqual([
+			{ path: ['orders'], fields: ['id', 'email'] }
+		]);
+
+		// Root array table with nested table sharing column names.
+		const rootDropped = copyWithAddedFields(
+			JSON.stringify(orders),
+			'orders.json',
+			{ '$[].lineItems[].email': { hidden: true } },
+			undefined,
+			{ drop: ['id', 'email'], hidden: true }
+		)!;
+		expect(JSON.parse(rootDropped.text)).toEqual(
+			orders.map(({ lineItems }) => ({
+				lineItems: lineItems.map(({ id, sku, qty }) => ({ id, sku, qty }))
+			}))
+		);
+		expect(rootDropped.dropped).toEqual([
+			{ path: [], fields: ['id', 'email'] },
+			{ path: [0, 'lineItems'], fields: ['email'] },
+			{ path: [1, 'lineItems'], fields: ['email'] }
+		]);
+	});
 });

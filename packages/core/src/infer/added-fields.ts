@@ -69,13 +69,18 @@ export function withAddedFields(
 	const added: AddedFields[] = [];
 	const dropped: DroppedFields[] = [];
 
-	const walk = (v: unknown, place: TablePlace): unknown => {
+	const walk = (
+		v: unknown,
+		place: TablePlace,
+		allowNameDrop: boolean
+	): unknown => {
 		// Past this, nesting is copied as it is.
 		if (!mayHoldTables(v, place)) return v;
-		const table = tableFields(v, place, optionsAt, dropOpts);
+		const table = tableFields(v, place, optionsAt, dropOpts, allowNameDrop);
+		const childAllowNameDrop = allowNameDrop && !table.isTable;
 		let changed = false;
 		const inner = innerPlaces(v, place).map(([k, x, at]) => {
-			const y = walk(x, at);
+			const y = walk(x, at, childAllowNameDrop);
 			if (y !== x) changed = true;
 			return [k, y] as const;
 		});
@@ -87,7 +92,7 @@ export function withAddedFields(
 			out = o;
 		}
 		keepWritten(v, out);
-		if (table) {
+		if (table.fields || table.dropped) {
 			if (table.fields) added.push(table.fields);
 			if (table.dropped) dropped.push(table.dropped);
 			const rows = out as Record<RowKey, unknown>;
@@ -112,35 +117,43 @@ export function withAddedFields(
 		}
 		return changed ? out : v;
 	};
-	const out = walk(doc, topPlace());
+	const out = walk(doc, topPlace(), true);
 	// Outer tables first, as a reader meets them.
 	added.sort((a, b) => a.path.length - b.path.length);
 	dropped.sort((a, b) => a.path.length - b.path.length);
 	return { value: out, added, dropped };
 }
 
-/** Returns the added and dropped fields of the table at `path`, when it gains or loses any. */
+/**
+ * Returns the added and dropped fields of the table at `path`. `drop` and `pick` apply only when
+ * `allowNameDrop` is true (outermost table, never nested tables inside rows); `hidden` applies at
+ * every table because `.aui.json` scopes it by path.
+ */
 function tableFields(
 	value: unknown,
 	{ path, key, parent }: TablePlace,
 	optionsAt: OptionsAt,
-	dropOpts?: DropOptions
-):
-	| {
-			fields?: AddedFields;
-			dropped?: DroppedFields;
-			rows: Map<RowKey, Record<string, unknown>>;
-	  }
-	| undefined {
+	dropOpts: DropOptions | undefined,
+	allowNameDrop: boolean
+): {
+	isTable: boolean;
+	fields?: AddedFields;
+	dropped?: DroppedFields;
+	rows: Map<RowKey, Record<string, unknown>>;
+} {
 	const table = shownTable(value, key, parent, path, optionsAt);
-	if (!table) return undefined;
+	if (!table) return { isTable: false, rows: new Map() };
 	const base = table.shape.columns;
 	const columns = table.columns;
-	const hasDropRule =
-		dropOpts
-		&& (dropOpts.hidden || !!dropOpts.drop?.length || !!dropOpts.pick?.length);
-	const pickSet = dropOpts?.pick?.length ? new Set(dropOpts.pick) : undefined;
-	const dropSet = dropOpts?.drop?.length ? new Set(dropOpts.drop) : undefined;
+	const pickSet =
+		allowNameDrop && dropOpts?.pick?.length
+			? new Set(dropOpts.pick)
+			: undefined;
+	const dropSet =
+		allowNameDrop && dropOpts?.drop?.length
+			? new Set(dropOpts.drop)
+			: undefined;
+	const hasDropRule = Boolean(dropOpts?.hidden || pickSet || dropSet);
 	const isDropped = (c: ColumnKey) => {
 		if (!hasDropRule) return false;
 		if (pickSet && !pickSet.has(c)) return true;
@@ -149,7 +162,8 @@ function tableFields(
 	};
 	const droppedCols = hasDropRule ? columns.filter(isDropped) : [];
 	const fields = columns.filter((c) => !base.includes(c) && !isDropped(c));
-	if (!fields.length && !droppedCols.length) return undefined;
+	if (!fields.length && !droppedCols.length)
+		return { isTable: true, rows: new Map() };
 
 	const after = new Map<string, ColumnKey[]>();
 	let anchor: string | undefined;
@@ -165,6 +179,7 @@ function tableFields(
 		rows.set(r.key, values);
 	}
 	return {
+		isTable: true,
 		fields: fields.length ? { path, fields, after } : undefined,
 		dropped: droppedCols.length ? { path, fields: droppedCols } : undefined,
 		rows
