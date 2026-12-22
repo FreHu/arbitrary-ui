@@ -362,6 +362,9 @@ export interface PageHelp {
 	value: string;
 	/** Tells whether the text is too heavy to explain: finding a place parses it up to there. */
 	plain: boolean;
+	/** Turns an offset in `value` into a place in the editor, and back: `marks` and `explain` go by `value`. */
+	docPlace: (offset: number) => number;
+	valueOffset: (place: number) => number;
 }
 
 /**
@@ -384,10 +387,12 @@ export function pageHelp(help: () => PageHelp): Extension {
 		EditorState.languageData.of(() => data),
 		linter(
 			(view) => {
-				const { marks, value } = help();
+				const { marks, value, docPlace } = help();
 				if (!marks || marks.text !== value) return [];
 				const end = view.state.doc.length;
-				return marks.list.filter((m) => m.to <= end);
+				return marks.list
+					.map((m) => ({ ...m, from: docPlace(m.from), to: docPlace(m.to) }))
+					.filter((m) => m.to <= end);
 			},
 			{
 				needsRefresh: (u) =>
@@ -395,8 +400,15 @@ export function pageHelp(help: () => PageHelp): Extension {
 			}
 		),
 		hoverTooltip((_view, pos) => {
-			const { explain, plain } = help();
-			return plain || !explain ? null : tipOf(explain(pos));
+			const { explain, plain, docPlace, valueOffset } = help();
+			const found = plain ? null : explain?.(valueOffset(pos));
+			return tipOf(
+				found && {
+					...found,
+					from: docPlace(found.from),
+					to: docPlace(found.to)
+				}
+			);
 		})
 	];
 }

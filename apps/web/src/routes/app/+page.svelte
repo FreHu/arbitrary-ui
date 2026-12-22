@@ -640,6 +640,8 @@
 		);
 		// Pasted anywhere but into a field, the text opens as the document, as a dropped file does.
 		const onPaste = (e: ClipboardEvent) => {
+			// The editor took it, or refused it: a text too large to edit isn't an editable place.
+			if (e.defaultPrevented) return;
 			const at = e.target instanceof Element ? e.target : null;
 			if (
 				at?.closest(

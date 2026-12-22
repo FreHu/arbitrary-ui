@@ -45,9 +45,11 @@ export function enter(place: HTMLElement) {
 		place.focus();
 		return;
 	}
-	// A code editor's text takes no Tab stop of its own (tabindex -1), yet it is what the pane is for.
+	// A code editor's text takes no Tab stop of its own (tabindex -1), yet it is what the pane is for: locked too.
 	const text = [
-		...place.querySelectorAll<HTMLElement>('[contenteditable=true]')
+		...place.querySelectorAll<HTMLElement>(
+			'[contenteditable=true], [contenteditable][aria-readonly=true]'
+		)
 	].find((el) => el.getClientRects().length > 0);
 	if (text) {
 		text.focus();

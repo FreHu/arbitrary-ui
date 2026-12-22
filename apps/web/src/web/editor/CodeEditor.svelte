@@ -12,13 +12,18 @@
 	import { EditorView, keymap } from '@codemirror/view';
 	import { isolateHistory } from '@codemirror/commands';
 
+	/** Holds one of the editors of a text, and that text as the file has it. */
+	interface Peer {
+		view: EditorView;
+		text: () => FileText | undefined;
+	}
 	/** Holds the editors that edit one text, by their `share` key. */
-	const shared: Record<string, Set<EditorView>> = {};
+	const shared: Record<string, Set<Peer>> = {};
 
-	/** Marks a change another editor of the same text made, with that text as a string. */
-	const fromPeer = Annotation.define<string>();
+	/** Marks a change another editor of the same text made, with that text. */
+	const fromPeer = Annotation.define<FileText>();
 	/** Marks a change that puts `value` in, with that text. */
-	const fromValue = Annotation.define<string>();
+	const fromValue = Annotation.define<FileText>();
 
 	/** Sets the size above which lines don't wrap and new text replaces the old with no undo, which would keep a copy of it. */
 	const LARGE = 2_000_000;
@@ -50,28 +55,6 @@
 
 	const wrapFor = (length: number) =>
 		length > LARGE ? [] : EditorView.lineWrapping;
-
-	/**
-	 * Finds the one range `now` differs from `was` in: from `start`, to `endWas` in `was` and to
-	 * `endNow` in `now`. Whatever lies before and after it is the same in both.
-	 */
-	function changedRange(was: string, now: string) {
-		const shorter = Math.min(was.length, now.length);
-		let start = 0;
-		while (start < shorter && was.charCodeAt(start) === now.charCodeAt(start))
-			start++;
-		let endWas = was.length;
-		let endNow = now.length;
-		while (
-			endWas > start
-			&& endNow > start
-			&& was.charCodeAt(endWas - 1) === now.charCodeAt(endNow - 1)
-		) {
-			endWas--;
-			endNow--;
-		}
-		return { start, endWas, endNow };
-	}
 </script>
 
 <script lang="ts">
@@ -88,6 +71,7 @@
 		type EditorPlace
 	} from './codemirror';
 	import { forceLinting } from '@codemirror/lint';
+	import { changedRange, FileText } from './file-text';
 	import { forget, formatEdits } from './json-service';
 
 	let {
@@ -153,7 +137,7 @@
 	/** Tells whether the text is too large to edit safely without full-document string copies. */
 	let readOnly = $state(false);
 	/** Remembers the last text the editor and `value` agreed on, so changes are checked against it instead of reading the whole text. */
-	let synced: string | undefined;
+	let synced: FileText | undefined;
 	/** Remembers which document `synced` was text of (`opened`). */
 	let syncedOf: unknown;
 
@@ -178,28 +162,31 @@
 		];
 	}
 
-	/** Returns the extensions for the read-only compartment: lock user edits, keep selection/copy/search. */
-	const readOnlyExt = (locked: boolean) =>
-		locked
-			? [
-					EditorState.readOnly.of(true),
-					EditorView.editable.of(false),
-					EditorState.transactionFilter.of((tr) =>
-						tr.docChanged
-						&& tr.annotation(fromValue) === undefined
-						&& tr.annotation(fromPeer) === undefined
-							? []
-							: tr
-					)
-				]
-			: [];
+	/**
+	 * Returns what locks the editor: no edits, but the text still selects, copies and searches, by the
+	 * keyboard too. After an edit that made the text too large (`byEdit`), Undo still runs, which takes
+	 * that edit back; `readOnly` would refuse it.
+	 */
+	const readOnlyExt = (byEdit: boolean) => [
+		EditorState.readOnly.of(!byEdit),
+		EditorView.editable.of(false),
+		EditorView.contentAttributes.of({ 'aria-readonly': 'true' }),
+		EditorState.transactionFilter.of((tr) =>
+			tr.docChanged
+			&& !tr.annotation(fromValue)
+			&& !tr.annotation(fromPeer)
+			&& !(byEdit && tr.isUserEvent('undo'))
+				? []
+				: tr
+		)
+	];
 
-	/** Lists the read-only slot's change when `doc` crosses `readOnlyAbove`, or none. */
-	function readOnlyEffects(doc: Text) {
+	/** Lists the read-only slot's change when `doc` crosses `readOnlyAbove`, by an edit or as it was opened, or none. */
+	function readOnlyEffects(doc: Text, byEdit = false) {
 		const next = doc.length > readOnlyAbove;
 		if (next === readOnly) return [];
 		readOnly = next;
-		return [readOnlySlot.reconfigure(readOnlyExt(next))];
+		return [readOnlySlot.reconfigure(next ? readOnlyExt(byEdit) : [])];
 	}
 
 	/** Reformats JSON by edits to its text, which keeps numbers JSON.parse would round. */
@@ -215,14 +202,19 @@
 			});
 	}
 
-	/** Selects text by offsets and scrolls it into the middle of the editor. */
+	/** Turns an offset in `value` into its place in the editor, which counts a \r\n as one character. */
+	const docPlace = (offset: number) =>
+		Math.min(synced!.toDoc(view!.state.doc, offset), view!.state.doc.length);
+	/** Turns a place in the editor into its offset in `value`. */
+	const valueOffset = (place: number) => synced!.toText(view!.state.doc, place);
+
+	/** Selects text by offsets in `value` and scrolls it into the middle of the editor. */
 	export function select(start: number, end: number) {
 		if (!view) return;
 		// Called as the editor is shown, before it has noticed: the offsets are into the text now.
 		syncText();
-		const length = view.state.doc.length;
-		const anchor = Math.min(start, length);
-		const head = Math.min(end, length);
+		const anchor = docPlace(start);
+		const head = docPlace(end);
 		view.dispatch({
 			selection: { anchor, head },
 			effects: EditorView.scrollIntoView(anchor, { y: 'center' })
@@ -261,7 +253,7 @@
 			moved ||= !!tr.selection;
 			if (!tr.docChanged) continue;
 			const told = tr.annotation(fromPeer) ?? tr.annotation(fromValue);
-			if (told !== undefined) synced = told;
+			if (told) synced = told;
 			else changed = true;
 			if (tr.isUserEvent('input.paste'))
 				tr.changes.iterChanges(
@@ -271,20 +263,28 @@
 		const doc = v.state.doc;
 		if (trs.some((tr) => tr.docChanged)) {
 			// Before the next frame draws: a paste can turn the text heavy or read-only.
-			const effects = [...languageEffects(doc), ...readOnlyEffects(doc)];
+			const effects = [
+				...languageEffects(doc),
+				...readOnlyEffects(doc, changed)
+			];
 			if (effects.length) v.dispatch({ effects });
 		}
 		if (changed) {
-			synced = doc.toString();
-			value = synced;
+			const [first, ...others] = trs;
+			synced = synced!.edited(
+				first.startState.doc,
+				others.reduce((all, tr) => all.compose(tr.changes), first.changes),
+				trs.at(-1)!.newDoc
+			);
+			value = synced.text;
 		}
 		const peers = share ? shared[share] : undefined;
 		if (peers && peers.size > 1) {
 			const text = changed ? synced! : undefined;
 			for (const tr of trs) {
-				if (!tr.docChanged || tr.annotation(fromPeer) !== undefined) continue;
+				if (!tr.docChanged || tr.annotation(fromPeer)) continue;
 				const told = text ?? tr.annotation(fromValue)!;
-				for (const peer of peers)
+				for (const { view: peer } of peers)
 					if (peer !== v)
 						peer.dispatch({
 							changes: tr.changes,
@@ -310,7 +310,10 @@
 	/** Reports the cursor once it rests: holding an arrow key would look the path up on every line. */
 	function restCursor(v: EditorView) {
 		clearTimeout(rest);
-		rest = setTimeout(() => oncursor?.(v.state.selection.main.head), 200);
+		rest = setTimeout(
+			() => oncursor?.(valueOffset(v.state.selection.main.head)),
+			200
+		);
 	}
 
 	onMount(() => {
@@ -318,7 +321,9 @@
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const peers = share ? (shared[share] ??= new Set()) : undefined;
 		const other = peers?.values().next().value;
-		const doc = other ? other.state.doc : value;
+		const doc = EditorState.create({
+			doc: other ? other.view.state.doc : value
+		}).doc;
 		const docLength = doc.length;
 		readOnly = docLength > readOnlyAbove;
 		const state = EditorState.create({
@@ -329,9 +334,19 @@
 				assistSlot.of([]),
 				wrapSlot.of(wrapFor(docLength)),
 				darkSlot.of(EditorView.darkTheme.of(dark)),
-				readOnlySlot.of(readOnlyExt(readOnly)),
+				readOnlySlot.of(readOnly ? readOnlyExt(false) : []),
+				// Focusable by itself, not only as editable: a text locked while being edited keeps the keyboard.
+				EditorView.contentAttributes.of({ tabindex: '0' }),
 				suggest || marks || explain
-					? pageHelp(() => ({ suggest, marks, explain, value, plain }))
+					? pageHelp(() => ({
+							suggest,
+							marks,
+							explain,
+							value,
+							plain,
+							docPlace,
+							valueOffset
+						}))
 					: [],
 				onreveal
 					? [
@@ -339,7 +354,7 @@
 								mousedown(e, v) {
 									if (!e.altKey) return false;
 									const at = v.posAtCoords(e);
-									if (at !== null) onreveal(at, v.dom);
+									if (at !== null) onreveal(valueOffset(at), v.dom);
 									return false;
 								}
 							}),
@@ -347,7 +362,7 @@
 								{
 									key: 'Alt-Enter',
 									run: (v) => {
-										onreveal(v.state.selection.main.head, v.dom);
+										onreveal(valueOffset(v.state.selection.main.head), v.dom);
 										return true;
 									}
 								}
@@ -356,28 +371,26 @@
 					: []
 			]
 		});
+		// The other editor's document, and so its text: `value` may be ahead of both.
+		synced = other?.text() ?? new FileText(value);
 		view = new EditorView({
 			state,
 			parent: el,
 			dispatchTransactions: dispatched
 		});
-		peers?.add(view);
+		const own: Peer = { view, text: () => synced };
+		peers?.add(own);
 		const effects = languageEffects(view.state.doc);
 		if (effects.length) view.dispatch({ effects });
-		// Avoid joining a huge document back into a second string when it came straight from `value`.
-		synced =
-			other && other.state.doc.length <= readOnlyAbove
-				? other.state.doc.toString()
-				: value;
 		syncedOf = opened;
-		if (synced !== value) value = synced;
+		if (synced.text !== value) value = synced.text;
 		return () => {
 			clearTimeout(rest);
 			const v = view!;
 			view = undefined;
 			v.destroy();
 			if (peers) {
-				peers.delete(v);
+				peers.delete(own);
 				if (peers.size) return;
 				delete shared[share!];
 			}
@@ -444,35 +457,31 @@
 	 * characters that differ, keeping the cursor, the scroll and the undo history.
 	 */
 	function syncText() {
-		if (!view || value === synced) return;
+		if (!view || value === synced?.text) return;
 		const text = value;
+		const next = new FileText(text);
 		const was = synced;
 		const same = syncedOf === opened && opened !== undefined;
-		synced = text;
+		synced = next;
 		syncedOf = opened;
 		const doc = view.state.doc;
 		// Another editor of the same text may have put it there already.
 		if (
-			doc.length === text.length
-			&& doc.length <= readOnlyAbove
-			&& doc.toString() === text
+			text.length <= readOnlyAbove
+			&& next.fits(doc)
+			&& doc.eq(view.state.toText(text))
 		)
 			return;
-		if (
-			same
-			&& was !== undefined
-			&& was.length === doc.length
-			&& text.length <= readOnlyAbove
-		) {
-			const { start, endWas, endNow } = changedRange(was, text);
+		if (same && was?.fits(doc) && text.length <= readOnlyAbove) {
+			const { start, endWas, endNow } = changedRange(was.text, text);
 			view.dispatch({
 				changes: {
-					from: start,
-					to: endWas,
+					from: was.toDoc(doc, start),
+					to: was.toDoc(doc, endWas),
 					insert: text.slice(start, endNow)
 				},
 				annotations: [
-					fromValue.of(text),
+					fromValue.of(next),
 					...(text.length > LARGE ? [Transaction.addToHistory.of(false)] : [])
 				]
 			});
@@ -483,7 +492,7 @@
 			selection: { anchor: 0 },
 			// One undo step; a large text not at all, which would keep a copy of what it replaced.
 			annotations: [
-				fromValue.of(text),
+				fromValue.of(next),
 				text.length > LARGE
 					? Transaction.addToHistory.of(false)
 					: isolateHistory.of('full')

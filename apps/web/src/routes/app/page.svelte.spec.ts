@@ -1692,12 +1692,24 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
 		await expect.element(page.getByText(t('app.homeTipPaste'))).toBeVisible();
 		expect(document.querySelector('.au-status-find')).toBeNull();
-		const pasted = new DataTransfer();
-		pasted.setData('text/plain', '[{"city":"Ostrava"}]');
-		document.body.dispatchEvent(
-			new ClipboardEvent('paste', { clipboardData: pasted, bubbles: true })
-		);
+		const paste = (text: string, taken = false) => {
+			const pasted = new DataTransfer();
+			pasted.setData('text/plain', text);
+			const e = new ClipboardEvent('paste', {
+				clipboardData: pasted,
+				bubbles: true,
+				cancelable: true
+			});
+			if (taken) e.preventDefault();
+			document.body.dispatchEvent(e);
+		};
+		paste('[{"city":"Ostrava"}]');
 		await expect.element(page.getByText('Ostrava')).toBeVisible();
+		// What an editor took, or refused as too large, isn't a new document.
+		paste('[{"city":"Brno"}]', true);
+		paste('[{"city":"Zlín"}]');
+		await expect.element(page.getByText('Zlín')).toBeVisible();
+		expect(page.getByText('Brno').query()).toBeNull();
 	});
 
 	it('offers no picking on the home page; a tile is forgotten from its menu and stays on disk', async () => {
