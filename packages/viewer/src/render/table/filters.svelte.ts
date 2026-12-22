@@ -117,7 +117,7 @@ export class ColumnFilters {
 		);
 
 	/** Names the day a cell of column `c` shows, `yyyy-mm-dd`; undefined for one that shows no date. */
-	dayShown(c: ColumnKey, cell: unknown): string | undefined {
+	#dayShown(c: ColumnKey, cell: unknown): string | undefined {
 		const timeOf = shownTimes(c, this.#host.format(), this.#host.optionsOf(c));
 		const time = timeOf(cell);
 		return time === undefined ? undefined : periodKey(time, 'day');
@@ -289,7 +289,7 @@ export class ColumnFilters {
 			};
 		}
 		if (kind === 'date') {
-			const day = this.dayShown(column, cell);
+			const day = this.#dayShown(column, cell);
 			if (day === undefined) return line;
 			const { locale } = this.#host.format();
 			return {

@@ -54,9 +54,44 @@ export class DoubleClicks {
 		return this.#touch;
 	}
 
+	/**
+	 * Tells whether `e`, a click or a double-click, starts a change of `value`, which `el` shows: with Edit
+	 * values `on` a click, else a double-click, on nothing that takes it for itself (`acts`). A yes or no
+	 * has nothing to type, and flips only on the click.
+	 */
+	starts(
+		e: MouseEvent,
+		on: boolean,
+		value: unknown,
+		el?: Element,
+		acts = hasOwnClick(e.target)
+	): boolean {
+		// The value's own button (Changeable.svelte).
+		if (on && (e.target as Element).closest('.au-change'))
+			return e.type === 'click';
+		if (acts) return false;
+		// The second click of two finds the field a first one opened below the cell closed, and opens it again.
+		if (on)
+			return (
+				e.type === 'click'
+				&& (typeof value === 'boolean' ? this.single(e) : this.#plain(e))
+			);
+		return (
+			e.type === 'dblclick'
+			&& this.is(e)
+			&& typeof value !== 'boolean'
+			&& !(el && holdsControl(el))
+		);
+	}
+
 	/** Tells whether `e`, a `click`, is one by itself: no drag that selected text, no second of two. */
 	single(e: MouseEvent): boolean {
-		return !this.#moved && !held(e) && (this.#touch || e.detail <= 1);
+		return this.#plain(e) && (this.#touch || e.detail <= 1);
+	}
+
+	/** Tells whether a click is no drag, and had no key held. */
+	#plain(e: MouseEvent): boolean {
+		return !this.#moved && !held(e);
 	}
 
 	/** Tells whether `e`, a `dblclick`, came from two plain clicks of a mouse. */

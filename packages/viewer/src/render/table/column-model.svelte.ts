@@ -596,6 +596,13 @@ export class ColumnModel {
 	readonly rows = $derived(
 		this.checked?.rows ?? this.computed?.rows ?? this.converted.rows
 	);
+	/** Gives a cell's value as the data holds it, which is empty where a check fills the cell. */
+	heldIn = (row: Row, c: ColumnKey): unknown =>
+		this.checked?.checks.get(c)?.filled.has(row.key)
+			? (this.computed?.rows ?? this.converted.rows).find(
+					(r) => r.key === row.key
+				)?.cells[c]
+			: row.cells[c];
 	readonly convertedFrom = $derived(
 		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
 	);

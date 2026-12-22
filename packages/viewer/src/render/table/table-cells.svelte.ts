@@ -19,7 +19,7 @@ import {
 import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import { nestedJson, opensBelow } from '@arbitrary-ui/core/infer/values';
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { cellPath as cellPathIn, cellRef, cellTail, formatKey } from './cells';
 import type { ColumnModel } from './column-model.svelte';
 import type { Comparison } from './comparison';
@@ -76,6 +76,19 @@ export class TableCells {
 
 	/** Holds each row's open cell: several rows can be open at once, each showing one of its cells. */
 	readonly expanded = new SvelteMap<RowKey, ColumnKey>();
+
+	/** Holds the closed details the reader or a find opened, by row and column. */
+	readonly #openedDetails = new SvelteSet<string>();
+
+	/** Tells whether a detail that starts closed is open. */
+	detailOpen(row: RowKey, c: ColumnKey) {
+		return this.#openedDetails.has(`${row}\u0000${c}`);
+	}
+
+	/** Opens a detail that starts closed, or closes it. */
+	openDetail(row: RowKey, c: ColumnKey, open: boolean) {
+		this.#openedDetails[open ? 'add' : 'delete'](`${row}\u0000${c}`);
+	}
 
 	/**
 	 * Holds the column whose texts all open (expandAll): only a drawn text can tell whether its column
@@ -179,17 +192,15 @@ export class TableCells {
 	}
 
 	/**
-	 * Says why a cell can't be changed where the host writes the text: its column is worked out or
-	 * converted, or it holds several values. None for a cell that opens as a field.
+	 * Says why a cell can't be changed where the host writes the text, by what is quick to tell: its
+	 * column is worked out or converted, it holds several values. None for a cell that opens as a field.
 	 */
-	readonlyTitle(c: ColumnKey, v: unknown): string | undefined {
-		const cm = this.#host.columns;
+	readonlyTitle(row: Row, c: ColumnKey): string | undefined {
+		const { columns: cm, settings } = this.#host;
 		if (this.#host.elsewhere) return t('table.editPlace');
 		if (cm.isFormula(c)) return t('table.editComputed');
 		if (cm.convertedFrom.has(c)) return t('table.editConverted');
-		return typeof v === 'object' && v !== null
-			? t('table.editSeveral')
-			: undefined;
+		return readonlyReason(settings, this.cellPath(row, c), row.cells[c]);
 	}
 
 	/** Says what a cell a rule let pass differs from; none for a cell no rule let pass. */
@@ -477,7 +488,7 @@ export class TableCells {
 			readonly:
 				pivot || !this.#host.settings.edit?.on
 					? undefined
-					: (this.readonlyTitle(c, v) ?? (at && readonlyReason(s, at, v))),
+					: this.readonlyTitle(row, c),
 			keyMark: at ? keyMarkAt(s, at) : undefined,
 			dataPath: placed && pathAttr(s, placed),
 			scaleBg: cm.cellScale(c, v, pos, cm.colorRanges[i]),

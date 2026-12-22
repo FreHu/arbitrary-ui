@@ -1,12 +1,14 @@
 /**
- * Finds what the reader picked in the text `el` shows (the word a double-click selected, the place a
+ * Finds what the reader picked in the text `shown` holds (the word a double-click selected, the place a
  * click put the caret) as a range in `value`, for a field that opens on it to start there. Undefined
  * where nothing is picked in it, or where it shows something else than the value's own start.
  */
 export function pickedRange(
-	el: Element,
+	shown: Element | undefined,
 	value: string
 ): [number, number] | undefined {
+	const el = shown?.querySelector('.au-text');
+	if (!el) return undefined;
 	const root = el.getRootNode() as Document & {
 		getSelection?: () => Selection | null;
 	};

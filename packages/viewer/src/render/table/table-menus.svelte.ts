@@ -47,7 +47,7 @@ import {
 import type { ColumnModel } from './column-model.svelte';
 import { choiceBase } from '../../document/view-choices.svelte';
 import { untrack } from 'svelte';
-import { samePath, type RenderSettings, type ValueEditing } from '../context';
+import { samePath, type RenderSettings } from '../context';
 import { likelySeparator } from '@arbitrary-ui/core/infer/list-separator';
 import { below } from '../floating';
 import type { MenuItem } from '../menu';
@@ -65,6 +65,7 @@ import {
 	type SidePanel
 } from '../side-panel.svelte';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import type { CellEditing } from './cell-editing.svelte';
 import { FormulaEditing } from './formula-editing.svelte';
 import { formulaStarts, type FormulaStart } from './formula-starts';
 import type { RowSelection } from './selection.svelte';
@@ -123,19 +124,8 @@ export interface TableMenusHost {
 	/** Lists the Copy as… menu: over the picked block, or `all` the matching items in every column. */
 	copyAsItems: (all: boolean) => MenuItem[];
 	revealColumn: (c: ColumnKey) => Promise<Element | undefined>;
-	/**
-	 * Lists the table's columns as the text names them, while its rows and columns can be changed in
-	 * place (editing on, a table written as one in the text); undefined otherwise.
-	 */
-	editable: () => string[] | undefined;
-	/** Asks for a name under the table: a new column's after `column`, or `column`'s new one. */
-	askName: (
-		what: 'addColumn' | 'renameColumn',
-		column: ColumnKey,
-		edit: ValueEditing
-	) => void;
-	/** Runs a change to the table and says what went wrong under it, if anything did. */
-	change: (made: Promise<string | undefined>) => void;
+	/** Gives the editing of the cells, which the menus start changes of rows and columns on. */
+	editing: () => CellEditing;
 }
 
 /** Holds where a table's menu is open and what it was opened on. */
@@ -202,8 +192,6 @@ export class TableMenus {
 	noteEditing = $state<NoteEditing>();
 	/** Holds the column whose settings panel is open, and the row it was opened on, for the previews. */
 	settingsOf = $state<{ column: ColumnKey; row?: Row['key'] }>();
-	/** Holds a row's cell turned into a field by a host's command (a file renamed in place). */
-	editing = $state<{ row: Row['key']; edit: RowEdit }>();
 	/** Holds the column whose heading shows as a field to rename it. */
 	renaming = $state<ColumnKey>();
 
@@ -462,28 +450,29 @@ export class TableMenus {
 	): MenuItem[] {
 		const h = this.#host;
 		const edit = this.#editing;
-		const names = h.editable();
+		const cells = h.editing();
+		const names = cells.columns;
 		if (!edit || !names) return [];
 		const items: MenuItem[] = [];
 		if (row !== undefined)
 			items.push({
 				label: t('table.deleteItem'),
-				onclick: () => h.change(edit.deleteRow([...h.path(), row]))
+				onclick: () => cells.run(edit.deleteRow([...h.path(), row]))
 			});
 		if (column !== undefined && names.includes(column))
 			items.push(
 				{
 					label: t('table.addColumnAfter'),
-					onclick: () => h.askName('addColumn', column, edit)
+					onclick: () => cells.askName('addColumn', column, edit)
 				},
 				{
 					label: t('table.renameColumn'),
-					onclick: () => h.askName('renameColumn', column, edit)
+					onclick: () => cells.askName('renameColumn', column, edit)
 				},
 				{
 					label: t('table.deleteColumn'),
 					disabled: names.length < 2,
-					onclick: () => h.change(edit.deleteColumn(h.path(), column))
+					onclick: () => cells.run(edit.deleteColumn(h.path(), column))
 				}
 			);
 		return items.length ? [{ separator: true }, ...items] : [];
@@ -881,10 +870,6 @@ export class TableMenus {
 		};
 	}
 
-	/** Opens a host's edit in the row `row`. */
-	editOn = (row: Row['key']) => (edit: RowEdit) =>
-		(this.editing = { row, edit });
-
 	/** Lists the host's commands on a row; none in a pivot, whose rows are no row of the data. */
 	commandsOn = (row: Row['key']) =>
 		this.#host.pivot()
@@ -909,7 +894,7 @@ export class TableMenus {
 		return row === undefined
 			? []
 			: rowMenuItems(row, this.#host.selection.rows, this.pickedOn, () =>
-					commandItems(this.commandsOn(row), this.editOn(row))
+					commandItems(this.commandsOn(row), this.#host.editing().editOn(row))
 				);
 	}
 

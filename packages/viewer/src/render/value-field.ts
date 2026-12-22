@@ -1,5 +1,5 @@
-// Turns a value the page shows into a field that changes it in the text, the same one wherever the
-// value shows: in a table's cell, beside an object's label, in a list.
+// Decides what a change asked of a value the page shows does, the same wherever the value shows: in a
+// table's cell, beside an object's label, in a list. It is refused with words, flips, or opens a field.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { periodKey } from '@arbitrary-ui/core/infer/shapes/buckets';
@@ -14,24 +14,36 @@ import { booleanWrittenAs } from '@arbitrary-ui/core/infer/values/written-as';
 import type { RenderSettings } from './context';
 import type { RowEdit } from './table/row-commands';
 
-/** Describes a value to change: where it is, and what tells how the reader writes it. */
-export interface ChangedValue {
+/** Describes a value the page shows, by what a change of it needs. */
+export interface ShownValue {
 	path: Path;
-	held: unknown;
-	/** Holds it as written in the text (writtenAt). */
-	written: string;
+	/** Holds it as the data does. */
+	value: unknown;
+	key?: string;
+	parent?: unknown;
+	options?: FieldOptions;
 	/** Names it to a screen reader. */
 	label: string;
-	/** Tells the day it shows, where it shows as a date: undefined for a date with no day to tell. */
-	day?: { shown: string | undefined };
+	/** Says why it can't be changed, where its view knows: the text holds it nowhere by itself, a formula gives it. */
+	why?: string;
 }
 
-/**
- * Reads the value at `path` as written in the text, for a field to start from; undefined where it
- * can't be changed, a masked one among them: the field would show what the mask hides.
- */
-export const writtenAt = (s: RenderSettings, path: Path): string | undefined =>
-	s.maskedAt?.(path) ? undefined : s.edit?.written(path);
+/** Says what a change of a value does. */
+export type Change =
+	| { refused: string }
+	/** Turns true into false or back: there is nothing to type. Resolves to what went wrong. */
+	| { flip: () => Promise<string | undefined> }
+	/**
+	 * Opens a field, `written` its value as the text writes it. `place` says where the field goes, asked
+	 * whether the value takes several lines only for a text.
+	 */
+	| {
+			written: string;
+			field: (
+				column: string,
+				place: (text: boolean) => Partial<RowEdit>
+			) => RowEdit;
+	  };
 
 /** Says why the value shown at `path` can't be changed, by what is quick to tell: for a tooltip on every value. */
 export function readonlyReason(
@@ -44,22 +56,41 @@ export function readonlyReason(
 	return s.maskedAt?.(path) ? t('value.editMasked') : undefined;
 }
 
-/** Says why the value shown at `path` can't be changed, asking the text too; undefined where it can. */
-export const refusalAt = (s: RenderSettings, path: Path, shown: unknown) =>
-	readonlyReason(s, path, shown) ?? s.edit?.refused(path, shown);
+/** Says why a value can't be changed, asking the text too; undefined where it can. */
+const refusalOf = (s: RenderSettings, { why, path, value }: ShownValue) =>
+	why ?? readonlyReason(s, path, value) ?? s.edit?.refused(path, value);
 
-/** Tells the day a value shows, where it shows as a date (ChangedValue's `day`). */
-export function dayOf(
-	s: RenderSettings,
-	key: string | undefined,
-	held: unknown,
-	parent: unknown,
-	options: FieldOptions | undefined
-): ChangedValue['day'] {
-	if (formatValue(key, held, parent, s.format, options).kind !== 'date')
-		return undefined;
-	const time = shownTimes(key ?? '', s.format, options)(held);
-	return { shown: time === undefined ? undefined : periodKey(time, 'day') };
+/** Tells whether a change of a value opens a field, where Tab stops: not on a yes or no, which flips. */
+export const takesField = (s: RenderSettings, v: ShownValue) =>
+	typeof v.value !== 'boolean' && refusalOf(s, v) === undefined;
+
+/** Decides what a change asked of a value does. */
+export function changeOf(s: RenderSettings, v: ShownValue): Change {
+	const { path, value } = v;
+	const { edit } = s;
+	const refused = refusalOf(s, v);
+	const written = refused === undefined ? edit?.written(path) : undefined;
+	if (!edit || written === undefined)
+		return { refused: refused ?? t('table.editPlace') };
+	const other =
+		typeof value === 'boolean' ? booleanWrittenAs(written, !value) : undefined;
+	if (other !== undefined) return { flip: () => edit.write(path, other) };
+	const typed = typedValue(s, v, written);
+	// Of the text as it is now, whatever it is by the time the field closes.
+	const editing = edit.started();
+	const write = (to: string) => editing.write(path, to);
+	return {
+		written,
+		field: (column, place) => ({
+			column,
+			value: typed?.text ?? written,
+			label: t('table.editCell', { column: v.label }),
+			...place(!typed && typeof value === 'string'),
+			...(typed && { asWritten: { value: written, save: write } }),
+			now: () => editing.now(path),
+			save: (to) => write(typed?.written(to) ?? to)
+		})
+	};
 }
 
 /**
@@ -67,60 +98,18 @@ export function dayOf(
  * a number and its spelling in the file has a writer. None for any other, which is changed as written.
  */
 function typedValue(
-	{ held, written, day }: ChangedValue,
-	locale: string | undefined
+	{ format }: RenderSettings,
+	{ key, value, parent, options }: ShownValue,
+	written: string
 ): TypedEdit | undefined {
-	if (day)
-		return day.shown === undefined
+	const number = typeof value === 'number' ? value : undefined;
+	if (formatValue(key, value, parent, format, options).kind !== 'date')
+		return number === undefined
 			? undefined
-			: typedDay(
-					typeof held === 'number' ? held : written,
-					day.shown,
-					locale,
-					new Date().getFullYear()
-				);
-	return typeof held === 'number'
-		? typedNumber(written, held, locale)
-		: undefined;
-}
-
-/**
- * Turns true into false or back, written as the file writes it: there is nothing to type. Resolves
- * to what went wrong; undefined for a value that is neither, which takes a field.
- */
-export function flipped(
-	s: RenderSettings,
-	{ path, held, written }: ChangedValue
-): Promise<string | undefined> | undefined {
-	if (typeof held !== 'boolean') return undefined;
-	const other = booleanWrittenAs(written, !held);
-	return other === undefined ? undefined : s.edit?.write(path, other);
-}
-
-/**
- * Makes the field for a value: a date or a number in the reader's spelling, written back in the
- * file's, anything else as written. `place` says where the field goes, asked whether the value takes
- * several lines only for a text.
- */
-export function valueEdit(
-	s: RenderSettings,
-	v: ChangedValue,
-	column: string,
-	place: (text: boolean) => Partial<RowEdit>
-): RowEdit {
-	const { path, written, label } = v;
-	const typed = typedValue(v, s.format.locale);
-	// Of the text as it is now, whatever it is by the time the field closes.
-	const editing = s.edit?.started();
-	const write = (to: string) =>
-		editing?.write(path, to) ?? Promise.resolve(t('table.editPlace'));
-	return {
-		column,
-		value: typed?.text ?? written,
-		label: t('table.editCell', { column: label }),
-		...place(!typed && typeof v.held === 'string'),
-		...(typed && { asWritten: { value: written, save: write } }),
-		now: () => editing?.now(path),
-		save: (to) => write(typed?.written(to) ?? to)
-	};
+			: typedNumber(written, number, format.locale);
+	const time = shownTimes(key ?? '', format, options)(value);
+	if (time === undefined) return undefined;
+	const year = new Date().getFullYear();
+	const day = periodKey(time, 'day');
+	return typedDay(number ?? written, day, format.locale, year);
 }

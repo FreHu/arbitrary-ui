@@ -10,6 +10,7 @@
 
 - **`preview-page/` is the page of a host that shows one file in a frame of its own** (VS Code's preview, Orca's editor, DeepSeek Harness's tab): the toolbar (`toolbar.ts`), the reader's settings it keeps (`kept.ts`; nothing is saved after a failed read), and what a file and the files beside it show as (`doc-shown.ts`). Its stylesheet is `shipped/src/preview-page.css`; `doc-shown`'s specs are in `shipped`, which has every plugin.
 - **`TableState` (`render/table/table-state.svelte.ts`)**: builds `ColumnModel` and `RowView` without rendering (used by `TableView`, CLI `report.ts`, and Node specs via `settingsApart` in `table-state.spec.ts`). Starts no effect; callers must call `RowView.dispose`.
+- **Changing a value in place** is decided in one place for cells, cards, object fields and list items: `changeOf` (`render/value-field.ts`) refuses with words, flips a yes or no, or opens a field; `DoubleClicks.starts` (`render/table/double-click.ts`) says which click asks for it; `followValue` (`render/field-edits.svelte.ts`) keeps an open field on its value when the text changes. `FieldEdits` uses them outside tables, `CellEditing` (`render/table/cell-editing.svelte.ts`) in one.
 - `HiddenText.svelte` exports a `hiddenText` snippet rather than a component (a component per table cell cost ~20 µs).
 - `render/async-value.svelte.ts`: `new AsyncValue(() => work or undefined, { dispose, keep, report })` in a component.
   - `start` runs in an effect: what it reads before its first `await` loads it again. Read what shouldn't through `untrack`.
