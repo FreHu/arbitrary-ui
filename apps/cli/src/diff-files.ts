@@ -98,6 +98,15 @@ export async function diffFiles(
 	// A patch holds changes alone, so what it can't say goes beside it.
 	if (o.format === 'patch') {
 		warnings.push(...compared.leftOut);
+		const { missed = [] } = compared;
+		if (missed.length)
+			warnings.push(
+				t('compare.missed', {
+					count: missed.length,
+					n: String(missed.length),
+					items: missed.map((m) => m.label.join('.')).join(', ')
+				})
+			);
 		for (const w of translations?.wrong ?? [])
 			warnings.push(`${w.key} (${w.language}): ${w.problems.join(' ')}`);
 	}

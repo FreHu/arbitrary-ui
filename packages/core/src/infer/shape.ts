@@ -3,7 +3,8 @@ import {
 	copyKeepingWritten,
 	keepWritten,
 	rememberWritten,
-	writtenAt
+	writtenAt,
+	writtenPair
 } from './values/written-digits';
 import {
 	cutShortBase64Json,
@@ -17,7 +18,6 @@ import {
 	isFiniteNumber,
 	isNumeric,
 	isPlainObject,
-	order,
 	valueAt,
 	type Brand
 } from './guards';
@@ -25,11 +25,11 @@ import { displayName, formatCount } from '../i18n/intl';
 import { refLabel, refOf } from './schema/refs';
 import { isVersionSpec } from './values/semver';
 import type { Path, View } from './aui';
-import type { CompareRule, CompareRules } from './compare';
+import type { CompareRules } from './compare';
 import { isBranch } from './find';
 import { stringify } from './json';
 import { keyWords } from './keys';
-import { NOT_IN_FIRST, sharedNames } from './match-items';
+import { NOT_IN_FIRST, pairAnyOrder, sharedNames } from './match-items';
 import { areObjectLists, listKey, listKeys, type ListKeys } from './list-keys';
 import { titleRank } from './title-rank';
 import { t, uiLanguage } from '../i18n/language.svelte';
@@ -563,12 +563,7 @@ function childrenOf(
 ): (Map<string, Child> | undefined)[] {
 	const lists = values.filter(Array.isArray);
 	const named = areObjectLists(lists)
-		? namedItems(
-				lists,
-				o.rules?.(at, segments),
-				() => o.keys.guess(at),
-				o.keys.languages
-			)
+		? namedItems(lists, { path: at, named: segments, ...o })
 		: [];
 	return values.map((v) => {
 		if (isPlainObject(v) && Object.keys(v).length)
@@ -580,26 +575,44 @@ function childrenOf(
 /** Names the items of each list, matched ones alike, each with its place in its own list. */
 function namedItems(
 	lists: unknown[][],
-	rule: CompareRule | undefined,
-	guess: () => string | undefined,
-	languages: boolean
+	o: { path: Path; named: string[]; rules?: CompareRules; keys: ListKeys }
 ): Map<string, Child>[] {
+	const { path, named, rules, keys } = o;
+	const rule = rules?.(path, named);
 	if (rule?.match === 'position')
 		return lists.map(
 			(l) => new Map(l.map((item, i) => [String(i), [item, i]]))
 		);
-	const id = listKey(lists, rule, guess);
-	if (id === undefined && rule?.unordered)
-		return lists.map(
-			(l) =>
-				new Map(
-					l
-						.map((item, i) => [stringify(item), item, i] as const)
-						.sort(([a], [b]) => order(a, b))
-						.map(([, item, i], n) => [String(n), [item, i]])
-				)
-		);
-	const { names } = sharedNames(lists, id, languages);
+	const id = listKey(lists, rule, () => keys.guess(path));
+	if (id === undefined && rule?.unordered) {
+		/** Holds each item no other so far is the same as: its place names it, among the first list's and those only later ones have. */
+		const known: { list: unknown[]; at: number }[] = [];
+		return lists.map((list, side) => {
+			const from = pairAnyOrder(
+				known.map((k) => k.list[k.at]),
+				list,
+				(i, j) => {
+					const k = known[i];
+					const place = k.list === lists[0] ? k.at : NOT_IN_FIRST;
+					return rules!.same(k.list[k.at], list[j], {
+						path: [...path, place],
+						named: [...named, String(i)],
+						loose: true,
+						keys,
+						written: writtenPair(k.list, k.at, list, j)
+					});
+				}
+			);
+			return new Map(
+				list.map((item, j): [string, Child] => {
+					const name = side && from[j] >= 0 ? from[j] : known.length;
+					if (name === known.length) known.push({ list, at: j });
+					return [String(name), [item, j]];
+				})
+			);
+		});
+	}
+	const { names } = sharedNames(lists, id, keys.languages);
 	return lists.map(
 		(l, side) => new Map(l.map((item, i) => [names[side][i], [item, i]]))
 	);
@@ -617,14 +630,19 @@ function stepAt(here: readonly (Child | undefined)[]): string | number {
  * objects open into their items, matched as a diff of two lists matches its rows (so
  * `clients › shop-web` matches whatever position it has); anything else is a leaf row. A column
  * holding a leaf where another holds an object gets the leaf row too. The comparison's rules can
- * name the field items match by (`by`), or let items no field tells apart line up in order of
- * their values (`unordered`).
+ * name the field items match by (`by`), or let items no field tells apart line up with those that hold
+ * the same (`unordered`).
  */
 function walkTogether(
 	top: Walked,
 	o: { rules?: CompareRules; keys: ListKeys }
 ): Map<string, Walked> {
 	const out = new Map<string, Walked>();
+	/** Keeps a line under its path joined by dots, or as JSON where another line reads the same (`{"a.b": 1, "a": {"b": 2}}`). */
+	const keep = (line: Walked) => {
+		const joined = line.segments.join('.');
+		out.set(out.has(joined) ? stringify(line.segments) : joined, line);
+	};
 	// An empty object or list beside a filled one adds nothing: its keys show as missing there.
 	const empty = (v: unknown) =>
 		(Array.isArray(v) && !v.length)
@@ -636,7 +654,7 @@ function walkTogether(
 		const { values, places, segments, at } = line;
 		// Most lines are leaves: values that open into nothing.
 		if (segments.length && !values.some(isBranch)) {
-			out.set(segments.join('.'), line);
+			keep(line);
 			continue;
 		}
 		const children = childrenOf(values, { segments, at }, o);
@@ -647,7 +665,7 @@ function walkTogether(
 				(v, i) => v !== ABSENT && !children[i] && !(branches && empty(v))
 			)
 		)
-			out.set(segments.join('.'), {
+			keep({
 				segments,
 				at,
 				values: values.map((v, i) => (children[i] ? ABSENT : v)),

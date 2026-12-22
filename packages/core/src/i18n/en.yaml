@@ -1980,6 +1980,14 @@ patch:
   expectedHeading: 'Expected changes'
   # A line under that heading. {path}, {before} and {after} as in changed; {note} is the reason given.
   expectedNoted: '{path}: {before} → {after}, {note}'
+  # Heading in the list of differences above the expected changes that didn't happen: the value isn't
+  # what it was to become.
+  missedHeading: "Expected changes that didn't happen"
+  # A line under that heading. {path}, {before} and {after} as in changed, what was expected; {now} is
+  # the value there is instead.
+  missed: '{path}: expected {before} → {after}, found {now}'
+  # Stands for {now} where the second file has no such value.
+  nothing: 'nothing'
   # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
   copy: 'Copy differences…'
   # Tooltip on the 'Copy differences…' button.

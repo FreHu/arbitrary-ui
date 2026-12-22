@@ -145,4 +145,4 @@ You compare this month's payroll with last month's. A raise from 3,000 to 3,300 
 
   An item of a list is under its key: `"$.lines.A-1"`, or `"$.lines[1]"` for the key 1. Where no item has the key 1, that means the item at that place in the first file.
 
-**Copy differences…** and `arbitrary-ui diff` list expected changes apart, with their reasons. A JSON Patch leaves them out.
+**Copy differences…** and `arbitrary-ui diff` list expected changes apart, with their reasons, and those that didn't happen. A JSON Patch leaves them out.

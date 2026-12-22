@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CompareRules } from '../compare';
+import { compareRules, type CompareRules } from '../compare';
 import { KEY_COLUMN, pivotShape, type Row } from '../shape';
 import { buildTree, visibleNodes, type TreeGroup, type TreeNode } from './tree';
 
@@ -98,8 +98,8 @@ describe('pivot lists', () => {
 			's.0.url': { b: ['b', 's', 0, 'url'] }
 		});
 		// Matched in another order, items keep the place they have in their own list.
-		const unordered: CompareRules = () =>
-			({ unordered: true }) as ReturnType<CompareRules>;
+		const comparison = { compare: { unordered: true } };
+		const unordered = compareRules({ $: comparison }, [], comparison, 1);
 		const sorted = placesOf(
 			{ a: { s: [{ url: 'z' }, { url: 'y' }] }, b: { s: [{ url: 'y' }] } },
 			unordered

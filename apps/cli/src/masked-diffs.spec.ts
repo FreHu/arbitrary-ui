@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install-core';
+import { resolveOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { openTogether } from '@arbitrary-ui/core/input/open-together';
 import { comparisonFiles } from '@arbitrary-ui/core/input/work-files';
@@ -169,27 +170,91 @@ describe('masks of the files compared', () => {
 		expect(text).toContain('→');
 	});
 
-	it('follow an item to its place in the other file', async () => {
-		const text = await diff({
-			'a.json': `[{ "id": 1, "email": "${SECRET}" }]`,
-			'b.json': `[{ "id": 0, "email": "x@example.com" }, { "id": 1, "email": "${NEW}" }]`,
-			'a.aui.json': '{ "$[0].email": { "mask": "redact" } }'
-		});
-		expect(leaks([text])).toEqual([]);
+	it('hide the value whole where a folder’s differs from a file’s own, whichever shows more', async () => {
+		for (const [folders, own] of [
+			['email', 'redact'],
+			['redact', 'email'],
+			['email', 'ends']
+		])
+			for (const [at, ownAt] of [
+				['$.email', '$.email'],
+				['email', '$.email'],
+				['$.email', 'email']
+			]) {
+				const text = await diff({
+					'a.json': `{ "email": "${SECRET}" }`,
+					'b.json': `{ "email": "${NEW}" }`,
+					'aui.json': JSON.stringify({ [at]: { mask: folders } }),
+					'a.aui.json': JSON.stringify({ [ownAt]: { mask: own } })
+				});
+				expect(text).toContain('`••••••••` → `•••••••• (2)`');
+			}
 	});
 
-	it('reach an Android text by its place in the file', async () => {
-		const strings = (mail: string) =>
-			`<resources><string name="hi">Hi</string><string name="mail">${mail}</string></resources>`;
+	it('hide the value whole where a folder’s entry differs from a file’s own', async () => {
 		const text = await diff({
-			'res/values/strings.xml': strings(SECRET),
-			'res/values-cs/strings.xml': strings(NEW),
-			'res/values/strings.aui.json':
-				'{ "$.resources.string[1]": { "mask": "redact" } }'
+			'a.json': `{ "email": "${SECRET}" }`,
+			'b.json': `{ "email": "${NEW}" }`,
+			'aui.json': JSON.stringify({
+				files: [{ match: 'b*', email: { mask: 'email' } }]
+			}),
+			'a.aui.json': '{ "$.email": { "mask": "redact" } }'
 		});
-		expect(leaks([text])).toEqual([]);
-		expect(text).toContain('string.mail');
+		expect(text).toContain('`••••••••` → `•••••••• (2)`');
 	});
+
+	it('hide the value whole where the comparison’s own aui file differs from a file’s', async () => {
+		const files = Object.entries({
+			'a.json': `{ "email": "${SECRET}" }`,
+			'b.json': `{ "email": "${NEW}" }`,
+			'a.aui.json': '{ "$.email": { "mask": "redact" } }',
+			'both.aui.json':
+				'{ "email": { "mask": "email" }, "$[].email": { "mask": "email" } }'
+		}).map(([name, text]) => ({ name, text }));
+		const c = openTogether(files);
+		expect(c.auiName).toBe('both.aui.json');
+		const at = (key: string) =>
+			resolveOptions(c.optionsIn('en'), [key, 'email'])?.mask;
+		expect([at('a'), at('b')]).toEqual(['redact', 'redact']);
+	});
+
+	it('hide the value whole where one file masks two items of a list differently', async () => {
+		const text = await diff({
+			'a.json': `[{ "id": 1, "email": "${SECRET}" }, { "id": 2, "email": "x@example.com" }]`,
+			'b.json': `[{ "id": 2, "email": "x@example.com" }, { "id": 1, "email": "${NEW}" }]`,
+			'a.aui.json':
+				'{ "$[0].email": { "mask": "redact" }, "$[1].email": { "mask": "email" } }'
+		});
+		expect(text).toMatch(/`••••••••` → `•••••••• \(\d\)`/);
+	});
+
+	it.each(['a.aui.json', 'aui.json'])(
+		'in %s, follow an item to its place in the other file',
+		async (aui) => {
+			const text = await diff({
+				'a.json': `[{ "id": 1, "email": "${SECRET}" }]`,
+				'b.json': `[{ "id": 0, "email": "x@example.com" }, { "id": 1, "email": "${NEW}" }]`,
+				[aui]: '{ "$[0].email": { "mask": "redact" } }'
+			});
+			expect(leaks([text])).toEqual([]);
+		}
+	);
+
+	it.each(['strings.aui.json', 'aui.json'])(
+		'in %s, reach an Android text by its place in the file',
+		async (aui) => {
+			const strings = (mail: string) =>
+				`<resources><string name="hi">Hi</string><string name="mail">${mail}</string></resources>`;
+			const text = await diff({
+				'res/values/strings.xml': strings(SECRET),
+				'res/values-cs/strings.xml': strings(NEW),
+				[`res/values/${aui}`]:
+					'{ "$.resources.string[1]": { "mask": "redact" } }'
+			});
+			expect(leaks([text])).toEqual([]);
+			expect(text).toContain('string.mail');
+		}
+	);
 });
 
 it.each(Object.entries(formats))(

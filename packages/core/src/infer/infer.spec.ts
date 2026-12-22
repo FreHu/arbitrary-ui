@@ -1,3 +1,4 @@
+import { differingCells } from './compare';
 import { describe, expect, it } from 'vitest';
 import {
 	humanizeKey,
@@ -31,7 +32,6 @@ import {
 	aggregate,
 	leftOutOf,
 	commonFields,
-	differingCells,
 	GROUP_COUNT,
 	GROUP_ROWS,
 	groupAggKey,

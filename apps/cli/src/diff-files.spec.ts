@@ -627,6 +627,48 @@ describe('diffFiles', () => {
 		expect(patch).toHaveLength(1);
 	});
 
+	it.each<[string, Record<string, string>, object, string]>([
+		[
+			'of an item in two lists',
+			{
+				'a.csv': 'id,salary\nE04,2800\nE17,3000\n',
+				'b.csv': 'id,salary\nE04,2800\nE17,3000\n'
+			},
+			{ E17: { salary: { from: 3000, to: 3300, note: 'Raise.' } } },
+			'- `id E17.salary`: expected `3000` → `3300`, found `3000` (Raise.)'
+		],
+		[
+			'in an object',
+			{
+				'a.json': '{"staff": {"E17": {"salary": 3000}}}',
+				'b.json': '{"staff": {"E17": {"salary": 3600}}}'
+			},
+			{ '$.staff.E17': { salary: { from: 3000, to: 3300 } } },
+			'- `staff.E17.salary`: expected `3000` → `3300`, found `3600`'
+		],
+		[
+			'on an item of a plain list',
+			{ 'a.json': '{"tags": ["a", "b"]}', 'b.json': '{"tags": ["a", "b"]}' },
+			{ '$.tags': { '1': { from: 'b', to: 'c' } } },
+			'- `tags.1`: expected `b` → `c`, found `b`'
+		]
+	])(
+		'says that an expected change %s didn’t happen',
+		async (_, files, expected, line) => {
+			const [a, b] = write({
+				...files,
+				'rules.aui.json': JSON.stringify({ $: { expected } })
+			});
+			const paths = [a, b, join(dirname(a), 'rules.aui.json')];
+			const { text } = await diffFiles(paths, { ...o, format: 'markdown' });
+			expect(text.split(`**${t('patch.missedHeading')}**`)[1].trim()).toBe(
+				line
+			);
+			const patch = await diffFiles(paths, { ...o, format: 'patch' });
+			expect(patch.warnings.join('\n')).toContain('An expected change');
+		}
+	);
+
 	it("compares two images' details, as the app does under them; the field naming each file is no difference", async () => {
 		const pair = join(
 			import.meta.dirname,

@@ -2,7 +2,9 @@
 // order, numbers within a tolerance, text whatever its case or the spaces at its ends. Every kind
 // of comparison asks here: files opened together and pivots (differingCells), diffs of two lists
 // (diffRows), and the differences handed on (patch.ts).
-import { isNumeric, isPlainObject } from './guards';
+import { internalKey, isNumeric, isPlainObject } from './guards';
+import { isPrimitive, type Row } from './shape';
+import { valueText } from './table';
 import {
 	EACH,
 	matches,
@@ -22,11 +24,13 @@ import {
 	keyIn,
 	matchLists,
 	NOT_IN_FIRST,
+	pairAnyOrder,
 	sharedNames
 } from './match-items';
 import { sumOfDecimalTexts } from './exact-sum';
 import {
 	anyWritten,
+	writtenAt,
 	writtenPair,
 	canonical,
 	type WrittenPair,
@@ -57,7 +61,11 @@ export function ruleOptions(rule: CompareRule | undefined): CompareOption {
  * an item by its place in the first side, or NOT_IN_FIRST. `named`: the same path with matched items by their
  * names (`["items", "A-1"]`), so a rule written on either applies; the one on the place wins.
  */
-export type CompareRules = (path: Path, named?: Path) => CompareRule;
+export interface CompareRules {
+	(path: Path, named?: Path): CompareRule;
+	/** Decides whether two values are the same under these rules (sameUnder). */
+	same(a: unknown, b: unknown, o: Inside): boolean;
+}
 
 /** Decides whether any option has a `compare`: without one, comparisons take their plain, faster path. */
 export const hasCompareOptions = (
@@ -98,7 +106,7 @@ export function compareRules(
 		...layer(whole, comparison?.compare),
 		match: matchAt([])
 	};
-	const rule: CompareRules = (path, named) => {
+	const rule = (path: Path, named?: Path): CompareRule => {
 		if (!path.length) return top;
 		// A name of digits alone reads as a place, which is what a path means by it.
 		const byName = named?.map((n, i) =>
@@ -117,7 +125,21 @@ export function compareRules(
 		memo.set(key, r);
 		return r;
 	};
-	return rule;
+	return comparing(rule);
+}
+
+/** Gives rules that answer with `rule` at every path. */
+export const everywhere = (rule: CompareRule): CompareRules =>
+	comparing(() => rule);
+
+/** Adds to what gives the rule at a path the comparing under those rules. */
+function comparing(
+	ruleAt: (path: Path, named?: Path) => CompareRule
+): CompareRules {
+	const rules: CompareRules = Object.assign(ruleAt, {
+		same: (a: unknown, b: unknown, o: Inside) => sameUnder(a, b, rules, o)
+	});
+	return rules;
 }
 
 /** Writes the path of the lists at one place inside a side, every item's alike: `$.orders[].lines`. */
@@ -309,34 +331,39 @@ const exactText = (n: number | bigint, text: DecimalText | undefined) =>
 	canonical(text ?? String(n));
 
 /**
- * Compares values for a comparison without rules: by their JSON, so `{a, b}` and `{b, a}` differ. A list
- * of objects inside is the same in any order, as a list compared by itself is.
+ * Compares values for a comparison without rules: by their JSON, but for the order of an object's keys.
+ * A list of objects inside is the same in any order, as a list compared by itself is.
  */
 function plainSame(a: unknown, b: unknown, o: Inside): boolean {
 	if (o.written && isNumeric(a) && isNumeric(b))
 		return exactText(a, o.written[0]) === exactText(b, o.written[1]);
 	if (a === b) return true;
 	if (a === undefined || b === undefined) return false;
+	if (o.loose && isSimple(a) && isSimple(b))
+		return simpleText(a) === simpleText(b);
 	if (stringify(a) === stringify(b)) return true;
-	return plainInside(a, b, o);
+	return plainInside(a, b, { ...o, loose: false });
 }
 
-/** Compares two values whose JSON differs: the same only where lists of objects in them are in another order. */
+/** Compares two values whose JSON differs: the same only where keys, or items of lists of objects, in them are in another order. */
 function plainInside(a: unknown, b: unknown, o: Inside): boolean {
 	if (Array.isArray(a) && Array.isArray(b))
 		return (
 			a.length === b.length
 			&& (areObjectLists([a, b])
 				? sameMatched(a, b, undefined, undefined, o)
-				: a.every((x, i) => plainSame(x, b[i], into(o, i))))
+				: a.every((x, i) =>
+						plainSame(x, b[i], into(o, i, writtenPair(a, i, b)))
+					))
 		);
 	if (!isPlainObject(a) || !isPlainObject(b)) return false;
 	const keys = Object.keys(a);
-	const others = Object.keys(b);
 	return (
-		keys.length === others.length
+		keys.length === Object.keys(b).length
 		&& keys.every(
-			(k, i) => k === others[i] && plainSame(a[k], b[k], into(o, k))
+			(k) =>
+				Object.hasOwn(b, k)
+				&& plainSame(a[k], b[k], into(o, k, writtenPair(a, k, b)))
 		)
 	);
 }
@@ -406,10 +433,7 @@ export interface Inside {
 	path?: Path;
 	/** Holds the path with matched items by their names, where they have one (CompareRules). */
 	named?: Path;
-	/**
-	 * Compares a simple value as its text, as a pivot always has (`1` and `"1"` agree, `null` and `""`
-	 * too), where there are rules.
-	 */
+	/** Compares a simple value as its text, as a pivot always has: `1` and `"1"` agree, `null` and `""` too. */
 	loose?: boolean;
 	/** Holds the digits two numbers were written with (writtenPair), which their doubles may lack. */
 	written?: WrittenPair;
@@ -608,21 +632,90 @@ function sameAnyOrder(
 	rules: CompareRules,
 	o: Inside
 ): boolean {
-	const left = b.map((_, j) => j);
-	const alone = a.every((x, i) => {
-		const j = left.findIndex((k) =>
-			sameUnder(x, b[k], rules, into(o, i, writtenPair(a, i, b, k)))
-		);
-		if (j < 0) return !anyCompared(x, rules, into(o, i), true);
-		left.splice(j, 1);
-		return true;
-	});
+	const from = pairAnyOrder(a, b, (i, j) =>
+		sameUnder(a[i], b[j], rules, into(o, i, writtenPair(a, i, b, j)))
+	);
+	const met = new Set(from);
 	return (
-		alone
+		a.every((x, i) => met.has(i) || !anyCompared(x, rules, into(o, i), true))
 		&& noneCompared(
-			left.map((j) => b[j]),
+			b.filter((_, j) => from[j] < 0),
 			rules,
 			o
 		)
 	);
+}
+
+/**
+ * Finds, in a pivot row, the columns whose value disagrees with the majority; empty when all agree.
+ * An absent value counts as its own value, so a key one column lacks is a difference.
+ * With no majority (every value distinct, or an even split), every column is flagged.
+ * `same` tells two present values alike under the comparison's rules (see compare.ts); without it, they
+ * are alike as every comparison without rules has them, `1` and `"1"` too.
+ */
+export function differingCells(
+	row: Row,
+	columns: readonly string[],
+	same?: (a: unknown, b: unknown, written?: WrittenPair) => boolean
+): Set<string> {
+	if (same) return differingBy(row, columns, same);
+	const keyOf = (c: string) =>
+		c in row.cells
+			? (writtenAt(row.cells, c) ?? valueText(row.cells[c]))
+			: internalKey('missing');
+	const counts = new Map<string, number>();
+	for (const c of columns)
+		counts.set(keyOf(c), (counts.get(keyOf(c)) ?? 0) + 1);
+	if (counts.size <= 1) return new Set();
+	// Values whose text differs can still be the same: keys in another order, a zero more at the end.
+	if (
+		columns.some(
+			(c) =>
+				c in row.cells
+				&& (!isPrimitive(row.cells[c]) || writtenAt(row.cells, c))
+		)
+	)
+		return differingBy(row, columns, (a, b, written) =>
+			sameUnder(a, b, undefined, { loose: true, written })
+		);
+	const top = Math.max(...counts.values());
+	const majority = [...counts].filter(([, n]) => n === top);
+	if (majority.length > 1) return new Set(columns);
+	const mode = majority[0][0];
+	return new Set(columns.filter((c) => keyOf(c) !== mode));
+}
+
+/** Runs differingCells with values grouped by `same`, which a tolerance makes no key can stand for. */
+function differingBy(
+	row: Row,
+	columns: readonly string[],
+	same: (a: unknown, b: unknown, written?: WrittenPair) => boolean
+): Set<string> {
+	const groups: { value: unknown; missing: boolean; columns: string[] }[] = [];
+	for (const c of columns) {
+		const missing = !(c in row.cells);
+		const v = row.cells[c];
+		const g = groups.find(
+			(g) =>
+				g.missing === missing
+				&& (missing
+					|| same(
+						g.value,
+						v,
+						writtenPair(row.cells, g.columns[0], row.cells, c)
+					))
+		);
+		if (g) g.columns.push(c);
+		else
+			groups.push({
+				value: v,
+				missing,
+				columns: [c]
+			});
+	}
+	if (groups.length <= 1) return new Set();
+	const top = Math.max(...groups.map((g) => g.columns.length));
+	const majority = groups.filter((g) => g.columns.length === top);
+	if (majority.length > 1) return new Set(columns);
+	return new Set(columns.filter((c) => !majority[0].columns.includes(c)));
 }

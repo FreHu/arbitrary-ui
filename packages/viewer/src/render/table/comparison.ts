@@ -7,9 +7,12 @@ import type {
 	RowKey
 } from '@arbitrary-ui/core/infer/shape';
 import { missingTexts } from '@arbitrary-ui/core/infer/plural-forms';
-import { differingCells } from '@arbitrary-ui/core/infer/table';
 import { writtenPair } from '@arbitrary-ui/core/infer/values/written-digits';
-import { sameUnder, type CompareRules } from '@arbitrary-ui/core/infer/compare';
+import {
+	differingCells,
+	sameUnder,
+	type CompareRules
+} from '@arbitrary-ui/core/infer/compare';
 import type { WrittenPair } from '@arbitrary-ui/core/infer/values/written-digits';
 import {
 	sameCellValue,
@@ -241,14 +244,11 @@ export function pivotComparison(p: {
 	}
 
 	const met = new Map<RowKey, Record<string, string | undefined>>();
-	const missed: MissedChange[] = [];
 	if (expected && sides.length === 2)
 		for (const line of rows) {
-			const e = expected.at(at(line.key).path, line.cells[first]);
-			if (!e) continue;
-			if (sameCellValue(line.cells[second], e.to))
-				met.set(line.key, { [first]: e.note, [second]: e.note });
-			else missed.push({ ...e, now: line.cells[second] });
+			const [a, b] = [line.cells[first], line.cells[second]];
+			const e = metAt(expected, at(line.key), a, b, rules);
+			if (e) met.set(line.key, { [first]: e.note, [second]: e.note });
 		}
 
 	return comparisonOf({
@@ -258,12 +258,43 @@ export function pivotComparison(p: {
 		onlyIn: new Map(),
 		passed,
 		expected: met,
-		missed,
+		missed: sides.length === 2 ? (expected?.missed() ?? []) : [],
 		sameText,
 		alike,
 		isCompared,
 		sameAt
 	});
+}
+
+/**
+ * Finds the expected change a line met: its own, or those of the items that differ in a list the line shows
+ * whole, all of them. Undefined where it met none.
+ */
+function metAt(
+	expected: ExpectedPlaces,
+	line: { path: Path; named: string[] },
+	a: unknown,
+	b: unknown,
+	rules: CompareRules | undefined
+): { note: string | undefined } | undefined {
+	const own = expected.at(line.path, a);
+	if (own && sameCellValue(b, own.to)) return { note: own.note };
+	if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
+		return undefined;
+	const notes: (string | undefined)[] = [];
+	for (const [i, item] of a.entries()) {
+		const path = [...line.path, i];
+		const now: unknown = b[i];
+		const written = writtenPair(a, i, b);
+		if (sameUnder(item, now, rules, { path, loose: true, written })) continue;
+		const e = expected.at(path, item);
+		if (!e || !sameCellValue(now, e.to)) return undefined;
+		notes.push(e.note);
+	}
+	const said = [...new Set(notes.filter((n) => n !== undefined))];
+	return notes.length
+		? { note: said.length ? said.join('\n') : undefined }
+		: undefined;
 }
 
 /** Finds where a line sits in each side of the comparison: its `segments` entry, else its key alone. */

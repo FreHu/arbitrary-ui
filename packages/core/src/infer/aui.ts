@@ -1,3 +1,4 @@
+import { keySteps } from './plural-forms';
 import { setOwn } from './record';
 import { EACH, isPlainObject, messageOf, order } from './guards';
 import { jsonString, parseJson, stringify } from './json';
@@ -17,6 +18,7 @@ import {
 	parseTolerance,
 	PERCENT_SCALES,
 	type FieldOptions,
+	type Mask,
 	type OptionName,
 	type SourceUnit,
 	type Tolerance,
@@ -214,6 +216,8 @@ export interface PartPlace {
 	root?: string;
 	/** Says the document holds an Android resource file's texts by name (androidStrings), not its XML: a path in the file leads nowhere there. */
 	android?: true;
+	/** Holds where each of those texts sits in the file's XML, by its name (joinedKey). */
+	texts?: readonly (readonly [name: string, at: Path])[];
 }
 
 /** Gives the path in the document a part's content is under; for a comparison's rules, under EACH side. */
@@ -252,10 +256,71 @@ export function partPatterns(
 }
 
 /**
+ * Finds where a compared file's mask on `pattern` applies in the comparison: a path under every side, or
+ * the other files would show what it hides; an item's place as every item, since its match may stand
+ * elsewhere in another file. A path into an Android file's XML goes to the names of the texts there.
+ */
+export function maskedPlaces(pattern: string, place: PartPlace): string[] {
+	const steps = parsePattern(pattern.trim());
+	if (!steps) return [pattern.trim()];
+	if (place.android && steps.length)
+		return (place.texts ?? []).flatMap(([name, at]) =>
+			at.every((s, i) => [undefined, '*', String(s)].includes(steps[i]))
+				? [pathPattern([EACH, ...keySteps(name)])]
+				: []
+		);
+	return partPatterns(pattern, place, () => undefined, EACH).map((p) =>
+		p.replace(/\[\d+\]/g, '[]')
+	);
+}
+
+/** Sets `mask` at `pattern` in `file`, beside its other options; one there that differs hides the value whole. */
+export function addMask(file: AuiFile, pattern: string, mask: Mask) {
+	const was = Object.hasOwn(file, pattern) ? file[pattern] : undefined;
+	const apart = was?.mask !== undefined && was.mask !== mask;
+	setOwn(file, pattern, { ...was, mask: apart ? 'redact' : mask });
+}
+
+/** Tells whether two patterns can name one field: a field name does wherever a path ends in it. */
+function mayMeet(a: string, b: string): boolean {
+	const [x, y] = [parsePattern(a), parsePattern(b)];
+	if (!x || !y) {
+		const [name, path] = x ? [b, x] : [a, y];
+		return path ? [name, '*'].includes(path.at(-1)!) : a === b;
+	}
+	return (
+		x.length === y.length
+		&& x.every((s, i) => s === y[i] || s === '*' || y[i] === '*')
+	);
+}
+
+/**
+ * Settles the masks several aui files set in one comparison: where two mask one field differently, it is
+ * hidden whole, as of two masks that each show a part neither may show the other's. Which file is
+ * nearer, or which pattern says more, doesn't count. Gives the masks alone, to lay over the files.
+ */
+export function settledMasks(files: readonly AuiFile[]): AuiFile {
+	const masks = files.flatMap((file, of) =>
+		Object.entries(file).flatMap(([at, { mask }]) =>
+			mask ? [{ of, at, mask }] : []
+		)
+	);
+	const out: AuiFile = {};
+	for (const { of, at, mask } of masks) {
+		const apart = masks.some(
+			(m) => m.of !== of && m.mask !== mask && mayMeet(m.at, at)
+		);
+		addMask(out, at, apart ? 'redact' : mask);
+	}
+	return out;
+}
+
+/**
  * Lays an aui file written for each of several documents over the comparison they make, each at its
  * place: a field name matches at any depth and stays, `"$"` and paths go under every key. A `compare`
  * on `"$"` or a path goes under every compared side at once (`$.total` → `$[].total`), as a
- * comparison's rules match its sides (compareRules), never one side by its key.
+ * comparison's rules match its sides (compareRules), never one side by its key. So does a `mask`
+ * (maskedPlaces).
  */
 export function underEach(
 	file: AuiFile,
@@ -267,15 +332,18 @@ export function underEach(
 			setOwn(out, pattern, options);
 			continue;
 		}
-		const { compare, ...rest } = options;
-		if (compare !== undefined)
-			for (const place of places)
+		const { compare, mask, ...rest } = options;
+		const lay = (p: string, o: AuiFile[string]) =>
+			setOwn(out, p, { ...(Object.hasOwn(out, p) && out[p]), ...o });
+		for (const place of places) {
+			if (compare !== undefined)
 				for (const p of partPatterns(pattern, place, () => null, EACH))
-					setOwn(out, p, { compare });
-		if (Object.keys(rest).length === 0) continue;
-		for (const place of places)
-			for (const p of partPatterns(pattern, place, () => null))
-				setOwn(out, p, rest);
+					lay(p, { compare });
+			if (mask)
+				for (const p of maskedPlaces(pattern, place)) addMask(out, p, mask);
+			if (Object.keys(rest).length)
+				for (const p of partPatterns(pattern, place, () => null)) lay(p, rest);
+		}
 	}
 	return out;
 }

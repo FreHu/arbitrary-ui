@@ -275,6 +275,7 @@
 				changes: rowChanges(diff, rules.rules, leftOut),
 				columns: comparedColumns(diff),
 				expected: expectedSeen(diff, rules.expected),
+				missed: diff.missed,
 				leftOut: leftOutByRules(leftOut)
 			},
 			(_, at) => optionsAt(s, [...path, ...sharedField(at)])

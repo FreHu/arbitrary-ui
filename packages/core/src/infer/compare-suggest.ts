@@ -2,7 +2,7 @@
 // each would let pass: what a comparison's menu offers on a field, worked out from its values.
 import { isPlainObject } from './guards';
 import type { CompareOption, Tolerance } from './aui';
-import { sameUnder, type CompareRule } from './compare';
+import { everywhere } from './compare';
 import { isDateText, msDateMoment } from './values/date-text';
 
 /** Holds two values that differ under the rules in force: before and after, or two files' values. */
@@ -50,10 +50,8 @@ export function compareSuggestions(
 	}
 	const out: RuleSuggestion[] = [];
 	for (const c of candidates) {
-		const rule: CompareRule = { ...under, ...c, compared: true };
-		const passes = pairs.filter(([a, b]) =>
-			sameUnder(a, b, () => rule, { loose })
-		).length;
+		const rules = everywhere({ ...under, ...c, compared: true });
+		const passes = pairs.filter(([a, b]) => rules.same(a, b, { loose })).length;
 		if (passes) out.push({ rule: c, passes });
 	}
 	out.push({ rule: false, passes: pairs.length });

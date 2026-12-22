@@ -8,6 +8,7 @@
 import { isPlainObject } from './guards';
 import { stringify } from './json';
 import { namesPlace, titleRank } from './title-rank';
+import { anyWritten } from './values/written-digits';
 
 /**
  * Stands for the place of an item the first side doesn't have. A rule on a place (`$.*.lines[0]`) means an
@@ -426,6 +427,41 @@ function inOrder(
 }
 
 /** Holds the names of the items of lists put side by side, matched items alike and no two others. */
+/**
+ * Pairs items of two lists that hold the same, whatever their order: per item of `b`, its pair's place in
+ * `a`, -1 for none. `same` compares `a[i]` with `b[j]` under the comparison's rules; items alike to the letter
+ * pair first, so a tolerance never takes an item's exact match away.
+ */
+export function pairAnyOrder(
+	a: readonly unknown[],
+	b: readonly unknown[],
+	same: (i: number, j: number) => boolean
+): number[] {
+	const from = new Array<number>(b.length).fill(-1);
+	const left = new Set(a.keys());
+	const take = (i: number, j: number) => {
+		from[j] = i;
+		left.delete(i);
+	};
+	// A number written with more digits than it holds reads the same as another.
+	if (!anyWritten()) {
+		const byText = Map.groupBy(a.keys(), (i) => stringify(a[i]));
+		for (const [j, item] of b.entries()) {
+			const i = byText.get(stringify(item))?.shift();
+			if (i !== undefined) take(i, j);
+		}
+	}
+	const free = new Set(b.keys().filter((j) => from[j] < 0));
+	for (const i of left)
+		for (const j of free)
+			if (same(i, j)) {
+				take(i, j);
+				free.delete(j);
+				break;
+			}
+	return from;
+}
+
 export interface SharedNames {
 	/** Holds each item's name, list by list. */
 	names: string[][];

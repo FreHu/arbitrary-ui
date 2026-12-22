@@ -32,7 +32,7 @@ import { clefOptions } from '../infer/formats/clef';
 import { isDataName, readerKindOf } from '../infer/file-names';
 import { androidStrings } from '../infer/formats/android-strings';
 import { isMarkdownName, parseMarkdown } from '../infer/markdown';
-import { keySteps } from '../infer/plural-forms';
+
 import { UNNAMED_SOURCE } from '../infer/shape';
 import { fileTypeOf } from '../plugins';
 import {
@@ -49,17 +49,18 @@ import {
 	EACH,
 	auiFor,
 	inLanguage,
+	addMask,
+	maskedPlaces,
+	settledMasks,
 	underEach,
 	mergeAui,
 	partPatterns,
-	pathPattern,
 	placePath,
 	parseAui,
 	parsePattern,
 	readAui,
 	type AuiFile,
 	type AuiOptions,
-	type Mask,
 	type PartPlace
 } from '../infer/aui';
 import {
@@ -434,8 +435,9 @@ function withFolderAui(
 		),
 		places
 	);
+	const own = parts.file ?? {};
 	return {
-		file: mergeAui([file, parts.file ?? {}]),
+		file: mergeAui([file, own, settledMasks([file, own])]),
 		rules: [...parts.rules, compareRulesOf(folder.name, file)],
 		problems: [...parts.problems, ...auiProblems(folder.name, read)]
 	};
@@ -475,7 +477,7 @@ function withViewOf(text: string, generated: string | undefined): string {
  * Builds what the own aui files of the files compared say of the document: each file's options for its
  * part, a path moved under the file's key, a field name become the paths it has in that file. A
  * `compare` there applies to every file compared (agreedRules): a path moves under each compared
- * side, a field name stays one. So does a `mask` (sharedMasks).
+ * side, a field name stays one. So does a `mask` (maskedPlaces).
  */
 export function partsAui(
 	files: InputFile[],
@@ -484,7 +486,7 @@ export function partsAui(
 	const problems: FileProblem[] = [];
 	const rooted: AuiFile[] = [];
 	const rules: PartRule[] = [];
-	const masks: PartMask[] = [];
+	const masks: AuiFile[] = [];
 	for (const { index, ...place } of sources) {
 		if (place.key === undefined) continue;
 		const data = files[index];
@@ -505,11 +507,13 @@ export function partsAui(
 		};
 		problems.push(...unusedIn(data, place, own.name, read.file));
 		const part: AuiFile = {};
+		const masked: AuiFile = {};
+		masks.push(masked);
 		for (const [pattern, options] of Object.entries(read.file)) {
 			const { compare, mask, ...rest } = options;
 			if (mask)
-				for (const at of maskedPlaces(pattern, place, data.text))
-					masks.push({ name: own.name, at, mask });
+				for (const at of maskedPlaces(pattern, place))
+					addMask(masked, at, mask);
 			if (compare !== undefined) {
 				const at =
 					parsePattern(pattern) === undefined
@@ -524,7 +528,7 @@ export function partsAui(
 		}
 		rooted.push(part);
 	}
-	if (masks.length) rooted.push(sharedMasks(masks));
+	if (masks.length) rooted.push(settledMasks(masks));
 	const agreed = agreedRules(rules, problems);
 	if (agreed.file) rooted.push(agreed.file);
 	return {
@@ -582,66 +586,6 @@ export const compareRulesOf = (name: string, file: AuiFile): RuleSource[] =>
 	Object.entries(file)
 		.filter(([, o]) => o.compare !== undefined)
 		.map(([pattern]) => ({ name, pattern }));
-
-/** Holds a `mask` one compared file's own aui file sets, at a pattern in the comparison: for a path, under every side. */
-interface PartMask {
-	name: string;
-	at: string;
-	mask: Mask;
-}
-
-/**
- * Finds where a compared file's mask on `pattern` applies in the comparison: a path under every side, an
- * item's place as every item, since its match may stand elsewhere in another file. A path into an Android
- * file's XML goes to the names of the texts there.
- */
-function maskedPlaces(
-	pattern: string,
-	place: PartPlace,
-	text: string
-): string[] {
-	const steps = parsePattern(pattern.trim());
-	if (!steps) return [pattern.trim()];
-	if (place.android && steps.length)
-		return [...(androidStrings(text)?.places ?? [])].flatMap(([key, at]) =>
-			at.length === 3
-			&& at.every((s, i) => [undefined, '*', String(s)].includes(steps[i]))
-				? [pathPattern([EACH, ...keySteps(key)])]
-				: []
-		);
-	return partPatterns(pattern, place, () => undefined, EACH).map((p) =>
-		p.replace(/\[\d+\]/g, '[]')
-	);
-}
-
-/** Tells whether two patterns can name one field: a field name does wherever a path ends in it. */
-function mayMeet(a: string, b: string): boolean {
-	const [x, y] = [parsePattern(a), parsePattern(b)];
-	if (!x || !y) {
-		const [name, path] = x ? [b, x] : [a, y];
-		return path ? [name, '*'].includes(path.at(-1)!) : a === b;
-	}
-	return (
-		x.length === y.length
-		&& x.every((s, i) => s === y[i] || s === '*' || y[i] === '*')
-	);
-}
-
-/**
- * Builds the masks of a comparison from the compared files' own aui files: what one file masks is masked
- * in every file, or the other file's column would show it. Where two files mask one field differently, it is
- * hidden whole: of two masks that each show a part, neither may show the other's.
- */
-function sharedMasks(masks: readonly PartMask[]): AuiFile {
-	const out: AuiFile = {};
-	for (const { name, at, mask } of masks) {
-		const apart = masks.some(
-			(m) => m.name !== name && m.mask !== mask && mayMeet(m.at, at)
-		);
-		setOwn(out, at, { mask: apart ? 'redact' : mask });
-	}
-	return out;
-}
 
 /** Holds a `compare` one compared file's own aui file sets. */
 interface PartRule {

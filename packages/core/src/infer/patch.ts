@@ -25,7 +25,13 @@ import {
 	writtenPair,
 	type WrittenPair
 } from './values/written-digits';
-import { diffRows, rowLists, type TableDiff, sameCellValue } from './diff';
+import {
+	diffRows,
+	rowLists,
+	sameCellValue,
+	type MissedChange,
+	type TableDiff
+} from './diff';
 import { isPlainObject, pointerOf as pointer } from './guards';
 import {
 	EACH,
@@ -41,7 +47,7 @@ import type { TranslationsFound } from './placeholders';
 import { shorten } from './shorten';
 import type { ExpectedChanges } from './aui';
 import { ExpectedPlaces } from './expected-places';
-import { NOT_IN_FIRST, sharedNames } from './match-items';
+import { NOT_IN_FIRST, pairAnyOrder, sharedNames } from './match-items';
 import { namedLeftOut } from './left-out';
 import { comparesLanguages } from './shape';
 import { areObjectLists, listKey, listKeys, type ListKeys } from './list-keys';
@@ -293,19 +299,16 @@ function listChanges(a: unknown[], b: unknown[], at: At): Change[] {
 			if (!known.has(n)) added.push(j);
 		});
 	} else if (rule?.unordered && !byPlace) {
-		const left = b.map((_, j) => j);
+		const from = pairAnyOrder(a, b, (i, j) =>
+			same(a[i], b[j], into(at, i), writtenPair(a, i, b, j))
+		);
+		const places = new Map(from.map((i, j) => [i, j]));
 		a.forEach((x, i) => {
-			const j = left.findIndex((k) =>
-				same(x, b[k], into(at, i), writtenPair(a, i, b, k))
-			);
-			if (j < 0) {
-				removed.push(i);
-				return;
-			}
-			leaveOut(x, b[left[j]], into(at, i), writtenPair(a, i, b, left[j]));
-			left.splice(j, 1);
+			const j = places.get(i);
+			if (j === undefined) removed.push(i);
+			else leaveOut(x, b[j], into(at, i), writtenPair(a, i, b, j));
 		});
-		added.push(...left);
+		added.push(...b.keys().filter((j) => from[j] < 0));
 	} else {
 		const both = Math.min(a.length, b.length);
 		for (let i = 0; i < both; i++)
@@ -508,7 +511,13 @@ function code(s: string): string {
  */
 export function markdownOf(
 	changes: Change[],
-	names: { before: string; after: string; leftOut?: readonly string[] },
+	names: {
+		before: string;
+		after: string;
+		leftOut?: readonly string[];
+		/** Lists the expected changes that didn't happen, said below too. */
+		missed?: readonly MissedChange[];
+	},
 	columns: TableDiff['columns'] = [],
 	expected: SeenExpected[] = [],
 	translations?: TranslationsFound
@@ -544,7 +553,22 @@ export function markdownOf(
 	const none = t(leftOut.length ? 'patch.noneCompared' : 'diff.noChanges');
 	const body = lines.length ? lines.map((l) => `- ${l}`).join('\n') : none;
 	const left = leftOut.length ? `\n${leftOut.join('\n')}\n` : '';
-	return `${heading}\n\n${body}\n${left}${expectedList(expected)}${wrongList(translations)}`;
+	return `${heading}\n\n${body}\n${left}${missedList(names.missed ?? [])}${expectedList(expected)}${wrongList(translations)}`;
+}
+
+/** Writes the expected changes that didn't happen, under their own heading: what each value is instead. */
+function missedList(missed: readonly MissedChange[]): string {
+	if (!missed.length) return '';
+	const lines = missed.map((m) => {
+		const line = t('patch.missed', {
+			path: code(m.label.join('.')),
+			before: code(shownAt(m, 'from')),
+			after: code(shownAt(m, 'to')),
+			now: m.now === undefined ? t('patch.nothing') : code(shownAt(m, 'now'))
+		});
+		return `- ${m.note ? `${line} (${m.note})` : line}`;
+	});
+	return `\n**${t('patch.missedHeading')}**\n\n${lines.join('\n')}\n`;
 }
 
 /** Writes the translations whose placeholders are wrong, under their own heading. */
@@ -577,6 +601,8 @@ export interface Compared {
 	columns?: TableDiff['columns'];
 	/** Lists the changes that happened as expected: not differences, listed apart with their reasons. */
 	expected?: SeenExpected[];
+	/** Lists the expected changes that didn't happen. */
+	missed?: MissedChange[];
 	/** Says what the comparison leaves out of what it was given, a sentence each. */
 	leftOut?: string[];
 	/** Lists the paths with a `compare` that match nothing compared, so leave nothing out (unmatchedRules). */
@@ -674,6 +700,7 @@ export function comparisonOf(
 			leftOut: leftOutByRules(leftOut),
 			columns: comparedColumns(diff),
 			expected: expectedSeen(diff, root.expected),
+			missed: diff.missed,
 			unmatched: unmatchedRules(auiOptions, [], [...a, ...b], 2),
 			keyNotes: diffKeyNotes(diff, {
 				names: { before, after },
@@ -778,13 +805,13 @@ export function diffKeyNotes(
 
 /**
  * Sets apart, of the changes between two objects, those an expected change names exactly (ExpectedPlaces):
- * they aren't differences, and are listed with their reasons.
+ * they aren't differences, and are listed with their reasons, and so are those that didn't happen.
  */
 export function splitExpected(
 	changes: Change[],
 	expected: ExpectedPlaces | undefined
-): { changes: Change[]; expected: SeenExpected[] } {
-	if (!expected) return { changes, expected: [] };
+): Required<Pick<Compared, 'changes' | 'expected' | 'missed'>> {
+	if (!expected) return { changes, expected: [], missed: [] };
 	const seen: SeenExpected[] = [];
 	const kept = changes.filter((c) => {
 		if (c.op !== 'replace') return true;
@@ -810,5 +837,5 @@ export function splitExpected(
 		);
 		return false;
 	});
-	return { changes: kept, expected: seen };
+	return { changes: kept, expected: seen, missed: expected.missed() };
 }

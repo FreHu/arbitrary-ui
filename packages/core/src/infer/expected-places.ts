@@ -10,7 +10,7 @@ import {
 	type Path
 } from './aui';
 import type { CompareRules } from './compare';
-import { sameCellValue } from './diff';
+import { sameCellValue, type MissedChange } from './diff';
 import { isPlainObject } from './guards';
 import { stringify } from './json';
 import { areObjectLists, listKey, type ListKeys } from './list-keys';
@@ -39,7 +39,12 @@ export class ExpectedPlaces {
 	readonly #rules: CompareRules | undefined;
 	readonly #keys: ListKeys;
 	/** Holds the entries by the path of the value each means, its items by their place in the first side. */
-	readonly #at = new Map<string, (ExpectedPlace & ExpectedChange)[]>();
+	readonly #at = new Map<
+		string,
+		(ExpectedPlace & ExpectedChange & { now: unknown; label: string[] })[]
+	>();
+	/** Holds what each value an entry means is in the first side, by the same path. */
+	readonly #before = new Map<string, unknown>();
 
 	constructor(
 		expected: ExpectedChanges | undefined,
@@ -54,11 +59,14 @@ export class ExpectedPlaces {
 			const steps = patternPath(key);
 			const holds = steps && this.#find(steps);
 			if (!holds) continue;
+			const [a, b] = holds.sides;
 			for (const [field, change] of Object.entries(fields)) {
-				const at = stringify([...holds, field]);
+				const at = stringify([...holds.path, field]);
 				const here = this.#at.get(at) ?? [];
-				here.push({ ...change, key, field });
+				const label = [...holds.named, field].map(String);
+				here.push({ ...change, key, field, label, now: child(b, field) });
 				this.#at.set(at, here);
+				this.#before.set(at, child(a, field));
 			}
 		}
 	}
@@ -71,6 +79,19 @@ export class ExpectedPlaces {
 		return this.#at
 			.get(stringify(path.map((p, i) => (i < path.length - 1 ? p : String(p)))))
 			?.find((e) => sameCellValue(before, e.from));
+	}
+
+	/**
+	 * Lists the entries whose change didn't happen: the value starts at what it was to change from, and is
+	 * something else now than expected, or still the same.
+	 */
+	missed(): MissedChange[] {
+		return [...this.#at].flatMap(([at, entries]) => {
+			const e = entries.find((x) =>
+				sameCellValue(this.#before.get(at), x.from)
+			);
+			return e && !sameCellValue(e.now, e.to) ? [e] : [];
+		});
 	}
 
 	/** Says where to keep an expected change of the value at `path`: an item with a key by its key, as text. */
@@ -115,8 +136,8 @@ export class ExpectedPlaces {
 		};
 	}
 
-	/** Finds the value an entry's path means, its items by their place in the first side; undefined where it means none. */
-	#find(steps: Path): Path | undefined {
+	/** Finds what an entry's path means in both sides, its items by their place in the first; undefined where it means none. */
+	#find(steps: Path): Beside | undefined {
 		let here = this.#top();
 		for (const step of steps) {
 			const names = this.#namesAt(here);
@@ -132,6 +153,6 @@ export class ExpectedPlaces {
 			}
 			here = this.#into(here, to, names);
 		}
-		return here.path;
+		return here;
 	}
 }

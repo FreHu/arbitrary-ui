@@ -1041,7 +1041,10 @@ export interface MessageArgs {
 	'patch.expectedNoted': { after: string | number; before: string | number; note: string | number; path: string | number };
 	'patch.heading': { after: string | number; before: string | number };
 	'patch.menu': never;
+	'patch.missed': { after: string | number; before: string | number; now: string | number; path: string | number };
+	'patch.missedHeading': never;
 	'patch.noneCompared': never;
+	'patch.nothing': never;
 	'patch.removed': { path: string | number; value: string | number };
 	'placeholders.allAlike': { source: string | number };
 	'placeholders.branchesMissing': { branches: string | number; name: string | number; source: string | number };

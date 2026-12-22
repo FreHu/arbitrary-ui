@@ -6,6 +6,7 @@ import {
 	inLanguage,
 	mergeAui,
 	readAui,
+	settledMasks,
 	type AuiFile,
 	type AuiOptions,
 	type PartPlace,
@@ -280,8 +281,20 @@ export function mergedAui(
 		? [{ file: layers.parts, source: { kind: 'parts' } }]
 		: [];
 	recordSources(sources, [...parts, ...own]);
+	const files = [folderFile, ...[...parts, ...own].map((l) => l.file)];
+	const file = mergeAui(files);
 	return {
-		file: mergeAui([folderFile, ...[...parts, ...own].map((l) => l.file)]),
+		// Alone, a file's own mask wins over its folder's; compared, no file may show what another hides.
+		file: layers.compared
+			? mergeAui([
+					file,
+					settledMasks([
+						...folders.map((f) => f.file),
+						layers.parts ?? {},
+						mergeAui(own.map((l) => l.file))
+					])
+				])
+			: file,
 		problems,
 		sources
 	};

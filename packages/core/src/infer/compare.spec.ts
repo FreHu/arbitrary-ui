@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { compareRules, sameUnder, unmatchedRules } from './compare';
+import {
+	compareRules,
+	differingCells,
+	sameUnder,
+	unmatchedRules
+} from './compare';
 import { writtenPair } from './values/written-digits';
 import { parseJson } from './json';
 import { diffRows } from './diff';
 import { parseAui, toleranceFromText, type AuiOptions } from './aui';
 import { pivotShape } from './shape';
-import { differingCells } from './table';
 import { combineFiles } from '../input/combine';
 
 const auiOptions = (h: unknown): AuiOptions => {
@@ -50,13 +54,15 @@ describe('compare options', () => {
 			);
 	});
 
-	it('without any, there are no rules: comparisons keep their plain path', () => {
+	it('without any, there are no rules: values compare as written, whatever the order of keys', () => {
 		const hs = auiOptions({
 			$: { view: 'pivot' },
 			amount: { label: 'Amount' }
 		});
 		expect(compareRules(hs, [], hs.$, 1)).toBeUndefined();
-		expect(sameUnder({ a: 1, b: 2 }, { b: 2, a: 1 }, undefined)).toBe(false);
+		expect(sameUnder({ a: 1, b: 2 }, { b: 2, a: 1 }, undefined)).toBe(true);
+		expect(sameUnder({ a: 1, b: 2 }, { b: 2, a: 2 }, undefined)).toBe(false);
+		expect(sameUnder({ a: 1 }, { b: 1 }, undefined)).toBe(false);
 	});
 });
 

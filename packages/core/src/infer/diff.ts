@@ -57,6 +57,8 @@ export interface RowDiff {
 export interface MissedChange extends ExpectedChange {
 	key: string | number;
 	field: string;
+	/** Names the place as a Change does. */
+	label: string[];
 	/** Holds the value it has now. */
 	now: unknown;
 }
@@ -242,7 +244,13 @@ export function diffRows(
 			: [];
 		const looked = expectedIn(expected?.[String(id)], b, r, shared);
 		for (const c of looked.met) changed.splice(changed.indexOf(c), 1);
-		missed.push(...looked.missed.map((m) => ({ ...m, key: id })));
+		missed.push(
+			...looked.missed.map((m) => ({
+				...m,
+				key: id,
+				label: [name.label, m.field]
+			}))
+		);
 		return {
 			status: statusOf(changed, looked.met),
 			...name,
@@ -328,9 +336,9 @@ function expectedIn(
 	before: Record<string, unknown>,
 	after: Record<string, unknown>,
 	shared: string[]
-): { met: string[]; missed: Omit<MissedChange, 'key'>[] } {
+): { met: string[]; missed: Omit<MissedChange, 'key' | 'label'>[] } {
 	const met: string[] = [];
-	const missed: Omit<MissedChange, 'key'>[] = [];
+	const missed: Omit<MissedChange, 'key' | 'label'>[] = [];
 	for (const [field, e] of Object.entries(expected ?? {})) {
 		if (!shared.includes(field) || !sameCellValue(before[field], e.from))
 			continue;

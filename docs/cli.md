@@ -345,7 +345,7 @@ arbitrary-ui diff old.json new.json --format patch -o changes.json
 - **`--format patch`** writes a JSON Patch (RFC 6902) that turns the first file into the second. It doesn't reorder lists. Two texts, such as markdown or source code, always give a line-by-line diff instead.
 - **Rules** for what to leave out, or how far numbers may differ, go in an aui file given with the two, or in `--options` ([comparison-rules.md](comparison-rules.md)). A path starts with `*` for either file: `{"$.*.requestId": {"compare": false}}`.
 - **Items match by a key**, such as an ID, guessed unless `by` names it. When the key you named can't be used, stderr says what was used instead.
-- **Expected changes** are listed apart, and the patch leaves them out.
+- **Expected changes** are listed apart, those that didn't happen too. The patch leaves them out, and names those that didn't happen on stderr.
 - **Translations** also list each text whose placeholders differ from the source language's.
 - **A `mask`** in either file's aui file covers both files. A changed value that looks the same masked gets a number: `a•••@x.com` → `a•••@x.com (2)`.
 - **What isn't compared** is named under the list, such as differences the rules leave out. With `--format patch` it goes to stderr.

@@ -207,9 +207,9 @@ export function maskedMatches(
 	if (!(value instanceof MarkdownDoc))
 		return within.map((m) => ({
 			...m,
-			value: maskValue(m.value, auiOptions, m.path)
+			value: masked(m.value, auiOptions, m.path)
 		}));
-	const whole = queried(maskValue(value, auiOptions, path));
+	const whole = queried(masked(value, auiOptions, path));
 	return within.map((m, i) => ({
 		...m,
 		value: readMasked(whole, matches[i].path, m.value)

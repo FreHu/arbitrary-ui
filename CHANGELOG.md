@@ -50,6 +50,9 @@
 - A rule on an item's place, such as `$.*.lines[0]`, no longer hides an item the second file adds there.
 - A `compare` on `"$"` in a compared file's own aui file applies.
 - **Only here** on a field of a list's item sets the rule for that field of every item. It used to name one item, and a note said it matched nothing.
+- **The page and `arbitrary-ui diff` find the same differences.** The page could say that two files agree though `"a.b"` had changed, where `a` also holds a `b`. It marked an object whose keys are in another order, and every item of a list compared in any order after one was added.
+- **Expected changes that didn't happen** are listed by **Copy differences** and `arbitrary-ui diff` too. Only the page said so.
+- An expected change on one item of a plain list, such as tags, shows as expected.
 
 ### Fixed: credit line
 
@@ -63,6 +66,9 @@
 - **A mask that hides nothing is said**, such as one on a misspelt field: above the document, and with each export. So is one in an embedded file's own aui file. One in a folder's `aui.json` that no file there has a field for is said with each export.
 - A schema made from the data says only the type of a masked field. It listed the field's values.
 - **No search finds a masked value**, and each says that they aren't searched. The web app's search listed them in the clear.
+- **In a comparison, the stricter of two masks that differ wins in every aui file**: the value is hidden whole. A folder's weaker mask, or the comparison's own, showed part of what a file's own `redact` hides.
+- A folder's mask on an item (`$.items[0].email`) or on an Android text hides it in every compared file.
+- With **Show only this** or `select`, two masked values that differ still show as changed.
 
 ### Everywhere
 

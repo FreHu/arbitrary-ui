@@ -130,7 +130,12 @@ function androidParts(
 			return lone;
 		});
 		return {
-			place: { key: named[i], android: true },
+			place: {
+				key: named[i],
+				android: true,
+				// A plural's or an array's own texts go with it.
+				texts: [...r.places].filter(([, at]) => at.length === 3)
+			},
 			value,
 			comments: r.comments,
 			leftOut: { others: r.others, untranslated }

@@ -181,6 +181,27 @@ describe('a comparison with masks', () => {
 	});
 });
 
+describe('a comparison a query finds', () => {
+	it('tells its masked values apart as the document opened whole does', () => {
+		const at = (password: string) => ({ host: 'db1', password });
+		const config = {
+			development: at('old-secret'),
+			production: at('new-secret')
+		};
+		const { auiOptions } = parseAui('{"password": {"mask": "redact"}}');
+		const [found] = maskedMatches(
+			{ config },
+			[],
+			[{ path: ['config'], value: config }],
+			auiOptions
+		);
+		expect(found.value).toEqual({
+			development: at(REDACTED),
+			production: at(`${REDACTED} (2)`)
+		});
+	});
+});
+
 describe('two texts compared', () => {
 	const md = (token: string) => `---\ntoken: "${token}"\n---\n# Keys\n`;
 	const pair = { a: md('sk_live_aaaaaaaaaaaa'), b: md('sk_live_bbbbbbbbbbbb') };

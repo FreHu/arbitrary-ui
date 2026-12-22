@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseAui } from './aui';
-import { compareRules, sameUnder } from './compare';
+import { compareRules, differingCells, sameUnder } from './compare';
 import { diffRows, keyCandidates } from './diff';
 import { itemKeyField } from './notes';
 import { comparisonOf, markdownOf } from './patch';
 import { pivotShape } from './shape';
-import { differingCells } from './table';
 
 type Rows = Record<string, unknown>[];
 

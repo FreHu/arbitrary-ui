@@ -343,10 +343,10 @@ Two CSV files or logs compared show as one table, so both files' options meet in
 
 - **What a number means** (a currency, a conversion, a unit, a multiplier, a clock, a time zone) applies only when both files agree. Else neither applies, and a note names both files. So a dollar amount never shows as euros.
 - **`format`, `separator` and `values`** apply where the files don't contradict each other.
-- **`mask`** covers both files, whichever sets it. Where they mask a field differently, it is hidden whole. A mask works this way in every comparison.
+- **`mask`** covers both files, whichever sets it. Where two aui files mask a field differently, it is hidden whole, a folder's `aui.json` and the comparison's own among them. A mask works this way in every comparison.
 - **Any other option** comes from the first file that sets it.
 
-The comparison's own aui file wins over both files' ([comparison-rules.md](comparison-rules.md#where-the-rules-go)).
+Except for masks, the comparison's own aui file wins over both files' ([comparison-rules.md](comparison-rules.md#where-the-rules-go)).
 
 ## Labels in other languages
 
