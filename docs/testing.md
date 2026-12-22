@@ -61,16 +61,16 @@ The lock lives in the git directory, so the checkout's worktrees wait for each o
 
 ### How long each run took
 
-Every run of the tests, the lint and the type check adds a line to `run-log/runs.ndjson`. Git ignores the file, so it holds this checkout's runs alone. Open it in Arbitrary UI: `run-log/runs.aui.json` beside it shows the runs as a table, newest first, and charts the wall time over time, a color per command, scope and machine.
+Every run of the tests, the lint and the type check adds a line to `run-log/runs.ndjson`. Git ignores the file, so it holds this checkout's runs alone. Open it in Arbitrary UI: `run-log/runs.aui.json` beside it shows the runs as a table, newest first: when, what ran, how long it took and whether it passed. To compare the runs of one command, filter by **Kind** and **Scope**.
 
 A line holds:
 
-- **When and on what:** the time, the commit and whether the tree had changes, the machine (its CPU and core count, or `ci`), the OS.
+- **When and on what:** the time, the commit, whether the tree had changes, and the machine: `pc`, or `ci` on GitHub.
 - **What ran:** `kind` (`test`, `lint`, `lint:fast`, `check`) and `scope`, `full` or the projects, files and filters given.
 - **How long:** `wallMs`, and `parts`: a test run's node and browser phases, or each step of a lint or check (prettier, ESLint, each svelte-check program).
 - **For tests:** each project's files' time added up, Vitest's split of it (environment, setup, import, tests), the passed, failed and skipped counts, and the ten slowest files.
 
-The reporter is `scripts/lib/run-log-reporter.ts`, wired into `vitest.config.ts`; `scripts/check.ts` writes the lint's and the check's lines. Watch mode logs nothing, and neither does a run the machine slept through: its times would flatten the chart. CI writes the line too, but keeps no file between runs: GitHub's run history has those times.
+The reporter is `scripts/lib/run-log-reporter.ts`, wired into `vitest.config.ts`; `scripts/check.ts` writes the lint's and the check's lines. Watch mode logs nothing, and neither does a run the machine slept through: its times say nothing. CI writes the line too, but keeps no file between runs: GitHub's run history has those times.
 
 ## Accessibility
 

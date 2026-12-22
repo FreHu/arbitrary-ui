@@ -1,9 +1,8 @@
-// Keeps a line for every run of the tests, the lint and the type check: how long it took, on which
-// machine and commit, and where the time went. `run-log/runs.ndjson` at the repository's root,
-// ignored by git; `run-log/runs.aui.json` beside it charts it in Arbitrary UI (docs/testing.md).
+// Keeps a line for every run of the tests, the lint and the type check: how long it took, on the PC or
+// CI and on which commit, and where the time went. `run-log/runs.ndjson` at the repository's root,
+// ignored by git; `run-log/runs.aui.json` beside it says how Arbitrary UI shows it (docs/testing.md).
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
-import { cpus, platform, release } from 'node:os';
 import { join } from 'node:path';
 
 export const RUN_LOG = join(
@@ -26,11 +25,8 @@ export interface RunLine {
 	commit: string;
 	/** Says the working tree had changes not committed: the commit alone doesn't make the code. */
 	dirty: boolean;
-	/** Names the machine in one word, to split the chart by: `ci`, else its CPU and core count. */
-	machine: string;
-	cpu: string;
-	cores: number;
-	os: string;
+	/** Says where it ran: the maintainer's PC, or GitHub's CI. */
+	machine: 'pc' | 'ci';
 	/** Names the CI runner, on CI. */
 	runner?: string;
 	wallMs: number;
@@ -61,17 +57,12 @@ function git(...args: string[]) {
 
 /** Describes where and on what a run happens: the parts of a line every kind of run shares. */
 export function runContext(env: NodeJS.ProcessEnv = process.env) {
-	const cpu = cpus()[0]?.model.trim() ?? 'unknown';
-	const cores = cpus().length;
 	const ci = !!env.CI;
 	return {
 		time: new Date().toISOString(),
 		commit: git('rev-parse', '--short', 'HEAD'),
 		dirty: git('status', '--porcelain').length > 0,
-		machine: ci ? 'ci' : `${cpu} ×${cores}`,
-		cpu,
-		cores,
-		os: `${platform()} ${release()}`,
+		machine: ci ? ('ci' as const) : ('pc' as const),
 		...(ci && {
 			runner: [env.RUNNER_OS, env.RUNNER_NAME].filter(Boolean).join(' ') || 'ci'
 		})
@@ -106,18 +97,16 @@ export function watchSleep(now: () => number = Date.now): () => boolean {
 
 /**
  * Appends `line` to the log; a run that can't write it still passes. One the machine slept through is
- * left out: its times say nothing, and hours of them flatten the chart.
+ * left out: its times say nothing.
  */
 export function appendRun(run: RunLine, slept: boolean, file = RUN_LOG) {
 	if (slept) {
 		console.warn("The machine slept during this run: its time isn't logged.");
 		return;
 	}
-	// What the chart beside the log colors by: the same command on the same machine, over time.
-	const line = { ...run, series: `${run.kind} ${run.scope} · ${run.machine}` };
 	try {
 		mkdirSync(join(file, '..'), { recursive: true });
-		appendFileSync(file, `${JSON.stringify(line)}\n`);
+		appendFileSync(file, `${JSON.stringify(run)}\n`);
 	} catch (e) {
 		console.warn(`Couldn't log the run's time in ${file}: ${String(e)}`);
 	}

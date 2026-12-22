@@ -4,16 +4,13 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseAui } from '../../packages/core/src/infer/aui.ts';
 import { scopeOf, testRunLine, type FileRun } from '../lib/run-log-reporter.ts';
-import { appendRun, RUN_LOG, watchSleep } from '../lib/run-log.ts';
+import { appendRun, RUN_LOG, runContext, watchSleep } from '../lib/run-log.ts';
 
 const context = {
 	time: '2026-12-21T20:00:00.000Z',
 	commit: 'abc1234',
 	dirty: false,
-	machine: 'Test CPU ×4',
-	cpu: 'Test CPU',
-	cores: 4,
-	os: 'test 1'
+	machine: 'pc' as const
 };
 
 /** Makes a file of a fake run: `tests` states, ran from `start` for `ms`. */
@@ -96,7 +93,7 @@ describe('the run log', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('appends a line a run, with the series its chart colors by', () => {
+	it('appends a line a run', () => {
 		const to = join(mkdtempSync(join(tmpdir(), 'run-log-')), 'runs.ndjson');
 		const run = testRunLine([file({})], 100, 'full', context);
 		appendRun(run, false, to);
@@ -107,9 +104,16 @@ describe('the run log', () => {
 		const lines = readFileSync(to, 'utf8')
 			.trim()
 			.split('\n')
-			.map((l) => JSON.parse(l) as { kind: string; series: string });
-		expect(lines.map((l) => l.kind)).toEqual(['test', 'lint']);
-		expect(lines[0].series).toBe('test full · Test CPU ×4');
+			.map((l) => JSON.parse(l) as unknown);
+		expect(lines).toMatchObject([
+			{ kind: 'test', scope: 'full', machine: 'pc' },
+			{ kind: 'lint', scope: 'full', machine: 'pc' }
+		]);
+	});
+
+	it('names the machine as the PC or CI', () => {
+		expect(runContext({}).machine).toBe('pc');
+		expect(runContext({ CI: 'true' }).machine).toBe('ci');
 	});
 
 	it('knows a run the machine slept through from a busy one', () => {
@@ -135,6 +139,12 @@ describe('the run log', () => {
 		const aui = readFileSync(join(RUN_LOG, '..', 'runs.aui.json'), 'utf8');
 		const { errors, auiOptions } = parseAui(aui, 'en');
 		expect(errors).toEqual([]);
-		expect(auiOptions.$?.scatter).toBeTruthy();
+		expect(auiOptions.$?.columns?.slice(0, 5)).toEqual([
+			'time',
+			'kind',
+			'scope',
+			'wallMs',
+			'ok'
+		]);
 	});
 });
