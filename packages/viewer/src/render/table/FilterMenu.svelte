@@ -1,5 +1,8 @@
 <script lang="ts">
-	import type { NamedTone as Tone } from '@arbitrary-ui/core/infer/aui';
+	import type {
+		FieldOptions,
+		NamedTone as Tone
+	} from '@arbitrary-ui/core/infer/aui';
 	import type { ValueNaming } from './column-menu';
 	import { tooltip } from '../tooltip.svelte.ts';
 	import { tick, untrack } from 'svelte';
@@ -24,6 +27,10 @@
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import type { ValueDistribution } from '@arbitrary-ui/core/infer/value-distribution';
 	import { momentEnd, momentStart, spanFilter } from './distribution-filter';
+	import {
+		shownNumber,
+		writtenNumber
+	} from '@arbitrary-ui/core/infer/values/multiplier';
 	import { numberText } from '@arbitrary-ui/core/infer/values/typed-edit';
 	import { countFormatter, settings } from '../context';
 	import { floating } from '../floating';
@@ -39,6 +46,7 @@
 		kind,
 		values,
 		range,
+		options,
 		days,
 		unique,
 		empties,
@@ -68,6 +76,8 @@
 		values: ValueCount[];
 		/** Gives the column's smallest and largest number, as placeholders. */
 		range?: Extent;
+		/** Holds the column's options: limits are typed and shown as its cells show numbers (`multiplier`). */
+		options?: FieldOptions;
 		/** Gives the column's first and last calendar day, `yyyy-mm-dd`. */
 		days?: { min: string; max: string };
 		/**
@@ -214,12 +224,16 @@
 	}
 
 	const locale = $derived(settings().format.locale);
+	/** Writes a limit as the column's cells show it. */
+	const limitText = (n: number) => numberText(shownNumber(n, options), locale);
+	const limit = (n: number | undefined) =>
+		n === undefined ? undefined : shownNumber(n, options);
 	function setRange(which: 'min' | 'max', n: number | undefined) {
 		const range = current?.kind === 'range' ? current : undefined;
 		const next = {
 			min: range?.min,
 			max: range?.max,
-			[which]: n
+			[which]: n === undefined ? undefined : writtenNumber(n, options)
 		};
 		onchange(
 			next.min === undefined && next.max === undefined && !range?.except?.length
@@ -350,18 +364,18 @@
 			<NumberField
 				label={t('filter.atLeast')}
 				placeholder={range
-					? `≥ ${numberText(range.min, locale)}`
+					? `≥ ${limitText(range.min)}`
 					: t('filter.minPlaceholder')}
-				value={current?.kind === 'range' ? current.min : undefined}
+				value={current?.kind === 'range' ? limit(current.min) : undefined}
 				onchange={(n) => setRange('min', n)}
 			/>
 			<span class="dash">–</span>
 			<NumberField
 				label={t('filter.atMost')}
 				placeholder={range
-					? `≤ ${numberText(range.max, locale)}`
+					? `≤ ${limitText(range.max)}`
 					: t('filter.maxPlaceholder')}
-				value={current?.kind === 'range' ? current.max : undefined}
+				value={current?.kind === 'range' ? limit(current.max) : undefined}
 				onchange={(n) => setRange('max', n)}
 			/>
 		</div>

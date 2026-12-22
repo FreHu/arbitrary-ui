@@ -101,6 +101,10 @@ describe('setValue', () => {
 		await expect(setValue(path, '$[*].total', '1')).rejects.toThrow(
 			/finds 2 values/
 		);
+		// The path it suggests is one it takes.
+		await expect(setValue(path, '$[*].total', '1')).rejects.toThrow(
+			"such as '$[0].total'."
+		);
 		await expect(setValue(path, '$[0]', '1')).rejects.toThrow(
 			/doesn't write that value/
 		);

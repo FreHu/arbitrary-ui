@@ -183,7 +183,9 @@ export function shownTable(
 		const convert = optionsAt([...path, EACH, c])?.convert;
 		if (convert) conversions.set(c, convert);
 	}
-	const converted = addConvertedColumns(filled.rows, conversions);
+	const converted = addConvertedColumns(filled.rows, conversions, (c) =>
+		optionsAt([...path, EACH, c])
+	);
 	const columns = withConversions(ordered, converted.columns);
 	const computed = fieldOptions?.compute
 		? computeColumns(

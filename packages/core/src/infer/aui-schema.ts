@@ -227,10 +227,11 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 			number: 'Shows a number with its digits grouped',
 			money:
 				'Shows money in the currency the `"currency"` option names. Without it, a currency code the key ends in decides, such as `priceUsd`, else a currency field beside it, else the item\'s currency field. A value that carries its own currency keeps it.',
-			percent: 'Shows a percentage. Both `0.15` and `15` show as 15%.',
+			percent:
+				'Shows a percentage. `15` reads 15%. A number of 1 or less, such as `0.15`, shows as written until `"sourceUnit"` says whether it is a fraction.',
 			bytes: 'Shows a number of bytes as KB, MB and so on',
 			duration:
-				'Shows a duration. A number counts in the unit `"sourceUnit"` names, else in milliseconds. An ISO 8601 duration string such as `PT3M` works too.',
+				'Shows a duration. A number counts in the unit `"sourceUnit"` names, or its key, such as `waitMs`. Without either, it shows as written. An ISO 8601 duration string such as `PT3M` works too.',
 			date: 'Shows a date, as `"dateFormat"` says. The value is a date string, or a number of Unix seconds or milliseconds.',
 			chip: 'Shows the value as a colored label. `"tones"` sets its color.',
 			boolean:
@@ -282,7 +283,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 		each: {
 			us: "A duration in microseconds, as a trace's `ts` and `dur` count. Under a key that names a moment, a date when it is one.",
 			ms: 'A duration in milliseconds',
-			s: 'A duration in seconds. `90` reads 1:30.',
+			s: 'A duration in seconds. `90` reads 1.5 min.',
 			min: 'A duration in minutes',
 			h: 'A duration in hours',
 			fraction: 'A percentage as a fraction. `0.15` reads 15%.',
@@ -311,7 +312,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	multiplier: {
 		description:
-			"Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip shows the value as written. Totals scale with it. It can't be 0."
+			"Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip shows the value as written. Totals, groups and charts scale with it. Formulas read the value as written. It can't be 0."
 	},
 	view: {
 		intro:
@@ -357,7 +358,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 			'"late": "deliveredAt - placedAt > 3d": the time between two dates, against 3 days.',
 			'"with VAT": "round(price * 1.21, 2)"'
 		],
-		'"columns" places the new columns like any other. A formula that has a mistake adds no column; an item it fails for gets an empty cell.'
+		'"columns" places the new columns like any other. A formula that has a mistake adds an empty column, and the page says what is wrong above the table. An item a formula fails for gets an empty cell.'
 	),
 	unnest: {
 		description:

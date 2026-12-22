@@ -2,8 +2,7 @@
 // file's comments, layout, line ends and encoding as they were.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
-import type { Path } from '@arbitrary-ui/core/infer/aui';
-import { stringify } from '@arbitrary-ui/core/infer/json';
+import { pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 import { editValue, type EditRefusal } from '@arbitrary-ui/core/infer/edit';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
@@ -60,7 +59,7 @@ function oneMatch(value: unknown, query: string, name: string): Path {
 	const matches = queryMatches(value, query, name, 'set');
 	if (matches.length !== 1)
 		throw new Error(
-			`set: ${query} finds ${matches.length} values in ${name}. Name one, such as ${stringify(matches[0].path)}.`
+			`set: ${query} finds ${matches.length} values in ${name}. Name one, such as '${pathPattern(matches[0].path)}'.`
 		);
 	return matches[0].path;
 }

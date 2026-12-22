@@ -971,6 +971,21 @@ describe('the date filter', () => {
 		await expect.poll(() => bodyRows().length).toBe(2);
 	});
 
+	it('the number range of a column under a multiplier takes numbers as its cells show them', async () => {
+		const rows = [1234, 1, 10].map((load, id) => ({ id, load }));
+		await show(rows, { load: { multiplier: 10_000 } }, { locale: 'en-US' });
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Load' }) })
+			.click();
+		await expect
+			.element(field(t('filter.atMost')))
+			.toHaveAttribute('placeholder', '≤ 12340000');
+		await field(t('filter.atLeast')).fill('100000');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => bodyRows().length).toBe(2);
+		await expect.poll(() => document.body.textContent).toContain('≥ 100,000');
+	});
+
 	/** Drags across the filter's bars from one share of their width to another. */
 	function drag(from: number, to: number) {
 		const bars = document.querySelector<HTMLElement>('.au-filter .range-bars')!;

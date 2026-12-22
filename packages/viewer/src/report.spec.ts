@@ -4,7 +4,12 @@ import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { MarkdownDoc, parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { documentReport, formulaTrialOf, reportOf } from './report';
+import {
+	documentReport,
+	formulaTrialOf,
+	formulaWarningsOf,
+	reportOf
+} from './report';
 import {
 	euroGroupMeasures,
 	mixedCurrencyRows as mixed
@@ -415,5 +420,62 @@ describe('reportOf on a formula that reads a field no column has', () => {
 		expect(table.warnings).toEqual([
 			'The formula of "double" reads no column "amount" (did you mean "Amount"?), so it gives nothing from it.'
 		]);
+	});
+});
+
+describe('a formula with a mistake', () => {
+	const rows = [1, 2, 3].map((price) => ({ price, qty: price }));
+	const options = {
+		'$.orders': {
+			compute: { half: 'price /', gone: 'cost * 2', fine: 'price * qty' },
+			check: { qty: 'price ==' }
+		}
+	};
+
+	it('is warned of by its name, as a field that isn’t there is, in the report and for an export', () => {
+		const said = [
+			expect.stringMatching(/"half"/),
+			expect.stringMatching(/"gone" reads no column "cost"/),
+			expect.stringMatching(/"qty"/)
+		];
+		const [table] = report({ orders: rows }, options);
+		expect(table.warnings).toEqual(said);
+		const exported = formulaWarningsOf(
+			{ orders: rows },
+			auiOf(options),
+			FORMAT
+		);
+		expect(exported).toEqual(table.warnings!.map((w) => `$.orders: ${w}`));
+	});
+
+	it('is none where every formula works', () => {
+		const works = { $: { compute: { sum: 'price * qty' } } };
+		expect(report(rows, works)[0].warnings).toBeUndefined();
+		expect(formulaWarningsOf(rows, auiOf(works), FORMAT)).toEqual([]);
+	});
+});
+
+describe('a table of an object’s keys and values', () => {
+	const oneRow = () =>
+		parseMarkdown('# T\n\n```csv #one\nname,value\nbuild,12\n```\n');
+
+	it('names the app’s own columns as such', () => {
+		const [table] = report(oneRow());
+		expect(table.path).toBe('$.blocks.one');
+		expect(table.columns).toEqual([
+			{ name: 'key', kind: 'text', made: true },
+			{ name: 'value', kind: 'number', made: true }
+		]);
+		const [keyed] = report({ a: { p: 1 }, b: { p: 2 }, c: { p: 3 } });
+		expect(keyed.columns).toEqual([
+			{ name: 'key', kind: 'text', made: true },
+			{ name: 'p', kind: 'number' }
+		]);
+	});
+
+	it('offers none of them to a formula, which can’t read them', () => {
+		const [trial] = formulaTrialOf('key', oneRow(), {}, FORMAT);
+		expect(trial.columns).toEqual([]);
+		expect(trial.unknown).toEqual([{ name: 'key' }]);
 	});
 });

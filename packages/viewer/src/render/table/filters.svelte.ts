@@ -32,6 +32,7 @@ import {
 	numericRange,
 	type ColumnKind
 } from '@arbitrary-ui/core/infer/table';
+import { shownNumber } from '@arbitrary-ui/core/infer/values/multiplier';
 import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { shownTimes } from '@arbitrary-ui/core/infer/values/shown-time';
 import {
@@ -338,7 +339,9 @@ export class ColumnFilters {
 		const rows = this.#host.rows();
 		return describeFilter(
 			f,
-			(n) => formatCount(n, format.locale),
+			// As its cells show it: a limit of 1234 on a column written in thousands reads 1,234,000.
+			(n) =>
+				formatCount(shownNumber(n, this.#host.optionsOf(c)), format.locale),
 			(bound) => momentLabel(bound, format.locale),
 			(key) => {
 				const r = rows.find((r) => valueKey(r.cells[c]) === key);

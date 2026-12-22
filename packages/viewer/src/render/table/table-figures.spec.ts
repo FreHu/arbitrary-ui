@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { commonFields } from '@arbitrary-ui/core/infer/table';
-import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import {
+	formatValue,
+	type FormatOptions
+} from '@arbitrary-ui/core/infer/values';
 import {
 	byCurrency,
 	groupedRows,
@@ -66,6 +70,31 @@ describe('totalText', () => {
 		);
 		expect(text).toBe('€30.00');
 		expect(each).toBeUndefined();
+	});
+
+	it('scales every figure as a multiplier scales the cells', () => {
+		const rows = rowsOf([{ load: 1234 }, { load: 1 }, { load: 10 }]);
+		const of = (
+			fn: Parameters<typeof totalText>[1],
+			v: number,
+			options: FieldOptions = {}
+		) =>
+			totalText(columnKey('load'), fn, v, rows, {}, FORMAT, {
+				multiplier: 10_000,
+				...options
+			}).text;
+		expect(of('sum', 1245)).toBe('12,450,000');
+		expect(of('avg', 415)).toBe('4,150,000');
+		expect(of('max', 1234)).toBe('12,340,000');
+		// A count counts cells, whatever they are written in.
+		expect(of('count', 3)).toBe('3');
+		expect(squash(of('sum', 1245, { currency: 'EUR' }))).toBe('€12,450,000.00');
+		expect(of('sum', 1245, { format: 'bytes' })).toBe(
+			formatValue('load', 12_450_000, {}, FORMAT, { format: 'bytes' }).text
+		);
+		expect(of('sum', 1245, { multiplier: 0.01, format: 'percent' })).toBe(
+			'12.45%'
+		);
 	});
 
 	describe('over money objects, which carry their currency', () => {

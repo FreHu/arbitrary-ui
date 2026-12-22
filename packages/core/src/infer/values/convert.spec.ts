@@ -79,6 +79,10 @@ describe('convertValue', () => {
 			)
 		).toBe(16237);
 		expect(convertValue(1, { r: 1 / 3 }, { rate: 'r' })).toBe(0.3333);
+		// An amount written in thousands converts as the full one it shows.
+		expect(
+			convertValue(1.5, { r: 0.5 }, { rate: 'r' }, { multiplier: 1000 })
+		).toBe(750);
 	});
 	it('missing rate, zero divisor, non-numbers', () => {
 		expect(
@@ -95,7 +99,7 @@ describe('convertValue', () => {
 
 describe('applyConversions', () => {
 	const conv = new Map([['amount', { to: 'EUR', rate: 'exchangeRate' }]]);
-	const out = addConvertedColumns(rows, conv);
+	const out = addConvertedColumns(rows, conv, () => undefined);
 	it('adds a converted column beside the untouched source', () => {
 		expect(out.columns.get('amount')).toBe('amount_EUR');
 		expect(out.rows[0].cells.amount_EUR).toBeCloseTo(4);
@@ -114,7 +118,7 @@ describe('applyConversions', () => {
 		).toBe('€18.00');
 	});
 	it('reuses a converted column the rows already carry', () => {
-		const again = addConvertedColumns(out.rows, conv);
+		const again = addConvertedColumns(out.rows, conv, () => undefined);
 		expect(again.rows).toBe(out.rows);
 	});
 	it('groups by currency and sums the converted column', () => {

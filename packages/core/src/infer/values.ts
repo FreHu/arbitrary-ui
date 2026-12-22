@@ -70,6 +70,7 @@ import {
 	zoneNow
 } from './values/dates';
 import { httpStatusOf } from './values/http-status';
+import { multiplierOf, shownNumber } from './values/multiplier';
 import {
 	formatMoney,
 	MONEY_ANY,
@@ -541,11 +542,9 @@ export function formatValue(
 	const shown =
 		digits === undefined ? fieldOptions : { ...fieldOptions, decimals: digits };
 	// A column written in thousands or 万元: scale it before it is read as a number.
-	const multiplier = shown?.multiplier;
+	const multiplier = multiplierOf(shown);
 	const scaled =
-		multiplier !== undefined && Number.isFinite(multiplier) && multiplier !== 1
-			? scaledBy(zeroed, multiplier)
-			: zeroed;
+		multiplier === undefined ? zeroed : scaledBy(zeroed, multiplier);
 	// The digits written in the file, where a double holds fewer, unless a multiplier changed the value.
 	const written =
 		key !== undefined && scaled === value ? writtenAt(parent, key) : undefined;
@@ -776,35 +775,39 @@ export interface Sample {
 }
 
 /**
- * Formats a number computed from a column (its total, an average, a chart's tick), in the kind and scale
+ * Formats `figure`, a number computed from a column (its total, an average, a chart's tick), in the kind and scale
  * the column's values settled on: `sample`, one of them in its row. Guessed afresh from its own
  * size it crossed the cutoffs a guess goes by: sizes of 500 and 700 totalled "1.2 KB", percents
- * of 0.5 and 0.7 "1.2%", ten gene positions a date in 1976.
+ * of 0.5 and 0.7 "1.2%", ten gene positions a date in 1976. `n` is worked out from the data's numbers: a
+ * `multiplier` that scales the cells scales it too.
  */
 export function formatDerived(
 	key: string,
-	n: number,
+	figure: number,
 	sample: Sample | undefined,
 	parent: unknown,
 	o: FormatOptions = {},
-	fieldOptions?: FieldOptions
+	given?: FieldOptions
 ): Formatted {
+	const n = shownNumber(figure, given);
+	/** Holds the options without the multiplier, which `n` has in it. */
+	const fieldOptions = given && { ...given, multiplier: undefined };
 	const raw = String(n);
 	const words = keyWords(key);
 	const settled =
 		sample && typeof sample.value === 'number'
-			? formatValue(key, sample.value, sample.parent, o, fieldOptions)
+			? formatValue(key, sample.value, sample.parent, o, given)
 			: undefined;
 	// The total and the ticks keep the column's digits, not their own size's.
 	let digits = sample
-		? digitsFor(fieldOptions, words, sample.parent, sample.value)
+		? digitsFor(given, words, sample.parent, sample.value)
 		: undefined;
 	// A total has the digits of its most precise value: 1 and 2.375 add up to 3.375, not 3.
 	const precise = digits === undefined ? undefined : sample?.precise?.();
 	if (precise)
 		digits = Math.max(
 			digits!,
-			digitsFor(fieldOptions, words, precise.parent, precise.value) ?? 0
+			digitsFor(given, words, precise.parent, precise.value) ?? 0
 		);
 	const decimals = fieldOptions?.decimals ?? digits;
 	switch (settled?.kind) {

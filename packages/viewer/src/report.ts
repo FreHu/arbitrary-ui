@@ -31,7 +31,7 @@ import { readied } from '@arbitrary-ui/core/infer/as-shown';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { nameBlockPattern } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { stringify } from '@arbitrary-ui/core/infer/json';
-import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
+import { isInternalKey, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import {
 	translationsFound,
@@ -124,9 +124,10 @@ export interface ReportTable {
 	shown: number;
 	/**
 	 * Lists the table's columns as options and formulas name them, with what each holds as a formula
-	 * reads it, and the heading the options give it, if any.
+	 * reads it, and the heading the options give it, if any. `made` marks the app's own column of an object's
+	 * keys (`key`) or values (`value`): it is no field, so no option or formula names it.
 	 */
-	columns: { name: string; kind: string; label?: string }[];
+	columns: { name: string; kind: string; label?: string; made?: true }[];
 	/** Lists the columns the options filter, and how (as the options write it). */
 	filters: { column: string; filter: unknown }[];
 	/** Lists what went wrong with the `compute` and `check` options' formulas: a mistake in one, or items it failed for. */
@@ -136,7 +137,7 @@ export interface ReportTable {
 	/** Holds the notes on the table's items, by each item's key, as the options write them. */
 	notes?: ItemNotes;
 	totals: ReportTotal[];
-	/** Says which options the page ignores on this table, and which formulas read a column it lacks. */
+	/** Says which options the page ignores on this table, and which formulas have a mistake or read a column it lacks. */
 	warnings?: string[];
 	groups?: {
 		by: string;
@@ -420,6 +421,52 @@ function unknownFieldsWarning(
 	return `${formula} reads no column ${unknown.map(unknownNameText).join(', ')}, so it gives nothing from ${them}.`;
 }
 
+/**
+ * Says what is wrong with the formulas options give a table: a mistake in one, a field no column has. One that
+ * fails for some items isn't said: the page shows which.
+ */
+const formulaWarnings = (problems: readonly FormulaProblem[]): string[] =>
+	problems.flatMap((p) => {
+		const name = stringify(p.name);
+		if (p.unknown)
+			return [
+				unknownFieldsWarning(
+					`The ${p.link ? 'link formula' : 'formula'} of ${name}`,
+					p.unknown
+				)
+			];
+		return p.error ? [problemText(p, name)] : [];
+	});
+
+/** Tells whether options hold formulas of a table's: its columns', or those it checks. */
+const hasFormulas = (o: AuiOptions) =>
+	Object.values(o).some((f) => f.compute ?? f.check ?? f.link);
+
+/** Says what is wrong with the formulas the options give the document's tables, each with its table's path. */
+export function formulaWarningsOf(
+	value: unknown,
+	auiOptions: AuiOptions,
+	format: FormatOptions,
+	schemaOptions?: AuiOptions,
+	at: Path = []
+): string[] {
+	if (!hasFormulas(auiOptions)) return [];
+	return eachTable(
+		value,
+		auiOptions,
+		schemaOptions,
+		at,
+		(v, place, optionsAt, { patternOf, ...shown }) => {
+			const drawn = drawnTable(v, place, optionsAt, format);
+			if (!drawn) return undefined;
+			const settings = settingsApart({ ...shown, schemaOptions, format });
+			const { formulaProblems } = stateOf(drawn, place, settings).columns;
+			const path = patternOf(place.path);
+			return formulaWarnings(formulaProblems).map((w) => `${path}: ${w}`);
+		}
+	).flat();
+}
+
 /** Says which tables a formula is tried on, and how much of what it gives comes back. */
 export interface TrialOptions {
 	/** Names the one table to try it on, at any depth (`$.orders[].lines`); unset, every outermost one. */
@@ -467,7 +514,7 @@ export function formulaTrialOf(
 			if (!drawn) return undefined;
 			const trial = tryFormula(
 				drawn.rows,
-				drawn.columns.filter((c) => !isIdColumn(c, ids)),
+				drawn.columns.filter((c) => !isIdColumn(c, ids) && !isInternalKey(c)),
 				formula,
 				(c) => optionsAt([...place.path, EACH, c]),
 				{ ...clock, computed: drawn.computed, every: o.every }
@@ -494,6 +541,22 @@ function leftOutBy(rows: Row[], column: string, fn: Aggregate) {
 	const out = leftOutOf(rows, column, fn);
 	return out && { leftOut: out.count };
 }
+
+/** Reads a place as the table the page shows there; undefined where it shows none. */
+const drawnTable = (
+	v: unknown,
+	place: TablePlace,
+	optionsAt: OptionsAt,
+	format: FormatOptions
+) =>
+	shownTable(
+		v,
+		place.key,
+		place.parent,
+		place.path,
+		optionsAt,
+		formulaClock(format)
+	);
 
 /** Builds the state the page draws a table from. */
 const stateOf = (
@@ -522,14 +585,7 @@ export function scattersWithoutDots(
 		schemaOptions,
 		[],
 		(v, place, optionsAt, { patternOf, ...shown }) => {
-			const drawn = shownTable(
-				v,
-				place.key,
-				place.parent,
-				place.path,
-				optionsAt,
-				formulaClock(format)
-			);
+			const drawn = drawnTable(v, place, optionsAt, format);
 			const sc = drawn?.fieldOptions?.scatter;
 			if (!sc) return undefined;
 			const state = stateOf(
@@ -575,14 +631,7 @@ function tableReport(
 	pattern: string
 ): ReportTable | undefined {
 	const { format } = settings;
-	const drawn = shownTable(
-		value,
-		place.key,
-		place.parent,
-		place.path,
-		optionsAt,
-		formulaClock(format)
-	);
+	const drawn = drawnTable(value, place, optionsAt, format);
 	if (!drawn) return undefined;
 	const state = stateOf(drawn, place, settings);
 	const cm = state.columns;
@@ -644,11 +693,14 @@ function tableReport(
 		path: pattern,
 		items: cm.rows.length,
 		shown: shown.length,
-		columns: columnKinds(drawn.rows, drawn.columns, drawn.computed).map((c) =>
-			optionsOf(c.name)?.label === undefined || labelOf(c.name) === c.name
+		columns: columnKinds(drawn.rows, drawn.columns, drawn.computed).map((c) => {
+			if (isInternalKey(c.name))
+				return { ...c, name: c.name.slice(1), made: true };
+			return optionsOf(c.name)?.label === undefined
+				|| labelOf(c.name) === c.name
 				? c
-				: { ...c, label: labelOf(c.name) }
-		),
+				: { ...c, label: labelOf(c.name) };
+		}),
 		filters: [...state.rows.filters.active.keys()].map((c) => ({
 			column: c,
 			filter: optionsOf(c)?.filter
@@ -658,16 +710,7 @@ function tableReport(
 		...(checks.length && { checks }),
 		...(fieldOptions?.notes && { notes: fieldOptions.notes })
 	};
-	const warnings = formulaProblems.flatMap((p) =>
-		p.unknown
-			? [
-					unknownFieldsWarning(
-						`The ${p.link ? 'link formula' : 'formula'} of ${stringify(p.name)}`,
-						p.unknown
-					)
-				]
-			: []
-	);
+	const warnings = formulaWarnings(formulaProblems);
 	const group = fieldOptions?.groupBy;
 	// The page skips a groupBy on a column the table lacks, such as one the `columns` option leaves out.
 	if (group && !cm.available.includes(group))

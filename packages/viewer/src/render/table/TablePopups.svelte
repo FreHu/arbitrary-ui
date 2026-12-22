@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Shows a table's popups: its open menu, the note being written, and a column's filter. Each closes back to the table, whose keys then work again (`onclosed`).
 	import { isPrimitive, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
+	import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 	import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 	import ContextMenu from '../ContextMenu.svelte';
 	import FilterMenu from './FilterMenu.svelte';
@@ -14,6 +15,7 @@
 		filters,
 		labelOf,
 		formatted,
+		optionsOf,
 		mixedMoney,
 		edgeText,
 		onfilter,
@@ -24,6 +26,8 @@
 		labelOf: (c: ColumnKey) => string;
 		/** Writes a value as the column shows it. */
 		formatted: (c: ColumnKey, v: unknown) => string;
+		/** Gives the options a column shows by. */
+		optionsOf: (c: ColumnKey) => FieldOptions | undefined;
 		/** Tells whether the column's amounts are in more than one currency: no bars then. */
 		mixedMoney: (c: ColumnKey) => boolean;
 		/** Writes a bar's edge: an amount as shown in its column, a time as its day. */
@@ -76,6 +80,7 @@
 		kind={filters.choices.kind}
 		values={filters.choices.values}
 		range={filters.choices.range}
+		options={optionsOf(c)}
 		days={filters.choices.days}
 		unique={filters.choices.unique}
 		empties={filters.choices.empties}

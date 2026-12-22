@@ -8,7 +8,11 @@ import { parseArgs } from 'node:util';
 import '@arbitrary-ui/shipped/install-core';
 import { exportParts } from '@arbitrary-ui/viewer/export/page';
 import { folderOf } from './folder-files';
-import { documentReport, formulaTrialOf } from '@arbitrary-ui/viewer/report';
+import {
+	documentReport,
+	formulaTrialOf,
+	formulaWarningsOf
+} from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
 import { auiSchema, runtime, version } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile, droppedLines } from './add-fields-file';
@@ -217,7 +221,16 @@ async function exportCommand(args: string[]) {
 		o.brand = licensed.brand;
 		o.licensee = licensed.licensee;
 		const { doc, warnings } = await exportWithEmbeds(input, o);
-		warn(warnings);
+		warn([
+			...warnings,
+			...formulaWarningsOf(
+				doc.value,
+				doc.auiOptions,
+				doc.format,
+				doc.schemaOptions,
+				doc.path
+			)
+		]);
 		const dir = folderOfInput(input);
 		const parts = await exportParts(runtime, doc, {
 			readable: values['readable-data'],

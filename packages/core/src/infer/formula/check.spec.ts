@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { closestName } from '../closest-name';
+import { internalKey } from '../guards';
 import { checkFormula, type CheckOptions } from './check';
 import { shapeOfValues, type RecordShape } from './shapes';
 
@@ -33,6 +35,12 @@ describe('checkFormula', () => {
 			check("sum(lines[shipped].qty) > 1 && name.lower() == 'ann'")
 		).toEqual([]);
 		expect(check('`Unit price` * row.qty')).toEqual([]);
+	});
+
+	it('suggests no column of the app’s own, which a formula can’t name', () => {
+		expect(
+			closestName('key', [internalKey('key'), internalKey('value')])
+		).toBeUndefined();
 	});
 
 	it('notes a name no field has, with the closest field as the fix', () => {

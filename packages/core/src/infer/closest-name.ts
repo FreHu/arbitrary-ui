@@ -1,5 +1,6 @@
 // Finds the name someone meant when the one they wrote names nothing: a field a formula reads, an
-// aui file's key. Imports nothing, so a worker or the command line takes it without the rest.
+// aui file's key.
+import { isInternalKey } from './guards';
 
 /** Counts the edits that turn one name into another: Levenshtein's distance, on short names. */
 function distance(a: string, b: string): number {
@@ -17,7 +18,10 @@ function distance(a: string, b: string): number {
 	return previous[b.length];
 }
 
-/** Finds the name closest to one written: the same but for case first, else within two edits. */
+/**
+ * Finds the name closest to one written: the same but for case first, else within two edits. Leaves
+ * out the app's own columns, which nobody can write.
+ */
 export function closestName(
 	name: string,
 	names: Iterable<string>
@@ -25,6 +29,7 @@ export function closestName(
 	let best: string | undefined;
 	let bestDistance = 3;
 	for (const n of names) {
+		if (isInternalKey(n)) continue;
 		if (n.toLowerCase() === name.toLowerCase()) return n;
 		const d = distance(name.toLowerCase(), n.toLowerCase());
 		if (d < bestDistance && d < Math.max(name.length, 2)) {

@@ -10,6 +10,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import { folderPath, urlPath } from '@arbitrary-ui/core/input/folder-path';
 import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import {
 	openTogether,
@@ -88,6 +89,17 @@ function viewerSheet(): CSSStyleSheet {
 const oneOf = <T extends string>(v: string | null, allowed: readonly T[]) =>
 	isOneOf(allowed, v) ? v : undefined;
 
+/**
+ * Gives a path the document names as one from its folder, without `..` or a leading `/`; undefined where it leads
+ * out of the folder. A page that fetches it would decode it first, so `%2e%2e` counts as `..`.
+ */
+function pathInFolder(path: string): string | undefined {
+	const decoded = urlPath(path);
+	return decoded !== undefined && folderPath('', decoded) === undefined
+		? undefined
+		: folderPath('', path);
+}
+
 export class ArbitraryUiElement extends HTMLElement {
 	/**
 	 * Lists the built-in themes, for a page's own picker: `name` is what the `theme` attribute takes,
@@ -145,8 +157,8 @@ export class ArbitraryUiElement extends HTMLElement {
 	#localFile: LocalFile | undefined;
 
 	/**
-	 * Reads a file by its path relative to the document, for data that names sounds and images
-	 * beside it. Set it before the text: the viewer asks once, as it starts.
+	 * Reads a file by its path from the document's folder, for data that names sounds and images
+	 * beside it: one that leads out of the folder is never asked for. Set it before the text: the viewer asks once, as it starts.
 	 */
 	get localFile(): LocalFile | undefined {
 		return this.#localFile;
@@ -405,8 +417,11 @@ export class ArbitraryUiElement extends HTMLElement {
 					})
 				),
 			...(this.localFile && {
-				localFile: (path: string) =>
-					this.localFile?.(path) ?? Promise.resolve(undefined)
+				localFile: (path: string) => {
+					const at = pathInFolder(path);
+					const blob = at === undefined ? undefined : this.localFile?.(at);
+					return blob ?? Promise.resolve(undefined);
+				}
 			})
 		});
 		for (const ask of this.#asked.splice(0)) ask(this.#viewer);

@@ -452,3 +452,27 @@ describe('<arbitrary-ui>', () => {
 			.toBeNull();
 	});
 });
+
+describe('files the document names', () => {
+	it('are asked for by their path from its folder, and never outside it', async () => {
+		const el = tag();
+		const asked: string[] = [];
+		el.localFile = (path) => {
+			asked.push(path);
+			return Promise.resolve(undefined);
+		};
+		el.name = 'notes.md';
+		const paths = [
+			'../../secret.png',
+			'%2e%2e/secret.png',
+			'img/../../secret.png',
+			'C:/secret.png',
+			'/root.png',
+			'img/../beside.png',
+			'last.png'
+		];
+		el.text = paths.map((p) => `![x](${p})\n`).join('\n');
+		await expect.poll(() => asked).toContain('last.png');
+		expect(asked.toSorted()).toEqual(['beside.png', 'last.png', 'root.png']);
+	});
+});

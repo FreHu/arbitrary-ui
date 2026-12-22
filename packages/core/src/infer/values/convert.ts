@@ -2,7 +2,9 @@ import { copyKeepingWritten } from './written-digits';
 import { amountOf, isFiniteNumber } from '../guards';
 import { keyWords } from '../keys';
 import { columnKey, type ColumnKey, type Row } from '../shape';
+import type { FieldOptions } from '../aui';
 import { currencyOf, minorDigits } from './money';
+import { shownNumber } from './multiplier';
 
 /**
  * Describes how to turn a money column into one currency. Either a per-row rate field or a fixed table.
@@ -20,15 +22,18 @@ export interface Conversion {
 /**
  * Returns the value in the target currency, rounded to its minor units like any converted price, or
  * undefined when the row lacks what the conversion needs. Rounding also drops float noise
- * (1595.92 × 0.9213 = 1470.3210960000001) that raw exports would otherwise show.
+ * (1595.92 × 0.9213 = 1470.3210960000001) that raw exports would otherwise show. `fieldOptions`: the money
+ * column's, whose `multiplier` makes its amounts what they show.
  */
 export function convertValue(
 	value: unknown,
 	cells: Record<string, unknown>,
-	c: Conversion
+	c: Conversion,
+	fieldOptions?: FieldOptions
 ): number | undefined {
-	const n = amountOf(value);
-	if (n === undefined) return undefined;
+	const written = amountOf(value);
+	if (written === undefined) return undefined;
+	const n = shownNumber(written, fieldOptions);
 	const from = currencyOf(cells);
 	const to = c.to?.toUpperCase();
 	if (from && to && from === to) return n;
@@ -53,11 +58,13 @@ export const convertedKey = (source: string, c: Conversion): ColumnKey =>
 /**
  * Adds one converted column per conversion, next to its source; the source stays untouched.
  * Values that can't be converted are null, so totals skip them instead of adding the wrong unit.
- * If rows already carry the converted column (nested tables of converted rows), it is reused.
+ * If rows already carry the converted column (nested tables of converted rows), it is reused. `optionsOf`
+ * gives a source column's options.
  */
 export function addConvertedColumns(
 	rows: Row[],
-	conversions: Map<string, Conversion>
+	conversions: Map<string, Conversion>,
+	optionsOf: (column: string) => FieldOptions | undefined
 ): { rows: Row[]; columns: Map<string, ColumnKey> } {
 	const columns = new Map(
 		[...conversions].map(([src, c]) => [src, convertedKey(src, c)])
@@ -72,7 +79,7 @@ export function addConvertedColumns(
 			const cells = copyKeepingWritten(r.cells);
 			for (const [src, c] of missing)
 				cells[columns.get(src)!] =
-					convertValue(r.cells[src], r.cells, c) ?? null;
+					convertValue(r.cells[src], r.cells, c, optionsOf(src)) ?? null;
 			return { key: r.key, cells };
 		})
 	};
