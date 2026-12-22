@@ -7,7 +7,7 @@ The VS Code extension shows a preview beside the file you edit. It works in Curs
 - **Open Arbitrary UI to the Side**, or Ctrl+K A in a data file's editor, opens a preview that follows the file you edit, saved or not.
 - **Alt+click** a value in the preview to find it in the text.
 - **Compare versions in Source Control**, several files, or the files of a folder.
-- **Edit values in place**: a table's cells change in the file's text, saved with Ctrl+S.
+- **Edit values in place**: a table's cells and an object's fields change in the file's text, saved with Ctrl+S.
 - **Save view** writes the aui file beside the file, and the aui file gets autocompletion from its schema.
 
 ## Getting it

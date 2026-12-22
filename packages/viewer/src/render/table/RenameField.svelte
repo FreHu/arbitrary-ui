@@ -1,8 +1,9 @@
-<!-- Inline rename input. -->
+<!-- Changes a value in place: a field over a table's cell, in the row below it, or where a value or a name shows. -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from '../in-background';
+	import { chordText } from '../key-list';
 	import type { FieldClose, RowEdit } from './row-commands';
 
 	let {
@@ -16,13 +17,19 @@
 
 	// The edit as the field opened with it: the row it belongs to may be gone by the time it closes.
 	const ed = untrack(() => edit);
+	/** Holds how the text breaks its lines: a field holds each break as \n, and it is written back as it was. */
+	const lineEnd = /\r\n|\r/.exec(ed.value)?.[0] ?? '\n';
+	/** Gives a text as the field holds it. */
+	function asTyped(text: string) {
+		return ed.below ? text.replace(/\r\n?/g, '\n') : text;
+	}
 	// What it starts as; typing changes it from there.
-	let value = $state(ed.value);
+	let value = $state(ed.draft?.value ?? asTyped(ed.value));
 	/** The field holds the value as written in the file (F2), not in the reader's spelling. */
-	let plain = $state(false);
+	let plain = $state(ed.draft?.plain ?? false);
 	/** Holds what the field started as, in the spelling it now holds: unchanged, nothing is saved. */
 	const started = $derived(
-		plain && ed.asWritten ? ed.asWritten.value : ed.value
+		asTyped(plain && ed.asWritten ? ed.asWritten.value : ed.value)
 	);
 
 	/**
@@ -41,7 +48,7 @@
 	let saving = false;
 	/** Marks the field closed: the blur its removal sends saves nothing. */
 	let closed = false;
-	let input = $state<HTMLInputElement>();
+	let input = $state<HTMLInputElement | HTMLTextAreaElement>();
 	let box = $state<HTMLElement>();
 	/** Marks a field over a cell whose text is aligned to its end: it grows toward the start. */
 	let end = $state(false);
@@ -53,9 +60,20 @@
 			end = align === 'right' || align === 'end';
 		}
 		input?.focus();
-		const [start, stop] = ed.select ?? [0, ed.value.length];
+		const [start, stop] = ed.draft?.caret ?? ed.select ?? [0, value.length];
 		input?.setSelectionRange(start, stop);
+		if (ed.draft) ed.draft.moving = false;
 	});
+
+	/** Keeps what is typed with the edit: the text may change under the field, which is then drawn on another row. */
+	function keep() {
+		if (!input) return;
+		ed.draft = {
+			value,
+			plain,
+			caret: [input.selectionStart ?? 0, input.selectionEnd ?? 0]
+		};
+	}
 
 	function close(how: FieldClose) {
 		if (closed) return;
@@ -68,11 +86,13 @@
 	 * open, said under it.
 	 */
 	async function save(how: FieldClose) {
-		if (saving || closed) return;
-		if (value.trim() === started) return close(how);
+		if (saving || closed || ed.draft?.moving) return;
+		// A long text keeps the space and the empty lines around it: they are part of it.
+		const typed = ed.below ? value : value.trim();
+		if (typed === started) return close(how);
 		saving = true;
 		problem = await (plain && ed.asWritten ? ed.asWritten : ed).save(
-			value.trim()
+			typed.replaceAll('\n', lineEnd)
 		);
 		saving = false;
 		if (problem === undefined) close(how);
@@ -81,43 +101,87 @@
 
 	/** Says where Enter or Tab goes once the value is saved; undefined for a key that doesn't close the field. */
 	function goes(e: KeyboardEvent): FieldClose | undefined {
-		if (e.key === 'Enter' && !ed.over) return 'stay';
+		const inTable = ed.over || ed.below || ed.among;
+		if (e.key === 'Enter' && (!inTable || ed.among)) return 'stay';
 		if (e.key === 'Enter') return e.shiftKey ? 'up' : 'down';
-		if (e.key === 'Tab' && ed.over) return e.shiftKey ? 'previous' : 'next';
+		if (e.key === 'Tab' && inTable) return e.shiftKey ? 'previous' : 'next';
 		return undefined;
 	}
+
+	/** Starts a new line at the caret, where the field takes one, as typing it would: Ctrl+Z takes it back. */
+	function newLine(e: KeyboardEvent): boolean {
+		if (!ed.below || e.key !== 'Enter' || !(e.altKey || e.ctrlKey))
+			return false;
+		// The one way in that the field's own undo knows.
+		document.execCommand('insertText', false, '\n');
+		return true;
+	}
+
+	function onkeydown(e: KeyboardEvent) {
+		// The field's keys are its own: not the row's, not the table's.
+		e.stopPropagation();
+		// Enter that ends a composed character (Japanese, Chinese) is the keyboard's.
+		if (e.isComposing) return;
+		if (newLine(e)) {
+			e.preventDefault();
+			return;
+		}
+		const how = goes(e);
+		if (how) {
+			e.preventDefault();
+			inBackground(save(how));
+		} else if (e.key === 'Escape') {
+			e.preventDefault();
+			close('stay');
+		} else if (e.key === 'F2' && ed.asWritten) {
+			e.preventDefault();
+			swapSpelling();
+		}
+	}
+
+	/** Holds what both kinds of field share. */
+	const shared = $derived({
+		'aria-label': ed.label,
+		'aria-invalid': problem !== undefined,
+		'aria-describedby': problem ? problemId : undefined,
+		oninput: () => {
+			problem = undefined;
+			keep();
+		},
+		onselect: keep,
+		onkeyup: keep,
+		onkeydown,
+		onblur: () => inBackground(save('away')),
+		// Neither the row's nor the cell's.
+		onclick: (e: MouseEvent) => e.stopPropagation(),
+		ondblclick: (e: MouseEvent) => e.stopPropagation()
+	});
 </script>
 
 <span
 	bind:this={box}
-	class={['rename', { over: ed.over, end }]}
+	class={['rename', { over: ed.over, below: ed.below, among: ed.among, end }]}
 >
-	<input
-		bind:this={input}
-		bind:value
-		class="form-control field"
-		aria-label={ed.label}
-		aria-invalid={problem !== undefined}
-		aria-describedby={problem ? problemId : undefined}
-		oninput={() => (problem = undefined)}
-		onkeydown={(e) => {
-			// The field's keys are its own: not the row's, not the table's.
-			e.stopPropagation();
-			const how = goes(e);
-			if (how) {
-				e.preventDefault();
-				inBackground(save(how));
-			} else if (e.key === 'Escape') {
-				e.preventDefault();
-				close('stay');
-			} else if (e.key === 'F2' && ed.asWritten) {
-				e.preventDefault();
-				swapSpelling();
-			}
-		}}
-		onblur={() => inBackground(save('away'))}
-		onclick={(e) => e.stopPropagation()}
-	/>
+	{#if ed.below}
+		<textarea
+			bind:this={input}
+			bind:value
+			class="form-control field"
+			rows="3"
+			{...shared}></textarea>
+	{:else}
+		<input
+			bind:this={input}
+			bind:value
+			class="form-control field"
+			{...shared}
+		/>
+	{/if}
+	{#if ed.below && !problem}
+		<span class="hint">
+			{t('table.editNewLine', { key: chordText('Alt+Enter') })}
+		</span>
+	{/if}
 	{#if ed.asWritten && !problem}
 		<span class="hint">
 			{plain ? t('table.editYourWay') : t('table.editAsWritten')}
@@ -178,14 +242,36 @@
 			max-width: min(40rem, 80vw);
 			field-sizing: content;
 		}
+		/* As wide as the row below the cell and as tall as the text, up to most of the screen. Its text
+		   lies where the opened text did. */
+		.below .field {
+			margin-inline: calc(-0.375rem - 1px);
+			width: calc(100% + 0.75rem + 2px);
+			max-height: 70vh;
+			resize: vertical;
+			field-sizing: content;
+			line-height: inherit;
+			white-space: pre-wrap;
+		}
+		/* In the value's place, the text where it was: the lines around it stay. */
+		.among {
+			position: relative;
+			margin-block: calc(-0.125rem - 1px);
+		}
+		.among:not(.below) .field {
+			margin-inline: calc(-0.375rem - 1px);
+			width: auto;
+			max-width: min(40rem, 100% + 0.75rem + 2px);
+			align-self: flex-start;
+			field-sizing: content;
+		}
 		.hint {
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
 			color: var(--color-muted);
 			text-align: start;
 		}
-		.over .hint,
-		.over .problem {
+		:is(.over, .among:not(.below)) :is(.hint, .problem) {
 			position: absolute;
 			z-index: 1;
 			inset-block-start: calc(100% + 0.375rem);

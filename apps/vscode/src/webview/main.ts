@@ -2,6 +2,7 @@
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
+import { linePlace, textMark } from '@arbitrary-ui/core/infer/text-shift';
 import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
@@ -131,12 +132,34 @@ function show(doc: ViewerDoc, of: PanelState) {
 let writesAsked = 0;
 const writeAnswers = new Map<number, (problem: string | undefined) => void>();
 
+/** Holds how many characters around a change the host checks where it reads no more of the file. */
+const BESIDE = 200;
+
+/** Gives `i`, or the place before it where it would cut an emoji in two: half of one is in no file. */
+const wholeAt = (text: string, i: number) =>
+	/[\uDC00-\uDFFF]/.test(text.charAt(i)) ? i - 1 : i;
+
 /** Asks the host to change the shown file's text (see ToHost's `writeText`) and waits for what became of it. */
 function writeText(change: TextChange): Promise<string | undefined> {
+	const { start, end, text, was, of } = change;
 	return new Promise((answer) => {
 		const id = ++writesAsked;
 		writeAnswers.set(id, answer);
-		host.postMessage({ type: 'writeText', id, ...change });
+		host.postMessage({
+			type: 'writeText',
+			id,
+			start,
+			end,
+			from: linePlace(of, start),
+			to: linePlace(of, end),
+			text,
+			was,
+			mark: textMark(of),
+			beside: [
+				of.slice(wholeAt(of, Math.max(0, start - BESIDE)), start),
+				of.slice(end, wholeAt(of, end + BESIDE))
+			]
+		});
 	});
 }
 

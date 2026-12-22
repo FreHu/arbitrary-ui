@@ -5,6 +5,7 @@
 // - a comparison: several files picked in the Explorer, or a folder's, combined into one
 //   document (see combineFiles); one panel per set of files.
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
+import { plainLineEnds, textMark } from '@arbitrary-ui/core/infer/text-shift';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	comparisonAuiName,
@@ -1607,13 +1608,13 @@ function onDisk(uri: vscode.Uri): vscode.Uri {
  * editor may be all that is in view, with no tab to show the change unsaved. One with unsaved
  * changes takes the change among them and stays unsaved: saving would save the reader's other
  * changes unasked (an untitled file, Save As). Without `save` (the file's own tab, which shows it
- * unsaved), nothing is saved. Nothing is written where the text no longer holds `was` there: it
- * changed since the preview read it. A file past SYNC_LIMIT has no text document: it is written as
+ * unsaved), nothing is saved. Nothing is written where the text isn't the one the preview read: the
+ * same value could stand in another row at that place. A file past SYNC_LIMIT has no text document: it is written as
  * its bytes, at once (writeBytesRange). Resolves to why nothing was written, or undefined once done.
  */
 async function writeRange(
 	uri: vscode.Uri,
-	c: { start: number; end: number; text: string; was: string },
+	c: Extract<ToHost, { type: 'writeText' }>,
 	save: boolean
 ): Promise<string | undefined> {
 	const name = fileName(uri);
@@ -1621,11 +1622,28 @@ async function writeRange(
 	if (
 		!isUntitled(uri)
 		&& (await vscode.workspace.fs.stat(uri)).size > SYNC_LIMIT
-	)
-		return writeBytesRange(uri, c);
+	) {
+		// Written with what is beside it, so a row added above can't put another in its place.
+		const [before, after] = c.beside;
+		return writeBytesRange(uri, {
+			start: c.start - before.length,
+			end: c.end + after.length,
+			text: before + c.text + after,
+			was: before + c.was + after
+		});
+	}
 	const doc = await vscode.workspace.openTextDocument(uri);
 	const unsaved = doc.isDirty;
-	if (doc.getText().slice(c.start, c.end) !== c.was)
+	const range = new vscode.Range(
+		c.from.line,
+		c.from.character,
+		c.to.line,
+		c.to.character
+	);
+	if (
+		plainLineEnds(doc.getText(range)) !== plainLineEnds(c.was)
+		|| textMark(doc.getText()) !== c.mark
+	)
 		return vscode.l10n.t(
 			'{name} changed since the preview read it. Change the value again.',
 			{ name }
@@ -1635,24 +1653,22 @@ async function writeRange(
 	const holds = holdsIn(doc.encoding);
 	if (holds) {
 		const was = doc.getText();
-		const whole = was.slice(0, c.start) + c.text + was.slice(c.end);
+		const start = doc.offsetAt(range.start);
+		const whole =
+			was.slice(0, start) + c.text + was.slice(doc.offsetAt(range.end));
 		const fit = escapeUnfit(whole, holds, escapesOf(saveFormat(name, whole)), {
-			from: c.start,
-			to: c.start + c.text.length
+			from: start,
+			to: start + c.text.length
 		});
 		if (fit.text === undefined)
 			return unfitText(name, doc.encoding, fit.missing);
 		text = fit.text.slice(
-			c.start,
-			fit.text.length - (whole.length - c.start - c.text.length)
+			start,
+			fit.text.length - (whole.length - start - c.text.length)
 		);
 	}
 	const edit = new vscode.WorkspaceEdit();
-	edit.replace(
-		uri,
-		new vscode.Range(doc.positionAt(c.start), doc.positionAt(c.end)),
-		text
-	);
+	edit.replace(uri, range, text);
 	if (
 		!(await vscode.workspace.applyEdit(edit))
 		|| (save && !unsaved && !(await doc.save()))

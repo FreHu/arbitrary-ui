@@ -5,6 +5,7 @@ import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import type { LinePlace } from '@arbitrary-ui/core/infer/text-shift';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 
 /**
@@ -222,16 +223,22 @@ export type ToHost =
 	  }
 	/**
 	 * A value changed in place: the characters from `start` to `end` of the shown file's text become
-	 * `text`. `was` is what the preview read there, which the host checks before it writes and saves.
-	 * Answered by `id` (`textWritten`).
+	 * `text`. `from` and `to` say the same by line, as VS Code holds a file with mixed line ends with one
+	 * kind, where each offset below the first other one is off. `was` is what the preview read there and
+	 * `mark` sums up the text it read (core's textMark), which the host checks before it writes and saves. `beside` is what the preview read before and after
+	 * it, for a file too large to read whole. Answered by `id` (`textWritten`).
 	 */
 	| {
 			type: 'writeText';
 			id: number;
 			start: number;
 			end: number;
+			from: LinePlace;
+			to: LinePlace;
 			text: string;
 			was: string;
+			mark: string;
+			beside: [string, string];
 	  }
 	/**
 	 * A column or a markdown block was renamed in the shown file: the host renames it in the file's

@@ -119,7 +119,13 @@ export function writtenValue(
 		return path.length === 5 ? held.replaceAll('\\|', '|') : undefined;
 	// A row, a list or an object is its values.
 	if (format === 'json' && /^[[{]/.test(held)) return undefined;
-	if (format === 'csv' && path.length < 2) return undefined;
+	// So is a CSV's line, but for a detail before the table: its name leads to its one value.
+	if (
+		format === 'csv'
+		&& path.length < 2
+		&& editValue(text, path, '0', format, name, reading).refused
+	)
+		return undefined;
 	if (!quoted(text, r)) return held;
 	return format === 'json'
 		? (JSON.parse(`"${held}"`) as string)

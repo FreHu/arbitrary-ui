@@ -13,10 +13,11 @@ export interface Copied {
 
 /**
  * Writes `copied` into a copy event's clipboard in place of what the browser would copy: Ctrl+C on a
- * table. Needs no permission, so it works where the clipboard API is refused (a frame, a webview).
+ * table. Needs no permission, so it works where the clipboard API is refused (a frame, a webview). One
+ * filled already stays: a button's copy passes the table the focus is in.
  */
 export function fillCopy(e: ClipboardEvent, copied: Copied): boolean {
-	if (!e.clipboardData) return false;
+	if (!e.clipboardData || e.defaultPrevented) return false;
 	e.clipboardData.setData('text/plain', copied.text);
 	if (copied.html) e.clipboardData.setData('text/html', copied.html);
 	e.preventDefault();

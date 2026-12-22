@@ -1171,11 +1171,17 @@ const labelsIn = (input: string, delimiter: string) =>
 
 /**
  * Holds the details a CSV writes before its table, as a bank statement writes its account and
- * balances: each line's name and value as written, where the line sits in the text; and where the
- * table's header starts.
+ * balances: each line's name and value as written, where the line sits in the text, and the value in
+ * it where one field holds it whole (`at`); and where the table's header starts.
  */
 export interface Preamble {
-	details: { name: string; value: string; start: number; end: number }[];
+	details: {
+		name: string;
+		value: string;
+		start: number;
+		end: number;
+		at?: { start: number; end: number };
+	}[];
 	/** Says where the table's header starts, an offset into the text. */
 	at: number;
 	/** Names the table, from a `[Results]` line right above its header: its rows go under it. */
@@ -1292,12 +1298,18 @@ export function preambleIn({
 					&& details.length < MOST_DETAILS
 				) {
 					const name = named ? filled[0].trim() : details.at(-1)!.name;
+					const field = cells.findIndex((c, i) => i > 0 && !!c.trim());
+					const place =
+						field > 0
+							? laidRow(start, end, cells.ranges, skipped).fields[field]
+							: undefined;
 					details.push({
 						// `#` marks a name, as mBank writes them: no part of it.
 						name: name.replace(/^#\s*/, ''),
 						value: named ? (others[0] ?? '') : filled[1],
 						start: start + skipped,
-						end: end + skipped
+						end: end + skipped,
+						...(place && { at: place })
 					});
 					awaits = name.startsWith('#') && filled.length === 1;
 					blank = false;
@@ -2166,8 +2178,8 @@ export function delimitedLayout(
 	rows: LaidRow[];
 	names: string[];
 	delimiter: string;
-	/** Holds the details written before the table, each by its name and line (preambleOf). */
-	details?: { name: string; start: number; end: number }[];
+	/** Holds the details written before the table, each by its name and line, and its value's place (preambleOf). */
+	details?: Omit<Preamble['details'][number], 'value'>[];
 	/** Names the field the rows are under when there are details or notes (recordKeys). */
 	table?: string;
 	/** Holds the notes written after the table (notesAtEnd), each by its line, under `notesKey`. */
@@ -2251,10 +2263,11 @@ export function delimitedLayout(
 			header: laidRow(header.start, trimmed(header.end), header.ranges, from)
 		}),
 		...(preamble && {
-			details: preamble.details.map(({ name, start, end }) => ({
+			details: preamble.details.map(({ name, start, end, at }) => ({
 				name,
 				start,
-				end: trimmed(end)
+				end: trimmed(end),
+				at
 			}))
 		}),
 		...((preamble || tail || totals || summary) && { table: keys.table }),

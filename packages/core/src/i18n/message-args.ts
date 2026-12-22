@@ -223,6 +223,7 @@ export interface MessageArgs {
 	'aui.errorUnsupportedValue': { option: string | number; pattern: string | number; value: string | number };
 	'cell.openImageFields': never;
 	'cell.openText': never;
+	'cell.openTextNamed': { text: string | number };
 	'changelog.afterMajor': never;
 	'changelog.afterMinor': never;
 	'changelog.afterNever': never;
@@ -806,6 +807,7 @@ export interface MessageArgs {
 	'keys.editCell': never;
 	'keys.editDrop': never;
 	'keys.editKeep': never;
+	'keys.editNewLine': never;
 	'keys.editNext': never;
 	'keys.editOne': never;
 	'keys.editRedo': never;
@@ -1212,6 +1214,10 @@ export interface MessageArgs {
 	'table.editComputed': never;
 	'table.editConverted': never;
 	'table.editFormat': never;
+	'table.editLost': never;
+	'table.editLostCopy': never;
+	'table.editLostTyped': never;
+	'table.editNewLine': { key: string | number };
 	'table.editPlace': never;
 	'table.editRefused': never;
 	'table.editSeveral': never;
@@ -1317,8 +1323,8 @@ export interface MessageArgs {
 	'value.ariaTitle': never;
 	'value.base64CutShort': never;
 	'value.bitrateUnitUnclear': never;
+	'value.changeValue': { name: string | number };
 	'value.clickToEnlarge': never;
-	'value.clickToShorten': never;
 	'value.clickToShrink': never;
 	'value.clockUnclear': never;
 	'value.codeWrap': never;
@@ -1332,6 +1338,7 @@ export interface MessageArgs {
 	'value.dateUnitUnclear': never;
 	'value.decodedInCode': never;
 	'value.durationUnitUnclear': never;
+	'value.editMasked': never;
 	'value.emptyList': never;
 	'value.emptyObject': never;
 	'value.encodedBase64Json': never;
@@ -1353,6 +1360,7 @@ export interface MessageArgs {
 	'value.jwtBadge': { alg: string | number };
 	'value.jwtTitle': { header: string | number };
 	'value.keyColumn': { prefix: string | number };
+	'value.listItem': { n: string | number };
 	'value.localMissing': { path: string | number };
 	'value.localUnreadable': { path: string | number; reason: string | number };
 	'value.lookalike': { among: 'cyrillic' | 'greek' | 'latin'; code: string | number; script: 'cyrillic' | 'greek' | 'latin' };

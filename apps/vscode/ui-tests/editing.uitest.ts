@@ -24,6 +24,9 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 const STOCK = 'sku,price,note\r\nA-1,10.50,"big, red"\r\nB-2,20.00,\r\n';
 
+/** Holds a table whose lines end in two ways: VS Code holds it with one of them. */
+const MIXED = 'id,a,b\n1,5,5\n2,5,5\r\n3,5,5\r\n4,5,5\r\n';
+
 const COUNT =
 	'# Count\n\nCount every shelf **today**.\n\n- [ ] Shelf 1\n- [ ] Shelf 2\n';
 
@@ -64,6 +67,7 @@ describe('editing the data and its options', () => {
 			'stock.csv': STOCK,
 			'goods.csv': STOCK,
 			'double.csv': STOCK,
+			'mixed.csv': MIXED,
 			'prices.csv': 'sku,price,qty\nA-1,10,2\nB-2,20,1\n',
 			'prices.aui.json': PRICES_AUI,
 			'crew.aui.json': '{}',
@@ -267,6 +271,30 @@ describe('editing the data and its options', () => {
 			// Enter left the keyboard on the table, in the webview: no focus() to lose it.
 			await page.keyboard.press('Control+z');
 			await fileHolds(file, STOCK);
+		}));
+
+	test('a cell changed in a file with mixed line ends is that cell, and Ctrl+Z puts it back', () =>
+		vs.run('mixed-line-ends', async ({ page, folder, step }) => {
+			await step('open mixed.csv and its preview');
+			await openFile(page, 'mixed.csv');
+			await clickOpenPreview(page);
+			const view = preview(page);
+			await previewShows(view, '4');
+
+			await step('change the second number of row 3: the first is the same');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.locator('td[data-key="b"]').nth(2).click();
+			const field = view.getByRole('textbox', { name: /^B/ });
+			await field.fill('77');
+			await field.press('Enter');
+			// VS Code saves a file with one kind of line end.
+			const file = join(folder, 'mixed.csv');
+			const saved = MIXED.replace(/\r?\n/g, '\r\n');
+			await fileHolds(file, saved.replace('3,5,5', '3,5,77'));
+
+			await step('Ctrl+Z in the preview puts it back');
+			await page.keyboard.press('Control+z');
+			await fileHolds(file, saved);
 		}));
 
 	test('a double-click changes one cell with Edit values off, and Ctrl+Z takes it back', () =>

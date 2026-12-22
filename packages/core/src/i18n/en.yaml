@@ -577,6 +577,9 @@ cell:
   # Tooltip on a button in a table cell that holds long text. A verb: shows the full text in a row
   # below the cell.
   openText: 'Show all of it below'
+  # Screen-reader name of the arrow in a table cell that opens the cell's text in a row below and closes
+  # it. {text} is the text's start.
+  openTextNamed: '“{text}” in full, below'
   # Tooltip on a button beside an image in a table cell, where the image is one field of an object
   # (its address, beside its size or color). A verb: shows the object's other fields in a row below.
   openImageFields: 'Show the rest below'
@@ -2308,8 +2311,8 @@ table:
   checkFails: "Doesn't meet the check: {formula}"
   # Tooltip of a cell that is empty in the data and shows what the column's "check" formula gives.
   checkFilled: 'Worked out by the formula. The data has no value here.'
-  # Screen-reader name of the field a table cell becomes while the reader edits values in place.
-  # {column} is the column's heading. The field holds the value as written in the file.
+  # Screen-reader name of the field a value becomes while the reader changes it in place.
+  # {column} is the column's heading, or the label of an object's field. The field holds the value as written in the file.
   editCell: '{column}, as written in the file'
   # While the reader edits values in place: a button under a table that adds an item (a row) to the file.
   addItem: 'Add item'
@@ -2327,18 +2330,21 @@ table:
   # Text before the field renameColumn opens, asking for the column's new name in the data file
   # (not its label, menu.renameLabel), and its screen-reader name. {column} is the column's heading now.
   renameColumnField: 'New name for “{column}” in the file'
-  # Tooltips of a cell that can't be changed while the reader edits values in place, saying why.
+  # Tooltips of a value that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Worked out by a formula, not written in the file. Change the values it reads.'
   # A column of amounts converted to another currency (the "convert" option).
   editConverted: 'Converted from another column, not written in the file.'
-  # A cell holding a list or a record, shown as chips or a summary.
+  # A cell or a field holding a list or a record, shown as chips or a summary.
   editSeveral: "Holds several values, which can't be changed here yet."
   # Hint under such a field when it holds a date or a number the way the reader writes one, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 shows it as written in the file'
   # The same hint once F2 has swapped it: F2 again swaps back to the way the reader writes one.
   editYourWay: 'F2 shows it the way you write it'
+  # Hint under the field that holds a long text, where Enter writes the text and goes to the next item.
+  # {key} is the keys to press, such as Alt+Enter.
+  editNewLine: '{key} starts a new line'
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: "Values in a file of this format can't be changed here yet."
   editPlace: "This value isn't stored on its own in the file, so it can't be changed here."
@@ -2346,6 +2352,12 @@ table:
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'The text changed since the preview read it. Change the value again.'
+  # Brief message at the bottom of the window: another program changed the file while a field was open in
+  # the preview, and changed or removed the value it was open on.
+  editLost: 'The text changed under the open field, so it closed.'
+  # The same where the reader had typed something in it. The button beside it is editLostCopy.
+  editLostTyped: "The text changed under the open field, so it closed. What you typed wasn't saved."
+  editLostCopy: 'Copy what I typed'
   # The editor the preview runs in refused the change: the file is read-only there, or too large for
   # it to take. Nothing was written.
   editRefused: "The editor didn't take the change: the file is read-only or too large here."
@@ -2686,6 +2698,13 @@ testReport:
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.
 value:
+  # Screen-reader name of the button that changes a value in place, on each value while Edit values is
+  # on. {name} is the field's label, or a list item's place (listItem below).
+  changeValue: 'Change “{name}”'
+  # Names an item of a list of plain values by its place, counted from 1, for screen readers.
+  listItem: 'Item {n}'
+  # Tooltip of a value that can't be changed in place: a mask (the "mask" option) hides it or part of it.
+  editMasked: "Hidden by a mask, so it can't be changed here. Take the mask off to change it."
   # Caption of an accessibility tree. ARIA (the web accessibility standard) stays as is; {n} is a
   # node count.
   ariaCaption: |-
@@ -2697,8 +2716,6 @@ value:
   ariaTitle: "An accessibility tree, as Playwright's ariaSnapshot writes it"
   # Tooltip on an inline image: clicking shows it at full size.
   clickToEnlarge: 'Click to enlarge'
-  # Tooltip on a long text that is currently expanded: clicking collapses it.
-  clickToShorten: 'Click to shorten'
   # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
   clickToShrink: 'Click to shrink'
   # Toggle button in the corner of a code block wider than its box: breaks its long lines to fit.
@@ -2887,7 +2904,7 @@ value:
   markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
-  markdownEditChanged: 'Changed in the file while you typed. Saving overwrites it; Esc discards your edit.'
+  markdownEditChanged: "Changed in the file while you typed, so your edit can't be saved here. Copy it, or press Esc to discard it."
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: "This doesn't draw yet. The drawing is from the last version that did."
@@ -3120,11 +3137,11 @@ changelog:
 # The whole document, as shown in the preview.
 document:
   # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
-  # table's cell opens it as a field, and what is typed is written into the file.
+  # value (a table's cell, an object's field) opens it as a field, and what is typed is written into the file.
   edit: 'Edit values'
-  # Its tooltip: what it does, its key, the way to change one cell without it, and how to take a change
+  # Its tooltip: what it does, its key, the way to change one value without it, and how to take a change
   # back. Not when a change is saved: that differs from one place to another.
-  editTitle: 'Edit values in the tables (E). To change one cell, double-click it. Ctrl+Z takes a change back.'
+  editTitle: 'Edit values (E): a click changes one. To change a single value without it, double-click the value. Ctrl+Z takes a change back.'
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
   headingEdit: 'Edit heading (F2)'
   # Screen-reader name of that field. The document may have no heading yet.
@@ -3501,18 +3518,21 @@ keys:
   menuMove: 'Move through the menu'
   menuChoose: 'Choose'
   menuClose: 'Close it, back where you were'
-  # Group of keys for changing a table's values in place, once Edit values is on.
+  # Group of keys for changing values in place.
   edit: 'Changing values'
   editToggle: 'Turn Edit values on or off'
-  # In place of a key, in the same list: the mouse's double-click, on a table's cell.
+  # In place of a key, in the same list: the mouse's double-click, on a value.
   doubleClick: 'Double-click'
-  editOne: 'Change one cell, with Edit values off'
-  editCell: "Change the cursor's cell; a click changes any cell"
-  # Enter and Shift+Enter inside a cell's field.
-  editKeep: 'Write what you typed into the file, then go a row down or up'
-  # Tab and Shift+Tab inside a cell's field: the next cell is the next one that can be changed.
-  editNext: 'Write what you typed, then change the next cell or the one before'
-  editDrop: 'Leave the cell as it was; the arrows go on from there'
+  editOne: 'Change one value, with Edit values off'
+  # On a table's cursor cell, or on a value Tab reached outside a table.
+  editCell: 'Change the value the keyboard is on; a click changes any value'
+  # Enter and Shift+Enter inside a value's field. Only in a table do they move.
+  editKeep: 'Write what you typed into the file; in a table, go a row down or up'
+  # Tab and Shift+Tab inside a value's field: the next value is the next one that can be changed.
+  editNext: 'Write what you typed, then change the next value or the one before'
+  # Alt+Enter inside the field of a long text, where Enter alone writes it.
+  editNewLine: 'In a long text: start a new line'
+  editDrop: 'Leave the value as it was'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'In a date or number: switch between the way you write it and as written in the file'
   editUndo: 'Take the last change back'

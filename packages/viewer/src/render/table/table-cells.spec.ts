@@ -113,6 +113,8 @@ describe('what a data cell shows', () => {
 		// Past core's limit of a few lines' worth (opensBelow); a sentence stays in the cell.
 		expect(shows('A sentence that fits in a column.')).toBe('primitive');
 		expect(shows('Words of prose, '.repeat(20))).toBe('long');
+		// In between, its column's width says whether it is cut (clamped.ts).
+		expect(shows('Words of prose, '.repeat(8))).toBe('text');
 	});
 
 	it('opens an object in the line below', () => {

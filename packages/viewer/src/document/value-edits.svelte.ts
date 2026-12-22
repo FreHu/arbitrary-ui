@@ -1,6 +1,8 @@
 // Edits a value of the document in place, for a host that writes the text: works the change to the
 // text out (core's edit.ts) and hands the host the one range to replace. Keeps what it changed, to
-// take it back: a preview may be all that is open, with no editor's undo to lean on.
+// take it back: a preview may be all that is open, with no editor's undo to lean on. The text may change
+// under it at any time, by an agent or an editor: every edit knows the text it was started on, and goes where
+// its place went since (core's text-shift.ts), or nowhere.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import {
@@ -17,15 +19,30 @@ import {
 	tableColumns
 } from '@arbitrary-ui/core/infer/edit-table';
 import type { TextEdit } from '@arbitrary-ui/core/infer/edit';
+import {
+	movedBy,
+	rangeAfter,
+	shiftBetween,
+	type PlaceInRow
+} from '@arbitrary-ui/core/infer/text-shift';
+import { keysAround, rowAround } from '@arbitrary-ui/core/infer/row-around';
 import type { Renamed } from '@arbitrary-ui/core/infer/aui-rename';
 import {
+	fenceCode,
 	fenceOpening,
 	markdownLayout
 } from '@arbitrary-ui/core/infer/markdown';
-import type { TextRange, TextReading } from '@arbitrary-ui/core/infer/locate';
+import {
+	locate,
+	pathAt,
+	type TextRange,
+	type TextReading
+} from '@arbitrary-ui/core/infer/locate';
 import {
 	editFrontMatter,
 	editProse,
+	proseAt as proseFound,
+	proseRange,
 	frontMatterSource,
 	insertProse as insertProseAt,
 	type ProseInsert,
@@ -35,7 +52,9 @@ import {
 	type ProsePlace
 } from '@arbitrary-ui/core/infer/edit-prose';
 import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
+import { queried } from '@arbitrary-ui/core/infer/as-shown';
 import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
+import { valueAt } from '@arbitrary-ui/core/infer/guards';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { ValueEditing } from '../render/context';
 import { inBackground } from '../render/in-background';
@@ -58,10 +77,17 @@ export interface EditedDocument {
 	renamed?: (r: Renamed) => void;
 }
 
+/** Holds a change's places and texts, without the text it was made on. */
+type Change = Omit<TextChange, 'of' | 'row'>;
+
 /** Holds a change made to the text, with the rename it made, which the host followed elsewhere. */
 interface Made {
-	change: TextChange;
+	change: Change;
 	rename?: Renamed;
+	/** Counts the characters of its row before and after it (rowAround), which it can be taken back in alone. */
+	beside: readonly [number, number];
+	/** Holds the keys on the way to the value changed (keysAround); unset for a change of more than a value. */
+	keys?: string;
 }
 
 const REFUSED = {
@@ -150,23 +176,180 @@ function fenceRenamed(was: string, now: string): Renamed | undefined {
 		: { kind: 'block', from: before.name, to: after.name };
 }
 
+/** Adds the row it is in to a place that is one: where something is added has none. */
+const withRow = (d: EditedDocument, r: TextRange): PlaceInRow =>
+	r.end > r.start
+		? { ...r, row: rowAround(d.text, r, d.format, d.reading) }
+		: r;
+
+/** Writes the keys on the way to the value at `r` of `text`, the document's text or another it had. */
+const keysIn = (d: EditedDocument, r: TextRange, text = d.text) =>
+	keysAround(text, r, d.format, d.reading);
+
+/** Gives the row of a kept change, whose own characters are `c`'s now. */
+const rowOfMade = (
+	{ beside: [before, after] }: Made,
+	c: Change
+): TextRange => ({
+	start: c.start - before,
+	end: c.end + after
+});
+
 /** Gives the change that puts back what `c` replaced. */
-const inverse = (c: TextChange): TextChange => ({
+const inverse = (c: Change): Change => ({
 	start: c.start,
 	end: c.start + c.text.length,
 	text: c.was,
 	was: c.text
 });
 
+/** Writes a change into the text it was made on. */
+const applied = (text: string, c: Change) =>
+	text.slice(0, c.start) + c.text + text.slice(c.end);
+
+/**
+ * Finds where the value, the element of text or the table at `path` is written, and its row; a container by its
+ * first character, one in no list without a row: what is in it may change.
+ */
+function rangeOf(d: EditedDocument, path: Path): PlaceInRow | undefined {
+	const prose = proseAt(d, path);
+	if (prose) {
+		const r = proseRange(d.text, prose);
+		return r && withRow(d, r);
+	}
+	const start = (r: TextRange | undefined) =>
+		r && { start: r.start, end: r.start + 1 };
+	if (d.format === 'markdown' && path[0] === 'blocks' && path.length <= 3)
+		return start(markdownLayout(d.text).blocks[Number(path[1])]?.range);
+	const at = readPath(d.value, path);
+	const held = valueAt(queried(d.value), at);
+	if (typeof held === 'object' && held !== null) {
+		const r = start(locate(d.text, at, d.format, d.reading));
+		const listed = at
+			.slice(d.format === 'markdown' ? 2 : 0)
+			.some((k) => typeof k === 'number');
+		return r && listed ? withRow(d, r) : r;
+	}
+	const probe = editValue(d.text, at, '0', d.format, d.name, d.reading);
+	return probe.refused
+		? undefined
+		: withRow(d, {
+				start: probe.range.start,
+				end: probe.range.start + probe.was.length
+			});
+}
+
+/** Finds the cell or value at `r` in a markdown file's table or block of data, for one that was at `was`. */
+function cellIn(text: string, r: TextRange, was: Path): Path | undefined {
+	const i = markdownLayout(text).blocks.findIndex(
+		({ range }) => range.start <= r.start && r.end <= range.end
+	);
+	const block = markdownLayout(text).blocks[i];
+	if (was[2] === 'rows') {
+		const row = block?.rows?.findIndex(
+			(x) => x.start <= r.start && r.end <= x.end
+		);
+		return row === undefined || row < 0
+			? undefined
+			: ['blocks', i, 'rows', row, ...was.slice(4)];
+	}
+	const fence = i < 0 ? undefined : fenceCode(text, i);
+	if (!fence) return undefined;
+	const { code, format } = fence;
+	const inside = Math.min(r.start + 1, r.end) - code.start;
+	return [
+		'blocks',
+		i,
+		'value',
+		...pathAt(text.slice(code.start, code.end), inside, format)
+	];
+}
+
+/** Gives the path of what is at `r` in the document as it is now, for something that was at `was`. */
+function pathOf(d: EditedDocument, r: TextRange, was: Path): Path | undefined {
+	if (d.format === 'markdown' && was[0] === 'blocks') {
+		if (was[2] === 'text' && was.length > 3) {
+			const at = proseFound(d.text, r, was.length === 5);
+			return (
+				at && [
+					'blocks',
+					at.block,
+					'text',
+					at.part,
+					...(at.item === undefined ? [] : [at.item])
+				]
+			);
+		}
+		if (was.length <= 3) {
+			const i = markdownLayout(d.text).blocks.findIndex(
+				(b) => b.range.start === r.start
+			);
+			return i < 0 ? undefined : ['blocks', i, ...was.slice(2)];
+		}
+		return cellIn(d.text, r, was);
+	}
+	return pathAt(d.text, Math.min(r.start + 1, r.end), d.format, d.reading);
+}
+
 export class ValueEdits implements ValueEditing {
 	readonly #doc: () => EditedDocument;
+	/** Holds the document's own edits, where these are ones started on a text (`started`). */
+	readonly #whole: ValueEdits;
+	/** Holds the document as it was when these edits started; unset, they go by the one shown. */
+	readonly #from: EditedDocument | undefined;
+	/** Says these edits wrote what they were started for: what they were on is theirs, wherever it is now. */
+	#wrote = false;
+	/** Holds the text the changes kept below were made to, one after another. */
+	#known = '';
+	/** Holds the last text written while the page still shows the one before: a host may take a moment to show it. */
+	#written: { shown: string; text: string } | undefined;
+	/** Ends once the last write has: each works on what the one before left. */
+	#writing: Promise<unknown> = Promise.resolve();
 	/** Holds the changes made, the last one last: what Undo takes back. */
 	#done: Made[] = [];
 	/** Holds the changes taken back, for Redo; a new change empties it. */
 	#undone: Made[] = [];
 
-	constructor(doc: () => EditedDocument) {
+	constructor(doc: () => EditedDocument, whole?: ValueEdits) {
 		this.#doc = doc;
+		this.#whole = whole ?? this;
+		// Read whole: its fields may be getters of what shows.
+		this.#from = whole && { ...doc() };
+	}
+
+	started(): ValueEditing {
+		return new ValueEdits(this.#doc, this.#whole);
+	}
+
+	/** Gives the document the paths given here are of. */
+	#paths(): EditedDocument {
+		return this.#from ?? this.#doc();
+	}
+
+	/** Gives the text the host has now, as far as the page knows. */
+	#text(): string {
+		const shown = this.#doc().text;
+		const w = this.#whole.#written;
+		return w?.shown === shown ? w.text : shown;
+	}
+
+	now(path: Path): Path | undefined {
+		const from = this.#from;
+		const d = this.#doc();
+		if (!from || this.#wrote || from.text === d.text || !path.length)
+			return path;
+		// The one place of its kind.
+		if (isFrontMatter(from, path)) return path;
+		const was = rangeOf(from, path);
+		const r = was && rangeAfter(was, from.text, d.text);
+		const at = r && pathOf(d, r, path);
+		const before = at && readPath(from.value, path);
+		if (!at || at.length !== before!.length) return undefined;
+		// Only places in lists move: a field of another name is another field.
+		const skipped = at.length - path.length;
+		return at.every((k, i) => k === before![i] || typeof k === 'number')
+			? path.map((k, i) => (typeof k === 'number' ? at[i + skipped] : k))
+			: undefined;
 	}
 
 	get on() {
@@ -175,7 +358,7 @@ export class ValueEdits implements ValueEditing {
 	}
 
 	written(shown: Path): string | undefined {
-		const d = this.#doc();
+		const d = this.#paths();
 		return writtenValue(
 			d.text,
 			readPath(d.value, shown),
@@ -185,21 +368,34 @@ export class ValueEdits implements ValueEditing {
 		);
 	}
 
+	refused(shown: Path, value: unknown): string | undefined {
+		const d = this.#paths();
+		const at = readPath(d.value, shown);
+		// Something else is there: the page made this value up, or shows it by a path of its own.
+		if (!Object.is(valueAt(queried(d.value), at), value))
+			return t(REFUSED.place);
+		if (this.written(shown) !== undefined) return undefined;
+		const probe = editValue(d.text, at, '0', d.format, d.name, d.reading);
+		return t(REFUSED[probe.refused ?? 'place']);
+	}
+
 	write(shown: Path, to: string): Promise<string | undefined> {
-		return this.#make((d) =>
-			editValue(
-				d.text,
-				readPath(d.value, shown),
-				to,
-				d.format,
-				d.name,
-				d.reading
-			)
+		return this.#make(
+			(d) =>
+				editValue(
+					d.text,
+					readPath(d.value, shown),
+					to,
+					d.format,
+					d.name,
+					d.reading
+				),
+			{ value: true }
 		);
 	}
 
 	table(table: Path): string[] | undefined {
-		const d = this.#doc();
+		const d = this.#paths();
 		return tableColumns(d.text, table, d.format, d.reading);
 	}
 	addRow = (table: Path, cells: Record<string, string>) =>
@@ -217,35 +413,30 @@ export class ValueEdits implements ValueEditing {
 	renameColumn = (table: Path, column: string, to: string) =>
 		this.#make(
 			(d) => renameColumn(d.text, table, column, to, d.format, d.reading),
-			{
-				kind: 'column',
-				table,
-				from: column,
-				to
-			}
+			{ rename: { kind: 'column', table, from: column, to } }
 		);
 
 	prose(part: Path): string | undefined {
-		const d = this.#doc();
+		const d = this.#paths();
 		if (isFrontMatter(d, part)) return frontMatterSource(d.text);
 		const at = proseAt(d, part);
 		return at && proseSource(d.text, at);
 	}
 	writeProse = (part: Path, to: string) =>
-		isFrontMatter(this.#doc(), part)
-			? this.#make(
-					(d) => editFrontMatter(d.text, to),
-					undefined,
-					FRONT_MATTER_REFUSED
-				)
+		isFrontMatter(this.#paths(), part)
+			? this.#make((d) => editFrontMatter(d.text, to), {
+					refused: FRONT_MATTER_REFUSED
+				})
 			: this.#make(
 					(d) => {
 						const at = proseAt(d, part);
 						return at ? editProse(d.text, at, to) : { refused: 'place' };
 					},
-					this.#blockRenamed(part, to),
-					PROSE_REFUSED,
-					true
+					{
+						rename: this.#blockRenamed(part, to),
+						refused: PROSE_REFUSED,
+						land: true
+					}
 				);
 
 	insertProse = (after: Path, to: string) =>
@@ -254,9 +445,7 @@ export class ValueEdits implements ValueEditing {
 				const at = insertAt(d, after);
 				return at ? insertProseAt(d.text, at, to) : { refused: 'place' };
 			},
-			undefined,
-			PROSE_REFUSED,
-			true
+			{ refused: PROSE_REFUSED, land: true }
 		);
 
 	/**
@@ -264,7 +453,7 @@ export class ValueEdits implements ValueEditing {
 	 * fence gives it (` ```csv #sales ` → `#orders`): the options that name it follow.
 	 */
 	#blockRenamed(part: Path, to: string): Renamed | undefined {
-		const d = this.#doc();
+		const d = this.#paths();
 		const at = proseAt(d, part);
 		const was = at && proseSource(d.text, at);
 		return was ? fenceRenamed(was, to) : undefined;
@@ -274,7 +463,7 @@ export class ValueEdits implements ValueEditing {
 	 * over, added, or taken off where `name` is empty. A name changed is followed through the options.
 	 */
 	nameBlock = (block: Path, name: string) => {
-		const d = this.#doc();
+		const d = this.#paths();
 		const i = block[0] === 'blocks' ? block[1] : undefined;
 		if (d.format !== 'markdown' || typeof i !== 'number')
 			return Promise.resolve(t(REFUSED.place));
@@ -286,7 +475,7 @@ export class ValueEdits implements ValueEditing {
 						edit.text.slice(edit.range.start, edit.range.end)
 					)
 				: undefined;
-		return this.#make(() => edit, rename);
+		return this.#make(() => edit, { rename });
 	};
 	toggleTask = (part: Path, n: number) =>
 		this.#make((d) => {
@@ -294,33 +483,136 @@ export class ValueEdits implements ValueEditing {
 			return at ? toggleTask(d.text, at, n) : { refused: 'place' };
 		});
 
-	/** Hands the host the change an edit makes to the text, and keeps it to take back; resolves to what went wrong. */
-	async #make(
+	/**
+	 * Hands the host the change an edit makes to the text its paths are of, at the place it has in the text now,
+	 * and keeps it to take back; resolves to what went wrong. One after another: a write in flight leaves
+	 * a text the next one goes into.
+	 */
+	#make(
 		work: (d: EditedDocument) => TextEdit,
-		rename?: Renamed,
-		refused: Record<EditRefusal, PlainKey> = REFUSED,
-		/** Has a table the change writes take the keyboard once it shows (`landing`). */
-		land = false
+		{
+			rename,
+			refused = REFUSED,
+			land = false,
+			value = false
+		}: {
+			rename?: Renamed;
+			refused?: Record<EditRefusal, PlainKey>;
+			/** Has a table the change writes take the keyboard once it shows (`landing`). */
+			land?: boolean;
+			/** Says the change is of a value, which its keys name. */
+			value?: boolean;
+		} = {}
 	): Promise<string | undefined> {
-		const d = this.#doc();
-		if (!d.write) return t(REFUSED.place);
-		const edit = work(d);
-		if (edit.refused) return t(refused[edit.refused]);
-		if (edit.text === d.text) return undefined;
-		const { start } = edit.range;
-		const change: TextChange = {
-			start,
-			end: start + edit.was.length,
-			text: edit.text.slice(start, edit.range.end),
-			was: edit.was
+		const from = { ...this.#paths() };
+		const edit = work(from);
+		if (edit.refused) return Promise.resolve(t(refused[edit.refused]));
+		if (edit.text === from.text) return Promise.resolve(undefined);
+		const whole = this.#whole;
+		const { start, end } = edit.range;
+		const was = withRow(from, { start, end: start + edit.was.length });
+		const keys = value ? keysIn(from, was) : undefined;
+		const made = whole.#inTurn(async () => {
+			const d = whole.#doc();
+			if (!d.write) return t(REFUSED.place);
+			const text = whole.#text();
+			const at = rangeAfter(was, from.text, text);
+			if (
+				!at
+				|| (text !== from.text && value && keysIn(from, at, text) !== keys)
+			)
+				return t('table.editStale');
+			const { row = was } = was;
+			const beside = [was.start - row.start, row.end - was.end] as const;
+			const change: Change = {
+				...at,
+				text: edit.text.slice(start, end),
+				was: edit.was
+			};
+			this.#wrote = true;
+			const problem = await d.write({
+				...change,
+				of: text,
+				row: { start: at.start - beside[0], end: at.end + beside[1] }
+			});
+			if (problem !== undefined) {
+				this.#wrote = false;
+				return problem;
+			}
+			whole.#follow(text);
+			whole.#done.push({ change, rename, beside, keys });
+			whole.#undone = [];
+			const next = whole.#wroteText(d.text, applied(text, change));
+			if (rename) d.renamed?.(rename);
+			if (land)
+				whole.landing = tableWritten(next, {
+					start: at.start,
+					end: at.start + change.text.length
+				});
+			return undefined;
+		});
+		return made;
+	}
+
+	/** Runs `work` once the write before it has ended. */
+	#inTurn<T>(work: () => Promise<T>): Promise<T> {
+		const run = this.#writing.then(work);
+		this.#writing = run.catch(() => undefined);
+		return run;
+	}
+
+	/** Remembers the text a write left, which the page shows now or in a moment. */
+	#wroteText(shown: string, text: string): string {
+		this.#known = text;
+		this.#written = this.#doc().text === text ? undefined : { shown, text };
+		return text;
+	}
+
+	/**
+	 * Moves the kept changes to where they are in `text`, which someone else changed since the last of them: each
+	 * lies before or after what changed, or it is forgotten, and so is every one that comes after it.
+	 */
+	#follow(text: string) {
+		const shift = shiftBetween(this.#known, text);
+		if (!shift) return;
+		const known = this.#known;
+		this.#known = text;
+		const moved = (steps: Made[], back: boolean) => {
+			// The last one lies in the text known, so its row and what is beside it are compared there.
+			const last = steps.at(-1);
+			if (!last) return [];
+			const first = back ? inverse(last.change) : last.change;
+			const at = { ...first, row: rowOfMade(last, first) };
+			if (!rangeAfter(at, known, text, shift)) return [];
+			let { before, after } = shift;
+			const out: Made[] = [];
+			for (const made of steps.toReversed()) {
+				const c = back ? inverse(made.change) : made.change;
+				const row = rowOfMade(made, c);
+				// Those before the last by their row and a character on: what is beside it is the same too.
+				const on = made === last ? 0 : 1;
+				const by = movedBy(
+					{ start: row.start - on, end: row.end + on },
+					{ before, after, by: shift.by }
+				);
+				if (by === undefined) break;
+				// In the text this step leaves, what is alike ends at it where it lies past the change, and what
+				// changed is further on by as much as it grows where it lies before.
+				if (c.end <= before) {
+					const grown = c.text.length - (c.end - c.start);
+					before += grown;
+					after = Math.max(after, c.end) + grown;
+				} else before = Math.min(before, c.start);
+				const { start, end } = made.change;
+				out.push({
+					...made,
+					change: { ...made.change, start: start + by, end: end + by }
+				});
+			}
+			return out.reverse();
 		};
-		const problem = await d.write(change);
-		if (problem !== undefined) return problem;
-		this.#done.push({ change, ...(rename && { rename }) });
-		this.#undone = [];
-		if (rename) d.renamed?.(rename);
-		if (land) this.landing = tableWritten(edit.text, edit.range);
-		return undefined;
+		this.#done = moved(this.#done, true);
+		this.#undone = moved(this.#undone, false);
 	}
 
 	/**
@@ -333,34 +625,45 @@ export class ValueEdits implements ValueEditing {
 	};
 
 	/**
-	 * Takes the last change back (`from` the changes made), or makes the last one taken back again.
-	 * Text that no longer holds what the change left there was changed elsewhere since: nothing is
-	 * written, and what was kept is forgotten, as its places no longer hold.
+	 * Takes the last change back, or makes the last one taken back again. Text changed elsewhere since: the
+	 * change is where #follow finds it, and nothing is written where it finds none.
 	 */
-	async #step(from: Made[], to: Made[], back: boolean) {
-		const made = from.pop();
-		const d = this.#doc();
-		if (!made || !d.write) return;
-		const { change, rename } = made;
-		const apply = back ? inverse(change) : change;
-		if (d.text.slice(apply.start, apply.end) !== apply.was) {
-			this.#done = [];
-			this.#undone = [];
-			return;
-		}
-		if ((await d.write(apply)) !== undefined) {
-			from.push(made);
-			return;
-		}
-		to.push(made);
-		// A rename taken back is one the other way, for the host to follow as it did the first.
-		if (rename && back)
-			d.renamed?.({ ...rename, from: rename.to, to: rename.from });
-		else if (rename) d.renamed?.(rename);
-	}
+	#step = (back: boolean) =>
+		this.#inTurn(async () => {
+			const d = this.#doc();
+			if (!d.write) return;
+			const text = this.#text();
+			this.#follow(text);
+			const [from, to] = back
+				? [this.#done, this.#undone]
+				: [this.#undone, this.#done];
+			const made = from.pop();
+			if (!made) return;
+			const { change, rename, keys } = made;
+			const apply = back ? inverse(change) : change;
+			const there =
+				text.slice(apply.start, apply.end) === apply.was
+				&& (keys === undefined || keysIn(d, apply, text) === keys);
+			if (!there) {
+				this.#done = [];
+				this.#undone = [];
+				return;
+			}
+			const row = rowOfMade(made, apply);
+			if ((await d.write({ ...apply, of: text, row })) !== undefined) {
+				from.push(made);
+				return;
+			}
+			to.push(made);
+			this.#wroteText(d.text, applied(text, apply));
+			// A rename taken back is one the other way, for the host to follow as it did the first.
+			if (rename && back)
+				d.renamed?.({ ...rename, from: rename.to, to: rename.from });
+			else if (rename) d.renamed?.(rename);
+		});
 
-	undo = () => this.#step(this.#done, this.#undone, true);
-	redo = () => this.#step(this.#undone, this.#done, false);
+	undo = () => this.#step(true);
+	redo = () => this.#step(false);
 
 	/**
 	 * Takes Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y while editing is on, or a change was made with it off (a cell

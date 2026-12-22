@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip.svelte.ts';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { isShortNumberList } from '@arbitrary-ui/core/infer/shape';
 	import { untrack } from 'svelte';
 	import {
 		objectInvalidTitle,
@@ -10,6 +9,13 @@
 		revealBelow,
 		settings
 	} from './context';
+	import {
+		isPrimitive,
+		isShortNumberList
+	} from '@arbitrary-ui/core/infer/shape';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { changeable } from './Changeable.svelte';
+	import { FieldEdits } from './field-edits.svelte';
 	import ShowMore from './ShowMore.svelte';
 	import Value from './Value.svelte';
 
@@ -56,34 +62,93 @@
 			: undefined;
 	/** A list of plain text reads as bullet points; a position only means something in data. */
 	const prose = $derived(items.every((item) => typeof item === 'string'));
+
+	/** Names an item to a screen reader by its place, counted from 1. */
+	const itemLabel = (i: number) => t('value.listItem', { n: String(i + 1) });
+	/** Changes the items that are values in place; an object's fields are its own. */
+	const edits = new FieldEdits(s, () =>
+		visible.flatMap((item, i) =>
+			isPrimitive(item)
+				? {
+						id: String(i),
+						path: [...path, i],
+						value: item,
+						key,
+						options:
+							itemOptions(item, [...path, i]) ?? optionsAt(s, [...path, i]),
+						label: itemLabel(i)
+					}
+				: []
+		)
+	);
+	/** Gives an item's place where its value can be changed (`data-change`). */
+	const changeId = (item: unknown, i: number) =>
+		edits.able && isPrimitive(item) ? String(i) : undefined;
 </script>
 
 {#if items.length === 1}
+	{const onlyReadonly = $derived(
+		isPrimitive(items[0]) ? edits.readonly([...path, 0], items[0]) : undefined
+	)}
 	<!-- One item needs no numbering or card; it reads as the value itself, at the list's level
 	     (its sections open as the list's would). A list in a list still counts, so nesting stays capped. -->
 	<div
-		class="au-list au-single single"
+		class={[
+			'au-list au-single single',
+			{ 'au-editing': edits.on, 'au-changeable': changeId(items[0], 0) }
+		]}
+		{@attach tooltip(() => onlyReadonly)}
+		{@attach edits.listen}
 		data-path={pathAttr(s, [...path, 0])}
+		data-change={changeId(items[0], 0)}
 	>
-		<Value
-			value={items[0]}
-			{key}
-			path={[...path, 0]}
-			depth={Array.isArray(items[0]) ? depth + 1 : depth}
-		/>
+		{#snippet only()}
+			<Value
+				value={items[0]}
+				{key}
+				path={[...path, 0]}
+				depth={Array.isArray(items[0]) ? depth + 1 : depth}
+			/>
+		{/snippet}
+		{#if isPrimitive(items[0])}
+			{@render changeable(
+				edits,
+				'0',
+				itemLabel(0),
+				items[0],
+				onlyReadonly,
+				only
+			)}
+		{:else}
+			{@render only()}
+		{/if}
 	</div>
 {:else}
 	<svelte:element
 		this={prose ? 'ul' : 'ol'}
-		class="au-list list"
+		class={['au-list list', { 'au-editing': edits.on }]}
+		{@attach edits.listen}
 	>
 		{#each visible as item, i (i)}
 			{const invalid = $derived(objectInvalidTitle(s, [...path, i]))}
+			{const readonly = $derived(
+				isPrimitive(item) ? edits.readonly([...path, i], item) : undefined
+			)}
 			<!-- Baseline-aligned: the marker sits on the first line of its item's text. -->
 			<li
-				class={['au-item', { 'au-invalid': !!invalid }]}
-				{@attach tooltip(() => invalid)}
+				class={[
+					'au-item',
+					{
+						'au-invalid': !!invalid,
+						'au-changeable': changeId(item, i),
+						'au-readonly': !!readonly
+					}
+				]}
+				{@attach tooltip(
+					() => [invalid, readonly].filter(Boolean).join('\n') || undefined
+				)}
 				data-index={i}
+				data-change={changeId(item, i)}
 				data-path={pathAttr(s, [...path, i])}
 			>
 				{#if prose || indexes}
@@ -98,13 +163,27 @@
 				<div
 					class={['content', { 'au-boxed': boxed(item), boxed: boxed(item) }]}
 				>
-					<Value
-						value={item}
-						{key}
-						fieldOptions={itemOptions(item, [...path, i])}
-						path={[...path, i]}
-						depth={depth + 1}
-					/>
+					{#snippet shown()}
+						<Value
+							value={item}
+							{key}
+							fieldOptions={itemOptions(item, [...path, i])}
+							path={[...path, i]}
+							depth={depth + 1}
+						/>
+					{/snippet}
+					{#if isPrimitive(item)}
+						{@render changeable(
+							edits,
+							String(i),
+							itemLabel(i),
+							item,
+							readonly,
+							shown
+						)}
+					{:else}
+						{@render shown()}
+					{/if}
 				</div>
 			</li>
 		{/each}

@@ -594,9 +594,23 @@
 			const read = parseSpelled(text.text, text.format);
 			carrySpellings(valueAt(read, shownPath), doc.value);
 		},
-		// A masked or selected value isn't the text's: nothing of it is edited.
+		// A selected value isn't at its place in the text: nothing of it is edited. Of a masked document,
+		// what the masks leave is; in markdown, a text's field would show what they hide.
 		get edit() {
-			return doc.value === value ? edit : undefined;
+			if (doc.value === value) return edit;
+			return masked !== asRead
+				&& unmaskedDoc.value === value
+				&& !(value instanceof MarkdownDoc)
+				? edit
+				: undefined;
+		},
+		maskedAt(at: Path) {
+			if (masked === asRead || listed) return false;
+			const inside = at.slice(shownPath.length);
+			return !Object.is(
+				valueAt(doc.value, inside),
+				valueAt(unmaskedDoc.value, inside)
+			);
 		},
 		get choices() {
 			return choices;

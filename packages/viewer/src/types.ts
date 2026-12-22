@@ -93,6 +93,13 @@ export interface TextChange {
 	text: string;
 	/** Holds what the range holds now, for the host to check against its own text before it writes. */
 	was: string;
+	/**
+	 * Holds the text the change was made on, which the places count in. A host whose text is another by now
+	 * finds them in it with `rangeAfter` (core's text-shift.ts), or writes nothing.
+	 */
+	of: string;
+	/** Holds the row the change is in, in `of` (core's rowAround): `rangeAfter` finds the place where all of it still is. */
+	row?: TextRange;
 }
 
 /** Describes what a viewer shows: the text as opened, and how to show it. */

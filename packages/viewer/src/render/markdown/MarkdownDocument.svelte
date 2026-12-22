@@ -3,7 +3,7 @@
 		markdownDocHtml,
 		type MarkdownDoc
 	} from '@arbitrary-ui/core/infer/markdown';
-	import { pathAttr, settings } from '../context';
+	import { pathAttr, settings, type ValueEditing } from '../context';
 	import Markdown, { markdownOptions } from './Markdown.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import MarkdownContents from './MarkdownContents.svelte';
@@ -23,6 +23,7 @@
 	import MarkdownEmbed from './MarkdownEmbed.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import MarkdownToc from './MarkdownToc.svelte';
+	import NotInPlace from '../NotInPlace.svelte';
 	import Value from '../Value.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { enclosingWebImages, pageWebImages } from '../web-images.svelte';
@@ -128,15 +129,16 @@
 	);
 	/** Holds the front matter's open field: what it held when opened, and what is typed. */
 	// Raw: the field writes into its draft, which nothing here follows.
-	let front = $state.raw<{ was: string; draft: Draft }>();
+	let front = $state.raw<{ was: string; draft: Draft; edit: ValueEditing }>();
 	/** Holds the front matter as written now, for its field. */
 	const frontSource = $derived(
 		editsFront || front ? s.edit?.prose(FRONT) : undefined
 	);
 	function openFront() {
 		const source = s.edit?.prose(FRONT);
-		if (source === undefined) return;
+		if (!s.edit || source === undefined) return;
 		front = {
+			edit: s.edit.started(),
 			was: source,
 			draft: { text: source, caret: 0, focused: true, busy: false }
 		};
@@ -160,7 +162,8 @@
 					note={frontSource === front.was
 						? undefined
 						: t('value.markdownEditChanged')}
-					save={(to) => s.edit?.writeProse(FRONT, to) ?? Promise.resolve('')}
+					save={(to) =>
+						front?.edit.writeProse(FRONT, to) ?? Promise.resolve('')}
 					onclose={() => (front = undefined)}
 				/>
 			{:else if editsFront}
@@ -183,16 +186,10 @@
 						}
 					}}
 				>
-					<Value
-						value={doc.frontMatter}
-						path={at('frontMatter')}
-					/>
+					{@render frontFields()}
 				</div>
 			{:else}
-				<Value
-					value={doc.frontMatter}
-					path={at('frontMatter')}
-				/>
+				{@render frontFields()}
 			{/if}
 		{/if}
 		<!-- Before the first block, after the front matter: the others go after each block. -->
@@ -288,6 +285,16 @@
 		/>
 	{/if}
 </article>
+
+{#snippet frontFields()}
+	<!-- Opened as written, whole: its fields aren't changed one by one. -->
+	<NotInPlace why="whole">
+		<Value
+			value={doc.frontMatter}
+			path={at('frontMatter')}
+		/>
+	</NotInPlace>
+{/snippet}
 
 <style>
 	@layer reset, base, components;

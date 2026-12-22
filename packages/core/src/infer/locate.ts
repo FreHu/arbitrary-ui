@@ -149,7 +149,7 @@ export function valueRange(
 	else if (format === 'yaml') r = exactYaml(text, path);
 	else if (format === 'csv') {
 		const place = csvPlace(text, path, reading.header);
-		r = place?.exact ? place.range : undefined;
+		r = place?.exact ? place.range : place?.value;
 	}
 	return r && unquoted(text, r);
 }
@@ -294,20 +294,39 @@ const locateDelimited = (text: string, path: Path, header?: boolean) =>
  * (readsAsGrid), as the reading reads it. Only the whole file: a table's text inside it reads as a
  * table whatever it holds.
  */
-const csvPlace = (text: string, path: Path, header?: boolean) =>
+const csvPlace = (
+	text: string,
+	path: Path,
+	header?: boolean
+): CsvPlace | undefined =>
 	readsAsGrid(text)
 		? gridPlace(gridOf(text), path)
 		: delimitedPlace(text, path, header);
 
 /**
- * Finds what locateDelimited finds, and whether it is the value at `path` alone: a row asked for, or
- * its field. A detail's line holds its name too.
+ * Says where a path leads in a CSV, and whether that is the value alone (`exact`): a row asked for, or
+ * its field. A detail's line holds its name too: `value` is its value's own place.
  */
+interface CsvPlace {
+	range: TextRange;
+	exact: boolean;
+	value?: TextRange;
+}
+
+/** Moves a place found in a part of the text to where that part starts. */
+const placeShifted = (p: CsvPlace | undefined, by: number) =>
+	p && {
+		...p,
+		range: shifted(p.range, by),
+		value: p.value && shifted(p.value, by)
+	};
+
+/** Finds what locateDelimited finds, with the value's own place. */
 function delimitedPlace(
 	text: string,
 	path: Path,
 	header?: boolean
-): { range: TextRange; exact: boolean } | undefined {
+): CsvPlace | undefined {
 	const sections = sectionsOf(text);
 	if (sections) {
 		const found = sectionRow(sections, path);
@@ -324,7 +343,7 @@ function delimitedPlace(
 			inner,
 			header
 		);
-		return found && { ...found, range: shifted(found.range, section.start) };
+		return placeShifted(found, section.start);
 	}
 	const blocks = blocksOf(text);
 	if (blocks) {
@@ -338,7 +357,7 @@ function delimitedPlace(
 			inner,
 			header
 		);
-		return found && { ...found, range: shifted(found.range, block.start) };
+		return placeShifted(found, block.start);
 	}
 	const { details, table, notes, notesKey, totals, totalsKey, ...first } =
 		delimitedRows(text, 1, header);
@@ -365,7 +384,8 @@ function delimitedPlace(
 			return (
 				detail && {
 					range: { start: detail.start, end: detail.end },
-					exact: false
+					exact: false,
+					value: path.length === 1 ? detail.at : undefined
 				}
 			);
 		}

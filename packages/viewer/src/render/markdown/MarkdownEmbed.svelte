@@ -13,6 +13,7 @@
 	import { untrack } from 'svelte';
 	import {
 		pathAttr,
+		markNotInPlace,
 		setSettings,
 		settings,
 		type RenderSettings
@@ -108,6 +109,7 @@
 		check.run(value, beside?.schema, beside?.schemaFiles);
 	});
 	$effect(() => () => check.stop());
+	markNotInPlace('elsewhere');
 	setSettings(
 		Object.create(s, {
 			auiOptions: { get: () => auiOptions },

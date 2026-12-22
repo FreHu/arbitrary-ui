@@ -61,6 +61,28 @@ export interface ProsePlace {
 	item?: number;
 }
 
+/** Finds where an element of the text (or a list's item) is; undefined where the text has no such element. */
+export const proseRange = (text: string, at: ProsePlace) =>
+	partRange(text, markdownLayout(text), at);
+
+/** Finds the element of the text (or the list's item) that is at `r`, or starts there where `r` is a part of it. */
+export function proseAt(
+	text: string,
+	r: TextRange,
+	item: boolean
+): ProsePlace | undefined {
+	for (const [block, { parts }] of markdownLayout(text).blocks.entries())
+		for (const [part, p] of (parts ?? []).entries()) {
+			if (r.start < p.start || r.start >= p.end) continue;
+			if (!item) return p.start === r.start ? { block, part } : undefined;
+			const n = listItems(text.slice(p.start, p.end)).findIndex(
+				(i) => p.start + i.start === r.start
+			);
+			return n < 0 ? undefined : { block, part, item: n };
+		}
+	return undefined;
+}
+
 /**
  * Gives an element of the text (or a list's item) as written, its markdown: what a field opens on.
  * Undefined where the text has no such element.

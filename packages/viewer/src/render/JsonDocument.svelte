@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { isOpenApi } from '@arbitrary-ui/core/infer/formats/openapi';
-	import { markOpenApi } from './context';
+	import { markNotInPlace, markOpenApi } from './context';
 	import Value from './Value.svelte';
 
 	/**
@@ -26,6 +26,7 @@
 	} = $props();
 
 	markOpenApi(() => isOpenApi(value));
+	markNotInPlace('elsewhere');
 </script>
 
 <Value

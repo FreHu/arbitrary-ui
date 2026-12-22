@@ -1,0 +1,459 @@
+// Edits a text that someone else changes meanwhile: an edit goes to what it was started on, or nowhere.
+import { describe, expect, it } from 'vitest';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import type { ValueEditing } from '../render/context';
+import { ValueEdits } from './value-edits.svelte';
+
+/** Holds a file open in a viewer, as its host has it. */
+class Open {
+	#shown: { text: string; value: unknown };
+	/** Holds the file's text, ahead of what shows while `slow`. */
+	text: string;
+	/** Has the page show a write only when `shows` is called, as VS Code's preview does. */
+	slow = false;
+	readonly edits: ValueEdits;
+
+	readonly name: string;
+
+	constructor(text: string, name: string, format: TextFormat) {
+		this.text = text;
+		this.name = name;
+		this.#shown = this.#read();
+		this.edits = new ValueEdits(() => ({
+			on: true,
+			...this.#shown,
+			format,
+			name,
+			write: (c) => {
+				expect(c.of).toBe(this.text);
+				expect(this.text.slice(c.start, c.end)).toBe(c.was);
+				this.text =
+					this.text.slice(0, c.start) + c.text + this.text.slice(c.end);
+				if (!this.slow) this.shows();
+				return Promise.resolve(undefined);
+			}
+		}));
+	}
+	#read = () => ({
+		text: this.text,
+		value: parseResponse(this.text, this.name).value
+	});
+	shows() {
+		this.#shown = this.#read();
+	}
+	/** Has another program write the file. */
+	becomes(text: string) {
+		this.text = text;
+		this.shows();
+	}
+}
+
+type Rows = string[];
+/** Holds a table of the lines `rows`, each an id and a word, in each format. */
+const formats: Record<
+	string,
+	{
+		name: string;
+		format: TextFormat;
+		write: (rows: Rows) => string;
+		row: (i: number) => Path;
+	}
+> = {
+	CSV: {
+		name: 'a.csv',
+		format: 'csv',
+		write: (rows) => `id,word\n${rows.join('\n')}\n`,
+		row: (i) => [i]
+	},
+	JSON: {
+		name: 'a.json',
+		format: 'json',
+		write: (rows) =>
+			`[\n${rows
+				.map((r) => r.split(','))
+				.map(([id, word]) => `\t{ "id": ${id}, "word": "${word}" }`)
+				.join(',\n')}\n]\n`,
+		row: (i) => [i]
+	},
+	'a markdown table': {
+		name: 'a.md',
+		format: 'markdown',
+		write: (rows) =>
+			`# Words\n\n| id | word |\n| - | - |\n${rows
+				.map((r) => `| ${r.replace(',', ' | ')} |`)
+				.join('\n')}\n`,
+		row: (i) => ['blocks', 1, 'rows', i]
+	}
+};
+const ROWS = ['1,aaa', '2,bbb', '3,ccc'];
+
+/** Lists what someone else does to the file while row 2 is being edited, and whether the edit can follow. */
+const changes: [string, Rows, follows: boolean][] = [
+	['adds a row on top', ['9,new', ...ROWS], true],
+	['adds a row right above', ['1,aaa', '9,new', '2,bbb', '3,ccc'], true],
+	['adds a row below', [...ROWS, '9,new'], true],
+	['removes the row above', ROWS.slice(1), true],
+	['removes the row itself', ['1,aaa', '3,ccc'], false],
+	['changes the value', ['1,aaa', '2,xyz', '3,ccc'], false],
+	['sorts the rows', ['3,ccc', '2,bbb', '1,aaa'], false],
+	['changes a row above and one below', ['1,x', '2,bbb', '3,y'], false],
+	['writes the same text again', ROWS, true]
+];
+
+describe.each(Object.entries(formats))(
+	'in %s',
+	(_, { name, format, write, row }) => {
+		const cell = [...row(1), 'word'];
+		const open = () => new Open(write(ROWS), name, format);
+		const with2 = (rows: Rows, by: (r: string) => string | undefined) =>
+			write(rows.flatMap((r) => (r.startsWith('2,') ? (by(r) ?? []) : [r])));
+
+		describe.each(changes)('someone %s', (_what, rows, follows) => {
+			it('while a cell is open', async () => {
+				const f = open();
+				const field = f.edits.started();
+				f.becomes(write(rows));
+				const problem = await field.write(cell, 'mine');
+				expect(problem).toBe(follows ? undefined : t('table.editStale'));
+				expect(f.text).toBe(
+					follows ? with2(rows, () => '2,mine') : write(rows)
+				);
+				// The field shows over its own row, or is told that nobody knows where that is.
+				const again = open();
+				const shown = again.edits.started();
+				again.becomes(write(rows));
+				const at = rows.indexOf('2,bbb');
+				expect(shown.now(cell)).toEqual(
+					follows ? [...row(at), 'word'] : undefined
+				);
+			});
+
+			it('before Ctrl+Z takes a change back', async () => {
+				const f = open();
+				await f.edits.write(cell, 'mine');
+				const theirs = rows.map((r) => (r === '2,bbb' ? '2,mine' : r));
+				f.becomes(write(theirs));
+				await f.edits.undo();
+				expect(f.text).toBe(follows ? write(rows) : write(theirs));
+				await f.edits.redo();
+				expect(f.text).toBe(write(theirs));
+			});
+		});
+
+		// JSON's rows aren't deleted in place.
+		if (format !== 'json')
+			it.each(changes)(
+				'someone %s while a row’s menu is open',
+				async (_w, rows, follows) => {
+					const f = open();
+					const menu = f.edits.started();
+					f.becomes(write(rows));
+					await menu.deleteRow(row(1));
+					const gone = with2(rows, () => undefined);
+					// Someone changed the row's value: the row isn't the one the menu was opened on.
+					expect(f.text).toBe(follows ? gone : write(rows));
+				}
+			);
+
+		// Nor are its columns.
+		if (format !== 'json')
+			it('a column renamed goes by the text it was asked on', async () => {
+				const f = open();
+				const menu = f.edits.started();
+				f.becomes(write([...ROWS, '9,new']));
+				expect(
+					await menu.renameColumn(row(0).slice(0, -1), 'word', 'name')
+				).toBeUndefined();
+				expect(f.text).toBe(write([...ROWS, '9,new']).replace('word', 'name'));
+
+				const g = open();
+				const late = g.edits.started();
+				const theirs = g.text.replace('word', 'term');
+				g.becomes(theirs);
+				expect(
+					await late.renameColumn(row(0).slice(0, -1), 'word', 'name')
+				).toBe(t('table.editStale'));
+				expect(g.text).toBe(theirs);
+			});
+
+		it('several changes are taken back one after another over a row added on top', async () => {
+			const f = open();
+			await f.edits.write(cell, 'longer than it was');
+			await f.edits.write([...row(2), 'word'], 'x');
+			await f.edits.write([...row(0), 'word'], 'first');
+			f.becomes(
+				f.text.replace(
+					write(['1,first']).slice(write([]).trimEnd().length),
+					(r) => r
+				)
+			);
+			const top = write(['9,new', '1,first', '2,longer than it was', '3,x']);
+			f.becomes(top);
+			for (let i = 0; i < 3; i++) await f.edits.undo();
+			expect(f.text).toBe(write(['9,new', ...ROWS]));
+			for (let i = 0; i < 3; i++) await f.edits.redo();
+			expect(f.text).toBe(top);
+		});
+
+		it('a second change goes in though the page doesn’t show the first yet', async () => {
+			const f = open();
+			f.slow = true;
+			const first = f.edits.write(cell, 'longer');
+			const second = f.edits.started().write([...row(2), 'word'], 'last');
+			expect(await Promise.all([first, second])).toEqual([
+				undefined,
+				undefined
+			]);
+			expect(f.text).toBe(write(['1,aaa', '2,longer', '3,last']));
+			await f.edits.undo();
+			expect(f.text).toBe(write(['1,aaa', '2,longer', '3,ccc']));
+		});
+	}
+);
+
+describe('in a markdown text', () => {
+	const TEXT = 'Intro.\n\nFirst one.\n\n- [ ] milk\n- [ ] bread\n\nLast.\n';
+	const open = () => new Open(TEXT, 'a.md', 'markdown');
+	/** Lists the edits: what each does, and what it leaves of TEXT. */
+	const edits: [
+		string,
+		(e: ValueEditing) => Promise<string | undefined>,
+		(text: string) => string
+	][] = [
+		[
+			'a paragraph',
+			(e) => e.writeProse(['blocks', 0, 'text', 1], 'Mine.'),
+			(s) => s.replace('First one.', 'Mine.')
+		],
+		[
+			'a task',
+			(e) => e.toggleTask(['blocks', 0, 'text', 2], 1),
+			(s) => s.replace('[ ] bread', '[x] bread')
+		],
+		[
+			'a new paragraph after one',
+			(e) => e.insertProse(['blocks', 0, 'text', 1], 'New.'),
+			(s) => s.replace('First one.\n', 'First one.\n\nNew.\n')
+		]
+	];
+
+	it.each(edits)('%s goes on where it is', async (_, write, done) => {
+		for (const theirs of [
+			`# Title\n\n${TEXT}`,
+			`| a |\n| - |\n| 1 |\n\n${TEXT}`,
+			`${TEXT}\nThe end.\n`,
+			TEXT.replace('Intro.\n\n', '')
+		]) {
+			const f = open();
+			const field = f.edits.started();
+			f.becomes(theirs);
+			expect(await write(field)).toBeUndefined();
+			expect(f.text).toBe(done(theirs));
+			await f.edits.undo();
+			expect(f.text).toBe(theirs);
+		}
+	});
+
+	it.each(edits)(
+		'%s is refused where its own part changed',
+		async (_, write) => {
+			const f = open();
+			const field = f.edits.started();
+			const theirs = TEXT.replace('First one.', 'Theirs.').replace(
+				'bread',
+				'rye'
+			);
+			f.becomes(theirs);
+			expect(await write(field)).toBe(t('table.editStale'));
+			expect(f.text).toBe(theirs);
+		}
+	);
+
+	it('a cell in a block of data goes on with the block', async () => {
+		const block = '```csv\nid,word\n1,aaa\n2,bbb\n```\n';
+		const f = new Open(`Intro.\n\n${block}`, 'a.md', 'markdown');
+		const field = f.edits.started();
+		const cell = ['blocks', 1, 'value', 1, 'word'];
+		const theirs = `Intro.\n\n| a |\n| - |\n| 1 |\n\n${block.replace('1,aaa', '0,new\n1,aaa')}`;
+		f.becomes(theirs);
+		expect(field.now(cell)).toEqual(['blocks', 2, 'value', 2, 'word']);
+		expect(await field.write(cell, 'mine')).toBeUndefined();
+		expect(f.text).toBe(theirs.replace('bbb', 'mine'));
+	});
+
+	it('tells where an element, an item, a block and front matter are now', () => {
+		const f = open();
+		const field = f.edits.started();
+		f.becomes(`| a |\n| - |\n| 1 |\n\n${TEXT}`);
+		expect(field.now(['blocks', 0, 'text', 1])).toEqual([
+			'blocks',
+			1,
+			'text',
+			1
+		]);
+		expect(field.now(['blocks', 0, 'text', 2, 1])).toEqual([
+			'blocks',
+			1,
+			'text',
+			2,
+			1
+		]);
+		expect(field.now(['frontMatter'])).toEqual(['frontMatter']);
+	});
+});
+
+describe('several changes in one write, at random', () => {
+	interface Item {
+		id: number;
+		n: number;
+		status: string;
+	}
+	const WORDS = ['open', 'done', 'open', 'open', 'new'];
+	/** Writes the items as each kind of file holds them, and says where the status of the one at `i` is. */
+	const kinds: Record<
+		string,
+		{
+			name: string;
+			format: TextFormat;
+			write: (items: Item[]) => string;
+			at: (item: Item, i: number) => Path;
+			read: (value: never) => Partial<Item>[];
+		}
+	> = {
+		'CSV, the status last': {
+			name: 'a.csv',
+			format: 'csv',
+			write: (items) =>
+				`id,n,status\n${items.map((x) => `${x.id},${x.n},${x.status}\n`).join('')}`,
+			at: (_, i) => [i],
+			read: (value) => value
+		},
+		'CSV, the status first': {
+			name: 'a.csv',
+			format: 'csv',
+			write: (items) =>
+				`status,n,id\n${items.map((x) => `${x.status},${x.n},${x.id}`).join('\n')}`,
+			at: (_, i) => [i],
+			read: (value) => value
+		},
+		'JSON over several lines': {
+			name: 'a.json',
+			format: 'json',
+			write: (items) =>
+				`[\n${items.map((x) => `  {\n    "status": "${x.status}",\n    "n": ${x.n},\n    "id": ${x.id}\n  }`).join(',\n')}\n]\n`,
+			at: (_, i) => [i],
+			read: (value) => value
+		},
+		'JSON, in a list inside each item': {
+			name: 'a.json',
+			format: 'json',
+			write: (items) =>
+				`{"orders": [${items.map((x) => `{"in": [{"status": "${x.status}"}], "id": ${x.id}, "n": ${x.n}}`).join(', ')}]}`,
+			at: (_, i) => ['orders', i, 'in', 0],
+			read: (value: { orders: { id: number; in: [Partial<Item>] }[] }) =>
+				value.orders.map((o) => ({ id: o.id, status: o.in[0].status }))
+		},
+		'JSON, by key': {
+			name: 'a.json',
+			format: 'json',
+			write: (items) =>
+				`{\n${items.map((x) => `  "k${x.id}": { "status": "${x.status}", "n": ${x.n} }`).join(',\n')}\n}\n`,
+			at: (item) => [`k${item.id}`],
+			read: (value: Record<string, Partial<Item>>) =>
+				Object.entries(value).map(([k, x]) => ({
+					...x,
+					id: Number(k.slice(1))
+				}))
+		},
+		'JSON in a markdown block': {
+			name: 'a.md',
+			format: 'markdown',
+			write: (items) =>
+				`# T\n\n\`\`\`json\n[${items.map((x) => `{"status": "${x.status}", "id": ${x.id}, "n": ${x.n}}`).join(',\n')}]\n\`\`\`\n`,
+			at: (_, i) => ['blocks', 1, 'value', i],
+			read: (value: { blocks: { value: Partial<Item>[] }[] }) =>
+				value.blocks[1].value
+		},
+		'a markdown table': {
+			name: 'a.md',
+			format: 'markdown',
+			write: (items) =>
+				`# T\n\n| id | n | status |\n| - | - | - |\n${items.map((x) => `| ${x.id} | ${x.n} | ${x.status} |\n`).join('')}`,
+			at: (_, i) => ['blocks', 1, 'rows', i],
+			read: (value: { blocks: { rows: Partial<Item>[] }[] }) =>
+				value.blocks[1].rows
+		}
+	};
+
+	/** Gives the same numbers below `n` on every run. */
+	const dice = (seed: number) => (n: number) => {
+		seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+		return (seed >> 8) % n;
+	};
+
+	/** Removes, adds, moves or changes `count` items, as an agent would before it writes the file once. */
+	function changed(
+		items: Item[],
+		count: number,
+		roll: ReturnType<typeof dice>
+	) {
+		const out = items.map((x) => ({ ...x }));
+		for (let i = 0; i < count; i++) {
+			const at = roll(out.length + 1);
+			const kind = roll(4);
+			const item = { id: 10 + i, n: roll(3), status: WORDS[roll(5)] };
+			if (kind === 0) out.splice(at, 0, item);
+			else if (at === out.length) out.push(item);
+			else if (kind === 1 && out.length > 1) out.splice(at, 1);
+			else if (kind === 2) out[at].n = roll(3);
+			else out.splice(roll(out.length), 0, ...out.splice(at, 1));
+		}
+		return out;
+	}
+
+	it.each(Object.entries(kinds))(
+		'%s: an edit goes to its own item or nowhere, and so does Ctrl+Z',
+		async (_, k) => {
+			const roll = dice(7);
+			const landed = { written: 0, refused: 0, undone: 0 };
+			for (let run = 0; run < 250; run++) {
+				const items = Array.from({ length: 2 + roll(5) }, (_x, i) => ({
+					id: i + 1,
+					n: roll(3),
+					status: WORDS[roll(5)]
+				}));
+				const at = roll(items.length);
+				const mine = items[at];
+				const path = [...k.at(mine, at), 'status'];
+				const file = new Open(k.write(items), k.name, k.format);
+				const undoes = run % 2 === 1;
+				if (undoes) {
+					await file.edits.write(path, 'MINE');
+					items[at] = { ...mine, status: 'MINE' };
+				}
+				const edit = file.edits.started();
+				const now = changed(items, 1 + roll(3), roll);
+				const text = k.write(now);
+				file.becomes(text);
+				if (undoes) await file.edits.undo();
+				else await edit.write(path, 'MINE');
+				if (file.text === text) {
+					landed.refused++;
+					continue;
+				}
+				landed[undoes ? 'undone' : 'written']++;
+				const status = undoes ? mine.status : 'MINE';
+				const held = k.read(parseResponse(file.text, k.name).value as never);
+				expect(held.map((x) => [Number(x.id), x.status])).toEqual(
+					now.map((x) => [x.id, x.id === mine.id ? status : x.status])
+				);
+			}
+			// It isn't kept right by refusing everything.
+			expect(landed.written).toBeGreaterThan(25);
+			expect(landed.undone).toBeGreaterThan(25);
+		}
+	);
+});

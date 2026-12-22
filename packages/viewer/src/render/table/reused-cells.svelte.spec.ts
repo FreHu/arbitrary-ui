@@ -28,7 +28,7 @@ const rows = Array.from({ length: PAGE * 2 }, (_, i) => ({
 	id: i,
 	note:
 		i < PAGE
-			? `Long note ${i}: ${'a word or two more '.repeat(13)}`
+			? `Long note ${i}, ${'a word or two more '.repeat(13)}`
 			: `Short note ${i}, a little over eighty characters long, so the cell clamps it to two lines.`,
 	clicks: i,
 	order: { sku: `S-${i}`, qty: i + 1 }
@@ -42,29 +42,28 @@ const auiOptions = {
 const firstRow = () => bodyRows()[0];
 const nextPage = () =>
 	page.getByRole('button', { name: 'Next page' }).first().click();
-const noteOf = (row: Element) =>
-	row.querySelector<HTMLButtonElement>('td[data-key="note"] button.cell-text')!;
+const arrowOf = (row: Element) =>
+	row.querySelector<HTMLButtonElement>(
+		'td[data-key="note"] [data-cut] > .au-open-below'
+	);
 
 describe('turning a page', () => {
-	it('a note shown whole on one page starts cut short on the next', async () => {
+	it('a note opened on one page starts closed on the next', async () => {
 		await show(rows, auiOptions);
-		await userEvent.click(noteOf(firstRow()));
-		expect(noteOf(firstRow()).getAttribute('aria-expanded')).toBe('true');
+		await expect.poll(() => arrowOf(firstRow())).toBeTruthy();
+		await userEvent.click(arrowOf(firstRow())!);
+		expect(arrowOf(firstRow())!.getAttribute('aria-expanded')).toBe('true');
 		await nextPage();
 		await expect.poll(() => firstRow().textContent).toContain('Short note 3');
-		expect(noteOf(firstRow()).getAttribute('aria-expanded')).not.toBe('true');
+		expect(document.querySelectorAll('td.open-cell')).toHaveLength(0);
 	});
 
 	it('a note that fits its two lines offers nothing to open, after one that ran over', async () => {
 		await show(rows, auiOptions);
-		await expect
-			.poll(() => noteOf(firstRow()).getAttribute('aria-disabled'))
-			.toBe('false');
+		await expect.poll(() => arrowOf(firstRow())).toBeTruthy();
 		await nextPage();
 		await expect.poll(() => firstRow().textContent).toContain('Short note 3');
-		await expect
-			.poll(() => noteOf(firstRow()).getAttribute('aria-disabled'))
-			.toBe('true');
+		await expect.poll(() => arrowOf(firstRow())).toBeNull();
 	});
 
 	it('a plugin’s view starts afresh for the next page’s row', async () => {
@@ -131,7 +130,7 @@ describe('scrolling sideways', () => {
 			b.textContent?.trim().endsWith(': 1')
 		);
 	const shownWhole = () =>
-		firstRow().querySelectorAll('button.cell-text[aria-expanded="true"]');
+		firstRow().querySelectorAll('.au-open-below[aria-expanded="true"]');
 
 	it('a plugin’s view starts afresh for the column scrolled into its place', async () => {
 		await showWide((r, c) => r * 1000 + c, { format: 'counter' });
@@ -143,13 +142,16 @@ describe('scrolling sideways', () => {
 		expect(counted()).toHaveLength(0);
 	});
 
-	it('a note shown whole doesn’t pass to the column scrolled into its place', async () => {
+	it('a note opened doesn’t pass to the column scrolled into its place', async () => {
 		await showWide(
 			(r, c) => `Note ${r}.${c}: ${'a word or two more '.repeat(13)}`,
 			{ width: 300 }
 		);
+		await expect
+			.poll(() => firstRow().querySelector('[data-cut] > .au-open-below'))
+			.toBeTruthy();
 		await userEvent.click(
-			firstRow().querySelector<HTMLButtonElement>('button.cell-text')!
+			firstRow().querySelector('[data-cut] > .au-open-below')!
 		);
 		expect(shownWhole()).toHaveLength(1);
 		await scrollTo(box().scrollWidth);

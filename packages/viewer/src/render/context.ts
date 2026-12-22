@@ -61,6 +61,11 @@ export interface ValueEditing {
 	 * from; empty for a value the text leaves out. Undefined where it can't be changed.
 	 */
 	written(path: Path): string | undefined;
+	/**
+	 * Says why the value at `path`, which the page shows as `shown`, can't be changed: this format isn't
+	 * written, or the text holds no such value there by itself. Undefined where it can.
+	 */
+	refused(path: Path, shown: unknown): string | undefined;
 	/** Writes `to` there; resolves to what went wrong, said under the field, or undefined once done. */
 	write(path: Path, to: string): Promise<string | undefined>;
 	/**
@@ -115,6 +120,17 @@ export interface ValueEditing {
 	landed(): void;
 	/** Ticks the `n`th task's box in that element, or clears it; resolves as `write` does. */
 	toggleTask(part: Path, n: number): Promise<string | undefined>;
+	/**
+	 * Gives the editing of the document as it is now, for a field or a menu that writes later: its paths
+	 * mean the text of now, whatever shows by then. What it writes goes where that place went in the text
+	 * since; where that isn't certain, nothing is written, and it says the text changed.
+	 */
+	started(): ValueEditing;
+	/**
+	 * Tells where the page shows what `path` named when this editing started: a value, an element of
+	 * text, a table. Undefined where it can't be told: it changed too, or was removed.
+	 */
+	now(path: Path): Path | undefined;
 }
 
 export interface RenderSettings {
@@ -185,8 +201,10 @@ export interface RenderSettings {
 	readonly text?: DocumentText;
 	/** Reads the text again for how its numbers are spelled (`16.90`), for what writes the values shown out as text. */
 	readonly spellNumbers?: () => void;
-	/** Edits a value in place (ValueEditing), where the host writes the text and the page shows its values unchanged. */
+	/** Edits a value in place (ValueEditing), where the host writes the text and the page shows its values, some masked. */
 	readonly edit?: ValueEditing;
+	/** Tells whether a mask hides the value at a path, or part of it: it can't be changed. Unset, none does. */
+	readonly maskedAt?: (path: Path) => boolean;
 	/**
 	 * Holds what the reader chose in the view (see ViewChoices): `auiOptions` already shows them, so a
 	 * view reads its options there and sets a choice here. Unset, nothing offers a choice that needs it
@@ -464,6 +482,23 @@ export const markTableScope = (scope: string) => setTableScope(scope);
 /** Names the scope of the table this renders inside, where its choices are kept apart (see ViewChoices). */
 export const tableScope = (): string | undefined =>
 	contextOr<string | undefined>(getTableScope, hasTableScope, () => undefined);
+
+/**
+ * Says why values below aren't changed one by one in the text: `elsewhere`, the text doesn't
+ * hold them by themselves (JSON inside a string, a file a markdown one embeds); `compared`, they are laid side by side, by a path that isn't theirs; `whole`, a click opens
+ * what holds them as written (a markdown file's front matter).
+ */
+export type NotInPlace = 'elsewhere' | 'compared' | 'whole';
+const [getNotInPlace, setNotInPlace, hasNotInPlace] =
+	createContext<NotInPlace>();
+export const markNotInPlace = (why: NotInPlace) => setNotInPlace(why);
+/** Tells whether what renders here has no place of its own in the text (see NotInPlace). */
+export const notInPlace = (): NotInPlace | undefined =>
+	contextOr<NotInPlace | undefined>(
+		getNotInPlace,
+		hasNotInPlace,
+		() => undefined
+	);
 
 const [getOpenApi, setOpenApi, hasOpenApi] = createContext<() => boolean>();
 /**

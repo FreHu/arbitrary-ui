@@ -57,6 +57,7 @@ export function viewerKeys(jumps: boolean, edits = false): KeyGroup[] {
 							{ keys: ['F2', 'Enter'], does: t('keys.editCell') },
 							{ keys: ['Enter', 'Shift+Enter'], does: t('keys.editKeep') },
 							{ keys: ['Tab', 'Shift+Tab'], does: t('keys.editNext') },
+							{ keys: ['Alt+Enter'], does: t('keys.editNewLine') },
 							{ keys: ['Esc'], does: t('keys.editDrop') },
 							{ keys: ['F2'], does: t('keys.editAsWritten') },
 							{ keys: ['Ctrl+Z'], does: t('keys.editUndo') },

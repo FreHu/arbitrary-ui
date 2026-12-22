@@ -211,6 +211,65 @@ describe('editValue in markdown', () => {
 	});
 });
 
+describe('editValue outside a table', () => {
+	/** Changes the value at `path` to `to`; gives the text, with the one place changed marked. */
+	const marked = (
+		text: string,
+		path: (string | number)[],
+		to: string,
+		format: 'json' | 'csv' | 'markdown',
+		name?: string
+	) => {
+		const e = editValue(text, path, to, format, name);
+		if (e.refused) return e.refused;
+		const { start, end } = e.range;
+		return `${e.text.slice(0, start)}«${e.text.slice(start, end)}»${e.text.slice(end)}`;
+	};
+	const order =
+		'{\n  "id": 7, // kept\n  "customer": {"address": {"city": "Brno", "zip": null}},\n  "lines": [{"sku": "A", "price": 10.50}, {"sku": "B"}],\n  "tags": ["x", "y"]\n}\n';
+
+	it('changes a field at any depth of a JSON file, and an item of a list', () => {
+		const change = (path: (string | number)[], to: string) =>
+			marked(order, path, to, 'json');
+		expect(change(['customer', 'address', 'city'], 'Žilina')).toBe(
+			order.replace('Brno', '«Žilina»')
+		);
+		expect(change(['customer', 'address', 'zip'], '60200')).toBe(
+			order.replace('null', '«60200»')
+		);
+		expect(change(['lines', 0, 'price'], '11.00')).toBe(
+			order.replace('10.50', '«11.00»')
+		);
+		expect(change(['tags', 1], 'z')).toBe(order.replace('"y"', '"«z»"'));
+	});
+
+	it('changes the same in a markdown file’s block of data', () => {
+		const md = `# Order\n\n\`\`\`json #order\n${order}\`\`\`\n\nEnd.\n`;
+		expect(
+			marked(
+				md,
+				['blocks', 1, 'value', 'customer', 'address', 'city'],
+				'Praha',
+				'markdown',
+				'order.md'
+			)
+		).toBe(md.replace('Brno', '«Praha»'));
+	});
+
+	it('changes a detail a CSV writes before its table, quoted where it was', () => {
+		const statement =
+			'\uFEFFAccount;12345\nOwner;"Ann; Bob"\nCredit;;3500\n\nDate;Amount;Note\n2026-01-01;10;a\n2026-01-02;20;b\n';
+		const change = (name: string, to: string) =>
+			marked(statement, [name], to, 'csv', 'statement.csv');
+		expect(change('Account', '999')).toBe(statement.replace('12345', '«999»'));
+		expect(change('Owner', 'Eve; Joe')).toBe(
+			statement.replace('Ann; Bob', '«Eve; Joe»')
+		);
+		expect(change('Credit', '1')).toBe(statement.replace('3500', '«1»'));
+		expect(writtenValue(statement, ['Owner'], 'csv')).toBe('Ann; Bob');
+	});
+});
+
 describe('writtenValue', () => {
 	const csv =
 		'id,total,note\n1,10.50,"says ""hi"", twice"\n2,7\n3,8,x\n4,9,y\n5,1,z\n';

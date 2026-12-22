@@ -9,13 +9,16 @@
 		type ColumnKey,
 		type Row
 	} from '@arbitrary-ui/core/infer/shape';
-	import { pathAttr, settings } from '../context';
+	import { markNotInPlace, pathAttr, settings } from '../context';
 	import JsonDocument from '../JsonDocument.svelte';
 	import type { PlaceOf } from './cells';
 	import type { PinOffsets } from './pins.svelte';
 	import Primitive from '../Primitive.svelte';
 	import { PIN_SELECT, type Strip } from './table-view';
 	import Value from '../Value.svelte';
+	import RenameField from './RenameField.svelte';
+	import type { FieldClose, RowEdit } from './row-commands';
+	import { untrack } from 'svelte';
 
 	let {
 		row,
@@ -44,7 +47,7 @@
 			ref: { value: unknown; path?: Path } | undefined;
 			/** Holds where the opened value sits in the document. */
 			at: Path;
-			/** Tells whether the cell holds text too long for its column, shown whole here. */
+			/** Tells whether the cell holds text, shown whole here. */
 			long: boolean;
 			/** Names the value as the cell's Primitive does. */
 			key: string | undefined;
@@ -52,10 +55,16 @@
 			parent: unknown;
 			/** Finds where the cells of the rows it holds sit, for rows taken from a table elsewhere (a group's items). */
 			places?: PlaceOf;
+			/** Changes the value here, in place of showing it. */
+			field?: { edit: RowEdit; ondone: (how: FieldClose) => void };
+			/** Hears a click or a double-click on a text, which may start changing it. */
+			onpress?: (e: MouseEvent) => void;
 		};
 	} = $props();
 
 	const s = settings();
+	// A row is a comparison's as long as it is open.
+	if (untrack(() => compared)) markNotInPlace('compared');
 </script>
 
 {#if compared}
@@ -82,6 +91,16 @@
 						path={[...path, row.key, c]}
 						fieldOptions={optionsOf(c)}
 						depth={depth + 1}
+					/>
+				{:else if c !== KEY_COLUMN && typeof v === 'string'}
+					<!-- All of a text, as a cell opened by itself shows it. -->
+					<Primitive
+						key={String(row.key)}
+						value={v}
+						parent={row.cells}
+						path={[...path, row.key, c]}
+						fieldOptions={optionsOf(c)}
+						open
 					/>
 				{:else if c !== KEY_COLUMN && v !== undefined}
 					<Value
@@ -125,12 +144,19 @@
 			colspan={open.span}
 			data-path={pathAttr(s, at)}
 			class="opened open-cell"
+			onclick={open.long ? open.onpress : undefined}
+			ondblclick={open.long ? open.onpress : undefined}
 		>
 			<div
 				class="open-body"
 				style:width="{open.width - 24}px"
 			>
-				{#if !ref && open.long}
+				{#if open.field}
+					<RenameField
+						edit={open.field.edit}
+						ondone={open.field.ondone}
+					/>
+				{:else if !ref && open.long}
 					<Primitive
 						key={open.key}
 						value={v}

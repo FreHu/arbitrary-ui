@@ -46,7 +46,8 @@ import {
 } from './column-menu';
 import type { ColumnModel } from './column-model.svelte';
 import { choiceBase } from '../../document/view-choices.svelte';
-import { samePath, type RenderSettings } from '../context';
+import { untrack } from 'svelte';
+import { samePath, type RenderSettings, type ValueEditing } from '../context';
 import { likelySeparator } from '@arbitrary-ui/core/infer/list-separator';
 import { below } from '../floating';
 import type { MenuItem } from '../menu';
@@ -128,7 +129,11 @@ export interface TableMenusHost {
 	 */
 	editable: () => string[] | undefined;
 	/** Asks for a name under the table: a new column's after `column`, or `column`'s new one. */
-	askName: (what: 'addColumn' | 'renameColumn', column: ColumnKey) => void;
+	askName: (
+		what: 'addColumn' | 'renameColumn',
+		column: ColumnKey,
+		edit: ValueEditing
+	) => void;
 	/** Runs a change to the table and says what went wrong under it, if anything did. */
 	change: (made: Promise<string | undefined>) => void;
 }
@@ -399,6 +404,11 @@ export class TableMenus {
 	});
 	readonly notes = $derived.by(() => this.#host.fieldOptions()?.notes);
 
+	/** Holds the editing of the text as it is when the menu opens: its row and column are that text's. */
+	readonly #editing = $derived.by(() =>
+		this.menu ? untrack(() => this.#host.settings.edit?.started()) : undefined
+	);
+
 	// Derives the items so check marks follow toggles while the menu stays open.
 	readonly items = $derived.by((): MenuItem[] => {
 		const menu = this.menu;
@@ -451,7 +461,7 @@ export class TableMenus {
 		row: Row['key'] | undefined
 	): MenuItem[] {
 		const h = this.#host;
-		const edit = h.settings.edit;
+		const edit = this.#editing;
 		const names = h.editable();
 		if (!edit || !names) return [];
 		const items: MenuItem[] = [];
@@ -464,11 +474,11 @@ export class TableMenus {
 			items.push(
 				{
 					label: t('table.addColumnAfter'),
-					onclick: () => h.askName('addColumn', column)
+					onclick: () => h.askName('addColumn', column, edit)
 				},
 				{
 					label: t('table.renameColumn'),
-					onclick: () => h.askName('renameColumn', column)
+					onclick: () => h.askName('renameColumn', column, edit)
 				},
 				{
 					label: t('table.deleteColumn'),

@@ -1,23 +1,3 @@
-<script
-	lang="ts"
-	module
->
-	import type { ValueEditing as Editing } from '../context';
-	import type { Draft as KeptDraft } from './prose-editing';
-
-	/**
-	 * Keeps what was typed in a field whose page rendered anew around it (the file changed elsewhere),
-	 * by the document's edits (one per document, so another file never gets it) and the field's place:
-	 * the place's field opens again with it, as prose-editing.ts keeps an element's.
-	 */
-	const kept = new WeakMap<Editing, Map<string, KeptDraft>>();
-	const keptFor = (edit: Editing) => {
-		let mine = kept.get(edit);
-		if (!mine) kept.set(edit, (mine = new Map()));
-		return mine;
-	};
-</script>
-
 <script lang="ts">
 	// Puts a new element down in a markdown file while Edit values is on: a line between two elements
 	// that shows a + under the pointer or the keyboard, and a click there opens an empty field in its
@@ -26,11 +6,11 @@
 	// one after each block and before the first, prose-editing.ts after each element of text.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { untrack } from 'svelte';
 	import IconBlocks from '~icons/lucide/layout-grid';
 	import IconPlus from '~icons/lucide/plus';
-	import type { ValueEditing } from '../context';
+	import { samePath, type ValueEditing } from '../context';
+	import { claimDrafts, keepDraft } from './kept-drafts';
 	import ProseField from './ProseField.svelte';
 	import type { Draft } from './prose-editing';
 
@@ -49,22 +29,35 @@
 	 * Holds what is typed while the field is open; none while it's closed. Raw, as prose-editing.ts
 	 * hands a field its draft: the field writes into it, which nothing here follows.
 	 */
-	let draft = $state.raw<Draft | undefined>(
-		untrack(() => {
-			const mine = keptFor(edit);
-			const was = mine.get(stringify(after));
-			mine.delete(stringify(after));
-			return was && { ...was, busy: false };
-		})
-	);
+	let draft = $state.raw<Draft>();
+	/** Holds the editing the field was opened with, and its place in that text. */
+	let from: { edit: ValueEditing; at: Path } | undefined;
 	let button = $state<HTMLButtonElement>();
 
-	// Typed and not yet written as the page renders anew: kept for the field at this place, and marked
-	// busy, as the field's blur on leaving the page mustn't write it.
-	$effect(() => () => {
-		if (!draft || draft.busy || !draft.text.trim()) return;
-		keptFor(edit).set(stringify(after), { ...draft });
-		draft.busy = true;
+	function open(text: string) {
+		from = { edit: edit.started(), at: after };
+		draft = { text, caret: text.length, busy: false, focused: true };
+	}
+
+	// Typed and not yet written as the page renders anew: kept for the field at this place, wherever that is
+	// then, and marked busy, as the field's blur on leaving the page mustn't write it.
+	$effect(() => {
+		const here = after;
+		const unclaim = claimDrafts(edit, ({ kind, ...kept }, now) => {
+			if (kind !== 'gap' || draft || !samePath(now, here)) return false;
+			from = kept;
+			draft = { ...kept.draft, busy: false };
+			return true;
+		});
+		return () => {
+			unclaim();
+			const typed = untrack(() => draft);
+			if (!from || !typed || typed.busy) return;
+			if (typed.text.trim())
+				keepDraft(edit, { kind: 'gap', ...from, draft: { ...typed } });
+			typed.busy = true;
+			draft = undefined;
+		};
 	});
 </script>
 
@@ -75,7 +68,8 @@
 		{draft}
 		focus={draft.focused}
 		placeholder={t('value.markdownInsertPlaceholder')}
-		save={(to) => edit.insertProse(after, to)}
+		save={(to) =>
+			from?.edit.insertProse(from.at, to) ?? Promise.resolve(undefined)}
 		onclose={() => {
 			draft = undefined;
 			button?.focus({ preventScroll: true });
@@ -88,8 +82,7 @@
 			type="button"
 			aria-label={shown ? undefined : t('value.markdownInsert')}
 			title={t('value.markdownInsertHint')}
-			onclick={() =>
-				(draft = { text: '', caret: 0, busy: false, focused: true })}
+			onclick={() => open('')}
 		>
 			<IconPlus aria-hidden="true" />
 			{#if shown}{t('value.markdownInsert')}{/if}
@@ -98,8 +91,7 @@
 			<!-- The blocks `/` lists, there to see where nothing else is: the field opens on a `/`. -->
 			<button
 				type="button"
-				onclick={() =>
-					(draft = { text: '/', caret: 1, busy: false, focused: true })}
+				onclick={() => open('/')}
 			>
 				<IconBlocks aria-hidden="true" />
 				{t('value.markdownInsertBlock')}

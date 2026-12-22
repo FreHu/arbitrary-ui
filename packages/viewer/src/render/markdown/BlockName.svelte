@@ -5,8 +5,9 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { untrack } from 'svelte';
-	import type { ValueEditing } from '../context';
+	import { samePath, type ValueEditing } from '../context';
 	import { inBackground } from '../in-background';
+	import { sayLost } from '../lost-edit';
 	import { toast } from '../toast';
 
 	let {
@@ -23,16 +24,28 @@
 
 	let text = $state(untrack(() => name));
 	let field = $state<HTMLInputElement>();
-	// A name written elsewhere (Ctrl+Z, the file changed) shows, unless one is being typed.
+	/** Holds the editing of the text a name is being typed on, and the block's place in it. */
+	let from: { edit: ValueEditing; block: Path; name: string } | undefined;
+	// A name written elsewhere (Ctrl+Z, the file changed) shows, unless one is being typed: that stays with its
+	// block, and goes where another block is here now.
 	$effect(() => {
 		const now = name;
-		if (field !== document.activeElement) text = now;
+		const here = block;
+		const at = from?.edit.now(from.block);
+		if (from && at && samePath(at, here)) return;
+		untrack(() => {
+			if (from && text !== from.name) sayLost(text, field);
+			from = undefined;
+			text = now;
+		});
 	});
 
 	async function write() {
 		const to = text.trim();
-		if (to === name) return;
-		const problem = await edit.nameBlock(block, to);
+		const started = from;
+		from = undefined;
+		if (!started || to === name) return;
+		const problem = await started.edit.nameBlock(started.block, to);
 		if (problem === undefined) return;
 		text = name;
 		toast(problem, field, { tone: 'error' });
@@ -50,6 +63,7 @@
 		spellcheck="false"
 		placeholder={t('common.name')}
 		aria-label={t('common.name')}
+		onfocus={() => (from = { edit: edit.started(), block, name })}
 		oninput={() => (text = text.replace(/[^\p{L}\p{N}_-]/gu, ''))}
 		onkeydown={(e) => {
 			if (e.key === 'Enter') {

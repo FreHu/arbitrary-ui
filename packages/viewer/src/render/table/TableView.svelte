@@ -13,6 +13,16 @@
 <script lang="ts">
 	import { inBackground, startInBackground } from '../in-background';
 	import { sayAt, tooltip } from '../tooltip.svelte.ts';
+	import { changeButton } from '../Changeable.svelte';
+	import { placeAmong } from '../field-edits.svelte';
+	import {
+		flipped,
+		readonlyReason,
+		refusalAt,
+		valueEdit,
+		writtenAt,
+		type ChangedValue
+	} from '../value-field';
 	import { oneStopInTree, treeKey } from '../tab-keys';
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
@@ -58,12 +68,6 @@
 	} from '@arbitrary-ui/core/infer/aui';
 	import { showsNothing } from '@arbitrary-ui/core/infer/guards';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
-	import { booleanWrittenAs } from '@arbitrary-ui/core/infer/values/written-as';
-	import {
-		typedDay,
-		typedNumber,
-		type TypedEdit
-	} from '@arbitrary-ui/core/infer/values/typed-edit';
 	import {
 		treeCells,
 		treeMeasure as measureOf,
@@ -79,7 +83,12 @@
 	import { dateFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { distributionFilter, weekHourFilter } from './distribution-filter';
 	import * as picking from './picked-copy';
-	import { DoubleClicks, holdsControl } from './double-click';
+	import {
+		SHOWN_ARROW,
+		DoubleClicks,
+		hasOwnClick,
+		holdsControl
+	} from './double-click';
 	import { TypedNumber } from './typed-number';
 	import { cellMenuFromKeys } from './cursor-cell';
 
@@ -120,6 +129,8 @@
 		type RowEdit
 	} from './row-commands';
 	import RenameField from './RenameField.svelte';
+	import { cutText } from '@arbitrary-ui/core/infer/shorten';
+	import { pickedRange } from './picked-range';
 	import HeadCell from './HeadCell.svelte';
 	import IconCircleDashed from '~icons/lucide/circle-dashed';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
@@ -134,6 +145,7 @@
 	} from '../maximize.svelte.ts';
 	import {
 		countedOf,
+		LONG_TEXT,
 		PIN_INDEX,
 		PIN_SELECT,
 		totalTitle,
@@ -148,11 +160,15 @@
 		inTable,
 		markInTable,
 		markTableScope,
+		notInPlace,
 		pathAttr,
 		pathStartsWith,
+		samePath,
 		settings,
-		tableScope
+		tableScope,
+		type ValueEditing
 	} from '../context';
+	import { sayLost, typedIn } from '../lost-edit';
 	import Primitive from '../Primitive.svelte';
 	import { candlesOf } from '@arbitrary-ui/core/infer/shapes/candles';
 	import { TableChartState, type ChartChoice } from './table-charts.svelte';
@@ -280,6 +296,7 @@
 	const s = settings();
 	/** Marks a table inside another table's opened row: that table scrolls, this one just grows. */
 	const nested = untrack(() => nestedProp) ?? inTable();
+	const elsewhere = notInPlace();
 	markInTable();
 	// A pivot's or a group's options aren't the document's to write, nor those of a table opened in
 	// one of its cells: what the reader chooses in it is kept apart, never saved (see ViewChoices).
@@ -749,7 +766,19 @@
 		placeOf: () => placeOf,
 		comparison: () => cm.comparison,
 		cellText: () => cellText,
-		noteText: (row, c) => menus.noteText(row, c)
+		noteText: (row, c) => menus.noteText(row, c),
+		cutRows: (c) => {
+			const cut = new Set(
+				[
+					...(grid?.querySelectorAll(
+						`:scope > tbody > .au-row > td[data-key="${CSS.escape(c)}"] > .au-long[data-cut]`
+					) ?? [])
+				].map((el) => el.closest<HTMLElement>('.au-row')!.dataset.row)
+			);
+			return cut.size
+				? navRows.map((r) => r.key).filter((k) => cut.has(String(k)))
+				: [];
+		}
 	});
 	const { expanded } = cellModel;
 	/** Holds the closed details the reader or a find opened, by row and column (closedDetailKey). */
@@ -987,16 +1016,119 @@
 	 */
 	function onDoubleClick(e: MouseEvent) {
 		const edit = s.edit;
-		if (!edit || edit.on || pivot || placeOf || sel.on) return;
-		if (!doubleClicks.is(e)) return;
+		if (!edit || edit.on || !changeable || sel.on) return;
+		if (!doubleClicks.is(e) || hasOwnClick(e.target)) return;
 		const at = sel.cellOf(e.target as Element);
 		if (!at || holdsControl(at.cell)) return;
 		const { row, column, cell } = at;
 		const v = row.cells[column];
-		if (typeof v === 'boolean') return;
-		const why = cellModel.readonlyTitle(column, v);
-		if (why === undefined && editCell(row, column, true)) return;
-		sayAt(cell, why ?? t('table.editPlace'));
+		// The first click opened the list.
+		if (
+			typeof v === 'boolean'
+			|| (typeof v !== 'string' && opensAt(row, column))
+		)
+			return;
+		changeOrSay(row, column, cell);
+	}
+
+	/** Changes a value a double-click asked to, or says at `el` why it can't be. */
+	function changeOrSay(row: Row, c: ColumnKey, el: Element) {
+		const v = row.cells[c];
+		const why = cellModel.readonlyTitle(c, v);
+		if (why === undefined && editCell(row, c, true, el)) return;
+		sayAt(
+			el,
+			why ?? refusalAt(s, cellModel.cellPath(row, c), v) ?? t('table.editPlace')
+		);
+	}
+
+	/**
+	 * Tells whether a row shows a column's value on a line of its own under it, or on its card. An empty
+	 * one takes no line, but while Edit values is on: there it can be filled.
+	 */
+	const detailShown = (row: Row, c: ColumnKey) =>
+		cm.isDetail(c)
+		&& (!showsNothing(row.cells[c])
+			|| (changeable && !!s.edit?.on && isPrimitive(row.cells[c])));
+
+	/** Changes a value on a card or on its line under the row: the gestures of a cell. */
+	function onDetailPress(e: MouseEvent, row: Row, c: ColumnKey) {
+		if (!changeable || sel.on) return;
+		const el = e.currentTarget as Element;
+		const own = !!(e.target as Element).closest('.au-change');
+		if (!own && hasOwnClick(e.target)) return;
+		if (e.type === 'click') {
+			if (!s.edit?.on || !(own || doubleClicks.single(e))) return;
+		} else if (
+			s.edit?.on
+			|| !doubleClicks.is(e)
+			|| holdsControl(el)
+			|| typeof row.cells[c] === 'boolean'
+		)
+			return;
+		e.stopPropagation();
+		changeOrSay(row, c, el);
+	}
+
+	/** Tells whether the table's cells can be changed: the host writes the text, and they are its values. */
+	const changeable = $derived(
+		!!s.edit
+			&& !pivot
+			&& !placeOf
+			&& (elsewhere === undefined || elsewhere === 'elsewhere')
+	);
+
+	/** Finds the element of a value on a card or on its line under the row. */
+	const detailElement = (row: Row, c: ColumnKey) =>
+		grid?.querySelector(
+			`:scope > tbody > .au-detail[data-row="${CSS.escape(String(row.key))}"] > td > .details > [data-key="${CSS.escape(c)}"] > .detail-value`
+		) ?? undefined;
+	/** Finds a data cell's element, where the table draws it. */
+	const cellElement = (row: Row, c: ColumnKey) =>
+		grid?.querySelector<HTMLElement>(
+			`:scope > tbody > .au-row[data-row="${CSS.escape(String(row.key))}"] > td[data-key="${CSS.escape(c)}"]`
+		);
+	/** Tells whether a cell opens in the row below: as it is drawn, since a text opens only while it is cut. */
+	function opensAt(row: Row, c: ColumnKey): boolean {
+		const cell = cellElement(row, c);
+		if (!cell) return cellModel.isComplex(row.cells[c], c);
+		return [...cell.querySelectorAll(`.au-expand, ${SHOWN_ARROW}`)].some(
+			(b) => b.closest('td') === cell
+		);
+	}
+
+	/** Marks the row whose open text, still being written, closes once it is. */
+	let closing: Row['key'] | undefined;
+	/** Opens a cell in the row below or closes it; one whose text is being changed there closes once written. */
+	function toggleCell(row: Row, c: ColumnKey) {
+		if (menus.editing?.edit.below && menus.editing.row === row.key)
+			closing = row.key;
+		else cellModel.toggle(row, c);
+	}
+
+	/**
+	 * Opens the text a click landed on, where the click has nothing else to do: nothing can be changed
+	 * there, a finger tapped it (which has no double-click), or it is a list.
+	 */
+	function openByClick(e: MouseEvent) {
+		if (sel.on || !doubleClicks.single(e) || hasOwnClick(e.target)) return;
+		const at = sel.cellOf(e.target as Element);
+		if (!at?.cell.querySelector(SHOWN_ARROW)) return;
+		const isText = typeof at.row.cells[at.column] === 'string';
+		if (isText && changeable && (s.edit?.on || !doubleClicks.touch)) return;
+		if (opensAt(at.row, at.column)) toggleCell(at.row, at.column);
+	}
+
+	/** Changes the text open below a cell, from a double-click on it, or a click with Edit values on. */
+	function editOpened(e: MouseEvent, row: Row, c: ColumnKey) {
+		if (!changeable || sel.on || hasOwnClick(e.target)) return;
+		const starts =
+			e.type === 'dblclick'
+				? !s.edit?.on && doubleClicks.is(e)
+				: s.edit?.on && doubleClicks.single(e);
+		if (!starts || cellModel.readonlyTitle(c, row.cells[c]) !== undefined)
+			return;
+		editCell(row, c, true, e.currentTarget as Element);
 	}
 
 	/** Tells whether a row is the cursor's: while picking rows, or while the table has focus. */
@@ -1008,6 +1140,13 @@
 	 */
 	function onBoxKey(e: KeyboardEvent) {
 		if ((e.target as Element).closest('input, select, textarea')) return;
+		// F2 on a card's value changes that one, as Enter does.
+		const own = (e.target as Element).closest<HTMLElement>('.au-change');
+		if (own && e.key === 'F2') {
+			e.preventDefault();
+			own.click();
+			return;
+		}
 		// F2 or Enter edits the cursor's cell, as in a spreadsheet. Enter on a cell that can't be
 		// changed does what it does outside editing.
 		const opens =
@@ -1057,8 +1196,13 @@
 				break;
 			case 'Enter': {
 				if (onControl || !row) return;
-				const c = cm.columns.find((c) => cellModel.isComplex(row.cells[c], c));
-				if (c) cellModel.toggle(row, c);
+				// The cursor's cell where it opens, else the first in the row that does.
+				const at = sel.activeColumn;
+				const c =
+					at !== undefined && opensAt(row, at)
+						? at
+						: cm.columns.find((c) => opensAt(row, c));
+				if (c) toggleCell(row, c);
 				break;
 			}
 			case 'c':
@@ -1107,9 +1251,12 @@
 	}
 
 	/** Asks under the table for a new column's name, or a column's new one. */
-	function askName(what: 'addColumn' | 'renameColumn', column: ColumnKey) {
-		const edit = s.edit;
-		if (!edit) return;
+	function askName(
+		what: 'addColumn' | 'renameColumn',
+		column: ColumnKey,
+		/** Holds the editing of the text the menu was opened on. */
+		edit: ValueEditing
+	) {
 		changeProblem = undefined;
 		const adding = what === 'addColumn';
 		const label = adding
@@ -1124,14 +1271,15 @@
 				save: (name) =>
 					adding
 						? edit.addColumn(path, name, column)
-						: edit.renameColumn(path, column, name)
+						: edit.renameColumn(path, column, name),
+				now: () => edit.now(path)
 			}
 		};
 	}
 
 	/** Asks under the table for the new item's value in the first column: a row of nothing is no row. */
 	function askItem() {
-		const edit = s.edit;
+		const edit = s.edit?.started();
 		const first = editable?.[0];
 		if (!edit || first === undefined) return;
 		changeProblem = undefined;
@@ -1144,7 +1292,8 @@
 				column: first,
 				value: '',
 				label,
-				save: (value) => edit.addRow(path, { [first]: value })
+				save: (value) => edit.addRow(path, { [first]: value }),
+				now: () => edit.now(path)
 			}
 		};
 	}
@@ -1166,68 +1315,121 @@
 
 	/**
 	 * Opens a data cell as a field holding its value as written in the text, while editing is on, or
-	 * `alone`: this one, double-clicked with editing off, and those Tab goes on to. Says whether it did: not for a value the text doesn't write by itself, nor in a pivot or a table split
-	 * into rows, whose cells aren't the data's. The keyboard's cell goes there, for the arrows to go on
-	 * from once the field closes.
+	 * `alone`: this one, double-clicked with editing off, and those Tab goes on to. Says whether it did:
+	 * not for a value the text doesn't write by itself, nor in a pivot or a table split into rows, whose
+	 * cells aren't the data's. The keyboard's cell goes there, for the arrows to go on from once the
+	 * field closes. A long text opens in the row below, the field in its place, starting from what the
+	 * reader picked in `pressed`, the element clicked.
 	 */
-	function editCell(row: Row, c: ColumnKey, alone = false): boolean {
+	function editCell(
+		row: Row,
+		c: ColumnKey,
+		alone = false,
+		pressed?: Element
+	): boolean {
 		const edit = s.edit;
 		if (!edit || !(edit.on || alone) || pivot || placeOf) return false;
 		const at = cellModel.cellPath(row, c);
-		const value = edit.written(at);
+		const value = writtenAt(s, at);
 		if (value === undefined) return false;
-		sel.moveToCell(row.key, c);
 		const held = row.cells[c];
-		// Yes or no has nothing to type: a click turns it into the other, written as the cell writes it.
-		if (typeof held === 'boolean') {
-			const other = booleanWrittenAs(value, !held);
-			if (other !== undefined) {
-				change(edit.write(at, other));
-				return true;
-			}
+		// Read before anything moves the focus or draws the cell again.
+		const shownText = pressed?.querySelector('.au-text');
+		const select = shownText ? pickedRange(shownText, value) : undefined;
+		sel.moveToCell(row.key, c);
+		const v: ChangedValue = {
+			path: at,
+			held,
+			written: value,
+			label: cm.labelOf(c),
+			day:
+				cm.formatted(c, held, row.cells).kind === 'date'
+					? { shown: filters.dayShown(c, held) }
+					: undefined
+		};
+		const made = flipped(s, v);
+		if (made) {
+			change(made);
+			return true;
 		}
-		// A date or a number starts in the reader's spelling, and is written back in the cell's.
-		const typed = typedCell(c, held, value, row.cells);
-		const asWritten = { value, save: (to: string) => edit.write(at, to) };
+		if (cm.isDetail(c)) {
+			if (cm.isClosedDetail(c)) openedDetails.add(closedDetailKey(row.key, c));
+			menus.editing = {
+				row: row.key,
+				edit: valueEdit(s, v, c, placeAmong(detailElement(row, c), value))
+			};
+			return true;
+		}
 		menus.editing = {
 			row: row.key,
-			edit: {
-				column: c,
-				value: typed?.text ?? value,
-				label: t('table.editCell', { column: cm.labelOf(c) }),
-				over: true,
-				...(typed && { asWritten }),
-				save: (to) => edit.write(at, typed?.written(to) ?? to)
-			}
+			edit: valueEdit(s, v, c, (text) => {
+				if (!text || !editsBelow(row, c, value)) return { over: true };
+				const was = expanded.get(row.key);
+				if (was !== c) openedToEdit = { row: row.key, was };
+				expanded.set(row.key, c);
+				return { below: true, select };
+			})
 		};
 		return true;
 	}
 
+	// The text changed elsewhere while a cell's field is open: the field goes on with its cell, on whatever row
+	// that is now, or closes. It never stays over another row's.
+	$effect(() => {
+		const open = menus.editing;
+		if (!open?.edit.now) return;
+		const at = open.edit.now();
+		const row = at?.[path.length];
+		const held =
+			at
+			&& at.length > path.length
+			&& samePath(at.slice(0, path.length), path)
+			&& navRows.some((r) => r.key === row);
+		if (held && row === open.row) return;
+		untrack(() => {
+			if (openedToEdit) expanded.delete(open.row);
+			if (!held) {
+				openedToEdit = undefined;
+				menus.editing = undefined;
+				sayLost(typedIn(open.edit), grid);
+				return;
+			}
+			const to = row as Row['key'];
+			const c = columnKey(open.edit.column);
+			if (open.edit.draft) open.edit.draft.moving = true;
+			if (openedToEdit) openedToEdit = { ...openedToEdit, row: to };
+			if (open.edit.below) expanded.set(to, c);
+			if (cm.isClosedDetail(c)) openedDetails.add(closedDetailKey(to, c));
+			menus.editing = { row: to, edit: open.edit };
+			sel.moveToCell(to, c);
+		});
+	});
+	// So does the field under the table: another table may show here now.
+	$effect(() => {
+		const now = asking?.edit.now;
+		if (!asking || !now) return;
+		const at = now();
+		if (at && samePath(at, path)) return;
+		untrack(() => {
+			sayLost(asking && typedIn(asking.edit), grid);
+			asking = undefined;
+		});
+	});
+
+	/** Remembers a row opened only to change its text, and the cell it had open before. */
+	let openedToEdit: { row: Row['key']; was: ColumnKey | undefined } | undefined;
+
 	/**
-	 * Gives the way to change a cell as the reader writes such a value, where it shows as a date or
-	 * holds a number and its spelling in the file has a writer: `written` is the cell as the file
-	 * writes it. None for any other cell, which is changed as written.
+	 * Tells whether a cell's value is changed in the row below: a text its cell cuts or one already open
+	 * there, and any with a line break, which a field over the cell can't hold.
 	 */
-	function typedCell(
-		c: ColumnKey,
-		held: unknown,
-		written: string,
-		cells: Row['cells']
-	): TypedEdit | undefined {
-		const { locale } = s.format;
-		if (cm.formatted(c, held, cells).kind === 'date') {
-			const day = filters.dayShown(c, held);
-			if (day === undefined) return undefined;
-			return typedDay(
-				typeof held === 'number' ? held : written,
-				day,
-				locale,
-				new Date().getFullYear()
-			);
-		}
-		return typeof held === 'number'
-			? typedNumber(written, held, locale)
-			: undefined;
+	function editsBelow(row: Row, c: ColumnKey, value: string) {
+		if (typeof row.cells[c] !== 'string') return false;
+		return (
+			/[\r\n]/.test(value)
+			|| cellModel.cellOpen(row, c)
+			|| (value.length >= LONG_TEXT && opensAt(row, c))
+		);
 	}
 
 	/**
@@ -1235,9 +1437,28 @@
 	 * the one edited, a row down or up from it, or into the next or previous cell's field.
 	 */
 	function cellFieldClosed(how: FieldClose) {
+		const was = menus.editing;
 		menus.editing = undefined;
+		const opened = openedToEdit;
+		openedToEdit = undefined;
+		if (closing !== undefined) expanded.delete(closing);
+		closing = undefined;
+		// Left by a click elsewhere, the row stays open: closing it would move the rows from under the pointer.
 		if (how === 'away') return;
+		if (opened?.was !== undefined) expanded.set(opened.row, opened.was);
+		else if (opened) expanded.delete(opened.row);
 		sel.focus();
+		// A card's value has the keyboard itself, where it has a button.
+		if (how === 'stay' && was?.edit.among)
+			inBackground(
+				tick().then(() =>
+					grid
+						?.querySelector<HTMLElement>(
+							`:scope > tbody > .au-detail[data-row="${CSS.escape(String(was.row))}"] > td > .details > [data-key="${CSS.escape(was.edit.column)}"] .au-change`
+						)
+						?.focus({ preventScroll: true })
+				)
+			);
 		if (how === 'down' || how === 'up') sel.step(how === 'down' ? 1 : -1);
 		else if (how === 'next' || how === 'previous')
 			editBeside(how === 'next' ? 1 : -1);
@@ -1247,7 +1468,8 @@
 	function opensField(row: Row, c: ColumnKey) {
 		return (
 			typeof row.cells[c] !== 'boolean'
-			&& s.edit?.written(cellModel.cellPath(row, c)) !== undefined
+			&& (!cm.isDetail(c) || detailShown(row, c))
+			&& writtenAt(s, cellModel.cellPath(row, c)) !== undefined
 		);
 	}
 
@@ -2093,9 +2315,7 @@
 
 {#snippet dataRow(line: TreeNode & { kind: 'leaf' })}
 	{const row = $derived(line.row)}
-	{const detailed = $derived(
-		cm.details.filter((c) => !showsNothing(row.cells[c]))
-	)}
+	{const detailed = $derived(cm.details.filter((c) => detailShown(row, c)))}
 	<tr
 		class={[
 			'au-row',
@@ -2118,7 +2338,10 @@
 		onauxclickcapture={(e) =>
 			runClick(e, menus.commandsOn(row.key), menus.editOn(row.key))}
 		onmousedown={(e) => sel.holdText(e)}
-		onclick={(e) => sel.clickRow(e, row)}
+		onclick={(e) => {
+			sel.clickRow(e, row);
+			openByClick(e);
+		}}
 		onkeydown={(e) =>
 			runKey(e, menus.commandsOn(row.key), menus.editOn(row.key))}
 	>
@@ -2138,6 +2361,24 @@
 				{row.key}
 			</td>
 		{/if}
+		<!-- Opens a cell's text in the row below: in the room before the text (.au-td-text), as tall as the
+		     cell, so the text beside it stays a place to click, select and change. Shows while the text is
+		     cut (clamped.ts), and to close it again; `always` for a list or a record written as text. -->
+		{#snippet openArrow(row: Row, c: ColumnKey, text: string, always = false)}
+			{const open = $derived(cellModel.cellOpen(row, c))}
+			<button
+				class={['au-open-below', { 'au-shown': always || (open && !pivot) }]}
+				aria-expanded={open}
+				aria-label={t('cell.openTextNamed', { text: cutText(text, 40) })}
+				{@attach tooltip(() => (open ? t('common.close') : t('cell.openText')))}
+				onclick={() => toggleCell(row, c)}
+			>
+				<SpriteIcon
+					name="chevron-right"
+					class="au-expand-chevron line-icon"
+				/>
+			</button>
+		{/snippet}
 		<!-- One cell; the loops below render the pinned columns and the window's, without a block
 		     per cell to tell a column from a spacer (thousands of them, in nested tables). -->
 		{#snippet dataCell(c: ColumnKey, i: number)}
@@ -2148,6 +2389,24 @@
 				menus.editing?.row === row.key
 					&& c === columnKey(menus.editing.edit.column)
 			)}
+			<!-- A text's cell marks whether it is cut; any other value shows whole, or cuts itself (ellipsis.ts). -->
+			{#snippet plainValue()}
+				{const isText = $derived(shows.as === 'long' || shows.as === 'text')}
+				<Primitive
+					key={f.key}
+					value={v}
+					text={f.shown?.text}
+					title={f.shown?.title}
+					parent={f.parent}
+					path={f.path}
+					fieldOptions={f.fieldOptions}
+					{depth}
+					clamp
+					summary={shows.as === 'long'}
+					marksCut={isText}
+					oncut={isText ? cellModel.openWhenCut(row.key, c) : undefined}
+				/>
+			{/snippet}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS color-code numbers. -->
 			<td
 				data-key={c}
@@ -2174,7 +2433,7 @@
 					? (e) => {
 							// A button or a field in the cell keeps its click; a link is text meanwhile (.au-editing).
 							if ((e.target as Element).closest('button, input')) return;
-							if (editCell(row, c)) e.stopPropagation();
+							if (editCell(row, c, false, e.currentTarget)) e.stopPropagation();
 						}
 					: undefined}
 				class={[
@@ -2194,7 +2453,15 @@
 						'au-active-cell':
 							cursorOn && sel.active === row.key && sel.activeColumn === c,
 						'au-sized': !!widths.widthOf(c),
-						'au-editing-cell': fieldHere
+						'au-editing-cell': fieldHere,
+						'au-td-text':
+							f.textRoom
+							|| (changeable
+								&& shows.as === 'complex'
+								&& typeof v === 'string'),
+						'au-opens-whole':
+							shows.as === 'joined'
+							|| (!changeable && (shows.as === 'text' || shows.as === 'long'))
 					}
 				]}
 				oncontextmenu={(e) =>
@@ -2229,7 +2496,7 @@
 					</span>
 				{/if}
 				<!-- Over the cell's content, which stays: the column keeps its width. -->
-				{#if fieldHere && menus.editing}
+				{#if fieldHere && menus.editing && !menus.editing.edit.below}
 					<RenameField
 						edit={menus.editing.edit}
 						ondone={cellFieldClosed}
@@ -2283,7 +2550,7 @@
 								ref: refOf(v) ?? (typeof v === 'string' ? v : '')
 							})
 						)}
-						onclick={() => cellModel.toggle(row, c)}
+						onclick={() => toggleCell(row, c)}
 					>
 						<SpriteIcon
 							name="chevron-right"
@@ -2291,29 +2558,12 @@
 						/>
 						{shows.ref.name}
 					</button>
-				{:else if shows.as === 'long'}
-					{const open = $derived(cellModel.cellOpen(row, c))}
-					<!-- Too much for a column: a glimpse here, all of it in the row below. -->
-					<button
-						class="au-expand au-long"
-						aria-expanded={open}
-						{@attach tooltip(() =>
-							open ? t('common.close') : t('cell.openText')
-						)}
-						onclick={() => cellModel.toggle(row, c)}
-					>
-						<SpriteIcon
-							name="chevron-right"
-							class="au-expand-chevron line-icon"
-						/>
-						<Primitive
-							key={f.key}
-							value={v}
-							parent={f.parent}
-							fieldOptions={f.fieldOptions}
-							summary
-						/>
-					</button>
+				{:else if shows.as === 'long' || shows.as === 'text'}
+					<!-- Two lines here, all of it in the row below. -->
+					<span class="au-long">
+						{@render openArrow(row, c, f.shown?.text ?? String(v))}
+						{@render plainValue()}
+					</span>
 				{:else if shows.as === 'image'}
 					{const open = $derived(cellModel.cellOpen(row, c))}
 					{const o = $derived(v as Record<string, unknown>)}
@@ -2332,7 +2582,7 @@
 							{@attach tooltip(() =>
 								open ? t('common.close') : t('cell.openImageFields')
 							)}
-							onclick={() => cellModel.toggle(row, c)}
+							onclick={() => toggleCell(row, c)}
 						>
 							<SpriteIcon
 								name="chevron-right"
@@ -2351,17 +2601,7 @@
 					{const form = $derived(
 						list ? undefined : cellModel.formOf(row, c, summary)
 					)}
-					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. The
-					     chevron says it opens, and turns as it does: the brackets alone read as text. -->
-					<button
-						class="au-expand"
-						aria-expanded={open}
-						onclick={() => cellModel.toggle(row, c)}
-					>
-						<SpriteIcon
-							name="chevron-right"
-							class="au-expand-chevron line-icon"
-						/>
+					{#snippet label()}
 						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
 						<span class="au-bracket">{list ? '[' : '{'}</span>
 						<span>
@@ -2372,7 +2612,38 @@
 								</span>{/if}{summary}
 						</span>
 						<span class="au-bracket">{list ? ']' : '}'}</span>
-					</button>
+					{/snippet}
+					{#if changeable && typeof v === 'string'}
+						<!-- A list or a record written as text is text to change: only the arrow opens it. -->
+						{@render openArrow(row, c, summary, true)}
+						<span class="string-label">{@render label()}</span>
+					{:else}
+						<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. The
+						     chevron says it opens, and turns as it does: the brackets alone read as text. -->
+						<button
+							class="au-expand"
+							aria-expanded={open}
+							onclick={() => toggleCell(row, c)}
+						>
+							<SpriteIcon
+								name="chevron-right"
+								class="au-expand-chevron line-icon"
+							/>
+							{@render label()}
+						</button>
+					{/if}
+				{:else if shows.as === 'joined'}
+					<span class="au-long">
+						{@render openArrow(row, c, shows.list)}
+						<Primitive
+							value={shows.list}
+							fieldOptions={{ ...f.fieldOptions, format: 'text' }}
+							{depth}
+							clamp
+							marksCut
+							oncut={cellModel.openWhenCut(row.key, c)}
+						/>
+					</span>
 				{:else if shows.as === 'list'}
 					<!-- A joined list: each item as shown in its field (a date in the reader's format). -->
 					<Primitive
@@ -2382,17 +2653,7 @@
 						clamp
 					/>
 				{:else if shows.as === 'primitive'}
-					<Primitive
-						key={f.key}
-						value={v}
-						text={f.shown?.text}
-						title={f.shown?.title}
-						parent={f.parent}
-						path={f.path}
-						fieldOptions={f.fieldOptions}
-						{depth}
-						clamp
-					/>
+					{@render plainValue()}
 				{:else}
 					<!-- Made again for each row and column: rows are reused from page to page and cells as
 					     the table scrolls sideways, and what a value's view keeps itself belongs to the cell it
@@ -2526,13 +2787,48 @@
 							{#snippet detailValue()}
 								<!-- Named by its path as a cell is, for a find to mark its match; a nested value's
 								     fields carry their own. -->
+								{const plain = $derived(isPrimitive(row.cells[c]))}
+								{const field = $derived(
+									menus.editing?.row === row.key
+										&& c === columnKey(menus.editing.edit.column)
+										? menus.editing.edit
+										: undefined
+								)}
+								{const readonly = $derived(
+									plain && changeable && s.edit?.on
+										? (cellModel.readonlyTitle(c, row.cells[c])
+												?? readonlyReason(
+													s,
+													cellModel.cellPath(row, c),
+													row.cells[c]
+												))
+										: undefined
+								)}
+								<!-- The button in it is the keyboard's way to the same click. -->
+								<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 								<span
-									class="detail-value"
+									class={[
+										'detail-value',
+										{
+											'au-changeable': plain && changeable,
+											'au-readonly': !!readonly
+										}
+									]}
+									{@attach tooltip(() => readonly)}
+									onclick={plain ? (e) => onDetailPress(e, row, c) : undefined}
+									ondblclick={plain
+										? (e) => onDetailPress(e, row, c)
+										: undefined}
 									data-path={isPrimitive(row.cells[c]) && (!pivot || placeOf)
 										? pathAttr(s, cellModel.cellPath(row, c))
 										: undefined}
 								>
-									{#if isPrimitive(row.cells[c])}
+									{#if field}
+										<RenameField
+											edit={field}
+											ondone={cellFieldClosed}
+										/>
+									{:else if plain}
 										<Primitive
 											key={cellModel.primitiveKey(row, c)}
 											value={row.cells[c]}
@@ -2541,6 +2837,9 @@
 											fieldOptions={cm.columnOptions.get(c)}
 											open
 										/>
+										{#if changeable && s.edit?.on && !readonly}
+											{@render changeButton(cm.labelOf(c), row.cells[c])}
+										{/if}
 									{:else}
 										<Value
 											value={row.cells[c]}
@@ -2613,7 +2912,14 @@
 					width: boxWidth,
 					ref,
 					at: ref?.path ?? cellModel.cellPath(row, openCol),
-					long: !ref && cellModel.longText(row.cells[openCol], openCol),
+					long: !ref && cellModel.opensAsText(row.cells[openCol], openCol),
+					field:
+						menus.editing?.edit.below
+						&& menus.editing.row === row.key
+						&& columnKey(menus.editing.edit.column) === openCol
+							? { edit: menus.editing.edit, ondone: cellFieldClosed }
+							: undefined,
+					onpress: (e) => editOpened(e, row, openCol),
 					key: cellModel.primitiveKey(row, openCol),
 					parent: parentOf(row, openCol),
 					places: gathered?.placeOf(row.key, openCol)
@@ -2890,6 +3196,10 @@
 			float: inline-start;
 			margin-inline-end: 0.375rem;
 			color: var(--color-bad-ink);
+		}
+		.string-label {
+			display: inline-flex;
+			gap: 0.125rem;
 		}
 		.absent {
 			color: var(--color-faint);

@@ -20,7 +20,7 @@ describe('an ARIA snapshot in a cell', () => {
 		expect(text()).toContain('ARIA · 6 NODES Orders');
 		expect(text()).not.toContain('[level=1]');
 
-		await page.getByRole('button', { name: /ARIA · 6 nodes/i }).click();
+		await page.getByRole('button', { name: /in full, below/ }).click();
 		const tree = document.querySelector('.au-aria-tree')!;
 		// In the row below, across the table, not squeezed into its column.
 		expect(tree.closest('td')!.colSpan).toBeGreaterThan(1);
@@ -201,7 +201,7 @@ describe('a long address in a cell', () => {
 });
 
 describe('long text in a cell', () => {
-	const thinking = `${'The page has a search box and a cart. '.repeat(12)}Done.`;
+	const thinking = `${'The page has a search box and a cart. '.repeat(20)}Done.`;
 
 	it('shows two lines, and all of it in the row below', async () => {
 		await show([
@@ -216,8 +216,12 @@ describe('long text in a cell', () => {
 				tool: 'click'
 			}
 		]);
-		const cell = page.getByRole('button', { name: /search box/ });
-		expect(cell.element().querySelector('.lines-2')).toBeTruthy();
+		const cell = page.getByRole('button', {
+			name: /search box.*in full, below/
+		});
+		expect(
+			cell.element().closest('td')!.querySelector('.lines-2')
+		).toBeTruthy();
 
 		await cell.click();
 		const below = [...document.querySelectorAll('td[colspan] .au-text')];
@@ -231,7 +235,7 @@ describe('long text in a cell', () => {
 			{ step: 1, note: 'A sentence that fits, more or less, in a column.' },
 			{ step: 2, note: 'Another.' }
 		]);
-		expect(document.querySelectorAll('.au-long')).toHaveLength(0);
+		expect(document.querySelectorAll('[data-cut]')).toHaveLength(0);
 	});
 });
 
@@ -254,11 +258,12 @@ describe('markdown in a cell', () => {
 			],
 			{ notes: { format: 'markdown' } }
 		);
-		const cell = page.getByRole('button', { name: /Table · 3 rows/ });
-		expect(cell.element().textContent?.trim()).toBe(
+		const cell = page.getByRole('button', { name: /in full, below/ });
+		const glimpse = cell.element().closest('td')!;
+		expect(glimpse.textContent?.trim()).toBe(
 			'[Table · 3 rows]\nPaid to the registered address.'
 		);
-		expect(cell.element().textContent).not.toContain('|');
+		expect(glimpse.textContent).not.toContain('|');
 
 		await cell.click();
 		const below = document.querySelector('td[colspan] .au-markdown')!;

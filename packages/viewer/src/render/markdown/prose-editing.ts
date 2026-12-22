@@ -2,13 +2,13 @@
 // is on: a click (or Enter on one in focus) puts its markdown in a field where it was (ProseField),
 // the cursor where it was clicked; a list opens whole, the cursor in the item clicked. A task's box
 // takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { mount, unmount } from 'svelte';
-import type { ValueEditing } from '../context';
+import { samePath, type ValueEditing } from '../context';
 import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
 import InsertGap from './InsertGap.svelte';
+import { claimDrafts, keepDraft } from './kept-drafts';
 
 /**
  * Holds what is typed in a field (ProseField), where its caret is, whether it has the keyboard, and
@@ -20,18 +20,6 @@ export interface Draft {
 	focused: boolean;
 	busy: boolean;
 }
-
-/**
- * Keeps what was typed in a field the page is rendering anew around, by the text block it is in:
- * the block's element outlives its HTML, and the field opens again with it there.
- */
-const drafts = new WeakMap<
-	HTMLElement,
-	{ at: Path; was: string; draft: Draft }
->();
-
-const samePath = (a: Path, b: Path) =>
-	a.length === b.length && a.every((k, i) => k === b[i]);
 
 /**
  * Lists a rendered text block's top-level elements, as the file's layout numbers them: footnotes
@@ -119,6 +107,8 @@ export function proseEditing(
 				at: Path;
 				/** Holds the element's markdown when the field first opened. */
 				was: string;
+				/** Holds the editing it opened with, which `at` is a path of. */
+				from: ValueEditing;
 				draft: Draft;
 		  }
 		| undefined;
@@ -182,23 +172,27 @@ export function proseEditing(
 						click && shownOffset(el, click.x, click.y)
 					);
 		const draft = { text: source, caret, busy: false, focused: true };
+		const from = edit.started();
 		open = {
 			el,
 			at,
 			was: source,
+			from,
 			draft,
-			field: mountField(el, at, source, caret, draft)
+			field: mountField(el, source, caret, draft, (to) =>
+				from.writeProse(at, to)
+			)
 		};
 	};
 
 	/** Puts the field in place of `el`, holding `draft` (what is typed) or the element's markdown. */
 	const mountField = (
 		el: HTMLElement,
-		at: Path,
 		source: string,
 		caret: number,
 		draft: Draft,
-		more: { note?: string; focus?: boolean } = {}
+		save: (to: string) => Promise<string | undefined>,
+		focus = true
 	) => {
 		// The field takes the element's space, so nothing below it moves as it opens.
 		const { marginBlockStart, marginBlockEnd } = getComputedStyle(el);
@@ -210,8 +204,8 @@ export function proseEditing(
 				source,
 				caret,
 				draft,
-				...more,
-				save: (to: string) => edit.writeProse(at, to),
+				focus,
+				save,
 				onclose: () => close(true)
 			},
 			context
@@ -223,25 +217,31 @@ export function proseEditing(
 	};
 
 	// The page rendered anew while a field was open (the file changed elsewhere): it opens again on
-	// the element at its place, with what was typed.
-	const kept = drafts.get(node);
-	drafts.delete(node);
-	const keptAt = kept && marked.find((m) => samePath(m.at, kept.at));
-	const keptSource = keptAt && edit.prose(keptAt.at);
-	if (kept && keptAt && keptSource !== undefined) {
+	// its element, wherever that is now, with what was typed.
+	const unclaim = claimDrafts(edit, ({ kind, at, ...kept }, now) => {
+		const here = marked.find((m) => samePath(m.at, now));
+		const source = here && edit.prose(here.at);
+		if (kind !== 'part' || !here || source === undefined) return false;
+		close(false);
 		const draft = { ...kept.draft, busy: false };
+		const { el } = here;
 		open = {
-			el: keptAt.el,
-			at: keptAt.at,
-			was: kept.was,
+			el,
+			at,
+			was: source,
+			from: kept.edit,
 			draft,
-			field: mountField(keptAt.el, keptAt.at, keptSource, draft.caret, draft, {
-				note:
-					keptSource === kept.was ? undefined : t('value.markdownEditChanged'),
-				focus: kept.draft.focused
-			})
+			field: mountField(
+				el,
+				source,
+				draft.caret,
+				draft,
+				(to) => kept.edit.writeProse(at, to),
+				draft.focused
+			)
 		};
-	}
+		return true;
+	});
 
 	/** Finds the element `target` is in. */
 	const markedAt = (target: Element) =>
@@ -285,11 +285,14 @@ export function proseEditing(
 	node.addEventListener('keydown', keydown);
 	return () => {
 		// Typed and not yet written: kept for the field to open again once the page is rendered anew.
+		unclaim();
 		if (open && !open.draft.busy && open.draft.text !== open.was)
-			drafts.set(node, {
+			keepDraft(edit, {
+				kind: 'part',
+				edit: open.from,
 				at: open.at,
-				was: open.was,
-				draft: open.draft
+				// As it is now: the field's own is marked busy below.
+				draft: { ...open.draft }
 			});
 		// Its unmounting blurs it: that mustn't write.
 		if (open) open.draft.busy = true;

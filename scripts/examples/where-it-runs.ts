@@ -76,7 +76,7 @@ The VS Code extension shows a preview beside the file you edit. It works in Curs
 - **Open Arbitrary UI to the Side**, or Ctrl+K A in a data file's editor, opens a preview that follows the file you edit, saved or not.
 - **Alt+click** a value in the preview to find it in the text.
 - **Compare versions in Source Control**, several files, or the files of a folder.
-- **Edit values in place**: a table's cells change in the file's text, saved with Ctrl+S.
+- **Edit values in place**: a table's cells and an object's fields change in the file's text, saved with Ctrl+S.
 - **Save view** writes the aui file beside the file, and the aui file gets autocompletion from its schema.
 
 ## Getting it
@@ -170,7 +170,7 @@ The Orca plugin shows a data file in an Orca editor tab, as the app shows it.
 ## What it adds
 
 - **An editor for data files**: Parquet files, Excel workbooks and sounds open in it by default. For text files, Orca's own editor stays the default, and you pick **Arbitrary UI** when you open one.
-- **Edit values in place**: a table's cells, and markdown's text and blocks. The tab saves as with Orca's own editor.
+- **Edit values in place**: a table's cells, an object's fields, and markdown's text and blocks. The tab saves as with Orca's own editor.
 - **What it can't show**: Orca gives a plugin the file's content alone. So no aui file or CSS beside it applies, and embeds stay links.
 
 ## Getting it

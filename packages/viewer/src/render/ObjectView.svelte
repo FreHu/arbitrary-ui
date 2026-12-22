@@ -41,6 +41,8 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import JsonDocument from './JsonDocument.svelte';
+	import { changeable } from './Changeable.svelte';
+	import { FieldEdits } from './field-edits.svelte';
 	import FieldIcon from './FieldIcon.svelte';
 	import HiddenFields from './HiddenFields.svelte';
 	import { hiddenFieldsOf, showField } from './hidden-fields';
@@ -138,6 +140,9 @@
 		[f.fieldOptions?.description, key, markOf(f)?.text]
 			.filter(Boolean)
 			.join('\n') || undefined;
+	/** Joins what a value's tooltip says, a line each; none, no tooltip. */
+	const linesOf = (...lines: (string | undefined)[]) =>
+		lines.filter(Boolean).join('\n') || undefined;
 	/** Finds the mark on the field's key, or on a folded level's on the way to it: a repeated key, a host's note. */
 	function markOf(f: Field) {
 		for (let i = path.length + 1; i <= f.path.length; i++) {
@@ -272,6 +277,19 @@
 	);
 	const inline = $derived(inlineAll.filter((f) => f !== aside));
 
+	/** Changes the one-line fields' values in place; a section's are its own object's, list's or table's. */
+	const edits = new FieldEdits(s, () =>
+		[...inline, ...(aside ? [aside] : [])].map((f) => ({
+			id: f.key,
+			path: f.path,
+			value: f.value,
+			key: f.key,
+			parent: value,
+			options: f.fieldOptions,
+			label: f.label
+		}))
+	);
+
 	/**
 	 * Holds a CSV's tables when this object holds two or more and nothing else: one shows at a time,
 	 * picked from a row of tabs, the biggest first.
@@ -375,11 +393,12 @@
 {/if}
 <!-- A container, so the label column folds by the space this object gets, not the screen. -->
 <div
-	class="au-object"
+	class={['au-object', { 'au-editing': edits.on }]}
 	id={variant ? `${uid}-fields` : undefined}
 	role={open === undefined ? undefined : 'tabpanel'}
 	aria-labelledby={open === undefined ? undefined : tabId(open)}
 	{@attach objectMenu}
+	{@attach edits.listen}
 >
 	<!-- The whole document has no title to carry the fields it leaves out: a line says so. -->
 	{#if rootMissing}
@@ -401,6 +420,7 @@
 	{/if}
 	{#if aside}
 		{const asideInvalid = $derived(invalidTitle(s, [...path, aside.key]))}
+		{const asideReadonly = $derived(edits.readonly(aside.path, aside.value))}
 		<div class="au-beside">
 			{@render fieldList()}
 			<section
@@ -423,18 +443,33 @@
 				</h3>
 				<!-- Flagged as an inline field's value is, when it breaks the schema. -->
 				<div
-					class={{ 'au-invalid': !!asideInvalid }}
-					{@attach tooltip(() => asideInvalid)}
+					class={{
+						'au-invalid': !!asideInvalid,
+						'au-changeable': edits.able,
+						'au-readonly': !!asideReadonly
+					}}
+					{@attach tooltip(() => linesOf(asideInvalid, asideReadonly))}
 					data-key={aside.key}
+					data-change={edits.able ? aside.key : undefined}
 				>
-					<Value
-						value={aside.value}
-						key={aside.key}
-						parent={value}
-						path={[...path, aside.key]}
-						fieldOptions={aside.fieldOptions}
-						{depth}
-					/>
+					{#snippet asideValue()}
+						<Value
+							value={aside.value}
+							key={aside.key}
+							parent={value}
+							path={[...path, aside.key]}
+							fieldOptions={aside.fieldOptions}
+							{depth}
+						/>
+					{/snippet}
+					{@render changeable(
+						edits,
+						aside.key,
+						aside.label,
+						aside.value,
+						asideReadonly,
+						asideValue
+					)}
 				</div>
 			</section>
 		</div>
@@ -462,6 +497,7 @@
 						!!headingLevel(f.fieldOptions) || !!f.fieldOptions?.labelHidden
 					)}
 					{const invalid = $derived(invalidTitle(s, [...path, f.key]))}
+					{const readonly = $derived(edits.readonly(f.path, f.value))}
 					<!-- A value the `text` option makes a heading is its own label, as is one whose label
 					     is off: it takes the row, its label left to screen readers. -->
 					<div
@@ -493,18 +529,36 @@
 							/>{@render hiddenText(f.label)}
 						</dt>
 						<dd
-							class={['au-value', { 'au-invalid': !!invalid }]}
-							{@attach tooltip(() => invalid)}
+							class={[
+								'au-value',
+								{
+									'au-invalid': !!invalid,
+									'au-changeable': edits.able,
+									'au-readonly': !!readonly
+								}
+							]}
+							{@attach tooltip(() => linesOf(invalid, readonly))}
 							data-key={f.key}
+							data-change={edits.able ? f.key : undefined}
 						>
-							<Value
-								value={f.value}
-								key={f.key}
-								parent={value}
-								path={[...path, f.key]}
-								fieldOptions={f.fieldOptions}
-								{depth}
-							/>
+							{#snippet shownValue()}
+								<Value
+									value={f.value}
+									key={f.key}
+									parent={value}
+									path={[...path, f.key]}
+									fieldOptions={f.fieldOptions}
+									{depth}
+								/>
+							{/snippet}
+							{@render changeable(
+								edits,
+								f.key,
+								f.label,
+								f.value,
+								readonly,
+								shownValue
+							)}
 						</dd>
 					</div>
 				{/each}

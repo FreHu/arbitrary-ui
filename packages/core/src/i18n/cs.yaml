@@ -2647,8 +2647,6 @@ value:
   ariaTitle: 'Strom přístupnosti, jak ho zapisuje ariaSnapshot z Playwrightu'
   # Tooltip on an inline image: clicking shows it at full size.
   clickToEnlarge: 'Kliknutím zvětšíte'
-  # Tooltip on a long text that is currently expanded: clicking collapses it.
-  clickToShorten: 'Kliknutím zkrátíte'
   # Tooltip on an inline image that is currently enlarged: clicking makes it small again.
   clickToShrink: 'Kliknutím zmenšíte'
   # Toggle button in the corner of a code block wider than its box: breaks its long lines to fit.
@@ -3049,7 +3047,7 @@ document:
   # table's cell opens it as a field, and what is typed is written into the file.
   edit: 'Upravit hodnoty'
   # Its tooltip: what it does, its key, and that each change goes into the file without asking.
-  editTitle: 'Upravovat hodnoty v tabulkách (E). Jednu buňku upravíte dvojklikem. Ctrl+Z vrátí změnu zpět.'
+  editTitle: 'Upravovat hodnoty (E): stačí na hodnotu kliknout. Bez zapnutí ji upravíte dvojklikem. Ctrl+Z vrátí změnu zpět.'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'Na této stránce'
@@ -3419,13 +3417,13 @@ keys:
   editToggle: 'Zapnout nebo vypnout úpravy hodnot'
   # In place of a key, in the same list: the mouse's double-click, on a table's cell.
   doubleClick: 'Dvojklik'
-  editOne: 'Upravit jednu buňku, i když jsou úpravy hodnot vypnuté'
-  editCell: 'Upravit buňku pod kurzorem; kliknutím upravíte kteroukoli buňku'
+  editOne: 'Upravit jednu hodnotu, i když jsou úpravy hodnot vypnuté'
+  editCell: 'Upravit hodnotu, na které je klávesnice; kliknutím upravíte kteroukoli'
   # Enter and Shift+Enter inside a cell's field.
-  editKeep: 'Zapsat napsané do souboru a přejít o řádek níž nebo výš'
+  editKeep: 'Zapsat napsané do souboru; v tabulce i přejít o řádek níž nebo výš'
   # Tab and Shift+Tab inside a cell's field: the next cell is the next one that can be changed.
-  editNext: 'Zapsat napsané a upravit další buňku, nebo tu předchozí'
-  editDrop: 'Nechat buňku, jak byla; šipky pokračují odtud'
+  editNext: 'Zapsat napsané a upravit další hodnotu, nebo tu předchozí'
+  editDrop: 'Nechat hodnotu, jak byla'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'U data nebo čísla: přepnout mezi tím, jak ho píšete vy, a jak je zapsané v souboru'
   editUndo: 'Vrátit poslední změnu'

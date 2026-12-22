@@ -1,0 +1,45 @@
+// Carries what is typed in a markdown field over the page rendering anew around it (the file changed
+// elsewhere): the field opens again where its element or gap is now, in whichever block that is, or says it
+// is lost, with what was typed to copy.
+import type { Path } from '@arbitrary-ui/core/infer/aui';
+import { tick } from 'svelte';
+import type { ValueEditing } from '../context';
+import { inBackground } from '../in-background';
+import { sayLost } from '../lost-edit';
+import type { Draft } from './prose-editing';
+
+/** Holds what is typed in a field that left the page: on an element (`part`), or of a new one after `at` (`gap`). */
+export interface KeptDraft {
+	kind: 'part' | 'gap';
+	/** Holds the editing the field was opened with, which `at` is a path of. */
+	edit: ValueEditing;
+	at: Path;
+	draft: Draft;
+}
+
+/** Opens a kept field again where `at` is its place now; says whether it did. */
+type Claim = (kept: KeptDraft, at: Path) => boolean;
+
+/** Holds who can open a field, by the document's edits: another file never gets it. */
+const claims = new WeakMap<ValueEditing, Set<Claim>>();
+
+/** Offers a field left on the page before to `claim`, until the function returned is called. */
+export function claimDrafts(edit: ValueEditing, claim: Claim): () => void {
+	const all = claims.get(edit) ?? new Set();
+	claims.set(edit, all.add(claim));
+	return () => void all.delete(claim);
+}
+
+/** Keeps what is typed in a field that is leaving the page, for the page drawn next to open it again. */
+export function keepDraft(edit: ValueEditing, kept: KeptDraft) {
+	inBackground(
+		tick().then(() => {
+			const at = kept.edit.now(kept.at);
+			const all = [...(claims.get(edit) ?? [])];
+			// None left: the document itself is gone, and its fields with it.
+			if (!all.length) return;
+			if (!at || !all.some((claim) => claim(kept, at)))
+				sayLost(kept.draft.text);
+		})
+	);
+}

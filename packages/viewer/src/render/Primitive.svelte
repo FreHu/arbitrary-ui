@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tooltip } from './tooltip.svelte.ts';
+	import { tooltip, whenCut } from './tooltip.svelte.ts';
 	import { LONG_TEXT } from './table/table-view';
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
@@ -20,7 +20,7 @@
 	import { formatValue, type Tone } from '@arbitrary-ui/core/infer/values';
 	import { cellTail } from './table/cells';
 	import { ellipsis } from './table/ellipsis';
-	import { clamped } from './clamped';
+	import { markCut } from './clamped';
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
 	import { allowsWeb } from './web-media';
@@ -66,7 +66,9 @@
 		summary = false,
 		open = false,
 		text,
-		title
+		title,
+		marksCut = false,
+		oncut
 	}: {
 		key?: string;
 		value: unknown;
@@ -74,11 +76,11 @@
 		path?: Path;
 		fieldOptions?: FieldOptions;
 		depth?: number;
-		/** In a table cell: long text shows two lines until clicked, a link one line cut short. */
+		/** In a table cell: long text shows two lines, a link one line cut short. */
 		clamp?: boolean;
 		/**
 		 * Shows a glimpse of a value too big for a table's column (see opensBelow), nothing clickable in
-		 * it: the cell's button opens the rest in the row below.
+		 * it: the cell opens the rest in the row below.
 		 */
 		summary?: boolean;
 		/** Shows all of it, already open: that row below. */
@@ -87,6 +89,10 @@
 		text?: string;
 		/** Replaces the tooltip a replaced `text` gets, which is the value's own text. */
 		title?: string;
+		/** Marks the cell (`markCut`) while its two lines hide some of the text, for its arrow to show. */
+		marksCut?: boolean;
+		/** Hears that they do, once measured; another function measures anew. */
+		oncut?: () => void;
 	} = $props();
 
 	const s = settings();
@@ -126,8 +132,6 @@
 		void value;
 		return false;
 	});
-	/** A table cell's two lines hide some of the text: only then does a click show it all. */
-	let clampHides = $state(false);
 	const isLarge = shownLarge();
 	/**
 	 * Tells whether this is the image the document is about (see markShownLarge): fitted to the pane, never past its
@@ -220,6 +224,36 @@
 		fieldOptions?.text?.map((s) => `au-${s}`).join(' ')
 	);
 	const LONG = 280;
+	/** Limits how long a text shows whole where it can be changed; a longer one waits behind its link. */
+	const WHOLE = 20_000;
+	/** Limits how much of a text a cell holds: two lines of a very wide column show less. */
+	const GLIMPSE = 600;
+
+	const plainText = $derived(f.kind === 'text' || f.kind === 'multiline');
+	/** Names the element a text goes in: a link where its column has one, however long the text and whether it can be changed. */
+	const textTag = $derived(f.href ? 'a' : 'span');
+	const linkTo = $derived(
+		f.href
+			? {
+					href: f.href,
+					...(f.href.startsWith('http') && {
+						target: '_blank',
+						rel: 'noreferrer noopener'
+					})
+				}
+			: {}
+	);
+	/**
+	 * Marks whether the cell shows all of the text: measured, unless what shows is a glimpse of
+	 * something else (code, markdown) or already the text cut short.
+	 */
+	const watchCut = $derived.by(() => {
+		if (!marksCut) return undefined;
+		// Read, so another value in a reused cell is measured anew: its two lines may be as tall.
+		const measured = plainText && !markup && f.text.length <= GLIMPSE;
+		const heard = oncut;
+		return (el: HTMLElement) => markCut(el, measured, heard);
+	});
 
 	/** Finds cut-short JSON above this value: the path of the value its cut fell inside. */
 	const outerCut = cutAt();
@@ -300,17 +334,23 @@
 		<span class="headline">
 			{@render label(f.aria?.caption ?? f.code!.caption)}
 			<!-- Wraps anywhere: in a table it takes the room the column gets, two lines at most. -->
-			<span class={['lines-2 glimpse', { mono: !!f.code }]}>
+			<span
+				class={['lines-2 glimpse', { mono: !!f.code }]}
+				{@attach watchCut}
+			>
 				{f.aria?.glimpse ?? f.text.slice(0, 200)}
 			</span>
 		</span>
 	{:else if summary}
-		<span class="au-text lines-2 pre-wrap">
+		<span
+			class="au-text lines-2 pre-wrap"
+			{@attach watchCut}
+		>
 			{f.kind === 'markdown'
 				? markdownGlimpse(f.text.slice(0, 2000), (count) =>
 						t('value.markdownTable', { count, n: formatCount(count) })
-					).slice(0, 600)
-				: f.text.slice(0, 600)}
+					).slice(0, GLIMPSE)
+				: f.text.slice(0, GLIMPSE)}
 		</span>
 	{:else if markup}
 		<!-- A markdown table's cell, as written: `**GitLens**` bold, a link a link. -->
@@ -625,38 +665,40 @@
 				{@render own(f.text)}
 			</span>
 		</span>
-	{:else if open && (f.kind === 'text' || f.kind === 'multiline')}
-		<span class="au-text pre-wrap">{@render own(f.text)}</span>
-	{:else if clamp && (f.kind === 'text' || f.kind === 'multiline') && f.text.length > LONG_TEXT}
-		<!-- In a table cell: two lines, so one long column doesn't make every row tall. Click for all
-		     of it, when the two lines don't already show it. -->
-		{const opens = $derived(showFull || clampHides || f.text.length > LONG * 2)}
-		{const tip = $derived(
-			showFull ? t('value.clickToShorten') : f.text.slice(0, 2000)
-		)}
-		<button
-			class={[
-				'au-text',
-				'pre-wrap',
-				'cell-text',
-				showFull ? 'whole' : 'lines-2'
-			]}
-			aria-expanded={opens ? showFull : undefined}
-			aria-disabled={!opens}
-			{@attach tooltip(() => (opens ? tip : undefined))}
-			onclick={() => {
-				if (opens) showFull = !showFull;
-			}}
-			{@attach clamped((c) => (clampHides = c))}
+	{:else if plainText && (open || (s.edit && !clamp && f.text.length <= WHOLE))}
+		<!-- Where values can be changed, a text shows whole: what a double-click picks in it is there to change. -->
+		<svelte:element
+			this={textTag}
+			{...linkTo}
+			class={['au-text pre-wrap', f.href && 'url-link']}
+			{@attach tooltip(() => (f.href ? f.title : undefined))}
 		>
-			{@render own(showFull ? f.text : cutText(f.text, LONG * 2))}
-		</button>
+			{@render own(f.text)}
+		</svelte:element>
+	{:else if clamp && plainText && f.text.length > LONG_TEXT}
+		<!-- In a table cell: two lines, so one long column doesn't make every row tall. The cell opens
+		     the rest below; a tile's title, which has no such place, tells it on hover. -->
+		<svelte:element
+			this={textTag}
+			{...linkTo}
+			class={['au-text pre-wrap cell-text lines-2', f.href && 'url-link']}
+			{@attach marksCut ? watchCut : whenCut(() => f.text.slice(0, 2000))}
+		>
+			{@render own(cutText(f.text, GLIMPSE))}
+		</svelte:element>
 	{:else if f.kind === 'multiline' || f.text.length > LONG}
 		{const head = $derived(cutText(f.text, LONG))}
 		{const rest = $derived(charsAfter(f.text, head.length))}
-		<span class={['au-text pre-wrap', { mono: f.kind === 'code' }]}>
+		<svelte:element
+			this={textTag}
+			{...linkTo}
+			class={[
+				'au-text pre-wrap',
+				{ mono: f.kind === 'code', 'url-link': f.href }
+			]}
+		>
 			{@render own(showFull ? f.text : head)}
-		</span>
+		</svelte:element>
 		{#if f.text.length > LONG}
 			<button
 				class="link more"
@@ -670,10 +712,8 @@
 	{:else}
 		<!-- A value with a link (a map for coordinates, tel: for a phone) keeps its look, underlined. -->
 		<svelte:element
-			this={f.href ? 'a' : 'span'}
-			href={f.href}
-			target={f.href?.startsWith('http') ? '_blank' : undefined}
-			rel={f.href?.startsWith('http') ? 'noreferrer noopener' : undefined}
+			this={textTag}
+			{...linkTo}
 			class={[
 				`au-${f.kind}`,
 				f.href && 'url-link',
@@ -931,9 +971,6 @@
 			max-width: 100%;
 			/* Its own text's side: right for Arabic or Hebrew (hooks.css, .au-text). */
 			text-align: start;
-			&.whole {
-				display: block;
-			}
 		}
 		.long-id {
 			overflow-wrap: anywhere;

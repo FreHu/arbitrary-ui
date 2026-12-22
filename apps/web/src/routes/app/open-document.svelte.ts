@@ -17,6 +17,7 @@ import {
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import { loneDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
 import { load } from '@arbitrary-ui/core/input/storage';
 import { formatList } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -380,12 +381,14 @@ export class OpenDocument {
 	 * Changes the characters from `start` to `end` of the shown text to `text`: a value changed in the
 	 * preview. The text is read again at once, not after the pause typing gets, so the next change
 	 * finds the places this one moved. Unsaved until the reader saves, as typing is. Says why nothing
-	 * changed: the text no longer holds `was` there, typed over since the preview read it.
+	 * changed: what it replaces was typed over since the preview read it.
 	 */
 	write(c: TextChange): string | undefined {
 		const s = this.shown;
-		if (s.text.slice(c.start, c.end) !== c.was) return t('table.editStale');
-		s.text = s.text.slice(0, c.start) + c.text + s.text.slice(c.end);
+		// The editor may be ahead of the preview.
+		const at = rangeAfter(c, c.of, s.text);
+		if (!at) return t('table.editStale');
+		s.text = s.text.slice(0, at.start) + c.text + s.text.slice(at.end);
 		this.#host.read();
 		return undefined;
 	}

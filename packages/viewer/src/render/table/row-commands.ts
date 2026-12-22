@@ -27,8 +27,8 @@ export interface RowCommand {
 
 /**
  * Says how a field closed: `stay` (Esc, or Enter in a field not over a cell), `away` (focus went
- * elsewhere), or, from a field over a table cell, where the keys asked to go next: a row `down` or
- * `up` (Enter, Shift+Enter), the `next` or `previous` cell (Tab, Shift+Tab).
+ * elsewhere), or, from a field that changes a value, where the keys asked to go next: a row `down` or
+ * `up` (Enter, Shift+Enter in a table's cell), the `next` or `previous` value (Tab, Shift+Tab).
  */
 export type FieldClose = 'stay' | 'away' | 'down' | 'up' | 'next' | 'previous';
 
@@ -48,6 +48,16 @@ export interface RowEdit {
 	 */
 	over?: boolean;
 	/**
+	 * Puts the field in the row below the cell, for a long text or one with line breaks: as wide as that
+	 * row and as tall as the text. Its keys are `over`'s, and Alt+Enter starts a new line.
+	 */
+	below?: boolean;
+	/**
+	 * Puts the field in the value's place, beside its label: an object's field, a list's item, a card's.
+	 * Enter writes the value and stays there, Tab goes on to the next one. With `below`, a long text's.
+	 */
+	among?: boolean;
+	/**
 	 * Holds the value as written in the file, where the field starts with it in the reader's spelling (a
 	 * day as `7/12/2026` for `2026-07-12T08:00:00Z`): F2 swaps the field to this, and what is typed is
 	 * then saved by its `save`, as typed.
@@ -55,6 +65,19 @@ export interface RowEdit {
 	asWritten?: {
 		value: string;
 		save(value: string): Promise<string | undefined>;
+	};
+	/**
+	 * Tells where the value the field is open on shows now (ValueEditing.now), for the field to stay on it when
+	 * the text changes elsewhere; undefined where that can't be told. Unset for a field that changes no text.
+	 */
+	now?(): Path | undefined;
+	/** Holds what is typed and where the caret is, for the field to go on with where it is drawn anew. */
+	draft?: {
+		value: string;
+		plain: boolean;
+		caret: [number, number];
+		/** Says the field is being drawn elsewhere: its leaving the page mustn't write it. */
+		moving?: boolean;
 	};
 	/** Saves what was typed; resolves to what's wrong with it, shown under the field, or undefined once done. */
 	save(value: string): Promise<string | undefined>;
