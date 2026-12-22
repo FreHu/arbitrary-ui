@@ -8,7 +8,7 @@ import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
-import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
+import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type {
@@ -38,7 +38,7 @@ const colorScheme = (): 'light' | 'dark' =>
 		? 'light'
 		: 'dark';
 
-let viewer: ReturnType<typeof mountViewer> | undefined;
+let viewer: ReturnType<typeof mountOwnViewer> | undefined;
 
 /**
  * Selects the range an Alt+click points at: in the one file's text, or for a comparison, in one of its
@@ -81,8 +81,6 @@ const settings = (m: {
 	language: m.language,
 	webMedia: webMedia(m.webMediaSites),
 	colorScheme: colorScheme(),
-	// The reader installed the extension by its name and opened this from its command.
-	brand: false as const,
 	...toolbar.chosen
 });
 
@@ -113,7 +111,7 @@ function show(doc: ViewerDoc, of: PanelState) {
 	}
 	if (viewer) viewer.update(doc);
 	else
-		viewer = mountViewer(document.getElementById('app')!, doc, {
+		viewer = mountOwnViewer(document.getElementById('app')!, doc, {
 			showInSource: (range, path) => showInSource(range, path),
 			localFile,
 			filesBeside,

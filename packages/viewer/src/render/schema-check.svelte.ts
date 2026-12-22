@@ -10,6 +10,7 @@ import {
 import CheckWorker from './validate.worker?worker&inline';
 import type { DocSource } from './doc-source';
 import type { CheckRequest, CheckResult } from './validate.worker';
+import { checkHandler } from './validate-work';
 import { WorkerChannel } from './worker-channel';
 
 export class SchemaCheck {
@@ -24,9 +25,11 @@ export class SchemaCheck {
 	unchecked = $state.raw<{ reason: string } | 'lost'>();
 	#id = 0;
 	#running = false;
-	// Has no page handler: half a second of checking 100k rows would hold the page.
 	#channel = new WorkerChannel<CheckRequest, CheckResult>({
 		worker: () => new CheckWorker(),
+		// A page that refuses blob: workers checks here instead: half a second for 100k rows, and
+		// only where the worker couldn't start at all.
+		handler: checkHandler,
 		onReply: (r) => {
 			if (r.id !== this.#id) return;
 			if (r.kind === 'errors') {

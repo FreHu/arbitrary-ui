@@ -6,7 +6,7 @@ import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
-import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
+import { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { TextChange, ViewerDoc } from '@arbitrary-ui/viewer/types';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { browserFormat } from '@arbitrary-ui/viewer/settings.svelte.ts';
@@ -145,7 +145,7 @@ async function start() {
 		orca.on('editor.typography.changed', useTypography);
 	}
 
-	let viewer: ReturnType<typeof mountViewer> | undefined;
+	let viewer: ReturnType<typeof mountOwnViewer> | undefined;
 	orca.on('theme', () => viewer?.update({ colorScheme: colorScheme() }));
 	// What's new after an update, over the file; its setting among the toolbar's display settings.
 	const news = whatsNewInEditor((method, params) =>
@@ -234,8 +234,6 @@ async function start() {
 			theme: '',
 			language,
 			colorScheme: colorScheme(),
-			// The reader installed the plugin by its name and opened the file with it.
-			brand: false,
 			...toolbar.chosen,
 			...s.doc,
 			// Set either way: the viewer keeps what an update leaves out.
@@ -252,7 +250,7 @@ async function start() {
 		);
 		if (viewer) viewer.update(next);
 		else
-			viewer = mountViewer(document.getElementById('app')!, next, {
+			viewer = mountOwnViewer(document.getElementById('app')!, next, {
 				showInSource: (_, path) => viewer?.reveal(path),
 				localFile: (path) =>
 					Promise.resolve(

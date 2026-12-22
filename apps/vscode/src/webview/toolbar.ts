@@ -1,11 +1,11 @@
 // Mounts the preview's toolbar above the viewer, for the hosts that show one file in a frame of
 // their own: VS Code's webview, Orca's editor.
 import { oneOf } from '@arbitrary-ui/core/input/storage';
-import type { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
+import type { mountOwnViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
 import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
-import { flushSync, mount } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import type { Kept } from './kept';
 import Toolbar from './Toolbar.svelte';
 import { ViewStatus } from '@arbitrary-ui/viewer/document/view-status.svelte.ts';
@@ -23,6 +23,8 @@ export interface MountedToolbar {
 	reload(): void;
 	/** Holds what the View button shows, for the viewer to fill (ViewerHost's `viewStatus`). */
 	readonly status: ViewStatus;
+	/** Unmounts the toolbar; for a host that mounts it in a container of its own. */
+	destroy(): Promise<void>;
 }
 
 /**
@@ -32,19 +34,26 @@ export interface MountedToolbar {
  */
 export function mountToolbar(
 	store: Kept,
-	viewer: () => ReturnType<typeof mountViewer> | undefined,
+	viewer: () => ReturnType<typeof mountOwnViewer> | undefined,
 	log?: (message: string) => void,
-	whatsNew?: WhatsNew
+	whatsNew?: WhatsNew,
+	/** The element to mount into; unset, a new block before `#app` (VS Code and Orca's whole-page hosts). */
+	target?: HTMLElement
 ): MountedToolbar {
 	let chosen: Partial<ViewerDoc> = {};
 	let markdown = false;
 	const settings = new DisplaySettings(store);
 	const status = new ViewStatus();
+	const inserted =
+		target === undefined
+			? document.body.insertBefore(
+					document.createElement('div'),
+					document.getElementById('app')
+				)
+			: undefined;
+	const container = target ?? inserted!;
 	const toolbar = mount(Toolbar, {
-		target: document.body.insertBefore(
-			document.createElement('div'),
-			document.getElementById('app')
-		),
+		target: container,
 		props: {
 			view: oneOf(store.load(VIEW_KEY), DOCUMENT_VIEWS, 'preview'),
 			settings,
@@ -70,6 +79,11 @@ export function mountToolbar(
 		},
 		canEdit: (on) => toolbar.canEdit(on),
 		reload: () => settings.load(),
-		status
+		status,
+		destroy: () => {
+			const gone = unmount(toolbar);
+			inserted?.remove();
+			return gone;
+		}
 	};
 }

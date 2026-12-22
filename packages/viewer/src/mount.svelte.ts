@@ -16,6 +16,31 @@ export function mountViewer(
 	doc: ViewerDoc,
 	host: ViewerHost = {}
 ) {
+	return mountInto(target, doc, host, false);
+}
+
+/** Holds a document for a host built in this repository: no brand options, and no line under it. */
+export type OwnViewerDoc = Omit<ViewerDoc, 'brand' | 'licenseKey' | 'licensee'>;
+/** Holds host callbacks for a host built in this repository: the brand warning has nothing to warn about. */
+export type OwnViewerHost = Omit<ViewerHost, 'brandWarning'>;
+
+/**
+ * Puts a viewer in a page of a host built in this repository (VS Code, Orca, the DeepSeek Harness
+ * plugin). It takes no brand options and draws no line under the document; `mountViewer` keeps its
+ * license rule for pages built by everyone else.
+ */
+export const mountOwnViewer = (
+	target: HTMLElement,
+	doc: OwnViewerDoc,
+	host: OwnViewerHost = {}
+): ReturnType<typeof mountViewer> => mountInto(target, doc, host, true);
+
+function mountInto(
+	target: HTMLElement,
+	doc: ViewerDoc,
+	host: ViewerHost,
+	own: boolean
+) {
 	/** Holds the document as the host gave it; `licensed`, raw state, is what shows. */
 	let current = doc;
 	let shown = $state.raw<Reveal>();
@@ -23,14 +48,19 @@ export function mountViewer(
 	let atHeading = $state.raw<{ fragment: string }>();
 	let searchAsked = $state.raw<{ seq: number }>();
 	// The brand line obeys the license key, worked out again as a check ends.
-	const license = new BrandLicense(
-		() => (licensed = licensedDoc(current)),
-		(w) =>
-			host.brandWarning ? host.brandWarning(w) : console.warn(mountWarning(w))
-	);
+	const license = own
+		? undefined
+		: new BrandLicense(
+				() => (licensed = licensedDoc(current)),
+				(w) =>
+					host.brandWarning
+						? host.brandWarning(w)
+						: console.warn(mountWarning(w))
+			);
 	/** Gives the document as shown: its brand line, and the licensee it credits, as the license key allows. */
 	const licensedDoc = (d: ViewerDoc): ViewerDoc => {
 		const { brand, licenseKey, ...rest } = d;
+		if (!license) return { ...rest, brand: false, licensee: undefined };
 		return { ...rest, ...license.shown(brand, licenseKey, location) };
 	};
 	// Raw: a proxy can't be posted to the schema check's worker, and every update replaces the doc.

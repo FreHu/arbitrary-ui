@@ -7,7 +7,7 @@ import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import './render/layout.css';
 import { heading, rightClick, tooltipOf } from './render/table-testing';
-import { mountViewer } from './mount.svelte';
+import { mountOwnViewer, mountViewer } from './mount.svelte';
 import { checkKeysWith } from './brand-license';
 import {
 	ACME,
@@ -70,6 +70,22 @@ function mounted(d: ViewerDoc) {
 		target.remove();
 	});
 	return v;
+}
+
+/** Runs `mount` on a new element with console warnings watched, cleaning both up when the test ends. */
+function brandTrial<T extends { destroy(): Promise<void> | void }>(
+	mount: (target: HTMLElement) => T
+) {
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	onTestFinished(() => warn.mockRestore());
+	const target = document.createElement('div');
+	document.body.append(target);
+	const viewer = mount(target);
+	onTestFinished(async () => {
+		await viewer.destroy();
+		target.remove();
+	});
+	return { warn, target };
 }
 
 describe('a viewer', () => {
@@ -1056,6 +1072,25 @@ orders:
 
 		viewer.update({ brand: false });
 		await expect.poll(line).toBeNull();
+	});
+
+	it('mounts no credit line and warns of nothing for a host built in this repository', async () => {
+		const { warn, target } = brandTrial((t) => mountOwnViewer(t, doc(CSV)));
+		await expect.poll(rows).toBe(3);
+		expect(target.querySelector('.au-brand')).toBeNull();
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it('mountViewer keeps the product line for brand false without a key, and says why', async () => {
+		const { warn, target } = brandTrial((t) =>
+			mountViewer(t, doc(CSV, { brand: false }))
+		);
+		await expect.poll(rows).toBe(3);
+		expect(target.querySelector('.au-brand')?.textContent?.trim()).toBe(
+			'Arbitrary UI'
+		);
+		expect(warn).toHaveBeenCalledTimes(1);
+		expect(warn.mock.calls[0][0]).toContain('mountViewer');
 	});
 
 	// A heading's text is its sort button's, and browsers keep buttons out of text-transform.

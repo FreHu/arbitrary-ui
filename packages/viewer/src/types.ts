@@ -56,7 +56,8 @@ export interface ViewerSettings {
 	/**
 	 * Sets the small line under the document: unset, the product's name linking to the web app; `false`,
 	 * none. The host's to set, never the document's: an option lives beside the data, where anyone can
-	 * change it. mountViewer shows it only under a valid `licenseKey` (brand-license.ts).
+	 * change it. mountViewer shows it only under a valid `licenseKey` (brand-license.ts); a host
+	 * built in this repository uses mountOwnViewer, which takes no brand options and draws no line.
 	 */
 	brand?: Brand | false;
 	/**
@@ -222,6 +223,6 @@ export interface ViewerHost {
 	 * host whose Edit values shows outside the viewer.
 	 */
 	canEdit?(on: boolean): void;
-	/** Says why the license key let `brand` through only in part or not at all. Unset: the console says it in mountViewer's words. */
+	/** Says why the license key let `brand` through only in part or not at all, for mountViewer. Unset: the console says it in mountViewer's words. */
 	brandWarning?(w: BrandWarning): void;
 }
