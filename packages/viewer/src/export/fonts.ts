@@ -50,6 +50,16 @@ export function withUsedFonts(
 	});
 }
 
+/** Splits `css` into its @font-face rules and the rest. */
+export function fontFaces(css: string): { faces: string[]; rules: string } {
+	const faces: string[] = [];
+	const rules = css.replace(/@font-face\{[^}]*\}/g, (face) => {
+		faces.push(face);
+		return '';
+	});
+	return { faces, rules };
+}
+
 /** Returns `css` without any @font-face: a page drawn in the reader's own fonts carries none. */
 export const withoutFonts = (css: string) =>
 	css.replace(/@font-face\{[^}]*\}/g, '');

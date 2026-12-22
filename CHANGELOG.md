@@ -18,7 +18,9 @@
 
 ### Exported pages
 
-- A page is about 0.36 MB smaller: it leaves out code that only the apps use, such as the Markdown editing field.
+- A page is about 0.48 MB smaller. It leaves out code that only the apps use, such as the Markdown editing field, and packs its styles.
+- A dark page no longer shows light while it opens.
+- Columns and diagrams get their width from the font they show in. They used to come out a few pixels off.
 
 ### Fixed: exported pages
 

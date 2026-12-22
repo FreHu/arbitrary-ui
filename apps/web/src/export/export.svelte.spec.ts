@@ -1,8 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { resolvedCatalog, type Catalog } from '@arbitrary-ui/core/i18n/index';
 import enText from '@arbitrary-ui/core/i18n/en.json?raw';
-import { APP_ID, asExported, STYLE_ID } from '@arbitrary-ui/viewer/export/page';
+import {
+	APP_ID,
+	asExported,
+	exportHtml,
+	FONTS_ID,
+	STYLE_ID
+} from '@arbitrary-ui/viewer/export/page';
 import ValueViewer from '@arbitrary-ui/viewer/ValueViewer.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
@@ -16,7 +22,7 @@ vi.mock('@arbitrary-ui/core/i18n/uk.json', () => ({ default: {} }));
 describe('a page a browser saved while it was open', () => {
 	it('drops what was drawn and the styles added to it, and keeps what was exported', () => {
 		const page = new DOMParser().parseFromString(
-			`<html><head><title>t</title><style id="${STYLE_ID}">a{}</style>
+			`<html><head><title>t</title><style id="${FONTS_ID}">c{}</style><style id="${STYLE_ID}">a{}</style>
 <style data-arbitrary-ui="custom">b{}</style><style>@page{}</style></head>
 <body class="viewer-page"><div id="${APP_ID}"><div class="au-root">drawn</div></div>
 <script type="application/json" id="au-doc">1</script><div popover>left open</div>
@@ -27,6 +33,7 @@ describe('a page a browser saved while it was open', () => {
 		expect(app.childNodes).toHaveLength(0);
 		expect([...page.head.children].map((e) => e.id || e.localName)).toEqual([
 			'title',
+			FONTS_ID,
 			STYLE_ID
 		]);
 		expect([...page.body.children].map((e) => e.localName)).toEqual([
@@ -34,6 +41,54 @@ describe('a page a browser saved while it was open', () => {
 			'script',
 			'script'
 		]);
+	});
+});
+
+describe('the loader of an exported page', () => {
+	const face = (family: string, data: string) =>
+		`@font-face{font-family:${family};src:url(data:font/woff2;base64,${data})}`;
+	/** Opens a page whose code writes down the color it finds itself drawn in, `head` added before the rest. */
+	async function opened(css: string, head = '') {
+		const html = await exportHtml(
+			{
+				js: `const app = document.getElementById('${APP_ID}'); app.textContent = 'drawn'; app.title = getComputedStyle(app).color;`,
+				css: `${css}#${APP_ID}{color:rgb(1, 2, 3)}`
+			},
+			{
+				title: 't',
+				value: 1,
+				auiOptions: {},
+				format: { locale: 'en' },
+				theme: '',
+				css: '',
+				language: 'en'
+			}
+		);
+		const frame = document.createElement('iframe');
+		frame.srcdoc = html.replace('<head>', `<head>${head}`);
+		document.body.append(frame);
+		onTestFinished(() => frame.remove());
+		await expect
+			.poll(() => frame.contentDocument?.getElementById(APP_ID)?.textContent, {
+				timeout: 4000
+			})
+			.toBe('drawn');
+		return frame.contentDocument!;
+	}
+
+	it('puts the styles in before the code draws', async () => {
+		const page = await opened('');
+		expect(page.getElementById(APP_ID)!.title).toBe('rgb(1, 2, 3)');
+		// The unpacked code doesn't stay in the page.
+		expect(page.querySelectorAll('script:not([type])')).toHaveLength(1);
+	});
+
+	it('draws when a font can’t be read, and when one never loads', async () => {
+		await opened(face('Broken', 'AAAA'));
+		await opened(
+			face('Slow', 'AAAA'),
+			'<script>FontFace.prototype.load = () => new Promise(() => {})</script>'
+		);
 	});
 });
 

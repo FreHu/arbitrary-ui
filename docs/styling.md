@@ -331,7 +331,7 @@ The viewport's breakpoints are 40rem, 48rem, 64rem and 80rem. Write `@media (wid
 The layering works the same in every build. `layers.svelte.spec.ts` and the build outputs show it:
 
 - **Web app** (`npm run build`): components' styles go into CSS files per route chunk, each opening with the order.
-- **Exported page** (`npm run build:export`): one stylesheet, inlined into the page.
+- **Exported page** (`npm run build:export`): one stylesheet, gzipped into the page. The page puts it in before it draws.
 - **VS Code webview** (`npm run build:vscode`): one stylesheet beside one script.
 - **Chrome extension** (`npm run build:extension`): one stylesheet per panel.
 - **`<arbitrary-ui>`** (`npm run build:element`):

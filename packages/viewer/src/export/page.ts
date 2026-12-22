@@ -15,7 +15,7 @@ import {
 	type CarriedFile
 } from '@arbitrary-ui/core/input/carried-files';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
-import { withoutFonts, withUsedFonts } from './fonts';
+import { fontFaces, withoutFonts, withUsedFonts } from './fonts';
 
 /**
  * Describes what an exported page shows: what the app showed of the document (exportedPart: the part the
@@ -116,7 +116,11 @@ export const DOC_ID = 'au-doc';
 export const CODE_ID = 'au-code';
 /** Names the element the page shows the document in. */
 export const APP_ID = 'app';
-/** Names the element the page's own styles sit in. */
+/** Names the element the renderer's styles sit in, packed. */
+export const CSS_ID = 'au-css';
+/** Names the element the page's fonts sit in, as they are: packed already, they'd gain nothing. */
+export const FONTS_ID = 'au-fonts';
+/** Names the element the renderer's styles are unpacked into. */
 export const STYLE_ID = 'au-style';
 
 /**
@@ -127,8 +131,8 @@ export const STYLE_ID = 'au-style';
 export function asExported(page: Document): HTMLElement {
 	const app = page.getElementById(APP_ID)!;
 	app.replaceChildren();
-	for (const el of page.head.querySelectorAll(`style:not(#${STYLE_ID})`))
-		el.remove();
+	for (const el of page.head.querySelectorAll('style'))
+		if (el.id !== FONTS_ID && el.id !== STYLE_ID) el.remove();
 	for (const el of [...page.body.children])
 		if (el !== app && el.localName !== 'script') el.remove();
 	return app;
@@ -218,16 +222,31 @@ export function carriedFile(
 	};
 }
 
+/** Sets how long the page waits for its fonts before it draws without them, in milliseconds. */
+const FONTS_WAIT = 1000;
+
 /**
- * Unpacks the code and runs it as a script element whose text it is. A policy that allows only
- * inline scripts (`script-src 'unsafe-inline'`, as GitHub's pull request artifacts have) runs that,
- * where it refuses a `blob:` script, `eval` and `new Function`. The element goes once it has run: saved
- * with the page, it would run beside the loader's next one. Packed, the file is 0.5 MB smaller
- * than with the code inline as written. Kept in step with fromBase64 and docText.
+ * Unpacks the styles and the code, puts the styles in and at once runs the code as a script element whose
+ * text it is: nothing is drawn without its styles. The page takes its color scheme with them, so no light
+ * page shows before a dark one while a long document is still unpacked. A policy that allows only inline scripts and styles (`script-src 'unsafe-inline'`, as GitHub's
+ * pull request artifacts have) runs that, where it refuses a `blob:` script, `eval` and `new Function`.
+ *
+ * The code waits for the fonts the page carries: a chart measures its text as it draws. One that fails to
+ * load holds nothing up, nor does one that takes longer than FONTS_WAIT.
+ *
+ * In a copy a browser saved, the styles go into the element saved with it, so what was drawn keeps its
+ * look until it is drawn anew. The script's element goes once it has run: saved with the page, it would run
+ * beside the loader's next one. Kept in step with fromBase64 and docText.
  */
-const LOADER = `(()=>{const t=document.getElementById('${CODE_ID}').textContent.trim();
+const loader = (
+	scheme: ExportedDoc['colorScheme']
+) => `(()=>{const $=i=>document.getElementById(i),u=i=>{const t=$(i).textContent.trim();
 const b=Uint8Array.fromBase64?Uint8Array.fromBase64(t):Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(js=>{
+return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
+const f=Promise.race([Promise.allSettled([...document.fonts].map(x=>x.load())),new Promise(r=>setTimeout(r,${FONTS_WAIT}))]);
+Promise.all([u('${CSS_ID}'),u('${CODE_ID}')]).then(async([css,js])=>{
+await f;const c=$('${STYLE_ID}')??document.head.appendChild(document.createElement('style'));c.id='${STYLE_ID}';c.textContent=css;
+document.documentElement.dataset.colorScheme=${scheme ? `'${scheme}'` : `matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'`};
 const s=document.createElement('script');s.textContent=js;document.body.append(s);s.remove()})})()`;
 
 /** Returns a packed script's text, or a plain one's as it is. */
@@ -262,8 +281,8 @@ export const exportHtml = async (
 ): Promise<string> => (await exportParts(runtime, doc, o)).join('');
 
 /**
- * Builds one self-contained page: the renderer's styles inline, its code gzipped, the document beside
- * them, gzipped too (a fifth of the size, and no slower to open: measured on 100k and 1M rows)
+ * Builds one self-contained page: the renderer's fonts inline, its styles and code gzipped, the document
+ * beside them, gzipped too (a fifth of the size, and no slower to open: measured on 100k and 1M rows)
  * unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one
  * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
  */
@@ -292,6 +311,13 @@ export async function exportParts(
 		doc.fonts === 'system'
 			? withoutFonts(runtime.css)
 			: withUsedFonts(runtime.css, json, locales);
+	const { faces, rules } = fontFaces(css);
+	// Until its styles are in, the page is blank in the scheme it will draw in, not white before dark. In
+	// the first layer, under whatever the styles say.
+	const scheme = (['light', 'dark'] as const).find(
+		(s) => s === doc.colorScheme
+	);
+	const blank = `@layer blank{:root{color-scheme:${scheme ?? 'light dark'}}}`;
 	const docScript = readable
 		? `<script type="application/json" id="${DOC_ID}">${json}</script>`
 		: `<script type="${PACKED_TYPE}" id="${DOC_ID}">${await pack(json)}</script>`;
@@ -327,13 +353,14 @@ export async function exportParts(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${escapeHtml(doc.title)}</title>
-<style id="${STYLE_ID}">${css.replace(/<\/style/gi, '<\\/style')}</style>
+<style id="${FONTS_ID}">${blank}${faces.join('').replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body class="viewer-page">
 <div id="${APP_ID}"></div>
 ${docScript}
+<script type="${PACKED_TYPE}" id="${CSS_ID}">${await pack(rules)}</script>
 <script type="${PACKED_TYPE}" id="${CODE_ID}">${await pack(runtime.js)}</script>
-<script>${LOADER}</script>
+<script>${loader(scheme)}</script>
 `,
 		...fileParts,
 		`</body>

@@ -289,7 +289,18 @@ The renderer leaves out what only a host gives a page a way to, such as the edit
 The site's own pages show data through the `<arbitrary-ui>` tag, as a customer's page would. `npm run build:tag -w @arbitrary-ui/web` builds the tag's script into `apps/web/static/embed/` (gitignored), without the demo page (`--mode site`). `npm run dev` and `npm run build` run it first. It builds beside, in `apps/web/.embed-next/`, then moves the files over (`scripts/replace-dir.ts`), so a dev server serving the folder never meets it empty or half-written.
 
 - `npm run check:export` builds the renderer, exports an example and opens the file with the network cut off. It fails unless the page shows the rows the app shows, sorts and prints them, and shows them once after a browser saved it twice over. `npm run release` and CI run it.
-- `node scripts/measure-export-size.ts` breaks down what the page adds on top of the data.
+- `node scripts/measure-export-size.ts` breaks down what the page adds on top of the data. Given data files, it exports each with the built command line and says how large its page is.
+
+A page holds these elements, in this order:
+
+- **`#au-fonts`**: the fonts, inline. They are packed already.
+- **`#app`**: where the document shows. The page is blank until then, in the color scheme it will draw in.
+- **`#au-doc`**: the document and its settings as JSON, gzipped. `--readable-data` leaves it as text.
+- **`#au-css` and `#au-code`**: the renderer's styles and code, gzipped.
+- **The loader**, a short script. It waits up to a second for the fonts, because charts measure their text. Then it puts the styles in and runs the code, both at once.
+- **The files the document names**, one script each.
+
+A browser that saves the open page stores what was drawn too. `asExported` (`export/page.ts`) clears it when the copy opens.
 
 ## Command line
 

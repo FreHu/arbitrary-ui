@@ -4,21 +4,54 @@
  * stylesheet split into inlined fonts and images versus rules.
  *
  *   node scripts/measure-export-size.ts
+ *
+ * Given data files, exports each with the built command line instead and says what its page holds, in
+ * bytes: `CLI=` names another build to compare with, `--` passes the rest on to `export`.
+ *
+ *   npm run build:cli
+ *   node scripts/measure-export-size.ts orders.csv report.md [-- --fonts system]
  */
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { minifySync } from 'rolldown/utils';
 import { build, type Plugin } from 'vite';
 import { RUNTIME_FILES } from '../apps/web/src/export/runtime-files.ts';
 
-const config = join(
-	import.meta.dirname,
-	'..',
-	'apps',
-	'web',
-	'vite.export.config.ts'
-);
+const root = join(import.meta.dirname, '..');
+
+/** Prints the bytes of each file's exported page, as CSV: all of it, then by the element that holds them. */
+function pageSizes(files: string[], flags: string[]) {
+	const cli = process.env.CLI ?? join(root, 'apps/cli/build/cli.mjs');
+	console.log('file,page,code,styles,fonts,document,rest');
+	for (const file of files) {
+		const html = execFileSync(
+			process.execPath,
+			[cli, 'export', file, '-o', '-', ...flags],
+			{ encoding: 'utf8', maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'inherit'] }
+		);
+		const inside = (id: string) =>
+			Buffer.byteLength(
+				new RegExp(`<(style|script)[^>]* id="${id}">([^]*?)</\\1`).exec(
+					html
+				)?.[2] ?? ''
+			);
+		const page = Buffer.byteLength(html);
+		const parts = ['au-code', 'au-css', 'au-fonts', 'au-doc'].map(inside);
+		const rest = parts.reduce((n, part) => n - part, page);
+		console.log([basename(file), page, ...parts, rest].join(','));
+	}
+}
+
+const args = process.argv.slice(2);
+const end = args.includes('--') ? args.indexOf('--') : args.length;
+if (end > 0) {
+	pageSizes(args.slice(0, end), args.slice(end + 1));
+	process.exit();
+}
+
+const config = join(root, 'apps', 'web', 'vite.export.config.ts');
 const outDir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-export-size-'));
 
 /** Holds each module's size in the bundle, minified on its own: close to its share of runtime.js. */

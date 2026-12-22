@@ -10,6 +10,7 @@ import {
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
 	CODE_ID,
+	CSS_ID,
 	DOC_ID,
 	carriedFile,
 	docText,
@@ -112,8 +113,8 @@ describe('exportHtml', () => {
 				o
 			);
 			expect(await readBack(html)).toEqual(d);
-			// The document's script, the runtime's, its loader, nothing else.
-			expect(html.match(/<\/script/gi)).toHaveLength(3);
+			// The document's script, the renderer's styles and code, the loader, nothing else.
+			expect(html.match(/<\/script/gi)).toHaveLength(4);
 		}
 	});
 
@@ -125,13 +126,15 @@ describe('exportHtml', () => {
 		expect(html).toContain('.textContent=js');
 	});
 
-	it('carries the renderer’s code compressed, and reads it back as it was', async () => {
+	it('carries the renderer’s code and styles compressed, and reads them back as they were', async () => {
 		const js = 'const renderer = "</script> ü";'.repeat(500);
+		const css = '.renderer{content:"</style> ü"}'.repeat(500);
 		for (const o of [{}, readable]) {
-			const html = await exportHtml({ js, css: '' }, doc([]), o);
+			const html = await exportHtml({ js, css }, doc([]), o);
 			expect(html).not.toContain('renderer');
 			expect(html.length).toBeLessThan(js.length / 5);
 			expect(await docText(docScript(html, CODE_ID))).toBe(js);
+			expect(await docText(docScript(html, CSS_ID))).toBe(css);
 		}
 	});
 
@@ -152,9 +155,12 @@ describe('exportHtml', () => {
 		const css = `${face('U+0-FF')}${face('U+400-45F')}.a{color:red}`;
 		const html = (fonts?: 'app' | 'system') =>
 			exportHtml({ js: '', css }, { ...doc([]), fonts });
+		const rules = async (h: string) => docText(docScript(h, CSS_ID));
 		expect(await html('system')).not.toContain('@font-face');
-		expect(await html('system')).toContain('.a{color:red}');
+		expect(await rules(await html('system'))).toBe('.a{color:red}');
 		expect(await html()).toContain(face('U+0-FF'));
+		expect(await html()).not.toContain(face('U+400-45F'));
+		expect(await rules(await html())).toBe('.a{color:red}');
 	});
 
 	it('escapes a quote in the language tag, which sits in an attribute', async () => {
