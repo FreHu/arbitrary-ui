@@ -1,0 +1,42 @@
+// Writes what a command gives: to stdout for a pipe, or to a file, whose path stdout then says.
+import { closeSync, openSync, writeSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
+import { isSameFile, type DataInput } from './data-input';
+
+/**
+ * Writes `text` to the file `out` names, saying where it went; without one, or with `-`, to stdout.
+ * Returns the path written, if any. A page's parts are written one by one: the files it carries can be more
+ * text than one string holds. Refuses the file the data is in.
+ */
+export function emit(
+	text: string | Iterable<string>,
+	out: string | undefined,
+	input?: DataInput
+): string | undefined {
+	const parts = typeof text === 'string' ? [text] : text;
+	if (!out || out === '-') {
+		for (const part of parts) process.stdout.write(part);
+		return undefined;
+	}
+	const path = resolve(out);
+	if (typeof input === 'string' && isSameFile(path, input))
+		throw new Error(
+			`-o ${out}: that is the data file, ${basename(input)}. Give another name.`
+		);
+	const fd = openSync(path, 'w');
+	try {
+		for (const part of parts) writeSync(fd, part);
+	} finally {
+		closeSync(fd);
+	}
+	console.log(path);
+	return path;
+}
+
+/** Ends the command quietly once whoever reads stdout stops before the end (`| head -1`): that is no error. */
+export function endWithReader(): void {
+	process.stdout.on('error', (e: NodeJS.ErrnoException) => {
+		if (e.code !== 'EPIPE' && e.code !== 'EOF') throw e;
+		process.exit();
+	});
+}

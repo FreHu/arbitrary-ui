@@ -37,6 +37,7 @@ import {
 } from '@arbitrary-ui/core/infer/value-search';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { formatOf } from '@arbitrary-ui/viewer/source';
+import type { DataInput } from './data-input';
 import { queryMatches, readDocument, type ReadOptions } from './export-file';
 
 export interface Selected {
@@ -87,8 +88,8 @@ export interface SearchOptions extends ReadOptions {
  * each masked by its path as the page carries it; no query, the whole file masked. A markdown
  * file's paths are its parts as the app walks them (`$.blocks[2].rows[0].day`).
  */
-async function readValue(path: string, o: ReadOptions) {
-	const read = await readDocument(path, o);
+async function readValue(input: DataInput, o: ReadOptions) {
+	const read = await readDocument(input, o);
 	const { value } = read.parsed;
 	const markdown = value instanceof MarkdownDoc;
 	const { auiOptions } = read;
@@ -164,11 +165,11 @@ function lines(
 
 /** Selects what `query` selects in the file, each match masked by its path, in the RFC's order. */
 export async function selectFile(
-	path: string,
+	input: DataInput,
 	query: string,
 	o: ReadOptions
 ): Promise<Selected[]> {
-	const read = await readValue(path, o);
+	const read = await readValue(input, o);
 	return read.parts(query, 'select').map((m) => ({
 		path: pathPattern(m.path),
 		...defined('line', read.lineOf(m.path)),
@@ -183,11 +184,11 @@ export async function selectFile(
  * finds, each match still by its path in the file.
  */
 export async function searchFile(
-	path: string,
+	input: DataInput,
 	query: ValueQuery,
 	o: SearchOptions
 ): Promise<{ found: Found[]; total: number }> {
-	const read = await readValue(path, o);
+	const read = await readValue(input, o);
 	const select = o.select ?? selectQuery(read.auiOptions, read.markdown);
 	const parts = read.parts(
 		select,

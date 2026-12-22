@@ -4,6 +4,7 @@
 import { isAbsolute, relative } from 'node:path';
 import { readAui } from '@arbitrary-ui/core/infer/aui';
 import type { OptionSource } from '@arbitrary-ui/core/input/sidecar-options';
+import type { DataInput } from './data-input';
 import { readDocument, type ReadOptions } from './export-file';
 
 /** Holds one option that applies: where it is set, its value, and where it comes from. */
@@ -29,12 +30,12 @@ function sourceName(source: OptionSource | undefined): string {
 	return `${shown(source.file ?? '')}${entry}`;
 }
 
-/** Lists the options that apply to the data file at `path`, each with where it comes from. */
+/** Lists the options that apply to the data, each with where it comes from. */
 export async function optionsOf(
-	path: string,
+	input: DataInput,
 	o: ReadOptions
 ): Promise<{ options: OptionLine[]; warnings: string[] }> {
-	const read = await readDocument(path, o);
+	const read = await readDocument(input, o);
 	const flag = o.auiText === undefined ? {} : readAui(o.auiText).file;
 	const options = Object.entries(read.auiOptions).flatMap(([key, set]) =>
 		Object.entries(set).map(([option, value]) => ({

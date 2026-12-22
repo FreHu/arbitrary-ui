@@ -3,8 +3,8 @@
 // go over the sidecars'.
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	parseAui,
@@ -15,6 +15,14 @@ import {
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
 import { tablePaths } from '@arbitrary-ui/viewer/report';
+import {
+	bytesOf,
+	folderOfInput,
+	modifiedAt,
+	nameOf,
+	PipedData,
+	type DataInput
+} from './data-input';
 import { hasEmptyList, withFormulaFlags } from './formula-flags';
 import { parseJson, stringify } from '@arbitrary-ui/core/infer/json';
 import { unknownNameText } from '@arbitrary-ui/core/infer/closest-name';
@@ -269,14 +277,17 @@ export function breaksText(found: SchemaBreaks): string[] {
  * about how it shows (a workbook's number formats).
  */
 export async function readDataFile(
-	path: string,
+	input: DataInput,
 	locale?: string
 ): Promise<{ text: string; auiOptions?: AuiOptions }> {
-	const file = new File([readFileSync(path)], basename(path), {
-		lastModified: statSync(path).mtimeMs
+	const file = new File([new Uint8Array(bytesOf(input))], nameOf(input), {
+		lastModified: modifiedAt(input)
 	});
-	const beside = async (name: string) =>
-		textOf(join(dirname(path), name)) || undefined;
+	const dir = folderOfInput(input);
+	const beside = (name: string) =>
+		Promise.resolve(
+			dir === undefined ? undefined : textOf(join(dir, name)) || undefined
+		);
 	// An exported page or report holds every item: it has no Read all.
 	const read = await readWithCompanion(file, beside, locale, { whole: true });
 	// A page or report of a file that couldn't be read would only say so: stop instead.
@@ -285,8 +296,8 @@ export async function readDataFile(
 	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
 
-export const readData = async (path: string, locale?: string) =>
-	(await readDataFile(path, locale)).text;
+export const readData = async (input: DataInput, locale?: string) =>
+	(await readDataFile(input, locale)).text;
 
 /**
  * Lists every part of `value` that `query` finds, in the RFC's order, on the values as read (a
@@ -407,25 +418,29 @@ export const fsReader = (dir: string): FolderReader => ({
 });
 
 export async function readDocument(
-	path: string,
+	input: DataInput,
 	o: ReadOptions,
 	locale?: string
 ): Promise<ReadDocument> {
-	const name = basename(path);
-	const dir = dirname(path);
+	const name = nameOf(input);
+	const folder = folderOfInput(input);
+	// A theme named for piped data is looked for where the command runs.
+	const dir = folder ?? process.cwd();
+	const sidecars = o.sidecars && folder !== undefined;
 	const warnings: string[] = [];
-	const { text, auiOptions: fileOptions } = await readDataFile(path, locale);
+	const { text, auiOptions: fileOptions } = await readDataFile(input, locale);
 	let parsed: Parsed;
 	try {
 		parsed = parseResponse(text, name);
 	} catch (e) {
 		throw new Error(`${name}: couldn't read it. ${messageOf(e)}`, { cause: e });
 	}
+	if (input instanceof PipedData) input.readAs(parsed.value, text);
 
 	const missingRef = (p: string) =>
 		warnings.push(`Schema: ${p} not found, its $refs left out.`);
 	// Takes the caller's schema, else what lies beside the data.
-	const beside: Beside = o.sidecars
+	const beside: Beside = sidecars
 		? await readBeside(fsReader(dir), name, text, {
 				schema: !o.schema,
 				missingRef
@@ -454,7 +469,7 @@ export async function readDocument(
 		: beside.schemaFiles;
 	const fromSidecars = documentOptions({
 		aui: auiText,
-		folders: o.sidecars ? folderAuiOf([path]) : [],
+		folders: sidecars ? folderAuiOf([join(dir, name)]) : [],
 		schema: schema?.text,
 		schemaFiles: schemaRefs,
 		language: o.language,
@@ -521,12 +536,12 @@ export async function readDocument(
 }
 
 export async function exportFile(
-	path: string,
+	input: DataInput,
 	o: ExportOptions
 ): Promise<Exported> {
 	// The page carries its language's words alone: they must have loaded.
 	await loadLanguage(o.language);
-	const read = await readDocument(path, o, o.locale ?? o.language);
+	const read = await readDocument(input, o, o.locale ?? o.language);
 	const { name, dir, parsed, auiOptions, schemaOptions, schema, schemaRefs } =
 		read;
 	const warnings = [...read.warnings];

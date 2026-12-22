@@ -3,7 +3,7 @@
 // state moved under the embed's place. The command line reads the folder the file is in, so it shows what the
 // app shows where it reads that folder too.
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import {
 	MarkdownDoc,
@@ -14,6 +14,7 @@ import {
 	loadEmbed,
 	type EmbedState
 } from '@arbitrary-ui/viewer/render/markdown/markdown-embed';
+import { bytesOf, folderOfInput, type DataInput } from './data-input';
 import { exportFile, type Exported, type ExportOptions } from './export-file';
 
 export interface Embedded {
@@ -36,18 +37,19 @@ const fileIn = (dir: string) => (path: string) => {
 };
 
 /**
- * Reads the files a markdown file at `path` embeds, each into its embed's place as the data it holds
- * (or the markdown it is, its own embeds left links). `value` and nothing else for any other document.
+ * Reads the files a markdown file embeds from `dir`, the folder it is in, each into its embed's place as
+ * the data it holds (or the markdown it is, its own embeds left links). Without a folder, all stay links. `value` and nothing else for any other document.
  * The document's own options go over the returned ones, as the page lays them.
  */
 export async function withEmbeds(
 	value: unknown,
-	path: string,
+	dir: string | undefined,
 	{ own, locale }: { own: string; locale?: string }
 ): Promise<Embedded> {
 	if (!(value instanceof MarkdownDoc) || !value.blocks.some(isEmbed))
 		return { value, auiOptions: {}, warnings: [] };
-	const localFile = fileIn(dirname(path));
+	const localFile =
+		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
 	let auiOptions: AuiOptions = {};
 	// By block, so they read in the file's order whichever embed is read first.
 	const warnings: string[] = [];
@@ -92,12 +94,12 @@ export async function withEmbeds(
  * what `report` and `expr` count.
  */
 export async function exportWithEmbeds(
-	path: string,
+	input: DataInput,
 	o: ExportOptions
 ): Promise<Exported> {
-	const { doc, warnings } = await exportFile(path, o);
-	const embedded = await withEmbeds(doc.value, path, {
-		own: readFileSync(path, 'utf8'),
+	const { doc, warnings } = await exportFile(input, o);
+	const embedded = await withEmbeds(doc.value, folderOfInput(input), {
+		own: bytesOf(input).toString('utf8'),
 		locale: o.locale ?? o.language
 	});
 	return {

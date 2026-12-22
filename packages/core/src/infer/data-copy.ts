@@ -44,7 +44,7 @@ export type CopyLoss =
 export interface DataCopy {
 	text: string;
 	format: CopyFormat;
-	/** Gives the copy's file name: the original's stem, `.with-fields`, the format's extension. */
+	/** Gives the copy's file name: the original's stem, `.with-fields`, its extension, or the format's where it has none. */
 	name: string;
 	/** Lists the tables that gained fields; none, and the copy holds the data as it was (unless `dropped` has entries). */
 	added: AddedFields[];
@@ -116,7 +116,7 @@ function copyOf(
 	): DataCopy => ({
 		text: out,
 		format,
-		name: `${stem}.with-fields${extension}`,
+		name: `${stem}.with-fields${extension || `.${format}`}`,
 		added,
 		dropped,
 		formulas,

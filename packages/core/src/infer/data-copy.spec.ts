@@ -588,6 +588,12 @@ describe('a copy of a data file with the added fields', () => {
 			).toBe('id\n1\n');
 		});
 
+		it('into a file named by its format, where the data has no extension', () => {
+			expect(drop('id,a\n1,2\n', 'stdin', { drop: ['a'] }).name).toBe(
+				'stdin.with-fields.csv'
+			);
+		});
+
 		it('from a CSV with a header and no rows, as from one with rows', () => {
 			expect(drop('id,email\n', 'o.csv', { drop: ['email'] })).toMatchObject({
 				text: 'id\n',

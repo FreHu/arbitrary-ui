@@ -8,6 +8,7 @@ import {
 import { everyRowPattern } from '@arbitrary-ui/viewer/render/view-edits';
 import { EACH, type Path } from '@arbitrary-ui/core/infer/aui';
 import { compileFormula } from '@arbitrary-ui/core/infer/formula/compile';
+import type { DataInput } from './data-input';
 import {
 	failedText,
 	mistakeText,
@@ -24,11 +25,11 @@ export interface AddedFieldsFile {
 }
 
 export async function addFieldsFile(
-	path: string,
+	input: DataInput,
 	o: ReadOptions,
 	drop?: DropOptions
 ): Promise<AddedFieldsFile> {
-	const read = await readDocument(path, o);
+	const read = await readDocument(input, o);
 	const copy = copyWithAddedFields(
 		read.text,
 		read.name,
