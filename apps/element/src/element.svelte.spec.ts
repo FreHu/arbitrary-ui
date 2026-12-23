@@ -142,6 +142,26 @@ describe('<arbitrary-ui>', () => {
 			.toEqual([JSON.stringify(['orders', 0, 'city'])]);
 	});
 
+	it('keeps the reader’s sort when its value is set again, and starts another name anew', async () => {
+		const el = tag();
+		el.value = ORDERS;
+		const sku = () =>
+			[...shadow(el).querySelectorAll('thead th')].find((h) =>
+				h.textContent.trim().startsWith('SKU')
+			);
+		await expect.poll(sku).toBeTruthy();
+		sku()!.querySelector('button')!.click();
+		await expect.poll(() => sku()?.ariaSort).toBe('ascending');
+		el.value = [{ sku: 'D-4', price: 4 }, ...ORDERS];
+		await expect.poll(() => rows(el)).toBe(3);
+		expect(sku()?.ariaSort).toBe('ascending');
+		expect(
+			shadow(el).querySelector('.au-table tbody tr')?.textContent
+		).toContain('A-1');
+		el.name = 'other.json';
+		await expect.poll(() => sku()?.ariaSort).not.toBe('ascending');
+	});
+
 	it('takes options as written in an aui file, labels in its language', async () => {
 		const el = tag({ lang: 'cs' });
 		el.options = {

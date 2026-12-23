@@ -6,7 +6,14 @@ import { parseAui, type Path } from '@arbitrary-ui/core/infer/aui';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import './render/layout.css';
-import { heading, rightClick, tooltipOf } from './render/table-testing';
+import {
+	heading,
+	openPanelGroup,
+	openSettings,
+	panelClick,
+	rightClick,
+	tooltipOf
+} from './render/table-testing';
 import { mountOwnViewer, mountViewer } from './mount.svelte';
 import { checkKeysWith } from './brand-license';
 import {
@@ -205,6 +212,65 @@ describe('a viewer', () => {
 		v.update({ text: md('three'), document: '2' });
 		await expect.element(show).toBeVisible();
 		expect(image('three')).toBeNull();
+	});
+
+	it('keeps the reader’s sort, hidden column and mask on new data under the same name, but for the answer on images; another name starts anew', async () => {
+		// As the tag does for a page that sets `value` again: the same name, another `document`.
+		const data = (note: string) =>
+			JSON.stringify(
+				['B-2', 'A-1'].map((sku) => ({
+					sku,
+					note,
+					card: 'visible-1',
+					about: `![${sku}](https://img.example.invalid/${sku}.png)`
+				}))
+			);
+		const v = mounted(
+			doc(data('one'), {
+				name: 'live',
+				document: '1',
+				// Column settings, the masks among them, come with a host that can save the view.
+				saveView: () => {},
+				auiOptions: { '$[].about': { format: 'markdown' } }
+			})
+		);
+		const ask = page.getByRole('button', {
+			name: t('webMedia.imagesShow', { count: 2 })
+		});
+		await ask.click();
+		await expect.element(ask).not.toBeInTheDocument();
+		await openSettings(document.querySelector('.au-table [data-key="card"]')!);
+		await openPanelGroup(t('menu.mask'));
+		await panelClick(t('menu.maskRedact'));
+		await userEvent.keyboard('{Escape}');
+		rightClick(heading('Note'));
+		await page
+			.getByRole('menuitemcheckbox', { name: t('menu.hide'), exact: true })
+			.click();
+		heading('SKU').querySelector('button')!.click();
+		const shown = () => ({
+			sort: heading('SKU').ariaSort,
+			first: document
+				.querySelector('.au-table tbody tr')!
+				.textContent.includes('A-1'),
+			note: [...document.querySelectorAll('thead th')].some((h) =>
+				h.textContent.trim().startsWith('Note')
+			),
+			card: document
+				.querySelector('.au-table tbody')!
+				.textContent.includes('visible')
+		});
+		const chosen = { sort: 'ascending', first: true, note: false, card: false };
+		await expect.poll(shown).toEqual(chosen);
+
+		v.update({ text: data('two'), document: '2' });
+		await expect.element(ask).toBeVisible();
+		expect(shown()).toEqual(chosen);
+
+		v.update({ text: data('three'), name: 'other', document: '3' });
+		await expect
+			.poll(shown)
+			.toMatchObject({ first: false, note: true, card: true });
 	});
 
 	it('reads a table’s cells by the host’s words for a missing value, again when they change', async () => {

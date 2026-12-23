@@ -129,9 +129,9 @@ export interface ViewerDoc extends ViewerSettings {
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**
-	 * Names the document open, for a host that tells documents apart by more than `name`: another
-	 * one is a new document, whose text that doesn't read shows nothing, not the one before. Unset,
-	 * `name` names it.
+	 * Names the data open, for a host that tells it apart by more than `name`: new data that doesn't
+	 * read shows nothing, not the data before, and asks about images from the web again. What the reader
+	 * did in the view stays while `name` does (Viewer.svelte). Unset, `name` names the data.
 	 */
 	document?: string;
 	/**

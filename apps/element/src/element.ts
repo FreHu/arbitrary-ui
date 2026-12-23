@@ -149,7 +149,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	/** Holds the files set, and the document and options they make together. */
 	#files: { input: readonly InputFile[]; together: Together } | undefined;
 	#name: string | undefined;
-	/** Counts the documents set as `value` or `files`: each is a new one, as a new `name` is (ViewerDoc.document). */
+	/** Counts the data set as `value` or `files`: each is new data, in the same document while `name` stays (ViewerDoc.document). */
 	#opens = 0;
 	#auiFile: AuiFile = {};
 	#css = '';

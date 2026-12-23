@@ -56,19 +56,33 @@
 		scheme?: HTMLElement;
 	} = $props();
 
-	// A new name is another document (as DocumentReader takes it): it starts with none of the reader's choices.
-	// The same document read again keeps them.
+	/**
+	 * Holds what the reader did in the document: their choices in the view and the changes to take back.
+	 * They end with its name. New data under the same name (`doc.document`) is the same document, so a
+	 * page that refreshes live data keeps the reader's sort, hidden columns and masks.
+	 */
 	const docName = $derived(doc.name);
 	const edits = $derived.by(() => {
 		void docName;
 		return new ViewEdits();
 	});
-
-	/** Names the document open, as DocumentReader tells documents apart. */
-	const documentName = $derived(doc.document ?? doc.name);
-	/** Holds the reader's answers on the document's images from the web: another document asks again. */
+	const valueEdits = $derived.by(() => {
+		void docName;
+		return new ValueEdits(() => ({
+			on: !!doc.editing,
+			text: doc.text,
+			format: textFormat,
+			value,
+			name: doc.name,
+			reading: read.reading,
+			write: doc.writeText,
+			renamed: doc.renamed
+		}));
+	});
+	/** Holds the reader's answers on images from the web: the exception, as new data may name other images. It asks again. */
+	const dataName = $derived(doc.document ?? doc.name);
 	const imageAnswers = $derived.by(() => {
-		void documentName;
+		void dataName;
 		return new WebImageAnswers();
 	});
 
@@ -170,21 +184,6 @@
 				auiFiles: doc.auiFiles,
 				openAui: doc.openAui
 			});
-	});
-
-	// One per document: what was changed in another one isn't this one's to take back.
-	const valueEdits = $derived.by(() => {
-		void docName;
-		return new ValueEdits(() => ({
-			on: !!doc.editing,
-			text: doc.text,
-			format: textFormat,
-			value,
-			name: doc.name,
-			reading: read.reading,
-			write: doc.writeText,
-			renamed: doc.renamed
-		}));
 	});
 
 	/** Holds the place the keyboard was in when `?` opened the list of keys; unset while it's closed. */

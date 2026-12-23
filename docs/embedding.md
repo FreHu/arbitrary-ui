@@ -54,6 +54,7 @@ Set these from script.
 
 - **`text`, `value` and `files` replace each other.** Setting one clears the other two.
 - **Setting `text` again is an edit** as long as `name` is the same. While the new text doesn't read, the last good view stays, faded, under the error. Change `name` to show another document.
+- **Name each document when you show different ones in the same tag.** Under one `name`, or none, new data keeps the reader's sort, filters and hidden columns.
 
 ### Files the data names
 
