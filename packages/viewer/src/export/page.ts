@@ -346,6 +346,8 @@ export interface PageOptions {
 	folder?: {
 		files: readonly string[];
 		read: (path: string) => Promise<Uint8Array | undefined>;
+		/** Lists the files whose content the document holds already (CarryingDocument.holds). */
+		holds?: readonly string[];
 	};
 }
 
@@ -384,7 +386,8 @@ export async function exportParts(
 					value,
 					auiOptions: doc.auiOptions,
 					hidden,
-					locale: doc.format.locale
+					locale: doc.format.locale,
+					holds: folder.holds
 				}
 			)
 		: {

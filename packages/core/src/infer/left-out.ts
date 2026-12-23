@@ -7,9 +7,9 @@ import { listOf, t, uiLanguage } from '../i18n/language.svelte';
 const NAMED = 8;
 
 /** Lists names as a sentence says them, each once, the first few by name: "bool.rtl, dimen.gap and 3 more". */
-export function namedLeftOut(all: readonly string[]): string {
+export function namedLeftOut(all: readonly string[], named = NAMED): string {
 	const names = [...new Set(all)];
-	const shown = names.slice(0, NAMED);
+	const shown = names.slice(0, named);
 	const more = names.length - shown.length;
 	if (more)
 		shown.push(

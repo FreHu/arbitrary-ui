@@ -61,6 +61,8 @@ kubectl get pods -o yaml | arbitrary-ui report - --stdin-name pods.yaml
 
 ## Exporting a page
 
+A file that doesn't read, such as broken JSON or YAML, is not exported: the error names the line to fix.
+
 ```sh
 arbitrary-ui export orders.json --options view.aui.json --css view.css --theme paper -o q3.html
 arbitrary-ui export shop.json --select '$.data.products' --open
@@ -113,7 +115,7 @@ Every invoice still to be paid. Click a customer to see theirs.
 
 Each embedded file brings its own aui file and schema. One that can't be shown stays a link, with a warning.
 
-Images, songs and other files the document names are carried too, when they are in the data's folder or below it. Their masks apply. A file that can't be written with its values masked, such as a workbook, is left out, with a warning. A page of audio files can reach hundreds of MB.
+Images, songs and other files the document names are carried too, when they are in the data's folder or below it. Their masks apply. A file that can't be written with its values masked, such as a workbook, is left out, with a warning. If one of the files is there and can't be read, no page is written and the command fails, naming it. A page of audio files can reach hundreds of MB.
 
 ### Formulas with `--compute`
 

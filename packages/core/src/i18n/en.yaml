@@ -393,9 +393,12 @@ app:
   exportPartTitle: 'Export only the first items?'
   exportPartBody: '{count, plural, one {Only the first item of {total} will be exported, and totals, charts and filters will count only that one.} other {Only the first {n} of {total} items will be exported, and totals, charts and filters will count only those.}} To include every item, cancel and click Read all.'
   exportPartNow: 'Export these'
+  # Said instead of exporting while the document's text doesn't read (broken JSON, YAML, XML…), or that of a
+  # file compared. {file} is its name, {line} where reading stops, 0 where that isn't known.
+  exportInvalid: "{file} doesn't read{line, plural, =0 {} other { (line #)}}, so nothing was exported. Fix it, then export."
   # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
   exportAuiInvalid: "{file} doesn't read, so its masks aren't known. Fix it, then export."
-  # Said instead of zipping compared files, as the reason after "Couldn't do that: " (common.failed), without a
+  # Said instead of zipping compared files, as the reason after "That didn't work: " (common.failed), without a
   # final period. {file} is the name of the one that changed or is gone.
   exportFileChanged: '{file} changed or is gone since the files were compared. Compare them again, then export'
   # Label above the dropdown in the display settings that picks one theme (a visual style: Slate, Paper, Nord…).
@@ -3225,6 +3228,11 @@ carried:
   # value masked: an Excel workbook, XML, TOML.
   format: "“{file}” was left out: it holds values a mask hides, and this kind of file can't be written with them masked."
   unreadable: "“{file}” was left out: it couldn't be read, so its masks couldn't be applied."
+  # Said instead of saving an exported page or a zip while files that would go into it can't be read (locked,
+  # no permission). {files} names a few of them ("a.csv, b.png and 2 more"), {count} counts them all.
+  notRead: "Nothing was exported: couldn't read {files}. Try again once {count, plural, one {it} other {they}} can be read."
+  # Said after carried.notRead where the app reads no file over a size. {limit} is such as 32 MiB.
+  overLimit: "Files over {limit} can't be read here."
   # The aui file beside it, or its folder's, isn't JSON.
   settings: "“{file}” was left out: the aui file beside it isn't JSON, so its masks aren't known."
   # The file went along. One of its fields that nothing masks holds a value that is masked in another place.
@@ -3464,9 +3472,9 @@ formula:
   textArithmetic: "Text can't be used with {op}"
   # A formula met text that could be two numbers. {value} is it, as written (28,893), {whole} and {decimal} the two
   # (28893, 28.893). {writeWhole} and {writeDecimal} are formula code: replace(price, ',', '').
-  twoWays: "{value} could be {whole} or {decimal}. Write {writeWhole} for {whole}, or {writeDecimal} for {decimal}"
+  twoWays: '{value} could be {whole} or {decimal}. Write {writeWhole} for {whole}, or {writeDecimal} for {decimal}'
   # As twoWays, where the value is inside a list or a long part of the formula. replace() is a function.
-  twoWaysInside: "{value} could be {whole} or {decimal}. Take the comma out with replace() first"
+  twoWaysInside: '{value} could be {whole} or {decimal}. Take the comma out with replace() first'
   # {written} is the text in the formula, {value} the value items have, which differs only in case or accents.
   caseOnly: 'No item has “{written}”. {count, plural, one {{n} has} other {{n} have}} “{value}”'
   # {name} is a function.

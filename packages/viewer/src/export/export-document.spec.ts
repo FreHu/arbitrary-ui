@@ -1,5 +1,8 @@
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { describe, expect, it } from 'vitest';
 import type { DocShown } from '../preview-page/doc-shown';
+import { useSaver } from '../render/download';
+import { exportDocument, type FileExport } from './export-document';
 import { filesIn } from './masked-testing';
 import { everyExport, shownToExport } from '../preview-page/export-testing';
 import type { ToolbarExports } from '../preview-page/toolbar';
@@ -59,13 +62,16 @@ describe('a file that isn’t in UTF-8', () => {
 	});
 });
 
-describe('a file beside the document that can’t be read', () => {
-	/** Exports a page that embeds people.csv, whose folder lists `unread` and can't read it. */
-	const without = (unread: string) => {
-		const files: Record<string, string> = {
-			'people.csv': 'name,email\nAnn,ann@example.com\n',
-			'people.aui.json': '{ "email": { "mask": "redact" } }'
-		};
+describe('a file that is there and can’t be read', () => {
+	const files: Record<string, string> = {
+		'people.csv': 'name,email\nAnn,ann@example.com\n',
+		'people.aui.json': '{ "email": { "mask": "redact" } }',
+		'face.png': 'PNG',
+		'report.css': '.au-th {}'
+	};
+
+	/** Exports report.md as `as` says, its folder unable to read `unread`, and gives what was saved. */
+	const exporting = async (as: FileExport, unread: string[]) => {
 		const exports: ToolbarExports = {
 			...NO_CODE,
 			folder: () =>
@@ -73,36 +79,50 @@ describe('a file beside the document that can’t be read', () => {
 					files: Object.keys(files),
 					read: (path) =>
 						Promise.resolve(
-							path === unread || files[path] === undefined
+							unread.includes(path) || files[path] === undefined
 								? undefined
 								: new TextEncoder().encode(files[path])
 						)
 				})
 		};
-		return everyExport(
-			shownToExport(
-				{
-					name: 'report.md',
-					text: '[Them](people.csv "embed")\n',
-					css: '',
-					auiOptions: {},
-					files: { auiText: '' }
-				},
-				exports
-			),
+		const saved: string[] = [];
+		const unsave = useSaver((name) => {
+			saved.push(name);
+			return Promise.resolve('saved');
+		});
+		const d = shownToExport(
+			{
+				name: 'report.md',
+				text: '[Them](people.csv "embed")\n\n![](face.png)\n',
+				css: '',
+				auiOptions: {},
+				files: { auiText: '' }
+			},
 			exports
 		);
+		try {
+			await exportDocument(as, d, exports);
+			return { saved };
+		} catch (e) {
+			return { saved, said: messageOf(e) };
+		} finally {
+			unsave();
+		}
 	};
 
-	it.each(['people.csv', 'people.aui.json'])(
-		'%s: the file stays behind, and the export says so',
-		async (unread) => {
-			const saved = await without(unread);
-			expect(saved.map((s) => s.as)).toEqual(['page', 'files']);
-			for (const { texts, notes } of saved) {
-				expect(texts.some((t) => t.includes('ann@example.com'))).toBe(false);
-				expect(notes.join()).toContain('people.csv');
+	describe.each(['page', 'files'] as const)('as %s', (as) => {
+		// Its own report.css too: named by no file, and part of the export.
+		it.each(['people.csv', 'people.aui.json', 'face.png', 'report.css'])(
+			'%s stops it, with nothing saved',
+			async (unread) => {
+				const got = await exporting(as, [unread]);
+				expect(got.saved).toEqual([]);
+				expect(got.said).toContain(unread);
 			}
-		}
-	);
+		);
+
+		it('saves once they all read', async () => {
+			expect((await exporting(as, [])).saved).toHaveLength(1);
+		});
+	});
 });

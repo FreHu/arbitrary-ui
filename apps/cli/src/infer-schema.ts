@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { folderOfInput, nameOf, PipedData, type DataInput } from './data-input';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { breaksText, maskWarnings, readData } from './export-file';
+import { breaksText, maskWarnings, notExported, readData } from './export-file';
 
 export interface DataSchemaFile {
 	/** Holds the schema as JSON text, ending in a newline. */
@@ -30,7 +30,12 @@ export async function dataSchemaFile(
 	comments: CommentPlace = 'schema'
 ): Promise<DataSchemaFile> {
 	const text = await readData(input);
-	const { value } = parseResponse(text, nameOf(input));
+	let value: unknown;
+	try {
+		({ value } = parseResponse(text, nameOf(input)));
+	} catch (e) {
+		throw notExported(nameOf(input), e, text);
+	}
 	if (input instanceof PipedData) input.readAs(value, text);
 	const dir = folderOfInput(input);
 	const { auiOptions, unknown, own } =

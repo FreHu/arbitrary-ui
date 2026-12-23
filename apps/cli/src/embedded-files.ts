@@ -35,6 +35,8 @@ export interface Embedded {
 	hidden: HiddenValues;
 	/** Lists the embeds that stay links, and why, and the masks of the others' own aui files that hide nothing. */
 	warnings: string[];
+	/** Lists the files read into their places (PageOptions.folder's `holds`). */
+	holds: string[];
 }
 
 /** Reads a file from `dir` as the viewer's host would; undefined when there's no such file. */
@@ -59,12 +61,13 @@ export async function withEmbeds(
 ): Promise<Embedded> {
 	const hidden = new HiddenValues();
 	if (!(value instanceof MarkdownDoc) || !value.blocks.some(isEmbed))
-		return { value, auiOptions: {}, hidden, warnings: [] };
+		return { value, auiOptions: {}, hidden, warnings: [], holds: [] };
 	const localFile =
 		dir === undefined ? () => Promise.resolve(undefined) : fileIn(dir);
 	let auiOptions: AuiOptions = {};
 	// By block, so they read in the file's order whichever embed is read first.
 	const warnings: string[][] = [];
+	const holds: string[] = [];
 	const blocks = await Promise.all(
 		value.blocks.map(async (b, i): Promise<MarkdownBlock> => {
 			if (!isEmbed(b)) return b;
@@ -85,6 +88,7 @@ export async function withEmbeds(
 				// Masked as the file opened alone is; the document's masks go over them, as in the app.
 				const shown = masked(own, read.beside.masks);
 				hidden.add(own, shown);
+				holds.push(b.path);
 				warnings[i] = read.beside.unusedMasks.map(unusedMaskText);
 				return {
 					kind: 'data',
@@ -102,6 +106,7 @@ export async function withEmbeds(
 		value: new MarkdownDoc(value.frontMatter, blocks),
 		auiOptions,
 		hidden,
+		holds,
 		// Skips the blocks that left none.
 		warnings: Object.values(warnings).flat()
 	};
@@ -114,7 +119,7 @@ export async function withEmbeds(
 export async function exportWithEmbeds(
 	input: DataInput,
 	o: ExportOptions
-): Promise<Exported> {
+): Promise<Exported & { holds: string[] }> {
 	const { doc, hidden, warnings, own } = await exportFile(input, o);
 	const embedded = await withEmbeds(doc.value, folderOfInput(input), {
 		own: textIn(bytesOf(input)),
@@ -123,6 +128,7 @@ export async function exportWithEmbeds(
 	hidden.addAll(embedded.hidden);
 	return {
 		hidden,
+		holds: embedded.holds,
 		own,
 		doc: {
 			...doc,

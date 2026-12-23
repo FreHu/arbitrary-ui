@@ -101,7 +101,7 @@ function maskedWork(
 /**
  * Builds what workFiles does, with the files of `folder` the data names by path (a markdown page's embeds
  * and their aui files, images, songs) as an exported page carries them (carriedFiles): unzipped, the page
- * reads them where it names them. `notes` says which stay behind, and why.
+ * reads them where it names them. `notes` says which stay behind, and why. Throws as carriedFiles does.
  */
 export async function workFilesWith(
 	doc: WorkDoc,
@@ -116,7 +116,7 @@ export async function workFilesWith(
 		[typeof data === 'string' ? data : doc.text, doc.auiText],
 		folder.files,
 		folder.read,
-		{ value, auiOptions: doc.auiOptions, hidden, locale }
+		{ value, auiOptions: doc.auiOptions, hidden, locale, holds: [doc.name] }
 	);
 	const files = workFiles(doc, hidden);
 	const zipped = new Set(files.map((f) => f.name));

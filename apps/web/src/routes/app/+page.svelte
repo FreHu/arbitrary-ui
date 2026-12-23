@@ -810,6 +810,15 @@
 			() => parse(shown.text)
 		);
 	}
+	/** Reads what was typed since the last read, so an export goes by the text as it is now. */
+	function readNow() {
+		if (readOf.text !== shown.text) parse(shown.text);
+	}
+	/** Makes the data's schema in the Schema tab. */
+	function makeSchema() {
+		readNow();
+		return exporting.makeSchemaInTab();
+	}
 	// The columns the options read as versions or as lists, and whether the first line is the header,
 	// change what a CSV's cells read as: read the text again when they change, by the aui file or a
 	// click not saved yet, not on every edit of either.
@@ -1523,7 +1532,9 @@
 				fonts: display.exportFonts
 			},
 			format: parsed.format,
-			error: parsed.error,
+			// A file read from its bytes that they don't read as shows a document saying so.
+			error:
+				parsed.error ?? (parsed.read.fromBytes ? textRead()?.error : undefined),
 			part: shown.partOf?.part,
 			underOptions,
 			comparison: shown.comparison,
@@ -1536,7 +1547,10 @@
 					])
 				],
 				read: async (path) => {
-					const blob = await readBeside(path);
+					let blob: Blob | undefined = await readBeside(path);
+					// A text file opened together has its bytes here, in no folder to read it from.
+					const own = !blob && shown.opened.find((f) => f.name === path);
+					if (own) blob = new Blob([own.bytes as Uint8Array<ArrayBuffer>]);
 					return blob && new Uint8Array(await blob.arrayBuffer());
 				}
 			})
@@ -1706,7 +1720,7 @@
 					<button
 						class="file-action small-label"
 						disabled={!exporting.canSchema}
-						onclick={startInBackground(() => exporting.makeSchemaInTab())}
+						onclick={startInBackground(makeSchema)}
 					>
 						{t('app.makeSchema')}
 					</button>
@@ -1794,7 +1808,7 @@
 								<button
 									class="tool-button"
 									disabled={!exporting.canSchema}
-									onclick={startInBackground(() => exporting.makeSchemaInTab())}
+									onclick={startInBackground(makeSchema)}
 								>
 									{t('app.makeSchema')}
 								</button>
@@ -2203,8 +2217,11 @@
 					schema: exporting.canSchema
 				}}
 				hints={exporting.choices.hints}
-				disabled={!parsed.hasValue || exporting.busy}
-				onexport={(as) => exporting.run(as)}
+				disabled={(!parsed.hasValue && !parsed.error) || exporting.busy}
+				onexport={(as) => {
+					readNow();
+					exporting.run(as);
+				}}
 			/>
 			<!-- A document made from files shows only as a preview; nothing open, there is no page to switch. -->
 			<PageSwitch

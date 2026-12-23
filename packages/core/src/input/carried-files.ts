@@ -4,9 +4,10 @@
 // document needs no list of its own here: naming the file is enough.
 import { t } from '../i18n/language.svelte';
 import type { AuiOptions } from '../infer/aui';
+import { namedLeftOut } from '../infer/left-out';
 import { stringify } from '../infer/json';
 import { isMarkdownName, parseMarkdown } from '../infer/markdown';
-import { extensionOf } from './file-name';
+import { baseName, extensionOf } from './file-name';
 import { folderOf, joinPath } from './folder-path';
 import type { HiddenValues } from './hidden-values';
 import {
@@ -20,11 +21,21 @@ import {
 	type LeftOutFor,
 	type ReadBytes
 } from './masked-file';
-import { AUI_FILE, localSchemaPath, sidecarNames } from './sidecar';
+import {
+	AUI_FILE,
+	companionName,
+	FOLDER_AUI,
+	localSchemaPath,
+	sidecarNames
+} from './sidecar';
 import { unusedMaskText, type UnusedMask } from './sidecar-options';
+import { OverReadLimit, Refusal } from './unreadable';
 
 /** Caps a text file looked into for the names it holds; a larger one is carried, not read. */
 const SCANNED_BYTES = 8 * 1024 * 1024;
+
+/** Names at most this many of the files that can't be read. */
+const NAMED_UNREAD = 3;
 
 /** Matches a character that continues a path, so a name next to one is part of a longer name. */
 const PATH_CHAR = /[\p{L}\p{N}_\-./\\%~]/u;
@@ -123,6 +134,11 @@ export interface CarryingDocument {
 	hidden: HiddenValues;
 	/** Holds the reader's locale, which an old encoding is guessed by. */
 	locale?: string;
+	/**
+	 * Lists the files whose content the document holds already (itself, an embed read into its place): what
+	 * lies beside each must read too.
+	 */
+	holds?: readonly string[];
 }
 
 /** Holds the files an export carries, and what it says of the others. */
@@ -151,9 +167,35 @@ function sideOf(
 	path: string,
 	schemas: ReadonlySet<string>
 ): 'aui' | 'schema' | 'css' | undefined {
-	if (AUI_FILE.test(path)) return 'aui';
+	if (AUI_FILE.test(baseName(path))) return 'aui';
 	if (/\.schema\.json$/i.test(path) || schemas.has(path)) return 'schema';
 	return /\.css$/i.test(path) ? 'css' : undefined;
+}
+
+/** Lists where the files that go with the one at `path` would lie. */
+function besideOf(path: string): string[] {
+	const { aui, css, schema } = sidecarNames(path);
+	const beside = (name: string) => joinPath(folderOf(path), name);
+	const companion = companionName(baseName(path));
+	return [
+		aui,
+		css,
+		schema,
+		beside(FOLDER_AUI),
+		...(companion === undefined ? [] : [beside(companion)])
+	];
+}
+
+/** Says which files stop an export, each with why it couldn't be read. */
+function notExported(unread: ReadonlyMap<string, unknown>): Refusal {
+	const over = [...unread.values()].find((e) => e instanceof OverReadLimit);
+	const said = t('carried.notRead', {
+		files: namedLeftOut([...unread.keys()], NAMED_UNREAD),
+		count: unread.size
+	});
+	return new Refusal(
+		over ? `${said} ${t('carried.overLimit', { limit: over.limit })}` : said
+	);
 }
 
 /**
@@ -162,6 +204,9 @@ function sideOf(
  * Each goes with its masks applied (maskedFile): its own aui file's, its folder's, and those of what names
  * it. What lies beside the data goes without the values any mask hides. `read` gives undefined for
  * a file that isn't there, which is left out.
+ *
+ * Throws a Refusal that names them where files are there and can't be read: `read` throws, or gives
+ * nothing of one among `files`.
  */
 export async function carriedFiles(
 	texts: readonly string[],
@@ -172,16 +217,37 @@ export async function carriedFiles(
 	const listed = new Set(files);
 	const decoder = new TextDecoder();
 	const found = new Map<string, Found>();
-	const unreadable = new Set<string>();
+	const unread = new Map<string, unknown>();
 	const schemas = new Set<string>();
 	const first = filesNamedIn(texts.join('\n'), '', files);
-	const queue: { path: string; masks?: AuiOptions }[] = [...first].map(
-		(path) => ({ path, masks: masksFor(path, { ...doc, dir: '' }) })
-	);
+	const queue: { path: string; masks?: AuiOptions }[] = [
+		...[...first].map((path) => ({
+			path,
+			masks: masksFor(path, { ...doc, dir: '' })
+		})),
+		// Read, not carried: only what `first` reaches goes. What lies beside a named file that can't be read
+		// is then named with it, not at the next try.
+		...[...(doc.holds ?? []), ...first]
+			.flatMap(besideOf)
+			.filter((path) => listed.has(path))
+			.map((path) => ({ path }))
+	];
+
+	/** Reads a file, and notes one that is there and can't be read: the walk goes on, to name them all. */
+	const reading: ReadBytes = async (path) => {
+		try {
+			const bytes = await read(path);
+			if (!bytes && listed.has(path)) unread.set(path, undefined);
+			return bytes;
+		} catch (e) {
+			unread.set(path, e);
+			return undefined;
+		}
+	};
 
 	/** Reads a file and what it names, under the masks known for it so far. */
 	const visit = async (path: string, masks: Found['masks']) => {
-		const bytes = found.get(path)?.bytes ?? (await read(path));
+		const bytes = found.get(path)?.bytes ?? (await reading(path));
 		if (!bytes) return;
 		const names = new Set<string>();
 		const f: Found = {
@@ -193,7 +259,7 @@ export async function carriedFiles(
 		};
 		found.set(path, f);
 		const side = sideOf(path, schemas);
-		const own = side ? undefined : await optionsBeside(path, read);
+		const own = side ? undefined : await optionsBeside(path, reading);
 		if (own?.unknown) f.result = 'settings';
 		else if (own)
 			f.result = await maskedFile(
@@ -239,8 +305,9 @@ export async function carriedFiles(
 		const all = new Map(known?.masks);
 		if (masks && Object.keys(masks).length) all.set(stringify(masks), masks);
 		if (known && all.size === known.masks.size) continue;
-		await visit(path, all).catch(() => unreadable.add(path));
+		await visit(path, all);
 	}
+	if (unread.size) throw notExported(unread);
 
 	// Masks found late can hide a name: only what is still named goes.
 	const out: Carried = { files: new Map(), left: [], telling: [], unused: [] };
@@ -249,7 +316,6 @@ export async function carriedFiles(
 	for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
 		if (seen.has(path)) continue;
 		seen.add(path);
-		if (unreadable.has(path)) out.left.push({ path, why: 'unreadable' });
 		const f = found.get(path);
 		if (!f) continue;
 		const side = sideOf(path, schemas);

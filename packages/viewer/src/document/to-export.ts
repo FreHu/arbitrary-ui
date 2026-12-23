@@ -14,8 +14,8 @@ import type { DocumentRead } from './read';
 /**
  * Builds the document to export from what shows: the last text that read, under the options with what the
  * reader changed in the view and hasn't saved, so a mask picked there masks the export too. Undefined where
- * nothing shows, or where the host doesn't say what lies beside the data (ViewerDoc.files): its masks aren't
- * known then.
+ * nothing shows and nothing says why, or where the host doesn't say what lies beside the data
+ * (ViewerDoc.files): its masks aren't known then.
  */
 export function documentToExport({
 	doc,
@@ -33,12 +33,16 @@ export function documentToExport({
 	maskNotes: readonly string[];
 }): DocumentToExport | undefined {
 	const { files, original } = doc;
-	if (!files || !read.hasValue) return undefined;
+	// One that never read goes on, for the export to say why it won't.
+	const error = read.error ?? doc.readError;
+	if (!files || (!read.hasValue && error === undefined)) return undefined;
 	const auiOptions: AuiOptions = edits.length
 		? withAuiEdits(settings.auiOptions, edits)
 		: settings.auiOptions;
 	const shownName = files.title ?? (doc.name ? fileStem(doc.name) : 'export');
-	const { value, readFrom } = read;
+	const { value } = read;
+	// Text that doesn't read is what the export names the line of.
+	const readFrom = read.error === undefined ? read.readFrom : undefined;
 	return {
 		work: {
 			name: fileNameOf(doc.name ?? `${shownName}.${read.format}`),
@@ -81,8 +85,7 @@ export function documentToExport({
 			fonts: 'system'
 		},
 		format: read.format,
-		error: read.error,
-		readFrom,
+		error,
 		part: doc.part,
 		underOptions: settings.schemaOptions,
 		comparison: files.comparison

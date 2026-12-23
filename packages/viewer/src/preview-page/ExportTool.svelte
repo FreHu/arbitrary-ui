@@ -5,8 +5,8 @@
 	import {
 		exportChoicesOf,
 		exportDocument,
-		masksUnknown,
 		partQuestion,
+		refusesExport,
 		sayNotes,
 		type DocumentToExport,
 		type FileExport
@@ -65,7 +65,7 @@
 		});
 
 	async function run(as: FileExport, d: DocumentToExport) {
-		if (masksUnknown(d, near())) return;
+		if (refusesExport(d, near())) return;
 		busy = true;
 		try {
 			// Not where another document, or another read of this one, shows by the time it is answered.

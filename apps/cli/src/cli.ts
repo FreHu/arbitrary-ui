@@ -200,7 +200,8 @@ async function exportCommand(args: string[]) {
 		colorScheme: colorSchemeArg(values.dark, values.light),
 		fonts: oneOf('fonts', values.fonts, CHOICES.fonts) ?? 'system',
 		title: values.title,
-		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])
+		brand: brandArg(values.brand, values['brand-link'], values['no-brand']),
+		forExport: true
 	};
 	if (values.open && values.out === '-')
 		throw new Error('--open opens a file: -o - writes none.');
@@ -209,24 +210,23 @@ async function exportCommand(args: string[]) {
 		if (licensed.warning) warn([licensed.warning]);
 		o.brand = licensed.brand;
 		o.licensee = licensed.licensee;
-		const { doc, hidden, warnings } = await exportWithEmbeds(input, o);
-		warn([
-			...warnings,
-			...formulaWarningsOf(
-				doc.value,
-				doc.auiOptions,
-				doc.format,
-				doc.schemaOptions,
-				doc.path
-			)
-		]);
+		const { doc, hidden, warnings, holds } = await exportWithEmbeds(input, o);
+		const formulaWarnings = formulaWarningsOf(
+			doc.value,
+			doc.auiOptions,
+			doc.format,
+			doc.schemaOptions,
+			doc.path
+		);
 		const dir = folderOfInput(input);
 		const { parts, notes } = await exportParts(runtime, doc, {
 			hidden,
 			readable: values['readable-data'],
-			folder: dir === undefined ? undefined : await folderOf(dir)
+			folder:
+				dir === undefined ? undefined : { ...(await folderOf(dir)), holds }
 		});
-		warn(notes);
+		// Said once there is a page: a file that stops the export is all there is to say.
+		warn([...warnings, ...formulaWarnings, ...notes]);
 		const tooBig = pageSizeWarning(
 			parts.reduce((n, part) => n + Buffer.byteLength(part), 0)
 		);
@@ -475,7 +475,8 @@ async function addFieldsCommand(args: string[]) {
 	const o = {
 		...readOptions(values),
 		computeAt: { table: drop.tables?.[0] },
-		language
+		language,
+		forExport: true
 	};
 	await withInput('add-fields', raw, values, async (input) => {
 		const { copy, warnings } = await addFieldsFile(

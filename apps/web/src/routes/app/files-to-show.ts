@@ -160,7 +160,8 @@ export function filesToShow(
 					text: c.text,
 					auiText: c.auiText ?? '',
 					sources: c.sources,
-					inputs
+					inputs,
+					unread: c.skipped
 				}
 			: undefined,
 		aboutOpened: read.some((f) => f.value) ? c.text : undefined

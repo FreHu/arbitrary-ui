@@ -66,6 +66,8 @@ describe('docShown', () => {
 	it('shows a file its format can’t read as what is wrong with it', async () => {
 		const s = await shown('book.xlsx', new Uint8Array([1, 2, 3]));
 		expect(s.doc?.value).toMatchObject({ file: 'book.xlsx', format: 'XLSX' });
+		// Nothing is exported of it.
+		expect(s.doc?.readError).toBeTruthy();
 		expect(s.unreadable).toBeUndefined();
 	});
 });

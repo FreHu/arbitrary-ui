@@ -84,7 +84,8 @@ export function filesShown(
 						f.fromBytes === undefined ? f : { ...f, bytesOf: () => bytesOf(f) }
 					),
 					text: together.text,
-					auiText: together.auiText ?? ''
+					auiText: together.auiText ?? '',
+					unread: together.skipped
 				}
 			}
 		},

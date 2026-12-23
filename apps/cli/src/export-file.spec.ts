@@ -12,7 +12,9 @@ import {
 	pageSizeWarning,
 	type ExportOptions
 } from './export-file';
+import { addFieldsFile } from './add-fields-file';
 import { options, TempFolder } from './files-testing';
+import { dataSchemaFile } from './infer-schema';
 // The command installs the shipped plugins (cli.ts); a workbook needs its file type.
 import '@arbitrary-ui/shipped/install-core';
 
@@ -566,5 +568,24 @@ describe('exportFile', () => {
 		const { doc, warnings } = await exportFile(path, o());
 		expect(warnings).toEqual([]);
 		expect((doc.value as { level: number }[])[0].level).toBe(30);
+	});
+});
+
+describe('an export of a file that doesn’t read', () => {
+	const BROKEN = '[\n {"a": 1},\n {"a": \n]\n';
+	const SAID =
+		/^data\.json doesn't read \(line 4\), so nothing was exported\. Fix it, then export\.\n[\s\S]*JSON/;
+
+	it.each<[string, (input: string) => Promise<unknown>]>([
+		['export', (input) => exportFile(input, options({ forExport: true }))],
+		[
+			'add-fields',
+			(input) => addFieldsFile(input, options({ forExport: true }))
+		],
+		['infer-schema', (input) => dataSchemaFile(input)]
+	])('%s says the line', async (_, run) => {
+		await expect(run(folder.write({ 'data.json': BROKEN }))).rejects.toThrow(
+			SAID
+		);
 	});
 });

@@ -6,6 +6,7 @@ import {
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import { folderOf } from '@arbitrary-ui/core/input/folder-path';
+import { OverReadLimit } from '@arbitrary-ui/core/input/unreadable';
 import { besideSchema } from '@arbitrary-ui/core/infer/schema/schema-refs';
 import type {
 	AuiSources,
@@ -133,16 +134,15 @@ function readBytesFailure(result: unknown, path: string): Error {
 	const error = (
 		result as { error?: { code?: string; message?: string } } | undefined
 	)?.error;
-	if (error?.code === 'workspace-file/too-large')
-		return new Error(
-			`${fileNameOfPath(path)} is too large to preview: the Host's complete-file limit is 32 MiB.`
-		);
-	return readFailure(result, path);
+	return error?.code === 'workspace-file/too-large'
+		? tooLarge(path)
+		: readFailure(result, path);
 }
 
 const tooLarge = (path: string) =>
-	new Error(
-		`${fileNameOfPath(path)} is too large to preview: the Host's complete-file limit is 32 MiB.`
+	new OverReadLimit(
+		`${fileNameOfPath(path)} is too large to preview: the Host's complete-file limit is 32 MiB.`,
+		'32 MiB'
 	);
 
 async function readCompleteBytes(
@@ -238,7 +238,7 @@ export async function callHost<T>(
 	);
 }
 
-/** Reads a file the document at `file` names by its path; undefined where there is none, or it can't be read. */
+/** Reads a file the document at `file` names by its path; undefined where there is none. Throws where it can't be read. */
 export async function readNamedFile(
 	ctx: DshContext,
 	file: FileRef,
@@ -253,15 +253,13 @@ export async function readNamedFile(
 		signal
 	);
 	if (resolved.kind !== 'file') return undefined;
-	const value = remoteValue<WorkspaceFileBytes>(
-		await ctx.remote.workspaceFiles.readBytes(
-			sessionId,
-			resolved.absolutePath,
-			{},
-			signal
-		)
+	const { data } = await readWholeBytes(
+		ctx,
+		sessionId,
+		resolved.absolutePath,
+		signal ?? new AbortController().signal
 	);
-	return value && new Blob([value.data]);
+	return new Blob([data]);
 }
 
 /** Lists the files at and below the folder of `file`; `every` lists more of them, for an export. */

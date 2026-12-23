@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install-core';
+import { exportParts } from '@arbitrary-ui/viewer/export/page';
 import { reportOf } from '@arbitrary-ui/viewer/report';
 import { exportWithEmbeds } from './embedded-files';
 import type { ExportOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
+import { folderOf } from './folder-files';
 
 const folder = new TempFolder();
 
@@ -99,5 +101,32 @@ describe('exportWithEmbeds', () => {
 	it('leaves a file that embeds nothing as exportFile reads it', async () => {
 		const { tables } = await reportFile({ 'orders.csv': TIMINGS });
 		expect(tables.map((t) => t.path)).toEqual(['$']);
+	});
+});
+
+describe('a page export of embeds read into their places', () => {
+	it('stops where a file beside one can’t be read', async () => {
+		const { doc, hidden, holds } = await exportWithEmbeds(
+			folder.write({
+				'notes.md': '[Timings](data/timings.csv "embed")\n',
+				'data/timings.csv': TIMINGS,
+				'data/timings.aui.json': '{ "ms": { "mask": "redact" } }'
+			}),
+			options<ExportOptions>()
+		);
+		const files = await folderOf(folder.dir);
+		await expect(
+			exportParts({ js: '', css: '' }, doc, {
+				hidden,
+				folder: {
+					...files,
+					holds,
+					read: (path) =>
+						path === 'data/timings.aui.json'
+							? Promise.reject(new Error('locked'))
+							: files.read(path)
+				}
+			})
+		).rejects.toThrow("couldn't read data/timings.aui.json");
 	});
 });

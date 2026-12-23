@@ -15,3 +15,17 @@ export class UnreadableFile extends Error {
 		this.detail = detail;
 	}
 }
+
+/** Says in whole sentences why what the reader started did nothing: shown as it is. */
+export class Refusal extends Error {}
+
+/** Says a file is larger than the host reads; `limit` is that size as the reader is told it (`32 MiB`). */
+export class OverReadLimit extends Error {
+	readonly limit: string;
+
+	constructor(message: string, limit: string) {
+		super(message);
+		this.name = 'OverReadLimit';
+		this.limit = limit;
+	}
+}

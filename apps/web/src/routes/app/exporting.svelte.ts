@@ -16,9 +16,9 @@ import type { ExportAs } from '@arbitrary-ui/viewer/export/export-as';
 import {
 	exportChoicesOf,
 	exportDocument,
-	masksUnknown,
 	maskNotesOf,
 	partQuestion,
+	refusesExport,
 	sayNotes,
 	type ComparedFiles,
 	type DocumentToExport,
@@ -59,10 +59,10 @@ export class Exporting {
 
 	/** Says which ways this document has, and what to say under a choice. */
 	choices = $derived.by(() => exportChoicesOf(this.#doc()));
-	/** A schema describes one document's data: not a comparison's, a markdown text's or half-typed text's. */
+	/** A schema describes one document's data: not a comparison's or a markdown text's. */
 	canSchema = $derived.by(() => {
 		const d = this.#doc();
-		return !d.error && !d.comparison && d.format !== 'markdown';
+		return !d.comparison && d.format !== 'markdown';
 	});
 
 	/**
@@ -80,20 +80,15 @@ export class Exporting {
 	}
 
 	/**
-	 * Exports the document as `as` says, unless an aui file of it doesn't read. A page or a PDF of a file
+	 * Exports the document as `as` says, unless it is refused (refusesExport). A page or a PDF of a file
 	 * read in part holds that part alone, so it is asked about first.
 	 */
 	run(as: ExportAs) {
-		if (this.#masksUnknown()) return;
+		if (refusesExport(this.#doc())) return;
 		const { part } = this.#doc();
 		if (part && (as === 'page' || as === 'pdf'))
 			inBackground(this.#askedPart(as, part));
 		else this.#start(as);
-	}
-
-	/** Says so where an aui file of the document doesn't read, and tells whether one doesn't. */
-	#masksUnknown() {
-		return masksUnknown(this.#doc());
 	}
 
 	/** Exports `as` once the reader, told how much of the file goes out, goes on. */
@@ -199,8 +194,8 @@ export class Exporting {
 	 * writes it beside an open file, as it writes what is typed into it.
 	 */
 	async makeSchemaInTab() {
-		if (this.#masksUnknown()) return;
 		const d = this.#doc();
+		if (refusesExport(d)) return;
 		const { work } = d;
 		const name = sidecarNames(work.name).schema;
 		const onDisk = !!this.#ws.current;

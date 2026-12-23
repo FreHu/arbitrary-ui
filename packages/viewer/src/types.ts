@@ -146,6 +146,8 @@ export interface ViewerDoc extends ViewerSettings {
 	original?: Uint8Array;
 	/** Holds the text file as read, where the host reads its bytes, for a zip to keep its encoding. */
 	textFile?: TextFile;
+	/** Holds why the file doesn't read, its document only saying so: nothing is exported of it. */
+	readError?: string;
 	/** Holds what an export takes of the files the document was read from; unset, the toolbar's Export is off. */
 	files?: DocumentFiles;
 	/** Reads the whole file and shows it, for a host that can: the strip then offers Read all. */

@@ -1,9 +1,14 @@
-import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import { toast } from './toast';
 
 /** Tells the reader something they started failed, near `near`. */
 export function sayFailure(e: unknown, near?: Element | null) {
+	if (e instanceof Refusal) {
+		toast(e.message, near, { ms: 12000, tone: 'error' });
+		return;
+	}
 	// The message closes the reason with its own period: a browser's error message ends with one.
 	const reason = messageOf(e).replace(/\.+$/, '');
 	toast(t('common.failed', { reason }), near, {

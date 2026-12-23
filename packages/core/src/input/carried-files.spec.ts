@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HiddenValues } from './hidden-values';
+import { OverReadLimit } from './unreadable';
 import {
 	carriedFiles,
 	filesNamedIn,
@@ -112,18 +113,69 @@ describe('carriedFiles', () => {
 		expect(carried.get('timings.csv')?.text).toBe(true);
 	});
 
-	it('leaves out a file it can’t read', async () => {
-		const carried = await carriedFiles(
-			['gone.csv'],
-			['gone.csv'],
-			() => Promise.resolve(undefined),
-			doc()
-		);
-		expect(carried).toEqual({
-			files: new Map(),
-			left: [],
-			telling: [],
-			unused: []
+	describe('a file that is there and can’t be read', () => {
+		/** Carries what `text` names, where reading each of `unread` fails as `why` says. */
+		const carry = (
+			text: string,
+			unread: string[],
+			why: () => Promise<Uint8Array | undefined> = () =>
+				Promise.reject(new Error('locked')),
+			holds?: string[]
+		) =>
+			carriedFiles(
+				[text],
+				Object.keys(folder),
+				(p) => (unread.includes(p) ? why() : read(p)),
+				{ ...doc(), holds }
+			);
+		const named = '[T](timings.csv "embed") [N](sub/notes.md "embed")';
+
+		it('stops the export, naming all of them at once', async () => {
+			await expect(
+				carry(named, ['timings.aui.json', 'sub/pic.png', 'timings.css'])
+			).rejects.toThrow(
+				/^Nothing was exported: couldn't read timings\.aui\.json, timings\.css, and sub\/pic\.png\. Try again once they can be read\.$/
+			);
+		});
+
+		it('names a few of many', async () => {
+			await expect(
+				carry(named, [
+					'timings.aui.json',
+					'timings.css',
+					'timings.schema.json',
+					'sub/pic.png',
+					'timings.csv'
+				])
+			).rejects.toThrow('and 2 more');
+		});
+
+		it('counts one the folder lists and gives no bytes of', async () => {
+			await expect(
+				carry(named, ['timings.csv'], () => Promise.resolve(undefined))
+			).rejects.toThrow("couldn't read timings.csv. Try again once it can");
+		});
+
+		it('says the limit a file is over', async () => {
+			await expect(
+				carry(named, ['timings.csv'], () =>
+					Promise.reject(new OverReadLimit('too large', '32 MiB'))
+				)
+			).rejects.toThrow("Files over 32 MiB can't be read here.");
+		});
+
+		it('takes one that isn’t there for a dead link', async () => {
+			const got = await carry('[G](gone.csv "embed")', ['gone.csv']);
+			expect([...got.files.keys()]).toEqual([]);
+			expect(got.left).toEqual([]);
+		});
+
+		it('reads what lies beside a file the document holds, without carrying it', async () => {
+			const got = await carry('', [], undefined, ['timings.csv']);
+			expect([...got.files.keys()]).toEqual([]);
+			await expect(
+				carry('', ['timings.css'], undefined, ['timings.csv'])
+			).rejects.toThrow('timings.css');
 		});
 	});
 

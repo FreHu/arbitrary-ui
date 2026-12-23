@@ -41,16 +41,17 @@ function doc(change: Partial<DocumentToExport> = {}): DocumentToExport {
 }
 
 describe('Exporting', () => {
-	it('offers a copy and a schema only for one document that reads', () => {
+	it('offers a schema only for one document, its text reading or not', () => {
 		const over = (d: DocumentToExport) =>
 			new Exporting({} as Workspace, () => d, vi.fn());
 		expect(over(doc())).toMatchObject({
 			choices: { can: { fields: true } },
 			canSchema: true
 		});
+		// The click says why nothing comes of it (refusesExport).
 		expect(over(doc({ error: 'Unexpected end' }))).toMatchObject({
-			choices: { can: { fields: false } },
-			canSchema: false
+			choices: { can: { fields: true } },
+			canSchema: true
 		});
 		const compared = doc({
 			comparison: { files: [], text: '', auiText: '' }

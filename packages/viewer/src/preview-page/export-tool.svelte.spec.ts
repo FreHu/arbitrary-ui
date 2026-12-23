@@ -133,17 +133,44 @@ describe('Export on the toolbar', () => {
 		expect(button().elements()).toHaveLength(0);
 	});
 
-	it('is off until the text reads, then exports the last text that did', async () => {
-		const { viewer, saved } = await shown({ text: '[{"n": ' });
-		await expect.element(button()).toBeDisabled();
+	it('saves nothing while the text doesn’t read, and says the line', async () => {
+		const { viewer, saved } = await shown({ text: '[\n{"n": ' });
+		const says = (line: number) =>
+			expect
+				.poll(() =>
+					[...document.querySelectorAll('.au-toast')].map((e) => e.textContent)
+				)
+				.toContain(t('app.exportInvalid', { file: 'people.json', line }));
+		// Never read: nothing shows, and the click says why.
+		await button().click();
+		await says(2);
 		viewer.update({ text: '[{"n": 7}]' });
 		await expect.element(button()).toBeEnabled();
-		viewer.update({ text: '[{"n": 7}, {"n"' });
+		viewer.update({ text: '[{"n": 7},\n\n{"n"' });
 		await openChoices();
-		await expect.element(choice(t('app.exportAsFields'))).toBeDisabled();
-		await choice(t('app.exportAsPage')).click();
+		await choice(t('app.exportAsFields')).click();
+		await says(3);
+		expect(saved).toHaveLength(0);
+		viewer.update({ text: '[{"n": 8}]' });
+		await expect.poll(() => document.querySelector('.parse-error')).toBeNull();
+		// The button is named by the way picked last.
+		document.querySelector<HTMLButtonElement>('.export-now')!.click();
 		await expect.poll(() => saved.length).toBe(1);
-		expect((await carried(saved[0].data)).value).toEqual([{ n: 7 }]);
+	});
+
+	it('saves nothing of a file its bytes don’t read as', async () => {
+		const { saved } = await shown({
+			name: 'book.xlsx',
+			text: '',
+			value: { file: 'book.xlsx' },
+			original: new Uint8Array([80, 75]),
+			readError: 'End of central directory not found'
+		});
+		await button().click();
+		await expect
+			.poll(() => document.querySelector('.au-toast')?.textContent)
+			.toBe(t('app.exportInvalid', { file: 'book.xlsx', line: 0 }));
+		expect(saved).toHaveLength(0);
 	});
 
 	it('keeps the way picked last, and names the button by it', async () => {
@@ -213,6 +240,29 @@ describe('Export on the toolbar', () => {
 		await expect
 			.poll(() => root.querySelector('.au-toast')?.textContent)
 			.toBe(t('app.exportAuiInvalid', { file: 'people.aui.json' }));
+		expect(saved).toHaveLength(0);
+	});
+
+	it('saves nothing while a file it names can’t be read, and names it', async () => {
+		const { saved } = await shown(
+			{ css: 'td { background: url(face.png) }' },
+			{
+				exports: {
+					...NO_CODE,
+					folder: () =>
+						Promise.resolve({
+							files: ['face.png'],
+							read: () => Promise.reject(new Error('locked'))
+						})
+				}
+			}
+		);
+		await button().click();
+		await expect
+			.poll(() => document.querySelector('.au-toast')?.textContent)
+			.toBe(
+				"Nothing was exported: couldn't read face.png. Try again once it can be read."
+			);
 		expect(saved).toHaveLength(0);
 	});
 

@@ -99,7 +99,9 @@ A Parquet file, a workbook, a photo or a song goes into the zip as it is. The la
 
 A big file that opened with its first items exports only those, so click **Read all** first to export every item. Without it, **Export** asks before it saves a page or a PDF.
 
-**Export** saves nothing while an aui file doesn't read, as its masks aren't known. The message names the file to fix.
+**Export** saves nothing while the file doesn't read, such as broken JSON or YAML, or while an aui file doesn't, as its masks aren't known. The message says which file to fix.
+
+It saves no page and no zip while a file that would go into it can't be read, such as one another program has locked. The message names the files, so you can export again once they can be read.
 
 A formula that reads `today()` keeps the day of the export, and the page says which day that was.
 

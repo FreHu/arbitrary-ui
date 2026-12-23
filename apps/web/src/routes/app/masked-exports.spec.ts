@@ -251,6 +251,35 @@ const saved = () => [
 	...downloaded.mock.calls
 ];
 
+describe('a text that doesn’t read stops every export', () => {
+	/** Lacks its last bracket, with an email typed since the last read, which no mask found. */
+	const BROKEN = `[{"id": 1},\n{"email": "${SECRET}"}`;
+	const compared = (name: string, text: string) => ({
+		files: [{ name, text }],
+		text: '',
+		auiText: '',
+		unread: [{ name, error: 'Unexpected end of JSON input' }]
+	});
+
+	it.each<[string, Partial<DocumentToExport>, string]>([
+		['the document', { error: 'Unexpected end of JSON input' }, 'people.json'],
+		['a compared file', { comparison: compared('b.json', BROKEN) }, 'b.json']
+	])(
+		'%s: nothing is saved, and the message says the line',
+		async (_, d, file) => {
+			const exporting = overPeople(d, { text: BROKEN });
+			for (const as of EXPORT_AS) exporting.run(as);
+			await exporting.makeSchemaInTab();
+			expect(said).toEqual(
+				Array(EXPORT_AS.length + 1).fill(
+					t('app.exportInvalid', { file, line: 2 })
+				)
+			);
+			expect(saved()).toEqual([]);
+		}
+	);
+});
+
 describe('an aui file that doesn’t read stops every export', () => {
 	/** Lacks its last brace. */
 	const BROKEN = '{ "email": { "mask": "redact" }';

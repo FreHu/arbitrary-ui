@@ -36,8 +36,10 @@ import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { masksOf } from '@arbitrary-ui/core/input/masked-file';
 import { namesApart } from '@arbitrary-ui/core/input/open-together';
+import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { FOLDER_AUI, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { unusedEntryNotes } from '@arbitrary-ui/core/input/sidecar-options';
+import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import {
 	asOpened,
 	comparisonFiles,
@@ -57,9 +59,17 @@ import type { PageOptions } from './page';
 /** Holds several files open as one comparison: what the zip holds while it's unchanged. */
 export interface ComparedFiles {
 	/** Lists every file opened together, sidecars and those left out included. */
-	files: (ReadFile | InputFile)[];
+	files: (
+		| ReadFile
+		| (InputFile & {
+				/** Reads the file itself, where `text` is what a host read from its bytes. Throws where it can't. */
+				bytesOf?: () => Promise<Uint8Array>;
+		  })
+	)[];
 	text: string;
 	auiText: string;
+	/** Lists the files among them that don't read, which the comparison leaves out. */
+	unread?: readonly SkippedFile[];
 }
 
 /** Holds a text file's bytes and how they were read. */
@@ -88,7 +98,7 @@ export interface DocumentToExport {
 	log?: LogFormat;
 	/** Says the data holds only the first items of its file, read in part. */
 	part?: DocumentPart;
-	/** Holds why the text doesn't read, while it is half typed. */
+	/** Holds why the document doesn't read: nothing is exported then. */
 	error?: string;
 	/** Says which masks hide nothing in it, a sentence each. */
 	maskNotes?: readonly string[];
@@ -133,11 +143,9 @@ export function exportChoicesOf(d: DocumentToExport): ExportChoicesOf {
 		can: {
 			// A file of bytes can't be written back masked: zipped as it is, it would give the values away.
 			files: !givesAway(d),
-			// A copy needs text that reads: half-typed, there's only the last good rendering. It needs columns
-			// too, in a format that can be written: not a file of bytes, not text read as text.
+			// A copy needs columns, in a format that can be written: not a file of bytes, not text read as text.
 			fields:
-				!d.error
-				&& !d.original
+				!d.original
 				&& typeof d.work.value !== 'string'
 				&& canCopyWithAddedFields(d.work.name)
 		},
@@ -146,20 +154,32 @@ export function exportChoicesOf(d: DocumentToExport): ExportChoicesOf {
 }
 
 /**
- * Says, near `near`, which aui file of `d` doesn't read, and tells whether one doesn't: its masks aren't known
- * then, so nothing of the document may be saved.
+ * Says, near `near`, why nothing of `d` may be saved, and tells whether that is so: it or a file compared
+ * doesn't read, or an aui file doesn't, so its masks aren't known.
  */
-export function masksUnknown(
+export function refusesExport(
 	d: DocumentToExport,
 	near?: Element | null
 ): boolean {
-	const file = unreadAui(d);
-	if (file !== undefined)
-		toast(t('app.exportAuiInvalid', { file }), near, {
-			tone: 'error',
-			ms: 12000
-		});
-	return file !== undefined;
+	const said = whyRefused(d);
+	if (said !== undefined) toast(said, near, { tone: 'error', ms: 12000 });
+	return said !== undefined;
+}
+
+/** Says why nothing of `d` may be saved; undefined where it may. */
+function whyRefused(d: DocumentToExport): string | undefined {
+	if (d.error !== undefined)
+		return unreadDocument(d.work.name, d.error, d.work.text);
+	const [broken] = d.comparison?.unread ?? [];
+	if (broken) {
+		const { files } = d.comparison!;
+		const file = files[namesApart(files).indexOf(broken.name)];
+		return unreadDocument(broken.name, broken.error, file && textOf(file));
+	}
+	const aui = unreadAui(d);
+	return aui === undefined
+		? undefined
+		: t('app.exportAuiInvalid', { file: aui });
 }
 
 /** Words the question asked before a page or a PDF of a file read in part, which holds that part alone. */
@@ -176,7 +196,7 @@ export function partQuestion({ shown, total }: DocumentPart) {
 	};
 }
 
-/** Exports `d` as `as` says and saves it. Its masks must be known (masksUnknown). */
+/** Exports `d` as `as` says and saves it. Nothing may refuse it (refusesExport). */
 export function exportDocument(
 	as: FileExport,
 	d: DocumentToExport,
@@ -235,7 +255,7 @@ async function pageExport(
 			...(d.part && { part: d.part }),
 			catalogs: { [language]: resolvedCatalog(language, host.catalogs) }
 		},
-		{ hidden, folder }
+		{ hidden, folder: folder && { ...folder, holds: [d.work.name] } }
 	);
 	return {
 		saved,
@@ -366,8 +386,9 @@ function inOwnEncoding(
 }
 
 /** Returns a file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */
-async function zipped(f: ReadFile | InputFile): Promise<ZipFile> {
-	if ('text' in f) return { name: f.name, data: f.text };
+async function zipped(f: ComparedFiles['files'][number]): Promise<ZipFile> {
+	if ('text' in f)
+		return { name: f.name, data: (await f.bytesOf?.()) ?? f.text };
 	if (f.file && !f.bytes.length)
 		return { name: f.name, data: new Uint8Array(await f.file.arrayBuffer()) };
 	return { name: f.name, data: f.bytes };
@@ -383,12 +404,13 @@ function unreadAui({ work, auiName, comparison }: DocumentToExport) {
 		})),
 		...(comparison?.files ?? [])
 			.filter((f) => isAuiFile(f.name))
-			.map((f) => ({
-				name: f.name,
-				text: 'text' in f ? f.text : f.decoded.text
-			}))
+			.map((f) => ({ name: f.name, text: textOf(f) }))
 	].find((f) => !auiReads(f.text))?.name;
 }
+
+/** Gives the text of a file compared. */
+const textOf = (f: ComparedFiles['files'][number]) =>
+	'text' in f ? f.text : f.decoded.text;
 
 /**
  * Tells whether a zip of `d`'s own bytes would hand out what a mask hides. Of a file read in part, a mask

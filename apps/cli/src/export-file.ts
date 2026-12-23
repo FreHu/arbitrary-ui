@@ -2,6 +2,7 @@
 // the same parsing, the same sidecars, laid together the same way. An agent's own options and CSS
 // go over the sidecars'.
 import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
+import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -83,6 +84,8 @@ import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ReadOptions {
+	/** Marks a read whose result is written out: a file that doesn't read then says nothing was exported. */
+	forExport?: boolean;
 	/** Holds the agent's options, as text: laid over the sidecar options, pattern by pattern. */
 	auiText?: string;
 	/** Lists --compute's `name=formula` flags: columns added to the data's one table, or to the one `select` picks. */
@@ -491,6 +494,12 @@ const bytesIn = (dir: string) => (path: string) => {
 	return Promise.resolve(file ? new Uint8Array(readFileSync(full)) : undefined);
 };
 
+/** Says why nothing is written of a data file that doesn't read, then what its parser says. */
+export const notExported = (name: string, e: unknown, text: string) =>
+	new Error(`${unreadDocument(name, messageOf(e), text)}\n${messageOf(e)}`, {
+		cause: e
+	});
+
 export async function readDocument(
 	input: DataInput,
 	o: ReadOptions,
@@ -507,6 +516,7 @@ export async function readDocument(
 	try {
 		parsed = parseResponse(text, name);
 	} catch (e) {
+		if (o.forExport) throw notExported(name, e, text);
 		throw new Error(`${name}: couldn't read it. ${messageOf(e)}`, { cause: e });
 	}
 	if (input instanceof PipedData) input.readAs(parsed.value, text);

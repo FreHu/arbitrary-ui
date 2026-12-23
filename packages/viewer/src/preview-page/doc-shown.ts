@@ -121,7 +121,8 @@ async function openedOf(
 		original: undefined,
 		value: undefined,
 		fileOptions: undefined,
-		part: undefined
+		part: undefined,
+		readError: undefined as string | undefined
 	});
 	if (typeof text === 'string') return asText(text);
 	const read = await readFile(
@@ -137,7 +138,8 @@ async function openedOf(
 		original: text,
 		value: read.value,
 		fileOptions: read.auiOptions,
-		part: read.part
+		part: read.part,
+		readError: read.error
 	};
 }
 

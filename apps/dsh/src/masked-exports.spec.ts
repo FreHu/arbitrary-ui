@@ -117,14 +117,15 @@ async function exported(files: Files, tooLarge?: readonly string[]) {
 await describeMaskedExports((files) => exported(files));
 
 describe('a file over the Host’s limit', () => {
-	it('is named as left behind, not dropped without a word', async () => {
-		const saved = await exported(
-			{
-				'report.md': '[Orders](orders.csv "embed")\n',
-				'orders.csv': 'id\n1\n'
-			},
-			['orders.csv']
-		);
-		for (const s of saved) expect(s.notes.join()).toContain('orders.csv');
+	it('stops the export, which says the limit', async () => {
+		await expect(
+			exported(
+				{
+					'report.md': '[Orders](orders.csv "embed")\n',
+					'orders.csv': 'id\n1\n'
+				},
+				['orders.csv']
+			)
+		).rejects.toThrow(/couldn't read orders\.csv\..*32 MiB/);
 	});
 });

@@ -76,6 +76,7 @@ export interface MessageArgs {
 	'app.exportFieldsText': never;
 	'app.exportFileChanged': { file: string | number };
 	'app.exportFiles': never;
+	'app.exportInvalid': { file: string | number; line: number };
 	'app.exportPage': never;
 	'app.exportPageTitle': never;
 	'app.exportPartBody': { count: number; n: string | number; total: string | number };
@@ -247,6 +248,8 @@ export interface MessageArgs {
 	'aui.maskUnusedIn': { file: string | number; of: string | number; pattern: string | number };
 	'aui.maskUnusedInHint': { file: string | number; of: string | number; pattern: string | number; suggestion: string | number };
 	'carried.format': { file: string | number };
+	'carried.notRead': { count: number; files: string | number };
+	'carried.overLimit': { limit: string | number };
 	'carried.settings': { file: string | number };
 	'carried.telling': { file: string | number };
 	'carried.unreadable': { file: string | number };

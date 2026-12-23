@@ -102,6 +102,7 @@ What the file holds matters when you send it:
 - **Masked values are not in it**, nor in the files that go with it. Masks are applied before anything is written (`page.spec.ts`, [`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts` in each host).
 - **With `select`, only what the query finds is in it.**
 - **Nothing is exported while an aui file doesn't read**, the data's own or a folder's `aui.json`: its masks aren't known.
+- **Nothing is exported while a file that would go with it can't be read**, such as a locked one, or in DeepSeek Harness one over 32 MiB. The message names the files.
 - **A hidden field is still in it.** Hiding only stops showing it.
 - **A value hidden by CSS is still in it**, whether the CSS removes it from view, covers it or blurs it.
 - **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.

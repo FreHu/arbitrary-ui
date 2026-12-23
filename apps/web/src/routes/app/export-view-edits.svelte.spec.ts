@@ -10,40 +10,37 @@ import {
 	openSettings,
 	panelClick
 } from '@arbitrary-ui/viewer/render/table-testing';
-import { exported } from '@arbitrary-ui/viewer/export/download-testing';
+import {
+	exported,
+	exportedWith
+} from '@arbitrary-ui/viewer/export/download-testing';
 import Page from './+page.svelte';
+import { openFiles } from './open-files-testing';
 
 vi.mock(
 	'@arbitrary-ui/viewer/export/download',
 	() => import('@arbitrary-ui/viewer/export/download-testing')
 );
 
-/** Opens the app on a file of two cards. */
-async function openCards() {
+/** Opens the app on `files`, picked together. */
+async function openOn(files: Record<string, string>) {
 	exported.length = 0;
+	exportedWith.length = 0;
 	localStorage.clear();
 	await page.viewport(1400, 1000);
 	await render(Page);
-	const input = document.querySelector<HTMLInputElement>('input.file-input')!;
-	const list = new DataTransfer();
-	list.items.add(
-		new File(
-			[
-				JSON.stringify([
-					{ id: 1, card: '4242 4242 4242 4242' },
-					{ id: 2, card: '5555 5555 5555 4444' }
-				])
-			],
-			'cards.json',
-			{ type: 'application/json' }
-		)
-	);
-	input.files = list.files;
-	input.dispatchEvent(new Event('change', { bubbles: true }));
-	await expect
-		.poll(() => document.querySelector('.au-table td[data-key="card"]'))
-		.toBeTruthy();
+	openFiles(files);
+	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
 }
+
+/** Opens the app on a file of two cards. */
+const openCards = () =>
+	openOn({
+		'cards.json': JSON.stringify([
+			{ id: 1, card: '4242 4242 4242 4242' },
+			{ id: 2, card: '5555 5555 5555 4444' }
+		])
+	});
 
 describe('exporting a view changed and not saved', () => {
 	it('titles the page by a heading given in the View menu', async () => {
@@ -88,5 +85,23 @@ describe('exporting a view changed and not saved', () => {
 		expect(exported[0].auiOptions['$[].card']).toEqual({ mask: 'redact' });
 		// The app is drawn in its own fonts here; the page goes out in the reader's.
 		expect(exported[0].fonts).toBe('system');
+	});
+});
+
+describe('exporting files opened together', () => {
+	it('reads one the compared data names from what was opened', async () => {
+		await openOn({
+			'a.json': '{ "see": "b.json" }',
+			'b.json': '{ "see": "a.json" }'
+		});
+		await userEvent.click(
+			page.getByRole('button', { name: t('app.exportPage'), exact: true })
+		);
+		await expect.poll(() => exported.length).toBe(1);
+		// No folder to read them from: unread, they would stop the export.
+		const { folder } = exportedWith[0];
+		expect(folder?.files).toContain('b.json');
+		const bytes = await folder!.read('b.json');
+		expect(new TextDecoder().decode(bytes)).toContain('a.json');
 	});
 });

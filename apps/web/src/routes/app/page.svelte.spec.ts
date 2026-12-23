@@ -15,6 +15,7 @@ import { handOver, takeHandedOver } from '#web/workspace/handover.ts';
 import { EditorView } from '@codemirror/view';
 import Page from './+page.svelte';
 import { asked, nameAsked } from './ask.svelte';
+import { openFiles } from './open-files-testing';
 import { KEPT_TEXT } from './kept-text';
 import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
 import {
@@ -83,16 +84,6 @@ async function sortByName() {
 	await expect
 		.poll(() => nameHeading()?.getAttribute('aria-sort'))
 		.toBe('ascending');
-}
-
-/** Opens `files` with Open files…. */
-function openFiles(files: Record<string, string>) {
-	const input = document.querySelector<HTMLInputElement>('input.file-input')!;
-	const list = new DataTransfer();
-	for (const [name, text] of Object.entries(files))
-		list.items.add(new File([text], name, { type: 'application/json' }));
-	input.files = list.files;
-	input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /**
@@ -2540,5 +2531,30 @@ describe('“Show them” for images from the web', { timeout: 60_000 }, () => {
 			// Not the image itself: in a cell, one that fails to load turns back into a link, at once here.
 			await expect.poll(() => !!offer()).toBe(false);
 		}
+	});
+});
+
+describe('an export clicked as the text is typed', { timeout: 60_000 }, () => {
+	it('goes by the text as it is, not as last read', async () => {
+		await openApp({
+			example: 'orders',
+			layout: 'side',
+			panes: 'editor,preview'
+		});
+		const editor = () => {
+			const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
+				(e) => e.checkVisibility()
+			);
+			return el && EditorView.findFromDOM(el);
+		};
+		await expect
+			.poll(() => editor()?.state.doc.toString() ?? '')
+			.toContain('"Ann Berg"');
+		editor()!.dispatch({ changes: { from: 0, insert: 'x' } });
+		// Before the pause in typing that reads it.
+		document.querySelector<HTMLButtonElement>('.export-now')!.click();
+		await expect
+			.poll(() => document.querySelector('.au-toast')?.textContent)
+			.toBe(t('app.exportInvalid', { file: 'orders.json', line: 1 }));
 	});
 });

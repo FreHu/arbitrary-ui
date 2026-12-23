@@ -12,6 +12,8 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import { unreadDocument } from '@arbitrary-ui/core/input/unread-document';
+import { Refusal } from '@arbitrary-ui/core/input/unreadable';
 import * as vscode from 'vscode';
 import { exists, fileName, unsavedText } from './files';
 
@@ -64,7 +66,13 @@ export async function writeDataSchema(uri: vscode.Uri) {
 	let made: ReturnType<typeof schemaFile>;
 	// A data file deleted since the click, or one that doesn't read as its format.
 	try {
-		const { value } = parseResponse(await readData(uri), name);
+		const text = await readData(uri);
+		let value: unknown;
+		try {
+			({ value } = parseResponse(text, name));
+		} catch (e) {
+			throw new Refusal(unreadDocument(name, messageOf(e), text), { cause: e });
+		}
 		const { auiOptions, unknown } = await optionsBeside(
 			name,
 			(beside) =>
@@ -81,10 +89,12 @@ export async function writeDataSchema(uri: vscode.Uri) {
 		made = schemaFile(value, { auiOptions });
 	} catch (e) {
 		vscode.window.showWarningMessage(
-			vscode.l10n.t(
-				"Arbitrary UI: couldn't make a schema from {name}: {reason}",
-				{ name, reason: messageOf(e) }
-			)
+			e instanceof Refusal
+				? `Arbitrary UI: ${e.message}`
+				: vscode.l10n.t(
+						"Arbitrary UI: couldn't make a schema from {name}: {reason}",
+						{ name, reason: messageOf(e) }
+					)
 		);
 		return;
 	}
