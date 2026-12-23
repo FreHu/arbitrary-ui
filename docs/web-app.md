@@ -60,7 +60,7 @@ The address follows what you see, so a bookmark brings you back to it. A link do
 
 **Files** works as a file manager: a tree, a flat list or icons. Right-click a file to rename, duplicate or delete it. Its aui file, CSS and schema go with it.
 
-When another program changes an open file, the page follows.
+When another program changes an open file, or a file beside it such as its aui file or CSS, the page follows.
 
 **Forget** in a file's or folder's menu on Home takes it off the list. The file on your disk stays.
 
@@ -73,7 +73,7 @@ You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (th
 - **A file keeps its encoding.** For a character the encoding lacks, the app writes the format's own escape, such as `\u0159` in JSON, and says so. A CSV has none, so the app asks before it saves the file as UTF-8.
 
 > [!WARNING]
-> The browser refuses to save into some folders: hidden folders in your home folder (such as `.claude`), `.git`, and folders that hold programs and their settings. The files open, but you can't save changes to them. **Edit** warns you when you turn it on.
+> The browser refuses to save into some folders: hidden folders in your home folder (such as `.claude`), `.git`, and folders that hold programs and their settings. The files open, but you can't save changes to them. **Edit** warns you when you turn it on. Where it is on already, the warning comes at your first change.
 
 ## Making it yours
 
