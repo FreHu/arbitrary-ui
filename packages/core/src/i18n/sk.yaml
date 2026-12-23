@@ -260,6 +260,8 @@ app:
   readingAll: 'Načítavam…'
   # Tooltip on that button: what it does and what it costs.
   readAllTitle: 'Načítať všetkých {total} položiek. Veľký súbor sa otvára dlhšie a stránka zaberie viac pamäte.'
+  # Follows the line above on an exported page and on paper, which hold those items alone.
+  partCounted: 'Súčty, grafy a filtre počítajú iba s týmito položkami.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Uložiť zobrazenie'
   # Name read out for the Save view button while the reader's changes to the view aren't saved; its icon turns amber then.
@@ -336,12 +338,25 @@ app:
   exportAsFiles: 'Dáta a možnosti v ZIPe'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'Dáta so súbormi, ktoré ich upravujú, v jednom ZIPe. Maskované hodnoty zostanú maskované.'
+  # Under the choice above, switched off: the data file is read from its bytes (Parquet, a workbook, a photo) and has masks.
+  exportZipMasked: 'Kým má tento súbor masky, nedá sa to: samotný súbor obsahuje to, čo skrývajú, a nedá sa zapísať späť zamaskovaný.'
+  # Under the same choice where the data file (CSV, YAML, XML) goes into the zip as JSON, or not as opened.
+  exportZipAsJson: 'Dáta pôjdu do ZIPu kvôli maskám ako súbor JSON, so súbormi, ktoré ich upravujú. Maskované hodnoty zostanú maskované.'
+  exportZipCombined: 'Porovnávané dáta pôjdu do ZIPu ako jeden súbor JSON, nie ako samotné súbory, so súbormi, ktoré ich upravujú. Maskované hodnoty zostanú maskované.'
+  exportZipEdited: 'Dáta pôjdu do ZIPu ako súbor JSON s vašimi úpravami, nie ako otvorený súbor, so súbormi, ktoré ich upravujú.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
   # Export choice: a copy of the data file with the columns the aui file adds written in as fields.
   exportAsFields: 'Dáta s pridanými stĺpcami'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFieldsHint: 'Kópia dát s pridanými stĺpcami zapísanými ako skutočné polia, pre tabuľkové procesory a iné programy. Maskované hodnoty zostanú maskované.'
+  # Under the choice above, switched off: a file that is only read (Parquet, a workbook), or text with no columns.
+  exportFieldsNotWritten: 'Pre tento súbor to nejde: dá sa čítať, ale nie zapísať späť v jeho formáte.'
+  exportFieldsText: 'Pre tento súbor to nejde: obsahuje text, nie stĺpce.'
+  # Under the same choice where the copy is in another format than the file. {format} is XML, TOML or CSV.
+  exportFieldsAsJson: 'Kópia dát ako súbor JSON, nie {format}, s pridanými stĺpcami zapísanými ako skutočné polia. Maskované hodnoty zostanú maskované.'
+  exportFieldsAsLines: 'Kópia dát ako riadky JSON, nie ako pôvodné riadky logu, s pridanými stĺpcami zapísanými ako skutočné polia. Maskované hodnoty zostanú maskované.'
+  exportFieldsEdited: 'Kópia upravených dát ako súbor JSON, s pridanými stĺpcami zapísanými ako skutočné polia. Maskované hodnoty zostanú maskované.'
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema týchto dát'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -370,6 +385,16 @@ app:
   schemaBreakTitle: 'Ukázať v editore'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
+  # Asked before a page or a PDF of a file read in part: {n} of {total} items are read.
+  exportPartTitle: 'Exportovať iba prvé položky?'
+  exportPartBody: |-
+    {count, plural,
+      one {Exportuje sa iba prvá položka z {total} a súčty, grafy a filtre budú počítať iba s ňou.}
+      few {Exportujú sa iba prvé {n} položky z {total} a súčty, grafy a filtre budú počítať iba s nimi.}
+      other {Exportuje sa iba prvých {n} položiek z {total} a súčty, grafy a filtre budú počítať iba s nimi.}} Ak chcete zahrnúť všetky položky, zrušte export a kliknite na „Načítať všetko“.
+  exportPartNow: 'Exportovať tieto'
+  # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
+  exportAuiInvalid: 'Súbor {file} sa nedá prečítať, takže jeho masky nie sú známe. Opravte ho a potom exportujte.'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
   theme: 'Motív'
   # Shown after a theme's name in the theme dropdown ("Slate · AA contrast"): its text and the marks
@@ -2410,6 +2435,10 @@ table:
   editLostTyped: 'Text sa pod otvoreným poľom zmenil, a tak sa pole zavrelo. To, čo ste napísali, sa neuložilo.'
   editLostCopy: 'Skopírovať napísaný text'
   editRefused: 'Editor zmenu neprijal: súbor je tu iba na čítanie alebo je príliš veľký.'
+  # Said beside a value when a key or a click asks to change it while the Edit button (document.edit) is off.
+  editOff: 'Úpravy sú vypnuté. Zapnete ich klávesou E.'
+  # The same after a tap, where there may be no keyboard: the Edit button shows a pencil.
+  editOffTouch: 'Úpravy sú vypnuté. Zapnete ich ťuknutím na ceruzku.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Vypočítané'
@@ -2964,28 +2993,54 @@ value:
   markdownTaskDone: 'Hotovo'
   # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
   markdownTaskOpen: 'Nedokončené'
+  # Screen-reader name of the field that opens on a paragraph, heading or list of a Markdown file while
+  # Edit is on: it holds that part's Markdown as written in the file.
   markdownEditField: 'Markdown tejto časti'
   markdownEditHint: 'Ctrl+B a Ctrl+I urobia text tučným a kurzívou, Ctrl+K odkazom. Esc, Ctrl+Enter alebo opustenie poľa zapíše zmenu do súboru; Ctrl+Z ju potom vráti späť.'
+  # Button under a Markdown list with ticked checkboxes while Edit is on, beside "Add item" (table.addItem).
+  markdownDeleteDone: 'Odstrániť dokončené položky'
+  # Its tooltip.
+  markdownDeleteDoneTitle: 'Odstráni zo súboru odškrtnuté položky, okrem tých, pod ktorými je nedokončená položka. Ctrl+Z ich vráti.'
+  # Buttons under that field on a touch screen, while the cursor is in a list: what Tab, Shift+Tab, Alt+↑ and Alt+↓
+  # do on a keyboard. Icons only: these name them to a screen reader.
+  markdownListKeys: 'Tlačidlá pre zoznamy'
+  markdownListNest: 'Zaradiť pod položku vyššie'
+  markdownListUnnest: 'Vysunúť o úroveň vyššie'
+  markdownListUp: 'Posunúť hore'
+  markdownListDown: 'Posunúť dole'
+  # The last of these buttons, in words: closes the field, which writes the change.
+  markdownListDone: 'Hotovo'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: 'Zmenené v súbore, kým ste písali, takže vaša úprava sa tu nedá uložiť. Esc pole zatvorí a ponúkne skopírovanie toho, čo ste napísali.'
+  # Brief message at the bottom of the window once such a field, whose text the file refused, is closed with
+  # Esc. The button beside it is table.editLostCopy, "Copy what I typed".
+  markdownEditDropped: 'To, čo ste napísali, sa do súboru nezapísalo.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: 'Toto sa zatiaľ nedá vykresliť. Zobrazuje sa posledná verzia, ktorá sa vykreslila.'
   frontMatterEditBroke: 'Toto sa nedá prečítať ako úvodné polia (front matter), takže súbor by to zobrazil ako text. Opravte to alebo klávesou Esc zatvorte pole bez zápisu.'
+  # Screen-reader name of the front matter's fields while Edit is on: a click or Enter opens
+  # them as written in the file.
   frontMatterEdit: 'Úvodné polia (front matter): Enter ich otvorí tak, ako sú zapísané v súbore'
   markdownCalloutKind: 'Druh upozornenia'
   markdownInsertCodeBlock: 'Blok kódu'
   markdownInsertTaskList: 'Zoznam úloh'
   markdownInsertEmbed: 'Súbor zobrazený na mieste'
   markdownInsertColumn: 'Stĺpec {n}'
+  # Button between two parts of a Markdown file's text while Edit is on (a + under the
+  # pointer); in an empty file, its words show beside the +.
   markdownInsert: 'Pridať text sem'
   markdownInsertBlock: 'Pridať blok…'
   markdownInsertHint: 'Napíšte sem odsek, zoznam alebo nadpis, alebo napíšte / pre tabuľku, upozornenie či blok kódu.'
+  # Shown in place of an empty Markdown file while Edit is off: the pencil button on the
+  # preview's top line, also the E key, turns it on.
   markdownEmpty: 'Tento súbor je prázdny. Zapnite úpravy (E) a môžete doň písať.'
   markdownInsertPlaceholder: 'Píšte, alebo / pre blok'
   markdownBlockNameHint: 'Možnosti v súbore aui dosiahnu tento blok podľa názvu, ako $.blocks.názov. Premenovanie premenuje aj ich.'
   markdownEditBroke: 'S týmto textom by sa zvyšok súboru čítal inak. Upravte ho alebo klávesou Esc zatvorte pole bez zápisu.'
+  # The same where the text opens a code block (```) and doesn't end it.
+  markdownEditFence: 'Blok kódu ostal neuzavretý, takže zvyšok súboru by sa čítal ako kód. Uzavrite ho alebo klávesou Esc zatvorte pole bez zápisu.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -3199,6 +3254,23 @@ document:
   # Its tooltip: what it does, its key, and how to take a change back. Not when a change is saved: that
   # differs from one place to another.
   editTitle: 'Upraviť (E): na hodnotu alebo text stačí kliknúť. Ctrl+Z vráti zmenu späť.'
+  # The same button's tooltip on a file that can't be changed, where it shows dimmed but still switches the
+  # mode for the next file. {why}: a format the app doesn't write (a workbook, YAML), files being compared,
+  # or anything else (a read-only file).
+  editBlockedOn: |-
+    {why, select,
+      format {Úpravy sú zapnuté, ale súbor v tomto formáte sa tu meniť nedá.}
+      comparison {Úpravy sú zapnuté, ale počas porovnávania sa súbory meniť nedajú.}
+      file {Úpravy sú zapnuté, ale tento súbor sa tu meniť nedá.}
+      other {Úpravy sú zapnuté, ale toto sa tu meniť nedá.}
+    }
+  editBlockedOff: |-
+    {why, select,
+      format {Súbor v tomto formáte sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
+      comparison {Počas porovnávania sa súbory meniť nedajú. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
+      file {Tento súbor sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
+      other {Toto sa tu meniť nedá. Tlačidlom Upraviť (E) zapnete úpravy pre ďalší súbor.}
+    }
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
   headingEdit: 'Upraviť nadpis (F2)'
   # Screen-reader name of that field. The document may have no heading yet.
@@ -3561,6 +3633,8 @@ keys:
   tableOpen: 'Otvoriť, čo položka obsahuje'
   tableSearch: 'Hľadať v tabuľke'
   columnMenu: 'Menu prvého až deviateho stĺpca'
+  # F2 with the mouse over a column's heading, or the heading in focus: changes the heading shown, not the file.
+  columnRename: 'Zmeniť hlavičku, na ktorú ukazujete'
   tableSelect: 'Pri výbere položiek: vybrať jednu alebo všetky'
   chart: 'Grafy'
   chartMove: 'Ukázať hodnoty každého pruhu, výseku, bodu alebo bunky'
@@ -3582,6 +3656,10 @@ keys:
   # Alt+Enter inside the field of a long text, where Enter alone writes it.
   editNewLine: 'V dlhom texte: začať nový riadok'
   editDrop: 'Nechať hodnotu, ako bola; v texte v Markdowne zapísať, čo ste napísali'
+  # The next three work in a markdown file's list opened for editing. A todo is a list item with a checkbox.
+  listTodo: 'V texte v Markdowne: urobiť z riadka úlohu; úlohu odškrtnúť alebo odškrtnutie zrušiť'
+  listNest: 'V zozname v Markdowne: zaradiť položku pod tú nad ňou alebo ju vysunúť o úroveň vyššie'
+  listMove: 'V zozname v Markdowne: presunúť položku aj s podpoložkami'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'Pri dátume alebo čísle: prepnúť medzi tým, ako ho píšete vy, a ako je zapísané v súbore'
   editUndo: 'Vrátiť poslednú zmenu'

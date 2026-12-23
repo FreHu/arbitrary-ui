@@ -258,6 +258,8 @@ app:
   readingAll: 'Читаю…'
   # Tooltip on that button: what it does and what it costs.
   readAllTitle: 'Прочитати всі {total} елементів. Великий файл відкривається довше, і сторінка займає більше пам’яті.'
+  # Follows the line above on an exported page and on paper, which hold those items alone.
+  partCounted: 'Підсумки, графіки та фільтри враховують лише ці елементи.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Зберегти вигляд'
   # Name read out for the Save view button while the reader's changes to the view aren't saved; its icon turns amber then.
@@ -334,12 +336,25 @@ app:
   exportAsFiles: 'Файли для подальшої роботи'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'Дані з файлами, які їх налаштовують, в одному ZIP. Замасковані значення лишаються замаскованими.'
+  # Under the choice above, switched off: the data file is read from its bytes (Parquet, a workbook, a photo) and has masks.
+  exportZipMasked: 'Недоступно, поки для цього файлу є маски: сам файл містить те, що вони приховують, і його не можна записати назад замаскованим.'
+  # Under the same choice where the data file (CSV, YAML, XML) goes into the zip as JSON, or not as opened.
+  exportZipAsJson: 'Через маски дані потраплять у ZIP як файл JSON, разом із файлами, які їх налаштовують. Замасковані значення лишаються замаскованими.'
+  exportZipCombined: 'Порівнювані дані потраплять у ZIP одним файлом JSON, а не самими файлами, разом із файлами, які їх налаштовують. Замасковані значення лишаються замаскованими.'
+  exportZipEdited: 'Дані потраплять у ZIP як файл JSON із вашими правками, а не як відкритий вами файл, разом із файлами, які їх налаштовують.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
   # Export choice: a copy of the data file with the columns the aui file adds written in as fields.
   exportAsFields: 'Дані з доданими стовпцями'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFieldsHint: 'Копія даних із доданими стовпцями, записаними як справжні поля, для електронних таблиць та інших програм. Замасковані значення лишаються замаскованими.'
+  # Under the choice above, switched off: a file that is only read (Parquet, a workbook), or text with no columns.
+  exportFieldsNotWritten: 'Недоступно для цього файлу: його можна прочитати, але не записати назад у його форматі.'
+  exportFieldsText: 'Недоступно для цього файлу: у ньому текст, а не стовпці.'
+  # Under the same choice where the copy is in another format than the file. {format} is XML, TOML or CSV.
+  exportFieldsAsJson: 'Копія даних як файл JSON, а не {format}, із доданими стовпцями, записаними як справжні поля. Замасковані значення лишаються замаскованими.'
+  exportFieldsAsLines: 'Копія даних як рядки JSON, а не як рядки самого журналу, із доданими стовпцями, записаними як справжні поля. Замасковані значення лишаються замаскованими.'
+  exportFieldsEdited: 'Копія змінених вами даних як файл JSON, із доданими стовпцями, записаними як справжні поля. Замасковані значення лишаються замаскованими.'
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema цих даних'
   # Under that choice, and the Export button’s tooltip once it is picked.
@@ -368,6 +383,15 @@ app:
   schemaBreakTitle: 'Показати в редакторі'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
+  # Asked before a page or a PDF of a file read in part: {n} of {total} items are read.
+  exportPartTitle: 'Експортувати лише перші елементи?'
+  exportPartBody: |-
+    {count, plural,
+      =1 {Буде експортовано лише перший елемент із {total}, і підсумки, графіки та фільтри враховуватимуть лише його.}
+      other {Буде експортовано лише перші елементи ({n} із {total}), і підсумки, графіки та фільтри враховуватимуть лише їх.}} Щоб включити всі елементи, скасуйте експорт і натисніть «Прочитати все».
+  exportPartNow: 'Експортувати ці'
+  # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
+  exportAuiInvalid: 'Файл {file} не читається, тож його маски невідомі. Виправте його, а тоді експортуйте.'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
   theme: 'Тема'
   # Shown after a theme's name in the theme dropdown ("Slate · AA contrast"): its text and the marks
@@ -2416,6 +2440,10 @@ table:
   editLostTyped: 'Текст під відкритим полем змінився, тож поле закрилося. Те, що ви написали, не збережено.'
   editLostCopy: 'Копіювати введене'
   editRefused: 'Редактор не прийняв зміну: файл тут лише для читання або завеликий.'
+  # Said beside a value when a key or a click asks to change it while the Edit button (document.edit) is off.
+  editOff: 'Редагування вимкнено. Увімкніть його клавішею E.'
+  # The same after a tap, where there may be no keyboard: the Edit button shows a pencil.
+  editOffTouch: 'Редагування вимкнено. Увімкніть його, торкнувшись олівця.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Обчислено'
@@ -2967,28 +2995,54 @@ value:
   markdownTaskDone: 'Виконано'
   # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
   markdownTaskOpen: 'Не виконано'
+  # Screen-reader name of the field that opens on a paragraph, heading or list of a Markdown file while
+  # Edit is on: it holds that part's Markdown as written in the file.
   markdownEditField: 'Markdown цієї частини'
   markdownEditHint: 'Ctrl+B і Ctrl+I роблять текст жирним і курсивом, Ctrl+K — посиланням. Esc, Ctrl+Enter або вихід із поля записує зміну у файл; Ctrl+Z потім скасовує її.'
+  # Button under a Markdown list with ticked checkboxes while Edit is on, beside "Add item" (table.addItem).
+  markdownDeleteDone: 'Видалити виконані елементи'
+  # Its tooltip.
+  markdownDeleteDoneTitle: 'Видаляє з файлу позначені елементи, крім тих, під якими є невиконаний елемент. Ctrl+Z повертає їх.'
+  # Buttons under that field on a touch screen, while the cursor is in a list: what Tab, Shift+Tab, Alt+↑ and Alt+↓
+  # do on a keyboard. Icons only: these name them to a screen reader.
+  markdownListKeys: 'Кнопки для списків'
+  markdownListNest: 'Вкласти під елемент вище'
+  markdownListUnnest: 'Винести на рівень вище'
+  markdownListUp: 'Перемістити вгору'
+  markdownListDown: 'Перемістити вниз'
+  # The last of these buttons, in words: closes the field, which writes the change.
+  markdownListDone: 'Готово'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: 'Змінено у файлі, поки ви писали, тож вашу правку тут не можна зберегти. Esc закриває поле й пропонує скопіювати те, що ви написали.'
+  # Brief message at the bottom of the window once such a field, whose text the file refused, is closed with
+  # Esc. The button beside it is table.editLostCopy, "Copy what I typed".
+  markdownEditDropped: 'Те, що ви написали, не записано у файл.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: 'Це поки не вдається намалювати. Показано останню версію, яка намалювалася.'
   frontMatterEditBroke: 'Це не читається як поля на початку файлу (front matter), тож файл показав би це як текст. Виправте це або натисніть Esc, щоб закрити поле без запису.'
+  # Screen-reader name of the front matter's fields while Edit is on: a click or Enter opens
+  # them as written in the file.
   frontMatterEdit: 'Поля на початку файлу (front matter): Enter відкриває їх так, як вони записані у файлі'
   markdownCalloutKind: 'Вид попередження'
   markdownInsertCodeBlock: 'Блок коду'
   markdownInsertTaskList: 'Список завдань'
   markdownInsertEmbed: 'Файл, показаний на місці'
   markdownInsertColumn: 'Стовпець {n}'
+  # Button between two parts of a Markdown file's text while Edit is on (a + under the
+  # pointer); in an empty file, its words show beside the +.
   markdownInsert: 'Додати текст сюди'
   markdownInsertBlock: 'Додати блок…'
   markdownInsertHint: 'Напишіть тут абзац, список або заголовок чи введіть / для таблиці, попередження або блоку коду.'
+  # Shown in place of an empty Markdown file while Edit is off: the pencil button on the
+  # preview's top line, also the E key, turns it on.
   markdownEmpty: 'Цей файл порожній. Увімкніть редагування (E), щоб писати в нього.'
   markdownInsertPlaceholder: 'Пишіть або введіть / для блоку'
   markdownBlockNameHint: 'Можливості у файлі aui звертаються до цього блоку за назвою, як $.blocks.назва. Перейменування перейменовує і їх.'
   markdownEditBroke: 'З цим текстом решта файлу читалася б інакше. Змініть його або натисніть Esc, щоб закрити поле без запису.'
+  # The same where the text opens a code block (```) and doesn't end it.
+  markdownEditFence: 'Блок коду не закрито, тож решта файлу читалася б як код. Закрийте його або натисніть Esc, щоб закрити поле без запису.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -3205,6 +3259,23 @@ document:
   # Its tooltip: what it does, its key, and how to take a change back. Not when a change is saved: that
   # differs from one place to another.
   editTitle: 'Редагувати (E): клацніть значення або текст. Ctrl+Z скасовує зміну.'
+  # The same button's tooltip on a file that can't be changed, where it shows dimmed but still switches the
+  # mode for the next file. {why}: a format the app doesn't write (a workbook, YAML), files being compared,
+  # or anything else (a read-only file).
+  editBlockedOn: |-
+    {why, select,
+      format {Редагування ввімкнено, але файл у цьому форматі тут не можна змінити.}
+      comparison {Редагування ввімкнено, але під час порівняння файли змінювати не можна.}
+      file {Редагування ввімкнено, але цей файл тут не можна змінити.}
+      other {Редагування ввімкнено, але це тут не можна змінити.}
+    }
+  editBlockedOff: |-
+    {why, select,
+      format {Файл у цьому форматі тут не можна змінити. Редагування (E) увімкнеться для наступного файлу.}
+      comparison {Під час порівняння файли змінювати не можна. Редагування (E) увімкнеться для наступного файлу.}
+      file {Цей файл тут не можна змінити. Редагування (E) увімкнеться для наступного файлу.}
+      other {Це тут не можна змінити. Редагування (E) увімкнеться для наступного файлу.}
+    }
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
   headingEdit: 'Змінити заголовок (F2)'
   # Screen-reader name of that field. The document may have no heading yet.
@@ -3567,6 +3638,8 @@ keys:
   tableOpen: 'Відкрити вміст елемента'
   tableSearch: 'Шукати в таблиці'
   columnMenu: 'Меню стовпців з першого по дев’ятий'
+  # F2 with the mouse over a column's heading, or the heading in focus: changes the heading shown, not the file.
+  columnRename: 'Змінити заголовок стовпця, на який наведено вказівник'
   tableSelect: 'Під час вибору елементів: вибрати один або всі'
   chart: 'Діаграми'
   chartMove: 'Показати числа кожного стовпчика, сектора, точки чи клітинки'
@@ -3588,6 +3661,10 @@ keys:
   # Alt+Enter inside the field of a long text, where Enter alone writes it.
   editNewLine: 'У довгому тексті: почати новий рядок'
   editDrop: 'Залишити значення, як було; у тексті Markdown записати те, що ви написали'
+  # The next three work in a markdown file's list opened for editing. A todo is a list item with a checkbox.
+  listTodo: 'У тексті Markdown: зробити з рядка завдання; позначити завдання або зняти позначку'
+  listNest: 'У списку Markdown: вкласти елемент під попередній або винести на рівень вище'
+  listMove: 'У списку Markdown: перемістити елемент разом із вкладеними'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'Для дати чи числа: перемкнути між тим, як це пишете ви, і як записано у файлі'
   editUndo: 'Скасувати останню зміну'
