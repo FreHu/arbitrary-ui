@@ -7,7 +7,7 @@ CSS beside a data file styles that file: `orders.css` for `orders.json`. A [them
 In the web app, open the folder that holds both files, or write in the CSS tab beside the data. Your rules reach only this file's preview. `&` stands for the preview itself.
 
 > [!WARNING]
-> **CSS doesn't remove data.** A value hidden with `display: none`, covered or blurred is still in the file, in copies and in an exported page, and search finds it. To keep a value out of what you send, use the [`mask`](aui-file.md#what-a-field-is-called-and-whether-it-shows) option.
+> **CSS doesn't remove data.** A value hidden with `display: none`, covered or blurred is still in the file, in copies and in an exported page, and search finds it. To keep a field's values out of what you send, use the [`mask`](aui-file.md#what-a-field-is-called-and-whether-it-shows) option.
 
 ```css
 .au-th {

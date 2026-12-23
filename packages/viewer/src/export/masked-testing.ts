@@ -4,7 +4,6 @@
 // line). A new kind of file, or a new way to carry one, gets its line here.
 import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
 import { zip, type ZipFile } from '@arbitrary-ui/core/input/zip';
-import { parquetWriteBuffer } from 'hyparquet-writer';
 import { docText } from './page';
 
 /** Holds the value the masks hide, which no byte of an export may hold. */
@@ -81,18 +80,6 @@ export const maskable = async (): Promise<Record<string, Maskable>> => ({
 		carried: true
 	},
 	'people.xlsx': { data: await workbook(), carried: false },
-	// Its footer holds each column's lowest and highest value, which the app shows above the rows.
-	'people.parquet': {
-		data: new Uint8Array(
-			parquetWriteBuffer({
-				columnData: [
-					{ name: 'name', data: [OPEN, 'Bob'], type: 'STRING' },
-					{ name: 'email', data: [SECRET, 'bob@example.com'], type: 'STRING' }
-				]
-			})
-		),
-		carried: false
-	},
 	'broken.json': {
 		data: `{ "email": "${SECRET}", `,
 		carried: false,

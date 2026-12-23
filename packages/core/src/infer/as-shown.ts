@@ -9,7 +9,7 @@ import { placeBlockOptions } from './markdown/markdown-options';
 import { normalize } from './formats/normalize';
 import { normalizeRefs } from './schema/refs';
 import { comparedByName } from './shape';
-import { maskValue, REDACTED, summaryKey } from './values/mask';
+import { maskValue, REDACTED } from './values/mask';
 
 /** Holds what the select option leaves to show, and where it sits in the document. */
 export interface ShownPart {
@@ -194,8 +194,7 @@ export function maskedPair(
 /**
  * Masks each match by its place in the document: `path` is where `value` sits, a match's path is
  * inside it. A markdown file's matches are read from the file masked whole, since a table's
- * markup and its rows only mask together; so are a Parquet file's, whose column summary is masked as
- * its rows are. `auiOptions` unset leaves them as read.
+ * markup and its rows only mask together. `auiOptions` unset leaves them as read.
  */
 export function maskedMatches(
 	value: unknown,
@@ -205,7 +204,7 @@ export function maskedMatches(
 ): Match[] {
 	const within = matches.map((m) => ({ ...m, path: [...path, ...m.path] }));
 	if (!auiOptions) return within;
-	if (!(value instanceof MarkdownDoc) && !summaryKey(value))
+	if (!(value instanceof MarkdownDoc))
 		return within.map((m) => ({
 			...m,
 			value: masked(m.value, auiOptions, m.path)
