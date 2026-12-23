@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_PLACES,
-	lineFor,
 	panelShare,
 	panelView,
 	panesOf,
 	readPlaces,
-	togglePanel,
 	withPage
 } from './panel-layout';
 
@@ -65,17 +63,8 @@ describe('panesOf', () => {
 	});
 });
 
-describe('the rail and the page switch', () => {
+describe('the page switch', () => {
 	const files = panelView(['files', 'preview'], false);
-
-	it('toggles a panel at its own dock, and closes it where it shows', () => {
-		const text = togglePanel(files, 'editor', 'bottom');
-		expect(panesOf(text)).toEqual({
-			panes: ['preview', 'editor'],
-			stacked: true
-		});
-		expect(togglePanel(text, 'editor', 'bottom').panel).toBeUndefined();
-	});
 
 	it('takes the document out of the panel as it takes the page', () => {
 		const structure = panelView(['structure', 'preview'], false);
@@ -93,10 +82,7 @@ describe('the rail and the page switch', () => {
 describe('the panel’s size', () => {
 	it('reads back from the line between what it put there, for every dock', () => {
 		for (const dock of ['left', 'right', 'bottom'] as const) {
-			const line = lineFor(dock, 30);
-			const split = 'split' in line ? line.split : 50;
-			const rows = 'rows' in line ? line.rows : 50;
-			expect(panelShare(dock, split, rows)).toBe(30);
+			expect(panelShare(dock, panelShare(dock, 30))).toBe(30);
 		}
 	});
 });

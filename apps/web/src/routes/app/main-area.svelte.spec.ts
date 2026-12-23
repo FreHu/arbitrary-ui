@@ -2,9 +2,9 @@
 // change the layout themselves.
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { flushSync } from 'svelte';
-import { keepLayout } from './keep-layout.svelte';
+import { MainArea } from './main-area.svelte';
 import { readAddress } from './address';
-import { initialLayout, LAYOUT_STORE, storedLayout } from './pane-layout';
+import { LAYOUT_STORE } from './pane-layout';
 
 const kept = () =>
 	Object.fromEntries(
@@ -16,25 +16,21 @@ const kept = () =>
 
 /** Opens the app's layout at `search`, with what the app stored. */
 function opened(search: string) {
-	const initial = initialLayout(storedLayout(), true, readAddress(search));
-	const shown = $state({
-		panes: initial.panes,
-		stacked: initial.stacked,
-		rows: initial.rows
+	let area!: MainArea;
+	const stop = $effect.root(() => {
+		area = new MainArea(
+			{
+				wide: () => true,
+				documentOpen: () => true,
+				emptyFile: () => false,
+				madeFromFiles: () => false
+			},
+			readAddress(search)
+		);
 	});
-	const stop = $effect.root(() =>
-		keepLayout(
-			() => ({
-				panes: shown.panes.join(','),
-				stacked: String(shown.stacked),
-				rows: String(shown.rows)
-			}),
-			initial.fromLink
-		)
-	);
 	onTestFinished(stop);
 	flushSync();
-	return shown;
+	return area;
 }
 
 afterEach(() => {
@@ -45,33 +41,31 @@ describe('a link’s layout', () => {
 	it('shows for the visit without being kept', () => {
 		localStorage.setItem(LAYOUT_STORE.panes, 'editor,preview');
 		localStorage.setItem(LAYOUT_STORE.stacked, 'true');
-		const shown = opened('?example=orders&layout=side&panes=outline,preview');
-		expect(shown).toMatchObject({
-			panes: ['outline', 'preview'],
-			stacked: false
-		});
+		const area = opened('?example=orders&layout=side&panes=outline,preview');
+		expect(area.panes).toEqual(['outline', 'preview']);
+		expect(area.stacked).toBe(false);
 		expect(kept()).toMatchObject({ panes: 'editor,preview', stacked: 'true' });
 	});
 
 	it('is kept whole once the reader changes it', () => {
 		localStorage.setItem(LAYOUT_STORE.stacked, 'true');
-		const shown = opened('?layout=side&panes=outline,preview');
-		shown.panes = ['editor', 'preview'];
+		const area = opened('?layout=side&panes=outline,preview');
+		area.restore(['editor', 'preview']);
 		flushSync();
 		// The side by side the link showed comes with the pane they picked.
 		expect(kept()).toMatchObject({ panes: 'editor,preview', stacked: 'false' });
 	});
 
 	it('naming the reader’s own layout is no link: a change keeps only what changed', () => {
-		const shown = opened('?layout=side&panes=files,none');
-		shown.panes = ['preview', 'outline'];
+		const area = opened('?layout=side&panes=files,none');
+		area.restore(['preview', 'outline']);
 		flushSync();
 		expect(kept()).toMatchObject({ panes: 'preview,outline', stacked: null });
 	});
 
 	it('leaves a first visit with nothing kept', () => {
-		const shown = opened('');
-		shown.rows = 50;
+		const area = opened('');
+		area.rows = 50;
 		flushSync();
 		expect(kept()).toEqual({
 			panes: null,

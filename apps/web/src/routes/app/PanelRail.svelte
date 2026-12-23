@@ -7,11 +7,10 @@
 	import IconFileText from '~icons/lucide/file-text';
 	import IconKeyboard from '~icons/lucide/keyboard';
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
-	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
 	import { chordText } from '@arbitrary-ui/viewer/render/key-list';
-	import { PANEL_KINDS, type PanelKind } from './panel-layout.ts';
+	import { PANEL_KINDS, PANEL_LABEL, type PanelKind } from './panel-layout.ts';
 
 	let {
 		kinds,
@@ -34,12 +33,6 @@
 		onsettings: () => void;
 	} = $props();
 
-	const LABEL: Record<PanelKind, PlainKey> = {
-		files: 'common.files',
-		editor: 'app.paneEditor',
-		outline: 'app.paneOutline',
-		preview: 'app.preview'
-	};
 	const ICON = {
 		files: IconFolder,
 		editor: IconCode,
@@ -57,10 +50,10 @@
 		<button
 			class="toggle"
 			aria-pressed={open === kind}
-			aria-label={t(LABEL[kind])}
+			aria-label={t(PANEL_LABEL[kind])}
 			{@attach tooltip(() =>
 				t('app.panelToggle', {
-					name: t(LABEL[kind]),
+					name: t(PANEL_LABEL[kind]),
 					key: chordText(`Alt+${PANEL_KINDS.indexOf(kind) + 1}`)
 				})
 			)}

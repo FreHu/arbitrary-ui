@@ -103,18 +103,16 @@ function initialPanes(stored: StoredLayout, wide: boolean): [Pane, Pane] {
 	return wide ? ['files', 'none'] : ['none', 'preview'];
 }
 
+/** Tells whether a pane shows the open document: as text, rendered, outlined or as its structure. */
+export const showsDocument = (p: Pane) => p !== 'none' && p !== 'files';
+
 /**
- * Returns the panes with Files shown, where a folder opens: as they are where one shows it; on a
- * narrow screen in place of the pane that shows, as the two take turns there; else first, in place
- * of the empty pane, of the editor (a folder's listing has no text), or of the pane other than `keep`.
+ * Returns the panes with Files shown, where a folder opens: as they are where one shows it; else
+ * first, in place of the empty pane, of the editor (a folder's listing has no text), or of the pane
+ * other than `keep`.
  */
-export function withFiles(
-	panes: [Pane, Pane],
-	narrow: boolean,
-	keep: 0 | 1
-): [Pane, Pane] {
+export function withFiles(panes: [Pane, Pane], keep: 0 | 1): [Pane, Pane] {
 	if (panes.includes('files')) return panes;
-	if (narrow) return inShownPane(panes, 'files');
 	// Files first (left, or on top), as in a file manager; the pane that stays after it.
 	const out = [panes.indexOf('none'), panes.indexOf('editor'), 1 - keep].find(
 		(i) => i >= 0
@@ -124,21 +122,10 @@ export function withFiles(
 
 /**
  * Returns the panes with the open document shown, where it opens: as they are where a pane shows
- * it already (the editor, the preview, the outline, the structure); else the preview, on a narrow
- * screen in place of Files, else in the empty pane or in place of the pane other than `keep`.
+ * it already; else the preview beside Files, which is first.
  */
-export function withDocument(
-	panes: [Pane, Pane],
-	narrow: boolean,
-	keep: 0 | 1
-): [Pane, Pane] {
-	if (panes.some((p) => p !== 'none' && p !== 'files')) return panes;
-	if (narrow) return inShownPane(panes, 'preview');
-	// Beside Files alone: Files first, the document after it.
-	if (panes.includes('files') && panes.includes('none'))
-		return ['files', 'preview'];
-	return withPane(panes, 'preview', keep);
-}
+export const withDocument = (panes: [Pane, Pane]): [Pane, Pane] =>
+	panes.some(showsDocument) ? panes : ['files', 'preview'];
 
 /**
  * Returns the panes for an empty file, which has nothing to show but its text: the editor where the
@@ -147,7 +134,7 @@ export function withDocument(
  */
 export function withEditorForEmpty(panes: [Pane, Pane]): [Pane, Pane] {
 	if (panes.includes('editor')) return panes;
-	const at = panes.findIndex((p) => p !== 'files' && p !== 'none');
+	const at = panes.findIndex(showsDocument);
 	if (at >= 0) return panes.with(at, 'editor') as [Pane, Pane];
 	return withPane(panes, 'editor');
 }
@@ -161,29 +148,6 @@ export function documentInFilesPlace(panes: [Pane, Pane]): [Pane, Pane] {
 	if (at < 0) return panes;
 	const other = panes[1 - at] === 'preview' ? 'none' : panes[1 - at];
 	return panes.with(at, 'preview').with(1 - at, other) as [Pane, Pane];
-}
-
-/**
- * Returns the panes with `kind` shown for a jump to it from the pane at `from` (Alt+click): as they
- * are where it shows already; on a narrow screen in place of the pane that shows; else in the
- * empty pane, or in place of the pane other than `from`. The pane jumped from never goes.
- */
-export function withJumpTarget(
-	panes: [Pane, Pane],
-	kind: Pane,
-	from: 0 | 1 | undefined,
-	narrow: boolean
-): [Pane, Pane] {
-	if (panes.includes(kind)) return panes;
-	if (narrow) return inShownPane(panes, kind);
-	return withPane(panes, kind, from);
-}
-
-/** Puts `kind` in place of the pane that shows, where one alone does: a phone's one pane at a time. */
-function inShownPane(panes: [Pane, Pane], kind: Pane): [Pane, Pane] {
-	const shown = panes.filter((p) => p !== 'none');
-	if (shown.length !== 1) return withPane(panes, kind);
-	return panes.with(panes.indexOf(shown[0]), kind) as [Pane, Pane];
 }
 
 /**
@@ -201,21 +165,4 @@ export function withPane(
 	if (keep === 0 || keep === 1)
 		return panes.with(1 - keep, kind) as [Pane, Pane];
 	return kind === 'editor' ? [kind, panes[1]] : [panes[0], kind];
-}
-
-/**
- * Returns the panes with the one at `moved` docked at a side: `before` (left, or on top) or `after`,
- * and where it is now, so the next arrow moves it again. The caller turns side by side into one above
- * the other, and the reverse.
- */
-export function docked(
-	panes: [Pane, Pane],
-	moved: 0 | 1,
-	side: 'before' | 'after'
-): { panes: [Pane, Pane]; workedIn: 0 | 1 } {
-	const it = panes[moved];
-	const other = panes[1 - moved];
-	return side === 'before'
-		? { panes: [it, other], workedIn: 0 }
-		: { panes: [other, it], workedIn: 1 };
 }

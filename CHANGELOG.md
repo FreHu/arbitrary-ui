@@ -18,6 +18,9 @@
 - A file with masked values can be changed, but for the values the masks hide. They say so.
 - A text you can change shows whole outside a table, without a link for the rest.
 - A value that can't be changed because of its file's format says that. It used to say it isn't stored on its own.
+- With **Edit values** on, a click on a cell that can't be changed says why. Dragging over a cell selects its text.
+- **Fixed:** with **Edit values** on, a click on a computed column no longer opens an empty field. What you typed there was written into the data under a new key.
+- **Fixed:** a double-click on a yes or no in a table flips it once. It flipped twice, back to where it was.
 - **Fixed:** Tab from a table's cell no longer gets lost at a column shown on a line under the item.
 - **Fixed:** an edit goes to its own row when another program changes the file meanwhile, and so does Ctrl+Z. It could land in another row. Where the row itself changed, nothing is written, and you can copy what you typed.
 
@@ -49,6 +52,7 @@
 
 - **Lists inside compared files match by their key**, as two lists do: the lines of an order, the items of an API response. One line added at the top is one difference. It used to change every line below it.
 - Such a list in another order is the same. Lists of plain values, such as tags, still compare in their order.
+- `[1]` and `["1"]` in one cell always differ. The page said the rules let the difference pass.
 - The key guessed for a list has to match something. A price, a street or an address that changed reads as a change, not as one item removed and another added. IDs given anew on every call no longer hide what else changed.
 - A field that only says a place, such as `lineNumber`, gives way to a SKU or another ID.
 - A field whose name says nothing, such as `EAN`, is the key where its values are the same in both lists.
@@ -99,6 +103,7 @@
 - **Fixed:** in the structure's **Objects** view, **Find** goes to matches past the 24th item of a list. So does **Overview** for fields.
 - **Fixed:** filtering from a cell's menu goes back to the first page.
 - **Fixed:** a click on true or false in a JSON or YAML table says why it couldn't be changed.
+- **Fixed:** a table with `pager: none` and rows of uneven height stays when you scroll it. The page froze, or the file's text took the table's place.
 
 ### Exported pages
 
@@ -111,6 +116,9 @@
 
 ### Fixed: web app
 
+- **Opening something ends a filled window that would hide it**: a file clicked while **Files** fills the window, an Alt+click to the text, Alt+1 to 4, and **Back**. It used to open where you couldn't see it.
+- **Back** after an Alt+click returns to the panes, the scroll position and the selection you came from. It only changed the address.
+- On a phone, a tap on a lit panel icon goes back to the document. **Files** also shows after you turn the phone upright with **Files** open beside a document.
 - A file that can't be read, opened from Home, is named there with why. Nothing used to happen.
 - A camera, date or artist taken out of a file leaves the **Files** columns too.
 - Paths in a folder's `aui.json` apply to files compared from that folder. They did nothing there.

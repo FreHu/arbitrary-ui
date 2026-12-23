@@ -397,6 +397,88 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 			.toBe(t('folders.examples'));
 	});
 });
+describe('a pane that fills the window', { timeout: 60_000 }, () => {
+	const paneShown = (name: string) =>
+		[...document.querySelectorAll('.main > .pane')].some(
+			(p) => p.getAttribute('aria-label') === name && p.checkVisibility()
+		);
+	const barShown = () =>
+		document.querySelector('header.header')!.checkVisibility();
+	/** Fills the window with the pane named `name`, as a click in it and the status bar's button do. */
+	async function fillWith(name: string) {
+		await expect.poll(() => paneShown(name)).toBe(true);
+		[...document.querySelectorAll('.main > .pane')]
+			.find((p) => p.getAttribute('aria-label') === name)!
+			.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		await page.getByRole('button', { name: t('app.fillPane') }).click();
+		await expect.poll(barShown).toBe(false);
+	}
+	const openOrders = (panes: string) =>
+		openApp({ example: 'orders', layout: 'side', panes });
+
+	it('gives the rest back when a file opened from Files shows beside it', async () => {
+		await openOrders('files,preview');
+		const file = () =>
+			document.querySelector<HTMLElement>('.files-pane tbody a[href]');
+		await expect.poll(file).toBeTruthy();
+		await fillWith(t('common.files'));
+		expect(paneShown(t('app.preview'))).toBe(false);
+		file()!.click();
+		await expect.poll(() => paneShown(t('app.preview'))).toBe(true);
+		expect(barShown()).toBe(true);
+	});
+
+	it('gives the rest back for a panel’s key, which shows the panel behind it', async () => {
+		await openOrders('files,preview');
+		await fillWith(t('app.preview'));
+		await userEvent.keyboard('{Alt>}1{/Alt}');
+		await expect.poll(() => paneShown(t('common.files'))).toBe(true);
+		expect(barShown()).toBe(true);
+		await expect
+			.poll(() =>
+				document.activeElement
+					?.closest('.main > .pane')
+					?.getAttribute('aria-label')
+			)
+			.toBe(t('common.files'));
+	});
+
+	it('gives the rest back for an Alt+click to the text', async () => {
+		await openOrders('preview,editor');
+		const city = () =>
+			document.querySelector('.au-td[data-path="[1,\\"city\\"]"]');
+		await expect.poll(city).toBeTruthy();
+		await fillWith(t('app.preview'));
+		city()!.dispatchEvent(
+			new MouseEvent('click', { altKey: true, bubbles: true })
+		);
+		await expect.poll(() => paneShown(t('app.editors'))).toBe(true);
+		expect(barShown()).toBe(true);
+	});
+
+	it('gives the rest back for Back, which returns to a pane behind it', async () => {
+		await openOrders('preview,editor');
+		const city = () =>
+			document.querySelector('.au-td[data-path="[1,\\"city\\"]"]');
+		await expect.poll(city).toBeTruthy();
+		city()!.dispatchEvent(
+			new MouseEvent('click', { altKey: true, bubbles: true })
+		);
+		await expect.poll(() => location.search).toContain('at=');
+		await fillWith(t('app.editors'));
+		history.back();
+		await expect.poll(() => paneShown(t('app.preview'))).toBe(true);
+		expect(barShown()).toBe(true);
+	});
+
+	it('Files shows in a window made narrow with Files beside the document', async () => {
+		await openOrders('files,preview');
+		await page.viewport(390, 800);
+		await expect.poll(() => paneShown(t('common.files'))).toBe(false);
+		document.querySelector<HTMLElement>('#home')!.click();
+		await expect.poll(() => paneShown(t('common.files'))).toBe(true);
+	});
+});
 
 describe('the data editor', { timeout: 60_000 }, () => {
 	/** Finds the editor on show. */

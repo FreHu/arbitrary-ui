@@ -4,6 +4,7 @@
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { load, save } from '@arbitrary-ui/core/input/storage';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 import type { Pane } from './pane-layout.ts';
 
 /** Names what a panel can show: a kind of pane other than the page. */
@@ -21,6 +22,14 @@ export const PANEL_KINDS: PanelKind[] = [
 	'outline',
 	'preview'
 ];
+
+/** Names each panel, on the rail, its strip and its × (Close Files). */
+export const PANEL_LABEL: Record<PanelKind, PlainKey> = {
+	files: 'common.files',
+	editor: 'app.paneEditor',
+	outline: 'app.paneOutline',
+	preview: 'app.preview'
+};
 
 /** Describes the main area: what the page shows, the panel beside it (if any) and where it's docked. */
 export interface PanelView {
@@ -50,22 +59,11 @@ export function panelView(panes: [Pane, Pane], stacked: boolean): PanelView {
 }
 
 /**
- * Reads the panel's share of the main area, in %, from the line between: `split` is the first pane's
- * share of the width, `rows` its share of the height.
+ * Turns where the line between is (the first pane's share of the width, or of the height, in %) into
+ * the panel's share, and back.
  */
-export function panelShare(dock: Dock, split: number, rows: number): number {
-	if (dock === 'bottom') return 100 - rows;
-	return dock === 'left' ? split : 100 - split;
-}
-
-/** Turns the panel's share back into where the line between goes: `split` beside the page, `rows` below it. */
-export function lineFor(
-	dock: Dock,
-	share: number
-): { split: number } | { rows: number } {
-	if (dock === 'bottom') return { rows: 100 - share };
-	return { split: dock === 'left' ? share : 100 - share };
-}
+export const panelShare = (dock: Dock, line: number) =>
+	dock === 'left' ? line : 100 - line;
 
 /** Writes a main area back as the two panes and their stacking. */
 export function panesOf(view: PanelView): {
@@ -76,19 +74,6 @@ export function panesOf(view: PanelView): {
 	if (view.dock === 'left')
 		return { panes: [view.panel, view.page], stacked: false };
 	return { panes: [view.page, view.panel], stacked: view.dock === 'bottom' };
-}
-
-/**
- * Returns the main area with `kind` toggled from the rail: shown in the panel at its own `dock`, or
- * closed where it shows already.
- */
-export function togglePanel(
-	view: PanelView,
-	kind: PanelKind,
-	dock: Dock
-): PanelView {
-	if (view.panel === kind) return { ...view, panel: undefined };
-	return { ...view, panel: kind, dock };
 }
 
 /**

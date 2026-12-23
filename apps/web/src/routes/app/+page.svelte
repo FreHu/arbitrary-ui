@@ -35,21 +35,8 @@
 	import PanelRail from './PanelRail.svelte';
 	import PanelStrip from './PanelStrip.svelte';
 	import PanelControls from './PanelControls.svelte';
-	import { isOneOf } from '@arbitrary-ui/core/infer/guards';
-	import {
-		keepPlaces,
-		lineFor,
-		panelShare,
-		PANEL_KINDS,
-		panelView,
-		panesOf,
-		readPlaces,
-		togglePanel,
-		withPage,
-		type Dock,
-		type PanelKind,
-		type PanelView
-	} from './panel-layout.ts';
+	import { PANEL_KINDS, PANEL_LABEL, type PanelKind } from './panel-layout.ts';
+	import { MainArea } from './main-area.svelte.ts';
 	import { OpenDocument } from './open-document.svelte.ts';
 	import { loadKeptText, loadKeptWritten } from './kept-text.ts';
 	import { fitsBeside } from './shown-doc.svelte.ts';
@@ -182,20 +169,7 @@
 	} from '#web/workspace/drop.ts';
 	import { supported, takeHandedOver } from '#web/workspace/handover.ts';
 	import FileDropTarget from '#web/FileDropTarget.svelte';
-	import {
-		DEFAULT_ROWS,
-		DEFAULT_SPLIT,
-		withJumpTarget,
-		withDocument,
-		withEditorForEmpty,
-		withFiles,
-		documentInFilesPlace,
-		docked,
-		initialLayout,
-		storedLayout,
-		type Pane
-	} from './pane-layout.ts';
-	import { keepLayout } from './keep-layout.svelte.ts';
+	import { DEFAULT_ROWS, DEFAULT_SPLIT, showsDocument } from './pane-layout.ts';
 	import {
 		type Address,
 		readAddress,
@@ -225,7 +199,6 @@
 	const STORE = {
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
-		split: 'arbitrary-ui:split',
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
 		optionReference: 'arbitrary-ui:option-reference'
@@ -253,60 +226,47 @@
 	const wideQuery = matchMedia('(min-width: 768px)');
 	let wide = $state(wideQuery.matches);
 	wideQuery.addEventListener('change', (e) => (wide = e.matches));
-	// A link's layout shows for this visit; the reader's own stays kept (see keepLayout).
-	const initial = initialLayout(storedLayout(), wideQuery.matches, address);
-	/** Holds the main area's two panes: left and right, or top and bottom. */
-	let panes = $state(initial.panes);
-	/** Says whether the panes are one above the other rather than side by side. */
-	let stackedChoice = $state(initial.stacked);
-	const stacked = $derived(stackedChoice || !wide);
+	/** Decides which panes the main area shows. */
+	const area = new MainArea(
+		{
+			wide: () => wide,
+			documentOpen: () => parsed.hasValue,
+			emptyFile: () => emptyFile,
+			madeFromFiles: () => madeFromFiles
+		},
+		address
+	);
 
 	/** Gives the keyboard to the line between the main area's panes (Alt+R), where there is one. */
 	function focusSplitter(): boolean {
-		const line = splitterEl();
+		const line = mainEl?.querySelector<HTMLElement>(
+			':scope > [role=separator]'
+		);
 		line?.focus();
 		return !!line;
 	}
 
-	/** Remembers the pane the reader last clicked or focused in: the one the splitter's keys move. */
-	let workedIn: 0 | 1 = 1;
-
 	/**
-	 * Docks the panel at a side, from the arrow keys across the splitter (the pane last worked in where
-	 * nothing is a panel): one above the other become side by side, and the reverse, the panel `before`
-	 * (left, or on top) or `after`. It stays the one moved, so Right, Down, Left, Up take it round the
-	 * window, and keeps the dock it lands on. The new splitter keeps the keyboard. A narrow window has only one way.
+	 * Docks the panel at a side, from the arrow keys across the splitter (MainArea.dock). The panes glide
+	 * to their new places: each keeps its element, so a name on it carries over. The new splitter keeps
+	 * the keyboard.
 	 */
 	function dock(side: 'before' | 'after') {
-		if (!wide) return;
-		// The panel moves, never the page: the panel then keeps the dock it lands on.
-		const panelAt = view.panel ? panes.indexOf(view.panel) : -1;
-		if (panelAt === 0 || panelAt === 1) workedIn = panelAt;
-		const to = docked(panes, workedIn, side);
-		// The panes glide to their new places: each keeps its element, so a name on it carries over.
-		const at = (slot: number) =>
-			mainEl.querySelector<HTMLElement>(`:scope > .${SLOT[slot]}`);
 		// The splitter isn't named: morphing a line across into a line down would stretch it over the
 		// middle of the window. It fades into its new place with the rest of the page.
 		glide(
 			[
-				[at(workedIn), 'au-pane-moved'],
-				[at(1 - workedIn), 'au-pane-other']
+				[paneAt(area.docks), 'au-pane-moved'],
+				[paneAt(1 - area.docks), 'au-pane-other']
 			],
 			async () => {
-				panes = to.panes;
-				workedIn = to.workedIn;
-				stackedChoice = !stacked;
+				area.dock(side);
 				await tick();
 				focusSplitter();
 			}
 		);
 	}
 	const glide = glider();
-
-	/** Finds the line between the main area's panes, where there is one. */
-	const splitterEl = () =>
-		mainEl?.querySelector<HTMLElement>(':scope > [role=separator]') ?? null;
 
 	/** Holds the reader's files and folders on disk. */
 	const ws = new Workspace();
@@ -333,10 +293,7 @@
 	const od = new OpenDocument(
 		{ ws, examples: allExamples, parsed },
 		{
-			opened: () => {
-				showDocumentPane();
-				inFiles = false;
-			},
+			opened: showOpenDocument,
 			read: () => parse(shown.text),
 			locale: () => format.locale,
 			askUtf8: async (q) => {
@@ -383,72 +340,22 @@
 			&& !shown.text.trim()
 			&& readerKindOf(shown.dataName ?? '') !== 'markdown'
 	);
-	/**
-	 * Picks the panes as arranged: the reader's; for a document made from files, whose text means
-	 * nothing to edit, the preview in place of the document's other panes, Files kept; for an empty
-	 * file, the editor. Neither is kept as the reader's layout.
-	 */
-	const arranged = $derived.by((): [Pane, Pane] => {
-		// A phone shows one at a time: the page, where a link or a wider window left two.
-		if (!wide && !panes.includes('none')) return [view.page, 'none'];
-		if (emptyFile) return withEditorForEmpty(panes);
-		if (!madeFromFiles) return panes;
-		if (!panes.includes('files')) return ['none', 'preview'];
-		return panes.map((p) => (p === 'files' ? p : 'preview')) as [Pane, Pane];
-	});
-	/** Holds the pane filling the window (the status bar's button), the top bar and the other pane put away. */
-	let filled = $state<0 | 1>();
-	/** Picks the panes as shown: as arranged, or the one filling the window alone. */
-	const shownPanes = $derived.by((): [Pane, Pane] => {
-		if (filled === undefined || arranged[filled] === 'none') return arranged;
-		return arranged.map((p, i) => (i === filled ? p : 'none')) as [Pane, Pane];
-	});
-	/** Fills the window with the pane last worked in (the one showing, on a phone), or restores the rest. */
-	function fill() {
-		if (filled !== undefined) filled = undefined;
-		else
-			filled =
-				arranged[workedIn] === 'none' ? ((1 - workedIn) as 0 | 1) : workedIn;
-	}
-	/** Brings Files into view, where a folder opens: beside the document, or in its place on a phone. */
+	/** Brings Files into view, where a folder opens, and makes it what the reader is at. */
 	function showFilesPane() {
-		panes = withFiles(panes, !wide, workedIn);
+		area.showFiles();
 		inFiles = true;
 	}
-	/** Brings the document into view, where one opens: beside Files, or in its place on a phone. */
-	const showDocumentPane = () => (panes = withDocument(panes, !wide, workedIn));
-	/** Brings the open document into view and makes it what the reader is at, as opening it would. */
+	/** Brings the open document into view and makes it what the reader is at, as opening it does. */
 	function showOpenDocument() {
-		showDocumentPane();
+		area.showDocument();
 		inFiles = false;
 	}
-	/** Names each panel, on its strip and its × (Close Files). */
-	const PANEL_LABEL: Record<PanelKind, PlainKey> = {
-		files: 'common.files',
-		editor: 'app.paneEditor',
-		outline: 'app.paneOutline',
-		preview: 'app.preview'
-	};
-	/** Reads the main area as the reader sees it: the page, the panel beside it and where it's docked. */
-	const view = $derived(panelView(panes, stackedChoice));
-	/** Holds each panel's dock and size, as the reader last left them. */
-	const panelPlaces = $state(readPlaces());
-	/** Remembers what the page showed last (the preview or the structure), for a phone's panel to give it back. */
-	let lastPage = $state<'preview' | 'structure'>('preview');
-	$effect(() => {
-		if (view.page === 'preview' || view.page === 'structure')
-			lastPage = view.page;
-	});
-	/**
-	 * Names the panel that shows: beside the page; on a phone, in its place. Unset where the page
-	 * shows alone.
-	 */
-	const panelShown = $derived.by((): PanelKind | undefined => {
-		if (wide) return view.panel;
-		const one = arranged.find((p) => p !== 'none');
-		return one && one !== lastPage && isOneOf(PANEL_KINDS, one)
-			? one
-			: undefined;
+	/** Names the panel `kind` and says what its buttons do; it can't move on a phone, which shows one pane. */
+	const controlsOf = (kind: PanelKind) => ({
+		name: t(PANEL_LABEL[kind]),
+		dock: wide ? area.view.dock : undefined,
+		ondock: () => area.toggleDock(),
+		onclose: () => area.closePanel()
 	});
 	/**
 	 * Says the folder's own tools (how it shows, New file) sit on the Files panel's strip: where Files is
@@ -456,54 +363,28 @@
 	 */
 	const folderToolsAbove = $derived.by(
 		() =>
-			panelShown === 'files'
+			area.panel === 'files'
 			&& !!folders.onShow
 			&& folders.onShow.id !== HOME_FOLDER
 	);
 	/** Offers the panels the rail toggles: the preview only beside the structure, where it isn't the page. */
 	const railKinds = $derived(
-		PANEL_KINDS.filter((k) => k !== 'preview' || view.page === 'structure')
+		PANEL_KINDS.filter((k) => k !== 'preview' || area.view.page === 'structure')
 	);
 	/** Lights the rail's toggle for what shows: the panel, or Files where it is the page (nothing open). */
 	const railOpen = $derived(
-		panelShown ?? (view.page === 'files' ? 'files' : undefined)
+		area.panel ?? (area.view.page === 'files' ? 'files' : undefined)
 	);
 
-	/** Shows the main area as `v`: its panes and stacking, at the panel's own size. A phone shows one pane. */
-	function showView(v: PanelView) {
-		if (!wide) {
-			panes = [v.panel ?? v.page, 'none'];
-			return;
-		}
-		const out = panesOf(v);
-		panes = out.panes;
-		stackedChoice = out.stacked;
-		if (!v.panel) return;
-		const line = lineFor(v.dock, panelPlaces.sizes[v.panel]);
-		if ('rows' in line) rows = line.rows;
-		else split = line.split;
-	}
-	/** Shows or closes a panel from the rail, at its own dock. On a phone it takes the page's place, and gives it back. */
-	function togglePanelKind(kind: PanelKind) {
-		// Files with nothing open, or an empty file's text, is the page itself.
-		if (kind === view.page) return;
-		if (!wide) {
-			panes = [panelShown === kind ? lastPage : kind, 'none'];
-			return;
-		}
-		showView(togglePanel(view, kind, panelPlaces.docks[kind]));
-	}
 	/**
 	 * Shows or closes a panel from its key (Alt+1–4), and gives it the keyboard: the panel it opened,
 	 * or the page where it closed one.
 	 */
 	async function togglePanelByKey(kind: PanelKind) {
-		const closing = panelShown === kind;
-		togglePanelKind(kind);
+		area.toggle(kind);
 		await tick();
-		const i = shownPanes.indexOf(closing ? view.page : kind);
-		const pane =
-			i < 0 ? null : mainEl.querySelector<HTMLElement>(`:scope > .${SLOT[i]}`);
+		const at = area.shown.includes(kind) ? kind : area.view.page;
+		const pane = paneAt(area.shown.indexOf(at));
 		if (pane) enter(pane);
 	}
 	/**
@@ -515,53 +396,15 @@
 			? undefined
 			: (path: Path) => {
 					showOnly(viewEdits.choices, path);
-					if (view.page === 'structure') pickPage('preview');
+					if (area.documentPage) area.pick('preview');
 				}
 	);
 
-	/** Shows the preview or the structure on the page. */
-	function pickPage(page: 'preview' | 'structure') {
-		if (!wide) panes = [page, 'none'];
-		else showView(withPage(view, page));
-	}
-	/** Docks the panel below the page, or back beside it where it was. */
-	function toggleDock() {
-		const kind = view.panel;
-		if (!kind) return;
-		const dock: Dock = view.dock === 'bottom' ? 'left' : 'bottom';
-		showView({ ...view, dock });
-	}
-	/** Closes the panel: the page fills the main area. On a phone the page comes back in its place. */
-	function closePanel() {
-		if (!wide) panes = [lastPage, 'none'];
-		else showView({ ...view, panel: undefined });
-	}
-	// Each panel keeps where it was docked and how big, however it got there: the strip's button,
-	// Alt+R's arrows, a drag of the line between.
-	$effect(() => {
-		const { panel, dock } = view;
-		if (!wide || !panel || filled !== undefined) return;
-		const size = Math.round(panelShare(dock, split, rows));
-		untrack(() => {
-			if (
-				panelPlaces.docks[panel] === dock
-				&& panelPlaces.sizes[panel] === size
-			)
-				return;
-			panelPlaces.docks[panel] = dock;
-			panelPlaces.sizes[panel] = size;
-			keepPlaces($state.snapshot(panelPlaces));
-		});
-	});
-
-	const both = $derived(!shownPanes.includes('none'));
-	/** Lays out the main area's rows or columns: two panes with the splitter between, or one. */
-	const grid = $derived.by(() => {
-		if (!both) return 'one';
-		return stacked ? 'stacked' : 'side';
-	});
 	/** Places a pane: the first before the splitter, the second after it. */
 	const SLOT = ['slot-1', 'slot-3'];
+	/** Finds the pane in a slot, where one shows there. */
+	const paneAt = (slot: number) =>
+		mainEl.querySelector<HTMLElement>(`:scope > .${SLOT[slot]}`);
 	const editors = new Editors(oneOf<Tab>(load(STORE.tab), TAB_IDS, 'data'));
 	/** Holds the second editor pane, when both panes are editors. */
 	const editors2 = new Editors(
@@ -579,7 +422,7 @@
 			() => !start.handedOff
 		).then(
 			// A first visit opens on Files alone: the example joins it, as one opened from there does.
-			(shows) => shows && showDocumentPane(),
+			(shows) => shows && area.showDocument(),
 			sayExampleFailed
 		);
 
@@ -815,7 +658,7 @@
 				&& !shown.opened.length
 				&& !shown.text.trim(),
 			showFilesPane,
-			showDocumentHere: () => (panes = documentInFilesPlace(panes)),
+			showDocumentHere: () => area.showDocumentInFilesPlace(),
 			// A file or example clicked again while it is the document shows it as it is: not read anew,
 			// its edits kept, nothing in the top bar going away and coming back.
 			openDoc: async (at) => {
@@ -871,8 +714,8 @@
 		if (view?.comparison !== undefined) od.reopenComparison(view.comparison);
 		shown.jumpedTo = a.at && { path: a.at, name: shown.shownName };
 		if (!view && !a.at) return;
-		if (view) panes = view.panes;
-		else if (a.panes) panes = a.panes;
+		const panes = view?.panes ?? a.panes;
+		if (panes) area.restore(panes);
 		await tick();
 		// The panes just put back draw their document first.
 		await new Promise(requestAnimationFrame);
@@ -891,7 +734,7 @@
 		// as it is, not read anew.
 		const e = a.example && exampleFromLink(allExamples, a.example);
 		if (e) {
-			if (e.id === shown.exampleId) showDocumentPane();
+			if (e.id === shown.exampleId) area.showDocument();
 			else {
 				await pickExample(e.id);
 			}
@@ -900,7 +743,7 @@
 		if (a.inFolder) {
 			const open = shownInFolder;
 			if (open?.folder === a.inFolder.folder && open.file === a.inFolder.file)
-				showDocumentPane();
+				area.showDocument();
 			else await linkWait.open(a.inFolder);
 			return;
 		}
@@ -1037,8 +880,8 @@
 		// else, the jump goes to the text.
 		const answered =
 			fromStructure
-			&& (shownPanes.includes('preview') || shownPanes.includes('outline'));
-		if (hit.range && (shownPanes.includes('editor') || !answered))
+			&& (area.shown.includes('preview') || area.shown.includes('outline'));
+		if (hit.range && (area.shown.includes('editor') || !answered))
 			await selectInEditor(hit.range, from);
 	}
 
@@ -1079,18 +922,17 @@
 		return slot === '0' || slot === '1' ? (Number(slot) as 0 | 1) : undefined;
 	};
 
+	/** Says both panes are editors, each with a tab of its own. */
+	const twoEditors = $derived(area.shown.every((p) => p === 'editor'));
 	/** Finds the editor pane that shows the data: the second when it already does, else the first. */
 	const dataEditors = () =>
-		both
-		&& panes[1] === 'editor'
-		&& editors2.tab === 'data'
-		&& editors.tab !== 'data'
+		twoEditors && editors2.tab === 'data' && editors.tab !== 'data'
 			? editors2
 			: editors;
 
 	/** Selects `range` in the data editor, opening it beside the pane `from` sits in if it's hidden. */
 	async function selectInEditor(range: TextRange, from?: Element) {
-		panes = withJumpTarget(panes, 'editor', slotOf(from), !wide);
+		area.jumpTo('editor', slotOf(from));
 		const pane = dataEditors();
 		pane.tab = 'data';
 		await tick();
@@ -1107,7 +949,7 @@
 			if (at) await od.openRemembered([{ id: at.id, path: f.file }]);
 			return;
 		}
-		panes = withJumpTarget(panes, 'editor', undefined, !wide);
+		area.jumpTo('editor');
 		const pane = dataEditors();
 		pane.tab = 'aui';
 		await tick();
@@ -1140,7 +982,7 @@
 	 * shows, else selected in the editor.
 	 */
 	function goToHeading(path: Path, from: Element | undefined) {
-		if (shownPanes.includes('preview') || !from) {
+		if (area.shown.includes('preview') || !from) {
 			if (from) jumped(path, from);
 			revealPath(path);
 		} else selectPathInEditor(path, from);
@@ -1164,7 +1006,11 @@
 	 */
 	function jumped(path: Path, from: Element, opening?: Promise<unknown>) {
 		const slot = slotOf(from);
-		jumps.jump(viewNow(), slot === undefined ? 'other' : panes[slot], opening);
+		jumps.jump(
+			viewNow(),
+			slot === undefined ? 'other' : area.shown[slot],
+			opening
+		);
 		shown.jumpedTo = { path, name: shown.shownName };
 	}
 
@@ -1176,8 +1022,7 @@
 
 	/** Tells where you are in the panes: their layout, the preview's scroll, the data editor's selection. */
 	const viewNow = (): ViewState => ({
-		// A plain copy: a history entry holds only what the browser can clone.
-		panes: [panes[0], panes[1]],
+		panes: area.panes,
 		preview: previewScroller()?.scrollTop,
 		editor: dataEditors().of.data?.place(),
 		comparison: od.keepComparison()
@@ -1233,17 +1078,15 @@
 		if (c) untrack(() => revealPath(c.path, c.occurrence));
 	});
 	/** Says the Files pane shows: the folder being browsed. */
-	const filesShown = $derived(arranged.includes('files'));
+	const filesShown = $derived(area.arranged.includes('files'));
 	/** Picks where the files that couldn't be read are named: over the document, else over Files, else over all. */
 	const skippedIn = $derived.by(() => {
 		if (folders.settingsOpen) return 'top';
-		if (shownPanes.includes('preview')) return 'preview';
-		return shownPanes.includes('files') ? 'files' : 'top';
+		if (area.shown.includes('preview')) return 'preview';
+		return area.shown.includes('files') ? 'files' : 'top';
 	});
 	/** Says a pane shows the document: the editor, the preview, the outline or the structure. */
-	const documentShown = $derived(
-		arranged.some((p) => p !== 'none' && p !== 'files')
-	);
+	const documentShown = $derived(area.arranged.some(showsDocument));
 	/**
 	 * Remembers whether the reader is at Files rather than the document: the pane last clicked or gone
 	 * into, else what opened last there (a folder, or a document). The status bar's find and the top
@@ -1310,13 +1153,13 @@
 		const slot = (e.target as Element).closest(
 			'.main > .slot-1, .main > .slot-3'
 		);
-		if (slot) workedIn = slot.classList.contains('slot-1') ? 0 : 1;
+		if (slot) area.workedIn = slot.classList.contains('slot-1') ? 0 : 1;
 	}
 	/** A pane shows the data or a folder, not only an editor: the status bar's find has something to find in. */
 	/** Holds the place the keyboard was in when `?` opened the list of keys; unset while it's closed. */
 	let keysHere = $state<string>();
 	const findable = $derived(
-		shownPanes.some(
+		area.shown.some(
 			(p) =>
 				p === 'files' || p === 'preview' || p === 'outline' || p === 'structure'
 		)
@@ -1334,8 +1177,10 @@
 		const path = pathAt(shown.text, offset, parsed.format, parsed.reading);
 		jumped(path, from);
 		// The outline follows the cursor as well as the preview does.
-		if (!panes.includes('outline'))
-			panes = withJumpTarget(panes, 'preview', slotOf(from), !wide);
+		area.jumpTo(
+			area.panes.includes('outline') ? 'outline' : 'preview',
+			slotOf(from)
+		);
 		revealPath(path);
 	}
 
@@ -1484,8 +1329,8 @@
 					? (linkWait.waiting?.link ?? shownInFolder)
 					: undefined,
 				place: filesShown || folders.togetherOn ? folders.place : undefined,
-				panes,
-				stacked,
+				panes: area.panes,
+				stacked: area.stacked,
 				at:
 					documentShown && shown.jumpedTo?.name === shown.shownName
 						? shown.jumpedTo?.path
@@ -1499,10 +1344,8 @@
 	$effect(() => save(STORE.tab2, editors2.tab));
 	/** A shown editor pane has the data open. */
 	const dataShown = $derived(
-		(shownPanes.includes('editor') && tabOf(editors) === 'data')
-			|| (shownPanes[0] === 'editor'
-				&& shownPanes[1] === 'editor'
-				&& tabOf(editors2) === 'data')
+		(area.shown.includes('editor') && tabOf(editors) === 'data')
+			|| (twoEditors && tabOf(editors2) === 'data')
 	);
 
 	const colorScheme = $derived(display.colorScheme);
@@ -1692,10 +1535,6 @@
 
 	/** Sets the share of the main area below which no pane gets narrower or shorter. */
 	const MIN_SPLIT = 15;
-	/** Holds the editor's share of the width, in %, when side by side. */
-	let split = $state(Number(load(STORE.split)) || DEFAULT_SPLIT);
-	/** Holds the first pane's share of the height, in %, when one is above the other. */
-	let rows = $state(initial.rows);
 	/** A splitter is being dragged: no text gets selected meanwhile. */
 	let dragging = $state(false);
 	let mainEl: HTMLElement;
@@ -1743,16 +1582,6 @@
 			stopWatching();
 		};
 	});
-	const round = (n: number) => String(Math.round(n * 10) / 10);
-	$effect(() => save(STORE.split, round(split)));
-	keepLayout(
-		() => ({
-			panes: panes.join(','),
-			stacked: String(stackedChoice),
-			rows: round(rows)
-		}),
-		initial.fromLink
-	);
 	/** Gives where the pointer is in the main area, in % of its width or height. */
 	const share = (e: PointerEvent, across: boolean) => {
 		const r = mainEl.getBoundingClientRect();
@@ -1956,22 +1785,14 @@
 
 <!-- A panel's buttons, where `kind` is the panel that shows: at the end of the editor's tabs, or on a strip of their own. -->
 {#snippet panelControls(kind: PanelKind)}
-	{#if panelShown === kind}
-		<PanelControls
-			name={t(PANEL_LABEL[kind])}
-			dock={wide ? view.dock : undefined}
-			ondock={toggleDock}
-			onclose={closePanel}
-		/>
+	{#if area.panel === kind}
+		<PanelControls {...controlsOf(kind)} />
 	{/if}
 {/snippet}
 {#snippet panelStrip(kind: PanelKind)}
-	{#if panelShown === kind}
+	{#if area.panel === kind}
 		<PanelStrip
-			name={t(PANEL_LABEL[kind])}
-			dock={wide ? view.dock : undefined}
-			ondock={toggleDock}
-			onclose={closePanel}
+			{...controlsOf(kind)}
 			tools={kind === 'files' && folderToolsAbove ? folderTools : undefined}
 		/>
 	{/if}
@@ -2004,7 +1825,7 @@
 	<section
 		class="pane {cls}"
 		aria-label={t('app.preview')}
-		data-slot={first ? shownPanes.indexOf('preview') : 1}
+		data-slot={first ? area.shown.indexOf('preview') : 1}
 	>
 		{#if first}
 			{@render panelStrip('preview')}
@@ -2212,13 +2033,13 @@
 		if (
 			e.key === 'Escape'
 			&& held === 'none'
-			&& filled !== undefined
+			&& area.filled
 			&& !e.defaultPrevented
 			&& !typingIn(e.target)
 			&& !document.querySelector('.au-maximized')
 		) {
 			e.preventDefault();
-			filled = undefined;
+			area.fill();
 			return;
 		}
 		if (held !== 'mod') return;
@@ -2275,7 +2096,7 @@
 	{/if}
 	<header
 		class="header screen-only"
-		hidden={filled !== undefined}
+		hidden={area.filled}
 	>
 		<h1 class="title">
 			<!-- The app's home page: the examples and everything opened, as big icons. -->
@@ -2323,7 +2144,7 @@
 		/>
 		<div class="tools">
 			<!-- Values changed in the preview with the editor closed: its Save isn't in view, this is. -->
-			{#if ws.current && onDisk.dirty && !shownPanes.includes('editor')}
+			{#if ws.current && onDisk.dirty && !area.shown.includes('editor')}
 				<button
 					class="form-control header-button"
 					{@attach tooltip(() => t('app.saveTitle'))}
@@ -2332,7 +2153,7 @@
 					{t('common.save')}
 				</button>
 			{/if}
-			{#if canEdit && documentOpen && view.page === 'preview'}
+			{#if canEdit && documentOpen && area.view.page === 'preview'}
 				<EditToggle
 					bind:editing={() => editing, setEditing}
 					class="form-control header-button"
@@ -2352,21 +2173,19 @@
 			/>
 			<!-- A document made from files shows only as a preview; nothing open, there is no page to switch. -->
 			<PageSwitch
-				page={view.page === 'preview' || view.page === 'structure'
-					? view.page
-					: undefined}
-				onpick={pickPage}
+				page={area.documentPage}
+				onpick={(page) => area.pick(page)}
 				hidden={madeFromFiles || !documentOpen}
 			/>
 		</div>
 	</header>
 
 	<div class={['body', { dragging }]}>
-		{#if filled === undefined && !madeFromFiles}
+		{#if !area.filled && !madeFromFiles}
 			<PanelRail
 				kinds={railKinds}
 				open={railOpen}
-				ontoggle={togglePanelKind}
+				ontoggle={(kind) => area.toggle(kind)}
 				onkeys={() => (keysHere = appPlaceOf(document.activeElement))}
 				settingsOpen={folders.settingsOpen}
 				onsettings={() =>
@@ -2386,59 +2205,49 @@
 		{/if}
 		<main
 			bind:this={mainEl}
-			style:--split="{split}%"
-			style:--rows="{rows}%"
-			class={[`main ${grid}`, { 'under-settings': folders.settingsOpen }]}
+			style:--split="{area.split}%"
+			style:--rows="{area.rows}%"
+			class={[
+				`main ${area.layout}`,
+				{ 'under-settings': folders.settingsOpen }
+			]}
 			onpointerdowncapture={notePane}
 			onfocusincapture={notePane}
 		>
 			<!-- Hidden, not removed, when not shown: each editor keeps its undo history; order puts each in its pane. -->
 			{@render editorPane(
 				editors,
-				SLOT[shownPanes.indexOf('editor')] ?? 'unshown'
+				SLOT[area.shown.indexOf('editor')] ?? 'unshown'
 			)}
-			{#if shownPanes[0] === 'editor' && shownPanes[1] === 'editor'}
+			{#if twoEditors}
 				{@render editorPane(editors2, SLOT[1])}
 			{/if}
-			{#if both && !stacked}
+			{#if area.layout !== 'one'}
+				{const across = $derived(area.layout === 'stacked')}
 				<Splitter
-					bind:value={split}
+					bind:value={area.line}
 					bind:dragging
+					{across}
 					min={MIN_SPLIT}
 					max={100 - MIN_SPLIT}
-					reset={DEFAULT_SPLIT}
+					reset={across ? DEFAULT_ROWS : DEFAULT_SPLIT}
 					step={2}
-					at={(e) => share(e, false)}
-					label={t('app.resizeSplit')}
+					at={(e) => share(e, across)}
+					label={t(across ? 'app.resizeRows' : 'app.resizeSplit')}
 					ondock={dock}
 					title={t('app.dockSplitTitle')}
 					class="slot-2"
-				/>
-			{:else if both}
-				<Splitter
-					bind:value={rows}
-					bind:dragging
-					across
-					class="slot-2"
-					min={MIN_SPLIT}
-					max={100 - MIN_SPLIT}
-					reset={DEFAULT_ROWS}
-					step={2}
-					at={(e) => share(e, true)}
-					label={t('app.resizeRows')}
-					ondock={dock}
-					title={t('app.dockSplitTitle')}
 				/>
 			{/if}
 
 			{@render previewPane(
 				true,
-				`${SLOT[shownPanes.indexOf('preview')] ?? 'unshown'} printed`
+				`${SLOT[area.shown.indexOf('preview')] ?? 'unshown'} printed`
 			)}
-			{#if shownPanes[0] === 'preview' && shownPanes[1] === 'preview'}
+			{#if area.shown[0] === 'preview' && area.shown[1] === 'preview'}
 				{@render previewPane(false, `${SLOT[1]} screen-only`)}
 			{/if}
-			{#each shownPanes as pane, i (i)}
+			{#each area.shown as pane, i (i)}
 				{#if pane === 'files'}
 					<section
 						class="pane screen-only files-pane {SLOT[i]}"
@@ -2524,8 +2333,8 @@
 		findHidden={finding === filesFind && folders.onShow?.id === HOME_FOLDER}
 		bind:input={findInput}
 		bind:dragging
-		filled={filled !== undefined}
-		onfill={fill}
+		filled={area.filled}
+		onfill={() => area.fill()}
 		licensee={license.licensee}
 		onlicense={() => folders.showSettings()}
 	/>

@@ -1,63 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_ROWS,
-	docked,
 	documentInFilesPlace,
 	initialLayout,
 	withDocument,
 	withEditorForEmpty,
 	withFiles,
-	withJumpTarget,
 	withPane,
 	type StoredLayout
 } from './pane-layout';
-
-describe('docked', () => {
-	it('puts the moved pane at the side asked, and follows it there', () => {
-		expect(docked(['preview', 'editor'], 1, 'before')).toEqual({
-			panes: ['editor', 'preview'],
-			workedIn: 0
-		});
-		expect(docked(['preview', 'editor'], 1, 'after')).toEqual({
-			panes: ['preview', 'editor'],
-			workedIn: 1
-		});
-		expect(docked(['preview', 'editor'], 0, 'after')).toEqual({
-			panes: ['editor', 'preview'],
-			workedIn: 1
-		});
-	});
-});
-
-describe('withJumpTarget', () => {
-	it('keeps the pane jumped from, wherever it sits', () => {
-		expect(withJumpTarget(['files', 'editor'], 'preview', 1, false)).toEqual([
-			'preview',
-			'editor'
-		]);
-		expect(withJumpTarget(['editor', 'files'], 'preview', 0, false)).toEqual([
-			'editor',
-			'preview'
-		]);
-	});
-	it('changes nothing where the target shows already', () => {
-		expect(
-			withJumpTarget(['preview', 'structure'], 'structure', 0, false)
-		).toEqual(['preview', 'structure']);
-	});
-	it('takes the empty pane before the other one', () => {
-		expect(withJumpTarget(['editor', 'none'], 'preview', 0, false)).toEqual([
-			'editor',
-			'preview'
-		]);
-	});
-	it("on a phone, takes the one pane's place", () => {
-		expect(withJumpTarget(['none', 'editor'], 'preview', 1, true)).toEqual([
-			'none',
-			'preview'
-		]);
-	});
-});
 
 describe('withPane', () => {
 	it('leaves the panes as they are when one shows it already', () => {
@@ -95,36 +46,14 @@ describe('withPane', () => {
 });
 
 describe('Files and the document', () => {
-	it('on a phone take turns in its one pane', () => {
-		expect(withFiles(['none', 'preview'], true, 1)).toEqual(['none', 'files']);
-		expect(withDocument(['none', 'files'], true, 1)).toEqual([
-			'none',
-			'preview'
-		]);
-	});
 	it('beside each other on a wide screen, Files first, as in a file manager', () => {
-		expect(withFiles(['preview', 'editor'], false, 0)).toEqual([
-			'files',
-			'preview'
-		]);
-		expect(withFiles(['preview', 'none'], false, 0)).toEqual([
-			'files',
-			'preview'
-		]);
-		expect(withDocument(['none', 'files'], false, 1)).toEqual([
-			'files',
-			'preview'
-		]);
+		expect(withFiles(['preview', 'editor'], 0)).toEqual(['files', 'preview']);
+		expect(withFiles(['preview', 'none'], 0)).toEqual(['files', 'preview']);
+		expect(withDocument(['none', 'files'])).toEqual(['files', 'preview']);
 	});
 	it('leave the panes where one shows them, Files beside the editor or the outline included', () => {
-		expect(withFiles(['files', 'editor'], false, 1)).toEqual([
-			'files',
-			'editor'
-		]);
-		expect(withDocument(['outline', 'files'], false, 1)).toEqual([
-			'outline',
-			'files'
-		]);
+		expect(withFiles(['files', 'editor'], 1)).toEqual(['files', 'editor']);
+		expect(withDocument(['outline', 'files'])).toEqual(['outline', 'files']);
 	});
 	it('a file opened in Files’ place takes it, the other pane staying unless it was the preview', () => {
 		expect(documentInFilesPlace(['files', 'preview'])).toEqual([
