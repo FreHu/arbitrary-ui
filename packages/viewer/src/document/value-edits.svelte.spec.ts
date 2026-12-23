@@ -1177,6 +1177,13 @@ describe('editing a markdown file’s text', () => {
 			return shown;
 		};
 
+		/** Opens the paragraph and types a word at its end. */
+		const typeInParagraph = async () => {
+			part('What is left')!.click();
+			await expect.poll(() => view()?.hasFocus).toBe(true);
+			await userEvent.keyboard('{Control>}{End}{/Control} Little');
+		};
+
 		it('goes from cell to cell with Tab, each value written', async () => {
 			const { host } = await opened();
 			cell(0, 'A').click();
@@ -1225,9 +1232,7 @@ describe('editing a markdown file’s text', () => {
 
 		it('goes on in the cell clicked from a paragraph, the keyboard not taken back', async () => {
 			const { host } = await opened();
-			part('What is left')!.click();
-			await expect.poll(() => view()?.hasFocus).toBe(true);
-			await userEvent.keyboard('{Control>}{End}{/Control} Little');
+			await typeInParagraph();
 			await userEvent.click(cell(1, 'C'));
 			await userEvent.keyboard('fi');
 			await wait(2 * LATE);
@@ -1245,9 +1250,7 @@ describe('editing a markdown file’s text', () => {
 
 		it('goes on in a new field opened with + from a paragraph', async () => {
 			const { host } = await opened();
-			part('What is left')!.click();
-			await expect.poll(() => view()?.hasFocus).toBe(true);
-			await userEvent.keyboard('{Control>}{End}{/Control} Little');
+			await typeInParagraph();
 			(document.activeElement as HTMLElement).blur();
 			document
 				.querySelectorAll<HTMLElement>('.au-prose-insert button')[2]

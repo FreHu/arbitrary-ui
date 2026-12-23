@@ -30,6 +30,9 @@ const MIXED = 'id,a,b\n1,5,5\n2,5,5\r\n3,5,5\r\n4,5,5\r\n';
 const COUNT =
 	'# Count\n\nCount every shelf **today**.\n\n- [ ] Shelf 1\n- [ ] Shelf 2\n';
 
+const TABLE =
+	'# Left\n\nCounted today.\n\n| Sku | Qty | Note |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n';
+
 const PRICES_AUI = `{
 	"$": { "sort": [{ "by": "price", "dir": "desc" }], "compute": { "total": "price * qty" } },
 	"price": { "label": "Unit price" }
@@ -75,6 +78,7 @@ describe('editing the data and its options', () => {
 				'# Review\n\n| Key | Current | Proposed |\n|---|---|---|\n| `app.a` | one | two |\n| `app.b` | three | four |\n',
 			'count.md': COUNT,
 			'embed.md': COUNT,
+			'table.md': TABLE,
 			'notes.md': COUNT
 		}
 	});
@@ -140,6 +144,46 @@ describe('editing the data and its options', () => {
 			await step('Ctrl+Z in the preview clears it again');
 			await page.keyboard.press('Control+z');
 			await fileHolds(file, counted);
+		}));
+
+	test('typing goes on from cell to cell of a row, and on into a paragraph, each change saved', () =>
+		vs.run('edit-on', async ({ page, folder, step }) => {
+			await step('open table.md and its preview, editing on');
+			await openFile(page, 'table.md');
+			await runCommand(page, 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+			await previewShows(view, 'Counted today');
+			await view.getByRole('button', { name: 'Edit values' }).click();
+			const file = join(folder, 'table.md');
+
+			await step('fill the first row with Tab');
+			await view.locator('.au-table tbody td').first().click();
+			for (const [column, word] of [
+				['Sku', 'one'],
+				['Qty', 'two'],
+				['Note', 'three']
+			]) {
+				const field = view.getByRole('textbox', { name: column });
+				await field.waitFor();
+				await page.keyboard.type(word, { delay: 30 });
+				await page.keyboard.press('Tab');
+			}
+			await step('type into the next cell, then click the paragraph and type');
+			await view.getByRole('textbox', { name: 'Sku' }).waitFor();
+			await page.keyboard.type('four', { delay: 30 });
+			await view.locator('p', { hasText: 'Counted today' }).click();
+			await view
+				.getByRole('textbox', { name: 'Markdown of this part' })
+				.waitFor();
+			await page.keyboard.press('Control+End');
+			await page.keyboard.type(' ee', { delay: 120 });
+			await page.keyboard.press('Control+Enter');
+			await fileHolds(
+				file,
+				TABLE.replace('today.', 'today. ee')
+					.replace('|  |  |  |', '| one | two | three |')
+					.replace('|  |  |  |', '| four |  |  |')
+			);
 		}));
 
 	test('/embed in a new field offers the files beside the markdown file, and writes the link to one', () =>
