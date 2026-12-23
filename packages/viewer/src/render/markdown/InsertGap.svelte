@@ -12,6 +12,7 @@
 	import { samePath, type ValueEditing } from '../context';
 	import { inBackground } from '../in-background';
 	import { claimDrafts, keepDraft, openNext } from './kept-drafts';
+	import { keepKeyboard, letKeyboardGo } from './keyboard-back';
 	import ProseField from './ProseField.svelte';
 	import type { Draft } from './prose-editing';
 
@@ -44,6 +45,15 @@
 		}
 		from = place;
 		draft = next;
+	}
+
+	function save(to: string) {
+		// A slash alone only asked for the blocks: there is nothing to write.
+		if (to.trim() === '/' || !from) return Promise.resolve(undefined);
+		if (draft?.focused)
+			keepKeyboard(edit, { from: from.edit, at: from.at, after: true });
+		else letKeyboardGo(edit);
+		return from.edit.insertProse(from.at, to);
 	}
 
 	// Typed and not yet written, or about to be typed in, as the page renders anew: kept for the field at this
@@ -81,11 +91,7 @@
 		{draft}
 		focus={draft.focused}
 		placeholder={t('value.markdownInsertPlaceholder')}
-		save={(to) =>
-			// A slash alone only asked for the blocks: there is nothing to write.
-			to.trim() === '/' || !from
-				? Promise.resolve(undefined)
-				: from.edit.insertProse(from.at, to)}
+		{save}
 		onclose={(keyboard) => {
 			draft = undefined;
 			// Its button shows once the field is gone.

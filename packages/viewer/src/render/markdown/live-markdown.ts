@@ -635,20 +635,19 @@ const reads = EditorView.theme({
 		position: 'relative',
 		display: 'inline-flex',
 		justifyContent: 'flex-end',
-		verticalAlign: 'top',
-		height: '1lh',
 		textIndent: '0',
 		whiteSpace: 'pre'
 	},
+	'.cm-lp-dot': { verticalAlign: 'calc(0.5cap - 0.15625em)' },
 	'.cm-lp-dot::before': {
 		content: '""',
-		alignSelf: 'center',
 		width: '0.3125em',
 		height: '0.3125em',
 		marginInlineEnd: '0.6em',
 		borderRadius: '50%',
 		background: 'currentColor'
 	},
+	'.cm-lp-mark:has(.cm-lp-task)': { display: 'inline-block' },
 	'.cm-lp-mark:has(.cm-lp-task)::before': {
 		content: '""',
 		position: 'absolute',
@@ -656,11 +655,12 @@ const reads = EditorView.theme({
 		insetInline: '-0.3em 0'
 	},
 	'.cm-lp-task': {
+		// Over the room around it that takes its clicks.
+		position: 'relative',
 		width: '0.875em',
 		height: '0.875em',
-		position: 'absolute',
-		insetInlineStart: '0',
-		margin: 'calc(0.5lh - 0.4375em) 0 0'
+		margin: '0',
+		verticalAlign: 'calc(0.5cap - 0.4375em)'
 	},
 	// A code block's language (CodeLanguage.svelte), where its opening fence was: no line of its own.
 	// Its picker lies over the code's top corner.

@@ -416,7 +416,7 @@ export function markdownDocHtml(
 /** Marks where a table or a data block was: a private-use character no text holds alone. */
 const TABLE_MARK = String.fromCharCode(0xe000);
 /** Matches the task list extension's checkbox. */
-const TASK = /<input type="checkbox" disabled=""( checked="")? \/>/g;
+const TASK = /<input type="checkbox" disabled=""( checked="")? \/>[ \t]*/g;
 /** Holds how the footnotes extension opens the list of notes. */
 const FOOTNOTES = '<section data-footnotes';
 

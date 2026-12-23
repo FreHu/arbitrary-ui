@@ -8,6 +8,8 @@ interface Place {
 	from: ValueEditing;
 	at: Path;
 	box?: number;
+	/** Says the change puts a new element down after `at`: the keyboard goes there. */
+	after?: boolean;
 }
 
 /** Limits how long (ms) a host may take to show the change: later, the reader is somewhere else. */
@@ -40,5 +42,14 @@ export function keyboardPlace(edit: ValueEditing, node: Node) {
 			: undefined;
 	if (has && has !== document.body) return undefined;
 	const at = place.from.now(place.at);
-	return at && { at, box: place.box };
+	return at && { at: place.after ? elementAfter(at) : at, box: place.box };
+}
+
+/** Names the element a new one put down after `at` is: in its text, in the block after it, or the file's first. */
+function elementAfter(at: Path): Path {
+	const [blocks = 'blocks', block, text, part] = at;
+	if (typeof block !== 'number') return [blocks, 0, 'text', 0];
+	return text === 'text' && typeof part === 'number'
+		? [blocks, block, text, part + 1]
+		: [blocks, block + 1, 'text', 0];
 }

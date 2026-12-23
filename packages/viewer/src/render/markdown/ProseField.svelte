@@ -29,7 +29,8 @@
 	import { sayLost } from '../lost-edit';
 	import TouchListKeys from './TouchListKeys.svelte';
 	import { withoutEmptyEnd } from './list-keys';
-	import type { Draft } from './prose-editing';
+	import { holdStill } from './hold-still';
+	import type { Draft, Still } from './prose-editing';
 
 	/**
 	 * Edits one element of a markdown file's text (a paragraph, a heading, a list) as its markdown, in
@@ -47,6 +48,7 @@
 		note,
 		placeholder,
 		focus = true,
+		still,
 		save,
 		onclose
 	}: {
@@ -62,6 +64,8 @@
 		placeholder?: string;
 		/** Takes the keyboard as it opens: not where it opens again while the reader types elsewhere. */
 		focus?: boolean;
+		/** Holds what stays where it is on the screen as the field opens. */
+		still?: Still;
 		/** Writes the markdown; resolves to why it wasn't, or undefined once written. */
 		save: (to: string) => Promise<string | undefined>;
 		/** Puts the element back: nothing more to write. `keyboard`: the field had it, for the element to take. */
@@ -274,6 +278,8 @@
 		if (focus) node.focus({ preventScroll: true });
 	}
 
+	/** Says the page was held once, as the field opened. */
+	let held = false;
 	let field = $state.raw<EditorView>();
 	/** Tells whether the cursor is in a list, for the buttons that work in one. */
 	let listed = $state(false);
@@ -314,6 +320,11 @@
 		field = view;
 		listed = live.inList(view);
 		if (focus && draft.focused) view.focus();
+		if (still && !held) {
+			const { at, y, end } = still;
+			holdStill(node, y, () => view.coordsAtPos(at)?.[end ? 'bottom' : 'top']);
+		}
+		held = true;
 		return () => {
 			field = undefined;
 			view.destroy();

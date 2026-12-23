@@ -3,7 +3,7 @@
 // the cursor where it was clicked; a list opens whole, the cursor in the item clicked, or in a new one at its end
 // from Add item under it (ListTools), beside Delete done items. A task's box takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
 import type { Path } from '@arbitrary-ui/core/infer/aui';
-import { mount, unmount } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { samePath, type EditableParts, type ValueEditing } from '../context';
 import { addTooltip, sayAt } from '../tooltip.svelte.ts';
@@ -57,6 +57,21 @@ function shownOffset(el: HTMLElement, x: number, y: number) {
 	r.setStart(el, 0);
 	r.setEnd(at.offsetNode, at.offset);
 	return r.toString().length;
+}
+
+/** Gives where the line of text clicked starts on the screen, from its top. */
+function lineAt(el: HTMLElement, x: number, y: number) {
+	const root = el.getRootNode();
+	const shadow = root instanceof ShadowRoot ? [root] : [];
+	const at = document.caretPositionFromPoint?.(x, y, { shadowRoots: shadow });
+	return at && el.contains(at.offsetNode) ? at.getClientRect()?.top : undefined;
+}
+
+/** Holds the place in a text that stays where it is as its field opens, with where that is from the window top: its line, or the end of it. */
+export interface Still {
+	at: number;
+	y: number;
+	end?: boolean;
 }
 
 /**
@@ -246,11 +261,24 @@ export function proseEditing(
 				adds,
 				typed: false
 			});
-		else openField({ el, at, was: source, from, draft });
+		else {
+			const line = click && lineAt(el, click.x, click.y);
+			openField(
+				{ el, at, was: source, from, draft },
+				line === undefined
+					? // Its end stays: a new item goes under it.
+						{
+							at: source.length,
+							y: el.getBoundingClientRect().bottom,
+							end: true
+						}
+					: { at: caret, y: line }
+			);
+		}
 	};
 
 	/** Puts the field in place of the element, holding `draft`: what is typed, or the element's markdown. */
-	const openField = (place: Omit<Open, 'field'>) => {
+	const openField = (place: Omit<Open, 'field'>, still?: Still) => {
 		const { el, at, was: source, from, draft } = place;
 		// The field takes the element's space, so nothing below it moves as it opens.
 		const { marginBlockStart, marginBlockEnd } = getComputedStyle(el);
@@ -263,6 +291,7 @@ export function proseEditing(
 				caret: draft.caret,
 				draft,
 				focus: draft.focused,
+				still,
 				save: (to: string) => {
 					// Left by a click elsewhere, the field lost the keyboard to that.
 					if (draft.focused) keepKeyboard(edit, { from, at });
@@ -273,6 +302,8 @@ export function proseEditing(
 			},
 			context
 		});
+		// Drawn at once, for the page to be held where it is.
+		flushSync();
 		const box = el.previousElementSibling;
 		if (box instanceof HTMLElement && box.matches('.au-prose-field'))
 			box.style.marginBlock = `${marginBlockStart} ${marginBlockEnd}`;
@@ -360,7 +391,11 @@ export function proseEditing(
 	};
 
 	const place = keyboardPlace(edit, node);
-	const back = place && marked.find((m) => samePath(m.at, place.at))?.el;
+	// An item put down beside a list is part of it now, and there may be nothing after that.
+	const back =
+		place && samePath(place.at.slice(0, -1), path)
+			? (marked.find((m) => samePath(m.at, place.at)) ?? marked.at(-1))?.el
+			: undefined;
 	const box =
 		place?.box === undefined
 			? undefined

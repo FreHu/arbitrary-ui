@@ -959,15 +959,16 @@
 	.au-markdown-doc .au-markdown li > p:not(:first-child) {
 		margin-block-start: 0.5625em;
 	}
-	/* Sized by the text, in the middle of its first line, in the margin: out of the line, the space written
-	   after it goes too, and the text starts where its other lines do. */
+	/* Sized by the text, centered on its capitals, in the margin before it; no margin above or below, which the
+	   browser's own would add under the box and lift it off the line. */
 	.au-markdown li > input[type='checkbox']:first-child,
 	.au-markdown li > p:first-child > input[type='checkbox']:first-child {
 		width: 0.875em;
 		height: 0.875em;
-		position: absolute;
-		margin: calc(0.5lh - 0.4375em) 0 0;
-		margin-inline-start: calc(-1 * var(--au-task-inset));
+		margin: 0;
+		margin-inline: calc(-1 * var(--au-task-inset))
+			calc(var(--au-task-inset) - 0.875em);
+		vertical-align: calc(0.5cap - 0.4375em);
 	}
 	.au-markdown .footnotes {
 		padding-top: 0.5rem;

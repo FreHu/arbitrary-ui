@@ -86,6 +86,16 @@ describe('Add item', () => {
 			);
 	});
 
+	it('keeps Windows line ends', async () => {
+		const { host } = await open('- [ ] Milk\r\n- [ ] Bread\r\n\r\nEnd.\r\n');
+		await add(0).click();
+		await expect.poll(typed).toContain('- [ ] |');
+		await userEvent.keyboard('Jam{Escape}');
+		await expect
+			.poll(() => host.text)
+			.toBe('- [ ] Milk\r\n- [ ] Bread\r\n- [ ] Jam\r\n\r\nEnd.\r\n');
+	});
+
 	it('writes nothing for an item left empty', async () => {
 		const { changes } = await open();
 		await add(0).click();
@@ -93,6 +103,18 @@ describe('Add item', () => {
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(view).toBeNull();
 		expect(changes).toEqual([]);
+	});
+});
+
+describe('a list started in an empty file', () => {
+	it('has the keyboard once it is written', async () => {
+		const { host } = editing('', 'shop.md');
+		await page.getByRole('button', { name: t('value.markdownInsert') }).click();
+		await expect.poll(() => view()?.hasFocus).toBe(true);
+		await userEvent.keyboard('[[] Milk{Enter}Bread{Enter}{Escape}');
+		await expect.poll(() => host.text).toBe('- [ ] Milk\n- [ ] Bread\n');
+		await expect.poll(() => lists().length).toBe(1);
+		await expect.poll(() => document.activeElement).toBe(lists()[0]);
 	});
 });
 

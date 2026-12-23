@@ -70,6 +70,33 @@ describe('nothing moves as a list opens', () => {
 		expect(moved).toEqual([]);
 	});
 
+	it('the item clicked in a long list, though the page scrolls', async () => {
+		const items = Array.from(
+			{ length: 60 },
+			(_, i) => `- [ ] item ${i}${i % 4 ? '' : `\n    - [ ] sub ${LONG}`}`
+		);
+		const { target } = editing(
+			`# Long\n\n${items.join('\n')}\n\nEnd.\n`,
+			'shop.md'
+		);
+		Object.assign(target.style, { height: '600px', overflow: 'auto' });
+		await expect
+			.poll(() => document.querySelector('.au-list-tools'))
+			.toBeTruthy();
+		const row = [...document.querySelectorAll('.au-markdown li')].find((li) =>
+			/^item 41/.test(li.textContent ?? '')
+		)!;
+		row.scrollIntoView({ block: 'center' });
+		const top = row.getBoundingClientRect().top;
+		await page.elementLocator(row).click();
+		await expect.poll(field).toBeTruthy();
+		await new Promise((r) => setTimeout(r, 200));
+		const line = [...document.querySelectorAll('.cm-line')].find(
+			(l) => l.textContent === 'item 41'
+		)!;
+		expect(Math.abs(line.getBoundingClientRect().top - top)).toBeLessThan(5);
+	});
+
 	it('a line that wraps goes on under its text, open and not', async () => {
 		const { before, after } = await opened(`- [ ] ${LONG}\n- [ ] Soap`);
 		for (const at of [before, after]) {
