@@ -91,7 +91,7 @@ For `orders.json`, the preview also reads these files from its folder:
 
 - **`orders.aui.json`**: how each field shows, such as its format, label and color. VS Code completes and checks it as you type ([all options](https://github.com/FreHu/arbitrary-ui/blob/main/docs/aui-file.md)).
 - **`aui.json`**: the same for every data file in the folder, but not in its subfolders. It applies only to files in a folder you have open in VS Code.
-- **`orders.schema.json`**: a JSON Schema the values are checked against. **Make JSON Schema from the Data with Arbitrary UI**, in the Command Palette, writes one.
+- **`orders.schema.json`**: a JSON Schema the values are checked against. **Make JSON Schema from the Data with Arbitrary UI**, in the Command Palette, writes one from what the preview shows, unsaved text included.
 - **`orders.css`**: your own styles.
 
 ## Settings

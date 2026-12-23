@@ -65,7 +65,7 @@ import { SITE } from '@arbitrary-ui/core/site';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
 import { askWebMedia, webMediaSites } from './web-media';
-import { exists, fileName } from './files';
+import { exists, fileName, unsavedText } from './files';
 import { holdsIn } from './encodings';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
@@ -674,6 +674,8 @@ abstract class Panel {
 	private ready = false;
 	/** Holds what was read for the webview before it loaded. */
 	private early: Promise<ToWebview | undefined> | undefined;
+	/** Says something changed after that read, before the webview loaded. */
+	private changedSince = false;
 	/** Remembers the problems last warned of, so a re-read that finds the same says nothing. */
 	private problems = '';
 	/** Remembers the file last said to be unreadable, and why, said once until it reads again. */
@@ -833,6 +835,7 @@ abstract class Panel {
 			const early = this.early;
 			this.early = undefined;
 			inBackground(this.send(early));
+			if (this.changedSince) this.sendSoon();
 			const news = whatsNew(this.context);
 			if (news) this.post({ type: 'whatsNew', ...news });
 		} else if (m.type === 'showInSource') {
@@ -1101,8 +1104,11 @@ abstract class Panel {
 	protected sendSoon() {
 		// Until the webview has loaded, read now and send once it asks: VS Code would hold a message
 		// sent sooner, and a 200 MB file would then be sent and shown twice.
+		// A change is read once it has: as it comes, VS Code may not say yet that the text is unsaved, and
+		// the file on disk would be read.
 		if (!this.ready) {
-			this.early = this.message();
+			if (this.early) this.changedSince = true;
+			else this.early = this.message();
 			return;
 		}
 		clearTimeout(this.timer);
@@ -1862,8 +1868,8 @@ const readSaved = (uri: vscode.Uri) => readOrWhy(uri, readBytes);
 async function readShown(
 	uri: vscode.Uri
 ): Promise<{ text: Uint8Array<ArrayBuffer> | string } | { error: string }> {
-	const open = vscode.workspace.textDocuments.find((d) => same(d.uri, uri));
-	return open?.isDirty ? { text: open.getText() } : readSaved(uri);
+	const unsaved = unsavedText(uri);
+	return unsaved === undefined ? readSaved(uri) : { text: unsaved };
 }
 
 /** Takes the start of a file, enough for its `"$schema"` (localSchemaPath reads 4096 characters). */

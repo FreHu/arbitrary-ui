@@ -13,13 +13,15 @@ import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { optionsBeside } from '@arbitrary-ui/core/input/masked-file';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import * as vscode from 'vscode';
-import { exists, fileName } from './files';
+import { exists, fileName, unsavedText } from './files';
 
 /** Sets how many values that break the new schema are named in the message. */
 const NAMED = 3;
 
-/** Reads the data file's text with readWithCompanion. */
+/** Reads the data file's text as the preview shows it: an editor's unsaved one, else the file's (readWithCompanion). */
 async function readData(uri: vscode.Uri): Promise<string> {
+	const unsaved = unsavedText(uri);
+	if (unsaved !== undefined) return unsaved;
 	const bytes = await vscode.workspace.fs.readFile(uri);
 	const file = new File([bytes as Uint8Array<ArrayBuffer>], fileName(uri), {
 		lastModified: (await vscode.workspace.fs.stat(uri)).mtime
@@ -39,7 +41,7 @@ async function readData(uri: vscode.Uri): Promise<string> {
 	return read.decoded.text;
 }
 
-/** Writes the schema of the saved data file at `uri` beside it, asking before replacing one. */
+/** Writes the schema of the data file at `uri` beside it, asking before replacing one. */
 export async function writeDataSchema(uri: vscode.Uri) {
 	const name = fileName(uri);
 	const target = vscode.Uri.joinPath(uri, '..', sidecarNames(name).schema);

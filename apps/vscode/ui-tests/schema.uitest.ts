@@ -48,6 +48,8 @@ describe('schemas and labels beside the data', () => {
 				'[{ "id": 1, "city": "Brno", "amount": 3 }, { "id": 2, "city": "Ostrava", "amount": 5 }]',
 			'labeled/2026/sales.aui.json':
 				'{ "amount": { "label": { "en": "Amount due" } } }',
+			// schema-unsaved
+			'parcels.json': '[{ "id": 1 }, { "id": 2 }]',
 			// schema-from-data
 			'shipments.json': JSON.stringify(shipments, null, 1)
 		}
@@ -115,6 +117,28 @@ describe('schemas and labels beside the data', () => {
 			await page.keyboard.press('Control+S');
 			await view.locator('thead th', { hasText: 'Place' }).waitFor();
 			assert.deepEqual(await headings(view), ['Order', 'Place', 'Amount due']);
+		}));
+
+	test('makes the schema of what is typed and not saved, as the preview shows it', () =>
+		vs.run('schema-unsaved', async ({ page, step, folder, replaceText }) => {
+			await step('open parcels.json and type a new field, without saving');
+			await openFile(page, 'parcels.json');
+			await replaceText('[{ "id": 1, "weight": 2.5 }]');
+			await page.locator('.tab.active.dirty').waitFor();
+
+			await step(COMMAND);
+			await runCommand(page, COMMAND);
+			await activeTab(page)
+				.filter({ hasText: /^parcels\.schema\.json$/ })
+				.waitFor();
+			assert.match(
+				readFileSync(join(folder, 'parcels.schema.json'), 'utf8'),
+				/"weight"/
+			);
+			assert.doesNotMatch(
+				readFileSync(join(folder, 'parcels.json'), 'utf8'),
+				/weight/
+			);
 		}));
 
 	test('makes a schema from the data beside it, opens it, and asks before replacing it', () =>

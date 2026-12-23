@@ -102,6 +102,7 @@ describe('files saved from the preview', () => {
 			'people.aui.json': '{ "email": { "mask": "redact" } }',
 			'img/dot.png': DOT,
 			'cities.csv': CITIES,
+			'typed.md': '# As on disk\n',
 			'plan-a.csv': 'id,city\n1,Brno\n2,Praha\n',
 			'plan-b.csv': 'id,city\n1,Brno\n2,Plzeň\n',
 			'big.parquet': big,
@@ -194,6 +195,16 @@ describe('files saved from the preview', () => {
 				);
 				assert.ok(!(await exported.content()).includes('ann@example.com'));
 			});
+		}));
+
+	test('text typed while the preview still opens is in it, and so in an export', () =>
+		vs.run('typed-as-it-opens', async ({ page, step, replaceText }) => {
+			await step('open typed.md and its preview, and type at once');
+			await openFile(page, 'typed.md');
+			await explorerMenu(page, 'typed.md', 'Open Arbitrary UI to the Side');
+			await openFile(page, 'typed.md');
+			await replaceText('# Typed at once\n');
+			await previewShows(preview(page), 'Typed at once');
 		}));
 
 	test('files compared are one page, and a zip of the files themselves', () =>

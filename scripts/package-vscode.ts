@@ -40,6 +40,9 @@ function run(commandLine: string, cwd: string) {
 	if (done.status !== 0) process.exit(done.status ?? 1);
 }
 
+// The host's build writes beside the webview's without emptying the folder: what an earlier version left
+// there would be packed too.
+rmSync(join(app, 'build'), { recursive: true, force: true });
 run('npm run build', app);
 
 rmSync(stage, { recursive: true, force: true });
