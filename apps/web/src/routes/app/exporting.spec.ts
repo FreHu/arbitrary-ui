@@ -149,6 +149,89 @@ describe('Exporting', () => {
 		exported.length = 0;
 	});
 
+	/** Makes an export of `d`, as the page holds it. */
+	const over = (d: Partial<ExportedDoc>) =>
+		new Exporting(
+			{ catalogs: {} } as unknown as Workspace,
+			() => doc(d),
+			vi.fn()
+		);
+	const work = (change: Partial<ExportedDoc['work']>) => ({
+		...doc().work,
+		...change
+	});
+	const masks = { id: { mask: 'redact' as const } };
+
+	it('zips a file read from its bytes as it is', async () => {
+		zipped.length = 0;
+		const original = new File([new Uint8Array([80, 65, 82, 49])], 'a.parquet');
+		const ex = over({ original, work: work({ name: 'a.parquet' }) });
+		expect(ex.canFiles).toBe(true);
+		ex.run('files');
+		await vi.waitFor(() => expect(zipped).toHaveLength(1));
+		expect(zipped[0]).toEqual([
+			{ name: 'a.parquet', data: new Uint8Array([80, 65, 82, 49]) }
+		]);
+		zipped.length = 0;
+	});
+
+	it('has the zip off for such a file once a mask hides something in it, or may further on', () => {
+		const original = new File([], 'a.parquet');
+		const why = t('app.exportZipMasked');
+		const masked = over({
+			original,
+			work: work({ name: 'a.parquet', auiOptions: masks })
+		});
+		expect([masked.canFiles, masked.hints.files]).toEqual([false, why]);
+		const inPart = over({
+			original,
+			part: { shown: 2, total: 9 },
+			work: work({ name: 'a.parquet', auiOptions: { b: { mask: 'redact' } } })
+		});
+		expect([inPart.canFiles, inPart.hints.files]).toEqual([false, why]);
+	});
+
+	it('has the copy with added columns off where the file can’t be written back, and says why', () => {
+		const read = over({
+			original: new File([], 'a.docx'),
+			work: work({ name: 'a.docx', value: { file: 'a.docx' } })
+		});
+		expect([read.canFields, read.hints.fields]).toEqual([
+			false,
+			t('app.exportFieldsNotWritten')
+		]);
+		const code = over({ work: work({ name: 'a.py', value: 'x = 1' }) });
+		expect([code.canFields, code.hints.fields]).toEqual([
+			false,
+			t('app.exportFieldsText')
+		]);
+	});
+
+	it('says before the click where a file goes out as JSON', () => {
+		expect(over({}).hints).toEqual({});
+		expect(over({ format: 'xml' }).hints.fields).toBe(
+			t('app.exportFieldsAsJson', { format: 'XML' })
+		);
+		expect(over({ format: 'log', log: 'plain' }).hints.fields).toBe(
+			t('app.exportFieldsAsLines')
+		);
+		const csv = work({ name: 'a.csv', auiOptions: masks });
+		expect(over({ format: 'csv', work: csv }).hints.files).toBe(
+			t('app.exportZipAsJson')
+		);
+		expect(
+			over({ comparison: { files: [], text: 'x', auiText: '' } }).hints.files
+		).toBe(t('app.exportZipCombined'));
+		const edited = over({
+			editedFrom: 'a.parquet',
+			work: work({ name: 'a.json' })
+		});
+		expect([edited.hints.files, edited.hints.fields]).toEqual([
+			t('app.exportZipEdited'),
+			t('app.exportFieldsEdited')
+		]);
+	});
+
 	it('exports the part the select option finds, masked, with no query left to run again', async () => {
 		const value = [
 			{ id: 1, email: 'ann@example.com' },

@@ -9,6 +9,7 @@ import {
 	type CsvProblems,
 	type ReadOptions
 } from '@arbitrary-ui/core/infer/formats/csv';
+import type { LogFormat } from '@arbitrary-ui/core/infer/formats/logs';
 import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
@@ -49,6 +50,8 @@ export interface DocumentRead {
 	 * agree with the read on which line is which row.
 	 */
 	reading: TextReading;
+	/** Says which format a log is in. */
+	log?: LogFormat;
 	/** Marks tab-separated data. */
 	tabs: boolean;
 	/** Says why the text doesn't read; the last document that did stays, faded. */
@@ -107,6 +110,7 @@ export function readShown(
 		text: r.text,
 		spelledFrom: spelledAs ? { text, format: spelledAs } : undefined,
 		format: r.textFormat,
+		log: r.parsed.log,
 		tabs: r.parsed.csv === '\t',
 		reading: readingOf(r, options),
 		duplicates: r.duplicates,

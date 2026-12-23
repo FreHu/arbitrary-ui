@@ -700,3 +700,12 @@ describe('a copy of a data file with the added fields', () => {
 		});
 	});
 });
+
+describe('the copy of a file that is text and no columns', () => {
+	it.each(['a.py', 'notes.txt'])('%s: JSON by its name too', (name) => {
+		expect(copyWithAddedFields('x = 1\n', name, {})).toMatchObject({
+			name: `${name.split('.')[0]}.with-fields.json`,
+			lost: ['format']
+		});
+	});
+});

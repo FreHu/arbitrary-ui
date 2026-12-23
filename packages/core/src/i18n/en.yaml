@@ -340,12 +340,25 @@ app:
   exportAsFiles: 'Data and settings, zipped'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'The data with the files that customize it, zipped. Masked values stay masked.'
+  # Under the choice above, switched off: the data file is read from its bytes (Parquet, a workbook, a photo) and has masks.
+  exportZipMasked: "Not while this file has masks: the file itself holds what they hide, and it can't be written back masked."
+  # Under the same choice where the data file (CSV, YAML, XML) goes into the zip as JSON, or not as opened.
+  exportZipAsJson: 'The data goes as a JSON file, because of its masks, with the files that customize it. Masked values stay masked.'
+  exportZipCombined: 'The compared data goes as one JSON file, not the files themselves, with the files that customize it. Masked values stay masked.'
+  exportZipEdited: 'The data goes as a JSON file with your edits, not the file you opened, with the files that customize it.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
   # Export choice: a copy of the data file with the columns the aui file adds written in as fields.
   exportAsFields: 'The data with the added columns'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFieldsHint: 'A copy of the data with the added columns written in as real fields, for spreadsheets and other programs. Masked values stay masked.'
+  # Under the choice above, switched off: a file that is only read (Parquet, a workbook), or text with no columns.
+  exportFieldsNotWritten: "Not for this file: it can be read, but not written back in its format."
+  exportFieldsText: 'Not for this file: it holds text, not columns.'
+  # Under the same choice where the copy is in another format than the file. {format} is XML, TOML or CSV.
+  exportFieldsAsJson: "A copy of the data as a JSON file, not {format}, with the added columns written in as real fields. Masked values stay masked."
+  exportFieldsAsLines: "A copy of the data as JSON lines, not the log's own lines, with the added columns written in as real fields. Masked values stay masked."
+  exportFieldsEdited: 'A copy of your edited data as a JSON file, with the added columns written in as real fields. Masked values stay masked.'
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).
   exportAsSchema: 'JSON Schema of this data'
   # Under that choice, and the Export button’s tooltip once it is picked.

@@ -4,9 +4,9 @@ export type ExportAs = (typeof EXPORT_AS)[number];
 
 /** Says which ways this document can be exported: the ways every document can aren't named in `can`. */
 export function exportAllowed(
-	can: Record<'fields' | 'schema', boolean>
+	can: Record<'files' | 'fields' | 'schema', boolean>
 ): Record<ExportAs, boolean> {
-	return { page: true, pdf: true, files: true, ...can };
+	return { page: true, pdf: true, ...can };
 }
 
 /** Picks the choice made last time, unless this document can't be exported so: then the page. */

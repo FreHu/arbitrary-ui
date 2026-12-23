@@ -7,7 +7,12 @@ import { carriedFiles, carriedNotes } from './carried-files';
 import { HiddenValues } from './hidden-values';
 import type { ReadBytes } from './masked-file';
 import type { FolderAui } from './read-beside';
-import { dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
+import {
+	companionName,
+	dataStem,
+	FOLDER_AUI,
+	sidecarNames
+} from './sidecar';
 import { extensionStart } from './file-name';
 import type { ZipFile } from './zip';
 
@@ -16,6 +21,8 @@ export interface WorkDoc {
 	/** Holds the data file's name, `orders.csv`. */
 	name: string;
 	text: string;
+	/** Holds the data file's own bytes, for one read from them: they go out, as `text` is not the file. */
+	original?: Uint8Array;
 	/** Holds the data as read, for masking. */
 	value: unknown;
 	/** Holds the options that apply, the schema's included: they say what is masked. */
@@ -34,8 +41,8 @@ export interface WorkDoc {
  * Builds the files to hand over for someone to keep working on: the data and its aui file, CSS and
  * schema, under the names the app finds them by, and its folder's `aui.json` beside them, each as
  * written, so no wording is lost to merging them. Data a `mask` option covers goes masked, as JSON, a markdown
- * file as itself; otherwise as written. What lies beside it goes without the values the masks hide,
- * those in `hidden` among them.
+ * file as itself; otherwise as written, a file read from its bytes as those. What lies beside it goes
+ * without the values the masks hide, those in `hidden` among them.
  */
 export function workFiles(
 	doc: WorkDoc,
@@ -53,7 +60,7 @@ export function workFiles(
 				data: `${stringify(hidden.inOptions(whole), '\t')}\n`
 			},
 			{ name: side.css, data: hidden.inText(doc.css) }
-		].filter((f) => f.data.trim());
+		].filter(hasContent);
 	const folder = doc.folderAui?.[0];
 	const aui = (text: string) => hidden.inAuiText(text) ?? '';
 	const schema = (text: string) => hidden.inSchemaText(text) ?? '';
@@ -70,21 +77,22 @@ export function workFiles(
 	];
 	const seen = new Set<string>();
 	return files.filter(
-		(f) =>
-			(typeof f.data !== 'string' || f.data.trim())
-			&& !seen.has(f.name)
-			&& seen.add(f.name)
+		(f) => hasContent(f) && !seen.has(f.name) && seen.add(f.name)
 	);
 }
 
+/** Tells whether a file says anything: a tab left empty is no file. */
+const hasContent = ({ data }: ZipFile) =>
+	typeof data !== 'string' || !!data.trim();
+
 /** Writes the data with its masks applied, and adds what they hid to `hidden`. */
 function maskedWork(
-	{ name, text, value, auiOptions }: WorkDoc,
+	{ name, text, original, value, auiOptions }: WorkDoc,
 	hidden: HiddenValues
-): { name: string; data: string; value: unknown } {
+): { name: string; data: string | Uint8Array; value: unknown } {
 	const shown = masked(value, auiOptions);
 	hidden.addFields(auiOptions);
-	if (shown === value) return { name, data: text, value };
+	if (shown === value) return { name, data: original ?? text, value };
 	hidden.add(value, shown);
 	return value instanceof MarkdownDoc && shown instanceof MarkdownDoc
 		? { name, data: writtenMasked(text, value, shown), value: shown }
@@ -109,7 +117,8 @@ export async function workFilesWith(
 	const hidden = new HiddenValues();
 	const { data, value } = maskedWork(doc, hidden);
 	const carried = await carriedFiles(
-		[data, doc.auiText],
+		// The names of the files beside it are looked for in what a file of bytes reads as.
+		[typeof data === 'string' ? data : doc.text, doc.auiText],
 		folder.files,
 		folder.read,
 		{ value, auiOptions: doc.auiOptions, hidden, locale }
@@ -118,6 +127,12 @@ export async function workFilesWith(
 	const zipped = new Set(files.map((f) => f.name));
 	for (const [name, { bytes }] of carried.files)
 		if (!zipped.has(name)) files.push({ name, data: bytes });
+	// What joined the document of a file of bytes (a song's lyrics) isn't in the bytes.
+	const companion = typeof data !== 'string' && companionName(doc.name);
+	if (companion && !zipped.has(companion) && folder.files.includes(companion)) {
+		const bytes = await folder.read(companion);
+		if (bytes) files.push({ name: companion, data: bytes });
+	}
 	return { files, notes: carriedNotes(carried) };
 }
 
@@ -129,6 +144,16 @@ export interface Comparison {
 	auiText: string;
 }
 
+/** Tells whether a comparison still shows what its files hold, so they are what to hand over. */
+export const asOpened = (
+	c: Pick<Comparison, 'text' | 'auiText'>,
+	doc: WorkDoc
+) =>
+	doc.text === c.text
+	&& doc.auiText === c.auiText
+	&& !doc.css.trim()
+	&& masked(doc.value, doc.auiOptions) === doc.value;
+
 /**
  * Builds what to hand over of a comparison: the files compared, each with the sidecars opened beside
  * it, for someone to open together again. Once the data, options or CSS were changed, or a `mask`
@@ -136,12 +161,7 @@ export interface Comparison {
  * {@link workFiles} writes it.
  */
 export function comparisonFiles(c: Comparison, doc: WorkDoc): ZipFile[] {
-	const asOpened =
-		doc.text === c.text
-		&& doc.auiText === c.auiText
-		&& !doc.css.trim()
-		&& masked(doc.value, doc.auiOptions) === doc.value;
-	if (!asOpened) return workFiles(doc);
+	if (!asOpened(c, doc)) return workFiles(doc);
 	// Two files of one name from different folders: the second becomes `name (2).json`.
 	const seen = new Map<string, number>();
 	return c.files.map((f) => {

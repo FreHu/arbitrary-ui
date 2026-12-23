@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { parseDelimited } from '../infer/formats/csv';
 import { parseJson } from '../infer/json';
 import { combineFiles } from './combine';
-import { comparisonFiles, workFiles, type WorkDoc } from './work-files';
+import {
+	comparisonFiles,
+	workFiles,
+	workFilesWith,
+	type WorkDoc
+} from './work-files';
+import { install } from '../plugins';
 
 const csv = 'name,card\nAnn,4111111111111111\nBob,5500005555555559\n';
 const doc = (over: Partial<WorkDoc> = {}): WorkDoc => ({
@@ -167,5 +173,51 @@ describe('a document a mask on "$" hides whole', () => {
 		expect(parseJson(String(files[1].data))).toEqual({
 			$: { mask: 'redact', heading: 'Orders' }
 		});
+	});
+});
+
+describe('workFiles of a file read from its bytes', () => {
+	install({
+		name: 'tunes',
+		files: [
+			{
+				extensions: ['.tune'],
+				mime: 'audio/x-tune',
+				document: () => ({}),
+				companion: { extension: '.lrc', join: (d) => d }
+			}
+		]
+	});
+	const original = new Uint8Array([80, 65, 82, 49, 0, 21]);
+	const value = { rows: [{ card: '4111111111111111' }] };
+	const bytes = (over: Partial<WorkDoc> = {}) =>
+		doc({
+			name: 'song.tune',
+			text: JSON.stringify(value),
+			value,
+			original,
+			...over
+		});
+
+	it('its own bytes under its own name, not the JSON they read as', () => {
+		expect(workFiles(bytes())).toEqual([
+			{ name: 'song.tune', data: original }
+		]);
+	});
+
+	it('never those bytes once a mask hides a value in them, and never JSON under their name', () => {
+		const files = workFiles(
+			bytes({ auiOptions: { card: { mask: 'redact' } } })
+		);
+		expect(files.map((f) => f.name)).toEqual(['song.json']);
+		expect(files[0].data).not.toContain('4111111111111111');
+	});
+
+	it('with the file beside it that joins its document: a song’s lyrics', async () => {
+		const { files } = await workFilesWith(bytes(), {
+			files: ['song.tune', 'song.lrc'],
+			read: (path) => Promise.resolve(new TextEncoder().encode(path))
+		});
+		expect(files.map((f) => f.name)).toEqual(['song.tune', 'song.lrc']);
 	});
 });

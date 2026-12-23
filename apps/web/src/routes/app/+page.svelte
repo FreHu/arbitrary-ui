@@ -114,7 +114,7 @@
 		type AuiFileUsed,
 		documentOptions
 	} from '@arbitrary-ui/core/input/sidecar-options';
-	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+	import { dataStem, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -1458,9 +1458,14 @@
 	const suggestCss = cssSuggester(() => fieldNamesOf(parsed.value));
 
 	/** Holds the data's file name, for what only a name says (markdown) and for naming a copy. */
-	const exportName = $derived(
-		shown.dataName ?? `${shown.docName}.${parsed.format}`
+	/** Holds the file read from its bytes whose text was typed over: what shows is that text, as JSON. */
+	const editedFrom = $derived(
+		parsed.read.fromBytes ? undefined : shown.fromBytes?.file?.name
 	);
+	const exportName = $derived.by(() => {
+		const name = shown.dataName ?? `${shown.docName}.${parsed.format}`;
+		return editedFrom ? `${dataStem(name)}.json` : name;
+	});
 	/**
 	 * Holds the options an export goes by: the file's with what the reader changed in the view and hasn't
 	 * saved, so it shows what the preview shows, and a mask picked there masks the export too. Only the
@@ -1500,6 +1505,9 @@
 				schemaFiles: shown.written.schemaFrom.files,
 				folderAui: shown.auiAround.folderAui
 			},
+			original: parsed.read.fromBytes ? shown.fromBytes?.file : undefined,
+			editedFrom,
+			log: parsed.log,
 			maskNotes: maskNotes.of === shown ? maskNotes.notes : [],
 			title: pageTitle(exportOptions, shown.docName),
 			printedName: shown.printedName,
@@ -2184,7 +2192,12 @@
 				/>
 			{/if}
 			<ExportMenu
-				can={{ fields: exporting.canFields, schema: exporting.canSchema }}
+				can={{
+					files: exporting.canFiles,
+					fields: exporting.canFields,
+					schema: exporting.canSchema
+				}}
+				hints={exporting.hints}
 				disabled={!parsed.hasValue || exporting.busy}
 				onexport={(as) => exporting.run(as)}
 			/>

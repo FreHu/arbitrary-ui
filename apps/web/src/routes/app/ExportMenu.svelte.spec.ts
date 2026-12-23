@@ -12,7 +12,7 @@ const exportButton = () =>
 describe('Export', () => {
 	it('exports the page until another way is picked, then that way, remembered for the next visit', async () => {
 		const onexport = vi.fn();
-		const can = { fields: true, schema: true };
+		const can = { files: true, fields: true, schema: true };
 		const first = await render(ExportMenu, {
 			can,
 			disabled: false,
@@ -33,11 +33,24 @@ describe('Export', () => {
 		expect(onexport).toHaveBeenLastCalledWith('schema');
 	});
 
+	it('says under a choice what this document makes of it, off or on', async () => {
+		await render(ExportMenu, {
+			can: { files: false, fields: true, schema: true },
+			hints: { files: 'Not for this file.' },
+			disabled: false,
+			onexport: vi.fn()
+		});
+		await page.getByRole('button', { name: 'Export as…' }).click();
+		const zip = page.getByRole('menuitemradio', { name: /^Data and settings/ });
+		await expect.element(zip).toBeDisabled();
+		expect(zip.element().textContent).toContain('Not for this file.');
+	});
+
 	it('exports the page where this document can’t be exported the way picked last', async () => {
 		localStorage.setItem('arbitrary-ui:export-as', 'schema');
 		const onexport = vi.fn();
 		await render(ExportMenu, {
-			can: { fields: true, schema: false },
+			can: { files: true, fields: true, schema: false },
 			disabled: false,
 			onexport
 		});

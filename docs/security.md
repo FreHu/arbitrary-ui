@@ -106,7 +106,7 @@ What the file holds matters when you send it:
 - **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.
 - **A value masked in one file but not in another is in it.** The export names the file that shows it, so you can mask it there too.
 
-**Data and settings, zipped** follows the same rules.
+**Data and settings, zipped** follows the same rules. A file the app only reads, such as Parquet or a workbook, goes into the zip as it is, so the choice is off once a mask hides something in it.
 
 An exported page has no CSP of its own. What keeps it local is that its code makes no requests. Web images in it stay links, and web sounds ask first.
 

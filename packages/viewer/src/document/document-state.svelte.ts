@@ -23,6 +23,7 @@ export class DocumentState {
 	readFrom = $derived(this.#read.readFrom);
 	text = $derived(this.#read.text);
 	format = $derived(this.#read.format);
+	log = $derived(this.#read.log);
 	tabs = $derived(this.#read.tabs);
 	reading = $derived(this.#read.reading);
 	error = $derived(this.#read.error);

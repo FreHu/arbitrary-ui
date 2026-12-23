@@ -18,6 +18,8 @@ import { delimitedCells, headerNames, widenedHead } from './formats/csv';
 import { delimitedField } from './formats/csv-field';
 import { isPlainObject } from './guards';
 import { cellReading, type AuiOptions, type Path } from './aui';
+import type { TextFormat } from './locate';
+import type { LogFormat } from './formats/logs';
 import { asSpelledJson, parseJson, stringify } from './json';
 import { logItems } from './formats/logs';
 import { isMarkdownName } from './markdown';
@@ -60,6 +62,26 @@ export interface DataCopy {
 /** A markdown file's or a plugin's text file's value has no tables to add fields to. */
 export const canCopyWithAddedFields = (name: string) =>
 	!isMarkdownName(name) && !fileTypeOf(name);
+
+/**
+ * Says which other format the copy of a data file is written in (copyWithAddedFields), by what reading it
+ * found, so a host can say so before it makes one. Undefined where the copy keeps the file's format.
+ */
+export function copiedAs({
+	format,
+	log,
+	value
+}: {
+	format: TextFormat;
+	log?: LogFormat;
+	value: unknown;
+}): 'json' | 'ndjson' | undefined {
+	if (format === 'xml' || format === 'toml') return 'json';
+	if (format === 'log') return log === 'json' ? undefined : 'ndjson';
+	// Several tables read as one object, which a CSV can't be written from.
+	if (format === 'csv') return Array.isArray(value) ? undefined : 'json';
+	return undefined;
+}
 
 /**
  * Reads `text` as the app reads a file named `name` and returns it again as text with the columns `options` add
@@ -149,8 +171,15 @@ function copyOf(
 			comments ? ['comments'] : []
 		);
 	}
-	// Guarded or chunked JSON, a CSV whose rows the app read as something else, XML, TOML.
-	if (parsed.unwrapped || parsed.csv || parsed.xml || parsed.toml)
+	// Guarded or chunked JSON, a CSV whose rows the app read as something else, XML, TOML, and text
+	// read as text, which has no columns to add.
+	if (
+		parsed.unwrapped
+		|| parsed.csv
+		|| parsed.xml
+		|| parsed.toml
+		|| typeof parsed.value === 'string'
+	)
 		return copy('json', `${spelledJson(whole, 2)}\n`, ['format'], '.json');
 	return copy(
 		'json',

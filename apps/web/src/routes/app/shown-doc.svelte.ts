@@ -221,7 +221,7 @@ export class ShownDoc {
 	 * bytes, while the editor holds its text unchanged (edited, the text is read instead), or a
 	 * folder's rows, with no text at all.
 	 */
-	fromBytes = $state.raw<FromBytes>();
+	fromBytes = $state.raw<FromBytes & { file?: File }>();
 	/** Holds what the shown file states about how it shows (a workbook's number formats), under every other option. */
 	documentOptions = $state.raw<AuiOptions>();
 	/** Holds the shown file when it was read only in part (a big Parquet file), to read whole when asked. */
@@ -384,7 +384,11 @@ export class ShownDoc {
 	 */
 	readFromBytes(f: ReadFile | undefined, text?: string) {
 		if (f?.value)
-			this.fromBytes = { text: text ?? f.decoded.text, value: f.value };
+			this.fromBytes = {
+				text: text ?? f.decoded.text,
+				value: f.value,
+				file: f.file
+			};
 		this.documentOptions = f?.auiOptions;
 		this.partOf = f?.part ? f : undefined;
 	}

@@ -69,6 +69,11 @@ export interface MessageArgs {
 	'app.exportAsSchema': never;
 	'app.exportAsSchemaHint': never;
 	'app.exportChoices': never;
+	'app.exportFieldsAsJson': { format: string | number };
+	'app.exportFieldsAsLines': never;
+	'app.exportFieldsEdited': never;
+	'app.exportFieldsNotWritten': never;
+	'app.exportFieldsText': never;
 	'app.exportFiles': never;
 	'app.exportPage': never;
 	'app.exportPageTitle': never;
@@ -76,6 +81,10 @@ export interface MessageArgs {
 	'app.exportPartNow': never;
 	'app.exportPartTitle': never;
 	'app.exportPdf': never;
+	'app.exportZipAsJson': never;
+	'app.exportZipCombined': never;
+	'app.exportZipEdited': never;
+	'app.exportZipMasked': never;
 	'app.fileProblem': { error: string | number; file: string | number };
 	'app.filesHere': never;
 	'app.fillPane': never;

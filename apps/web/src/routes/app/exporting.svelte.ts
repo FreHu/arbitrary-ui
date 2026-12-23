@@ -5,9 +5,16 @@ import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	canCopyWithAddedFields,
+	copiedAs,
 	copyWithAddedFields
 } from '@arbitrary-ui/core/infer/data-copy';
-import { exportedPart, masked } from '@arbitrary-ui/core/infer/as-shown';
+import { masksOf } from '@arbitrary-ui/core/input/masked-file';
+import type { LogFormat } from '@arbitrary-ui/core/infer/formats/logs';
+import {
+	exportedPart,
+	holdsMasked,
+	masked
+} from '@arbitrary-ui/core/infer/as-shown';
 import { selectQuery, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
@@ -26,6 +33,7 @@ import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { unusedEntryNotes } from '@arbitrary-ui/core/input/sidecar-options';
 import { unusedFolderMaskNotes } from '@arbitrary-ui/core/input/folder-masks';
 import {
+	asOpened,
 	comparisonFiles,
 	workFilesWith,
 	type WorkDoc
@@ -73,6 +81,12 @@ export interface ExportedDoc {
 	/** Holds how the preview shows the document, and so how an exported page shows it. */
 	settings: ViewerSettings;
 	format: TextFormat;
+	/** Holds the data file itself, where what shows is read from its bytes. */
+	original?: File;
+	/** Names that file once its text was typed over: `work` then holds the typed JSON. */
+	editedFrom?: string;
+	/** Says which format a log is in. */
+	log?: LogFormat;
 	/** Says the data holds only the first items of its file, read in part. */
 	part?: DocumentPart;
 	/** Holds why the text doesn't read, while it is half typed. */
@@ -113,10 +127,27 @@ export class Exporting {
 	/** Holds the schema made last, for the bar that says where it went and what it leaves out. */
 	schemaMade = $state.raw<SchemaMade>();
 
-	/** A copy needs text that reads: half-typed, there's only the last good rendering. */
+	/** A file of bytes can't be written back masked: zipped as it is, it would give the values away. */
+	canFiles = $derived.by(() => !givesAway(this.#doc()));
+	/**
+	 * A copy needs text that reads: half-typed, there's only the last good rendering. It needs columns too,
+	 * in a format that can be written: not a file of bytes, not text read as text.
+	 */
 	canFields = $derived.by(() => {
 		const d = this.#doc();
-		return !d.error && canCopyWithAddedFields(d.work.name);
+		return (
+			!d.error
+			&& !d.original
+			&& typeof d.work.value !== 'string'
+			&& canCopyWithAddedFields(d.work.name)
+		);
+	});
+	/** Holds what to say under a choice: why it is off for this document, or what it writes instead. */
+	hints = $derived.by((): Partial<Record<ExportAs, string>> => {
+		const d = this.#doc();
+		const files = filesHint(d);
+		const fields = fieldsHint(d);
+		return { ...(files && { files }), ...(fields && { fields }) };
 	});
 	/** A schema describes one document's data: not a comparison's, a markdown text's or half-typed text's. */
 	canSchema = $derived.by(() => {
@@ -245,8 +276,10 @@ export class Exporting {
 			);
 			return;
 		}
+		const bytes =
+			d.original && new Uint8Array(await d.original.arrayBuffer());
 		const { files, notes } = await workFilesWith(
-			work,
+			{ ...work, ...(bytes && { original: bytes }) },
 			await folder?.(),
 			this.#ws.textLocale
 		);
@@ -382,6 +415,46 @@ export class Exporting {
 			of: work.name
 		};
 	}
+}
+
+/**
+ * Tells whether a zip of `d`'s own bytes would hand out what a mask hides. Of a file read in part, a mask
+ * may hide a value further on.
+ */
+function givesAway({ original, part, work }: ExportedDoc) {
+	const { value, auiOptions } = work;
+	return (
+		!!original
+		&& (holdsMasked(value, auiOptions) || (!!part && !!masksOf(auiOptions)))
+	);
+}
+
+/** Says why the zip is off, or that the data goes into it as JSON. */
+function filesHint(d: ExportedDoc) {
+	const { work, comparison } = d;
+	if (givesAway(d)) return t('app.exportZipMasked');
+	if (comparison)
+		return asOpened(comparison, work)
+			? undefined
+			: t('app.exportZipCombined');
+	if (d.editedFrom) return t('app.exportZipEdited');
+	// A markdown file is masked as itself, everything else as JSON.
+	return !/\.json$/i.test(work.name)
+		&& !(work.value instanceof MarkdownDoc)
+		&& holdsMasked(work.value, work.auiOptions)
+		? t('app.exportZipAsJson')
+		: undefined;
+}
+
+/** Says why the copy with added columns is off, or which other format it is written in. */
+function fieldsHint({ work, original, editedFrom, format, log }: ExportedDoc) {
+	if (original) return t('app.exportFieldsNotWritten');
+	if (typeof work.value === 'string') return t('app.exportFieldsText');
+	if (editedFrom) return t('app.exportFieldsEdited');
+	if (!canCopyWithAddedFields(work.name)) return undefined;
+	const to = copiedAs({ format, log, value: work.value });
+	if (to === 'ndjson') return t('app.exportFieldsAsLines');
+	return to && t('app.exportFieldsAsJson', { format: format.toUpperCase() });
 }
 
 /** Says which files an export left out, and why: long enough to read, as the page is saved already. */

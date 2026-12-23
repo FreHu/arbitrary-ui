@@ -29,11 +29,13 @@
 	role="status"
 >
 	<div class="message">
-		{t('app.partShown', {
-			n: n(part.shown),
-			count: part.shown,
-			total: n(part.total)
-		})}
+		<span>
+			{t('app.partShown', {
+				n: n(part.shown),
+				count: part.shown,
+				total: n(part.total)
+			})}
+		</span>
 		<span class={{ counted: true, 'on-paper': !counted }}>
 			{t('app.partCounted')}
 		</span>

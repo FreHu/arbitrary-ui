@@ -14,11 +14,14 @@
 
 	let {
 		can,
+		hints = {},
 		disabled,
 		onexport
 	}: {
 		/** Says whether this document can be exported so: the ways every document can aren't named. */
-		can: Record<'fields' | 'schema', boolean>;
+		can: Record<'files' | 'fields' | 'schema', boolean>;
+		/** Holds what to say under a choice for this document: why it is off, what it writes instead. */
+		hints?: Partial<Record<ExportAs, string>>;
 		disabled: boolean;
 		onexport: (as: ExportAs) => void;
 	} = $props();
@@ -46,15 +49,15 @@
 		},
 		files: {
 			label: t('app.exportAsFiles'),
-			hint: t('app.exportAsFilesHint'),
+			hint: hints.files ?? t('app.exportAsFilesHint'),
 			button: t('app.exportFiles'),
-			title: t('app.exportAsFilesHint')
+			title: hints.files ?? t('app.exportAsFilesHint')
 		},
 		fields: {
 			label: t('app.exportAsFields'),
-			hint: t('app.exportAsFieldsHint'),
+			hint: hints.fields ?? t('app.exportAsFieldsHint'),
 			button: t('app.data'),
-			title: t('app.exportAsFieldsHint')
+			title: hints.fields ?? t('app.exportAsFieldsHint')
 		},
 		schema: {
 			label: t('app.exportAsSchema'),
