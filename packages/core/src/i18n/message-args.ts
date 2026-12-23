@@ -834,6 +834,9 @@ export interface MessageArgs {
 	'keys.filesFolder': never;
 	'keys.filesMove': never;
 	'keys.here': never;
+	'keys.listMove': never;
+	'keys.listNest': never;
+	'keys.listTodo': never;
 	'keys.menu': never;
 	'keys.menuChoose': never;
 	'keys.menuClose': never;

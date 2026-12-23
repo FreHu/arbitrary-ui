@@ -3607,6 +3607,10 @@ keys:
   # Alt+Enter inside the field of a long text, where Enter alone writes it.
   editNewLine: 'In a long text: start a new line'
   editDrop: 'Leave the value as it was; in a markdown text, write what you typed'
+  # The next three work in a markdown file's list opened for editing. A todo is a list item with a checkbox.
+  listTodo: 'In a markdown text: make a line a todo; tick a todo or clear it'
+  listNest: 'In a markdown list: put an item under the one above, or take it out'
+  listMove: 'In a markdown list: move an item with its sub-items'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'In a date or number: switch between the way you write it and as written in the file'
   editUndo: 'Take the last change back'

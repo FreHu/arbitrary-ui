@@ -7,6 +7,8 @@ import {
 	moveItems,
 	nestItems,
 	nextItem,
+	toggleTodos,
+	typedBox,
 	unnestItems,
 	type ListKey
 } from './list-keys';
@@ -288,6 +290,43 @@ describe('Alt+Up', () => {
 		],
 		['stops at the list’s start', 'text\n\n- a|\n- b', 'text\n\n- a|\n- b'],
 		['numbers stay in order', '1. a\n2. b\n3. c|', '1. a\n2. c|\n3. b']
+	]);
+});
+
+describe('Ctrl+L', () => {
+	table(toggleTodos, [
+		['makes plain text a todo', 'Milk|', '- [ ] Milk|'],
+		['makes an empty line one', '|', '- [ ] |'],
+		['makes a bullet one', '- a\n  - b|\n- c', '- a\n  - [ ] b|\n- c'],
+		['makes a numbered item one', '1. a|', '1. [ ] a|'],
+		['ticks a todo', '- [ ] a|', '- [x] a|'],
+		['clears a done one', '- [X] a|', '- [ ] a|'],
+		['makes a wrapped paragraph one item', 'one\ntwo|', '- [ ] one\n  two|'],
+		[
+			'makes each line selected one',
+			'«one\ntwo\n\nthree»',
+			'«- [ ] one\n- [ ] two\n\n- [ ] three»'
+		],
+		['keeps the ticks there are', '«- a\n- [x] b»', '«- [ ] a\n- [x] b»'],
+		['ticks all selected', '«- [ ] a\n- [x] b»', '«- [x] a\n- [x] b»'],
+		['then clears all', '«- [x] a\n- [x] b»', '«- [ ] a\n- [ ] b»'],
+		['takes the marker of the list above', '* a\n\nb|', '* a\n\n* [ ] b|'],
+		['leaves headings and HTML', '«# T\na\n<hr>»', '«# T\n- [ ] a\n<hr>»'],
+		['leaves code', '```\na|\n```', '```\na|\n```'],
+		['in a quote', '> a|', '> - [ ] a|']
+	]);
+});
+
+describe('a space after []', () => {
+	table(typedBox, [
+		['starts a todo', '[]|', '- [ ] |'],
+		['before text too', 'a\n\n[]|Milk', 'a\n\n- [ ] |Milk'],
+		['after a bullet', '* []|', '* [ ] |'],
+		['after a number', '1. []|', '1. [ ] |'],
+		['written out, or done', '[x]|', '- [x] |'],
+		['stays inside a sentence', 'see []|', undefined],
+		['stays in code', '```\n[]|\n```', undefined],
+		['stays with a link’s text', '[a]|', undefined]
 	]);
 });
 

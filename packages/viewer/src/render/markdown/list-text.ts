@@ -11,6 +11,8 @@ export interface Line {
 interface Point {
 	line: Line;
 	back: number;
+	/** Says it is at the line's start and stays there: the end of a selection of whole lines. */
+	start?: boolean;
 }
 
 /** Holds a text with what is selected in it; `anchor` equals `head` where that is only a cursor. */
@@ -49,6 +51,8 @@ const ITEM =
 	/^([ \t]*)([-+*]|\d{1,9}[.)])(?:([ \t]+)(?:\[([ xX])\](?:[ \t]+|$))?|$)/;
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const FENCE = /^[ \t]*(`{3,}|~{3,})/;
+/** Matches a line that is no text to make an item of: a heading, a table's row, a rule, HTML. */
+const NO_TEXT = /^\s*(?:#{1,6}(?:\s|$)|\||<|`{3}|~{3}|\[[^\]]+\]:)/;
 /** Matches a line that ends the paragraph above it without a blank line. */
 const BREAKS = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|`{3}|~{3})/;
 
@@ -180,7 +184,11 @@ export class ListText {
 	constructor({ text, anchor, head }: Selected) {
 		this.lines = text.split('\n').map((t) => ({ t }));
 		this.anchor = this.#point(anchor);
-		this.head = anchor === head ? this.anchor : this.#point(head);
+		this.head = this.#point(head);
+		if (anchor === head) this.head = this.anchor;
+		else
+			for (const p of [this.anchor, this.head])
+				p.start = p.back === p.line.t.length;
 		this.#was = listsOf(this.items()).map((all) => ({
 			all,
 			counts: counting(all),
@@ -223,6 +231,30 @@ export class ListText {
 	}
 
 	items = () => itemsIn(this.lines);
+
+	/** Lists the lines of code, fences included. */
+	code(): Set<Line> {
+		const code = new Set<Line>();
+		let fence: string | undefined;
+		for (const line of this.lines) {
+			const rest = line.t.slice(QUOTE.exec(line.t)![0].length);
+			const mark = FENCE.exec(rest)?.[1];
+			if (fence ?? mark) code.add(line);
+			if (!fence) fence = mark;
+			else if (rest.trim().startsWith(fence) && !/[^`~]/.test(rest.trim()))
+				fence = undefined;
+		}
+		return code;
+	}
+
+	/** Tells whether a line is plain text, for an item to be made of it. */
+	isText = (line: Line) => !NO_TEXT.test(line.t) && !RULE.test(line.t);
+
+	/** Splits a line that is no item into its quote's `>` and its text. */
+	plain(line: Line): [quote: string, text: string] {
+		const quote = QUOTE.exec(line.t)![0];
+		return [quote, line.t.slice(quote.length).trimStart()];
+	}
 
 	/** Gives the numbers of the first and the last line selected; a last one selected up to its start isn't. */
 	range(): [number, number] {
@@ -359,10 +391,10 @@ export class ListText {
 
 	/** Gives the text and the selection as they are now. */
 	done(): Selected {
-		const at = ({ line, back }: Point) => {
+		const at = ({ line, back, start }: Point) => {
 			let n = 0;
 			for (const l of this.lines) {
-				if (l === line) return n + Math.max(0, l.t.length - back);
+				if (l === line) return start ? n : n + Math.max(0, l.t.length - back);
 				n += l.t.length + 1;
 			}
 			return n - 1;

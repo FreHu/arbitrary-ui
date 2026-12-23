@@ -49,6 +49,8 @@ import {
 	moveItems,
 	nestItems,
 	nextItem,
+	toggleTodos,
+	typedBox,
 	unnestItems,
 	type ListKey
 } from './list-keys';
@@ -949,6 +951,7 @@ export function liveMarkdown(
 				run: listKey(nestItems, 'input.indent'),
 				shift: listKey(unnestItems, 'delete.dedent')
 			},
+			{ key: 'Mod-l', run: listKey(toggleTodos, 'input.format') },
 			{ key: 'Alt-ArrowUp', run: listKey(moveItems(-1), 'move.line') },
 			{ key: 'Alt-ArrowDown', run: listKey(moveItems(1), 'move.line') },
 			{
@@ -960,6 +963,12 @@ export function liveMarkdown(
 			...historyKeymap,
 			...defaultKeymap
 		]),
+		EditorView.inputHandler.of(
+			(view, from, to, typed) =>
+				typed === ' '
+				&& from === to
+				&& pressInList(view, typedBox, 'input.type')
+		),
 		EditorView.updateListener.of((u) => {
 			if (!u.docChanged && !u.selectionSet) return;
 			const { head, anchor } = u.state.selection.main;

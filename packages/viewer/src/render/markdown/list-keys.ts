@@ -8,6 +8,7 @@ import {
 	ListText,
 	markup,
 	type Item,
+	type Line,
 	type Selected
 } from './list-text';
 
@@ -358,3 +359,89 @@ export const moveItems =
 		text.renumber();
 		return text.done();
 	};
+
+/**
+ * Makes the lines picked open todos (Ctrl+L): plain text and list items alike, those that are todos staying as they
+ * are. Where all are already, ticks them, or clears them once all are done.
+ */
+export const toggleTodos: ListKey = (was) => {
+	const text = new ListText(was);
+	const [from, to] = text.range();
+	const items = text.items();
+	const code = text.code();
+	const touched = new Set<Item>();
+	/** Holds the plain lines to make items of, each with the lines that go on with it. */
+	const plain: Line[][] = [];
+	for (let n = from; n <= to; n++) {
+		const line = text.lines[n];
+		if (code.has(line)) continue;
+		const item = text.itemAt(n, items);
+		if (item) touched.add(item);
+		else if (from === to) plain.push(paragraph(text, n, items));
+		else if (!isBlank(line) && text.isText(line)) plain.push([line]);
+	}
+	const all = [...touched];
+	if (!all.length && !plain.some((p) => p.length)) return was;
+	if (!plain.length && all.every((i) => i.box !== undefined)) {
+		const box = all.some((i) => i.box === ' ') ? 'x' : ' ';
+		for (const i of all) {
+			const at = i.line.t.lastIndexOf(']', i.start - 1);
+			i.line.t = i.line.t.slice(0, at - 1) + box + i.line.t.slice(at);
+		}
+		return text.done();
+	}
+	for (const { line } of all) {
+		const item = text.items().find((i) => i.line === line)!;
+		if (item.box === undefined)
+			text.rewrite(item, item.indent, markup(item.marker, item.gap, ' '));
+	}
+	// Marked as the list above is, for it to join that.
+	const above = items.findLast((i) => i.first < from && !i.parent);
+	const marker = !above || /^\d/.test(above.marker) ? '-' : above.marker;
+	for (const [first, ...rest] of plain) {
+		if (!first) continue;
+		const [quote, words] = text.plain(first);
+		first.t = `${quote}${marker} [ ] ${words}`;
+		for (const line of rest) {
+			const [q, more] = text.plain(line);
+			line.t = `${q}  ${more}`;
+		}
+	}
+	return text.done();
+};
+
+/** Lists the lines of the paragraph line `n` is in: they are one item. The line itself where it is blank. */
+function paragraph(text: ListText, n: number, items: Item[]): Line[] {
+	const { lines } = text;
+	const line = lines[n];
+	if (isBlank(line)) return [line];
+	const goesOn = (i: number) =>
+		!!lines[i]
+		&& !isBlank(lines[i])
+		&& text.isText(lines[i])
+		&& !text.itemAt(i, items);
+	if (!goesOn(n)) return [];
+	let [first, last] = [n, n];
+	while (goesOn(first - 1)) first--;
+	while (goesOn(last + 1)) last++;
+	return lines.slice(first, last + 1);
+}
+
+/** Matches a box typed at a line's start or after an item's marker, what comes before it held apart. */
+const BOX_TYPED =
+	/^((?: {0,3}>[ \t]?)*[ \t]*)((?:[-+*]|\d{1,9}[.)])[ \t]+)?\[([ xX]?)\]$/;
+
+/** Makes a todo of a line as the space after `[]` at its start is typed, or after an item's marker. */
+export const typedBox: ListKey = (was) => {
+	const text = new ListText(was);
+	const [n] = text.range();
+	const line = text.lines[n];
+	const { column } = text;
+	const m = BOX_TYPED.exec(line.t.slice(0, column));
+	if (was.anchor !== was.head || !m || text.code().has(line)) return undefined;
+	const [, lead, marker = '- ', box] = m;
+	const marks = `${lead}${marker}[${box || ' '}] `;
+	line.t = marks + line.t.slice(column);
+	text.put(line, marks.length);
+	return text.done();
+};
