@@ -65,7 +65,10 @@ import type { TextChange } from '../types';
 export interface EditedDocument {
 	/** The reader turned editing on. */
 	on: boolean;
+	/** Holds the text the page shows, which its paths are of. */
 	text: string;
+	/** Holds the host's text where it is ahead of the page's, as a long markdown text is checked before it shows. */
+	latest?: string;
 	format: TextFormat;
 	/** Holds the document as read: a path on the page is turned back into its path here (readPath). */
 	value: unknown;
@@ -207,6 +210,24 @@ const inverse = (c: Change): Change => ({
 const applied = (text: string, c: Change) =>
 	text.slice(0, c.start) + c.text + text.slice(c.end);
 
+/** Finds where `r` is after the reader's own changes `steps`, one after another; undefined where one of them took it apart. */
+function through(r: TextRange, steps: readonly Change[]) {
+	let { start, end } = r;
+	for (const c of steps) {
+		const by = c.text.length - (c.end - c.start);
+		// The very place written again holds what was written.
+		if (start === c.start && end === c.end) end += by;
+		else if (start >= c.end) {
+			start += by;
+			end += by;
+		} else if (end > c.start) return undefined;
+	}
+	return { start, end };
+}
+
+/** Counts the reader's last changes looked through for those the page doesn't show yet. */
+const LAST = 8;
+
 /**
  * Finds where the value, the element of text or the table at `path` is written, and its row; a container by its
  * first character, one in no list without a row: what is in it may change.
@@ -301,7 +322,7 @@ export class ValueEdits implements ValueEditing {
 	#wrote = false;
 	/** Holds the text the changes kept below were made to, one after another. */
 	#known = '';
-	/** Holds the last text written while the page still shows the one before: a host may take a moment to show it. */
+	/** Holds the last text written while the host still gives the one before: it may take a moment. */
 	#written: { shown: string; text: string } | undefined;
 	/** Ends once the last write has: each works on what the one before left. */
 	#writing: Promise<unknown> = Promise.resolve();
@@ -314,7 +335,7 @@ export class ValueEdits implements ValueEditing {
 		this.#doc = doc;
 		this.#whole = whole ?? this;
 		// Read whole: its fields may be getters of what shows.
-		this.#from = whole && { ...doc() };
+		this.#from = whole && { ...whole.#newest() };
 	}
 
 	started(): ValueEditing {
@@ -323,14 +344,60 @@ export class ValueEdits implements ValueEditing {
 
 	/** Gives the document the paths given here are of. */
 	#paths(): EditedDocument {
-		return this.#from ?? this.#doc();
+		return this.#from ?? this.#newest();
 	}
 
 	/** Gives the text the host has now, as far as the page knows. */
 	#text(): string {
-		const shown = this.#doc().text;
+		const { text, latest = text } = this.#doc();
 		const w = this.#whole.#written;
-		return w?.shown === shown ? w.text : shown;
+		return w?.shown === latest ? w.text : latest;
+	}
+
+	/**
+	 * Gives the document as the page shows it, with the text of now where only values of it were written since:
+	 * they moved nothing on the page, so its paths are that text's too.
+	 */
+	#newest(): EditedDocument {
+		const d = this.#doc();
+		const text = this.#text();
+		return this.#valuesWritten(d.text, text) ? { ...d, text } : d;
+	}
+
+	/** Lists the reader's own changes that alone lead from the text `from` to `to`; undefined where none do. */
+	#ownSteps(from: string, to: string): Made[] | undefined {
+		if (from === to) return undefined;
+		const done = this.#whole.#done;
+		for (let i = done.length - 1; i >= Math.max(0, done.length - LAST); i--) {
+			let text = from;
+			for (let j = i; j < done.length; j++) {
+				const { change } = done[j];
+				if (text.slice(change.start, change.end) !== change.was) break;
+				text = applied(text, change);
+				if (text === to) return done.slice(i, j + 1);
+			}
+		}
+		return undefined;
+	}
+
+	/** Tells whether the reader's own changes of values alone lead from the text `from` to `to`. */
+	#valuesWritten(from: string, to: string) {
+		const steps = this.#ownSteps(from, to);
+		return !!steps?.every((made) => made.keys !== undefined);
+	}
+
+	/**
+	 * Finds where `r` of the text `from` is in `to`: past the reader's own changes by their places, which are
+	 * known, though they are in its own row; past anyone else's only where its whole row still stands (rangeAfter).
+	 */
+	#after(r: PlaceInRow, from: string, to: string): TextRange | undefined {
+		const steps = this.#ownSteps(from, to);
+		return steps
+			? through(
+					r,
+					steps.map((made) => made.change)
+				)
+			: rangeAfter(r, from, to);
 	}
 
 	now(path: Path): Path | undefined {
@@ -340,8 +407,10 @@ export class ValueEdits implements ValueEditing {
 			return path;
 		// The one place of its kind.
 		if (isFrontMatter(from, path)) return path;
+		// The page has yet to show the text these started on: it still names things as it did.
+		if (this.#valuesWritten(d.text, from.text)) return path;
 		const was = rangeOf(from, path);
-		const r = was && rangeAfter(was, from.text, d.text);
+		const r = was && this.#after(was, from.text, d.text);
 		const at = r && pathOf(d, r, path);
 		const before = at && readPath(from.value, path);
 		if (!at || at.length !== before!.length) return undefined;
@@ -516,14 +585,16 @@ export class ValueEdits implements ValueEditing {
 			const d = whole.#doc();
 			if (!d.write) return t(REFUSED.place);
 			const text = whole.#text();
-			const at = rangeAfter(was, from.text, text);
+			const at = whole.#after(was, from.text, text);
 			if (
 				!at
 				|| (text !== from.text && value && keysIn(from, at, text) !== keys)
 			)
 				return t('table.editStale');
-			const { row = was } = was;
-			const beside = [was.start - row.start, row.end - was.end] as const;
+			// The row as it is now: the reader's own change may be in it too.
+			const { row = at } =
+				text === from.text ? was : withRow({ ...from, text }, at);
+			const beside = [at.start - row.start, row.end - at.end] as const;
 			const change: Change = {
 				...at,
 				text: edit.text.slice(start, end),
@@ -542,7 +613,7 @@ export class ValueEdits implements ValueEditing {
 			whole.#follow(text);
 			whole.#done.push({ change, rename, beside, keys });
 			whole.#undone = [];
-			const next = whole.#wroteText(d.text, applied(text, change));
+			const next = whole.#wroteText(d, applied(text, change));
 			if (rename) d.renamed?.(rename);
 			if (land)
 				whole.landing = tableWritten(next, {
@@ -562,9 +633,13 @@ export class ValueEdits implements ValueEditing {
 	}
 
 	/** Remembers the text a write left, which the page shows now or in a moment. */
-	#wroteText(shown: string, text: string): string {
+	#wroteText(before: EditedDocument, text: string): string {
+		const latest = (d: EditedDocument) => d.latest ?? d.text;
 		this.#known = text;
-		this.#written = this.#doc().text === text ? undefined : { shown, text };
+		this.#written =
+			latest(this.#doc()) === text
+				? undefined
+				: { shown: latest(before), text };
 		return text;
 	}
 
@@ -655,7 +730,7 @@ export class ValueEdits implements ValueEditing {
 				return;
 			}
 			to.push(made);
-			this.#wroteText(d.text, applied(text, apply));
+			this.#wroteText(d, applied(text, apply));
 			// A rename taken back is one the other way, for the host to follow as it did the first.
 			if (rename && back)
 				d.renamed?.({ ...rename, from: rename.to, to: rename.from });

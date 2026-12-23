@@ -61,8 +61,8 @@
 		focus?: boolean;
 		/** Writes the markdown; resolves to why it wasn't, or undefined once written. */
 		save: (to: string) => Promise<string | undefined>;
-		/** Puts the element back: nothing more to write. */
-		onclose: () => void;
+		/** Puts the element back: nothing more to write. `keyboard`: the field had it, for the element to take. */
+		onclose: (keyboard: boolean) => void;
 	} = $props();
 
 	const s = settings();
@@ -122,13 +122,20 @@
 		if (draft.busy) return;
 		draft.busy = true;
 		problem = text === source ? undefined : await save(text);
-		if (problem === undefined) onclose();
+		if (problem === undefined) onclose(focused());
 		else draft.busy = false;
 	}
 
+	let box = $state<HTMLElement>();
+	/** Tells whether the keyboard is in the field: elsewhere, the reader went on, and it stays there. */
+	const focused = () => {
+		const root = box?.getRootNode() as Document | ShadowRoot | undefined;
+		return !!box?.contains(root?.activeElement ?? null);
+	};
+
 	function close() {
 		draft.busy = true;
-		onclose();
+		onclose(true);
 	}
 
 	/**
@@ -136,11 +143,9 @@
 	 * the field left the page: the page rendered anew around it (prose-editing.ts keeps the draft)
 	 * takes it away, which blurs it too.
 	 */
-	function left(e: FocusEvent & { currentTarget: HTMLElement }) {
-		const box = e.currentTarget;
+	function left() {
 		setTimeout(() => {
-			const root = box.getRootNode() as Document | ShadowRoot;
-			if (!box.isConnected || box.contains(root.activeElement)) return;
+			if (!box?.isConnected || focused()) return;
 			draft.focused = false;
 			inBackground(done());
 		});
@@ -211,6 +216,7 @@
 </script>
 
 <div
+	bind:this={box}
 	class="au-prose-field"
 	onfocusin={() => (draft.focused = true)}
 	onfocusout={left}

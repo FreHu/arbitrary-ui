@@ -70,7 +70,9 @@
 		void docName;
 		return new ValueEdits(() => ({
 			on: !!doc.editing,
-			text: doc.text,
+			// What the page shows, which its paths are of: a long markdown text is checked before it shows.
+			text: read.readFrom ?? doc.text,
+			latest: doc.text,
 			format: textFormat,
 			value,
 			name: doc.name,

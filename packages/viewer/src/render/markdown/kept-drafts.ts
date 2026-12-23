@@ -15,6 +15,8 @@ export interface KeptDraft {
 	edit: ValueEditing;
 	at: Path;
 	draft: Draft;
+	/** Says something was typed in it: lost otherwise, it goes without a word. */
+	typed: boolean;
 }
 
 /** Opens a kept field again where `at` is its place now; says whether it did. */
@@ -30,7 +32,10 @@ export function claimDrafts(edit: ValueEditing, claim: Claim): () => void {
 	return () => void all.delete(claim);
 }
 
-/** Keeps what is typed in a field that is leaving the page, for the page drawn next to open it again. */
+/**
+ * Keeps a field that is leaving the page, for the page drawn next to open it again: what is typed in it, or
+ * the keyboard alone, as the reader is about to type.
+ */
 export function keepDraft(edit: ValueEditing, kept: KeptDraft) {
 	inBackground(
 		tick().then(() => {
@@ -38,8 +43,8 @@ export function keepDraft(edit: ValueEditing, kept: KeptDraft) {
 			const all = [...(claims.get(edit) ?? [])];
 			// None left: the document itself is gone, and its fields with it.
 			if (!all.length) return;
-			if (!at || !all.some((claim) => claim(kept, at)))
-				sayLost(kept.draft.text);
+			const opened = at && all.some((claim) => claim(kept, at));
+			if (!opened && kept.typed) sayLost(kept.draft.text);
 		})
 	);
 }

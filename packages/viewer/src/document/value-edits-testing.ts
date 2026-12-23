@@ -3,12 +3,16 @@ import { mountViewer } from '../mount.svelte';
 import type { TextChange, ViewerDoc } from '../types';
 import { viewerDoc } from './doc-testing';
 
-/** Mounts a viewer over `text` whose host writes each change into it, as a host that saves at once does. */
+/**
+ * Mounts a viewer over `text` whose host writes each change into it, as a host that saves at once does.
+ * With `late`, the page shows a change only that many ms after it is written, as VS Code's preview does.
+ */
 export function editing(
 	text: string,
 	name = 'stock.csv',
 	on = true,
-	more: Partial<ViewerDoc> = {}
+	more: Partial<ViewerDoc> = {},
+	late?: number
 ) {
 	const target = document.createElement('div');
 	document.body.append(target);
@@ -24,7 +28,9 @@ export function editing(
 				changes.push(c);
 				host.text =
 					host.text.slice(0, c.start) + c.text + host.text.slice(c.end);
-				v.update({ text: host.text });
+				const shows = () => v.update({ text: host.text });
+				if (late === undefined) shows();
+				else setTimeout(shows, late);
 				return Promise.resolve(undefined);
 			},
 			...more

@@ -206,7 +206,7 @@ export function proseEditing(
 				draft,
 				focus,
 				save,
-				onclose: () => close(true)
+				onclose: close
 			},
 			context
 		});
@@ -223,7 +223,9 @@ export function proseEditing(
 		const source = here && edit.prose(here.at);
 		if (kind !== 'part' || !here || source === undefined) return false;
 		close(false);
-		const draft = { ...kept.draft, busy: false };
+		// Nothing typed in it: it starts from the element as it is now.
+		const text = kept.typed ? kept.draft.text : source;
+		const draft = { ...kept.draft, text, busy: false };
 		const { el } = here;
 		open = {
 			el,
@@ -284,11 +286,14 @@ export function proseEditing(
 	node.addEventListener('click', click);
 	node.addEventListener('keydown', keydown);
 	return () => {
-		// Typed and not yet written: kept for the field to open again once the page is rendered anew.
+		// Typed and not yet written, or about to be typed in: kept for the field to open again once the page is
+		// rendered anew.
 		unclaim();
-		if (open && !open.draft.busy && open.draft.text !== open.was)
+		const typed = open?.draft.text !== open?.was;
+		if (open && !open.draft.busy && (typed || open.draft.focused))
 			keepDraft(edit, {
 				kind: 'part',
+				typed,
 				edit: open.from,
 				at: open.at,
 				// As it is now: the field's own is marked busy below.

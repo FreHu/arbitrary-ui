@@ -6,10 +6,11 @@
 	// one after each block and before the first, prose-editing.ts after each element of text.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import IconBlocks from '~icons/lucide/layout-grid';
 	import IconPlus from '~icons/lucide/plus';
 	import { samePath, type ValueEditing } from '../context';
+	import { inBackground } from '../in-background';
 	import { claimDrafts, keepDraft } from './kept-drafts';
 	import ProseField from './ProseField.svelte';
 	import type { Draft } from './prose-editing';
@@ -39,7 +40,7 @@
 		draft = { text, caret: text.length, busy: false, focused: true };
 	}
 
-	// Typed and not yet written as the page renders anew: kept for the field at this place, wherever that is
+	// Typed and not yet written, or about to be typed in, as the page renders anew: kept for the field at this place, wherever that is
 	// then, and marked busy, as the field's blur on leaving the page mustn't write it.
 	$effect(() => {
 		const here = after;
@@ -53,8 +54,14 @@
 			unclaim();
 			const typed = untrack(() => draft);
 			if (!from || !typed || typed.busy) return;
-			if (typed.text.trim())
-				keepDraft(edit, { kind: 'gap', ...from, draft: { ...typed } });
+			const some = !!typed.text.trim();
+			if (some || typed.focused)
+				keepDraft(edit, {
+					kind: 'gap',
+					...from,
+					draft: { ...typed },
+					typed: some
+				});
 			typed.busy = true;
 			draft = undefined;
 		};
@@ -70,9 +77,11 @@
 		placeholder={t('value.markdownInsertPlaceholder')}
 		save={(to) =>
 			from?.edit.insertProse(from.at, to) ?? Promise.resolve(undefined)}
-		onclose={() => {
+		onclose={(keyboard) => {
 			draft = undefined;
-			button?.focus({ preventScroll: true });
+			// Its button shows once the field is gone.
+			if (keyboard)
+				inBackground(tick().then(() => button?.focus({ preventScroll: true })));
 		}}
 	/>
 {:else}

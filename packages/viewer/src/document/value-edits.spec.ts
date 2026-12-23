@@ -198,6 +198,62 @@ describe.each(Object.entries(formats))(
 			expect(f.text).toBe(top);
 		});
 
+		describe('a field opened before the page shows the reader’s last change', () => {
+			const [id, word] = [
+				[...row(1), 'id'],
+				[...row(1), 'word']
+			];
+
+			it('stays on its value once it does, in the same row too', async () => {
+				const f = open();
+				f.slow = true;
+				await f.edits.write(id, '22');
+				const field = f.edits.started();
+				expect(field.now(word)).toEqual(word);
+				f.shows();
+				expect(field.now(word)).toEqual(word);
+				expect(await field.write(word, 'mine')).toBeUndefined();
+				expect(f.text).toBe(write(['1,aaa', '22,mine', '3,ccc']));
+				await f.edits.undo();
+				await f.edits.undo();
+				expect(f.text).toBe(write(ROWS));
+			});
+
+			it('writes before the page shows either, and a third stays too', async () => {
+				const f = open();
+				f.slow = true;
+				await f.edits.write(id, '22');
+				const second = f.edits.started();
+				expect(await second.write(word, 'longer')).toBeUndefined();
+				const third = f.edits.started();
+				f.shows();
+				expect(third.now([...row(2), 'word'])).toEqual([...row(2), 'word']);
+				expect(await third.write([...row(2), 'word'], 'x')).toBeUndefined();
+				expect(f.text).toBe(write(['1,aaa', '22,longer', '3,x']));
+			});
+
+			it('opens on the value just written, not the one the page still shows', async () => {
+				const f = open();
+				f.slow = true;
+				await f.edits.write(word, 'mine');
+				const again = f.edits.started();
+				expect(again.written(word)).toBe('mine');
+				f.shows();
+				expect(again.now(word)).toEqual(word);
+				expect(await again.write(word, 'mine too')).toBeUndefined();
+				expect(f.text).toBe(write(['1,aaa', '2,mine too', '3,ccc']));
+			});
+
+			it('still closes where someone else changed its row meanwhile', async () => {
+				const f = open();
+				f.slow = true;
+				await f.edits.write(id, '22');
+				const field = f.edits.started();
+				f.becomes(write(['1,aaa', '22,theirs', '3,ccc']));
+				expect(field.now(word)).toBeUndefined();
+			});
+		});
+
 		it('a second change goes in though the page doesn’t show the first yet', async () => {
 			const f = open();
 			f.slow = true;
@@ -282,6 +338,53 @@ describe('in a markdown text', () => {
 		expect(field.now(cell)).toEqual(['blocks', 2, 'value', 2, 'word']);
 		expect(await field.write(cell, 'mine')).toBeUndefined();
 		expect(f.text).toBe(theirs.replace('bbb', 'mine'));
+	});
+
+	it('follows an element past the reader’s own change of the one before it, not shown yet', async () => {
+		const f = open();
+		f.slow = true;
+		// Read as two paragraphs once it shows, the second as it was: nobody could tell by the texts alone.
+		await f.edits.writeProse(['blocks', 0, 'text', 0], 'Intro.\n\nFirst one.');
+		const field = f.edits.started();
+		const at = ['blocks', 0, 'text', 1];
+		expect(field.now(at)).toEqual(at);
+		f.shows();
+		expect(field.now(at)).toEqual(['blocks', 0, 'text', 2]);
+		expect(await field.writeProse(at, 'Mine.')).toBeUndefined();
+		expect(f.text).toBe(TEXT.replace('First one.', 'First one.\n\nMine.'));
+	});
+
+	it('puts a new paragraph after the one just changed', async () => {
+		const f = open();
+		f.slow = true;
+		await f.edits.writeProse(['blocks', 0, 'text', 1], 'Changed.');
+		const field = f.edits.started();
+		f.shows();
+		expect(
+			await field.insertProse(['blocks', 0, 'text', 1], 'New.')
+		).toBeUndefined();
+		expect(f.text).toBe(TEXT.replace('First one.', 'Changed.\n\nNew.'));
+	});
+
+	it('goes by the text the page shows while the host already has a newer one', async () => {
+		const theirs = `# Title\n\n${TEXT}`;
+		let text = theirs;
+		const edits = new ValueEdits(() => ({
+			on: true,
+			text: TEXT,
+			latest: text,
+			value: undefined,
+			format: 'markdown',
+			name: 'a.md',
+			write: (c) => {
+				expect(c.of).toBe(text);
+				text = text.slice(0, c.start) + c.text + text.slice(c.end);
+				return Promise.resolve(undefined);
+			}
+		}));
+		expect(edits.prose(['blocks', 0, 'text', 1])).toBe('First one.');
+		await edits.writeProse(['blocks', 0, 'text', 1], 'Mine.');
+		expect(text).toBe(theirs.replace('First one.', 'Mine.'));
 	});
 
 	it('tells where an element, an item, a block and front matter are now', () => {
