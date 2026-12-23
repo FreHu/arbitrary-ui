@@ -223,3 +223,56 @@ describe('two texts compared', () => {
 		expect(exportedPart(pair, options, [], undefined).value).toBe(pair);
 	});
 });
+
+describe('the column summary of a Parquet file', () => {
+	const file = {
+		columns: [
+			{ column: 'city', type: 'STRING', empty: 0, min: 'Brno', max: 'Praha' },
+			{
+				column: 'email',
+				type: 'STRING',
+				empty: 0,
+				min: 'ann@x.com',
+				max: 'zoe@x.com',
+				distinct: 2,
+				values: ['ann@x.com', 'zoe@x.com']
+			}
+		],
+		people: [{ city: 'Brno' }, { city: 'Praha', email: 'ann@x.com' }]
+	};
+	const [city] = file.columns;
+	const left = { column: 'email', type: 'STRING', empty: 0, distinct: 2 };
+
+	it.each(['email', '$.people[].email', '$.people[1].email', '$.people[*].*'])(
+		'tells no value of a column masked by %s',
+		(mask) => {
+			const out = masked(file, { [mask]: { mask: 'email' } }) as typeof file;
+			expect(out.columns[1]).toEqual(left);
+			if (!mask.endsWith('*')) expect(out.columns[0]).toBe(city);
+		}
+	);
+
+	it('nor of one masked with all rows, or whose rows weren’t read', () => {
+		const rows = masked(file, { '$.people': { mask: 'redact' } });
+		expect(JSON.stringify(rows)).not.toMatch(/@|Brno/);
+		const unread = { ...file, people: [] };
+		const out = masked(unread, { email: { mask: 'redact' } });
+		expect(JSON.stringify(out)).not.toContain('@');
+	});
+
+	it.each([
+		'$.columns',
+		'$.columns[1]',
+		'$.columns[*].min',
+		'$.columns[1].values[0]'
+	])('nor where %s picks it', (query) => {
+		const part = shownPart(file, [], matchesOf(file, query), {
+			'$.people[].email': { mask: 'redact' }
+		});
+		expect(JSON.stringify(part.value)).not.toContain('@');
+	});
+
+	it('stays as it is where nothing is masked', () => {
+		expect(masked(file, { phone: { mask: 'redact' } })).toBe(file);
+	});
+});

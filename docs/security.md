@@ -99,7 +99,7 @@ An aui file may come with a file someone sent, so its formulas are treated as un
 
 What the file holds matters when you send it:
 
-- **Masked values are not in it**, nor in the files that go with it. Masks are applied before anything is written (`page.spec.ts`, [`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts`). The exception is a Parquet file's column summary, which keeps a masked column's lowest and highest values, and its distinct values where there are few.
+- **Masked values are not in it**, nor in the files that go with it. Masks are applied before anything is written (`page.spec.ts`, [`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts`).
 - **With `select`, only what the query finds is in it.**
 - **Nothing is exported while an aui file doesn't read**, the data's own or a folder's `aui.json`: its masks aren't known.
 - **A hidden field is still in it.** Hiding only stops showing it.

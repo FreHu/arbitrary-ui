@@ -36,6 +36,7 @@ When another program saves the CSS, the aui file or the schema beside an open do
 - **Fixed:** `6,420` was read as 6.42 in Markdown tables and in tab- or semicolon-separated files.
 - **Fixed:** on a touch screen, tapping another paragraph or the pencil dropped what you had just typed.
 - **Fixed:** with a broken aui file, an export held the values it was meant to mask. Nothing is exported now until the file is mended.
+- **Fixed:** masked columns of a Parquet file showed their lowest and highest values in the **Columns** summary, on the page and in exports.
 - **Fixed:** a page exported from a partly read file didn't say that rows were missing. You are warned first, and the page says so.
 - **Fixed:** a Parquet file in a zip export was JSON under the Parquet name. The zip now holds your file, and every export that changes the format says so.
 - **Fixed:** in VS Code, letters typed right after **Tab** were lost.

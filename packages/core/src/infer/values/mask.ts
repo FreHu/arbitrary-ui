@@ -8,6 +8,7 @@ import {
 	parseJwt
 } from '../formats/encoded';
 import { repairCutJson } from '../formats/cut-json';
+import { isPlainObject, valueAt } from '../guards';
 import { parseJsonString, stringify } from '../json';
 import { MarkdownDoc, type MarkdownBlock } from '../markdown';
 import { placeBlockOptions } from '../markdown/markdown-options';
@@ -85,6 +86,16 @@ class Scope {
 	}
 }
 
+/** Lists what a Parquet file's column summary tells of a column's values. */
+const TELLS = ['min', 'max', 'values'];
+
+/** Finds the key an opened Parquet file has its column summary under (the parquet plugin's), beside its rows. */
+export const summaryKey = (v: unknown) =>
+	['parquet columns', 'columns'].find((k) => {
+		const s = isPlainObject(v) ? v[k] : undefined;
+		return Array.isArray(s) && isPlainObject(s[0]) && 'column' in s[0];
+	});
+
 /**
  * Returns `value` with every value a `mask` option covers replaced, a list or object whole: the whole document
  * under a mask on `$`. An empty value (null, missing, '') stays empty, as it hides nothing. A new value where anything is masked;
@@ -141,7 +152,44 @@ export function maskValue(
 			visit(x, [...path, k], depth, writtenAt(v, k))
 		);
 		scope = outer;
-		return out;
+		return summaryMasked(v, out, path, depth);
+	};
+	/** Takes a masked column's values out of the summary of a Parquet file `v`, given `out`, `v` with its rows masked. */
+	const summaryMasked = (
+		v: unknown,
+		out: unknown,
+		path: Path,
+		depth: number
+	) => {
+		const key = summaryKey(v);
+		const rowsKey = key && Object.keys(v as object).find((k) => k !== key);
+		if (!rowsKey) return out;
+		const rows = valueAt(v, [rowsKey]);
+		const hides = (i: number) => {
+			const column = String(valueAt(v, [key, i, 'column']));
+			const masks = (x: unknown) =>
+				visit(x, [...path, rowsKey, 0, column], depth) !== x;
+			return (
+				// The footer tells of rows that weren't read, too.
+				TELLS.some((k) => masks(valueAt(v, [key, i, k])))
+				|| (Array.isArray(rows)
+					&& rows.some(
+						(_, n) =>
+							valueAt(rows, [n, column]) !== valueAt(out, [rowsKey, n, column])
+					))
+			);
+		};
+		return mapChildren(out, (part, k) =>
+			k !== key
+				? part
+				: mapChildren(part, (s, i) =>
+						isPlainObject(s) && hides(Number(i))
+							? Object.fromEntries(
+									Object.entries(s).filter(([name]) => !TELLS.includes(name))
+								)
+							: s
+					)
+		);
 	};
 	/**
 	 * Masks a block the options name whole (`$.blocks[2]`), or a text one by its text: as one of text, or a data block
