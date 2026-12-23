@@ -82,7 +82,7 @@ describe('prose of a markdown file', () => {
 
 	it('removes an element given nothing', () => {
 		expect(result(editProse(MD, at(2, 1), ''))).toBe(
-			MD.replace('Done.', '').trimEnd() + '\n'
+			`${MD.replace('Done.', '').trimEnd()}\n`
 		);
 	});
 

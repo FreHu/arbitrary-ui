@@ -84,10 +84,11 @@ export function itemsIn(lines: readonly Line[]): Item[] {
 	let blank = true;
 	let list = 0;
 	let depth = 1;
-	/** Remembers the item a line just left, the outermost: where none is around the line, its next in the list. */
-	let before: Item | undefined;
+	/** Closes the items a line is outside of; gives the outermost, whose list the line may go on with. */
 	const leave = (column: number) => {
-		while (open.length && column < open.at(-1)!.inner) before = open.pop();
+		let left: Item | undefined;
+		while (open.length && column < open.at(-1)!.inner) left = open.pop();
+		return left;
 	};
 	for (const [n, line] of lines.entries()) {
 		const quote = QUOTE.exec(line.t)![0];
@@ -98,7 +99,7 @@ export function itemsIn(lines: readonly Line[]): Item[] {
 		}
 		if (depthOf(quote) !== depth) {
 			open = [];
-			before = fence = undefined;
+			fence = undefined;
 			depth = depthOf(quote);
 		}
 		const column = columns(/^[ \t]*/.exec(rest)![0]);
@@ -115,17 +116,13 @@ export function itemsIn(lines: readonly Line[]): Item[] {
 		const m = RULE.test(rest) ? null : ITEM.exec(rest);
 		if (!m) {
 			// Text right under an item goes on with it, however it is indented.
-			if (blank || BREAKS.test(rest)) {
-				leave(column);
-				if (!open.length) before = undefined;
-			}
+			if (blank || BREAKS.test(rest)) leave(column);
 			fence = FENCE.exec(rest)?.[1];
 			own();
 			continue;
 		}
 		const [whole, indent, marker, gap = '', box] = m;
-		before = undefined;
-		leave(column);
+		const before = leave(column);
 		const parent = open.at(-1);
 		const last = parent ? parent.children.at(-1) : before;
 		const spaces = columns(gap);

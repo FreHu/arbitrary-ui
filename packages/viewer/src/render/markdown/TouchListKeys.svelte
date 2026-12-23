@@ -11,9 +11,9 @@
 	export type ListPress = 'nest' | 'unnest' | 'up' | 'down';
 
 	let {
-		press,
+		onpress,
 		ondone
-	}: { press: (what: ListPress) => void; ondone: () => void } = $props();
+	}: { onpress: (what: ListPress) => void; ondone: () => void } = $props();
 
 	const buttons = $derived([
 		{
@@ -69,7 +69,7 @@
 			tabindex="-1"
 			aria-label={b.label}
 			onmousedown={stay}
-			onclick={() => press(b.what)}
+			onclick={() => onpress(b.what)}
 		>
 			<b.icon aria-hidden="true" />
 		</button>

@@ -320,7 +320,8 @@ export function proseEditing(
 		whenFree(edit, () => {
 			const from = edit.started();
 			const now = started.now(at);
-			const left = now && withoutDone(from.prose(now) ?? '');
+			if (!now) return;
+			const left = withoutDone(from.prose(now) ?? '');
 			if (left === undefined) return;
 			keepKeyboard(edit, { from, at: now });
 			inBackground(from.writeProse(now, left));
@@ -332,12 +333,9 @@ export function proseEditing(
 		if (!(target instanceof Element)) return;
 		// A field's own clicks are the field's.
 		if (target.closest('.au-prose-field')) return;
-		const box =
-			target instanceof HTMLInputElement && boxes.includes(target)
-				? target
-				: getSelection()?.toString() || target.closest(OWN_CLICK)
-					? undefined
-					: boxAt(boxes, e);
+		const onBox = boxes.find((b) => b === target);
+		const beside = !getSelection()?.toString() && !target.closest(OWN_CLICK);
+		const box = onBox ?? (beside ? boxAt(boxes, e) : undefined);
 		if (box) {
 			e.preventDefault();
 			// Beside it, the click gave the keyboard to the list.

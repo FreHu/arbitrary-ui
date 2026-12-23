@@ -364,7 +364,7 @@
 	{#if field && listed}
 		{const view = $derived(field)}
 		<TouchListKeys
-			press={(what) => live?.listPresses[what](view)}
+			onpress={(what) => live?.listPresses[what](view)}
 			ondone={() => view.contentDOM.blur()}
 		/>
 	{/if}
