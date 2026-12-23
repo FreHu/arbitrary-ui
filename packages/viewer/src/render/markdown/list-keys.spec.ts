@@ -1,0 +1,265 @@
+// What each key does to a list, as texts before and after with the cursor as `|` (a selection `«`…`»`).
+import { describe, expect, it } from 'vitest';
+import {
+	eraseBack,
+	eraseForward,
+	homeOf,
+	nestItems,
+	nextItem,
+	unnestItems,
+	type ListKey
+} from './list-keys';
+import type { Selected } from './list-text';
+
+/** Reads a text with its cursor or selection marked. */
+function marked(s: string): Selected {
+	const one = s.indexOf('|');
+	if (one >= 0) return { text: s.replace('|', ''), anchor: one, head: one };
+	const anchor = s.indexOf('«');
+	const text = s.replace('«', '');
+	return { text: text.replace('»', ''), anchor, head: text.indexOf('»') };
+}
+function shown({ text, anchor, head }: Selected) {
+	if (anchor === head) return `${text.slice(0, head)}|${text.slice(head)}`;
+	return `${text.slice(0, anchor)}«${text.slice(anchor, head)}»${text.slice(head)}`;
+}
+const press = (key: ListKey, s: string, times = 1) => {
+	let now = marked(s);
+	for (let i = 0; i < times; i++) {
+		const next = key(now);
+		if (!next) return undefined;
+		now = next;
+	}
+	return shown(now);
+};
+/** Checks rows of what is pressed on and what it leaves; `undefined` where the key isn't the list's. */
+const table = (key: ListKey, rows: [string, string, string | undefined][]) =>
+	it.each(rows)('%s', (_, before, after) =>
+		expect(press(key, before)).toBe(after)
+	);
+
+describe('Enter', () => {
+	table(nextItem, [
+		['starts the next item', '- a|', '- a\n- |'],
+		['starts an open one after a done one', '* [x] a|', '* [x] a\n* [ ] |'],
+		['counts on, with a box', '2. [x] a|', '2. [x] a\n3. [ ] |'],
+		['numbers the rest anew', '1. a|\n2. b\n3. c', '1. a\n2. |\n3. b\n4. c'],
+		['keeps a list that repeats its number', '1. a\n1. b|', '1. a\n1. b\n1. |'],
+		[
+			'leaves other counting alone',
+			'1. a\n3. b|\n7. c',
+			'1. a\n3. b\n4. |\n7. c'
+		],
+		['splits an item', '- [ ] one| two', '- [ ] one\n- [ ] |two'],
+		[
+			'puts an empty one above, the tick staying',
+			'- [x] |a',
+			'- [ ] \n- [x] |a'
+		],
+		[
+			'goes on after a line that wraps in the file',
+			'- a\n  b|',
+			'- a\n  b\n- |'
+		],
+		['keeps blank lines between items', '- a\n\n- b|', '- a\n\n- b\n\n- |'],
+		[
+			'leaves sub-items where they are',
+			'- [ ] a|\n    - [x] b',
+			'- [ ] a\n    - [ ] |\n    - [x] b'
+		],
+		[
+			'takes sub-items along when it splits',
+			'- a|b\n  - c',
+			'- a\n- |b\n  - c'
+		],
+		['goes on in a quote', '> - [ ] a|', '> - [ ] a\n> - [ ] |'],
+		['nested four deep by tabs', '- a\n\t- b|', '- a\n\t- b\n\t- |'],
+		['replaces what is selected', '- a«b\n- c»d', '- a\n- |d'],
+		['is the editor’s outside a list', 'a|', undefined],
+		['is the editor’s in code', '```\n- a|\n```', undefined],
+		['isn’t fooled by a line of dashes', '- - -|', undefined]
+	]);
+	describe('on an empty item', () => {
+		table(nextItem, [
+			['leaves the list, parted from it', '- a\n- [ ] |', '- a\n\n|'],
+			['leaves it at the second item too', '- [ ] a\n- [ ] |', '- [ ] a\n\n|'],
+			['leaves it in the middle', '- a\n- |\n- b', '- a\n\n|\n\n- b'],
+			['takes back a lone item', '- [ ] |', '|'],
+			[
+				'goes one level out first',
+				'- [ ] a\n  - [ ] b\n  - [ ] |',
+				'- [ ] a\n  - [ ] b\n- [ ] |'
+			],
+			[
+				'goes out into a numbered list',
+				'1. a\n   - |\n2. b',
+				'1. a\n2. |\n3. b'
+			],
+			['adds no second blank line', '- a\n\n- b\n\n- |', '- a\n\n- b\n\n|']
+		]);
+	});
+});
+
+describe('Tab', () => {
+	table(nestItems, [
+		['nests under the item above', '- a\n- b|', '- a\n  - b|'],
+		[
+			'by the width of a number',
+			'1. [ ] a\n2. [ ] b|\n3. [ ] c',
+			'1. [ ] a\n   1. [ ] b|\n2. [ ] c'
+		],
+		[
+			'as the file indents: four spaces',
+			'- a\n    - b\n- c\n- d|',
+			'- a\n    - b\n- c\n    - d|'
+		],
+		[
+			'as the file indents: tabs',
+			'- a\n\t- b\n- c\n- d|',
+			'- a\n\t- b\n- c\n\t- d|'
+		],
+		[
+			'beside the sub-items already there',
+			'- a\n   - b\n- c|',
+			'- a\n   - b\n   - c|'
+		],
+		[
+			'takes its sub-items along',
+			'- a\n- b|\n  - c\n    - d',
+			'- a\n  - b|\n    - c\n      - d'
+		],
+		[
+			'takes a wrapped line along',
+			'- a\n- b|\n  more',
+			'- a\n  - b|\n    more'
+		],
+		[
+			'joins sub-items of another kind',
+			'- a\n  1. b\n- c|',
+			'- a\n  1. b\n  2. c|'
+		],
+		['does nothing on the first item', '- a|\n- b', '- a|\n- b'],
+		[
+			'takes all selected under one',
+			'- a\n- «b\n- c»\n- d',
+			'- a\n  - «b\n  - c»\n- d'
+		],
+		[
+			'keeps the cursor in the text',
+			'- [ ] a\n- [ ] b|c',
+			'- [ ] a\n  - [ ] b|c'
+		],
+		[
+			'not under an item of another list',
+			'- a\n\ntext\n\n- b|',
+			'- a\n\ntext\n\n- b|'
+		],
+		['in a quote', '> - a\n> - b|', '> - a\n>   - b|'],
+		['is the page’s outside a list', 'a|', undefined]
+	]);
+});
+
+describe('Shift+Tab', () => {
+	table(unnestItems, [
+		['goes one level out', '- a\n  - b|', '- a\n- b|'],
+		[
+			'takes its sub-items along',
+			'- a\n    - b|\n        - c',
+			'- a\n- b|\n    - c'
+		],
+		['counts on where it lands', '1. a\n   1. b|\n2. c', '1. a\n2. b|\n3. c'],
+		[
+			'numbers what follows it from one',
+			'1. a\n   1. b|\n   2. c',
+			'1. a\n2. b|\n   1. c'
+		],
+		['takes the list’s marker', '- a\n  1. b|', '- a\n- b|'],
+		['by tabs', '- a\n\t- b\n\t\t- c|', '- a\n\t- b\n\t- c|'],
+		['does nothing on the outermost', '- a|', '- a|'],
+		['is the page’s outside a list', 'a|', undefined]
+	]);
+	it('takes back what Tab did', () => {
+		for (const s of [
+			'- a\n- b|\n  - c\n- d',
+			'1. a\n2. b|\n   - c\n3. d',
+			'* [ ] a\n* [x] b|',
+			'- a\n\t- x\n- b|\n\t- c'
+		])
+			expect(press(unnestItems, press(nestItems, s)!)).toBe(s);
+	});
+});
+
+describe('Backspace', () => {
+	table(eraseBack, [
+		['takes the box first', '- a\n- [x] |b', '- a\n- |b'],
+		['then the marker, parted from the list', '- a\n- |b', '- a\n\n|b'],
+		[
+			'then the break, and the list is whole again',
+			'- a\n\n|b\n\n- c',
+			'- a|b\n- c'
+		],
+		['numbers the list whole again', '1. a\n\n|b\n\n3. c', '1. a|b\n2. c'],
+		[
+			'joins a sub-item to the line above',
+			'- a\n  - |b\n  - c',
+			'- a|b\n  - c'
+		],
+		[
+			'at the line’s start joins, no marker left',
+			'- [ ] a\n|- [ ] b',
+			'- [ ] a|b'
+		],
+		['inside the marker as at the text', '- [ ] a\n- [| ] b', '- [ ] a\n- |b'],
+		['takes a first item’s marker', '- |a\n- b', '|a\n\n- b'],
+		['moves what was under it out', '- |a\n  - b', '|a\n\n- b'],
+		['is the editor’s in the text', '- ab|', undefined],
+		[
+			'takes out a selection over items',
+			'1. a«b\n2. c\n3. d»e\n4. f',
+			'1. a|e\n2. f'
+		],
+		[
+			'takes the marker the selection ends at',
+			'- [ ] a«\n»- [ ] b\n- c',
+			'- [ ] a|b\n- c'
+		],
+		[
+			'keeps the marker a selection starts at',
+			'- a\n«- [ ] b\n- c»\n- d',
+			'- a\n- [ ] |\n- d'
+		],
+		['takes out whole lines', '- a\n«- b\n- c\n»- d', '- a\n|- d'],
+		['empties the text', '«- a\n- b»', '|'],
+		['is the editor’s on a blank line above', '- a\n\n|- b', undefined],
+		['is the editor’s between paragraphs', 'a\n\n|b', undefined]
+	]);
+});
+
+describe('Delete at a line’s end', () => {
+	table(eraseForward, [
+		[
+			'joins the next item without its markup',
+			'- [ ] a|\n- [x] b\n- [ ] c',
+			'- [ ] a|b\n- [ ] c'
+		],
+		['numbers the rest', '1. a|\n2. b\n3. c', '1. a|b\n2. c'],
+		['is the editor’s before plain text', '- a|\n  b', undefined],
+		['is the editor’s inside a line', '- a|b\n- c', undefined]
+	]);
+});
+
+describe('Home', () => {
+	const home = (s: string) => {
+		const was = marked(s);
+		const to = homeOf(was, was.text.lastIndexOf('\n', was.head - 1) + 1);
+		return to === undefined
+			? undefined
+			: shown({ ...was, anchor: to, head: to });
+	};
+	it('stops after the box, then goes to the line’s start, and back', () => {
+		expect(home('- a\n- [ ] bc|')).toBe('- a\n- [ ] |bc');
+		expect(home('- a\n- [ ] |bc')).toBe('- a\n|- [ ] bc');
+		expect(home('- a\n|- [ ] bc')).toBe('- a\n- [ ] |bc');
+		expect(home('text|')).toBeUndefined();
+	});
+});

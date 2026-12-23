@@ -141,6 +141,7 @@ In a CSV file or a markdown table, **Add item** is under the table once **Edit**
 With **Edit** on, click a paragraph, a heading or a list to edit it, and a task's box to tick it.
 
 - **Esc**, **Ctrl+Enter** or clicking elsewhere writes the change. Enter only starts a new line.
+- **In a list**, Enter starts the next item, and on an empty item it leaves the list. **Tab** puts an item under the one above, with its sub-items, and **Shift+Tab** takes it out. Backspace before an item's text takes off its box, then its marker, then joins it to the line above.
 - **Ctrl+B**, **Ctrl+I** and **Ctrl+K** make bold, italic and a link.
 - **Type `/`** at the start of a line to insert a table, a callout, a code block, a task list or a file.
 - **Add text between two parts** with the + that shows when you point between them.

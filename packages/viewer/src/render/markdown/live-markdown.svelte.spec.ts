@@ -316,14 +316,37 @@ describe('Ctrl+B and Ctrl+I', () => {
 			await pick('/task Count', ['Task list']);
 			await userEvent.keyboard('{Enter}Label{Enter}');
 			expect(after(view)).toBe('- [ ] Count\n- [ ] Label\n- [ ] |');
-			// On the item left empty, the markup goes: the list has ended.
+			// On the item left empty, the markup goes: the list has ended, and the text after it isn't its.
 			await userEvent.keyboard('{Enter}');
-			expect(after(view)).toBe('- [ ] Count\n- [ ] Label\n|');
+			expect(after(view)).toBe('- [ ] Count\n- [ ] Label\n\n|');
 
 			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
 			await pick('/warning Full', ['Warning']);
 			await userEvent.keyboard('{Enter}Move it.');
 			expect(after(view)).toBe('> [!WARNING]\n> Full\n> Move it.|');
+		});
+
+		it('keeps the keyboard and nests on Tab, joins on Backspace, and takes each key back', async () => {
+			const view = await typing();
+			const button = document.createElement('button');
+			view.dom.after(button);
+			await userEvent.keyboard('- [[ ] Milk{Enter}Oat{Tab}');
+			expect(after(view)).toBe('- [ ] Milk\n  - [ ] Oat|');
+			await userEvent.keyboard('{Enter}Soy{Shift>}{Tab}{/Shift}');
+			expect(after(view)).toBe('- [ ] Milk\n  - [ ] Oat\n- [ ] Soy|');
+			await userEvent.keyboard('{Home}');
+			expect(after(view)).toBe('- [ ] Milk\n  - [ ] Oat\n- [ ] |Soy');
+			await userEvent.keyboard('{Backspace}{Backspace}{Backspace}');
+			expect(after(view)).toBe('- [ ] Milk\n  - [ ] Oat|Soy');
+			for (let i = 0; i < 4; i++) undo(view);
+			expect(view.state.doc.toString()).toBe(
+				'- [ ] Milk\n  - [ ] Oat\n  - [ ] Soy'
+			);
+			expect(view.hasFocus).toBe(true);
+			// In plain text, Tab goes on to what is next on the page.
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
+			await userEvent.keyboard('Text{Tab}');
+			expect(document.activeElement).toBe(button);
 		});
 
 		it('lists the files beside after /embed, narrowed by what is typed, a pick writing the link', async () => {

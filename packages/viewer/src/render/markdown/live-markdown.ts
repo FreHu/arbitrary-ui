@@ -13,7 +13,7 @@ import { currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import {
 	deleteMarkupBackward,
-	insertNewlineContinueMarkup,
+	insertNewlineContinueMarkupCommand,
 	markdownLanguage
 } from '@codemirror/lang-markdown';
 import {
@@ -42,6 +42,16 @@ import {
 import { TWINKLE_LANGUAGES } from '@arbitrary-ui/core/infer/values/twinkle-languages';
 import { calloutKind } from '@arbitrary-ui/core/infer/markdown/callouts';
 import { GITHUB_KINDS } from './block-templates';
+import {
+	eraseBack,
+	eraseForward,
+	homeOf,
+	nestItems,
+	nextItem,
+	unnestItems,
+	type ListKey
+} from './list-keys';
+import type { Selected } from './list-text';
 import { markdownInsert, type InsertNames } from './markdown-insert';
 import type { FilesBeside } from '../context';
 import { mount, unmount } from 'svelte';
@@ -793,6 +803,75 @@ export function linkify(view: EditorView): boolean {
 	});
 }
 
+/** Goes on in a quote, and in an item's further paragraphs; an item's own line is `nextItem`'s. */
+const continueMarkup = insertNewlineContinueMarkupCommand({
+	nonTightLists: false
+});
+
+/** Gives the text and the main selection as the list's keys take them. */
+const selectedIn = ({ doc, selection: { main } }: EditorState): Selected => ({
+	text: doc.toString(),
+	anchor: main.anchor,
+	head: main.head
+});
+
+/**
+ * Runs a list's key in the field: writes only the characters that differ, as one step of its own on undo. Leaves
+ * several cursors to the editor.
+ */
+export function pressInList(view: EditorView, key: ListKey, userEvent: string) {
+	const { state } = view;
+	if (state.selection.ranges.length > 1 || state.readOnly) return false;
+	const was = selectedIn(state);
+	const next = key(was);
+	if (!next) return false;
+	const least = Math.min(was.text.length, next.text.length);
+	let from = 0;
+	while (from < least && was.text[from] === next.text[from]) from++;
+	let same = 0;
+	while (
+		same < least - from
+		&& was.text.at(-1 - same) === next.text.at(-1 - same)
+	)
+		same++;
+	view.dispatch({
+		changes: {
+			from,
+			to: was.text.length - same,
+			insert: next.text.slice(from, next.text.length - same)
+		},
+		selection: { anchor: next.anchor, head: next.head },
+		annotations: isolateHistory.of('full'),
+		scrollIntoView: true,
+		userEvent
+	});
+	return true;
+}
+
+/** Binds a key to what it does in a list. */
+const listKey =
+	(key: ListKey, userEvent = 'input') =>
+	(view: EditorView) =>
+		pressInList(view, key, userEvent);
+
+/** Goes to an item's text on Home before the line's start; `select` selects up to there. */
+const home = (select: boolean) => (view: EditorView) => {
+	const { state } = view;
+	const { main } = state.selection;
+	if (state.selection.ranges.length > 1) return false;
+	const to = homeOf(
+		selectedIn(state),
+		view.moveToLineBoundary(main, false).head
+	);
+	if (to === undefined) return false;
+	view.dispatch({
+		selection: { anchor: select ? main.anchor : to, head: to },
+		scrollIntoView: true,
+		userEvent: 'select'
+	});
+	return true;
+};
+
 export interface LiveMarkdownOptions {
 	text: string;
 	caret: number;
@@ -858,10 +937,23 @@ export function liveMarkdown(
 			{ key: 'Mod-b', run: (view) => emphasize(view, 2) },
 			{ key: 'Mod-i', run: (view) => emphasize(view, 1) },
 			{ key: 'Mod-k', run: linkify },
-			// A new line in a list or a quote starts the next item (a task's box unticked) or quoted line;
-			// on an item left empty it ends the list. Backspace after the markup takes it off.
-			{ key: 'Enter', run: insertNewlineContinueMarkup },
+			{ key: 'Enter', run: listKey(nextItem) },
+			{ key: 'Enter', run: continueMarkup },
+			{ key: 'Backspace', run: listKey(eraseBack, 'delete.backward') },
+			// A quote's `>`.
 			{ key: 'Backspace', run: deleteMarkupBackward },
+			{ key: 'Delete', run: listKey(eraseForward, 'delete.forward') },
+			{
+				key: 'Tab',
+				run: listKey(nestItems, 'input.indent'),
+				shift: listKey(unnestItems, 'delete.dedent')
+			},
+			{
+				key: 'Home',
+				mac: 'Cmd-ArrowLeft',
+				run: home(false),
+				shift: home(true)
+			},
 			...historyKeymap,
 			...defaultKeymap
 		]),
