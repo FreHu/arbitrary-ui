@@ -27,6 +27,7 @@
 	import { inBackground } from '../in-background';
 	import { settings } from '../context';
 	import { sayLost } from '../lost-edit';
+	import { withoutEmptyEnd } from './list-keys';
 	import type { Draft } from './prose-editing';
 
 	/**
@@ -131,7 +132,7 @@
 		// Closing it blurs it, which must not write again.
 		if (draft.busy) return Promise.resolve(true);
 		draft.busy = true;
-		if (text === source) {
+		if (withoutEmptyEnd(text, source) === source) {
 			onclose(focused());
 			return Promise.resolve(true);
 		}
@@ -142,7 +143,7 @@
 	async function written() {
 		const typed = text;
 		const viewer = box?.closest('.au-root');
-		const wrong = await save(typed);
+		const wrong = await save(withoutEmptyEnd(typed, source));
 		if (wrong === undefined) {
 			onclose(focused());
 			return true;

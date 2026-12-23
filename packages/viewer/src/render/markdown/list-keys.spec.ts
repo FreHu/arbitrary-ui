@@ -9,7 +9,9 @@ import {
 	nextItem,
 	toggleTodos,
 	typedBox,
-	unnestItems
+	unnestItems,
+	withNewItem,
+	withoutEmptyEnd
 } from './list-keys';
 import { marked, press, shown, table } from './list-testing';
 
@@ -300,6 +302,26 @@ describe('a space after []', () => {
 		['stays in code', '```\n[]|\n```', undefined],
 		['stays with a link’s text', '[a]|', undefined]
 	]);
+});
+
+describe('a new item at the end', () => {
+	it.each([
+		['- [x] a\n- [ ] b', '- [x] a\n- [ ] b\n- [ ] |'],
+		['- [ ] a\n  - [ ] b', '- [ ] a\n  - [ ] b\n- [ ] |'],
+		['1. a\n2. b', '1. a\n2. b\n3. |'],
+		['* a\n\n* b', '* a\n\n* b\n\n* |']
+	])('after %j', (list, after) => {
+		expect(shown(withNewItem(list)!)).toBe(after);
+	});
+
+	it('goes again when it is left empty, but not one that was there', () => {
+		expect(withoutEmptyEnd('- [ ] a\n- [ ] ', '- [ ] a')).toBe('- [ ] a');
+		expect(withoutEmptyEnd('- a\n  - \n- ', '- a')).toBe('- a');
+		expect(withoutEmptyEnd('- [ ] ')).toBe('');
+		expect(withoutEmptyEnd('- a\n- ', '- \n- ')).toBe('- a\n- ');
+		expect(withoutEmptyEnd('- a\n-  b', '- a')).toBe('- a\n-  b');
+		expect(withoutEmptyEnd('Text\n\n')).toBe('Text\n\n');
+	});
 });
 
 describe('Home', () => {

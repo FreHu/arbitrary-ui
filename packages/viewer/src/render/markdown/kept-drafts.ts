@@ -16,6 +16,8 @@ export interface KeptDraft {
 	edit: ValueEditing;
 	at: Path;
 	draft: Draft;
+	/** Opens a list on a new item at its end, of the list as it is by then. */
+	adds?: boolean;
 	/** Says something was typed in it: lost otherwise, it goes without a word. */
 	typed: boolean;
 }

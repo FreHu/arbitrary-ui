@@ -146,6 +146,7 @@ With **Edit** on, click a paragraph, a heading or a list to edit it, and a task'
 - **In a list**, Enter starts the next item, and on an empty item it leaves the list. **Tab** puts an item under the one above, with its sub-items, and **Shift+Tab** takes it out. Backspace before an item's text takes off its box, then its marker, then joins it to the line above. **Alt+↑** and **Alt+↓** move an item with its sub-items.
 - **Ctrl+B**, **Ctrl+I** and **Ctrl+K** make bold, italic and a link.
 - **Type `/`** at the start of a line to insert a table, a callout, a code block, a task list or a file.
+- **Add item**, under each list, opens it on a new item at its end.
 - **Add text between two parts** with the + that shows when you point between them.
 
 ## Maximizing

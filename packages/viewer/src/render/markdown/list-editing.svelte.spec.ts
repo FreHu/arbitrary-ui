@@ -1,0 +1,109 @@
+// A list of a markdown file changed on the page: added to, ticked, and where the keyboard is after.
+import { EditorView } from '@codemirror/view';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { editing } from '../../document/value-edits-testing';
+import '../layout.css';
+
+const MD =
+	'# Shop\n\n- [ ] Milk\n- [ ] Bread\n    - [ ] Rye\n\n## Tools\n\n* saw\n* axe\n\nEnd.\n';
+
+// The field's code loads once, on the first: the specs are about the field after that.
+beforeAll(() => import('./live-markdown'));
+
+const lists = () => [
+	...document.querySelectorAll<HTMLElement>('.au-markdown > :is(ul, ol)')
+];
+const boxes = () => [
+	...document.querySelectorAll<HTMLInputElement>('.au-markdown input')
+];
+const add = (n: number) =>
+	page.getByRole('button', { name: t('table.addItem') }).nth(n);
+const view = () => {
+	const el = document.querySelector<HTMLElement>('.au-prose-field .cm-editor');
+	return el && EditorView.findFromDOM(el);
+};
+const typed = () => {
+	const v = view();
+	if (!v) return undefined;
+	const at = v.state.selection.main.head;
+	const text = v.state.doc.toString();
+	return `${text.slice(0, at)}|${text.slice(at)}`;
+};
+async function open(text = MD, on = true, late?: number) {
+	const shown = editing(text, 'shop.md', on, {}, late);
+	await expect.poll(() => lists().length).toBeGreaterThan(0);
+	return shown;
+}
+
+describe('Add item', () => {
+	it('is under each list while Edit is on, and only then', async () => {
+		const { viewer } = await open(MD, false);
+		await expect.element(add(0)).not.toBeInTheDocument();
+		viewer.update({ editing: true });
+		await expect.element(add(1)).toBeVisible();
+		await expect.element(add(2)).not.toBeInTheDocument();
+	});
+
+	it.each([undefined, 200])(
+		'by keyboard, opens the list on a new item and comes back to the list (a host that takes %s ms)',
+		async (late) => {
+			const { host } = await open(MD, true, late);
+			(add(0).element() as HTMLElement).focus();
+			await userEvent.keyboard('{Enter}');
+			await expect
+				.poll(typed)
+				.toBe('- [ ] Milk\n- [ ] Bread\n    - [ ] Rye\n- [ ] |');
+			await expect.poll(() => view()?.hasFocus).toBe(true);
+			// Enter once more leaves an item waiting for text: it isn't written.
+			await userEvent.keyboard('Jam{Enter}{Escape}');
+			await expect
+				.poll(() => host.text)
+				.toBe(MD.replace('Rye\n', 'Rye\n- [ ] Jam\n'));
+			await expect.poll(() => lists()[0].textContent).toContain('Jam');
+			await expect.poll(() => document.activeElement).toBe(lists()[0]);
+		}
+	);
+
+	it('by tap from one list to the next, writes the first and opens the second as it is then', async () => {
+		const { host } = await open();
+		await add(0).click();
+		await expect.poll(typed).toContain('- [ ] |');
+		await userEvent.keyboard('Jam');
+		await add(1).click();
+		await expect.poll(typed).toBe('* saw\n* axe\n* |');
+		await userEvent.keyboard('nail');
+		await page.getByText('End.').click();
+		await expect
+			.poll(() => host.text)
+			.toBe(
+				MD.replace('Rye\n', 'Rye\n- [ ] Jam\n').replace(
+					'axe\n',
+					'axe\n* nail\n'
+				)
+			);
+	});
+
+	it('writes nothing for an item left empty', async () => {
+		const { changes } = await open();
+		await add(0).click();
+		await expect.poll(typed).toContain('- [ ] |');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(view).toBeNull();
+		expect(changes).toEqual([]);
+	});
+});
+
+describe('a task’s box', () => {
+	it('keeps the keyboard once it is ticked', async () => {
+		const { host } = await open();
+		boxes()[1].focus();
+		await userEvent.keyboard(' ');
+		await expect.poll(() => host.text).toContain('- [x] Bread');
+		await expect.poll(() => boxes()[1].checked).toBe(true);
+		await expect.poll(() => document.activeElement).toBe(boxes()[1]);
+		await userEvent.keyboard(' ');
+		await expect.poll(() => host.text).toBe(MD);
+	});
+});

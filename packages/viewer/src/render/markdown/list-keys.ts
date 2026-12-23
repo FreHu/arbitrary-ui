@@ -445,3 +445,37 @@ export const typedBox: ListKey = (was) => {
 	text.put(line, marks.length);
 	return text.done();
 };
+
+/** Gives a list with a new empty item after its last (Add item), marked as that is, the cursor in it. */
+export function withNewItem(list: string): Selected | undefined {
+	const text = new ListText({ text: list, anchor: 0, head: 0 });
+	const items = text.items();
+	const last = items.findLast((i) => !i.parent);
+	if (!last) return undefined;
+	const next = { t: last.quote + last.indent + nextMarks(last) };
+	const blank = isLoose(text, last, items) ? [{ t: last.quote.trimEnd() }] : [];
+	text.lines.splice(last.last + 1, 0, ...blank, next);
+	text.put(next, next.t.length);
+	return text.done();
+}
+
+/** Drops empty items typed at the end of a list, which `was` didn't have: Enter left them, waiting for text. */
+export function withoutEmptyEnd(typed: string, was = ''): string {
+	const lastIn = (s: string) => {
+		const text = new ListText({ text: s, anchor: 0, head: 0 });
+		const n = text.lines.findLastIndex((l) => !isBlank(l));
+		const last = text.itemAt(n);
+		return last?.first === n && isEmpty(last) ? { text, n } : undefined;
+	};
+	if (lastIn(was)) return typed;
+	let now = typed;
+	for (let end = lastIn(now); end; end = lastIn(now)) {
+		const { text, n } = end;
+		now = text.lines
+			.slice(0, n)
+			.map((l) => l.t)
+			.join('\n')
+			.trimEnd();
+	}
+	return now;
+}

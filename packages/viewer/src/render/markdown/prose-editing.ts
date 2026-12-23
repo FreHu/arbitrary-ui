@@ -1,7 +1,7 @@
 // Opens a markdown file's paragraphs, headings and lists for editing in their place while Edit
 // is on: a click (or Enter on one in focus) puts its markdown in a field where it was (ProseField),
-// the cursor where it was clicked; a list opens whole, the cursor in the item clicked. A task's box
-// takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
+// the cursor where it was clicked; a list opens whole, the cursor in the item clicked, or in a new one at its end
+// from Add item under it (ListTools). A task's box takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { mount, unmount } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -10,6 +10,9 @@ import { addTooltip, sayAt } from '../tooltip.svelte.ts';
 import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
 import InsertGap from './InsertGap.svelte';
+import { keepKeyboard, keyboardPlace, letKeyboardGo } from './keyboard-back';
+import { withNewItem } from './list-keys';
+import ListTools from './ListTools.svelte';
 import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 import { whenFree } from '../when-free';
 
@@ -35,7 +38,7 @@ export const textParts = (node: HTMLElement) =>
 		(el): el is HTMLElement =>
 			el instanceof HTMLElement
 			&& !el.matches(
-				'section[data-footnotes], .au-prose-field, .au-prose-insert'
+				'section[data-footnotes], .au-prose-field, .au-prose-insert, .au-list-tools'
 			)
 	);
 
@@ -150,6 +153,17 @@ export function proseEditing(
 			context
 		})
 	);
+	/** Holds what is under each list: Add item. */
+	const tools = marked
+		.filter(({ el }) => el.matches('ul, ol'))
+		.map((m) =>
+			mount(ListTools, {
+				target: node,
+				anchor: m.el.nextSibling ?? undefined,
+				props: { onadd: () => start(m, undefined, true) },
+				context
+			})
+		);
 	interface Open {
 		field: Record<string, unknown>;
 		el: HTMLElement;
@@ -202,7 +216,8 @@ export function proseEditing(
 
 	const start = (
 		{ el, at }: { el: HTMLElement; at: Path },
-		click?: { target: Element; x: number; y: number }
+		click?: { target: Element; x: number; y: number },
+		adds = false
 	) => {
 		const source = edit.prose(at);
 		if (source === undefined) return;
@@ -218,10 +233,23 @@ export function proseEditing(
 						el.textContent ?? '',
 						click && shownOffset(el, click.x, click.y)
 					);
-		const draft = { text: source, caret, busy: false, focused: true };
+		const added = adds ? withNewItem(source) : undefined;
+		const draft = {
+			text: added?.text ?? source,
+			caret: added?.head ?? caret,
+			busy: false,
+			focused: true
+		};
 		const from = edit.started();
 		if (edit.typing)
-			openNext(edit, { kind: 'part', edit: from, at, draft, typed: false });
+			openNext(edit, {
+				kind: 'part',
+				edit: from,
+				at,
+				draft,
+				adds,
+				typed: false
+			});
 		else openField({ el, at, was: source, from, draft });
 	};
 
@@ -239,7 +267,12 @@ export function proseEditing(
 				caret: draft.caret,
 				draft,
 				focus: draft.focused,
-				save: (to: string) => from.writeProse(at, to),
+				save: (to: string) => {
+					// Left by a click elsewhere, the field lost the keyboard to that.
+					if (draft.focused) keepKeyboard(edit, { from, at });
+					else letKeyboardGo(edit);
+					return from.writeProse(at, to);
+				},
 				onclose: (keyboard: boolean) => close(o, keyboard)
 			},
 			context
@@ -258,8 +291,10 @@ export function proseEditing(
 		const source = here && edit.prose(here.at);
 		if (kind !== 'part' || !here || source === undefined) return false;
 		// Nothing typed in it: it starts from the element as it is now.
-		const text = kept.typed ? kept.draft.text : source;
-		const draft = { ...kept.draft, text, busy: false };
+		const added = kept.adds && !kept.typed ? withNewItem(source) : undefined;
+		const text = added?.text ?? (kept.typed ? kept.draft.text : source);
+		const caret = added?.head ?? kept.draft.caret;
+		const draft = { ...kept.draft, text, caret, busy: false };
 		for (const o of opens) if (o.el === here.el) close(o, false);
 		openField({ el: here.el, at, was: source, from: kept.edit, draft });
 		return true;
@@ -277,7 +312,10 @@ export function proseEditing(
 			...m.el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
 		].indexOf(box);
 		const from = edit.started();
-		whenFree(edit, () => inBackground(from.toggleTask(m.at, n)));
+		whenFree(edit, () => {
+			keepKeyboard(edit, { from, at: m.at, box: n });
+			inBackground(from.toggleTask(m.at, n));
+		});
 	};
 
 	const click = (e: MouseEvent) => {
@@ -303,6 +341,16 @@ export function proseEditing(
 		e.preventDefault();
 		start(m);
 	};
+
+	const place = keyboardPlace(edit, node);
+	const back = place && marked.find((m) => samePath(m.at, place.at))?.el;
+	const box =
+		place?.box === undefined
+			? undefined
+			: back?.querySelectorAll<HTMLElement>('input[type="checkbox"]')[
+					place.box
+				];
+	(box ?? back)?.focus({ preventScroll: true });
 
 	node.addEventListener('click', click);
 	node.addEventListener('keydown', keydown);
@@ -332,6 +380,6 @@ export function proseEditing(
 			if (el.tabIndex === 0) el.removeAttribute('tabindex');
 		}
 		for (const box of boxes) box.disabled = true;
-		for (const gap of gaps) inBackground(unmount(gap));
+		for (const x of [...gaps, ...tools]) inBackground(unmount(x));
 	};
 }
