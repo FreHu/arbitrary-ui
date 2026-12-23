@@ -1,5 +1,47 @@
 # Changelog
 
+## [Unreleased]
+
+### Todo lists in Markdown
+
+You can keep a todo list right on the page, with the keys you know from other editors.
+
+- **Tab** nests an item, **Alt+Up** and **Alt+Down** move it with everything under it, and **Enter** on an empty item leaves the list.
+- **Ctrl+L** turns a line into a todo, then checks it. Typing `[] ` starts one too.
+- Paste several lines, and each becomes an item.
+- **Add item** stands under every list, and **Delete done items** clears what is finished.
+- On a phone, checkboxes are easier to hit, and buttons nest and move items.
+
+### Edit is one mode
+
+**Edit values** is now called **Edit**. It says whether you are reading or editing, and stays as you left it from file to file.
+
+- **A double-click no longer changes a value.** With **Edit** off, nothing on the page changes the file. Click the pencil or press **E** first.
+- **Esc** in a Markdown field keeps what you typed. **Ctrl+Z** takes it back.
+
+### Files beside a document reload
+
+When another program saves the CSS, the aui file or the schema beside an open document, the page shows it within about a second. This is new in the web app and DeepSeek Harness.
+
+### Everywhere
+
+- **F2** changes the column heading you point at.
+
+### DeepSeek Harness
+
+- To get the plugin and its updates from **Discover**, add `https://ui.arbitrary.one/dsh/index.json` under **Custom plugin indexes**.
+
+### Fixed
+
+- **Fixed:** `6,420` was read as 6.42 in Markdown tables and in tab- or semicolon-separated files.
+- **Fixed:** on a touch screen, tapping another paragraph or the pencil dropped what you had just typed.
+- **Fixed:** with a broken aui file, an export held the values it was meant to mask. Nothing is exported now until the file is mended.
+- **Fixed:** a page exported from a partly read file didn't say that rows were missing. You are warned first, and the page says so.
+- **Fixed:** a Parquet file in a zip export was JSON under the Parquet name. The zip now holds your file, and every export that changes the format says so.
+- **Fixed:** in VS Code, letters typed right after **Tab** were lost.
+- **Fixed:** an extra `}` in a file's CSS restyled the app around the preview.
+- **Fixed:** the plugin was missing from Orca's directory since 0.14.0, so people there got no updates.
+
 ## [0.17.1] - 2026-12-23
 
 ### Everywhere
