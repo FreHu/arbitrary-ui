@@ -95,7 +95,7 @@
 	<div
 		class={[
 			'au-list au-single single',
-			{ 'au-editing': edits.on, 'au-changeable': changeId(items[0], 0) }
+			{ 'au-editing': edits.able, 'au-changeable': changeId(items[0], 0) }
 		]}
 		{@attach tooltip(() => onlyReadonly)}
 		{@attach edits.listen}
@@ -126,7 +126,7 @@
 {:else}
 	<svelte:element
 		this={prose ? 'ul' : 'ol'}
-		class={['au-list list', { 'au-editing': edits.on }]}
+		class={['au-list list', { 'au-editing': edits.able }]}
 		{@attach edits.listen}
 	>
 		{#each visible as item, i (i)}

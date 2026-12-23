@@ -40,9 +40,7 @@
 	 * Tells whether the block's fence takes a name here: editing on, a block of the page's own file
 	 * (not one it embeds), whose fence names its language (base64 decoded names none to name it by).
 	 */
-	const nameable = $derived(
-		!!s.edit?.on && path[0] === 'blocks' && !block.decoded
-	);
+	const nameable = $derived(!!s.edit && path[0] === 'blocks' && !block.decoded);
 	/** Keeps a CSV a table at any size, one row included, as a markdown table stays one; an option's `view` still wins. */
 	const fieldOptions = $derived.by(() => {
 		const given = optionsAt(s, path);

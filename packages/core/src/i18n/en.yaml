@@ -2400,6 +2400,8 @@ table:
   # The editor the preview runs in refused the change: the file is read-only there, or too large for
   # it to take. Nothing was written.
   editRefused: "The editor didn't take the change: the file is read-only or too large here."
+  # Said beside a value when a key or a click asks to change it while the Edit button is off.
+  editOff: 'Edit is off. Press E to change it.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Calculated'

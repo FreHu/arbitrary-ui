@@ -28,7 +28,7 @@ import {
 	type ShownValue
 } from '../value-field';
 import type { ColumnModel } from './column-model.svelte';
-import { DoubleClicks, hasOwnClick, SHOWN_ARROW } from './double-click';
+import { Clicks, hasOwnClick, SHOWN_ARROW } from './clicks';
 import { pickedRange } from './picked-range';
 import type { FieldClose, RowEdit } from './row-commands';
 import type { RowSelection } from './selection.svelte';
@@ -53,7 +53,7 @@ export interface CellEditingHost {
 
 export class CellEditing {
 	readonly #host: CellEditingHost;
-	readonly doubleClicks = new DoubleClicks();
+	readonly clicks = new Clicks();
 
 	/** Holds a row's cell turned into a field: a value being changed, or a host's command (a file renamed in place). */
 	open = $state<{ at: Row['key']; edit: RowEdit }>();
@@ -67,7 +67,7 @@ export class CellEditing {
 	/** Marks the row whose open text, still being written, closes once it is. */
 	#closing: Row['key'] | undefined;
 
-	/** Tells whether the table's cells can be changed: the host writes the text, and they are its values. */
+	/** Tells whether the table's cells can be changed: Edit values is on, and they are the text's values. */
 	readonly able = $derived.by(() => {
 		const { settings, elsewhere, ownRows } = this.#host;
 		return (
@@ -83,9 +83,7 @@ export class CellEditing {
 	 */
 	readonly columns = $derived.by(() => {
 		const { settings, ownRows, path } = this.#host;
-		return settings.edit?.on && ownRows()
-			? settings.edit.table(path())
-			: undefined;
+		return ownRows() ? settings.edit?.table(path()) : undefined;
 	});
 
 	constructor(host: CellEditingHost) {
@@ -119,35 +117,32 @@ export class CellEditing {
 	}
 
 	/**
-	 * Changes the cell a click or a double-click landed on, or says why it can't be; tells whether it did.
-	 * A cell that opens in the row below is left to its arrow, or to the click that opened it. With Edit
-	 * values on a link in a cell is text (.au-editing), and a click on it is one on the text.
+	 * Changes the cell a click landed on, or says why it can't be; tells whether it did. A cell that opens in
+	 * the row below is left to its arrow, or to the click that opened it. A link in a cell is text while
+	 * Edit values is on (.au-editing), and a click on it is one on the text.
 	 */
 	press = (e: MouseEvent): boolean => {
-		const { settings: s, selection: sel, grid } = this.#host;
-		const on = !!s.edit?.on;
-		if (!this.able || (sel.on && !on)) return false;
+		const { selection: sel, grid } = this.#host;
+		if (!this.able) return false;
 		const target = e.target as Element;
 		const at = sel.cellOf(target);
 		if (!at || target.closest(HOLDERS) !== grid()) return false;
 		const { row, column, cell } = at;
 		const v = row.cells[column];
-		const acts = on ? !!target.closest('button, input') : hasOwnClick(target);
 		return (
-			this.doubleClicks.starts(e, on, v, cell, acts)
+			this.clicks.starts(e, v, !!target.closest('button, input'))
 			&& (typeof v === 'string' || !this.opensAt(row, column))
 			&& this.change(row, column, cell)
 		);
 	};
 
 	/**
-	 * Changes a value shown in full, by a cell's gestures: on a card or on its line under the row, in
-	 * `el`, or the text open below its cell.
+	 * Changes a value shown in full on a click: on a card, on its line under the row, or a text open below
+	 * its cell.
 	 */
-	pressIn(e: MouseEvent, row: Row, c: ColumnKey, el?: Element) {
-		const { settings: s, selection: sel } = this.#host;
-		if (!this.able || sel.on) return;
-		if (!this.doubleClicks.starts(e, !!s.edit?.on, row.cells[c], el)) return;
+	pressIn(e: MouseEvent, row: Row, c: ColumnKey) {
+		if (!this.able || this.#host.selection.on) return;
+		if (!this.clicks.starts(e, row.cells[c])) return;
 		e.stopPropagation();
 		this.change(row, c, e.currentTarget as Element);
 	}
@@ -157,11 +152,10 @@ export class CellEditing {
 	 * one takes no line, but while Edit values is on: there it can be filled.
 	 */
 	detailShown(row: Row, c: ColumnKey) {
-		const { columns: cm, settings: s } = this.#host;
 		return (
-			cm.isDetail(c)
+			this.#host.columns.isDetail(c)
 			&& (!showsNothing(row.cells[c])
-				|| (this.able && !!s.edit?.on && isPrimitive(row.cells[c])))
+				|| (this.able && isPrimitive(row.cells[c])))
 		);
 	}
 
@@ -197,15 +191,15 @@ export class CellEditing {
 
 	/**
 	 * Opens the text a click landed on, where the click has nothing else to do: nothing can be changed
-	 * there, a finger tapped it (which has no double-click), or it is a list.
+	 * there, or it is a list.
 	 */
 	openByClick(e: MouseEvent) {
-		const { settings: s, selection: sel } = this.#host;
-		if (sel.on || !this.doubleClicks.single(e) || hasOwnClick(e.target)) return;
+		const { selection: sel } = this.#host;
+		if (sel.on || !this.clicks.single(e) || hasOwnClick(e.target)) return;
 		const at = sel.cellOf(e.target as Element);
 		if (!at?.cell.querySelector(SHOWN_ARROW)) return;
 		const isText = typeof at.row.cells[at.column] === 'string';
-		if (isText && this.able && (s.edit?.on || !this.doubleClicks.touch)) return;
+		if (isText && this.able) return;
 		if (this.opensAt(at.row, at.column)) this.toggle(at.row, at.column);
 	}
 
@@ -452,7 +446,6 @@ export class CellEditing {
 			if (!row) return;
 			const column = columns[c];
 			if (cm.isDetail(column) && !this.detailShown(row, column)) continue;
-			// Also with editing off, from a cell a double-click opened.
 			if (takesField(s, this.#shown(row, column))) {
 				this.change(row, column);
 				return;

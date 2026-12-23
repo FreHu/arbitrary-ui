@@ -17,13 +17,15 @@ class Open {
 	readonly edits: ValueEdits;
 
 	readonly name: string;
+	/** Says Edit values is on. */
+	on = true;
 
 	constructor(text: string, name: string, format: TextFormat) {
 		this.text = text;
 		this.name = name;
 		this.#shown = this.#read();
 		this.edits = new ValueEdits(() => ({
-			on: true,
+			on: this.on,
 			...this.#shown,
 			format,
 			name,
@@ -559,4 +561,87 @@ describe('several changes in one write, at random', () => {
 			expect(landed.undone).toBeGreaterThan(25);
 		}
 	);
+});
+
+describe('with Edit values off', () => {
+	const TEXT =
+		'---\na: 1\n---\nIntro.\n\n- [ ] milk\n\n| id | word |\n| - | - |\n| 1 | aaa |\n\n```csv #x\nn\n1\n```\n';
+	const table = ['blocks', 1, 'rows'];
+	const intro = ['blocks', 0, 'text', 0];
+	/**
+	 * Calls each member of ValueEditing in a way that writes with editing on, or that never does. Typed by its
+	 * keys: a new one has to be listed here to compile.
+	 */
+	const calls: Record<
+		keyof ValueEditing,
+		{ writes?: true; run: (e: ValueEditing) => unknown }
+	> = {
+		write: { writes: true, run: (e) => e.write([...table, 0, 'word'], 'x') },
+		addRow: { writes: true, run: (e) => e.addRow(table, { id: '2' }) },
+		deleteRow: { writes: true, run: (e) => e.deleteRow([...table, 0]) },
+		addColumn: { writes: true, run: (e) => e.addColumn(table, 'n', 'id') },
+		deleteColumn: { writes: true, run: (e) => e.deleteColumn(table, 'id') },
+		renameColumn: {
+			writes: true,
+			run: (e) => e.renameColumn(table, 'id', 'key')
+		},
+		nameBlock: {
+			writes: true,
+			run: (e) => e.nameBlock(['blocks', 2, 'value'], 'y')
+		},
+		writeProse: { writes: true, run: (e) => e.writeProse(intro, 'Mine.') },
+		insertProse: { writes: true, run: (e) => e.insertProse(intro, 'New.') },
+		toggleTask: {
+			writes: true,
+			run: (e) => e.toggleTask(['blocks', 0, 'text', 1], 0)
+		},
+		finish: { run: (e) => e.finish() },
+		landed: { run: (e) => e.landed() },
+		opened: { run: (e) => e.opened(() => Promise.resolve(true)) },
+		started: { run: (e) => e.started() },
+		now: { run: (e) => e.now(intro) },
+		prose: { run: (e) => e.prose(intro) },
+		table: { run: (e) => e.table(table) },
+		written: { run: (e) => e.written([...table, 0, 'word']) },
+		refused: { run: (e) => e.refused([...table, 0, 'word'], 'aaa') },
+		on: { run: (e) => e.on },
+		typing: { run: (e) => e.typing },
+		landing: { run: (e) => e.landing }
+	};
+
+	it.each(Object.entries(calls))(
+		'%s writes nothing, from the document or from an editing started before',
+		async (_, { writes, run }) => {
+			const f = new Open(TEXT, 'a.md', 'markdown');
+			const before = f.edits.started();
+			f.on = false;
+			for (const e of [f.edits, before]) {
+				const said = await run(e);
+				if (writes) expect(said).toBe(t('table.editOff'));
+			}
+			expect(f.text).toBe(TEXT);
+			f.on = true;
+			expect(await run(f.edits)).not.toBe(t('table.editOff'));
+			if (writes) expect(f.text).not.toBe(TEXT);
+			else expect(f.text).toBe(TEXT);
+		}
+	);
+
+	it('Undo and Redo wait until it is on again', async () => {
+		const f = new Open(TEXT, 'a.md', 'markdown');
+		await f.edits.writeProse(intro, 'Mine.');
+		const mine = f.text;
+		f.on = false;
+		await f.edits.undo();
+		expect(f.text).toBe(mine);
+		f.on = true;
+		await f.edits.undo();
+		expect(f.text).toBe(TEXT);
+		f.on = false;
+		await f.edits.redo();
+		expect(f.text).toBe(TEXT);
+		f.on = true;
+		await f.edits.redo();
+		expect(f.text).toBe(mine);
+	});
 });

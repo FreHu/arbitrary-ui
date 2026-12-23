@@ -673,7 +673,7 @@
 			</span>
 		</span>
 	{:else if plainText && (open || (s.edit && !clamp && f.text.length <= WHOLE))}
-		<!-- Where values can be changed, a text shows whole: what a double-click picks in it is there to change. -->
+		<!-- While values are changed, a text shows whole: where a click lands in it is where its field starts. -->
 		<svelte:element
 			this={textTag}
 			{...linkTo}

@@ -1,5 +1,5 @@
-// Changes the values an object's fields or a list's items show, in place, with a table cell's
-// gestures: a double-click, or with Edit values on a click or the value's own button (Changeable.svelte).
+// Changes the values an object's fields or a list's items show, in place, with a table cell's gestures while
+// Edit values is on: a click, or the value's own button (Changeable.svelte).
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { tick, untrack } from 'svelte';
@@ -12,7 +12,7 @@ import {
 	takesField,
 	type ShownValue
 } from './value-field';
-import { DoubleClicks } from './table/double-click';
+import { Clicks } from './table/clicks';
 import { pickedRange } from './table/picked-range';
 import type { FieldClose, RowEdit } from './table/row-commands';
 import { LONG_TEXT } from './table/table-view';
@@ -77,7 +77,7 @@ export class FieldEdits {
 	readonly #slots: () => Slot[];
 	/** Says these values sit elsewhere in the text, or nowhere by themselves (notInPlace). */
 	readonly #elsewhere = notInPlace();
-	readonly #doubles = new DoubleClicks();
+	readonly #clicks = new Clicks();
 	#root: Element | undefined;
 	#open = $state.raw<{ at: string; edit: RowEdit }>();
 
@@ -92,17 +92,12 @@ export class FieldEdits {
 		);
 	}
 
-	/** Tells whether the values can be changed at all: the host writes the text, and they are its. */
+	/** Tells whether the values can be changed: Edit values is on, and they are the text's. */
 	get able() {
 		return (
 			!!this.#s.edit
 			&& (this.#elsewhere === undefined || this.#elsewhere === 'elsewhere')
 		);
-	}
-
-	/** Tells whether a click changes a value: Edit values is on. */
-	get on() {
-		return this.able && !!this.#s.edit?.on;
 	}
 
 	/** Gives the field a value is being changed in. */
@@ -112,7 +107,7 @@ export class FieldEdits {
 
 	/** Says why a value can't be changed, while Edit values is on; undefined for one that can. */
 	readonly(path: Path, value: unknown): string | undefined {
-		if (!this.on) return undefined;
+		if (!this.able) return undefined;
 		return this.#elsewhere
 			? t('table.editPlace')
 			: readonlyReason(this.#s, path, value);
@@ -123,11 +118,10 @@ export class FieldEdits {
 		if (!this.able) return;
 		this.#root = root;
 		const on: [string, (e: never) => void][] = [
-			['pointerdown', this.#doubles.pointerdown],
-			['mousedown', this.#doubles.mousedown],
-			['mouseup', this.#doubles.mouseup],
+			['pointerdown', this.#clicks.pointerdown],
+			['mousedown', this.#clicks.mousedown],
+			['mouseup', this.#clicks.mouseup],
 			['click', this.#press],
-			['dblclick', this.#press],
 			['keydown', this.#keydown]
 		];
 		for (const [name, f] of on) root.addEventListener(name, f as EventListener);
@@ -148,8 +142,7 @@ export class FieldEdits {
 
 	#press = (e: MouseEvent) => {
 		const at = this.#slotOf(e.target);
-		if (at && this.#doubles.starts(e, this.on, at.slot.value, at.el))
-			this.#start(e, at);
+		if (at && this.#clicks.starts(e, at.slot.value)) this.#start(e, at);
 	};
 
 	#keydown = (e: KeyboardEvent) => {
@@ -161,7 +154,7 @@ export class FieldEdits {
 	#start(e: Event, { slot, el }: { slot: Slot; el: HTMLElement }) {
 		// Not the table's or the object's around this one.
 		e.stopPropagation();
-		if (e.type !== 'dblclick') e.preventDefault();
+		e.preventDefault();
 		this.#change(slot, el);
 	}
 

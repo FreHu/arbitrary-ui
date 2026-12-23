@@ -486,7 +486,7 @@ export class TableCells {
 					.join('\n') || undefined,
 			worked: this.#filledTitle(row, c),
 			readonly:
-				pivot || !this.#host.settings.edit?.on
+				pivot || !this.#host.settings.edit
 					? undefined
 					: this.readonlyTitle(row, c),
 			keyMark: at ? keyMarkAt(s, at) : undefined,

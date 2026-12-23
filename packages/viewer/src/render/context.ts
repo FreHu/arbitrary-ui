@@ -51,10 +51,9 @@ export interface Paging {
 /** Names the aui files a comparison's rules come from (openTogether). */
 export type { RulesFrom };
 
-/** Holds the settings every render component reads. Getters, so components react when they change. */
-/** Describes how a view edits a value of the document in place, where its host can write the text. */
+/** Describes how a view edits a value of the document in place, while Edit values is on. */
 export interface ValueEditing {
-	/** Says the reader turned editing on. */
+	/** Says editing is still on: what holds this past its end writes nothing. */
 	readonly on: boolean;
 	/**
 	 * Gives the value at `path` (as the page shows it) as written in the text, for a field to start
@@ -210,8 +209,13 @@ export interface RenderSettings {
 	readonly text?: DocumentText;
 	/** Reads the text again for how its numbers are spelled (`16.90`), for what writes the values shown out as text. */
 	readonly spellNumbers?: () => void;
-	/** Edits a value in place (ValueEditing), where the host writes the text and the page shows its values, some masked. */
+	/**
+	 * Edits a value in place (ValueEditing), where the page shows the text's values, some masked. There only while
+	 * Edit values is on: whatever changes the document goes through it, so with it off there is nothing to write with.
+	 */
 	readonly edit?: ValueEditing;
+	/** Tells whether the document can be changed here, Edit values on or off: for saying where that is. */
+	readonly canEdit?: boolean;
 	/** Tells whether masks cover any value of the document: a search says that those aren't searched. */
 	readonly masks?: boolean;
 	/** Tells whether a mask hides the value at a path, or part of it: it can't be changed. Unset, none does. */

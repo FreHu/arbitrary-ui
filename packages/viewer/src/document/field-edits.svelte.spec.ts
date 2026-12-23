@@ -38,9 +38,7 @@ const field = (name: string) =>
 /** Reads the tooltip shown last: a click from code sends no press to hide the one before. */
 const said = () =>
 	[...document.querySelectorAll('.au-tooltip')].at(-1)?.textContent;
-const press = (key: string) => page.elementLocator(value(key)).dblClick();
-/** Waits out what a field would need to open. */
-const wait = () => new Promise((r) => setTimeout(r, 100));
+const press = (key: string) => page.elementLocator(value(key)).click();
 
 /** Shows a JSON document, Edit values on or off. */
 async function show(on: boolean, text = ORDER, more: Partial<ViewerDoc> = {}) {
@@ -52,8 +50,8 @@ async function show(on: boolean, text = ORDER, more: Partial<ViewerDoc> = {}) {
 }
 
 describe('an object’s field', () => {
-	it('changes on a double-click at any depth, only its characters in the text, and Ctrl+Z takes it back', async () => {
-		const { host, changes } = await show(false);
+	it('changes at any depth, only its characters in the text, and Ctrl+Z takes it back', async () => {
+		const { host, changes } = await show(true);
 		await press('city');
 		await expect.element(field('City')).toHaveValue('Brno');
 		await userEvent.keyboard('Praha{Enter}');
@@ -79,7 +77,7 @@ describe('an object’s field', () => {
 			.toBe(ORDER.replace('07-12T', '07-20T').replace('10.50', '8.20'));
 	});
 
-	it('fills an empty value and null, and flips a yes or no only with Edit values on', async () => {
+	it('fills an empty value and null, and flips a yes or no', async () => {
 		const { host } = await show(true);
 		value('note').click();
 		await userEvent.fill(field('Note'), 'gift');
@@ -96,17 +94,6 @@ describe('an object’s field', () => {
 					.replace('null', '"SUMMER"')
 					.replace('false', 'true')
 			);
-	});
-
-	it('leaves yes or no, and a link, to the first click with Edit values off', async () => {
-		const { changes } = await show(false);
-		await press('paid');
-		const link = value('site').querySelector('a')!;
-		link.addEventListener('click', (e) => e.preventDefault());
-		await page.elementLocator(link).dblClick();
-		await wait();
-		expect(document.querySelector('.rename')).toBeNull();
-		expect(changes).toEqual([]);
 	});
 
 	it('goes on with Tab and Shift+Tab past what has nothing to type; Enter and Esc stay', async () => {
@@ -153,7 +140,7 @@ describe('an object’s field', () => {
 	});
 
 	it('shows a long text whole, and changes it in a field as tall, its line breaks kept', async () => {
-		const { host } = await show(false);
+		const { host } = await show(true);
 		expect(value('text').textContent).toContain(LONG);
 		await press('text');
 		const area = field('Text');
@@ -189,7 +176,7 @@ describe('an object’s field', () => {
 	});
 
 	it('is refused under the field where the host can’t write it', async () => {
-		await show(false, ORDER, {
+		await show(true, ORDER, {
 			writeText: () => Promise.resolve('Read-only here.')
 		});
 		await press('city');
@@ -205,23 +192,23 @@ describe('a value in a list or a table’s item', () => {
 	it('changes in an object inside a list, the right item’s', async () => {
 		const text =
 			'{"list":[{"a":{"x":1,"y":"p"}},"some words that are longer than a chip takes",{"b":{"x":1,"z":"q"}}]}';
-		const { host } = await show(false, text);
+		const { host } = await show(true, text);
 		const z = value('z');
-		await page.elementLocator(z).dblClick();
+		await page.elementLocator(z).click();
 		await userEvent.keyboard('new{Enter}');
 		await expect.poll(() => host.text).toBe(text.replace('"q"', '"new"'));
 		await page
 			.elementLocator(
 				document.querySelector('.au-item[data-index="1"] .content')!
 			)
-			.dblClick();
+			.click();
 		await expect
 			.element(field(t('value.listItem', { n: '2' })))
 			.toHaveValue('some words that are longer than a chip takes');
 	});
 
 	it('changes in an item opened from a table', async () => {
-		const { host } = await show(false);
+		const { host } = await show(true);
 		document
 			.querySelectorAll<HTMLElement>(
 				'.au-table td[data-key="size"] .au-expand'
@@ -240,11 +227,11 @@ describe('a value in a list or a table’s item', () => {
 	it('changes in the cells of a record shown as a table with a Key column', async () => {
 		const text =
 			'{"cz":{"name":"Czechia","vat":21},"sk":{"name":"Slovakia","vat":20},"at":{"name":"Austria","vat":20}}';
-		const { host } = await show(false, text);
+		const { host } = await show(true, text);
 		const vat = document.querySelectorAll<HTMLElement>(
 			'.au-table tbody td[data-key="vat"]'
 		)[1];
-		await page.elementLocator(vat).dblClick();
+		await page.elementLocator(vat).click();
 		await userEvent.keyboard('23{Enter}');
 		await expect
 			.poll(() => host.text)
@@ -264,7 +251,7 @@ describe('a value in a list or a table’s item', () => {
 			`.details > [data-key="${key}"] .detail-value`
 		)[row];
 
-	it('changes on a card, Tab going on in it; an empty value can be filled with Edit values on', async () => {
+	it('changes on a card, Tab going on in it; an empty value can be filled', async () => {
 		const options = { auiOptions: { $: { cards: true } } };
 		const { host } = await show(true, ITEMS, options);
 		await expect.poll(() => onCard(0, 'price')).toBeTruthy();
@@ -283,19 +270,6 @@ describe('a value in a list or a table’s item', () => {
 		onCard(0, 'sold').click();
 		await expect.poll(() => host.text).toContain('"sold": false\n  },');
 	});
-
-	it('changes on a card from a double-click with Edit values off', async () => {
-		const { host } = await show(false, ITEMS, {
-			auiOptions: { $: { cards: true } }
-		});
-		await expect.poll(() => onCard(0, 'note')).toBeTruthy();
-		await page.elementLocator(onCard(0, 'note')).dblClick();
-		await userEvent.keyboard('Ash{Enter}');
-		await expect.poll(() => host.text).toBe(ITEMS.replace('Oak', 'Ash'));
-		await page.elementLocator(onCard(1, 'sold')).dblClick();
-		await wait();
-		expect(host.text).toBe(ITEMS.replace('Oak', 'Ash'));
-	});
 });
 
 describe('a markdown file’s block of data', () => {
@@ -304,7 +278,7 @@ describe('a markdown file’s block of data', () => {
 
 	it('changes a nested field in the block, the rest of the file as it was', async () => {
 		const text = md('json', '{"server": {"host": "local", "port": 80}}');
-		const { host } = editing(text, 'setup.md', false);
+		const { host } = editing(text, 'setup.md');
 		await expect.poll(() => value('host')).toBeTruthy();
 		await press('host');
 		await userEvent.keyboard('remote{Enter}');
@@ -312,11 +286,7 @@ describe('a markdown file’s block of data', () => {
 	});
 
 	it('says a format that isn’t written yet as the reason', async () => {
-		editing(
-			md('yaml', 'server:\n  host: local\n  port: 80'),
-			'setup.md',
-			false
-		);
+		editing(md('yaml', 'server:\n  host: local\n  port: 80'), 'setup.md');
 		await expect.poll(() => value('host')).toBeTruthy();
 		await press('host');
 		await expect.poll(said).toBe(t('table.editFormat'));

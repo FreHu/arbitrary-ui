@@ -608,6 +608,8 @@ export class ValueEdits implements ValueEditing {
 		const made = whole.#inTurn(async () => {
 			const d = whole.#doc();
 			if (!d.write) return t(REFUSED.place);
+			// Every change passes here or through #step: neither writes while Edit values is off.
+			if (!d.on) return t('table.editOff');
 			const text = whole.#text();
 			const at = whole.#after(was, from.text, text);
 			if (
@@ -734,7 +736,7 @@ export class ValueEdits implements ValueEditing {
 	#step = (back: boolean) =>
 		this.#inTurn(async () => {
 			const d = this.#doc();
-			if (!d.write) return;
+			if (!d.write || !d.on) return;
 			const text = this.#text();
 			this.#follow(text);
 			const [from, to] = back
@@ -769,12 +771,11 @@ export class ValueEdits implements ValueEditing {
 	redo = () => this.#step(false);
 
 	/**
-	 * Takes Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y while editing is on, or a change was made with it off (a cell
-	 * double-clicked), and no field has the keys (a field's undo is its own typing). Says whether the key was its own.
+	 * Takes Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y while editing is on and no field has the keys (a field's undo is
+	 * its own typing). Says whether the key was its own. What was changed is kept while editing is off.
 	 */
 	key(e: KeyboardEvent): boolean {
-		const made = this.#done.length + this.#undone.length > 0;
-		if (!this.on && !made) return false;
+		if (!this.on) return false;
 		if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
 		if (typingIn(e)) return false;
 		const k = e.key.toLowerCase();

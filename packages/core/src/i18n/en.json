@@ -983,6 +983,7 @@
 	"table.editLostTyped": "The text changed under the open field, so it closed. What you typed wasn't saved.",
 	"table.editLostCopy": "Copy what I typed",
 	"table.editRefused": "The editor didn't take the change: the file is read-only or too large here.",
+	"table.editOff": "Edit is off. Press E to change it.",
 	"table.calculated": "Calculated",
 	"table.calculatedHere": "Calculated column",
 	"table.chooseColumns": "Choose columns",

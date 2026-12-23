@@ -274,7 +274,7 @@
 	function editable(node: HTMLElement) {
 		void html;
 		const edit = s.edit;
-		if (!path || !edit?.on) return;
+		if (!path || !edit) return;
 		return proseEditing(node, path, edit, contexts);
 	}
 </script>

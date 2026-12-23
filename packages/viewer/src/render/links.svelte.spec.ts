@@ -15,7 +15,10 @@ function links(column: string): (HTMLAnchorElement | null)[] {
 }
 
 /** Stands for a host that can write values: a text is drawn to be changed. */
-const EDITING = { on: false } as Partial<ValueEditing> as ValueEditing;
+const EDITING = {
+	on: true,
+	table: () => undefined
+} as Partial<ValueEditing> as ValueEditing;
 
 describe('values that link somewhere', () => {
 	it('coordinates open a map, and still read as numbers', async () => {

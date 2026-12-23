@@ -33,6 +33,7 @@
 	import InsertGap from './InsertGap.svelte';
 	import { OWN_CLICK, type Draft } from './prose-editing';
 	import { whenFree } from '../when-free';
+	import { sayLost } from '../lost-edit';
 
 	/**
 	 * Renders a markdown file: its front matter as fields, then its text in order, each GFM table a table
@@ -113,11 +114,11 @@
 	});
 
 	$effect(() => {
-		if (s.edit?.on) preloadLive();
+		if (s.edit) preloadLive();
 	});
 
 	/** Tells whether new elements can be put down: editing on, the page's own file, not one it embeds. */
-	const inserts = $derived(!embedded && path.length === 0 && !!s.edit?.on);
+	const inserts = $derived(!embedded && path.length === 0 && !!s.edit);
 
 	/** Names the front matter where Edit values reads and writes it. */
 	const FRONT = ['frontMatter'];
@@ -125,7 +126,7 @@
 	const editsFront = $derived(
 		!embedded
 			&& path.length === 0
-			&& !!s.edit?.on
+			&& !!s.edit
 			&& s.edit.prose(FRONT) !== undefined
 	);
 	/** Holds the front matter's open field: what it held when opened, and what is typed. */
@@ -135,6 +136,13 @@
 	const frontSource = $derived(
 		editsFront || front ? s.edit?.prose(FRONT) : undefined
 	);
+	// Ended by the host with something typed: said, as nothing can take it any more.
+	$effect(() => {
+		if (s.edit || !front) return;
+		const { was, draft } = front;
+		if (!draft.busy && draft.text !== was) sayLost(draft.text);
+		front = undefined;
+	});
 	const openFront = () => whenFree(s.edit, showFront);
 	function showFront() {
 		const source = s.edit?.prose(FRONT);
@@ -262,7 +270,7 @@
 			{:else if !embedded}
 				<!-- An empty file, read as a document to write into: said, and how to start where the host writes. -->
 				<p class="empty">
-					{s.edit ? t('value.markdownEmpty') : t('app.noDocument')}
+					{s.canEdit ? t('value.markdownEmpty') : t('app.noDocument')}
 				</p>
 			{/if}
 		{:else if inserts && s.edit && doc.blocks.length === 0}

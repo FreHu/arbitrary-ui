@@ -29,7 +29,7 @@
 		/>
 	{:else}
 		{@render shown()}
-		{#if edits.on && why === undefined}
+		{#if edits.able && why === undefined}
 			{@render changeButton(label, value)}
 		{/if}
 	{/if}

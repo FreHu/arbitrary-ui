@@ -1236,6 +1236,7 @@ export interface MessageArgs {
 	'table.editLostCopy': never;
 	'table.editLostTyped': never;
 	'table.editNewLine': { key: string | number };
+	'table.editOff': never;
 	'table.editPlace': never;
 	'table.editRefused': never;
 	'table.editSeveral': never;

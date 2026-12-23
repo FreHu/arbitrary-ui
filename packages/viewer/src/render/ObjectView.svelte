@@ -393,7 +393,7 @@
 {/if}
 <!-- A container, so the label column folds by the space this object gets, not the screen. -->
 <div
-	class={['au-object', { 'au-editing': edits.on }]}
+	class={['au-object', { 'au-editing': edits.able }]}
 	id={variant ? `${uid}-fields` : undefined}
 	role={open === undefined ? undefined : 'tabpanel'}
 	aria-labelledby={open === undefined ? undefined : tabId(open)}

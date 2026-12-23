@@ -249,7 +249,8 @@
 		tables={read.tables}
 		source={read.source}
 		text={read.text}
-		edit={editable ? valueEdits : undefined}
+		edit={editable && doc.editing ? valueEdits : undefined}
+		canEdit={editable}
 		duplicates={read.duplicates}
 		{spellings}
 		{scheme}

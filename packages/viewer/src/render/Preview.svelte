@@ -164,6 +164,7 @@
 		source,
 		text,
 		edit,
+		canEdit = false,
 		markPaths = false,
 		log = false,
 		tables,
@@ -227,8 +228,10 @@
 		source?: DocSource;
 		/** Holds the text `value` was read from, when the host has it: a value shown as code shows it as written. */
 		text?: DocumentText;
-		/** Edits a value in place, for a host that writes the text (see ValueEditing). */
+		/** Edits a value in place while Edit values is on, for a host that writes the text (see ValueEditing). */
 		edit?: ValueEditing;
+		/** Tells whether the host can write this document's text, Edit values on or off. */
+		canEdit?: boolean;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
 		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
@@ -549,6 +552,16 @@
 	const images = pageWebImages(() => imageAnswers ?? ownAnswers);
 	/** Shows only the value at `at`, a path in the document (Show only this). */
 	const onlyThis = (at: Path) => showOnly(choices, at);
+	/**
+	 * Tells whether the values shown are the text's own, for editing them. A selected value isn't at its place in the
+	 * text: nothing of it is edited. Of a masked document, what the masks leave is; in markdown, a text's
+	 * field would show what they hide.
+	 */
+	const editsShown = () =>
+		doc.value === value
+		|| (masked !== asRead
+			&& unmaskedDoc.value === value
+			&& !(value instanceof MarkdownDoc));
 	const rendering: RenderSettings = {
 		get fileOptions() {
 			return auiOptions;
@@ -626,15 +639,11 @@
 			const read = parseSpelled(text.text, text.format);
 			carrySpellings(valueAt(read, shownPath), doc.value);
 		},
-		// A selected value isn't at its place in the text: nothing of it is edited. Of a masked document,
-		// what the masks leave is; in markdown, a text's field would show what they hide.
 		get edit() {
-			if (doc.value === value) return edit;
-			return masked !== asRead
-				&& unmaskedDoc.value === value
-				&& !(value instanceof MarkdownDoc)
-				? edit
-				: undefined;
+			return edit && editsShown() ? edit : undefined;
+		},
+		get canEdit() {
+			return canEdit && editsShown();
 		},
 		maskedAt(at: Path) {
 			if (masked === asRead || listed) return false;

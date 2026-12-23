@@ -57,7 +57,7 @@
 			places?: PlaceOf;
 			/** Changes the value here, in place of showing it. */
 			field?: { edit: RowEdit; ondone: (how: FieldClose) => void };
-			/** Hears a click or a double-click on a text, which may start changing it. */
+			/** Hears a click on a text, which may start changing it. */
 			onpress?: (e: MouseEvent) => void;
 		};
 	} = $props();
@@ -145,7 +145,6 @@
 			data-path={pathAttr(s, at)}
 			class="opened open-cell"
 			onclick={open.long ? open.onpress : undefined}
-			ondblclick={open.long ? open.onpress : undefined}
 		>
 			<div
 				class="open-body"

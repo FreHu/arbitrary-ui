@@ -1013,7 +1013,7 @@
 			|| (e.key === 'Enter'
 				&& e.target === grid
 				&& !(e.shiftKey || e.ctrlKey || e.altKey || e.metaKey));
-		if (opens && s.edit?.on && sel.activeColumn !== undefined) {
+		if (opens && s.edit && sel.activeColumn !== undefined) {
 			const row = sel.activeRow;
 			if (row && editing.change(row, sel.activeColumn)) {
 				e.preventDefault();
@@ -1418,7 +1418,7 @@
 						'au-table rows-table',
 						{
 							windowed,
-							'au-editing': s.edit?.on && !pivot && !placeOf,
+							'au-editing': s.edit && !pivot && !placeOf,
 							'au-fixed': fixedWidths,
 							'au-cards': cm.cards,
 							'au-cards-grid': cardGrid,
@@ -1441,13 +1441,12 @@
 					onkeydown={onBoxKey}
 					oncopy={onTableCopy}
 					oncontextmenu={(e) => cellMenuFromKeys(e, e.currentTarget)}
-					onpointerdown={editing.doubleClicks.pointerdown}
+					onpointerdown={editing.clicks.pointerdown}
 					onmousedown={(e) => {
-						editing.doubleClicks.mousedown(e);
+						editing.clicks.mousedown(e);
 						sel.startDrag(e);
 					}}
-					onmouseup={editing.doubleClicks.mouseup}
-					ondblclick={editing.press}
+					onmouseup={editing.clicks.mouseup}
 					onmouseover={(e) => sel.dragOver(e)}
 					role={cursorOn ? 'grid' : undefined}
 					aria-multiselectable={sel.on || undefined}
@@ -2368,10 +2367,9 @@
 								     fields carry their own. -->
 								{const plain = $derived(isPrimitive(row.cells[c]))}
 								{const field = $derived(editing.at(row, c))}
-								{const press = (e: MouseEvent) =>
-									editing.pressIn(e, row, c, e.currentTarget as Element)}
+								{const press = (e: MouseEvent) => editing.pressIn(e, row, c)}
 								{const readonly = $derived(
-									plain && editing.able && s.edit?.on
+									plain && editing.able
 										? cellModel.readonlyTitle(row, c)
 										: undefined
 								)}
@@ -2387,7 +2385,6 @@
 									]}
 									{@attach tooltip(() => readonly)}
 									onclick={plain ? press : undefined}
-									ondblclick={plain ? press : undefined}
 									data-path={isPrimitive(row.cells[c]) && (!pivot || placeOf)
 										? pathAttr(s, cellModel.cellPath(row, c))
 										: undefined}
@@ -2406,7 +2403,7 @@
 											fieldOptions={cm.columnOptions.get(c)}
 											open
 										/>
-										{#if editing.able && s.edit?.on && !readonly}
+										{#if editing.able && !readonly}
 											{@render changeButton(cm.labelOf(c), row.cells[c])}
 										{/if}
 									{:else}

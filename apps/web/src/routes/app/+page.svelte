@@ -1243,8 +1243,6 @@
 	// the text the value was read from, which typing may have left behind; `write` checks the text now.
 	const valueEdits = $derived.by(() => {
 		const doc = shown;
-		// With Edit values off, a cell double-clicked: said at the first change, as turning it on would have.
-		let said = false;
 		return new ValueEdits(() => ({
 			on: editing && canEdit,
 			text: parsed.readFrom ?? '',
@@ -1252,11 +1250,7 @@
 			value: parsed.value,
 			name: doc.dataName,
 			reading: parsed.reading,
-			write: (c) => {
-				if (!editing && !said) sayIfRefused();
-				said = true;
-				return Promise.resolve(od.write(c));
-			},
+			write: (c) => Promise.resolve(od.write(c)),
 			// The options name the column or block: the aui file follows, and is written beside the file as edited.
 			renamed: (r) => {
 				if (doc === od.shown)
@@ -1961,7 +1955,8 @@
 				schemaFiles={settings.schemaFiles}
 				source={parsed.source}
 				text={parsed.text}
-				edit={canEdit ? valueEdits : undefined}
+				edit={canEdit && editing ? valueEdits : undefined}
+				{canEdit}
 				markPaths
 				log={parsed.format === 'log'}
 				tables={parsed.tables}

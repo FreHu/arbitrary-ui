@@ -56,6 +56,7 @@
 		source,
 		text,
 		edit,
+		canEdit,
 		duplicates,
 		keyNotes,
 		spellings,
@@ -113,8 +114,10 @@
 		source?: DocSource;
 		/** Holds the text `value` was read from (see Preview): what a value shown as code shows. */
 		text?: DocumentText;
-		/** Edits a value in place, for a host that writes the text (see Preview). */
+		/** Edits a value in place while Edit values is on (see Preview). */
 		edit?: ValueEditing;
+		/** Tells whether the host can write this document's text, Edit values on or off. */
+		canEdit?: boolean;
 		/** Lists the keys written more than once in an object of the text (see Preview). */
 		duplicates?: DuplicateKey[];
 		/** Holds notes on keys, shown as a repeated key's are (see Preview). */
@@ -193,6 +196,7 @@
 		{source}
 		{text}
 		{edit}
+		{canEdit}
 		{duplicates}
 		{keyNotes}
 		format={settings.format}

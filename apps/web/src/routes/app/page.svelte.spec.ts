@@ -2250,7 +2250,7 @@ describe('values changed in the preview', () => {
 		await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.255'));
 	});
 
-	it('start with a double-click too, Edit values off; a file the browser won’t save says so at the first one', async () => {
+	it('start only with Edit values on, which says so for a file the browser won’t save', async () => {
 		const field = await openStock();
 		// Refused as Chrome refuses a hidden home folder.
 		const refused = vi
@@ -2259,13 +2259,11 @@ describe('values changed in the preview', () => {
 		onTestFinished(() => refused.mockRestore());
 		const said = page.getByText(t('files.editBlocked', { name: 'stock.csv' }));
 		await page.elementLocator(price(0)).dblClick();
-		await expect.element(field).toHaveFocus();
+		await new Promise((r) => setTimeout(r, 100));
+		expect(field.query()).toBeNull();
 		expect(said.query()).toBeNull();
-		await userEvent.keyboard('16.50{Enter}');
-		await expect.poll(() => price(0)?.textContent?.trim()).toBe('16.50');
+		await page.getByRole('button', { name: t('document.edit') }).click();
 		await expect.element(said).toBeVisible();
-		await userEvent.keyboard('{Control>}z{/Control}');
-		await expect.poll(() => price(0)?.textContent?.trim()).toBe('10.50');
 	});
 
 	it('aren’t offered for files compared, and are for one file', async () => {

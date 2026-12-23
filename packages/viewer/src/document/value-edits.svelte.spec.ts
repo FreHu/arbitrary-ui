@@ -5,16 +5,10 @@ import { EditorView } from '@codemirror/view';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import '../render/layout.css';
-import type { ViewerDoc } from '../types';
 import { mountViewer } from '../mount.svelte';
 import { viewerDoc } from './doc-testing';
 import { editing } from './value-edits-testing';
-import {
-	fromMore,
-	heading,
-	rightClick,
-	withPlugin
-} from '../render/table-testing';
+import { heading, rightClick, withPlugin } from '../render/table-testing';
 import FenceTesting from '../render/FenceTesting.svelte';
 
 const CSV = 'sku,price,note\nA-1,10.50,"big, red"\nB-2,20.00,\nC-3,30.00,x\n';
@@ -25,6 +19,18 @@ const cell = (row: number, key: string) =>
 	)[row];
 const field = (column: string) =>
 	page.getByRole('textbox', { name: t('table.editCell', { column }) });
+
+/** Shows the CSV and changes its first price, as typing it and Enter do. */
+async function priceChanged() {
+	const shown = editing(CSV);
+	await expect.poll(() => cell(0, 'price')).toBeTruthy();
+	cell(0, 'price').click();
+	await userEvent.fill(field('Price'), '11.25');
+	await userEvent.keyboard('{Enter}');
+	const changed = CSV.replace('10.50', '11.25');
+	await expect.poll(() => shown.host.text).toBe(changed);
+	return { ...shown, changed };
+}
 
 describe('editing a table’s cell', () => {
 	it('opens the cell as a field holding the value as written in the file, and writes the one range', async () => {
@@ -277,153 +283,36 @@ describe('editing a table’s cell', () => {
 });
 
 describe('a double-click with Edit values off', () => {
-	const at = (row: number, key: string) => page.elementLocator(cell(row, key));
-	const anyField = () =>
-		document.querySelector('.au-table input:not([type=checkbox])');
-	const said = () => document.querySelector('.au-tooltip')?.textContent;
-	/** Shows `text` with Edit values off, the table drawn. */
-	async function off(text = CSV, more: Partial<ViewerDoc> = {}, name?: string) {
-		const e = editing(text, name, false, more);
-		await expect.poll(() => cell(0, 'sku')).toBeTruthy();
-		return e;
-	}
-	/** Waits out what a field would need to open. */
-	const wait = () => new Promise((r) => setTimeout(r, 100));
-
-	it('opens that one cell, its whole value selected, and Edit values stays off', async () => {
-		const { host } = await off();
-		await at(0, 'price').dblClick();
-		await expect.element(field('Price')).toHaveFocus();
-		const input = field('Price').element() as HTMLInputElement;
-		expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
-		expect(document.querySelector('.au-editing')).toBeNull();
-		await userEvent.keyboard('16.50{Enter}');
-		await expect.poll(() => host.text).toBe(CSV.replace('10.50', '16.50'));
-		expect(anyField()).toBeNull();
-		// Off still: a click opens nothing.
-		await at(1, 'price').click();
-		await wait();
-		expect(anyField()).toBeNull();
-	});
-
-	it('writes nothing for a value left as it was, or on Esc', async () => {
-		const { changes } = await off();
-		await at(0, 'sku').dblClick();
-		await expect.element(field('SKU')).toHaveFocus();
-		await userEvent.keyboard('{Enter}');
-		await expect.poll(anyField).toBeNull();
-		await at(0, 'sku').dblClick();
-		await expect.element(field('SKU')).toHaveFocus();
-		await userEvent.keyboard('Z{Escape}');
-		await expect.poll(anyField).toBeNull();
-		expect(changes).toEqual([]);
-	});
-
-	it('goes on to the next cell on Tab, and Ctrl+Z takes the change back', async () => {
-		const { host } = await off();
-		await at(0, 'sku').dblClick();
-		await expect.element(field('SKU')).toHaveFocus();
-		await userEvent.keyboard('Z-9{Tab}');
-		await expect.element(field('Price')).toHaveFocus();
-		await expect.poll(() => host.text).toBe(CSV.replace('A-1', 'Z-9'));
-		await userEvent.keyboard('{Escape}{Control>}z{/Control}');
-		await expect.poll(() => host.text).toBe(CSV);
-	});
-
-	it('isn’t a drag, nor a click with a key held', async () => {
-		await off();
-		for (const key of ['Shift', 'Control', 'Alt']) {
-			await userEvent.keyboard(`{${key}>}`);
-			await at(0, 'sku').dblClick();
-			await userEvent.keyboard(`{/${key}}`);
-			await wait();
-			expect(anyField()).toBeNull();
-		}
-		// Pressed twice, the second press dragged along the text: it selects.
-		const td = cell(0, 'note');
-		const send = (type: string, detail: number, x: number) =>
-			td.dispatchEvent(
-				new MouseEvent(type, { bubbles: true, detail, clientX: x, clientY: 5 })
-			);
-		send('mousedown', 1, 10);
-		send('mouseup', 1, 10);
-		send('mousedown', 2, 10);
-		send('mouseup', 2, 30);
-		send('dblclick', 2, 30);
-		await wait();
-		expect(anyField()).toBeNull();
-	});
-
-	it('changes nothing for a finger', async () => {
-		await off();
-		const td = cell(0, 'sku');
-		td.dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })
-		);
-		td.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, detail: 1 }));
-		td.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
-		await wait();
-		expect(anyField()).toBeNull();
-	});
-
-	it('leaves a list, a link, and yes or no to the first click', async () => {
-		const text = JSON.stringify([
-			{
-				sku: 'A',
-				tags: { a: 1, b: { c: 2 } },
-				site: 'https://a.test/x',
-				ok: true
-			},
-			{
-				sku: 'B',
-				tags: { a: 2, b: { c: 3 } },
-				site: 'https://b.test/x',
-				ok: false
-			}
-		]);
-		const { changes, target } = await off(text, {}, 'stock.json');
-		target.addEventListener('click', (e) => {
-			if ((e.target as Element).closest('a')) e.preventDefault();
-		});
-		for (const key of ['tags', 'site', 'ok']) {
-			await at(0, key).dblClick();
-			await wait();
-			expect(anyField()).toBeNull();
-			expect(said()).toBeUndefined();
-		}
-		expect(changes).toEqual([]);
-	});
-
-	it('says why on a computed column’s cell, and selects the word', async () => {
-		await off(CSV, {
+	it('selects a word and opens nothing, on a text, a list or a computed value', async () => {
+		const { changes } = editing(CSV, undefined, false, {
 			auiOptions: { $: { compute: { double: 'price * 2' } } }
 		});
 		await expect.poll(() => cell(0, 'double')).toBeTruthy();
-		await at(0, 'double').dblClick();
-		await expect.poll(said).toBe(t('table.editComputed'));
-		expect(anyField()).toBeNull();
-		expect(getSelection()?.toString().trim()).not.toBe('');
-		// Gone once the pointer leaves.
-		await at(0, 'sku').hover();
-		await expect.poll(said).toBeUndefined();
+		for (const key of ['note', 'price', 'double']) {
+			await page
+				.elementLocator(cell(0, key))
+				.dblClick({ position: { x: 16, y: 14 } });
+			await new Promise((r) => setTimeout(r, 100));
+			expect(document.querySelector('.rename')).toBeNull();
+			expect(document.querySelector('.au-tooltip')).toBeNull();
+			expect(getSelection()?.toString().trim()).not.toBe('');
+		}
+		expect(changes).toEqual([]);
 	});
+});
 
-	it('selects the word where the host writes no text, or not this format', async () => {
-		await off(CSV, { writeText: undefined });
-		await at(0, 'note').dblClick({ position: { x: 16, y: 14 } });
-		await wait();
-		expect(anyField()).toBeNull();
-		expect(said()).toBeUndefined();
-		expect(getSelection()?.toString()).not.toBe('');
-	});
-
-	it('picks items as before while selecting them', async () => {
-		// Enough items for the toolbar, whose menu starts selecting.
-		await off(CSV + 'D-4,1.00,\n'.repeat(20));
-		await fromMore(t('table.selectItems'));
-		await at(0, 'sku').dblClick();
-		await wait();
-		expect(anyField()).toBeNull();
+describe('Edit values turned off after a change', () => {
+	it('keeps what was changed to take back, for when it is on again', async () => {
+		const { host, viewer, changed } = await priceChanged();
+		viewer.update({ editing: false });
+		await expect.poll(() => document.querySelector('.au-editing')).toBeNull();
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await new Promise((r) => setTimeout(r, 100));
+		expect(host.text).toBe(changed);
+		viewer.update({ editing: true });
+		await expect.poll(() => document.querySelector('.au-editing')).toBeTruthy();
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => host.text).toBe(CSV);
 	});
 });
 
@@ -460,17 +349,14 @@ describe('a long text', () => {
 		return e;
 	}
 
-	it('stays closed on a click, which only its arrow opens; a double-click changes it in the row below', async () => {
-		const { host } = await open(false);
-		await userEvent.click(text(0));
-		await new Promise((r) => setTimeout(r, 50));
-		expect(opened()).toBe(0);
+	it('changes on a click in the row below, from where the click was; its arrow only opens it', async () => {
+		const { host } = await open(true);
 		await userEvent.click(arrow(0)!);
 		await expect.poll(opened).toBe(1);
 		await userEvent.click(arrow(0)!);
 		await expect.poll(opened).toBe(0);
 
-		await userEvent.dblClick(text(0));
+		await userEvent.click(text(0));
 		await expect.poll(area).toBeTruthy();
 		expect(document.activeElement).toBe(area());
 		expect(area()!.value).toBe(LONG);
@@ -478,29 +364,26 @@ describe('a long text', () => {
 		const row = area()!.closest('td')!;
 		expect(area()!.offsetWidth).toBeGreaterThan(row.clientWidth - 60);
 		expect(area()!.scrollHeight).toBeLessThanOrEqual(area()!.clientHeight + 1);
-		// The word double-clicked is what typing replaces.
-		const { selectionStart, selectionEnd } = area()!;
-		const word = LONG.slice(selectionStart, selectionEnd).trim();
-		expect(word).toMatch(/^\w+$/);
+		const { selectionStart: at, selectionEnd } = area()!;
+		expect(selectionEnd).toBe(at);
+		expect(at).toBeGreaterThan(0);
 		await userEvent.keyboard('X{Enter}');
 		await expect
 			.poll(() => host.text)
-			.toBe(
-				written(`${LONG.slice(0, selectionStart)}X${LONG.slice(selectionEnd)}`)
-			);
+			.toBe(written(`${LONG.slice(0, at)}X${LONG.slice(at)}`));
 		// The row it opened for that closes again, and the table has the keyboard.
 		await expect.poll(opened).toBe(0);
 		expect(document.activeElement).toBe(document.querySelector('.au-table'));
 	});
 
 	it('is left as it was on Esc; Tab writes it and goes on to the next cell', async () => {
-		const { host, changes } = await open(false);
-		await userEvent.dblClick(text(0));
+		const { host, changes } = await open(true);
+		await userEvent.click(text(0));
 		await expect.poll(area).toBeTruthy();
 		await userEvent.keyboard('gone{Escape}');
 		await expect.poll(opened).toBe(0);
 		expect(changes).toEqual([]);
-		await userEvent.dblClick(text(0));
+		await userEvent.click(text(0));
 		await expect.poll(area).toBeTruthy();
 		await userEvent.fill(area()!, 'New');
 		await userEvent.keyboard('{Tab}');
@@ -508,24 +391,19 @@ describe('a long text', () => {
 		expect(host.text).toBe(written('New'));
 	});
 
-	it('changes from a double-click on it where it is open, and the row stays open', async () => {
-		await open(false);
+	it('changes on a click on it where it is open, and the row stays open', async () => {
+		await open(true);
 		await userEvent.click(arrow(0)!);
 		await expect.poll(opened).toBe(1);
-		await userEvent.dblClick(document.querySelector('td.open-cell .au-text')!);
+		await userEvent.click(document.querySelector('td.open-cell .au-text')!);
 		await expect.poll(area).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(area).toBeNull();
 		expect(opened()).toBe(1);
 	});
 
-	it('changes on a click with Edit values on, the arrow still opening it; F2 changes it too', async () => {
+	it('changes on F2 too', async () => {
 		await open(true);
-		await userEvent.click(arrow(0)!);
-		await expect.poll(opened).toBe(1);
-		expect(area()).toBeNull();
-		await userEvent.click(arrow(0)!);
-		await expect.poll(opened).toBe(0);
 		await userEvent.click(text(0));
 		await expect.poll(area).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
@@ -535,14 +413,14 @@ describe('a long text', () => {
 	});
 
 	it('keeps its line breaks, and Alt+Enter adds one', async () => {
-		const { host, changes } = await open(false);
-		await userEvent.dblClick(cell(1, 'note').querySelector('span')!);
+		const { host, changes } = await open(true);
+		await userEvent.click(cell(1, 'note').querySelector('span')!);
 		await expect.poll(area).toBeTruthy();
 		expect(area()!.value).toBe(LINES);
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(area).toBeNull();
 		expect(changes).toEqual([]);
-		await userEvent.dblClick(cell(1, 'note').querySelector('span')!);
+		await userEvent.click(cell(1, 'note').querySelector('span')!);
 		await expect.poll(area).toBeTruthy();
 		area()!.setSelectionRange(LINES.length, LINES.length);
 		await userEvent.keyboard('{Alt>}{Enter}{/Alt}third{Enter}');
@@ -565,8 +443,12 @@ describe('a long text', () => {
 		await expect.poll(() => host.text).toBe(csv.replace('one', 'one!'));
 	});
 
-	it('opens on a tap; with Edit values on, a tap changes it', async () => {
+	it('opens on a click or a tap; with Edit values on, a tap changes it', async () => {
 		const { viewer } = await open(false);
+		await userEvent.click(text(0));
+		await expect.poll(opened).toBe(1);
+		await userEvent.click(text(0));
+		await expect.poll(opened).toBe(0);
 		const tap = () => {
 			const init = { bubbles: true, detail: 1, clientX: 9, clientY: 9 };
 			text(0).dispatchEvent(
@@ -586,19 +468,16 @@ describe('a long text', () => {
 		await expect.poll(area).toBeTruthy();
 	});
 
-	it('is told from JSON in a string, which its arrow opens and a double-click changes', async () => {
+	it('is told from JSON in a string, which its arrow opens and a click changes', async () => {
 		const raw = '{""from"": {""page"": ""search""}}';
-		const { host } = editing(`sku,raw\nA,"${raw}"\nB,x\n`, 'stock.csv', false);
+		const { host } = editing(`sku,raw\nA,"${raw}"\nB,x\n`, 'stock.csv');
 		await expect.poll(() => cell(0, 'raw')).toBeTruthy();
 		const label = cell(0, 'raw').querySelector('.string-label')!;
-		await userEvent.click(label);
-		await new Promise((r) => setTimeout(r, 50));
-		expect(opened()).toBe(0);
 		await userEvent.click(arrowIn(cell(0, 'raw'))!);
 		await expect.poll(opened).toBe(1);
 		await userEvent.click(arrowIn(cell(0, 'raw'))!);
 		await expect.poll(opened).toBe(0);
-		await userEvent.dblClick(label);
+		await userEvent.click(label);
 		await expect
 			.element(field('Raw'))
 			.toHaveValue('{"from": {"page": "search"}}');
@@ -658,12 +537,7 @@ describe('the keys while editing', () => {
 	const table = () => document.querySelector('.au-table');
 
 	it('Enter writes the value and moves down a row; Enter there opens its field', async () => {
-		const { host } = editing(CSV);
-		await expect.poll(() => cell(0, 'price')).toBeTruthy();
-		cell(0, 'price').click();
-		await userEvent.fill(field('Price'), '11.25');
-		await userEvent.keyboard('{Enter}');
-		await expect.poll(() => host.text).toBe(CSV.replace('10.50', '11.25'));
+		await priceChanged();
 		await expect.poll(() => document.activeElement).toBe(table());
 		expect(active()).toBe('1 price');
 		await userEvent.keyboard('{Enter}');

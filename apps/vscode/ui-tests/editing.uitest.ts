@@ -341,7 +341,7 @@ describe('editing the data and its options', () => {
 			await fileHolds(file, saved);
 		}));
 
-	test('a double-click changes one cell with Edit values off, and Ctrl+Z takes it back', () =>
+	test('nothing changes the file with Edit values off: a double-click selects a word, F2 and Ctrl+Z do nothing', () =>
 		vs.run('double-click-cell', async ({ page, folder, step }) => {
 			await step('open double.csv and its preview, Edit values off');
 			await openFile(page, 'double.csv');
@@ -349,24 +349,32 @@ describe('editing the data and its options', () => {
 			const view = preview(page);
 			await previewShows(view, 'A-1');
 			const file = join(folder, 'double.csv');
+			const edit = view.getByRole('button', { name: 'Edit values' });
+			const cell = view.locator('td[data-key="price"]').first();
 
-			await step(
-				'double-click the price, type another, Enter: written at once'
-			);
-			await view.locator('td[data-key="price"]').first().dblclick();
-			const field = view.getByRole('textbox', { name: /^Price/ });
-			await field.waitFor();
+			await step('double-click the price: no field opens');
+			await cell.dblclick();
+			await page.waitForTimeout(300);
+			assert.equal(await view.locator('.rename').count(), 0);
+
+			await step('change it with Edit values on, and turn that off again');
+			await edit.click();
+			await cell.click();
+			await view.getByRole('textbox', { name: /^Price/ }).waitFor();
 			await page.keyboard.type('16.50');
 			await page.keyboard.press('Enter');
-			await fileHolds(file, STOCK.replace('10.50', '16.50'));
-			assert.equal(
-				await view
-					.getByRole('button', { name: 'Edit values' })
-					.getAttribute('aria-pressed'),
-				'false'
-			);
+			const changed = STOCK.replace('10.50', '16.50');
+			await fileHolds(file, changed);
+			await edit.click();
 
-			await step('Ctrl+Z takes it back');
+			await step('F2 and Ctrl+Z leave the file as it is');
+			await page.keyboard.press('F2');
+			await page.keyboard.press('Control+z');
+			await page.waitForTimeout(500);
+			assert.equal(readFileSync(file, 'utf8'), changed);
+
+			await step('Ctrl+Z takes it back once Edit values is on again');
+			await edit.click();
 			await page.keyboard.press('Control+z');
 			await fileHolds(file, STOCK);
 		}));
