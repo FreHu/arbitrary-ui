@@ -9,7 +9,7 @@
  *   node scripts/release.ts version 0.2.0   # stamps every manifest, adds the version to DeepSeek Harness's plugin index and builds the committed Orca plugin, turns CHANGELOG.md's Unreleased into 0.2.0
  *   node scripts/release.ts tag             # runs CI's checks (audit, examples, check, lint, suite), then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0, and CHANGELOG.md and DeepSeek Harness's plugin index list it
- *   node scripts/release.ts orca-check      # fails unless apps/orca/plugin is exactly what this commit builds and orca-catalog.json lists its version
+ *   node scripts/release.ts orca-check      # fails unless apps/orca/plugin is exactly what this commit builds, no text file of that holds a NUL, and orca-catalog.json lists its version
  *   node scripts/release.ts orca-catalog    # lists HEAD's committed Orca plugin as the newest release in orca-catalog.json (needs the orca CLI)
  *   node scripts/release.ts dsh-index       # writes DeepSeek Harness's plugin index from apps/dsh's manifest and icon
  *   node scripts/release.ts pack            # builds each artifact into release/, with SHA256SUMS.txt
@@ -44,6 +44,7 @@ import {
 	VERSION_FILES,
 	versionProblem,
 	folderDifferences,
+	filesWithNul,
 	zipFolder
 } from './lib/release.ts';
 
@@ -326,8 +327,9 @@ function buildOrca() {
 }
 
 /**
- * Builds the Orca plugin and lists how the committed one differs from it. Orca installs the
- * committed folder from the tag, so it must be exactly what this commit builds.
+ * Builds the Orca plugin and lists what stops the committed one from being listed. Orca installs the
+ * committed folder from the tag, so it must be exactly what this commit builds, and its directory
+ * takes no binary file but an image.
  */
 function orcaProblems(): string[] {
 	buildOrca();
@@ -341,6 +343,12 @@ function orcaProblems(): string[] {
 				...differences.map((d) => `  ${d}`)
 			]
 		: [];
+	problems.push(
+		...filesWithNul(join(root, ORCA_BUILD)).map(
+			(f) =>
+				`${ORCA_BUILD}/${f} holds a raw NUL character: Orca's directory reads it as binary`
+		)
+	);
 	const version = readVersions(root)['package.json'];
 	const listed = catalogFirst();
 	if (listed !== version)

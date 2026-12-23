@@ -3,7 +3,7 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { join, relative, sep } from 'node:path';
 import Icons from 'unplugin-icons/vite';
-import type { PluginOption, UserConfig } from 'vite';
+import type { Plugin, PluginOption, UserConfig } from 'vite';
 import { shippedLicenses } from './licenses.ts';
 
 type SvelteCompilerOptions = NonNullable<
@@ -58,9 +58,43 @@ export const componentPlugins = (asClient = false): PluginOption[] => [
 ];
 
 /**
+ * Writes each raw NUL character of a script as the escape `\x00` (not `\0`, which a digit may
+ * follow). Where a backslash already escapes the NUL, that backslash serves. The meaning holds
+ * in strings, regexes and plain templates, though not in a tagged template, whose tag reads the
+ * source text.
+ */
+export const escapeNuls = (code: string): string =>
+	code.replace(
+		/(\\*)\0/g,
+		(_, slashes: string) => `${slashes}${slashes.length % 2 ? '' : '\\'}x00`
+	);
+
+/**
+ * Keeps raw NUL characters out of built scripts. Rolldown's minifier writes a `\u0000` in a
+ * template literal with an expression as the character itself. A file that holds one counts as
+ * binary, and Orca's directory doesn't list such a plugin. It edits the script after minifying, so
+ * a source map would be off behind each NUL: no build writes one.
+ */
+const noRawNuls = (): Plugin => ({
+	name: 'no-raw-nuls',
+	enforce: 'post',
+	generateBundle(_, bundle) {
+		for (const file of Object.values(bundle))
+			if (file.type === 'chunk') {
+				if (file.code.includes('\0')) file.code = escapeNuls(file.code);
+			}
+			// A worker built into a file of its own arrives as an asset.
+			else if (/\.[cm]?js$/.test(file.fileName)) {
+				const code = Buffer.from(file.source).toString();
+				if (code.includes('\0')) file.source = escapeNuls(code);
+			}
+	}
+});
+
+/**
  * Gives the plugins of a build that ships: the license check first (so no build skips it), then
  * `before`, the icons unless `icons` is false, and Svelte, or
- * `framework` (SvelteKit) in its place.
+ * `framework` (SvelteKit) in its place. Last, scripts are kept free of raw NUL characters.
  * `server` is for a Node bundle, whose packages ship too; `asClient` compiles its runes modules as a
  * browser's (see svelteRunes), for one that renders no component.
  */
@@ -83,7 +117,8 @@ export function appPlugins({
 		shippedLicenses({ server }),
 		...before,
 		...(icons ? [svelteIcons()] : []),
-		framework ?? svelteRunes(compilerOptions, asClient)
+		framework ?? svelteRunes(compilerOptions, asClient),
+		noRawNuls()
 	];
 }
 

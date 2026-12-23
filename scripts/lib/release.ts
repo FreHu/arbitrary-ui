@@ -121,6 +121,19 @@ export function folderDifferences(committed: string, built: string): string[] {
 		});
 }
 
+/** Matches the files that are binary by their kind: a plugin listing's images. */
+const IMAGE = /\.(png|jpe?g|gif|webp|ico)$/i;
+
+/**
+ * Lists the text files under `dir` that hold a raw NUL character. Orca's directory reads such a
+ * file as binary and doesn't list the plugin.
+ */
+export function filesWithNul(dir: string): string[] {
+	return Object.entries(filesIn(dir))
+		.filter(([file, bytes]) => !IMAGE.test(file) && bytes.includes(0))
+		.map(([file]) => file);
+}
+
 /**
  * Returns release `version`'s notes: what CHANGELOG.md lists under its heading. Undefined when
  * the changelog has no such release, or nothing under it.

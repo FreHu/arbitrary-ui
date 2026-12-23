@@ -78,6 +78,8 @@ Before you start:
 3. **Site** moves `production` to the tag, which puts the site live.
 4. **[The stores](#the-stores)** each have a job. One that fails doesn't stop the others.
 
+After a release, [our page in Orca's directory](https://orca.dev/plugins/frehu/arbitrary-ui) says whether the version is listed, and why not.
+
 **It ships only from the tagged commit.** With commits on top of the tag, it stops before it pushes: release the next version. After a failed or cancelled release, run it again on the tagged commit.
 
 > [!WARNING]

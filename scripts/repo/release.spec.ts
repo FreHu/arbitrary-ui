@@ -16,9 +16,11 @@ import {
 	shipProblem,
 	tagProblems,
 	folderDifferences,
+	filesWithNul,
 	VERSION_FILES,
 	zipFolder
 } from '../lib/release.ts';
+import { escapeNuls } from '../vite-common.ts';
 
 const dirs: string[] = [];
 const tempDir = () => {
@@ -176,17 +178,52 @@ describe('zipFolder', () => {
 	});
 });
 
-describe('folderDifferences', () => {
-	/** Writes `files` into a new folder, each at its path. */
-	const folder = (files: Record<string, string>) => {
-		const dir = tempDir();
-		for (const [path, text] of Object.entries(files)) {
-			mkdirSync(join(dir, path, '..'), { recursive: true });
-			writeFileSync(join(dir, path), text);
-		}
-		return dir;
-	};
+/** Writes `files` into a new folder, each at its path. */
+const folder = (files: Record<string, string>) => {
+	const dir = tempDir();
+	for (const [path, text] of Object.entries(files)) {
+		mkdirSync(join(dir, path, '..'), { recursive: true });
+		writeFileSync(join(dir, path), text);
+	}
+	return dir;
+};
 
+describe('filesWithNul', () => {
+	it('names each text file that holds a raw NUL, and no image', () => {
+		const plugin = folder({
+			'editor/aui.js': 'a\0b',
+			'editor/aui.css': 'a',
+			'README.md': '\0',
+			'assets/shot.PNG': '\0'
+		});
+		expect(filesWithNul(plugin)).toEqual(['README.md', 'editor/aui.js']);
+	});
+});
+
+describe('escapeNuls', () => {
+	/** Runs `expression` as a script would. */
+	const value = (expression: string) =>
+		new Function(`const a = 'a'; return ${expression};`)() as unknown;
+
+	it('leaves no raw NUL, and every value as it was', () => {
+		for (const expression of [
+			'`${a}\0${a}`',
+			// A digit follows the NUL: after `\0` it would read as an octal escape.
+			'`${a}\x001`',
+			"'\0' + 1",
+			'/a\0b/.test(`a\0b`)',
+			// A backslash of its own before the NUL, and an escaped backslash before it.
+			"'\\\0'",
+			"'\\\\\0'"
+		]) {
+			const escaped = escapeNuls(expression);
+			expect(escaped, expression).not.toContain('\0');
+			expect(value(escaped), expression).toEqual(value(expression));
+		}
+	});
+});
+
+describe('folderDifferences', () => {
 	it('finds none between a folder and its copy', () => {
 		const files = { 'orca-plugin.json': '{}', 'editor/aui.js': 'x' };
 		expect(folderDifferences(folder(files), folder(files))).toEqual([]);
