@@ -355,13 +355,13 @@ describe('Ctrl+B and Ctrl+I', () => {
 			expect(document.activeElement).toBe(button);
 		});
 
-		it('makes todos of [] and a space, and on Ctrl+L, which ticks them too', async () => {
+		it('makes todos of [] and a space, and on Ctrl+Shift+9, which ticks them too', async () => {
 			const view = await typing();
 			await userEvent.keyboard('[[] Milk');
 			expect(after(view)).toBe('- [ ] Milk|');
-			await userEvent.keyboard('{Control>}l{/Control}');
+			await userEvent.keyboard('{Control>}{Shift>}9{/Shift}{/Control}');
 			expect(after(view)).toBe('- [x] Milk|');
-			await userEvent.keyboard('{Enter}{Enter}Plain{Control>}l{/Control}');
+			await userEvent.keyboard('{Enter}{Enter}Plain{Control>}{Shift>}9{/Shift}{/Control}');
 			expect(after(view)).toBe('- [x] Milk\n\n- [ ] Plain|');
 		});
 

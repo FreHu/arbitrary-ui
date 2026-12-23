@@ -59,7 +59,7 @@ export function viewerKeys(jumps: boolean, edits = false): KeyGroup[] {
 							{ keys: ['Tab', 'Shift+Tab'], does: t('keys.editNext') },
 							{ keys: ['Alt+Enter'], does: t('keys.editNewLine') },
 							{ keys: ['Esc'], does: t('keys.editDrop') },
-							{ keys: ['Ctrl+L'], does: t('keys.listTodo') },
+							{ keys: ['Ctrl+Shift+9'], does: t('keys.listTodo') },
 							{ keys: ['Tab', 'Shift+Tab'], does: t('keys.listNest') },
 							{ keys: ['Alt+↑↓'], does: t('keys.listMove') },
 							{ keys: ['F2'], does: t('keys.editAsWritten') },

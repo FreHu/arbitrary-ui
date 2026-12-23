@@ -141,7 +141,7 @@ In a CSV file or a markdown table, **Add item** is under the table once **Edit**
 With **Edit** on, click a paragraph, a heading or a list to edit it, and a task's box to tick it.
 
 - **Esc**, **Ctrl+Enter** or clicking elsewhere writes the change. Enter only starts a new line.
-- **Ctrl+L** makes a line a todo, and ticks or clears one that is. Typing `[]` and a space at a line's start does it too.
+- **Ctrl+Shift+9** makes a line a todo, and ticks or clears one that is. Typing `[]` and a space at a line's start does it too.
 - **Paste several lines on an item** to make each an item. Copied items keep their ticks and nesting. Ctrl+Shift+V pastes the lines as they are.
 - **In a list**, Enter starts the next item, and on an empty item it leaves the list. **Tab** puts an item under the one above, with its sub-items, and **Shift+Tab** takes it out. Backspace before an item's text takes off its box, then its marker, then joins it to the line above. **Alt+↑** and **Alt+↓** move an item with its sub-items. On a touch screen, buttons under the list do the same.
 - **Ctrl+B**, **Ctrl+I** and **Ctrl+K** make bold, italic and a link.

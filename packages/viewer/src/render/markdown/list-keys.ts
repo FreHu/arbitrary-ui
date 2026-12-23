@@ -361,7 +361,7 @@ export const moveItems =
 	};
 
 /**
- * Makes the lines picked open todos (Ctrl+L): plain text and list items alike, those that are todos staying as they
+ * Makes the lines picked open todos (Ctrl+Shift+9): plain text and list items alike, those that are todos staying as they
  * are. Where all are already, ticks them, or clears them once all are done.
  */
 export const toggleTodos: ListKey = (was) => {

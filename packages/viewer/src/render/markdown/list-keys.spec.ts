@@ -268,7 +268,7 @@ describe('Alt+Up', () => {
 	]);
 });
 
-describe('Ctrl+L', () => {
+describe('Ctrl+Shift+9', () => {
 	table(toggleTodos, [
 		['makes plain text a todo', 'Milk|', '- [ ] Milk|'],
 		['makes an empty line one', '|', '- [ ] |'],

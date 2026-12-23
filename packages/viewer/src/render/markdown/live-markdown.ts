@@ -1076,7 +1076,7 @@ export function liveMarkdown(
 				key: 'ArrowDown',
 				run: (view) => cursorLineDown(view) && intoText(view)
 			},
-			{ key: 'Mod-l', run: listKey(toggleTodos, 'input.format') },
+			{ key: 'Mod-Shift-9', run: listKey(toggleTodos, 'input.format') },
 			{ key: 'Alt-ArrowUp', run: listKey(moveItems(-1), 'move.line') },
 			{ key: 'Alt-ArrowDown', run: listKey(moveItems(1), 'move.line') },
 			{

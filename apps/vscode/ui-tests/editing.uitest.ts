@@ -111,8 +111,10 @@ describe('editing the data and its options', () => {
 			await page.keyboard.press('Enter');
 			await page.keyboard.type('Right half');
 
-			await step('Ctrl+L ticks it, Alt+Up moves it: VS Code takes neither');
-			await page.keyboard.press('Control+l');
+			await step(
+				'Ctrl+Shift+9 ticks it, Alt+Up moves it: VS Code takes neither'
+			);
+			await page.keyboard.press('Control+Shift+9');
 			await page.keyboard.press('Alt+ArrowUp');
 			await page.keyboard.press('Escape');
 			await fileHolds(

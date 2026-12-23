@@ -7,7 +7,7 @@
 You can keep a todo list right on the page, with the keys you know from other editors.
 
 - **Tab** nests an item, **Alt+Up** and **Alt+Down** move it with everything under it, and **Enter** on an empty item leaves the list.
-- **Ctrl+L** turns a line into a todo, then checks it. Typing `[] ` starts one too.
+- **Ctrl+Shift+9** turns a line into a todo, then checks it. Typing `[] ` starts one too.
 - Paste several lines, and each becomes an item.
 - **Add item** stands under every list, and **Delete done items** clears what is finished.
 - On a phone, checkboxes are easier to hit, and buttons nest and move items.
