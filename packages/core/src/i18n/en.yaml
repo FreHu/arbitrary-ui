@@ -2989,7 +2989,9 @@ value:
   # Tooltip on that field: `$.blocks.` stays as written, it is how the aui file names a block.
   markdownBlockNameHint: 'Options in the aui file reach this block by its name, as $.blocks.name. Renaming it renames them too.'
   # Said under that field when the text typed would change how the rest of the file reads.
-  markdownEditBroke: 'With this text the rest of the file would read differently, as after a code fence left open. Close it, or press Esc to close the field without writing it.'
+  markdownEditBroke: 'With this text the rest of the file would read differently. Change it, or press Esc to close the field without writing it.'
+  # The same where the text opens a code block (```) and doesn't end it.
+  markdownEditFence: 'A code fence is left open, so the rest of the file would read as code. Close it, or press Esc to close the field without writing it.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

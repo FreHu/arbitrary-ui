@@ -5,6 +5,7 @@ import {
 	editProse,
 	frontMatterSource,
 	insertProse,
+	leavesFenceOpen,
 	listItems,
 	nameBlock,
 	proseSource,
@@ -80,7 +81,9 @@ describe('prose of a markdown file', () => {
 	});
 
 	it('removes an element given nothing', () => {
-		expect(result(editProse(MD, at(2, 1), ''))).toBe(MD.replace('Done.', ''));
+		expect(result(editProse(MD, at(2, 1), ''))).toBe(
+			MD.replace('Done.', '').trimEnd() + '\n'
+		);
 	});
 
 	it('refuses a fence left open: it would swallow the table and what follows', () => {
@@ -270,6 +273,76 @@ describe('a new element put down', () => {
 			'broke'
 		);
 		expect(result(insertProse(text, { block: 5 }, 'x'))).toBe('place');
+	});
+});
+
+describe('an item beside a list', () => {
+	const LIST = '- Milk\n- Bread\n\nBuy eggs\n\n- Tea\n\nEnd.\n';
+
+	it('joins the list above and the one below, without a blank line', () => {
+		expect(result(editProse(LIST, at(0, 1), '- [ ] Buy eggs'))).toBe(
+			'- Milk\n- Bread\n- [ ] Buy eggs\n- Tea\n\nEnd.\n'
+		);
+		expect(result(insertProse(LIST, { block: 0, part: 0 }, '- Jam\n'))).toBe(
+			LIST.replace('- Bread', '- Bread\n- Jam')
+		);
+		expect(result(insertProse(LIST, { block: 0, part: 1 }, '- Jam'))).toBe(
+			LIST.replace('- Tea', '- Jam\n- Tea')
+		);
+		expect(result(insertProse('- Milk\n', {}, '- Jam'))).toBe(
+			'- Jam\n- Milk\n'
+		);
+	});
+
+	it('keeps the blank lines a list has, and its line ends', () => {
+		expect(
+			result(insertProse('- a\n\n- b\n', { block: 0, part: 0 }, '- c'))
+		).toBe('- a\n\n- b\n\n- c\n');
+		expect(
+			result(insertProse('- a\r\n- b\r\n', { block: 0, part: 0 }, '- c'))
+		).toBe('- a\r\n- b\r\n- c\r\n');
+	});
+
+	it('stays apart from a list of another kind', () => {
+		expect(
+			result(insertProse('* a\n* b\n', { block: 0, part: 0 }, '- c'))
+		).toBe('* a\n* b\n\n- c\n');
+		expect(result(insertProse('1. a\n', { block: 0, part: 0 }, '- c'))).toBe(
+			'1. a\n\n- c\n'
+		);
+	});
+
+	it('is still refused where another item would stop being one', () => {
+		expect(
+			result(editProse('- a\n\nText\n\n- b\n', at(0, 1), '- c\n<!--'))
+		).toBe('broke');
+	});
+});
+
+describe('an element taken out', () => {
+	it('leaves one blank line, not two', () => {
+		const text = 'One.\n\nTwo.\n\nThree.\n';
+		expect(result(editProse(text, at(0, 0), ''))).toBe('Two.\n\nThree.\n');
+		expect(result(editProse(text, at(0, 1), ''))).toBe('One.\n\nThree.\n');
+		expect(result(editProse(text, at(0, 2), ''))).toBe('One.\n\nTwo.\n');
+		expect(result(editProse(text.replaceAll('\n', '\r\n'), at(0, 1), ''))).toBe(
+			'One.\r\n\r\nThree.\r\n'
+		);
+	});
+
+	it('makes one list of those it parted', () => {
+		expect(result(editProse('- a\n\nText\n\n- b\n', at(0, 1), ''))).toBe(
+			'- a\n- b\n'
+		);
+	});
+});
+
+describe('a code fence', () => {
+	it('is left open without its end', () => {
+		expect(leavesFenceOpen('a\n```js\ncode')).toBe(true);
+		expect(leavesFenceOpen('````\n```\n')).toBe(true);
+		expect(leavesFenceOpen('```\ncode\n```\n')).toBe(false);
+		expect(leavesFenceOpen('---')).toBe(false);
 	});
 });
 

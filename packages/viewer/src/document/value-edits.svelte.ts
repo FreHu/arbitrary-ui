@@ -45,6 +45,7 @@ import {
 	proseRange,
 	frontMatterSource,
 	insertProse as insertProseAt,
+	leavesFenceOpen,
 	type ProseInsert,
 	proseSource,
 	toggleTask,
@@ -99,11 +100,13 @@ const REFUSED = {
 	broke: 'table.editBroke'
 } as const satisfies Record<EditRefusal, PlainKey>;
 
-/** Says why prose can't be changed: only its own text can break the rest of the file. */
-const PROSE_REFUSED = {
+/** Says why the prose `to` can't be written: only its own text can break the rest of the file. */
+const proseRefused = (to: string): Record<EditRefusal, PlainKey> => ({
 	...REFUSED,
-	broke: 'value.markdownEditBroke'
-} as const satisfies Record<EditRefusal, PlainKey>;
+	broke: leavesFenceOpen(to)
+		? 'value.markdownEditFence'
+		: 'value.markdownEditBroke'
+});
 
 /** Says why front matter can't be changed: it would no longer read as YAML (or TOML). */
 const FRONT_MATTER_REFUSED = {
@@ -527,7 +530,7 @@ export class ValueEdits implements ValueEditing {
 					},
 					{
 						rename: this.#blockRenamed(part, to),
-						refused: PROSE_REFUSED,
+						refused: proseRefused(to),
 						land: true
 					}
 				);
@@ -538,7 +541,7 @@ export class ValueEdits implements ValueEditing {
 				const at = insertAt(d, after);
 				return at ? insertProseAt(d.text, at, to) : { refused: 'place' };
 			},
-			{ refused: PROSE_REFUSED, land: true }
+			{ refused: proseRefused(to), land: true }
 		);
 
 	/**

@@ -1197,7 +1197,7 @@ describe('editing a markdown file’s text', () => {
 			view()!.focus();
 			await userEvent.keyboard('{Escape}');
 			await expect
-				.element(page.getByText(t('value.markdownEditBroke')))
+				.element(page.getByText(t('value.markdownEditFence')))
 				.toBeVisible();
 			await userEvent.keyboard('{Escape}');
 			await expect.element(proseField()).not.toBeInTheDocument();
@@ -1218,7 +1218,7 @@ describe('editing a markdown file’s text', () => {
 		await fillField('```\nopen');
 		await userEvent.keyboard('{Control>}{Enter}{/Control}');
 		await expect
-			.element(page.getByText(t('value.markdownEditBroke')))
+			.element(page.getByText(t('value.markdownEditFence')))
 			.toBeVisible();
 		await expect.element(proseField()).toBeVisible();
 		expect(changes).toEqual([]);
@@ -1461,7 +1461,7 @@ describe('editing a markdown file’s text', () => {
 			await fillField('```\nopen');
 			leave(() => part('Stock')!);
 			await expect
-				.element(page.getByText(t('value.markdownEditBroke')))
+				.element(page.getByText(t('value.markdownEditFence')))
 				.toBeVisible();
 			expect(host.text).toBe(LIST);
 			expect(fieldText()).toBe('```\nopen');

@@ -2988,7 +2988,7 @@ value:
   markdownEmpty: 'Цей файл порожній. Увімкніть редагування (E), щоб писати в нього.'
   markdownInsertPlaceholder: 'Пишіть або введіть / для блоку'
   markdownBlockNameHint: 'Можливості у файлі aui звертаються до цього блоку за назвою, як $.blocks.назва. Перейменування перейменовує і їх.'
-  markdownEditBroke: 'З цим текстом решта файлу читалася б інакше, як після незакритого блоку коду. Закрийте його або натисніть Esc, щоб закрити поле без запису.'
+  markdownEditBroke: 'З цим текстом решта файлу читалася б інакше. Змініть його або натисніть Esc, щоб закрити поле без запису.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-

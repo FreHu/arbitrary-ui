@@ -75,6 +75,80 @@ export function listItems(source: string): TextRange[] {
 	});
 }
 
+/** Tells what kind of list markdown `source` is, as lists of one kind become one, and whether blank lines part its items. */
+function listKind(source: string) {
+	const items = listItems(source);
+	const kind = /^(?:([-+*])|\d{1,9}([.)]))/.exec(source);
+	if (!items.length || !kind) return undefined;
+	const loose = items.some(
+		(r, i) =>
+			i > 0
+			&& /\n[ \t]*\n/.test(
+				plainLineEnds(source.slice(items[i - 1].end, r.start))
+			)
+	);
+	return { marker: kind[1] ?? kind[2], loose };
+}
+
+/** Lists where the elements of a markdown text are, tables and data blocks among them. */
+const elements = (layout: MarkdownLayout): TextRange[] =>
+	layout.blocks.flatMap((b) => b.parts ?? [b.range]);
+
+/**
+ * Gives what to write between a list and what comes next to it, where that makes them one list: a line break, or a
+ * blank line where the list's items have those. Undefined where they stay apart.
+ */
+function joint(list: string | undefined, beside: string | undefined) {
+	const a = list === undefined ? undefined : listKind(list);
+	const b = beside === undefined ? undefined : listKind(beside);
+	if (!a || !b || a.marker !== b.marker) return undefined;
+	return a.loose ? '\n\n' : '\n';
+}
+
+/**
+ * Widens a change of whole elements, `by` in place of `r`, over the blank lines around it where those go or change:
+ * a list next to a list of its kind joins it (`up`, `down`), and an element taken out leaves one gap, not two.
+ */
+function joined(
+	text: string,
+	layout: MarkdownLayout,
+	r: TextRange,
+	by: string
+): { r: TextRange; by: string; up?: boolean; down?: boolean } {
+	const all = elements(layout);
+	const only = (from: number, to: number) => !text.slice(from, to).trim();
+	const before = all.findLast((p) => p.end <= r.start && only(p.end, r.start));
+	const after = all.find((p) => p.start >= r.end && only(r.end, p.start));
+	const sourceOf = (p: TextRange | undefined) =>
+		p && plainLineEnds(text.slice(p.start, p.end));
+	const [above, below] = [sourceOf(before), sourceOf(after)];
+	if (!by.trim()) {
+		if (r.start === r.end) return { r, by };
+		if (before && after)
+			return {
+				r: { start: before.end, end: after.start },
+				by: joint(above, below) ?? '\n\n'
+			};
+		if (after) return { r: { start: r.start, end: after.start }, by: '' };
+		return { r: { start: before?.end ?? r.start, end: r.end }, by: '' };
+	}
+	const parts = elements(markdownLayout(by));
+	const [first, last] = [parts[0], parts.at(-1)].map(
+		(p) => p && by.slice(p.start, p.end)
+	);
+	const up = joint(above, first);
+	const down = joint(below, last);
+	return {
+		r: {
+			start: up === undefined ? r.start : before!.end,
+			end: down === undefined ? r.end : after!.start
+		},
+		by: (up ?? '') + by + (down ?? ''),
+		up: up !== undefined,
+		down: down !== undefined
+	};
+}
+
 /** Finds the range of element `part` of text block `block`; undefined where the layout has none (a table, the text's own HTML). */
 function partRange(
 	text: string,
@@ -147,12 +221,23 @@ const key = (r: TextRange) => `${r.start}:${r.end}`;
  * removes it. `to` may hold several elements (a blank line splits a paragraph in two, a new line
  * starting `- ` adds an item). Refused where the text has no such element, or where the rest of the
  * file would read differently: a fence left open swallows what follows, a line of `---` makes the
- * paragraph above it a heading, an item that stops being one joins the list's other items to it.
+ * paragraph above it a heading, an item that stops being one joins the list's other items to it. A list next to a
+ * list of its kind joins it.
  */
 export function editProse(text: string, at: ProsePlace, to: string): TextEdit {
 	const layout = markdownLayout(text);
 	const r = partRange(text, layout, at);
-	return r ? replaced(text, layout, r, to) : { refused: 'place' };
+	if (!r) return { refused: 'place' };
+	if (at.item !== undefined) return replaced(text, layout, r, to);
+	const change = joined(text, layout, r, plainLineEnds(to).replace(/\s+$/, ''));
+	if (change.r.start === r.start && change.r.end === r.end)
+		return replaced(text, layout, r, to);
+	const by = withLineEnds(
+		change.by,
+		text.slice(change.r.start, change.r.end),
+		lineEndOf(text)
+	);
+	return checked(text, layout, change.r, by);
 }
 
 /**
@@ -187,7 +272,7 @@ export interface ProseInsert {
 
 /**
  * Puts the markdown `to` down as new elements at `at`, a blank line before and after it, so it
- * joins nothing around it. Nothing where `to` is blank. Refused where there is no such place, or
+ * joins nothing around it but a list of its own kind, which it goes on with. Nothing where `to` is blank. Refused where there is no such place, or
  * where the rest of the file would read differently, as editProse refuses.
  */
 export function insertProse(
@@ -207,14 +292,21 @@ export function insertProse(
 	if (offset === undefined) return { refused: 'place' };
 	const by = to.replace(/\s+$/, '').replace(/^\s*\n/, '');
 	if (!by.trim()) return spliced(text, { start: offset, end: offset }, '');
+	const change = joined(
+		text,
+		layout,
+		{ start: offset, end: offset },
+		plainLineEnds(by)
+	);
+	const { r } = change;
 	const written = withLineEnds(
-		gapBefore(plainLineEnds(text.slice(0, offset)))
-			+ by
-			+ gapAfter(plainLineEnds(text.slice(offset))),
+		(change.up ? '' : gapBefore(plainLineEnds(text.slice(0, offset))))
+			+ change.by
+			+ (change.down ? '' : gapAfter(plainLineEnds(text.slice(offset)))),
 		'',
 		lineEndOf(text)
 	);
-	return checked(text, layout, { start: offset, end: offset }, written);
+	return checked(text, layout, r, written);
 }
 
 /** Gives the line breaks a new element needs after `before` to stand apart: a blank line, none at the text's start. */
@@ -248,18 +340,50 @@ function checked(
 	const shift = by.length - (r.end - r.start);
 	const nextLayout = markdownLayout(next);
 	const after = new Set(places(next, nextLayout).map(key));
+	const moved = (p: TextRange) =>
+		p.start >= r.end ? { start: p.start + shift, end: p.end + shift } : p;
+	const whole = new Set(elements(layout).map(key));
+	/** Tells whether a list became part of a longer one that has all its items. */
+	const grew = (p: TextRange) => {
+		const { start, end } = moved(p);
+		const its = listItems(text.slice(p.start, p.end));
+		return (
+			whole.has(key(p))
+			&& its.length > 0
+			&& elements(nextLayout).some((q) => {
+				if (q.start > start || q.end < end) return false;
+				const all = new Set(
+					listItems(next.slice(q.start, q.end)).map((i) =>
+						key({ start: q.start + i.start, end: q.start + i.end })
+					)
+				);
+				return its.every((i) =>
+					all.has(key({ start: start + i.start, end: start + i.end }))
+				);
+			})
+		);
+	};
 	const kept = places(text, layout).every(
 		(p) =>
 			// What holds the change (the list around an item) changes with it, and what it replaces goes.
 			(p.start <= r.start && p.end >= r.end)
 			|| (p.start < r.end && p.end > r.start)
-			|| after.has(
-				key(
-					p.start >= r.end ? { start: p.start + shift, end: p.end + shift } : p
-				)
-			)
+			|| after.has(key(moved(p)))
+			|| grew(p)
 	);
 	return kept && still(nextLayout) ? edit : { refused: 'broke' };
+}
+
+/** Tells whether markdown leaves a code fence open, which takes all that follows it into the code. */
+export function leavesFenceOpen(source: string): boolean {
+	let open: string | undefined;
+	for (const line of source.split(LINE_END)) {
+		const mark = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+		if (!mark) continue;
+		if (!open) open = mark[1];
+		else if (mark[1].startsWith(open) && !mark[2].trim()) open = undefined;
+	}
+	return open !== undefined;
 }
 
 /** Gives a markdown file's front matter as written, its YAML or TOML without the lines around it, each ending with `\n`; undefined where it has none. */

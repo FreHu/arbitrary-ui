@@ -1179,7 +1179,7 @@
 	"value.markdownEmpty": "Tento súbor je prázdny. Zapnite úpravy (E) a môžete doň písať.",
 	"value.markdownInsertPlaceholder": "Píšte, alebo / pre blok",
 	"value.markdownBlockNameHint": "Možnosti v súbore aui dosiahnu tento blok podľa názvu, ako $.blocks.názov. Premenovanie premenuje aj ich.",
-	"value.markdownEditBroke": "S týmto textom by sa zvyšok súboru čítal inak, ako po nezatvorenom bloku kódu. Zatvorte ho alebo klávesou Esc zatvorte pole bez zápisu.",
+	"value.markdownEditBroke": "S týmto textom by sa zvyšok súboru čítal inak. Upravte ho alebo klávesou Esc zatvorte pole bez zápisu.",
 	"value.markdownTable": "{count, plural,\n  one {[Tabuľka · {n} riadok]}\n  few {[Tabuľka · {n} riadky]}\n  other {[Tabuľka · {n} riadkov]}}",
 	"value.hiddenDirection": "{name} ({code}): neviditeľný znak, ktorý obracia text za sebou, takže inde sa môže zobraziť inak, než je zapísaný. Tu je text tak, ako je zapísaný.",
 	"value.hiddenInvisible": "{name} ({code}): neviditeľný znak.",

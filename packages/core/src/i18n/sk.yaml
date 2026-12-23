@@ -2985,7 +2985,7 @@ value:
   markdownEmpty: 'Tento súbor je prázdny. Zapnite úpravy (E) a môžete doň písať.'
   markdownInsertPlaceholder: 'Píšte, alebo / pre blok'
   markdownBlockNameHint: 'Možnosti v súbore aui dosiahnu tento blok podľa názvu, ako $.blocks.názov. Premenovanie premenuje aj ich.'
-  markdownEditBroke: 'S týmto textom by sa zvyšok súboru čítal inak, ako po nezatvorenom bloku kódu. Zatvorte ho alebo klávesou Esc zatvorte pole bez zápisu.'
+  markdownEditBroke: 'S týmto textom by sa zvyšok súboru čítal inak. Upravte ho alebo klávesou Esc zatvorte pole bez zápisu.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
