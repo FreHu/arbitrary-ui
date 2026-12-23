@@ -15,6 +15,7 @@ import {
 	type AuiSources,
 	type FileProblem
 } from '@arbitrary-ui/core/input/sidecar-options';
+import type { TextFile } from '../export/export-document';
 import type { ViewerDoc } from '../types';
 
 /** Holds the file to show. */
@@ -114,8 +115,9 @@ async function openedOf(
 	companion: string | undefined,
 	whole: boolean
 ) {
-	const asText = (text: string) => ({
+	const asText = (text: string, textFile?: TextFile) => ({
 		text,
+		textFile,
 		original: undefined,
 		value: undefined,
 		fileOptions: undefined,
@@ -128,9 +130,10 @@ async function openedOf(
 		navigator.language,
 		{ whole }
 	);
-	if (!read.value) return asText(read.decoded.text);
+	if (!read.value) return asText(read.decoded.text, read);
 	return {
 		text: '',
+		textFile: undefined,
 		original: text,
 		value: read.value,
 		fileOptions: read.auiOptions,

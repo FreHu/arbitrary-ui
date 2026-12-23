@@ -86,6 +86,7 @@ export interface MessageArgs {
 	'app.exportZipCombined': never;
 	'app.exportZipEdited': never;
 	'app.exportZipMasked': never;
+	'app.exportZipUtf8': { char: string | number; encoding: string | number; file: string | number };
 	'app.fileProblem': { error: string | number; file: string | number };
 	'app.filesHere': never;
 	'app.fillPane': never;

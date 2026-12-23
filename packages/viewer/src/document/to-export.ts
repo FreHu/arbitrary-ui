@@ -59,6 +59,7 @@ export function documentToExport({
 		auiName:
 			files.auiName ?? (doc.name ? sidecarNames(doc.name).aui : FOLDER_AUI),
 		original,
+		textFile: doc.textFile,
 		log: read.log,
 		maskNotes,
 		title: pageTitle(auiOptions, shownName),

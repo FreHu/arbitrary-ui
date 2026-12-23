@@ -1340,6 +1340,11 @@ export class Workspace {
 		for (const s of this.#open?.beside ?? []) s.version = 'not read';
 	}
 
+	/** Gives the open file as last read or written. */
+	get fileRead(): ReadFile | undefined {
+		return this.#open?.disk.file;
+	}
+
 	/** Reads the open file again as another encoding, which saving then writes. */
 	readAs(encoding: string): ReadFile | undefined {
 		const open = this.#open;

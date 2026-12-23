@@ -23,7 +23,7 @@ import type { DocumentView } from './render/views';
 import type { ViewStatus } from './document/view-status.svelte';
 import type { BrandWarning } from './brand-license';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
-import type { ComparedFiles } from './export/export-document';
+import type { ComparedFiles, TextFile } from './export/export-document';
 
 /** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
@@ -144,6 +144,8 @@ export interface ViewerDoc extends ViewerSettings {
 	part?: DocumentPart;
 	/** Holds the file's own bytes, where `value` was read from them, for an export to hand over. */
 	original?: Uint8Array;
+	/** Holds the text file as read, where the host reads its bytes, for a zip to keep its encoding. */
+	textFile?: TextFile;
 	/** Holds what an export takes of the files the document was read from; unset, the toolbar's Export is off. */
 	files?: DocumentFiles;
 	/** Reads the whole file and shows it, for a host that can: the strip then offers Read all. */

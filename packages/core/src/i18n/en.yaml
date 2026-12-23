@@ -345,6 +345,8 @@ app:
   # Under the same choice where the data file (CSV, YAML, XML) goes into the zip as JSON, or not as opened.
   exportZipAsJson: 'The data goes as a JSON file, because of its masks, with the files that customize it. Masked values stay masked.'
   exportZipCombined: 'The compared data goes as one JSON file, not the files themselves, with the files that customize it. Masked values stay masked.'
+  # Said once the zip is saved. {char} is one character typed into the file, {encoding} is such as windows-1250.
+  exportZipUtf8: '“{file}” is in the zip as UTF-8, as {encoding}, which it was in, has no “{char}”.'
   exportZipEdited: 'The data goes as a JSON file with your edits, not the file you opened, with the files that customize it.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'

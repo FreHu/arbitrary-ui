@@ -32,6 +32,7 @@ import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { unusedFolderMaskNotes } from '@arbitrary-ui/core/input/folder-masks';
+import { encodeForSave } from '@arbitrary-ui/core/input/fit-encoding';
 import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
 import { masksOf } from '@arbitrary-ui/core/input/masked-file';
 import { namesApart } from '@arbitrary-ui/core/input/open-together';
@@ -61,6 +62,9 @@ export interface ComparedFiles {
 	auiText: string;
 }
 
+/** Holds a text file's bytes and how they were read. */
+export type TextFile = Pick<ReadFile, 'bytes' | 'decoded'>;
+
 /** Holds what an export takes of a document, as it is when the export starts. */
 export interface DocumentToExport {
 	/** Holds the data and what lies beside it; `name` is the data's file name, `options` those shown. */
@@ -76,6 +80,8 @@ export interface DocumentToExport {
 	auiName: string;
 	/** Holds the data file itself, where what shows is read from its bytes. */
 	original?: Blob | Uint8Array;
+	/** Holds the text file as read, where the host has it: a zip writes the text in its encoding. */
+	textFile?: TextFile;
 	/** Names that file once its text was typed over: `work` then holds the typed JSON. */
 	editedFrom?: string;
 	/** Says which format a log is in. */
@@ -270,10 +276,15 @@ async function zipExport(
 		folder,
 		host.locale
 	);
-	const saved = await downloadWorkFiles(title, files);
+	const encoded = inOwnEncoding(files, d);
+	const saved = await downloadWorkFiles(title, encoded.files);
 	return {
 		saved,
-		notes: [...(await maskNotesOf(d, folder, host.locale)), ...notes]
+		notes: [
+			...encoded.notes,
+			...(await maskNotesOf(d, folder, host.locale)),
+			...notes
+		]
 	};
 }
 
@@ -323,6 +334,35 @@ export async function maskNotesOf(
 				)
 			: [])
 	];
+}
+
+/**
+ * Writes the data file among `files` in the encoding it was read in, as saving it would. Where that lacks a
+ * character typed since, it stays UTF-8, and `notes` says so.
+ */
+function inOwnEncoding(
+	files: ZipFile[],
+	{ work: { name }, textFile }: DocumentToExport
+): { files: ZipFile[]; notes: string[] } {
+	const own = files.find((f) => f.name === name);
+	if (!textFile || typeof own?.data !== 'string') return { files, notes: [] };
+	const saved = encodeForSave(own.data, { name, ...textFile });
+	if (!saved.bytes)
+		return {
+			files,
+			notes: [
+				t('app.exportZipUtf8', {
+					file: name,
+					encoding: saved.encoding,
+					char: saved.missing
+				})
+			]
+		};
+	const data = saved.bytes;
+	return {
+		files: files.map((f) => (f === own ? { name, data } : f)),
+		notes: []
+	};
 }
 
 /** Returns a file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */

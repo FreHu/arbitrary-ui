@@ -45,6 +45,9 @@ const big = new Uint8Array(
 	})
 );
 
+/** Holds a CSV file in windows-1250: `id,místo` and `1,Plzeň`. */
+const CITIES = Buffer.from('id,m\xedsto\r\n1,Plze\xf2\r\n', 'latin1');
+
 /** Holds a red dot, five pixels wide. */
 const DOT = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg==',
@@ -98,6 +101,7 @@ describe('files saved from the preview', () => {
 			'people.csv': 'name,email\nAnn,ann@example.com\nBob,bob@example.com\n',
 			'people.aui.json': '{ "email": { "mask": "redact" } }',
 			'img/dot.png': DOT,
+			'cities.csv': CITIES,
 			'plan-a.csv': 'id,city\n1,Brno\n2,Praha\n',
 			'plan-b.csv': 'id,city\n1,Brno\n2,Plzeň\n',
 			'big.parquet': big,
@@ -225,6 +229,24 @@ describe('files saved from the preview', () => {
 					Buffer.from(files[name]),
 					readFileSync(join(folder, name))
 				);
+		}));
+
+	test('a file that isn’t in UTF-8 is in its zip byte for byte', () =>
+		vs.run('encoding-zipped', async (code) => {
+			const { page, step, folder } = code;
+			await step('open cities.csv, in windows-1250, and zip it');
+			await openWithArbitraryUi(page, 'cities.csv');
+			const view = preview(page);
+			await previewShows(view, 'Plze');
+			// The way the comparison before it picked last.
+			await exportButton(view, 'ZIP').click();
+			const zip = join(folder, 'cities.zip');
+			await answerSaveDialog(page, zip);
+			await savedMessage(code, 'cities.zip');
+			assert.deepEqual(
+				Buffer.from(unzipSync(readFileSync(zip))['cities.csv']),
+				CITIES
+			);
 		}));
 
 	test('a big Parquet file goes out in part only after a question, and the page says so; its zip holds the file', () =>

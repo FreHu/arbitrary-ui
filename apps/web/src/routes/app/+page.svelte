@@ -1485,6 +1485,10 @@
 	let maskNotes = $state.raw<{ of?: typeof shown; notes: readonly string[] }>({
 		notes: []
 	});
+	/** Says the data shows from its text, not from the file's bytes. */
+	const readAsText = $derived(!parsed.read.fromBytes && !editedFrom);
+	/** Gives the one file open or dropped as last read or written; not state, so asked as an export starts. */
+	const textRead = () => (ws.current ? ws.fileRead : shown.openedData);
 	/** Exports what shows, as it is when an export starts. */
 	const exporting = new Exporting(
 		ws,
@@ -1507,6 +1511,7 @@
 			},
 			auiName: shown.auiName,
 			original: parsed.read.fromBytes ? shown.fromBytes?.file : undefined,
+			textFile: readAsText ? textRead() : undefined,
 			editedFrom,
 			log: parsed.log,
 			maskNotes: maskNotes.of === shown ? maskNotes.notes : [],

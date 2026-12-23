@@ -29,6 +29,7 @@ import {
 	docShown,
 	type DocShown
 } from '@arbitrary-ui/viewer/preview-page/doc-shown';
+import type { TextFile } from '@arbitrary-ui/viewer/export/export-document';
 import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
 import { exportsThrough } from './exports';
 import { comparedFile, filesShown, type FilesShown } from './files-shown';
@@ -255,6 +256,9 @@ let readWhole: string | undefined;
 
 let docs = 0;
 
+/** Remembers the shown text file as last read from disk. */
+let readAs: { name: string; file: TextFile } | undefined;
+
 /** Holds the last document's reading: a heading for it waits until it shows. */
 let reading: Promise<unknown> = Promise.resolve();
 
@@ -327,6 +331,10 @@ async function receive(m: ToWebview) {
 		);
 		// A newer one came while this was read.
 		if (doc !== docs) return;
+		// Unsaved text comes without the file's encoding, which a zip keeps.
+		if (s.doc && typeof m.text === 'string' && readAs?.name === m.name)
+			s.doc.textFile = readAs.file;
+		else readAs = s.doc?.textFile && { name: m.name, file: s.doc.textFile };
 		showShown(s, m, () => {
 			readWhole = m.name;
 			inBackground(receive(m));

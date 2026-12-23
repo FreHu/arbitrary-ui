@@ -148,6 +148,7 @@
 	"app.exportZipMasked": "Not while this file has masks: the file itself holds what they hide, and it can't be written back masked.",
 	"app.exportZipAsJson": "The data goes as a JSON file, because of its masks, with the files that customize it. Masked values stay masked.",
 	"app.exportZipCombined": "The compared data goes as one JSON file, not the files themselves, with the files that customize it. Masked values stay masked.",
+	"app.exportZipUtf8": "“{file}” is in the zip as UTF-8, as {encoding}, which it was in, has no “{char}”.",
 	"app.exportZipEdited": "The data goes as a JSON file with your edits, not the file you opened, with the files that customize it.",
 	"app.exportFiles": "ZIP",
 	"app.exportAsFields": "The data with the added columns",

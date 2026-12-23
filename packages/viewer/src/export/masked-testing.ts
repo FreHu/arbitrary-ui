@@ -228,7 +228,7 @@ const unpacked = async (bytes: Uint8Array, by: 'gzip' | 'deflate-raw') =>
 	);
 
 /** Lists the files of a zip, each unpacked by its own header. */
-async function filesIn(zipped: Uint8Array): Promise<Uint8Array[]> {
+export async function filesIn(zipped: Uint8Array): Promise<Uint8Array[]> {
 	const v = new DataView(zipped.buffer, zipped.byteOffset, zipped.length);
 	const out: Uint8Array[] = [];
 	for (let at = 0; v.getUint32(at, true) === 0x04034b50;) {
