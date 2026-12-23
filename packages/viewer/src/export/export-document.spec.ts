@@ -1,5 +1,6 @@
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { describe, expect, it } from 'vitest';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { DocShown } from '../preview-page/doc-shown';
 import { useSaver } from '../render/download';
 import { exportDocument, type FileExport } from './export-document';
@@ -27,6 +28,37 @@ const exported = (doc: Partial<NonNullable<DocShown['doc']>>) =>
 		),
 		NO_CODE
 	);
+
+describe('an exported file’s title', () => {
+	const titles = async (auiOptions: AuiOptions) => {
+		const saved = await exported({
+			text: '[{"title":"Plan of ann@example.com","name":"ann@example.com"}]',
+			auiOptions
+		});
+		return {
+			names: saved.map((s) => s.name),
+			texts: saved.flatMap((s) => s.texts)
+		};
+	};
+
+	it('is the file’s name, and a title or name field shows only its mask', async () => {
+		const { names, texts } = await titles({
+			title: { mask: 'redact' },
+			name: { mask: 'redact' }
+		});
+		expect(names.filter((n) => n.startsWith('people'))).toHaveLength(3);
+		expect(texts.join()).not.toContain('ann@');
+	});
+
+	it('is the heading as it was written, whatever a mask hides', async () => {
+		const { names } = await titles({
+			$: { heading: 'Mail of ann@example.com' },
+			email: { mask: 'redact' },
+			name: { mask: 'redact' }
+		});
+		expect(names.filter((n) => n.startsWith('Mail of ann@'))).toHaveLength(2);
+	});
+});
 
 describe('a file that isn’t in UTF-8', () => {
 	/** Zips cities.csv, read from windows-1250, its text `now`, and gives the file in the zip and the notes. */

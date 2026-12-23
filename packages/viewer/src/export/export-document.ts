@@ -248,7 +248,7 @@ async function pageExport(
 			...d.settings,
 			// The schema describes the whole file: the page would flag the part against it.
 			...(selected && { schema: undefined, schemaFiles: undefined }),
-			title: hidden.inText(d.title),
+			title: d.title,
 			fileName: d.printedName,
 			...part,
 			log: d.format === 'log',

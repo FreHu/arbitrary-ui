@@ -36,7 +36,7 @@ export interface WorkDoc {
  * Builds the files to hand over for someone to keep working on: the data and its aui file, CSS and
  * schema, under the names the app finds them by, and its folder's `aui.json` beside them, each as
  * written, so no wording is lost to merging them. Data a `mask` option covers goes masked, as JSON, a markdown
- * file as itself; otherwise as written, a file read from its bytes as those. What lies beside it goes
+ * file as itself; otherwise as written, a file read from its bytes as those. Its options and schemas go
  * without the values the masks hide, those in `hidden` among them.
  */
 export function workFiles(
@@ -54,7 +54,7 @@ export function workFiles(
 				name: side.aui,
 				data: `${stringify(hidden.inOptions(whole), '\t')}\n`
 			},
-			{ name: side.css, data: hidden.inText(doc.css) }
+			{ name: side.css, data: doc.css }
 		].filter(hasContent);
 	const folder = doc.folderAui?.[0];
 	const aui = (text: string) => hidden.inAuiText(text) ?? '';
@@ -62,7 +62,7 @@ export function workFiles(
 	const files: ZipFile[] = [
 		{ name, data },
 		{ name: side.aui, data: aui(doc.auiText) },
-		{ name: side.css, data: hidden.inText(doc.css) },
+		{ name: side.css, data: doc.css },
 		{ name: side.schema, data: schema(doc.schema) },
 		...(folder ? [{ name: FOLDER_AUI, data: aui(folder.text) }] : []),
 		...Object.entries(doc.schemaFiles).map(([path, text]) => ({

@@ -363,8 +363,8 @@ export const exportHtml = async (
  * beside them, packed by column and gzipped too (documentScript), unless `readable`, which leaves it as JSON a text editor can read. The files it carries follow, one
  * part each: an album's worth is more text than one string holds, so a host writes the parts in turn.
  *
- * No value a mask hides is anywhere in it: the document and each file go masked, and the options, the
- * schemas and the CSS without the values that name one (HiddenValues).
+ * The document and each file go masked, and the options and the schemas without the values that name a
+ * hidden one (HiddenValues).
  */
 export async function exportParts(
 	runtime: { js: string; css: string },
@@ -477,18 +477,13 @@ ${docScript}
 	return { parts, notes: carriedNotes(said) };
 }
 
-/** Leaves the values masks hide out of what a page carries beside its document. */
+/** Leaves the values masks hide out of the options and schemas a page carries beside its document. */
 function withoutHidden(doc: ExportedDoc, hidden: HiddenValues): ExportedDoc {
 	if (!hidden.any) return doc;
 	// A schema that isn't JSON says nothing the page could use.
 	const schema = (text: string) => hidden.inSchemaText(text) ?? '';
 	return {
 		...doc,
-		value: withoutComments(doc.value, hidden),
-		title: hidden.inText(doc.title),
-		...(doc.fileName !== undefined && {
-			fileName: hidden.inText(doc.fileName)
-		}),
 		auiOptions: hidden.inOptions(doc.auiOptions),
 		...(doc.schemaOptions && {
 			schemaOptions: hidden.inOptions(doc.schemaOptions)
@@ -498,20 +493,6 @@ function withoutHidden(doc: ExportedDoc, hidden: HiddenValues): ExportedDoc {
 			schemaFiles: Object.fromEntries(
 				Object.entries(doc.schemaFiles).map(([p, text]) => [p, schema(text)])
 			)
-		}),
-		css: hidden.inText(doc.css)
+		})
 	};
 }
-
-/** Leaves the values masks hide out of what a markdown file's data blocks state themselves: a YAML comment. */
-const withoutComments = (value: unknown, hidden: HiddenValues): unknown =>
-	value instanceof MarkdownDoc
-		? new MarkdownDoc(
-				value.frontMatter,
-				value.blocks.map((b) =>
-					b.kind === 'data' && b.comments
-						? { ...b, comments: hidden.inOptions(b.comments) }
-						: b
-				)
-			)
-		: value;

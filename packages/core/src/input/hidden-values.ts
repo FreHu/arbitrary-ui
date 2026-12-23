@@ -1,5 +1,5 @@
-// Keeps the values masks hide out of what is written beside the data: an aui file's options, a schema's
-// examples, CSS. The data itself is masked in place (values/mask.ts); these name values of it in their own words.
+// Keeps the values masks hide out of an aui file's options and a schema's examples, which name values of the
+// data in their own words. The data itself is masked in place (values/mask.ts).
 import {
 	parsePattern,
 	type AuiFile,
@@ -137,7 +137,7 @@ export class HiddenValues {
 	}
 
 	/** Writes the mask over each hidden value in `text`; the same text where it has none. */
-	inText(text: string): string {
+	#inText(text: string): string {
 		let out = '';
 		let from = 0;
 		for (const { at, value, mask } of this.#in(text)) {
@@ -156,12 +156,12 @@ export class HiddenValues {
 
 	/** Writes the masks over the hidden values in every text of `value`, its keys included. */
 	#inEach(value: unknown): unknown {
-		if (typeof value === 'string') return this.inText(value);
+		if (typeof value === 'string') return this.#inText(value);
 		if (Array.isArray(value)) return value.map((x) => this.#inEach(x));
 		if (!isPlainObject(value)) return value;
 		const out: Record<string, unknown> = {};
 		for (const [k, x] of Object.entries(value))
-			setOwn(out, this.inText(k), this.#inEach(x));
+			setOwn(out, this.#inText(k), this.#inEach(x));
 		return out;
 	}
 
@@ -179,7 +179,7 @@ export class HiddenValues {
 		return pattern.replace(
 			/(\[(["']))((?:\\.|(?!\2)[^\\])*)(\2\])/g,
 			(_, open: string, _quote, key: string, close: string) =>
-				open + this.inText(key) + close
+				open + this.#inText(key) + close
 		);
 	}
 
@@ -198,7 +198,12 @@ export class HiddenValues {
 					)
 				])
 			);
-		return this.#inEach(own);
+		// A heading is text somebody wrote, not a field's value.
+		const { heading, ...rest } = own;
+		return {
+			...(this.#inEach(rest) as object),
+			...(heading !== undefined && { heading })
+		};
 	}
 
 	/** Leaves the hidden values out of an aui file's text; undefined where it isn't JSON. */
@@ -271,10 +276,7 @@ export class HiddenValues {
 		if (!isPlainObject(value)) return stringify(this.#inEach(value), '\t');
 		const before = stringify(value);
 		const after = change(value);
-		return stringify(after) === before
-			? // A comment is no part of the value.
-				this.inText(text)
-			: `${stringify(after, '\t')}\n`;
+		return stringify(after) === before ? text : `${stringify(after, '\t')}\n`;
 	}
 }
 

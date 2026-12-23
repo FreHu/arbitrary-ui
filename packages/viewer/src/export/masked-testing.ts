@@ -121,7 +121,7 @@ const workbook = () => {
 const MASK = { mask: 'email' };
 /** Holds options that name the hidden value: its color, an item's note, a description. */
 const naming = {
-	$: { notes: { [SECRET]: 'Left' }, heading: `People of ${SECRET}` },
+	$: { notes: { [SECRET]: 'Left' } },
 	name: { description: `Not ${SECRET}` }
 };
 const json = (value: unknown) => JSON.stringify(value);
@@ -181,7 +181,7 @@ export const besideIt = (name: string): Record<string, string> => ({
 			}
 		}
 	}),
-	[`data/${stem(name)}.css`]: `/* ${SECRET} */ td { color: red }\n`
+	[`data/${stem(name)}.css`]: 'td { color: red }\n'
 });
 
 /** Holds the files of one case: the documents that name `name`, and the file, masked by its own aui file. */

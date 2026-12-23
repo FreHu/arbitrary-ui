@@ -12,16 +12,18 @@ const hiding = () => {
 };
 
 describe('HiddenValues', () => {
+	/** Gives a label as the options say it under the masks: any text of theirs reads the same way. */
+	const said = (label: string) => hiding().inOptions({ a: { label } }).a.label;
+
 	it('writes the mask over whole values in a text, and leaves a part of a word', () => {
-		const h = hiding();
-		expect(h.inText('Praha, Prahana (4242 4242 4242 4242)')).toBe(
+		expect(said('Praha, Prahana (4242 4242 4242 4242)')).toBe(
 			'••••••••, Prahana (•••• •••• •••• 4242)'
 		);
-		expect(h.inText('nothing here')).toBe('nothing here');
+		expect(said('nothing here')).toBe('nothing here');
 	});
 
 	it('leaves out short numbers, which are in many a formula', () => {
-		expect(hiding().inText('price * 12')).toBe('price * 12');
+		expect(said('price * 12')).toBe('price * 12');
 	});
 
 	it('leaves what lists a masked column’s values out of its options, and the rest as written', () => {
