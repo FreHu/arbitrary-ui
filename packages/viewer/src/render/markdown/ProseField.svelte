@@ -322,7 +322,13 @@
 		if (focus && draft.focused) view.focus();
 		if (still && !held) {
 			const { at, y, end } = still;
-			holdStill(node, y, () => view.coordsAtPos(at)?.[end ? 'bottom' : 'top']);
+			const { doc } = view.state;
+			// Typed in: the reader goes on from here, and the place may be gone.
+			holdStill(node, y, () =>
+				view.state.doc === doc
+					? view.coordsAtPos(at)?.[end ? 'bottom' : 'top']
+					: undefined
+			);
 		}
 		held = true;
 		return () => {

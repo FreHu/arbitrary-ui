@@ -31,7 +31,9 @@ export function toast(
 	el.role = 'status';
 	// Its looks are in hooks.css.
 	el.className = tone === 'note' ? 'au-toast' : `au-toast ${tone}`;
-	viewerRootOf(near).append(el);
+	const root = viewerRootOf(near);
+	// A viewer that went meanwhile shows nothing: the message is still for the reader.
+	(root.isConnected ? root : document.body).append(el);
 	el.showPopover();
 	const text = el.appendChild(document.createElement('span'));
 	// Filled after it is in the page: a live region announces changes, not what it was created with.
