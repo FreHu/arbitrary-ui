@@ -194,7 +194,7 @@ Every visible text goes through `t(key, values)` from `@arbitrary-ui/core/i18n/l
 - **Text only the developer can reach** stays in English, out of catalogs.
 - **A plugin's words are its own**: catalogs in its package, every key under its name (`music.play`), `t` from its `i18n/index.ts`.
 
-Copy, the words themselves:
+Copy, the words themselves (also applies to `CHANGELOG.md`, not commit subjects):
 
 - **Say what is there and what happens.** "Data files", not "JSON files", when YAML + CSV open too. Tooltip says the consequence: "Saving writes your version over the one on disk".
 - **The reader's words, not ours.**
@@ -240,6 +240,6 @@ Subject: what changed, in plain words, at most 60 characters.
 | arbitrary-ui report totals a percent column on the scale the page shows            | report totals percent columns as the page does |
 | A mask, Show as code and a split outlive the document's text read again            | Masks and splits survive a reload of the text  |
 
-`CHANGELOG.md` is drafted from commit history before release using the `changelog` skill (`.claude/skills/changelog/SKILL.md`), not per commit (`changelog.spec.ts` enforces its structure).
+`CHANGELOG.md` follows the UI copy rules above (American spelling, exact `en.yaml` labels, active voice, and anti-personification — not terse commit-subject style). It is drafted from commit history before release, not per commit, using [`.claude/skills/changelog/SKILL.md`](.claude/skills/changelog/SKILL.md) (for both Claude and non-Claude agents; `changelog.spec.ts` enforces its structure).
 
 Agents never tag or release: the maintainer does ([docs/development.md](docs/development.md#releasing)).

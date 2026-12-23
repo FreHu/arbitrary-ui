@@ -4,162 +4,174 @@
 
 ### Fixed: work lost in the web app
 
-- **Save view keeps what another program wrote into the aui file**, or the folder's `aui.json`, since you opened the data. It used to write over it.
-- Options, CSS or a schema typed in a tab are never written over a file that changed on disk. A note asks which stays.
-- **Options, CSS and a schema you typed stay when the data changes on disk**, though they are in no file yet. So do they when you read files again in another encoding, go **Back** to files you compared, or reload the page.
-- Options typed just before you open another file or example are saved.
-- **Sorting, hidden columns and other changes to the view stay when you reload the page** with text you pasted. **Back** to compared files shows them in the encoding you picked.
+- Options, CSS, and a schema you typed stay when you reload files in another encoding, go **Back** to compared files, or reload the page.
+- Options typed just before opening another file or example are saved.
+- Sorting, hidden columns, and other view changes stay when you reload the page with pasted text, and going **Back** to compared files keeps the encoding you picked.
+
+### Concurrent edits
+
+- **Save view** keeps changes another program wrote into the aui file or the folder's `aui.json` since you opened the data, instead of writing over them.
+- Options, CSS, or a schema typed in a tab are not written over a file that changed on disk; you are asked which version to keep.
+- Options, CSS, and a schema you typed stay when the data changes on disk, even before they are saved to a file.
+- **Fixed:** when another program modifies the file while you are editing, your edit and Ctrl+Z stay on their original row (if that row itself changed, nothing is written and you can copy what you typed).
 
 ### Changing values
 
-- **Values change in place outside tables too**: the fields of an object or a config file, of an item opened from a table, and the values on a card. A double-click changes one; with **Edit values** on, a click does. Enter writes it, Tab goes on to the next.
-- With **Edit values** on, Tab stops at each value outside a table, and Enter opens it.
-- The details a bank statement or a lab export writes above its table can be changed.
-- A file with masked values can be changed, but for the values the masks hide. They say so.
-- A text you can change shows whole outside a table, without a link for the rest.
-- A value that can't be changed because of its file's format says that. It used to say it isn't stored on its own.
-- With **Edit values** on, a click on a cell that can't be changed says why. Dragging over a cell selects its text.
-- **Fixed:** with **Edit values** on, a click on a computed column no longer opens an empty field. What you typed there was written into the data under a new key.
-- **Fixed:** a double-click on a yes or no in a table flips it once. It flipped twice, back to where it was.
-- **Fixed:** Tab from a table's cell no longer gets lost at a column shown on a line under the item.
-- **Fixed:** an edit goes to its own row when another program changes the file meanwhile, and so does Ctrl+Z. It could land in another row. Where the row itself changed, nothing is written, and you can copy what you typed.
+- More places are editable in place: object fields (including JSON, YAML, and TOML files), expanded table items, and card values can all be edited like table cells.
+- Metadata lines written above a CSV table (such as key-value header lines) can be edited.
+- Files with masked values can be edited, except the masked values themselves, which stay read-only and explain why.
+- With **Edit values** on, clicking a read-only cell explains why it can't be edited.
+- **Fixed:** a value that can't be edited because of its file format now says so, instead of saying it isn't stored on its own.
+- **Fixed:** with **Edit values** on, clicking a computed column no longer opens an empty editable field (it explains why it can't be edited).
+- **Fixed:** double-clicking a boolean in a table flips it once, rather than flipping it twice back to its original value.
+
+### Keyboard navigation and selection
+
+- With **Edit values** on, Tab stops at each editable value outside a table, and Enter opens it.
+- With **Edit values** on, dragging over a cell selects its text rather than opening the edit field.
+- In a multiline text edit field, **Alt+Enter** starts a new line and **Enter** saves the edit.
+- **Fixed:** pressing Tab from a table cell no longer gets lost at a column shown on a line below the item.
 
 ### Tables: long text
 
-- **A long text opens one way.** While its cell cuts it, an arrow opens all of it in the row below. Some texts used to unfold inside their narrow cell, which made the row very tall.
-- The arrow follows the column's width, and the texts of a column line up with an arrow or without.
-- **A double-click on a long text changes it**, in a field in the row below, as wide as the row and as tall as the text. With **Edit values** on, a click does. Only the arrow opens it, so you can select part of the text in its cell.
-- **Alt+Enter** starts a new line in that field; Enter writes the text.
-- **Fixed:** changing a text with line breaks in a table no longer removes them.
-- Where nothing can be changed, such as an exported page, a click anywhere on the text still opens it. So does a tap on a touch screen.
-- **Expand** in a column's menu opens every text that has an arrow. It used to open only the longest ones, over 280 characters or four lines.
+- **Unified display of long text in cells:** whenever a cell truncates text, an arrow opens the full text in a row below (previously some texts unfolded inside narrow cells and made rows very tall).
+- Read-only views (such as exported pages) and touch screens (which have no double-click) don't need to distinguish clicks for editing, so clicking or tapping anywhere on truncated text still expands it without needing the arrow.
+- **Expand** in a column's menu opens every expandable text in the column, not just texts over 280 characters or four lines.
+- **Fixed:** editing a table cell with line breaks no longer strips them.
 
 ### DeepSeek Harness plugin
 
-- New host: **Arbitrary UI** shows data and sound files in DeepSeek Harness document tabs, and is offered for markdown, pictures, video and PDF files.
-- It reads aui files, CSS, JSON Schema and companions beside the file, embeds and pictures in markdown, and links to other files in the workspace.
-- **Edit values**, **Save view**, **Read all** and the toolbar's kept display settings work as in the other hosts, and a file changed on disk since it was read is never overwritten.
-- A mistake in an aui file is named above the data. **Save view changes automatically**, in the display settings, turns **Always save** off again.
+- New host: **Arbitrary UI** opens data and audio files in DeepSeek Harness document tabs by default, and is offered in the viewer menu for Markdown, image, video, and PDF files.
+- Reads aui files (including the folder's `aui.json`), CSS, JSON Schema, and song lyrics beside the data, as well as embeds and images in Markdown and links to other workspace files.
+- **Edit values**, **Save view**, **Read all**, and the toolbar's saved display settings work as in the other hosts.
+- Mistakes in an aui file are reported above the data, and **Save view changes automatically** in display settings turns **Always save** back off.
 
 ### Fixed: wrong figures
 
-- The median of dates written as digits, such as `20231231`, is a date. It read `20,235,666`. The summary of every column counts such dates too.
-- A CSV file without a header keeps its first row when its numbers are grouped (`1 004,40`).
-- Sizes, units and shares written as text (`"sizeBytes": "1048576"`) show as the same numbers do: `1 MB`.
-- The editor's tooltip explains a value as its table shows it: `0.8` in a column that also holds `3.5`, not 80%.
+- The median of dates written as digits (such as `20231231` and `20240102`) is computed as a date (`Jan 1, 2024`), not by averaging the raw digits as plain numbers (`20,235,666`). Column summaries count digit dates as dates too.
+- A CSV file without a header keeps its first row as data when its numbers use digit grouping:
+
+  ```csv
+  Prague;1 004,40;x
+  Brno;2 100,00;y
+  Ostrava;3 050,10;z
+  ```
+
+- Sizes, units, and percentages written as text (such as `"sizeBytes": "1048576"`) format the same way as numbers (`1 MB`).
+- The text editor's tooltip checks the whole column before guessing a value's type: `0.8` in a `probability` column that also contains `3.5` shows as `0.8`, rather than being read on its own as a 0–1 fraction (`80%`).
 
 ### Fixed: comparisons
 
-- **Lists inside compared files match by their key**, as two lists do: the lines of an order, the items of an API response. One line added at the top is one difference. It used to change every line below it.
-- Such a list in another order is the same. Lists of plain values, such as tags, still compare in their order.
-- `[1]` and `["1"]` in one cell always differ. The page said the rules let the difference pass.
-- The key guessed for a list has to match something. A price, a street or an address that changed reads as a change, not as one item removed and another added. IDs given anew on every call no longer hide what else changed.
-- A field that only says a place, such as `lineNumber`, gives way to a SKU or another ID.
-- A field whose name says nothing, such as `EAN`, is the key where its values are the same in both lists.
-- Two lists with nothing in common, such as translated texts, compare by position.
-- `arbitrary-ui diff` takes an expected change saved in the app on an item inside a list.
-- **A comparison says what it leaves out**: what isn't compared in Android files, keys written twice, values that only read the same (`1` and `"1"`), and files whose data is the same but whose text isn't. `arbitrary-ui diff` also says how many differences the rules leave out.
-- An expected change saved for item 1 no longer hides the same change of the item in second place.
-- A rule on an item's place, such as `$.*.lines[0]`, no longer hides an item the second file adds there.
-- A `compare` on `"$"` in a compared file's own aui file applies.
-- **Only here** on a field of a list's item sets the rule for that field of every item. It used to name one item, and a note said it matched nothing.
-- **The page and `arbitrary-ui diff` find the same differences.** The page could say that two files agree though `"a.b"` had changed, where `a` also holds a `b`. It marked an object whose keys are in another order, and every item of a list compared in any order after one was added.
-- **Expected changes that didn't happen** are listed by **Copy differences** and `arbitrary-ui diff` too. Only the page said so.
-- An expected change on one item of a plain list, such as tags, shows as expected.
-- An item of a list without a key is no longer removed and added when only the order inside it changed.
-- A list inside a list matches its items by the same field on the page as in `arbitrary-ui diff`.
-- `arbitrary-ui diff --format patch` removes a field named `constructor`. It wrote a change without a value.
-- In a comparison, options set on a field by its name and by its path both apply, as in the file opened alone. The one written first was lost.
-- **A mask on a field name written with spaces around it hides the field in a comparison** when a `compare` rule stands beside it. The other file's value showed in full.
+- **Matching list items by key**
+  - Lists inside compared files match by key like top-level lists: adding a line at the top of an order shows one difference rather than shifting every line below it.
+  - Reordered keyed lists compare as equal; lists of plain values (such as tags) still compare in order.
+  - Automatically chosen keys must actually match across both files, so changed prices or addresses read as edits instead of remove-and-add pairs, and freshly generated IDs no longer hide other changes.
+  - A positional field such as `lineNumber` yields to a SKU or other identifier; a unique text field whose name isn't recognized as an ID (such as `EAN`) is still used when its values match across both lists.
+  - Lists with nothing in common (such as translated strings) compare by position.
+  - Items in lists without a key are no longer treated as removed and added when only their internal field order changed.
+- **Rules and expected changes**
+  - `[1]` and `["1"]` inside a single cell always differ, even when a compare rule applies.
+  - `arbitrary-ui diff` accepts expected changes saved in the app on items inside nested lists, and an expected change on one item of a plain list (such as tags) shows as expected.
+  - An expected change saved for item 1 no longer hides the same change on the second item, and a rule targeting a position (such as `$.*.lines[0]`) no longer hides an item inserted there by the second file.
+  - A `compare` rule on `"$"` (the whole document) in a compared file's own aui file now applies.
+  - **Only here** on a field of a list item sets the rule for that field on every item, rather than targeting one item and warning that it matched nothing.
+  - Options set on a field by name and by path both apply in a comparison (as when opening the file alone), instead of dropping the first one.
+- **Same results in the page and `arbitrary-ui diff`**
+  - Both report the same differences: the page no longer misses a changed `"a.b"` when `a` also holds `b`, flags objects whose keys are reordered, or flags every item in an unordered list after one item is added.
+  - Nested lists pick the same key field in both places.
+  - **Copy differences…** and `arbitrary-ui diff` list expected changes that didn't happen, matching the page.
+  - `arbitrary-ui diff --format patch` properly removes a field named `constructor` (previously it wrote a patch entry without a value).
+- **Reporting and masks**
+  - Comparisons report what they leave out: non-text entries in Android string resource XML files (such as `<color>`, `<dimen>`, `<integer>`, and `<bool>` in `strings.xml`), duplicate keys, values equal only as text (`1` and `"1"`), and files whose parsed data matches despite different text. `arbitrary-ui diff` also reports how many differences rules skipped.
+  - A mask on a field name with surrounding whitespace hides the field in a comparison alongside a `compare` rule, rather than exposing the other file's value in full.
 
-### Fixed: credit line
+### Fixed: app link
 
-- The VS Code preview and Orca plugin no longer show the **Arbitrary UI** line under the document; they are builds of Arbitrary UI, not embeds.
+- The VS Code preview and Orca plugin no longer show the **Arbitrary UI** app link under the document; they are official builds of Arbitrary UI, not embeds.
 
 ### Fixed: masks
 
-- **An exported page carries every file masked**, those it embeds or compares included. Their masked values could be read in the page's source.
-- **In a comparison, one file's mask covers the field in every file.** The other file's column showed it. Two masked values that differ still show as changed.
-- **A mask on `"$"` hides the whole document**, as on any other object. It did nothing. One on a computed column or on a markdown block works too.
-- **A mask that hides nothing is said**, such as one on a misspelt field: above the document, and with each export. So is one in an embedded file's own aui file. One in a folder's `aui.json` that no file there has a field for is said with each export.
-- A schema made from the data says only the type of a masked field. It listed the field's values.
-- **No search finds a masked value**, and each says that they aren't searched. The web app's search listed them in the clear.
-- **In a comparison, the stricter of two masks that differ wins in every aui file**: the value is hidden whole. A folder's weaker mask, or the comparison's own, showed part of what a file's own `redact` hides.
-- A folder's mask on an item (`$.items[0].email`) or on an Android text hides it in every compared file.
-- With **Show only this** or `select`, two masked values that differ still show as changed.
+- Exported pages mask every included file, including embedded and compared files (previously masked values could be read in the page source).
+- In a comparison, a mask in one file covers that field in every file, and the stricter mask wins across all aui files so a weaker folder or comparison mask cannot partially expose a redacted value; differing masked values still show as changed.
+- A mask on `"$"` hides the whole document, and masks on computed columns and data blocks in Markdown work too.
+- A folder's mask on a specific item (`$.items[0].email`) or on a string entry in Android string resource XML files (such as `strings.xml`) hides it in every compared file.
+- Unused masks (such as a misspelled field name) are reported above the document and during each export, including masks in an embedded file's own aui file; unused masks in a folder's `aui.json` are also reported during export.
+- A schema inferred from the data lists only the type of a masked field, not its values.
+- No search matches masked values, and every search notes that masked values are skipped (the web app previously listed them in plain text).
+- With **Show only this** or `arbitrary-ui select`, two differing masked values still show as changed.
 
 ### Everywhere
 
-- **A click on the document's heading changes it**, and **Document heading…** beside **Save view** adds one.
-- **Tiles**, beside **Table** and **Cards** above a list with pictures, shows them as a file manager's icons.
-- **Show below the row, closed** in a column's menu keeps the line under each row closed until you click it.
-- **Page controls can be turned off** in the display settings: every table is then one long scroll. Printed, such a table stops after 1,000 rows and says so.
-- **Fixed:** **Show them** for images from the web holds for that document alone. The next one asks again.
-- **Fixed:** a total counts its column's `multiplier`.
-- **The note offering images from the web** has the colors of the other notes, and in a narrow pane its buttons go below its text.
-- **A tooltip that repeats its text shows only where the text is cut**, such as a field's values in the structure diagram. It used to show over text you could already read.
-- **Fixed:** in a Markdown table, each cell opens its own link. Cells that read the same, such as "Open", all went to the last row's.
-- **Fixed:** **Show only this** works on keys such as `dist-tags`, `$ref` or `@type`. Copied paths put such keys in quotes, so `select` and `set` take them.
-- **Fixed:** in the structure's **Objects** view, **Find** goes to matches past the 24th item of a list. So does **Overview** for fields.
-- **Fixed:** filtering from a cell's menu goes back to the first page.
-- **Fixed:** a click on true or false in a JSON or YAML table says why it couldn't be changed.
-- **Fixed:** a table with `pager: none` and rows of uneven height stays when you scroll it. The page froze, or the file's text took the table's place.
+- Clicking the document's heading edits it, and **Document heading…** beside **Save view** adds one.
+- **Tiles**, beside **Table** and **Cards** above a list with images, displays each item as its thumbnail and name.
+- **Show below the row, closed** in a column's menu keeps the line under each row collapsed until clicked.
+- **Page controls** can be turned off in display settings to render tables as one long scroll (printed output stops at 1,000 rows and says so).
+- The prompt to load images from the web matches the styling of other notices and stacks its buttons below the text in narrow panes.
+- Tooltips that merely repeat visible text now appear only when the text is truncated.
+- **Fixed:** choosing **Show them** for images from the web applies only to the current document, not the next one.
+- **Fixed:** column totals account for the column's `multiplier` option.
+- **Fixed:** in a Markdown table, each cell opens its own link (cells with the same label, such as "Open", previously all went to the last row's link).
+- **Fixed:** **Show only this** works on keys such as `dist-tags`, `$ref`, and `@type`, and copied paths quote them so `arbitrary-ui select` and `set` accept them.
+- **Fixed:** in the **Structure** pane's **Objects** view, **Find** reaches matches past the 24th item of a list, as does **Overview** for fields.
+- **Fixed:** filtering from a cell's menu returns to the first page.
+- **Fixed:** clicking a boolean in a JSON or YAML table explains why it couldn't be changed.
+- **Fixed:** scrolling a table with page controls turned off (`pager: "none"`) and rows of uneven height no longer freezes the page or replaces the table with raw text.
 
 ### Exported pages
 
-- **Formulas that read `today()` or `now()` keep the day and moment of the export**, and a note at the bottom of the page says which. An age of 2 days used to grow each day, though the page's data can't change.
-- **Fixed:** SVG pictures in Markdown and in data show, in VS Code too.
+- Formulas that read `today()` or `now()` pin to the export date and time, with a note at the bottom of the page, so values like ages don't drift even though the exported data cannot change.
+- **Fixed:** SVG images in Markdown and data now display, including in VS Code.
 
 ### Web app: folders
 
-- **New file, new folder and a folder's new name** are asked for in the app's own dialog. A name that is taken or not allowed is said under the field, and the dialog stays open. Replacing a schema and **Start over** ask the same way.
+- New file, new folder, renaming a folder, replacing a schema, and **Start over** now use the app's own dialog rather than browser popups; invalid or taken names show an error inline and keep the dialog open.
 
 ### Fixed: web app
 
-- **Opening something ends a filled window that would hide it**: a file clicked while **Files** fills the window, an Alt+click to the text, Alt+1 to 4, and **Back**. It used to open where you couldn't see it.
-- **Back** after an Alt+click returns to the panes, the scroll position and the selection you came from. It only changed the address.
-- On a phone, a tap on a lit panel icon goes back to the document. **Files** also shows after you turn the phone upright with **Files** open beside a document.
-- A file that can't be read, opened from Home, is named there with why. Nothing used to happen.
-- A camera, date or artist taken out of a file leaves the **Files** columns too.
-- Paths in a folder's `aui.json` apply to files compared from that folder. They did nothing there.
-- Two folders dropped together in Firefox or Safari keep their names, so files named alike in them stay apart.
-- An open folder no longer flickers when you come back to the window, or cancel a dialog. Its **Changed** and **Size** columns used to vanish for a moment, and a note about listing files came and went.
+- Opening a view exits **Fill the window** when that pane would hide it (clicking a file while **Files** fills the window, Alt+click into text, Alt+1–4 to toggle panels, or going **Back**).
+- Going **Back** after an Alt+click restores the previous panes, scroll position, and selection, not just the URL.
+- On a phone, tapping an active panel icon returns to the document, and **Files** stays visible after rotating upright with **Files** open beside a document.
+- Unreadable files opened from Home are named there with the error, instead of failing silently.
+- Metadata removed from a file (such as camera, date, or artist) is also cleared from the **Files** columns.
+- Paths in a folder's `aui.json` now apply to files compared from that folder.
+- Two folders dropped together in Firefox or Safari keep their names, keeping identically named files separate.
+- Returning to the window or canceling a dialog no longer causes an open folder to flicker, briefly drop its **Changed** and **Size** columns, or flash a file-listing message.
 
 ### Comparisons
 
-- **Translation files compare as Rails, i18next and Android lay them out**: `en.yml` with its texts under `en`, `en/common.json` beside `cs/common.json`, `values/strings.xml` beside `values-cs/strings.xml`. Missing texts and wrong placeholders show as they do for `en.json` and `cs.json`.
-- A language no longer lacks plural forms it doesn't have, such as Czech's `few` in English.
-- Compared files of one name are named by their folders.
-- `arbitrary-ui report` takes several files and reports on their comparison, such as every language of a project.
-- **Match items by**, in a field's **Compare** section, picks what the items of a list inside match by: one of their fields, all their values or their position. **Save view** keeps the field.
+- Translation files compare in Ruby on Rails (`en.yml` with texts under `en`), i18next (`en/common.json` beside `cs/common.json`), and Android string resource XML (`values/strings.xml` beside `values-cs/strings.xml`) layouts, showing missing texts and mismatched placeholders like `en.json` and `cs.json`.
+- Compared files that share a filename are distinguished by their folder paths.
+- `arbitrary-ui report` accepts multiple files and reports on their comparison (such as all languages of a project).
+- **Match items by**, in a field's **Compare** section, picks how items of a nested list are matched (by field, all values, or position), and **Save view** keeps the choice.
+- **Fixed:** a language is no longer flagged as missing plural forms it doesn't have (such as Czech's `few` in English).
 
 ### VS Code
 
-- **Fixed:** in a file with mixed line ends, a change goes to the cell you changed, not the one beside it.
-- **Fixed:** a file opens as what it holds, whatever its name: a workbook saved as `export.csv` shows its sheets. In DeepSeek Harness too.
+- **Fixed:** in a file with mixed line endings, edits apply to the cell you changed rather than the one beside it.
+- **Fixed:** files are detected by content rather than filename extension (for example, a workbook saved as `export.csv` opens as sheets); this also applies in DeepSeek Harness.
 
 ### Browser extension
 
-- **CSV responses are listed** beside JSON, TOML and XML, in the side panel and in DevTools.
-- **Fixed:** what a response holds is read only while the panel is open. On a site you allowed, the first ones of a page were read before the extension knew whether it was.
-- **Fixed:** a response in another encoding than UTF-8 shows its letters right, where its type names the encoding.
+- CSV and TSV responses are listed alongside JSON, TOML, and XML in the side panel and DevTools.
+- **Fixed:** response bodies are read only while the panel is open, instead of reading the first responses on an allowed site before checking.
+- **Fixed:** non-UTF-8 responses decode using the charset declared in their content type.
 
 ### Orca
 
-- **Fixed:** a page no longer offers to show images from the web, which Orca blocks.
-- **Fixed:** a setting picked in one tab is no longer lost when you pick another in a second tab.
+- **Fixed:** pages no longer offer to load images from the web, which Orca blocks.
+- **Fixed:** changing a setting in one tab is no longer lost when another setting is changed in a second tab.
 
 ### Command line
 
-- **Fixed:** `export` and `report` warn of a formula with a mistake, and `export` of a field that isn't there.
-- **Fixed:** `set` suggests a path it takes, and `report` names the columns of a one-row CSV.
-- **Fixed:** aui files, CSS and schemas saved by Windows PowerShell are read. Their byte order mark stopped every command.
-- **Fixed:** `search` and `select` print paths that `select` and `set` take, for keys such as `dist-tags`.
+- **Fixed:** `export` and `report` warn about invalid formulas, and `export` warns about missing fields.
+- **Fixed:** `set` suggests valid path syntax, and `report` lists the columns of a one-row CSV.
+- **Fixed:** aui files, CSS, and schemas with a UTF-8 byte order mark (such as files saved by Windows PowerShell) are read instead of stopping commands.
+- **Fixed:** `search` and `select` print paths that `select` and `set` accept for keys such as `dist-tags`.
 
 ### `<arbitrary-ui>` tag
 
-- **Fixed:** `localFile` is never asked for a file outside the document's folder.
-- A mask in `options` that hides nothing is logged to the console.
+- Unused masks in `options` are logged to the console.
+- **Fixed:** `localFile` never requests files outside the document's folder.
 
 ## [0.16.0] - 2026-12-22
 

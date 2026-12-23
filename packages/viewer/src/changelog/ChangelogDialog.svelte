@@ -6,6 +6,7 @@
 	import IconX from '~icons/lucide/x';
 	import {
 		entriesAfter,
+		shiftReleaseHeadings,
 		type ChangelogEntry
 	} from '@arbitrary-ui/core/changelog/changelog';
 
@@ -28,9 +29,9 @@
 	const fresh = $derived(new Set(entriesAfter(entries, since)));
 
 	const uid = $props.id();
-	// A version's parts (### Web app) sit one level below its own heading, an h3 here.
+	// A version's parts (### Web app) and subsections (#### Tables) sit below its own h3 heading.
 	const html = (markdown: string) =>
-		markdownHtml(markdown.replace(/^### /gm, '#### '), {
+		markdownHtml(shiftReleaseHeadings(markdown), {
 			idPrefix: `${uid}-`,
 			sanitize: (h) =>
 				safeHtml(h, { idPrefix: `${uid}-`, webImages: () => false })
@@ -149,6 +150,13 @@
 			line-height: var(--text-xs--line-height);
 			font-weight: 600;
 			color: var(--color-muted);
+		}
+		.entry-body :global(h5) {
+			margin: 0.5rem 0 0.25rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-weight: 600;
+			color: var(--color-ink-soft);
 		}
 	}
 </style>

@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import changelog from '../../../../CHANGELOG.md?raw';
 import rootPackage from '../../../../package.json';
 import {
-	CHANGELOG_PARTS,
 	compareVersions,
 	cutRelease,
 	entriesAfter,
 	parseChangelog,
+	scanMarkdownFences,
+	shiftReleaseHeadings,
 	unreleased
 } from './changelog';
 
@@ -136,6 +137,105 @@ describe('entriesAfter', () => {
 	});
 });
 
+function releaseStructureErrors(markdown: string): string[] {
+	const errors: string[] = [];
+	const { lines, unclosed } = scanMarkdownFences(markdown);
+	if (unclosed) errors.push('unclosed fenced code block');
+
+	const nonEmpty = lines.filter((l) => l.inFence || l.line.trim());
+
+	nonEmpty.forEach(({ line, inFence }, i) => {
+		if (inFence) return;
+		if (line.startsWith('### ')) {
+			const next = nonEmpty[i + 1];
+			if (!next || (!next.inFence && next.line.startsWith('### ')))
+				errors.push(`empty section: ${line}`);
+			return;
+		}
+		if (line.startsWith('#### ')) {
+			const next = nonEmpty[i + 1];
+			if (!next || (!next.inFence && /^#{3,4} /.test(next.line)))
+				errors.push(`empty subsection: ${line}`);
+			return;
+		}
+		if (/^#{1,2} |^#{5,} /.test(line))
+			errors.push(`unexpected heading: ${line}`);
+	});
+
+	return errors;
+}
+
+describe('release structure and heading shifting', () => {
+	it('allows intro/section prose, #### subheadings, any part order, and column-0 fenced code blocks', () => {
+		const markdown = `This release focuses on faster filtering and clearer comparison output.
+
+### DeepSeek Harness
+
+Large files stream progressively.
+
+### Everywhere
+
+#### Filtering
+
+Short intro line for filtering.
+
+- Filter ranges accept open bounds.
+
+\`\`\`yaml
+# comment inside fence
+### not a heading
+filter: ">=10"
+\`\`\`
+
+### Orca
+
+- Tabs keep their scroll position.
+
+### Command line
+
+- \`report\` prints totals.`;
+		expect(releaseStructureErrors(markdown)).toEqual([]);
+	});
+
+	it('rejects empty ### and #### headings, unclosed fences, and stray heading levels', () => {
+		expect(releaseStructureErrors('### Everywhere\n### Web app\n- A.')).toEqual(
+			['empty section: ### Everywhere']
+		);
+		expect(
+			releaseStructureErrors('### Everywhere\n#### Empty\n### Web app\n- A.')
+		).toEqual(['empty subsection: #### Empty']);
+		expect(
+			releaseStructureErrors('### Everywhere\n- A.\n\n```yaml\nx: 1')
+		).toEqual(['unclosed fenced code block']);
+		expect(
+			releaseStructureErrors('### Everywhere\n- A.\n\n##### Too deep')
+		).toEqual(['unexpected heading: ##### Too deep']);
+	});
+
+	it('shifts ### and #### headings down one level without touching fenced code blocks', () => {
+		const input = `### Everywhere
+
+#### Tables
+
+- Example:
+
+\`\`\`markdown
+### Literal heading
+#### Also literal
+\`\`\``;
+		expect(shiftReleaseHeadings(input)).toBe(`#### Everywhere
+
+##### Tables
+
+- Example:
+
+\`\`\`markdown
+### Literal heading
+#### Also literal
+\`\`\``);
+	});
+});
+
 describe('CHANGELOG.md', () => {
 	const entries = parseChangelog(changelog);
 
@@ -181,27 +281,11 @@ describe('CHANGELOG.md', () => {
 		expect(wrong).toEqual([]);
 	});
 
-	it('is plain markdown bullets, one change each, under the parts they change, the usual ones in order', () => {
+	it('uses valid markdown structure with no empty sections, unclosed fences, or stray heading levels', () => {
 		for (const markdown of [
 			...entries.map((e) => e.markdown),
 			unreleased(changelog) ?? ''
-		]) {
-			const lines = markdown.split('\n').filter((l) => l.trim());
-			expect(lines.filter((l) => !/^(- \S|\s{2,}\S|### )/.test(l))).toEqual([]);
-			const parts = lines
-				.filter((l) => l.startsWith('### '))
-				.map((l) => l.slice(4));
-			// A version from before the parts has none; one with parts has no bullet above them.
-			if (!parts.length) continue;
-			expect(lines[0]).toMatch(/^### /);
-			// The usual parts keep their order; any other part may stand anywhere among them.
-			const usual = parts.filter((p) => CHANGELOG_PARTS.includes(p));
-			expect(usual).toEqual(CHANGELOG_PARTS.filter((p) => usual.includes(p)));
-			// No part left empty: a bullet follows each heading.
-			const empty = lines.filter(
-				(l, i) => l.startsWith('### ') && !lines[i + 1]?.startsWith('- ')
-			);
-			expect(empty).toEqual([]);
-		}
+		])
+			expect(releaseStructureErrors(markdown)).toEqual([]);
 	});
 });

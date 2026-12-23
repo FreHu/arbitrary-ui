@@ -53,4 +53,46 @@ describe('the What’s new dialog', () => {
 		await page.getByRole('button', { name: t('common.close') }).click();
 		await expect.poll(() => closed).toBe(1);
 	});
+
+	it('shifts part and subsection headings below h3 while keeping fenced code blocks literal', async () => {
+		const rich = parseChangelog(`
+## [0.11.0] - 2026-11-20
+
+Highlights for this release.
+
+### Everywhere
+
+#### Tables
+
+- Filter ranges accept open bounds.
+
+\`\`\`markdown
+### Literal h3 in fence
+#### Literal h4 in fence
+\`\`\`
+`);
+		await render(ChangelogDialog, {
+			entries: rich,
+			since: null,
+			onclose: () => {}
+		});
+		await expect
+			.element(page.getByRole('heading', { level: 4, name: 'Everywhere' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { level: 5, name: 'Tables' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('Highlights for this release.'))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { name: 'Literal h3 in fence' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('heading', { name: 'Literal h4 in fence' }))
+			.not.toBeInTheDocument();
+		expect(document.querySelector('pre code')?.textContent).toContain(
+			'### Literal h3 in fence\n#### Literal h4 in fence'
+		);
+	});
 });

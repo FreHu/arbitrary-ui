@@ -4,19 +4,61 @@
 // `scripts/release.ts` cuts a release and reads its notes from here.
 
 /**
- * Lists the usual parts a version's changes go under, as `### ` headings, in this order. Everywhere
- * is a change to more than one part; the others are the parts that ship. Any other part may come
- * too (Licensing), where it reads best.
+ * Lists the usual parts a version's changes go under, as `### ` headings — a loose default, not a
+ * strict order. Everywhere is a change to more than one part; the others are the parts that ship.
+ * Reorder headings or add custom ones (such as Licensing) wherever it reads best.
  */
 export const CHANGELOG_PARTS = [
 	'Everywhere',
 	'Web app',
 	'VS Code',
 	'Browser extension',
+	'Orca',
+	'DeepSeek Harness',
 	'Command line',
 	'`<arbitrary-ui>` tag',
 	'Site'
 ];
+
+/**
+ * Splits markdown into lines, marking lines inside fenced code blocks (` ``` ` or `~~~`, at any
+ * indent) — including the opening and closing fence lines — and reporting an unclosed fence.
+ */
+export function scanMarkdownFences(markdown: string): {
+	lines: { line: string; inFence: boolean }[];
+	unclosed: boolean;
+} {
+	let fence: { char: string; len: number } | null = null;
+	const lines = markdown.split(/\r?\n/).map((line) => {
+		if (fence) {
+			if (new RegExp(`^\\s*${fence.char}{${fence.len},}\\s*$`).test(line))
+				fence = null;
+			return { line, inFence: true };
+		}
+		const open = /^\s*(`{3,}|~{3,})/.exec(line);
+		if (
+			open
+			&& (open[1][0] === '~' || !line.slice(open[0].length).includes('`'))
+		) {
+			fence = { char: open[1][0], len: open[1].length };
+			return { line, inFence: true };
+		}
+		return { line, inFence: false };
+	});
+	return { lines, unclosed: fence !== null };
+}
+
+/**
+ * Shifts a release's headings down one level (`#### ` → `##### `, `### ` → `#### `) so they sit
+ * below the dialog's `h3` version heading, leaving fenced code blocks untouched.
+ */
+export function shiftReleaseHeadings(markdown: string): string {
+	return scanMarkdownFences(markdown)
+		.lines.map(({ line, inFence }) =>
+			!inFence && /^#{3,4} /.test(line) ? `#${line}` : line
+		)
+		.join('\n');
+}
 
 export interface ChangelogEntry {
 	/** Holds the release's version, `0.2.0`. */
