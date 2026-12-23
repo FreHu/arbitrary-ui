@@ -3,6 +3,11 @@ import type { Path } from '../aui';
 import { columnLetter, GRID_ROW, letterIndex } from '../column-letters';
 import { BOOLEAN, NUMBER } from '../guards';
 import { memoLong } from '../memo';
+import {
+	localNumbers,
+	separatorsIn,
+	type Separators
+} from '../values/numerals';
 import { blocksOf } from './csv-blocks';
 import { bracketedOf } from './csv-bracketed';
 import { sectionsOf } from './csv-sections';
@@ -72,22 +77,35 @@ export const gridOf = memoLong((text: string): Grid => {
 	const width = cells.reduce((w, row) => Math.max(w, row.length), 0);
 	const letters = Array.from({ length: width }, (_, i) => columnLetter(i));
 	const lines = lineNumbers(text, starts);
+	// Each cell by itself: a grid's columns hold anything.
+	let separators: Separators | undefined;
+	const local = (cell: string) =>
+		localNumbers([cell], {
+			separators: (separators ??= separatorsIn(
+				cells.flatMap((row) => row.map((c) => [c.trim()]))
+			))
+		})?.[0];
 	const records = cells.map((row, i) => {
 		const record: Record<string, unknown> = { [GRID_ROW]: lines[i] };
 		row.forEach((cell, c) => {
 			const t = cell.trim();
-			if (t) record[letters[c]] = cellValue(t, cell, delimiter);
+			if (t) record[letters[c]] = cellValue(t, cell, delimiter, local);
 		});
 		return record;
 	});
 	return { records, columns: [GRID_ROW, ...letters], rows, delimiter };
 });
 
-/** Reads one cell: a number as one, `true` and `false` as such, else its text as written. */
-function cellValue(trimmed: string, written: string, delimiter: string) {
+/** Reads one cell: a number as one (`local` reads a comma's), `true` and `false` as such, else its text as written. */
+function cellValue(
+	trimmed: string,
+	written: string,
+	delimiter: string,
+	local: (cell: string) => number | undefined
+) {
 	if (NUMBER.test(trimmed)) return Number(trimmed);
 	if (delimiter !== ',' && /^-?(0|[1-9]\d{0,14}),\d+$/.test(trimmed))
-		return Number(trimmed.replace(',', '.'));
+		return local(trimmed) ?? written;
 	if (BOOLEAN.test(trimmed)) return trimmed.toLowerCase() === 'true';
 	return written;
 }

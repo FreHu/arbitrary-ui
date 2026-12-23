@@ -13,7 +13,11 @@ import {
 import { humanizeKey, keyWords } from '../keys';
 import { numericDates } from '../values/numeric-dates';
 import { MISSING_WORDS } from '../missing-words';
-import { localNumbers } from '../values/numerals';
+import {
+	localNumbers,
+	separatorsIn,
+	type Separators
+} from '../values/numerals';
 import { recordOf } from '../record';
 import { rememberHeader } from '../header-columns';
 import {
@@ -1681,6 +1685,17 @@ export function typedRows(
 	const cells = trimmedColumns(body, names.length, emptyText, tally);
 	const decimals: Record<string, number> = {};
 	const text = tally && tally.asText();
+	const asWritten = names.map(
+		(name, i) =>
+			namesWrittenAsIs(name) || versions.includes(name) || !!text?.has(i)
+	);
+	// Asked only for a column that reads two ways: a pass over every cell.
+	let found: Separators | undefined;
+	const separators = () =>
+		(found ??= separatorsIn(
+			cells.filter((_, i) => !asWritten[i]).map((c) => c.filled),
+			words
+		));
 	const columns = cells.map((c, i) => {
 		const { values, filled } = convert(
 			c,
@@ -1688,9 +1703,8 @@ export function typedRows(
 			i,
 			delimiter,
 			Object.hasOwn(lists, names[i]) ? lists[names[i]] : undefined,
-			namesWrittenAsIs(names[i])
-				|| versions.includes(names[i])
-				|| !!text?.has(i),
+			asWritten[i],
+			separators,
 			words,
 			quoted && ((r) => quoted(r, i))
 		);
@@ -1937,6 +1951,24 @@ function eachFilled(
 	return trimmed;
 }
 
+/** Matches a number with one comma or dot and three digits after it, thousands or decimals: `6,420`. */
+const TWO_WAYS = {
+	',': /^-?[1-9]\d{0,2},\d{3}$/,
+	'.': /^-?[1-9]\d{0,2}\.\d{3}$/
+};
+
+/** Tells whether the first cell with a `separator` could be thousands or a decimal: most columns are ruled out there. */
+const firstReadsTwoWays = (filled: string[], separator: ',' | '.') => {
+	const first = filled.find((c) => c.includes(separator));
+	return first !== undefined && TWO_WAYS[separator].test(first);
+};
+
+const mayGroupByDot = (filled: string[]) => firstReadsTwoWays(filled, '.');
+
+/** Tells whether what the rest of the table says of its commas could matter to a column. */
+const mayReadTwoWays = (filled: string[]) =>
+	firstReadsTwoWays(filled, ',') || firstReadsTwoWays(filled, '.');
+
 /**
  * Reads a column as numbers, dates or true and false when every filled cell reads as one; else
  * undefined, `trimmed` untouched. Read, `trimmed` may hold the values.
@@ -1944,19 +1976,20 @@ function eachFilled(
 function typedColumn(
 	{ trimmed, filled }: Pick<Cells, 'trimmed' | 'filled'>,
 	delimiter: string,
-	asWritten: boolean
+	asWritten: boolean,
+	separators: () => Separators
 ): unknown[] | undefined {
 	if (!asWritten) {
-		const numbers = readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
+		const dotGroups = mayGroupByDot(filled) && separators().dot === 'group';
+		const numbers =
+			!dotGroups && readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
 		if (numbers) return numbers;
 		// A comma decimal only where commas don't separate the fields.
-		const commaDecimals =
-			delimiter !== ','
-			&& readAll(trimmed, (c) =>
-				COMMA_DECIMAL.test(c) ? Number(c.replace(',', '.')) : NO
-			);
-		if (commaDecimals) return commaDecimals;
-		const local = localNumbers(filled, { commaDecimal: delimiter !== ',' });
+		const commaDecimal = delimiter !== ',';
+		const local = localNumbers(filled, {
+			commaDecimal,
+			...(mayReadTwoWays(filled) && { separators: separators() })
+		});
 		if (local) {
 			let i = 0;
 			return eachFilled(trimmed, () => local[i++]);
@@ -1988,6 +2021,7 @@ function convert(
 	delimiter: string,
 	separator: string | undefined,
 	asWritten: boolean,
+	separators: () => Separators,
 	missing: ReadonlySet<string>,
 	quotedAt?: (row: number) => boolean
 ): { values: unknown[]; filled: string[] } {
@@ -2002,7 +2036,12 @@ function convert(
 			filled
 		};
 	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
-	const typed = typedColumn({ trimmed, filled }, delimiter, asWritten);
+	const typed = typedColumn(
+		{ trimmed, filled },
+		delimiter,
+		asWritten,
+		separators
+	);
 	if (typed) return { values: typed, filled };
 	const known = missing.size ? filled.filter((c) => !missing.has(c)) : filled;
 	if (known.length && known.length < filled.length) {
@@ -2012,7 +2051,8 @@ function convert(
 		const values = typedColumn(
 			{ trimmed: blanked, filled: known },
 			delimiter,
-			asWritten
+			asWritten,
+			separators
 		);
 		if (values) return { values, filled: known };
 		// ISO dates stay text, which the renderer reads as dates: the words among them are missing too.

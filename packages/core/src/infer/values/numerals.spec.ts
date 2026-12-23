@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localNumbers } from './numerals';
+import { localNumbers, separatorsIn } from './numerals';
 
 const VALUES = [0, 7, 12, -1234.5, 0.25, 100000, 1234567.891, -98765432.1];
 
@@ -50,5 +50,40 @@ describe('localNumbers', () => {
 		expect(localNumbers(['007', '1 234'])).toBeUndefined();
 		// Mixed ways of writing them.
 		expect(localNumbers(['1.234,5', '1,234.5'])).toBeUndefined();
+	});
+});
+
+describe('separatorsIn', () => {
+	const thousands = { comma: 'group', dot: 'decimal' };
+	it.each([
+		['a grouped amount with decimals', [['1,234.50', '7']], thousands],
+		['a plain decimal', [['4.5', '3']], thousands],
+		['money without decimals', [['€41,850', '€5,180']], { comma: 'group' }],
+		['commas twice', [['1,234,567']], { comma: 'group' }],
+		['a comma decimal', [['12,5', '3,75']], { comma: 'decimal' }],
+		['a percentage', [['12,5 %']], { comma: 'decimal' }],
+		[
+			'a grouped amount with a comma decimal',
+			[['1.234,50']],
+			{ comma: 'decimal', dot: 'group' }
+		],
+		['dots twice', [['1.234.567']], { comma: 'decimal', dot: 'group' }]
+	])('reads %s', (_, columns, says) => {
+		expect(separatorsIn(columns)).toEqual(
+			'dot' in says ? says : expect.objectContaining(says)
+		);
+	});
+
+	it.each([
+		['a column that reads two ways', [['6,420', '5,180']]],
+		['a price per liter', [['€1,479', '€1,529']]],
+		[
+			'text, dates and phone numbers',
+			[['1,2 kg'], ['1.2.2026'], ['777 123 456']]
+		],
+		['columns that disagree', [['4.5'], ['12,5']]],
+		['no cells', [[]]]
+	])('says nothing from %s', (_, columns) => {
+		expect(separatorsIn(columns)).toEqual({});
 	});
 });

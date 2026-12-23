@@ -15,17 +15,19 @@ A comment above a key, or after its value, shows on hover over the key's name, i
 
 What to do when a CSV is read wrong:
 
-| What you see                                             | What to do                                                                                         |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| The first row became the headings, or the headings a row | **The first line is data** in the table's **…** menu, or [`header`](aui-file.md#how-a-value-shows) |
-| `1.10` became `1.1` in a column of versions              | **Format** › **Version** in the column's settings                                                  |
-| `a;b;c` in one cell should be a list                     | **Split into a list by ;** in the column's menu, or `separator`                                    |
-| `03/04/2024` stayed text                                 | The column doesn't say whether the day or the month comes first. Write the dates as `2024-04-03`   |
-| A word such as `NA` counts as a missing value, or should | **Words for no value** in the display settings                                                     |
+| What you see                                             | What to do                                                                                                 |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| The first row became the headings, or the headings a row | **The first line is data** in the table's **…** menu, or [`header`](aui-file.md#how-a-value-shows)         |
+| `1.10` became `1.1` in a column of versions              | **Format** › **Version** in the column's settings                                                          |
+| `a;b;c` in one cell should be a list                     | **Split into a list by ;** in the column's menu, or `separator`                                            |
+| `03/04/2024` stayed text                                 | The column doesn't say whether the day or the month comes first. Write the dates as `2024-04-03`           |
+| `6,420` stayed text                                      | It could be thousands or a decimal, and nothing else in the table says which. Write it as `6420` or `6.42` |
+| A word such as `NA` counts as a missing value, or should | **Words for no value** in the display settings                                                             |
 
 What is read as what:
 
 - **Codes stay as written**, such as ZIP codes and IDs. So do columns whose heading ends in `version`, `ver`, `revision`, `rev` or `code`.
+- **A comma or a dot in a number**: where a column could be thousands or decimals, such as `6,420`, another column settles it. `1,234.50` or `€41,850` makes it thousands, `12,5` a decimal. The same goes for tables in markdown.
 - **Dates**: with dots, the day comes first. With slashes, one date that reads only one way, such as `15/03/2024`, settles the whole column. In a column with AM and PM where none does, the month comes first.
 - **An empty cell is a missing value.** Words such as `NULL` and `N/A` are too, in columns of numbers, dates or true and false.
 - **A row of labels under the headings**, as in census exports, becomes the columns' descriptions, shown on hover.

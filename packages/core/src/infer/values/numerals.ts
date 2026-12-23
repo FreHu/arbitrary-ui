@@ -4,7 +4,7 @@
  * digits. What locales write is CLDR's, as the browser's Intl.NumberFormat formats it; the spec
  * reads back what every locale it knows writes.
  */
-import { escapeRegExp } from '../guards';
+import { escapeRegExp, NUMBER } from '../guards';
 
 /** Holds the digits of every numbering system the browser formats, as their values. */
 const DIGITS = (() => {
@@ -58,22 +58,114 @@ const CONVENTIONS: Convention[] = DECIMALS.flatMap((decimal) =>
 const read = (cell: string, c: Convention) =>
 	Number(cell.split(c.group).join('').replace(c.decimal, '.'));
 
+/** Says what a comma and a dot are in a table's numbers, as far as its columns show; unset where they don't, or disagree. */
+export interface Separators {
+	comma?: 'group' | 'decimal';
+	dot?: 'group' | 'decimal';
+}
+
+const allows = (c: Convention, { comma, dot }: Separators) =>
+	!(comma === 'group' && c.decimal === ',')
+	&& !(comma === 'decimal' && c.group === ',')
+	&& !(dot === 'group' && c.decimal === '.')
+	&& !(dot === 'decimal' && c.group === '.');
+
+/** Matches a currency's sign beside an amount; not bitcoin's, whose amounts have more than two decimals. */
+const CURRENCY = /^(-?)(?!₿)\p{Sc}\s?|\s?(?!₿)\p{Sc}$/u;
+const DOT_TWO_WAYS = /^-?[1-9]\d{0,2}\.\d{3}$/;
+const PERCENT = /\s?%$/;
+/** Matches an amount of ten thousand and up with its thousands apart; `€1,479` could be a price per liter. */
+const THOUSANDS = /^-?[1-9]\d{1,2}[.,]\d{3}$/;
+
+/**
+ * Finds what a comma and a dot are in the numbers of a table, from the columns that read one way:
+ * `1,234.50`, `12,5`, `1.234.567`. Whole amounts of money (`€41,850`) count as thousands, as money has no
+ * three decimals. The words in `missing` stand for no value. A plain `12.5` says that a comma groups; that a dot groups takes a column showing it.
+ */
+export function separatorsIn(
+	columns: Iterable<readonly string[]>,
+	missing: ReadonlySet<string> = new Set()
+): Separators {
+	const seen = { comma: new Set<string>(), dot: new Set<string>() };
+	for (const cells of columns) {
+		let money = true;
+		const amounts: string[] = [];
+		let fits = CONVENTIONS;
+		/** Remembers that a dot can only be a decimal by now, or that `1.234` was seen: more of the same says nothing new. */
+		let dotDecimal = false;
+		let dotTwoWays = false;
+		for (const cell of cells) {
+			if (NUMBER.test(cell)) {
+				money = false;
+				if (!cell.includes('.') || dotDecimal) continue;
+				const twoWays = DOT_TWO_WAYS.test(cell);
+				if (twoWays && dotTwoWays) continue;
+				dotTwoWays ||= twoWays;
+			} else if (missing.has(cell)) continue;
+			const bare = cell.replace(CURRENCY, '$1');
+			money &&= bare !== cell;
+			const n = asciiDigits(bare.replace(PERCENT, ''));
+			fits = fits.filter((c) => c.re.test(n));
+			if (!fits.length) break;
+			dotDecimal = fits.every((c) => c.decimal === '.');
+			amounts.push(n);
+		}
+		if (!fits.length) continue;
+		for (const [name, char] of [
+			['comma', ','],
+			['dot', '.']
+		] as const) {
+			if (!amounts.some((n) => n.includes(char))) continue;
+			const roles = new Set(
+				fits.map((c) => (c.group === char ? 'group' : 'decimal'))
+			);
+			if (roles.size === 1) seen[name].add([...roles][0]);
+			else if (money && amounts.some((n) => THOUSANDS.test(n)))
+				seen[name].add('group');
+		}
+	}
+	const only = (s: Set<string>) =>
+		s.size === 1 ? ([...s][0] as 'group' | 'decimal') : undefined;
+	const comma = only(seen.comma);
+	const dot = only(seen.dot);
+	// Written two ways in one table: neither says how another column is written.
+	if (seen.comma.size > 1 || seen.dot.size > 1 || (comma && comma === dot))
+		return {};
+	if (comma) return { comma, dot };
+	return dot ? { comma: dot === 'group' ? 'decimal' : 'group', dot } : {};
+}
+
+/** Tells whether `separators` say that `group` groups digits; more than one dot can still be a phone number's (`777.123.456`). */
+const groupsIn = (cells: string[], group: string, s: Separators) =>
+	group === ','
+		? s.comma === 'group'
+		: group === '.'
+			&& s.dot === 'group'
+			&& cells.every((n) => n.indexOf('.') === n.lastIndexOf('.'));
+
 /**
  * Reads a column's cells as numbers, when every cell reads as a number by one convention and every
  * convention that reads them all agrees on the values: `1,234` alone could be a thousand or a
  * decimal, so it stays text. A column of same-length grouped numbers without decimals stays
  * text too: `777 123 456` is a phone number, not an amount. `commaDecimal: false` where a comma
- * in a cell more likely lists things (`"1,5"` in a comma-separated file).
+ * in a cell more likely lists things (`"1,5"` in a comma-separated file). `separators`: what the rest of the
+ * table says a comma and a dot are (separatorsIn), which settles a column that reads two ways.
  */
 export function localNumbers(
 	cells: string[],
-	{ commaDecimal = true } = {}
+	{
+		commaDecimal = true,
+		separators = {}
+	}: { commaDecimal?: boolean; separators?: Separators } = {}
 ): number[] | undefined {
 	// Text, dates and IDs, most of what reaches here, leave at their first cell.
 	if (!STARTS_AS_NUMBER.test(cells[0] ?? '')) return undefined;
 	const first = asciiDigits(cells[0]);
 	const fits = CONVENTIONS.filter(
-		(c) => (commaDecimal || c.decimal !== ',') && c.re.test(first)
+		(c) =>
+			(commaDecimal || c.decimal !== ',')
+			&& allows(c, separators)
+			&& c.re.test(first)
 	);
 	if (fits.length === 0) return undefined;
 	const norm = cells.map(asciiDigits);
@@ -84,7 +176,12 @@ export function localNumbers(
 		const v = norm.map((n) => read(n, c));
 		if (values && v.some((x, i) => x !== values![i])) return undefined;
 		values = v;
-		grouped ||= norm.some((n) => n.includes(c.group));
+		grouped ||=
+			norm.some((n) => n.includes(c.group))
+			&& !(
+				(commaDecimal || c.group !== ',')
+				&& groupsIn(norm, c.group, separators)
+			);
 	}
 	if (!values) return undefined;
 	const lengths = new Set(norm.map((n) => n.replace(/\D/g, '').length));
