@@ -86,7 +86,7 @@ describe('editing the data and its options', () => {
 	});
 
 	test('a todo list is added to, nested, moved, ticked and cleared by its keys, not VS Code’s', () =>
-		vs.run('edit-list', async ({ page, folder, step }) => {
+		vs.run('edit-list', async ({ page, folder, step, copy }) => {
 			await step('open todo.md, with Windows line ends, and its preview');
 			await openFile(page, 'todo.md');
 			await runCommand(page, 'Open Arbitrary UI to the Side');
@@ -155,6 +155,25 @@ describe('editing the data and its options', () => {
 					'- [ ] Shelf 2',
 					'  - [x] Right half',
 					'- [ ] Left half'
+				)
+			);
+
+			await step('Ctrl+Shift+V pastes lines as they are, not as items');
+			await view.getByRole('button', { name: 'Add item' }).click();
+			await field.waitFor();
+			await copy('Alpha\nBeta');
+			await page.keyboard.press('Control+Shift+V');
+			await view.getByText('Beta').waitFor();
+			await page.keyboard.press('Control+Enter');
+			await fileHolds(
+				file,
+				held(
+					'- [ ] Shelf 1',
+					'- [ ] Shelf 2',
+					'  - [x] Right half',
+					'- [ ] Left half',
+					'- [ ] Alpha',
+					'Beta'
 				)
 			);
 		}));

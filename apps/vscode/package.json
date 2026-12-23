@@ -182,6 +182,12 @@
 		],
 		"keybindings": [
 			{
+				"command": "editor.action.clipboardPasteAction",
+				"key": "ctrl+shift+v",
+				"mac": "cmd+shift+v",
+				"when": "(activeWebviewPanelId == arbitraryUi.preview || activeCustomEditorId =~ /^arbitraryUi\\./) && !terminalFocus && !editorTextFocus"
+			},
+			{
 				"command": "arbitraryUi.openPreview",
 				"key": "ctrl+k a",
 				"mac": "cmd+k a",

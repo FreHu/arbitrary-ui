@@ -112,6 +112,8 @@ export interface VSCode {
 	 * and close brackets on its own.
 	 */
 	replaceText(text: string): Promise<void>;
+	/** Puts `text` on the clipboard, as copied in another program. */
+	copy(text: string): Promise<void>;
 }
 
 /** Resolves the app's examples, by their path under packages/examples/src: `tables`, `comparisons/config-per-environment`. */
@@ -239,8 +241,10 @@ async function start(name: string, opts: Options): Promise<Started> {
 	});
 	page.on('pageerror', (e) => errors.push(e.message));
 
+	const copy = (text: string) =>
+		app.evaluate(({ clipboard }, t) => clipboard.writeText(t), text);
 	const replaceText = async (text: string) => {
-		await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), text);
+		await copy(text);
 		await page
 			.locator('.editor-group-container.active .monaco-editor .view-lines')
 			.first()
@@ -274,7 +278,8 @@ async function start(name: string, opts: Options): Promise<Started> {
 			folder,
 			userDataDir,
 			step,
-			replaceText
+			replaceText,
+			copy
 		};
 	};
 
