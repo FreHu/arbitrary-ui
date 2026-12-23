@@ -4,7 +4,9 @@
 import { page } from './state';
 
 addEventListener('popstate', () => {
-	page.state = (history.state as App.PageState | null) ?? {};
+	const state = (history.state as App.PageState | null) ?? {};
+	// SvelteKit finds the entry's route first, so listeners of the same event still read the state left.
+	queueMicrotask(() => (page.state = state));
 });
 
 export function goto(

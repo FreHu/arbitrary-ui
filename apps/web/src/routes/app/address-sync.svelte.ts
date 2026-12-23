@@ -52,9 +52,12 @@ export function syncAddress(host: AddressHost) {
 			landed = true;
 			jumpingFrom = undefined;
 			inBackground(
-				host.show(readAddress(location.search), page.state.view).finally(() => {
-					goingTo = undefined;
-				})
+				// SvelteKit sets the entry's state only after it found its route: read now, it is the state left.
+				new Promise((done) => setTimeout(done))
+					.then(() => host.show(readAddress(location.search), page.state.view))
+					.finally(() => {
+						goingTo = undefined;
+					})
 			);
 		};
 		addEventListener('popstate', went);
