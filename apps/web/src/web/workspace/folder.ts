@@ -193,14 +193,67 @@ export const readText = async (h: FileSystemFileHandle) =>
 	(await h.getFile()).text();
 
 /**
- * Reads a folder through its handle. A path out of it (`../defs.json`) isn't found: a folder can't
- * reach its parent.
+ * Builds a file's version: when it was last modified, and its size. The size too, as an append doesn't
+ * always move the time: the browser's own file system keeps it, FAT counts in 2 s steps.
  */
-function reader(dir: FileSystemDirectoryHandle): FolderReader {
+export const versionOf = (f: File) => `${f.lastModified} ${f.size}`;
+
+/** Remembers a file looked for on disk, to tell whether it changed, appeared or went since. */
+export interface Seen {
+	find(): Promise<FileSystemFileHandle | undefined>;
+	/** Holds the version it was read at; undefined where there was none. */
+	version: string | undefined;
+}
+
+/** Tells whether a file was written, made or deleted since it was read. */
+export async function changedSince(s: Seen): Promise<boolean> {
+	const h = await s.find();
+	const now = await h?.getFile().then(versionOf, () => undefined);
+	return now !== s.version;
+}
+
+/** Tells whether any of `seen` changed since it was read. */
+export async function anyChanged(seen: readonly Seen[]): Promise<boolean> {
+	for (const s of seen) if (await changedSince(s)) return true;
+	return false;
+}
+
+/** Reads the text of the file `s` finds, and remembers its version; undefined where there is none. */
+export async function readSeen(s: Seen): Promise<string | undefined> {
+	s.version = undefined;
+	const f = await (await s.find())?.getFile();
+	// Before its text: one that can't be read is tried again once it changes.
+	s.version = f && versionOf(f);
+	return f?.text();
+}
+
+/** Reads as readSeen does, one deleted since it was found as none; an error names the file. */
+export async function readSeenOrNone(s: Seen): Promise<string | undefined> {
+	try {
+		return await readSeen(s);
+	} catch (e) {
+		if (!isGone(e))
+			throw new Error(`${(await s.find())?.name}: ${messageOf(e)}`, {
+				cause: e
+			});
+		s.version = undefined;
+		return undefined;
+	}
+}
+
+/**
+ * Reads a folder through its handle. A path out of it (`../defs.json`) isn't found: a folder can't
+ * reach its parent. `seen` collects each file looked for, found or not.
+ */
+export function reader(
+	dir: FileSystemDirectoryHandle,
+	seen: Seen[] = []
+): FolderReader {
 	return {
-		read: async (path) => {
-			const h = await fileAt(dir, path);
-			return h && readText(h);
+		read: (path) => {
+			const s: Seen = { find: () => fileAt(dir, path), version: undefined };
+			seen.push(s);
+			return readSeenOrNone(s);
 		}
 	};
 }
@@ -210,16 +263,18 @@ export async function readSidecars(
 	dir: FileSystemDirectoryHandle,
 	dataName: string,
 	/** Holds the data's text, for a `$schema` it names. */
-	dataText = ''
+	dataText = '',
+	seen?: Seen[]
 ): Promise<ReadBeside> {
-	return readBeside(reader(dir), dataName, dataText);
+	return readBeside(reader(dir, seen), dataName, dataText);
 }
 
 /** Reads the `aui.json` in the folder of each data file, by path from the opened folder `root`. */
 export const readFolderAui = (
 	root: FileSystemDirectoryHandle,
-	dataPaths: string | readonly string[]
-) => readFolderAuiIn(reader(root), dataPaths);
+	dataPaths: string | readonly string[],
+	seen?: Seen[]
+) => readFolderAuiIn(reader(root, seen), dataPaths);
 
 /** Gets a file by a `/`-separated path below `dir`. */
 export async function fileAt(

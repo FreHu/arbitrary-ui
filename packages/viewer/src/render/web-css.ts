@@ -27,6 +27,29 @@ export function pageCss(
 	const sheet = new CSSStyleSheet();
 	// Drops @import: a constructed sheet has none.
 	sheet.replaceSync(css);
+	const blocked = stripBlocked(sheet, sites);
+	return {
+		css: [...sheet.cssRules].map((r) => r.cssText).join('\n'),
+		blocked
+	};
+}
+
+/**
+ * Nests `css` under the selector `scope`, as pageCss returns it. Only that one rule is kept: an extra `}`
+ * ends it early, and the rules after would style the page around the preview.
+ */
+export function scopedCss(
+	scope: string,
+	css: string,
+	sites: WebSites
+): { css: string; blocked: string[] } {
+	const sheet = new CSSStyleSheet();
+	sheet.replaceSync(`${scope} {\n${css}\n}`);
+	return pageCss(sheet.cssRules[0]?.cssText ?? '', sites);
+}
+
+/** Takes out of `sheet` what loads from a site that isn't allowed, and returns those addresses, each once. */
+function stripBlocked(sheet: CSSStyleSheet, sites: WebSites): string[] {
 	const out = new Set<string>();
 	const blocked = (text: string) => {
 		const found = addressesIn(text)
@@ -36,10 +59,7 @@ export function pageCss(
 		return found.length > 0;
 	};
 	strip(sheet.cssRules, sheet, blocked);
-	return {
-		css: [...sheet.cssRules].map((r) => r.cssText).join('\n'),
-		blocked: [...out]
-	};
+	return [...out];
 }
 
 type RuleOwner = { deleteRule(index: number): void };

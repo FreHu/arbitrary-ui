@@ -127,6 +127,8 @@ async function mountViewer(
 		filesBeside: async () => [],
 		openLink: async () => ({ noFolder: true }),
 		reload: async () => undefined,
+		readBeside: async () => baseSidecars,
+		watchBeside: async () => {},
 		writeText: async () => ({ version: 'v2' }),
 		writeAui: async () => ({ folders: {} }),
 		...overrides
@@ -556,6 +558,80 @@ describe('document viewer writes', () => {
 		});
 		expect(result).toBe('table.editStale');
 		expect(writes).toEqual([]);
+	});
+
+	it('shows a file beside the data as saved elsewhere, reading only those files', async () => {
+		const watched: { paths: string[]; signal: AbortSignal; say: () => void }[] =
+			[];
+		let beside = baseSidecars;
+		let reads = 0;
+		let reloads = 0;
+		const viewer = await mountViewer({
+			watchBeside: async (
+				_file: unknown,
+				paths: string[],
+				signal: AbortSignal,
+				say: () => void
+			) => void watched.push({ paths, signal, say }),
+			readBeside: async () => {
+				reads += 1;
+				return beside;
+			},
+			reload: async () => {
+				reloads += 1;
+			}
+		});
+		show(viewer, { path: 'exports/orders.csv' });
+		expect(watched[0].paths).toEqual([
+			'exports/orders.aui.json',
+			'exports/orders.css',
+			'exports/orders.schema.json',
+			'exports/aui.json'
+		]);
+		// A report of the files as they are changes nothing.
+		watched[0].say();
+		await vi.waitFor(() => expect(reads).toBe(1));
+		const { updates } = captured;
+		beside = {
+			...baseSidecars,
+			css: '.a {}',
+			schema: '{"$ref": "defs.json"}',
+			schemaPath: 'orders.schema.json',
+			schemaFiles: { 'defs.json': '{}' },
+			versions: { css: 'c1', schema: 's1', folderAui: {} }
+		};
+		watched[0].say();
+		watched[0].say();
+		await vi.waitFor(() =>
+			expect((captured.doc as { css?: string }).css).toBe('.a {}')
+		);
+		expect(captured.updates).toBe(updates + 1);
+		expect(reads).toBe(2);
+		// The file its schema names is watched from then on, in place of the first watch.
+		expect(watched).toHaveLength(2);
+		expect(watched[0].signal.aborted).toBe(true);
+		expect(watched[1].paths).toContain('exports/defs.json');
+		viewer.destroy();
+		expect(watched[1].signal.aborted).toBe(true);
+		expect(reloads).toBe(0);
+	});
+
+	it('reads a song again when its lyrics changed', async () => {
+		let say = () => {};
+		const lyrics = (companion: string): BesideResult => ({
+			...baseSidecars,
+			versions: { companion, folderAui: {} }
+		});
+		const song = { name: 'a.csv', path: 'a.csv' };
+		const viewer = await mountViewer({
+			watchBeside: async (...a: unknown[]) => void (say = a[3] as () => void),
+			readBeside: async () => lyrics('l2'),
+			reload: async () =>
+				loaded({ ...song, text: 'with,lyrics\n', sidecars: lyrics('l2') })
+		});
+		show(viewer, { ...song, sidecars: lyrics('l1') });
+		say();
+		await vi.waitFor(() => expect(captured.doc!.text).toBe('with,lyrics\n'));
 	});
 
 	it('has the other tabs read a setting picked on one, not that one', async () => {

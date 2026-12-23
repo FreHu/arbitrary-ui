@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
-import { cssForPage } from './web-css';
+import { cssForPage, scopedCss } from './web-css';
 import './layout.css';
 
 /** Names another site than the page's: the same server by another name, so a request to it is answered. */
@@ -43,17 +43,13 @@ border-image: var(--pic) 1;
 @supports (display: block) {
 	& > *::after { ${BOX} background: /* a comment */ url(//${OTHER}:${location.port}/${mark}-relative.png) red; }
 }
-}
-@font-face { font-family: Web-${mark}; src: url(${WEB}/${mark}-font.woff2); }
-.au-root {
-	font-family: Web-${mark}, sans-serif;`;
+`;
 }
 
-const REMOTE = ['var', 'media', 'set', 'escaped', 'relative', 'font'] as const;
+const REMOTE = ['var', 'media', 'set', 'escaped', 'relative'] as const;
 
 async function settled(mark: string) {
 	await expect.poll(() => requested(`${mark}-local`)).toHaveLength(1);
-	await document.fonts.ready;
 	await new Promise((r) => setTimeout(r, 200));
 }
 
@@ -85,6 +81,22 @@ describe("a file's CSS and the web", () => {
 			await expect
 				.poll(() => requested(`${mark}-${form}`), { timeout: 3000 })
 				.not.toEqual([]);
+	});
+});
+
+describe('scopedCss', () => {
+	it.each([
+		['first', '} .app { color: red; }'],
+		['in the middle', '.a { color: red; } } .app { color: red; }'],
+		['in a file half written', '.a { top: 0; } } .app { color: red; } .b { col']
+	])('lets no rule out after an extra } %s', (_, css) => {
+		for (const sites of [[], ['*']]) {
+			const sheet = new CSSStyleSheet();
+			sheet.replaceSync(scopedCss('.scope', css, sites).css);
+			expect(
+				[...sheet.cssRules].map((r) => (r as CSSStyleRule).selectorText)
+			).toEqual(['.scope']);
+		}
 	});
 });
 

@@ -17,6 +17,7 @@ import {
 	fileNameOf,
 	fileOf,
 	loadDocument,
+	readBeside,
 	remoteValue,
 	slashPath,
 	type FileRef,
@@ -27,7 +28,7 @@ import {
 	type HostResolved,
 	type ViewerServices
 } from './services';
-import { watchFile } from './watch';
+import { watchBeside, watchFile } from './watch';
 import { acceptLoaded } from './load-state';
 import type {
 	BetterSidebarService,
@@ -469,6 +470,10 @@ function createServices(ctx: DshContext): ViewerServices {
 				options
 			);
 		},
+		readBeside: (file, signal) =>
+			readBeside(ctx, file.sessionId, file.path, file.text, signal),
+		watchBeside: (file, paths, signal, onChange) =>
+			watchBeside(files, file.sessionId, paths, signal, onChange),
 		async writeText(file, text, signal) {
 			if (file.kind !== 'text' || !file.whole)
 				throw new Error(

@@ -51,7 +51,6 @@ import {
 	listLevel,
 	readFolderAui,
 	readSidecars,
-	readText,
 	themeFilesIn,
 	walkBelow,
 	writeBlocked,
@@ -59,9 +58,16 @@ import {
 	readNow,
 	rewrite,
 	writeFile,
+	anyChanged,
+	changedSince,
+	reader,
+	readSeen,
+	readSeenOrNone,
+	versionOf,
 	type Beside,
 	type FolderFile,
-	type Level
+	type Level,
+	type Seen
 } from './folder';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import { withRulesOf } from '@arbitrary-ui/core/input/rules-files';
@@ -170,12 +176,6 @@ export const isCurrent = (v: unknown): v is Current =>
 	&& typeof (v as Current).id === 'string'
 	&& ['string', 'undefined'].includes(typeof (v as Current).path);
 
-/**
- * Builds a file's version: when it was last modified, and its size. The size too, as an append doesn't
- * always move the time: the browser's own file system keeps it, FAT counts in 2 s steps.
- */
-const versionOf = (f: File) => `${f.lastModified} ${f.size}`;
-
 export interface Loaded {
 	text: string;
 	/** Holds the data file as read, its bytes kept for reading again in another encoding. */
@@ -250,6 +250,13 @@ interface OpenFile {
 	dir?: FileSystemDirectoryHandle;
 	/** Records when it was last read or written, as versionOf says: a change on disk is a new one. */
 	version: string;
+	/** Remembers the file that joins its document (a song's lyrics), looked for as the data was read. */
+	companion: Seen[];
+	/**
+	 * Remembers each file looked for beside it: its aui file, CSS and schema, the files the schema names,
+	 * its folder's `aui.json`. A file picked by itself says which of the first three it is.
+	 */
+	beside: (Seen & { kind?: Sidecar })[];
 	disk: Loaded;
 	/**
 	 * Holds each file beside it as the page last took it from disk or wrote it: a file that holds
@@ -801,6 +808,14 @@ export class Workspace {
 		this.current = at;
 	}
 
+	/** Remembers the theme and language files as last read. */
+	#themesSeen: Seen[] = [];
+
+	/** Reads the themes and UI languages again when a file of theirs changed on disk. */
+	async followThemes() {
+		if (await anyChanged(this.#themesSeen)) await this.refreshThemes();
+	}
+
 	/**
 	 * Reads afresh the `.theme.css` and `xx.ui.json` files in the folders that may be read, as themes and UI
 	 * languages.
@@ -810,6 +825,12 @@ export class Workspace {
 			(o.themeFiles ?? []).map((f) => ({ o, f }))
 		);
 		const catalogFiles = this.opened.flatMap((o) => o.catalogFiles ?? []);
+		const seen: Seen[] = [];
+		const read = async (f: FolderFile) => {
+			const s = seenAs(f.handle);
+			seen.push(s);
+			return (await readSeen(s)) ?? '';
+		};
 		// A file gone since the folder was listed costs only itself.
 		// eslint-disable-next-line no-restricted-syntax
 		const [themes, catalogs] = await Promise.all([
@@ -817,17 +838,13 @@ export class Workspace {
 				themeFiles,
 				({ f }) => f.path,
 				async ({ o, f }) =>
-					themeOf(
-						`folder:${o.entry.id}:${f.path}`,
-						f.name,
-						await readText(f.handle)
-					)
+					themeOf(`folder:${o.entry.id}:${f.path}`, f.name, await read(f))
 			),
 			settleAll(
 				catalogFiles,
 				(f) => f.path,
 				async (f) => {
-					const text = await readText(f.handle);
+					const text = await read(f);
 					// A copy of en.yaml, comments and all; a message it misreads, or one naming an
 					// argument English doesn't have, shows in English instead.
 					const catalog = withSourceArguments(
@@ -841,6 +858,7 @@ export class Workspace {
 		]);
 		for (const s of [...themes.unreadable, ...catalogs.unreadable])
 			console.warn(`Arbitrary UI: left out ${s.name}: ${s.error}`);
+		this.#themesSeen = seen;
 		this.themes = themes.read;
 		this.catalogs = Object.fromEntries(catalogs.read);
 	}
@@ -1157,21 +1175,25 @@ export class Workspace {
 			const { aui, css, schema } = o.entry;
 			const unreadable: SkippedFile[] = [];
 			// A file remembered beside it and gone since opens the data without it, said.
-			const beside = (h: FileSystemFileHandle | undefined) =>
-				h
-				&& readText(h).catch((e: unknown) => {
+			const seen: OpenFile['beside'] = [];
+			const beside = (h: FileSystemFileHandle | undefined, kind: Sidecar) => {
+				if (!h) return undefined;
+				const s = { ...seenAs(h), kind };
+				seen.push(s);
+				return readSeen(s).catch((e: unknown) => {
 					unreadable.push({
 						name: h.name,
 						error: messageOf(e)
 					});
 					return undefined;
 				});
+			};
 			/* eslint-disable no-restricted-syntax -- only the data file itself fails the open */
 			const [file, h, c, sc] = await Promise.all([
 				data.getFile(),
-				beside(aui),
-				beside(css),
-				beside(schema)
+				beside(aui, 'aui'),
+				beside(css, 'css'),
+				beside(schema, 'schema')
 			]);
 			/* eslint-enable no-restricted-syntax */
 			const read = await readFile(file, undefined, this.textLocale);
@@ -1187,35 +1209,36 @@ export class Workspace {
 				entry: o.entry,
 				data,
 				version: versionOf(file),
+				companion: [],
+				beside: seen,
 				disk
 			};
 		}
 		const f = at.path ? await this.#fileOf(at.id, at.path) : undefined;
 		if (!f) return undefined;
 		const file = await f.handle.getFile();
+		const companion: Seen[] = [];
 		const read = await readWithCompanion(
 			file,
-			async (name) =>
-				(await fileAt(f.dir, name))?.getFile().then((l) => l.text()),
+			reader(f.dir, companion).read,
 			this.textLocale
 		);
 		const text = read.decoded.text;
-		// eslint-disable-next-line no-restricted-syntax -- an open reads the file and its sidecars as one
-		const [sidecars, folders] = await Promise.all([
-			readSidecars(f.dir, f.name, text),
-			readFolderAui(o.entry.handle, f.path)
-		]);
-		const disk = {
+		const { seen, ...beside } = await readAround(
+			f.dir,
+			f.name,
 			text,
-			file: read,
-			...sidecars,
-			folderAui: folders
-		};
+			o.entry.handle,
+			f.path
+		);
+		const disk = { text, file: read, ...beside };
 		return {
 			entry: o.entry,
 			data: f.handle,
 			dir: f.dir,
 			version: versionOf(file),
+			companion,
+			beside: seen,
 			disk
 		};
 	}
@@ -1261,11 +1284,59 @@ export class Workspace {
 			// Deleted, moved or rotated away; any other failure may pass by the next check.
 			return isGone(e) ? 'gone' : undefined;
 		}
-		if (versionOf(file) === this.#open.version) return undefined;
+		if (
+			versionOf(file) === this.#open.version
+			&& !(await anyChanged(this.#open.companion))
+		)
+			return undefined;
 		const { asRead } = this.#open;
 		const read = await this.load(this.current);
 		if (read && this.#open) this.#open.asRead = asRead;
 		return read;
+	}
+
+	/**
+	 * Reads the files beside the open one again, when one of them changed on disk, appeared or went since
+	 * they were read: what is open, its data as it was. While the page writes one itself, the next check
+	 * finds what came of it.
+	 */
+	async besideChangedOnDisk(): Promise<Loaded | undefined> {
+		const open = this.#open;
+		const writes = this.#writes;
+		if (!open || this.#writesUnderWay || !(await anyChanged(open.beside)))
+			return undefined;
+		const read = await this.#besideAgain(open);
+		if (open !== this.#open || writes !== this.#writes) return undefined;
+		open.beside = read.seen;
+		open.disk = { ...open.disk, ...read.disk };
+		return open.disk;
+	}
+
+	async #besideAgain(
+		open: OpenFile
+	): Promise<{ seen: OpenFile['beside']; disk: Partial<Loaded> }> {
+		if (open.dir && open.entry.kind === 'folder' && this.current?.path) {
+			const { seen, ...disk } = await readAround(
+				open.dir,
+				open.data.name,
+				open.disk.text,
+				open.entry.handle,
+				this.current.path
+			);
+			return { seen, disk };
+		}
+		// Only what changed: one the browser won't let the page read stays as it was.
+		const seen = open.beside.map((s) => ({ ...s }));
+		const disk: Partial<Loaded> = {};
+		for (const s of seen)
+			if (s.kind && (await changedSince(s)))
+				disk[LOADED_AS[s.kind]] = await readSeenOrNone(s);
+		return { seen, disk };
+	}
+
+	/** Has the next check read the files beside the open one again, changed or not. */
+	readBesideAnew() {
+		for (const s of this.#open?.beside ?? []) s.version = 'not read';
 	}
 
 	/** Reads the open file again as another encoding, which saving then writes. */
@@ -1446,9 +1517,17 @@ export class Workspace {
 	/** Holds the last write beside the data: the next waits for it, or it would read a file half its own. */
 	#writing: Promise<unknown> = Promise.resolve();
 
+	/** Counts the writes beside the data begun, and those not done yet: a check meanwhile could take one for another program's. */
+	#writes = 0;
+	#writesUnderWay = 0;
+
 	/** Runs `write` once the writes beside the data begun before it are done. */
 	#inTurn<T>(write: () => Promise<T>): Promise<T> {
-		const next = this.#writing.then(write, write);
+		this.#writes++;
+		this.#writesUnderWay++;
+		const next = this.#writing
+			.then(write, write)
+			.finally(() => this.#writesUnderWay--);
 		this.#writing = next.catch(() => {});
 		return next;
 	}
@@ -1539,10 +1618,39 @@ export class Workspace {
 		this.opened = this.opened.map((o) =>
 			o.entry.id === open.entry.id ? { ...o, entry: open.entry } : o
 		);
-		await this.#inTurn(() => rewrite(h, () => text));
-		open.asRead[kind] = text;
+		await this.#inTurn(async () => {
+			await rewrite(h, () => text);
+			open.asRead[kind] = text;
+			open.beside = [
+				...open.beside.filter((s) => s.kind !== kind),
+				{ ...seenAs(h), kind }
+			];
+		});
 		return true;
 	}
+}
+
+/** Remembers a file picked by itself, not read yet. */
+const seenAs = (h: FileSystemFileHandle): Seen => ({
+	find: () => Promise.resolve(h),
+	version: undefined
+});
+
+/** Reads what lies beside the file `name` in `dir`, at `path` in the opened folder `root`, and that folder's `aui.json`. */
+async function readAround(
+	dir: FileSystemDirectoryHandle,
+	name: string,
+	text: string,
+	root: FileSystemDirectoryHandle,
+	path: string
+) {
+	const seen: Seen[] = [];
+	// eslint-disable-next-line no-restricted-syntax -- a file and its sidecars are read as one
+	const [sidecars, folderAui] = await Promise.all([
+		readSidecars(dir, name, text, seen),
+		readFolderAui(root, path, seen)
+	]);
+	return { ...sidecars, folderAui, seen };
 }
 
 /** Finds where the file beside `open` that holds its `kind` is, or goes; undefined for a single file with none picked. */
@@ -1571,6 +1679,9 @@ async function writeBeside(
 /** Names what can sit beside a data file: its aui file, its CSS, its JSON Schema. */
 export const SIDECARS = ['aui', 'css', 'schema'] as const;
 export type Sidecar = (typeof SIDECARS)[number];
+
+/** Names the field of Loaded each comes in. */
+const LOADED_AS = { aui: 'auiText', css: 'css', schema: 'schema' } as const;
 
 /** Names what the save picker offers for a sidecar: its kind of file, by name and extension. */
 function pickerType(kind: Sidecar): FilePickerAcceptType {

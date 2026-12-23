@@ -28,7 +28,7 @@
 	} from './markdown-embed';
 	import { SchemaCheck } from '../schema-check.svelte';
 	import { errorsUnder, variantsUnder } from '../schema-index';
-	import { pageCss } from '../web-css';
+	import { scopedCss } from '../web-css';
 	import { styleParent } from '../shadow';
 	import { embedShift, opensWithHeading } from './markdown-contents';
 	import MarkdownData from './MarkdownData.svelte';
@@ -142,8 +142,9 @@
 		if (!css?.trim() || !figure) return;
 		const el = document.createElement('style');
 		el.dataset.arbitraryUi = 'embed';
-		el.textContent = pageCss(
-			`.au-markdown-embed[data-au-embed="${uid}"] {\n${css}\n}`,
+		el.textContent = scopedCss(
+			`.au-markdown-embed[data-au-embed="${uid}"]`,
+			css,
 			s.webMedia?.sites ?? []
 		).css;
 		styleParent(figure).append(el);

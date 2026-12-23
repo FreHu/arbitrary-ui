@@ -34,6 +34,6 @@ Turn on **Edit** on the toolbar and click a value ([viewer.md](viewer.md#changin
 
 ## Files beside the data
 
-The aui file, the folder's `aui.json`, CSS, the JSON Schema that `$schema` names and a song's lyrics apply, as in the app ([customizing.md](customizing.md)). After you change one elsewhere, reopen the data file.
+The aui file, the folder's `aui.json`, CSS, the JSON Schema that `$schema` names and a song's lyrics apply, as in the app ([customizing.md](customizing.md)). The page follows each of them as it is saved.
 
 Links and embeds reach files in the Session's workspace. For a file from outside it, or one opened through a linked folder that leads outside, they reach only that file's own folder. What the plugin may read and write is in [security.md](security.md#the-deepseek-harness-plugin).

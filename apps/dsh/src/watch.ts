@@ -1,4 +1,4 @@
-// Watches one file for changes made outside this tab's writes.
+// Watches a file, and those beside it, for changes made outside this tab's writes.
 import type { WorkspaceFiles } from './types';
 
 /**
@@ -25,4 +25,43 @@ export async function watchFile(
 	} catch {
 		// A Host without a watch, or a closed tab: stale edits still report the change.
 	}
+}
+
+/**
+ * Calls `onChange` when one of the files at `paths` was written, made or deleted since this last heard of
+ * it. The Host reports a file each time something reads it too, so the same version again says nothing.
+ * Its first report may call though nothing changed: only the caller knows what it read.
+ */
+export async function watchBeside(
+	remote: WorkspaceFiles,
+	sessionId: string,
+	paths: readonly string[],
+	signal: AbortSignal,
+	onChange: () => void
+): Promise<void> {
+	const changes = remote.changes;
+	if (typeof changes !== 'function') return;
+	await Promise.all(
+		paths.map(async (path) => {
+			let last: string | undefined;
+			try {
+				for await (const frame of changes.call(
+					remote,
+					sessionId,
+					path,
+					signal
+				)) {
+					if (signal.aborted) return;
+					if (frame.kind !== 'change') continue;
+					const now =
+						'absent' in frame.change ? 'absent' : `v ${frame.change.version}`;
+					if (now === last) continue;
+					last = now;
+					onChange();
+				}
+			} catch {
+				// A Host without a watch, or a closed tab: the file shows as it is when opened again.
+			}
+		})
+	);
 }

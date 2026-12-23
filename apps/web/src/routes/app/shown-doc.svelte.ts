@@ -9,6 +9,7 @@ import {
 import { ViewEdits } from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { RulesFrom } from '@arbitrary-ui/core/input/open-together';
@@ -336,9 +337,15 @@ export class ShownDoc {
 	 */
 	readBesideAgain({ written: now }: ReturnType<typeof contentOf>) {
 		for (const kind of SIDECARS) {
-			if (this.written[kind] !== this.asRead[kind]) continue;
+			const mine = this.written[kind];
+			if (mine !== this.asRead[kind] && mine !== now[kind]) continue;
 			this.written[kind] = this.asRead[kind] = now[kind];
-			if (kind === 'schema') this.written.schemaFrom = now.schemaFrom;
+			// The same again would check the data against it again.
+			if (
+				kind === 'schema'
+				&& stringify(now.schemaFrom) !== stringify(this.written.schemaFrom)
+			)
+				this.written.schemaFrom = now.schemaFrom;
 		}
 		this.apply();
 	}

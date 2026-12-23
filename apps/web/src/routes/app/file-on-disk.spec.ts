@@ -5,22 +5,26 @@ import { FileOnDisk } from './file-on-disk.svelte.ts';
 /** Starts a FileOnDisk over a workspace whose open file reads `onDisk` next, the editor holding `text`. */
 function fileOnDisk(
 	text: { now: string },
-	onDisk: () => Promise<Loaded | 'gone' | undefined>
+	onDisk: () => Promise<Loaded | 'gone' | undefined>,
+	beside: () => Promise<Loaded | undefined> = () => Promise.resolve(undefined)
 ) {
 	const ws = {
 		current: { id: 'a', path: 'a.json' },
 		changedOnDisk: onDisk,
+		besideChangedOnDisk: beside,
 		refreshThemes: () => Promise.resolve()
 	} as unknown as Workspace;
 	const show = vi.fn<(d: Loaded) => void>();
+	const showBeside = vi.fn<(d: Loaded) => void>();
 	const file = new FileOnDisk(ws, {
 		text: () => text.now,
 		show,
+		showBeside,
 		saved: (t) => (text.now = t),
 		askUtf8: () => Promise.resolve(false),
 		guessed: () => {}
 	});
-	return { file, show };
+	return { file, show, showBeside };
 }
 
 /** Starts with `{"a":1}` read from disk and in the editor, `{"a":2}` on disk when read again. */
@@ -50,6 +54,27 @@ describe('the open file and its copy on disk', () => {
 		file.takeConflict();
 		expect(show).toHaveBeenCalledWith({ text: '{"a":2}' });
 		expect(file.conflict).toBeUndefined();
+	});
+
+	it('shows the files beside it at once while its own conflict waits, and taking the disk’s keeps them', async () => {
+		const text = { now: '{"a":"mine"}' };
+		let fresh: Loaded | undefined = { text: '{"a":2}', css: '.old {}' };
+		const { file, show, showBeside } = fileOnDisk(
+			text,
+			() => Promise.resolve(fresh),
+			() => Promise.resolve({ text: '{"a":2}', css: '.new {}' })
+		);
+		file.read({ text: '{"a":1}' });
+		await file.reloadIfChanged();
+		expect(showBeside).toHaveBeenLastCalledWith(fresh);
+		fresh = undefined;
+		await file.reloadIfChanged();
+		expect(showBeside).toHaveBeenLastCalledWith(
+			expect.objectContaining({ css: '.new {}' })
+		);
+		expect(show).not.toHaveBeenCalled();
+		file.takeConflict();
+		expect(show).toHaveBeenCalledWith({ text: '{"a":2}', css: '.new {}' });
 	});
 
 	it('says the file is gone, and why reading it failed until reading works again', async () => {

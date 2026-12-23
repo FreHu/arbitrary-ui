@@ -30,7 +30,7 @@
 	import type { CellChoices } from '../document/cell-choices';
 	import SelectTrail from './SelectTrail.svelte';
 	import { styleParent } from './shadow';
-	import { pageCss, rootScope } from './web-css';
+	import { rootScope, scopedCss } from './web-css';
 	import { pageWebImages, WebImageAnswers } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
 	import UnusedMasks from './UnusedMasks.svelte';
@@ -1277,7 +1277,7 @@
 			.filter(([, text]) => text.trim())
 			.map(([kind, text]) => ({
 				kind,
-				...pageCss(`${rootScope(rootId)} {\n${text}\n}`, sites)
+				...scopedCss(rootScope(rootId), text, sites)
 			}));
 	});
 	images.hold(() => pageSheets.flatMap((s) => s.blocked));

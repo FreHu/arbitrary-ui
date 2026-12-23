@@ -10,6 +10,7 @@ import {
 	type Renamed
 } from '@arbitrary-ui/core/infer/aui-rename';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { rangeAfter } from '@arbitrary-ui/core/infer/text-shift';
 import { routedEdits } from '@arbitrary-ui/core/input/sidecar-options';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
@@ -31,7 +32,7 @@ import {
 	type MountedToolbar
 } from '@arbitrary-ui/viewer/preview-page/toolbar';
 import type { LoadedDocument } from './loader';
-import { HostError, languageNow, withSidecars } from './loader';
+import { besidePaths, HostError, languageNow, withSidecars } from './loader';
 import type { BesideResult } from './host-files';
 import type { ViewerServices } from './services';
 import { PREFIX as KEPT_PREFIX } from './kept';
@@ -58,6 +59,7 @@ function sameBeside(a: BesideResult, b: BesideResult): boolean {
 		|| a.versions.schema !== b.versions.schema
 		|| a.versions.companion !== b.versions.companion
 		|| a.whole.aui !== b.whole.aui
+		|| stringify(a.schemaFiles) !== stringify(b.schemaFiles)
 	)
 		return false;
 	const names = Object.keys(a.versions.folderAui);
@@ -714,9 +716,51 @@ export class DocumentViewer {
 		this.#render(loaded);
 	}
 
+	/** Holds what the files beside the document are watched by, and which they are. */
+	#watching: { files: string; stop: AbortController } | undefined;
+	/** Says a read of them waits its turn: a change meanwhile is read with it. */
+	#besideDue = false;
+
+	/** Watches the files beside `loaded`, unless they are watched already. */
+	#watchBeside(loaded: LoadedDocument) {
+		const paths = besidePaths(loaded);
+		const files = [fileKey(loaded), ...paths].join('\n');
+		if (this.#watching?.files === files) return;
+		this.#watching?.stop.abort();
+		const stop = new AbortController();
+		this.#watching = { files, stop };
+		inBackground(
+			this.#services.watchBeside(loaded, paths, stop.signal, () => {
+				if (this.#besideDue || stop.signal.aborted) return;
+				this.#besideDue = true;
+				// In turn with this tab's own writes, or one of them could be taken for another program's.
+				inBackground(
+					this.#enqueueAui(() => this.#readBesideAgain(stop.signal))
+				);
+			})
+		);
+	}
+
+	/** Shows the files beside the document as they are on disk now, the document as it is. */
+	async #readBesideAgain(signal: AbortSignal) {
+		this.#besideDue = false;
+		const current = this.#current;
+		if (!current || signal.aborted) return;
+		const fresh = await this.#services.readBeside(current, signal);
+		if (signal.aborted || sameBeside(current.sidecars, fresh)) return;
+		if (fresh.versions.companion === current.sidecars.versions.companion) {
+			this.#adoptSidecars(fileKey(current), current, fresh, false);
+			return;
+		}
+		// The one that joins the document is part of what the document reads as.
+		const again = await this.#services.reload(current, {}, signal);
+		if (!signal.aborted) this.show(again);
+	}
+
 	/** Shows `loaded`, mounting the viewer on the first document. */
 	#render(loaded: LoadedDocument) {
 		this.#current = loaded;
+		this.#watchBeside(loaded);
 		const doc = this.#docOf(loaded);
 		if (this.#viewer) this.#viewer.update(doc);
 		else
@@ -743,6 +787,7 @@ export class DocumentViewer {
 	}
 
 	destroy() {
+		this.#watching?.stop.abort();
 		DocumentViewer.#open.delete(this);
 		removeEventListener('storage', this.#otherWindow);
 		this.#observer.disconnect();

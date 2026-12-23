@@ -17,6 +17,8 @@ export interface FileOnDiskHost {
 	text(): string;
 	/** Shows the open file read again from disk, as on opening it. */
 	show(d: Loaded): void;
+	/** Shows the files beside the open one read again from disk, its data as it is. */
+	showBeside(d: Loaded): void;
 	/** Puts the text as saved in the editor, its cursor kept: a character went as an escape. */
 	saved(text: string): void;
 	/** Asks whether to save the file as UTF-8, as its encoding lacks a character; false goes back to the text. */
@@ -75,6 +77,8 @@ export class FileOnDisk {
 		this.host = host;
 		// A file something else writes to, a log, follows along while the page is in view.
 		$effect(() => followDisk(() => this.reloadIfChanged()));
+		// Apart from the file: a theme's folder on a drive that is slow to answer doesn't hold it up.
+		$effect(() => followDisk(() => this.ws.followThemes()));
 	}
 
 	/** Takes `d` as the file on disk now: read, or read again. */
@@ -147,6 +151,9 @@ export class FileOnDisk {
 		// Another document opened meanwhile: what the save found is about the one before.
 		if (opens !== this.#opens) return;
 		this.needsPick[kind] = saved === 'needs-pick';
+		// Typed back to what was read, while the file says something else: that shows.
+		if (saved === 'unchanged' && this.besideConflicts[kind] !== undefined)
+			this.ws.readBesideAnew();
 		this.besideConflicts[kind] =
 			typeof saved === 'object' ? saved.changed : undefined;
 	}
@@ -165,20 +172,31 @@ export class FileOnDisk {
 		await this.reloadIfChanged();
 	}
 
-	/** Reads the open file again if it changed on disk; with unsaved edits, the reader decides. */
+	/** Reads the open file and those beside it again if they changed on disk; with unsaved edits, the reader decides. */
 	async reloadIfChanged() {
-		let fresh;
+		let fresh, beside;
 		try {
 			fresh = await this.ws.changedOnDisk();
+			beside = fresh ? undefined : await this.ws.besideChangedOnDisk();
 		} catch (e) {
 			this.rereadFailed = messageOf(e);
 			return;
 		}
 		this.rereadFailed = undefined;
 		this.gone = fresh === 'gone';
-		if (!fresh || fresh === 'gone') return;
-		if (this.dirty) this.conflict = fresh;
-		else this.host.show(fresh);
+		if (fresh === 'gone') return;
+		if (fresh && !this.dirty) {
+			this.host.show(fresh);
+			return;
+		}
+		// The data stays as edited; what is beside it doesn't wait for the reader's choice.
+		if (fresh) this.conflict = fresh;
+		else if (beside && this.conflict) {
+			const { text, file } = this.conflict;
+			this.conflict = { ...beside, text, file };
+		}
+		const around = fresh ?? beside;
+		if (around) this.host.showBeside(around);
 	}
 
 	/** Shows the file as on disk now, dropping the edits: the conflict's way out. */

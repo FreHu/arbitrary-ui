@@ -25,6 +25,18 @@ export interface ViewerServices {
 		options?: { whole?: boolean },
 		signal?: AbortSignal
 	): Promise<LoadedDocument>;
+	/** Reads the files beside the document again, not the document. */
+	readBeside(
+		file: LoadedDocument,
+		signal?: AbortSignal
+	): Promise<LoadedDocument['sidecars']>;
+	/** Calls `onChange` when one of the files at `paths` changes on disk, appears or goes, until `signal` aborts. */
+	watchBeside(
+		file: LoadedDocument,
+		paths: readonly string[],
+		signal: AbortSignal,
+		onChange: () => void
+	): Promise<void>;
 	/** Writes the data file's new text against the version the viewer read. */
 	writeText(
 		file: LoadedDocument,

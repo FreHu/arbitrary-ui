@@ -2,7 +2,7 @@
 // JSON Schema from the Data (the schema `infer-schema` writes, beside the data file, opened, and
 // read at once as the data's schema by the preview, which flags the value it leaves out).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import {
@@ -54,7 +54,7 @@ describe('schemas and labels beside the data', () => {
 	});
 
 	test('a value that breaks the schema is flagged, and hovering it says what the schema expects', () =>
-		vs.run('schema-flags', async ({ page, step }) => {
+		vs.run('schema-flags', async ({ page, step, folder }) => {
 			await step('open orders.json beside orders.schema.json, and its preview');
 			await openFile(page, 'orders.json');
 			await clickOpenPreview(page);
@@ -73,6 +73,11 @@ describe('schemas and labels beside the data', () => {
 					'The schema expects at most 100.'
 				]
 			);
+
+			await step('another program raises the maximum in money.json: 500 fits');
+			writeFileSync(join(folder, 'money.json'), '{ "maximum": 1000 }');
+			await flagged.nth(1).waitFor({ state: 'detached' });
+			assert.equal(await flagged.count(), 1);
 		}));
 
 	test("a schema's $refs into other files in the workspace are followed", () =>

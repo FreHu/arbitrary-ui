@@ -6,6 +6,9 @@ CSS beside a data file styles that file: `orders.css` for `orders.json`. A [them
 
 In the web app, open the folder that holds both files, or write in the CSS tab beside the data. Your rules reach only this file's preview. `&` stands for the preview itself.
 
+> [!WARNING]
+> **CSS doesn't remove data.** A value hidden with `display: none`, covered or blurred is still in the file, in copies and in an exported page, and search finds it. To keep a value out of what you send, use the [`mask`](aui-file.md#what-a-field-is-called-and-whether-it-shows) option.
+
 ```css
 .au-th {
 	text-transform: uppercase;
@@ -20,6 +23,8 @@ In the web app, open the folder that holds both files, or write in the CSS tab b
 	color: #9ab;
 }
 ```
+
+The page follows the file each time you save it, in whatever editor. The browser leaves out what it can't read in broken CSS and applies the rest. Nothing after an extra `}` applies. Your next save puts it right.
 
 `data-key` is the field's key, and `data-value` a chip's value as written. These are the classes you can use:
 
@@ -150,7 +155,7 @@ A theme restyles the preview and carries its colors to the app around it. Pick o
 
 Slate is the default. The others are in [packages/viewer/src/themes/](../packages/viewer/src/themes/).
 
-To add your own, put `ocean.theme.css` in a folder you open, not in a folder inside it. The display settings then list it. After you change the file, switch to another theme and back to see it.
+To add your own, put `ocean.theme.css` in a folder you open, not in a folder inside it. The display settings then list it. The page follows the file each time you save it.
 
 ### What a theme meets
 

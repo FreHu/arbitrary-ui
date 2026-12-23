@@ -159,6 +159,7 @@ export class OpenDocument {
 		this.onDisk = new FileOnDisk(ctx.ws, {
 			text: () => this.shown.text,
 			show: (d) => this.reread(d),
+			showBeside: (d) => this.#takeBeside(d),
 			saved: (text) => (this.shown.text = text),
 			askUtf8: (q) => host.askUtf8(q),
 			guessed: (files) => (this.shown.guessed = files)
@@ -358,12 +359,17 @@ export class OpenDocument {
 		const theirs = this.onDisk.besideConflicts[kind];
 		if (theirs === undefined) return;
 		const { written, asRead } = this.shown;
-		if (choice === 'mine') {
+		if (choice === 'mine' && fitsBeside(kind, written[kind])) {
 			await this.onDisk.saveBeside(kind, written[kind], theirs);
 			return;
 		}
 		this.onDisk.besideConflicts[kind] = undefined;
-		written[kind] = asRead[kind] = theirs;
+		// Half-typed JSON goes over theirs once it reads.
+		asRead[kind] = theirs;
+		if (choice === 'mine') return;
+		written[kind] = theirs;
+		// The files a schema names, as they are now.
+		this.#ws.readBesideAnew();
 	}
 
 	/** Opens a file from disk, with the options and CSS beside it; false where it couldn't be read. */
@@ -391,11 +397,30 @@ export class OpenDocument {
 		s.readFromBytes(d.file);
 		s.guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
 		this.onDisk.read(d);
-		const now = contentOf(d);
-		s.text = s.arrived = now.text;
-		s.auiAround = now.auiAround;
-		s.readBesideAgain(now);
+		s.text = s.arrived = d.text;
+		this.#takeBeside(d);
 		this.#host.read();
+	}
+
+	/**
+	 * Shows the files beside the open one as read again: the data isn't read again for them. A file another
+	 * program changed while its tab holds what no file does waits for the reader to pick; one it deleted is
+	 * written again from the tab.
+	 */
+	#takeBeside(d: Loaded) {
+		const s = this.shown;
+		const there = { aui: d.auiText, css: d.css, schema: d.schema };
+		for (const kind of SIDECARS) {
+			const theirs = there[kind];
+			const known = [undefined, s.asRead[kind], s.written[kind]];
+			const typed = s.written[kind] !== s.asRead[kind];
+			this.onDisk.besideConflicts[kind] =
+				typed && !known.includes(theirs) ? theirs : undefined;
+		}
+		const now = contentOf(d);
+		if (stringify(now.auiAround) !== stringify(s.auiAround))
+			s.auiAround = now.auiAround;
+		s.readBesideAgain(now);
 	}
 
 	/**

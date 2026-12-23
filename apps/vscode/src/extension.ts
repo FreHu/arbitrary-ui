@@ -1109,6 +1109,8 @@ class Following extends Panel {
 		schema: vscode.Uri;
 		/** Holds where the data's own `"$schema"` points, when that's a file beside it. */
 		namedSchema?: vscode.Uri;
+		/** Holds where the files the schema's `$ref`s name are, or would be. */
+		schemaRefs?: vscode.Uri[];
 		/** Holds where the `aui.json` of its folder, in its workspace folder, can be. */
 		folderAui: FolderAuiAt;
 		/** Holds the file of its name that its type joins to its document: `song.lrc` beside `song.mp3`. */
@@ -1208,14 +1210,22 @@ class Following extends Panel {
 
 	/** Watches the data, its sidecars and its folders' aui files. */
 	private watchSidecars() {
-		const { aui, css, schema, namedSchema, folderAui, companion } =
-			this.sidecars;
+		const {
+			aui,
+			css,
+			schema,
+			namedSchema,
+			schemaRefs = [],
+			folderAui,
+			companion
+		} = this.sidecars;
 		this.watch([
 			this.uri,
 			aui,
 			css,
 			schema,
 			...(namedSchema ? [namedSchema] : []),
+			...schemaRefs,
 			...folderAui.uris,
 			...(companion ? [companion] : [])
 		]);
@@ -1230,6 +1240,28 @@ class Following extends Panel {
 		const was = this.sidecars.namedSchema;
 		if (at === was || (at && was && same(at, was))) return;
 		this.sidecars.namedSchema = at;
+		this.watchSidecars();
+	}
+
+	/** Watches the files the schema's `$ref`s name, there or not yet, by path from the data's folder. */
+	private watchSchemaRefs(paths: string[]) {
+		const dir = vscode.Uri.joinPath(onDisk(this.uri), '..');
+		const {
+			schemaRefs: was = [],
+			aui,
+			css,
+			schema,
+			namedSchema
+		} = this.sidecars;
+		const refs = paths
+			.map((p) => vscode.Uri.joinPath(dir, p))
+			.filter(
+				(u) =>
+					![aui, css, schema, namedSchema].some((own) => own && same(own, u))
+			);
+		if (refs.length === was.length && refs.every((u, i) => same(u, was[i])))
+			return;
+		this.sidecars.schemaRefs = refs;
 		this.watchSidecars();
 	}
 
@@ -1296,13 +1328,25 @@ class Following extends Panel {
 		const { text } = read;
 		this.watchNamedSchema(head(text));
 		const { companion: companionUri } = this.sidecars;
+		const folder = folderOf(onDisk(uri));
+		const looked: string[] = [];
 		const [beside, folderAui, companion, modified] = await Promise.all([
-			readBeside(folderOf(onDisk(uri)), fileName(uri), head(text)),
+			readBeside(
+				{
+					read: (path) => {
+						looked.push(path);
+						return folder.read(path);
+					}
+				},
+				fileName(uri),
+				head(text)
+			),
 			readFolderAuiAt(this.sidecars.folderAui),
 			companionUri && readText(companionUri),
 			isUntitled(uri) ? 0 : modifiedOf(uri)
 		]);
 		if (!same(uri, this.uri)) return undefined;
+		this.watchSchemaRefs(looked);
 		return {
 			type: 'doc',
 			text,

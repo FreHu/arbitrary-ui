@@ -1,5 +1,12 @@
 // Loads one file and what lies beside it, through DeepSeek Harness's workspace file Remote.
-import { companionName, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import {
+	companionName,
+	FOLDER_AUI,
+	localSchemaPath,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
+import { folderOf } from '@arbitrary-ui/core/input/folder-path';
+import { besideSchema } from '@arbitrary-ui/core/infer/schema/schema-refs';
 import type {
 	AuiSources,
 	FileProblem
@@ -243,6 +250,55 @@ export function withSidecars(
 	};
 }
 
+/** Holds how much of a text the Host gets, for a `"$schema"` it names. */
+const HEAD = 4096;
+
+/** Reads the files beside the data file at `path`, whose text starts with `head`. */
+export function readBeside(
+	ctx: DshContext,
+	sessionId: string,
+	path: string,
+	head: string,
+	signal?: AbortSignal
+): Promise<BesideResult> {
+	const name = fileNameOfPath(path);
+	const companion = companionName(name);
+	return callHost<BesideResult>(
+		ctx,
+		'beside',
+		{
+			sessionId,
+			path,
+			head: head.slice(0, HEAD),
+			names: sidecarNames(name),
+			...(companion !== undefined && { companion })
+		},
+		signal
+	);
+}
+
+/** Lists the files beside `file` that say how it shows, there or not, by path as its own is written. */
+export function besidePaths(file: LoadedDocument): string[] {
+	const names = sidecarNames(file.name);
+	const named = localSchemaPath(file.text.slice(0, HEAD));
+	const companion = companionName(file.name);
+	const { schemaPath, schemaFiles } = file.sidecars;
+	const dir = folderOf(slashPath(file.path));
+	return [
+		...new Set([
+			names.aui,
+			names.css,
+			names.schema,
+			FOLDER_AUI,
+			...(companion !== undefined ? [companion] : []),
+			...(named ? [named] : []),
+			...(schemaPath
+				? Object.keys(schemaFiles).map((p) => besideSchema(schemaPath, p))
+				: [])
+		])
+	].map((p) => (dir ? `${dir}/${p}` : p));
+}
+
 /**
  * Opens one file and the files beside it. Text files come whole as their text; binary types
  * come as bytes, for the repository's decoder.
@@ -255,20 +311,6 @@ export async function loadDocument(
 	options: { whole?: boolean } = {}
 ): Promise<LoadedDocument> {
 	const name = fileNameOfPath(path);
-	const companion = companionName(name);
-	const readBeside = (head: string) =>
-		callHost<BesideResult>(
-			ctx,
-			'beside',
-			{
-				sessionId,
-				path,
-				head,
-				names: sidecarNames(name),
-				...(companion !== undefined && { companion })
-			},
-			signal
-		);
 	let binary = isBinaryName(name);
 	let text = '';
 	let body: { data: Uint8Array<ArrayBuffer>; version: string };
@@ -276,14 +318,14 @@ export async function loadDocument(
 	if (binary) {
 		[body, beside] = await Promise.all([
 			readWholeBytes(ctx, sessionId, path, signal),
-			readBeside('')
+			readBeside(ctx, sessionId, path, '', signal)
 		]);
 	} else {
 		body = await readWholeBytes(ctx, sessionId, path, signal);
 		// The bytes say what it is, not the name: a workbook may be called `export.csv`.
 		binary = isBinaryFile(name, body.data);
 		if (!binary) text = decodeUtf8Text(body.data, name).text;
-		beside = await readBeside(text.slice(0, 4096));
+		beside = await readBeside(ctx, sessionId, path, text, signal);
 	}
 	const shown = await docShown(
 		{ name, text: binary ? body.data : text },

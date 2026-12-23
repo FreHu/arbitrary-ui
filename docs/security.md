@@ -102,6 +102,7 @@ What the file holds matters when you send it:
 - **Masked values are not in it**, nor in the files that go with it. Masks are applied before anything is written (`page.spec.ts`, [`masked-file.ts`](../packages/core/src/input/masked-file.ts), `masked-exports.spec.ts`).
 - **With `select`, only what the query finds is in it.**
 - **A hidden field is still in it.** Hiding only stops showing it.
+- **A value hidden by CSS is still in it**, whether the CSS removes it from view, covers it or blurs it.
 - **The files the document names go with it**: embeds, images, songs, and data files it links to, at or below its folder. An embed too large to show in place is left out. So is a file that can't be written with its values masked, such as a workbook or XML, and the export says so.
 - **A value masked in one file but not in another is in it.** The export names the file that shows it, so you can mask it there too.
 

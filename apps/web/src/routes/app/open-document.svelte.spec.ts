@@ -321,6 +321,158 @@ describe('saving the open file', () => {
 	});
 });
 
+describe('the files beside the open one, changed on disk by another program', () => {
+	const at = { id: 'f', path: 'a.json' };
+	const check = (od: OpenDocument) => od.onDisk.reloadIfChanged();
+	const onDisk = async (name: string) =>
+		(await (await root.getFileHandle(name)).getFile()).text();
+
+	it('the CSS, the aui file and the schema show as saved, the data not read again', async () => {
+		const { od, host } = await start();
+		await od.openFile(at);
+		host.read.mockClear();
+		const { auiAround } = od.shown;
+		await writeFile(root, 'a.css', '.a { color: red; }');
+		await check(od);
+		expect(od.shown.appliedCss).toBe('.a { color: red; }');
+		expect(od.shown.written.css).toBe('.a { color: red; }');
+		await writeFile(root, 'a.aui.json', '{"name": {"label": "New"}}');
+		await check(od);
+		expect(od.shown.auiRead.file).toEqual({ name: { label: 'New' } });
+		await writeFile(root, 'a.schema.json', '{"$ref": "defs.json"}');
+		await check(od);
+		expect(od.shown.written.schema).toBe('{"$ref": "defs.json"}');
+		expect(od.shown.auiAround).toBe(auiAround);
+		expect(host.read).not.toHaveBeenCalled();
+	});
+
+	it('one made shows, and one deleted goes', async () => {
+		const { od } = await start();
+		await od.openFile({ id: 'f', path: 'c.json' });
+		await writeFile(root, 'c.css', '.c {}');
+		await check(od);
+		expect(od.shown.appliedCss).toBe('.c {}');
+		await root.removeEntry('c.css');
+		await check(od);
+		expect(od.shown.appliedCss).toBe('');
+		expect(od.shown.written.css).toBe('');
+		// Nothing puts it back.
+		await new Promise((r) => setTimeout(r, 300));
+		await expect(root.getFileHandle('c.css')).rejects.toThrow();
+	});
+
+	it('a file the schema names shows, though the schema stays the same, and nothing else checks the data again', async () => {
+		await writeFiles(root, {
+			'a.schema.json': '{"$ref": "defs.json"}',
+			'defs.json': '{}'
+		});
+		const { od } = await start();
+		await od.openFile(at);
+		const { schemaFrom } = od.shown.written;
+		await writeFile(root, 'a.css', '.b2 {}');
+		await check(od);
+		expect(od.shown.written.schemaFrom).toBe(schemaFrom);
+		await writeFile(root, 'defs.json', '{"type": "object"}');
+		await check(od);
+		expect(od.shown.written.schemaFrom.files).toEqual({
+			'defs.json': '{"type": "object"}'
+		});
+	});
+
+	it('the folder’s aui.json shows', async () => {
+		const { od, host } = await start();
+		await od.openFile(at);
+		host.read.mockClear();
+		await writeFile(root, 'aui.json', '{"name": {"label": "Folder"}}');
+		await check(od);
+		expect(od.shown.auiAround.folderAui).toEqual([
+			{ path: 'aui.json', text: '{"name": {"label": "Folder"}}' }
+		]);
+		expect(host.read).not.toHaveBeenCalled();
+	});
+
+	it('those picked with a single file show', async () => {
+		await putEntry({
+			id: 'picked',
+			kind: 'file',
+			name: 'a.json',
+			handle: await root.getFileHandle('a.json'),
+			css: await root.getFileHandle('a.css'),
+			openedAt: 1
+		});
+		const { od } = await start();
+		await od.openFile({ id: 'picked' });
+		await writeFile(root, 'a.css', '.picked {}');
+		await check(od);
+		expect(od.shown.appliedCss).toBe('.picked {}');
+		await root.removeEntry('a.css');
+		await check(od);
+		expect(od.shown.appliedCss).toBe('');
+	});
+
+	it('what is typed and in no file stays, and the reader picks', async () => {
+		const { od } = await start();
+		await od.openFile(at);
+		// Half-typed JSON is in no file.
+		od.shown.written.aui = '{"name": ';
+		await writeFile(root, 'a.aui.json', '{"name": {"label": "Theirs"}}');
+		await writeFile(root, 'a.css', '.theirs {}');
+		await check(od);
+		expect(od.shown.written.aui).toBe('{"name": ');
+		expect(od.shown.appliedCss).toBe('.theirs {}');
+		expect(od.onDisk.besideConflicts).toMatchObject({
+			aui: '{"name": {"label": "Theirs"}}',
+			css: undefined
+		});
+		// Mine, half typed: theirs stays on disk until it reads as JSON.
+		await od.settleBeside('aui', 'mine');
+		expect(od.onDisk.besideConflicts.aui).toBeUndefined();
+		expect(await onDisk('a.aui.json')).toBe('{"name": {"label": "Theirs"}}');
+		od.shown.written.aui = '{"name": {"label": "Mine"}}';
+		await expect
+			.poll(() => onDisk('a.aui.json'))
+			.toBe('{"name": {"label": "Mine"}}');
+		expect(od.onDisk.besideConflicts.aui).toBeUndefined();
+	});
+
+	it('theirs, picked, shows', async () => {
+		const { od } = await start();
+		await od.openFile(at);
+		od.shown.written.aui = '{"name": ';
+		await writeFile(root, 'a.aui.json', '{"name": {"label": "Theirs"}}');
+		await check(od);
+		await od.settleBeside('aui', 'theirs');
+		expect(od.shown.written.aui).toBe('{"name": {"label": "Theirs"}}');
+		await check(od);
+		expect(od.onDisk.besideConflicts.aui).toBeUndefined();
+	});
+
+	it('its own writes are no change, however often it checks meanwhile', async () => {
+		const { od } = await start();
+		await od.openFile(at);
+		for (let i = 0; i < 12; i++) {
+			od.shown.written.css = `.mine-${i} {}`;
+			await new Promise((r) => setTimeout(r, 60 * (i % 5)));
+			await check(od);
+			expect(od.shown.written.css).toBe(`.mine-${i} {}`);
+			expect(od.onDisk.besideConflicts.css).toBeUndefined();
+		}
+		await expect.poll(() => onDisk('a.css')).toBe('.mine-11 {}');
+	});
+
+	it('a theme in the folder shows as saved', async () => {
+		await writeFile(root, 'x.theme.css', '& { --a: 1; }');
+		const { ws } = await start();
+		expect(ws.themes.map((t) => t.css)).toEqual(['& { --a: 1; }']);
+		const { themes } = ws;
+		await ws.followThemes();
+		expect(ws.themes).toBe(themes);
+		await writeFile(root, 'x.theme.css', '& { --a: 22; }');
+		await ws.followThemes();
+		expect(ws.themes.map((t) => t.css)).toEqual(['& { --a: 22; }']);
+	});
+});
+
 describe('the open file going', () => {
 	/** Gives all page storage holds for the next visit, once it is kept. */
 	async function keptNextVisit() {
