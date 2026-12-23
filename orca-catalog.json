@@ -16,9 +16,9 @@
 			"categories": ["editors"],
 			"releases": [
 				{
-					"version": "0.17.1",
-					"commit": "2a888c2bfb3b846adaf9a61eaed5e9581524938a",
-					"contentHash": "543a7ae410b4433c9a49e9b1b4ad33fdb50d9a9103de1a379081a8030c4c27ba",
+					"version": "0.18.0",
+					"commit": "de2f1ffc46653f1bd58ef04bbfb8b489a612af51",
+					"contentHash": "e3389c1c9178c86c791f53de2f71723b72a8362cd20e1c16fafb756d809a2203",
 					"execution": "sandboxed-ui",
 					"minimumOrca": "1.4.248",
 					"name": "Arbitrary UI",
@@ -224,6 +224,173 @@
 							}
 						]
 					},
+					"license": "PolyForm-Noncommercial-1.0.0",
+					"repository": "https://github.com/FreHu/arbitrary-ui",
+					"homepage": "https://ui.arbitrary.one/"
+				},
+				{
+					"version": "0.17.1",
+					"commit": "2a888c2bfb3b846adaf9a61eaed5e9581524938a",
+					"contentHash": "543a7ae410b4433c9a49e9b1b4ad33fdb50d9a9103de1a379081a8030c4c27ba",
+					"execution": "sandboxed-ui",
+					"minimumOrca": "1.4.248",
+					"name": "Arbitrary UI",
+					"contributes": [
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".md, .markdown"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".yaml, .yml"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".toml"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".json, .jsonc, .json5, .har"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".ndjson, .jsonl, .clef"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".log"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".csv"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".tsv"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".xml, .rss, .atom, .trx, .resx, .xlf, .xliff"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".jtl"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".lrc"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".parquet"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".xlsx"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".mp3, .mpga, .wav, .ogg, .oga, .opus, .flac, .aac, .m4a, .weba"
+						},
+						{
+							"kind": "customEditors",
+							"name": "Arbitrary UI",
+							"detail": ".gif"
+						}
+					],
+					"capabilities": ["storage:own"],
+					"fileTypes": [
+						"md",
+						"markdown",
+						"yaml",
+						"yml",
+						"toml",
+						"json",
+						"jsonc",
+						"json5",
+						"har",
+						"ndjson",
+						"jsonl",
+						"clef",
+						"log",
+						"csv",
+						"tsv",
+						"xml",
+						"rss",
+						"atom",
+						"trx",
+						"resx",
+						"xlf",
+						"xliff",
+						"jtl",
+						"lrc",
+						"parquet",
+						"xlsx",
+						"mp3",
+						"mpga",
+						"wav",
+						"ogg",
+						"oga",
+						"opus",
+						"flac",
+						"aac",
+						"m4a",
+						"weba",
+						"gif"
+					],
+					"editorFileTypes": [
+						"md",
+						"markdown",
+						"yaml",
+						"yml",
+						"toml",
+						"json",
+						"jsonc",
+						"json5",
+						"har",
+						"ndjson",
+						"jsonl",
+						"clef",
+						"log",
+						"csv",
+						"tsv",
+						"xml",
+						"rss",
+						"atom",
+						"trx",
+						"resx",
+						"xlf",
+						"xliff",
+						"jtl",
+						"lrc",
+						"parquet",
+						"xlsx",
+						"mp3",
+						"mpga",
+						"wav",
+						"ogg",
+						"oga",
+						"opus",
+						"flac",
+						"aac",
+						"m4a",
+						"weba",
+						"gif"
+					],
 					"license": "PolyForm-Noncommercial-1.0.0",
 					"repository": "https://github.com/FreHu/arbitrary-ui",
 					"homepage": "https://ui.arbitrary.one/"
