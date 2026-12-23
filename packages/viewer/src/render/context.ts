@@ -55,7 +55,7 @@ export type { RulesFrom };
  * Tells what of the document could be changed, while Edit is off: for a view to say where that is, and only
  * where turning it on would help. It has nothing to write with.
  */
-export type EditableParts = Pick<ValueEditing, 'refused' | 'table' | 'prose'>;
+export type EditableParts = Pick<ValueEditing, 'refused' | 'prose'>;
 
 /** Describes how a view edits a value of the document in place, while Edit is on. */
 export interface ValueEditing {

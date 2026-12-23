@@ -2404,9 +2404,6 @@ table:
   editOff: 'Edit is off. Press E to change it.'
   # The same after a tap, where there may be no keyboard: the Edit button shows a pencil.
   editOffTouch: 'Edit is off. Tap the pencil to change it.'
-  # Last line of a table's right-click menu while the Edit button is off, in place of Delete item, Add,
-  # Rename and Delete column. Plain text, not a command.
-  editInMenu: 'To change the file, turn on Edit (E).'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
   calculated: 'Calculated'

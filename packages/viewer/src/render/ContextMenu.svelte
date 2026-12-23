@@ -179,8 +179,6 @@
 			<div class="group-heading heading">
 				{item.heading}
 			</div>
-		{:else if 'says' in item}
-			<div class="says small-note">{item.says}</div>
 		{:else if 'title' in item}
 			<div class="title">
 				<span class="title-words">
@@ -357,10 +355,6 @@
 		}
 		.heading {
 			padding: 0.375rem 0.75rem 0.25rem;
-		}
-		.says {
-			max-width: 16rem;
-			padding: 0.25rem 0.75rem 0.375rem;
 		}
 		.title {
 			display: flex;

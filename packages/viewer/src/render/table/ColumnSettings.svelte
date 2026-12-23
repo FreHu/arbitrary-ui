@@ -210,8 +210,6 @@
 		<hr class="divider" />
 	{:else if 'heading' in item}
 		<div class="section">{item.heading}</div>
-	{:else if 'says' in item}
-		<p class="note">{item.says}</p>
 	{:else if 'options' in item}
 		<div class="row">
 			<span class="row-label">{item.label}</span>

@@ -4,6 +4,10 @@
 /** Limits how far (px) the pointer moves between a press and its release for the two to be a click. */
 const SLOP = 4;
 
+/** Limits how long (ms) and how far (px) apart two taps are one double-tap. */
+const DOUBLE_TAP = 500;
+const DOUBLE_TAP_SLOP = 24;
+
 /** Selects what a click in a cell acts on, or what shows there in place of the value's text. */
 const ACTS =
 	'a, button, input, select, textarea, summary, img, picture, canvas, audio, video, iframe, [role=button]';
@@ -20,12 +24,23 @@ export const hasOwnClick = (target: EventTarget | null) =>
 /** Follows the presses on a table or on values, to say of a `click` whether it is one. */
 export class Clicks {
 	#touch = false;
+	/** Remembers the last tap, and whether the one now follows it as the second of a double-tap. */
+	#tap: { x: number; y: number; at: number } | undefined;
+	#tappedAgain = false;
 	#from: { x: number; y: number } | undefined;
 	/** Says the pointer moved between the last press and its release: a drag. */
 	#moved = false;
 
 	pointerdown = (e: PointerEvent) => {
 		this.#touch = e.pointerType === 'touch';
+		const last = this.#tap;
+		const tap = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+		this.#tappedAgain =
+			this.#touch
+			&& !!last
+			&& tap.at - last.at < DOUBLE_TAP
+			&& Math.hypot(tap.x - last.x, tap.y - last.y) < DOUBLE_TAP_SLOP;
+		this.#tap = this.#touch ? tap : undefined;
 	};
 
 	mousedown = (e: MouseEvent) => {
@@ -54,6 +69,11 @@ export class Clicks {
 	/** Tells whether `e` is a click by itself: no drag that selected text, no second of two. */
 	single(e: MouseEvent): boolean {
 		return this.#plain(e) && (this.#touch || e.detail <= 1);
+	}
+
+	/** Tells whether `e` is the second click of a double-click, or tap of a double-tap: what the first opened stays. */
+	again(e: MouseEvent): boolean {
+		return e.detail > 1 || (this.#tappedAgain && e.detail > 0);
 	}
 
 	/** Tells whether a click is no drag, and had no key held. */

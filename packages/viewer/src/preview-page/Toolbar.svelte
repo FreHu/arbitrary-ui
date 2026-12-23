@@ -184,11 +184,6 @@
 				gap: 0.5rem;
 			}
 		}
-		/* Editing is on: the button stays lit, as a pressed one. */
-		.top-line :global(.top-button.active) {
-			color: var(--color-accent);
-			background-color: var(--color-subtle);
-		}
 		/* One height for the select and the icon buttons: the select's box, not the browser's. */
 		.top-line :global(.top-button) {
 			box-sizing: border-box;

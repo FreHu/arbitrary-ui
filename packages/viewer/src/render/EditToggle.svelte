@@ -8,8 +8,8 @@
 	import { eventTarget, typingIn } from './typing';
 
 	/**
-	 * Shows the mode on every document, lit while it is on. On one that can't be changed it is dimmed, and says
-	 * why; it still works there, as the mode is the reader's and not the file's. E does the same: not while
+	 * Shows the mode on every document: filled while it is on, an outline while it is off, which is told without
+	 * color. On one that can't be changed its pencil is dimmed, and it says why; it still works there, as the mode is the reader's and not the file's. E does the same: not while
 	 * typing, nor in a menu or a dialog.
 	 */
 	let {
@@ -46,7 +46,7 @@
 <button
 	class={[
 		`${className} edit-values`,
-		{ active: mode.on, blocked: blocked !== undefined }
+		{ on: mode.on, blocked: blocked !== undefined }
 	]}
 	onclick={toggle}
 	aria-label={t('document.edit')}
@@ -65,9 +65,19 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		/* The file can't be changed: the pencil alone dims, as the button still works. */
+		/* Filled, whatever the host's buttons look like and under the pointer too: beside them in any theme it
+		   is the only one that is. */
+		.edit-values.on {
+			border-color: var(--color-accent-solid) !important;
+			background-color: var(--color-accent-solid) !important;
+			color: var(--color-on-accent) !important;
+		}
+		/* The file can't be changed: the pencil alone dims, so the button still shows the mode. */
 		.blocked :global(svg) {
 			opacity: 0.45;
+		}
+		.blocked.on :global(svg) {
+			opacity: 0.6;
 		}
 	}
 </style>

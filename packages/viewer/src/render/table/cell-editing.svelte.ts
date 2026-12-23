@@ -80,12 +80,6 @@ export class CellEditing {
 		const { edit, canEdit } = this.#host.settings;
 		return !edit && !!canEdit && this.#ofText;
 	});
-	/** Tells whether the table's rows and columns could be, for its menu to say where that is. */
-	readonly rowsCouldBe = $derived.by(
-		() =>
-			this.#couldBe
-			&& this.#host.settings.canEdit?.table(this.#host.path()) !== undefined
-	);
 
 	/**
 	 * Says at a cell that Edit is off, or why the cell can't be changed even with it on; tells whether it
@@ -215,13 +209,19 @@ export class CellEditing {
 		else this.#host.cells.toggle(row, c);
 	}
 
+	/** Opens or closes a cell by its button; the second click of a double-click leaves it as the first did. */
+	pressToggle(e: MouseEvent, row: Row, c: ColumnKey) {
+		if (!this.clicks.again(e)) this.toggle(row, c);
+	}
+
 	/**
 	 * Opens the text a click landed on, where the click has nothing else to do: nothing can be changed
 	 * there, or it is a list.
 	 */
 	openByClick(e: MouseEvent) {
 		const { selection: sel } = this.#host;
-		if (sel.on || !this.clicks.single(e) || hasOwnClick(e.target)) return;
+		if (sel.on || !this.clicks.single(e) || this.clicks.again(e)) return;
+		if (hasOwnClick(e.target)) return;
 		const at = sel.cellOf(e.target as Element);
 		if (!at?.cell.querySelector(SHOWN_ARROW)) return;
 		const isText = typeof at.row.cells[at.column] === 'string';

@@ -2468,10 +2468,6 @@
 				height: 0.875rem;
 			}
 		}
-		.tools :global(.edit-values.active) {
-			color: var(--color-accent);
-			background-color: var(--color-subtle);
-		}
 		/* Export and its choices: in medium weight. */
 		.tools :global(.header-button) {
 			font-weight: var(--weight-medium);

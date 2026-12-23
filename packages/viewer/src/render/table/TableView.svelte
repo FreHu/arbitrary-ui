@@ -1969,7 +1969,7 @@
 				aria-expanded={open}
 				aria-label={t('cell.openTextNamed', { text: cutText(text, 40) })}
 				{@attach tooltip(() => (open ? t('common.close') : t('cell.openText')))}
-				onclick={() => editing.toggle(row, c)}
+				onclick={(e) => editing.pressToggle(e, row, c)}
 			>
 				<SpriteIcon
 					name="chevron-right"
@@ -2138,7 +2138,7 @@
 								ref: refOf(v) ?? (typeof v === 'string' ? v : '')
 							})
 						)}
-						onclick={() => editing.toggle(row, c)}
+						onclick={(e) => editing.pressToggle(e, row, c)}
 					>
 						<SpriteIcon
 							name="chevron-right"
@@ -2170,7 +2170,7 @@
 							{@attach tooltip(() =>
 								open ? t('common.close') : t('cell.openImageFields')
 							)}
-							onclick={() => editing.toggle(row, c)}
+							onclick={(e) => editing.pressToggle(e, row, c)}
 						>
 							<SpriteIcon
 								name="chevron-right"
@@ -2211,7 +2211,7 @@
 						<button
 							class="au-expand"
 							aria-expanded={open}
-							onclick={() => editing.toggle(row, c)}
+							onclick={(e) => editing.pressToggle(e, row, c)}
 						>
 							<SpriteIcon
 								name="chevron-right"

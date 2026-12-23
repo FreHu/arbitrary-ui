@@ -1232,7 +1232,6 @@ export interface MessageArgs {
 	'table.editComputed': never;
 	'table.editConverted': never;
 	'table.editFormat': never;
-	'table.editInMenu': never;
 	'table.editLost': never;
 	'table.editLostCopy': never;
 	'table.editLostTyped': never;

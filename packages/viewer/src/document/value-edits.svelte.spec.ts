@@ -306,6 +306,34 @@ describe('a double-click with Edit off', () => {
 	});
 });
 
+describe('a cut-off cell with Edit off', () => {
+	const LONG = 'Leave it with the porter, not at the door. '.repeat(20).trim();
+	const ROWS = JSON.stringify([
+		{ id: 1, note: LONG, size: { w: 10, h: 20 } },
+		{ id: 2, note: 'Oak', size: { w: 20, h: 30 } }
+	]);
+	const opened = () => document.querySelectorAll('[aria-expanded=true]').length;
+
+	it('stays open on a double-click, which selects a word in a text', async () => {
+		editing(ROWS, 'items.json', false);
+		await expect.poll(() => cell(0, 'note')).toBeTruthy();
+		await expect
+			.poll(() => cell(0, 'note').querySelector('[data-cut]'))
+			.toBeTruthy();
+		await page
+			.elementLocator(cell(0, 'note'))
+			.dblClick({ position: { x: 40, y: 14 } });
+		await expect.poll(opened).toBe(1);
+		expect(getSelection()?.toString().trim()).toMatch(/^\w+$/);
+		await page
+			.elementLocator(cell(0, 'size').querySelector('button')!)
+			.dblClick();
+		await expect
+			.poll(() => cell(0, 'size').querySelector('[aria-expanded=true]'))
+			.toBeTruthy();
+	});
+});
+
 describe('with Edit off, the page says where it is', () => {
 	const said = () =>
 		[...document.querySelectorAll('.au-tooltip')].at(-1)?.textContent;
@@ -362,14 +390,13 @@ describe('with Edit off, the page says where it is', () => {
 		expect(changes).toEqual([]);
 	});
 
-	it('in the last line of a table’s menu, where a CSV’s or a markdown table’s commands would be', async () => {
+	it('not in a table’s menu: that lists what can be done', async () => {
 		const { viewer } = editing(CSV, undefined, false);
 		await expect.poll(() => cell(0, 'price')).toBeTruthy();
 		rightClick(cell(0, 'price'));
-		await expect
-			.poll(() => menu()?.lastElementChild?.textContent)
-			.toBe(t('table.editInMenu'));
-		expect(menu()?.lastElementChild?.closest('button')).toBeNull();
+		await expect.poll(menu).toBeTruthy();
+		expect(menu()!.textContent).not.toMatch(/\bEdit\b/);
+		expect(menu()!.textContent).not.toContain(t('table.deleteItem'));
 		await userEvent.keyboard('{Escape}');
 		viewer.update({ editing: true });
 		await expect.poll(() => document.querySelector('.au-editing')).toBeTruthy();
@@ -377,7 +404,6 @@ describe('with Edit off, the page says where it is', () => {
 		await expect
 			.poll(() => menu()?.textContent)
 			.toContain(t('table.deleteItem'));
-		expect(menu()?.textContent).not.toContain(t('table.editInMenu'));
 	});
 
 	it('nowhere on a page that can’t write', async () => {
@@ -388,9 +414,6 @@ describe('with Edit off, the page says where it is', () => {
 		await userEvent.keyboard('{F2}');
 		const box = document.querySelector<HTMLElement>('.au-markdown input')!;
 		expect(box.style.pointerEvents).toBe('');
-		rightClick(cell(0, 'Price'));
-		await expect.poll(menu).toBeTruthy();
-		expect(menu()!.textContent).not.toContain(t('table.editInMenu'));
 		expect(said()).toBeUndefined();
 	});
 });
@@ -543,22 +566,30 @@ describe('a long text', () => {
 		await expect.poll(opened).toBe(1);
 		await userEvent.click(text(0));
 		await expect.poll(opened).toBe(0);
-		const tap = () => {
+		/** Taps the text `at` ms into the page's time. */
+		const tap = (at: number) => {
 			const init = { bubbles: true, detail: 1, clientX: 9, clientY: 9 };
-			text(0).dispatchEvent(
-				new PointerEvent('pointerdown', { ...init, pointerType: 'touch' })
-			);
+			const down = new PointerEvent('pointerdown', {
+				...init,
+				pointerType: 'touch'
+			});
+			Object.defineProperty(down, 'timeStamp', { value: at });
+			text(0).dispatchEvent(down);
 			for (const type of ['mousedown', 'mouseup', 'click'])
 				text(0).dispatchEvent(new MouseEvent(type, init));
 		};
-		tap();
+		tap(1000);
+		// The second of a double-tap leaves it open.
+		tap(1200);
 		await expect.poll(opened).toBe(1);
+		await new Promise((r) => setTimeout(r, 100));
+		expect(opened()).toBe(1);
 		expect(area()).toBeNull();
-		tap();
+		tap(3000);
 		await expect.poll(opened).toBe(0);
 		viewer.update({ editing: true });
 		await expect.poll(() => document.querySelector('.au-editing')).toBeTruthy();
-		tap();
+		tap(5000);
 		await expect.poll(area).toBeTruthy();
 	});
 
