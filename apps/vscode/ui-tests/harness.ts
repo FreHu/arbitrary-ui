@@ -583,12 +583,14 @@ export async function previewShows(view: FrameLocator, text: string) {
 
 /**
  * Turns Edit on or off in the preview, and gives its button. Previews share the mode and keep it for the next one, so
- * a test starts from what the one before left.
+ * a test starts from what the one before left. Clicks it either way: VS Code takes the keyboard back to the
+ * workbench as the editor opens, which closes a field opened meanwhile, and only a click keeps it in the webview.
  */
 export async function setEdit(view: FrameLocator, on = true) {
 	const button = view.getByRole('button', { name: 'Edit', exact: true });
-	if (((await button.getAttribute('aria-pressed')) === 'true') !== on)
-		await button.click();
+	const isOn = (await button.getAttribute('aria-pressed')) === 'true';
+	await button.click();
+	if (isOn === on) await button.click();
 	await view
 		.getByRole('button', { name: 'Edit', exact: true, pressed: on })
 		.waitFor();
