@@ -65,6 +65,22 @@ export function tagProblems(
 }
 
 /**
+ * Returns what stops `name`'s release from shipping at commit `head`: no tag, or a tag on another
+ * commit, which would publish a release that lacks what HEAD holds. `tagged` is the commit the tag
+ * names, if there is one. Undefined on the tagged commit, however often ship ran there.
+ */
+export function shipProblem(
+	name: string,
+	tagged: string | undefined,
+	head: string
+): string | undefined {
+	const next = 'run npm run release -- <version> first';
+	if (!tagged) return `${name} isn't tagged: ${next}`;
+	if (tagged !== head)
+		return `${name} is tagged on ${tagged.slice(0, 8)}, and main has moved on since (HEAD is ${head.slice(0, 8)}): ${next}`;
+}
+
+/**
  * Zips every file under `dir` with paths relative to it, as the Chrome Web Store takes an
  * extension. Each entry carries the same date, so the same files make the same zip.
  */

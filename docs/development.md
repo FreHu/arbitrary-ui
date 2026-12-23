@@ -77,6 +77,8 @@ Before you start:
 2. moves `production` to the tag, which puts the site live
 3. publishes to [the stores](#the-stores)
 
+**It ships only from the tagged commit.** With commits on top of the tag, it stops before it pushes: release the next version. After a failed or cancelled release, run it again on the tagged commit.
+
 > [!WARNING]
 > `npm run ship` can't be taken back. A GitHub Release never changes once published, and npm never takes a version twice.
 

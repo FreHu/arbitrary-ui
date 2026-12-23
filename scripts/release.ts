@@ -32,6 +32,7 @@ import { cutRelease } from '../packages/core/src/changelog/changelog.ts';
 import {
 	readVersions,
 	releaseNotes,
+	shipProblem,
 	tagProblems,
 	VERSION_FILES,
 	versionProblem,
@@ -452,15 +453,20 @@ function findRun(filter: string[]): string {
 }
 
 /**
- * Publishes the tagged release, as `npm run ship`: pushes main and the tag, waits for the tag's checks,
+ * Publishes the release tagged on HEAD, as `npm run ship`: pushes main and the tag, waits for the tag's checks,
  * then runs the release workflow from the tag and follows it. `extra` goes to `gh workflow run`, such
  * as `-f ovsx-registration-code=<code>`.
  */
 function ship(extra: string[]) {
 	const name = `v${readVersions(root)['package.json']}`;
 	const sha = git('rev-parse', '-q', '--verify', `refs/tags/${name}^{commit}`);
-	if (!sha.ok)
-		fail([`${name} isn't tagged: run npm run release -- <version> first`]);
+	// Before the push: from here on, what is tagged gets published.
+	const problem = shipProblem(
+		name,
+		sha.ok ? sha.out : undefined,
+		git('rev-parse', 'HEAD').out
+	);
+	if (problem) fail([problem]);
 	run('git', ['push', 'origin', 'main', name]);
 	console.log(`Waiting for ${name}'s checks…`);
 	const checks = findRun(['--event', 'push', '--commit', sha.out]);

@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
 	readVersions,
 	releaseNotes,
+	shipProblem,
 	tagProblems,
 	folderDifferences,
 	VERSION_FILES,
@@ -47,6 +48,27 @@ describe('tagProblems', () => {
 		expect(tagProblems('1.2.3', same('1.2.3'))).toHaveLength(1);
 		expect(tagProblems('v1.0.0-beta', same('1.0.0-beta'))[0]).toMatch(
 			/three numbers/
+		);
+	});
+});
+
+describe('shipProblem', () => {
+	const tagged = '1111111111111111111111111111111111111111';
+	const later = '2222222222222222222222222222222222222222';
+
+	it('ships on the tagged commit, a second time too', () => {
+		expect(shipProblem('v1.2.3', tagged, tagged)).toBeUndefined();
+	});
+
+	it('refuses once main has moved on from the tag', () => {
+		expect(shipProblem('v1.2.3', tagged, later)).toBe(
+			'v1.2.3 is tagged on 11111111, and main has moved on since (HEAD is 22222222): run npm run release -- <version> first'
+		);
+	});
+
+	it('refuses a version that has no tag', () => {
+		expect(shipProblem('v1.2.3', undefined, later)).toBe(
+			"v1.2.3 isn't tagged: run npm run release -- <version> first"
 		);
 	});
 });
