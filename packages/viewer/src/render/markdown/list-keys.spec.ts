@@ -9,37 +9,9 @@ import {
 	nextItem,
 	toggleTodos,
 	typedBox,
-	unnestItems,
-	type ListKey
+	unnestItems
 } from './list-keys';
-import type { Selected } from './list-text';
-
-/** Reads a text with its cursor or selection marked. */
-function marked(s: string): Selected {
-	const one = s.indexOf('|');
-	if (one >= 0) return { text: s.replace('|', ''), anchor: one, head: one };
-	const anchor = s.indexOf('«');
-	const text = s.replace('«', '');
-	return { text: text.replace('»', ''), anchor, head: text.indexOf('»') };
-}
-function shown({ text, anchor, head }: Selected) {
-	if (anchor === head) return `${text.slice(0, head)}|${text.slice(head)}`;
-	return `${text.slice(0, anchor)}«${text.slice(anchor, head)}»${text.slice(head)}`;
-}
-const press = (key: ListKey, s: string, times = 1) => {
-	let now = marked(s);
-	for (let i = 0; i < times; i++) {
-		const next = key(now);
-		if (!next) return undefined;
-		now = next;
-	}
-	return shown(now);
-};
-/** Checks rows of what is pressed on and what it leaves; `undefined` where the key isn't the list's. */
-const table = (key: ListKey, rows: [string, string, string | undefined][]) =>
-	it.each(rows)('%s', (_, before, after) =>
-		expect(press(key, before)).toBe(after)
-	);
+import { marked, press, shown, table } from './list-testing';
 
 describe('Enter', () => {
 	table(nextItem, [

@@ -365,6 +365,37 @@ describe('Ctrl+B and Ctrl+I', () => {
 			expect(after(view)).toBe('- [x] Milk\n\n- [ ] Plain|');
 		});
 
+		it('makes items of pasted lines, but not on Ctrl+Shift+V', async () => {
+			const view = await typing();
+			const paste = () => {
+				const clipboardData = new DataTransfer();
+				clipboardData.setData('text/plain', 'Milk\r\nBread');
+				view.contentDOM.dispatchEvent(
+					new ClipboardEvent('paste', {
+						clipboardData,
+						bubbles: true,
+						cancelable: true
+					})
+				);
+			};
+			await userEvent.keyboard('[[] ');
+			paste();
+			expect(after(view)).toBe('- [ ] Milk\n- [ ] Bread|');
+			undo(view);
+			expect(after(view)).toBe('- [ ] |');
+			view.contentDOM.dispatchEvent(
+				new KeyboardEvent('keydown', {
+					code: 'KeyV',
+					key: 'V',
+					ctrlKey: true,
+					shiftKey: true,
+					bubbles: true
+				})
+			);
+			paste();
+			expect(after(view)).toBe('- [ ] Milk\nBread|');
+		});
+
 		it('lists the files beside after /embed, narrowed by what is typed, a pick writing the link', async () => {
 			let listed = 0;
 			const view = await typing(undefined, () => {

@@ -54,6 +54,7 @@ import {
 	unnestItems,
 	type ListKey
 } from './list-keys';
+import { pasteItems } from './list-paste';
 import type { Selected } from './list-text';
 import { markdownInsert, type InsertNames } from './markdown-insert';
 import type { FilesBeside } from '../context';
@@ -851,6 +852,26 @@ export function pressInList(view: EditorView, key: ListKey, userEvent: string) {
 	return true;
 }
 
+/** Makes items of lines pasted on a list's item; Ctrl+Shift+V pastes them as they are. */
+function itemsPasted(): Extension {
+	let asWritten = false;
+	return EditorView.domEventHandlers({
+		keydown: (e) => {
+			asWritten = e.shiftKey && (e.ctrlKey || e.metaKey) && e.code === 'KeyV';
+			return false;
+		},
+		paste: (e, view) => {
+			const pasted = e.clipboardData?.getData('text/plain');
+			const plain = asWritten;
+			asWritten = false;
+			if (plain || !pasted) return false;
+			if (!pressInList(view, pasteItems(pasted), 'input.paste')) return false;
+			e.preventDefault();
+			return true;
+		}
+	});
+}
+
 /** Binds a key to what it does in a list. */
 const listKey =
 	(key: ListKey, userEvent = 'input') =>
@@ -963,6 +984,7 @@ export function liveMarkdown(
 			...historyKeymap,
 			...defaultKeymap
 		]),
+		itemsPasted(),
 		EditorView.inputHandler.of(
 			(view, from, to, typed) =>
 				typed === ' '

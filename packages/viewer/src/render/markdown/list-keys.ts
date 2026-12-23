@@ -38,7 +38,7 @@ function isLoose(text: ListText, item: Item, items = text.items()) {
  * Takes out what is selected, across items without leaving a marker as text: an item cut into keeps its own
  * markup, and one joined to another loses it.
  */
-function cut(was: Selected): Selected {
+export function cut(was: Selected): Selected {
 	const { text } = was;
 	let from = Math.min(was.anchor, was.head);
 	let to = Math.max(was.anchor, was.head);
