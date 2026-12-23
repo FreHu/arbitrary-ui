@@ -49,6 +49,7 @@
 		placeholder,
 		focus = true,
 		still,
+		margin,
 		save,
 		onclose
 	}: {
@@ -66,6 +67,8 @@
 		focus?: boolean;
 		/** Holds what stays where it is on the screen as the field opens. */
 		still?: Still;
+		/** Holds the margins above and below of the element it stands for, so nothing around it moves. */
+		margin?: string;
 		/** Writes the markdown; resolves to why it wasn't, or undefined once written. */
 		save: (to: string) => Promise<string | undefined>;
 		/** Puts the element back: nothing more to write. `keyboard`: the field had it, for the element to take. */
@@ -327,11 +330,12 @@
 			const { at, y, end } = still;
 			const { doc } = view.state;
 			// Typed in: the reader goes on from here, and the place may be gone.
-			holdStill(node, y, () =>
-				view.state.doc === doc
-					? view.coordsAtPos(at)?.[end ? 'bottom' : 'top']
-					: undefined
-			);
+			holdStill(node, y, () => {
+				if (view.state.doc !== doc) return undefined;
+				if (at === undefined)
+					return node.closest('.au-prose-field')?.getBoundingClientRect().top;
+				return view.coordsAtPos(at)?.[end ? 'bottom' : 'top'];
+			});
 		}
 		held = true;
 		return () => {
@@ -353,6 +357,7 @@
 <div
 	bind:this={box}
 	class="au-prose-field"
+	style:margin-block={margin}
 	onfocusin={() => (draft.focused = true)}
 	onfocusout={left}
 >
@@ -427,7 +432,7 @@
 	@layer components {
 		/* The text stays where the page had it; a bar in the margin and a faint tint say it's being
 		   edited, the bar in the accent while it has the keyboard. Its margins are the element's
-		   (prose-editing.ts), so nothing below moves. */
+		   (`margin`), so nothing below moves. */
 		.au-prose-field {
 			margin-inline: -0.625rem 0;
 			padding-inline-start: calc(0.625rem - 2px);

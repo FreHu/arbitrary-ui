@@ -11,6 +11,8 @@ import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
 import InsertGap from './InsertGap.svelte';
 import { keepKeyboard, keyboardPlace, letKeyboardGo } from './keyboard-back';
+import { caretInItem, caretOf, textAt, type ShownText } from './clicked-text';
+import { topInView } from './hold-still';
 import { withNewItem, withoutDone } from './list-keys';
 import ListTools from './ListTools.svelte';
 import { claimDrafts, keepDraft, openNext } from './kept-drafts';
@@ -47,45 +49,14 @@ export const textParts = (node: HTMLElement) =>
 export const OWN_CLICK =
 	'button, input, select, textarea, summary, label, audio, video';
 
-/** Gives how many characters of `el`'s text come before the point clicked, or undefined where it can't be told. */
-function shownOffset(el: HTMLElement, x: number, y: number) {
-	const root = el.getRootNode();
-	const shadow = root instanceof ShadowRoot ? [root] : [];
-	const at = document.caretPositionFromPoint?.(x, y, { shadowRoots: shadow });
-	if (!at || !el.contains(at.offsetNode)) return undefined;
-	const r = document.createRange();
-	r.setStart(el, 0);
-	r.setEnd(at.offsetNode, at.offset);
-	return r.toString().length;
-}
-
-/** Gives where the line of text clicked starts on the screen, from its top. */
-function lineAt(el: HTMLElement, x: number, y: number) {
-	const root = el.getRootNode();
-	const shadow = root instanceof ShadowRoot ? [root] : [];
-	const at = document.caretPositionFromPoint?.(x, y, { shadowRoots: shadow });
-	return at && el.contains(at.offsetNode) ? at.getClientRect()?.top : undefined;
-}
-
-/** Holds the place in a text that stays where it is as its field opens, with where that is from the window top: its line, or the end of it. */
-export interface Still {
-	at: number;
-	y: number;
-	end?: boolean;
-}
-
 /**
- * Finds where in the markdown the text before the click ends: the longest run of the last few
- * characters shown that the markdown holds once markup is between words, else its end.
+ * Holds what stays where it is as a field opens: a place in its text (`at`), or the end of that (`end`), else the
+ * field's top. `y` is where that is from the window's top.
  */
-export function caretIn(source: string, shown: string, offset?: number) {
-	if (offset === undefined) return source.length;
-	for (let n = Math.min(16, offset); n > 0; n--) {
-		const run = shown.slice(offset - n, offset);
-		const at = source.indexOf(run);
-		if (at >= 0) return at + n;
-	}
-	return 0;
+export interface Still {
+	y: number;
+	at?: number;
+	end?: boolean;
 }
 
 /**
@@ -196,19 +167,17 @@ export function proseEditing(
 	};
 
 	/**
-	 * Finds where in a list's markdown the click at `x`, `y` was: in the item clicked, found after the
-	 * items before it, so a word that every item holds lands in the right one.
+	 * Finds where in a list's markdown a place in its text is: in its item, found after the items before it,
+	 * so a word that every item holds lands in the right one.
 	 */
 	const listCaret = (
 		list: HTMLElement,
 		at: Path,
 		source: string,
-		target: Element,
-		x: number,
-		y: number
+		clicked: ShownText
 	) => {
 		const li = [...list.children].find(
-			(c) => c instanceof HTMLLIElement && c.contains(target)
+			(c) => c instanceof HTMLLIElement && c.contains(clicked.node)
 		);
 		if (!(li instanceof HTMLLIElement)) return undefined;
 		let from = 0;
@@ -218,32 +187,24 @@ export function proseEditing(
 			const start = source.indexOf(item, from);
 			if (start < 0) return undefined;
 			if (list.children[j] === li)
-				return (
-					start + caretIn(item, li.textContent ?? '', shownOffset(li, x, y))
-				);
+				return start + caretInItem(li, item, clicked);
 			from = start + item.length;
 		}
 	};
 
 	const start = (
 		{ el, at }: { el: HTMLElement; at: Path },
-		click?: { target: Element; x: number; y: number },
+		click?: { x: number; y: number },
 		adds = false
 	) => {
 		const source = edit.prose(at);
 		if (source === undefined) return;
+		const clicked = click && textAt(el, click.x, click.y);
 		const inList =
-			click
-			&& el.matches('ul, ol')
-			&& listCaret(el, at, source, click.target, click.x, click.y);
-		const caret =
-			typeof inList === 'number'
-				? inList
-				: caretIn(
-						source,
-						el.textContent ?? '',
-						click && shownOffset(el, click.x, click.y)
-					);
+			clicked && el.matches('ul, ol')
+				? listCaret(el, at, source, clicked)
+				: undefined;
+		const caret = inList ?? caretOf(el, source, clicked);
 		const added = adds ? withNewItem(source) : undefined;
 		const draft = {
 			text: added?.text ?? source,
@@ -262,18 +223,12 @@ export function proseEditing(
 				typed: false
 			});
 		else {
-			const line = click && lineAt(el, click.x, click.y);
-			openField(
-				{ el, at, was: source, from, draft },
-				line === undefined
-					? // Its end stays: a new item goes under it.
-						{
-							at: source.length,
-							y: el.getBoundingClientRect().bottom,
-							end: true
-						}
-					: { at: caret, y: line }
-			);
+			const { top, bottom } = el.getBoundingClientRect();
+			// The end stays where a new item goes under it.
+			let still: Still = { at: source.length, y: bottom, end: true };
+			if (topInView(el)) still = { y: top };
+			else if (clicked) still = { at: caret, y: clicked.top };
+			openField({ el, at, was: source, from, draft }, still);
 		}
 	};
 
@@ -292,6 +247,7 @@ export function proseEditing(
 				draft,
 				focus: draft.focused,
 				still,
+				margin: `${marginBlockStart} ${marginBlockEnd}`,
 				save: (to: string) => {
 					// Left by a click elsewhere, the field lost the keyboard to that.
 					if (draft.focused) keepKeyboard(edit, { from, at });
@@ -304,9 +260,6 @@ export function proseEditing(
 		});
 		// Drawn at once, for the page to be held where it is.
 		flushSync();
-		const box = el.previousElementSibling;
-		if (box instanceof HTMLElement && box.matches('.au-prose-field'))
-			box.style.marginBlock = `${marginBlockStart} ${marginBlockEnd}`;
 		const o: Open = { ...place, field };
 		opens.add(o);
 	};
@@ -380,7 +333,7 @@ export function proseEditing(
 		const m = markedAt(target);
 		if (!m) return;
 		e.preventDefault();
-		start(m, { target, x: e.clientX, y: e.clientY });
+		start(m, { x: e.clientX, y: e.clientY });
 	};
 	const keydown = (e: KeyboardEvent) => {
 		if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey) return;

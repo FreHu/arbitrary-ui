@@ -14,6 +14,15 @@ function scrollerOf(el: Element): Element | null {
 	return document.scrollingElement;
 }
 
+/** Tells whether the top of `el` is not scrolled out of sight: held there, the page needs no scrolling for what opens in it. */
+export function topInView(el: Element) {
+	const { top } = el.getBoundingClientRect();
+	const by = scrollerOf(el);
+	const from =
+		by && by !== document.scrollingElement ? by.getBoundingClientRect().top : 0;
+	return top >= from;
+}
+
 /** Counts the frames in which heights still settle. */
 const FRAMES = 3;
 

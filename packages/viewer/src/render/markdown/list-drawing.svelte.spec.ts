@@ -52,7 +52,13 @@ async function opened(list: string) {
 	await document.fonts.ready;
 	const text = document.querySelector('.au-markdown')!;
 	const before = words(text);
-	await page.elementLocator(text.querySelector('li')!).click();
+	// On its first word: the middle of an item with sub-items is between two lines, which ones the font decides.
+	const li = text.querySelector('li')!;
+	const [[x, y]] = Object.values(words(li));
+	const box = li.getBoundingClientRect();
+	await page
+		.elementLocator(li)
+		.click({ position: { x: x - box.x + 4, y: y - box.y + 8 } });
 	await expect.poll(field).toBeTruthy();
 	return { before, after: words(text) };
 }
