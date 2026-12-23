@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.18.0] - 2026-12-23
+## [Unreleased]
 
 ### Todo lists in Markdown
 

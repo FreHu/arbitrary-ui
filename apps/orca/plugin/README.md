@@ -4,7 +4,7 @@ Open JSON, YAML, TOML, CSV, XML, logs and markdown as interactive tables and cha
 
 - **Text files** open in Orca's own editor: pick **Arbitrary UI** when you open one. GIF images work the same way.
 - **Parquet files, Excel workbooks and sounds** open in Arbitrary UI.
-- **Turn on Edit and click a value** to change it. The tab saves as with Orca's own editor.
+- **Double-click a value** to change it. The tab saves as with Orca's own editor.
 
 Nothing you open leaves your machine. The plugin runs in a frame that Orca isolates. It stores only your settings.
 
