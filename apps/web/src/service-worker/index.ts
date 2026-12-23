@@ -9,15 +9,18 @@ const CACHE = `arbitrary-ui-${version}`;
 /** Makes a path absolute, to compare with requests: the manifest's paths are relative to the base path. */
 const absolute = (path: string) =>
 	new URL(path, sw.registration.scope).pathname;
-/** Names the app's page, which an offline navigation gets whatever its path: the landing page isn't kept. */
+/** Names the app's page, which an offline navigation gets, but to a folder in NOT_KEPT: the landing page isn't kept. */
 const PAGE = absolute('app');
-/** Holds the static folders only the landing page shows: they aren't kept, as the landing page isn't. */
-const LANDING_ONLY = ['hero/'];
+/**
+ * Holds the static folders the app never reads, which aren't kept: the landing page's pictures, as that page
+ * isn't, and the plugin index DeepSeek Harness reads, which must come from the network.
+ */
+const NOT_KEPT = ['hero/', 'dsh/'];
 /** Lists the app's page, the bundled code, and the static files. */
 const APP = [
 	PAGE,
 	...[...immutable, ...assets]
-		.filter((f) => !LANDING_ONLY.some((dir) => f.path.startsWith(dir)))
+		.filter((f) => !NOT_KEPT.some((dir) => f.path.startsWith(dir)))
 		.map((f) => absolute(f.path))
 ];
 const OWN = new Set(APP);
@@ -44,6 +47,7 @@ sw.addEventListener('fetch', (e) => {
 	const url = new URL(req.url);
 	// Images and audio linked from the data go to the network as they would without this.
 	if (url.origin !== sw.location.origin) return;
+	if (NOT_KEPT.some((dir) => url.pathname.startsWith(absolute(dir)))) return;
 	if (req.mode === 'navigate') {
 		// The page from the network when online, so a new build shows on the next load; the
 		// cached one offline.

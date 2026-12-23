@@ -87,7 +87,7 @@ To run the steps one by one:
 
 ```sh
 node scripts/release.ts version 0.2.0
-git add CHANGELOG.md package.json package-lock.json apps/{vscode,chrome,cli,orca,dsh}/package.json apps/chrome/public/manifest.json apps/orca/plugin-source.json apps/orca/plugin
+git add CHANGELOG.md package.json package-lock.json apps/{vscode,chrome,cli,orca,dsh}/package.json apps/chrome/public/manifest.json apps/orca/plugin-source.json apps/orca/plugin apps/web/static/dsh/index.json
 git commit -m "Release 0.2.0"
 node scripts/release.ts orca-catalog    # after the commit: the catalog names it
 git commit -m "Orca catalog lists 0.2.0" -- orca-catalog.json
@@ -302,6 +302,8 @@ dsh web --no-open
 ```
 
 DeepSeek Harness copies the package into the profile. After each change, pack and add it again. After a change to the Host half (`apps/dsh/src/host.ts` and what it imports), restart the server too.
+
+**Don't edit `apps/web/static/dsh/index.json`.** It is the plugin index the site serves for DeepSeek Harness's **Discover**, and `npm run release` adds each version to it. `dsh-index.spec.ts` checks it against the format, as one broken rule makes Harness reject the whole file. After you change the plugin's description or icon, run `node scripts/release.ts dsh-index`.
 
 [apps/dsh/AGENTS.md](../apps/dsh/AGENTS.md) says how the plugin is laid out. [dsh.md](dsh.md) says what it does for the reader.
 

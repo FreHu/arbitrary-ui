@@ -10,6 +10,8 @@ Install `dsh-arbitrary-ui` from DeepSeek Harness's Plugins page, or from a termi
 dsh plugin --profile <profile> add dsh-arbitrary-ui
 ```
 
+Or install it from **Discover**, which is experimental in DeepSeek Harness. On the Plugins page, turn on **Custom plugin indexes**, then add `https://ui.arbitrary.one/dsh/index.json` as an index source.
+
 It needs DeepSeek Harness 0.3.0-rc.4 or later, before 0.4.0. To build it yourself, see [development.md](development.md#deepseek-harness-plugin).
 
 ## Opening a file with it

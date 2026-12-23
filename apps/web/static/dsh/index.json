@@ -1,0 +1,40 @@
+{
+	"format": 1,
+	"title": "Arbitrary UI",
+	"plugins": [
+		{
+			"name": "dsh-arbitrary-ui",
+			"title": "Arbitrary UI",
+			"description": "Previews, edits and saves data files in DeepSeek Harness with Arbitrary UI.",
+			"icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJBcmJpdHJhcnkgVUkgcHJldmlldyI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNzE4MWMiLz4KICA8cmVjdCB4PSIxMiIgeT0iMTYiIHdpZHRoPSI0MCIgaGVpZ2h0PSI3IiByeD0iMy41IiBmaWxsPSIjOGFiNGZmIi8+CiAgPHJlY3QgeD0iMTIiIHk9IjI4IiB3aWR0aD0iMjYiIGhlaWdodD0iNyIgcng9IjMuNSIgZmlsbD0iIzViOGRlZiIvPgogIDxyZWN0IHg9IjEyIiB5PSI0MCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjciIHJ4PSIzLjUiIGZpbGw9IiMzZjZmZDYiLz4KICA8Y2lyY2xlIGN4PSI0OCIgY3k9IjQ0IiByPSI2IiBmaWxsPSIjYzdkOGZmIi8+Cjwvc3ZnPgo=",
+			"author": "Frederik Hudak",
+			"homepage": "https://ui.arbitrary.one/",
+			"repository": {
+				"url": "https://github.com/FreHu/arbitrary-ui",
+				"directory": "apps/dsh"
+			},
+			"versions": [
+				{
+					"version": "0.17.0",
+					"publishTimestamp": 1798025560,
+					"source": {
+						"type": "npm"
+					},
+					"engines": {
+						"dsh": "^0.3.0-rc.4"
+					}
+				},
+				{
+					"version": "0.16.0",
+					"publishTimestamp": 1798024198,
+					"source": {
+						"type": "npm"
+					},
+					"engines": {
+						"dsh": "^0.3.0-rc.4"
+					}
+				}
+			]
+		}
+	]
+}

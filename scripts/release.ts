@@ -6,11 +6,12 @@
  *
  *   node scripts/release.ts release 0.2.0   # version, commit, then tag: nothing leaves the machine (npm run release -- 0.2.0)
  *   node scripts/release.ts ship            # pushes, waits for the tag's checks, runs the release workflow (npm run ship)
- *   node scripts/release.ts version 0.2.0   # stamps every manifest and builds the committed Orca plugin, turns CHANGELOG.md's Unreleased into 0.2.0
+ *   node scripts/release.ts version 0.2.0   # stamps every manifest, adds the version to DeepSeek Harness's plugin index and builds the committed Orca plugin, turns CHANGELOG.md's Unreleased into 0.2.0
  *   node scripts/release.ts tag             # runs CI's checks (audit, examples, check, lint, suite), then tags the committed version (npm run tag)
- *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
+ *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0, and CHANGELOG.md and DeepSeek Harness's plugin index list it
  *   node scripts/release.ts orca-check      # fails unless apps/orca/plugin is exactly what this commit builds and orca-catalog.json lists its version
  *   node scripts/release.ts orca-catalog    # lists HEAD's committed Orca plugin as the newest release in orca-catalog.json (needs the orca CLI)
+ *   node scripts/release.ts dsh-index       # writes DeepSeek Harness's plugin index from apps/dsh's manifest and icon
  *   node scripts/release.ts pack            # builds each artifact into release/, with SHA256SUMS.txt
  *   node scripts/release.ts notes v0.2.0    # prints the notes: CHANGELOG.md's lines for 0.2.0
  */
@@ -30,6 +31,12 @@ import {
 import { basename, join } from 'node:path';
 import { cutRelease } from '../packages/core/src/changelog/changelog.ts';
 import {
+	DSH_INDEX,
+	dshIndex,
+	dshVersions,
+	readDshIndex
+} from './lib/dsh-index.ts';
+import {
 	readVersions,
 	releaseNotes,
 	shipProblem,
@@ -48,19 +55,25 @@ const readChangelog = () => readFileSync(changelogFile, 'utf8');
 const ORCA_BUILD = 'apps/orca/build';
 /** Names the built Orca plugin a release commits: Orca's directory installs it from the tag. */
 const ORCA_PLUGIN = 'apps/orca/plugin';
-/** Lists what a release commits: the version, its changelog, and the built Orca plugin. */
+/** Lists what a release commits: the version, its changelog, DeepSeek Harness's plugin index, and the built Orca plugin. */
 const RELEASE_FILES = [
 	'CHANGELOG.md',
 	'package-lock.json',
 	...VERSION_FILES,
+	DSH_INDEX,
 	ORCA_PLUGIN
 ];
 
-/** Returns what stops `tag` from being released: a manifest out of step, or no changelog entry. */
+/** Returns what stops `tag` from being released: a manifest out of step, no changelog entry, or a plugin index without it. */
 function releaseProblems(tag: string): string[] {
 	const problems = tagProblems(tag, readVersions(root));
 	if (!problems.length && !releaseNotes(readChangelog(), tag.slice(1)))
 		problems.push(`CHANGELOG.md has no lines under ## [${tag.slice(1)}]`);
+	if (
+		!problems.length
+		&& !dshVersions(readDshIndex(root)).some((v) => v.version === tag.slice(1))
+	)
+		problems.push(`${DSH_INDEX} doesn't list ${tag.slice(1)}`);
 	return problems;
 }
 
@@ -128,6 +141,9 @@ function setVersion(version: string) {
 			text.replace(/("version":\s*)"[^"]*"/, `$1"${version}"`)
 		);
 	}
+	// After the manifests: the index takes the version from the plugin's. The site serves it from the
+	// tag, so its time is the release's, a little before npm has the version.
+	writeDshIndex();
 	// The committed Orca plugin carries the version in its built manifest: build it again.
 	buildOrca();
 	rmSync(join(root, ORCA_PLUGIN), { recursive: true, force: true });
@@ -136,6 +152,15 @@ function setVersion(version: string) {
 	if (problems.length) fail(problems);
 	console.log(
 		`Every artifact is now ${version}, and CHANGELOG.md lists it under ${today}.`
+	);
+}
+
+/** Writes DeepSeek Harness's plugin index from the plugin's manifest, whose version it adds when it isn't listed yet. */
+function writeDshIndex() {
+	const index = dshIndex(root, dshVersions(readDshIndex(root)), new Date());
+	writeFileSync(
+		join(root, DSH_INDEX),
+		`${JSON.stringify(index, null, '\t')}\n`
 	);
 }
 
@@ -511,9 +536,10 @@ else if (command === 'check' && arg) {
 		`${ORCA_PLUGIN} is what this commit builds, and ${ORCA_CATALOG} lists it.`
 	);
 } else if (command === 'orca-catalog') writeOrcaCatalog();
+else if (command === 'dsh-index') writeDshIndex();
 else if (command === 'pack') pack();
 else if (command === 'notes' && arg) notes(arg);
 else
 	fail([
-		'Usage: node scripts/release.ts release <1.2.3> | ship [gh workflow run options] | version <1.2.3> | tag | check <v1.2.3> | orca-check | orca-catalog | pack | notes <v1.2.3>'
+		'Usage: node scripts/release.ts release <1.2.3> | ship [gh workflow run options] | version <1.2.3> | tag | check <v1.2.3> | orca-check | orca-catalog | dsh-index | pack | notes <v1.2.3>'
 	]);
