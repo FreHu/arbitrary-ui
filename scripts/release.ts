@@ -426,8 +426,8 @@ function writeOrcaCatalog() {
 const wait = (ms: number) =>
 	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-/** Finds the id of a run of release.yml that `filter` names, waiting while GitHub queues it. */
-function findRun(filter: string[]): string {
+/** Finds the id of a run of `workflow` that `filter` names, waiting while GitHub queues it. */
+function findRun(workflow: string, filter: string[]): string {
 	for (let tries = 0; tries < 30; tries++) {
 		const found = spawnSync(
 			'gh',
@@ -435,7 +435,7 @@ function findRun(filter: string[]): string {
 				'run',
 				'list',
 				'--workflow',
-				'release.yml',
+				workflow,
 				...filter,
 				'--limit',
 				'1',
@@ -449,7 +449,7 @@ function findRun(filter: string[]): string {
 		if (found) return found;
 		wait(5000);
 	}
-	fail([`No run of release.yml showed up for ${filter.join(' ')}`]);
+	fail([`No run of ${workflow} showed up for ${filter.join(' ')}`]);
 }
 
 /**
@@ -469,11 +469,19 @@ function ship(extra: string[]) {
 	if (problem) fail([problem]);
 	run('git', ['push', 'origin', 'main', name]);
 	console.log(`Waiting for ${name}'s checks…`);
-	const checks = findRun(['--event', 'push', '--commit', sha.out]);
+	// By the tag's name too: main's push of the same commit has a run that checks nothing.
+	const checks = findRun('ci.yml', [
+		'--event',
+		'push',
+		'--branch',
+		name,
+		'--commit',
+		sha.out
+	]);
 	run('gh', ['run', 'watch', checks, '--exit-status']);
 	const before = new Date().toISOString();
 	run('gh', ['workflow', 'run', 'release.yml', '--ref', name, ...extra]);
-	const released = findRun([
+	const released = findRun('release.yml', [
 		'--event',
 		'workflow_dispatch',
 		'--branch',

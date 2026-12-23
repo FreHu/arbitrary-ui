@@ -1,22 +1,20 @@
-# Releases every part of a v* tag, in two steps as `npm run tag` prints them:
+# Publishes every part of a v* tag. Pushing the tag only runs its checks (ci.yml). Running this
+# workflow by hand from the tag is the decision to release. Each step is a job, so the run's graph
+# shows what was published, what failed and what is switched off, and one job can run again alone:
 #
-# 1. Pushing the tag runs the same checks as every push, and stops.
-# 2. Running this workflow by hand from the tag is the decision to release. It confirms that the
-#    tag push's checks passed for this commit, without running them again, then one job builds
-#    the VS Code extension, the browser extension
-#    (whole, and the DevTools tab alone), the command line and the DeepSeek Harness plugin,
-#    attaches them to a GitHub Release
-#    whose notes are the version's CHANGELOG.md lines, moves `production`, the branch
-#    Cloudflare Pages serves, to the tag, and publishes the same files to each store set up for it
-#    (docs/development.md, "The stores"): the VS Code extension to the Marketplace and Open VSX,
-#    and the command line to npm. A second job submits the browser extension to the Chrome Web Store.
+#   Build → GitHub Release → Site → each store
+#
+# - Build confirms that the tag's checks passed for this commit, without running them again, and
+#   builds every file.
+# - GitHub Release attaches the files, with the version's CHANGELOG.md lines as its notes.
+# - Site moves `production`, the branch Cloudflare Pages serves, to the tag.
+# - Each store takes its file from the GitHub Release: the VS Code Marketplace, Open VSX, npm (the
+#   command line, the DeepSeek Harness plugin) and the Chrome Web Store.
 #
 # See "Releasing" in docs/development.md.
 name: Release
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       skip-checks:
@@ -35,30 +33,23 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-jobs:
-  # On the tag push only. A dispatch reads this run's result instead of checking the same commit
-  # with the same lockfile again.
-  checks:
-    if: github.event_name == 'push'
-    uses: ./.github/workflows/ci.yml
-    permissions:
-      contents: read
+env:
+  TAG: ${{ github.ref_name }}
+  # For `gh` in the jobs that check nothing out.
+  GH_REPO: ${{ github.repository }}
 
-  release:
-    # Only when dispatched by hand.
-    if: github.event_name == 'workflow_dispatch'
+# No job here restores a dependency cache, which another run could have written: what these jobs
+# build and publish is what people install.
+jobs:
+  # Runs the repository's code and its dependencies' install scripts, so it can't write anywhere.
+  build:
+    name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Lets only v* tags release (Settings → Environments)
-    environment: release
-    outputs:
-      site: ${{ steps.site.outcome }}
     permissions:
-      contents: write
+      contents: read
       # Reads the tag push's run, to see its checks passed.
       actions: read
-      # npm's trusted publishing: npm takes the job's OIDC token in place of a stored one.
-      id-token: write
     steps:
       - name: Dispatched from a v* tag
         run: |
@@ -66,75 +57,151 @@ jobs:
             refs/tags/v*) ;;
             *) echo "Run from a v* tag, not $GITHUB_REF"; exit 1 ;;
           esac
-      # The tag push ran this workflow's checks on this very commit. skip-checks releases anyway,
-      # for checks that fail for reasons that aren't the release's.
+      # The tag push ran CI on this very commit. The query names the tag: the push of the same commit
+      # to main has a CI run of its own, which passes without checking anything.
+      # skip-checks releases anyway, for checks that fail for reasons that aren't the release's.
       - name: The tag's checks passed
         if: ${{ !inputs.skip-checks }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq '.total_count')
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=$TAG&event=push&status=success" --jq '.total_count')
           if [ "$passed" = 0 ]; then
-            echo "No passing checks for $GITHUB_REF_NAME ($GITHUB_SHA). Push the tag and wait for its checks, or run this again with skip-checks."
+            echo "No passing checks for $TAG ($GITHUB_SHA). Push the tag and wait for its checks, or run this again with skip-checks."
             exit 1
           fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Before the check: release.ts imports fflate.
+      - run: npm ci
+      - name: Tag matches every artifact's version and the changelog
+        run: node scripts/release.ts check "$TAG"
+      - run: node scripts/release.ts pack
+      - run: node scripts/release.ts notes "$TAG" > notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            release
+            notes.md
+          if-no-files-found: error
+          # Running this job again builds again, in the same run.
+          overwrite: true
+
+  # Releases are immutable (Settings → General): once published, a release's files never change.
+  # A re-run of the same tag leaves the release as it is, and the stores take the files it holds.
+  github-release:
+    name: GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Lets only v* tags release (Settings → Environments).
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Create the release, unless it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is released already: its files stay, and this run's build is dropped."
+          else
+            gh release create "$TAG" release/* --title "$TAG" --notes-file notes.md --verify-tag
+          fi
+
+  site:
+    name: Site
+    needs: github-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    # Hands each store's job its switch. GitHub decides a job's `if` before the job has its
+    # environment, so it can't read a variable of the `release` environment there; here it can.
+    outputs:
+      marketplace: ${{ vars.MARKETPLACE_PUBLISH }}
+      open-vsx: ${{ vars.OPENVSX_PUBLISH }}
+      npm-cli: ${{ vars.NPM_PUBLISH }}
+      npm-dsh: ${{ vars.DSH_PUBLISH }}
+      chrome: ${{ vars.CHROME_PUBLISH }}
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Pushing the tag's commit to `production` needs its history.
           fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          # This job can write to the repository: no dependency cache, which another run could
-          # have written.
-          package-manager-cache: false
-      # After the install: release.ts imports fflate.
-      - run: npm ci
-      - name: Tag matches every artifact's version and the changelog
-        run: node scripts/release.ts check "$GITHUB_REF_NAME"
-      # Built once, here: the files on the release are the ones this job checked.
-      - run: node scripts/release.ts pack
-      # Releases are immutable (Settings → General): once published, a release's files never change.
-      # A re-run of the same tag takes the files the release holds, so the stores get exactly those.
-      - name: Create the release, or take its files when it exists
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            rm -rf release
-            gh release download "$TAG" --dir release
-          else
-            node scripts/release.ts notes "$TAG" > notes.md
-            gh release create "$TAG" release/* --title "$TAG" --notes-file notes.md --verify-tag
-          fi
       # Pages builds the site from `production`. Only forward: releasing an older tag again fails
       # here, and the site is rolled back in Pages' Deployments list instead.
       - name: Put the site at this release
-        id: site
         run: git push origin "HEAD:refs/heads/production"
 
-      # The stores come last, once the site they link to is live. A store not set up yet (its switch
-      # variable unset) is skipped, so a release works before every account exists.
-      # Each store gets the file this job built and attached to the release, so what ships matches
-      # SHA256SUMS.txt. --skip-duplicate lets a re-run of the same tag pass the stores that already
-      # have it. Each store runs once the site step passed, whatever another store did:
-      # one store refusing doesn't keep the release from the rest, and the run still fails.
-      # Every store's trusted publisher names this file as `release.yml`: a registration that says
-      # `release.yaml` never matches the run's token.
-      # No token for the Marketplace: its trusted publishing takes this job's OIDC token, as npm's
-      # does, through a policy on the publisher naming this repository, release.yml and the
-      # `release` environment (Azure DevOps' global tokens, which vsce needed, end on 2026-12-01).
-      # MARKETPLACE_PUBLISH (a variable) turns the step on once the policy exists.
+  # The stores come last, once the site they link to is live. None needs another: one refusing
+  # doesn't keep the release from the rest, and the run still fails. A store whose switch isn't
+  # `true` is skipped, so a release works before every account exists.
+  # Each publishes the file on the GitHub Release, so what ships matches SHA256SUMS.txt, and passes
+  # when the store already has the version, so a tag can run again.
+  # None has a stored key: the store takes the job's OIDC token (`id-token: write`) through a trusted
+  # publisher that names this repository, this file as `release.yml` and the `release` environment.
+  # A registration that says `release.yaml` never matches.
+
+  # The trusted publisher is a policy on the publisher (Azure DevOps' global tokens, which vsce
+  # needed, end on 2026-12-01).
+  marketplace:
+    name: VS Code Marketplace
+    needs: site
+    if: ${{ needs.site.outputs.marketplace == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # For vsce, at the version the lockfile holds.
+      - run: npm ci
+      - name: Take the file from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --dir release --pattern "arbitrary-ui-vscode-${TAG#v}.vsix"
       - name: Publish to the VS Code Marketplace
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.MARKETPLACE_PUBLISH == 'true' }}
-        run: npx vsce publish --oidc --skip-duplicate --packagePath release/arbitrary-ui-vscode-*.vsix
-      # Open VSX trusts this workflow the same way, through a trusted publisher on the extension.
-      # For a private repository, registering one gives a code that its first publish passes: the
-      # ovsx-registration-code input of that one run. Read from the event file and masked before use,
-      # as an input in an expression or a step's env would print in the log.
+        run: npx vsce publish --oidc --skip-duplicate --packagePath "release/arbitrary-ui-vscode-${TAG#v}.vsix"
+
+  # The trusted publisher is on the extension. For a private repository, registering one gives a code
+  # that its first publish passes: the ovsx-registration-code input of that one run. Read from the
+  # event file and masked before use, as an input in an expression or a step's env would print in
+  # the log.
+  open-vsx:
+    name: Open VSX
+    needs: site
+    if: ${{ needs.site.outputs.open-vsx == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Take the file from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --dir release --pattern "arbitrary-ui-vscode-${TAG#v}.vsix"
       - name: Publish to Open VSX
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.OPENVSX_PUBLISH == 'true' }}
         # Open VSX answers any mismatch with the same "No trusted publisher matches the presented
         # token", so the log says whether a code came and what the token claims, to compare with the
         # registration at open-vsx.org/user-settings/trusted-publishers. The claims aren't secret;
@@ -152,27 +219,58 @@ jobs:
           while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
           echo "$payload" | base64 -d | jq '{repository_owner, repository_owner_id, repository, repository_id, workflow_ref, environment}'
           npm install -g ovsx@1.4.0
-          ovsx publish --trusted-publishing --skip-duplicate release/arbitrary-ui-vscode-*.vsix
-      # npm has no token here: the package's trusted publisher on npmjs.com names this repository,
-      # this workflow and the `release` environment. NPM_PUBLISH (a variable) turns the step on once
-      # that is set up. npm never takes a version twice, so a re-run skips one it has. The tarball's
-      # path starts with ./ because npm reads `release/x.tgz` as the GitHub repository release/x.
-      - name: Publish the command line to npm
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.NPM_PUBLISH == 'true' }}
+          ovsx publish --trusted-publishing --skip-duplicate "release/arbitrary-ui-vscode-${TAG#v}.vsix"
+
+  # npm never takes a version twice, so a re-run skips one it has. The tarball's path starts with ./
+  # because npm reads `release/x.tgz` as the GitHub repository release/x.
+  npm-cli:
+    name: Command line on npm
+    needs: site
+    if: ${{ needs.site.outputs.npm-cli == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Take the file from the release
         env:
-          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --dir release --pattern "arbitrary-ui-cli-${TAG#v}.tgz"
+      - name: Publish to npm
         run: |
           if [ "$(npm view "arbitrary-ui@${TAG#v}" version 2>/dev/null)" = "${TAG#v}" ]; then
             echo "npm already has arbitrary-ui ${TAG#v}"
           else
             npm publish "./release/arbitrary-ui-cli-${TAG#v}.tgz" --access public
           fi
-      # The DSH plugin is a package of its own on npm. DSH_PUBLISH (a variable) turns the step on
-      # once its trusted publisher exists. A re-run skips a version npm already has.
-      - name: Publish the DSH plugin to npm
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.DSH_PUBLISH == 'true' }}
+
+  # A package of its own on npm, with its own trusted publisher.
+  npm-dsh:
+    name: DeepSeek Harness plugin on npm
+    needs: site
+    if: ${{ needs.site.outputs.npm-dsh == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Take the file from the release
         env:
-          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --dir release --pattern "dsh-arbitrary-ui-${TAG#v}.tgz"
+      - name: Publish to npm
         run: |
           if [ "$(npm view "dsh-arbitrary-ui@${TAG#v}" version 2>/dev/null)" = "${TAG#v}" ]; then
             echo "npm already has dsh-arbitrary-ui ${TAG#v}"
@@ -180,18 +278,14 @@ jobs:
             npm publish "./release/dsh-arbitrary-ui-${TAG#v}.tgz" --access public
           fi
 
-  # Apart from the other stores, to run again alone: Chrome takes no version while an earlier one is
-  # in review. The script then warns and passes, as the release itself is done; it fails for any other
-  # reason. Runs once the site is live, whatever another store did, and takes the zip from the
-  # GitHub Release, so a re-run submits the same file.
-  # No key here either: the script trades this job's OIDC token for a Google service account's through
-  # Workload Identity Federation, whose provider accepts only this repository's `release`
-  # environment. CHROME_PUBLISH (a variable of that environment) turns the submission on.
-  # A re-run skips a version the store already has.
+  # Chrome takes no version while an earlier one is in review. The script then warns and passes, as
+  # the release itself is done; it fails for any other reason. Run this job again after the review.
+  # The script trades the job's OIDC token for a Google service account's through Workload Identity
+  # Federation, whose provider accepts only this repository's `release` environment.
   chrome:
     name: Chrome Web Store
-    needs: release
-    if: ${{ !cancelled() && needs.release.outputs.site == 'success' }}
+    needs: site
+    if: ${{ needs.site.outputs.chrome == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: release
@@ -204,18 +298,14 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Take the zip from the release
-        if: ${{ vars.CHROME_PUBLISH == 'true' }}
+      - name: Take the file from the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: gh release download "$TAG" --dir release --pattern "arbitrary-ui-chrome-${TAG#v}.zip"
       - name: Submit to the Chrome Web Store
-        if: ${{ vars.CHROME_PUBLISH == 'true' }}
         env:
           CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
           CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID }}
           CHROME_SERVICE_ACCOUNT: ${{ vars.CHROME_SERVICE_ACCOUNT }}
           CHROME_WORKLOAD_PROVIDER: ${{ vars.CHROME_WORKLOAD_PROVIDER }}
-          TAG: ${{ github.ref_name }}
         run: node scripts/publish-chrome.ts "release/arbitrary-ui-chrome-${TAG#v}.zip"

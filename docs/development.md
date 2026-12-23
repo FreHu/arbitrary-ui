@@ -71,11 +71,12 @@ Before you start:
 
 **`npm run release`** makes two commits, "Release 0.2.0" and "Orca catalog lists 0.2.0". Then it runs CI's checks and tags. If it stops halfway, fix the cause and run it again: it skips what is done. Look at the commits and the tag before you ship.
 
-**`npm run ship`** pushes, waits for the tag's checks, and runs [the release workflow](../.github/workflows/release.yml) from the tag. The workflow:
+**`npm run ship`** pushes, waits for the tag's checks, and runs [the release workflow](../.github/workflows/release.yml) from the tag. Each step is a job in the run's graph:
 
-1. attaches every artifact to a GitHub Release
-2. moves `production` to the tag, which puts the site live
-3. publishes to [the stores](#the-stores)
+1. **Build** confirms that the tag's checks passed, and builds every artifact.
+2. **GitHub Release** attaches them.
+3. **Site** moves `production` to the tag, which puts the site live.
+4. **[The stores](#the-stores)** each have a job. One that fails doesn't stop the others.
 
 **It ships only from the tagged commit.** With commits on top of the tag, it stops before it pushes: release the next version. After a failed or cancelled release, run it again on the tagged commit.
 
@@ -118,7 +119,7 @@ A version is three numbers, with no suffix: the stores take no other form. `node
 
 ### The stores
 
-No store needs a stored key. Each one trusts this workflow, through a policy you set up on its side. A variable in the `release` environment then turns the store on. Until it is `true`, the store is skipped.
+No store needs a stored key. Each one trusts this workflow, through a policy you set up on its side. A variable in the `release` environment then turns the store on. Until it is `true`, the store's job shows as skipped.
 
 | Store                                 | Set up on its side                                        | Turned on by          |
 | ------------------------------------- | --------------------------------------------------------- | --------------------- |
@@ -177,7 +178,8 @@ The job signs in as a Google service account through Workload Identity Federatio
 
 ### Notes and re-runs
 
-- **A release that failed partway:** run the workflow from the tag again. It takes the files the release already holds, and skips the stores that have the version.
+- **A job that failed:** open the release's run under Actions and click **Re-run failed jobs**. The jobs that waited for it run too. A store takes its file from the GitHub Release each time.
+- **A store you have just turned on:** run the whole workflow from the tag again. Its job alone would be skipped again, as the run keeps the switches it read. The release keeps its files, and the stores that have the version pass.
 - **Checks that fail for reasons that aren't the release's:** `gh workflow run release.yml --ref v0.2.0 -f skip-checks=true`.
 - **An older tag can't be released again.** `production` only moves forward. Roll the site back in Pages instead.
 

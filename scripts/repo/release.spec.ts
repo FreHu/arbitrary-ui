@@ -8,6 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
+import { parse } from 'yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
 	readVersions,
@@ -105,6 +106,58 @@ describe('readVersions', () => {
 		expect(dsh.repository?.url).toBe(
 			'git+https://github.com/FreHu/arbitrary-ui.git'
 		);
+	});
+});
+
+describe('the release workflow', () => {
+	interface Job {
+		if?: string;
+		needs?: string;
+		environment?: string;
+		outputs?: Record<string, string>;
+		permissions: Record<string, string>;
+		steps: { uses?: string; with?: Record<string, unknown> }[];
+	}
+	const { jobs } = parse(
+		readFileSync(
+			join(import.meta.dirname, '../../.github/workflows/release.yml'),
+			'utf8'
+		)
+	) as { jobs: Record<string, Job> };
+	const stores = Object.entries(jobs).filter(
+		([, job]) => job.permissions['id-token'] === 'write'
+	);
+
+	it('gives each store a job of its own, switched by the site job', () => {
+		expect(stores.map(([id]) => id)).toEqual(
+			Object.keys(jobs.site.outputs ?? {})
+		);
+		for (const [id, job] of stores) {
+			expect(job.needs, id).toBe('site');
+			expect(job.if, id).toBe(`\${{ needs.site.outputs.${id} == 'true' }}`);
+		}
+	});
+
+	it('writes and signs in only from the environment the stores trust', () => {
+		for (const [id, job] of Object.entries(jobs))
+			if (Object.values(job.permissions).includes('write'))
+				expect(job.environment, id).toBe('release');
+		for (const [id, job] of stores)
+			expect(job.permissions, id).toEqual({
+				contents: 'read',
+				'id-token': 'write'
+			});
+	});
+
+	it('restores no dependency cache', () => {
+		for (const [id, job] of Object.entries(jobs))
+			for (const { uses = '', with: options } of job.steps) {
+				expect(uses, id).not.toMatch(/^actions\/cache/);
+				if (uses.startsWith('actions/setup-node'))
+					expect(options, id).toMatchObject({
+						'package-manager-cache': false
+					});
+			}
 	});
 });
 
