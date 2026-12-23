@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- **Fixed:** while editing, going from one field to the next could close the new one with “The text changed under the open field, so it closed.” and drop what you typed. This happened in VS Code, and in the web app with Markdown files past 8 KB.
+- **Fixed:** in Markdown files with Windows line endings, clicking the last item of a list no longer makes the list vanish from the page, and changing one item no longer rewrites the line endings of the whole list.
+
+### DeepSeek Harness
+
+- **Fixed:** typing “e” in a paragraph no longer turns **Edit values** off. Typing `?` no longer opens the list of keys, and Ctrl+Z in the search field no longer undoes a change to the file.
+
 ## [0.17.0] - 2026-12-23
 
 ### Fixed: work lost in the web app
