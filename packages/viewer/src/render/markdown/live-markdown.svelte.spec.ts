@@ -361,7 +361,9 @@ describe('Ctrl+B and Ctrl+I', () => {
 			expect(after(view)).toBe('- [ ] Milk|');
 			await userEvent.keyboard('{Control>}{Shift>}9{/Shift}{/Control}');
 			expect(after(view)).toBe('- [x] Milk|');
-			await userEvent.keyboard('{Enter}{Enter}Plain{Control>}{Shift>}9{/Shift}{/Control}');
+			await userEvent.keyboard(
+				'{Enter}{Enter}Plain{Control>}{Shift>}9{/Shift}{/Control}'
+			);
 			expect(after(view)).toBe('- [x] Milk\n\n- [ ] Plain|');
 		});
 

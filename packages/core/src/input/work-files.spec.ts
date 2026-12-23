@@ -200,9 +200,7 @@ describe('workFiles of a file read from its bytes', () => {
 		});
 
 	it('its own bytes under its own name, not the JSON they read as', () => {
-		expect(workFiles(bytes())).toEqual([
-			{ name: 'song.tune', data: original }
-		]);
+		expect(workFiles(bytes())).toEqual([{ name: 'song.tune', data: original }]);
 	});
 
 	it('never those bytes once a mask hides a value in them, and never JSON under their name', () => {

@@ -353,10 +353,10 @@ app:
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFieldsHint: 'A copy of the data with the added columns written in as real fields, for spreadsheets and other programs. Masked values stay masked.'
   # Under the choice above, switched off: a file that is only read (Parquet, a workbook), or text with no columns.
-  exportFieldsNotWritten: "Not for this file: it can be read, but not written back in its format."
+  exportFieldsNotWritten: 'Not for this file: it can be read, but not written back in its format.'
   exportFieldsText: 'Not for this file: it holds text, not columns.'
   # Under the same choice where the copy is in another format than the file. {format} is XML, TOML or CSV.
-  exportFieldsAsJson: "A copy of the data as a JSON file, not {format}, with the added columns written in as real fields. Masked values stay masked."
+  exportFieldsAsJson: 'A copy of the data as a JSON file, not {format}, with the added columns written in as real fields. Masked values stay masked.'
   exportFieldsAsLines: "A copy of the data as JSON lines, not the log's own lines, with the added columns written in as real fields. Masked values stay masked."
   exportFieldsEdited: 'A copy of your edited data as a JSON file, with the added columns written in as real fields. Masked values stay masked.'
   # Export choice: a JSON Schema written from the data (types, allowed values, required fields).

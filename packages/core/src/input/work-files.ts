@@ -7,12 +7,7 @@ import { carriedFiles, carriedNotes } from './carried-files';
 import { HiddenValues } from './hidden-values';
 import type { ReadBytes } from './masked-file';
 import type { FolderAui } from './read-beside';
-import {
-	companionName,
-	dataStem,
-	FOLDER_AUI,
-	sidecarNames
-} from './sidecar';
+import { companionName, dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
 import type { ZipFile } from './zip';
 

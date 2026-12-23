@@ -276,15 +276,18 @@ describe('an aui file that doesn’t read stops every export', () => {
 			'data/aui.json'
 		],
 		['a compared file’s', { comparison: compared }, {}, 'b.aui.json']
-	])('%s: nothing is saved, and the message names it', async (_, d, w, file) => {
-		const exporting = overPeople(d, w);
-		for (const as of EXPORT_AS) exporting.run(as);
-		await exporting.makeSchemaInTab();
-		expect(said).toEqual(
-			Array(EXPORT_AS.length + 1).fill(t('app.exportAuiInvalid', { file }))
-		);
-		expect(saved()).toEqual([]);
-	});
+	])(
+		'%s: nothing is saved, and the message names it',
+		async (_, d, w, file) => {
+			const exporting = overPeople(d, w);
+			for (const as of EXPORT_AS) exporting.run(as);
+			await exporting.makeSchemaInTab();
+			expect(said).toEqual(
+				Array(EXPORT_AS.length + 1).fill(t('app.exportAuiInvalid', { file }))
+			);
+			expect(saved()).toEqual([]);
+		}
+	);
 
 	it('not one that reads and holds an option the app doesn’t know', async () => {
 		const exporting = overPeople(

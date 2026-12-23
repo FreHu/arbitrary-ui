@@ -301,8 +301,7 @@ export class Exporting {
 			);
 			return;
 		}
-		const bytes =
-			d.original && new Uint8Array(await d.original.arrayBuffer());
+		const bytes = d.original && new Uint8Array(await d.original.arrayBuffer());
 		const { files, notes } = await workFilesWith(
 			{ ...work, ...(bytes && { original: bytes }) },
 			await folder?.(),
@@ -477,9 +476,7 @@ function filesHint(d: ExportedDoc) {
 	const { work, comparison } = d;
 	if (givesAway(d)) return t('app.exportZipMasked');
 	if (comparison)
-		return asOpened(comparison, work)
-			? undefined
-			: t('app.exportZipCombined');
+		return asOpened(comparison, work) ? undefined : t('app.exportZipCombined');
 	if (d.editedFrom) return t('app.exportZipEdited');
 	// A markdown file is masked as itself, everything else as JSON.
 	return !/\.json$/i.test(work.name)
