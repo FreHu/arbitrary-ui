@@ -1,7 +1,7 @@
 // Opens a markdown file's paragraphs, headings and lists for editing in their place while Edit
 // is on: a click (or Enter on one in focus) puts its markdown in a field where it was (ProseField),
 // the cursor where it was clicked; a list opens whole, the cursor in the item clicked, or in a new one at its end
-// from Add item under it (ListTools). A task's box takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
+// from Add item under it (ListTools), beside Delete done items. A task's box takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { mount, unmount } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -11,7 +11,7 @@ import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
 import InsertGap from './InsertGap.svelte';
 import { keepKeyboard, keyboardPlace, letKeyboardGo } from './keyboard-back';
-import { withNewItem } from './list-keys';
+import { withNewItem, withoutDone } from './list-keys';
 import ListTools from './ListTools.svelte';
 import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 import { boxAt } from './task-boxes';
@@ -150,7 +150,13 @@ export function proseEditing(
 			mount(ListTools, {
 				target: node,
 				anchor: m.el.nextSibling ?? undefined,
-				props: { onadd: () => start(m, undefined, true) },
+				props: {
+					onadd: () => start(m, undefined, true),
+					ondeletedone:
+						withoutDone(edit.prose(m.at) ?? '') === undefined
+							? undefined
+							: () => deleteDone(m)
+				},
 				context
 			})
 		);
@@ -305,6 +311,19 @@ export function proseEditing(
 		whenFree(edit, () => {
 			keepKeyboard(edit, { from, at: m.at, box: n });
 			inBackground(from.toggleTask(m.at, n));
+		});
+	};
+
+	/** Deletes a list's done items as one change, of the list as it is once an open field has written. */
+	const deleteDone = ({ at }: { at: Path }) => {
+		const started = edit.started();
+		whenFree(edit, () => {
+			const from = edit.started();
+			const now = started.now(at);
+			const left = now && withoutDone(from.prose(now) ?? '');
+			if (left === undefined) return;
+			keepKeyboard(edit, { from, at: now });
+			inBackground(from.writeProse(now, left));
 		});
 	};
 

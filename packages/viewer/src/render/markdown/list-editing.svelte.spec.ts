@@ -96,6 +96,35 @@ describe('Add item', () => {
 	});
 });
 
+describe('Delete done items', () => {
+	const button = () =>
+		page.getByRole('button', { name: t('value.markdownDeleteDone') });
+
+	it('takes out the ticked, and one Ctrl+Z brings them all back', async () => {
+		const DONE =
+			'1. [x] Milk\n2. [ ] Bread\n   - [x] Rye\n3. [x] Soap\n   - [ ] Green\n\nEnd.\n';
+		const { host, changes } = await open(DONE);
+		(button().element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => host.text)
+			.toBe('1. [ ] Bread\n2. [x] Soap\n   - [ ] Green\n\nEnd.\n');
+		expect(changes).toHaveLength(1);
+		// Nothing left to delete: Soap has an open item under it.
+		await expect.element(button()).not.toBeInTheDocument();
+		await expect.poll(() => document.activeElement).toBe(lists()[0]);
+		await userEvent.keyboard('{Control>}z{/Control}');
+		await expect.poll(() => host.text).toBe(DONE);
+	});
+
+	it('is only where something is ticked, and with Edit on', async () => {
+		const { viewer } = await open('- [ ] a\n\nText\n\n* [x] b\n');
+		await expect.element(button()).toBeVisible();
+		viewer.update({ editing: false });
+		await expect.element(button()).not.toBeInTheDocument();
+	});
+});
+
 describe('on a touch screen', () => {
 	it('buttons nest, move and close, the keyboard staying in the text', async () => {
 		await page.viewport(390, 844);

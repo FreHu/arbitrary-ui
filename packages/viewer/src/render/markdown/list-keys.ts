@@ -479,3 +479,28 @@ export function withoutEmptyEnd(typed: string, was = ''): string {
 	}
 	return now;
 }
+
+/**
+ * Gives a list without its done items (Delete done items), each going with all that is under it; one with an open
+ * todo under it stays, for that. Undefined where none goes.
+ */
+export function withoutDone(list: string): string | undefined {
+	const text = new ListText({ text: list, anchor: 0, head: 0 });
+	const goes = (item: Item): boolean =>
+		item.box !== undefined && item.box !== ' ' && !hasOpen(item);
+	const hasOpen = (item: Item): boolean =>
+		item.children.some((i) => i.box === ' ' || hasOpen(i));
+	const all = text.items();
+	const done = all.filter(goes);
+	if (!done.length) return undefined;
+	const { lines } = text;
+	const out = new Set(done.flatMap((i) => lines.slice(i.first, i.last + 1)));
+	// The blank lines after an item go with it, and those before the last one.
+	for (const { last } of done)
+		for (let n = last + 1; lines[n] && isBlank(lines[n]); n++)
+			out.add(lines[n]);
+	text.lines = lines.filter((l) => !out.has(l));
+	while (text.lines.length && isBlank(text.lines.at(-1)!)) text.lines.pop();
+	text.renumber();
+	return text.lines.map((l) => l.t).join('\n');
+}

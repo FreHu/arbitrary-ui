@@ -11,6 +11,7 @@ import {
 	typedBox,
 	unnestItems,
 	withNewItem,
+	withoutDone,
 	withoutEmptyEnd
 } from './list-keys';
 import { marked, press, shown, table } from './list-testing';
@@ -321,6 +322,24 @@ describe('a new item at the end', () => {
 		expect(withoutEmptyEnd('- a\n- ', '- \n- ')).toBe('- a\n- ');
 		expect(withoutEmptyEnd('- a\n-  b', '- a')).toBe('- a\n-  b');
 		expect(withoutEmptyEnd('Text\n\n')).toBe('Text\n\n');
+	});
+});
+
+describe('a list without its done items', () => {
+	it.each([
+		['- [x] a\n- [ ] b\n- [X] c', '- [ ] b'],
+		['- [x] a\n  - note\n  - [x] b\n- [ ] c', '- [ ] c'],
+		['- [x] a\n  - [ ] b\n  - [x] c\n- [ ] d', '- [x] a\n  - [ ] b\n- [ ] d'],
+		['- [x] a\n  - b\n    - [ ] c', undefined],
+		['- a\n  - [x] b\n- c', '- a\n- c'],
+		['1. [ ] a\n2. [x] b\n3. [ ] c', '1. [ ] a\n2. [ ] c'],
+		['1. [x] a\n2. [ ] b\n3. [ ] c', '1. [ ] b\n2. [ ] c'],
+		['- [ ] a\n\n- [x] b\n\n- [ ] c', '- [ ] a\n\n- [ ] c'],
+		['- [ ] a\n\n- [x] b', '- [ ] a'],
+		['- [x] a\n- [x] b', ''],
+		['- [ ] a\n- b', undefined]
+	])('of %j', (list, after) => {
+		expect(withoutDone(list)).toBe(after);
 	});
 });
 

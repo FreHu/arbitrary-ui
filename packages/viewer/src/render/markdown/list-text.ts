@@ -368,8 +368,15 @@ export class ListText {
 							i.parent?.line === all[0].parent?.line
 							&& all.some((x) => x.line === i.line)
 					);
-				// The rest of a list cut in two counts on as it did.
-				if (kept && !all.some((i) => i.line === was.all[0].line)) continue;
+				// The rest of a list cut in two counts on as it did; one whose first item is gone starts anew.
+				const first = was?.all[0].line;
+				if (
+					kept
+					&& first
+					&& this.lines.includes(first)
+					&& !all.some((i) => i.line === first)
+				)
+					continue;
 				const counts = kept ? was.counts : 'up';
 				if (counts === 'odd') continue;
 				const from = kept ? was.from : 1;

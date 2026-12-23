@@ -2945,6 +2945,10 @@ value:
   markdownEditField: 'Markdown of this part'
   # Tooltip of that field.
   markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Esc, Ctrl+Enter or leaving the field writes the change into the file; Ctrl+Z then takes it back.'
+  # Button under a Markdown list with ticked checkboxes while Edit is on, beside "Add item" (table.addItem).
+  markdownDeleteDone: 'Delete done items'
+  # Its tooltip.
+  markdownDeleteDoneTitle: 'Deletes the ticked items from the file, but not one with an open item under it. Ctrl+Z brings them back.'
   # Buttons under that field on a touch screen, while the cursor is in a list: what Tab, Shift+Tab, Alt+↑ and Alt+↓
   # do on a keyboard. Icons only: these name them to a screen reader.
   markdownListKeys: 'Keys for lists'

@@ -1392,6 +1392,8 @@ export interface MessageArgs {
 	'value.markdownCallout': { kind: 'abstract' | 'bug' | 'caution' | 'danger' | 'example' | 'failure' | 'important' | 'info' | 'note' | 'question' | 'quote' | 'success' | 'tip' | 'todo' | 'warning' };
 	'value.markdownCalloutKind': never;
 	'value.markdownDataDecoded': { lang: 'csv' | 'json' | 'jsonc' | 'tsv' };
+	'value.markdownDeleteDone': never;
+	'value.markdownDeleteDoneTitle': never;
 	'value.markdownDrawingStale': never;
 	'value.markdownEditBroke': never;
 	'value.markdownEditChanged': never;

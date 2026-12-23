@@ -1166,6 +1166,8 @@
 	"value.markdownTaskOpen": "Not done",
 	"value.markdownEditField": "Markdown of this part",
 	"value.markdownEditHint": "Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Esc, Ctrl+Enter or leaving the field writes the change into the file; Ctrl+Z then takes it back.",
+	"value.markdownDeleteDone": "Delete done items",
+	"value.markdownDeleteDoneTitle": "Deletes the ticked items from the file, but not one with an open item under it. Ctrl+Z brings them back.",
 	"value.markdownListKeys": "Keys for lists",
 	"value.markdownListNest": "Put under the item above",
 	"value.markdownListUnnest": "Take out one level",
