@@ -34,6 +34,7 @@ const typed = () => {
 async function open(text = MD, on = true, late?: number) {
 	const shown = editing(text, 'shop.md', on, {}, late);
 	await expect.poll(() => lists().length).toBeGreaterThan(0);
+	if (on) await expect.element(add(0)).toBeVisible();
 	return shown;
 }
 
@@ -95,7 +96,64 @@ describe('Add item', () => {
 	});
 });
 
+describe('on a touch screen', () => {
+	it('buttons nest, move and close, the keyboard staying in the text', async () => {
+		await page.viewport(390, 844);
+		const { host } = await open('- [ ] Milk\n- [ ] Bread\n- [ ] Soap\n');
+		await add(0).click();
+		await userEvent.keyboard('Jam');
+		await expect.poll(typed).toContain('Jam|');
+		// Shown by a finger's screen alone (pointer: coarse), which the specs' browser hasn't: worked by their code.
+		const bar = document.querySelector<HTMLElement>('.au-touch-keys')!;
+		bar.style.display = 'flex';
+		const press = (name: string) => page.getByRole('button', { name }).click();
+		await press(t('value.markdownListNest'));
+		await expect.poll(typed).toContain('- [ ] Soap\n  - [ ] Jam|');
+		await press(t('value.markdownListUnnest'));
+		await press(t('value.markdownListUp'));
+		await expect.poll(typed).toContain('- [ ] Jam|\n- [ ] Soap');
+		expect(view()?.hasFocus).toBe(true);
+		for (const b of bar.querySelectorAll('button'))
+			expect(b.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+		await page
+			.getByRole('button', { name: t('value.markdownListDone'), exact: true })
+			.click();
+		await expect
+			.poll(() => host.text)
+			.toBe('- [ ] Milk\n- [ ] Bread\n- [ ] Jam\n- [ ] Soap\n');
+		await page.viewport(1400, 1000);
+	});
+});
+
 describe('a task’s box', () => {
+	it('takes a click 24 px wide around it, on the page and in the field', async () => {
+		const { host } = await open();
+		const r = boxes()[0].getBoundingClientRect();
+		const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+		const at = (dx: number, dy: number) => {
+			const el = document.elementFromPoint(x + dx, y + dy)!;
+			el.dispatchEvent(
+				new MouseEvent('click', {
+					bubbles: true,
+					cancelable: true,
+					clientX: x + dx,
+					clientY: y + dy
+				})
+			);
+		};
+		at(-11, 11);
+		await expect.poll(() => host.text).toContain('- [x] Milk');
+		expect(view()).toBeNull();
+		await expect.poll(() => boxes()[0].checked).toBe(true);
+		at(11, -11);
+		await expect.poll(() => host.text).toBe(MD);
+		await expect.poll(() => boxes()[0].checked).toBe(false);
+		await add(0).click();
+		await expect.poll(typed).toContain('- [ ] |');
+		at(-11, 11);
+		await expect.poll(typed).toContain('- [x] Milk');
+	});
+
 	it('keeps the keyboard once it is ticked', async () => {
 		const { host } = await open();
 		boxes()[1].focus();

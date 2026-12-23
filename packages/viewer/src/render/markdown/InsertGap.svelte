@@ -160,6 +160,11 @@
 				background: var(--color-canvas);
 			}
 		}
+		/* Between a text's own elements it stands where the next one starts: over the gap above that, not over its
+		   first line, where a list has a box to click. */
+		:global(.au-markdown) > .au-prose-insert:not(.shown) button {
+			top: -1.15rem;
+		}
 		/* In an empty file: a button in the flow, its words beside the +, no line. */
 		.shown {
 			height: auto;

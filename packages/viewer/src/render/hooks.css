@@ -808,6 +808,11 @@
 	.au-markdown-doc .au-markdown {
 		line-height: 1.65;
 	}
+	/* Hears a tap a little left of its text, where one meant for a task's box lands (task-boxes.ts). */
+	.au-markdown-doc .text > .au-markdown {
+		margin-inline-start: -0.5rem;
+		padding-inline-start: 0.5rem;
+	}
 	:where(.au-markdown-doc .au-markdown > :not(:last-child)) {
 		margin-block-end: 1em;
 	}

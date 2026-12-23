@@ -14,6 +14,7 @@ import { keepKeyboard, keyboardPlace, letKeyboardGo } from './keyboard-back';
 import { withNewItem } from './list-keys';
 import ListTools from './ListTools.svelte';
 import { claimDrafts, keepDraft, openNext } from './kept-drafts';
+import { boxAt } from './task-boxes';
 import { whenFree } from '../when-free';
 
 /**
@@ -72,9 +73,6 @@ export function caretIn(source: string, shown: string, offset?: number) {
 	return 0;
 }
 
-/** Limits how far (px) from a task's box a press still means the box. */
-const NEAR = 4;
-
 /**
  * Says where Edit is on a press on a task's box, while it is off: the boxes of a markdown file's text block
  * at `path` that could be ticked. They stay disabled, and a disabled box hears no press: the text around it does.
@@ -94,15 +92,7 @@ export function sayBoxesOff(
 	// Empty: what is said at a box shows there.
 	const tips = boxes.map((box) => addTooltip(box, undefined));
 	const click = (e: PointerEvent) => {
-		const box = boxes.find((b) => {
-			const r = b.getBoundingClientRect();
-			return (
-				e.clientX >= r.left - NEAR
-				&& e.clientX <= r.right + NEAR
-				&& e.clientY >= r.top - NEAR
-				&& e.clientY <= r.bottom + NEAR
-			);
-		});
+		const box = boxAt(boxes, e);
 		if (box)
 			sayAt(
 				box,
@@ -321,9 +311,19 @@ export function proseEditing(
 	const click = (e: MouseEvent) => {
 		const target = e.target;
 		if (!(target instanceof Element)) return;
-		if (target instanceof HTMLInputElement && boxes.includes(target)) {
+		// A field's own clicks are the field's.
+		if (target.closest('.au-prose-field')) return;
+		const box =
+			target instanceof HTMLInputElement && boxes.includes(target)
+				? target
+				: getSelection()?.toString() || target.closest(OWN_CLICK)
+					? undefined
+					: boxAt(boxes, e);
+		if (box) {
 			e.preventDefault();
-			tick(target);
+			// Beside it, the click gave the keyboard to the list.
+			box.focus({ preventScroll: true });
+			tick(box);
 			return;
 		}
 		// Ctrl+click follows a link, as an editor's does; a selection being made is reading.

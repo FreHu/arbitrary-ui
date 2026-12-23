@@ -2945,6 +2945,15 @@ value:
   markdownEditField: 'Markdown of this part'
   # Tooltip of that field.
   markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Esc, Ctrl+Enter or leaving the field writes the change into the file; Ctrl+Z then takes it back.'
+  # Buttons under that field on a touch screen, while the cursor is in a list: what Tab, Shift+Tab, Alt+↑ and Alt+↓
+  # do on a keyboard. Icons only: these name them to a screen reader.
+  markdownListKeys: 'Keys for lists'
+  markdownListNest: 'Put under the item above'
+  markdownListUnnest: 'Take out one level'
+  markdownListUp: 'Move up'
+  markdownListDown: 'Move down'
+  # The last of these buttons, in words: closes the field, which writes the change.
+  markdownListDone: 'Done'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
   markdownEditChanged: "Changed in the file while you typed, so your edit can't be saved here. Esc closes the field and offers to copy what you typed."

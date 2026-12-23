@@ -27,6 +27,7 @@
 	import { inBackground } from '../in-background';
 	import { settings } from '../context';
 	import { sayLost } from '../lost-edit';
+	import TouchListKeys from './TouchListKeys.svelte';
 	import { withoutEmptyEnd } from './list-keys';
 	import type { Draft } from './prose-editing';
 
@@ -273,6 +274,10 @@
 		if (focus) node.focus({ preventScroll: true });
 	}
 
+	let field = $state.raw<EditorView>();
+	/** Tells whether the cursor is in a list, for the buttons that work in one. */
+	let listed = $state(false);
+
 	/** Puts the field that reads as it shows in `node`, from what is typed so far. */
 	function editor(node: HTMLElement) {
 		if (!live) return;
@@ -301,12 +306,18 @@
 				draft.text = to;
 				draft.caret = at;
 				draft.anchor = anchor;
+				listed = !!field && !!live?.inList(field);
 			},
 			onsave: () => inBackground(done()),
 			onclose: escape
 		});
+		field = view;
+		listed = live.inList(view);
 		if (focus && draft.focused) view.focus();
-		return () => view.destroy();
+		return () => {
+			field = undefined;
+			view.destroy();
+		};
 	}
 </script>
 
@@ -349,6 +360,13 @@
 			onkeydown={keydown}
 			{@attach fit}
 			{@attach start}></textarea>
+	{/if}
+	{#if field && listed}
+		{const view = $derived(field)}
+		<TouchListKeys
+			press={(what) => live?.listPresses[what](view)}
+			ondone={() => view.contentDOM.blur()}
+		/>
 	{/if}
 	{#if drawing}
 		{#if drawing.stale}

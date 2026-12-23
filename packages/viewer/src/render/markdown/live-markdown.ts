@@ -58,7 +58,7 @@ import {
 } from './list-keys';
 import { intoText, drawLists } from './list-drawing';
 import { pasteItems } from './list-paste';
-import type { Selected } from './list-text';
+import { ListText, type Selected } from './list-text';
 import { markdownInsert, type InsertNames } from './markdown-insert';
 import type { FilesBeside } from '../context';
 import { mount, unmount } from 'svelte';
@@ -246,8 +246,9 @@ class TaskBox extends WidgetType {
 			this.done ? this.names.done : this.names.open
 		);
 		// The keyboard stays in the text, where the change is.
-		box.addEventListener('mousedown', (e) => e.preventDefault());
-		box.addEventListener('click', (e) => {
+		mark.addEventListener('mousedown', (e) => e.preventDefault());
+		// The whole margin is the box's: a box is smaller than a fingertip.
+		mark.addEventListener('click', (e) => {
 			e.preventDefault();
 			view.dispatch({
 				changes: {
@@ -648,6 +649,12 @@ const reads = EditorView.theme({
 		borderRadius: '50%',
 		background: 'currentColor'
 	},
+	'.cm-lp-mark:has(.cm-lp-task)::before': {
+		content: '""',
+		position: 'absolute',
+		insetBlock: '0',
+		insetInline: '-0.3em 0'
+	},
 	'.cm-lp-task': {
 		width: '0.875em',
 		height: '0.875em',
@@ -947,6 +954,20 @@ const listKey =
 	(key: ListKey, userEvent = 'input') =>
 	(view: EditorView) =>
 		pressInList(view, key, userEvent);
+
+/** Runs what the buttons beside an on-screen keyboard do (TouchListKeys.svelte). */
+export const listPresses = {
+	nest: listKey(nestItems, 'input.indent'),
+	unnest: listKey(unnestItems, 'delete.dedent'),
+	up: listKey(moveItems(-1), 'move.line'),
+	down: listKey(moveItems(1), 'move.line')
+};
+
+/** Tells whether the cursor is in a list's item. */
+export function inList({ state }: EditorView): boolean {
+	const text = new ListText(selectedIn(state));
+	return !!text.itemAt(text.range()[0]);
+}
 
 /** Goes to an item's text on Home before the line's start; `select` selects up to there. */
 const home = (select: boolean) => (view: EditorView) => {

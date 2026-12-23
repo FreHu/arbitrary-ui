@@ -1420,6 +1420,12 @@ export interface MessageArgs {
 	'value.markdownInsertHint': never;
 	'value.markdownInsertPlaceholder': never;
 	'value.markdownInsertTaskList': never;
+	'value.markdownListDone': never;
+	'value.markdownListDown': never;
+	'value.markdownListKeys': never;
+	'value.markdownListNest': never;
+	'value.markdownListUnnest': never;
+	'value.markdownListUp': never;
 	'value.markdownTable': { count: number; n: string | number };
 	'value.markdownTaskDone': never;
 	'value.markdownTaskOpen': never;
