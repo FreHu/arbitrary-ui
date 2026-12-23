@@ -14,7 +14,7 @@ import { docShown } from '@arbitrary-ui/viewer/preview-page/doc-shown';
 import { mountToolbar } from '@arbitrary-ui/viewer/preview-page/toolbar';
 import { mount } from 'svelte';
 import WhatsNewDialog from '@arbitrary-ui/viewer/changelog/WhatsNewDialog.svelte';
-import { keptInStorage } from './kept';
+import { keptInStorage, type KeptInStorage } from './kept';
 import { whatsNewInEditor, type HostCall } from './whats-new';
 import '@arbitrary-ui/shipped/preview-page.css';
 import './orca.css';
@@ -107,6 +107,21 @@ function opensLinksThroughOrca() {
 	);
 }
 
+/** Holds how long (ms) after reading what is kept a tab reads it no more: Orca counts a plugin's messages. */
+const READ_AGAIN = 1000;
+
+/** Reads what another tab picked meanwhile as this one comes to the front: Edit, the display settings. */
+function followOtherTabs(store: KeptInStorage, reload: () => void) {
+	let readAt = Date.now();
+	const read = () => {
+		if (document.hidden || Date.now() - readAt < READ_AGAIN) return;
+		readAt = Date.now();
+		inBackground(store.refresh().then((fresh) => void (fresh && reload())));
+	};
+	document.addEventListener('visibilitychange', read);
+	addEventListener('focus', read);
+}
+
 async function start() {
 	opensLinksThroughOrca();
 	const language = orca.locale.toLowerCase();
@@ -127,9 +142,9 @@ async function start() {
 	mount(WhatsNewDialog, { target: document.body, props: { news } });
 	// Orca refusing the read says nothing: the next editor asks again.
 	news.start().catch((e: unknown) => console.warn(e));
-	const toolbar = mountToolbar(await keptInStorage(call), () => viewer, {
-		whatsNew: news
-	});
+	const store = await keptInStorage(call);
+	const toolbar = mountToolbar(store, () => viewer, { whatsNew: news });
+	followOtherTabs(store, () => toolbar.reload());
 	toolbar.showsMarkdown(markdown);
 
 	/** Tells whether the reader chose Read all: the file reads whole from then on, as it changes too. */
@@ -231,7 +246,7 @@ async function start() {
 				// On the toolbar.
 				opensSearch: true,
 				viewStatus: toolbar.status,
-				canEdit: (on) => toolbar.canEdit(on)
+				canEdit: (on, why) => toolbar.canEdit(on, why)
 			});
 	}
 

@@ -47,6 +47,11 @@
 	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 	import { ValueEdits } from '@arbitrary-ui/viewer/document/value-edits.svelte.ts';
 	import EditToggle from '@arbitrary-ui/viewer/render/EditToggle.svelte';
+	import {
+		EDITING_KEY,
+		EditMode,
+		type NotEditable
+	} from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
 	import { editsInPlace } from '@arbitrary-ui/core/infer/edit';
 	import { renamedInAui } from '@arbitrary-ui/core/infer/aui-rename';
 	import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
@@ -1212,17 +1217,16 @@
 	/** Holds what the reader chose in the preview, and those choices as edits: the document's own, so another starts with none. */
 	const viewEdits = $derived(shown.written.viewEdits);
 
-	/** Says the reader turned Edit on; it stays on from one document to the next. */
-	let editing = $state(false);
+	/** Holds whether the reader is editing: from one document to the next, and for the next visit. */
+	const editMode = new EditMode({ load, save }, () => valueEdits.finish());
+	const editing = $derived(editMode.on);
 
-	/** Turns Edit on or off; turned on for a file the browser won't let the page save, says so then. */
-	function setEditing(on: boolean) {
-		editing = on;
-		if (on) sayIfRefused();
-	}
+	/** Remembers the document last asked about: with Edit on already as it opened, its first change asks. */
+	let refusalAsked: unknown;
 
-	/** Says so where the browser won't let the page save the open file. */
+	/** Says so where the browser won't let the page save the open file: as Edit goes on, or at the first change. */
 	function sayIfRefused() {
+		refusalAsked = shown;
 		if (!ws.current) return;
 		inBackground(
 			ws.saveRefusedHere().then((name) => {
@@ -1239,6 +1243,14 @@
 	const canEdit = $derived(
 		shown.writesInPlace && parsed.hasValue && editsInPlace(parsed.format)
 	);
+	/** Says why it can't, for the pencil to. */
+	const notEditable = $derived.by((): NotEditable | undefined => {
+		if (canEdit) return undefined;
+		if (shown.comparison) return 'comparison';
+		return shown.fromBytes || (parsed.hasValue && !editsInPlace(parsed.format))
+			? 'format'
+			: 'file';
+	});
 	// One per document: what was changed in another one isn't this one's to take back. It works on
 	// the text the value was read from, which typing may have left behind; `write` checks the text now.
 	const valueEdits = $derived.by(() => {
@@ -1250,7 +1262,10 @@
 			value: parsed.value,
 			name: doc.dataName,
 			reading: parsed.reading,
-			write: (c) => Promise.resolve(od.write(c)),
+			write: (c) => {
+				if (refusalAsked !== doc) sayIfRefused();
+				return Promise.resolve(od.write(c));
+			},
 			// The options name the column or block: the aui file follows, and is written beside the file as edited.
 			renamed: (r) => {
 				if (doc === od.shown)
@@ -2058,6 +2073,10 @@
 		}
 	}}
 	onfocus={startInBackground(() => onDisk.recheck())}
+	onstorage={(e) => {
+		// Another tab of the app turned Edit on or off: one reader, one mode.
+		if (e.key === EDITING_KEY) inBackground(editMode.reload());
+	}}
 	onbeforeunload={(e) => {
 		// Unsaved changes to a file: the browser asks before the tab closes or reloads.
 		if (onDisk.dirty) e.preventDefault();
@@ -2148,10 +2167,11 @@
 					{t('common.save')}
 				</button>
 			{/if}
-			{#if canEdit && documentOpen && area.view.page === 'preview'}
+			{#if documentOpen && area.view.page === 'preview'}
 				<EditToggle
-					bind:editing={() => editing, setEditing}
-					finish={() => valueEdits.finish()}
+					mode={editMode}
+					blocked={notEditable}
+					onedit={sayIfRefused}
 					class="form-control header-button"
 				/>
 			{/if}

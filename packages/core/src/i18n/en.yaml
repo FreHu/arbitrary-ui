@@ -3200,6 +3200,23 @@ document:
   # Its tooltip: what it does, its key, and how to take a change back. Not when a change is saved: that
   # differs from one place to another.
   editTitle: 'Edit (E): click a value or a text to change it. Ctrl+Z takes a change back.'
+  # The same button's tooltip on a file that can't be changed, where it shows dimmed but still switches the
+  # mode for the next file. {why}: a format the app doesn't write (a workbook, YAML), files being compared,
+  # or anything else (a read-only file).
+  editBlockedOn: |-
+    {why, select,
+      format {Edit is on, but a file of this format can't be changed here.}
+      comparison {Edit is on, but files can't be changed while they are compared.}
+      file {Edit is on, but this file can't be changed here.}
+      other {Edit is on, but this can't be changed here.}
+    }
+  editBlockedOff: |-
+    {why, select,
+      format {A file of this format can't be changed here. Edit (E) turns on for the next one.}
+      comparison {Files can't be changed while they are compared. Edit (E) turns on for the next one.}
+      file {This file can't be changed here. Edit (E) turns on for the next one.}
+      other {This can't be changed here. Edit (E) turns on for the next one.}
+    }
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
   headingEdit: 'Edit heading (F2)'
   # Screen-reader name of that field. The document may have no heading yet.

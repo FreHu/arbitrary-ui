@@ -9,6 +9,8 @@
 	import { VIEW_KEY, type DocumentView } from '../render/views';
 	import type { DisplaySettings, SettingsStore } from '../settings.svelte.ts';
 	import EditToggle from '../render/EditToggle.svelte';
+	import { EditMode, type NotEditable } from '../render/edit-mode.svelte.ts';
+	import { inBackground } from '../render/in-background';
 	import type { ViewerDoc } from '../types';
 	import IconSearch from '~icons/lucide/search';
 	import WhatsNewField from '../changelog/WhatsNewField.svelte';
@@ -58,18 +60,20 @@
 	}
 	const shown = $derived(markdown ? 'preview' : view);
 
-	/** Says the document shown can have its values changed in place, as the viewer tells it (canEdit). */
-	let editable = $state(false);
-	/** The reader turned editing on; off again with each file that can't be edited. */
-	let editing = $state(false);
-	export function canEdit(on: boolean) {
-		editable = on;
-		if (!on) editing = false;
+	/** Says why the document shown can't be changed in place, as the viewer tells it (canEdit). */
+	let blocked = $state<NotEditable | undefined>('file');
+	export function canEdit(on: boolean, why: NotEditable = 'file') {
+		blocked = on ? undefined : why;
 	}
+	const mode = new EditMode(
+		untrack(() => kept),
+		() => onfinish()
+	);
+	/** Takes on the mode kept now, after another preview changed it. */
+	export const readMode = () => inBackground(mode.reload());
 	$effect(() => {
-		const on = editable && editing;
-		onlog?.(`editing ${on ? 'on' : 'off'}`);
-		onchange({ editing: on });
+		onlog?.(`editing ${mode.on ? 'on' : 'off'}`);
+		onchange({ editing: mode.on });
 	});
 
 	// Once, as the toolbar mounts: the settings are the same object for its whole life.
@@ -118,10 +122,10 @@
 
 {#snippet buttons()}
 	{#if markdown}{@render displaySettings()}{/if}
-	{#if editable && shown === 'preview'}
+	{#if shown === 'preview'}
 		<EditToggle
-			bind:editing
-			finish={onfinish}
+			{mode}
+			{blocked}
 			class="form-control tool-icon-button top-button"
 		/>
 	{/if}

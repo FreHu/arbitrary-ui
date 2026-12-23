@@ -23,6 +23,7 @@
 	import KeysDialog from './render/KeysDialog.svelte';
 	import { placeOf, viewerKeys } from './render/key-list';
 	import { activeElement } from './render/active-element';
+	import type { NotEditable } from './render/edit-mode.svelte.ts';
 	import { typingIn } from './render/typing';
 
 	/**
@@ -127,7 +128,14 @@
 	const editable = $derived(
 		!!doc.writeText && read.hasValue && editsInPlace(textFormat)
 	);
-	$effect(() => host.canEdit?.(editable));
+	/** Says why it can't, as far as the viewer knows: a file read from its bytes has no text of its own. */
+	const notEditable = $derived.by((): NotEditable | undefined => {
+		if (editable) return undefined;
+		return read.fromBytes || (read.hasValue && !editsInPlace(textFormat))
+			? 'format'
+			: 'file';
+	});
+	$effect(() => host.canEdit?.(editable, notEditable));
 	/** Shows the value at `path`, found in the text as `format` lays it out, in the host's editor; unset where the host has none to show. */
 	const revealer = (format: TextFormat) =>
 		host.showInSource

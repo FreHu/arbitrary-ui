@@ -104,6 +104,9 @@ const store = kept(keptOnBody(), (key, value) =>
 );
 const toolbar = mountToolbar(store, () => viewer, { log: logToHost });
 
+/** Says files are compared: there is no one text to change. */
+let comparing = false;
+
 /** Holds the files the viewer shows, as named in the panel's state. */
 let showing = '';
 
@@ -137,9 +140,9 @@ function show(doc: ViewerDoc, of: PanelState) {
 			// On the toolbar.
 			opensSearch: true,
 			viewStatus: toolbar.status,
-			canEdit: (on) => {
+			canEdit: (on, why) => {
 				logToHost(`values can be changed: ${on}`);
-				toolbar.canEdit(on);
+				toolbar.canEdit(on, comparing ? 'comparison' : why);
 			}
 		});
 }
@@ -343,6 +346,7 @@ function showShown(
 	host.postMessage({ type: 'problems', files: s.problems });
 	// One file, shown from its text: a comparison has several, a file from Git none to write. The
 	// viewer says whether its values can be changed (ViewerHost's canEdit), by the format it reads.
+	comparing = m.type === 'files';
 	const writable = m.type === 'doc' && !m.readOnly && s.doc.value === undefined;
 	showInSource = (range, path) => {
 		const to = s.sourceOf(range, path);

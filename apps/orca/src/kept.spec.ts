@@ -51,6 +51,22 @@ describe('what the Orca editor’s toolbar keeps', () => {
 		expect(orca.sent).toBe(3);
 	});
 
+	it('reads what another tab picked, its own picks not yet written kept', async () => {
+		const stored: Record<string, unknown> = { kept: {} };
+		const [here, there] = await Promise.all([
+			keptInStorage(host(stored).call),
+			keptInStorage(host(stored).call)
+		]);
+		there.save('editing', 'on');
+		await written();
+		here.save('dates', 'relative');
+		expect(await here.refresh()).toBe(true);
+		expect([here.load('editing'), here.load('dates')]).toEqual([
+			'on',
+			'relative'
+		]);
+	});
+
 	it('saves nothing in a tab whose read was refused, so defaults never go over what is kept', async () => {
 		const stored: Record<string, unknown> = { kept: { 'text-size': 'large' } };
 		const orca = host(stored);

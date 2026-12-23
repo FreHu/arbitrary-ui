@@ -581,6 +581,20 @@ export async function previewShows(view: FrameLocator, text: string) {
 		.waitFor({ timeout: 20_000 });
 }
 
+/**
+ * Turns Edit on or off in the preview, and gives its button. Previews share the mode and keep it for the next one, so
+ * a test starts from what the one before left.
+ */
+export async function setEdit(view: FrameLocator, on = true) {
+	const button = view.getByRole('button', { name: 'Edit', exact: true });
+	if (((await button.getAttribute('aria-pressed')) === 'true') !== on)
+		await button.click();
+	await view
+		.getByRole('button', { name: 'Edit', exact: true, pressed: on })
+		.waitFor();
+	return button;
+}
+
 /** Finds the top line's Save view button while the view has changes not saved yet. */
 export const unsavedViewButton = (view: FrameLocator) =>
 	view.getByRole('button', { name: 'Save view, unsaved changes' });

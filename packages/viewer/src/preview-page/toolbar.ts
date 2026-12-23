@@ -3,6 +3,7 @@
 import { oneOf } from '@arbitrary-ui/core/input/storage';
 import type { mountOwnViewer } from '../mount.svelte.ts';
 import { DOCUMENT_VIEWS, VIEW_KEY } from '../render/views';
+import type { NotEditable } from '../render/edit-mode.svelte.ts';
 import { DisplaySettings, type SettingsStore } from '../settings.svelte.ts';
 import type { ViewerDoc } from '../types';
 import { flushSync, mount, unmount } from 'svelte';
@@ -16,9 +17,9 @@ export interface MountedToolbar {
 	readonly chosen: Partial<ViewerDoc>;
 	/** Tells the toolbar whether the file shown is markdown: its page only, whatever view the reader keeps for the others. */
 	showsMarkdown(on: boolean): void;
-	/** Tells the toolbar whether the file shown can be edited in place: its Edit button shows, and editing goes off where it can't. */
-	canEdit(on: boolean): void;
-	/** Reads the display settings again from the store, after another preview changed them. */
+	/** Tells the toolbar whether the file shown can be edited in place, or why not: its Edit button dims and says so. */
+	canEdit(on: boolean, why?: NotEditable): void;
+	/** Reads the display settings and Edit again from the store, after another preview changed them. */
 	reload(): void;
 	/** Turns on saving each change to the view at once, as **Always save** asks (`savesView`). */
 	alwaysSave(): void;
@@ -90,8 +91,11 @@ export function mountToolbar(
 			markdown = on;
 			toolbar.showsMarkdown(on);
 		},
-		canEdit: (on) => toolbar.canEdit(on),
-		reload: () => settings.load(),
+		canEdit: (on, why) => toolbar.canEdit(on, why),
+		reload: () => {
+			settings.load();
+			toolbar.readMode();
+		},
 		alwaysSave: () => {
 			settings.savesView = true;
 		},

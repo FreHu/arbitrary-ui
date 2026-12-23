@@ -728,7 +728,7 @@ export class DocumentViewer {
 				// On the toolbar.
 				opensSearch: true,
 				viewStatus: this.#toolbar.status,
-				canEdit: (on) => this.#toolbar.canEdit(on),
+				canEdit: (on, why) => this.#toolbar.canEdit(on, why),
 				...this.#hooks.host
 			});
 	}

@@ -1261,6 +1261,8 @@
 	"carried.telling": "“{file}” shows a value that a mask hides in another place. Mask the field there too to hide it.",
 	"document.edit": "Edit",
 	"document.editTitle": "Edit (E): click a value or a text to change it. Ctrl+Z takes a change back.",
+	"document.editBlockedOn": "{why, select,\n  format {Edit is on, but a file of this format can't be changed here.}\n  comparison {Edit is on, but files can't be changed while they are compared.}\n  file {Edit is on, but this file can't be changed here.}\n  other {Edit is on, but this can't be changed here.}\n}",
+	"document.editBlockedOff": "{why, select,\n  format {A file of this format can't be changed here. Edit (E) turns on for the next one.}\n  comparison {Files can't be changed while they are compared. Edit (E) turns on for the next one.}\n  file {This file can't be changed here. Edit (E) turns on for the next one.}\n  other {This can't be changed here. Edit (E) turns on for the next one.}\n}",
 	"document.headingEdit": "Edit heading (F2)",
 	"document.headingLabel": "Document heading",
 	"document.onThisPage": "On this page",

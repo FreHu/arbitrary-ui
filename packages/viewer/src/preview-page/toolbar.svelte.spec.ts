@@ -10,8 +10,18 @@ import { mountToolbar } from './toolbar';
 
 const TEXT = 'First here.\n\nSecond one.\n\n| A |\n| - |\n| 1 |\n';
 
+/** Gives a store for the toolbar's picks, which several pages may share. */
+function storage() {
+	const values = new Map<string, string>();
+	return {
+		values,
+		load: (key: string) => values.get(key) ?? null,
+		save: (key: string, value: string) => void values.set(key, value)
+	};
+}
+
 /** Shows TEXT in a shadow root, or in the page itself, under its toolbar; the host writes each change at once. */
-function shown(inShadow: boolean) {
+function shown(inShadow: boolean, store = storage()) {
 	const box = document.createElement('div');
 	document.body.append(box);
 	const root = inShadow ? box.attachShadow({ mode: 'open' }) : box;
@@ -19,22 +29,19 @@ function shown(inShadow: boolean) {
 	root.append(target);
 	const host = { text: TEXT };
 	const at: { viewer?: ReturnType<typeof mountOwnViewer> } = {};
-	const toolbar = mountToolbar(
-		{ load: () => null, save: () => {} },
-		() => at.viewer,
-		{ target }
-	);
+	const toolbar = mountToolbar(store, () => at.viewer, { target });
 	at.viewer = mountOwnViewer(
 		target,
 		viewerDoc(TEXT, {
 			name: 'notes.md',
+			...toolbar.chosen,
 			writeText: (c) => {
 				host.text = c.of.slice(0, c.start) + c.text + c.of.slice(c.end);
 				at.viewer?.update({ text: host.text });
 				return Promise.resolve(undefined);
 			}
 		}),
-		{ fillsWindow: true, canEdit: (on) => toolbar.canEdit(on) }
+		{ fillsWindow: true, canEdit: (on, why) => toolbar.canEdit(on, why) }
 	);
 	onTestFinished(async () => {
 		await at.viewer?.destroy();
@@ -56,7 +63,15 @@ function shown(inShadow: boolean) {
 		await expect.poll(() => find('.au-prose-field .cm-focused')).toBeTruthy();
 		await userEvent.keyboard('{Control>}{End}{/Control}');
 	};
-	return { host, find, open, editing, search: () => at.viewer?.search() };
+	return {
+		host,
+		find,
+		open,
+		editing,
+		search: () => at.viewer?.search(),
+		viewer: at.viewer,
+		toolbar
+	};
 }
 
 preloadLive();
@@ -128,5 +143,74 @@ describe.each([
 		await userEvent.keyboard('{Control>}z{/Control}');
 		await expect.poll(() => box()!.value).not.toBe('e?');
 		expect(host.text).toBe(changed);
+	});
+});
+
+describe('Edit, as the reader left it', () => {
+	const pencil = (p: ReturnType<typeof shown>) =>
+		p.find<HTMLElement>('.edit-values')!;
+
+	it('is on for the next page, and off again once turned off', async () => {
+		const store = storage();
+		const first = shown(false, store);
+		expect(first.editing()).toBe(false);
+		pencil(first).click();
+		await expect.poll(first.editing).toBe(true);
+		const next = shown(false, store);
+		await next.open('First');
+		expect(next.editing()).toBe(true);
+		pencil(next).click();
+		await expect.poll(next.editing).toBe(false);
+		expect(shown(false, store).editing()).toBe(false);
+	});
+
+	it('stays over a file that can’t be changed, dimmed there with the reason, and works on it', async () => {
+		const p = shown(false);
+		pencil(p).click();
+		await expect.poll(p.editing).toBe(true);
+		p.viewer.update({ name: 'notes.yaml', text: 'a: 1\n' });
+		await expect
+			.poll(() => pencil(p).dataset.tooltip)
+			.toBe(t('document.editBlockedOn', { why: 'format' }));
+		expect(p.editing()).toBe(true);
+		expect(pencil(p).classList.contains('blocked')).toBe(true);
+		pencil(p).click();
+		await expect
+			.poll(() => pencil(p).dataset.tooltip)
+			.toBe(t('document.editBlockedOff', { why: 'format' }));
+		(document.activeElement as HTMLElement | null)?.blur();
+		await userEvent.keyboard('e');
+		await expect.poll(p.editing).toBe(true);
+		p.viewer.update({ name: 'notes.md', text: TEXT });
+		await p.open('First');
+		expect(pencil(p).dataset.tooltip).toBe(t('document.editTitle'));
+	});
+
+	it('stays while a file stops reading for a moment', async () => {
+		const p = shown(false);
+		pencil(p).click();
+		p.viewer.update({ name: 'a.json', text: '[{"a": 1}]' });
+		await expect.poll(() => p.find('.au-editing')).toBeTruthy();
+		p.viewer.update({ text: '[{"a": 1}' });
+		await new Promise((r) => setTimeout(r, 100));
+		expect(p.editing()).toBe(true);
+		p.viewer.update({ text: '[{"a": 2}]' });
+		await expect.poll(() => p.find('.au-editing')).toBeTruthy();
+	});
+
+	it('follows another open page, what is typed here written first', async () => {
+		const store = storage();
+		const [here, there] = [shown(false, store), shown(true, store)];
+		pencil(there).click();
+		await expect.poll(there.editing).toBe(true);
+		here.toolbar.reload();
+		await expect.poll(here.editing).toBe(true);
+		await here.open('First');
+		await userEvent.keyboard(' XYZ');
+		pencil(there).click();
+		await expect.poll(there.editing).toBe(false);
+		here.toolbar.reload();
+		await expect.poll(here.editing).toBe(false);
+		expect(here.host.text).toBe(TEXT.replace('here.', 'here. XYZ'));
 	});
 });

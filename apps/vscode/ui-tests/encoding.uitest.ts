@@ -9,7 +9,8 @@ import {
 	preview,
 	previewShows,
 	runCommand,
-	session
+	session,
+	setEdit
 } from './harness.ts';
 
 const LATIN_JSON = '[{"name":"Zoë","id":1},{"name":"François","id":2}]\n';
@@ -33,9 +34,7 @@ describe('values in a windows-1252 file', () => {
 				await runCommand(page, 'Open Arbitrary UI to the Side');
 				const view = preview(page);
 				await previewShows(view, held);
-				const edit = view.getByRole('button', { name: 'Edit', exact: true });
-				if ((await edit.getAttribute('aria-pressed')) !== 'true')
-					await edit.click();
+				await setEdit(view);
 				await view.locator('td[data-key="name"]').first().click();
 				const field = view.getByRole('textbox', {
 					name: 'Name, as written in the file'

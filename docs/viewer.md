@@ -112,7 +112,7 @@ Neither search finds a masked value. To find one, search the file's text in an e
 
 You can change CSV, TSV, JSON and markdown files in place, in the web app and in editors. When the change reaches the file depends on where you are: see [the web app](web-app.md#changing-values) or [VS Code](../apps/vscode/README.md#edit-values-in-place).
 
-- **Turn on Edit** first: the pencil, or E. With it off, nothing you do on the page changes the file.
+- **Turn on Edit** first: the pencil, or E. With it off, nothing you do on the page changes the file. It stays as you left it, from file to file and the next time. On a file that can't be changed, the pencil is dimmed and says why.
 - **Click what you want to change**: a table's cell, an object's field, a value on a card, or a markdown file's text. A click on a link changes the link.
 - **Enter** writes the change and **Esc** drops it. **Ctrl+Z** takes the last one back.
 - **?** lists all the keys.

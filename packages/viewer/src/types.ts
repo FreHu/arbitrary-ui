@@ -1,3 +1,4 @@
+import type { NotEditable } from './render/edit-mode.svelte.ts';
 import type { Catalog } from '@arbitrary-ui/core/i18n/index';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
@@ -230,10 +231,10 @@ export interface ViewerHost {
 	viewStatus?: ViewStatus;
 	/**
 	 * Is told whether the document's values can be changed in place: the host writes its text
-	 * (`writeText`), and it reads as a format whose values are written (core's editsInPlace). For a
-	 * host whose Edit shows outside the viewer.
+	 * (`writeText`), and it reads as a format whose values are written (core's editsInPlace); where it
+	 * can't, why. For a host whose Edit shows outside the viewer.
 	 */
-	canEdit?(on: boolean): void;
+	canEdit?(on: boolean, why?: NotEditable): void;
 	/** Says why the license key let `brand` through only in part or not at all, for mountViewer. Unset: the console says it in mountViewer's words. */
 	brandWarning?(w: BrandWarning): void;
 	/**

@@ -1,3 +1,4 @@
+import { EDITING_KEY } from '@arbitrary-ui/viewer/render/edit-mode.svelte.ts';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-svelte';
@@ -2215,6 +2216,17 @@ describe('values changed in the preview', () => {
 			'.au-table tbody td[data-key="price"]'
 		)[row];
 
+	/** Has the browser refuse to save stock.csv, as Chrome does in a hidden home folder; finds the message about it. */
+	function refuseSaving() {
+		const refused = vi
+			.spyOn(FileSystemFileHandle.prototype, 'createWritable')
+			.mockRejectedValue(new DOMException('no', 'SecurityError'));
+		onTestFinished(() => refused.mockRestore());
+		// One stays for a while after the test that made it.
+		for (const old of document.querySelectorAll('.au-toast')) old.remove();
+		return page.getByText(t('files.editBlocked', { name: 'stock.csv' }));
+	}
+
 	/** Opens stock.csv from its folder, its table shown; gives the field a price opens as. */
 	async function openStock() {
 		await rememberFolder({ 'stock.csv': STOCK });
@@ -2257,12 +2269,7 @@ describe('values changed in the preview', () => {
 
 	it('start only with Edit on, which says so for a file the browser won’t save', async () => {
 		const field = await openStock();
-		// Refused as Chrome refuses a hidden home folder.
-		const refused = vi
-			.spyOn(FileSystemFileHandle.prototype, 'createWritable')
-			.mockRejectedValue(new DOMException('no', 'SecurityError'));
-		onTestFinished(() => refused.mockRestore());
-		const said = page.getByText(t('files.editBlocked', { name: 'stock.csv' }));
+		const said = refuseSaving();
 		await page.elementLocator(price(0)).dblClick();
 		await new Promise((r) => setTimeout(r, 100));
 		expect(field.query()).toBeNull();
@@ -2276,17 +2283,56 @@ describe('values changed in the preview', () => {
 		await expect.element(said).toBeVisible();
 	});
 
-	it('aren’t offered for files compared, and are for one file', async () => {
+	it('keep to one mode over files, visits and tabs; the pencil dims where nothing can be changed', async () => {
 		await openApp({}, NOTHING_KEPT);
 		const edit = page.getByRole('button', {
 			name: t('document.edit'),
 			exact: true
 		});
-		openFiles({ 'a.json': '[{"x":1}]', 'b.json': '[{"x":2}]' });
-		await expect.poll(() => document.querySelector('.au-table')).not.toBeNull();
-		expect(edit.query()).toBeNull();
-		openFiles({ 'c.json': '[{"x":3}]' });
+		const tip = () => (edit.element() as HTMLElement).dataset.tooltip;
+		const isOn = () => edit.query()?.getAttribute('aria-pressed');
+		openFiles({ 'a.json': '[{"x":1}]' });
 		await expect.element(edit).toBeVisible();
+		await edit.click();
+		await expect.poll(isOn).toBe('true');
+		openFiles({ 'a.json': '[{"x":1}]', 'b.json': '[{"x":2}]' });
+		await expect
+			.poll(tip)
+			.toBe(t('document.editBlockedOn', { why: 'comparison' }));
+		openFiles({ 'c.yaml': 'x: 3\n' });
+		await expect.poll(tip).toBe(t('document.editBlockedOn', { why: 'format' }));
+		openFiles({ 'd.json': '[{"x":4}]' });
+		await expect.poll(tip).toBe(t('document.editTitle'));
+		await expect.poll(() => document.querySelector('.au-editing')).toBeTruthy();
+		expect(localStorage.getItem(EDITING_KEY)).toBe('on');
+
+		// Another tab turns it off.
+		localStorage.setItem(EDITING_KEY, 'off');
+		dispatchEvent(new StorageEvent('storage', { key: EDITING_KEY }));
+		await expect.poll(isOn).toBe('false');
+		await expect.poll(() => document.querySelector('.au-editing')).toBeNull();
+	});
+
+	it('go on where the last visit left them, and say at the first change that the browser won’t save', async () => {
+		await rememberFolder({ 'stock.csv': STOCK });
+		await openApp(
+			{ folder: 'page-spec', file: 'stock.csv' },
+			{ ...NOTHING_KEPT, [EDITING_KEY]: 'on' }
+		);
+		const said = refuseSaving();
+		await expect.poll(() => price(0)).toBeTruthy();
+		price(0).click();
+		await expect
+			.element(
+				page.getByRole('textbox', {
+					name: t('table.editCell', { column: 'Price' })
+				})
+			)
+			.toHaveFocus();
+		expect(said.query()).toBeNull();
+		await userEvent.keyboard('16.50{Enter}');
+		await expect.poll(() => price(0)?.textContent?.trim()).toBe('16.50');
+		await expect.element(said).toBeVisible();
 	});
 });
 

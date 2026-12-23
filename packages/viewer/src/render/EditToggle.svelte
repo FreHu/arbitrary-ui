@@ -1,33 +1,34 @@
-<!-- Edit: turns changing a table's values in place on and off, from its button or E. -->
+<!-- Edit: switches between reading and editing, from its button or E. -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconPencil from '~icons/lucide/pencil';
+	import type { EditMode, NotEditable } from './edit-mode.svelte';
 	import { inBackground } from './in-background';
 	import { tooltip } from './tooltip.svelte.ts';
 	import { eventTarget, typingIn } from './typing';
 
 	/**
-	 * Shows the button where a host can write the document's text. E turns it on and off while the
-	 * button shows: not while typing, nor in a menu or a dialog.
+	 * Shows the mode on every document, lit while it is on. On one that can't be changed it is dimmed, and says
+	 * why; it still works there, as the mode is the reader's and not the file's. E does the same: not while
+	 * typing, nor in a menu or a dialog.
 	 */
 	let {
-		editing = $bindable(false),
-		finish,
+		mode,
+		blocked,
+		onedit,
 		class: className = ''
 	}: {
-		/** Says the reader turned editing on. */
-		editing?: boolean;
-		/** Writes what is typed in an open field, before editing goes off; resolves to whether it was taken. */
-		finish?: () => Promise<boolean>;
+		mode: EditMode;
+		/** Says why the document shown can't be changed; undefined where it can. */
+		blocked?: NotEditable;
+		/** Runs once the reader turned editing on. */
+		onedit?: () => void;
 		/** Styles the button as the host's other buttons beside it. */
 		class?: string;
 	} = $props();
 
-	/** Turns editing on, or off once what is typed is written: refused, its field says why, and editing stays on. */
-	async function toggle() {
-		if (!editing) editing = true;
-		else if (!finish || (await finish())) editing = false;
-	}
+	const toggle = () =>
+		inBackground(mode.toggle().then(() => void (mode.on && onedit?.())));
 
 	function onWindowKey(e: KeyboardEvent) {
 		if (e.key !== 'e' && e.key !== 'E') return;
@@ -36,18 +37,37 @@
 		const on = eventTarget(e);
 		if (on instanceof Element && on.closest('[role=menu], dialog')) return;
 		e.preventDefault();
-		inBackground(toggle());
+		toggle();
 	}
 </script>
 
 <svelte:window onkeydown={onWindowKey} />
 
 <button
-	class={[`${className} edit-values`, { active: editing }]}
-	onclick={() => inBackground(toggle())}
+	class={[
+		`${className} edit-values`,
+		{ active: mode.on, blocked: blocked !== undefined }
+	]}
+	onclick={toggle}
 	aria-label={t('document.edit')}
-	aria-pressed={editing}
-	{@attach tooltip(() => t('document.editTitle'))}
+	aria-pressed={mode.on}
+	{@attach tooltip(() =>
+		blocked === undefined
+			? t('document.editTitle')
+			: t(mode.on ? 'document.editBlockedOn' : 'document.editBlockedOff', {
+					why: blocked
+				})
+	)}
 >
 	<IconPencil aria-hidden="true" />
 </button>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* The file can't be changed: the pencil alone dims, as the button still works. */
+		.blocked :global(svg) {
+			opacity: 0.45;
+		}
+	}
+</style>
