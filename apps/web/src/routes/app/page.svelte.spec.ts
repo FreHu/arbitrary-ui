@@ -231,6 +231,14 @@ describe('the panes from the keyboard', { timeout: 60_000 }, () => {
 		await expect
 			.poll(() => document.querySelector('.files-pane table'))
 			.toBeTruthy();
+		// The preview has nothing for Tab to reach until the example shows in it.
+		await expect
+			.poll(() =>
+				document.querySelector(
+					`.main > .pane[aria-label="${t('app.preview')}"] table`
+				)
+			)
+			.toBeTruthy();
 		// Files comes after the preview in the markup; the page still tabs into it first.
 		// From the rail's last toggle, just before the main area.
 		const rail = [...document.querySelectorAll<HTMLElement>('nav.rail button')];
