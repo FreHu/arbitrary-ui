@@ -3,7 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconPencil from '~icons/lucide/pencil';
 	import { tooltip } from './tooltip.svelte.ts';
-	import { typingIn } from './typing';
+	import { eventTarget, typingIn } from './typing';
 
 	/**
 	 * Shows the button where a host can write the document's text. E turns it on and off while the
@@ -22,10 +22,9 @@
 	function onWindowKey(e: KeyboardEvent) {
 		if (e.key !== 'e' && e.key !== 'E') return;
 		if (e.defaultPrevented) return;
-		if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typingIn(e.target))
-			return;
-		if (e.target instanceof Element && e.target.closest('[role=menu], dialog'))
-			return;
+		if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typingIn(e)) return;
+		const on = eventTarget(e);
+		if (on instanceof Element && on.closest('[role=menu], dialog')) return;
 		e.preventDefault();
 		editing = !editing;
 	}

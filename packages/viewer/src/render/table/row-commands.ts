@@ -6,7 +6,7 @@ import type { Component } from 'svelte';
 import type { SVGAttributes } from 'svelte/elements';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { MenuItem } from '../menu';
-import { typingIn } from '../typing';
+import { eventTarget, typingIn } from '../typing';
 
 /** Describes one thing a host can do with a row. */
 export interface RowCommand {
@@ -166,10 +166,14 @@ const commandOn = (commands: readonly RowCommand[], key: string) =>
 	commands.find((c) => keyFor(c) === key);
 
 /** Tells whether the key went to typing or to a menu or dialog, where a row's keys mustn't act. */
-const notRows = (target: EventTarget | null) =>
-	typingIn(target)
-	|| (target instanceof Element
-		&& target.matches('[role=menu] *, [role=dialog] *'));
+function notRows(e: Event) {
+	const target = eventTarget(e);
+	return (
+		typingIn(e)
+		|| (target instanceof Element
+			&& target.matches('[role=menu] *, [role=dialog] *'))
+	);
+}
 
 /**
  * Runs the command the key names, if the row has one; true when it ran (the key is then used up).
@@ -180,7 +184,7 @@ export function runKey(
 	commands: readonly RowCommand[],
 	onEdit?: (edit: RowEdit) => void
 ) {
-	if (e.defaultPrevented || notRows(e.target)) return false;
+	if (e.defaultPrevented || notRows(e)) return false;
 	const key = keyOf(e, e.key);
 	const c =
 		commandOn(commands, key)

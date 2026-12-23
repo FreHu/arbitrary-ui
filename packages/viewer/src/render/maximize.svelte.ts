@@ -1,6 +1,7 @@
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { overlayParent, shadowOf } from './shadow';
+import { typingIn } from './typing';
 
 /** Holds the nodes shown over the window, the last on top: a table maximized inside a maximized document. */
 const shown: HTMLElement[] = [];
@@ -90,7 +91,7 @@ export function restoreOnEscape(
 	restore: () => void
 ) {
 	if (e.key !== 'Escape' || e.defaultPrevented || !onTop(node)) return;
-	if ((e.target as Element).closest?.('input, select, textarea')) return;
+	if (typingIn(e)) return;
 	e.preventDefault();
 	restore();
 }

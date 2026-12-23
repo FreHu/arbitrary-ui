@@ -22,6 +22,7 @@
 	import DocumentBody from './document/DocumentBody.svelte';
 	import KeysDialog from './render/KeysDialog.svelte';
 	import { placeOf, viewerKeys } from './render/key-list';
+	import { activeElement } from './render/active-element';
 	import { typingIn } from './render/typing';
 
 	/**
@@ -197,9 +198,9 @@
 	function onWindowKey(e: KeyboardEvent) {
 		if (valueEdits.key(e)) return;
 		if (!host.fillsWindow || keysHere || e.key !== '?') return;
-		if (e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
+		if (e.ctrlKey || e.metaKey || e.altKey || typingIn(e)) return;
 		e.preventDefault();
-		keysHere = placeOf(document.activeElement) ?? 'table';
+		keysHere = placeOf(activeElement()) ?? 'table';
 	}
 </script>
 

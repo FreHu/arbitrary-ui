@@ -748,7 +748,7 @@ export class ValueEdits implements ValueEditing {
 		const made = this.#done.length + this.#undone.length > 0;
 		if (!this.on && !made) return false;
 		if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
-		if (typingIn(e.target)) return false;
+		if (typingIn(e)) return false;
 		const k = e.key.toLowerCase();
 		const redo = (k === 'z' && e.shiftKey) || k === 'y';
 		if (!redo && k !== 'z') return false;

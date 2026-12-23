@@ -834,7 +834,7 @@
 			|| heldModifier(e) !== 'none'
 			|| e.defaultPrevented
 			|| !folders.onShow
-			|| typingIn(e.target)
+			|| typingIn(e)
 		)
 			return;
 		e.preventDefault();
@@ -1996,7 +1996,7 @@
 		// Alt+1–4: the rail's panels, by the digit's place too. On a Mac, ⌥ and a digit type a
 		// character, so a field keeps it there.
 		const digit = /^Digit([1-4])$/.exec(e.code);
-		if (held === 'alt' && digit && !(onMac() && typingIn(e.target))) {
+		if (held === 'alt' && digit && !(onMac() && typingIn(e))) {
 			const kind = PANEL_KINDS[Number(digit[1]) - 1];
 			if (!madeFromFiles && railKinds.includes(kind)) {
 				e.preventDefault();
@@ -2021,7 +2021,7 @@
 			&& !e.ctrlKey
 			&& !e.metaKey
 			&& !e.altKey
-			&& !typingIn(e.target)
+			&& !typingIn(e)
 			&& !keysHere
 		) {
 			e.preventDefault();
@@ -2035,7 +2035,7 @@
 			&& held === 'none'
 			&& area.filled
 			&& !e.defaultPrevented
-			&& !typingIn(e.target)
+			&& !typingIn(e)
 			&& !document.querySelector('.au-maximized')
 		) {
 			e.preventDefault();
