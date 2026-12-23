@@ -3,7 +3,7 @@
 Open JSON, YAML, TOML, CSV, XML, logs, markdown, Parquet, Excel workbooks, images and sounds as interactive tables and charts inside a DeepSeek Harness document tab. Sort, filter, group and chart the file directly. Leading zeros and long IDs stay as written.
 
 - **Data and sound files** open in Arbitrary UI. For markdown, pictures, videos and PDFs, pick **Arbitrary UI** in the viewer menu.
-- **Double-click a value** to change it. Each change is written to the file at once.
+- **Turn on Edit and click a value** to change it. Each change is written to the file at once.
 - **Save view** keeps your sorting, filters and labels in a settings file beside the data.
 - **With `dsh-better-sidebar` installed**, files open in its file window too.
 

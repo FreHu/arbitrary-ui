@@ -1,5 +1,5 @@
 // Walks over everything a page shows and clicks, right-clicks and presses keys on it, for one question: does
-// the host hear of a change? With Edit values off it mustn't, whatever control is added later. With it on the
+// the host hear of a change? With Edit off it mustn't, whatever control is added later. With it on the
 // same walk has to make some by each way in, or it proves nothing.
 import { describe, expect, it } from 'vitest';
 import { EditorView } from '@codemirror/view';
@@ -137,7 +137,7 @@ async function typeIn(target: Element) {
 async function walk(page: string, on: boolean) {
 	const [text, name, auiOptions = {}] = PAGES[page];
 	const made: Record<string, number> = { fields: 0 };
-	/** Opens the page with a change already made on it, there to be taken back, then sets Edit values. */
+	/** Opens the page with a change already made on it, there to be taken back, then sets Edit. */
 	const open = async () => {
 		const shown = editing(text, name, true, {
 			auiOptions
@@ -170,7 +170,7 @@ async function walk(page: string, on: boolean) {
 		if (await typeIn(shown.target)) made.fields++;
 		made[way] = (made[way] ?? 0) + shown.changes.length - before;
 	};
-	/** Tells whether a way in is proven: with Edit values on, one change is enough. */
+	/** Tells whether a way in is proven: with Edit on, one change is enough. */
 	const proven = (way: string) => on && !!made[way];
 
 	const ways: [string, (el: HTMLElement) => void][] = [
@@ -228,14 +228,14 @@ async function walk(page: string, on: boolean) {
 }
 
 describe.each(Object.keys(PAGES))('%s', { timeout: 60_000 }, (page) => {
-	it('isn’t changed by anything on it with Edit values off, and opens no field', async () => {
+	it('isn’t changed by anything on it with Edit off, and opens no field', async () => {
 		const made = await walk(page, false);
 		expect(Object.values(made).filter(Boolean), JSON.stringify(made)).toEqual(
 			[]
 		);
 	});
 
-	it('is changed by the same walk with Edit values on', async () => {
+	it('is changed by the same walk with Edit on', async () => {
 		const made = await walk(page, true);
 		expect(made.click, JSON.stringify(made)).toBeGreaterThan(0);
 		for (const way of ['Ctrl+z', 'Ctrl+y'])

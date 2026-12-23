@@ -1,4 +1,4 @@
-// The clicks on a table's cells with Edit values on, answered as those on a card's or an object's value are.
+// The clicks on a table's cells with Edit on, answered as those on a card's or an object's value are.
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -38,7 +38,7 @@ async function show(columns: string[], on = true) {
 	return shown;
 }
 
-describe('with Edit values on', () => {
+describe('with Edit on', () => {
 	it('a click on a computed cell or a list says why, and opens no field', async () => {
 		const { host } = await show(['sku', 'double', 'tags']);
 		cell(0, 'double').click();

@@ -444,7 +444,7 @@ export class TableMenus {
 	});
 
 	/**
-	 * Lists what changes the table's rows and columns in the file, while Edit values is on: on a row, on a column
+	 * Lists what changes the table's rows and columns in the file, while Edit is on: on a row, on a column
 	 * written in the text. With it off, a line says where that is.
 	 */
 	#editItems(

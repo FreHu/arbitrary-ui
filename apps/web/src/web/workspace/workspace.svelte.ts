@@ -1284,7 +1284,7 @@ export class Workspace {
 
 	/**
 	 * Names the open file when the browser would refuse to save it where it is, asking for write
-	 * access first (needs a click or key press): turning Edit values on asks, so the reader learns
+	 * access first (needs a click or key press): turning Edit on asks, so the reader learns
 	 * before changing anything. Access refused isn't a refusal here: saving asks again.
 	 */
 	async saveRefusedHere(): Promise<string | undefined> {

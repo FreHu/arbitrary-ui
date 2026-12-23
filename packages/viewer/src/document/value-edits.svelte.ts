@@ -608,7 +608,7 @@ export class ValueEdits implements ValueEditing {
 		const made = whole.#inTurn(async () => {
 			const d = whole.#doc();
 			if (!d.write) return t(REFUSED.place);
-			// Every change passes here or through #step: neither writes while Edit values is off.
+			// Every change passes here or through #step: neither writes while Edit is off.
 			if (!d.on) return t('table.editOff');
 			const text = whole.#text();
 			const at = whole.#after(was, from.text, text);

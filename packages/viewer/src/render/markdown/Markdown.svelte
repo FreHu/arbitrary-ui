@@ -270,7 +270,7 @@
 		});
 	}
 
-	/** Opens each element for editing as its markdown while Edit values is on (prose-editing.ts). */
+	/** Opens each element for editing as its markdown while Edit is on (prose-editing.ts). */
 	function editable(node: HTMLElement) {
 		void html;
 		const { edit, canEdit } = s;

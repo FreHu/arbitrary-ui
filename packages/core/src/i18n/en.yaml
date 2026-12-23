@@ -1213,7 +1213,7 @@ files:
   notRead: "{format} files aren't read here."
   # The same for a spreadsheet saved in a format no reader here takes, with what to do instead.
   notReadSheet: "{format} files aren't read here. Save it as XLSX or CSV to open it."
-  # Warning toast when Edit values is turned on for a file the browser won't let web pages write,
+  # Warning toast when Edit is turned on for a file the browser won't let web pages write,
   # as it keeps them out of some folders: changes can be made but not saved. {name} is the file's name.
   editBlocked: "Changes to “{name}” can't be saved: the browser blocks edits in hidden home folders (such as .claude) and program/settings folders. Edit it in another editor."
   # Reason inside common.failed ("That didn't work: {reason}. …") when saving such a file is refused.
@@ -2744,7 +2744,7 @@ testReport:
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.
 value:
-  # Screen-reader name of the button that changes a value in place, on each value while Edit values is
+  # Screen-reader name of the button that changes a value in place, on each value while Edit is
   # on. {name} is the field's label, or a list item's place (listItem below).
   changeValue: 'Change “{name}”'
   # Names an item of a list of plain values by its place, counted from 1, for screen readers.
@@ -2944,7 +2944,7 @@ value:
   # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
   markdownTaskOpen: 'Not done'
   # Screen-reader name of the field that opens on a paragraph, heading or list of a Markdown file while
-  # Edit values is on: it holds that part's Markdown as written in the file.
+  # Edit is on: it holds that part's Markdown as written in the file.
   markdownEditField: 'Markdown of this part'
   # Tooltip of that field.
   markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.'
@@ -2957,7 +2957,7 @@ value:
   # Said under that field, opened on a Markdown file's front matter (its fields above the text),
   # when what was typed doesn't read as YAML (or TOML, where the file wrote it so).
   frontMatterEditBroke: "This doesn't read as front matter, so the file would show it as text. Fix it, or press Esc."
-  # Screen-reader name of the front matter's fields while Edit values is on: a click or Enter opens
+  # Screen-reader name of the front matter's fields while Edit is on: a click or Enter opens
   # them as written in the file.
   frontMatterEdit: 'Front matter: Enter edits it as written in the file'
   # Screen-reader name of the list over a callout (`> [!WARNING]`), in that Markdown field, that
@@ -2973,7 +2973,7 @@ value:
   # Heading written for each column of a table put down by `/table 3x2`, which names none: written
   # into the file, selected to type over. {n} counts from 1.
   markdownInsertColumn: 'Column {n}'
-  # Button between two parts of a Markdown file's text while Edit values is on (a + under the
+  # Button between two parts of a Markdown file's text while Edit is on (a + under the
   # pointer); in an empty file, its words show beside the +.
   markdownInsert: 'Add text here'
   # Button beside it in an empty Markdown file: opens the field with the list of blocks to put down
@@ -2981,9 +2981,9 @@ value:
   markdownInsertBlock: 'Add a block…'
   # Tooltip on that button.
   markdownInsertHint: 'Write a paragraph, a list or a heading here, or type / for a table, a callout or a code block.'
-  # Shown in place of an empty Markdown file while Edit values is off: the pencil button on the
+  # Shown in place of an empty Markdown file while Edit is off: the pencil button on the
   # preview's top line, also the E key, turns it on.
-  markdownEmpty: 'This file is empty. Turn on Edit values (E) to write in it.'
+  markdownEmpty: 'This file is empty. Turn on Edit (E) to write in it.'
   # Placeholder of the empty field it opens.
   markdownInsertPlaceholder: 'Type, or / for a block'
   # Tooltip on that field: `$.blocks.` stays as written, it is how the aui file names a block.
@@ -3193,12 +3193,13 @@ carried:
 
 # The whole document, as shown in the preview.
 document:
-  # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
-  # value (a table's cell, an object's field) opens it as a field, and what is typed is written into the file.
-  edit: 'Edit values'
-  # Its tooltip: what it does, its key, the way to change one value without it, and how to take a change
-  # back. Not when a change is saved: that differs from one place to another.
-  editTitle: 'Edit values (E): a click changes one. To change a single value without it, double-click the value. Ctrl+Z takes a change back.'
+  # Icon button (a pencil) above the document that turns editing on and off: a mode, on or off, not a command.
+  # While on, a click on a value or a text opens it as a field, and what is typed is written into the file.
+  # While off, nothing on the page changes the file. Other messages name this button.
+  edit: 'Edit'
+  # Its tooltip: what it does, its key, and how to take a change back. Not when a change is saved: that
+  # differs from one place to another.
+  editTitle: 'Edit (E): click a value or a text to change it. Ctrl+Z takes a change back.'
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
   headingEdit: 'Edit heading (F2)'
   # Screen-reader name of that field. The document may have no heading yet.
@@ -3576,11 +3577,8 @@ keys:
   menuChoose: 'Choose'
   menuClose: 'Close it, back where you were'
   # Group of keys for changing values in place.
-  edit: 'Changing values'
-  editToggle: 'Turn Edit values on or off'
-  # In place of a key, in the same list: the mouse's double-click, on a value.
-  doubleClick: 'Double-click'
-  editOne: 'Change one value, with Edit values off'
+  edit: 'Editing'
+  editToggle: 'Turn Edit on or off'
   # On a table's cursor cell, or on a value Tab reached outside a table.
   editCell: 'Change the value the keyboard is on; a click changes any value'
   # Enter and Shift+Enter inside a value's field. Only in a table do they move.

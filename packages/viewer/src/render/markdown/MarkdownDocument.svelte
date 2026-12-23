@@ -120,7 +120,7 @@
 	/** Tells whether new elements can be put down: editing on, the page's own file, not one it embeds. */
 	const inserts = $derived(!embedded && path.length === 0 && !!s.edit);
 
-	/** Names the front matter where Edit values reads and writes it. */
+	/** Names the front matter where Edit reads and writes it. */
 	const FRONT = ['frontMatter'];
 	/** Tells whether a click opens the front matter as written: editing on, the page's own file. */
 	const editsFront = $derived(

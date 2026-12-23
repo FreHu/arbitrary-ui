@@ -40,7 +40,7 @@ const said = () =>
 	[...document.querySelectorAll('.au-tooltip')].at(-1)?.textContent;
 const press = (key: string) => page.elementLocator(value(key)).click();
 
-/** Shows a JSON document, Edit values on or off. */
+/** Shows a JSON document, Edit on or off. */
 async function show(on: boolean, text = ORDER, more: Partial<ViewerDoc> = {}) {
 	const e = editing(text, 'order.json', on, more);
 	await expect

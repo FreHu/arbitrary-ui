@@ -15,7 +15,7 @@ A web or mail link in the data opens in your browser. Orca asks first for a site
 
 ## Changing values
 
-Double-click a value, or turn on **Edit values** on the toolbar ([viewer.md](viewer.md#changing-values)). The change goes into the tab's text, and you save the tab as with Orca's own editor.
+Turn on **Edit** on the toolbar and click a value ([viewer.md](viewer.md#changing-values)). The change goes into the tab's text, and you save the tab as with Orca's own editor.
 
 ## What it can't show
 

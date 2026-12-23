@@ -218,11 +218,11 @@ describe('editing a table’s cell', () => {
 			target.remove();
 		});
 		await expect.poll(() => told.at(-1)).toBe(true);
-		// From the first: a "can't" before it can would turn the host's Edit values off as it opens.
+		// From the first: a "can't" before it can would turn the host's Edit off as it opens.
 		expect(told).not.toContain(false);
 		expect(document.querySelector('.au-table.au-editing')).not.toBeNull();
 		// Editing turned off and on, the text sent again, a value written: never a moment it can't,
-		// which would turn the host's Edit values off.
+		// which would turn the host's Edit off.
 		const before = told.length;
 		v.update({ editing: false });
 		v.update({ editing: true, text: CSV });
@@ -282,7 +282,7 @@ describe('editing a table’s cell', () => {
 	});
 });
 
-describe('a double-click with Edit values off', () => {
+describe('a double-click with Edit off', () => {
 	it('selects a word and opens nothing, on a text, a list or a computed value', async () => {
 		const { changes } = editing(CSV, undefined, false, {
 			auiOptions: { $: { compute: { double: 'price * 2' } } }
@@ -301,7 +301,7 @@ describe('a double-click with Edit values off', () => {
 	});
 });
 
-describe('with Edit values off, the page says where it is', () => {
+describe('with Edit off, the page says where it is', () => {
 	const said = () =>
 		[...document.querySelectorAll('.au-tooltip')].at(-1)?.textContent;
 	const menu = () => document.querySelector('[role=menu]');
@@ -390,7 +390,7 @@ describe('with Edit values off, the page says where it is', () => {
 	});
 });
 
-describe('Edit values turned off after a change', () => {
+describe('Edit turned off after a change', () => {
 	it('keeps what was changed to take back, for when it is on again', async () => {
 		const { host, viewer, changed } = await priceChanged();
 		viewer.update({ editing: false });
@@ -532,7 +532,7 @@ describe('a long text', () => {
 		await expect.poll(() => host.text).toBe(csv.replace('one', 'one!'));
 	});
 
-	it('opens on a click or a tap; with Edit values on, a tap changes it', async () => {
+	it('opens on a click or a tap; with Edit on, a tap changes it', async () => {
 		const { viewer } = await open(false);
 		await userEvent.click(text(0));
 		await expect.poll(opened).toBe(1);
@@ -1196,7 +1196,7 @@ describe('editing a markdown file’s text', () => {
 			await userEvent.click(part('What is left')!);
 			await expect.poll(view).toBeTruthy();
 			await wait(2 * LATE);
-			// An e typed into nothing would turn Edit values off.
+			// An e typed into nothing would turn Edit off.
 			await userEvent.keyboard('{Control>}{End}{/Control} e');
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
 			await expect

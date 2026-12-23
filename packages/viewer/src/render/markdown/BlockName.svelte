@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Names a markdown file's fenced block of data while Edit values is on (MarkdownData): its fence's
+	// Names a markdown file's fenced block of data while Edit is on (MarkdownData): its fence's
 	// name (` ```csv #sales `), which the aui file's options reach it by, `$.blocks.sales`. Enter or
 	// leaving the field writes it; Esc puts back the name it had. Only what a name may hold is taken.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';

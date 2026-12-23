@@ -208,7 +208,7 @@ export class DocumentReader {
 		const { text, name, fromBytes } = input;
 		if (fromBytes && text === fromBytes.text)
 			return this.#keep(valueShown(fromBytes.value, true), input);
-		// An empty markdown file is a document with nothing in it yet, to write into (Edit values).
+		// An empty markdown file is a document with nothing in it yet, to write into (Edit).
 		if (!text.trim() && !(name && readerKindOf(name) === 'markdown')) {
 			this.#last = undefined;
 			return (this.#shown = NO_DOCUMENT);

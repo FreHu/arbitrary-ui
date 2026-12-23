@@ -314,7 +314,7 @@ const EDITED_FORMATS: ReadonlySet<TextFormat> = new Set([
 	'markdown'
 ]);
 
-/** Tells whether values of a text read as `format` can be changed in place: where a host offers Edit values. */
+/** Tells whether values of a text read as `format` can be changed in place: where a host offers Edit. */
 export const editsInPlace = (format: TextFormat) => EDITED_FORMATS.has(format);
 
 /** Changes the value at `path` in `text`, read as `format`, without proving the result (see editValue). */

@@ -17,7 +17,7 @@ class Open {
 	readonly edits: ValueEdits;
 
 	readonly name: string;
-	/** Says Edit values is on. */
+	/** Says Edit is on. */
 	on = true;
 
 	constructor(text: string, name: string, format: TextFormat) {
@@ -563,7 +563,7 @@ describe('several changes in one write, at random', () => {
 	);
 });
 
-describe('with Edit values off', () => {
+describe('with Edit off', () => {
 	const TEXT =
 		'---\na: 1\n---\nIntro.\n\n- [ ] milk\n\n| id | word |\n| - | - |\n| 1 | aaa |\n\n```csv #x\nn\n1\n```\n';
 	const table = ['blocks', 1, 'rows'];

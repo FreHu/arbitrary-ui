@@ -24,7 +24,7 @@ A file larger than 32 MiB, or a text file that isn't UTF-8, doesn't open.
 
 ## Changing values
 
-Double-click a value, or turn on **Edit values** on the toolbar ([viewer.md](viewer.md#changing-values)). **Save view** keeps your sorting, filters and other changes to the view in the aui file.
+Turn on **Edit** on the toolbar and click a value ([viewer.md](viewer.md#changing-values)). **Save view** keeps your sorting, filters and other changes to the view in the aui file.
 
 > [!WARNING]
 > Each change is written to the file at once.

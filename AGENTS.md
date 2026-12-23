@@ -30,7 +30,7 @@ Writing a doc:
 - start from what the reader wants to do, not from what the feature is.
 - cut what the screen says when it happens, how it works inside, limits, numbers that change.
 - a surprise stays only if it costs data, work or a wrong conclusion: a warning, at most one per section.
-- say what must be on first (**Edit values**). name a button exactly as on screen: check it in `en.yaml`.
+- say what must be on first (**Edit**). name a button exactly as on screen: check it in `en.yaml`.
 - one example per feature. one fact in one doc, the others link to it.
 - try it in the product before writing it: the code alone misleads.
 

@@ -829,7 +829,7 @@
 	.au-markdown-doc .au-markdown h1 {
 		font-size: 1.6em;
 	}
-	/* While Edit values is on, a paragraph, heading or list a click opens as its markdown
+	/* While Edit is on, a paragraph, heading or list a click opens as its markdown
 	   (prose-editing.ts): tinted under the pointer, as a cell that takes a click is. */
 	.au-prose-editable {
 		cursor: text;

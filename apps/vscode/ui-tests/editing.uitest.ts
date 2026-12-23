@@ -91,7 +91,7 @@ describe('editing the data and its options', () => {
 			await runCommand(page, 'Open Arbitrary UI to the Side');
 			const view = preview(page);
 			await previewShows(view, 'Count every shelf');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			const file = join(folder, 'count.md');
 
 			await step('click the paragraph: its markdown opens in its place');
@@ -153,7 +153,7 @@ describe('editing the data and its options', () => {
 			await runCommand(page, 'Open Arbitrary UI to the Side');
 			const view = preview(page);
 			await previewShows(view, 'Counted today');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			const file = join(folder, 'table.md');
 
 			await step('fill the first row with Tab');
@@ -193,7 +193,7 @@ describe('editing the data and its options', () => {
 			await runCommand(page, 'Open Arbitrary UI to the Side');
 			const view = preview(page);
 			await previewShows(view, 'Count every shelf');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 
 			await step('a new field after the list: /embed st lists stock.csv');
 			await view.getByRole('button', { name: 'Add text here' }).last().click();
@@ -223,7 +223,7 @@ describe('editing the data and its options', () => {
 			await openWithArbitraryUi(page, 'notes.md');
 			const view = preview(page);
 			await previewShows(view, 'Shelf 2');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			const file = join(folder, 'notes.md');
 
 			await step('click an item: the whole list opens');
@@ -295,7 +295,7 @@ describe('editing the data and its options', () => {
 			await previewShows(view, 'A-1');
 
 			await step('turn editing on and click the first price');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			await view.locator('td[data-key="price"]').first().click();
 			const field = view.getByRole('textbox', {
 				name: 'Price, as written in the file'
@@ -326,7 +326,7 @@ describe('editing the data and its options', () => {
 			await previewShows(view, '4');
 
 			await step('change the second number of row 3: the first is the same');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			await view.locator('td[data-key="b"]').nth(2).click();
 			const field = view.getByRole('textbox', { name: /^B/ });
 			await field.fill('77');
@@ -341,15 +341,15 @@ describe('editing the data and its options', () => {
 			await fileHolds(file, saved);
 		}));
 
-	test('nothing changes the file with Edit values off: a double-click selects a word, F2 and Ctrl+Z do nothing', () =>
+	test('nothing changes the file with Edit off: a double-click selects a word, F2 and Ctrl+Z do nothing', () =>
 		vs.run('double-click-cell', async ({ page, folder, step }) => {
-			await step('open double.csv and its preview, Edit values off');
+			await step('open double.csv and its preview, Edit off');
 			await openFile(page, 'double.csv');
 			await clickOpenPreview(page);
 			const view = preview(page);
 			await previewShows(view, 'A-1');
 			const file = join(folder, 'double.csv');
-			const edit = view.getByRole('button', { name: 'Edit values' });
+			const edit = view.getByRole('button', { name: 'Edit', exact: true });
 			const cell = view.locator('td[data-key="price"]').first();
 
 			await step('double-click the price: no field opens');
@@ -357,7 +357,7 @@ describe('editing the data and its options', () => {
 			await page.waitForTimeout(300);
 			assert.equal(await view.locator('.rename').count(), 0);
 
-			await step('change it with Edit values on, and turn that off again');
+			await step('change it with Edit on, and turn that off again');
 			await edit.click();
 			await cell.click();
 			await view.getByRole('textbox', { name: /^Price/ }).waitFor();
@@ -373,7 +373,7 @@ describe('editing the data and its options', () => {
 			await page.waitForTimeout(500);
 			assert.equal(readFileSync(file, 'utf8'), changed);
 
-			await step('Ctrl+Z takes it back once Edit values is on again');
+			await step('Ctrl+Z takes it back once Edit is on again');
 			await edit.click();
 			await page.keyboard.press('Control+z');
 			await fileHolds(file, STOCK);
@@ -386,16 +386,16 @@ describe('editing the data and its options', () => {
 			const view = preview(page);
 			await previewShows(view, 'B-2');
 
-			await step('E turns Edit values on: a click on a cell opens its field');
+			await step('E turns Edit on: a click on a cell opens its field');
 			await view
-				.getByRole('button', { name: 'Edit values', pressed: false })
+				.getByRole('button', { name: 'Edit', exact: true, pressed: false })
 				.waitFor();
 			// A click, not focus(): VS Code takes the keyboard back to the workbench as the editor
 			// opens, and only a click puts it in the webview for good.
 			await view.locator('td[data-key="sku"]').first().click();
 			await page.keyboard.press('e');
 			await view
-				.getByRole('button', { name: 'Edit values', pressed: true })
+				.getByRole('button', { name: 'Edit', exact: true, pressed: true })
 				.waitFor();
 			await view.locator('td[data-key="sku"]').nth(1).click();
 			await view
@@ -410,7 +410,7 @@ describe('editing the data and its options', () => {
 			await openWithArbitraryUi(page, 'goods.csv');
 			const view = preview(page);
 			await previewShows(view, 'B-2');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			const file = join(folder, 'goods.csv');
 
 			/** Changes the price of the item in row `row` to `to`. */
@@ -456,7 +456,7 @@ describe('editing the data and its options', () => {
 			await previewShows(view, 'Unit price');
 
 			await step('turn editing on, rename the column in the file to cost');
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			await view
 				.locator('th', { hasText: 'Unit price' })
 				.click({ button: 'right' });
@@ -538,7 +538,7 @@ describe('editing the data and its options', () => {
 			await step(
 				'change Brno to Praha in the preview: the editor holds both, still unsaved'
 			);
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			await view.locator('td[data-key="city"]').nth(1).click();
 			const city = view.getByRole('textbox', {
 				name: 'City, as written in the file'
@@ -565,7 +565,7 @@ describe('editing the data and its options', () => {
 					{ name: 'Jan Svoboda', city: 'Praha' }
 				])
 			);
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 		}));
 
 	test('*.aui.json files get completion and checking', () =>

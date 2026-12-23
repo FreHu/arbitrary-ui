@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Puts a new element down in a markdown file while Edit values is on: a line between two elements
+	// Puts a new element down in a markdown file while Edit is on: a line between two elements
 	// that shows a + under the pointer or the keyboard, and a click there opens an empty field in its
 	// place (ProseField), `/` listing the blocks. Leaving the field writes what was typed after
 	// `after` (ValueEditing.insertProse); nothing is written for an empty field. MarkdownDocument puts

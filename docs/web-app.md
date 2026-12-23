@@ -66,14 +66,14 @@ When another program changes an open file, the page follows.
 
 ## Changing values
 
-You can change values in a CSV, TSV, JSON or markdown file: double-click one, or turn on **Edit values** (the pencil, or E). [viewer.md](viewer.md#changing-values) says how. Files you compare can't be changed this way.
+You can change values in a CSV, TSV, JSON or markdown file: turn on **Edit** (the pencil, or E) and click one. [viewer.md](viewer.md#changing-values) says how. Files you compare can't be changed this way.
 
 - **Nothing is written until you save**: **Save** in the header, or Ctrl+S. Pasted data asks where to save.
 - **Renaming a column is the exception for its aui file**, which is saved at once.
 - **A file keeps its encoding.** For a character the encoding lacks, the app writes the format's own escape, such as `\u0159` in JSON, and says so. A CSV has none, so the app asks before it saves the file as UTF-8.
 
 > [!WARNING]
-> The browser refuses to save into some folders: hidden folders in your home folder (such as `.claude`), `.git`, and folders that hold programs and their settings. The files open, but you can't save changes to them. **Edit values** warns you, a double-click only once you have changed something.
+> The browser refuses to save into some folders: hidden folders in your home folder (such as `.claude`), `.git`, and folders that hold programs and their settings. The files open, but you can't save changes to them. **Edit** warns you when you turn it on.
 
 ## Making it yours
 

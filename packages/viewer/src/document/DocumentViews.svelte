@@ -115,9 +115,9 @@
 		source?: DocSource;
 		/** Holds the text `value` was read from (see Preview): what a value shown as code shows. */
 		text?: DocumentText;
-		/** Edits a value in place while Edit values is on (see Preview). */
+		/** Edits a value in place while Edit is on (see Preview). */
 		edit?: ValueEditing;
-		/** Tells what of the document could be changed, Edit values on or off (see Preview). */
+		/** Tells what of the document could be changed, Edit on or off (see Preview). */
 		canEdit?: EditableParts;
 		/** Lists the keys written more than once in an object of the text (see Preview). */
 		duplicates?: DuplicateKey[];

@@ -52,12 +52,12 @@ export interface Paging {
 export type { RulesFrom };
 
 /**
- * Tells what of the document could be changed, while Edit values is off: for a view to say where that is, and only
+ * Tells what of the document could be changed, while Edit is off: for a view to say where that is, and only
  * where turning it on would help. It has nothing to write with.
  */
 export type EditableParts = Pick<ValueEditing, 'refused' | 'table' | 'prose'>;
 
-/** Describes how a view edits a value of the document in place, while Edit values is on. */
+/** Describes how a view edits a value of the document in place, while Edit is on. */
 export interface ValueEditing {
 	/** Says editing is still on: what holds this past its end writes nothing. */
 	readonly on: boolean;
@@ -217,10 +217,10 @@ export interface RenderSettings {
 	readonly spellNumbers?: () => void;
 	/**
 	 * Edits a value in place (ValueEditing), where the page shows the text's values, some masked. There only while
-	 * Edit values is on: whatever changes the document goes through it, so with it off there is nothing to write with.
+	 * Edit is on: whatever changes the document goes through it, so with it off there is nothing to write with.
 	 */
 	readonly edit?: ValueEditing;
-	/** Tells what of the document can be changed here, Edit values on or off; unset where the host can't write it. */
+	/** Tells what of the document can be changed here, Edit on or off; unset where the host can't write it. */
 	readonly canEdit?: EditableParts;
 	/** Tells whether masks cover any value of the document: a search says that those aren't searched. */
 	readonly masks?: boolean;

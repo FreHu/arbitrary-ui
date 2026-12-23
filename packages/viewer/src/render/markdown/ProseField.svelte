@@ -9,7 +9,7 @@
 		(loading ??= import('./live-markdown').then((m) => (live = m)));
 
 	/**
-	 * Starts loading the field's code before a field opens (Edit values turned on), so the first click
+	 * Starts loading the field's code before a field opens (Edit turned on), so the first click
 	 * opens the live field, not the plain one. Where the code loads from a file of its own (the VS Code
 	 * preview), loading takes long enough to see. A failure leaves the plain field, as when a field opens.
 	 */
@@ -31,7 +31,7 @@
 
 	/**
 	 * Edits one element of a markdown file's text (a paragraph, a heading, a list) as its markdown, in
-	 * its place on the page: opened by a click on it while Edit values is on (prose-editing.ts). The
+	 * its place on the page: opened by a click on it while Edit is on (prose-editing.ts). The
 	 * markdown reads as it will show, its markup hidden away from the cursor (live-markdown.ts); a plain
 	 * field stands in while that loads, or where it can't. Leaving the field or Ctrl+Enter writes the
 	 * change; Esc puts the element back as it was. A change the file refuses keeps the field open,

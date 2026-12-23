@@ -112,8 +112,8 @@ Neither search finds a masked value. To find one, search the file's text in an e
 
 You can change CSV, TSV, JSON and markdown files in place, in the web app and in editors. When the change reaches the file depends on where you are: see [the web app](web-app.md#changing-values) or [VS Code](../apps/vscode/README.md#edit-values-in-place).
 
-- **To change one value**, double-click it: a table's cell, an object's field, a value on a card.
-- **To change many**, or to change a markdown file's text, turn on **Edit values** (the pencil, or E). Then one click opens a value or a paragraph, and a click on a link changes the link. It is also how you edit on a touch screen.
+- **Turn on Edit** first: the pencil, or E. With it off, nothing you do on the page changes the file.
+- **Click what you want to change**: a table's cell, an object's field, a value on a card, or a markdown file's text. A click on a link changes the link.
 - **Enter** writes the change and **Esc** drops it. **Ctrl+Z** takes the last one back.
 - **?** lists all the keys.
 
@@ -128,7 +128,7 @@ Only the value you change is rewritten. Comments and layout in the file stay as 
 
 ### Items and columns
 
-In a CSV file or a markdown table, **Add item** is under the table once **Edit values** is on. Deleting an item, and adding, renaming or deleting a column, are in the right-click menu.
+In a CSV file or a markdown table, **Add item** is under the table once **Edit** is on. Deleting an item, and adding, renaming or deleting a column, are in the right-click menu.
 
 **Rename the column in the file…** changes the data. To change only the heading you see, set the column's **Label** in its settings instead.
 
@@ -137,7 +137,7 @@ In a CSV file or a markdown table, **Add item** is under the table once **Edit v
 
 ### Markdown text
 
-With **Edit values** on, click a paragraph, a heading or a list to edit it, and a task's box to tick it.
+With **Edit** on, click a paragraph, a heading or a list to edit it, and a task's box to tick it.
 
 - **Ctrl+Enter**, or clicking elsewhere, writes the change. Enter only starts a new line.
 - **Ctrl+B**, **Ctrl+I** and **Ctrl+K** make bold, italic and a link.

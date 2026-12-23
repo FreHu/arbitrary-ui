@@ -1,5 +1,5 @@
 // Changes the values an object's fields or a list's items show, in place, with a table cell's gestures while
-// Edit values is on: a click, or the value's own button (Changeable.svelte).
+// Edit is on: a click, or the value's own button (Changeable.svelte).
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { tick, untrack } from 'svelte';
@@ -92,7 +92,7 @@ export class FieldEdits {
 		);
 	}
 
-	/** Tells whether the values can be changed: Edit values is on, and they are the text's. */
+	/** Tells whether the values can be changed: Edit is on, and they are the text's. */
 	get able() {
 		return (
 			!!this.#s.edit
@@ -105,7 +105,7 @@ export class FieldEdits {
 		return this.#open?.at === id ? this.#open.edit : undefined;
 	}
 
-	/** Says why a value can't be changed, while Edit values is on; undefined for one that can. */
+	/** Says why a value can't be changed, while Edit is on; undefined for one that can. */
 	readonly(path: Path, value: unknown): string | undefined {
 		if (!this.able) return undefined;
 		return this.#elsewhere
@@ -216,7 +216,7 @@ export class FieldEdits {
 		}
 		const el = this.#elementOf(id);
 		const button = el?.querySelector<HTMLElement>('.au-change');
-		// With Edit values off the value has no button: the keyboard still goes on from it.
+		// With Edit off the value has no button: the keyboard still goes on from it.
 		if (el && !button) el.tabIndex = -1;
 		(button ?? el)?.focus({ preventScroll: true });
 	}

@@ -1,4 +1,4 @@
-// Opens a markdown file's paragraphs, headings and lists for editing in their place while Edit values
+// Opens a markdown file's paragraphs, headings and lists for editing in their place while Edit
 // is on: a click (or Enter on one in focus) puts its markdown in a field where it was (ProseField),
 // the cursor where it was clicked; a list opens whole, the cursor in the item clicked. A task's box
 // takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
@@ -71,7 +71,7 @@ export function caretIn(source: string, shown: string, offset?: number) {
 const NEAR = 4;
 
 /**
- * Says where Edit values is on a press on a task's box, while it is off: the boxes of a markdown file's text block
+ * Says where Edit is on a press on a task's box, while it is off: the boxes of a markdown file's text block
  * at `path` that could be ticked. They stay disabled, and a disabled box hears no press: the text around it does.
  * Gives the way to undo it.
  */

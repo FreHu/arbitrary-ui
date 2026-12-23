@@ -19,7 +19,7 @@ const noBundledCatalogs: Plugin = {
 const unreachable = leftOut([
 	{
 		file: /\/render\/markdown\/live-markdown\.ts$/,
-		why: 'the markdown field opens under Edit values'
+		why: 'the markdown field opens under Edit'
 	},
 	{
 		file: /\/node_modules\/tldts\//,

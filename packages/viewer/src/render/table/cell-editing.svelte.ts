@@ -73,9 +73,9 @@ export class CellEditing {
 		const { elsewhere, ownRows } = this.#host;
 		return ownRows() && (elsewhere === undefined || elsewhere === 'elsewhere');
 	});
-	/** Tells whether the table's cells can be changed: Edit values is on, and they are the text's values. */
+	/** Tells whether the table's cells can be changed: Edit is on, and they are the text's values. */
 	readonly able = $derived.by(() => !!this.#host.settings.edit && this.#ofText);
-	/** Tells whether they could be, were Edit values on. */
+	/** Tells whether they could be, were Edit on. */
 	readonly #couldBe = $derived.by(() => {
 		const { edit, canEdit } = this.#host.settings;
 		return !edit && !!canEdit && this.#ofText;
@@ -88,7 +88,7 @@ export class CellEditing {
 	);
 
 	/**
-	 * Says at a cell that Edit values is off, or why the cell can't be changed even with it on; tells whether it
+	 * Says at a cell that Edit is off, or why the cell can't be changed even with it on; tells whether it
 	 * said so.
 	 */
 	sayOff(row: Row, c: ColumnKey): boolean {
@@ -142,7 +142,7 @@ export class CellEditing {
 	/**
 	 * Changes the cell a click landed on, or says why it can't be; tells whether it did. A cell that opens in
 	 * the row below is left to its arrow, or to the click that opened it. A link in a cell is text while
-	 * Edit values is on (.au-editing), and a click on it is one on the text.
+	 * Edit is on (.au-editing), and a click on it is one on the text.
 	 */
 	press = (e: MouseEvent): boolean => {
 		const { selection: sel, grid } = this.#host;
@@ -172,7 +172,7 @@ export class CellEditing {
 
 	/**
 	 * Tells whether a row shows a column's value on a line of its own under it, or on its card. An empty
-	 * one takes no line, but while Edit values is on: there it can be filled.
+	 * one takes no line, but while Edit is on: there it can be filled.
 	 */
 	detailShown(row: Row, c: ColumnKey) {
 		return (

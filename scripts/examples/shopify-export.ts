@@ -365,7 +365,7 @@ Here they show as written, and stay so when you change a price.
 
 ## Change a price
 
-Double-click a price, type another, and press Enter. Only those characters change in the file.`,
+Press E to turn on **Edit**, click a price, type another, and press Enter. Only those characters change in the file.`,
 		{ fence: 'csv', name: 'products', text: first },
 		`## The export a week later
 

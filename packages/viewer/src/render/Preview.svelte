@@ -229,9 +229,9 @@
 		source?: DocSource;
 		/** Holds the text `value` was read from, when the host has it: a value shown as code shows it as written. */
 		text?: DocumentText;
-		/** Edits a value in place while Edit values is on, for a host that writes the text (see ValueEditing). */
+		/** Edits a value in place while Edit is on, for a host that writes the text (see ValueEditing). */
 		edit?: ValueEditing;
-		/** Tells what of the document could be changed, Edit values on or off; unset where the host can't write it. */
+		/** Tells what of the document could be changed, Edit on or off; unset where the host can't write it. */
 		canEdit?: EditableParts;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click

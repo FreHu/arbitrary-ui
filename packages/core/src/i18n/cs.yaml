@@ -1220,7 +1220,7 @@ files:
   pickerData: 'Datové soubory'
   notRead: 'Soubory {format} se tu nečtou.'
   notReadSheet: 'Soubory {format} se tu nečtou. Uložte ho jako XLSX nebo CSV a otevře se.'
-  # Warning toast when Edit values is turned on for a file the browser won't let web pages write,
+  # Warning toast when Edit is turned on for a file the browser won't let web pages write,
   # as it keeps them out of some folders: changes can be made but not saved. {name} is the file's name.
   editBlocked: 'Změny v „{name}“ nejde uložit: prohlížeč blokuje úpravy skrytých domovských složek (jako .claude) a složek s programy nebo nastavením. Upravte ho v jiném editoru.'
   # Reason inside common.failed ("That didn't work: {reason}. …") when saving such a file is refused.
@@ -2764,7 +2764,7 @@ testReport:
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.
 value:
-  # Screen-reader name of the button that changes a value in place, on each value while Edit values is
+  # Screen-reader name of the button that changes a value in place, on each value while Edit is
   # on. {name} is the field's label, or a list item's place (listItem below).
   changeValue: 'Upravit „{name}“'
   # Names an item of a list of plain values by its place, counted from 1, for screen readers.
@@ -2982,7 +2982,7 @@ value:
   markdownInsert: 'Přidat text sem'
   markdownInsertBlock: 'Přidat blok…'
   markdownInsertHint: 'Napište sem odstavec, seznam nebo nadpis, nebo napište / pro tabulku, upozornění či blok kódu.'
-  markdownEmpty: 'Tento soubor je prázdný. Zapněte Upravit hodnoty (E) a můžete do něj psát.'
+  markdownEmpty: 'Tento soubor je prázdný. Zapněte úpravy (E) a můžete do něj psát.'
   markdownInsertPlaceholder: 'Pište, nebo / pro blok'
   markdownBlockNameHint: 'Možnosti v souboru aui dosáhnou na tento blok podle názvu, jako $.blocks.název. Přejmenování přejmenuje i je.'
   markdownEditBroke: 'S tímto textem by se zbytek souboru četl jinak, jako po neuzavřeném bloku kódu. Uzavřete ho, nebo stiskněte Esc.'
@@ -3192,12 +3192,13 @@ carried:
 
 # The whole document, as the preview shows it.
 document:
-  # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
-  # value (a table's cell, an object's field) opens it as a field, and what is typed is written into the file.
-  edit: 'Upravit hodnoty'
-  # Its tooltip: what it does, its key, the way to change one value without it, and how to take a change
-  # back. Not when a change is saved: that differs from one place to another.
-  editTitle: 'Upravovat hodnoty (E): stačí na hodnotu kliknout. Bez zapnutí ji upravíte dvojklikem. Ctrl+Z vrátí změnu zpět.'
+  # Icon button (a pencil) above the document that turns editing on and off: a mode, on or off, not a command.
+  # While on, a click on a value or a text opens it as a field, and what is typed is written into the file.
+  # While off, nothing on the page changes the file. Other messages name this button.
+  edit: 'Upravit'
+  # Its tooltip: what it does, its key, and how to take a change back. Not when a change is saved: that
+  # differs from one place to another.
+  editTitle: 'Upravit (E): na hodnotu nebo text stačí kliknout. Ctrl+Z vrátí změnu zpět.'
   # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
   headingEdit: 'Upravit nadpis (F2)'
   # Screen-reader name of that field. The document may have no heading yet.
@@ -3570,11 +3571,8 @@ keys:
   menuChoose: 'Vybrat'
   menuClose: 'Zavřít a vrátit se, kde jste byli'
   # Group of keys for changing values in place.
-  edit: 'Úpravy hodnot'
-  editToggle: 'Zapnout nebo vypnout úpravy hodnot'
-  # In place of a key, in the same list: the mouse's double-click, on a value.
-  doubleClick: 'Dvojklik'
-  editOne: 'Upravit jednu hodnotu, i když jsou úpravy hodnot vypnuté'
+  edit: 'Úpravy'
+  editToggle: 'Zapnout nebo vypnout úpravy'
   # On a table's cursor cell, or on a value Tab reached outside a table.
   editCell: 'Upravit hodnotu, na které je klávesnice; kliknutím upravíte kteroukoli'
   # Enter and Shift+Enter inside a value's field. Only in a table do they move.

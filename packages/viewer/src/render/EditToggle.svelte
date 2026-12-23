@@ -1,4 +1,4 @@
-<!-- Edit values: turns changing a table's values in place on and off, from its button or E. -->
+<!-- Edit: turns changing a table's values in place on and off, from its button or E. -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import IconPencil from '~icons/lucide/pencil';

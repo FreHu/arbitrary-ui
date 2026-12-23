@@ -60,7 +60,7 @@ describe('A file past VS Code’s 50 MB limit', () => {
 			await step('turn editing on and change the first amount');
 			const file = join(folder, 'orders-60mb.csv');
 			const size = (await stat(file)).size;
-			await view.getByRole('button', { name: 'Edit values' }).click();
+			await view.getByRole('button', { name: 'Edit', exact: true }).click();
 			await view.locator('td[data-key="amount"]').first().click();
 			const field = view.getByRole('textbox', {
 				name: 'Amount, as written in the file'

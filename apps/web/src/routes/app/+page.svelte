@@ -332,7 +332,7 @@
 	);
 	/**
 	 * Says a file is open and empty: there is nothing to show but its text, and nothing to do but write
-	 * it. Not a markdown file: its preview takes the writing (Edit values, Add text here).
+	 * it. Not a markdown file: its preview takes the writing (Edit, Add text here).
 	 */
 	const emptyFile = $derived(
 		(!!ws.current || shown.opened.length > 0)
@@ -1212,10 +1212,10 @@
 	/** Holds what the reader chose in the preview, and those choices as edits: the document's own, so another starts with none. */
 	const viewEdits = $derived(shown.written.viewEdits);
 
-	/** Says the reader turned Edit values on; it stays on from one document to the next. */
+	/** Says the reader turned Edit on; it stays on from one document to the next. */
 	let editing = $state(false);
 
-	/** Turns Edit values on or off; turned on for a file the browser won't let the page save, says so then. */
+	/** Turns Edit on or off; turned on for a file the browser won't let the page save, says so then. */
 	function setEditing(on: boolean) {
 		editing = on;
 		if (on) sayIfRefused();
@@ -1235,7 +1235,7 @@
 		);
 	}
 
-	/** Tells whether the preview may change the document's values in its text (Edit values shows). */
+	/** Tells whether the preview may change the document's values in its text (Edit shows). */
 	const canEdit = $derived(
 		shown.writesInPlace && parsed.hasValue && editsInPlace(parsed.format)
 	);
@@ -2439,7 +2439,7 @@
 				gap: 0.5rem;
 			}
 		}
-		/* Edit values: an icon as wide as the header's others; lit while editing is on, as a pressed button. */
+		/* Edit: an icon as wide as the header's others; lit while editing is on, as a pressed button. */
 		.tools :global(.edit-values) {
 			display: inline-flex;
 			align-items: center;

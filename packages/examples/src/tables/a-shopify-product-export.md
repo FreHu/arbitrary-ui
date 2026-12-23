@@ -16,7 +16,7 @@ Here they show as written, and stay so when you change a price.
 
 ## Change a price
 
-Double-click a price, type another, and press Enter. Only those characters change in the file.
+Press E to turn on **Edit**, click a price, type another, and press Enter. Only those characters change in the file.
 
 ```csv #products
 Title,URL handle,Description,Vendor,Product category,Type,Tags,Published on online store,Status,SKU,Barcodes,Option1 name,Option1 value,Option1 LinkedTo,Option2 name,Option2 value,Option2 LinkedTo,Option3 name,Option3 value,Option3 LinkedTo,Price,Compare-at price,Cost per item,Charge tax,Inventory tracker,Inventory quantity,Continue selling when out of stock,Weight value (grams),Weight unit for display,Requires shipping,Fulfillment service,Product image URL,Image position,Image alt text,Variant image URL,Gift card,SEO title,SEO description,Google Shopping / Google Product Category,Google Shopping / Gender,Google Shopping / Age Group,Google Shopping / MPN,Google Shopping / Condition,Google Shopping / Custom Product,Material (product.metafields.custom.material),Included / Czechia,Price / International,Compare-at price / International,Included / International

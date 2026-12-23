@@ -2228,7 +2228,12 @@ describe('values changed in the preview', () => {
 
 	it('change the text, unsaved until Save writes the file; Ctrl+Z takes the last one back', async () => {
 		const field = await openStock();
-		await page.getByRole('button', { name: t('document.edit') }).click();
+		await page
+			.getByRole('button', {
+				name: t('document.edit'),
+				exact: true
+			})
+			.click();
 		price(0).click();
 		await userEvent.fill(field, '11.255');
 		await userEvent.keyboard('{Enter}');
@@ -2250,7 +2255,7 @@ describe('values changed in the preview', () => {
 		await expect.poll(onDisk).toBe(STOCK.replace('10.50', '11.255'));
 	});
 
-	it('start only with Edit values on, which says so for a file the browser won’t save', async () => {
+	it('start only with Edit on, which says so for a file the browser won’t save', async () => {
 		const field = await openStock();
 		// Refused as Chrome refuses a hidden home folder.
 		const refused = vi
@@ -2262,13 +2267,21 @@ describe('values changed in the preview', () => {
 		await new Promise((r) => setTimeout(r, 100));
 		expect(field.query()).toBeNull();
 		expect(said.query()).toBeNull();
-		await page.getByRole('button', { name: t('document.edit') }).click();
+		await page
+			.getByRole('button', {
+				name: t('document.edit'),
+				exact: true
+			})
+			.click();
 		await expect.element(said).toBeVisible();
 	});
 
 	it('aren’t offered for files compared, and are for one file', async () => {
 		await openApp({}, NOTHING_KEPT);
-		const edit = page.getByRole('button', { name: t('document.edit') });
+		const edit = page.getByRole('button', {
+			name: t('document.edit'),
+			exact: true
+		});
 		openFiles({ 'a.json': '[{"x":1}]', 'b.json': '[{"x":2}]' });
 		await expect.poll(() => document.querySelector('.au-table')).not.toBeNull();
 		expect(edit.query()).toBeNull();

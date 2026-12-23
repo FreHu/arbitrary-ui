@@ -246,7 +246,7 @@ describe('the preview of a data file', () => {
 			await shoot(page, 'views-5-preview-again');
 		}));
 
-	test("the top line holds Edit values and the document's search, level with Show as and the display settings", () =>
+	test("the top line holds Edit and the document's search, level with Show as and the display settings", () =>
 		vs.run('top-line', async ({ page, step }) => {
 			await step('a markdown file and its preview');
 			await openFile(page, 'markdown-basics.md');
@@ -274,7 +274,7 @@ describe('the preview of a data file', () => {
 			const row = await controls(view);
 			assert.deepEqual(
 				row.map((c) => c.name),
-				['Edit values', 'Search the document', 'Show as', 'Display settings'],
+				['Edit', 'Search the document', 'Show as', 'Display settings'],
 				JSON.stringify(row)
 			);
 			for (const c of row) {

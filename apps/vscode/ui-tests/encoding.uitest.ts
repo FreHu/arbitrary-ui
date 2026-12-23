@@ -27,13 +27,13 @@ describe('values in a windows-1252 file', () => {
 				readFileSync(join(folder, name), 'latin1');
 			writeFileSync(join(folder, 'latin.json'), LATIN_JSON, 'latin1');
 			writeFileSync(join(folder, 'latin.csv'), LATIN_CSV, 'latin1');
-			/** Changes the first name in the preview of `file`, which shows `held`, with Edit values on. */
+			/** Changes the first name in the preview of `file`, which shows `held`, with Edit on. */
 			const change = async (file: string, held: string, to: string) => {
 				await openFile(page, file);
 				await runCommand(page, 'Open Arbitrary UI to the Side');
 				const view = preview(page);
 				await previewShows(view, held);
-				const edit = view.getByRole('button', { name: 'Edit values' });
+				const edit = view.getByRole('button', { name: 'Edit', exact: true });
 				if ((await edit.getAttribute('aria-pressed')) !== 'true')
 					await edit.click();
 				await view.locator('td[data-key="name"]').first().click();

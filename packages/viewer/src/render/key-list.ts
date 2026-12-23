@@ -22,7 +22,7 @@ export interface KeyGroup {
 /**
  * Lists the viewer's own keys: tables, charts, menus. `jumps`: the host shows a value in its text
  * (Alt+click), so Alt+Enter does too. `edits`: the host writes values changed in place, and turns
- * that on and off with E as with its Edit values button.
+ * that on and off with E as with its Edit button.
  */
 export function viewerKeys(jumps: boolean, edits = false): KeyGroup[] {
 	return [
@@ -52,7 +52,6 @@ export function viewerKeys(jumps: boolean, edits = false): KeyGroup[] {
 						place: 'edit',
 						title: t('keys.edit'),
 						lines: [
-							{ keys: [t('keys.doubleClick')], does: t('keys.editOne') },
 							{ keys: ['E'], does: t('keys.editToggle') },
 							{ keys: ['F2', 'Enter'], does: t('keys.editCell') },
 							{ keys: ['Enter', 'Shift+Enter'], does: t('keys.editKeep') },

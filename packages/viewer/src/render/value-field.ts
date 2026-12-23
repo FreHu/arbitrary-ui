@@ -56,7 +56,7 @@ export function readonlyReason(
 	return s.maskedAt?.(path) ? t('value.editMasked') : undefined;
 }
 
-/** Says why a value can't be changed, asking the text too; undefined where it can, with Edit values on or off. */
+/** Says why a value can't be changed, asking the text too; undefined where it can, with Edit on or off. */
 export const refusalOf = (
 	s: RenderSettings,
 	{ why, path, value }: ShownValue
