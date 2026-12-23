@@ -2,7 +2,7 @@
 	"name": "arbitrary-ui",
 	"description": "Exports a JSON, YAML, TOML, XML, CSV, Parquet, Excel, log or markdown file as one self-contained page: tables, charts, graphs, formatted values, as Arbitrary UI shows it.",
 	"license": "SEE LICENSE IN LICENSE.md",
-	"version": "0.17.1",
+	"version": "0.18.0",
 	"type": "module",
 	"homepage": "https://ui.arbitrary.one/",
 	"repository": {
