@@ -28,6 +28,7 @@ import {
 	type TreeGroup
 } from '@arbitrary-ui/core/infer/shapes/tree';
 import { copyText } from '../clipboard';
+import { canSave } from '../download';
 import {
 	chartItems,
 	columnMenuItems,
@@ -977,7 +978,7 @@ export class TableMenus {
 							this.menu = { x: at.x, y: at.y, copyAs: 'all' };
 						});
 					},
-					download: () => h.downloadCsv()
+					...(canSave() && { download: () => h.downloadCsv() })
 				}
 			},
 			code: h.code(),

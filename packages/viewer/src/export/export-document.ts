@@ -1,0 +1,387 @@
+// Turns what a host shows of a document into what Export saves: the interactive page, the data and its
+// settings zipped, a copy with the added columns. Every host that exports goes through here (the web app,
+// the preview page's toolbar), so the masks, what is refused and what is said are the same in each. A host
+// adds the page's code (ExportHost.runtime), the files beside the data (DocumentToExport.folder) and its way
+// of saving (useSaver).
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import {
+	loadLanguage,
+	resolvedCatalog,
+	type Catalog
+} from '@arbitrary-ui/core/i18n/index';
+import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import {
+	exportedPart,
+	holdsMasked,
+	masked
+} from '@arbitrary-ui/core/infer/as-shown';
+import {
+	auiReads,
+	selectQuery,
+	type AuiOptions
+} from '@arbitrary-ui/core/infer/aui';
+import {
+	canCopyWithAddedFields,
+	copiedAs,
+	copyWithAddedFields
+} from '@arbitrary-ui/core/infer/data-copy';
+import type { LogFormat } from '@arbitrary-ui/core/infer/formats/logs';
+import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
+import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import type { InputFile } from '@arbitrary-ui/core/input/combine';
+import type { ReadFile } from '@arbitrary-ui/core/input/decode';
+import { baseName } from '@arbitrary-ui/core/input/file-name';
+import { unusedFolderMaskNotes } from '@arbitrary-ui/core/input/folder-masks';
+import { HiddenValues } from '@arbitrary-ui/core/input/hidden-values';
+import { masksOf } from '@arbitrary-ui/core/input/masked-file';
+import { namesApart } from '@arbitrary-ui/core/input/open-together';
+import { FOLDER_AUI, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
+import { unusedEntryNotes } from '@arbitrary-ui/core/input/sidecar-options';
+import {
+	asOpened,
+	comparisonFiles,
+	workFilesWith,
+	type WorkDoc
+} from '@arbitrary-ui/core/input/work-files';
+import type { ZipFile } from '@arbitrary-ui/core/input/zip';
+import type { DocumentPart } from '@arbitrary-ui/core/plugins';
+import type { Saved } from '../render/download';
+import { selectOnce } from '../render/table/query-select.svelte.ts';
+import { toast } from '../render/toast';
+import type { ViewerSettings } from '../types';
+import { downloadDataCopy, downloadPage, downloadWorkFiles } from './download';
+import type { ExportAs } from './export-as';
+import type { PageOptions } from './page';
+
+/** Holds several files open as one comparison: what the zip holds while it's unchanged. */
+export interface ComparedFiles {
+	/** Lists every file opened together, sidecars and those left out included. */
+	files: (ReadFile | InputFile)[];
+	text: string;
+	auiText: string;
+}
+
+/** Holds what an export takes of a document, as it is when the export starts. */
+export interface DocumentToExport {
+	/** Holds the data and what lies beside it; `name` is the data's file name, `options` those shown. */
+	work: WorkDoc;
+	/** Holds the page's title, for an exported page and a zip's name. */
+	title: string;
+	/** Holds the name printed under the document. */
+	printedName: string;
+	/** Holds how the preview shows the document, and so how an exported page shows it. */
+	settings: ViewerSettings;
+	format: TextFormat;
+	/** Names the aui file whose text `work.auiText` is. */
+	auiName: string;
+	/** Holds the data file itself, where what shows is read from its bytes. */
+	original?: Blob;
+	/** Names that file once its text was typed over: `work` then holds the typed JSON. */
+	editedFrom?: string;
+	/** Says which format a log is in. */
+	log?: LogFormat;
+	/** Says the data holds only the first items of its file, read in part. */
+	part?: DocumentPart;
+	/** Holds why the text doesn't read, while it is half typed. */
+	error?: string;
+	/** Says which masks hide nothing in it, a sentence each. */
+	maskNotes?: readonly string[];
+	/** Holds what goes under the reader's options: the schema's, a YAML file's comments. */
+	underOptions?: AuiOptions;
+	comparison?: ComparedFiles;
+	/** Gives the folder the document was read from, whose files it names an exported page carries. */
+	folder?: () => Promise<PageOptions['folder']>;
+}
+
+/** Holds what exporting takes from the host beside the document. */
+export interface ExportHost {
+	/** Gives the exported page's own script and styles, which `npm run build:export` builds. */
+	runtime: () => Promise<{ js: string; css: string }>;
+	/** Holds catalogs beyond the bundled ones. */
+	catalogs?: Record<string, Catalog>;
+	/** Holds the reader's locale, which an old encoding is guessed by. */
+	locale?: string;
+}
+
+/** Holds what became of an export, and what to say of it once it is saved (sayNotes). */
+export interface Exported {
+	saved: Saved;
+	notes: string[];
+}
+
+/** Lists the ways to export that write a file here; a host prints a PDF and makes a schema itself. */
+export type FileExport = Extract<ExportAs, 'page' | 'files' | 'fields'>;
+
+/** Says which of the ways to export a document has, and what to say under a choice. */
+export interface ExportChoicesOf {
+	can: Record<'files' | 'fields', boolean>;
+	/** Says why a choice is off for this document, or what it writes instead. */
+	hints: Partial<Record<ExportAs, string>>;
+}
+
+/** Works out which ways to export `d` has. */
+export function exportChoicesOf(d: DocumentToExport): ExportChoicesOf {
+	const files = filesHint(d);
+	const fields = fieldsHint(d);
+	return {
+		can: {
+			// A file of bytes can't be written back masked: zipped as it is, it would give the values away.
+			files: !givesAway(d),
+			// A copy needs text that reads: half-typed, there's only the last good rendering. It needs columns
+			// too, in a format that can be written: not a file of bytes, not text read as text.
+			fields:
+				!d.error
+				&& !d.original
+				&& typeof d.work.value !== 'string'
+				&& canCopyWithAddedFields(d.work.name)
+		},
+		hints: { ...(files && { files }), ...(fields && { fields }) }
+	};
+}
+
+/**
+ * Says, near `near`, which aui file of `d` doesn't read, and tells whether one doesn't: its masks aren't known
+ * then, so nothing of the document may be saved.
+ */
+export function masksUnknown(
+	d: DocumentToExport,
+	near?: Element | null
+): boolean {
+	const file = unreadAui(d);
+	if (file !== undefined)
+		toast(t('app.exportAuiInvalid', { file }), near, {
+			tone: 'error',
+			ms: 12000
+		});
+	return file !== undefined;
+}
+
+/** Words the question asked before a page or a PDF of a file read in part, which holds that part alone. */
+export function partQuestion({ shown, total }: DocumentPart) {
+	const n = (count: number) => formatCount(count, uiLanguage());
+	return {
+		title: t('app.exportPartTitle'),
+		body: t('app.exportPartBody', {
+			n: n(shown),
+			count: shown,
+			total: n(total)
+		}),
+		yes: t('app.exportPartNow')
+	};
+}
+
+/** Exports `d` as `as` says and saves it. Its masks must be known (masksUnknown). */
+export function exportDocument(
+	as: FileExport,
+	d: DocumentToExport,
+	host: ExportHost
+): Promise<Exported> {
+	if (as === 'files') return zipExport(d, host);
+	if (as === 'fields') return fieldsExport(d, host);
+	return pageExport(d, host);
+}
+
+/** Says, near `near`, what an export left out and why: long enough to read, as the file is saved already. */
+export function sayNotes(said: readonly string[], near?: Element | null) {
+	// The preview and the files carried may name the same mask.
+	const notes = [...new Set(said)];
+	if (notes.length)
+		toast(notes.join(' '), near, {
+			tone: 'warn',
+			ms: 8000 + 4000 * notes.length
+		});
+}
+
+/**
+ * Saves the page as one HTML file that shows the document as the preview does: what the select
+ * option found, masked, and nothing else of it.
+ */
+async function pageExport(
+	d: DocumentToExport,
+	host: ExportHost
+): Promise<Exported> {
+	const language = d.settings.language;
+	// The page carries its language's words alone: they must have loaded.
+	await loadLanguage(language);
+	const { value, auiOptions } = d.work;
+	const query = selectQuery(auiOptions, value instanceof MarkdownDoc);
+	const found = query ? await selectOnce(value, query) : undefined;
+	const part = exportedPart(
+		value,
+		auiOptions,
+		[],
+		found && !('error' in found) ? found.matches : undefined
+	);
+	const selected = part.auiOptions !== auiOptions;
+	const hidden = new HiddenValues();
+	hidden.add(value, masked(value, auiOptions));
+	const folder = await d.folder?.();
+	const { saved, notes } = await downloadPage(
+		host.runtime,
+		{
+			...d.settings,
+			// The schema describes the whole file: the page would flag the part against it.
+			...(selected && { schema: undefined, schemaFiles: undefined }),
+			title: hidden.inText(d.title),
+			fileName: d.printedName,
+			...part,
+			log: d.format === 'log',
+			...(d.part && { part: d.part }),
+			catalogs: { [language]: resolvedCatalog(language, host.catalogs) }
+		},
+		{ hidden, folder }
+	);
+	return {
+		saved,
+		notes: [...(await maskNotesOf(d, folder, host.locale)), ...notes]
+	};
+}
+
+/**
+ * Zips the data and what lies beside it, as they are in the preview now, with the files the data names
+ * by path (a markdown page's embeds and their aui files, images, songs), as an exported page
+ * carries them: unzipped, the page reads them where it names them.
+ */
+async function zipExport(
+	d: DocumentToExport,
+	host: ExportHost
+): Promise<Exported> {
+	const { work, title, comparison: c } = d;
+	const folder = await d.folder?.();
+	if (c) {
+		// Files of one name keep their folders, which may say their languages.
+		const names = namesApart(c.files);
+		const files = await Promise.all(c.files.map(zipped));
+		const saved = await downloadWorkFiles(
+			title,
+			comparisonFiles(
+				{ ...c, files: files.map((f, i) => ({ ...f, name: names[i] })) },
+				work
+			)
+		);
+		return { saved, notes: await maskNotesOf(d, folder, host.locale) };
+	}
+	const bytes = d.original && new Uint8Array(await d.original.arrayBuffer());
+	const { files, notes } = await workFilesWith(
+		{ ...work, ...(bytes && { original: bytes }) },
+		folder,
+		host.locale
+	);
+	const saved = await downloadWorkFiles(title, files);
+	return {
+		saved,
+		notes: [...(await maskNotesOf(d, folder, host.locale)), ...notes]
+	};
+}
+
+/** Saves the data again, in its format, with the columns its options add as real fields. */
+async function fieldsExport(
+	d: DocumentToExport,
+	host: ExportHost
+): Promise<Exported> {
+	const { work, underOptions } = d;
+	const copy = copyWithAddedFields(
+		work.text,
+		work.name,
+		work.auiOptions,
+		underOptions
+	);
+	if (!copy) return { saved: 'cancelled', notes: [] };
+	const saved = await downloadDataCopy(copy);
+	return {
+		saved,
+		notes: await maskNotesOf(d, await d.folder?.(), host.locale)
+	};
+}
+
+/**
+ * Says which masks hide nothing: those the preview named, a folder's entries for files that aren't there,
+ * and a folder's masks no file there has a field for. `from` is the folder `d.folder` gives.
+ */
+export async function maskNotesOf(
+	{ maskNotes = [], work, comparison }: DocumentToExport,
+	from: PageOptions['folder'],
+	locale?: string
+): Promise<string[]> {
+	const auis = from?.files.length ? (work.folderAui ?? []) : [];
+	const names = from?.files.map((path) => baseName(path)) ?? [];
+	// Files compared may come from several folders, whose others aren't listed.
+	const [aui] = comparison ? [] : auis;
+	return [
+		...maskNotes,
+		...auis.flatMap((f) => unusedEntryNotes(f, names)),
+		...(from && aui
+			? await unusedFolderMaskNotes(
+					aui,
+					from.files.filter((path) => !path.includes('/')),
+					from.read,
+					work.name,
+					locale
+				)
+			: [])
+	];
+}
+
+/** Returns a file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */
+async function zipped(f: ReadFile | InputFile): Promise<ZipFile> {
+	if ('text' in f) return { name: f.name, data: f.text };
+	if (f.file && !f.bytes.length)
+		return { name: f.name, data: new Uint8Array(await f.file.arrayBuffer()) };
+	return { name: f.name, data: f.bytes };
+}
+
+/** Names the first aui file of `d` that doesn't read: its own, a folder's, a compared file's. */
+function unreadAui({ work, auiName, comparison }: DocumentToExport) {
+	return [
+		{ name: auiName, text: work.auiText },
+		...(work.folderAui ?? []).map((f) => ({
+			name: f.path || FOLDER_AUI,
+			text: f.text
+		})),
+		...(comparison?.files ?? [])
+			.filter((f) => isAuiFile(f.name))
+			.map((f) => ({
+				name: f.name,
+				text: 'text' in f ? f.text : f.decoded.text
+			}))
+	].find((f) => !auiReads(f.text))?.name;
+}
+
+/**
+ * Tells whether a zip of `d`'s own bytes would hand out what a mask hides. Of a file read in part, a mask
+ * may hide a value further on.
+ */
+function givesAway({ original, part, work }: DocumentToExport) {
+	const { value, auiOptions } = work;
+	return (
+		!!original
+		&& (holdsMasked(value, auiOptions) || (!!part && !!masksOf(auiOptions)))
+	);
+}
+
+/** Says why the zip is off, or that the data goes into it as JSON. */
+function filesHint(d: DocumentToExport) {
+	const { work, comparison } = d;
+	if (givesAway(d)) return t('app.exportZipMasked');
+	if (comparison)
+		return asOpened(comparison, work) ? undefined : t('app.exportZipCombined');
+	if (d.editedFrom) return t('app.exportZipEdited');
+	// A markdown file is masked as itself, everything else as JSON.
+	return !/\.json$/i.test(work.name)
+		&& !(work.value instanceof MarkdownDoc)
+		&& holdsMasked(work.value, work.auiOptions)
+		? t('app.exportZipAsJson')
+		: undefined;
+}
+
+/** Says why the copy with added columns is off, or which other format it is written in. */
+function fieldsHint(d: DocumentToExport) {
+	const { work, original, editedFrom, format, log } = d;
+	if (original) return t('app.exportFieldsNotWritten');
+	if (typeof work.value === 'string') return t('app.exportFieldsText');
+	if (editedFrom) return t('app.exportFieldsEdited');
+	if (!canCopyWithAddedFields(work.name)) return undefined;
+	const to = copiedAs({ format, log, value: work.value });
+	if (to === 'ndjson') return t('app.exportFieldsAsLines');
+	return to && t('app.exportFieldsAsJson', { format: format.toUpperCase() });
+}

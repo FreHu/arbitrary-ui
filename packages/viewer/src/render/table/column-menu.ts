@@ -261,7 +261,7 @@ export function columnMenuItems(o: {
 		text: (text: string) => void;
 		/** Copies the column's values; unset without a column. */
 		column?: (separator: string) => void;
-		items: { copyAs: () => void; download: () => void };
+		items: { copyAs: () => void; download?: () => void };
 	};
 	code?: () => void;
 	/** Reads a CSV's first line as data or as the header; unset for any other table. */

@@ -5,6 +5,7 @@ import IconCopy from '~icons/lucide/copy';
 import IconDownload from '~icons/lucide/download';
 import { wrapIndex } from './clamp';
 import type { FieldKind } from './field-kinds';
+import { canSave } from './download';
 import { focusedNear } from './shadow';
 
 /** Finds the menu's enabled items, and where the keyboard is among them; the index is -1 when it is on none. */
@@ -124,7 +125,7 @@ export function openAt(e: MouseEvent): { x: number; y: number } {
 	return { x: e.clientX, y: e.clientY };
 }
 
-/** Builds a menu line taking a chart or drawing along: `{label}: Copy · Download`. */
+/** Builds a menu line taking a chart or drawing along: `{label}: Copy · Download`, only Copy where the page can't save. */
 export function takeAlong(
 	label: string,
 	copy: () => void,
@@ -138,11 +139,15 @@ export function takeAlong(
 				icon: IconCopy,
 				onclick: copy
 			},
-			{
-				label: t('menu.download'),
-				icon: IconDownload,
-				onclick: download
-			}
+			...(canSave()
+				? [
+						{
+							label: t('menu.download'),
+							icon: IconDownload,
+							onclick: download
+						}
+					]
+				: [])
 		]
 	};
 }

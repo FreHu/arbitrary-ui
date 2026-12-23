@@ -6,10 +6,10 @@
 		exportAllowed,
 		exportNext,
 		type ExportAs
-	} from './export-as.ts';
+	} from '../export/export-as.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
+	import { tooltip } from './tooltip.svelte.ts';
 	import ExportChoices from './ExportChoices.svelte';
 
 	let {

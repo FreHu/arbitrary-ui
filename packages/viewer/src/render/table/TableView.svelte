@@ -82,7 +82,7 @@
 	import EmptyValue from '../EmptyValue.svelte';
 	import FieldIcon from '../FieldIcon.svelte';
 	import { copyFormats, copyText, fillCopy } from '../clipboard';
-	import { downloadCsvFile } from '../download';
+	import { canSave, downloadCsvFile } from '../download';
 	import FilterChips from './FilterChips.svelte';
 	import TablePopups from './TablePopups.svelte';
 	import GroupedTable from './GroupedTable.svelte';
@@ -1402,7 +1402,9 @@
 						copyFormats(copied(pickedRows), box);
 					}}
 					oncopyas={(at) => menus.openCopyAs(at)}
-					ondownload={() => downloadCsvFile('table.csv', pickedCsv())}
+					ondownload={canSave()
+						? () => downloadCsvFile('table.csv', pickedCsv())
+						: undefined}
 					commands={menus.pickedOn(sel.rows)}
 				/>
 			{/if}

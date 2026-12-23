@@ -67,13 +67,14 @@ import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 
 /**
  * Builds the one line of everything copyable: the right-clicked cell's value, the column's values one per
- * line or comma separated, and the matching items in a format picked next, or downloaded as CSV.
+ * line or comma separated, and the matching items in a format picked next, or downloaded as CSV (`download`,
+ * unset where the page can't save).
  */
 export function copyItem(o: {
 	value?: string;
 	copy: (text: string) => void;
 	column?: (separator: string) => void;
-	items: { copyAs: () => void; download: () => void };
+	items: { copyAs: () => void; download?: () => void };
 }): MenuItem {
 	const options: MenuOption[] = [];
 	const { value, column } = o;
@@ -88,20 +89,19 @@ export function copyItem(o: {
 			{ label: t('menu.copyOnePerLine'), onclick: () => column('\n') },
 			{ label: t('menu.copyCommaSeparated'), onclick: () => column(', ') }
 		);
-	options.push(
-		{
-			label: t('menu.copyItemsAs'),
-			icon: IconCopy,
-			title: t('menu.copyItemsAsTitle'),
-			onclick: o.items.copyAs
-		},
-		{
+	options.push({
+		label: t('menu.copyItemsAs'),
+		icon: IconCopy,
+		title: t('menu.copyItemsAsTitle'),
+		onclick: o.items.copyAs
+	});
+	if (o.items.download)
+		options.push({
 			label: t('menu.download'),
 			icon: IconDownload,
 			title: t('menu.downloadTitle'),
 			onclick: o.items.download
-		}
-	);
+		});
 	return { label: t('common.copy'), options };
 }
 

@@ -32,8 +32,8 @@
 		oncopy: () => void;
 		/** Opens Copy as… under the button. */
 		oncopyas: (at: Element) => void;
-		/** Downloads what is picked as CSV. */
-		ondownload: () => void;
+		/** Downloads what is picked as CSV; unset where the page can't save. */
+		ondownload?: () => void;
 		/** Lists the host's commands on all the picked rows. */
 		commands: readonly RowCommand[];
 	} = $props();
@@ -72,16 +72,18 @@
 	>
 		<span>{t('table.copyAsButton')}</span>
 	</button>
-	<button
-		class="{ICON_BUTTON} csv"
-		disabled={!canCopy}
-		aria-label={t('table.downloadCsv')}
-		{@attach tooltip(() => t('table.downloadCsv'))}
-		onclick={ondownload}
-	>
-		<IconDownload aria-hidden="true" />
-		<span>{t('table.csv')}</span>
-	</button>
+	{#if ondownload}
+		<button
+			class="{ICON_BUTTON} csv"
+			disabled={!canCopy}
+			aria-label={t('table.downloadCsv')}
+			{@attach tooltip(() => t('table.downloadCsv'))}
+			onclick={ondownload}
+		>
+			<IconDownload aria-hidden="true" />
+			<span>{t('table.csv')}</span>
+		</button>
+	{/if}
 	<SelectionActions
 		{sel}
 		{commands}

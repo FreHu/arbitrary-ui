@@ -10,12 +10,12 @@ import {
 	openSettings,
 	panelClick
 } from '@arbitrary-ui/viewer/render/table-testing';
-import { exported } from '../../export/download-testing';
+import { exported } from '@arbitrary-ui/viewer/export/download-testing';
 import Page from './+page.svelte';
 
 vi.mock(
-	'../../export/download.ts',
-	() => import('../../export/download-testing')
+	'@arbitrary-ui/viewer/export/download',
+	() => import('@arbitrary-ui/viewer/export/download-testing')
 );
 
 /** Opens the app on a file of two cards. */

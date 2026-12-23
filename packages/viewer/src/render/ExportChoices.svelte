@@ -4,9 +4,9 @@
 	generics="Id extends string"
 >
 	import IconChevronDown from '~icons/lucide/chevron-down';
-	import { floating } from '@arbitrary-ui/viewer/render/floating';
-	import { menuKey } from '@arbitrary-ui/viewer/render/menu';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip.svelte.ts';
+	import { floating } from './floating';
+	import { menuKey } from './menu';
+	import { tooltip } from './tooltip.svelte.ts';
 
 	let {
 		choices,

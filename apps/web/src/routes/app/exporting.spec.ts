@@ -3,13 +3,14 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
-import { exported, zipped } from '../../export/download-testing';
+import { exported, zipped } from '@arbitrary-ui/viewer/export/download-testing';
 import { asked } from './ask.svelte';
-import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
+import type { DocumentToExport } from '@arbitrary-ui/viewer/export/export-document';
+import { Exporting } from './exporting.svelte.ts';
 
 vi.mock(
-	'../../export/download.ts',
-	() => import('../../export/download-testing')
+	'@arbitrary-ui/viewer/export/download',
+	() => import('@arbitrary-ui/viewer/export/download-testing')
 );
 const printed = vi.hoisted(() => vi.fn());
 vi.mock('@arbitrary-ui/viewer/render/printing.svelte.ts', () => ({
@@ -17,7 +18,7 @@ vi.mock('@arbitrary-ui/viewer/render/printing.svelte.ts', () => ({
 }));
 
 /** Builds what the page hands an export: `orders.json` holding two orders. */
-function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
+function doc(change: Partial<DocumentToExport> = {}): DocumentToExport {
 	const value = [{ id: 1 }, { id: 2 }];
 	return {
 		work: {
@@ -41,11 +42,14 @@ function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
 
 describe('Exporting', () => {
 	it('offers a copy and a schema only for one document that reads', () => {
-		const over = (d: ExportedDoc) =>
+		const over = (d: DocumentToExport) =>
 			new Exporting({} as Workspace, () => d, vi.fn());
-		expect(over(doc())).toMatchObject({ canFields: true, canSchema: true });
+		expect(over(doc())).toMatchObject({
+			choices: { can: { fields: true } },
+			canSchema: true
+		});
 		expect(over(doc({ error: 'Unexpected end' }))).toMatchObject({
-			canFields: false,
+			choices: { can: { fields: false } },
 			canSchema: false
 		});
 		const compared = doc({
@@ -151,13 +155,13 @@ describe('Exporting', () => {
 	});
 
 	/** Makes an export of `d`, as the page holds it. */
-	const over = (d: Partial<ExportedDoc>) =>
+	const over = (d: Partial<DocumentToExport>) =>
 		new Exporting(
 			{ catalogs: {} } as unknown as Workspace,
 			() => doc(d),
 			vi.fn()
 		);
-	const work = (change: Partial<ExportedDoc['work']>) => ({
+	const work = (change: Partial<DocumentToExport['work']>) => ({
 		...doc().work,
 		...change
 	});
@@ -167,7 +171,7 @@ describe('Exporting', () => {
 		zipped.length = 0;
 		const original = new File([new Uint8Array([80, 65, 82, 49])], 'a.parquet');
 		const ex = over({ original, work: work({ name: 'a.parquet' }) });
-		expect(ex.canFiles).toBe(true);
+		expect(ex.choices.can.files).toBe(true);
 		ex.run('files');
 		await vi.waitFor(() => expect(zipped).toHaveLength(1));
 		expect(zipped[0]).toEqual([
@@ -183,13 +187,19 @@ describe('Exporting', () => {
 			original,
 			work: work({ name: 'a.parquet', auiOptions: masks })
 		});
-		expect([masked.canFiles, masked.hints.files]).toEqual([false, why]);
+		expect([masked.choices.can.files, masked.choices.hints.files]).toEqual([
+			false,
+			why
+		]);
 		const inPart = over({
 			original,
 			part: { shown: 2, total: 9 },
 			work: work({ name: 'a.parquet', auiOptions: { b: { mask: 'redact' } } })
 		});
-		expect([inPart.canFiles, inPart.hints.files]).toEqual([false, why]);
+		expect([inPart.choices.can.files, inPart.choices.hints.files]).toEqual([
+			false,
+			why
+		]);
 	});
 
 	it('has the copy with added columns off where the file can’t be written back, and says why', () => {
@@ -197,37 +207,38 @@ describe('Exporting', () => {
 			original: new File([], 'a.docx'),
 			work: work({ name: 'a.docx', value: { file: 'a.docx' } })
 		});
-		expect([read.canFields, read.hints.fields]).toEqual([
+		expect([read.choices.can.fields, read.choices.hints.fields]).toEqual([
 			false,
 			t('app.exportFieldsNotWritten')
 		]);
 		const code = over({ work: work({ name: 'a.py', value: 'x = 1' }) });
-		expect([code.canFields, code.hints.fields]).toEqual([
+		expect([code.choices.can.fields, code.choices.hints.fields]).toEqual([
 			false,
 			t('app.exportFieldsText')
 		]);
 	});
 
 	it('says before the click where a file goes out as JSON', () => {
-		expect(over({}).hints).toEqual({});
-		expect(over({ format: 'xml' }).hints.fields).toBe(
+		expect(over({}).choices.hints).toEqual({});
+		expect(over({ format: 'xml' }).choices.hints.fields).toBe(
 			t('app.exportFieldsAsJson', { format: 'XML' })
 		);
-		expect(over({ format: 'log', log: 'plain' }).hints.fields).toBe(
+		expect(over({ format: 'log', log: 'plain' }).choices.hints.fields).toBe(
 			t('app.exportFieldsAsLines')
 		);
 		const csv = work({ name: 'a.csv', auiOptions: masks });
-		expect(over({ format: 'csv', work: csv }).hints.files).toBe(
+		expect(over({ format: 'csv', work: csv }).choices.hints.files).toBe(
 			t('app.exportZipAsJson')
 		);
 		expect(
-			over({ comparison: { files: [], text: 'x', auiText: '' } }).hints.files
+			over({ comparison: { files: [], text: 'x', auiText: '' } }).choices.hints
+				.files
 		).toBe(t('app.exportZipCombined'));
 		const edited = over({
 			editedFrom: 'a.parquet',
 			work: work({ name: 'a.json' })
 		});
-		expect([edited.hints.files, edited.hints.fields]).toEqual([
+		expect([edited.choices.hints.files, edited.choices.hints.fields]).toEqual([
 			t('app.exportZipEdited'),
 			t('app.exportFieldsEdited')
 		]);

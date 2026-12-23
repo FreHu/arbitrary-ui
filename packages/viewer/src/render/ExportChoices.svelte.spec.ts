@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { flushSync, mount, unmount } from 'svelte';
 import ExportChoices from './ExportChoices.svelte';
-import '@arbitrary-ui/viewer/render/layout.css';
+import './layout.css';
 
 /** Mounts the menu once for the whole file: vitest-browser-svelte's render is gone after each test. */
 function setup() {

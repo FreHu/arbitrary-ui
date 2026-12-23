@@ -1,4 +1,5 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { canSave } from './download';
 import { toast } from './toast';
 
 /**
@@ -105,7 +106,7 @@ export async function clipboardRefused(e: unknown): Promise<boolean> {
 /**
  * Copies a PNG, or says it couldn't. Only the clipboard API takes an image, and only it waits for one
  * still being drawn: the promise itself, so Safari keeps the click's permission while the image is made.
- * Where the page never allows it (clipboardRefused), the message offers to download it instead (`save`).
+ * Where the page never allows it (clipboardRefused), the message offers to download it instead (`save`), if it can save.
  */
 export async function copyImage(
 	png: Promise<Blob>,
@@ -116,7 +117,7 @@ export async function copyImage(
 		if (!navigator.clipboard?.write) throw new Error('No clipboard API');
 		await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 	} catch (e) {
-		if (await clipboardRefused(e))
+		if (canSave() && (await clipboardRefused(e)))
 			toast(t('common.copyImageRefused'), near, {
 				tone: 'warn',
 				ms: 10000,

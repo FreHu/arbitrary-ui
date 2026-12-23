@@ -25,7 +25,7 @@
 	import DiskNotices from './DiskNotices.svelte';
 	import SkippedFiles from './SkippedFiles.svelte';
 	import SidecarProblems from '@arbitrary-ui/viewer/document/SidecarProblems.svelte';
-	import ExportMenu from './ExportMenu.svelte';
+	import ExportMenu from '@arbitrary-ui/viewer/render/ExportMenu.svelte';
 	import ViewMenu from '@arbitrary-ui/viewer/render/ViewMenu.svelte';
 	import {
 		fillViewStatus,
@@ -2194,11 +2194,10 @@
 			{/if}
 			<ExportMenu
 				can={{
-					files: exporting.canFiles,
-					fields: exporting.canFields,
+					...exporting.choices.can,
 					schema: exporting.canSchema
 				}}
-				hints={exporting.hints}
+				hints={exporting.choices.hints}
 				disabled={!parsed.hasValue || exporting.busy}
 				onexport={(as) => exporting.run(as)}
 			/>

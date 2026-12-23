@@ -1,5 +1,5 @@
 import { watchCopies } from '../clipboard-testing';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import PieChart from './PieChart.svelte';
 import { foldSlices } from './pie-slices';
@@ -21,11 +21,13 @@ import {
 	auiOf,
 	pointer,
 	renderOnce,
+	closeMenu,
 	downloadChoices,
 	rightClick,
 	show,
 	csvRows
 } from '../table-testing';
+import { useSaver, type Saver } from '../download';
 import { mixedCurrencyRows } from '../currency-testing';
 const flats = csvRows(flatsCsv);
 
@@ -580,6 +582,23 @@ describe('a bar chart’s values as CSV', () => {
 		expect(new TextDecoder().decode(bytes)).toMatch(
 			/^Group,.+\r\nVývoj,50\r\nOps,40\r\n$/
 		);
+	});
+
+	it('saves them through its host’s saver, and offers no download where the host has none', async () => {
+		const save = vi.fn<Saver>(() => Promise.resolve('saved'));
+		onTestFinished(useSaver(save));
+		rightClick(chart());
+		await downloadChoices().last().click();
+		await expect.poll(() => save.mock.calls.length).toBe(1);
+		const [name, data] = save.mock.calls[0];
+		expect(name).toMatch(/\.csv$/);
+		expect(await data.text()).toMatch(/Vývoj,50/);
+
+		useSaver(undefined);
+		rightClick(chart());
+		await expect.poll(() => document.querySelector('.menu')).toBeTruthy();
+		expect(downloadChoices().elements()).toHaveLength(0);
+		await closeMenu();
 	});
 });
 

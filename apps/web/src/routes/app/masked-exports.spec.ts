@@ -22,13 +22,14 @@ import {
 	exported,
 	exportedWith,
 	zipped
-} from '../../export/download-testing';
-import { EXPORT_AS } from './export-as.ts';
-import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
+} from '@arbitrary-ui/viewer/export/download-testing';
+import { EXPORT_AS } from '@arbitrary-ui/viewer/export/export-as';
+import type { DocumentToExport } from '@arbitrary-ui/viewer/export/export-document';
+import { Exporting } from './exporting.svelte.ts';
 
 vi.mock(
-	'../../export/download.ts',
-	() => import('../../export/download-testing')
+	'@arbitrary-ui/viewer/export/download',
+	() => import('@arbitrary-ui/viewer/export/download-testing')
 );
 const { printed, downloaded } = vi.hoisted(() => ({
 	printed: vi.fn(),
@@ -220,9 +221,9 @@ describe('the app’s exports hold no value a mask hides', () => {
 });
 
 /** Makes an export of `people.json`, its emails to be masked by the aui file `change` gives. */
-function overPeople(change: Partial<ExportedDoc>, work = {}) {
+function overPeople(change: Partial<DocumentToExport>, work = {}) {
 	const value = [{ email: SECRET }];
-	const doc: ExportedDoc = {
+	const doc: DocumentToExport = {
 		work: {
 			name: 'people.json',
 			text: JSON.stringify(value),
@@ -266,7 +267,7 @@ describe('an aui file that doesn’t read stops every export', () => {
 		auiText: ''
 	};
 
-	it.each<[string, Partial<ExportedDoc>, object, string]>([
+	it.each<[string, Partial<DocumentToExport>, object, string]>([
 		['the own aui file', {}, { auiText: BROKEN }, 'people.aui.json'],
 		['one that holds no options', {}, { auiText: '[]' }, 'people.aui.json'],
 		[

@@ -5,7 +5,11 @@ import {
 } from '@arbitrary-ui/core/infer/data-copy';
 import '@arbitrary-ui/shipped/install-core';
 import { readDocument } from '@arbitrary-ui/viewer/source';
-import { EXPORT_AS, exportAllowed, exportNext } from './export-as';
+import {
+	EXPORT_AS,
+	exportAllowed,
+	exportNext
+} from '@arbitrary-ui/viewer/export/export-as';
 
 describe('which way Export goes', () => {
 	it('allows the page and a PDF for every document, the rest as the document can', () => {
