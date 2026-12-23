@@ -856,7 +856,7 @@
 	}
 	/* The text's lists, not those inside a plugin's drawing of a block (a playlist's songs). */
 	.au-markdown :is(ul, ol):not(.au-fence *) {
-		padding-inline-start: 1.25rem;
+		padding-inline-start: var(--au-mark-inset);
 	}
 	:where(.au-markdown :is(ul, ol):not(.au-fence *) > :not(:last-child)) {
 		margin-block: 0 0.125rem;
@@ -923,8 +923,14 @@
 	.au-markdown hr {
 		border-color: var(--color-line);
 	}
-	/* A task list: the checkbox in place of the bullet, the list at the text's edge, a list inside an
-	   item indented under it. */
+	/* A list's text is set in by what stands before it: its marks, or a task list's boxes. A field a list opens in
+	   draws it by the same two (list-drawing.ts). */
+	.au-markdown {
+		--au-mark-inset: 1.25rem;
+		--au-task-inset: 1.275em;
+	}
+	/* A task list: the checkbox in place of the bullet, a line that wraps under the text, a list inside an item
+	   under it too. */
 	.au-markdown
 		li:is(
 			:has(> input[type='checkbox']:first-child),
@@ -933,22 +939,30 @@
 		list-style: none;
 	}
 	.au-markdown
-		:is(ul, ol):has(> li > :is(input, p > input)[type='checkbox']:first-child) {
+		:is(ul, ol):is(
+			:has(> li > input[type='checkbox']:first-child),
+			:has(> li > p:first-child > input[type='checkbox']:first-child)
+		) {
 		padding-inline-start: 0;
+		& > li {
+			padding-inline-start: var(--au-task-inset);
+		}
 	}
-	.au-markdown
-		li
-		:is(ul, ol):has(> li > :is(input, p > input)[type='checkbox']:first-child) {
-		padding-inline-start: 1.25rem;
+	/* Items with blank lines between them stand further apart, as they do in the file. */
+	.au-markdown-doc .au-markdown li:has(> p:first-child) + li,
+	.au-markdown-doc .au-markdown li + li:has(> p:first-child),
+	.au-markdown-doc .au-markdown li > p:not(:first-child) {
+		margin-block-start: 0.5625em;
 	}
-	/* Sized by the text, centered on its capitals; no margin above or below, which the browser's own
-	   would add under the box and lift it off the line. */
-	.au-markdown li > :is(input, p > input)[type='checkbox']:first-child {
+	/* Sized by the text, in the middle of its first line, in the margin: out of the line, the space written
+	   after it goes too, and the text starts where its other lines do. */
+	.au-markdown li > input[type='checkbox']:first-child,
+	.au-markdown li > p:first-child > input[type='checkbox']:first-child {
 		width: 0.875em;
 		height: 0.875em;
-		margin: 0;
-		margin-inline-end: 0.4em;
-		vertical-align: calc(0.5cap - 0.4375em);
+		position: absolute;
+		margin: calc(0.5lh - 0.4375em) 0 0;
+		margin-inline-start: calc(-1 * var(--au-task-inset));
 	}
 	.au-markdown .footnotes {
 		padding-top: 0.5rem;

@@ -4,6 +4,8 @@
 // one written, character for character: what is saved is what is typed. Loaded only when a block
 // opens (ProseField), as CodeMirror is no small part of a page.
 import {
+	cursorLineDown,
+	cursorLineUp,
 	defaultKeymap,
 	history,
 	historyKeymap,
@@ -54,6 +56,7 @@ import {
 	unnestItems,
 	type ListKey
 } from './list-keys';
+import { intoText, drawLists } from './list-drawing';
 import { pasteItems } from './list-paste';
 import type { Selected } from './list-text';
 import { markdownInsert, type InsertNames } from './markdown-insert';
@@ -216,6 +219,7 @@ class CalloutKind extends WidgetType {
  * as typing the `x` would.
  */
 class TaskBox extends WidgetType {
+	readonly isMark = true;
 	readonly done: boolean;
 	/** Holds where its `[` is. */
 	readonly at: number;
@@ -230,9 +234,12 @@ class TaskBox extends WidgetType {
 		return other.done === this.done && other.at === this.at;
 	}
 	toDOM(view: EditorView) {
+		const mark = document.createElement('span');
+		mark.className = 'cm-lp-mark';
 		const box = document.createElement('input');
 		box.type = 'checkbox';
 		box.className = 'cm-lp-task';
+		mark.append(box);
 		box.checked = this.done;
 		box.setAttribute(
 			'aria-label',
@@ -250,7 +257,7 @@ class TaskBox extends WidgetType {
 				}
 			});
 		});
-		return box;
+		return mark;
 	}
 	ignoreEvent() {
 		return true;
@@ -377,7 +384,7 @@ function decorations(state: EditorState): DecorationSet {
 			out.push({ from: line.from, to: line.from, deco });
 		}
 	};
-	/** Holds each callout's `[!type]` drawn as its kind, where nothing else is drawn. */
+	/** Holds what is drawn as a whole, where nothing else is drawn: a callout's `[!type]`, an item's markup. */
 	const claimed: { from: number; to: number }[] = [];
 	/** Holds where each callout is, for its `>` to hide. */
 	const callouts: { from: number; to: number }[] = [];
@@ -427,6 +434,25 @@ function decorations(state: EditorState): DecorationSet {
 		}
 		return true;
 	};
+	const code = new Set<number>();
+	syntaxTree(state).iterate({
+		enter: (node) => {
+			if (node.name !== 'FencedCode' && node.name !== 'CodeBlock')
+				return undefined;
+			for (let p = node.from; p <= node.to; p = state.doc.lineAt(p).to + 1)
+				code.add(state.doc.lineAt(p).from);
+			return false;
+		}
+	});
+	const names = state.facet(fieldNames);
+	for (const d of drawLists(
+		state,
+		(done, at) => new TaskBox(done, at, names),
+		(from) => code.has(from)
+	)) {
+		out.push(d);
+		if (d.to > d.from) claimed.push(d);
+	}
 	syntaxTree(state).iterate({
 		enter: (node) => {
 			const heading = /^(?:ATX|Setext)Heading(\d)$/.exec(node.name);
@@ -545,6 +571,13 @@ function decorations(state: EditorState): DecorationSet {
 	return builder.finish();
 }
 
+/** Holds an item's drawn markup together for the arrow keys: they step over it. */
+const wholeMarks = EditorView.atomicRanges.of((view) =>
+	view.state.field(livePreview).update({
+		filter: (from, to, d) => to > from && d.spec.widget?.isMark === true
+	})
+);
+
 // A state field, not a view plugin: only it may hide whole lines (a code block's fences).
 const livePreview = StateField.define<DecorationSet>({
 	create: (state) => decorations(state),
@@ -561,7 +594,12 @@ const reads = EditorView.theme({
 	// No frame of its own: the text stays where the page had it (ProseField marks the field).
 	'&': { color: 'inherit', background: 'transparent' },
 	'&.cm-focused': { outline: 'none' },
-	'.cm-scroller': { fontFamily: 'inherit', lineHeight: 'inherit' },
+	// Its lines wrap: nothing to scroll, and an item's long number may stand out into the margin.
+	'.cm-scroller': {
+		fontFamily: 'inherit',
+		lineHeight: 'inherit',
+		overflow: 'visible'
+	},
 	'.cm-content': { padding: '0', caretColor: 'var(--color-ink)' },
 	'.cm-line': { padding: '0' },
 	'.cm-lp-h': { fontWeight: '600', lineHeight: '1.25' },
@@ -584,7 +622,39 @@ const reads = EditorView.theme({
 	},
 	'.cm-line.cm-lp-pre-top': { paddingTop: '0.75rem' },
 	'.cm-line.cm-lp-pre-bottom': { paddingBottom: '0.75rem' },
-	'.cm-lp-task': { margin: '0 0.25em 0 0', verticalAlign: 'middle' },
+	// A list as the page's (hooks.css): each mark in the margin its text is set in by.
+	'.cm-line.cm-lp-item-next': { paddingTop: '0.125rem' },
+	'.cm-line.cm-lp-gap': {
+		height: '0.75em',
+		lineHeight: '0.75em',
+		fontSize: '0.75em'
+	},
+	'.cm-lp-item .cm-lp-mark': { width: 'var(--au-hangs)' },
+	'.cm-lp-mark': {
+		position: 'relative',
+		display: 'inline-flex',
+		justifyContent: 'flex-end',
+		verticalAlign: 'top',
+		height: '1lh',
+		textIndent: '0',
+		whiteSpace: 'pre'
+	},
+	'.cm-lp-dot::before': {
+		content: '""',
+		alignSelf: 'center',
+		width: '0.3125em',
+		height: '0.3125em',
+		marginInlineEnd: '0.6em',
+		borderRadius: '50%',
+		background: 'currentColor'
+	},
+	'.cm-lp-task': {
+		width: '0.875em',
+		height: '0.875em',
+		position: 'absolute',
+		insetInlineStart: '0',
+		margin: 'calc(0.5lh - 0.4375em) 0 0'
+	},
 	// A code block's language (CodeLanguage.svelte), where its opening fence was: no line of its own.
 	// Its picker lies over the code's top corner.
 	'.cm-lp-fence': { position: 'relative', height: '0' },
@@ -941,6 +1011,13 @@ export function liveMarkdown(
 		history(),
 		EditorView.lineWrapping,
 		livePreview,
+		wholeMarks,
+		EditorView.domEventHandlers({
+			click: (e, view) => {
+				if (e.detail === 1 && !e.shiftKey) intoText(view);
+				return false;
+			}
+		}),
 		reads,
 		fieldNames.of(o.names),
 		markdownInsert(o.names, o.files),
@@ -971,6 +1048,12 @@ export function liveMarkdown(
 				key: 'Tab',
 				run: listKey(nestItems, 'input.indent'),
 				shift: listKey(unnestItems, 'delete.dedent')
+			},
+			// Past an item's mark into its text, where the line starts further in than the one before.
+			{ key: 'ArrowUp', run: (view) => cursorLineUp(view) && intoText(view) },
+			{
+				key: 'ArrowDown',
+				run: (view) => cursorLineDown(view) && intoText(view)
 			},
 			{ key: 'Mod-l', run: listKey(toggleTodos, 'input.format') },
 			{ key: 'Alt-ArrowUp', run: listKey(moveItems(-1), 'move.line') },

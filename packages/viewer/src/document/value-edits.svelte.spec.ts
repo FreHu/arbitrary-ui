@@ -1097,11 +1097,11 @@ describe('editing a markdown file’s text', () => {
 		// Typed for real: the cursor goes to the end, on the second line.
 		view()!.focus();
 		await userEvent.keyboard('{Control>}{End}{/Control} and three');
-		await expect.poll(() => line(0)).toBe('- one and a link');
+		await expect.poll(() => line(0)).toBe('one and a link');
 		expect(
 			document.querySelector('.au-prose-field .cm-lp-strong')?.textContent
 		).toBe('one');
-		expect(line(1)).toBe('- two and three');
+		expect(line(1)).toBe('two and three');
 		await userEvent.keyboard('{Control>}{Home}{/Control}');
 		await expect
 			.poll(() => line(0))
