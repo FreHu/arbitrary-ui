@@ -40,6 +40,7 @@ export function viewerKeys(jumps: boolean, edits = false): KeyGroup[] {
 				{ keys: ['Enter'], does: t('keys.tableOpen') },
 				{ keys: ['F'], does: t('keys.tableSearch') },
 				{ keys: ['1–9'], does: t('keys.columnMenu') },
+				{ keys: ['F2'], does: t('keys.columnRename') },
 				{
 					keys: [t('keys.space'), 'Ctrl+A'],
 					does: t('keys.tableSelect')

@@ -3584,6 +3584,8 @@ keys:
   tableOpen: 'Open what the item holds'
   tableSearch: 'Search the table'
   columnMenu: 'The menu of the first to ninth column'
+  # F2 with the mouse over a column's heading, or the heading in focus: changes the heading shown, not the file.
+  columnRename: 'Change the heading you point at'
   tableSelect: 'While you select items: pick one, or all'
   chart: 'Charts'
   chartMove: "Show each bar, slice, point or cell's figures"

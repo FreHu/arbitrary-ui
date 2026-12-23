@@ -1436,6 +1436,7 @@
 	"keys.tableOpen": "Open what the item holds",
 	"keys.tableSearch": "Search the table",
 	"keys.columnMenu": "The menu of the first to ninth column",
+	"keys.columnRename": "Change the heading you point at",
 	"keys.tableSelect": "While you select items: pick one, or all",
 	"keys.chart": "Charts",
 	"keys.chartMove": "Show each bar, slice, point or cell's figures",

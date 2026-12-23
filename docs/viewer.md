@@ -46,6 +46,7 @@ To see one nested object or list alone, right-click it and pick **Show only this
 A list of objects becomes a table. Click a heading to sort by it, again to turn the order round, and a third time to undo it. Shift+click another heading to order the items the first sort leaves tied.
 
 - **Right-click a heading or a cell**, or click the ⋮ on a heading, for what you can do with it: filter, group, total, chart, hide, pin, copy, and settings.
+- **To change a heading**, point at it and press F2. It changes only what you see, not the file.
 - **The toolbar** has search, the list of columns, charts, formulas, and cards in place of rows. A table of five items or fewer has no toolbar for most of these: use the right-click menu.
 - **The … menu** has **Group by**, **Select items** and **Summarize columns**, which shows one line of figures per column.
 - **Open a nested list or a long text** with the arrow in its cell. **Expand** in the column's menu opens the whole column.

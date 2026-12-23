@@ -817,6 +817,7 @@ export interface MessageArgs {
 	'keys.chartHide': never;
 	'keys.chartMove': never;
 	'keys.columnMenu': never;
+	'keys.columnRename': never;
 	'keys.delete': never;
 	'keys.edit': never;
 	'keys.editAsWritten': never;

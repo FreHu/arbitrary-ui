@@ -14,6 +14,7 @@
 	import type { ColumnModel } from './column-model.svelte';
 	import type { ColumnWidths } from './column-widths.svelte';
 	import { hiddenText } from '../HiddenText.svelte';
+	import { hoverKey } from '../hover-key';
 	import type { PinOffsets } from './pins.svelte';
 	import RenameField from './RenameField.svelte';
 	import type { RowView } from './row-view.svelte';
@@ -75,6 +76,12 @@
 	const pinSide = $derived(cm.pinSide(c));
 	/** Finds the column's place in the sort, from 0; -1 when the rows aren't sorted by it. */
 	const sortAt = $derived(rv.sortKeys.findIndex((k) => k.column === c));
+	/** Turns the name into a field; not where the column can't be named. */
+	const rename = () => {
+		if (!menus.renameEdit(c)) return false;
+		menus.renaming = c;
+		return true;
+	};
 	/** Says what's wrong with the column's formula where it can't run. */
 	const broken = $derived(
 		cm.brokenFormulas.has(c)
@@ -101,6 +108,7 @@
 		}
 	]}
 	oncontextmenu={(e) => menus.columnMenu(e, c)}
+	{@attach hoverKey('F2', rename)}
 	dir={cm.numeric[i] ? undefined : 'auto'}
 	aria-sort={rv.activeSort?.column === c
 		? ARIA_SORT[rv.activeSort.dir]
@@ -162,7 +170,7 @@
 			<button
 				class="au-th-sort"
 				onkeydown={(e) => {
-					if (e.key === 'F2' && menus.renameEdit(c)) menus.renaming = c;
+					if (e.key === 'F2') rename();
 				}}
 				onclick={(e) => (e.shiftKey ? rv.addSort(c) : rv.toggleSort(c))}
 				{@attach tooltip(
