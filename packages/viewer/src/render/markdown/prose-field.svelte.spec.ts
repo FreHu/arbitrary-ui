@@ -26,6 +26,13 @@ it('keeps what was selected before the editor loaded, for typing to replace', as
 	const plain = () =>
 		document.querySelector<HTMLTextAreaElement>('.au-prose-field textarea');
 	await expect.poll(plain).toBeTruthy();
+	// Read out, not a tooltip: how to leave the field.
+	const described = (el: Element) => [
+		document.getElementById(el.getAttribute('aria-describedby')!)?.textContent,
+		el.getAttribute('title')
+	];
+	const leave = ['Esc writes the change and closes the field.', null];
+	expect(described(plain()!)).toEqual(leave);
 	// From its end back to "words", as Shift+Ctrl+← selects it.
 	await userEvent.keyboard('{Control>}{End}{/Control}');
 	await userEvent.keyboard('{Shift>}{Control>}{ArrowLeft}{/Control}{/Shift}');
@@ -36,6 +43,7 @@ it('keeps what was selected before the editor loaded, for typing to replace', as
 	await expect
 		.poll(() => document.querySelector('.au-prose-field .cm-focused'))
 		.toBeTruthy();
+	expect(described(document.querySelector('.cm-content')!)).toEqual(leave);
 	const { main } = EditorView.findFromDOM(
 		document.querySelector<HTMLElement>('.cm-editor')!
 	)!.state.selection;

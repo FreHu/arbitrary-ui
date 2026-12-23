@@ -46,7 +46,6 @@ export interface MessageArgs {
 	'app.displaySettings': never;
 	'app.dockBottom': never;
 	'app.dockSide': never;
-	'app.dockSplitTitle': never;
 	'app.documentHeading': never;
 	'app.dropFiles': never;
 	'app.droppedFolderCut': { cut: 'both' | 'deep' | 'files'; depth: string | number; n: string | number; names: string | number };
@@ -876,6 +875,9 @@ export interface MessageArgs {
 	'keys.tablePick': never;
 	'keys.tableSearch': never;
 	'keys.tableSelect': never;
+	'keys.textLink': never;
+	'keys.textStyle': never;
+	'keys.textWrite': never;
 	'keys.thisList': never;
 	'keys.title': never;
 	'keys.unfill': never;
@@ -1414,7 +1416,7 @@ export interface MessageArgs {
 	'value.markdownEditDropped': never;
 	'value.markdownEditFence': never;
 	'value.markdownEditField': never;
-	'value.markdownEditHint': never;
+	'value.markdownEditLeave': never;
 	'value.markdownEmbedKind': { name: string | number };
 	'value.markdownEmbedKindTitle': { path: string | number };
 	'value.markdownEmbedMissing': { name: string | number };

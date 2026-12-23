@@ -992,9 +992,10 @@ export interface LiveMarkdownOptions {
 	caret: number;
 	/** Holds the other end of what is selected; unset, nothing is. */
 	anchor?: number;
-	/** Names the field for a screen reader, and says what its keys do. */
+	/** Names the field for a screen reader. */
 	label: string;
-	hint: string;
+	/** Holds the id of the element that tells a screen reader how to leave the field. */
+	describedBy: string;
 	/** Says what to type while the field is empty: a new element's. */
 	placeholder?: string;
 	/** Lists the files beside the document, which `/embed` offers (RenderSettings.filesBeside). */
@@ -1045,7 +1046,7 @@ export function liveMarkdown(
 		...(o.placeholder ? [placeholder(o.placeholder)] : []),
 		EditorView.contentAttributes.of({
 			'aria-label': o.label,
-			title: o.hint,
+			'aria-describedby': o.describedBy,
 			spellcheck: 'true'
 		}),
 		keymap.of([

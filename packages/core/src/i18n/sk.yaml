@@ -545,9 +545,6 @@ app:
   resizeReference: 'Zmeniť veľkosť príručky'
   # Tooltip on the draggable dividers between panes.
   resizeSplitTitle: 'Ťahaním zmeníte veľkosť, dvojklikom vrátite pôvodnú'
-  # Tooltip on the divider between the main area's two panes: its keys also move the second pane to
-  # a side (left, right, top or bottom), from one above the other to side by side and back.
-  dockSplitTitle: 'Ťahaním zmeníte veľkosť, dvojklikom vrátite pôvodnú. Alt+R a potom šípky: zmeniť veľkosť alebo presunúť panel na stranu.'
   # Button label above the editor. A verb: asks the user where to store the aui file, CSS or schema
   # file; "beside the file" means in the same folder as the data file.
   saveBeside: 'Uložiť vedľa súboru…'
@@ -1761,7 +1758,7 @@ menu:
   # follows.
   select: 'Vybrať…'
   # Tooltip of the Select item in the Items submenu.
-  selectTitle: 'Checkboxy a pohyb medzi položkami šípkami'
+  selectTitle: 'Checkboxy na výber položiek'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Zobraziť všetky stĺpce'
   # Item in a table toolbar's … menu: shows the table's items as the file's text instead of a table.
@@ -2625,7 +2622,7 @@ table:
   removeFilter: 'Odobrať filter {column}'
   # Tooltip of the button that returns a maximized table to normal size; (Esc) names the keyboard
   # shortcut.
-  restoreSizeTitle: 'Obnoviť veľkosť (Esc alebo Shift+F11)'
+  restoreSizeTitle: 'Obnoviť veľkosť (Esc)'
   # Label for the top-level entry of a tree, which has no key of its own.
   rootValue: '(hodnota)'
   # Count in the toolbar of a table whose items are grouped into sections, the same whichever
@@ -2996,7 +2993,9 @@ value:
   # Screen-reader name of the field that opens on a paragraph, heading or list of a Markdown file while
   # Edit is on: it holds that part's Markdown as written in the file.
   markdownEditField: 'Markdown tejto časti'
-  markdownEditHint: 'Ctrl+B a Ctrl+I urobia text tučným a kurzívou, Ctrl+K odkazom. Esc, Ctrl+Enter alebo opustenie poľa zapíše zmenu do súboru; Ctrl+Z ju potom vráti späť.'
+  # Read to a screen reader after the name of that field, never shown: Tab nests a list item there, so it
+  # says how to leave.
+  markdownEditLeave: 'Esc zapíše zmenu a zatvorí pole.'
   # Button under a Markdown list with ticked checkboxes while Edit is on, beside "Add item" (table.addItem).
   markdownDeleteDone: 'Odstrániť dokončené položky'
   # Its tooltip.
@@ -3656,6 +3655,10 @@ keys:
   # Alt+Enter inside the field of a long text, where Enter alone writes it.
   editNewLine: 'V dlhom texte: začať nový riadok'
   editDrop: 'Nechať hodnotu, ako bola; v texte v Markdowne zapísať, čo ste napísali'
+  # The next three work in a markdown text opened for editing, its lists among it.
+  textWrite: 'V texte v Markdowne: zapísať, čo ste napísali, a zatvoriť pole'
+  textStyle: 'V texte v Markdowne: tučné písmo alebo kurzíva'
+  textLink: 'V texte v Markdowne: vytvoriť odkaz'
   # The next three work in a markdown file's list opened for editing. A todo is a list item with a checkbox.
   listTodo: 'V texte v Markdowne: urobiť z riadka úlohu; úlohu odškrtnúť alebo odškrtnutie zrušiť'
   listNest: 'V zozname v Markdowne: zaradiť položku pod tú nad ňou alebo ju vysunúť o úroveň vyššie'

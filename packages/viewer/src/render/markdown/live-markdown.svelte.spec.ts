@@ -19,7 +19,7 @@ function open(
 		text,
 		caret: 0,
 		label: 'Field',
-		hint: '',
+		describedBy: '',
 		files,
 		names: {
 			done: 'Done',

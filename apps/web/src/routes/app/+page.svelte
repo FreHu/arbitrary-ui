@@ -2266,7 +2266,7 @@
 					at={(e) => share(e, across)}
 					label={t(across ? 'app.resizeRows' : 'app.resizeSplit')}
 					ondock={dock}
-					title={t('app.dockSplitTitle')}
+					title={t('app.resizeSplitTitle')}
 					class="slot-2"
 				/>
 			{/if}

@@ -542,9 +542,6 @@ app:
   resizeReference: 'Resize the options reference'
   # Tooltip on the draggable dividers between panes.
   resizeSplitTitle: 'Drag to resize, double-click to reset'
-  # Tooltip on the divider between the main area's two panes: its keys also move the second pane to
-  # a side (left, right, top or bottom), from one above the other to side by side and back.
-  dockSplitTitle: 'Drag to resize, double-click to reset. Alt+R, then the arrow keys: resize, or move a pane to a side.'
   # Button label above the editor. A verb: asks the user where to store the aui file, CSS or schema
   # file; "beside the file" means in the same folder as the data file.
   saveBeside: 'Save beside the file…'
@@ -1750,7 +1747,7 @@ menu:
   # follows.
   select: 'Select…'
   # Tooltip of the Select item in the Items submenu.
-  selectTitle: 'Checkboxes, and arrow keys to move between items'
+  selectTitle: 'Checkboxes to pick items'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Show all columns'
   # Item in a table toolbar's … menu: shows the table's items as the file's text instead of a table.
@@ -2593,7 +2590,7 @@ table:
   removeFilter: 'Remove the {column} filter'
   # Tooltip of the button that returns a maximized table to normal size; (Esc) names the keyboard
   # shortcut.
-  restoreSizeTitle: 'Restore size (Esc or Shift+F11)'
+  restoreSizeTitle: 'Restore size (Esc)'
   # Label for the top-level entry of a tree, which has no key of its own.
   rootValue: '(value)'
   # Count in the toolbar of a table whose items are grouped into sections, the same whichever
@@ -2964,8 +2961,9 @@ value:
   # Screen-reader name of the field that opens on a paragraph, heading or list of a Markdown file while
   # Edit is on: it holds that part's Markdown as written in the file.
   markdownEditField: 'Markdown of this part'
-  # Tooltip of that field.
-  markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Esc, Ctrl+Enter or leaving the field writes the change into the file; Ctrl+Z then takes it back.'
+  # Read to a screen reader after the name of that field, never shown: Tab nests a list item there, so it
+  # says how to leave.
+  markdownEditLeave: 'Esc writes the change and closes the field.'
   # Button under a Markdown list with ticked checkboxes while Edit is on, beside "Add item" (table.addItem).
   markdownDeleteDone: 'Delete done items'
   # Its tooltip.
@@ -3643,6 +3641,10 @@ keys:
   # Alt+Enter inside the field of a long text, where Enter alone writes it.
   editNewLine: 'In a long text: start a new line'
   editDrop: 'Leave the value as it was; in a markdown text, write what you typed'
+  # The next three work in a markdown text opened for editing, its lists among it.
+  textWrite: 'In a markdown text: write what you typed and close the field'
+  textStyle: 'In a markdown text: bold or italic'
+  textLink: 'In a markdown text: make a link'
   # The next three work in a markdown file's list opened for editing. A todo is a list item with a checkbox.
   listTodo: 'In a markdown text: make a line a todo; tick a todo or clear it'
   listNest: 'In a markdown list: put an item under the one above, or take it out'

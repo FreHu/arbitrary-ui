@@ -72,6 +72,9 @@
 		onclose: (keyboard: boolean) => void;
 	} = $props();
 
+	/** Names what tells a screen reader how to leave the field. */
+	const leaveId = $props.id();
+
 	const s = settings();
 
 	// The field starts from the draft; the file's text later reaches it only by opening it again.
@@ -292,7 +295,7 @@
 			caret: draft.caret,
 			anchor: draft.anchor,
 			label: t('value.markdownEditField'),
-			hint: t('value.markdownEditHint'),
+			describedBy: leaveId,
 			placeholder,
 			files: s.filesBeside,
 			names: {
@@ -361,6 +364,12 @@
 			{note}
 		</p>
 	{/if}
+	<span
+		id={leaveId}
+		class="sr-only"
+	>
+		{t('value.markdownEditLeave')}
+	</span>
 	{#if ready}
 		<div
 			class="live"
@@ -370,7 +379,7 @@
 		<textarea
 			value={text}
 			aria-label={t('value.markdownEditField')}
-			title={t('value.markdownEditHint')}
+			aria-describedby={leaveId}
 			{placeholder}
 			spellcheck="true"
 			oninput={typed}
