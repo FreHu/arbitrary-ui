@@ -338,7 +338,13 @@ describe('Ctrl+B and Ctrl+I', () => {
 			expect(after(view)).toBe('- [ ] Milk\n  - [ ] Oat\n- [ ] |Soy');
 			await userEvent.keyboard('{Backspace}{Backspace}{Backspace}');
 			expect(after(view)).toBe('- [ ] Milk\n  - [ ] Oat|Soy');
-			for (let i = 0; i < 4; i++) undo(view);
+			undo(view);
+			undo(view);
+			undo(view);
+			await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+			expect(after(view)).toBe('- [ ] |Soy\n- [ ] Milk\n  - [ ] Oat');
+			undo(view);
+			undo(view);
 			expect(view.state.doc.toString()).toBe(
 				'- [ ] Milk\n  - [ ] Oat\n  - [ ] Soy'
 			);

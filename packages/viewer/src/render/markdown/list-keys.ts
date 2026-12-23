@@ -318,3 +318,43 @@ export function homeOf(was: Selected, to: number): number | undefined {
 	if (to >= start) return undefined;
 	return was.head === start ? line : start;
 }
+
+/**
+ * Moves the picked items past the next one in their list (`by` 1) or the one before (-1), each with all that is
+ * under it. At the list's end they stay.
+ */
+export const moveItems =
+	(by: 1 | -1): ListKey =>
+	(was) => {
+		const text = new ListText(was);
+		const items = text.items();
+		const all = picked(text);
+		if (!all.length) return undefined;
+		const [first, last] = [all[0], all.at(-1)!];
+		const list = items.filter((i) => i.list === first.list);
+		const beside =
+			list[list.findIndex((i) => i.line === (by > 0 ? last : first).line) + by];
+		// Items picked from several lists have no one place to go.
+		if (!beside || all.some((i) => i.list !== first.list)) return was;
+		const [up, down] =
+			by > 0
+				? [
+						[first.first, last.last],
+						[beside.first, beside.last]
+					]
+				: [
+						[beside.first, beside.last],
+						[first.first, last.last]
+					];
+		const { lines } = text;
+		// The blank lines between the two stay where they are.
+		text.lines = [
+			...lines.slice(0, up[0]),
+			...lines.slice(down[0], down[1] + 1),
+			...lines.slice(up[1] + 1, down[0]),
+			...lines.slice(up[0], up[1] + 1),
+			...lines.slice(down[1] + 1)
+		];
+		text.renumber();
+		return text.done();
+	};

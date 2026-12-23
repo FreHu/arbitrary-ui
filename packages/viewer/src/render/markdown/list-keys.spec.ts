@@ -4,6 +4,7 @@ import {
 	eraseBack,
 	eraseForward,
 	homeOf,
+	moveItems,
 	nestItems,
 	nextItem,
 	unnestItems,
@@ -245,6 +246,48 @@ describe('Delete at a line’s end', () => {
 		['numbers the rest', '1. a|\n2. b\n3. c', '1. a|b\n2. c'],
 		['is the editor’s before plain text', '- a|\n  b', undefined],
 		['is the editor’s inside a line', '- a|b\n- c', undefined]
+	]);
+});
+
+describe('Alt+Down', () => {
+	table(moveItems(1), [
+		['moves past the next item', '- a|\n- b\n- c', '- b\n- a|\n- c'],
+		[
+			'takes its sub-items along',
+			'- [ ] one|\n    - [ ] sub\n    - [ ] sub b\n- [ ] two',
+			'- [ ] two\n- [ ] one|\n    - [ ] sub\n    - [ ] sub b'
+		],
+		[
+			'goes past the next one’s sub-items',
+			'- a|\n- b\n  - c\n- d',
+			'- b\n  - c\n- a|\n- d'
+		],
+		['takes a wrapped line along', '- a|\n  more\n- b', '- b\n- a|\n  more'],
+		['numbers stay in order', '1. a|\n2. b\n3. c', '1. b\n2. a|\n3. c'],
+		['stays among its parent’s', '- a\n  - b|\n- c', '- a\n  - b|\n- c'],
+		['stops at the list’s end', '- a\n- b|\n\ntext', '- a\n- b|\n\ntext'],
+		['keeps the blank lines', '- a|\n\n- b\n\n- c', '- b\n\n- a|\n\n- c'],
+		['moves all selected', '- «a\n- b»\n- c', '- c\n- «a\n- b»'],
+		['is the editor’s outside a list', 'a|\nb', undefined]
+	]);
+	it('indents what is under 9. further when it becomes 10.', () => {
+		const items = Array.from({ length: 10 }, (_, i) => `${i + 1}. n${i + 1}`);
+		items[8] += '|\n   - sub';
+		expect(press(moveItems(1), items.join('\n'))).toContain(
+			'9. n10\n10. n9|\n    - sub'
+		);
+	});
+});
+
+describe('Alt+Up', () => {
+	table(moveItems(-1), [
+		[
+			'moves before the one above, past its sub-items',
+			'- a\n  - b\n- c|',
+			'- c|\n- a\n  - b'
+		],
+		['stops at the list’s start', 'text\n\n- a|\n- b', 'text\n\n- a|\n- b'],
+		['numbers stay in order', '1. a\n2. b\n3. c|', '1. a\n2. c|\n3. b']
 	]);
 });
 

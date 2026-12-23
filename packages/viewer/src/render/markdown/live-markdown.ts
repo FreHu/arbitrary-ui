@@ -46,6 +46,7 @@ import {
 	eraseBack,
 	eraseForward,
 	homeOf,
+	moveItems,
 	nestItems,
 	nextItem,
 	unnestItems,
@@ -948,6 +949,8 @@ export function liveMarkdown(
 				run: listKey(nestItems, 'input.indent'),
 				shift: listKey(unnestItems, 'delete.dedent')
 			},
+			{ key: 'Alt-ArrowUp', run: listKey(moveItems(-1), 'move.line') },
+			{ key: 'Alt-ArrowDown', run: listKey(moveItems(1), 'move.line') },
 			{
 				key: 'Home',
 				mac: 'Cmd-ArrowLeft',
