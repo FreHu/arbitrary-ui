@@ -1232,11 +1232,13 @@ export interface MessageArgs {
 	'table.editComputed': never;
 	'table.editConverted': never;
 	'table.editFormat': never;
+	'table.editInMenu': never;
 	'table.editLost': never;
 	'table.editLostCopy': never;
 	'table.editLostTyped': never;
 	'table.editNewLine': { key: string | number };
 	'table.editOff': never;
+	'table.editOffTouch': never;
 	'table.editPlace': never;
 	'table.editRefused': never;
 	'table.editSeveral': never;

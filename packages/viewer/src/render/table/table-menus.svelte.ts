@@ -443,7 +443,10 @@ export class TableMenus {
 				];
 	});
 
-	/** Lists what changes the table's rows and columns in the file, while values are edited in place: on a row, on a column written in the text. */
+	/**
+	 * Lists what changes the table's rows and columns in the file, while Edit values is on: on a row, on a column
+	 * written in the text. With it off, a line says where that is.
+	 */
 	#editItems(
 		column: ColumnKey | undefined,
 		row: Row['key'] | undefined
@@ -452,6 +455,8 @@ export class TableMenus {
 		const edit = this.#editing;
 		const cells = h.editing();
 		const names = cells.columns;
+		if (cells.rowsCouldBe)
+			return [{ separator: true }, { says: t('table.editInMenu') }];
 		if (!edit || !names) return [];
 		const items: MenuItem[] = [];
 		if (row !== undefined)

@@ -13,6 +13,7 @@
 <script lang="ts">
 	import type {
 		DocumentText,
+		EditableParts,
 		ValueEditing,
 		LocalFile,
 		FilesBeside,
@@ -116,8 +117,8 @@
 		text?: DocumentText;
 		/** Edits a value in place while Edit values is on (see Preview). */
 		edit?: ValueEditing;
-		/** Tells whether the host can write this document's text, Edit values on or off. */
-		canEdit?: boolean;
+		/** Tells what of the document could be changed, Edit values on or off (see Preview). */
+		canEdit?: EditableParts;
 		/** Lists the keys written more than once in an object of the text (see Preview). */
 		duplicates?: DuplicateKey[];
 		/** Holds notes on keys, shown as a repeated key's are (see Preview). */

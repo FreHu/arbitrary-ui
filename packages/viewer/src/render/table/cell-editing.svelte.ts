@@ -23,6 +23,7 @@ import { sayAt } from '../tooltip.svelte.ts';
 import { whenFree } from '../when-free';
 import {
 	changeOf,
+	refusalOf,
 	takesField,
 	type Change,
 	type ShownValue
@@ -67,15 +68,37 @@ export class CellEditing {
 	/** Marks the row whose open text, still being written, closes once it is. */
 	#closing: Row['key'] | undefined;
 
-	/** Tells whether the table's cells can be changed: Edit values is on, and they are the text's values. */
-	readonly able = $derived.by(() => {
-		const { settings, elsewhere, ownRows } = this.#host;
-		return (
-			!!settings.edit
-			&& ownRows()
-			&& (elsewhere === undefined || elsewhere === 'elsewhere')
-		);
+	/** Tells whether the cells are the text's values, each in a place of its own there. */
+	readonly #ofText = $derived.by(() => {
+		const { elsewhere, ownRows } = this.#host;
+		return ownRows() && (elsewhere === undefined || elsewhere === 'elsewhere');
 	});
+	/** Tells whether the table's cells can be changed: Edit values is on, and they are the text's values. */
+	readonly able = $derived.by(() => !!this.#host.settings.edit && this.#ofText);
+	/** Tells whether they could be, were Edit values on. */
+	readonly #couldBe = $derived.by(() => {
+		const { edit, canEdit } = this.#host.settings;
+		return !edit && !!canEdit && this.#ofText;
+	});
+	/** Tells whether the table's rows and columns could be, for its menu to say where that is. */
+	readonly rowsCouldBe = $derived.by(
+		() =>
+			this.#couldBe
+			&& this.#host.settings.canEdit?.table(this.#host.path()) !== undefined
+	);
+
+	/**
+	 * Says at a cell that Edit values is off, or why the cell can't be changed even with it on; tells whether it
+	 * said so.
+	 */
+	sayOff(row: Row, c: ColumnKey): boolean {
+		if (!this.#couldBe) return false;
+		const el = this.#cellElement(row, c) ?? this.#detailElement(row.key, c);
+		if (!el) return false;
+		const refused = refusalOf(this.#host.settings, this.#shown(row, c));
+		sayAt(el, refused ?? t('table.editOff'));
+		return true;
+	}
 
 	/**
 	 * Lists the table's columns as the text names them while its rows and columns can be changed in
@@ -169,13 +192,16 @@ export class CellEditing {
 				) ?? undefined
 		);
 	}
-	/** Tells whether a cell opens in the row below: as it is drawn, since a text opens only while it is cut. */
-	opensAt(row: Row, c: ColumnKey): boolean {
-		const cell = this.#host
+	#cellElement(row: Row, c: ColumnKey) {
+		return this.#host
 			.grid()
 			?.querySelector(
 				`:scope > tbody > .au-row[data-row="${CSS.escape(String(row.key))}"] > td[data-key="${CSS.escape(c)}"]`
 			);
+	}
+	/** Tells whether a cell opens in the row below: as it is drawn, since a text opens only while it is cut. */
+	opensAt(row: Row, c: ColumnKey): boolean {
+		const cell = this.#cellElement(row, c);
 		if (!cell) return this.#host.cells.isComplex(row.cells[c], c);
 		return [...cell.querySelectorAll(`.au-expand, ${SHOWN_ARROW}`)].some(
 			(b) => b.closest('td') === cell

@@ -1956,7 +1956,7 @@
 				source={parsed.source}
 				text={parsed.text}
 				edit={canEdit && editing ? valueEdits : undefined}
-				{canEdit}
+				canEdit={canEdit ? valueEdits : undefined}
 				markPaths
 				log={parsed.format === 'log'}
 				tables={parsed.tables}

@@ -1021,6 +1021,16 @@
 			}
 			if (e.key === 'F2') return;
 		}
+		// F2 can only mean a change: said where that is, each time.
+		if (
+			e.key === 'F2'
+			&& sel.activeRow
+			&& sel.activeColumn !== undefined
+			&& editing.sayOff(sel.activeRow, sel.activeColumn)
+		) {
+			e.preventDefault();
+			return;
+		}
 		if (!sel.on) {
 			// A key on a link or button in a row is that line's (treeKey).
 			if (e.target !== grid) return;

@@ -56,9 +56,14 @@ export function readonlyReason(
 	return s.maskedAt?.(path) ? t('value.editMasked') : undefined;
 }
 
-/** Says why a value can't be changed, asking the text too; undefined where it can. */
-const refusalOf = (s: RenderSettings, { why, path, value }: ShownValue) =>
-	why ?? readonlyReason(s, path, value) ?? s.edit?.refused(path, value);
+/** Says why a value can't be changed, asking the text too; undefined where it can, with Edit values on or off. */
+export const refusalOf = (
+	s: RenderSettings,
+	{ why, path, value }: ShownValue
+) =>
+	why
+	?? readonlyReason(s, path, value)
+	?? (s.edit ?? s.canEdit)?.refused(path, value);
 
 /** Tells whether a change of a value opens a field, where Tab stops: not on a yes or no, which flips. */
 export const takesField = (s: RenderSettings, v: ShownValue) =>

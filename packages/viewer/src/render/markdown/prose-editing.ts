@@ -4,7 +4,9 @@
 // takes a click, ticked or cleared in the text. After each element, a place to add text (InsertGap).
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { mount, unmount } from 'svelte';
-import { samePath, type ValueEditing } from '../context';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { samePath, type EditableParts, type ValueEditing } from '../context';
+import { addTooltip, sayAt } from '../tooltip.svelte.ts';
 import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
 import InsertGap from './InsertGap.svelte';
@@ -63,6 +65,51 @@ export function caretIn(source: string, shown: string, offset?: number) {
 		if (at >= 0) return at + n;
 	}
 	return 0;
+}
+
+/** Limits how far (px) from a task's box a press still means the box. */
+const NEAR = 4;
+
+/**
+ * Says where Edit values is on a press on a task's box, while it is off: the boxes of a markdown file's text block
+ * at `path` that could be ticked. They stay disabled, and a disabled box hears no press: the text around it does.
+ * Gives the way to undo it.
+ */
+export function sayBoxesOff(
+	node: HTMLElement,
+	path: Path,
+	canEdit: EditableParts
+) {
+	const boxes = textParts(node)
+		.filter((_, i) => canEdit.prose([...path, i]) !== undefined)
+		.flatMap((el) => [
+			...el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+		]);
+	for (const box of boxes) box.style.pointerEvents = 'none';
+	// Empty: what is said at a box shows there.
+	const tips = boxes.map((box) => addTooltip(box, undefined));
+	const click = (e: PointerEvent) => {
+		const box = boxes.find((b) => {
+			const r = b.getBoundingClientRect();
+			return (
+				e.clientX >= r.left - NEAR
+				&& e.clientX <= r.right + NEAR
+				&& e.clientY >= r.top - NEAR
+				&& e.clientY <= r.bottom + NEAR
+			);
+		});
+		if (box)
+			sayAt(
+				box,
+				t(e.pointerType === 'touch' ? 'table.editOffTouch' : 'table.editOff')
+			);
+	};
+	node.addEventListener('click', click);
+	return () => {
+		node.removeEventListener('click', click);
+		for (const box of boxes) box.style.pointerEvents = '';
+		for (const tip of tips) tip.destroy();
+	};
 }
 
 /**

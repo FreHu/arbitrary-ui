@@ -78,7 +78,7 @@
 	import { pathAttr, settings } from '../context';
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
-	import { proseEditing, textParts } from './prose-editing';
+	import { proseEditing, sayBoxesOff, textParts } from './prose-editing';
 	import { srcsetCandidates, webImageAddresses } from './safe-html';
 	import { markHiddenHtml, markTips } from '../hidden-marks';
 	import WebImagesOffer from '../WebImagesOffer.svelte';
@@ -273,9 +273,10 @@
 	/** Opens each element for editing as its markdown while Edit values is on (prose-editing.ts). */
 	function editable(node: HTMLElement) {
 		void html;
-		const edit = s.edit;
-		if (!path || !edit) return;
-		return proseEditing(node, path, edit, contexts);
+		const { edit, canEdit } = s;
+		if (!path) return;
+		if (edit) return proseEditing(node, path, edit, contexts);
+		return canEdit && sayBoxesOff(node, path, canEdit);
 	}
 </script>
 

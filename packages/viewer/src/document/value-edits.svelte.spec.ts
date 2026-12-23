@@ -301,6 +301,95 @@ describe('a double-click with Edit values off', () => {
 	});
 });
 
+describe('with Edit values off, the page says where it is', () => {
+	const said = () =>
+		[...document.querySelectorAll('.au-tooltip')].at(-1)?.textContent;
+	const menu = () => document.querySelector('[role=menu]');
+	const TASKS =
+		'- [ ] Milk\n\n  - [ ] Oat\n\n| Sku | Price |\n| --- | --- |\n| A-1 | 10 |\n';
+	/** Clicks a task's box as a mouse or a finger does: the box is disabled, and hears nothing itself. */
+	const pressBox = (n: number, pointerType = 'mouse') => {
+		const box = document.querySelectorAll('.au-markdown input')[n];
+		const r = box.getBoundingClientRect();
+		const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+		const at = document.elementFromPoint(x, y)!;
+		expect(at).not.toBe(box);
+		at.dispatchEvent(
+			new PointerEvent('click', {
+				bubbles: true,
+				clientX: x,
+				clientY: y,
+				pointerType
+			})
+		);
+	};
+
+	it('on F2 on a cell, each time, or why that cell can’t be changed at all', async () => {
+		editing(CSV, undefined, false, {
+			auiOptions: { $: { compute: { double: 'price * 2' } } }
+		});
+		await expect.poll(() => cell(0, 'double')).toBeTruthy();
+		document.querySelector<HTMLElement>('.au-table')!.focus();
+		await userEvent.keyboard('{ArrowRight}');
+		for (let i = 0; i < 2; i++) {
+			await userEvent.keyboard('{F2}');
+			await expect.poll(said).toBe(t('table.editOff'));
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(said).toBeUndefined();
+		}
+		for (let i = 0; i < 4; i++)
+			if (!cell(0, 'double').matches('.au-active-cell'))
+				await userEvent.keyboard('{ArrowRight}');
+		expect(document.querySelector('.au-active-cell')).toBe(cell(0, 'double'));
+		await userEvent.keyboard('{F2}');
+		await expect.poll(said).toBe(t('table.editComputed'));
+	});
+
+	it('on a press on a task’s box, naming the pencil on touch', async () => {
+		const { changes } = editing(TASKS, 'count.md', false);
+		await expect
+			.poll(() => document.querySelectorAll('.au-markdown input').length)
+			.toBe(2);
+		pressBox(0);
+		await expect.poll(said).toBe(t('table.editOff'));
+		pressBox(1, 'touch');
+		await expect.poll(said).toBe(t('table.editOffTouch'));
+		expect(changes).toEqual([]);
+	});
+
+	it('in the last line of a table’s menu, where a CSV’s or a markdown table’s commands would be', async () => {
+		const { viewer } = editing(CSV, undefined, false);
+		await expect.poll(() => cell(0, 'price')).toBeTruthy();
+		rightClick(cell(0, 'price'));
+		await expect
+			.poll(() => menu()?.lastElementChild?.textContent)
+			.toBe(t('table.editInMenu'));
+		expect(menu()?.lastElementChild?.closest('button')).toBeNull();
+		await userEvent.keyboard('{Escape}');
+		viewer.update({ editing: true });
+		await expect.poll(() => document.querySelector('.au-editing')).toBeTruthy();
+		rightClick(cell(0, 'price'));
+		await expect
+			.poll(() => menu()?.textContent)
+			.toContain(t('table.deleteItem'));
+		expect(menu()?.textContent).not.toContain(t('table.editInMenu'));
+	});
+
+	it('nowhere on a page that can’t write', async () => {
+		editing(TASKS, 'count.md', false, { writeText: undefined });
+		await expect.poll(() => cell(0, 'Price')).toBeTruthy();
+		cell(0, 'Price').click();
+		document.querySelector<HTMLElement>('.au-table')!.focus();
+		await userEvent.keyboard('{F2}');
+		const box = document.querySelector<HTMLElement>('.au-markdown input')!;
+		expect(box.style.pointerEvents).toBe('');
+		rightClick(cell(0, 'Price'));
+		await expect.poll(menu).toBeTruthy();
+		expect(menu()!.textContent).not.toContain(t('table.editInMenu'));
+		expect(said()).toBeUndefined();
+	});
+});
+
 describe('Edit values turned off after a change', () => {
 	it('keeps what was changed to take back, for when it is on again', async () => {
 		const { host, viewer, changed } = await priceChanged();

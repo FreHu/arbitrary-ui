@@ -63,6 +63,7 @@
 		setSettings,
 		type DocumentText,
 		type FieldMenuAbout,
+		type EditableParts,
 		type ValueEditing,
 		type RenderSettings,
 		type RulesFrom,
@@ -164,7 +165,7 @@
 		source,
 		text,
 		edit,
-		canEdit = false,
+		canEdit,
 		markPaths = false,
 		log = false,
 		tables,
@@ -230,8 +231,8 @@
 		text?: DocumentText;
 		/** Edits a value in place while Edit values is on, for a host that writes the text (see ValueEditing). */
 		edit?: ValueEditing;
-		/** Tells whether the host can write this document's text, Edit values on or off. */
-		canEdit?: boolean;
+		/** Tells what of the document could be changed, Edit values on or off; unset where the host can't write it. */
+		canEdit?: EditableParts;
 		/**
 		 * Values carry their path (`data-path`): for a host with the document's text, where Alt+click
 		 * finds a value's place in it and `reveal` finds the value. Without text they are dead weight.
@@ -643,7 +644,7 @@
 			return edit && editsShown() ? edit : undefined;
 		},
 		get canEdit() {
-			return canEdit && editsShown();
+			return canEdit && editsShown() ? canEdit : undefined;
 		},
 		maskedAt(at: Path) {
 			if (masked === asRead || listed) return false;

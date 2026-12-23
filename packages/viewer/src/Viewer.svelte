@@ -250,7 +250,7 @@
 		source={read.source}
 		text={read.text}
 		edit={editable && doc.editing ? valueEdits : undefined}
-		canEdit={editable}
+		canEdit={editable ? valueEdits : undefined}
 		duplicates={read.duplicates}
 		{spellings}
 		{scheme}

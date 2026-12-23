@@ -51,6 +51,12 @@ export interface Paging {
 /** Names the aui files a comparison's rules come from (openTogether). */
 export type { RulesFrom };
 
+/**
+ * Tells what of the document could be changed, while Edit values is off: for a view to say where that is, and only
+ * where turning it on would help. It has nothing to write with.
+ */
+export type EditableParts = Pick<ValueEditing, 'refused' | 'table' | 'prose'>;
+
 /** Describes how a view edits a value of the document in place, while Edit values is on. */
 export interface ValueEditing {
 	/** Says editing is still on: what holds this past its end writes nothing. */
@@ -214,8 +220,8 @@ export interface RenderSettings {
 	 * Edit values is on: whatever changes the document goes through it, so with it off there is nothing to write with.
 	 */
 	readonly edit?: ValueEditing;
-	/** Tells whether the document can be changed here, Edit values on or off: for saying where that is. */
-	readonly canEdit?: boolean;
+	/** Tells what of the document can be changed here, Edit values on or off; unset where the host can't write it. */
+	readonly canEdit?: EditableParts;
 	/** Tells whether masks cover any value of the document: a search says that those aren't searched. */
 	readonly masks?: boolean;
 	/** Tells whether a mask hides the value at a path, or part of it: it can't be changed. Unset, none does. */
