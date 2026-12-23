@@ -87,6 +87,29 @@ describe.each([
 		await expect.poll(editing).toBe(false);
 	});
 
+	it('leave what is typed written as a tap on the pencil ends the editing', async () => {
+		const { host, find, open, editing } = shown(inShadow);
+		await expect.poll(() => find('.edit-values')).toBeTruthy();
+		find('.edit-values')!.click();
+		await open('First');
+		await userEvent.keyboard(' XYZ');
+		// A tap: the field loses the keyboard and the pencil its click in one task.
+		find('.au-prose-field .cm-content')!.blur();
+		find('.edit-values')!.click();
+		await expect.poll(editing).toBe(false);
+		expect(host.text).toBe(TEXT.replace('here.', 'here. XYZ'));
+
+		// Refused, the field stays with its reason, and the editing on.
+		find('.edit-values')!.click();
+		await open('Second');
+		await userEvent.keyboard('{Enter}```{Enter}x');
+		find('.au-prose-field .cm-content')!.blur();
+		find('.edit-values')!.click();
+		await expect.poll(() => find('.problem')).toBeTruthy();
+		expect(editing()).toBe(true);
+		expect(host.text).toBe(TEXT.replace('here.', 'here. XYZ'));
+	});
+
 	it('type into the search, whose Ctrl+Z is its own', async () => {
 		const { host, find, open, editing, search } = shown(inShadow);
 		await expect.poll(() => find('.edit-values')).toBeTruthy();

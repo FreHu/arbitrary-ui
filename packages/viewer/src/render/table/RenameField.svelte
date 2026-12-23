@@ -1,9 +1,11 @@
 <!-- Changes a value in place: a field over a table's cell, in the row below it, or where a value or a name shows. -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { flushSync, onMount, untrack } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { activeElement } from '../active-element';
 	import { inBackground } from '../in-background';
 	import { chordText } from '../key-list';
+	import { sayLost } from '../lost-edit';
 	import type { FieldClose, RowEdit } from './row-commands';
 
 	let {
@@ -45,7 +47,12 @@
 	}
 	const problemId = $props.id();
 	let problem = $state<string>();
-	let saving = false;
+	/** Holds the save on its way, which tells whether it closed the field. */
+	let saving: Promise<boolean> | undefined;
+	/** Holds where the field goes once the save on its way is in. */
+	let going: FieldClose | undefined;
+	/** Notes the field as closed on the document. */
+	let leaves: (() => void) | undefined;
 	/** Marks the field closed: the blur its removal sends saves nothing. */
 	let closed = false;
 	let input = $state<HTMLInputElement | HTMLTextAreaElement>();
@@ -63,6 +70,12 @@
 		const [start, stop] = ed.draft?.caret ?? ed.select ?? [0, value.length];
 		input?.setSelectionRange(start, stop);
 		if (ed.draft) ed.draft.moving = false;
+		leaves = ed.opened?.(() => save('away'));
+		return () => {
+			leaves?.();
+			// Its place is taken: a save still on its way closes nothing.
+			closed = true;
+		};
 	});
 
 	/** Keeps what is typed with the edit: the text may change under the field, which is then drawn on another row. */
@@ -78,25 +91,41 @@
 	function close(how: FieldClose) {
 		if (closed) return;
 		closed = true;
+		leaves?.();
 		ondone(how);
 	}
 
 	/**
 	 * Saves what was typed, unless it's what was there, then closes `how`; a problem keeps the field
-	 * open, said under it.
+	 * open, said under it. Tells whether the field is closed.
 	 */
-	async function save(how: FieldClose) {
-		if (saving || closed || ed.draft?.moving) return;
+	function save(how: FieldClose): Promise<boolean> {
+		if (saving) return saving;
+		if (closed || ed.draft?.moving) return Promise.resolve(true);
 		// A long text keeps the space and the empty lines around it: they are part of it.
 		const typed = ed.below ? value : value.trim();
-		if (typed === started) return close(how);
-		saving = true;
-		problem = await (plain && ed.asWritten ? ed.asWritten : ed).save(
+		if (typed === started) {
+			close(how);
+			return Promise.resolve(true);
+		}
+		going = how;
+		saving = written(typed, how).finally(() => (saving = undefined));
+		return saving;
+	}
+
+	async function written(typed: string, how: FieldClose) {
+		const wrong = await (plain && ed.asWritten ? ed.asWritten : ed).save(
 			typed.replaceAll('\n', lineEnd)
 		);
-		saving = false;
-		if (problem === undefined) close(how);
+		if (closed) {
+			// Another field took its place meanwhile: nothing is left to say it under.
+			if (wrong !== undefined) sayLost(typed, undefined, wrong);
+			return true;
+		}
+		problem = wrong;
+		if (wrong === undefined) close(how);
 		else input?.focus();
+		return wrong === undefined;
 	}
 
 	/** Says where Enter or Tab goes once the value is saved; undefined for a key that doesn't close the field. */
@@ -117,11 +146,30 @@
 		return true;
 	}
 
+	/**
+	 * Goes on before the host has answered for the text, on a key pressed meanwhile: it is meant for where the
+	 * keyboard was sent. A letter lands there by itself, once that has the focus; Tab and Enter are handed on.
+	 */
+	function goesOn(e: KeyboardEvent): boolean {
+		if (!saving || !going || going === 'away' || going === 'stay') return false;
+		const moves = e.key === 'Tab' || e.key === 'Enter';
+		const types = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
+		if (!moves && !types) return false;
+		const how = going;
+		flushSync(() => close(how));
+		if (moves) {
+			e.preventDefault();
+			activeElement()?.dispatchEvent(new KeyboardEvent('keydown', e));
+		}
+		return true;
+	}
+
 	function onkeydown(e: KeyboardEvent) {
 		// The field's keys are its own: not the row's, not the table's.
 		e.stopPropagation();
 		// Enter that ends a composed character (Japanese, Chinese) is the keyboard's.
 		if (e.isComposing) return;
+		if (goesOn(e)) return;
 		if (newLine(e)) {
 			e.preventDefault();
 			return;

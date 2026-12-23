@@ -6,10 +6,17 @@ import { inBackground } from './in-background';
 import type { RowEdit } from './table/row-commands';
 import { toast } from './toast';
 
-/** Says so near `near`; `typed` is what the field held, undefined where nothing was changed in it. */
-export function sayLost(typed: string | undefined, near?: Element | null) {
+/**
+ * Says so near `near`, or `why` where the text didn't change but was refused; `typed` is what the field held,
+ * undefined where nothing was changed in it.
+ */
+export function sayLost(
+	typed: string | undefined,
+	near?: Element | null,
+	why?: string
+) {
 	toast(
-		t(typed === undefined ? 'table.editLost' : 'table.editLostTyped'),
+		why ?? t(typed === undefined ? 'table.editLost' : 'table.editLostTyped'),
 		near,
 		{
 			tone: 'warn',

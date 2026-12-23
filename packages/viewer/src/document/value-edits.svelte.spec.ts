@@ -1281,6 +1281,132 @@ describe('editing a markdown file’s text', () => {
 		});
 	});
 
+	describe('what is typed in one field, when another takes over', () => {
+		const LIST =
+			'# Stock\n\n- [ ] Milk\n- [ ] Bread\n\n| Sku | Price |\n| --- | --- |\n| A-1 | 10 |\n\n- [ ] Call mum\n\nBread, again.\n';
+		const typed = LIST.replace('- [ ] Bread', '- [ ] Bread XYZ');
+		/** Opens the first list and types at its end; `leave` is a tap elsewhere: the blur and the click in one task. */
+		const typing = async (md = LIST) => {
+			const shown = editing(md, 'groceries.md');
+			await expect.poll(() => part('Milk')).toBeTruthy();
+			part('Milk')!.click();
+			await expect.poll(view).toBeTruthy();
+			view()!.focus();
+			await userEvent.keyboard('{Control>}{End}{/Control} XYZ');
+			const field = document.activeElement as HTMLElement;
+			const leave = (el: () => HTMLElement) => {
+				field.blur();
+				el().click();
+			};
+			return { ...shown, leave };
+		};
+
+		it('is written, and the paragraph, heading or list tapped opens, in another block too', async () => {
+			const { host, leave } = await typing();
+			leave(() => part('Stock')!);
+			await expect.poll(() => host.text).toBe(typed);
+			await expect.poll(fieldText).toBe('# Stock');
+			await userEvent.keyboard('{Control>}{End}{/Control} left');
+			leaveOpen(() => part('Call mum')!);
+			await expect
+				.poll(() => host.text)
+				.toBe(typed.replace('Stock', 'Stock left'));
+			await expect.poll(fieldText).toBe('- [ ] Call mum');
+			expect(view()!.hasFocus).toBe(true);
+			expect(document.querySelectorAll('.au-prose-field')).toHaveLength(1);
+			// Nothing was typed in it: it closes, and what is tapped opens.
+			leaveOpen(() => part('again')!);
+			await expect.poll(fieldText).toBe('Bread, again.');
+			expect(document.querySelectorAll('.au-prose-field')).toHaveLength(1);
+
+			function leaveOpen(el: () => HTMLElement) {
+				(document.activeElement as HTMLElement).blur();
+				el().click();
+			}
+		});
+
+		it('is written as a + is clicked, the new field under what was typed', async () => {
+			const { host, leave } = await typing();
+			// Two paragraphs of it: the gap is under both.
+			await userEvent.keyboard('{Enter}{Enter}{Enter}More.');
+			const gaps = () =>
+				document.querySelectorAll<HTMLElement>('.au-prose-insert button');
+			// Before the heading, after it, and after the list.
+			leave(() => gaps()[2]);
+			await expect.poll(() => host.text).toContain('XYZ');
+			await expect.poll(fieldText).toBe('');
+			await userEvent.keyboard('New.{Control>}{Enter}{/Control}');
+			await expect
+				.poll(() => host.text)
+				.toMatch(/XYZ[^|]*More\.\n\nNew\.\n\n\|/);
+		});
+
+		it('is written as a box is ticked', async () => {
+			const { host, leave } = await typing();
+			leave(() =>
+				part('Call mum')!.querySelector<HTMLInputElement>(
+					'input[type="checkbox"]'
+				)!
+			);
+			await expect
+				.poll(() => host.text)
+				.toBe(typed.replace('[ ] Call', '[x] Call'));
+			await expect.poll(view).toBeNull();
+		});
+
+		it('is written as a cell is clicked, whose field opens', async () => {
+			const { host, leave } = await typing();
+			leave(() => cell(0, 'Price'));
+			await expect.poll(() => host.text).toBe(typed);
+			await expect.poll(() => document.activeElement?.tagName).toBe('INPUT');
+			await userEvent.keyboard('12{Enter}');
+			await expect
+				.poll(() => host.text)
+				.toBe(typed.replace('| 10 |', '| 12 |'));
+		});
+
+		it('is written before the editing ends, and stays open where the file refuses it', async () => {
+			const { host, viewer } = await typing();
+			expect(await viewer.finishEdit()).toBe(true);
+			expect(host.text).toBe(typed);
+			await expect.poll(view).toBeNull();
+
+			part('Stock')!.click();
+			await fillField('```\nopen');
+			expect(await viewer.finishEdit()).toBe(false);
+			expect(host.text).toBe(typed);
+			expect(fieldText()).toBe('```\nopen');
+		});
+
+		it('is offered to copy where the host ends the editing without asking', async () => {
+			const { host, viewer } = await typing();
+			viewer.update({ editing: false });
+			await expect
+				.element(page.getByText(t('table.editLostTyped')).last())
+				.toBeVisible();
+			expect(host.text).toBe(LIST);
+		});
+
+		it('stays, its field open with the keyboard in it, where the file refuses it', async () => {
+			const { host, leave } = await typing();
+			await fillField('```\nopen');
+			leave(() => part('Stock')!);
+			await expect
+				.element(page.getByText(t('value.markdownEditBroke')))
+				.toBeVisible();
+			expect(host.text).toBe(LIST);
+			expect(fieldText()).toBe('```\nopen');
+			await expect.poll(() => view()?.hasFocus).toBe(true);
+		});
+
+		it('is written by a mouse’s click, which still opens what it was on', async () => {
+			const { host } = await typing();
+			await userEvent.click(part('again')!);
+			await expect.poll(() => host.text).toBe(typed);
+			await expect.poll(fieldText).toBe('Bread, again.');
+		});
+	});
+
 	it('leaves the keyboard where it went, on leaving a field nothing was typed in', async () => {
 		editing(MD, 'stock.md');
 		const search = document.createElement('input');

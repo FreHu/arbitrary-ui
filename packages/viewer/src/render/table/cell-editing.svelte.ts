@@ -20,7 +20,13 @@ import {
 import { followValue, HOLDERS, placeAmong } from '../field-edits.svelte';
 import { inBackground } from '../in-background';
 import { sayAt } from '../tooltip.svelte.ts';
-import { changeOf, takesField, type ShownValue } from '../value-field';
+import { whenFree } from '../when-free';
+import {
+	changeOf,
+	takesField,
+	type Change,
+	type ShownValue
+} from '../value-field';
 import type { ColumnModel } from './column-model.svelte';
 import { DoubleClicks, hasOwnClick, SHOWN_ARROW } from './double-click';
 import { pickedRange } from './picked-range';
@@ -255,7 +261,14 @@ export class CellEditing {
 	) {
 		const path = this.#host.path();
 		this.problem = undefined;
-		this.asking = { column, value, label, save, now: () => edit.now(path) };
+		this.asking = {
+			column,
+			value,
+			label,
+			save,
+			now: () => edit.now(path),
+			opened: (finish) => edit.opened(finish)
+		};
 	}
 
 	/**
@@ -295,21 +308,50 @@ export class CellEditing {
 	 * A long text opens in the row below, the field in its place, starting from what the reader picked in `el`.
 	 */
 	change(row: Row, c: ColumnKey, el?: Element): boolean {
-		const { settings: s, columns: cm, cells, selection: sel } = this.#host;
+		const { settings: s, cells, selection: sel } = this.#host;
 		if (!this.able) return false;
 		const change = changeOf(s, this.#shown(row, c));
 		if ('refused' in change) {
 			if (el) sayAt(el, change.refused);
 			return false;
 		}
+		const goOn = (go: (row: Row) => void) => {
+			if (!s.edit?.typing) {
+				go(row);
+				return;
+			}
+			// Where the cell is once the open field's text is written, which may add rows above it.
+			const from = s.edit.started();
+			const path = cells.cellPath(row, c);
+			whenFree(s.edit, () => {
+				const at = from.now(path);
+				const key = at && this.#rowAt(at);
+				const now = this.#host.navRows().find((r) => r.key === key);
+				if (now) go(now);
+			});
+		};
 		if ('flip' in change) {
-			sel.moveToCell(row.key, c);
-			this.run(change.flip());
+			goOn((now) => {
+				sel.moveToCell(now.key, c);
+				this.run(change.flip());
+			});
 			return true;
 		}
-		const { written } = change;
 		// Read before anything moves the focus or draws the cell again.
-		const select = pickedRange(el, written);
+		const select = pickedRange(el, change.written);
+		goOn((now) => this.#openField(now, c, change, select));
+		return true;
+	}
+
+	/** Opens a cell's field: over it, in the row below it, or in its place on a card. */
+	#openField(
+		row: Row,
+		c: ColumnKey,
+		change: Extract<Change, { written: string }>,
+		select: [number, number] | undefined
+	) {
+		const { columns: cm, cells, selection: sel } = this.#host;
+		const { written } = change;
 		sel.moveToCell(row.key, c);
 		if (cm.isClosedDetail(c)) cells.openDetail(row.key, c, true);
 		const place = cm.isDetail(c)
@@ -327,7 +369,6 @@ export class CellEditing {
 					return { below: true, select };
 				};
 		this.open = { at: row.key, edit: change.field(c, place) };
-		return true;
 	}
 
 	/** Finds the row whose cell the text holds at `at` now; undefined where the table shows none. */

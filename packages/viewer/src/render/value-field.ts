@@ -74,10 +74,10 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 		return { refused: refused ?? t('table.editPlace') };
 	const other =
 		typeof value === 'boolean' ? booleanWrittenAs(written, !value) : undefined;
-	if (other !== undefined) return { flip: () => edit.write(path, other) };
-	const typed = typedValue(s, v, written);
-	// Of the text as it is now, whatever it is by the time the field closes.
+	// Of the text as it is now, whatever it is by the time it is written.
 	const editing = edit.started();
+	if (other !== undefined) return { flip: () => editing.write(path, other) };
+	const typed = typedValue(s, v, written);
 	const write = (to: string) => editing.write(path, to);
 	return {
 		written,
@@ -88,6 +88,7 @@ export function changeOf(s: RenderSettings, v: ShownValue): Change {
 			...place(!typed && typeof value === 'string'),
 			...(typed && { asWritten: { value: written, save: write } }),
 			now: () => editing.now(path),
+			opened: (finish) => editing.opened(finish),
 			save: (to) => write(typed?.written(to) ?? to)
 		})
 	};

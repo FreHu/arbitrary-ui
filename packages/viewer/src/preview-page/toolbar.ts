@@ -74,6 +74,7 @@ export function mountToolbar(
 				viewer()?.update(markdown ? { ...changes, view: 'preview' } : changes);
 			},
 			onsearch: () => viewer()?.search(),
+			onfinish: () => viewer()?.finishEdit() ?? Promise.resolve(true),
 			onlog: log,
 			status,
 			whatsNew,

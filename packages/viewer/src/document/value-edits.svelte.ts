@@ -328,6 +328,8 @@ export class ValueEdits implements ValueEditing {
 	#writing: Promise<unknown> = Promise.resolve();
 	/** Holds the changes made, the last one last: what Undo takes back. */
 	#done: Made[] = [];
+	/** Holds the change the host has yet to answer for: its text may show before that. */
+	#sent: Made | undefined;
 	/** Holds the changes taken back, for Redo; a new change empties it. */
 	#undone: Made[] = [];
 
@@ -340,6 +342,27 @@ export class ValueEdits implements ValueEditing {
 
 	started(): ValueEditing {
 		return new ValueEdits(this.#doc, this.#whole);
+	}
+
+	/** Holds how to finish each field open on the document. */
+	// Asked when something is clicked, not state anything shows.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	#fields = new Set<() => Promise<boolean>>();
+
+	get typing() {
+		return this.#whole.#fields.size > 0;
+	}
+	opened(finish: () => Promise<boolean>) {
+		const fields = this.#whole.#fields;
+		fields.add(finish);
+		return () => void fields.delete(finish);
+	}
+	async finish() {
+		const whole = this.#whole;
+		for (const finish of [...whole.#fields])
+			if (!(await finish())) return false;
+		await whole.#writing;
+		return true;
 	}
 
 	/** Gives the document the paths given here are of. */
@@ -367,7 +390,8 @@ export class ValueEdits implements ValueEditing {
 	/** Lists the reader's own changes that alone lead from the text `from` to `to`; undefined where none do. */
 	#ownSteps(from: string, to: string): Made[] | undefined {
 		if (from === to) return undefined;
-		const done = this.#whole.#done;
+		const whole = this.#whole;
+		const done = whole.#sent ? [...whole.#done, whole.#sent] : whole.#done;
 		for (let i = done.length - 1; i >= Math.max(0, done.length - LAST); i--) {
 			let text = from;
 			for (let j = i; j < done.length; j++) {
@@ -600,18 +624,22 @@ export class ValueEdits implements ValueEditing {
 				text: edit.text.slice(start, end),
 				was: edit.was
 			};
+			const made: Made = { change, rename, beside, keys };
 			this.#wrote = true;
-			const problem = await d.write({
-				...change,
-				of: text,
-				row: { start: at.start - beside[0], end: at.end + beside[1] }
-			});
+			whole.#sent = made;
+			const problem = await d
+				.write({
+					...change,
+					of: text,
+					row: { start: at.start - beside[0], end: at.end + beside[1] }
+				})
+				.finally(() => (whole.#sent = undefined));
 			if (problem !== undefined) {
 				this.#wrote = false;
 				return problem;
 			}
 			whole.#follow(text);
-			whole.#done.push({ change, rename, beside, keys });
+			whole.#done.push(made);
 			whole.#undone = [];
 			const next = whole.#wroteText(d, applied(text, change));
 			if (rename) d.renamed?.(rename);

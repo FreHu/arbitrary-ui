@@ -22,10 +22,11 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { soleFence } from '@arbitrary-ui/core/infer/markdown';
 	import type { EditorView } from '@codemirror/view';
-	import type { Component } from 'svelte';
+	import { untrack, type Component } from 'svelte';
 	import { fenceComponentFor, type FenceProps } from '../../plugins';
 	import { inBackground } from '../in-background';
 	import { settings } from '../context';
+	import { sayLost } from '../lost-edit';
 	import type { Draft } from './prose-editing';
 
 	/**
@@ -117,14 +118,52 @@
 			: { component: undefined, stale: true };
 	});
 
-	async function done() {
+	/** Holds the write on its way, which tells whether it closed the field. */
+	let writing: Promise<boolean> | undefined;
+	/** Writes what was typed and closes the field; tells whether it did: refused, it stays open, saying why. */
+	function done(): Promise<boolean> {
+		if (writing) return writing;
 		// Closing it blurs it, which must not write again.
-		if (draft.busy) return;
+		if (draft.busy) return Promise.resolve(true);
 		draft.busy = true;
-		problem = text === source ? undefined : await save(text);
-		if (problem === undefined) onclose(focused());
-		else draft.busy = false;
+		if (text === source) {
+			onclose(focused());
+			return Promise.resolve(true);
+		}
+		writing = written().finally(() => (writing = undefined));
+		return writing;
 	}
+
+	async function written() {
+		const typed = text;
+		const wrong = await save(typed);
+		if (wrong === undefined) {
+			onclose(focused());
+			return true;
+		}
+		if (!box?.isConnected) {
+			// The page was drawn anew meanwhile: nothing is left to say it under.
+			sayLost(typed, undefined, wrong);
+			return true;
+		}
+		problem = wrong;
+		draft.busy = false;
+		return false;
+	}
+
+	/** Has the field write before the next one opens, or Edit goes off; refused, it takes the keyboard back. */
+	async function finish() {
+		draft.focused = false;
+		const closed = await done();
+		if (!closed) {
+			box?.scrollIntoView({ block: 'nearest' });
+			box
+				?.querySelector<HTMLElement>('.cm-content, textarea')
+				?.focus({ preventScroll: true });
+		}
+		return closed;
+	}
+	$effect(() => untrack(() => s.edit)?.opened(finish));
 
 	let box = $state<HTMLElement>();
 	/** Tells whether the keyboard is in the field: elsewhere, the reader went on, and it stays there. */
@@ -144,11 +183,35 @@
 	 * takes it away, which blurs it too.
 	 */
 	function left() {
-		setTimeout(() => {
+		const write = () => {
 			if (!box?.isConnected || focused()) return;
 			draft.focused = false;
 			inBackground(done());
-		});
+		};
+		if (pressed && goesAway(pressed) && text !== source) inBackground(finish());
+		else if (pressed) release = () => setTimeout(write);
+		else setTimeout(write);
+	}
+
+	/** Holds what the mouse is pressed on, from the outermost in, while it is down. */
+	let pressed: EventTarget[] | undefined;
+	/** Runs once the mouse is up and its click has landed. */
+	let release: (() => void) | undefined;
+	/**
+	 * Tells whether a press may take the document away or end the editing: one outside the text (another file,
+	 * the pencil), or on a link. The text is then written before the click. For one inside, the write waits
+	 * until the click has landed: the page drawn anew between press and release would lose it.
+	 */
+	function goesAway(path: EventTarget[]) {
+		const page = box?.closest('.au-markdown-doc');
+		if (!page || !path.includes(page)) return true;
+		const on = path[0] instanceof Element ? path[0] : undefined;
+		return !!on?.closest('a[href]') && !on.closest('.au-prose-editable');
+	}
+	function released() {
+		pressed = undefined;
+		release?.();
+		release = undefined;
 	}
 
 	function typed(e: Event & { currentTarget: HTMLTextAreaElement }) {
@@ -214,6 +277,15 @@
 		return () => view.destroy();
 	}
 </script>
+
+<svelte:window
+	onmousedowncapture={(e) => {
+		if (e.button === 0) pressed = e.composedPath();
+	}}
+	onmouseupcapture={released}
+	ondragendcapture={released}
+	onblur={released}
+/>
 
 <div
 	bind:this={box}

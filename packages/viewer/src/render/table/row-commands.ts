@@ -71,6 +71,8 @@ export interface RowEdit {
 	 * the text changes elsewhere; undefined where that can't be told. Unset for a field that changes no text.
 	 */
 	now?(): Path | undefined;
+	/** Notes the field as open on the document (ValueEditing.opened). Unset for a field that changes no text. */
+	opened?(finish: () => Promise<boolean>): () => void;
 	/** Holds what is typed and where the caret is, for the field to go on with where it is drawn anew. */
 	draft?: {
 		value: string;

@@ -67,6 +67,8 @@
 		void docName;
 		return new ViewEdits();
 	});
+	/** Writes what is typed in an open field and closes it, for the host's Edit button to go off; resolves to whether it was taken. */
+	export const finishEdit = () => valueEdits.finish();
 	const valueEdits = $derived.by(() => {
 		void docName;
 		return new ValueEdits(() => ({

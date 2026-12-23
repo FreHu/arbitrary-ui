@@ -25,6 +25,7 @@
 		kept,
 		onchange,
 		onsearch,
+		onfinish,
 		onlog,
 		status,
 		whatsNew,
@@ -42,6 +43,8 @@
 		onchange: (changes: Partial<ViewerDoc>) => void;
 		/** Opens the preview's search (the viewer's handle, `search()`). */
 		onsearch: () => void;
+		/** Writes what is typed in the document, before editing goes off (the viewer's handle, `finishEdit()`). */
+		onfinish: () => Promise<boolean>;
 		/** Writes what the toolbar does to the host's log, where the host has one (VS Code's Output). */
 		onlog?: (message: string) => void;
 		/** Holds what the View button shows: the viewer fills it (ViewerHost's `viewStatus`). */
@@ -118,6 +121,7 @@
 	{#if editable && shown === 'preview'}
 		<EditToggle
 			bind:editing
+			finish={onfinish}
 			class="form-control tool-icon-button top-button"
 		/>
 	{/if}

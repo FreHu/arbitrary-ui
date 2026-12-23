@@ -5,7 +5,8 @@ import { viewerDoc } from './doc-testing';
 
 /**
  * Mounts a viewer over `text` whose host writes each change into it, as a host that saves at once does.
- * With `late`, the page shows a change only that many ms after it is written, as VS Code's preview does.
+ * With `late`, the host answers a change half that many ms after it is made, and the page shows it after
+ * all of them, as VS Code's preview does.
  */
 export function editing(
 	text: string,
@@ -31,7 +32,11 @@ export function editing(
 				const shows = () => v.update({ text: host.text });
 				if (late === undefined) shows();
 				else setTimeout(shows, late);
-				return Promise.resolve(undefined);
+				return new Promise((done) =>
+					late === undefined
+						? done(undefined)
+						: setTimeout(() => done(undefined), late / 2)
+				);
 			},
 			...more
 		})

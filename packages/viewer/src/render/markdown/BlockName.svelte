@@ -4,7 +4,7 @@
 	// leaving the field writes it; Esc puts back the name it had. Only what a name may hold is taken.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { samePath, type ValueEditing } from '../context';
 	import { inBackground } from '../in-background';
 	import { sayLost } from '../lost-edit';
@@ -40,10 +40,20 @@
 		});
 	});
 
+	/** Notes the field as left, once it was noted as open. */
+	let leaves: (() => void) | undefined;
+	function start() {
+		from = { edit: edit.started(), block, name };
+		// Refused, the name goes back to the one it had, and a message says why: nothing stays open.
+		leaves = edit.opened(() => write().then(() => true));
+	}
+	onDestroy(() => leaves?.());
+
 	async function write() {
 		const to = text.trim();
 		const started = from;
 		from = undefined;
+		leaves?.();
 		if (!started || to === name) return;
 		const problem = await started.edit.nameBlock(started.block, to);
 		if (problem === undefined) return;
@@ -63,7 +73,7 @@
 		spellcheck="false"
 		placeholder={t('common.name')}
 		aria-label={t('common.name')}
-		onfocus={() => (from = { edit: edit.started(), block, name })}
+		onfocus={start}
 		oninput={() => (text = text.replace(/[^\p{L}\p{N}_-]/gu, ''))}
 		onkeydown={(e) => {
 			if (e.key === 'Enter') {

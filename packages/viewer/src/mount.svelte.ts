@@ -112,6 +112,8 @@ function mountInto(
 		search() {
 			searchAsked = { seq: (untrack(() => searchAsked)?.seq ?? 0) + 1 };
 		},
+		/** Writes what is typed in an open field and closes it; resolves to whether the file took it, or nothing was open. */
+		finishEdit: () => app.finishEdit(),
 		destroy: () => unmount(app)
 	};
 }

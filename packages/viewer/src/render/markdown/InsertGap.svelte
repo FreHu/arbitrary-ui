@@ -11,7 +11,7 @@
 	import IconPlus from '~icons/lucide/plus';
 	import { samePath, type ValueEditing } from '../context';
 	import { inBackground } from '../in-background';
-	import { claimDrafts, keepDraft } from './kept-drafts';
+	import { claimDrafts, keepDraft, openNext } from './kept-drafts';
 	import ProseField from './ProseField.svelte';
 	import type { Draft } from './prose-editing';
 
@@ -36,12 +36,18 @@
 	let button = $state<HTMLButtonElement>();
 
 	function open(text: string) {
-		from = { edit: edit.started(), at: after };
-		draft = { text, caret: text.length, busy: false, focused: true };
+		const place = { edit: edit.started(), at: after };
+		const next = { text, caret: text.length, busy: false, focused: true };
+		if (edit.typing) {
+			openNext(edit, { kind: 'gap', ...place, draft: next, typed: false });
+			return;
+		}
+		from = place;
+		draft = next;
 	}
 
-	// Typed and not yet written, or about to be typed in, as the page renders anew: kept for the field at this place, wherever that is
-	// then, and marked busy, as the field's blur on leaving the page mustn't write it.
+	// Typed and not yet written, or about to be typed in, as the page renders anew: kept for the field at this
+	// place, wherever that is then, and marked busy, as the field's blur on leaving the page mustn't write it.
 	$effect(() => {
 		const here = after;
 		const unclaim = claimDrafts(edit, ({ kind, ...kept }, now) => {

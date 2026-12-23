@@ -17,6 +17,7 @@ import { pickedRange } from './table/picked-range';
 import type { FieldClose, RowEdit } from './table/row-commands';
 import { LONG_TEXT } from './table/table-view';
 import { sayAt } from './tooltip.svelte.ts';
+import { whenFree } from './when-free';
 
 /** Describes a value shown in place. */
 export interface Slot extends ShownValue {
@@ -170,19 +171,35 @@ export class FieldEdits {
 
 	/** Opens a value's field, or flips a yes or no; says why where it can't be changed. */
 	#change(slot: Slot, el: HTMLElement) {
+		const { edit } = this.#s;
 		const change = changeOf(this.#s, this.#shown(slot));
-		if ('refused' in change) sayAt(el, change.refused);
-		else if ('flip' in change)
-			inBackground(
-				change.flip().then((problem) => {
-					if (problem !== undefined) sayAt(el, problem);
-				})
+		if ('refused' in change) {
+			sayAt(el, change.refused);
+			return;
+		}
+		if ('flip' in change) {
+			whenFree(edit, () =>
+				inBackground(
+					change.flip().then((problem) => {
+						if (problem !== undefined) sayAt(el, problem);
+					})
+				)
 			);
-		else
-			this.#open = {
-				at: slot.id,
-				edit: change.field(slot.id, placeAmong(el, change.written))
-			};
+			return;
+		}
+		const place = placeAmong(el, change.written);
+		const open = (at: string) =>
+			(this.#open = { at, edit: change.field(slot.id, place) });
+		if (!edit?.typing) {
+			open(slot.id);
+			return;
+		}
+		const from = edit.started();
+		whenFree(edit, () => {
+			const path = from.now(slot.path);
+			const at = this.#slots().find((f) => path && samePath(f.path, path))?.id;
+			if (at !== undefined) open(at);
+		});
 	}
 
 	/** Closes the field, and goes where its keys asked: back to the value, or on to the next that can be changed. */

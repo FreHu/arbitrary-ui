@@ -7,6 +7,7 @@ import type { ValueEditing } from '../context';
 import { inBackground } from '../in-background';
 import { sayLost } from '../lost-edit';
 import type { Draft } from './prose-editing';
+import { whenFree } from '../when-free';
 
 /** Holds what is typed in a field that left the page: on an element (`part`), or of a new one after `at` (`gap`). */
 export interface KeptDraft {
@@ -41,10 +42,14 @@ export function keepDraft(edit: ValueEditing, kept: KeptDraft) {
 		tick().then(() => {
 			const at = kept.edit.now(kept.at);
 			const all = [...(claims.get(edit) ?? [])];
-			// None left: the document itself is gone, and its fields with it.
-			if (!all.length) return;
+			// None left: the document itself is gone, and its fields with it, or its host ended the editing.
+			if (!all.length && edit.on) return;
 			const opened = at && all.some((claim) => claim(kept, at));
 			if (!opened && kept.typed) sayLost(kept.draft.text);
 		})
 	);
 }
+
+/** Opens a field once the one open has written its text: where its place is by then, as the page may be drawn anew. */
+export const openNext = (edit: ValueEditing, next: KeptDraft) =>
+	whenFree(edit, () => keepDraft(edit, next));

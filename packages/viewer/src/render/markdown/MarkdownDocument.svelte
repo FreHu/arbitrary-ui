@@ -32,6 +32,7 @@
 	import ProseField, { preloadLive } from './ProseField.svelte';
 	import InsertGap from './InsertGap.svelte';
 	import { OWN_CLICK, type Draft } from './prose-editing';
+	import { whenFree } from '../when-free';
 
 	/**
 	 * Renders a markdown file: its front matter as fields, then its text in order, each GFM table a table
@@ -134,7 +135,8 @@
 	const frontSource = $derived(
 		editsFront || front ? s.edit?.prose(FRONT) : undefined
 	);
-	function openFront() {
+	const openFront = () => whenFree(s.edit, showFront);
+	function showFront() {
 		const source = s.edit?.prose(FRONT);
 		if (!s.edit || source === undefined) return;
 		front = {

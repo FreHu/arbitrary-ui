@@ -131,6 +131,15 @@ export interface ValueEditing {
 	 * text, a table. Undefined where it can't be told: it changed too, or was removed.
 	 */
 	now(path: Path): Path | undefined;
+	/** Says a field is open on the document, whose text may not be written yet. */
+	readonly typing: boolean;
+	/**
+	 * Notes a field as open until the function returned is called. `finish` writes what is typed in it and
+	 * closes it; it resolves to whether it did: refused, the field stays open and says why.
+	 */
+	opened(finish: () => Promise<boolean>): () => void;
+	/** Writes what is typed in the open field and closes it; resolves to whether nothing is left open. */
+	finish(): Promise<boolean>;
 }
 
 export interface RenderSettings {

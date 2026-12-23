@@ -8,7 +8,8 @@ import { samePath, type ValueEditing } from '../context';
 import { inBackground } from '../in-background';
 import ProseField from './ProseField.svelte';
 import InsertGap from './InsertGap.svelte';
-import { claimDrafts, keepDraft } from './kept-drafts';
+import { claimDrafts, keepDraft, openNext } from './kept-drafts';
+import { whenFree } from '../when-free';
 
 /**
  * Holds what is typed in a field (ProseField), where its caret is, whether it has the keyboard, and
@@ -100,26 +101,24 @@ export function proseEditing(
 			context
 		})
 	);
-	let open:
-		| {
-				field: Record<string, unknown>;
-				el: HTMLElement;
-				at: Path;
-				/** Holds the element's markdown when the field first opened. */
-				was: string;
-				/** Holds the editing it opened with, which `at` is a path of. */
-				from: ValueEditing;
-				draft: Draft;
-		  }
-		| undefined;
+	interface Open {
+		field: Record<string, unknown>;
+		el: HTMLElement;
+		at: Path;
+		/** Holds the element's markdown when the field first opened. */
+		was: string;
+		/** Holds the editing it opened with, which `at` is a path of. */
+		from: ValueEditing;
+		draft: Draft;
+	}
+	/** Holds the open fields: one, and beside it any whose text the host still has to answer for, or refused. */
+	const opens = new Set<Open>();
 
-	const close = (focus: boolean) => {
-		if (!open) return;
-		const { field, el } = open;
-		open = undefined;
-		el.hidden = false;
-		inBackground(unmount(field));
-		if (focus) el.focus({ preventScroll: true });
+	const close = (o: Open, focus: boolean) => {
+		if (!opens.delete(o)) return;
+		o.el.hidden = false;
+		inBackground(unmount(o.field));
+		if (focus) o.el.focus({ preventScroll: true });
 	};
 
 	/**
@@ -158,7 +157,6 @@ export function proseEditing(
 	) => {
 		const source = edit.prose(at);
 		if (source === undefined) return;
-		close(false);
 		const inList =
 			click
 			&& el.matches('ul, ol')
@@ -173,27 +171,14 @@ export function proseEditing(
 					);
 		const draft = { text: source, caret, busy: false, focused: true };
 		const from = edit.started();
-		open = {
-			el,
-			at,
-			was: source,
-			from,
-			draft,
-			field: mountField(el, source, caret, draft, (to) =>
-				from.writeProse(at, to)
-			)
-		};
+		if (edit.typing)
+			openNext(edit, { kind: 'part', edit: from, at, draft, typed: false });
+		else openField({ el, at, was: source, from, draft });
 	};
 
-	/** Puts the field in place of `el`, holding `draft` (what is typed) or the element's markdown. */
-	const mountField = (
-		el: HTMLElement,
-		source: string,
-		caret: number,
-		draft: Draft,
-		save: (to: string) => Promise<string | undefined>,
-		focus = true
-	) => {
+	/** Puts the field in place of the element, holding `draft`: what is typed, or the element's markdown. */
+	const openField = (place: Omit<Open, 'field'>) => {
+		const { el, at, was: source, from, draft } = place;
 		// The field takes the element's space, so nothing below it moves as it opens.
 		const { marginBlockStart, marginBlockEnd } = getComputedStyle(el);
 		el.hidden = true;
@@ -202,18 +187,19 @@ export function proseEditing(
 			anchor: el,
 			props: {
 				source,
-				caret,
+				caret: draft.caret,
 				draft,
-				focus,
-				save,
-				onclose: close
+				focus: draft.focused,
+				save: (to: string) => from.writeProse(at, to),
+				onclose: (keyboard: boolean) => close(o, keyboard)
 			},
 			context
 		});
 		const box = el.previousElementSibling;
 		if (box instanceof HTMLElement && box.matches('.au-prose-field'))
 			box.style.marginBlock = `${marginBlockStart} ${marginBlockEnd}`;
-		return field;
+		const o: Open = { ...place, field };
+		opens.add(o);
 	};
 
 	// The page rendered anew while a field was open (the file changed elsewhere): it opens again on
@@ -222,26 +208,11 @@ export function proseEditing(
 		const here = marked.find((m) => samePath(m.at, now));
 		const source = here && edit.prose(here.at);
 		if (kind !== 'part' || !here || source === undefined) return false;
-		close(false);
 		// Nothing typed in it: it starts from the element as it is now.
 		const text = kept.typed ? kept.draft.text : source;
 		const draft = { ...kept.draft, text, busy: false };
-		const { el } = here;
-		open = {
-			el,
-			at,
-			was: source,
-			from: kept.edit,
-			draft,
-			field: mountField(
-				el,
-				source,
-				draft.caret,
-				draft,
-				(to) => kept.edit.writeProse(at, to),
-				draft.focused
-			)
-		};
+		for (const o of opens) if (o.el === here.el) close(o, false);
+		openField({ el: here.el, at, was: source, from: kept.edit, draft });
 		return true;
 	});
 
@@ -256,7 +227,8 @@ export function proseEditing(
 		const n = [
 			...m.el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
 		].indexOf(box);
-		inBackground(edit.toggleTask(m.at, n));
+		const from = edit.started();
+		whenFree(edit, () => inBackground(from.toggleTask(m.at, n)));
 	};
 
 	const click = (e: MouseEvent) => {
@@ -289,19 +261,21 @@ export function proseEditing(
 		// Typed and not yet written, or about to be typed in: kept for the field to open again once the page is
 		// rendered anew.
 		unclaim();
-		const typed = open?.draft.text !== open?.was;
-		if (open && !open.draft.busy && (typed || open.draft.focused))
-			keepDraft(edit, {
-				kind: 'part',
-				typed,
-				edit: open.from,
-				at: open.at,
-				// As it is now: the field's own is marked busy below.
-				draft: { ...open.draft }
-			});
-		// Its unmounting blurs it: that mustn't write.
-		if (open) open.draft.busy = true;
-		close(false);
+		for (const o of opens) {
+			const typed = o.draft.text !== o.was;
+			if (!o.draft.busy && (typed || o.draft.focused))
+				keepDraft(edit, {
+					kind: 'part',
+					typed,
+					edit: o.from,
+					at: o.at,
+					// As it is now: the field's own is marked busy below.
+					draft: { ...o.draft }
+				});
+			// Its unmounting blurs it: that mustn't write.
+			o.draft.busy = true;
+			close(o, false);
+		}
 		node.removeEventListener('click', click);
 		node.removeEventListener('keydown', keydown);
 		for (const { el } of marked) {

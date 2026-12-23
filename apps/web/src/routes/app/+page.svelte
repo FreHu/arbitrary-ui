@@ -2156,6 +2156,7 @@
 			{#if canEdit && documentOpen && area.view.page === 'preview'}
 				<EditToggle
 					bind:editing={() => editing, setEditing}
+					finish={() => valueEdits.finish()}
 					class="form-control header-button"
 				/>
 			{/if}
