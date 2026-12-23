@@ -1064,6 +1064,22 @@ describe('editing a markdown file’s text', () => {
 		expect(cell(0, 'Price')).toBeTruthy();
 	});
 
+	it('opens the last item of a list with Windows line ends, and changes the first as written', async () => {
+		const LIST = '# G\r\n\r\n- [ ] Milk\r\n- [ ] Bread\r\n- [ ] Ham\r\n';
+		const { host } = editing(LIST, 'groceries.md');
+		await expect.poll(() => part('Ham')).toBeTruthy();
+		const ham = [...part('Ham')!.querySelectorAll('li')].at(-1)!;
+		await userEvent.click(ham);
+		await expect.poll(fieldText).toBe('- [ ] Milk\n- [ ] Bread\n- [ ] Ham');
+		const v = view()!;
+		expect(v.state.doc.lineAt(v.state.selection.main.head).text).toBe(
+			'- [ ] Ham'
+		);
+		await userEvent.keyboard('{Control>}{Home}{/Control}{End} 2');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await expect.poll(() => host.text).toBe(LIST.replace('Milk', 'Milk 2'));
+	});
+
 	it('draws the markdown as it reads, its marks shown only on the line the cursor is on', async () => {
 		const { host } = editing(
 			'- **one** and [a link](https://example.com)\n- two\n',

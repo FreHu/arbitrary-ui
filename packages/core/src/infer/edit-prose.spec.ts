@@ -132,6 +132,57 @@ describe('a list’s items', () => {
 	});
 });
 
+describe('a file with Windows line ends', () => {
+	const text =
+		'# G\r\n\r\n- [ ] Milk\r\n- [ ] Bread\r\n\r\nSome text,\r\nand more.\r\n';
+
+	it('gives an element with the line breaks a field holds', () => {
+		expect(proseSource(text, at(0, 1))).toBe('- [ ] Milk\n- [ ] Bread');
+		expect(frontMatterSource('---\r\na: 1\r\nb: 2\r\n---\r\n')).toBe(
+			'a: 1\nb: 2'
+		);
+	});
+
+	it('writes a list, a paragraph and front matter with the line ends they had', () => {
+		expect(
+			result(editProse(text, at(0, 1), '- [ ] Milk 2\n- [ ] Bread\n- [ ] Ham'))
+		).toBe(
+			text.replace('Milk', 'Milk 2').replace('Bread', 'Bread\r\n- [ ] Ham')
+		);
+		expect(result(editProse(text, at(0, 2), 'Some text,\nor less.'))).toBe(
+			text.replace('and more', 'or less')
+		);
+		// An element of one line has none of its own: it takes the file's.
+		expect(result(editProse(text, at(0, 0), '# G\n\nNew.'))).toBe(
+			text.replace('# G', '# G\r\n\r\nNew.')
+		);
+		expect(
+			result(editFrontMatter('---\r\na: 1\r\n---\r\n', 'a: 1\nb: 2'))
+		).toBe('---\r\na: 1\r\nb: 2\r\n---\r\n');
+	});
+
+	it('changes nothing for a text left as it was, mixed line ends included', () => {
+		const mixed = '- a\r\n- b\n- c\r\n- d\n';
+		for (const [md, place] of [
+			[text, at(0, 1)],
+			[mixed, at(0, 0)]
+		] as const)
+			expect(result(editProse(md, place, proseSource(md, place)!))).toBe(md);
+		expect(result(editProse(mixed, at(0, 0), '- a\n- b\n- C\n- d'))).toBe(
+			mixed.replace('c', 'C')
+		);
+	});
+
+	it('puts a new element down a blank line apart, in the file’s line ends', () => {
+		expect(result(insertProse(text, { block: 0, part: 0 }, 'One.\nTwo.'))).toBe(
+			text.replace('# G', '# G\r\n\r\nOne.\r\nTwo.')
+		);
+		expect(result(insertProse(text, { block: 0, part: 2 }, 'End.'))).toBe(
+			`${text}\r\nEnd.\r\n`
+		);
+	});
+});
+
 describe('the front matter', () => {
 	it('gives its YAML without the lines around it, and changes it there', () => {
 		expect(frontMatterSource(MD)).toBe('title: Stock');
@@ -241,6 +292,8 @@ describe('a data block’s name', () => {
 		);
 		const unnamed = DATA.replace(' #sales', '');
 		expect(result(nameBlock(unnamed, sales, 'sales'))).toBe(DATA);
+		const crlf = (md: string) => md.replaceAll('\n', '\r\n');
+		expect(result(nameBlock(crlf(unnamed), sales, 'sales'))).toBe(crlf(DATA));
 	});
 
 	it('is refused for a block that isn’t data, or a name a fence can’t give', () => {

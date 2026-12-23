@@ -12,6 +12,39 @@ import {
 	type MarkdownLayout
 } from './markdown';
 import { markdownTokens } from './markdown/markdown-tokens';
+import { plainLineEnds } from './text-shift';
+
+/** Matches a line end, however it is written. */
+const LINE_END = /\r\n?|\n/;
+
+/** Gives the line end `text` is written with, its first; undefined for a text of one line. */
+const lineEndOf = (text: string) => LINE_END.exec(text)?.[0];
+
+/**
+ * Writes `to`, whose lines end with `\n`, with the line ends of `was`, which it replaces in a text
+ * written with `other`. In a `was` that mixes them, the lines before and after what changed keep
+ * each its own.
+ */
+function withLineEnds(to: string, was: string, other = '\n') {
+	const end = lineEndOf(was) ?? other;
+	const before = was.split(LINE_END);
+	const ends = was.match(new RegExp(LINE_END, 'g')) ?? [];
+	const lines = plainLineEnds(to).split('\n');
+	const most = Math.min(before.length, lines.length);
+	let first = 0;
+	while (first < most && before[first] === lines[first]) first++;
+	let last = 0;
+	while (last < most - first && before.at(-1 - last) === lines.at(-1 - last))
+		last++;
+	return lines
+		.map((line, i) => {
+			if (i === lines.length - 1) return line;
+			const left = lines.length - i;
+			if (i < first) return line + (ends[i] ?? end);
+			return line + (left <= last ? ends[before.length - left] : end);
+		})
+		.join('');
+}
 
 /** Matches the token a list is, ordered or not. */
 const LIST = new Set(['listOrdered', 'listUnordered']);
@@ -85,11 +118,12 @@ export function proseAt(
 
 /**
  * Gives an element of the text (or a list's item) as written, its markdown: what a field opens on.
+ * Its lines end with `\n`, as a field holds them; editProse writes them back with their own.
  * Undefined where the text has no such element.
  */
 export function proseSource(text: string, at: ProsePlace): string | undefined {
 	const r = partRange(text, markdownLayout(text), at);
-	return r && text.slice(r.start, r.end);
+	return r && plainLineEnds(text.slice(r.start, r.end));
 }
 
 /** Lists where each element and each table or data block is, and each list's items: a text block without elements (its own HTML) as a whole. */
@@ -122,7 +156,7 @@ export function editProse(text: string, at: ProsePlace, to: string): TextEdit {
 }
 
 /**
- * Replaces `r` with `to`, its line breaks at the end dropped, where every element, item and table
+ * Replaces `r` with `to`, its line breaks at the end dropped and the others written as in `r`, where every element, item and table
  * outside it is still where it was after: refused (`broke`) where one isn't. Also refused where
  * `still` says the new text has lost what `r` was part of.
  */
@@ -133,7 +167,12 @@ function replaced(
 	to: string,
 	still: (after: MarkdownLayout) => boolean = () => true
 ): TextEdit {
-	return checked(text, layout, r, to.replace(/\s+$/, ''), still);
+	const by = withLineEnds(
+		to.replace(/\s+$/, ''),
+		text.slice(r.start, r.end),
+		lineEndOf(text)
+	);
+	return checked(text, layout, r, by, still);
 }
 
 /**
@@ -168,8 +207,13 @@ export function insertProse(
 	if (offset === undefined) return { refused: 'place' };
 	const by = to.replace(/\s+$/, '').replace(/^\s*\n/, '');
 	if (!by.trim()) return spliced(text, { start: offset, end: offset }, '');
-	const written =
-		gapBefore(text.slice(0, offset)) + by + gapAfter(text.slice(offset));
+	const written = withLineEnds(
+		gapBefore(plainLineEnds(text.slice(0, offset)))
+			+ by
+			+ gapAfter(plainLineEnds(text.slice(offset))),
+		'',
+		lineEndOf(text)
+	);
 	return checked(text, layout, { start: offset, end: offset }, written);
 }
 
@@ -218,10 +262,10 @@ function checked(
 	return kept && still(nextLayout) ? edit : { refused: 'broke' };
 }
 
-/** Gives a markdown file's front matter as written, its YAML or TOML without the lines around it; undefined where it has none. */
+/** Gives a markdown file's front matter as written, its YAML or TOML without the lines around it, each ending with `\n`; undefined where it has none. */
 export function frontMatterSource(text: string): string | undefined {
 	const r = markdownLayout(text).frontMatter;
-	return r && text.slice(r.start, r.end);
+	return r && plainLineEnds(text.slice(r.start, r.end));
 }
 
 /**
@@ -273,8 +317,7 @@ export function toggleTask(text: string, at: ProsePlace, n: number): TextEdit {
 export function nameBlock(text: string, block: number, name: string): TextEdit {
 	const r = markdownLayout(text).blocks[block]?.range;
 	if (!r) return { refused: 'place' };
-	const end = text.indexOf('\n', r.start);
-	const line = text.slice(r.start, end < 0 || end > r.end ? r.end : end);
+	const line = text.slice(r.start, r.end).split(LINE_END, 1)[0];
 	if (!fenceOpening(line)?.data) return { refused: 'place' };
 	const to = fenceNamed(line, name);
 	if (to === undefined) return { refused: 'place' };
