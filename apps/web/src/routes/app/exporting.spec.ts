@@ -32,6 +32,7 @@ function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
 		},
 		title: 'orders',
 		printedName: 'orders.json',
+		auiName: 'orders.aui.json',
 		settings: { auiOptions: {}, language: 'en' } as ViewerSettings,
 		format: 'json',
 		...change

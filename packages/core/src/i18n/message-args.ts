@@ -68,6 +68,7 @@ export interface MessageArgs {
 	'app.exportAsPdfHint': never;
 	'app.exportAsSchema': never;
 	'app.exportAsSchemaHint': never;
+	'app.exportAuiInvalid': { file: string | number };
 	'app.exportChoices': never;
 	'app.exportFieldsAsJson': { format: string | number };
 	'app.exportFieldsAsLines': never;

@@ -617,6 +617,15 @@ function objectIn(
 		: { errors: [t('aui.errorNotObject')] };
 }
 
+/**
+ * Tells whether an aui file's text holds options, or nothing. One that doesn't (half-typed, a list) says
+ * nothing of its masks; a wrong option in one that does leaves the rest to apply.
+ */
+export function auiReads(text: string): boolean {
+	const read = objectIn(text);
+	return 'object' in read || !read.errors.length;
+}
+
 /** Returns the `select` option's query on `$`: trimmed, blank as none, none for markdown, which shows whole. */
 export const selectQuery = (auiOptions: AuiOptions, markdown: boolean) =>
 	markdown ? undefined : auiOptions.$?.select?.trim() || undefined;

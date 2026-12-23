@@ -18,7 +18,11 @@ export const downloadPage: typeof Download.downloadPage = (doc, o = {}) => {
 	exportedWith.push(o);
 	return Promise.resolve([]);
 };
-export const downloadDataCopy: typeof Download.downloadDataCopy = () => {};
+/** Holds each copy with added columns an export was handed, in order. */
+export const copied: Parameters<typeof Download.downloadDataCopy>[0][] = [];
+export const downloadDataCopy: typeof Download.downloadDataCopy = (copy) => {
+	copied.push(copy);
+};
 /** Holds the files each zip export was handed, in order. */
 export const zipped: Parameters<typeof Download.downloadWorkFiles>[1][] = [];
 export const downloadWorkFiles: typeof Download.downloadWorkFiles = (

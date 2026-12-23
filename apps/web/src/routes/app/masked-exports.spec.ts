@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@arbitrary-ui/shipped/install-core';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import {
@@ -16,13 +17,29 @@ import {
 	wholeMaskedBy
 } from '@arbitrary-ui/viewer/export/masked-testing';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
-import { exported, exportedWith, zipped } from '../../export/download-testing';
-import { Exporting } from './exporting.svelte.ts';
+import {
+	copied,
+	exported,
+	exportedWith,
+	zipped
+} from '../../export/download-testing';
+import { EXPORT_AS } from './export-as.ts';
+import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
 
 vi.mock(
 	'../../export/download.ts',
 	() => import('../../export/download-testing')
 );
+const { printed, downloaded } = vi.hoisted(() => ({
+	printed: vi.fn(),
+	downloaded: vi.fn()
+}));
+vi.mock('@arbitrary-ui/viewer/render/printing.svelte.ts', () => ({
+	printPage: printed
+}));
+vi.mock('@arbitrary-ui/viewer/render/download', () => ({
+	downloadFile: downloaded
+}));
 const said: string[] = [];
 vi.mock('@arbitrary-ui/viewer/render/toast', () => ({
 	toast: (message: string) => said.push(message)
@@ -66,6 +83,7 @@ async function exports(
 			maskNotes,
 			title: name,
 			printedName: name,
+			auiName: own,
 			settings: {
 				auiOptions: shown,
 				css: '',
@@ -101,7 +119,10 @@ async function exports(
 }
 
 beforeEach(() => {
-	for (const list of [exported, exportedWith, zipped, said]) list.length = 0;
+	for (const list of [exported, exportedWith, zipped, copied, said])
+		list.length = 0;
+	printed.mockClear();
+	downloaded.mockClear();
 });
 
 const formats = Object.entries(await maskable());
@@ -195,5 +216,82 @@ describe('the app’s exports hold no value a mask hides', () => {
 		});
 		expect(leaks(texts)).toEqual([]);
 		expect(zipped[0].map((f) => f.name)).toContain('people.csv');
+	});
+});
+
+/** Makes an export of `people.json`, its emails to be masked by the aui file `change` gives. */
+function overPeople(change: Partial<ExportedDoc>, work = {}) {
+	const value = [{ email: SECRET }];
+	const doc: ExportedDoc = {
+		work: {
+			name: 'people.json',
+			text: JSON.stringify(value),
+			value,
+			auiOptions: {},
+			auiText: '',
+			css: '',
+			schema: '',
+			schemaFiles: {},
+			...work
+		},
+		title: 'people',
+		printedName: 'people.json',
+		auiName: 'people.aui.json',
+		settings: { auiOptions: {}, language: 'en', format: {} } as never,
+		format: 'json',
+		...change
+	};
+	return new Exporting(
+		{ catalogs: {} } as unknown as Workspace,
+		() => doc,
+		() => {}
+	);
+}
+
+/** Lists what was saved or printed, by any way. */
+const saved = () => [
+	...exported,
+	...zipped,
+	...copied,
+	...printed.mock.calls,
+	...downloaded.mock.calls
+];
+
+describe('an aui file that doesn’t read stops every export', () => {
+	/** Lacks its last brace. */
+	const BROKEN = '{ "email": { "mask": "redact" }';
+	const compared = {
+		files: [{ name: 'b.aui.json', text: BROKEN }],
+		text: '',
+		auiText: ''
+	};
+
+	it.each<[string, Partial<ExportedDoc>, object, string]>([
+		['the own aui file', {}, { auiText: BROKEN }, 'people.aui.json'],
+		['one that holds no options', {}, { auiText: '[]' }, 'people.aui.json'],
+		[
+			'the folder’s aui.json',
+			{},
+			{ folderAui: [{ path: 'data/aui.json', text: BROKEN }] },
+			'data/aui.json'
+		],
+		['a compared file’s', { comparison: compared }, {}, 'b.aui.json']
+	])('%s: nothing is saved, and the message names it', async (_, d, w, file) => {
+		const exporting = overPeople(d, w);
+		for (const as of EXPORT_AS) exporting.run(as);
+		await exporting.makeSchemaInTab();
+		expect(said).toEqual(
+			Array(EXPORT_AS.length + 1).fill(t('app.exportAuiInvalid', { file }))
+		);
+		expect(saved()).toEqual([]);
+	});
+
+	it('not one that reads and holds an option the app doesn’t know', async () => {
+		const exporting = overPeople(
+			{},
+			{ auiText: '{ "email": { "nonsense": true } }' }
+		);
+		exporting.run('page');
+		await vi.waitFor(() => expect(exported).toHaveLength(1));
 	});
 });

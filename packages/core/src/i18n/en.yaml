@@ -391,6 +391,8 @@ app:
   exportPartTitle: 'Export only the first items?'
   exportPartBody: '{count, plural, one {Only the first item of {total} will be exported, and totals, charts and filters will count only that one.} other {Only the first {n} of {total} items will be exported, and totals, charts and filters will count only those.}} To include every item, cancel and click Read all.'
   exportPartNow: 'Export these'
+  # Said instead of exporting while an aui file of the document doesn't read. {file} is its name.
+  exportAuiInvalid: "{file} doesn't read, so its masks aren't known. Fix it, then export."
   # Label above the dropdown in the display settings that picks one theme (a visual style: Slate, Paper, Nord…).
   theme: 'Theme'
   # Shown after a theme's name in the theme dropdown ("Slate · AA contrast"): its text and the marks

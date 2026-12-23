@@ -99,6 +99,8 @@ A Parquet file, a workbook, a photo or a song goes into the zip as it is. The la
 
 A big file that opened with its first items exports only those, so click **Read all** first to export every item. Without it, **Export** asks before it saves a page or a PDF.
 
+**Export** saves nothing while an aui file doesn't read, as its masks aren't known. The message names the file to fix.
+
 A formula that reads `today()` keeps the day of the export, and the page says which day that was.
 
 The [command line](cli.md) makes the same page from a terminal.

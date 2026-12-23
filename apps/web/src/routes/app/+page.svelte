@@ -1505,6 +1505,7 @@
 				schemaFiles: shown.written.schemaFrom.files,
 				folderAui: shown.auiAround.folderAui
 			},
+			auiName: shown.auiName,
 			original: parsed.read.fromBytes ? shown.fromBytes?.file : undefined,
 			editedFrom,
 			log: parsed.log,

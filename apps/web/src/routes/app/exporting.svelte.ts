@@ -15,7 +15,11 @@ import {
 	holdsMasked,
 	masked
 } from '@arbitrary-ui/core/infer/as-shown';
-import { selectQuery, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import {
+	auiReads,
+	selectQuery,
+	type AuiOptions
+} from '@arbitrary-ui/core/infer/aui';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import {
@@ -29,7 +33,11 @@ import {
 } from '@arbitrary-ui/core/input/open-together';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
-import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import {
+	FOLDER_AUI,
+	isAuiFile,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
 import { unusedEntryNotes } from '@arbitrary-ui/core/input/sidecar-options';
 import { unusedFolderMaskNotes } from '@arbitrary-ui/core/input/folder-masks';
 import {
@@ -81,6 +89,8 @@ export interface ExportedDoc {
 	/** Holds how the preview shows the document, and so how an exported page shows it. */
 	settings: ViewerSettings;
 	format: TextFormat;
+	/** Names the aui file whose text `work.auiText` is. */
+	auiName: string;
 	/** Holds the data file itself, where what shows is read from its bytes. */
 	original?: File;
 	/** Names that file once its text was typed over: `work` then holds the typed JSON. */
@@ -170,14 +180,29 @@ export class Exporting {
 	}
 
 	/**
-	 * Exports the document as `as` says. A page or a PDF of a file read in part holds that part alone,
-	 * so it is asked about first.
+	 * Exports the document as `as` says, unless an aui file of it doesn't read. A page or a PDF of a file
+	 * read in part holds that part alone, so it is asked about first.
 	 */
 	run(as: ExportAs) {
+		if (this.#masksUnknown()) return;
 		const { part } = this.#doc();
 		if (part && (as === 'page' || as === 'pdf'))
 			inBackground(this.#askedPart(as, part));
 		else this.#start(as);
+	}
+
+	/**
+	 * Says so where an aui file of the document doesn't read: its masks aren't known, so nothing of the
+	 * document may be saved.
+	 */
+	#masksUnknown() {
+		const file = unreadAui(this.#doc());
+		if (file !== undefined)
+			toast(t('app.exportAuiInvalid', { file }), undefined, {
+				tone: 'error',
+				ms: 12000
+			});
+		return file !== undefined;
 	}
 
 	/** Exports `as` once the reader, told how much of the file goes out, goes on. */
@@ -389,6 +414,7 @@ export class Exporting {
 	 * writes it beside an open file, as it writes what is typed into it.
 	 */
 	async makeSchemaInTab() {
+		if (this.#masksUnknown()) return;
 		const d = this.#doc();
 		const { work } = d;
 		const name = sidecarNames(work.name).schema;
@@ -415,6 +441,23 @@ export class Exporting {
 			of: work.name
 		};
 	}
+}
+
+/** Names the first aui file of `d` that doesn't read: its own, a folder's, a compared file's. */
+function unreadAui({ work, auiName, comparison }: ExportedDoc) {
+	return [
+		{ name: auiName, text: work.auiText },
+		...(work.folderAui ?? []).map((f) => ({
+			name: f.path || FOLDER_AUI,
+			text: f.text
+		})),
+		...(comparison?.files ?? [])
+			.filter((f) => isAuiFile(f.name))
+			.map((f) => ({
+				name: f.name,
+				text: 'text' in f ? f.text : f.decoded.text
+			}))
+	].find((f) => !auiReads(f.text))?.name;
 }
 
 /**
