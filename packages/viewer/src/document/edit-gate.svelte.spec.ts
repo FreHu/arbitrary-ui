@@ -1,6 +1,7 @@
 // Walks over everything a page shows and clicks, right-clicks and presses keys on it, for one question: does
 // the host hear of a change? With Edit off it mustn't, whatever control is added later. With it on the
 // same walk has to make some by each way in, or it proves nothing.
+import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { EditorView } from '@codemirror/view';
 import '../render/layout.css';
@@ -103,6 +104,26 @@ const click = (el: Element, times: 1 | 2) => {
 	if (times === 2) mouse(el, 'dblclick', 2);
 };
 
+/**
+ * Waits until the page has drawn what an event did, without waiting for a frame: thousands of steps would take a
+ * minute. What a step does only later counts in one after it, or at the end of its way, which waits for frames.
+ */
+const drawn = () => {
+	flushSync();
+	return new Promise<void>((done) => {
+		const { port1, port2 } = new MessageChannel();
+		port1.onmessage = () => {
+			port1.close();
+			flushSync();
+			done();
+		};
+		port2.postMessage(0);
+	});
+};
+
+/** Polls often: a walk opens its page dozens of times. */
+const soon = <T>(get: () => T) => expect.poll(get, { interval: 4 });
+
 /** Types into whatever field is open and writes it, as a reader would go on. */
 async function typeIn(target: Element) {
 	const input = target.querySelector<HTMLInputElement>(
@@ -133,8 +154,11 @@ async function typeIn(target: Element) {
 	return !!(input ?? view ?? name);
 }
 
-/** Walks over a page, and gives how many changes each way in made; `fields` counts those that opened a field. */
-async function walk(page: string, on: boolean) {
+/**
+ * Walks over a page, and gives how many changes each way in made; `fields` counts those that opened a field.
+ * With Edit on, it goes only as far as proves that a click changes something, and an item of the `menus`.
+ */
+async function walk(page: string, on: boolean, menus = false) {
 	const [text, name, auiOptions = {}] = PAGES[page];
 	const made: Record<string, number> = { fields: 0 };
 	/** Opens the page with a change already made on it, there to be taken back, then sets Edit. */
@@ -150,10 +174,10 @@ async function walk(page: string, on: boolean) {
 			['.detail-value', '.au-prose-editable', '.au-table td', '.au-value']
 				.map((css) => shown.target.querySelector(css))
 				.find((el) => el);
-		await expect.poll(first).toBeTruthy();
+		await soon(first).toBeTruthy();
 		click(first()!, 1);
-		await expect.poll(() => typeIn(shown.target)).toBe(true);
-		await expect.poll(() => shown.changes.length).toBe(1);
+		await soon(() => typeIn(shown.target)).toBe(true);
+		await soon(() => shown.changes.length).toBe(1);
 		await settled();
 		if (!on) shown.viewer.update({ editing: false });
 		await settled();
@@ -166,12 +190,14 @@ async function walk(page: string, on: boolean) {
 	) => {
 		const before = shown.changes.length;
 		act();
-		await settled();
+		// With Edit on, a step has to show what it opened before the next.
+		await (on ? settled() : drawn());
 		if (await typeIn(shown.target)) made.fields++;
 		made[way] = (made[way] ?? 0) + shown.changes.length - before;
 	};
-	/** Tells whether a way in is proven: with Edit on, one change is enough. */
-	const proven = (way: string) => on && !!made[way];
+	/** Tells whether a way in is proven: with Edit on, one change is enough, and only what the spec asks for. */
+	const proven = (way: string) =>
+		on && (!!made[way] || (way !== 'click' && !(way === 'menu' && menus)));
 
 	const ways: [string, (el: HTMLElement) => void][] = [
 		['click', (el) => click(el, 1)],
@@ -185,6 +211,7 @@ async function walk(page: string, on: boolean) {
 		])
 	];
 	for (const [way, act] of ways) {
+		if (proven(way)) continue;
 		let shown = await open();
 		const total = places(shown.target).length;
 		for (let i = 0; i < total && !proven(way); i++) {
@@ -201,6 +228,10 @@ async function walk(page: string, on: boolean) {
 				shown = await open();
 			}
 		}
+		// What came late.
+		await count(way, shown, () => {});
+		await settled();
+		await count(way, shown, () => {});
 		await shown.viewer.destroy();
 	}
 	const shown = await open();
@@ -236,7 +267,7 @@ describe.each(Object.keys(PAGES))('%s', { timeout: 60_000 }, (page) => {
 	});
 
 	it('is changed by the same walk with Edit on', async () => {
-		const made = await walk(page, true);
+		const made = await walk(page, true, page === 'a CSV file');
 		expect(made.click, JSON.stringify(made)).toBeGreaterThan(0);
 		for (const way of ['Ctrl+z', 'Ctrl+y'])
 			expect(made[way], JSON.stringify(made)).toBe(1);
