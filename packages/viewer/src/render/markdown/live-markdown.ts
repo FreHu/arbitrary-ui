@@ -796,6 +796,8 @@ export function linkify(view: EditorView): boolean {
 export interface LiveMarkdownOptions {
 	text: string;
 	caret: number;
+	/** Holds the other end of what is selected; unset, nothing is. */
+	anchor?: number;
 	/** Names the field for a screen reader, and says what its keys do. */
 	label: string;
 	hint: string;
@@ -805,8 +807,8 @@ export interface LiveMarkdownOptions {
 	files?: FilesBeside;
 	/** Holds the field's words: a task's box, ticked and not, and a code block's language. */
 	names: FieldNames;
-	/** Hears each change, with where the caret is after it. */
-	onchange: (text: string, caret: number) => void;
+	/** Hears each change, with where the caret and the other end of the selection are after it. */
+	onchange: (text: string, caret: number, anchor: number) => void;
 	/** Writes it (Ctrl+Enter). */
 	onsave: () => void;
 	/** Leaves the field (Esc), which writes it too. */
@@ -864,16 +866,18 @@ export function liveMarkdown(
 			...defaultKeymap
 		]),
 		EditorView.updateListener.of((u) => {
-			if (u.docChanged || u.selectionSet)
-				o.onchange(u.state.doc.toString(), u.state.selection.main.head);
+			if (!u.docChanged && !u.selectionSet) return;
+			const { head, anchor } = u.state.selection.main;
+			o.onchange(u.state.doc.toString(), head, anchor);
 		})
 	];
-	const caret = Math.min(o.caret, o.text.length);
+	const inText = (at: number) => Math.min(at, o.text.length);
+	const caret = inText(o.caret);
 	const view = new EditorView({
 		parent,
 		state: EditorState.create({
 			doc: o.text,
-			selection: EditorSelection.cursor(caret),
+			selection: EditorSelection.single(inText(o.anchor ?? caret), caret),
 			extensions
 		})
 	});

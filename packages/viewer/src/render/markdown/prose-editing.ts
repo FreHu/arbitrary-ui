@@ -20,6 +20,8 @@ import { whenFree } from '../when-free';
 export interface Draft {
 	text: string;
 	caret: number;
+	/** Holds the other end of what is selected; unset, nothing is. */
+	anchor?: number;
 	focused: boolean;
 	busy: boolean;
 }

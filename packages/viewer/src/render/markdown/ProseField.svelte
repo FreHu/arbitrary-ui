@@ -75,7 +75,10 @@
 	let ready = $state(!!live);
 	if (!live)
 		loadLive().then(
-			() => (ready = true),
+			() => {
+				select(box?.querySelector('textarea'));
+				ready = true;
+			},
 			// The plain field stays.
 			() => {}
 		);
@@ -226,10 +229,19 @@
 		release = undefined;
 	}
 
+	/** Notes what is selected in the plain field, for the editor that takes its place to go on with. */
+	function select(plain: HTMLTextAreaElement | null | undefined) {
+		if (!plain) return;
+		const { selectionStart: from, selectionEnd: to } = plain;
+		const back = plain.selectionDirection === 'backward';
+		draft.caret = back ? from : to;
+		draft.anchor = back ? to : from;
+	}
+
 	function typed(e: Event & { currentTarget: HTMLTextAreaElement }) {
 		text = e.currentTarget.value;
 		draft.text = text;
-		draft.caret = e.currentTarget.selectionStart;
+		select(e.currentTarget);
 	}
 
 	function keydown(e: KeyboardEvent) {
@@ -251,7 +263,12 @@
 	}
 
 	function start(node: HTMLTextAreaElement) {
-		node.setSelectionRange(caret, caret);
+		const from = draft.anchor ?? caret;
+		node.setSelectionRange(
+			Math.min(from, caret),
+			Math.max(from, caret),
+			caret < from ? 'backward' : 'forward'
+		);
 		if (focus) node.focus({ preventScroll: true });
 	}
 
@@ -261,6 +278,7 @@
 		const view: EditorView = live.liveMarkdown(node, {
 			text: draft.text,
 			caret: draft.caret,
+			anchor: draft.anchor,
 			label: t('value.markdownEditField'),
 			hint: t('value.markdownEditHint'),
 			placeholder,
@@ -277,10 +295,11 @@
 				embed: t('value.markdownInsertEmbed'),
 				column: (n) => t('value.markdownInsertColumn', { n })
 			},
-			onchange: (to, at) => {
+			onchange: (to, at, anchor) => {
 				text = to;
 				draft.text = to;
 				draft.caret = at;
+				draft.anchor = anchor;
 			},
 			onsave: () => inBackground(done()),
 			onclose: escape
