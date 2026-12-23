@@ -191,6 +191,31 @@ describe('an exported page', () => {
 		expect(await note({ age: 'today() - at' }, false)).toBeUndefined();
 	});
 
+	it('says that it holds only the first items of a big file, and what that does to its totals', async () => {
+		await render(ValueViewer, {
+			value: [{ id: 1 }],
+			part: { shown: 5000, total: 100001 },
+			settings: {
+				auiOptions: {},
+				format: { locale: 'en' },
+				theme: '',
+				css: '',
+				language: 'en',
+				catalogs: { en: JSON.parse(enText) as Catalog }
+			}
+		});
+		const said = document.querySelector('.au-part')!;
+		expect(said.textContent).toContain(
+			'Showing the first 5,000 of 100,001 items.'
+		);
+		expect(said.textContent).toContain(
+			'Totals, charts and filters count only these items.'
+		);
+		// On paper too: the printed page holds no more of the file.
+		expect(said.classList).not.toContain('screen-only');
+		expect(said.querySelector('button')).toBeNull();
+	});
+
 	it('heads the printed page with its file’s name and where it was exported from, above the document', async () => {
 		await render(ValueViewer, {
 			value: [{ id: 1 }],

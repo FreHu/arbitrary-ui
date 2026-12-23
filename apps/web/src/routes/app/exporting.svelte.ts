@@ -1,5 +1,7 @@
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { ask } from './ask.svelte';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { loadLanguage, resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	canCopyWithAddedFields,
@@ -71,6 +73,8 @@ export interface ExportedDoc {
 	/** Holds how the preview shows the document, and so how an exported page shows it. */
 	settings: ViewerSettings;
 	format: TextFormat;
+	/** Says the data holds only the first items of its file, read in part. */
+	part?: DocumentPart;
 	/** Holds why the text doesn't read, while it is half typed. */
 	error?: string;
 	/** Says which masks hide nothing in it, a sentence each. */
@@ -134,8 +138,35 @@ export class Exporting {
 		this.#schemaSaved = schemaSaved;
 	}
 
-	/** Exports the document as `as` says. */
+	/**
+	 * Exports the document as `as` says. A page or a PDF of a file read in part holds that part alone,
+	 * so it is asked about first.
+	 */
 	run(as: ExportAs) {
+		const { part } = this.#doc();
+		if (part && (as === 'page' || as === 'pdf'))
+			inBackground(this.#askedPart(as, part));
+		else this.#start(as);
+	}
+
+	/** Exports `as` once the reader, told how much of the file goes out, goes on. */
+	async #askedPart(as: ExportAs, { shown, total }: DocumentPart) {
+		const { value } = this.#doc().work;
+		const n = (count: number) => formatCount(count, uiLanguage());
+		const yes = await ask({
+			title: t('app.exportPartTitle'),
+			body: t('app.exportPartBody', {
+				n: n(shown),
+				count: shown,
+				total: n(total)
+			}),
+			yes: t('app.exportPartNow')
+		});
+		// Not where Back opened another document while the question was open.
+		if (yes && this.#doc().work.value === value) this.#start(as);
+	}
+
+	#start(as: ExportAs) {
 		// The browser's print dialog saves the PDF.
 		if (as === 'pdf') printPage();
 		else if (as === 'files') inBackground(this.#busyWhile(this.#files()));
@@ -184,6 +215,7 @@ export class Exporting {
 				fileName: d.printedName,
 				...part,
 				log: d.format === 'log',
+				...(d.part && { part: d.part }),
 				catalogs: { [language]: resolvedCatalog(language, this.#ws.catalogs) }
 			},
 			{ hidden, folder: await d.folder?.() }

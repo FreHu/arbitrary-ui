@@ -4,6 +4,7 @@ import {
 } from '@arbitrary-ui/core/infer/formats/base64';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import { fixedClock } from '@arbitrary-ui/core/infer/formula/fixed-clock';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { packColumns } from '@arbitrary-ui/core/infer/json-columns/pack';
@@ -35,6 +36,8 @@ export interface ExportedDoc extends ViewerSettings {
 	value: unknown;
 	/** Says where `value` sits in the document it was selected from; unset, it is the document, or a list of matches. */
 	path?: Path;
+	/** Says `value` holds only the first items of its file, for the page to say so (PartBar). */
+	part?: DocumentPart;
 	/** Marks that the value was read from a log (see Preview's `log`). */
 	log?: boolean;
 	/** Marks that the value is a markdown file's parts (MarkdownDoc), which JSON carries as a plain object. */

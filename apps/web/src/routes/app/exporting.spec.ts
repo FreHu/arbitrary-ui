@@ -11,6 +11,10 @@ vi.mock(
 	'../../export/download.ts',
 	() => import('../../export/download-testing')
 );
+const printed = vi.hoisted(() => vi.fn());
+vi.mock('@arbitrary-ui/viewer/render/printing.svelte.ts', () => ({
+	printPage: printed
+}));
 
 /** Builds what the page hands an export: `orders.json` holding two orders. */
 function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
@@ -109,6 +113,40 @@ describe('Exporting', () => {
 			went: 'beside',
 			of: 'orders.json'
 		});
+	});
+
+	it('asks before a file read in part goes out, as a page or a PDF, and has the page say so', async () => {
+		exported.length = 0;
+		const part = { shown: 2, total: 100001 };
+		const read = doc({ part });
+		const ex = new Exporting(
+			{ catalogs: {} } as unknown as Workspace,
+			() => read,
+			vi.fn()
+		);
+		const body = t('app.exportPartBody', {
+			n: '2',
+			count: 2,
+			total: '100,001'
+		});
+
+		ex.run('page');
+		ex.run('pdf');
+		expect(asked.current?.body).toBe(body);
+		asked.current?.answer(false);
+		expect(printed).not.toHaveBeenCalled();
+
+		ex.run('pdf');
+		asked.current?.answer(true);
+		await vi.waitFor(() => expect(printed).toHaveBeenCalledOnce());
+		expect(exported).toHaveLength(0);
+
+		ex.run('page');
+		expect(asked.current?.body).toBe(body);
+		asked.current?.answer(true);
+		await vi.waitFor(() => expect(exported).toHaveLength(1));
+		expect(exported[0].part).toEqual(part);
+		exported.length = 0;
 	});
 
 	it('exports the part the select option finds, masked, with no query left to run again', async () => {

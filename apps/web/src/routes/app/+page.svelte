@@ -1510,6 +1510,7 @@
 			},
 			format: parsed.format,
 			error: parsed.error,
+			part: shown.partOf?.part,
 			underOptions,
 			comparison: shown.comparison,
 			folder: async () => ({

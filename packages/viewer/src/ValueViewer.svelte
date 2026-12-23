@@ -4,6 +4,8 @@
 	import DocumentViews from './document/DocumentViews.svelte';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
+	import PartBar from './render/PartBar.svelte';
+	import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 	import FormulasAsOf from './render/FormulasAsOf.svelte';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import {
@@ -21,12 +23,15 @@
 	 */
 	let {
 		printedName,
+		part,
 		scheme,
 		fills = false,
 		...views
 	}: Omit<ComponentProps<typeof DocumentViews>, 'class'> & {
 		/** Holds the file's name, printed under the document with the date. */
 		printedName?: string;
+		/** Says the value holds only the first items of its file, which shows above it. */
+		part?: DocumentPart;
 		/** Tells that the viewer is all the host's window shows: a lone table then runs edge to edge. */
 		fills?: boolean;
 		/** Points to the element carrying the color scheme and fonts (`data-color-scheme`); unset, the page's html. */
@@ -62,6 +67,12 @@
 			brand={settings.brand}
 		/>
 	</div>
+{/if}
+{#if part}
+	<PartBar
+		{part}
+		counted
+	/>
 {/if}
 <DocumentViews
 	{...views}

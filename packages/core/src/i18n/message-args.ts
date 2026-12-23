@@ -72,6 +72,9 @@ export interface MessageArgs {
 	'app.exportFiles': never;
 	'app.exportPage': never;
 	'app.exportPageTitle': never;
+	'app.exportPartBody': { count: number; n: string | number; total: string | number };
+	'app.exportPartNow': never;
+	'app.exportPartTitle': never;
 	'app.exportPdf': never;
 	'app.fileProblem': { error: string | number; file: string | number };
 	'app.filesHere': never;
@@ -140,6 +143,7 @@ export interface MessageArgs {
 	'app.paneOutline': never;
 	'app.panelToggle': { key: string | number; name: string | number };
 	'app.panels': never;
+	'app.partCounted': never;
 	'app.partShown': { count: number; n: string | number; total: string | number };
 	'app.preview': never;
 	'app.readAll': never;

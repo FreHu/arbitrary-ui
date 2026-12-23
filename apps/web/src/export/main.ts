@@ -30,8 +30,16 @@ inBackground(
 	carriedDoc().then((carried) => {
 		if (!carried) return;
 		const { text, doc } = carried;
-		const { value, path, nonFinite, fileName, log, markdown, ...settings } =
-			doc;
+		const {
+			value,
+			path,
+			part,
+			nonFinite,
+			fileName,
+			log,
+			markdown,
+			...settings
+		} = doc;
 		mount(ValueViewer, {
 			target: asExported(document),
 			props: {
@@ -41,6 +49,7 @@ inBackground(
 					markdown
 				}),
 				path,
+				part,
 				settings,
 				printedName: fileName,
 				// The files beside the document it carries, read as its folder would give them.

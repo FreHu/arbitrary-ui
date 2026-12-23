@@ -6,13 +6,17 @@
 
 	/**
 	 * Shows a strip above the preview while the document holds only the first items of a big file
-	 * (DocumentPart): how many of how many, and Read all where the host can read the rest.
+	 * (DocumentPart): how many of how many, and Read all where the host can read the rest. It prints
+	 * with the document, saying there that its totals count no more.
 	 */
 	let {
 		part,
-		onreadall
+		onreadall,
+		counted = false
 	}: {
 		part: DocumentPart;
+		/** Says on screen too what totals, charts and filters count: for a page whose reader can't read the rest. */
+		counted?: boolean;
 		/** Reads the whole file; unset where the host can't, and then the strip only says so. */
 		onreadall?: () => void;
 	} = $props();
@@ -21,7 +25,7 @@
 </script>
 
 <div
-	class="au-part banner note screen-only banner-row"
+	class="au-part banner note banner-row"
 	role="status"
 >
 	<div class="message">
@@ -30,10 +34,13 @@
 			count: part.shown,
 			total: n(part.total)
 		})}
+		<span class={{ counted: true, 'on-paper': !counted }}>
+			{t('app.partCounted')}
+		</span>
 	</div>
 	{#if onreadall}
 		<button
-			class="link action read-all"
+			class="link action read-all screen-only"
 			disabled={reading}
 			{@attach tooltip(() => t('app.readAllTitle', { total: n(part.total) }))}
 			onclick={() => {
@@ -51,6 +58,12 @@
 	@layer components {
 		.read-all {
 			font-weight: var(--weight-medium);
+		}
+		.on-paper {
+			display: none;
+			@media print {
+				display: inline;
+			}
 		}
 	}
 </style>

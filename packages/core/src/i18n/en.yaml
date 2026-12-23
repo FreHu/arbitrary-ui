@@ -262,6 +262,8 @@ app:
   readingAll: 'Reading…'
   # Tooltip on that button: what it does and what it costs.
   readAllTitle: 'Read all {total} items. A big file takes a while to open, and the page uses more memory.'
+  # Follows the line above on an exported page and on paper, which hold those items alone.
+  partCounted: 'Totals, charts and filters count only these items.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Save view'
   # Name read out for the Save view button while the reader's changes to the view aren't saved; its icon turns amber then.
@@ -372,6 +374,10 @@ app:
   schemaBreakTitle: 'Show it in the editor'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
+  # Asked before a page or a PDF of a file read in part: {n} of {total} items are read.
+  exportPartTitle: 'Export only the first items?'
+  exportPartBody: '{count, plural, one {Only the first item of {total} will be exported, and totals, charts and filters will count only that one.} other {Only the first {n} of {total} items will be exported, and totals, charts and filters will count only those.}} To include every item, cancel and click Read all.'
+  exportPartNow: 'Export these'
   # Label above the dropdown in the display settings that picks one theme (a visual style: Slate, Paper, Nord…).
   theme: 'Theme'
   # Shown after a theme's name in the theme dropdown ("Slate · AA contrast"): its text and the marks
