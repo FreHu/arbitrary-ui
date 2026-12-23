@@ -196,6 +196,9 @@ app:
   builtInThemes: 'Вбудовані'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'Файл на диску змінився, поки у вас були незбережені зміни.'
+  # Warning banner: a file beside the open one changed on disk while its tab held other text. {name}
+  # is that file's name, e.g. orders.aui.json. Its buttons are loadFromDisk and keepMine.
+  conflictBeside: 'Файл {name} змінився на диску, а у вас є незбережені зміни в ньому.'
   # Warning banner: the open file was deleted, moved or rotated away while open. {name} is its name.
   goneFromDisk: '«{name}» більше немає на диску: показано текст, яким він був востаннє прочитаний.'
   # Warning banner: reading the open file again failed, and keeps failing. {reason} is the browser's own words.
@@ -263,6 +266,9 @@ app:
   viewNothingToSave: 'Нічого зберігати: вигляд такий самий, як під час відкриття.'
   # Menu item beside the Save view button: goes back to the view the aui file describes.
   discardViewChanges: 'Скасувати зміни'
+  # Item in the same menu: opens a field for the heading shown in big letters above the document, which
+  # is also an exported page's title. The same whether the document has one yet or not.
+  documentHeading: 'Заголовок документа…'
   # Heading in that menu, above the aui files the options come from.
   optionsFrom: 'Параметри взято з'
   # Note beside an aui file in that menu. {n} is the formatted number, e.g. 68 options.
@@ -338,6 +344,10 @@ app:
   exportAsSchema: 'JSON Schema цих даних'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsSchemaHint: 'Створено з того, що розпізнав застосунок. Значення, схожі на помилки, лишаються поза нею.'
+  # Heading of the dialog that asks before a schema made from the data replaces the one there.
+  schemaReplaceTitle: 'Замінити схему'
+  # Button in that dialog: replaces it. A verb.
+  schemaReplaceNow: 'Замінити схему'
   # Asked before a schema made from the data replaces the data's schema file.
   schemaReplace: 'Дані вже мають схему. Записати схему, створену з даних, замість «{name}»?'
   # After the schema was written beside the data file.
@@ -447,6 +457,8 @@ app:
   keepMine: 'Залишити мою версію'
   # Tooltip on the Keep mine button.
   keepMineTitle: 'Збереження перезапише версію на диску.'
+  # Tooltip on Keep mine in the banner conflictBeside: the file is written at once.
+  keepMineBesideTitle: 'Записує вашу версію замість тієї, що на диску.'
   # Error line under the editor, for a file beside the data that says something wrong: a folder's
   # aui.json, the schema, a file its $refs reach. {file} is its name, e.g. shop/aui.json;
   # {error} is what's wrong, in English.
@@ -520,6 +532,9 @@ app:
   savedTitle: 'Дані збігаються з файлом.'
   # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
   saveTitle: 'Записати дані у файл (Ctrl+S)'
+  # After the name of a CSS file or a schema opened with several data files, one of which it belongs to:
+  # "a.css: isn't used here, …". The files show as a comparison.
+  besideOneOnly: 'тут не застосовується: належить до одного з порівнюваних файлів. Щоб застосувати, відкрийте разом із ним лише той файл, до якого він належить.'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Пропущено {name}: не вдалося прочитати ({error}).'
@@ -530,6 +545,9 @@ app:
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
   # reader's own message, in English, without its final period.
   exampleReadFailed: 'Не вдалося прочитати приклад: {reason}. Виберіть інший приклад.'
+  # Brief message when Save view's changes belong in the folder's aui.json (they came from it), which
+  # another program changed so that they no longer fit. {file} is the file's path, e.g. 2026/aui.json.
+  folderAuiChanged: 'Не вдалося зберегти вигляд у {file}: файл на диску змінився. Відкрийте файл знову, а тоді збережіть вигляд.'
   # Brief message when Save view's changes belong in the folder's aui.json (they came from it) but
   # the browser didn't let the app write the folder. {file} is the file's path, e.g. 2026/aui.json.
   folderAuiNotSaved: 'Не вдалося зберегти вигляд у {file}: браузер не дозволив записувати в його теку. Збережіть вигляд ще раз, і браузер запитає дозвіл.'
@@ -560,6 +578,9 @@ cell:
   # Tooltip on a button in a table cell that holds long text. A verb: shows the full text in a row
   # below the cell.
   openText: 'Показати повністю нижче'
+  # Screen-reader name of the arrow in a table cell that opens the cell's text in a row below and closes
+  # it. {text} is the text's start.
+  openTextNamed: '«{text}» повністю, нижче'
   # Tooltip on a button beside an image in a table cell, where the image is one field of an object
   # (its address, beside its size or color). A verb: shows the object's other fields in a row below.
   openImageFields: 'Показати решту нижче'
@@ -831,6 +852,10 @@ compare:
   ruleWithinShare: 'Без змін у межах {share}'
   # Item in that section, ticked: a list's items are matched by the field {field}, in any order.
   ruleBy: 'Елементи зіставлено за {field}'
+  # Label of a line in the Compare section of a list's field (an order's lines): what its items are
+  # matched by between the two files. Choices follow: the items' fields, then diff.byValues ('all their
+  # values') and diff.byPosition ('position').
+  matchItemsBy: 'Зіставляти елементи за'
   # Item in that section: the field shows, but its differences don't count.
   # Label of a line in a compared field's Compare section: suggested tolerances (± 0.001, 1%) to
   # pick, and a field to type another. Numbers at most that far apart count as unchanged.
@@ -870,6 +895,41 @@ compare:
   # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
   # that lists them.
   rulesFrom: '{count, plural, one {До цих файлів застосовується {n} правило з {file}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {file}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {file}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {file}. «Не зважати на…» їх покаже.}}'
+  # Notes above a comparison of translation files, and under the list the command line writes: what the files
+  # hold that isn't compared. {names} is a list such as "bool.rtl, dimen.gap and 3 more".
+  # Android resources of other kinds than texts: colors, sizes, switches.
+  leftOutOthers: 'Не порівнюється, бо це не тексти: {names}.'
+  # Android texts marked as not for translation, which only one language has.
+  leftOutLone: 'Не порівнюється, бо іншим мовам це не потрібно: {names}.'
+  # One language's files hold a key twice, each with another text: the one in the later file shows.
+  leftOutRepeated: 'Кілька файлів однієї мови містять під ними різні тексти, і порівнюється лише останній: {names}.'
+  # A compared file writes a key twice in one object; readers keep the last. {names} is where, each with its file's key first.
+  leftOutTwice: 'Записано в одному об’єкті кілька разів, а порівнюється лише останнє входження: {names}.'
+  # Under the differences copied or written by the command line: how many the rules leave out, and in which fields.
+  leftOutByRules: |-
+    {count, plural,
+      one {Правила виключають {n} відмінність ({names}).}
+      few {Правила виключають {n} відмінності ({names}).}
+      many {Правила виключають {n} відмінностей ({names}).}
+      other {Правила виключають {n} відмінності ({names}).}}
+  # The same where one rule leaves out everything.
+  leftOutAll: 'Одне з правил виключає все, тож нічого не порівняно.'
+  # Note above a comparison: values whose text is the same but whose kind isn't, which it doesn't count as different.
+  sameText: |-
+    {count, plural,
+      one {{n} значення виглядає так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
+      few {{n} значення виглядають так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
+      many {{n} значень виглядають так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}
+      other {{n} значення виглядає так само, але це не те саме, як-от 1 і "1" або null і "". Це не вважається відмінністю.}}
+  # Note above a comparison without a difference, whose files aren't the same letter by letter.
+  sameData: 'Дані однакові, а файли — ні: коментарі, пробіли, порядок ключів і елементів та запис чисел не порівнюються.'
+  # The end of those lists.
+  leftOutMore: |-
+    {count, plural,
+      one {ще {n}}
+      few {ще {n}}
+      many {ще {n}}
+      other {ще {n}}}
   rulesFromFiles: '{count, plural, one {До цих файлів застосовується {n} правило з {files}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {files}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {files}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {files}. «Не зважати на…» їх покаже.}}'
   # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
   # leaves nothing out. {path} is the path as written in the aui file, e.g. $.requestId.
@@ -892,6 +952,8 @@ compare:
   # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
   matchedByField: 'Натомість їх зіставлено за «{field}».'
   matchedByValues: 'Натомість їх зіставлено за їхніми значеннями.'
+  # The same, where the two lists have no value in common.
+  matchedByPlace: 'Натомість їх зіставлено за порядком.'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} має в кожному елементі інший час.} few {{fields} мають в кожному елементі інший час.} many {{fields} мають в кожному елементі інший час.} other {{fields} мають в кожному елементі інший час.}}'
@@ -1379,6 +1441,10 @@ aui:
   # different compare rule (the compare option) for the same field, so neither applies. {pattern}
   # is a field name or path.
   errorCompareDisagrees: '"{pattern}".compare: файли, що порівнюються, задають для цього поля різні правила, тож жодне не діє. Задайте одне у файлі aui, відкритому разом із ними, або в aui.json теки.'
+  # In the aui file of one of two tables compared, when the other sets the same option differently
+  # for the same column, or doesn't say, so neither applies. {pattern} is a path, {option} an option's
+  # name; both stay untranslated.
+  errorFilesDisagree: '"{pattern}".{option}: файли, що порівнюються, задають його по-різному, тож жодне значення не діє. Задайте його у файлі aui, відкритому разом із ними.'
   # In a folder's aui.json, when files compared come from two folders whose aui.json set the same
   # option differently for the same field, so neither applies. {pattern} is a field name or path,
   # {option} an option's name; both stay untranslated.
@@ -1409,6 +1475,26 @@ aui:
   # {pattern} is a field name or path, {option} an option name such as currency, {value} the rejected
   # JSON value, e.g. 42 or "abc".
   errorUnsupportedValue: '"{pattern}".{option}: непідтримуване значення {value}.'
+  # The same for the "mask" option, which then hides the value whole. The words in quotes are its values.
+  errorUnsupportedMask: '"{pattern}".mask: непідтримуване значення {value}, тому все значення приховано. Використайте "redact", "ends", "prefix" або "email".'
+  # Above a document, and once an export of it is saved: its aui file masks something the document doesn't have.
+  # {pattern} is the key the mask is under: a field's name, or a path such as $.blocks.sales[].email.
+  maskUnused: 'Маска на «{pattern}» нічого не приховує: тут немає нічого з такою назвою чи в такому місці.'
+  # The same with the closest name or path that is there.
+  maskUnusedHint: 'Маска на «{pattern}» нічого не приховує: тут немає нічого з такою назвою чи в такому місці. Можливо, ви мали на увазі «{suggestion}»?'
+  # The same for a mask in the aui file of a file the document embeds or links to. {file} is that aui file, {of} the
+  # file it is for, e.g. people.aui.json and people.csv.
+  maskUnusedIn: '{file}: маска на «{pattern}» нічого не приховує: у «{of}» немає нічого з такою назвою чи в такому місці.'
+  # The same with the closest name or path that is there.
+  maskUnusedInHint: '{file}: маска на «{pattern}» нічого не приховує: у «{of}» немає нічого з такою назвою чи в такому місці. Можливо, ви мали на увазі «{suggestion}»?'
+  # Once an export is saved: a mask in a folder's aui file ({file}), looked for in the folder's files. {n} is how
+  # many were checked, formatted.
+  maskFolderUnused: |-
+    {count, plural,
+      =1 {{file}: маска на «{pattern}» нічого не приховує: в єдиному перевіреному файлі немає нічого з такою назвою чи в такому місці.}
+      other {{file}: маска на «{pattern}» нічого не приховує: у жодному з перевірених файлів ({n}) немає нічого з такою назвою чи в такому місці.}}
+  # The masks of an entry under "files" in a folder's aui file. {match} is the file name or pattern it is for.
+  maskEntryUnused: '{file}: запис для «{match}» не відповідає жодному файлу у своїй теці, тож його маски нічого не приховують.'
 
 # Notes on a table's items and values, kept in the aui file by each item's key (the notes option).
 notes:
@@ -1635,7 +1721,12 @@ menu:
   detailField: 'Показати {field} під рядком'
   # Tooltip of that button while the column is still a column.
   detailTitle: 'Показати повністю в рядку під кожним рядком на всю ширину таблиці.'
-  # Tooltip of that button while the column shows under each row: makes it a column again.
+  # Icon button beside that one: the same line under each row, but closed, only the column's name showing
+  # until it is clicked. For a long text read now and then. Its name, read by screen readers.
+  detailClosed: 'Показати під рядком згорнутим'
+  # Tooltip of that button while the column doesn't show so.
+  detailClosedTitle: 'Показати в рядку під кожним рядком; він відкривається клацанням.'
+  # Tooltip of either button while the column shows that way: makes it a column again.
   detailOffTitle: 'Знову показати як стовпець'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
@@ -1857,6 +1948,9 @@ find:
   noMatches: 'Нічого не знайдено'
   # Beside the search box: how many values and field names match, e.g. 120 matches.
   count: '{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}}'
+  # Under the search box while something is typed, in a document with masked values (the mask option), found or not:
+  # it must not say whether one of them would match, as that would give the value away.
+  masked: 'У замаскованих значеннях пошук не виконується.'
   # Under the list of matches when there are more than it holds: {listed} of {n}.
   listed: 'У списку {listed} з {n}.'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
@@ -1897,6 +1991,8 @@ find:
 patch:
   # First line of the differences copied as Markdown. {before} and {after} name the compared files.
   heading: 'Відмінності між {before} і {after}'
+  # In place of the lines, where nothing compared differs and a sentence below says what wasn't compared.
+  noneCompared: 'У порівняному відмінностей немає.'
   # A line of the differences copied as Markdown: a value that changed. {path} is where, in code.
   changed: '{path}: {before} → {after}'
   # A line of the differences copied as Markdown: a value, list item or row only the second file has.
@@ -1912,6 +2008,14 @@ patch:
   expectedHeading: 'Очікувані зміни'
   # A line under that heading. {path}, {before} and {after} as in changed; {note} is the reason given.
   expectedNoted: '{path}: {before} → {after}, {note}'
+  # Heading in the list of differences above the expected changes that didn't happen: the value isn't
+  # what it was to become.
+  missedHeading: 'Очікувані зміни, які не відбулися'
+  # A line under that heading. {path}, {before} and {after} as in changed, what was expected; {now} is
+  # the value there is instead.
+  missed: '{path}: очікувалося {before} → {after}, знайдено: {now}'
+  # Stands for {now} where the second file has no such value.
+  nothing: 'нічого'
   # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
   copy: 'Копіювати відмінності…'
   # Tooltip on the 'Copy differences…' button.
@@ -2148,7 +2252,10 @@ settings:
   # Option in that dropdown: the page buttons sit above and below the table.
   # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
   pagerBoth: 'Зверху і знизу'
-  # Tooltip on that dropdown: what the page buttons hold.
+  # Option in that dropdown: tables have no pages, and all their rows are in one long scroll.
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerNone: 'Немає'
+  # Tooltip on that dropdown: what the page buttons hold, and what a table does without them (pagerNone).
   pagerTitle: 'Де таблиця показує кнопки сторінок і вибір кількості елементів на сторінку. Без них усі рядки йдуть одним довгим списком, а картки й далі мають сторінки.'
   # Heading of the web app's settings section that puts the app back as on a first visit, and the
   # button in it. 'Start over' is a verb.
@@ -2195,8 +2302,10 @@ folders:
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Перейменувати…'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
+  # Button in the dialog that asks for a folder's new name: renames it. A verb.
+  renameNow: 'Перейменувати'
   # Screen-reader name of the field a file or folder's new name is typed into, in place of its
-  # name. {name} is the current name.
+  # name, and the heading of the dialog that asks for a folder's. {name} is the current name.
   renameTo: 'Нова назва для «{name}»'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Приклади'
@@ -2221,12 +2330,16 @@ folders:
   walking: '{count, plural, =0 {Показуємо файли з усіх тек нижче…} other {Показуємо файли з усіх тек нижче: поки що {n}…}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'Новий файл…'
-  # Question in the browser dialog that asks for the new file's name.
+  # Heading of the dialog that asks for the new file's name, and the screen-reader name of its field.
   newFileName: 'Назва нового файлу'
+  # Button in that dialog: makes the file. A verb.
+  createFile: 'Створити файл'
   # Button under an opened folder's table: asks for a name and makes an empty subfolder of it there.
   newFolder: 'Нова тека…'
-  # Question in the browser dialog that asks for the new folder's name.
+  # Heading of the dialog that asks for the new folder's name, and the screen-reader name of its field.
   newFolderName: 'Назва нової теки'
+  # Button in that dialog: makes the folder. A verb.
+  createFolder: 'Створити теку'
   # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
   openHere: 'Відкрити тут'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
@@ -2255,8 +2368,8 @@ table:
   checkFails: 'Не проходить перевірку: {formula}'
   # Tooltip of a cell that is empty in the data and shows what the column's "check" formula gives.
   checkFilled: 'Обчислено за формулою. У даних тут немає значення.'
-  # Screen-reader name of the field a table cell becomes while the reader edits values in place.
-  # {column} is the column's heading. The field holds the value as written in the file.
+  # Screen-reader name of the field a value becomes while the reader changes it in place.
+  # {column} is the column's heading, or the label of an object's field. The field holds the value as written in the file.
   editCell: '{column}, як записано у файлі'
   # While the reader edits values in place: a button under a table that adds an item (a row) to the file.
   addItem: 'Додати елемент'
@@ -2274,18 +2387,21 @@ table:
   # Text before the field renameColumn opens, asking for the column's new name in the data file
   # (not its label, menu.renameLabel), and its screen-reader name. {column} is the column's heading now.
   renameColumnField: 'Нова назва для «{column}» у файлі'
-  # Tooltips of a cell that can't be changed while the reader edits values in place, saying why.
+  # Tooltips of a value that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Обчислено за формулою, у файлі цього не записано. Змініть значення, з яких воно береться.'
   # A column of amounts converted to another currency (the "convert" option).
   editConverted: 'Перераховано з іншого стовпця, у файлі цього не записано.'
-  # A cell holding a list or a record, shown as chips or a summary.
+  # A cell or a field holding a list or a record, shown as chips or a summary.
   editSeveral: 'Містить кілька значень, які тут поки що не можна змінити.'
   # Hint under such a field when it holds a date or a number the way the reader writes one, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 покаже, як це записано у файлі'
   # The same hint once F2 has swapped it: F2 again swaps back to the way the reader writes one.
   editYourWay: 'F2 покаже так, як пишете ви'
+  # Hint under the field that holds a long text, where Enter writes the text and goes to the next item.
+  # {key} is the keys to press, such as Alt+Enter.
+  editNewLine: '{key} починає новий рядок'
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: 'Значення у файлі такого формату тут поки що не можна змінити.'
   editPlace: 'Це значення не зберігається у файлі окремо, тож його тут не можна змінити.'
@@ -2293,6 +2409,12 @@ table:
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'Текст змінився відтоді, як попередній перегляд його прочитав. Змініть значення ще раз.'
+  # Brief message at the bottom of the window: another program changed the file while a field was open in
+  # the preview, and changed or removed the value it was open on.
+  editLost: 'Текст під відкритим полем змінився, тож поле закрилося.'
+  # The same where the reader had typed something in it. The button beside it is editLostCopy.
+  editLostTyped: 'Текст під відкритим полем змінився, тож поле закрилося. Те, що ви написали, не збережено.'
+  editLostCopy: 'Копіювати введене'
   editRefused: 'Редактор не прийняв зміну: файл тут лише для читання або завеликий.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
@@ -2485,6 +2607,10 @@ table:
   # Button in that group: each item a card listing its fields.
   modeCards: 'Картки'
   modeCardsTitle: 'Кожен елемент — картка з його полями'
+  # Button in that group, where items hold a picture: each item its picture over its name, as a file
+  # manager shows a folder of images.
+  modeTiles: 'Плитки'
+  modeTilesTitle: 'Кожен елемент — його зображення й назва'
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Код'
   modeCodeTitle: 'Елементи так, як записані у файлі, або як JSON, якщо файл не текстовий.'
@@ -2501,6 +2627,9 @@ table:
   expandAllTitle: 'Розгорнути всі групи дерева'
   # Tooltip of the toolbar's Collapse all button: closes all of the tree.
   collapseAllTitle: 'Згорнути всі групи дерева'
+  # Under a printed table shown without pages, which has too many items to print: {shown} of its
+  # {total} are printed, from the first, already formatted.
+  printedItems: 'Елементи на папері: {shown} з {total}, від початку.'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки.'
@@ -2637,6 +2766,13 @@ testReport:
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.
 value:
+  # Screen-reader name of the button that changes a value in place, on each value while Edit values is
+  # on. {name} is the field's label, or a list item's place (listItem below).
+  changeValue: 'Змінити «{name}»'
+  # Names an item of a list of plain values by its place, counted from 1, for screen readers.
+  listItem: 'Елемент {n}'
+  # Tooltip of a value that can't be changed in place: a mask (the "mask" option) hides it or part of it.
+  editMasked: 'Приховано маскою, тож тут це значення не можна змінити. Щоб змінити, приберіть маску.'
   # Caption of an accessibility tree. ARIA (the web accessibility standard) stays as is; {n} is a
   # node count.
   ariaCaption: |-
@@ -2833,7 +2969,9 @@ value:
   markdownTaskOpen: 'Не виконано'
   markdownEditField: 'Markdown цієї частини'
   markdownEditHint: 'Ctrl+B і Ctrl+I роблять текст жирним і курсивом, Ctrl+K — посиланням. Коли ви залишаєте поле або натискаєте Ctrl+Enter, зміна записується у файл; Esc повертає її.'
-  markdownEditChanged: 'Змінено у файлі, поки ви писали. Збереження перезапише зміни; Esc скасує вашу правку.'
+  # Said above that field when the file changed while the reader typed in it, and the part it edits
+  # with it. What they typed is kept.
+  markdownEditChanged: 'Змінено у файлі, поки ви писали, тож вашу правку тут не можна зберегти. Скопіюйте її або натисніть Esc, щоб відкинути.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: 'Це поки не вдається намалювати. Показано останню версію, яка намалювалася.'
@@ -3047,13 +3185,29 @@ changelog:
   # Choice of it: never shows by itself.
   afterNever: 'Ніколи'
 
+# Said once an exported page or a zip is saved, of the files the document names. {file} is the path of one.
+carried:
+  # A mask (the "mask" option) hides a value in the file, and the app can't write that kind of file with the
+  # value masked: an Excel workbook, XML, TOML.
+  format: 'Файл «{file}» пропущено: у ньому є значення, приховані маскою, а файл такого типу не можна записати з ними замаскованими.'
+  unreadable: 'Файл «{file}» пропущено: його не вдалося прочитати, тож його маски не вдалося застосувати.'
+  # The aui file beside it, or its folder's, isn't JSON.
+  settings: 'Файл «{file}» пропущено: файл aui поруч із ним не є JSON, тож його маски невідомі.'
+  # The file went along. One of its fields that nothing masks holds a value that is masked in another place.
+  telling: 'Файл «{file}» показує значення, яке маска приховує в іншому місці. Щоб приховати його, замаскуйте це поле й там.'
+
 # The whole document, as the preview shows it.
 document:
   # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
-  # table's cell opens it as a field, and what is typed is written into the file.
+  # value (a table's cell, an object's field) opens it as a field, and what is typed is written into the file.
   edit: 'Редагувати значення'
-  # Its tooltip: what it does, its key, and that each change goes into the file without asking.
+  # Its tooltip: what it does, its key, the way to change one value without it, and how to take a change
+  # back. Not when a change is saved: that differs from one place to another.
   editTitle: 'Змінювати значення (E): досить клацнути значення. Без увімкнення його можна змінити подвійним клацанням. Ctrl+Z скасовує зміну.'
+  # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
+  headingEdit: 'Змінити заголовок (F2)'
+  # Screen-reader name of that field. The document may have no heading yet.
+  headingLabel: 'Заголовок документа'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'На цій сторінці'
@@ -3149,6 +3303,9 @@ document:
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Експортовано з {brand}'
+  # At the bottom of an exported page, where a formula reads today's date (today(), now()): the day of the
+  # export, which such formulas keep. {when} is that day (Dec 22, 2026), with the time where one reads it.
+  formulasAsOf: 'Формули обчислено станом на {when}'
   # Warning at the top of an exported page whose file is damaged, or was cut off on its way, as in a mail:
   # its data then doesn't show, or a part of it is missing.
   exportDamaged: 'Цей файл пошкоджений або неповний, тому даних у ньому немає або вони не всі. Завантажте його ще раз або попросіть нову копію.'
@@ -3418,17 +3575,20 @@ keys:
   menuMove: 'Рухатися по меню'
   menuChoose: 'Вибрати'
   menuClose: 'Закрити й повернутися, де ви були'
-  # Group of keys for changing a table's values in place, once Edit values is on.
+  # Group of keys for changing values in place.
   edit: 'Зміна значень'
   editToggle: 'Увімкнути чи вимкнути редагування значень'
-  # In place of a key, in the same list: the mouse's double-click, on a table's cell.
+  # In place of a key, in the same list: the mouse's double-click, on a value.
   doubleClick: 'Подвійний клік'
   editOne: 'Змінити одне значення, коли редагування значень вимкнено'
+  # On a table's cursor cell, or on a value Tab reached outside a table.
   editCell: 'Змінити значення, на якому клавіатура; клік змінює будь-яке значення'
-  # Enter and Shift+Enter inside a cell's field.
+  # Enter and Shift+Enter inside a value's field. Only in a table do they move.
   editKeep: 'Записати введене у файл; у таблиці також перейти на рядок нижче чи вище'
-  # Tab and Shift+Tab inside a cell's field: the next cell is the next one that can be changed.
+  # Tab and Shift+Tab inside a value's field: the next value is the next one that can be changed.
   editNext: 'Записати введене й змінити наступне значення або попереднє'
+  # Alt+Enter inside the field of a long text, where Enter alone writes it.
+  editNewLine: 'У довгому тексті: почати новий рядок'
   editDrop: 'Залишити значення, як було'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'Для дати чи числа: перемкнути між тим, як це пишете ви, і як записано у файлі'

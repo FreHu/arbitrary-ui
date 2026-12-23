@@ -198,6 +198,9 @@ app:
   builtInThemes: 'Vstavané'
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'Súbor sa na disku zmenil, kým ste mali neuložené úpravy.'
+  # Warning banner: a file beside the open one changed on disk while its tab held other text. {name}
+  # is that file's name, e.g. orders.aui.json. Its buttons are loadFromDisk and keepMine.
+  conflictBeside: 'Súbor {name} sa na disku zmenil a máte v ňom neuložené úpravy.'
   # Warning banner: the open file was deleted, moved or rotated away while open. {name} is its name.
   goneFromDisk: '„{name}“ už na disku nie je: zobrazený text je taký, aký bol naposledy načítaný.'
   # Warning banner: reading the open file again failed, and keeps failing. {reason} is the browser's own words.
@@ -265,6 +268,9 @@ app:
   viewNothingToSave: 'Nie je čo uložiť: zobrazenie je také, ako sa otvorilo.'
   # Menu item beside the Save view button: goes back to the view the aui file describes.
   discardViewChanges: 'Zahodiť zmeny'
+  # Item in the same menu: opens a field for the heading shown in big letters above the document, which
+  # is also an exported page's title. The same whether the document has one yet or not.
+  documentHeading: 'Nadpis dokumentu…'
   # Heading in that menu, above the aui files the options come from.
   optionsFrom: 'Možnosti pochádzajú z'
   # Note beside an aui file in that menu. {n} is the formatted number, e.g. 68 options.
@@ -340,6 +346,10 @@ app:
   exportAsSchema: 'JSON Schema týchto dát'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsSchemaHint: 'Vytvorené z toho, čo aplikácia rozpoznala. Hodnoty, ktoré vyzerajú ako chyby, zostanú mimo.'
+  # Heading of the dialog that asks before a schema made from the data replaces the one there.
+  schemaReplaceTitle: 'Nahradiť schému'
+  # Button in that dialog: replaces it. A verb.
+  schemaReplaceNow: 'Nahradiť schému'
   # Asked before a schema made from the data replaces the data's schema file.
   schemaReplace: 'Dáta už schému majú. Prepísať „{name}“ schémou vytvorenou z dát?'
   # After the schema was written beside the data file.
@@ -449,6 +459,8 @@ app:
   keepMine: 'Ponechať moju verziu'
   # Tooltip on the Keep mine button.
   keepMineTitle: 'Uloženie prepíše verziu na disku tou vašou.'
+  # Tooltip on Keep mine in the banner conflictBeside: the file is written at once.
+  keepMineBesideTitle: 'Prepíše verziu na disku tou vašou.'
   # Error line under the editor, for a file beside the data that says something wrong: a folder's
   # aui.json, the schema, a file its $refs reach. {file} is its name, e.g. shop/aui.json;
   # {error} is what's wrong, in English.
@@ -526,6 +538,9 @@ app:
   savedTitle: 'Dáta zodpovedajú súboru.'
   # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
   saveTitle: 'Zapísať dáta do súboru (Ctrl+S)'
+  # After the name of a CSS file or a schema opened with several data files, one of which it belongs to:
+  # "a.css: isn't used here, …". The files show as a comparison.
+  besideOneOnly: 'sa tu nepoužíva: patrí k jednému z porovnávaných súborov. Použije sa, keď s ním otvoríte len ten súbor, ku ktorému patrí.'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Preskočený súbor {name}: nepodarilo sa ho prečítať ({error}).'
@@ -536,6 +551,9 @@ app:
   # Brief message when a built-in example's files arrived but reading them failed. {reason} is the
   # reader's own message, in English, without its final period.
   exampleReadFailed: 'Príklad sa nepodarilo prečítať: {reason}. Vyberte iný príklad.'
+  # Brief message when Save view's changes belong in the folder's aui.json (they came from it), which
+  # another program changed so that they no longer fit. {file} is the file's path, e.g. 2026/aui.json.
+  folderAuiChanged: 'Zobrazenie sa nepodarilo uložiť do {file}: súbor sa na disku zmenil. Otvorte ho znova a potom zobrazenie uložte.'
   # Brief message when Save view's changes belong in the folder's aui.json (they came from it) but
   # the browser didn't let the app write the folder. {file} is the file's path, e.g. 2026/aui.json.
   folderAuiNotSaved: 'Zobrazenie sa nepodarilo uložiť do {file}: prehliadač nepovolil zápis do jeho priečinka. Uložte zobrazenie znova a prehliadač sa opýta.'
@@ -564,6 +582,9 @@ cell:
   # Tooltip on a button in a table cell that holds long text. A verb: shows the full text in a row
   # below the cell.
   openText: 'Zobraziť celé pod riadkom'
+  # Screen-reader name of the arrow in a table cell that opens the cell's text in a row below and closes
+  # it. {text} is the text's start.
+  openTextNamed: '„{text}“ celé, pod riadkom'
   # Tooltip on a button beside an image in a table cell, where the image is one field of an object
   # (its address, beside its size or color). A verb: shows the object's other fields in a row below.
   openImageFields: 'Zobraziť zvyšok pod riadkom'
@@ -831,6 +852,10 @@ compare:
   ruleWithinShare: 'Bez zmeny do {share}'
   # Item in that section, ticked: a list's items are matched by the field {field}, in any order.
   ruleBy: 'Položky spárované podľa {field}'
+  # Label of a line in the Compare section of a list's field (an order's lines): what its items are
+  # matched by between the two files. Choices follow: the items' fields, then diff.byValues ('all their
+  # values') and diff.byPosition ('position').
+  matchItemsBy: 'Párovať položky podľa'
   # Item in that section: the field shows, but its differences don't count.
   # Label of a line in a compared field's Compare section: suggested tolerances (± 0.001, 1%) to
   # pick, and a field to type another. Numbers at most that far apart count as unchanged.
@@ -870,6 +895,41 @@ compare:
   # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
   # that lists them.
   rulesFrom: '{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súboru {file}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súboru {file}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súboru {file}. Nevšímať si… ich ukáže.}}'
+  # Notes above a comparison of translation files, and under the list the command line writes: what the files
+  # hold that isn't compared. {names} is a list such as "bool.rtl, dimen.gap and 3 more".
+  # Android resources of other kinds than texts: colors, sizes, switches.
+  leftOutOthers: 'Neporovnáva sa, lebo to nie sú texty: {names}.'
+  # Android texts marked as not for translation, which only one language has.
+  leftOutLone: 'Neporovnáva sa, lebo to žiadny iný jazyk nepotrebuje: {names}.'
+  # One language's files hold a key twice, each with another text: the one in the later file shows.
+  leftOutRepeated: 'Vo viacerých súboroch jedného jazyka sú pod nimi rôzne texty a porovnáva sa iba posledný: {names}.'
+  # A compared file writes a key twice in one object; readers keep the last. {names} is where, each with its file's key first.
+  leftOutTwice: 'V jednom objekte je zapísané viackrát a porovnáva sa iba posledný výskyt: {names}.'
+  # Under the differences copied or written by the command line: how many the rules leave out, and in which fields.
+  leftOutByRules: |-
+    {count, plural,
+      one {Pravidlá vynechávajú {n} rozdiel ({names}).}
+      few {Pravidlá vynechávajú {n} rozdiely ({names}).}
+      many {Pravidlá vynechávajú {n} rozdielu ({names}).}
+      other {Pravidlá vynechávajú {n} rozdielov ({names}).}}
+  # The same where one rule leaves out everything.
+  leftOutAll: 'Jedno pravidlo vynecháva všetko, takže sa nič neporovnalo.'
+  # Note above a comparison: values whose text is the same but whose kind isn't, which it doesn't count as different.
+  sameText: |-
+    {count, plural,
+      one {{n} hodnota vyzerá rovnako, ale nie je to to isté, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}
+      few {{n} hodnoty vyzerajú rovnako, ale nie je to to isté, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa nerátajú.}
+      many {{n} hodnoty vyzerá rovnako, ale nie je to to isté, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}
+      other {{n} hodnôt vyzerá rovnako, ale nie je to to isté, napríklad 1 a "1" alebo null a "". Medzi rozdiely sa neráta.}}
+  # Note above a comparison without a difference, whose files aren't the same letter by letter.
+  sameData: 'Dáta sú rovnaké, ale súbory nie: komentáre, medzery, poradie kľúčov a položiek a zápis čísel sa neporovnávajú.'
+  # The end of those lists.
+  leftOutMore: |-
+    {count, plural,
+      one {{n} ďalší}
+      few {{n} ďalšie}
+      many {{n} ďalšieho}
+      other {{n} ďalších}}
   rulesFromFiles: '{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súborov {files}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súborov {files}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súborov {files}. Nevšímať si… ich ukáže.}}'
   # Note above a comparison: an aui file's compare rule whose path matches nothing compared, so it
   # leaves nothing out. {path} is the path as written in the aui file, e.g. $.requestId.
@@ -892,6 +952,8 @@ compare:
   # Sentence after keyRepeated or keyMissing: what the items are matched by instead.
   matchedByField: 'Namiesto toho sa párujú podľa „{field}“.'
   matchedByValues: 'Namiesto toho sa párujú podľa svojich hodnôt.'
+  # The same, where the two lists have no value in common.
+  matchedByPlace: 'Namiesto toho sa párujú podľa poradia.'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} má v každej položke iný čas.} few {{fields} majú v každej položke iný čas.} other {{fields} majú v každej položke iný čas.}}'
@@ -1372,6 +1434,10 @@ aui:
   # different compare rule (the compare option) for the same field, so neither applies. {pattern}
   # is a field name or path.
   errorCompareDisagrees: '"{pattern}".compare: porovnávané súbory pre toto pole nastavujú rôzne pravidlá, a tak neplatí ani jedno. Nastavte jedno v aui súbore otvorenom spolu s nimi alebo v aui.json priečinka.'
+  # In the aui file of one of two tables compared, when the other sets the same option differently
+  # for the same column, or doesn't say, so neither applies. {pattern} is a path, {option} an option's
+  # name; both stay untranslated.
+  errorFilesDisagree: '"{pattern}".{option}: porovnávané súbory túto možnosť nastavujú rôzne, a tak neplatí ani jedno nastavenie. Nastavte ju v aui súbore otvorenom spolu s nimi.'
   # In a folder's aui.json, when files compared come from two folders whose aui.json set the same
   # option differently for the same field, so neither applies. {pattern} is a field name or path,
   # {option} an option's name; both stay untranslated.
@@ -1402,6 +1468,26 @@ aui:
   # {pattern} is a field name or path, {option} an option name such as currency, {value} the rejected
   # JSON value, e.g. 42 or "abc".
   errorUnsupportedValue: '"{pattern}".{option}: nepodporovaná hodnota {value}.'
+  # The same for the "mask" option, which then hides the value whole. The words in quotes are its values.
+  errorUnsupportedMask: '"{pattern}".mask: nepodporovaná hodnota {value}, takže sa skryje celá hodnota. Použite "redact", "ends", "prefix" alebo "email".'
+  # Above a document, and once an export of it is saved: its aui file masks something the document doesn't have.
+  # {pattern} is the key the mask is under: a field's name, or a path such as $.blocks.sales[].email.
+  maskUnused: 'Maska na „{pattern}“ nič neskrýva: nič s takým názvom ani na takom mieste tu nie je.'
+  # The same with the closest name or path that is there.
+  maskUnusedHint: 'Maska na „{pattern}“ nič neskrýva: nič s takým názvom ani na takom mieste tu nie je. Nemali ste na mysli „{suggestion}“?'
+  # The same for a mask in the aui file of a file the document embeds or links to. {file} is that aui file, {of} the
+  # file it is for, e.g. people.aui.json and people.csv.
+  maskUnusedIn: '{file}: maska na „{pattern}“ nič neskrýva: v „{of}“ nič s takým názvom ani na takom mieste nie je.'
+  # The same with the closest name or path that is there.
+  maskUnusedInHint: '{file}: maska na „{pattern}“ nič neskrýva: v „{of}“ nič s takým názvom ani na takom mieste nie je. Nemali ste na mysli „{suggestion}“?'
+  # Once an export is saved: a mask in a folder's aui file ({file}), looked for in the folder's files. {n} is how
+  # many were checked, formatted.
+  maskFolderUnused: |-
+    {count, plural,
+      one {{file}: maska na „{pattern}“ nič neskrýva: v jedinom skontrolovanom súbore nič s takým názvom ani na takom mieste nie je.}
+      other {{file}: maska na „{pattern}“ nič neskrýva: v žiadnom zo skontrolovaných súborov ({n}) nič s takým názvom ani na takom mieste nie je.}}
+  # The masks of an entry under "files" in a folder's aui file. {match} is the file name or pattern it is for.
+  maskEntryUnused: '{file}: položka pre „{match}“ nezodpovedá žiadnemu súboru vo svojom priečinku, takže jej masky nič neskrývajú.'
 
 # Notes on a table's items and values, kept in the aui file by each item's key (the notes option).
 notes:
@@ -1628,7 +1714,12 @@ menu:
   detailField: 'Zobraziť {field} pod riadkom'
   # Tooltip of that button while the column is still a column.
   detailTitle: 'Zobraziť celé na riadku pod každým riadkom cez celú tabuľku.'
-  # Tooltip of that button while the column shows under each row: makes it a column again.
+  # Icon button beside that one: the same line under each row, but closed, only the column's name showing
+  # until it is clicked. For a long text read now and then. Its name, read by screen readers.
+  detailClosed: 'Zobraziť pod riadkom, zbalené'
+  # Tooltip of that button while the column doesn't show so.
+  detailClosedTitle: 'Zobraziť na riadku pod každým riadkom; otvorí sa kliknutím.'
+  # Tooltip of either button while the column shows that way: makes it a column again.
   detailOffTitle: 'Zobraziť znova ako stĺpec'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
@@ -1852,6 +1943,9 @@ find:
   noMatches: 'Nič sa nenašlo'
   # Beside the search box: how many values and field names match, e.g. 120 matches.
   count: '{count, plural, one {{n} zhoda} few {{n} zhody} other {{n} zhôd}}'
+  # Under the search box while something is typed, in a document with masked values (the mask option), found or not:
+  # it must not say whether one of them would match, as that would give the value away.
+  masked: 'V maskovaných hodnotách sa nehľadá.'
   # Under the list of matches when there are more than it holds: {listed} of {n}.
   listed: 'V zozname je {listed} z {n}.'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
@@ -1892,6 +1986,8 @@ find:
 patch:
   # First line of the differences copied as Markdown. {before} and {after} name the compared files.
   heading: 'Rozdiely: {before} → {after}'
+  # In place of the lines, where nothing compared differs and a sentence below says what wasn't compared.
+  noneCompared: 'V tom, čo sa porovnalo, nie sú žiadne rozdiely.'
   # A line of the differences copied as Markdown: a value that changed. {path} is where, in code.
   changed: '{path}: {before} → {after}'
   # A line of the differences copied as Markdown: a value, list item or row only the second file has.
@@ -1907,6 +2003,14 @@ patch:
   expectedHeading: 'Očakávané zmeny'
   # A line under that heading. {path}, {before} and {after} as in changed; {note} is the reason given.
   expectedNoted: '{path}: {before} → {after}, {note}'
+  # Heading in the list of differences above the expected changes that didn't happen: the value isn't
+  # what it was to become.
+  missedHeading: 'Očakávané zmeny, ktoré nenastali'
+  # A line under that heading. {path}, {before} and {after} as in changed, what was expected; {now} is
+  # the value there is instead.
+  missed: '{path}: čakalo sa {before} → {after}, nájdené: {now}'
+  # Stands for {now} where the second file has no such value.
+  nothing: 'nič'
   # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
   copy: 'Kopírovať rozdiely…'
   # Tooltip on the 'Copy differences…' button.
@@ -2143,7 +2247,10 @@ settings:
   # Option in that dropdown: the page buttons sit above and below the table.
   # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
   pagerBoth: 'Hore aj dole'
-  # Tooltip on that dropdown: what the page buttons hold.
+  # Option in that dropdown: tables have no pages, and all their rows are in one long scroll.
+  # The dropdown's label (pager) says of what: the option doesn't repeat it, and agrees with it in gender.
+  pagerNone: 'Žiadne'
+  # Tooltip on that dropdown: what the page buttons hold, and what a table does without them (pagerNone).
   pagerTitle: 'Kam tabuľka umiestni tlačidlá stránok a voľbu počtu položiek na stránku. Bez nich sú všetky riadky v jednom dlhom zozname; karty majú stránky naďalej.'
   # Heading of the web app's settings section that puts the app back as on a first visit, and the
   # button in it. 'Start over' is a verb.
@@ -2190,8 +2297,10 @@ folders:
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Premenovať…'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
+  # Button in the dialog that asks for a folder's new name: renames it. A verb.
+  renameNow: 'Premenovať'
   # Screen-reader name of the field a file or folder's new name is typed into, in place of its
-  # name. {name} is the current name.
+  # name, and the heading of the dialog that asks for a folder's. {name} is the current name.
   renameTo: 'Nový názov pre „{name}“'
   # Name of the home page's tile that shows the sample documents, and of that folder.
   examples: 'Príklady'
@@ -2215,12 +2324,16 @@ folders:
   walking: '{count, plural, =0 {Vypisujú sa súbory zo všetkých podpriečinkov…} other {Vypisujú sa súbory zo všetkých podpriečinkov: zatiaľ {n}…}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'Nový súbor…'
-  # Question in the browser dialog that asks for the new file's name.
+  # Heading of the dialog that asks for the new file's name, and the screen-reader name of its field.
   newFileName: 'Názov nového súboru'
+  # Button in that dialog: makes the file. A verb.
+  createFile: 'Vytvoriť súbor'
   # Button under an opened folder's table: asks for a name and makes an empty subfolder of it there.
   newFolder: 'Nový priečinok…'
-  # Question in the browser dialog that asks for the new folder's name.
+  # Heading of the dialog that asks for the new folder's name, and the screen-reader name of its field.
   newFolderName: 'Názov nového priečinka'
+  # Button in that dialog: makes the folder. A verb.
+  createFolder: 'Vytvoriť priečinok'
   # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
   openHere: 'Otvoriť tu'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
@@ -2249,8 +2362,8 @@ table:
   checkFails: 'Nespĺňa kontrolu: {formula}'
   # Tooltip of a cell that is empty in the data and shows what the column's "check" formula gives.
   checkFilled: 'Vypočítané vzorcom. V dátach tu hodnota nie je.'
-  # Screen-reader name of the field a table cell becomes while the reader edits values in place.
-  # {column} is the column's heading. The field holds the value as written in the file.
+  # Screen-reader name of the field a value becomes while the reader changes it in place.
+  # {column} is the column's heading, or the label of an object's field. The field holds the value as written in the file.
   editCell: '{column}, ako je zapísané v súbore'
   # While the reader edits values in place: a button under a table that adds an item (a row) to the file.
   addItem: 'Pridať položku'
@@ -2268,18 +2381,21 @@ table:
   # Text before the field renameColumn opens, asking for the column's new name in the data file
   # (not its label, menu.renameLabel), and its screen-reader name. {column} is the column's heading now.
   renameColumnField: 'Nový názov pre „{column}“ v súbore'
-  # Tooltips of a cell that can't be changed while the reader edits values in place, saying why.
+  # Tooltips of a value that can't be changed while the reader edits values in place, saying why.
   # A column worked out by a formula (the "compute" option).
   editComputed: 'Vypočítané vzorcom, v súbore to zapísané nie je. Zmeňte hodnoty, z ktorých vychádza.'
   # A column of amounts converted to another currency (the "convert" option).
   editConverted: 'Prevedené z iného stĺpca, v súbore to zapísané nie je.'
-  # A cell holding a list or a record, shown as chips or a summary.
+  # A cell or a field holding a list or a record, shown as chips or a summary.
   editSeveral: 'Obsahuje niekoľko hodnôt, ktoré sa tu zatiaľ nedajú upraviť.'
   # Hint under such a field when it holds a date or a number the way the reader writes one, not as
   # written in the file: the F2 key swaps the field to the text as written there.
   editAsWritten: 'F2 ukáže, ako je to zapísané v súbore'
   # The same hint once F2 has swapped it: F2 again swaps back to the way the reader writes one.
   editYourWay: 'F2 ukáže, ako to píšete vy'
+  # Hint under the field that holds a long text, where Enter writes the text and goes to the next item.
+  # {key} is the keys to press, such as Alt+Enter.
+  editNewLine: '{key} začne nový riadok'
   # Why a value typed into such a field wasn't written, said under the field.
   editFormat: 'Hodnoty v súbore tohto formátu sa tu zatiaľ nedajú upraviť.'
   editPlace: 'Táto hodnota nie je v súbore uložená samostatne, takže sa tu nedá zmeniť.'
@@ -2287,6 +2403,12 @@ table:
   # The text was changed in the editor since the preview last read it, so the value's place there
   # may have moved: nothing was written.
   editStale: 'Text sa zmenil odvtedy, čo ho náhľad prečítal. Zmeňte hodnotu znova.'
+  # Brief message at the bottom of the window: another program changed the file while a field was open in
+  # the preview, and changed or removed the value it was open on.
+  editLost: 'Text sa pod otvoreným poľom zmenil, a tak sa pole zavrelo.'
+  # The same where the reader had typed something in it. The button beside it is editLostCopy.
+  editLostTyped: 'Text sa pod otvoreným poľom zmenil, a tak sa pole zavrelo. To, čo ste napísali, sa neuložilo.'
+  editLostCopy: 'Skopírovať napísaný text'
   editRefused: 'Editor zmenu neprijal: súbor je tu iba na čítanie alebo je príliš veľký.'
   # Screen-reader name of a small icon in a column heading: the column is computed by the viewer (a
   # sum, a count), not part of the data.
@@ -2484,6 +2606,10 @@ table:
   # Button in that group: each item a card listing its fields.
   modeCards: 'Karty'
   modeCardsTitle: 'Každá položka ako karta s jej poľami'
+  # Button in that group, where items hold a picture: each item its picture over its name, as a file
+  # manager shows a folder of images.
+  modeTiles: 'Dlaždice'
+  modeTilesTitle: 'Každá položka ako obrázok s názvom'
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Kód'
   modeCodeTitle: 'Položky tak, ako sú zapísané v súbore, alebo ako JSON, keď súbor nie je text.'
@@ -2500,6 +2626,9 @@ table:
   expandAllTitle: 'Rozbaliť všetky skupiny stromu'
   # Tooltip of the toolbar's Collapse all button: closes all of the tree.
   collapseAllTitle: 'Zbaliť všetky skupiny stromu'
+  # Under a printed table shown without pages, which has too many items to print: {shown} of its
+  # {total} are printed, from the first, already formatted.
+  printedItems: 'Položky na papieri: {shown} z {total}, od začiatku.'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Stĺpce na papieri: {shown} z {total}; ostatné sa na šírku strany nezmestia.'
@@ -2635,6 +2764,13 @@ testReport:
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.
 value:
+  # Screen-reader name of the button that changes a value in place, on each value while Edit values is
+  # on. {name} is the field's label, or a list item's place (listItem below).
+  changeValue: 'Upraviť „{name}“'
+  # Names an item of a list of plain values by its place, counted from 1, for screen readers.
+  listItem: 'Položka {n}'
+  # Tooltip of a value that can't be changed in place: a mask (the "mask" option) hides it or part of it.
+  editMasked: 'Skrýva ju maska, takže sa tu nedá zmeniť. Ak ju chcete zmeniť, zrušte maskovanie.'
   # Caption of an accessibility tree. ARIA (the web accessibility standard) stays as is; {n} is a
   # node count.
   ariaCaption: |-
@@ -2830,7 +2966,9 @@ value:
   markdownTaskOpen: 'Nedokončené'
   markdownEditField: 'Markdown tejto časti'
   markdownEditHint: 'Ctrl+B a Ctrl+I urobia text tučným a kurzívou, Ctrl+K odkazom. Keď pole opustíte alebo stlačíte Ctrl+Enter, zmena sa zapíše do súboru; Esc ju vráti.'
-  markdownEditChanged: 'Zmenené v súbore, kým ste písali. Uloženie zmenu prepíše; Esc ju zahodí.'
+  # Said above that field when the file changed while the reader typed in it, and the part it edits
+  # with it. What they typed is kept.
+  markdownEditChanged: 'Zmenené v súbore, kým ste písali, takže vaša úprava sa tu nedá uložiť. Skopírujte ju alebo ju klávesou Esc zahoďte.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: 'Toto sa zatiaľ nedá vykresliť. Zobrazuje sa posledná verzia, ktorá sa vykreslila.'
@@ -3041,13 +3179,29 @@ changelog:
   # Choice of it: never shows by itself.
   afterNever: 'Nikdy'
 
+# Said once an exported page or a zip is saved, of the files the document names. {file} is the path of one.
+carried:
+  # A mask (the "mask" option) hides a value in the file, and the app can't write that kind of file with the
+  # value masked: an Excel workbook, XML, TOML.
+  format: 'Súbor „{file}“ bol vynechaný: obsahuje hodnoty, ktoré skrýva maska, a tento druh súboru sa s nimi zamaskovanými nedá zapísať.'
+  unreadable: 'Súbor „{file}“ bol vynechaný: nepodarilo sa ho prečítať, takže sa naň nedali použiť jeho masky.'
+  # The aui file beside it, or its folder's, isn't JSON.
+  settings: 'Súbor „{file}“ bol vynechaný: aui súbor vedľa neho nie je JSON, takže jeho masky nie sú známe.'
+  # The file went along. One of its fields that nothing masks holds a value that is masked in another place.
+  telling: 'Súbor „{file}“ ukazuje hodnotu, ktorú maska inde skrýva. Ak ju chcete skryť, zamaskujte to pole aj tam.'
+
 # The whole document, as the preview shows it.
 document:
   # Icon button (a pencil) above the document that turns editing on and off. While on, a click on a
-  # table's cell opens it as a field, and what is typed is written into the file.
+  # value (a table's cell, an object's field) opens it as a field, and what is typed is written into the file.
   edit: 'Upraviť hodnoty'
-  # Its tooltip: what it does, its key, and that each change goes into the file without asking.
+  # Its tooltip: what it does, its key, the way to change one value without it, and how to take a change
+  # back. Not when a change is saved: that differs from one place to another.
   editTitle: 'Upravovať hodnoty (E): stačí na hodnotu kliknúť. Bez zapnutia ju upravíte dvojklikom. Ctrl+Z vráti zmenu späť.'
+  # Tooltip of the heading above a document, in big letters: a click on it opens it as a field.
+  headingEdit: 'Upraviť nadpis (F2)'
+  # Screen-reader name of that field. The document may have no heading yet.
+  headingLabel: 'Nadpis dokumentu'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.
   onThisPage: 'Na tejto stránke'
@@ -3143,6 +3297,9 @@ document:
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Exportované z {brand}'
+  # At the bottom of an exported page, where a formula reads today's date (today(), now()): the day of the
+  # export, which such formulas keep. {when} is that day (Dec 22, 2026), with the time where one reads it.
+  formulasAsOf: 'Vzorce počítajú s dátumom {when}'
   # Warning at the top of an exported page whose file is damaged, or was cut off on its way, as in a mail:
   # its data then doesn't show, or a part of it is missing.
   exportDamaged: 'Tento súbor je poškodený alebo neúplný, takže v ňom dáta chýbajú alebo nie sú všetky. Stiahnite ho znova alebo požiadajte o novú kópiu.'
@@ -3412,17 +3569,20 @@ keys:
   menuMove: 'Presúvať sa v menu'
   menuChoose: 'Vybrať'
   menuClose: 'Zavrieť ho a vrátiť sa, kde ste boli'
-  # Group of keys for changing a table's values in place, once Edit values is on.
+  # Group of keys for changing values in place.
   edit: 'Úpravy hodnôt'
   editToggle: 'Zapnúť alebo vypnúť úpravy hodnôt'
-  # In place of a key, in the same list: the mouse's double-click, on a table's cell.
+  # In place of a key, in the same list: the mouse's double-click, on a value.
   doubleClick: 'Dvojklik'
   editOne: 'Upraviť jednu hodnotu, aj keď sú úpravy hodnôt vypnuté'
+  # On a table's cursor cell, or on a value Tab reached outside a table.
   editCell: 'Upraviť hodnotu, na ktorej je klávesnica; kliknutím upravíte ktorúkoľvek'
-  # Enter and Shift+Enter inside a cell's field.
+  # Enter and Shift+Enter inside a value's field. Only in a table do they move.
   editKeep: 'Zapísať napísané do súboru; v tabuľke aj prejsť o riadok nižšie alebo vyššie'
-  # Tab and Shift+Tab inside a cell's field: the next cell is the next one that can be changed.
+  # Tab and Shift+Tab inside a value's field: the next value is the next one that can be changed.
   editNext: 'Zapísať napísané a upraviť ďalšiu hodnotu alebo tú predchádzajúcu'
+  # Alt+Enter inside the field of a long text, where Enter alone writes it.
+  editNewLine: 'V dlhom texte: začať nový riadok'
   editDrop: 'Nechať hodnotu, ako bola'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'Pri dátume alebo čísle: prepnúť medzi tým, ako ho píšete vy, a ako je zapísané v súbore'

@@ -32,6 +32,7 @@
 	"Which aui file keeps the rules for these files?": "Který aui soubor uchová pravidla pro tyto soubory?",
 	"Arbitrary UI: {name} is {data}'s own aui file. Put comparison rules in another aui file.": "Arbitrary UI: {name} je vlastní aui soubor souboru {data}; pravidla pro soubory porovnávané spolu patří do jiného.",
 	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: ze souboru {name} se nepodařilo vytvořit schéma: {reason}",
+	"The aui file beside it isn't JSON, so its masks aren't known.": "Soubor aui vedle něj není JSON, takže jeho masky nejsou známé.",
 	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: soubor {name} se nepodařilo zapsat ({reason}). Zkontrolujte, že do jeho složky můžete zapisovat.",
 	"Load this one": "Načíst tohle",
 	"Always from {site}": "Vždy z {site}",
