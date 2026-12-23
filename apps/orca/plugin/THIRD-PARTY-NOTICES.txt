@@ -1,3 +1,9 @@
+@cfworker/json-schema 4.1.9 (MIT)
+
+Licensed under MIT.
+
+------------------------------------------------------------------------
+
 @codemirror/autocomplete 6.20.4 (MIT)
 
 MIT License

@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.17.0] - 2026-12-23
 
 ### Fixed: work lost in the web app
 

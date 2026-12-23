@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "arbitrary-ui-repo",
       "name": "arbitrary-ui-repo",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "licenses": [
         {
           "expression": "PolyForm-Noncommercial-1.0.0"
@@ -16,6 +16,19 @@
     }
   },
   "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40cfworker/json-schema@4.1.9",
+      "group": "@cfworker",
+      "name": "json-schema",
+      "version": "4.1.9",
+      "purl": "pkg:npm/%40cfworker/json-schema@4.1.9",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
     {
       "type": "library",
       "bom-ref": "pkg:npm/%40codemirror/autocomplete@6.20.4",
@@ -1392,6 +1405,7 @@
     {
       "ref": "arbitrary-ui-repo",
       "dependsOn": [
+        "pkg:npm/%40cfworker/json-schema@4.1.9",
         "pkg:npm/%40codemirror/autocomplete@6.20.4",
         "pkg:npm/%40codemirror/commands@6.11.2",
         "pkg:npm/%40codemirror/lang-css@6.3.1",
@@ -1503,6 +1517,9 @@
         "pkg:npm/xmlchars@2.2.0",
         "pkg:npm/yaml@2.9.1"
       ]
+    },
+    {
+      "ref": "pkg:npm/%40cfworker/json-schema@4.1.9"
     },
     {
       "ref": "pkg:npm/%40codemirror/autocomplete@6.20.4"
