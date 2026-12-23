@@ -80,9 +80,82 @@ describe('editing the data and its options', () => {
 			'count.md': COUNT,
 			'embed.md': COUNT,
 			'table.md': TABLE,
-			'notes.md': COUNT
+			'notes.md': COUNT,
+			'todo.md': COUNT.replaceAll('\n', '\r\n')
 		}
 	});
+
+	test('a todo list is added to, nested, moved, ticked and cleared by its keys, not VS Code’s', () =>
+		vs.run('edit-list', async ({ page, folder, step }) => {
+			await step('open todo.md, with Windows line ends, and its preview');
+			await openFile(page, 'todo.md');
+			await runCommand(page, 'Open Arbitrary UI to the Side');
+			const view = preview(page);
+			await previewShows(view, 'Count every shelf');
+			await setEdit(view);
+			const file = join(folder, 'todo.md');
+			const field = view.getByRole('textbox', {
+				name: 'Markdown of this part'
+			});
+			/** Gives the file with these items for a list. */
+			const held = (...items: string[]) =>
+				['# Count', '', 'Count every shelf **today**.', '', ...items, ''].join(
+					'\r\n'
+				);
+
+			await step('Add item opens the list; Tab nests what is typed');
+			await view.getByRole('button', { name: 'Add item' }).click();
+			await field.waitFor();
+			await page.keyboard.type('Left half');
+			await page.keyboard.press('Tab');
+			await page.keyboard.press('Enter');
+			await page.keyboard.type('Right half');
+
+			await step('Ctrl+L ticks it, Alt+Up moves it: VS Code takes neither');
+			await page.keyboard.press('Control+l');
+			await page.keyboard.press('Alt+ArrowUp');
+			await page.keyboard.press('Escape');
+			await fileHolds(
+				file,
+				held(
+					'- [ ] Shelf 1',
+					'- [ ] Shelf 2',
+					'  - [x] Right half',
+					'  - [ ] Left half'
+				)
+			);
+
+			await step('the list has the keyboard: Enter opens it at its end');
+			await page.keyboard.press('Enter');
+			await field.waitFor();
+			await page.keyboard.press('Shift+Tab');
+			await page.keyboard.press('Control+Enter');
+			await fileHolds(
+				file,
+				held(
+					'- [ ] Shelf 1',
+					'- [ ] Shelf 2',
+					'  - [x] Right half',
+					'- [ ] Left half'
+				)
+			);
+
+			await step('Delete done items, and Ctrl+Z brings them back');
+			const cleared = held('- [ ] Shelf 1', '- [ ] Shelf 2', '- [ ] Left half');
+			await view.getByRole('button', { name: 'Delete done items' }).click();
+			await fileHolds(file, cleared);
+			await view.locator('li').first().waitFor();
+			await page.keyboard.press('Control+z');
+			await fileHolds(
+				file,
+				held(
+					'- [ ] Shelf 1',
+					'- [ ] Shelf 2',
+					'  - [x] Right half',
+					'- [ ] Left half'
+				)
+			);
+		}));
 
 	test('a paragraph and a task changed in the preview are written into the markdown file at once', () =>
 		vs.run('edit-prose', async ({ page, folder, step }) => {
