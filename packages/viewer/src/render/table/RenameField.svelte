@@ -114,12 +114,13 @@
 	}
 
 	async function written(typed: string, how: FieldClose) {
+		const viewer = box?.closest('.au-root');
 		const wrong = await (plain && ed.asWritten ? ed.asWritten : ed).save(
 			typed.replaceAll('\n', lineEnd)
 		);
 		if (closed) {
 			// Another field took its place meanwhile: nothing is left to say it under.
-			if (wrong !== undefined) sayLost(typed, undefined, wrong);
+			if (wrong !== undefined) sayLost(typed, viewer, wrong);
 			return true;
 		}
 		problem = wrong;

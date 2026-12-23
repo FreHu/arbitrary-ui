@@ -82,7 +82,10 @@
 		focus={draft.focused}
 		placeholder={t('value.markdownInsertPlaceholder')}
 		save={(to) =>
-			from?.edit.insertProse(from.at, to) ?? Promise.resolve(undefined)}
+			// A slash alone only asked for the blocks: there is nothing to write.
+			to.trim() === '/' || !from
+				? Promise.resolve(undefined)
+				: from.edit.insertProse(from.at, to)}
 		onclose={(keyboard) => {
 			draft = undefined;
 			// Its button shows once the field is gone.

@@ -2965,14 +2965,14 @@ value:
   # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
   markdownTaskOpen: 'Nedokončené'
   markdownEditField: 'Markdown tejto časti'
-  markdownEditHint: 'Ctrl+B a Ctrl+I urobia text tučným a kurzívou, Ctrl+K odkazom. Keď pole opustíte alebo stlačíte Ctrl+Enter, zmena sa zapíše do súboru; Esc ju vráti.'
+  markdownEditHint: 'Ctrl+B a Ctrl+I urobia text tučným a kurzívou, Ctrl+K odkazom. Esc, Ctrl+Enter alebo opustenie poľa zapíše zmenu do súboru; Ctrl+Z ju potom vráti späť.'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
-  markdownEditChanged: 'Zmenené v súbore, kým ste písali, takže vaša úprava sa tu nedá uložiť. Skopírujte ju alebo ju klávesou Esc zahoďte.'
+  markdownEditChanged: 'Zmenené v súbore, kým ste písali, takže vaša úprava sa tu nedá uložiť. Esc pole zatvorí a ponúkne skopírovanie toho, čo ste napísali.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: 'Toto sa zatiaľ nedá vykresliť. Zobrazuje sa posledná verzia, ktorá sa vykreslila.'
-  frontMatterEditBroke: 'Toto sa nedá prečítať ako úvodné polia (front matter), takže súbor by to zobrazil ako text. Opravte to alebo stlačte Esc.'
+  frontMatterEditBroke: 'Toto sa nedá prečítať ako úvodné polia (front matter), takže súbor by to zobrazil ako text. Opravte to alebo klávesou Esc zatvorte pole bez zápisu.'
   frontMatterEdit: 'Úvodné polia (front matter): Enter ich otvorí tak, ako sú zapísané v súbore'
   markdownCalloutKind: 'Druh upozornenia'
   markdownInsertCodeBlock: 'Blok kódu'
@@ -2985,7 +2985,7 @@ value:
   markdownEmpty: 'Tento súbor je prázdny. Zapnite úpravy (E) a môžete doň písať.'
   markdownInsertPlaceholder: 'Píšte, alebo / pre blok'
   markdownBlockNameHint: 'Možnosti v súbore aui dosiahnu tento blok podľa názvu, ako $.blocks.názov. Premenovanie premenuje aj ich.'
-  markdownEditBroke: 'S týmto textom by sa zvyšok súboru čítal inak, ako po nezatvorenom bloku kódu. Zatvorte ho alebo stlačte Esc.'
+  markdownEditBroke: 'S týmto textom by sa zvyšok súboru čítal inak, ako po nezatvorenom bloku kódu. Zatvorte ho alebo klávesou Esc zatvorte pole bez zápisu.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -3581,7 +3581,7 @@ keys:
   editNext: 'Zapísať napísané a upraviť ďalšiu hodnotu alebo tú predchádzajúcu'
   # Alt+Enter inside the field of a long text, where Enter alone writes it.
   editNewLine: 'V dlhom texte: začať nový riadok'
-  editDrop: 'Nechať hodnotu, ako bola'
+  editDrop: 'Nechať hodnotu, ako bola; v texte v Markdowne zapísať, čo ste napísali'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'Pri dátume alebo čísle: prepnúť medzi tým, ako ho píšete vy, a ako je zapísané v súbore'
   editUndo: 'Vrátiť poslednú zmenu'

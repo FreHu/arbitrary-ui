@@ -1,6 +1,6 @@
 // A host that writes the document's text lets the reader edit a table's cell in place: the field
 // holds the value as written in the file, and the host gets the one range to replace.
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { EditorView } from '@codemirror/view';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -19,6 +19,11 @@ const cell = (row: number, key: string) =>
 	)[row];
 const field = (column: string) =>
 	page.getByRole('textbox', { name: t('table.editCell', { column }) });
+
+// A message at the bottom stays for a while after the test that made it.
+beforeEach(() => {
+	for (const old of document.querySelectorAll('.au-toast')) old.remove();
+});
 
 /** Shows the CSV and changes its first price, as typing it and Enter do. */
 async function priceChanged() {
@@ -861,6 +866,21 @@ describe('editing a markdown file’s text', () => {
 			(el) => el.textContent?.includes(text)
 		);
 
+	/** Opens an empty file and presses Add a block, whose blocks are listed before anything is typed. */
+	const listsBlocks = async () => {
+		const shown = editing('', 'notes.md');
+		await page
+			.getByRole('button', { name: t('value.markdownInsertBlock') })
+			.click();
+		await expect.poll(fieldText).toBe('/');
+		await expect
+			.poll(
+				() => document.querySelectorAll('.cm-tooltip-autocomplete li').length
+			)
+			.toBeGreaterThan(0);
+		return shown;
+	};
+
 	describe('adding text', () => {
 		const adds = () =>
 			page.getByRole('button', { name: t('value.markdownInsert') }).all();
@@ -948,17 +968,7 @@ describe('editing a markdown file’s text', () => {
 		});
 
 		it('lists the blocks at once from Add a block in an empty file', async () => {
-			const { host } = editing('', 'notes.md');
-			await page
-				.getByRole('button', { name: t('value.markdownInsertBlock') })
-				.click();
-			await expect.poll(fieldText).toBe('/');
-			// Listed before anything is typed.
-			await expect
-				.poll(
-					() => document.querySelectorAll('.cm-tooltip-autocomplete li').length
-				)
-				.toBeGreaterThan(0);
+			const { host } = await listsBlocks();
 			await userEvent.keyboard('tab');
 			await expect
 				.poll(() =>
@@ -1092,15 +1102,82 @@ describe('editing a markdown file’s text', () => {
 		await expect.poll(() => host.text).toBe('- [x] zone A\n- [x] zone B\n');
 	});
 
-	it('puts the element back on Esc, and writes nothing', async () => {
-		const { changes } = editing(MD, 'stock.md');
-		await expect.poll(() => part('zone A')).toBeTruthy();
-		part('zone A')!.click();
-		await fillField('Gone.');
-		await userEvent.keyboard('{Escape}');
-		await expect.element(proseField()).not.toBeInTheDocument();
-		expect(part('zone A')?.hidden).toBe(false);
-		expect(changes).toEqual([]);
+	describe('Esc', () => {
+		it('writes a list and closes it; Ctrl+Z takes it back', async () => {
+			const { host, changes } = editing(MD, 'stock.md');
+			await expect.poll(() => part('two')).toBeTruthy();
+			part('two')!.click();
+			await expect.poll(() => view()?.hasFocus).toBe(true);
+			// At once after typing: the list of suggestions, not shown, doesn't take it.
+			await userEvent.keyboard('{Control>}{End}{/Control}{Enter}three{Escape}');
+			await expect
+				.poll(() => host.text)
+				.toBe(MD.replace('- two', '- two\n- three'));
+			await expect.element(proseField()).not.toBeInTheDocument();
+			expect(changes).toHaveLength(1);
+			await userEvent.keyboard('{Control>}z{/Control}');
+			await expect.poll(() => host.text).toBe(MD);
+		});
+
+		it('writes nothing for a text left as it was, the keyboard back on it', async () => {
+			const { changes } = editing(MD, 'stock.md');
+			await expect.poll(() => part('zone A')).toBeTruthy();
+			part('zone A')!.click();
+			await expect.poll(() => view()?.hasFocus).toBe(true);
+			await userEvent.keyboard('{Escape}');
+			await expect.element(proseField()).not.toBeInTheDocument();
+			expect(document.activeElement).toBe(part('zone A'));
+			expect(changes).toEqual([]);
+		});
+
+		it('writes a new paragraph, and none for the slash that listed the blocks', async () => {
+			const { host, changes } = await listsBlocks();
+			await userEvent.keyboard('{Escape}');
+			await expect
+				.poll(() => document.querySelector('.cm-tooltip-autocomplete'))
+				.toBeNull();
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(view).toBeNull();
+			expect(changes).toEqual([]);
+			await page
+				.getByRole('button', { name: t('value.markdownInsert') })
+				.click();
+			await expect.poll(() => view()?.hasFocus).toBe(true);
+			await userEvent.keyboard('Hello{Escape}');
+			await expect.poll(() => host.text).toBe('Hello\n');
+		});
+
+		it('writes the front matter', async () => {
+			const { host } = editing('---\ntitle: Stock\n---\n# Stock\n', 'a.md');
+			await expect.poll(() => document.querySelector('.front')).toBeTruthy();
+			document.querySelector<HTMLElement>('.front')!.click();
+			await expect.poll(() => view()?.hasFocus).toBe(true);
+			await userEvent.keyboard('{Control>}{End}{/Control}s{Escape}');
+			await expect
+				.poll(() => host.text)
+				.toBe('---\ntitle: Stocks\n---\n# Stock\n');
+		});
+
+		it('says why a text is refused, and once more closes it, offering what was typed to copy', async () => {
+			const { host } = editing(MD, 'stock.md');
+			await expect.poll(() => part('zone A')).toBeTruthy();
+			part('zone A')!.click();
+			await fillField('```\nopen');
+			view()!.focus();
+			await userEvent.keyboard('{Escape}');
+			await expect
+				.element(page.getByText(t('value.markdownEditBroke')))
+				.toBeVisible();
+			await userEvent.keyboard('{Escape}');
+			await expect.element(proseField()).not.toBeInTheDocument();
+			await expect
+				.element(page.getByText(t('value.markdownEditDropped')))
+				.toBeVisible();
+			await expect
+				.element(page.getByRole('button', { name: t('table.editLostCopy') }))
+				.toBeVisible();
+			expect(host.text).toBe(MD);
+		});
 	});
 
 	it('keeps the field open, saying why, on a fence that would swallow the table', async () => {
@@ -1149,8 +1226,6 @@ describe('editing a markdown file’s text', () => {
 		const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 		const lost = () => document.querySelector('.au-toast')?.textContent;
 		const opened = async () => {
-			// One stays for a while after the test that made it.
-			for (const old of document.querySelectorAll('.au-toast')) old.remove();
 			const shown = editing(TEXT, 'stock.md', true, {}, LATE);
 			await expect.poll(() => cell(0, 'A')).toBeTruthy();
 			return shown;

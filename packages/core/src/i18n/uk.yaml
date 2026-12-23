@@ -2968,14 +2968,14 @@ value:
   # Screen-reader label of an unticked checkbox in a Markdown task list (`- [ ] Count zone C`).
   markdownTaskOpen: 'Не виконано'
   markdownEditField: 'Markdown цієї частини'
-  markdownEditHint: 'Ctrl+B і Ctrl+I роблять текст жирним і курсивом, Ctrl+K — посиланням. Коли ви залишаєте поле або натискаєте Ctrl+Enter, зміна записується у файл; Esc повертає її.'
+  markdownEditHint: 'Ctrl+B і Ctrl+I роблять текст жирним і курсивом, Ctrl+K — посиланням. Esc, Ctrl+Enter або вихід із поля записує зміну у файл; Ctrl+Z потім скасовує її.'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
-  markdownEditChanged: 'Змінено у файлі, поки ви писали, тож вашу правку тут не можна зберегти. Скопіюйте її або натисніть Esc, щоб відкинути.'
+  markdownEditChanged: 'Змінено у файлі, поки ви писали, тож вашу правку тут не можна зберегти. Esc закриває поле й пропонує скопіювати те, що ви написали.'
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: 'Це поки не вдається намалювати. Показано останню версію, яка намалювалася.'
-  frontMatterEditBroke: 'Це не читається як поля на початку файлу (front matter), тож файл показав би це як текст. Виправте це або натисніть Esc.'
+  frontMatterEditBroke: 'Це не читається як поля на початку файлу (front matter), тож файл показав би це як текст. Виправте це або натисніть Esc, щоб закрити поле без запису.'
   frontMatterEdit: 'Поля на початку файлу (front matter): Enter відкриває їх так, як вони записані у файлі'
   markdownCalloutKind: 'Вид попередження'
   markdownInsertCodeBlock: 'Блок коду'
@@ -2988,7 +2988,7 @@ value:
   markdownEmpty: 'Цей файл порожній. Увімкніть редагування (E), щоб писати в нього.'
   markdownInsertPlaceholder: 'Пишіть або введіть / для блоку'
   markdownBlockNameHint: 'Можливості у файлі aui звертаються до цього блоку за назвою, як $.blocks.назва. Перейменування перейменовує і їх.'
-  markdownEditBroke: 'З цим текстом решта файлу читалася б інакше, як після незакритого блоку коду. Закрийте його або натисніть Esc.'
+  markdownEditBroke: 'З цим текстом решта файлу читалася б інакше, як після незакритого блоку коду. Закрийте його або натисніть Esc, щоб закрити поле без запису.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -3587,7 +3587,7 @@ keys:
   editNext: 'Записати введене й змінити наступне значення або попереднє'
   # Alt+Enter inside the field of a long text, where Enter alone writes it.
   editNewLine: 'У довгому тексті: почати новий рядок'
-  editDrop: 'Залишити значення, як було'
+  editDrop: 'Залишити значення, як було; у тексті Markdown записати те, що ви написали'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'Для дати чи числа: перемкнути між тим, як це пишете ви, і як записано у файлі'
   editUndo: 'Скасувати останню зміну'

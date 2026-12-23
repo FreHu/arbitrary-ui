@@ -1392,6 +1392,7 @@ export interface MessageArgs {
 	'value.markdownDrawingStale': never;
 	'value.markdownEditBroke': never;
 	'value.markdownEditChanged': never;
+	'value.markdownEditDropped': never;
 	'value.markdownEditField': never;
 	'value.markdownEditHint': never;
 	'value.markdownEmbedKind': { name: string | number };

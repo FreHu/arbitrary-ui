@@ -2947,16 +2947,19 @@ value:
   # Edit is on: it holds that part's Markdown as written in the file.
   markdownEditField: 'Markdown of this part'
   # Tooltip of that field.
-  markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Leaving the field or Ctrl+Enter writes the change into the file; Esc puts it back.'
+  markdownEditHint: 'Ctrl+B and Ctrl+I make text bold and italic, Ctrl+K a link. Esc, Ctrl+Enter or leaving the field writes the change into the file; Ctrl+Z then takes it back.'
   # Said above that field when the file changed while the reader typed in it, and the part it edits
   # with it. What they typed is kept.
-  markdownEditChanged: "Changed in the file while you typed, so your edit can't be saved here. Copy it, or press Esc to discard it."
+  markdownEditChanged: "Changed in the file while you typed, so your edit can't be saved here. Esc closes the field and offers to copy what you typed."
+  # Brief message at the bottom of the window once such a field, whose text the file refused, is closed with
+  # Esc. The button beside it is table.editLostCopy, "Copy what I typed".
+  markdownEditDropped: "What you typed wasn't written into the file."
   # Said under that field, opened on a code block the page draws (a diagram, a formula, music), while
   # what is typed doesn't draw: the drawing shown, dimmed, is the last one that did.
   markdownDrawingStale: "This doesn't draw yet. The drawing is from the last version that did."
   # Said under that field, opened on a Markdown file's front matter (its fields above the text),
   # when what was typed doesn't read as YAML (or TOML, where the file wrote it so).
-  frontMatterEditBroke: "This doesn't read as front matter, so the file would show it as text. Fix it, or press Esc."
+  frontMatterEditBroke: "This doesn't read as front matter, so the file would show it as text. Fix it, or press Esc to close the field without writing it."
   # Screen-reader name of the front matter's fields while Edit is on: a click or Enter opens
   # them as written in the file.
   frontMatterEdit: 'Front matter: Enter edits it as written in the file'
@@ -2989,7 +2992,7 @@ value:
   # Tooltip on that field: `$.blocks.` stays as written, it is how the aui file names a block.
   markdownBlockNameHint: 'Options in the aui file reach this block by its name, as $.blocks.name. Renaming it renames them too.'
   # Said under that field when the text typed would change how the rest of the file reads.
-  markdownEditBroke: 'With this text the rest of the file would read differently, as after a code fence left open. Close it, or press Esc.'
+  markdownEditBroke: 'With this text the rest of the file would read differently, as after a code fence left open. Close it, or press Esc to close the field without writing it.'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -3604,7 +3607,7 @@ keys:
   editNext: 'Write what you typed, then change the next value or the one before'
   # Alt+Enter inside the field of a long text, where Enter alone writes it.
   editNewLine: 'In a long text: start a new line'
-  editDrop: 'Leave the value as it was'
+  editDrop: 'Leave the value as it was; in a markdown text, write what you typed'
   # F2 a second time, inside the field of a date or a number that opened in your own spelling.
   editAsWritten: 'In a date or number: switch between the way you write it and as written in the file'
   editUndo: 'Take the last change back'

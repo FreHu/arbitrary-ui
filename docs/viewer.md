@@ -114,7 +114,7 @@ You can change CSV, TSV, JSON and markdown files in place, in the web app and in
 
 - **Turn on Edit** first: the pencil, or E. With it off, nothing you do on the page changes the file. It stays as you left it, from file to file and the next time. On a file that can't be changed, the pencil is dimmed and says why.
 - **Click what you want to change**: a table's cell, an object's field, a value on a card, or a markdown file's text. A click on a link changes the link.
-- **Enter** writes the change and **Esc** drops it. **Ctrl+Z** takes the last one back.
+- **Enter** writes a value and **Esc** drops it. In a markdown text, Esc writes too. **Ctrl+Z** takes the last change back.
 - **?** lists all the keys.
 
 Only the value you change is rewritten. Comments and layout in the file stay as they were. Keys, new fields and lists shown as chips are changed in the file's text.
@@ -139,7 +139,7 @@ In a CSV file or a markdown table, **Add item** is under the table once **Edit**
 
 With **Edit** on, click a paragraph, a heading or a list to edit it, and a task's box to tick it.
 
-- **Ctrl+Enter**, or clicking elsewhere, writes the change. Enter only starts a new line.
+- **Esc**, **Ctrl+Enter** or clicking elsewhere writes the change. Enter only starts a new line.
 - **Ctrl+B**, **Ctrl+I** and **Ctrl+K** make bold, italic and a link.
 - **Type `/`** at the start of a line to insert a table, a callout, a code block, a task list or a file.
 - **Add text between two parts** with the + that shows when you point between them.

@@ -34,8 +34,8 @@
 	 * its place on the page: opened by a click on it while Edit is on (prose-editing.ts). The
 	 * markdown reads as it will show, its markup hidden away from the cursor (live-markdown.ts); a plain
 	 * field stands in while that loads, or where it can't. Leaving the field or Ctrl+Enter writes the
-	 * change; Esc puts the element back as it was. A change the file refuses keeps the field open,
-	 * saying why. What is typed is kept in `draft`, for the field to open again with it when the page
+	 * change, and so does Esc. A change the file refuses keeps the field open, saying why; Esc then closes it
+	 * and offers what was typed to copy. What is typed is kept in `draft`, for the field to open again with it when the page
 	 * is rendered anew around it (the file changed elsewhere).
 	 */
 	let {
@@ -118,6 +118,8 @@
 			: { component: undefined, stale: true };
 	});
 
+	/** Remembers the text the file refused: the same again, Esc closes the field instead of trying it anew. */
+	let refused: string | undefined;
 	/** Holds the write on its way, which tells whether it closed the field. */
 	let writing: Promise<boolean> | undefined;
 	/** Writes what was typed and closes the field; tells whether it did: refused, it stays open, saying why. */
@@ -136,6 +138,7 @@
 
 	async function written() {
 		const typed = text;
+		const viewer = box?.closest('.au-root');
 		const wrong = await save(typed);
 		if (wrong === undefined) {
 			onclose(focused());
@@ -143,10 +146,11 @@
 		}
 		if (!box?.isConnected) {
 			// The page was drawn anew meanwhile: nothing is left to say it under.
-			sayLost(typed, undefined, wrong);
+			sayLost(typed, viewer, wrong);
 			return true;
 		}
 		problem = wrong;
+		refused = typed;
 		draft.busy = false;
 		return false;
 	}
@@ -172,9 +176,17 @@
 		return !!box?.contains(root?.activeElement ?? null);
 	};
 
-	function close() {
+	/** Writes and closes on Esc; a text that can't be written is offered to copy, as the field goes. */
+	function escape() {
+		if (text !== refused && note === undefined) {
+			inBackground(done());
+			return;
+		}
+		if (draft.busy) return;
 		draft.busy = true;
+		const viewer = box?.closest('.au-root');
 		onclose(true);
+		if (text !== source) sayLost(text, viewer, t('value.markdownEditDropped'));
 	}
 
 	/**
@@ -224,7 +236,7 @@
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();
-			close();
+			escape();
 		} else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
 			e.preventDefault();
 			inBackground(done());
@@ -271,7 +283,7 @@
 				draft.caret = at;
 			},
 			onsave: () => inBackground(done()),
-			onclose: close
+			onclose: escape
 		});
 		if (focus && draft.focused) view.focus();
 		return () => view.destroy();

@@ -9,7 +9,7 @@ import {
 	historyKeymap,
 	isolateHistory
 } from '@codemirror/commands';
-import { startCompletion } from '@codemirror/autocomplete';
+import { currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import {
 	deleteMarkupBackward,
@@ -20,6 +20,7 @@ import {
 	EditorSelection,
 	EditorState,
 	Facet,
+	Prec,
 	type ChangeSpec,
 	type SelectionRange,
 	RangeSetBuilder,
@@ -806,8 +807,9 @@ export interface LiveMarkdownOptions {
 	names: FieldNames;
 	/** Hears each change, with where the caret is after it. */
 	onchange: (text: string, caret: number) => void;
-	/** Writes it (Ctrl+Enter), or puts it back (Esc). */
+	/** Writes it (Ctrl+Enter). */
 	onsave: () => void;
+	/** Leaves the field (Esc), which writes it too. */
 	onclose: () => void;
 }
 
@@ -817,6 +819,19 @@ export function liveMarkdown(
 	o: LiveMarkdownOptions
 ): EditorView {
 	const extensions: Extension[] = [
+		// Before the suggestion list's own Esc, which takes the key while it only looks for something to list.
+		Prec.highest(
+			keymap.of([
+				{
+					key: 'Escape',
+					run: (view) => {
+						if (currentCompletions(view.state).length) return false;
+						o.onclose();
+						return true;
+					}
+				}
+			])
+		),
 		MARKDOWN,
 		history(),
 		EditorView.lineWrapping,
@@ -835,13 +850,6 @@ export function liveMarkdown(
 				key: 'Mod-Enter',
 				run: () => {
 					o.onsave();
-					return true;
-				}
-			},
-			{
-				key: 'Escape',
-				run: () => {
-					o.onclose();
 					return true;
 				}
 			},
