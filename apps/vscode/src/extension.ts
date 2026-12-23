@@ -45,6 +45,7 @@ import {
 } from '@arbitrary-ui/core/input/fit-encoding';
 import { writeInPlace } from '@arbitrary-ui/node/write-in-place';
 import { filesBelow } from '@arbitrary-ui/core/input/files-below';
+import { MAX_EXPORTED } from '@arbitrary-ui/core/input/walk-below';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
@@ -978,7 +979,7 @@ abstract class Panel {
 			? await filesBelow(
 					at.fileDir,
 					namesIn(at.root),
-					every ? { every, max: 5000 } : {}
+					every ? { every, max: MAX_EXPORTED } : {}
 				).catch(() => [])
 			: [];
 		this.post({ type: 'filesBeside', id, files });

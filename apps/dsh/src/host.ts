@@ -1,4 +1,5 @@
 // Host half: serves the viewer's file requests over an owner-only Connection RPC channel.
+import { readFile } from 'node:fs/promises';
 import {
 	listBeside,
 	readBesideFor,
@@ -136,6 +137,17 @@ function backendOf(scope: HostScope): HostBackend {
 	};
 }
 
+/** Reads the code an exported page holds from the package, which its build puts beside this file. */
+async function readRuntime(): Promise<{ js: string; css: string }> {
+	const read = (name: string) =>
+		readFile(new URL(`./export/${name}`, import.meta.url), 'utf8');
+	const [js, css] = await Promise.all([
+		read('runtime.js'),
+		read('runtime.css')
+	]);
+	return { js, css };
+}
+
 async function dispatch(
 	backend: HostBackend,
 	method: string,
@@ -168,15 +180,20 @@ async function dispatch(
 			};
 			return resolveBeside(backend, request, signal);
 		}
-		case 'filesBeside':
+		case 'runtime':
+			return readRuntime();
+		case 'filesBeside': {
+			const every = optionalBoolean(body, 'every');
 			return listBeside(
 				backend,
 				{
 					sessionId: stringField(body, 'sessionId'),
-					path: stringField(body, 'path')
+					path: stringField(body, 'path'),
+					...(every !== undefined && { every })
 				},
 				signal
 			);
+		}
 		case 'link': {
 			const request: LinkRequest = {
 				sessionId: stringField(body, 'sessionId'),

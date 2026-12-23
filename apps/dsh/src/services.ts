@@ -12,6 +12,13 @@ export interface ViewerServices {
 	): Promise<Blob | undefined>;
 	/** Lists the files at and below the document's folder the viewer can embed. */
 	filesBeside(file: LoadedDocument, signal?: AbortSignal): Promise<string[]>;
+	/** Lists every file there, whatever reads it, for an export to carry those the document names. */
+	everyFileBeside(
+		file: LoadedDocument,
+		signal?: AbortSignal
+	): Promise<string[]>;
+	/** Reads the script and styles an exported page holds. */
+	runtime(): Promise<{ js: string; css: string }>;
 	/** Opens a path link in the document. */
 	openLink(
 		file: LoadedDocument,
@@ -65,6 +72,18 @@ export interface ViewerServices {
 }
 
 export type { ResolvedFile as HostResolved } from './resolved';
+
+/** Gives an export the files beside `file`. One past the Host's limit is listed and can't be read, so the export names it. */
+export const folderBeside = async (
+	services: Pick<ViewerServices, 'everyFileBeside' | 'localFile'>,
+	file: LoadedDocument
+) => ({
+	files: await services.everyFileBeside(file),
+	read: async (path: string) => {
+		const data = await services.localFile(file, path);
+		return data && new Uint8Array(await data.arrayBuffer());
+	}
+});
 
 /** Keeps the files the viewer can embed from a folder listing. */
 export const embedsBeside = (paths: readonly string[]) =>

@@ -34,7 +34,7 @@ import {
 import type { LoadedDocument } from './loader';
 import { besidePaths, HostError, languageNow, withSidecars } from './loader';
 import type { BesideResult } from './host-files';
-import type { ViewerServices } from './services';
+import { folderBeside, type ViewerServices } from './services';
 import { PREFIX as KEPT_PREFIX } from './kept';
 import css from './dsh.css?inline';
 
@@ -152,7 +152,11 @@ export class DocumentViewer {
 		};
 		this.#toolbar = mountToolbar(shared, () => this.#viewer, {
 			target: this.#page,
-			savesView: true
+			savesView: true,
+			exports: {
+				runtime: () => this.#services.runtime(),
+				folder: this.#folder
+			}
 		});
 		DocumentViewer.#open.add(this);
 		// Another window writes the page's storage too.
@@ -322,6 +326,11 @@ export class DocumentViewer {
 		const current = this.#current;
 		if (!current) return Promise.resolve([]);
 		return this.#services.filesBeside(current);
+	};
+
+	#folder = async () => {
+		const current = this.#current;
+		return current && folderBeside(this.#services, current);
 	};
 
 	#openLink = (href: string, how?: { beside?: boolean }) => {

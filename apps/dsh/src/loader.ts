@@ -20,6 +20,7 @@ import { isBinaryFile, isBinaryName } from './file-types';
 import type { DshContext, RemoteResult, WorkspaceFileBytes } from './types';
 import { decodeUtf8Text, TEXT_LIMIT } from './text';
 import type { BesideResult } from './host-files';
+import type { ResolvedFile } from './resolved';
 
 const FILE_PREFIX = 'dsh-resource://file/session/';
 
@@ -236,6 +237,41 @@ export async function callHost<T>(
 		error?.code
 	);
 }
+
+/** Reads a file the document at `file` names by its path; undefined where there is none, or it can't be read. */
+export async function readNamedFile(
+	ctx: DshContext,
+	file: FileRef,
+	requestPath: string,
+	signal?: AbortSignal
+): Promise<Blob | undefined> {
+	const { sessionId, path } = file;
+	const resolved = await callHost<ResolvedFile>(
+		ctx,
+		'resolve',
+		{ sessionId, path, requestPath },
+		signal
+	);
+	if (resolved.kind !== 'file') return undefined;
+	const value = remoteValue<WorkspaceFileBytes>(
+		await ctx.remote.workspaceFiles.readBytes(
+			sessionId,
+			resolved.absolutePath,
+			{},
+			signal
+		)
+	);
+	return value && new Blob([value.data]);
+}
+
+/** Lists the files at and below the folder of `file`; `every` lists more of them, for an export. */
+export const listFiles = (
+	ctx: DshContext,
+	{ sessionId, path }: FileRef,
+	o: { every?: boolean },
+	signal?: AbortSignal
+): Promise<string[]> =>
+	callHost<string[]>(ctx, 'filesBeside', { sessionId, path, ...o }, signal);
 
 /** Takes the files beside the data as they are now, after this tab wrote into one. */
 export function withSidecars(

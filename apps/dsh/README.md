@@ -5,6 +5,7 @@ Open JSON, YAML, TOML, CSV, XML, logs, markdown, Parquet, Excel workbooks, image
 - **Data and sound files** open in Arbitrary UI. For markdown, pictures, videos and PDFs, pick **Arbitrary UI** in the viewer menu.
 - **Turn on Edit and click a value** to change it. Each change is written to the file at once.
 - **Save view** keeps your sorting, filters and labels in a settings file beside the data.
+- **Export** saves the view as one page that opens offline in any browser.
 - **With `dsh-better-sidebar` installed**, files open in its file window too.
 
 Nothing you open leaves your machine. The plugin reads and writes through DeepSeek Harness's file service, under the Session's file policy. Your browser keeps only the toolbar's settings.

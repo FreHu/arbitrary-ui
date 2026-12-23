@@ -9,7 +9,7 @@ import {
 	besideIt,
 	leaks,
 	maskable,
-	maskedBy,
+	namedAndMasked,
 	namedBy,
 	SECRET,
 	textsOfFiles,
@@ -132,16 +132,9 @@ describe('the app’s exports hold no value a mask hides', () => {
 	describe.each(Object.entries(namedBy))(
 		'in a file named by %s',
 		(_, naming) => {
-			it.each(formats)('%s', async (name, { data, carried, unread }) => {
-				const { options } = maskedBy['its own aui file'](name);
-				const texts = await exports({
-					...naming(name),
-					[`data/${name}`]: data,
-					...(!unread && besideIt(name)),
-					[`data/${name.replace(/\.\w+$/, '')}.aui.json`]: JSON.stringify(
-						unread ? { email: { mask: 'email' } } : options
-					)
-				});
+			it.each(formats)('%s', async (name, file) => {
+				const { carried } = file;
+				const texts = await exports(namedAndMasked(naming, name, file));
 				expect(leaks(texts)).toEqual([]);
 				expect(zipped[0].some((f) => f.name === `data/${name}`)).toBe(carried);
 				await vi.waitFor(() =>

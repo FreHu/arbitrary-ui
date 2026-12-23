@@ -197,6 +197,22 @@ export const besideIt = (name: string): Record<string, string> => ({
 	[`data/${stem(name)}.css`]: `/* ${SECRET} */ td { color: red }\n`
 });
 
+/** Holds the files of one case: the documents that name `name`, and the file, masked by its own aui file. */
+export const namedAndMasked = (
+	naming: (name: string) => Record<string, string>,
+	name: string,
+	{ data, unread }: Maskable
+): Record<string, string | Uint8Array> => ({
+	...naming(name),
+	[`data/${name}`]: data,
+	...(!unread && besideIt(name)),
+	[`data/${stem(name)}.aui.json`]: json(
+		unread
+			? { email: { mask: 'email' } }
+			: maskedBy['its own aui file'](name).options
+	)
+});
+
 const stem = (name: string) => name.slice(0, name.lastIndexOf('.'));
 
 const encoder = new TextEncoder();

@@ -7,6 +7,7 @@ DeepSeek Harness plugin (`dsh-arbitrary-ui`). [docs/dsh.md](../../docs/dsh.md) s
 - `src/client.ts`: registers document previews, Better Sidebar's viewer and actions, and the plugin's own page type; creates the Host RPC services. `src/kept.ts`: the toolbar's picks in the page's storage, an entry per setting, read afresh as other windows write them.
 - `src/document-viewer.ts`: one shadow root per file, the shared toolbar, Edit, Save view, rename, Read all and light/dark scheme.
 - `src/loader.ts`: reads files through `workspaceFiles`, calls the Host for the files beside them, and hands both to `docShown`; `src/services.ts` is the viewer's service interface; `src/resolved.ts` is the link result type.
+- Export: `document-viewer.ts` gives the toolbar the page's code and `folderBeside` (`services.ts`). The page's own download saves the file. `src/masked-exports.spec.ts` runs both halves over files on disk.
 - `src/watch.ts`: follows the data file, and the files beside it (`besidePaths` in `loader.ts`), as they change on disk. A change beside the data reads only those files again.
 - `src/host-files.ts`: file reads, path confinement, sidecar and schema resolution, links, and versioned writes. `src/host.ts`: the owner-only Connection RPC channel (`/arbitrary-ui`). `src/file-types.ts`: definitions taken from the registry.
 - `vite.config.ts` builds `build/client.js` as one file loaded by `window.__ModuleLoader__`; `vite.host.config.ts` builds the Node ESM Host bundle `build/index.js`; `scripts/package-files.ts` copies the root `LICENSE.md` and `THIRD-PARTY-NOTICES.txt`; `cordis.patch.yml` inserts the plugin row; `locale/en.json`, `docs/DETAIL.md` and `icon.svg` are the package's display metadata.
@@ -19,7 +20,7 @@ DeepSeek Harness plugin (`dsh-arbitrary-ui`). [docs/dsh.md](../../docs/dsh.md) s
 - **Pictures in markdown get their media type.** `blobOf` sets the Blob type, including `image/svg+xml`; SVG images are shown through an image, where scripts don't run.
 - **The viewer mounts directly**, not through the `<arbitrary-ui>` tag. As a host built in this repository, it calls `mountOwnViewer`: no brand options and no credit line.
 - **File types come from the registry**, not a second hard-coded list. Data and sound files default to Arbitrary UI; markdown, pictures, video and PDF keep DeepSeek Harness's default preview and offer Arbitrary UI in the viewer menu.
-- **The client is one bundle.** No new dependency without asking. Do not add client chunks or runtime assets to the Host bundle; the Host half imports only Node and the small core helpers it needs.
+- **The client is one bundle.** No new dependency without asking. Do not add client chunks or assets to the Host bundle. The one exception is the exported page's code, in `build/export` (`npm run build:page`), which the Host's `runtime` method reads, as the asset route serves only images and fonts; the Host half imports only Node and the small core helpers it needs.
 - **The version is the release version.** `apps/dsh/package.json` is in `VERSION_FILES`, and every release packs `dsh-arbitrary-ui-<version>.tgz`.
 - **Public files** (README, DETAIL, locale, docs, package comments) use short sentences and American spelling, and name no local machine paths.
 

@@ -16,9 +16,10 @@ import {
 	fileAddress,
 	fileNameOf,
 	fileOf,
+	listFiles,
 	loadDocument,
 	readBeside,
-	remoteValue,
+	readNamedFile,
 	slashPath,
 	type FileRef,
 	type LoadedDocument
@@ -37,8 +38,7 @@ import type {
 	DshSeat,
 	PageProps,
 	ReactLike,
-	ReactNode,
-	WorkspaceFileBytes
+	ReactNode
 } from './types';
 
 const PAGE_ID = `${ID}/page`;
@@ -410,37 +410,12 @@ function openFolder(ctx: DshContext, path: string): boolean {
 function createServices(ctx: DshContext): ViewerServices {
 	const files = ctx.remote.workspaceFiles;
 	return {
-		async localFile(file, path, signal) {
-			const resolved = await callHost<HostResolved>(
-				ctx,
-				'resolve',
-				{
-					sessionId: file.sessionId,
-					path: file.path,
-					requestPath: path
-				},
-				signal
-			);
-			if (resolved.kind !== 'file') return undefined;
-			const result = await files.readBytes(
-				file.sessionId,
-				resolved.absolutePath,
-				{},
-				signal
-			);
-			const value = remoteValue<WorkspaceFileBytes>(result);
-			if (!value) return undefined;
-			return new Blob([value.data]);
-		},
-		async filesBeside(file, signal) {
-			const paths = await callHost<string[]>(
-				ctx,
-				'filesBeside',
-				{ sessionId: file.sessionId, path: file.path },
-				signal
-			);
-			return embedsBeside(paths);
-		},
+		localFile: (file, path, signal) => readNamedFile(ctx, file, path, signal),
+		filesBeside: async (file, signal) =>
+			embedsBeside(await listFiles(ctx, file, {}, signal)),
+		everyFileBeside: (file, signal) =>
+			listFiles(ctx, file, { every: true }, signal),
+		runtime: () => callHost<{ js: string; css: string }>(ctx, 'runtime', {}),
 		async openLink(file, href, _how, signal) {
 			const resolved = await callHost<HostResolved>(
 				ctx,

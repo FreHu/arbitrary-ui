@@ -35,6 +35,7 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { filesBelow } from '@arbitrary-ui/core/input/files-below';
+import { MAX_EXPORTED } from '@arbitrary-ui/core/input/walk-below';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { themeOf, type Theme } from '@arbitrary-ui/viewer/themes/index';
 import {
@@ -1486,7 +1487,7 @@ export class Workspace {
 	 * its path from it: those an exported page may carry.
 	 */
 	async everyFileBeside(): Promise<string[]> {
-		return this.#filesBelow({ every: true, max: 5000 });
+		return this.#filesBelow({ every: true, max: MAX_EXPORTED });
 	}
 
 	#filesBelow(o: Parameters<typeof filesBelow>[2]): Promise<string[]> {

@@ -32,6 +32,13 @@ Turn on **Edit** on the toolbar and click a value ([viewer.md](viewer.md#changin
 - **DeepSeek Harness's file permission** for the Session applies. Where the Session may not write a file, neither can you.
 - **A conversation that isn't running** can't save. Resume it first.
 
+## Exporting
+
+**Export** on the toolbar saves what you see as one HTML page. It opens offline in any browser, and still sorts, filters and charts. The arrow beside it has two more: **The data with the added columns**, and **Data and settings, zipped**. In a browser the file goes to your downloads.
+
+> [!WARNING]
+> A page or a zip also carries the files your document names: embeds, images, and data files it links to. Masked values stay out of them, but hidden fields don't. Check those files before you send it ([what a page holds](security.md#exported-pages)).
+
 ## Files beside the data
 
 The aui file, the folder's `aui.json`, CSS, the JSON Schema that `$schema` names and a song's lyrics apply, as in the app ([customizing.md](customizing.md)). The page follows each of them as it is saved.

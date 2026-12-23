@@ -21,6 +21,7 @@
 	"files": [
 		"build/index.js",
 		"build/client.js",
+		"build/export",
 		"cordis.patch.yml",
 		"locale/*.json",
 		"docs",
@@ -48,7 +49,8 @@
 	"scripts": {
 		"build:host": "vite build --config vite.host.config.ts",
 		"build:client": "vite build",
-		"build": "npm run build:host && npm run build:client && node scripts/package-files.ts",
+		"build:page": "npm run build:export -w @arbitrary-ui/web && node ../../scripts/copy-renderer.ts build/export",
+		"build": "npm run build:host && npm run build:client && npm run build:page && node scripts/package-files.ts",
 		"pack": "npm run build && npm pack --pack-destination build"
 	},
 	"devDependencies": {

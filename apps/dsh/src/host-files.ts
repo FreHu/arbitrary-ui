@@ -1,6 +1,7 @@
 // Host-side file operations behind the plugin's RPC channel: sidecars, embeds, links and writes.
 // The tests drive these with a fake filesystem; the plugin wires them to DSH's `ctx.fs`.
 import { extensionOf } from '@arbitrary-ui/core/input/file-name';
+import { MAX_EXPORTED, walkBelow } from '@arbitrary-ui/core/input/walk-below';
 import {
 	folderPath,
 	inFolder,
@@ -173,10 +174,6 @@ function parentDir(path: string): string {
 	return slashPath.includes('/')
 		? slashPath.slice(0, slashPath.lastIndexOf('/'))
 		: '';
-}
-
-function joinSlash(dir: string, name: string): string {
-	return dir ? `${dir}/${name}` : name;
 }
 
 function absoluteUnder(root: string, rel: string): string | undefined {
@@ -526,27 +523,17 @@ async function findExisting(
 /** Lists the files a markdown file can embed, by their paths from the document's folder. */
 export async function listBeside(
 	backend: HostBackend,
-	request: { sessionId: string; path: string },
+	request: { sessionId: string; path: string; every?: boolean },
 	signal?: AbortSignal
 ): Promise<string[]> {
 	const root = await rootOf(backend, request.sessionId, request.path, signal);
-	const names = namesIn(root, signal);
-	const found: string[] = [];
-	const queue: string[] = [''];
-	let folders = 0;
-	while (queue.length && found.length < 500 && folders < 200) {
-		const below = queue.shift()!;
-		folders += 1;
-		const dir = below ? joinSlash(root.fileDir, below) : root.fileDir;
-		const listed = await names(dir);
-		for (const name of [...(listed ?? [])].sort()) {
-			const path = below ? `${below}/${name}` : name;
-			if (extensionOf(name)) found.push(path);
-			else if (!name.startsWith('.') && name !== 'node_modules')
-				queue.push(path);
-		}
-	}
-	return found.slice(0, 500);
+	// Every name with an extension: the page picks those it can embed.
+	return walkBelow(
+		root.fileDir,
+		namesIn(root, signal),
+		(name) => !!extensionOf(name),
+		request.every ? MAX_EXPORTED : undefined
+	);
 }
 
 /** Resolves a link written in the document and says what is at the target. */

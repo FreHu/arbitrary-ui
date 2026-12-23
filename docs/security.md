@@ -95,7 +95,7 @@ An aui file may come with a file someone sent, so its formulas are treated as un
 
 ### Exported pages
 
-**Export**, in the web app and in VS Code, and the [command line](cli.md) write one `.html` file with the data and the code inside. It fetches nothing to open: [`check-export.ts`](../scripts/check-export.ts) opens one with the network cut off, before each release.
+**Export**, in the web app, VS Code and DeepSeek Harness, and the [command line](cli.md) write one `.html` file with the data and the code inside. It fetches nothing to open: [`check-export.ts`](../scripts/check-export.ts) opens one with the network cut off, before each release.
 
 What the file holds matters when you send it:
 
@@ -190,6 +190,7 @@ It is declared in [`apps/dsh/package.json`](../apps/dsh/package.json) and has tw
 
 - **Reads:** the files you open and the files beside them, within the Session's workspace. A file from outside the workspace, or opened through a link that leads outside, is held to its own folder. A path or a link in a document that leads out of these is refused ([`host-files.ts`](../apps/dsh/src/host-files.ts), `host-paths.spec.ts`).
 - **Writes:** a value you change, at once. The aui file when you use **Save view** or rename a column, and on every change of the view while **Save view changes automatically** is on. DeepSeek Harness's file policy for the Session must allow it, and the conversation must be running. A file that changed since it was read is never overwritten unseen.
+- **Exports:** a page or another file you export goes out as a download, not through the file service. It may hold files below the document's folder that the document names.
 - **Storage:** the toolbar's settings, in the page's browser storage.
 - **Network:** none of its own. Web media follows [the rule above](#why-media-may-come-from-https).
 
